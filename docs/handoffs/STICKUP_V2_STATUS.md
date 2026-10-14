@@ -34,3 +34,14 @@ Display name STICK UP.
 5. AshLanev2 swap: it caps GLBs at 25 MB, so make an HQ with source = AshLanev2 `cast/STICKUP.glb` (Unused*
    bone names), then Draco/meshopt-compress it without decimating. Add `STICKUP_HQ.glb` and repoint
    `src/game3d/roster.ts`.
+
+## UPDATE 2026-10-14 ~7:00 PM CT: v2 DELIVERED
+- Drive: https://drive.google.com/file/d/1aVZeSF127v4jq3OFQfs9KJTRKICVXp6p/view
+- Release: https://github.com/mhvnsnt/Bannon/releases/tag/stickup-entrance-v2
+- v2 is 1920×1080 at 30 fps, 1502 frames, 50.07 s. The audio PCM hash matches v1 exactly.
+  - SHA-256 f47f06c24c8c9125d3c1913a39066c2fdeacd1d7af89bc6877f642eee9f932e0
+- Mobile is Constrained Baseline 720p with faststart, 7.6 MB.
+  - SHA-256 fd8d0de4041d84ab5d8472c22135880447f43e0317bb966a296657c85381734b
+- Side-by-side v1|v2 still: SHA-256 65fa4ef1…489551
+- Owner scope change: skip the HQ swaps in the other games. PR #78 stays a draft; don't merge it.
+- rig_repair should live in western-heart rather than the Bannon bible. Still to do.
