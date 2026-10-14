@@ -262,6 +262,19 @@ NEVER rename existing functions or variables.
 ════════════════════════════════════════════════════════════════════════════════════════════ -->
 <script>
 window.BANNON_BUILD = (function(){ var s="__BANNON_BUILD__"; var n=parseInt(s,10); return (isFinite(n)&&String(n)===s)?n:0; })();
+// PLAYER BUILD vs DEBUG BUILD (playtest 2026-10-14). Dev overlays (ROADMAP, SENSES, MOVES, ANIMS,
+// AUTOPILOT, the FPS readout) covered the FIGHT button in the shipped game. They now only show with
+// ?debug=1 (sticky via localStorage BANNON_DEBUG=1; ?debug=0 turns it back off).
+window.BANNON_DEBUG = (function(){ try{
+  var q = location.search || '';
+  if (/[?&]debug=1\b/.test(q)) { localStorage.setItem('BANNON_DEBUG','1'); return true; }
+  if (/[?&]debug=0\b/.test(q)) { localStorage.removeItem('BANNON_DEBUG'); return false; }
+  return localStorage.getItem('BANNON_DEBUG') === '1';
+}catch(e){ return false; } })();
+// ONE version label, stamped by tools/build_web.sh ("build <commit count> · <sha>"). Every badge and
+// the tab title read this instead of the dozen hand-bumped v77/v91/v119/v151/v160 strings.
+window.BANNON_STAMP = (function(){ var s="__BANNON_STAMP__"; return (s.charAt(0)==='_') ? 'dev build' : s; })();
+try{ document.documentElement.classList.toggle('bannon-debug', !!window.BANNON_DEBUG); }catch(e){}
 (function(){
   try{
     var b = parseInt(localStorage.getItem('BANNON_OTA_B')||'0',10);
@@ -278,6 +291,13 @@ window.BANNON_BUILD = (function(){ var s="__BANNON_BUILD__"; var n=parseInt(s,10
   }catch(e){ /* any failure -> just boot the bundled build */ }
 })();
 </script>
+<style id="bannonPlayerBuildCss">
+html:not(.bannon-debug) #aiRoadmapTab, html:not(.bannon-debug) #aiRoadmapPanel,
+html:not(.bannon-debug) #aiSensesTab, html:not(.bannon-debug) #aiSensesPanel,
+html:not(.bannon-debug) #fbxImpToggle, html:not(.bannon-debug) #moveLibToggle,
+html:not(.bannon-debug) #ap-chip, html:not(.bannon-debug) #ap-btn,
+html:not(.bannon-debug) #ver-badge { display:none !important; }
+</style>
 
 <!-- ════════════════════════════════════════════════════════════════════════════════════════════
   BANNON SAVE SLOTS — the storage scoping layer. Runs SECOND, right after the OTA swap and before
@@ -1278,7 +1298,8 @@ body { font-family:'Rajdhani', sans-serif; position:fixed; inset:0; overscroll-b
     { at: 12, label:'loading renderer',      ready:function(){ return typeof THREE !== 'undefined'; } },
     { at: 34, label:'building the engine',   ready:function(){ return typeof window.startFight === 'function'; } },
     { at: 58, label:'loading move clips',    ready:function(){
-        try{ return typeof STUDIO !== 'undefined' && STUDIO.clips && Object.keys(STUDIO.clips).length > 8; }
+        // clips lazy-load per matchup at FIGHT, so boot only needs the clip store to exist
+        try{ return typeof window.startFight === 'function' && typeof window.loadClipFor === 'function'; }
         catch(e){ return false; } } },
     { at: 76, label:'waking the world',      ready:function(){
         return typeof window.BANNON_LIFE !== 'undefined' && typeof window.BANNON_MOVEPOOL !== 'undefined'; } },
@@ -25493,9 +25514,9 @@ ${sessionMemory || 'First session.'}`;
 
 <script>
 (function(){
-  function ver(){ try{ return (window.CODEX&&window.CODEX.version)||'v91'; }catch(e){ return 'v91'; } }
+  function ver(){ return window.BANNON_STAMP || 'dev build'; }
   function paint(){
-    try{ document.title='BANNON — FIGHTER '+ver(); }catch(e){}
+    try{ document.title='BANNON — '+ver(); }catch(e){}
     var b=document.getElementById('ver-badge');
     if(!b){ b=document.createElement('div'); b.id='ver-badge';
       b.style.cssText='position:fixed;top:2px;right:6px;z-index:99999;font:bold 9px var(--f-ui);color:#ffb000;opacity:0.55;pointer-events:none;text-shadow:0 0 4px #000;';
@@ -44964,7 +44985,7 @@ console.log('%c[BANNON_OTA] auto-update online — checks dist/version.json, hot
     var web = window.BANNON_BUILD || 0, apk = nativeBuild();
     // 0 means the file was never stamped by CI — i.e. this is the raw repo source, not a published
     // build. Say so rather than printing a meaningless "BUILD 0".
-    var s = web ? ('BUILD ' + web) : 'BUILD — (unstamped source)';
+    var s = (window.BANNON_STAMP && window.BANNON_STAMP !== 'dev build') ? window.BANNON_STAMP : (web ? ('build ' + web) : 'dev build');
     if (apk) s += ' · APK ' + apk;
     // ── THE DEVICE IS THE ONLY HONEST INSTRUMENT ──────────────────────────────────────────────
     // Everything I can measure about frame rate in the headless harness runs on swiftshader, a
@@ -44979,7 +45000,7 @@ console.log('%c[BANNON_OTA] auto-update online — checks dist/version.json, hot
     try{
       if (window.BANNON_PERF && window.BANNON_PERF.fps){
         var f = window.BANNON_PERF.fps(), t = window.BANNON_PERF.tier();
-        if (f) s += ' · ' + f.toFixed(0) + ' FPS' + (t ? ' ' + t : '');
+        if (f && window.BANNON_DEBUG) s += ' · ' + f.toFixed(0) + ' FPS' + (t ? ' ' + t : '');
       }
     }catch(e){}
     return s;
@@ -47335,6 +47356,8 @@ console.log('%c[BANNON_SEGMENT] in-ring promos are live and BRANCH — BANNON_SE
     // no FBXLoader; if runtime FBX is ever re-enabled for authoring, loadClipFor handles that
     // internally and this gate does not need to know.
     if(prefetched || !distinct.length) return Promise.resolve(0);
+    // LAZY PER MATCHUP: warming every mapped capture blew the tab's memory on FIGHT. Opt-in only.
+    if(!window.BANNON_DEBUG && window.FBX_LOAD_ALL!==true) return Promise.resolve(0);
     if(typeof window.loadClipFor!=='function') return Promise.resolve(0);
     prefetched=true;
     var i=0;
@@ -55549,7 +55572,10 @@ window.__deriveVariant = async function(key){
     var C = clips();
     if(!C || typeof window.loadClipFor !== 'function') return Promise.resolve(0);
     var want = {};
-    combatTargets().forEach(function(c){ want[c] = 1; });
+    // LAZY PER MATCHUP (playtest 2026-10-14: FIGHT crashed the tab out of memory). Only the two
+    // fighters' own slot clips warm at the bell; the whole combat map is debug/authoring only and
+    // anything else still loads on first use through the throttled loadClipFor queue.
+    if (window.BANNON_DEBUG || window.FBX_LOAD_ALL === true) combatTargets().forEach(function(c){ want[c] = 1; });
     rosterTargets().forEach(function(c){ want[c] = 1; });
     (extra || []).forEach(function(c){ if(c) want[c] = 1; });
     var list = Object.keys(want).filter(function(c){ return !have(c); });
@@ -60070,6 +60096,64 @@ window.__deriveVariant = async function(key){
     MAX_MB: MAX_MB, stats: function(){ return Object.assign({}, ST); }
   };
   try{ console.log('%c[BANNON_TRON_STUDIO] BANNON_TRON_STUDIO.open() — custom trons + entrance FX per wrestler','color:#7CFC00'); }catch(e){}
+})();
+</script>
+<script>
+/* ============================================================================================
+   BANNON_PLAYER_BUILD — playtest fixes 2026-10-14 (bannon.pages.dev):
+   1. loadClipFor goes through ONE queue (3 in flight) so no warmer can stampede hundreds of clip
+      fetches + JSON parses at FIGHT; clips load per matchup, on demand.
+   2. Menus stop re-rendering the full 3D arena every frame behind them (was "1 FPS FULL" and 5-15 s
+      menu taps): while gameState is 'menu' the scene draws at ~10 fps; matches are untouched.
+   3. One version label everywhere (window.BANNON_STAMP), re-asserted after every legacy writer.
+   Debug overlays: add ?debug=1.
+   ============================================================================================ */
+(function(){
+  'use strict';
+  var MAX = 3, live = 0, q = [];
+  function pump(){ while (live < MAX && q.length){ var job = q.shift(); live++;
+    // a slot is released when the job settles OR after 2.5 s, so a job that itself awaits another
+    // clip (variants derive from their base) can never deadlock the queue
+    (function(job){ var freed = false; function free(){ if (freed) return; freed = true; live--; pump(); }
+      setTimeout(free, 2500);
+      Promise.resolve().then(job.run).then(job.ok, function(){ job.ok(null); }).then(free); })(job); } }
+  function wrapLoader(){
+    var orig = window.loadClipFor;
+    if (typeof orig !== 'function' || orig.__queued) return !!orig;
+    var w = function(name){
+      try{ var base = String(name||'').replace(/\.fbx$/i,''); var key = base.toUpperCase().replace(/[^A-Z0-9]/g,'_');
+        if (typeof STUDIO !== 'undefined' && STUDIO.clips && (STUDIO.clips[base] || STUDIO.clips[key])) return Promise.resolve(STUDIO.clips[base] || STUDIO.clips[key]); }catch(e){}
+      return new Promise(function(ok){ q.push({ run: function(){ return orig(name); }, ok: ok }); pump(); });
+    };
+    w.__queued = true; window.loadClipFor = w; return true;
+  }
+  (function arm(n){ if (wrapLoader() || n > 200) return; setTimeout(function(){ arm(n+1); }, 100); })(0);
+
+  // menu render throttle
+  (function armRender(n){
+    var R = null; try{ R = (typeof renderer !== 'undefined') ? renderer : null; }catch(e){}
+    if (!R || !R.render){ if (n < 400) setTimeout(function(){ armRender(n+1); }, 150); return; }
+    if (R.render.__menuThrottle) return;
+    var orig = R.render, last = 0;
+    R.render = function(){
+      var gs; try{ gs = (typeof gameState !== 'undefined') ? gameState : window.gameState; }catch(e){}
+      if (gs === 'menu' && !window.BANNON_DEBUG){
+        var now = performance.now(); if (now - last < 100) return; last = now;
+      }
+      return orig.apply(this, arguments);
+    };
+    R.render.__menuThrottle = true;
+  })(0);
+
+  // single version label
+  function stamp(){
+    var v = window.BANNON_STAMP || 'dev build';
+    try{ window.BANNON_VERSION = v; if (window.CODEX) window.CODEX.version = v; }catch(e){}
+    try{ if (document.title !== 'BANNON — ' + v) document.title = 'BANNON — ' + v; }catch(e){}
+  }
+  stamp(); setTimeout(stamp, 1500); setTimeout(stamp, 6000); setInterval(stamp, 5000);
+  window.BANNON_PLAYER_BUILD = { debug: !!window.BANNON_DEBUG, stamp: function(){ return window.BANNON_STAMP; },
+    queue: function(){ return { live: live, waiting: q.length }; } };
 })();
 </script>
 </html>
