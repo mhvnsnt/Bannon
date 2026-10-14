@@ -1397,3 +1397,6 @@ because it is the SAME trap already in this file:
 (strike / grapple / walk, with named bone travel). Extend THAT rather than building a fourth
 instrument. A per-category audit covering zoning, dives, pins and ring transitions is still OPEN and
 should be added to smoke, not written fresh.
+
+## No-data-loss rules (MANDATORY)
+Read and follow [`docs/NO-DATA-LOSS-RULES.md`](docs/NO-DATA-LOSS-RULES.md) (canonical: mhvnsnt/agent-ops). No force-push, no rebase/amend of pushed work, no history rewrite, no branch/asset deletion without backup + owner approval, PRs only, empty D-filter + gitleaks + green CI before merge, push incrementally, keep WORKLOG, back up and sha256-verify before disk cleanup, never touch other agents' or Muse's work.
