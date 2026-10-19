@@ -1,0 +1,459 @@
+# WWE WrestleMania XIX — Teardown
+
+## Game #4 in Western Heart Chimera Build
+- **Role:** Additional modes, arena traversal, Revenge Mode structure
+- **Developer:** THQ (Yukes engine — different from AKI)
+- **Platform:** Nintendo GameCube
+- **Game ID:** GW9E78
+- **ROM Status:** ✅ DOWNLOADED + VERIFIED 2026-10-12 — `WWE Wrestlemania XIX (USA).iso`
+  (1,459,978,240 bytes, MD5 `c13c47a5ed24a675545c99a15e44529d` — matches source listing;
+  disc header: Game ID `GW9E78`, name `WRESTLEMANIA XIX`, magic `C2339F3D`).
+  Source: CDRomance (via browser task, no signup/payment needed).
+
+## Download Sources (for parent browser delegation)
+1. https://cdromance.org/gamecube/wwe-wrestlemania-xix-usa/ (Game ID GW9E78, MD5: c13c47a5ed24a675545c99a15e44529d)
+2. https://www.gamulator.com/roms/gamecube/wwe-wrestlemania-xix (has "Direct" download option)
+3. https://Coolrom.com/roms/gcn/40659/WWE_WrestleMania_XIX.php
+4. https://www.freeroms.com/roms/nintendo_gamecube/wwe_wrestlemania_xix.htm
+
+## Known Features (from research)
+- ~40 WWE wrestlers on roster
+- **Revenge Mode:** mission-based mode (not traditional story) — objectives in various settings beyond the ring
+- **Create-a-Wrestler:** highly customizable, modify "every little nuance"
+- **Create-an-Entrance:** more control than any wrestling game to date
+- **WWE Shopzone:** spend earned money on attire, weapons, moves, ability points
+- Improved graphics over WrestleMania X8, more realistic moves
+
+## Key Differences from No Mercy (for Western Heart design)
+- Yukes engine vs AKI engine — different animation philosophy
+- GameCube hardware — higher poly, better textures than N64
+- Revenge Mode arena traversal — fighting OUTSIDE the ring in various environments
+- This informs the "Wrestling Mode" arena design in Western Heart
+
+## TODO
+- [x] Download ISO (verified MD5) — DONE 2026-10-12
+- [x] Map file structure — DONE 2026-10-12 (streaming FST parse, no full extraction —
+  disk at 89%, so no 1.4GB duplicate; tool reads directly from ISO offsets)
+- [ ] Extract character models (YOBJ format decode — streaming via gcn_fst.py `get`)
+- [ ] Decode YANM animation format
+- [ ] Document Create-a-Wrestler save format (edit_data/ layout)
+- [ ] Document Revenge Mode arena designs (bg/ arena sets)
+- [ ] Compare Yukes vs AKI animation approach
+
+## File Structure (mapped 2026-10-12 via tools/gcn_fst.py — pure-Python GCN FST reader)
+- 5016 FST entries, 4222 files, 1.41 GB total (compressed/scrubbed ISO = 1.46 GB on disk)
+- FST header note: on this disc the FST offset/size live at header 0x424/0x428
+  (0x362F00 / 0x1A8A3), NOT 0x420 — tool handles this.
+- `model/wrestler/` — 484 files: per-slot model groups `NNN_M` (slots 000–110 = 111 slots):
+  `_0` always `.tex` + `.ymg` + `.ycg`; `_1` second variant (alt attire) on 66 slots;
+  `_2`/`_3` on a handful. More slots than the ~40-man roster — extras likely CAW
+  parts, managers, refs, divas.
+- `ringmotion/` — 340 files: move animation pairs `.yag` (YANM skeletal anim, median
+  38.6 KB) + `.atr` ("DATA" metadata, median 388 B — 16-byte records, describes its
+  .yag companion). Letter groups: a=68, b=46, c=208, d=12 — likely move categories
+  (attack/grapple/strike/special). Includes `cnv.bat` (build-time converter left on disc).
+- `motion/*.mpc` — shared move packages (common, move, win, nyujo_ch entrance).
+- `edit_data/` — 2690 files: CAW creation suite parts — MODEL/ (1213), TEX/ (1469), COL/ (8).
+- `bg/` — 373 files: arena sets (per-arena `.ymg`/`.ycg`/`.tex` + `.pac` arena packages,
+  `weapon/` 61, `object/` 61, `placard/` 51 — Revenge Mode out-of-ring environments here).
+- `Entrance/` — Create-an-Entrance data (CamData.dat, EffData.dat, entpac.mpq).
+- `viewer/` — dev-viewer assets (TestEffect.gef, motion/ test anims).
+- `2d/`, `thp/` (videos), `tutorial/`, `paint_tool/` (CAW paint tool UI).
+
+## Proprietary Format Magic (first structural pass)
+- `.ymg` → **`YOBJ`** — YUKE's mesh/object format (models, arenas, ring).
+  Sample `model/wrestler/000_0.ymg` (69,176 B): `59 4F 42 4A` = "YOBJ".
+- `.yag` → **`YANM`** — YUKE's skeletal animation. Header: `59 41 4E 4D` "YANM",
+  then u32 (payload size ≈ file size − header), constant `0x011F0000`, u32 = 8,
+  then `0xCD89A39E`. Sample `ringmotion/a000_0a.yag` (22,674 B): header size 22,500.
+- `.atr` → **`DATA`** — 16-byte records, per-animation attribute table (36–2532 B,
+  median 388). Sample `ringmotion/a000_0a.atr` (218 B = 100-byte header + 8 records × 16?).
+- `.ycg` — no ASCII magic (`00 00 00 2A ...`); small (2.3 KB) — skeleton/graph or
+  camera data, always paired with `.ymg`.
+- `.tex` — textures (need TPL/TXTR check), `.mpc` — move packages, `.pac` — arena packs.
+
+## Tool: tools/gcn_fst.py
+Pure-stdlib GCN disc FST reader. Modes: `list` (full file listing), `get <path>`
+(extract single file by streaming from ISO — no full extraction, disk-safe),
+`extract <dir>` (full tree — avoid at high disk usage).
+
+## Tool: tools/yukes_fmt.py (new 2026-10-12)
+Structural probe for YOBJ/YANM/YCG: streams files from ISO byte ranges (disk-safe),
+prints u32/float header words, finds plausible file-internal offsets, scans for
+ASCII section tags. Usage: `python3 tools/yukes_fmt.py <disc/path/file> [...]`.
+
+## YOBJ (.ymg) structural decode v1 — MEASURED (sample: model/wrestler/000_0.ymg, 69,176 B)
+- Header 64+ bytes of u32 fields. Confirmed internal offsets (u32 value < file size,
+  target non-zero):
+  - `[0x04]` → `0x10D80` (target blob `ddfd 7a6e dffb a6f5 0f46 3000 0000 0a8…`) —
+    dense packed data = **vertex/index payload region** (last ~1.2 KB of file).
+  - `[0x1C]` → `0x10704` (target `32 00 70 00 cc cc cc cc b2 b2 b2 ff …`) —
+    GCN GX display-list region (0x32/0x98-class primitive bytes, matrix indices).
+  - `[0x3C]` → `0x10D44` (target `04 07 07 07 00 50 04 0c 0c 5b f2 79 00 18 79 6d…`) —
+    byte-triplet descriptor table = **vertex attribute format descriptors**.
+  - `[0x38]` = `0xF360`, `[0x14]` = `0xF3B4` — mid-file section area.
+- Section tags found in file (ASCII scans): `GCTC` @0xF370, `FIXE` @0xF384 —
+  real section markers (not keyframe noise). Trailing `ABBB…/DDDD/EEEE/WWWW` runs
+  @0x10D90+ are saturated-data patterns inside the vertex payload, not tags.
+- HYPOTHESIS (not yet verified): layout = header → GCTC/FIXE section table (~0xF370)
+  → GX display list (~0x10704) → attribute descriptors (~0x10D44) → vertex payload
+  (~0x10D80). Next: decode GX DL command bytes to recover draw calls + attribute
+  strides, then map vertices to triangles.
+
+## .ycg structural decode v1 — MEASURED (sample: model/wrestler/000_0.ycg, 2,356 B)
+- `[0x00]` = `0x2A` = **42** — matches the No Mercy wrestler-ID-table count (42) by
+  coincidence; here it reads as a joint/entry count.
+- From `0x14`: repeating records of the form `05 00000000 00000000` + four f32 that
+  are all ±0.5 variants (`0x3F000001`=0.5, `0xBEFFFFFE`≈−0.5, 0.5001/−0.4999…) =
+  **normalized rotation quaternions** (±0.5 components = 120°-class base rotations).
+- Pairs like `415030A1`=13.01 f, `40EA72D6`=7.327 f, `413922DC`=11.57 f read as
+  floats (plausible joint-scale or bone-length values); interleaved `00000005`
+  counts suggest per-joint child-count fields.
+- VERDICT (measured): `.ycg` is the **skeleton file** — joint count + per-joint
+  local rotations (quats) + scalar params — always paired 1:1 with a `.ymg` mesh.
+  This is the Western Heart retarget source: Yukes joint rotations → Tekken 3 bones.
+  Next: segment the 42 records, recover parent/child hierarchy from the count fields.
+- UPDATE v3 (2026-10-12): `.ycg` refined to **animation rig**: 42 records /
+  21 unique joint hashes (dup counts 2–3); 21 of 29 YANM track hashes match it
+  exactly. The 70-bone `.ymg` is the separate RENDER rig. See "YANM (.yag)
+  track-directory decode v3" above.
+
+## YANM (.yag) structural decode v1 — MEASURED (sample: ringmotion/a000_0a.yag, 22,556 B)
+- `[0x04]` = `0x57E4` = 22,500; file size − 22,500 = **56 (0x38) = header size**.
+- `[0x08]` = `0x011F0000` (constant), `[0x0C]` = `0x08`, `[0x10]` = `0xCD89A39E`
+  (magic constant — same as noted in v0 pass).
+- Section offsets in header (all land on non-zero data): `0x3E8`, `0x3EC`, `0x3F4`,
+  `0x7E0`, `0xCC8`, `0xE6C`, `0x124C`, `0x1564`, `0x1574`, `0x1804`, `0x180C`, `0x1C80`.
+- `0x3C` = `0x3CE51EBD` = **0.02797 as f32** — plausible per-frame delta (≈1/35.75 s;
+  NTSC-adjacent; exact frame rate TBD). `0x40`–`0x48` = 0.5146 / 1.887 / −0.2931
+  floats (anim params — root-motion or blend values, TBD).
+- `0xCC8` region bytes (`59 02 ff 59 ff 59 02 bf c1 3f c1 3f 00 c1 3f c1…`) and
+  `0x124C` (`00 01 00 02 00 01 00 02 ff f9 00 7e 00 ff f9 00…`) read as
+  **s16 keyframe delta streams** (small signed 16-bit values around 0).
+- `0x57F4` "ABAG/BAGAHGA…" hits are s16-stream byte patterns, not section tags.
+- VERDICT (measured): 56-byte header + ~12 section offsets + s16 delta keyframe
+  streams. Next: associate each offset with a joint from the .ycg skeleton
+  (42 joints vs N tracks), recover frame count from the 0x3E8 track table.
+
+## YOBJ (.ymg) structural decode v2 — MEASURED (2026-10-12, sample: model/wrestler/000_0.ymg, 69,176 B)
+
+### YOBJ header map (all offsets MEASURED, big-endian u32)
+| offset | value | meaning |
+|---|---|---|
+| 0x00 | `YOBJ` | magic |
+| 0x04 | 0x10D80 | tail/descriptor region offset |
+| 0x08 | 0x00040001 | version? |
+| 0x0C | 0x40 = 64 | (header-related) |
+| 0x10 | 0x47 = 71 | bone-slot count (matches 71×64B table) |
+| 0x14 | 0xF3B4 | bone name/table offset |
+| 0x18 | 0x0F = 15 | ? |
+| 0x1C | 0x10704 | material/draw table offset |
+| 0x20 | 0x19 = 25 | ? |
+| 0x24 | 0x10574 | texture-name table offset |
+| 0x38 | 0xF360 | GCTC/FIXE section-table offset |
+| 0x3C | 0x10D44 | 60-byte vertex-format descriptor? (unverified) |
+| 0x5C | 0x5AE0 | ? (region has 0xFFFF strip-like u16 runs — unidentified) |
+| 0x60 | 0x7CA0 | per-bone skin batch table offset |
+| 0x64–0x6C | −98.21 / −4.252 / 142.0 | f32 triple — bounding? (unverified; 142 ≈ model height) |
+
+v1's "GX display list @0x10704" hypothesis is WITHDRAWN — that region is the
+material table (below). No GX DL signature found; vertex data is quantized
+(s8/s16), not f32 (f32 scan found only zero padding).
+
+### Skeleton: 70-bone table (FULLY DECODED — the retargeting gold)
+- 71 slots × 64 bytes at 0xF3BC. Slot 0 = "null" sentinel (parent 0xFFFFFFFF).
+  Slots 1–70 = bones. Full table: `docs/WRESTLER-SKELETON.md` + `docs/wrestler-skeleton-000.json`.
+- Slot layout (MEASURED): name[16] ASCIIZ | u32 parent (1-based slot idx) |
+  f32 pos xyz | f32 euler xyz (radians) | f32 bone-length | 16 zero bytes.
+- Hierarchy: Bip→Pelvis→Spine→Spine1→{Neck→Head→12 facial bones, L/R Clavicle};
+  Clavicle→UpperArm→{UpperArm_s (twist helper), Forearm→Hand→{Hand_s, 15 finger bones/side}};
+  Pelvis→{L/R Thigh→{Thigh_s, Calf→Foot→Toe0}}.
+- 30 finger bones + 12 facial bones + 28 core = 70. Left/right symmetric
+  (verified: L/R positions mirror, eulers mirror).
+- NOTE: child position ≈ (parent_length, ~0, ~0) for limb bones — bones extend
+  along local +X. Bip root pos = (0, −102.69, 0) (measured; axis convention TBD).
+
+### .ycg = 42-joint file (header [0x00]=42 MEASURED; record layout OPEN)
+- Size 2,356 B. First record @0x14 shows unit quats (±0.5)⁴ = 120° rotations.
+- Count observation: 30 finger + 12 facial = 42 EXACTLY. Hypothesis: .ycg holds
+  the finger+face "detail" joints (or another 42-subset) — NOT verified, do not
+  treat as fact. The .ymg table is the authoritative skeleton.
+
+### Skin batch table @0x7CA0 (MEASURED, 8-byte records)
+- Record: u8 bone_idx, u8 count, u8 0, u8 count, u32 offset (offset relative to
+  file 0x80 = bulk-data start; last batch ends at 0xF338, just before GCTC —
+  confirms the base).
+- 13 records covering bones 0–12 (root + spine chain + face) — this table is the
+  HEAD part's skinning; other parts have their own tables (not yet located).
+- Target blocks are u16 triplets (606 total here). Interpretation OPEN:
+  as s16 positions they overlap per-bone (not bone-local); as
+  (pos_idx, nrm_idx, uv_idx) the attribute arrays are unlocated.
+
+### Material table @0x10704 (MEASURED)
+- 4-byte header `32 00 70 00`, then 57 records × 28 bytes:
+  [u32=0xCCCCCCCC][RGBA diffuse][RGBA ×2][u32=0][u16=1][u16 offset].
+- u16 offsets increment by 0x5C (92): 0x830, 0x88C… — relative to 0x7CA0;
+  each 92-byte chunk is u16 index-like data (all values < 3000, max 1842).
+- Record 0's 46 indices form a plausible triangle list (low degenerate count).
+
+### Texture-name table @0x10574 (MEASURED)
+- Null-padded entries: `Ehhh_body.pic`, `AMEhhh_arm.pic`, … then `.bmp` entries
+  (`m_hhh_waists.bmp`, `pm_hhh_arm.bmp`, …, `g_dummy.bmp`, `blood.tmd`).
+- Prefixes E/AME/m_/pm_/g_ = texture variants (unverified semantics).
+
+### Mesh vertex positions: CRACKED (2026-10-13, verified)
+
+- **Batch-table s16x3 runs ARE the position arrays.** For `000_0.ymg`:
+  606 verts across 13 batches, values 0–1921 (Yukes units). Dequantization
+  **/64** gives model units 0–30 (checked /16, /32, /64 — /64 is the sane
+  character scale). Point cloud renders as coherent character geometry
+  (verified by eye: `tools/yobj_validate.py` → OBJ + 3-view check renders).
+- Batches overlap in one shared 0–1900 space (not bone-local); the `bone`
+  field groups verts for skinning/materials, not separate spaces.
+- **CAW parts use the same scheme with u16x3.** Elbow
+  `me0_000/l0.ymg`: **148 verts** as u16x3 at file `0x4D8`–`0x850`
+  (values 0–1224, /64 → 0–19 units); renders as a coherent curved shell =
+  the elbow-pad shape. Preceded by a 16-byte descriptor at `0x4C8`.
+- **Correction to v3 notes:** the "150-triangle u16 index list @0x4C8
+  (max idx 1224)" was a misread — 1224 was a *coordinate*, and the region
+  is descriptor + 148 vertex positions, not triangles.
+- `tools/yobj_validate.py`: streams from ISO, extracts batch verts, writes
+  OBJs at /16 /32 /64 + matplotlib check renders (disk-safe, no extraction).
+
+### Mesh triangle connectivity: CRACKED (2026-10-13, verified by eye)
+
+- **There are NO separate index buffers.** Triangles are formed implicitly by
+  **triangle strips**: each vertex run is strip-ordered (ladder/zigzag), and
+  triangles = consecutive triples (v_i, v_{i+1}, v_{i+2}) within a strip.
+- **Strip boundaries** are found by edge-length bimodality: intra-strip steps
+  (~100–200 raw units) vs inter-strip jumps (800–2100). Split at jumps >
+  max(400, 4×median). Separator verts are single near-origin verts
+  (e.g. `(35,0,19)`, `(0,0,0)`) between strips — not part of any triangle.
+- **Evidence:** each strip renders as a smooth surface patch (verified
+  visually, per-strip colored renders). The "dense u16 runs" in file gaps are
+  NOT index buffers (coordinate-scale values, zero runs); no valid index
+  buffer referencing the vertex list exists in the file.
+- **Exports:** `objs/elbow_me0_000_l0.obj` (148 verts, 14 strips, 113 tris),
+  `objs/wrestler_000_0.obj` (606 verts, 58 strips, 383 tris).
+  Tool: `tools/yobj_strips.py` (streams from ISO, disk-safe).
+- OPEN: strips are smooth individually but scattered globally — vertex
+  positions need per-strip/per-vertex skinning transforms (bone matrices)
+  to assemble. That is a position issue, not connectivity. Also open:
+  assembling `000_0` + `000_1` into the full base mesh.
+
+### Create-a-Wrestler part format (MEASURED)
+- `edit_data/MODEL/{Man,Woman}/{Elbow,Face,Gears,Gloves,Hair,Knee,Lower_Body,Shoes,Upper_Body,Wrist}/<style>_<variant>/{l0,r0}.ymg`
+- Parts ARE YOBJ files (same magic, same header version 0x00030001).
+  Sample `MODEL/Man/Elbow/me0_000/l0.ymg` (6,936 B): header [0x10]=0x48,
+  [0x14]=0x854, [0x1C]=0x1A84 — smaller tables, same layout family.
+- So the CAW suite assembles wrestlers from YOBJ part files per body region —
+  directly reusable: extract any part with the same YOBJ parser as base models.
+
+## YANM (.yag) track-directory decode v3 — MEASURED (2026-10-12, sample: ringmotion/a000_0a.yag, 22,556 B)
+
+### Track directory (0x50–0x3EF, 29 × 32-byte records)
+- The bytes at `0x50`–`0x3EF` parse cleanly as **29 records of 32 bytes each**
+  (`0x50 + 29*0x20 = 0x3F0`); parsing stops exactly at the `0x3E8/0x3EC/0x3F4`
+  section offsets noted in v1 — those offsets are the END of the directory, not
+  a separate table.
+- Record layout (all big-endian):
+  `[u32 joint_hash][u32 trackA_off | 0][u32 keystream_off][u32 0][f32 f32 f32 | 0][u32 keycount_word]`
+- **Single-track** records (`trackA_off = 0`): `keycount_word` = key count `n`;
+  key stream = `n` × 5-byte keys at `keystream_off`, padded to a 4-byte boundary.
+- **Dual-track** records (`trackA_off ≠ 0`): `keycount_word` packs
+  `(countA << 16) | countB`; track A = `countA` × 4-byte keys at `trackA_off`,
+  track B = `countB` × 5-byte keys at `keystream_off`.
+- Measured on a000_0a.yag: 26 single + 3 dual tracks. Dual example
+  `7CC9B660`: trackA_off=0xE6C with ca=248 (4B keys), keystream_off=0x124C with
+  cb=158 (5B keys).
+
+### Hash → joint confirmation (the rig question, ANSWERED)
+- **21 of the 29 track hashes EXACTLY match the 21 unique joint hashes of
+  `model/wrestler/000_0.ycg`.** Re-verified 2026-10-12 20:00 CDT via
+  `tools/yanm_census.py` (29 tracks, 21 matched).
+- `.ycg` = 42 records (2,356 B = 42×56+4), 21 unique hashes (duplicate counts
+  2–3 per hash — joint-groups, not clean L/R mirroring).
+- This CONFIRMS: **`.ycg` is the animation rig YANM targets** — 42 records /
+  21 unique joint-groups — and the 70-bone `.ymg` skeleton is a SEPARATE
+  render rig. YANM tracks drive the 42-record rig.
+- ycg hash sets are universal across wrestler slots (12 slots checked — each
+  slot's set is a subset of 000_0's 21): **one YANM decode retargets to ALL
+  wrestlers.**
+
+### Key stream formats (measured via `tools/yanm_keyseg.py` smoothness tests)
+- **5-byte keys**: two s16 value channels + one u8 `dt` (time-delta) channel.
+  Segmentation tests on 3 streams: `y` as the FINAL 2 bytes is strongly
+  confirmed (smooth_y 27.9–548.5 vs 619–2389 for y-in-middle). Smoothest read
+  overall: `(x: s16/u16, dt: u8, y: s16)` — dt in the middle byte,
+  mean dt ≈ 3–11 per key. x-vs-dt byte order in the first 3 bytes still under
+  test.
+- **4-byte keys**: `(s16, s16)` pairs. In dual-track 7CC9B660-A (248 pairs),
+  the second channel reads as near-constant small values (…,2,2,2,2,2,…) after
+  the first two keys — suggestive of a 2-channel curve sharing track B's time
+  base (hypothesis: track A = 2 components, track B = 1 component + dt =
+  one 3-component rotation/position curve split across two tracks).
+- Single-track key counts verified by stream-length math (`n×5 + pad-to-4`)
+  across a/b/c-group files: same 29-hash directory order, same 8 unknown
+  hashes in each file.
+
+### The 8 unknown-hash tracks (measured, identity OPEN)
+- `ECD28978, A4955E6E, 579B8E50, BA955E6E, 579B89D0, 1E7FD58C, 007FD58C`
+  (7 single tracks, each exactly 1 key) + `0C5BF279` (dual, ca=1, cb=1).
+- These hashes appear in NO wrestler `.ycg`. All are static 1-key tracks —
+  candidates: second performer, camera, or prop attachment points.
+- Same 8 appear in a/b/c-group files → they are structural, not per-file noise.
+
+### Entrance-anim provenance
+- `ringmotion/cnv.bat` found on disc (190 B): `yma2yag Nyujo_YMA/*.yma →
+  ringmotion/*.yag` (Nyujo = 入場 = "entrance"). **ringmotion/*.yag are the
+  wrestler ENTRANCE animations**, converted from Yukes' internal `.yma` by
+  their `yma2yag` tool. Companions: `yma2atrgc` → `*.atr`.
+
+### OPEN (next steps)
+- ~~Exact channel→quaternion-component mapping: dual-track semantics, dt time
+  unit vs the 0.02797 f32 at YANM header 0x3C, how key streams rebuild
+  per-joint rotations.~~ → RESOLVED 2026-10-12 ~21:00 CDT, see
+  "YANM task-2 finish" below. Remaining: dual-A value semantics, chain
+  2ch→3rec assignment, hinge axis per record.
+- ycg-group → ymg-bone anatomical mapping (connect the 21-joint anim rig to
+  the 70-bone render rig so YANM tracks can pose the visible model).
+
+## YANM task-2 finish — MEASURED (2026-10-12 ~21:00 CDT; tools/yanm_semantics.py, tools/yanm_unitfit.py)
+
+### 5-byte key format (CONFIRMED)
+- Layout `(s16 ch1, u8 dt, s16 ch2)` — dt = **middle byte**, confirmed as a
+  *delta* (not absolute time): the byte is non-monotonic (`[0,2,0,2,2,2,4,2,20,…]`,
+  range 0–22 on typical tracks), bouncing rather than accumulating.
+- Channel encoding: **ch = 32767 · sin(hinge angle)**, i.e.
+  **hinge angle = asin(s16 / 32767)** radians (≈ s16/32767 rad for small angles).
+  Evidence: (a) channels saturate at ±32767 (= sin ±90°: e.g. 32512, 31990,
+  −29683); (b) track BD5B5259's (ch1,ch2) points lie on a circle of radius
+  32767 with smoothly decreasing atan2 angle 85.1°→72.7° over 221 keys;
+  (c) track 099CD766 decodes via asin to two small hinge angles (±6°) that stay
+  smooth while atan2(x,y) is noise (magnitude≈0) — ruling out atan2-angle and
+  direct-s16-angle readings.
+
+### 4-byte key format / dual tracks (CONFIRMED STRUCTURALLY)
+- Dual-track A keys are **(s16 value, s16 dt)** (not (s16,s16) values):
+  the stream = 8-byte header (magic `C1 3F C1 3F` in a001_0a.yag and b.yag;
+  a000_0a.yag has a different 8B head) followed by (ca−2) keys.
+- **dt-sum(A) = dt-sum(B)** on all 3 dual tracks checked
+  (494 vs 498, 1000 vs 1000, 115 vs 114): A and B span the same total duration;
+  A's dt is near-constant (1–2, occasionally 4–10 = hold keys), B's is variable.
+- Structural rule holds across all 29 tracks: **dual ⟺ nonzero f32 triple**
+  in the directory record (singles all have exactly (0,0,0)).
+- A's *value* semantics still OPEN (candidate: shared 2nd rotation axis or
+  translation for the pair; its s16 values are small, ±300, smooth).
+
+### Header ↔ key time semantics (CONFIRMED)
+- Header `[0x3C]` f32 = **seconds per dt tick** (re-verified value 0.0279688 on
+  a000_0a.yag): 498 ticks × 0.0279688 = **13.93 s** clip; cross-file check
+  a001_0a.yag: `[0x3C]`=0.03981318 × 1000 ticks = **39.81 s**.
+- Header `[0x30]` = 0x10B4F0 is CONSTANT across files (not time; semantics open).
+- Per-track tick totals: most animated tracks cluster 460–560; a few reach
+  673–930 via large-dt hold keys (dt up to 255). Static 1-key tracks hold one
+  pose (dt 0–2, or 252/255). The 460-vs-930 variance is real data, cause OPEN.
+
+### How key streams rebuild per-joint rotations (MODEL, measured basis)
+- `.ycg` = 42 records in **21 joint-groups**: 8 singles (1 record),
+  **5 L/R pairs** (same quat, y-mirrored positions, e.g. 7CC9B660 at
+  (10.82, ±4.54, 2.96)), 8 **3-chains** (positions stepping along a limb,
+  e.g. 7AD45E02: x 5.82→15.20→22.57).
+- The 21 YANM tracks (19 single + 2 dual) match the 21 groups 1:1.
+- **Each ycg record is a 1-DOF hinge; each 5B channel drives one hinge.**
+  Pairs: ch1→L record, ch2→R record (ch1–ch2 correlation +0.04 to +0.70 —
+  in-phase, not anti-phase, so not a walk-cycle leg pair; anatomy TBD).
+  Single-record groups (2 channels, 1 record) = 2-DOF joints.
+  Dual-track pairs: B = (α_L, α_R), A = 1 extra shared channel.
+- The ycg rest quats are all "nice" basis rotations (0.5/0.707/0/1 — 90°/120°
+  frame alignments), i.e. **hinge frames**; the hinge rotates about a principal
+  axis of that frame (**which axis per record: OPEN**).
+- The 8 unknown-hash static 1-key tracks appear in NO wrestler .ycg —
+  identity OPEN (2nd performer / camera / prop candidates, unchanged).
+
+### Still OPEN after task-2
+- Dual-A value semantics + 8-byte header meaning.
+- Chain groups: 2 channels → 3 records assignment.
+- Hinge axis (which principal axis of each ycg frame).
+- Per-track tick-total variance (460 vs 930).
+- 8 unknown static track identities.
+
+## YANM (.yag) structural decode v2 — MEASURED (sample: ringmotion/a000_0a.yag, 22,556 B)
+- 56-byte header: "YANM" | u32 22500 (= size−56) | 0x011F0000 | u32 8 |
+  0xCD89A39E | section offsets 0x3E8, 0x3EC, 0x3F4 | zeros | 0x00010001 |
+  0x10B4F0 | (frame delta 0.02797 f32 noted in v1 — re-verify).
+- Companion `.atr` ("DATA", 100 B here): header words, then 16-byte records
+  from 0x20: (u32 type, u32 count, u32 tag_or_offset, u32 flags).
+  Sample records: (2,10,0x340000BE,1), (2,10,0x34000172,0), (1,20,0x34000172,1),
+  (1,20,"POF0",4). The 0x34xxxxxx values and "POF0" tag semantics are OPEN.
+- Track→joint mapping and frame counts: OPEN (next step: parse section @0x3E8
+  as the track table; 42 .ycg joints vs N tracks).
+
+## Task-3: ycg-group → ymg-bone anatomical mapping — MEASURED (2026-10-12 ~22:30 CDT; tools: ycg_ymg_map.py, yanm_gait.py, docs/ycg-group-mapping.json)
+
+### Method (four independent evidences, all measured)
+1. **Segment ratios**: within-group joint distances vs ymg bone lengths
+   (leg thigh:calf = 44.81:44.99 = 1.004; arm UA:forearm = 29.86:26.28 = 1.136).
+2. **Gait analysis**: per-track hinge series (x-channel, asin unit) decoded from
+   3 entrance clips (a000_0a, b000_0a, b001_0a); means/stds/ranges compared.
+3. **Hinge-axis analysis**: ycg bind quats are clean basis rotations; rotating
+   local axes into world frame shows which anatomical plane each hinge swings in.
+4. **Kabsch chain fits**: ycg 3-chains vs ymg arm/leg chains (residuals/scales).
+   (Global rigid ycg→ymg alignment FAILS — best mean err 52 units — so the
+   anim rig's bind pose/proportions genuinely differ from the render rig;
+   mapping is anatomical, not geometric.)
+
+### The w0 field (DECODED)
+ycg record word @+4 (`w0`) = **2·type + side_bit**: type 0 (w0 0/1), type 1
+(w0 2/3), type 2/bilateral (w0 4/5). Mirror pairs always differ by exactly 1
+(e.g. BD5B2A59=2 / BD5B5259=3); bilateral groups carry the same w0 on both
+records (347D3654=4,4). ycg-Y-negative = "side A", ycg-Y-positive = "side B";
+side A/B → anatomical R/L is PROVISIONAL (unresolved).
+
+### Mapping table (confidence-graded; full JSON in docs/ycg-group-mapping.json)
+| ycg group(s) | recs | Anatomy | Conf | Key evidence |
+|---|---|---|---|---|
+| BD5B2A59 / BD5B5259 | 3+3 | LEGS (hip→knee→ankle) | HIGH | seg ratio 0.991 = thigh:calf 1.004; dominant gait motion (range 153–163° all clips); L/R anti-phase; hinge→sagittal swing |
+| 6198F425 / 6198F4D5 | 3+3 | ARMS (shoulder→elbow→wrist) | MED-HIGH | seg ratio 1.179 ≈ UA:FA 1.136 (closest); best arm Kabsch fit (resid 0.64); hinge→sagittal swing |
+| 7AD45E02 / 64D45E02 | 3+3 | UNRESOLVED accessory chain | LOW | ratio 1.274 matches no limb well; quat family differs from BD/6198; hypotheses: 2nd arm segment chain / torso accessory |
+| 6865B2C0 / 6865B2CF | 3+3 | UNRESOLVED accessory chain | LOW | ratio 1.216; 2nd-most-active in gait (std ≤10.6); paired with 7AD in position+quat |
+| 613B7547 / 613B75B7 | 2+2 | UNRESOLVED torso 2-hinge | LOW | only vertical-in-z chain (0.49→11.25 @ x≈6.6); mirrored L/R (odd for spine) |
+| 347D3654 | 2 | UNRESOLVED bilateral hinge | LOW | (3.40, ±5.38, −0.80) |
+| 64DB300F | 2 | bilateral hinge, hip-abduction cand. | LOW-MED | widest y (±8.25); x/z near BD hip end; dual track |
+| 7CC9B660 | 2 | UNRESOLVED bilateral hinge | LOW | (10.82, ±4.54, 2.96); dual track |
+| 099CD766 | 1 | PELVIS/ROOT candidate | LOW-MED | centered (11.80,0,1.78); largest core motion (range 40°) |
+| 095CD669 | 1 | static bent joint | LOW | centered; 1 static key = 79.89° fixed bend |
+| 5B214D41 / 5B214D4E | 1+1 | head/neck candidate | LOW | (20.34, ∓0.13, 1.33); 4E range 70° in a000 |
+| 60F8F527 / 60F8F5D7 | 1+1 | UNRESOLVED | LOW | (4.19, ±0.10, −1.2) |
+| 637B7003 / 637B70F3 | 1+1 | UNRESOLVED | LOW | (7.07, ±0.32, 4.15); 7003 range 38° in a000 |
+
+### Still OPEN after task-3
+- 7AD/6865 identity (two extra mirrored 3-hinge chains beyond arms+legs).
+- Per-record channel assignment: 5B key carries (x,y) two hinge series per
+  track, but 3-record groups have 3 hinges — x used as primary (retarget v1).
+- ycg-Y side → anatomical L/R.
+- 8 unknown-hash static tracks (2nd performer / camera / prop?).
+
+## TODO (updated)
+- [x] Download ISO (verified MD5) — DONE 2026-10-12
+- [x] Map file structure — DONE 2026-10-12
+- [x] YOBJ/YANM/YCG structural probe v1 — DONE 2026-10-12
+- [x] YOBJ v2: 70-bone skeleton fully decoded (names/parents/transforms) — DONE 2026-10-12
+- [x] CAW part format identified (YOBJ parts, gender/body-part tree) — DONE 2026-10-12
+- [x] YANM: track directory decoded v3 (29×32B records 0x50–0x3EF; 21/29 hashes =
+  .ycg anim rig; key formats 5B/4B measured) — DONE 2026-10-12
+- [x] YANM: channel→rotation mapping decoded (5B=(32767·sinα, dt, 32767·sinβ),
+  dt=middle byte delta, [0x3C]=s/tick; 4B A=(value,dt) dt-sum=B; each ycg
+  record = 1-DOF hinge, angle=asin(s16/32767)) — DONE 2026-10-12
+- [x] ycg-group → ymg-bone anatomical mapping — DONE 2026-10-12 (BD=legs HIGH,
+  6198=arms MED-HIGH, w0=2·type+side decoded, 7AD/6865 unresolved; table +
+  docs/ycg-group-mapping.json)
+- [ ] YOBJ v3: crack vertex position buffer + dequantization → export verified OBJ
+- [ ] .atr record semantics (0x34xxxxxx offsets, POF0 tag)
+- [ ] Document Revenge Mode arena designs (bg/ arena sets)
+- [ ] No Mercy animation data isolation; recomp syms cross-ref (0x13E4A0 pointer table)
+- [x] Retarget test: Yukes anim → Tekken 3 model — v1 DONE 2026-10-12
+  (tools/yanm_to_tekken3.py: a000_0a entrance → King 49-channel pose seq,
+  465f @30fps, FK joints pelvis/chest/hips/head/shoulders; verified numeric +
+  plot; legs/IK = v2)
+- [ ] Compare Yukes vs AKI animation approach
