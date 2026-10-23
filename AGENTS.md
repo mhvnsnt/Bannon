@@ -57,3 +57,10 @@ When a PR satisfies ALL merge conditions (GitHub says MERGEABLE, CI green, no-de
 The merge must be CLEAN and NON-DESTRUCTIVE: merge commits, never rebase/squash/force-push; resolve conflicts by keeping both sides' work — nothing lost, nothing clobbered, nothing destroyed on either side. Verify the merged result still builds and passes tests before calling it done.
 A PR that is red, conflicting, or would lose work stays OPEN with a comment naming the blocker — but the default for a clean, green PR is MERGE, never "leave it for the owner."
 Carve-outs (standing owner decisions, not overridden): never merge a DRAFT PR; never merge a PR the owner explicitly excluded.
+
+## NO-SPARSE-COMMIT LAW (owner 2026-10-23 — the cape-jones #219 main wipe)
+NEVER commit or push from a sparse or partial checkout. A sparse/partial working tree is missing files, and committing from it silently DELETES everything it cannot see — that is how cape-jones #219 wiped main.
+1. Before ANY commit from a non-full clone, verify the working tree against the branch's real tree: diff the root listing, or compare tree SHAs. If the trees don't match, STOP.
+2. Default recovery for a bad merge: revert the merge commit (`git revert -m 1 <sha>`) and re-add the branch's REAL payload — never "fix forward" on top of a wiped tree.
+3. When in doubt, build the commit via the Git Data API from verified tree SHAs instead of trusting a local checkout.
+4. GOTCHA: `gh api`'s `-f content=@file` does NOT expand `@file` for the blobs API — base64 the content explicitly and pass `"encoding": "base64"`.
