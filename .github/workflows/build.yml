@@ -48,16 +48,16 @@ jobs:
   build-unreal-physics:
     name: Compile Native Unreal C++
     needs: verify-unreal-wiring
-    # A real Unreal compile needs a licensed ~100GB engine install, which no
-    # hosted runner has. This job previously used `epicgames/unreal-engine-github-action`,
-    # an action that DOES NOT EXIST — so it failed in two seconds at action
-    # resolution on every run, on main included, while presenting itself as the
-    # Unreal compile gate. It never compiled anything.
+    # The old job used `epicgames/unreal-engine-github-action`, an action that DOES NOT EXIST —
+    # there is no official Epic action — so it failed in two seconds at action resolution on every
+    # run, on main included, while presenting itself as the Unreal compile gate. It never compiled
+    # anything. A real Unreal compile needs a licensed ~100GB engine install (the UE5.8 source
+    # engine is required; see unreal/README.md), which no hosted runner has.
     #
-    # It now runs only where an engine actually exists. Set the repository
-    # variable UNREAL_RUNNER_AVAILABLE=true once a self-hosted runner labelled
-    # `unreal` is attached. Until then the job is SKIPPED, which is the honest
-    # state — not a pass, and not a permanent red that means nothing.
+    # It now runs only where an engine actually exists. Set the repository variable
+    # UNREAL_RUNNER_AVAILABLE=true once a self-hosted runner labelled `unreal` is attached.
+    # Until then the job is SKIPPED, which is the honest state — not a pass, and not a permanent
+    # red that means nothing.
     if: ${{ vars.UNREAL_RUNNER_AVAILABLE == 'true' }}
     runs-on: [self-hosted, unreal]
     steps:

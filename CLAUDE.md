@@ -982,6 +982,76 @@ AFTER THE FIX: those two segments are 2.80s (83/85 coverage) and 1.80s (46/60). 
 had been banked as all 4.30s of its source, is now the actual 2.15s move at 50/66.
 LESSON: when a capture's coverage looks terrible (59/524), suspect the WINDOW before the tracker.
 
+
+## THE FREEZE, MEASURED (2026-08-04) — read this before touching performance again
+Owner: "the game still freezes, it's broken and unplayable I'm tired of telling to the same shit."
+Four harnesses, no guesses. Numbers on a 412x915 phone viewport at dpr 2.5, software rasteriser —
+the ABSOLUTE fps means nothing about his phone, the RATIOS and the COUNTS do.
+
+- **82% OF WALL CLOCK IS NOT IN JAVASCRIPT.** stall_autopsy: `__outsideJS` 23,714 ms of 28,906 ms.
+  `js.raf` is 3,786 ms. Game logic is not the freeze. It is the draw.
+- **THE AUTO-TIER COULD NOT SEE A FREEZE.** `if (d > 0 && d < 5000)` DISCARDED any frame over five
+  seconds as noise. A device at 0.2 fps produces a 5,000 ms frame every frame, so ST.acc never grew,
+  ST.fps never updated and autoTier() was never called — the game sat on its opening guess while
+  frozen solid. The frames that most needed counting were the only ones thrown away. FIXED.
+- **AND IT ONLY RAN DURING A MATCH.** `if (gameState !== 'fight') return` — menu, select, ENTRANCE,
+  free roam and God Within could crawl forever with no response. The entrance is the heaviest moment
+  in a match (arena + both bodies + pyro + tron + camera). FIXED; only a hidden tab is exempt now.
+- **AVERAGES HIDE HITCHES BY CONSTRUCTION.** A 1.5 s stall inside an otherwise smooth second still
+  reads as a fine fps. One frame over 1,200 ms now drops a tier immediately, jumping as many steps
+  as `floor(d / 1200)` justifies, with a 1 s cooldown so it cannot thrash. VERIFIED: 2 hard-stall
+  drops fired during boot in tier_response.cjs.
+- **`BANNON_PERF.report()` NOW RETURNS `hardStalls`, `worstFrameMs`, `tierDropsFromStalls`.** THAT is
+  what to read off the owner's actual phone. fpsMedian is the wrong instrument for this complaint.
+- **19 SHADER PROGRAMS FIRST LINK AFTER THE BELL**, still arriving 54 s into the match; gl.linkWait
+  1,762 ms total with 731 ms in ONE frame. Both existing pre-warm systems watch MESH COUNT, and a
+  new program does not need a new mesh — a shadow-depth (MeshDepthMaterial) variant, a PointsMaterial
+  particle and a texture swap on an existing mesh all slip past. STILL OPEN — the next thing to fix.
+  NOTE: `linkProgram` itself measures 0 ms because drivers link ASYNCHRONOUSLY; the cost lands later
+  at first draw, which is what stall_autopsy calls `gl.linkWait`. Do not conclude "linking is free".
+- **BLACK FLASHING: NOT REPRODUCED HERE.** black_frames.cjs samples the drawing buffer every frame
+  and got 0 black frames out of 205, twice. What it DID find was 12 composer render-target
+  reallocations in six seconds — `setPixelRatio` already ends in `setSize`, so the explicit setSize
+  after it reallocated the main target and all five bloom mips a SECOND time. Halved to 8, and drops
+  now coalesce. That is a plausible cause hardened, NOT a confirmed fix. Say so.
+
+### HARNESSES ADDED THIS PASS (use these; do not write a fifth instrument)
+- `tools/harness/late_programs.cjs` — which shader programs link after the bell, and their feature flags
+- `tools/harness/tier_response.cjs` — does the tier actually step down under load, on a phone viewport
+- `tools/harness/black_frames.cjs` — reads the CANVAS every frame; a flash is invisible to fps and to
+  a screenshot, so it must be sampled, and each black frame is stamped with what happened in the
+  preceding 250 ms (tier change, composer resize, arena rebuild) so the report names a CAUSE
+- `tools/harness/appearance.cjs` — beard/tattoo placement, with an INDEPENDENT facing check
+
+## OWNER LAW 2026-08-04 — CUSTOMIZATION MUST TOUCH THE GLB, NOT THE PROCEDURAL BODY
+Owner: "we also need to be able to change caw and model hairstyles, clothes, etc, just like mdickie
+and WWE 2k", after: "we will need a way in character customization to add remove facial hair."
+The ⛹ CREATE editor's 90 controls all drive `f.seg`, the PROCEDURAL segment body. Every fighter now
+binds a GLB and a GLB has no `f.seg` — so that entire editor edits a body he is never meant to see.
+`BANNON_APPEARANCE` is the layer that actually reaches a GLB: hair (11), facial hair (10), tattoos
+(9 designs x 10 slots), gear (10 pieces), kit colours. It parents to BONES via `window.__boneOf`,
+the same path `BANNON_MDICKIE.wearOn` already proved on the 64 MDickie headwear props.
+**THE BODY FRAME IS THE MODEL CONTAINER'S OWN BASIS: +Z the way he faces, +Y up, +X his LEFT.**
+Do NOT derive it from the skeleton. The first version used UP = Head->HeadTop_End and RIGHT =
+LeftArm->RightArm and was NINETY DEGREES WRONG while every number looked healthy — unit length,
+orthogonal, a 0.1176 m head radius, beard 0.17 head-radii from the "chin" vs 1.13 from the "back".
+The check could not see it because the check computed the chin with the SAME forward vector.
+A TEST THAT REUSES THE ASSUMPTION IT IS TESTING ALWAYS PASSES. The screenshot caught it.
+    container local +Z  vs  the engine's (sin(facing),0,cos(facing))  ->  dot 1.000
+    the BIND arm axis   vs  that same facing                          ->  dot 0.000
+These rigs are NOT BOUND IN A T-POSE — the arm bones are staggered front-to-back in a fighting
+stance, so LeftArm->RightArm runs ALONG the facing. On BANNON_rigged it is the exact negative of it.
++X is his LEFT because (right, up, forward) is a LEFT-handed triple for a human and a left-handed
+basis cannot become a quaternion; the container's axes are orthonormal and right-handed already.
+Everything is authored against the BIND pose (`skeleton.boneInverses`), never the live one, or a
+head that happens to be turned at that instant bakes a crooked beard that stays crooked forever.
+Tattoos are BONE-PARENTED PROJECTED DECALS drawn with canvas paths — we do not author the UV layout
+of 60 models from a dozen generators, and this costs ZERO apk bytes and cannot 404 mid-match.
+
+## LESSON 2026-08-04 — COMMIT BEFORE THE CONTAINER TAKES IT
+A full pass of work (the appearance module, two harnesses, the world shrink) was lost when this
+session's container was reclaimed and restarted on a newer branch head. Nothing was committed yet.
+COMMIT EACH PIECE AS IT PASSES ITS GATE. A working tree is not storage.
 ## THE "PROCEDURAL PUPPET" WAS THE GLB (2026-08-03) — SEVERED RIGS, AND WHY skinqa CANNOT SEE THEM
 Owner, for weeks: "the animations still are not correct cause the animation are still looking
 procedural" ... "like procedural puppets in strings" ... "yr a liar". He was right and I was looking
@@ -1397,3 +1467,1002 @@ because it is the SAME trap already in this file:
 (strike / grapple / walk, with named bone travel). Extend THAT rather than building a fourth
 instrument. A per-category audit covering zoning, dives, pins and ring transitions is still OPEN and
 should be added to smoke, not written fresh.
+
+## THE HARNESS HAS A NOISE FLOOR — MEASURED 2026-08-04. READ THIS BEFORE TRUSTING ONE RUN.
+Re-ran tools/harness/stall_autopsy.cjs on the IDENTICAL baseline build, same machine, same 28.7 s
+window, nothing changed between the two runs:
+    gl.linkWait   1,762 ms  ->  2,568 ms   (+46%)
+    js.raf        3,786 ms  ->  4,827 ms   (+27%)
+    gl.texture      855 ms  ->    686 ms   (-20%)
+    worst frame   1,651 ms  ->  2,124 ms   (+29%)
+A SINGLE RUN CANNOT RESOLVE A DIFFERENCE SMALLER THAN ROUGHLY HALF. Several conclusions in this
+file's history rest on one run of a render harness; they are worth less than they read. From here:
+compare against a CONTROL RUN OF THE SAME BUILD, not against a number recorded in a previous
+session, and treat anything under ~50% as unproven. Counts (programs linked, procedural frames,
+poseCalls, node counts) are far tighter than timings — prefer them.
+
+### WHAT THIS CAUGHT, SAME DAY (the reason it is now law)
+- **BANNON_GPUQ, built and then DELETED.** It swept the scene every 120 ms for materials with no
+  compiled program and called renderer.compile whenever it found one. Measured js.raf 3,786 ->
+  12,655 ms, worst frame 1,651 -> 4,432 ms. Clearly outside the noise floor, so a real regression.
+  ROOT CAUSE: it can never converge — particle and fx materials are created and destroyed
+  constantly, so "an unpaid material exists" is true forever and the queue re-walked the whole
+  scene graph and re-ran an all-or-nothing compile every 400 ms for the life of the match.
+  A SYSTEM THAT CANNOT CONVERGE IS NOT A SYSTEM WITH A BAD CONSTANT. Do not re-tune it; the idea
+  is wrong. Deleted, not damped.
+- **BANNON_POSTWARM kept on the STRUCTURAL argument, not a claimed speed-up.** renderer.compile
+  walks the SCENE GRAPH, and EffectComposer's passes own their own materials — a luminosity pass,
+  five bloom mip blurs run twice each, three ShaderPasses — none of which are in the scene. They
+  link on the composer's FIRST render. One composer render, once, at boot. It measures INSIDE the
+  noise floor and is written down as unproven.
+- STILL OPEN: 15-19 shader programs first link after the bell, 6 of them within 3 s (behind the
+  entrance, harmless) and ~9 at 16-25 s into the match. Those are created-and-drawn in the same
+  frame, so nothing that watches the scene can pre-empt them — the fix is to CREATE the fx and
+  damage materials at boot so they are never new. Not attempted yet.
+
+## THE FEDERATION IS QUERYABLE NOW (2026-09-03) — tools/federation/
+Owner: "the orchestrator should automatically search the federation and discover the implementation
+you already built elsewhere instead of making you say 'Go add M.-Engine-'." Fair — handing him a
+repo list is not automation.
+- `node tools/federation/index_repos.mjs [--refresh] [--repo NAME]` clones every repo shallow with
+  `--depth 1 --filter=blob:none --no-checkout` (the whole TREE, none of the file CONTENT) and
+  derives what is actually there: entry points, languages by file count, top-level subsystems, and
+  CAPABILITY TAGS matched from real paths.
+- `node tools/federation/find.mjs "<what you need>"` / `--list` / `--repo NAME` answers with
+  EVIDENCE — the capability, the file count that earned it, the subsystem, the entry point to open.
+- **CAPABILITIES ARE DERIVED FROM FILES, NEVER FROM DESCRIPTIONS.** A registry saying
+  "M.-Engine- = engine components" is a guess wearing a schema and goes stale the day after it is
+  written. OWNER LAW: metadata is a hint, never an authority. `role` is carried through and labelled
+  as a declared hint; nothing ranks on it.
+### THREE TRAPS, ALL MEASURED, ALL WORTH KEEPING
+1. **THE SESSION GIT PROXY SERVES LOWERCASE REPO NAMES.** `mhvnsnt/CODEDUMMY` 404s;
+   `mhvnsnt/codedummy` clones. CODEDUMMY was ALREADY ATTACHED to the session and still "failed to
+   clone", which reads exactly like a permissions problem and is a casing problem. GitHub's web UI
+   is case-insensitive, so the display name from `list_repos` carries the owner's capitalisation and
+   is NOT what to dial. Lowercase every clone URL.
+2. **`git ls-tree -l` DEFEATS `--filter=blob:none`.** The sizes live in the blobs a partial clone
+   deliberately did not fetch, so asking for them sends git back to the network per object. It hung
+   and the catch reported "empty tree" for a repo whose tree reads perfectly by hand. Use
+   `--name-only`; file COUNTS are a better proxy for "is this a real subsystem" than bytes anyway,
+   because one checked-in binary outweighs a whole module.
+3. **TWO INDEXER RUNS IN FLIGHT CLOBBER EACH OTHER.** An earlier run finished LAST and overwrote the
+   good registry with its stale results — `find.mjs` then reported 1 indexed repo out of 15 and
+   named Bannon itself as "not indexed". Check `pgrep -f index_repos` before re-running.
+### ATTACHING IS THE ONLY MANUAL STEP, AND IT IS ONE CALL
+A repo the session has not been given 404s identically to one that does not exist, so the tool says
+`NOT ATTACHED — run add_repo(owner/name) first` rather than printing a git error. Currently indexed:
+Bannon (8,260 files), CODEDUMMY (1,999), M.-Engine- (678), bolt.diy-M (538), God-Mode-OS-D3MN-V2
+(519), Wrestli6game-3 (48), M-Hero-Simulator- (39). mhvnsnt/UnrealEngine is DELIBERATELY SKIPPED —
+it is a fork of Epic's engine at tens of GB, and filling this container's disk has twice presented
+as an unrelated "Page crashed" in a harness.
+### WHAT IT ALREADY FOUND
+`find.mjs worker pool sandbox` -> `M.-Engine-/tools/unreal-worker/server.js`. That is the exact
+"you already built this" case the owner described, answered without him naming a repo.
+
+## FEDERATION-ASSISTED AUDIT (2026-09-03) — tools/federation/audit.mjs
+Owner's two questions, both facts about the files, so neither is answered with an opinion:
+"which imported open-source projects are actually INTEGRATED versus merely STORED", and "is Bannon
+carrying a vendored duplicate that should be replaced with a canonical integration".
+
+**INTEGRATION HAS A BLUNT DEFINITION HERE: a subsystem is INTEGRATED if something OUTSIDE it names
+it.** Not "does it look important", not "is it in the README". References are weighted by WHERE
+they live, because they are not equal — the shipped HTML naming it (100) means the running game
+reaches it; a workflow or bundler (20) means it reaches a device; a tool or script (5) means the
+pipeline reaches it; a .md (1) means a human wrote about it. A subsystem whose only reference is
+documentation scores 1 and the report says so, instead of "referenced".
+
+### MY FIRST RUN OF THIS WAS WRONG AND FLATTERED EVERYTHING — the same trap, again
+It searched for the BARE DIRECTORY NAME and reported `config` — ONE file — with 405 references and
+a score of 1,283, because it was matching the English word in every comment and identifier in the
+repo. `logs`, `models`, `workspace`, `dist` and `roadmap` were inflated identically, and the whole
+report read as if every generic-sounding folder were load-bearing. Fixed by matching the name as a
+PATH (`config/`), since a real reference to a directory essentially always carries the slash.
+`roadmap` went from "IN THE GAME, 271" to "PARKED, 0". **A measurement that makes everything look
+healthy is the one to distrust first.**
+
+### WHAT IT FOUND — 872 files with two or fewer external references
+    PARKED, nothing outside them names them at all:
+      claude-plugins-official-main  405 files      living-nexus-android   45
+      BlenderGoodies                  7            autonomous_payloads     1
+      roadmap                         1
+    One or two references only:
+      box3d-0.1.0                   350            harness-main           35
+      blender-mcp-main               15            backend                 5   (documentation only)
+      android_build                   4            blendforge              4
+    And the one the owner asked about directly:
+      imports/                      390 files, 7 references, PIPELINE ONLY — the imported
+                                    open-source projects are stored, not wired into the game.
+    Genuinely load-bearing, for contrast: godmode/ 526 files (226), unreal/ 717 (229),
+    tools/ 155 (378), assets/ 4,862, server/, native/, scripts/, models/, canon/, docs/.
+
+### VENDORED DUPLICATES — CODEDUMMY IS 84.7% INSIDE BANNON
+1,581 shared paths: godmode/ 516 · box3d-0.1.0/ 346 · claude-plugins-official-main/ 307 ·
+src/ 130 · assets/ 57 · harness-main/ 31 · canon/ 16 · blender-mcp-main/ 12.
+Overlap is measured BY PATH, never by name — two repos both having a `src/` proves nothing, and
+paths every JS project carries (package.json, README, LICENSE, .gitignore, index.html, tsconfig,
+lockfiles, Dockerfile) are excluded before scoring. Other repos share only boilerplate:
+God-Mode-OS-D3MN-V2 15 paths, M-Hero-Simulator- 8, Wrestli6game-3 6, M.-Engine- 5, bolt.diy-M 1.
+CANONICAL OWNERSHIP, on the evidence: `godmode/` is REACHED from Bannon (226) so Bannon is its
+integration target; `box3d-0.1.0`, `claude-plugins-official-main`, `blender-mcp-main` and
+`harness-main` are third-party copies Bannon does not reach, duplicated out of CODEDUMMY.
+**NOTHING HAS BEEN DELETED. OWNER LAW: never prune without asking.** This is a build list, not an
+action taken.
+
+## CHECKPOINT PROTOCOL (2026-09-03) — the container WILL disappear mid-task
+It happened twice in one session: the working tree reset to an older lineage and every uncommitted
+thing went with it — a whole appearance module, two harnesses and a world-shrink pass, all lost the
+first time. The second time nothing was lost because it had been pushed.
+    implement -> gate (syntax + the harness that covers it) -> commit -> PUSH -> continue
+PUSH IS PART OF THE STEP, NOT THE END OF THE TASK. A working tree is not storage, and an ephemeral
+container makes "I'll commit it all at the end" a bet that loses eventually. Recovery is
+`git fetch origin <branch> && git reset --hard FETCH_HEAD` — which is only ever available if the
+push happened.
+
+## THE FUZZER FOUND ITS FIRST REAL BUG (2026-09-03) — AND THE COMPLETE LOOP RAN
+tools/harness/fuzz_invariants.cjs, seed 39094, 30 generated actions, shrunk to FOUR:
+    hide -> resize 899x799 -> tier 0 (FULL) -> tier 4 (POTATO)
+### THE DEFECT: A RATE LIMIT THAT DROPPED INSTEAD OF DEFERRING
+    if (C.setPixelRatio && Math.abs((C.__pr||0)-want) > 0.01 && (now - (C.__prAt||-9999)) > 1000)
+The cooldown sat in the SAME condition as the change, so a second tier change arriving inside the
+one-second window was not delayed — it was THROWN AWAY. The composer kept FULL's pixel ratio while
+ST.tier, the build badge and every log line said POTATO. **THAT DEFEATS THE WHOLE AUTO-TIER: the
+game drops the tier and the cost does not go down.** It is "it says POTATO and it still freezes".
+It is worst exactly when it matters most: the hard-stall path fires `floor(d/1200)` steps at once
+and can fire again on the next bad frame, so a device in real trouble produces BURSTS of tier
+changes — and every change after the first in each second was silently discarded.
+FIXED by recording the wanted ratio always and letting one pending timer apply the LATEST value
+when the window expires. A burst of N changes costs exactly TWO reallocations (first and final)
+instead of N — which is the reason the rate limit exists — and the composer can never disagree.
+### THE INVARIANT WAS PROVEN TO FIRE BEFORE IT WAS TRUSTED
+New **I10: the composer's pixel ratio must agree with the active tier** once settled (a deferred
+change is correct, not a violation, so `__prTimer` pending is honoured). The fix was temporarily
+REVERTED and the same repro replayed: `I10  tier HIGH wants composer pr 1.75 but it is 2`. With the
+fix restored the identical replay PASSES. An invariant that has never failed is not a test.
+### I8 IS SCOPED, AND THAT MATTERS
+The original 4,018 ms frame did NOT go away with the fix, and chasing it as a bug would have been
+wrong: the fuzzer had set tier 0, and FULL on an 899x799 viewport at dpr 2 is ~2.9M pixels through
+five post passes. On this container's SOFTWARE rasteriser a 4-second frame there is the honest cost
+of that configuration. I8 now only fires at tiers a phone actually runs, and reports a raised-tier
+frame as a soft NOTE. Reporting configuration cost as a broken invariant buries the real ones.
+### WHAT THE PASSING RUNS SAY, WHICH IS NOT "FINE"
+Worst frames on runs where nothing broke: 2,856 ms, 2,624 ms, 3,615 ms — several around BOOT, before
+a match exists. Multi-second stalls remain even when every invariant holds. The harness reports the
+worst frame on a PASS for exactly this reason: "no invariant broken" and "the worst frame was
+3.6 seconds" are both true at once, and only one of them is what the owner feels.
+
+## THE FREEZE IS THE MENU (2026-09-03) — tools/harness/boot_autopsy.cjs
+Every harness in tools/harness starts measuring AT THE BELL. The fuzzer's PASSING runs kept
+reporting worst frames of 2,856 / 2,624 / 3,615 ms with several of them BEFORE A MATCH EXISTED, so
+the worst stalls in this game were living in the one region nothing had ever looked at.
+boot_autopsy attributes every long frame to an OBSERVED boot phase — PAGE, SCRIPT_EVAL, ENGINE,
+RENDERER, FIRST_FRAME, MENU, SELECT, MATCH_LOAD, MATCH — each opening when its MARKER IS SEEN, never
+on a timeline, because a hardcoded timeline invents boundaries and then attributes stalls to them
+confidently. FIRST MEASUREMENT, 412x915 at dpr 2:
+    phase          start      ms   long   worst    work in the phase
+    PAGE             0.2   807.7      0       0
+    ENGINE         807.9    5432      2     843    23 shaders · 1 wasm
+    RENDERER      6239.9    28.3      1    4538    1 render
+    FIRST_FRAME   6268.2  3319.1      1    1237    2 shaders · 35 renders
+    MENU          9587.3   34043      23   4756    49 shaders · 354 renders
+    SELECT       43630.7  1627.9      1    1007
+    MATCH_LOAD   45258.6   469.7      1     404
+    MATCH        45728.3  6973.5      7     963
+**THE MENU IS 34 SECONDS LONG AND 35.6 OF THOSE SECONDS ARE STALL** — 23 long frames, worst 4,756 ms,
+against 4.3 s of stall in the whole MATCH. Sitting on the main menu doing nothing is the freeze.
+The stall context says what it is doing: shader links climbing 25 -> 59 across the phase and up to
+**26 concurrent pending requests**. That is preview/warm work on the main thread, not gameplay.
+A single 4,538 ms frame also sits in RENDERER — the very first frame after the WebGL context exists.
+### THE INVARIANT IS ATTRIBUTION COMPLETENESS, NOT A BUDGET
+"Boot must be under X ms" would be a noisy lie across environments — this container is a software
+rasteriser and its absolute numbers say nothing about a phone (already law, above). What CAN be
+asserted is that **every long frame falls inside exactly one open phase and every phase has a
+start**. If a stall lands with no phase the MODEL is wrong and the report says so rather than
+quietly filing it under whatever was nearest. First run: 0 gaps, 0 unstamped, ATTRIBUTION COMPLETE.
+### THREE CLASSES, KEPT SEPARATE (this is why I8 was rescoped and it applies here too)
+    HARD INVARIANT FAILURE      behaviour contradicts a required system property
+    SOFT PERFORMANCE FINDING    expensive enough to investigate
+    EXPECTED CONFIGURATION COST expensive because a configuration was deliberately forced
+Treating every expensive configuration as a broken invariant poisons the signal.
+### THE BROWSER'S OWN RECORD IS IN THERE TOO
+PerformanceObserver('longtask') logged 59 entries and independently agrees on the big ones (4,692 ms
+at t+34,961; 4,519 ms at t+1,703). Its `attribution` is "unknown" for all of them, which is what a
+single inline-script page produces — the container it would name IS the page. Useful as
+corroboration, not as a pointer to a line.
+
+## THE MENU LEDGER (2026-09-03) — tools/harness/menu_ledger.cjs, AND TWO BLIND INSTRUMENTS
+boot_autopsy said WHERE. This asks WHICH WORK. Getting there took two corrections to my own
+instrument, and they are the same mistake at two different layers — both worth keeping.
+1. **THE WINDOW OPENED AFTER THE THING IT MEASURED.** The first version marked MENU when the DRIVER
+   saw `gameState === 'menu'`. `page.evaluate` cannot return while the main thread is stalled, so
+   the window opened only once the stalls had finished: **2 stalls in 40 s against boot_autopsy's
+   23**. AN OBSERVER OUTSIDE THE PROCESS CANNOT TIMESTAMP A FREEZE INSIDE IT. Marked in-page: 24
+   stalls, 25,701 ms, worst 2,464 ms — reproduced.
+2. **THE SAMPLER WAS BLIND DURING THE STALL.** Attribution was "whichever subphase an 8 ms
+   setInterval saw most during the gap". It reported MENU_IDLE for all 24 with `samples {}` on
+   several, because **A STALLED MAIN THREAD DOES NOT RUN TIMERS EITHER**. Same-thread sampling
+   cannot observe the window it exists for. What survives a freeze is a COUNTER: every counter is
+   now diffed ACROSS the gap, and the deltas say what the thread finished while it was not
+   answering. This is the general fix for measuring a freeze from inside the frozen process.
+### THE LEDGER — 40 s sitting on the menu, doing nothing
+    25 stalls · 27,479 ms · worst 3,288 ms · 577 frames
+    3288ms shaders +13 · 2465ms shaders +21 · 1809ms shaders +22 · 1311ms glb +3 shaders +7
+    SUMMED: shaders 76 · fetches 128 · glb 10       6 of 25 stalls had NO counted work at all
+**SHADER LINKING OWNS THE MENU STALL — 76 of the 81 links in the window land inside a stalled
+frame**, and the reading reproduced across two runs (76/81 and 69/73).
+**THE THREE SUSPECTS NAMED GOING IN ARE NOT RUNNING:** canvas readbacks 0, portrait
+get/prioritise 0, clip warm calls 0. The earlier pass that moved 121 portraits out of one
+synchronous forEach HELD. This is different work.
+### gameState REACHES 'menu' AT t+182 ms
+The menu is not a screen the game arrives at after loading — it is the screen shown WHILE the game
+loads underneath it. That is why every match-scoped harness missed all of this.
+### A PERTURBATION THAT DID NOT APPLY, RECORDED AS SUCH
+`--perturb noglb` was meant to suppress the portrait GLB queue. It did not: **12 GLB portraits
+loaded in BOTH the baseline and the perturbed run**, so the 25->24 stall difference is noise and
+proves nothing. The hook wraps `THREE.GLTFLoader.prototype.load` from an interval, and the portrait
+queue starts before that interval first fires. A PERTURBATION THAT DID NOT CHANGE THE VARIABLE IS
+NOT EVIDENCE — do not read the comparison.
+### THE LEADING HYPOTHESIS, LABELLED AS ONE
+12 GLB portraits at roughly 6 programs each is ~72, against 73-81 links measured. `onLoad` costs
+only 7-10 ms total, so the cost is NOT parsing — it is the first DRAW of those materials, which is
+where three.js links. That arithmetic fits, and fitting arithmetic is not proof. The experiment
+that would settle it is a perturbation that actually suppresses the queue (install the hook in the
+init script BEFORE any module runs, not from an interval).
+
+## SYSTEM DONE (first half): THE GRAB ACTUALLY HOLDS ON (2026-09-03)
+Owner's own bug report, verbatim: *"CURRENT BUG: grab animation visually connects, but hands drift
+during rotation / OPEN SOURCE CANDIDATE: constraint / IK implementation / EXTRACTION: hand-target
+solver only / GATE: same deterministic grab replay / PASS CONDITION: distance between contact points
+remains bounded through the full move."* Nothing here had ever measured it. `smoke.cjs` proves a
+grapple MOVES the skeleton, and bone TRAVEL is large whether the grip holds or lets go — it cannot
+tell the two apart. **A PASSING METRIC IS NOT A PASSING MODEL** (the severed-rig lesson again).
+
+### THE MEASUREMENT — tools/harness/grapple_contact.cjs
+Per frame: distance from each attacker HAND bone to the NEAREST bone of the man he is holding, WHICH
+bone that is, and how often the answer changes. Scale is the victim's live shoulder span, so no
+verdict depends on a model being a particular height. **The contact threshold is taken from the
+engine's own code, not invented:** `_gripOpp` places a gripping hand on the victim's joint with
+offsets of at most 0.06 m, so 0.15 m is that with an allowance for bone-centre vs surface.
+MEASURED, BANNON holding VIPER, STANDARD: lock-up **0.25-0.33 m**, hoist **0.32-0.40 m**. Four to
+five times the engine's own definition of contact. The hands were never on the body at all.
+
+### THE DECOMPOSITION IS THE POINT — it says WHICH HALF to go and fix
+    INTENT  the engine's own procedural grip point -> victim body   0.183 / 0.237 m
+    FOLLOW  the visible GLB hand -> that grip point                 0.197 / 0.242 m
+Both halves broken, roughly equally. Reading the code agreed with the numbers: **`_gripOpp` — the
+function written to put hands on the real body — IS NEVER CALLED AT STAGE 1.** The lock-up sets
+`J.haL/haR` to fixed local offsets `(0.40, 1.40, ±0.14)` that know nothing about where the opponent
+is standing. And where it IS called it writes into the PROCEDURAL rig, which is not the body on
+screen. The engine has been solving grips on a skeleton the player never sees.
+
+### THE FIX — vendored solver + adapter, and the adapter owns only what the library cannot know
+`assets/vendor/CCDIKSolver.js` is **three.js r128's own** `examples/js/animation/CCDIKSolver.js`,
+MIT, byte-for-byte unmodified, matched to the revision we already vendor. No solver was hand-rolled.
+It addresses its target by INDEX into a SkinnedMesh's `skeleton.bones`, and our target is a point on
+the OTHER fighter — in no skeleton of ours. **The adapter hands it a shim
+`{ skeleton:{ bones:[hand, forearm, arm, target] } }`** and it runs unmodified against a world point.
+That shim is the whole trick; remember it, it works for any three.js IK against an external target.
+`BANNON_GRIPIK` owns three things only: WHERE (read from **GRIP_SPEC**, the engine's existing
+per-move anatomy table, already researched and cited — nothing invented), WHICH (the procedural-key
+-> Mixamo map is **INVERTED FROM MOCAP_BONE_MAP**, never written fresh; two spellings of one thing is
+the most repeated defect in this codebase), and WHEN (after `updateFighterModel`, or the pose
+overwrites it in the same frame). It also solves the HELD man's hands back onto the holder, which
+poseGrabbed's stage-1 MUTUAL GRIP block already declares and then writes into the unseen rig.
+
+### RESULT, A/B/A/B IN ONE BUILD (`--nogripik` is the control — never compare to a past session)
+    stage 1 LOCK-UP   control 0.309 / 0.302 m   ->   0.067 / 0.070 m
+                      control 0.669 / 0.564 m   ->   0.084 / 0.099 m
+    stage 2 HOIST     control 0.404 / 0.534 m   ->   0.143 / 0.147 m
+And the hand is on a NAMED part instead of wandering: grip bone **Spine2 — the chest, exactly what
+GRIP_SPEC.STANDARD declares — on 80-93% of lock-up frames**, against 37-43% on a different bone every
+few frames. SEEN as well as counted, side by side at 1.55 m.
+
+### THE FINDING NO SOLVER COULD HAVE FIXED — MEASURE THE REACH BEFORE BLAMING THE IK
+The reach ledger reported the grip target **out of reach on 100% of lock-up frames, short by 0.31 m**.
+The attacker's arm, shoulder bone to hand bone off the bound GLB, is **0.43 m**. The tie-up was
+parking the two men **0.85 m apart — FURTHER APART THAN AN ARM IS LONG**. A hand was being asked to
+touch something it could not get to, and every IK in the world would have straightened the arm and
+missed. That flat 0.85 is now DERIVED from the two bodies (0.95 of arm extension + a torso half-depth
+from the shoulder span) and **can only ever return LESS than 0.85**, so the worst case is the old
+behaviour and an unbound model gets 0.85 unchanged. Out-of-reach at lock-up 100% -> 45-58%,
+shortfall 0.31 m -> 0.07-0.12 m.
+
+### FOUR DEFECTS IN MY OWN INSTRUMENT, ALL FOUND BY MEASURING — the recurring shape
+1. `shoulderSpan()` was handed the FIGHTER where it needed `fighter.model`. `__boneOf` on a non-model
+   returns null without complaint, so every span was silently null and the scale vanished.
+2. Attacker hardcoded as `fighters[0]`. The first run measured **the PLAYER BEING GRABBED BY THE CPU**
+   with a third body (a run-in) on the mat. Read the pair off the live grabbing relationship, never
+   off an array index.
+3. **A DETERMINISTIC REPRO CANNOT BE TAKEN FROM INSIDE AN UNFROZEN MATCH.** Freeze the AI through the
+   engine's own gate (`!f.isPlayer` in the updateAI loop) — not by setting `isPlayer`, which also
+   routes input and the camera.
+4. The drive stood where the fighters happened to be and the first `g` came back as `ropegrab` —
+   ROPE_INTERACT correctly turns GRAB near the ropes into a rope grab. Then every `j` was a JAB that
+   knocked the man down. Place at ring centre; only press `j` while a hold is live.
+Plus: the first 350 ms of a stage is dropped, because poseGrabbed lerps the bodies into the hold and
+judging a grip on its approach frame is an artifact — one frame at 0.785 m with a 0.13 m root gap was
+dominating the drift figure. The discard is REPORTED, not hidden. And drift is judged on the p5-p95
+BAND with the full range printed beside it, so a single stage-boundary frame cannot define a verdict.
+
+### THE CARRY, FINISHED — HOLD WHAT YOU CAN ACTUALLY HOLD
+The reach clamp on its own puts the hand at full extension pointing at the right place and touching
+NOTHING. Through the hoist the declared chest grip was out of reach on 61-73% of frames by ~0.27 m,
+because the carry lifts the victim past where the arm can follow. A man carrying a body grips
+whatever part of it is in his hands — so when the declared grip is beyond the arm, the adapter aims
+at the grippable bone NEAREST THE DECLARED GRIP that is genuinely in reach, and clamps only when
+nothing on the body is reachable at all. Both outcomes are counted (222-234 rerouted per run, 11-24
+stranded). Out-of-reach at the hoist **61-73% -> 5-13%**. Final A/B/A/B, mean contact:
+    stage 1 LOCK-UP   control 0.329/0.274 and 0.578/0.448   ->   0.050/0.076 and 0.054/0.061
+    stage 2 HOIST     control 0.271/0.320 and 0.473/0.595   ->   0.068/0.059 and 0.080/0.070
+Every treatment run is inside the engine's own 0.15 m definition of contact; no control run is. The
+distributions do not overlap.
+
+### WHY MORE ITERATIONS WOULD BUY NOTHING — MEASURED, NOT ASSUMED
+The post-solve residual (hand to target AFTER the solve) is **mean 0.024 m, max 0.118 m**. CCD is
+converging. The leftover jitter is the TARGET MOVING — the lock-up jockey oscillates the chest and
+the nearest-bone answer flips between the chest and the braced forearm — not the solver failing.
+Two causes needing different answers, so they are measured apart. **Do not re-tune the iteration
+count; that is not where the residual is.**
+
+### TWO MORE DEFECTS IN THE INSTRUMENT, FOUND THE SAME WAY
+5. **`grappleStage` GOES STALE.** When a hold breaks, the attacker can be left reading stage 1 with
+   nobody in his hands, and one run in five reported a lock-up "contact" of 0.944 m with a 3.17 m
+   range — two men standing three metres apart, filed under LOCK-UP. Stages 1-3 are built only from
+   frames where the grabbing relationship is LIVE. Discarded frames are printed, not hidden.
+6. A stage with under 15 live frames is reported THIN rather than judged. A verdict on six frames is
+   noise wearing a number.
+Also: the stage screenshots borrow the engine's own `__camShot` to sit 1.55 m from the pair. At
+broadcast distance two wrestlers are 80 px tall and an elbow folded the wrong way is invisible —
+SEE IT only means anything if the shot is close enough to see.
+
+### STILL OPEN, STATED NOT BURIED
+- Drift is improved but still crosses the stated half-a-shoulder-span bar on some runs (band
+  0.10-0.29 m). The residual is the target's own oscillation, per the measurement above.
+- **STAGE 3 IS UNREACHABLE FROM PLAYER INPUT.** `playerAttack` sets `grappleStage = 3` and then falls
+  through to the delivery ON THE SAME PRESS, by design and by its own comment. So the carry has never
+  been measured from the player's side and nothing is claimed about it. Only the AI dwells there
+  (`st===3 && stateTime>1.2`). The player's rotation window is really stage 2.
+- The IK links carry no rotation limits, so an elbow can in principle fold the wrong way. Nothing
+  like it showed in the renders; that is not the same as proven.
+- `window.GRIP_IK = false` reverts the whole thing at runtime.
+
+## THE ANIMATION STOPS BEING A CHARACTER POSE AT THE RETARGET (2026-09-03) — pose_ledger.cjs
+The brief for this pass named a pipeline: RigAnalyzer -> CharacterRuntime -> PoseBuffer /
+AnimationClipAdapter -> PoseBlender -> Inertializer -> PhysicsAnimationBridge.
+**MEASURED FIRST: six of those seven identifiers appear ZERO times anywhere in this repository**, and
+the seventh is a two-line cross-fade patch. Instrumenting that pipeline would have produced a
+confident, well-formatted report about fiction. **Check that the thing you are about to autopsy
+exists before you build the instrument.** Same lesson as the APK with no models in it.
+
+### THE REAL PIPELINE, derived from the code and then CONFIRMED by the ledger's own stack traces
+    16964  PROCEDURAL RETARGET  every mapped bone slerped 30-40%/frame toward an aim computed from
+                                the PROCEDURAL rig's joint positions (worldJoint(from)->worldJoint(to))
+    16967  hold-to-rest         leaf bones with no child axis
+    17035  CLIP BLOCK           mocap — but only on the bones that clip happens to drive
+    59187  BANNON_FOOTIK        foot IK
+    61644  BANNON_GRIPIK        grip IK
+**The writer of every bone is identified by its SOURCE LINE off the stack.** This game is one HTML
+file, so a line number IS an identity and it cannot go stale the way a hand-written layer list does.
+
+### A. THE AUTHORITY CENSUS — THIS IS THE MARIONETTE, AND IT IS STRUCTURAL
+Read off the engine's own `userData.__driven` stamp, per frame, per bone:
+    idle 0% clip-driven · grapple 0% · walk 11% · strike 30%
+**70-100% OF THE VISIBLE SKELETON IS CHASING THE PROCEDURAL RIG AT ALL TIMES.** The GLB is a puppet
+of the procedural body BY CONSTRUCTION. It is the same code path for every character and every
+motion, which is exactly why the complaint is global rather than per-move — and it means **no amount
+of better mocap changes what it looks like, because for most bones the mocap is not the authority.**
+
+### B. THE LAG — a first-order filter cannot catch a moving target, it can only trail it
+New dormant hook (`window.__PL_AIM`, one property lookup when nothing listens) hands the harness the
+AIM the retarget is about to slerp toward — it is a local temporary, so there is no other way to ask
+the question. Angle between where the bone IS and where its own target says it should be:
+    idle 38.0° (limbs 40.7) · walk 45.7 (50.6) · strike 47.3 (50.9) · grapple 48.1 (49.0) · max ~180
+**The visible bone sits roughly 45 degrees from its own target, permanently.** The write is
+`slerp(aim, 0.3..0.4)` with **NO dt term**, so it closes a third of the gap per frame against a
+target that keeps moving.
+FRAME RATE: walk limb lag 50.59° at 47.6 fps vs 55.09° at 5.5 fps. Direction matches the missing dt;
+**+9% is INSIDE the documented noise floor, so this is consistent-with, NOT proven.**
+
+### C. SINGLE-FINAL-AUTHORITY DOES NOT HOLD — bones written by TWO source lines in ONE frame
+    grapple  LeftForeArm/RightForeArm/LeftArm/RightArm  1310-1312 frames EACH
+    walk     LeftUpLeg 163 · LeftLeg 149 · RightUpLeg 143 · RightLeg 125 · Spine 56
+    strike   Spine1/Spine2/Neck 71 each · Head 29 · LeftShoulder 23
+FOOTIK contests the legs with the retarget every walk frame; the clip contests the spine during a
+strike; and **GRIPIK — mine — contests all four arm bones on essentially every frame of a grapple.**
+That fix measured a real improvement and it is still a LAYERED OVERRIDE, not an authority. Say so.
+
+### THE INSTRUMENT DEFECT, CAUGHT BEFORE REPORTING ANY OF IT
+The first run attributed **every write in all five motion classes to ONE key, `59:24`** — a line
+inside the vendored three.min.js, because `Quaternion.slerp/copy` fire the change callback from in
+there. A ledger where every writer is the same library function is not a clean result, it is a broken
+instrument — and its "contested: none" was a lie it told. Only stack frames naming BANNON_v150.html
+count as writers now. **A measurement that makes everything look healthy is the one to distrust.**
+
+### WHAT THIS SETS UP — do not start two
+The next system is the retarget itself, and the order is forced by the numbers: raising the clip's
+share of the skeleton is worth more than tuning the filter, because a bone the clip does not own
+cannot be fixed by making it chase better. Candidate order: (1) why is idle 0% and grapple 0% — is a
+clip even resident and mapped for those states; (2) dt-correct the catch-up so a phone and a desktop
+converge the same; (3) decide a real authority per bone per frame instead of layering overrides.
+
+## M. ENGINE, MAPPED (2026-09-04) — docs/M_ENGINE_MAP.md
+Owner gave permission to pull `mhvnsnt/m.-engine-` into Bannon. **MAPPED ONLY — nothing copied,
+nothing rearchitected.** 678 files / 21 MB, cloned read-only at 7fd2f72. Full survey in
+`docs/M_ENGINE_MAP.md`; the load-bearing facts:
+- **`tools/unreal-worker/`** is real and good: a NAMED OPERATION ALLOWLIST (probe / build /
+  automationTest / inspectContent) with no command-string endpoint, paths confined to project roots,
+  every op returning evidence ON FAILURE TOO, a constant-time token compare, and **capabilities
+  PROBED not configured**. Its own header: *"'Unreal is installed' according to a config file is not
+  evidence."* That is this repo's OWNER LAW, arrived at independently. `REALITY_CONTRACT.md` is the
+  same discipline again.
+- **`cloud_control_plane/`** (Kotlin/Ktor) already has worker enrol + heartbeat + cancel, a
+  capability surface with `/verify` and `/reality_sweep`, cycles, telemetry, and a ledger with
+  SQLite AND Postgres backends. Do not rebuild any of that.
+- **RAN ITS PROBE HERE rather than reading its claims.** `UNREAL_PROJECT_AVAILABLE VERIFIED`;
+  `UNREAL_RUNTIME_DISCOVERED`, `UNREAL_BUILD_CAPABLE`, `ANDROID_TOOLCHAIN_AVAILABLE` and
+  `PHYSICAL_DEVICE_AVAILABLE` all `CAPABILITY_GAP`.
+- **THE FINDING THAT DECIDES THE UE/LYRA PLAN.** `unreal/Bannon.uproject` exists with **706 .cpp/.h
+  and 0 .uasset, 0 .umap, 0 .uplugin**. The UE side is not a game that renders badly — there is
+  nothing there to render. `inspectContent` was written for exactly this case.
+- **THE LEG/LOCOMOTION WORK CANNOT BE A WORKER JOB TODAY, for two reasons.** This container has no
+  Unreal (so build/automationTest are CAPABILITY_GAP by design), and more fundamentally the
+  locomotion defects are all in `BANNON_v150.html` — the Three.js build the owner's phone plays.
+  Dispatching them to the Unreal worker sends them to a runtime holding none of the code under test.
+  The unreal-worker is the right tool for the UE/Lyra path and the wrong tool for locomotion.
+- **`workspace/BANNON_LYRA_BASELINE_STRATEGY.md` ALREADY EXISTS** (2026-09-01) and converges with the
+  direction reached here: adopt PlayerController / possession / CommonUI / Experiences-as-match-types
+  / content organisation; adapt input, camera (two-target framing, not third-person follow), tags,
+  networking (GGPO rollback overrides Lyra replication).
+- **OWNER LAW, SETTLED MONTHS AGO — GAS IS USABLE IN GOD WITHIN MODE. DO NOT RE-DERIVE.** The
+  strategy doc marks GAS `NOT RELEVANT` across the board and I repeated that verbatim; the SCOPE is
+  wrong. COMBAT LAWS: GAS is out, and that half stands — `native/include` is engine-agnostic and
+  compiles to the web build AND C++, so moving combat into Unreal's framework breaks the cross-engine
+  core. GOD WITHIN: GAS is IN — the RPG/free-roam mode's abilities, interactions, status effects and
+  progression are not combat laws, never have to run in the web build, and
+  ability-with-cost-cooldown-tags is exactly what GAS exists for. **THE TEST IS NOT "is it Unreal
+  proprietary" — IT IS "does this rule have to run in the web build too?"** Yes -> native/include.
+  No -> GAS is available.
+- **HONEST GAP:** there is NO generic sandbox actuator, NO webview/browser actuator and NO
+  coding-agent dispatch implementation in M. Engine. `POST /workers/dispatch` is declared in the
+  OpenAPI (naming SWE-agent/OpenHands) but the only worker that exists is Unreal-specific. The gap is
+  in the right place: the operation model to extend is already there.
+
+## THE PLANT LOCK, AND A CANDIDATE THAT WAS MEASURED AND LEFT OFF (2026-09-04)
+FOOTIK's write map (previous section) found the module is NOT the second author of the leg chain —
+2-4% of leg-bone writes against the CLIP's one-per-bone-per-frame — and found the real defect
+instead: it solves on 10% of the frames it is eligible for and RELEASES its lock more often than it
+plants one. This is why.
+
+### 105 OF 111 BREAKS ARE ONE CAUSE, AND IT IS THE GUARD REJECTING A STRAIGHT LEG
+`twoBone` had ONE `return false` covering a leg stretched past its own length, a leg folded tighter
+than a knee can bend, and a degenerate rig. Separated at the source (plus `support_switch` — the
+weight moving to the other foot, the gait working — recorded as its own cause so the healthy case
+cannot sit at the top of the histogram hiding the failure under it):
+
+    out_of_reach 105   mean reach ratio 1.02 (max 1.04)     support_switch 6     opponent 0
+
+The events say more than the histogram: **age 1, err 0.0 cm, ext 0.99**. The lock dies on its FIRST
+frame, with the foot not having drifted at all, because the target IS the foot's own position and
+the guard calls it unreachable. New reading, the leg's own extension |hip->ankle|/(L1+L2) with no
+target involved: **0.987 at the break** against `REACH = 0.97`. A stance leg is very nearly straight
+— that is what a stance leg IS — so the guard rejects almost every plant the module makes. The
+arithmetic closes exactly: 0.99/0.97 = 1.02, the measured ratio.
+
+### AND THE PAIRED SLIDE ACCOUNT ANSWERS "BAD CORRECTION, OR TIME UNLOCKED?"
+Foot travel sampled at the END of step() — FOOTIK is the last pose pass, so that is the RENDERED
+pose; sampling at the top scores the module's own correction as slide. Against body travel on the
+SAME frames. **TIME UNLOCKED, decisively: 2-3% lock occupancy.** The lock never lives long enough
+for its own 120 ms ease-in to arrive (weight at the break is 0.08-0.24 of 1).
+
+### THE CANDIDATE WORKED AND IS STILL OFF — `window.FOOT_IK_REACH2`, OPT-IN
+Never refuse a target inside the leg's own current extension (you cannot fail to reach where you
+already are); clamp a small overshoot onto the reach sphere; still release a far one.
+A/B/A2, 3 interleaved reps, controls agreeing within 10%:
+
+    out_of_reach breaks     107  ->   32       the diagnosed defect, fixed
+    lock occupancy         2.3%  -> 33.2%      the lock survives now
+    foot slide ratio     11.70x  -> 11.37x     ranges fully OVERLAP — UNPROVEN
+    FOOTIK's leg-chain write share   2-4%  ->  16-30%
+
+**IT BUYS AUTHORITY AND PAYS NOTHING.** A rarely-firing bounded correction becomes a 16-30% co-author
+of thigh and shin with no demonstrated reduction in the sliding it exists to stop. That is the trade
+the owner named — "do not make the candidate's success criterion simply: contested bone frames went
+down" — arriving INVERTED, the candidate CREATING authority rather than hiding it. Same answer.
+Knee flex is unchanged (mean 148->152, % over 170 deg 0-3% either way) so it is not a stiff-legged
+regression; it is simply not worth its authority.
+
+### THE RETRACTION, AND THE HARNESS BUG BEHIND IT
+An earlier run of the SAME A/B showed 4.61x -> 3.87x with NON-OVERLAPPING ranges and I nearly banked
+it as a real reduction. It was measuring the ENTRANCE. **`gameState` reads 'fight' while
+BANNON_ENTRANCE_SEQ is still walking both men down the ramp**, up to 15 s each, so a harness that
+waits for 'fight' and then drives a walk is driving it on the RAMP and the APRON. Every state
+histogram in this arc carried an `apron` bucket and I read past it. Caught only by LOOKING at the
+stills — the picture had a SKIP ENTRANCES chip in the corner. All four footik harnesses now set
+`__SEQ_SKIP_ALL`, call `BANNON_WALKOUT.skip()`, and WAIT for `BANNON_ENTRANCE_SEQ.stats().running`
+to clear rather than sleeping a guessed number of seconds. **WAIT FOR THE SEQUENCE TO SAY IT IS
+DONE, NEVER FOR THE STATE THAT PRECEDES IT.**
+
+### THE NEXT DEFECT, NAMED: THE LOCK DOES NOT HOLD EVEN WHEN IT IS ON
+With occupancy at 33% the foot still travels **6.74x body speed WHILE LOCKED**. So releasing is only
+half of it; holding the lock longer just fails for longer. Do not re-tune the reach branch. The open
+question is why a solved, weighted plant does not pin the foot — suspect the partial-authority lerp
+`T.copy(C).lerp(target, w)`, which moves the ankle only w of the way to the lock, and the measured
+residual of 7-10 cm on a plant.
+
+### HARNESSES ADDED (extend these, do not write a fifth)
+  tools/harness/footik_writemap.cjs   which bones / how much rotation / against what error, with
+                                      --nofootik and --reach2 arms and the source-line write ledger
+  tools/harness/footik_lockbreak.cjs  the break-cause histogram + the locked-vs-free slide account
+  tools/harness/footik_ab.cjs         A/B/A2 with --reps, control agreement checked FIRST, verdicts
+                                      decided on overlapping RANGES rather than a delta of means
+  tools/harness/footik_look.cjs       SEE IT: side-on stills of the walk in both arms + knee flex
+
+## SYSTEM DONE: THE FIGHT STARTS AT THE BELL — BANNON_PHASE (2026-09-04)
+Owner: "fight should start at the bell, after the entrances and announce obviously, the order WWE
+games do." And the architectural half, which is the bigger rule: **"STATE NAMES MUST DESCRIBE THE
+ACTUAL CAPABILITY THEY AUTHORIZE ... You've repeatedly uncovered bugs caused by a label meaning more
+than one thing."**
+
+### WHAT startFight ACTUALLY DID, IN THIS ORDER
+    gameState = 'fight'                    <- combat input and AI go live HERE
+    setTimeout(400, BANNON_ENTRANCE.play)  <- the entrances then begin
+    startRound()                           <- announce('FIGHT') + the round clock starts
+So the bell rang, the clock started and both men became controllable while they were still behind
+the curtain. MEASURED in the control run, the announce log during the walk to the ring reads:
+KICKED FREE · GO BEHIND · CROSS BODY · ROLLED OVER · POWER ENDER combo x3 · REF BUMP.
+**They fought the entire entrance.** `gameState==='fight'` has never meant "combat may execute now"
+— it means "a match object exists". THIRTY-TWO comparisons in this file ask that question and get an
+answer to a different one, and it is the same overload that contaminated four FOOTIK harnesses.
+
+### THE THREE STATES, BECAUSE THEY ARE THREE QUESTIONS
+    matchState         IDLE | LOADING | ACTIVE | FINISHED       is there a match at all
+    presentationState  NONE | ENTRANCE | ANNOUNCEMENT | READY   what is the broadcast doing
+    combatState        PRE_BELL | ACTIVE | PAUSED | FINISHED    may a body be driven right now
+Only the third authorises anything, and it is the one nothing had. `BANNON_PHASE.combatActive()` is
+the question every gameplay system and every harness should ask; `window.__combatLive` is set from
+the loop each frame for anything that cannot reach the module.
+
+### GATED, AND DELIBERATELY NO MORE
+readPlayerInput · updateAI · the round clock · BANNON_APEX.cmd. Physics, ropes, camera, the pose
+pipeline and the walkout all still run on `_fight`/`_live` untouched — **an entrance is bodies
+MOVING, not a paused game.**
+**THE TRAP I CAUGHT BY READING THE BRANCH INSTEAD OF MOVING THE BLOCK:** `if(_fight){...} else if
+(fighters.length){ f.update(0) }` — the else branch freezes every fighter at dt=0 for menus. Moving
+the whole block behind the bell would have frozen the walkout it exists to protect and the entrance
+would never have advanced. The gate belongs on the two lines inside, never on the block.
+
+### A SECOND INPUT PATH THAT BYPASSED THE LOOP ENTIRELY
+Gating the loop still left **50 commentary lines during the walk** — GO BEHIND / FACE TO FACE
+toggling every 0.4 s. `BANNON_APEX.cmd(dir)` is reached from an i/j/k/l keydown handler AND from the
+swipe/dpad, never through readPlayerInput, and its only guard was
+`document.body.classList.contains('match-live')` — **the same overloaded label wearing a different
+name.** Both callers funnel through `cmd()`, so the guard belongs there. 50 -> 1-3.
+
+### EVERY FAILURE PATH RINGS THE BELL, AND THE FAILSAFE WAS PROVEN TO FIRE
+Three independent exits: the sequence reporting itself finished (normal), ARM_MS 3 s (no entrance
+ever started), CEIL_MS 60 s (hard ceiling). With the module absent, throwing or unarmed, `_combat`
+falls back to `_fight` and the game behaves exactly as before it existed.
+VERIFIED with entrances genuinely suppressed: **bell RANG at 3.37 s, sawEntrance false.**
+
+### RESULT — tools/harness/match_phases.cjs, order asserted, not duration
+    control      bell 0.44s, entrances done 20.4s   readPlayerInput 2892   updateAI 1924
+    with phase   entrances done 20.3s, bell 22.25s  readPlayerInput  456   updateAI  304
+    the bell rings AFTER the entrances       ok (1.95s after)
+    no AI decision before combat opens       ok (0.01s after)
+    no player input read before it           ok (0.01s after)
+    no damage before it                      ok
+"The entrance must take under N seconds" would be a noisy lie across environments. What CAN be
+asserted is that nothing authorising combat happens before the bell, however long it takes.
+
+### THREE INSTRUMENT DEFECTS, ALL MINE, ALL CAUGHT BY MEASURING
+1. **THE CHECK WAS ANCHORED TO THE BROKEN REFERENCE.** First version measured everything against the
+   bell and reported "no AI decision before the bell — ok" while the bell was at 0.44 s and the AI
+   fought until 20.4 s. **A check anchored to a broken reference certifies the break.** The bell's
+   own position is now one of the assertions, not the ruler for the others.
+2. **HP BASELINE TAKEN ON THE SELECT SCREEN.** `fighters` there holds PREVIEW bodies that startFight
+   throws away, so the real fighters were compared against a different object set and it reported
+   "FIRST damage" at the entrance end. Re-baselined at `gameState -> 'fight'`; the damage vanished.
+3. **THE FAILSAFE TEST DID NOT PERTURB ANYTHING.** Stubbing `BANNON_ENTRANCE.play` early is dead
+   code: BANNON_ENTRANCE_SEQ wraps it and its wrapper calls its OWN internal play(), never the
+   captured original. The run reported `sawEntrance:true` while claiming to prove the no-entrance
+   path. Stub AFTER SEQ stamps `__seq`. The harness now PRINTS whether the override armed and
+   refuses to read the result if the entrance ran — a perturbation that did not change the variable
+   is not evidence, and that is banked law I hit again.
+ALSO: an exact `LeftHand 0.0000` in two smoke categories looked like a regression and was run-to-run
+variance (0.1876 / 0.0149 / 0.1563 on the re-run). One check, not an assumption either way.
+
+### STILL OPEN, NAMED NOT BURIED
+2-3 commentary lines still fire during the walk (REF BUMP, REVERSAL!) — other systems that authorise
+themselves without asking the phase. The pattern is now established and the fix for each is one
+guard at the funnel; they are not gated yet.
+
+## OWNER CORRECTION, SAME DAY — COMBAT IS NOT THE SAME THING AS AN OFFICIAL MATCH (2026-09-04)
+Owner, on the version above: "the phase model should not simply be 'entrance = combat disabled' ...
+Someone can punch another wrestler on the ramp, throw them into the barricade, grapple them on the
+floor, interrupt an entrance, run into the ring, fight before the bell, without the match clock or
+official rules being active." **HE IS RIGHT AND MY FIRST VERSION WAS TOO BLUNT.** It fixed the
+measured bug and deleted a feature the game should have.
+
+THE ORIGINAL DEFECT WAS NEVER "combat happened during an entrance" — it was that EVERY entrance
+automatically became an unrestricted fight because one label authorised everything at once. Banning
+pre-bell combat is the same mistake in the other direction.
+
+    combatPhase        NONE | PRE_BELL | OFFICIAL | POST_MATCH   may a body be driven
+    officialMatch      derived: combatPhase === OFFICIAL          do the clock and the rules run
+    presentationPhase  NONE | ENTRANCE | CONFRONTATION | ANNOUNCEMENT | READY | MATCH
+
+`combatActive()` is true in PRE_BELL **and** OFFICIAL — the input gate. `officialMatch()` is the
+round clock's question, and it is why a ramp brawl no longer burns match time.
+
+### A BREAKOUT IS AN EVENT, NOT A SCRIPTED SEQUENCE
+Owner: "I would avoid `if entrance 7: special interruption code`." One door — `BANNON_PHASE
+.breakout(reason)` — reached identically by a player strike, a run-in, an AI decision or a story
+beat. It releases the walkout's hold on the bodies, sets PRE_BELL, and leaves the clock off.
+**THE GATE IS A DOOR, NOT A WALL:** `playerAttack` no longer REFUSES a strike thrown during an
+entrance — it breaks out and then proceeds on that same press, because a breakout you have to ask
+for twice is a dropped input.
+
+### THE BELL IS A CONDITION, NEVER A TIMER
+Owner: "I wouldn't make: wait 20 seconds -> bell." `ringReady()` reads both competitors' real
+positions against ARENA_HALF/ARENA_HALF_Z and the FLOOR zone Y. **Being THROWN into the ring
+therefore satisfies readiness for free** — the case he named, with no code of its own. CEIL_MS still
+forces the bell, because a match that can never start is worse than one that starts early.
+
+### A THIRD INPUT PATH, FOUND THE SAME WAY AS THE SECOND
+`playerAttack` is called DIRECTLY from the j/k/l/space/u/g keydown handler, not through
+readPlayerInput — so the loop gate never covered it, exactly like BANNON_APEX.cmd. **Combat
+authorisation has to live at every intent funnel, not at one of them.** That is now three separate
+paths (loop, cmd, playerAttack) and the pattern should be assumed for any new one.
+
+### VERIFIED, THREE ARMS
+    normal      entrances done 20.3s -> bell 21.8s; 0 breakouts; nothing authorised before the bell
+    --breakout  strike at 1.53s INTERRUPTS A LIVE ENTRANCE -> PRE_BELL; damage before the bell BY
+                DESIGN; ROUND CLOCK HELD; bell still rang at 3.34s once both men were in the ring
+    --noentrance  bell RANG at 3.10s with the entrance genuinely suppressed
+TWO MORE INSTRUMENT DEFECTS, MINE: the clock check counted any CHANGE as a tick and reported
+"86 -> 90 FAIL, match time burned" — that was the timer ELEMENT being initialised from a stale value,
+the opposite of a countdown; a tick is a DECREASE. And the first breakout arm swung the instant the
+match loaded, authorising a brawl at 0.46s with sawEntrance:false — it proved a strike starts a
+fight but never tested INTERRUPTING an entrance, which is the whole case. Wait for a walk to be on
+screen, and PRINT whether one was.
+
+## THE VISUAL VERIFIER WAS THE DEFECT (2026-09-04) — tools/harness/visual_defects.cjs
+Owner: "Claude overlooks all bugs and glitches in every image and acts like the images look perfect
+when they are glitched and bugged out visually." And then, correcting my first build: **"not just
+the skeleton, the mesh and models and body parts too, duh, the glbs too."** Both hits are fair.
+
+An agent asked "does this look good?" is being invited to praise, and a rubric it fills in by eye is
+a guess wearing a checklist. So every check is COMPUTED, in metres and degrees, and "looks good" is
+not an output the harness can produce. One severe defect fails the frame; there is no aggregate
+that can outvote a limb through a torso. **UNKNOWN IS NOT PASS.**
+
+### THE MESH IS CHECKED, NOT ONLY THE BONES
+`SkinnedMesh.boneTransform` gives the CPU-skinned position of a vertex — the surface the GPU is
+about to draw. Sampled triangle edges have a fixed BIND length in the position attribute and are
+re-measured after skinning: **MESH_TEAR** (an edge that has doubled is torn surface — the "shredded,
+fanning leg geometry" defect by name) and **MESH_INFLATE** (skinned bbox against bind bbox). A
+skeleton can measure perfect while the GLB is shredded; that is the severed-rig lesson exactly.
+
+### CALIBRATE EVERY RULE AGAINST THE BIND POSE — THIS IS THE PART TO KEEP
+The bind pose is the one configuration the model is KNOWN correct in, read from
+`inverse(boneInverses[i])`. **If a check fires at bind, the CHECK is wrong and the game is not.**
+FOUR OF MY OWN CHECKS WERE WRONG AND THE FIRST REPORT WAS MOSTLY MY BUGS:
+1. **TWIST fell back to LeftArm->RightArm when shoulder bones were missing** and read 177.9 deg. That
+   is the trap ALREADY IN THIS FILE: "these rigs are NOT BOUND IN A T-POSE — LeftArm->RightArm runs
+   ALONG the facing." Shoulder bones only now, and the verdict is DEVIATION FROM BIND, not absolute.
+2. **REVERSE_JOINT asserted elbows bend backwards relative to facing** — 372 false hits. A hook puts
+   the elbow out to the side and a guard puts it in front. Knees only.
+3. **CLIPPING took the torso radius from the CLAVICLE ROOTS** (Mixamo LeftShoulder/RightShoulder sit
+   either side of the neck, measured 0.18 m apart), so the radius collapsed to its floor and every
+   hand near the chest was "inside the torso". Radius comes from HIP WIDTH now.
+4. **MESH_TEAR had only a non-zero guard**, so a 0.1 mm bind edge skinning to 0.5 mm was a ratio of 5.
+   Absolute floors: the bind edge must exceed 2 mm and the skinned edge 2 cm to be visible at all.
+5. And the one that broke my own law: once the knee rule was calibrated it could not calibrate on
+   this rig (knees dead straight at bind, along 0.000) and the class reported **"clean, 244 frames
+   checked" having run on none of them.** A class is marked resolved only when it genuinely
+   calibrated; it now reports UNKNOWN.
+**THE SCREENSHOTS WERE NOT EVIDENCE EITHER** — they are taken after the run, when the fighters have
+moved on, so the image does not show the frame the numbers describe. Do not present them as proof of
+a specific defect until the capture happens ON the detecting frame.
+
+### WHAT SURVIVED FOUR ROUNDS OF CALIBRATION — REAL, MEASURED, OPEN
+    TWIST      bind 0 deg, live deviation up to 179.4 deg on 48 of 328 frames (~15%)
+               the upper body inverts relative to the hips
+    GROUND     root on the mat (rootY 0) with the LOWER foot 1.73 m above it, state 'attack', 129 hits
+               a man standing on the mat with both feet head-high
+    MESH_TEAR  BANNON_SEWN, 23-63 sampled edges past 1.6x bind length with absolute floors applied
+               this is the GLB SURFACE, not the rig
+    CLIPPING   hand 2.1 cm from the torso axis against a 0.196 m radius, 17 hits
+    REVERSE_JOINT / SEPARATION   UNKNOWN — could not calibrate / no live hold in the window
+NONE OF THESE ARE FIXED. They are the first honest list of what the rendered fighter is actually
+doing wrong, and the correlation to the pose ledger's writers is the next step.
+
+### STILL TO BUILD (owner's "Character Truth Harness", his ordering)
+ASSET TRUTH (GLB scene graph: expected meshes present, skin/skeleton refs resolve, no duplicated or
+missing body region, no component kilometres away) -> MESH TRUTH (disconnected components, exploding
+vertices, collapsed regions) -> SKIN TRUTH (weights sum to 1, joint indices valid, wrong-joint
+influence) -> SKELETON TRUTH -> ANIMATION TRUTH per scenario (BIND/IDLE/WALK/RUN/STRIKE/GRAPPLE/
+THROW/GROUND/RAGDOLL/RECOVERY, per fighter GLB, because a model can pass at rest and break under one
+animation) -> RENDER TRUTH. Only MESH TRUTH and part of SKELETON TRUTH exist today.
+
+## THE BRIDGE FROM THE RENDERED DEFECT BACK TO THE CODE (2026-09-04)
+Owner: "the report doesn't stop at 'Left leg visually distorted' — it can correlate visible
+deformation spike <-> joint rotation spike <-> writer / subsystem." Built into visual_defects.cjs:
+every defect now carries **the source lines that wrote its bones ON ITS OWN FRAME**, using the same
+`quaternion._onChange` + stack attribution the FOOTIK write map proved.
+
+    17053   THE PROCEDURAL RETARGET   mp.bone.quaternion.slerp(_qw, ...)
+    17124   THE CLIP BLOCK            _b.quaternion.copy(_qw2) / slerp(_qw2, _cw)
+
+### WHAT IT NAMED
+**TWIST (torso inverted 167-179 deg against a bind of 0):** on the defect frame LeftShoulder,
+RightShoulder, LeftUpLeg, RightUpLeg and Spine were written by **BOTH 17053 AND 17124 in the same
+frame**; Spine1/Spine2/Hips by the clip alone. The inversion happens on contested frames.
+**GROUND — and the numbers say something sharper than "floating feet":**
+    rootY 0 · zoneY 0 · hipsY 1.026 · headY 0.816 · feet 1.618 / 1.821 · state 'attack'
+**The head is BELOW the hips and the feet are above both — the body is upside down**, and every leg
+bone plus Hips on that frame was written by **17124, THE CLIP, ALONE.** No retarget, no IK. So the
+inverted body is what the ANIMATION ASKED FOR. Suspect a two-body or `__RECV` (receiver-half)
+capture being applied to a single skeleton — the exact hazard BANNON_TAG was built to prevent for
+tag captures. NOT yet confirmed; that is the next thing to check.
+**MESH_TEAR:** VIPER / `BANNON_XFER_MESH`, worst vertex dominated by `bone_19` (0.732 / bone_18
+0.223 / bone_17 0.045), a 5.4 mm bind edge skinning to 7.99 cm. Writers empty on that frame, which
+is honest rather than broken — the ledger is per-frame and that bone was not written on it. Note the
+naming: a weight-transferred rig carries `bone_N`, NOT Mixamo names, so any correlation keyed on
+Mixamo names silently misses these models.
+
+### FRAME IDENTITY IS CLOSED
+The worst frame of each class now stores **every bone's local quaternion and position**. Before the
+screenshot the sim is frozen and that pose is restored, so the image IS the measured frame; a
+sidecar JSON carries `{frame, simTimeS, class, fighterIndex, detail}` beside the PNG. If the restore
+fails **no image is written** — an image that does not show the measured frame is not evidence.
+
+### FOUR MORE INSTRUMENT DEFECTS, ALL MINE (the count for this harness is now nine)
+1. **THE WRITE LEDGER READ EMPTY ON EVERY DEFECT.** The probe's rAF is registered in the init script,
+   so it runs BEFORE the engine's every frame: clearing the ledger at the top of the tick wiped it
+   and then measured a pose whose writes had not happened yet. Clear at the END of the tick and it
+   holds exactly the writes that produced the pose just measured.
+2. **GROUND DOUBLE-SUBTRACTED THE ZONE Y.** `lo` already subtracts zoneY, and subtracting a raw `f.y`
+   as well double-counted it for anyone on the FLOOR (where f.y == zoneY == -0.85), turning a 0.96 m
+   float into a reported 1.81 m. Two quantities must be in the same frame of reference first.
+3. **`sw.getComponent is not a function`** — r128's BufferAttribute has getX/getY/getZ/getW and no
+   getComponent, so the vertex->joint half of the bridge threw and returned null. It reports the
+   error now instead of a silent null.
+4. An `infl` that could not be computed returned `null` and read as "no influence data" rather than
+   "this did not run". UNKNOWN is not PASS applies to sub-fields too.
+
+## mhvnsnt/lyra, MAPPED (2026-09-04) — docs/LYRA_MAP.md
+Owner: "Map mhvnsnt/Lyra against the Bannon requirements ... inspect its actual contents, not assume
+it is stock Lyra or that it contains everything." **MAPPED ONLY — nothing copied, forked or built.**
+Tree-only clone at 7e87d76 (--depth 1 --filter=blob:none --no-checkout: the whole tree, none of the
+blob content, 1.1 MB on disk). LOWERCASE the clone URL — banked law, the proxy serves lowercase.
+
+**IT IS REAL LYRA WITH THE CONTENT, UE 5.3:** 9,533 files — 8,606 .uasset, 341 .h, 340 .cpp,
+17 .uplugin, 16 .umap, 63 enabled plugins. **That is the exact inverse of the finding that decided
+the UE plan a day earlier:** `unreal/Bannon.uproject` is 706 sources and 0 content; this is 681
+sources and 8,606 assets. The half each is missing is the half the other has.
+
+**THE LOCOMOTION VOCABULARY IS COMPLETE** — Unarmed 109 assets (the set wrestling can use; Rifle 118,
+Pistol 107 are shooter-specific). Not one loop per direction but the STARTS, STOPS, PIVOTS and TURNS:
+`MF_Unarmed_Jog_{Fwd,Bwd,Left,Right}` each with `_Start _Stop _Pivot`, `TurnLeft/Right_90/_180`,
+`Idle_Ready`, `Idle_Break`, `BS_MM_Unarmed_Jog_Walk`. Bannon currently selects GEN_WALK_FWD and loops
+it; this is what the alternative looks like as shipped data.
+**LINKED ANIM LAYERS:** `ABP_ItemAnimLayersBase` + `ABP_{Unarmed,Rifle,Pistol,Shotgun}AnimLayers`
+(+_Feminine). One base graph, the PERFORMANCE swapped underneath per context — structurally the
+owner's move-contract layering, and for Bannon it maps to fighting style / move family.
+**A SHIPPED FOOT PLANT:** `CR_Mannequin_FootPlant`, `CR_Mannequin_Procedural`, `CR_Mannequin_Body`,
+`IK_Mannequin`. Bannon's FOOTIK is measured at 10% engagement, releases more than it plants, and the
+foot still travels 6.74x body speed while locked. That is a reference implementation for an OPEN
+defect. **GAS fully present**: 111 ability files (consistent with banked law — GAS in for God Within,
+out of the cross-engine combat laws).
+
+### THE TWO PLUGINS THAT MATTER MOST ARE ENABLED AND SHIP ZERO ASSETS
+    ContextualAnimation   ENABLED -> 0 assets        AnimationWarping  ENABLED -> 0 assets
+    AnimationLocomotionLibrary ENABLED               ControlFlows      ENABLED
+**`ContextualAnimation` is UE5's two-character synchronised interaction system** — paired actors with
+roles, contact alignment and sync points, i.e. EXACTLY the "grapples need a two-character animation
+contract: attacker clip, victim clip, contact anchors, relative transform, sync markers, move phase"
+the owner specified. Unreal ships it; this checkout enables it. **AND LYRA AUTHORS NOT ONE SCENE WITH
+IT.** Same for AnimationWarping. **CAPABILITY PROBED, NOT CONFIGURED** — available infrastructure and
+a working example to copy are different claims and only the first is true. The two-body grapple
+contract still has to be authored from nothing; what exists is the framework to author it in.
+
+**WHAT IS NOT IN IT:** zero wrestling anything — no grapple, throw, receiver animation, reversal,
+pin, ring, rope, entrance, run-in, match rules, or any two-body interaction. All 16 maps are shooter
+or test. The owner's framing holds exactly: Lyra answers "how does a human move naturally between
+actions" and says nothing about "what is this fighter trying to do to this other fighter".
+
+**LICENCE:** Lyra content is Epic's under the UE EULA. Fine for a UE game; **NOT liftable into
+BANNON_v150.html** — a different runtime under a different licence, and copying its animation assets
+there is the same class of mistake as baking a CC BY-NC dataset into the shipping game.
+
+**WHAT THIS DOES NOT CHANGE:** the build on the phone is BANNON_v150.html. The clip authoring an
+inverted body, the retarget/clip torso contention, the plant lock and the transferred-rig mesh tear
+are all in THAT runtime, and none is fixed by a repository existing. The Three.js work is not blocked
+on this and must not wait for it.
+
+## THE LEGS POINT UP, ON BOTH FIGHTERS, AND ONE LAYER DOES IT (2026-09-04) — render_truth.cjs
+Owner, on a frame I showed him and narrated past: "the models are floating, broken, blacked out,
+halfway in the ring, one floating looking like a silhouette, it's not good at all and u didn't say
+anything about it." And: "do not tune locomotion while the character itself is capable of loading as
+a black silhouette, splitting into boots/body, or spawning under the floor. Otherwise every animation
+measurement is contaminated." Both hits land. Animation work stopped; this is the P0 bring-up gate.
+
+### THE FINDING — BANNON_STATECLIP INVERTS EVERY FIGHTER'S LEGS IN EVERY CALM STATE
+Limb DIRECTION, not angle (dirY -1 = straight down), sim frozen, same pose, A/B on `window.STATE_CLIP`
+armed in the INIT SCRIPT and confirmed armed in the report:
+
+    clips ON      BANNON  thigh +0.898  shin +0.993      VIPER  thigh +0.659  shin +0.912
+    clips OFF     BANNON  thigh -0.528  shin -0.715      VIPER  thigh -0.785  shin -0.989
+
+Both bodies stand with their legs folded UP over the torso whenever the idle/walk/run clip layer runs.
+The spine is fine either way (hips->head dirY +0.96), so it is the legs specifically.
+It also SHORTENS them: the same thigh bone measures 0.445 m with clips on and 0.528 m with them off,
+a 16% loss, from bone TRANSLATION in the clip block — and the STRETCH class reported clean throughout,
+because it checks deviation from a running mean and the legs are shortened on every frame.
+
+### THAT IS WHAT BURIES BANNON, AND THE GROUNDING SNAP IS INNOCENT
+`updateFighterModel` line 16966 moves the container so the LOWEST FOOT BONE sits at floorY + 0.10.
+Solving from the measured numbers: 0.871 + 0.10 - mfy = -0.79, so the bone it snapped to was at
+**1.76 m — head height**. It did exactly what it says and dragged the whole body 1.66 m under the mat
+to obey a foot that had been folded up over the head. Measured: lowest DRAWN vertex 0.774 m below the
+mat, reproduced at tiers 0/2/4 and across three runs (-0.767 / -0.774 / -0.775); with STATE_CLIP off
+he stands at +0.083.
+NOTE the snap also uses `floorY` and NOT `floorY + zoneY`, so a man on the FLOOR zone is snapped to
+ring height. Separate latent bug, not yet the cause of anything measured.
+**VIPER PASSED THE PLACEMENT CHECK WITH INVERTED LEGS** — the snap happened to land him near the mat.
+A body can be catastrophically wrong and still satisfy a placement test; the direction reading is what
+separates them, and this is the severed-rig lesson again in a new place.
+
+### THE BIND POSE IS CORRECT, SO IT IS NOT THE GLB
+Read straight off `inverse(boneInverses[i])`: feet -0.819 BELOW hips 0.165 on both models, 58 bones,
+bone bind span -0.929..0.679 against a mesh bind span -0.94..0.94. `bindFeetBelowHips true`,
+`liveFeetBelowHips false`. Asset innocent; pose pipeline guilty.
+
+### A THEORY I FORMED AND KILLED IN THE SAME PASS — WRITE THE DEAD ONES DOWN
+I measured BOX_IDLE's thigh track at "max |rot| 171 deg" and the rig's REST local thigh rotation at
+2.949 rad (169 deg), concluded the captures store ABSOLUTE local rotations while the clip block
+composes rest * clip, and had a tidy story about the rest rotation being applied twice.
+**IT IS WRONG.** `max` over keys of a EULER angle is meaningless when the rotation sits near +-pi and
+wraps; across all 973 clips the MEAN thigh rx is about -0.7, nowhere near +2.949. And the killing
+measurement: rotation-from-rest is 166.7 deg on BANNON and 158.4 deg on VIPER — 8 degrees apart, while
+one is buried and one is not. Angle-from-rest is AXIS-AGNOSTIC; two 160-degree rotations about
+different axes put a leg in completely different places. Only the DIRECTION reading separated them.
+
+### FOUR OF MY OWN INSTRUMENTS WERE WRONG FIRST, ALL BANKED PATTERNS
+1. **THE CANVAS READBACK RETURNED NOTHING AND READ AS "EVERY BODY IS BLACK".** meanLuma 0 / darkFrac 1
+   / 1 distinct colour for BOTH fighters at ALL THREE tiers. The renderer has no
+   preserveDrawingBuffer, so drawImage from `page.evaluate` — outside any rAF, after compositing —
+   reads an empty buffer. Sampling now happens inside a rAF and a WHOLE-CANVAS control rides along: if
+   the entire frame is black the body's blackness says nothing and the verdict is UNKNOWN.
+2. **MY "SHADED" THRESHOLD CERTIFIED THE DEFECT.** `distinctColours <= 6` printed "ok" for a body
+   showing EIGHT colours beside one showing NINETY. The bar is now the OTHER FIGHTER in the same
+   frame under the same lights and tier — a control the picture itself supplies.
+3. **SAMPLING A FIGHTER'S SCREEN PIXELS MEASURES WHATEVER IS IN FRONT OF HIM.** The glowing ropes sit
+   between camera and body. SOLO hides every other MESH — never a light, since hiding one changes
+   three.js's light COUNT and recompiles every material (banked law) — and that reading decides it.
+4. **CAMERA TRUTH IS A GATE, NOT A NOTE.** The previous pass photographed the underside of the mat and
+   filed it as defect evidence. The camera is derived from the subject's measured bounds and then
+   validated (on screen, occupies the frame, above the surface, outside the subject's bounds); a
+   failing image is written `_INVALID` instead of being presented as evidence.
+
+### WHAT ELSE THE GATE FOUND
+- **VIPER RENDERS AS A FLAT SILHOUETTE AND IT IS NOT THE QUALITY TIER.** SOLO: 8 distinct colours,
+  meanLuma 52, at tier 0 AND tier 4, against BANNON's 90-105 in the identical frame. His material is a
+  MeshStandardMaterial whose map DID decode (1024x1024, image present, not merely referenced) plus a
+  normalMap, under 16 lights totalling 15.63 intensity. Not a missing texture, not a missing light,
+  not the tier — which is what I would have guessed. OPEN.
+- **THE WHITE BLOB IS IDENTIFIED, BY RAY, NOT BY EYE.** The screen point is FOUND (brightest near-white
+  region outside the HUD bands) and then raycast: a POINTS CLOUD, PointsMaterial #555555 on a
+  BufferGeometry parented DIRECTLY TO THE SCENE with no owning group, centre (0.10, 1.61, -9.55),
+  size 1.41 x 1.28 x 1.59, 17 m out on the stage at head height. A particle system nothing cleans up.
+- Four unnamed white 1.9 x 2 x 1.95 m meshes spanning y -1..1, 26% of frame each — NOT identified.
+  Logged as open rather than explained away.
+- Both fighters have a bound model, one skinned mesh each, no orphan skinned bodies in the scene.
+
+### THE ORDER FROM HERE (owner's, and it is right)
+Scene/render identity -> material tier A/B -> model placement -> camera truth -> THEN animation.
+Do not tune locomotion, plant lock or TWIST while the legs point up: every one of those measurements
+is taken on a body that is already inverted. `tools/harness/render_truth.cjs` is the gate; run it
+first, and read `--perturb <stateclip|nativepose|footik|gripik>` for isolation (it PRINTS whether the
+perturbation armed, because a perturbation that did not change the variable is not evidence).
+
+### FIXED: computeVertexNormals() DESTROYS A QUANTISED NORMAL BUFFER (2026-09-04)
+The "blacked out / silhouette" model the owner has been looking at. MEASURED in the live scene, same
+frame, same 16 lights totalling 15.63 intensity, same tier:
+
+    BANNON_SEWN        normal Float32Array raw            0 of 4684 zero-length     96 distinct colours
+    BANNON_XFER_MESH   normal Int16Array normalized    4013 of 4013 ZERO-LENGTH      8 distinct colours
+
+three.js r128's `computeVertexNormals` zeroes the existing normal attribute and then accumulates FACE
+NORMALS into it with `setXYZ`. Face normals live in -1..1, so writing them into an **Int16Array
+truncates every component to 0**. The buffer ends up genuinely empty and there is nothing to shade
+against. `BANNON_SCULPT`'s soft-tissue pass calls it (line 61569, and 31082 is a second caller), and
+our own `tools/assets/optimize_gltf.cjs` quantises normals — so ANY optimised model is one recompute
+away from becoming a silhouette, while a float-normal model takes the identical call and is fine.
+That is precisely why ONE fighter was flat and the other was not.
+FIX: a one-time wrap of `THREE.BufferGeometry.prototype.computeVertexNormals` beside the meshopt
+guard, upgrading a non-float normal attribute to Float32 (de-normalised by the type max, which is
+what the GPU would have done) BEFORE recomputing. A float normal buffer is always valid so it cannot
+make a model worse; positions and UVs stay quantised, so the optimisation pass keeps its memory win.
+RESULT: VIPER **8 -> 108 distinct colours**, and the render goes from a grey cut-out to a textured
+wrestler with skin, trunks, boots and hair. `window.__NORMALS_UPGRADED` counts the upgrades.
+STILL OPEN: after the fix 1003 of 4013 of his normals are still zero-length (25%), so some vertices
+belong to no valid triangle. He renders correctly; the mesh still has degenerate faces in it.
+
+### FOUR MEASUREMENTS OF MINE THAT WERE WRONG ON THE WAY TO THAT ONE
+- **"UVs are degenerate, u 80..65487."** `BufferAttribute.getX()` returns the RAW stored value and
+  de-normalisation happens ON THE GPU via the `normalized` flag, so a correct UNSIGNED_SHORT UV reads
+  0..65535 here. De-normalised, VIPER's UVs are 0.0012..0.9993 — perfect. RETRACTED.
+- **"The captures store ABSOLUTE local rotations and the clip block applies rest twice."** Built on
+  `max` over keys of a EULER angle, which is meaningless when the rotation sits near +-pi and wraps.
+  Across all 973 clips the MEAN thigh rx is about -0.7, nowhere near the rest value of +2.949.
+  RETRACTED — see the direction reading, which is what actually separated the two fighters.
+- **A file-level accessor sweep of all 62 wired models found 0 broken.** True and useless on its own:
+  the flag was declared correctly and the VALUES were zeros. `tools/model_diag/quantised_attrs.cjs`
+  reads the GLB JSON chunk (works on EXT_meshopt_compression files, no decoding) and catches a
+  MISDECLARED accessor; it cannot catch a correctly declared one filled with garbage.
+- **The roster sweep through the game\'s OWN loader is the one that separates file from runtime.**
+  `render_truth.cjs --sweep` loads all 62 wired models with the real GLTFLoader + vendored meshopt
+  decoder: **59 clean, 3 with NO normal attribute at all (BANNON.glb, MAIME.glb,
+  MAIME_tattered.glb), 0 bad UVs**. VIPER.glb came back CLEAN — which is what proved the corruption
+  happens at RUNTIME and not in the asset. Check the file AND the loaded result; they are different
+  claims and only one of them was true here.
+
+## FIXED: TWO ROTATION CONVENTIONS IN ONE CLIP LIBRARY (2026-09-05) — tools/harness/clip_truth.cjs
+Owner: "The clip library contains at least two rotation conventions, but the runtime assumes exactly
+one." He was right. This is the "crushed by a boulder" fighter, the GROUND defect class, the buried
+body and a large share of the "procedural puppet" look, all from one composition error.
+
+The clip block composes `restQuat * clip`, i.e. it reads a capture's bone rotation as an OFFSET FROM
+REST. MEASURED in the engine — same clip, same phase, same rest pose, thigh direction (dirY -1 = down):
+    GEN_WALK_FWD    rest*clip -0.975 DOWN     as absolute +0.999 up
+    ZONE_PULLUP_A   rest*clip -0.977 DOWN     as absolute +1.000 up
+    BOX_IDLE        rest*clip +0.890 UP       as absolute -0.939 DOWN
+    COMBO_PUNCH     rest*clip +0.754 UP       as absolute -0.787 DOWN
+    BODY_JAB_CROSS  rest*clip +0.553 UP       as absolute -0.595 DOWN
+**539 of 973 captures are authored ABSOLUTE, 104 OFFSET, 330 undecided.** The MAJORITY of the library
+was being composed with the rig's ~169-degree thigh rest rotation applied a SECOND time.
+A CORROBORATING SIGNAL NOBODY LOOKED FOR: absolute clips carry 52 bone tracks, offset ones 14-17.
+Two different bakers, and the track count says which.
+
+### THE TEST IS STRUCTURAL, ON A REAL RIG, AT IMPORT TIME
+Owner: "Convert at import/preprocess time, not by random special cases during gameplay."
+`tools/harness/clip_truth.cjs` assembles each clip BOTH WAYS from the same rest pose over four
+phases and measures which reading leaves the thighs and shins pointing DOWN. That is the property we
+care about, not a proxy. Validated against the nine clips whose behaviour was verified directly in
+the engine: **9/9 agree, margins 4.6-5.7 against a bar of 0.35.** The result is banked to
+`assets/moves/clip_conventions.json`; the engine READS it and applies only rows with margin >= 1.0.
+An unlisted clip keeps the existing behaviour, so the table can only improve things.
+`window.CLIP_ABS_DETECT = false` reverts. AMBIGUOUS (330) and low-margin rows (43) are banked and
+NOT applied — UNKNOWN is not a pass.
+
+### TWO OFFLINE HEURISTICS I BUILT AND RETRACTED — BOTH PLAUSIBLE, BOTH WRONG
+1. **MINIMUM ANGLE-TO-IDENTITY of the thigh track**, rig-free. Separated the nine verified clips with
+   a 120-degree gap (offset 2.3-6.8 deg, absolute 127.8-165) and is CONFOUNDED: in a capoeira au the
+   thigh genuinely REACHES the orientation identity represents, so an absolute track dips near
+   identity once and votes offset. Every MIXED verdict it produced was an acrobatic clip doing that.
+2. **MEDIAN ANGLE TO IDENTITY vs TO THE BONE'S BIND ROTATION**, per bone, bind-relative — the correct
+   formulation on paper (offset: final = B*Q, at rest when Q ~ identity; absolute: final = Q, at rest
+   when Q ~ B). It reported 120-175 degrees for BOTH hypotheses on nearly every clip. TWO REASONS:
+   it assumes the animation VISITS REST and a boxing stance is a permanently bent crouch that never
+   does; and **LIMB DIRECTION IS A CHAIN PROPERTY** — under the absolute reading the HIPS rotation
+   changes too, so one bone's local quaternion cannot say what the leg does.
+### AND A THIRD, WHICH IS THE ONE THE OWNER CAUGHT
+My first informative-bone set included the UPPER ARMS on the assumption that "the upper arm is like
+the thigh". **Measured off the rig it is 31.2 degrees, not 169** (LeftUpLeg 168.7, LeftShoulder 117.3,
+LeftArm 31.2, LeftLeg 23.5, Spine 5.8, Hips 0 — `render_truth.cjs --restcensus`). A bone whose rest
+rotation is near identity sits near identity under BOTH conventions and carries NO information. That
+one assumption manufactured **530 MIXED verdicts out of 973**, which read as a real per-track
+convention split and was not one. Owner: "measure the arm bind/rest orientations before accepting
+530 MIXED clips as a property of the animation library." Exactly right, and it was outcome B.
+
+### RESULT, MEASURED AND SEEN
+    BANNON  thigh +0.898 -> -0.947   shin +0.993 -> -0.955   buried 0.774 m -> STANDING at -0.072
+    VIPER   thigh +0.659 -> -0.930   shin +0.912 -> -0.880
+    render_truth --clipscan: 5 of 9 captures put the legs up -> 0 of 7
+Both fighters stand upright with their legs down and both are fully shaded (111 / 112 distinct
+colours). The solo render goes from a crumpled ball to a standing, textured wrestler.
+STILL OPEN: VIPER reads 0.134 m below the mat mid-'attack' against a 0.12 bar — small, real, named.
+
+## No-data-loss rules (MANDATORY)
+Read and follow [`docs/NO-DATA-LOSS-RULES.md`](docs/NO-DATA-LOSS-RULES.md) (canonical: mhvnsnt/agent-ops). No force-push, no rebase/amend of pushed work, no history rewrite, no branch/asset deletion without backup + owner approval, PRs only, empty D-filter + gitleaks + green CI before merge, push incrementally, keep WORKLOG, back up and sha256-verify before disk cleanup, never touch other agents' or Muse's work.
