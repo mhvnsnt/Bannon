@@ -62,7 +62,7 @@ function INSTRUMENT(){
   window.__T = {
     frames: 0, t0: 0, last: 0, dts: [], stalls: [],
     pose: 0, clipRefs: 0, clipResolved: 0, clipMissNames: {},
-    boneMove: {}, states: {}, errors: [], warns: []
+    boneMove: {}, boneExtrema: {}, deformation: {samples:0, spikes:0, worst:0, examples:[]}, models: {}, states: {}, errors: [], warns: []
   };
   const T = window.__T;
 
@@ -91,6 +91,9 @@ function INSTRUMENT(){
   console.warn  = function(){ try{ T.warns.push(String([].slice.call(arguments).join(' ')).slice(0,180)); }catch(e){} return ow.apply(console, arguments); };
 
   // hook the animation path once the game has defined it
+  // Public diagnostic hook: expose the live arm() attempt so the capture can prove the
+  // instrumentation attached instead of silently producing zero deformation samples.
+  window.__recorderArm = () => { try { arm(); return !!(window.studioApplyClipPose && window.studioApplyClipPose.__rec); } catch(e) { return false; } };
   const arm = () => {
     if (window.studioApplyClipPose && !window.studioApplyClipPose.__rec){
       const o = window.studioApplyClipPose;
@@ -112,10 +115,26 @@ function INSTRUMENT(){
     }
     if (typeof window.updateFighterModel === 'function' && !window.updateFighterModel.__rec){
       const o = window.updateFighterModel;
-      const TRACK = ['LeftArm','LeftForeArm','LeftHand','LeftShoulder','RightArm','RightForeArm',
-                     'LeftUpLeg','LeftLeg','LeftFoot','Spine1','Neck','Head'];
+      const TRACK = ['LeftArm','LeftForeArm','LeftHand','LeftShoulder','RightArm','RightForeArm','RightShoulder',
+                     'LeftUpLeg','LeftLeg','LeftFoot','Spine1','Spine2','Neck','Head'];
       const w = function(f){
-        try{ T.states[f.state] = (T.states[f.state]||0)+1; }catch(e){}
+        try{
+          T.states[f.state] = (T.states[f.state]||0)+1;
+          if(f && f.model){
+            const key=(f.side||f.id||'?')+':'+(f.name||'fighter');
+            if(!T.models[key]){
+              let skinnedMeshes=0, bones=0;
+              f.model.traverse && f.model.traverse(x=>{ if(x.isSkinnedMesh) skinnedMeshes++; if(x.isBone) bones++; });
+              T.models[key]={
+                side:f.side||null,
+                modelUrl:f.modelUrl || (f.model.userData && f.model.userData.url) || null,
+                mappedBones:f.model.userData && f.model.userData.mapped ? f.model.userData.mapped.length : 0,
+                bones, skinnedMeshes,
+                autoRig:!!(f.model.userData && f.model.userData.autoRig)
+              };
+            }
+          }
+        }catch(e){}
         let before = null;
         const B = {};
         if (f.model && window.__boneOf){
@@ -127,7 +146,38 @@ function INSTRUMENT(){
           const d = 1 - Math.abs(before[n].dot(B[n].quaternion));
           const s = T.boneMove[n] || (T.boneMove[n] = { max:0, sum:0, n:0 });
           if (d > s.max) s.max = d; s.sum += d; s.n++;
+          const q = B[n].quaternion;
+          const ang = 2 * Math.acos(Math.min(1, Math.abs(q.w)));
+          const e = T.boneExtrema[n] || (T.boneExtrema[n] = {maxDeg:0});
+          e.maxDeg = Math.max(e.maxDeg, +(ang * 180 / Math.PI));
         }
+        // Lightweight CPU deformation sentinel. It samples a handful of triangles from the first
+        // skinned mesh each update and uses the same bone matrices/weights that three.js skinning
+        // sends to the GPU. A triangle growing >2.5x and >15cm is the exact signature of the sheets
+        // that previously slipped through p95-only QA. This is diagnostic only: never fail a capture
+        // on a number whose motion semantics have not been visually verified.
+        try {
+          if (f.model && f.model.traverse && (T.frames % 12 === 0)) {
+            let sm = null; f.model.traverse(x => { if (!sm && x.isSkinnedMesh) sm = x; });
+            if (sm && sm.geometry && sm.geometry.attributes && sm.geometry.attributes.position) {
+              const geo=sm.geometry, pos=geo.attributes.position, idx=geo.index, si=geo.attributes.skinIndex, sw=geo.attributes.skinWeight;
+              if (si && sw && sm.skeleton) {
+                const comp=(a,i,k)=>k===0?a.getX(i):k===1?a.getY(i):k===2?a.getZ(i):a.getW(i);
+                const v=(i,out)=>{ out.set(0,0,0); const p=new THREE.Vector3().fromBufferAttribute(pos,i); const m=new THREE.Matrix4(), q=new THREE.Vector3();
+                  for(let k=0;k<4;k++){const w=comp(sw,i,k); if(!w) continue; const bi=comp(si,i,k); if(bi<0||bi>=sm.skeleton.bones.length) continue;
+                    m.multiplyMatrices(sm.skeleton.bones[bi].matrixWorld, sm.skeleton.boneInverses[bi]); q.copy(p).applyMatrix4(m).multiplyScalar(w); out.add(q);}};
+                const count=idx?Math.floor(idx.count/3):Math.floor(pos.count/3), step=Math.max(1,Math.floor(count/32));
+                const a=new THREE.Vector3(),b=new THREE.Vector3(),d=new THREE.Vector3(),e=new THREE.Vector3();
+                for(let t=0;t<count;t+=step){const ia=idx?idx.getX(t*3):t*3, ib=idx?idx.getX(t*3+1):t*3+1, ic=idx?idx.getX(t*3+2):t*3+2;
+                  const ba=new THREE.Vector3().fromBufferAttribute(pos,ia), bb=new THREE.Vector3().fromBufferAttribute(pos,ib), bc=new THREE.Vector3().fromBufferAttribute(pos,ic);
+                  const rest=Math.max(ba.distanceTo(bb),bb.distanceTo(bc),bc.distanceTo(ba)); if(rest<1e-5) continue;
+                  v(ia,a);v(ib,b);v(ic,d); const now=Math.max(a.distanceTo(b),b.distanceTo(d),d.distanceTo(a));
+                  const ratio=now/rest; T.deformation.samples++; if(ratio>2.5 && now>0.15){T.deformation.spikes++; if(ratio>T.deformation.worst){T.deformation.worst=ratio; if(T.deformation.examples.length<8) T.deformation.examples.push({fighter:f.name||f.id||'?',ratio:+ratio.toFixed(2),cm:+(now*100).toFixed(1),restCm:+(rest*100).toFixed(1)});}}
+                }
+              }
+            }
+          }
+        } catch(e) { /* diagnostic must never break gameplay */ }
         return r;
       };
       w.__rec = 1; window.updateFighterModel = w;
@@ -178,8 +228,9 @@ async function playMatch(page, seconds, log){
   fs.mkdirSync(outDir, { recursive: true });
 
   const srv = await serve(port);
+  const chromiumPath = process.env.BANNON_CHROMIUM || (fs.existsSync('/opt/pw-browsers/chromium-1194/chrome-linux/chrome') ? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' : undefined);
   const browser = await chromium.launch({
-    executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
+    ...(chromiumPath ? { executablePath: chromiumPath } : {}),
     args: ['--use-gl=swiftshader', '--no-sandbox', '--no-proxy-server', '--proxy-bypass-list=<-loopback>',
            '--autoplay-policy=no-user-gesture-required']
   });
@@ -225,6 +276,7 @@ async function playMatch(page, seconds, log){
     return done;
   }, 90000, 'the loader to finish');
   log('loader done');
+  log((await page.evaluate(() => window.__recorderArm ? window.__recorderArm() : false)) ? 'recorder instrumentation attached' : 'RECORDER INSTRUMENTATION NOT ATTACHED');
 
   if (scenario !== 'menu'){
     await page.evaluate(([a,b]) => {
@@ -280,7 +332,7 @@ async function playMatch(page, seconds, log){
       anim: { poseCalls: T.pose, clipBoneRefs: T.clipRefs, clipBoneResolved: T.clipResolved,
               resolvedPct: T.clipRefs ? +(100*T.clipResolved/T.clipRefs).toFixed(1) : null,
               topUnresolved: Object.keys(T.clipMissNames).slice(0, 10) },
-      boneMovement: bm, states: T.states,
+      boneMovement: bm, boneExtrema: T.boneExtrema, deformation: T.deformation, models: T.models, states: T.states,
       consoleErrors: T.errors.slice(0, 12), errorCount: T.errors.length
     };
   });
@@ -314,6 +366,8 @@ async function playMatch(page, seconds, log){
   console.log('anim    : pose ' + report.anim.poseCalls + '   clip bone refs ' + report.anim.clipBoneRefs +
               '   RESOLVED ' + report.anim.clipBoneResolved + ' (' + report.anim.resolvedPct + '%)');
   console.log('bones   : ' + Object.keys(report.boneMovement).map(k => k+' '+report.boneMovement[k].max).join('  '));
+  console.log('deform  : samples ' + (report.deformation&&report.deformation.samples||0) + ' spikes ' + (report.deformation&&report.deformation.spikes||0) + ' worst ' + (report.deformation&&report.deformation.worst||0));
+  if(report.deformation&&report.deformation.examples&&report.deformation.examples.length) console.log('deform examples: ' + JSON.stringify(report.deformation.examples));
   console.log('errors  : page ' + report.pageErrorCount + '   console ' + report.errorCount);
   if (report.pageErrors.length) report.pageErrors.forEach(e => console.log('   ! ' + e));
 })();

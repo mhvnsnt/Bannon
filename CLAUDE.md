@@ -2463,3 +2463,6 @@ convention split and was not one. Owner: "measure the arm bind/rest orientations
 Both fighters stand upright with their legs down and both are fully shaded (111 / 112 distinct
 colours). The solo render goes from a crumpled ball to a standing, textured wrestler.
 STILL OPEN: VIPER reads 0.134 m below the mat mid-'attack' against a 0.12 bar — small, real, named.
+
+## No-data-loss rules (MANDATORY)
+Read and follow [`docs/NO-DATA-LOSS-RULES.md`](docs/NO-DATA-LOSS-RULES.md) (canonical: mhvnsnt/agent-ops). No force-push, no rebase/amend of pushed work, no history rewrite, no branch/asset deletion without backup + owner approval, PRs only, empty D-filter + gitleaks + green CI before merge, push incrementally, keep WORKLOG, back up and sha256-verify before disk cleanup, never touch other agents' or Muse's work.
