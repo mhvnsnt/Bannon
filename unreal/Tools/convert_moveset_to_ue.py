@@ -10,6 +10,9 @@ What it reads (all plain-language sources, no game binaries):
   * An AKI-family moves-enriched.json — the No Mercy lane's move-table format
     (moves.json + move-damage.json joined). VPW2 arrives in this same shape
     from Lane D; King of Colosseum 2 tables use the same columns.
+  * The No Mercy move-to-animation map (MOVE-ANIM-MAP.md) — the 58-row
+    hand-verified table joining the four's signature moves to real AKI
+    animation clips (AnimID, clip file, frames, P1/P2, confidence).
   * assets/creation/wmxix-caw-catalog.tsv — the WrestleMania XIX CAW catalog.
   * A western-heart teardown/wwe2k19/extracted tree — the 2K19 CAW inventory.
 
@@ -21,6 +24,7 @@ UBannonMovesetDataLibrary):
   * DT_BannonPaybacks_2K.json       — the 19 paybacks
   * DefaultMoveset_2K.json          — the default filled moveset (plain JSON)
   * DT_BannonMoves_AKI.json         — AKI-family moves, same row shape
+  * DT_BannonMoveAnimMap_AKI.json   — move -> AKI clip links (AnimID map)
   * DT_BannonCreationParts_XIX.json — XIX CAW part meshes (catalog rows)
   * DT_BannonCreationParts_2K19.json — 2K19 CAW inventory (catalog rows)
 
@@ -44,6 +48,27 @@ AKI mapping rules (documented, Lane D can recalibrate):
     in the run report so a human can fix the mapping.
   * Moves named "None" with no animation and no master id are skipped —
     they are empty menu slots, not moves.
+
+AKI animation numbering (the rules the No Mercy lane proved, 2026-11-19):
+  * AnimID = clip file ID - 0x3322. The bank runs 0x2DD9-0x4473 (5,787
+    clips, fresh extraction, western-heart main 11ebc898): system anims
+    0x2DD9-0x3321, move anims 0x3322-0x445A, plus 25 clips past 0x445A.
+  * A move usually has a P1 clip (attacker) and a P2 clip (victim) at
+    ADJACENT AnimIDs. Submissions/pins add phase clips (Repeat/Release/
+    Win/Break Up). Some families have NO dedicated P2 (running attacks,
+    Irish-whip grapples) — the nearest (Reversal N) clip is the victim
+    side, and the map marks those MEDIUM.
+  * File IDs in this script's output are 1-BASED and GAME-EXACT. The old
+    repo data was shifted two different ways and must never be used for
+    motion: old .npy clips were repo fid = game fid + 0x19, and old
+    OBJ/PNG models/textures were 0-based (label N holds game file N+1).
+    Only the fresh extraction (western-heart main 11ebc898) is valid.
+  * Frame counts in the map come from the W3c correction (validated 11/11
+    against the Rock clips); the re-extracted bank confirms them.
+  * The 2K-library join below is HAND-VERIFIED, name by name — a 2K move
+    only gets an AnimId when the No Mercy clip is the same move (HIGH
+    confidence), or the same move family with a note (MEDIUM). No fuzzy
+    matching: a wrong clip is worse than no clip.
 
 Usage (from the Bannon repo root):
   python3 unreal/Tools/convert_moveset_to_ue.py --all --out unreal/Content/Bannon/Data
@@ -243,6 +268,7 @@ def convert_2k_entry(section, entry):
         'RequiredTechnicalSkill': 0,
         'AnimId': -1,
         'AnimFileId': '',
+        'AnimConfidence': 'None',
         'DamageIndex': -1,
         'SpiritGain': 0,
         'SpiritDrain': 0,
@@ -513,6 +539,7 @@ def convert_aki_table(enriched_path, source_key):
             'RequiredTechnicalSkill': 0,
             'AnimId': e.get('anim_id', -1),
             'AnimFileId': e.get('anim_file_id') or '',
+            'AnimConfidence': 'None',
             'DamageIndex': e.get('damage_index') if e.get('damage_index') is not None else -1,
             'SpiritGain': dmg.get('spirit_gain', 0) or 0,
             'SpiritDrain': dmg.get('spirit_drain', 0) or 0,
@@ -529,6 +556,180 @@ def convert_aki_table(enriched_path, source_key):
         by_master[identity] = row
         rows.append(row)
     return rows, {'skipped_none': skipped_none, 'fallback_labels': fallback_labels}
+
+# ---------------------------------------------------------------------------
+# AKI move -> animation map (No Mercy MOVE-ANIM-MAP.md)
+# ---------------------------------------------------------------------------
+
+# Hand-verified join: 2K MoveID -> (AnimID, AnimFileId hex, confidence).
+# Only moves where the No Mercy clip IS the same move. Gore and Spear share
+# one clip — the Gore IS a spear (the game's only spear, 0x898).
+AKI_ANIM_JOIN_2K = {
+    'core_stunner':            (0x4CC, '0x37EE', 'High'),    # Stone Cold Stunner P1
+    'german_suplex':           (0x550, '0x3872', 'High'),    # German Suplex 01 P1
+    'german_suplex_pin':       (0x588, '0x38AA', 'High'),    # German Suplex Pin P1
+    'multiple_german_suplex':  (0x671, '0x3993', 'High'),    # Multiple German Suplex P1
+    'ankle_lock':              (0xC8A, '0x3FAC', 'High'),    # Ankle Lock, ground face-up P1
+    'gore':                    (0x898, '0x3BBA', 'High'),    # Spear P1 (running attack)
+    'spear':                   (0x898, '0x3BBA', 'High'),    # same clip as Gore
+    'piledriver':              (0xBF,  '0x33E1', 'High'),    # Piledriver 01 P1
+    'frog_splash':             (0xDBD, '0x40DF', 'High'),    # Frog Splash P1
+    'senton_splash':           (0xD8C, '0x40AE', 'Medium'),  # Senton Splash 01 P1
+}
+
+# AKI move name -> Bannon-side MoveId, for map rows with no exact 2K move.
+# Rows WITH a 2K move use that MoveId (see AKI_ANIM_JOIN_2K and the table).
+AKI_ANIM_MOVE_IDS = {
+    'Stone Cold Stunner': 'core_stunner',
+    'Lou Thesz Press (Knuckle)': 'lou_thesz_press',
+    'Lou Thesz Press Knuckle — Reversal 1 (victim-side candidate)': 'lou_thesz_press',
+    'Lou Thesz Press Pin (alternate)': 'lou_thesz_press_pin',
+    'Olympic Slam': 'angle_slam',
+    'German Suplex Pin': 'german_suplex_pin',
+    'German Suplex 01': 'german_suplex',
+    'German Suplex 02': 'german_suplex_02',
+    'German Suplex 03': 'german_suplex_03',
+    'German Suplex 04': 'german_suplex_04',
+    'Multiple German Suplex': 'multiple_german_suplex',
+    'Ankle Lock (Special, face down)': 'ankle_lock_special',
+    'Ankle Lock (Ground, face up)': 'ankle_lock',
+    'Standing Ankle Lock (counter)': 'ankle_lock_standing_counter',
+    'Spear': 'gore',  # the Gore IS a spear; the 2K spear joins the same clip
+    'Spear — Reversal 1 (victim-side candidate)': 'gore',
+    'Piledriver 01': 'piledriver',
+    'Piledriver 02': 'piledriver_02',
+    'Piledriver 03': 'piledriver_03',
+    'Piledriver 04': 'piledriver_04',
+    'Spinebuster': 'spinebuster',
+    'Spinebuster — Reversal 1 (victim-side candidate)': 'spinebuster',
+    'Faarooq Spinebuster (alternate)': 'spinebuster_faarooq',
+    'Frog Splash': 'frog_splash',
+    'Frog splash — extra clips (probable miss/landing)': 'frog_splash',
+    'Senton Splash 01 (impact half)': 'senton_splash',
+    'Senton Splash 02 (alternate)': 'senton_splash_02',
+    'Senton Splash 03 (alternate)': 'senton_splash_03',
+    'Back Spinning Heel Kick (kick half)': 'spinning_heel_kick',
+    'Spinning Wheel Kick 01 (alternate)': 'spinning_wheel_kick_01',
+    'Spinning Wheel Kick 03 (alternate)': 'spinning_wheel_kick_03',
+}
+
+HEX_RE = re.compile(r'0x([0-9A-Fa-f]+)')
+RANGE_RE = re.compile(r'0x([0-9A-Fa-f]+)[\u2013-](0x[0-9A-Fa-f]+)')
+
+def _anim_confidence(notes):
+    # Word boundaries: "follow" contains "low" but is not a LOW rating.
+    if re.search(r'\bLOW\b', notes, re.IGNORECASE):
+        return 'Low'
+    if re.search(r'\bHIGH\b', notes, re.IGNORECASE):
+        return 'High'
+    return 'Medium'
+
+def _anim_side(cell):
+    cell = cell.strip()
+    if cell.startswith('P1'):
+        return 'Attacker'
+    if cell.startswith('P2'):
+        return 'Victim'
+    return 'Single'
+
+def _split_table_row(line):
+    cells = [c.strip() for c in line.strip().strip('|').split('|')]
+    return cells
+
+def parse_anim_map(md_path):
+    """Parse MOVE-ANIM-MAP.md's two tables into FBannonMoveAnimRow dicts.
+    Range rows (the Frog Splash extra clips) expand to one row per clip."""
+    lines = Path(md_path).read_text(encoding='utf-8').splitlines()
+    rows = []
+    in_main = in_rock = False
+    for line in lines:
+        if line.startswith('## Master mapping table'):
+            in_main, in_rock = True, False
+            continue
+        if line.startswith('| Move | AnimID |'):
+            in_main, in_rock = False, True
+            continue
+        if not line.startswith('|'):
+            if in_rock and line.strip() and not line.startswith('#'):
+                pass
+            continue
+        cells = _split_table_row(line)
+        if cells[0].startswith('---') or cells[0].lower() in ('bannon character', 'move'):
+            continue
+        if in_main and len(cells) != 7:
+            continue
+        if in_rock and len(cells) != 4:
+            continue
+        if in_main:
+            character, move_col, anim_col, clip_col, frames_col, side_col, notes = cells
+            # "★ Stunner / Stone Cold Stunner" -> real name after the slash;
+            # rows without a slash keep the full text.
+            if ' / ' in move_col:
+                aki_name = move_col.split(' / ', 1)[1].strip()
+            else:
+                aki_name = move_col.replace('★ ', '').strip()
+            source = 'FourSignatures'
+        else:
+            move_col, anim_col, clip_col, frames_col = cells
+            character, notes = '', 'Rock validation clip (6/6 known-good match).'
+            aki_name = re.sub(r'\s+P[12]$', '', move_col).strip()
+            side_col = 'P1' if move_col.rstrip().endswith('P1') else (
+                'P2' if move_col.rstrip().endswith('P2') else 'Single')
+            source = 'RockValidation'
+        move_id = AKI_ANIM_MOVE_IDS.get(aki_name) or slugify(aki_name)
+        confidence = _anim_confidence(notes) if in_main else 'High'
+        side = _anim_side(side_col)
+        # Expand ranges ("0xDBF–0xDC1", "anim_40E1–40E3.npy", "16/12/19").
+        anim_m = RANGE_RE.search(anim_col)
+        if anim_m:
+            starts = [int(anim_m.group(1), 16), int(anim_m.group(2), 16)]
+            anim_ids = list(range(starts[0], starts[1] + 1))
+            clip_m = re.search(r'anim_([0-9A-Fa-f]+)[\u2013-]([0-9A-Fa-f]+)', clip_col)
+            clip_ids = list(range(int(clip_m.group(1), 16), int(clip_m.group(2), 16) + 1))
+            frame_list = [int(x) for x in frames_col.split('/')]
+        else:
+            anim_ids = [int(HEX_RE.search(anim_col).group(1), 16)]
+            clip_ids = [int(re.search(r'anim_([0-9A-Fa-f]+)', clip_col).group(1), 16)]
+            frame_list = [int(re.search(r'\d+', frames_col).group(0))]
+        for anim_id, clip_id, frames in zip(anim_ids, clip_ids, frame_list):
+            assert clip_id - anim_id == 0x3322, (
+                f"AnimID rule broken for {aki_name}: clip 0x{clip_id:X} - "
+                f"anim 0x{anim_id:X} != 0x3322")
+            row_side = side if len(anim_ids) == 1 else 'Unknown'
+            rows.append({
+                'RowName': f"nm_{anim_id:04x}_{row_side.lower()[:1]}",
+                'MoveId': move_id,
+                'BannonCharacter': character,
+                'AkiMoveName': aki_name,
+                'SourceGame': 'AkiNoMercy',
+                'AnimId': anim_id,
+                'AnimIdHex': f"0x{anim_id:X}",
+                'ClipFileId': clip_id,
+                'ClipFileIdHex': f"0x{clip_id:X}",
+                'ClipFile': f"anim_{clip_id:04X}.npy",
+                'Frames': frames,
+                'Side': row_side,
+                'Confidence': confidence,
+                'Notes': notes,
+                'Source': source,
+            })
+    return rows
+
+def link_aki_anims(moves, anim_rows):
+    """Fill AnimId/AnimFileId/AnimConfidence on 2K rows from the hand-verified
+    join. Returns the number of 2K moves linked."""
+    linked = 0
+    for row in moves:
+        join = AKI_ANIM_JOIN_2K.get(row['MoveID'])
+        if join:
+            anim_id, clip_hex, conf = join
+            row['AnimId'] = anim_id
+            row['AnimFileId'] = clip_hex
+            row['AnimConfidence'] = conf
+            linked += 1
+        else:
+            row.setdefault('AnimConfidence', 'None')
+    return linked
 
 # ---------------------------------------------------------------------------
 # CAW catalogs
@@ -684,6 +885,9 @@ def main():
     ap.add_argument('--moveset-ts', default='src/data/moveset2k.ts')
     ap.add_argument('--aki', default=None, help='moves-enriched.json (AKI format)')
     ap.add_argument('--aki-source', default='NoMercy', choices=list(AKI_SOURCES))
+    ap.add_argument('--anim-map', default=None,
+                    help='No Mercy MOVE-ANIM-MAP.md — writes the anim map table '
+                         'and links AnimIds into the 2K library (hand-verified join)')
     ap.add_argument('--xix-tsv', default='assets/creation/wmxix-caw-catalog.tsv')
     ap.add_argument('--wwe2k19-root', default=None,
                     help='western-heart teardown/wwe2k19 directory')
@@ -694,6 +898,13 @@ def main():
     report = []
 
     moves, raw_total = convert_2k_library(args.library)
+    if args.anim_map:
+        anim_rows = parse_anim_map(args.anim_map)
+        linked = link_aki_anims(moves, anim_rows)
+        write_json(out / 'DT_BannonMoveAnimMap_AKI.json', ue_table(anim_rows, 'RowName'))
+        high = sum(1 for r in anim_rows if r['Confidence'] == 'High')
+        report.append(f"AKI anim map: {len(anim_rows)} clip rows "
+                      f"({high} HIGH confidence), {linked} 2K moves linked")
     write_json(out / 'DT_BannonMoves_2K.json', ue_table(moves, 'MoveID'))
     report.append(f"2K library: {raw_total} raw entries -> {len(moves)} unique moves")
 

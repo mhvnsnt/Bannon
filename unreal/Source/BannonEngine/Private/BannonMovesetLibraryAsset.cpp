@@ -34,6 +34,7 @@ void UMovesetLibraryAsset::FillFromRow(const FBannonMoveRow& Row)
     SourceMoveId = Row.SourceMoveId;
     AnimId = Row.AnimId;
     AnimFileId = Row.AnimFileId;
+    AnimConfidence = Row.AnimConfidence;
     DamageIndex = Row.DamageIndex;
     SpiritGain = Row.SpiritGain;
     SpiritDrain = Row.SpiritDrain;

@@ -8,6 +8,8 @@
 //   DT_BannonMoves_2K ......... the 175-move 2K library (+6 positions = 181 rows)
 //   DT_BannonMoves_AKI ........ AKI-family moves (No Mercy / VPW2 / KoC2),
 //                              same row shape, source-prefixed ids
+//   DT_BannonMoveAnimMap_AKI .. move -> AKI clip links (61 rows from the
+//                              No Mercy lane's MOVE-ANIM-MAP.md, 33 HIGH)
 //   DT_BannonMovesetSlots_2K .. the 108 moveset slots + their filters
 //   DT_BannonPaybacks_2K ...... the 19 paybacks
 //   DefaultMoveset_2K.json .... the default filled moveset (plain JSON,
@@ -45,6 +47,27 @@ public:
 	/** Read every payback out of the paybacks DataTable. */
 	UFUNCTION(BlueprintCallable, Category="Bannon|Moveset")
 	static TArray<FBannonPaybackRow> LoadPaybackTable(const UDataTable* Table);
+
+	/** Read every move -> AKI clip link out of the anim map DataTable
+	 * (DT_BannonMoveAnimMap_AKI). */
+	UFUNCTION(BlueprintCallable, Category="Bannon|Moveset")
+	static TArray<FBannonMoveAnimRow> LoadMoveAnimTable(const UDataTable* Table);
+
+	/** Every clip linked to this move (P1 + P2 + alternates), in AnimID
+	 * order. Empty when the move has no mapped clip. */
+	UFUNCTION(BlueprintCallable, Category="Bannon|Moveset")
+	static TArray<FBannonMoveAnimRow> FindAnimsForMove(const TArray<FBannonMoveAnimRow>& AnimMap,
+		FName MoveID);
+
+	/** The Attacker (P1) and Victim (P2) clips for a move, when both
+	 * exist. bHasAttacker / bHasVictim say which side was found — some
+	 * families (running attacks, Irish-whip grapples) have no dedicated
+	 * P2, so the victim side comes back empty and the caller falls back
+	 * to a generic reaction. Prefers HIGH-confidence rows. */
+	UFUNCTION(BlueprintCallable, Category="Bannon|Moveset")
+	static void GetAnimPairForMove(const TArray<FBannonMoveAnimRow>& AnimMap, FName MoveID,
+		FBannonMoveAnimRow& OutAttacker, bool& bHasAttacker,
+		FBannonMoveAnimRow& OutVictim, bool& bHasVictim);
 
 	/** Merge two move lists (e.g. the 2K table + an AKI table). Rows keep
 	 * their SourceGame, so the merged list knows where every move came

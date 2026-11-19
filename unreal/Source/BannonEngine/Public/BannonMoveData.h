@@ -21,6 +21,24 @@
 //     A move's SourceGame says which game it came from, and SourceMoveId
 //     keeps its original id (the AKI master_move_id), so a table can be
 //     re-imported without losing its link to the source.
+//   * The AKI move -> animation map — DT_BannonMoveAnimMap_AKI.json, parsed
+//     from the No Mercy lane's MOVE-ANIM-MAP.md (western-heart main
+//     11ebc898, 2026-11-19): the hand-verified table joining the four's
+//     signature moves to real AKI clips. 61 clip rows (33 HIGH confidence).
+//     The converter ALSO writes the hand-verified AnimId links back into
+//     the 2K table (10 moves: Stunner, Germans x3, Ankle Lock, Gore, Spear,
+//     Piledriver, Frog Splash, Senton Splash) — see AKI_ANIM_JOIN_2K.
+//
+// AKI NUMBERING (proved by the No Mercy lane, 2026-11-19 — do not guess):
+//   AnimID = clip file ID - 0x3322. The bank runs 0x2DD9-0x4473 (5,787
+//   clips): system anims 0x2DD9-0x3321, move anims 0x3322-0x445A, plus 25
+//   clips past 0x445A. A move usually has a P1 clip (attacker) and a P2
+//   clip (victim) at ADJACENT AnimIDs; some families have no dedicated P2.
+//   All file IDs in Bannon's data are 1-BASED and GAME-EXACT. The old repo
+//   data was shifted two ways and must never be used for motion: old .npy
+//   clips were repo fid = game fid + 0x19, and old OBJ/PNG models and
+//   textures were 0-based (label N holds game file N+1). Only the fresh
+//   extraction (western-heart main 11ebc898) is valid.
 //
 // HOW THE ROWS ARE USED: a move row is DATA, not a clip. Bannon's engine
 // drives moves through physics (the native laws + resolveGrapPos-style
@@ -122,6 +140,52 @@ enum class EBannonDirectionalVariant : uint8
 	Left,
 	Right
 };
+
+/** How sure the No Mercy lane is that this clip is the move it is linked
+ * to. HIGH = exact named match, corroborated; MEDIUM = right family, the
+ * specific variant is the best pick but its visuals are unconfirmed;
+ * LOW = the move does not exist in No Mercy, nearest equivalent only.
+ * None = the link was not assessed by the map (raw AKI table rows). */
+UENUM(BlueprintType)
+enum class EBannonAnimConfidence : uint8
+{
+	None,
+	High,
+	Medium,
+	Low
+};
+
+/** Which side of a two-performer clip this row is. Attacker = P1, Victim =
+ * P2, Single = one performer (strikes, taunts), Unknown = the clip's role
+ * is not labelled (the Frog Splash miss/landing extras). */
+UENUM(BlueprintType)
+enum class EBannonAnimSide : uint8
+{
+	Attacker,
+	Victim,
+	Single,
+	Unknown
+};
+
+/** AKI animation-bank constants (No Mercy lane, western-heart main
+ * 11ebc898). VPW2 uses the same engine and the same AnimID convention;
+ * its bank range will be filled in when Lane D delivers it. */
+namespace BannonAki
+{
+	/** First animation file in the bank (system anims start here). */
+	constexpr int32 FirstAnimationFileId = 0x2DD9;
+	/** First move-animation file; AnimID = file ID - this value. */
+	constexpr int32 FirstMoveAnimationId = 0x3322;
+	/** Last clip file in the fresh bank. */
+	constexpr int32 LastClipFileId = 0x4473;
+	/** Clips in the fresh bank (0x2DD9-0x4473 inclusive). */
+	constexpr int32 BankClipCount = 5787;
+
+	/** AnimID -> clip file ID. */
+	inline int32 AnimIdToFileId(int32 AnimId) { return AnimId + FirstMoveAnimationId; }
+	/** Clip file ID -> AnimID. */
+	inline int32 FileIdToAnimId(int32 FileId) { return FileId - FirstMoveAnimationId; }
+}
 
 UENUM(BlueprintType)
 enum class EBannonTauntKind : uint8
@@ -338,6 +402,11 @@ struct FBannonMoveRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|AKI")
 	FString AnimFileId;
 
+	/** How sure the No Mercy lane is that this clip is this move (see
+	 * EBannonAnimConfidence). None = not assessed by the map. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|AKI")
+	EBannonAnimConfidence AnimConfidence = EBannonAnimConfidence::None;
+
 	/** Row index into the AKI damage table. -1 = no damage row. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|AKI")
 	int32 DamageIndex = -1;
@@ -387,6 +456,83 @@ struct FBannonMoveRow : public FTableRowBase
 	 * BannonCore resolves it. Empty = no scene authored yet. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Move")
 	FString GrappleScenePath;
+};
+
+/** One move -> AKI animation clip link: which real No Mercy clip a Bannon
+ * move retargets from. A DataTable row (DT_BannonMoveAnimMap_AKI); the row
+ * name is nm_<animid>_<side> (e.g. nm_04cc_a). A two-performer move has
+ * two rows (Attacker P1 + Victim P2); the move row's AnimId carries the
+ * P1 link for quick lookup, and this table is the full truth.
+ *
+ * Source: the No Mercy lane's MOVE-ANIM-MAP.md (western-heart main
+ * 11ebc898) — 61 clip rows, hand-verified, 33 HIGH confidence. VPW2 rows
+ * use the same shape with SourceGame AkiVPW2 and a vpw2_ row-name prefix
+ * when Lane D delivers its map. All file IDs are 1-based and game-exact
+ * (see the header comment — the old repo data was shifted and is invalid). */
+USTRUCT(BlueprintType)
+struct FBannonMoveAnimRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	/** The Bannon-side move this clip belongs to (a 2K MoveID where the
+	 * move exists in the library, otherwise the AKI slug). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|AnimMap")
+	FName MoveId;
+
+	/** The Bannon character whose signature move this is
+	 * ("Stone Core (Austin)"); empty for validation rows. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|AnimMap")
+	FString BannonCharacter;
+
+	/** The move's name in No Mercy ("Stone Cold Stunner"). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|AnimMap")
+	FString AkiMoveName;
+
+	/** Which AKI game the clip comes from. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|AnimMap")
+	EBannonMoveSource SourceGame = EBannonMoveSource::AkiNoMercy;
+
+	/** The AKI animation id (file ID - 0x3322). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|AnimMap")
+	int32 AnimId = -1;
+
+	/** The AnimID as hex ("0x4CC"), for matching against the map doc. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|AnimMap")
+	FString AnimIdHex;
+
+	/** The clip's file id in the ROM (1-based, game-exact). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|AnimMap")
+	int32 ClipFileId = -1;
+
+	/** The clip file id as hex ("0x37EE"). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|AnimMap")
+	FString ClipFileIdHex;
+
+	/** The clip file name in the extraction ("anim_37EE.npy"). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|AnimMap")
+	FString ClipFile;
+
+	/** Frame count (W3c-corrected; the re-extracted bank confirms it). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|AnimMap")
+	int32 Frames = 0;
+
+	/** Which side of the move this clip is (Attacker P1 / Victim P2 /
+	 * Single / Unknown). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|AnimMap")
+	EBannonAnimSide Side = EBannonAnimSide::Unknown;
+
+	/** How sure the No Mercy lane is about this link. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|AnimMap")
+	EBannonAnimConfidence Confidence = EBannonAnimConfidence::None;
+
+	/** The map's notes for this row (slot, power, why this variant). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|AnimMap")
+	FString Notes;
+
+	/** Which table of the map this row came from ("FourSignatures" or
+	 * "RockValidation"). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|AnimMap")
+	FString Source;
 };
 
 /** One moveset slot: one situation a wrestler can fill with a move.

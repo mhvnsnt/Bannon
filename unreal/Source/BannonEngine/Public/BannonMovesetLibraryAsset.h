@@ -76,6 +76,7 @@ public:
     // --- AKI fields (No Mercy / VPW2 / KoC2 rows only) ---
     UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 AnimId = -1;
     UPROPERTY(EditAnywhere, BlueprintReadOnly) FString AnimFileId;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) EBannonAnimConfidence AnimConfidence = EBannonAnimConfidence::None;
     UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 DamageIndex = -1;
     UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 SpiritGain = 0;
     UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 SpiritDrain = 0;

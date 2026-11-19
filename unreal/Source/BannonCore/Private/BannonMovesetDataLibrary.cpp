@@ -225,6 +225,80 @@ TArray<FBannonPaybackRow> UBannonMovesetDataLibrary::LoadPaybackTable(const UDat
 	return Out;
 }
 
+TArray<FBannonMoveAnimRow> UBannonMovesetDataLibrary::LoadMoveAnimTable(const UDataTable* Table)
+{
+	TArray<FBannonMoveAnimRow> Out;
+	if (!Table || Table->GetRowStruct() != FBannonMoveAnimRow::StaticStruct())
+	{
+		if (Table)
+		{
+			UE_LOG(LogBannonMoveset, Warning, TEXT("LoadMoveAnimTable: table %s is not a FBannonMoveAnimRow table."),
+				*Table->GetName());
+		}
+		return Out;
+	}
+	for (const auto& Pair : Table->GetRowMap())
+	{
+		Out.Add(*reinterpret_cast<const FBannonMoveAnimRow*>(Pair.Value));
+	}
+	return Out;
+}
+
+TArray<FBannonMoveAnimRow> UBannonMovesetDataLibrary::FindAnimsForMove(
+	const TArray<FBannonMoveAnimRow>& AnimMap, FName MoveID)
+{
+	TArray<FBannonMoveAnimRow> Out;
+	for (const FBannonMoveAnimRow& Row : AnimMap)
+	{
+		if (Row.MoveId == MoveID)
+		{
+			Out.Add(Row);
+		}
+	}
+	Out.Sort([](const FBannonMoveAnimRow& A, const FBannonMoveAnimRow& B)
+	{
+		return A.AnimId < B.AnimId;
+	});
+	return Out;
+}
+
+void UBannonMovesetDataLibrary::GetAnimPairForMove(const TArray<FBannonMoveAnimRow>& AnimMap,
+	FName MoveID, FBannonMoveAnimRow& OutAttacker, bool& bHasAttacker,
+	FBannonMoveAnimRow& OutVictim, bool& bHasVictim)
+{
+	bHasAttacker = false;
+	bHasVictim = false;
+	OutAttacker = FBannonMoveAnimRow();
+	OutVictim = FBannonMoveAnimRow();
+
+	// Prefer HIGH-confidence rows; a MEDIUM pair beats a HIGH single with
+	// no partner only when the single has no partner at all (handled by
+	// the two passes: first pass takes HIGH pairs, second pass fills gaps
+	// with the best remaining row of each side).
+	const TArray<FBannonMoveAnimRow> Rows = FindAnimsForMove(AnimMap, MoveID);
+	for (int32 Pass = 0; Pass < 2; ++Pass)
+	{
+		for (const FBannonMoveAnimRow& Row : Rows)
+		{
+			const bool bHigh = Row.Confidence == EBannonAnimConfidence::High;
+			if (Pass == 0 && !bHigh)
+			{
+				continue;
+			}
+			if (Row.Side == EBannonAnimSide::Attacker && !bHasAttacker)
+			{
+				OutAttacker = Row;
+				bHasAttacker = true;
+			}
+			else if (Row.Side == EBannonAnimSide::Victim && !bHasVictim)
+			{
+				OutVictim = Row;
+				bHasVictim = true;
+			}
+		}
+	}
+}
+
 TArray<FBannonMoveRow> UBannonMovesetDataLibrary::MergeMoveTables(const TArray<FBannonMoveRow>& First,
 	const TArray<FBannonMoveRow>& Second)
 {
