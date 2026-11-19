@@ -25,3 +25,12 @@ bool UBannonAIBrain::ScanForWeapons(float DistanceToNearestWeapon)
     }
     return false;
 }
+
+FName UBannonAIBrain::DecideNextAction(EBannonCpuSituation Situation, float OpponentHpFrac, bool bOpponentTookCritical, FName LastMoveID) const
+{
+    if (!CpuLogic)
+    {
+        return NAME_None;
+    }
+    return CpuLogic->DecideMove(Situation, OpponentHpFrac, bOpponentTookCritical, LastMoveID);
+}
