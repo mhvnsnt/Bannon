@@ -91,6 +91,18 @@ add_executable(test_cpu_logic tests/test_cpu_logic.cpp)
 target_link_libraries(test_cpu_logic bannon_core)
 add_test(NAME cpu_logic COMMAND test_cpu_logic)
 
+# Wrestling Empire Atlas (Lane W3): 46 territories, owners, fans, like/dislike,
+# adjacency, seize logic (see bannon_atlas.h).
+add_executable(test_atlas tests/test_atlas.cpp)
+target_link_libraries(test_atlas bannon_core)
+add_test(NAME atlas COMMAND test_atlas)
+
+# CPU Logic default tables (Lane W3): one authored profile per archetype —
+# 34 rows each, every row summing to 100 (see bannon_cpu_logic_tables.h).
+add_executable(test_cpu_logic_tables tests/test_cpu_logic_tables.cpp)
+target_link_libraries(test_cpu_logic_tables bannon_core)
+add_test(NAME cpu_logic_tables COMMAND test_cpu_logic_tables)
+
 # North-star lane (Neckbreaker + Ultra Violence design DNA, gap-plan P1/P2/P3/P4/P8):
 # Shot Caller live spot-calling, Flow combo/rhythm scoring, turnbuckle law, crowd-momentum
 # coupling, and impact-driven ragdoll blend.
