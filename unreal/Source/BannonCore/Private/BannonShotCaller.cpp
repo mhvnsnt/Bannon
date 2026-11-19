@@ -69,6 +69,7 @@ bannon::Spot UBannonShotCaller::ToNativeSpot(const FBannonSpot& Spot)
 	NativeSpot.stepCount = FMath::Clamp(Spot.Steps.Num(), 0, bannon::MAX_SPOT_STEPS);
 	NativeSpot.caller = Spot.Caller;
 	NativeSpot.windowSec = Spot.WindowSec;
+	NativeSpot.planned = Spot.bPlanned;
 	for (int32 i = 0; i < NativeSpot.stepCount; ++i)
 	{
 		NativeSpot.steps[i].kind = ToNativeKind(Spot.Steps[i].Kind);
@@ -83,6 +84,7 @@ FBannonSpot UBannonShotCaller::FromNativeSpot(const bannon::Spot& Spot)
 	FBannonSpot Out;
 	Out.Caller = Spot.caller;
 	Out.WindowSec = Spot.windowSec;
+	Out.bPlanned = Spot.planned;
 	for (int32 i = 0; i < Spot.stepCount; ++i)
 	{
 		FBannonSpotStep Step;
@@ -104,6 +106,38 @@ bool UBannonShotCaller::CallSpot(const FBannonSpot& Spot)
 	return true;
 }
 
+bool UBannonShotCaller::PlanSpot(const FBannonSpot& Spot)
+{
+	// Planning is pre-match setup, not a match event: no delegate fires here. The
+	// spot's window does not run until StartNextPlannedSpot activates it.
+	return Native.planSpot(ToNativeSpot(Spot));
+}
+
+bool UBannonShotCaller::StartNextPlannedSpot()
+{
+	if (!Native.startPlannedSpot(MatchTime()))
+	{
+		return false;
+	}
+	// Activation IS the call, live-side: the UI / GAS bindings hear it as a called spot.
+	OnSpotCalled.Broadcast(FromNativeSpot(Native.active));
+	return true;
+}
+
+int32 UBannonShotCaller::GetPlannedSpotCount() const
+{
+	return Native.plannedCount;
+}
+
+FBannonSpot UBannonShotCaller::GetPlannedSpot(int32 Index) const
+{
+	if (Index < 0 || Index >= Native.plannedCount)
+	{
+		return FBannonSpot{};
+	}
+	return FromNativeSpot(Native.planned[Index]);
+}
+
 void UBannonShotCaller::ReportMove(EBannonSpotStepKind Kind, int32 MoveId, EBannonSpotZone Zone, float ImpactVelCmPerSec)
 {
 	// UE is centimetres, the native laws are metres. One conversion, stated once.
@@ -122,6 +156,14 @@ void UBannonShotCaller::ReportMove(EBannonSpotStepKind Kind, int32 MoveId, EBann
 				CrowdComponent->React(EBannonCrowdEvent::SpotCompleted, ImpactVelMs);
 			}
 			OnSpotCompleted.Broadcast(R.heatGained, R.multiplier);
+			// A planned spot that completes hands off to the next planned one — the
+			// card plays out as called. (A broken spot does NOT auto-advance: the
+			// plan is dead, the booker calls a fresh live spot.) Native.active still
+			// holds the completed spot here (reportMove only clears hasSpot).
+			if (Native.active.planned && Native.plannedCount > 0)
+			{
+				StartNextPlannedSpot();
+			}
 			break;
 		case bannon::SPOT_BROKEN:
 			OnSpotBroken.Broadcast(R.chaos);

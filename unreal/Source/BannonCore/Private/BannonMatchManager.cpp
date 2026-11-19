@@ -8,6 +8,7 @@
 #include "BannonCrowd.h"
 #include "BannonShotCaller.h"
 #include "BannonCombatResolver.h"
+#include "BannonMoveExecutionPhysics.h"
 #include "BannonShotCallerAbility.h"
 #include "AbilitySystemComponent.h"
 
@@ -26,21 +27,28 @@ ABannonMatchManager::ABannonMatchManager() {
     ShotCaller = CreateDefaultSubobject<UBannonShotCaller>(TEXT("ShotCaller"));
     ShotCaller->CrowdComponent = Crowd;
     AbilitySystem = CreateDefaultSubobject<UAbilitySystemComponent>(TEXT("AbilitySystem"));
+    // M5: the move-execution physics seam, wired into the resolver (created before the
+    // resolver so the pointer is set in the same constructor).
+    MoveExecutionPhysics = CreateDefaultSubobject<UBannonMoveExecutionPhysics>(TEXT("MoveExecutionPhysics"));
     CombatResolver = CreateDefaultSubobject<UBannonCombatResolver>(TEXT("CombatResolver"));
     CombatResolver->ShotCaller = ShotCaller;
     CombatResolver->Crowd = Crowd;
     CombatResolver->AbilitySystem = AbilitySystem;
+    CombatResolver->MovePhysics = MoveExecutionPhysics;
 }
 
 void ABannonMatchManager::BeginPlay()
 {
     Super::BeginPlay();
 
-    // Fresh match state: the spot log, the crowd's excitement/investment, and the
-    // resolver's near-fall count all start clean.
+    // Fresh match state: the spot log, the crowd's excitement/investment, the
+    // resolver's near-fall count, and the seam's carried fatigue all start clean.
+    // (ResetForMatch also clears any planned Shot Caller spots — the booking flow
+    // plans the card's spots AFTER this, before the bell.)
     if (ShotCaller) ShotCaller->ResetForMatch();
     if (Crowd) Crowd->ResetForMatch();
     if (CombatResolver) CombatResolver->ResetForMatch();
+    if (MoveExecutionPhysics) MoveExecutionPhysics->ResetForMatch();
 
     // GAS: grant the Shot Caller ability to this manager's ASC, and bind the Shot
     // Caller's completion delegate to its activation — a completed spot IS the

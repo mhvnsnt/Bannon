@@ -9,6 +9,9 @@
 //   - UBannonCombatResolver — the resolution hub: every resolved move runs through it.
 //   - UAbilitySystemComponent — the GAS home: the Shot Caller ability is granted here
 //     and activated by the Shot Caller's OnSpotCompleted delegate.
+//   - UBannonMoveExecutionPhysics (M5) — the move-execution seam: every wired move runs
+//     through its lift / struggle / exertion / balance gates before the resolver routes
+//     it. The resolver holds the pointer; the manager owns the component.
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
@@ -17,6 +20,7 @@
 class UBannonShotCaller;
 class UBannonCrowd;
 class UBannonCombatResolver;
+class UBannonMoveExecutionPhysics;
 class UAbilitySystemComponent;
 
 UCLASS()
@@ -28,6 +32,7 @@ public:
     UBannonShotCaller* GetShotCaller() const { return ShotCaller; }
     UBannonCrowd* GetCrowd() const { return Crowd; }
     UBannonCombatResolver* GetCombatResolver() const { return CombatResolver; }
+    UBannonMoveExecutionPhysics* GetMoveExecutionPhysics() const { return MoveExecutionPhysics; }
     UAbilitySystemComponent* GetAbilitySystem() const { return AbilitySystem; }
 
 protected:
@@ -57,6 +62,10 @@ protected:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Bannon|Components")
     UBannonCombatResolver* CombatResolver;
+
+    // M5: the move-execution physics seam (created in C++, wired into the resolver).
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Bannon|Components")
+    UBannonMoveExecutionPhysics* MoveExecutionPhysics;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Bannon|Components")
     UAbilitySystemComponent* AbilitySystem;
