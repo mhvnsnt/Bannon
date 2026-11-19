@@ -187,6 +187,11 @@ async function bootGame(opts){
   fs.mkdirSync(outDir, { recursive: true });
   const srv = await serve(port);
   const chromiumPath = process.env.BANNON_CHROMIUM || (fs.existsSync('/opt/pw-browsers/chromium-1194/chrome-linux/chrome') ? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' : undefined);
+  // BANNON_CHROMIUM_ARGS: extra launch flags, space-separated. The Hatch CVM Chromium
+  // (/opt/meta-chromium/chrome) refuses to start without a WebGL domain policy:
+  // pass --hatch-webgl-allowed-domains-file=<file> --hatch-webgl-allowed-domains-sha256=<sha256>
+  // (see tools/harness/models_verify.cjs, which writes the all-origins policy for its own runs).
+  const extraArgs = process.env.BANNON_CHROMIUM_ARGS ? process.env.BANNON_CHROMIUM_ARGS.split(' ').filter(Boolean) : [];
   const browser = await chromium.launch({
     ...(chromiumPath ? { executablePath: chromiumPath } : {}),
     // WebGL via ANGLE + SwiftShader. The old '--use-gl=swiftshader' flag gives
@@ -194,8 +199,10 @@ async function bootGame(opts){
     // creation fails, the game boots to a dead page); the ANGLE pair works.
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--proxy-bypass-list=<-loopback>',
            '--autoplay-policy=no-user-gesture-required', '--disable-dev-shm-usage',
-           '--js-flags=--max-old-space-size=2048']
+           '--js-flags=--max-old-space-size=2048'].concat(extraArgs)
   });
+  // BANNON_NO_VIDEO=1 skips video recording (verification runs don't need it, and
+  // recording requires the Playwright ffmpeg binary, which is not installed here).
   const ctx = await browser.newContext({
     viewport: { width: vw, height: vh },
     deviceScaleFactor: parseInt(process.env.BANNON_DSF || '1', 10), hasTouch: true,
