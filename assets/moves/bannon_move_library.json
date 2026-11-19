@@ -1,7 +1,7 @@
 {
   "_note": "BANNON 2K-level MOVE LIBRARY — proprietary move catalog organized by POSITION + STYLE, structured from the MDickie position taxonomy (tools/bbparse/out/moves_catalog.json) + WWE-2K moveset depth, every entry mapped to a real in-engine GRAPPLE_POSITIONS key / DIVE_TYPES key so it routes through resolveGrapPos into OUR physics (no canned animation). Names are proprietary (no trademarks). style = which fighting styles favor the move; the moveset editor filters by position + style.",
   "_styles": ["technical","powerhouse","highFlyer","brawler","striker","lucha","mma","hardcore","oldSchool","showman"],
-  "_positions": ["STANDING_FRONT","STANDING_REAR","GROUNDED_HEAD","GROUNDED_LEG","GROUNDED_SIDE","CORNER","APRON","ROPE_REBOUND","TOP_ROPE","MIDDLE_ROPE","SPRINGBOARD"],
+  "_positions": ["STANDING_FRONT","STANDING_REAR","GROUNDED_HEAD","GROUNDED_LEG","GROUNDED_LEGS","GROUNDED_SIDE","GROUNDED","CORNER","APRON","ROPE_REBOUND","RUNNING","TOP_ROPE","MIDDLE_ROPE","SPRINGBOARD"],
   "grapples": [
     {"name":"Deadlift German","pos":"BACK_SUPLEX","mode":"rear","from":"STANDING_REAR","style":["powerhouse","technical"],"deliver":"toss","power":78,"desc":"deadlift bridge German — Bannon canon"},
     {"name":"Executioner's Drop","pos":"CROSS_POWERBOMB","mode":"front","from":"STANDING_FRONT","style":["powerhouse"],"deliver":"slam","power":92,"desc":"Bannon placeholder finisher family"},
@@ -23,7 +23,31 @@
     {"name":"Rear Skyfall","pos":"REAR_SUPLEX","mode":"rear","from":"STANDING_REAR","style":["technical"],"deliver":"toss","power":70},
     {"name":"Chair of Judgment","pos":"ELECTRIC_CHAIR","mode":"rear","from":"STANDING_REAR","style":["powerhouse","showman"],"deliver":"drop","power":75},
     {"name":"Indefinite Suspension","pos":"GORILLA_PRESS","mode":"front","from":"STANDING_FRONT","style":["powerhouse"],"deliver":"toss","power":80,"desc":"gorilla press canon"},
-    {"name":"Tornado Snap","pos":"DDT","mode":"front","from":"ROPE_REBOUND","style":["highFlyer","lucha"],"deliver":"spike","power":68,"mdickie":"tornado DDT family"}
+    {"name":"Tornado Snap","pos":"DDT","mode":"front","from":"ROPE_REBOUND","style":["highFlyer","lucha"],"deliver":"spike","power":68,"mdickie":"tornado DDT family"},
+    {"name":"Buckle Verdict","pos":"CORNER_THROW","mode":"front","from":"CORNER","style":["powerhouse"],"deliver":"slam","power":76},
+    {"name":"Corner Monkey Flip","pos":"CORNER_THROW","mode":"front","from":"CORNER","style":["highFlyer","lucha"],"deliver":"toss","power":62},
+    {"name":"Snake Eyes Drop","pos":"CORNER_THROW","mode":"front","from":"CORNER","style":["brawler"],"deliver":"drop","power":58},
+    {"name":"Avalanche Verdict","pos":"TOP_ROPE","mode":"front","from":"TOP_ROPE","style":["powerhouse","technical"],"deliver":"toss","power":84},
+    {"name":"Top Rope Brainbuster","pos":"TOP_ROPE","mode":"front","from":"TOP_ROPE","style":["technical"],"deliver":"spike","power":86},
+    {"name":"Rear Avalanche","pos":"TOP_ROPE","mode":"rear","from":"TOP_ROPE","style":["technical","highFlyer"],"deliver":"toss","power":82},
+    {"name":"Rear Facebuster","pos":"REVERSE_DDT","mode":"rear","from":"STANDING_REAR","style":["technical"],"deliver":"spike","power":70},
+    {"name":"Full Nelson Slam","pos":"BACK_SUPLEX","mode":"rear","from":"STANDING_REAR","style":["technical","powerhouse"],"deliver":"toss","power":74},
+    {"name":"Backslide Driver","pos":"BACK_SUPLEX","mode":"rear","from":"STANDING_REAR","style":["technical"],"deliver":"drop","power":68},
+    {"name":"Rebound Spinebuster","pos":"SPINEBUSTER","mode":"front","from":"ROPE_REBOUND","style":["powerhouse"],"deliver":"slam","power":78},
+    {"name":"Rebound Powerbomb","pos":"POWERBOMB","mode":"front","from":"ROPE_REBOUND","style":["powerhouse"],"deliver":"slam","power":84},
+    {"name":"Lariat Takedown","pos":"SIDE_SLAM","mode":"front","from":"ROPE_REBOUND","style":["brawler","powerhouse"],"deliver":"slam","power":72},
+    {"name":"Springboard Bulldog","pos":"REVERSE_DDT","mode":"front","from":"SPRINGBOARD","style":["highFlyer"],"deliver":"spike","power":66},
+    {"name":"Fireman's Spinebuster","pos":"FIREMANS_CARRY","mode":"front","from":"STANDING_FRONT","style":["powerhouse"],"deliver":"slam","power":80},
+    {"name":"Electric Chair Drop","pos":"ELECTRIC_CHAIR","mode":"rear","from":"STANDING_REAR","style":["powerhouse","showman"],"deliver":"drop","power":78},
+    {"name":"Pumphandle Driver","pos":"PUMPHANDLE_SLAM","mode":"rear","from":"STANDING_REAR","style":["powerhouse"],"deliver":"spike","power":80},
+    {"name":"Crucifix Bomb","pos":"CROSS_POWERBOMB","mode":"front","from":"STANDING_FRONT","style":["powerhouse"],"deliver":"slam","power":82},
+    {"name":"Package Spinebuster","pos":"PUMPHANDLE_SLAM","mode":"front","from":"STANDING_FRONT","style":["powerhouse","technical"],"deliver":"slam","power":79},
+    {"name":"Deadlift Powerbomb","pos":"POWERBOMB","mode":"front","from":"GROUNDED_HEAD","style":["powerhouse"],"deliver":"slam","power":88},
+    {"name":"Ground-to-Air Suplex","pos":"VERTICAL_SUPLEX","mode":"front","from":"GROUNDED_HEAD","style":["technical","powerhouse"],"deliver":"drop","power":74},
+    {"name":"Deadlift Chokeslam","pos":"CHOKESLAM","mode":"front","from":"GROUNDED_HEAD","style":["powerhouse"],"deliver":"choke","power":86},
+    {"name":"Snap DDT","pos":"DDT","mode":"front","from":"STANDING_FRONT","style":["striker","technical"],"deliver":"spike","power":68},
+    {"name":"Lifting DDT","pos":"DDT","mode":"front","from":"STANDING_FRONT","style":["technical"],"deliver":"spike","power":72},
+    {"name":"Tilt-a-Whirl Slam","pos":"SIDE_SLAM","mode":"front","from":"STANDING_FRONT","style":["showman","highFlyer"],"deliver":"slam","power":70}
   ],
   "dives": [
     {"name":"Broken Halo","dive":"SHOOTING_STAR","from":"TOP_ROPE","style":["highFlyer"],"power":82},
@@ -35,7 +59,19 @@
     {"name":"Corkscrew Comet","dive":"TORNILLO","from":"SPRINGBOARD","style":["lucha","highFlyer"],"power":70},
     {"name":"Guillotine Drop","dive":"DIVING_LEG_DROP","from":"TOP_ROPE","style":["oldSchool","powerhouse"],"power":66},
     {"name":"Meteor Stomp","dive":"DOUBLE_STOMP","from":"MIDDLE_ROPE","style":["highFlyer","striker"],"power":64},
-    {"name":"Slingshot Comet","dive":"SPRINGBOARD_SPLASH","from":"APRON","style":["lucha","highFlyer"],"power":60}
+    {"name":"Slingshot Comet","dive":"SPRINGBOARD_SPLASH","from":"APRON","style":["lucha","highFlyer"],"power":60},
+    {"name":"Starfall Press","dive":"SHOOTING_STAR","from":"TOP_ROPE","style":["highFlyer"],"power":84},
+    {"name":"Phoenix Comet","dive":"PHOENIX","from":"TOP_ROPE","style":["highFlyer","showman"],"power":88},
+    {"name":"Moonsault Verdict","dive":"SWANTON","from":"TOP_ROPE","style":["highFlyer"],"power":76},
+    {"name":"Corkscrew Splash","dive":"SPIRAL_TAP","from":"TOP_ROPE","style":["highFlyer","showman"],"power":82},
+    {"name":"Diving Crossbody","dive":"CROSSBODY","from":"TOP_ROPE","style":["highFlyer","lucha"],"power":64},
+    {"name":"Suicide Comet","dive":"CROSSBODY","from":"APRON","style":["highFlyer","lucha"],"power":68},
+    {"name":"Barricade Moonsault","dive":"SWANTON","from":"APRON","style":["highFlyer","hardcore"],"power":78},
+    {"name":"Springboard Moonsault","dive":"SWANTON","from":"SPRINGBOARD","style":["highFlyer"],"power":74},
+    {"name":"Springboard Crossbody","dive":"CROSSBODY","from":"SPRINGBOARD","style":["lucha","highFlyer"],"power":62},
+    {"name":"Apron 450","dive":"FOURFIFTY","from":"APRON","style":["highFlyer"],"power":82},
+    {"name":"Middle Rope Stomp","dive":"DOUBLE_STOMP","from":"MIDDLE_ROPE","style":["highFlyer","striker"],"power":62},
+    {"name":"Falling Leg Drop","dive":"DIVING_LEG_DROP","from":"TOP_ROPE","style":["oldSchool"],"power":64}
   ],
   "submissions": [
     {"name":"Ring of Saturn","sub":"ARM_TRAP_CRANK","limb":"arm","from":"GROUNDED_SIDE","style":["technical"],"desc":"Bannon canon finisher hold"},
@@ -46,7 +82,17 @@
     {"name":"Tap Protocol","sub":"ANKLE_LOCK","limb":"leg","from":"GROUNDED_LEG","style":["technical","mma"]},
     {"name":"Quadrant Lock","sub":"FIGURE_FOUR","limb":"leg","from":"GROUNDED_LEG","style":["oldSchool","technical"]},
     {"name":"Kimura Clause","sub":"KIMURA","limb":"arm","from":"GROUNDED_SIDE","style":["mma"]},
-    {"name":"Silent Sleeper","sub":"REAR_NAKED","limb":"neck","from":"STANDING_REAR","style":["mma","striker"]}
+    {"name":"Silent Sleeper","sub":"REAR_NAKED","limb":"neck","from":"STANDING_REAR","style":["mma","striker"]},
+    {"name":"Armbar Verdict","sub":"ARMBAR","limb":"arm","from":"GROUNDED_SIDE","style":["technical","mma"]},
+    {"name":"Standing Armbar","sub":"ARMBAR","limb":"arm","from":"STANDING_FRONT","style":["technical","mma"]},
+    {"name":"Elevated Crab","sub":"ELEVATED_CRAB","limb":"back","from":"GROUNDED_LEGS","style":["technical","powerhouse"]},
+    {"name":"Half Crab Lock","sub":"HALF_CRAB","limb":"leg","from":"GROUNDED_LEGS","style":["technical"]},
+    {"name":"Camel Clutch Hold","sub":"CAMEL_CLUTCH","limb":"back","from":"GROUNDED_HEAD","style":["technical","powerhouse"]},
+    {"name":"Dragon Sleeper Hold","sub":"DRAGON_SLEEPER","limb":"neck","from":"GROUNDED_HEAD","style":["technical","striker"]},
+    {"name":"Scorpion Clamp","sub":"SCORPION","limb":"back","from":"GROUNDED_LEGS","style":["technical","highFlyer"]},
+    {"name":"Sleeper Clamp","sub":"SLEEPER","limb":"neck","from":"STANDING_REAR","style":["technical"]},
+    {"name":"Toe Hold Twist","sub":"TOE_HOLD","limb":"leg","from":"GROUNDED_LEGS","style":["technical","oldSchool"]},
+    {"name":"Chokehold Verdict","sub":"CHOKE","limb":"neck","from":"GROUNDED_HEAD","style":["hardcore","brawler"]}
   ],
   "strikes": [
     {"name":"Running Powerslam","pos":"SIDE_SLAM","from":"ROPE_REBOUND","style":["powerhouse","brawler"],"power":74,"desc":"Bannon canon, onto tacks"},
@@ -57,12 +103,64 @@
     {"name":"Mudhole Liturgy","from":"CORNER","style":["brawler","hardcore"],"power":34,"kind":"strike"},
     {"name":"Stiff Palm","from":"STANDING_FRONT","style":["striker","mma"],"power":40,"kind":"strike"},
     {"name":"Roaring Elbow","from":"STANDING_FRONT","style":["striker","mma"],"power":56,"kind":"strike"},
-    {"name":"Self-Destruct Headbutt","from":"TOP_ROPE","style":["hardcore","oldSchool"],"power":68,"kind":"strike","desc":"Bannon canon flying headbutt"}
+    {"name":"Self-Destruct Headbutt","from":"TOP_ROPE","style":["hardcore","oldSchool"],"power":68,"kind":"strike","desc":"Bannon canon flying headbutt"},
+    {"name":"Jab Flurry","from":"STANDING_FRONT","style":["striker"],"power":22,"kind":"strike"},
+    {"name":"Knife-Edge Chop","from":"STANDING_FRONT","style":["oldSchool","striker"],"power":30,"kind":"strike"},
+    {"name":"Forearm Smash","from":"STANDING_FRONT","style":["brawler","striker"],"power":38,"kind":"strike"},
+    {"name":"Roundhouse Kick","from":"STANDING_FRONT","style":["striker","mma"],"power":48,"kind":"strike"},
+    {"name":"Spinning Back Fist","from":"STANDING_FRONT","style":["striker","mma"],"power":52,"kind":"strike"},
+    {"name":"Superkick Verdict","from":"STANDING_FRONT","style":["striker","showman"],"power":58,"kind":"strike"},
+    {"name":"Running Knee Strike","from":"ROPE_REBOUND","style":["striker","mma"],"power":62,"kind":"strike"},
+    {"name":"Sliding Dropkick","from":"ROPE_REBOUND","style":["highFlyer","brawler"],"power":50,"kind":"strike"},
+    {"name":"Running Big Boot","from":"ROPE_REBOUND","style":["brawler","powerhouse"],"power":60,"kind":"strike"},
+    {"name":"Shoulder Tackle","from":"RUNNING","style":["powerhouse","brawler"],"power":55,"kind":"strike"},
+    {"name":"Corner Dropkick","from":"CORNER","style":["highFlyer","striker"],"power":46,"kind":"strike"},
+    {"name":"Turnbuckle Shoulder","from":"CORNER","style":["brawler"],"power":40,"kind":"strike"},
+    {"name":"Turnbuckle Choke","pos":"CORNER_CHOKE","from":"CORNER","style":["hardcore","technical"],"power":40,"kind":"strike","dirty":true},
+    {"name":"Low Blow","from":"STANDING_FRONT","style":["hardcore"],"power":25,"kind":"strike","dirty":true},
+    {"name":"Eye Rake","from":"STANDING_FRONT","style":["hardcore"],"power":15,"kind":"strike","dirty":true},
+    {"name":"Showboat Slap","from":"STANDING_FRONT","style":["showman"],"power":20,"kind":"strike","showmanship":true},
+    {"name":"Corner Foot Choke","pos":"CORNER_CHOKE","from":"CORNER","style":["hardcore","brawler"],"power":35,"kind":"strike","dirty":true},
+    {"name":"Showboat Dropkick","from":"STANDING_FRONT","style":["showman","highFlyer"],"power":44,"kind":"strike","showmanship":true}
   ],
   "ground": [
     {"name":"Mounted Hammer","from":"GROUNDED_HEAD","style":["brawler","mma"],"power":36,"kind":"strike"},
     {"name":"Kidney Stomp","from":"GROUNDED_SIDE","style":["brawler","hardcore"],"power":32,"kind":"strike"},
     {"name":"Hamstring Chop","from":"GROUNDED_LEG","style":["technical"],"power":28,"kind":"strike"},
-    {"name":"Elbow of Judgment","from":"GROUNDED_HEAD","style":["oldSchool"],"power":44,"kind":"strike"}
+    {"name":"Elbow of Judgment","from":"GROUNDED_HEAD","style":["oldSchool"],"power":44,"kind":"strike"},
+    {"name":"Ground Pound Fists","pos":"GROUND_MOUNT","from":"GROUNDED_HEAD","style":["mma","brawler"],"power":30,"kind":"strike"},
+    {"name":"Face Wash Stomp","pos":"GROUND_STRIKE","from":"GROUNDED_HEAD","style":["brawler","hardcore"],"power":28,"kind":"strike"},
+    {"name":"Leg Stomp","pos":"GROUND_STRIKE","from":"GROUNDED_LEG","style":["brawler"],"power":26,"kind":"strike"},
+    {"name":"Mounted Elbow Drop","pos":"GROUND_STRIKE","from":"GROUNDED_HEAD","style":["oldSchool"],"power":42,"kind":"strike"},
+    {"name":"Knee Drop","pos":"GROUND_STRIKE","from":"GROUNDED_SIDE","style":["technical"],"power":34,"kind":"strike"},
+    {"name":"Senton Splash","pos":"GROUND_STRIKE","from":"GROUNDED_SIDE","style":["highFlyer","brawler"],"power":48,"kind":"strike"},
+    {"name":"Double Axe Handle","pos":"GROUND_STRIKE","from":"GROUNDED_HEAD","style":["oldSchool","brawler"],"power":38,"kind":"strike"},
+    {"name":"Stomping Combo","pos":"GROUND_STRIKE","from":"GROUNDED_SIDE","style":["brawler","hardcore"],"power":30,"kind":"strike"}
+  ],
+  "pins": [
+    {"name":"Small Package","pin":"small_package","from":"GROUNDED_SIDE","style":["technical"],"kind":"pin"},
+    {"name":"Victory Roll","pin":"victory_roll","from":"STANDING_REAR","style":["highFlyer","technical"],"kind":"pin"},
+    {"name":"Schoolboy Roll-Up","pin":"rollup","from":"STANDING_REAR","style":["technical"],"kind":"pin"},
+    {"name":"Crucifix Cradle","pin":"crucifix","from":"GROUNDED_SIDE","style":["technical","highFlyer"],"kind":"pin"},
+    {"name":"Roll-Up Counter","pin":"rollup","from":"STANDING_FRONT","style":["technical"],"kind":"pin"},
+    {"name":"Backslide Pin","pin":"small_package","from":"STANDING_REAR","style":["oldSchool","technical"],"kind":"pin"}
+  ],
+  "taunts": [
+    {"name":"Crowd Roar","taunt":"crowd","from":"STANDING_FRONT","style":["showman"],"kind":"taunt"},
+    {"name":"Title Belt Pose","taunt":"crowd","from":"STANDING_FRONT","style":["showman"],"kind":"taunt"},
+    {"name":"Taunt the Fallen","taunt":"opponent","from":"STANDING_FRONT","style":["showman","brawler"],"kind":"taunt"},
+    {"name":"Throat Slash Taunt","taunt":"opponent","from":"STANDING_FRONT","style":["hardcore","showman"],"kind":"taunt"},
+    {"name":"Wake-Up Call","taunt":"wakeup","from":"STANDING_FRONT","style":["showman"],"kind":"taunt"},
+    {"name":"Rise and Shine","taunt":"wakeup","from":"STANDING_FRONT","style":["oldSchool","showman"],"kind":"taunt"},
+    {"name":"Signature Pose","taunt":"favorite","from":"STANDING_FRONT","style":["showman"],"kind":"taunt"},
+    {"name":"Championship Strut","taunt":"favorite","from":"STANDING_FRONT","style":["showman"],"kind":"taunt"}
+  ],
+  "positions": [
+    {"name":"Irish Whip","action":"whip","from":"STANDING_FRONT","style":[],"kind":"position"},
+    {"name":"Strong Irish Whip","action":"whip","from":"STANDING_FRONT","style":[],"kind":"position"},
+    {"name":"Collar-and-Elbow Lockup","action":"lockup","from":"STANDING_FRONT","style":[],"kind":"position"},
+    {"name":"Toss From Ring","action":"force_out","from":"ROPE_REBOUND","style":[],"kind":"position"},
+    {"name":"Roll Into Ring","action":"force_in","from":"APRON","style":[],"kind":"position"},
+    {"name":"Apron Drag-Out","action":"drag_out","from":"APRON","style":[],"kind":"position"}
   ]
 }

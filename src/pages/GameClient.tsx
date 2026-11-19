@@ -18,13 +18,44 @@ const PRESETS = [
   { id: 'iron_fist', name: 'Brawlers Syndicate', url: 'https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&q=80&w=300' }
 ];
 
+// Real arenas only. These are Bannon's three ring themes (Fire / Cold / Void),
+// the same themes the Unreal arena runs (unreal/Source/BannonCore/Public/
+// BannonArena.h) — real-asset arenas, not the old procedural ring. The
+// procedural ring lives in archive/procedural-legacy/ now (reference only)
+// and is deliberately NOT in this list: nothing procedural appears in a
+// default selection list anymore. Colors are the exact ones from the UE
+// header (FBannonRingColors).
+export type RealArenaThemeId = 'fire' | 'cold' | 'void';
+
+export const REAL_ARENA_THEMES: { id: RealArenaThemeId; name: string; accent: string; desc: string }[] = [
+  { id: 'fire', name: 'Fire', accent: '#ff4500', desc: 'Bannon home arena — orange-red, BANNON center mat logo' },
+  { id: 'cold', name: 'Cold', accent: '#00bbff', desc: 'Cold blue variant of the same ring' },
+  { id: 'void', name: 'Void', accent: '#9966ff', desc: 'Deep purple big-event variant' },
+];
+
+export const DEFAULT_ARENA_THEME: RealArenaThemeId = 'fire';
+
+// The arena payload synced to the engine when no custom arena has been
+// saved — the real Fire arena, so the game opens on a real arena instead
+// of whatever the engine's own fallback would build.
+export const REAL_ARENA_DEFAULTS: Record<RealArenaThemeId, Record<string, unknown>> = {
+  fire: { arenaName: 'Bannon Home Arena', templateId: 'fire', matTexture: 'canvas_dark', matColor: '#2c2420', barricadeStyle: 'steel_barrier', rampLength: 'extended_runway', titantronScale: 1.25, sideTronCount: 4, lightingRig: 'neon_grid', lightingColor: '#ff4500', lightingIntensity: 80, pyroLaunchers: true, ropeColor: '#ff4500', ringPostColors: ['#ff4500', '#ff4500', '#ff4500', '#ff4500'], soundtrack: 'bannon_theme_v2' },
+  cold: { arenaName: 'Cold', templateId: 'cold', matTexture: 'classic_blue', matColor: '#1e2830', barricadeStyle: 'steel_barrier', rampLength: 'standard', titantronScale: 1.1, sideTronCount: 4, lightingRig: 'concert_spotlights', lightingColor: '#00bbff', lightingIntensity: 75, pyroLaunchers: false, ropeColor: '#00bbff', ringPostColors: ['#00bbff', '#00bbff', '#00bbff', '#00bbff'], soundtrack: 'synth_noise' },
+  void: { arenaName: 'Void', templateId: 'void', matTexture: 'canvas_dark', matColor: '#0c0a18', barricadeStyle: 'steel_barrier', rampLength: 'extended_runway', titantronScale: 1.5, sideTronCount: 6, lightingRig: 'concert_spotlights', lightingColor: '#9966ff', lightingIntensity: 90, pyroLaunchers: true, ropeColor: '#9966ff', ringPostColors: ['#9966ff', '#9966ff', '#9966ff', '#9966ff'], soundtrack: 'bannon_theme_v2' },
+};
+
 export default function GameClient() {
   const [iframeUrl, setIframeUrl] = useState('https://mhvnsnt.github.io/Bannon/');
   const [key, setKey] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [gameScreen, setGameScreen] = useState<'main_menu' | 'character_select' | 'play'>('main_menu');
+  // Defaults are real: P1 Bannon and P2 Vortex are real roster characters,
+  // and the arena defaults to the real Fire arena. No procedural option
+  // appears in any default list here — the procedural ring and the
+  // procedural ("tube") body live in archive/procedural-legacy/ now.
   const [selectedCharacter1, setSelectedCharacter1] = useState(0);
   const [selectedCharacter2, setSelectedCharacter2] = useState(1);
+  const [selectedArenaTheme, setSelectedArenaTheme] = useState<RealArenaThemeId>(DEFAULT_ARENA_THEME);
   const [attire1, setAttire1] = useState(0);
   const [attire2, setAttire2] = useState(0);
   const fedManager = useRef(new FederationManager());
@@ -367,15 +398,15 @@ export default function GameClient() {
   };
 
   // Sync Arena Construction Layout
+  // Forefront switch: when no custom arena has been saved, sync the default
+  // REAL arena (the selected Fire/Cold/Void theme) instead of doing nothing —
+  // so the game opens on a real arena, never on the old procedural default.
   const syncArenaToEngine = () => {
     const local = localStorage.getItem('customArena');
+    const parsed = local ? JSON.parse(local) : { ...REAL_ARENA_DEFAULTS[selectedArenaTheme] };
     if (!local) {
-      setSyncStatus('No saved custom arena found!');
-      setTimeout(() => setSyncStatus(''), 3000);
-      return;
+      addLog(`No saved custom arena — syncing the default real arena (${selectedArenaTheme})`, 'info');
     }
-    
-    const parsed = JSON.parse(local);
     if (iframeRef.current && iframeRef.current.contentWindow) {
       iframeRef.current.contentWindow.postMessage(
         { type: 'SYNC_ARENA', payload: parsed },
@@ -642,6 +673,32 @@ export default function GameClient() {
            <button onClick={() => setGameScreen('play')} className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white transition-colors uppercase tracking-wider font-bold text-sm px-6 py-2 rounded shadow-lg shadow-indigo-500/20">
              Start Match <ArrowRight className="w-4 h-4" />
            </button>
+         </div>
+
+         {/* Arena pick — real arenas only (Fire / Cold / Void). The old
+             procedural ring is archived and never offered here. The choice
+             is what "Sync Arena Blueprint" sends when no custom arena
+             has been saved. */}
+         <div className="flex items-center justify-center gap-3 z-10 mb-6 shrink-0">
+           <span className="text-xs font-bold text-neutral-400 uppercase tracking-widest flex items-center gap-1.5">
+             <Layers className="w-4 h-4 text-indigo-400" /> Arena
+           </span>
+           {REAL_ARENA_THEMES.map((theme) => (
+             <button
+               key={theme.id}
+               onClick={() => setSelectedArenaTheme(theme.id)}
+               title={theme.desc}
+               className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider border transition-all ${
+                 selectedArenaTheme === theme.id
+                   ? 'bg-neutral-900 text-white shadow-lg'
+                   : 'bg-neutral-950 text-neutral-400 border-neutral-800 hover:border-neutral-700 hover:text-neutral-200'
+               }`}
+               style={selectedArenaTheme === theme.id ? { borderColor: theme.accent, boxShadow: `0 0 20px ${theme.accent}33` } : undefined}
+             >
+               <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: theme.accent }} />
+               {theme.name}
+             </button>
+           ))}
          </div>
 
          <div className="flex flex-1 gap-12 z-10 items-stretch justify-center h-full min-h-0 overflow-hidden">

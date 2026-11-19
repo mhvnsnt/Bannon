@@ -71,9 +71,11 @@ export class RosterService {
   }
 
   /**
-   * Filters the roster based on canon, non-canon sandbox, and meta admin roles
+   * Filters the roster based on canon, non-canon sandbox, meta admin roles,
+   * and the Numbered game-only group (Perk Spangled, Stone Core,
+   * O. Godd Damme, Wildebeest — see canon/godwithin/numbered_roster.md).
    */
-  public getFilteredRoster(category: 'canon' | 'sandbox' | 'meta' | 'all'): Character[] {
+  public getFilteredRoster(category: 'canon' | 'sandbox' | 'meta' | 'numbered' | 'all'): Character[] {
     switch (category) {
       case 'canon':
         return this.characters.filter(c => 
@@ -86,6 +88,10 @@ export class RosterService {
       case 'meta':
         return this.characters.filter(c => 
           ['cierra', 'marquis', 'nexus_prime', 'mdickie_legend', 'training_dummy', 'vince_m', 'brisk_cj', 'blue_p6'].includes(c.id)
+        );
+      case 'numbered':
+        return this.characters.filter(c =>
+          ['perk_spangled', 'stone_core', 'o_godd_damme', 'wildebeest'].includes(c.id)
         );
       default:
         return this.characters;
