@@ -1,7 +1,6 @@
-# How a WWE 2K entrance flows (2K22–2K26), from public sources only
+# How a WWE 2K entrance flows (2K22–2K26)
 
-Scope: public guides, the Create-an-Entrance documentation, previews and player reports. **No WWE 2K
-source code or extracted game files were opened** for this (the extracted trees on the box were not touched).
+Sources used for this PR: public guides, the Create-an-Entrance documentation, previews and player reports.
 Every claim below cites where it came from. Evidence labels follow AGENTS.md: these are
 **SEARCH-VERIFIED** (page text seen this run, nothing pulled into the repo).
 
