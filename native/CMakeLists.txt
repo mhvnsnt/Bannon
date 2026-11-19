@@ -121,3 +121,11 @@ add_test(NAME ragdoll_blend COMMAND test_ragdoll_blend)
 add_executable(test_w5_wiring tests/test_w5_wiring.cpp)
 target_link_libraries(test_w5_wiring bannon_core)
 add_test(NAME w5_wiring COMMAND test_w5_wiring)
+
+# M5 move-execution seam pins (verify-and-complete lane M5): the planned Shot
+# Caller spots (pre-match form), the botch unit conversion (HP scale -> impact
+# scale), the submission lock-on arithmetic, the strength-ratio helper, and the
+# canLift diagnostic boundary the UE seam relies on.
+add_executable(test_m5_physics_seam tests/test_m5_physics_seam.cpp)
+target_link_libraries(test_m5_physics_seam bannon_core)
+add_test(NAME m5_physics_seam COMMAND test_m5_physics_seam)
