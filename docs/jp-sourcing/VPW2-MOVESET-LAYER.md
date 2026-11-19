@@ -100,7 +100,8 @@ task for the wiring lane.
 
 ## Moveset/params — the known gap
 
-Wrestler movesets and params are bit-packed (101 file pairs,
+Wrestler movesets and params are bit-packed (98 per-wrestler file pairs
++ 3 edit-mode pairs — Wrestling / Combo / Shoot, fids 0x0345–0x034A),
 `moveset/params_moveset_manifest.json`). No parser exists in VPWStudio —
 the No Mercy lane left the same gap. The BitPacking tables and
 MasterMoveMods blobs are extracted (`moveset/code_tables.json` + `.bin`)

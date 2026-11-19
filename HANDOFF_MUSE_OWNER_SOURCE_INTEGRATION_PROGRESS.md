@@ -15,6 +15,21 @@ Lanes F (multi-source index) and G (2K arena suite) are complete on their own
 branches, ready for the parent's PR flow — see below.
 **Date:** 2026-11-19. **Owner:** Mars (mhvnsnt). **Coordinator:** Muse.
 
+> **Corrections (verify-and-complete, 2026-11-19 — W1):** this handoff is a
+> point-in-time record of 2026-11-19; the corrections below keep it from
+> misleading later lanes. (1) The 2K19 app-ID discrepancy is RESOLVED:
+> 817130 is WWE 2K19; 846350 is The Path of Motus Soundtrack (Steam API).
+> Lane G's gap map has been fixed to 817130. (2) The VPW2 raw binaries +
+> toki1.json HAVE landed (western-heart `muse/jp-sourcing` `9a653e5b`,
+> 23,306 files) — the remaining VPW2 moveset blocker is the bit-packed
+> parser, not the push. (3) Sourcing rule supersedes the Steam-gated
+> framing below: do NOT buy 2K25/2K26 on Steam — source the installs from
+> anywhere (modding communities, repacks, file-sharing); Fire Pro is owned
+> on Steam. (4) Counts: VPW2 is 28,321 files / 126.4 MB true bytes (not
+> 28,302 / 194 MB); the 2K19 extraction is 1,673 files (not 1,678); PR #106
+> is 45 unique files (not 51 — 6 files touched twice); PR #103 is 30 files
+> (not 29); PR #104 is 8 files (not 7).
+
 ## The three declined items — status
 
 | # | Item (from Grok Bot's handoff) | Status | Branch / head |
@@ -174,7 +189,7 @@ branches, ready for the parent's PR flow — see below.
 
 ### Lane G — 2K arena/ring creation suite (`muse/owner-arena-suite`, head `af11ffb2`, 2 commits, 7 files, 0 deletions)
 - Headline finding: Bannon already has the whole arena system; it has ZERO
-  2K arena files. The 2K19 extraction (1,678 files) is wrestlers + motions
+  2K arena files. The 2K19 extraction (1,673 files) is wrestlers + motions
   only (verified by path audit — no arena/ring/stage/crowd/tron files).
 - Spec: the 2K suite is nine categories (Venue, Crowd, Movie/titantron,
   Arena Lighting, Arena Props — 128 placement points, Stage, Ring, Ring
@@ -205,9 +220,9 @@ branches, ready for the parent's PR flow — see below.
   / the 26 JSONs (avoids a third side to the known Lane A vs PR #102 header
   merge conflict — the two proposed additive fields are specified in the
   wiring doc only).
-- **App-ID discrepancy to resolve (flagged, not decided):** Lane G's gap map
-  lists 2K19 as app 846350; the runbook + Lane F say 2K19 is app 817130.
-  Verify against the Steam store before downloading.
+- **App-ID discrepancy — RESOLVED 2026-11-19 (verify-and-complete):**
+  817130 is WWE 2K19 (Steam API); 846350 is The Path of Motus Soundtrack.
+  Lane G's gap map has been fixed to 817130.
 
 ## Shared decisions for Grok Bot's lane
 
@@ -266,7 +281,7 @@ branches, ready for the parent's PR flow — see below.
   list).
 - **2K download order** (Lane G): 2K19-first (known layout, loose pacs) vs
   newest-first (2K26, bigger, CAK inner paths still unverified). Plus the
-  2K19 app-ID discrepancy (817130 vs 846350) to resolve before downloading.
+  2K19 app-ID discrepancy — resolved: 817130 (see corrections note at top).
 - **Oracle VM disk:** one 2K game at a time (2K25 + 2K26 don't both fit on
   200 GB) vs extra disk.
 - **WWE→Bannon arena pairs** (`docs/ARENA_MAP_WWE.md`) are all UNCONFIRMED —
