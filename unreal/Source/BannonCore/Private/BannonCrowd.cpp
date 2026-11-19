@@ -54,6 +54,7 @@ static bannon::CrowdEvent ToNativeEvent(EBannonCrowdEvent Event)
 		case EBannonCrowdEvent::HighArcThrow: return bannon::CE_HIGH_ARC_THROW;
 		case EBannonCrowdEvent::BotchOrStall: return bannon::CE_BOTCH_OR_STALL;
 		case EBannonCrowdEvent::DynamicPin:   return bannon::CE_DYNAMIC_PIN;
+		case EBannonCrowdEvent::SpotCompleted: return bannon::CE_SPOT_COMPLETED;
 		default:                              return bannon::CE_NONE;
 	}
 }
