@@ -101,7 +101,7 @@ file (not the install) and can be shared through Community Creations.
 - Bannon's equivalent is `FBannonPropPlacement` (`props[]`, max 128, mesh
   or repo GLB source, physics flag for hazards). Bannon already has
   placeable props in-repo: the KayKit arena-props set
-  (`assets/models/arena_props/`, 24 GLBs + manifest) and the MDickie
+  (`assets/models/arena_props/`, 23 GLBs + manifest) and the MDickie
   world props.
 - 2K19 prop files live in `pac/prop/` (numbered `.pac` files, e.g.
   `6387.pac`).
@@ -422,9 +422,10 @@ Evidence labels are per-claim in the text above. Full list:
   `docs/research/WWE2K22-CREATION-SUITE-2026-10-23.md` (pac/ch,
   CakeHook, Genesis); `research_notes/wwe2k-moveset-ui-teardown-2026-11-18/report.md`
   (12-creator hub, 2K25 manual) — FETCH-VERIFIED (read in this run)
-- Aurora Forge v1.7.5 (free CAK Foundry; GitHub release):
-  https://github.com/davegranlet/AuroraForge_WWE_PC-Game_Modding_Tool/releases/tag/v1.7.5
-  — SEARCH-VERIFIED via Patreon announcement
+- Aurora Forge v1.7.5 (free CAK Foundry; get it from auroraforge.live —
+  the GitHub repo
+  `davegranlet/AuroraForge_WWE_PC-Game_Modding_Tool` 404s as of
+  2026-11-19): — SEARCH-VERIFIED via Patreon announcement
   (https://www.patreon.com/dgranletmwo/posts/aurora-cak-v1-7-168370678);
   SHA-256 `9616EFF638E195763CE6260DA5416F6902BC58684C7F3A0D789381F2B65F3748`
-  as published there
+  as published there (re-verify from the site at download time)

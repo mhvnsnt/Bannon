@@ -236,7 +236,7 @@ import path reads its output.
 ## 5. Merge notes for the integration pass
 
 1. **Base:** this branch (`muse/owner-arena-suite`) is off main
-   `6ca9494`. It adds only new files (4 docs, 1 DataTable JSON,
+   `55758c12`. It adds only new files (4 docs, 1 DataTable JSON,
    2 TS data modules) — no edits to existing files, no deletions.
 2. **Lane A conflict (known):** Lane A's `BannonArenaAsset.h`
    vs PR #102's arena system. Keep both sides: the definition system

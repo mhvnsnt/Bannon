@@ -15,11 +15,13 @@ Bannon `wwe2k-wireup` `aead3fd`, Bannon `muse/owner-2k-unreal` (Lane A)
   arena → Bannon arena) all exist. What is missing is the **2K content
   itself**: no 2K arena/ring mesh, texture, or arena-config file is in
   any repo yet.
-- **The 2K19 extraction has zero arena files.** Western-heart's 1,678
+- **The 2K19 extraction has zero arena files.** Western-heart's 1,673
   extracted 2K19 files are wrestlers and motions only (see §2).
-- **Everything 2K-arena rides on the Steam downloads** (2K25 app
-  2878960, 2K26 app 3717070), which are gated on Mars's Steam login via
-  the ttyd page. The exact download targets are in §4.
+- **Everything 2K-arena rides on the game-file pulls.** 2K19 comes from
+  Mars's owned Steam copy (app 817130, DepotDownloader). 2K25 (app
+  2878960) and 2K26 (app 3717070) are NOT owned on Steam — do NOT buy
+  them; source the installs from anywhere (modding communities, repacks,
+  file-sharing). The exact pull targets are in §4.
 - **One blocker is already solved:** the free `.cak` unpacker the
   October research listed as "unconfirmed" now exists — Aurora Forge
   v1.7.5 CAK Foundry, free, tested on all 15 2K26 CAKs (see §4.3).
@@ -34,12 +36,12 @@ Bannon `wwe2k-wireup` `aead3fd`, Bannon `muse/owner-2k-unreal` (Lane A)
 | Arena data model | `unreal/Source/BannonEngine/Public/Arena/BannonArenaDefinition.h` | `UBannonArenaDefinition` + `FBannonArenaSpec`: venue, stage, tron, mini-trons, ramp, ring, ringside, lighting, crowd, signage, props (max 128), branding, canon, legacy web |
 | Arena builder | `unreal/Source/BannonEngine/.../Arena/BannonArenaBuilder.{h,cpp}` | `ABannonArenaBuilder`: assembles the venue at real scale from a definition or JSON name; editor preview |
 | JSON library | `unreal/Source/BannonEngine/.../Arena/BannonArenaJsonLibrary.{h,cpp}` | JSON ↔ spec via `FJsonObjectConverter` |
-| Arena catalog + design docs | `docs/arenas/ARENA_CATALOG.md`, `ARENA_CREATOR_DESIGN.md` | 26 arenas, ring/wide shots in `docs/arenas/img/` (49 files), real-world dimensions, 2K category map |
+| Arena catalog + design docs | `docs/arenas/ARENA_CATALOG.md`, `ARENA_CREATOR_DESIGN.md` | 26 arenas, ring/wide shots in `docs/arenas/img/` (47 files), real-world dimensions, 2K category map |
 | Arena tools | `tools/arenas/export_web_arenas.cjs`, `validate_arena_json.cjs` | Regenerate JSON from the web build; engine-free schema check (18 structs, 8 enums, 26 arenas) |
 | Legacy arena asset | `unreal/Source/BannonEngine/Public/BannonArenaAsset.h` | `UBannonArenaAsset`: ArenaID, BarricadeMesh, RampMesh, TronMaterial (4 fields — the pre-#102 asset) |
 | Core arena actor | `unreal/Source/BannonCore/Public/BannonArena.h` | `ABannonArena` (owns the rope physics) + `EBannonRingTheme` (Fire/Cold/Void) |
-| Arena props (KayKit) | `assets/models/arena_props/` | 24 GLBs (barrier, banners, barrels, boxes, columns, pillars, stairs, tables, torches, walls...) + `props_manifest.json` + licence |
-| Crowd figures (KayKit) | `assets/models/crowd/` | 11 GLBs |
+| Arena props (KayKit) | `assets/models/arena_props/` | 23 GLBs (barrier, banners, barrels, boxes, columns, pillars, stairs, tables, torches, walls...) + `props_manifest.json` + licence |
+| Crowd figures (KayKit) | `assets/models/crowd/` | 9 GLBs |
 | MDickie arena shells | `assets/models/env/mdickie/world/ht3/Arena.glb`, `.../il/Arena.glb` | 2 GLBs |
 | Ring images | `assets/ring/bannon_mat_logo.png`, `bannon_mat_fire.png` | Mat logos |
 | Web arena customizer (old) | `src/components/ArenaCustomizer.tsx` | The 9-field original (mat, barricade, ramp, tron scale, side trons, lighting, pyro, rope colour, soundtrack) — the K2-expanded version lives on `wwe2k-wireup` only |
@@ -86,7 +88,7 @@ clean. See `ARENA_SUITE_WIRING.md` §5.
 
 | What | Where | Count / state |
 |---|---|---|
-| 2K19 extraction | `teardown/wwe2k19/extracted/` | **1,678 files: 1,000 `ingame/motion` (motion blocks), 641 `edit/` (607 CAW `ch` + fullbody/head/hair/body), 32 `ch/` (character models). ZERO arena/ring/stage/crowd files.** Verified by `git ls-tree` audit in this run — no path under the extraction mentions arena, ring, stage, ramp, crowd, tron, or barricade |
+| 2K19 extraction | `teardown/wwe2k19/extracted/` | **1,673 files: 1,000 `ingame/motion` (motion blocks), 641 `edit/` (607 CAW `ch` + fullbody/head/hair/body), 32 `ch/` (character models). ZERO arena/ring/stage/crowd files.** Verified by `git ls-tree` audit in this run — no path under the extraction mentions arena, ring, stage, ramp, crowd, tron, or barricade |
 | PAC toolchain | `tools/wwe/` | `pac_unpack.py`, `yobj.py`, `yobj_to_gltf.py`, `yanm.py`, `catalog_yanm.py`, `yuke_bpe.py`, `oodle_krk.py` + `docs/PAC-FORMAT.md`, `docs/YOBJ-YANM.md` (PR #1763). Verified on 66-PAC moves pack + 920-PAC entrance pack. **This toolchain already unpacks arena pacs** (same HSPC/SHDC containers) — it needs arena pacs fed to it, not new code |
 | 2K creation-suite research | `customization/wwe2k-caw/`, `docs/research/WWE2K*.md`, `docs/research/pulls/wwe-2k*/pull.json` | CAW breakdown, combined creation-suite spec, 2K25/2K26 targets (SteamDB layout), pull plans. Arena content in these docs: the 2K26 pull JSON lists "Arena parts: ring, apron, mat logos, titantron, crowd balance flags" as extractable — as a target list, not extracted files |
 | No Mercy arenas | `arenas/drafts/2026-10-22/assets/no-mercy/` + `nomercy/` | 11 arenas (Raw, SmackDown, WrestleMania, Royal Rumble, SummerSlam, Survivor Series, King of the Ring, Armageddon, Backlash, No Mercy, cage) + 5 backstage areas + lobby, as OBJ and GLB + manifest |
@@ -95,10 +97,10 @@ clean. See `ARENA_SUITE_WIRING.md` §5.
 ### 2.5 In flight (other lanes, not yet on any branch)
 
 - **Lane D (JP sourcing):** VPW2 full extraction complete — 9 arenas
-  among 28,302 files. Staged, unpushed (push card timed out). VPW2
-  arenas are N64-era and feed the arcade + the multi-source roster, not
-  the 2K suite — but they are the only other game's arena geometry in
-  the pipeline.
+  among 28,321 files. Pushed to western-heart `muse/jp-sourcing`
+  (`9a653e5b`). VPW2 arenas are N64-era and feed the arcade + the
+  multi-source roster, not the 2K suite — but they are the only other
+  game's arena geometry in the pipeline.
 - **Lane F (multi-source):** per-wrestler models + movesets; does not
   cover arenas.
 
@@ -110,22 +112,22 @@ clean. See `ARENA_SUITE_WIRING.md` §5.
 | G2 | No 2K arena config data (`misc01`/`misc04`, arena assignment) | Without the assignment tables, part ids can't be mapped to arena slots | 2K19 `pac/` or CAK inner (UNVERIFIED which CAK) |
 | G3 | No 2K crowd textures / chair images | Crowd is KayKit figures + tiered fill today | Steam downloads |
 | G4 | No 2K tron/stage movies (`.bk2`) | Tron movies are `gen:` placeholders today | Steam downloads (reference only — Bannon videos come from the Video Creator) |
-| G5 | No 2K19 `pac/arena/` pull at all | The 2K19 extraction skipped arenas entirely (batch 1 was characters + motions) | 2K19 install (app 846350) — the cheapest arena source; see §4.1 |
+| G5 | No 2K19 `pac/arena/` pull at all | The 2K19 extraction skipped arenas entirely (batch 1 was characters + motions) | 2K19 install (app 817130) — the cheapest arena source; see §4.1 |
 | G6 | CAK inner arena paths unknown | Can't target the pull inside 2K25/2K26 without listing the CAKs first | Aurora Forge CAK Foundry listing step (§4.3) |
 | G7 | 2K25/2K26 save-file CAA layout unknown | The finished-arena data tables live in the save, not the install | Capture userdata saves with the downloads |
 | G8 | Web creator missing 2K depth | One rope colour (not per-side × per-tier), no ring size/shape/type, no pads per tier, no steel steps, no LED apron, no crowd config, no movie/LED options per screen, 20 stage parts (not 128 prop points), no venue shell size | This lane's scaffold (push 2) + follow-up UI work — see `ARENA_SUITE_WIRING.md` |
 | G9 | No web → UE bridge | A web-created arena can't become a `UBannonArenaDefinition` JSON today | This lane's scaffold (`src/data/arena_spec_bridge.ts`, push 2) |
 | G10 | WWE→Bannon arena pairs unconfirmed | The reskin pipeline's source slots are venue types, not mapped pairs | Mars's call (see §5) |
 
-## 4. Download targets — what the Steam downloads must bring back
+## 4. Download targets — what the game-file pulls must bring back
 
 ### 4.1 The three installs
 
 | Game | Steam app id | Content depot | Size | Build (checked) | Notes |
 |---|---|---|---|---|---|
-| WWE 2K19 | 846350 | (loose `pac/` tree) | ~51 GB | — | Delisted from Steam; owned copies still downloadable. **Easiest arena source:** loose files, mature tooling, no Denuvo, no CAK step |
-| WWE 2K25 | 2878960 | 2878961 | 102.47 GiB on disk / 99.28 GiB download | 20915020 (2025-11-24, per Oct research — re-check at download time) | 15× `.cak` = 82.04 GiB + 93× `.pck` audio = 19.92 GiB (audio excluded). No Denuvo |
-| WWE 2K26 | 3717070 | 3717071 | 142.03 GiB on disk / 137.63 GiB compressed | 25975975 (Oct 28, 2026, SteamDB — checked 2026-11-19) | 120 files. Denuvo on the exe — file reads OK, process injection blocked. Newest assets: LED barricades, expanded apron/table customisation |
+| WWE 2K19 | 817130 | (loose `pac/` tree) | ~51 GB | — | Delisted from Steam; owned copies still downloadable. **Easiest arena source:** loose files, mature tooling, no Denuvo, no CAK step |
+| WWE 2K25 | 2878960 | 2878961 | 102.47 GiB on disk / 99.28 GiB download | 20915020 (2025-11-24, per Oct research — re-check at download time) | 15× `.cak` = 82.04 GiB + 93× `.pck` audio = 19.92 GiB (audio excluded). No Denuvo. **Not owned on Steam — do NOT buy; source the install from modding communities / repacks / file-sharing** |
+| WWE 2K26 | 3717070 | 3717071 | 142.03 GiB on disk / 137.63 GiB compressed | 25975975 (Oct 28, 2026, SteamDB — checked 2026-11-19) | 120 files. Denuvo on the exe — file reads OK, process injection blocked. Newest assets: LED barricades, expanded apron/table customisation. **Not owned on Steam — do NOT buy; source the install from modding communities / repacks / file-sharing** |
 
 Recommended order for ARENAS (cheapest first): **2K19 → 2K25 → 2K26**.
 2K19's loose `pac/arena/` tree is directly listable and the in-repo PAC
@@ -182,16 +184,18 @@ bakedfile100.cak ~4.6–6.1 GB
 ```
 
 **Step 1 — list, don't guess.** Open each CAK in **Aurora Forge
-v1.7.5 CAK Foundry** (free; GitHub release
-`davegranlet/AuroraForge_WWE_PC-Game_Modding_Tool`, tag `v1.7.5`,
+v1.7.5 CAK Foundry** (free; get it from auroraforge.live — the GitHub
+repo `davegranlet/AuroraForge_WWE_PC-Game_Modding_Tool` 404s as of
+2026-11-19, deleted/renamed/private; the current free release is the
+NT100 Stable line, which has a Linux x64 build for the Oracle VM.
 SHA-256 `9616EFF638E195763CE6260DA5416F6902BC58684C7F3A0D789381F2B65F3748`
-as published on Patreon) and dump the full inner file listing. This
-resolves the open item from the October research ("public `.cak`
-unpacker not confirmed") — it is confirmed now, and free. The
-Foundry browses, extracts, rebuilds, bakes, and verifies all 15
-CAKs, tested on the 2K26 release + v1.14 builds including the
-substantially different `bakedfile100.cak`. It ships no WWE files
-and no Oodle DLL — the game's own install supplies Oodle.
+as published on Patreon — re-verify from the site at download time) and
+dump the full inner file listing. This resolves the open item from the
+October research ("public `.cak` unpacker not confirmed") — it is
+confirmed now, and free. The Foundry browses, extracts, rebuilds, bakes,
+and verifies all 15 CAKs, tested on the 2K26 release + v1.14 builds
+including the substantially different `bakedfile100.cak`. It ships no
+WWE files and no Oodle DLL — the game's own install supplies Oodle.
 
 **Step 2 — find the arena subtree.** Look for the arena equivalents
 of the known 2K20/2K22 landmark (`bakedfile00.cak` →
@@ -214,7 +218,7 @@ app (`steamapps` sibling `userdata/<id>/2878960/remote` for 2K25,
 `Documents\WWE2K25\config.ini` / `WWE2K26` equivalent.
 
 **Tools the download lane needs on the Oracle VM (all free except
-where noted):** Aurora Forge v1.7.5 CAK Foundry (free, GitHub);
+where noted):** Aurora Forge v1.7.5 CAK Foundry (free, auroraforge.live);
 ARC Tool / Grix (free, `.pac` all versions); CakeTools + Cake Hook /
 Cake View (2K22–2K25 pair; CakeView bakes `.cak` — free per the
 Aurora Forge author); Data Editor / CCT (free, `.pofo`/`.moveset`);
@@ -255,5 +259,6 @@ Do not buy anything — extraction is fully covered by the free tools.
    both fit on the 200 GB boot disk with the other downloads. One at
    a time, extract, delete — or approve extra disk. (No spend without
    his word, per the standing rule.)
-4. **Steam login timing:** the downloads are gated on his Steam login
-   + Guard code via the ttyd page. Nothing in this lane unblocks that.
+4. **Steam login timing:** only the 2K19 pull needs his Steam login +
+   Guard code via the ttyd page (owned copy, DepotDownloader). 2K25/2K26
+   are sourced from anywhere, not Steam — no login gates them.
