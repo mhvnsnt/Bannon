@@ -125,10 +125,15 @@ and defaults are not stored — the save only keeps what you changed.
 
 ## The move catalogue
 
-`assets/moves/bannon_move_library.json` — **145 moves**, up from 53. Every
+`assets/moves/bannon_move_library.json` — **175 moves**, up from 53. Every
 original entry is intact; the expansion adds more ground, corner,
 rope/apron, springboard, hold, taunt, dirty-move, and leverage-pin moves,
-plus three new sections:
+plus three new sections. The 2026-11-19 full pull added 31 moves: 23
+generic WrestleMania XIX specials, 4 family adds (plain Powerbomb,
+Brainbuster, Superkick, Tombstone Piledriver — distinct from the existing
+variants), and 4 FBX moves (Suplex, German Suplex, Chokeslam, DDT) with
+two-performer clips wired. 53 more XIX persona names wait in
+`assets/moves/wmxix-pending-renames.json` for Mars's canon renames.
 
 - **pins** — the leverage pins (small package, victory roll, schoolboy,
   crucifix...), routed through the pin system.
@@ -143,15 +148,15 @@ set, taken from the four library files that already route through the
 engine (`bannon_move_library` + `mdickie_moves` + `mdickie_buckle_moves` +
 `mdickie_ground_moves`). New moves use only these keys — no invented ones.
 
-- **Grapple positions (26):** ATOMIC_DROP, BACKBREAKER, BACK_SUPLEX,
+- **Grapple positions (29):** ATOMIC_DROP, BACKBREAKER, BACK_SUPLEX,
   BRAINBUSTER, BUTTERFLY_DDT, CHOKESLAM, CORNER_CHOKE, CORNER_STRIKE,
   CORNER_THROW, CROSS_POWERBOMB, DDT, ELECTRIC_CHAIR, FALLAWAY_SLAM,
-  FIREMANS_CARRY, GORILLA_PRESS, GROUND_MOUNT, GROUND_STRIKE, POWERBOMB,
-  PUMPHANDLE_SLAM, REAR_SUPLEX, REVERSE_DDT, SIDE_SLAM, SPINEBUSTER,
-  STANDARD, TOP_ROPE, VERTICAL_SUPLEX
-- **Dives (11):** CROSSBODY, DIVING_LEG_DROP, DOUBLE_STOMP, FOURFIFTY,
-  FROG_SPLASH, PHOENIX, SHOOTING_STAR, SPIRAL_TAP, SPRINGBOARD_SPLASH,
-  SWANTON, TORNILLO
+  FIREMANS_CARRY, GORILLA_PRESS, GROUND_MOUNT, GROUND_STRIKE, PILEDRIVER,
+  POWERBOMB, PUMPHANDLE_SLAM, REAR_SUPLEX, REVERSE_DDT, SIDE_SLAM,
+  SPINEBUSTER, STANDARD, STUNNER, TOP_ROPE, T_BONE, VERTICAL_SUPLEX
+- **Dives (13):** CROSSBODY, DIVING_ELBOW, DIVING_HEADBUTT,
+  DIVING_LEG_DROP, DOUBLE_STOMP, FOURFIFTY, FROG_SPLASH, PHOENIX,
+  SHOOTING_STAR, SPIRAL_TAP, SPRINGBOARD_SPLASH, SWANTON, TORNILLO
 - **Submissions (19):** ANKLE_LOCK, ARMBAR, ARM_TRAP_CRANK, ARM_TRIANGLE,
   BACK_BEND, BOSTON_CRAB, BRIDGING_CHINLOCK, CAMEL_CLUTCH, CHOKE,
   CROSSFACE, DRAGON_SLEEPER, ELEVATED_CRAB, FIGURE_FOUR, HALF_CRAB,
@@ -163,12 +168,21 @@ engine (`bannon_move_library` + `mdickie_moves` + `mdickie_buckle_moves` +
   GROUNDED_LEG, GROUNDED_LEGS, GROUNDED_SIDE, GROUNDED, CORNER, APRON,
   ROPE_REBOUND, RUNNING, TOP_ROPE, MIDDLE_ROPE, SPRINGBOARD
 
-Caveat: the `GRAPPLE_POSITIONS` / `DIVE_TYPES` tables themselves live
-inside the 4 MB engine file (`BANNON_v150.html`), which is too big to read
-through the GitHub tools in this sandbox — the in-use union above is the
-verified set, and every new catalogue move was checked against it. If the
-engine tables hold keys no library move uses yet, those keys are still
-available to add later.
+Caveat: the `GRAPPLE_POSITIONS` / `DIVE_TYPES` tables live inside the
+4 MB engine file (`BANNON_v150.html`). They were read directly on
+2026-11-19 (full pull): the engine holds 29 grapple keys and 16 dive
+keys. Most library keys are real engine keys; a few are library-only and
+resolve through the engine's fuzzy fallback (`resolveGrapPos` falls back
+to STANDARD when no exact key matches): PILEDRIVER, STUNNER,
+CORNER_THROW, TOP_ROPE, GROUND_MOUNT, GROUND_STRIKE, CORNER_CHOKE,
+CORNER_STRIKE on the grapple side, and DIVING_LEG_DROP, FOURFIFTY,
+FROG_SPLASH, SPRINGBOARD_SPLASH on the dive side (the engine spells them
+DIVING_LEGDROP, CORKSCREW_450 / IMPLODING_450, SPLASH). Engine keys no
+library move uses yet — available for future moves and renames:
+DOUBLE_UNDERHOOK_SUPLEX, DRAGON_SUPLEX, FALCON_ARROW, FISHERMAN_SUPLEX,
+GUTWRENCH_SUPLEX, NORTHERN_LIGHTS_SUPLEX, SAITO_SUPLEX, TIGER_SUPLEX,
+and dives CORKSCREW_450, DIVING_LEGDROP, DIVING_STOMP, IMPLODING_450,
+MOONSAULT, SENTON, SPLASH.
 
 ## How the editor loads the catalogue
 
@@ -239,5 +253,5 @@ are stored, so it stays small.
 | `src/lib/movesetUtils.ts` | Slot validation, combo helpers, AI-setting defaults |
 | `src/types/character.ts` | `SuperstarProfile.moveset` + extra attires / bio / personas, serializer round-trip |
 | `src/data/schemas.ts` | `UMovesetLibraryAsset` catalogue fields, `FCreationSaveProfile.Moveset` / `ExtraAttires` / `Bio` / `Personas` |
-| `assets/moves/bannon_move_library.json` | The catalogue: 145 moves |
+| `assets/moves/bannon_move_library.json` | The catalogue: 175 moves |
 | `docs/MOVESET_2K.md` | This file |
