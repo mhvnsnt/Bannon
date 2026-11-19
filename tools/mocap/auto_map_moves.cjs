@@ -6,9 +6,18 @@
  * ANIMATES it (legibility) instead of physics-only. Output: assets/moves/move_clip_map.json, consumed
  * at runtime. Re-run any time new clips or moves are added — zero manual authoring.
  *   node tools/mocap/auto_map_moves.cjs
+ * TWO-PERFORMER BONUS (2026-11-19): a grapple clip with a __RECV partner file in
+ * assets/moves/clips/ (attacker + victim, wired in the engine's PAIRS table) scores +1 for
+ * grapple moves only. A two-body clip is strictly the better animation for a grapple than a
+ * single-performer clip of the same move, so on a tie the paired clip wins. The bonus is
+ * deliberately small: it breaks ties, it never overrides a real token/engine-key gap.
  */
 const fs=require('fs'), path=require('path');
 const M=path.join(__dirname,'..','..','assets','moves');
+// Clips with a __RECV partner file (two-performer): the attacker half of a PAIRS pair.
+const PAIRED=new Set();
+try{ for(const f of fs.readdirSync(path.join(M,'clips')))
+  if(f.endsWith('__RECV.json')) PAIRED.add(f.slice(0,-'__RECV.json'.length)); }catch(e){}
 const rd=f=>{ try{ return JSON.parse(fs.readFileSync(path.join(M,f),'utf8')); }catch(e){ return null; } };
 const fbx=rd('fbx_move_map.json')||{clips:[]};
 const clips=fbx.clips||[];
@@ -25,6 +34,8 @@ function score(move, clip){
   if((clip.cat||'').includes(mcat)||(CATMAP[mcat]||[]).some(k=>(clip.clip||'').toLowerCase().includes(k))) s+=2;
   // engine-key exact (resolveGrapPos target)
   if(move.pos && clip.engine && move.pos.toUpperCase()===clip.engine.toUpperCase()) s+=6;
+  // two-performer bonus: grapples only, +1 when the clip has a __RECV victim partner
+  if(mcat==='grapple' && PAIRED.has(clip.clip)) s+=1;
   return s;
 }
 const out={}; let n=0, hit=0;

@@ -29,6 +29,17 @@ main menu.
   lighting, music timeline are the WWE-2K target. Music is already wired (JUKEBOX: menu/match/
   entrance/victory). The motion/pyro timeline editor is the remaining build.
 
+## 5. CAW part catalogs (data, 2026-11-19 full pull)
+- **XIX catalog** (`assets/creation/wmxix-caw-catalog.tsv`, 2,690 rows + `wmxix-caw-index.json`):
+  10 categories × Man/Woman × styles. Catalog only — the part meshes are still on the ISO. The
+  suite can mirror the taxonomy in the part browser today; a future ISO lane extracts the meshes.
+- **No Mercy mesh pool** (`assets/creation/nomercy-mesh-pool-index.json`, 3,570 entries): the
+  2,700 OBJs live in `mhvnsnt/wwe-wrestler-models` under `no-mercy/models/` (referenced, not
+  copied). The suite can browse the pool by file id, label, verts/faces, and fetch a mesh from
+  the source repo when a part is actually needed. Most unlabeled entries have no label yet —
+  part identification is open work; do not guess a part identity from a file id.
+- See `docs/WMXIX-CAW.md` for the full picture.
+
 ## Status summary
 | Piece                         | State |
 |-------------------------------|-------|
@@ -38,3 +49,5 @@ main menu.
 | New char from procedural/MDickie base | LIVE |
 | Moveset editor + Dive Lab     | LIVE |
 | Entrance editor (pyro/tron/timeline) | QUEUED (music live) |
+| XIX CAW part catalog (2,690 rows) | DATA ONLY (meshes on ISO) |
+| No Mercy mesh-pool index (3,570 entries) | DATA ONLY (meshes in wwe-wrestler-models) |

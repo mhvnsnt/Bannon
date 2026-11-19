@@ -1,5 +1,6 @@
 // src/types/character.ts
 import { FCreationSaveProfile, FEquippedItem, InjuryPersistence } from '../data/schemas';
+import { createDefaultMoveset, MovesetState } from '../data/moveset2k';
 
 export interface BodySliders {
     headSize: number;
@@ -36,6 +37,13 @@ export interface ClothingSlots {
     footwear?: FEquippedItem[];
 }
 
+/** One extra attire slot (Ring 2, Entrance 1, Entrance 2). Slot 1 (Ring
+ * Attire 1) stays as the profile's own clothing — this only holds slots 2-4. */
+export interface AttireSlotData {
+    clothing: ClothingSlots;
+    accessories?: FEquippedItem[];
+}
+
 export interface SuperstarProfile {
     id: string;
     name: string;
@@ -50,6 +58,22 @@ export interface SuperstarProfile {
     accessories: FEquippedItem[]; // wrist/knee/elbow gear
     traits?: string[]; // Persistent personality / behavioral traits
     injuries?: InjuryPersistence; // Limb injury damage history and modifiers
+    /** The wrestler's full 2K moveset: slots, combos, signatures, finishers,
+     * paybacks, and AI settings. Optional — older profiles without one get
+     * the default moveset when they load. */
+    moveset?: MovesetState;
+    /** Extra attire slots 2-4 (Ring 2, Entrance 1, Entrance 2). Slot 1 stays
+     * as this profile's own clothing. */
+    extraAttires?: {
+        entrance1?: AttireSlotData;
+        ring2?: AttireSlotData;
+        entrance2?: AttireSlotData;
+    };
+    /** The wrestler's bio — a few plain lines about who they are. */
+    bio?: string;
+    /** Alternate personas (WWE-style: a different look and moveset under the
+     * same wrestler). Each persona points at an attire label and a moveset. */
+    personas?: { id: string; name: string; attireLabel: string; movesetId: string }[];
 }
 
 export class SuperstarSerializer {
@@ -93,16 +117,29 @@ export class SuperstarSerializer {
             ...(profile.accessories || [])
         ].filter(Boolean) as FEquippedItem[];
 
+        // MovesetSlots mirrors the filled slots (flat map, for anything that
+        // only reads slotId -> moveId); the full moveset rides in Moveset.
+        const movesetSlots: Record<string, string> = {};
+        if (profile.moveset) {
+            for (const [slotId, moveId] of Object.entries(profile.moveset.slots)) {
+                if (moveId) movesetSlots[slotId] = moveId;
+            }
+        }
+
         return {
             ProfileID: profile.id,
             SuperstarName: profile.name,
             BodyTemplate: profile.bodyTemplate,
             SliderValues: sliderValues,
             EquippedItems: equippedItems,
-            MovesetSlots: {}, // Populated separately or merged
+            MovesetSlots: movesetSlots,
             PoseID: profile.pose || 'pose_ready',
             SubTraits: profile.traits || [],
-            Injuries: profile.injuries || { head: 0, torso: 0, leftArm: 0, rightArm: 0, leftLeg: 0, rightLeg: 0 }
+            Injuries: profile.injuries || { head: 0, torso: 0, leftArm: 0, rightArm: 0, leftLeg: 0, rightLeg: 0 },
+            Moveset: profile.moveset,
+            ExtraAttires: profile.extraAttires,
+            Bio: profile.bio,
+            Personas: profile.personas,
         };
     }
 
@@ -131,6 +168,21 @@ export class SuperstarSerializer {
         const items = save.EquippedItems || [];
         const findItem = (prefix: string, def: any) => items.find(item => item.ItemID.startsWith(prefix)) || def;
         const filterItems = (prefixes: string[]) => items.filter(item => prefixes.some(p => item.ItemID.startsWith(p)));
+
+        // Moveset: prefer the full saved moveset. Older saves only have the
+        // flat MovesetSlots map — lay those assignments over a default
+        // moveset so nothing saved is lost. Saves with neither get the
+        // default moveset.
+        let moveset: MovesetState;
+        if (save.Moveset && save.Moveset.version === 1) {
+            moveset = save.Moveset;
+        } else {
+            moveset = createDefaultMoveset();
+            const flat = save.MovesetSlots || {};
+            for (const [slotId, moveId] of Object.entries(flat)) {
+                if (slotId in moveset.slots && moveId) moveset.slots[slotId] = moveId;
+            }
+        }
 
         return {
             id: save.ProfileID,
@@ -167,7 +219,12 @@ export class SuperstarSerializer {
             },
             accessories: filterItems(['acc_']),
             traits: save.SubTraits || [],
-            injuries: save.Injuries || { head: 0, torso: 0, leftArm: 0, rightArm: 0, leftLeg: 0, rightLeg: 0 }
+            injuries: save.Injuries || { head: 0, torso: 0, leftArm: 0, rightArm: 0, leftLeg: 0, rightLeg: 0 },
+            moveset,
+            // Missing on old saves = undefined; old saves keep working.
+            extraAttires: save.ExtraAttires,
+            bio: save.Bio,
+            personas: save.Personas,
         };
     }
 }
@@ -232,6 +289,7 @@ export function createDefaultProfile(): SuperstarProfile {
             rightArm: 0,
             leftLeg: 0,
             rightLeg: 0
-        }
+        },
+        moveset: createDefaultMoveset(),
     };
 }
