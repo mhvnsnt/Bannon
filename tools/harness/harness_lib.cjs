@@ -214,6 +214,27 @@ async function bootGame(opts){
   const page = await ctx.newPage();
   const pageErrors = [];
   page.on('pageerror', e => pageErrors.push(String(e.message).split('\n')[0].slice(0, 200)));
+  // BANNON_RAPIER_LOCAL=1: serve Rapier from the local npm package instead
+  // of the esm.sh CDN (frontend lane 2026-11-19). Sandboxed Chromium has no
+  // internet, so the engine's `import('https://esm.sh/...rapier3d-compat')`
+  // can never resolve there — the ropes brick would stay unbuilt and every
+  // harness run would report a false ropes failure. The local package is
+  // the same version the game loads (0.14.0); the route also serves the
+  // wasm the ESM build fetches relative to its own URL. Requires:
+  // npm install @dimforge/rapier3d-compat@0.14.0
+  if (process.env.BANNON_RAPIER_LOCAL === '1') {
+    const rapierDir = path.join(ROOT, 'node_modules/@dimforge/rapier3d-compat');
+    const esFile = path.join(rapierDir, 'rapier.es.js');
+    const wasmFile = path.join(rapierDir, 'rapier_wasm3d_bg.wasm');
+    if (fs.existsSync(esFile) && fs.existsSync(wasmFile)) {
+      await page.route('https://esm.sh/@dimforge/rapier3d-compat@0.14.0', async (route) => {
+        await route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(esFile) });
+      });
+      await page.route('**/rapier_wasm3d_bg.wasm', async (route) => {
+        await route.fulfill({ contentType: 'application/wasm', body: fs.readFileSync(wasmFile) });
+      });
+    }
+  }
   await page.addInitScript(INSTRUMENT);
   const beats = [];
   const T0 = Date.now();
@@ -311,7 +332,15 @@ async function selectAndFight(g, p1, p2, p1alt, p2alt, p1model, p2model){
   }
   if (live){
     await page.evaluate(() => {
-      try{ const s = document.getElementById('csStart'); if (s && s.offsetParent !== null) s.click(); }catch(e){}
+      // Close the select screen WITHOUT pressing FIGHT: the csStart handler
+      // rebuilds MATCH_SETUP from the screen's own picks (sel, defaulting to
+      // BANNON vs VIPER) and calls startFight again, clobbering the matchup
+      // the fallback just started. Proven by a startFight spy 2026-11-19:
+      // three calls — preview, fallback (CAIN_ELIAS), then csStart's
+      // handler (BANNON vs VIPER). The close button is no good either: its
+      // back() sets gameState='menu'. Dropping the 'show' class hides the
+      // screen and touches nothing else.
+      try{ const root = document.getElementById('charSelect'); if (root) root.classList.remove('show'); }catch(e){}
     });
     await sleep(2000);
   }
