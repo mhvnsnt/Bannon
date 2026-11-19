@@ -7,7 +7,8 @@ DEFINE_LOG_CATEGORY_STATIC(LogBannonRules, Log, All);
 namespace BannonRules
 {
 	// Keep in sync with the files in Private/Rules/ (one per native/include/*.h).
-	int32 GetCompiledHeaderCount() { return 17; }
+	// 21 = 15 base + 2 MDickie lane (mdickie_world, cpu_logic) + 4 north-star lane (crowd, flow, shotcaller, turnbuckle).
+	int32 GetCompiledHeaderCount() { return 21; }
 }
 
 void FBannonRulesModule::StartupModule()

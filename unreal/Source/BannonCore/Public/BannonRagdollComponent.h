@@ -54,9 +54,23 @@ public:
 	void ImpactBlend(float BlendWeight);
 
 	/** Impulse on one joint. Mirrors Ragdoll::applyHit: the struck limb drops to a semi-limp motor
-	 *  blend (0.35) and recovers, so the hit gives naturally instead of the whole body going limp. */
+	 *  blend (0.35) and recovers, so the hit gives naturally instead of the whole body going limp.
+	 *  Prefer ApplyJointHitFromKinetic, which derives the blend from the impact instead of the
+	 *  flat 0.35 default. */
 	UFUNCTION(BlueprintCallable, Category="Bannon|Physics")
 	void ApplyJointHit(FName BoneName, FVector Impulse, float LimbBlendWeight = 0.35f);
+
+	/** Impact-driven whole-body blend (P4): derives the ragdoll weight from the hit's kinetic
+	 *  damage via the native law (ragdollWeightAfterImpact) — a light tap barely loosens the
+	 *  body, a finisher-level impact drops it near full ragdoll. Damage is the strike's raw
+	 *  force (baseForce x limb velocity), the same value resolveStrike returns. */
+	UFUNCTION(BlueprintCallable, Category="Bannon|Physics")
+	void ImpactBlendFromKinetic(float Damage);
+
+	/** Impact-driven limb blend (P4): like ApplyJointHit, but the limb's motor blend comes
+	 *  from the native law (motorBlendAfterImpact) instead of the flat 0.35 default. */
+	UFUNCTION(BlueprintCallable, Category="Bannon|Physics")
+	void ApplyJointHitFromKinetic(FName BoneName, FVector Impulse, float Damage);
 
 	/** Applies a physical impulse to every body below the root. */
 	UFUNCTION(BlueprintCallable, Category="Bannon|Physics")
