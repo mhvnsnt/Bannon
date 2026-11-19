@@ -15,7 +15,9 @@ public class BannonCore : ModuleRules
 		PublicDependencyModuleNames.AddRange(new string[] {
 			"Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput",
 			"Chaos", "ChaosCore", "PhysicsCore", "UMG", "Slate", "SlateCore",
-			"Json", "JsonUtilities", "BannonEngine"
+			"Json", "JsonUtilities", "BannonEngine",
+			// native/include rule headers as a real UE module (see BannonRules.Build.cs)
+			"BannonRules"
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[] {

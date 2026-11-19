@@ -5,10 +5,16 @@
   "Description": "BANNON — Procedural Wrestling Engine",
   "Modules": [
     {
+      "Name": "BannonRules",
+      "Type": "Runtime",
+      "LoadingPhase": "PreDefault",
+      "AdditionalDependencies": ["Core"]
+    },
+    {
       "Name": "BannonCore",
       "Type": "Runtime",
       "LoadingPhase": "Default",
-      "AdditionalDependencies": ["Engine", "PhysicsCore", "ChaosVehicles"]
+      "AdditionalDependencies": ["Engine", "PhysicsCore"]
     },
     {
       "Name": "BannonEngine",
@@ -18,6 +24,7 @@
     }
   ],
   "Plugins": [
+    { "Name": "EnhancedInput", "Enabled": true },
     { "Name": "LiveLink", "Enabled": true },
     { "Name": "LiveLinkAnimationBlending", "Enabled": true },
     { "Name": "ControlRig", "Enabled": true },

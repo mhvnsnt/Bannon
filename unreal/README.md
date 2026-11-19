@@ -17,12 +17,15 @@ PASS**: repository wiring is recorded here without claiming a native build has s
 ## Layout
 ```
 unreal/
-  Bannon.uproject              — UE5.8 project; ControlRig + PhysicsControl
-  Config/                      — DefaultEngine.ini (BannonGameMode + Chaos substep), DefaultGame.ini
+  Bannon.uproject              — UE5.8 project; modules BannonRules/BannonCore/BannonEngine; EnhancedInput + ControlRig + PhysicsControl
+  Config/                      — DefaultEngine.ini (BannonGameMode + Chaos substep), DefaultGame.ini, DefaultInput.ini (Enhanced Input)
+  Legacy/web_build_snapshot/   — merged_BANNON_v150.html (moved out of Source/ in Phase 1; kept, not deleted)
   Source/
     Bannon.Target.cs           — Game target (UE5.8: BuildSettings V7, include order 5_8)
     BannonEditor.Target.cs     — Editor target
+    BannonRules/               — native/include/*.h compiled as-is, one TU per header (Phase 1)
     BannonCore/
+      Public/BannonPlayerController.h — Enhanced Input controller: move/run/strike/grapple/dodge-reversal + A/B/X/Y carry release
       BannonCore.Build.cs      — deps: Core/Engine/Chaos/PhysicsCore/ControlRig; adds ../../../native/include
       BannonCore.{h,cpp}       — primary game module
       Public/BannonBridge.h    — FVector/FQuat <-> bannon::Vec3/Quat (UE cm/Z-up <-> native m/Y-up)
@@ -46,3 +49,6 @@ full UE 5.8 editor/toolchain; the GitHub-side migration does not claim that tool
 `native/include/*.h` is engine-agnostic (Vec3/Quat only) and ctest-green. Both the Three.js build
 (via the JS mirror) and this UE build consume it, so a physics change is made ONCE and both runtimes
 inherit it. See `../docs/UE_BRIDGE.md` and `CONVERSION.md`.
+
+## Phase 1 progress
+See [`../docs/unreal/PHASE1_PROGRESS.md`](../docs/unreal/PHASE1_PROGRESS.md).
