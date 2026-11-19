@@ -78,3 +78,15 @@ add_test(NAME ue_ragdoll_bridge COMMAND test_ue_ragdoll_bridge)
 add_executable(test_ue_arena_crowd_ref tests/test_ue_arena_crowd_ref.cpp)
 target_link_libraries(test_ue_arena_crowd_ref bannon_core)
 add_test(NAME ue_arena_crowd_ref COMMAND test_ue_arena_crowd_ref)
+
+# MDickie world laws (Lane B): promotions / schedules / storylines / career math,
+# re-implemented from the Wrestling Empire decompile model (see bannon_mdickie_world.h).
+add_executable(test_mdickie_world tests/test_mdickie_world.cpp)
+target_link_libraries(test_mdickie_world bannon_core)
+add_test(NAME mdickie_world COMMAND test_mdickie_world)
+
+# Fire Pro-style CPU logic (Lane B): situation tables, damage tiers, pacing gate,
+# priority chains, personality traits (see bannon_cpu_logic.h).
+add_executable(test_cpu_logic tests/test_cpu_logic.cpp)
+target_link_libraries(test_cpu_logic bannon_core)
+add_test(NAME cpu_logic COMMAND test_cpu_logic)
