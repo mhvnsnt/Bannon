@@ -25,3 +25,26 @@ Running log so other agents can pick up. Append your own section; do not rewrite
 4. Replace placeholders with production kits (ring, stage per shell, trons, barricades, announce tables, crowd, ribbons) and render the `gen:` textures.
 5. Wire the post-process/fog, the entrance director (`GetStageFrontCm` / `GetRampEndCm`) and rope physics (`ApplyToArenaActor`).
 6. Build an in-game creator UI on the same spec.
+
+## Web-game upgrade program (2026-11-19, coordinator: Muse)
+
+**What was done**
+- Integration branch `muse/web-upgrade` (head 4404c360): main (81435eae7) + wwe2k-wireup (aead3fd1) merged with ZERO conflicts. Verified: 22 wwe2k components, AKI retarget plan, characters dir, 33 arena JSONs, 12 FBX clips; BANNON_v150.html carries both sides (presentation standard + FBX moves).
+- KEY FINDING: BANNON_v150.html (4.16 MB) is the live engine — all recent engine fixes went there; index.html is stale v116 (3.86 MB). The AKI retarget plan's claim that index.html is the working engine is wrong per git history; anchors must be verified against BANNON_v150.html.
+- Fanned out three workstreams (branches off muse/web-upgrade): MODELS (muse/web-upgrade-models), ROPES + RING (muse/web-upgrade-ropes), PHYSICS MOVES (muse/web-upgrade-physics). FRONTEND + HOSTING follow after 1–3 land and merge.
+
+**Mars's rules folded in (2026-11-19)**
+- Multi-source roster: per wrestler, multiple models (one per source game) + multiple movesets (one per source game), mix and match freely; roster/creation frontend picks model and moveset separately.
+- Canon program: pulled-in wrestlers get custom canon names (Numbered/On-Engine), bio, numerology + astrology; creation suite supports parts-mixing across games + whole model as attire; character data model carries canon identity fields (canon_name null until Mars approves; real name is the working label — do NOT invent canon names).
+- Arena directive: 2K ring/arena pieces + full creation suite wired like the K2 menus; arena creator follows 2K categories (venue, stage, titantron, ramp, ring, ringside, lighting, crowd, signage, props); Bannon's own versions built from 2K pieces when the full-pull lane delivers them.
+- Design rule: innovative systems done the commercial way — no big flashing score, no obstructive HUD; quiet, immersive presentation.
+- Standing: no merge to main before Mars's visual confirmation (the playable link IS the check); legacy procedural = selectable options, never deleted; arena mapping UNCONFIRMED; 53 move renames pending (do NOT invent names).
+
+**State**
+- Workstream agents write status to their own docs/handoff/web-upgrade-<stream>.md (not this file — avoids merge conflicts); coordinator consolidates here at integration.
+- Do not touch: Grok Bot's branches; unreal/ (read-only for this program); the declined-items coordinator's 2K/VPW2/KoC2/Steam sourcing; the PAC lane; the VPW2 hidden-25 render lane; the arcade chat's live site.
+
+**Next**
+1. Merge the three workstream branches into muse/web-upgrade when they report.
+2. Spawn FRONTEND (HUD2K wiring, upgraded-defaults UI, legacy options, performance pass), then HOSTING (Oracle VM deploy + phone-sized play test).
+3. Deliver the playable link to Mars; main merge follows his confirmation.
