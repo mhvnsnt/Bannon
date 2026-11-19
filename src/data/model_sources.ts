@@ -117,3 +117,20 @@ export function attireModels(c: RosterCharacter): ModelSource[] {
 export function partsInSlot(c: RosterCharacter, slot: PartSlot): PartSource[] {
   return c.parts.filter((p) => p.slot === slot);
 }
+
+/** Short display label for a source-game key (model data and moveset
+ * registry keys both). Unknown keys pass through unchanged. */
+export function gameLabel(game: string): string {
+  const labels: Record<string, string> = {
+    'western-heart': 'Western Heart',
+    western_heart: 'Western Heart',
+    'drive-storage': 'Drive Storage',
+    'No Mercy': 'No Mercy',
+    no_mercy: 'No Mercy',
+    tekken3: 'Tekken 3',
+    tekken5_dw: 'Tekken 5 · Devil Within',
+    tekken7: 'Tekken 7',
+    tekken8: 'Tekken 8',
+  };
+  return labels[game] ?? game;
+}

@@ -1,6 +1,7 @@
 // src/types/character.ts
 import { FCreationSaveProfile, FEquippedItem, InjuryPersistence } from '../data/schemas';
 import { createDefaultMoveset, MovesetState } from '../data/moveset2k';
+import type { PartSlot } from '../data/model_sources';
 
 export interface BodySliders {
     headSize: number;
@@ -74,6 +75,16 @@ export interface SuperstarProfile {
     /** Alternate personas (WWE-style: a different look and moveset under the
      * same wrestler). Each persona points at an attire label and a moveset. */
     personas?: { id: string; name: string; attireLabel: string; movesetId: string }[];
+    /** Whole-model body per attire slot (frontend lane): a rigged imported
+     * GLB used as the whole body for that slot — any roster character's
+     * model, any source game. Absent/null = the profile's own sculpted
+     * body. */
+    attireModels?: Partial<Record<'ring1' | 'entrance1' | 'ring2' | 'entrance2', string | null>>;
+    /** Mixed parts across games (frontend lane): part slot -> part reference
+     * ("<glb>#<node>" or "<glb>" when the whole file is the part). Only
+     * Pantera's tail exists in-repo today; parts drop in as the full-pull
+     * lane delivers them. */
+    mixedParts?: Partial<Record<PartSlot, string | null>>;
 }
 
 export class SuperstarSerializer {
@@ -140,6 +151,8 @@ export class SuperstarSerializer {
             ExtraAttires: profile.extraAttires,
             Bio: profile.bio,
             Personas: profile.personas,
+            AttireModels: profile.attireModels,
+            MixedParts: profile.mixedParts,
         };
     }
 
@@ -225,6 +238,8 @@ export class SuperstarSerializer {
             extraAttires: save.ExtraAttires,
             bio: save.Bio,
             personas: save.Personas,
+            attireModels: save.AttireModels as SuperstarProfile['attireModels'],
+            mixedParts: save.MixedParts as SuperstarProfile['mixedParts'],
         };
     }
 }
