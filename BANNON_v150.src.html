@@ -14086,6 +14086,8 @@ window.BPHYS = (function(){
     const tmp=new THREE.Vector3(); let built=0, totalTris=0;
     root.traverse(o=>{
       if(!o.isMesh || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
+      if(o.isInstancedMesh) return;   // ROPE BRICK: instanced geometry has no per-instance world transform — baking it as one trimesh drops a phantom unit-geometry copy at the ring centre (the rope segments made a 1 m invisible pole, the pads a floating box, the crowd a phantom lump). Rope collision lives in BANNON_ROPES_RAPIER; pads/rings/crowd need none.
+      if(typeof o.name==='string' && /^rope/i.test(o.name)) return;   // ROPE BRICK: rope meshes are visual-only — BANNON_ROPES_RAPIER owns rope collision as chained Rapier bodies (GLB ropes are named rope_*; the brick names the procedural rope meshes rope_proc_* before any trimesh pass)
       try{
         o.updateWorldMatrix(true,false);
         const pos=o.geometry.attributes.position, mw=o.matrixWorld, n=pos.count; if(n<3) return;
@@ -60579,4 +60581,515 @@ window.__deriveVariant = async function(key){
   try{ console.log('%c[BANNON_TRON_STUDIO] BANNON_TRON_STUDIO.open() — custom trons + entrance FX per wrestler','color:#7CFC00'); }catch(e){}
 })();
 </script>
+<!-- BANNON · RAPIER ROPES + REAL RING GLB (web-upgrade workstream 2 — ropes + ring, 2026-11-19) -->
+<script>
+/* ============================================================================================
+   BANNON_ROPES_RAPIER — the ropes are real Rapier physics objects now.
+   Before this brick the ropes were a drawing: a verlet spring sim moved the visuals, and
+   coupleRopes() pushed the kinematic fighter back with a scripted rebound. The Rapier
+   bodies (knockdown + active ragdolls) never touched a rope at all — buildRingProc's
+   invisible cuboid "rope walls" (or the static trimesh of the rope cylinders) did the
+   catching, so a thrown body bounced off a flat wall and the ropes never moved for it.
+
+   Now each of the 12 ropes (4 sides x 3 heights) is a chain of Rapier bodies in the
+   live world: 7 dynamic ball nodes + 2 fixed turnbuckle anchors, one body per verlet
+   chain node, at the chain's own rest positions. The nodes are joined by a mass-spring
+   rope law, applied as impulses just before every world step:
+     - TENSION springs pull each node back toward its rest position — the turnbuckle
+       tension that keeps a real rope straight. ANISOTROPIC, like a real rope: stiff
+       vertically (sag ~2.5 cm at the game's gravity of 30) and soft horizontally, so
+       a lean bows the rope ~0.15 m and a full-power whip ~0.3 m, and it snaps back.
+     - LINK springs keep neighbouring nodes at their rest spacing so the rope holds
+       together as one rope instead of clumping.
+   The nodes are deliberately HEAVIER than a fighter segment (density 125): the rope
+   + turnbuckles are anchored to the ring, so a body must bounce off them. Light nodes
+   let a 3.8 m/s body fly straight through the ropes — measured, not guessed: see
+   tools/harness/rope_rapier_truth.cjs, which runs this brick's shipped spring code
+   against a real Rapier world and checks settle sag, thrown-body bow + rebound,
+   lean bow + spring-back, and the MAX_BODY_VEL cap.
+   Why springs instead of Rapier joints: a chain of rigid joints exactly as long as the
+   span it covers CANNOT bow at all (the middle can't move out — the chain has no
+   slack), and a slack jointed chain sags ~30 cm under game gravity. The spring law is
+   the same model the verlet ropes already used (tension pull-back + distance
+   constraints) — now the nodes are real bodies, so fighter bodies collide with them
+   through the engine instead of through a script.
+
+   Who moves the ropes:
+     - Ragdoll bodies (knockdown / active-ragdoll) collide with the rope nodes directly
+       in Rapier — a thrown body bows the rope and the rope's tension throws it back.
+     - The animated (kinematic) fighter can't collide, so ropeHit() — which coupleRopes
+       already calls on every rope contact — also shoves the nearest rope nodes outward
+       (pokeRopes), scaled by the same power the visual whip uses.
+   The visuals follow the physics: BANNON_ROPES.update is wrapped so that when the
+   chains are live, the verlet chain nodes are slaved to the Rapier translations and
+   the shared InstancedMesh is drawn from them. When Rapier is offline (file://, no
+   network, REAL_PHYS off) the original verlet sim runs untouched — the ropes still
+   bow, they just aren't Rapier bodies. Kill switch: BANNON_ROPES_RAPIER.enabled=false
+   (or the RAPIER ROPES button in the physics panel) restores pure verlet.
+
+   Rope collision ownership (read this before touching buildRingModel):
+     - buildRingModel now SKIPS InstancedMesh (its geometry has no per-instance world
+       transform, so the old code baked a phantom unit-geometry copy at the ring centre
+       — the rope segments made a 1 m invisible pole, the pads a floating box) and
+       meshes named rope_* (GLB ropes are named rope_*; the brick names the procedural
+       rope meshes rope_proc_* before any trimesh pass). Rope collision is the chains.
+     - When the procedural colliders are the ring (no model), the 4 invisible cuboid
+       rope walls are removed while the chains are live — otherwise bodies would bounce
+       off the walls and never touch the ropes. If the chains fail to build, the walls
+       stay: invisible walls beat no ropes at all.
+
+   BANNON_RING_GLB — the default ring is a real GLB model now.
+   assets/ring/bannon_ring.glb (built by tools/blender/build_bannon_ring.py from the
+   catalog dimensions: 7.0 x 5.0 m deck, posts +/-3.35/+/-2.35, ropes 0.65/1.11/1.57)
+   loads from assets/ over http(s) and replaces the procedural ring; the procedural
+   ring stays as a selectable option labelled "Classic procedural ring" (physics panel
+   toggle, arena creator Ring model row, or BANNON_RING_GLB.setSource('procedural')).
+   Load order: assets GLB first, then the old embedded RING_GLB_B64 path, then the
+   procedural ring — a failed load never leaves the game ringless. The GLB's own rope
+   meshes are fallback visuals only: hidden while the engine rope system draws the
+   ropes (verlet or Rapier), shown when ROPE_PHYS=false. The rope visuals live in the
+   shared InstancedMesh, which the brick lifts out of the procedural ring group so the
+   physics ropes keep rendering over the GLB ring.
+   The arena creator (React, src/components/ArenaCustomizer.tsx) writes ringModel +
+   ropePhysics + ropeColor into localStorage 'customArena'; this brick reads them on
+   boot. An explicit in-game choice (localStorage 'bannon_ring_source' /
+   'bannon_rope_physics') wins over the creator's saved arena.
+   ============================================================================================ */
+(function(){
+'use strict';
+if(typeof window==='undefined') return;
+
+function _cl(v,lo,hi){ return v<lo?lo:(v>hi?hi:v); }
+function _rapierLive(){ return !!(window.REAL_PHYS && window.RAPIER_READY && typeof RAPIER!=='undefined'); }
+function _inArena(){ try{ return !window.CURRENT_ENV || window.CURRENT_ENV==='ARENA'; }catch(e){ return true; } }
+function _ropes(){ var RR=window.__ringRopes; return (RR && RR.length)?RR:null; }
+
+/* ================= BANNON_ROPES_RAPIER ================= */
+var RP = window.BANNON_ROPES_RAPIER = window.BANNON_ROPES_RAPIER || {};
+RP.enabled = (RP.enabled!==undefined)?RP.enabled:true;
+RP.built = false; RP.ropes = []; RP._world = null;
+RP.stats = RP.stats || { builds:0, impulses:0, pokes:0, bodies:0 };
+RP.K = RP.K || {
+  nodeR: 0.055,      // rope node radius = the visual rope radius (catalog: 0.055 m)
+  density: 125,      // node mass (~0.09 kg) is HEAVIER than a fighter segment (~0.04 kg) on purpose: the rope + turnbuckles are anchored to the ring, so a body must bounce off them, not plough through them. Light nodes (density 0.6) let a 3.8 m/s body fly straight through the ropes — measured in tools/harness/rope_rapier_truth.cjs.
+  friction: 0.55, restitution: 0.5,   // the same rope values buildRingModel's meshPhys uses
+  linDamp: 0.25, angDamp: 0.4,
+  tensionY: 1200,    // VERTICAL turnbuckle tension: spring accel per metre off the rest line (sag ~2.5 cm at game gravity 30). Stiff — it fights gravity.
+  tensionXZ: 70,     // HORIZONTAL turnbuckle tension: soft on purpose. A real rope is anisotropic — taut along its length, easy to bow sideways. 70 gives a ~0.15 m bow under a sustained lean and ~0.3 m under a full-power whip, and snaps back in ~1 s. (An isotropic 1200 made the ropes unbendable: the lean poke would need 2 m/s per frame to move them at all.)
+  link: 900,         // link spring: keeps the nodes evenly spaced along the rope
+  kick: 0.15         // shove per poke: m/s of node velocity per unit of ropeHit power
+};
+
+function dropRopes(){
+  var w = window.__bpw;
+  if(w && RP._world===w){
+    for(var i=0;i<RP.ropes.length;i++){ var r=RP.ropes[i];
+      for(var j=0;j<r.bodies.length;j++){ try{ w.removeRigidBody(r.bodies[j]); }catch(e){} } }
+  }
+  RP.ropes=[]; RP.built=false; RP._world=null;
+}
+
+function buildRopes(){
+  dropRopes();
+  if(!RP.enabled || !_inArena() || !_rapierLive()) return false;
+  var w = window.__bpw; if(!w) return false;
+  var RR = _ropes(); if(!RR) return false;
+  var K = RP.K, nBodies = 0;
+  for(var ri=0; ri<RR.length; ri++){
+    var ch = RR[ri].chain; if(!ch || !ch.nodes || ch.nodes.length<3) continue;
+    var nodes = ch.nodes, bodies = [], linkRest = [];
+    for(var i=0;i<nodes.length;i++){
+      var n = nodes[i], pinned = (i===0 || i===nodes.length-1);
+      var desc = pinned ? RAPIER.RigidBodyDesc.fixed()
+        : RAPIER.RigidBodyDesc.dynamic().setLinearDamping(K.linDamp).setAngularDamping(K.angDamp).setCcdEnabled(true);
+      desc.setTranslation(n.bx, n.by, n.bz);
+      var b = w.createRigidBody(desc);
+      w.createCollider(RAPIER.ColliderDesc.ball(K.nodeR).setDensity(K.density).setFriction(K.friction).setRestitution(K.restitution), b);
+      bodies.push(b); nBodies++;
+    }
+    for(var j=0;j<nodes.length-1;j++){
+      var a=nodes[j], c=nodes[j+1];
+      linkRest.push(Math.sqrt((c.bx-a.bx)*(c.bx-a.bx)+(c.by-a.by)*(c.by-a.by)+(c.bz-a.bz)*(c.bz-a.bz)));
+    }
+    RP.ropes.push({ chain: ch, bodies: bodies, linkRest: linkRest });
+  }
+  RP._world = w;
+  RP.built = RP.ropes.length>0;
+  RP.stats.builds++; RP.stats.bodies = nBodies;
+  if(RP.built) updateRopeStatus();
+  return RP.built;
+}
+
+// the rope law: tension springs to the rest line + link springs to the neighbours,
+// applied as impulses just before the world steps (BPHYS.step wrapper).
+function applySprings(dt){
+  if(!RP.built) return;
+  dt = _cl(dt||0.016, 0.001, 0.05);
+  var kTY = RP.K.tensionY, kTXZ = RP.K.tensionXZ, kL = RP.K.link;
+  for(var i=0;i<RP.ropes.length;i++){
+    var r = RP.ropes[i], ch = r.chain, nodes = ch.nodes, n = r.bodies.length;
+    for(var j=1;j<n-1;j++){   // interior nodes only — the anchors are fixed bodies
+      var b = r.bodies[j], rest = nodes[j];
+      var t = b.translation();
+      var m = b.mass();
+      var ix = (rest.bx - t.x) * kTXZ * dt * m,
+          iy = (rest.by - t.y) * kTY * dt * m,
+          iz = (rest.bz - t.z) * kTXZ * dt * m;
+      for(var s=-1;s<=1;s+=2){
+        var nb = r.bodies[j+s];
+        var nt = nb.translation();
+        var lx = nt.x - t.x, ly = nt.y - t.y, lz = nt.z - t.z;
+        var len = Math.sqrt(lx*lx + ly*ly + lz*lz) || 1e-6;
+        var restLen = r.linkRest[s<0 ? j-1 : j];
+        var f = kL * (len - restLen) / len * dt * m;
+        ix += lx*f; iy += ly*f; iz += lz*f;
+      }
+      // MAX_BODY_VEL law (3.8 m/s): one frame of spring must never shove a node past it
+      var dv = Math.sqrt(ix*ix+iy*iy+iz*iz)/m;
+      if(dv > 3.8){ var k = 3.8/dv; ix*=k; iy*=k; iz*=k; }
+      try{ b.applyImpulse({x:ix, y:iy, z:iz}, true); }catch(e){}
+    }
+  }
+}
+
+// called every live frame (BANNON_ROPES.update wrapper) + on world/ring/arena rebuilds:
+// build the chains when the world and a ring are there, drop them when they aren't.
+function ensureRopes(){
+  if(!RP.enabled){ if(RP.built) dropRopes(); return; }
+  if(window.ROPE_PHYS===false){ if(RP.built) dropRopes(); return; }   // rigid ropes asked for — the Rapier chains stand down
+  if(!_inArena() || !_ropes()){ if(RP.built) dropRopes(); return; }   // environments + the void theme have no ropes
+  if(!window.__bpw || !_rapierLive()){ if(RP.built) dropRopes(); return; }
+  if(RP.built && RP._world!==window.__bpw) dropRopes();               // the world was recreated — rebuild against the new one
+  if(!RP.built) buildRopes();
+}
+
+// procedural colliders only: drop the 4 invisible cuboid rope walls while the chains are
+// live, or bodies bounce off the walls and never touch the ropes. buildRingProc pushes
+// [floor, deck, 4 posts, 4 rope walls]; if that order ever changes, the length guard
+// refuses rather than removing the wrong bodies.
+function removeProcRopeWalls(){
+  if(!RP.built) return;
+  if(window.__ringSrc!=='procedural') return;
+  var w = window.__bpw, ring = window.__ring;
+  if(!w || !ring || ring.length!==10) return;
+  for(var i=6;i<10;i++){ try{ w.removeRigidBody(ring[i]); }catch(e){} }
+  ring.length = 6;   // keep the list honest — the next rebuildRing removes exactly what's listed
+}
+
+// the animated fighter is kinematic, so it can't collide — shove the nearest rope nodes
+// outward instead, with the same power the visual whip uses. Ragdoll bodies collide
+// directly and never come through here.
+function pokeRopes(x, z, power){
+  if(!RP.built || !power) return;
+  var hl = Math.hypot(x, z); if(hl<0.5) return;
+  var dx = x/hl, dz = z/hl;
+  var dv = _cl(power, 0, 2.4) * RP.K.kick;
+  for(var i=0;i<RP.ropes.length;i++){
+    var r = RP.ropes[i], best=-1, bd=1e9;
+    for(var j=1;j<r.bodies.length-1;j++){
+      var t=r.bodies[j].translation(), ddx=t.x-x, ddz=t.z-z, d2=ddx*ddx+ddz*ddz;
+      if(d2<bd){ bd=d2; best=j; }
+    }
+    if(best>0 && bd<1.4){
+      _shove(r, best, dx, dz, dv);
+      if(best-1>0) _shove(r, best-1, dx, dz, dv*0.4);
+      if(best+1<r.bodies.length-1) _shove(r, best+1, dx, dz, dv*0.4);
+      RP.stats.pokes++;
+    }
+  }
+}
+function _shove(r, j, dx, dz, dv){
+  try{ var b=r.bodies[j], m=b.mass(); b.applyImpulse({x:dx*dv*m, y:0, z:dz*dv*m}, true); RP.stats.impulses++; }catch(e){}
+}
+
+// visuals follow the physics: slave the verlet chain nodes to the Rapier translations,
+// then draw the shared InstancedMesh with the same math BANNON_ROPES.update uses.
+function syncVisual(){
+  var im = window.__ropeIM; if(!im) return;
+  var R = window.BANNON_ROPES;
+  if(!R._up && typeof THREE!=='undefined') R._up = new THREE.Vector3(0,1,0);
+  if(!R._m4){ R._m4=new THREE.Matrix4(); R._q=new THREE.Quaternion(); R._p=new THREE.Vector3(); R._s=new THREE.Vector3(); R._dir=new THREE.Vector3(); }
+  for(var i=0;i<RP.ropes.length;i++){
+    var r = RP.ropes[i], ch = r.chain, nodes = ch.nodes;
+    for(var j=0;j<nodes.length;j++){
+      var t = r.bodies[j].translation();
+      nodes[j].x=t.x; nodes[j].y=t.y; nodes[j].z=t.z;
+      nodes[j].ox=t.x; nodes[j].oy=t.y; nodes[j].oz=t.z;   // verlet velocity zeroed — Rapier owns the motion
+    }
+    if(R._up && ch.segBase!=null){
+      for(var s=0;s<ch.segCount;s++){
+        var a=nodes[s], b=nodes[s+1];
+        var dx=b.x-a.x, dy=b.y-a.y, dz=b.z-a.z, len=Math.hypot(dx,dy,dz)||1e-6;
+        R._dir.set(dx/len, dy/len, dz/len);
+        R._q.setFromUnitVectors(R._up, R._dir);
+        R._p.set((a.x+b.x)/2, (a.y+b.y)/2, (a.z+b.z)/2);
+        R._s.set(1, len, 1);
+        R._m4.compose(R._p, R._q, R._s);
+        im.setMatrixAt(ch.segBase+s, R._m4);
+      }
+    }
+  }
+  im.instanceMatrix.needsUpdate = true;
+}
+
+/* ================= BANNON_RING_GLB ================= */
+var RG = window.BANNON_RING_GLB = window.BANNON_RING_GLB || {};
+RG.url = RG.url || 'assets/ring/bannon_ring.glb';
+RG.source = RG.source || 'glb';           // 'glb' (default) | 'procedural'
+RG.status = RG.status || 'pending';       // pending | glb | procedural | fallback-procedural | error
+RG.ropeColor = RG.ropeColor || null;      // from the arena creator's ropeColor, when a custom arena is saved
+RG._glbRopes = RG._glbRopes || [];        // the GLB's own rope meshes (fallback visuals)
+RG._glbRopesVisible = false;
+
+function loadFromAssets(cb){
+  cb = cb || function(){};
+  try{
+    if(typeof arenaIdx!=='undefined' && arenaIdx===2){ RG.status='procedural'; cb(false); return; }   // void theme has no ring
+    if(window.ARENA_MODEL==='octagon'){ cb(false); return; }   // no octagon GLB yet — the embedded path (or proc ring) stands
+    if(typeof THREE==='undefined' || !THREE.GLTFLoader || typeof arenaGroup==='undefined' || !arenaGroup){ cb(false); return; }
+    if(typeof ring3D!=='undefined' && ring3D){ RG.status='glb'; cb(true); return; }   // already loaded
+    var loader = new THREE.GLTFLoader();
+    loader.load(RG.url, function(gltf){
+      try{ placeRingGLB(gltf); RG.status='glb'; updateRopeStatus(); cb(true); }
+      catch(e){ RG.status='error'; cb(false); }
+    }, undefined, function(){ RG.status='fallback-procedural'; updateRopeStatus(); cb(false); });
+  }catch(e){ cb(false); }
+}
+
+function placeRingGLB(gltf){
+  if(typeof ring3D!=='undefined' && ring3D && typeof arenaGroup!=='undefined' && arenaGroup){
+    try{ arenaGroup.remove(ring3D); }catch(e){} ring3D=null;
+  }
+  var obj = gltf.scene;
+  obj.traverse(function(o){ if(o.isMesh){ o.castShadow=false; o.receiveShadow=true; if(o.material) o.material.side=THREE.DoubleSide; } });
+  var container = new THREE.Group(); container.add(obj);
+  // Scale check on the DECK, not the whole ring — the steel steps stick out past the
+  // deck, so the overall span is 8.3 m. A 7.0 m deck means the GLB is at web scale:
+  // mat top at y=0, centred on the origin — drop it in as-is.
+  var deck = obj.getObjectByName('deck'), deckSpan = 0;
+  if(deck){ var db=new THREE.Box3().setFromObject(deck); deckSpan=db.max.x-db.min.x; }
+  if(deckSpan>=6.5 && deckSpan<=7.5){
+    container.position.set(0,0,0);
+  } else {
+    // a foreign-scale GLB: fit it the way loadRing3D does (span fit + mat-top detect)
+    var box = new THREE.Box3().setFromObject(obj), size = new THREE.Vector3(); box.getSize(size);
+    var span = Math.max(size.x, size.z) || 1;
+    var s=(7.0/span); container.scale.setScalar(s); container.updateMatrixWorld(true);
+    box=new THREE.Box3().setFromObject(obj);
+    var c2=new THREE.Vector3(); box.getCenter(c2);
+    var matTop=null, bestArea=0, bb=new THREE.Box3(), H=box.max.y-box.min.y;
+    obj.traverse(function(o){ if(o.isMesh && o.geometry){ if(!o.geometry.boundingBox) o.geometry.computeBoundingBox(); if(!o.geometry.boundingBox) return;
+      bb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+      var sx=bb.max.x-bb.min.x, sy=bb.max.y-bb.min.y, sz=bb.max.z-bb.min.z, area=sx*sz;
+      if(area>bestArea && sy<Math.min(sx,sz)*0.5 && bb.max.y<box.min.y+H*0.6){ bestArea=area; matTop=bb.max.y; } } });
+    var drop=(matTop!==null)?matTop:(box.min.y+H*0.2);
+    container.position.set(-c2.x, -drop, -c2.z);
+  }
+  container.userData.baseY=container.position.y;
+  ring3D=container; arenaGroup.add(container);
+  if(typeof ringProcGroup!=='undefined' && ringProcGroup) ringProcGroup.visible=false;
+  // the GLB's own ropes are fallback visuals: hidden while the engine rope system draws the ropes
+  RG._glbRopes=[];
+  obj.traverse(function(o){ if(o.isMesh && typeof o.name==='string' && /^rope/i.test(o.name)) RG._glbRopes.push(o); });
+  RG._glbRopesVisible = (window.ROPE_PHYS===false);
+  for(var i=0;i<RG._glbRopes.length;i++) RG._glbRopes[i].visible = RG._glbRopesVisible;
+  try{ applyRopeColor(); }catch(e){}
+  try{ if(window.BPHYS&&window.BPHYS.rebuildRing) window.BPHYS.rebuildRing(); }catch(e){}   // collide off the real ring
+}
+
+// GLB ropes show only when the engine rope system is off (ROPE_PHYS=false) — otherwise the
+// physics ropes (verlet or Rapier) draw the ropes and the GLB ones would double-render.
+function syncGlbRopes(){
+  if(!RG._glbRopes || !RG._glbRopes.length) return;
+  var want = (window.ROPE_PHYS===false);
+  if(want===RG._glbRopesVisible) return;
+  for(var i=0;i<RG._glbRopes.length;i++) RG._glbRopes[i].visible=want;
+  RG._glbRopesVisible=want;
+}
+
+function applyRopeColor(){
+  if(!RG.ropeColor || typeof THREE==='undefined') return;
+  var col = new THREE.Color(RG.ropeColor);
+  if(window.__ropeIM && window.__ropeIM.material){
+    try{ window.__ropeIM.material.color.copy(col); if(window.__ropeIM.material.emissive) window.__ropeIM.material.emissive.copy(col); }catch(e){}
+  }
+  if(typeof ring3D!=='undefined' && ring3D){
+    ring3D.traverse(function(o){ if(o.isMesh && o.material && o.material.name==='accent_rope'){
+      try{ o.material.color.copy(col); if(o.material.emissive) o.material.emissive.copy(col); }catch(e){} } });
+  }
+}
+
+function setSource(src){
+  src=(src==='procedural')?'procedural':'glb';
+  RG.source=src;
+  try{ localStorage.setItem('bannon_ring_source', src); }catch(e){}
+  try{ if(typeof buildArena==='function') buildArena(); }catch(e){}   // rebuilds the arena; the loadRing3D wrapper applies the source
+  updateRopeStatus();
+}
+function setRopePhysics(on){
+  RP.enabled=!!on;
+  try{ localStorage.setItem('bannon_rope_physics', RP.enabled?'1':'0'); }catch(e){}
+  try{ ensureRopes(); }catch(e){}
+  updateRopeStatus();
+}
+
+function updateRopeStatus(){
+  try{ if(RG._rlbl) RG._rlbl(); if(RP._plbl) RP._plbl(); }catch(e){}
+  var el = document.getElementById('bannonRopeStatus'); if(!el) return;
+  var ring = (RG.source==='procedural') ? 'Classic procedural ring'
+    : (RG.status==='glb' ? 'Real ring GLB'
+    : (RG.status==='fallback-procedural' ? 'Real ring GLB (unavailable — procedural fallback)'
+    : (RG.status==='error' ? 'Real ring GLB (load error — procedural fallback)' : 'Real ring GLB (loading…)')));
+  var ropes = !RP.enabled ? 'rope physics off (verlet ropes)'
+    : RP.built ? ('Rapier ropes live — ' + RP.ropes.length + ' chains, ' + RP.stats.bodies + ' bodies')
+    : (_rapierLive() ? 'Rapier ropes building…' : 'ropes: verlet (Rapier offline — serve over http(s))');
+  el.textContent = ring + ' · ' + ropes;
+}
+
+// the physics panel (#bphysPanel) is the existing debug surface for ring + physics toggles —
+// the ring-source and rope-physics switches live there, not as new text over the play area.
+function addPanelControls(){
+  var panel=document.getElementById('bphysPanel'); if(!panel) return false;
+  if(document.getElementById('bannonRingSrcBtn')) return true;
+  var body=panel.lastElementChild; if(!body) return false;
+  var h=document.createElement('div'); h.textContent='REAL RING + RAPIER ROPES';
+  h.style.cssText='color:#ff7a1a;font-weight:bold;letter-spacing:1px;margin:11px 0 6px;';
+  body.appendChild(h);
+  var mk=function(){ var b=document.createElement('button');
+    b.style.cssText='background:#1a0e08;color:#ffd9a8;border:1px solid #ff7a1a;padding:6px 9px;border-radius:5px;cursor:pointer;width:100%;margin-bottom:5px;';
+    body.appendChild(b); return b; };
+  var rb=mk(); rb.id='bannonRingSrcBtn';
+  var rlbl=function(){ rb.textContent='RING MODEL: '+(RG.source==='procedural'?'CLASSIC PROCEDURAL RING':'REAL RING (GLB)'); rb.style.color=(RG.source==='procedural')?'#ffd9a8':'#7CFC00'; };
+  rb.onclick=function(){ setSource(RG.source==='procedural'?'glb':'procedural'); }; rlbl(); RG._rlbl=rlbl;
+  var pb=mk(); pb.id='bannonRopePhysBtn';
+  var plbl=function(){ pb.textContent='RAPIER ROPES: '+(RP.enabled?'ON':'OFF'); pb.style.color=RP.enabled?'#7CFC00':'#ffd9a8'; };
+  pb.onclick=function(){ setRopePhysics(!RP.enabled); }; plbl(); RP._plbl=plbl;
+  var st=document.createElement('div'); st.id='bannonRopeStatus';
+  st.style.cssText='color:#ffd9a8;margin:0 0 6px;font-size:10px;letter-spacing:0.5px;line-height:1.5;';
+  body.appendChild(st);
+  updateRopeStatus();
+  return true;
+}
+
+// runs after every arena build (and once at brick init, in case the arena already exists):
+// name the proc rope meshes for the trimesh skip, keep the rope visuals rendering over the
+// GLB ring, apply the creator's rope colour, rebuild the chains.
+function postArenaBuild(){
+  var RR = window.__ringRopes;
+  if(RR){ for(var i=0;i<RR.length;i++){ var m=RR[i].m; if(m && !m.name) m.name='rope_proc_'+i; } }
+  if(window.__ropeIM && !window.__ropeIM.name) window.__ropeIM.name='rope_instanced';
+  try{
+    if(window.__ropeIM && typeof ringProcGroup!=='undefined' && typeof arenaGroup!=='undefined'
+       && arenaGroup && window.__ropeIM.parent===ringProcGroup){ arenaGroup.add(window.__ropeIM); }
+  }catch(e){}
+  try{ applyRopeColor(); }catch(e){}
+  try{ ensureRopes(); }catch(e){}
+}
+
+function wrapAll(){
+  if(window.BPHYS && window.BPHYS.step && !window.BPHYS.step.__ropesWrapped){
+    var _step = window.BPHYS.step;
+    window.BPHYS.step = function(dt){ try{ applySprings(dt); }catch(e){} return _step.call(window.BPHYS, dt); };
+    window.BPHYS.step.__ropesWrapped = true;
+  }
+  if(window.BPHYS && window.BPHYS.world && !window.BPHYS.world.__ropesWrapped){
+    var _world = window.BPHYS.world;
+    window.BPHYS.world = function(){ var w=_world.call(window.BPHYS); try{ ensureRopes(); }catch(e){} return w; };
+    window.BPHYS.world.__ropesWrapped = true;
+  }
+  if(window.BPHYS && window.BPHYS.rebuildRing && !window.BPHYS.rebuildRing.__ropesWrapped){
+    var _rr = window.BPHYS.rebuildRing;
+    window.BPHYS.rebuildRing = function(){ var r=_rr.call(window.BPHYS); try{ ensureRopes(); removeProcRopeWalls(); }catch(e){} return r; };
+    window.BPHYS.rebuildRing.__ropesWrapped = true;
+  }
+  if(window.BANNON_ROPES && window.BANNON_ROPES.update && !window.BANNON_ROPES.__rapierWrapped){
+    var _ru = window.BANNON_ROPES.update;
+    window.BANNON_ROPES.update = function(dt){
+      try{ ensureRopes(); syncGlbRopes(); }catch(e){}
+      if(RP.built && window.ROPE_PHYS!==false){
+        try{ syncVisual(); return; }catch(e){ /* fall through to verlet */ }
+      }
+      return _ru.call(window.BANNON_ROPES, dt);
+    };
+    window.BANNON_ROPES.__rapierWrapped = true;
+  }
+  if(window.ropeHit && !window.ropeHit.__ropesWrapped){
+    var _rh = window.ropeHit;
+    window.ropeHit = function(x, z, power){ var r=_rh(x, z, power); try{ pokeRopes(x, z, power||1); }catch(e){} return r; };
+    window.ropeHit.__ropesWrapped = true;
+  }
+  if(typeof buildArena==='function' && !window.buildArena.__ropesWrapped){
+    var _ba = window.buildArena;
+    window.buildArena = function(){
+      try{ if(typeof ring3D!=='undefined') ring3D=null; RG._glbRopes=[]; RG._glbRopesVisible=false; }catch(e){}   // the old ring dies with the old arenaGroup — the loadRing3D call inside must see "no ring"
+      var r=_ba.apply(this, arguments);
+      try{ postArenaBuild(); }catch(e){}
+      return r;
+    };
+    window.buildArena.__ropesWrapped = true;
+  }
+  if(typeof loadRing3D==='function' && !window.loadRing3D.__ringWrapped){
+    var _lr = window.loadRing3D;
+    window.loadRing3D = function(){
+      if(RG.source==='procedural'){ RG.status='procedural'; updateRopeStatus(); return; }   // the procedural ring stays visible
+      loadFromAssets(function(ok){ if(!ok){ try{ _lr(); }catch(e){} } });   // assets GLB first, embedded base64 second, procedural ring last
+    };
+    window.loadRing3D.__ringWrapped = true;
+  }
+}
+
+function readCreatorSettings(){
+  try{
+    var raw=localStorage.getItem('customArena'); if(!raw) return;
+    var s=JSON.parse(raw); if(!s||typeof s!=='object') return;
+    if(s.ringModel==='procedural'||s.ringModel==='glb') RG.source=s.ringModel;
+    if(typeof s.ropePhysics==='boolean') RP.enabled=s.ropePhysics;
+    if(typeof s.ropeColor==='string' && /^#[0-9a-fA-F]{6}$/.test(s.ropeColor)) RG.ropeColor=s.ropeColor;
+  }catch(e){}
+}
+
+/* ================= public API ================= */
+RP.rebuild=function(){ try{ return buildRopes(); }catch(e){ return false; } };
+RP.drop=function(){ try{ dropRopes(); }catch(e){} };
+RP.poke=function(x,z,p){ try{ pokeRopes(x,z,p||1); }catch(e){} };
+RP.setEnabled=function(v){ setRopePhysics(!!v); };
+RP.status=function(){ return { enabled:RP.enabled, built:RP.built, ropes:RP.ropes.length, bodies:RP.stats.bodies, stats:RP.stats, inArena:_inArena(), rapierLive:_rapierLive(), source:RG.source, ringStatus:RG.status }; };
+RG.setSource=function(s){ setSource(s); };
+RG.load=function(){ loadFromAssets(function(){}); };
+RG.info=function(){ return { source:RG.source, status:RG.status, url:RG.url, glbRopes:RG._glbRopes.length }; };
+
+function init(){
+  readCreatorSettings();
+  try{ var s=localStorage.getItem('bannon_ring_source'); if(s==='procedural'||s==='glb') RG.source=s; }catch(e){}   // an explicit in-game choice wins over the creator's saved arena
+  try{ var rp=localStorage.getItem('bannon_rope_physics'); if(rp==='0') RP.enabled=false; else if(rp==='1') RP.enabled=true; }catch(e){}
+  wrapAll();
+  try{ postArenaBuild(); }catch(e){}   // buildArena may already have run before this brick loaded
+  setTimeout(function(){ try{
+    if(RG.source==='glb' && typeof arenaGroup!=='undefined' && arenaGroup){
+      var noRing = (typeof ring3D==='undefined' || !ring3D);
+      if(noRing) loadFromAssets(function(){});
+    }
+  }catch(e){} }, 300);
+  // eager world creation so the rope chains exist from the first frame: Rapier loads async
+  // from esm.sh, so retry until it lands — then stop. (Verlet covers Rapier-off.)
+  var tries=0;
+  var tick=setInterval(function(){ tries++;
+    try{
+      if(window.BPHYS && window.BPHYS.world && _rapierLive() && !window.__bpw){ window.BPHYS.world(); }
+      if(window.__bpw || tries>40) clearInterval(tick);
+    }catch(e){ if(tries>40) clearInterval(tick); }
+  }, 500);
+  // the physics panel builds on DOMContentLoaded — retry until it exists, then add the controls
+  var pt=0;
+  var ptick=setInterval(function(){ pt++; try{ if(addPanelControls() || pt>40) clearInterval(ptick); }catch(e){ clearInterval(ptick); } }, 500);
+  try{ if(window.MANIFESTO) window.MANIFESTO.register({ key:'ropes.rapier', kind:'gameplay', summary:'ropes are Rapier bodies: chained ball nodes + turnbuckle tension springs, colliding with fighter bodies; visuals follow the physics', call:'window.BANNON_ROPES_RAPIER' }); }catch(e){}
+  try{ if(window.MANIFESTO) window.MANIFESTO.register({ key:'ring.glb', kind:'gameplay', summary:'default ring is a real GLB (assets/ring/bannon_ring.glb); procedural ring stays as the Classic procedural ring option', call:'window.BANNON_RING_GLB' }); }catch(e){}
+  try{ console.log('%c[BANNON_ROPES_RAPIER] live — Rapier rope chains + real ring GLB (BANNON_RING_GLB.setSource / BANNON_ROPES_RAPIER.setEnabled)','color:#7CFC00'); }catch(e){}
+}
+init();
+})();
+</script>
+
+
+
 </html>

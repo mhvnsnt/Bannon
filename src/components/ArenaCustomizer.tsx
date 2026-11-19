@@ -88,6 +88,10 @@ export interface ArenaSettings extends ReskinnableArenaSettings {
   apronColor?: string;
   /** LED color of each ring post, in corner order [NE, SE, NW, SW]. */
   ringPostColors?: [string, string, string, string];
+  /** Which ring model the game loads: 'glb' (the real Bannon ring GLB, default) or 'procedural' (the legacy Classic procedural ring). Read by the game's BANNON_RING_GLB brick from localStorage 'customArena'. */
+  ringModel?: 'glb' | 'procedural';
+  /** Real rope physics (Rapier rope chains) on/off. Off falls back to the verlet ropes. Read by BANNON_ROPES_RAPIER from localStorage 'customArena'. */
+  ropePhysics?: boolean;
   /** Announcer tables: covers and bases set separately. */
   announcerTables?: AnnouncerTableSettings;
   /** Images on the four barricade corners, in corner order [NE, SE, NW, SW]. */
@@ -120,6 +124,8 @@ const DEFAULT_SETTINGS: ArenaSettings = {
   lightingRig: 'neon_grid',
   pyroLaunchers: true,
   ropeColor: '#4f46e5', // indigo
+  ringModel: 'glb',
+  ropePhysics: true,
   soundtrack: 'bannon_theme_v2',
   templateId: 'fire',
   arenaName: 'Bannon Home Arena',
@@ -830,7 +836,40 @@ export function ArenaCustomizer({ settings, onChange }: ArenaCustomizerProps) {
                   <div className="bg-neutral-950 border border-neutral-800 p-4 rounded-xl space-y-4">
                     <h4 className="text-xs font-bold text-white uppercase tracking-wider">Ring Canvas & Rope parameters</h4>
 
+                    {/* Ring model — the real GLB ring is the default; the legacy procedural ring stays as an option */}
                     <div className="space-y-2">
+                      <label className="block text-xs font-bold text-neutral-400 uppercase">Ring Model</label>
+                      <div className="grid grid-cols-1 gap-2">
+                        {[
+                          { id: 'glb', label: 'Bannon ring (GLB)', desc: 'The real 3D ring — posts, apron, mat, ropes and steel steps as a model. Default.' },
+                          { id: 'procedural', label: 'Classic procedural ring', desc: 'The legacy procedural ring, built from shapes. Same ring, old look.' }
+                        ].map(opt => (
+                          <button
+                            key={opt.id}
+                            onClick={() => updateSetting('ringModel', opt.id)}
+                            className={`w-full p-3 rounded-lg border text-left transition-all ${
+                              (localSettings.ringModel || 'glb') === opt.id
+                                ? 'bg-indigo-600/10 border-indigo-500'
+                                : 'bg-neutral-900 border-neutral-800 hover:border-neutral-700'
+                            }`}
+                          >
+                            <span className="block text-xs font-bold text-white uppercase">{opt.label}</span>
+                            <span className="block text-[10px] text-neutral-400 mt-1">{opt.desc}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 border-t border-neutral-900 pt-3">
+                      <FeatureToggle
+                        label="Real rope physics"
+                        desc="Ropes are Rapier physics bodies — fighters bounce off them, lean on them, get thrown into them. Off: the older spring ropes."
+                        checked={localSettings.ropePhysics ?? true}
+                        onChange={(v) => updateSetting('ropePhysics', v)}
+                      />
+                    </div>
+
+                    <div className="space-y-2 border-t border-neutral-900 pt-3">
                       <label className="block text-xs font-bold text-neutral-400 uppercase">Mat Surface Material</label>
                       <div className="grid grid-cols-1 gap-2">
                         {[
@@ -944,6 +983,31 @@ export function ArenaCustomizer({ settings, onChange }: ArenaCustomizerProps) {
                       >
                         Match all posts to the rope color
                       </button>
+                    </div>
+
+                    {/* Ring parts — Bannon's own pieces fill these slots today; the 2K ring pieces
+                        drop into the same slots when the 2K full-pull lane delivers them. */}
+                    <div className="space-y-2 border-t border-neutral-900 pt-3">
+                      <label className="block text-xs font-bold text-neutral-400 uppercase">Ring Parts (drop-in slots)</label>
+                      <p className="text-[10px] text-neutral-500 leading-relaxed">
+                        Each ring piece has a slot, like the 2K creation suite. Bannon&apos;s own
+                        pieces fill them today; 2K parts drop into the same slots when they land.
+                      </p>
+                      <div className="space-y-1">
+                        {[
+                          { part: 'Ring posts', source: 'Bannon GLB' },
+                          { part: 'Ropes', source: 'Bannon GLB + Rapier physics' },
+                          { part: 'Turnbuckle pads', source: 'Bannon GLB' },
+                          { part: 'Mat', source: 'Bannon GLB' },
+                          { part: 'Apron', source: 'Bannon GLB' },
+                          { part: 'Steel steps', source: 'Bannon GLB' },
+                        ].map(row => (
+                          <div key={row.part} className="flex justify-between items-center bg-neutral-900 p-2 rounded border border-neutral-800">
+                            <span className="text-[10px] font-bold text-white uppercase">{row.part}</span>
+                            <span className="text-[10px] text-neutral-400">{row.source}</span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   </div>
                 </motion.div>
