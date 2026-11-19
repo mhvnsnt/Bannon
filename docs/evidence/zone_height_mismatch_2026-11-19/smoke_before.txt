@@ -1,0 +1,15 @@
+
+===== BANNON SMOKE =====
+  BANNON           model:yes  state:idle      pos 0,-1.93  hp 10000
+  VIPER            model:yes  state:idle      pos 2.2,0  hp 9000
+  strike   poseCalls 68    bones LeftArm 0.0849  LeftForeArm 0.3461  LeftHand 0.1559  LeftUpLeg 0.8841  LeftFoot 0.4045  Spine1 0.0121  Head 0.0014
+  grapple  poseCalls 134   bones LeftArm 0.0703  LeftForeArm 0.5133  LeftHand 0.0984  LeftUpLeg 0.4241  LeftFoot 0.4625  Spine1 0.0151  Head 0.0059
+  walk     poseCalls 72    bones LeftArm 0.1418  LeftForeArm 0.3847  LeftHand 0.0994  LeftUpLeg 0.7819  LeftFoot 0.5082  Spine1 0.0107  Head 0.0005
+  frames 232 in 38.5s (6.03 fps)   worst stall 2503ms   states {"idle":494,"attack":16,"walk":134,"flinch":2,"stumble":96,"falling":2,"getup":2,"ropegrab":20,"block":2}
+
+  3 FAILURE(S):
+   ✗ [CONTRADICTION ZONE_HEIGHT_MISMATCH] 3/207 samples — e.g. BANNON zone=FLOOR expects y=-0.85 but zoneY=0.000
+   ✗ [CONTRADICTION TELEPORT] 4/207 samples — e.g. BANNON moved 10.92m in one 100ms sample, state=walk
+   ✗ [CONTRADICTION RAGDOLL_WHILE_STANDING] 19/207 samples — e.g. VIPER ragdoll=true state=idle
+
+  report -> /workspace/bannon_fix/dist/playtest/smoke.json
