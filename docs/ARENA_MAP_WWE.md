@@ -94,3 +94,15 @@ The actual WWE arena assets come later from the Steam downloads on the Oracle
 VM; this mapping is what they drop into. Until they land, the Reskin panel's
 WWE slots are venue types, not usable assets — a slot only becomes usable
 once its asset is actually in the repo.
+
+## Reference material already in the repo (2026-11-19 full pull)
+
+- **WrestleMania XIX arenas** (`assets/stages/wmxix/`, `docs/WMXIX-ARENAS.md`):
+  40 OBJ point clouds (0 faces — not playable stages) + 1,167 PNG textures
+  (aprons, mats, trons, barricades). Identities are "likely", unconfirmed.
+  `ring.obj` is the first facing target. The textures are reskin reference:
+  they show what a WWE arena's dressing looks like, and the reskin pipeline
+  strips the WWE logos before anything ships.
+- **Urban Reign stages** (`assets/moves/urban-reign/stages/`): 7 decoded
+  brawl arenas (back-alley / bar / rooftop / Chinatown / junkyard). These
+  fit the Backyard / brawl slot, not the WWE ring slots (D6, Mars's call).
