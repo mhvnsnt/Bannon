@@ -1,6 +1,13 @@
 // Copyright BANNON.
 
 #include "BannonALSMovementComponent.h"
+#include "BannonArena.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+
+THIRD_PARTY_INCLUDES_START
+#include "bannon_turnbuckle.h"
+THIRD_PARTY_INCLUDES_END
 
 UBannonALSMovementComponent::UBannonALSMovementComponent()
 {
@@ -22,6 +29,8 @@ void UBannonALSMovementComponent::SetLocomotionState(FName NewState)
     else if (NewState == "Pivot") LocomotionState = EBannonLocomotionState::Pivot;
     else if (NewState == "Airborne") LocomotionState = EBannonLocomotionState::Airborne;
     else if (NewState == "Ragdoll") LocomotionState = EBannonLocomotionState::Ragdoll;
+    else if (NewState == "Climbing") LocomotionState = EBannonLocomotionState::Climbing;
+    else if (NewState == "TopRope") LocomotionState = EBannonLocomotionState::TopRope;
     else
     {
         UE_LOG(LogTemp, Warning, TEXT("Bannon ALS-R: UNKNOWN locomotion state '%s' — not PASS."), *NewState.ToString());
@@ -103,5 +112,96 @@ void UBannonALSMovementComponent::TriggerActiveRagdoll(float ImpactVelocity, flo
     else
     {
         UE_LOG(LogTemp, Log, TEXT("Bannon ALS-R: minor impact=%f; locomotion retained."), CalculatedKineticImpact);
+    }
+}
+
+bool UBannonALSMovementComponent::ClimbTurnbuckle(int32 CornerIndex)
+{
+    if (CornerIndex < 0 || CornerIndex >= bannon::CORNER_COUNT)
+    {
+        return false;
+    }
+    if (bIsInActiveRagdoll || bIsClimbingTurnbuckle)
+    {
+        return false;
+    }
+    AActor* Owner = GetOwner();
+    if (!Owner)
+    {
+        return false;
+    }
+    // The arena owns the posts — find it once for this climb.
+    ABannonArena* Arena = nullptr;
+    for (TActorIterator<ABannonArena> It(GetWorld()); It; ++It)
+    {
+        Arena = *It;
+        break;
+    }
+    if (!Arena)
+    {
+        return false;
+    }
+    // Must already be near the post — no teleport-climbs from mid-ring.
+    const FVector PostBase = Arena->GetPostLocation(CornerIndex);
+    if (FVector::Dist2D(Owner->GetActorLocation(), PostBase) > ClimbMaxStartDistance)
+    {
+        return false;
+    }
+    // The perch: the top of the post, one rope-height above the deck.
+    ClimbTarget = PostBase + FVector(0.0f, 0.0f, Arena->RopeHeight);
+    ClimbArena = Arena;
+    ClimbCornerIndex = CornerIndex;
+    bIsClimbingTurnbuckle = true;
+    SetMovementMode(MOVE_Flying);
+    SetLocomotionState("Climbing");
+    return true;
+}
+
+void UBannonALSMovementComponent::DismountTopRope()
+{
+    bIsClimbingTurnbuckle = false;
+    ClimbCornerIndex = -1;
+    ClimbArena.Reset();
+    SetMovementMode(MOVE_Walking);
+    SetLocomotionState("Idle");
+}
+
+void UBannonALSMovementComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+    Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+    if (!bIsClimbingTurnbuckle)
+    {
+        return;
+    }
+    AActor* Owner = GetOwner();
+    if (!Owner || DeltaTime <= 0.0f)
+    {
+        bIsClimbingTurnbuckle = false;
+        return;
+    }
+    const FVector ToTarget = ClimbTarget - Owner->GetActorLocation();
+    const float Dist = ToTarget.Size();
+    const float Step = ClimbSpeed * DeltaTime;
+    if (Dist <= FMath::Max(Step, 5.0f))
+    {
+        // Arrived: perch on the top rope, facing the ring centre, still flying — the
+        // dive system takes over from here; DismountTopRope gets back down.
+        MoveUpdatedComponent(ToTarget, Owner->GetActorRotation(), true);
+        Velocity = FVector::ZeroVector;
+        bIsClimbingTurnbuckle = false;
+        SetLocomotionState("TopRope");
+        if (ABannonArena* Arena = ClimbArena.Get())
+        {
+            const FVector ToCenter = (Arena->GetActorLocation() - Owner->GetActorLocation()).GetSafeNormal2D();
+            if (!ToCenter.IsNearlyZero())
+            {
+                Owner->SetActorRotation(ToCenter.Rotation());
+            }
+        }
+    }
+    else
+    {
+        Velocity = ToTarget.GetSafeNormal() * ClimbSpeed;
+        MoveUpdatedComponent(Velocity * DeltaTime, Owner->GetActorRotation(), true);
     }
 }
