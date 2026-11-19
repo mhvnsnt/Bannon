@@ -78,3 +78,26 @@ add_test(NAME ue_ragdoll_bridge COMMAND test_ue_ragdoll_bridge)
 add_executable(test_ue_arena_crowd_ref tests/test_ue_arena_crowd_ref.cpp)
 target_link_libraries(test_ue_arena_crowd_ref bannon_core)
 add_test(NAME ue_arena_crowd_ref COMMAND test_ue_arena_crowd_ref)
+
+# North-star lane (Neckbreaker + Ultra Violence design DNA, gap-plan P1/P2/P3/P4/P8):
+# Shot Caller live spot-calling, Flow combo/rhythm scoring, turnbuckle law, crowd-momentum
+# coupling, and impact-driven ragdoll blend.
+add_executable(test_shotcaller tests/test_shotcaller.cpp)
+target_link_libraries(test_shotcaller bannon_core)
+add_test(NAME shotcaller COMMAND test_shotcaller)
+
+add_executable(test_flow tests/test_flow.cpp)
+target_link_libraries(test_flow bannon_core)
+add_test(NAME flow COMMAND test_flow)
+
+add_executable(test_turnbuckle tests/test_turnbuckle.cpp)
+target_link_libraries(test_turnbuckle bannon_core)
+add_test(NAME turnbuckle COMMAND test_turnbuckle)
+
+add_executable(test_crowd_coupling tests/test_crowd_coupling.cpp)
+target_link_libraries(test_crowd_coupling bannon_core)
+add_test(NAME crowd_coupling COMMAND test_crowd_coupling)
+
+add_executable(test_ragdoll_blend tests/test_ragdoll_blend.cpp)
+target_link_libraries(test_ragdoll_blend bannon_core)
+add_test(NAME ragdoll_blend COMMAND test_ragdoll_blend)

@@ -7,7 +7,7 @@ DEFINE_LOG_CATEGORY_STATIC(LogBannonRules, Log, All);
 namespace BannonRules
 {
 	// Keep in sync with the files in Private/Rules/ (one per native/include/*.h).
-	int32 GetCompiledHeaderCount() { return 15; }
+	int32 GetCompiledHeaderCount() { return 19; }
 }
 
 void FBannonRulesModule::StartupModule()
