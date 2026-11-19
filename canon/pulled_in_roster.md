@@ -118,7 +118,7 @@ Format: entry # · original pulled-in identity · status. BOOK-MATCHED entries g
 - **78. 高中恒彦 (VPW2 slot 74)** — FALLBACK → Rory Tide
 - **79. グルジャン・タムウェル (VPW2 slot 75)** — FALLBACK → Sampson Rourke
 - **80. ウォルフ・マン (VPW2 slot 76)** — FALLBACK → Remy Lycan
-- **81. カサンドラ・ガリレイ (VPW2 slot 78)** — FALLBACK → Cassian Thorne
+- **81. カサンドラ・ガリレイ (VPW2 slot 78)** — FALLBACK → Boris Volkov
 - **82. 石塚有司 (VPW2 slot 79)** — FALLBACK → Slate Kavanagh
 - **83. カサンドラ鬼塚 (VPW2 slot 80)** — FALLBACK → Kenji Oni
 - **84. 池波大吾 (VPW2 slot 81)** — FALLBACK → Kai Surge
