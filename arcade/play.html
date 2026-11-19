@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Play — Bannon Arcade</title>
+<title>Play — Universal Console</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -61,7 +61,7 @@
 </head>
 <body>
 <div class="topbar">
-  <a href="index.html">← Arcade</a>
+  <a href="index.html">← Console</a>
   <h1 id="title">Loading…</h1>
 </div>
 
@@ -80,15 +80,15 @@
     <div class="section" id="controls-section" style="display:none">
       <h3>Controls</h3>
       <p>Turn your phone sideways — the on-screen controller is built for landscape. Got a real controller? Pair an Xbox or PlayStation controller over Bluetooth and the player picks it up. If a button feels wrong, remap it in the player's Control Settings (menu ☰ inside the game).</p>
-      <p>On a keyboard: move with <span class="kbd">T</span> <span class="kbd">F</span> <span class="kbd">G</span> <span class="kbd">H</span>, D-pad with the arrow keys, <span class="kbd">X</span> = A, <span class="kbd">S</span> = B, <span class="kbd">Tab</span> = Z, <span class="kbd">Q</span> = L, <span class="kbd">E</span> = R, <span class="kbd">Enter</span> = Start, C buttons with <span class="kbd">I</span> <span class="kbd">K</span> <span class="kbd">J</span> <span class="kbd">L</span>.</p>
+      <p id="kbd-n64" style="display:none">On a keyboard: move with <span class="kbd">T</span> <span class="kbd">F</span> <span class="kbd">G</span> <span class="kbd">H</span>, D-pad with the arrow keys, <span class="kbd">X</span> = A, <span class="kbd">S</span> = B, <span class="kbd">Tab</span> = Z, <span class="kbd">Q</span> = L, <span class="kbd">E</span> = R, <span class="kbd">Enter</span> = Start, C buttons with <span class="kbd">I</span> <span class="kbd">K</span> <span class="kbd">J</span> <span class="kbd">L</span>.</p>
     </div>
     <div class="section" id="speed-section" style="display:none">
       <h3>Running slow?</h3>
       <ul>
         <li>Faster threaded mode is coming with the secure (https) upgrade — for now the player runs in standard mode.</li>
         <li>Second load is faster: the game gets cached on your phone after the first play.</li>
-        <li>Still slow? Inside the game, tap the menu (☰) → Settings → Core Options, and try turning Frameskip on — or switch the core to parallel_n64 in Settings and see if your phone likes it better.</li>
-        <li>Close other apps and tabs. N64 in a browser is heavy work for a phone.</li>
+        <li>Still slow? Inside the game, tap the menu (☰) → Settings → Core Options, and try turning Frameskip on.</li>
+        <li>Close other apps and tabs. Emulation in a browser is heavy work for a phone.</li>
       </ul>
     </div>
     <div class="section" id="guide-section" style="display:none">
@@ -183,10 +183,10 @@
   var layout = getLayout();
 
   function showError(msg) {
-    document.getElementById('title').textContent = 'Bannon Arcade';
+    document.getElementById('title').textContent = 'Universal Console';
     document.getElementById('panel').innerHTML =
       '<h2 class="error">Could not load this game</h2><p>' + msg + '</p>' +
-      '<p><a href="index.html" style="color:#93c5fd">Back to the arcade</a></p>';
+      '<p><a href="index.html" style="color:#93c5fd">Back to the console</a></p>';
   }
 
   function startEmulator(game, gameUrl, gameName) {
@@ -199,8 +199,12 @@
     window.EJS_gameUrl = gameUrl;
     window.EJS_pathtodata = CDN;
     window.EJS_threads = false; // Threads need SharedArrayBuffer, which needs a secure (https) origin. The arcade is http-only until the TLS setup lands, so threads stay off or nothing boots. Flip back to true once the site is on https.
-    var sel = LAYOUTS[layout];
-    if (sel && sel.settings) window.EJS_VirtualGamepadSettings = sel.settings;
+    /* The custom layouts are N64-only (their button values follow the N64
+       pad). Other cores use the emulator's own touch controls for now. */
+    if (game.core === 'n64') {
+      var sel = LAYOUTS[layout];
+      if (sel && sel.settings) window.EJS_VirtualGamepadSettings = sel.settings;
+    }
     window.EJS_startOnLoaded = true;
     window.EJS_alignStartButton = 'center';
     window.EJS_onGameStart = function () {
@@ -245,7 +249,7 @@
       document.getElementById('game-title').textContent = game.title;
       document.getElementById('game-sub').textContent = game.subtitle;
       document.getElementById('game-blurb').textContent = game.blurb;
-      document.title = game.title + ' — Bannon Arcade';
+      document.title = game.title + ' — Universal Console';
 
       var actions = document.getElementById('actions');
       if (game.status !== 'playable') {
@@ -273,7 +277,7 @@
       label.textContent = 'Load a game file from this phone';
       var input = document.createElement('input');
       input.type = 'file';
-      input.accept = '.z64,.n64,.v64,.zip,.7z';
+      input.accept = '.z64,.n64,.v64,.zip,.7z,.bin,.cue,.chd,.iso,.cso';
       input.onchange = function () {
         if (!input.files.length) return;
         var file = input.files[0];
@@ -282,7 +286,10 @@
       label.appendChild(input);
       actions.appendChild(label);
 
-      buildLayoutPicker();
+      if (game.core === 'n64') {
+        buildLayoutPicker();
+        document.getElementById('kbd-n64').style.display = 'block';
+      }
       document.getElementById('controls-section').style.display = 'block';
       document.getElementById('speed-section').style.display = 'block';
       if (game.menuGuide) {
