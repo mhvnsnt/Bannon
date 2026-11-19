@@ -23,6 +23,8 @@ class BANNONCORE_API ABannonGameMode : public AGameModeBase
 	GENERATED_BODY()
 
 public:
+	ABannonGameMode();
+
 	// booking math for a completed match (native scoreShow).
 	UFUNCTION(BlueprintCallable, Category="Bannon|GM")
 	FBannonShowResult ScoreShow(bool bExtremeStips, float MaxImpactVel, bool bCriticalInjury, int32 FrictionSpikes) const;

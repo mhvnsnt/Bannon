@@ -1,9 +1,16 @@
 // Copyright BANNON.
 #include "BannonGameMode.h"
+#include "BannonPlayerController.h"
 
 THIRD_PARTY_INCLUDES_START
 #include "bannon_universe.h"
 THIRD_PARTY_INCLUDES_END
+
+ABannonGameMode::ABannonGameMode()
+{
+	// Phase 1: Enhanced Input controller (move/strike/grapple/dodge-reversal/run + carry release matrix).
+	PlayerControllerClass = ABannonPlayerController::StaticClass();
+}
 
 FBannonShowResult ABannonGameMode::ScoreShow(bool bExtremeStips, float MaxImpactVel, bool bCriticalInjury, int32 FrictionSpikes) const
 {
