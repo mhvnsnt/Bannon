@@ -4,6 +4,7 @@
 #include "BannonTelemetryLogger.h"
 #include "BannonCrowdInstancer.h"
 #include "BannonVerletRopesComponent.h"
+#include "BannonWeMatchRules.h"
 
 ABannonMatchManager::ABannonMatchManager() {
     // Natively binding all environmental and systemic managers to the core game mode loop.
@@ -12,4 +13,5 @@ ABannonMatchManager::ABannonMatchManager() {
     TelemetryLogger = CreateDefaultSubobject<UBannonTelemetryLogger>(TEXT("TelemetryLogger"));
     CrowdInstancer = CreateDefaultSubobject<UBannonCrowdInstancer>(TEXT("CrowdInstancer"));
     RingRopes = CreateDefaultSubobject<UBannonVerletRopesComponent>(TEXT("RingRopes"));
+    WeMatchRules = CreateDefaultSubobject<UBannonWeMatchRules>(TEXT("WeMatchRules"));
 }

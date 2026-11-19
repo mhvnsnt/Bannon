@@ -24,4 +24,11 @@ protected:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Bannon|Components")
     class UBannonVerletRopesComponent* RingRopes;
+
+    // The Wrestling Empire match-engine rules this match runs under (lane
+    // W3b): format, fall type, stoppage, outside, DQ, sim resolver, pin/count
+    // machines, damage, post-match economy. The live loop consults it; the
+    // AI brain asks it about pins, reversals and the finisher meter.
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Bannon|Components")
+    class UBannonWeMatchRules* WeMatchRules;
 };

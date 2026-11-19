@@ -103,6 +103,14 @@ add_executable(test_cpu_logic_tables tests/test_cpu_logic_tables.cpp)
 target_link_libraries(test_cpu_logic_tables bannon_core)
 add_test(NAME cpu_logic_tables COMMAND test_cpu_logic_tables)
 
+# Wrestling Empire match engine + promo engine (Lane W3b): match rules,
+# finishes, sim resolver, pin/count machines, damage, reversal, strike AI,
+# post-match economy, score/attendance, title changes, invasion/court/promo
+# laws (see bannon_we_match.h + bannon_we_promo.h).
+add_executable(test_we_match tests/test_we_match.cpp)
+target_link_libraries(test_we_match bannon_core)
+add_test(NAME we_match COMMAND test_we_match)
+
 # North-star lane (Neckbreaker + Ultra Violence design DNA, gap-plan P1/P2/P3/P4/P8):
 # Shot Caller live spot-calling, Flow combo/rhythm scoring, turnbuckle law, crowd-momentum
 # coupling, and impact-driven ragdoll blend.
