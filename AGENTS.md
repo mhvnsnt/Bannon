@@ -130,3 +130,13 @@ Before any lane cuts a branch: `lane-ops/repo_preflight.sh` (clean tree, base br
 
 ## PRESENT-REFERENCES-EVERY-TURN RULE (owner 2026-11-16 ~09:47 EST)
 Show him the best references when found — EVERY turn we work, no exceptions. Show the references + things found so HE CAN APPROVE them. Then compare them to our work — TWO PAIRS OF EYES. Side-by-side OR one individually then the next — either way works, as long as he sees both and judges. Presenting new information every turn is not optional and not something a lane does for me — it is my job in the reply itself.
+
+- Owner-requested source integration (WWE 2K, Wrestling Empire, Neckbreaker, Ultra Violence): see `HANDOFF_OWNER_REQUESTED_SOURCE_INTEGRATION.md`.
+
+## PRESENTATION STANDARD (owner 2026-11-19, binding for all agents)
+"Real wrestling games don't pop up the name of the move across the full screen in an obstructing way... take that out in all the places... and never do again while working on this game."
+Read and follow [`docs/presentation/BANNON_PRESENTATION_STANDARD.md`](docs/presentation/BANNON_PRESENTATION_STANDARD.md) before touching anything that draws on screen during a match. The short version:
+- During play there is no full-screen or centre-screen text: no move-name banners, no giant BOTCH / REVERSAL / REF BUMP / FIGHT / COMBO / STRONGER callouts, no stacked popups, and no words over the wrestlers. A prompt over a body is a glyph only.
+- A move name shows **at most once**, in **one small broadcast lower-third** (bottom centre, short fade), and only for **finishers, signatures and the match result**. Regular moves, botches, reversals, ref events and counts are told by the bodies, the camera and the commentary.
+- Nothing announces during entrances.
+- Every on-screen call goes through `announce()` → `BANNON_PRESENT` (both `BANNON_v150.html` and `.src.html`). Never add a new fixed-position text element over the play area. A PR that does breaks this standard.

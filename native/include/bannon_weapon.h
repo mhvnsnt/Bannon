@@ -13,8 +13,13 @@
 // inflate the tax — swinging a chair with a wrecked arm will gas you out.
 #include "bannon_core.h"
 #include "bannon_math.h"
+#include <cmath>
 
 namespace bannon {
+
+// support-polygon half-extents used to tell a sideways crash from a fore/aft one (same values as
+// LIFT_FOOT_HALF / LIFT_STANCE_HALF in bannon_grapple.h, kept here so this header stays standalone)
+constexpr float LIFT_TOPPLE_FOOT = 0.13f, LIFT_TOPPLE_STANCE = 0.17f;
 
 // ── 4-QUADRANT RELEASE MATRIX ────────────────────────────────────────────────────────────────────
 enum ReleaseKind { R_SLAM = 0 /*A*/, R_DROP /*B*/, R_THROW /*X*/, R_TOSS /*Y*/ };
@@ -100,6 +105,57 @@ inline float moveStaminaCost(float basePower, bool missed, bool reversed, float 
     if (reversed) c *= 1.6f;
     if (bodyHp01 < 0.35f) c *= 1.5f;                          // hurt fighters gas faster
     return c;
+}
+
+// ── BOTCHED LIFT RELEASE — what the bodies do when the lift model (bannon_grapple.h liftStep) fails ──
+// Mirrored 1:1 by BANNON_LIFTPHYS.model.botchRelease in BANNON_v150.html. No canned clip: the held
+// man is released into the ragdoll with the velocity the failure gives him, and the lifter goes down
+// (or not) the way the failure says. th/thd/ph/phd are the balance pendulum's lean and lean rate,
+// h the hoist progress, hc the combined CoM height. facing = ±1 (the lifter's dir).
+//   DROPPED  — the load slid back out of his hands: gravity does the work (like B), lifter stays up
+//   COLLAPSE — the legs went under a load he could not hold overhead: both come straight down, the
+//              held man lands on him
+//   CRASH    — the combined CoM left the feet: both topple the way the lean was going, at the
+//              pendulum's own speed
+enum BotchKind { BOTCH_DROPPED = 0, BOTCH_COLLAPSE, BOTCH_CRASH };
+
+struct BotchResult {
+    Vec3  victimVel;     // released velocity of the held man (same units as releaseImpulse)
+    float lifterKnock;   // knockdown speed for the lifter (0 = stays on his feet)
+    float lifterDir;     // ±1 along facing (which way the lifter falls)
+    float victimDmg;     // HP (MAX_HP scale)
+    float lifterDmg;     // HP
+    float staminaCost;   // lifter stamina spent on the failed effort
+};
+
+inline BotchResult botchRelease(BotchKind k, float facing, float th, float thd, float ph, float phd, float h, float hc) {
+    BotchResult r{};
+    const float f = facing < 0.f ? -1.f : 1.f;
+    const float hh = h < 0.f ? 0.f : (h > 1.f ? 1.f : h);
+    switch (k) {
+        case BOTCH_DROPPED:
+            r.victimVel = Vec3(f * 0.15f, -0.25f - 0.5f * hh, 0.f);
+            r.lifterKnock = 0.f; r.lifterDir = f;
+            r.victimDmg = (20.f + 60.f * hh) * DMG_SCALE * 0.5f; r.lifterDmg = 0.f; r.staminaCost = 14.f; break;
+        case BOTCH_COLLAPSE:
+            r.victimVel = Vec3(f * 0.25f, -0.9f - 0.6f * hh, ph * 2.0f);
+            r.lifterKnock = 1.0f; r.lifterDir = -f;                      // sits down under it
+            r.victimDmg = (40.f + 90.f * hh) * DMG_SCALE * 0.5f; r.lifterDmg = 45.f * DMG_SCALE * 0.5f; r.staminaCost = 22.f; break;
+        case BOTCH_CRASH: {
+            const float s = th < 0.f ? -1.f : 1.f;
+            const float ths = LIFT_TOPPLE_FOOT / (hc < 0.3f ? 0.3f : hc), phs = LIFT_TOPPLE_STANCE / (hc < 0.3f ? 0.3f : hc);
+            const bool lateral = std::fabs(ph) / phs > std::fabs(th) / ths;
+            float vt = std::fabs(lateral ? phd : thd) * hc + 0.8f; if (vt < 1.0f) vt = 1.0f;
+            const float sz = ph < 0.f ? -1.f : 1.f;
+            r.victimVel = lateral ? Vec3(f * s * 0.3f, -0.5f - 0.4f * hh, sz * vt)
+                                  : Vec3(f * s * vt, -0.5f - 0.4f * hh, sz * std::fabs(phd) * hc * 0.6f);
+            float kn = 0.6f * vt; r.lifterKnock = kn < 0.8f ? 0.8f : (kn > 2.2f ? 2.2f : kn);
+            r.lifterDir = f * s;
+            r.victimDmg = (60.f + 120.f * hh) * DMG_SCALE * 0.5f; r.lifterDmg = 30.f * DMG_SCALE * 0.5f; r.staminaCost = 26.f; break;
+        }
+    }
+    r.victimVel = r.victimVel.clampedLength(MAX_BODY_VEL);   // the immutable cap holds here too
+    return r;
 }
 
 } // namespace bannon

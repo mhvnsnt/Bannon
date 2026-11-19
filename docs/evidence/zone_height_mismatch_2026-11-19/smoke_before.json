@@ -1,0 +1,140 @@
+{
+ "basics": {
+  "count": 2,
+  "fighters": [
+   {
+    "name": "BANNON",
+    "hasModel": true,
+    "state": "idle",
+    "x": 0,
+    "z": -1.93,
+    "y": 0,
+    "hp": 10000,
+    "finite": true,
+    "interferer": false,
+    "forceProc": false,
+    "procVisible": false
+   },
+   {
+    "name": "VIPER",
+    "hasModel": true,
+    "state": "idle",
+    "x": 2.2,
+    "z": 0,
+    "y": 0,
+    "hp": 9000,
+    "finite": true,
+    "interferer": false,
+    "forceProc": false,
+    "procVisible": false
+   }
+  ],
+  "arenaHalf": 3.2,
+  "arenaHalfZ": 2.2
+ },
+ "strike": {
+  "label": "strike",
+  "poseCalls": 68,
+  "bones": {
+   "LeftArm": 0.0849,
+   "LeftForeArm": 0.3461,
+   "LeftHand": 0.1559,
+   "LeftUpLeg": 0.8841,
+   "LeftFoot": 0.4045,
+   "Spine1": 0.0121,
+   "Head": 0.0014
+  }
+ },
+ "walk": {
+  "label": "walk",
+  "poseCalls": 72,
+  "bones": {
+   "LeftArm": 0.1418,
+   "LeftForeArm": 0.3847,
+   "LeftHand": 0.0994,
+   "LeftUpLeg": 0.7819,
+   "LeftFoot": 0.5082,
+   "Spine1": 0.0107,
+   "Head": 0.0005
+  }
+ },
+ "grapple": {
+  "label": "grapple",
+  "poseCalls": 134,
+  "bones": {
+   "LeftArm": 0.0703,
+   "LeftForeArm": 0.5133,
+   "LeftHand": 0.0984,
+   "LeftUpLeg": 0.4241,
+   "LeftFoot": 0.4625,
+   "Spine1": 0.0151,
+   "Head": 0.0059
+  }
+ },
+ "health": {
+  "proc": {
+   "samples": 414,
+   "violations": 0,
+   "worst": null,
+   "byName": {}
+  },
+  "frames": 232,
+  "seconds": 38.5,
+  "fps": 6.03,
+  "worstStallMs": 2503,
+  "stallsOver1s": 7,
+  "states": {
+   "idle": 494,
+   "attack": 16,
+   "walk": 134,
+   "flinch": 2,
+   "stumble": 96,
+   "falling": 2,
+   "getup": 2,
+   "ropegrab": 20,
+   "block": 2
+  },
+  "nan": 0,
+  "rejections": []
+ },
+ "procWatch": {
+  "samples": 414,
+  "violations": 0,
+  "worst": null,
+  "byName": {}
+ },
+ "contradictions": {
+  "samples": 207,
+  "hits": {
+   "ZONE_HEIGHT_MISMATCH": 3,
+   "TELEPORT": 4,
+   "RAGDOLL_WHILE_STANDING": 19
+  },
+  "worst": {
+   "ZONE_HEIGHT_MISMATCH": "BANNON zone=FLOOR expects y=-0.85 but zoneY=0.000",
+   "TELEPORT": "BANNON moved 10.92m in one 100ms sample, state=walk",
+   "RAGDOLL_WHILE_STANDING": "VIPER ragdoll=true state=idle"
+  }
+ },
+ "fails": [
+  {
+   "what": "CONTRADICTION ZONE_HEIGHT_MISMATCH",
+   "evidence": "3/207 samples — e.g. BANNON zone=FLOOR expects y=-0.85 but zoneY=0.000"
+  },
+  {
+   "what": "CONTRADICTION TELEPORT",
+   "evidence": "4/207 samples — e.g. BANNON moved 10.92m in one 100ms sample, state=walk"
+  },
+  {
+   "what": "CONTRADICTION RAGDOLL_WHILE_STANDING",
+   "evidence": "19/207 samples — e.g. VIPER ragdoll=true state=idle"
+  }
+ ],
+ "notes": [
+  {
+   "what": "PROCEDURAL BODY",
+   "evidence": "never shown while a model was in flight (414 samples)"
+  }
+ ],
+ "when": "2026-11-19T12:01:27.048Z"
+}

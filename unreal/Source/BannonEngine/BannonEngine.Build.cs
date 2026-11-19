@@ -15,8 +15,13 @@
 // copied from BannonCore: this module uses only CoreMinimal, Engine/DataAsset,
 // GameFramework Actor/Character/CharacterMovementComponent, and the
 // USkeletalMesh / UAnimMontage / UStaticMesh types — all of which live in
-// Engine. It does NOT include the native/ law headers (measured: 0 files), so
-// unlike BannonCore it needs no native include path.
+// Engine.
+//
+// 2026-11-19 (Lane B): "BannonRules" joins the list. The promotion manager now
+// wraps the native world laws (bannon_mdickie_world.h) so the UE game and the web
+// build run the same booking numbers. BannonRules exports the native include path
+// publicly, so no include path is added here — the dependency alone is enough.
+// Nothing else about this module's dependency shape changes.
 
 using UnrealBuildTool;
 
@@ -28,7 +33,7 @@ public class BannonEngine : ModuleRules
 		CppStandard = CppStandardVersion.Cpp20;
 
 		PublicDependencyModuleNames.AddRange(new string[] {
-			"Core", "CoreUObject", "Engine", "InputCore"
+			"Core", "CoreUObject", "Engine", "InputCore", "BannonRules"
 		});
 	}
 }

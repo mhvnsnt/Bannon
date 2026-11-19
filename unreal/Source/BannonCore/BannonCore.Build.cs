@@ -1,4 +1,4 @@
-// BANNON native game module. Depends on Chaos + PhysicsControl (the ragdoll), ControlRig (the
+// BANNON native game module. Depends on Chaos + PhysicsControl (the ragdoll/control layer), ControlRig (the
 // retarget), and adds ../../../native/include so the SAME header-only combat/physics laws the web
 // engine runs (bannon_core/rig/strike/grapple/weapon/referee/universe/anim_bridge .h) compile here.
 
@@ -15,11 +15,20 @@ public class BannonCore : ModuleRules
 		PublicDependencyModuleNames.AddRange(new string[] {
 			"Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput",
 			"Chaos", "ChaosCore", "PhysicsCore", "UMG", "Slate", "SlateCore",
-			"Json", "JsonUtilities", "BannonEngine"
+			"Json", "JsonUtilities", "BannonEngine",
+			// native/include rule headers as a real UE module (see BannonRules.Build.cs)
+			"BannonRules"
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[] {
-			"ControlRig", "RigVM", "AnimGraphRuntime"
+			"ControlRig", "RigVM", "AnimGraphRuntime", "PhysicsControl",
+			// Lane A: the grapple presentation layer (UBannonGrappleSceneComponent)
+			// drives two-actor scenes through ContextualAnimation; MotionWarping
+			// is what aligns the actors (ContextualAnimation requires it).
+			// GameplayAbilities is enabled in the .uproject but has NO module
+			// dependency here yet — no code references GAS types; the delegates
+			// in BannonCombatTiming.h are the seam (see docs/UE_INPUT_MAPPING_2K.md).
+			"ContextualAnimation", "MotionWarping"
 		});
 
 		// THE BRIDGE: the engine-agnostic laws live in the repo's native/ core (one source of truth

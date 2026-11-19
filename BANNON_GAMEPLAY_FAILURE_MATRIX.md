@@ -126,3 +126,14 @@ name.**
 `STRUCTURALLY_VERIFIED` — detector built, run, and three contradictions captured
 with evidence. **No fix has been written and no branch has been merged.** The
 next step is triage of the three candidates, in the order above.
+
+## TRIAGE 2026-11-19 — writer-attributed (`tools/harness/zone_truth.cjs`)
+
+Appended. The first-run table and its status above are unchanged. Full evidence: `docs/evidence/zone_height_mismatch_2026-11-19/README.md`.
+
+| Contradiction | Verdict | Cause (measured) | This PR |
+| --- | --- | --- | --- |
+| `ZONE_HEIGHT_MISMATCH` | **ENGINE DEFECT** | `BANNON_WALKOUT` `begin()`/`step()` wrote `zone` + a phantom `f.y` instead of `zoneY`, so zone and height disagreed for a frame. The late, wrong-start ease plus the walk-on and the inward rope spring put the body inside the ropes 0.63→0.15 m under the mat | **FIXED**: smoke 3/198, 3/207 → 0 in 4/4 runs; in-ropes-below-mat about 5 samples per entrance → 0 |
+| `ZONE_HEIGHT_MISMATCH` (residual) | designed animation | `poseApronTransition` commits zone at the start of an animated climb and eases zoneY | check unchanged; owner call |
+| `TELEPORT` | mostly CHECK; one ENGINE defect | walkout/entrance-sequence placements are deliberate. **`BANNON_ENTRANCE_SEQ.hold()` leaves `zone='RING'`, so the v98 ring clamp (`updateZone@32296`) yanks the hidden waiting man from the stage to the ropes** | open |
+| `INTERPENETRATION` | ENGINE (same root) + CHECK | walker passes through the invisible held man the clamp left at z≈−1.93; one 0.000 m spawn frame; `pinCover` not treated as two-body | open |
