@@ -359,9 +359,8 @@ ship a stub.**
 ## 8. Lane W3 completion (2026-11-19)
 
 Phase-2 lane W3 finished the systems §1–§3 left hollow (audit gaps 1, 5–9 in
-`AUDIT_MDICKIE.md`). Branches: `muse/w3-mdickie` (native + data) and
-`muse/w3-mdickie-ue` (UE wiring + docs, stacked on it). PR numbers: TBD —
-see the lane report (`W3_MDICKIE.md` in the lane workdir).
+`AUDIT_MDICKIE.md`). Branches: `muse/w3-mdickie` (native + data, PR #119) and
+`muse/w3-mdickie-ue` (UE wiring + docs, PR #120, stacked on it).
 
 Built and verified:
 
@@ -380,6 +379,9 @@ Built and verified:
 - **WE docs**: `docs/WE_MODDING_SAVE_FORMAT.md` (BepInEx/WECCL/save format,
   from the Manual + both modding guides, banked in
   game-reverse-engineering).
+
+PRs: #119 (`muse/w3-mdickie` → main, native + data) and #120
+(`muse/w3-mdickie-ue` → `muse/w3-mdickie`, UE wiring + docs, stacked).
 
 Still missing (see the lane report for the full list): the first real UE
 compile (no toolchain in the sandbox — Oracle VM candidate); per-wrestler CPU
