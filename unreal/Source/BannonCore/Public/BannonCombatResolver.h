@@ -119,8 +119,28 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Bannon|Combat")
 	AActor* ResolveCrowdWeaponHandoff(ABannonFighter* Fighter);
 
+	/** A body runs into a side's ropes (P6): the rope's side config decides —
+	 * normal rebounds clean, barbed rebounds and cuts, no ropes means out you
+	 * go, light tubes give way and cut. A slow or gassed body tangles in the
+	 * ropes instead of rebounding (the fighter's corner machine, Tangled
+	 * state). Environmental damage — no attacker, so no crowd multiplier.
+	 * Returns the contact damage applied (0 when clean). */
+	UFUNCTION(BlueprintCallable, Category="Bannon|Combat")
+	float ResolveRopeContact(ABannonFighter* Fighter, int32 SideIndex, float ApproachVelCmPerSec, float MassKg);
+
+	/** A body lands on the announce table (P6): the tables component decides
+	 * whether it shatters; the poise shock is applied through ApplyImpact.
+	 * The spine damage is computed by the law but has no fighter-side pool yet
+	 * (localized spine HP is the follow-up) — it is logged, not applied.
+	 * Environmental damage — no attacker, so no crowd multiplier. Returns the
+	 * poise shock applied. */
+	UFUNCTION(BlueprintCallable, Category="Bannon|Combat")
+	float ResolveTableSpot(ABannonFighter* Victim, float FallVelCmPerSec, float MassKg);
+
 	/** A dive lands. Same fan-out, plus the crowd reacts at the landing spot. DiveHeightCm
-	 * is the height the dive fell from (top rope ~150 cm); the P6 dive-height tiers read it. */
+	 * is the height the dive fell from (top rope ~150 cm); the native dive law floors the
+	 * damage on the fall height (P6 — a balcony dive always hits harder than a top-rope
+	 * splash of the same move). */
 	UFUNCTION(BlueprintCallable, Category="Bannon|Combat")
 	float ResolveDive(ABannonFighter* Attacker, ABannonFighter* Victim, const FBannonMoveRow& Move, float Damage, float ImpactVelCmPerSec, float DiveHeightCm);
 

@@ -7,6 +7,8 @@
 
 #include "CoreMinimal.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
+#include "BannonDynamicRope.h"
+#include "BannonMidAirGrapple.h"
 #include "BannonLaws.generated.h"
 
 UCLASS()
@@ -54,4 +56,36 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Bannon|Combat")
 	static bool LightTubeImpact(float ImpactVelMs, float MassKg, float ThresholdN,
 	                            float& OutCutDamage, float& OutBleedRisk);
+
+	// ---- dive height tiers (P6) ----
+	// A dive's damage comes from the FALL (sqrt(2gh)) — deliberately NOT capped
+	// at MAX_BODY_VEL, or a balcony dive would hit like a top-rope splash.
+	// Height is cm (UE units). Mirrors bannon_strike.h.
+	UFUNCTION(BlueprintPure, Category="Bannon|Combat")
+	static float DiveDamage(float DiveHeightCm, float MassKg);
+	UFUNCTION(BlueprintPure, Category="Bannon|Combat")
+	static EBannonDiveTier DiveTier(float DiveHeightCm);
+
+	// ---- rope contact (P6) ----
+	// What happens when a body runs into a side's ropes. Returns true when the
+	// body rebounds (normal/barbed); false when it falls out (no ropes) or the
+	// tubes give way (light tube). ApproachVel is m/s (native units).
+	// Mirrors bannon_arena.h.
+	UFUNCTION(BlueprintCallable, Category="Bannon|Combat")
+	static bool RopeContact(EBannonRingSideKind SideKind, float ApproachVelMs, float MassKg,
+	                        float& OutDamage, float& OutBleedRisk, bool& bOutFellOut);
+
+	// ---- ring-layer impact (P6) ----
+	// Landing on the deck: mat absorbs, boards sting, wire netting cuts.
+	// LayerKind is 0 mat / 1 boards / 2 wire. FallVel is m/s (native units).
+	// Returns damage. Mirrors bannon_arena.h.
+	UFUNCTION(BlueprintCallable, Category="Bannon|Combat")
+	static float RingLayerImpact(int32 LayerKind, float FallVelMs, float MassKg, float& OutBleedRisk);
+
+	// ---- rope-break escape step (P6) ----
+	// One tick of working free of the ropes: same shape as the corner escape
+	// (mash AND stamina set the rate), with the wrap depth as extra distance.
+	// Returns true the step the escape completes. Mirrors bannon_grapple.h.
+	UFUNCTION(BlueprintCallable, Category="Bannon|Combat")
+	static bool RopeEscapeStep(UPARAM(ref) float& Progress, float Mash01, float Stam01, float Dt, float WrapDepth01);
 };

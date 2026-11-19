@@ -7,6 +7,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "BannonDynamicRope.h"
 
 THIRD_PARTY_INCLUDES_START
 #include "bannon_arena.h"
@@ -17,6 +18,21 @@ THIRD_PARTY_INCLUDES_END
 class UStaticMeshComponent;
 class UBannonTurnbuckleDeformationPhysics;
 class UBannonDynamicObjectShattering;
+class UBannonDestructibleAnnounceTables;
+
+// Deck layer (Create-A-Ring, W5 P6). Mirrors native RingLayerKind in bannon_arena.h.
+UENUM(BlueprintType)
+enum class EBannonRingLayerKind : uint8 { Mat, Boards, Wire };
+
+/** The verdict of a fall onto the deck layer. */
+USTRUCT(BlueprintType)
+struct FBannonRingImpact
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category="Bannon|Arena") float Damage = 0.0f;
+	UPROPERTY(BlueprintReadOnly, Category="Bannon|Arena") float BleedRisk = 0.0f;
+};
 
 // ring theme — mirrors the web engine's arenaIdx (0 fire / 1 cold / 2 void).
 UENUM(BlueprintType)
@@ -80,6 +96,38 @@ public:
 	UPROPERTY(VisibleAnywhere, Category="Bannon|Arena") UBannonDynamicObjectShattering* Shattering = nullptr;
 
 	UBannonDynamicObjectShattering* GetShattering() const { return Shattering; }
+
+	// Create-A-Ring (W5, P6): each side's ropes + the deck layer. The arena builds
+	// one verlet rope per side in the constructor and applies the side configs in
+	// BeginPlay (so Blueprint edits to RingSides land on the ropes).
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Arena")
+	TArray<EBannonRingSideKind> RingSides;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Arena")
+	EBannonRingLayerKind RingLayer = EBannonRingLayerKind::Mat;
+
+	UPROPERTY(VisibleAnywhere, Category="Bannon|Arena")
+	TArray<UBannonDynamicRope*> Ropes;
+
+	// Destructible announce tables (W5, P6): the 250 N flimsy tables at ringside
+	// (the arena's TableImpact is the 350 N ring-table path).
+	UPROPERTY(VisibleAnywhere, Category="Bannon|Arena")
+	UBannonDestructibleAnnounceTables* AnnounceTables = nullptr;
+
+	UBannonDestructibleAnnounceTables* GetAnnounceTables() const { return AnnounceTables; }
+
+	/** The rope for a side (0..3, N/E/S/W). Null when the index is out of range. */
+	UFUNCTION(BlueprintPure, Category="Bannon|Arena")
+	UBannonDynamicRope* GetRopeForSide(int32 SideIndex) const;
+
+	/** The configured side kind (Normal when the index is out of range). */
+	UFUNCTION(BlueprintPure, Category="Bannon|Arena")
+	EBannonRingSideKind GetRingSide(int32 SideIndex) const;
+
+	/** The deck-layer impact for a fall onto this ring (mat absorbs, boards sting,
+	 * wire netting cuts). FallVel is cm/s (UE units). */
+	UFUNCTION(BlueprintCallable, Category="Bannon|Arena")
+	FBannonRingImpact RingLayerImpact(float FallVelCmPerSec, float MassKg) const;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Arena") EBannonRingTheme Theme = EBannonRingTheme::Fire;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Arena") FBannonRingColors Colors;
 
@@ -129,6 +177,10 @@ public:
 	// Nearest corner post to a position, with the distance out. -1 if there are no posts (open stage).
 	UFUNCTION(BlueprintPure, Category="Bannon|Arena")
 	int32 NearestPost(FVector Pos, float& OutDistance) const;
+
+protected:
+	// Applies the RingSides config to the four ropes (so Blueprint edits land).
+	virtual void BeginPlay() override;
 
 private:
 	// build the native arena from the actor's own properties, so the UE ring dimensions and the law

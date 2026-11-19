@@ -9,6 +9,8 @@
 #include "BannonArena.h"
 #include "BannonDynamicObjectShattering.h"
 #include "BannonCrowdWeaponHandoff.h"
+#include "BannonDynamicRope.h"
+#include "BannonDestructibleAnnounceTables.h"
 #include "BannonLaws.h"
 #include "BannonBridge.h"
 #include "BannonCombatTiming.h"
@@ -22,6 +24,7 @@ THIRD_PARTY_INCLUDES_START
 #include "bannon_core.h"
 #include "bannon_crowd.h"
 #include "bannon_turnbuckle.h"
+#include "bannon_strike.h"
 THIRD_PARTY_INCLUDES_END
 
 UBannonCombatResolver::UBannonCombatResolver()
@@ -296,15 +299,75 @@ AActor* UBannonCombatResolver::ResolveCrowdWeaponHandoff(ABannonFighter* Fighter
 	return CrowdWeaponHandoff->ThrowWeapon(this, WeaponClass, SpawnLocation, Fighter->GetActorLocation());
 }
 
+float UBannonCombatResolver::ResolveRopeContact(ABannonFighter* Fighter, int32 SideIndex, float ApproachVelCmPerSec, float MassKg)
+{
+	if (!Fighter || !Arena)
+	{
+		return 0.0f;
+	}
+	UBannonDynamicRope* Rope = Arena->GetRopeForSide(SideIndex);
+	if (!Rope)
+	{
+		return 0.0f;
+	}
+	const FBannonRopeContactResult Contact = Rope->RopeContact(ApproachVelCmPerSec, MassKg);
+	// A slow or gassed body doesn't rebound — it tangles in the ropes. (No
+	// tangle when the side has no ropes: there is nothing to tangle in.)
+	if (!Contact.bFellOut && Rope->EvaluateTangle(Fighter))
+	{
+		if (UBannonCornerTrappedStateMachine* Trap = Fighter->FindComponentByClass<UBannonCornerTrappedStateMachine>())
+		{
+			// Wrap depth from how slow the entry was: a walk-in wraps deep,
+			// a near-rebound barely catches.
+			const float WrapDepth = FMath::Clamp(1.0f - (ApproachVelCmPerSec / 380.0f), 0.2f, 1.0f);
+			Trap->TangleInRopes(WrapDepth);
+		}
+	}
+	if (Contact.Damage <= 0.0f)
+	{
+		return 0.0f;
+	}
+	// Environmental damage — no attacker, so no crowd multiplier.
+	return ApplyScaledDamage(nullptr, Fighter, Contact.Damage);
+}
+
+float UBannonCombatResolver::ResolveTableSpot(ABannonFighter* Victim, float FallVelCmPerSec, float MassKg)
+{
+	if (!Victim || !Arena || !Arena->GetAnnounceTables())
+	{
+		return 0.0f;
+	}
+	const FBannonTableImpactResult Hit = Arena->GetAnnounceTables()->ResolveTableImpact(MassKg, FallVelCmPerSec, Victim->GetActorLocation());
+	// The poise shock is the damage the fighter's pools understand; the spine
+	// damage is computed by the law but has no fighter-side pool yet.
+	if (Hit.SpineDamage > 0.0f)
+	{
+		UE_LOG(LogTemp, Log, TEXT("Bannon Tables: spine damage %.1f computed, no spine-HP pool yet — logged, not applied."), Hit.SpineDamage);
+	}
+	if (Hit.PoiseShock <= 0.0f)
+	{
+		return 0.0f;
+	}
+	// Environmental damage — no attacker, so no crowd multiplier.
+	return ApplyScaledDamage(nullptr, Victim, Hit.PoiseShock);
+}
+
 float UBannonCombatResolver::ResolveDive(ABannonFighter* Attacker, ABannonFighter* Victim, const FBannonMoveRow& Move, float Damage, float ImpactVelCmPerSec, float DiveHeightCm)
 {
 	if (!Attacker || !Victim)
 	{
 		return 0.0f;
 	}
-	const float FinalDamage = ApplyScaledDamage(Attacker, Victim, Damage);
+	// The dive's damage comes from the FALL (native diveDamage — NOT capped at
+	// MAX_BODY_VEL): the height is a floor under the move's nominal damage, so a
+	// balcony dive always hits harder than a top-rope splash of the same move.
+	// StrikeMass is a ratio (1.0 = the 100 kg reference wrestler); the dive law
+	// wants kg, so the ratio scales the reference mass.
+	const float FallDamage = bannon::diveDamage(FMath::Max(0.0f, DiveHeightCm) / BannonBridge::UE_M, Attacker->StrikeMass * 100.0f);
+	const float EffectiveDamage = FMath::Max(Damage, FallDamage);
+	const float FinalDamage = ApplyScaledDamage(Attacker, Victim, EffectiveDamage);
 	ReportMove(EBannonSpotStepKind::Dive, MoveIdForRow(Move), ZoneForPosition(Victim->GetActorLocation()), ImpactVelCmPerSec);
-	ReportFlowInput(Attacker, EBannonFlowKind::Dive, ImpactMultForDamage(Damage));
+	ReportFlowInput(Attacker, EBannonFlowKind::Dive, ImpactMultForDamage(EffectiveDamage));
 	SpendStamina(Attacker, Move.StaminaCost);
 	FeedTwoMeterForMove(Attacker, Move);
 	if (Crowd)
