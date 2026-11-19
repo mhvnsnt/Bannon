@@ -9,6 +9,10 @@
 class UBannonRagdollComponent;
 class UBannonGrappleGrip;
 class UBannonPoseAuthorityComponent;
+class UBannonFlowScorer;
+class UBannonCrowdCoupling;
+class UBannonCornerTrappedStateMachine;
+class UBannonCombatResolver;
 
 UCLASS()
 class BANNONCORE_API ABannonFighter : public ACharacter
@@ -21,6 +25,19 @@ public:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Bannon|Physics") UBannonRagdollComponent* Ragdoll = nullptr;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Bannon|Physics") UBannonGrappleGrip* Grip = nullptr;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Bannon|Pose") UBannonPoseAuthorityComponent* PoseAuthority = nullptr;
+
+    // North-star systems, one per fighter (W5): the Flow scorer, the crowd coupling
+    // (writes StaminaRegenMultiplier every tick), and the corner-trap state machine.
+    // All three used to be BlueprintSpawnableComponent-only with no C++ attachment.
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Bannon|Flow") UBannonFlowScorer* FlowScorer = nullptr;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Bannon|Crowd") UBannonCrowdCoupling* CrowdCoupling = nullptr;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Bannon|Corner") UBannonCornerTrappedStateMachine* CornerTrap = nullptr;
+
+    // Corner-escape mash input, 0..1 (fed by input / Blueprint each frame while trapped;
+    // 0 = no mash). Tick feeds it to the corner machine's AttemptEscape.
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Corner") float CornerMashInput = 0.0f;
+
+    virtual void BeginPlay() override;
 
     UFUNCTION(BlueprintCallable, Category="Bannon|Combat") bool GrappleGrab(ABannonFighter* Victim, FName HandSocket);
 
@@ -54,4 +71,12 @@ public:
     void UpdateSubmission(float Dt);
     UFUNCTION(BlueprintCallable, Category="Bannon|Combat") void TransitionGroundPosition(FName NewPosition);
     UFUNCTION(BlueprintCallable, Category="Bannon|Combat") void ExecuteReversal(FName ReversalType);
+
+    // Climb a turnbuckle (0..3, arena post order) — forwards to the ALS movement
+    // component, which owns climbing. False when out of range or no arena is found.
+    UFUNCTION(BlueprintCallable, Category="Bannon|Locomotion") bool ClimbTurnbuckle(int32 CornerIndex);
+
+private:
+    // The match's combat resolver (via the match manager), or null on a map with none.
+    UBannonCombatResolver* GetCombatResolver() const;
 };
