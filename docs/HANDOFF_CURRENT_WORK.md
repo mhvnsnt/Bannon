@@ -28,3 +28,22 @@ Running log so other agents can pick up. Append your own section; do not rewrite
 ## Sourcing rule (Mars, 2026-11-19)
 
 If it isn't accessible on Steam, go find it anywhere else — archive.org, modding communities, wherever it can be gotten from. Don't ask, don't wait. (Mars owns a lot of games on Xbox and there's no way to get those files off an Xbox, so alternate sourcing is the path for all of them.)
+
+## Muse owner-source integration: Grok Bot's declined items + VPW2/KoC2 (2026-11-19)
+
+**What was done**
+- Landed Grok Bot's three declined items (from `HANDOFF_OWNER_REQUESTED_SOURCE_INTEGRATION.md`, PR #97) plus Mars's sourcing expansion (VPW2 + KoC2 as top priorities, all Japanese games): PRs #103 (MDickie world + Fire Pro CPU logic), #104 (KoC2 grappling + crowd specs), #106 (2K→Unreal: controls, reversals, camera + entrances, move maps), #107 (northstars: Shot Caller, Flow, turnbuckle, crowd, ragdoll). Lane D's VPW2 wiring docs (`docs/jp-sourcing/`) merged on `muse/owner-source-integration` (this branch).
+- VPW2 fully extracted (28,302 files, 194 MB, 13,090/13,090 verified) and KoC2 fully extracted (49,214 files decoded, Spike LZSS cracked) into western-heart (`muse/jp-sourcing`, `muse/koc2`); VPW2 binaries (23,306 files) pushed via git+PAT.
+- Companion handoff: `HANDOFF_MUSE_OWNER_SOURCE_INTEGRATION_PROGRESS.md` (root) — per-lane commits, Steam-gated items, shared decisions, what needs Mars's call.
+- Canonization list started (481 entries: Hidden 25 + VPW2 + KoC2) in the coordinator workdir; Lane F's per-wrestler multi-source index is live on `muse/owner-multisource` (`5060d58c` — 25 wrestlers x 22 games, 141 appearances, models + movesets + parts). Lane G's 2K arena/ring creation-suite research + scaffold is live on `muse/owner-arena-suite` (`af11ffb2`); the 2K arena files themselves are Steam-gated on the 2K downloads.
+
+**State**
+- UE work across these lanes is STRUCTURALLY_VERIFIED only (no UE toolchain in the sandbox) — first real UE compile is still the shared next proof.
+- KoC2 binaries (~2.7 GB) still need a home decision (git-lfs, a release, or the Oracle VM). KoC2 movesets are a gap (binary file 02010 record layout still open RE).
+- Steam-gated: 2K25/2K26, newer Wrestling Empire, Fire Pro (downloads need Mars's Steam login; the full-pull program is driving them). Mars owns 2K26 on Xbox only, not Steam.
+
+**Next**
+1. PR `muse/owner-source-integration` (Lane D docs + this log entry + the companion handoff).
+2. First real UE compile of the merged lanes.
+3. Agree the shared crowd-state accumulator (Lane C P8 `crowdFavor` ↔ KoC2 crowd psychology) before either lane writes implementation.
+4. Lane F multi-source index → canonization naming walks the list with Mars.
