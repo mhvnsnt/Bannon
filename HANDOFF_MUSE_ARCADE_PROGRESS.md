@@ -24,8 +24,11 @@ browser. Then No Mercy, then the rest in the order that makes sense.
   Wrestling World, Wrestling Empire, WWE 2K series.
 - Hosting: Oracle VM `bannon-oracle-vm` (132.145.194.139), nginx serving
   `/var/www/arcade/` on port 80. Live URL: `http://132.145.194.139/`.
-- Verification: VPW2 boot checked in a phone-sized browser before the link
-  went to Mars (see the Bannon Arcade side chat for the check).
+- Verification (2026-11-19, desktop browser viewport — phone-sized layout
+  and touch controls NOT yet verified in a mobile viewport; Mars's phone is
+  the live check): home page loads with the game cards, play page loads with
+  START GAME, VPW2 boots past the title/intro into in-ring gameplay in
+  about 60 seconds from tapping START. No errors, no sign-in.
 
 ## The one rule: no game files in this repo
 
