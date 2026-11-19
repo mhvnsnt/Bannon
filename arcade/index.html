@@ -28,7 +28,7 @@
     display: block; text-decoration: none; color: inherit; background: #17171f;
     border: 1px solid #26262e; border-radius: 16px; overflow: hidden;
   }
-  .card.playable:active { background: #1e1e28; }
+  .card.playable:active, .card.guide:active { background: #1e1e28; }
   .thumb {
     height: 150px; display: flex; align-items: center; justify-content: center;
     background: linear-gradient(135deg, #23232e, #17171f); overflow: hidden;
@@ -46,6 +46,7 @@
   .badge.play { background: #14532d; color: #86efac; }
   .badge.soon { background: #27272a; color: #a1a1aa; }
   .badge.desktop { background: #3b2f0b; color: #fcd34d; }
+  .guide-link { display: inline-block; margin-top: 10px; color: #93c5fd; font-size: 14px; font-weight: 700; }
   .howto {
     max-width: 860px; margin: 4px auto 0; padding: 6px 18px 30px;
     color: #a1a1aa; font-size: 14px; line-height: 1.6;
@@ -67,14 +68,16 @@
 <div class="howto">
   <h3>How to play</h3>
   <ul>
-    <li>Tap a green <b>Play now</b> game. The first load downloads the game file (about 26 MB), then it starts. Give it a few seconds.</li>
-    <li><b>Turn your phone sideways</b> — the on-screen controller is built for landscape. Touch controls appear automatically.</li>
+    <li>Tap a green <b>Play now</b> game. The first load downloads the game file (about 26 MB), then it starts. Give it a few seconds — the second load is faster, the game gets cached on your phone.</li>
+    <li><b>Turn your phone sideways</b> — the on-screen controller is built for landscape. Pick your controller layout on the play page: Full N64, Xbox-style, Minimal, or the emulator's Default.</li>
+    <li>Got a real controller? Pair an Xbox or PlayStation controller over Bluetooth and the player picks it up.</li>
     <li>Your saves stay in this browser on this phone. Same browser, same phone, your progress is there.</li>
-    <li>VPW2 is in Japanese — menus take a little guessing the first time, but the wrestling needs no translation. An English-menu version is on the list.</li>
+    <li>VPW2 now has an <b>English version</b> — same game, fan-translated menus. The original Japanese version is still there too, with a menu translation guide linked on its play page.</li>
   </ul>
   <h3>What's not here yet</h3>
   <ul>
-    <li>PS2 (King of Colosseum 2) and GameCube (WrestleMania XIX) games can't run in a phone browser at playable speed. Those are desktop for now — guides are coming, and server-side play is a later phase.</li>
+    <li>PS2 (King of Colosseum 2) and GameCube (WrestleMania XIX) games can't run in a phone browser at playable speed. Those are desktop — tap their cards for the step-by-step PC guides.</li>
+    <li>PlayStation, Game Boy Advance and Dreamcast games are next — the cores are being tested in the player now.</li>
     <li>No game files live in the Bannon repo. The arcade streams them from Mars's own server, and you can always load your own file from your phone instead.</li>
   </ul>
 </div>
@@ -88,8 +91,10 @@ fetch('games.json')
     var grid = document.getElementById('grid');
     data.games.forEach(function (g) {
       var a = document.createElement('a');
-      a.className = 'card' + (g.status === 'playable' ? ' playable' : '');
-      a.href = g.status === 'playable' ? ('play.html?game=' + encodeURIComponent(g.id)) : 'javascript:void(0)';
+      var isGuide = g.status === 'desktop' && g.guide_url;
+      a.className = 'card' + (g.status === 'playable' ? ' playable' : '') + (isGuide ? ' guide' : '');
+      a.href = g.status === 'playable' ? ('play.html?game=' + encodeURIComponent(g.id))
+        : isGuide ? g.guide_url : 'javascript:void(0)';
 
       var badge = g.status === 'playable' ? '<span class="badge play">▶ PLAY NOW</span>'
         : g.status === 'desktop' ? '<span class="badge desktop">DESKTOP FOR NOW</span>'
@@ -103,7 +108,8 @@ fetch('games.json')
         '<div class="thumb">' + thumb + '</div>' +
         '<div class="body"><h2>' + g.title + '</h2>' +
         '<p class="sub">' + g.subtitle + '</p>' +
-        '<p class="blurb">' + g.blurb + '</p>' + badge + '</div>';
+        '<p class="blurb">' + g.blurb + '</p>' + badge +
+        (isGuide ? '<br><span class="guide-link">How to play it on a PC →</span>' : '') + '</div>';
       grid.appendChild(a);
     });
   })
