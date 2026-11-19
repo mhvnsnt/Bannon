@@ -7,6 +7,8 @@
 #include "BannonCrowdCoupling.h"
 #include "BannonCornerTrappedStateMachine.h"
 #include "BannonArena.h"
+#include "BannonDynamicObjectShattering.h"
+#include "BannonCrowdWeaponHandoff.h"
 #include "BannonLaws.h"
 #include "BannonBridge.h"
 #include "BannonCombatTiming.h"
@@ -17,6 +19,7 @@
 #include "EngineUtils.h"
 
 THIRD_PARTY_INCLUDES_START
+#include "bannon_core.h"
 #include "bannon_crowd.h"
 #include "bannon_turnbuckle.h"
 THIRD_PARTY_INCLUDES_END
@@ -58,6 +61,12 @@ void UBannonCombatResolver::BeginPlay()
 			Arena = *It;
 			break;
 		}
+	}
+	if (!CrowdWeaponHandoff)
+	{
+		// The handoff is a plain UObject (no world of its own) — the resolver
+		// owns it and passes itself as the world context on the throw.
+		CrowdWeaponHandoff = NewObject<UBannonCrowdWeaponHandoff>(this);
 	}
 }
 
@@ -207,6 +216,84 @@ float UBannonCombatResolver::ResolveWeaponHit(ABannonFighter* Attacker, ABannonF
 		Crowd->React(EBannonCrowdEvent::WeaponImpact, ImpactVelCmPerSec / BannonBridge::UE_M);
 	}
 	return FinalDamage;
+}
+
+float UBannonCombatResolver::ResolveLightTubeHit(ABannonFighter* Attacker, ABannonFighter* Victim, const FBannonMoveRow& Move, float ImpactVelCmPerSec, float MassKg)
+{
+	if (!Attacker || !Victim)
+	{
+		return 0.0f;
+	}
+	// The tube shatters (or doesn't) on the arena's shattering component.
+	float CutDamage = 0.0f;
+	bool bShattered = false;
+	if (Arena && Arena->GetShattering())
+	{
+		const FBannonShatterResult Shatter = Arena->GetShattering()->ShatterLightTube(ImpactVelCmPerSec, MassKg, Victim->GetActorLocation());
+		bShattered = Shatter.bShattered;
+		CutDamage = Shatter.CutDamage;
+	}
+	// A shattered tube cuts; an unshattered one is still a glass rod to the
+	// skull — blunt damage from the swing, no cut.
+	const float VelMs = ImpactVelCmPerSec / BannonBridge::UE_M;
+	const float BluntDamage = bShattered ? 0.0f : MassKg * VelMs * bannon::DMG_SCALE * 0.2f;
+	const float Damage = CutDamage + BluntDamage;
+	const float FinalDamage = ApplyScaledDamage(Attacker, Victim, Damage);
+	ReportMove(EBannonSpotStepKind::Weapon, MoveIdForRow(Move), ZoneForPosition(Victim->GetActorLocation()), ImpactVelCmPerSec);
+	ReportFlowInput(Attacker, EBannonFlowKind::Weapon, ImpactMultForDamage(Damage));
+	SpendStamina(Attacker, Move.StaminaCost);
+	FeedTwoMeterForMove(Attacker, Move);
+	if (Crowd)
+	{
+		Crowd->React(EBannonCrowdEvent::WeaponImpact, VelMs);
+	}
+	return FinalDamage;
+}
+
+AActor* UBannonCombatResolver::ResolveCrowdWeaponHandoff(ABannonFighter* Fighter)
+{
+	if (!Fighter || !CrowdWeaponHandoff)
+	{
+		return nullptr;
+	}
+	// Heat: the match-level crowd favor, mapped to the -100..100 heat the
+	// handoff reads. Per-fighter heat doesn't exist yet — the favor is the
+	// shared currency, so a hot room offers to whoever is at the barricade.
+	const float Heat = (GetCrowdFavor() - 0.5f) * 200.0f;
+	// Distance to the barricade: the barricade sits ~150 cm past the ropes
+	// (a level-design number — tune when the barricade mesh lands). Over is
+	// how far past the ring boundary the fighter is (negative inside).
+	float DistToBarricade = 150.0f;
+	FVector SpawnLocation = Fighter->GetActorLocation() + FVector(150.0f, 0.0f, 120.0f);
+	if (Arena)
+	{
+		const FVector Local = Fighter->GetActorLocation() - Arena->GetActorLocation();
+		const float Half = Arena->RingHalfExtent;
+		const float Over = FMath::Max(FMath::Abs(Local.X) - Half, FMath::Abs(Local.Y) - Half);
+		DistToBarricade = FMath::Max(0.0f, 150.0f - Over);
+		// The barricade point nearest the fighter: push out to the barricade
+		// line (half extent + 150) along the dominant axis, at fan chest height.
+		const float BarricadeHalf = Half + 150.0f;
+		FVector SpawnLocal = Local;
+		if (FMath::Abs(Local.X) >= FMath::Abs(Local.Y))
+		{
+			SpawnLocal.X = (Local.X >= 0.0f ? BarricadeHalf : -BarricadeHalf);
+		}
+		else
+		{
+			SpawnLocal.Y = (Local.Y >= 0.0f ? BarricadeHalf : -BarricadeHalf);
+		}
+		SpawnLocal.Z = Arena->DeckHeight + 120.0f;
+		SpawnLocation = Arena->GetActorLocation() + SpawnLocal;
+	}
+	bool bWillOffer = false;
+	FString WeaponClass;
+	CrowdWeaponHandoff->EvaluateFanHandoff(Heat, DistToBarricade, bWillOffer, WeaponClass);
+	if (!bWillOffer)
+	{
+		return nullptr;
+	}
+	return CrowdWeaponHandoff->ThrowWeapon(this, WeaponClass, SpawnLocation, Fighter->GetActorLocation());
 }
 
 float UBannonCombatResolver::ResolveDive(ABannonFighter* Attacker, ABannonFighter* Victim, const FBannonMoveRow& Move, float Damage, float ImpactVelCmPerSec, float DiveHeightCm)

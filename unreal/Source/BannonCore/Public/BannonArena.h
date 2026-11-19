@@ -16,6 +16,7 @@ THIRD_PARTY_INCLUDES_END
 
 class UStaticMeshComponent;
 class UBannonTurnbuckleDeformationPhysics;
+class UBannonDynamicObjectShattering;
 
 // ring theme — mirrors the web engine's arenaIdx (0 fire / 1 cold / 2 void).
 UENUM(BlueprintType)
@@ -72,6 +73,13 @@ public:
 	UPROPERTY(VisibleAnywhere, Category="Bannon|Arena") UBannonTurnbuckleDeformationPhysics* Turnbuckle = nullptr;
 
 	UBannonTurnbuckleDeformationPhysics* GetTurnbuckle() const { return Turnbuckle; }
+
+	// Dynamic object shattering (W5, P5): light tubes + breakables. The environment
+	// owns breakables, so the component lives here; the resolver calls it from
+	// ResolveLightTubeHit.
+	UPROPERTY(VisibleAnywhere, Category="Bannon|Arena") UBannonDynamicObjectShattering* Shattering = nullptr;
+
+	UBannonDynamicObjectShattering* GetShattering() const { return Shattering; }
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Arena") EBannonRingTheme Theme = EBannonRingTheme::Fire;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Arena") FBannonRingColors Colors;
 

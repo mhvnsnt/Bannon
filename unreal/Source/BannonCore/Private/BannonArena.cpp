@@ -2,6 +2,7 @@
 #include "BannonArena.h"
 #include "BannonBridge.h"
 #include "BannonTurnbuckleDeformationPhysics.h"
+#include "BannonDynamicObjectShattering.h"
 #include "Components/StaticMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
@@ -34,6 +35,9 @@ ABannonArena::ABannonArena()
 	// W5: the turnbuckle physics lives on the arena (its pads ARE this actor's pads).
 	Turnbuckle = CreateDefaultSubobject<UBannonTurnbuckleDeformationPhysics>(TEXT("Turnbuckle"));
 	Turnbuckle->Arena = this;
+
+	// W5 P5: the shattering component lives here too (the environment owns breakables).
+	Shattering = CreateDefaultSubobject<UBannonDynamicObjectShattering>(TEXT("Shattering"));
 }
 
 void ABannonArena::ApplyThemeColors()

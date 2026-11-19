@@ -46,4 +46,12 @@ public:
 	static bool PinKickoutWithCrowd(float HpFrac, float StamFrac, float KickTime, float MassDelta,
 	                                float Excitement, float Investment,
 	                                float& OutBurstVel, float& OutStruggleTime);
+
+	// ---- light-tube shatter (P5) ----
+	// Glass shatters when impact force beats the threshold (60 N default — a firm
+	// swing, not a tap). Returns true when it shatters; CutDamage/BleedRisk are 0
+	// when it doesn't. ImpactVel is m/s (native units). Mirrors bannon_weapon.h.
+	UFUNCTION(BlueprintCallable, Category="Bannon|Combat")
+	static bool LightTubeImpact(float ImpactVelMs, float MassKg, float ThresholdN,
+	                            float& OutCutDamage, float& OutBleedRisk);
 };

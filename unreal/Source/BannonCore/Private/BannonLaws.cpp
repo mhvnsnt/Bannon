@@ -5,6 +5,7 @@
 THIRD_PARTY_INCLUDES_START
 #include "bannon_referee.h"
 #include "bannon_crowd.h"
+#include "bannon_weapon.h"
 THIRD_PARTY_INCLUDES_END
 
 float UBannonLaws::MaxHP()       { return bannon::MAX_HP; }
@@ -42,4 +43,12 @@ bool UBannonLaws::PinKickoutWithCrowd(float HpFrac, float StamFrac, float KickTi
 	bannon::KickoutResult r = bannon::pinKickoutCrowd(HpFrac, StamFrac, KickTime, MassDelta, Excitement, Investment);
 	OutBurstVel = r.burstVel; OutStruggleTime = r.struggleTime;
 	return r.escaped;
+}
+
+bool UBannonLaws::LightTubeImpact(float ImpactVelMs, float MassKg, float ThresholdN,
+                                  float& OutCutDamage, float& OutBleedRisk)
+{
+	bannon::LightTubeImpact r = bannon::lightTubeImpact(ImpactVelMs, MassKg, ThresholdN);
+	OutCutDamage = r.cutDamage; OutBleedRisk = r.bleedRisk;
+	return r.shattered;
 }

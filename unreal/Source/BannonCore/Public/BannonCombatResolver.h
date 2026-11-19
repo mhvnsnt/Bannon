@@ -50,10 +50,12 @@
 #include "BannonCombatTiming.h"
 #include "BannonCombatResolver.generated.h"
 
+class AActor;
 class ABannonFighter;
 class UBannonCrowd;
 class ABannonArena;
 class UAbilitySystemComponent;
+class UBannonCrowdWeaponHandoff;
 
 UCLASS(ClassGroup=(Bannon), meta=(BlueprintSpawnableComponent))
 class BANNONCORE_API UBannonCombatResolver : public UActorComponent
@@ -80,6 +82,12 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Resolver")
 	UAbilitySystemComponent* AbilitySystem = nullptr;
 
+	/** The crowd weapon handoff (P5 — created in BeginPlay when unset). Its
+	 * WeaponClasses map is Blueprint-populated: no weapon actor classes exist
+	 * in C++ yet. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Resolver")
+	UBannonCrowdWeaponHandoff* CrowdWeaponHandoff = nullptr;
+
 	// ── typed resolution (the fan-out — see the header comment) ───────────────────────────
 	/** A strike lands: crowd + spot-bonus scaled damage through ApplyImpact, Shot Caller
 	 * Strike report, Flow Strike link, two-meter feed, stamina cost. Returns final damage. */
@@ -93,6 +101,23 @@ public:
 	/** A weapon hit lands. Same fan-out, plus the crowd reacts to the weapon impact. */
 	UFUNCTION(BlueprintCallable, Category="Bannon|Combat")
 	float ResolveWeaponHit(ABannonFighter* Attacker, ABannonFighter* Victim, const FBannonMoveRow& Move, float Damage, float ImpactVelCmPerSec);
+
+	/** A light-tube hit lands (P5): the arena's shattering component decides whether
+	 * the tube breaks. Shattered = cut damage + bleed risk from the glass; unshattered
+	 * = blunt damage from the swing (a glass rod to the skull still hurts). Same
+	 * fan-out as a weapon hit. Returns final damage. */
+	UFUNCTION(BlueprintCallable, Category="Bannon|Combat")
+	float ResolveLightTubeHit(ABannonFighter* Attacker, ABannonFighter* Victim, const FBannonMoveRow& Move, float ImpactVelCmPerSec, float MassKg);
+
+	/** A wrestler at the barricade asks the crowd for a weapon (P5): the handoff
+	 * evaluates the offer (heat from the match-level crowd favor, distance to the
+	 * barricade from the arena) and, when the crowd obliges, throws the weapon over
+	 * the barricade toward the fighter. Returns the thrown weapon actor, or null
+	 * when the crowd won't offer (or no class is mapped for the offered weapon).
+	 * Per-fighter heat doesn't exist yet — the favor is the shared currency, so a
+	 * hot room offers to whoever is at the barricade. */
+	UFUNCTION(BlueprintCallable, Category="Bannon|Combat")
+	AActor* ResolveCrowdWeaponHandoff(ABannonFighter* Fighter);
 
 	/** A dive lands. Same fan-out, plus the crowd reacts at the landing spot. DiveHeightCm
 	 * is the height the dive fell from (top rope ~150 cm); the P6 dive-height tiers read it. */
