@@ -57138,6 +57138,30 @@ window.__deriveVariant = async function(key){
   var GAIT_CLIP = { HEAVY:'LOCO_LUMBER', LUMBER:'LOCO_LUMBER', STALK:'LOCO_STALK',
                     PROWL:'LOCO_PROWL', STRUT:'LOCO_STRUT', SWAGGER:'LOCO_STRUT',
                     LIGHT:'LOCO_LIGHT', BOUNCE:'LOCO_LIGHT', SPRING:'LOCO_LIGHT' };
+  // ONE COMPOSITION PER WRESTLER (2026-11-19). composeFor() rolls a fresh random pick from each
+  // segment pool on every call, and begin() called it on every walk -- so the entrance the select
+  // screen previewed was NOT the entrance the match played (different INTRO/STAGE/RING clip each
+  // time). In 2K the entrance is a saved per-wrestler asset: the Create-an-Entrance preview and the
+  // match play the same five segments. compositionFor() rolls once per wrestler and reuses it; the
+  // RAMP gait still follows his style if BANNON_STYLE resolved it after the first roll.
+  var _compCache = {};
+  function compKey(f){ return String(nameOf(f)).toUpperCase().replace(/[^A-Z0-9]/g,'_'); }
+  function compositionFor(f){
+    var k = compKey(f);
+    if (!_compCache[k]) _compCache[k] = composeFor(f);
+    var c = Object.assign({}, _compCache[k]);
+    var g = f && f._gait; if (g && GAIT_CLIP[g]) c.RAMP = GAIT_CLIP[g];
+    return c;
+  }
+  // HOME SPOT: where a wrestler stands once he is in the ring -- his own side, the way 2K has the
+  // first man wait in the ring for the second. The old release put EVERY walker on the same spot
+  // (-0.7,-0.7) because finish() releases one man per run with index 0, so the second man was
+  // dropped inside the first and the body-separation pass flung both to the ropes (measured).
+  function homeSpot(f){
+    var F = fighters_(), i = F.indexOf(f);
+    var side = (i === 1) ? 1 : (i === 0 ? -1 : (i % 2 ? 1 : -1));
+    return { x: side * 1.5, z: 0 };
+  }
   function composeFor(f){
     var out = {};
     SEGMENTS.forEach(function(seg){
@@ -57174,7 +57198,7 @@ window.__deriveVariant = async function(key){
     f._entering = true;                       // exempts him from the ring boundary (see updateZone)
     f._entryPhase = 'STAGE';
     f._entryT = 0;
-    f._entrySegs = composeFor(f);             // this wrestler's five-segment composition
+    f._entrySegs = compositionFor(f);         // this wrestler's five-segment composition (was composeFor(f): a fresh roll every walk)
     f._entrySegClip = null;
     f._entryLane = lane || 0;
     f.x = lane * 0.9;
@@ -57225,8 +57249,12 @@ window.__deriveVariant = async function(key){
       if (f.z >= -(HZ() - 0.35)){ f._entryPhase = 'RING'; }
     } else if (f._entryPhase === 'RING'){
       f.zone = 'RING'; f.y = zoneY('RING'); f.zoneY = zoneY('RING');
-      f.z += APRON_SPD * dt;
-      if (f.z >= -0.9){ return true; }                // arrived
+      // walk to HIS side of the ring (homeSpot), not to a shared point. Was:
+      //   f.z += APRON_SPD * dt; if (f.z >= -0.9){ return true; }
+      var hm = homeSpot(f), hdx = hm.x - f.x, hdz = hm.z - f.z, hd = Math.sqrt(hdx*hdx + hdz*hdz);
+      var hstep = APRON_SPD * dt;
+      if (hd <= Math.max(hstep, 0.05)){ f.x = hm.x; f.z = hm.z; return true; }   // arrived
+      f.x += hdx / hd * hstep; f.z += hdz / hd * hstep;
     }
     ST.lastPhase = f._entryPhase;
     return false;
@@ -57239,8 +57267,11 @@ window.__deriveVariant = async function(key){
     f.zone = 'RING';
     f.y = zoneY('RING');
     f.zoneY = zoneY('RING');
-    f.z = -0.9 + (lane ? 0.2 : 0);
-    f.x = (lane || 0) * 0.7;
+    // was: f.z = -0.9 + (lane ? 0.2 : 0); f.x = (lane || 0) * 0.7;  -- every single-man run passed
+    // lane -1, so both men were released onto (-0.7,-0.7). His own home spot instead (see homeSpot).
+    var _hm = homeSpot(f);
+    f.z = _hm.z;
+    f.x = _hm.x;
     try{ f.state = 'idle'; }catch(e){}
     try{ if (window.addEvent) window.addEvent(nameOf(f) + ' is ready for action!', 'entrance'); }catch(e){}
   }
@@ -57283,7 +57314,7 @@ window.__deriveVariant = async function(key){
   // a full boot -> select -> fight). Both fighters were simply placed in the ring and the only
   // "entrance" was pyro and a tron name for p1.
   // run(f) now walks ONE man, in the CENTRE lane, and BANNON_ENTRANCE_SEQ orders them.
-  function run(who){
+  function run(who, opts){
     if (window.BANNON_ENTRANCE === false) return;
     // only in the arena, and never in the middle of the world loop
     try{ if (window.CURRENT_ENV && window.CURRENT_ENV !== 'ARENA') return; }catch(e){}
@@ -57295,11 +57326,22 @@ window.__deriveVariant = async function(key){
     ST.runs++;
     F.forEach(function(f){ begin(f, 0); });               // lane 0 = the middle of the ramp
     active = { fs:F, t:0 };
+    // A SELECT-SCREEN PREVIEW is a showcase, not a match: no TAP TO SKIP chip over the menu, no
+    // "RING THE BELL" while you are still picking, and a real FIGHT press pre-empts it (see arm).
+    if (opts && opts.preview){ active.preview = true; active.quiet = true; }
+    // BANNON_ENTRANCE_SEQ walks men one at a time and rings ONE bell after the last; a per-man bell
+    // announced "RING THE BELL" while the second man was still behind the curtain.
+    if (who && who.__seqQuiet) active.quiet = true;
     if (typeof who === 'object' && who && who.__onDone) active.onDone = who.__onDone;
-    skipChip();
-    try{ document.addEventListener('pointerdown', onSkip, true); }catch(e){}
+    if (!active.preview){
+      skipChip();
+      try{ document.addEventListener('pointerdown', onSkip, true); }catch(e){}
+    }
     // hard ceiling: an entrance must never be able to hang the start of a match
-    setTimeout(function(){ if (active) finish('timeout'); }, 12000);
+    // TOKEN, not "anyone": the old timer finished WHATEVER walk was active 12s later -- i.e. it cut
+    // the SECOND man's entrance off part-way because the FIRST man's timer was still pending.
+    var _tok = active;
+    setTimeout(function(){ if (active && active === _tok) finish('timeout'); }, 12000);
   }
 
   // drive it off the real frame clock
@@ -57328,8 +57370,18 @@ window.__deriveVariant = async function(key){
     if (typeof window.startFight === 'function' && !window.startFight.__walkout){
       var orig = window.startFight;
       var w = function(){
+        // A PREVIEW WALK STILL RUNNING WHEN FIGHT IS PRESSED held the walkout's single `active` slot,
+        // so the director's first W.run() was refused and that man never walked (his 15s safety
+        // timer just expired) while the other waited invisible. End the preview, quietly, first.
+        try{ if (!window.__PREVIEW_BUILD && active && active.preview) finish('preempt'); }catch(e){}
         var r = orig.apply(this, arguments);
-        setTimeout(function(){ try{ run(); }catch(e){} }, 500);   // after fighters exist
+        // __PREVIEW_BUILD is only true DURING the call, so read it now, not in 500ms.
+        var _pv = !!window.__PREVIEW_BUILD;
+        setTimeout(function(){ try{
+          if (!_pv && window.BANNON_ENTRANCE_SEQ && window.BANNON_ENTRANCE_SEQ.stats
+              && window.BANNON_ENTRANCE_SEQ.stats().running) return;   // the director owns the real match
+          run(null, _pv ? { preview:true } : null);
+        }catch(e){} }, 500);   // after fighters exist
         return r;
       };
       w.__walkout = true;
@@ -58747,7 +58799,9 @@ window.__deriveVariant = async function(key){
 
   function entering(){
     var fs = fighters_(), out = [];
-    for (var i = 0; i < fs.length; i++) if (fs[i] && fs[i]._entering) out.push(fs[i]);
+    // a man HELD behind the curtain (BANNON_ENTRANCE_SEQ hold) carries _entering only for the ring
+    // boundary exemption; he is not making an entrance, so the camera and FX beats skip him.
+    for (var i = 0; i < fs.length; i++) if (fs[i] && fs[i]._entering && !fs[i].__seqHold) out.push(fs[i]);
     return out;
   }
 
@@ -60283,21 +60337,42 @@ window.__deriveVariant = async function(key){
       if (!W || typeof W.run !== 'function'){ setTimeout(function(){ end('nowalkout'); }, 1200); return; }
       try{
         f.__onDone = end;
+        f.__seqQuiet = true;                       // one bell, after the last man (see WALKOUT.run)
         W.run(f);
         f.__onDone = null;
+        f.__seqQuiet = null;
+        // run() can refuse (another walk holds the slot). Then nothing will ever call end() except
+        // the 15s timer, and the match stalls on a man who never walked. Move on now instead.
+        if (!f._entering){ end('norun'); return; }
       }catch(e){ end('error'); return; }
       // A WALK THAT NEVER ENDS MUST NOT HOLD THE MATCH. The walkout has its own 12s ceiling; this
       // is the belt on top of it, because a bell that never rings is unrecoverable for the player.
-      setTimeout(function(){ try{ if (W.active && W.active()) W.skip(); }catch(e){} end('timeout'); }, 15000);
+      // only skip if THIS man is still walking -- the old belt skipped whoever was active 15s later,
+      // which was the next man's entrance.
+      setTimeout(function(){ try{ if (!done && f._entering && W.active && W.active()) W.skip(); }catch(e){} end('timeout'); }, 15000);
     });
   }
 
   function hold(f, on){
     // The man who has not walked yet waits behind the curtain instead of standing in the ring.
     try{
-      if (on){ f.__seqHold = { x:f.x, z:f.z }; f.x = 0; f.z = (window.BANNON_WALKOUT && window.BANNON_WALKOUT.stageZ) ? window.BANNON_WALKOUT.stageZ() : -9; }
-      else if (f.__seqHold){ f.x = f.__seqHold.x; f.z = f.__seqHold.z; f.__seqHold = null; }
+      // BEHIND the curtain, and OUT of the ring's rules. He used to be parked at the stage while
+      // still zone RING: updateZone's ring clamp and the ropes dragged him to the near ropes
+      // (measured z -10.7 -> -2.09 within a second), invisible, right in the walking man's path.
+      // Zone FLOOR + _entering (the same exemption the walker uses) keeps him where he is put,
+      // and 2.5 m behind the stage deck so the walker does not spawn inside him either.
+      if (on){ if (!f.__seqHold){ f.__seqHold = { x:f.x, z:f.z, zone:f.zone, zoneY:f.zoneY, ent:!!f._entering }; }
+               f.x = 0; f.z = ((window.BANNON_WALKOUT && window.BANNON_WALKOUT.stageZ) ? window.BANNON_WALKOUT.stageZ() : -9) - 2.5;
+               f.zone = 'FLOOR'; f.zoneY = (window.ZONE_Y && window.ZONE_Y.FLOOR != null) ? window.ZONE_Y.FLOOR : -0.85;
+               f._entering = true; }
+      else if (f.__seqHold){ var H0 = f.__seqHold; f.x = H0.x; f.z = H0.z;
+               if (H0.zone){ f.zone = H0.zone; f.zoneY = H0.zoneY; } f._entering = H0.ent; f.__seqHold = null; }
+      // remember the procedural segments' visibility BEFORE hiding them, and give it BACK on release.
+      // The hide line below only ever hid them, so a man whose GLB had not bound yet came out of the
+      // hold with no body at all.
+      if (on && f.seg && !f.__seqSegVis){ f.__seqSegVis = {}; for (var k1 in f.seg){ if (f.seg[k1]) f.__seqSegVis[k1] = !!f.seg[k1].visible; } }
       if (f.seg) for (var k in f.seg){ if (f.seg[k]) f.seg[k].visible = !on ? f.seg[k].visible : false; }
+      if (!on && f.__seqSegVis){ for (var k2 in f.__seqSegVis){ try{ if (f.seg && f.seg[k2]) f.seg[k2].visible = f.__seqSegVis[k2]; }catch(e3){} } f.__seqSegVis = null; }
       if (f.model) f.model.visible = !on;
     }catch(e){}
   }
@@ -60318,7 +60393,10 @@ window.__deriveVariant = async function(key){
       for (var i = 0; i < seq.length; i++){
         if (window.__SEQ_SKIP_ALL) break;
         var f = seq[i];
-        seq.forEach(function(o){ if (o !== f) hold(o, true); });   // everyone else waits
+        // ONLY THE MEN STILL TO COME wait behind the curtain. Was: `if (o !== f) hold(o, true)`,
+        // which also pulled the man who had ALREADY walked back out of the ring and hid him -- the
+        // opposite of 2K, where the first entrant waits in the ring, visible, for the second.
+        seq.forEach(function(o, j){ if (j > i) hold(o, true); });
         hold(f, false);
         await walkOne(f);
       }
