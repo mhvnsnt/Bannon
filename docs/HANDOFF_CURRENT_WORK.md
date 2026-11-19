@@ -48,3 +48,10 @@ Running log so other agents can pick up. Append your own section; do not rewrite
 1. Merge the three workstream branches into muse/web-upgrade when they report.
 2. Spawn FRONTEND (HUD2K wiring, upgraded-defaults UI, legacy options, performance pass), then HOSTING (Oracle VM deploy + phone-sized play test).
 3. Deliver the playable link to Mars; main merge follows his confirmation.
+
+## Web-game upgrade: ropes + ring merged (2026-11-19)
+
+- Merged `muse/web-upgrade-ropes` into `muse/web-upgrade` (eacd062c → e7a728f3, 7 files, +1649, 0 deletions, gitleaks clean).
+- Ropes are real Rapier physics objects now (brick `BANNON_ROPES_RAPIER` in both engine files, 12 ropes / 108 bodies, 10/10 headless tests in `tools/harness/rope_rapier_truth.cjs`). Real ring GLB `assets/ring/bannon_ring.glb` is the default; procedural ring is a selectable option ("Classic procedural ring"). Arena creator gained a Ring Model row, a real-rope-physics toggle, and Ring Parts drop-in slots. Detail: `docs/handoff/web-upgrade-ropes.md`.
+- NOT yet browser-verified: live check must assert `BANNON_RING_GLB.info().status === 'glb'` and `BANNON_ROPES_RAPIER.status().built === true` after the bell.
+- Open: no baked BANNON logo on the mat; no octagon GLB yet; 2K ring/arena pieces pending the full-pull lane (slots ready). Models + physics-moves workstreams still running; frontend + hosting follow.
