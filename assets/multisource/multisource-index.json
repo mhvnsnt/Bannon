@@ -1,7 +1,8 @@
 {
  "meta": {
   "title": "Multi-source models + movesets + parts per wrestler — Hidden 25 (No Mercy)",
-  "version": "1.0",
+  "version": "1.1",
+  "corrections": "2026-11-19 verify-and-complete (W1): VPW2 binaries + toki1.json landed (western-heart muse/jp-sourcing 9a653e5b); 2K19 extraction is 1,673 files; Fire Pro is owned on Steam; 2K25/2K26/AEW/2K20 must NOT be bought on Steam - source from anywhere.",
   "date": "2026-11-19",
   "lane": "Lane F (Grok-declined-items coordinator)",
   "branch": "Bannon muse/owner-multisource",
@@ -25,7 +26,7 @@
   },
   "repos": {
    "western-heart main": "No Mercy movesets/params, 2K19 batch 1, WMXIX teardown, PAC toolchain (tools/wwe/).",
-   "western-heart muse/jp-sourcing": "VPW2 full extraction (text live; binaries pending git+PAT).",
+   "western-heart muse/jp-sourcing": "VPW2 full extraction (text + binaries live, 28,321 files; head 9a653e5b).",
    "western-heart muse/koc2": "KoC2 teardown + parsed data (binaries in lane workdir only).",
    "Bannon muse/owner-jp-sourcing": "VPW2 moveset-layer spec + Hidden 25 record.",
    "Bannon muse/owner-koc2": "KoC2 roster/moveset-slots/systems JSONs.",
@@ -33,7 +34,7 @@
    "Bannon muse/owner-2k-unreal": "UE 175-move DataTable + 108 slots + 2K19 CAW parts (generic).",
    "game-reverse-engineering main": "Fire Pro Wrestling World C# decompile (edit-data format)."
   },
-  "key_finding": "Mars's hunch was half right: we have MORE movesets than No Mercy alone (VPW2 raw movesets for 23/25), but NO per-wrestler 2K movesets exist yet for any of the 25 — the 2K work is a generic move library + editor slots. The newest per-wrestler movesets available anywhere are 2K19/2K25/2K26 for Big Show and Vader only, and those are Steam-gated extractions still to do."
+  "key_finding": "Mars's hunch was half right: we have MORE movesets than No Mercy alone (VPW2 raw movesets for 23/25), but NO per-wrestler 2K movesets exist yet for any of the 25 — the 2K work is a generic move library + editor slots. The newest per-wrestler movesets available anywhere are 2K19/2K25/2K26 for Big Show and Vader only, 2K19 is owned on Steam (app 817130); 2K25/2K26 are NOT to be bought on Steam - source the installs from modding communities / repacks / file-sharing, anywhere."
  },
  "games": {
   "no_mercy": {
@@ -387,6 +388,7 @@
    "year": 2026,
    "developer": "Visual Concepts",
    "engine": "2K",
+   "steam_appid": 3717070,
    "wrestlers_present_count": 1,
    "wrestlers_present": [
     "Vader"
@@ -541,11 +543,11 @@
   {
    "name": "VPW2 animation bank + feel data (shared by all wrestlers)",
    "path": "western-heart muse/jp-sourcing: teardown/virtual-pro-wrestling-2/animations/ (6,291 clips) + moveset/move_anim_map.json (4,813 move anims) + moveset/move_damage.json (2,302 records) + moveset/reversals.json",
-   "note": "toki1.json (per-move timing, 5.0 MB) did NOT land in the text pushes — pending git+PAT. The anim bank + damage tables are the shared move data any wrestler's moveset points at."
+   "note": "toki1.json (per-move timing, 5.0 MB) is live in-repo (western-heart muse/jp-sourcing, commit 9a653e5b). The anim bank + damage tables are the shared move data any wrestler's moveset points at."
   },
   {
    "name": "2K19 CAW parts (generic pool)",
-   "path": "western-heart main: teardown/wwe2k19/extracted/edit/ (1,678 files) + Bannon muse/owner-2k-unreal: DT_BannonCreationParts_2K19.json (45 entries, DecodeStatus Undecoded)",
+   "path": "western-heart main: teardown/wwe2k19/extracted/edit/ (1,673 files) + Bannon muse/owner-2k-unreal: DT_BannonCreationParts_2K19.json (45 entries, DecodeStatus Undecoded)",
    "note": "Parts exist as data (CNPC/YOBJ); not decoded to meshes yet."
   },
   {
@@ -616,7 +618,7 @@
      "moveset": {
       "status": "in_repo_raw",
       "path": "western-heart/muse/jp-sourcing:teardown/virtual-pro-wrestling-2/moveset/params_moveset_manifest.json",
-      "note": "params fid 02C7, moveset fid 02C8 (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs live; raw .bin files pending git+PAT push; NO bit-packed parser exists yet, so the decoded move list is a gap.",
+      "note": "params fid 02C7, moveset fid 02C8 (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs + raw .bin files live in-repo (western-heart muse/jp-sourcing); NO bit-packed parser exists yet, so the decoded move list is a gap.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -951,7 +953,7 @@
      "moveset": {
       "status": "gap",
       "note": "Format available (FETCH-VERIFIED); per-wrestler edit files not pulled.",
-      "route": "Steam Workshop edits for this wrestler (Steam app 564230, $29.99; Workshop download needs the game owned on Steam) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
+      "route": "Steam Workshop edits for this wrestler (Steam app 564230 - Mars OWNS Fire Pro on Steam, so Workshop downloads are available) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -1374,7 +1376,7 @@
      "moveset": {
       "status": "gap",
       "note": "Format available (FETCH-VERIFIED); per-wrestler edit files not pulled.",
-      "route": "Steam Workshop edits for this wrestler (Steam app 564230, $29.99; Workshop download needs the game owned on Steam) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
+      "route": "Steam Workshop edits for this wrestler (Steam app 564230 - Mars OWNS Fire Pro on Steam, so Workshop downloads are available) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -1459,7 +1461,7 @@
      "moveset": {
       "status": "in_repo_raw",
       "path": "western-heart/muse/jp-sourcing:teardown/virtual-pro-wrestling-2/moveset/params_moveset_manifest.json",
-      "note": "params fid 0305, moveset fid 0306 (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs live; raw .bin files pending git+PAT push; NO bit-packed parser exists yet, so the decoded move list is a gap.",
+      "note": "params fid 0305, moveset fid 0306 (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs + raw .bin files live in-repo (western-heart muse/jp-sourcing); NO bit-packed parser exists yet, so the decoded move list is a gap.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -1797,7 +1799,7 @@
      "moveset": {
       "status": "gap",
       "note": "Format available (FETCH-VERIFIED); per-wrestler edit files not pulled.",
-      "route": "Steam Workshop edits for this wrestler (Steam app 564230, $29.99; Workshop download needs the game owned on Steam) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
+      "route": "Steam Workshop edits for this wrestler (Steam app 564230 - Mars OWNS Fire Pro on Steam, so Workshop downloads are available) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -1882,7 +1884,7 @@
      "moveset": {
       "status": "in_repo_raw",
       "path": "western-heart/muse/jp-sourcing:teardown/virtual-pro-wrestling-2/moveset/params_moveset_manifest.json",
-      "note": "params fid 02CB, moveset fid 02CC (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs live; raw .bin files pending git+PAT push; NO bit-packed parser exists yet, so the decoded move list is a gap.",
+      "note": "params fid 02CB, moveset fid 02CC (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs + raw .bin files live in-repo (western-heart muse/jp-sourcing); NO bit-packed parser exists yet, so the decoded move list is a gap.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -2210,7 +2212,7 @@
      "moveset": {
       "status": "gap",
       "note": "Format available (FETCH-VERIFIED); per-wrestler edit files not pulled.",
-      "route": "Steam Workshop edits for this wrestler (Steam app 564230, $29.99; Workshop download needs the game owned on Steam) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
+      "route": "Steam Workshop edits for this wrestler (Steam app 564230 - Mars OWNS Fire Pro on Steam, so Workshop downloads are available) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -2295,7 +2297,7 @@
      "moveset": {
       "status": "in_repo_raw",
       "path": "western-heart/muse/jp-sourcing:teardown/virtual-pro-wrestling-2/moveset/params_moveset_manifest.json",
-      "note": "params fid 0333, moveset fid 0334 (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs live; raw .bin files pending git+PAT push; NO bit-packed parser exists yet, so the decoded move list is a gap.",
+      "note": "params fid 0333, moveset fid 0334 (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs + raw .bin files live in-repo (western-heart muse/jp-sourcing); NO bit-packed parser exists yet, so the decoded move list is a gap.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -2652,7 +2654,7 @@
      "moveset": {
       "status": "gap",
       "note": "Format available (FETCH-VERIFIED); per-wrestler edit files not pulled.",
-      "route": "Steam Workshop edits for this wrestler (Steam app 564230, $29.99; Workshop download needs the game owned on Steam) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
+      "route": "Steam Workshop edits for this wrestler (Steam app 564230 - Mars OWNS Fire Pro on Steam, so Workshop downloads are available) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -2737,7 +2739,7 @@
      "moveset": {
       "status": "in_repo_raw",
       "path": "western-heart/muse/jp-sourcing:teardown/virtual-pro-wrestling-2/moveset/params_moveset_manifest.json",
-      "note": "params fid 0331, moveset fid 0332 (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs live; raw .bin files pending git+PAT push; NO bit-packed parser exists yet, so the decoded move list is a gap.",
+      "note": "params fid 0331, moveset fid 0332 (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs + raw .bin files live in-repo (western-heart muse/jp-sourcing); NO bit-packed parser exists yet, so the decoded move list is a gap.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -3087,7 +3089,7 @@
      "moveset": {
       "status": "gap",
       "note": "Format available (FETCH-VERIFIED); per-wrestler edit files not pulled.",
-      "route": "Steam Workshop edits for this wrestler (Steam app 564230, $29.99; Workshop download needs the game owned on Steam) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
+      "route": "Steam Workshop edits for this wrestler (Steam app 564230 - Mars OWNS Fire Pro on Steam, so Workshop downloads are available) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -3394,7 +3396,7 @@
      "parts": {
       "status": "partial",
       "path": "western-heart/main:teardown/wwe2k19/extracted/edit/ + Bannon muse/owner-2k-unreal DT_BannonCreationParts_2K19.json",
-      "note": "Generic 2K19 CAW part library IS in the repos (45-entry DataTable + 1,678 extracted files: edit/body, edit/ch, edit/head, edit/fullbody_type). Not per-wrestler — shared pool usable for any wrestler's custom version.",
+      "note": "Generic 2K19 CAW part library IS in the repos (45-entry DataTable + 1,673 extracted files: edit/body, edit/ch, edit/head, edit/fullbody_type). Not per-wrestler — shared pool usable for any wrestler's custom version.",
       "evidence": "FETCH-VERIFIED"
      }
     },
@@ -3403,7 +3405,7 @@
      "evidence": "SEARCH-VERIFIED",
      "model": {
       "status": "gap",
-      "route": "Steam app 1015500. No 2K20 extraction exists; PAC toolchain may transfer (same engine generation). NOTE: no price in the Steam API response as of 2026-11-19 — the game may be delisted; verify before planning a purchase.",
+      "route": "Steam app 1015500. No 2K20 extraction exists; PAC toolchain may transfer (same engine generation). NOTE: no price in the Steam API response as of 2026-11-19 — the game may be delisted; source from anywhere, do not buy.",
       "evidence": "FETCH-VERIFIED"
      },
      "moveset": {
@@ -3479,7 +3481,7 @@
      "note": "Playable as Paul Wight (hidden unlockable character).",
      "model": {
       "status": "gap",
-      "route": "Steam app 1913210. STEAM-GATED: needs the Steam download on the Oracle VM (Mars's Steam login + Guard code). No extraction exists yet.",
+      "route": "Steam app 1913210 - do NOT buy on Steam. Source the install from modding communities / repacks / file-sharing, anywhere (Mars's rule 2026-11-19). No extraction exists yet.",
       "evidence": "FETCH-VERIFIED"
      },
      "moveset": {
@@ -3506,7 +3508,7 @@
      "moveset": {
       "status": "gap",
       "note": "Format available (FETCH-VERIFIED); per-wrestler edit files not pulled.",
-      "route": "Steam Workshop edits for this wrestler (Steam app 564230, $29.99; Workshop download needs the game owned on Steam) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
+      "route": "Steam Workshop edits for this wrestler (Steam app 564230 - Mars OWNS Fire Pro on Steam, so Workshop downloads are available) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -3591,7 +3593,7 @@
      "moveset": {
       "status": "in_repo_raw",
       "path": "western-heart/muse/jp-sourcing:teardown/virtual-pro-wrestling-2/moveset/params_moveset_manifest.json",
-      "note": "params fid 0283, moveset fid 0284 (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs live; raw .bin files pending git+PAT push; NO bit-packed parser exists yet, so the decoded move list is a gap.",
+      "note": "params fid 0283, moveset fid 0284 (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs + raw .bin files live in-repo (western-heart muse/jp-sourcing); NO bit-packed parser exists yet, so the decoded move list is a gap.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -3938,7 +3940,7 @@
      "moveset": {
       "status": "gap",
       "note": "Format available (FETCH-VERIFIED); per-wrestler edit files not pulled.",
-      "route": "Steam Workshop edits for this wrestler (Steam app 564230, $29.99; Workshop download needs the game owned on Steam) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
+      "route": "Steam Workshop edits for this wrestler (Steam app 564230 - Mars OWNS Fire Pro on Steam, so Workshop downloads are available) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -4023,7 +4025,7 @@
      "moveset": {
       "status": "in_repo_raw",
       "path": "western-heart/muse/jp-sourcing:teardown/virtual-pro-wrestling-2/moveset/params_moveset_manifest.json",
-      "note": "params fid 032F, moveset fid 0330 (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs live; raw .bin files pending git+PAT push; NO bit-packed parser exists yet, so the decoded move list is a gap.",
+      "note": "params fid 032F, moveset fid 0330 (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs + raw .bin files live in-repo (western-heart muse/jp-sourcing); NO bit-packed parser exists yet, so the decoded move list is a gap.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -4370,7 +4372,7 @@
      "moveset": {
       "status": "gap",
       "note": "Format available (FETCH-VERIFIED); per-wrestler edit files not pulled.",
-      "route": "Steam Workshop edits for this wrestler (Steam app 564230, $29.99; Workshop download needs the game owned on Steam) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
+      "route": "Steam Workshop edits for this wrestler (Steam app 564230 - Mars OWNS Fire Pro on Steam, so Workshop downloads are available) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -4455,7 +4457,7 @@
      "moveset": {
       "status": "in_repo_raw",
       "path": "western-heart/muse/jp-sourcing:teardown/virtual-pro-wrestling-2/moveset/params_moveset_manifest.json",
-      "note": "params fid 0291, moveset fid 0292 (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs live; raw .bin files pending git+PAT push; NO bit-packed parser exists yet, so the decoded move list is a gap.",
+      "note": "params fid 0291, moveset fid 0292 (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs + raw .bin files live in-repo (western-heart muse/jp-sourcing); NO bit-packed parser exists yet, so the decoded move list is a gap.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -4783,7 +4785,7 @@
      "moveset": {
       "status": "gap",
       "note": "Format available (FETCH-VERIFIED); per-wrestler edit files not pulled.",
-      "route": "Steam Workshop edits for this wrestler (Steam app 564230, $29.99; Workshop download needs the game owned on Steam) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
+      "route": "Steam Workshop edits for this wrestler (Steam app 564230 - Mars OWNS Fire Pro on Steam, so Workshop downloads are available) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -4868,7 +4870,7 @@
      "moveset": {
       "status": "in_repo_raw",
       "path": "western-heart/muse/jp-sourcing:teardown/virtual-pro-wrestling-2/moveset/params_moveset_manifest.json",
-      "note": "params fid 0339, moveset fid 033A (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs live; raw .bin files pending git+PAT push; NO bit-packed parser exists yet, so the decoded move list is a gap.",
+      "note": "params fid 0339, moveset fid 033A (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs + raw .bin files live in-repo (western-heart muse/jp-sourcing); NO bit-packed parser exists yet, so the decoded move list is a gap.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -5110,7 +5112,7 @@
      "parts": {
       "status": "partial",
       "path": "western-heart/main:teardown/wwe2k19/extracted/edit/ + Bannon muse/owner-2k-unreal DT_BannonCreationParts_2K19.json",
-      "note": "Generic 2K19 CAW part library IS in the repos (45-entry DataTable + 1,678 extracted files: edit/body, edit/ch, edit/head, edit/fullbody_type). Not per-wrestler — shared pool usable for any wrestler's custom version.",
+      "note": "Generic 2K19 CAW part library IS in the repos (45-entry DataTable + 1,673 extracted files: edit/body, edit/ch, edit/head, edit/fullbody_type). Not per-wrestler — shared pool usable for any wrestler's custom version.",
       "evidence": "FETCH-VERIFIED"
      }
     },
@@ -5137,7 +5139,7 @@
      "model": {
       "status": "gap",
       "note": "Newest available model+moveset for this wrestler; not extracted.",
-      "route": "Steam app 2878960 ($59.99). STEAM-GATED: needs a Steam purchase + download on the Oracle VM. Do NOT buy without Mars's word. Mars owns 2K26 on Xbox only — the Xbox copy cannot be extracted.",
+      "route": "Steam app 2878960 ($59.99) - do NOT buy on Steam. Source the install from modding communities / repacks / file-sharing, anywhere (Mars's rule 2026-11-19). Mars owns 2K26 on Xbox only - the Xbox copy cannot be extracted.",
       "evidence": "FETCH-VERIFIED"
      },
      "moveset": {
@@ -5157,7 +5159,7 @@
      "model": {
       "status": "gap",
       "note": "Newest available model+moveset for this wrestler; not extracted.",
-      "route": "Steam app not verified this run (price not checked — Mars owns the Xbox copy, not Steam). STEAM-GATED: needs a Steam purchase + download on the Oracle VM. Do NOT buy without Mars's word. Mars owns 2K26 on Xbox only — the Xbox copy cannot be extracted.",
+      "route": "Steam app 3717070 ($69.99) - do NOT buy on Steam. Source the install from modding communities / repacks / file-sharing, anywhere (Mars's rule 2026-11-19). Mars owns the Xbox copy only - the Xbox copy cannot be extracted.",
       "evidence": "FETCH-VERIFIED"
      },
      "moveset": {
@@ -5218,7 +5220,7 @@
      "moveset": {
       "status": "gap",
       "note": "Format available (FETCH-VERIFIED); per-wrestler edit files not pulled.",
-      "route": "Steam Workshop edits for this wrestler (Steam app 564230, $29.99; Workshop download needs the game owned on Steam) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
+      "route": "Steam Workshop edits for this wrestler (Steam app 564230 - Mars OWNS Fire Pro on Steam, so Workshop downloads are available) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -5303,7 +5305,7 @@
      "moveset": {
       "status": "in_repo_raw",
       "path": "western-heart/muse/jp-sourcing:teardown/virtual-pro-wrestling-2/moveset/params_moveset_manifest.json",
-      "note": "params fid 02DF, moveset fid 02E0 (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs live; raw .bin files pending git+PAT push; NO bit-packed parser exists yet, so the decoded move list is a gap.",
+      "note": "params fid 02DF, moveset fid 02E0 (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs + raw .bin files live in-repo (western-heart muse/jp-sourcing); NO bit-packed parser exists yet, so the decoded move list is a gap.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -5653,7 +5655,7 @@
      "moveset": {
       "status": "gap",
       "note": "Format available (FETCH-VERIFIED); per-wrestler edit files not pulled.",
-      "route": "Steam Workshop edits for this wrestler (Steam app 564230, $29.99; Workshop download needs the game owned on Steam) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
+      "route": "Steam Workshop edits for this wrestler (Steam app 564230 - Mars OWNS Fire Pro on Steam, so Workshop downloads are available) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -5738,7 +5740,7 @@
      "moveset": {
       "status": "in_repo_raw",
       "path": "western-heart/muse/jp-sourcing:teardown/virtual-pro-wrestling-2/moveset/params_moveset_manifest.json",
-      "note": "params fid 02ED, moveset fid 02EE (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs live; raw .bin files pending git+PAT push; NO bit-packed parser exists yet, so the decoded move list is a gap.",
+      "note": "params fid 02ED, moveset fid 02EE (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs + raw .bin files live in-repo (western-heart muse/jp-sourcing); NO bit-packed parser exists yet, so the decoded move list is a gap.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -6090,7 +6092,7 @@
      "moveset": {
       "status": "gap",
       "note": "Format available (FETCH-VERIFIED); per-wrestler edit files not pulled.",
-      "route": "Steam Workshop edits for this wrestler (Steam app 564230, $29.99; Workshop download needs the game owned on Steam) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
+      "route": "Steam Workshop edits for this wrestler (Steam app 564230 - Mars OWNS Fire Pro on Steam, so Workshop downloads are available) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -6175,7 +6177,7 @@
      "moveset": {
       "status": "in_repo_raw",
       "path": "western-heart/muse/jp-sourcing:teardown/virtual-pro-wrestling-2/moveset/params_moveset_manifest.json",
-      "note": "params fid 02E1, moveset fid 02E2 (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs live; raw .bin files pending git+PAT push; NO bit-packed parser exists yet, so the decoded move list is a gap.",
+      "note": "params fid 02E1, moveset fid 02E2 (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs + raw .bin files live in-repo (western-heart muse/jp-sourcing); NO bit-packed parser exists yet, so the decoded move list is a gap.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -6530,7 +6532,7 @@
      "moveset": {
       "status": "gap",
       "note": "Format available (FETCH-VERIFIED); per-wrestler edit files not pulled.",
-      "route": "Steam Workshop edits for this wrestler (Steam app 564230, $29.99; Workshop download needs the game owned on Steam) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
+      "route": "Steam Workshop edits for this wrestler (Steam app 564230 - Mars OWNS Fire Pro on Steam, so Workshop downloads are available) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -6615,7 +6617,7 @@
      "moveset": {
       "status": "in_repo_raw",
       "path": "western-heart/muse/jp-sourcing:teardown/virtual-pro-wrestling-2/moveset/params_moveset_manifest.json",
-      "note": "params fid 02D5, moveset fid 02D6 (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs live; raw .bin files pending git+PAT push; NO bit-packed parser exists yet, so the decoded move list is a gap.",
+      "note": "params fid 02D5, moveset fid 02D6 (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs + raw .bin files live in-repo (western-heart muse/jp-sourcing); NO bit-packed parser exists yet, so the decoded move list is a gap.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -6963,7 +6965,7 @@
      "moveset": {
       "status": "gap",
       "note": "Format available (FETCH-VERIFIED); per-wrestler edit files not pulled.",
-      "route": "Steam Workshop edits for this wrestler (Steam app 564230, $29.99; Workshop download needs the game owned on Steam) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
+      "route": "Steam Workshop edits for this wrestler (Steam app 564230 - Mars OWNS Fire Pro on Steam, so Workshop downloads are available) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -7048,7 +7050,7 @@
      "moveset": {
       "status": "in_repo_raw",
       "path": "western-heart/muse/jp-sourcing:teardown/virtual-pro-wrestling-2/moveset/params_moveset_manifest.json",
-      "note": "params fid 033F, moveset fid 0340 (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs live; raw .bin files pending git+PAT push; NO bit-packed parser exists yet, so the decoded move list is a gap.",
+      "note": "params fid 033F, moveset fid 0340 (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs + raw .bin files live in-repo (western-heart muse/jp-sourcing); NO bit-packed parser exists yet, so the decoded move list is a gap.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -7388,7 +7390,7 @@
      "moveset": {
       "status": "gap",
       "note": "Format available (FETCH-VERIFIED); per-wrestler edit files not pulled.",
-      "route": "Steam Workshop edits for this wrestler (Steam app 564230, $29.99; Workshop download needs the game owned on Steam) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
+      "route": "Steam Workshop edits for this wrestler (Steam app 564230 - Mars OWNS Fire Pro on Steam, so Workshop downloads are available) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -7473,7 +7475,7 @@
      "moveset": {
       "status": "in_repo_raw",
       "path": "western-heart/muse/jp-sourcing:teardown/virtual-pro-wrestling-2/moveset/params_moveset_manifest.json",
-      "note": "params fid 0295, moveset fid 0296 (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs live; raw .bin files pending git+PAT push; NO bit-packed parser exists yet, so the decoded move list is a gap.",
+      "note": "params fid 0295, moveset fid 0296 (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs + raw .bin files live in-repo (western-heart muse/jp-sourcing); NO bit-packed parser exists yet, so the decoded move list is a gap.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -7825,7 +7827,7 @@
      "moveset": {
       "status": "gap",
       "note": "Format available (FETCH-VERIFIED); per-wrestler edit files not pulled.",
-      "route": "Steam Workshop edits for this wrestler (Steam app 564230, $29.99; Workshop download needs the game owned on Steam) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
+      "route": "Steam Workshop edits for this wrestler (Steam app 564230 - Mars OWNS Fire Pro on Steam, so Workshop downloads are available) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -7910,7 +7912,7 @@
      "moveset": {
       "status": "in_repo_raw",
       "path": "western-heart/muse/jp-sourcing:teardown/virtual-pro-wrestling-2/moveset/params_moveset_manifest.json",
-      "note": "params fid 02B9, moveset fid 02BA (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs live; raw .bin files pending git+PAT push; NO bit-packed parser exists yet, so the decoded move list is a gap.",
+      "note": "params fid 02B9, moveset fid 02BA (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs + raw .bin files live in-repo (western-heart muse/jp-sourcing); NO bit-packed parser exists yet, so the decoded move list is a gap.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -8267,7 +8269,7 @@
      "moveset": {
       "status": "gap",
       "note": "Format available (FETCH-VERIFIED); per-wrestler edit files not pulled.",
-      "route": "Steam Workshop edits for this wrestler (Steam app 564230, $29.99; Workshop download needs the game owned on Steam) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
+      "route": "Steam Workshop edits for this wrestler (Steam app 564230 - Mars OWNS Fire Pro on Steam, so Workshop downloads are available) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -8352,7 +8354,7 @@
      "moveset": {
       "status": "in_repo_raw",
       "path": "western-heart/muse/jp-sourcing:teardown/virtual-pro-wrestling-2/moveset/params_moveset_manifest.json",
-      "note": "params fid 02E7, moveset fid 02E8 (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs live; raw .bin files pending git+PAT push; NO bit-packed parser exists yet, so the decoded move list is a gap.",
+      "note": "params fid 02E7, moveset fid 02E8 (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs + raw .bin files live in-repo (western-heart muse/jp-sourcing); NO bit-packed parser exists yet, so the decoded move list is a gap.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -8685,7 +8687,7 @@
      "moveset": {
       "status": "gap",
       "note": "Format available (FETCH-VERIFIED); per-wrestler edit files not pulled.",
-      "route": "Steam Workshop edits for this wrestler (Steam app 564230, $29.99; Workshop download needs the game owned on Steam) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
+      "route": "Steam Workshop edits for this wrestler (Steam app 564230 - Mars OWNS Fire Pro on Steam, so Workshop downloads are available) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -8770,7 +8772,7 @@
      "moveset": {
       "status": "in_repo_raw",
       "path": "western-heart/muse/jp-sourcing:teardown/virtual-pro-wrestling-2/moveset/params_moveset_manifest.json",
-      "note": "params fid 02D7, moveset fid 02D8 (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs live; raw .bin files pending git+PAT push; NO bit-packed parser exists yet, so the decoded move list is a gap.",
+      "note": "params fid 02D7, moveset fid 02D8 (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs + raw .bin files live in-repo (western-heart muse/jp-sourcing); NO bit-packed parser exists yet, so the decoded move list is a gap.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -9120,7 +9122,7 @@
      "moveset": {
       "status": "gap",
       "note": "Format available (FETCH-VERIFIED); per-wrestler edit files not pulled.",
-      "route": "Steam Workshop edits for this wrestler (Steam app 564230, $29.99; Workshop download needs the game owned on Steam) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
+      "route": "Steam Workshop edits for this wrestler (Steam app 564230 - Mars OWNS Fire Pro on Steam, so Workshop downloads are available) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -9205,7 +9207,7 @@
      "moveset": {
       "status": "in_repo_raw",
       "path": "western-heart/muse/jp-sourcing:teardown/virtual-pro-wrestling-2/moveset/params_moveset_manifest.json",
-      "note": "params fid 02BB, moveset fid 02BC (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs live; raw .bin files pending git+PAT push; NO bit-packed parser exists yet, so the decoded move list is a gap.",
+      "note": "params fid 02BB, moveset fid 02BC (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs + raw .bin files live in-repo (western-heart muse/jp-sourcing); NO bit-packed parser exists yet, so the decoded move list is a gap.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -9538,7 +9540,7 @@
      "moveset": {
       "status": "gap",
       "note": "Format available (FETCH-VERIFIED); per-wrestler edit files not pulled.",
-      "route": "Steam Workshop edits for this wrestler (Steam app 564230, $29.99; Workshop download needs the game owned on Steam) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
+      "route": "Steam Workshop edits for this wrestler (Steam app 564230 - Mars OWNS Fire Pro on Steam, so Workshop downloads are available) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -9623,7 +9625,7 @@
      "moveset": {
       "status": "in_repo_raw",
       "path": "western-heart/muse/jp-sourcing:teardown/virtual-pro-wrestling-2/moveset/params_moveset_manifest.json",
-      "note": "params fid 02E9, moveset fid 02EA (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs live; raw .bin files pending git+PAT push; NO bit-packed parser exists yet, so the decoded move list is a gap.",
+      "note": "params fid 02E9, moveset fid 02EA (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs + raw .bin files live in-repo (western-heart muse/jp-sourcing); NO bit-packed parser exists yet, so the decoded move list is a gap.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -9951,7 +9953,7 @@
      "moveset": {
       "status": "gap",
       "note": "Format available (FETCH-VERIFIED); per-wrestler edit files not pulled.",
-      "route": "Steam Workshop edits for this wrestler (Steam app 564230, $29.99; Workshop download needs the game owned on Steam) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
+      "route": "Steam Workshop edits for this wrestler (Steam app 564230 - Mars OWNS Fire Pro on Steam, so Workshop downloads are available) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -10036,7 +10038,7 @@
      "moveset": {
       "status": "in_repo_raw",
       "path": "western-heart/muse/jp-sourcing:teardown/virtual-pro-wrestling-2/moveset/params_moveset_manifest.json",
-      "note": "params fid 0317, moveset fid 0318 (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs live; raw .bin files pending git+PAT push; NO bit-packed parser exists yet, so the decoded move list is a gap.",
+      "note": "params fid 0317, moveset fid 0318 (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs + raw .bin files live in-repo (western-heart muse/jp-sourcing); NO bit-packed parser exists yet, so the decoded move list is a gap.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -10369,7 +10371,7 @@
      "moveset": {
       "status": "gap",
       "note": "Format available (FETCH-VERIFIED); per-wrestler edit files not pulled.",
-      "route": "Steam Workshop edits for this wrestler (Steam app 564230, $29.99; Workshop download needs the game owned on Steam) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
+      "route": "Steam Workshop edits for this wrestler (Steam app 564230 - Mars OWNS Fire Pro on Steam, so Workshop downloads are available) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -10454,7 +10456,7 @@
      "moveset": {
       "status": "in_repo_raw",
       "path": "western-heart/muse/jp-sourcing:teardown/virtual-pro-wrestling-2/moveset/params_moveset_manifest.json",
-      "note": "params fid 0307, moveset fid 0308 (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs live; raw .bin files pending git+PAT push; NO bit-packed parser exists yet, so the decoded move list is a gap.",
+      "note": "params fid 0307, moveset fid 0308 (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs + raw .bin files live in-repo (western-heart muse/jp-sourcing); NO bit-packed parser exists yet, so the decoded move list is a gap.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -10799,7 +10801,7 @@
      "moveset": {
       "status": "gap",
       "note": "Format available (FETCH-VERIFIED); per-wrestler edit files not pulled.",
-      "route": "Steam Workshop edits for this wrestler (Steam app 564230, $29.99; Workshop download needs the game owned on Steam) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
+      "route": "Steam Workshop edits for this wrestler (Steam app 564230 - Mars OWNS Fire Pro on Steam, so Workshop downloads are available) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -10884,7 +10886,7 @@
      "moveset": {
       "status": "in_repo_raw",
       "path": "western-heart/muse/jp-sourcing:teardown/virtual-pro-wrestling-2/moveset/params_moveset_manifest.json",
-      "note": "params fid 028D, moveset fid 028E (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs live; raw .bin files pending git+PAT push; NO bit-packed parser exists yet, so the decoded move list is a gap.",
+      "note": "params fid 028D, moveset fid 028E (bit-packed, 176 B moveset / 30 B params). Manifest + JSONs + raw .bin files live in-repo (western-heart muse/jp-sourcing); NO bit-packed parser exists yet, so the decoded move list is a gap.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -11212,7 +11214,7 @@
      "moveset": {
       "status": "gap",
       "note": "Format available (FETCH-VERIFIED); per-wrestler edit files not pulled.",
-      "route": "Steam Workshop edits for this wrestler (Steam app 564230, $29.99; Workshop download needs the game owned on Steam) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
+      "route": "Steam Workshop edits for this wrestler (Steam app 564230 - Mars OWNS Fire Pro on Steam, so Workshop downloads are available) + decompile format: game-reverse-engineering/main teardown/firepro/decompiled/Assembly-CSharp/EditWrestlerData.cs + WrestlerParam.cs (moveset slots) + PadDataSerializer.cs.",
       "evidence": "FETCH-VERIFIED"
      },
      "parts": {
@@ -11276,7 +11278,7 @@
   "in_repo_breakdown": {
    "no_mercy_movesets": "25/25 (moveset+params, western-heart main)",
    "vpw2_models": "23/25 (face/neck/head OBJs verified; Raven + Big Show not in VPW2)",
-   "vpw2_movesets_raw": "23/25 (bit-packed files; manifest live, raw .bin pending git+PAT, no parser yet)",
+   "vpw2_movesets_raw": "23/25 (bit-packed files; manifest + raw .bin live in-repo, no parser yet)",
    "vpw2_parts": "23/25 (4 costume slots each + ring attire + masks)",
    "koc2_roster_presence": "14/25 (models+movesets+parts all gaps — .mdl + file 02010 RE open)",
    "per_wrestler_2k_movesets": "0/25 (generic library + slots only)"

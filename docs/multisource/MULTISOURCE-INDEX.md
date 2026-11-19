@@ -22,7 +22,8 @@ alone — VPW2 carries raw movesets for 23 of the 25. But **no per-wrestler 2K
 moveset exists yet for any of the 25**: the 2K work in the repos is a generic
 move library + editor slots, not filled-in movesets for these guys. The
 newest per-wrestler movesets available anywhere are 2K19 / 2K25 / 2K26 for
-Big Show and Vader only — and those are Steam-gated extractions still to do.
+Big Show and Vader only — 2K19 is owned on Steam (app 817130); 2K25/2K26
+are NOT to be bought on Steam, source the installs from anywhere.
 
 Counts (25 wrestlers, 22 games tracked, 141 confirmed appearances):
 
@@ -30,7 +31,7 @@ Counts (25 wrestlers, 22 games tracked, 141 confirmed appearances):
 |---|---|
 | No Mercy movesets (moveset + params, in repo) | 25/25 |
 | VPW2 models (head triple verified on disk, in repo) | 23/25 |
-| VPW2 movesets (raw bit-packed files; manifest in repo, raw files pending push, no parser yet) | 23/25 |
+| VPW2 movesets (raw bit-packed files; manifest + raw .bin files in repo, no parser yet) | 23/25 |
 | VPW2 parts (4 costume slots each + ring attire + masks, in repo) | 23/25 |
 | KoC2 roster presence (models + movesets + parts ALL gaps — .mdl + file 02010 RE open) | 14/25 |
 | Per-wrestler 2K movesets | 0/25 |
@@ -106,7 +107,7 @@ Notes on the table:
 | Game | Of the 25 | In the repos | Gap / route |
 |---|---|---|---|
 | No Mercy | 25 | Moveset + params for all 25 (western-heart main) | No model/parts exist in the game for them |
-| VPW2 | 23 | Head models (OBJ), costumes, masks; moveset manifest + JSONs | Raw moveset/params .bin pending git+PAT push; no bit-packed parser (decoded move lists); body-part selection table undocumented; toki1.json (5 MB) not yet live |
+| VPW2 | 23 | Head models (OBJ), costumes, masks; moveset manifest + JSONs + raw .bin files + toki1.json (all live in-repo) | No bit-packed parser (decoded move lists); body-part selection table undocumented |
 | KoC2 | 14 | Roster + slots + systems JSONs | .mdl geometry open; file 02010 moveset records open; binaries in lane workdir only |
 | Wrestle Kingdom 1 | 9 | Nothing | PS2 ISO + Yuke's teardown (new) |
 | Wrestle Kingdom 2 | 10 | Nothing | PS2 ISO + Yuke's teardown (new) |
@@ -116,16 +117,16 @@ Notes on the table:
 | All Star Pro Wrestling III | 0 confirmed | Nothing | Same; full roster check pending |
 | Giant Gram 2000 | 6 confirmed | Nothing | Dreamcast disc + Sega teardown (new) |
 | WWE 2K19 | 2 (Big Show, Vader) | CAW parts batch 1 + motion + PAC toolchain | More PAC batches (Steam 817130, owner license) |
-| WWE 2K20 | 1 (Big Show) | Nothing | Steam 1015500; may be delisted (no price in API) |
-| WWE 2K25 | 1 (Vader) | Nothing | Steam 2878960, $59.99 — needs Mars's word to buy |
-| WWE 2K26 | 1 (Vader) | Nothing | Steam PC version; Mars owns Xbox only — needs Mars's word |
+| WWE 2K20 | 1 (Big Show) | Nothing | Steam 1015500; may be delisted (no price in API) — source from anywhere, do not buy |
+| WWE 2K25 | 1 (Vader) | Nothing | Steam 2878960, $59.99 — do NOT buy on Steam; source the install from anywhere |
+| WWE 2K26 | 1 (Vader) | Nothing | Steam 3717070, $69.99; Mars owns Xbox only — do NOT buy on Steam; source the install from anywhere |
 | WrestleMania XIX | 1 (Big Show) | 127 OBJs + CAW catalog + 169-move library + .mpc index | Slot identity unmapped (needs Mars's eye); wrestler→motion assignment table not found |
-| AEW Fight Forever | 1 (Big Show) | Nothing | Steam 1913210 — needs Steam login/download |
+| AEW Fight Forever | 1 (Big Show) | Nothing | Steam 1913210 — do NOT buy on Steam; source the install from anywhere |
 | WCW/nWo Revenge | 1 (Raven) | Nothing | N64 ROM; AKI pipeline transfers |
 | ECW Hardcore Revolution | 1 (Raven) | Nothing | N64/PS/DC; Acclaim engine (new RE) |
 | SmackDown! Just Bring It | 1 (Raven) | Nothing | PS2 ISO; Yuke's engine (WMXIX knowledge may transfer) |
 | Road to WrestleMania | 1 (Raven) | Nothing | GBA ROM; 2D sprites only |
-| Fire Pro Wrestling World | 25 (Workshop) | Edit-data format (decompile) | Workshop edit files not pulled (Steam 564230, $29.99) |
+| Fire Pro Wrestling World | 25 (Workshop) | Edit-data format (decompile) | Workshop edit files not pulled (Mars owns FPWW on Steam, app 564230) |
 | Rumble Roses | 0 | — | All-female fictional cast; none of the 25 appear |
 
 ## Shared pools (not per-wrestler, usable by anyone)
@@ -135,8 +136,8 @@ Notes on the table:
   settings. The editor exists; per-wrestler 2K movesets are the gap.
 - **VPW2 animation bank + feel data** (western-heart `muse/jp-sourcing`):
   6,291 clips, move→anim map (4,813 move anims), move damage (2,302
-  records), reversals. Toki1 timing (5.0 MB) is pending the git+PAT push.
-- **2K19 CAW parts** (western-heart main + Lane A DataTable): 1,678 files,
+  records), reversals. Toki1 timing (5.0 MB) is live in-repo.
+- **2K19 CAW parts** (western-heart main + Lane A DataTable): 1,673 files,
   45 entries — generic pool, not decoded to meshes yet.
 - **WMXIX CAW parts + move library**: catalog + 169 moves + 170 clips.
 - **No Mercy animation bank**: 5,787 clips + 58-row move→AnimID map.
@@ -154,9 +155,10 @@ Notes on the table:
 - `docs/multisource/GAPS.md` — every gap with its route and blocker.
 
 Nothing was re-pulled that already exists in a repo — the index links to
-it instead. No binaries were pushed (push-files rejects them); the VPW2
-raw moveset/params binaries and toki1.json are flagged in GAPS.md for the
-git+PAT binary push.
+it instead. The VPW2 raw moveset/params binaries and toki1.json landed
+via the git+PAT binary push (western-heart `muse/jp-sourcing`
+`9a653e5b`, 23,306 files); the remaining blocker is the bit-packed
+parser, which still does not exist.
 
 ## Evidence labels
 

@@ -6,12 +6,12 @@ in the game, but the model / moveset / parts are NOT in any repo yet.
 
 ## Priority order (most wrestlers unlocked first)
 
-1. **VPW2 raw moveset/params binaries + toki1.json** — unlocks decoded
-   moveset work for 23 wrestlers. Route: git + PAT push to western-heart
-   `muse/jp-sourcing` (push-files rejects binaries). Blocked on: the
-   binary push run (coordinator's integration step); then the bit-packed
-   parser, which does not exist yet (VPWStudio has the BitPacking tables;
-   nobody has written the decoder).
+1. **VPW2 bit-packed moveset/params parser** — unlocks decoded
+   moveset work for 23 wrestlers. The raw binaries + toki1.json HAVE
+   landed (western-heart `muse/jp-sourcing` `9a653e5b`, 23,306 files),
+   so the push is done — what does not exist yet is the parser
+   (VPWStudio has the BitPacking tables; nobody has written the
+   decoder). Blocked on: the parser.
 2. **VPW2 body-part selection table** — unlocks full-body VPW2 models for
    23 wrestlers (heads are done). Route: game-code RE (the table lives in
    VPW2 code VPWStudio does not document). Blocked on: an RE pass.
@@ -52,15 +52,17 @@ in the game, but the model / moveset / parts are NOT in any repo yet.
     GD-ROM via archive.org + Sega teardown (new RE). Blocked on: a pull +
     teardown run.
 11. **Fire Pro Workshop edits** — movesets + appearance parts for all 25
-    (fan-made, not official). Route: Steam Workshop downloads (Steam app
-    564230, $29.99; Workshop needs the game owned on Steam) + the
-    decompiled edit format (EditWrestlerData / WrestlerParam /
-    PadDataSerializer in game-reverse-engineering). Blocked on: owning
-    FPWW on Steam + picking which community edits to pull (quality
-    varies; they are fan works, not the games' own data).
-12. **AEW Fight Forever** — Big Show (Paul Wight). Route: Steam app
-    1913210 download on the Oracle VM (Mars's Steam login + Guard code).
-    Blocked on: Steam access + ownership check.
+    (fan-made, not official). Route: Steam Workshop downloads (Mars
+    OWNS Fire Pro Wrestling World on Steam, app 564230, so Workshop
+    downloads are available) + the decompiled edit format
+    (EditWrestlerData / WrestlerParam / PadDataSerializer in
+    game-reverse-engineering). Blocked on: picking which community
+    edits to pull (quality varies; they are fan works, not the games'
+    own data).
+12. **AEW Fight Forever** — Big Show (Paul Wight). Route: source the
+    install from modding communities / repacks / file-sharing, anywhere
+    — do NOT buy on Steam (app 1913210, not owned). Blocked on: getting
+    the install + a Yuke's-engine extraction run.
 13. **ECW Hardcore Revolution / Just Bring It / Road to WrestleMania**
     — Raven's remaining games. Routes: N64/PS/DC via archive.org
     (Acclaim engine, new RE); PS2 ISO via archive.org (Yuke's engine);
@@ -68,15 +70,20 @@ in the game, but the model / moveset / parts are NOT in any repo yet.
     model). Blocked on: pull + teardown runs. Lowest priority — Raven's
     Revenge route (6) covers his model first.
 
-## Steam-gated (need Mars's word — do NOT buy anything)
+## Sourcing — do NOT buy anything on Steam; source from anywhere
 
-| Game | Wrestler | Steam app | Price / note |
+Mars's rule (2026-11-19): he owns hundreds of games on Xbox/disc and the
+files can't come off those, so get every game's files from wherever they
+can be gotten (modding communities, repacks, file-sharing, archive.org).
+Never treat a game as purchase-gated.
+
+| Game | Wrestler | Steam app | Note |
 |---|---|---|---|
-| WWE 2K25 | Vader | 2878960 | $59.99 (Steam API, 2026-11-19). Not owned. |
-| WWE 2K26 | Vader | not verified this run | Mars owns the Xbox copy only — Xbox cannot be extracted. Steam copy needed. |
-| WWE 2K20 | Big Show | 1015500 | No price in the Steam API response — may be delisted; verify before planning. |
-| AEW Fight Forever | Big Show | 1913210 | Ownership on Mars's Steam not confirmed. |
-| Fire Pro Wrestling World | all 25 (Workshop) | 564230 | $29.99. Workshop downloads need the game owned on Steam. |
+| WWE 2K25 | Vader | 2878960 | $59.99 on Steam — do NOT buy; source the install from anywhere. |
+| WWE 2K26 | Vader | 3717070 | $69.99 on Steam — do NOT buy; source the install from anywhere. Mars owns the Xbox copy only — Xbox cannot be extracted. |
+| WWE 2K20 | Big Show | 1015500 | No price in the Steam API response — may be delisted; source from anywhere, do not buy. |
+| AEW Fight Forever | Big Show | 1913210 | Not owned on Steam — do NOT buy; source the install from anywhere. |
+| Fire Pro Wrestling World | all 25 (Workshop) | 564230 | Mars OWNS it on Steam — Workshop downloads are available. |
 
 ## Open RE items (no route exists yet — research work)
 
