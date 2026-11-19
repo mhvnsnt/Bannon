@@ -55652,7 +55652,18 @@ window.__deriveVariant = async function(key){
     FALCON_ARROW_STANDING:    { label:'Falcon Arrow',           kind:'grapple',    cover:0.84 },
     FALCON_ARROW_GROUNDED:    { label:'Falcon Arrow (grounded)',kind:'grapple',    cover:0.78 },
     PUMPHANDLE_GERMAN_DOUBLE: { label:'Double Pumphandle German',kind:'grapple',   cover:0.38 },
-    FLYING_HEADBUTT:          { label:'Flying Headbutt',        kind:'dive',       cover:0.37 }
+    FLYING_HEADBUTT:          { label:'Flying Headbutt',        kind:'dive',       cover:0.37 },
+    // FBX WRESTLING MOVES (2026-11-19 full pull). Two-performer FBX from the
+    // wrestling-game repo, converted by tools/moves/fbx_wrestling_to_bannon.py.
+    // These are NOT owner captures: no cover fraction (that measures tracked
+    // frames in a capture) and no bodies field. The victim clip plays in step
+    // via PAIRS, same as the owner-captured pairs above.
+    WRESTLING_SUPLEX:         { label:'Suplex (FBX)',           kind:'grapple' },
+    WRESTLING_GERMAN_SUPLEX:  { label:'German Suplex (FBX)',    kind:'grapple' },
+    WRESTLING_BRAINBUSTER:    { label:'Brainbuster (FBX)',      kind:'grapple' },
+    WRESTLING_CHOKESLAM:      { label:'Chokeslam (FBX)',        kind:'grapple' },
+    WRESTLING_DDT:            { label:'DDT (FBX)',              kind:'grapple' },
+    WRESTLING_TOMBSTONE:      { label:'Tombstone Piledriver (FBX)', kind:'grapple' }
   };
   // attacker clip -> receiver clip. The victim plays his own capture, in step with the attacker.
   var PAIRS = {
@@ -55667,7 +55678,14 @@ window.__deriveVariant = async function(key){
     FALCON_ARROW_STANDING:    'FALCON_ARROW_STANDING__RECV',
     FALCON_ARROW_GROUNDED:    'FALCON_ARROW_GROUNDED__RECV',
     PUMPHANDLE_GERMAN_DOUBLE: 'PUMPHANDLE_GERMAN_DOUBLE__RECV',
-    FLYING_HEADBUTT:          'FLYING_HEADBUTT__RECV'
+    FLYING_HEADBUTT:          'FLYING_HEADBUTT__RECV',
+    // FBX wrestling moves (2026-11-19 full pull) — same __RECV convention.
+    WRESTLING_SUPLEX:         'WRESTLING_SUPLEX__RECV',
+    WRESTLING_GERMAN_SUPLEX:  'WRESTLING_GERMAN_SUPLEX__RECV',
+    WRESTLING_BRAINBUSTER:    'WRESTLING_BRAINBUSTER__RECV',
+    WRESTLING_CHOKESLAM:      'WRESTLING_CHOKESLAM__RECV',
+    WRESTLING_DDT:            'WRESTLING_DDT__RECV',
+    WRESTLING_TOMBSTONE:      'WRESTLING_TOMBSTONE__RECV'
   };
 
   function warmAll(){
