@@ -189,14 +189,20 @@ async function bootGame(opts){
   const chromiumPath = process.env.BANNON_CHROMIUM || (fs.existsSync('/opt/pw-browsers/chromium-1194/chrome-linux/chrome') ? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' : undefined);
   const browser = await chromium.launch({
     ...(chromiumPath ? { executablePath: chromiumPath } : {}),
-    args: ['--use-gl=swiftshader', '--no-sandbox', '--no-proxy-server', '--proxy-bypass-list=<-loopback>',
+    // WebGL via ANGLE + SwiftShader. The old '--use-gl=swiftshader' flag gives
+    // NO WebGL context on current Chromium (verified 2026-11-19: context
+    // creation fails, the game boots to a dead page); the ANGLE pair works.
+    args: ['--use-gl=angle', '--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--proxy-bypass-list=<-loopback>',
            '--autoplay-policy=no-user-gesture-required', '--disable-dev-shm-usage',
            '--js-flags=--max-old-space-size=2048']
   });
   const ctx = await browser.newContext({
     viewport: { width: vw, height: vh },
     deviceScaleFactor: parseInt(process.env.BANNON_DSF || '1', 10), hasTouch: true,
-    recordVideo: { dir: outDir, size: { width: vw, height: vh } }
+    // BANNON_NO_VIDEO=1: skip video recording (gate scripts that only need
+    // screenshots + telemetry; also avoids the ffmpeg browser dependency).
+    ...(process.env.BANNON_NO_VIDEO === '1' ? {} :
+        { recordVideo: { dir: outDir, size: { width: vw, height: vh } } })
   });
   const page = await ctx.newPage();
   const pageErrors = [];
