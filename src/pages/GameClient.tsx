@@ -1,5 +1,20 @@
 import { FederationManager } from '../lib/federationManager';
 import { useState, useRef, useEffect, useCallback } from 'react';
+// Frontend lane: HUD2K is wired to the engine's HUD bridge (BANNON_HUD
+// messages from the BANNON_FRONTEND brick), and the select screen runs on
+// the real roster — roster.json (59 fighters) enriched with the imported
+// model catalogue (model_sources) and the per-game moveset index.
+import { HUD2K, type HudState } from '../components/wwe2k/HUD2K';
+import rosterData from '../data/roster.json';
+import {
+  MODEL_SOURCES,
+  characterByKey,
+  gameLabel,
+  riggedModels,
+  staticModels,
+  type RosterCharacter,
+} from '../data/model_sources';
+import { movesetSourcesFor, defaultMovesetSource } from '../data/moveset_sources_index';
 import { 
   Play, Maximize, RotateCcw, ExternalLink, Activity, Shield, Crosshair, 
   AlertTriangle, Zap, Download, Upload, Image, Cpu, Check, AlertCircle, 
@@ -38,26 +53,306 @@ export const DEFAULT_ARENA_THEME: RealArenaThemeId = 'fire';
 // The arena payload synced to the engine when no custom arena has been
 // saved — the real Fire arena, so the game opens on a real arena instead
 // of whatever the engine's own fallback would build.
+// The upgraded ring + ropes are the default in every theme: the real ring
+// GLB (ringModel 'glb') with Rapier rope physics on. The engine's
+// BANNON_FRONTEND brick live-applies both from the SYNC_ARENA payload.
 export const REAL_ARENA_DEFAULTS: Record<RealArenaThemeId, Record<string, unknown>> = {
-  fire: { arenaName: 'Bannon Home Arena', templateId: 'fire', matTexture: 'canvas_dark', matColor: '#2c2420', barricadeStyle: 'steel_barrier', rampLength: 'extended_runway', titantronScale: 1.25, sideTronCount: 4, lightingRig: 'neon_grid', lightingColor: '#ff4500', lightingIntensity: 80, pyroLaunchers: true, ropeColor: '#ff4500', ringPostColors: ['#ff4500', '#ff4500', '#ff4500', '#ff4500'], soundtrack: 'bannon_theme_v2' },
-  cold: { arenaName: 'Cold', templateId: 'cold', matTexture: 'classic_blue', matColor: '#1e2830', barricadeStyle: 'steel_barrier', rampLength: 'standard', titantronScale: 1.1, sideTronCount: 4, lightingRig: 'concert_spotlights', lightingColor: '#00bbff', lightingIntensity: 75, pyroLaunchers: false, ropeColor: '#00bbff', ringPostColors: ['#00bbff', '#00bbff', '#00bbff', '#00bbff'], soundtrack: 'synth_noise' },
-  void: { arenaName: 'Void', templateId: 'void', matTexture: 'canvas_dark', matColor: '#0c0a18', barricadeStyle: 'steel_barrier', rampLength: 'extended_runway', titantronScale: 1.5, sideTronCount: 6, lightingRig: 'concert_spotlights', lightingColor: '#9966ff', lightingIntensity: 90, pyroLaunchers: true, ropeColor: '#9966ff', ringPostColors: ['#9966ff', '#9966ff', '#9966ff', '#9966ff'], soundtrack: 'bannon_theme_v2' },
+  fire: { arenaName: 'Bannon Home Arena', templateId: 'fire', matTexture: 'canvas_dark', matColor: '#2c2420', barricadeStyle: 'steel_barrier', rampLength: 'extended_runway', titantronScale: 1.25, sideTronCount: 4, lightingRig: 'neon_grid', lightingColor: '#ff4500', lightingIntensity: 80, pyroLaunchers: true, ropeColor: '#ff4500', ringPostColors: ['#ff4500', '#ff4500', '#ff4500', '#ff4500'], soundtrack: 'bannon_theme_v2', ringModel: 'glb', ropePhysics: true },
+  cold: { arenaName: 'Cold', templateId: 'cold', matTexture: 'classic_blue', matColor: '#1e2830', barricadeStyle: 'steel_barrier', rampLength: 'standard', titantronScale: 1.1, sideTronCount: 4, lightingRig: 'concert_spotlights', lightingColor: '#00bbff', lightingIntensity: 75, pyroLaunchers: false, ropeColor: '#00bbff', ringPostColors: ['#00bbff', '#00bbff', '#00bbff', '#00bbff'], soundtrack: 'synth_noise', ringModel: 'glb', ropePhysics: true },
+  void: { arenaName: 'Void', templateId: 'void', matTexture: 'canvas_dark', matColor: '#0c0a18', barricadeStyle: 'steel_barrier', rampLength: 'extended_runway', titantronScale: 1.5, sideTronCount: 6, lightingRig: 'concert_spotlights', lightingColor: '#9966ff', lightingIntensity: 90, pyroLaunchers: true, ropeColor: '#9966ff', ringPostColors: ['#9966ff', '#9966ff', '#9966ff', '#9966ff'], soundtrack: 'bannon_theme_v2', ringModel: 'glb', ropePhysics: true },
 };
 
+/** One roster.json entry — the fields the select screen reads. */
+interface RosterEntry {
+  id: string;
+  name: string;
+  bio?: string;
+  role?: string;
+  payback?: string;
+}
+
+/** A bridge fighter state: the HudState HUD2K renders, plus the engine's
+ *  name/key (the bridge sends them; HUD2K ignores the extras). */
+type LiveFighterState = HudState & { name?: string; key?: string };
+
+/** The full spawnable roster (59 fighters), roster.json order. */
+const FULL_ROSTER: RosterEntry[] = rosterData as unknown as RosterEntry[];
+
+/**
+ * Roster entries with NO engine moveset (verified by
+ * tools/harness/frontend_verify.cjs, which fails if the engine ever adds
+ * one — so this list cannot go stale silently). They have no model data
+ * and no MOVESET_DB entry, so the engine cannot spawn them; the select
+ * screen shows them honestly as "not in the engine yet" and Start Match
+ * refuses them. Everything else in roster.json is spawnable — including
+ * the 9 canon members the frontend lane backfilled into MOVESET_DB.
+ */
+const UNSPAWNABLE_IDS = new Set([
+  'cierra', 'marquis', 'nexus_prime', 'mdickie_legend',
+  'training_dummy', 'vince_m', 'brisk_cj', 'blue_p6',
+]);
+function isSpawnable(id: string): boolean {
+  return !UNSPAWNABLE_IDS.has(id);
+}
+
+/** A stable gradient per wrestler, from a hash of the id — no fake imagery. */
+function tileGradient(id: string): string {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  const a = h % 360;
+  const b = (a + 60) % 360;
+  return `linear-gradient(135deg, hsl(${a} 60% 32%), hsl(${b} 65% 18%))`;
+}
+
+/** Model catalogue entry for a roster id (uppercase engine key), if any. */
+function modelEntryFor(id: string): RosterCharacter | undefined {
+  return characterByKey(id.toUpperCase());
+}
+
+/** One selectable MODEL option: the stored pick value + its display label. */
+interface ModelOption { pick: string; label: string; }
+interface MovesetOption { pick: string; label: string; }
+
+/**
+ * MODEL options for a wrestler, mirroring the engine brick's modelsFor()
+ * exactly: Default first, then the other rigged source-game models, then
+ * the legacy default (labeled), then Retro (Procedural) last. Statics are
+ * never options — the card lists them greyed out instead.
+ */
+function modelOptionsFor(id: string): ModelOption[] {
+  const c = modelEntryFor(id);
+  const out: ModelOption[] = [];
+  if (!c) {
+    out.push({ pick: 'DEFAULT', label: 'Default' });
+  } else if (!c.default_model) {
+    // Theory: no rigged model exists yet — the default body is the shared
+    // archetype base. Say so, don't hide it.
+    out.push({ pick: 'DEFAULT', label: 'Default (base body — no rigged model yet)' });
+  } else {
+    const dm = c.model_sources.find((m) => m.glb === c.default_model);
+    out.push({
+      pick: 'DEFAULT',
+      label: dm ? `Default · ${gameLabel(dm.game)} · ${dm.attire}` : 'Default',
+    });
+  }
+  if (c) {
+    for (const m of riggedModels(c)) {
+      if (m.glb === c.default_model) continue;
+      out.push({ pick: m.glb, label: `${gameLabel(m.game)} · ${m.attire}` });
+    }
+    if (c.legacy_default?.glb) {
+      const ll = c.legacy_default.label.includes('Legacy')
+        ? c.legacy_default.label
+        : `${c.legacy_default.label} (Legacy)`;
+      out.push({ pick: c.legacy_default.glb, label: ll });
+    }
+  }
+  out.push({ pick: 'PROCEDURAL', label: 'Retro (Procedural)' });
+  return out;
+}
+
+/**
+ * MOVESET options for a wrestler, mirroring the engine brick's
+ * movesetsFor(): Default first (labeled with its source when known), then
+ * the other per-game sources, then Classic (procedural) last — but only
+ * for wrestlers WITH registry sources. A wrestler without one plays the
+ * roster default + procedural moves, so Classic would be a duplicate.
+ */
+function movesetOptionsFor(id: string): MovesetOption[] {
+  const srcs = movesetSourcesFor(id);
+  const def = defaultMovesetSource(id);
+  const out: MovesetOption[] = [
+    { pick: 'DEFAULT', label: def ? `Default · ${gameLabel(def)}` : 'Default' },
+  ];
+  for (const s of srcs) {
+    if (s.id === def) continue;
+    out.push({ pick: s.id, label: `${gameLabel(s.id)} · ${s.moves} moves` });
+  }
+  if (srcs.length > 0) out.push({ pick: 'CLASSIC', label: 'Classic (procedural)' });
+  return out;
+}
+
+/** One prev/next picker row (MODEL or MOVESET) on a select card. */
+function PickerRow(props: {
+  label: string;
+  options: { pick: string; label: string }[];
+  current: string;
+  onPick: (pick: string) => void;
+  accentClass: string;
+}) {
+  const { label, options, current, onPick, accentClass } = props;
+  const idx = Math.max(0, options.findIndex((o) => o.pick === current));
+  const cur = options[idx] ?? options[0];
+  const step = (d: number) => onPick(options[(idx + d + options.length) % options.length].pick);
+  return (
+    <div className="flex flex-col items-center gap-1 bg-black/60 backdrop-blur px-2 py-2 rounded-xl border border-neutral-800 w-full">
+      <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">{label}</span>
+      <div className="flex items-center gap-2 w-full">
+        <button type="button" onClick={() => step(-1)} className={`p-1 hover:bg-neutral-800 rounded transition-colors shrink-0 ${accentClass}`} aria-label={`Previous ${label}`}>
+          <ArrowLeft className="w-4 h-4" />
+        </button>
+        <span className="text-white font-bold text-xs text-center flex-1 leading-tight" title={cur.label}>
+          {cur.label}
+        </span>
+        <button type="button" onClick={() => step(1)} className={`p-1 hover:bg-neutral-800 rounded transition-colors shrink-0 ${accentClass}`} aria-label={`Next ${label}`}>
+          <ArrowRight className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** One side of the fighter select: gradient tile, canon identity, MODEL +
+ *  MOVESET pickers, and the roster strip. No fake imagery — the tile is an
+ *  initial-letter gradient; the real model shows in the engine. */
+function SelectCard(props: {
+  side: 'p1' | 'p2';
+  title: string;
+  entry: RosterEntry;
+  selectedIdx: number;
+  onSelect: (idx: number) => void;
+  modelPick: string;
+  movesetPick: string;
+  onModelPick: (pick: string) => void;
+  onMovesetPick: (pick: string) => void;
+}) {
+  const { side, title, entry, selectedIdx, onSelect, modelPick, movesetPick, onModelPick, onMovesetPick } = props;
+  const c = modelEntryFor(entry.id);
+  const displayName = c?.canon_name ?? entry.name;
+  const bio = (c?.bio ?? entry.bio ?? '').trim();
+  const bioShort = bio.length > 140 ? `${bio.slice(0, 137).trimEnd()}…` : bio;
+  const accent = side === 'p1' ? 'text-indigo-400' : 'text-red-400';
+  const border = side === 'p1' ? 'border-indigo-500/50 shadow-[0_0_30px_rgba(79,70,229,0.15)]' : 'border-red-500/50 shadow-[0_0_30px_rgba(239,68,68,0.15)]';
+  const selBorder = side === 'p1' ? 'border-indigo-500' : 'border-red-500';
+  const statics = c ? staticModels(c) : [];
+  const modelOpts = modelOptionsFor(entry.id);
+  const movesetOpts = movesetOptionsFor(entry.id);
+  const spawnable = isSpawnable(entry.id);
+  return (
+    <div className="flex-1 max-w-md flex flex-col items-center min-h-0">
+      <h3 className={`${accent} font-black tracking-widest uppercase mb-4 text-xl`}>{title}</h3>
+      <div className={`w-full flex-1 bg-neutral-900 border-2 ${border} rounded-2xl relative overflow-hidden flex flex-col justify-end min-h-0`}>
+        <div className="absolute inset-0" style={{ background: tileGradient(entry.id) }} />
+        <div className="absolute inset-0 flex items-center justify-center">
+          <span className="text-[10rem] leading-none font-black text-white/10 select-none uppercase">
+            {displayName.charAt(0)}
+          </span>
+        </div>
+        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
+        <div className="relative z-10 p-4 w-full flex flex-col gap-2 overflow-y-auto">
+          <div className="text-center">
+            <h4 className="text-3xl font-black text-white uppercase tracking-tighter italic drop-shadow-md leading-none">
+              {displayName}
+            </h4>
+            <div className="flex items-center justify-center gap-2 mt-2 flex-wrap">
+              {!spawnable && (
+                <span className="px-2 py-0.5 rounded bg-neutral-800 text-neutral-400 text-[9px] font-bold uppercase tracking-wider border border-neutral-600" title="No engine moveset yet — this fighter cannot be spawned.">
+                  Not in the engine yet
+                </span>
+              )}
+              {c?.status === 'candidate' && (
+                <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-bold uppercase tracking-wider border border-amber-500/40">
+                  Proposal — not canon
+                </span>
+              )}
+              {c?.faction && (
+                <span className="px-2 py-0.5 rounded bg-neutral-800 text-neutral-300 text-[9px] font-bold uppercase tracking-wider border border-neutral-700">
+                  {c.faction}
+                </span>
+              )}
+              {c?.numerology && (
+                <span className="px-2 py-0.5 rounded bg-neutral-800 text-neutral-300 text-[9px] font-bold tracking-wider border border-neutral-700" title="Numerology: life path · expression · soul urge">
+                  LP {c.numerology.life_path} · EX {c.numerology.expression} · SU {c.numerology.soul_urge}
+                </span>
+              )}
+            </div>
+            {bioShort && (
+              <p className="text-[11px] text-neutral-300 leading-snug mt-2">{bioShort}</p>
+            )}
+          </div>
+          <PickerRow label="Model" options={modelOpts} current={modelPick} onPick={onModelPick} accentClass={accent} />
+          <PickerRow label="Moveset" options={movesetOpts} current={movesetPick} onPick={onMovesetPick} accentClass={accent} />
+          {statics.length > 0 && (
+            <p className="text-[10px] text-neutral-500 leading-snug text-center">
+              Static (display only — no rig, never in-ring):{' '}
+              {statics.map((m) => `${m.attire} (${gameLabel(m.game)})`).join(', ')}
+            </p>
+          )}
+        </div>
+      </div>
+      <div className="flex gap-2 mt-4 overflow-x-auto max-w-full pb-2 scrollbar-hide">
+        {FULL_ROSTER.map((char, idx) => {
+          const mc = modelEntryFor(char.id);
+          const label = mc?.canon_name ?? char.name;
+          const ok = isSpawnable(char.id);
+          return (
+            <button
+              key={char.id}
+              type="button"
+              title={ok ? label : `${label} — not in the engine yet`}
+              onClick={() => onSelect(idx)}
+              className={`w-12 h-12 shrink-0 rounded border-2 overflow-hidden flex items-center justify-center ${selectedIdx === idx ? selBorder : 'border-neutral-800 opacity-50 hover:opacity-100 transition-opacity'} ${ok ? '' : 'opacity-30 saturate-0'}`}
+              style={{ background: tileGradient(char.id) }}
+            >
+              <span className="text-white font-black text-lg uppercase">{label.charAt(0)}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export default function GameClient() {
-  const [iframeUrl, setIframeUrl] = useState('https://mhvnsnt.github.io/Bannon/');
+  // The LIVE engine (v150). The bare Pages URL serves the stale v116
+  // index.html — never point the frame at it.
+  const [iframeUrl, setIframeUrl] = useState('https://mhvnsnt.github.io/Bannon/BANNON_v150.html');
   const [key, setKey] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [gameScreen, setGameScreen] = useState<'main_menu' | 'character_select' | 'play'>('main_menu');
-  // Defaults are real: P1 Bannon and P2 Vortex are real roster characters,
-  // and the arena defaults to the real Fire arena. No procedural option
-  // appears in any default list here — the procedural ring and the
-  // procedural ("tube") body live in archive/procedural-legacy/ now.
-  const [selectedCharacter1, setSelectedCharacter1] = useState(0);
-  const [selectedCharacter2, setSelectedCharacter2] = useState(1);
+  // Defaults are real: P1 Bannon, P2 Cain Elias (first canon-cast
+  // character), and the arena defaults to the real Fire arena. No
+  // procedural option appears in any default list here — the procedural
+  // ring and the procedural ("tube") body are selectable options, never
+  // defaults.
+  const [selectedCharacter1, setSelectedCharacter1] = useState(
+    Math.max(0, FULL_ROSTER.findIndex((e) => e.id === 'bannon')),
+  );
+  const [selectedCharacter2, setSelectedCharacter2] = useState(
+    Math.max(0, FULL_ROSTER.findIndex((e) => e.id === 'cain_elias')),
+  );
   const [selectedArenaTheme, setSelectedArenaTheme] = useState<RealArenaThemeId>(DEFAULT_ARENA_THEME);
-  const [attire1, setAttire1] = useState(0);
-  const [attire2, setAttire2] = useState(0);
+  // Per-wrestler MODEL + MOVESET picks (Mars's roster rule: the two are
+  // picked separately, mix and match freely). Keyed by roster id; a
+  // missing entry means DEFAULT. Persisted to this origin's localStorage
+  // under the engine's own key names (the UI's memory) AND posted to the
+  // iframe, where the BANNON_FRONTEND brick applies them to the engine's
+  // storage — the two origins' localStorage are separate, so the post is
+  // what actually reaches the game.
+  const [modelPicks, setModelPicks] = useState<Record<string, string>>(() => {
+    try {
+      const out: Record<string, string> = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('bannon_model_pick_')) {
+          out[k.slice('bannon_model_pick_'.length).toLowerCase()] = localStorage.getItem(k) ?? 'DEFAULT';
+        }
+      }
+      return out;
+    } catch { return {}; }
+  });
+  const [movesetPicks, setMovesetPicks] = useState<Record<string, string>>(() => {
+    try {
+      const out: Record<string, string> = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('bannon_moveset_source_')) {
+          out[k.slice('bannon_moveset_source_'.length).toLowerCase()] = localStorage.getItem(k) ?? 'DEFAULT';
+        }
+      }
+      return out;
+    } catch { return {}; }
+  });
   const fedManager = useRef(new FederationManager());
   const [matchCard, setMatchCard] = useState<any[]>([]);
 
@@ -71,6 +366,18 @@ export default function GameClient() {
   const [momentum, setMomentum] = useState(0);
   const [health, setHealth] = useState(100);
   const [lastReversal, setLastReversal] = useState<{type: ReversalType, time: number} | null>(null);
+
+  // HUD2K live state (frontend lane). hudP1/hudP2 come from the engine's
+  // BANNON_HUD bridge messages; hudLive flips false if no message arrives
+  // for 3s (the bridge heartbeats at 1s when idle), and the HUD falls back
+  // to the local sim. Old engines (pre-frontend-brick) never post, so the
+  // sim is also the graceful degradation until the merge lands on Pages.
+  const [hudP1, setHudP1] = useState<LiveFighterState | null>(null);
+  const [hudP2, setHudP2] = useState<LiveFighterState | null>(null);
+  const [hudLive, setHudLive] = useState(false);
+  const lastHudAt = useRef(0);
+  // A match queued from the select screen, flushed when the iframe loads.
+  const pendingStart = useRef<{ p1: string; p2: string } | null>(null);
   
   // Engine Synchronization States
   const [syncStatus, setSyncStatus] = useState<string>('');
@@ -95,6 +402,32 @@ export default function GameClient() {
     return () => ws.close();
   }, []);
 
+  // HUD bridge: live match state from the engine iframe (BANNON_HUD).
+  // Only messages from OUR iframe are accepted.
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      if (!iframeRef.current || e.source !== iframeRef.current.contentWindow) return;
+      const d = e.data as { type?: string; state?: { p1?: LiveFighterState; p2?: LiveFighterState } };
+      if (!d || d.type !== 'BANNON_HUD' || !d.state) return;
+      lastHudAt.current = Date.now();
+      setHudLive(true);
+      if (d.state.p1) setHudP1(d.state.p1);
+      if (d.state.p2) setHudP2(d.state.p2);
+    };
+    window.addEventListener('message', onMessage);
+    const stale = window.setInterval(() => {
+      setHudLive((prev) => (prev && Date.now() - lastHudAt.current > 3000 ? false : prev));
+    }, 1000);
+    return () => {
+      window.removeEventListener('message', onMessage);
+      window.clearInterval(stale);
+    };
+  }, []);
+
+  // Pre-existing fix (frontend lane): the MediaPipe section read
+  // isMediaPipeActive/setIsMediaPipeActive but no state declared them —
+  // a ReferenceError at runtime. Declared here, default off.
+  const [isMediaPipeActive, setIsMediaPipeActive] = useState(false);
   const [isCalibrating, setIsCalibrating] = useState(false);
   const [selectedCalibrateJoint, setSelectedCalibrateJoint] = useState<'head' | 'shoulder_l' | 'shoulder_r' | 'spine' | 'hip'>('head');
   const [calibrationOffsets, setCalibrationOffsets] = useState<Record<string, { x: number; y: number }>>({
@@ -404,6 +737,11 @@ export default function GameClient() {
   const syncArenaToEngine = () => {
     const local = localStorage.getItem('customArena');
     const parsed = local ? JSON.parse(local) : { ...REAL_ARENA_DEFAULTS[selectedArenaTheme] };
+    // The upgraded ring + ropes are the default even for a saved custom
+    // arena — unless the save explicitly chose otherwise (e.g. the
+    // classic procedural ring).
+    if (parsed.ringModel == null) parsed.ringModel = 'glb';
+    if (parsed.ropePhysics == null) parsed.ropePhysics = true;
     if (!local) {
       addLog(`No saved custom arena — syncing the default real arena (${selectedArenaTheme})`, 'info');
     }
@@ -462,6 +800,64 @@ export default function GameClient() {
     setSelectedDecalId(id);
     setActiveDecalUrl(url);
     injectTitantronDecal(url);
+  };
+
+  // --- Frontend lane: picks + match start, posted to the engine iframe ---
+  const postToEngine = (msg: Record<string, unknown>) => {
+    if (iframeRef.current?.contentWindow) {
+      iframeRef.current.contentWindow.postMessage(msg, '*');
+    }
+  };
+
+  /** Persist a MODEL pick (UI memory + engine, via the frontend brick). */
+  const setModelPickFor = (id: string, pick: string) => {
+    setModelPicks((prev) => ({ ...prev, [id]: pick }));
+    try { localStorage.setItem(`bannon_model_pick_${id.toUpperCase()}`, pick); } catch { /* private mode */ }
+    postToEngine({ type: 'BANNON_SET_MODEL', key: id.toUpperCase(), pick });
+  };
+
+  /** Persist a MOVESET pick (UI memory + engine, via the frontend brick). */
+  const setMovesetPickFor = (id: string, pick: string) => {
+    setMovesetPicks((prev) => ({ ...prev, [id]: pick }));
+    try { localStorage.setItem(`bannon_moveset_source_${id.toUpperCase()}`, pick); } catch { /* private mode */ }
+    postToEngine({ type: 'BANNON_SET_MOVESET', key: id.toUpperCase(), src: pick });
+  };
+
+  /** Queue the selected match and go to the play screen — the iframe
+   *  flushes the picks + arena + start when it loads. Refuses a match
+   *  with a fighter the engine cannot spawn (the button is disabled too;
+   *  this is the belt-and-braces guard). */
+  const startMatch = () => {
+    const p1 = FULL_ROSTER[selectedCharacter1];
+    const p2 = FULL_ROSTER[selectedCharacter2];
+    if (!isSpawnable(p1.id) || !isSpawnable(p2.id)) return;
+    pendingStart.current = { p1: p1.id, p2: p2.id };
+    setGameScreen('play');
+  };
+  const bothSpawnable =
+    isSpawnable(FULL_ROSTER[selectedCharacter1].id) &&
+    isSpawnable(FULL_ROSTER[selectedCharacter2].id);
+
+  /** Iframe booted: re-apply this session's picks + arena, ask for HUD
+   *  state, and ring the bell if a match was queued from the select
+   *  screen. Post order matters — picks first, start last. */
+  const handleIframeLoad = () => {
+    const p1 = FULL_ROSTER[selectedCharacter1];
+    const p2 = FULL_ROSTER[selectedCharacter2];
+    for (const w of [p1, p2]) {
+      const mp = modelPicks[w.id];
+      if (mp) postToEngine({ type: 'BANNON_SET_MODEL', key: w.id.toUpperCase(), pick: mp });
+      const sp = movesetPicks[w.id];
+      if (sp) postToEngine({ type: 'BANNON_SET_MOVESET', key: w.id.toUpperCase(), src: sp });
+    }
+    syncArenaToEngine();
+    postToEngine({ type: 'BANNON_HUD_REQUEST' });
+    const queued = pendingStart.current;
+    if (queued) {
+      pendingStart.current = null;
+      postToEngine({ type: 'BANNON_START_MATCH', p1: queued.p1, p2: queued.p2, p1Control: 'YOU', p2Control: 'CPU' });
+      addLog(`Match started: ${queued.p1} vs ${queued.p2}`, 'success');
+    }
   };
 
   const finishStrengthTest = async (game: StrengthMiniGame, playerInput: number) => {
@@ -621,12 +1017,24 @@ export default function GameClient() {
     return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
   }, []);
 
-  const ROSTER = [
-    { name: 'Bannon', image: 'https://images.unsplash.com/photo-1590483736622-398541ce1f8c?auto=format&fit=crop&q=80', attires: ['Default', 'Alt 1', 'Alt 2'] },
-    { name: 'Vortex', image: 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&q=80', attires: ['Cyber', 'Street'] },
-    { name: 'The Fiend', image: 'https://images.unsplash.com/photo-1623844874971-cebba1c97a5b?auto=format&fit=crop&q=80', attires: ['Base', 'God Within'] },
-    { name: 'Custom Superstar', image: 'https://images.unsplash.com/photo-1517430816045-df4b7de11d1d?auto=format&fit=crop&q=80', attires: ['Slot 1', 'Slot 2', 'Slot 3'] },
-  ];
+  // Fallback HUD when the engine isn't sending live state (old engine, or
+  // the bridge hasn't posted yet): the local sim's health/stamina/
+  // momentum. The LIVE/SIM chip says which one is showing.
+  const simHud: HudState = {
+    finisherMeter: 0,
+    signatureReady: momentum >= 50,
+    finisherReady: momentum >= 100,
+    limbDamage: { head: 0, torso: 0, leftArm: 0, rightArm: 0, leftLeg: 0, rightLeg: 0 },
+    vitality: health,
+    specialMeter: momentum,
+    paybackName: '',
+    paybackReady: false,
+    stamina,
+    cooldownSeconds: 0,
+    danger: false,
+    managers: [],
+  };
+  const hudToShow: HudState = hudLive && hudP1 ? hudP1 : simHud;
 
   if (gameScreen === 'main_menu') {
     return (
@@ -670,7 +1078,12 @@ export default function GameClient() {
              <ArrowLeft className="w-4 h-4" /> Back to Menu
            </button>
            <h2 className="text-3xl font-black text-white uppercase tracking-widest italic">Fighter Select</h2>
-           <button onClick={() => setGameScreen('play')} className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white transition-colors uppercase tracking-wider font-bold text-sm px-6 py-2 rounded shadow-lg shadow-indigo-500/20">
+           <button
+             onClick={startMatch}
+             disabled={!bothSpawnable}
+             title={bothSpawnable ? 'Start the match' : 'One of the selected fighters is not in the engine yet — pick a spawnable fighter to start.'}
+             className={`flex items-center gap-2 text-white transition-colors uppercase tracking-wider font-bold text-sm px-6 py-2 rounded shadow-lg ${bothSpawnable ? 'bg-indigo-600 hover:bg-indigo-500 shadow-indigo-500/20' : 'bg-neutral-800 text-neutral-500 cursor-not-allowed shadow-none'}`}
+           >
              Start Match <ArrowRight className="w-4 h-4" />
            </button>
          </div>
@@ -702,76 +1115,34 @@ export default function GameClient() {
          </div>
 
          <div className="flex flex-1 gap-12 z-10 items-stretch justify-center h-full min-h-0 overflow-hidden">
-            {/* Player 1 Card */}
-            <div className="flex-1 max-w-md flex flex-col items-center">
-              <h3 className="text-indigo-400 font-black tracking-widest uppercase mb-4 text-xl">Player 1</h3>
-              <div className="w-full flex-1 bg-neutral-900 border-2 border-indigo-500/50 rounded-2xl relative overflow-hidden group shadow-[0_0_30px_rgba(79,70,229,0.15)] flex flex-col justify-end">
-                <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent z-10"></div>
-                <img src={ROSTER[selectedCharacter1].image} className="absolute inset-0 w-full h-full object-cover object-top opacity-80 group-hover:scale-105 transition-transform duration-700" alt="P1" />
-                <div className="relative z-20 p-6 w-full text-center">
-                  <h4 className="text-4xl font-black text-white uppercase tracking-tighter italic drop-shadow-md mb-4">{ROSTER[selectedCharacter1].name}</h4>
-                  
-                  {/* Attire Selection - Now Functional! */}
-                  <div className="flex flex-col items-center gap-2 bg-black/60 backdrop-blur p-3 rounded-xl border border-neutral-800">
-                    <span className="text-xs font-bold text-neutral-400 uppercase tracking-widest">Change Attire</span>
-                    <div className="flex items-center gap-4">
-                      <button onClick={() => setAttire1((prev) => (prev - 1 + ROSTER[selectedCharacter1].attires.length) % ROSTER[selectedCharacter1].attires.length)} className="p-1 hover:bg-neutral-800 rounded transition-colors text-indigo-400"><ArrowLeft className="w-5 h-5"/></button>
-                      <span className="text-white font-bold min-w-[100px] text-center">{ROSTER[selectedCharacter1].attires[attire1]}</span>
-                      <button onClick={() => setAttire1((prev) => (prev + 1) % ROSTER[selectedCharacter1].attires.length)} className="p-1 hover:bg-neutral-800 rounded transition-colors text-indigo-400"><ArrowRight className="w-5 h-5"/></button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="flex gap-2 mt-6 overflow-x-auto max-w-full pb-2 scrollbar-hide">
-                 {ROSTER.map((char, idx) => (
-                   <button 
-                     key={idx} 
-                     onClick={() => { setSelectedCharacter1(idx); setAttire1(0); }}
-                     className={`w-16 h-16 shrink-0 rounded border-2 overflow-hidden ${selectedCharacter1 === idx ? 'border-indigo-500' : 'border-neutral-800 opacity-50 hover:opacity-100 transition-opacity'}`}
-                   >
-                     <img src={char.image} className="w-full h-full object-cover object-top" />
-                   </button>
-                 ))}
-              </div>
-            </div>
+            <SelectCard
+              side="p1"
+              title="Player 1"
+              entry={FULL_ROSTER[selectedCharacter1]}
+              selectedIdx={selectedCharacter1}
+              onSelect={setSelectedCharacter1}
+              modelPick={modelPicks[FULL_ROSTER[selectedCharacter1].id] ?? 'DEFAULT'}
+              movesetPick={movesetPicks[FULL_ROSTER[selectedCharacter1].id] ?? 'DEFAULT'}
+              onModelPick={(pick) => setModelPickFor(FULL_ROSTER[selectedCharacter1].id, pick)}
+              onMovesetPick={(pick) => setMovesetPickFor(FULL_ROSTER[selectedCharacter1].id, pick)}
+            />
 
             {/* VS Graphic */}
             <div className="flex flex-col items-center justify-center">
               <div className="text-6xl font-black text-transparent bg-clip-text bg-gradient-to-b from-neutral-300 to-neutral-700 italic drop-shadow-2xl">VS</div>
             </div>
 
-            {/* Player 2 Card */}
-            <div className="flex-1 max-w-md flex flex-col items-center">
-              <h3 className="text-red-500 font-black tracking-widest uppercase mb-4 text-xl">CPU / Player 2</h3>
-              <div className="w-full flex-1 bg-neutral-900 border-2 border-red-500/50 rounded-2xl relative overflow-hidden group shadow-[0_0_30px_rgba(239,68,68,0.15)] flex flex-col justify-end">
-                <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent z-10"></div>
-                <img src={ROSTER[selectedCharacter2].image} className="absolute inset-0 w-full h-full object-cover object-top opacity-80 group-hover:scale-105 transition-transform duration-700" alt="P2" />
-                <div className="relative z-20 p-6 w-full text-center">
-                  <h4 className="text-4xl font-black text-white uppercase tracking-tighter italic drop-shadow-md mb-4">{ROSTER[selectedCharacter2].name}</h4>
-                  
-                  {/* Attire Selection */}
-                  <div className="flex flex-col items-center gap-2 bg-black/60 backdrop-blur p-3 rounded-xl border border-neutral-800">
-                    <span className="text-xs font-bold text-neutral-400 uppercase tracking-widest">Change Attire</span>
-                    <div className="flex items-center gap-4">
-                      <button onClick={() => setAttire2((prev) => (prev - 1 + ROSTER[selectedCharacter2].attires.length) % ROSTER[selectedCharacter2].attires.length)} className="p-1 hover:bg-neutral-800 rounded transition-colors text-red-400"><ArrowLeft className="w-5 h-5"/></button>
-                      <span className="text-white font-bold min-w-[100px] text-center">{ROSTER[selectedCharacter2].attires[attire2]}</span>
-                      <button onClick={() => setAttire2((prev) => (prev + 1) % ROSTER[selectedCharacter2].attires.length)} className="p-1 hover:bg-neutral-800 rounded transition-colors text-red-400"><ArrowRight className="w-5 h-5"/></button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="flex gap-2 mt-6 overflow-x-auto max-w-full pb-2 scrollbar-hide">
-                 {ROSTER.map((char, idx) => (
-                   <button 
-                     key={idx} 
-                     onClick={() => { setSelectedCharacter2(idx); setAttire2(0); }}
-                     className={`w-16 h-16 shrink-0 rounded border-2 overflow-hidden ${selectedCharacter2 === idx ? 'border-red-500' : 'border-neutral-800 opacity-50 hover:opacity-100 transition-opacity'}`}
-                   >
-                     <img src={char.image} className="w-full h-full object-cover object-top" />
-                   </button>
-                 ))}
-              </div>
-            </div>
+            <SelectCard
+              side="p2"
+              title="CPU / Player 2"
+              entry={FULL_ROSTER[selectedCharacter2]}
+              selectedIdx={selectedCharacter2}
+              onSelect={setSelectedCharacter2}
+              modelPick={modelPicks[FULL_ROSTER[selectedCharacter2].id] ?? 'DEFAULT'}
+              movesetPick={movesetPicks[FULL_ROSTER[selectedCharacter2].id] ?? 'DEFAULT'}
+              onModelPick={(pick) => setModelPickFor(FULL_ROSTER[selectedCharacter2].id, pick)}
+              onMovesetPick={(pick) => setMovesetPickFor(FULL_ROSTER[selectedCharacter2].id, pick)}
+            />
          </div>
       </div>
     );
@@ -792,6 +1163,9 @@ export default function GameClient() {
               <span className={`ml-2 text-[8px] px-1.5 py-0.5 rounded border ${bridgeStatus === 'connected' ? 'bg-indigo-950 text-indigo-300 border-indigo-700' : 'bg-neutral-800 text-neutral-500 border-neutral-700'}`}>
                 {bridgeStatus}
               </span>
+              <span className={`ml-2 text-[8px] px-1.5 py-0.5 rounded border ${hudLive ? 'bg-green-950 text-green-300 border-green-700' : 'bg-amber-950 text-amber-300 border-amber-700'}`} title={hudLive ? 'HUD is live from the engine' : 'HUD is the local sim — the engine bridge is not posting yet'}>
+                HUD {hudLive ? 'LIVE' : 'SIM'}
+              </span>
             </h2>
           </div>
           
@@ -801,7 +1175,7 @@ export default function GameClient() {
               value={iframeUrl}
               onChange={(e) => setIframeUrl(e.target.value)}
               className="w-full bg-neutral-950 border border-neutral-800 rounded px-3 py-1 text-xs text-neutral-300 focus:outline-none focus:border-indigo-500 transition-colors"
-              placeholder="https://mhvnsnt.github.io/Bannon/"
+              placeholder="https://mhvnsnt.github.io/Bannon/BANNON_v150.html"
             />
           </div>
 
@@ -949,11 +1323,31 @@ export default function GameClient() {
             ref={iframeRef}
             key={key}
             src={iframeUrl}
+            onLoad={handleIframeLoad}
             className={`absolute inset-0 z-10 w-full h-full border-0 transition-opacity duration-300 ${isInputCaptured ? 'opacity-40' : 'opacity-100'}`}
             title="Bannon Game Client"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             allowFullScreen
           ></iframe>
+
+          {/* HUD2K — the 2K match HUD, live from the engine when the bridge
+              is posting, local sim otherwise. Edge clusters only; nothing
+              over the wrestlers (presentation standard). */}
+          <HUD2K state={hudToShow} />
+
+          {/* Opponent bar — live P2 vitality, top center, only when live.
+              No fake number in SIM mode. */}
+          {hudLive && hudP2 && (
+            <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
+              <div className="bg-black/70 border border-neutral-800 rounded px-3 py-1.5 backdrop-blur-sm flex items-center gap-3">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-300">{hudP2.name || 'Opponent'}</span>
+                <div className="w-40 h-2 bg-neutral-800 rounded-sm overflow-hidden">
+                  <div className="h-full bg-red-500 transition-all duration-300" style={{ width: `${hudP2.vitality}%` }} />
+                </div>
+                <span className="text-[10px] font-bold text-neutral-300">{Math.round(hudP2.vitality)}</span>
+              </div>
+            </div>
+          )}
 
           {/* Interactive HUD Overlay for Reversals, Drive & Lockups */}
           {isInputCaptured && (
@@ -1215,67 +1609,6 @@ export default function GameClient() {
                   </motion.div>
                 )}
               </AnimatePresence>
-
-              {/* Bottom HUD: Player Vitals */}
-              <div className="flex justify-between items-end w-full mt-auto">
-                <div className="w-72 bg-neutral-950/90 backdrop-blur-md p-3.5 rounded-xl border border-neutral-800">
-                  <div className="text-white font-bold text-xs tracking-wide mb-2 flex items-center justify-between">
-                    <span>PLAYER 1</span>
-                    <span className="text-[8px] text-green-400 font-mono bg-green-950/30 px-1.5 py-0.5 border border-green-800/40 rounded uppercase">BANNON_AI_READY</span>
-                  </div>
-                  
-                  {/* Health */}
-                  <div className="space-y-0.5 mb-2">
-                    <div className="flex justify-between text-[8px] font-mono text-neutral-400">
-                      <span>VITAL CONDITION (HEALTH)</span>
-                      <span>{health}%</span>
-                    </div>
-                    <div className="h-2 bg-neutral-900 rounded-full overflow-hidden border border-neutral-800">
-                      <div 
-                        className="h-full bg-gradient-to-r from-green-600 to-green-400 transition-all duration-200"
-                        style={{ width: `${health}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Stamina */}
-                  <div className="space-y-0.5 mb-2">
-                    <div className="flex justify-between text-[8px] font-mono text-neutral-400">
-                      <span>STAMINA RECOVERY</span>
-                      <span className={stamina < 30 ? 'text-red-400 animate-pulse' : ''}>{stamina.toFixed(0)}%</span>
-                    </div>
-                    <div className="h-2 bg-neutral-900 rounded-full overflow-hidden border border-neutral-800">
-                      <div 
-                        className={`h-full transition-all duration-75 ${stamina < 30 ? 'bg-red-500' : 'bg-indigo-500'}`}
-                        style={{ width: `${stamina}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Momentum */}
-                  <div className="space-y-0.5">
-                    <div className="flex justify-between text-[8px] font-mono text-neutral-400">
-                      <span>MOMENTUM MULTIPLIER</span>
-                      <span>{momentum.toFixed(0)}%</span>
-                    </div>
-                    <div className="h-2 bg-neutral-900 rounded-full overflow-hidden border border-neutral-800">
-                      <div 
-                        className="h-full bg-yellow-500 transition-all duration-200"
-                        style={{ width: `${momentum}%` }}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Right Bottom HUD: Opponent Status */}
-                <div className="w-52 bg-neutral-950/90 backdrop-blur-md p-3.5 rounded-xl border border-neutral-800 text-right">
-                  <span className="text-[8px] font-mono text-neutral-500 block uppercase">OPPONENT CONDITION</span>
-                  <span className="text-white font-bold text-xs uppercase">Bannon Bot (AI)</span>
-                  <div className="h-1.5 bg-neutral-900 rounded-full overflow-hidden mt-2 border border-neutral-800">
-                    <div className="h-full bg-red-600 w-[85%]" />
-                  </div>
-                </div>
-              </div>
 
               {/* Captured input default prompt */}
               {!isLockUpActive && (

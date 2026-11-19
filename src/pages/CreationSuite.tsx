@@ -60,6 +60,19 @@ import {
     totalParts,
     type AttireSlotId,
 } from '../data/layers';
+// Frontend lane: the imported-model catalogue drives the whole-model and
+// parts-mixing panels — every rigged model is selectable as an attire body,
+// and parts mix across games as the full-pull lane delivers them.
+import {
+    MODEL_SOURCES,
+    PART_SLOTS,
+    gameLabel,
+    riggedModels,
+    staticModels,
+    type ModelSource,
+    type PartSlot,
+    type RosterCharacter,
+} from '../data/model_sources';
 
 // ---------------------------------------------------------------------------
 // Navigation types + menus
@@ -83,7 +96,7 @@ type HubId =
 
 type CawSection = 'menu' | 'face' | 'body' | 'attire' | 'info' | 'weight' | 'style' | 'stats';
 type FacePanelId = 'face' | 'face_details' | 'makeup' | 'hair';
-type AttireView = 'slots' | 'parts' | 'upper' | 'lower' | 'headwear' | 'masks' | 'accessories' | 'personas';
+type AttireView = 'slots' | 'parts' | 'upper' | 'lower' | 'headwear' | 'masks' | 'accessories' | 'personas' | 'model' | 'mixparts';
 
 interface HubCategory {
     id: Exclude<HubId, 'hub'>;
@@ -1134,6 +1147,185 @@ export default function CreationSuite() {
     };
 
     // -----------------------------------------------------------------------
+    // Frontend lane — whole-model-as-attire + parts-mixing panels.
+    //
+    // MODEL: a whole imported GLB body for the ACTIVE attire slot — any
+    // roster character's rigged model, any source game. The sculpted body
+    // stays the default (null). Static models are shown greyed out and
+    // cannot be picked: they have no rig, so they can never fight.
+    // MIX PARTS: one part per body slot, mixed across games. Only Pantera's
+    // tail exists in-repo today; the panels are built so parts drop in as
+    // the full-pull lane delivers them. Both picks ride on the profile and
+    // round-trip through the existing save path (localStorage + Supabase).
+    // -----------------------------------------------------------------------
+
+    const ATTIRE_SLOT_LABELS: Record<AttireSlotId, string> = {
+        ring1: 'Ring Attire 1',
+        entrance1: 'Entrance Attire 1',
+        ring2: 'Ring Attire 2',
+        entrance2: 'Entrance Attire 2',
+    };
+
+    const renderModelPickerPanel = () => {
+        const current = profile.attireModels?.[attireSlot] ?? null;
+        const pickModel = (glb: string | null) =>
+            setProfile((prev) => ({
+                ...prev,
+                attireModels: { ...(prev.attireModels ?? {}), [attireSlot]: glb },
+            }));
+        const modelButton = (c: RosterCharacter, m: ModelSource) => {
+            const isActive = current === m.glb;
+            return (
+                <button
+                    key={`${c.key}:${m.glb}`}
+                    onClick={() => pickModel(m.glb)}
+                    className={`p-3 rounded text-left text-xs font-bold uppercase border transition-colors ${isActive ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-neutral-950 border-neutral-800 text-neutral-400 hover:border-neutral-700'}`}
+                >
+                    <span className="block truncate">{m.attire}</span>
+                    <span className={`block text-[10px] font-normal normal-case mt-0.5 ${isActive ? 'text-indigo-200' : 'text-neutral-500'}`}>
+                        {gameLabel(m.game)}
+                        {m.glb === c.default_model ? ' · Default' : ''}
+                    </span>
+                </button>
+            );
+        };
+        return (
+            <div className="space-y-4">
+                <div className="bg-neutral-900 border border-neutral-800 p-4 rounded-xl">
+                    <label className="block text-xs font-bold text-neutral-400 uppercase mb-2">
+                        Whole model — {ATTIRE_SLOT_LABELS[attireSlot]}
+                    </label>
+                    <div className="grid grid-cols-2 gap-2 mb-4">
+                        <button
+                            onClick={() => pickModel(null)}
+                            className={`p-3 rounded text-xs font-bold uppercase border transition-colors ${current === null ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-neutral-950 border-neutral-800 text-neutral-400 hover:border-neutral-700'}`}
+                        >
+                            Sculpted body (default)
+                        </button>
+                    </div>
+                    <p className="text-[11px] text-neutral-500 leading-relaxed mb-4">
+                        Pick any imported body for this attire — every rigged model from
+                        every roster wrestler, any source game. Saved with this superstar.
+                    </p>
+                    <div className="space-y-4 max-h-[52vh] overflow-y-auto pr-1">
+                        {MODEL_SOURCES.map((c) => {
+                            const rigged = riggedModels(c);
+                            const statics = staticModels(c);
+                            if (rigged.length === 0 && statics.length === 0) return null;
+                            return (
+                                <div key={c.key}>
+                                    <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-300 mb-1.5">
+                                        {c.canon_name ?? c.name}
+                                        {c.status === 'candidate' ? (
+                                            <span className="ml-2 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px]">Proposal</span>
+                                        ) : null}
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        {rigged.map((m) => modelButton(c, m))}
+                                        {statics.map((m) => (
+                                            <button
+                                                key={`${c.key}:${m.glb}`}
+                                                disabled
+                                                title="Static model — no rig, display only"
+                                                className="p-3 rounded text-left text-xs font-bold uppercase border bg-neutral-950 border-neutral-900 text-neutral-600 cursor-not-allowed opacity-60"
+                                            >
+                                                <span className="block truncate">{m.attire}</span>
+                                                <span className="block text-[10px] font-normal normal-case mt-0.5 text-neutral-600">
+                                                    {gameLabel(m.game)} · Static — display only
+                                                </span>
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            </div>
+        );
+    };
+
+    const renderMixPartsPanel = () => {
+        const slotLabel = (slot: PartSlot) =>
+            slot.replace(/_/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase());
+        const partRef = (p: { glb: string; node: string | null }) =>
+            p.node ? `${p.glb}#${p.node}` : p.glb;
+        const partsFor = (slot: PartSlot) =>
+            MODEL_SOURCES.flatMap((c) =>
+                c.parts.filter((p) => p.slot === slot).map((p) => ({ part: p, character: c })),
+            );
+        const mixedCount = Object.values(profile.mixedParts ?? {}).filter(Boolean).length;
+        const emptySlots = PART_SLOTS.filter((s) => partsFor(s).length === 0);
+        return (
+            <div className="space-y-4">
+                <div className="bg-neutral-900 border border-neutral-800 p-4 rounded-xl">
+                    <label className="block text-xs font-bold text-neutral-400 uppercase mb-2">
+                        Mix parts across games{mixedCount > 0 ? ` — ${mixedCount} part${mixedCount === 1 ? '' : 's'} mixed` : ''}
+                    </label>
+                    <p className="text-[11px] text-neutral-500 leading-relaxed mb-4">
+                        One part per body slot, from any wrestler and any source game.
+                        Parts drop in here as the full-pull lane delivers them.
+                    </p>
+                    <div className="space-y-4">
+                        {PART_SLOTS.map((slot) => {
+                            const available = partsFor(slot);
+                            if (available.length === 0) return null;
+                            const current = profile.mixedParts?.[slot] ?? null;
+                            return (
+                                <div key={slot}>
+                                    <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-300 mb-1.5">
+                                        {slotLabel(slot)}
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <button
+                                            onClick={() =>
+                                                setProfile((prev) => ({
+                                                    ...prev,
+                                                    mixedParts: { ...(prev.mixedParts ?? {}), [slot]: null },
+                                                }))
+                                            }
+                                            className={`p-3 rounded text-xs font-bold uppercase border transition-colors ${current === null ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-neutral-950 border-neutral-800 text-neutral-400 hover:border-neutral-700'}`}
+                                        >
+                                            None
+                                        </button>
+                                        {available.map(({ part, character }) => {
+                                            const ref = partRef(part);
+                                            const isActive = current === ref;
+                                            return (
+                                                <button
+                                                    key={ref}
+                                                    onClick={() =>
+                                                        setProfile((prev) => ({
+                                                            ...prev,
+                                                            mixedParts: { ...(prev.mixedParts ?? {}), [slot]: ref },
+                                                        }))
+                                                    }
+                                                    className={`p-3 rounded text-left text-xs font-bold uppercase border transition-colors ${isActive ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-neutral-950 border-neutral-800 text-neutral-400 hover:border-neutral-700'}`}
+                                                >
+                                                    <span className="block truncate">{part.name}</span>
+                                                    <span className={`block text-[10px] font-normal normal-case mt-0.5 ${isActive ? 'text-indigo-200' : 'text-neutral-500'}`}>
+                                                        {character.canon_name ?? character.name} · {gameLabel(part.source_game)}
+                                                        {part.status !== 'rigged' ? ` · ${part.status}` : ''}
+                                                    </span>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                    {emptySlots.length > 0 && (
+                        <p className="text-[11px] text-neutral-500 mt-4 leading-relaxed">
+                            No parts in-repo yet for: {emptySlots.map(slotLabel).join(', ')}.
+                        </p>
+                    )}
+                </div>
+            </div>
+        );
+    };
+
+    // -----------------------------------------------------------------------
     // Preview — the 3D model + the collapsible DB verification logger.
     // -----------------------------------------------------------------------
 
@@ -1303,7 +1495,31 @@ export default function CreationSuite() {
     const hubTarget = hubOrdered.find((c) => c.id === hubActive) ?? hubOrdered[0];
 
     // The Attire parts list — what a slot breaks down into.
+    // Frontend lane: the Model row names the whole-model body for the active
+    // slot; Mix Parts counts the cross-game parts on this superstar.
+    const activeAttireModelGlb = profile.attireModels?.[attireSlot] ?? null;
+    const activeAttireModelLabel = (() => {
+        if (!activeAttireModelGlb) return 'SCULPTED BODY';
+        for (const c of MODEL_SOURCES) {
+            const m = c.model_sources.find((x) => x.glb === activeAttireModelGlb);
+            if (m) return `${(c.canon_name ?? c.name).toUpperCase()} · ${m.attire.toUpperCase()}`;
+        }
+        return activeAttireModelGlb.split('/').pop()?.toUpperCase() ?? 'MODEL';
+    })();
+    const mixedPartsCount = Object.values(profile.mixedParts ?? {}).filter(Boolean).length;
     const attirePartsItems: K2CategoryItem[] = [
+        {
+            id: 'model',
+            label: 'Model',
+            sublabel: activeAttireModelLabel,
+            icon: activeAttireModelGlb ? 'wrench' : 'plus',
+        },
+        {
+            id: 'mixparts',
+            label: 'Mix Parts',
+            sublabel: `${mixedPartsCount} PART(S) MIXED`,
+            icon: mixedPartsCount > 0 ? 'wrench' : 'plus',
+        },
         {
             id: 'upper',
             label: 'Upper Body',
@@ -1603,6 +1819,34 @@ export default function CreationSuite() {
                                     )
                                 }
                             />
+                        </div>
+                    ),
+                    preview: renderPreview(),
+                };
+            }
+            if (attireView === 'model') {
+                return {
+                    title: 'Model',
+                    breadcrumb: 'SUPERSTAR / ATTIRE / MODEL',
+                    prompts: [backPrompt, savePrompt],
+                    children: (
+                        <div>
+                            {renderBackButton('Back to Attire', () => setAttireView('parts'))}
+                            {renderModelPickerPanel()}
+                        </div>
+                    ),
+                    preview: renderPreview(),
+                };
+            }
+            if (attireView === 'mixparts') {
+                return {
+                    title: 'Mix Parts',
+                    breadcrumb: 'SUPERSTAR / ATTIRE / MIX PARTS',
+                    prompts: [backPrompt, savePrompt],
+                    children: (
+                        <div>
+                            {renderBackButton('Back to Attire', () => setAttireView('parts'))}
+                            {renderMixPartsPanel()}
                         </div>
                     ),
                     preview: renderPreview(),

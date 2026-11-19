@@ -192,4 +192,18 @@ export interface FCreationSaveProfile {
     Bio?: string;
     /** Alternate personas: a different look and moveset under the same wrestler. */
     Personas?: { id: string; name: string; attireLabel: string; movesetId: string }[];
+    /**
+     * Whole-model body per attire slot (frontend lane): attire slot id ->
+     * rigged imported GLB path, used as the whole body for that slot. Any
+     * roster character's model, any source game. Absent/null = the
+     * profile's own sculpted body.
+     */
+    AttireModels?: Record<string, string | null>;
+    /**
+     * Mixed parts across games (frontend lane): part slot -> part reference
+     * ("<glb>#<node>" or "<glb>" when the whole file is the part). Only
+     * Pantera's tail exists in-repo today; parts drop in as the full-pull
+     * lane delivers them.
+     */
+    MixedParts?: Record<string, string | null>;
 }

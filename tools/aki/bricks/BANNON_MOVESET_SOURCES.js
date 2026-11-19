@@ -13,6 +13,10 @@
 //   2. the ACTIVE per-game moveset (this brick)
 //   3. the roster default (roster_movesets.json)
 //   4. the engine's procedural fallback
+// 'CLASSIC' (frontend lane, 2026-11-19) is a stored pick, not a registry
+// source: it means "no per-game set" — the wrapped slot()/pick() fall through
+// to steps 3-4, so the wrestler fights on the roster default + procedural
+// moves. That is the legacy option the moveset picker offers last.
 // No on-screen text of any kind is added here.
 (function(){
   'use strict';
@@ -151,12 +155,26 @@
     },
     moveset: movesetFor,
     activeMoveset: function(who){ return active[key(who)] || DEFAULTS[key(who)] || null; },
+    // the moveset the brick uses when the player has picked nothing: the
+    // per-wrestler DEFAULTS entry, else the registry's first source for
+    // that wrestler. (Frontend lane, 2026-11-19 — the picker needs it.)
+    defaultMoveset: function(who){
+      if (DEFAULTS[key(who)]) return DEFAULTS[key(who)];
+      if (!REG) return null;
+      var w = REG.wrestlers[wrestlerKey(who)];
+      return w ? (Object.keys(w.movesets)[0] || null) : null;
+    },
     setActiveMoveset: function(who, src){
       var w = REG && REG.wrestlers[wrestlerKey(who)];
-      if (!w || !w.movesets[src]) return false;
+      if (!w) return false;
+      // 'CLASSIC' is the legacy pick: no per-game set, so movesetFor returns
+      // null for it (w.movesets['CLASSIC'] does not exist) and the wrapped
+      // slot()/pick() fall through to the roster default + procedural. It
+      // persists like any other pick and restores the same way.
+      if (src !== 'CLASSIC' && !w.movesets[src]) return false;
       active[key(who)] = src;
       try{ localStorage.setItem('bannon_moveset_source_' + key(who), src); }catch(e){}
-      warmMoveset(who);
+      if (src !== 'CLASSIC') warmMoveset(who);
       return true;
     },
     poolFor: poolFor,

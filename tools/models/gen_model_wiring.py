@@ -147,6 +147,11 @@ def brick_js(data):
 //     replicating _addChar (block-scoped, not callable from a later brick).
 //     Candidates carry faction 'Roster Candidate' and a bio that starts with
 //     PROPOSAL — nothing is canon until Mars approves it.
+//   * Canon backfill (frontend lane 2026-11-19): 9 of the 12 canon cast never
+//     had a MOVESET_DB entry, so ROSTER_ALL() never listed them and they could
+//     not be selected or spawned. Canon members missing from MOVESET_DB get the
+//     archetype-template entry (+ ROSTER_SPEC, + CHAR_META from the model data
+//     with the engine's own neutral colors). Existing entries are untouched.
 window.BANNON_MODEL_SOURCES = %s;
 window.CHAR_TARGET_HEIGHT = %s;
 window.__targetHeightFor = function(side){
@@ -177,6 +182,30 @@ window.BANNON_PARTS = {
   var list=(window.BANNON_MODEL_SOURCES&&window.BANNON_MODEL_SOURCES.characters)||[];
   var added=0;
   list.forEach(function(c){
+    if(c.status==='canon'){
+      // Canon backfill (frontend lane 2026-11-19): 9 of the 12 canon cast
+      // never had a MOVESET_DB entry, so ROSTER_ALL() never listed them.
+      // Canon members carry no proc data (their look lives in the engine),
+      // so only the moveset + roster-spec + identity entries are
+      // backfilled — from the model data, with the engine's own neutral
+      // colors where the data has none. The canon flag honors
+      // engine_canon where the model data records one (it differs from
+      // status for Master Sensei and Wreck Patterson); existing entries
+      // are untouched either way.
+      if(window.CHAR_META&&!window.CHAR_META[c.key]){
+        window.CHAR_META[c.key]={label:c.label,col:0x888888,accent:0xffffff,skin:0xc8987a,
+          faction:c.faction,canon:(c.engine_canon!=null?c.engine_canon:true),bio:c.bio,archetype:c.archetype};
+      }
+      if(typeof MOVESET_DB!=='undefined'&&!MOVESET_DB[c.key]){
+        var a=ARCH[c.archetype]||ARCH.freeAgent;
+        MOVESET_DB[c.key]={maxHp:a.maxHp,stamina:a.stamina,chin:a.chin,speedMultiplier:a.speedMultiplier,
+          powerMultiplier:a.powerMultiplier,moves:a.moves.slice()};
+        if(typeof ROSTER_SPEC!=='undefined'&&!ROSTER_SPEC[c.key])
+          ROSTER_SPEC[c.key]={style:a.style,heightScale:1.0,reachScale:1.0};
+        added++;
+      }
+      return;
+    }
     if(c.status!=='candidate'&&c.status!=='numbered') return;
     if(!c.proc) return;
     if(window.CHAR_META&&!window.CHAR_META[c.key]){
@@ -313,12 +342,22 @@ def apply_bindhook(text, log):
 
 
 def apply_brick(text, data, log):
+    new = brick_js(data).rstrip('\n')
     if 'window.BANNON_MODEL_SOURCES' in text:
-        log.append('brick: already present')
-        return text
+        # Replace the existing brick in place (frontend lane 2026-11-19:
+        # the old code only inserted when absent, so generator edits never
+        # reached the engine). Idempotent: re-running with unchanged input
+        # reproduces the same block, so a second run is a no-op.
+        matches = re.findall(r'<script>\n// BANNON_MODEL_SOURCES.*?</script>', text, re.S)
+        assert len(matches) == 1, 'expected exactly one BANNON_MODEL_SOURCES script block, found %d' % len(matches)
+        if matches[0] == new:
+            log.append('brick: already present (up to date)')
+            return text
+        log.append('brick: replaced BANNON_MODEL_SOURCES brick')
+        return re.sub(r'<script>\n// BANNON_MODEL_SOURCES.*?</script>', lambda _: new, text, count=1, flags=re.S)
     assert text.count('</html>') == 1, 'expected exactly one </html>'
     log.append('brick: inserted BANNON_MODEL_SOURCES brick before </html>')
-    return text.replace('</html>', brick_js(data) + '\n</html>', 1)
+    return text.replace('</html>', new + '\n\n</html>', 1)
 
 
 def main():
