@@ -104,6 +104,28 @@ Differences from the sibling file, all deliberate:
   `clip_status` reason, per the sibling file's rule: never silently
   dropped. The registry therefore recounts exactly to 14,118 moves.
 
+## Display names (N1, 2026-11-19)
+
+Mars's rule: moves pulled from other games KEEP their original names.
+When the same move name exists in two or more source games, the DISPLAY
+name gains the source game in parentheses — e.g. `Chokeslam (VPW2)`.
+The base name is never modified: per-wrestler files keep the original
+in `move_name`, the registry keeps it in `move`, and the parenthetical
+form lives in a NEW `display_name` field right after it. Names unique
+to VPW2 stay bare (no `display_name` field at all).
+
+126 VPW2 names collide with No Mercy, the 2K library, and/or Tekken
+(2,574 move records carry `display_name` here and in the registry).
+The full cross-source index — every name, which sources it appears in,
+and which display name each source uses — is
+`assets/moves/move_name_index.json` (same branch). Check a new name
+there before wiring it in.
+
+Caveat: `tools/moves/build_vpw2_movesets.py` does not yet read the
+index, so regenerating from scratch would drop the `display_name`
+fields. Until the generator consumes the index, re-run the N1 step
+after a regeneration (or keep edits in place).
+
 ## Wrestler names
 
 Names are romanized from the Japanese roster names. Sources:
