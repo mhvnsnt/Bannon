@@ -222,24 +222,23 @@ The full C# decompile re-pull (95 files: `Cpu_Fight.cs`, `Dialog_CpuLogic.cs`,
 CSVs) was blocked mid-run by a GitHub API rate limit (HTTP 429) on
 2026-11-19. The 429 is a hard stop for that provider in the run that hit it.
 Re-pull in a later attempt from `mhvnsnt/game-reverse-engineering`,
-`teardown/fire-pro-wrestling-world/decompiled/Assembly-CSharp/`, then
+`teardown/firepro/decompiled/Assembly-CSharp/`, then
 cross-check §2 against the real files and record the result here. The
 requested file list is kept at `lane-mdickie/dl-list.txt` (lane workdir, not
 in the repo); the full 995-file listing is `lane-mdickie/fp-list.txt`.
 
-### 6.4 `tools/mdickie_scraper/unity_extract.py` restore (queued)
+### 6.4 `tools/mdickie_scraper/unity_extract.py` restore — NOT NEEDED (corrected 2026-11-19)
 
-Per `docs/MDICKIE_QUEUE.md`, the real tool is at git rev
-`fb032eb:tools/mdickie_scraper/unity_extract.py` + `--go` additions in a later
-commit; the current main copy is a clobbered mock stub. The restore was
-deferred by the same 429: `fb032eb` does not resolve in a sparse clone and the
-GitHub file API rejects short SHAs. Recovery in a later attempt: fetch with a
-full SHA — `e31c2f20ef044dbfa7b60ef96b4c9f1e71dda2dc`
-("unity_extract: --roots mode", 2026-07-20) or the full SHA of `fb032eb` once
-resolved via `get_commit`; the `--go` additions live in
-`b9f200eadce887d9eb744c2c41d3c5addcdeb5fd`. Verify against the MDickie
-catalogs, then push as `tools/mdickie_scraper/unity_extract.py`. **Do not
-ship a stub.**
+The restore queued here was based on a stale warning in
+`docs/MDICKIE_QUEUE.md`: the current main copy of `unity_extract.py` is
+NOT a clobbered mock stub. Verified live 2026-11-19 (verify-and-complete):
+the file on main is the real tool — 503 lines, 26,375 bytes, UnityPy-based
+GLB exporter with `--go` (line 447) and `--roots` (line 449) both present.
+History: restored 2026-07-20 in `1d9ad695` ("restore real unity_extract.py
+(was clobbered by AI-Studio mock)"), `--roots` added the same day in
+`e31c2f20`, last touched 2026-10-14 (PR #63 mass restore). It was already
+the real tool at this lane's own base. No restore work remains — run the
+main copy as-is. **Do not ship a stub.**
 
 ## 7. What this lane did not touch
 
