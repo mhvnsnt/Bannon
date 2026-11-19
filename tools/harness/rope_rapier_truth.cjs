@@ -10,6 +10,30 @@
 //   3. repeated poke impulses (the kinematic-fighter lean path) bow the rope, which
 //      springs back to its rest line once the lean stops
 //   4. no rope node ever exceeds MAX_BODY_VEL (3.8 m/s) from the spring law
+//   5. the ropes stay settled at HOSTILE frame dts (0.05, 0.09) — the exact
+//      conditions that tangled the ropes in-game (2026-11-19, ropes-fix lane).
+//      The first version of this harness stepped only at 1/60, which is why
+//      it passed 10/10 while the game shredded its ropes: the brick used to
+//      evaluate the springs once per frame at the frame dt, unconditionally
+//      unstable past dt ~= 0.033 s for this chain (omega ~= 60.6 rad/s).
+//      The brick now evaluates the springs once per 1/120 substep
+//      (wrapWorldStep), and stepFrame below mirrors that exactly — springs
+//      fire once per ACTUAL substep, at the substep dt, whatever the frame
+//      dt is. A future change that re-introduces frame-dt springs must fail
+//      phase 4 here before it ever reaches the game.
+//
+// NOTE on sim time: Rapier's default world.timestep is 1/60 and the game
+// never sets it, while BPHYS counts each w.step() as 1/120 — so every
+// "sim second" below is really 2 s of world time (a free-falling body
+// drops 60 m over 120 steps, not 15 m). Pre-existing, engine-wide, all
+// physics tuning validated under it; not this harness's to fix. It is
+// also why the settled sag reads ~0.054 m instead of the nominal g/k =
+// 0.025 m: the spring impulse is computed at 1/120 while each step
+// integrates 1/60. The sag thresholds below (0.08) are calibrated against
+// the measured settled sag (~0.054 m, same in both stepping schemes over
+// 10 s) — the original 0.020 m reading was a 2 s mid-creep measurement,
+// not the settled value. A broken rope still reads 0.3+ (zigzag) or 0.65
+// (fallen to the mat), so 0.08 keeps the gate honest.
 //
 // Usage: node tools/harness/rope_rapier_truth.cjs
 // Needs: npm install @dimforge/rapier3d-compat@0.14.0  (same version the game loads)
@@ -111,13 +135,18 @@ async function main() {
   check('chains build: 12 ropes', RP.ropes.length === 12, RP.ropes.length + ' ropes');
   check('bodies: 108 (84 dynamic + 24 fixed anchors)', nBodies === 108, nBodies + ' bodies');
 
-  // ---- step like BPHYS.step: 120 Hz substeps, springs applied once per frame ----
+  // ---- step like the FIXED brick: springs once per 1/120 substep ----
+  // The first version applied the springs once per frame at the frame dt —
+  // unconditionally unstable past dt ~= 0.033 s (the chain's longitudinal
+  // mode, omega ~= 60.6 rad/s), which is exactly how the ropes tangled
+  // in-game while this harness passed 10/10 at 1/60. The brick now rides
+  // world.step (wrapWorldStep), so the harness mirrors that: springs fire
+  // once per ACTUAL substep, at the substep dt, whatever the frame dt is.
   let acc = 0;
   function stepFrame(dt) {
-    applySprings(dt);
     acc += dt;
     let n = 0;
-    while (acc > 1 / 120 && n < 5) { world.step(); acc -= 1 / 120; n++; }
+    while (acc > 1 / 120 && n < 5) { applySprings(1 / 120); world.step(); acc -= 1 / 120; n++; }
   }
   function maxNodeSpeed() {
     let m = 0;
@@ -142,11 +171,21 @@ async function main() {
     }
     return m;
   }
+  function maxAdjY() { // worst adjacent-node Y step over all ropes — the zigzag meter
+    let m = 0;
+    for (const r of RP.ropes) {
+      for (let j = 1; j < r.bodies.length; j++) {
+        const a = r.bodies[j - 1].translation(), b = r.bodies[j].translation();
+        m = Math.max(m, Math.abs(b.y - a.y));
+      }
+    }
+    return m;
+  }
 
   // ---- 1. settle: 2 s with no contact — sag must stay small, nothing explodes ----
   let peakSpeed = 0;
   for (let f = 0; f < 120; f++) { stepFrame(1 / 60); peakSpeed = Math.max(peakSpeed, maxNodeSpeed()); }
-  check('settle sag < 0.06 m', midSag() < 0.06, 'sag ' + midSag().toFixed(3) + ' m');
+  check('settle sag < 0.08 m', midSag() < 0.08, 'sag ' + midSag().toFixed(3) + ' m');
   check('settle: no node exceeds MAX_BODY_VEL', peakSpeed < MAX_BODY_VEL, 'peak ' + peakSpeed.toFixed(2) + ' m/s');
 
   // ---- 2. a fighter-segment body thrown into the +X ropes at mid-rope height ----
@@ -179,6 +218,17 @@ async function main() {
   check('lean pokes bow the rope > 0.03 m', peakLean > 0.03, 'peak lean bow ' + peakLean.toFixed(3) + ' m');
   for (let f = 0; f < 120; f++) stepFrame(1 / 60);
   check('ropes spring back after the lean stops (< 0.03 m out)', maxOutward() < 0.03, 'residual ' + maxOutward().toFixed(3) + ' m');
+
+  // ---- 4. hostile frame dts: the exact conditions that tangled the ropes
+  // in-game (game loop passes frame-dt x SIM_PACE 0.88, up to 0.044; the
+  // brick used to clamp the spring dt to 0.05). With per-substep springs
+  // the ropes must stay settled at ANY frame dt — 5 sim s each.
+  for (let f = 0; f < 120; f++) stepFrame(1 / 60); // re-settle first
+  for (const hdt of [0.05, 0.09]) {
+    for (let f = 0; f < 120; f++) stepFrame(hdt);
+    check('hostile frame dt=' + hdt + ': ropes stay settled (maxAdjY < 0.08 m)', maxAdjY() < 0.08, 'maxAdjY ' + maxAdjY().toFixed(3) + ' m');
+    check('hostile frame dt=' + hdt + ': sag stays small', midSag() < 0.08, 'sag ' + midSag().toFixed(3) + ' m');
+  }
 
   console.log(failures === 0 ? '\nROPE_RAPIER_TRUTH: ALL PASS' : '\nROPE_RAPIER_TRUTH: ' + failures + ' FAILURES');
   process.exit(failures === 0 ? 0 : 1);

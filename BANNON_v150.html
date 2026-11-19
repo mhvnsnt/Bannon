@@ -63472,10 +63472,13 @@ window.__deriveVariant = async function(key){
    Now each of the 12 ropes (4 sides x 3 heights) is a chain of Rapier bodies in the
    live world: 7 dynamic ball nodes + 2 fixed turnbuckle anchors, one body per verlet
    chain node, at the chain's own rest positions. The nodes are joined by a mass-spring
-   rope law, applied as impulses just before every world step:
+   rope law, applied as impulses just before every physics substep (1/120 s): the
+   springs are evaluated once per substep, at the substep dt — never once per frame
+   at the frame dt, which is unconditionally unstable past dt ~= 0.033 s for this
+   chain (see wrapWorldStep; the frame-dt version tangled the ropes in-game):
      - TENSION springs pull each node back toward its rest position — the turnbuckle
        tension that keeps a real rope straight. ANISOTROPIC, like a real rope: stiff
-       vertically (sag ~2.5 cm at the game's gravity of 30) and soft horizontally, so
+       vertically (settled sag ~5.4 cm; nominal g/k is 2.5 cm — see wrapWorldStep) and soft horizontally, so
        a lean bows the rope ~0.15 m and a full-power whip ~0.3 m, and it snaps back.
      - LINK springs keep neighbouring nodes at their rest spacing so the rope holds
        together as one rope instead of clumping.
@@ -63552,7 +63555,7 @@ RP.K = RP.K || {
   density: 125,      // node mass (~0.09 kg) is HEAVIER than a fighter segment (~0.04 kg) on purpose: the rope + turnbuckles are anchored to the ring, so a body must bounce off them, not plough through them. Light nodes (density 0.6) let a 3.8 m/s body fly straight through the ropes — measured in tools/harness/rope_rapier_truth.cjs.
   friction: 0.55, restitution: 0.5,   // the same rope values buildRingModel's meshPhys uses
   linDamp: 0.25, angDamp: 0.4,
-  tensionY: 1200,    // VERTICAL turnbuckle tension: spring accel per metre off the rest line (sag ~2.5 cm at game gravity 30). Stiff — it fights gravity.
+  tensionY: 1200,    // VERTICAL turnbuckle tension: spring accel per metre off the rest line (settled sag ~5.4 cm; nominal g/k 2.5 cm — see wrapWorldStep). Stiff — it fights gravity.
   tensionXZ: 70,     // HORIZONTAL turnbuckle tension: soft on purpose. A real rope is anisotropic — taut along its length, easy to bow sideways. 70 gives a ~0.15 m bow under a sustained lean and ~0.3 m under a full-power whip, and snaps back in ~1 s. (An isotropic 1200 made the ropes unbendable: the lean poke would need 2 m/s per frame to move them at all.)
   link: 900,         // link spring: keeps the nodes evenly spaced along the rope
   kick: 0.15         // shove per poke: m/s of node velocity per unit of ropeHit power
@@ -63599,7 +63602,8 @@ function buildRopes(){
 }
 
 // the rope law: tension springs to the rest line + link springs to the neighbours,
-// applied as impulses just before the world steps (BPHYS.step wrapper).
+// applied as impulses just before each physics substep (world.step wrapper —
+// wrapWorldStep calls this once per 1/120 s substep, at the substep dt).
 function applySprings(dt){
   if(!RP.built) return;
   dt = _cl(dt||0.016, 0.001, 0.05);
@@ -63630,15 +63634,61 @@ function applySprings(dt){
   }
 }
 
-// called every live frame (BANNON_ROPES.update wrapper) + on world/ring/arena rebuilds:
-// build the chains when the world and a ring are there, drop them when they aren't.
+// the springs are evaluated ONCE PER PHYSICS SUBSTEP, at the substep dt —
+// never once per frame at the frame dt. The frame-dt version shipped first
+// and tangled the ropes in-game: the chain's longitudinal mode runs at
+// omega ~= 60.6 rad/s (link k=900 acting on both neighbours + tensionXZ 70),
+// and an explicit spring evaluated with dt is unconditionally unstable past
+// dt = 2/omega ~= 0.033 s. The game loop passes frame-dt x SIM_PACE (0.88),
+// up to 0.044 on every slow frame — past the limit, so the alternating node
+// mode grew ~7x per frame until the velocity cap bound it and the ropes
+// shredded within seconds (tools/harness/rope_fix_probe.cjs isolates it:
+// dt=1/60 settles, dt=0.03/0.05/0.09 explode in the same live world). Per
+// substep the springs add k*u*(1/120) of velocity; stability needs
+// omega^2 * dt_spring * dt_step < 4, and here it is 3670/(120*60) = 0.51:
+// deeply stable at any frame rate. (Why dt_step is 1/60: Rapier's default
+// world.timestep is 1/60 and the game never sets it, while BPHYS counts
+// each w.step() as 1/120 — so the world runs 2x BPHYS's bookkeeping. That
+// mismatch is pre-existing and engine-wide, all physics tuning was
+// validated under it, and it is NOT this brick's to fix: it is also why
+// the settled sag reads ~0.054 m instead of the nominal g/k = 0.025 m —
+// the spring impulse is computed at 1/120 while the step integrates 1/60.
+// Do not "correct" the spring dt to 1/60 without re-validating the bow /
+// lean / rebound tuning: that would double the spring strength.)
+// Wrapping world.step is what fires the springs exactly once per ACTUAL
+// substep — BPHYS.step's accumulator (fixed 1/120, max 5/call) decides how
+// many substeps a frame gets, and this rides along with each one.
+var SUBSTEP_DT = 1/120;
+function wrapWorldStep(w){
+  if(!w || w.__ropesStepWrapped) return;
+  var _step = w.step;
+  if(typeof _step!=='function') return;
+  w.step = function(){ try{ applySprings(SUBSTEP_DT); }catch(e){} return _step.apply(w, arguments); };
+  w.__ropesStepWrapped = true;
+}
+
+// called every live frame (BANNON_ROPES.update wrapper) + on world/ring/arena rebuilds
+// + by the menu retry tick: build the chains when the world and a ring are there,
+// drop them when they aren't. Also CREATES the world when Rapier is live and no
+// world exists yet — at menu the only other world creator is the preview
+// fighters' buildAR, which bypasses the BPHYS.world wrapper and never builds
+// the ropes (BANNON_ROPES.update is _live-gated), so a missed eager-creation
+// tick used to leave the ropes unbuilt forever (see the init tick below).
 function ensureRopes(){
-  if(!RP.enabled){ if(RP.built) dropRopes(); return; }
-  if(window.ROPE_PHYS===false){ if(RP.built) dropRopes(); return; }   // rigid ropes asked for — the Rapier chains stand down
-  if(!_inArena() || !_ropes()){ if(RP.built) dropRopes(); return; }   // environments + the void theme have no ropes
-  if(!window.__bpw || !_rapierLive()){ if(RP.built) dropRopes(); return; }
-  if(RP.built && RP._world!==window.__bpw) dropRopes();               // the world was recreated — rebuild against the new one
-  if(!RP.built) buildRopes();
+  if(RP._ensuring) return;   // world() below re-enters via the BPHYS.world wrapper; the outer call finishes the build
+  RP._ensuring = true;
+  try{
+    if(!RP.enabled){ if(RP.built) dropRopes(); return; }
+    if(window.ROPE_PHYS===false){ if(RP.built) dropRopes(); return; }   // rigid ropes asked for — the Rapier chains stand down
+    if(!_inArena() || !_ropes()){ if(RP.built) dropRopes(); return; }   // environments + the void theme have no ropes
+    if(!window.__bpw && _rapierLive() && window.BPHYS && window.BPHYS.world){
+      try{ window.BPHYS.world(); }catch(e){}
+    }
+    if(!window.__bpw || !_rapierLive()){ if(RP.built) dropRopes(); return; }
+    if(RP.built && RP._world!==window.__bpw) dropRopes();               // the world was recreated — rebuild against the new one
+    wrapWorldStep(window.__bpw);   // worlds created inside BPHYS (buildAR/buildKD) bypass the BPHYS.world wrapper — wrap them here
+    if(!RP.built) buildRopes();
+  } finally { RP._ensuring = false; }
 }
 
 // procedural colliders only: drop the 4 invisible cuboid rope walls while the chains are
@@ -63865,14 +63915,13 @@ function postArenaBuild(){
 }
 
 function wrapAll(){
-  if(window.BPHYS && window.BPHYS.step && !window.BPHYS.step.__ropesWrapped){
-    var _step = window.BPHYS.step;
-    window.BPHYS.step = function(dt){ try{ applySprings(dt); }catch(e){} return _step.call(window.BPHYS, dt); };
-    window.BPHYS.step.__ropesWrapped = true;
-  }
+  // NOTE: BPHYS.step is deliberately NOT wrapped. The first version applied
+  // the springs once per BPHYS.step call at the frame dt — unconditionally
+  // unstable past dt ~= 0.033 s (see wrapWorldStep). The springs now ride
+  // on world.step, once per 1/120 substep.
   if(window.BPHYS && window.BPHYS.world && !window.BPHYS.world.__ropesWrapped){
     var _world = window.BPHYS.world;
-    window.BPHYS.world = function(){ var w=_world.call(window.BPHYS); try{ ensureRopes(); }catch(e){} return w; };
+    window.BPHYS.world = function(){ var w=_world.call(window.BPHYS); try{ wrapWorldStep(w); ensureRopes(); }catch(e){} return w; };
     window.BPHYS.world.__ropesWrapped = true;
   }
   if(window.BPHYS && window.BPHYS.rebuildRing && !window.BPHYS.rebuildRing.__ropesWrapped){
@@ -63948,14 +63997,26 @@ function init(){
       if(noRing) loadFromAssets(function(){});
     }
   }catch(e){} }, 300);
-  // eager world creation so the rope chains exist from the first frame: Rapier loads async
-  // from esm.sh, so retry until it lands — then stop. (Verlet covers Rapier-off.)
+  // menu retry: the rope chains must exist from the first frame, but Rapier
+  // loads async from esm.sh — and the world can be created by a path that
+  // never builds the ropes (the menu preview fighters' buildAR calls the
+  // internal world(), bypassing the BPHYS.world wrapper, so ensureRopes
+  // never runs). The first version of this tick stopped as soon as __bpw
+  // existed OR after 40 tries (~20 s) — if buildAR won that race, or Rapier
+  // landed after the window, the ropes never built at menu and nothing
+  // retried (BANNON_ROPES.update is _live-gated: it never runs at menu).
+  // This tick stops ONLY on a real terminal state: built, or building is
+  // definitively not wanted/possible (disabled, not in an arena, rigid
+  // ropes asked for, Rapier failed to load), or a 10-minute backstop.
+  // Each tick runs ensureRopes(), which creates the world when Rapier is
+  // live and no world exists yet. (Verlet covers Rapier-off.)
   var tries=0;
   var tick=setInterval(function(){ tries++;
     try{
-      if(window.BPHYS && window.BPHYS.world && _rapierLive() && !window.__bpw){ window.BPHYS.world(); }
-      if(window.__bpw || tries>40) clearInterval(tick);
-    }catch(e){ if(tries>40) clearInterval(tick); }
+      if(RP.built || !RP.enabled || !_inArena() || window.ROPE_PHYS===false || window.RAPIER_READY===false){ clearInterval(tick); return; }
+      ensureRopes();
+      if(RP.built || tries>1200) clearInterval(tick);   // 1200 x 500 ms = 10 min backstop
+    }catch(e){ if(tries>1200) clearInterval(tick); }
   }, 500);
   // the physics panel builds on DOMContentLoaded — retry until it exists, then add the controls
   var pt=0;
