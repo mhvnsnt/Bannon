@@ -2,6 +2,7 @@
 
 #include "BannonFighter.h"
 #include "BannonBridge.h"
+#include "BannonLaws.h"
 #include "BannonRagdollComponent.h"
 #include "BannonGrappleGrip.h"
 #include "BannonALSMovementComponent.h"
@@ -165,18 +166,45 @@ void ABannonFighter::UpdateLockup(ABannonFighter* Target, float Dt)
 void ABannonFighter::InitSubmission(ABannonFighter* Target)
 {
     bIsSubmitting = true;
+    // The hold starts half-cranked (progress 50, matching the old start): the
+    // defender must work the joint back to neutral to escape.
+    SubmissionJointRotation = SubmissionRotationLimit * 0.5f;
+    SubmissionLimbHp = 1000.0f;
     SubmissionProgress = 50.0f;
 }
 
 void ABannonFighter::UpdateSubmission(float Dt)
 {
-    SubmissionProgress += (FMath::RandRange(-2.0f, 2.0f));
-    SubmissionProgress = FMath::Clamp(SubmissionProgress, 0.0f, 100.0f);
-    if (SubmissionProgress >= 100.0f || SubmissionProgress <= 0.0f)
+    // The hold is a real joint now, not a random walk: the attacker's crank
+    // drives rotation toward the limit, the defender's resist works it back,
+    // and the tap is organic (limb wrecked, or deep strain with no stamina).
+    // The law is the tested native submissionStep, via UBannonLaws.
+    float StaminaPool = Stamina;
+    const bool bTapped = UBannonLaws::SubmissionStep(SubmissionJointRotation, SubmissionRotationLimit,
+        SubmissionLimbHp, SubmissionCrank, SubmissionResistInput, StaminaPool, Dt);
+    Stamina = StaminaPool;
+    // Progress is derived from the joint: working it back to neutral escapes.
+    const float Strain = SubmissionRotationLimit > 1e-4f ? SubmissionJointRotation / SubmissionRotationLimit : 1.0f;
+    SubmissionProgress = FMath::Clamp(100.0f * (1.0f - Strain), 0.0f, 100.0f);
+    if (bTapped)
     {
         bIsSubmitting = false;
-        if (SubmissionProgress <= 0.0f) { Poise = 0.0f; bCrumpled = true; }
+        Poise = 0.0f;
+        bCrumpled = true;
     }
+    else if (SubmissionProgress >= 100.0f)
+    {
+        bIsSubmitting = false;   // worked the hold off
+    }
+}
+
+EBannonSubStruggle ABannonFighter::GetSubmissionStruggle() const
+{
+    // UBannonLaws returns the native SubStruggle as an int (0..5); the UE enum
+    // is declared in the same order, so the cast is the mapping.
+    const int32 State = UBannonLaws::SubmissionStruggleState(SubmissionJointRotation, SubmissionRotationLimit,
+        SubmissionLimbHp, SubmissionCrank, SubmissionResistInput, Stamina);
+    return static_cast<EBannonSubStruggle>(FMath::Clamp(State, 0, 5));
 }
 
 void ABannonFighter::TransitionGroundPosition(FName NewPosition)

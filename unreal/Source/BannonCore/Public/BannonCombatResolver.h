@@ -179,7 +179,8 @@ public:
 	 * KoC2 Audience Ranking's factor 6). A pin has no Flow kind, so no Flow link.
 	 * Returns true when the victim kicks out. Match-end on a failed kickout is the
 	 * caller's / match-state logic's decision, not this function's. MassDelta <= 0
-	 * falls back to the fighters' StrikeMass ratio. */
+	 * falls back to the fighters' StrikeMass ratio. Every escaped pin adds 0.25 pin
+	 * fatigue to the victim (P9) — the next pin in the match is harder to escape. */
 	UFUNCTION(BlueprintCallable, Category="Bannon|Combat")
 	bool ResolvePin(ABannonFighter* Attacker, ABannonFighter* Victim, float KickTime, float MassDelta, float& OutBurstVel, float& OutStruggleTime);
 

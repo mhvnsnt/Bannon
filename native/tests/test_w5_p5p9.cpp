@@ -4,6 +4,7 @@
 #include "bannon_grapple.h"
 #include "bannon_referee.h"
 #include "bannon_universe.h"
+#include "bannon_crowd.h"
 #include <cstdio>
 #include <cmath>
 
@@ -124,6 +125,15 @@ int main() {
         KickoutResult zero = pinKickoutFatigued(0.25f, 0.25f, 1.0f, 1.0f, 0.0f);
         CHECK(zero.escaped && NEAR(zero.burstVel, fresh.burstVel, 0.001f),
               "zero fatigue is exactly the plain kickout");
+        // Crowd variant: a hot room (bonus 0.30 on the hp fraction) saves a
+        // fresh wrestler at reserve 0.25 — but full fatigue eats the boost too.
+        KickoutResult crowdFresh = pinKickoutCrowdFatigued(0.10f, 0.10f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f);
+        KickoutResult crowdTired = pinKickoutCrowdFatigued(0.10f, 0.10f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f);
+        CHECK(crowdFresh.escaped, "hot room saves a fresh wrestler (reserve 0.25)");
+        CHECK(!crowdTired.escaped, "full fatigue beats the hot room (reserve 0.1625)");
+        KickoutResult crowdPlain = pinKickoutCrowd(0.10f, 0.10f, 1.0f, 1.0f, 1.0f, 1.0f);
+        CHECK(crowdFresh.escaped && NEAR(crowdFresh.burstVel, crowdPlain.burstVel, 0.001f),
+              "zero fatigue is exactly the plain crowd kickout");
     }
 
     // ── P9: submission struggle states mirror the lift model ──

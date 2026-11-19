@@ -100,3 +100,27 @@ bool UBannonLaws::RopeEscapeStep(float& Progress, float Mash01, float Stam01, fl
 {
 	return bannon::ropeEscapeStep(Progress, Mash01, Stam01, Dt, WrapDepth01);
 }
+
+bool UBannonLaws::PinKickoutFatigued(float HpFrac, float StamFrac, float KickTime, float MassDelta,
+                                     float Fatigue01, float& OutBurstVel, float& OutStruggleTime)
+{
+	bannon::KickoutResult r = bannon::pinKickoutFatigued(HpFrac, StamFrac, KickTime, MassDelta, Fatigue01);
+	OutBurstVel = r.burstVel; OutStruggleTime = r.struggleTime;
+	return r.escaped;
+}
+
+bool UBannonLaws::PinKickoutWithCrowdFatigued(float HpFrac, float StamFrac, float KickTime, float MassDelta,
+                                              float Excitement, float Investment, float Fatigue01,
+                                              float& OutBurstVel, float& OutStruggleTime)
+{
+	bannon::KickoutResult r = bannon::pinKickoutCrowdFatigued(HpFrac, StamFrac, KickTime, MassDelta, Excitement, Investment, Fatigue01);
+	OutBurstVel = r.burstVel; OutStruggleTime = r.struggleTime;
+	return r.escaped;
+}
+
+int32 UBannonLaws::SubmissionStruggleState(float JointRotation, float RotationLimit, float LimbHP,
+                                           float AttackerCrank, float DefenderResist, float DefenderStamina)
+{
+	const bannon::SubJoint j{ JointRotation, RotationLimit, LimbHP };
+	return static_cast<int32>(bannon::submissionStruggleState(j, AttackerCrank, DefenderResist, DefenderStamina));
+}

@@ -57,4 +57,15 @@ inline KickoutResult pinKickoutCrowd(float hpFrac, float stamFrac, float kickTim
     return pinKickout(hpBoosted, stamFrac, kickTime, massDelta);
 }
 
+// Pin fatigue, crowd variant (P9): the crowd's boost applies first, then the
+// fatigue eats the boosted reserve — a hot room can still save a tired wrestler,
+// but not a wrung-out one. Reuses pinKickoutFatigued (bannon_referee.h).
+inline KickoutResult pinKickoutCrowdFatigued(float hpFrac, float stamFrac, float kickTime, float massDelta,
+                                             float excitement, float investment, float fatigue01) {
+    CrowdMods m = crowdPerformanceMods(excitement, investment);
+    float hpBoosted = hpFrac + 2.0f * m.kickoutBonus;
+    if (hpBoosted > 1.0f) hpBoosted = 1.0f;
+    return pinKickoutFatigued(hpBoosted, stamFrac, kickTime, massDelta, fatigue01);
+}
+
 } // namespace bannon

@@ -483,17 +483,24 @@ bool UBannonCombatResolver::ResolvePin(ABannonFighter* Attacker, ABannonFighter*
 	if (Crowd)
 	{
 		// The crowd is behind the pinned wrestler: the kickout reserve rides the room.
-		bKickedOut = UBannonLaws::PinKickoutWithCrowd(HpFrac, StamFrac, KickTime, Md,
-			Crowd->Excitement, Crowd->Investment, OutBurstVel, OutStruggleTime);
+		// The victim's pin fatigue eats the boosted reserve (P9).
+		bKickedOut = UBannonLaws::PinKickoutWithCrowdFatigued(HpFrac, StamFrac, KickTime, Md,
+			Crowd->Excitement, Crowd->Investment, Victim->PinFatigue, OutBurstVel, OutStruggleTime);
 	}
 	else
 	{
 		// No crowd (a test map with no match manager) — the bare law, no bonus.
-		bKickedOut = UBannonLaws::PinKickout(HpFrac, StamFrac, KickTime, Md, OutBurstVel, OutStruggleTime);
+		bKickedOut = UBannonLaws::PinKickoutFatigued(HpFrac, StamFrac, KickTime, Md, Victim->PinFatigue, OutBurstVel, OutStruggleTime);
 	}
-	if (bKickedOut && KickTime >= 2.5f)
+	if (bKickedOut)
 	{
-		++NearFallCount;   // KoC2 factor 6: a 2.5+ kickout is a near-fall
+		// Every escaped pin leaves a mark: the next pin in the same match is
+		// harder to escape (up to -35% reserve at full fatigue).
+		Victim->PinFatigue = FMath::Clamp(Victim->PinFatigue + 0.25f, 0.0f, 1.0f);
+		if (KickTime >= 2.5f)
+		{
+			++NearFallCount;   // KoC2 factor 6: a 2.5+ kickout is a near-fall
+		}
 	}
 	ReportMove(EBannonSpotStepKind::Pin, -1, ZoneForPosition(Victim->GetActorLocation()), 0.0f);
 	if (Crowd)

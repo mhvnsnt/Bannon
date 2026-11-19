@@ -88,4 +88,25 @@ public:
 	// Returns true the step the escape completes. Mirrors bannon_grapple.h.
 	UFUNCTION(BlueprintCallable, Category="Bannon|Combat")
 	static bool RopeEscapeStep(UPARAM(ref) float& Progress, float Mash01, float Stam01, float Dt, float WrapDepth01);
+
+	// ---- pin kickout with fatigue (P9) ----
+	// Every escaped pin leaves a mark: Fatigue01 (0..1, +0.25 per escaped pin)
+	// eats up to 35% of the next pin's reserve. The crowd variant boosts first,
+	// then the fatigue eats the boosted reserve. Mirrors bannon_referee.h /
+	// bannon_crowd.h.
+	UFUNCTION(BlueprintCallable, Category="Bannon|Combat")
+	static bool PinKickoutFatigued(float HpFrac, float StamFrac, float KickTime, float MassDelta,
+	                               float Fatigue01, float& OutBurstVel, float& OutStruggleTime);
+	UFUNCTION(BlueprintCallable, Category="Bannon|Combat")
+	static bool PinKickoutWithCrowdFatigued(float HpFrac, float StamFrac, float KickTime, float MassDelta,
+	                                        float Excitement, float Investment, float Fatigue01,
+	                                        float& OutBurstVel, float& OutStruggleTime);
+
+	// ---- submission struggle state (P9) ----
+	// The hold's state, mirroring the lift model's outcome shape: 0 holding,
+	// 1 controlled, 2 struggle, 3 escaped, 4 tapped, 5 stall. The fighter's
+	// EBannonSubStruggle is declared in the same order. Mirrors bannon_referee.h.
+	UFUNCTION(BlueprintPure, Category="Bannon|Combat")
+	static int32 SubmissionStruggleState(float JointRotation, float RotationLimit, float LimbHP,
+	                                     float AttackerCrank, float DefenderResist, float DefenderStamina);
 };
