@@ -30,5 +30,11 @@ public class BannonEngine : ModuleRules
 		PublicDependencyModuleNames.AddRange(new string[] {
 			"Core", "CoreUObject", "Engine", "InputCore"
 		});
+
+		// Arena creator (Public/Arena): JSON arena definitions under Content/Data/Arenas load through
+		// FJsonObjectConverter, and UBannonArenaJsonLibrary is a UBlueprintFunctionLibrary.
+		PrivateDependencyModuleNames.AddRange(new string[] {
+			"Json", "JsonUtilities"
+		});
 	}
 }

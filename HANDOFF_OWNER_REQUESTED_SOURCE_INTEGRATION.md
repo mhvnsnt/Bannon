@@ -53,3 +53,14 @@ The owner wants Pantera's King moves and animations working in Bannon alongside 
 ### Integration notes
 - Pantera's in-repo rigs are the 22-joint WH-Canonical-22 skeleton (`pantera_attire02.glb`) and the 53-joint Mixamo-style skeleton with Tail1–4 (`pantera_attire03.glb`). Yukihyō's three attires share a 73-joint Mixamo-style skeleton. The `t3/king_on_pantera_leoman` set is already on the 22-joint rig.
 - The owner's own Pantera originals to keep alongside the King set: Battle Itself, Honest Hold, Tail-Tip Lunge, Pantera Claw Driver and Pantera's Hunt. Yukihyō's are Storm Shadow's Lesson and Whiteout.
+
+## WWE 2K arena creator source and arena assets
+
+Added 2026-11-19 (America/New_York).
+
+The owner requested integration of the WWE 2K arena creator's source and files and its arena assets, so Bannon's custom arenas can be rebuilt with them. This needs an owner-assigned agent or person.
+
+The Unreal side is ready to accept them:
+- Each arena is a `UBannonArenaDefinition` (`unreal/Source/BannonEngine/Public/Arena/BannonArenaDefinition.h`), split into the same categories as the 2K creator: venue, stage, titantron, mini-trons, ramp, ring (posts, ropes, turnbuckles, mat, aprons, LED apron, steps), ringside (barricades, floor mat, announce tables, layout), lighting, crowd, ribbons/signage and props.
+- Every surface is an `FBannonArenaPart` with soft mesh, material and texture slots, so supplied meshes, materials and images drop in without code changes.
+- All of Bannon's custom arenas are preserved as definitions in `unreal/Content/Data/Arenas/*.json`. Details are in `docs/arenas/ARENA_CREATOR_DESIGN.md` and `docs/arenas/ARENA_CATALOG.md`.
