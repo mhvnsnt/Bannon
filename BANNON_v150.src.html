@@ -8575,8 +8575,13 @@ window.execGrappleMove = function(attacker, move, deliverFallback){
     // CARRY: lift to the position's hold, let it read, then deliver.
     attacker.craneLift = (GP && GP.lift0) || 0.5; attacker.grappleStage = 2; attacker.stateTime = 0;
     const ld = (GP && GP.liftDur!=null) ? GP.liftDur : 0.7; attacker._liftMinT = ld;
-    setTimeout(()=>{ try{ if(attacker.grappling && attacker.grappleStage>=2){ attacker.grappleStage=3; attacker.stateTime=0;
-      setTimeout(()=>{ try{ if(attacker.grappling && attacker.grappleStage===3) attacker.grappleDeliver(deliver, 0); }catch(_){}}, 700); } }catch(_){}}, ld*1000+250);
+    // STRUGGLE LIFT (BANNON_LIFTPHYS): go to the carry when the hoist is really up, not on a fixed clock. A clean
+    // lift reaches the hold at ld, so its timing is unchanged; a struggle holds the carry until the body is up;
+    // a botch never reaches it (grappling is false by then).
+    const _toCarry = ()=>{ try{ if(attacker.grappling && attacker.grappleStage>=2){ attacker.grappleStage=3; attacker.stateTime=0;
+      setTimeout(()=>{ try{ if(attacker.grappling && attacker.grappleStage===3) attacker.grappleDeliver(deliver, 0); }catch(_){}}, 700); } }catch(_){}};
+    if (window.BANNON_LIFTPHYS && window.BANNON_LIFTPHYS.whenHoisted) window.BANNON_LIFTPHYS.whenHoisted(attacker, ld*1000+250, _toCarry);
+    else setTimeout(_toCarry, ld*1000+250);
   }
   return true;
 };
@@ -9721,7 +9726,18 @@ Fighter.prototype._releaseSlam = function(){
   this.craneLift=0; this.craneTwist=0; this.grapplePos='STANDARD'; this._aiSteerBias=null;
 };
 Fighter.prototype.poseDeliver = function(dt){
-  const t=this.stateTime, actDur=0.66, holdDur=0.42, dur=actDur+holdDur, ph=clamp(t/actDur,0,1);
+  // CLIP-RATE DELIVERY (OWNER_COMPLAINTS #3, grapples "too fast to see"): a BOUND delivery capture was squeezed into
+  // the 0.66 s procedural window (a 2 s capture played at 3x). With a capture bound, the act window comes from the
+  // capture (same 0.45..2.2 s clamp as __clipPhase); with none bound it is 0.66 s exactly as before. Fixed per
+  // delivery (stateTime restarts at 0), because _releaseSlam resets grapplePos mid-move.
+  if (this._dwT==null || this.stateTime < this._dwT){
+    let _aw=0.66;
+    try{ const _m0=(GRAPPLE_POSITIONS[this.grapplePos]||{}).mocap, _c0=_m0&&typeof STUDIO!=='undefined'&&STUDIO.clips&&STUDIO.clips[_m0.DELIVER];
+         if(_c0 && _c0.dur>0.05 && window.CLIP_RATE!==false) _aw=Math.max(0.45, Math.min(2.2, _c0.dur)); }catch(e){}
+    this._deliverWin=_aw;
+  }
+  this._dwT=this.stateTime;
+  const t=this.stateTime, actDur=this._deliverWin||0.66, holdDur=0.42, dur=actDur+holdDur, ph=clamp(t/actDur,0,1);
   // v70 grapple-deepening (brick 2): the throw plays over actDur, then the deliverer HOLDS a
   // follow-through beat over holdDur before idle — posing on the finish instead of snapping upright.
   let arc;
@@ -10222,7 +10238,7 @@ Fighter.prototype.poseGrab = function(dt){
         //   SHAKE   the camera goes with it past |wob| > 0.7, so a near-drop reads as a near-drop
         //   FAIL    when BANNON_REACH.liftCheck says the strength/mass ratio is under the floor, the
         //           lift COLLAPSES BACK DOWN instead of completing — "struggle back down"
-        const tt=this.stateTime||0;
+        const tt=(this._teeterClock!=null?this._teeterClock:this.stateTime)||0;   // real time even while BANNON_LIFTPHYS slows the hoist
         // three primes, so the wave never repeats itself into a mechanical loop
         const wob=Math.sin(tt*4.6)*0.55 + Math.sin(tt*2.15+0.7)*0.45 + Math.sin(tt*7.3+1.9)*0.18;
         const down=Math.max(0,-wob), apex=Math.max(0,wob);
@@ -10256,7 +10272,10 @@ Fighter.prototype.poseGrab = function(dt){
         }
         // STRUGGLE BACK DOWN. Under the fail floor the hoist does not quietly complete — it loses
         // the fight on a down-beat and the body comes back down on top of him.
-        if(willFail && down>0.82 && st===2 && !this._liftCollapsed){
+        // With BANNON_LIFTPHYS live the muscles and the balance decide the botch (stall / dropped / collapse /
+        // crash), so this beat-timed fallback stands down while a physics lift is running; the teeter above still plays.
+        const _physLift = !!(this._liftSim && window.BANNON_LIFTPHYS && window.BANNON_LIFTPHYS.enabled);
+        if(willFail && down>0.82 && st===2 && !this._liftCollapsed && !_physLift){
           this._liftCollapsed=true;
           try{
             if(typeof announce==='function') announce('HE CAN\'T GET HIM UP!', (this.who&&this.who())||'');
@@ -10265,6 +10284,20 @@ Fighter.prototype.poseGrab = function(dt){
             if(typeof camShake!=='undefined') camShake=Math.max(camShake||0,0.34);
           }catch(e){}
         }
+      }
+      // ===== PHYSICS TEETER (BANNON_LIFTPHYS) — ON TOP of the sine teeter above, never instead of it. =====
+      // The lean of the lifter+load centre of mass from the balance pendulum, normalised by his feet
+      // (thN fore/aft, phN side to side; 1.0 = the edge of the support polygon). Past 1.0 it is a crash.
+      const _ls=this._liftSim;
+      if(_ls){
+        const G=0.30;                                     // visual gain: 30 cm of head travel at the edge of the feet
+        const nf=_ls.thN||0, nl=_ls.phN||0;
+        this.J.pelvis.tgt.x += nf*G*0.35; this.J.chest.tgt.x += nf*G*0.75; this.J.head.tgt.x += nf*G;
+        this.J.pelvis.tgt.z += nl*G*0.35; this.J.chest.tgt.z += nl*G*0.75; this.J.head.tgt.z += nl*G;
+        // the grind: as the load nears what the muscles can give (L -> 1) the knees and spine sink under it
+        const grind=clamp(((_ls.L||0)-0.6)/0.4,0,1);
+        this.J.knL.tgt.y -= 0.06*grind; this.J.knR.tgt.y -= 0.06*grind; this.J.pelvis.tgt.y -= 0.05*grind; this.J.chest.tgt.y -= 0.04*grind;
+        if((_ls.teeter||0)>0.7){ try{ if(typeof camShake!=='undefined') camShake=Math.max(camShake||0, 0.08+0.14*Math.min(1,(_ls.teeter-0.7)/0.3)); }catch(e){} }
       }
     } else { this._liftStruggle=0; this._liftCollapsed=false; } }
   this.solveArmIK();
@@ -10454,7 +10487,7 @@ const DELIVERY_KIN = {
 };
 Fighter.prototype._slamVictimKin = function(by, pos, f){
   const K = DELIVERY_KIN[by.deliverType] || DELIVERY_KIN.slam;
-  const ph = clamp(by.stateTime/0.72, 0, 1);
+  const ph = clamp(by.stateTime/(0.72*((by._deliverWin||0.66)/0.66)), 0, 1);   // same clip-rate window as the deliverer (0.72 s when none bound)
   const e  = K.over ? Math.sin(ph*Math.PI) : ph*ph*(3-2*ph);   // up-and-over hump, or smoothstep down
   const _cl = clamp(by.craneLift||0, -1, 1), _ct = clamp(by.craneTwist||0, -1.5, 1.5);   // YOUR forklift shapes the visual path
   // FORKLIFT DEEP VARIANCE — each delivery type reads the bend DIFFERENTLY (Prompt 7)
@@ -46242,6 +46275,10 @@ console.log('%c[BANNON] refreshMoveLibrary defined — custom moves now appear w
       // a light opponent but loses a heavyweight, fully gassed loses anyone. That is the Neckbreaker
       // "power through it or feel the overexertion" curve, driven by stamina rather than a dice roll.
       var capacity=0.92+r*0.42;                     // fresh 1.34, half 1.13, gassed ~0.96
+      // STRUGGLE LIFT: with BANNON_LIFTPHYS live the lift is ATTEMPTED and physics decides — a gassed man under a
+      // heavy load now teeters, grinds and botches on screen instead of being refused before he touches him.
+      // This verdict is still computed and recorded (BANNON_LIFTPHYS.gates) so the two can be compared.
+      if(window.BANNON_LIFTPHYS && window.BANNON_LIFTPHYS.enabled){ try{ window.BANNON_LIFTPHYS.noteGate(attacker, victim, capacity>=load, capacity, load); }catch(e){} return true; }
       if(capacity >= load) return true;
       // failed: he loses the load. Not random — a direct consequence of fatigue vs weight.
       try{ if(typeof announce==='function') announce('LOST THE LIFT','the weight won'); }catch(e){}
@@ -46251,6 +46288,298 @@ console.log('%c[BANNON] refreshMoveLibrary defined — custom moves now appear w
   };
 })();
 console.log('%c[BANNON_IMPACT] kinetic impacts + lift overexertion (Neckbreaker/Ultraviolence north stars)','color:#7CFC00');
+</script>
+<script>
+// ============================================================================================
+// BANNON_LIFTPHYS — STRUGGLE LIFTS AND BOTCHED LIFTS FROM PHYSICS (owner 2026-11-19: "Struggle lifts and
+// botch lifts would be good cause we have real physics and ... real exertion and exhaustion").
+// Native twin, number for number: native/include/bannon_solvers.h (fatigue/Hill/load/resistance),
+// bannon_grapple.h (liftStep), bannon_weapon.h (botchRelease); parity: tools/harness/lift_model_parity.cjs.
+// Research + sources: docs/STRUGGLE_LIFT_RESEARCH.md. NOT a timing minigame (owner veto): nothing here reads
+// a button press; strength, mass, stamina, fatigue, poise and the held man's resistance decide it.
+// Builds ON the Apex Forklift (stage 2 hoist / stage 3 carry), the restored sine teeter (kept, on top),
+// BANNON_LIFT_CHECK (now defers to this model, old verdict still recorded) and BANNON_REACH's mass scale.
+// ============================================================================================
+// == BANNON_LIFTPHYS_MODEL_BEGIN ==
+var LIFTPHYS_MODEL = (function(){
+  var K = { F:0.00970, R:0.00091, TC:6.0, LD:10, LR:10, LOAD_SCALE:0.62, HILL_K:0.25, L_REF:0.60, SINK:1.6,
+            G:9.81, FOOT_HALF:0.13, STANCE_HALF:0.17, KP:2.2, KD:1.4, DT:1/120, MAX_BODY_VEL:3.8, DMG_SCALE:8.0 };
+  var OUT = { HOISTING:0, CLEAN:1, STRUGGLE:2, DROPPED:3, COLLAPSE:4, CRASH:5, STALL:6 };
+  var NAMES = ['hoisting','clean','struggle','dropped','collapse','crash','stall'];
+  function cl(v,lo,hi){ return v<lo?lo:(v>hi?hi:v); }
+  function fatigue(){ return { MA:0, MR:1, MF:0 }; }
+  function fatigueStep(m, TL, dt){
+    TL = cl(TL,0,1); var C;
+    if (m.MA < TL) C = (m.MR > TL - m.MA) ? K.LD*(TL - m.MA) : K.LD*m.MR;
+    else C = K.LR*(TL - m.MA);
+    var F = K.F*K.TC, R = K.R*K.TC;
+    var dMA = C - F*m.MA, dMR = -C + R*m.MF, dMF = F*m.MA - R*m.MF;
+    m.MA = cl(m.MA + dMA*dt, 0, 1); m.MR = cl(m.MR + dMR*dt, 0, 1); m.MF = cl(m.MF + dMF*dt, 0, 1);
+    var s = m.MA + m.MR + m.MF; if (s > 1e-6){ m.MA/=s; m.MR/=s; m.MF/=s; }
+  }
+  function available(m){ return m.MA + m.MR; }
+  function targetLoad(sr, stam01, resist01){
+    sr = sr < 0.05 ? 0.05 : sr;
+    return K.LOAD_SCALE*(1 + 0.45*cl(resist01,0,1)) / (sr*(0.72 + 0.28*cl(stam01,0,1)));
+  }
+  function resistance(poise01, stam01, conscious, mash01){
+    if (!conscious) return 0;
+    return cl(0.6*cl(poise01,0,1)*(0.35 + 0.65*cl(stam01,0,1)) + 0.4*cl(mash01,0,1), 0, 1);
+  }
+  function hillRate(L){
+    if (L < 1){ var v=(1-L)/(1+L/K.HILL_K), vref=(1-K.L_REF)/(1+K.L_REF/K.HILL_K); return v/vref > 1 ? 1 : v/vref; }
+    var s = -K.SINK*(L-1); return s < -1.5 ? -1.5 : s;
+  }
+  function sim(){ return { h:0, th:0, thd:0, ph:0, phd:0, t:0, peakH:0, overT:0, L:0, maxL:0, teeter:0, maxTeeter:0, hc:1, reached:false, outcome:0 }; }
+  function failed(s){ return s.outcome >= OUT.DROPPED; }
+  // in: {massA, massV, strengthRatio, stam01, resist01, liftDur}
+  function step(s, m, inp, dt){
+    if (failed(s)) return false;
+    s.t += dt;
+    var TL = targetLoad(inp.strengthRatio, inp.stam01, inp.resist01);
+    var av = available(m) < 0.02 ? 0.02 : available(m);
+    s.L = TL/av; if (s.L > s.maxL) s.maxL = s.L;
+    fatigueStep(m, s.h < 1 ? TL*1.15 : TL, dt);
+    var rate = hillRate(s.L);
+    var T = inp.liftDur < 0.2 ? 0.2 : inp.liftDur;
+    if (s.h < 1 || rate < 0) s.h = cl(s.h + rate*dt/T, 0, 1);
+    if (s.h > s.peakH) s.peakH = s.h;
+    var M = inp.massA + inp.massV;
+    s.hc = (inp.massA*0.95 + inp.massV*(1.05 + 0.85*s.h))/M;
+    var w0sq = K.G/s.hc, w0 = Math.sqrt(w0sq);
+    var ths = K.FOOT_HALF/s.hc, phs = K.STANCE_HALF/s.hc;
+    var spare = cl((1 - s.L)/0.4, 0.35, 1);
+    var share = inp.massV/M;
+    var legs = cl(s.h/0.3, 0, 1);                       // his feet are still on the mat below h=0.3
+    var A = ths*(0.10 + 0.85*cl(inp.resist01,0,1))*share*2*legs;
+    var t = s.t;
+    var dth = A*(Math.sin(2.3*t) + 0.6*Math.sin(3.7*t+1.1) + 0.3*Math.sin(6.1*t+2.3))/1.9;
+    var dph = A*0.8*(Math.sin(1.7*t+0.4) + 0.5*Math.sin(4.3*t+2.0))/1.5;
+    var u = cl(K.KP*s.th + K.KD*s.thd/w0, -ths*spare, ths*spare);
+    s.thd += w0sq*(s.th - u + dth)*dt; s.th += s.thd*dt;
+    var v = cl(K.KP*s.ph + K.KD*s.phd/w0, -phs*spare, phs*spare);
+    s.phd += w0sq*(s.ph - v + dph)*dt; s.ph += s.phd*dt;
+    s.teeter = Math.max(Math.abs(s.th)/ths, Math.abs(s.ph)/phs);
+    if (s.teeter > s.maxTeeter) s.maxTeeter = s.teeter;
+    if (s.L >= 1) s.overT += dt; else s.overT = Math.max(0, s.overT - 2*dt);
+    if (s.teeter > 1)                                  { s.outcome = OUT.CRASH;    return false; }
+    if (s.h >= 0.5 && (s.L >= 1.25 || s.overT > 0.6))  { s.outcome = OUT.COLLAPSE; return false; }
+    if (s.peakH > 0.3 && s.h < 0.12)                   { s.outcome = OUT.DROPPED;  return false; }
+    if (s.peakH <= 0.3 && s.overT > 1.5)               { s.outcome = OUT.STALL;    return false; }
+    if (!s.reached && s.h >= 1){ s.reached = true; s.outcome = (s.maxL > K.L_REF + 0.05 || s.maxTeeter > 0.35) ? OUT.STRUGGLE : OUT.CLEAN; }
+    return true;
+  }
+  var BOTCH = { DROPPED:0, COLLAPSE:1, CRASH:2 };
+  function clampLen(v, mx){ var l=Math.sqrt(v[0]*v[0]+v[1]*v[1]+v[2]*v[2]); if (l>mx && l>0){ var k=mx/l; return [v[0]*k,v[1]*k,v[2]*k]; } return v; }
+  // mirrors bannon_weapon.h botchRelease()
+  function botchRelease(k, facing, th, thd, ph, phd, h, hc){
+    var f = facing < 0 ? -1 : 1, hh = cl(h,0,1), r = {};
+    if (k === BOTCH.DROPPED){
+      r.victimVel=[f*0.15, -0.25-0.5*hh, 0]; r.lifterKnock=0; r.lifterDir=f;
+      r.victimDmg=(20+60*hh)*K.DMG_SCALE*0.5; r.lifterDmg=0; r.staminaCost=14;
+    } else if (k === BOTCH.COLLAPSE){
+      r.victimVel=[f*0.25, -0.9-0.6*hh, ph*2.0]; r.lifterKnock=1.0; r.lifterDir=-f;
+      r.victimDmg=(40+90*hh)*K.DMG_SCALE*0.5; r.lifterDmg=45*K.DMG_SCALE*0.5; r.staminaCost=22;
+    } else {
+      var s = th < 0 ? -1 : 1, hcc = hc < 0.3 ? 0.3 : hc;
+      var ths = K.FOOT_HALF/hcc, phs = K.STANCE_HALF/hcc;
+      var lateral = Math.abs(ph)/phs > Math.abs(th)/ths;
+      var vt = Math.abs(lateral ? phd : thd)*hc + 0.8; if (vt < 1) vt = 1;
+      var sz = ph < 0 ? -1 : 1;
+      r.victimVel = lateral ? [f*s*0.3, -0.5-0.4*hh, sz*vt] : [f*s*vt, -0.5-0.4*hh, sz*Math.abs(phd)*hc*0.6];
+      var kn = 0.6*vt; r.lifterKnock = kn < 0.8 ? 0.8 : (kn > 2.2 ? 2.2 : kn); r.lifterDir = f*s;
+      r.victimDmg=(60+120*hh)*K.DMG_SCALE*0.5; r.lifterDmg=30*K.DMG_SCALE*0.5; r.staminaCost=26;
+    }
+    r.victimVel = clampLen(r.victimVel, K.MAX_BODY_VEL);
+    return r;
+  }
+  return { BOTCH:BOTCH, botchRelease:botchRelease, K:K, OUT:OUT, NAMES:NAMES, fatigue:fatigue, fatigueStep:fatigueStep, available:available, targetLoad:targetLoad,
+           resistance:resistance, hillRate:hillRate, sim:sim, step:step, failed:failed };
+})();
+// == BANNON_LIFTPHYS_MODEL_END ==
+(function(){
+  if (typeof window==='undefined') return;
+  var MODEL = LIFTPHYS_MODEL, K = MODEL.K, OUT = MODEL.OUT;
+  function cl(v,lo,hi){ return v<lo?lo:(v>hi?hi:v); }
+  var LP = window.BANNON_LIFTPHYS = { enabled:true, model:MODEL, log:[], gates:[], stats:{ lifts:0, clean:0, struggle:0, dropped:0, collapse:0, crash:0, stall:0 } };
+
+  // ---- the bodies' numbers, read off the fighters the engine already has --------------------------
+  function statOf(f, name, dflt){
+    try{ var p = f.profile || (f.opts && f.opts.profile) || f.opts || {}; var v = p[name];
+      if (typeof v === 'number') return v > 1.5 ? v/100 : v; }catch(e){}
+    return dflt;
+  }
+  function strengthOf(f){ return cl(statOf(f, 'strength', statOf(f, 'power', 0.6)), 0.2, 1); }   // same lookup as BANNON_REACH
+  function massOf(f){                                                                                 // same scale as BANNON_REACH.liftCheck
+    try{ if (f.strikeMass) return 88 * f.strikeMass(); var p = f.profile || (f.opts && f.opts.profile) || {};
+      if (typeof p.weight === 'number') return p.weight; }catch(e){}
+    return 95;
+  }
+  function stam01(f){ return cl((f.stamina!=null?f.stamina:440)/(f.maxStamina||440), 0, 1); }
+  function exertOf(f){ return f._exert || (f._exert = MODEL.fatigue()); }   // persists for the whole match
+  function inputsFor(a, v, sim){
+    var mA = massOf(a), mV = massOf(v), str = strengthOf(a);
+    // the held man's resistance: poise and stamina, zero if he is out, plus any mashing (_gripStrain rising)
+    var gs = (a._gripStrain||0), mash = 0;
+    if (sim){ var dg = gs - (sim._gs0||0); sim._gs0 = gs; mash = cl(dg / Math.max(1e-3, sim._dt||1/60) / 9, 0, 1); }
+    var conscious = !v.ragdoll && (v.hp==null || v.hp > 0) && !v._koTriggered;
+    var resist = MODEL.resistance(cl((v.poise!=null?v.poise:100)/100,0,1), stam01(v), conscious, mash);
+    return { massA:mA, massV:mV, strengthRatio: mA*(0.55+0.9*str)/Math.max(1,mV), stam01: stam01(a), resist01: resist, liftDur: sim ? sim.liftDur : 0.7 };
+  }
+
+  // ---- engage / step / end --------------------------------------------------------------------------
+  function engage(a){
+    var GP = (typeof GRAPPLE_POSITIONS!=='undefined') ? (GRAPPLE_POSITIONS[a.grapplePos]||{}) : {};
+    var dur = Math.max(0.45, (a._liftMinT>0 ? a._liftMinT : (GP.liftDur!=null ? GP.liftDur : 0.55)));
+    var s = MODEL.sim(); s.liftDur = dur; s.who = (a.who&&a.who())||a.specName||'?'; s.vic = a.grabTarget; s.acc = 0;
+    s._gs0 = a._gripStrain||0; s.pos = a.grapplePos; s.tStart = (typeof performance!=='undefined'?performance.now():Date.now());
+    s.mf0 = exertOf(a).MF; s.stam0 = a.stamina;
+    a._liftSim = s; LP.stats.lifts++;
+    return s;
+  }
+  function record(a, s, why){
+    var e = { who:s.who, vic:(s.vic&&((s.vic.who&&s.vic.who())||s.vic.specName))||'?', pos:s.pos, outcome:MODEL.NAMES[s.outcome], why:why||null, t:+s.t.toFixed(3), h:+s.h.toFixed(3),
+      maxL:+s.maxL.toFixed(3), maxTeeter:+s.maxTeeter.toFixed(3), mf0:+(s.mf0||0).toFixed(3), mf1:+exertOf(a).MF.toFixed(3),
+      stam0:Math.round(s.stam0||0), stam1:Math.round(a.stamina||0), liftDur:s.liftDur,
+      tReach: s.tReach!=null ? +s.tReach.toFixed(3) : null, inputs:s.lastIn||null };
+    LP.log.push(e); if (LP.log.length > 200) LP.log.shift();
+    var k = MODEL.NAMES[s.outcome]; if (LP.stats[k]!=null) LP.stats[k]++;
+    return e;
+  }
+
+  // a botch is the model failing; the bodies go where the failure sends them (bannon_weapon.h botchRelease)
+  function botch(a, s){
+    var v = s.vic || a.grabTarget; record(a, s, 'botch');
+    a._liftSim = null; a._teeterClock = null;
+    if (s.outcome === OUT.STALL){
+      // could not break him off the mat: back to the tie-up, the way the existing collapse reads
+      try{ if (typeof announce==='function') announce('HE CAN\'T GET HIM UP!', s.who); }catch(e){}
+      a.grappleStage = 1; a.stateTime = 0; a.stamina = Math.max(0, (a.stamina||0) - 18); a._liftMinT = 0;
+      try{ if (typeof camShake!=='undefined') camShake = Math.max(camShake||0, 0.30); }catch(e){}
+      return;
+    }
+    var kind = s.outcome === OUT.DROPPED ? MODEL.BOTCH.DROPPED : (s.outcome === OUT.COLLAPSE ? MODEL.BOTCH.COLLAPSE : MODEL.BOTCH.CRASH);
+    var R = MODEL.botchRelease(kind, a.dir||1, s.th, s.thd, s.ph, s.phd, s.h, s.hc);
+    // release the hold — no delivery, no slam: nothing is guiding the bodies any more
+    a.grappling = false; a.grappleStage = 0; a.grabTarget = null; a._liftMinT = 0; a._slamPending = false;
+    a.state = 'idle'; a.stateTime = 0;
+    a.stamina = Math.max(0, (a.stamina||0) - R.staminaCost);
+    try{ if (window.PHYS_GRAPPLE && window.BPHYS) window.BPHYS.unlink(a, false); }catch(e){}
+    if (v){
+      try{
+        v.grabbedBy = null; v.grappling = false; v.state = 'grabbed'; v.grappleStage = 0;
+        v.hp = Math.max(0, (v.hp||0) - R.victimDmg);
+        if (!v.parts) v.parts = { head:0, ribL:0, ribR:0, armL:0, armR:0, legL:0, legR:0, spine:0 };
+        v.parts.spine = Math.min(100, (v.parts.spine||0) + R.victimDmg*0.5);
+        v.poise = 0; v.crumple = 0; v.vx = 0; v.lastHitBy = a;
+        if (v._zoneClamp) v._zoneClamp();
+        v.seedRagdoll();
+        var IMP = (typeof V2IMP!=='undefined') ? V2IMP : 1, vv = R.victimVel;
+        if (v.V){
+          if (v.V.head)   v.V.head.impulse(vv[0]*1.1*IMP, vv[1]*IMP, vv[2]*1.1*IMP);
+          if (v.V.chest)  v.V.chest.impulse(vv[0]*IMP, vv[1]*0.8*IMP, vv[2]*IMP);
+          if (v.V.pelvis) v.V.pelvis.impulse(vv[0]*0.6*IMP, vv[1]*0.5*IMP, vv[2]*0.6*IMP);
+        }
+        if (v.hp<=0 && !v._koTriggered && typeof declareWinner==='function'){ v._koTriggered = true; setTimeout(function(){ declareWinner(a); }, 1600); }
+      }catch(e){ window.__logErr && window.__logErr('liftphys:victim', e); }
+    }
+    if (R.lifterKnock > 0){
+      try{ a.hp = Math.max(0, (a.hp||0) - R.lifterDmg); a.triggerKnockdown(R.lifterDir, R.lifterKnock); }catch(e){ window.__logErr && window.__logErr('liftphys:lifter', e); }
+    } else {
+      try{ a.hitKick = { T:0.4, t:0.4, dx:-(a.dir||1), mag:0.09, reg:'b' }; }catch(e){}
+    }
+    var label = s.outcome === OUT.DROPPED ? 'BOTCH! HE DROPS HIM' : (s.outcome === OUT.COLLAPSE ? 'BOTCH! THE LEGS GIVE OUT' : 'BOTCH! THEY BOTH GO DOWN');
+    try{ if (typeof announce==='function') announce(label, s.who); }catch(e){}
+    try{ if (window.addEvent) window.addEvent('Botched lift: '+MODEL.NAMES[s.outcome]+' (load '+s.L.toFixed(2)+', teeter '+s.teeter.toFixed(2)+').','physics'); }catch(e){}
+    try{ if (typeof camShake!=='undefined') camShake = Math.max(camShake||0, s.outcome===OUT.DROPPED?0.35:0.6); }catch(e){}
+    try{ if (typeof triggerHitStop==='function') triggerHitStop(0.08); }catch(e){}
+    try{ if (typeof spawnMatDust==='function' && v) spawnMatDust(v.x, v.z, 0.8); }catch(e){}
+  }
+
+  function stepLift(a, dt){
+    var s = a._liftSim; if (!s) return;
+    if (!a.grappling || !a.grabTarget || (a.grappleStage!==2 && a.grappleStage!==3) || a.ragdoll){
+      record(a, s, 'ended'); a._liftSim = null; a._teeterClock = null; return;
+    }
+    s._dt = dt; s.acc += dt;
+    a._teeterClock = (a._teeterClock||0) + dt;   // the sine teeter keeps REAL time while the hoist grinds
+    var m = exertOf(a), alive = true;
+    while (s.acc >= K.DT && alive){
+      s.acc -= K.DT;
+      var inp = inputsFor(a, a.grabTarget, s); s.lastIn = { L:+s.L.toFixed(3), resist:+inp.resist01.toFixed(3), sr:+inp.strengthRatio.toFixed(3), stam:+inp.stam01.toFixed(3), mA:Math.round(inp.massA), mV:Math.round(inp.massV) };
+      var wasReached = s.reached;
+      alive = MODEL.step(s, m, inp, K.DT);
+      if (!wasReached && s.reached) s.tReach = s.t;
+      // exertion drains the gas tank in proportion to how hard the muscles are working (MA)
+      a.stamina = Math.max(0, (a.stamina||0) - LP.drainPerSec * m.MA * K.DT);
+    }
+    var ths = K.FOOT_HALF/s.hc, phs = K.STANCE_HALF/s.hc;
+    s.thN = cl(s.th/ths, -1.2, 1.2); s.phN = cl(s.ph/phs, -1.2, 1.2);
+    if (!alive){ botch(a, s); return; }
+    // the hoist plays at the speed the muscles can lift it: authored intent, physics timing
+    if (a.grappleStage === 2 && !s.reached){
+      a.stateTime = s.h * s.liftDur;
+      a._liftMinT = Math.max(1e-4, (1 - s.h) * s.liftDur);
+    }
+  }
+  LP.drainPerSec = 16;   // stamina/s at full activation (MAX_STAMINA 440): a 4 s all-out grind costs ~15% of the tank
+
+  // carry gate used by execGrappleMove: move to the carry when the hoist is really up (or after minMs for a
+  // clean lift, which reaches the hold at exactly its authored time)
+  LP.whenHoisted = function(a, minMs, cb){
+    var t0 = Date.now();
+    (function poll(){
+      if (!a.grappling) return;                                         // botched or released — never reaches the carry
+      var s = a._liftSim, el = Date.now() - t0;
+      var up = !LP.enabled || !s || s.reached;
+      if (up && el >= minMs) return cb();
+      if (el > 12000) return cb();                                      // safety ceiling: never wedge a grapple
+      setTimeout(poll, 50);
+    })();
+  };
+  LP.body = { strengthOf:strengthOf, massOf:massOf, stam01:stam01, exertOf:exertOf, inputsFor:inputsFor };   // read-only views for harnesses
+  LP.noteGate = function(a, v, oldVerdict, capacity, load){
+    LP.gates.push({ who:(a.who&&a.who())||'?', oldVerdict:oldVerdict, capacity:+(+capacity).toFixed(3), load:+(+load).toFixed(3) });
+    if (LP.gates.length > 100) LP.gates.shift();
+  };
+  LP.state = function(f){ var m = exertOf(f), s = f._liftSim; return { MA:+m.MA.toFixed(3), MR:+m.MR.toFixed(3), MF:+m.MF.toFixed(3),
+    lift: s ? { h:+s.h.toFixed(3), L:+s.L.toFixed(3), teeter:+s.teeter.toFixed(3), thN:+(s.thN||0).toFixed(3), phN:+(s.phN||0).toFixed(3), outcome:MODEL.NAMES[s.outcome] } : null }; };
+
+  // ---- hooks (additive wrappers; each falls straight through when disabled) ---------------------------
+  (function arm(tries){
+    if (typeof Fighter==='undefined' || !Fighter.prototype || !Fighter.prototype.update){ if ((tries||0) < 80) setTimeout(function(){ arm((tries||0)+1); }, 250); return; }
+    if (Fighter.prototype.update.__liftphys) return;
+    var _up = Fighter.prototype.update;
+    Fighter.prototype.update = function(dt){
+      if (!LP.enabled) return _up.apply(this, arguments);
+      var stam0 = this.stamina, lifting = !!(this.grappling && (this.grappleStage===2 || this.grappleStage===3) && this.grabTarget);
+      if (lifting && !this._liftSim && this.grappleStage===2) engage(this);
+      var r = _up.apply(this, arguments);
+      try{
+        if (this._liftSim){
+          // you do not get your wind back while you hold a man up: undo this frame's passive regen
+          if (this.stamina > stam0) this.stamina = stam0;
+          stepLift(this, dt);
+        } else if (this._exert){
+          MODEL.fatigueStep(this._exert, 0, Math.min(dt||0, 0.1));   // rest: fatigue recovers at R (slowly)
+        }
+      }catch(e){ window.__logErr && window.__logErr('liftphys:update', e); }
+      return r;
+    };
+    Fighter.prototype.update.__liftphys = true;
+    // GRAB-cycling cannot skip the hoist: stage 2 -> 3 waits until the body is actually up
+    var _ga = Fighter.prototype.grappleAdvance;
+    if (_ga && !_ga.__liftphys){
+      Fighter.prototype.grappleAdvance = function(aim, slam){
+        if (LP.enabled && this.grappleStage===2 && this._liftSim && !this._liftSim.reached) return;
+        return _ga.apply(this, arguments);
+      };
+      Fighter.prototype.grappleAdvance.__liftphys = true;
+    }
+    try{ console.log('%c[BANNON_LIFTPHYS] struggle/botch lifts live — Xia/Frey-Law fatigue + Hill hoist + PD balance pendulum (native: bannon_grapple.h liftStep)','color:#7CFC00'); }catch(e){}
+  })(0);
+  try{ if (window.MANIFESTO) window.MANIFESTO.register({ key:'grapple.liftphys', kind:'gameplay', summary:'struggle lifts + botched lifts from physics: three-compartment fatigue (carries over), Hill force-velocity hoist, PD balance pendulum on the support polygon; botch = dropped/collapse/crash/stall', call:'window.BANNON_LIFTPHYS' }); }catch(e){}
+})();
 </script>
 
 <script>

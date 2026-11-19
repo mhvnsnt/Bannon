@@ -1,0 +1,39 @@
+$ ctest (native/, zig c++ toolchain)
+      Start  6: weapon
+ 6/11 Test  #6: weapon ...........................   Passed    0.00 sec
+      Start  7: referee
+ 7/11 Test  #7: referee ..........................   Passed    0.00 sec
+      Start  8: universe
+ 8/11 Test  #8: universe .........................   Passed    0.00 sec
+      Start  9: anim_bridge
+ 9/11 Test  #9: anim_bridge ......................   Passed    0.00 sec
+      Start 10: ue_ragdoll_bridge
+10/11 Test #10: ue_ragdoll_bridge ................   Passed    0.00 sec
+      Start 11: ue_arena_crowd_ref
+11/11 Test #11: ue_arena_crowd_ref ...............   Passed    0.00 sec
+
+100% tests passed out of 11
+
+Total Test time (real) =   0.03 sec
+
+$ ./test_combat
+[ok] strike->poise/hp: hp 10000->4528  poise 100->0  crumpled=1
+[ok] grapple hold: active=1  lockedHand->grip dist=0.231  tension=97
+[ok] grapple escape on mash: escaped=1  tension=-0
+[ok] clean lift: outcome=clean reach=0.70s (authored 0.70) maxL=0.41 teeter=0.08
+[ok] struggle lift: outcome=struggle reach=1.83s maxL=0.95 teeter=0.17 (clean 0.08)
+[ok] botch outcomes: giant=stall resisted=crash gassed=collapse tired=dropped
+[ok] exhaustion carry-over: MF after lift=0.120 after 5s rest=0.120  maxL first=0.77 second=0.90
+[ok] hill/load/resistance: v(0.3)=1.00 v(0.9)=0.18 v(1.0)=-0.00 v(1.2)=-0.32 KO resist=0.0
+[ok] botch release: |v|=3.80 (cap 3.8) fwdDir=1 backDir=-1 dropKnock=0.0
+
+ALL PASS
+
+$ ./test_combat --trace
+TRACE clean outcome=clean t=2.5000 h=1.0000 maxL=0.4098 maxTeeter=0.0842 MF=0.0557 th=-0.00570 ph=-0.00834
+TRACE struggle outcome=struggle t=4.0000 h=1.0000 maxL=0.9507 maxTeeter=0.1725 MF=0.1852 th=0.01517 ph=-0.00181
+TRACE stall outcome=stall t=1.5083 h=0.0000 maxL=1.5114 maxTeeter=0.0000 MF=0.0784 th=0.00000 ph=0.00000
+TRACE crash outcome=crash t=3.3333 h=1.0000 maxL=0.7733 maxTeeter=1.0123 MF=0.1304 th=-0.06735 ph=-0.12254
+TRACE collapse outcome=collapse t=3.5084 h=0.5680 maxL=1.0339 maxTeeter=0.0411 MF=0.3391 th=0.00240 ph=-0.00231
+TRACE dropped outcome=dropped t=3.8834 h=0.1191 maxL=1.1016 maxTeeter=0.0825 MF=0.3528 th=0.00892 ph=-0.00184
+TRACE botch_crash vel=1.9200,-0.9000,0.0840 knock=1.1520 dir=1 vdmg=720.0 ldmg=120.0 stam=26.0
