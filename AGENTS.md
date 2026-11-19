@@ -130,3 +130,5 @@ Before any lane cuts a branch: `lane-ops/repo_preflight.sh` (clean tree, base br
 
 ## PRESENT-REFERENCES-EVERY-TURN RULE (owner 2026-11-16 ~09:47 EST)
 Show him the best references when found — EVERY turn we work, no exceptions. Show the references + things found so HE CAN APPROVE them. Then compare them to our work — TWO PAIRS OF EYES. Side-by-side OR one individually then the next — either way works, as long as he sees both and judges. Presenting new information every turn is not optional and not something a lane does for me — it is my job in the reply itself.
+
+- Owner-requested source integration (WWE 2K, Wrestling Empire, Neckbreaker, Ultra Violence): see `HANDOFF_OWNER_REQUESTED_SOURCE_INTEGRATION.md`.
