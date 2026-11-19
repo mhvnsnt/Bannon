@@ -715,6 +715,29 @@ body { font-family:'Rajdhani', sans-serif; position:fixed; inset:0; overscroll-b
 .announce-text { font-family:'Bebas Neue'; font-size:clamp(40px, 9vw, 96px); color:var(--gold); text-shadow:0 0 30px var(--fire), 0 0 60px var(--gold), 4px 4px 0 #000; letter-spacing:6px; line-height:1; }
 .announce-sub { font-family:var(--f-ui); font-size:clamp(10px, 1.6vw, 14px); color:var(--white); letter-spacing:4px; margin-top:6px; }
 .announce-show { animation:announce-pop 1.6s cubic-bezier(.2,1,.3,1) forwards; }
+/* PRESENTATION STANDARD (docs/presentation/BANNON_PRESENTATION_STANDARD.md, owner 2026-11-19):
+   no full-screen / centre-screen text during play. The old 96px centre banner is retired (kept in
+   the DOM, hidden). Finisher / signature names get ONE small broadcast lower-third, bottom centre. */
+#announcer { display:none !important; }
+#bannonLowerThird { position:fixed; left:50%; bottom:calc(14px + env(safe-area-inset-bottom,0px)); transform:translate(-50%,8px); z-index:9300; pointer-events:none; display:flex; align-items:stretch; max-width:min(46vw,420px); opacity:0; transition:opacity .22s ease, transform .22s ease; }
+#bannonLowerThird.blt-on { opacity:1; transform:translate(-50%,0); }
+#bannonLowerThird .blt-bar { width:3px; background:var(--gold,#ffd23f); flex:0 0 3px; }
+#bannonLowerThird .blt-body { background:rgba(8,9,12,.78); padding:4px 10px 5px; }
+#bannonLowerThird .blt-name { font-family:'Bebas Neue',var(--f-ui),sans-serif; font-size:17px; line-height:1.05; letter-spacing:1.5px; color:#f4efe6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#bannonLowerThird .blt-sub { font-family:var(--f-ui),sans-serif; font-size:9.5px; letter-spacing:1.5px; color:#bfb6a6; white-space:nowrap; }
+#bannonStatusLine { position:fixed; right:10px; top:calc(env(safe-area-inset-top,0px) + 96px); z-index:9300; pointer-events:none; font:600 11px var(--f-ui),sans-serif; letter-spacing:1px; color:#e8e2d4; background:rgba(8,9,12,.72); border-left:2px solid var(--gold,#ffd23f); padding:4px 9px; max-width:44vw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:0; transition:opacity .2s; }
+#bannonStatusLine.bsl-on { opacity:1; }
+/* match clock: a small broadcast clock, not a 56px glyph over the top of the ring */
+#round-display .timer { font-size:15px !important; text-shadow:0 1px 3px #000 !important; }
+/* hold indicator: was a 26px cyan glowing name at 50%-80px, i.e. on top of the two bodies, and it
+   doubled the move name the centre banner was already shouting. Now a small, dim control hint at the
+   bottom edge, and it yields to the lower-third so a name never shows twice. */
+#grappleHUD { top:auto !important; bottom:calc(46px + env(safe-area-inset-bottom,0px)) !important; z-index:15; }
+#grappleHUD .grapple-pos-name { font-size:12px !important; letter-spacing:2px !important; color:#cfe9e2 !important; text-shadow:0 1px 3px #000 !important; }
+#grappleHUD .grapple-pos-hint { font-size:8px !important; }
+body:has(#bannonLowerThird.blt-on) #grappleHUD { opacity:0 !important; }
+/* pin / submission meter: was centred above mid-screen, over the bodies. Bottom edge, like a broadcast meter. */
+#subMeter { bottom:calc(64px + env(safe-area-inset-bottom,0px)) !important; }
 @keyframes announce-pop { 0% { opacity:0; transform:translate(-50%, -50%) scale(2); } 35% { opacity:1; transform:translate(-50%, 0) scale(1.05); } 70% { opacity:1; transform:translate(-50%, 0) scale(1); } 100% { opacity:0; transform:translate(-50%, -20px) scale(0.95); } }
 /* ===== WWE 2K26 HUD BUTTONS — top-right, never overlapping controls ===== */
 #topRightBtns {
@@ -13907,7 +13930,7 @@ function playerAttack(kind){
     // hold, execGrappleMove delivers from it / repositions — no need to release and re-grab.
     const eqSig=pickEquipped(p,'SIGNATURE',(opp && !opp.isDown()));
     if (eqSig && (eqSig.cat==='GRAPPLE'||eqSig.cat==='THROW') && opp && !opp.isDown() && (p.grappling || p.startGrab())){
-      announce(eqSig.name+'  [FINISHER BANKED]', fname(p));
+      announce(eqSig.name, fname(p), {kind:'signature'});   // presentation standard: one lower-third, no tag text
       // ANY MOVE FROM ANY POSITION + CARRY/INSTANT: execGrappleMove runs the lift-hold flow for carry
       // moves and snaps instantly (no hoist) for cutters/stunners/etc.
       window.execGrappleMove(p, eqSig, 'signature');
@@ -13918,7 +13941,7 @@ function playerAttack(kind){
       ? (window.CHAR_FINISHERS[_sk].sig+'').split('—')[0].trim() : 'SIGNATURE');
     const sm=Object.assign({}, (eqSig||m), { name:_sig, power:Math.max(85, eqSig?(eqSig.power||85):85), follow:'KNOCKDOWN', _loaded:true, _signature:true });
     flashScreen(0.4); camShake=Math.max(camShake,0.35);
-    announce(_sig+'  [FINISHER BANKED]', fname(p));
+    announce(_sig, fname(p), {kind:'signature'});
     p.startAttack(sm); return;
   }
   // FINISHER: full momentum + power-mod special = the character's NAMED finisher.
@@ -13939,7 +13962,7 @@ function playerAttack(kind){
       // otherwise grab first.
       if (p.grappling || p.startGrab()){
         const finName=eqFin?eqFin.name:FF.name;
-        announce(finName, fname(p));
+        announce(finName, fname(p), {kind:'finisher'});
         // ANY MOVE FROM ANY POSITION + CARRY/INSTANT: execGrappleMove picks the lift-hold flow for
         // carry finishers (powerbomb/suplex/chokeslam) and the instant snap for cutter/stunner/RKO-class.
         const finMove = eqFin || { name:finName, pos:(FF&&FF.pos), deliver:(FF&&FF.deliver), carry:(FF&&FF.carry) };
@@ -13951,7 +13974,7 @@ function playerAttack(kind){
     if (eqFin && eqFin.cat!=='GRAPPLE' && eqFin.cat!=='THROW'){ Object.assign(m, { limb:eqFin.limb, traj:eqFin.traj, height:eqFin.height, cat:eqFin.cat }); }
     m.power = 100; m.follow='KNOCKDOWN'; m._loaded=true; m._finisher=true;
     m.name = eqFin ? eqFin.name : (FF ? FF.name : (m.name||'FINISHER'));
-    announce(m.name, fname(p));
+    announce(m.name, fname(p), {kind:'finisher'});
   }
   p.startAttack(m);
 }
@@ -14945,11 +14968,128 @@ function loop(now){
 // ============================================================================
 // ROUND / MATCH FLOW
 // ============================================================================
-function announce(text, sub){
-  document.getElementById('announce-text').textContent=text;
-  document.getElementById('announce-sub').textContent=sub||'';
-  const a=document.getElementById('announcer');
-  a.classList.remove('announce-show'); void a.offsetWidth; a.classList.add('announce-show');
+// ============================================================================
+// BANNON_PRESENT — the match presentation router (docs/presentation/BANNON_PRESENTATION_STANDARD.md)
+// OWNER 2026-11-19: "real wrestling games don't pop up the name of the move across the full screen in
+// an obstructing way ... take that out in all the places ... and never do it again."
+// Every announce() in the game lands here. Nothing is drawn over the wrestlers any more:
+//   - FINISHER / SIGNATURE names -> ONE small broadcast lower-third, bottom centre, short fade, deduped.
+//   - match result (round end / winner) -> the same lower-third.
+//   - everything else during a match (regular move names, grapple positions, botches, reversals,
+//     ref bumps, counts, weapons, crowd spots, combo/STRONGER callouts) -> NO on-screen text. The
+//     bodies, the camera and the commentary tell it. The call is still logged + dispatched as a
+//     'bannon:announce' event so commentary, the event log and every old hook still receive it.
+//   - outside a match (menus, hub, career) -> a small corner status line, never centre screen.
+//   - during entrances (combat not live yet) -> silent, no exceptions.
+// The old giant centre banner (#announcer, 96px) stays in the DOM, hidden, so nothing that looks
+// it up breaks. Toggles (persisted): BANNON_PRESENT.set('lowerThird'|'subtitles', bool).
+// ============================================================================
+(function(){
+  if (window.BANNON_PRESENT) return;
+  var OPT_KEY = 'BANNON_PRESENT_OPTS';
+  var OPTS = { lowerThird:true, subtitles:false };
+  try{ var sv = JSON.parse(localStorage.getItem(OPT_KEY)||'null'); if (sv) for (var k in sv) if (k in OPTS) OPTS[k] = !!sv[k]; }catch(e){}
+  var LOG = window.__announceLog = window.__announceLog || [];
+  var last = { name:'', at:0 };
+  var _finNames = null, _finAt = 0;
+  function now(){ return (window.performance && performance.now) ? performance.now() : Date.now(); }
+  function gs(){ try{ return (typeof gameState!=='undefined') ? gameState : null; }catch(e){ return null; } }
+  function clean(t){ return String(t==null?'':t).replace(/\s*\[(FINISHER BANKED|IMPACT-TAUNT|ILLEGAL)\]\s*/g,'').trim(); }
+  function norm(t){ return clean(t).toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim(); }
+  // finisher / signature names the game already authors (FINISHER_MOVES, CHAR_FINISHERS) so a CPU
+  // finisher fired through any other path still earns its lower-third.
+  function finisherNames(){
+    var t = now(); if (_finNames && t - _finAt < 5000) return _finNames;
+    var s = {};
+    try{ var FM = window.FINISHER_MOVES||{}; for (var k in FM){ if (FM[k] && FM[k].name) s[norm(FM[k].name)] = 'finisher'; } }catch(e){}
+    function add(v, kind){ [].concat(v||[]).forEach(function(x){ String(x).split('·').forEach(function(y){ var n = norm(String(y).split('—')[0]); if (n) s[n] = kind; }); }); }
+    try{ var CF = window.CHAR_FINISHERS||{}; for (var c in CF){ var o = CF[c]||{}; add(o.sig, 'signature'); add(o.fin, 'finisher'); add(o.finisher, 'finisher'); } }catch(e){}
+    _finNames = s; _finAt = t; return s;
+  }
+  function inMatch(){ var g = gs(); return g === 'fight' || g === 'pause'; }
+  function entranceRunning(){
+    try{ if (gs() === 'fight' && window.BANNON_PHASE && window.BANNON_PHASE.combatActive && !window.BANNON_PHASE.combatActive()) return true; }catch(e){}
+    return window.__combatLive === false && gs() === 'fight';
+  }
+  function classify(text, sub, opts){
+    if (opts && typeof opts === 'object' && opts.kind) return opts.kind;
+    var raw = String(text==null?'':text);
+    if (/\[FINISHER BANKED\]/.test(raw)) return 'signature';
+    var g = gs();
+    if (g === 'roundend' || g === 'winner' || / WINS$| TAKES IT$| — K\.O\.$/.test(raw)) return 'result';
+    var f = finisherNames()[norm(raw)]; if (f) return f;
+    return 'call';
+  }
+  // ---- the ONE lower-third --------------------------------------------------------------
+  var LT = null, ltT1 = 0, ltT2 = 0;
+  function ltEl(){
+    if (LT && LT.isConnected) return LT;
+    LT = document.getElementById('bannonLowerThird');
+    if (!LT){
+      LT = document.createElement('div'); LT.id = 'bannonLowerThird';
+      LT.innerHTML = '<div class="blt-bar"></div><div class="blt-body"><div class="blt-name"></div><div class="blt-sub"></div></div>';
+      (document.body||document.documentElement).appendChild(LT);
+    }
+    return LT;
+  }
+  function lowerThird(name, who, kind){
+    if (!OPTS.lowerThird) return false;
+    var key = norm(name), t = now();
+    if (key && key === last.name && t - last.at < 4000) return false;      // a move name shows ONCE
+    last.name = key; last.at = t;
+    var el = ltEl();
+    el.querySelector('.blt-name').textContent = clean(name);
+    var tag = kind === 'signature' ? 'SIGNATURE' : (kind === 'finisher' ? 'FINISHER' : (kind === 'result' ? 'RESULT' : ''));
+    if (tag && norm(name) === tag) tag = '';                                // 'SIGNATURE · SIGNATURE' reads twice
+    el.querySelector('.blt-sub').textContent = [clean(who), tag].filter(Boolean).join('  ·  ');
+    el.setAttribute('data-kind', kind||'');
+    el.classList.remove('blt-on'); void el.offsetWidth; el.classList.add('blt-on');
+    clearTimeout(ltT1); ltT1 = setTimeout(function(){ try{ el.classList.remove('blt-on'); }catch(e){} }, kind === 'result' ? 3200 : 2200);
+    return true;
+  }
+  // ---- outside a match: a small corner status line (menus, hub, career) ------------------------
+  var ST = null;
+  function status(text, sub){
+    if (!ST || !ST.isConnected){ ST = document.getElementById('bannonStatusLine');
+      if (!ST){ ST = document.createElement('div'); ST.id = 'bannonStatusLine'; (document.body||document.documentElement).appendChild(ST); } }
+    ST.textContent = clean(text) + (sub ? '  ·  ' + clean(sub) : '');
+    ST.classList.remove('bsl-on'); void ST.offsetWidth; ST.classList.add('bsl-on');
+    clearTimeout(ltT2); ltT2 = setTimeout(function(){ try{ ST.classList.remove('bsl-on'); }catch(e){} }, 1800);
+  }
+  function record(text, sub, kind, shown){
+    var ev = { t: Math.round(now()), text: clean(text), sub: sub==null?'':String(sub), kind: kind, shown: shown, gs: gs() };
+    LOG.push(ev); if (LOG.length > 80) LOG.splice(0, LOG.length - 80);
+    try{ window.dispatchEvent(new CustomEvent('bannon:announce', { detail: ev })); }catch(e){}
+    return ev;
+  }
+  function route(text, sub, opts){
+    var kind = classify(text, sub, opts), shown = 'none';
+    if (inMatch()){
+      if (entranceRunning()) shown = 'none';                               // never during entrances
+      else if (kind === 'finisher' || kind === 'signature' || kind === 'result'){ if (lowerThird(text, sub, kind)) shown = 'lowerThird'; }
+    } else if (gs() === 'roundend' || gs() === 'winner'){
+      if (lowerThird(text, sub, 'result')) shown = 'lowerThird';
+    } else { status(text, sub); shown = 'status'; }
+    // legacy DOM text kept current (hidden) for anything that still reads it
+    try{ var a = document.getElementById('announce-text'), b = document.getElementById('announce-sub');
+         if (a) a.textContent = clean(text); if (b) b.textContent = sub||''; }catch(e){}
+    return record(text, sub, kind, shown);
+  }
+  function set(k, v){ if (!(k in OPTS)) return OPTS; OPTS[k] = !!v; try{ localStorage.setItem(OPT_KEY, JSON.stringify(OPTS)); }catch(e){} return OPTS; }
+  // the commentary subtitle may not repeat a name the lower-third is already showing
+  function subtitlesOn(text){
+    if (!OPTS.subtitles) return false;
+    if (text && last.name && now() - last.at < 4000 && norm(text).indexOf(last.name) >= 0) return false;
+    return true;
+  }
+  window.BANNON_PRESENT = { route:route, log:function(t,s,o){ return record(t, s, (o&&o.kind)||'call', 'none'); },
+    lowerThird:lowerThird, set:set, opts:function(){ return Object.assign({}, OPTS); },
+    subtitlesOn:subtitlesOn, entranceRunning:entranceRunning, LOG:LOG };
+})();
+function announce(text, sub, opts){
+  try{ if (window.BANNON_PRESENT) return window.BANNON_PRESENT.route(text, sub, opts); }catch(e){}
+  // fallback: keep the text in the (hidden) legacy element, never pop the old centre banner
+  try{ document.getElementById('announce-text').textContent=text; document.getElementById('announce-sub').textContent=sub||''; }catch(e){}
 }
 function startRound(){
   // MATCH RULES (owner spec): time limit defaults to INFINITE — no countdown, matches end by finish
@@ -20832,6 +20972,9 @@ init();
   function tierOf(c){ return Math.max(0, Math.min(4, Math.floor((c||0)/THRESH))); }
   function callout(fighter, tier){
     if(window.STRONGER<=0) return;
+    // PRESENTATION STANDARD: no centre-screen callout text over the action — the escalation is logged
+    // for commentary; the body (bigger shots, crowd) carries it.
+    try{ if(window.BANNON_PRESENT){ window.BANNON_PRESENT.log((TIER_LABELS[tier-1]||'STRONGER'), fighter&&fighter.name, {kind:'callout'}); return; } }catch(e){}
     let o=document.getElementById('strongerCallout');
     if(!o){ o=document.createElement('div'); o.id='strongerCallout';
       o.style.cssText='position:fixed;left:50%;top:16%;transform:translateX(-50%);z-index:99998;pointer-events:none;font:900 italic 30px Impact,system-ui,sans-serif;letter-spacing:2px;text-align:center;text-shadow:0 0 18px #ff7a1a,0 2px 4px #000;opacity:0;transition:opacity .15s;';
@@ -21674,6 +21817,9 @@ init();
     subDiv.innerHTML = finalHtml;
     subDiv.style.opacity = '1';
     subDiv.style.transform = 'translateX(-50%) translateY(0)';
+    // PRESENTATION STANDARD: commentary subtitles are OFF by default (the voice carries the call) and
+    // never repeat a name the lower-third is showing. Opt in: BANNON_PRESENT.set('subtitles', true).
+    try{ if (window.BANNON_PRESENT && !window.BANNON_PRESENT.subtitlesOn(text)) subDiv.style.opacity = '0'; }catch(e){}
     
     if(subTimeout) clearTimeout(subTimeout);
     subTimeout = setTimeout(() => {
@@ -39409,7 +39555,7 @@ window.BANNON_PROPS = (function(){
   // ---- floating prompt + gauge (DOM, projected from head world pos) ----
   const _pr=document.createElement('div');
   _pr.style.cssText='position:fixed;z-index:9200;display:none;pointer-events:none;font:bold 15px var(--f-ui);color:#ffd24a;text-shadow:0 0 8px #000,0 0 14px #ff7a1a;letter-spacing:1px;transform:translate(-50%,-100%);';
-  _pr.textContent='◇ REVERSE!';
+  _pr.textContent='◇';   // PRESENTATION STANDARD: a button glyph, not words over the wrestler (2K reversal prompt)
   document.body.appendChild(_pr);
   const _gg=document.createElementNS('http://www.w3.org/2000/svg','svg');
   _gg.setAttribute('width','46'); _gg.setAttribute('height','46');
@@ -40127,7 +40273,9 @@ window.BANNON_PROPS = (function(){
         if(av){ tx=R.x+av.x; tz=R.z+av.z; }
         // ref bump: fast body inside contact radius floors him (native refBump law)
         var cd=Math.hypot(p.x-R.x,p.z-R.z), sp=Math.hypot(mvx,mvz);
-        if(cd<0.5 && sp>1.9 && R.down<=0){
+        // no ref bump while the entrances run (combat not live): a wrestler walking in is not a collision
+        // a >6 m/s 'speed' is a teleport (round reset / bell placement), not a body: MAX_BODY_VEL is 3.8
+        if(cd<0.5 && sp>1.9 && sp<6 && R.down<=0 && window.__combatLive!==false){
           R.down=2.5+Math.min(sp,3.8)*1.8;
           try{ if(typeof announce==='function') announce('REF BUMP','the official is DOWN'); }catch(e){}
         }
@@ -48374,6 +48522,8 @@ console.log('%c[BANNON_BASES] per-character stance + locomotion — BANNON_BASES
   (function chip(){
     var el=null, hide=0;
     window.__comboChip=function(n){
+      // PRESENTATION STANDARD: real wrestling games show no combo counter over the ring — log only.
+      try{ if(window.BANNON_PRESENT){ window.BANNON_PRESENT.log('COMBO x'+n, '', {kind:'combo'}); return; } }catch(e){}
       try{
         if(!el){ el=document.createElement('div');
           el.style.cssText='position:fixed;left:50%;top:16%;transform:translateX(-50%);z-index:99000;'+
