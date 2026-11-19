@@ -52554,7 +52554,7 @@ window.__deriveVariant = async function(key){
     if (!f) return false;
     ST.phase = 'entrance'; ST.who = f; ST.since = now();
     try{
-      f.x = 0; f.z = stageZ() + 1.4; f.zone = 'FLOOR';
+      f.x = 0; f.z = stageZ() + 1.4; f.zone = 'FLOOR'; f.zoneY = (window.ZONE_Y ? window.ZONE_Y.FLOOR : -0.85);
       f.state = 'idle'; f.stateTime = 0; f.vx = 0; f.vz = 0;
       f.facing = -Math.PI / 2;                      // looking down the ramp at the ring
       f.ragdoll = false;
@@ -52593,10 +52593,10 @@ window.__deriveVariant = async function(key){
     if (what === 'ring'){
       // hand off to the REAL ring-in path rather than teleporting: walk to the apron and let
       // zoneAction climb through the ropes exactly as it does any other time.
-      try{ f.z = rampMouth(); f.zone = 'FLOOR'; if (f.zoneAction) f.zoneAction(); }catch(e){}
+      try{ f.z = rampMouth(); f.zone = 'FLOOR'; f.zoneY = (window.ZONE_Y ? window.ZONE_Y.FLOOR : -0.85); if (f.zoneAction) f.zoneAction(); }catch(e){}
       finish();
     } else if (what === 'skip'){
-      try{ f.x = 0; f.z = HZ() * 0.55; f.zone = 'RING'; f.state = 'idle'; }catch(e){}
+      try{ f.x = 0; f.z = HZ() * 0.55; f.zone = 'RING'; f.zoneY = (window.ZONE_Y ? window.ZONE_Y.RING : 0); f.state = 'idle'; }catch(e){}
       finish();
     } else if (what === 'pose'){
       try{ if (window.performTaunt) window.performTaunt('up'); }catch(e){}
@@ -54896,6 +54896,7 @@ window.__deriveVariant = async function(key){
         f._roofFell = true;
         f._onProp = null; f._onTop = false; f.airLift = 0;
         f.zone = 'FLOOR';
+        f.zoneY = (window.ZONE_Y ? window.ZONE_Y.FLOOR : -0.85);   // zone and height move together
         try{ if(f.ragdollOn) f.ragdollOn(); else f.ragdoll = true; }catch(e){}
         try{ f.hp = Math.max(1, (f.hp||100) - 220); f.poise = 0; }catch(e){}
         say('OFF THE TOP OF THE CELL!', nameOf(f));
@@ -56751,6 +56752,9 @@ window.__deriveVariant = async function(key){
     f.z = stageZ();
     f.zone = 'FLOOR';
     f.y = zoneY('FLOOR');
+    f.zoneY = zoneY('FLOOR');                 // THE HEIGHT THE ENGINE READS. `f.y` is read by nothing that places
+                                              // the body (root.position.y = floorY + zoneY), so zone and height
+                                              // disagreed until updateZone caught up: ZONE_HEIGHT_MISMATCH.
     try{ f.state = 'walk'; }catch(e){}
     try{ if (window.addEvent) window.addEvent(nameOf(f) + ' steps through the curtain!', 'entrance'); }catch(e){}
     try{ if (window.BANNON_STORY && window.BANNON_STORY.playEntrance)
@@ -56773,16 +56777,25 @@ window.__deriveVariant = async function(key){
       if (f._entryT > 0.9){ f._entryPhase = 'RAMP'; try{ f.state='walk'; }catch(e){} }
     } else if (f._entryPhase === 'RAMP'){
       f.z += RAMP_SPD * dt;
-      f.zone = 'FLOOR'; f.y = zoneY('FLOOR');
+      f.zone = 'FLOOR'; f.y = zoneY('FLOOR'); f.zoneY = zoneY('FLOOR');
       try{ f.state = 'walk'; }catch(e){}
       playSeg(f, 'RAMP', (f.z - stageZ()) / Math.max(1e-3, (edge - stageZ())));
       if (f.z >= edge){ f.z = edge; f._entryPhase = 'APRON'; }
     } else if (f._entryPhase === 'APRON'){
       f.zone = 'APRON'; f.y = zoneY('APRON');        // climb: the apron and the ring share a floor
-      f.z += APRON_SPD * dt;
+      f.zoneY = zoneY('APRON');
+      // FINISH THE CLIMB BEFORE GOING THROUGH THE ROPES. The root eases up from the floor at 6/s; walking on
+      // at 1.6 m/s meanwhile carried the body INSIDE the ropes still 0.63 -> 0.15 m under the mat (measured:
+      // ~5 samples every entrance, tools/harness/zone_truth.cjs). Hold position on the apron until the eased height has landed (or the body is not on
+      // the procedural path that eases it), then walk in. The 12 s entrance ceiling still applies.
+      var _climbing = !f.ragdoll && !f.airLift && f._smoothZoneY != null && isFinite(f._smoothZoneY)
+                      && Math.abs(f._smoothZoneY - zoneY('APRON')) > 0.05;
+      if (!_climbing) f.z += APRON_SPD * dt;
+      else f.z = Math.min(f.z, edge);   // and STAY on the apron: coupleRopes (zone-patched to treat APRON as RING)
+                                        // springs an apron body INWARD — measured +0.755 m through the ropes mid-climb.
       if (f.z >= -(HZ() - 0.35)){ f._entryPhase = 'RING'; }
     } else if (f._entryPhase === 'RING'){
-      f.zone = 'RING'; f.y = zoneY('RING');
+      f.zone = 'RING'; f.y = zoneY('RING'); f.zoneY = zoneY('RING');
       f.z += APRON_SPD * dt;
       if (f.z >= -0.9){ return true; }                // arrived
     }
@@ -56796,6 +56809,7 @@ window.__deriveVariant = async function(key){
     f._entryPhase = null;
     f.zone = 'RING';
     f.y = zoneY('RING');
+    f.zoneY = zoneY('RING');
     f.z = -0.9 + (lane ? 0.2 : 0);
     f.x = (lane || 0) * 0.7;
     try{ f.state = 'idle'; }catch(e){}
