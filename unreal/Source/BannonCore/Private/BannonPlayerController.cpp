@@ -8,6 +8,7 @@
 #include "InputAction.h"
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
+#include "InputTriggers.h"
 #include "InputCoreTypes.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogBannonInput, Log, All);
@@ -19,6 +20,14 @@ namespace
 		UInputAction* Action = NewObject<UInputAction>(Outer, FName(Name), RF_Transient);
 		Action->ValueType = Type;
 		return Action;
+	}
+
+	// A chord trigger: the mapped action only fires while ModifierAction is held.
+	UInputTriggerChordedAction* MakeChord(UObject* Outer, const UInputAction* ModifierAction)
+	{
+		UInputTriggerChordedAction* Chord = NewObject<UInputTriggerChordedAction>(Outer);
+		Chord->Action = ModifierAction;
+		return Chord;
 	}
 
 	// WASD -> Axis2D, the standard Enhanced Input template setup (Swizzle for Y, Negate for -X/-Y).
@@ -55,6 +64,19 @@ void ABannonPlayerController::BuildDefaultInputAssets()
 	Actions.Add(A::ReleaseDrop,   MakeAction(this, TEXT("IA_Bannon_ReleaseDrop"),   EInputActionValueType::Boolean));
 	Actions.Add(A::ReleaseThrow,  MakeAction(this, TEXT("IA_Bannon_ReleaseThrow"),  EInputActionValueType::Boolean));
 	Actions.Add(A::ReleaseToss,   MakeAction(this, TEXT("IA_Bannon_ReleaseToss"),   EInputActionValueType::Boolean));
+	// 2K26 actions (Lane A).
+	Actions.Add(A::Modifier,      MakeAction(this, TEXT("IA_Bannon_Modifier"),      EInputActionValueType::Boolean));
+	Actions.Add(A::Signature,     MakeAction(this, TEXT("IA_Bannon_Signature"),     EInputActionValueType::Boolean));
+	Actions.Add(A::Finisher,      MakeAction(this, TEXT("IA_Bannon_Finisher"),      EInputActionValueType::Boolean));
+	Actions.Add(A::Submission,    MakeAction(this, TEXT("IA_Bannon_Submission"),    EInputActionValueType::Boolean));
+	Actions.Add(A::Payback,       MakeAction(this, TEXT("IA_Bannon_Payback"),       EInputActionValueType::Boolean));
+	Actions.Add(A::TauntCrowd,    MakeAction(this, TEXT("IA_Bannon_TauntCrowd"),    EInputActionValueType::Boolean));
+	Actions.Add(A::TauntOpponent, MakeAction(this, TEXT("IA_Bannon_TauntOpponent"), EInputActionValueType::Boolean));
+	Actions.Add(A::TauntWakeup,   MakeAction(this, TEXT("IA_Bannon_TauntWakeup"),   EInputActionValueType::Boolean));
+	Actions.Add(A::TauntFavorite, MakeAction(this, TEXT("IA_Bannon_TauntFavorite"), EInputActionValueType::Boolean));
+	Actions.Add(A::Interact,      MakeAction(this, TEXT("IA_Bannon_Interact"),      EInputActionValueType::Boolean));
+	Actions.Add(A::TargetCycle,   MakeAction(this, TEXT("IA_Bannon_TargetCycle"),   EInputActionValueType::Boolean));
+	Actions.Add(A::Pause,         MakeAction(this, TEXT("IA_Bannon_Pause"),         EInputActionValueType::Boolean));
 
 	// Neutral combat context.
 	DefaultContext = NewObject<UInputMappingContext>(this, TEXT("IMC_Bannon_Default"), RF_Transient);
@@ -73,6 +95,50 @@ void ABannonPlayerController::BuildDefaultInputAssets()
 	DefaultContext->MapKey(Actions[A::DodgeReversal], EKeys::Gamepad_FaceButton_Top);  // Y
 	DefaultContext->MapKey(Actions[A::DodgeReversal], EKeys::I);
 	DefaultContext->MapKey(Actions[A::DodgeReversal], EKeys::SpaceBar);
+
+	// 2K26 modifier + chorded actions (RT + face button). See the header for
+	// the IsModifierHeld() contract: the plain action also fires, so handlers
+	// must ignore it while the modifier is held.
+	DefaultContext->MapKey(Actions[A::Modifier], EKeys::Gamepad_RightTrigger);
+	DefaultContext->MapKey(Actions[A::Modifier], EKeys::LeftControl);
+	const UInputAction* ModifierAction = Actions[A::Modifier];
+
+	DefaultContext->MapKey(Actions[A::Signature], EKeys::Gamepad_FaceButton_Left).Triggers.Add(MakeChord(this, ModifierAction));
+	DefaultContext->MapKey(Actions[A::Signature], EKeys::J).Triggers.Add(MakeChord(this, ModifierAction));
+	DefaultContext->MapKey(Actions[A::Finisher], EKeys::Gamepad_FaceButton_Bottom).Triggers.Add(MakeChord(this, ModifierAction));
+	DefaultContext->MapKey(Actions[A::Finisher], EKeys::K).Triggers.Add(MakeChord(this, ModifierAction));
+	DefaultContext->MapKey(Actions[A::Submission], EKeys::Gamepad_FaceButton_Right).Triggers.Add(MakeChord(this, ModifierAction));
+	DefaultContext->MapKey(Actions[A::Submission], EKeys::L).Triggers.Add(MakeChord(this, ModifierAction));
+	DefaultContext->MapKey(Actions[A::Payback], EKeys::Gamepad_FaceButton_Top).Triggers.Add(MakeChord(this, ModifierAction));
+	DefaultContext->MapKey(Actions[A::Payback], EKeys::I).Triggers.Add(MakeChord(this, ModifierAction));
+
+	// Taunts: D-pad (up = wake-up, left/right = crowd, down = opponent),
+	// mirroring the mobile swipe directions. Modifier + any D-pad direction
+	// plays the Favorite (5th) taunt.
+	DefaultContext->MapKey(Actions[A::TauntCrowd], EKeys::Gamepad_DPad_Left);
+	DefaultContext->MapKey(Actions[A::TauntCrowd], EKeys::Gamepad_DPad_Right);
+	DefaultContext->MapKey(Actions[A::TauntCrowd], EKeys::Left);
+	DefaultContext->MapKey(Actions[A::TauntCrowd], EKeys::Right);
+	DefaultContext->MapKey(Actions[A::TauntOpponent], EKeys::Gamepad_DPad_Down);
+	DefaultContext->MapKey(Actions[A::TauntOpponent], EKeys::Down);
+	DefaultContext->MapKey(Actions[A::TauntWakeup], EKeys::Gamepad_DPad_Up);
+	DefaultContext->MapKey(Actions[A::TauntWakeup], EKeys::Up);
+	DefaultContext->MapKey(Actions[A::TauntFavorite], EKeys::Gamepad_DPad_Up).Triggers.Add(MakeChord(this, ModifierAction));
+	DefaultContext->MapKey(Actions[A::TauntFavorite], EKeys::Gamepad_DPad_Down).Triggers.Add(MakeChord(this, ModifierAction));
+	DefaultContext->MapKey(Actions[A::TauntFavorite], EKeys::Gamepad_DPad_Left).Triggers.Add(MakeChord(this, ModifierAction));
+	DefaultContext->MapKey(Actions[A::TauntFavorite], EKeys::Gamepad_DPad_Right).Triggers.Add(MakeChord(this, ModifierAction));
+	DefaultContext->MapKey(Actions[A::TauntFavorite], EKeys::Up).Triggers.Add(MakeChord(this, ModifierAction));
+	DefaultContext->MapKey(Actions[A::TauntFavorite], EKeys::Down).Triggers.Add(MakeChord(this, ModifierAction));
+	DefaultContext->MapKey(Actions[A::TauntFavorite], EKeys::Left).Triggers.Add(MakeChord(this, ModifierAction));
+	DefaultContext->MapKey(Actions[A::TauntFavorite], EKeys::Right).Triggers.Add(MakeChord(this, ModifierAction));
+
+	// Interact / climb (LB), target cycle (R3), pause (Start).
+	DefaultContext->MapKey(Actions[A::Interact], EKeys::Gamepad_LeftShoulder);
+	DefaultContext->MapKey(Actions[A::Interact], EKeys::E);
+	DefaultContext->MapKey(Actions[A::TargetCycle], EKeys::Gamepad_RightStickButton);
+	DefaultContext->MapKey(Actions[A::TargetCycle], EKeys::T);
+	DefaultContext->MapKey(Actions[A::Pause], EKeys::Gamepad_Special_Right);
+	DefaultContext->MapKey(Actions[A::Pause], EKeys::Escape);
 
 	// Carry / lift release matrix. Higher priority + bConsumeInput (default true on UInputAction) means
 	// these face-button mappings block the neutral ones while the context is active.
@@ -123,7 +189,10 @@ void ABannonPlayerController::SetupInputComponent()
 	EIC->BindAction(Actions[A::Move], ETriggerEvent::Completed, this, &ABannonPlayerController::HandleMoveCompleted);
 
 	const A Buttons[] = { A::Run, A::StrikeLight, A::StrikeHeavy, A::Grapple, A::DodgeReversal,
-		A::ReleaseSlam, A::ReleaseDrop, A::ReleaseThrow, A::ReleaseToss };
+		A::ReleaseSlam, A::ReleaseDrop, A::ReleaseThrow, A::ReleaseToss,
+		A::Modifier, A::Signature, A::Finisher, A::Submission, A::Payback,
+		A::TauntCrowd, A::TauntOpponent, A::TauntWakeup, A::TauntFavorite,
+		A::Interact, A::TargetCycle, A::Pause };
 	for (const A Button : Buttons)
 	{
 		EIC->BindAction(Actions[Button], ETriggerEvent::Started,   this, &ABannonPlayerController::HandleActionStarted, Button);
@@ -213,6 +282,10 @@ void ABannonPlayerController::HandleActionStarted(EBannonInputAction Action)
 	{
 		bRunHeld = true;
 	}
+	if (Action == EBannonInputAction::Modifier)
+	{
+		bModifierHeld = true;
+	}
 	OnBannonInputAction.Broadcast(Action, true);
 }
 
@@ -221,6 +294,10 @@ void ABannonPlayerController::HandleActionCompleted(EBannonInputAction Action)
 	if (Action == EBannonInputAction::Run)
 	{
 		bRunHeld = false;
+	}
+	if (Action == EBannonInputAction::Modifier)
+	{
+		bModifierHeld = false;
 	}
 	OnBannonInputAction.Broadcast(Action, false);
 }
