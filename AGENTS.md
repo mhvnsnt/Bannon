@@ -1,14 +1,134 @@
-# BANNON Engine: North Star Blueprint
+# AGENTS.md
 
-**Core Objective**
-Build an autonomous, multi-million-line AAA wrestling engine that surpasses Unity, the Euphoria Engine, WWE 2K, EA UFC, and Steve Masson's "Neckbreaker: Visceral Pro Wrestling" in pure physical weight and visceral momentum.
+# ANTI-CLOBBER LAWS (owner 2026-10-17 — the DXMMII 54k-file wipe)
 
-**Operating Principles**
-1. **Spatial Command Architecture**: The game must scale without system friction. We maintain absolute workspace stability by isolating systems into pure modular ES6 nodes (`physics`, `render`, `input`, `logic`, `engine`). No localized gravity wells or bloated single-file monoliths.
-2. **Clinical Physics & Additive Upgrades**: Never dismantle or destructively alter the existing core physics, control inputs, or ragdoll constants unless given a direct command. Our workflow is purely additive—we improve, we deepen, we expand.
-3. **Execution Boundary Reality**: The AI acts as the sniper architect. Code expansions must be surgical injections targeting distinct mathematical models (e.g., biomechanical joint limits, 3-phase hoist logic, camera orientation) to avoid context decay.
-4. **Direct Execution Only (No Copy/Paste Instructions)**: The AI MUST directly execute all code modifications using its edit tools. NEVER ask or instruct the user to copy, paste, or manually apply code blocks. Do the work directly.
-5. **No Abstract Developer Speak**: Speak in pure, objective physics. Understand that the codebase is compiling into 3D physics on a mobile processor. Discuss math equations, IK grids, vectors, joint constraints, spatial geometry, and performance. Drop all generic developer abstract speak.
-6. **Patch Notes & Engine Roadmap**: Maintain an in-game patch notes/update UI or logs inside `index.html` to track what changed, what needs changing next, and bridge the gaps between the current state, the North Star blueprint, and the engine roadmap. Keep it visible and objective.
-7. **Senses & Daemon Link**: Remain continuously linked into the BANNON SENSES system and God Within / daemon heartbeat. Monitor for physics warnings, node limits, joint stretches, and respond seamlessly as the resident AI agent without prompting. Do all research in excruciating detail to embody this deep systems integration permanently.
-8. **Visceral Authentic Simulation**: Push the engine to be an authentically AAA-grade physical simulation, surpassing Endorphin Pro Wrestling, WWE 2K26, and Steve Masson's Neckbreaker: Visceral Pro Wrestling. Preserve control systems verbatim but expand capabilities through additive physical behaviors.
+On 2026-10-17, commit cd3bf38 ("DXMMII limb system", PR mhvnsnt/western-heart#221) deleted 54,456 files against 105 additions. The commit message said nothing about deletions. Nobody read the deletion list before merging. The repo was 99.996% gone. These laws exist so that never happens again. Every agent, every repo, every commit, every merge.
+
+1. DELETION CHECK — before every commit, read `git status` and the diff stat. Every deleted file in the diff must be something your task intended to delete. A deleted file your task did not delete on purpose means STOP: do not commit, do not push, report what you found. The working tree is wrong, not the task.
+
+2. OWN THE TREE — never `git add -A` or `git commit -a` in a working tree you did not fully populate yourself. Before committing, verify the tree is complete: file counts match the remote branch you branched from (your task's own additions and changes aside). A tree missing files you didn't delete is damaged — don't sweep it into history.
+
+3. CIRCUIT BREAKER — if a commit would delete more than a handful of files outside your task's scope, STOP and report instead of committing. A big deletion count is a hard stop, not a warning to scroll past. Committing unexplained deletions "and letting someone else figure it out" is the failure.
+
+4. SAY THE DELETIONS — the commit message names every deletion. One deleted file gets one line; many deleted files get a count plus what category went. A commit whose message and diff disagree is a hard failure — don't push it.
+
+5. MERGE GATE — the merger reads the PR's deletion list against the task description before merging. Unexplained deletions block the merge. "CI is green" does not excuse a deletion list the task never asked for. A red, conflicting, or lossy PR stays open with a comment naming the blocker.
+
+(Co-authored with Aider and Copilot per the ALL-AGENTS-WORKFLOW LAW. Cline's seat stays open — its free-tier API was down during drafting.)
+
+
+Read by Codex-style and other coding agents automatically.
+
+---
+
+## Owner's Agent Working Standard (mandatory, all agents)
+
+Full standard: https://github.com/mhvnsnt/money-machine-hq/blob/main/docs/AGENTS.md. Read it before working here. The short version:
+
+1. Do exactly what was asked. Ask when it's ambiguous. Never quietly swap in a cheaper or placeholder approach; call it out.
+2. No faked progress. No "done/PASS/verified" without proof (PR link, test output, frames/screenshots you actually viewed).
+3. Feature branch + PR for everything. **Never push WIP to `main`.** Merge only if it merges cleanly, CI passes, and it deletes/breaks nothing on main; otherwise leave the PR open.
+4. Run gitleaks before every push. No secrets or personal info.
+5. Build on existing work; don't redo or overwrite it. Finish before going wide.
+6. Report failures first and honestly.
+7. Owner's interests first: his money, his time, no advertising of unfinished games.
+8. No copyrighted/leaked game files or third-party logos in public repos or Pages.
+9. **Edit in place:** a fix or edit means opening the SAME existing project/file and changing it, with a git commit per change. Never regenerate from scratch unless asked. Keep one canonical project per work item at a documented path, with editable sources (EDLs, timelines, scripts, asset lists) next to renders.
+10. **Log your workflow** in `WORKLOG.md` or `docs/workflows/`: what you did, the tools and settings, and the file paths.
+11. Media deliverables follow Producerbot's `media-proof-standard` skill (check frames actually viewed; UNKNOWN is never PASS).
+
+Self-check before saying "done": asked-scope met · shortcuts disclosed · proof attached · on a branch/PR · CI green · gitleaks clean · nothing copyrighted made public.
+
+## Muse training pack
+Muse/Ashes and every agent: read the [Muse training pack](https://github.com/mhvnsnt/money-machine-hq/tree/main/docs/muse-training-pack) (instructions, pre-flight checklist, real before/after examples, right-way videos) before every job.
+
+
+## Sale status (owner rule, Oct 14, 2026)
+
+No game is on a commercial or sale track until the owner explicitly says "I'm going to sell this," even if earlier docs say it is being made to sell. Until then, agents must not withhold, water down, or refuse requested work because it might affect publishing or sale readiness. Sale-readiness rework (rescanning or replacing third-party-derived content) happens only after the owner declares a sale.
+
+## No-data-loss rules (MANDATORY)
+Read and follow [`docs/NO-DATA-LOSS-RULES.md`](docs/NO-DATA-LOSS-RULES.md) (canonical: mhvnsnt/agent-ops). No force-push, no rebase/amend of pushed work, no history rewrite, no branch/asset deletion without backup + owner approval, PRs only, empty D-filter + gitleaks + green CI before merge, push incrementally, keep WORKLOG, back up and sha256-verify before disk cleanup, never touch other agents' or Muse's work.
+
+
+## MERGE-IT-YOURSELF LAW (owner 2026-10-15)
+"Stop leaving things open for me to merge... I don't like to manually handle PRs."
+When a PR satisfies ALL merge conditions (GitHub says MERGEABLE, CI green, no-deletion guard clean, gitleaks clean, build passes), MERGE IT — do not leave it open for the owner. He does not want to manually handle PRs.
+The merge must be CLEAN and NON-DESTRUCTIVE: merge commits, never rebase/squash/force-push; resolve conflicts by keeping both sides' work — nothing lost, nothing clobbered, nothing destroyed on either side. Verify the merged result still builds and passes tests before calling it done.
+A PR that is red, conflicting, or would lose work stays OPEN with a comment naming the blocker — but the default for a clean, green PR is MERGE, never "leave it for the owner."
+Carve-outs (standing owner decisions, not overridden): never merge a DRAFT PR; never merge a PR the owner explicitly excluded.
+
+## NO-SPARSE-COMMIT LAW (owner 2026-10-23 — the cape-jones #219 main wipe)
+NEVER commit or push from a sparse or partial checkout. A sparse/partial working tree is missing files, and committing from it silently DELETES everything it cannot see — that is how cape-jones #219 wiped main.
+1. Before ANY commit from a non-full clone, verify the working tree against the branch's real tree: diff the root listing, or compare tree SHAs. If the trees don't match, STOP.
+2. Default recovery for a bad merge: revert the merge commit (`git revert -m 1 <sha>`) and re-add the branch's REAL payload — never "fix forward" on top of a wiped tree.
+3. When in doubt, build the commit via the Git Data API from verified tree SHAs instead of trusting a local checkout.
+4. GOTCHA: `gh api`'s `-f content=@file` does NOT expand `@file` for the blobs API — base64 the content explicitly and pass `"encoding": "base64"`.
+
+## SELF-IMPROVE KIT — WIRED IN (2026-11-16, owner order WIRE-IT-EVERYWHERE)
+
+The see-better / think-better / work-better kit's canonical home is mhvnsnt/physics-playground-pwa, `docs/build-a-bitch/tools/self-improve/` (visual QA, source verification, lane-ops guards, reference library). This repo uses the same methods and the same kit — appended additively 2026-11-16, nothing above was rewritten or deleted. Do not fork the kit into this repo; improvements land in the canonical home and this repo points at it.
+
+## SELF-IMPROVE METHODS (2026-11-16 — method rules under the HIGHEST-STANDARD BAR order, not owner-word laws; the tools live in mhvnsnt/physics-playground-pwa, docs/build-a-bitch/tools/self-improve/ (canonical in-repo home; working mirror at ~/workspace/agent-ops/self-improve/))
+These fix the exact failure modes the owner named on 2026-11-16 ("running me in circles"): search-only research, lanes re-briefed from the top, process reported instead of proof, lists instead of wired work. The scripts are the enforcement; the rules are the requirement.
+
+### EVIDENCE-LABEL LAW
+Every research source carries exactly one label, in those words:
+- **FETCH-VERIFIED** — bytes were fetched in this run (or `git ls-remote` answered). Size + sha256 recorded in the verify log.
+- **SEARCH-VERIFIED** — page text was seen, but no artifact bytes were pulled. Never ranked as pullable, never presented as "we have it."
+- **UNVERIFIED** — fetch failed. The exact error is recorded. Never enters a ranked list.
+- **BROWSER-GATED** — needs a live-browser check (login, JS, download button). Goes on BROWSER-QUEUE.md, never left "unverified" forever.
+A source enters a ranked list ONLY as FETCH-VERIFIED with a licence verdict present. No verdict → NOT-RANKABLE. The tool is `research-verify/verify_sources.py` — a lane that ranks a source without running it (or without the verify log) has not verified it.
+
+### VERIFY-LATER-QUEUE LAW
+A 429, 5xx, timeout, or DNS failure is recorded as RETRY-LATER with the exact error and queued in `verify-queue.jsonl` — then re-run with `--retry-queue` after a pause. "Re-fetch later" written in a report with no queue file and no retry is not a plan, it is a dropped source. Search-verified is the ceiling for a queued source until the retry lands.
+
+### BROWSER-QUEUE LAW
+When a check needs the live browser (Mixamo downloads, login-gated pages, JS-only buttons), the lane writes the exact URL + what must be confirmed into the workdir's `BROWSER-QUEUE.md` and flags it to the parent in its report. The parent runs browser checks; the lane never claims the site is down from a fetch error alone, and never leaves the item UNVERIFIED forever.
+
+### RESUME-BRIEF METHOD
+A successor lane is briefed from the checkpoint, never from the top. The writer of a resume brief MUST: (1) quote the checkpoint's exact next step verbatim; (2) count the disk state themselves (file/frame/cache counts — never the dead lane's numbers); (3) list what is DONE and forbidden to redo. Template: `lane-ops/resume_brief.md`. If the checkpoint is missing or stale, the first step is re-establishing it from disk — not re-briefing the whole task.
+
+### VISUAL-QA-BEFORE-CLAIM LAW
+No visual claim ("matches source," "fixed," "identical," "changed") without a deterministic check run first:
+- Pair claims (before/after, orig/served): `visual-qa/pair_compare.py` with `--expect same|different` — SSIM + pixel-diff + heatmap. The machine gathers the numbers; the agent's eyes judge the same frames. A lane's numbers alone never pass a visual gate (the identity audit proved "loaded OK" ships broken models).
+- Frame-set claims (capture complete, film assembled): `visual-qa/frame_set_gate.py` — contiguity (a count alone is NOT proof; ffmpeg stops silently at the first gap), zero-byte/truncation + PIL decode, frozen sha-identity vs manifest, full-decode + frame count of the assembled mp4.
+- Own-eyes still required on the checked frames. The scripts make the check cheap; they do not replace looking.
+
+### NO-LISTS-WITHOUT-PULLS LAW
+A research deliverable is pull attempts + artifacts (or honest failure records with exact errors), not a list of names. A source the lane never attempted to fetch is UNVERIFIED and unranked. A finding without a pull-in (or a recorded, retried failure) is incomplete work — the RESEARCH-TO-REPO LAW already says so; this is the method that enforces it.
+
+### ADDENDA-MAILBOX RULE
+A coordinator holds late owner addenda in a mailbox file in its workdir and folds them in at synthesis. Never send follow-up instructions to a lane that already completed — the send fails and the angle gets lost. If a completed lane's report lacks the new angle, spawn a follow-up lane for that angle only, or fold it into the synthesis with the gap named.
+
+### PRE-DELIVERY CHECKLIST LAW (round 2, 2026-11-16)
+Nothing reaches the owner without a delivery checklist. The tool is
+`visual-qa/pre_delivery_checklist.py`: it hashes the deliverable, runs the
+applicable kit checks (colour/light, pose, face, video probe, pair vs
+source, reference compare), and REQUIRES `--seen "..."` — the agent's
+own-eyes attestation of what they actually looked at and saw. No `--seen`
+=> DELIVERY-READY NO, nothing is stamped. The checklist cannot verify the
+agent's eyes — but it makes skipping the look a VISIBLE omission, and a
+delivery without one is an incomplete delivery. Intentional frozen holds
+in a film are attested with `--allow-frozen "reason"` (frozen-runs-only
+→ WARN); black/blown frames can never be attested away.
+
+### REFERENCE-METHOD LAW (owner 2026-11-16 ~09:45–09:47 EST)
+The way to learn what's good is the top of the field, worked down the list
+from the top. The library lives in mhvnsnt/physics-playground-pwa, `docs/build-a-bitch/tools/self-improve/reference/` (manifest.json:
+title, source, licence, why it's the top of its field, sha256 — FETCH-VERIFIED
+only; BROWSER-GATED items go on BROWSER-QUEUE.md, never faked). Every visual
+deliverable is compared against the top reference for its field with
+`visual-qa/reference_compare.py` — side-by-side sheet + BELOW / MEETS /
+ABOVE bands. The reference is the FLOOR, not the ceiling: MEETS is industry
+standard reached, ABOVE is better than the top, BELOW is fix-before-delivery.
+The side-by-side sheet is shown to the owner every turn so he can approve —
+TWO PAIRS OF EYES. A number alone is never the verdict.
+
+### REPO-PREFLIGHT + RUN-GUARDED
+Before any lane cuts a branch: `lane-ops/repo_preflight.sh` (clean tree, base branch present, fetch fresh). A dirty or stale clone is a hard stop — cut from a fresh clone or via the API instead. Long-lived runners (capture loops, watchers, servers) always launch under `lane-ops/run_guarded.sh` (flock) — a VM-restart relaunch can never start a second copy (the duplicate-runner race from Life Cut v2.2, twice).
+
+## PRESENT-REFERENCES-EVERY-TURN RULE (owner 2026-11-16 ~09:47 EST)
+Show him the best references when found — EVERY turn we work, no exceptions. Show the references + things found so HE CAN APPROVE them. Then compare them to our work — TWO PAIRS OF EYES. Side-by-side OR one individually then the next — either way works, as long as he sees both and judges. Presenting new information every turn is not optional and not something a lane does for me — it is my job in the reply itself.
+
+- Owner-requested source integration (WWE 2K, Wrestling Empire, Neckbreaker, Ultra Violence): see `HANDOFF_OWNER_REQUESTED_SOURCE_INTEGRATION.md`.

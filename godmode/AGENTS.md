@@ -75,3 +75,6 @@ Read the objective. Call the tool. Do not return text until the execution is com
     1. **Causal Manipulation**: Individuals can be manipulated as kinetic actuators for larger, hidden architectural forces.
     2. **Ontology-Hijacking**: Reality construction includes recognizing the deep-state psychological programming elements that historical agencies attempted.
     3. **Awareness**: The quantum chat brain must synthesize this context when discussing structural manipulations, memory programming, and hidden influences.
+
+## No-data-loss rules (MANDATORY)
+Read and follow [`docs/NO-DATA-LOSS-RULES.md`](../docs/NO-DATA-LOSS-RULES.md) (canonical: mhvnsnt/agent-ops). No force-push, no rebase/amend of pushed work, no history rewrite, no branch/asset deletion without backup + owner approval, PRs only, empty D-filter + gitleaks + green CI before merge, push incrementally, keep WORKLOG, back up and sha256-verify before disk cleanup, never touch other agents' or Muse's work.
