@@ -23,7 +23,7 @@
 #include "BannonCrowd.generated.h"
 
 UENUM(BlueprintType)
-enum class EBannonCrowdEvent : uint8 { WeaponImpact, HighArcThrow, BotchOrStall, DynamicPin, None };
+enum class EBannonCrowdEvent : uint8 { WeaponImpact, HighArcThrow, BotchOrStall, DynamicPin, SpotCompleted, None };
 
 UCLASS(ClassGroup=(Bannon), meta=(BlueprintSpawnableComponent))
 class BANNONCORE_API UBannonCrowd : public UActorComponent

@@ -54,7 +54,7 @@ void ABannonFighter::ApplyImpact(float Impact)
 
 void ABannonFighter::RegenStamina(bool bIdle, float Dt)
 {
-    const float Rate = (bIdle ? 30.0f : 12.0f) * Dt;
+    const float Rate = (bIdle ? 30.0f : 12.0f) * Dt * StaminaRegenMultiplier;   // P8: crowd feeds regen
     Stamina = FMath::Min(bannon::MAX_STAMINA, Stamina + Rate);
     if (bCrumpled && Poise <= 0.0f) Poise = FMath::Min(100.0f, Poise + 8.0f * Dt);
     if (Poise > 35.0f) bCrumpled = false;
