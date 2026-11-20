@@ -1,0 +1,10 @@
+# bethebooker.net — WRESTLING GAMES board
+
+**Board URL:** https://bethebooker.net/board/212/wrestling-games
+**Read:** 2026-11-19, VERIFIED LIVE.
+- Board: 159 threads, 1,284 posts. Page 1 sorted by most recent post.
+- **Neckbreaker thread:** "Neckbreaker Visceral Pro Wrestling - Release Date 2026-12-27" (event thread), by Be the Booker, Jul 26, 2025, 0 replies, 974 views. Single post quoting the Steam description; the embedded Steam screenshot (Swedish Steam) shows "UTGIVNINGSDATUM: Kommande tillkännagivande" = release date "To be announced". The Dec 27, 2026 date is a forum calendar event date, NOT a real announcement. Thread URL: https://bethebooker.net/thread/2779/neckbreaker-visceral-wrestling-release-date
+- **Ultra Pro Wrestling (the OTHER game) threads on page 1:** main thread 56 replies, 6,173 views (last post Mar 13, 2026); release-date event thread "2026-12-28", 1 reply, 1,139 views. Do not confuse with Ultra Violence.
+- **Ultra Violence Pro Wrestling thread:** NOT found on board page 1 (threads listed go back to Dec 2024). A board search for "Ultra Violence" (URL ?q=Ultra+Violence) did not filter the listing — the search appears not to work for guests / returns the unfiltered list. The global forum search triggered a reCAPTCHA (not solved, per constraints).
+- Second-hand evidence that bethebooker covered UVPW ~2020–21: a content-farm scrape (thingloita.weebly.com/blog/pro-wrestling-video-games, read 2026-11-19, index) quotes bethebooker text: "Be the Booker will keep fans updated on Ultra Violence info as more is known" and "Fans of wrestling video games and deathmatch style wrestling will be pleased to know that Gackdaw is developing an ultra violent wrestling game for you to enjoy" (the latter is the Fightful lede). Low reliability as a source; treat only as evidence a bethebooker UVW thread existed circa 2020–21.
+- Homepage "UPCOMING EVENTS" lists placeholder release dates in sequence (Neckbreaker 2026-12-27, Ultra Pro Wrestling 2026-12-28, Pro Wrestling Manager 2026-12-29, Pro Wrestling Promoter 2026-12-27) — admin-entered placeholders, not real dates.
