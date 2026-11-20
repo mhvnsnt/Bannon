@@ -220,6 +220,24 @@ maxTeeter 1.03 (browser 1.029), MF 0.451 (browser 0.447); fresh whiff clean, max
 Design note: at the real ~1.1 s swing the gassed spinning whiff CRASHES (goes down), not merely
 stumbles — the model honestly produces it, and the gate accepts crash. Fresh holds its feet.
 
+## Browser gates — batch 3 (strikes, post-freeze-fix), 2026-11-20
+
+Run: same `--only` set, `--out dist/playtest/exertion_truth_b_strikes3`. **All four strike
+gates PASS with true completion times:**
+- **e_strike_costs PASS** — dMF 0.006 (smaller than batch 2's 0.021: MF now freezes at completion).
+- **e_strike_gassed_slower_weaker PASS** — t 0.35 → 0.70 (ratio 2.0×, no tail dilution),
+  forceF 0.999 → 0.498, hpDelta 221 → 55, clean → struggle.
+- **e_strike_botch PASS** — stall, maxL 1.294, hpDelta 0.
+- **e_whiff_stumble PASS** — fresh: clean, maxTeeter 0.287, no stumble (HOLDS — design intent
+  restored); gassed: struggle, maxTeeter 0.63, stumble:true (STUMBLES).
+
+Note: the gassed whiff's exact outcome varies run to run (batch 2: crash at maxTeeter 1.029;
+batch 3: struggle + stumble at 0.63) — the mirrored dur varies per strike (`atkVary` randomizes
+the spd factor: 1.114 vs 1.183 s here) and the pendulum is phase-sensitive near the crash line.
+Both outcomes satisfy the gate and the design ("a gassed whiff loses its feet"); the batch-2
+crash was partly tail-inflated, the batch-3 stumble is the swing's own value. **Strikes done:
+4/4 gates.**
+
 ## Verified moves / retarget flags
 
 The Gore is this lane's verified-move test case (coordinator). TBD — flag here if the retarget looks
