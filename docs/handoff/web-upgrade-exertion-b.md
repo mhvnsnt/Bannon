@@ -247,6 +247,34 @@ gates PASS:**
   The gassed runner covers barely half the ground. (The f_runup_costs / f_runmove_gassed FAILs in
   this run are the not-in-batch nulls, by design.)
 
+## Browser gates — batches 5/5b/5c (running moves + Gore), 2026-11-20
+
+Run: `--only runmove_fresh,runmove_gassed,gore_fresh,gore_gassed`, three iterations (fixture
+tuning, no brick changes):
+- **Batch 5** (`exertion_truth_b_runmoves`): f_runmove_gassed PASS (RUNNING SPEAR t 0.35 → 0.742,
+  forceF 0.996 → 0.694), f_gore PASS (clip AKI_SPEAR_P1, t 0.258 → 0.433, forceF 1.0 → 0.699),
+  but f_runup_costs FAIL (mf0 0.002 < 0.003 — the run-up was only 0.13 s at the default ±0.42
+  fixture) and the Gore carried no run-up at all (runT/runDist null — the drive waited only for
+  `running`, true on the first running frame).
+- **Batch 5b** (`exertion_truth_b_runmoves2`, ax -2.2 + range < 1.5 + gore runT ≥ 0.3):
+  f_runmove_gassed PASS, f_gore PASS (runT 0.31 attached), but f_runup_costs STILL FAIL
+  (mf0 0.003, need strictly > 0.003) — the ax -2.2 fixture does NOT stick: the homeSpot drag
+  pulls the attacker to ~-1.54 before the run starts (series: first attack sample x -1.05 after
+  runDist 0.49), so the 1.5 range fired after only 0.18 s. The gassed Gore also whiffed from
+  dist 1.37 (hpDelta 0).
+- **Batch 5c** (`exertion_truth_b_runmoves3`, range tightened to < 1.1): **all three PASS.**
+  - **f_runup_costs PASS** — runT 0.35 s, runDist 0.97 m, mf0 0.006. The running move feels the
+    fatigue its run-up built.
+  - **f_runmove_gassed PASS** — RUNNING SPEAR t 0.30 → 0.875 (ratio 2.92), forceF 0.993 → 0.689,
+    hpDelta 255 → 199.
+  - **f_gore PASS** — GORE, clip AKI_SPEAR_P1, runT 0.31/0.40 attached, t 0.30 → 0.392
+    (ratio 1.31), forceF 0.993 → 0.694, hpDelta 189 → 107 (the gassed Gore connects now).
+
+**All 9 Lane B gates pass** (4 strikes in batch 3, 2 runs in batch 4, 3 runmoves/Gore in batch 5c).
+The Gore is the verified-move test case: it plays its AKI_SPEAR_P1 clip, takes the running
+profile, and answers to fatigue exactly like the running spear. No retarget flag — the move
+looks right in the numbers; the visual pass below is the look-check.
+
 ## Verified moves / retarget flags
 
 The Gore is this lane's verified-move test case (coordinator). TBD — flag here if the retarget looks
