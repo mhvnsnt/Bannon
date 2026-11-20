@@ -2,7 +2,7 @@
 
 One place to play all of Mars's games from all consoles and platforms, on his
 phone. Grown from the Bannon Arcade (the wrestling-games arcade), now a
-29-game library: 11 Nintendo 64 games and 2 PlayStation games playable in the
+30-game library: 11 Nintendo 64 games and 2 PlayStation games playable in the
 browser (13 playable), 12 desktop games with guides, 5 coming soon, and the
 modern Steam games listed with their own entries.
 
