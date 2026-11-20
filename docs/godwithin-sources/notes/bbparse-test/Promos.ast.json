@@ -1,0 +1,300 @@
+{
+ "file": "Promos.bb",
+ "functions": [
+  {
+   "name": "DisplayPromo",
+   "args": "",
+   "line": 447,
+   "calls": [
+    "promoLength",
+    "Speak",
+    "promoReact",
+    "Pop",
+    "promoActor",
+    "pChar",
+    "PromoCharm",
+    "PushTurn",
+    "ChangeRelationship",
+    "pHeel",
+    "FormTeam",
+    "charFed",
+    "charContract",
+    "charSalary",
+    "gamSchedule",
+    "charGender",
+    "fedRoster",
+    "fedSize",
+    "pAnim",
+    "ChangeAnim",
+    "fedBooker",
+    "TitleHolder",
+    "FindTeamMate",
+    "charRelationship",
+    "gamPromoVariable",
+    "FindThirdParty",
+    "charWeapon",
+    "pHolding",
+    "weapType",
+    "weapValue",
+    "charMove",
+    "charAttack",
+    "charManager",
+    "ChangeRealRelationship",
+    "And",
+    "charRealRelationship",
+    "fedChampWorld",
+    "charHeel",
+    "fedChampInter",
+    "fedChampTag"
+   ],
+   "doc": ""
+  },
+  {
+   "name": "PreparePromo",
+   "args": "",
+   "line": 4112,
+   "calls": [
+    "promoLocked",
+    "promoLength",
+    "promoReact",
+    "promoActor",
+    "pChar",
+    "gamOpponent",
+    "promoRole",
+    "FindActor",
+    "pTeam",
+    "pRole",
+    "FindStrength"
+   ],
+   "doc": ""
+  },
+  {
+   "name": "FindActor",
+   "args": "cyc",
+   "line": 4167,
+   "calls": [
+    "promoActor"
+   ],
+   "doc": ""
+  },
+  {
+   "name": "ImportantPromo",
+   "args": "promo",
+   "line": 4174,
+   "calls": [],
+   "doc": ""
+  },
+  {
+   "name": "DisplaySubtitles",
+   "args": "",
+   "line": 4183,
+   "calls": [
+    "SqueezeNewsFont",
+    "Outline"
+   ],
+   "doc": ""
+  },
+  {
+   "name": "Speak",
+   "args": "cyc,target,expression",
+   "line": 4207,
+   "calls": [
+    "pFoc",
+    "pTeam",
+    "pOutTim",
+    "pHidden",
+    "pControl",
+    "pSpeaking",
+    "pEyes"
+   ],
+   "doc": ""
+  },
+  {
+   "name": "ResetExpressions",
+   "args": "cyc",
+   "line": 4225,
+   "calls": [
+    "pOldEyes",
+    "pEyes",
+    "charEyes",
+    "pChar",
+    "pFoc",
+    "charRelationship",
+    "pAngerTim",
+    "pSpeaking"
+   ],
+   "doc": ""
+  },
+  {
+   "name": "FacialExpressions",
+   "args": "cyc",
+   "line": 4238,
+   "calls": [
+    "pEyes",
+    "pOldEyes",
+    "pLimb",
+    "tEyes",
+    "pSpeaking",
+    "pMouth",
+    "tMouth"
+   ],
+   "doc": ""
+  },
+  {
+   "name": "FormTeam",
+   "args": "char,v",
+   "line": 4260,
+   "calls": [
+    "ChangeRelationship",
+    "charPartner",
+    "ChangeAllegiance",
+    "charHeel"
+   ],
+   "doc": ""
+  },
+  {
+   "name": "ChangeRelationship",
+   "args": "char,v,relation",
+   "line": 4272,
+   "calls": [
+    "charRelationship",
+    "charPartner",
+    "charManager",
+    "ChangeRealRelationship",
+    "gamOpponent",
+    "gamPromo",
+    "fedSize",
+    "charFed",
+    "fedRoster",
+    "Or",
+    "gamPromoVariable",
+    "ChangeRelationship"
+   ],
+   "doc": ""
+  },
+  {
+   "name": "ChangeRealRelationship",
+   "args": "char,v,relation",
+   "line": 4317,
+   "calls": [
+    "charRealRelationship"
+   ],
+   "doc": ""
+  },
+  {
+   "name": "ChangeAllegiance",
+   "args": "char,allegiance",
+   "line": 4325,
+   "calls": [
+    "FindCharacter",
+    "pHeel",
+    "charEyes",
+    "charHeel"
+   ],
+   "doc": ""
+  },
+  {
+   "name": "FindFriend",
+   "args": "char,task",
+   "line": 4345,
+   "calls": [
+    "fedSize",
+    "charFed",
+    "fedRoster",
+    "charRelationship"
+   ],
+   "doc": "0=oldest, 1=latest"
+  },
+  {
+   "name": "FindEnemy",
+   "args": "char,task",
+   "line": 4357,
+   "calls": [
+    "fedSize",
+    "charFed",
+    "fedRoster",
+    "charRelationship"
+   ],
+   "doc": "0=oldest, 1=latest"
+  },
+  {
+   "name": "FindThirdParty",
+   "args": "char,opponent,task",
+   "line": 4369,
+   "calls": [
+    "fedSize",
+    "charFed",
+    "fedRoster",
+    "charRelationship"
+   ],
+   "doc": ""
+  },
+  {
+   "name": "FindTeamMate",
+   "args": "cyc",
+   "line": 4393,
+   "calls": [
+    "pTeam"
+   ],
+   "doc": ""
+  },
+  {
+   "name": "PromoCharm",
+   "args": "",
+   "line": 4403,
+   "calls": [
+    "pHeat"
+   ],
+   "doc": ""
+  },
+  {
+   "name": "PushTurn",
+   "args": "cyc,v",
+   "line": 4411,
+   "calls": [],
+   "doc": "0=circumstantial, 1=guaranteed face, -1=guaranteed heel"
+  },
+  {
+   "name": "FindStrength",
+   "args": "char,v",
+   "line": 4430,
+   "calls": [
+    "InjuryStatus",
+    "charHealth",
+    "charStrength",
+    "charSkill",
+    "charAgility",
+    "charStamina",
+    "charToughness",
+    "Or",
+    "charPopularity",
+    "And",
+    "charHeight",
+    "TranslateWeight",
+    "CountMatches",
+    "GetWinRate",
+    "charManager",
+    "charPartner",
+    "charAge"
+   ],
+   "doc": ""
+  },
+  {
+   "name": "AnnounceBreakup",
+   "args": "",
+   "line": 4462,
+   "calls": [
+    "charPartner",
+    "charManager",
+    "gamSchedule",
+    "gamPromo"
+   ],
+   "doc": ""
+  }
+ ],
+ "types": [],
+ "globals": [],
+ "consts": [],
+ "dims": [],
+ "lineCount": 4468
+}

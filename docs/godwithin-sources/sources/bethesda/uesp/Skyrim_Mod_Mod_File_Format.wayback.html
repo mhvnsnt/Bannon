@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html class="client-nojs" lang="en" dir="ltr">
+<head><script type="text/javascript" src="https://web-static.archive.org/_static/js/bundle-playback.js?v=uno-E0Ro" charset="utf-8"></script>
+<script type="text/javascript" src="https://web-static.archive.org/_static/js/wombat.js?v=o9P2E1FK" charset="utf-8"></script>
+<script>window.RufflePlayer=window.RufflePlayer||{};window.RufflePlayer.config={"autoplay": "on", "showSwfDownload": true, "unmuteOverlay": "hidden"};</script>
+<script type="text/javascript" src="https://web-static.archive.org/_static/ruffle/0.7.1/ruffle.js"></script><script type="text/javascript">
+    __wm.init("https://web.archive.org/web");
+  __wm.wombat("https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format","20251124111427","https://web.archive.org/","web","https://web-static.archive.org/_static/",
+	      "1763982867");
+</script>
+<link rel="stylesheet" type="text/css" href="https://web-static.archive.org/_static/css/banner-styles.css?v=1utQkbB3" />
+<link rel="stylesheet" type="text/css" href="https://web-static.archive.org/_static/css/iconochive.css?v=3PDvdIFv" />
+<!-- End Wayback Rewrite JS Include -->
+
+<meta charset="UTF-8"/>
+<title>Skyrim Mod:Mod File Format - UESP Wiki - The Unofficial Elder Scrolls Pages</title>
+<script>document.documentElement.className = document.documentElement.className.replace( /(^|\s)client-nojs(\s|$)/, "$1client-js$2" );</script>
+<script>(window.RLQ=window.RLQ||[]).push(function(){mw.config.set({"wgCanonicalNamespace":"Skyrim_Mod","wgCanonicalSpecialPageName":false,"wgNamespaceNumber":142,"wgPageName":"Skyrim_Mod:Mod_File_Format","wgTitle":"Mod File Format","wgCurRevisionId":3249135,"wgRevisionId":3249135,"wgArticleId":98227,"wgIsArticle":true,"wgIsRedirect":false,"wgAction":"view","wgUserName":null,"wgUserGroups":["*"],"wgCategories":["Skyrim Mod-File Formats"],"wgBreakFrames":false,"wgPageContentLanguage":"en","wgPageContentModel":"wikitext","wgSeparatorTransformTable":["",""],"wgDigitTransformTable":["",""],"wgDefaultDateFormat":"dmy","wgMonthNames":["","January","February","March","April","May","June","July","August","September","October","November","December"],"wgMonthNamesShort":["","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],"wgRelevantPageName":"Skyrim_Mod:Mod_File_Format","wgRelevantArticleId":98227,"wgRequestId":"aOV3pjPBcN6W-6TfJ6XH9gAAAJY","wgCSPNonce":false,"wgIsProbablyEditable":true,"wgRelevantPageIsProbablyEditable":true,"wgRestrictionEdit":[],"wgRestrictionMove":[],"wgMFExpandAllSectionsUserOption":true,"wgMFEnableFontChanger":true,"wgMFDisplayWikibaseDescriptions":{"search":false,"nearby":false,"watchlist":false,"tagline":false},"wgWikiEditorEnabledModules":[],"wgPopupsShouldSendModuleToUser":true,"wgPopupsConflictsWithNavPopupGadget":false,"wgCodeMirrorEnabled":true});mw.loader.state({"site.styles":"ready","noscript":"ready","user.styles":"ready","user":"ready","user.options":"ready","user.tokens":"loading","ext.EsoItemLink.styles":"ready","ext.EsoSkills.styles":"ready","ext.EsoSkills.styles2":"ready","ext.EsoSkills.baseStyles":"ready","ext.LegendCards.styles":"ready","mediawiki.legacy.shared":"ready","mediawiki.legacy.commonPrint":"ready","mediawiki.toc.styles":"ready","mediawiki.skinning.interface":"ready","mediawiki.skinning.content.externallinks":"ready","skins.monobook.styles":"ready","mediawiki.skinning.elements":"ready","mediawiki.skinning.content":"ready","skins.uespmonobook":"ready"});mw.loader.implement("user.tokens@0tffind",function($,jQuery,require,module){/*@nomin*/mw.user.tokens.set({"editToken":"+\\","patrolToken":"+\\","watchToken":"+\\","csrfToken":"+\\"});
+});RLPAGEMODULES=["ext.UespCustomCode.analytics","ext.EsoItemLink.scripts","ext.EsoSkills.scripts","ext.EsoSkills.scripts2","ext.EsoSkills.baseScripts","ext.LegendCards.scripts","ext.UespEsoData.resources","site","mediawiki.page.startup","mediawiki.user","mediawiki.page.ready","mediawiki.toc","mediawiki.searchSuggest","ext.gadget.Discord","ext.popups","ext.UespCustomCode.search.suggest","ext.UespCustomCode.customTabs"];mw.loader.load(RLPAGEMODULES);});</script>
+<link rel="stylesheet" href="/web/20251124111427cs_/https://en.uesp.net/w/load.php?debug=false&amp;lang=en&amp;modules=ext.EsoItemLink.styles%7Cext.EsoSkills.baseStyles%2Cstyles%2Cstyles2%7Cext.LegendCards.styles%7Cmediawiki.legacy.commonPrint%2Cshared%7Cmediawiki.skinning.content%2Celements%2Cinterface%7Cmediawiki.skinning.content.externallinks%7Cmediawiki.toc.styles%7Cskins.monobook.styles%7Cskins.uespmonobook&amp;only=styles&amp;skin=uespmonobook"/>
+<script async="" src="/web/20251124111427js_/https://en.uesp.net/w/load.php?debug=false&amp;lang=en&amp;modules=startup&amp;only=scripts&amp;skin=uespmonobook"></script>
+<link rel="stylesheet" href="/web/20251124111427cs_/https://en.uesp.net/w/extensions/UespCustomCode/modules/uespFonts.css"/><!--[if lt IE 9]><link rel="stylesheet" href="/w/skins/MonoBook/resources/screen-desktop.css?94d07" media="screen"/><![endif]--><!--[if IE 6]><link rel="stylesheet" href="/w/skins/MonoBook/resources/IE60Fixes.css?00946" media="screen"/><![endif]--><!--[if IE 7]><link rel="stylesheet" href="/w/skins/MonoBook/resources/IE70Fixes.css?4e4d4" media="screen"/><![endif]--><!--[if IE 6]><link rel="stylesheet" href="/w/skins/UespMonoBook/IE60Fixes.css?88c27" media="screen"/><![endif]--><!--[if IE 7]><link rel="stylesheet" href="/w/skins/UespMonoBook/IE70Fixes.css?fd0d5" media="screen"/><![endif]-->
+<meta name="ResourceLoaderDynamicStyles" content=""/>
+<link rel="stylesheet" href="/web/20251124111427cs_/https://en.uesp.net/w/load.php?debug=false&amp;lang=en&amp;modules=site.styles&amp;only=styles&amp;skin=uespmonobook"/>
+<meta name="generator" content="MediaWiki 1.32.6"/>
+<meta name="description" content="Mod files (Plugin files) are collections of records, which are further divided into fields."/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20251124111427im_/https://images.uesp.net/favicon-16.png" sizes="16x16"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20251124111427im_/https://images.uesp.net/favicon-32.png" sizes="32x32"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20251124111427im_/https://images.uesp.net/favicon-48.png" sizes="48x48"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20251124111427im_/https://images.uesp.net/favicon-64.png" sizes="64x64"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20251124111427im_/https://images.uesp.net/favicon-96.png" sizes="96x96"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20251124111427im_/https://images.uesp.net/favicon-128.png" sizes="128x128"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20251124111427im_/https://images.uesp.net/favicon-256.png" sizes="256x256"/>
+<link rel="alternate" type="application/x-wiki" title="Edit" href="/web/20251124111427/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format&amp;action=edit"/>
+<link rel="edit" title="Edit" href="/w/index.php?title=Skyrim_Mod:Mod_File_Format&amp;action=edit"/>
+<link rel="shortcut icon" href="/web/20251124111427im_/https://en.uesp.net/favicon.ico"/>
+<link rel="search" type="application/opensearchdescription+xml" href="/web/20251124111427/https://en.uesp.net/w/opensearch_desc.php" title="UESPWiki (en)"/>
+<link rel="EditURI" type="application/rsd+xml" href="https://en.uesp.net/w/api.php?action=rsd"/>
+<link rel="license" href="/wiki/UESPWiki:Copyright_and_Ownership"/>
+<link rel="canonical" href="https://web.archive.org/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format"/>
+		<link rel="alternate" media="only screen and (max-width: 640px)" href="https://web.archive.org/web/20251124111427/https://en.m.uesp.net/wiki/Skyrim_Mod:Mod_File_Format"/>
+
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://web.archive.org/web/20251124111427/https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-T7R6MXMM');</script>
+<!-- End Google Tag Manager -->
+<!--[if lt IE 9]><script src="/w/load.php?debug=false&amp;lang=en&amp;modules=html5shiv&amp;only=scripts&amp;skin=uespmonobook&amp;sync=1"></script><![endif]-->
+</head>
+<body class="mediawiki ltr sitedir-ltr mw-hide-empty-elt ns-142 ns-subject page-Skyrim_Mod_Mod_File_Format rootpage-Skyrim_Mod_Mod_File_Format skin-uespmonobook action-view"><div id="globalWrapper"><div id="column-content"><div id="content" class="mw-body" role="main"><a id="top"></a><div id="siteNotice" class="mw-body-content"><div id="topad"><div class="center" id="uespTopBannerAd" style="margin:0 auto;"><div id="uesp_D_1"></div></div></div></div><div class="mw-indicators mw-body-content">
+</div>
+<h1 id="firstHeading" class="firstHeading" lang="en">Skyrim Mod:Mod File Format</h1><div id="bodyContent" class="mw-body-content"><div id="siteSub">The UESPWiki – Your source for The Elder Scrolls, in memory of Julian LeFay</div><div id="contentSub" lang="en" dir="ltr"><span class="subpages">&lt; <a href="/web/20251124111427/https://en.uesp.net/wiki/Mod:Main_Page" title="Mod:Main Page">Mod</a> / <a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim:Skyrim" title="Skyrim:Skyrim">Skyrim</a>: <a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Main_Page" title="Skyrim Mod:Main Page">Skyrim Mod</a>&#58; <a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:File_Formats" title="Skyrim Mod:File Formats">File Formats</a></span></div><div id="jump-to-nav" class="mw-jump"><a href="#column-one" class="mw-jump-link">⧼monobook-jumptonavigation⧽</a><a href="#searchInput" class="mw-jump-link">⧼monobook-jumptosearch⧽</a></div><!-- start content --><div id="mw-content-text" lang="en" dir="ltr" class="mw-content-ltr"><!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://web.archive.org/web/20251124111427if_/https://www.googletagmanager.com/ns.html?id=GTM-T7R6MXMM" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) --><div class="mw-parser-output"><div style="clear: right; float: right; margin-bottom: .5em; padding: .5em 0 .8em 1.4em;"><div id="toc" class="toc"><input type="checkbox" role="button" id="toctogglecheckbox" class="toctogglecheckbox" style="display:none"/><div class="toctitle" lang="en" dir="ltr"><h2>Contents</h2><span class="toctogglespan"><label class="toctogglelabel" for="toctogglecheckbox"></label></span></div>
+<ul>
+<li class="toclevel-1 tocsection-1"><a href="#Mod_Plugin_Types"><span class="tocnumber">1</span> <span class="toctext">Mod Plugin Types</span></a></li>
+<li class="toclevel-1 tocsection-2"><a href="#Record_Types"><span class="tocnumber">2</span> <span class="toctext">Record Types</span></a></li>
+<li class="toclevel-1 tocsection-3"><a href="#Groups"><span class="tocnumber">3</span> <span class="toctext">Groups</span></a>
+<ul>
+<li class="toclevel-2 tocsection-4"><a href="#File_Format"><span class="tocnumber">3.1</span> <span class="toctext">File Format</span></a></li>
+<li class="toclevel-2 tocsection-5"><a href="#Top_Groups"><span class="tocnumber">3.2</span> <span class="toctext">Top Groups</span></a></li>
+<li class="toclevel-2 tocsection-6"><a href="#Subgroups"><span class="tocnumber">3.3</span> <span class="toctext">Subgroups</span></a></li>
+</ul>
+</li>
+<li class="toclevel-1 tocsection-7"><a href="#Records"><span class="tocnumber">4</span> <span class="toctext">Records</span></a></li>
+<li class="toclevel-1 tocsection-8"><a href="#Fields"><span class="tocnumber">5</span> <span class="toctext">Fields</span></a></li>
+<li class="toclevel-1 tocsection-9"><a href="#See_Also"><span class="tocnumber">6</span> <span class="toctext">See Also</span></a></li>
+</ul>
+</div>
+</div>
+<p><b>Mod files</b> (<b>Plugin files</b>) are collections of <a href="#Records">records</a>, which are further divided into <a href="#Fields">fields</a>.
+</p><p><a href="#Records">Records</a> generally correspond to objects (e.g., a creature, a game setting, a dialog entry), with the fine details of the object (e.g., health of a creature, a dialog entry test) being handled by the <a href="#Fields">fields</a> of the record. Records themselves are organized into <a href="#Groups">groups</a>.
+</p><p>At the highest grouping level, a plugin file is generally:
+</p>
+<ul><li>A single <a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/TES4" title="Skyrim Mod:Mod File Format/TES4">TES4 record</a> (plugin information).</li>
+<li>A collection of top <a href="#Groups">groups</a>.</li></ul>
+<div style="clear:right"></div>
+<h2><span class="mw-headline" id="Mod_Plugin_Types">Mod Plugin Types</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20251124111427/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format&amp;action=edit&amp;section=1" title="Edit section: Mod Plugin Types">edit</a><span class="mw-editsection-bracket">]</span></span></h2>
+<p>Mod files take the form of a plugin file in one of the three below formats:
+</p>
+<ul><li>Elder Scrolls Master (ESM, .esm)</li>
+<li>Elder Scrolls Plugin (ESP, .esp)</li>
+<li>Elder Scrolls Light Master (ESL, .esl)</li></ul>
+<p>Elder Scrolls Master and Elder Scrolls Plugin files are similar to each other, except for the difference in that ESMs are pinned to the top of the load order, taking precedence over all non-flagged ESP and ESL plugin files. Elder Scrolls Light Master plugins are unique in that they do not conform to the load order specification of either ESM or ESP plugins, and as such, up to 4096 ESL plugins can exist in the load order, rather than the maximum of 254 plugins when only non-flagged ESM and ESP plugin files are used. The primary limitation of ESL plugins are that they only allow up to 4096 Form ID records whereas ESM and ESP plugins have a significantly higher record limit. Since <a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim:Special_Edition_Patch#1.6.1130" title="Skyrim:Special Edition Patch">v1.6.1130</a>, ESL plugins can hold up to 4096 records. Before, the form ID range <code>0x0000</code> to range <code>0x07FF</code> was reserved, resulting in a 2048 record limit.
+</p><p>ESL plugins were introduced with the addition of <a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim:Creation_Club" title="Skyrim:Creation Club">Creation Club</a> content known as <a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim:Creations" title="Skyrim:Creations">Creations</a> in update <a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim:Special_Edition_Patch#1.5" title="Skyrim:Special Edition Patch">1.5</a> of the <a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim:Special_Edition" title="Skyrim:Special Edition">Special Edition</a>, and are therefore only available for use starting from this update and future updates and versions, including the <a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim:Anniversary_Edition" title="Skyrim:Anniversary Edition">Anniversary Edition</a>. Due to this, they will not load or be detected in either the <a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim:Legendary_Edition" title="Skyrim:Legendary Edition">Legendary Edition</a> or earlier versions of the Special Edition prior to update 1.5.
+</p><p>ESM and ESP plugins can be flagged as an ESL if the maximum number of records in the plugin conforms to the 4096 form ID limit and that their form ID records are compacted prior to the flagging of them as an ESL. They can additionally be given the ESM flag to pin them to the top of the load order, similar to the default behaviour of non-flagged ESM files.
+</p><p>The position in the load order depends on the file extension (.esm, .esl, or .esp), so what is functionally an ESL file can be given an ESP extension to allow placing them towards the bottom of the load order.
+</p><p>Note that ESP files (which are not flagged as ESL) have a special behavior in which all references they contain are treated as permanent, even if they are temporary references. This means that these references are always loaded and actively processed, regardless of which cells they are in, and they always count towards the maximum reference cap in the engine. For this reason, plain ESP files should be avoided and mods should preferably be released as ESL (or ESL-flagged ESP) if possible, or ESM otherwise.
+</p>
+<h2><span class="mw-headline" id="Record_Types">Record Types</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20251124111427/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format&amp;action=edit&amp;section=2" title="Edit section: Record Types">edit</a><span class="mw-editsection-bracket">]</span></span></h2>
+<table class="vtop" style="width:100%">
+<tbody><tr>
+<td style="width:25%">
+<table class="wikitable" style="width:100%; margin:0;">
+<tbody><tr>
+<th>Type
+</th>
+<th>Data Object
+</th></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/AACT" title="Skyrim Mod:Mod File Format/AACT">AACT</a></td>
+<td>Action
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/ACHR" title="Skyrim Mod:Mod File Format/ACHR">ACHR</a></td>
+<td>Actor Reference
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/ACTI" title="Skyrim Mod:Mod File Format/ACTI">ACTI</a></td>
+<td>Activator
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/ADDN" title="Skyrim Mod:Mod File Format/ADDN">ADDN</a></td>
+<td>Addon Node
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/ALCH" title="Skyrim Mod:Mod File Format/ALCH">ALCH</a></td>
+<td>Potion
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/AMMO" title="Skyrim Mod:Mod File Format/AMMO">AMMO</a></td>
+<td>Ammo
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/ANIO" title="Skyrim Mod:Mod File Format/ANIO">ANIO</a></td>
+<td>Animation Object
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/APPA" title="Skyrim Mod:Mod File Format/APPA">APPA</a></td>
+<td>Apparatus <i>(probably unused)</i>
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/ARMA" title="Skyrim Mod:Mod File Format/ARMA">ARMA</a></td>
+<td>Armor Addon (Model)
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/ARMO" title="Skyrim Mod:Mod File Format/ARMO">ARMO</a></td>
+<td>Armor
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/ARTO" title="Skyrim Mod:Mod File Format/ARTO">ARTO</a></td>
+<td>Art Object
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/ASPC" title="Skyrim Mod:Mod File Format/ASPC">ASPC</a></td>
+<td>Acoustic Space
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/ASTP" title="Skyrim Mod:Mod File Format/ASTP">ASTP</a></td>
+<td>Association Type
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/AVIF" title="Skyrim Mod:Mod File Format/AVIF">AVIF</a></td>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Actor_Value_Indices#Actor_Value_Codes" title="Skyrim Mod:Actor Value Indices">Actor Values</a>/Perk Tree Graphics
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/BOOK" title="Skyrim Mod:Mod File Format/BOOK">BOOK</a></td>
+<td>Book
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/BPTD" title="Skyrim Mod:Mod File Format/BPTD">BPTD</a></td>
+<td>Body Part Data
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/CAMS" title="Skyrim Mod:Mod File Format/CAMS">CAMS</a></td>
+<td>Camera Shot
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/CELL" title="Skyrim Mod:Mod File Format/CELL">CELL</a></td>
+<td>Cell
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/CLAS" title="Skyrim Mod:Mod File Format/CLAS">CLAS</a></td>
+<td>Class
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/CLFM" title="Skyrim Mod:Mod File Format/CLFM">CLFM</a></td>
+<td>Color
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/CLMT" title="Skyrim Mod:Mod File Format/CLMT">CLMT</a></td>
+<td>Climate
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/COBJ" title="Skyrim Mod:Mod File Format/COBJ">COBJ</a></td>
+<td>Constructible Object (recipes)
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/COLL" title="Skyrim Mod:Mod File Format/COLL">COLL</a></td>
+<td>Collision Layer
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/CONT" title="Skyrim Mod:Mod File Format/CONT">CONT</a></td>
+<td>Container
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/CPTH" title="Skyrim Mod:Mod File Format/CPTH">CPTH</a></td>
+<td>Camera Path
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/CSTY" title="Skyrim Mod:Mod File Format/CSTY">CSTY</a></td>
+<td>Combat Style
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/DEBR" title="Skyrim Mod:Mod File Format/DEBR">DEBR</a></td>
+<td>Debris
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/DIAL" title="Skyrim Mod:Mod File Format/DIAL">DIAL</a></td>
+<td>Dialog Topic
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/DLBR" title="Skyrim Mod:Mod File Format/DLBR">DLBR</a></td>
+<td>Dialog Branch
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/DLVW" title="Skyrim Mod:Mod File Format/DLVW">DLVW</a></td>
+<td>Dialog View
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/DOBJ" title="Skyrim Mod:Mod File Format/DOBJ">DOBJ</a></td>
+<td>Default Object Manager
+</td></tr></tbody></table>
+</td>
+<td style="width:25%">
+<table class="wikitable" style="width:100%; margin:0;">
+<tbody><tr>
+<th>Type
+</th>
+<th>Data Object
+</th></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/DOOR" title="Skyrim Mod:Mod File Format/DOOR">DOOR</a></td>
+<td>Door
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/DUAL" title="Skyrim Mod:Mod File Format/DUAL">DUAL</a></td>
+<td>Dual Cast Data (<i>possibly unused</i>)
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/ECZN" title="Skyrim Mod:Mod File Format/ECZN">ECZN</a></td>
+<td>Encounter Zone
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/EFSH" title="Skyrim Mod:Mod File Format/EFSH">EFSH</a></td>
+<td>Effect Shader
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/ENCH" title="Skyrim Mod:Mod File Format/ENCH">ENCH</a></td>
+<td>Enchantment
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/EQUP" title="Skyrim Mod:Mod File Format/EQUP">EQUP</a></td>
+<td>Equip Slot (flag-type values)
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/EXPL" title="Skyrim Mod:Mod File Format/EXPL">EXPL</a></td>
+<td>Explosion
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/EYES" title="Skyrim Mod:Mod File Format/EYES">EYES</a></td>
+<td>Eyes
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/FACT" title="Skyrim Mod:Mod File Format/FACT">FACT</a></td>
+<td>Faction
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/FLOR" title="Skyrim Mod:Mod File Format/FLOR">FLOR</a></td>
+<td>Flora
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/FLST" title="Skyrim Mod:Mod File Format/FLST">FLST</a></td>
+<td>Form List (non-leveled list)
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/FSTP" title="Skyrim Mod:Mod File Format/FSTP">FSTP</a></td>
+<td>Footstep
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/FSTS" title="Skyrim Mod:Mod File Format/FSTS">FSTS</a></td>
+<td>Footstep Set
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/FURN" title="Skyrim Mod:Mod File Format/FURN">FURN</a></td>
+<td>Furniture
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/GLOB" title="Skyrim Mod:Mod File Format/GLOB">GLOB</a></td>
+<td>Global Variable
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/GMST" title="Skyrim Mod:Mod File Format/GMST">GMST</a></td>
+<td>Game Setting
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/GRAS" title="Skyrim Mod:Mod File Format/GRAS">GRAS</a></td>
+<td>Grass
+</td></tr>
+<tr>
+<td><a href="#Groups">GRUP</a></td>
+<td>Form Group
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/HAZD" title="Skyrim Mod:Mod File Format/HAZD">HAZD</a></td>
+<td>Hazard
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/HDPT" title="Skyrim Mod:Mod File Format/HDPT">HDPT</a></td>
+<td>Head Part
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/IDLE" title="Skyrim Mod:Mod File Format/IDLE">IDLE</a></td>
+<td>Idle Animation
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/IDLM" title="Skyrim Mod:Mod File Format/IDLM">IDLM</a></td>
+<td>Idle Marker
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/IMAD" title="Skyrim Mod:Mod File Format/IMAD">IMAD</a></td>
+<td>Image Space Modifier
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/IMGS" title="Skyrim Mod:Mod File Format/IMGS">IMGS</a></td>
+<td>Image Space
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/INFO" title="Skyrim Mod:Mod File Format/INFO">INFO</a></td>
+<td>Dialog Topic Info
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/INGR" title="Skyrim Mod:Mod File Format/INGR">INGR</a></td>
+<td>Ingredient
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/IPCT" title="Skyrim Mod:Mod File Format/IPCT">IPCT</a></td>
+<td>Impact Data
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/IPDS" title="Skyrim Mod:Mod File Format/IPDS">IPDS</a></td>
+<td>Impact Data Set
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/KEYM" title="Skyrim Mod:Mod File Format/KEYM">KEYM</a></td>
+<td>Key
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/KYWD" title="Skyrim Mod:Mod File Format/KYWD">KYWD</a></td>
+<td>Keyword
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/LAND" title="Skyrim Mod:Mod File Format/LAND">LAND</a></td>
+<td>Landscape
+</td></tr></tbody></table>
+</td>
+<td style="width:25%">
+<table class="wikitable" style="width:100%; margin:0;">
+<tbody><tr>
+<th>Type
+</th>
+<th>Data Object
+</th></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/LCRT" title="Skyrim Mod:Mod File Format/LCRT">LCRT</a></td>
+<td>Location Reference Type
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/LCTN" title="Skyrim Mod:Mod File Format/LCTN">LCTN</a></td>
+<td>Location
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/LGTM" title="Skyrim Mod:Mod File Format/LGTM">LGTM</a></td>
+<td>Lighting Template
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/LIGH" title="Skyrim Mod:Mod File Format/LIGH">LIGH</a></td>
+<td>Light
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/LSCR" title="Skyrim Mod:Mod File Format/LSCR">LSCR</a></td>
+<td>Load Screen
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/LTEX" title="Skyrim Mod:Mod File Format/LTEX">LTEX</a></td>
+<td>Land Texture
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/LVLI" title="Skyrim Mod:Mod File Format/LVLI">LVLI</a></td>
+<td>Leveled Item
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/LVLN" title="Skyrim Mod:Mod File Format/LVLN">LVLN</a></td>
+<td>Leveled Actor
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/LVSP" title="Skyrim Mod:Mod File Format/LVSP">LVSP</a></td>
+<td>Leveled Spell
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/MATO" title="Skyrim Mod:Mod File Format/MATO">MATO</a></td>
+<td>Material Object
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/MATT" title="Skyrim Mod:Mod File Format/MATT">MATT</a></td>
+<td>Material Type
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/MESG" title="Skyrim Mod:Mod File Format/MESG">MESG</a></td>
+<td>Message
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/MGEF" title="Skyrim Mod:Mod File Format/MGEF">MGEF</a></td>
+<td>Magic Effect
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/MISC" title="Skyrim Mod:Mod File Format/MISC">MISC</a></td>
+<td>Misc. Object
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/MOVT" title="Skyrim Mod:Mod File Format/MOVT">MOVT</a></td>
+<td>Movement Type
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/MSTT" title="Skyrim Mod:Mod File Format/MSTT">MSTT</a></td>
+<td>Movable Static
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/MUSC" title="Skyrim Mod:Mod File Format/MUSC">MUSC</a></td>
+<td>Music Type
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/MUST" title="Skyrim Mod:Mod File Format/MUST">MUST</a></td>
+<td>Music Track
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/NAVI" title="Skyrim Mod:Mod File Format/NAVI">NAVI</a></td>
+<td>Navigation (master data)
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/NAVM" title="Skyrim Mod:Mod File Format/NAVM">NAVM</a></td>
+<td>NavMesh
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/NOTE" title="Skyrim Mod:Mod File Format/NOTE">NOTE</a></td>
+<td>Note
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/NPC" title="Skyrim Mod:Mod File Format/NPC">NPC_</a></td>
+<td>Actor (NPC, Creature)
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/OTFT" title="Skyrim Mod:Mod File Format/OTFT">OTFT</a></td>
+<td>Outfit
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/PACK" title="Skyrim Mod:Mod File Format/PACK">PACK</a></td>
+<td>AI Package
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/PERK" title="Skyrim Mod:Mod File Format/PERK">PERK</a></td>
+<td>Perk
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/PGRE" title="Skyrim Mod:Mod File Format/PGRE">PGRE</a></td>
+<td>Placed grenade
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/PHZD" title="Skyrim Mod:Mod File Format/PHZD">PHZD</a></td>
+<td>Placed hazard
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/PROJ" title="Skyrim Mod:Mod File Format/PROJ">PROJ</a></td>
+<td>Projectile
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/QUST" title="Skyrim Mod:Mod File Format/QUST">QUST</a></td>
+<td>Quest
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/RACE" title="Skyrim Mod:Mod File Format/RACE">RACE</a></td>
+<td>Race / Creature type
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/REFR" title="Skyrim Mod:Mod File Format/REFR">REFR</a></td>
+<td>Object Reference
+</td></tr></tbody></table>
+</td>
+<td style="width:25%">
+<table class="wikitable" style="width:100%; margin:0;">
+<tbody><tr>
+<th>Type
+</th>
+<th>Data Object
+</th></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/REGN" title="Skyrim Mod:Mod File Format/REGN">REGN</a></td>
+<td>Region (Audio/Weather)
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/RELA" title="Skyrim Mod:Mod File Format/RELA">RELA</a></td>
+<td>Relationship
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/REVB" title="Skyrim Mod:Mod File Format/REVB">REVB</a></td>
+<td>Reverb Parameters
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/RFCT" title="Skyrim Mod:Mod File Format/RFCT">RFCT</a></td>
+<td>Visual Effect
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/SCEN" title="Skyrim Mod:Mod File Format/SCEN">SCEN</a></td>
+<td>Scene
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/SCRL" title="Skyrim Mod:Mod File Format/SCRL">SCRL</a></td>
+<td>Scroll
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/SHOU" title="Skyrim Mod:Mod File Format/SHOU">SHOU</a></td>
+<td>Shout
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/SLGM" title="Skyrim Mod:Mod File Format/SLGM">SLGM</a></td>
+<td>Soul Gem
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/SMBN" title="Skyrim Mod:Mod File Format/SMBN">SMBN</a></td>
+<td>Story Manager Branch Node
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/SMEN" title="Skyrim Mod:Mod File Format/SMEN">SMEN</a></td>
+<td>Story Manager Event Node
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/SMQN" title="Skyrim Mod:Mod File Format/SMQN">SMQN</a></td>
+<td>Story Manager Quest Node
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/SNCT" title="Skyrim Mod:Mod File Format/SNCT">SNCT</a></td>
+<td>Sound Category
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/SNDR" title="Skyrim Mod:Mod File Format/SNDR">SNDR</a></td>
+<td>Sound Reference
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/SOPM" title="Skyrim Mod:Mod File Format/SOPM">SOPM</a></td>
+<td>Sound Output Model
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/SOUN" title="Skyrim Mod:Mod File Format/SOUN">SOUN</a></td>
+<td>Sound
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/SPEL" title="Skyrim Mod:Mod File Format/SPEL">SPEL</a></td>
+<td>Spell
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/SPGD" title="Skyrim Mod:Mod File Format/SPGD">SPGD</a></td>
+<td>Shader Particle Geometry
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/STAT" title="Skyrim Mod:Mod File Format/STAT">STAT</a></td>
+<td>Static
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/TACT" title="Skyrim Mod:Mod File Format/TACT">TACT</a></td>
+<td>Talking Activator
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/TES4" title="Skyrim Mod:Mod File Format/TES4">TES4</a></td>
+<td>Plugin info / Header
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/TREE" title="Skyrim Mod:Mod File Format/TREE">TREE</a></td>
+<td>Tree
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/TXST" title="Skyrim Mod:Mod File Format/TXST">TXST</a></td>
+<td>Texture Set
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/VTYP" title="Skyrim Mod:Mod File Format/VTYP">VTYP</a></td>
+<td>Voice Type
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/WATR" title="Skyrim Mod:Mod File Format/WATR">WATR</a></td>
+<td>Water Type
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/WEAP" title="Skyrim Mod:Mod File Format/WEAP">WEAP</a></td>
+<td>Weapon
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/WOOP" title="Skyrim Mod:Mod File Format/WOOP">WOOP</a></td>
+<td>Word Of Power
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/WRLD" title="Skyrim Mod:Mod File Format/WRLD">WRLD</a></td>
+<td>Worldspace
+</td></tr>
+<tr>
+<td><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/WTHR" title="Skyrim Mod:Mod File Format/WTHR">WTHR</a></td>
+<td>Weather
+</td></tr></tbody></table>
+</td></tr></tbody></table>
+<h2><span class="mw-headline" id="Groups">Groups</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20251124111427/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format&amp;action=edit&amp;section=3" title="Edit section: Groups">edit</a><span class="mw-editsection-bracket">]</span></span></h2>
+<p>GRUPs are collections of <a href="#Records">records</a>, and are used to improve scanning of files to make it easier to skip over records that the reading program is not interested in. In addition to this, subgroups for WRLD and CELLS provide some useful structural information (e.g., the division of cell data into persistent and non-persistent references).
+</p>
+<h3><span class="mw-headline" id="File_Format">File Format</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20251124111427/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format&amp;action=edit&amp;section=4" title="Edit section: File Format">edit</a><span class="mw-editsection-bracket">]</span></span></h3>
+<table class="wikitable" style="width:100%">
+<tbody><tr>
+<th style="width:15%"><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">Type/Size</a>
+</th>
+<th>Info
+</th></tr>
+<tr>
+<td>char[4]
+</td>
+<td>Record type (always "GRUP")
+</td></tr>
+<tr>
+<td>uint32
+</td>
+<td>Size of the entire group, <i>including</i> the group header (24 bytes).
+<ul><li>This is in contrast to <a href="#Records">records</a> and <a href="#Fields">fields</a>, whose sizes do <i>not</i> include their header sizes.</li></ul>
+</td></tr>
+<tr>
+<td>uint8[4]
+</td>
+<td>Label. Format depends on group type (see next field).
+<ul><li>In the CK Details view, you can mark a group as ignored, but the CK ignores this setting and reads the group anyway. The ignore flag interferes with what should ordinarily be in the label field (e.g., "HAIR" becomes "HQIR"). This mislabeling has no effect on record loading. In short, <i>the label field of a group is not reliable.</i> If you subsequently save, the group will be written without the ignore markings.</li></ul>
+</td></tr>
+<tr>
+<td>int32
+</td>
+<td>Group type:
+<table class="wikitable" style="width:100%; margin:0">
+<tbody><tr>
+<th>Type
+</th>
+<th>Info
+</th>
+<th>Label Type
+</th>
+<th>Description
+</th></tr>
+<tr>
+<td>0</td>
+<td>Top (Type)</td>
+<td>char[4]</td>
+<td>Record type
+</td></tr>
+<tr>
+<td>1</td>
+<td>World Children</td>
+<td>formid</td>
+<td>Parent (<a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/WRLD" title="Skyrim Mod:Mod File Format/WRLD">WRLD</a>)
+</td></tr>
+<tr>
+<td>2</td>
+<td>Interior Cell Block</td>
+<td>int32</td>
+<td>Block number
+</td></tr>
+<tr>
+<td>3</td>
+<td>Interior Cell Sub-Block</td>
+<td>int32</td>
+<td>Sub-block number
+</td></tr>
+<tr>
+<td>4</td>
+<td>Exterior Cell Block</td>
+<td>int16[2]</td>
+<td>Grid Y, X (Note the reverse order)
+</td></tr>
+<tr>
+<td>5</td>
+<td>Exterior Cell Sub-Block</td>
+<td>int16[2]</td>
+<td>Grid Y, X (Note the reverse order)
+</td></tr>
+<tr>
+<td>6</td>
+<td>Cell Children</td>
+<td>formid</td>
+<td>Parent (<a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/CELL" title="Skyrim Mod:Mod File Format/CELL">CELL</a>)
+</td></tr>
+<tr>
+<td>7</td>
+<td>Topic Children</td>
+<td>formid</td>
+<td>Parent (<a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/DIAL" title="Skyrim Mod:Mod File Format/DIAL">DIAL</a>)
+</td></tr>
+<tr>
+<td>8</td>
+<td>Cell Persistent Childen</td>
+<td>formid</td>
+<td>Parent (<a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/CELL" title="Skyrim Mod:Mod File Format/CELL">CELL</a>)
+</td></tr>
+<tr>
+<td>9</td>
+<td>Cell Temporary Children</td>
+<td>formid</td>
+<td>Parent (<a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/CELL" title="Skyrim Mod:Mod File Format/CELL">CELL</a>)
+</td></tr></tbody></table>
+</td></tr>
+<tr>
+<td>uint16</td>
+<td>Timestamp
+<ul><li>Skyrim: The low byte is the day of the month and the high byte is a combined value representing the month number and last digit of the year times 12. That value is offset, however, so the range is nominally 13-132, representing dates from January 20x4 through December 20x3. Lower values can be seen in Skyrim.esm, likely corresponding to older records held over from Oblivion where values of 1-12 represented 2003 (see <a href="/web/20251124111427/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format#Groups" title="Oblivion Mod:Mod File Format">the Oblivion version of this page</a> for specifics).<br/><br/>To derive the correct values, use the following formulae, where Y is the single-digit year, M is the month number, and HB is the high byte of the value:</li></ul>
+<dl><dd><pre style="width:; white-space:-moz-pre-wrap; white-space:-pre-wrap; white-space:-o-pre-wrap; white-space:pre-wrap; word-wrap:break-word;">Y = ((HB - 1) / 12 + 3) MOD 10
+M = ((HB - 1) MOD 12) + 1
+HB = (((Y - 4) MOD 10) + 1) * 12 + M</pre></dd></dl>
+<ul><li>Skyrim SE: Bits are used to represent each part, with a two-digit year: 0bYYYYYYYMMMMDDDDD. Thus, January 25, 2021 would be (spaces added for clarity): 0b 0010101 0001 11001 or 0x2A39.</li></ul>
+</td></tr>
+<tr>
+<td>uint16</td>
+<td>Version Control Info
+<ul><li>The low byte is the user id that last had the form checked out.</li>
+<li>The high byte is the user id (if any) that currently has the form checked out.</li></ul>
+</td></tr>
+<tr>
+<td>uint32</td>
+<td>Unknown. The values stored here are significantly different than those used in records and appear to be a 32-bit value rather than two 16-bit values. Values break out by group type:
+<ul><li>All top-level groups have a 0 here, with the exception of CELL, which can have a 1 in some add-ons.</li>
+<li>Topic children have single-byte values or 0xCCCCCCCC.</li>
+<li>Interior cells have a value of either 0 or 0xCCCCCCCC. Some add-ons have a value of 1.</li>
+<li>Other cell/world-related groups have a wide array of small to large values that are not Form IDs. Again, 0xCCCCCCCC is a possible value.</li></ul>
+</td></tr>
+<tr>
+<td>uint8[groupSize-24]
+</td>
+<td>Records and subgroups.
+</td></tr></tbody></table>
+<h3><span class="mw-headline" id="Top_Groups">Top Groups</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20251124111427/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format&amp;action=edit&amp;section=5" title="Edit section: Top Groups">edit</a><span class="mw-editsection-bracket">]</span></span></h3>
+<p>In Skyrim.esm, the top, or highest level groups are stored in the following order:
+</p>
+<dl><dd>GMST, KYWD, LCRT, AACT, TXST, GLOB, CLAS, FACT, HDPT, HAIR, EYES, RACE, SOUN, ASPC, MGEF, SCPT, LTEX, ENCH, SPEL, SCRL, ACTI, TACT, ARMO, BOOK, CONT, DOOR, INGR, LIGH, MISC, APPA, STAT, SCOL, MSTT, PWAT, GRAS, TREE, CLDC, FLOR, FURN, WEAP, AMMO, NPC_, LVLN, KEYM, ALCH, IDLM, COBJ, PROJ, HAZD, SLGM, LVLI, WTHR, CLMT, SPGD, RFCT, REGN, NAVI, CELL, WRLD, DIAL, QUST, IDLE, PACK, CSTY, LSCR, LVSP, ANIO, WATR, EFSH, EXPL, DEBR, IMGS, IMAD, FLST, PERK, BPTD, ADDN, AVIF, CAMS, CPTH, VTYP, MATT, IPCT, IPDS, ARMA, ECZN, LCTN, MESG, RGDL, DOBJ, LGTM, MUSC, FSTP, FSTS, SMBN, SMQN, SMEN, DLBR, MUST, DLVW, WOOP, SHOU, EQUP, RELA, SCEN, ASTP, OTFT, ARTO, MATO, MOVT, <i>HAZD</i>, SNDR, DUAL, SNCT, SOPM, COLL, CLFM, REVB</dd></dl>
+<p>Whether the game engine expects this order is unknown, but it's probably safer to use this order than not.
+</p><p>All top groups contain records matching their label (e.g., the GMST top group contains GMST records). For most top groups, <i>only</i> the matching record types are present. However, in the CELL, WRLD and DIAL top groups, each main record can be followed by one or more child groups which contain additional records of a different type. Unlike Oblivion, WRLD groups in Skyrim no longer contain ROAD records.
+</p><p>Notes:
+</p>
+<ul><li>6 record types have a GRUP but no records: <a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/CLDC" title="Skyrim Mod:Mod File Format/CLDC">CLDC</a>, <a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/HAIR" title="Skyrim Mod:Mod File Format/HAIR">HAIR</a>, <a href="/web/20251124111427/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format/RGDL&amp;action=edit&amp;redlink=1" class="new" title="Skyrim Mod:Mod File Format/RGDL (page does not exist)">RGDL</a>, <a href="/web/20251124111427/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format/SCPT&amp;action=edit&amp;redlink=1" class="new" title="Skyrim Mod:Mod File Format/SCPT (page does not exist)">SCPT</a>, <a href="/web/20251124111427/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format/SCOL&amp;action=edit&amp;redlink=1" class="new" title="Skyrim Mod:Mod File Format/SCOL (page does not exist)">SCOL</a>, <a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/PWAT" title="Skyrim Mod:Mod File Format/PWAT">PWAT</a>.</li>
+<li>There are 2 HAZD groups, the second one has no records.</li></ul>
+<p><b>Dawnguard</b>
+The following had field order changes and updates. Also pre-existing or new records were added.
+</p>
+<ul><li>LCTN, INFO, NPC_, RACE, NAVI, QUST, REFR, WRLD</li></ul>
+<p>New Fields:
+</p>
+<ul><li>LCTN added: ACID, ACSR, ACUN, ACEC, ACEP, RCPR</li>
+<li>NAVI added: NVSI</li>
+<li>REFR added: XATR</li></ul>
+<h3><span class="mw-headline" id="Subgroups">Subgroups</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20251124111427/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format&amp;action=edit&amp;section=6" title="Edit section: Subgroups">edit</a><span class="mw-editsection-bracket">]</span></span></h3>
+<p>The following groups are only found in subgroups of other records:
+</p>
+<dl><dd>REFR, ACHR, NAVM, PGRE, PHZD, LAND, INFO</dd></dl>
+<h2><span class="mw-headline" id="Records">Records</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20251124111427/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format&amp;action=edit&amp;section=7" title="Edit section: Records">edit</a><span class="mw-editsection-bracket">]</span></span></h2>
+<table class="wikitable" style="width:100%">
+<tbody><tr>
+<th style="width:15%"><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">Type/Size</a>
+</th>
+<th>Info
+</th></tr>
+<tr>
+<td>char[4]</td>
+<td>Type
+</td></tr>
+<tr>
+<td>uint32</td>
+<td>Size of data field
+</td></tr>
+<tr>
+<td>uint32</td>
+<td>Flags
+<table class="wikitable" style="margin:0; width:100%">
+<tbody><tr>
+<th>Flag
+</th>
+<th>Meaning
+</th></tr>
+<tr>
+<td>0x00000001</td>
+<td>(<a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/TES4" title="Skyrim Mod:Mod File Format/TES4">TES4</a>) Master (ESM) file
+</td></tr>
+<tr>
+<td>0x00000010</td>
+<td>Deleted Group (bugged, see <a href="#Groups">Groups</a>)
+</td></tr>
+<tr>
+<td>0x00000020</td>
+<td>Deleted Record
+</td></tr>
+<tr>
+<td>0x00000040</td>
+<td>(<a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/GLOB" title="Skyrim Mod:Mod File Format/GLOB">GLOB</a>) Constant <br/> (<a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/REFR" title="Skyrim Mod:Mod File Format/REFR">REFR</a>) Hidden From Local Map (Needs Confirmation: Related to shields)
+</td></tr>
+<tr>
+<td>0x00000080</td>
+<td>(<a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/TES4" title="Skyrim Mod:Mod File Format/TES4">TES4</a>) Localized - this will make Skyrim load the .STRINGS, .DLSTRINGS, and .ILSTRINGS files associated with the mod. If this flag is not set, lstrings are treated as zstrings.
+</td></tr>
+<tr>
+<td>0x00000100</td>
+<td>Must Update Anims <br/> (<a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/REFR" title="Skyrim Mod:Mod File Format/REFR">REFR</a>) Inaccessible
+</td></tr>
+<tr>
+<td>0x00000200</td>
+<td>(<a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/TES4" title="Skyrim Mod:Mod File Format/TES4">TES4</a>) Light Master (ESL) File. <a rel="nofollow" class="external text" href="https://web.archive.org/web/20251124111427/https://www.creationkit.com/fallout4/index.php?title=Data_File">Data File</a><br/>(<a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/REFR" title="Skyrim Mod:Mod File Format/REFR">REFR</a>) Hidden from local map<br/>(<a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/ACHR" title="Skyrim Mod:Mod File Format/ACHR">ACHR</a>) Starts dead<br/>(<a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/REFR" title="Skyrim Mod:Mod File Format/REFR">REFR</a>) MotionBlurCastsShadows
+</td></tr>
+<tr>
+<td>0x00000400</td>
+<td>Quest item <br/> Persistent reference <br/> (<a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/LSCR" title="Skyrim Mod:Mod File Format/LSCR">LSCR</a>) Displays in Main Menu
+</td></tr>
+<tr>
+<td>0x00000800</td>
+<td>Initially disabled
+</td></tr>
+<tr>
+<td>0x00001000</td>
+<td>Ignored
+</td></tr>
+<tr>
+<td>0x00008000</td>
+<td>Visible when distant
+</td></tr>
+<tr>
+<td>0x00010000</td>
+<td>(<a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/ACTI" title="Skyrim Mod:Mod File Format/ACTI">ACTI</a>) Random Animation Start
+</td></tr>
+<tr>
+<td>0x00020000</td>
+<td>(<a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/ACTI" title="Skyrim Mod:Mod File Format/ACTI">ACTI</a>) Dangerous <br/> Off limits (Interior cell)
+<dl><dd>Dangerous Can't be set without Ignore Object Interaction</dd></dl>
+</td></tr>
+<tr>
+<td>0x00040000</td>
+<td>Data is compressed
+</td></tr>
+<tr>
+<td>0x00080000</td>
+<td>Can't wait
+</td></tr>
+<tr>
+<td>0x00100000</td>
+<td>(<a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/ACTI" title="Skyrim Mod:Mod File Format/ACTI">ACTI</a>) Ignore Object Interaction
+<dl><dd>Ignore Object Interaction Sets Dangerous Automatically</dd></dl>
+</td></tr>
+<tr>
+<td>0x00800000</td>
+<td>Is Marker
+</td></tr>
+<tr>
+<td>0x02000000</td>
+<td>(<a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/ACTI" title="Skyrim Mod:Mod File Format/ACTI">ACTI</a>) Obstacle <br/> (<a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/REFR" title="Skyrim Mod:Mod File Format/REFR">REFR</a>) No AI Acquire
+</td></tr>
+<tr>
+<td>0x04000000</td>
+<td>NavMesh Gen - Filter
+</td></tr>
+<tr>
+<td>0x08000000</td>
+<td>NavMesh Gen - Bounding Box
+</td></tr>
+<tr>
+<td>0x10000000</td>
+<td>(<a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/FURN" title="Skyrim Mod:Mod File Format/FURN">FURN</a>) Must Exit to Talk <br/> (<a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/REFR" title="Skyrim Mod:Mod File Format/REFR">REFR</a>) Reflected By Auto Water
+</td></tr>
+<tr>
+<td>0x20000000</td>
+<td>(<a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/FURN" title="Skyrim Mod:Mod File Format/FURN">FURN</a>/<a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/IDLM" title="Skyrim Mod:Mod File Format/IDLM">IDLM</a>) Child Can Use <br/> (<a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/REFR" title="Skyrim Mod:Mod File Format/REFR">REFR</a>) Don't Havok Settle
+</td></tr>
+<tr>
+<td>0x40000000</td>
+<td>NavMesh Gen - Ground <br/> (<a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/REFR" title="Skyrim Mod:Mod File Format/REFR">REFR</a>) NoRespawn
+</td></tr>
+<tr>
+<td>0x80000000</td>
+<td>(<a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/REFR" title="Skyrim Mod:Mod File Format/REFR">REFR</a>) MultiBound
+</td></tr></tbody></table>
+</td></tr>
+<tr>
+<td>uint32</td>
+<td>Record (form) identifier
+</td></tr>
+<tr>
+<td>uint16</td>
+<td>Timestamp (see the same field in <a href="#Groups">Groups</a>)
+</td></tr>
+<tr>
+<td>uint16</td>
+<td>Version Control Info (see the same field in <a href="#Groups">Groups</a>)
+</td></tr>
+<tr>
+<td>uint16</td>
+<td>The internal version of the record. This can be used to distinguish certain records that have different field layouts or sizes.
+</td></tr>
+<tr>
+<td>uint16</td>
+<td>Unknown. Values range between 0-15.
+</td></tr>
+<tr>
+<td>uint8[dataSize]</td>
+<td>Data
+<ul><li>For uncompressed records, this is a sequence of fields.</li>
+<li>Compressed data is the same, except that the fields are compressed using <a rel="nofollow" class="external text" href="https://web.archive.org/web/20251124111427/http://zlib.net/">ZLIB</a>, and stored into the data field like so...</li></ul>
+<table class="wikitable" style="margin:0; width:100%">
+<tbody><tr>
+<th><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">Type/Size</a>
+</th>
+<th>Info
+</th></tr>
+<tr>
+<td>uint32</td>
+<td>Size of decompressed data
+</td></tr>
+<tr>
+<td>uint8[dataSize-4]</td>
+<td>Compressed collection of fields
+</td></tr></tbody></table>
+</td></tr></tbody></table>
+<h2><span class="mw-headline" id="Fields">Fields</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20251124111427/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format&amp;action=edit&amp;section=8" title="Edit section: Fields">edit</a><span class="mw-editsection-bracket">]</span></span></h2>
+<table class="wikitable" style="width:100%">
+<tbody><tr>
+<th style="width:15%"><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">Type/Size</a>
+</th>
+<th>Info
+</th></tr>
+<tr>
+<td>char[4]</td>
+<td>Field type.
+</td></tr>
+<tr>
+<td>uint16</td>
+<td>Size of data field. <sup>†</sup>
+</td></tr>
+<tr>
+<td>uint8[dataSize]</td>
+<td>Data.
+<ul><li>Format depends on record and field type.</li></ul>
+</td></tr></tbody></table>
+<p><sup>†</sup>If the preceding field has the type XXXX, then dataSize will be 0 and the size of the data is in fact the 32 bit quantity stored in the XXXX field. This feature is commonly used to store large navmesh fields in Skyrim.esm.
+</p><p>Commonly used fields and their definitions can be found <a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Fields" title="Skyrim Mod:Fields">here</a>. Many records allow for object bounds (<a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/OBND_Field" title="Skyrim Mod:Mod File Format/OBND Field">OBND</a>) and scripting (<a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/VMAD_Field" title="Skyrim Mod:Mod File Format/VMAD Field">VMAD</a>) fields, but ignore them. It's unclear why. Only those records to which they actually apply will have these fields listed.
+</p>
+<h2><span class="mw-headline" id="See_Also">See Also</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20251124111427/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format&amp;action=edit&amp;section=9" title="Edit section: See Also">edit</a><span class="mw-editsection-bracket">]</span></span></h2>
+<ul><li><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/Raw_Data" title="Skyrim Mod:Mod File Format/Raw Data">Raw Data</a>: a dump of all records/fields in Skyrim.esm and their associated counts/sizes.</li>
+<li><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/Raw_Function_Data" title="Skyrim Mod:Mod File Format/Raw Function Data">Raw Function Data</a>: a dump of all script/console functions and events in TESV.exe.</li></ul>
+
+<!-- 
+NewPP limit report
+Parsed by content4.uesp.net
+Cached time: 20251007202719
+Cache expiry: 86400
+Dynamic content: false
+CPU time usage: 0.586 seconds
+Real time usage: 0.628 seconds
+Preprocessor visited node count: 425/1000000
+Preprocessor generated node count: 0/1000000
+Post‐expand include size: 999/8388608 bytes
+Template argument size: 217/8388608 bytes
+Highest expansion depth: 9/40
+Expensive parser function count: 0/1000
+Unstrip recursion depth: 1/20
+Unstrip post‐expand size: 131/5000000 bytes
+-->
+<!--
+Transclusion expansion time report (%,ms,calls,template)
+100.00%  112.676      1 -total
+ 67.43%   75.975      1 Template:Trail
+ 26.06%   29.369      1 Template:Trail/Section
+ 11.49%   12.947      1 Template:Pre
+  9.77%   11.007      1 Template:TOCright
+  9.15%   10.307      1 Template:NewRight
+-->
+
+<!-- Saved in parser cache with key uesp_net_wiki5:pcache:idhash:98227-0!canonical and timestamp 20251007202718 and revision id 3249135
+ -->
+</div></div><div class="printfooter">
+Retrieved from "<a dir="ltr" href="https://web.archive.org/web/20251124111427/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format&amp;oldid=3249135">https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format&amp;oldid=3249135</a>"</div>
+<div id="catlinks" class="catlinks" data-mw="interface"><div id="mw-normal-catlinks" class="mw-normal-catlinks"><a href="/web/20251124111427/https://en.uesp.net/wiki/Special:Categories" title="Special:Categories">Category</a>: <ul><li><a href="/web/20251124111427/https://en.uesp.net/wiki/Category:Skyrim_Mod-File_Formats" title="Category:Skyrim Mod-File Formats">Skyrim Mod-File Formats</a></li></ul></div></div><!-- end content --><div class="visualClear"></div></div></div><div style="width:300px; height:250px; margin:0 auto;"><div id="uesp_D_3"></div></div><div><div><div class="visualClear"></div></div></div></div><div id="column-one" lang="en" dir="ltr"><h2>Navigation menu</h2><div role="navigation" class="portlet" id="p-cactions" aria-labelledby="p-cactions-label"><h3 id="p-cactions-label" lang="en" dir="ltr">monobook-cactions-label</h3><div class="pBody"><ul lang="en" dir="ltr"><li id="ca-nstab-skyrim_mod" class="selected"><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format">Skyrim Mod</a></li><li id="ca-talk"><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod_talk:Mod_File_Format" rel="discussion" title="Discussion about the content page [t]" accesskey="t">Discussion</a></li><li id="ca-edit"><a href="/web/20251124111427/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format&amp;action=edit" title="Edit this page [e]" accesskey="e">Edit</a></li><li id="ca-history"><a href="/web/20251124111427/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format&amp;action=history" title="Past revisions of this page [h]" accesskey="h">History</a></li></ul></div></div><div role="navigation" class="portlet" id="p-cactions-mobile" aria-labelledby="p-cactions-mobile-label"><h3 id="p-cactions-mobile-label" lang="en" dir="ltr">monobook-cactions-label</h3><div class="pBody"><ul lang="en" dir="ltr"><li id="ca-nstab-skyrim_mod-mobile" class="selected"><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format" title="Skyrim Mod">Skyrim Mod</a></li><li id="ca-talk-mobile"><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim_Mod_talk:Mod_File_Format" rel="discussion" title="Discussion">Discussion</a></li><li id="ca-more"><a href="#p-cactions">⧼monobook-more-actions⧽</a></li><li id="ca-tools"><a href="#p-tb" title="Tools">Tools</a></li></ul></div></div><div role="navigation" class="portlet" id="p-personal" aria-labelledby="p-personal-label"><h3 id="p-personal-label" lang="en" dir="ltr">Personal tools</h3><div class="pBody"><ul lang="en" dir="ltr"><li id="pt-anonuserpage">Not logged in</li><li id="pt-anontalk"><a href="/web/20251124111427/https://en.uesp.net/wiki/Special:MyTalk" title="Discussion about edits from this IP address [n]" accesskey="n">Talk</a></li><li id="pt-anoncontribs"><a href="/web/20251124111427/https://en.uesp.net/wiki/Special:MyContributions" title="A list of edits made from this IP address [y]" accesskey="y">Contributions</a></li><li id="pt-createaccount"><a href="/web/20251124111427/https://en.uesp.net/w/index.php?title=Special:CreateAccount&amp;returnto=Skyrim+Mod%3AMod+File+Format" title="You are encouraged to create an account and log in; however, it is not mandatory">Create account</a></li><li id="pt-login"><a href="/web/20251124111427/https://en.uesp.net/w/index.php?title=Special:UserLogin&amp;returnto=Skyrim+Mod%3AMod+File+Format" title="You are encouraged to log in; however, it is not mandatory [o]" accesskey="o">Log in</a></li></ul></div></div><div class="portlet" id="p-logo" role="banner"><a href="/web/20251124111427/https://en.uesp.net/wiki/Main_Page" class="mw-wiki-logo" title="Visit the main page"></a></div><div id="sidebar"><div id="p-search" class="portlet" role="search"><h3><label for="searchInput">Search</label></h3><div id="searchBody" class="pBody" style="background-color: white; height: 12px;"><form action="/web/20251124111427/https://en.uesp.net/w/index.php" id="searchform"><input type="hidden" value="Special:Search" name="title"/><input title="Search UESPWiki [f]" accesskey="f" name="search" id="searchInput" style="-webkit-appearance: none; background-color: transparent; width: 90%; margin: 0; font-size: 13px; border: medium none; outline: medium none; direction: ltr; left: 1px; margin: 0; padding: .2em 0 .2em .2em; position: absolute; top: 18px; height: 16px;"/><button id="searchGoButton" title="Search UESP for this text" name="button" type="submit" style="background-color: transparent; background-image: none; border: medium none; cursor: pointer; margin: 0; padding: .2em .4em .2em 0; position: absolute; right: 0; top: 18px; width: 10%;"><img width="12" height="13" alt="Search" src="/web/20251124111427im_/https://en.uesp.net/w/skins/UespMonoBook/search-icon.png"/></button></form></div></div><div role="navigation" class="portlet generated-sidebar" id="p-general" aria-labelledby="p-general-label"><h3 id="p-general-label" lang="en" dir="ltr">general</h3><div class="pBody"><ul lang="en" dir="ltr"><li id="n-help"><a href="/web/20251124111427/https://en.uesp.net/wiki/Help:Contents" title="The place to find out">Help</a></li><li id="n-How-to-Contribute"><a href="/web/20251124111427/https://en.uesp.net/wiki/UESPWiki:Getting_Started">How to Contribute</a></li><li id="n-recentchanges"><a href="/web/20251124111427/https://en.uesp.net/wiki/Special:RecentChanges" title="A list of recent changes in the wiki [r]" accesskey="r">Recent Changes</a></li><li id="n-randompage"><a href="/web/20251124111427/https://en.uesp.net/wiki/Special:Random" title="Load a random page [x]" accesskey="x">Random Page</a></li><li id="n-View-Mobile-Site"><a href="https://web.archive.org/web/20251124111427/https://m.uesp.net/wikiredirect.php" rel="nofollow">View Mobile Site</a></li><li id="n-Android-App"><a href="https://web.archive.org/web/20251124111427/https://uesp.app/" rel="nofollow">Android App</a></li></ul></div></div><div role="navigation" class="portlet generated-sidebar" id="p-sections" aria-labelledby="p-sections-label"><h3 id="p-sections-label" lang="en" dir="ltr">Content</h3><div class="pBody"><ul lang="en" dir="ltr"><li id="n-All-Content"><a href="/web/20251124111427/https://en.uesp.net/wiki/All_Content">All Content</a></li><li id="n-Lore"><a href="/web/20251124111427/https://en.uesp.net/wiki/Lore:Main_Page">Lore</a></li><li id="n-General"><a href="/web/20251124111427/https://en.uesp.net/wiki/General:Main_Page">General</a></li><li id="n-Books"><a href="/web/20251124111427/https://en.uesp.net/wiki/Books:Books">Books</a></li><li id="n-Merchandise"><a href="/web/20251124111427/https://en.uesp.net/wiki/Merchandise:Main_Page">Merchandise</a></li><li id="n-Mods"><a href="/web/20251124111427/https://en.uesp.net/wiki/Mod:Main_Page">Mods</a></li><li id="n-Elder-Scrolls-Online"><a href="/web/20251124111427/https://en.uesp.net/wiki/Online:Online">Elder Scrolls Online</a></li><li id="n-Skyrim"><a href="/web/20251124111427/https://en.uesp.net/wiki/Skyrim:Skyrim">Skyrim</a></li><li id="n-Oblivion"><a href="/web/20251124111427/https://en.uesp.net/wiki/Oblivion:Oblivion">Oblivion</a></li><li id="n-Oblivion-Remastered"><a href="/web/20251124111427/https://en.uesp.net/wiki/Oblivion:Oblivion_Remastered">Oblivion Remastered</a></li><li id="n-Morrowind"><a href="/web/20251124111427/https://en.uesp.net/wiki/Morrowind:Morrowind">Morrowind</a></li><li id="n-Daggerfall"><a href="/web/20251124111427/https://en.uesp.net/wiki/Daggerfall:Daggerfall">Daggerfall</a></li><li id="n-Arena"><a href="/web/20251124111427/https://en.uesp.net/wiki/Arena:Arena">Arena</a></li><li id="n-Castles"><a href="/web/20251124111427/https://en.uesp.net/wiki/Castles:Castles">Castles</a></li><li id="n-Blades"><a href="/web/20251124111427/https://en.uesp.net/wiki/Blades:Blades">Blades</a></li><li id="n-Legends"><a href="/web/20251124111427/https://en.uesp.net/wiki/Legends:Legends">Legends</a></li><li id="n-Travels"><a href="/web/20251124111427/https://en.uesp.net/wiki/TES_Travels">Travels</a></li><li id="n-Redguard"><a href="/web/20251124111427/https://en.uesp.net/wiki/Redguard:Redguard">Redguard</a></li><li id="n-Battlespire"><a href="/web/20251124111427/https://en.uesp.net/wiki/Battlespire:Battlespire">Battlespire</a></li><li id="n-Betrayal-of-the-2nd-Era"><a href="/web/20251124111427/https://en.uesp.net/wiki/Betrayal:Betrayal_of_the_Second_Era">Betrayal of the 2nd Era</a></li><li id="n-Skyrim-Adventure-Game"><a href="/web/20251124111427/https://en.uesp.net/wiki/SkyrimTAG:Skyrim_-_The_Adventure_Game">Skyrim Adventure Game</a></li><li id="n-Call-to-Arms"><a href="/web/20251124111427/https://en.uesp.net/wiki/Call_to_Arms:Call_to_Arms">Call to Arms</a></li><li id="n-Skyrim-Very-Special"><a href="/web/20251124111427/https://en.uesp.net/wiki/SkyrimVSE:Skyrim_Very_Special_Edition">Skyrim Very Special</a></li><li id="n-Skyrim-Pinball"><a href="/web/20251124111427/https://en.uesp.net/wiki/Pinball:Skyrim_Pinball">Skyrim Pinball</a></li><li id="n-Featured-Content"><a href="/web/20251124111427/https://en.uesp.net/wiki/UESPWiki:Featured_Articles">Featured Content</a></li></ul></div></div><div role="navigation" class="portlet generated-sidebar" id="p-community" aria-labelledby="p-community-label"><h3 id="p-community-label" lang="en" dir="ltr">Community</h3><div class="pBody"><ul lang="en" dir="ltr"><li id="n-portal"><a href="/web/20251124111427/https://en.uesp.net/wiki/UESPWiki:Community_Portal" title="About the project, what you can do, where to find things">Community Portal</a></li><li id="n-Admin-Noticeboard"><a href="/web/20251124111427/https://en.uesp.net/wiki/UESPWiki:Administrator_Noticeboard">Admin Noticeboard</a></li><li id="n-Bluesky"><a href="https://web.archive.org/web/20251124111427/https://bsky.app/profile/uesp.net" rel="nofollow">Bluesky</a></li><li id="n-Discord"><a href="/web/20251124111427/https://en.uesp.net/wiki/UESPWiki:Discord">Discord</a></li><ul><li id="n-Join-Server"><a href="https://web.archive.org/web/20251124111427/https://discord.gg/uesp" rel="nofollow">Join Server</a></li></ul><li id="n-Facebook"><a href="https://web.archive.org/web/20251124111427/https://www.facebook.com/UESP.net/" rel="nofollow">Facebook</a></li><li id="n-Instagram"><a href="https://web.archive.org/web/20251124111427/https://www.instagram.com/unofficial_elder_scrolls_pages/" rel="nofollow">Instagram</a></li><li id="n-Mastodon"><a href="https://web.archive.org/web/20251124111427/https://mstdn.ca/@uesp" rel="nofollow">Mastodon</a></li><li id="n-Threads"><a href="https://web.archive.org/web/20251124111427/https://www.threads.net/@unofficial_elder_scrolls_pages" rel="nofollow">Threads</a></li><li id="n-Tumblr"><a href="https://web.archive.org/web/20251124111427/https://uesp.tumblr.com/" rel="nofollow">Tumblr</a></li><li id="n-Twitch"><a href="https://web.archive.org/web/20251124111427/https://www.twitch.tv/uesp" rel="nofollow">Twitch</a></li><li id="n-X-.28Twitter.29"><a href="https://web.archive.org/web/20251124111427/https://twitter.com/UESP_net" rel="nofollow">X (Twitter)</a></li><li id="n-YouTube"><a href="https://web.archive.org/web/20251124111427/https://www.youtube.com/@UnofficialElderScrollsPages" rel="nofollow">YouTube</a></li><li id="n-Blog"><a href="https://web.archive.org/web/20251124111427/https://blog.uesp.net/" rel="nofollow">Blog</a></li><li id="n-Forums"><a href="https://web.archive.org/web/20251124111427/https://forums.uesp.net/" rel="nofollow">Forums</a></li><li id="n-Patreon"><a href="https://web.archive.org/web/20251124111427/https://www.patreon.com/uesp" rel="nofollow">Patreon</a></li><li id="n-Hosted-Wikis"><a href="/web/20251124111427/https://en.uesp.net/wiki/UESPWiki:Hosted_Wikis">Hosted Wikis</a></li><ul><li id="n-Starfield-Wiki"><a href="https://web.archive.org/web/20251124111427/https://starfieldwiki.net/" rel="nofollow">Starfield Wiki</a></li><li id="n-Oblivion-CS-Wiki"><a href="https://web.archive.org/web/20251124111427/https://cs.uesp.net/" rel="nofollow">Oblivion CS Wiki</a></li><li id="n-Skyrim-CK-Wiki"><a href="https://web.archive.org/web/20251124111427/https://ck.uesp.net/wiki/Main_Page" rel="nofollow">Skyrim CK Wiki</a></li><li id="n-Fallout-3-GECK-Wiki"><a href="https://web.archive.org/web/20251124111427/https://geck.uesp.net/" rel="nofollow">Fallout 3 GECK Wiki</a></li><li id="n-Fallout-4-CK-Wiki"><a href="https://web.archive.org/web/20251124111427/https://falloutck.uesp.net/" rel="nofollow">Fallout 4 CK Wiki</a></li></ul><li id="n-Affiliates"><a href="/web/20251124111427/https://en.uesp.net/wiki/UESPWiki:Affiliates">Affiliates</a></li><li id="n-Contact-Us"><a href="/web/20251124111427/https://en.uesp.net/wiki/UESPWiki:Contact">Contact Us</a></li><li id="n-Links"><a href="/web/20251124111427/https://en.uesp.net/wiki/General:Links">Links</a></li></ul></div></div><div role="navigation" class="portlet" id="p-tb" aria-labelledby="p-tb-label"><h3 id="p-tb-label" lang="en" dir="ltr">Tools</h3><div class="pBody"><ul lang="en" dir="ltr"><li id="t-whatlinkshere"><a href="/web/20251124111427/https://en.uesp.net/wiki/Special:WhatLinksHere/Skyrim_Mod:Mod_File_Format" title="A list of all wiki pages that link here [j]" accesskey="j">What Links Here</a></li><li id="t-recentchangeslinked"><a href="/web/20251124111427/https://en.uesp.net/wiki/Special:RecentChangesLinked/Skyrim_Mod:Mod_File_Format" rel="nofollow" title="Recent changes in pages linked from this page [k]" accesskey="k">Related changes</a></li><li id="t-specialpages"><a href="/web/20251124111427/https://en.uesp.net/wiki/Special:SpecialPages" title="A list of all special pages [q]" accesskey="q">Special Pages</a></li><li id="t-print"><a href="/web/20251124111427/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format&amp;printable=yes" rel="alternate" title="Printable version of this page [p]" accesskey="p">Printable Version</a></li><li id="t-permalink"><a href="/web/20251124111427/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format&amp;oldid=3249135" title="Permanent link to this revision of the page">Permanent Link</a></li><li id="t-info"><a href="/web/20251124111427/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format&amp;action=info" title="More information about this page">Page information</a></li><li id="t-cite"><a href="/web/20251124111427/https://en.uesp.net/w/index.php?title=Special:CiteThisPage&amp;page=Skyrim_Mod%3AMod_File_Format&amp;id=3249135" title="Information on how to cite this page">Cite this page</a></li></ul></div></div><div class="portlet"><div id="uesp_D_2"></div></div></div><a href="#sidebar" title="navigation" class="menu-toggle" id="sidebar-toggle"></a><a href="#p-personal" title="⧼monobook-jumptopersonal⧽" class="menu-toggle" id="p-personal-toggle"></a><a href="#globalWrapper" title="⧼monobook-jumptotop⧽" class="menu-toggle" id="globalWrapper-toggle"></a></div><!-- end of the left (by default at least) column --><div class="visualClear"></div><div id="footer" role="contentinfo" lang="en" dir="ltr"><div id="f-copyrightico" class="footer-icons"><a href="//web.archive.org/web/20251124111427/https://en.uesp.net/wiki/UESPWiki:Copyright_and_Ownership"><img src="//web.archive.org/web/20251124111427im_/https://en.uesp.net/w/images/4/4d/Somerights.png" alt="[Content is available under Attribution-ShareAlike]" width="88" height="31"/></a></div><div id="f-poweredbyico" class="footer-icons"><a href="//web.archive.org/web/20251124111427/https://www.mediawiki.org/"><img src="/web/20251124111427im_/https://en.uesp.net/w/resources/assets/poweredby_mediawiki_88x31.png" alt="Powered by MediaWiki" srcset="/web/20251124111427im_/https://en.uesp.net/w/resources/assets/poweredby_mediawiki_132x47.png 1.5x, /web/20251124111427im_/https://en.uesp.net/w/resources/assets/poweredby_mediawiki_176x62.png 2x" width="88" height="31"/></a><a href="//web.archive.org/web/20251124111427/https://twelveworlds.net/"><img src="//web.archive.org/web/20251124111427im_/https://images.uesp.net/e/ed/TwelveWorldsSmallLogo.png" alt="[Proudly Hosted by Twelve Worlds]" width="88" height="31"/></a></div><ul id="f-list"><li id="lastmod"> This page was last edited on 9 February 2025, at 05:24.</li><li id="copyright"><p>All content is available under the terms of the <a href="/web/20251124111427/https://en.uesp.net/wiki/UESPWiki:Copyright_and_Ownership" title="UESPWiki:Copyright and Ownership">Attribution-ShareAlike 2.5 License</a>.</p></li><li id="privacy"><a href="/web/20251124111427/https://en.uesp.net/wiki/UESPWiki:Privacy_Policy" title="UESPWiki:Privacy Policy">Privacy Policy</a></li><li id="about"><a href="/web/20251124111427/https://en.uesp.net/wiki/UESPWiki:About" title="UESPWiki:About">About UESPWiki</a></li><li id="disclaimer"><a href="/web/20251124111427/https://en.uesp.net/wiki/UESPWiki:General_Disclaimer" title="UESPWiki:General Disclaimer">Disclaimers</a></li><li id="mobileview"><a href="https://web.archive.org/web/20251124111427/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format&amp;mobileaction=toggle_view_mobile" class="noprint stopMobileRedirectToggle">Mobile view</a></li></ul></div></div>
+<script>
+var uesptopad = document.getElementById('topad'); if (uesptopad) uesptopad.style = 'height:90px;'; 
+</script>
+<script src="https://web.archive.org/web/20251124111427js_/https://lngtd.com/uesp.js"></script><script src="https://web.archive.org/web/20251124111427js_/https://player.twitch.tv/js/embed/v1.js"></script>
+<script>(window.RLQ=window.RLQ||[]).push(function(){mw.config.set({"wgPageParseReport":{"limitreport":{"cputime":"0.586","walltime":"0.628","ppvisitednodes":{"value":425,"limit":1000000},"ppgeneratednodes":{"value":0,"limit":1000000},"postexpandincludesize":{"value":999,"limit":8388608},"templateargumentsize":{"value":217,"limit":8388608},"expansiondepth":{"value":9,"limit":40},"expensivefunctioncount":{"value":0,"limit":1000},"unstrip-depth":{"value":1,"limit":20},"unstrip-size":{"value":131,"limit":5000000},"timingprofile":["100.00%  112.676      1 -total"," 67.43%   75.975      1 Template:Trail"," 26.06%   29.369      1 Template:Trail/Section"," 11.49%   12.947      1 Template:Pre","  9.77%   11.007      1 Template:TOCright","  9.15%   10.307      1 Template:NewRight"]},"cachereport":{"origin":"content4.uesp.net","timestamp":"20251007202719","ttl":86400,"transientcontent":false}}});mw.config.set({"wgBackendResponseTime":1141,"wgHostname":"content4.uesp.net"});});</script><script defer src="https://web.archive.org/web/20251124111427js_/https://static.cloudflareinsights.com/beacon.min.js/vcd15cbe7772f49c399c6a5babf22c1241717689176015" integrity="" data-cf-beacon="{&quot;version&quot;:&quot;2024.11.0&quot;,&quot;token&quot;:&quot;0027aa05e25d40179c84f3c9c371efdc&quot;,&quot;server_timing&quot;:{&quot;name&quot;:{&quot;cfCacheStatus&quot;:true,&quot;cfEdge&quot;:true,&quot;cfExtPri&quot;:true,&quot;cfL4&quot;:true,&quot;cfOrigin&quot;:true,&quot;cfSpeedBrain&quot;:true},&quot;location_startswith&quot;:null}}" crossorigin="anonymous"></script>
+</body><!-- Cached 20251007202719 -->
+</html><!--
+     FILE ARCHIVED ON 11:14:27 Nov 24, 2025 AND RETRIEVED FROM THE
+     INTERNET ARCHIVE ON 15:28:41 Nov 20, 2026.
+     JAVASCRIPT APPENDED BY WAYBACK MACHINE, COPYRIGHT INTERNET ARCHIVE.
+
+     ALL OTHER CONTENT MAY ALSO BE PROTECTED BY COPYRIGHT (17 U.S.C.
+     SECTION 108(a)(3)).
+-->
+<!--
+playback timings (ms):
+  captures_list: 0.398
+  exclusion.robots: 0.041
+  exclusion.robots.policy: 0.03
+  esindex: 0.008
+  cdx.remote: 6.505
+  LoadShardBlock: 148.085 (3)
+  PetaboxLoader3.datanode: 134.639 (4)
+  PetaboxLoader3.resolve: 1560.397 (2)
+  load_resource: 1560.828
+-->
