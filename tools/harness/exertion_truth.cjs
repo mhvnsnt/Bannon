@@ -570,6 +570,15 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
         // never touches aiTimer).
         const probe = await page.evaluate(() => {
           const out = {};
+          // The harness runs BOTH fighters as 'YOU' (p2Control:'YOU'), so fighters[1].isPlayer
+          // is true and the AI paths (updateAI's own binding rule + the E7 wrappers) correctly
+          // refuse to drive him. For this decision probe ONLY, stand him in as the AI: flip
+          // isPlayer off, run the sub-probes, restore it — all inside one synchronous evaluate,
+          // so the game loop can never interleave and drive him while the flag is down.
+          const F0 = new Function('return fighters')();
+          const wasPlayer = F0[1].isPlayer;
+          out.isPlayerBefore = !!wasPlayer;
+          F0[1].isPlayer = false;
           try{
             const F = new Function('return fighters')(), f = F[1], opp = F[0];
             const LP = window.BANNON_LIFTPHYS, E7 = window.BANNON_EXERT7;
@@ -600,6 +609,7 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
             const restTry = (mf) => { park(); setMF(f, mf); setMF(opp, 0); f.aiTimer = 0; f._e7tauntCD = 0; f._tauntPlay = null; const r0 = E7.restTaunts.length; f.updateAI(0.016); return { taunting:!!f._tauntPlay, restTaunts:E7.restTaunts.length - r0, aiTimer:+f.aiTimer.toFixed(3) }; };
             out.rest = { gassed:restTry(0.55), fresh:restTry(0) };
           }catch(e){ out.err = String(e && e.message || e).slice(0, 300); }
+          finally { try{ F0[1].isPlayer = wasPlayer; }catch(e){} }
           return out;
         });
         report.scenarios[id] = Object.assign(report.scenarios[id] || {}, { aiProbe:probe });

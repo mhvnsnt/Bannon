@@ -65867,7 +65867,7 @@ var EXERT_MODEL = (function(){
         if (g.overT > T.COLLAPSE_OVERT && !f._e7collapsedDown){
           var mf1 = m.MF;
           record(f, { vic:'-', family:'transition', kind:'getup', move:null, outcome:'collapse', why:'legs gave on the rise',
-            progress:+prog.toFixed(3), maxL:+g.maxL.toFixed(3), maxTeeter:0, mf0:+g.mf0.toFixed(3), mf1:+mf1.toFixed(3),
+            t:+g.t.toFixed(3), progress:+prog.toFixed(3), maxL:+g.maxL.toFixed(3), maxTeeter:0, mf0:+g.mf0.toFixed(3), mf1:+mf1.toFixed(3),
             stam0:Math.round(g.stam0), stam1:Math.round(f.stamina||0), dur:getupTotal(), carryQ:null, forceF:null,
             profile:FAMILY7.getup, rateAvg:+(g.rateN?g.rateSum/g.rateN:0).toFixed(3) });
           E7.stats.getupCollapses++;
@@ -65887,7 +65887,7 @@ var EXERT_MODEL = (function(){
       var ok = (f.state==='idle');
       var oc = ok ? ((g2.maxL > MODEL.K.L_REF + 0.05) ? 'struggle' : 'clean') : 'interrupted';
       record(f, { vic:'-', family:'transition', kind:'getup', move:null, outcome:oc, why: ok?'rose':('left getup to '+f.state),
-        progress: ok?1:+getupProgress(f).toFixed(3), maxL:+g2.maxL.toFixed(3), maxTeeter:0,
+        t:+g2.t.toFixed(3), progress: ok?1:+getupProgress(f).toFixed(3), maxL:+g2.maxL.toFixed(3), maxTeeter:0,
         mf0:+g2.mf0.toFixed(3), mf1:m2?+m2.MF.toFixed(3):null,
         stam0:Math.round(g2.stam0), stam1:Math.round(f.stamina||0), dur:getupTotal(), carryQ:null, forceF:null,
         profile:FAMILY7.getup, rateAvg:+(g2.rateN?g2.rateSum/g2.rateN:0).toFixed(3) });
@@ -65916,7 +65916,7 @@ var EXERT_MODEL = (function(){
       var ta = f._e7taunt, mt3 = exertOf(f);
       var mf1t = mt3 ? mt3.MF : ta.mf0;
       record(f, { vic:'-', family:'taunt', kind:'taunt', move:ta.label, outcome:(!tp?'rest':'interrupted'), why:(!tp?'taunt rest':('taunt cut short: '+f.state)),
-        progress:1, maxL:0, maxTeeter:0, mf0:+ta.mf0.toFixed(3), mf1:+mf1t.toFixed(3),
+        t:+ta.t.toFixed(3), progress:1, maxL:0, maxTeeter:0, mf0:+ta.mf0.toFixed(3), mf1:+mf1t.toFixed(3),
         stam0:Math.round(ta.stam0), stam1:Math.round(f.stamina||0), dur:+ta.t.toFixed(3), carryQ:null, forceF:null,
         profile:(EX&&EX.FAMILY&&EX.FAMILY.taunt)||null, dMF:+(mf1t-ta.mf0).toFixed(4) });
       if (!tp) E7.stats.taunts++;
@@ -65953,7 +65953,7 @@ var EXERT_MODEL = (function(){
       var rb = f._e7rebound, m5 = exertOf(f);
       record(f, { vic:'-', family:'transition', kind:'rebound', move:null,
         outcome:(rb.maxL > MODEL.K.L_REF + 0.05) ? 'struggle' : 'clean', why:'ropes run',
-        progress:1, maxL:+rb.maxL.toFixed(3), maxTeeter:0, mf0:+rb.mf0.toFixed(3), mf1:m5?+m5.MF.toFixed(3):null,
+        t:+rb.t.toFixed(3), progress:1, maxL:+rb.maxL.toFixed(3), maxTeeter:0, mf0:+rb.mf0.toFixed(3), mf1:m5?+m5.MF.toFixed(3):null,
         stam0:Math.round(rb.stam0), stam1:Math.round(f.stamina||0), dur:+rb.t.toFixed(3), carryQ:null, forceF:null,
         profile:FAMILY7.rebound, dist:+rb.dist.toFixed(3) });
       E7.stats.rebounds++;
@@ -65975,7 +65975,7 @@ var EXERT_MODEL = (function(){
           var mf0w = mw ? mw.MF : 0, st0w = f.stamina||0;
           if (mw) costStep(f, TLw, T.WHIP_DUR);
           record(f, { vic:who(wt), family:'transition', kind:'whip', move:'Irish Whip', outcome:'clean', why:'whip into the ropes',
-            progress:1, maxL:0, maxTeeter:0, mf0:+mf0w.toFixed(3), mf1:mw?+mw.MF.toFixed(3):null,
+            t:T.WHIP_DUR, progress:1, maxL:0, maxTeeter:0, mf0:+mf0w.toFixed(3), mf1:mw?+mw.MF.toFixed(3):null,
             stam0:Math.round(st0w), stam1:Math.round(f.stamina||0), dur:T.WHIP_DUR, carryQ:null, forceF:null,
             profile:FAMILY7.whip, resist:+resistW.toFixed(3) });
           E7.stats.whips++;
@@ -66019,7 +66019,7 @@ var EXERT_MODEL = (function(){
             var m = exertOf(this), mf0 = m?m.MF:0, st0 = this.stamina||0;
             if (m) costStep(this, T.TRANSIT_TL, T.TRANSIT_DUR);
             record(this, { vic:'-', family:'transition', kind:'transition', move:z0+' -> '+this.zone, outcome:'clean', why:'ring movement',
-              progress:1, maxL:0, maxTeeter:0, mf0:+mf0.toFixed(3), mf1:m?+m.MF.toFixed(3):null,
+              t:T.TRANSIT_DUR, progress:1, maxL:0, maxTeeter:0, mf0:+mf0.toFixed(3), mf1:m?+m.MF.toFixed(3):null,
               stam0:Math.round(st0), stam1:Math.round(this.stamina||0), dur:T.TRANSIT_DUR, carryQ:null, forceF:null,
               profile:FAMILY7.transition, from:z0, to:this.zone });
             E7.stats.transitions++;
