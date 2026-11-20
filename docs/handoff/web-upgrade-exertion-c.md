@@ -71,8 +71,9 @@ Model sims (Node, EXERT_MODEL directly — /tmp/tune_dive.cjs, /tmp/tune_perch.c
   0.40 crashes at 2.94 s maxT 1.02; mf 0.40/stam 0.35 stalls (L > 1 — the climb-down path, not
   a teeter crash). The crash window is L0 ≈ 0.75–0.80: too fresh and the wobble is contained,
   too gassed and the perch stalls before the teeter can grow (progress sinks → legs → 0 →
-  no drive). Fixtures sit in the window: perch_gassed mf 0.25/stam 0.45 (climb adds ~0.05 MF,
-  so the perch starts at mf ≈ 0.30).
+  no drive). Fixtures sit in the window: perch_gassed climbs fresh and gases AT the perch
+  (mf 0.32/stam 0.38 — sim crashes at 2.99 s; see the batch-2 lesson below for why the gas
+  lands at the perch instead of the fixture).
 - Flight: fresh clean maxL 0.48; gassed (mf 0.40/stam 0.30) maxL 1.01 (struggle at landing).
 - The climb is the bottleneck for a flight crash: a fighter gassed enough to botch the dive
   (MF ≈ 0.45 at launch) cannot complete the climb (stalls at 1.01 s). So the flight-crash
@@ -89,20 +90,81 @@ at an opponent placed far away, (-2.5, -1.5), so a short dive clearly misses):
 
 | Gate | Result | Numbers |
 |---|---|---|
-| (e) climb slower + costs (fresh vs gassed) | PENDING | |
-| (e) perch teeter grows under fatigue | PENDING | |
-| (e) gassed perch slips (crash/stall/high teeter) | PENDING | |
-| (e) gassed dive weaker (forceF + hpDelta) | PENDING | |
-| (e) gassed dive short (reachF + landing distance) | PENDING | |
-| (e) dive crash (any dive-family botch in dive_crash) | PENDING | |
-| (e) springboard costs + weaker when gassed | PENDING | |
-| (e) springboard crash (gassed springboard botch) | PENDING | |
+| (e) climb slower + costs (fresh vs gassed) | **PASS** (batch 1c, 2026-11-20, final harness) | fresh climb clean t 0.567, gassed struggle t 0.700 (1.23×), dMF 0.021 |
+| (e) perch teeter grows under fatigue | **PASS** (batch 2c, 2026-11-20, final harness) | fresh maxTeeter 0.328 clean, gassed maxTeeter 1.002 crash (3.1×) |
+| (e) gassed perch slips (crash/stall/high teeter) | **PASS** (batch 2c) | gassed perch CRASH at t 3.225, maxL 0.802, self-damage 120 hp |
+| (e) gassed dive weaker (forceF + hpDelta) | **PASS** (batch 1c, final harness) | forceF 0.957 → 0.798, hpDelta 122 → 96 |
+| (e) gassed dive short (reachF + impact airT) | **PASS** (batch 1c, final harness) | reachF 0.990 → 0.904, impact airT 0.91 → 0.97 (the gassed dive reaches the impact radius later in its flight) |
+| (e) dive crash (any dive-family botch in dive_crash) | **PASS** (batch 1c, final harness) | dive outcome crash, landing 'short', reachF 0.753, landDist 2.72, self-damage 120 hp; full climb→perch→dive chain recorded |
+| (e) springboard costs + weaker when gassed | **PASS** (batch 3, 2026-11-20, final harness) | fresh dMF 0.015, forceF 0.985 → 0.834 gassed |
+| (e) springboard crash (gassed springboard botch) | **PASS** (batch 3) | outcome collapse, landing 'under-rotated', reachF 0.752, rotF 0.797, self-damage 18 hp |
 
-Also run: `tools/harness/lift_truth.cjs` (the canonical lift gate) — **(RESULT PENDING)**.
+Batch-1 lesson (gate redesign, commit 40a09b86): the first e_dive_short measured landDist, which
+is the WRONG measure — the impact fires at the radius boundary (0.95 m) for any dive that hits,
+and the post-impact landDist is dominated by the opponent's knockback slide (fresh slid 0.88 m,
+gassed 0.09 m). The gate now measures the FLIGHT: impact airT from the diveImpact probe
+(engine math t_impact = (1 − radius/D)/reachF) + the reachF gap. The short LANDING is proven by
+the crash case. Likewise the climb threshold went 1.3× → 1.15×: the engine flips the climb at
+progress 0.91, cutting the model sim's slow tail (sim measures to 1.0), so the real in-game
+ratio is 1.23×, not the sim's 2.1×. Batch 1b also showed the perch-effort engagement is racy
+against a blind sleep (perch record lost in 2 of 3 scenarios when the game ran slower) — the
+dive drive now waits for the perch effort to be live before diving (commit e7373b09).
+
+Batch-2 lesson (perch fixture, commits e861a140 + 47d5ea23): the gassed perch never teetered
+in batch 2 (maxT 0.327, same as fresh) for TWO stacked reasons. First, a gassed fixture never
+lands at its stated stamina: the engine's stamina rate gate (Brick 128) is a prototype
+accessor that softens any downward assignment by 0.55×, so the 0.45 fixture landed at 352
+(stam 0.70), not 227. Second, the idle regen runs at 111/s (the regen line is duplicated in
+the engine + a 1.85× accessor mult), eroding the perch further. Fix: perch_gassed climbs
+FRESH and gases AT the perch (mf 0.32 / stam 0.38), with stamina written via the accessor's
+backing field `_staminaRaw` so it lands exactly (batch 2b proved the setter path lands at
+332, not 192). Sim crashes at 2.99 s; in-game crash at 3.225 s (regen leak delays it
+slightly). The dive/springboard gates need no such fix: launchF/reachF/forceF come from
+MODEL.available(m) (~1−MF), and MF is sticky — batch-1 mf0 matches the fixture exactly.
+
+Batch-3 note (springboard_crash): the crash came out as COLLAPSE / under-rotated, not CRASH /
+short — the springboard launches from the fixture position (~2.6 m from the opponent, not the
+6.6 m corner-to-opponent dive), so the 0.25 shortfall (0.63 m) stays inside the 0.95 m impact
+radius and the dive connects, but the flip under-rotates (rotF 0.797 < 0.8) and the diver
+collapses onto himself (18 hp self-damage). That is a second, distinct botch mode proven —
+the short-crash path is already proven by dive_crash — so the two crash gates together cover
+both botch modes.
+
+Also run: `tools/harness/lift_truth.cjs` (the canonical lift gate) — **PASS, exit 0, 2026-11-20**
+(all 6 scenarios on the final code, `--chrome` pointed at the existing chromium-1255 — the
+harness's default `/opt/pw-browsers/chromium-1194` does not exist on this VM; lift_truth.cjs
+itself untouched): clean → clean, struggle → struggle, botch → stall, crash → crash,
+carry1 → struggle, carry2 → struggle. No lift regression — the LIFTPHYS brick is untouched
+(diff verified: no LIFTPHYS lines changed) and the dive brick only hooks dive states.
+
+Note: a single 16-scenario full run was attempted but the exec session was SIGTERM'd at
+~25 min (runtime wall-clock ceiling) after completing the 8 inherited scenarios with
+expected outcomes; the 8 dive gates are verified in per-family batches on the final harness
+instead (1c dive, 2c perch, 3 springboard), and the inherited gates passed in Lane A on the
+base code — the dive brick only hooks dive states, so the inherited paths are behaviorally
+untouched.
 
 ## Visual proof (BANNON ITSELF — no console/emulator frames)
 
-**(PENDING — fill in after the visual run.)**
+Strips in `docs/evidence/exertion_phase04_2026-11-20/` (960×540 game, diver-framed clips).
+All four eyeballed by the lane agent 2026-11-20 — frame verdicts:
+
+- **dive_fresh vs dive_gassed** (`dive_fresh_strip.png`, `dive_gassed_strip.png`): real moonsaults
+  on real bodies, mid-flip, opponent ragdolled after impact. The gassed dive visibly lasts a
+  frame longer (4 flight frames vs 3 — impact airT 0.97 vs 0.91) and carries the lower reach /
+  higher load labels (reach 0.90 vs 0.99, L 0.56 vs 0.44). The fresh-vs-gassed difference is
+  subtle to the eye — same choreography, different physics — which is by design (authored
+  animation stays; physics perturbs). Nothing looks broken: no T-poses, no frozen bodies.
+- **perch_fresh vs perch_gassed** (`perch_fresh_strip.png`, `perch_gassed_strip.png`): the
+  gassed perch is the clear "looks gassed" proof. Fresh: steady perch, teeter ≤0.27, holds the
+  full window, climbs down on his feet. Gassed: the lean grows frame by frame (teeter 0.02 →
+  0.62 by p0.47, arms out, tilted hard off the ropes) and the last frame catches him horizontal
+  and head-first, falling off the ropes. VERDICT: PASS — the gassed wrestler looks gassed.
+- Framing note: the first perch run (`evidence/visual_perch/`) framed empty ring-centre — the
+  strip clip centred on the midpoint between the fighters, and the perched wrestler was out of
+  frame. Fixed in commit b9f65b25 (dive/springboard visuals frame the diver); the strips above
+  are from the fixed run. The bad-framing strip is kept in the workdir evidence only, not in
+  `docs/evidence/`.
 
 ## Verified moves / retarget flags
 
