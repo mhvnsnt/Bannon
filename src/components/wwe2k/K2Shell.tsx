@@ -21,6 +21,7 @@ export interface K2ShellCounters {
 export function K2Shell({
     title,
     breadcrumb,
+    brandSuffix = 'Creations',
     wrestlerName,
     wrestlerInfo,
     prompts,
@@ -34,6 +35,10 @@ export function K2Shell({
     title: string;
     /** Path shown top-left after CREATIONS, e.g. "SUPERSTAR / ATTIRE". */
     breadcrumb?: string;
+    /** Second brand word after BANNON (default 'Creations'). Pass null for
+     *  screens that are not under Creations (main menu, options) — the
+     *  breadcrumb then follows BANNON directly. */
+    brandSuffix?: string | null;
     /** Wrestler name for the top-right card. */
     wrestlerName?: string;
     /** Small lines under the wrestler name (weight class, height/weight...). */
@@ -61,7 +66,7 @@ export function K2Shell({
             <div className="flex items-start justify-between px-6 pt-4 pb-1 shrink-0">
                 <div className="flex items-center gap-2 text-[11px] font-black tracking-[0.22em] uppercase">
                     <span style={{ color: K2_RED }}>Bannon</span>
-                    <span className="text-white/90">Creations</span>
+                    {brandSuffix && <span className="text-white/90">{brandSuffix}</span>}
                     {breadcrumb && (
                         <>
                             <span className="text-neutral-500 font-bold">/</span>
