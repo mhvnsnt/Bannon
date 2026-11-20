@@ -275,6 +275,19 @@ The Gore is the verified-move test case: it plays its AKI_SPEAR_P1 clip, takes t
 profile, and answers to fatigue exactly like the running spear. No retarget flag — the move
 looks right in the numbers; the visual pass below is the look-check.
 
+## lift_truth regression (no-regression gate), 2026-11-20
+
+Run: `lift_truth.cjs --no-shots --chrome <chromium-1255> --out dist/playtest/lift_truth_b`
+(all 6 scenarios, errors 0). Note: lift_truth's default chrome path is the stale
+`/opt/pw-browsers/chromium-1194` (doesn't exist on this box) — pass `--chrome` explicitly; the
+first attempt died at launch on it. Results, all matching expectations:
+- clean → clean (t 1.183, maxL 0.462); struggle → struggle (t 1.975, maxL 0.773);
+  botch → stall (maxL 1.079); crash → crash (maxTeeter 1.016);
+  carry1 → struggle (t 1.533); carry2 → struggle (t 1.933, mf0 0.067 carried over — slower
+  than carry1, the fatigue carry-over story intact).
+**No regression.** The LIFTPHYS brick was never touched; the only core edits in this lane are
+the watchdog exemption (player input, attack state only) and the EXERT brick's own strike branch.
+
 ## Verified moves / retarget flags
 
 The Gore is this lane's verified-move test case (coordinator). TBD — flag here if the retarget looks
