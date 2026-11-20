@@ -580,14 +580,17 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
         await sleep(800);
       } else if (S.drive === 'runmove'){
         // hold D until a genuine sprint (running + runCharge > 0.55 — the Brick 54 intent gate)
-        // AND in range (|x - vx| < 1.5), then real-key J: the v93 intercept swaps in the running
+        // AND in range (|x - vx| < 1.1), then real-key J: the v93 intercept swaps in the running
         // move. Keep D held through the tap — playerAttack reads the run state at press time.
         // The range condition is what makes the run-up REAL: at the default ±0.42 fixture the
-        // attacker was already in range after 0.13 s (runT 0.13, mf0 0.002 — batch 5), so the
-        // fixtures start at ax -2.2 and the run-up is ~0.6 s / ~1.4 m before the J fires.
+        // attacker was already in range after 0.13 s (runT 0.13, mf0 0.002 — batch 5). The ax -2.2
+        // fixture does NOT stick — the homeSpot drag pulls the attacker back to ~-1.54 before the
+        // run starts (batch 5b series: first attack sample x -1.05 after runDist 0.49) — so the
+        // range is what sets the run-up length: < 1.1 from -1.54 is ~0.86 m / ~0.32 s (mf0 ~0.005),
+        // and from -2.2 (if the drag ever doesn't fire) it is longer, never shorter.
         await key(page, 'd', true);
         try{
-          const okRun = await waitFor(async () => { const s = await readState(); return !!(s && !s.__err && s.running && (s.runCharge||0) > 0.55 && Math.abs(s.x - s.vx) < 1.5); }, 300000);
+          const okRun = await waitFor(async () => { const s = await readState(); return !!(s && !s.__err && s.running && (s.runCharge||0) > 0.55 && Math.abs(s.x - s.vx) < 1.1); }, 300000);
           report.scenarios[id] = Object.assign(report.scenarios[id] || {}, { runReady: okRun });
           await holdTap('j', 1200);
         } finally { await key(page, 'd', false); }
@@ -600,9 +603,11 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
         // for a REAL run-up (runT >= 0.3 s of game time, in range) — the first version waited only
         // for `running`, which is true on the first running frame, so _exertRunTot was null at
         // engage and the Gore carried no run-up at all (batch 5: runT/runDist null, mf0 0).
+        // Range is < 1.1, not 1.5: the gassed Gore fired at dist 1.37 in batch 5b and WHIFFED
+        // (hpDelta 0 — the lunge doesn't cover it), while the fresh one fired at 1.02 and hit.
         await key(page, 'd', true);
         try{
-          const okRun = await waitFor(async () => { const s = await readState(); return !!(s && !s.__err && s.running && (s.runT||0) >= 0.3 && Math.abs(s.x - s.vx) < 1.5); }, 300000);
+          const okRun = await waitFor(async () => { const s = await readState(); return !!(s && !s.__err && s.running && (s.runT||0) >= 0.3 && Math.abs(s.x - s.vx) < 1.1); }, 300000);
           report.scenarios[id] = Object.assign(report.scenarios[id] || {}, { runReady: okRun });
           const fired = await page.evaluate((mv) => { try{ const f = new Function('return fighters')()[0]; return f.startAttack(mv); }catch(e){ return String(e).slice(0,160); } }, GORE_MOVE);
           report.scenarios[id] = Object.assign(report.scenarios[id] || {}, { fired });
