@@ -12,6 +12,16 @@ corrected decode) and at the converted Bannon JSON:
   S3 G2-style spike check on the converted poses (same bar as the
      converter's gate_g2): no step >= 1.0 m, no out-and-back spike
      (two >0.25 m steps with cos < -0.5).
+  S4 posture gate (added 2026-11-20, after the harness frame check proved
+     S3 does NOT catch posture defects — a smooth torso fold is not a
+     spike): per key, fold = head below chest - 0.05 m, fly2 = both feet
+     >0.5 m while the pelvis is >0.85 m, hdlow = head <1.0 m while the
+     pelvis is >0.8 m. Reported for EVERY clip; the verdict applies ONLY
+     to standing-strike clips (STRIKE_CLIPS below), which must stay
+     upright — a strike whose torso folds for >25% of its keys, or whose
+     head drops low for >25% of its keys, FAILS. Throws, dives, falls
+     and receivers fold/fly LEGITIMATELY (control: shipped AKI_STUNNER_P1
+     folds 12/36 keys), so they are reported, never gated.
 Also prints a per-clip motion summary (pelvis min/max, biggest mover)
 so the handoff can say what each clip actually does.
 Usage: python3 verify_easymoves.py <BANK_DIR> <MANIFEST.json> <CLIPS_DIR>
@@ -26,6 +36,18 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import aki_to_bannon as aki  # noqa: E402  (read-only import; tool untouched)
+
+# Standing strikes of this batch: the clip must keep the body upright.
+# (Frame verdicts 655606d2: hook PASS, jab + uppercut BORDERLINE-ship,
+# the other 7 FAIL and are unwired. The gate flags Uppercut — fold 7/16,
+# hdlow 7/16 — a known borderline exception: the fold count is inflated
+# by the crouch and the contact reads; recorded in the handoff. Jab
+# escapes the gate — transient 2-key dip, below the 25% threshold.)
+STRIKE_CLIPS = {
+    "AKI_JAB", "AKI_STRAIGHT_PUNCH", "AKI_HOOK_PUNCH", "AKI_UPPERCUT",
+    "AKI_CLOTHESLINE_P1", "AKI_CLOTHESLINE_FROM_HELL_P1", "AKI_LARIAT_P1",
+    "AKI_BIG_BOOT", "AKI_RUNNING_KNEE_STRIKE_P1", "AKI_DOWNWARD_ELBOW",
+}
 
 
 def check_source(bank_dir, fid):
@@ -98,6 +120,32 @@ def check_json(path, nframes):
     return problems, worst_step, worst_at, (float(pelv.min()), float(pelv.max())), big, movers[big]
 
 
+def check_posture(keys):
+    """S4: fold/fly/hdlow counts over the clip's keys.
+
+    fold: head below chest - 0.05 m (torso pitched forward past horizontal-ish).
+    fly2: both feet >0.5 m while the pelvis is >0.85 m (airborne feet on a
+          standing body — a standing strike must not fly).
+    hdlow: head <1.0 m while the pelvis is >0.8 m (head near the floor on a
+          standing body).
+    Returns (fold, worst_fold, fly2, hdlow, nkeys).
+    """
+    fold = fly2 = hdlow = 0
+    worst_fold = 0.0
+    for k in keys:
+        p = k["pose"]
+        head_y, chest_y = p["head"][1], p["chest"][1]
+        if head_y < chest_y - 0.05:
+            fold += 1
+            worst_fold = max(worst_fold, chest_y - head_y)
+        pelv_y = p["pelvis"][1]
+        if p["ftL"][1] > 0.5 and p["ftR"][1] > 0.5 and pelv_y > 0.85:
+            fly2 += 1
+        if head_y < 1.0 and pelv_y > 0.8:
+            hdlow += 1
+    return fold, worst_fold, fly2, hdlow, len(keys)
+
+
 def main():
     bank_dir, manifest_path, clips_dir = sys.argv[1], sys.argv[2], sys.argv[3]
     manifest = json.load(open(manifest_path))
@@ -110,12 +158,22 @@ def main():
         worst, jumps = check_source(bank_dir, fid)
         probs, wstep, wat, prange, big, bigd = check_json(
             os.path.join(clips_dir, name + ".json"), nframes)
+        keys = json.load(open(os.path.join(clips_dir, name + ".json")))["keys"]
+        fold, worst_fold, fly2, hdlow, nkeys = check_posture(keys)
         verdict = "PASS"
         if jumps or probs:
             verdict = "FAIL"
             all_ok = False
+        # S4 gate: standing strikes only.
+        if name in STRIKE_CLIPS:
+            if fold / max(nkeys, 1) > 0.25 or hdlow / max(nkeys, 1) > 0.25:
+                verdict = "FAIL"
+                all_ok = False
+                probs.append(f"POSTURE: fold {fold}/{nkeys} worst {worst_fold:.2f}m, "
+                             f"hdlow {hdlow}/{nkeys} (standing strike must stay upright)")
         print(f"{name:34s} {worst[0]:8.1f}d {worst[1] or '':>12s} {wstep:10.3f}m "
-              f"{prange[0]:.2f}-{prange[1]:.2f}  {verdict}  big:{big} {bigd:.2f}m")
+              f"{prange[0]:.2f}-{prange[1]:.2f}  {verdict}  big:{big} {bigd:.2f}m "
+              f"posture: fold {fold}/{nkeys} fly2 {fly2} hdlow {hdlow}")
         for j in jumps:
             print(f"    SRC JUMP: {j}")
         for p in probs:

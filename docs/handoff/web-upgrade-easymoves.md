@@ -1,6 +1,6 @@
 # Handoff — EASY-MOVE RETARGET (web-upgrade-easymoves)
 
-**Lane:** easy-move retarget · **Date:** 2026-11-19 · **Branch:** `muse/web-upgrade-easymoves`
+**Lane:** easy-move retarget · **Date:** 2026-11-19/20 · **Branch:** `muse/web-upgrade-easymoves`
 (off `muse/web-upgrade` @ `bcda83cd`) · **PR:** https://github.com/mhvnsnt/Bannon/pull/156 (against `muse/web-upgrade`, opened 2026-11-20 by the successor lane)
 
 **Successor lane (2026-11-20):** the previous lane died of context overflow
@@ -13,6 +13,15 @@ and opened PR #156 (35 files, +1924/−90, no deletions; compare-verified).
 Local branch `edee1e4` and remote `fcd57124` differ ONLY in parent/timestamp
 — same 35 blobs, verified SHA-for-SHA.
 
+**UNBINDING (2026-11-20, this commit — sequenced after `655606d2`):** as
+pushed, PR #156 ships the folded clips for the 9 FAIL moves with their
+bindings live. This commit UNBINDS them — the 9 FAIL moves' map/brick/
+CAPTURES entries are removed, so the game never plays a folded clip — but
+**NO clip files are deleted**: all 20 clip JSONs stay in
+`assets/moves/clips/` as data (the v3 yaw-capable converter lane needs
+them). Everything below describes the UNBOUND shipping set unless it says
+"full batch".
+
 ## What was ordered
 
 Mars (2026-11-19 ~19:22): fill the gaps in the first batch of moves ordered
@@ -24,24 +33,39 @@ game move frame by frame, retarget the full body onto a real rigged model,
 play it back side-by-side with real game footage, and if it doesn't match —
 positions, timing, contact, sell — it's WRONG, fix the retarget, don't ship it.
 
-## What this delivers
+## What this delivers (UNBOUND set — frame verdicts `655606d2`)
 
-- **20 new No Mercy clips** retargeted with the physics lane's proven
-  `tools/aki/aki_to_bannon.py` (unmodified), all in `assets/moves/clips/` as
-  `AKI_*` (+ `__RECV` where the game has a victim clip).
-- **11 wrong mappings fixed** in `move_clip_map.json` (no move in this batch
-  plays "Climbing A Rope", AlternatingForearms, WRESTLING_SUPLEX or "Drop
-  Kick" any more) + **10 new map entries**.
-- **9 new library moves** (Clothesline, Clothesline from Hell, Lariat, Big
-  Boot, Fallaway Slam, Jab, Straight Punch, Hook Punch 01, Uppercut 01).
-- **29 combat-table punch entries** rewired to the four AKI punch clips
-  (the combat table is what fires when you press a button — without this the
-  punch clips would never play live).
-- **Engine bindings:** a new LARIAT grapple position, the FALLAWAY_SLAM
-  delivery binding, and 42 more AKI-EXACT PIN entries so variety rotation
-  can never substitute a different-looking move for these.
-- **Harness frames** of every new/changed move on real rigged GLB bodies
-  (BANNON vs VIPER) in Bannon itself — see "Harness captures" below.
+- **20 new No Mercy clips** retargeted with converter v2 (retarget-fix lane,
+  PR #152), all in `assets/moves/clips/` as `AKI_*` (+ `__RECV` where the
+  game has a victim clip). All 20 stay as DATA; 8 are WIRED (below) and 12
+  are unwired, waiting for the v3 converter.
+- **9 map entries** in `move_clip_map.json` (4 replaced + 5 new): Rebound
+  Powerbomb → PowerbombWhip, Diving Elbow Drop, Collar-and-Elbow +
+  Collar-and-Elbow Lockup → Tie Up, Comet Fallaway + Fallaway Slam →
+  Fallaway Slam, Hook Punch 01, Jab, Uppercut 01.
+- **4 new library moves** (Fallaway Slam, Hook Punch 01, Jab, Uppercut 01).
+  No library entries for Clothesline, Clothesline from Hell, Lariat, Big
+  Boot or Straight Punch — their clips failed the frame check.
+- **22 combat-table punch entries** rewired to the AKI punch clips (11 hook
+  + 6 jab + 5 uppercut). The combat table is what fires when you press a
+  button — without this the clips would never play live. Cross entries
+  keep their previous mappings (Straight Punch failed).
+- **Engine bindings:** the FALLAWAY_SLAM delivery binding (bind-only-if-empty,
+  same pattern as SPINEBUSTER) and 25 more AKI-EXACT PIN entries (22 combat
+  + Jab, Hook Punch 01, Uppercut 01) so variety rotation can never
+  substitute a different-looking move for these. NO LARIAT position — the
+  lariat clip failed the frame check.
+- **Harness frames** of every shipping move on real rigged GLB bodies
+  (BANNON vs VIPER) in Bannon itself — see "FRAME VERDICTS" + "Harness
+  captures" below.
+
+**Still wrong after this commit (BLOCKED on a yaw-capable converter, v3):**
+Lariat Takedown, Scorpio Lariat, Big Boot Toll, Running Big Boot, Running
+Knee Strike stay on "Climbing A Rope"; Roaring Elbow stays on
+AlternatingForearms; Grounded Elbow Drop stays on "Drop Kick". The Downward
+Elbow substitute for Roaring Elbow ALSO failed the frame check. These
+seven mappings are the v3 converter's first job — the evidence (frames +
+posture scan + phase tables) is in this handoff and in the staging dir.
 
 ## The AnimID hunt — all four missing moves FOUND
 
@@ -141,8 +165,8 @@ deltas) and at the converted JSON (integrity + G2-style spike check).
 Calibrated against 8 shipped known-good physics-lane clips (all max step
 ≤0.748m, zero spikes).
 
-**16/20 PASS. 4 borderline** — the harness frames decide them (see "Harness
-captures"):
+**V1 numbers (the first conversion, staging clips): 16/20 PASS, 4 borderline**
+— the harness frames decide them (see "FRAME VERDICTS"):
 
 | Clip | Verdict | Detail |
 |---|---|---|
@@ -151,53 +175,84 @@ captures"):
 | AKI_LARIAT_P1 | BORDERLINE | haL 1.105m + 2 spikes f19/f21 |
 | AKI_LARIAT_P1__RECV | BORDERLINE | haR 1.100m single step, no spike (fast flail) |
 
-**Root cause of the failures:** v1's fixed Z-hinges break on yaw-dominant
-motion. Spins and horizontal arm swings are yaw (rotation about vertical Y);
-the converter applies spine/neck/head/shoulder deltas about Z (pitch), so a
-spin folds the body forward. The harness frames (real rigged bodies, with the
-engine's Spring3 smoothing the 1-frame excursions) are the decider — a 1-frame
-spike the eye can't see at full speed is not a failed move, but a folded body
-is.
+**V2 numbers (the shipped clips): 13/20 PASS, 7 flagged** — see the v2 table
+in "Conversions" above. With the S4 posture gate added (below), the full
+20-clip v2 run scores 7 PASS + 13 FAIL: 8 posture flags (the 7 FAIL strikes
++ Uppercut, the known borderline exception) + 5 knee-spike/teleport flags
+(Clothesline `__RECV`, Elbow Drop, Fallaway P1, Flying Lariat, Lariat
+`__RECV`).
+
+**LESSON (2026-11-20): the S3 spike check does NOT catch posture defects** —
+a smooth torso fold is not a spike. Big Boot, Downward Elbow, Running Knee
+P1, Straight Punch and Uppercut all PASSED numerically (v1) but are broken
+visually. `verify_easymoves.py` now has an S4 POSTURE GATE (fold/fly2/hdlow
+counts; standing strikes fail if the torso folds for >25% of keys or the
+head drops low for >25% of keys). The gate catches 8 of the 9 broken strikes
+on the v1 batch — Jab escapes it (transient 2-key dip, 18%, below the
+threshold); the jab verdict is borderline-ship on the frames, not the gate.
+Throws, dives, falls and receivers are reported, never gated — they
+fold/fly legitimately (control: shipped AKI_STUNNER_P1 folds 12/36 keys).
+
+**Root cause of the failures:** the converter's fixed Z-hinges break on
+yaw-dominant motion. Spins and horizontal arm swings are yaw (rotation about
+vertical Y); the converter applies spine/neck/head/shoulder deltas about Z
+(pitch), so a spin folds the body forward. v2 does NOT fix this — v2's fixes
+are pelvis/legs only ("The hinges then rotate about the moved pivots exactly
+as before"). The fix is a yaw-capable converter (v3), owned by the
+physics/retarget-fix lanes. The harness frames (real rigged bodies, with the
+engine's Spring3 smoothing the 1-frame excursions) are the decider — a
+1-frame spike the eye can't see at full speed is not a failed move, but a
+folded body is.
 
 **REJECTED, NOT SHIPPED:**
 - Spinning Elbow (0x79d, file 0x3abf): stick renders show the body folded in
   half, head diving to the floor; head spike 0.58m + hand teleports 1.12/1.26m.
+  Re-tested with v2: STILL BROKEN (same signature, still folds mid-spin).
 - Back Elbow (0x81c, file 0x3b3e): 1.038m + 4 spikes — also yaw-broken.
-- Both are v1-converter limitations, not bad source data. A yaw-capable v2
-  converter is the fix; until then Roaring Elbow uses the Downward Elbow
-  substitute (labelled).
+- Downward Elbow Strike (0x827, file 0x3b49) — the Roaring Elbow
+  SUBSTITUTE: numerically clean and the stick render read as an elbow smash,
+  but the harness frames show the attacker backflipping through the air
+  f02–f05 (worst pitch 153°). Roaring Elbow stays on AlternatingForearms —
+  there is no working Roaring Elbow in this batch.
+- The other 9 FAIL clips (Clothesline P1, Clothesline from Hell P1, Lariat
+  P1, Lariat `__RECV`, Flying Lariat P1, Big Boot, Running Knee P1, Elbow
+  Drop P1, Straight Punch — see "FRAME VERDICTS") are the same yaw defect,
+  not bad source data.
 
-## Wiring
+## Wiring (UNBOUND set — re-run from the pre-wiring base `2bf2c80`)
 
 - `tools/aki/build_easymoves_wiring.py` — the wiring script (idempotent,
   `--check` mode). Own script, follows `build_aki_wiring.py`'s structure.
-  Re-running it reproduces all five files exactly.
-- `move_clip_map.json`: 11 replaced + 10 new (map 241→251, count 255→265).
-- `combat_clip_map.json`: 21 replaced + 8 new (map 119→127, mapped 118→126).
-- `bannon_move_library.json`: +9 moves (strikes 32→39, grapples 67→69) +
-  Lariat Takedown's pos moved SIDE_SLAM → LARIAT.
-- `fbx_move_map.json`: +15 catalog entries appended at the END (total
-  206→221), source-marked `aki` so the auto-mapper skips them in scoring.
+  Re-running it reproduces all five files exactly. The tables wire ONLY the
+  shipping set (frame verdicts `655606d2`); the NOT-wired moves are listed
+  in the script's comments.
+- `move_clip_map.json`: 4 replaced + 5 new (map 241→246, count 255→260).
+- `combat_clip_map.json`: 16 replaced + 6 new (map 119→125, mapped 118→124).
+- `bannon_move_library.json`: +4 moves (strikes 32→35, grapples 67→68).
+- `fbx_move_map.json`: +6 catalog entries appended at the END (total
+  206→212), source-marked `aki` so the auto-mapper skips them in scoring.
 - `clips_available.json`: regenerated, 1414→1434 (compact single-line format
   preserved — the first attempt rewrote it indented, 2,878 lines; fixed).
+  All 20 clips are listed: the bank lists DATA, not bindings — the 12
+  unwired clips are present for the v3 lane.
 - `tools/mocap/auto_map_moves.cjs` + `map_combat_moves.cjs`: own
   `EASY_OVERRIDES` tables (the physics lane's `AKI_OVERRIDES` untouched).
   Verified: auto-mapper regen reproduces `move_clip_map.json` with ZERO entry
-  diffs (count 265 = 265); combat overrides verified 29/29 against the
+  diffs (count 260 = 260); combat overrides verified 22/22 against the
   wiring script's output (a full combat regen needs `assets/mocap/*.fbx`,
   absent from a sparse checkout — same limitation the physics lane hit).
 - `tools/aki/bricks/BANNON_AKI_MOVES.js` (additive, physics lane's code
-  untouched): new LARIAT grapple position (borrows SIDE_SLAM's setup —
-  SIDE_SLAM also hosts Tilt-a-Whirl Slam and Lateral Collapse, so the lariat
-  clip gets its own position rather than hijacking theirs), FALLAWAY_SLAM
-  delivery binding (the position hosts exactly Comet Fallaway + Fallaway
-  Slam), 42 more AKI_PIN entries (29 combat punches + 13 library strikes),
-  `lariat` + `fallawayMocap` in `stats()`. Injected into both HTML files by
-  the physics lane's `inject_bricks.py` (61 lines each, brick only).
-- `tools/aki/inject_easymoves.py` — CAPTURES (15) + PAIRS (5) in both HTML
+  untouched): FALLAWAY_SLAM delivery binding (the position hosts exactly
+  Comet Fallaway + Fallaway Slam), 25 more AKI_PIN entries (22 combat punches
+  + Jab, Hook Punch 01, Uppercut 01), `fallawayMocap` in `stats()`. NO
+  LARIAT position (the lariat clip failed the frame check). Injected into
+  both HTML files by the physics lane's `inject_bricks.py`.
+- `tools/aki/inject_easymoves.py` — CAPTURES (6) + PAIRS (2) in both HTML
   files, following the physics injector's pattern (`inject_bricks.py` returns
   early on CAPTURES/PAIRS once the physics entries are present, so this lane
   has its own injector). Verified with `node --check` + grep in both files.
+  The two standalone `__RECV` clips (Clothesline, Running Knee) have no PAIRS
+  entry — their P1 doesn't ship.
 - `moveset_sources.json`: NO change needed — the four's `no_mercy` sets don't
   reference any of these moves; the 'Lariat'/'Jab' hits are Tekken sets.
 
@@ -207,7 +262,11 @@ resolver at attack time is the final authority, and its variety step would
 substitute a fitting capture for the exact one. The pin is what makes the AKI
 clip actually play for these moves. Grapples don't go through the resolver —
 they play the POSITION's mocap binding (`poseDeliver`), which is why the
-LARIAT position and the FALLAWAY_SLAM binding exist. Dives go through
+FALLAWAY_SLAM binding exists. (The full batch also built a LARIAT position;
+the unbinding removed it — the lariat clip failed the frame check. SIDE_SLAM
+also hosts Tilt-a-Whirl Slam and Lateral Collapse, so when the lariat clip is
+fixed the LARIAT position must come back as its own position rather than
+hijacking SIDE_SLAM.) Dives go through
 `poseDive`, which is fully procedural and never consults `.clip` — the Diving
 Elbow Drop wiring is data-level (map + CAPTURES/PAIRS) until a dive-clip
 player exists, same precedent as Frog Splash. The tie-up clip is the lockup
@@ -218,14 +277,22 @@ specific pos).
 ## Substitutes (labelled in the maps, never hidden)
 
 - Scorpio Lariat → Flying Lariat (No Mercy has no Scorpio Lariat; Flying
-  Lariat 0x89c is the game's running lariat).
-- Big Boot Toll → Big Boot (no 'Big Boot Toll' in No Mercy).
-- Running Big Boot → Big Boot (no separate running big boot in No Mercy; the
-  Big Boot clip is delivered on the run in Bannon).
+  Lariat 0x89c is the game's running lariat). **DOES NOT SHIP** — the
+  Flying Lariat clip failed the frame check (attacker inverted at contact);
+  Scorpio Lariat stays on "Climbing A Rope".
+- Big Boot Toll → Big Boot (no 'Big Boot Toll' in No Mercy). **DOES NOT
+  SHIP** — the Big Boot clip failed the frame check; Big Boot Toll stays on
+  "Climbing A Rope".
+- Running Big Boot → Big Boot (no separate running big boot in No Mercy).
+  **DOES NOT SHIP** — same broken clip; stays on "Climbing A Rope".
 - Roaring Elbow → Downward Elbow Strike (No Mercy's Spinning Elbow 0x79d
-  exists but v1 cannot retarget spins — see "REJECTED" above).
+  exists but the converter cannot retarget spins — see "REJECTED" above).
+  **DOES NOT SHIP** — the Downward Elbow substitute ALSO failed the frame
+  check (attacker backflips f02–f05); Roaring Elbow stays on
+  AlternatingForearms.
 - Rebound Powerbomb → PowerbombWhip (NOT an AKI mapping: the powerbomb family
   already has 14 real clips; the fix is the wrong "Climbing A Rope" map).
+  **SHIPS.**
 
 ## Harness captures
 
@@ -241,8 +308,20 @@ coordinator's clone — content matches HEAD, no git change — and re-run).
 Camera: the engine's own FREECAM harness hook (dist 3.6, 5.5 for running
 moves), framing the midpoint of the two bodies.
 
-Frames: `~/workspace/bannon-upgrade-easymoves-stage/frames/` (durable
-workspace paths, NOT /tmp).
+Frames: `~/workspace/bannon-upgrade-easymoves-stage/frames/` (the v2 set —
+the successor's Oracle-VM run 24, 93 frames) + contact sheets in `sheets/`
+(16 sheets, 3x2, labelled). `frames-v1/` holds the complete v1 set (93
+frames, run 23, this VM). `closeGame` archives finished frames out of
+`frames/` into `frames-vN/` — `frames/` itself is the working dir, not the
+archive. Durable workspace paths, NOT /tmp.
+
+Run 23 (2026-11-20 ~06:42 UTC, this VM, exit 0, "DONE shots=17 failed=0",
+~30 min) shot all 16 moves × 6 phases (3 for tie-up) = 93 V1 frames — the
+clips resolved at boot, before the v2 re-conversion landed mid-run. Matchup
+in all frames: BANNON (red/orange, left, x=-0.55) vs VIPER (dark brown top,
+pale blue-grey legs, right, x=+0.55). DIAG was clean throughout: springs
+track clips, worldJoint == springs, gameState fight, freecam on, GLBs
+ready, AI off, HP pinned.
 
 Capture lessons (runs 1–8, all fixed in the final script):
 - The default BANNON model is `BANNON_rigged.glb`, NOT the
@@ -439,6 +518,62 @@ commit on this branch, sequenced by the coordinator (another agent was
 already working on rebinding in the local workdir when these verdicts
 were written — see the successor-lane note at the top of this doc).
 
+### Verdict disagreement — FLAGGED to the coordinator (2026-11-20)
+
+The unbinding agent eyeballed the RUN 23 (v1) frames before these v2
+verdicts landed and reached different calls on 4 borderline moves:
+Elbow Drop SHIP ("leap → drop → land → rise reads"), Flying Lariat
+BORDERLINE-ship ("f04/f05 read as a flying attack"), Jab NOT SHIP
+("bent double at f02, ~67° torso pitch"), Uppercut NOT SHIP ("END pose
+f05 bent double, poisoning blends"). The v2 verdicts above say the
+opposite on all four (Elbow Drop FAIL — "attacker inverted at f01";
+Flying Lariat FAIL — "inverted at contact, legs over head"; Jab
+BORDERLINE-ship; Uppercut BORDERLINE-ship). All four are borderline
+judgment calls on frames that agree between v1 and v2 (the successor
+spot-checked clothesline-f01 v1 vs v2: identical). The coordinator
+directed the v2 verdicts above as the lane record, and the unbinding
+follows them. The disagreement is recorded here (not silently resolved)
+so the PR reviewer can re-judge the four moves from the frames:
+`frames/elbow-drop-f*.png`, `frames/flying-lariat-f*.png`,
+`frames/jab-f*.png`, `frames/uppercut-f*.png` (v2 set; sheets in
+`sheets/`), and the v1 set in `frames-v1/`.
+
+### Down-proof re-capture — Mechanism B fixed (2026-11-20, this VM)
+
+In run 23 the receiver's model NEVER showed a down pose — VIPER stood in
+every frame even when his springs held pelvis 0.19 flat. Mechanism: the
+driver sets state='down' every 50ms tick, but the engine's state machine
+advances down→getup→idle WITHIN one engine frame (dt ~1s under
+SwiftShader), and `poseGetup`'s targets pull the springs ~82% toward a
+standing rise before the render. In real play at 60fps this does not
+happen — a harness proof artifact only. The fix (page-only wrap of
+`Fighter.prototype.updateProcedural`: call the original, then re-apply
+`__CAP_APPLY` per fighter + state, after the state machine + spring step
+but before `applyMesh` renders) was tested in a minimal re-capture of the
+three RECV moves (fallaway-slam, clothesline, running-knee × 6 phases =
+18 frames, `capture_easymoves24.log` on this VM — NOTE: this log name
+collides with the successor's Oracle-VM run 24; this re-capture is the
+18-shot run, 07:06–07:10 UTC, all 18 shots landed, process SIGTERMed
+during closeGame archival after "DONE" printed — frames intact in
+`frames/`, sheets in `sheets-v2/`).
+
+Results (all 18 frames eyeballed via `sheets-v2/*.png`):
+- **Clothesline RECV DOWN-PROOF OBTAINED:** f04/f05 show VIPER down low /
+  kneeling on the mat (DIAG f05: pelvis 0.19, state down, model rootY
+  0.4 — was 0.82 in run 23). The wrap fix works.
+- **Fallaway Slam DOWN-PROOF OBTAINED:** f04/f05 show BOTH men down on the
+  mat (DIAG f05: both states down, roots 0.16/0.14). Confirms the PASS
+  verdict — clinch, lift, throw-back, both down reads throughout.
+- **Running Knee RECV stays upright BY CLIP DESIGN:** pelvis never drops
+  below 0.86 in the clip data (range 0.86–0.96), so no down-proof exists
+  to get — the clip is a standing sell. Confirms the successor's note
+  ("minimal sell visible"). The P1 is broken anyway, so the RECV stays
+  unwired data.
+- The re-capture overwrote 18 of the successor's v2 frames in `frames/`
+  (clothesline/fallaway/running-knee, mtime 07:06–07:10 vs the
+  successor's 07:00) with wrap-fixed versions of the same v2 clips —
+  the same moves, better down-rendering, not different data.
+
 <!-- END FRAME VERDICTS -->
 
 ## Footage comparison: PENDING for all moves
@@ -456,17 +591,23 @@ rigged bodies, verified by eye against what the move should look like.
 - Combat-table OVERHAND BOMB plays an elbow clip for an overhand cross —
   wrong, but the AKI Overhand Punch (0x55) wasn't converted in this batch;
   a future candidate, along with the standing Knee Strike (0x77) for SAG KNEE.
-- SPINNING BACKFIST / RIGHT RIP (combat table): unmapped, no AKI clip in
-  this batch (RIGHT RIP now maps to AKI_UPPERCUT; SPINNING BACKFIST is a
-  spin — v1 can't retarget it).
+- SPINNING BACKFIST (combat table): unmapped, no AKI clip in this batch
+  (a spin — the converter can't retarget it). RIGHT RIP now maps to
+  AKI_UPPERCUT (borderline-ship per the frame verdicts).
 
-## Files changed
+## Files changed (UNBINDING commit — on top of `655606d2`)
 
-- 20 new clips: `assets/moves/clips/AKI_*.json`
+- NO clip files added or deleted in this commit: all 20 clips stay in
+  `assets/moves/clips/` exactly as pushed in `fcd57124` (the 12 unwired
+  clips are data for the v3 lane).
 - `assets/moves/{move_clip_map,combat_clip_map,bannon_move_library,fbx_move_map,clips_available}.json`
-- `tools/aki/{build_easymoves_wiring,verify_easymoves,inject_easymoves}.py`,
-  `tools/aki/easymoves_manifest.json`, `tools/aki/bricks/BANNON_AKI_MOVES.js`
-- `tools/mocap/{auto_map_moves,map_combat_moves}.cjs`
+  (re-wired to the shipping set from the pre-wiring base `2bf2c80`)
+- `tools/aki/{build_easymoves_wiring,verify_easymoves,inject_easymoves}.py`
+  (wiring tables trimmed to the shipping set; verifier gains the S4
+  posture gate), `tools/aki/bricks/BANNON_AKI_MOVES.js` (FALLAWAY_SLAM
+  binding + 25-entry pin; no LARIAT position)
+- `tools/mocap/{auto_map_moves,map_combat_moves}.cjs` (trimmed
+  `EASY_OVERRIDES`)
 - `BANNON_v150.html`, `BANNON_v150.src.html` (brick + CAPTURES/PAIRS only)
 - This handoff: `docs/handoff/web-upgrade-easymoves.md`
 

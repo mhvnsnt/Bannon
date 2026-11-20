@@ -55812,23 +55812,17 @@ window.__deriveVariant = async function(key){
     MADE_PANTERA_battle_itself: { label:'Battle Itself (MADE)', kind:'strike' },
     MADE_PANTERA_honest_hold: { label:'Honest Hold (MADE)', kind:'strike' },
     MADE_PANTERA_tail_tip_lunge: { label:'Tail-Tip Lunge (MADE)', kind:'strike' },
-    // EASY-MOVE RETARGET (2026-11-19, easy-move lane). The four missing moves
-    // (clothesline, lariat, big boot, fallaway slam) + punch styles + the
-    // wrong-map fixes. Decoded No Mercy animation (W3c-corrected decode),
-    // converted by tools/aki/aki_to_bannon.py. Same rules as the workstream 3
-    // block above: NOT owner captures, no cover fraction.
-    AKI_CLOTHESLINE_P1: { label:'Clothesline (AKI)', kind:'strike' },
-    AKI_CLOTHESLINE_FROM_HELL_P1: { label:'Clothesline from Hell (AKI)', kind:'strike' },
-    AKI_LARIAT_P1: { label:'Lariat (AKI)', kind:'grapple' },
-    AKI_FLYING_LARIAT_P1: { label:'Flying Lariat (AKI)', kind:'strike' },
-    AKI_BIG_BOOT: { label:'Big Boot (AKI)', kind:'strike' },
+    // EASY-MOVE RETARGET (2026-11-19/20, easy-move lane). The shipping
+    // clips of the batch — frame verdicts 2026-11-20 (655606d2): 5 PASS +
+    // 2 BORDERLINE-ship. The 9 FAIL strikes are NOT wired: v2 does not fix
+    // their folds (the fold is in the clip data — converter yaw hinges),
+    // only a yaw-capable converter (v3) can. Decoded No Mercy animation
+    // (W3c-corrected decode), converted by the v2 converter (retarget-fix
+    // lane, PR #152). Same rules as the workstream 3 block above: NOT
+    // owner captures, no cover fraction.
     AKI_FALLAWAY_SLAM_P1: { label:'Fallaway Slam (AKI)', kind:'grapple' },
-    AKI_RUNNING_KNEE_STRIKE_P1: { label:'Running Knee Strike (AKI)', kind:'strike' },
     AKI_DIVING_ELBOW_P1: { label:'Diving Elbow Drop (AKI)', kind:'dive' },
-    AKI_DOWNWARD_ELBOW: { label:'Downward Elbow Strike (AKI)', kind:'strike' },
-    AKI_ELBOW_DROP_P1: { label:'Elbow Drop (AKI)', kind:'strike' },
     AKI_JAB: { label:'Jab (AKI)', kind:'strike' },
-    AKI_STRAIGHT_PUNCH: { label:'Straight Punch (AKI)', kind:'strike' },
     AKI_HOOK_PUNCH: { label:'Hook Punch (AKI)', kind:'strike' },
     AKI_UPPERCUT: { label:'Uppercut (AKI)', kind:'strike' },
     AKI_TIE_UP_P1: { label:'Tie Up (AKI)', kind:'grapple' }
@@ -55876,10 +55870,7 @@ window.__deriveVariant = async function(key){
     AKI_SPINEBUSTER_P1: 'AKI_SPINEBUSTER_P1__RECV',
     AKI_STUNNER_P1: 'AKI_STUNNER_P1__RECV',
     // Easy-move lane (2026-11-19) — same __RECV convention.
-    AKI_CLOTHESLINE_P1: 'AKI_CLOTHESLINE_P1__RECV',
-    AKI_LARIAT_P1: 'AKI_LARIAT_P1__RECV',
     AKI_FALLAWAY_SLAM_P1: 'AKI_FALLAWAY_SLAM_P1__RECV',
-    AKI_RUNNING_KNEE_STRIKE_P1: 'AKI_RUNNING_KNEE_STRIKE_P1__RECV',
     AKI_TIE_UP_P1: 'AKI_TIE_UP_P1__RECV'
   };
 
@@ -61383,13 +61374,14 @@ init();
 // combat-map AKI moves from being overridden by variety rotation or position
 // defaults. No on-screen text of any kind is added here.
 //
-// EASY-MOVE LANE (2026-11-19, same file, additive — workstream 3's code is
-// untouched): the LARIAT grapple position (borrowing SIDE_SLAM's setup —
-// SIDE_SLAM also hosts Tilt-a-Whirl Slam and Lateral Collapse, so the lariat
-// clip gets its own position rather than hijacking theirs), the FALLAWAY_SLAM
-// delivery binding, and 42 more AKI-EXACT PIN entries (the 29 combat-table
-// punch moves + the 13 library strikes). Keep in sync with
-// tools/aki/build_easymoves_wiring.py.
+// EASY-MOVE LANE (2026-11-20): the FALLAWAY_SLAM delivery binding (same
+// bind-only-if-empty pattern as SPINEBUSTER) + the punch-family pins. Only
+// the clips that PASSED the frame verdicts are pinned/bound (successor
+// lane, PR #156 commit 655606d2: 5 PASS + 2 BORDERLINE-ship). The 9 FAIL
+// strikes have no binding here — v2 does NOT fix their folds (the v1/v2
+// frames agree; the fold is in the clip data), so their positions bind
+// only when a YAW-CAPABLE converter (v3) lands fixed clips. See
+// docs/handoff/web-upgrade-easymoves.md.
 (function(){
   'use strict';
   if (typeof window === 'undefined') return;
@@ -61448,15 +61440,10 @@ init();
         G.SPINEBUSTER.mocap = { DELIVER:'AKI_SPINEBUSTER_P1',
           v:{ DELIVER:'AKI_SPINEBUSTER_P1__RECV' } };
       }
-      // LARIAT — easy-move lane (2026-11-19): the Strong Lariat takedown.
-      // Borrows SIDE_SLAM's side-on setup; its OWN position, because
-      // SIDE_SLAM also hosts Tilt-a-Whirl Slam and Lateral Collapse.
-      borrow('LARIAT', 'SIDE_SLAM', { label:'LARIAT', off:0.14, oppYaw:Math.PI/2,
-        delivery:'slam', basePow:106, lift0:-0.1, land:'side', liftDur:0.70,
-        clip:'AKI_LARIAT_P1', recv:'AKI_LARIAT_P1__RECV' });
-      // FALLAWAY_SLAM — easy-move lane (2026-11-19): the existing position,
-      // given its AKI delivery. Same bind-only-if-empty rule as SPINEBUSTER.
-      // The position hosts exactly Comet Fallaway + Fallaway Slam.
+      // FALLAWAY_SLAM (easy-move lane) — the existing position, given its
+      // AKI delivery. Same bind-only-if-empty rule as SPINEBUSTER. The
+      // position hosts exactly Comet Fallaway + Fallaway Slam, so binding
+      // it cannot misfire onto another move.
       if (G.FALLAWAY_SLAM && !G.FALLAWAY_SLAM.mocap){
         G.FALLAWAY_SLAM.mocap = { DELIVER:'AKI_FALLAWAY_SLAM_P1',
           v:{ DELIVER:'AKI_FALLAWAY_SLAM_P1__RECV' } };
@@ -61507,42 +61494,37 @@ init();
     'SENTON_SPLASH': 'AKI_SENTON_SPLASH_P1',
     'ROLLING_THUNDER': 'AKI_SENTON_SPLASH_P1',   // substitute, labelled in the maps
     'VAN_DAMINATOR': 'AKI_SPINNING_HEEL_KICK',   // substitute, labelled in the maps
-    // ── easy-move lane (2026-11-19): the punch styles + the library strikes.
-    // __resolveMoveClip never reads a library move's .clip (stamped from
-    // move_clip_map.json at load) — the resolver at attack time is the final
-    // authority, and its variety step would substitute a fitting capture for
-    // the exact one. Pin them all so the AKI clip is what plays.
-    // Combat-table jabs -> AKI_JAB (No Mercy Jab 0xB):
-    'FIRE_JAB': 'AKI_JAB', 'BODY_JAB': 'AKI_JAB', 'FLICKER_JAB': 'AKI_JAB',
-    'GINGA_JAB': 'AKI_JAB', 'DOUBLE_JAB': 'AKI_JAB', 'PISTON_JAB': 'AKI_JAB',
-    // Combat-table crosses -> AKI_STRAIGHT_PUNCH (No Mercy Straight Punch 0xD):
-    'LEO_CROSS': 'AKI_STRAIGHT_PUNCH', 'BODY_CROSS': 'AKI_STRAIGHT_PUNCH',
-    'CROSS_COUNTER': 'AKI_STRAIGHT_PUNCH', 'GINGA_CROSS': 'AKI_STRAIGHT_PUNCH',
-    'STRAIGHT_RIGHT': 'AKI_STRAIGHT_PUNCH', 'PALM_STRIKE': 'AKI_STRAIGHT_PUNCH',
-    'KNIFE_HAND': 'AKI_STRAIGHT_PUNCH',
-    // Combat-table hooks -> AKI_HOOK_PUNCH (No Mercy Hook Punch 01 0x4):
-    'SCORPIO_HOOK': 'AKI_HOOK_PUNCH', 'LEFT_HOOK': 'AKI_HOOK_PUNCH',
-    'GAZELLE_HOOK': 'AKI_HOOK_PUNCH', 'BODY_HOOK': 'AKI_HOOK_PUNCH',
-    'CHECK_HOOK': 'AKI_HOOK_PUNCH', 'SHOVEL_HOOK': 'AKI_HOOK_PUNCH',
-    'LIVER_SHOT': 'AKI_HOOK_PUNCH', 'RIGHT_HOOK': 'AKI_HOOK_PUNCH',
-    'RIGHT_BODY_HOOK': 'AKI_HOOK_PUNCH', 'LEAD_HOOK': 'AKI_HOOK_PUNCH',
+    // EASY-MOVE LANE (2026-11-20) — the shipping punch families (jab, hook,
+    // uppercut) + the shipping library strikes. Same rule as above: these
+    // moves have an EXACT authored AKI animation and variety rotation must
+    // not substitute a different-looking move for them. Jab/uppercut are
+    // BORDERLINE-ship per the frame verdicts (655606d2); the cross and the
+    // 9 FAIL strikes are NOT pinned — their clips failed the frame check.
+    'FIRE_JAB': 'AKI_JAB',
+    'BODY_JAB': 'AKI_JAB',
+    'FLICKER_JAB': 'AKI_JAB',
+    'GINGA_JAB': 'AKI_JAB',
+    'DOUBLE_JAB': 'AKI_JAB',
+    'PISTON_JAB': 'AKI_JAB',
+    'SCORPIO_HOOK': 'AKI_HOOK_PUNCH',
+    'LEFT_HOOK': 'AKI_HOOK_PUNCH',
+    'GAZELLE_HOOK': 'AKI_HOOK_PUNCH',
+    'BODY_HOOK': 'AKI_HOOK_PUNCH',
+    'CHECK_HOOK': 'AKI_HOOK_PUNCH',
+    'SHOVEL_HOOK': 'AKI_HOOK_PUNCH',
+    'LIVER_SHOT': 'AKI_HOOK_PUNCH',
+    'RIGHT_HOOK': 'AKI_HOOK_PUNCH',
+    'RIGHT_BODY_HOOK': 'AKI_HOOK_PUNCH',
+    'LEAD_HOOK': 'AKI_HOOK_PUNCH',
     'HAYMAKER': 'AKI_HOOK_PUNCH',
-    // Combat-table uppercuts -> AKI_UPPERCUT (No Mercy Uppercut 01 0x83B):
-    'RIGHT_RIP': 'AKI_UPPERCUT', 'LEAD_UPPERCUT': 'AKI_UPPERCUT',
-    'BODY_UPPERCUT': 'AKI_UPPERCUT', 'GAZELLE_UPPERCUT': 'AKI_UPPERCUT',
+    'RIGHT_RIP': 'AKI_UPPERCUT',
+    'LEAD_UPPERCUT': 'AKI_UPPERCUT',
+    'BODY_UPPERCUT': 'AKI_UPPERCUT',
+    'GAZELLE_UPPERCUT': 'AKI_UPPERCUT',
     'HELLHOOK_UPPERCUT': 'AKI_UPPERCUT',
-    // Library strikes (same clips, the library names):
-    'JAB': 'AKI_JAB', 'STRAIGHT_PUNCH': 'AKI_STRAIGHT_PUNCH',
-    'HOOK_PUNCH_01': 'AKI_HOOK_PUNCH', 'UPPERCUT_01': 'AKI_UPPERCUT',
-    'CLOTHESLINE': 'AKI_CLOTHESLINE_P1',
-    'CLOTHESLINE_FROM_HELL': 'AKI_CLOTHESLINE_FROM_HELL_P1',
-    'BIG_BOOT': 'AKI_BIG_BOOT',
-    'RUNNING_KNEE_STRIKE': 'AKI_RUNNING_KNEE_STRIKE_P1',
-    'GROUNDED_ELBOW_DROP': 'AKI_ELBOW_DROP_P1',
-    'ROARING_ELBOW': 'AKI_DOWNWARD_ELBOW',   // substitute, labelled in the maps
-    'BIG_BOOT_TOLL': 'AKI_BIG_BOOT',         // substitute, labelled in the maps
-    'RUNNING_BIG_BOOT': 'AKI_BIG_BOOT',      // substitute, labelled in the maps
-    'SCORPIO_LARIAT': 'AKI_FLYING_LARIAT_P1' // substitute, labelled in the maps
+    'JAB': 'AKI_JAB',
+    'HOOK_PUNCH_01': 'AKI_HOOK_PUNCH',
+    'UPPERCUT_01': 'AKI_UPPERCUT'
   };
   var _pinCount = 0;
   function _normName(n){ return String(n || '').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, ''); }
@@ -61583,7 +61565,6 @@ init();
                germanPin: !!G.GERMAN_PIN, angleSlam: !!G.ANGLE_SLAM,
                rollingGermans: !!G.ROLLING_GERMANS,
                spinebusterMocap: !!(G.SPINEBUSTER && G.SPINEBUSTER.mocap),
-               lariat: !!G.LARIAT,
                fallawayMocap: !!(G.FALLAWAY_SLAM && G.FALLAWAY_SLAM.mocap),
                frogSplash: !!(typeof DIVE_TYPES !== 'undefined' && DIVE_TYPES.FROG_SPLASH),
                resolverPinned: !!(window.__resolveMoveClip && window.__resolveMoveClip.__akiPinned),

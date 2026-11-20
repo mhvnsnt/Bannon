@@ -5,25 +5,44 @@ Easy-move lane (2026-11-19), off workstream 3's AKI retarget. Idempotent:
 re-running produces the same files (overrides replace, library additions
 check by name, catalog additions check by clip name).
 
+FRAME VERDICTS (2026-11-20, 93 v2 harness frames eyeballed — successor
+lane, PR #156 commit 655606d2; see docs/handoff/web-upgrade-easymoves.md):
+5 PASS (Fallaway Slam, Diving Elbow, Hook Punch, Tie Up, Rebound
+Powerbomb), 2 BORDERLINE-ship (Jab, Uppercut), 9 FAIL (Clothesline,
+Clothesline from Hell, Lariat, Flying Lariat, Big Boot, Running Knee,
+Downward Elbow, Elbow Drop, Straight Punch). v2 does NOT fix the folds —
+the v1 and v2 frames agree (spot-checked clothesline-f01: identical
+horizontal attacker); the fold is in the clip data (the converter's fixed
+Z-hinges read torso yaw as forward pitch), and v2's fixes (pelvis ride,
+leg IK) do not touch the hinges. The fix is a YAW-CAPABLE converter (v3,
+separate lane). The 9 FAIL moves are UNBOUND here (their maps/brick/
+CAPTURES entries are NOT wired) but their clip JSONs STAY in
+assets/moves/clips/ as data — the v3 lane needs them. NOT WIRED:
+AKI_CLOTHESLINE_P1, AKI_CLOTHESLINE_FROM_HELL_P1, AKI_LARIAT_P1,
+AKI_LARIAT_P1__RECV, AKI_FLYING_LARIAT_P1, AKI_BIG_BOOT,
+AKI_RUNNING_KNEE_STRIKE_P1, AKI_DOWNWARD_ELBOW, AKI_ELBOW_DROP_P1,
+AKI_STRAIGHT_PUNCH. The two standalone __RECV clips (Clothesline,
+Running Knee) also stay as data, unwired — their P1 clips failed, so
+there is no PAIRS entry until a fixed P1 lands.
+
 WHAT IT DOES (all under assets/moves/):
-  1. combat_clip_map.json — 29 punch-family entries (the combat table's
-     jab/cross/hook/uppercut moves, which fire when you press a button) ->
-     the four AKI punch clips. These are consulted by
-     BANNON_COMBAT_MOCAP.__combatClipFor when a strike fires. Every replaced
-     entry was wrong by Mars's standard: jabs playing AlternatingForearms
-     (forearms), crosses playing Combo Punch (a combo, not a single punch),
-     hooks and uppercuts playing ILLEGAL_ELBOW_PUNCH (an elbow!).
-  2. move_clip_map.json — 11 replacements of bad auto-maps (7 moves on
-     "Climbing A Rope", Roaring Elbow on AlternatingForearms, Collar-and-
-     Elbow + Comet Fallaway on WRESTLING_SUPLEX, Grounded Elbow Drop on
-     "Drop Kick") + 10 new entries (the four missing moves, the punch
-     styles, Clothesline from Hell, Collar-and-Elbow Lockup).
-  3. bannon_move_library.json — 9 new moves (Clothesline, Clothesline from
-     Hell, Lariat, Big Boot, Fallaway Slam, Jab, Straight Punch, Hook Punch
-     01, Uppercut 01). Pulled moves keep their ORIGINAL No Mercy names
-     (Mars, 2026-11-19): Straight Punch IS the cross, Hook Punch 01 the
-     hook, Uppercut 01 the uppercut — the descs say so.
-  4. fbx_move_map.json — 15 catalog entries appended at the END (the P1 /
+  1. combat_clip_map.json — 22 punch-family entries (11 hook + 6 jab +
+     5 uppercut) -> the AKI punch clips. The combat table's punch moves
+     fire when you press a button — without this the clips would never
+     play live. Every replaced entry was wrong by Mars's standard: jabs
+     playing ALTERNATINGFOREARMS, hooks playing ILLEGAL_ELBOW_PUNCH (an
+     elbow!). Cross entries are NOT wired — the Straight Punch clip
+     failed the frame check (folds double at recovery).
+  2. move_clip_map.json — 4 replacements of bad auto-maps (Rebound
+     Powerbomb, Diving Elbow Drop, Collar-and-Elbow, Comet Fallaway — off
+     "Climbing A Rope", WRESTLING_SUPLEX or "Drop Kick") + 5 new entries
+     (Collar-and-Elbow Lockup, Fallaway Slam, Hook Punch 01, Jab,
+     Uppercut 01).
+  3. bannon_move_library.json — 4 new moves (Fallaway Slam, Hook Punch
+     01, Jab, Uppercut 01). Pulled moves keep their ORIGINAL No Mercy
+     names (Mars, 2026-11-19): Hook Punch 01 IS the hook, Uppercut 01 IS
+     the uppercut — the descs say so.
+  4. fbx_move_map.json — 6 catalog entries appended at the END (the P1 /
      single clips), each with source: "aki". Appended at the end so the
      moveset editor's position defaults (first clip per position wins) are
      UNCHANGED. The `source` flag makes tools/mocap/auto_map_moves.cjs skip
@@ -31,17 +50,14 @@ WHAT IT DOES (all under assets/moves/):
      token scoring), so a regen never re-maps other moves onto AKI clips.
   5. clips_available.json — regenerated from the clips dir (names = sorted
      on-disk basenames, keys = sorted uppercased names, count = len(names)).
+     All 20 converted clips are listed — the bank lists data, not bindings.
 
-SUBSTITUTES (labelled, never hidden): No Mercy has no Scorpio Lariat
-(Flying Lariat is the running lariat), no Big Boot Toll / Running Big Boot
-(the one Big Boot clip, delivered on the run), and no spinning elbow the v1
-converter can retarget (Spinning Elbow 0x79d decodes but the rotation-only
-FK reads its yaw as pitch and folds the body to the floor — verified by
-stick render; Downward Elbow Strike is the closest pitch-dominant elbow
-smash until a yaw-capable converter exists). Rebound Powerbomb is NOT an
-AKI mapping: the powerbomb family already has 14 real clips, so it points
+SUBSTITUTES (labelled, never hidden): Rebound Powerbomb is NOT an AKI
+mapping: the powerbomb family already has 14 real clips, so it points
 at PowerbombWhip (the same clip the Powerbomb entry uses) with no exact
 flag — the fix is the wrong "Climbing A Rope" map, not a new retarget.
+Scorpio Lariat's substitute (Flying Lariat) FAILED the frame check
+(attacker inverted at contact), so Scorpio Lariat stays unbound.
 
 NOT in the catalog (deliberately): __RECV clips (never equippable actions),
 AKI_STANCE-style control clips (none in this batch).
@@ -72,22 +88,18 @@ def _c(clip, limb, traj):
 
 
 COMBAT_OVERRIDES = {
-    # JAB -> AKI_JAB (No Mercy Jab, AnimID 0xB)
+    # JAB -> AKI_JAB (No Mercy Jab, AnimID 0xB). BORDERLINE-ship per the
+    # frame verdicts: the lunging jab reads, deep forward lean (peak 76°)
+    # but no inversion, no airborne. The S4 posture gate does NOT flag it
+    # (fold 2/11 — a transient 2-key dip, below the 25% threshold).
     "FIRE JAB": _c("AKI_JAB", "LEFT JAB", "STRAIGHT"),
     "BODY JAB": _c("AKI_JAB", "LEFT JAB", "STRAIGHT"),
     "FLICKER JAB": _c("AKI_JAB", "LEFT JAB", "STRAIGHT"),
     "GINGA JAB": _c("AKI_JAB", "LEFT JAB", "STRAIGHT"),
     "DOUBLE JAB": _c("AKI_JAB", "LEFT JAB", "STRAIGHT"),
     "PISTON JAB": _c("AKI_JAB", "LEFT JAB", "STRAIGHT"),
-    # CROSS -> AKI_STRAIGHT_PUNCH (No Mercy Straight Punch, AnimID 0xD)
-    "LEO CROSS": _c("AKI_STRAIGHT_PUNCH", "RIGHT CROSS", "STRAIGHT"),
-    "BODY CROSS": _c("AKI_STRAIGHT_PUNCH", "RIGHT CROSS", "STRAIGHT"),
-    "CROSS COUNTER": _c("AKI_STRAIGHT_PUNCH", "RIGHT CROSS", "STRAIGHT"),
-    "GINGA CROSS": _c("AKI_STRAIGHT_PUNCH", "RIGHT CROSS", "STRAIGHT"),
-    "STRAIGHT RIGHT": _c("AKI_STRAIGHT_PUNCH", "RIGHT CROSS", "STRAIGHT"),
-    "PALM STRIKE": _c("AKI_STRAIGHT_PUNCH", "RIGHT CROSS", "STRAIGHT"),
-    "KNIFE HAND": _c("AKI_STRAIGHT_PUNCH", "RIGHT CROSS", "STRAIGHT"),
-    # HOOK -> AKI_HOOK_PUNCH (No Mercy Hook Punch 01, AnimID 0x4)
+    # HOOK -> AKI_HOOK_PUNCH (No Mercy Hook Punch 01, AnimID 0x4).
+    # The cleanest punch in the batch (fold 1/14).
     "SCORPIO HOOK": _c("AKI_HOOK_PUNCH", "LEFT HOOK", "HOOK"),
     "LEFT HOOK": _c("AKI_HOOK_PUNCH", "LEFT HOOK", "HOOK"),
     "GAZELLE HOOK": _c("AKI_HOOK_PUNCH", "LEFT HOOK", "HOOK"),
@@ -99,13 +111,21 @@ COMBAT_OVERRIDES = {
     "RIGHT BODY HOOK": _c("AKI_HOOK_PUNCH", "RIGHT CROSS", "HOOK"),
     "LEAD HOOK": _c("AKI_HOOK_PUNCH", "RIGHT CROSS", "HOOK"),
     "HAYMAKER": _c("AKI_HOOK_PUNCH", "RIGHT CROSS", "HOOK"),
-    # UPPERCUT -> AKI_UPPERCUT (No Mercy Uppercut 01, AnimID 0x83B)
+    # UPPERCUT -> AKI_UPPERCUT (No Mercy Uppercut 01, AnimID 0x83B).
+    # BORDERLINE-ship per the frame verdicts: crouch -> rise -> punch-up
+    # reads at contact; the fold count (7/16) is inflated by the crouch.
+    # NOTE: the S4 posture gate DOES flag this clip (fold 44%, hdlow 44%)
+    # — a known borderline exception, recorded in the handoff. The frames
+    # are the decider and the lane verdict is borderline-ship.
     "RIGHT RIP": _c("AKI_UPPERCUT", "RIGHT UPPERCUT", "UPPERCUT"),
     "LEAD UPPERCUT": _c("AKI_UPPERCUT", "LEFT UPPERCUT", "UPPERCUT"),
     "BODY UPPERCUT": _c("AKI_UPPERCUT", "RIGHT UPPERCUT", "UPPERCUT"),
     "GAZELLE UPPERCUT": _c("AKI_UPPERCUT", "LEFT UPPERCUT", "UPPERCUT"),
     "HELLHOOK UPPERCUT": _c("AKI_UPPERCUT", "RIGHT UPPERCUT", "HOOK"),
 }
+# NOT wired: CROSS entries (Straight Punch clip failed the frame check —
+# folds double at recovery f04). They keep their previous mappings until
+# a yaw-capable converter (v3) lands.
 
 # ── move_clip_map.json: library-move path (BANNON_MOVE_LIBRARY) ──────────────
 # engine values match the fbx_move_map.json engine for the same clip.
@@ -115,38 +135,9 @@ MOVE_OVERRIDES = {
     # Same clip + engine + score as the Powerbomb entry; no exact flag.
     "Rebound Powerbomb": {"clip": "PowerbombWhip", "engine": "POWERBOMB",
                           "score": 17},
-    "Lariat Takedown": {"clip": "AKI_LARIAT_P1", "engine": "LARIAT",
-                        "score": 99, "exact": True},
-    "Scorpio Lariat": {"clip": "AKI_FLYING_LARIAT_P1", "engine": "STRIKE_RUN",
-                       "score": 99, "exact": True, "substitute": True,
-                       "note": "No Mercy has no Scorpio Lariat — Flying "
-                               "Lariat (0x89C) is the game's running "
-                               "lariat, the closest match for 2 Cold "
-                               "Scorpio's running lariat."},
-    "Big Boot Toll": {"clip": "AKI_BIG_BOOT", "engine": "STRIKE_KICK",
-                      "score": 99, "exact": True, "substitute": True,
-                      "note": "No Mercy has no 'Big Boot Toll' — Big Boot "
-                              "(0x7A3) is the game's only big boot."},
-    "Running Big Boot": {"clip": "AKI_BIG_BOOT", "engine": "STRIKE_KICK",
-                         "score": 99, "exact": True, "substitute": True,
-                         "note": "No Mercy has no separate running big "
-                                 "boot — the Big Boot clip (0x7A3) is "
-                                 "delivered on the run in Bannon."},
-    "Running Knee Strike": {"clip": "AKI_RUNNING_KNEE_STRIKE_P1",
-                            "engine": "STRIKE_RUN", "score": 99,
-                            "exact": True},
     "Diving Elbow Drop": {"clip": "AKI_DIVING_ELBOW_P1",
                           "engine": "DIVING_ELBOW", "score": 99,
                           "exact": True},
-    "Roaring Elbow": {"clip": "AKI_DOWNWARD_ELBOW", "engine": "STRIKE_PUNCH",
-                      "score": 99, "exact": True, "substitute": True,
-                      "note": "No Mercy's Spinning Elbow (0x79D) exists "
-                              "but the v1 rotation-only converter cannot "
-                              "retarget spins (yaw reads as pitch — the "
-                              "body folds to the floor, verified by stick "
-                              "render). Downward Elbow Strike (0x827) is "
-                              "the closest pitch-dominant elbow smash "
-                              "until a yaw-capable converter exists."},
     "Collar-and-Elbow": {"clip": "AKI_TIE_UP_P1", "engine": "STANDARD",
                          "score": 99, "exact": True,
                          "note": "No Mercy has no collar-and-elbow clip "
@@ -162,82 +153,51 @@ MOVE_OVERRIDES = {
                                         "never maps the positions "
                                         "section, so this entry is "
                                         "hand-wired)."},
-    "Grounded Elbow Drop": {"clip": "AKI_ELBOW_DROP_P1",
-                            "engine": "STRIKE_PUNCH", "score": 99,
-                            "exact": True},
     "Comet Fallaway": {"clip": "AKI_FALLAWAY_SLAM_P1",
                        "engine": "FALLAWAY_SLAM", "score": 99, "exact": True},
     # --- new moves ---
-    "Clothesline": {"clip": "AKI_CLOTHESLINE_P1", "engine": "STRIKE_PUNCH",
-                    "score": 99, "exact": True},
-    "Clothesline from Hell": {"clip": "AKI_CLOTHESLINE_FROM_HELL_P1",
-                              "engine": "STRIKE_RUN", "score": 99,
-                              "exact": True},
-    "Lariat": {"clip": "AKI_LARIAT_P1", "engine": "LARIAT",
-               "score": 99, "exact": True},
-    "Big Boot": {"clip": "AKI_BIG_BOOT", "engine": "STRIKE_KICK",
-                 "score": 99, "exact": True},
     "Fallaway Slam": {"clip": "AKI_FALLAWAY_SLAM_P1",
                       "engine": "FALLAWAY_SLAM", "score": 99, "exact": True},
-    "Jab": {"clip": "AKI_JAB", "engine": "STRIKE_PUNCH",
-            "score": 99, "exact": True},
-    "Straight Punch": {"clip": "AKI_STRAIGHT_PUNCH",
-                       "engine": "STRIKE_PUNCH", "score": 99, "exact": True},
     "Hook Punch 01": {"clip": "AKI_HOOK_PUNCH", "engine": "STRIKE_PUNCH",
                       "score": 99, "exact": True},
+    "Jab": {"clip": "AKI_JAB", "engine": "STRIKE_PUNCH",
+            "score": 99, "exact": True},
     "Uppercut 01": {"clip": "AKI_UPPERCUT", "engine": "STRIKE_PUNCH",
                     "score": 99, "exact": True},
 }
+# NOT wired (clips failed the frame check — see the header note):
+# Lariat Takedown, Scorpio Lariat, Big Boot Toll, Running Big Boot,
+# Running Knee Strike, Roaring Elbow, Grounded Elbow Drop (keep their
+# previous mappings), Clothesline, Clothesline from Hell, Lariat,
+# Big Boot, Straight Punch (no library entry until their clips pass a
+# yaw-capable converter).
 
 # ── bannon_move_library.json: existing-move position fix ──────────────────────
-# Lariat Takedown moves from SIDE_SLAM to the new LARIAT position (bound in
-# tools/aki/bricks/BANNON_AKI_MOVES.js, borrowing SIDE_SLAM's setup). SIDE_SLAM
-# also hosts Lateral Collapse, Tilt-a-Whirl Slam and Running Powerslam —
-# binding the lariat clip to SIDE_SLAM itself would make a tilt-a-whirl play
-# a lariat. The LARIAT position exists so only lariats play the lariat clip.
-LIBRARY_POS_FIXES = {"Lariat Takedown": "LARIAT", "Lariat": "LARIAT"}
+# No position fixes in the shipping set. (The LARIAT position was built for
+# the Lariat move, whose clip failed the frame check — the position and its
+# brick binding ship with a fixed clip from a yaw-capable converter (v3),
+# not before. v2 does NOT fix the folds.)
+LIBRARY_POS_FIXES = {}
 
 # ── bannon_move_library.json ──────────────────────────────────────────────────
 NEW_MOVES = {
     "strikes": [
-        {"name": "Clothesline", "from": "STANDING_FRONT",
-         "style": ["brawler", "powerhouse"], "power": 58, "kind": "strike",
-         "desc": "standing clothesline — arm across the throat, opponent "
-                 "goes down on his back. AKI clip from No Mercy "
-                 "(Standing Clothesline 0x123 + victim)."},
-        {"name": "Clothesline from Hell", "from": "ROPE_REBOUND",
-         "style": ["brawler", "powerhouse"], "power": 72, "kind": "strike",
-         "desc": "running clothesline, full speed off the ropes. AKI clip "
-                 "from No Mercy (Clothesline from Hell 0x847, P1-only — "
-                 "running attacks have no dedicated victim clip in the "
-                 "game; the receiver plays the generic reaction)."},
-        {"name": "Big Boot", "from": "STANDING_FRONT",
-         "style": ["powerhouse", "brawler"], "power": 64, "kind": "strike",
-         "desc": "big boot to the face. AKI clip from No Mercy (Big Boot "
-                 "0x7A3, single clip — no victim clip in the game)."},
         {"name": "Jab", "from": "STANDING_FRONT",
          "style": ["striker", "brawler"], "power": 28, "kind": "strike",
-         "desc": "quick lead jab. AKI clip from No Mercy (Jab 0xB)."},
-        {"name": "Straight Punch", "from": "STANDING_FRONT",
-         "style": ["striker", "brawler"], "power": 42, "kind": "strike",
-         "desc": "the cross — straight rear-hand punch. AKI clip from No "
-                 "Mercy (Straight Punch 0xD)."},
+         "desc": "the jab — quick straight lead punch. AKI clip from No "
+                 "Mercy (Jab 0xB). BORDERLINE-ship per the frame verdicts "
+                 "(deep lean, no inversion)."},
         {"name": "Hook Punch 01", "from": "STANDING_FRONT",
          "style": ["striker", "brawler"], "power": 48, "kind": "strike",
          "desc": "the hook — looping punch around the guard. AKI clip "
                  "from No Mercy (Hook Punch 01 0x4)."},
         {"name": "Uppercut 01", "from": "STANDING_FRONT",
          "style": ["striker", "brawler"], "power": 52, "kind": "strike",
-         "desc": "the uppercut — rising punch under the chin. AKI clip "
-                 "from No Mercy (Uppercut 01 0x83B)."},
+         "desc": "the uppercut — rising punch from a crouch. AKI clip "
+                 "from No Mercy (Uppercut 01 0x83B). BORDERLINE-ship per "
+                 "the frame verdicts (contact reads; recovery stumbles)."},
     ],
     "grapples": [
-        {"name": "Lariat", "pos": "LARIAT", "mode": "front",
-         "from": "STANDING_FRONT", "style": ["brawler", "powerhouse"],
-         "deliver": "slam", "power": 70,
-         "desc": "lariat takedown — the arm clothesline as a front "
-                 "grapple. AKI clip from No Mercy (Strong Lariat 0x45F + "
-                 "victim)."},
         {"name": "Fallaway Slam", "pos": "FALLAWAY_SLAM", "mode": "front",
          "from": "STANDING_FRONT", "style": ["powerhouse"],
          "deliver": "toss", "power": 70,
@@ -253,29 +213,11 @@ NEW_MOVES = {
 # key the clip drives; STANDARD is the grapple-entry position the tie-up
 # clip drives.
 CATALOG = [
-    ("AKI_CLOTHESLINE_P1", "strike", "STANDING_FRONT", "STRIKE_PUNCH",
-     ["brawler", "powerhouse"], "aki"),
-    ("AKI_CLOTHESLINE_FROM_HELL_P1", "strike", "RUNNING", "STRIKE_RUN",
-     ["brawler", "powerhouse"], "aki"),
-    ("AKI_LARIAT_P1", "grapple", "STANDING_FRONT", "LARIAT",
-     ["brawler", "powerhouse"], "aki"),
-    ("AKI_FLYING_LARIAT_P1", "strike", "RUNNING", "STRIKE_RUN",
-     ["brawler", "powerhouse"], "aki"),
-    ("AKI_BIG_BOOT", "strike", "STANDING_FRONT", "STRIKE_KICK",
-     ["powerhouse", "brawler"], "aki"),
     ("AKI_FALLAWAY_SLAM_P1", "grapple", "STANDING_FRONT", "FALLAWAY_SLAM",
      ["powerhouse"], "aki"),
-    ("AKI_RUNNING_KNEE_STRIKE_P1", "strike", "RUNNING", "STRIKE_RUN",
-     ["striker", "mma"], "aki"),
     ("AKI_DIVING_ELBOW_P1", "dive", "TURNBUCKLE_TOP", "DIVING_ELBOW",
      ["highFlyer"], "aki"),
-    ("AKI_DOWNWARD_ELBOW", "strike", "STANDING_FRONT", "STRIKE_PUNCH",
-     ["striker", "mma"], "aki"),
-    ("AKI_ELBOW_DROP_P1", "strike", "GROUNDED_HEAD", "STRIKE_PUNCH",
-     ["brawler", "oldSchool"], "aki"),
     ("AKI_JAB", "strike", "STANDING_FRONT", "STRIKE_PUNCH",
-     ["striker", "brawler"], "aki"),
-    ("AKI_STRAIGHT_PUNCH", "strike", "STANDING_FRONT", "STRIKE_PUNCH",
      ["striker", "brawler"], "aki"),
     ("AKI_HOOK_PUNCH", "strike", "STANDING_FRONT", "STRIKE_PUNCH",
      ["striker", "brawler"], "aki"),
@@ -382,9 +324,9 @@ def main(check=False):
     fbx["counts"] = counts
     note = fbx.get("_note", "")
     if "Easy-move" not in note:
-        fbx["_note"] = note + (" 2026-11-19: easy-move AKI clips appended "
+        fbx["_note"] = note + (" 2026-11-20: easy-move AKI clips appended "
                               "(tools/aki/build_easymoves_wiring.py) — "
-                              "15 P1 clips, source-marked, appended at the "
+                              "6 P1 clips, source-marked, appended at the "
                               "end so position defaults are unchanged.")
     log.append(f"fbx_move_map.json: +{appended} catalog entries, "
                f"{updated} updated (total {len(fbx['clips'])})")

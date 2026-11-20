@@ -9,11 +9,18 @@ present, so this lane has its own injector for its own entries. The brick
 itself (BANNON_AKI_MOVES.js) is still injected by inject_bricks.py.
 
 WHAT IT DOES (in both files):
-  1. CAPTURES (inside the BANNON_OWNER_MOVES brick): 15 entries — the P1 /
-     single clips of this batch. __RECV clips are NOT CAPTURES entries
-     (they are never equippable actions; they ride in PAIRS).
-  2. PAIRS: 5 entries — the clips with a receiver (Clothesline, Lariat,
-     Fallaway Slam, Running Knee Strike, Tie Up).
+  1. CAPTURES (inside the BANNON_OWNER_MOVES brick): 6 entries — the
+     SHIPPING P1 / single clips of this batch (frame verdicts 2026-11-20,
+     successor lane, PR #156 commit 655606d2: 5 PASS + 2 BORDERLINE-ship;
+     the 9 FAIL strikes are NOT wired — v2 does NOT fix their folds, and
+     only a yaw-capable converter (v3) can; see
+     docs/handoff/web-upgrade-easymoves.md). __RECV clips are NOT
+     CAPTURES entries (they are never equippable actions; they ride in
+     PAIRS).
+  2. PAIRS: 2 entries — the shipping clips with a receiver (Fallaway
+     Slam, Tie Up). The Clothesline / Running Knee __RECV clips stay in
+     the bank as data (for the v3 P1 clips) but have no PAIRS entry
+     until their P1 ships.
 
 Anchors: the last CAPTURES entry (MADE_PANTERA_tail_tip_lunge) and the last
 PAIRS entry (AKI_STUNNER_P1) — identical in both files, so unlike the
@@ -35,35 +42,28 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent.parent
 FILES = [REPO / "BANNON_v150.html", REPO / "BANNON_v150.src.html"]
 
-# ── CAPTURES entries (15) ─────────────────────────────────────────────────────
+# ── CAPTURES entries (6 — the shipping P1/single clips) ───────────────────────
 CAPTURES = [
-    ("AKI_CLOTHESLINE_P1", "Clothesline (AKI)", "strike"),
-    ("AKI_CLOTHESLINE_FROM_HELL_P1", "Clothesline from Hell (AKI)", "strike"),
-    ("AKI_LARIAT_P1", "Lariat (AKI)", "grapple"),
-    ("AKI_FLYING_LARIAT_P1", "Flying Lariat (AKI)", "strike"),
-    ("AKI_BIG_BOOT", "Big Boot (AKI)", "strike"),
     ("AKI_FALLAWAY_SLAM_P1", "Fallaway Slam (AKI)", "grapple"),
-    ("AKI_RUNNING_KNEE_STRIKE_P1", "Running Knee Strike (AKI)", "strike"),
     ("AKI_DIVING_ELBOW_P1", "Diving Elbow Drop (AKI)", "dive"),
-    ("AKI_DOWNWARD_ELBOW", "Downward Elbow Strike (AKI)", "strike"),
-    ("AKI_ELBOW_DROP_P1", "Elbow Drop (AKI)", "strike"),
     ("AKI_JAB", "Jab (AKI)", "strike"),
-    ("AKI_STRAIGHT_PUNCH", "Straight Punch (AKI)", "strike"),
     ("AKI_HOOK_PUNCH", "Hook Punch (AKI)", "strike"),
     ("AKI_UPPERCUT", "Uppercut (AKI)", "strike"),
     ("AKI_TIE_UP_P1", "Tie Up (AKI)", "grapple"),
 ]
-# ── PAIRS entries (5) ─────────────────────────────────────────────────────────
+# ── PAIRS entries (2 — shipping clips with a receiver) ────────────────────────
 PAIRS = [
-    "AKI_CLOTHESLINE_P1", "AKI_LARIAT_P1", "AKI_FALLAWAY_SLAM_P1",
-    "AKI_RUNNING_KNEE_STRIKE_P1", "AKI_TIE_UP_P1",
+    "AKI_FALLAWAY_SLAM_P1", "AKI_TIE_UP_P1",
 ]
 
-CAPTURES_COMMENT = """    // EASY-MOVE RETARGET (2026-11-19, easy-move lane). The four missing moves
-    // (clothesline, lariat, big boot, fallaway slam) + punch styles + the
-    // wrong-map fixes. Decoded No Mercy animation (W3c-corrected decode),
-    // converted by tools/aki/aki_to_bannon.py. Same rules as the workstream 3
-    // block above: NOT owner captures, no cover fraction."""
+CAPTURES_COMMENT = """    // EASY-MOVE RETARGET (2026-11-19/20, easy-move lane). The shipping
+    // clips of the batch — frame verdicts 2026-11-20 (655606d2): 5 PASS +
+    // 2 BORDERLINE-ship. The 9 FAIL strikes are NOT wired: v2 does not fix
+    // their folds (the fold is in the clip data — converter yaw hinges),
+    // only a yaw-capable converter (v3) can. Decoded No Mercy animation
+    // (W3c-corrected decode), converted by the v2 converter (retarget-fix
+    // lane, PR #152). Same rules as the workstream 3 block above: NOT
+    // owner captures, no cover fraction."""
 PAIRS_COMMENT = ("    // Easy-move lane (2026-11-19) — same __RECV convention.")
 
 
@@ -99,7 +99,7 @@ def inject_captures_pairs(text, fname):
     """Insert the easy-move CAPTURES + PAIRS blocks. Returns (new_text, changed)."""
     # NOTE: check for the CAPTURES entry itself, not just the clip name —
     # the clip name also appears in the AKI_PIN table of the injected brick.
-    if "AKI_CLOTHESLINE_P1: { label:'Clothesline (AKI)'" in text:
+    if "AKI_FALLAWAY_SLAM_P1: { label:'Fallaway Slam (AKI)'" in text:
         return text, False  # already injected
     cap_anchor = ("    MADE_PANTERA_tail_tip_lunge: { label:'Tail-Tip Lunge (MADE)', "
                   "kind:'strike' }\n  };")
