@@ -6,7 +6,7 @@
 **Priority order:** WWE 2K26 / 2K25 first, then every other wrestling game.
 
 **Headline:** 1,406 unique mods catalogued from Pro Wrestling Mods (9,355 mods
-searched), 27 files staged locally (~927 MB), plus GENESIS, smacktalks, No Mercy/AKI,
+searched), 154 files staged locally (~5.7 GB), plus GENESIS, smacktalks, No Mercy/AKI,
 Fire Pro Workshop, Wrestling Empire, and a dozen smaller communities surveyed.
 **The named target — a WWE 2K26 six-sided ring mod file — does not exist anywhere
 public.** Bannon's six-sided ring is therefore original geometry built by this lane
@@ -114,7 +114,7 @@ Download hosts across the haul: drive.google.com 455, mega.nz 367,
 mediafire.com 235, patreon.com 30, others (j.gs, docs.google.com,
 dl.foltzyyy.com, 1drv.ms, pixeldrain, gofile, easyupload, vynx.dev).
 
-### 2.1 Staged locally (27 files, ~927 MB)
+### 2.1 Staged locally (154 files, ~5.7 GB)
 
 Downloaded to `~/workspace/bannon-verify-and-complete/lanes/mod-content-hunt/downloads/`
 — **staged only, NOT committed** (downloaded mod binaries stay out of the repo
@@ -234,12 +234,25 @@ category:
   878, entrance 707, stage 335, apron 525, cage 58, weapon 118, referee 47,
   crowd 84, championship 309, belt 297, camera 27, physics 14, move pack 9.
 
-### 2.3 MEGA batch 2 — still running at report time
+### 2.3 MEGA batch 2 — DIED 2026-11-20 ~01:34 UTC, re-run spawned
 
 A second MEGA batch was in flight when this report was written (T-MAX JCW
 Arena, then the two Tribute move packs — 426 MB + 317.5 MB — entrance ports,
-TNA GFX packs, belts, Chair Variants). The manifest will be updated when it
-lands; the catalog already lists every item with its URL.
+TNA GFX packs, belts, Chair Variants). **UPDATE (coordinator, 2026-11-20
+~01:40 UTC): the batch never completed. It was killed mid-download at
+~01:34 UTC by a platform restart (the same event that killed the
+industry-pull agent and a coordinator exec in the same minute): the log
+(`downloads/mega_batch2.log`) ends with an IncompleteRead on the JCW Arena
+at 664,280,645 / 2,154,564,170 bytes, and /tmp (tmpfs) was wiped, taking
+the script, megadl.py, and the venv with it. Its only success,
+WWE2K_Backporter.exe, was already in the manifest — nothing new landed, so
+no manifest/catalog push was owed and PR #146 head stayed 103cd64a. The
+batch's first failure was a re-attempt of CakeTools (EiJmADqD), already
+known MEGA-blocked (§7) — the re-run skips it. A re-run agent was spawned
+to rebuild the tooling in this lane dir (never /tmp again) and finish the
+tail; the manifest/catalog update lands with its follow-up commit.**
+**UPDATE (re-run agent, 2026-11-20): the tail finished. 127 new file(s) landed (~4.8 GB), bringing the staged total to 154 files (~5.7 GB); the catalog now marks 49 items staged. All 20 tail items landed. Tooling rebuilt in this lane dir (`tools/` — venv + scripts + state), never /tmp again.**
+The catalog already lists every item with its URL.
 
 ---
 
@@ -446,8 +459,10 @@ Removed for disk budget (re-downloadable from the catalogued URLs):
 - **Paid content** — §6 (needs Mars's word).
 - **TNA PS2 ring geometry** — VM disk freeze blocks extraction (§1.2).
 - **Fire Pro Workshop items** — need a workshop downloader or Steam.
-- **The MEGA batch 2 tail** (Tribute packs etc.) was still downloading when
-  this report was written — the manifest will be updated when it lands.
+- **The MEGA batch 2 tail** (Tribute packs etc.) — the batch DIED
+  2026-11-20 ~01:34 UTC in a platform restart (see §2.3); a re-run agent
+  was spawned to finish it, and the manifest/catalog update lands with
+  its follow-up commit.
 
 ---
 
@@ -469,7 +484,7 @@ Removed for disk budget (re-downloadable from the catalogued URLs):
 
 **Staged locally only** (NOT in the PR — downloaded mod binaries stay out of
 the repo): `~/workspace/bannon-verify-and-complete/lanes/mod-content-hunt/downloads/`
-(27 files, ~927 MB; see `manifest.json`). Lane workdir also holds the raw PWM
+(154 files, ~5.7 GB; see `manifest.json`). Lane workdir also holds the raw PWM
 API JSONs (`api/`, 49 files), the ring builder (`ring/`), and this report.
 
 **Sibling handoff:** `MODELS_FOR_SIBLING.md` + `MODELS_FOR_SIBLING.json`
