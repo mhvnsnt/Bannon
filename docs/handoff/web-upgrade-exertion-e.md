@@ -103,6 +103,7 @@ Browser gates (new scenarios, `--only` selectable; Lane A scenarios untouched):
 | (e6) AI picks cheaper when gassed | **PASS** (batch 2) | 30 picks each: fresh mean cost 0.528, 0 swaps; gassed mean cost 0.435 (−18%), 22/30 swapped. Pool 54 moves, cost spread 0.189. |
 | (e7) AI paces when gassed / presses a gassed opponent | **PASS** (batch 2) | aiTimer decay per 0.5 s step: fresh 0.50, gassed-self 0.25 (2× slower decisions), pressed 0.90 (1.8× faster) — exactly the designed rates. |
 | (e8) AI rest-taunts when gassed with room | **PASS** (batch 2) | Gassed AI taunts (restTaunts 1, aiTimer 3.8 = 3.2 s taunt + 0.6); fresh AI does not. |
+| (e8b) AI rest-taunt, LIVE on frames | **PASS** (ai_visual2) | GOLEM (AI) showboats "Arms Wide 2" live, MF 0.599 → 0.559 (dMF −0.04), 15 frames; strip shows the arms-wide pose clearly. First attempt (--full) left him a dot; re-shot with a P2-centred clip. |
 | (e9) gassed AI botches more (same move, AI attacker) | **PASS** (batch 4) | Same Core Stunner, AI attacker (GOLEM): fresh **clean** (forceF 0.994, hpDelta 129) vs gassed **stall** (maxL 1.08, hpDelta 0) — via the existing ladder, no new roll. |
 | lift_truth regression (all 6 scenarios) | **PASS** | clean→clean (maxL 0.46), struggle→struggle (0.78), botch→stall (1.08), crash→crash (maxTeeter 1.02), carry1→struggle (0.70), carry2→struggle harder (0.77, MF carried 0.07). Errors 0. LIFTPHYS untouched. First attempt was killed by a VM restart after 4/6 (all 4 correct); re-run completed all 6. |
 
@@ -156,7 +157,27 @@ BANNON_v150.src.html 216 blocks 0 failures.** `node --check` clean on the brick 
 
 ## Visual proof (BANNON ITSELF — no console/emulator frames)
 
-PENDING — strips under `evidence/` (see below).
+All five strips eyeballed by the lane agent (2026-11-20). Real rigged bodies in the ring, no
+stick figures. The look-check rule was applied: the gassed man must LOOK gassed, and he does —
+the difference is in the bodies and the frame counts, not in any overlay.
+
+- `evidence/getup_fresh_strip.png` — VERDICT: clean quick rise. Down (#0–#9), two rise frames
+  (#11, #13, MF 0.005→0.020), standing (#15 idle). 1.10 s.
+- `evidence/getup_gassed_strip.png` — VERDICT: the grind reads. Five rise frames (#10–#24) and
+  still rising at the strip's end, MF 0.345→0.442 — the same rise takes 3.24× as many frames as
+  fresh. The slump/wobble is subtle at this camera distance; the DURATION is the visible tell.
+- `evidence/getup_collapse_strip.png` — VERDICT: the collapse reads. Down, grinding rise
+  (#13–#19, MF 0.601→0.625), then #22 back to **falling** — up, struggle, down again.
+- `evidence/taunt_rest_strip.png` — VERDICT: the rest reads. Showboat pose held #0–#11 with MF
+  FALLING in the labels (0.300→0.282), then idle. The taunt is the rest, visibly.
+- `evidence/ai_rest_taunt_strip.png` — VERDICT: the AI behavior change reads. GOLEM (AI, orange/
+  blue) holds the arms-wide showboat #0–#12 while the player stands off at distance, then idle.
+  MF 0.599→0.559. First attempt (--full frames) left him a dot in a wide arena shot — rejected
+  by the lane agent under the look-check rule and re-shot with a P2-centred clip.
+
+Run JSONs alongside the strips in `evidence/`: batch 1 (taunt + void ai_probe), batch 2 (AI
+picks/pacing/rest-taunt, rebound, whip), batch 3b (getups after the watchdog fix), batch 4 (AI
+botch + Lane A subset), lift_truth regression (6/6), the visual run, and the AI visual run.
 
 ## Verified moves / retarget flags
 
