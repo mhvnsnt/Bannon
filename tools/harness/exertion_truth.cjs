@@ -240,6 +240,12 @@ const SCEN = {
   // vs gassed — the gassed AI must botch more via the existing ladder (same shape as b, AI attacker).
   ai_instant_fresh: { mA:100, mV:100, stam:1.0, mf:0.00, vPoise:30, vStam:1.0, drive:'ai_instant', move:STUNNER, every:40, subject:1 },
   ai_instant_gassed:{ mA:100, mV:100, stam:0.30, mf:0.45, vPoise:30, vStam:1.0, drive:'ai_instant', move:STUNNER, every:40, subject:1 },
+  // ai_rest_taunt: the LIVE rest-taunt (e8's visual twin) — a gassed AI (fighters[1], stood in
+  // as the AI for the capture, restored after) at distance from the player, aiTimer 0: the
+  // updateAI wrapper fires a real rest-taunt on live frames. Frames + strip prove the AI visibly
+  // catches its breath; the taunt record (outcome 'rest', MF falling) is the gate. Run with
+  // --full: at 8 apart the midpoint clip would crop the taunting AI out of frame.
+  ai_rest_taunt: { mA:100, mV:100, stam:1.0, mf:0.60, vPoise:30, vStam:1.0, drive:'ai_rest', every:40, subject:1 },
 };
 const ONLY = (arg('only', Object.keys(SCEN).join(','))).split(',');
 const Gx = (page, expr) => page.evaluate(e => { try{ return new Function('return (' + e + ')')(); }catch(err){ return { __err:String(err).slice(0,160) }; } }, expr).catch(e => ({ __err:String(e).slice(0,160) }));
@@ -330,7 +336,7 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
   const consoleExert = []; page.on('console', m => { const t = m.text(); if (/EXERT|LIFTPHYS|BOTCH|exert/i.test(t)) consoleExert.push(t.slice(0,200)); });
   const report = { when:new Date().toISOString(), head:HEAD, preamble, scenarios:{}, gates:{}, errors };
   const waitFor = async (pred, ms) => { const end = Date.now() + ms; while (Date.now() < end){ try{ if (await pred()) return true; }catch(e){} await sleep(250); } return false; };
-  const readState = () => Gx(page, '(function(){var a=fighters[0],v=fighters[1],L=window.BANNON_LIFTPHYS,E=window.BANNON_EXERT,E7=window.BANNON_EXERT7,s=a._liftSim,e=a._exertEffort;return {gs:a.grappleStage,g:!!a.grappling,state:a.state,rag:!!a.ragdoll,vrag:!!v.ragdoll,stam:Math.round(a.stamina),hp:Math.round(a.hp||0),vhp:Math.round(v.hp||0),mf:E?+E.state(a).MF:0,sim:s?{h:+s.h.toFixed(3),L:+s.L.toFixed(3),teeter:+s.teeter.toFixed(3),reached:!!s.reached}:null,eff:e?{kind:e.kind,progress:+e.progress.toFixed(3),L:+e.L.toFixed(3),teeter:+e.teeter.toFixed(3),outcome:E.model.NAMES[e.outcome]}:null,nlog:L.log.length,nelog:E?E.log.length:0,nrep:E?E.reps.length:0,e7n:E7?E7.log.length:0,e7:E7?{getup:!!a._e7getup,taunt:!!a._tauntPlay,rebound:!!a._e7rebound,gs2:a.getupStage,rebT:+(a.reboundT||0).toFixed(2)}:null}})()');
+  const readState = () => Gx(page, '(function(){var a=fighters[0],v=fighters[1],L=window.BANNON_LIFTPHYS,E=window.BANNON_EXERT,E7=window.BANNON_EXERT7,s=a._liftSim,e=a._exertEffort;return {gs:a.grappleStage,g:!!a.grappling,state:a.state,rag:!!a.ragdoll,vrag:!!v.ragdoll,stam:Math.round(a.stamina),hp:Math.round(a.hp||0),vhp:Math.round(v.hp||0),mf:E?+E.state(a).MF:0,sim:s?{h:+s.h.toFixed(3),L:+s.L.toFixed(3),teeter:+s.teeter.toFixed(3),reached:!!s.reached}:null,eff:e?{kind:e.kind,progress:+e.progress.toFixed(3),L:+e.L.toFixed(3),teeter:+e.teeter.toFixed(3),outcome:E.model.NAMES[e.outcome]}:null,nlog:L.log.length,nelog:E?E.log.length:0,nrep:E?E.reps.length:0,e7n:E7?E7.log.length:0,e7:E7?{getup:!!a._e7getup,taunt:!!a._tauntPlay,rebound:!!a._e7rebound,gs2:a.getupStage,rebT:+(a.reboundT||0).toFixed(2)}:null,taunt1:!!v._tauntPlay}})()');
   // Robust key drive under load: the game's frames can be seconds apart (starved rAF), so a 60 ms
   // tap can fall entirely between frames and never be seen. Hold the key for ~1.5 s and retry until
   // the expected state appears. (Observed 2026-11-20: a 60 ms W+J hoist was missed outright —
@@ -614,6 +620,19 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
         });
         report.scenarios[id] = Object.assign(report.scenarios[id] || {}, { aiProbe:probe });
         await sleep(800);
+      } else if (S.drive === 'ai_rest'){
+        // LIVE rest-taunt: stand fighters[1] in as the AI (isPlayer off — restored after the
+        // capture so later scenarios are unaffected), gassed (MF 0.60 from the fixture),
+        // parked 8 apart so no BT attack node can fire, aiTimer 0. The updateAI wrapper fires
+        // a real rest-taunt on the first live frames; the capture runs until the E7 taunt record
+        // lands (when the taunt ends), so the frames cover the whole showboat.
+        await page.evaluate(() => { const F = new Function('return fighters')(), f = F[1], o = F[0];
+          f.isPlayer = false; f.x = 4; f.z = 0; o.x = -4; o.z = 0;
+          f.state = 'idle'; f.stateTime = 0; f.aiTimer = 0; f._e7tauntCD = 0; f._tauntPlay = null;
+          o.state = 'idle'; o.stateTime = 0; return true; });
+        await capture(200, (st) => st.e7n > fx.e70, 600000);
+        await page.evaluate(() => { try{ new Function('return fighters')()[1].isPlayer = true; }catch(e){} return true; });
+        await sleep(800);
       } else if (S.drive === 'ai_instant'){
         // The AI fighter (fighters[1]) is the attacker: set the hold up directly (the BT's grab
         // is a key-driven path for fighters[0] only), then fire the named move through the real
@@ -693,6 +712,7 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
         series:ser, frames });
       const labels = ser.map(x => x.eff ? (x.eff.kind + ' p ' + x.eff.progress.toFixed(2) + '  L ' + x.eff.L.toFixed(2) + '  teeter ' + x.eff.teeter.toFixed(2))
         : x.sim ? ('lift h ' + x.sim.h.toFixed(2) + '  L ' + x.sim.L.toFixed(2) + '  teeter ' + x.sim.teeter.toFixed(2))
+        : (x.taunt1) ? 'AI rest-taunt'
         : (x.e7 && x.e7.taunt) ? 'taunt (rest)  MF ' + x.mf.toFixed(3)
         : (x.e7 && x.e7.getup) ? ('getup stage ' + x.e7.gs2 + '  MF ' + x.mf.toFixed(3))
         : (x.e7 && x.e7.rebound) ? ('rebound T ' + x.e7.rebT.toFixed(2) + '  MF ' + x.mf.toFixed(3))
@@ -767,6 +787,13 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
       detail: ap ? ap.pacing : null };
     g.e8_ai_rest_taunt = { pass: !!(ap && ap.rest && ap.rest.gassed.taunting && ap.rest.gassed.restTaunts > 0 && !ap.rest.fresh.taunting),
       detail: ap ? ap.rest : null };
+    // e8b: the LIVE rest-taunt — the gassed AI visibly showboats on live frames (not just in the
+    // synchronous probe) and the taunt record shows his MF falling. Frames > 0 proves the strip exists.
+    const rt = e7of('ai_rest_taunt', 'taunt')[0];
+    const rtFrames = sc.ai_rest_taunt && sc.ai_rest_taunt.frames ? sc.ai_rest_taunt.frames.length : 0;
+    g.e8b_ai_rest_taunt_live = { pass: !!(rt && rt.outcome === 'rest' && rt.who === 'GOLEM' && (rt.mf1 - rt.mf0) < -0.003 && rtFrames > 0),
+      detail: rt ? { who:rt.who, outcome:rt.outcome, mf0:rt.mf0, mf1:rt.mf1, dMF:+(rt.mf1 - rt.mf0).toFixed(4), frames:rtFrames }
+                 : { restTaunts: sc.ai_rest_taunt ? sc.ai_rest_taunt.restTaunts : null, frames:rtFrames } };
     const aiF = effortOf('ai_instant_fresh', 'instant')[0], aiG = effortOf('ai_instant_gassed', 'instant')[0];
     g.e9_ai_botches_more = { pass: !!(aiG && (botched.indexOf(aiG.outcome) >= 0 || aiG.outcome === 'struggle' ||
       (sc.ai_instant_gassed && sc.ai_instant_fresh && sc.ai_instant_gassed.hpDelta != null && sc.ai_instant_fresh.hpDelta != null && sc.ai_instant_gassed.hpDelta < 0.8 * sc.ai_instant_fresh.hpDelta))),
