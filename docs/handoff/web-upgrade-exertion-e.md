@@ -96,8 +96,8 @@ Browser gates (new scenarios, `--only` selectable; Lane A scenarios untouched):
 | Gate | Result | Numbers |
 |---|---|---|
 | (e1) taunt rests (plan default) | **PASS** (batch 1) | "Turnbuckle Pose 1", 3.17 s taunt, MF 0.30 → 0.28, dMF −0.02 (4× rest rate × 3.17 s ≈ 12.7 s rest-time — matches the model). Clip resident, played clean. |
-| (e2) gassed getup slower than fresh | PENDING (batch 3 running) | |
-| (e3) getup collapses at deep fatigue | PENDING (batch 3 running) | |
+| (e2) gassed getup slower than fresh | **FAIL — under diagnosis** (batch 3) | Fresh t 1.10 s, gassed t 1.10 s — IDENTICAL despite gassed rateAvg 0.30. The retard is computed but the rise ignores it. See "Getup clock mystery" below. |
+| (e3) getup collapses at deep fatigue | **FAIL — under diagnosis** (batch 3) | MF 0.60, maxL 1.40 (past the 1.25 collapse line), but no collapse fired — the fighter rose in 1.10 s, so `overT` never accumulated 0.3 s past the knees. Same root cause as e2. |
 | (e4) gassed rebound slower + costs | **PASS** (batch 2) | Fresh dist 4.04 (dMF 0.014) vs gassed dist 1.90 (dMF 0.012) — gassed covers 47% of fresh ground; gassed rebound outcome `struggle` (maxL 0.78). |
 | (e5) whip costs the whipper | **PASS** (batch 2) | Real ZONE-button whip: MF 0.003 → 0.014, dMF 0.011, victim resist 0.18. |
 | (e6) AI picks cheaper when gassed | **PASS** (batch 2) | 30 picks each: fresh mean cost 0.528, 0 swaps; gassed mean cost 0.435 (−18%), 22/30 swapped. Pool 54 moves, cost spread 0.189. |
@@ -122,6 +122,22 @@ BANNON_v150.src.html 216 blocks 0 failures.** `node --check` clean on the brick 
   passed `t` (only `dur`), so getup/rebound/taunt records had no elapsed time and the e2 gate
   could not compare durations. All six record sites now pass the actual elapsed game time.
   (e1 passed anyway — it reads dMF, not t.)
+- **Getup clock mystery (batch 3, 2026-11-20 — OPEN, being diagnosed).** All three getups took
+  exactly t = 1.10 s of accumulated `dt` — fresh (rate 1.0), gassed (rateAvg 0.30), collapse
+  (rateAvg 0.30, maxL 1.40) — and all three show 17 `getup` samples. `poseGetup`'s stage
+  machine needs 0.6+0.7+0.85+0.65 = 2.8 s of `stateTime`, and `stateTime` advances by exactly
+  the `dt` the E7 wrapper sees (verified: every `Fighter.prototype.update` wrapper passes `dt`
+  through unchanged; the loop calls `f.update(sdt)` once per frame in a live fight; the only
+  `state='getup'` path is `exitRagdollToGetup`, which resets stage 0 / `stateTime` 0; the
+  second `poseGetup` at line 28323 is a visual-only wrapper over the original). So a 1.1 s
+  rise is impossible under the code as read — something unaccounted-for advances the rise.
+  Ruled out: throws in the inner update (`errors: []`, `__ERRLOG` empty), a dt multiplier in
+  any wrapper, a second update call site in a live fight, `GETUP_DUR`/`GETUP_FRAMES` differing
+  from the source. The MF cost is also ~40% of the full-2.8 s expectation (fresh dMF 0.034 vs
+  ~0.08), consistent with the rise genuinely lasting ~1.1 s of model time. A live instrumented
+  probe (`/tmp/getup_probe.cjs`, wrapping `update` + `poseGetup` directly) is running to watch
+  `stateTime`/`getupStage` per call and settle whether `dt` undercounts, `stateTime` jumps, or
+  `getupStage` jumps. Until it lands, e2/e3 are FAIL, not PASS — no claim is made about getups.
 
 ## Visual proof (BANNON ITSELF — no console/emulator frames)
 
