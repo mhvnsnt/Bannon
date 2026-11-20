@@ -151,7 +151,7 @@ source model exists (the wrestler BECOMES the character — their model can serv
 | Cassian Thorne | ❌ GAP — no model anywhere |
 | Cain Elias | ✅ Game GLB (`cain_elias`, 5 attires) |
 | Cody Callahan (Corduroy Kid) | ⚠️ Likely CODY GLBs (gear/sober/stressed) — needs confirmation it's him |
-| Zenith | ❌ GAP — no model anywhere. ⚠️ COLLISION: the v2 canon list suggests "Zenith" for #328 (Tenzan) — the book character and the suggested name collide. |
+| Zenith | ❌ GAP — no model anywhere. Name RESOLVED 2026-11-20: "Zenith" stays with the book character (Mars's rule — book characters overwrite suggestion names every time); #328 Tenzan's new suggested name is **Kazan** (draft, pending Mars's approval — see §9). |
 | Cold Frost | ❌ GAP — no model anywhere |
 | Grixf | 🔶 Book match #4 Shinzaki (VPW2 LOW — OBJ needs conversion) |
 | Machine Tiger | 🔶 Book match #20 Kawada (VPW2 LOW) |
@@ -342,10 +342,28 @@ from the roster entirely (they stay as a deliberate opt-in only, per Mars's rule
 
 ## 9. Flags and collisions (for Mars)
 
-- **Zenith collision:** the book character Zenith (Book 3 roster) and the v2 suggested canon
-  name "Zenith" for #328 (Hiroyoshi Tenzan) collide. One of them needs a different name —
-  Mars's call. (Same class of issue as the #81 Cassian Thorne collision, fixed 2026-11-19 by
-  renaming the suggestion to Boris Volkov.)
+- **Zenith collision — RESOLVED 2026-11-20:** "Zenith" stays with Mars's book
+  character (Book 3 roster). Mars's standing rule: **his book character ALWAYS
+  overwrites suggestion names — the book character keeps the name every time, and
+  the other guy gets a different suggested name.** So #328 (Hiroyoshi Tenzan) gets
+  a new suggested name: **Kazan** — DRAFT, pending Mars's approval (he is the
+  authority on canon names). Kazan (火山) is Japanese for "volcano," the violent
+  mountain — Tenzan's ring name 天山 reads "heavenly mountain," and Kazan keeps
+  the mountain and adds the violence (the "Violent Bull," 4× IWGP Heavyweight
+  Champion). One word, no "The +," not superhero, not plain-real. No collisions
+  anywhere (canon list, mapping, roster, all seven books — checked 2026-11-20);
+  distinct from #202 (the horned Tsuno Tenzan, already "Oni") and #203 (Tengu
+  Kaiser, "Karasu" — which is why "Tengu" was rejected for #328). Tenzan's
+  numbers (Bannon's method, real name Hiroyoshi Yamamoto, born March 23, 1971,
+  Kyoto — verified from Wikipedia; an earlier brief wrongly said Feb 5, Kofu):
+  **LP 8, Exp 4, SU 8** (SU vowels sum to 44, hidden Master Builder); Sun in
+  Aries, Metal Pig 1971. The name's own numbers: KAZAN 17→8, vowels 2 — the
+  name's Expression 8 matches his Life Path 8. Full draft entry:
+  `docs/model-mapping/tenzan-328.md` (in this PR). NOTE: the v2 canon list (`CANON_NAMES_SUGGESTIONS.md`) still says
+  "Zenith" for #328 — it needs a follow-up update in the verify program; the
+  mapping JSON here already carries Kazan. (Same class of issue as the #81
+  Cassian Thorne collision, fixed 2026-11-19 by renaming the suggestion to
+  Boris Volkov.)
 - **PAC / "The Bastard":** the wrestler character "The Bastard" (PAC) ≠ the show "The Bastard"
   (based on Bannon). Recorded in §6.1 — keep the distinction in every doc, roster entry, and UI
   label.
