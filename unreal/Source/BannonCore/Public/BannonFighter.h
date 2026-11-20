@@ -13,6 +13,8 @@ class UBannonFlowScorer;
 class UBannonCrowdCoupling;
 class UBannonCornerTrappedStateMachine;
 class UBannonCombatResolver;
+class UBannonGhoulMeter;
+class UBannonGhoulFeed;
 
 UCLASS()
 class BANNONCORE_API ABannonFighter : public ACharacter
@@ -32,6 +34,12 @@ public:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Bannon|Flow") UBannonFlowScorer* FlowScorer = nullptr;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Bannon|Crowd") UBannonCrowdCoupling* CrowdCoupling = nullptr;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Bannon|Corner") UBannonCornerTrappedStateMachine* CornerTrap = nullptr;
+
+    // Ghoul system, one per fighter (S5): the meter (fills from weapon/deathmatch
+    // spots, spent on ghoul finishers) and the headlock feed (the slow fill — the
+    // lockup -> rear hold -> headlock cycle). Same per-fighter pattern as FlowScorer.
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Bannon|Ghoul") UBannonGhoulMeter* GhoulMeter = nullptr;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Bannon|Ghoul") UBannonGhoulFeed* GhoulFeed = nullptr;
 
     // Corner-escape mash input, 0..1 (fed by input / Blueprint each frame while trapped;
     // 0 = no mash). Tick feeds it to the corner machine's AttemptEscape.

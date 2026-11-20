@@ -50,6 +50,16 @@
 // hoist drain + the botch cost, or the full cost when no typed entry ran) — the row
 // cost is never charged twice.
 //
+// S5 — THE COMBAT GRAPH + THE GHOUL + PRE-MATCH FEEDS: the resolver consults the
+// combat graph FIRST (ResolveViaGraph — intent tag + instigator state + target state
+// -> a MoveID, executed through ExecuteWiredMove) and falls back to the typed entries
+// when the graph has no answer (Phase 1 of the graph evolution — see
+// BannonCombatGraph.h). It also feeds the two S5 systems that live off resolved
+// combat: weapon hits feed the attacker's Ghoul meter (ReportWeaponHit), and Flow
+// events + weapon hits + big bumps feed the pre-match caller's shared match-points
+// pool (ReportFlowEvent / ReportWeaponHit / ReportBigBump) — the pool that unlocks
+// the pre-match set pieces.
+//
 // VERIFICATION: STRUCTURALLY_VERIFIED — no UE toolchain in the sandbox. Every
 // cross-reference was checked by hand against the headers it calls (see the W5
 // report). First real UE compile is still ahead.
@@ -63,12 +73,14 @@
 #include "BannonMoveData.h"
 #include "BannonMoveExecutionPhysics.h"
 #include "BannonCombatTiming.h"
+#include "BannonCombatGraph.h"
 #include "BannonCombatResolver.generated.h"
 
 class ABannonFighter;
 class UBannonCrowd;
 class ABannonArena;
 class UAbilitySystemComponent;
+class UBannonPreMatchSpotCaller;
 
 UCLASS(ClassGroup=(Bannon), meta=(BlueprintSpawnableComponent))
 class BANNONCORE_API UBannonCombatResolver : public UActorComponent
@@ -104,6 +116,25 @@ public:
 	 * merged table). Set in Blueprint; the rows are cached on first use. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Resolver")
 	UDataTable* MoveTable = nullptr;
+
+	/** The combat graph (on the match manager; auto-found on BeginPlay if unset).
+	 * ResolveViaGraph consults it first; the typed entries are the fallback. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Resolver")
+	UBannonCombatGraph* CombatGraph = nullptr;
+
+	/** The pre-match spot caller (on the match manager; auto-found on BeginPlay if
+	 * unset). Flow events, weapon hits, and big bumps feed its shared match-points
+	 * pool — the pool that unlocks the pre-match set pieces. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Resolver")
+	UBannonPreMatchSpotCaller* PreMatchSpotCaller = nullptr;
+
+	// ── combat-graph resolution (S5 — Phase 1 of the graph evolution) ───────────────────
+	/** Resolve a combat-graph query to a move: intent tag + instigator state + target
+	 * state -> a MoveID (executed through ExecuteWiredMove by the caller). False when
+	 * there is no graph or the graph has no answer — the caller falls back to the
+	 * typed entries. */
+	UFUNCTION(BlueprintCallable, Category="Bannon|Combat")
+	bool ResolveViaGraph(const FBannonCombatGraphQuery& Query, FName& OutMoveId);
 
 	// ── wired-move execution (M5 — the physics seam entry) ───────────────────────────────
 	/** Execute a wired move: look the row up by MoveID, run it through the physics seam
@@ -222,6 +253,8 @@ public:
 	UBannonCrowd* GetCrowd() const { return Crowd; }
 	ABannonArena* GetArena() const { return Arena; }
 	UBannonMoveExecutionPhysics* GetMovePhysics() const { return MovePhysics; }
+	UBannonCombatGraph* GetCombatGraph() const { return CombatGraph; }
+	UBannonPreMatchSpotCaller* GetPreMatchSpotCaller() const { return PreMatchSpotCaller; }
 
 protected:
 	virtual void BeginPlay() override;

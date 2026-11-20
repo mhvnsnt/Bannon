@@ -13,6 +13,8 @@
 #include "BannonMoveExecutionPhysics.h"
 #include "BannonMovesetDataLibrary.h"
 #include "BannonShotCallerAbility.h"
+#include "BannonPreMatchSpotCaller.h"
+#include "BannonGhoulMeter.h"
 #include "AbilitySystemComponent.h"
 #include "GameplayTagContainer.h"
 #include "Engine/DataTable.h"
@@ -47,6 +49,14 @@ void UBannonCombatResolver::BeginPlay()
 	{
 		MovePhysics = GetOwner()->FindComponentByClass<UBannonMoveExecutionPhysics>();
 	}
+	if (!CombatGraph && GetOwner())
+	{
+		CombatGraph = GetOwner()->FindComponentByClass<UBannonCombatGraph>();
+	}
+	if (!PreMatchSpotCaller && GetOwner())
+	{
+		PreMatchSpotCaller = GetOwner()->FindComponentByClass<UBannonPreMatchSpotCaller>();
+	}
 	if (!Crowd)
 	{
 		for (TActorIterator<AActor> It(GetWorld()); It; ++It)
@@ -80,6 +90,16 @@ void UBannonCombatResolver::TickComponent(float DeltaTime, ELevelTick TickType, 
 		Crowd->FeedAction(DeltaTime, FrameImpactEnergy);
 	}
 	FrameImpactEnergy = 0.0f;
+}
+
+bool UBannonCombatResolver::ResolveViaGraph(const FBannonCombatGraphQuery& Query, FName& OutMoveId)
+{
+	OutMoveId = NAME_None;
+	if (!CombatGraph)
+	{
+		return false;   // no graph — the caller falls back to the typed entries
+	}
+	return CombatGraph->Resolve(Query, OutMoveId);
 }
 
 float UBannonCombatResolver::ScaleDamageByCrowd(ABannonFighter* Attacker, float Damage) const
@@ -395,6 +415,15 @@ float UBannonCombatResolver::ResolveWeaponHit(ABannonFighter* Attacker, ABannonF
 	{
 		Crowd->React(EBannonCrowdEvent::WeaponImpact, ImpactVelCmPerSec / BannonBridge::UE_M);
 	}
+	// S5: a weapon hit feeds the attacker's Ghoul meter AND the pre-match shared pool.
+	if (UBannonGhoulMeter* GhoulMeter = Attacker->FindComponentByClass<UBannonGhoulMeter>())
+	{
+		GhoulMeter->ReportWeaponHit();
+	}
+	if (PreMatchSpotCaller)
+	{
+		PreMatchSpotCaller->ReportWeaponHit();
+	}
 	return FinalDamage;
 }
 
@@ -416,6 +445,11 @@ float UBannonCombatResolver::ResolveDive(ABannonFighter* Attacker, ABannonFighte
 		const float FallVelMs = FMath::Sqrt(2.0f * 9.81f * FMath::Max(0.0f, DiveHeightCm) / BannonBridge::UE_M);
 		const float PopVelMs = FMath::Max(ImpactVelCmPerSec / BannonBridge::UE_M, FallVelMs);
 		Crowd->ReactAt(EBannonCrowdEvent::HighArcThrow, PopVelMs, Victim->GetActorLocation());
+	}
+	// S5: a dive is a big bump — the pre-match shared pool fills the most.
+	if (PreMatchSpotCaller)
+	{
+		PreMatchSpotCaller->ReportBigBump(ImpactMultForDamage(Damage));
 	}
 	return FinalDamage;
 }
@@ -561,6 +595,13 @@ void UBannonCombatResolver::ReportFlowInput(ABannonFighter* Fighter, EBannonFlow
 	if (UBannonFlowScorer* Scorer = Fighter->FindComponentByClass<UBannonFlowScorer>())
 	{
 		Scorer->ReportInput(Kind, ImpactMult);
+	}
+	// S5: every Flow event feeds the pre-match shared match-points pool (the bucket
+	// that unlocks the pre-match set pieces). The pool is shared — both fighters'
+	// Flow events fill the same bucket.
+	if (PreMatchSpotCaller)
+	{
+		PreMatchSpotCaller->ReportFlowEvent(ImpactMult);
 	}
 }
 

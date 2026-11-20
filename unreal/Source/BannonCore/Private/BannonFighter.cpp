@@ -9,6 +9,8 @@
 #include "BannonFlowScorer.h"
 #include "BannonCrowdCoupling.h"
 #include "BannonCornerTrappedStateMachine.h"
+#include "BannonGhoulMeter.h"
+#include "BannonGhoulFeed.h"
 #include "BannonShotCaller.h"
 #include "BannonCombatResolver.h"
 #include "BannonMatchManager.h"
@@ -30,12 +32,17 @@ ABannonFighter::ABannonFighter(const FObjectInitializer& ObjectInitializer)
     FlowScorer = CreateDefaultSubobject<UBannonFlowScorer>(TEXT("FlowScorer"));
     CrowdCoupling = CreateDefaultSubobject<UBannonCrowdCoupling>(TEXT("CrowdCoupling"));
     CornerTrap = CreateDefaultSubobject<UBannonCornerTrappedStateMachine>(TEXT("CornerTrap"));
+    // S5: one Ghoul meter + one headlock feed per fighter.
+    GhoulMeter = CreateDefaultSubobject<UBannonGhoulMeter>(TEXT("GhoulMeter"));
+    GhoulFeed = CreateDefaultSubobject<UBannonGhoulFeed>(TEXT("GhoulFeed"));
 }
 
 void ABannonFighter::BeginPlay()
 {
     Super::BeginPlay();
     if (FlowScorer) FlowScorer->ResetForMatch();
+    if (GhoulMeter) GhoulMeter->ResetForMatch();
+    if (GhoulFeed) GhoulFeed->ResetForMatch();
 }
 
 UBannonCombatResolver* ABannonFighter::GetCombatResolver() const

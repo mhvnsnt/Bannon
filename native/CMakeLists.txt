@@ -129,3 +129,12 @@ add_test(NAME w5_wiring COMMAND test_w5_wiring)
 add_executable(test_m5_physics_seam tests/test_m5_physics_seam.cpp)
 target_link_libraries(test_m5_physics_seam bannon_core)
 add_test(NAME m5_physics_seam COMMAND test_m5_physics_seam)
+
+# S5 physics wire-up pins (verify-and-complete lane S5): the reconciled physics
+# package — Body Description mass/reach, the Condition coefficient, the counter
+# formula, the kickout mash, botch gates, the weld grab + lift-by-force, impulse-KO
+# + velocity damage, the rope verlet sim + over-the-top detection, the safety
+# governors, and the animation<->ragdoll state switch with the torque-authority dial.
+add_executable(test_s5_physics tests/test_s5_physics.cpp)
+target_link_libraries(test_s5_physics bannon_core)
+add_test(NAME s5_physics COMMAND test_s5_physics)

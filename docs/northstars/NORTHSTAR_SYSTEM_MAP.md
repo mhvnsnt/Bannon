@@ -21,6 +21,20 @@ move completes, how much it costs, and what it does. Shot Caller now has BOTH fo
 pre-match planned spots (UVPW's form) + live impromptu calls (Bannon's form). See
 the M5 section below + `docs/MOVE_EXECUTION_PHYSICS.md`.
 
+**S5 update (2026-11-19, verify-and-complete lane S5): the four physics studies are
+wired in as ONE coherent package.** CPW's animation↔ragdoll state switch governs
+move execution, HFF's force layer governs grab/climb/loose play UNDER Bannon's
+BANNON_LIFTPHYS decision layer (HFF has no stamina/strength gating — Bannon's is
+the decision layer HFF never had), and Gang Beasts' torque-authority dial governs
+floppiness/stiffness (`PDJoint::blend` IS the dial). Ten native law headers (Body
+Description, Condition, the counter formula, kickout mash, botch gates, weld grab,
+KO, rope, safety governors, state switch), the combat graph's Phase 1 (the resolver
+consults it first, typed entries are the fallback), the pre-match Shot Caller
+(UI/flow + data meeting M5's planned-spot queue), and the Ghoul system (meter +
+headlock feed + finishers). HFF numbers are marked [HFF-PROVISIONAL] (decomp mirror,
+not re-verified against the sourced DLL). See the S5 section below +
+`docs/physics/S5_PHYSICS_DESIGN.md`.
+
 **The short version:** neither game's files were obtained — both are unreleased
 (Neckbreaker is TBA on Steam; Ultra Violence is on indefinite hold). So this lane built
 their *design DNA* into Bannon from the deep-dive research, as Bannon's own systems in
@@ -61,7 +75,10 @@ value + mapping) · `unreal/Source/BannonRules/{Public/BannonRules.h,Private/Ban
   reference hit still lands on 0.35 by construction). (M5: `test_m5_physics_seam`
   is written and registered — 20 on this branch when it runs — but its ctest run
   was blocked in the M5 session by a system execution-risk check on the git fetch;
-  do not call it verified until another session runs it.)
+  do not call it verified until another session runs it.) (S5: `test_s5_physics`
+  is written and registered — 21 on this branch when it runs — same block, same
+  rule: every expected value was hand-recomputed against the headers instead, and
+  two real bugs were caught that way; the Oracle VM is the run target.)
 - **UE components: STRUCTURALLY_VERIFIED.** No UE toolchain exists in the sandbox, so no
   UE code was compiled here. Every component was written against the existing patterns it
   sits next to (BannonArena's native-header include, BannonCrowd's event mapping,
@@ -152,6 +169,73 @@ value + mapping) · `unreal/Source/BannonRules/{Public/BannonRules.h,Private/Ban
   entry for the same move, stamina is spent twice (the typed entry spends the row
   cost both times). Each move goes through ONE entry — first UE-editor pass must
   check.
+
+## S5 physics wire-up (2026-11-19) — the four studies, one coherent package
+
+- **The reconciliation (the one hard design problem):** CPW, HFF, and Gang Beasts
+  disagree about what a wrestler IS (state switch vs full active ragdoll vs
+  procedural torque animation). S5 assigns each model to the layer where it
+  belongs — one model, three layers. Move execution is CPW's STATE SWITCH
+  (animated while conscious, ragdoll when incapacitated, blend back — explicitly
+  NOT active ragdoll, so move choreography stays precise). Grab/climb/loose play
+  is HFF's FORCE LAYER (weld grabs, lift-by-force, throws) executed UNDER
+  BANNON_LIFTPHYS — HFF has no stamina/strength gating, and Bannon's decision
+  layer is the one HFF never had (a refused grab never forms; a botched lift
+  releases the weld into a fall). Floppiness/stiffness is GB's TORQUE-AUTHORITY
+  DIAL — `PDJoint::blend` IS the dial (1.0 posed, 0.0 limp, ramping in recovery).
+  Full write-up: `docs/physics/S5_PHYSICS_DESIGN.md` §1, with the architecture
+  diagram (`docs/physics/s5_physics_architecture.svg/.png`).
+- **Native laws (10 headers, `native/include/bannon_*.h`):** Body Description
+  (15-part ragdoll, volume×density mass, 146 POIs, reach/grapple range — S2 §3,
+  MIT CCCP numbers); Condition (Health/Energy/Momentum → one coefficient, weights
+  per scenario — S2 §4); the counter formula (CPW-published EXACT: 2% floor, 75%
+  ceiling, six biases — S2 §9); kickout mash (8 taps/s, 6–24 presses by Condition
+  — S2 §11); botch gates (skill/rope-run/springboard — S2 §5); weld grab +
+  lift-by-force (S3 §4, S4 §6–§7); KO (impulse trigger + damage spike → one down
+  state, velocity damage — S3 §4.8, S4 §9–§10); rope verlet sim + over-the-top
+  detection (S3 §4.10, S2 §12); safety governors (angular cap 7 rad/s — the
+  reconciled choice over HFF's 10 — velocity-delta clamp, NaN rejection — S3 §3,
+  S4 §3); state switch (S2 §2, S4 §4.4/§12, S3 §4.6/4.7). Pinned by
+  `test_s5_physics.cpp` (written, not run in the S5 session — see Verification
+  above). Formulas chart: `docs/physics/s5_physics_formulas.svg/.png`.
+- **Combat graph, Phase 1 (S1 §4.12):** `UBannonCombatGraph` (BannonCore, on the
+  match manager) — content-driven graph, three-input signature (intent gameplay
+  tag + instigator state + target state, both states reusing
+  `EBannonOpponentState`), context tags as entry points, GAS-coupled. The
+  resolver's `ResolveViaGraph` consults it first and falls back to the typed
+  entries. Phase 2 moves the typed entries' routing into graph data; Phase 3
+  removes the typed entries.
+- **Pre-match Shot Caller (S1 §1):** `UBannonPreMatchSpotCaller` (BannonCore, on
+  the match manager) — the UI/flow + data side meeting M5's native planned-spot
+  queue (it does NOT rebuild the queue). Set-piece catalog (6 entries,
+  `assets/data/prematch/set_pieces.json` — incl. the 4-stacked-tables set piece
+  and the six-table scaffolding max); call-out flow (3 picks per side, 1P = player
+  picks + AI agrees); shared match-points pool fed by the resolver (Flow events,
+  weapon hits, big bumps); threshold unlock + spawn at pre-defined placement
+  (during a camera cut); three-slot tracker (Pending → Armed → Hit | Missed);
+  promoter bonus to BOTH fighters via the existing GAS path, tagged
+  `Bannon.ShotCaller.PreMatchSpot`. The UMG widget is Blueprint work (not in this PR).
+- **Ghoul system (S1 §2):** `UBannonGhoulMeter` + `UBannonGhoulFeed` (BannonCore,
+  one per fighter). Meter 0–100, no decay (weapon hit +8, weapon spot +20, feed
+  tick +2/s — BANNON TUNING); 3 pose-gated finisher slots, meter cost 100, meter
+  resets to 0; templates in `assets/data/ghoul/ghoul_finishers.json` (Weed Whacker,
+  Kenzans, Needles — per-wrestler assignment is follow-up). A finisher plays the
+  cinematic close camera on the VICTIM (camera director's `TriggerCloseUp`) and
+  leaves a lingering effect (DoT + weakened) that NEVER ends the match (the bleed
+  clamps at 1 HP). The feed is its own component (lockup → rear hold → headlock,
+  3 s/stage, context spots from nearby environment features).
+- **Wiring:** the resolver feeds the Ghoul meter on weapon hits and the pre-match
+  pool on Flow events / weapon hits / dives; the match manager creates the graph +
+  pre-match caller and binds `OnSetPieceHit` to the GAS ability; the fighter gets
+  a Ghoul meter + feed; the camera director gains `TriggerCloseUp` + the
+  off-screen swap window (a general service, not a Ghoul-only trick). Tags:
+  `Bannon.Ghoul.*` + `Bannon.ShotCaller.PreMatchSpot`. Rules wrapper:
+  `Rules_bannon_physics_s5.cpp` (one TU, all ten headers).
+- **Provenance (honest labels):** CPW numbers are published-exact; GB numbers are
+  observed (grab break + stamina drains INFERRED); HFF numbers are
+  [HFF-PROVISIONAL] — decomp mirror, re-verification against the completed download
+  pending (S3 §6.1, blocked on the disk freeze); everything else is BANNON TUNING,
+  marked in the code. Full table: `S5_PHYSICS_DESIGN.md` §5.
 
 ## The KoC2 connection (recorded per the parent's note)
 
