@@ -1,6 +1,6 @@
 # Web-upgrade coverage lane — handoff
 
-Branch: `muse/web-upgrade-coverage` (base: `muse/web-upgrade`). PR: TBD.
+Branch: `muse/web-upgrade-coverage` (base: `muse/web-upgrade`). PR: [#157](https://github.com/mhvnsnt/Bannon/pull/157) (commit `208b9ecc`, opened 2026-11-20 ~06:55 UTC; NOT merged — Mars reviews first).
 Lane: MODEL COVERAGE for the 11 original cast + real portraits + select-screen
 visual pass. Successor lane — the previous lane agent was killed by a runtime
 restart (03:33 UTC 2026-11-20, "restart drain", the second such kill that
