@@ -129,6 +129,26 @@ function check(id, cond, detail) {
   }
   log('match live: ' + matchup);
   await H.sleep(2000);
+  // Wait for COMBAT to be live (the bell), not just the match: after
+  // selectAndFight the fighters are still in their entrance
+  // (BANNON_PHASE.combatActive() false for ~10s), and the game's own
+  // entrance/AI systems cancel or freeze scripted strikes fired during
+  // it — gate run 5's ladder timed out 0/6+ on strikes that landed fine
+  // in runs 2-4, and diag3 caught an attack cancelled to 'walk' after a
+  // single frame. Failsafe (matching the engine's own): if the phase
+  // system never arms, fire anyway after 45s.
+  let combatLive = false;
+  for (let i = 0; i < 45 && !combatLive; i++) {
+    combatLive = await page.evaluate(() => {
+      try {
+        if (!window.BANNON_PHASE || !window.BANNON_PHASE.combatActive) return true;
+        return !!window.BANNON_PHASE.combatActive();
+      } catch (e) { return true; }
+    });
+    if (!combatLive) await H.sleep(1000);
+  }
+  console.log('combat live: ' + combatLive + ' (waited for the bell)');
+  log('combat live: ' + combatLive);
   // frame rate with REAL rendering (no stub): the number that decides
   // whether the contact window can be skipped (see fireStrike).
   const gf0 = await page.evaluate(() => (window.__T || {}).frames || 0);
