@@ -6,6 +6,23 @@ Each wrestler gets one JSON file: canon name, real counterpart, bio prose, numer
 birth-data lane (D2) recorded — date disputes, name conflicts, and master-part
 alternative Expression values. Nothing is hidden and nothing is invented.
 
+## Schema normalization (2026-11-19)
+
+A follow-up commit on this branch brings all 111 bios into the coordinator common
+schema (the Section C schema, PR #138) — the same 26 top-level keys, the same
+numerology and astrology blocks. No names, numbers, caveats, or flags changed:
+every triple was verified unchanged against the pre-normalization files and the
+L1 landed numbers (PR #134). What changed: `canon_name_source` / `canon_name_why`
+added (Why lines from `CANON_NAMES_SUGGESTIONS.md` v2; null for #40/#81/#117,
+whose bio names differ from the v2 suggestion); `source_game` added (`VPW2`,
+except #2 Nevermore and #7 Colossus, which are No Mercy moveset-only entries);
+`character_type` derived from `group`; `astrology` block added (Sun sign only);
+`numerology.status` added (`computed` / `pending`); the 32 Originals' `numerology`
+is now a full pending object instead of `null` + `numerology_status` (the status
+text is preserved verbatim as the pending `method`). Still null — not derivable
+from the bios: `source_name_jp`, `source_name_romaji`, `source_link`,
+`suggested_style`. Full report: `lanes/bios-normalize/NORMALIZE_BIOS.md`.
+
 ## Counts
 
 | | Count |
