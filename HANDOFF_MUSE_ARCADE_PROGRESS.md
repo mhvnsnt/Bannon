@@ -60,6 +60,105 @@ not the browser.
   first visit (site is http-only) — clicking "Continue to site" loads it
   normally; another reason the https upgrade matters.
 
+### Fix-order batch (2026-11-19 ~17:40–19:30, Mars's fix order)
+
+Mars's three questions (~17:40) became the fix order (~17:41): (1) Japanese
+games load in English BY DEFAULT; (2) ALL games play full speed with full
+sound and no lag on a phone — fix performance, don't just report it; (3)
+per-console controller layouts swappable DURING gameplay and in settings.
+Later the same day he added: cheats pre-loaded and tap-to-toggle (~17:45),
+modded ROMs as first-class entries with No Mercy mods first (~17:42), 100%
+speed for every game + upstream emulator code pulled straight from the
+source (~18:16), and English versions BUILT in-house for any Japanese game
+that has none (~18:10, ~19:05, ~19:08).
+
+- **Performance measured (harness, desktop browser viewport — phone likely
+  worse):** PS1 set (17:41–18:11): both games ~55–60% of full speed,
+  uniformly slow — Tekken 3 ~36 fps in fights, SF EX2 Plus ~33–37 fps.
+  N64 set (17:41–18:46): VPW2 English FULL SPEED (100%); No Mercy ~65%
+  (froze once, reload fixed it); WrestleMania 2000 ~65–68%; VPW2 Japanese
+  ~60–70%; Revenge Unlocked, VPW2 Freem and VPW64 never reached the ring
+  (retest after threads — if they still stall, that's an input problem,
+  not just speed). Sound initialized without errors everywhere (quality
+  unassessed — the test browser can't hear).
+- **Controller layout switcher (built, deployed, verified live on Tekken
+  3):** per-core layouts in `play.html` — N64 (4), PlayStation (4, incl. a
+  full DualShock layout with L1/L2/R1/R2, which EmulatorJS's own PS1 pad
+  lacks entirely), PSP (3), GameBoy (3), Dreamcast (3). Picked in settings,
+  remembered per console, switchable mid-game with the 🎮 Layout button
+  (restarts the game with `&autostart=1`; save first). Input values
+  verified against the EmulatorJS source and the PSX control values.
+  GameCube has no layout — there is no browser GameCube core, so its layout
+  lives in Dolphin/streaming.
+- **English by default:** library reordered English-first. VPW64 English
+  (Star Trinket v1.77 beta) downloaded, SHA-1 verified, added as the
+  default VPW64 card, boots to an English title screen (verified live).
+  Translation research: KoC2 has NO English patch anywhere (confirmed by
+  three sources); Toukon Retsuden TR1 none, TR2 has an active WIP thread;
+  Giant Gram 2000 has a near-complete v1.0 English patch ready for the DC
+  wave. **Build-English-versions program:** KoC2 — the patch pipeline is
+  PROVEN (LZSS encoder, container rebuild byte-identical, string-table
+  rebuild with offset recomputation, streaming ISO patcher; tools on
+  western-heart `muse/koc2` commit `9d84de38`), main text 4,018/4,021
+  translated, move-name table found (3,022 entries, ~1,000 left), then
+  wrestler data, patched build + boot test with a sourced PS2 BIOS (Mars's
+  decision ~18:57: source the BIOS, don't dump his own PS2). VPW2
+  completion lane (help screens + Royal Road Succession) and Toukon TR1
+  lane (build from scratch) both started ~19:06–19:09. Method bar: proper
+  localization tooling, text extraction/reinsertion, font handling, QA
+  against the real game.
+- **Mods:** No Mercy Plus V3 + No Mercy — Unlocked sourced from archive.org
+  (SHA-1s verified), live as cards. **Plus V3 does not boot in the browser**
+  ("Failed to start game", reproduced twice; base No Mercy boots fine on
+  the same core). Diagnosis: the browser's DevTools can't be opened in the
+  test browser, so the ROM was run through the native mupen64plus-next core
+  on the Oracle VM (RetroArch 1.18 + buildbot core, Xvfb + software GL) —
+  it loads and runs fine ("Rom size: 68203420 bytes", 300 frames, clean
+  exit). The 68 MB size is NOT the problem; the failure is in EmulatorJS's
+  browser loading path. A raw uncompressed .z64 was tested 2026-11-19
+  ~19:20–19:34 and fails IDENTICALLY — the zip step is ruled out. Next:
+  check the browser core's memory limits and whether a newer
+  mupen64plus-next core build fixes it (the browser core is from mid-2025,
+  the working server core from November 2026); parallel_n64 is the
+  fallback. No Mercy Unlocked BOOTS (logos + intro verified live
+  2026-11-19 ~19:34; title screen not yet observed — the intro plays very
+  slowly without threads).
+- **Cheats (done + verified):** `cheats/n64.json` (7,969 codes, 9 games) +
+  `cheats/psx.json` (166 codes, 2 games) from the libretro cheat database.
+  First wiring (`EJS_cheatPath`) did nothing — EmulatorJS 4.2.3 has NO
+  cheatPath code; 4.2.3 takes cheats as an `EJS_cheats` list. Fix deployed
+  + verified live 2026-11-19 ~19:10: No Mercy lists ~2,096 codes, Tekken 3
+  lists 92, toggling one on works. Texture packs are NOT supported by
+  EmulatorJS in the browser (desktop Mupen64Plus/GLideN64 feature only).
+- **Upstream player self-hosted:** EmulatorJS v4.2.3 (latest official
+  release, 2025-07-05) pulled, SHA-256 verified, deployed to
+  `emulatorjs/data/` via `tools/pull-emulatorjs.sh`; the CDN "stable"
+  channel serves byte-for-byte the same release. Recorded in
+  `emulatorjs/VERSION.md`. Cores in 4.2.3: mupen64plus_next, pcsx_rearmed,
+  mgba, ppsspp (threaded-only — Tekken 6 needs https+threads); **no
+  Dreamcast core**. `EJS_threads` stays false until https lands.
+- **HTTPS (VM-side done, blocked at the OCI cloud firewall):** Let's
+  Encrypt cert issued for `132-145-194-139.nip.io` (expires 2027-02-17),
+  nginx TLS vhost on 8443 serving locally (curl 127.0.0.1:8443 = 200), VM
+  iptables open + saved. The OCI security list (VCN) still drops 8443 —
+  the rule has to be added in the Oracle console (browser task waiting on
+  Mars's Authenticator code since ~18:22). Port 443 is NOT an alternative
+  (ttyd owns it).
+- **Fast-forward / slow-motion toggle (built + deployed, verification
+  running):** ⏩ FF and 🐢 Slow buttons in the top bar while playing —
+  TOGGLE, tap once and it stays on until tapped again (Mars ~19:05: the
+  old buttons were momentary, so the game slowed down the moment he let
+  go). Calls the emulator's own latched speed controls; exclusive (one on
+  turns the other off).
+- **Batch verification (2026-11-19 ~18:53–19:01):** home page exactly 29
+  cards, English-first order correct; Tekken 3 layout picker + mid-game
+  switch works; VPW64 English boots in English. Cheats empty at first
+  (fixed + re-verified, see above); Plus V3 won't boot (diagnosis above).
+- **Library now: 29 games, 12 playable** (10 N64 + 2 PS1), 12 desktop, 5
+  coming soon. The vpw2-freem.zip SHA-1 recorded earlier was a truncated
+  copy — corrected 2026-11-19 ~19:30 to the verified live value
+  `a394e590ccf9eda965408c23dc98d6bb0bf8ec40` (games.json + both docs).
+
 ### Bannon Arcade v1 + v2 (earlier 2026-11-19)
 
 - `arcade/` added on this branch: `index.html` (game select), `play.html`
@@ -104,11 +203,14 @@ Oracle VM), never in git. Each entry records its SHA-1 and source:
 |---|---|---|
 | `roms/vpw2-clean.zip` — Virtual Pro Wrestling 2 - Oudou Keishou (Japan).z64, 32 MB | `82dd25a044689eab57ab362fe10c0da6388c217a` | archive.org item `virtual-pro-wrestling-2-freem-edition-20210128` (sourced by the JP-sourcing lane; staging `~/workspace/grok-declined-items/lane-jp-sourcing/vpw2-rom/`) |
 | `roms/vpw2-english.zip` — Virtual Pro Wrestling 2 - Oudou Keishou (Japan)(English Patch).z64, 32 MB | `967e5239ca44fff2271d0971d9300f27f75560ee` | archive.org item `n64patchedwrestlingroms` (S.K. Stylez / AKIClub64 English translation, Beta 3) |
-| `roms/vpw2-freem.zip` — Virtual Pro Wrestling 2 - Freem Edition.z64, 32 MB | `2d7cfd5396c07aee566bf394537961f027e5e8e7` | archive.org item `n64patchedwrestlingroms` (freem Edition) |
+| `roms/vpw2-freem.zip` — Virtual Pro Wrestling 2 - Freem Edition.z64, 32 MB | `a394e590ccf9eda965408c23dc98d6bb0bf8ec40` | archive.org item `n64patchedwrestlingroms` (freem Edition) |
 | `roms/no-mercy-rev-a.zip` — WWF No Mercy (USA) (Rev-A).z64, 32 MB | `91cee3d096f4a76644d8b35b9aead6448909abd1` | Local verified dump (CRC32 `BACEEA13`; `~/workspace/no-mercy-rom/`) |
+| `roms/no-mercy-plus-v3.zip` — WWF No Mercy Plus V3.z64, 68 MB | `bd77a5f1018bd7fdf6c67e08e49fc19ee75c6a91` | archive.org item `n64patchedwrestlingroms` (No Mercy Plus V3 mod) |
+| `roms/no-mercy-unlocked.zip` — WWF No Mercy (Unlocked).z64, 32 MB | `75e4918de85577d4e420fcfacbb6c0d24050c1f5` | archive.org item `n64patchedwrestlingroms` (No Mercy — Unlocked) |
 | `roms/wm2000.zip` — WWF WrestleMania 2000 (U) (V1.2).z64, 32 MB | `d7d1fad473fef9b61fe5f8273c975ee7c603a51b` | archive.org item `n64patchedwrestlingroms` |
 | `roms/revenge-unlocked.zip` — WCW-nWo Revenge (Unlocked).z64, 16 MB | `dca0333c5071dce88d695cb8e85cbe0cddc9bb2f` | archive.org item `n64patchedwrestlingroms` |
 | `roms/vpw64.zip` — Virtual Pro Wrestling 64 (Japan).z64, 16 MB | `f9e9fa2ed819c3a39db5cb6afeca186f021db5ed` | archive.org item `n64patchedwrestlingroms` |
+| `roms/vpw64-english.zip` — Virtual Pro Wrestling 64 (Japan) [T-En by Star Trinket Translations v1.77 beta].z64, 16 MB | `71b837be3054f7e4ca53b9acc9189b3944af16c6` | archive.org item `Retroplay-En-ROMs-2025` (Star Trinket Translations, v1.77 beta) |
 | `roms/tekken3.chd` — Tekken 3 (USA).chd, 460 MB | `a47acb930f89521226a8eb130c633d69f84aa73f` | archive.org item `tekken-3_202503` (BIN/CUE converted with chdman) |
 | `roms/sfex2plus.chd` — Street Fighter EX2 Plus (USA).chd, 230 MB | `3b4aec02297db85296e5febc9dfa5ec587934854` | archive.org item `psx_sfex2p` |
 | `roms/tekken6.iso` — Tekken 6 (USA).iso, 856 MB | `ba1c98d3b30f296c4fe03a68bb7ce51738e069d6` | archive.org item `tekken-6-usa-en-ja-fr-de-es-it-ko-ru.-7z` (PSP, waits on https) |
@@ -146,17 +248,30 @@ and a `?rom=` URL override, so it works with no server-side file at all.
 
 ## Follow-ups
 
-- PS1 wave done (Tekken 3, SF EX2 Plus — Tekken 3 verified booting
-  2026-11-19). Next wave: GBA / Dreamcast cores (Fire Pro GBA, Giant
-  Gram 2000) and the remaining PS1 games (Toukon Retsuden, SmackDown 2).
-- HTTPS for the console host (free `132-145-194-139.nip.io` subdomain +
-  Let's Encrypt; 443 is taken by `ttyd`, so TLS lives on port 8443).
-  Unlocks threaded mode (speed) and Tekken 6 on PSP.
+- **HTTPS → threads → 100% speed:** cert issued, nginx TLS on 8443 live
+  locally; the last step is the OCI security-list rule for port 8443
+  (browser task waiting on Mars's Authenticator code). Once open: verify
+  the https site, flip `EJS_threads` to true, re-measure every playable
+  game (bar: 100%), then Tekken 6 (PSP) becomes playable. If threads alone
+  don't get a game to 100%, core settings / core choice per game is next.
+- **English versions (in progress):** KoC2 (translation nearly done,
+  patched build + boot test next), VPW2's remaining parts (help screens +
+  Royal Road Succession), Toukon Retsuden (built from scratch — no patch
+  exists anywhere). Every Japanese game loads in English by default when
+  done.
+- **Plus V3 boot fix:** zipped and raw .z64 both fail identically; the zip
+  step is ruled out. Next: check the browser core's memory limits and
+  whether a newer mupen64plus-next core build fixes it; parallel_n64 (the
+  other N64 core in 4.2.3) is the fallback.
+- **GBA / Dreamcast wave:** Fire Pro (GBA) needs its file added; Giant Gram
+  2000 needs a Dreamcast core sourced from elsewhere (none in EmulatorJS
+  4.2.3) plus its v1.0 English patch applied.
 - Streaming install + pairing needs Mars at his PC (guide is live at
   `guides/streaming.html`). GPU VM host (RunPod/Vast.ai ~$0.35–0.50/hr)
   only after Mars answers the spending question; Oracle A10 quota still 0.
-- More of the catalog: No Mercy Plus, ECW mods, and the rest of the
-  `n64patchedwrestlingroms` set are available to add the same way.
+- More of the catalog: AJPW64 (Beta 3), PRIDE Never Die, VPW Salvo, ECW
+  mods, and the rest of the `n64patchedwrestlingroms` set are available to
+  add the same way.
 - The chimera-emulator-hub still points its 32 game links at private
   GitHub Pages URLs that 404 — repoint them at the console once the
   console's repo home is decided (branch + PR, per chimera's
