@@ -439,6 +439,15 @@
       '<p><a href="index.html" style="color:#93c5fd">Back to the console</a></p>';
   }
 
+  /* Some games run on an alternate core for the same console (No Mercy
+     Plus V3 runs on parallel_n64 because its 68MB ROM overflows
+     mupen64plus_next's fixed 64MB cart-ROM buffer; parallel_n64
+     allocates the ROM buffer at the exact ROM size). Layouts and
+     cheats are per console, not per core, so map the core back to
+     its system for those. */
+  var CORE_SYSTEM = { 'parallel_n64': 'n64' };
+  function systemFor(core) { return CORE_SYSTEM[core] || core; }
+
   /* Pre-loaded GameShark / Action Replay codes for every game, from the
      libretro cheat database (arcade/cheats/<core>.json). They show up in
      the emulator's own menu (☰ → Cheats) — tap to turn on, never type.
@@ -451,7 +460,7 @@
      directly. If the fetch fails for any reason, the game still
      starts — cheats never block a game from loading. */
   function loadCheats(game) {
-    return fetch('cheats/' + game.core + '.json')
+    return fetch('cheats/' + systemFor(game.core) + '.json')
       .then(function (r) { if (!r.ok) throw new Error('no cheats file'); return r.json(); })
       .then(function (db) {
         var list = db[game.title];
@@ -484,9 +493,9 @@
     window.EJS_threads = false; // Threads need SharedArrayBuffer, which needs a secure (https) origin. The console is http-only until the TLS setup lands, so threads stay off or nothing boots. Flip back to true once the site is on https.
     /* Each console gets its own layouts; cores without a layout set use
        the emulator's own touch controls. */
-    var set = CORE_LAYOUTS[game.core];
+    var set = CORE_LAYOUTS[systemFor(game.core)];
     if (set) {
-      var sel = set.layouts[getLayout(game.core)];
+      var sel = set.layouts[getLayout(systemFor(game.core))];
       if (sel && sel.settings) window.EJS_VirtualGamepadSettings = sel.settings;
     }
     window.EJS_startOnLoaded = true;
@@ -661,8 +670,8 @@
       label.appendChild(input);
       actions.appendChild(label);
 
-      if (CORE_LAYOUTS[game.core]) buildLayoutPicker(game.core);
-      if (game.core === 'n64') {
+      if (CORE_LAYOUTS[systemFor(game.core)]) buildLayoutPicker(systemFor(game.core));
+      if (systemFor(game.core) === 'n64') {
         document.getElementById('kbd-n64').style.display = 'block';
       }
       document.getElementById('controls-section').style.display = 'block';

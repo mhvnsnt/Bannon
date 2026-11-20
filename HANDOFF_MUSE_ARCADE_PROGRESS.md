@@ -102,28 +102,33 @@ that has none (~18:10, ~19:05, ~19:08).
   western-heart `muse/koc2` commit `9d84de38`), main text 4,018/4,021
   translated, move-name table found (3,022 entries, ~1,000 left), then
   wrestler data, patched build + boot test with a sourced PS2 BIOS (Mars's
-  decision ~18:57: source the BIOS, don't dump his own PS2). VPW2
-  completion lane (help screens + Royal Road Succession) and Toukon TR1
-  lane (build from scratch) both started ~19:06–19:09. Method bar: proper
+  decision ~18:57: source the BIOS, don't dump his own PS2). **VPW2
+  completion DONE 2026-11-19 ~20:28:** 634 strings (all help screens, all
+  of Royal Road Succession incl. the bulletin board, credits, move names),
+  built from Beta 3, structurally verified, tools + tables pushed to
+  western-heart `muse/vpw2-english-complete` (`adfeae4c`, Mars approved);
+  patched ROM live as the default VPW2 entry (`vpw2-english-complete`),
+  boot-verified (title screen + attract demo, twice). Toukon TR1 lane
+  (build from scratch) started ~19:09, still running. Method bar: proper
   localization tooling, text extraction/reinsertion, font handling, QA
   against the real game.
 - **Mods:** No Mercy Plus V3 + No Mercy — Unlocked sourced from archive.org
-  (SHA-1s verified), live as cards. **Plus V3 does not boot in the browser**
-  ("Failed to start game", reproduced twice; base No Mercy boots fine on
-  the same core). Diagnosis: the browser's DevTools can't be opened in the
-  test browser, so the ROM was run through the native mupen64plus-next core
-  on the Oracle VM (RetroArch 1.18 + buildbot core, Xvfb + software GL) —
-  it loads and runs fine ("Rom size: 68203420 bytes", 300 frames, clean
-  exit). The 68 MB size is NOT the problem; the failure is in EmulatorJS's
-  browser loading path. A raw uncompressed .z64 was tested 2026-11-19
-  ~19:20–19:34 and fails IDENTICALLY — the zip step is ruled out. Next:
-  check the browser core's memory limits and whether a newer
-  mupen64plus-next core build fixes it (the browser core is from mid-2025,
-  the working server core from November 2026); parallel_n64 is the
-  fallback. No Mercy Unlocked BOOTS (logos + intro verified live
-  2026-11-19 ~19:34; title screen not yet observed — the intro plays very
-  slowly without threads).
-- **Cheats (done + verified):** `cheats/n64.json` (7,969 codes, 9 games) +
+  (SHA-1s verified), live as cards. **Plus V3 BOOTS on parallel_n64**
+  (verified live 2026-11-19 ~20:35 — title screen reached; minor intro
+  graphics glitches on that core). Root cause found by reading the core
+  source: mupen64plus_next's cart-ROM buffer is fixed at
+  `CART_ROM_MAX_SIZE = 0x4000000` (64 MB) and `open_rom()` memcpys the
+  whole ROM into it; Plus V3 is 68,203,420 B, ~1 MB over, overflowing into
+  the adjacent RSP region. Native RetroArch works because its 512 MB
+  "full" mem-base allocation succeeds (15 GB RAM on the VM); the browser's
+  WASM heap starts at 512 MB total, so the allocation fails and it falls
+  back to the packed layout where the 64 MB region is exact. parallel_n64
+  allocates the ROM buffer at the exact ROM size (`malloc(size)`), so no
+  overflow is possible. `play.html` maps alternate cores back to their
+  console for layouts and cheats (`systemFor`). No Mercy Unlocked BOOTS
+  (logos + intro verified live 2026-11-19 ~19:34; title screen not yet
+  observed — the intro plays very slowly without threads).
+- **Cheats (done + verified):** `cheats/n64.json` (7,999 codes, 10 games) +
   `cheats/psx.json` (166 codes, 2 games) from the libretro cheat database.
   First wiring (`EJS_cheatPath`) did nothing — EmulatorJS 4.2.3 has NO
   cheatPath code; 4.2.3 takes cheats as an `EJS_cheats` list. Fix deployed
@@ -141,20 +146,25 @@ that has none (~18:10, ~19:05, ~19:08).
   Encrypt cert issued for `132-145-194-139.nip.io` (expires 2027-02-17),
   nginx TLS vhost on 8443 serving locally (curl 127.0.0.1:8443 = 200), VM
   iptables open + saved. The OCI security list (VCN) still drops 8443 —
-  the rule has to be added in the Oracle console (browser task waiting on
-  Mars's Authenticator code since ~18:22). Port 443 is NOT an alternative
-  (ttyd owns it).
-- **Fast-forward / slow-motion toggle (built + deployed, verification
-  running):** ⏩ FF and 🐢 Slow buttons in the top bar while playing —
-  TOGGLE, tap once and it stays on until tapped again (Mars ~19:05: the
-  old buttons were momentary, so the game slowed down the moment he let
-  go). Calls the emulator's own latched speed controls; exclusive (one on
-  turns the other off).
+  the rule has to be added in the Oracle console. PARKED 2026-11-19 ~20:14
+  at Mars's direction (Bannon is the focus, no Authenticator code right
+  now) — the sign-in browser task was closed; resume only when he says so.
+  Port 443 is NOT an alternative (ttyd owns it).
+- **Fast-forward / slow-motion toggle (built + deployed + verified):** ⏩ FF
+  and 🐢 Slow buttons in the top bar while playing — TOGGLE, tap once and
+  it stays on until tapped again (Mars ~19:05: the old buttons were
+  momentary, so the game slowed down the moment he let go). Calls the
+  emulator's own latched speed controls; exclusive (one on turns the other
+  off). Verified live 2026-11-19 ~20:37: both latch on/off hands-free
+  (button turns red, in-game "Fast-Forward." / "Slow-Motion." indicator
+  appears). In-ring timer measurements were waived — the test browser
+  can't send keyboard input to the emulator.
 - **Batch verification (2026-11-19 ~18:53–19:01):** home page exactly 29
   cards, English-first order correct; Tekken 3 layout picker + mid-game
   switch works; VPW64 English boots in English. Cheats empty at first
-  (fixed + re-verified, see above); Plus V3 won't boot (diagnosis above).
-- **Library now: 29 games, 12 playable** (10 N64 + 2 PS1), 12 desktop, 5
+  (fixed + re-verified, see above); Plus V3 won't boot (fixed since, see
+  Mods above).
+- **Library now: 30 games, 13 playable** (11 N64 + 2 PS1), 12 desktop, 5
   coming soon. The vpw2-freem.zip SHA-1 recorded earlier was a truncated
   copy — corrected 2026-11-19 ~19:30 to the verified live value
   `a394e590ccf9eda965408c23dc98d6bb0bf8ec40` (games.json + both docs).
@@ -203,6 +213,7 @@ Oracle VM), never in git. Each entry records its SHA-1 and source:
 |---|---|---|
 | `roms/vpw2-clean.zip` — Virtual Pro Wrestling 2 - Oudou Keishou (Japan).z64, 32 MB | `82dd25a044689eab57ab362fe10c0da6388c217a` | archive.org item `virtual-pro-wrestling-2-freem-edition-20210128` (sourced by the JP-sourcing lane; staging `~/workspace/grok-declined-items/lane-jp-sourcing/vpw2-rom/`) |
 | `roms/vpw2-english.zip` — Virtual Pro Wrestling 2 - Oudou Keishou (Japan)(English Patch).z64, 32 MB | `967e5239ca44fff2271d0971d9300f27f75560ee` | archive.org item `n64patchedwrestlingroms` (S.K. Stylez / AKIClub64 English translation, Beta 3) |
+| `roms/vpw2-english-complete.zip` — vpw2-english-complete.z64, 32 MB | `3b90d3e03649e9159326390bcb804dcf2fcdd6dd` | Built by Muse from Beta 3 (634 strings: help screens, Royal Road Succession, credits, move names; inner .z64 SHA-1 `303c699157e8489c7f9eae47503f2b7427113606`; tools + tables in western-heart branch `muse/vpw2-english-complete`) |
 | `roms/vpw2-freem.zip` — Virtual Pro Wrestling 2 - Freem Edition.z64, 32 MB | `a394e590ccf9eda965408c23dc98d6bb0bf8ec40` | archive.org item `n64patchedwrestlingroms` (freem Edition) |
 | `roms/no-mercy-rev-a.zip` — WWF No Mercy (USA) (Rev-A).z64, 32 MB | `91cee3d096f4a76644d8b35b9aead6448909abd1` | Local verified dump (CRC32 `BACEEA13`; `~/workspace/no-mercy-rom/`) |
 | `roms/no-mercy-plus-v3.zip` — WWF No Mercy Plus V3.z64, 68 MB | `bd77a5f1018bd7fdf6c67e08e49fc19ee75c6a91` | archive.org item `n64patchedwrestlingroms` (No Mercy Plus V3 mod) |
@@ -249,20 +260,22 @@ and a `?rom=` URL override, so it works with no server-side file at all.
 ## Follow-ups
 
 - **HTTPS → threads → 100% speed:** cert issued, nginx TLS on 8443 live
-  locally; the last step is the OCI security-list rule for port 8443
-  (browser task waiting on Mars's Authenticator code). Once open: verify
-  the https site, flip `EJS_threads` to true, re-measure every playable
-  game (bar: 100%), then Tekken 6 (PSP) becomes playable. If threads alone
-  don't get a game to 100%, core settings / core choice per game is next.
+  locally; the last step is the OCI security-list rule for port 8443.
+  PARKED 2026-11-19 ~20:14 at Mars's direction (Bannon is the focus, no
+  Authenticator code right now). Once open: verify the https site, flip
+  `EJS_threads` to true, re-measure every playable game (bar: 100%), then
+  Tekken 6 (PSP) becomes playable. If threads alone don't get a game to
+  100%, core settings / core choice per game is next.
 - **English versions (in progress):** KoC2 (translation nearly done,
-  patched build + boot test next), VPW2's remaining parts (help screens +
-  Royal Road Succession), Toukon Retsuden (built from scratch — no patch
-  exists anywhere). Every Japanese game loads in English by default when
-  done.
-- **Plus V3 boot fix:** zipped and raw .z64 both fail identically; the zip
-  step is ruled out. Next: check the browser core's memory limits and
-  whether a newer mupen64plus-next core build fixes it; parallel_n64 (the
-  other N64 core in 4.2.3) is the fallback.
+  patched build + boot test next), Toukon Retsuden (built from scratch —
+  no patch exists anywhere). VPW2 is DONE (Complete English version live
+  as the default VPW2 entry). Every Japanese game loads in English by
+  default when done.
+- **Plus V3 on parallel_n64:** fixed 2026-11-19 (boots to the title
+  screen). Still to check on a phone: pressing Start past the title screen
+  (Enter didn't advance it in the desktop test browser — the test browser
+  can't send input to the emulator, so this is unverified, not broken) and
+  the minor intro graphics glitches on this core.
 - **GBA / Dreamcast wave:** Fire Pro (GBA) needs its file added; Giant Gram
   2000 needs a Dreamcast core sourced from elsewhere (none in EmulatorJS
   4.2.3) plus its v1.0 English patch applied.

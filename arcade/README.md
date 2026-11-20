@@ -2,8 +2,8 @@
 
 One place to play all of Mars's games from all consoles and platforms, on his
 phone. Grown from the Bannon Arcade (the wrestling-games arcade), now a
-29-game library: 10 Nintendo 64 games and 2 PlayStation games playable in the
-browser (12 playable), 12 desktop games with guides, 5 coming soon, and the
+29-game library: 11 Nintendo 64 games and 2 PlayStation games playable in the
+browser (13 playable), 12 desktop games with guides, 5 coming soon, and the
 modern Steam games listed with their own entries.
 
 Live at: `http://132.145.194.139/` (Oracle VM `bannon-oracle-vm`, nginx —
@@ -21,7 +21,10 @@ see Hosting below).
   the release size + SHA-256) and recorded in `emulatorjs/VERSION.md`. The
   official CDN serves byte-for-byte the same release, so self-hosting
   changes nothing about how games play — it pins the version and removes
-  the CDN dependency. N64 games use the Mupen64Plus-Next core; PlayStation
+  the CDN dependency. N64 games use the Mupen64Plus-Next core, except No
+  Mercy Plus V3, which runs on parallel_n64 (its 68 MB ROM overflows
+  Mupen64Plus-Next's fixed 64 MB cart-ROM buffer; parallel_n64 allocates
+  the ROM buffer at the exact ROM size — see Mods). PlayStation
   games use PCSX ReARMed (core `psx`), served as single .chd files (Tekken
   3's multi-track BIN/CUE set was converted with `chdman`). Touch controls
   are built in — turn the phone sideways.
@@ -60,7 +63,7 @@ see Hosting below).
   Settings).
 - **Cheats:** every playable game has its cheat codes pre-loaded — open the
   emulator menu (☰) during play, tap Cheats, and switch codes on or off;
-  nothing to type. Codes live in `cheats/n64.json` (7,969 codes across 9
+  nothing to type. Codes live in `cheats/n64.json` (7,999 codes across 10
   games) and `cheats/psx.json` (166 codes, 2 games), converted from the
   libretro cheat database, and are handed to the player as `EJS_cheats`
   (EmulatorJS 4.2.3 takes cheats as a list — the `EJS_cheatPath` setting in
@@ -69,19 +72,26 @@ see Hosting below).
   lists 92, toggling one on works.
 - **Mods:** patched/modded ROMs are first-class entries. Live now: WWF No
   Mercy Plus V3 and WWF No Mercy — Unlocked (Unlocked boots to the logos
-  and intro, verified live 2026-11-19). (Plus V3 does not boot in the
-  browser yet — grey screen, "Failed to start game", whether zipped or
-  served as a raw .z64. The ROM itself is fine: it loads and runs on the
-  native mupen64plus-next core, so the failure is in the browser
-  emulator's handling of the file, not the file or the zip. Under
-  investigation — the browser core build is from mid-2025 while the
-  working server core is from November 2026, so a newer core build is the
-  prime suspect.)
+  and intro, verified live 2026-11-19). Plus V3 boots on parallel_n64
+  (verified live 2026-11-19 — title screen reached; minor intro graphics
+  glitches on that core): its 68 MB ROM overflows Mupen64Plus-Next's fixed
+  64 MB cart-ROM buffer (`CART_ROM_MAX_SIZE = 0x4000000` in the core's
+  `memory.h`; the browser falls back to the packed memory layout because
+  its 512 MB heap can't take the core's 512 MB full allocation, while the
+  native core on the server gets the full layout and runs it fine).
+  `play.html` maps alternate cores back to their console for layouts and
+  cheats (`systemFor`), so Plus V3 keeps the N64 layouts and the No Mercy
+  cheat list.
 - **English by default:** every Japanese game loads its English version
-  first. VPW2 English (fan translation Beta 3) and VPW64 English (Star
-  Trinket v1.77 beta) are live; KoC2, VPW2's remaining parts (help screens
-  + Royal Road Succession) and Toukon Retsuden are being translated
-  in-house (see Follow-ups).
+  first. VPW2 English (Complete) is the default VPW2 entry — built from
+  the Beta 3 translation with the help screens, all of Royal Road
+  Succession, the credits and the remaining move names translated in-house
+  (634 strings; tools + tables in western-heart branch
+  `muse/vpw2-english-complete`); Beta 3 stays as the second card. VPW64
+  English (Star Trinket v1.77 beta) is live; KoC2 and Toukon Retsuden are
+  being translated in-house (see Follow-ups). The VPW2 title logo is still
+  Japanese katakana — it's artwork baked into the game, not text, and the
+  translation doesn't redraw it (same for Beta 3).
 - Saves live in the phone browser's own storage (EmulatorJS save states).
   Same browser, same phone, progress is there.
 
@@ -164,6 +174,7 @@ Game files on the server (verify SHA-1 after any transfer):
 |---|---|---|
 | `roms/vpw2-clean.zip` (32 MB) | `82dd25a044689eab57ab362fe10c0da6388c217a` | archive.org item `virtual-pro-wrestling-2-freem-edition-20210128` |
 | `roms/vpw2-english.zip` (32 MB) | `967e5239ca44fff2271d0971d9300f27f75560ee` | archive.org item `n64patchedwrestlingroms` (S.K. Stylez / AKIClub64 English translation, Beta 3) |
+| `roms/vpw2-english-complete.zip` (26 MB) | `3b90d3e03649e9159326390bcb804dcf2fcdd6dd` | Built by Muse from Beta 3 (634 strings: help screens, Royal Road Succession, credits, move names; inner .z64 SHA-1 `303c699157e8489c7f9eae47503f2b7427113606`) |
 | `roms/vpw2-freem.zip` (32 MB) | `a394e590ccf9eda965408c23dc98d6bb0bf8ec40` | archive.org item `n64patchedwrestlingroms` (freem Edition) |
 | `roms/no-mercy-rev-a.zip` (32 MB) | `91cee3d096f4a76644d8b35b9aead6448909abd1` | Local verified dump (CRC32 `BACEEA13`) |
 | `roms/no-mercy-plus-v3.zip` (50 MB) | `bd77a5f1018bd7fdf6c67e08e49fc19ee75c6a91` | archive.org item `n64patchedwrestlingroms` (No Mercy Plus V3 mod; inner .z64 is 68 MB) |
@@ -201,13 +212,15 @@ files in the repo, import/play only files you are authorized to use.
   Tekken 6 (PSP) becomes playable. If threads alone don't get a game to
   100%, core settings / core choice per game is next.
 - **English versions (in progress):** KoC2 (translation nearly done, patched
-  build + boot test next), VPW2's remaining parts (help screens + Royal
-  Road Succession), Toukon Retsuden (built from scratch — no patch exists
-  anywhere). Every Japanese game loads in English by default when done.
-- **Plus V3 boot fix:** zipped and raw .z64 both fail identically; the zip
-  step is ruled out. Next: check the browser core's memory limits and
-  whether a newer mupen64plus-next core build fixes it; parallel_n64 (the
-  other N64 core in 4.2.3) is the fallback.
+  build + boot test next), Toukon Retsuden (built from scratch — no patch
+  exists anywhere). VPW2 is DONE (Complete English version live as the
+  default VPW2 entry). Every Japanese game loads in English by default
+  when done.
+- **Plus V3 on parallel_n64:** fixed 2026-11-19 (boots to the title screen).
+  Two things still to check on a phone: pressing Start past the title
+  screen (Enter didn't advance it in the desktop test browser — the test
+  browser can't send input to the emulator, so this is unverified, not
+  broken) and the minor intro graphics glitches on this core.
 - **GBA / Dreamcast wave:** Fire Pro (GBA) needs its file added; Giant Gram
   2000 needs a Dreamcast core sourced from elsewhere (none in 4.2.3) plus
   its v1.0 English patch applied.
