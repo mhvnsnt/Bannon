@@ -51,10 +51,12 @@ Strike/running choke points, verified by reading the engine (not assumed):
 - **Cost per strike, scaled.** Strike TL reuses the lift's `targetLoad` (strength/stamina/resist-aware)
   with a SELF load — a strike taxes the attacker's own body, not a carried load, so the strength ratio
   is `sr = 0.55 + 0.9 × strength` (no victim mass) and resist is 0: `TL = targetLoad(sr_self, stam, 0)
-  × profile.load × combo × loaded`, where `profileFor(move, 'strike')` already scales by catalog power
-  (light jab cheap, heavy overhand expensive), `loaded` (shift/mod power shot) ×1.3, and the combo
-  chain ×(1 + 0.05 × comboCount, capped at 8) — each strike in a chain costs more as MF climbs, on top
-  of the automatic avail drop. Base strike load retuned 0.45 → 0.55 (the declared Phase 0 value was
+  × profile.load × loaded`, where `profileFor(move, 'strike')` already scales by catalog power
+  (light jab cheap, heavy overhand expensive) and `loaded` (shift/mod power shot) ×1.3. Combos need
+  no explicit multiplier: the global `comboCount` is shared by both fighters (misattribution), and
+  the muscle model already IS the combo story — each strike in a chain raises MF, which raises the
+  next strike's L through the same `available(m)` divisor (fast start, fading finish). Base strike
+  load retuned 0.45 → 0.55 (the declared Phase 0 value was
   written before the TL formula existed): at 0.55 a fresh jab is L ≈ 0.34 (rate 1, clean), a fresh
   loaded finisher L ≈ 0.55 (rate 1), a gassed jab (MF 0.5) L ≈ 0.84 (2.4× slower), a gassed big swing
   (MF 0.55) L ≈ 1.5 (stalls). At the old 0.45 the gassed jab never slowed; at a direct (non-targetLoad)
@@ -120,9 +122,18 @@ preamble sims must still pass unchanged). The shared functions (`fatigueStep` / 
 
 ## Harness gates (tools/harness/exertion_truth.cjs)
 
-Node preamble (+4 sims, total 17): fresh strike clean + fast; gassed strike slower + weaker (model);
-gassed big swing stalls; gassed spinning whiff crashes via `spin`. Browser gates (TBD — fill in as
-runs land):
+Node preamble (22 checks, ALL PASS — `--preamble-only`): the 13 Lane A checks unchanged (K tables +
+shared functions identical, grapple sims green — the `spin` input is a no-op for grapples) + 9 Lane B
+sims. Fresh strike clean, t 0.33, maxL 0.34; gassed strike struggles, t 1.10 (3.3× slower), maxL 0.88;
+gassed big swing STALLS (t 0.60, progress 0, maxL 1.57); fresh spinning whiff holds its feet
+(maxTeeter 0.24, clean); gassed spinning whiff loses them (maxTeeter 0.45, struggle — stumble-grade);
+fresh spear clean, t 0.38, maxL 0.53; gassed spear grinds (struggle, t 1.27, 3.3× slower); gassed spear
+at MF 0.35 COLLAPSES at progress 0.96 (the drive dies at the last inch); overloaded spear stalls.
+Tuning history: the first gassed-whiff fixture stalled in the windup (MF 0.50 → L 1.05, no swing, no
+whiff — moved to MF 0.40); the first spin values (SPINNING 0.9) moved neither pendulum (fresh/gassed
+teeter 0.07/0.08 — the drive never saturated either controller; raised to 3.0, where fresh holds 0.24
+and gassed loses it at 0.45). Syntax sweep: 223 + 215 blocks, 0 failures. Browser gates (TBD — fill
+in as runs land):
 
 | Gate | Result | Numbers |
 |---|---|---|

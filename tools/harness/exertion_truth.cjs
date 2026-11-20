@@ -72,10 +72,21 @@ sweepEq('fatigueStep', (M, i) => { const m = { MA:0.1, MR:0.8, MF:0.1 }; for (le
 sweepEq('botchRelease', (M, i) => { const r = M.botchRelease(i % 3, i % 2 ? 1 : -1, 0.1, 0.8, 0.02, 0.1, 0.5 + (i % 5) / 10, 1.4); return [r.victimVel, r.lifterKnock, r.victimDmg, r.staminaCost]; });
 // the generalized effort sim, scripted: a fresh delivery goes clean at authored speed; a gassed one
 // grinds (struggle) or fails; a fresh instant is clean; a gassed instant struggles or botches.
-function runEffort(mf, stam, TL, dur, balance, secs){
+// Lane B adds strikes + running: TL values below are the in-engine strikeTL/targetLoadFor outputs
+// for the named fixture (str 0.5, equal masses) — the browser gates verify the full path; these sims
+// pin the MODEL's behavior at those loads. opts: { massV, resist01, spin, stallT } — strikes carry
+// no victim mass (massV 0, resist 0); the spin drive is passed exactly as the brick does (recovery
+// only, progress > 0.60 — the model's own 0.55 gate is the second lock).
+function runEffort(mf, stam, TL, dur, balance, secs, opts){
+  opts = opts || {};
   const m = { MA:0, MR:1 - mf, MF:mf }, e = EM.effort();
   const n = Math.round(secs / EM.K.DT);
-  for (let i = 0; i < n; i++){ if (!EM.effortStep(e, m, { TL, massA:100, massV:100, resist01:0.3, dur, balance, severity:1, rateFloor:0.30, stallT:1.0 }, EM.K.DT)) break; if (e.reached) break; }
+  for (let i = 0; i < n; i++){
+    const spin = (e.progress > 0.60) ? (opts.spin || 0) : 0;
+    if (!EM.effortStep(e, m, { TL, massA:100, massV:(opts.massV != null ? opts.massV : 100), resist01:(opts.resist01 != null ? opts.resist01 : 0.3),
+      dur, balance, severity:1, rateFloor:0.30, stallT:(opts.stallT != null ? opts.stallT : 1.0), spin }, EM.K.DT)) break;
+    if (e.reached) break;
+  }
   return { outcome: EM.NAMES[e.outcome], t:+e.t.toFixed(2), progress:+e.progress.toFixed(2), maxL:+e.maxL.toFixed(2), maxTeeter:+e.maxTeeter.toFixed(2), MF:+m.MF.toFixed(3) };
 }
 const simFreshDel = runEffort(0.00, 1.0, 0.55, 0.33, 0.80, 3);
@@ -88,7 +99,38 @@ check('model: gassed delivery struggles (slower)', simGasDel.outcome === 'strugg
 check('model: gassed delivery fails when overloaded', ['stall','collapse','dropped','crash'].indexOf(simGasDelFail.outcome) >= 0, simGasDelFail);
 check('model: fresh instant clean', simFreshInst.outcome === 'clean', simFreshInst);
 check('model: gassed instant struggles or fails', ['struggle','stall','collapse','dropped','crash'].indexOf(simGasInst.outcome) >= 0, simGasInst);
+// Lane B (Phases 2+3): strikes — a fresh jab is clean at authored speed; a gassed jab grinds; a
+// gassed big swing (loaded finisher, TL 0.69 at MF 0.55) stalls in the windup. Running — a fresh
+// spear drives clean; a gassed spear (MF 0.35) grinds at the rate floor; an overloaded one stalls.
+// Whiffs — a fresh spinning kick holds its feet (teeter stays under the crash line); a gassed one
+// loses them (the spin drive beats the shrunken control authority: crash, or a stumble-grade wobble).
+const simFreshStrike = runEffort(0.00, 1.0, 0.34, 0.33, 0.20, 3, { massV:0, resist01:0, stallT:0.6 });
+const simGasStrike = runEffort(0.50, 0.30, 0.42, 0.33, 0.20, 3, { massV:0, resist01:0, stallT:0.6 });
+const simGasBigSwing = runEffort(0.55, 0.30, 0.69, 0.45, 0.45, 3, { massV:0, resist01:0, stallT:0.6 });
+// TUNING (Lane B, 2026-11-20): the first gassed-whiff fixture (MF 0.50, TL 0.51) STALLED in the
+// windup (L 1.05) — the swing never started, so no whiff could happen. A whiff test needs the swing
+// to COMPLETE and the feet to go in recovery: MF 0.40 (L ~0.83, grinds at the rate floor, reaches
+// recovery with shrunken control authority). The first gassed-spear fixture (MF 0.35) COLLAPSED at
+// progress 0.96 — MF creeps up during the long grind until L crosses 1.0 and overT trips the
+// collapse. That is the collapsed-spear behavior working as designed, so it stays as its own check
+// (collapse late, progress > 0.8) and the grind case moves to MF 0.30.
+const simFreshSpinWhiff = runEffort(0.00, 1.0, 0.41, 0.45, 0.60, 3, { massV:0, resist01:0, stallT:0.6, spin:3.0 });
+const simGasSpinWhiff = runEffort(0.40, 0.40, 0.50, 0.45, 0.60, 3, { massV:0, resist01:0, stallT:0.6, spin:3.0 });
+const simFreshRun = runEffort(0.00, 1.0, 0.52, 0.38, 0.70, 3, { resist01:0.21, stallT:0.6 });
+const simGasRun = runEffort(0.30, 0.55, 0.60, 0.38, 0.70, 3, { resist01:0.21, stallT:0.6 });
+const simGasRunCollapse = runEffort(0.35, 0.50, 0.61, 0.38, 0.70, 3, { resist01:0.21, stallT:0.6 });
+const simGasRunFail = runEffort(0.45, 0.40, 0.63, 0.38, 0.70, 3, { resist01:0.21, stallT:0.6 });
+check('model: fresh strike clean + fast', simFreshStrike.outcome === 'clean' && simFreshStrike.t < 0.6, simFreshStrike);
+check('model: gassed strike struggles (slower)', simGasStrike.outcome === 'struggle' && simGasStrike.t > simFreshStrike.t * 1.5, simGasStrike);
+check('model: gassed big swing stalls', ['stall','collapse','dropped','crash'].indexOf(simGasBigSwing.outcome) >= 0, simGasBigSwing);
+check('model: fresh spinning whiff holds its feet', simFreshSpinWhiff.maxTeeter < 0.35 && ['clean','struggle'].indexOf(simFreshSpinWhiff.outcome) >= 0, simFreshSpinWhiff);
+check('model: gassed spinning whiff loses its feet', simGasSpinWhiff.maxTeeter > 0.35, simGasSpinWhiff);
+check('model: fresh spear clean + fast', simFreshRun.outcome === 'clean' && simFreshRun.t < 0.6, simFreshRun);
+check('model: gassed spear grinds (slower)', simGasRun.outcome === 'struggle' && simGasRun.t > simFreshRun.t * 1.5, simGasRun);
+check('model: gassed spear collapses late (drive dies at the last inch)', simGasRunCollapse.outcome === 'collapse' && simGasRunCollapse.progress > 0.8, simGasRunCollapse);
+check('model: gassed spear fails when overloaded', ['stall','collapse','dropped','crash'].indexOf(simGasRunFail.outcome) >= 0, simGasRunFail);
 if (!preamble.ok){ console.log('[exertion_truth:node] PREAMBLE FAILED — not running the browser gates'); process.exit(1); }
+if (has('preamble-only')){ console.log('[exertion_truth:node] PREAMBLE OK (' + preamble.checks.length + ' checks) — --preamble-only, skipping browser gates'); process.exit(0); }
 
 // ============ PART 2: BROWSER GATES ============
 const MIME = { '.html':'text/html','.js':'text/javascript','.json':'application/json','.glb':'model/gltf-binary',
