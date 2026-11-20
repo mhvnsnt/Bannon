@@ -3,7 +3,7 @@
 **Branch:** `muse/web-upgrade-retargetfix` (off `muse/web-upgrade`) · **Lane:** RETARGET FIX
 **Status:** DONE — fix implemented, verified (syntax + converter gates G1–G6 + two re-captures + live-path gate G6–G8/G10 all pass), PR open for Mars's review
 **Date:** 2026-11-20
-**PR:** [FILL — number + URL]
+**PR:** #152 — https://github.com/mhvnsnt/Bannon/pull/152 (base `muse/web-upgrade`, 1 commit, 51 files; pushed via the Git Data API — see the push note in the PR body)
 
 ## The problem
 
