@@ -191,6 +191,35 @@ identical text in both files, verified. The EXERT brick itself was not touched (
 byte-identical, 57,458 chars). The `poseAttack` phaseStep guard considered earlier was NOT
 applied — the probe proved it unnecessary.
 
+## Browser gates — batch 2 (strikes, post-watchdog-fix), 2026-11-20
+
+Run: same `--only` set, `--out dist/playtest/exertion_truth_b_strikes2`. **All four strike
+gates PASS:**
+- **e_strike_costs PASS** — dMF 0.021.
+- **e_strike_gassed_slower_weaker PASS** — t 1.142 → 1.492 (ratio 1.31), forceF 0.999 → 0.498,
+  hpDelta 265 → 55, clean → struggle.
+- **e_strike_botch PASS** — stall, maxL 1.294, hpDelta 0.
+- **e_whiff_stumble PASS** — gassed whiff CRASHES (maxTeeter 1.029, outcome crash); fresh whiff
+  clean but maxTeeter 0.467 with stumble:true.
+
+Caveat found in batch 2 (fixed below, not in the batch-2 numbers): the effort kept being stepped
+after completion, so the spin drive forced the pendulum through the attack's tail (the haymaker
+path never calls `endAttack`, so the tail runs to the watchdog, ~0.85 s of game time). That
+inflated both whiffs past the values the swing itself produced (fresh 0.467 vs preamble 0.24 at
+the time; gassed 1.029) and diluted the t ratio with a common tail (both crosses carry +0.85 s).
+Fix: the strike/running branch now skips the substep loop once `e.reached` — t, MF, teeter and
+outcome freeze at completion, mirroring the preamble's `runEffort` (which already breaks on
+reached). The delivery branch is untouched (Lane A's gates; out of this lane's scope).
+
+Preamble alignment (same fix): the whiff sims used dur 0.45 (procedural) but the browser mirrors
+the clip dur (0.969 fresh / 1.114 gassed measured) — fixtures now use the measured values; the
+gassed TL drops 0.50 → 0.44 (browser maxL 0.744, not 0.97 — at TL 0.50 the sim ground forever at
+progress 0.82, the rate dying near L 1 without tripping any failure rung). Preamble still 22/22,
+and it now predicts the browser nearly exactly: gassed whiff crash, t 2.02 (browser 1.992),
+maxTeeter 1.03 (browser 1.029), MF 0.451 (browser 0.447); fresh whiff clean, maxTeeter 0.20.
+Design note: at the real ~1.1 s swing the gassed spinning whiff CRASHES (goes down), not merely
+stumbles — the model honestly produces it, and the gate accepts crash. Fresh holds its feet.
+
 ## Verified moves / retarget flags
 
 The Gore is this lane's verified-move test case (coordinator). TBD — flag here if the retarget looks

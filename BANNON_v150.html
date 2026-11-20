@@ -65666,16 +65666,24 @@ var EXERT_MODEL = (function(){
       var inp2;
       if (e.kind==='strike') inp2 = { TL:strikeTL(f, mv, e), massA:massOf(f), massV:0, resist01:0 };
       else { var rt = targetLoadFor(f, v2, e); inp2 = { TL:rt.TL, massA:rt.massA, massV:rt.massV, resist01:rt.resist }; }
-      // the spin drive: only in recovery (progress > 0.60, past the hit window), only on a whiff —
-      // a connected strike is grounded by the contact.
-      var spin = (!f.hitConnected && e.progress > 0.60) ? (e.spin || 0) : 0;
+      // the effort is OVER at progress 1: freeze the sim there (t, MF, teeter, outcome) — the
+      // attack's tail (phase running to 1, or the watchdog freeing a haymaker) must not keep
+      // driving the pendulum or the clock. Mirrors the harness preamble (runEffort breaks on
+      // reached). Without this the spin drive kept forcing the pendulum through the tail and a
+      // fresh whiff stumbled (maxTeeter 0.467) while a gassed one crashed (1.029) — both past
+      // the values the swing itself produced.
       var alive2 = true;
-      e.acc += dt;
-      while (e.acc >= K.DT && alive2){
-        e.acc -= K.DT;
-        alive2 = MODEL.effortStep(e, m, { TL:inp2.TL, massA:inp2.massA, massV:inp2.massV, resist01:inp2.resist01,
-          dur:e.dur, balance:e.profile.balance, severity:EX.severity, rateFloor:0.30, stallT:0.6, spin:spin }, K.DT);
-        f.stamina = Math.max(0, (f.stamina||0) - LP.drainPerSec * m.MA * K.DT);
+      if (!e.reached){
+        // the spin drive: only in recovery (progress > 0.60, past the hit window), only on a whiff —
+        // a connected strike is grounded by the contact.
+        var spin = (!f.hitConnected && e.progress > 0.60) ? (e.spin || 0) : 0;
+        e.acc += dt;
+        while (e.acc >= K.DT && alive2){
+          e.acc -= K.DT;
+          alive2 = MODEL.effortStep(e, m, { TL:inp2.TL, massA:inp2.massA, massV:inp2.massV, resist01:inp2.resist01,
+            dur:e.dur, balance:e.profile.balance, severity:EX.severity, rateFloor:0.30, stallT:0.6, spin:spin }, K.DT);
+          f.stamina = Math.max(0, (f.stamina||0) - LP.drainPerSec * m.MA * K.DT);
+        }
       }
       var ths2 = K.FOOT_HALF/e.hc, phs2 = K.STANCE_HALF/e.hc;
       e.thN = cl(e.th/ths2, -1.2, 1.2); e.phN = cl(e.ph/phs2, -1.2, 1.2);

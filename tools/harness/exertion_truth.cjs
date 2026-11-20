@@ -122,8 +122,18 @@ const simGasBigSwing = runEffort(0.55, 0.30, 0.69, 0.45, 0.45, 3, { massV:0, res
 // progress 0.96 — MF creeps up during the long grind until L crosses 1.0 and overT trips the
 // collapse. That is the collapsed-spear behavior working as designed, so it stays as its own check
 // (collapse late, progress > 0.8) and the grind case moves to MF 0.30.
-const simFreshSpinWhiff = runEffort(0.00, 1.0, 0.41, 0.45, 0.60, 3, { massV:0, resist01:0, stallT:0.6, spin:3.0 });
-const simGasSpinWhiff = runEffort(0.40, 0.40, 0.50, 0.45, 0.60, 3, { massV:0, resist01:0, stallT:0.6, spin:3.0 });
+// DUR CORRECTION (Lane B, 2026-11-20): the whiff sims first used dur 0.45 (the procedural strike
+// dur), but the browser mirrors the CLIP dur (0.792 s) divided by the strike's spd factor —
+// measured 0.969 fresh / 1.114 gassed in batch 2. The longer swing exposes the pendulum to the
+// spin drive ~2.4x longer, so the 0.45 sims UNDER-predicted teeter (fresh 0.24 vs browser 0.467
+// with the tail; the tail itself is now frozen at completion by the brick). Fixtures use the
+// measured mirror values so the preamble predicts the browser.
+const simFreshSpinWhiff = runEffort(0.00, 1.0, 0.41, 0.97, 0.60, 3, { massV:0, resist01:0, stallT:0.6, spin:3.0 });
+// TL CORRECTION (same day): the gassed whiff first used TL 0.50, but the browser's strikeTL for
+// this fixture is ~0.44 (browser maxL 0.744 at available ~0.58; the 0.50 sim peaked at L 0.97 and
+// ground forever at progress 0.82 — the rate dies near L 1 without tripping any failure rung).
+// TL 0.44 reproduces the browser's maxL and completes.
+const simGasSpinWhiff = runEffort(0.40, 0.40, 0.44, 1.11, 0.60, 3, { massV:0, resist01:0, stallT:0.6, spin:3.0 });
 const simFreshRun = runEffort(0.00, 1.0, 0.52, 0.38, 0.70, 3, { resist01:0.21, stallT:0.6 });
 const simGasRun = runEffort(0.30, 0.55, 0.60, 0.38, 0.70, 3, { resist01:0.21, stallT:0.6 });
 const simGasRunCollapse = runEffort(0.35, 0.50, 0.61, 0.38, 0.70, 3, { resist01:0.21, stallT:0.6 });
