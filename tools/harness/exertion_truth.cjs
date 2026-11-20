@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* exertion_truth.cjs — IN-GAME proof for BANNON_EXERT (Phase 0 + Phase 1 of the LIFTPHYS-to-every-move plan).
+/* exertion_truth.cjs — IN-GAME proof for BANNON_EXERT (Phases 0 + 1 + 4 of the LIFTPHYS-to-every-move plan).
  *
  *   node tools/harness/exertion_truth.cjs [--chrome /path/to/chrome] [--remote] [--out DIR] [--only a,b,...]
  *
@@ -27,6 +27,10 @@
  *   (c) no regression: the lift scenarios still produce the lift_truth outcomes (clean/struggle/botch/crash)
  *   (d) reposition costs exertion and can be resisted (fresh victim + gassed attacker = struggle or hold lost)
  *   (+) delivery under the model: a gassed delivery is slower (longer drive) and weaker (lower forceF) than fresh
+ *   (e) dives: the climb is slower + costs when gassed; the perch teeters under fatigue and can
+ *       slip; a gassed dive is weaker (lower forceF) and short (lands far from the target); a
+ *       gassed dive botches (crash / short / under-rotated); the springboard costs + is weaker
+ *       when gassed
  * Strips: <out>/<scenario>_strip.png (+ the single frames). Numbers: <out>/exertion_truth.json.
  * --remote serves files absent from a sparse checkout via `gh api` at HEAD (same as lift_truth.cjs).
  */
@@ -72,10 +76,10 @@ sweepEq('fatigueStep', (M, i) => { const m = { MA:0.1, MR:0.8, MF:0.1 }; for (le
 sweepEq('botchRelease', (M, i) => { const r = M.botchRelease(i % 3, i % 2 ? 1 : -1, 0.1, 0.8, 0.02, 0.1, 0.5 + (i % 5) / 10, 1.4); return [r.victimVel, r.lifterKnock, r.victimDmg, r.staminaCost]; });
 // the generalized effort sim, scripted: a fresh delivery goes clean at authored speed; a gassed one
 // grinds (struggle) or fails; a fresh instant is clean; a gassed instant struggles or botches.
-function runEffort(mf, stam, TL, dur, balance, secs){
+function runEffort(mf, stam, TL, dur, balance, secs, resist, rateFloor){
   const m = { MA:0, MR:1 - mf, MF:mf }, e = EM.effort();
   const n = Math.round(secs / EM.K.DT);
-  for (let i = 0; i < n; i++){ if (!EM.effortStep(e, m, { TL, massA:100, massV:100, resist01:0.3, dur, balance, severity:1, rateFloor:0.30, stallT:1.0 }, EM.K.DT)) break; if (e.reached) break; }
+  for (let i = 0; i < n; i++){ if (!EM.effortStep(e, m, { TL, massA:100, massV:100, resist01:(resist!=null?resist:0.3), dur, balance, severity:1, rateFloor:(rateFloor!=null?rateFloor:0.30), stallT:1.0 }, EM.K.DT)) break; if (e.reached) break; }
   return { outcome: EM.NAMES[e.outcome], t:+e.t.toFixed(2), progress:+e.progress.toFixed(2), maxL:+e.maxL.toFixed(2), maxTeeter:+e.maxTeeter.toFixed(2), MF:+m.MF.toFixed(3) };
 }
 const simFreshDel = runEffort(0.00, 1.0, 0.55, 0.33, 0.80, 3);
@@ -88,6 +92,25 @@ check('model: gassed delivery struggles (slower)', simGasDel.outcome === 'strugg
 check('model: gassed delivery fails when overloaded', ['stall','collapse','dropped','crash'].indexOf(simGasDelFail.outcome) >= 0, simGasDelFail);
 check('model: fresh instant clean', simFreshInst.outcome === 'clean', simFreshInst);
 check('model: gassed instant struggles or fails', ['struggle','stall','collapse','dropped','crash'].indexOf(simGasInst.outcome) >= 0, simGasInst);
+// Phase 4 — dives: the climb (a Hill effort on the ropes), the perch (a balance hold on a live
+// rope), the flight (ballistic — the model steps fatigue + the small in-air pendulum; the sim
+// measures the flight's LOAD, since the real flight's progress tracks airT, not the Hill rate).
+// TLs from the model math (targetLoad(1.0, stam, 0) x profile load): climb load 0.90, perch 0.70,
+// dive 0.75; fresh stam 1.0 -> TL factor 0.62, gassed stam 0.3 -> 0.771. The perch crash window
+// is L0 ~0.75-0.80: too fresh and the wobble is contained, too gassed and the perch stalls before
+// the teeter can grow (progress sinks -> legs -> 0 -> no drive). Fixtures sit in the window.
+const simFreshClimb = runEffort(0.00, 1.0, 0.558, 0.59, 0.70, 3, 0.55);
+const simGasClimb = runEffort(0.15, 0.55, 0.638, 0.59, 0.70, 3, 0.55);
+const simFreshPerch = runEffort(0.00, 1.0, 0.434, 3.40, 1.00, 3.4, 0.80, 0);
+const simGasPerch = runEffort(0.30, 0.40, 0.522, 3.40, 1.00, 3.4, 0.80, 0);
+const simFreshDive = runEffort(0.00, 1.0, 0.465, 0.82, 1.00, 1, 0, 0);
+const simGasDive = runEffort(0.40, 0.30, 0.578, 0.82, 1.00, 1, 0, 0);
+check('model: fresh climb clean + fast', simFreshClimb.outcome === 'clean' && simFreshClimb.t < 0.9, simFreshClimb);
+check('model: gassed climb struggles (slower)', (simGasClimb.outcome === 'struggle' || ['stall','collapse','dropped','crash'].indexOf(simGasClimb.outcome) >= 0) && simGasClimb.t > simFreshClimb.t * 1.3, simGasClimb);
+check('model: fresh perch holds (no botch, low teeter)', ['stall','collapse','dropped','crash'].indexOf(simFreshPerch.outcome) < 0 && simFreshPerch.maxTeeter < 0.6, simFreshPerch);
+check('model: gassed perch slips or teeters hard', simGasPerch.outcome === 'crash' || simGasPerch.maxTeeter > 0.8, simGasPerch);
+check('model: fresh dive flight light load', simFreshDive.maxL < 0.65 && simFreshDive.outcome !== 'crash', simFreshDive);
+check('model: gassed dive flight heavy load (struggle at landing)', simGasDive.maxL > 0.65, simGasDive);
 if (!preamble.ok){ console.log('[exertion_truth:node] PREAMBLE FAILED — not running the browser gates'); process.exit(1); }
 
 // ============ PART 2: BROWSER GATES ============
@@ -179,6 +202,21 @@ const SCEN = {
   // and the reposition is then contested. Expected: lift struggle (L ~0.9, teeter ~0.5), degraded
   // carry, reposition struggles or fails.
   reposition_resisted: { mA:100, mV:100, stam:0.65, mf:0.10, vPoise:60, vStam:1.0, drive:'reposition', move:POWERBOMB_FIN },
+  // Phase 4 — dives. The fixture climbs RING_CORNERS[0] and dives at an opponent placed far away
+  // ((-2.5, -1.5), ~7 m) so a short dive clearly misses. The climb is the bottleneck for a flight
+  // crash: a fighter gassed enough to botch the dive (MF ~0.45 at launch) cannot complete the
+  // climb (stalls at 1.01 s in the model sim) — so dive_crash gases AFTER the climb (gasAtPerch)
+  // and springboard_crash bypasses the climb entirely. The perch crash window is L0 ~0.75-0.80:
+  // perch_gassed starts at mf 0.25/stam 0.45 and the climb adds ~0.05 MF, so the perch starts in
+  // the window (crash at ~2.9 s in the model sim).
+  dive_fresh:    { mA:100, mV:100, stam:1.0, mf:0.00, vPoise:30, vStam:1.0, drive:'dive', diveType:'MOONSAULT', every:40 },
+  dive_gassed:   { mA:100, mV:100, stam:0.55, mf:0.15, vPoise:30, vStam:1.0, drive:'dive', diveType:'MOONSAULT', every:40 },
+  dive_crash:    { mA:100, mV:100, stam:1.0, mf:0.00, vPoise:30, vStam:1.0, drive:'dive', diveType:'MOONSAULT', every:40, gasAtPerch:{ stam:0.30, mf:0.45 } },
+  perch_fresh:   { mA:100, mV:100, stam:1.0, mf:0.00, vPoise:30, vStam:1.0, drive:'dive', holdPerch:true, every:40 },
+  perch_gassed:  { mA:100, mV:100, stam:0.45, mf:0.25, vPoise:30, vStam:1.0, drive:'dive', holdPerch:true, every:40 },
+  springboard_fresh:  { mA:100, mV:100, stam:1.0, mf:0.00, vPoise:30, vStam:1.0, drive:'springboard', diveType:'CROSSBODY', every:40 },
+  springboard_gassed: { mA:100, mV:100, stam:0.55, mf:0.15, vPoise:30, vStam:1.0, drive:'springboard', diveType:'CROSSBODY', every:40 },
+  springboard_crash:  { mA:100, mV:100, stam:0.30, mf:0.45, vPoise:30, vStam:1.0, drive:'springboard', diveType:'MOONSAULT', every:40 },
 };
 const ONLY = (arg('only', Object.keys(SCEN).join(','))).split(',');
 const Gx = (page, expr) => page.evaluate(e => { try{ return new Function('return (' + e + ')')(); }catch(err){ return { __err:String(err).slice(0,160) }; } }, expr).catch(e => ({ __err:String(e).slice(0,160) }));
@@ -268,7 +306,7 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
   const consoleExert = []; page.on('console', m => { const t = m.text(); if (/EXERT|LIFTPHYS|BOTCH|exert/i.test(t)) consoleExert.push(t.slice(0,200)); });
   const report = { when:new Date().toISOString(), head:HEAD, preamble, scenarios:{}, gates:{}, errors };
   const waitFor = async (pred, ms) => { const end = Date.now() + ms; while (Date.now() < end){ try{ if (await pred()) return true; }catch(e){} await sleep(250); } return false; };
-  const readState = () => Gx(page, '(function(){var a=fighters[0],v=fighters[1],L=window.BANNON_LIFTPHYS,E=window.BANNON_EXERT,s=a._liftSim,e=a._exertEffort;return {gs:a.grappleStage,g:!!a.grappling,state:a.state,rag:!!a.ragdoll,vrag:!!v.ragdoll,stam:Math.round(a.stamina),hp:Math.round(a.hp||0),vhp:Math.round(v.hp||0),mf:E?+E.state(a).MF:0,sim:s?{h:+s.h.toFixed(3),L:+s.L.toFixed(3),teeter:+s.teeter.toFixed(3),reached:!!s.reached}:null,eff:e?{kind:e.kind,progress:+e.progress.toFixed(3),L:+e.L.toFixed(3),teeter:+e.teeter.toFixed(3),outcome:E.model.NAMES[e.outcome]}:null,nlog:L.log.length,nelog:E?E.log.length:0,nrep:E?E.reps.length:0}})()');
+  const readState = () => Gx(page, '(function(){var a=fighters[0],v=fighters[1],L=window.BANNON_LIFTPHYS,E=window.BANNON_EXERT,s=a._liftSim,e=a._exertEffort;return {gs:a.grappleStage,g:!!a.grappling,state:a.state,rag:!!a.ragdoll,vrag:!!v.ragdoll,stam:Math.round(a.stamina),hp:Math.round(a.hp||0),vhp:Math.round(v.hp||0),mf:E?+E.state(a).MF:0,climbT:+(a.climbT||a.ropeClimbT||0).toFixed(3),airLift:+(a.airLift||0).toFixed(3),airT:+(a.airT||0).toFixed(3),spin:+(a.spin||0).toFixed(3),diveType:a.diveType||null,x:+a.x.toFixed(2),z:+a.z.toFixed(2),vx:+v.x.toFixed(2),vz:+v.z.toFixed(2),sim:s?{h:+s.h.toFixed(3),L:+s.L.toFixed(3),teeter:+s.teeter.toFixed(3),reached:!!s.reached}:null,eff:e?{kind:e.kind,progress:+e.progress.toFixed(3),L:+e.L.toFixed(3),teeter:+e.teeter.toFixed(3),outcome:E.model.NAMES[e.outcome],reachF:e.reachF||null,rotF:e.rotF||null,landing:e.landing||null}:null,nlog:L.log.length,nelog:E?E.log.length:0,nrep:E?E.reps.length:0}})()');
   // Robust key drive under load: the game's frames can be seconds apart (starved rAF), so a 60 ms
   // tap can fall entirely between frames and never be seen. Hold the key for ~1.5 s and retry until
   // the expected state appears. (Observed 2026-11-20: a 60 ms W+J hoist was missed outright —
@@ -378,13 +416,21 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
     await page.evaluate(() => {
       window.__probeLog = [];
       const stamp = () => Math.round(performance.now());
-      const snap = (f) => { try{ return { state:f.state, gs:f.grappleStage, g:!!f.grappling, st:+(f.stateTime||0).toFixed(3), sp:!!f._slamPending, slam:!!f._slam, gt:!!f.grabTarget, gb: f.grabTarget ? (f.grabTarget.grabbedBy===f) : null, eff: f._exertEffort ? f._exertEffort.kind + ':t' + f._exertEffort.t.toFixed(3) + ':p' + f._exertEffort.progress.toFixed(2) : null, stuck:+(f._stuckT||0).toFixed(3) }; }catch(e){ return {err:String(e)}; } };
+      const snap = (f) => { try{ return { state:f.state, gs:f.grappleStage, g:!!f.grappling, st:+(f.stateTime||0).toFixed(3), sp:!!f._slamPending, slam:!!f._slam, gt:!!f.grabTarget, gb: f.grabTarget ? (f.grabTarget.grabbedBy===f) : null, eff: f._exertEffort ? f._exertEffort.kind + ':t' + f._exertEffort.t.toFixed(3) + ':p' + f._exertEffort.progress.toFixed(2) : null, stuck:+(f._stuckT||0).toFixed(3), ct:+(f.climbT||f.ropeClimbT||0).toFixed(2), al:+(f.airLift||0).toFixed(2), at:+(f.airT||0).toFixed(2), dt:f.diveType||null }; }catch(e){ return {err:String(e)}; } };
       const _gd = Fighter.prototype.grappleDeliver;
       Fighter.prototype.grappleDeliver = function(type, aim){ window.__probeLog.push({ at:stamp(), call:'grappleDeliver', type, before:snap(this) }); const r = _gd.apply(this, arguments); window.__probeLog.push({ at:stamp(), call:'grappleDeliver:ret', type, after:snap(this) }); return r; };
       const _pa = window.playerAttack;
       window.playerAttack = function(kind){ const f = (typeof fighters!=='undefined' && fighters[0]) || null; window.__probeLog.push({ at:stamp(), call:'playerAttack', kind, before: f ? snap(f) : null }); const r = _pa.apply(this, arguments); window.__probeLog.push({ at:stamp(), call:'playerAttack:ret', kind, after: f ? snap(f) : null }); return r; };
       const _rs = Fighter.prototype._releaseSlam;
       Fighter.prototype._releaseSlam = function(){ window.__probeLog.push({ at:stamp(), call:'_releaseSlam', before:snap(this) }); const r = _rs.apply(this, arguments); window.__probeLog.push({ at:stamp(), call:'_releaseSlam:ret', after:snap(this) }); return r; };
+      const _scl = Fighter.prototype.startClimb;
+      Fighter.prototype.startClimb = function(corner, target){ window.__probeLog.push({ at:stamp(), call:'startClimb', target, before:snap(this) }); const r = _scl.apply(this, arguments); window.__probeLog.push({ at:stamp(), call:'startClimb:ret', target, after:snap(this), r }); return r; };
+      const _sdv = Fighter.prototype.startDive;
+      Fighter.prototype.startDive = function(type, sb){ window.__probeLog.push({ at:stamp(), call:'startDive', type, sb, before:snap(this) }); const r = _sdv.apply(this, arguments); window.__probeLog.push({ at:stamp(), call:'startDive:ret', type, sb, after:snap(this) }); return r; };
+      const _di2 = Fighter.prototype.diveImpact;
+      Fighter.prototype.diveImpact = function(opp){ window.__probeLog.push({ at:stamp(), call:'diveImpact', before:snap(this) }); const r = _di2.apply(this, arguments); window.__probeLog.push({ at:stamp(), call:'diveImpact:ret', after:snap(this) }); return r; };
+      const _dc2 = Fighter.prototype.diveCrash;
+      Fighter.prototype.diveCrash = function(){ window.__probeLog.push({ at:stamp(), call:'diveCrash', before:snap(this) }); const r = _dc2.apply(this, arguments); window.__probeLog.push({ at:stamp(), call:'diveCrash:ret', after:snap(this) }); return r; };
       const _le = window.__logErr;
       window.__logErr = function(tag, e){ try{ window.__probeLog.push({ at:stamp(), call:'__logErr', tag, msg:String(e && e.message || e).slice(0,200) }); }catch(_){} if (_le) return _le.apply(this, arguments); };
     });
@@ -402,7 +448,13 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
           a.grabTarget = v.grabTarget = null; a.grabbedBy = v.grabbedBy = null; a._liftSim = v._liftSim = null;
           a._exertEffort = v._exertEffort = null; a._exertReposition = v._exertReposition = null; a._exertMove = v._exertMove = null;
           a._carryQuality = v._carryQuality = null; a._lastLiftOutcome = v._lastLiftOutcome = null;
+          a._diveReachF = v._diveReachF = null; a._diveRotF = v._diveRotF = null;
+          a._exertPerchEnd = v._exertPerchEnd = null; a._exertDiveEnd = v._exertDiveEnd = null;
         }catch(e){}
+        // dive fixtures: the opponent stands far away ((-2.5, -1.5), ~7 m from the launch corner)
+        // so a short dive clearly misses; the climb lerps the attacker to the corner, so the
+        // attacker's start spot does not matter.
+        if (S.drive === 'dive' || S.drive === 'springboard'){ v.x = -2.5; v.z = -1.5; }
         a.strikeMass = function(){ return S.mA/88; }; v.strikeMass = function(){ return S.mV/88; };
         const LP = window.BANNON_LIFTPHYS, EX = window.BANNON_EXERT;
         if (S.stam != null) a.stamina = S.stam * (a.maxStamina||440);
@@ -411,17 +463,20 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
         if (!window.__LT_PINLOOP){ window.__LT_PINLOOP = true; (function pin(){ requestAnimationFrame(pin); const P = window.__LT_PIN; if (!P) return;
           P.v.poise = P.poise; P.v.stamina = P.stam; })(); }
         return { lifter:a.specName, held:v.specName, str:LP.body.strengthOf(a), mA:LP.body.massOf(a), mV:LP.body.massOf(v),
-          stam:Math.round(a.stamina), MF:LP.body.exertOf(a).MF, vhp:Math.round(v.hp||0), n0:LP.log.length, ne0:EX?EX.log.length:0, nr0:EX?EX.reps.length:0, npl0:window.__probeLog?window.__probeLog.length:0 };
+          stam:Math.round(a.stamina), MF:LP.body.exertOf(a).MF, vhp:Math.round(v.hp||0), ahp:Math.round(a.hp||0), n0:LP.log.length, ne0:EX?EX.log.length:0, nr0:EX?EX.reps.length:0, npl0:window.__probeLog?window.__probeLog.length:0 };
       }, [S]);
       await sleep(1500);
-      // lockup with a real key
+      // lockup with a real key (grapple drives only — dive drives climb, they never lock up)
       let lock = null;
-      for (let tries = 0; tries < 3 && !(lock && lock.g && lock.gs === 1); tries++){
-        await holdTap('g', 500);
-        const end = Date.now() + 6000;
-        while (Date.now() < end){ lock = await Gx(page, '({gs:fighters[0].grappleStage, g:!!fighters[0].grappling, st:fighters[0].state, t:+fighters[0].stateTime.toFixed(2)})'); if (lock && lock.g && lock.gs === 1 && lock.t > 0.25) break; await sleep(200); }
+      if (S.drive !== 'dive' && S.drive !== 'springboard'){
+        for (let tries = 0; tries < 3 && !(lock && lock.g && lock.gs === 1); tries++){
+          await holdTap('g', 500);
+          const end = Date.now() + 6000;
+          while (Date.now() < end){ lock = await Gx(page, '({gs:fighters[0].grappleStage, g:!!fighters[0].grappling, st:fighters[0].state, t:+fighters[0].stateTime.toFixed(2)})'); if (lock && lock.g && lock.gs === 1 && lock.t > 0.25) break; await sleep(200); }
+        }
       }
       const hpBefore = await Gx(page, 'Math.round(fighters[1].hp||0)');
+      const ahpBefore = await Gx(page, 'Math.round(fighters[0].hp||0)');
       const frames = [], series = [];
       const NO_SHOTS = has('no-shots');
       // Wall-budget capture (Lane A, 2026-11-20): the game runs at ~0.5% real-time speed in the
@@ -475,6 +530,43 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
         { const cs = await readState();
           if (cs && !cs.__err && cs.g && (cs.gs === 2 || cs.gs === 3)){ await holdTap('j', 1000); await sleep(2500); } }
         report.scenarios[id] = Object.assign(report.scenarios[id] || {}, { hoisted: up });
+      } else if (S.drive === 'dive'){
+        // climb the near corner (RING_CORNERS[0]), perch, then dive at the far opponent.
+        // The climb lerps the fighter to the corner, so the fixture position does not matter.
+        const climbed = await page.evaluate(() => { try{ var a = fighters[0]; var c = RING_CORNERS[0]; return a.startClimb(c, 'top'); }catch(e){ return String(e).slice(0,160); } });
+        const perched = await waitFor(async () => { const s = await readState(); return !!(s && !s.__err && s.state === 'perch'); }, 300000);
+        report.scenarios[id] = Object.assign(report.scenarios[id] || {}, { climbed, perched });
+        // done when the dive chain resolves: an effort recorded, none live, fighter back on the mat.
+        // (After the climb resolves the fighter is perching — not grounded — so this cannot fire
+        // early; after the perch resolves the fighter is diving — same. A climb botch lands the
+        // fighter on the mat, which fires it correctly.)
+        const diveDone = (st) => st.nelog > fx.ne0 && !st.eff && (st.state === 'idle' || st.state === 'down' || st.rag);
+        if (S.holdPerch){
+          // stay on the perch until the perch effort resolves (slip / stall / timeout) — no dive.
+          // 1200 s: the perch window is 3.4 s of game time and the game runs at ~0.5% under load.
+          await capture(200, diveDone, 1200000);
+        } else if (perched){
+          if (S.gasAtPerch){
+            // gas the diver AT the perch, then dive at once (no perch steps in between — the
+            // gassed perch would stall/crash before the dive). The climb/perch records stay fresh;
+            // the dive record is the point: a gassed DIVE in isolation.
+            await page.evaluate(([gp, type]) => { try{ var a = fighters[0], LP = window.BANNON_LIFTPHYS, m = LP.body.exertOf(a); a.stamina = gp.stam * (a.maxStamina||440); m.MF = gp.mf; m.MA = 0; m.MR = 1 - gp.mf; return fighters[0].startDive(type, false); }catch(e){ return String(e).slice(0,160); } }, [S.gasAtPerch, S.diveType || 'MOONSAULT']);
+          } else {
+            await sleep(1500);   // a breath on the perch (the perch effort steps + teeters)
+            await page.evaluate((type) => { try{ return fighters[0].startDive(type, false); }catch(e){ return String(e).slice(0,160); } }, S.diveType || 'MOONSAULT');
+          }
+          await capture(200, diveDone, 600000);
+        } else {
+          // the climb failed (botch) or never perched — capture what happened instead of hanging
+          await capture(200, (st) => st.nelog > fx.ne0 && !st.eff, 300000);
+        }
+        await sleep(800);
+      } else if (S.drive === 'springboard'){
+        // springboard from the ropes: the vault plant + the flight, one effort. The vault plays
+        // wherever the fighter stands (the rope proximity is cosmetic for the fixture).
+        await page.evaluate((type) => { try{ return fighters[0].startDive(type, true); }catch(e){ return String(e).slice(0,160); } }, S.diveType || 'CROSSBODY');
+        await capture(200, (st) => st.nelog > fx.ne0 && !st.eff && (st.state === 'idle' || st.state === 'down' || st.rag), 600000);
+        await sleep(800);
       } else {
         await hoist();
         await capture(200, (st, k) => {
@@ -512,13 +604,18 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
       const reps = await Gx(page, `window.BANNON_EXERT?window.BANNON_EXERT.reps.slice(${fx.nr0}):[]`);
       const probeLog = await Gx(page, `window.__probeLog?window.__probeLog.slice(${fx.npl0||0}):[]`);
       const hpAfter = await Gx(page, 'Math.round(fighters[1].hp||0)');
+      const ahpAfter = await Gx(page, 'Math.round(fighters[0].hp||0)');
+      const land = await Gx(page, '({ax:+fighters[0].x.toFixed(2), az:+fighters[0].z.toFixed(2), vx:+fighters[1].x.toFixed(2), vz:+fighters[1].z.toFixed(2), state:fighters[0].state})');
+      const landDist = (land && !land.__err) ? +Math.hypot(land.vx - land.ax, land.vz - land.az).toFixed(2) : null;
       const ser = series.filter(x => x && x.ms != null);
       report.scenarios[id] = Object.assign(report.scenarios[id] || {}, { fixture:S, read:fx, lockup:lock, log, elog, reps, probeLog,
         hpBefore, hpAfter, hpDelta:(typeof hpBefore === 'number' && typeof hpAfter === 'number') ? hpBefore - hpAfter : null,
+        ahpBefore, ahpAfter, selfHpDelta:(typeof ahpBefore === 'number' && typeof ahpAfter === 'number') ? ahpBefore - ahpAfter : null,
+        land, landDist,
         series:ser, frames });
-      const labels = ser.map(x => x.eff ? (x.eff.kind + ' p ' + x.eff.progress.toFixed(2) + '  L ' + x.eff.L.toFixed(2) + '  teeter ' + x.eff.teeter.toFixed(2))
+      const labels = ser.map(x => x.eff ? (x.eff.kind + ' p ' + x.eff.progress.toFixed(2) + '  L ' + x.eff.L.toFixed(2) + '  teeter ' + x.eff.teeter.toFixed(2) + (x.eff.reachF!=null ? '  reach ' + x.eff.reachF.toFixed(2) : '') + (x.eff.landing ? '  ' + x.eff.landing : ''))
         : x.sim ? ('lift h ' + x.sim.h.toFixed(2) + '  L ' + x.sim.L.toFixed(2) + '  teeter ' + x.sim.teeter.toFixed(2))
-        : (x.vrag ? 'released / ragdoll' : (x.g ? 'stage ' + x.gs : x.state)));
+        : (x.vrag ? 'released / ragdoll' : (x.g ? 'stage ' + x.gs : (x.state==='dive' ? 'dive airT ' + x.airT.toFixed(2) + ' spin ' + x.spin.toFixed(2) : (x.state==='perch'||x.state==='midrope'||x.state==='ropeperch' ? x.state + ' airLift ' + x.airLift.toFixed(2) : x.state)))));
       if (frames.length) { try{ execFileSync('python3', [path.join(__dirname, 'lift_strip.py'), path.join(OUTD, id + '_strip.png'), id, JSON.stringify(labels), ...frames]); }catch(e){ console.log('[exertion_truth] strip failed', String(e).slice(0,160)); } }
       console.log('[exertion_truth]', id, 'lift', JSON.stringify(log).slice(0, 300), 'exert', JSON.stringify(elog).slice(0, 400), 'reps', JSON.stringify(reps).slice(0, 200));
     }
@@ -555,6 +652,35 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
     g.d_reposition_costs = { pass: !!(r1 && (r1.mf1 - r1.mf0) > 0.003), detail: r1 ? { mf0:r1.mf0, mf1:r1.mf1, dMF:+(r1.mf1-r1.mf0).toFixed(4), outcome:r1.outcome } : null };
     g.d_reposition_resisted = { pass: !!(r2 && (r2.outcome === 'struggle' || botched.indexOf(r2.outcome) >= 0 || r2.outcome === 'lost')),
       detail: r2 ? { outcome:r2.outcome, maxL:r2.maxL, maxTeeter:r2.maxTeeter, carryQ:r2.carryQ } : null };
+    // ---- Phase 4 — dives ----
+    const climbF = effortOf('dive_fresh', 'climb')[0], climbG = effortOf('dive_gassed', 'climb')[0];
+    g.e_climb_slower_costs = { pass: !!(climbF && climbG && climbG.t > climbF.t * 1.3 && (climbG.mf1 - climbG.mf0) > 0.003),
+      detail: { fresh: climbF ? { t:climbF.t, mf0:climbF.mf0, mf1:climbF.mf1, outcome:climbF.outcome } : null,
+                gassed: climbG ? { t:climbG.t, mf0:climbG.mf0, mf1:climbG.mf1, outcome:climbG.outcome } : null } };
+    const perchF = effortOf('perch_fresh', 'perch')[0], perchG = effortOf('perch_gassed', 'perch')[0];
+    g.e_perch_teeter = { pass: !!(perchF && perchG && perchG.maxTeeter > perchF.maxTeeter * 1.5 && perchG.maxTeeter > 0.5),
+      detail: { fresh: perchF ? { maxTeeter:perchF.maxTeeter, outcome:perchF.outcome } : null,
+                gassed: perchG ? { maxTeeter:perchG.maxTeeter, outcome:perchG.outcome } : null } };
+    g.e_perch_gassed_slips = { pass: !!(perchG && (botched.indexOf(perchG.outcome) >= 0 || perchG.maxTeeter > 0.9)),
+      detail: perchG ? { outcome:perchG.outcome, maxTeeter:perchG.maxTeeter, t:perchG.t } : null };
+    const dvF = effortOf('dive_fresh', 'dive')[0], dvG = effortOf('dive_gassed', 'dive')[0];
+    const forceWeaker = (dvF && dvF.forceF != null && dvG && dvG.forceF != null) ? dvG.forceF < dvF.forceF : null;
+    g.e_dive_weaker = { pass: !!(dvF && dvG && sc.dive_gassed.hpDelta != null && sc.dive_fresh.hpDelta != null && sc.dive_gassed.hpDelta < sc.dive_fresh.hpDelta && forceWeaker !== false),
+      detail: { fresh: dvF ? { forceF:dvF.forceF, outcome:dvF.outcome, hpDelta:sc.dive_fresh.hpDelta, landDist:sc.dive_fresh.landDist } : null,
+                gassed: dvG ? { forceF:dvG.forceF, outcome:dvG.outcome, hpDelta:sc.dive_gassed.hpDelta, landDist:sc.dive_gassed.landDist } : null } };
+    g.e_dive_short = { pass: !!(dvG && dvG.reachF != null && dvG.reachF < 1.0 && sc.dive_gassed.landDist != null && sc.dive_fresh.landDist != null && sc.dive_gassed.landDist > sc.dive_fresh.landDist + 0.3),
+      detail: { fresh: dvF ? { reachF:dvF.reachF, landDist:sc.dive_fresh.landDist } : null,
+                gassed: dvG ? { reachF:dvG.reachF, landDist:sc.dive_gassed.landDist, landing:dvG.landing, shortfall:dvG.shortfall } : null } };
+    const dvC = sc.dive_crash && sc.dive_crash.elog ? sc.dive_crash.elog.filter(e => e.family === 'dive') : [];
+    g.e_dive_crash = { pass: !!(dvC.length && (dvC.some(e => botched.indexOf(e.outcome) >= 0) || dvC.some(e => e.landing === 'short' || e.landing === 'under-rotated'))),
+      detail: dvC.map(e => ({ kind:e.kind, outcome:e.outcome, landing:e.landing, maxL:e.maxL, maxTeeter:e.maxTeeter, selfHpDelta:sc.dive_crash.selfHpDelta })) };
+    const sbF = effortOf('springboard_fresh', 'dive')[0], sbG = effortOf('springboard_gassed', 'dive')[0];
+    g.e_springboard_costs_weaker = { pass: !!(sbF && sbG && (sbF.mf1 - sbF.mf0) > 0.003 && sbG.forceF != null && sbF.forceF != null && sbG.forceF < sbF.forceF),
+      detail: { fresh: sbF ? { mf0:sbF.mf0, mf1:sbF.mf1, forceF:sbF.forceF, outcome:sbF.outcome } : null,
+                gassed: sbG ? { mf0:sbG.mf0, mf1:sbG.mf1, forceF:sbG.forceF, outcome:sbG.outcome } : null } };
+    const sbC = effortOf('springboard_crash', 'dive')[0];
+    g.e_springboard_crash = { pass: !!(sbC && (botched.indexOf(sbC.outcome) >= 0 || sbC.landing === 'short' || sbC.landing === 'under-rotated')),
+      detail: sbC ? { outcome:sbC.outcome, landing:sbC.landing, reachF:sbC.reachF, rotF:sbC.rotF, selfHpDelta:sc.springboard_crash.selfHpDelta } : null };
     report.gatesPass = Object.keys(g).every(k => g[k].pass);
     for (const k of Object.keys(g)) console.log('[exertion_truth:gate]', g[k].pass ? 'PASS' : 'FAIL', k, JSON.stringify(g[k].detail || g[k].got || '').slice(0, 300));
   }catch(e){ report.fatal = String(e && e.message || e); }
