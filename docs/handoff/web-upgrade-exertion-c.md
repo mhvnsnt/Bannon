@@ -1,6 +1,6 @@
 # Handoff — Lane C: Exertion, Phase 4 — Dives (BANNON_EXERT)
 
-**Branch:** `muse/web-upgrade-exertion-c` (base: `muse/web-upgrade-exertion-a` @ 050d073a, PR #160) · **PR:** (link below, once opened)
+**Branch:** `muse/web-upgrade-exertion-c` (base: `muse/web-upgrade-exertion-a` @ 050d073a, PR #160) · **PR:** [#162](https://github.com/mhvnsnt/Bannon/pull/162) (vs `muse/web-upgrade`, stacks on #160)
 **Lane:** C — stacks on Lane A (#160). **Scope:** Phase 4 (dives) ONLY.
 **Phases 2–3, 5–7 are NOT in this PR** (strikes, running, ground/subs, pins, transitions/taunts/AI reads belong to other lanes).
 
