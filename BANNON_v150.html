@@ -65703,6 +65703,17 @@ var EXERT_MODEL = (function(){
 // a gassed man rises slow and sags. Collapse-on-getup (legs give, back down) is model-decided:
 // past the knees, load over the ladder's collapse line, sustained — never a roll. Once per
 // down-spell, so a collapsed man drags himself up on the retry instead of looping forever.
+// LIVE-GETUP FINDING (instrumented probe, 2026-11-20): poseGetup's stage machine NEVER runs in
+// the live game — the Euphoria Active Recovery Machine intercepts state 'getup' in
+// updateProcedural (rise by stateTime/2.6, exit at 2.574 s) and returns before the pose switch,
+// so getupStage sits at 0 for the whole rise. And the rise never even reaches the Euphoria exit:
+// the v128 stuck-state watchdog in readPlayerInput (player only, cap 1.25 s on the REAL frame
+// clock, SIM_PACE 0.88) fires first — every getup took exactly 1.10 s of sim dt (1.25 x 0.88)
+// before this brick's watchdog retard existed, fresh or gassed, and the stateTime retard alone
+// could not touch it. So the Hill rate retards BOTH live clocks: stateTime (the Euphoria rise,
+// which is also the AI's whole getup — the AI has no watchdog) and the watchdog's _stuckT
+// (the player's getup). Progress is read off the live clock (stateTime/2.6), not the stalled
+// stage machine. Same rate both sides, same muscles.
 //
 // REBOUND / WHIP — running the ropes costs (fatigue + stamina) and a gassed rebound is slower
 // (measured displacement along the rebound line, retracted by the Hill rate — covers both the
@@ -65812,15 +65823,28 @@ var EXERT_MODEL = (function(){
     try{ if (typeof GETUP_DUR!=='undefined' && GETUP_DUR.length){ var s=0; for (var i=0;i<GETUP_DUR.length;i++) s+=GETUP_DUR[i]; return s; } }catch(e){}
     return 3.3;
   }
+  // The Hill rate for the rise, shared by the update block (stateTime retard) and the
+  // readPlayerInput wrapper (watchdog retard) so both live clocks slow by exactly the same rate.
+  function getupHill(f){
+    var m = exertOf(f);
+    if (!m) return null;
+    var av = Math.max(0.02, MODEL.available(m));
+    var L = E7.TUNE.GETUP_TL / av;
+    return { L:L, rate:cl(MODEL.hillRate(L), E7.TUNE.GETUP_FLOOR, 1) };
+  }
   function getupProgress(f){
+    // LIVE CLOCK (see the header): the Euphoria machine drives the rise by stateTime/2.6 and
+    // getupStage never leaves 0, so the stage-based measure caps at 0.2 and the collapse gate
+    // (progress >= 0.3) could never fire. Read the live clock when the stage machine is stalled;
+    // keep the stage measure for any future build where poseGetup actually runs.
     try{
-      if (typeof GETUP_DUR!=='undefined' && typeof GETUP_FRAMES!=='undefined'){
+      if ((f.getupStage||0) > 0 && typeof GETUP_DUR!=='undefined' && typeof GETUP_FRAMES!=='undefined'){
         var n = GETUP_FRAMES.length, st = f.getupStage||0;
         var dur = GETUP_DUR[st] || 0.4;
         return cl((st + cl((f.stateTime||0)/dur, 0, 1)) / n, 0, 1);
       }
     }catch(e){}
-    return 0;
+    return cl((f.stateTime||0) / 2.6, 0, 1);
   }
 
   // ---- per-frame Phase 7 work, after the inner update --------------------------------------------
@@ -65839,10 +65863,9 @@ var EXERT_MODEL = (function(){
       var g = f._e7getup, m = exertOf(f);
       var d = Math.min(dt||0, 0.1);
       if (m){
-        var av = Math.max(0.02, MODEL.available(m));
-        var L = T.GETUP_TL / av;
+        var hill = getupHill(f);
+        var L = hill ? hill.L : 0, rate = hill ? hill.rate : 1;
         if (L > g.maxL) g.maxL = L;
-        var rate = cl(MODEL.hillRate(L), T.GETUP_FLOOR, 1);
         g.rateSum += rate; g.rateN++;
         // the rise plays at the speed the muscles can drive it (same pattern as the delivery:
         // authored intent, physics timing — poseGetup's clock is the stateTime we retard here).
@@ -66106,6 +66129,33 @@ var EXERT_MODEL = (function(){
         return r;
       };
       Fighter.prototype.updateAI.__e7 = true;
+    }
+
+    // --- readPlayerInput: the PLAYER's getup is watchdog-timed, not pose-timed -------------------
+    // See the LIVE-GETUP FINDING in the header: the v128 stuck-state watchdog (player only,
+    // cap 1.25 s on the real frame clock) ends every player getup at 1.10 s of sim dt, and the
+    // stateTime retard cannot touch that clock. So the watchdog's clock gets the same Hill-rate
+    // retard as the rise itself: while fighters[0] is in 'getup', the _stuckT delta from this
+    // frame is scaled by the getup Hill rate. Only the getup is touched — every other transient
+    // keeps its prompt rescue (a stuck 'attack' still hands control back on time). If the
+    // watchdog already fired inside this call (state left getup / _stuckT reset), there is no
+    // positive delta to retard and the wrapper does nothing.
+    if (typeof window.readPlayerInput==='function' && !window.readPlayerInput.__e7){
+      var _rpi = window.readPlayerInput;
+      var w2 = function(dt){
+        var p = null; try{ p = fighters[0]; }catch(e){}
+        var st0 = (p && p._stuckT) || 0, wasGetup = !!(p && p.state==='getup');
+        var r = _rpi.apply(this, arguments);
+        try{
+          if (E7.enabled && p && wasGetup && p.state==='getup' && (p._stuckT||0) > st0){
+            var hill = getupHill(p);
+            if (hill && hill.rate < 1) p._stuckT = st0 + (p._stuckT - st0) * hill.rate;
+          }
+        }catch(err){ window.__logErr && window.__logErr('exert7:watchdog', err); }
+        return r;
+      };
+      w2.__e7 = true;
+      window.readPlayerInput = w2;
     }
 
     E7.state = function(f){
