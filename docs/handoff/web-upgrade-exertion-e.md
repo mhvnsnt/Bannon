@@ -104,7 +104,7 @@ Browser gates (new scenarios, `--only` selectable; Lane A scenarios untouched):
 | (e7) AI paces when gassed / presses a gassed opponent | **PASS** (batch 2) | aiTimer decay per 0.5 s step: fresh 0.50, gassed-self 0.25 (2× slower decisions), pressed 0.90 (1.8× faster) — exactly the designed rates. |
 | (e8) AI rest-taunts when gassed with room | **PASS** (batch 2) | Gassed AI taunts (restTaunts 1, aiTimer 3.8 = 3.2 s taunt + 0.6); fresh AI does not. |
 | (e9) gassed AI botches more (same move, AI attacker) | **PASS** (batch 4) | Same Core Stunner, AI attacker (GOLEM): fresh **clean** (forceF 0.994, hpDelta 129) vs gassed **stall** (maxL 1.08, hpDelta 0) — via the existing ladder, no new roll. |
-| lift_truth regression (all 6 scenarios) | PENDING (running next) | Lane A subset in batch 4: c_lift_clean PASS, c_lift_struggle PASS, d_reposition_costs PASS (dMF 0.02). |
+| lift_truth regression (all 6 scenarios) | **PASS** | clean→clean (maxL 0.46), struggle→struggle (0.78), botch→stall (1.08), crash→crash (maxTeeter 1.02), carry1→struggle (0.70), carry2→struggle harder (0.77, MF carried 0.07). Errors 0. LIFTPHYS untouched. First attempt was killed by a VM restart after 4/6 (all 4 correct); re-run completed all 6. |
 
 Node preamble: **17/17 PASS** (13 Lane A + 4 Lane E: EXERT7 byte-identical, getup math,
 taunt-rest math, rebound math). Syntax sweep: **BANNON_v150.html 224 blocks 0 failures;
