@@ -1,7 +1,7 @@
 # Theory's model upgrade — handoff (web-upgrade theory lane, 2026-11-19)
 
 Branch: `muse/web-upgrade-theory-model` (base `muse/web-upgrade`, head `bcda83c`).
-PR: TBD — link once opened. **NO merge** — Mars reviews first.
+PR: https://github.com/mhvnsnt/Bannon/pull/150 (commit `dc12184`, 13 files, +924/-28, no deletions). **NO merge** — Mars reviews first.
 
 ## What this is
 
