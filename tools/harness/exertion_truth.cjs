@@ -264,10 +264,10 @@ const SCEN = {
   strike_whiff:  { mA:100, mV:100, stam:0.40, mf:0.40, vPoise:30, vStam:1.0, drive:'strike_direct', move:SPIN_KICK, vx:2.5, every:40 },
   run_drain:     { mA:100, mV:100, stam:1.0, mf:0.00, vPoise:30, vStam:1.0, drive:'run', runSecs:1.2, ax:-2.2, vx:2.2, every:40 },
   run_gassed:    { mA:100, mV:100, stam:0.50, mf:0.50, vPoise:30, vStam:1.0, drive:'run', runSecs:1.0, ax:-2.2, vx:2.2, every:40 },
-  runmove_fresh: { mA:100, mV:100, stam:1.0, mf:0.00, vPoise:30, vStam:1.0, drive:'runmove', every:40 },
-  runmove_gassed:{ mA:100, mV:100, stam:0.55, mf:0.30, vPoise:30, vStam:1.0, drive:'runmove', every:40 },
-  gore_fresh:    { mA:100, mV:100, stam:1.0, mf:0.00, vPoise:30, vStam:1.0, drive:'gore', every:40 },
-  gore_gassed:   { mA:100, mV:100, stam:0.55, mf:0.30, vPoise:30, vStam:1.0, drive:'gore', every:40 },
+  runmove_fresh: { mA:100, mV:100, stam:1.0, mf:0.00, vPoise:30, vStam:1.0, drive:'runmove', ax:-2.2, every:40 },
+  runmove_gassed:{ mA:100, mV:100, stam:0.55, mf:0.30, vPoise:30, vStam:1.0, drive:'runmove', ax:-2.2, every:40 },
+  gore_fresh:    { mA:100, mV:100, stam:1.0, mf:0.00, vPoise:30, vStam:1.0, drive:'gore', ax:-2.2, every:40 },
+  gore_gassed:   { mA:100, mV:100, stam:0.55, mf:0.30, vPoise:30, vStam:1.0, drive:'gore', ax:-2.2, every:40 },
 };
 const ONLY = (arg('only', Object.keys(SCEN).join(','))).split(',');
 const Gx = (page, expr) => page.evaluate(e => { try{ return new Function('return (' + e + ')')(); }catch(err){ return { __err:String(err).slice(0,160) }; } }, expr).catch(e => ({ __err:String(e).slice(0,160) }));
@@ -357,7 +357,7 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
   const consoleExert = []; page.on('console', m => { const t = m.text(); if (/EXERT|LIFTPHYS|BOTCH|exert/i.test(t)) consoleExert.push(t.slice(0,200)); });
   const report = { when:new Date().toISOString(), head:HEAD, preamble, scenarios:{}, gates:{}, errors };
   const waitFor = async (pred, ms) => { const end = Date.now() + ms; while (Date.now() < end){ try{ if (await pred()) return true; }catch(e){} await sleep(250); } return false; };
-  const readState = () => Gx(page, '(function(){var a=fighters[0],v=fighters[1],L=window.BANNON_LIFTPHYS,E=window.BANNON_EXERT,s=a._liftSim,e=a._exertEffort,st=E?E.state(a):null;return {gs:a.grappleStage,g:!!a.grappling,state:a.state,rag:!!a.ragdoll,vrag:!!v.ragdoll,stam:Math.round(a.stamina),hp:Math.round(a.hp||0),vhp:Math.round(v.hp||0),mf:st?st.MF:0,running:!!a.running,runCharge:+(a.runCharge||0).toFixed(2),x:+a.x.toFixed(2),clip:a.attackData?(a.attackData.clip||null):null,runT:st&&st.run?st.run.t:null,runDist:st&&st.run?st.run.dist:null,runSpd:st&&st.run?st.run.speed:null,sim:s?{h:+s.h.toFixed(3),L:+s.L.toFixed(3),teeter:+s.teeter.toFixed(3),reached:!!s.reached}:null,eff:e?{kind:e.kind,progress:+e.progress.toFixed(3),L:+e.L.toFixed(3),teeter:+e.teeter.toFixed(3),outcome:E.model.NAMES[e.outcome]}:null,nlog:L.log.length,nelog:E?E.log.length:0,nrep:E?E.reps.length:0}})()');
+  const readState = () => Gx(page, '(function(){var a=fighters[0],v=fighters[1],L=window.BANNON_LIFTPHYS,E=window.BANNON_EXERT,s=a._liftSim,e=a._exertEffort,st=E?E.state(a):null;return {gs:a.grappleStage,g:!!a.grappling,state:a.state,rag:!!a.ragdoll,vrag:!!v.ragdoll,stam:Math.round(a.stamina),hp:Math.round(a.hp||0),vhp:Math.round(v.hp||0),mf:st?st.MF:0,running:!!a.running,runCharge:+(a.runCharge||0).toFixed(2),x:+a.x.toFixed(2),vx:+v.x.toFixed(2),clip:a.attackData?(a.attackData.clip||null):null,runT:st&&st.run?st.run.t:null,runDist:st&&st.run?st.run.dist:null,runSpd:st&&st.run?st.run.speed:null,sim:s?{h:+s.h.toFixed(3),L:+s.L.toFixed(3),teeter:+s.teeter.toFixed(3),reached:!!s.reached}:null,eff:e?{kind:e.kind,progress:+e.progress.toFixed(3),L:+e.L.toFixed(3),teeter:+e.teeter.toFixed(3),outcome:E.model.NAMES[e.outcome]}:null,nlog:L.log.length,nelog:E?E.log.length:0,nrep:E?E.reps.length:0}})()');
   // Robust key drive under load: the game's frames can be seconds apart (starved rAF), so a 60 ms
   // tap can fall entirely between frames and never be seen. Hold the key for ~1.5 s and retry until
   // the expected state appears. (Observed 2026-11-20: a 60 ms W+J hoist was missed outright —
@@ -579,12 +579,15 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
         finally { await key(page, 'd', false); }
         await sleep(800);
       } else if (S.drive === 'runmove'){
-        // hold D until a genuine sprint (running + runCharge > 0.55 — the Brick 54 intent gate),
-        // then real-key J: the v93 intercept swaps in the Running Clothesline. Keep D held through
-        // the tap — playerAttack reads the run state at press time.
+        // hold D until a genuine sprint (running + runCharge > 0.55 — the Brick 54 intent gate)
+        // AND in range (|x - vx| < 1.5), then real-key J: the v93 intercept swaps in the running
+        // move. Keep D held through the tap — playerAttack reads the run state at press time.
+        // The range condition is what makes the run-up REAL: at the default ±0.42 fixture the
+        // attacker was already in range after 0.13 s (runT 0.13, mf0 0.002 — batch 5), so the
+        // fixtures start at ax -2.2 and the run-up is ~0.6 s / ~1.4 m before the J fires.
         await key(page, 'd', true);
         try{
-          const okRun = await waitFor(async () => { const s = await readState(); return !!(s && !s.__err && s.running && (s.runCharge||0) > 0.55); }, 300000);
+          const okRun = await waitFor(async () => { const s = await readState(); return !!(s && !s.__err && s.running && (s.runCharge||0) > 0.55 && Math.abs(s.x - s.vx) < 1.5); }, 300000);
           report.scenarios[id] = Object.assign(report.scenarios[id] || {}, { runReady: okRun });
           await holdTap('j', 1200);
         } finally { await key(page, 'd', false); }
@@ -593,10 +596,13 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
       } else if (S.drive === 'gore'){
         // run-up, then direct startAttack(GORE) while running. Brick 54 clears the v93 intercept
         // for direct calls (no _runAttackIntent), so the Gore plays as authored with its AKI clip;
-        // isRunningMove still sees f.running at engage and takes the running profile.
+        // isRunningMove still sees f.running at engage and takes the running profile. The wait is
+        // for a REAL run-up (runT >= 0.3 s of game time, in range) — the first version waited only
+        // for `running`, which is true on the first running frame, so _exertRunTot was null at
+        // engage and the Gore carried no run-up at all (batch 5: runT/runDist null, mf0 0).
         await key(page, 'd', true);
         try{
-          const okRun = await waitFor(async () => { const s = await readState(); return !!(s && !s.__err && s.running); }, 300000);
+          const okRun = await waitFor(async () => { const s = await readState(); return !!(s && !s.__err && s.running && (s.runT||0) >= 0.3 && Math.abs(s.x - s.vx) < 1.5); }, 300000);
           report.scenarios[id] = Object.assign(report.scenarios[id] || {}, { runReady: okRun });
           const fired = await page.evaluate((mv) => { try{ const f = new Function('return fighters')()[0]; return f.startAttack(mv); }catch(e){ return String(e).slice(0,160); } }, GORE_MOVE);
           report.scenarios[id] = Object.assign(report.scenarios[id] || {}, { fired });
@@ -738,7 +744,7 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
                 gassed: rmG ? { move:rmG.move, t:rmG.t, forceF:rmG.forceF, outcome:rmG.outcome, hpDelta:sc.runmove_gassed.hpDelta } : null } };
     const goF = effortOf('gore_fresh', 'running')[0], goG = effortOf('gore_gassed', 'running')[0];
     const goClip = sc.gore_fresh && sc.gore_fresh.series ? sc.gore_fresh.series.map(x => x.clip).filter(Boolean)[0] : null;
-    g.f_gore = { pass: !!(goF && goG && goF.move === 'GORE' && goG.t > goF.t * 1.15 && goG.forceF < goF.forceF),
+    g.f_gore = { pass: !!(goF && goG && goF.move === 'GORE' && goF.runT != null && goF.runT > 0.1 && goG.t > goF.t * 1.15 && goG.forceF < goF.forceF),
       detail: { clip:goClip || null,
                 fresh: goF ? { t:goF.t, forceF:goF.forceF, outcome:goF.outcome, hpDelta:sc.gore_fresh.hpDelta, runT:goF.runT } : null,
                 gassed: goG ? { t:goG.t, forceF:goG.forceF, outcome:goG.outcome, hpDelta:sc.gore_gassed.hpDelta, runT:goG.runT } : null } };
