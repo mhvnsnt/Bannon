@@ -95,16 +95,33 @@ Browser gates (new scenarios, `--only` selectable; Lane A scenarios untouched):
 
 | Gate | Result | Numbers |
 |---|---|---|
-| (e1) taunt rests (plan default) | PENDING | |
-| (e2) gassed getup slower than fresh | PENDING | |
-| (e3) getup collapses at deep fatigue | PENDING | |
-| (e4) gassed rebound slower + costs | PENDING | |
-| (e5) whip costs the whipper | PENDING | |
-| (e6) AI picks cheaper when gassed | PENDING | |
-| (e7) AI paces when gassed / presses a gassed opponent | PENDING | |
-| (e8) AI rest-taunts when gassed with room | PENDING | |
+| (e1) taunt rests (plan default) | **PASS** (batch 1) | "Turnbuckle Pose 1", 3.17 s taunt, MF 0.30 → 0.28, dMF −0.02 (4× rest rate × 3.17 s ≈ 12.7 s rest-time — matches the model). Clip resident, played clean. |
+| (e2) gassed getup slower than fresh | PENDING (batch 3 running) | |
+| (e3) getup collapses at deep fatigue | PENDING (batch 3 running) | |
+| (e4) gassed rebound slower + costs | **PASS** (batch 2) | Fresh dist 4.04 (dMF 0.014) vs gassed dist 1.90 (dMF 0.012) — gassed covers 47% of fresh ground; gassed rebound outcome `struggle` (maxL 0.78). |
+| (e5) whip costs the whipper | **PASS** (batch 2) | Real ZONE-button whip: MF 0.003 → 0.014, dMF 0.011, victim resist 0.18. |
+| (e6) AI picks cheaper when gassed | **PASS** (batch 2) | 30 picks each: fresh mean cost 0.528, 0 swaps; gassed mean cost 0.435 (−18%), 22/30 swapped. Pool 54 moves, cost spread 0.189. |
+| (e7) AI paces when gassed / presses a gassed opponent | **PASS** (batch 2) | aiTimer decay per 0.5 s step: fresh 0.50, gassed-self 0.25 (2× slower decisions), pressed 0.90 (1.8× faster) — exactly the designed rates. |
+| (e8) AI rest-taunts when gassed with room | **PASS** (batch 2) | Gassed AI taunts (restTaunts 1, aiTimer 3.8 = 3.2 s taunt + 0.6); fresh AI does not. |
 | (e9) gassed AI botches more (same move, AI attacker) | PENDING | |
 | lift_truth regression (all 6 scenarios) | PENDING | |
+
+Node preamble: **17/17 PASS** (13 Lane A + 4 Lane E: EXERT7 byte-identical, getup math,
+taunt-rest math, rebound math). Syntax sweep: **BANNON_v150.html 224 blocks 0 failures;
+BANNON_v150.src.html 216 blocks 0 failures.** `node --check` clean on the brick + harness.
+
+## Harness findings (Lane E)
+
+- **Batch 1 ai_probe was VOID, not failed (harness bug, not an engine bug).** The harness runs
+  both fighters as `'YOU'`, so `fighters[1].isPlayer` is true and the AI paths correctly refuse
+  him: `updateAI`'s own binding rule early-returns, and the E7 wrappers skip players. Result:
+  0 picks logged, 0 aiTimer decay, no rest-taunt — exactly what the guards are supposed to do.
+  Fixed: the probe flips `isPlayer` off for the synchronous decision probe and restores it in a
+  `finally` (one evaluate — the game loop can never interleave while the flag is down).
+- **Phase 7 records initially read `t: 0` (brick bug, fixed).** The E7 `record()` calls never
+  passed `t` (only `dur`), so getup/rebound/taunt records had no elapsed time and the e2 gate
+  could not compare durations. All six record sites now pass the actual elapsed game time.
+  (e1 passed anyway — it reads dMF, not t.)
 
 ## Visual proof (BANNON ITSELF — no console/emulator frames)
 
