@@ -27,6 +27,15 @@
  *   (c) no regression: the lift scenarios still produce the lift_truth outcomes (clean/struggle/botch/crash)
  *   (d) reposition costs exertion and can be resisted (fresh victim + gassed attacker = struggle or hold lost)
  *   (+) delivery under the model: a gassed delivery is slower (longer drive) and weaker (lower forceF) than fresh
+ * LANE E EXTENSION (Phase 7 + AI reads, 2026-11-20): the preamble also asserts the EXERT7 brick is
+ * byte-identical in .src.html and checks the Phase 7 math (getup Hill rate, taunt rest). New browser
+ * gates: (e1) taunt rests the muscle model (plan default, Q1 open); (e2) gassed getup slower than
+ * fresh; (e3) getup collapses at deep fatigue; (e4) gassed rebound slower + costs; (e5) whip costs
+ * the whipper; (e6) AI picks cheaper moves when gassed; (e7) AI paces when gassed / presses a
+ * gassed opponent; (e8) AI rest-taunts when gassed with room; (e9) gassed AI botches more (same
+ * instant move, AI attacker). The AI decision probes (e6-e8) call updateAI/aiEquippedOrPool
+ * directly — no game time needed, so they run in seconds. --preamble-only runs the Node checks
+ * and exits before the browser gates.
  * Strips: <out>/<scenario>_strip.png (+ the single frames). Numbers: <out>/exertion_truth.json.
  * --remote serves files absent from a sparse checkout via `gh api` at HEAD (same as lift_truth.cjs).
  */
@@ -35,7 +44,11 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync, execFile } = require('child_process');
-let chromium; try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require(process.env.PW_MODULE || 'playwright')); }
+// Playwright is only needed for the browser gates — the Node preamble must run without it
+// (--preamble-only is the fast check). Resolve lazily: local install, PW_MODULE, or NODE_PATH.
+let chromium = null;
+try { ({ chromium } = require('playwright')); }
+catch (e) { try { ({ chromium } = require(process.env.PW_MODULE || 'playwright')); } catch (e2) { chromium = null; } }
 
 const ROOT = path.dirname(path.dirname(__dirname));
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 && process.argv[i+1] ? process.argv[i+1] : d; };
@@ -45,13 +58,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // ============ PART 1: NODE PREAMBLE — the shared math must agree, and the model must behave ============
 const B_L = '// == BANNON_LIFTPHYS_MODEL_BEGIN ==', E_L = '// == BANNON_LIFTPHYS_MODEL_END ==';
 const B_E = '// == BANNON_EXERT_MODEL_BEGIN ==', E_E = '// == BANNON_EXERT_MODEL_END ==';
+const B_7 = '// == BANNON_EXERT7_BEGIN ==', E_7 = '// == BANNON_EXERT7_END ==';
 function block(file, b, e){ const s = fs.readFileSync(path.join(ROOT, file), 'utf8'); const i = s.indexOf(b), j = s.indexOf(e); if (i < 0 || j < 0) throw new Error('model markers missing in ' + file); return s.slice(i, j + e.length); }
 const preamble = { ok:true, checks:[] };
 function check(name, pass, detail){ preamble.checks.push({ name, pass:!!pass, detail:detail||null }); if (!pass) preamble.ok = false; console.log('[exertion_truth:node]', pass ? 'PASS' : 'FAIL', name, detail ? JSON.stringify(detail).slice(0, 220) : ''); }
 const liveL = block('BANNON_v150.html', B_L, E_L), srcL = block('BANNON_v150.src.html', B_L, E_L);
 const liveE = block('BANNON_v150.html', B_E, E_E), srcE = block('BANNON_v150.src.html', B_E, E_E);
+const live7 = block('BANNON_v150.html', B_7, E_7), src7 = block('BANNON_v150.src.html', B_7, E_7);
 check('src.html EXERT block byte-identical', liveE === srcE, { chars: liveE.length });
 check('src.html LIFTPHYS block byte-identical', liveL === srcL, { chars: liveL.length });
+check('src.html EXERT7 block byte-identical', live7 === src7, { chars: live7.length });
 const LM = new Function(liveL + '\nreturn LIFTPHYS_MODEL;')();
 const EM = new Function(liveE + '\nreturn EXERT_MODEL;')();
 const kDiff = Object.keys(EM.K).filter(k => LM.K[k] !== EM.K[k]).concat(Object.keys(LM.K).filter(k => EM.K[k] === undefined));
@@ -88,6 +104,25 @@ check('model: gassed delivery struggles (slower)', simGasDel.outcome === 'strugg
 check('model: gassed delivery fails when overloaded', ['stall','collapse','dropped','crash'].indexOf(simGasDelFail.outcome) >= 0, simGasDelFail);
 check('model: fresh instant clean', simFreshInst.outcome === 'clean', simFreshInst);
 check('model: gassed instant struggles or fails', ['struggle','stall','collapse','dropped','crash'].indexOf(simGasInst.outcome) >= 0, simGasInst);
+// ---- Lane E (Phase 7) math: the getup rate + the taunt rest, from the shared model ----
+// Getup TL 0.55 (E7.TUNE.GETUP_TL): fresh (avail 1.0) rises at full Hill rate; MF 0.35 (avail
+// 0.65) grinds at ~0.30 (the brick's rate floor); MF 0.60 (avail 0.40) is past the collapse line
+// (L 1.375 > 1.25) and the Hill rate goes negative — the brick floors the rate at 0.30 and
+// collapses on sustained overload.
+const getupFresh = EM.hillRate(0.55 / 1.00), getupGas = EM.hillRate(0.55 / 0.65), getupColl = EM.hillRate(0.55 / 0.40);
+check('model: getup fresh full rate, gassed grinds, deep fatigue past collapse line',
+  getupFresh === 1 && getupGas > 0.2 && getupGas < 0.6 && getupColl < 0 && (0.55 / 0.40) > 1.25,
+  { fresh:+getupFresh.toFixed(3), gassed:+getupGas.toFixed(3), collapse:+getupColl.toFixed(3), L_collapse:+(0.55/0.40).toFixed(3) });
+// Taunt rest (plan default): rest steps at TL 0 reduce MF. A 1.5 s taunt at 3x bonus rest + the
+// passive 1x = 6 s of rest-time; at MF 0.30 that must move MF down measurably (> 0.005).
+const restM = { MA:0, MR:0.70, MF:0.30 };
+for (let i = 0; i < Math.round(6 / EM.K.DT); i++) EM.fatigueStep(restM, 0, EM.K.DT);
+check('model: taunt rest reduces MF (6 s rest-time at MF 0.30)', (0.30 - restM.MF) > 0.005, { mf0:0.30, mf1:+restM.MF.toFixed(4), dMF:+((0.30 - restM.MF)).toFixed(4) });
+// Rebound TL 0.50: fresh full rate, MF 0.35 grinds (~0.55) — the rebound slowdown is real math.
+const rebFresh = EM.hillRate(0.50 / 1.00), rebGas = EM.hillRate(0.50 / 0.65);
+check('model: rebound fresh full rate, gassed slower', rebFresh === 1 && rebGas > 0.4 && rebGas < 0.75,
+  { fresh:+rebFresh.toFixed(3), gassed:+rebGas.toFixed(3) });
+if (has('preamble-only')){ console.log('[exertion_truth:node] PREAMBLE-ONLY — ' + (preamble.ok ? 'all pass' : 'FAILED')); process.exit(preamble.ok ? 0 : 1); }
 if (!preamble.ok){ console.log('[exertion_truth:node] PREAMBLE FAILED — not running the browser gates'); process.exit(1); }
 
 // ============ PART 2: BROWSER GATES ============
@@ -179,6 +214,32 @@ const SCEN = {
   // and the reposition is then contested. Expected: lift struggle (L ~0.9, teeter ~0.5), degraded
   // carry, reposition struggles or fails.
   reposition_resisted: { mA:100, mV:100, stam:0.65, mf:0.10, vPoise:60, vStam:1.0, drive:'reposition', move:POWERBOMB_FIN },
+  // ---- Lane E (Phase 7 + AI reads) ----
+  // taunt_rest: MF 0.30, then a pure taunt — the plan default says the taunt RESTS the muscle
+  // model (Q1 open). Expect the E7 taunt record with outcome 'rest' and dMF < -0.003.
+  taunt_rest:    { mA:100, mV:100, stam:1.0, mf:0.30, vPoise:30, vStam:1.0, drive:'taunt', every:40 },
+  // getup_fresh/gassed: same stamina (the v75 rest-need keys on stamina, so the difference is
+  // the RISE rate, not the lie-down time). Fresh rises at Hill rate 1.0; MF 0.35 grinds at the
+  // 0.30 floor — expect gassed getup t > fresh t x 1.3.
+  getup_fresh:   { mA:100, mV:100, stam:1.0, mf:0.00, vPoise:30, vStam:1.0, drive:'getup', every:40 },
+  getup_gassed:  { mA:100, mV:100, stam:1.0, mf:0.35, vPoise:30, vStam:1.0, drive:'getup', every:40 },
+  // getup_collapse: MF 0.60 -> avail 0.40 -> getup L 1.375, past the 1.25 collapse line. Expect
+  // a getup/collapse record (legs give past the knees) and a re-ragdoll after getup starts.
+  getup_collapse:{ mA:100, mV:100, stam:0.30, mf:0.60, vPoise:30, vStam:1.0, drive:'getup', every:40 },
+  // rebound_fresh/gassed: whipped into the ropes from x=-4 (room to run without touching the far
+  // ropes). Expect gassed covers less ground (Hill-rate retraction) and the rebound costs (dMF>0).
+  rebound_fresh: { mA:100, mV:100, stam:1.0, mf:0.00, vPoise:30, vStam:1.0, drive:'rebound', every:40 },
+  rebound_gassed:{ mA:100, mV:100, stam:1.0, mf:0.35, vPoise:30, vStam:1.0, drive:'rebound', every:40 },
+  // whip_cost: lockup, then the real ZONE button (mousedown — the same event the Tab key fires).
+  // Expect an E7 whip record on the whipper with dMF > 0 and the victim rebounding.
+  whip_cost:     { mA:100, mV:100, stam:1.0, mf:0.00, vPoise:30, vStam:1.0, drive:'whip', every:40 },
+  // ai_probe: direct decision probes (no game time) — move-choice weighting, pacing/pressing via
+  // aiTimer decay, rest-taunt. Runs in one evaluate; see the drive branch for the sub-probes.
+  ai_probe:      { mA:100, mV:100, stam:1.0, mf:0.00, vPoise:30, vStam:1.0, drive:'ai_probe' },
+  // ai_instant_fresh/gassed: the AI fighter (fighters[1], subject:1) fires the same Stunner fresh
+  // vs gassed — the gassed AI must botch more via the existing ladder (same shape as b, AI attacker).
+  ai_instant_fresh: { mA:100, mV:100, stam:1.0, mf:0.00, vPoise:30, vStam:1.0, drive:'ai_instant', move:STUNNER, every:40, subject:1 },
+  ai_instant_gassed:{ mA:100, mV:100, stam:0.30, mf:0.45, vPoise:30, vStam:1.0, drive:'ai_instant', move:STUNNER, every:40, subject:1 },
 };
 const ONLY = (arg('only', Object.keys(SCEN).join(','))).split(',');
 const Gx = (page, expr) => page.evaluate(e => { try{ return new Function('return (' + e + ')')(); }catch(err){ return { __err:String(err).slice(0,160) }; } }, expr).catch(e => ({ __err:String(e).slice(0,160) }));
@@ -187,6 +248,7 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
 
 (async () => {
   fs.mkdirSync(OUTD, { recursive:true });
+  if (!chromium){ console.log('[exertion_truth] FATAL: playwright not found — set NODE_PATH to a node_modules with playwright (e.g. ~/workspace/.pw-tmp/node_modules) or PW_MODULE'); process.exit(2); }
   const port = 9300 + Math.floor(Math.random() * 400);
   const srv = await serve(port);
   const chromeDefault = '/home/hatch/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome';
@@ -268,7 +330,7 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
   const consoleExert = []; page.on('console', m => { const t = m.text(); if (/EXERT|LIFTPHYS|BOTCH|exert/i.test(t)) consoleExert.push(t.slice(0,200)); });
   const report = { when:new Date().toISOString(), head:HEAD, preamble, scenarios:{}, gates:{}, errors };
   const waitFor = async (pred, ms) => { const end = Date.now() + ms; while (Date.now() < end){ try{ if (await pred()) return true; }catch(e){} await sleep(250); } return false; };
-  const readState = () => Gx(page, '(function(){var a=fighters[0],v=fighters[1],L=window.BANNON_LIFTPHYS,E=window.BANNON_EXERT,s=a._liftSim,e=a._exertEffort;return {gs:a.grappleStage,g:!!a.grappling,state:a.state,rag:!!a.ragdoll,vrag:!!v.ragdoll,stam:Math.round(a.stamina),hp:Math.round(a.hp||0),vhp:Math.round(v.hp||0),mf:E?+E.state(a).MF:0,sim:s?{h:+s.h.toFixed(3),L:+s.L.toFixed(3),teeter:+s.teeter.toFixed(3),reached:!!s.reached}:null,eff:e?{kind:e.kind,progress:+e.progress.toFixed(3),L:+e.L.toFixed(3),teeter:+e.teeter.toFixed(3),outcome:E.model.NAMES[e.outcome]}:null,nlog:L.log.length,nelog:E?E.log.length:0,nrep:E?E.reps.length:0}})()');
+  const readState = () => Gx(page, '(function(){var a=fighters[0],v=fighters[1],L=window.BANNON_LIFTPHYS,E=window.BANNON_EXERT,E7=window.BANNON_EXERT7,s=a._liftSim,e=a._exertEffort;return {gs:a.grappleStage,g:!!a.grappling,state:a.state,rag:!!a.ragdoll,vrag:!!v.ragdoll,stam:Math.round(a.stamina),hp:Math.round(a.hp||0),vhp:Math.round(v.hp||0),mf:E?+E.state(a).MF:0,sim:s?{h:+s.h.toFixed(3),L:+s.L.toFixed(3),teeter:+s.teeter.toFixed(3),reached:!!s.reached}:null,eff:e?{kind:e.kind,progress:+e.progress.toFixed(3),L:+e.L.toFixed(3),teeter:+e.teeter.toFixed(3),outcome:E.model.NAMES[e.outcome]}:null,nlog:L.log.length,nelog:E?E.log.length:0,nrep:E?E.reps.length:0,e7n:E7?E7.log.length:0,e7:E7?{getup:!!a._e7getup,taunt:!!a._tauntPlay,rebound:!!a._e7rebound,gs2:a.getupStage,rebT:+(a.reboundT||0).toFixed(2)}:null}})()');
   // Robust key drive under load: the game's frames can be seconds apart (starved rAF), so a 60 ms
   // tap can fall entirely between frames and never be seen. Hold the key for ~1.5 s and retry until
   // the expected state appears. (Observed 2026-11-20: a 60 ms W+J hoist was missed outright —
@@ -330,11 +392,14 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
     // latency (each Gx can queue ~30-50 s behind the busy main thread), hence 900 s.
     // 1500 s (was 900): same contention as the menu gate — the last brick (EXERT) is at the end
     // of a 65k-line file and the parse crawls when the box is saturated.
-    report.ready = await waitFor(async () => (await Gx(page, '!!(window.BANNON_LIFTPHYS&&window.BANNON_EXERT)')) === true, 1500000);
+    // Lane E: BANNON_EXERT7 is the LAST brick now, so its armed flag means every inline script
+    // has executed AND the exertion stack (LIFTPHYS + EXERT + EXERT7) is hooked up.
+    report.ready = await waitFor(async () => (await Gx(page, '!!(window.BANNON_LIFTPHYS&&window.BANNON_EXERT&&window.BANNON_EXERT7&&window.BANNON_EXERT7.armed)')) === true, 1500000);
     console.log('[exertion_truth] boot ready=' + report.ready);
     report.liftphys = await Gx(page, '!!(window.BANNON_LIFTPHYS&&window.BANNON_LIFTPHYS.enabled)');
     report.exert = await Gx(page, '!!(window.BANNON_EXERT&&window.BANNON_EXERT.enabled)');
-    console.log('[exertion_truth] boot liftphys=' + report.liftphys + ' exert=' + report.exert);
+    report.exert7 = await Gx(page, '!!(window.BANNON_EXERT7&&window.BANNON_EXERT7.armed)');
+    console.log('[exertion_truth] boot liftphys=' + report.liftphys + ' exert=' + report.exert + ' exert7=' + report.exert7);
     if (report.menu){
       await sleep(2000);
       report.start = 'not attempted';
@@ -394,34 +459,48 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
       const every = S.every || EVERY;
       const fx = await page.evaluate(([S]) => {
         const F = new Function('return fighters')(); const a = F[0], v = F[1];
+        // Lane E: subject/victim by index — ai_instant drives fighters[1] as the attacker
+        // (subject:1), so the stamina/MF fixture and the poise pin follow the SUBJECT, not F[0].
+        const subj = F[S.subject||0], vic = F[1-(S.subject||0)];
         // belt and braces: no walkout may be dragging the fighters while this scenario runs
         // (see the boot skip above — the walkout is what broke the first gate runs).
         try{ window.__SEQ_SKIP_ALL = true; if (window.BANNON_WALKOUT && window.BANNON_WALKOUT.skip) window.BANNON_WALKOUT.skip(); }catch(e){}
         try{
-          const tank = a.stamina; a.resetForRound(-0.42); v.resetForRound(0.42); if (S.keepTank) a.stamina = tank; a.grappling = v.grappling = false; a.grappleStage = v.grappleStage = 0;
+          const tank = subj.stamina; a.resetForRound(-0.42); v.resetForRound(0.42); if (S.keepTank) subj.stamina = tank; a.grappling = v.grappling = false; a.grappleStage = v.grappleStage = 0;
           a.grabTarget = v.grabTarget = null; a.grabbedBy = v.grabbedBy = null; a._liftSim = v._liftSim = null;
           a._exertEffort = v._exertEffort = null; a._exertReposition = v._exertReposition = null; a._exertMove = v._exertMove = null;
           a._carryQuality = v._carryQuality = null; a._lastLiftOutcome = v._lastLiftOutcome = null;
+          // Lane E: clear the Phase 7 trackers — a stale _e7collapsedDown from an earlier
+          // scenario would suppress the collapse in getup_collapse, and a stale _tauntPlay
+          // would rest a fighter who never taunted.
+          for (const f of [a, v]){ f._e7getup = null; f._e7taunt = null; f._e7rebound = null; f._e7collapsedDown = false;
+            f._e7wasGrappling = false; f._e7wasGrabTarget = null; f._tauntPlay = null; f._tauntT = 0; f._e7tauntCD = 0; f.reboundT = 0; }
         }catch(e){}
         a.strikeMass = function(){ return S.mA/88; }; v.strikeMass = function(){ return S.mV/88; };
-        const LP = window.BANNON_LIFTPHYS, EX = window.BANNON_EXERT;
-        if (S.stam != null) a.stamina = S.stam * (a.maxStamina||440);
-        if (S.mf != null){ const m = LP.body.exertOf(a); m.MF = S.mf; m.MA = 0; m.MR = 1 - S.mf; }
-        window.__LT_PIN = { v, poise:S.vPoise, stam:S.vStam * (v.maxStamina||440) };
+        const LP = window.BANNON_LIFTPHYS, EX = window.BANNON_EXERT, E7 = window.BANNON_EXERT7;
+        if (S.stam != null) subj.stamina = S.stam * (subj.maxStamina||440);
+        if (S.mf != null){ const m = LP.body.exertOf(subj); m.MF = S.mf; m.MA = 0; m.MR = 1 - S.mf; }
+        window.__LT_PIN = { v:vic, poise:S.vPoise, stam:S.vStam * (vic.maxStamina||440) };
         if (!window.__LT_PINLOOP){ window.__LT_PINLOOP = true; (function pin(){ requestAnimationFrame(pin); const P = window.__LT_PIN; if (!P) return;
           P.v.poise = P.poise; P.v.stamina = P.stam; })(); }
-        return { lifter:a.specName, held:v.specName, str:LP.body.strengthOf(a), mA:LP.body.massOf(a), mV:LP.body.massOf(v),
-          stam:Math.round(a.stamina), MF:LP.body.exertOf(a).MF, vhp:Math.round(v.hp||0), n0:LP.log.length, ne0:EX?EX.log.length:0, nr0:EX?EX.reps.length:0, npl0:window.__probeLog?window.__probeLog.length:0 };
+        return { lifter:subj.specName, held:vic.specName, str:LP.body.strengthOf(subj), mA:LP.body.massOf(a), mV:LP.body.massOf(v),
+          stam:Math.round(subj.stamina), MF:LP.body.exertOf(subj).MF, vhp:Math.round(vic.hp||0), n0:LP.log.length, ne0:EX?EX.log.length:0, nr0:EX?EX.reps.length:0, npl0:window.__probeLog?window.__probeLog.length:0,
+          e70:E7?E7.log.length:0, nap0:E7?E7.aiPicks.length:0, nrt0:E7?E7.restTaunts.length:0 };
       }, [S]);
       await sleep(1500);
-      // lockup with a real key
+      // lockup with a real key — only the drives that start from a hold need it. The Phase 7
+      // drives (taunt/getup/rebound/ai_probe) start from idle and a G here would only interfere.
       let lock = null;
-      for (let tries = 0; tries < 3 && !(lock && lock.g && lock.gs === 1); tries++){
-        await holdTap('g', 500);
-        const end = Date.now() + 6000;
-        while (Date.now() < end){ lock = await Gx(page, '({gs:fighters[0].grappleStage, g:!!fighters[0].grappling, st:fighters[0].state, t:+fighters[0].stateTime.toFixed(2)})'); if (lock && lock.g && lock.gs === 1 && lock.t > 0.25) break; await sleep(200); }
+      if (['lift','instant','reposition','whip'].indexOf(S.drive) >= 0){
+        for (let tries = 0; tries < 3 && !(lock && lock.g && lock.gs === 1); tries++){
+          await holdTap('g', 500);
+          const end = Date.now() + 6000;
+          while (Date.now() < end){ lock = await Gx(page, '({gs:fighters[0].grappleStage, g:!!fighters[0].grappling, st:fighters[0].state, t:+fighters[0].stateTime.toFixed(2)})'); if (lock && lock.g && lock.gs === 1 && lock.t > 0.25) break; await sleep(200); }
+        }
       }
-      const hpBefore = await Gx(page, 'Math.round(fighters[1].hp||0)');
+      // hpDelta measures the VICTIM (the non-subject) — for ai_instant the victim is fighters[0].
+      const vicIdx = 1 - (S.subject||0);
+      const hpBefore = await Gx(page, `Math.round(fighters[${vicIdx}].hp||0)`);
       const frames = [], series = [];
       const NO_SHOTS = has('no-shots');
       // Wall-budget capture (Lane A, 2026-11-20): the game runs at ~0.5% real-time speed in the
@@ -454,7 +533,90 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
           await sleep(NO_SHOTS ? 2000 : every);
         }
       };
-      if (S.drive === 'instant'){
+      if (S.drive === 'taunt'){
+        // Play a PURE taunt (non-impact slot) through BANNON_TAUNTS — the same entry the AI's
+        // rest-taunt uses. The clip must be resident or begin() refuses (played:false in the report).
+        const t0 = await Gx(page, '(function(){ var f=fighters[0], TT=window.BANNON_TAUNTS, E7=window.BANNON_EXERT7; if(!TT) return {err:"no BANNON_TAUNTS"}; var kit=TT.kitOf(f), slot=null; for (var s of ["up","left","right","down"]){ var e=kit[s]; if(e&&!e.impact){ slot=s; break; } } if(!slot) return {err:"no pure slot"}; var ok=TT.play(f, slot); return {slot:slot, label:kit[slot].label, clip:kit[slot].clip, played:!!ok, dur:f._tauntPlay?f._tauntPlay.dur:null, mf0:E7?E7.state(f).MF:null}; })()');
+        report.scenarios[id] = Object.assign(report.scenarios[id] || {}, { tauntStart:t0 });
+        await capture(200, (st) => st.e7n > fx.e70, 600000);
+        await sleep(800);
+      } else if (S.drive === 'getup'){
+        await page.evaluate(() => { try{ new Function('return fighters')()[0].seedRagdoll(); return 'ok'; }catch(e){ return String(e).slice(0,160); } });
+        // Done when the E7 getup record lands. For getup_collapse the collapse record IS the
+        // gate — no need to wait for the retry rise (the rate floor guarantees it eventually).
+        const collapseOnly = (id === 'getup_collapse');
+        await capture(300, (st) => st.e7n > fx.e70 && (collapseOnly || (st.state === 'idle' && !(st.e7 && st.e7.getup))), 2400000);
+        await sleep(800);
+      } else if (S.drive === 'rebound'){
+        // The whip's own launch, set directly: from x=-4 there is room to run without touching
+        // the far ropes (travel ~3.8 incl. the launch velocity, ends near x=-0.2).
+        await page.evaluate(() => { const F = new Function('return fighters')(), f = F[0];
+          f.x = -4.0; f.z = 0; f.state = 'walk'; f.stateTime = 0; f.running = true; f.runCharge = 1;
+          f.vx = 6.5; f.vz = 0; f.reboundT = 0.55; f.reboundDir = { x:1, z:0 }; return true; });
+        await capture(200, (st) => st.e7n > fx.e70, 600000);
+        await sleep(800);
+      } else if (S.drive === 'whip'){
+        // The real ZONE button (mousedown — the same event the Tab key fires). The lockup above
+        // put the fighter in stage 1, so the button's whip branch runs (pin/sub/deliver branches
+        // all need a downed or carried opponent).
+        await page.evaluate(() => { const b = document.getElementById('btnZone'); if (!b) return 'no btnZone'; b.dispatchEvent(new MouseEvent('mousedown', { bubbles:true })); return 'fired'; });
+        await capture(200, (st) => st.e7n > fx.e70, 300000);
+        await sleep(800);
+      } else if (S.drive === 'ai_probe'){
+        // Direct decision probes — no game time advances, so this runs in seconds. Three
+        // sub-probes in one evaluate: (a) move-choice weighting, (b) pacing/pressing via
+        // aiTimer decay, (c) rest-taunt. The fighters are parked far apart (dist 8) so no BT
+        // attack node can fire and confound the aiTimer readings (only footwork runs, and it
+        // never touches aiTimer).
+        const probe = await page.evaluate(() => {
+          const out = {};
+          try{
+            const F = new Function('return fighters')(), f = F[1], opp = F[0];
+            const LP = window.BANNON_LIFTPHYS, E7 = window.BANNON_EXERT7;
+            const setMF = (who, mf) => { const m = LP.body.exertOf(who); m.MF = mf; m.MA = 0; m.MR = 1 - mf; };
+            const park = () => { f.x = 4; f.z = 0; opp.x = -4; opp.z = 0; f.state = 'idle'; f.stateTime = 0; f.ragdoll = false; opp.state = 'idle'; opp.ragdoll = false; f.grappling = false; f.grabTarget = null; };
+            // (a) move-choice weighting: the BT close-range pool filter, verbatim.
+            const myMoves = new Function('return getMoves')()(f.opts.name);
+            let pool = myMoves.filter(m => { if (m.cat === 'THROW' || m.cat === 'GRAPPLE' || m.cat === 'GROUND') return false; return true; });
+            pool = pool.filter(m => !(m.limb && m.limb.includes && m.limb.includes('KICK') && m.height === 'HIGH'));
+            const costs = pool.map(m => ({ name:m.name, cost:+E7.costOf(m, 'strike').toFixed(3) }));
+            const n0 = E7.aiPicks.length;
+            setMF(f, 0); setMF(opp, 0);
+            for (let i = 0; i < 30; i++) window.aiEquippedOrPool(f, pool, opp);
+            const freshPicks = E7.aiPicks.slice(n0);
+            const n1 = E7.aiPicks.length;
+            setMF(f, 0.45);
+            for (let i = 0; i < 30; i++) window.aiEquippedOrPool(f, pool, opp);
+            const gassedPicks = E7.aiPicks.slice(n1);
+            const mean = (ps) => ps.length ? ps.reduce((s, p) => s + p.cost, 0) / ps.length : null;
+            const mF = mean(freshPicks), mG = mean(gassedPicks);
+            out.picks = { poolSize:pool.length, poolCosts:costs,
+              fresh:{ n:freshPicks.length, meanCost:mF != null ? +mF.toFixed(3) : null, swaps:freshPicks.filter(p => p.swapped).length },
+              gassed:{ n:gassedPicks.length, meanCost:mG != null ? +mG.toFixed(3) : null, swaps:gassedPicks.filter(p => p.swapped).length } };
+            // (b) pacing / pressing: aiTimer decay over one 0.5 s updateAI step.
+            const decay = (mfSelf, mfOpp) => { park(); setMF(f, mfSelf); setMF(opp, mfOpp); f.aiTimer = 2.0; f._e7tauntCD = 0; f._tauntPlay = null; f.updateAI(0.5); return +(2.0 - f.aiTimer).toFixed(3); };
+            out.pacing = { fresh:decay(0, 0), gassedSelf:decay(0.70, 0), pressed:decay(0, 0.60) };
+            // (c) rest-taunt: gassed AI with room taunts; fresh AI does not.
+            const restTry = (mf) => { park(); setMF(f, mf); setMF(opp, 0); f.aiTimer = 0; f._e7tauntCD = 0; f._tauntPlay = null; const r0 = E7.restTaunts.length; f.updateAI(0.016); return { taunting:!!f._tauntPlay, restTaunts:E7.restTaunts.length - r0, aiTimer:+f.aiTimer.toFixed(3) }; };
+            out.rest = { gassed:restTry(0.55), fresh:restTry(0) };
+          }catch(e){ out.err = String(e && e.message || e).slice(0, 300); }
+          return out;
+        });
+        report.scenarios[id] = Object.assign(report.scenarios[id] || {}, { aiProbe:probe });
+        await sleep(800);
+      } else if (S.drive === 'ai_instant'){
+        // The AI fighter (fighters[1]) is the attacker: set the hold up directly (the BT's grab
+        // is a key-driven path for fighters[0] only), then fire the named move through the real
+        // execGrappleMove — the same entry the shot-caller uses.
+        await page.evaluate((mv) => { const F = new Function('return fighters')(), a = F[1], v = F[0];
+          a.grappling = true; a.grabTarget = v; v.grabbedBy = a; a.grappleStage = 1; a.state = 'grab'; a.stateTime = 0;
+          v.state = 'grabbed'; v.grappleStage = 0;
+          try{ return window.execGrappleMove(a, mv, 'spike'); }catch(e){ return String(e).slice(0,160); } }, S.move);
+        // done when the effort's record lands (released or botched); readState watches fighters[0]
+        // so st.eff is vacuous here — the log growth is the signal.
+        await capture(200, (st) => st.nelog > fx.ne0, 600000);
+        await sleep(800);
+      } else if (S.drive === 'instant'){
         await page.evaluate((mv) => { try{ return window.execGrappleMove(new Function('return fighters')()[0], mv, 'spike'); }catch(e){ return String(e).slice(0,160); } }, S.move);
         // 600 s: a gassed instant grinds (rate floor 0.30 -> ~1.1 s of game time to resolve, or a
         // 1.0 s overT stall) and the game can run as slow as ~0.2% under load — batch 2's
@@ -511,22 +673,29 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
       const elog = await Gx(page, `window.BANNON_EXERT?window.BANNON_EXERT.log.slice(${fx.ne0}):[]`);
       const reps = await Gx(page, `window.BANNON_EXERT?window.BANNON_EXERT.reps.slice(${fx.nr0}):[]`);
       const probeLog = await Gx(page, `window.__probeLog?window.__probeLog.slice(${fx.npl0||0}):[]`);
-      const hpAfter = await Gx(page, 'Math.round(fighters[1].hp||0)');
+      const e7log = await Gx(page, `window.BANNON_EXERT7?window.BANNON_EXERT7.log.slice(${fx.e70}):[]`);
+      const aiPicks = await Gx(page, `window.BANNON_EXERT7?window.BANNON_EXERT7.aiPicks.slice(${fx.nap0||0}):[]`);
+      const restTaunts = await Gx(page, `window.BANNON_EXERT7?window.BANNON_EXERT7.restTaunts.slice(${fx.nrt0||0}):[]`);
+      const hpAfter = await Gx(page, `Math.round(fighters[${vicIdx}].hp||0)`);
       const ser = series.filter(x => x && x.ms != null);
-      report.scenarios[id] = Object.assign(report.scenarios[id] || {}, { fixture:S, read:fx, lockup:lock, log, elog, reps, probeLog,
+      report.scenarios[id] = Object.assign(report.scenarios[id] || {}, { fixture:S, read:fx, lockup:lock, log, elog, reps, probeLog, e7log, aiPicks, restTaunts,
         hpBefore, hpAfter, hpDelta:(typeof hpBefore === 'number' && typeof hpAfter === 'number') ? hpBefore - hpAfter : null,
         series:ser, frames });
       const labels = ser.map(x => x.eff ? (x.eff.kind + ' p ' + x.eff.progress.toFixed(2) + '  L ' + x.eff.L.toFixed(2) + '  teeter ' + x.eff.teeter.toFixed(2))
         : x.sim ? ('lift h ' + x.sim.h.toFixed(2) + '  L ' + x.sim.L.toFixed(2) + '  teeter ' + x.sim.teeter.toFixed(2))
+        : (x.e7 && x.e7.taunt) ? 'taunt (rest)  MF ' + x.mf.toFixed(3)
+        : (x.e7 && x.e7.getup) ? ('getup stage ' + x.e7.gs2 + '  MF ' + x.mf.toFixed(3))
+        : (x.e7 && x.e7.rebound) ? ('rebound T ' + x.e7.rebT.toFixed(2) + '  MF ' + x.mf.toFixed(3))
         : (x.vrag ? 'released / ragdoll' : (x.g ? 'stage ' + x.gs : x.state)));
       if (frames.length) { try{ execFileSync('python3', [path.join(__dirname, 'lift_strip.py'), path.join(OUTD, id + '_strip.png'), id, JSON.stringify(labels), ...frames]); }catch(e){ console.log('[exertion_truth] strip failed', String(e).slice(0,160)); } }
-      console.log('[exertion_truth]', id, 'lift', JSON.stringify(log).slice(0, 300), 'exert', JSON.stringify(elog).slice(0, 400), 'reps', JSON.stringify(reps).slice(0, 200));
+      console.log('[exertion_truth]', id, 'lift', JSON.stringify(log).slice(0, 300), 'exert', JSON.stringify(elog).slice(0, 400), 'reps', JSON.stringify(reps).slice(0, 200), 'e7', JSON.stringify(e7log).slice(0, 400));
     }
     report.lastLog = await Gx(page, 'window.BANNON_LIFTPHYS.log');
     report.lastELog = await Gx(page, 'window.BANNON_EXERT?window.BANNON_EXERT.log:[]');
     report.stats = await Gx(page, 'window.BANNON_LIFTPHYS.stats');
     report.exertStats = await Gx(page, 'window.BANNON_EXERT?window.BANNON_EXERT.stats:null');
     report.exertReport = await Gx(page, 'window.BANNON_EXERT?window.BANNON_EXERT.report():null');
+    report.exert7Report = await Gx(page, 'window.BANNON_EXERT7?window.BANNON_EXERT7.report():null');
     // ---- gates ----
     const sc = report.scenarios;
     const liftOutcome = (id) => { const l = sc[id] && sc[id].log; return l && l.length ? l[l.length-1].outcome : null; };
@@ -555,6 +724,44 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
     g.d_reposition_costs = { pass: !!(r1 && (r1.mf1 - r1.mf0) > 0.003), detail: r1 ? { mf0:r1.mf0, mf1:r1.mf1, dMF:+(r1.mf1-r1.mf0).toFixed(4), outcome:r1.outcome } : null };
     g.d_reposition_resisted = { pass: !!(r2 && (r2.outcome === 'struggle' || botched.indexOf(r2.outcome) >= 0 || r2.outcome === 'lost')),
       detail: r2 ? { outcome:r2.outcome, maxL:r2.maxL, maxTeeter:r2.maxTeeter, carryQ:r2.carryQ } : null };
+    // ---- Lane E gates ----
+    const e7of = (id, kind) => { const l = sc[id] && sc[id].e7log; return l ? l.filter(e => e.kind === kind) : []; };
+    const tR = e7of('taunt_rest', 'taunt')[0];
+    g.e1_taunt_rests = { pass: !!(tR && tR.outcome === 'rest' && (tR.mf1 - tR.mf0) < -0.003),
+      detail: tR ? { outcome:tR.outcome, mf0:tR.mf0, mf1:tR.mf1, dMF:+(tR.mf1 - tR.mf0).toFixed(4), dur:tR.dur } : { tauntStart: sc.taunt_rest ? sc.taunt_rest.tauntStart : null } };
+    const guF = e7of('getup_fresh', 'getup')[0], guG = e7of('getup_gassed', 'getup')[0];
+    g.e2_getup_slower_gassed = { pass: !!(guF && guG && guG.t > guF.t * 1.3 && guG.rateAvg < guF.rateAvg),
+      detail: { fresh: guF ? { t:guF.t, rateAvg:guF.rateAvg, outcome:guF.outcome } : null,
+                gassed: guG ? { t:guG.t, rateAvg:guG.rateAvg, outcome:guG.outcome } : null } };
+    const guC = e7of('getup_collapse', 'getup').filter(e => e.outcome === 'collapse')[0];
+    const guCSeries = sc.getup_collapse && sc.getup_collapse.series ? sc.getup_collapse.series : [];
+    const sawGetupThenDown = guCSeries.some(x => x.e7 && x.e7.getup) && guCSeries.some((x, i, a) => i > 0 && x.rag && a.slice(0, i).some(y => y.e7 && y.e7.getup));
+    g.e3_getup_collapses = { pass: !!(guC && sawGetupThenDown),
+      detail: guC ? { outcome:guC.outcome, maxL:guC.maxL, progress:guC.progress, sawGetupThenDown } : { sawGetupThenDown, e7log: sc.getup_collapse ? sc.getup_collapse.e7log : null } };
+    const rbF = e7of('rebound_fresh', 'rebound')[0], rbG = e7of('rebound_gassed', 'rebound')[0];
+    g.e4_rebound_slower_costs = { pass: !!(rbF && rbG && rbG.dist < rbF.dist * 0.85 && (rbF.mf1 - rbF.mf0) > 0.002),
+      detail: { fresh: rbF ? { dist:rbF.dist, dMF:+(rbF.mf1 - rbF.mf0).toFixed(4) } : null,
+                gassed: rbG ? { dist:rbG.dist, dMF:+(rbG.mf1 - rbG.mf0).toFixed(4) } : null } };
+    const wh = e7of('whip_cost', 'whip')[0];
+    g.e5_whip_costs = { pass: !!(wh && (wh.mf1 - wh.mf0) > 0.002),
+      detail: wh ? { mf0:wh.mf0, mf1:wh.mf1, dMF:+(wh.mf1 - wh.mf0).toFixed(4), resist:wh.resist } : { e7log: sc.whip_cost ? sc.whip_cost.e7log : null } };
+    const ap = sc.ai_probe && sc.ai_probe.aiProbe;
+    const poolCosts = ap && ap.picks ? ap.picks.poolCosts.map(c => c.cost) : [];
+    const poolSpread = poolCosts.length ? (Math.max(...poolCosts) - Math.min(...poolCosts)) : 0;
+    g.e6_ai_cheaper_gassed = { pass: !!(ap && ap.picks && ap.picks.fresh && ap.picks.gassed &&
+        ap.picks.fresh.meanCost != null && ap.picks.gassed.meanCost != null &&
+        ap.picks.gassed.meanCost < ap.picks.fresh.meanCost * 0.92 && ap.picks.gassed.swaps > 0 && ap.picks.fresh.swaps === 0),
+      detail: ap && ap.picks ? { poolSize:ap.picks.poolSize, poolSpread:+poolSpread.toFixed(3),
+        fresh:ap.picks.fresh, gassed:ap.picks.gassed } : { err: ap ? ap.err : 'no ai_probe scenario' } };
+    g.e7_ai_paces_presses = { pass: !!(ap && ap.pacing && ap.pacing.gassedSelf < ap.pacing.fresh * 0.8 && ap.pacing.pressed > ap.pacing.fresh * 1.3),
+      detail: ap ? ap.pacing : null };
+    g.e8_ai_rest_taunt = { pass: !!(ap && ap.rest && ap.rest.gassed.taunting && ap.rest.gassed.restTaunts > 0 && !ap.rest.fresh.taunting),
+      detail: ap ? ap.rest : null };
+    const aiF = effortOf('ai_instant_fresh', 'instant')[0], aiG = effortOf('ai_instant_gassed', 'instant')[0];
+    g.e9_ai_botches_more = { pass: !!(aiG && (botched.indexOf(aiG.outcome) >= 0 || aiG.outcome === 'struggle' ||
+      (sc.ai_instant_gassed && sc.ai_instant_fresh && sc.ai_instant_gassed.hpDelta != null && sc.ai_instant_fresh.hpDelta != null && sc.ai_instant_gassed.hpDelta < 0.8 * sc.ai_instant_fresh.hpDelta))),
+      detail: { fresh: aiF ? { outcome:aiF.outcome, forceF:aiF.forceF, hpDelta:sc.ai_instant_fresh.hpDelta } : null,
+                gassed: aiG ? { outcome:aiG.outcome, forceF:aiG.forceF, hpDelta:sc.ai_instant_gassed.hpDelta } : null } };
     report.gatesPass = Object.keys(g).every(k => g[k].pass);
     for (const k of Object.keys(g)) console.log('[exertion_truth:gate]', g[k].pass ? 'PASS' : 'FAIL', k, JSON.stringify(g[k].detail || g[k].got || '').slice(0, 300));
   }catch(e){ report.fatal = String(e && e.message || e); }
