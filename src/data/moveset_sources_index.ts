@@ -66,6 +66,7 @@ export const MOVESET_SOURCES_INDEX: Record<string, MovesetIndexEntry> = {
     name: "Wildebeest",
     sources: [
     { id: "no_mercy", sourceGame: "WWF No Mercy (N64, 2000)", moves: 5 },
+    { id: "bannon", sourceGame: "Bannon", moves: 5 },
     ],
     defaultSource: "no_mercy",
   },
