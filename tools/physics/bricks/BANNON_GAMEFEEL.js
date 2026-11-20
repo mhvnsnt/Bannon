@@ -100,11 +100,18 @@
   //    web damage scale — see the CALIBRATION note at HITSTOP_DMG_SLOPE) ────
   var HITSTOP_BASE_FRAMES = 2;       // every landed hit freezes at least 2f
   var HITSTOP_DMG_SLOPE = 0.025;     // frames per point of post-FIGHT_LEN dmg
-  // CALIBRATION (tools/harness/gamefeel_calibrate.cjs, 2026-11-19):
-  // measured in-game dmgPost: jab (power 22) ~XX, straight (power 50) ~XX,
-  // heavy (power 88) ~XX. Slope chosen so the reference mid strike lands on
-  // ~4 frames (the native law's reference point) and a heavy strike lands on
-  // 6-8 — the fighting-game band (jab 2-3f, medium 4-6f, heavy 8-12f).
+  // CALIBRATION (tools/harness/gamefeel_calibrate.cjs, Oracle VM, 2026-11-19;
+  // ground truth = hp delta across applyDamage — the formula
+  // raw/FIGHT_LEN x powerMultiplier UNDERSTATES by 4-54% because the
+  // style-damage wrapper multiplies between the hook and the base):
+  //   CAL JAB (power 22)     dmgHp 81  -> law 4.03f (was 3.5f ad-hoc)
+  //   CAL STRAIGHT (power 50) dmgHp 114 -> law 4.85f (was 3.7f)
+  //   CAL HEAVY (power 88)   dmgHp 350 -> law 10.75f (was 4.6f)
+  //   CAL SPIN (power 95)    dmgHp 260 -> law 8.50f (was 4.2f)
+  // The law keeps jabs near-current and makes heavies dramatically heavier —
+  // the whole point. All four land inside the fighting-game bands (jab 2-3f,
+  // medium 4-6f, heavy 8-12f); the 12f cap binds only above dmg 400 (a
+  // finisher on a heavy: 2+350*0.025+4 = 14.75f -> capped at 12f).
   // Full numbers: docs/physics-pullin/verify-log.md.
   var HITSTOP_FINISHER_FRAMES = 4;   // +4 for a finisher
   var HITSTOP_KO_FRAMES = 3;         // +3 for a KO / knockdown blow

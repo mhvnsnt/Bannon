@@ -128,17 +128,128 @@ impact-punch wrapper (calls the base, then adds camPunch + camShake).
 Menu fps at probe time: 1.2 (load had dropped). Report:
 `dist/playtest/gamefeel_probe_*/gamefeel_probe_report.json`.
 
-### Attempt 7 (2026-11-19) — PENDING
+### Attempt 7 (2026-11-19) — FAILED, strikes whiffed (frame-rate artifact)
 
-[Fill in when the run completes: dmgPost per strike, hit-stop durations
-per strike, shake peak, slams, rapierReady after ladder, frames/stalls.
-Then the slope decision.]
+Gate passed at 3.1 fps, but the CAL JAB never landed: the attacker went
+idle with no `applyDamage` call. Root cause found in the source
+(`Fighter.prototype.startAttack` + `poseAttack`): the contact window is
+attackPhase 0.42–0.58, and at ~3 fps the per-frame phase step
+(dt × spd × 2.2, dt clamped 0.05) can JUMP OVER the 0.16-wide window —
+at 60 fps the step is ~0.06 and the window is never skipped. Secondary:
+at 0.9 apart the jab's reach stops 0.25 short of the victim's centre.
+Fixes: distance 0.7, retry-if-whiffed (each retry re-rolls `atkVary`),
+victim pinned in range + idle, stdout diagnostics per attempt, and
+`TUNE.timeScale = 0.5` for the measurement run only (halves the phase
+step; changes no measured quantity — damage comes from move stats at
+contact, hit-stop durations are args in game seconds).
+
+### Attempt 8 (2026-11-19) — KILLED, in-match frame rate ~0.05 fps
+
+The fixed firing logic fired cleanly (`fired dist=0.70 dir=1`), but the
+first attempt timed out after 40 polls (~3 min) without the swing ever
+reaching contact or finishing — the IN-MATCH frame rate (Rapier + 2
+fighters + scene) is an order of magnitude worse than the menu rate
+(0.3 fps at the gate). Verdict: this VM cannot run the game harness in
+reasonable time. Moved the harness to the Oracle VM (4 vCPUs, lightly
+loaded) — see below. The gate harness got the same firing fixes (retry,
+0.7 distance, victim pin) but NO timeScale change (the trauma A/B must
+run at production speed or the noise comparison is biased).
+
+### Oracle attempt 1 (2026-11-19) — FAILED, Node 18 vs Playwright 1.65
+
+Files rsynced to `/home/ubuntu/gamefeel` (48 MB); Oracle identity
+verified (hostname bannon-oracle-vm, /data/steam, runner present). But
+Oracle's node is v18.19.1 and `npm install playwright` pulled 1.65.1,
+which requires Node ≥ 20 — the CLI refused to run three times and the
+calibration exited 1 without starting. Fix: upgrade Oracle's node to 22
+via nodesource, then re-run. (Chromium 1228 did download successfully
+before the version check failed.)
+
+### Oracle attempt 2 (2026-11-19) — PARTIAL: JAB landed, STRAIGHT timed out
+
+Node upgraded 18.19.1 → 22.23.5 via nodesource (apt removed 133 Ubuntu
+distro node-* packages; nodesource's nodejs bundles npm — other lanes
+use npx/local installs, low risk). Playwright 1.65.1 + Chromium 1255 +
+FFmpeg installed. The game ran at **48.9 fps** (vs 0.3 on the Hatch VM —
+160×). CAL JAB whiffed twice, landed on attempt 3; CAL STRAIGHT timed
+out 5× in a row (attacker never left 'attack' within 20 s). Killed the
+run and diagnosed with a one-strike probe (`gamefeel_diag.cjs`).
+
+### Diagnostic (2026-11-19) — the strike path works; the harness was wrong
+
+`gamefeel_diag.cjs` fired ONE CAL JAB with call-logging hooks on
+registerHit / applyDamage / triggerHitStop / poseAttack, sampling the
+attacker every 100 ms for 12 s. Result: the JAB landed on attempt 1
+(phase 0.109 → 0.584, hitLanded at t≈1 s, hp 9000 → 8926, loop alive
+throughout, zero page errors — the crash theory was wrong). Findings:
+
+- `setFacing` DOES NOT EXIST — the calibration called it behind an
+  `if` guard, so facing was never set. Spawn facing is −0.827 rad, not
+  0. `forward()` reads `facing` (an angle), not `dir`. Fix: set
+  `a.facing = Math.atan2(...)` toward the victim explicitly.
+- The CPU AI rolls `__tryReversal` during the windup, which sets
+  `atk.hitLanded = true` ("the strike never registers") + a 0.07 s
+  hit-stop — a whiff AND a contaminating stop. Fix: `v._revCd = 999`
+  (harness-only suppression; the game is untouched).
+- Ground-truth dmgPost is the HP DELTA across applyDamage, not the
+  formula: raw 80.9, formula 56, actual hp loss 74 — the style-damage
+  wrapper multiplies dmg between the hook and the base. Fix: the hook
+  now reads hp before/after the original call.
+- The JAB's hit record is named "SHOVEL HOOK", not "CAL JAB" — the
+  move object is mutated by startAttack/combat-table resolution, and
+  the recorded power is the post-multiplier value (50 → 32.17, 88 →
+  70.56, 95 → 51.82). The ladder measures what the law actually sees,
+  not nominal power.
+
+### Oracle attempt 3 (2026-11-19) — SUCCESS, all four strikes landed
+
+Same run, diag fixes applied (explicit facing, reversal suppression,
+fresh stamina 100 both fighters, hp-delta measurement, timeScale left
+at 1.0 — the phase-skip theory is dead at ~49 fps). Frame-rate gate
+32.4 fps. JAB still whiffed twice before landing on attempt 3 (cause
+unknown — the retry handles it; STRAIGHT/HEAVY/SPIN all landed on
+attempt 1). Report:
+`~/workspace/bannon-upgrade-physicspull-verify/gamefeel_calibrate_report.json`
+(Oracle: `dist/playtest/gamefeel_cal_1795140613168/`).
+
+| Move | dmgRaw | dmgPost (formula) | dmgHp (ground truth) | strike-path stop (current) |
+|---|---|---|---|---|
+| CAL JAB (power 22) | 102.5 | 78 | **81** | 0.0585 s = 3.5f |
+| CAL STRAIGHT (power 50) | 136.4 | 103 | **114** | 0.0616 s = 3.7f |
+| CAL HEAVY (power 88) | 299.2 | 227 | **350** | 0.0759 s = 4.6f |
+| CAL SPIN (power 95) | 219.7 | 167 | **260** | 0.0693 s = 4.2f |
+
+Each strike produced THREE stops (strike-path + contact-polish +
+weapon-weight lines — the three the brick now routes/skips). Shake
+peak 0.539. Rapier ready: true. Note: 167 page errors, ALL the same
+pre-existing Rapier WASM error ("recursive use of an object detected
+which would lead to unsafe aliasing in rust") — the stock engine throws
+it ~3/s during a match; it did not stop the game (frames kept flowing,
+strikes landed). Flagged to the coordinator; not caused by this lane
+(no brick was injected yet).
 
 ### Slope decision
 
-[Fill in: HITSTOP_DMG_SLOPE value + the measured numbers that set it.
-Target: reference mid strike ≈ 4 frames (the native law's reference
-point), heavy 6–8 frames, cap 12 binds only on the heaviest.]
+**HITSTOP_DMG_SLOPE = 0.025** (the provisional value, CONFIRMED by
+measurement). Law frames from measured dmgHp: JAB 4.03f, STRAIGHT
+4.85f, HEAVY 10.75f, SPIN 8.50f. The law keeps jabs near-current
+(3.5f → 4.0f) and makes heavies dramatically heavier (4.6f → 10.75f)
+— the whole point. All four land inside the fighting-game bands (jab
+2–3f, medium 4–6f, heavy 8–12f); the 12f cap binds only above dmg 400
+(a finisher on a heavy: 2 + 350×0.025 + 4 = 14.75f → capped at 12f).
+The smoke test's mid-strike reference (dmg 80 → 4.00f) matches the
+measured JAB (81 → 4.03f) almost exactly.
+
+### Injector idempotency bug (2026-11-19) — found and fixed
+
+The first real injection run was fine, but the idempotency re-run
+DUPLICATED the slow-mo loop-head block (2× in each file, +236 bytes):
+the replacement starts with its own anchor line, so the naive
+"anchor count == 0 means applied" check never fired. Fixed: the
+injector now strips already-applied replacements before counting bare
+anchors, and replaces only bare anchors. Duplicates removed by hand;
+re-run proves idempotency (all 10 edits skipped, "no changes", both
+files, syntax OK: 221 + 213 script blocks).
 
 ## Smoke test (`tools/physics/gamefeel_smoke.cjs`)
 

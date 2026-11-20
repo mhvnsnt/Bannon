@@ -199,15 +199,25 @@ def inject(path: Path, brick_src: str, check_only: bool) -> None:
     # ── surgical edits ──────────────────────────────────────────────────────
     for label, anchor, repl, count in EDITS:
         have_repl = text.count(repl)
-        have_anchor = text.count(anchor)
+        # Anchors that live INSIDE an already-applied replacement do not count:
+        # the loop-head replacement starts with its own anchor line, so a
+        # naive count re-applies the edit on every run (duplicated the slow-mo
+        # block 2026-11-19). Strip replacements first, then count bare anchors.
+        stripped = text.replace(repl, "")
+        have_anchor = stripped.count(anchor)
         if have_repl == count and have_anchor == 0:
             print(f"  {name}: {label} — already applied, skipped")
             continue
         if have_anchor != count:
-            print(f"  {name}: {label} — ANCHOR DRIFT: found {have_anchor}, "
+            print(f"  {name}: {label} — ANCHOR DRIFT: found {have_anchor} bare, "
                   f"expected {count} (replacement present {have_repl}x). STOP.")
             sys.exit(1)
-        text = text.replace(anchor, repl)
+        # Replace ONLY the bare anchors (never the ones inside replacements).
+        parts = text.split(repl)
+        for i, p in enumerate(parts):
+            if anchor in p:
+                parts[i] = p.replace(anchor, repl)
+        text = repl.join(parts)
         print(f"  {name}: {label} — applied ({count}x)")
 
     if text == orig:

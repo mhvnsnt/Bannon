@@ -141,17 +141,27 @@ const STRIKES = [
         if (window.applyDamage && !window.applyDamage.__gfCal) {
           const o = window.applyDamage;
           const w = function (opp, dmg, attacker, move, forceDown) {
+            // Ground-truth dmgPost: the hp delta across the original call.
+            // The formula (raw / FIGHT_LEN x powerMultiplier) UNDERSTATES it —
+            // the style-damage wrapper multiplies dmg between this hook and
+            // the base (diag 2026-11-19: raw 80.9, formula 56, actual hp loss
+            // 74). The law inside applyDamage sees the hp-loss number, so
+            // that is what the slope is set from. Regen between the two reads
+            // is zero (same synchronous call).
+            const hpBefore = opp ? opp.hp : null;
+            const ret = o.apply(this, arguments);
             try {
               const fl = (window.FIGHT_LEN != null ? window.FIGHT_LEN : 1.45);
               let post = dmg / fl;
               if (attacker && attacker.powerMultiplier) post *= attacker.powerMultiplier;
               window.__GF_CAL.hits.push({ t: +(performance.now() / 1000).toFixed(2),
                 dmgRaw: +dmg.toFixed(1), dmgPost: Math.round(post),
+                dmgHp: (hpBefore != null && opp) ? +(hpBefore - opp.hp).toFixed(1) : null,
                 power: move ? move.power : null, name: move ? move.name : null,
                 forceDown: !!forceDown,
                 oppHp: opp ? opp.hp : null });
             } catch (e) {}
-            return o.apply(this, arguments);
+            return ret;
           };
           for (const k of Object.keys(o)) { try { w[k] = o[k]; } catch (e) {} }
           w.__gfCal = 1;
@@ -206,16 +216,9 @@ const STRIKES = [
   }
   log('match live: ' + matchup);
   await H.sleep(2000);
-  // Half-speed clock for the measurement run: at ~3 fps the phase step per
-  // frame (dt x spd x 2.2, dt clamped 0.05) can JUMP OVER the 0.42-0.58
-  // contact window in poseAttack, so a strike whiffs by frame-rate artifact
-  // (at 60 fps the step is ~0.06 and the window is never skipped). Halving
-  // TUNE.timeScale halves the step, so every strike connects as it would at
-  // full frame rate. It changes NO measured quantity: damage is computed
-  // from move stats at contact, and hit-stop durations are args in game
-  // seconds — neither involves timeScale.
-  await page.evaluate(() => { try { if (typeof TUNE !== 'undefined') TUNE.timeScale = 0.5; } catch (e) {} });
-  log('TUNE.timeScale set to 0.5 for the measurement run');
+  // NO timeScale change: the phase-skip theory is dead at Oracle's ~49 fps
+  // (the diag landed its strike on attempt 1 at full speed). timeScale 0.5
+  // was a Hatch-VM workaround for 3 fps; on Oracle it only slows the run.
 
   const scale = await page.evaluate(() => {
     try {
@@ -233,10 +236,22 @@ const STRIKES = [
   // ── fire the ladder, one strike at a time ─────────────────────────────────
   // fireStrike: position (0.7 apart — the jab's reach at 0.9 stops 0.25
   // short of the victim's centre), face, fire, and RETRY if the swing ends
-  // without landing (at low fps the phase step can still skip the contact
-  // window; each retry re-rolls atkVary, so the steps differ). The CPU
-  // victim is pinned in range + idle every poll so it cannot walk away
-  // mid-swing. Every attempt is logged to stdout, not just beats.
+  // without landing. The CPU victim is pinned in range + idle every poll so
+  // it cannot walk away mid-swing. Every attempt is logged to stdout.
+  // Diag fixes (2026-11-19, Oracle attempt 2 post-mortem):
+  //  - FACING IS SET EXPLICITLY (a.facing = atan2 toward the victim). The
+  //    old code called a.setFacing(1), which DOES NOT EXIST — facing was
+  //    whatever the last movement left (spawn facing is -0.827, not 0), so
+  //    registerHit's inFront check (dot > 0.35) failed unpredictably.
+  //  - REVERSALS SUPPRESSED (v._revCd = 999): the CPU AI rolls
+  //    __tryReversal during the windup, which sets atk.hitLanded = true
+  //    ("the strike never registers") + a 0.07s hit-stop — a whiff AND a
+  //    contaminating stop in the data. Harness-only; the game is untouched.
+  //  - FRESH STAMINA both fighters (100): removes the stamF variable from
+  //    the damage chain, so the ladder measures power alone.
+  //  - WAIT LOOP LOGS state/phase/frames every 5th poll: a stuck attacker
+  //    or a dead loop is VISIBLE in the log instead of inferred from a
+  //    timeout.
   async function fireStrike(mv) {
     const before = await page.evaluate(() => window.__GF_CAL.hits.length);
     let attempts = 0, fired = 'not attempted';
@@ -247,13 +262,13 @@ const STRIKES = [
           const F = (typeof fighters !== 'undefined') ? fighters : [];
           const a = F[0], v = F[1];
           if (!a || !v) return 'no fighters';
-          a.state = 'idle'; a.stateTime = 0;
-          v.state = 'idle'; v.stateTime = 0;
-          a.x = v.x - 0.7; a.y = v.y; a.z = v.z || 0; a.running = false;
-          try { if (a.setFacing) a.setFacing(1); } catch (e) {}
+          v.state = 'idle'; v.stateTime = 0; v.stamina = 100; v.invuln = 0; v._revCd = 999;
+          a.x = v.x - 0.7; a.z = v.z || 0; a.state = 'idle'; a.stateTime = 0; a.stamina = 100;
+          a.facing = Math.atan2(-(v.z - a.z), v.x - a.x); a.dir = (v.x >= a.x) ? 1 : -1;
+          a.attackPhase = 0; a.hitLanded = false; a._whiffed = false;
           const ok = a.startAttack(m);
           return (ok ? 'fired' : 'refused (state=' + a.state + ' stam=' + Math.round(a.stamina) + ')') +
-            ' dist=' + Math.abs(v.x - a.x).toFixed(2) + ' dir=' + a.dir + ' phase=' + (a.attackPhase || 0);
+            ' dist=' + Math.abs(v.x - a.x).toFixed(2) + ' dir=' + a.dir + ' facing=' + (+a.facing.toFixed(2)) + ' phase=' + (a.attackPhase || 0);
         } catch (e) { return 'err: ' + e.message; }
       }, mv);
       console.log('  [' + mv.name + ' attempt ' + attempts + '] ' + fired);
@@ -269,6 +284,7 @@ const STRIKES = [
             const a = F[0], v = F[1];
             if (v) {
               if (v.state === 'attack') { try { v.state = 'idle'; } catch (e) {} }
+              v._revCd = 999;
               if (a && Math.abs(v.x - (a.x + 0.7)) > 0.05) { v.x = a.x + 0.7; v.y = a.y; }
             }
             if (window.__GF_CAL.hits.length > n) return 'landed';
@@ -277,6 +293,14 @@ const STRIKES = [
             return false;
           } catch (e) { return false; }
         }, before);
+        if (!done && i % 5 === 4) {
+          const s = await page.evaluate(() => {
+            const a = fighters[0];
+            return { state: a.state, phase: +(a.attackPhase || 0).toFixed(2),
+                     frames: (window.__T || {}).frames || 0 };
+          });
+          console.log('    [wait] poll ' + (i + 1) + ': attacker ' + s.state + ' phase ' + s.phase + ' frames ' + s.frames);
+        }
       }
       if (done === 'landed') return { fired, landed: true, attempts };
       console.log('  [' + mv.name + ' attempt ' + attempts + '] ' + (done || 'timeout') + ' — retrying');
@@ -324,7 +348,7 @@ const STRIKES = [
   console.log('scale: ' + JSON.stringify(scale));
   for (const s of perStrike) {
     console.log(s.move + ' (power ' + s.power + '): fired=' + s.fired + ' landed=' + s.landed);
-    for (const h of s.hits) console.log('   hit: dmgRaw=' + h.dmgRaw + ' dmgPost=' + h.dmgPost + ' power=' + h.power);
+    for (const h of s.hits) console.log('   hit: dmgRaw=' + h.dmgRaw + ' dmgPost(formula)=' + h.dmgPost + ' dmgHp(ground truth)=' + h.dmgHp + ' power=' + h.power);
     for (const st of s.stops) console.log('   stop: ' + st.dur + 's = ' + (st.dur * 60).toFixed(1) + 'f, impactEst=' + (((st.dur / hs) - 0.05) * 650).toFixed(0));
   }
   console.log('shake peak: ' + cal.shakePeak);
