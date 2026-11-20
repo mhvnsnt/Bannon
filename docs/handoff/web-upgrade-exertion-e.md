@@ -103,8 +103,8 @@ Browser gates (new scenarios, `--only` selectable; Lane A scenarios untouched):
 | (e6) AI picks cheaper when gassed | **PASS** (batch 2) | 30 picks each: fresh mean cost 0.528, 0 swaps; gassed mean cost 0.435 (−18%), 22/30 swapped. Pool 54 moves, cost spread 0.189. |
 | (e7) AI paces when gassed / presses a gassed opponent | **PASS** (batch 2) | aiTimer decay per 0.5 s step: fresh 0.50, gassed-self 0.25 (2× slower decisions), pressed 0.90 (1.8× faster) — exactly the designed rates. |
 | (e8) AI rest-taunts when gassed with room | **PASS** (batch 2) | Gassed AI taunts (restTaunts 1, aiTimer 3.8 = 3.2 s taunt + 0.6); fresh AI does not. |
-| (e9) gassed AI botches more (same move, AI attacker) | PENDING | |
-| lift_truth regression (all 6 scenarios) | PENDING | |
+| (e9) gassed AI botches more (same move, AI attacker) | **PASS** (batch 4) | Same Core Stunner, AI attacker (GOLEM): fresh **clean** (forceF 0.994, hpDelta 129) vs gassed **stall** (maxL 1.08, hpDelta 0) — via the existing ladder, no new roll. |
+| lift_truth regression (all 6 scenarios) | PENDING (running next) | Lane A subset in batch 4: c_lift_clean PASS, c_lift_struggle PASS, d_reposition_costs PASS (dMF 0.02). |
 
 Node preamble: **17/17 PASS** (13 Lane A + 4 Lane E: EXERT7 byte-identical, getup math,
 taunt-rest math, rebound math). Syntax sweep: **BANNON_v150.html 224 blocks 0 failures;
@@ -144,6 +144,15 @@ BANNON_v150.src.html 216 blocks 0 failures.** `node --check` clean on the brick 
   one rate via a `getupHill(f)` helper. Ruled out during diagnosis: throws in the inner update
   (`errors: []`, `__ERRLOG` empty), a dt multiplier in any wrapper, a second update call site
   in a live fight, `GETUP_DUR`/`GETUP_FRAMES` differing from the source.
+- **instant_fresh 'interrupted' in batch 4 (Lane A gate b FAIL — pre-existing flake, NOT a Lane E
+  regression).** The probeLog names the mechanism Lane A's batch 2 left unknown: `_stuckT` was
+  already 1.2 when the grab started (carried over from an earlier transient — the watchdog only
+  resets it on idle/walk/block), and `'deliver'` is not a protected lock and not in the grapple
+  early-return, so the watchdog (cap 1.25) fired ~0.05 s into the delivery and forced `'idle'`
+  before the slam released (effort t 0, hpDelta 0). The E7 wrapper cannot have caused it: it
+  scales `_stuckT` ONLY while fighters[0] is in `'getup'`, and this fighter never entered
+  getup in the scenario (e7n 0). Same signature as Lane A's own batch-2 interruptions. The
+  authoritative no-regression evidence is the lift_truth run (all 6 scenarios), not this flake.
 
 ## Visual proof (BANNON ITSELF — no console/emulator frames)
 
