@@ -2,6 +2,23 @@
 
 **Lane D4b, 2026-11-19.** New bios + canon entries for the still-unmatched wrestlers in Section B, with NUMBERED astrology + numerology from their real source — the same method as the four Numbered characters in `canon/godwithin/numbered_roster.md`. One JSON file per wrestler. Branch `muse/d4b-bios-b`; PR open, not merged.
 
+## Schema normalization (2026-11-19)
+
+A follow-up commit on this branch brings all 137 bios into the coordinator common
+schema (the Section C schema, PR #138) — the same 26 top-level keys, the same
+numerology and astrology blocks. No names, numbers, caveats, or flags changed:
+every triple was verified unchanged against the pre-normalization files and the
+L1 landed numbers (PR #134). What changed: `section` (`B`), `source_identity`
+(`{jp} (KoC2)`), `group`, `book_match` (null) + `book_match_note` added;
+`source_game` normalized to `KoC2` (was `King of Colosseum II (KoC2)`);
+`source_link.status` added from the L1 landed status (137/137); `numerology`
+gained `sun_sign`, `soul_urge_display`, `working`, and `master_part_alternative`
+— derived with the validated D3 engine from the birth data already in each bio
+and cross-checked against L1 (104 working blocks, 27 master-part alternatives,
+0 mismatches); the 33 NO-SOURCE bios' `astrology` is now a full pending object
+instead of null. `vpw2_slot` / `vpw2_stable` / `size` are null (KoC2 entries,
+not VPW2). Full report: `lanes/bios-normalize/NORMALIZE_BIOS.md`.
+
 ## Set derivation
 
 Section B is canon #133–307: **175 entries**. The bio set is derived programmatically, not guessed:
