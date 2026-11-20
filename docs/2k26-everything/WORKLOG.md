@@ -47,4 +47,11 @@ Repo: mhvnsnt/Bannon · branch `muse/2k26-everything-sweep` (PR vs `muse/web-upg
 
 ## Landing outcome
 
-(TODO — fill in after the landing attempt: PR number, verification, cleanup accounting.)
+**LANDED 2026-11-20 ~21:10 EST — PR #174: https://github.com/mhvnsnt/Bannon/pull/174**
+Branch `muse/2k26-everything-sweep` vs `muse/web-upgrade`, commit `e076b45fdca7`, tree `288fdf0a0492`.
+- 57 files, all additions (compare: ahead_by 1, behind_by 0, 1 commit, 57/57 status `added`).
+- Verified by API read-back: all 57 files present on the branch, sizes match exactly (tree not truncated, 12,953 entries).
+- No execution-risk flag fired on any API call (GET or POST).
+- One script bug hit during landing: the GitHub compare response omits top-level `additions`/`deletions` when the diff includes binary files — the compare print in `land_pr.py` raised KeyError AFTER the PR was created. The landing itself was unaffected; verification was re-run manually (see above).
+- Follow-up commit (this WORKLOG update): `WORKLOG.md` landing outcome filled in.
+- Local cleanup per Mars's 2026-11-20 ~15:36 directive: workdir copies deleted after verification (see final report for the accounting).
