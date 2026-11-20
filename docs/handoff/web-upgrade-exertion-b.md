@@ -150,6 +150,47 @@ in as runs land):
 
 TBD — strips under `docs/evidence/exertion_phase23_2026-11-20/`.
 
+## Browser gates — batch 1 (strikes), 2026-11-20
+
+Run: `exertion_truth.cjs --no-shots --out dist/playtest/exertion_truth_b_strikes
+--only strike_fresh,strike_gassed,strike_botch,strike_whiff_fresh,strike_whiff`
+(errors 0; the c/d/f gates FAIL with nulls in this run by design — those scenarios were not in the
+batch). The whole batch finished in ~5 min wall — the box is much less loaded than Lane A's runs.
+
+- **e_strike_costs PASS** — fresh cross dMF 0.014 (mf0 0 → mf1 0.014).
+- **e_strike_gassed_slower_weaker FAIL** — weaker YES (forceF 0.999 → 0.498, hpDelta 148 → 55,
+  outcome clean → struggle) but **t identical: 0.792 s fresh and gassed**. The gassed strike does
+  not take longer in game time.
+- **e_strike_botch PASS** — gassed Overhand Bomb STALLS in the windup (maxL 1.296, t 0.6,
+  progress 0, hpDelta 0). The ladder's bottom rung works in-game.
+- **e_whiff_stumble FAIL** — both whiffs end `interrupted` (fresh progress 0.827, gassed 0.484,
+  maxTeeter 0.1 / 0, no stumble). The effort never completes, so the recovery wobble never resolves.
+
+Diagnosis — RESOLVED by probe (2026-11-20): the first theory (poseAttack's phaseStep racing the
+brick's pin) was WRONG. The per-frame probe (`/tmp/strike_phase_probe.cjs`, JSON at
+`/tmp/strike_phase_probe.json`) shows the pin works perfectly — post-update `attackPhase` equals
+effort `progress` on every frame (0.026/0.026 … 0.473/0.473), dt is a steady 0.044, the phase
+never gets near 1 (max 0.49) — and **`endAttack` is never called**. The attack ends because the
+**v128 STUCK-STATE WATCHDOG** (`readPlayerInput`, .src line ~13476) caps `'attack'` at 1.0 s of
+REAL-clock time and force-resets `state='idle'` without calling `endAttack` (attackData and
+attackPhase left dangling, effort killed as `interrupted`). The numbers close exactly: the input
+handler runs on the real clock while the sim runs on `sdt` (SIM_PACE 0.85), so 1.0 s real =
+0.85 s game — the kick died at stateTime 0.836 (19 frames), the watchdog tripping on frame 20.
+The cross "completes" only because its effort finishes before the watchdog trips — and its
+attack then lingers (the haymaker pose path never calls `endAttack` at all) until the watchdog
+frees it, which is why its t is also 0.792. The force scale, the cost, and the botch ladder all
+work; only the watchdog stands between the effort and its finish.
+
+Fix (committed): the watchdog exempts a live, unreached strike/running effort — a progressing
+effort is not a stuck state. Once the effort resolves (reached, or botched and cleared) the cap
+applies again, so genuinely frozen attacks (including a haymaker lingering at p=1 with its effort
+done) are still freed. The exemption is safe because every effort resolves through its own ladder
+(stall/collapse/crash/completion, ≤ ~5 s worst case at the rate floor). One edit site per engine
+file (the watchdog lives in the base `readPlayerInput`; the three later wrappers call through),
+identical text in both files, verified. The EXERT brick itself was not touched (still
+byte-identical, 57,458 chars). The `poseAttack` phaseStep guard considered earlier was NOT
+applied — the probe proved it unnecessary.
+
 ## Verified moves / retarget flags
 
 The Gore is this lane's verified-move test case (coordinator). TBD — flag here if the retarget looks

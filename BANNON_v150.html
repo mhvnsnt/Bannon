@@ -13550,6 +13550,17 @@ function readPlayerInput(dt){
   // with live input doing nothing — the exact "press stick/buttons, nothing moves for a long time" bug.
   // Cap each transient generously and hand control back. PLAYER ONLY (fighters[0]); the AI is never touched.
   if (p.state==='idle'||p.state==='walk'||p.state==='block'){ p._stuckT=0; }
+  else if (p.state==='attack' && p._exertEffort && (p._exertEffort.kind==='strike' || p._exertEffort.kind==='running') && !p._exertEffort.reached){
+    // BANNON_EXERT (Lane B): a live strike/running effort is PROGRESSING, not stuck — a gassed big
+    // swing legitimately takes 1.5-2 s at the Hill rate, past the 1.0 s attack cap below. The
+    // effort's own ladder (stall/collapse/crash/completion) always resolves it, so the watchdog
+    // must not yank the attack out from under it: that ended every gassed kick 'interrupted' at
+    // progress ~0.48 (probe 2026-11-20: 19 frames, stateTime 0.836, _stuckT tripped on the real
+    // clock at 1.0 s = 0.85 s of game time, endAttack never called). Once the effort resolves
+    // (reached, or botched and cleared) the cap applies again, so a genuinely frozen attack —
+    // including a haymaker lingering at p=1 with its effort done — is still freed.
+    p._stuckT=0;
+  }
   else {
     p._stuckT=(p._stuckT||0)+dt;
     const _cap=(p.state==='stun'||p.state==='stumble')?1.8:(p.state==='attack')?1.0:1.25;
