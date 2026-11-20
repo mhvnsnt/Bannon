@@ -1,0 +1,1018 @@
+{
+  "schema": "auroraforge-changelog-v1",
+  "generatedAt": "2026-11-14T00:00:00.000Z",
+  "entries": [
+    {
+      "version": "3.0.40",
+      "date": "2026-11-19",
+      "series": "3-Series",
+      "summary": "Setup installs loader 1.73: a missing CAK index no longer blocks your mods.",
+      "highlights": [
+        "The bundled loader is now 1.73. If mods/aurora-cak-index.txt is missing or unreadable, the loader logs a warning and mounts instead of refusing and sending you to the app.",
+        "Only a real conflict listed in an existing index refuses, naming the file and both CAKs.",
+        "Setup > Install / Repair Aurora Loaders now installs 1.73.",
+        "Nothing else changed from 3.0.39."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.40-x64.exe",
+        "AuroraForge-NT100-3.0.40-Linux-x64.tar.gz",
+        "wwe26-loader-v1.73.exe"
+      ]
+    },
+    {
+      "version": "3.0.39",
+      "date": "2026-11-19",
+      "series": "3-Series",
+      "summary": "Setup installs the loader, and the app writes the loader index automatically.",
+      "highlights": [
+        "Setup now installs or repairs the free Aurora loader directly into the chosen WWE 2K26 folder: the bundled loader is hash-verified, existing files are backed up, and the game must be closed.",
+        "The app writes mods/aurora-cak-index.txt at startup and after loader install, so CAK mods mount without opening Mod Workshop and pressing Save first.",
+        "The bundled loader is wwe26-loader 1.72, the same free build offered on the download page.",
+        "Nothing else changed from 3.0.38."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.39-x64.exe",
+        "AuroraForge-NT100-3.0.39-Linux-x64.tar.gz",
+        "wwe26-loader-v1.72.exe"
+      ]
+    },
+    {
+      "version": "3.0.38",
+      "date": "2026-11-19",
+      "series": "3-Series",
+      "summary": "Saving a multi-CAK manifest is possible again: shared _textures.tdb is metadata, not a content conflict.",
+      "highlights": [
+        "Every Aurora-baked CAK carries _textures.tdb. The manifest save treated that shared metadata as a content conflict, so a normal multi-CAK setup could not be saved and the loader had no file index to read.",
+        "Shared _textures.tdb is now a warning, not a refusal. Real content conflicts, SDB conflicts and duplicate paths still refuse the save.",
+        "The free loader 1.72 applies the same rule at load time.",
+        "Nothing else changed from 3.0.37."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.38-x64.exe",
+        "AuroraForge-NT100-3.0.38-Linux-x64.tar.gz",
+        "wwe26-loader-v1.72.exe"
+      ]
+    },
+    {
+      "version": "3.0.37",
+      "date": "2026-11-18",
+      "series": "3-Series",
+      "summary": "Loader profile for the 2026-11-18 game patch (build 26478166).",
+      "highlights": [
+        "The loader recognises the 2026-11-18 game build by its exact hash, with the validated mount, signature and phase offsets.",
+        "Signature-derived profiles no longer guess the registry pointer; on a moved build that data section can shift independently, so registry-dependent diagnostics stay off instead of reading an unrelated address.",
+        "Nothing else changed from 3.0.36."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.37-x64.exe",
+        "AuroraForge-NT100-3.0.37-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-3.0.37.exe"
+      ]
+    },
+    {
+      "version": "3.0.36",
+      "date": "2026-11-18",
+      "series": "3-Series",
+      "summary": "Pyro editor colours and assignments, JSFB wrapper support, and a loader that survives a Steam build shift.",
+      "highlights": [
+        "Custom Pyro Effects is character-first: pick a character already in ModsGoHere, see every slot, recolour the effect's colour textures (blue flame, coloured smoke and so on) and save into the mods folder with backups. Stock character pyro lists are provisioned automatically.",
+        "Pyro effects can be reassigned to any of the 594 catalogue effects and saved straight into ModsGoHere, no output folder needed.",
+        "Universal JSFB Editor opens zlib-wrapped and short-prefixed tables, and an unreadable file now reports its first bytes instead of a parser error.",
+        "The 2K26 loader locates its hook sites by a unique signature in the running game image, so a Steam hotfix that shifts the executable still works; an ambiguous or moved build is refused rather than hooked at a guessed address.",
+        "The source tree's check:game-build command reports the installed hash, profile and Steam build IDs before you launch."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.36-x64.exe",
+        "AuroraForge-NT100-3.0.36-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-3.0.36.exe"
+      ]
+    },
+    {
+      "version": "3.0.35",
+      "date": "2026-11-18",
+      "series": "3-Series",
+      "summary": "The ADefs editor now lists and edits every value in a definition file, and opens stock game files.",
+      "highlights": [
+        "The ADefs editor lists every value the definition file carries - state fields, node fields, DTT entries, event values, trigger values and argument values - and saves any changes to a validated copy.",
+        "Stock Oodle-compressed ADefs files now open: the editor was not given the game codec, so it reported a missing codec on real game files.",
+        "Derived byte offsets are shown read only with the reason, and a value whose type or format cannot be written is refused with a message naming it instead of writing a broken file.",
+        "Rename, rescale and JSON export are unchanged."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.35-x64.exe",
+        "AuroraForge-NT100-3.0.35-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-3.0.35.exe"
+      ]
+    },
+    {
+      "version": "3.0.34",
+      "date": "2026-11-18",
+      "series": "3-Series",
+      "summary": "Ring-announcer choice list available; the loader refuses CAKs that supply the same file.",
+      "highlights": [
+        "Audio Studio now shows the ring-announcer choice list instead of 'unavailable': the shipped RingAnnouncer table is part of the base tables and is provisioned into the workspace.",
+        "The loader refuses to mount when two enabled CAKs supply the same file, naming the file and both CAKs, instead of one silently overwriting the other.",
+        "Saving the mod manifest also refuses to enable two providers for the same file, so the conflict cannot reach the loader.",
+        "The free Stable line is unaffected."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.34-x64.exe",
+        "AuroraForge-NT100-3.0.34-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-3.0.34.exe"
+      ]
+    },
+    {
+      "version": "3.0.33",
+      "date": "2026-11-17",
+      "series": "3-Series",
+      "summary": "Pyro editor: swap effects, move emissions and edit step timing. Entry Studio can edit every table field.",
+      "highlights": [
+        "Pyro Effects can open a scene or ParticleSet file, list every effect it places, swap an effect (all 16 shipped fog colours included) and move the emission position inside the verified record layout â€” a copy is written, every changed byte is read back, and the source is untouched.",
+        "Pyro Effects can open an interactive-entrance Sequence, read its timed steps with the placement each fires at, and change a step's time in a verified copy.",
+        "Positions and times are refused on records whose layout has not been verified, so a wrong-family file cannot be corrupted.",
+        "Entry Studio can list and edit the fields of the working entrance and victory tables with a timestamped backup that is restored if the saved file does not read back.",
+        "The free Stable line is unaffected."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.33-x64.exe",
+        "AuroraForge-NT100-3.0.33-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-3.0.33.exe"
+      ]
+    },
+    {
+      "version": "3.0.32",
+      "date": "2026-11-17",
+      "series": "3-Series",
+      "summary": "Audio Studio: saving a track edit writes the MusicList you are looking at.",
+      "highlights": [
+        "Saving a track edit could read a different MusicList from the one the picker showed and report 'Music id 3000 is not in this MusicList'. The save now resolves the same file the picker listed.",
+        "A backup is written before the edit and the value is read back from the saved file.",
+        "The free Stable line is unaffected."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.32-x64.exe",
+        "AuroraForge-NT100-3.0.32-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-3.0.32.exe"
+      ]
+    },
+    {
+      "version": "3.0.31",
+      "date": "2026-11-16",
+      "series": "3-Series",
+      "summary": "Saving a track edit in Audio Studio works again.",
+      "highlights": [
+        "Saving a track edit failed with 'readMusicList is not defined'. Title, star name, cue point and type now write to the workspace MusicList with a backup, and the file is read back before the save is reported.",
+        "Renaming a track used the same missing reader and is fixed the same way.",
+        "Two regression tests now cover both saves and fail with the original error if the reader is ever unbound again.",
+        "The free Stable line is unaffected."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.31-x64.exe",
+        "AuroraForge-NT100-3.0.31-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-3.0.31.exe"
+      ]
+    },
+    {
+      "version": "3.0.30",
+      "date": "2026-11-16",
+      "series": "3-Series",
+      "summary": "The access check no longer stores a personal hostname, and the membership date now controls the expiry.",
+      "highlights": [
+        "The app's access check goes through auroraforge.live instead of a personal account hostname, so no personal hostname is stored in the app or in the installer.",
+        "The verifier now returns the date Patreon reports as paid through, and the app stores that date as the expiry â€” no lookup happens until it passes.",
+        "The campaign owner's own account is kept live without a re-check, because campaign ownership has no paid-through date to wait for.",
+        "Sign-in works exactly as before; existing access records keep working while their entitlement is live.",
+        "The free Stable line is unaffected."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.30-x64.exe",
+        "AuroraForge-NT100-3.0.30-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-3.0.30.exe"
+      ]
+    },
+    {
+      "version": "3.0.29",
+      "date": "2026-11-16",
+      "series": "3-Series",
+      "summary": "The app now uses your membership date, so it stops asking once that date is in the record.",
+      "highlights": [
+        "When the verifier returns the date your membership is paid through, the app stores that date and does not ask again until it passes â€” no lookups in between.",
+        "Until the verifier is updated to return that date, your existing record's own expiry is used, so nothing changes yet for existing installs.",
+        "The free Stable line is unaffected."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.29-x64.exe",
+        "AuroraForge-NT100-3.0.29-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-3.0.29.exe"
+      ]
+    },
+    {
+      "version": "3.0.28",
+      "date": "2026-11-16",
+      "series": "3-Series",
+      "summary": "Access is remembered on your PC for a month, so updates stop asking you to sign in again.",
+      "highlights": [
+        "Once access is verified, the record on your PC keeps the app open across updates and restarts for thirty days. Before this, the record was only good for a few hours, which is why the sign-in screen kept coming back even though nothing had changed.",
+        "After thirty days the app asks once, and the record refreshes from your Patreon entitlement.",
+        "The free Stable line is unaffected; it has never required verification."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.28-x64.exe",
+        "AuroraForge-NT100-3.0.28-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-3.0.28.exe"
+      ]
+    },
+    {
+      "version": "3.0.27",
+      "date": "2026-11-16",
+      "series": "3-Series",
+      "summary": "Clicking a track really opens its editor now.",
+      "highlights": [
+        "In 3.0.26 the picker rows were clickable but nothing happened: the click handler lived in one scope and the function that opens the editor in another, so the call failed silently. The selection now travels as a document event, which cannot fall out of scope.",
+        "The test that guards it clicks the first row in the picker and requires the editor strip to appear; a page whose row cannot open the editor now fails the harness.",
+        "Selecting a track opens its title, star, cue and type, pre-filled; saving writes them into the workspace MusicList with a timestamped backup."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.27-x64.exe",
+        "AuroraForge-NT100-3.0.27-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-3.0.27.exe"
+      ]
+    },
+    {
+      "version": "3.0.26",
+      "date": "2026-11-15",
+      "series": "3-Series",
+      "summary": "Click a track in the picker and edit its whole record: title, star, cue and type.",
+      "highlights": [
+        "The music picker rows are now clickable. Selecting one opens that track's own fields â€” title, star name, cue point and type â€” pre-filled, and Save writes them together into the workspace MusicList with a timestamped backup.",
+        "This is the whole record for a track, not one field: the earlier rename box only touched the title and the numeric editor could not reach strings at all.",
+        "Every field that cannot yet be written in any editor is listed in the project ledger rather than left for a user to discover."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.26-x64.exe",
+        "AuroraForge-NT100-3.0.26-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-3.0.26.exe"
+      ]
+    },
+    {
+      "version": "3.0.25",
+      "date": "2026-11-15",
+      "series": "3-Series",
+      "summary": "Tracks can be renamed, which the numeric field editor could never do.",
+      "highlights": [
+        "Audio Studio gains Rename This Track: enter the music id and the new title, and the title string inside MusicList.jsfb is rewritten in the workspace file, read back to confirm, and backed up first.",
+        "The title is an inline string in the record, not one of the numeric fields, which is why the field editor could not change it.",
+        "This is the first string edit in the tool; the same approach is being extended so other text values are editable too."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.25-x64.exe",
+        "AuroraForge-NT100-3.0.25-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-3.0.25.exe"
+      ]
+    },
+    {
+      "version": "3.0.24",
+      "date": "2026-11-15",
+      "series": "3-Series",
+      "summary": "Records can be edited in place, and verification stops being requested at every update.",
+      "highlights": [
+        "Select a row in the audio tables and every field becomes an editable box: change the title, the star, the cue or any numeric field, then save. All changed fields are written in one pass, read back to confirm, and applied to the workspace table with a timestamped backup.",
+        "This replaces the old field-number box, which could only change one anonymous value at a time.",
+        "A verified record now carries across releases: the app looks for any live record rather than only this version's, so an update does not ask you to verify again while the subscription period is current."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.24-x64.exe",
+        "AuroraForge-NT100-3.0.24-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-3.0.24.exe"
+      ]
+    },
+    {
+      "version": "3.0.23",
+      "date": "2026-11-15",
+      "series": "3-Series",
+      "summary": "Table edits can be applied to the workspace, and the manifest explains its two lists.",
+      "highlights": [
+        "The audio table editor can now write the change into the workspace file itself, not only into a separate copy: tick 'write the change into the workspace file', save, and the row is updated in place with a timestamped backup kept beside it.",
+        "Mod Workshop explains its two lists in plain words: CAK archives are what the loader mounts, sound packages are the audio banks, and music appears in both because CustomMusic.cak registers the tracks while Custom_Music.pck supplies the audio.",
+        "The Audio Studio build log now says the same in one line, so the pair is obvious at the moment the music is built."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.23-x64.exe",
+        "AuroraForge-NT100-3.0.23-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-3.0.23.exe"
+      ]
+    },
+    {
+      "version": "3.0.22",
+      "date": "2026-11-15",
+      "series": "3-Series",
+      "summary": "Music entries are saved to the ModsGoHere folder set in Setup, and listed first.",
+      "highlights": [
+        "The build now writes the appended MusicList rows to the exact file it read â€” the workspace MusicList under the ModsGoHere folder set in Setup â€” instead of a different configured path. That is why a build could report eleven entries and the screen still said 0 custom.",
+        "Custom entries are listed first in the music picker and marked, so they are not buried at the end of the 700-row stock list.",
+        "The previous workspace list is kept as a timestamped backup before it is replaced."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.22-x64.exe",
+        "AuroraForge-NT100-3.0.22-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-3.0.22.exe"
+      ]
+    },
+    {
+      "version": "3.0.21",
+      "date": "2026-11-15",
+      "series": "3-Series",
+      "summary": "Updates no longer ask you to verify access again while your subscription is live.",
+      "highlights": [
+        "Your access record on this PC stays valid across updates until your subscription period ends. Before this, every new version asked for verification again, which is one more step for no benefit.",
+        "When the record has lapsed, Aurora asks once and refreshes it from your Patreon entitlement.",
+        "Nothing about the free Stable line changes; it has never required verification."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.21-x64.exe",
+        "AuroraForge-NT100-3.0.21-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-3.0.21.exe"
+      ]
+    },
+    {
+      "version": "3.0.20",
+      "date": "2026-11-15",
+      "series": "3-Series",
+      "summary": "Music built in Audio Studio now appears in the workspace MusicList instead of only in the baked CAK.",
+      "highlights": [
+        "After a build, the appended MusicList rows are written back to ModsGoHere/Audio/MusicList.jsfb, so the table shows the new entries (music id, title, star, cue) with the custom count instead of reloading the old base and reporting 0 custom.",
+        "The previous workspace list is backed up as MusicList.jsfb.<timestamp>.before-append.bak before it is replaced, and the log names the file the rows were saved to.",
+        "The CAK, the .pck and the manifest are unchanged in behaviour: the rows you see in the workspace are the rows that were baked."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.20-x64.exe",
+        "AuroraForge-NT100-3.0.20-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-3.0.20.exe"
+      ]
+    },
+    {
+      "version": "3.0.19",
+      "date": "2026-11-15",
+      "series": "3-Series",
+      "summary": "ModsGoHere is seeded with the required base tables, and Audio Studio points at it automatically.",
+      "highlights": [
+        "A new workspace now receives the 27 required base tables from the bundled set â€” Audio/MusicList.jsfb, Characters/CharacterMapping.jsfb, Sdb/ENG.sdb and the rest â€” so every editor has something to edit before a game folder is chosen. Previously provisioning returned early until the game folder was set, which left ModsGoHere empty.",
+        "Audio Studio's music, sound-bank and soundtrack tables use the ModsGoHere folder automatically instead of asking which folder contains Audio/MusicList.jsfb.",
+        "Existing files in ModsGoHere are never overwritten by seeding."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.19-x64.exe",
+        "AuroraForge-NT100-3.0.19-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-3.0.19.exe"
+      ]
+    },
+    {
+      "version": "3.0.18",
+      "date": "2026-11-15",
+      "series": "3-Series",
+      "summary": "Shared ModsGoHere bake with conflict refusal, and Audio Studio repairs.",
+      "highlights": [
+        "Mod Workshop can now bake the whole ModsGoHere folder into one CAK (app-editor-BAKEME.cak) in the game's mods folder, replacing the previous bake each time and enabling it in the manifest.",
+        "A bake is refused before anything is written when a file in ModsGoHere is already provided by another CAK in the mods folder; the panel lists the file and the CAK that already has it. A separate CAK carrying only one editor's files can be built on request.",
+        "Audio Studio: table edits now save instead of failing with 'Choose where to save the edited copy', and a build reports the MusicList entry it wrote - music id, title, sound id and the CAK it went into."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.18-x64.exe",
+        "AuroraForge-NT100-3.0.18-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-3.0.18.exe"
+      ]
+    },
+    {
+      "version": "3.0.17",
+      "date": "2026-11-14",
+      "series": "3-Series",
+      "summary": "Bug-fix release for the 3-Series.",
+      "highlights": [
+        "Linux builds start on every distribution. The Linux package shipped its sandbox helper without the setuid bit, so on systems that disable unprivileged user namespaces the app refused to start with \"The SUID sandbox helper binary was found, but is not configured correctly\". The helper is packaged correctly now, and the archive step that sets its permissions is part of the build.",
+        "Windows and the loaders installer are unchanged from 3.0.16 apart from the version."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.17-x64.exe",
+        "AuroraForge-NT100-3.0.17-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-3.0.17.exe"
+      ]
+    },
+    {
+      "version": "2.2.15",
+      "date": "2026-11-14",
+      "series": "2-Series",
+      "summary": "Bug-fix patch to the frozen 2-Series line. 2.2.7 remains the final feature release.",
+      "highlights": [
+        "Linux builds start on every distribution, for the same reason as 3.0.17: the sandbox helper is packaged with the permissions it needs.",
+        "Windows and the loaders installer are unchanged from 2.2.14 apart from the version."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-2.2.15-x64.exe",
+        "AuroraForge-NT100-2.2.15-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-2.2.15.exe"
+      ]
+    },
+    {
+      "version": "2.2.14",
+      "date": "2026-11-14",
+      "series": "2-Series",
+      "summary": "Fixes 2.2.13, which shipped without its bundled helper programs.",
+      "highlights": [
+        "The CAK extractor works again. 2.2.13 was built from the source-only archive and packaged none of the helper programs, so extraction failed with \"The included AuroraForge NT100 extraction helper is missing.\" The CAK helper, the FDIR 9.3 tool, texconv, the Pac19 helper and the 2K25 loader DLL are all included again.",
+        "The build now refuses to package without them. The staging step checks for every required helper and stops with a named error instead of producing an installer that fails later."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-2.2.14-x64.exe"
+      ]
+    },
+    {
+      "version": "3.0.16",
+      "date": "2026-11-13",
+      "series": "3-Series",
+      "summary": "Everything accumulated since 3.0.13: the editor coverage work, the loader and CAK changes, and the workspace fix.",
+      "highlights": [
+        "A 61-table section map is now the spine of the JSFB Editor. Every native table is classified once into one of 14 sections, each naming the single editor that owns it, what is proven, and what is still a gap. The map is validated at build time, so a table cannot drift out of coverage unnoticed.",
+        "Match Types & Rules editor. Reads all 156 parallel rows from GameTypeData, TagRuleData and MatchCreatorTables, resolves every composition and rule name through ENG.sdb, writes verified same-width field copies, and appends a new match type through the existing writer.",
+        "Cutscene editor. Registry, cast and fallback tables: inspect every field, write verified copies, append a registry row through the clips appender, duplicate cast or fallback rows.",
+        "Team Editor stable tables, Audio Studio audio tables (MusicList, BnkPckData, Soundtracks) and Roster locations and referees â€” read, verified field copy, duplicate row, always into a new file you name.",
+        "Universe Profile Editor rebuilt. Choosing a base now inspects it immediately and shows file, size, schema version, validation state and per-array record counts instead of dumping raw JSON; overlay merge previews show deltas before anything is written.",
+        "New writers with tests: GMMode stars append, PropsSet casket append, and a read-only Universe profile inspector.",
+        "The CAK Mod Loader mounts only what a manifest lists. mods\\manifest.json and mods\\manifest.imported.json decide what loads; the old behaviour of mounting every .cak in the folder is gone, which is what made abandoned experiments crash world loads.",
+        "An import folder with validation. Drop archives in <game>\\import, run the scanner, and it validates each one, writes manifest.imported.json for the ones that pass, and reports the rest in plain language with a fix where a safe one exists.",
+        "The notification GUI now belongs to the loader. The startup toast and the F8 mod panel are drawn by the loader itself, which is the only component that knows what loaded and what was rejected; the separate overlay plugin is retired.",
+        "The shared CAK entry point dispatches by format generation, so 2K26 (FDIR 9.9) archives open instead of being rejected as an unknown backend version.",
+        "A mods folder is filled when you choose it. The base tables ship with the app, so a new workspace is complete in under a second instead of sitting empty while a multi-gigabyte archive scan runs. If a folder cannot be completed, Setup refuses it and says why. The game archives are only consulted for anything the bundled set does not carry.",
+        "The access screen shows the real version. It had carried a hardcoded 3.0.5 for three releases; it now reads the running build, so what the first screen tells you always matches what you actually installed.",
+        "A page smoke test now gates the build: every page is loaded in a real window with the real preload, and seven editors are driven end to end against real tables â€” 61 pages, 56 pass, 5 documented shims."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.16-x64.exe"
+      ]
+    },
+    {
+      "version": "2.2.13",
+      "date": "2026-11-13",
+      "series": "2-Series",
+      "summary": "Bug-fix patch to the frozen 2-Series line. 2.2.7 remains the final feature release; nothing here is a new feature.",
+      "highlights": [
+        "A new project is no longer created with an empty ModsGoHere. The base tables ship with the app, so the folder is complete in about a second and no longer needs the game folder just to be usable. The game folder is only consulted for anything the bundled set does not carry.",
+        "Existing projects are untouched. The seed only adds files that are missing; nothing already in ModsGoHere is overwritten."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-2.2.13-x64.exe"
+      ]
+    },
+    {
+      "version": "3.0.13",
+      "date": "2026-11-11",
+      "series": "3-Series",
+      "summary": "3.0.13 supporter build for the 3-Series.",
+      "highlights": [
+        "AuroraForge never picks a folder for you. Startup no longer assigns or creates a mods folder. \"Create mods folder\" now asks where to put it and creates ModsGoHere only inside the location you choose.",
+        "Work on a project copy. The destructive attire operations have a \"Work on a copy of the project\" option: the project is duplicated, the edit is applied to the copy, and the original tables are proven unchanged.",
+        "Delete a wrestler registration. A new confirmed delete removes a wrestler across CharacterMapping, CharProfileTable and only provably linked CostumesTable, FaceTextures and CharProfilePro rows. It refuses protected/unassigned ids, unproven links, shared links and multi-attire wrestlers unless explicitly confirmed, and verifies every retained row afterwards.",
+        "Team rename and delete. A team's name is two ENG.sdb string ids; rename now points them at a name that already exists (it never invents a string), and delete compacts the top-level team slot in place so no record or child reference can be invalidated. Both were checked with the game's own schema codec, not only Aurora's reader.",
+        "Rename cannot create a new ENG.sdb string; adding names is a separate shared-SDB operation.",
+        "Deleting a team or wrestler leaves the removed row bytes unreferenced and does not shrink the file or rewrite references in other tables (teams, movesets, entrances, shared SDB).",
+        "No in-game acceptance is claimed for any deletion or rename."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.13-x64.exe",
+        "AuroraForge-NT100-3.0.13-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-3.0.13.exe"
+      ]
+    },
+    {
+      "version": "3.0.12",
+      "date": "2026-11-11",
+      "series": "3-Series",
+      "summary": "3.0.12 supporter build for the 3-Series. Hotfix.",
+      "highlights": [
+        "Every button works again. 3.0.11 loaded the renderer bridge through local module requires, which a sandboxed preload cannot do, so the bridge failed and every page reported \"Native desktop helpers are unavailable\" with dead buttons. The bridge is declared inline again, and the source check now fails if preload requires a local module or if a bridge channel is missing from preload.",
+        "Create mods folder is back. Setup has a one-click action that creates the default mods folder and its restore-point folder and remembers it.",
+        "Roster extras trust boundary. The new slot/attire operations read the active project from the main process instead of accepting a folder from the page.",
+        "A startup log line now reports whether the renderer bridge loaded."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.12-x64.exe",
+        "AuroraForge-NT100-3.0.12-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-3.0.12.exe"
+      ]
+    },
+    {
+      "version": "3.0.11",
+      "date": "2026-11-11",
+      "series": "3-Series",
+      "summary": "3.0.11 supporter build for the 3-Series.",
+      "highlights": [
+        "JSFB duplicate record. The Universal JSFB Editor can now duplicate a record into a separate copy for tables with a tested structural writer, then re-read the output to confirm every other record is unchanged. Tested on CharacterMapping, CharProfileTable, TeamsTable, PropsPositions, ArenaData, MusicList, NameplateData, GameTypeData and TagRuleData. Tables whose shape cannot be duplicated safely refuse with a named error instead of writing.",
+        "Team and stable editor. A new screen lists teams and their members and writes a separate copy with a cloned team, an added member or a removed member. Every other team is re-read and must be unchanged. Team ids and members are validated; duplicate ids and overwrites are refused.",
+        "Roster and attire. Wrestler slot assignment now checks for collisions across CharacterMapping, CharProfileTable, CharProfilePro, FaceTextures and CostumesTable before writing. Attire inventory can add, duplicate and remove an entry across the three linked tables, with stale-link and last-attire refusals. Attribute and AI-tendency index ranges are documented on the page.",
+        "Structure, not gameplay. Every claim above is structural: files are re-read after writing and originals are never modified. No in-game acceptance is claimed for duplicated records, teams or attire.",
+        "Duplicated records reuse shared child tables; a team clone shares the template's child records.",
+        "No team rename or delete yet, and no standalone wrestler-slot deletion.",
+        "47 JSFB tables remain field-only (no structural writer); field editing works on all tables."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.11-x64.exe",
+        "AuroraForge-NT100-3.0.11-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-3.0.11.exe"
+      ]
+    },
+    {
+      "version": "3.0.10",
+      "date": "2026-11-11",
+      "series": "3-Series",
+      "summary": "3.0.10 supporter build for the 3-Series. Hotfix.",
+      "highlights": [
+        "Checking for updates no longer crashes. The update service was being constructed without the application handle it needs for its first version read, so \"Check for Updates\" threw in the main process. It is constructed with the handle again, and the source check now fails if that wiring regresses.",
+        "Stale setup wording removed. The setup page no longer refers to a Beta3 workflow or to projects."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.10-x64.exe",
+        "AuroraForge-NT100-3.0.10-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-3.0.10.exe"
+      ]
+    },
+    {
+      "version": "3.0.9",
+      "date": "2026-11-11",
+      "series": "3-Series",
+      "summary": "3.0.9 supporter build for the 3-Series.",
+      "highlights": [
+        "JSFB field editor. Every table the decoder can reach now exposes its fields inside the Universal JSFB Editor. Edits are same-width, written to a new copy, and verified so no byte outside the edited fields changes. Structural writers (appending or reshaping rows) stay with the tables that have a tested appender.",
+        "ADEFS editor. A dedicated screen opens an ADEFS container, reports its codec, definitions, states, clips and events, exports that report as JSON, and writes validated copies with a renamed definition identity or a rescaled end frame. The source file is never modified.",
+        "More editors exposed inside Not Tribute. The WWE 2K19 PAC Explorer, the WWE 2K20 CAK Workbench, the Championship Belt Studio, the Faction Pack Builder and the Arena and Ring Branding Studio are now first-class entries instead of hidden pages.",
+        "Status correction. The 2K19 to 2K26 animation converter is marked ready. It has been completed and verified in game repeatedly; the experimental label was stale."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.9-x64.exe",
+        "AuroraForge-NT100-3.0.9-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-3.0.9.exe"
+      ]
+    },
+    {
+      "version": "3.0.8",
+      "date": "2026-11-11",
+      "series": "3-Series",
+      "summary": "3.0.8 supporter build for the 3-Series.",
+      "highlights": [
+        "Sign-in moved to the new verifier host. The previous host is retired, so this build is required to sign in. The Patreon creator account and every active paid tier are accepted, together with the linked Discord role.",
+        "Unlocked releases stay unlocked. Each release you unlock is remembered permanently. A newer release needs a fresh unlock; if a subscription has ended, the gate names the last release you unlocked and tells you to install that version, which keeps working.",
+        "Role cleanup. A daily maintenance run removes the paid Discord roles from members whose Patreon membership is no longer active. The admin role is never touched.",
+        "100% Not Tribute is the app. Setup, 100% Not Tribute and About are the only sections. Prompt Builders, Character GFX, the Luchador Mask Studio, the modding handbook and the character guide are inside Not Tribute. Forge Home is retired.",
+        "One mods folder. Setup chooses it once; every editor uses it. Automatic restore points sit beside it, and \"Check my mods\" verifies every CAK with the same reader the editors use.",
+        "The bundled command-line tool library is no longer shipped. It was a generated 391 MB copy of the repository that was never in source."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.8-x64.exe",
+        "AuroraForge-NT100-3.0.8-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-3.0.8.exe"
+      ]
+    },
+    {
+      "version": "2.2.12",
+      "date": "2026-11-11",
+      "series": "2-Series",
+      "summary": "Bug-fix patch to the frozen 2-Series line. 2.2.7 remains the final feature release.",
+      "highlights": [
+        "The free build no longer ships a generated tool library. 2.2.11 packaged a 391 MB snapshot of the repository that was never part of the published source, so that build could not be reproduced from its own source archive. The snapshot is gone: the download is smaller and the build matches the source. The Tool Library screen is retired; every editor is still available.",
+        "No source archive is published with this patch. The last published 2-Series source archive remains available."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-2.2.12-x64.exe",
+        "AuroraForge-NT100-2.2.12-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-2.2.12.exe"
+      ]
+    },
+    {
+      "version": "2.2.11",
+      "date": "2026-11-10",
+      "series": "2-Series",
+      "summary": "Bug-fix patch to the frozen 2-Series line. 2.2.7 remains the final feature release; this build only makes a failure the 2-Series already had non-fatal. Nothing here is a new feature.",
+      "highlights": [
+        "A damaged installation can no longer crash the app at startup. The updater used to be required as the main process loaded, so if its module tree was broken the app died before any window appeared. One 2.2.10 user hit exactly that with Cannot find module 'fs-extra': the published 2.2.10 package does contain that dependency, so the installation was damaged locally, but the result was still a fatal error instead of a running app.",
+        "Updates now disable themselves with a clear message. The updater is loaded lazily and guarded; when it cannot load, the app starts normally, the status reports Updates are unavailable in this build: <reason>, checking for updates returns updater-unavailable, and a manual check explains that the app should be reinstalled. Nothing else about the app changes."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-2.2.11-x64.exe",
+        "AuroraForge-NT100-2.2.11-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-2.2.11.exe",
+        "AuroraForge-NT100-All-Source-2.2.11.zip"
+      ]
+    },
+    {
+      "version": "2.2.10",
+      "date": "2026-11-10",
+      "series": "2-Series",
+      "summary": "Bug-fix patch to the frozen 2-Series line. 2.2.7 remains the final feature release; this build fixes texture extraction the 2-Series already shipped. Nothing here is a new feature.",
+      "highlights": [
+        "Extracted 2K26 textures now open in any image tool. WWE 2K26 texture payloads are bare block-compressed data: the payload carries no TEX! or DDS header, so extraction used to write files named .dds that no viewer would open. Extraction now runs a converter over each file it writes and adds the real 128-byte DDS header, so the result opens directly in an image viewer or editor.",
+        "The header is filled from the archive's own texture database. When the extraction includes _textures.tdb, the converter reads that database (T_DB v6), looks records up by the FNV-1a64 of the lowercased .tex virtual path, and maps the record's format hash to BC1..BC5.",
+        "Missing records are inferred instead of failing. If the database or the record for a file is absent, the geometry is inferred from the payload size and the format code in the payload, so extraction still produces a usable file.",
+        "Files that already have a header are left alone. Anything already starting with DDS is skipped, and each extraction result now reports width, height, mip count and format."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-2.2.10-x64.exe",
+        "AuroraForge-NT100-2.2.10-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-2.2.10.exe",
+        "AuroraForge-NT100-All-Source-2.2.10.zip"
+      ]
+    },
+    {
+      "version": "2.2.9",
+      "date": "2026-11-10",
+      "series": "2-Series",
+      "summary": "Bug-fix patch to the frozen 2-Series line. 2.2.7 remains the final feature release; this build contains only fixes for code the 2-Series already shipped. Nothing here is a new feature.",
+      "highlights": [
+        "Runtime signature survey no longer fails in an installed copy. In an installed build the survey command failed with Error invoking remote method 'desktop:runtime-signature-survey': Error: Cannot find module '...\\resources\\animation\\tools\\runtime-signature-survey.js'. The handler looked for the tool in a repository-relative animation/tools folder, which does not exist beside resources/ in a packaged install; the bundled tools ship under resources/app.asar.unpacked/app/tools/entry-studio/tools/. The bundled copy is now preferred, with the repository path kept as a fallback for running from source.",
+        "Merge UPDATE files was broken by the same packaged path. The plan-2k26-update-merge tool was resolved the same way, so planning and applying an UPDATE merge failed in an installed build. Both handlers now resolve through one helper.",
+        "A genuinely missing tool reports a readable error instead of throwing. If neither location contains the tool, the command returns a message asking for a reinstall or a source-tree run, rather than surfacing a raw module-not-found exception."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-2.2.9-x64.exe",
+        "AuroraForge-NT100-2.2.9-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-2.2.9.exe",
+        "AuroraForge-NT100-All-Source-2.2.9.zip"
+      ]
+    },
+    {
+      "version": "2.2.8",
+      "date": "2026-11-09",
+      "series": "2-Series",
+      "summary": "Bug-fix patch to the frozen 2-Series line. 2.2.7 remains the final feature release; this build carries one loader fix only, for code the 2-Series already shipped.",
+      "highlights": [
+        "A CAK in mods/ is no longer ignored just because manifest.json does not list it. The manifest used to act as an allowlist: a CAK dropped in by another tool (CakeView, a manual copy) was never considered, threw no error, and silently did not load. The manifest now decides ordering and explicit disables only. Any *.cak present in mods/ but unlisted is enabled and appended after the manifest's order, and the loader log reports it as AUTO-ENABLED CAK when a manifest exists. An invalid manifest now logs that it is continuing with every CAK in mods/ enabled.",
+        "mod-selection.json still wins. A CAK disabled there is skipped and logged as DISABLED CAK, whether or not the manifest lists it. The existing archive cap is still respected.",
+        "Wrong-generation archives are still refused, with guidance. validate_cak rejects a CAK whose magic/version is not WWE 2K26 before mounting, and the log now says to import it with Aurora Forge first."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-2.2.8-x64.exe",
+        "AuroraForge-NT100-2.2.8-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-2.2.8.exe",
+        "AuroraForge-NT100-All-Source-2.2.8.zip"
+      ]
+    },
+    {
+      "version": "2.2.7",
+      "date": "2026-11-09",
+      "series": "2-Series",
+      "summary": "Final feature release of the 2-Series. The free line remains available and will still receive bug fixes for code it already contains, but no new features, tools or editors are added to it from this point. All development after 2.2.7 is 3-Series only.",
+      "highlights": [
+        "Entry Studio staging preserves your mods. stage() now merges the mod manifest instead of replacing it: existing cakOrder/packageOrder are kept, an enabled CAK keeps its position, a new CAK is appended, the previous manifest and any replaced CAK are backed up, and a corrupt manifest is refused before anything is touched. Dropped entries are reported as droppedMissing.",
+        "Multi-person entrance fields corrected. Entry Studio labels field 6 as Double champion motion and field 7 as MITB motion, and edit-2k25-entrance-entry.js aliases --double-title to field 6 and --mitb-motion to field 7.",
+        "One-time release note. The app shows a single release note after updating, with a Help > Release Notes item to reopen it."
+      ],
+      "artifacts": []
+    },
+    {
+      "version": "2.2.6",
+      "date": "2026-11-09",
+      "series": "2-Series",
+      "summary": "Free 2-Series patch for update reliability. On 2026-11-09 GitHub intermittently answered the release feed with 504 Gateway Time-out, and the app reported \"Update check failed\" on the first hiccup even though the release was fine.",
+      "highlights": [
+        "Update checks retry. A transient failure (HTTP 408/429/5xx, timeout, connection reset, DNS failure) is retried up to three times with a short backoff, and the retry is shown in the status line. A configuration or authorisation failure still fails immediately. The error dialog appears only after the final attempt.",
+        "Update status now reports the real state. status.state was stuck on idle for every result because the state string was being spread into the status object instead of assigned; the UI could never reflect checking, available, downloaded or error.",
+        "New tests cover retry-then-succeed, exhausting the attempt budget, not retrying a permanent error, transient-vs-permanent classification, and the reported status."
+      ],
+      "artifacts": []
+    },
+    {
+      "version": "2.2.5",
+      "date": "2026-11-08",
+      "series": "2-Series",
+      "summary": "Free 2-Series rebuild that brings the Windows/Linux binaries back in line with the published source archive. 2.2.4 was built from a snapshot taken before the following five changes landed, so its installer did not contain them.",
+      "highlights": [
+        "Readable wrestler slot names: the Roster Editor accepts an optional readable name, appends the name record to the shared ModsGoHere/Sdb/ENG.sdb, and links it from CharProfileTable field 7. Slot rows now show the resolved name and fall back to the numeric ID when a slot has no name.",
+        "Advanced entrance lighting: Entry Studio reads and writes the advanced profile (EntranceListData section 8) as 11 light channels â€” 4 groups of 6 lights with RGB per light â€” in getAdvancedProfile / writeAdvancedProfile, with a lighting panel in the page.",
+        "Crowd layout reader: animation/tools/arena-crowd-layout.js reads arena .inst crowd layouts, with tests, and is registered in the Tool Library.",
+        "Show-asset field map: animation/tools/arenafx-showassets-map.js maps the ArenaFX show-asset fields and is registered in the Tool Library.",
+        "Source archive: the All-Source zip no longer ships the root tmp_* scratch dumps (47 entries / 164.6 MB uncompressed in 2.2.4)."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-2.2.5-x64.exe",
+        "AuroraForge-NT100-2.2.5-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-2.2.5.exe",
+        "AuroraForge-NT100-All-Source-2.2.5.zip"
+      ]
+    },
+    {
+      "version": "2.2.4",
+      "date": "2026-11-08",
+      "series": "2-Series",
+      "summary": "Free 2-Series patch built on 2.2.3. It contains one critical fix that landed after the 2.2.3 snapshot, plus the audio-build and Tool Library changes that were staged with it.",
+      "highlights": [
+        "Workspace provisioning cache fix (critical): the archive scan stored hits under the lowercase relative path while the lookup and cache-hit path used the catalogue casing. The first provision of a workspace worked, and every later provision through the same index cache found nothing and left ModsGoHere empty. Hits are now normalised on insert and lookup, with a regression test that provisions twice through one cache.",
+        "Audio: the CustomMusic build now includes the registered ring-announcer slot payloads the Audio Studio wrote into the shared ModsGoHere folder (Audio/RingAnnouncer.jsfb). Each payload is validated before anything is written, and the build reports the shared SDB dependency instead of baking a second Sdb/ENG.sdb.",
+        "Tool Library: the rebuilt tool catalogue exposes the newly bundled Aurora tool sources."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-2.2.4-x64.exe",
+        "AuroraForge-NT100-2.2.4-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-2.2.4.exe",
+        "AuroraForge-NT100-All-Source-2.2.4.zip"
+      ]
+    },
+    {
+      "version": "2.2.3",
+      "date": "2026-11-08",
+      "series": "2-Series",
+      "summary": "Final free-line sync. This build contains every fix and feature finished as of this snapshot; from this point new feature work is 3-Series only. Patreon and Discord verification is disabled for the 2.x package. Windows updates use the dedicated public 2-Series feed.",
+      "highlights": [
+        "Zero-setup workspace: creating a project now copies the 19 base files the editors need out of your own WWE 2K26 install (newest archive layer wins), including the shared SDB. No manual extraction.",
+        "Shared SDB decoded: the game's packed Sdb/ENG.sdb is decoded from its cake v9.9 container (rotate + ChaCha20) to a raw 113,992-record SDB, so name-based editors work from a fresh workspace.",
+        "Simpler project folder: ModsGoHere/, Builds/, Backup/, project.json, README.txt â€” the numbered folder maze and metadata pile are gone. Existing projects still open.",
+        "CAK helper fix: multi-chunk payloads now extract (previously any payload over 1 MiB from an Aurora-built CAK failed).",
+        "Audio: extended slot catalogue and allocation (music, ring announcer, belts, teams, hometowns, voiceover, SFX), ring-announcer registration with reopen checks, duplicate custom-music-ID refusal, and Audio Studio now edits the workspace MusicList.jsfb.",
+        "Roster: replace a selected CharacterMapping wrestler ID with duplicate and stale-selection refusal (2-byte write, every other row preserved).",
+        "Project receipts: CAK bake, animation-converter build, DDS conversion, reference-package import, prop-map import, profile save and mod-manifest saves now record their result on the active project.",
+        "Gem authoring (texture-space): paint ruby/sapphire/emerald/amethyst/diamond gems into a belt plate's colour/metal/roughness/normal maps, with a DDS adapter for real plate textures.",
+        "ArenaFX prop sets mapped (31,342 oracle checks, 0 mismatches) with a verified field editor.",
+        "Fixes: a package-lock entry that broke every npm ci build, a stale SDB test fixture, and parity-documentation claims that overstated what the tests prove."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-2.2.3-x64.exe",
+        "AuroraForge-NT100-2.2.3-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-2.2.3.exe",
+        "AuroraForge-NT100-All-Source-2.2.3.zip"
+      ]
+    },
+    {
+      "version": "2.2.1",
+      "date": "2026-11-08",
+      "series": "2-Series",
+      "summary": "Free 2-Series update built from the current 3-Series workbench code. Patreon and Discord verification is disabled for this 2.x package; 3-Series access remains separate. The Windows installer preserves the original 2-Series app identity, and Windows updates use a dedicated public 2-Series GitHub release feed. Linux x64 and the complete GPL-3.0-or-later source archive are included. Private verifier service code, private research, and game data are excluded.",
+      "highlights": [],
+      "artifacts": []
+    },
+    {
+      "version": "3.0.2",
+      "date": "2026-11-01",
+      "series": "3-Series",
+      "summary": "3.0a supporter build. The 3.0.2 source is not published yet; it will be released when the code is ready. The last public source archive is 2.1.14.",
+      "highlights": [
+        "Loader installer split: the desktop app installer now installs the desktop app only. The WWE 2K26 loaders (Secure DataCtrlLink, the CAK Mod Loader, and the Custom Music Loader) ship in the separate loader-only installer, so you install exactly what you need.",
+        "Per-release challenge refreshed: the 3.0.2 build uses a new verification challenge. Earlier sessions do not unlock 3.0.2."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.2-x64.exe",
+        "AuroraForge-NT100-3.0.2-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-3.0.2.exe"
+      ]
+    },
+    {
+      "version": "3.0.1",
+      "date": "2026-11-01",
+      "series": "3-Series",
+      "summary": "First 3.0a release. Internal build 3.0.1. The 3.0.1 source is not published yet; it will be released when the code is ready. The last public source archive is 2.1.14.",
+      "highlights": [
+        "Universal JSFB Editor: opens any JSFB table, detects its identifier and schema, walks tables, vectors, and fields, lists root-vector records, exports a structure report, and routes writer-backed schemas to dedicated editors.",
+        "Roster and Registration Editors: character mapping, profile table/pro rows, teams and stables, face textures, moveset SDB slots, and CAM move data with preserved-graph writers, backups, and before/after proof.",
+        "100% Not Tribute: top-level sidebar destination with the plain-language Tribute boundary and direct editor links.",
+        "In-game mod manager: F8 opens a topmost manager with per-mod enable/disable for detected CAKs and Custom PCKs. No blocking startup popup.",
+        "Persistent selection: toggles save to mods/mod-selection.json and apply on the next launch.",
+        "No content gatekeeping: the loader does not filter CAK names or payloads. Every detected CAK and Custom PCK is listed, and an enabled CAK mounts as provided. The JSFB Editor treats Hide control data like any other JSFB file.",
+        "Verification restored: compiled 3.0a requires an active Patreon tier plus the linked Discord VIP role, with OAuth sign-in, a release-bound session, and a per-release challenge.",
+        "Pyro and LightShow: readable through the JSFB structure editor; no proven timeline writer is claimed.",
+        "Conversion matrix unchanged: one-click output is 2K19 to 2K26 only."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-3.0.1-x64.exe",
+        "AuroraForge-NT100-3.0.1-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-3.0.1.exe"
+      ]
+    },
+    {
+      "version": "2.1.14",
+      "date": "2026-10-31",
+      "series": "2-Series",
+      "summary": "Patch release for the 2.1.a / Beta 4 line.",
+      "highlights": [
+        "100% Not Tribute is now a main app destination: top-level sidebar link on every app page, plus home hero, job lane, and workbench card links.",
+        "Plain-language definition in the hub: Tribute is a separate third-party WWE 2K26 editor suite; 100% Not Tribute is AuroraForge's own forward-facing editor layer built on Aurora readers and writers, with no Tribute install or runtime dependency.",
+        "Honest per-card status: Working, Experimental, Read-only, and Planned are reported separately; a planned card is not a shipped editor.",
+        "Per-card architecture: every capability names the Tribute area it targets and the Aurora reader/writer engine behind it.",
+        "Reader/writer vs editor distinction: seven planned editors already have an Aurora reader/writer behind the Advanced Writer; the card names it instead of implying no support exists.",
+        "Regression checks: the verifier fails if any app page loses the 100% Not Tribute sidebar link or contains a Unicode replacement character."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-2.1.14-x64.exe",
+        "AuroraForge-NT100-2.1.14-Linux-x64.tar.gz"
+      ]
+    },
+    {
+      "version": "2.1.13",
+      "date": "2026-10-31",
+      "series": "2-Series",
+      "summary": "Patch release for the 2.1.a / Beta 4 line.",
+      "highlights": [
+        "100% Not Tribute editor hub committed: lists every AuroraForge editor, converter, inspector, and packaging tool for WWE 2K26.",
+        "Workspace creation: creates a ModsGoHere folder layout with the payload root and support folders.",
+        "Catalog-driven: the hub and generated layout come from app/data/not-tribute-2k26.json.",
+        "Two-dropdown conversion matrix framework.",
+        "Oodle fallback.",
+        "Audio Studio FFmpeg folder support."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-2.1.13-x64.exe",
+        "AuroraForge-NT100-2.1.13-Linux-x64.tar.gz"
+      ]
+    },
+    {
+      "version": "2.1.12",
+      "date": "2026-10-31",
+      "series": "2-Series",
+      "summary": "Patch release for the 2.1.a / Beta 4 line.",
+      "highlights": [
+        "100% Not Tribute editor hub: lists every AuroraForge editor, converter, inspector, and packaging tool for WWE 2K26.",
+        "Workspace creation: creates a ModsGoHere folder layout with the payload root and support folders.",
+        "Catalog-driven: the hub and generated layout come from app/data/not-tribute-2k26.json.",
+        "Two-dropdown conversion matrix framework.",
+        "Oodle fallback.",
+        "Audio Studio FFmpeg folder support."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-2.1.12-x64.exe",
+        "AuroraForge-NT100-2.1.12-Linux-x64.tar.gz"
+      ]
+    },
+    {
+      "version": "2.1.11",
+      "date": "2026-10-31",
+      "series": "2-Series",
+      "summary": "Patch release for the 2.1.a / Beta 4 line.",
+      "highlights": [
+        "Audio Studio FFmpeg fix: the FFmpeg path selector now accepts a folder, resolves ffmpeg.exe or ffmpeg from it, falls back to PATH when the saved path is stale, and clears the status cache when the path changes.",
+        "Conversion matrix and 2K26-only converter retained.",
+        "Oodle fallback retained."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-2.1.11-x64.exe",
+        "AuroraForge-NT100-2.1.11-Linux-x64.tar.gz"
+      ]
+    },
+    {
+      "version": "2.1.10",
+      "date": "2026-10-31",
+      "series": "2-Series",
+      "summary": "Patch release for the 2.1.a / Beta 4 line.",
+      "highlights": [
+        "Conversion matrix framework: every source/target pair is listed with its status and the exact missing piece; the converter dropdowns and the service both read it, and unsupported pairs are refused instead of silently baking a different game.",
+        "2K19 native Victory layout reconstruction and the standalone WWE 2K26 loaders installer ship in this build."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-2.1.10-x64.exe",
+        "AuroraForge-NT100-2.1.10-Linux-x64.tar.gz",
+        "AuroraForge-WWE2K26-Loaders-Setup-2.1.10.exe"
+      ]
+    },
+    {
+      "version": "2.1.9",
+      "date": "2026-10-31",
+      "series": "2-Series",
+      "summary": "",
+      "highlights": [
+        "Added the runtime-validated native-layout Victory reconstruction tool.",
+        "Converted choreography remains bit-exact; native 2K26 tracking and rig channels are restored in native order.",
+        "Added strict structural and decoded readback validation.",
+        "Added a separate WWE 2K26 loader-only installer with verified backup, installation, and rollback."
+      ],
+      "artifacts": []
+    },
+    {
+      "version": "2.1.8",
+      "date": "2026-10-30",
+      "series": "2-Series",
+      "summary": "Patch release for the 2.1.a / Beta 4 line.",
+      "highlights": [
+        "Two-dropdown converter: explicit From and To selectors list every game generation.",
+        "Only 2K19 to 2K26 is enabled: all other source/target pairs are marked not implemented and disabled.",
+        "Wrong-target rejection: the service rejects unsupported pairs and any target folder that is not WWE 2K26.",
+        "Error label fixed: the old stale 2K25 failure label now reports the actual requested game.",
+        "Oodle fallback retained: failed per-file compression stores raw and continues with a warning.",
+        "Messaging corrected across app, website, and source pages."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-2.1.8-x64.exe",
+        "AuroraForge-NT100-2.1.8-Linux-x64.tar.gz"
+      ]
+    },
+    {
+      "version": "2.1.7",
+      "date": "2026-10-30",
+      "series": "2-Series",
+      "summary": "Patch release for the 2.1.a / Beta 4 line.",
+      "highlights": [
+        "Oodle compression fallback: when the helper fails on an individual payload, the CAK repackager stores that payload without compression and continues, reporting a warning instead of failing the whole library build.",
+        "Foundry EPERM, menu encoding, universe profile startup, installer, and updater fixes retained.",
+        "Install guide: updated for 2.1.7."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-2.1.7-x64.exe",
+        "AuroraForge-NT100-2.1.7-Linux-x64.tar.gz"
+      ]
+    },
+    {
+      "version": "2.1.6",
+      "date": "2026-10-30",
+      "series": "2-Series",
+      "summary": "Patch release for the 2.1.a / Beta 4 line.",
+      "highlights": [
+        "Animation Converter foundry EPERM fixed: each build now uses a fresh unique foundry-* shim directory instead of deleting and recreating the old foundry directory containing a Windows junction.",
+        "Menu encoding repair retained: the 2.1.5 UTF-8 navigation icon and punctuation fix remains.",
+        "Installed-app startup fix retained: the packaged universe profile module fix from 2.1.4 remains.",
+        "Installer and updater retained: the Windows installer packages the refreshed runtime staging tree and writes GitHub updater metadata.",
+        "Source downloads: public source archives are regenerated for 2.1.6."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-2.1.6-x64.exe",
+        "AuroraForge-NT100-2.1.6-Linux-x64.tar.gz"
+      ]
+    },
+    {
+      "version": "2.1.5",
+      "date": "2026-10-30",
+      "series": "2-Series",
+      "summary": "Patch release for the 2.1.a / Beta 4 line.",
+      "highlights": [
+        "UTF-8 menu repair: restored the navigation icons, arrows, punctuation, and separators in the app pages that were re-encoded as Windows text in the 2.1.4 build.",
+        "Installed-app startup fix retained: the packaged universe profile module fix from 2.1.4 remains.",
+        "Installer and updater retained: the Windows installer packages the refreshed runtime staging tree and writes GitHub updater metadata.",
+        "Source downloads: public source archives are regenerated for 2.1.5."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-2.1.5-x64.exe",
+        "AuroraForge-NT100-2.1.5-Linux-x64.tar.gz"
+      ]
+    },
+    {
+      "version": "2.1.4",
+      "date": "2026-10-30",
+      "series": "2-Series",
+      "summary": "Patch release for the 2.1.a / Beta 4 line.",
+      "highlights": [
+        "Installed-app startup fixed: the packaged app now resolves the universe profile module from the staged entry-studio/tools/aurora-formats runtime path instead of a repository-relative path that does not exist in the installed app.",
+        "Installer runtime refreshed: the installer now packages the current runtime staging tree, including the entry-studio tools, and writes GitHub updater metadata.",
+        "New Universe Profile editor: preload bridge, IPC handlers, validation, merge preview, and save-as-copy support.",
+        "New format and analysis tools: ADefs, DDS metadata, JSFB, MTLS, profile text, SDB, TCAW, TDB, and YCL readers/inspectors; decompilation function inspection, coverage, evidence audit, Ghidra export helpers, Tribute corpus audits, Entry Studio roster actions, and Blender smoke tooling.",
+        "Installer work: loader bundle preparation, game-folder detection, transactional loader install, checksum verification, uninstall rollback, and owner-file preservation.",
+        "Source downloads: public source archives are regenerated for 2.1.4. Game data, binaries, private research, generated decompilation output, and website source remain excluded."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-Setup-2.1.4-x64.exe",
+        "AuroraForge-NT100-2.1.4-Linux-x64.tar.gz"
+      ]
+    },
+    {
+      "version": "2.1.3",
+      "date": "2026-10-30",
+      "series": "2-Series",
+      "summary": "Maintenance release for the 2.1.a / Beta 4 line.",
+      "highlights": [
+        "Animation source update: new and revised 2K26 victory/entrance tooling, ADefs file and payload helpers, pair-asset builders, source body and camera clip builders, facial layout and dictionary readers, FOP19 readers/models, SDB 2K26 index handling, victory registration and fidelity checks, YAMM19 reading, and additional PE/Ghidra analysis utilities. Modified clips layout, conversion, cutscene F7, skeleton refresh, and SDB tools are included. The 2K26 victory framing issue remains an open research item; this release does not claim it is fixed.",
+        "New and updated tool source: WWE 2K19 PAC Tools, Custom Music Loader (2K25 and 2K26), DDS Converter, Entry Studio public/server split, and the latest CAK Foundry source.",
+        "Loaders: Secure DataCtrlLink 2K25, the Aurora CAK Mod Loader and its 2K25 variant, and additional Secure DataCtrlLink 2K26 tests/scripts.",
+        "Licensing and protection: CAK Foundry is now GPL-3.0-or-later, matching the main application. The BakeMe validator rejects protected HideCtrlData entitlement payloads.",
+        "Packaging: Windows NSIS installer via electron-builder with the existing GitHub auto-update path; Linux x64 tar.gz via the native packager fallback.",
+        "Source downloads: public source archives are regenerated for 2.1.3. Game data, binaries, private research, generated decompilation output, and website source remain excluded."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-2.1.3-Windows-x64-Setup.exe",
+        "AuroraForge-NT100-2.1.3-Linux-x64.tar.gz"
+      ]
+    },
+    {
+      "version": "2.1.2",
+      "date": "2026-10-30",
+      "series": "2-Series",
+      "summary": "Patch build for the 2.1.a / Beta 4 line.",
+      "highlights": [
+        "Fixed the Animation Converter packaged-app skeleton refresh failing because the bundled skeleton lives inside app.asar; the service now materializes it to the writable user-data folder before spawning refresh-2k26-skeleton.js.",
+        "Switched packaging to electron-builder (Windows NSIS installer, Linux AppImage) and added electron-updater with GitHub Releases as the update source.",
+        "Added Help > Check for Updates... and automatic startup checks in packaged builds.",
+        "Added the focused source patch at umbrella-app/patches/animation-converter-asar-skeleton-fix.patch."
+      ],
+      "artifacts": []
+    },
+    {
+      "version": "2.0",
+      "date": "2026-10-01",
+      "series": "2-Series",
+      "summary": "First build on the 2.0 line. Contains the entire Oct 1 work day:",
+      "highlights": [
+        "Verifier completely rewritten and hardened (rev 2026-10-01-secure3): af3 signed tokens with nonce + expiry, single-use results (replay refused), release-challenge binding carried through the whole sign-in flow, redirect allowlist, constant-time signature checks, ban checks at every stage, sanitized errors, /health diagnostics.",
+        "Crystal design across the app: black/red/silver theme, faceted glass panels, cut-corner panels, metallic silver headings, red energy accents, no blue anywhere, no glow hints, no default blue links, text-presentation icons.",
+        "2K26 everywhere: converter/entry copy announces 2K25/2K26; version registry across 2K19/2K20/2K25/2K26.",
+        "Converter pipeline hardening: byte-preserving registration writers (Victory/Entrance/Cutscene originals kept exactly as shipped), anchor template never shipped in the CAK, refreshed 2K26 skeleton bundled, FDIR 9.9 bake path.",
+        "Website: Beta 3 long-form page, self-hosted downloads, free-subscription links on every $3 mention, locked public claims (100% Not TRIBUTE section, no competitor links).",
+        "Linux: GPU-less startup by default (VPS-friendly); Windows + Linux x64 builds."
+      ],
+      "artifacts": [
+        "AuroraForge-NT100-2.0-Windows-x64.zip",
+        "AuroraForge-NT100-2.0-Linux-x64.tar.gz",
+        "Aurora-Forge-2.0-Preview.exe",
+        "Aurora-Forge-2.0-Preview.tar.gz"
+      ]
+    }
+  ]
+}
