@@ -523,15 +523,18 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
           series.push(Object.assign({ ms:k * (NO_SHOTS ? 2000 : every) }, st));
           if (!NO_SHOTS){
             const fp = path.join(OUTD, `${id}_f${String(k).padStart(2,'0')}.png`);
-            const clip = await page.evaluate(([W, H]) => { try{
+            const clip = await page.evaluate(([W, H, onP2]) => { try{
               const F = new Function('return fighters')(), cam = new Function('return camera')();
-              const mx = (F[0].x + F[1].x)/2, mz = (F[0].z + F[1].z)/2;
+              // ai_rest_taunt: the showboating AI is fighters[1] — frame HIM, not the midpoint
+              // (at 8 apart the midpoint clip crops him out and a full frame leaves him a dot).
+              const cxF = onP2 ? F[1] : null;
+              const mx = cxF ? cxF.x : (F[0].x + F[1].x)/2, mz = cxF ? cxF.z : (F[0].z + F[1].z)/2;
               const p0 = new THREE.Vector3(mx, 1.0, mz).project(cam), p1 = new THREE.Vector3(mx, 2.3, mz).project(cam);
               const cx = (p0.x + 1)/2*W, cy = (1 - p0.y)/2*H, half = Math.max(90, Math.abs(p1.y - p0.y)/2*H*1.0);
               let w = Math.round(half*2*1.35), h = Math.round(half*2);
               let x = Math.round(cx - w/2), y = Math.round(cy - h/2);
               x = Math.max(0, Math.min(W - w, x)); y = Math.max(0, Math.min(H - h, y));
-              return (w > 40 && h > 40) ? { x, y, width:Math.min(w, W), height:Math.min(h, H) } : null; }catch(e){ return null; } }, [VW, VH]);
+              return (w > 40 && h > 40) ? { x, y, width:Math.min(w, W), height:Math.min(h, H) } : null; }catch(e){ return null; } }, [VW, VH, id === 'ai_rest_taunt' ? 1 : 0]);
             try{ if (await shot(fp, (!has('full') && clip) ? clip : null)) frames.push(fp); }catch(e){}
           }
           k++;
