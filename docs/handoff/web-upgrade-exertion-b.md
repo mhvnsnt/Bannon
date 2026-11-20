@@ -288,6 +288,20 @@ first attempt died at launch on it. Results, all matching expectations:
 **No regression.** The LIFTPHYS brick was never touched; the only core edits in this lane are
 the watchdog exemption (player input, attack state only) and the EXERT brick's own strike branch.
 
+## Visual proof, 2026-11-20
+
+Strips in `docs/evidence/exertion_phase23_2026-11-20/` (README there has the numbers +
+verdicts). All frames BANNON itself, real GLB models. Eyeballed per the LOOK-CHECK rule:
+- **strike_fresh / strike_gassed**: both crosses land and drop GOLEM — the move reads right.
+  The fresh-vs-gassed difference is timing + load (t 0.35 → 0.70, L 0.34 → 0.77 in the
+  labels), not the stills — the honest caveat, same as Lane A.
+- **strike_whiff** (gassed spinning kick): GOOD — the spin, the clean miss, teeter building
+  to 0.80 in recovery, frame #13 labeled `stumble` with STICK_UP visibly off-balance. The
+  body tells the story.
+- **gore_fresh / gore_gassed**: GOOD — the Gore reads as a spear in both (low drive, victim
+  ragdolls). No retarget flag. Gassed is slower + weaker in the numbers (t 1.7×, hpDelta
+  599 → 203 in the visual run).
+
 ## Verified moves / retarget flags
 
 The Gore is this lane's verified-move test case (coordinator). TBD — flag here if the retarget looks
