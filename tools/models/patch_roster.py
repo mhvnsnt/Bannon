@@ -31,12 +31,15 @@ ARCH = {
 
 # Engine CHAR_META colours for the canon cast (verbatim from BANNON_v150.html
 # _addChar lines; JAGER's first _addChar wins — _addChar only sets meta if absent).
+# ATLAS_VANCE uses the index.html _addChar (select screen), per the models
+# lane's CAIN_ELIAS precedent (coverage lane 2026-11-19).
 CANON_COLORS = {
     'EDWIN_KENNEDY': (0x1c1c24, 0x8899aa), 'TARZANIAN_DEVIL': (0xb8863b, 0xcc2200),
     'JAGER': (0x1b1b20, 0xe8c33a), 'KIKO_TANAKA': (0xe8e8ee, 0x1a1a1a),
     'BUFFALO_BILL': (0x0a0c14, 0xc8a028), 'PABLO': (0x2a1810, 0xc8a020),
     'MASTER_SENSEI': (0xd4af37, 0xff33cc), 'WRECK_PATTERSON': (0x2a1a3a, 0xc0c0c8),
     'VAIN_ABEL': (0x1a1a1a, 0x8b0000),
+    'ATLAS_VANCE': (0x24303c, 0x88a8c8),
 }
 
 STATS_SRC = ('engine _ARCH_STATS archetype table (hp=maxHp*100, '
@@ -106,7 +109,13 @@ def main():
             if rid in by_id:
                 e = by_id[rid]
                 for k, v in model_fields(c).items():
-                    assert k not in e or e[k] == v, '%s: %s already set differently' % (rid, k)
+                    # model_sources.json is canonical; roster.json's model
+                    # fields are DERIVED. A stale derived value (e.g. TITAN's
+                    # model_sources after the coverage lane added his legacy
+                    # GLBs) is overwritten from the canonical source and
+                    # logged — the old assert crashed the run instead.
+                    if k in e and e[k] != v:
+                        print('  %s: %s overwritten from canonical model_sources.json (was stale)' % (rid, k))
                     e[k] = v
                 if 'group' not in e:
                     e['group'] = c['faction']
