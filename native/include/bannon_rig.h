@@ -49,10 +49,11 @@ struct Ragdoll {
         for (int i = 0; i < JOINT_COUNT; ++i) joints[i].target = targets[i];
     }
 
-    // an impact impulse on one joint, plus poise/HP; drops that limb's motor blend so it gives naturally
+    // an impact impulse on one joint, plus poise/HP; the hit limb's motor blend drops on a curve
+    // driven by the impact's damage (P4) — light taps barely loosen it, heavy hits go near-limp
     void applyHit(int joint, const Vec3& impulse, float damage) {
         joints[joint].body.vel += impulse;
-        joints[joint].blend = 0.35f;            // hit limb goes semi-limp, recovers below
+        joints[joint].blend = motorBlendAfterImpact(damage);
         applyImpact(state, damage);
     }
 

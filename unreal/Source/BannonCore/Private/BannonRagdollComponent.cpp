@@ -277,6 +277,19 @@ void UBannonRagdollComponent::ApplyJointHit(FName BoneName, FVector Impulse, flo
 	EnforceVelocityCap();
 }
 
+void UBannonRagdollComponent::ImpactBlendFromKinetic(float Damage)
+{
+	// P4: the native law maps damage -> ragdoll weight (0 = animation, 1 = full ragdoll),
+	// so no two impacts take over the body the same way
+	ImpactBlend(bannon::ragdollWeightAfterImpact(Damage));
+}
+
+void UBannonRagdollComponent::ApplyJointHitFromKinetic(FName BoneName, FVector Impulse, float Damage)
+{
+	// P4: the limb's motor blend comes from the impact's damage, not the flat 0.35 default
+	ApplyJointHit(BoneName, Impulse, bannon::motorBlendAfterImpact(Damage));
+}
+
 void UBannonRagdollComponent::ApplyReversalImpulse(FVector ImpulseVector)
 {
 	if (ImpulseVector.ContainsNaN())
