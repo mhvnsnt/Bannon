@@ -96,8 +96,8 @@ Browser gates (new scenarios, `--only` selectable; Lane A scenarios untouched):
 | Gate | Result | Numbers |
 |---|---|---|
 | (e1) taunt rests (plan default) | **PASS** (batch 1) | "Turnbuckle Pose 1", 3.17 s taunt, MF 0.30 → 0.28, dMF −0.02 (4× rest rate × 3.17 s ≈ 12.7 s rest-time — matches the model). Clip resident, played clean. |
-| (e2) gassed getup slower than fresh | **FAIL → FIXED, re-running** (batch 3b) | Batch 3: fresh t 1.10 s, gassed t 1.10 s — identical. Root cause found (see below); fix committed in `7a8c7b82`. Expected after fix: fresh ~1.1 s, gassed ~3.7 s (watchdog 1.25 s real ÷ rate 0.30 × 0.88). |
-| (e3) getup collapses at deep fatigue | **FAIL → FIXED, re-running** (batch 3b) | Batch 3: MF 0.60, maxL 1.40, no collapse — the rise ended at 1.10 s before `overT` could accumulate, and `getupProgress` capped at 0.2 (stage machine stalled). Fix committed in `7a8c7b82`; expected: collapse at ~2.9 s sim dt, before the retarded watchdog fires at ~3.7 s. |
+| (e2) gassed getup slower than fresh | **PASS** (batch 3b, after fix) | Fresh t 1.10 s (clean, rate 1.0) vs gassed t 3.56 s (struggle, rate 0.30) — 3.24× slower. The longer grind costs more: gassed dMF 0.097 vs fresh 0.034. |
+| (e3) getup collapses at deep fatigue | **PASS** (batch 3b, after fix) | MF 0.60: collapse at t 2.95 s, progress 0.335 (past the knees), maxL 1.51 — "legs gave on the rise", series shows getup then back down. Predicted ~2.9 s; observed 2.95 s. |
 | (e4) gassed rebound slower + costs | **PASS** (batch 2) | Fresh dist 4.04 (dMF 0.014) vs gassed dist 1.90 (dMF 0.012) — gassed covers 47% of fresh ground; gassed rebound outcome `struggle` (maxL 0.78). |
 | (e5) whip costs the whipper | **PASS** (batch 2) | Real ZONE-button whip: MF 0.003 → 0.014, dMF 0.011, victim resist 0.18. |
 | (e6) AI picks cheaper when gassed | **PASS** (batch 2) | 30 picks each: fresh mean cost 0.528, 0 swaps; gassed mean cost 0.435 (−18%), 22/30 swapped. Pool 54 moves, cost spread 0.189. |
