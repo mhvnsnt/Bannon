@@ -65081,7 +65081,7 @@ window.BANNON_PARTS = {
 
 <script>
 // ============================================================================================
-// BANNON_EXERT — THE EXERTION MODEL, EVERY GRAPPLE (Phase 0 + Phase 1 of the LIFTPHYS-to-every-move
+// BANNON_EXERT — THE EXERTION MODEL, EVERY GRAPPLE + EVERY DIVE (Phases 0 + 1 + 4 of the LIFTPHYS-to-every-move
 // plan, docs/LIFTPHYS-EVERY-MOVE-PLAN.md; owner 2026-11-19: the lift/struggle/exertion physics must
 // apply to EVERY move, "not just in the suplex but in every move").
 //
@@ -65111,6 +65111,19 @@ window.BANNON_PARTS = {
 // effort: the lockup costs a little, more when the victim fights it; it never fails the
 // lockup (the struggle story lives in the hoist and the throw).
 //
+// Phase 4 — dives. (1) The climb is a Hill effort: a gassed man hauls himself up the ropes slowly
+// (climbT plays at muscle speed) and can slip (crash), collapse, or stall on the way up. (2) The
+// perch is a balance problem: the PD pendulum runs ON THE TOP ROPE — a gassed man wobbles (visible
+// teeter layered over the perch sway, arms seesawing), can slip off the ropes (crash, self-damage)
+// or lose his nerve and climb down (stall). (3) The leap costs up front (explosive effort at
+// takeoff) and sets the flight: launch impulse scales with available force (a gassed dive falls
+// SHORT of the target — the flight lerp is shortened, the homing preserved) and rotation scales
+// the same way (a gassed moonsault under-rotates; the auto-level is defeated so the body lands
+// mid-flip, on its back/head = self-damage botch). (4) Landing impact scales with achieved force
+// at impact, like the delivery's forceF. The dive effort covers the springboard vault too (the
+// plant costs, the flight follows). Known gap (NOT fixed here): poseDive is fully procedural —
+// there are no dive mocap clips, so the exertion layer perturbs the procedural spin/pitch only.
+//
 // Design inputs (docs/physics-references/synthesis.md): DI-01 one combined condition read
 // (available(m)); DI-02 the pendulum's rest attractor is the brace (the equilibrium, not
 // noise); DI-03 botch impulses capped (botchRelease clamps to MAX_BODY_VEL); DI-04 the
@@ -65121,7 +65134,7 @@ window.BANNON_PARTS = {
 // the botch-frequency knob ships (EX.severity, default 1.0 = current lift tuning,
 // conservative); DI-27 outcomes are model-decided, never dice. P1: never tune the struggle
 // out — a gassed man must LOOK gassed. P3: honest input, physical outcome. P7: the
-// expectation test — a fresh heavyweight's throw devastates, a gassed dive... (Phase 4).
+// expectation test — a fresh heavyweight's throw devastates, a gassed dive comes up short.
 // No timing minigame, no button reading (owner veto). No HUD numbers (the muscle model
 // stays invisible; the bodies tell it). Taunts rest slightly — Phase 7, not this brick.
 // Presentation: botch/struggle calls go through announce() -> BANNON_PRESENT (logged,
@@ -65259,9 +65272,9 @@ var EXERT_MODEL = (function(){
   // dur     = authored duration the Hill rate stretches (null = computed at engage from the move)
   // balance = how much the PD pendulum matters (0 = planted, 1 = full lift pendulum)
   // resist  = how much the victim's resistance couples in (0 = none, 1 = full)
-  // Only the grapple kinds have hooks in this brick. The other families are DECLARED here as Phase 0
-  // data for later lanes (B: strikes/running, C: dives, D: ground/subs/pins, E: taunts) — declaring a
-  // profile wires nothing; each lane adds its own hooks. Taunt load is negative = rest (Mars default,
+  // The grapple kinds + the dive kinds have hooks in this brick. The other families are DECLARED here
+  // as Phase 0 data for later lanes (B: strikes/running, D: ground/subs/pins, E: taunts) — declaring
+  // a profile wires nothing; each lane adds its own hooks. Taunt load is negative = rest (Mars default,
   // plan Q1; DI-24: both floppy-family games treat the taunt/comeback beat as recovery).
   var FAMILY = {
     grapple_lift:       { load:1.00, dur:0.70, balance:1.00, resist:1.00 },   // the lift itself — LIFTPHYS owns it; profile recorded for the report
@@ -65271,7 +65284,9 @@ var EXERT_MODEL = (function(){
     grapple_instant:    { load:0.70, dur:null, balance:0.35, resist:0.60 },   // dur = snap + drive; bulldog-family gets +balance from `from`
     strike:             { load:0.45, dur:0.30, balance:0.20, resist:0.00 },   // DECLARED, NOT WIRED (Lane B)
     running:            { load:0.80, dur:0.60, balance:0.70, resist:0.70 },   // DECLARED, NOT WIRED (Lane B)
-    dive:               { load:0.75, dur:0.90, balance:1.00, resist:0.00 },   // DECLARED, NOT WIRED (Lane C)
+    dive_climb:         { load:0.90, dur:0.59, balance:0.70, resist:0.00 },   // Phase 4: the climb up (corner 0.59 s / rope 0.45 s at engage)
+    dive_perch:         { load:0.70, dur:3.40, balance:1.00, resist:0.00 },   // Phase 4: the perch — a balance hold on a live rope
+    dive:               { load:0.75, dur:0.90, balance:1.00, resist:0.00 },   // Phase 4 WIRED: the flight (dur = airDur at engage)
     ground:             { load:0.60, dur:1.00, balance:0.50, resist:0.80 },   // DECLARED, NOT WIRED (Lane D)
     submission:         { load:0.65, dur:2.00, balance:0.30, resist:1.00 },   // DECLARED, NOT WIRED (Lane D)
     pin:                { load:0.30, dur:1.50, balance:0.40, resist:1.00 },   // DECLARED, NOT WIRED (Lane D)
@@ -65346,8 +65361,10 @@ var EXERT_MODEL = (function(){
     else if (outcomeName==='dropped' || outcomeName==='collapse' || outcomeName==='crash' || outcomeName==='stall'){ EX.stats.botched++; k.botched++; fam.botched++; count(outcomeName); }
     else if (outcomeName==='interrupted'){ EX.stats.interrupted++; }
     // LP per-family split (plan §2.4): the lift's own counts stay in LP.stats; this brick's kinds land here.
-    try{ if (LP.stats.byFamily && LP.stats.byFamily.grapple){ LP.stats.byFamily.grapple.lift = LP.stats.lifts||0;
-      var kk = e.kind; if (LP.stats.byFamily.grapple[kk]!=null) LP.stats.byFamily.grapple[kk]++; } }catch(_){}
+    try{ if (LP.stats.byFamily){
+      if (LP.stats.byFamily.grapple) LP.stats.byFamily.grapple.lift = LP.stats.lifts||0;
+      var famLP = LP.stats.byFamily[e.family];
+      if (famLP && famLP[e.kind]!=null) famLP[e.kind]++; } }catch(_){}
   }
   function record(f, e, why){
     var m = exertOf(f);
@@ -65356,7 +65373,8 @@ var EXERT_MODEL = (function(){
       move:e.moveName, outcome:outcomeName, why:why||null, t:+e.t.toFixed(3), progress:+e.progress.toFixed(3),
       maxL:+e.maxL.toFixed(3), maxTeeter:+e.maxTeeter.toFixed(3), mf0:+(e.mf0||0).toFixed(3), mf1:+m.MF.toFixed(3),
       stam0:Math.round(e.stam0||0), stam1:Math.round(f.stamina||0), dur:e.dur,
-      carryQ:e.carryQ!=null?+e.carryQ.toFixed(3):null, forceF:e.forceF||null, profile:e.profile||null };
+      carryQ:e.carryQ!=null?+e.carryQ.toFixed(3):null, forceF:e.forceF||null, profile:e.profile||null,
+      reachF:e.reachF||null, rotF:e.rotF||null, launchF:e.launchF||null, landing:e.landing||null, shortfall:e.shortfall||null };
     EX.log.push(rec); if (EX.log.length > 200) EX.log.shift();
     bumpStats(e, outcomeName);
     return rec;
@@ -65365,7 +65383,7 @@ var EXERT_MODEL = (function(){
     var e = f._exertEffort; if (!e) return null;
     f._exertEffort = null; f._exertMove = null;
     // a resolved effort (released / lockup done) gets its clean/struggle verdict from the effort itself
-    if ((why==='released' || why==='lockup') && e.outcome===OUT.HOISTING)
+    if ((why==='released' || why==='lockup' || why==='climbed' || why==='dive' || why==='reclimb' || why==='climbdown' || why==='perch-timeout' || why==='landed') && e.outcome===OUT.HOISTING)
       e.outcome = (e.maxL > K.L_REF + 0.05 || e.maxTeeter > 0.35) ? OUT.STRUGGLE : OUT.CLEAN;
     return record(f, e, why);
   }
@@ -65427,6 +65445,61 @@ var EXERT_MODEL = (function(){
     try{ if (typeof spawnMatDust==='function' && v) spawnMatDust(v.x, v.z, 0.8); }catch(_){}
   }
 
+  // ---- dive botches: no victim, the diver pays (the fall is the botch) --------------------------------------
+  // A botched climb/perch/dive drops the diver himself. Damage comes from the model's botchRelease
+  // (DI-03: impulses capped) — the same numbers as the lift botch, so a crashed dive costs what a
+  // crashed lift costs. Mirrors diveCrash's body (airLift 0, knockdown) without calling the wrapped
+  // diveCrash (which would end the effort a second time).
+  function diveFall(f, e, kind, label){
+    var R = MODEL.botchRelease(kind, f.dir||1, e.th, e.thd, e.ph, e.phd, e.progress, e.hc);
+    f._exertEffort = null; f._exertMove = null;
+    f.stamina = Math.max(0, (f.stamina||0) - R.staminaCost);
+    f.hp = Math.max(0, (f.hp||0) - R.lifterDmg);
+    f.airLift = 0; f.spin = 0; f._airPitch = 0; f.diveType = null; f.climbT = 0; f.ropeClimbT = 0; f.perchCorner = null;
+    f.vx = (f.dir||1)*1.0; f.crumple = 1;
+    try{ f.triggerKnockdown(R.lifterDir, R.lifterKnock); }catch(err){ window.__logErr && window.__logErr('exert:diveFall', err); }
+    try{ if (typeof announce==='function') announce(label, e.who); }catch(_){}
+    try{ if (typeof camShake!=='undefined') camShake = Math.max(camShake||0, 0.5); }catch(_){}
+    try{ if (typeof spawnDust==='function') spawnDust(f.x, f.z, 1.2); }catch(_){}
+    try{ if (f.hp<=0 && !f._koTriggered && typeof declareWinner==='function'){ var opp = f.opponent ? f.opponent() : null; f._koTriggered = true; setTimeout(function(){ declareWinner(opp); }, 1600); } }catch(_){}
+  }
+  // the climb fails: stall = can't get up (slides back down, no fall); anything else = off the ropes.
+  function botchClimb(f, e){
+    record(f, e, 'botch');
+    if (e.outcome === OUT.STALL){
+      f._exertEffort = null; f._exertMove = null;
+      try{ if (typeof announce==='function') announce('HE CAN\'T GET UP THERE!', e.who); }catch(_){}
+      f.airLift = 0; f.climbT = 0; f.ropeClimbT = 0; f.perchCorner = null;
+      f.state = 'idle'; f.stateTime = 0;
+      f.stamina = Math.max(0, (f.stamina||0) - 18);
+      try{ if (typeof camShake!=='undefined') camShake = Math.max(camShake||0, 0.30); }catch(_){}
+      return;
+    }
+    // a dropped climb is still a fall from height — the COLLAPSE numbers, not the standing DROPPED ones
+    var kind = e.outcome === OUT.CRASH ? MODEL.BOTCH.CRASH : MODEL.BOTCH.COLLAPSE;
+    diveFall(f, e, kind, e.outcome === OUT.CRASH ? 'BOTCH! HE SLIPS OFF THE ROPES!' : 'BOTCH! THE LEGS GIVE OUT ON THE CLIMB!');
+  }
+  // the perch fails: stall = loses his nerve, climbs down (no fall); anything else = off the ropes.
+  function botchPerch(f, e){
+    record(f, e, 'botch');
+    if (e.outcome === OUT.STALL){
+      f._exertEffort = null; f._exertMove = null;
+      try{ if (typeof announce==='function') announce('HE CAN\'T HOLD THE PERCH — CLIMBS DOWN!', e.who); }catch(_){}
+      f.stamina = Math.max(0, (f.stamina||0) - 12);
+      try{ f.exitAerial(); }catch(_){ f.state='idle'; f.stateTime=0; f.airLift=0; }
+      return;
+    }
+    var kind = e.outcome === OUT.CRASH ? MODEL.BOTCH.CRASH : MODEL.BOTCH.COLLAPSE;
+    diveFall(f, e, kind, e.outcome === OUT.CRASH ? 'BOTCH! HE SLIPS OFF THE TOP ROPE!' : 'BOTCH! HE LOSES THE PERCH!');
+  }
+  // the flight fails mid-air (collapse: the body gives out on the rotation): the dive dies, the
+  // diver drops out of the sky. A short/under-rotated landing is NOT this path — the landing
+  // wrappers (diveImpact/diveCrash) decide that at touchdown.
+  function botchDive(f, e){
+    record(f, e, 'botch');
+    diveFall(f, e, MODEL.BOTCH.COLLAPSE, 'BOTCH! THE DIVE DIES MID-AIR!');
+  }
+
   // ---- step: one frame of a live effort ----------------------------------------------------------------------
   function stepEffort(f, dt){
     var e = f._exertEffort; if (!e) return;
@@ -65441,6 +65514,88 @@ var EXERT_MODEL = (function(){
       MODEL.fatigueStep(m, TLt, d);
       f.stamina = Math.max(0, (f.stamina||0) - LP.drainPerSec * m.MA * d);
       e.t += d; e.L = TLt / Math.max(0.02, MODEL.available(m)); if (e.L > e.maxL) e.maxL = e.L;
+      return;
+    }
+    // --- climb: the ascent is a Hill effort; progress IS the climb (climbT / ropeClimbT), so a
+    // gassed man hauls himself up slowly and the ascent plays at muscle speed (same overwrite
+    // pattern as the delivery's stateTime). The rope is a live surface (drive 0.55): a gassed
+    // climber teeters on the way up and can slip, collapse, or stall out.
+    if (e.kind==='climb'){
+      var climbing = (f.state==='climb' || f.state==='ropeclimb');
+      var arrived = (f.state==='perch' || f.state==='midrope' || f.state==='ropeperch');
+      if (arrived){ endEffort(f, 'climbed'); return; }
+      if (!climbing){ endEffort(f, 'interrupted'); return; }
+      var inpC = targetLoadFor(f, null, e);
+      var aliveC = true;
+      e.acc += dt;
+      while (e.acc >= K.DT && aliveC){
+        e.acc -= K.DT;
+        aliveC = MODEL.effortStep(e, m, { TL:inpC.TL, massA:inpC.massA, massV:inpC.massV, resist01:0.55,
+          dur:e.dur, balance:e.profile.balance, severity:EX.severity, rateFloor:0.30, stallT:1.0 }, K.DT);
+        f.stamina = Math.max(0, (f.stamina||0) - LP.drainPerSec * m.MA * K.DT);
+      }
+      var thsC = K.FOOT_HALF/e.hc, phsC = K.STANCE_HALF/e.hc;
+      e.thN = cl(e.th/thsC, -1.2, 1.2); e.phN = cl(e.ph/phsC, -1.2, 1.2);
+      if (!aliveC){ botchClimb(f, e); return; }
+      if (!e.reached){ if (f.state==='climb') f.climbT = e.progress; if (f.state==='ropeclimb') f.ropeClimbT = e.progress; }
+      return;
+    }
+    // --- perch: a hold, not a traversal. The pendulum runs ON THE TOP ROPE (drive 0.80 — the rope
+    // is live underfoot): a fresh man contains the wobble, a gassed man's control authority shrinks
+    // (spare -> 0.35) and the teeter grows until he slips (crash) or loses his nerve (stall ->
+    // climbs down). Progress advances over the perch window; the effort resolves when the fighter
+    // dives, climbs down, or times out.
+    if (e.kind==='perch'){
+      var perching = (f.state==='perch' || f.state==='midrope' || f.state==='ropeperch');
+      if (!perching){
+        var whyP = (e.t >= (e.dur||3.4) - 0.05) ? 'perch-timeout' : (f._exertPerchEnd || (f.state==='idle' ? 'climbdown' : 'interrupted'));
+        f._exertPerchEnd = null;
+        endEffort(f, whyP); return;
+      }
+      var inpP = targetLoadFor(f, null, e);
+      var aliveP = true;
+      e.acc += dt;
+      while (e.acc >= K.DT && aliveP){
+        e.acc -= K.DT;
+        aliveP = MODEL.effortStep(e, m, { TL:inpP.TL, massA:inpP.massA, massV:inpP.massV, resist01:0.80,
+          dur:e.dur, balance:e.profile.balance, severity:EX.severity, rateFloor:0, stallT:1.0 }, K.DT);
+        f.stamina = Math.max(0, (f.stamina||0) - LP.drainPerSec * m.MA * K.DT);
+      }
+      var thsP = K.FOOT_HALF/e.hc, phsP = K.STANCE_HALF/e.hc;
+      e.thN = cl(e.th/thsP, -1.2, 1.2); e.phN = cl(e.ph/phsP, -1.2, 1.2);
+      if (!aliveP){ botchPerch(f, e); return; }
+      return;
+    }
+    // --- dive: the flight is ballistic — progress TRACKS airT (it does not drive it). The effort
+    // steps fatigue + the small in-air pendulum; the launch already set the distance (reachF) and
+    // the rotation (rotF) from the muscle state at takeoff. The springboard vault is the cost-only
+    // wind-up (like the instant's snap): it costs, progress waits for the flight.
+    if (e.kind==='dive'){
+      var vaulting = (f.state==='vault' && f._vaultPending);
+      if (vaulting){
+        var inpV = targetLoadFor(f, null, e);
+        var dsV = Math.min(dt||0, 0.1);
+        MODEL.fatigueStep(m, inpV.TL*1.15, dsV);
+        f.stamina = Math.max(0, (f.stamina||0) - LP.drainPerSec * m.MA * dsV);
+        e.t += dsV; e.L = inpV.TL / Math.max(0.02, MODEL.available(m)); if (e.L > e.maxL) e.maxL = e.L;
+        return;
+      }
+      if (f.state!=='dive'){ endEffort(f, f._exertDiveEnd || 'interrupted'); f._exertDiveEnd = null; return; }
+      var inpD = targetLoadFor(f, null, e);
+      var aliveD = true;
+      e.acc += dt;
+      while (e.acc >= K.DT && aliveD){
+        e.acc -= K.DT;
+        aliveD = MODEL.effortStep(e, m, { TL:inpD.TL, massA:inpD.massA, massV:inpD.massV, resist01:0,
+          dur:e.dur, balance:e.profile.balance, severity:EX.severity, rateFloor:0, stallT:1.0 }, K.DT);
+        f.stamina = Math.max(0, (f.stamina||0) - LP.drainPerSec * m.MA * K.DT);
+      }
+      // the flight is ballistics, not muscle: progress is where the body IS (airT), not where the
+      // Hill rate would put it. The effort's L/teeter/fatigue still decide the landing verdict.
+      e.progress = cl(f.airT||0, 0, 1); if (e.progress > e.peak) e.peak = e.progress;
+      var thsD = K.FOOT_HALF/e.hc, phsD = K.STANCE_HALF/e.hc;
+      e.thN = cl(e.th/thsD, -1.2, 1.2); e.phN = cl(e.ph/phsD, -1.2, 1.2);
+      if (!aliveD){ botchDive(f, e); return; }
       return;
     }
     // --- delivery / instant: the generalized effort sim at 1/120 substeps (same accumulator as stepLift).
@@ -65486,6 +65641,28 @@ var EXERT_MODEL = (function(){
       f.J.pelvis.tgt.z += nl*G*0.35; f.J.chest.tgt.z += nl*G*0.75; f.J.head.tgt.z += nl*G;
       var grind = cl(((e.L||0)-0.6)/0.4, 0, 1);
       f.J.knL.tgt.y -= 0.06*grind; f.J.knR.tgt.y -= 0.06*grind; f.J.pelvis.tgt.y -= 0.05*grind; f.J.chest.tgt.y -= 0.04*grind;
+      if ((e.teeter||0)>0.7){ try{ if (typeof camShake!=='undefined') camShake = Math.max(camShake||0, 0.08+0.14*Math.min(1,(e.teeter-0.7)/0.3)); }catch(_){} }
+    }catch(_){}
+  }
+
+  // ---- the climb/perch teeter, layered on top of the authored poses (same pattern as the delivery teeter)
+  function applyDiveTeeter(f){
+    var e = f._exertEffort; if (!e || !f.J) return;
+    try{
+      var G = 0.30;   // same visual gain as the lift's physics teeter: 30 cm of head travel at the edge of the feet
+      var nf = e.thN||0, nl = e.phN||0;
+      if (e.kind==='climb' && (f.state==='climb' || f.state==='ropeclimb')){
+        f.J.pelvis.tgt.x += nf*G*0.35; f.J.chest.tgt.x += nf*G*0.75; f.J.head.tgt.x += nf*G;
+        f.J.pelvis.tgt.z += nl*G*0.35; f.J.chest.tgt.z += nl*G*0.75; f.J.head.tgt.z += nl*G;
+        var grindC = cl(((e.L||0)-0.6)/0.4, 0, 1);
+        f.J.knL.tgt.y -= 0.05*grindC; f.J.knR.tgt.y -= 0.05*grindC; f.J.pelvis.tgt.y -= 0.04*grindC;
+      } else if (e.kind==='perch' && (f.state==='perch' || f.state==='midrope' || f.state==='ropeperch')){
+        f.J.pelvis.tgt.x += nf*G*0.35; f.J.chest.tgt.x += nf*G*0.75; f.J.head.tgt.x += nf*G;
+        f.J.pelvis.tgt.z += nl*G*0.35; f.J.chest.tgt.z += nl*G*0.75; f.J.head.tgt.z += nl*G;
+        // arms seesaw with the lateral lean — the windmill read of a man losing the perch
+        f.J.haL.tgt.y += 0.12*nl; f.J.haR.tgt.y -= 0.12*nl;
+        f.J.haL.tgt.x += 0.08*nf; f.J.haR.tgt.x += 0.08*nf;
+      } else return;
       if ((e.teeter||0)>0.7){ try{ if (typeof camShake!=='undefined') camShake = Math.max(camShake||0, 0.08+0.14*Math.min(1,(e.teeter-0.7)/0.3)); }catch(_){} }
     }catch(_){}
   }
@@ -65538,7 +65715,8 @@ var EXERT_MODEL = (function(){
       if ((tries||0) < 80) setTimeout(function(){ arm((tries||0)+1); }, 250); return;
     }
     LP = window.BANNON_LIFTPHYS;
-    if (LP.stats && !LP.stats.byFamily) LP.stats.byFamily = { grapple:{ lift:0, delivery:0, instant:0, reposition:0, tieup:0 } };
+    if (LP.stats){ if (!LP.stats.byFamily) LP.stats.byFamily = { grapple:{ lift:0, delivery:0, instant:0, reposition:0, tieup:0 } };
+      if (!LP.stats.byFamily.dive) LP.stats.byFamily.dive = { climb:0, perch:0, dive:0 }; }
     // the shared math must agree: this brick's model is a self-contained copy of the lift's numbers
     try{
       var LK = LP.model.K, bad = [];
@@ -65569,11 +65747,19 @@ var EXERT_MODEL = (function(){
             if (exSnap && this._exert){ this._exert.MA = exSnap.MA; this._exert.MR = exSnap.MR; this._exert.MF = exSnap.MF; }
             stepEffort(this, dt);
             applyTeeter(this);
+            applyDiveTeeter(this);
           } else {
             // no effort live: the tie-up is ours (stage 1 — the lift sim never runs there)
             if (this.grappling && this.grappleStage===1 && this.grabTarget && !this._liftSim){
               var tp = profileFor(this._exertMove, 'grapple_tieup');
               this._exertEffort = newEffort(this, 'tieup', 'grapple', this._exertMove, this.grabTarget, tp, 0.55);
+            }
+            // the perch is ours too: the climb effort just ended (or the fighter reached the perch
+            // by another path) — the balance hold starts now. Engages once per perch: the effort
+            // only ends when the fighter dives, climbs down, times out, or slips.
+            if ((this.state==='perch' || this.state==='midrope' || this.state==='ropeperch') && !this._exertEffort){
+              var pp = profileFor(null, 'dive_perch');
+              this._exertEffort = newEffort(this, 'perch', 'dive', null, null, pp, (this.state==='perch') ? 3.4 : 4.0);
             }
             if (this._exertReposition) checkReposition(this);
           }
@@ -65663,20 +65849,236 @@ var EXERT_MODEL = (function(){
       window.execGrappleMove.__exert = true;
     }
 
+    // ---- Phase 4 — dives: climb + perch + leap + flight + landing -----------------------------------------
+    // the leap's cost lands at takeoff (an explosive effort, stepped at 1/120 like everything else)
+    // and sets the flight: how far the dive carries (reachF) and how far it rotates (rotF) both come
+    // from the muscle state at takeoff. A fresh dive carries full distance and snaps over; a gassed
+    // dive falls short and under-rotates. The arc flattens a little too (a weaker leap).
+    function engageDiveLaunch(f, e){
+      var m = exertOf(f);
+      var avail0 = MODEL.available(m);
+      var inp = targetLoadFor(f, null, e);
+      for (var i = 0; i < 30; i++){
+        MODEL.fatigueStep(m, inp.TL*1.15, K.DT);
+        f.stamina = Math.max(0, (f.stamina||0) - LP.drainPerSec * m.MA * K.DT);
+      }
+      e.launchAvail = +avail0.toFixed(3);
+      e.launchF = cl(avail0, 0.35, 1.0);
+      e.reachF = 0.45 + 0.55*e.launchF;      // a gassed dive falls short of the target
+      e.rotF = 0.55 + 0.45*e.launchF;        // a gassed flip under-rotates
+      e.spin0 = f.spinVel||0;
+      f.spinVel = (f.spinVel||0) * e.rotF;
+      e.requiredSpin = Math.abs(e.spin0) * (f.airDur||0.7);
+      e.underRotated = e.requiredSpin > 0.5 && e.rotF < 0.8;   // flipping dives only (spin 0 can't under-rotate)
+      if (f._diveArc!=null) f._diveArc = f._diveArc * (0.7 + 0.3*e.launchF);
+      f._diveReachF = e.reachF; f._diveRotF = e.rotF;
+    }
+
+    // --- startClimb / startRopeClimb: engage the climb effort ----------------------------------------------
+    if (Fighter.prototype.startClimb && !Fighter.prototype.startClimb.__exert){
+      var _sc = Fighter.prototype.startClimb;
+      Fighter.prototype.startClimb = function(corner, target){
+        var r = _sc.apply(this, arguments);
+        try{
+          if (!EX.enabled) return r;
+          if (r && this.state==='climb'){
+            if (this._exertEffort && this._exertEffort.kind==='perch') endEffort(this, 'reclimb');   // midrope -> top: the perch resolves upward
+            else if (this._exertEffort) endEffort(this, 'superseded');
+            var prof = profileFor(null, 'dive_climb');
+            this._exertEffort = newEffort(this, 'climb', 'dive', null, null, prof, 1/1.7);
+          }
+        }catch(err){ window.__logErr && window.__logErr('exert:climb', err); }
+        return r;
+      };
+      Fighter.prototype.startClimb.__exert = true;
+    }
+    if (Fighter.prototype.startRopeClimb && !Fighter.prototype.startRopeClimb.__exert){
+      var _src = Fighter.prototype.startRopeClimb;
+      Fighter.prototype.startRopeClimb = function(level){
+        var r = _src.apply(this, arguments);
+        try{
+          if (!EX.enabled) return r;
+          if (r && this.state==='ropeclimb'){
+            if (this._exertEffort && this._exertEffort.kind==='perch') endEffort(this, 'reclimb');   // mid ropeperch -> top
+            else if (this._exertEffort) endEffort(this, 'superseded');
+            var prof = profileFor(null, 'dive_climb');
+            this._exertEffort = newEffort(this, 'climb', 'dive', null, null, prof, 1/2.2);
+          }
+        }catch(err){ window.__logErr && window.__logErr('exert:ropeclimb', err); }
+        return r;
+      };
+      Fighter.prototype.startRopeClimb.__exert = true;
+    }
+
+    // --- startDive: resolve the perch (commitment), engage the flight ---------------------------------------
+    if (Fighter.prototype.startDive && !Fighter.prototype.startDive.__exert){
+      var _sd = Fighter.prototype.startDive;
+      Fighter.prototype.startDive = function(type, sb){
+        var r = _sd.apply(this, arguments);
+        try{
+          if (!EX.enabled) return r;
+          if (this.state==='vault'){
+            // springboard: one effort covers the vault plant + the flight (the plant costs, the
+            // flight follows — the vault completion re-enters startDive and continues it below)
+            if (this._exertEffort && this._exertEffort.kind==='perch') endEffort(this, 'dive');
+            else if (this._exertEffort) endEffort(this, 'superseded');
+            var profV = profileFor(null, 'dive');
+            var eV = newEffort(this, 'dive', 'dive', { name:type }, (this.opponent ? this.opponent() : null), profV, 0.90);
+            eV.vaulting = true;
+            this._exertEffort = eV;
+          } else if (this.state==='dive'){
+            var e = this._exertEffort;
+            if (e && e.kind==='dive' && e.vaulting){
+              // the vault completed: the flight begins — the flight window + the launch set now
+              e.vaulting = false; e.dur = this.airDur;
+              engageDiveLaunch(this, e);
+            } else {
+              if (e && e.kind==='perch') endEffort(this, 'dive');
+              else if (e) endEffort(this, 'superseded');
+              var profD = profileFor(null, 'dive');
+              var eD = newEffort(this, 'dive', 'dive', { name:type }, (this.opponent ? this.opponent() : null), profD, this.airDur);
+              this._exertEffort = eD;
+              engageDiveLaunch(this, eD);
+            }
+          }
+        }catch(err){ window.__logErr && window.__logErr('exert:dive', err); }
+        return r;
+      };
+      Fighter.prototype.startDive.__exert = true;
+    }
+
+    // --- updateAerial: the flight flies short (gassed) and lands mid-flip (under-rotated) --------------------
+    if (Fighter.prototype.updateAerial && !Fighter.prototype.updateAerial.__exert){
+      var _ua = Fighter.prototype.updateAerial;
+      Fighter.prototype.updateAerial = function(dt){
+        var e = this._exertEffort, diving = !!(EX.enabled && e && e.kind==='dive' && this.state==='dive');
+        var savedTo = null, savedSpin = null;
+        if (diving){
+          savedSpin = this.spin;
+          if (e.reachF!=null && e.reachF < 1 && this.aerialTo && this.aerialFrom){
+            savedTo = { x:this.aerialTo.x, z:this.aerialTo.z };
+            this.aerialTo.x = this.aerialFrom.x + (savedTo.x - this.aerialFrom.x)*e.reachF;
+            this.aerialTo.z = this.aerialFrom.z + (savedTo.z - this.aerialFrom.z)*e.reachF;
+          }
+        }
+        var r = _ua.apply(this, arguments);
+        try{
+          if (diving){
+            if (savedTo){
+              // restore the true target, then apply the same homing updateAerial just applied to
+              // the shortened copy — the track survives exactly (no drift, no double-homing)
+              var opp = (this.opponent ? this.opponent() : null);
+              this.aerialTo.x = savedTo.x; this.aerialTo.z = savedTo.z;
+              if (opp && typeof lerp==='function'){ var hz = opp.isDown() ? 0.10 : 0.06;
+                this.aerialTo.x = lerp(this.aerialTo.x, opp.x, hz); this.aerialTo.z = lerp(this.aerialTo.z, opp.z, hz); }
+            }
+            // an under-rotated dive does NOT get the auto-level: the body lands mid-flip, on its
+            // back/head — the botch the plan calls for. updateAerial eases spin to the nearest
+            // full turn over the last fifth of the flight; undo that ease for a doomed rotation.
+            if (e.underRotated && this.state==='dive' && (this.airT||0) > 0.8 && savedSpin!=null){
+              this.spin = savedSpin + (this.spinVel||0)*dt;
+            }
+          }
+        }catch(err){ window.__logErr && window.__logErr('exert:aerial', err); }
+        return r;
+      };
+      Fighter.prototype.updateAerial.__exert = true;
+    }
+
+    // --- diveImpact: scale the landing by the achieved force; an under-rotated connection lands wrong --------
+    if (Fighter.prototype.diveImpact && !Fighter.prototype.diveImpact.__exert){
+      var _di = Fighter.prototype.diveImpact;
+      Fighter.prototype.diveImpact = function(opp){
+        var e = this._exertEffort, dEntry = null, pow0 = null;
+        try{
+          if (EX.enabled && e && e.kind==='dive'){
+            // achieved force: the muscle you have left at impact. Fresh = full catalog force.
+            var avail = MODEL.available(exertOf(this));
+            var forceF = cl(avail, 0.35, 1.0);
+            if (e.outcome === OUT.STRUGGLE) forceF *= 0.9;
+            forceF = cl(forceF, 0.3, 1.0);
+            if (typeof DIVE_TYPES!=='undefined' && DIVE_TYPES[this.diveType]){
+              dEntry = DIVE_TYPES[this.diveType]; pow0 = dEntry.pow;
+              dEntry.pow = Math.round(dEntry.pow * forceF);   // restored below — the table is shared (Dive Lab edits it live)
+            }
+            e.forceF = +forceF.toFixed(3); e.availAtImpact = +avail.toFixed(3);
+            if (e.underRotated){ e.outcome = OUT.COLLAPSE; e.landing = 'under-rotated'; }
+            else e.landing = 'hit';
+          }
+        }catch(err){ window.__logErr && window.__logErr('exert:diveImpact', err); }
+        var r = _di.apply(this, arguments);
+        try{
+          if (dEntry && pow0!=null) dEntry.pow = pow0;
+          if (e && e.kind==='dive'){
+            if (e.landing==='under-rotated'){
+              // the flip didn't come around: the diver takes his share (the sell moves already
+              // knock the diver down — only add the knockdown when the dive isn't a sell)
+              var sellMove = dEntry && dEntry.sell;
+              this.hp = Math.max(0, (this.hp||0) - Math.round((pow0||100)*0.16));
+              if (!sellMove){ try{ this.triggerKnockdown(-(this.dir||1)*0.3, 1.15); }catch(_){} }
+              try{ if (typeof announce==='function') announce('BOTCH! HE LANDS WRONG — THE FLIP DOESN\'T COME AROUND!', e.who); }catch(_){}
+              try{ if (this.hp<=0 && !this._koTriggered && typeof declareWinner==='function'){ var o2 = opp; this._koTriggered = true; setTimeout(function(){ declareWinner(o2); }, 1600); } }catch(_){}
+            }
+            endEffort(this, 'landed');
+          }
+        }catch(err){ window.__logErr && window.__logErr('exert:diveImpact2', err); }
+        return r;
+      };
+      Fighter.prototype.diveImpact.__exert = true;
+    }
+
+    // --- diveCrash: a short dive is a model-decided crash ------------------------------------------------------
+    if (Fighter.prototype.diveCrash && !Fighter.prototype.diveCrash.__exert){
+      var _dc = Fighter.prototype.diveCrash;
+      Fighter.prototype.diveCrash = function(){
+        var e = this._exertEffort;
+        try{
+          if (EX.enabled && e && e.kind==='dive'){
+            // how far short of the target the reach shortfall left the dive: a dive that lands
+            // more than half a meter short because the muscles couldn't carry it is a crash, not
+            // a dodge (a full-reach miss is the opponent moving — 'missed', effort verdict stands)
+            var shortfall = 0;
+            if (e.reachF!=null && e.reachF < 1 && this.aerialFrom && this.aerialTo){
+              var D = Math.hypot(this.aerialTo.x - this.aerialFrom.x, this.aerialTo.z - this.aerialFrom.z);
+              shortfall = (1 - e.reachF) * D;
+            }
+            e.shortfall = +shortfall.toFixed(2);
+            if (shortfall > 0.5){ e.outcome = OUT.CRASH; e.landing = 'short'; }
+            else if (e.underRotated){ e.outcome = OUT.COLLAPSE; e.landing = 'under-rotated'; }
+            else e.landing = 'missed';
+            if (e.outcome === OUT.CRASH || e.outcome === OUT.COLLAPSE){
+              var R = MODEL.botchRelease(e.outcome===OUT.CRASH ? MODEL.BOTCH.CRASH : MODEL.BOTCH.COLLAPSE,
+                this.dir||1, e.th, e.thd, e.ph, e.phd, 1, e.hc);
+              this.hp = Math.max(0, (this.hp||0) - R.lifterDmg);
+              this.stamina = Math.max(0, (this.stamina||0) - R.staminaCost);
+              try{ if (typeof announce==='function') announce(e.outcome===OUT.CRASH ? 'THE DIVE COMES UP SHORT!' : 'BOTCH! HE LANDS WRONG — THE FLIP DOESN\'T COME AROUND!', e.who); }catch(_){}
+              try{ if (this.hp<=0 && !this._koTriggered && typeof declareWinner==='function'){ var o3 = (this.opponent ? this.opponent() : null); this._koTriggered = true; setTimeout(function(){ declareWinner(o3); }, 1600); } }catch(_){}
+            }
+          }
+        }catch(err){ window.__logErr && window.__logErr('exert:diveCrash', err); }
+        var r = _dc.apply(this, arguments);
+        try{ if (e && e.kind==='dive') endEffort(this, 'landed'); }catch(err){ window.__logErr && window.__logErr('exert:diveCrash2', err); }
+        return r;
+      };
+      Fighter.prototype.diveCrash.__exert = true;
+    }
+
     EX.profileFor = profileFor;
     EX.FAMILY = FAMILY;
     EX.state = function(f){ var m = exertOf(f), e = f._exertEffort, s = f._liftSim;
       return { MA:+m.MA.toFixed(3), MR:+m.MR.toFixed(3), MF:+m.MF.toFixed(3), available:+MODEL.available(m).toFixed(3),
         effort: e ? { kind:e.kind, move:e.moveName, progress:+e.progress.toFixed(3), L:+e.L.toFixed(3), teeter:+e.teeter.toFixed(3),
-          thN:+(e.thN||0).toFixed(3), phN:+(e.phN||0).toFixed(3), outcome:MODEL.NAMES[e.outcome], carryQ:e.carryQ, forceF:e.forceF||null } : null,
+          thN:+(e.thN||0).toFixed(3), phN:+(e.phN||0).toFixed(3), outcome:MODEL.NAMES[e.outcome], carryQ:e.carryQ, forceF:e.forceF||null,
+          reachF:e.reachF||null, rotF:e.rotF||null, launchF:e.launchF||null, landing:e.landing||null } : null,
         lift: s ? { h:+s.h.toFixed(3), L:+s.L.toFixed(3), teeter:+s.teeter.toFixed(3), outcome:MODEL.NAMES[s.outcome] } : null,
         lastLiftOutcome:f._lastLiftOutcome||null, carryQuality:f._carryQuality!=null?+f._carryQuality.toFixed(3):null }; };
     EX.report = function(){ return { lifts:LP.stats, exertion:EX.stats, byFamily:(LP.stats&&LP.stats.byFamily)||null,
       log:EX.log.slice(-20), repositions:EX.reps.slice(-20) }; };
-    try{ console.log('%c[BANNON_EXERT] exertion model live — every grapple under the muscle model: delivery / instant / reposition / tie-up (plan: LIFTPHYS-to-every-move Phase 0+1)','color:#7CFC00'); }catch(e){}
+    try{ console.log('%c[BANNON_EXERT] exertion model live — every grapple + every dive under the muscle model: delivery / instant / reposition / tie-up / climb / perch / dive (plan: LIFTPHYS-to-every-move Phases 0+1+4)','color:#7CFC00'); }catch(e){}
   }
   arm(0);
   try{ if (window.MANIFESTO) window.MANIFESTO.register({ key:'grapple.exert', kind:'gameplay', summary:'exertion physics on every grapple: effort profiles per move family, delivery/instant/reposition/tie-up under the Xia/Frey-Law muscle model + Hill rate + PD balance pendulum; damage scales with achieved force; carry quality modulates the delivery', call:'window.BANNON_EXERT' }); }catch(e){}
+  try{ if (window.MANIFESTO) window.MANIFESTO.register({ key:'dive.exert', kind:'gameplay', summary:'exertion physics on every dive: climb + perch under the Hill rate + PD balance pendulum (a gassed man teeters on the ropes and can slip), the leap costs and sets the flight (a gassed dive falls short and under-rotates), landing impact scales with achieved force', call:'window.BANNON_EXERT' }); }catch(e){}
 })();
 </script>
 
