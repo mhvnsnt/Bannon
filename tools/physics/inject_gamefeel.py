@@ -119,7 +119,7 @@ EDITS = [
     (
         "slow-mo dt scale (loop head)",
         "  dt *= TUNE.timeScale;",
-        "  dt *= TUNE.timeScale;\n  // BANNON_GAMEFEEL slow-mo (finisher-KO): the frame runs at 0.08x while slowMoT lasts (counted down by real dt).\n  if (window.BANNON_GAMEFEEL && window.BANNON_GAMEFEEL.slowMoT > 0){ window.BANNON_GAMEFEEL.slowMoT -= dt; dt *= 0.08; }",
+        "  dt *= TUNE.timeScale;\n  // BANNON_GAMEFEEL slow-mo (finisher-KO): the frame runs at 0.08x while slowMoT lasts (counted down by real dt).\n  if (window.BANNON_GAMEFEEL && window.BANNON_GAMEFEEL.slowMoT > 0){ window.BANNON_GAMEFEEL.slowMoT = Math.max(0, window.BANNON_GAMEFEEL.slowMoT - dt); dt *= 0.08; }",
         1,
     ),
     (

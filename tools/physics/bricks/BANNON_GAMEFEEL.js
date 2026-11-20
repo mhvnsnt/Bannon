@@ -234,6 +234,14 @@
     if (fin && ko){
       // Finisher-KO: slow-mo, not a hard cut. Lasts the max freeze length.
       _slowMoT = Math.max(_slowMoT, HITSTOP_SLOWMO_FRAMES / 60);
+      // The engine calls triggerLaw TWICE for one hit (strike path, then KO
+      // path) — and the strike path already froze, because the KO wasn't
+      // known yet. Both calls run inside the same applyDamage, so no frame
+      // has stepped between them: clearing hitStop here means the freeze
+      // never actually plays, and the finisher KO is PURE slow-mo, exactly
+      // as the native law specifies (gate run 4 proved the freeze leaked
+      // through without this — hitStopAfter was 0.2 on the KO-path call).
+      try{ if (typeof hitStop !== 'undefined') hitStop = 0; }catch(e){}
     } else {
       try{
         if (typeof triggerHitStop === 'function')
