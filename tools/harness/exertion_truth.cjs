@@ -546,8 +546,13 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
           // 1200 s: the perch window is 3.4 s of game time and the game runs at ~0.5% under load.
           await capture(200, diveDone, 1200000);
         } else if (perched){
+          // wait for the perch effort to engage (the wrapper engages it on the frame after the
+          // climb resolves — a blind sleep is racy: batch 1b lost the perch record in two of
+          // three scenarios when the game ran slower). The perch is fresh here, so the wait
+          // costs nothing; the gas (if any) lands after the effort is live.
+          const perchEff = await waitFor(async () => { const s = await readState(); return !!(s && !s.__err && s.eff && s.eff.kind === 'perch'); }, 60000);
+          report.scenarios[id] = Object.assign(report.scenarios[id] || {}, { perchEff });
           if (S.gasAtPerch){
-            await sleep(800);   // let one frame engage the perch effort while still FRESH
             // gas the diver AT the perch, then dive at once (no perch steps in between — the
             // gassed perch would stall/crash before the dive). The climb/perch records stay fresh;
             // the dive record is the point: a gassed DIVE in isolation.
