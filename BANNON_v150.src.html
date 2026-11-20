@@ -2600,7 +2600,17 @@ class Spring3 {
     // --- PROPORTIONAL DERIVATIVE MUSCLE TORQUE ---
     // kp and kd correspond to critically damped frequencies (freq = 1 / halfLife)
     const _HL_MAP = {pelvis:0.14,chest:0.14,spineMid:0.13,spineLow:0.13,head:0.10,neck:0.10,shL:0.09,shR:0.09,hipL:0.09,hipR:0.09,elL:0.07,elR:0.07,knL:0.07,knR:0.07,haL:0.05,haR:0.05,ftL:0.05,ftR:0.05};
-    const hl = (this.name && _HL_MAP[this.name]) ? _HL_MAP[this.name] : halfLife;
+    let hl = (this.name && _HL_MAP[this.name]) ? _HL_MAP[this.name] : halfLife;
+    // CLIP AUTHORITY (retarget fix): updateProcedural already tightens the PASSED half-life
+    // while a clip drives (CLIP_HL_MUL, "MOCAP IS NOT A SUGGESTION"), but this _HL_MAP
+    // lookup discarded it for every joint in the map — the tightening never reached the
+    // spring, so a 0.43s move played through a 0.14s lag and never reached its own
+    // extremes (the Gore's launch peak is 0.1s wide). Apply the same factor here so the
+    // spring actually tracks the clip. The passed half-life is already tightened for
+    // non-map joints, so this branch never double-applies. Same 120ms window.
+    if (owner && owner._clipDriveAt && ((typeof performance!=='undefined' ? performance.now() : Date.now()) - owner._clipDriveAt) < 120) {
+      hl *= (typeof window!=='undefined' && window.CLIP_HL_MUL != null ? window.CLIP_HL_MUL : 0.30);
+    }
     const freq = 1.0 / Math.max(hl, 0.001);
     // Apply fatigue natively
     const staminaMult = (owner && owner.stamina !== undefined) ? Math.max(0.2, Math.min(1.0, owner.stamina / (owner.maxStamina || 100))) : 1.0;
@@ -4211,8 +4221,15 @@ if (this.state==='ropeclimb'){ this.poseRopeClimb(dt); this.stateTime+=dt; retur
   this.root.scale.set(1,1,1);
   if (this.airLift) this.root.position.y = RING.floorY + (this.zoneY||0) + this.airLift;
 
+  // CLIP AUTHORITY (retarget fix): a driving clip owns the pose. The guard stance used to
+  // overwrite the clip's joint targets every engine frame — poseGuard re-pinned the pelvis
+  // to 0.88 while the Gore's clip said 0.37, so the springs never saw the clip at all and
+  // the launch played on the rig while the body stood upright. Same 120ms window the
+  // spring tightening below and the pose-layer stand-down already use.
+  const _clipDriving = !!(this._clipDriveAt && (performance.now() - this._clipDriveAt) < 120);
+
   switch (this.state) {
-    case 'walk':   this.poseGuard(dt, true);  break;
+    case 'walk':   if(!_clipDriving) this.poseGuard(dt, true);  break;
     case 'block':  this.poseBlock(dt);        break;
     case 'attack': this.poseAttack(dt);       break;
     case 'flinch': this.poseFlinch(dt);       break;
@@ -4230,7 +4247,7 @@ if (this.state==='ropeclimb'){ this.poseRopeClimb(dt); this.stateTime+=dt; retur
     case 'dive':   this.poseDive(dt);         break;
     case 'deliver':this.poseDeliver(dt);      break;
     case 'studio': this.poseStudio(dt);       break;
-    default:       if(typeof this.poseGuard==='function') this.poseGuard(dt, this.style==='CAPOEIRA'); break;
+    default:       if(!_clipDriving && typeof this.poseGuard==='function') this.poseGuard(dt, this.style==='CAPOEIRA'); break;
     // ^ CAPOEIRA never settles into a dead idle: the Ginga sway-step keeps running
     //   through poseGuard's existing `walking` branch even with no directional input.
     //   Every other style still gets walking=false here (unchanged behavior).
@@ -4501,6 +4518,11 @@ if (this.J && !this.ragdoll){
 
 // ---- GUARD / IDLE / WALK ----
 Fighter.prototype.poseGuard = function(dt, walking){
+  // CLIP AUTHORITY (retarget fix): a driving clip owns the pose — return before the guard
+  // stance overwrites the clip's joint targets. Same 120ms window as the state dispatch
+  // gate. Covers the direct poseGuard call sites (throw, grab-release) the dispatch
+  // gate can't reach; the dispatch gate is the primary (it also skips the wrappers).
+  if (this._clipDriveAt && (performance.now() - this._clipDriveAt) < 120) return;
   // ── THE WALK ANIMATION HAS NEVER RUN. NOT ONCE. ─────────────────────────────────────────────
   // OWNER: "there's no arm sway on locomotion or any movement above the waist".
   // MEASURED in a live match, holding the walk key, histogramming this very argument against the
@@ -17120,7 +17142,13 @@ function updateFighterModel(f){
   const root = f.ragdoll ? f.V.pelvis.pos : f.worldJoint('pelvis');
   if(m.userData.fitScale){ const sc=m.userData.fitScale*(MODEL_CFG.userScale||1); m.scale.setScalar(sc); m.userData.yBase=-(m.userData.minY||0)*sc; }
   var _modelY = (m.userData.yBase||0)+TUNE.modelYOffset;
-  if(f.ragdoll || f.state==='grabbed' || f.state==='down' || f.state==='getup' || f.state==='falling'){ _modelY += (root.y - (RING.floorY + 0.9)); }   // follow the rig: carry height, down to the mat, and RISE off the mat through getup
+  // CLIP AUTHORITY (retarget fix): a driving clip owns the body's HEIGHT too. The pelvis
+  // follow used to run only in fall states, so a clip-driven launch (Gore: pelvis 0.37)
+  // left the mesh pinned at standing height while the rig dropped underneath it. The
+  // follow term is ~0 while standing, so this only moves the model when the clip
+  // actually drops (or raises) the pelvis. Same 120ms window as the pose stand-down.
+  var _clipDriving = !!(f._clipDriveAt && (performance.now() - f._clipDriveAt) < 120);
+  if(_clipDriving || f.ragdoll || f.state==='grabbed' || f.state==='down' || f.state==='getup' || f.state==='falling'){ _modelY += (root.y - (RING.floorY + 0.9)); }   // follow the rig: carry height, down to the mat, and RISE off the mat through getup
   m.position.set(root.x, _modelY, root.z);
   // GLB yaw offset: our canon rig batch authors its neutral FRONT on -X, so mapping f.facing onto the
   // model needs +π (a +π/2 offset left P1 staring at the hard cam and P2 showing its back). Per-model
@@ -17141,9 +17169,13 @@ function updateFighterModel(f){
   try{ _spd = Math.hypot(f.vx||0, f.vz||0); }catch(_e){}
   var _locomoting = (window.GLB_LOCOMOTION!==false) &&
                     (Math.abs(f.wantMove||0) > 0.05 || _spd > 0.12 || f.running || f.state==='running');
-  const _calm = !_locomoting && !(f.ragdoll || f.state==='attack' || f.state==='grab' || f.state==='grabbed' ||
+  const _calm = !_clipDriving && !_locomoting && !(f.ragdoll || f.state==='attack' || f.state==='grab' || f.state==='grabbed' ||
                   f.state==='deliver' || f.state==='hurt' || f.state==='stumble' || f.state==='down' ||
                   f.state==='getup' || f.state==='dive' || f.state==='falling');
+  // (_clipDriving: a clip-driven fighter is NOT calm — the native-pose hold used to swallow
+  // every clip pose in a calm state, so the Gore's launch played on the rig while the mesh
+  // stood in its bind pose. _clipDriving is the same 120ms clip-drive flag as the pelvis
+  // follow above; the retarget below is the path live attack clips already use.)
   const _nativePose = (window.GLB_NATIVE_POSE!==false && _skinnedGLB && _calm);  // hold the model's own perfect pose (no retarget mangling) while standing/idling/walking
   if(_nativePose){
     // GROUNDING: the model holds its bind pose, so its feet don't follow the physics foot joints.
