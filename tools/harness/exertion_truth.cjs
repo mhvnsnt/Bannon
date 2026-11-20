@@ -207,10 +207,12 @@ const SCEN = {
   // crash: a fighter gassed enough to botch the dive (MF ~0.45 at launch) cannot complete the
   // climb (stalls at 1.01 s in the model sim) — so dive_crash gases AFTER the climb (gasAtPerch)
   // and springboard_crash bypasses the climb entirely. The perch crash is the same shape, for a
-  // second reason: the engine's idle stamina regen runs at 111/s (the regen line is duplicated
-  // in the engine + a 1.85x accessor mult), so a gassed fixture regens ~125 stamina before the
-  // climb even starts (batch 2: perch_gassed's perch began at stam 0.72, not 0.45 — maxL 0.676,
-  // no crash). So perch_gassed also climbs FRESH and gases AT the perch (mf 0.32/stam 0.38 —
+  // second reason: a gassed fixture never lands at its stated stamina — the engine's stamina
+  // rate gate (Brick 128) softens any downward assignment by 0.55x, so the 0.45 fixture landed
+  // at 352 (stam 0.70), not 227 (batch 2: maxL 0.676, no crash). The idle regen (111/s — the
+  // regen line is duplicated in the engine + a 1.85x accessor mult) erodes it further during
+  // the perch, but the setter is the big softener. So perch_gassed also climbs FRESH and gases
+  // AT the perch (mf 0.32/stam 0.38, written via _staminaRaw so it lands exactly —
   // sim crashes at 2.99 s, maxT 1.01, and still crashes at the regen-eroded stam 0.44). The
   // dive/springboard gates need no such fix: launchF/reachF/forceF come from MODEL.available(m)
   // (~1-MF), and MF is sticky — batch-1 mf0 matches the fixture exactly, so the regen cannot
@@ -562,9 +564,13 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
             // on the perch until it resolves. Dive: gas and dive at once (no gassed perch
             // steps in between — the gassed perch would stall/crash before the dive).
             if (S.holdPerch){
-              await page.evaluate((gp) => { try{ var a = fighters[0], LP = window.BANNON_LIFTPHYS, m = LP.body.exertOf(a); a.stamina = gp.stam * (a.maxStamina||440); m.MF = gp.mf; m.MA = 0; m.MR = 1 - gp.mf; return { stam:Math.round(a.stamina), mf:m.MF }; }catch(e){ return String(e).slice(0,160); } }, S.gasAtPerch);
+              // NOTE: stamina goes through the backing field, NOT the setter — the engine's
+              // stamina rate gate (Brick 128) softens any downward assignment by 0.55x, so
+              // `a.stamina = 192` from 504 lands at 332 (batch 2b). _staminaRaw places it exactly.
+              const gasRes = await page.evaluate((gp) => { try{ var a = fighters[0], LP = window.BANNON_LIFTPHYS, m = LP.body.exertOf(a); a._staminaRaw = gp.stam * (a.maxStamina||440); m.MF = gp.mf; m.MA = 0; m.MR = 1 - gp.mf; return { stam:Math.round(a.stamina), mf:m.MF }; }catch(e){ return String(e).slice(0,160); } }, S.gasAtPerch);
+              report.scenarios[id] = Object.assign(report.scenarios[id] || {}, { gas: gasRes });
             } else {
-              await page.evaluate(([gp, type]) => { try{ var a = fighters[0], LP = window.BANNON_LIFTPHYS, m = LP.body.exertOf(a); a.stamina = gp.stam * (a.maxStamina||440); m.MF = gp.mf; m.MA = 0; m.MR = 1 - gp.mf; return fighters[0].startDive(type, false); }catch(e){ return String(e).slice(0,160); } }, [S.gasAtPerch, S.diveType || 'MOONSAULT']);
+              await page.evaluate(([gp, type]) => { try{ var a = fighters[0], LP = window.BANNON_LIFTPHYS, m = LP.body.exertOf(a); a._staminaRaw = gp.stam * (a.maxStamina||440); m.MF = gp.mf; m.MA = 0; m.MR = 1 - gp.mf; return fighters[0].startDive(type, false); }catch(e){ return String(e).slice(0,160); } }, [S.gasAtPerch, S.diveType || 'MOONSAULT']);
             }
           } else if (!S.holdPerch){
             await sleep(1500);   // a breath on the perch before the dive
