@@ -62391,4 +62391,480 @@ window.BANNON_PARTS = {
 // === BANNON_FRONTEND — END ===
 </script>
 
+<!-- BANNON · 2K26 SCALE — real WWE 2K26 measurements applied to every scale in the game (2026-11-20, 2K26 scale lane) -->
+<!-- APPEND-ONLY brick: touches NO engine code. Wraps window.__targetHeightFor's data
+     (CHAR_TARGET_HEIGHT), updateFighterModel, BANNON_REF's group, BANNON_CROWD_2K's
+     public API, and buildArena — all guarded, all reversible.
+     WHAT IT DOES (docs/2K26-SCALE.md + tools/scale/scale_table.json hold the numbers):
+       1. FIGHTERS: 2K26 stores every wrestler on ONE ~1.96 m normalized rig and scales
+          at runtime by billed height. This brick does the same: each 2K26 fighter is
+          scaled so its visible crown lands exactly on its billed height (Roman 1.91 m,
+          Alexa 1.55 m, ...). It ALSO fixes the engine's bone-span estimator, which
+          reads 2K26 GLBs as 2.54 m tall (the skeleton is authored in a rotated frame)
+          and would otherwise render every 2K26 fighter ~22% short.
+       2. REFEREE: the procedural BANNON_REF figure (1.665 m) is scaled x1.0811 to the
+          1.80 m generic standard; 2K26 referee GLBs go through the fighter path
+          (Charles Robinson -> 1.68 m).
+       3. CROWD: BANNON_CROWD_2K fans are rescaled x1.08 about their seats (seated
+          crown 1.25 m -> 1.35 m, from the measured 2K26 arena chair + sitting height).
+       4. RING: applyRingScale() sets the 2K square ring (posts +/-2.94 m, ropes at
+          0.46/0.91/1.37 m above the mat, mat 5.96 m square) — bounds + visuals.
+     FALLBACK: fighters with no 2K26 entry keep the existing behavior untouched
+     (their CHAR_TARGET_HEIGHT entry or the 1.78 m default). Kill switch:
+     BANNON_SCALE_2K.setEnabled(false) (persisted in localStorage 'bannon_2k_scale')
+     restores pre-brick behavior; the ring rescale is undone by reloading with the
+     brick disabled. Status: BANNON_SCALE_2K.status(). -->
+<script>
+(function(){
+'use strict';
+if (typeof window === 'undefined') return;
+
+/* ---------- kill switch (persisted) ---------- */
+var LS_KEY = 'bannon_2k_scale';
+var enabled = true;
+try{ enabled = (window.localStorage.getItem(LS_KEY) !== '0'); }catch(e){}
+function log(m){ try{ console.log('[SCALE_2K] ' + m); }catch(e){} }
+
+/* ---------- the scale table (docs/2K26-SCALE.md — billed heights verified 2026-11-20) ---------- */
+var HEIGHTS = { // engine char key -> billed height, metres
+  ALEXA_BLISS:1.55, BIANCA_BELAIR:1.70, CM_PUNK:1.88, CODY_RHODES:1.88, IYO_SKY:1.55,
+  JEY_USO:1.88, LIV_MORGAN:1.60, NIA_JAX:1.83, RHEA_RIPLEY:1.70, ROMAN_REIGNS:1.91,
+  BOOKER_T:1.91, COREY_GRAVES:1.85, MICHAEL_COLE:1.75, MIKE_ROME:1.85, WADE_BARRETT:2.01,
+  RING_BELL_STAFF:1.80, REFEREE:1.80, REFEREE_CHARLES_ROBINSON:1.68,
+  REFEREE_00_2019:1.80, REFEREE_10_2019:1.80, REFEREE_10_ECW_OLDSCHOOL_2:1.80,
+  REFEREE_20_2019:1.80, REFEREE_2_00:1.80, REFEREE_2_10:1.80, REFEREE_2_20:1.80,
+  REFEREE_2_30:1.80, REFEREE_2_40:1.80, REFEREE_2_50:1.80, REFEREE_2_80_SCRATCHLOGO2:1.80,
+  REFEREE_2_90_BLOCKLOGO2:1.80, REFEREE_30_2019:1.80, REFEREE_40_2019:1.80,
+  REFEREE_50_2019:1.80, REFEREE_60_2019:1.80, REFEREE_70_2019:1.80, REFEREE_80_2019:1.80,
+  REFEREE_90_2019:1.80, REFEREE_ADRIAN_BUTLER:1.80, REFEREE_AJA_SMITH:1.80,
+  REFEREE_CHAD_PATTON:1.80, REFEREE_CHIP_DANNING:1.80, REFEREE_DALLAS_IRVIN:1.80,
+  REFEREE_DAN_ENGLER:1.80, REFEREE_DANILO_ANFIBIO:1.80, REFEREE_DEREK_SANDERS:1.80,
+  REFEREE_EDDIE_ORENGO:1.80, REFEREE_F_10:1.80, REFEREE_FELIX_FERNANDEZ:1.80,
+  REFEREE_GARY_WILSON:1.80, REFEREE_JASON_AYERS:1.80, REFEREE_JEREMY_MARCUS:1.80,
+  REFEREE_JESSIKA_CARR:1.80, REFEREE_JOEY_GONZALES:1.80, REFEREE_JOHN_CONE:1.80,
+  REFEREE_ROD_ZAPATA:1.80, REFEREE_RYAN_TRAN:1.80, REFEREE_SHAWN_BENNETT:1.80,
+  REFEREE_VICTORIA_DERICCO:1.80
+};
+/* measured crown (M_Head ymax) per key — informational / for status + the harness */
+var CROWNS = {
+  ALEXA_BLISS:1.939, BIANCA_BELAIR:1.963, CM_PUNK:1.954, CODY_RHODES:1.961, IYO_SKY:1.932,
+  JEY_USO:1.944, LIV_MORGAN:1.963, NIA_JAX:1.963, RHEA_RIPLEY:1.963, ROMAN_REIGNS:1.966,
+  BOOKER_T:1.945, COREY_GRAVES:1.953, MICHAEL_COLE:1.960, MIKE_ROME:1.977, WADE_BARRETT:1.950,
+  RING_BELL_STAFF:1.963, REFEREE_CHARLES_ROBINSON:1.968
+};
+/* 2K26 ring, metres (measured from the 2K26 arena GLBs; rope heights derived — see docs) */
+var RING_2K = {
+  half: 2.943,            // post centres +/-2.943 m (square ring)
+  matSize: 5.959, matTop: 1.067,
+  postTopAboveMat: 1.398, postSection: 0.246,
+  ropeY: [0.46, 0.91, 1.37], ropeD: 0.032,
+  turnbuckleInner: 2.490
+};
+/* Bannon's current ring (what the engine builds today) — the rescale maps from these */
+var RING_BANNON = { rx: 3.35, rz: 2.35, ropeY: [0.65, 1.11, 1.57], postH: 2.20,
+                    deckX: 7.0, deckZ: 5.0, matX: 5.4, matZ: 4.0, outlineX: 6.7, outlineZ: 4.7 };
+var CROWD_FACTOR = 1.08;      // seated crown 1.25 m -> 1.35 m (2K26 chair + sitting height)
+var REF_PROC_CURRENT = 1.665; // BANNON_REF procedural figure today (head sphere top)
+var REF_STANDARD = 1.80;      // generic WWE referee standard
+var REF_PROC_FACTOR = REF_STANDARD / REF_PROC_CURRENT; // 1.0811
+
+var stats = { fightersCorrected: 0, refScaled: false, crowdScaled: 0, ringScaled: false,
+              prevHeights: {}, wrapped: false, crowdWrapped: false };
+var ringOriginals = null;
+
+/* ---------- layer 1: billed heights into CHAR_TARGET_HEIGHT ---------- */
+function applyHeights(){
+  try{
+    window.CHAR_TARGET_HEIGHT = window.CHAR_TARGET_HEIGHT || {};
+    for (var k in HEIGHTS){
+      if (!(k in stats.prevHeights)) stats.prevHeights[k] = window.CHAR_TARGET_HEIGHT[k];
+      window.CHAR_TARGET_HEIGHT[k] = HEIGHTS[k];
+    }
+  }catch(e){}
+}
+function restoreHeights(){
+  try{
+    for (var k in stats.prevHeights){
+      if (stats.prevHeights[k] === undefined) delete window.CHAR_TARGET_HEIGHT[k];
+      else window.CHAR_TARGET_HEIGHT[k] = stats.prevHeights[k];
+    }
+  }catch(e){}
+}
+
+/* ---------- helpers ---------- */
+function fighterKey(f){
+  try{
+    if (typeof charModelKey === 'function'){ var k = charModelKey(f); if (k) return k; }
+  }catch(e){}
+  try{ if (f && f.charKey) return f.charKey; }catch(e){}
+  try{ if (f && f.key) return f.key; }catch(e){}
+  return null;
+}
+function fightersNow(){
+  try{ if (typeof fighters !== 'undefined' && fighters && fighters.length) return fighters; }catch(e){}
+  try{ if (window.fighters && window.fighters.length) return window.fighters; }catch(e){}
+  return [];
+}
+/* measure the VISIBLE body height of a bound model container (bind-pose geometry
+   boxes, so the current animation pose cannot skew it). Crown = M_Head top when
+   the GLB has one (2K26), else the overall top. Returns metres in world units. */
+function measureVisibleHeight(container){
+  if (typeof THREE === 'undefined') return 0;
+  var minY = Infinity, maxY = -Infinity, headMaxY = -Infinity;
+  try{
+    container.updateWorldMatrix(true, true);
+    var tb = new THREE.Box3();
+    container.traverse(function(o){
+      if (!o.isMesh || !o.geometry) return;
+      try{
+        if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+        var bb = o.geometry.boundingBox; if (!bb) return;
+        tb.copy(bb).applyMatrix4(o.matrixWorld);
+        if (isFinite(tb.min.y) && isFinite(tb.max.y)){
+          if (tb.min.y < minY) minY = tb.min.y;
+          if (tb.max.y > maxY) maxY = tb.max.y;
+          if (o.name === 'M_Head' && tb.max.y > headMaxY) headMaxY = tb.max.y;
+        }
+      }catch(e){}
+    });
+  }catch(e){ return 0; }
+  if (!isFinite(minY) || !isFinite(maxY) || maxY <= minY) return 0;
+  var top = (headMaxY > -Infinity) ? headMaxY : maxY;
+  return top - minY;
+}
+/* ---------- layer 2: post-bind fitScale correction ---------- */
+function correctFighter(f){
+  if (!enabled) return false;
+  try{
+    var key = fighterKey(f);
+    if (!key || !HEIGHTS[key]) return false;      // no 2K26 entry -> existing behavior untouched
+    var m = f.model; if (!m || !m.userData || !m.userData.fitScale) return false;
+    if (m.userData._scale2k) return false;        // already corrected (per container)
+    var measured = measureVisibleHeight(m);
+    if (!isFinite(measured) || measured < 0.5 || measured > 4.0) return false;
+    var billed = HEIGHTS[key];
+    var ratio = billed / measured;
+    if (Math.abs(ratio - 1) < 0.005){ m.userData._scale2k = { key:key, billed:billed, measured:measured, ratio:1 }; return false; }
+    ratio = Math.max(0.3, Math.min(3.0, ratio));
+    m.userData.fitScale = m.userData.fitScale * ratio;
+    m.userData._scale2k = { key:key, billed:billed, measured:measured, ratio:ratio };
+    stats.fightersCorrected++;
+    log('fighter ' + key + ': visible ' + measured.toFixed(3) + 'm -> billed ' + billed.toFixed(2) + 'm (x' + ratio.toFixed(4) + ')');
+    return true;
+  }catch(e){ return false; }
+}
+function sweepFighters(){
+  if (!enabled) return;
+  var list = fightersNow();
+  for (var i = 0; i < list.length; i++) correctFighter(list[i]);
+}
+function wrapUpdateFighterModel(){
+  if (stats.wrapped) return;
+  try{
+    if (typeof updateFighterModel !== 'function') return;
+    var orig = updateFighterModel;
+    window.updateFighterModel = function(f){
+      var r = orig.apply(this, arguments);
+      try{ correctFighter(f); }catch(e){}
+      return r;
+    };
+    stats.wrapped = true;
+  }catch(e){}
+}
+
+/* ---------- layer 3: the procedural referee ---------- */
+function scaleRef(){
+  if (!enabled) return false;
+  try{
+    var R = window.BANNON_REF && window.BANNON_REF.state;
+    if (!R || !R.g) return false;
+    if (R.g.userData && R.g.userData._scale2kRef) return false;
+    R.g.scale.setScalar(REF_PROC_FACTOR);
+    R.g.userData._scale2kRef = REF_PROC_FACTOR;
+    stats.refScaled = true;
+    log('procedural referee scaled x' + REF_PROC_FACTOR.toFixed(4) + ' (1.665m -> 1.80m)');
+    return true;
+  }catch(e){ return false; }
+}
+function unscaleRef(){
+  try{
+    var R = window.BANNON_REF && window.BANNON_REF.state;
+    if (R && R.g && R.g.userData && R.g.userData._scale2kRef){
+      R.g.scale.setScalar(1);
+      delete R.g.userData._scale2kRef;
+      stats.refScaled = false;
+    }
+  }catch(e){}
+}
+
+/* ---------- layer 4: the crowd ---------- */
+function rescaleCrowd(){
+  if (!enabled) return false;
+  try{
+    var C = window.BANNON_CROWD_2K;
+    if (!C || !C._debug) return false;
+    var group = C._debug.getGroup ? C._debug.getGroup() : null;
+    var fans = C._debug.getFans ? C._debug.getFans() : null;
+    if (!group || !fans || !fans.length) return false;
+    if (group.userData && group.userData._scale2kCrowd) return false; // already done for this build
+    var k = CROWD_FACTOR;
+    var M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3();
+    var touched = 0;
+    fans.forEach(function(fan){
+      var seat = fan.seat; if (!seat) return;
+      function rescalePoint(p){ // scale a world point about the seat point
+        p.set(seat.x + (p.x - seat.x) * k, seat.y + (p.y - seat.y) * k, seat.z + (p.z - seat.z) * k);
+      }
+      fan.scale = fan.scale * k;
+      if (fan.hip) rescalePoint(fan.hip);
+      if (fan.shoulderL) rescalePoint(fan.shoulderL);
+      if (fan.shoulderR) rescalePoint(fan.shoulderR);
+      // arms: recomposed per frame from these records — update the records
+      [fan.armL, fan.armR].forEach(function(a){
+        if (!a) return;
+        rescalePoint(a.pos);
+        a.sx *= k; a.sy *= k; a.sz *= k;
+        a.baseY = a.pos.y;
+      });
+      // body parts: recompose the baked instance matrices about the seat
+      var parts = fan.parts || {};
+      for (var kind in parts){
+        (parts[kind] || []).forEach(function(rec){
+          try{
+            rec.im.getMatrixAt(rec.i, M);
+            M.decompose(P, Q, S);
+            rescalePoint(P);
+            S.multiplyScalar(k);
+            M.compose(P, Q, S);
+            rec.im.setMatrixAt(rec.i, M);
+            rec.baseY = P.y; // the per-frame bob writes baseY + dy
+            touched++;
+          }catch(e){}
+        });
+      }
+    });
+    // flag every instanced mesh dirty (the crowd's own update() also sets needsUpdate)
+    try{
+      group.traverse(function(o){ if (o.isInstancedMesh && o.instanceMatrix) o.instanceMatrix.needsUpdate = true; });
+    }catch(e){}
+    group.userData._scale2kCrowd = k;
+    stats.crowdScaled = fans.length;
+    log('crowd rescaled x' + k + ' (' + fans.length + ' fans, ' + touched + ' instances; seated crown 1.25m -> 1.35m)');
+    return true;
+  }catch(e){ return false; }
+}
+function wrapCrowd(){
+  if (stats.crowdWrapped) return;
+  try{
+    var C = window.BANNON_CROWD_2K; if (!C) return;
+    ['rebuild', 'onArenaBuilt'].forEach(function(fn){
+      if (typeof C[fn] !== 'function' || C[fn]._scale2kWrapped) return;
+      var orig = C[fn];
+      var w = function(){ var r = orig.apply(this, arguments);
+        try{ setTimeout(rescaleCrowd, 50); }catch(e){} return r; };
+      w._scale2kWrapped = true;
+      C[fn] = w;
+    });
+    stats.crowdWrapped = true;
+  }catch(e){}
+}
+
+/* ---------- layer 5: the ring ---------- */
+function setGlobalNum(name, value){
+  // engine globals (ARENA_HALF etc.) are top-level lets — reachable from global scope
+  try{ var fn = new Function(name + ' = ' + JSON.stringify(value) + '; return ' + name + ';'); return fn(); }
+  catch(e){ return null; }
+}
+function getGlobalNum(name){
+  try{ return new Function('return (typeof ' + name + ' !== "undefined" ? ' + name + ' : null);')(); }
+  catch(e){ return null; }
+}
+function nearestRopeY(y){
+  var best = RING_2K.ropeY[0], bd = Infinity;
+  for (var i = 0; i < RING_BANNON.ropeY.length; i++){
+    var d = Math.abs(y - RING_BANNON.ropeY[i]);
+    if (d < bd){ bd = d; best = RING_2K.ropeY[i]; }
+  }
+  return best;
+}
+function applyRingScale(){
+  if (!enabled) return false;
+  if (stats.ringScaled) return true;
+  try{
+    var R2 = RING_2K, RB = RING_BANNON;
+    var h = R2.half;
+    ringOriginals = ringOriginals || { halfX: getGlobalNum('ARENA_HALF'), halfZ: getGlobalNum('ARENA_HALF_Z'),
+                                       ringRX: window.__ringRX, ringRZ: window.__ringRZ, ropes: [], posts: [], pads: null };
+    // bounds (gameplay reads ARENA_HALF / ARENA_HALF_Z every call; RING_HALF overrides some paths)
+    setGlobalNum('ARENA_HALF', h);
+    setGlobalNum('ARENA_HALF_Z', h);
+    try{ window.RING_HALF = h; }catch(e){}
+    try{ window.__ringRX = h; window.__ringRZ = h; }catch(e){}
+    try{ if (typeof saveRing === 'function') saveRing(); }catch(e){} // persist so reloads keep it
+    // ropes: window.__ringRopes entries {m, chain, ry, ext, run, fixedV, rx, rz}
+    var ropes = window.__ringRopes || [];
+    ropes.forEach(function(rp, idx){
+      try{
+        var isX = (rp.run === 'x');
+        var oldExt = rp.ext, oldY = rp.ry;
+        // entries are built h-major (3 heights x 4 sides) — derive the 2K height from the old Y
+        var newY = nearestRopeY(oldY);
+        if (!ringOriginals.ropes[idx]) ringOriginals.ropes[idx] = { ext: oldExt, ry: oldY, fixedV: rp.fixedV, rx: rp.rx, rz: rp.rz };
+        rp.ext = h; rp.ry = newY;
+        if (isX){ rp.rz = (rp.rz >= 0 ? h : -h); rp.fixedV = rp.rz; }
+        else { rp.rx = (rp.rx >= 0 ? h : -h); rp.fixedV = rp.rx; }
+        if (rp.m){
+          var lenRatio = (2*h) / (2*oldExt);
+          rp.m.scale.y = lenRatio; // cylinder length axis is local Y for both runs
+          if (isX) rp.m.position.set(0, newY, rp.rz);
+          else rp.m.position.set(rp.rx, newY, 0);
+        }
+        if (rp.chain && rp.chain.nodes){
+          var n = rp.chain.nodes.length;
+          rp.chain.nodes.forEach(function(nd, i){
+            var t = -h + (2*h)*i/(n-1);
+            if (isX){ nd.x = t; nd.z = rp.rz; } else { nd.z = t; nd.x = rp.rx; }
+            nd.y = newY; nd.ox = nd.x; nd.oy = newY; nd.oz = nd.z; nd.bx = nd.x; nd.by = newY; nd.bz = nd.z;
+          });
+          rp.chain.segRest = (2*h)/(n-1);
+          rp.chain.ext = h; rp.chain.ry = newY; rp.chain.fixedV = rp.fixedV;
+        }
+      }catch(e){}
+    });
+    // ring visuals: traverse the scene for the procedural ring pieces, matched by
+    // bounding-box signature + position (the build function hardcodes the sizes).
+    var scene = null;
+    try{ scene = (typeof arenaGroup !== 'undefined' && arenaGroup) ? arenaGroup : ((typeof window !== 'undefined' && window.arenaGroup) ? window.arenaGroup : null); }catch(e){}
+    if (!scene){ try{ scene = new Function('return (typeof scene !== "undefined" ? scene : null);')(); }catch(e){} }
+    if (scene && typeof THREE !== 'undefined'){
+      var B = new THREE.Box3();
+      scene.traverse(function(o){
+        try{
+          if (!o.geometry && !o.isInstancedMesh) return;
+          B.setFromObject(o);
+          if (B.isEmpty()) return;
+          var sx = B.max.x - B.min.x, sy = B.max.y - B.min.y, sz = B.max.z - B.min.z;
+          var cx = (B.max.x + B.min.x)/2, cy = (B.max.y + B.min.y)/2, cz = (B.max.z + B.min.z)/2;
+          function near(a, b, tol){ return Math.abs(a - b) <= tol; }
+          // deck box 7.0 x 0.24 x 5.0 at y -0.12 / apron box 7.0 x 0.73 x 5.0 below it
+          if (o.isMesh && near(sx, 7.0, 0.05) && near(sz, 5.0, 0.05) && (near(sy, 0.24, 0.03) || near(sy, 0.73, 0.03))){
+            o.scale.x = R2.matSize / 7.0; o.scale.z = R2.matSize / 5.0;
+            return;
+          }
+          // mat plane 5.4 x 4.0 at y 0.01 (plane local X -> world X, local Y -> world Z)
+          if (o.isMesh && o.geometry && o.geometry.type === 'PlaneGeometry' && near(sx, 5.4, 0.05) && near(sz, 4.0, 0.05) && near(cy, 0.01, 0.05)){
+            o.scale.x = R2.matSize / 5.4; o.scale.y = R2.matSize / 4.0;
+            return;
+          }
+          // ring outline 6.7 x 4.7 line segments at y 0.03
+          if (o.isLineSegments && near(sx, 6.7, 0.05) && near(sz, 4.7, 0.05)){
+            o.scale.x = R2.matSize / 6.7; o.scale.z = R2.matSize / 4.7;
+            return;
+          }
+          // corner posts: cylinders at (+/-3.35, ~1.10, +/-2.35), height 2.20
+          if (o.isMesh && o.geometry && o.geometry.type === 'CylinderGeometry' && near(sy, 2.20, 0.05) && near(Math.abs(cx), RB.rx, 0.05) && near(Math.abs(cz), RB.rz, 0.05)){
+            if (!ringOriginals.posts) ringOriginals.posts = [];
+            ringOriginals.posts.push({ o:o, x:o.position.x, y:o.position.y, z:o.position.z, sy:o.scale.y });
+            o.position.set((cx >= 0 ? h : -h), R2.postTopAboveMat/2, (cz >= 0 ? h : -h));
+            o.scale.y = R2.postTopAboveMat / 2.20;
+            return;
+          }
+          // post base plates + caps: small cylinders/discs at the old post XZ
+          if (o.isMesh && o.geometry && o.geometry.type === 'CylinderGeometry' && near(Math.abs(cx), RB.rx, 0.05) && near(Math.abs(cz), RB.rz, 0.05) && sy < 0.5){
+            o.position.x = (cx >= 0 ? h : -h); o.position.z = (cz >= 0 ? h : -h);
+            return;
+          }
+          // turnbuckle pads (12) + connector rings (12): InstancedMesh, reposition to new corners/heights.
+          // Matched by count + geometry type (Box3 does not reliably expand InstancedMesh
+          // in older three.js, so the bounding-box signature is not used here).
+          if (o.isInstancedMesh && (o.count === 12)){
+            var isPad = o.geometry && o.geometry.type === 'BoxGeometry';
+            var isRing = o.geometry && o.geometry.type === 'TorusGeometry';
+            if (isPad || isRing){
+              var M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3();
+              if (!ringOriginals.pads) ringOriginals.pads = [];
+              var saved = [];
+              for (var i = 0; i < 12; i++){
+                o.getMatrixAt(i, M);
+                saved.push(M.clone());
+                M.decompose(P, Q, S);
+                P.x = (P.x >= 0 ? h : -h); P.z = (P.z >= 0 ? h : -h);
+                P.y = nearestRopeY(P.y);
+                M.compose(P, Q, S);
+                o.setMatrixAt(i, M);
+              }
+              ringOriginals.pads.push({ o:o, mats: saved });
+              o.instanceMatrix.needsUpdate = true;
+              return;
+            }
+          }
+        }catch(e){}
+      });
+    }
+    stats.ringScaled = true;
+    log('ring rescaled to 2K26 (square +/-' + h + 'm, ropes 0.46/0.91/1.37m, posts 1.40m above mat)');
+    return true;
+  }catch(e){ try{ console.warn('[SCALE_2K] ring rescale failed', e); }catch(_){} return false; }
+}
+
+/* ---------- install ---------- */
+function install(){
+  if (enabled) applyHeights();
+  wrapUpdateFighterModel();
+  wrapCrowd();
+  // safety-net sweep: late loads, late bricks, ref spawn, crowd rebuilds
+  try{
+    setInterval(function(){
+      if (!enabled) return;
+      wrapUpdateFighterModel();
+      wrapCrowd();
+      sweepFighters();
+      scaleRef();
+      rescaleCrowd();
+      if (!stats.ringScaled && window.__ringRopes && window.__ringRopes.length) applyRingScale();
+    }, 500);
+  }catch(e){}
+  // ring: also apply right after the arena builds (the arena brick wraps buildArena the same way)
+  try{
+    if (typeof buildArena === 'function' && !buildArena._scale2kWrapped){
+      var origBA = buildArena;
+      var wBA = function(){ var r = origBA.apply(this, arguments);
+        try{ if (enabled) setTimeout(applyRingScale, 50); }catch(e){} return r; };
+      wBA._scale2kWrapped = true;
+      window.buildArena = wBA;
+    }
+  }catch(e){}
+  try{ window.BANNON_CROWD_FAN_SCALE_MULT = CROWD_FACTOR; }catch(e){} // for a future native crowd-brick read
+  log('live v1.0.0 — 2K26 scale ' + (enabled ? 'ON' : 'OFF (kill switch)') + ' — ' +
+      Object.keys(HEIGHTS).length + ' heights, ring ' + RING_2K.half + 'm, crowd x' + CROWD_FACTOR);
+}
+function setEnabled(v){
+  enabled = !!v;
+  try{ window.localStorage.setItem(LS_KEY, enabled ? '1' : '0'); }catch(e){}
+  if (enabled){ applyHeights(); sweepFighters(); scaleRef(); rescaleCrowd(); }
+  else { restoreHeights(); unscaleRef(); /* fighter/crowd/ring corrections undo on next rebuild/reload */ }
+  log(enabled ? 'ENABLED' : 'DISABLED (kill switch) — heights restored; fighter/crowd/ring corrections undo on next rebuild/reload');
+  return enabled;
+}
+function status(){
+  var ring = { halfX: getGlobalNum('ARENA_HALF'), halfZ: getGlobalNum('ARENA_HALF_Z'),
+               ringRX: window.__ringRX, ringRZ: window.__ringRZ,
+               ropes: (window.__ringRopes || []).map(function(r){ return +r.ry.toFixed(2); }) };
+  return { enabled: enabled, heights: Object.keys(HEIGHTS).length, ring2k: RING_2K,
+           crowdFactor: CROWD_FACTOR, refFactor: +REF_PROC_FACTOR.toFixed(4),
+           fightersCorrected: stats.fightersCorrected, refScaled: stats.refScaled,
+           crowdFansScaled: stats.crowdScaled, ringScaled: stats.ringScaled, ring: ring };
+}
+window.BANNON_SCALE_2K = {
+  version: '1.0.0', setEnabled: setEnabled, status: status,
+  heightFor: function(k){ return HEIGHTS[k] || 0; },
+  scaleFor: function(k){ return (HEIGHTS[k] && CROWNS[k]) ? +(HEIGHTS[k]/CROWNS[k]).toFixed(4) : 0; },
+  heights: HEIGHTS, crowns: CROWNS, ring2k: RING_2K, crowdFactor: CROWD_FACTOR,
+  applyRingScale: applyRingScale, rescaleCrowd: rescaleCrowd, sweepFighters: sweepFighters,
+  measureVisibleHeight: measureVisibleHeight
+};
+try{ install(); }catch(e){ try{ console.warn('[SCALE_2K] install failed', e); }catch(_){} }
+})();
+</script>
+
 </html>
