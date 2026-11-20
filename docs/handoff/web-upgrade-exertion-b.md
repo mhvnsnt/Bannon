@@ -238,6 +238,15 @@ Both outcomes satisfy the gate and the design ("a gassed whiff loses its feet");
 crash was partly tail-inflated, the batch-3 stumble is the swing's own value. **Strikes done:
 4/4 gates.**
 
+## Browser gates — batch 4 (runs), 2026-11-20
+
+Run: `--out dist/playtest/exertion_truth_b_runs --only run_drain,run_gassed`. **Both run
+gates PASS:**
+- **f_run_drains PASS** — dMF 0.021 over runT 1.23 s of game time, runDist 3.37 m (threshold 0.01).
+- **f_run_slows PASS** — fresh run speed 2.73 m/s, gassed 1.52 m/s, ratio 0.557 (threshold < 0.8).
+  The gassed runner covers barely half the ground. (The f_runup_costs / f_runmove_gassed FAILs in
+  this run are the not-in-batch nulls, by design.)
+
 ## Verified moves / retarget flags
 
 The Gore is this lane's verified-move test case (coordinator). TBD — flag here if the retarget looks
