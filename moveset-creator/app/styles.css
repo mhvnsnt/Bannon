@@ -1,0 +1,368 @@
+/* Bannon Moveset Creator v2 — WWE 2K Create-A-Moveset layout.
+   Design system from refs/REFERENCE.md (real 2K25/2K26 screens):
+   near-black sharp-cornered panels, condensed all-caps white text,
+   red-gradient selection, controller-glyph footer. Phone-first. */
+@font-face {
+  font-family: "Oswald";
+  src: url("fonts/Oswald-VF.woff2") format("woff2");
+  font-weight: 200 700;
+  font-style: normal;
+  font-display: swap;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: #060608;
+  color: #f2f2f5;
+  font-family: "Oswald", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100vh;
+  -webkit-tap-highlight-color: transparent;
+}
+.hidden { display: none !important; }
+button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+input { font-family: inherit; }
+
+/* ---------- 2K ring preview band (editor views) ----------
+   The ring lives in its OWN band above the menus — the phone translation
+   of 2K's layout, where the ring sits beside the panels, never behind
+   them. Sticky under the header, so it stays in view while the menus
+   scroll below. NO dim overlay: 2K never dims the preview — the arena is
+   just dark, and the ring itself is bright and clear. */
+#arena {
+  position: sticky;
+  /* top is set from JS (syncArenaTop) to the header's real height */
+  z-index: 4; /* above the scrolling content (z-index 2), below the header (5) */
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 250px;
+  overflow: hidden;
+  background: #060608;
+  border-bottom: 1px solid #26262e;
+}
+#ring, #ring canvas { width: 100%; height: 100%; display: block; }
+#arena-loading {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  font-size: 15px; font-weight: 600; letter-spacing: 3px; color: #8a8a95;
+}
+/* 2K's RS CAMERA RESET, as a small chip on the band itself. Dragging the
+   band orbits the camera (2K's CAMERA MOVE); this puts it back to 2K's
+   ringside framing. */
+#cam-reset {
+  position: absolute; right: 10px; top: 10px; z-index: 3;
+  background: rgba(0,0,0,0.82); border: 1px solid #e10600; color: #fff;
+  font-size: 11px; font-weight: 700; letter-spacing: 2px; padding: 6px 10px;
+}
+/* ring bar: in the content flow (not fixed) so it never overlaps the list */
+.ring-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin: 0 14px 10px; padding: 7px 10px;
+  background: rgba(0,0,0,0.78); border: 1px solid #33333d;
+}
+.ring-bar .rb-chip { font-size: 12px; font-weight: 600; letter-spacing: 1.2px; color: #e8b923; min-width: 0; }
+.ring-bar .rb-chip.in-ring { color: #7fd4ff; }
+.ring-bar .rb-btn {
+  flex: 0 0 auto; background: #e10600; color: #fff;
+  font-size: 12px; font-weight: 700; letter-spacing: 1.5px; padding: 6px 12px;
+}
+
+/* ---------- 2K header bar ---------- */
+#hdr {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; align-items: stretch; justify-content: space-between;
+  background: #000; border-bottom: 1px solid #2a2a30;
+  min-height: 52px;
+}
+.hdr-left { display: flex; align-items: center; gap: 9px; padding: 7px 8px 7px 10px; min-width: 0; flex: 1 1 auto; }
+/* Bannon's logo mark in the slot where 2K puts the WWE scratch: a red
+   square with a white condensed B, beside the breadcrumb. */
+.logo-mark {
+  width: 30px; height: 30px; flex: 0 0 30px;
+  background: #e10600; color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; font-weight: 700; letter-spacing: 0; line-height: 1;
+}
+.hdr-text { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.crumb { font-size: 12px; font-weight: 700; letter-spacing: 1px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crumb i { font-style: normal; color: #e10600; margin: 0 3px; }
+.crumb-sub { font-size: 11px; font-weight: 500; letter-spacing: 1px; color: #8a8a95; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#nameplate {
+  display: flex; align-items: center; gap: 8px; flex: 0 0 auto;
+  background: linear-gradient(90deg, #111114 0%, #5c0600 55%, #a80500 100%);
+  padding: 0 10px 0 14px; min-width: 0; text-align: right;
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%);
+}
+.np-name { font-size: 12px; font-weight: 700; letter-spacing: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 96px; }
+/* The initials tile stands in for 2K's square portrait thumbnail: no
+   usable headshot portraits exist for the roster yet (the 12 full-body
+   renders don't crop into clean headshots), so the tile is styled like
+   a portrait — dark, square, thin border — instead of a red block. */
+.np-init {
+  width: 30px; height: 30px; flex: 0 0 30px;
+  background: #1c1c22; color: #fff; border: 1px solid #4a4a55;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; letter-spacing: 0.5px;
+}
+
+/* ---------- content shell ---------- */
+/* 120px bottom padding: the fixed footer is ~46px (one line) to ~74px
+   (two lines), so the last row/card scrolls fully clear of it instead of
+   ending up washed out underneath. */
+#content { position: relative; z-index: 2; padding: 0 0 120px; }
+.loading { padding: 40px 16px; text-align: center; font-size: 15px; letter-spacing: 2px; color: #8a8a95; }
+.err { margin: 16px; padding: 14px; background: #160b0b; border: 1px solid #5c1414; font-size: 14px; line-height: 1.5; }
+.note {
+  margin: 12px 14px; padding: 10px 12px; background: #0a0a0c;
+  border-left: 3px solid #e8b923; font-size: 13px; font-weight: 400;
+  letter-spacing: 0.4px; color: #c8c8c8; line-height: 1.45;
+}
+
+/* ---------- section headings (2K: big caps, centred over panel) ---------- */
+.sec-title {
+  text-align: center; font-size: 24px; font-weight: 700; letter-spacing: 4px;
+  padding: 14px 0 8px; color: #fff; text-transform: uppercase;
+}
+.sec-sub { text-align: center; font-size: 12px; letter-spacing: 1.5px; color: #8a8a95; margin-top: -6px; padding-bottom: 8px; }
+
+/* ---------- 2K list rows: black rows, red-gradient selection ---------- */
+/* 2K's rows are compact — short rows, names only. Ours keep the fill
+   count (real data) but small and dim, so the rows read as 2K panels
+   instead of big plain rows. */
+.k2-list { background: #0a0a0c; border-top: 1px solid #26262e; border-bottom: 1px solid #26262e; }
+.k2-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%; text-align: left; padding: 8px 14px;
+  border-bottom: 1px solid #1c1c22; background: transparent; color: #f2f2f5;
+}
+.k2-row:last-child { border-bottom: none; }
+.k2-row.sel {
+  background: linear-gradient(90deg, #6e0500 0%, #e10600 50%, #6e0500 100%);
+}
+.k2-row .row-main { min-width: 0; }
+.k2-row .row-name {
+  display: block; font-size: 15px; font-weight: 600; letter-spacing: 1.2px;
+  text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.k2-row .row-sub { display: block; font-size: 11px; font-weight: 400; letter-spacing: 0.6px; color: #b9b9c2; margin-top: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.k2-row.sel .row-sub { color: #ffd9d9; }
+.k2-row .row-meta { flex: 0 0 auto; text-align: right; font-size: 12px; font-weight: 600; letter-spacing: 1px; color: #8a8a95; }
+.k2-row .row-meta b { color: #d8d8de; font-size: 14px; }
+.k2-row.sel .row-meta { color: #ffd9d9; }
+.k2-row.sel .row-meta b { color: #fff; }
+.k2-row .row-meta .dim { font-size: 10px; font-weight: 400; letter-spacing: 0.5px; }
+/* 2K's subcategory panel: a separate black panel beside the category list.
+   On a phone it sits directly under its category as its own panel block —
+   inset, bordered, clearly a second panel rather than indented rows. */
+.subpanel {
+  margin: 0 0 0 22px; background: #0c0c0e;
+  border-left: 1px solid #33333d; border-bottom: 1px solid #1c1c22;
+}
+.k2-row.sub { padding-left: 14px; background: transparent; }
+.k2-row.sub .row-name { font-size: 14px; }
+.k2-row.sub.sel { background: linear-gradient(90deg, #6e0500 0%, #e10600 50%, #6e0500 100%); }
+
+/* ---------- search + alphabet jump strip ---------- */
+.search {
+  display: block; width: calc(100% - 28px); margin: 10px 14px 8px;
+  background: #141416; border: 1px solid #33333d; color: #f2f2f5;
+  font-size: 15px; padding: 9px 12px; letter-spacing: 0.5px; outline: none;
+}
+.search:focus { border-color: #e10600; }
+.alpha {
+  display: flex; flex-wrap: wrap; gap: 2px; padding: 0 14px 10px;
+}
+.alpha button {
+  flex: 1 0 auto; min-width: 26px; padding: 5px 2px; text-align: center;
+  background: #141416; border: 1px solid #26262e;
+  font-size: 13px; font-weight: 600; letter-spacing: 0.5px; color: #c8c8c8;
+}
+.alpha button.sel { background: #e10600; color: #fff; border-color: #e10600; }
+.alpha button:disabled { opacity: 0.3; }
+
+/* ---------- roster detail panel (2K's red detail panel) ---------- */
+.detail {
+  margin: 12px 14px 0; padding: 14px;
+  background: linear-gradient(135deg, #1c0505 0%, #3d0a08 55%, #200606 100%);
+  border: 1px solid #3a1210;
+}
+/* 2K's roster detail shows the wrestler's full-body model on the right.
+   12 wrestlers have a full-body render (VPW2 hidden-25 set) — it floats
+   right of the info rows like 2K's model; everyone else gets no image. */
+.detail-model {
+  float: right; clear: right; height: 190px; width: auto;
+  margin: 0 0 8px 12px; background: #141416;
+  border: 1px solid #2a2a30;
+}
+.detail-name { font-size: 26px; font-weight: 700; letter-spacing: 2px; line-height: 1.05; text-transform: uppercase; }
+.detail-rating { float: right; font-size: 34px; font-weight: 700; line-height: 1; color: #fff; }
+.detail-rating small { display: block; font-size: 10px; font-weight: 500; letter-spacing: 1.5px; color: #c8c8c8; text-align: right; }
+.detail-rows { margin-top: 12px; border-top: 1px solid rgba(255,255,255,0.14); padding-top: 10px; }
+.drow { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; font-size: 14px; letter-spacing: 0.8px; }
+.drow .dl { color: #b9b9c2; font-weight: 500; }
+.drow .dv { color: #fff; font-weight: 600; text-align: right; text-transform: uppercase; }
+.detail .cta {
+  display: block; width: 100%; margin-top: 14px; padding: 13px;
+  background: linear-gradient(90deg, #6e0500 0%, #e10600 50%, #6e0500 100%);
+  color: #fff; font-size: 17px; font-weight: 700; letter-spacing: 3px; text-align: center;
+}
+
+/* ---------- slot cards (2K: tall black cards, centred name + type) ---------- */
+.slot-list { padding: 0 14px; }
+.slot-card {
+  display: block; width: 100%; margin-bottom: 6px; padding: 10px 10px 9px;
+  background: #0a0a0c; border: 1px solid #26262e; color: #f2f2f5;
+  text-align: center;
+}
+.slot-card.sel { border-color: #e10600; box-shadow: inset 0 0 0 1px #e10600; }
+.slot-card .sc-num { font-size: 11px; font-weight: 500; letter-spacing: 2px; color: #8a8a95; }
+.slot-card .sc-name { font-size: 17px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; line-height: 1.15; margin-top: 2px; }
+.slot-card .sc-name.empty { color: #8a8a95; font-weight: 500; letter-spacing: 1.5px; }
+.slot-card .sc-type { font-size: 12px; font-weight: 400; letter-spacing: 1px; color: #b9b9c2; margin-top: 3px; text-transform: uppercase; }
+.slot-card .sc-badges { margin-top: 4px; display: flex; gap: 6px; justify-content: center; align-items: center; }
+/* Source-game badges as small outline chips — 2K's cards carry no badges,
+   so these stay quiet: thin outline, game colour as text, no solid fill. */
+.badge {
+  display: inline-block; font-size: 9px; font-weight: 700; letter-spacing: 1px;
+  padding: 1px 5px; color: #b9b9c2; background: transparent;
+  border: 1px solid #55555e;
+}
+.badge.vpw2 { color: #7fd4ff; border-color: #3d6a80; } .badge.koc2 { color: #ffb347; border-color: #80603d; }
+.badge.kocred { color: #ff8a7a; border-color: #80403a; } .badge.wk2 { color: #b39ddb; border-color: #5d4a80; }
+.badge.k26 { color: #e8b923; border-color: #806b1f; } .badge.nm { color: #9be15d; border-color: #4a7030; }
+.clip-dot { color: #e8b923; font-size: 12px; }
+
+/* ---------- finisher cards ---------- */
+.fin-card { text-align: center; }
+/* 2K's selected finisher card is a full red-gradient card, not just a
+   red border — filled slots get the gradient, empty ones stay black. */
+.fin-card.sel { background: linear-gradient(90deg, #6e0500 0%, #e10600 50%, #6e0500 100%); border-color: #e10600; }
+.fin-card .sc-role { font-size: 12px; font-weight: 700; letter-spacing: 2.5px; color: #e10600; margin-top: 3px; }
+.fin-card.sel .sc-role { color: #ffd9d9; }
+.fin-card .sc-btn { font-size: 12px; font-weight: 600; letter-spacing: 1.5px; color: #8a8a95; margin-top: 4px; }
+
+/* ---------- SAVE / ACCEPT bar (2K: black bar, hamburger icon) ---------- */
+.save-bar {
+  display: block; width: calc(100% - 28px); margin: 14px;
+  background: #000; border: 1px solid #33333d; color: #fff;
+  font-size: 15px; font-weight: 600; letter-spacing: 3px; padding: 12px; text-align: center;
+}
+.save-bar .hamb { color: #e8b923; margin-right: 8px; }
+
+/* ---------- footer prompts (2K: glyph + label, bottom-left) ---------- */
+#ftr {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; z-index: 4;
+  width: 100%; max-width: 480px;
+  display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center;
+  padding: 10px 14px 12px;
+  /* Solid bar, not a fade: the old transparent-to-opaque gradient left
+     whatever row sat behind the footer washed out and barely legible.
+     Rows now scroll under a clean solid bar, 2K-style. */
+  background: #060608;
+  border-top: 1px solid #26262e;
+  pointer-events: none;
+}
+.fprompt {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 13px; font-weight: 600; letter-spacing: 1.5px; color: #e8e8ec;
+  pointer-events: auto; padding: 2px 0;
+}
+.fprompt:disabled { opacity: 0.4; }
+/* Legend prompts: 2K's footer is a control legend, not all buttons.
+   Prompts for actions that don't exist yet (PRACTICE PLAY, PREVIEW,
+   SWAP MOVE, CAMERA MOVE) render as dim legend text — honest about
+   what works, while the footer still reads like 2K's. */
+.fprompt.legend { opacity: 0.55; pointer-events: none; }
+.glyph {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; border-radius: 50%;
+  font-size: 12px; font-weight: 700; color: #fff; flex: 0 0 20px;
+}
+.glyph.a { background: #2e9e4f; } .glyph.b { background: #d42b2b; }
+.glyph.x { background: #2b6fd4; } .glyph.y { background: #d4a017; color: #111; }
+.glyph.rb { border-radius: 4px; background: #44444e; font-size: 10px; width: 26px; }
+.glyph.ls, .glyph.rs { border-radius: 4px; background: #44444e; font-size: 9px; width: 24px; }
+
+/* ---------- move browser (full-screen overlay) ---------- */
+#browser {
+  position: fixed; inset: 0; z-index: 10; max-width: 480px; margin: 0 auto;
+  background: #060608; display: flex; flex-direction: column;
+}
+.br-head {
+  display: flex; align-items: center; justify-content: space-between;
+  background: #000; border-bottom: 1px solid #2a2a30; padding: 10px 12px;
+}
+.br-title { font-size: 20px; font-weight: 700; letter-spacing: 2px; }
+#br-all { color: #ff8c1a; }
+#br-count { color: #8a8a95; font-size: 13px; font-weight: 500; letter-spacing: 1px; margin-left: 8px; }
+.br-head-btns { display: flex; gap: 8px; }
+.br-head-btns button {
+  width: 34px; height: 34px; background: #141416; border: 1px solid #33333d;
+  font-size: 20px; color: #f2f2f5; line-height: 1;
+}
+#br-fav-filter.on { color: #e8b923; border-color: #e8b923; }
+.br-alpha { display: flex; flex-wrap: wrap; gap: 2px; padding: 8px 12px 0; }
+.br-alpha button {
+  flex: 1 0 auto; min-width: 24px; padding: 4px 2px; text-align: center;
+  background: #141416; border: 1px solid #26262e;
+  font-size: 12px; font-weight: 600; color: #c8c8c8;
+}
+.br-alpha button.sel { background: #e10600; color: #fff; border-color: #e10600; }
+#br-search {
+  display: block; width: calc(100% - 24px); margin: 8px 12px;
+  background: #141416; border: 1px solid #33333d; color: #f2f2f5;
+  font-size: 15px; padding: 9px 12px; outline: none;
+}
+#br-list { flex: 1; overflow-y: auto; border-top: 1px solid #26262e; }
+.br-row {
+  display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+  padding: 11px 12px; border-bottom: 1px solid #1c1c22; background: transparent; color: #f2f2f5;
+}
+.br-row.sel { background: linear-gradient(90deg, #6e0500 0%, #e10600 50%, #6e0500 100%); }
+.br-row .br-name { flex: 1; min-width: 0; font-size: 16px; font-weight: 500; letter-spacing: 0.4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.br-row .br-fav { flex: 0 0 auto; font-size: 18px; color: #55555e; padding: 2px 4px; }
+.br-row .br-fav.on { color: #e8b923; }
+.br-sec {
+  padding: 8px 12px 6px; font-size: 12px; font-weight: 700; letter-spacing: 2px;
+  color: #e8b923; background: #0e0e10; border-bottom: 1px solid #26262e;
+  position: sticky; top: 0;
+}
+.br-more {
+  display: block; width: 100%; padding: 12px; text-align: center;
+  background: #141416; color: #f2f2f5; font-size: 14px; font-weight: 600; letter-spacing: 2px;
+}
+/* ADD vs REPLACE cards */
+#br-compare {
+  display: flex; gap: 0; align-items: stretch;
+  border-top: 2px solid #e10600; background: #000;
+}
+.br-card { flex: 1; padding: 10px 10px 12px; position: relative; min-width: 0; }
+.br-card-head { font-size: 12px; font-weight: 700; letter-spacing: 2px; }
+.br-add .br-card-head { color: #2ecc71; }
+.br-replace .br-card-head { color: #e5484d; }
+.br-card-name {
+  font-size: 16px; font-weight: 700; letter-spacing: 0.5px; line-height: 1.15;
+  margin-top: 4px; min-height: 20px;
+  border-bottom: 1px solid #e10600; padding-bottom: 4px;
+}
+.br-card-attr { font-size: 11px; font-weight: 400; letter-spacing: 0.8px; color: #b9b9c2; margin-top: 5px; line-height: 1.5; text-transform: uppercase; }
+.br-body { position: absolute; right: 8px; bottom: 8px; width: 34px; height: 68px; opacity: 0.9; }
+.br-arrow { display: flex; align-items: center; font-size: 22px; color: #8a8a95; padding: 0 2px; }
+.br-foot { display: flex; gap: 8px; padding: 10px 12px 14px; background: #000; }
+.br-confirm {
+  flex: 1; padding: 13px; background: linear-gradient(90deg, #6e0500 0%, #e10600 50%, #6e0500 100%);
+  color: #fff; font-size: 16px; font-weight: 700; letter-spacing: 3px;
+}
+.br-confirm:disabled { opacity: 0.4; }
+.br-clear {
+  padding: 13px 16px; background: #141416; border: 1px solid #5c1414;
+  color: #ff6b66; font-size: 13px; font-weight: 700; letter-spacing: 2px;
+}
+
+/* ---------- toast ---------- */
+#toast {
+  position: fixed; left: 50%; bottom: 70px; transform: translateX(-50%); z-index: 20;
+  max-width: calc(100% - 32px); background: rgba(10,10,12,0.96);
+  border: 1px solid #e8b923; padding: 10px 14px;
+  font-size: 14px; letter-spacing: 0.4px; color: #f2f2f5; text-align: center;
+}
