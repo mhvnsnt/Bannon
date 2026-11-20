@@ -206,14 +206,20 @@ const SCEN = {
   // ((-2.5, -1.5), ~7 m) so a short dive clearly misses. The climb is the bottleneck for a flight
   // crash: a fighter gassed enough to botch the dive (MF ~0.45 at launch) cannot complete the
   // climb (stalls at 1.01 s in the model sim) — so dive_crash gases AFTER the climb (gasAtPerch)
-  // and springboard_crash bypasses the climb entirely. The perch crash window is L0 ~0.75-0.80:
-  // perch_gassed starts at mf 0.25/stam 0.45 and the climb adds ~0.05 MF, so the perch starts in
-  // the window (crash at ~2.9 s in the model sim).
+  // and springboard_crash bypasses the climb entirely. The perch crash is the same shape, for a
+  // second reason: the engine's idle stamina regen runs at 111/s (the regen line is duplicated
+  // in the engine + a 1.85x accessor mult), so a gassed fixture regens ~125 stamina before the
+  // climb even starts (batch 2: perch_gassed's perch began at stam 0.72, not 0.45 — maxL 0.676,
+  // no crash). So perch_gassed also climbs FRESH and gases AT the perch (mf 0.32/stam 0.38 —
+  // sim crashes at 2.99 s, maxT 1.01, and still crashes at the regen-eroded stam 0.44). The
+  // dive/springboard gates need no such fix: launchF/reachF/forceF come from MODEL.available(m)
+  // (~1-MF), and MF is sticky — batch-1 mf0 matches the fixture exactly, so the regen cannot
+  // soften a dive. Only the perch crash is TL-driven (stamina-dependent).
   dive_fresh:    { mA:100, mV:100, stam:1.0, mf:0.00, vPoise:30, vStam:1.0, drive:'dive', diveType:'MOONSAULT', every:40 },
   dive_gassed:   { mA:100, mV:100, stam:0.55, mf:0.15, vPoise:30, vStam:1.0, drive:'dive', diveType:'MOONSAULT', every:40 },
   dive_crash:    { mA:100, mV:100, stam:1.0, mf:0.00, vPoise:30, vStam:1.0, drive:'dive', diveType:'MOONSAULT', every:40, gasAtPerch:{ stam:0.30, mf:0.45 } },
   perch_fresh:   { mA:100, mV:100, stam:1.0, mf:0.00, vPoise:30, vStam:1.0, drive:'dive', holdPerch:true, every:40 },
-  perch_gassed:  { mA:100, mV:100, stam:0.45, mf:0.25, vPoise:30, vStam:1.0, drive:'dive', holdPerch:true, every:40 },
+  perch_gassed:  { mA:100, mV:100, stam:1.0, mf:0.00, vPoise:30, vStam:1.0, drive:'dive', holdPerch:true, every:40, gasAtPerch:{ stam:0.38, mf:0.32 } },
   springboard_fresh:  { mA:100, mV:100, stam:1.0, mf:0.00, vPoise:30, vStam:1.0, drive:'springboard', diveType:'CROSSBODY', every:40 },
   springboard_gassed: { mA:100, mV:100, stam:0.55, mf:0.15, vPoise:30, vStam:1.0, drive:'springboard', diveType:'CROSSBODY', every:40 },
   springboard_crash:  { mA:100, mV:100, stam:0.30, mf:0.45, vPoise:30, vStam:1.0, drive:'springboard', diveType:'MOONSAULT', every:40 },
@@ -541,11 +547,7 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
         // early; after the perch resolves the fighter is diving — same. A climb botch lands the
         // fighter on the mat, which fires it correctly.)
         const diveDone = (st) => st.nelog > fx.ne0 && !st.eff && (st.state === 'idle' || st.state === 'down' || st.rag);
-        if (S.holdPerch){
-          // stay on the perch until the perch effort resolves (slip / stall / timeout) — no dive.
-          // 1200 s: the perch window is 3.4 s of game time and the game runs at ~0.5% under load.
-          await capture(200, diveDone, 1200000);
-        } else if (perched){
+        if (perched){
           // wait for the perch effort to engage (the wrapper engages it on the frame after the
           // climb resolves — a blind sleep is racy: batch 1b lost the perch record in two of
           // three scenarios when the game ran slower). The perch is fresh here, so the wait
@@ -553,15 +555,24 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
           const perchEff = await waitFor(async () => { const s = await readState(); return !!(s && !s.__err && s.eff && s.eff.kind === 'perch'); }, 60000);
           report.scenarios[id] = Object.assign(report.scenarios[id] || {}, { perchEff });
           if (S.gasAtPerch){
-            // gas the diver AT the perch, then dive at once (no perch steps in between — the
-            // gassed perch would stall/crash before the dive). The climb/perch records stay fresh;
-            // the dive record is the point: a gassed DIVE in isolation.
-            await page.evaluate(([gp, type]) => { try{ var a = fighters[0], LP = window.BANNON_LIFTPHYS, m = LP.body.exertOf(a); a.stamina = gp.stam * (a.maxStamina||440); m.MF = gp.mf; m.MA = 0; m.MR = 1 - gp.mf; return fighters[0].startDive(type, false); }catch(e){ return String(e).slice(0,160); } }, [S.gasAtPerch, S.diveType || 'MOONSAULT']);
-          } else {
-            await sleep(1500);   // a breath on the perch (the perch effort steps + teeters)
+            // gas the diver AT the perch: the climb stays fresh (a fighter gassed enough to
+            // botch the dive/perch cannot complete the climb) and the gas lands after the perch
+            // effort is live, so the test starts at exactly the intended muscle state — the
+            // idle-regen window before the climb cannot soften it. Hold: gas only, then stay
+            // on the perch until it resolves. Dive: gas and dive at once (no gassed perch
+            // steps in between — the gassed perch would stall/crash before the dive).
+            if (S.holdPerch){
+              await page.evaluate((gp) => { try{ var a = fighters[0], LP = window.BANNON_LIFTPHYS, m = LP.body.exertOf(a); a.stamina = gp.stam * (a.maxStamina||440); m.MF = gp.mf; m.MA = 0; m.MR = 1 - gp.mf; return { stam:Math.round(a.stamina), mf:m.MF }; }catch(e){ return String(e).slice(0,160); } }, S.gasAtPerch);
+            } else {
+              await page.evaluate(([gp, type]) => { try{ var a = fighters[0], LP = window.BANNON_LIFTPHYS, m = LP.body.exertOf(a); a.stamina = gp.stam * (a.maxStamina||440); m.MF = gp.mf; m.MA = 0; m.MR = 1 - gp.mf; return fighters[0].startDive(type, false); }catch(e){ return String(e).slice(0,160); } }, [S.gasAtPerch, S.diveType || 'MOONSAULT']);
+            }
+          } else if (!S.holdPerch){
+            await sleep(1500);   // a breath on the perch before the dive
             await page.evaluate((type) => { try{ return fighters[0].startDive(type, false); }catch(e){ return String(e).slice(0,160); } }, S.diveType || 'MOONSAULT');
           }
-          await capture(200, diveDone, 600000);
+          // holdPerch: 1200 s — the perch window is 3.4 s of game time and the game runs at
+          // ~0.5% under load. Dive: 600 s covers the flight + landing.
+          await capture(200, diveDone, S.holdPerch ? 1200000 : 600000);
         } else {
           // the climb failed (botch) or never perched — capture what happened instead of hanging
           await capture(200, (st) => st.nelog > fx.ne0 && !st.eff, 300000);
