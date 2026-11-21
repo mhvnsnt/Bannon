@@ -61,3 +61,43 @@ picker, but for the exact menu LAYOUT from each game. One menu for the theme
 Branch `muse/menu-layouts` vs `muse/web-upgrade`, no merges. See
 LANDING_PLAN.md. Cleanup after the PR is verified live (Mars, 2026-11-20
 ~15:36): delete the local workdir — everything is in the PR.
+
+## 2026-11-20 ~19:19–20:00 — v1.1 follow-up: Wrestling Empire layout (8th layout)
+
+Mars's order (~19:18): both the new and the old Wrestling Empire games.
+The WM2008 layout STAYS; the current Wrestling Empire (v1.8.0) is added
+as the 8th layout.
+
+- Grounding (FILE-verified from the v1.8.0 decompile): LIPNHOMGGHF.cs
+  screen 1 — title 2×2 grid at ±200 (Play/Editor/Options/Achievements),
+  Play submenu 2×2 (Wrestling Career/Booking Career/Training/Exhibition),
+  Options 2-column grid at ±200, rows 110–130px, buttons scale 1.5.
+  The signature WE layout is the TWIN-COLUMN button grid — distinct from
+  WM2008's centred single stack and WEncore's duel boxes.
+- Layout entry `we` added to LAYOUTS + LAYOUT_ORDER (after wm2008);
+  CSS: menu-btn-grid 1→2 cols, play-grid flex column→2-col grid,
+  hub-grid 3→2 cols, max-width 640px centred, centred buttons.
+  (Engine defaults verified in BANNON_v150.html: menu-btn-grid 1fr/340px,
+  play-grid flex column/460px, hub-grid 3 cols/420px — the WE rules are a
+  real change on all three.) Injector docstring updated (7→8 layouts).
+  docs/menu-layouts/DESIGN.md updated (WE row in the layouts table).
+- Verification: combined test build with the new themes brick, headless
+  Chromium (Playwright, CDP screenshots). Evidence:
+  evidence/menu-we.png + play-we.png.
+- Landed as a follow-up commit on muse/menu-layouts via the Git Data API
+  (land_followup.cjs pattern). No merges.
+
+### Verification (look-checks, all own-eyes)
+- Verified on the combined build (new themes brick + new layouts brick)
+  via the standalone harness (real engine DOM + CSS + real bricks —
+  see UI_WORKLOG.md for why the full engine was too slow under load)
+  and a full-engine capture re-attempt after the VM restart.
+  menu-we.png: main menu renders in the WE 2-column grid (PLAY /
+  QUICK FIGHT span rules from the engine still apply; ARENA +
+  DIFFICULTY sit side by side; Creation Suite 3x2). play-we.png: the
+  mode grid is a true 2-column grid (EXHIBITION/CAREER, PROMOTER/
+  GOD WITHIN, ...) — the WE Play-submenu 2x2 structure extended to
+  Bannon's 11 modes. Evidence: evidence/menu-we.png + play-we.png.
+  The full-engine re-attempt reached MENU at 402.8s, then its node
+  process died silently (no error logged) as VM load climbed back
+  to ~28 — not retried; the standalone evidence stands.

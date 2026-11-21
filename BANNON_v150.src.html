@@ -62471,6 +62471,12 @@ window.BANNON_PARTS = {
       structure: 'Centred vertical stack. Settings rows are twin boxes — label left, value right. Logo top-centre.',
       menu: 'centred-twin', play: 'centred-stack'
     },
+    'we': {
+      id: 'we', name: 'Wrestling Empire', game: 'Wrestling Empire (v1.8.0, 2021–2026)',
+      source: 'WE v1.8.0 decompile (godwithin-we-devilwithin/sources/we-decompile/): LIPNHOMGGHF.cs screen 1 — title 2×2 grid at ±200 (Play/Editor/Options/Achievements), Play submenu 2×2 (Wrestling Career/Booking Career/Training/Exhibition), Options 2-column grid at ±200, rows 110–130px; buttons scale 1.5',
+      structure: 'Two-column button grid. Title: 2×2 (Play/Editor/Options/Achievements). Play: 2×2 (Wrestling Career/Booking Career/Training/Exhibition). Options: two-column option rows. Logo top-centre.',
+      menu: 'two-col-grid', play: 'two-col-grid'
+    },
     'wencore': {
       id: 'wencore', name: 'Wrestling Encore', game: 'Wrestling Encore (PC, 2008)',
       source: 'MDickie Blitz3D source (godwithin-sources/.../wencore/Menus.bb): same centred-stack vocabulary; duel boxes split label/value at ±87px (ranger); reduced-size variant for dense screens',
@@ -62491,7 +62497,7 @@ window.BANNON_PARTS = {
     }
   };
 
-  var LAYOUT_ORDER = ['2k26', 'nomercy', 'koc2', 'wm2008', 'wencore', 'hardtime', 'tekken7'];
+  var LAYOUT_ORDER = ['2k26', 'nomercy', 'koc2', 'wm2008', 'we', 'wencore', 'hardtime', 'tekken7'];
   var LS_LAYOUT = 'bannon_ui_layout';
   var STYLE_ID = 'bannonMenuLayouts';
   var HELP_ID = 'bannonLayoutHelpbar';
@@ -62576,6 +62582,20 @@ window.BANNON_PARTS = {
     css += 'body' + L + 'wm2008"] .hub-tile .hub-ico{font-size:20px;}';
     css += 'body' + L + 'wm2008"] .play-grid{max-width:100%;gap:12px;}';
     css += 'body' + L + 'wm2008"] .play-mode{padding:13px 16px;}';
+
+    // ── WE: two-column button grid (±200 twin columns, 2×2 title) ──
+    // Engine defaults are single-column (menu-btn-grid 1fr, play-grid flex
+    // column) and 3-col hub — WE's twin columns are a real change.
+    css += 'body' + L + 'we"] .menu-inner{max-width:640px;text-align:center;}';
+    css += 'body' + L + 'we"] .menu-btn-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:100%;margin:0;}';
+    css += 'body' + L + 'we"] .match-row{grid-template-columns:1fr 1fr;gap:12px;max-width:100%;margin:12px 0 0;}';
+    css += 'body' + L + 'we"] .menu-btn{text-align:center;border-radius:3px;padding:13px 16px;}';
+    css += 'body' + L + 'we"] .hub-title{margin:16px 0 0;}';
+    css += 'body' + L + 'we"] .hub-grid{grid-template-columns:1fr 1fr;gap:12px;max-width:100%;margin:12px 0 0;}';
+    css += 'body' + L + 'we"] .hub-tile{flex-direction:row;justify-content:flex-start;aspect-ratio:auto;min-height:0;padding:11px 16px;border-radius:3px;text-align:left;gap:12px;}';
+    css += 'body' + L + 'we"] .play-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:100%;margin:12px 0 0;}';
+    css += 'body' + L + 'we"] .play-mode{padding:13px 16px;}';
+    css += 'body' + L + 'we"] .pause-title{text-align:center;}';
 
     // ── WEncore: centred stack, narrow duel boxes, reduced size, denser ──
     css += 'body' + L + 'wencore"] .menu-inner{max-width:400px;text-align:center;}';

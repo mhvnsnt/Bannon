@@ -53,7 +53,7 @@ Each layout is one object in the registry:
 }
 ```
 
-### The 7 layouts (v1)
+### The 8 layouts (v1 + WE follow-up)
 
 | Layout | Game | Main/pause menu | Play (mode select) menu | Grounding |
 |---|---|---|---|---|
@@ -61,6 +61,7 @@ Each layout is one object in the registry:
 | `nomercy` | WWF No Mercy (N64, 2000) | Vertical text list, left ~40%, section headers (SINGLE PLAY), text rows only | Vertical text list, title only — no icons, no descriptions | ROM textures + text tables; modes grouped under Single Play / Multi Play / Commissioner headers. |
 | `koc2` | King of Colosseum II (PS2, 2004) | Vertical list left ~40%, metal title plate top, silver help bar bottom, emblem right half | Same + help bar ("Choose a mode") | English-ISO screenshots + kactusken screenshots. |
 | `wm2008` | Wrestling MPire 2008 (PC, 2008) | Centred vertical stack, twin label/value boxes | Centred stack of boxes | Blitz3D source (Menus.bb): DrawOption twin boxes, 800×600 design space, logo top-centre. |
+| `we` | Wrestling Empire (v1.8.0, 2021–2026) | Two-column button grid (2×2 title: Play/Editor/Options/Achievements), logo top-centre | Two-column grid (2×2: Wrestling Career/Booking Career/Training/Exhibition) | WE v1.8.0 decompile (LIPNHOMGGHF.cs screen 1): twin columns at ±200, rows 110–130px, buttons scale 1.5. |
 | `wencore` | Wrestling Encore (PC, 2008) | Centred stack, narrow duel boxes split label/value at centre, reduced size | Centred stack, denser rows | Blitz3D source (Menus.bb): duel boxes split at ±87px (ranger), reduced-size variant. |
 | `hardtime` | Hard Time (PC, 2007) | Sparse list, big gaps, big gap before the exit item | Sparse list, big gaps | Blitz3D source (Menus.bb): sparse 4-item main menu, big gap before EXIT, 53px rows. |
 | `tekken7` | Tekken 7 (2017) | Narrow glass list column left, red/blue side panels | Roster-card grid (96×148 cards) | Measured layout doc (T7-UI-LAYOUT.md): 572×1080 menu column, 96×148 roster cards, P1 red left / P2 blue right panels. |
