@@ -4,6 +4,9 @@ fields, from src/data/model_sources.json (canonical data).
 
 - The 7 entries that already exist (titan, cain_elias, stick_up + 4 Numbered):
   ADD model fields only; every existing field is left untouched.
+  Re-running after model_sources.json changes UPDATES the model fields from
+  the canonical JSON (theory lane 2026-11-19) — they are derived data, not
+  hand-maintained; non-model fields are still never touched.
 - The 27 missing entries (9 canon + 18 candidates): ADD full entries. Their
   stats are DERIVED, not invented, and the derivation is recorded in each
   entry's stats_source field:
@@ -100,13 +103,18 @@ def main():
         path = root + '/' + rel
         roster = json.load(open(path, encoding='utf-8'))
         by_id = {e['id']: e for e in roster}
-        updated, added = [], []
+        updated, added, changed = [], [], []
         for key, c in chars.items():
             rid = key.lower()
             if rid in by_id:
                 e = by_id[rid]
                 for k, v in model_fields(c).items():
-                    assert k not in e or e[k] == v, '%s: %s already set differently' % (rid, k)
+                    # Model fields are DERIVED from model_sources.json
+                    # (canonical); a re-run after the JSON changes updates
+                    # them (theory lane 2026-11-19: Theory gained a rigged
+                    # default). The old assert blocked exactly that.
+                    if k in e and e[k] != v:
+                        changed.append('%s.%s' % (rid, k))
                     e[k] = v
                 if 'group' not in e:
                     e['group'] = c['faction']
@@ -116,8 +124,10 @@ def main():
                 added.append(rid)
         json.dump(roster, open(path, 'w', encoding='utf-8'), indent=2,
                   ensure_ascii=False)
-        print('%s: %d entries (updated %d, added %d)' % (rel, len(roster), len(updated), len(added)))
+        print('%s: %d entries (updated %d, added %d, model-fields changed %d)' % (rel, len(roster), len(updated), len(added), len(changed)))
         print('  added: %s' % ', '.join(added))
+        if changed:
+            print('  model-fields updated from canonical JSON: %s' % ', '.join(changed))
 
 
 if __name__ == '__main__':

@@ -5,9 +5,12 @@ BANNON_v150.src.html (identically, both files, every time).
 Reads src/data/model_sources.json (the canonical multi-source roster data) and
 applies:
   1. CHAR_MODEL_DEFAULTS rows — 9 changed canon defaults + 24 new defaults
-     (3 canon, 17 candidates, 4 Numbered). Theory gets NO default: all four of
-     her imported attires are unrigged statics, and a static default would
-     freeze her in-ring.
+     (3 canon, 17 candidates, 4 Numbered). Theory lane 2026-11-19: Theory now
+     HAS a default — her Attire 1 was CPU-rigged (22-joint Mixamo-style
+     rigid-part rig) — so apply_defaults also inserts a row for any character
+     with a default_model but no row yet (the models lane's insert ran once
+     and skipped on re-run), and drops the stale 'THEORY has no default'
+     comment.
   2. MODEL_LIBRARY rows — all 76 imported models (rigged + statics, statics
      labeled display-only). The charKey on each row is what the model-wiring
      audit accepts as a character registry entry for the new characters.
@@ -260,12 +263,28 @@ def apply_defaults(text, chars, log):
     if MARK in block and 'imported models' in block:
         log.append('defaults: new rows already inserted')
     else:
-        rows = ['\n  // --- imported models (%s) — generated, see tools/models/gen_model_wiring.py ---' % MARK,
-                '  // THEORY has no default: all four imported attires are unrigged statics.']
+        rows = ['\n  // --- imported models (%s) — generated, see tools/models/gen_model_wiring.py ---' % MARK]
+        if not by_key.get('THEORY', {}).get('default_model'):
+            rows.append('  // THEORY has no default: all four imported attires are unrigged statics.')
         for key in new_keys:
             rows.append(default_row(by_key[key]))
         block = _ensure_trailing_comma(block).rstrip('\n') + '\n' + '\n'.join(rows) + '\n'
         log.append('defaults: inserted %d new rows' % len(new_keys))
+    # 1c. (theory lane 2026-11-19) the 1b insert ran once and skips on
+    # re-run, so a character who GAINS a default later (Theory, once her
+    # Attire 1 was rigged) never got a row. Insert rows for any char with a
+    # default_model but no row yet, and drop the stale THEORY comment now
+    # that she has one.
+    stale = "  // THEORY has no default: all four imported attires are unrigged statics.\n"
+    if by_key.get('THEORY', {}).get('default_model') and stale in block:
+        block = block.replace(stale, '')
+        log.append('defaults: removed stale THEORY-no-default comment')
+    missing = [k for k in new_keys
+               if not re.search(r"^[ \t]*%s[ \t]*:" % k, block, re.M)]
+    if missing:
+        rows = [default_row(by_key[k]) for k in missing]
+        block = _ensure_trailing_comma(block).rstrip('\n') + '\n' + '\n'.join(rows) + '\n'
+        log.append('defaults: inserted %d late rows (%s)' % (len(missing), ', '.join(missing)))
     return text[:start] + block + text[end:]
 
 
@@ -274,8 +293,20 @@ def apply_library(text, chars, log):
     end = text.index('\n];', start)
     block = text[start:end]
     if MARK in block:
-        log.append('library: rows already inserted')
-        return text
+        # (theory lane 2026-11-19) the insert ran once and skipped on
+        # re-run, so a model_source added later (Theory's rigged build)
+        # never got a row. Append rows for sources not yet listed.
+        missing = []
+        for c in chars:
+            for m in c['model_sources']:
+                if "'%s'" % m['glb'] not in block:
+                    missing.append(library_row(c, m))
+        if missing:
+            block = _ensure_trailing_comma(block).rstrip('\n') + '\n' + '\n'.join(missing) + '\n'
+            log.append('library: appended %d rows' % len(missing))
+        else:
+            log.append('library: all sources already listed')
+        return text[:start] + block + text[end:]
     rows = ['\n  // --- imported models (%s) — generated, see tools/models/gen_model_wiring.py ---' % MARK,
             '  // Static entries are display-only (they cannot articulate in-ring) and are labeled as such.']
     n = 0
