@@ -78,7 +78,10 @@ NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
              'AUSTIN_THEORY', 'BIG_E', 'CM_PUNK', 'EDGE', 'FINN_BALOR',
              'JOHN_CENA', 'LOGAN_PAUL', 'RANDY_ORTON', 'TEST',
              'AJ_STYLES', 'RIC_FLAIR', 'KARL_ANDERSON',  # wave 3c (2026-11-21)
-             'TITUS_ONEIL']  # wave 3g (2026-11-21)
+             'TITUS_ONEIL',  # wave 3g (2026-11-21)
+             'KEVIN_NASH', 'THE_ROCK', 'CHRIS_JERICHO', 'SCOTT_STEINER',
+             'CACTUS_JACK',
+             'STING']  # wave 3a (2026-11-21)
              # canon characters whose default is an imported model —
              # CHAR_MODEL_DEFAULTS is the engine's only default path,
              # so canon characters need explicit rows here or their
@@ -88,6 +91,13 @@ NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
              # candidate now, so the candidate branch below picks his row
              # up automatically. Leaving him in NEW_CANON would emit his
              # defaults row TWICE.
+             # NOTE: STING was deliberately NOT here at wave-3a time — all
+             # 7 attires were unrigged statics (the WTF .mdl files carry
+             # no skeleton), and a static default would freeze him in-ring
+             # (the THEORY precedent). The auto-rig follow-up has now
+             # rigged all 7 attires with the 175-joint 2K26 universal rig
+             # (Tier-2 universal transfer, Cody Rhodes donor), so he gets
+             # his CHAR_MODEL_DEFAULTS row.
 # Coverage lane: originals with no engine default row yet. BANNON / VIPER /
 # BRUTUS keep their existing defaults (already the right rows); TITAN and
 # CAIN_ELIAS were covered by the models lane.
