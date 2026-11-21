@@ -8,7 +8,7 @@
 // parts across games into a custom version or take a whole model as an attire.
 import data from './model_sources.json';
 
-export type RosterStatus = 'canon' | 'candidate' | 'numbered';
+export type RosterStatus = 'canon' | 'candidate' | 'numbered' | 'original';
 export type ModelStatus = 'rigged' | 'static-needs-rig';
 export type PartSlot =
   | 'head' | 'hair' | 'face' | 'torso' | 'arms' | 'legs'
