@@ -27,6 +27,14 @@
  *   (c) no regression: the lift scenarios still produce the lift_truth outcomes (clean/struggle/botch/crash)
  *   (d) reposition costs exertion and can be resisted (fresh victim + gassed attacker = struggle or hold lost)
  *   (+) delivery under the model: a gassed delivery is slower (longer drive) and weaker (lower forceF) than fresh
+ * Lane B (Phases 2+3) adds:
+ *   (e) strikes cost exertion; a gassed strike is slower + weaker (longer t, lower forceF, lower hpDelta)
+ *   (e) a gassed big swing botches (stall/collapse/crash/dropped) and lands nothing
+ *   (e) a gassed whiffed spinning kick stumbles/slips (maxTeeter > 0.35 or state 'stumble' or crash)
+ *   (f) running drains the tank (MF rises over a 1.2 s game-time run) and gassed running is slower
+ *       (run speed from _exertRunTot: gassed < 0.8x fresh — load-independent, game seconds + metres)
+ *   (f) running moves feel their run-up (runT/runDist/mf0 on the effort) and a gassed running move
+ *       is slower + weaker; the Gore (AKI_SPEAR_P1) under the model, fresh vs gassed
  * Strips: <out>/<scenario>_strip.png (+ the single frames). Numbers: <out>/exertion_truth.json.
  * --remote serves files absent from a sparse checkout via `gh api` at HEAD (same as lift_truth.cjs).
  */
@@ -72,10 +80,21 @@ sweepEq('fatigueStep', (M, i) => { const m = { MA:0.1, MR:0.8, MF:0.1 }; for (le
 sweepEq('botchRelease', (M, i) => { const r = M.botchRelease(i % 3, i % 2 ? 1 : -1, 0.1, 0.8, 0.02, 0.1, 0.5 + (i % 5) / 10, 1.4); return [r.victimVel, r.lifterKnock, r.victimDmg, r.staminaCost]; });
 // the generalized effort sim, scripted: a fresh delivery goes clean at authored speed; a gassed one
 // grinds (struggle) or fails; a fresh instant is clean; a gassed instant struggles or botches.
-function runEffort(mf, stam, TL, dur, balance, secs){
+// Lane B adds strikes + running: TL values below are the in-engine strikeTL/targetLoadFor outputs
+// for the named fixture (str 0.5, equal masses) — the browser gates verify the full path; these sims
+// pin the MODEL's behavior at those loads. opts: { massV, resist01, spin, stallT } — strikes carry
+// no victim mass (massV 0, resist 0); the spin drive is passed exactly as the brick does (recovery
+// only, progress > 0.60 — the model's own 0.55 gate is the second lock).
+function runEffort(mf, stam, TL, dur, balance, secs, opts){
+  opts = opts || {};
   const m = { MA:0, MR:1 - mf, MF:mf }, e = EM.effort();
   const n = Math.round(secs / EM.K.DT);
-  for (let i = 0; i < n; i++){ if (!EM.effortStep(e, m, { TL, massA:100, massV:100, resist01:0.3, dur, balance, severity:1, rateFloor:0.30, stallT:1.0 }, EM.K.DT)) break; if (e.reached) break; }
+  for (let i = 0; i < n; i++){
+    const spin = (e.progress > 0.60) ? (opts.spin || 0) : 0;
+    if (!EM.effortStep(e, m, { TL, massA:100, massV:(opts.massV != null ? opts.massV : 100), resist01:(opts.resist01 != null ? opts.resist01 : 0.3),
+      dur, balance, severity:1, rateFloor:0.30, stallT:(opts.stallT != null ? opts.stallT : 1.0), spin }, EM.K.DT)) break;
+    if (e.reached) break;
+  }
   return { outcome: EM.NAMES[e.outcome], t:+e.t.toFixed(2), progress:+e.progress.toFixed(2), maxL:+e.maxL.toFixed(2), maxTeeter:+e.maxTeeter.toFixed(2), MF:+m.MF.toFixed(3) };
 }
 const simFreshDel = runEffort(0.00, 1.0, 0.55, 0.33, 0.80, 3);
@@ -88,7 +107,48 @@ check('model: gassed delivery struggles (slower)', simGasDel.outcome === 'strugg
 check('model: gassed delivery fails when overloaded', ['stall','collapse','dropped','crash'].indexOf(simGasDelFail.outcome) >= 0, simGasDelFail);
 check('model: fresh instant clean', simFreshInst.outcome === 'clean', simFreshInst);
 check('model: gassed instant struggles or fails', ['struggle','stall','collapse','dropped','crash'].indexOf(simGasInst.outcome) >= 0, simGasInst);
+// Lane B (Phases 2+3): strikes — a fresh jab is clean at authored speed; a gassed jab grinds; a
+// gassed big swing (loaded finisher, TL 0.69 at MF 0.55) stalls in the windup. Running — a fresh
+// spear drives clean; a gassed spear (MF 0.35) grinds at the rate floor; an overloaded one stalls.
+// Whiffs — a fresh spinning kick holds its feet (teeter stays under the crash line); a gassed one
+// loses them (the spin drive beats the shrunken control authority: crash, or a stumble-grade wobble).
+const simFreshStrike = runEffort(0.00, 1.0, 0.34, 0.33, 0.20, 3, { massV:0, resist01:0, stallT:0.6 });
+const simGasStrike = runEffort(0.50, 0.30, 0.42, 0.33, 0.20, 3, { massV:0, resist01:0, stallT:0.6 });
+const simGasBigSwing = runEffort(0.55, 0.30, 0.69, 0.45, 0.45, 3, { massV:0, resist01:0, stallT:0.6 });
+// TUNING (Lane B, 2026-11-20): the first gassed-whiff fixture (MF 0.50, TL 0.51) STALLED in the
+// windup (L 1.05) — the swing never started, so no whiff could happen. A whiff test needs the swing
+// to COMPLETE and the feet to go in recovery: MF 0.40 (L ~0.83, grinds at the rate floor, reaches
+// recovery with shrunken control authority). The first gassed-spear fixture (MF 0.35) COLLAPSED at
+// progress 0.96 — MF creeps up during the long grind until L crosses 1.0 and overT trips the
+// collapse. That is the collapsed-spear behavior working as designed, so it stays as its own check
+// (collapse late, progress > 0.8) and the grind case moves to MF 0.30.
+// DUR CORRECTION (Lane B, 2026-11-20): the whiff sims first used dur 0.45 (the procedural strike
+// dur), but the browser mirrors the CLIP dur (0.792 s) divided by the strike's spd factor —
+// measured 0.969 fresh / 1.114 gassed in batch 2. The longer swing exposes the pendulum to the
+// spin drive ~2.4x longer, so the 0.45 sims UNDER-predicted teeter (fresh 0.24 vs browser 0.467
+// with the tail; the tail itself is now frozen at completion by the brick). Fixtures use the
+// measured mirror values so the preamble predicts the browser.
+const simFreshSpinWhiff = runEffort(0.00, 1.0, 0.41, 0.97, 0.60, 3, { massV:0, resist01:0, stallT:0.6, spin:3.0 });
+// TL CORRECTION (same day): the gassed whiff first used TL 0.50, but the browser's strikeTL for
+// this fixture is ~0.44 (browser maxL 0.744 at available ~0.58; the 0.50 sim peaked at L 0.97 and
+// ground forever at progress 0.82 — the rate dies near L 1 without tripping any failure rung).
+// TL 0.44 reproduces the browser's maxL and completes.
+const simGasSpinWhiff = runEffort(0.40, 0.40, 0.44, 1.11, 0.60, 3, { massV:0, resist01:0, stallT:0.6, spin:3.0 });
+const simFreshRun = runEffort(0.00, 1.0, 0.52, 0.38, 0.70, 3, { resist01:0.21, stallT:0.6 });
+const simGasRun = runEffort(0.30, 0.55, 0.60, 0.38, 0.70, 3, { resist01:0.21, stallT:0.6 });
+const simGasRunCollapse = runEffort(0.35, 0.50, 0.61, 0.38, 0.70, 3, { resist01:0.21, stallT:0.6 });
+const simGasRunFail = runEffort(0.45, 0.40, 0.63, 0.38, 0.70, 3, { resist01:0.21, stallT:0.6 });
+check('model: fresh strike clean + fast', simFreshStrike.outcome === 'clean' && simFreshStrike.t < 0.6, simFreshStrike);
+check('model: gassed strike struggles (slower)', simGasStrike.outcome === 'struggle' && simGasStrike.t > simFreshStrike.t * 1.5, simGasStrike);
+check('model: gassed big swing stalls', ['stall','collapse','dropped','crash'].indexOf(simGasBigSwing.outcome) >= 0, simGasBigSwing);
+check('model: fresh spinning whiff holds its feet', simFreshSpinWhiff.maxTeeter < 0.35 && ['clean','struggle'].indexOf(simFreshSpinWhiff.outcome) >= 0, simFreshSpinWhiff);
+check('model: gassed spinning whiff loses its feet', simGasSpinWhiff.maxTeeter > 0.35, simGasSpinWhiff);
+check('model: fresh spear clean + fast', simFreshRun.outcome === 'clean' && simFreshRun.t < 0.6, simFreshRun);
+check('model: gassed spear grinds (slower)', simGasRun.outcome === 'struggle' && simGasRun.t > simFreshRun.t * 1.5, simGasRun);
+check('model: gassed spear collapses late (drive dies at the last inch)', simGasRunCollapse.outcome === 'collapse' && simGasRunCollapse.progress > 0.8, simGasRunCollapse);
+check('model: gassed spear fails when overloaded', ['stall','collapse','dropped','crash'].indexOf(simGasRunFail.outcome) >= 0, simGasRunFail);
 if (!preamble.ok){ console.log('[exertion_truth:node] PREAMBLE FAILED — not running the browser gates'); process.exit(1); }
+if (has('preamble-only')){ console.log('[exertion_truth:node] PREAMBLE OK (' + preamble.checks.length + ' checks) — --preamble-only, skipping browser gates'); process.exit(0); }
 
 // ============ PART 2: BROWSER GATES ============
 const MIME = { '.html':'text/html','.js':'text/javascript','.json':'application/json','.glb':'model/gltf-binary',
@@ -147,6 +207,14 @@ const EVERY = parseInt(arg('every', '60'), 10);
 // drive: lift (G, W+J, then J to deliver) | instant (G, then execGrappleMove Stunner) | reposition (lift to carry, then execGrappleMove to a different carry)
 const STUNNER = { name:'Core Stunner', pos:'STUNNER', mode:'front', from:'STANDING_FRONT', style:['striker'], deliver:'drop', power:86 };
 const POWERBOMB_FIN = { name:"Executioner's Drop", pos:'CROSS_POWERBOMB', mode:'front', from:'STANDING_FRONT', style:['powerhouse'], deliver:'slam', power:92 };
+// Lane B (Phases 2+3): strike/running moves. BIG_SWING is the gassed-botch fixture (loaded overhand,
+// TL 0.69 at MF 0.55 -> L 1.53 -> stall in the windup, per the preamble sim). SPIN_KICK is the whiff
+// fixture (spinning heel kick, spin 3.0, balance 0.60 — the gassed whiff wobbles to maxTeeter ~0.45
+// and stumbles; the fresh one holds at ~0.24). GORE is the coordinator's verified-move test case:
+// the AKI Spear/Gore clip (AKI_SPEAR_P1, kind 'strike'), thrown via startAttack while running.
+const BIG_SWING = { name:'Overhand Bomb', cat:'STRIKE', limb:'RIGHT CROSS', traj:'OVERHAND', height:'HIGH', power:92, speed:70, _loaded:true };
+const SPIN_KICK = { name:'Spinning Heel Kick', cat:'STRIKE', limb:'RIGHT KICK', traj:'SPINNING', height:'HIGH', power:85, speed:75 };
+const GORE_MOVE = { name:'GORE', cat:'STRIKE', limb:'BODY', traj:'drive', height:'low', power:80, speed:80, from:'RUNNING' };
 const SCEN = {
   lift_clean:    { mA:110, mV: 80, stam:1.0, mf:0.00, vPoise:30, vStam:1.0, drive:'lift', expectLift:'clean' },
   lift_struggle: { mA:100, mV:115, stam:1.0, mf:0.00, vPoise:30, vStam:1.0, drive:'lift', expectLift:'struggle' },
@@ -179,6 +247,27 @@ const SCEN = {
   // and the reposition is then contested. Expected: lift struggle (L ~0.9, teeter ~0.5), degraded
   // carry, reposition struggles or fails.
   reposition_resisted: { mA:100, mV:100, stam:0.65, mf:0.10, vPoise:60, vStam:1.0, drive:'reposition', move:POWERBOMB_FIN },
+  // Lane B (Phases 2+3). strike = real key (K cross) at lockup range; strike_direct = startAttack
+  // with a constructed move (the AI's entry point, same precedent as execGrappleMove for grapples);
+  // run = hold D toward the victim for runSecs of GAME time (runT from _exertRunTot); runmove =
+  // hold D until running + runCharge > 0.55, then real-key J (v93 intercept -> Running Clothesline);
+  // gore = run-up, then direct startAttack(GORE) while running (Brick 54 clears the intercept for
+  // direct calls, so the Gore plays as authored; the running profile still engages — see isRunningMove).
+  // Fixture notes: strike_gassed at MF 0.50 (L ~0.92 on the cross -> grind at the rate floor);
+  // strike_botch at MF 0.55 (L 1.53 -> stall); strike_whiff at MF 0.40 (L ~0.83 -> completes the
+  // swing, wobbles in recovery); runmove/gore gassed at MF 0.30 (L ~0.86 -> grind, not stall —
+  // MF 0.35 collapses the drive at progress 0.96, per the preamble sim).
+  strike_fresh:  { mA:100, mV:100, stam:1.0, mf:0.00, vPoise:30, vStam:1.0, drive:'strike', key:'k', every:40 },
+  strike_gassed: { mA:100, mV:100, stam:0.30, mf:0.50, vPoise:30, vStam:1.0, drive:'strike', key:'k', every:40 },
+  strike_botch:  { mA:100, mV:100, stam:0.30, mf:0.55, vPoise:30, vStam:1.0, drive:'strike_direct', move:BIG_SWING, every:40 },
+  strike_whiff_fresh: { mA:100, mV:100, stam:1.0, mf:0.00, vPoise:30, vStam:1.0, drive:'strike_direct', move:SPIN_KICK, vx:2.5, every:40 },
+  strike_whiff:  { mA:100, mV:100, stam:0.40, mf:0.40, vPoise:30, vStam:1.0, drive:'strike_direct', move:SPIN_KICK, vx:2.5, every:40 },
+  run_drain:     { mA:100, mV:100, stam:1.0, mf:0.00, vPoise:30, vStam:1.0, drive:'run', runSecs:1.2, ax:-2.2, vx:2.2, every:40 },
+  run_gassed:    { mA:100, mV:100, stam:0.50, mf:0.50, vPoise:30, vStam:1.0, drive:'run', runSecs:1.0, ax:-2.2, vx:2.2, every:40 },
+  runmove_fresh: { mA:100, mV:100, stam:1.0, mf:0.00, vPoise:30, vStam:1.0, drive:'runmove', ax:-2.2, every:40 },
+  runmove_gassed:{ mA:100, mV:100, stam:0.55, mf:0.30, vPoise:30, vStam:1.0, drive:'runmove', ax:-2.2, every:40 },
+  gore_fresh:    { mA:100, mV:100, stam:1.0, mf:0.00, vPoise:30, vStam:1.0, drive:'gore', ax:-2.2, every:40 },
+  gore_gassed:   { mA:100, mV:100, stam:0.55, mf:0.30, vPoise:30, vStam:1.0, drive:'gore', ax:-2.2, every:40 },
 };
 const ONLY = (arg('only', Object.keys(SCEN).join(','))).split(',');
 const Gx = (page, expr) => page.evaluate(e => { try{ return new Function('return (' + e + ')')(); }catch(err){ return { __err:String(err).slice(0,160) }; } }, expr).catch(e => ({ __err:String(e).slice(0,160) }));
@@ -268,7 +357,7 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
   const consoleExert = []; page.on('console', m => { const t = m.text(); if (/EXERT|LIFTPHYS|BOTCH|exert/i.test(t)) consoleExert.push(t.slice(0,200)); });
   const report = { when:new Date().toISOString(), head:HEAD, preamble, scenarios:{}, gates:{}, errors };
   const waitFor = async (pred, ms) => { const end = Date.now() + ms; while (Date.now() < end){ try{ if (await pred()) return true; }catch(e){} await sleep(250); } return false; };
-  const readState = () => Gx(page, '(function(){var a=fighters[0],v=fighters[1],L=window.BANNON_LIFTPHYS,E=window.BANNON_EXERT,s=a._liftSim,e=a._exertEffort;return {gs:a.grappleStage,g:!!a.grappling,state:a.state,rag:!!a.ragdoll,vrag:!!v.ragdoll,stam:Math.round(a.stamina),hp:Math.round(a.hp||0),vhp:Math.round(v.hp||0),mf:E?+E.state(a).MF:0,sim:s?{h:+s.h.toFixed(3),L:+s.L.toFixed(3),teeter:+s.teeter.toFixed(3),reached:!!s.reached}:null,eff:e?{kind:e.kind,progress:+e.progress.toFixed(3),L:+e.L.toFixed(3),teeter:+e.teeter.toFixed(3),outcome:E.model.NAMES[e.outcome]}:null,nlog:L.log.length,nelog:E?E.log.length:0,nrep:E?E.reps.length:0}})()');
+  const readState = () => Gx(page, '(function(){var a=fighters[0],v=fighters[1],L=window.BANNON_LIFTPHYS,E=window.BANNON_EXERT,s=a._liftSim,e=a._exertEffort,st=E?E.state(a):null;return {gs:a.grappleStage,g:!!a.grappling,state:a.state,rag:!!a.ragdoll,vrag:!!v.ragdoll,stam:Math.round(a.stamina),hp:Math.round(a.hp||0),vhp:Math.round(v.hp||0),mf:st?st.MF:0,running:!!a.running,runCharge:+(a.runCharge||0).toFixed(2),x:+a.x.toFixed(2),vx:+v.x.toFixed(2),clip:a.attackData?(a.attackData.clip||null):null,runT:st&&st.run?st.run.t:null,runDist:st&&st.run?st.run.dist:null,runSpd:st&&st.run?st.run.speed:null,sim:s?{h:+s.h.toFixed(3),L:+s.L.toFixed(3),teeter:+s.teeter.toFixed(3),reached:!!s.reached}:null,eff:e?{kind:e.kind,progress:+e.progress.toFixed(3),L:+e.L.toFixed(3),teeter:+e.teeter.toFixed(3),outcome:E.model.NAMES[e.outcome]}:null,nlog:L.log.length,nelog:E?E.log.length:0,nrep:E?E.reps.length:0}})()');
   // Robust key drive under load: the game's frames can be seconds apart (starved rAF), so a 60 ms
   // tap can fall entirely between frames and never be seen. Hold the key for ~1.5 s and retry until
   // the expected state appears. (Observed 2026-11-20: a 60 ms W+J hoist was missed outright —
@@ -402,6 +491,12 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
           a.grabTarget = v.grabTarget = null; a.grabbedBy = v.grabbedBy = null; a._liftSim = v._liftSim = null;
           a._exertEffort = v._exertEffort = null; a._exertReposition = v._exertReposition = null; a._exertMove = v._exertMove = null;
           a._carryQuality = v._carryQuality = null; a._lastLiftOutcome = v._lastLiftOutcome = null;
+          // Lane B: position overrides (run scenarios need open ring; whiff scenarios need the
+          // victim out of reach) + run-totals reset (the run-up is per-scenario, not per-match).
+          if (S.ax != null){ a.x = S.ax; a.z = 0; }
+          if (S.vx != null){ v.x = S.vx; v.z = 0; }
+          a._exertRunTot = v._exertRunTot = null; a._exertRunPX = v._exertRunPX = null; a._exertRunPZ = v._exertRunPZ = null;
+          a._exertRunStumbleAt = v._exertRunStumbleAt = null;
         }catch(e){}
         a.strikeMass = function(){ return S.mA/88; }; v.strikeMass = function(){ return S.mV/88; };
         const LP = window.BANNON_LIFTPHYS, EX = window.BANNON_EXERT;
@@ -414,12 +509,14 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
           stam:Math.round(a.stamina), MF:LP.body.exertOf(a).MF, vhp:Math.round(v.hp||0), n0:LP.log.length, ne0:EX?EX.log.length:0, nr0:EX?EX.reps.length:0, npl0:window.__probeLog?window.__probeLog.length:0 };
       }, [S]);
       await sleep(1500);
-      // lockup with a real key
+      // lockup with a real key — grapple drives only. Strike/run drives start from open space.
       let lock = null;
-      for (let tries = 0; tries < 3 && !(lock && lock.g && lock.gs === 1); tries++){
-        await holdTap('g', 500);
-        const end = Date.now() + 6000;
-        while (Date.now() < end){ lock = await Gx(page, '({gs:fighters[0].grappleStage, g:!!fighters[0].grappling, st:fighters[0].state, t:+fighters[0].stateTime.toFixed(2)})'); if (lock && lock.g && lock.gs === 1 && lock.t > 0.25) break; await sleep(200); }
+      if (S.drive === 'lift' || S.drive === 'instant' || S.drive === 'reposition'){
+        for (let tries = 0; tries < 3 && !(lock && lock.g && lock.gs === 1); tries++){
+          await holdTap('g', 500);
+          const end = Date.now() + 6000;
+          while (Date.now() < end){ lock = await Gx(page, '({gs:fighters[0].grappleStage, g:!!fighters[0].grappling, st:fighters[0].state, t:+fighters[0].stateTime.toFixed(2)})'); if (lock && lock.g && lock.gs === 1 && lock.t > 0.25) break; await sleep(200); }
+        }
       }
       const hpBefore = await Gx(page, 'Math.round(fighters[1].hp||0)');
       const frames = [], series = [];
@@ -454,7 +551,70 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
           await sleep(NO_SHOTS ? 2000 : every);
         }
       };
-      if (S.drive === 'instant'){
+      // Lane B drives. The tail pattern (3 samples past the effort's end) is the lift capture's:
+      // a whiff-stumble fires in the same update frame as the effort's end, and the capture must
+      // still be sampling to see state 'stumble'. Budgets are 600 s — a gassed strike grinds for
+      // ~1.1 s of game time and the game can run as slow as ~0.2% under load (same as instant_gassed).
+      const tailDone = (st, k) => {
+        if (st.nelog > fx.ne0 && !st.eff){
+          if (series.__tail == null) series.__tail = k + 3;
+          return k >= series.__tail;
+        }
+        return false;
+      };
+      if (S.drive === 'strike'){
+        await holdTap(S.key || 'k', 1200);
+        await capture(200, tailDone, 600000);
+        await sleep(800);
+      } else if (S.drive === 'strike_direct'){
+        const fired = await page.evaluate((mv) => { try{ const f = new Function('return fighters')()[0]; return f.startAttack(mv); }catch(e){ return String(e).slice(0,160); } }, S.move);
+        report.scenarios[id] = Object.assign(report.scenarios[id] || {}, { fired });
+        await capture(200, tailDone, 600000);
+        await sleep(800);
+      } else if (S.drive === 'run'){
+        // hold D toward the victim; the capture ends when runT (GAME seconds of running, from
+        // _exertRunTot) reaches the target — wall time is load-dependent, game time is not.
+        await key(page, 'd', true);
+        try{ await capture(400, (st) => st.runT != null && st.runT >= (S.runSecs || 1.2), 600000); }
+        finally { await key(page, 'd', false); }
+        await sleep(800);
+      } else if (S.drive === 'runmove'){
+        // hold D until a genuine sprint (running + runCharge > 0.55 — the Brick 54 intent gate)
+        // AND in range (|x - vx| < 1.1), then real-key J: the v93 intercept swaps in the running
+        // move. Keep D held through the tap — playerAttack reads the run state at press time.
+        // The range condition is what makes the run-up REAL: at the default ±0.42 fixture the
+        // attacker was already in range after 0.13 s (runT 0.13, mf0 0.002 — batch 5). The ax -2.2
+        // fixture does NOT stick — the homeSpot drag pulls the attacker back to ~-1.54 before the
+        // run starts (batch 5b series: first attack sample x -1.05 after runDist 0.49) — so the
+        // range is what sets the run-up length: < 1.1 from -1.54 is ~0.86 m / ~0.32 s (mf0 ~0.005),
+        // and from -2.2 (if the drag ever doesn't fire) it is longer, never shorter.
+        await key(page, 'd', true);
+        try{
+          const okRun = await waitFor(async () => { const s = await readState(); return !!(s && !s.__err && s.running && (s.runCharge||0) > 0.55 && Math.abs(s.x - s.vx) < 1.1); }, 300000);
+          report.scenarios[id] = Object.assign(report.scenarios[id] || {}, { runReady: okRun });
+          await holdTap('j', 1200);
+        } finally { await key(page, 'd', false); }
+        await capture(200, tailDone, 600000);
+        await sleep(800);
+      } else if (S.drive === 'gore'){
+        // run-up, then direct startAttack(GORE) while running. Brick 54 clears the v93 intercept
+        // for direct calls (no _runAttackIntent), so the Gore plays as authored with its AKI clip;
+        // isRunningMove still sees f.running at engage and takes the running profile. The wait is
+        // for a REAL run-up (runT >= 0.3 s of game time, in range) — the first version waited only
+        // for `running`, which is true on the first running frame, so _exertRunTot was null at
+        // engage and the Gore carried no run-up at all (batch 5: runT/runDist null, mf0 0).
+        // Range is < 1.1, not 1.5: the gassed Gore fired at dist 1.37 in batch 5b and WHIFFED
+        // (hpDelta 0 — the lunge doesn't cover it), while the fresh one fired at 1.02 and hit.
+        await key(page, 'd', true);
+        try{
+          const okRun = await waitFor(async () => { const s = await readState(); return !!(s && !s.__err && s.running && (s.runT||0) >= 0.3 && Math.abs(s.x - s.vx) < 1.1); }, 300000);
+          report.scenarios[id] = Object.assign(report.scenarios[id] || {}, { runReady: okRun });
+          const fired = await page.evaluate((mv) => { try{ const f = new Function('return fighters')()[0]; return f.startAttack(mv); }catch(e){ return String(e).slice(0,160); } }, GORE_MOVE);
+          report.scenarios[id] = Object.assign(report.scenarios[id] || {}, { fired });
+        } finally { await key(page, 'd', false); }
+        await capture(200, tailDone, 600000);
+        await sleep(800);
+      } else if (S.drive === 'instant'){
         await page.evaluate((mv) => { try{ return window.execGrappleMove(new Function('return fighters')()[0], mv, 'spike'); }catch(e){ return String(e).slice(0,160); } }, S.move);
         // 600 s: a gassed instant grinds (rate floor 0.30 -> ~1.1 s of game time to resolve, or a
         // 1.0 s overT stall) and the game can run as slow as ~0.2% under load — batch 2's
@@ -555,6 +715,44 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
     g.d_reposition_costs = { pass: !!(r1 && (r1.mf1 - r1.mf0) > 0.003), detail: r1 ? { mf0:r1.mf0, mf1:r1.mf1, dMF:+(r1.mf1-r1.mf0).toFixed(4), outcome:r1.outcome } : null };
     g.d_reposition_resisted = { pass: !!(r2 && (r2.outcome === 'struggle' || botched.indexOf(r2.outcome) >= 0 || r2.outcome === 'lost')),
       detail: r2 ? { outcome:r2.outcome, maxL:r2.maxL, maxTeeter:r2.maxTeeter, carryQ:r2.carryQ } : null };
+    // ---- Lane B (Phases 2+3) ----
+    const sF = effortOf('strike_fresh', 'strike')[0], sG = effortOf('strike_gassed', 'strike')[0];
+    g.e_strike_costs = { pass: !!(sF && (sF.mf1 - sF.mf0) > 0.003), detail: sF ? { mf0:sF.mf0, mf1:sF.mf1, dMF:+(sF.mf1-sF.mf0).toFixed(4), move:sF.move } : null };
+    g.e_strike_gassed_slower_weaker = { pass: !!(sF && sG && sG.t > sF.t * 1.15 && sG.forceF < sF.forceF &&
+        sc.strike_gassed.hpDelta != null && sc.strike_fresh.hpDelta != null && sc.strike_gassed.hpDelta < sc.strike_fresh.hpDelta),
+      detail: { fresh: sF ? { t:sF.t, forceF:sF.forceF, outcome:sF.outcome, hpDelta:sc.strike_fresh.hpDelta } : null,
+                gassed: sG ? { t:sG.t, forceF:sG.forceF, outcome:sG.outcome, hpDelta:sc.strike_gassed.hpDelta } : null } };
+    const sB = effortOf('strike_botch', 'strike')[0];
+    g.e_strike_botch = { pass: !!(sB && botched.indexOf(sB.outcome) >= 0 && (sc.strike_botch.hpDelta == null || sc.strike_botch.hpDelta < 10)),
+      detail: sB ? { outcome:sB.outcome, maxL:sB.maxL, t:sB.t, progress:sB.progress, hpDelta:sc.strike_botch.hpDelta } : null };
+    const wF = effortOf('strike_whiff_fresh', 'strike')[0], wG = effortOf('strike_whiff', 'strike')[0];
+    const wGStumble = !!(sc.strike_whiff && sc.strike_whiff.series && sc.strike_whiff.series.some(x => x.state === 'stumble'));
+    const wFStumble = !!(sc.strike_whiff_fresh && sc.strike_whiff_fresh.series && sc.strike_whiff_fresh.series.some(x => x.state === 'stumble'));
+    g.e_whiff_stumble = { pass: !!(wG && (wG.outcome === 'crash' || wG.maxTeeter > 0.35 || wGStumble)),
+      detail: { fresh: wF ? { outcome:wF.outcome, maxTeeter:wF.maxTeeter, stumble:wFStumble } : null,
+                gassed: wG ? { outcome:wG.outcome, maxTeeter:wG.maxTeeter, stumble:wGStumble } : null } };
+    const rdSer = (sc.run_drain && sc.run_drain.series ? sc.run_drain.series.filter(x => x.mf != null) : []);
+    const rdMF0 = rdSer.length ? rdSer[0].mf : null, rdMF1 = rdSer.length ? rdSer[rdSer.length-1].mf : null;
+    const rdSpd = rdSer.length ? rdSer[rdSer.length-1].runSpd : null;
+    const rgSer = (sc.run_gassed && sc.run_gassed.series ? sc.run_gassed.series.filter(x => x.runSpd != null) : []);
+    const rgSpd = rgSer.length ? rgSer[rgSer.length-1].runSpd : null;
+    g.f_run_drains = { pass: !!(rdMF0 != null && rdMF1 != null && (rdMF1 - rdMF0) > 0.01),
+      detail: { mf0:rdMF0, mf1:rdMF1, dMF:(rdMF0 != null && rdMF1 != null) ? +(rdMF1-rdMF0).toFixed(4) : null,
+                runT:rdSer.length ? rdSer[rdSer.length-1].runT : null, runDist:rdSer.length ? rdSer[rdSer.length-1].runDist : null } };
+    g.f_run_slows = { pass: !!(rdSpd && rgSpd && rgSpd < rdSpd * 0.8),
+      detail: { freshSpd:rdSpd, gassedSpd:rgSpd, ratio:(rdSpd && rgSpd) ? +(rgSpd/rdSpd).toFixed(3) : null } };
+    const rmF = effortOf('runmove_fresh', 'running')[0], rmG = effortOf('runmove_gassed', 'running')[0];
+    g.f_runup_costs = { pass: !!(rmF && rmF.runT != null && rmF.runT > 0.1 && rmF.runDist > 0.1 && rmF.mf0 > 0.003),
+      detail: rmF ? { move:rmF.move, runT:rmF.runT, runDist:rmF.runDist, mf0:rmF.mf0 } : null };
+    g.f_runmove_gassed = { pass: !!(rmF && rmG && rmG.t > rmF.t * 1.15 && rmG.forceF < rmF.forceF),
+      detail: { fresh: rmF ? { move:rmF.move, t:rmF.t, forceF:rmF.forceF, outcome:rmF.outcome, hpDelta:sc.runmove_fresh.hpDelta } : null,
+                gassed: rmG ? { move:rmG.move, t:rmG.t, forceF:rmG.forceF, outcome:rmG.outcome, hpDelta:sc.runmove_gassed.hpDelta } : null } };
+    const goF = effortOf('gore_fresh', 'running')[0], goG = effortOf('gore_gassed', 'running')[0];
+    const goClip = sc.gore_fresh && sc.gore_fresh.series ? sc.gore_fresh.series.map(x => x.clip).filter(Boolean)[0] : null;
+    g.f_gore = { pass: !!(goF && goG && goF.move === 'GORE' && goF.runT != null && goF.runT > 0.1 && goG.t > goF.t * 1.15 && goG.forceF < goF.forceF),
+      detail: { clip:goClip || null,
+                fresh: goF ? { t:goF.t, forceF:goF.forceF, outcome:goF.outcome, hpDelta:sc.gore_fresh.hpDelta, runT:goF.runT } : null,
+                gassed: goG ? { t:goG.t, forceF:goG.forceF, outcome:goG.outcome, hpDelta:sc.gore_gassed.hpDelta, runT:goG.runT } : null } };
     report.gatesPass = Object.keys(g).every(k => g[k].pass);
     for (const k of Object.keys(g)) console.log('[exertion_truth:gate]', g[k].pass ? 'PASS' : 'FAIL', k, JSON.stringify(g[k].detail || g[k].got || '').slice(0, 300));
   }catch(e){ report.fatal = String(e && e.message || e); }

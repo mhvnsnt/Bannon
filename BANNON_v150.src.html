@@ -13629,6 +13629,17 @@ function readPlayerInput(dt){
   // with live input doing nothing — the exact "press stick/buttons, nothing moves for a long time" bug.
   // Cap each transient generously and hand control back. PLAYER ONLY (fighters[0]); the AI is never touched.
   if (p.state==='idle'||p.state==='walk'||p.state==='block'){ p._stuckT=0; }
+  else if (p.state==='attack' && p._exertEffort && (p._exertEffort.kind==='strike' || p._exertEffort.kind==='running') && !p._exertEffort.reached){
+    // BANNON_EXERT (Lane B): a live strike/running effort is PROGRESSING, not stuck — a gassed big
+    // swing legitimately takes 1.5-2 s at the Hill rate, past the 1.0 s attack cap below. The
+    // effort's own ladder (stall/collapse/crash/completion) always resolves it, so the watchdog
+    // must not yank the attack out from under it: that ended every gassed kick 'interrupted' at
+    // progress ~0.48 (probe 2026-11-20: 19 frames, stateTime 0.836, _stuckT tripped on the real
+    // clock at 1.0 s = 0.85 s of game time, endAttack never called). Once the effort resolves
+    // (reached, or botched and cleared) the cap applies again, so a genuinely frozen attack —
+    // including a haymaker lingering at p=1 with its effort done — is still freed.
+    p._stuckT=0;
+  }
   else {
     p._stuckT=(p._stuckT||0)+dt;
     const _cap=(p.state==='stun'||p.state==='stumble')?1.8:(p.state==='attack')?1.0:1.25;
@@ -66290,6 +66301,10 @@ var EXERT_MODEL = (function(){
   //   rateFloor 0..1: a throw that CAN generate the force always goes over (slowly) — the floor caps
   //             the grind so a move never hangs. 0 = the lift's exact behavior (no floor).
   //   stallT    seconds over-load at low progress before the effort stalls (lift: 1.5).
+  //   spin      single-body over-rotation drive (strikes, Lane B): the angular momentum of a big
+  //             swing, active only in recovery (progress > 0.55) and only on a whiff (the caller
+  //             passes 0 once the strike connects — contact grounds the fighter). 0 = no spin drive
+  //             (every grapple call).
   function effortStep(e, m, inp, dt){
     if (failed(e)) return false;
     e.t += dt;
@@ -66314,6 +66329,16 @@ var EXERT_MODEL = (function(){
     var t = e.t;
     var dth = A*(Math.sin(2.3*t) + 0.6*Math.sin(3.7*t+1.1) + 0.3*Math.sin(6.1*t+2.3))/1.9;
     var dph = A*0.8*(Math.sin(1.7*t+0.4) + 0.5*Math.sin(4.3*t+2.0))/1.5;
+    // single-body over-rotation (Lane B, strikes): the angular momentum of a big swing. Only in
+    // recovery (progress > 0.55) — the swing is committed; the feet are lost AFTER the miss. The PD
+    // controller's authority (spare, which shrinks as L rises) decides whether the fighter holds it:
+    // fresh holds, gassed loses his feet. spin = 0 (every grapple call) leaves this a no-op.
+    var spin = inp.spin || 0;
+    if (spin > 0 && e.progress > 0.55){
+      var As = ths*spin*bal;
+      dth += As*(Math.sin(2.3*t+0.7) + 0.5*Math.sin(5.1*t))/1.5;
+      dph += As*0.7*(Math.sin(1.9*t+1.3) + 0.5*Math.sin(4.7*t+0.5))/1.5;
+    }
     var u = cl(K.KP*e.th + K.KD*e.thd/w0, -ths*spare, ths*spare);
     e.thd += w0sq*(e.th - u + dth)*dt; e.th += e.thd*dt;
     var v = cl(K.KP*e.ph + K.KD*e.phd/w0, -phs*spare, phs*spare);
@@ -66371,6 +66396,7 @@ var EXERT_MODEL = (function(){
   }
   var EX = window.BANNON_EXERT = { enabled:true, model:MODEL, severity:1.0, log:[], reps:[],
     stats:{ efforts:0, clean:0, struggle:0, botched:0, dropped:0, collapse:0, crash:0, stall:0, interrupted:0,
+            runSeconds:0, runDist:0, runStumbles:0,
             byKind:{}, byFamily:{ grapple:{ efforts:0, clean:0, struggle:0, botched:0 } } } };
 
   // ---- effort profiles: per-family table + catalog fields (Phase 0) ----------------------------------
@@ -66378,18 +66404,22 @@ var EXERT_MODEL = (function(){
   // dur     = authored duration the Hill rate stretches (null = computed at engage from the move)
   // balance = how much the PD pendulum matters (0 = planted, 1 = full lift pendulum)
   // resist  = how much the victim's resistance couples in (0 = none, 1 = full)
-  // Only the grapple kinds have hooks in this brick. The other families are DECLARED here as Phase 0
-  // data for later lanes (B: strikes/running, C: dives, D: ground/subs/pins, E: taunts) — declaring a
-  // profile wires nothing; each lane adds its own hooks. Taunt load is negative = rest (Mars default,
-  // plan Q1; DI-24: both floppy-family games treat the taunt/comeback beat as recovery).
+  // Grapple + strike + running kinds have hooks in this brick (Lanes A+B). The other families are
+  // DECLARED here as Phase 0 data for later lanes (C: dives, D: ground/subs/pins, E: taunts) —
+  // declaring a profile wires nothing; each lane adds its own hooks. Taunt load is negative = rest
+  // (Mars default, plan Q1; DI-24: both floppy-family games treat the taunt/comeback beat as recovery).
+  // Strike/running loads are multipliers on targetLoad (see strikeTL / targetLoadFor): strike 0.55
+  // and running 0.65 are the Lane B retunes of the declared 0.45/0.80 — at the declared values a
+  // fresh spear sat at L ~0.94 (nearly stalled) while a gassed jab never slowed. The Node preamble
+  // sims pin the tuned behavior (fresh heavy at rate 1, gassed jab ~2.4x slower, gassed big swing stalls).
   var FAMILY = {
     grapple_lift:       { load:1.00, dur:0.70, balance:1.00, resist:1.00 },   // the lift itself — LIFTPHYS owns it; profile recorded for the report
     grapple_tieup:      { load:0.15, dur:0.55, balance:0.15, resist:0.50 },   // cost-only (see stepEffort)
     grapple_reposition: { load:0.85, dur:0.42, balance:0.60, resist:1.00 },   // rides the lift sim (see checkReposition)
     grapple_delivery:   { load:1.00, dur:null, balance:0.80, resist:0.90 },   // dur = throw drive window (actDur/2)
     grapple_instant:    { load:0.70, dur:null, balance:0.35, resist:0.60 },   // dur = snap + drive; bulldog-family gets +balance from `from`
-    strike:             { load:0.45, dur:0.30, balance:0.20, resist:0.00 },   // DECLARED, NOT WIRED (Lane B)
-    running:            { load:0.80, dur:0.60, balance:0.70, resist:0.70 },   // DECLARED, NOT WIRED (Lane B)
+    strike:             { load:0.55, dur:0.30, balance:0.20, resist:0.00 },   // WIRED (Lane B, Phase 2): TL = targetLoad(self) x load
+    running:            { load:0.65, dur:0.60, balance:0.70, resist:0.70 },   // WIRED (Lane B, Phase 3): TL = targetLoad(lift) x load
     dive:               { load:0.75, dur:0.90, balance:1.00, resist:0.00 },   // DECLARED, NOT WIRED (Lane C)
     ground:             { load:0.60, dur:1.00, balance:0.50, resist:0.80 },   // DECLARED, NOT WIRED (Lane D)
     submission:         { load:0.65, dur:2.00, balance:0.30, resist:1.00 },   // DECLARED, NOT WIRED (Lane D)
@@ -66444,10 +66474,176 @@ var EXERT_MODEL = (function(){
     return aw/2;
   }
 
+  // ---- strikes + running (Lane B, Phases 2+3) -------------------------------------------------------------------
+  // A strike taxes the attacker's OWN body: the lift's targetLoad with a SELF strength ratio (no victim
+  // mass, no victim resistance) times the strike profile load. A loaded power shot costs more (x1.3).
+  // Combos need no explicit multiplier: each strike in a chain raises MF, which raises the next
+  // strike's L through the same available(m) divisor — fast start, fading finish, from the model.
+  function strikeTL(f, mv, e){
+    var sr = 0.55 + 0.9*strengthOf(f);
+    var TL = MODEL.targetLoad(sr, stam01(f), 0) * e.profile.load;
+    if (mv && mv._loaded) TL *= 1.3;
+    return TL;
+  }
+  // the strike's authored duration, mirrored from poseAttack: a bound clip plays at its own rate
+  // (0.34..1.5 s clamp); a procedural strike runs ~0.45 s at spd 1. Divided by the strike's own spd
+  // factor so a FRESH strike plays at authored speed (the Hill rate stretches from there).
+  function strikeDur(f, mv){
+    var base = 0.45;
+    try{
+      var c = (mv && mv.clip && typeof window.__studioClip==='function') ? window.__studioClip(mv.clip) : null;
+      if (window.CLIP_RATE!==false && c && c.dur>0.05){
+        var lo = (window.CLIP_MIN_DUR!=null?window.CLIP_MIN_DUR:0.34), hi = (window.CLIP_MAX_DUR!=null?window.CLIP_MAX_DUR:1.50);
+        base = Math.max(lo, Math.min(hi, c.dur));
+      }
+    }catch(_){}
+    var stamF = 0.35 + 0.65*Math.min(1.0, ((f.atkStamina!=null?f.atkStamina:f.stamina)||0)/(f.maxStamina||100));
+    var vary = (f.atkVary && f.atkVary.spd) || 1;
+    var spd = (0.5 + ((mv&&mv.speed)||70)/100*1.6) * stamF * ((mv&&mv._loaded)?0.78:1) * vary;
+    if (!(spd>0.2)) spd = 1;
+    return cl(base/spd, 0.15, 2.0);
+  }
+  // over-rotation drive for a whiffed big swing (feeds the effortStep `spin` input): a spinning kick
+  // carries far more angular momentum than a jab. 0 = no spin drive (planted strikes never over-rotate).
+  // TUNING (Lane B, 2026-11-20): the first values (SPINNING 0.9) barely moved the pendulum — fresh and
+  // gassed teetered identically (0.07 vs 0.08) because the drive never saturated EITHER controller.
+  // The fresh/gassed difference lives in the clamp (authority ths x 1.0 fresh vs ths x 0.35 gassed),
+  // so the drive must push the pendulum past the gassed clamp but not the fresh one: ~3x the first
+  // values. The Node preamble sims pin the split (fresh holds < 0.35, gassed loses its feet).
+  function spinFor(mv){
+    var traj = String((mv&&mv.traj)||'').toUpperCase();
+    if (traj==='SPINNING') return 3.0;
+    if (traj==='FLYING' || traj==='JUMPING') return 2.4;
+    if (traj==='OVERHAND') return 2.2;
+    if (traj==='HOOK') return 1.2;
+    if ((mv&&mv.power||0) > 70) return 0.6;
+    return 0;
+  }
+  // a strike is a RUNNING move when the dispatch swapped it (run_* id), when the catalog says so
+  // (from RUNNING), or when the fighter was running at engage — a strike thrown at a run is a running
+  // move even when the dispatch didn't swap it (direct startAttack: the AI's path, and the Gore's).
+  function isRunningMove(f, mv){
+    if (!mv) return false;
+    if (mv.id && String(mv.id).indexOf('run_')===0) return true;
+    if (String(mv.from||'').toUpperCase().indexOf('RUNNING')>=0) return true;
+    if (f.running) return true;
+    return false;
+  }
+  function engageStrike(f){
+    var mv = f.attackData; if (!mv) return;
+    var running = isRunningMove(f, mv);
+    var kind = running ? 'running' : 'strike';
+    var prof = profileFor(mv, kind);
+    if (kind==='strike'){
+      // big swings wobble: the traj sets the balance stakes (the spin drive does the rest)
+      var traj = String(mv.traj||'').toUpperCase();
+      if (traj==='SPINNING') prof.balance = cl(prof.balance+0.40, 0, 1);
+      else if (traj==='OVERHAND') prof.balance = cl(prof.balance+0.25, 0, 1);
+      else if (traj==='JUMPING' || traj==='FLYING') prof.balance = cl(prof.balance+0.30, 0, 1);
+      else if (traj==='HOOK') prof.balance = cl(prof.balance+0.10, 0, 1);
+    }
+    var e = newEffort(f, kind, kind, mv, f.opponent(), prof, strikeDur(f, mv));
+    e.spin = spinFor(mv);
+    if (running && f._exertRunTot){ e.runT = +f._exertRunTot.t.toFixed(2); e.runDist = +f._exertRunTot.dist.toFixed(2); }
+    f._exertEffort = e;
+  }
+  // the strike's achieved force at contact: the muscle the attacker has left. Fresh = 1.0 = the
+  // catalog number untouched; gassed = an arm punch. Read by the registerHit/juggleHit wraps.
+  function strikeForceF(f){
+    var e = f && f._exertEffort;
+    if (!e || (e.kind!=='strike' && e.kind!=='running')) return 1;
+    var ff = cl(MODEL.available(exertOf(f)), 0.35, 1.0);
+    e.forceF = +ff.toFixed(3);
+    return ff;
+  }
+  // a botched strike / running move. Mirrors the lift botch (same botchRelease, same announce-then-
+  // bodies pattern) with strike/running flavor: the swing dies, the legs give, or the feet go.
+  function botchStrikeEffort(f, e){
+    var v = e.victim || f.opponent();
+    record(f, e, 'botch');
+    f._exertEffort = null; f._exertMove = null;
+    var running = (e.kind==='running');
+    var hitDone = !!f.hitConnected;
+    if (e.outcome === OUT.STALL){
+      // could not get the swing/drive going: it dies in the windup — no hit, no fall, just a gassed man
+      try{ if (typeof announce==='function') announce(running ? 'HE CAN\'T GET THE DRIVE GOING!' : 'HE CAN\'T GET THE SWING OFF!', e.who); }catch(_){}
+      f.state = 'idle'; f.stateTime = 0; f.attackData = null; f.attackPhase = 0;
+      f.stamina = Math.max(0, (f.stamina||0) - 10);
+      try{ if (typeof camShake!=='undefined') camShake = Math.max(camShake||0, 0.15); }catch(_){}
+      return;
+    }
+    if (e.outcome === OUT.DROPPED){
+      if (running){
+        // glanced spear: slips off the shoulder — stumbles past, no damage either way
+        try{ if (typeof announce==='function') announce('GLANCED! HE SLIPS OFF THE SHOULDER', e.who); }catch(_){}
+        f.attackData = null; f.attackPhase = 0;
+        try{ if (f.enterStumble) f.enterStumble(f.dir||1, 40); else { f.state='idle'; f.stateTime=0; } }catch(_){ f.state='idle'; f.stateTime=0; }
+        f.stamina = Math.max(0, (f.stamina||0) - 12);
+        return;
+      }
+      // the swing dies after starting: an arm punch that never arrives
+      try{ if (typeof announce==='function') announce('THE SWING DIES ON HIM!', e.who); }catch(_){}
+      f.state = 'idle'; f.stateTime = 0; f.attackData = null; f.attackPhase = 0;
+      f.stamina = Math.max(0, (f.stamina||0) - 10);
+      return;
+    }
+    // COLLAPSE / CRASH: the legs give / the feet go — the attacker goes down.
+    var kind = e.outcome === OUT.COLLAPSE ? MODEL.BOTCH.COLLAPSE : MODEL.BOTCH.CRASH;
+    var R = MODEL.botchRelease(kind, f.dir||1, e.th, e.thd, e.ph, e.phd, e.progress, e.hc);
+    f.attackData = null; f.attackPhase = 0;
+    f.stamina = Math.max(0, (f.stamina||0) - R.staminaCost);
+    if (running && v && !hitDone){
+      // collapsed / crashed spear before contact: both go down, the victim takes the drive's weight
+      try{
+        v.hp = Math.max(0, (v.hp||0) - R.victimDmg*0.5);
+        v.poise = 0; v.lastHitBy = f;
+        v.seedRagdoll();
+        var vv = R.victimVel;
+        if (v.V){ if (v.V.chest) v.V.chest.impulse(vv[0], vv[1]*0.8, vv[2]); if (v.V.pelvis) v.V.pelvis.impulse(vv[0]*0.6, vv[1]*0.5, vv[2]*0.6); }
+        if (v.hp<=0 && !v._koTriggered && typeof declareWinner==='function'){ v._koTriggered = true; setTimeout(function(){ declareWinner(f); }, 1600); }
+      }catch(err){ window.__logErr && window.__logErr('exert:runbotch', err); }
+    }
+    try{ f.hp = Math.max(0, (f.hp||0) - R.lifterDmg*0.5); f.triggerKnockdown(-(f.dir||1), R.lifterKnock); }catch(err){ window.__logErr && window.__logErr('exert:strikebotch', err); }
+    var label = running ? (e.outcome===OUT.COLLAPSE ? 'BOTCH! THE SPEAR COLLAPSES — BOTH DOWN' : 'BOTCH! THEY BOTH GO DOWN OFF THE DRIVE')
+      : (e.outcome===OUT.COLLAPSE ? 'BOTCH! THE LEGS GIVE OUT ON THE SWING' : 'BOTCH! HE SLIPS AND GOES DOWN');
+    try{ if (typeof announce==='function') announce(label, e.who); }catch(_){}
+    try{ if (window.addEvent) window.addEvent('Botched ' + e.kind + ': ' + MODEL.NAMES[e.outcome] + ' (load ' + e.L.toFixed(2) + ', teeter ' + e.teeter.toFixed(2) + ').','physics'); }catch(_){}
+    try{ if (typeof camShake!=='undefined') camShake = Math.max(camShake||0, 0.5); }catch(_){}
+    try{ if (typeof triggerHitStop==='function') triggerHitStop(0.08); }catch(_){}
+  }
+  // the run itself costs (Phase 3): sprinting drains the tank before contact. Cost-only, like the
+  // tie-up — it never fails anything by itself; the run-up cost shows up as MF on the next move.
+  // Distance comes from actual displacement (load-independent: game seconds + metres, not wall time).
+  function runDrain(f, dt){
+    var m = exertOf(f);
+    if (!f.running) return;
+    var d = Math.min(dt||0, 0.1);
+    var px = f._exertRunPX, pz = f._exertRunPZ;
+    if (px!=null){
+      var dd = Math.hypot(f.x-px, (f.z||0)-(pz||0));
+      if (dd < 1){   // ignore teleports (round reset, walkout skip)
+        var rt = f._exertRunTot || (f._exertRunTot = { t:0, dist:0 });
+        rt.t += d; rt.dist += dd;
+        EX.stats.runSeconds += d; EX.stats.runDist += dd;
+      }
+    }
+    f._exertRunPX = f.x; f._exertRunPZ = f.z||0;
+    MODEL.fatigueStep(m, 0.30, d);
+    f.stamina = Math.max(0, (f.stamina||0) - LP.drainPerSec * m.MA * d);
+    // gassed at full tilt: the legs go — a deterministic stumble (DI-27). The real cooldown is the
+    // run-up itself: runCharge must rebuild past 0.8 (0.8 s of game time) before it can fire again.
+    if (MODEL.available(m) < 0.30 && (f.runCharge||0) > 0.8){
+      EX.stats.runStumbles = (EX.stats.runStumbles||0) + 1;
+      try{ if (typeof announce==='function') announce('HE\'S GASSED — HE STUMBLES ON THE RUN!', (f.who&&f.who())||f.specName||'?'); }catch(_){}
+      f.running = false; f.runCharge = 0;
+      try{ if (f.enterStumble) f.enterStumble(f.dir||1, 45); }catch(_){}
+    }
+  }
+
   // ---- effort state machine: engage / step / end ---------------------------------------------------------
   function newEffort(f, kind, family, move, victim, profile, dur){
     var m = exertOf(f), s = MODEL.effort();
-    s.kind = kind; s.family = family; s.moveName = (move && move.name) || null;
+    s.kind = kind; s.family = family; s.moveName = (move && move.name) || null; s.moveObj = move || null;
     s.profile = profile; s.dur = dur; s.victim = victim || null;
     s.who = (f.who&&f.who())||f.specName||'?'; s.acc = 0;
     s.mf0 = m.MF; s.stam0 = f.stamina; s.carryQ = 1; s.thN = 0; s.phN = 0;
@@ -66475,7 +66671,8 @@ var EXERT_MODEL = (function(){
       move:e.moveName, outcome:outcomeName, why:why||null, t:+e.t.toFixed(3), progress:+e.progress.toFixed(3),
       maxL:+e.maxL.toFixed(3), maxTeeter:+e.maxTeeter.toFixed(3), mf0:+(e.mf0||0).toFixed(3), mf1:+m.MF.toFixed(3),
       stam0:Math.round(e.stam0||0), stam1:Math.round(f.stamina||0), dur:e.dur,
-      carryQ:e.carryQ!=null?+e.carryQ.toFixed(3):null, forceF:e.forceF||null, profile:e.profile||null };
+      carryQ:e.carryQ!=null?+e.carryQ.toFixed(3):null, forceF:e.forceF||null,
+      runT:e.runT!=null?e.runT:null, runDist:e.runDist!=null?e.runDist:null, spin:e.spin||null, profile:e.profile||null };
     EX.log.push(rec); if (EX.log.length > 200) EX.log.shift();
     bumpStats(e, outcomeName);
     return rec;
@@ -66562,6 +66759,58 @@ var EXERT_MODEL = (function(){
       e.t += d; e.L = TLt / Math.max(0.02, MODEL.available(m)); if (e.L > e.maxL) e.maxL = e.L;
       return;
     }
+    // --- strike / running: the swing / drive plays at the Hill rate; attackPhase IS the progress.
+    // The effort costs whether the strike lands or not — a whiff is full cost, no payoff.
+    if (e.kind==='strike' || e.kind==='running'){
+      var mv = f.attackData;
+      if (f.state!=='attack' || !mv){
+        // the attack ended: a reached effort resolves clean/struggle; an unreached one was
+        // interrupted (hit mid-swing, or the base game's whiff-stumble fired). A whiffed big swing
+        // that ended on its feet with a wobble stumbles now — the over-rotation resolves at the
+        // end of the swing, model-decided (teeter from the pendulum), no dice.
+        if (e.reached){
+          var wob = !f.hitConnected && e.maxTeeter > 0.35;
+          endEffort(f, 'released');
+          if (wob){
+            try{ if (typeof announce==='function') announce('HE STUMBLES OFF THE MISS!', e.who); }catch(_){}
+            try{ if (f.enterStumble) f.enterStumble(f.dir||1, 40); }catch(_){}
+          }
+        } else {
+          endEffort(f, 'interrupted');
+        }
+        return;
+      }
+      if (mv !== e.moveObj){ endEffort(f, 'superseded'); return; }   // attackData swapped mid-swing (chain) — the wrapper re-engages
+      var v2 = e.victim || f.opponent();
+      var inp2;
+      if (e.kind==='strike') inp2 = { TL:strikeTL(f, mv, e), massA:massOf(f), massV:0, resist01:0 };
+      else { var rt = targetLoadFor(f, v2, e); inp2 = { TL:rt.TL, massA:rt.massA, massV:rt.massV, resist01:rt.resist }; }
+      // the effort is OVER at progress 1: freeze the sim there (t, MF, teeter, outcome) — the
+      // attack's tail (phase running to 1, or the watchdog freeing a haymaker) must not keep
+      // driving the pendulum or the clock. Mirrors the harness preamble (runEffort breaks on
+      // reached). Without this the spin drive kept forcing the pendulum through the tail and a
+      // fresh whiff stumbled (maxTeeter 0.467) while a gassed one crashed (1.029) — both past
+      // the values the swing itself produced.
+      var alive2 = true;
+      if (!e.reached){
+        // the spin drive: only in recovery (progress > 0.60, past the hit window), only on a whiff —
+        // a connected strike is grounded by the contact.
+        var spin = (!f.hitConnected && e.progress > 0.60) ? (e.spin || 0) : 0;
+        e.acc += dt;
+        while (e.acc >= K.DT && alive2){
+          e.acc -= K.DT;
+          alive2 = MODEL.effortStep(e, m, { TL:inp2.TL, massA:inp2.massA, massV:inp2.massV, resist01:inp2.resist01,
+            dur:e.dur, balance:e.profile.balance, severity:EX.severity, rateFloor:0.30, stallT:0.6, spin:spin }, K.DT);
+          f.stamina = Math.max(0, (f.stamina||0) - LP.drainPerSec * m.MA * K.DT);
+        }
+      }
+      var ths2 = K.FOOT_HALF/e.hc, phs2 = K.STANCE_HALF/e.hc;
+      e.thN = cl(e.th/ths2, -1.2, 1.2); e.phN = cl(e.ph/phs2, -1.2, 1.2);
+      if (!alive2){ botchStrikeEffort(f, e); return; }
+      // the swing plays at the speed the muscles can drive it: authored intent, physics timing.
+      if (!e.reached) f.attackPhase = e.progress;
+      return;
+    }
     // --- delivery / instant: the generalized effort sim at 1/120 substeps (same accumulator as stepLift).
     // Live through the snap (instant, state 'grab' stage 3) and the drive (state 'deliver').
     var snapping = (e.kind==='instant' && f.grappling && f.grappleStage===3 && f.state!=='deliver');
@@ -66595,9 +66844,10 @@ var EXERT_MODEL = (function(){
     if (!e.reached) f.stateTime = e.progress * e.dur;
   }
 
-  // ---- the delivery teeter, layered on top of the authored throw (same pattern as poseGrab's physics teeter)
+  // ---- the effort teeter, layered on top of the authored move (same pattern as poseGrab's physics teeter)
   function applyTeeter(f){
-    var e = f._exertEffort; if (!e || !f.J || f.state!=='deliver') return;
+    var e = f._exertEffort; if (!e || !f.J) return;
+    if (f.state!=='deliver' && f.state!=='attack') return;   // the throw arc and the swing both wobble
     try{
       var G = 0.30;   // same visual gain as the lift's physics teeter: 30 cm of head travel at the edge of the feet
       var nf = e.thN||0, nl = e.phN||0;
@@ -66694,6 +66944,11 @@ var EXERT_MODEL = (function(){
               var tp = profileFor(this._exertMove, 'grapple_tieup');
               this._exertEffort = newEffort(this, 'tieup', 'grapple', this._exertMove, this.grabTarget, tp, 0.55);
             }
+            // a strike just started (state 'attack' + attackData): the swing is ours. Running moves
+            // (run_* id, RUNNING from, or the fighter running at engage) take the running profile.
+            if (!this._exertEffort && this.state==='attack' && this.attackData) engageStrike(this);
+            // running with no effort live: the run itself drains the tank (cost-only, like the tie-up)
+            if (!this._exertEffort) runDrain(this, dt);
             if (this._exertReposition) checkReposition(this);
           }
         }catch(err){ window.__logErr && window.__logErr('exert:update', err); }
@@ -66782,6 +67037,48 @@ var EXERT_MODEL = (function(){
       window.execGrappleMove.__exert = true;
     }
 
+    // --- registerHit / juggleHit: a gassed punch is an arm punch. The strike's achieved force
+    // scales the move's power at contact (shallow copy — attackData is never mutated); everything
+    // downstream of effPower (damage, knockback, hitstop, camShake) follows. Fresh = 1.0 = no change.
+    if (typeof window.registerHit==='function' && !window.registerHit.__exert){
+      var _rh = window.registerHit;
+      window.registerHit = function(attacker, move){
+        var ff = strikeForceF(attacker);
+        if (ff < 1 && move) move = Object.assign({}, move, { power: move.power*ff });
+        return _rh.call(this, attacker, move);
+      };
+      window.registerHit.__exert = true;
+    }
+    if (typeof window.juggleHit==='function' && !window.juggleHit.__exert){
+      var _jh = window.juggleHit;
+      window.juggleHit = function(attacker, opp, move){
+        var ff = strikeForceF(attacker);
+        if (ff < 1 && move) move = Object.assign({}, move, { power: move.power*ff });
+        return _jh.call(this, attacker, opp, move);
+      };
+      window.juggleHit.__exert = true;
+    }
+
+    // --- move2D: a gassed runner covers less ground. The frame's displacement is scaled by the
+    // available muscle (0.55..1.0) — velocity is momentum, so a tired run hits softer downstream.
+    // Walking is untouched (a gassed man still walks); runCharge/momentum accounting is untouched
+    // (the runner still BUILDS the run, he just doesn't cover the ground); the rope-rebound path
+    // (Fighter.update, not move2D) is untouched — the ropes don't tire.
+    if (Fighter.prototype.move2D && !Fighter.prototype.move2D.__exert){
+      var _m2d = Fighter.prototype.move2D;
+      Fighter.prototype.move2D = function(ix, iz, dt){
+        if (!EX.enabled || !this.running) return _m2d.apply(this, arguments);
+        var x0 = this.x, z0 = this.z;
+        var r = _m2d.apply(this, arguments);
+        try{
+          var sf = cl(MODEL.available(exertOf(this)), 0.55, 1.0);
+          if (sf < 1){ this.x = x0 + (this.x - x0)*sf; this.z = z0 + (this.z - z0)*sf; }
+        }catch(err){ window.__logErr && window.__logErr('exert:move2d', err); }
+        return r;
+      };
+      Fighter.prototype.move2D.__exert = true;
+    }
+
     EX.profileFor = profileFor;
     EX.FAMILY = FAMILY;
     EX.state = function(f){ var m = exertOf(f), e = f._exertEffort, s = f._liftSim;
@@ -66789,13 +67086,16 @@ var EXERT_MODEL = (function(){
         effort: e ? { kind:e.kind, move:e.moveName, progress:+e.progress.toFixed(3), L:+e.L.toFixed(3), teeter:+e.teeter.toFixed(3),
           thN:+(e.thN||0).toFixed(3), phN:+(e.phN||0).toFixed(3), outcome:MODEL.NAMES[e.outcome], carryQ:e.carryQ, forceF:e.forceF||null } : null,
         lift: s ? { h:+s.h.toFixed(3), L:+s.L.toFixed(3), teeter:+s.teeter.toFixed(3), outcome:MODEL.NAMES[s.outcome] } : null,
+        run: f._exertRunTot ? { t:+f._exertRunTot.t.toFixed(2), dist:+f._exertRunTot.dist.toFixed(2), speed: f._exertRunTot.t>0 ? +(f._exertRunTot.dist/f._exertRunTot.t).toFixed(2) : 0 } : null,
         lastLiftOutcome:f._lastLiftOutcome||null, carryQuality:f._carryQuality!=null?+f._carryQuality.toFixed(3):null }; };
     EX.report = function(){ return { lifts:LP.stats, exertion:EX.stats, byFamily:(LP.stats&&LP.stats.byFamily)||null,
       log:EX.log.slice(-20), repositions:EX.reps.slice(-20) }; };
-    try{ console.log('%c[BANNON_EXERT] exertion model live — every grapple under the muscle model: delivery / instant / reposition / tie-up (plan: LIFTPHYS-to-every-move Phase 0+1)','color:#7CFC00'); }catch(e){}
+    try{ console.log('%c[BANNON_EXERT] exertion model live — every grapple, strike and running move under the muscle model: delivery / instant / reposition / tie-up / strike / running (plan: LIFTPHYS-to-every-move Phase 0-3)','color:#7CFC00'); }catch(e){}
   }
   arm(0);
   try{ if (window.MANIFESTO) window.MANIFESTO.register({ key:'grapple.exert', kind:'gameplay', summary:'exertion physics on every grapple: effort profiles per move family, delivery/instant/reposition/tie-up under the Xia/Frey-Law muscle model + Hill rate + PD balance pendulum; damage scales with achieved force; carry quality modulates the delivery', call:'window.BANNON_EXERT' }); }catch(e){}
+  try{ if (window.MANIFESTO) window.MANIFESTO.register({ key:'strike.exert', kind:'gameplay', summary:'exertion physics on every strike: cost per strike scaled by power, gassed strikes slower + weaker (Hill rate drives attackPhase, achieved force scales registerHit/juggleHit), whiffed big swings over-rotate (spin drive on the PD pendulum) into stumble or slip, gassed big swings stall or collapse', call:'window.BANNON_EXERT' }); }catch(e){}
+  try{ if (window.MANIFESTO) window.MANIFESTO.register({ key:'running.exert', kind:'gameplay', summary:'exertion physics on running: the run drains the tank (cost-only, like the tie-up), gassed runners cover less ground (move2D displacement scaled by available muscle) and stumble at full tilt, running moves (spear, clothesline, Gore) drive through the victim under the Hill effort with run-up cost attached', call:'window.BANNON_EXERT' }); }catch(e){}
 })();
 </script>
 
