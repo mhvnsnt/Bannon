@@ -35,7 +35,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if git grep -n -I -E '^(<<<<<<< |=======|>>>>>>> )' -- . ':!*.ast.json' ':!*.lock' ':!*.map'; then
+          # Exact git conflict-marker lines only. The middle marker is EXACTLY seven '=' alone on a
+          # line; the old pattern '^=======' also matched decorative separators ('=========...') in
+          # godmode/, src/utils/ and tools/, so this gate failed every PR on lines that were never
+          # conflicts. '|||||||' is the diff3 base marker, which the old pattern did not check at all.
+          if git grep -n -I -E '^(<<<<<<< |\|\|\|\|\|\|\| |=======[[:space:]]*$|>>>>>>> )' -- . ':!*.ast.json' ':!*.lock' ':!*.map'; then
             echo 'ERROR: unresolved merge markers found.'
             exit 1
           fi
@@ -57,8 +61,17 @@ jobs:
         run: |
           set -euo pipefail
           test -s unreal/Bannon.uproject
-          grep -q '"EngineAssociation": "5.3"' unreal/Bannon.uproject
-          echo 'UNREAL_ENGINE_CONTRACT_OK engine=5.3'
+          # The contract is "a UE5 project at or above the Lyra 5.3 baseline", not one pinned number.
+          # Pinning "5.3" turned this gate red for every PR the moment the project moved to 5.8
+          # (PR #98, UE5.8 Phase 1; the engine fork's release branch is 5.8.2).
+          V=$(grep -oE '"EngineAssociation"[[:space:]]*:[[:space:]]*"[0-9]+\.[0-9]+' unreal/Bannon.uproject | grep -oE '[0-9]+\.[0-9]+$' || true)
+          if [ -z "$V" ]; then echo 'ERROR: no numeric EngineAssociation in unreal/Bannon.uproject'; exit 1; fi
+          MAJ=${V%%.*}; MIN=${V#*.}
+          if [ "$MAJ" -ne 5 ] || [ "$MIN" -lt 3 ]; then
+            echo "ERROR: EngineAssociation $V - the C++ targets the UE5 line at 5.3+ (Lyra baseline). Changing the engine major is a deliberate migration: update this gate with it."
+            exit 1
+          fi
+          echo "UNREAL_ENGINE_CONTRACT_OK engine=$V"
 
       - name: Run locomotion authority audit
         run: node tools/audit_locomotion_authority.cjs

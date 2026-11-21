@@ -87,6 +87,31 @@ echo "UPhysicsAsset / constraint templates:"
 ck "ConstraintSetup"                     "$PAS" "ConstraintSetup;"
 ck "DefaultInstance"                     "$PCT" "FConstraintInstance DefaultInstance;"
 
+# LOCOMOTION AUTHORITY (tools/audit_locomotion_authority.cjs). A Character must move THROUGH
+# CharacterMovement, never by SetActorLocation (that leaves Velocity at 0 -> no locomotion anim -> glide).
+# BannonReferee + BannonDumpsterObjectContainment were rewritten on these calls; first checked against the
+# 5.8.2 release headers (2026-11-21). NOTE GetCharacterMovement is a template in 5.8 WITH a non-template
+# overload — match the overload, because a bare call only compiles because that overload exists.
+GF="$E/Classes/GameFramework"
+CAP="$E/Classes/Components/CapsuleComponent.h"
+ET="$E/Classes/Engine/EngineTypes.h"
+SC="$E/Classes/Components/SceneComponent.h"
+echo "Locomotion authority — CharacterMovement routing (BannonReferee) + physics-first containment (Dumpster):"
+ck "ACharacter::GetCharacterMovement() overload" "$GF/Character.h" "inline UCharacterMovementComponent\* GetCharacterMovement\(\) const"
+ck "ACharacter::GetCapsuleComponent"     "$GF/Character.h"  "GetCapsuleComponent\(\) const"
+ck "APawn::AddMovementInput(dir,scale,force)" "$GF/Pawn.h"  "AddMovementInput\(FVector WorldDirection, float ScaleValue = 1"
+ck "APawn::bUseControllerRotationYaw"    "$GF/Pawn.h"       "bUseControllerRotationYaw"
+ck "APawn::AutoPossessAI"                "$GF/Pawn.h"       "EAutoPossessAI AutoPossessAI;"
+ck "EAutoPossessAI::PlacedInWorldOrSpawned" "$ET"           "PlacedInWorldOrSpawned"
+ck "UCharacterMovementComponent::MaxWalkSpeed" "$GF/CharacterMovementComponent.h" "float MaxWalkSpeed;"
+ck "UCharacterMovementComponent::bOrientRotationToMovement" "$GF/CharacterMovementComponent.h" "bOrientRotationToMovement:1;"
+ck "UCharacterMovementComponent::bRunPhysicsWithNoController" "$GF/CharacterMovementComponent.h" "bRunPhysicsWithNoController:1;"
+ck "UCharacterMovementComponent::DisableMovement" "$GF/CharacterMovementComponent.h" "void DisableMovement\(\)"
+ck "UPrimitiveComponent::SetCollisionEnabled" "$PC"         "void SetCollisionEnabled\(ECollisionEnabled::Type"
+ck "USkeletalMeshComponent::SetAllPhysicsLinearVelocity" "$SK" "SetAllPhysicsLinearVelocity\(FVector NewVel, ?bool bAddToCurrent"
+ck "USceneComponent::Bounds"             "$SC"              "FBoxSphereBounds Bounds;"
+ck "UCapsuleComponent header present"    "$CAP"             "class .*UCapsuleComponent"
+
 echo
 if [ "$fails" -eq 0 ]; then
   echo "ALL UE APIS VERIFIED against real engine source."
