@@ -5,6 +5,9 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 // the real roster — roster.json (59 fighters) enriched with the imported
 // model catalogue (model_sources) and the per-game moveset index.
 import { HUD2K, type HudState } from '../components/wwe2k/HUD2K';
+import { K2MainMenu } from '../components/wwe2k/K2MainMenu';
+import { K2Options, type K26SettingsValues } from '../components/wwe2k/K2Options';
+import { K26_SETTINGS_SCHEMA, type K26MenuTile } from '../data/wwe2k26_ui';
 import rosterData from '../data/roster.json';
 import {
   MODEL_SOURCES,
@@ -309,7 +312,7 @@ export default function GameClient() {
   const [iframeUrl, setIframeUrl] = useState('https://mhvnsnt.github.io/Bannon/BANNON_v150.html');
   const [key, setKey] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [gameScreen, setGameScreen] = useState<'main_menu' | 'character_select' | 'play'>('main_menu');
+  const [gameScreen, setGameScreen] = useState<'main_menu' | 'character_select' | 'play' | 'options'>('main_menu');
   // Defaults are real: P1 Bannon, P2 Cain Elias (first canon-cast
   // character), and the arena defaults to the real Fire arena. No
   // procedural option appears in any default list here — the procedural
@@ -378,6 +381,48 @@ export default function GameClient() {
   const lastHudAt = useRef(0);
   // A match queued from the select screen, flushed when the iframe loads.
   const pendingStart = useRef<{ p1: string; p2: string } | null>(null);
+  // A mode queued from the 2K26 tile menu (God Within, Career, ...),
+  // flushed the same way — the engine brick clicks the mode's real door.
+  const pendingMode = useRef<string | null>(null);
+
+  // 2K26 settings (this lane). Values live here (this origin's localStorage)
+  // and engine-side changes post to the iframe as BANNON_SET_SETTINGS; the
+  // engine brick (BANNON_2K26_UI) applies + persists them on its side.
+  // hudVisible is React-side only — it gates the HUD2K render below.
+  const [k26Settings, setK26Settings] = useState<K26SettingsValues>(() => {
+    const defaults: K26SettingsValues = {};
+    for (const s of K26_SETTINGS_SCHEMA) defaults[s.id] = s.default;
+    try {
+      const saved = JSON.parse(localStorage.getItem('bannon_2k26_settings') || 'null');
+      if (saved) for (const k of Object.keys(saved)) if (k in defaults) defaults[k] = saved[k];
+    } catch { /* private mode */ }
+    return defaults;
+  });
+  const setK26Setting = (id: string, value: string | boolean | number) => {
+    setK26Settings((prev) => {
+      const next = { ...prev, [id]: value };
+      try { localStorage.setItem('bannon_2k26_settings', JSON.stringify(next)); } catch { /* private mode */ }
+      return next;
+    });
+    if (id !== 'hudVisible') postToEngine({ type: 'BANNON_SET_SETTINGS', settings: { [id]: value } });
+  };
+  const postAllK26Settings = () => {
+    const engineSide: Record<string, string | boolean | number> = {};
+    for (const [k, v] of Object.entries(k26Settings)) if (k !== 'hudVisible') engineSide[k] = v;
+    postToEngine({ type: 'BANNON_SET_SETTINGS', settings: engineSide });
+  };
+
+  /** A tile on the 2K26 main menu: screens switch in place, routes load the
+   *  app route (no react-router here — plain navigation), engine modes go
+   *  to the play screen and the iframe opens the mode's real door. */
+  const onMainMenuTile = (tile: K26MenuTile) => {
+    const t = tile.bannonTarget;
+    if (!t) return;
+    if (t.kind === 'screen') { setGameScreen(t.screen); return; }
+    if (t.kind === 'route') { window.location.assign(t.route); return; }
+    pendingMode.current = t.mode;
+    setGameScreen('play');
+  };
   
   // Engine Synchronization States
   const [syncStatus, setSyncStatus] = useState<string>('');
@@ -851,7 +896,14 @@ export default function GameClient() {
       if (sp) postToEngine({ type: 'BANNON_SET_MOVESET', key: w.id.toUpperCase(), src: sp });
     }
     syncArenaToEngine();
+    postAllK26Settings();
     postToEngine({ type: 'BANNON_HUD_REQUEST' });
+    const queuedMode = pendingMode.current;
+    if (queuedMode) {
+      pendingMode.current = null;
+      postToEngine({ type: 'BANNON_OPEN_MODE', mode: queuedMode });
+      addLog(`Opening mode: ${queuedMode}`, 'success');
+    }
     const queued = pendingStart.current;
     if (queued) {
       pendingStart.current = null;
@@ -1037,35 +1089,29 @@ export default function GameClient() {
   const hudToShow: HudState = hudLive && hudP1 ? hudP1 : simHud;
 
   if (gameScreen === 'main_menu') {
+    // 2K26 tile menu (this lane): HOME / CREATE / EXTRAS / ONLINE groups
+    // from 2K26's real MainMenu TileAssets, each tile reaching a real
+    // Bannon destination — or dimmed with an honest label when Bannon has
+    // no such mode. The old four-button menu is gone: its Career /
+    // Universe / God Within buttons all dumped the player into a bare
+    // match instead of the mode.
     return (
-      <div className="flex flex-col items-center justify-center h-full bg-neutral-950 p-6 relative w-full overflow-hidden" ref={containerRef}>
-         <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&q=80')] opacity-20 bg-cover bg-center mix-blend-overlay blur-sm"></div>
-         <h1 className="text-8xl font-black text-transparent bg-clip-text bg-gradient-to-br from-indigo-500 via-pink-500 to-red-500 mb-16 tracking-tighter uppercase z-10 drop-shadow-2xl italic">
-            BANNON
-         </h1>
-         <div className="flex flex-col gap-4 w-full max-w-sm z-10">
-            <button onClick={() => setGameScreen('character_select')} className="bg-neutral-900 border border-neutral-700 hover:border-indigo-500 hover:bg-indigo-900/40 text-white font-bold py-5 px-6 rounded-xl uppercase tracking-widest transition-all text-lg shadow-lg hover:shadow-indigo-500/20 text-left flex items-center justify-between group">
-               <span>Exhibition / Fight</span>
-               <ArrowRight className="w-5 h-5 text-neutral-500 group-hover:text-indigo-400 transition-colors" />
-            </button>
-            <button onClick={() => setGameScreen('play')} className="bg-neutral-900 border border-neutral-700 hover:border-pink-500 hover:bg-pink-900/40 text-white font-bold py-5 px-6 rounded-xl uppercase tracking-widest transition-all text-lg shadow-lg hover:shadow-pink-500/20 text-left flex items-center justify-between group">
-               <span>Career Mode</span>
-               <ArrowRight className="w-5 h-5 text-neutral-500 group-hover:text-pink-400 transition-colors" />
-            </button>
-            <button onClick={() => setGameScreen('play')} className="bg-neutral-900 border border-neutral-700 hover:border-purple-500 hover:bg-purple-900/40 text-white font-bold py-5 px-6 rounded-xl uppercase tracking-widest transition-all text-lg shadow-lg hover:shadow-purple-500/20 text-left flex items-center justify-between group">
-               <span>Universe Mode</span>
-               <ArrowRight className="w-5 h-5 text-neutral-500 group-hover:text-purple-400 transition-colors" />
-            </button>
-            <button onClick={() => setGameScreen('play')} className="bg-neutral-900 border border-neutral-700 hover:border-red-500 hover:bg-red-900/40 text-white font-bold py-5 px-6 rounded-xl uppercase tracking-widest transition-all text-lg shadow-lg hover:shadow-red-500/20 text-left flex items-center justify-between group">
-               <span>God Within Mode</span>
-               <ArrowRight className="w-5 h-5 text-neutral-500 group-hover:text-red-400 transition-colors" />
-            </button>
-         </div>
-         <div className="absolute bottom-8 text-neutral-500 text-xs tracking-widest uppercase z-10 flex gap-6">
-            <span>V159.3</span>
-            <span>Unreal Engine 5</span>
-            <span>LiveLink Active</span>
-         </div>
+      <div className="h-full w-full relative overflow-hidden" ref={containerRef}>
+        <K2MainMenu onTile={onMainMenuTile} />
+      </div>
+    );
+  }
+
+  if (gameScreen === 'options') {
+    // 2K26 Options screen (this lane): Gameplay / Presentation /
+    // Balancing / Controls / Audio tabs from K26_SETTINGS_SCHEMA.
+    return (
+      <div className="h-full w-full relative overflow-hidden" ref={containerRef}>
+        <K2Options
+          values={k26Settings}
+          onChange={setK26Setting}
+          onBack={() => setGameScreen('main_menu')}
+        />
       </div>
     );
   }
@@ -1332,8 +1378,13 @@ export default function GameClient() {
 
           {/* HUD2K — the 2K match HUD, live from the engine when the bridge
               is posting, local sim otherwise. Edge clusters only; nothing
-              over the wrestlers (presentation standard). */}
-          <HUD2K state={hudToShow} />
+              over the wrestlers (presentation standard). 2K26 two-meter
+              layout: the signature meter IS momentum (same number the
+              engine banks signatures from), the finisher stocks ARE the
+              engine's bank. Gated by the Options > Presentation HUD toggle. */}
+          {k26Settings.hudVisible !== false && (
+            <HUD2K state={{ ...hudToShow, meterModel: '2k26', signatureMeter: hudToShow.specialMeter }} />
+          )}
 
           {/* Opponent bar — live P2 vitality, top center, only when live.
               No fake number in SIM mode. */}

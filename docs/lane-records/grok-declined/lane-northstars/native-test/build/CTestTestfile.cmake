@@ -1,0 +1,38 @@
+# CMake generated Testfile for 
+# Source directory: /home/hatch/workspace/grok-declined-items/lane-northstars/native-test
+# Build directory: /home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build
+# 
+# This file includes the relevant testing commands required for 
+# testing this directory and lists subdirectories to be tested as well.
+add_test(core "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build/test_core")
+set_tests_properties(core PROPERTIES  _BACKTRACE_TRIPLES "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/CMakeLists.txt;17;add_test;/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/CMakeLists.txt;0;")
+add_test(rig "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build/test_rig")
+set_tests_properties(rig PROPERTIES  _BACKTRACE_TRIPLES "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/CMakeLists.txt;21;add_test;/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/CMakeLists.txt;0;")
+add_test(combat "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build/test_combat")
+set_tests_properties(combat PROPERTIES  _BACKTRACE_TRIPLES "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/CMakeLists.txt;35;add_test;/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/CMakeLists.txt;0;")
+add_test(solvers "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build/test_solvers")
+set_tests_properties(solvers PROPERTIES  _BACKTRACE_TRIPLES "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/CMakeLists.txt;41;add_test;/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/CMakeLists.txt;0;")
+add_test(persona "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build/test_persona")
+set_tests_properties(persona PROPERTIES  _BACKTRACE_TRIPLES "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/CMakeLists.txt;46;add_test;/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/CMakeLists.txt;0;")
+add_test(weapon "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build/test_weapon")
+set_tests_properties(weapon PROPERTIES  _BACKTRACE_TRIPLES "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/CMakeLists.txt;51;add_test;/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/CMakeLists.txt;0;")
+add_test(referee "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build/test_referee")
+set_tests_properties(referee PROPERTIES  _BACKTRACE_TRIPLES "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/CMakeLists.txt;57;add_test;/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/CMakeLists.txt;0;")
+add_test(universe "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build/test_universe")
+set_tests_properties(universe PROPERTIES  _BACKTRACE_TRIPLES "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/CMakeLists.txt;63;add_test;/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/CMakeLists.txt;0;")
+add_test(anim_bridge "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build/test_anim_bridge")
+set_tests_properties(anim_bridge PROPERTIES  _BACKTRACE_TRIPLES "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/CMakeLists.txt;69;add_test;/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/CMakeLists.txt;0;")
+add_test(ue_ragdoll_bridge "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build/test_ue_ragdoll_bridge")
+set_tests_properties(ue_ragdoll_bridge PROPERTIES  _BACKTRACE_TRIPLES "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/CMakeLists.txt;77;add_test;/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/CMakeLists.txt;0;")
+add_test(ue_arena_crowd_ref "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build/test_ue_arena_crowd_ref")
+set_tests_properties(ue_arena_crowd_ref PROPERTIES  _BACKTRACE_TRIPLES "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/CMakeLists.txt;80;add_test;/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/CMakeLists.txt;0;")
+add_test(shotcaller "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build/test_shotcaller")
+set_tests_properties(shotcaller PROPERTIES  _BACKTRACE_TRIPLES "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/CMakeLists.txt;87;add_test;/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/CMakeLists.txt;0;")
+add_test(flow "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build/test_flow")
+set_tests_properties(flow PROPERTIES  _BACKTRACE_TRIPLES "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/CMakeLists.txt;91;add_test;/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/CMakeLists.txt;0;")
+add_test(turnbuckle "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build/test_turnbuckle")
+set_tests_properties(turnbuckle PROPERTIES  _BACKTRACE_TRIPLES "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/CMakeLists.txt;95;add_test;/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/CMakeLists.txt;0;")
+add_test(crowd_coupling "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build/test_crowd_coupling")
+set_tests_properties(crowd_coupling PROPERTIES  _BACKTRACE_TRIPLES "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/CMakeLists.txt;99;add_test;/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/CMakeLists.txt;0;")
+add_test(ragdoll_blend "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build/test_ragdoll_blend")
+set_tests_properties(ragdoll_blend PROPERTIES  _BACKTRACE_TRIPLES "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/CMakeLists.txt;103;add_test;/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/CMakeLists.txt;0;")

@@ -3,6 +3,10 @@
 // bone. Good weights => vertices ride their bone (low residual). Bad weights (skin.cjs) => vertices
 // smear across the body (high residual). Uses the model's OWN bind geometry as ground truth — no
 // eyeballing. PASS/FAIL per model. Batchable.
+// NOTE (theory lane 2026-11-19): weights are denormalized before use — meshopt GLBs store
+// WEIGHTS_0 as NORMALIZED Uint8 (0..255 raw) and r128 does not denormalize on read; without this
+// the gate reported p95=103.4 on a correct rig. Positions are NOT denormalized yet: a model with
+// KHR-quantized positions would mis-measure the same way (no sampled rig has them today).
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const path = require('path');
@@ -34,6 +38,18 @@ const path = require('path');
       if(!sk) return {noSkin:true};
       g.scene.updateMatrixWorld(true);
       const geo=sk.geometry, pos=geo.attributes.position, skIdx=geo.attributes.skinIndex, skW=geo.attributes.skinWeight; const comp=(a,i,w)=>w===0?a.getX(i):w===1?a.getY(i):w===2?a.getZ(i):a.getW(i);
+      // QUANTIZED WEIGHTS (theory lane 2026-11-19): meshopt GLBs (gltfpack, Tripo) store WEIGHTS_0
+      // as NORMALIZED Uint8/Uint16 — the raw array holds 0..255 / 0..65535 and r128 does not
+      // denormalize on read, so skinVertex multiplied every bone matrix by 255 and every vertex
+      // flew ~100x the model's height. The engine denormalizes the same way (BANNON_v150.html,
+      // swK). Float weights are unaffected (swK stays 1).
+      let swK = 1;
+      if (skW.normalized){
+        if (skW.array instanceof Uint8Array) swK = 1/255;
+        else if (skW.array instanceof Uint16Array) swK = 1/65535;
+        else if (skW.array instanceof Int8Array) swK = 1/127;
+        else if (skW.array instanceof Int16Array) swK = 1/32767;
+      }
       const skel=sk.skeleton; const bones=skel.bones;
       // bbox height for normalization
       const bb=new THREE.Box3().setFromObject(sk); const H=Math.max(0.5,(bb.max.y-bb.min.y));
@@ -49,7 +65,7 @@ const path = require('path');
       function skinVertex(i, boneMatrices){
         skinned.set(0,0,0);
         vtmp.fromBufferAttribute(pos,i).applyMatrix4(bindMatrix);
-        for(let w=0;w<4;w++){ const bi=comp(skIdx,i,w), wt=comp(skW,i,w); if(wt===0) continue;
+        for(let w=0;w<4;w++){ const bi=comp(skIdx,i,w), wt=comp(skW,i,w)*swK; if(wt===0) continue;
           temp.copy(vtmp).applyMatrix4(boneMatrices[bi]).multiplyScalar(wt); skinned.add(temp); }
         skinned.applyMatrix4(bindMatrixInv);
         return skinned.clone();
@@ -59,7 +75,7 @@ const path = require('path');
       const bindOff=offsetMats();
       // record dominant bone + bind skinned pos
       const dom=new Int32Array(N), bindP=[];
-      for(let i=0;i<N;i+=step){ let bw=-1,bb2=0; for(let w=0;w<4;w++){ const wt=comp(skW,i,w); if(wt>bw){bw=wt;bb2=comp(skIdx,i,w);} } dom[i]=bb2; bindP[i]=skinVertex(i,bindOff); }
+      for(let i=0;i<N;i+=step){ let bw=-1,bb2=0; for(let w=0;w<4;w++){ const wt=comp(skW,i,w)*swK; if(wt>bw){bw=wt;bb2=comp(skIdx,i,w);} } dom[i]=bb2; bindP[i]=skinVertex(i,bindOff); }
       // find key bones by name
       const byName={}; bones.forEach(b=>{ byName[b.name.replace(/mixamorig[:_]?/i,'').toLowerCase()]=b; });
       function pick(subs){ for(const s of subs){ for(const k in byName){ if(k.indexOf(s)>=0) return byName[k]; } } return null; }

@@ -1,0 +1,6834 @@
+{
+ "when": "2026-11-20T03:34:29.157Z",
+ "head": null,
+ "preamble": {
+  "ok": true,
+  "checks": [
+   {
+    "name": "src.html EXERT block byte-identical",
+    "pass": true,
+    "detail": {
+     "chars": 7031
+    }
+   },
+   {
+    "name": "src.html LIFTPHYS block byte-identical",
+    "pass": true,
+    "detail": {
+     "chars": 5752
+    }
+   },
+   {
+    "name": "K tables identical (EXERT vs LIFTPHYS)",
+    "pass": true,
+    "detail": {
+     "diff": []
+    }
+   },
+   {
+    "name": "shared fn identical: hillRate",
+    "pass": true,
+    "detail": {
+     "worst": 0
+    }
+   },
+   {
+    "name": "shared fn identical: targetLoad",
+    "pass": true,
+    "detail": {
+     "worst": 0
+    }
+   },
+   {
+    "name": "shared fn identical: resistance",
+    "pass": true,
+    "detail": {
+     "worst": 0
+    }
+   },
+   {
+    "name": "shared fn identical: fatigueStep",
+    "pass": true,
+    "detail": {
+     "worst": 0
+    }
+   },
+   {
+    "name": "shared fn identical: botchRelease",
+    "pass": true,
+    "detail": {
+     "worst": 0
+    }
+   },
+   {
+    "name": "model: fresh delivery clean + fast",
+    "pass": true,
+    "detail": {
+     "outcome": "clean",
+     "t": 0.33,
+     "progress": 1,
+     "maxL": 0.55,
+     "maxTeeter": 0.04,
+     "MF": 0.009
+    }
+   },
+   {
+    "name": "model: gassed delivery struggles (slower)",
+    "pass": true,
+    "detail": {
+     "outcome": "struggle",
+     "t": 1.11,
+     "progress": 1,
+     "maxL": 0.92,
+     "maxTeeter": 0.11,
+     "MF": 0.291
+    }
+   },
+   {
+    "name": "model: gassed delivery fails when overloaded",
+    "pass": true,
+    "detail": {
+     "outcome": "stall",
+     "t": 1.01,
+     "progress": 0,
+     "maxL": 1.21,
+     "maxTeeter": 0,
+     "MF": 0.382
+    }
+   },
+   {
+    "name": "model: fresh instant clean",
+    "pass": true,
+    "detail": {
+     "outcome": "clean",
+     "t": 0.33,
+     "progress": 1,
+     "maxL": 0.4,
+     "maxTeeter": 0.02,
+     "MF": 0.006
+    }
+   },
+   {
+    "name": "model: gassed instant struggles or fails",
+    "pass": true,
+    "detail": {
+     "outcome": "struggle",
+     "t": 1.11,
+     "progress": 1,
+     "maxL": 0.96,
+     "maxTeeter": 0.05,
+     "MF": 0.479
+    }
+   }
+  ]
+ },
+ "scenarios": {
+  "lift_clean": {
+   "deliverHpBefore": 14500,
+   "deliverHpAfter": 14304,
+   "fixture": {
+    "mA": 110,
+    "mV": 80,
+    "stam": 1,
+    "mf": 0,
+    "vPoise": 30,
+    "vStam": 1,
+    "drive": "lift",
+    "expectLift": "clean"
+   },
+   "read": {
+    "lifter": "STICK_UP",
+    "held": "GOLEM",
+    "str": 0.6,
+    "mA": 110,
+    "mV": 80,
+    "stam": 504,
+    "MF": 0,
+    "vhp": 14500,
+    "n0": 0,
+    "ne0": 0,
+    "nr0": 0
+   },
+   "lockup": {
+    "gs": 1,
+    "g": true,
+    "st": "grab",
+    "t": 0.09
+   },
+   "log": [
+    {
+     "who": "STICK_UP",
+     "vic": "GOLEM",
+     "pos": "FALLAWAY_SLAM",
+     "outcome": "clean",
+     "why": "ended",
+     "t": 1.142,
+     "h": 1,
+     "maxL": 0.461,
+     "maxTeeter": 0.08,
+     "mf0": 0,
+     "mf1": 0.03,
+     "stam0": 503,
+     "stam1": 504,
+     "liftDur": 1,
+     "tReach": 1.008,
+     "inputs": {
+      "L": 0.461,
+      "resist": 0.18,
+      "sr": 1.499,
+      "stam": 0.999,
+      "mA": 110,
+      "mV": 80
+     }
+    }
+   ],
+   "elog": [
+    {
+     "who": "STICK_UP",
+     "vic": "GOLEM",
+     "family": "grapple",
+     "kind": "tieup",
+     "move": null,
+     "outcome": "clean",
+     "why": "lockup",
+     "t": 0.088,
+     "progress": 0,
+     "maxL": 0.166,
+     "maxTeeter": 0,
+     "mf0": 0,
+     "mf1": 0,
+     "stam0": 502,
+     "stam1": 503,
+     "dur": 0.55,
+     "carryQ": 1,
+     "forceF": null,
+     "profile": {
+      "load": 0.15,
+      "dur": 0.55,
+      "balance": 0.15,
+      "resist": 0.5
+     }
+    },
+    {
+     "who": "STICK_UP",
+     "vic": "GOLEM",
+     "family": "grapple",
+     "kind": "delivery",
+     "move": null,
+     "outcome": "clean",
+     "why": "released",
+     "t": 0.3,
+     "progress": 0.909,
+     "maxL": 0.462,
+     "maxTeeter": 0.018,
+     "mf0": 0.03,
+     "mf1": 0.039,
+     "stam0": 503,
+     "stam1": 504,
+     "dur": 0.33,
+     "carryQ": 1,
+     "forceF": 0.961,
+     "profile": {
+      "load": 1,
+      "dur": null,
+      "balance": 0.8,
+      "resist": 0.9
+     }
+    }
+   ],
+   "reps": [],
+   "hpBefore": 14500,
+   "hpAfter": 14304,
+   "hpDelta": 196,
+   "series": [
+    {
+     "ms": 0,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.001,
+     "sim": {
+      "h": 0.083,
+      "L": 0.448,
+      "teeter": 0,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 0,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 2000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.001,
+     "sim": {
+      "h": 0.083,
+      "L": 0.448,
+      "teeter": 0,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 0,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 4000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.002,
+     "sim": {
+      "h": 0.175,
+      "L": 0.448,
+      "teeter": 0.003,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 0,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 6000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 504,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.003,
+     "sim": {
+      "h": 0.217,
+      "L": 0.449,
+      "teeter": 0.005,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 0,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 8000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 504,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.005,
+     "sim": {
+      "h": 0.258,
+      "L": 0.449,
+      "teeter": 0.008,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 0,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 10000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.007,
+     "sim": {
+      "h": 0.35,
+      "L": 0.45,
+      "teeter": 0.017,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 0,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 12000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.008,
+     "sim": {
+      "h": 0.392,
+      "L": 0.451,
+      "teeter": 0.022,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 0,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 14000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.01,
+     "sim": {
+      "h": 0.433,
+      "L": 0.452,
+      "teeter": 0.027,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 0,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 16000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.011,
+     "sim": {
+      "h": 0.483,
+      "L": 0.452,
+      "teeter": 0.033,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 0,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 18000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.012,
+     "sim": {
+      "h": 0.525,
+      "L": 0.453,
+      "teeter": 0.039,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 0,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 20000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.014,
+     "sim": {
+      "h": 0.567,
+      "L": 0.453,
+      "teeter": 0.044,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 0,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 22000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.016,
+     "sim": {
+      "h": 0.658,
+      "L": 0.455,
+      "teeter": 0.055,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 0,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 24000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.019,
+     "sim": {
+      "h": 0.742,
+      "L": 0.456,
+      "teeter": 0.064,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 0,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 26000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.021,
+     "sim": {
+      "h": 0.833,
+      "L": 0.457,
+      "teeter": 0.072,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 0,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 28000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.024,
+     "sim": {
+      "h": 0.917,
+      "L": 0.458,
+      "teeter": 0.077,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 0,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 30000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.027,
+     "sim": {
+      "h": 1,
+      "L": 0.459,
+      "teeter": 0.08,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 0,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 32000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.028,
+     "sim": {
+      "h": 1,
+      "L": 0.46,
+      "teeter": 0.08,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 0,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 34000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.029,
+     "sim": {
+      "h": 1,
+      "L": 0.461,
+      "teeter": 0.078,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 0,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 36000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.03,
+     "sim": {
+      "h": 1,
+      "L": 0.461,
+      "teeter": 0.076,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 0,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 0,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.031,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.126,
+      "L": 0.458,
+      "teeter": 0,
+      "outcome": "hoisting"
+     },
+     "nlog": 1,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 2000,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 504,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.034,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.379,
+      "L": 0.459,
+      "teeter": 0.002,
+      "outcome": "hoisting"
+     },
+     "nlog": 1,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 4000,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 504,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.035,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.53,
+      "L": 0.46,
+      "teeter": 0.006,
+      "outcome": "hoisting"
+     },
+     "nlog": 1,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 6000,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 504,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.036,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.657,
+      "L": 0.461,
+      "teeter": 0.009,
+      "outcome": "hoisting"
+     },
+     "nlog": 1,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 8000,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 504,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.038,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.783,
+      "L": 0.461,
+      "teeter": 0.013,
+      "outcome": "hoisting"
+     },
+     "nlog": 1,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 10000,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 504,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.039,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.909,
+      "L": 0.462,
+      "teeter": 0.018,
+      "outcome": "hoisting"
+     },
+     "nlog": 1,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 12000,
+     "gs": 4,
+     "g": false,
+     "state": "falling",
+     "rag": true,
+     "vrag": true,
+     "stam": 504,
+     "hp": 9600,
+     "vhp": 14304,
+     "mf": 0.04,
+     "sim": null,
+     "eff": null,
+     "nlog": 1,
+     "nelog": 2,
+     "nrep": 0
+    }
+   ],
+   "frames": []
+  },
+  "lift_struggle": {
+   "deliverHpBefore": 14500,
+   "deliverHpAfter": 14318,
+   "fixture": {
+    "mA": 100,
+    "mV": 115,
+    "stam": 1,
+    "mf": 0,
+    "vPoise": 30,
+    "vStam": 1,
+    "drive": "lift",
+    "expectLift": "struggle"
+   },
+   "read": {
+    "lifter": "STICK_UP",
+    "held": "GOLEM",
+    "str": 0.6,
+    "mA": 100.00000000000001,
+    "mV": 115,
+    "stam": 504,
+    "MF": 0,
+    "vhp": 14500,
+    "n0": 1,
+    "ne0": 2,
+    "nr0": 0
+   },
+   "lockup": {
+    "gs": 1,
+    "g": true,
+    "st": "grab",
+    "t": 0.22
+   },
+   "log": [
+    {
+     "who": "STICK_UP",
+     "vic": "GOLEM",
+     "pos": "FALLAWAY_SLAM",
+     "outcome": "struggle",
+     "why": "ended",
+     "t": 1.8,
+     "h": 1,
+     "maxL": 0.768,
+     "maxTeeter": 0.091,
+     "mf0": 0.001,
+     "mf1": 0.079,
+     "stam0": 503,
+     "stam1": 504,
+     "liftDur": 1,
+     "tReach": 1.742,
+     "inputs": {
+      "L": 0.768,
+      "resist": 0.18,
+      "sr": 0.948,
+      "stam": 0.999,
+      "mA": 100,
+      "mV": 115
+     }
+    }
+   ],
+   "elog": [
+    {
+     "who": "STICK_UP",
+     "vic": "GOLEM",
+     "family": "grapple",
+     "kind": "tieup",
+     "move": null,
+     "outcome": "clean",
+     "why": "lockup",
+     "t": 0.176,
+     "progress": 0,
+     "maxL": 0.166,
+     "maxTeeter": 0,
+     "mf0": 0,
+     "mf1": 0.001,
+     "stam0": 502,
+     "stam1": 503,
+     "dur": 0.55,
+     "carryQ": 1,
+     "forceF": null,
+     "profile": {
+      "load": 0.15,
+      "dur": 0.55,
+      "balance": 0.15,
+      "resist": 0.5
+     }
+    },
+    {
+     "who": "STICK_UP",
+     "vic": "GOLEM",
+     "family": "grapple",
+     "kind": "delivery",
+     "move": null,
+     "outcome": "struggle",
+     "why": "released",
+     "t": 0.658,
+     "progress": 0.931,
+     "maxL": 0.788,
+     "maxTeeter": 0.061,
+     "mf0": 0.079,
+     "mf1": 0.11,
+     "stam0": 503,
+     "stam1": 504,
+     "dur": 0.33,
+     "carryQ": 1,
+     "forceF": 0.89,
+     "profile": {
+      "load": 1,
+      "dur": null,
+      "balance": 0.8,
+      "resist": 0.9
+     }
+    }
+   ],
+   "reps": [],
+   "hpBefore": 14500,
+   "hpAfter": 14318,
+   "hpDelta": 182,
+   "series": [
+    {
+     "ms": 0,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.001,
+     "sim": {
+      "h": 0.027,
+      "L": 0.708,
+      "teeter": 0,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 2000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 504,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.001,
+     "sim": {
+      "h": 0.054,
+      "L": 0.708,
+      "teeter": 0,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 4000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 504,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.003,
+     "sim": {
+      "h": 0.081,
+      "L": 0.709,
+      "teeter": 0.001,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 6000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.006,
+     "sim": {
+      "h": 0.14,
+      "L": 0.711,
+      "teeter": 0.004,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 8000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.006,
+     "sim": {
+      "h": 0.14,
+      "L": 0.711,
+      "teeter": 0.004,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 10000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.008,
+     "sim": {
+      "h": 0.166,
+      "L": 0.713,
+      "teeter": 0.006,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 12000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.009,
+     "sim": {
+      "h": 0.193,
+      "L": 0.714,
+      "teeter": 0.009,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 14000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.014,
+     "sim": {
+      "h": 0.25,
+      "L": 0.717,
+      "teeter": 0.018,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 16000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.018,
+     "sim": {
+      "h": 0.306,
+      "L": 0.72,
+      "teeter": 0.029,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 18000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.022,
+     "sim": {
+      "h": 0.357,
+      "L": 0.723,
+      "teeter": 0.041,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 20000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.026,
+     "sim": {
+      "h": 0.412,
+      "L": 0.726,
+      "teeter": 0.054,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 22000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.028,
+     "sim": {
+      "h": 0.437,
+      "L": 0.727,
+      "teeter": 0.06,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 24000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.03,
+     "sim": {
+      "h": 0.462,
+      "L": 0.729,
+      "teeter": 0.065,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 26000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.032,
+     "sim": {
+      "h": 0.491,
+      "L": 0.731,
+      "teeter": 0.071,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 28000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.036,
+     "sim": {
+      "h": 0.539,
+      "L": 0.734,
+      "teeter": 0.08,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 30000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.038,
+     "sim": {
+      "h": 0.563,
+      "L": 0.735,
+      "teeter": 0.084,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 32000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.038,
+     "sim": {
+      "h": 0.563,
+      "L": 0.735,
+      "teeter": 0.084,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 34000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.04,
+     "sim": {
+      "h": 0.591,
+      "L": 0.737,
+      "teeter": 0.088,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 36000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.042,
+     "sim": {
+      "h": 0.615,
+      "L": 0.738,
+      "teeter": 0.09,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 38000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.042,
+     "sim": {
+      "h": 0.615,
+      "L": 0.738,
+      "teeter": 0.09,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 40000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.042,
+     "sim": {
+      "h": 0.615,
+      "L": 0.738,
+      "teeter": 0.09,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 42000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.044,
+     "sim": {
+      "h": 0.638,
+      "L": 0.74,
+      "teeter": 0.091,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 44000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.044,
+     "sim": {
+      "h": 0.638,
+      "L": 0.74,
+      "teeter": 0.091,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 46000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.047,
+     "sim": {
+      "h": 0.666,
+      "L": 0.742,
+      "teeter": 0.091,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 48000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.049,
+     "sim": {
+      "h": 0.689,
+      "L": 0.743,
+      "teeter": 0.09,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 50000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.049,
+     "sim": {
+      "h": 0.689,
+      "L": 0.743,
+      "teeter": 0.09,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 52000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.049,
+     "sim": {
+      "h": 0.689,
+      "L": 0.743,
+      "teeter": 0.09,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 54000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.051,
+     "sim": {
+      "h": 0.712,
+      "L": 0.745,
+      "teeter": 0.088,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 56000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.053,
+     "sim": {
+      "h": 0.734,
+      "L": 0.746,
+      "teeter": 0.085,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 58000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.055,
+     "sim": {
+      "h": 0.761,
+      "L": 0.748,
+      "teeter": 0.08,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 60000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.055,
+     "sim": {
+      "h": 0.761,
+      "L": 0.748,
+      "teeter": 0.08,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 62000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.057,
+     "sim": {
+      "h": 0.783,
+      "L": 0.75,
+      "teeter": 0.076,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 64000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.059,
+     "sim": {
+      "h": 0.805,
+      "L": 0.751,
+      "teeter": 0.079,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 66000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.059,
+     "sim": {
+      "h": 0.805,
+      "L": 0.751,
+      "teeter": 0.079,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 68000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.061,
+     "sim": {
+      "h": 0.827,
+      "L": 0.753,
+      "teeter": 0.082,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 70000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.061,
+     "sim": {
+      "h": 0.827,
+      "L": 0.753,
+      "teeter": 0.082,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 72000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.061,
+     "sim": {
+      "h": 0.827,
+      "L": 0.753,
+      "teeter": 0.082,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 74000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.063,
+     "sim": {
+      "h": 0.853,
+      "L": 0.755,
+      "teeter": 0.085,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 76000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.065,
+     "sim": {
+      "h": 0.875,
+      "L": 0.756,
+      "teeter": 0.086,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 78000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.065,
+     "sim": {
+      "h": 0.875,
+      "L": 0.756,
+      "teeter": 0.086,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 80000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.067,
+     "sim": {
+      "h": 0.896,
+      "L": 0.758,
+      "teeter": 0.088,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 82000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.067,
+     "sim": {
+      "h": 0.896,
+      "L": 0.758,
+      "teeter": 0.088,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 84000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.069,
+     "sim": {
+      "h": 0.922,
+      "L": 0.76,
+      "teeter": 0.088,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 86000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.071,
+     "sim": {
+      "h": 0.943,
+      "L": 0.761,
+      "teeter": 0.088,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 88000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.071,
+     "sim": {
+      "h": 0.943,
+      "L": 0.761,
+      "teeter": 0.088,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 90000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.073,
+     "sim": {
+      "h": 0.963,
+      "L": 0.763,
+      "teeter": 0.086,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 92000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.073,
+     "sim": {
+      "h": 0.963,
+      "L": 0.763,
+      "teeter": 0.086,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 94000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.075,
+     "sim": {
+      "h": 0.984,
+      "L": 0.765,
+      "teeter": 0.084,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 96000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.077,
+     "sim": {
+      "h": 1,
+      "L": 0.766,
+      "teeter": 0.08,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 98000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.077,
+     "sim": {
+      "h": 1,
+      "L": 0.766,
+      "teeter": 0.08,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 100000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.079,
+     "sim": {
+      "h": 1,
+      "L": 0.768,
+      "teeter": 0.075,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 102000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.079,
+     "sim": {
+      "h": 1,
+      "L": 0.768,
+      "teeter": 0.075,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 0,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.081,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.063,
+      "L": 0.764,
+      "teeter": 0,
+      "outcome": "hoisting"
+     },
+     "nlog": 2,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 2000,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.081,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.063,
+      "L": 0.764,
+      "teeter": 0,
+      "outcome": "hoisting"
+     },
+     "nlog": 2,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 4000,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.081,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.063,
+      "L": 0.764,
+      "teeter": 0,
+      "outcome": "hoisting"
+     },
+     "nlog": 2,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 6000,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.083,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.125,
+      "L": 0.765,
+      "teeter": 0.001,
+      "outcome": "hoisting"
+     },
+     "nlog": 2,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 8000,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.085,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.187,
+      "L": 0.767,
+      "teeter": 0.002,
+      "outcome": "hoisting"
+     },
+     "nlog": 2,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 10000,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.085,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.187,
+      "L": 0.767,
+      "teeter": 0.002,
+      "outcome": "hoisting"
+     },
+     "nlog": 2,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 12000,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.087,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.26,
+      "L": 0.769,
+      "teeter": 0.004,
+      "outcome": "hoisting"
+     },
+     "nlog": 2,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 14000,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.089,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.321,
+      "L": 0.77,
+      "teeter": 0.007,
+      "outcome": "hoisting"
+     },
+     "nlog": 2,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 16000,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.091,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.381,
+      "L": 0.772,
+      "teeter": 0.011,
+      "outcome": "hoisting"
+     },
+     "nlog": 2,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 18000,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.093,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.44,
+      "L": 0.774,
+      "teeter": 0.015,
+      "outcome": "hoisting"
+     },
+     "nlog": 2,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 20000,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.095,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.511,
+      "L": 0.776,
+      "teeter": 0.021,
+      "outcome": "hoisting"
+     },
+     "nlog": 2,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 22000,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.097,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.569,
+      "L": 0.777,
+      "teeter": 0.027,
+      "outcome": "hoisting"
+     },
+     "nlog": 2,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 24000,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.099,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.627,
+      "L": 0.779,
+      "teeter": 0.032,
+      "outcome": "hoisting"
+     },
+     "nlog": 2,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 26000,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.099,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.627,
+      "L": 0.779,
+      "teeter": 0.032,
+      "outcome": "hoisting"
+     },
+     "nlog": 2,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 28000,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.101,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.696,
+      "L": 0.781,
+      "teeter": 0.039,
+      "outcome": "hoisting"
+     },
+     "nlog": 2,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 30000,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.101,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.696,
+      "L": 0.781,
+      "teeter": 0.039,
+      "outcome": "hoisting"
+     },
+     "nlog": 2,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 32000,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.103,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.753,
+      "L": 0.783,
+      "teeter": 0.045,
+      "outcome": "hoisting"
+     },
+     "nlog": 2,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 34000,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.105,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.809,
+      "L": 0.784,
+      "teeter": 0.05,
+      "outcome": "hoisting"
+     },
+     "nlog": 2,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 36000,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.105,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.809,
+      "L": 0.784,
+      "teeter": 0.05,
+      "outcome": "hoisting"
+     },
+     "nlog": 2,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 38000,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.107,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.865,
+      "L": 0.786,
+      "teeter": 0.055,
+      "outcome": "hoisting"
+     },
+     "nlog": 2,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 40000,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.107,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.865,
+      "L": 0.786,
+      "teeter": 0.055,
+      "outcome": "hoisting"
+     },
+     "nlog": 2,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 42000,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.107,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.865,
+      "L": 0.786,
+      "teeter": 0.055,
+      "outcome": "hoisting"
+     },
+     "nlog": 2,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 44000,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.11,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.931,
+      "L": 0.788,
+      "teeter": 0.061,
+      "outcome": "hoisting"
+     },
+     "nlog": 2,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 46000,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.11,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.931,
+      "L": 0.788,
+      "teeter": 0.061,
+      "outcome": "hoisting"
+     },
+     "nlog": 2,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 48000,
+     "gs": 4,
+     "g": false,
+     "state": "falling",
+     "rag": true,
+     "vrag": true,
+     "stam": 504,
+     "hp": 9600,
+     "vhp": 14318,
+     "mf": 0.112,
+     "sim": null,
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    }
+   ],
+   "frames": []
+  },
+  "lift_botch": {
+   "deliverHpBefore": 14500,
+   "deliverHpAfter": {
+    "__err": "Error: page.evaluate: Target crashed "
+   },
+   "fixture": {
+    "mA": 100,
+    "mV": 100,
+    "stam": 0.4,
+    "mf": 0.2,
+    "vPoise": 0,
+    "vStam": 0.5,
+    "drive": "lift",
+    "expectLift": "botched",
+    "hold": true
+   },
+   "read": {
+    "lifter": "STICK_UP",
+    "held": "GOLEM",
+    "str": 0.6,
+    "mA": 100.00000000000001,
+    "mV": 100.00000000000001,
+    "stam": 338,
+    "MF": 0.2,
+    "vhp": 14500,
+    "n0": 2,
+    "ne0": 4,
+    "nr0": 0
+   },
+   "lockup": {
+    "gs": 1,
+    "g": true,
+    "st": "grab",
+    "t": 0
+   },
+   "log": {
+    "__err": "Error: page.evaluate: Target crashed "
+   },
+   "elog": {
+    "__err": "Error: page.evaluate: Target crashed "
+   },
+   "reps": {
+    "__err": "Error: page.evaluate: Target crashed "
+   },
+   "hpBefore": 14500,
+   "hpAfter": {
+    "__err": "Error: page.evaluate: Target crashed "
+   },
+   "hpDelta": null,
+   "series": [
+    {
+     "ms": 0,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 334,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.2,
+     "sim": {
+      "h": 0.018,
+      "L": 0.785,
+      "teeter": 0,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 2000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 334,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.2,
+     "sim": {
+      "h": 0.018,
+      "L": 0.785,
+      "teeter": 0,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 4000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 334,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.2,
+     "sim": {
+      "h": 0.018,
+      "L": 0.785,
+      "teeter": 0,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 6000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 334,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.2,
+     "sim": {
+      "h": 0.018,
+      "L": 0.785,
+      "teeter": 0,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 8000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 335,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.201,
+     "sim": {
+      "h": 0.037,
+      "L": 0.786,
+      "teeter": 0,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 10000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 335,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.201,
+     "sim": {
+      "h": 0.037,
+      "L": 0.786,
+      "teeter": 0,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 12000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 335,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.201,
+     "sim": {
+      "h": 0.037,
+      "L": 0.786,
+      "teeter": 0,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 14000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 335,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.202,
+     "sim": {
+      "h": 0.055,
+      "L": 0.786,
+      "teeter": 0,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 16000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 335,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.202,
+     "sim": {
+      "h": 0.055,
+      "L": 0.786,
+      "teeter": 0,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 18000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 335,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.202,
+     "sim": {
+      "h": 0.055,
+      "L": 0.786,
+      "teeter": 0,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 20000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 335,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.204,
+     "sim": {
+      "h": 0.077,
+      "L": 0.788,
+      "teeter": 0.001,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 22000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 335,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.204,
+     "sim": {
+      "h": 0.077,
+      "L": 0.788,
+      "teeter": 0.001,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 24000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 335,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.204,
+     "sim": {
+      "h": 0.077,
+      "L": 0.788,
+      "teeter": 0.001,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 26000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 336,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.205,
+     "sim": {
+      "h": 0.095,
+      "L": 0.789,
+      "teeter": 0.001,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 28000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 336,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.205,
+     "sim": {
+      "h": 0.095,
+      "L": 0.789,
+      "teeter": 0.001,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 30000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 336,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.205,
+     "sim": {
+      "h": 0.095,
+      "L": 0.789,
+      "teeter": 0.001,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 32000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 336,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.207,
+     "sim": {
+      "h": 0.113,
+      "L": 0.79,
+      "teeter": 0.002,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 34000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 336,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.207,
+     "sim": {
+      "h": 0.113,
+      "L": 0.79,
+      "teeter": 0.002,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 36000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 336,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.207,
+     "sim": {
+      "h": 0.113,
+      "L": 0.79,
+      "teeter": 0.002,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 38000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 336,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.207,
+     "sim": {
+      "h": 0.113,
+      "L": 0.79,
+      "teeter": 0.002,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 40000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 336,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.207,
+     "sim": {
+      "h": 0.113,
+      "L": 0.79,
+      "teeter": 0.002,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 42000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 336,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.207,
+     "sim": {
+      "h": 0.113,
+      "L": 0.79,
+      "teeter": 0.002,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 44000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 336,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.207,
+     "sim": {
+      "h": 0.113,
+      "L": 0.79,
+      "teeter": 0.002,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 46000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 337,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.208,
+     "sim": {
+      "h": 0.131,
+      "L": 0.792,
+      "teeter": 0.002,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 48000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 337,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.208,
+     "sim": {
+      "h": 0.131,
+      "L": 0.792,
+      "teeter": 0.002,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 50000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 337,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.208,
+     "sim": {
+      "h": 0.131,
+      "L": 0.792,
+      "teeter": 0.002,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 52000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 337,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.208,
+     "sim": {
+      "h": 0.131,
+      "L": 0.792,
+      "teeter": 0.002,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 54000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 337,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.208,
+     "sim": {
+      "h": 0.131,
+      "L": 0.792,
+      "teeter": 0.002,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 56000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 337,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.208,
+     "sim": {
+      "h": 0.131,
+      "L": 0.792,
+      "teeter": 0.002,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 58000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 337,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.208,
+     "sim": {
+      "h": 0.131,
+      "L": 0.792,
+      "teeter": 0.002,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 60000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 337,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.21,
+     "sim": {
+      "h": 0.152,
+      "L": 0.794,
+      "teeter": 0.003,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 62000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 337,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.21,
+     "sim": {
+      "h": 0.152,
+      "L": 0.794,
+      "teeter": 0.003,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 64000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 337,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.21,
+     "sim": {
+      "h": 0.152,
+      "L": 0.794,
+      "teeter": 0.003,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 66000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 337,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.21,
+     "sim": {
+      "h": 0.152,
+      "L": 0.794,
+      "teeter": 0.003,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 68000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 337,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.21,
+     "sim": {
+      "h": 0.152,
+      "L": 0.794,
+      "teeter": 0.003,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 70000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 337,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.212,
+     "sim": {
+      "h": 0.169,
+      "L": 0.795,
+      "teeter": 0.005,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 72000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 337,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.212,
+     "sim": {
+      "h": 0.169,
+      "L": 0.795,
+      "teeter": 0.005,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 74000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 337,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.214,
+     "sim": {
+      "h": 0.186,
+      "L": 0.797,
+      "teeter": 0.006,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 76000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 337,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.214,
+     "sim": {
+      "h": 0.186,
+      "L": 0.797,
+      "teeter": 0.006,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 78000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 337,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.214,
+     "sim": {
+      "h": 0.186,
+      "L": 0.797,
+      "teeter": 0.006,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 80000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 337,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.214,
+     "sim": {
+      "h": 0.186,
+      "L": 0.797,
+      "teeter": 0.006,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 82000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 337,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.214,
+     "sim": {
+      "h": 0.186,
+      "L": 0.797,
+      "teeter": 0.006,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 84000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 338,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.216,
+     "sim": {
+      "h": 0.207,
+      "L": 0.798,
+      "teeter": 0.007,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 86000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 338,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.216,
+     "sim": {
+      "h": 0.207,
+      "L": 0.798,
+      "teeter": 0.007,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 88000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 338,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.216,
+     "sim": {
+      "h": 0.207,
+      "L": 0.798,
+      "teeter": 0.007,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 90000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 338,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.217,
+     "sim": {
+      "h": 0.224,
+      "L": 0.8,
+      "teeter": 0.009,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 92000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 338,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.219,
+     "sim": {
+      "h": 0.241,
+      "L": 0.802,
+      "teeter": 0.01,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 94000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 338,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.219,
+     "sim": {
+      "h": 0.241,
+      "L": 0.802,
+      "teeter": 0.01,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 96000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 338,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.219,
+     "sim": {
+      "h": 0.241,
+      "L": 0.802,
+      "teeter": 0.01,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 98000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 339,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.221,
+     "sim": {
+      "h": 0.257,
+      "L": 0.803,
+      "teeter": 0.012,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 100000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 339,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.221,
+     "sim": {
+      "h": 0.257,
+      "L": 0.803,
+      "teeter": 0.012,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 102000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 339,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.221,
+     "sim": {
+      "h": 0.257,
+      "L": 0.803,
+      "teeter": 0.012,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 104000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 339,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.223,
+     "sim": {
+      "h": 0.277,
+      "L": 0.805,
+      "teeter": 0.014,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 106000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 339,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.223,
+     "sim": {
+      "h": 0.277,
+      "L": 0.805,
+      "teeter": 0.014,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 108000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 339,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.223,
+     "sim": {
+      "h": 0.277,
+      "L": 0.805,
+      "teeter": 0.014,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 110000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 339,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.223,
+     "sim": {
+      "h": 0.277,
+      "L": 0.805,
+      "teeter": 0.014,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 112000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 339,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.223,
+     "sim": {
+      "h": 0.277,
+      "L": 0.805,
+      "teeter": 0.014,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 114000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 339,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.224,
+     "sim": {
+      "h": 0.293,
+      "L": 0.807,
+      "teeter": 0.016,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 116000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 339,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.224,
+     "sim": {
+      "h": 0.293,
+      "L": 0.807,
+      "teeter": 0.016,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 118000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 339,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.224,
+     "sim": {
+      "h": 0.293,
+      "L": 0.807,
+      "teeter": 0.016,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 120000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 340,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.226,
+     "sim": {
+      "h": 0.309,
+      "L": 0.808,
+      "teeter": 0.018,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 122000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 340,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.226,
+     "sim": {
+      "h": 0.309,
+      "L": 0.808,
+      "teeter": 0.018,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 124000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 340,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.226,
+     "sim": {
+      "h": 0.309,
+      "L": 0.808,
+      "teeter": 0.018,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 126000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 340,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.226,
+     "sim": {
+      "h": 0.309,
+      "L": 0.808,
+      "teeter": 0.018,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 128000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 340,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.226,
+     "sim": {
+      "h": 0.309,
+      "L": 0.808,
+      "teeter": 0.018,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 130000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 340,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.226,
+     "sim": {
+      "h": 0.309,
+      "L": 0.808,
+      "teeter": 0.018,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 132000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 340,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.226,
+     "sim": {
+      "h": 0.309,
+      "L": 0.808,
+      "teeter": 0.018,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 134000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 340,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.228,
+     "sim": {
+      "h": 0.328,
+      "L": 0.81,
+      "teeter": 0.02,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 136000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 340,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.228,
+     "sim": {
+      "h": 0.328,
+      "L": 0.81,
+      "teeter": 0.02,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 138000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 340,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.228,
+     "sim": {
+      "h": 0.328,
+      "L": 0.81,
+      "teeter": 0.02,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 140000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 340,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.228,
+     "sim": {
+      "h": 0.328,
+      "L": 0.81,
+      "teeter": 0.02,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 142000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 340,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.228,
+     "sim": {
+      "h": 0.328,
+      "L": 0.81,
+      "teeter": 0.02,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 144000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 340,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.228,
+     "sim": {
+      "h": 0.328,
+      "L": 0.81,
+      "teeter": 0.02,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 146000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 340,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.228,
+     "sim": {
+      "h": 0.328,
+      "L": 0.81,
+      "teeter": 0.02,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 148000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 340,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.23,
+     "sim": {
+      "h": 0.344,
+      "L": 0.812,
+      "teeter": 0.021,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 150000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 340,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.23,
+     "sim": {
+      "h": 0.344,
+      "L": 0.812,
+      "teeter": 0.021,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 152000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 340,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.23,
+     "sim": {
+      "h": 0.344,
+      "L": 0.812,
+      "teeter": 0.021,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 154000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 340,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.23,
+     "sim": {
+      "h": 0.344,
+      "L": 0.812,
+      "teeter": 0.021,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 156000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 340,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.23,
+     "sim": {
+      "h": 0.344,
+      "L": 0.812,
+      "teeter": 0.021,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 158000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 341,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.231,
+     "sim": {
+      "h": 0.36,
+      "L": 0.814,
+      "teeter": 0.023,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 160000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 341,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.231,
+     "sim": {
+      "h": 0.36,
+      "L": 0.814,
+      "teeter": 0.023,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 162000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 341,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.231,
+     "sim": {
+      "h": 0.36,
+      "L": 0.814,
+      "teeter": 0.023,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 164000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 341,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.231,
+     "sim": {
+      "h": 0.36,
+      "L": 0.814,
+      "teeter": 0.023,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 166000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 341,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.233,
+     "sim": {
+      "h": 0.375,
+      "L": 0.815,
+      "teeter": 0.025,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 168000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 341,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.233,
+     "sim": {
+      "h": 0.375,
+      "L": 0.815,
+      "teeter": 0.025,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 170000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 341,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.233,
+     "sim": {
+      "h": 0.375,
+      "L": 0.815,
+      "teeter": 0.025,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 172000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 341,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.233,
+     "sim": {
+      "h": 0.375,
+      "L": 0.815,
+      "teeter": 0.025,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 174000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 341,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.233,
+     "sim": {
+      "h": 0.375,
+      "L": 0.815,
+      "teeter": 0.025,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 176000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 341,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.235,
+     "sim": {
+      "h": 0.393,
+      "L": 0.817,
+      "teeter": 0.026,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 178000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 341,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.235,
+     "sim": {
+      "h": 0.393,
+      "L": 0.817,
+      "teeter": 0.026,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 180000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 341,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.235,
+     "sim": {
+      "h": 0.393,
+      "L": 0.817,
+      "teeter": 0.026,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 182000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 341,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.235,
+     "sim": {
+      "h": 0.393,
+      "L": 0.817,
+      "teeter": 0.026,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 184000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 341,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.235,
+     "sim": {
+      "h": 0.393,
+      "L": 0.817,
+      "teeter": 0.026,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 186000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 341,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.237,
+     "sim": {
+      "h": 0.408,
+      "L": 0.819,
+      "teeter": 0.027,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 188000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 341,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.237,
+     "sim": {
+      "h": 0.408,
+      "L": 0.819,
+      "teeter": 0.027,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 190000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 341,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.237,
+     "sim": {
+      "h": 0.408,
+      "L": 0.819,
+      "teeter": 0.027,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 192000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 341,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.237,
+     "sim": {
+      "h": 0.408,
+      "L": 0.819,
+      "teeter": 0.027,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 194000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 341,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.237,
+     "sim": {
+      "h": 0.408,
+      "L": 0.819,
+      "teeter": 0.027,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 196000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 341,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.237,
+     "sim": {
+      "h": 0.408,
+      "L": 0.819,
+      "teeter": 0.027,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 198000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 341,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.237,
+     "sim": {
+      "h": 0.408,
+      "L": 0.819,
+      "teeter": 0.027,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 200000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 342,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.238,
+     "sim": {
+      "h": 0.423,
+      "L": 0.82,
+      "teeter": 0.028,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 202000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 342,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.238,
+     "sim": {
+      "h": 0.423,
+      "L": 0.82,
+      "teeter": 0.028,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 204000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 342,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.238,
+     "sim": {
+      "h": 0.423,
+      "L": 0.82,
+      "teeter": 0.028,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 206000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 342,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.238,
+     "sim": {
+      "h": 0.423,
+      "L": 0.82,
+      "teeter": 0.028,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 208000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 342,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.238,
+     "sim": {
+      "h": 0.423,
+      "L": 0.82,
+      "teeter": 0.028,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 210000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 342,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.24,
+     "sim": {
+      "h": 0.441,
+      "L": 0.822,
+      "teeter": 0.028,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 212000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 342,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.24,
+     "sim": {
+      "h": 0.441,
+      "L": 0.822,
+      "teeter": 0.028,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 214000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 342,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.24,
+     "sim": {
+      "h": 0.441,
+      "L": 0.822,
+      "teeter": 0.028,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 216000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 342,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.242,
+     "sim": {
+      "h": 0.456,
+      "L": 0.824,
+      "teeter": 0.028,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 218000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 342,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.242,
+     "sim": {
+      "h": 0.456,
+      "L": 0.824,
+      "teeter": 0.028,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 220000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 342,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.242,
+     "sim": {
+      "h": 0.456,
+      "L": 0.824,
+      "teeter": 0.028,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 222000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 343,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.244,
+     "sim": {
+      "h": 0.47,
+      "L": 0.826,
+      "teeter": 0.028,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 224000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 343,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.244,
+     "sim": {
+      "h": 0.47,
+      "L": 0.826,
+      "teeter": 0.028,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 226000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 343,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.244,
+     "sim": {
+      "h": 0.47,
+      "L": 0.826,
+      "teeter": 0.028,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 228000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 343,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.245,
+     "sim": {
+      "h": 0.484,
+      "L": 0.827,
+      "teeter": 0.027,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 230000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 343,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.245,
+     "sim": {
+      "h": 0.484,
+      "L": 0.827,
+      "teeter": 0.027,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 232000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 343,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.245,
+     "sim": {
+      "h": 0.484,
+      "L": 0.827,
+      "teeter": 0.027,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 234000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 343,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.247,
+     "sim": {
+      "h": 0.501,
+      "L": 0.83,
+      "teeter": 0.025,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 236000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 343,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.247,
+     "sim": {
+      "h": 0.501,
+      "L": 0.83,
+      "teeter": 0.025,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 238000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 343,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.247,
+     "sim": {
+      "h": 0.501,
+      "L": 0.83,
+      "teeter": 0.025,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 240000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 343,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.247,
+     "sim": {
+      "h": 0.501,
+      "L": 0.83,
+      "teeter": 0.025,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 242000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 343,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.247,
+     "sim": {
+      "h": 0.501,
+      "L": 0.83,
+      "teeter": 0.025,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 244000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 343,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.247,
+     "sim": {
+      "h": 0.501,
+      "L": 0.83,
+      "teeter": 0.025,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 246000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 344,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.249,
+     "sim": {
+      "h": 0.515,
+      "L": 0.831,
+      "teeter": 0.027,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 248000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 344,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.249,
+     "sim": {
+      "h": 0.515,
+      "L": 0.831,
+      "teeter": 0.027,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 250000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 344,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.249,
+     "sim": {
+      "h": 0.515,
+      "L": 0.831,
+      "teeter": 0.027,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 252000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 344,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.251,
+     "sim": {
+      "h": 0.529,
+      "L": 0.833,
+      "teeter": 0.028,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 254000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 344,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.251,
+     "sim": {
+      "h": 0.529,
+      "L": 0.833,
+      "teeter": 0.028,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 256000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 344,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.251,
+     "sim": {
+      "h": 0.529,
+      "L": 0.833,
+      "teeter": 0.028,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 258000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 344,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.252,
+     "sim": {
+      "h": 0.542,
+      "L": 0.835,
+      "teeter": 0.029,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 260000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 344,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.252,
+     "sim": {
+      "h": 0.542,
+      "L": 0.835,
+      "teeter": 0.029,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 262000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 344,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.252,
+     "sim": {
+      "h": 0.542,
+      "L": 0.835,
+      "teeter": 0.029,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 264000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 345,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.254,
+     "sim": {
+      "h": 0.558,
+      "L": 0.837,
+      "teeter": 0.03,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 266000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 345,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.254,
+     "sim": {
+      "h": 0.558,
+      "L": 0.837,
+      "teeter": 0.03,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 268000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 345,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.256,
+     "sim": {
+      "h": 0.572,
+      "L": 0.838,
+      "teeter": 0.031,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 270000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 345,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.256,
+     "sim": {
+      "h": 0.572,
+      "L": 0.838,
+      "teeter": 0.031,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 272000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 345,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.256,
+     "sim": {
+      "h": 0.572,
+      "L": 0.838,
+      "teeter": 0.031,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 274000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 345,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.258,
+     "sim": {
+      "h": 0.585,
+      "L": 0.84,
+      "teeter": 0.031,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 276000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 345,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.258,
+     "sim": {
+      "h": 0.585,
+      "L": 0.84,
+      "teeter": 0.031,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 278000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 345,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.26,
+     "sim": {
+      "h": 0.6,
+      "L": 0.842,
+      "teeter": 0.032,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 280000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 345,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.26,
+     "sim": {
+      "h": 0.6,
+      "L": 0.842,
+      "teeter": 0.032,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 282000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 345,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.26,
+     "sim": {
+      "h": 0.6,
+      "L": 0.842,
+      "teeter": 0.032,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 284000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 345,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.26,
+     "sim": {
+      "h": 0.6,
+      "L": 0.842,
+      "teeter": 0.032,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 0,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 357,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.324,
+     "sim": {
+      "h": 0.974,
+      "L": 0.915,
+      "teeter": 0.027,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 2000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 357,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.325,
+     "sim": {
+      "h": 0.98,
+      "L": 0.917,
+      "teeter": 0.025,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 4000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 357,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.325,
+     "sim": {
+      "h": 0.98,
+      "L": 0.917,
+      "teeter": 0.025,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 6000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 358,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.327,
+     "sim": {
+      "h": 0.987,
+      "L": 0.92,
+      "teeter": 0.024,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 8000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 358,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.329,
+     "sim": {
+      "h": 0.993,
+      "L": 0.922,
+      "teeter": 0.023,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 10000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 358,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.329,
+     "sim": {
+      "h": 0.993,
+      "L": 0.922,
+      "teeter": 0.023,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 12000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 358,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.329,
+     "sim": {
+      "h": 0.993,
+      "L": 0.922,
+      "teeter": 0.023,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 14000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 358,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.33,
+     "sim": {
+      "h": 0.999,
+      "L": 0.923,
+      "teeter": 0.022,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 16000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 359,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.332,
+     "sim": {
+      "h": 1,
+      "L": 0.925,
+      "teeter": 0.021,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 18000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 359,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.332,
+     "sim": {
+      "h": 1,
+      "L": 0.925,
+      "teeter": 0.021,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 20000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 359,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.333,
+     "sim": {
+      "h": 1,
+      "L": 0.928,
+      "teeter": 0.019,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 22000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 359,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.333,
+     "sim": {
+      "h": 1,
+      "L": 0.928,
+      "teeter": 0.019,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 24000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 359,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.335,
+     "sim": {
+      "h": 1,
+      "L": 0.93,
+      "teeter": 0.02,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 26000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 359,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.335,
+     "sim": {
+      "h": 1,
+      "L": 0.93,
+      "teeter": 0.02,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 28000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 360,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.336,
+     "sim": {
+      "h": 1,
+      "L": 0.931,
+      "teeter": 0.024,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 30000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 360,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.336,
+     "sim": {
+      "h": 1,
+      "L": 0.931,
+      "teeter": 0.024,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 32000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 360,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.336,
+     "sim": {
+      "h": 1,
+      "L": 0.931,
+      "teeter": 0.024,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 34000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 360,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.338,
+     "sim": {
+      "h": 1,
+      "L": 0.933,
+      "teeter": 0.029,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 36000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 360,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.338,
+     "sim": {
+      "h": 1,
+      "L": 0.933,
+      "teeter": 0.029,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 38000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 360,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.34,
+     "sim": {
+      "h": 1,
+      "L": 0.935,
+      "teeter": 0.034,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 40000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 360,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.34,
+     "sim": {
+      "h": 1,
+      "L": 0.935,
+      "teeter": 0.034,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 42000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 360,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.34,
+     "sim": {
+      "h": 1,
+      "L": 0.935,
+      "teeter": 0.034,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 44000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 360,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.34,
+     "sim": {
+      "h": 1,
+      "L": 0.935,
+      "teeter": 0.034,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 46000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 361,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.341,
+     "sim": {
+      "h": 1,
+      "L": 0.937,
+      "teeter": 0.038,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 48000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 361,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.341,
+     "sim": {
+      "h": 1,
+      "L": 0.937,
+      "teeter": 0.038,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 50000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 361,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.341,
+     "sim": {
+      "h": 1,
+      "L": 0.937,
+      "teeter": 0.038,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 52000,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 361,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.341,
+     "sim": {
+      "h": 1,
+      "L": 0.937,
+      "teeter": 0.038,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    },
+    {
+     "ms": 54000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 56000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 58000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 60000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 62000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 64000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 66000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 68000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 70000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 72000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 74000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 76000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 78000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 80000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 82000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 84000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 86000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 88000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 90000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 92000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 94000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 96000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 98000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 100000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 102000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 104000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 106000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 108000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 110000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 112000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 114000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 116000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 118000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 120000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 122000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 124000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 126000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 128000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 130000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 132000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 134000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 136000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 138000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 140000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 142000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 144000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 146000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 148000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 150000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 152000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 154000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 156000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 158000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 160000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 162000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 164000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 166000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 168000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 170000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 172000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 174000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 176000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 178000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 180000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 182000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 184000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 186000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 188000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 190000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 192000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 194000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 196000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 198000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 200000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 202000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 204000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 206000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 208000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 210000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 212000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 214000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 216000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 218000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 220000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 222000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 224000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 226000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 228000,
+     "__err": "Error: page.evaluate: Target crashed "
+    },
+    {
+     "ms": 230000,
+     "__err": "Error: page.evaluate: Target crashed "
+    }
+   ],
+   "frames": []
+  }
+ },
+ "gates": {},
+ "errors": [],
+ "menu": true,
+ "ready": true,
+ "liftphys": true,
+ "exert": true,
+ "start": "ok",
+ "fight": true,
+ "walkout": true,
+ "bell": true,
+ "who": [
+  {
+   "name": "STICK_UP",
+   "str": 0.6,
+   "massNative": 111,
+   "maxStamina": 504.00000000000006
+  },
+  {
+   "name": "GOLEM",
+   "str": 0.6,
+   "massNative": 158,
+   "maxStamina": 336.00000000000006
+  }
+ ],
+ "fatal": "page.evaluate: Target crashed ",
+ "console": [
+  "%c[BANNON_IMPACT] kinetic impacts + lift overexertion (Neckbreaker/Ultraviolence north stars) color:#7CFC00",
+  "%c[BANNON_LIFTPHYS] struggle/botch lifts live — Xia/Frey-Law fatigue + Hill hoist + PD balance pendulum (native: bannon_grapple.h liftStep) color:#7CFC00",
+  "%c[BANNON_EXERT] exertion model live — every grapple under the muscle model: delivery / instant / reposition / tie-up (plan: LIFTPHYS-to-every-move Phase 0+1) color:#7CFC00"
+ ]
+}

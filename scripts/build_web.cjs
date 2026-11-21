@@ -114,7 +114,12 @@ if (process.argv.includes('--check')) {
     process.exit(0);
   }
   console.error('BANNON_v150.html IS STALE — it does not match a fresh build.');
-  console.error('Run: node scripts/build_web.cjs');
+  // DO NOT tell anyone to just rebuild. When the dist was edited DIRECTLY (which is how this went red
+  // for two and a half months), a rebuild deletes every one of those edits — measured 2026-11-20 at
+  // ~2,540 lines of shipped work. The reconcile tool works out which side is stale and fixes it
+  // losslessly (three-way merge from the last in-sync commit), or refuses and says why.
+  console.error('Do NOT blindly run build_web.cjs — if the dist was edited directly, that deletes the edits.');
+  console.error('Run: node scripts/reconcile_src_dist.cjs   (dry run; add --write to apply)');
   if (current !== null) {
     const a = current.split('\n');
     const b = out.split('\n');
@@ -126,6 +131,54 @@ if (process.argv.includes('--check')) {
   process.exit(1);
 }
 
+/**
+ * SAFETY NET — refuse to overwrite a dist that is not a pure build product.
+ *
+ * The --check gate only REPORTS. A human or an agent who runs a plain build over a hand-edited
+ * dist destroys those edits silently, and that is exactly what this file's own old error message
+ * told them to do. So the build only overwrites a dist it can prove it produced:
+ *   - the dist equals a build of the COMMITTED source (HEAD), or
+ *   - the dist is byte-identical to the last file THIS script wrote (.bannon_build_stamp, gitignored),
+ *     which keeps the ordinary edit-src -> build -> edit-src -> build loop working before a commit.
+ * Anything else contains edits made directly to the dist: refuse, and point at the tool that merges
+ * them back losslessly. `--force` exists for the case a human has looked and wants the overwrite.
+ */
+const STAMP = path.join(ROOT, '.bannon_build_stamp');
+const sha256 = (s) => require('crypto').createHash('sha256').update(s).digest('hex');
+function buildOfCommittedSource() {
+  const { execFileSync } = require('child_process');
+  const show = (rel) => {
+    try {
+      return execFileSync('git', ['show', `HEAD:${rel}`], {
+        cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'ignore'],
+      });
+    } catch (_) { return null; }
+  };
+  const s = show('BANNON_v150.src.html');
+  if (s === null || !s.includes(MARKER)) return null;
+  const man = show('src/modules/manifest.json');
+  const names = man ? (JSON.parse(man).modules || []).map((m) => m.file) : [];
+  const bodies = names.map((f) => show(`src/modules/${f}`));
+  if (bodies.some((b) => b === null)) return null;
+  return s.replace(MARKER, bodies.join(''));
+}
+if (!process.argv.includes('--force') && fs.existsSync(OUT)) {
+  const current = fs.readFileSync(OUT, 'utf8');
+  if (current !== out) {
+    const stamp = fs.existsSync(STAMP) ? fs.readFileSync(STAMP, 'utf8').trim() : null;
+    const pristine = (stamp !== null && stamp === sha256(current)) || current === buildOfCommittedSource();
+    if (!pristine) {
+      console.error('REFUSING TO OVERWRITE BANNON_v150.html — it contains edits that are not in the source.');
+      console.error('Building now would delete them. Merge them back losslessly first:');
+      console.error('  node scripts/reconcile_src_dist.cjs            (dry run)');
+      console.error('  node scripts/reconcile_src_dist.cjs --write    (apply)');
+      console.error('If you have looked and really want the overwrite: node scripts/build_web.cjs --force');
+      process.exit(1);
+    }
+  }
+}
+
 fs.writeFileSync(OUT, out);
+try { fs.writeFileSync(STAMP, sha256(out) + '\n'); } catch (_) { /* the stamp is a convenience, never a gate */ }
 console.log(`built BANNON_v150.html — ${files.length} module(s) inlined, ${out.split('\n').length} lines`);
 for (const f of files) console.log(`  + ${path.relative(ROOT, f)}`);

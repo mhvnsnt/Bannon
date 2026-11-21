@@ -76,7 +76,7 @@ const KINDS: KindInfo[] = [
   { kind: 'signs', label: 'Sign Sets', storageKey: 'bannon_signs_v1', shape: 'list' },
   { kind: 'match', label: 'Match Types', storageKey: 'bannon_match_v1', shape: 'list' },
   { kind: 'victory', label: 'Victory Scenes', storageKey: 'bannon_victory_v1', shape: 'list' },
-  { kind: 'championship', label: 'Championships', storageKey: 'bannon_championship_v1', shape: 'list' },
+  { kind: 'championship', label: 'Championships', storageKey: 'bannon_championship_v1', shape: 'list' }, // gitleaks:allow — localStorage key name, not a credential
   // The arena creator (ArenaCustomizer) saves one settings object under 'customArena'.
   { kind: 'arena', label: 'Arenas', storageKey: 'customArena', shape: 'single' },
 ];

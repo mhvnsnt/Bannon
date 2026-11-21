@@ -1,0 +1,674 @@
+WEBVTT
+Kind: captions
+Language: en
+
+00:00:00.480 --> 00:00:04.799 align:start position:19%
+hey everyone this is the first video
+that i'm doing on the development of
+
+00:00:03.600 --> 00:00:08.080 align:start position:19%
+ultra violence
+today i'm just going to go over cleaning
+
+00:00:06.399 --> 00:00:12.960 align:start position:19%
+up an old animation that i had from a
+mocap suit
+
+00:00:09.440 --> 00:00:17.199 align:start position:19%
+and using it as a gameplay feature
+today right so what happens is when you
+
+00:00:15.839 --> 00:00:20.480 align:start position:19%
+press the button to grapple because it's
+a
+
+00:00:17.440 --> 00:00:23.760 align:start position:19%
+press button to grapple type of game um
+if you notice the uh the red lines that
+
+00:00:22.880 --> 00:00:27.760 align:start position:19%
+come out
+those are you know you're trying to find
+
+00:00:26.000 --> 00:00:32.160 align:start position:19%
+the opponent to grapple
+uh the problem i have is that when you
+
+00:00:30.640 --> 00:00:35.840 align:start position:19%
+press it
+nothing happens right there's no
+
+00:00:34.000 --> 00:00:39.760 align:start position:19%
+feedback to the player that
+you know you've failed to find a player
+
+00:00:37.360 --> 00:00:42.079 align:start position:19%
+to grapple at the moment you stop dead
+because that's
+
+00:00:40.239 --> 00:00:46.160 align:start position:19%
+i'm halfway through actually doing this
+feature so again i press the button
+
+00:00:44.800 --> 00:00:48.559 align:start position:19%
+without me stopping you wouldn't even
+know that anything has happened what i'm
+
+00:00:47.520 --> 00:00:52.719 align:start position:19%
+going to do is i'm going to put in this
+failure
+
+00:00:49.360 --> 00:00:56.239 align:start position:19%
+um sequence that was a way of saying it
+i'm going to put in a fail sequence for
+
+00:00:55.440 --> 00:01:00.079 align:start position:19%
+grappling so
+if you've tried to execute grapple and
+
+00:00:58.480 --> 00:01:03.840 align:start position:19%
+you're nowhere near another player or
+you're not within range
+
+00:01:01.760 --> 00:01:06.479 align:start position:19%
+we're not just going to play nothing
+we're going to play some sort of
+
+00:01:04.960 --> 00:01:10.000 align:start position:19%
+feedback to the player so
+as you do it it's like oh you know
+
+00:01:08.320 --> 00:01:13.840 align:start position:19%
+you've uh whiffed that move
+to copy a phrase from another donor so
+
+00:01:12.720 --> 00:01:17.280 align:start position:19%
+you've whiffed it
+maybe you'll be penalized like maybe the
+
+00:01:15.680 --> 00:01:22.400 align:start position:19%
+crowd will turn against you
+um you'll probably be vulnerable um for
+
+00:01:19.840 --> 00:01:26.240 align:start position:19%
+quite some frames so i actually have
+already some quite old animations i've
+
+00:01:25.119 --> 00:01:29.759 align:start position:19%
+done for this
+you can see that i'm actually even still
+
+00:01:28.320 --> 00:01:33.040 align:start position:19%
+using the uh
+the unreal mannequin the robot that
+
+00:01:31.920 --> 00:01:38.159 align:start position:19%
+everybody uses
+um so this dates this animation from
+
+00:01:36.640 --> 00:01:42.240 align:start position:19%
+about i don't know
+2018 maybe even earlier it's about the
+
+00:01:40.960 --> 00:01:46.799 align:start position:19%
+time when i first got the
+mocap suits so you know play the
+
+00:01:44.799 --> 00:01:53.600 align:start position:19%
+animation it's not actually that bad
+um kind of raw there's not much going on
+
+00:01:50.320 --> 00:01:59.520 align:start position:19%
+but um it's enough for my purposes today
+first thing i need to do then is re
+
+00:01:57.360 --> 00:02:03.360 align:start position:19%
+re-export this animation to use our
+actual proper rig
+
+00:02:01.040 --> 00:02:07.840 align:start position:19%
+rather than the unreal skeleton there's
+not much to this so i've already
+
+00:02:05.600 --> 00:02:12.560 align:start position:19%
+done this i've already done export asset
+animation data so i've exported it from
+
+00:02:09.679 --> 00:02:19.520 align:start position:19%
+here because i'm going to boot up
+iclone i say iclone this is actually
+
+00:02:16.000 --> 00:02:25.440 align:start position:19%
+the data exchange a little bit of
+software that they provide which
+
+00:02:21.760 --> 00:02:29.599 align:start position:19%
+you even have to pay for which ah
+this dialogue comes up yeah it's all
+
+00:02:27.599 --> 00:02:35.040 align:start position:19%
+fine
+now admittedly this is quite nice um
+
+00:02:32.959 --> 00:02:37.440 align:start position:19%
+there's the software that again you have
+to pay for even though it should be a
+
+00:02:36.319 --> 00:02:41.599 align:start position:19%
+standard feature
+um detects that uh it was using the
+
+00:02:39.760 --> 00:02:46.319 align:start position:19%
+unreal rig by default so that's quite
+nice how it looks
+
+00:02:42.720 --> 00:02:46.319 align:start position:19%
+we do that and uh
+
+00:02:46.480 --> 00:02:51.599 align:start position:19%
+so we wait for a little bit converting
+real time to size
+
+00:02:50.319 --> 00:02:54.959 align:start position:19%
+even though there's literally no
+textures on that so the first thing is
+
+00:02:54.080 --> 00:02:58.720 align:start position:19%
+we're using
+an optimized version of our game default
+
+00:02:58.239 --> 00:03:02.000 align:start position:19%
+mesh
+i stripped out as many textures as i
+
+00:03:00.800 --> 00:03:05.120 align:start position:19%
+could um but
+even though i did that it still comes in
+
+00:03:03.440 --> 00:03:07.360 align:start position:19%
+with normal maps and so one of the
+things i do is i make sure that my
+
+00:03:06.560 --> 00:03:13.920 align:start position:19%
+transform
+is at zero reset zero out that has
+
+00:03:11.519 --> 00:03:18.879 align:start position:19%
+actually brought it in which is pretty
+decent as i scrub through here now
+
+00:03:16.720 --> 00:03:23.360 align:start position:19%
+see the explain that animation and
+there's a few things
+
+00:03:21.360 --> 00:03:26.640 align:start position:19%
+uh that need cleaning up the raw mocap
+take uh it's actually one of the cleaner
+
+00:03:25.280 --> 00:03:32.799 align:start position:19%
+ones that's come through there's not
+probably that much cleanup that's gonna
+
+00:03:30.159 --> 00:03:35.440 align:start position:19%
+but there is some clean the first of all
+it goes on too
+
+00:03:35.680 --> 00:03:47.760 align:start position:19%
+so you can see here i've already put my
+frame marker on
+
+00:03:39.120 --> 00:03:51.200 align:start position:19%
+frame 100.
+anyway i'm just going to set the project
+
+00:03:50.159 --> 00:03:54.879 align:start position:19%
+frames to about
+100 and then automatically it's going to
+
+00:03:52.959 --> 00:03:58.640 align:start position:19%
+click that there's a few things
+i'd like to do with it so it's got the
+
+00:03:56.159 --> 00:04:01.840 align:start position:19%
+mocap hands
+and initially you might think oh you
+
+00:04:00.319 --> 00:04:05.120 align:start position:19%
+know clean up mocap hands it's one of
+the last things that you'd want to do
+
+00:04:03.280 --> 00:04:07.280 align:start position:19%
+but it adds a lot to the animation so
+we're going to
+
+00:04:05.760 --> 00:04:10.560 align:start position:19%
+clean those hands up while we're in here
+the thing i'm not going to do i'm not
+
+00:04:08.640 --> 00:04:14.879 align:start position:19%
+going to do any facial animation
+first thing we're going to do you know i
+
+00:04:12.319 --> 00:04:17.840 align:start position:19%
+play it back it's not really that much
+jitter
+
+00:04:15.760 --> 00:04:22.079 align:start position:19%
+it's actually kind of one of the things
+that you need to do and
+
+00:04:19.040 --> 00:04:25.199 align:start position:19%
+again i had to pay extra for this to get
+a curve editor and i am very salty about
+
+00:04:24.479 --> 00:04:29.040 align:start position:19%
+that
+anyway the first thing you do is sample
+
+00:04:26.800 --> 00:04:32.960 align:start position:19%
+all parts to optimize
+so it's generated um actually all of
+
+00:04:32.160 --> 00:04:37.600 align:start position:19%
+that
+got it all feed and open up the curve
+
+00:04:36.240 --> 00:04:41.759 align:start position:19%
+editor
+again utterly ridiculous that you've
+
+00:04:39.680 --> 00:04:45.360 align:start position:19%
+even got to pay for a curve editor in
+animation software
+
+00:04:43.919 --> 00:04:49.440 align:start position:19%
+and here's something that i found works
+well for
+
+00:04:47.040 --> 00:04:52.960 align:start position:19%
+my cap clips are already pretty clean
+and they just need a little
+
+00:04:50.560 --> 00:05:00.240 align:start position:19%
+extra pass i normally do an optimize all
+pass on all my curves
+
+00:04:57.520 --> 00:05:04.560 align:start position:19%
+quite aggressive and then a second
+normally just
+
+00:05:01.440 --> 00:05:08.320 align:start position:19%
+smooths things out ever so slightly and
+as we go back to our animation and
+
+00:05:06.080 --> 00:05:11.919 align:start position:19%
+playback
+so now that's nice and smooth and it's
+
+00:05:09.919 --> 00:05:15.840 align:start position:19%
+looking it's looking decent
+um looking decent but there's this here
+
+00:05:13.919 --> 00:05:19.280 align:start position:19%
+at the end so as i come to this last
+pose
+
+00:05:16.479 --> 00:05:21.759 align:start position:19%
+you can see that i'm just this is me um
+okay
+
+00:05:20.240 --> 00:05:28.240 align:start position:19%
+you can see i'm just sort of looking
+down at the floor
+
+00:05:25.759 --> 00:05:32.880 align:start position:19%
+an edit motion layer enables me to
+select my ring
+
+00:05:29.840 --> 00:05:36.560 align:start position:19%
+i'm gonna select the head
+if you press reset uh it's almost like
+
+00:05:35.919 --> 00:05:42.560 align:start position:19%
+it puts
+in a default key or a zero key
+
+00:05:40.160 --> 00:05:46.639 align:start position:19%
+here on this timeline this is actually
+what i
+
+00:05:43.199 --> 00:05:52.800 align:start position:19%
+do need so this snapshots this pose
+um but exactly where i need because
+
+00:05:49.680 --> 00:05:56.320 align:start position:19%
+i'm happy with this pose right now here
+and i just
+
+00:05:53.440 --> 00:05:56.320 align:start position:19%
+position my head
+
+00:05:57.039 --> 00:06:01.440 align:start position:19%
+so the head is working pretty well
+
+00:06:02.000 --> 00:06:08.639 align:start position:19%
+i have noticed with this animation now
+as well is something to do with the legs
+
+00:06:06.639 --> 00:06:11.280 align:start position:19%
+and they they have some poses where they
+appear quite weak
+
+00:06:10.000 --> 00:06:14.960 align:start position:19%
+particularly here you can see it's kind
+of like a banana leg
+
+00:06:13.199 --> 00:06:20.800 align:start position:19%
+um there's a bit too much curve on that
+leg there and i think
+
+00:06:18.479 --> 00:06:23.680 align:start position:19%
+i spent a long time showing that as i
+turn it around as well to see the front
+
+00:06:22.720 --> 00:06:27.039 align:start position:19%
+view
+you can see really um you're starting to
+
+00:06:25.759 --> 00:06:31.120 align:start position:19%
+get like the knees
+knocking together and it's just overall
+
+00:06:29.440 --> 00:06:33.759 align:start position:19%
+just quite a weak pose so then the next
+part that's what we're actually going to
+
+00:06:32.479 --> 00:06:37.759 align:start position:19%
+be cleaning up
+is going to be adding a little bit more
+
+00:06:35.360 --> 00:06:40.800 align:start position:19%
+strength to those poses
+and this is going to be the corrective
+
+00:06:39.680 --> 00:06:44.080 align:start position:19%
+i'm going to
+move the knee over a little bit and move
+
+00:06:43.360 --> 00:06:46.479 align:start position:19%
+the foot
+over
+
+00:06:47.280 --> 00:06:50.080 align:start position:19%
+same with the other leg
+
+00:06:51.039 --> 00:06:53.280 align:start position:19%
+uh
+
+00:06:54.960 --> 00:07:00.880 align:start position:19%
+that looks like a stronger pose in this
+frame and in this view
+
+00:06:58.560 --> 00:07:03.360 align:start position:19%
+and as i come here that's that's still
+pretty decent i will just grab this foot
+
+00:07:02.720 --> 00:07:06.720 align:start position:19%
+and just
+back then yeah that looks all right
+
+00:07:06.000 --> 00:07:10.960 align:start position:19%
+actually
+that's pretty bad so that reads quite
+
+00:07:09.199 --> 00:07:18.080 align:start position:19%
+nicely now
+i'm pretty happy with how that looks um
+
+00:07:14.880 --> 00:07:20.240 align:start position:19%
+the poses are quite nice they're not as
+weak
+
+00:07:18.800 --> 00:07:25.919 align:start position:19%
+particularly in this section that
+they're nowhere near as weak as they are
+
+00:07:22.639 --> 00:07:28.160 align:start position:19%
+the legs are further apart so i'm happy
+with that
+
+00:07:26.720 --> 00:07:33.039 align:start position:19%
+and now that i'm happy with that i'm
+actually going to flatten all keys again
+
+00:07:30.720 --> 00:07:37.840 align:start position:19%
+so i'm really sorry for this next bit oh
+now in a nicer
+
+00:07:34.960 --> 00:07:37.840 align:start position:19%
+nicer animation
+
+00:07:41.440 --> 00:07:45.840 align:start position:19%
+anyway so i'm going to go ahead and add
+in
+
+00:07:49.120 --> 00:07:54.960 align:start position:19%
+sorry i'm going to go ahead and add in
+the hand and one of the nice things
+
+00:07:52.879 --> 00:07:58.400 align:start position:19%
+about iclone i'll give it credit where
+it's due
+
+00:07:55.520 --> 00:08:01.919 align:start position:19%
+it's got all these um you don't really
+want to watch me go through all the hand
+
+00:08:00.000 --> 00:08:06.160 align:start position:19%
+poses and put down the keyframes so i
+sped this part up a little bit
+
+00:08:04.560 --> 00:08:09.440 align:start position:19%
+the hands are doing things all at the
+same time because i've got
+
+00:08:09.840 --> 00:08:15.039 align:start position:19%
+great train going by that's beautiful
+because i've got the
+
+00:08:13.039 --> 00:08:18.479 align:start position:19%
+keys to be on both hands at once and
+this is kind of a clunky
+
+00:08:17.199 --> 00:08:21.360 align:start position:19%
+ui i don't know how you would do it
+better but it's quite clunky all right
+
+00:08:20.000 --> 00:08:29.680 align:start position:19%
+normally just let it
+let it all happen let me place them
+
+00:08:26.800 --> 00:08:31.759 align:start position:19%
+so you might think that's nearly done um
+and
+
+00:08:30.080 --> 00:08:38.320 align:start position:19%
+it's you know it's not bad actually it's
+not bad um
+
+00:08:34.959 --> 00:08:42.320 align:start position:19%
+but there is one last thing to do if i
+go
+
+00:08:38.719 --> 00:08:44.880 align:start position:19%
+to the top view so the audio for this
+part was quite low so i'm re-recording
+
+00:08:44.480 --> 00:08:48.720 align:start position:19%
+it
+so my issue here with this animation is
+
+00:08:46.720 --> 00:08:51.920 align:start position:19%
+you can see that i'm traveling from the
+top left
+
+00:08:49.440 --> 00:08:57.120 align:start position:19%
+down to the bottom right so i seem to be
+moving diagonally which
+
+00:08:54.320 --> 00:09:02.240 align:start position:19%
+in game would feel a little bit weird
+you'd rather just move
+
+00:08:58.560 --> 00:09:05.360 align:start position:19%
+on the forward axis so here i'm just
+going to
+
+00:09:02.959 --> 00:09:09.760 align:start position:19%
+sample the torso section of the
+animation because i know that's where i
+
+00:09:06.959 --> 00:09:13.680 align:start position:19%
+need it i'm going to pull the keyframes
+from that section and i'm going to
+
+00:09:12.560 --> 00:09:18.640 align:start position:19%
+completely remove
+all the data on the x-axis and
+
+00:09:16.800 --> 00:09:22.959 align:start position:19%
+once that's done we shouldn't be
+traveling left and right
+
+00:09:20.320 --> 00:09:28.080 align:start position:19%
+the animation that we'll be left with
+will just be going straight forward
+
+00:09:25.040 --> 00:09:32.560 align:start position:19%
+which will feel better as the player
+actually uses it i just delete the keys
+
+00:09:30.880 --> 00:09:36.800 align:start position:19%
+i make sure the first key is on zero
+which it is
+
+00:09:34.000 --> 00:09:39.680 align:start position:19%
+then you've got a nice animation so now
+i'm happy that i've removed that
+
+00:09:38.320 --> 00:09:43.519 align:start position:19%
+animation from
+i'm going to save that i'm going to
+
+00:09:41.120 --> 00:09:45.839 align:start position:19%
+export i don't really need a thumbnail
+but thank you
+
+00:09:44.399 --> 00:09:49.279 align:start position:19%
+i'm going to export to unreal and i'm
+going to keep this open
+
+00:09:48.000 --> 00:09:52.720 align:start position:19%
+because i think this might be useful for
+some people who are watching um so
+
+00:09:51.360 --> 00:09:59.120 align:start position:19%
+obviously
+is the unreal default
+
+00:09:55.839 --> 00:10:01.839 align:start position:19%
+now try dry as i might i'm never able to
+stop it
+
+00:09:59.760 --> 00:10:06.240 align:start position:19%
+from exporting textures which is just
+ballooning my hard drive
+
+00:10:03.360 --> 00:10:10.320 align:start position:19%
+space well i mean eating it at massive
+rate
+
+00:10:07.600 --> 00:10:14.000 align:start position:19%
+um you know there's a lot going on with
+icloud
+
+00:10:11.440 --> 00:10:16.640 align:start position:19%
+so seriously if you want to hear me go
+off on iclone for about an hour in the
+
+00:10:15.920 --> 00:10:20.399 align:start position:19%
+stream
+just let me know down in the comments
+
+00:10:18.560 --> 00:10:24.640 align:start position:19%
+and it's something that i would happily
+do
+
+00:10:20.880 --> 00:10:28.800 align:start position:19%
+um so these are the flags that i use um
+these technically i don't seem to have
+
+00:10:27.519 --> 00:10:32.399 align:start position:19%
+any
+don't seem to do much for me embed
+
+00:10:31.120 --> 00:10:36.079 align:start position:19%
+motion
+generally seems to just export an
+
+00:10:34.320 --> 00:10:40.399 align:start position:19%
+additional pose
+whether it's a t-pose or an apo and i
+
+00:10:38.880 --> 00:10:43.120 align:start position:19%
+really don't need that so i just leave
+that off
+
+00:10:41.200 --> 00:10:46.560 align:start position:19%
+i don't do current frame and i don't do
+all i make sure that i'm only focusing
+
+00:10:45.519 --> 00:10:49.920 align:start position:19%
+on the
+sections that i'm interested in and like
+
+00:10:48.640 --> 00:10:53.920 align:start position:19%
+i say even if you click
+embed textures those textures are always
+
+00:10:51.760 --> 00:10:57.760 align:start position:19%
+there i'm just going to drink them but
+that doesn't get saved either it's a
+
+00:10:56.959 --> 00:11:01.680 align:start position:19%
+losing battle
+so i'm going to export that it'll export
+
+00:11:00.079 --> 00:11:06.880 align:start position:19%
+and then i will see you
+back in unreal so obviously when i said
+
+00:11:05.200 --> 00:11:10.959 align:start position:19%
+i'd see you back in unreal what i really
+meant was i'll see you in another video
+
+00:11:09.279 --> 00:11:14.480 align:start position:19%
+so i've recorded the second part of this
+video where we're actually going to use
+
+00:11:12.399 --> 00:11:17.839 align:start position:19%
+this animation inside of unreal
+i was a bit concerned that it was going
+
+00:11:15.839 --> 00:11:23.360 align:start position:19%
+to be about an hour long which is why i
+cut this so hopefully if i ever get
+
+00:11:21.040 --> 00:11:26.720 align:start position:19%
+around to it we'll have a second video
+and uh yeah hopefully you know some of
+
+00:11:25.680 --> 00:11:29.440 align:start position:19%
+you found it useful
+see ya
+

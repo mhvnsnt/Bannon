@@ -2466,3 +2466,72 @@ STILL OPEN: VIPER reads 0.134 m below the mat mid-'attack' against a 0.12 bar �
 
 ## No-data-loss rules (MANDATORY)
 Read and follow [`docs/NO-DATA-LOSS-RULES.md`](docs/NO-DATA-LOSS-RULES.md) (canonical: mhvnsnt/agent-ops). No force-push, no rebase/amend of pushed work, no history rewrite, no branch/asset deletion without backup + owner approval, PRs only, empty D-filter + gitleaks + green CI before merge, push incrementally, keep WORKLOG, back up and sha256-verify before disk cleanup, never touch other agents' or Muse's work.
+
+## STANDING PRACTICE (owner, 2026-11-21) — WORK WITH MUSE, LAND ON MAIN, REMEMBER IT
+Owner, verbatim: "make sure you're getting all of this pushed to merge cleanly into the new work and
+checking for new work every turn and push so you're not [clobbering] any of muse's work and so y'all are
+working together and keep putting stuff in the handoff documents" ... "merge into the repo in the playable
+deployable build clean" ... "after everything that you finish remember that".
+- EVERY TURN: `git fetch origin main && git merge --no-edit origin/main` (merge, never rebase pushed work),
+  re-run the gates, commit EXPLICIT paths, push. Before each commit: `git status --short` deletion check.
+- THE PLAYABLE BUILD ONLY CHANGES FROM main: Pages, Firebase, APK and OTA all copy BANNON_v150.html fresh
+  from main at build time. Land work via PR and MERGE IT once mergeable + green + deletion-clean
+  (AGENTS.md MERGE-IT-YOURSELF LAW; merge commits only).
+- KEEP THE HANDOFF CURRENT: `docs/MUSE_HANDOFF_COMMERCIAL_GRADE.md` (the big one) + append to
+  `docs/HANDOFF_CURRENT_WORK.md`. Muse has ~40 open PRs (#144–#183) — never overwrite them.
+
+## THE SRC/DIST LANDMINE — FIXED 2026-11-21, DO NOT RE-CREATE IT
+BANNON_v150.html is a BUILD OUTPUT of BANNON_v150.src.html + src/modules (58ed2fd, 2026-09-02). Every agent,
+earlier Claude sessions FIRST, kept editing the dist; the shipping gate (`build_web.cjs --check`) was RED on
+main and every PR for 2.5 months, and its message said "run build_web.cjs" — which deletes the dist-only work
+(measured 2,540 lines: KayKit crowd/props, the quantised-normal guard...). Fixed in 67db387:
+- `scripts/reconcile_src_dist.cjs` — three-way merge from the last commit where build(src)==dist; exit 2 on a
+  conflict, 3 if the src carries unshipped work (needs --apply-src-changes), else byte-exact round trip.
+- `scripts/build_web.cjs` refuses to overwrite a dist it cannot prove it produced (stamp or == build of HEAD
+  src); `--force` overrides. A 2-way diff LIED here: 119 "src-only" lines were all superseded at base.
+RULE: edit src, run build_web; if --check is red, run reconcile. Never hand-edit the dist again.
+
+## UNREAL: VERIFY AGAINST REAL 5.8.2 HEADERS — 48 MB, NOT THE WHOLE ENGINE (2026-11-21)
+`mhvnsnt/unrealengine` release = UE 5.8.2 (Build.version). A sparse, blob-less, depth-1 clone (recipe in the
+handoff §9 and verify_ue_api.sh header) gives real headers; `git ls-tree` gives the WHOLE engine file tree
+with no download (223,998 files, 895 plugins). NEVER commit from that sparse clone (NO-SPARSE-COMMIT LAW).
+- `scripts/verify_ue_api.sh` 51 PASS / 0 FAIL · `scripts/verify_ue_includes.cjs` 1,894/1,894 includes resolve.
+- ContextualAnimation is EXPERIMENTAL in 5.8 (Plugins/Experimental/...) and has NO scene manager: bindings via
+  `FContextualAnimSceneBindings::TryCreateBindings(asset, section, TMap<role, FContextualAnimSceneBindingContext>,
+  out)`, start via `UContextualAnimSceneActorComponent::StartContextualAnimScene(bindings)`. Muse's Lane A
+  wrapper called a nonexistent manager ("SEARCH-VERIFIED" from a blog) — fixed d45aac2.
+- GOTCHA: 5.8 `GetCharacterMovement` is a template; a bare call compiles ONLY via the non-template overload.
+- MY OWN INSTRUMENT ERRORS (do not repeat): a grep for `FVector NewVel, bool` missed the real
+  `SetAllPhysicsLinearVelocity(FVector NewVel,bool ...)` (no space) — I briefly called a real API invented.
+  The include checker's first run flagged <algorithm>/<vector>/<cmath> (compiler stdlib) and submodule SDKs
+  (Jolt/GGPO/llama.cpp are declared gitlinks + Build.cs include paths) — 28 false positives of 31.
+- Running integration-gate steps locally: export GITHUB_SHA first or the staged-PWA step dies on `set -u`.
+MEASURED UE STATE: 387 .cpp — 34% empty shells, 35% thin stubs, 23% partial, 7% (29 files) substantive;
+0 .uasset/.umap; Lyra wired ~0% (no GameFeature/ModularGameplay/CommonUI code, GAS enabled but unused);
+NEVER COMPILED. Phase 0 = a UE 5.8 build machine (owner hardware/licence) — the #1 blocker.
+
+## PROCEDURAL THREE.JS -> COMMERCIAL GAME CODE: THE DIRECTION (owner ask, 2026-11-21)
+Don't port Three.js line by line. LAWS keep (native/include, the euphoria-style active ragdoll, BANNON_LIFTPHYS
+struggle/botched lifts, the teeter — DO NOT DAMP — immutable MAX_HP/DMG_SCALE/MAX_BODY_VEL). DATA port as
+data (movesets, rosters, 26 arena JSONs, DNA-CAW). PRESENTATION replace with UE 5.8.2 production systems
+(verified to ship): Mutable (CAW), MetaHumanCharacter + MLDeformer (bodies), PoseSearch motion matching +
+Chooser, MotionWarping, PhysicsControl (active ragdoll driven by native poise), MassCrowd / HISM,
+GameplayCameras or Lyra camera modes, CommonUI, StateTree, Niagara, MetaSounds. Full matrix in the handoff §5.
+
+## CI IS DOWN FOR BILLING — READ THE ANNOTATION FIRST (measured 2026-11-21)
+`gh api repos/mhvnsnt/Bannon/check-runs/<id>/annotations` returned GitHub's words: "The job was not started because
+recent account payments have failed or your spending limit needs to be increased." Signature: runner_id 0, no
+steps, 22-byte empty log zip, failure 2-4 s after start, on EVERY workflow. Pages last deployed run #213 on
+2026-10-14 (first instant failure #214, 2026-10-23); the APK/OTA build can't run; `dist/` empty since 2026-10-08.
+I first read the ~3 s PR failures as the --check step — that was an INFERENCE, wrong; the annotation settled it.
+- The OTA updater + web model streaming read raw.githubusercontent.com/mhvnsnt/Bannon/main — unreachable while the
+  repo is private. Owner decided 2026-11-21 to make it public (knowing all 7 book manuscripts, 19 files, are
+  tracked); the session proxy blocks repo-settings writes, so HE flips it (Settings -> General -> Danger Zone).
+- Session-proxy limits (measured): repo-settings writes, /actions/* admin paths (runner tokens, permissions) and
+  /pages are blocked from agent sessions; plain repo API (gh api repos/...) works with admin rights.
+- Self-hosted runner kit: tools/ci/self-hosted-runner/ (install.sh resolves the real actions/runner release on the
+  machine, digest-checked, systemd via svc.sh). Every workflow's runs-on = `${{ vars.BANNON_RUNNER || 'ubuntu-latest' }}`
+  (android.yml: BANNON_RUNNER_X64 — aapt2 is x86_64-only on Linux; Oracle Always-Free A1 is arm64). Oracle reclaims
+  IDLE Always-Free instances (7 days, p95 CPU/network/memory all < 20%). Kaggle/Colab = session-limited notebooks,
+  not runners. Codespaces bills through the same GitHub account.
+- OWNER ORDER: research, don't guess — cite sources; label inferences; correct them in writing.

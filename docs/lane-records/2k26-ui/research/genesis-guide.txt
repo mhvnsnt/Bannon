@@ -1,0 +1,1678 @@
+            The Ultimate User Guide
+                           WWE 2K19 modding, demystified.
+
+                                       v1.05 · By 2KLIVE
+
+
+
+From your first install to advanced character injection — every editor, every file format, every
+                                     gotcha, in one place.
+G E T T I N G S TA R T E D
+
+
+  1. Welcome & How to Read
+
+  2. First-Time Setup
+
+  3. The Three Foundation Mods
+
+  4. Understanding Slots
+
+
+CORE CONCEPTS
+
+
+  5. Touring the Interface
+
+  6. CH Files Deep Dive
+
+  7. The String Editor
+
+  8. POFO Editor — Full Reference
+
+  9. The Moveset Editor
+
+  10. Renders (Portraits)
+
+  11. GFX (Entrance Videos)
+
+
+TO O L S & S A F E T Y
+
+
+  12. The Mods Tab
+
+  13. The Conflict Scanner
+
+  14. Regen & Cache
+
+
+HANDS-ON
+
+
+  15. Complete Walkthrough
+
+  16. Troubleshooting
+
+
+REFERENCE
+
+
+  17. Glossary
+
+  18. Appendix & Technical Notes
+PA R T 1
+
+
+Welcome & How to Read This Guide
+Genesis is the all-in-one modding toolkit for WWE 2K19 on PC. It replaces a workflow that
+used to require half a dozen separate tools (CCT, WrestleMINUS, Data Editor, manual hex
+edits, a calculator for memory addresses…) with a single, designed interface that does the
+hard parts for you.
+
+This guide is written for someone who has never modded WWE 2K19 before. Every term is
+defined in the Glossary. Every error has a fix in Troubleshooting. Every file format is
+explained in plain language before any byte-level detail.
+
+
+
+Reading the callouts
+
+
+     i     Note
+           Useful context — read these to understand why something works the way it
+           does.
+
+
+
+   ✓       Tip
+           Optional advice that makes your life easier. Skipping a tip won't break anything.
+
+
+
+
+     !     Warning
+           Pay attention here. Skipping this might break something but is usually
+           recoverable.
+
+
+
+
+   ✕       Danger
+           If you ignore this, your game will break — white screen, crash, or invisible
+           wrestlers. Always read the danger callouts.
+
+
+
+
+How Genesis is organized
+The app has five main tabs across the top:
+TAB                   WHAT IT DOES
+
+
+Roster                Browse and edit every wrestler slot. Right-click any slot to import
+                      attires, renders, GFX, pofos, or movesets.
+
+
+Teams                 Build and edit tag teams & stables.
+
+
+Strings               Edit all the text in the game — wrestler names, attire names, team
+                      names.
+
+
+Mods                  Browse, download, install, uninstall community mods. Foundation
+                      mods live here.
+
+
+Settings              Game path, language, troubleshooting, About, & recovery utilities.
+
+
+
+ ✓       Click the Genesis logo
+         On the top-left of the app, the Genesis logo is a clickable shortcut — one click
+         opens your WWE 2K19 install folder in Windows Explorer. Use it any time you
+         need to drop a file into the game folder manually.
+PA R T 2
+
+
+First-Time Setup
+Before you can mod anything, Genesis needs to know where your game is and you need
+three prerequisite mods installed. This section gets you to a working baseline in about 10
+minutes.
+
+
+Step 1 — Install Genesis
+
+ 1. Download Genesis.zip from the Patreon release.
+
+ 2. Unzip it anywhere — Genesis is a portable folder; nothing is installed system-wide.
+
+ 3. Inside the folder, right-click Genesis.exe → Run as Administrator.
+
+
+     !      Always Run as Administrator
+            Genesis writes to your game folder under Program Files. Without admin
+            privileges, file writes silently fail and changes never take effect. To make this
+            permanent: right-click Genesis.exe → Properties → Compatibility → "Run this
+            program as an administrator" → Apply.
+
+
+
+
+Step 2 — Set your game path
+
+ 1. Open Genesis → Settings → General.
+
+ 2. Click Browse next to "Game Directory" and pick the folder that contains
+    WWE2K19_x64.exe . Typical paths:
+
+           C:\Program Files (x86)\Steam\steamapps\common\WWE 2K19\
+
+           E:\Games\WWE 2K19\ (Codex / repacks)
+
+ 3. Click Save.
+
+
+Step 3 — Run the Setup Wizard
+The first time Genesis launches with a valid game path, a guided Setup Wizard appears. It
+walks you through:
+
+   Migration — imports any existing CCT-installed mods so Genesis recognises them.
+Unpack Stock Renders — one-time extraction of 524 stock character-select portraits
+(fixes the "stock picture on select screen" bug forever, see Part 10).
+
+Install Foundation Mods — SuperString, Universal Alternate Attire Unlock, CAWLESS.
+See Part 3.
+
+
+✓     If the Setup Wizard doesn't appear
+      Re-run it any time from Settings → General → "Run Setup Wizard".
+PA R T 3
+
+
+The Three Foundation Mods
+WWE 2K19 ships with hard limits — only so many wrestler names, only one outfit per slot,
+no extra roster spaces. Three community mods, all installable in one click from the Genesis
+Mods tab, unlock those limits. You must install all three before doing anything else.
+
+
+1. SuperString       REQUIRED
+
+
+What it is: A replacement string_win.pac (the file that stores every piece of text in WWE
+2K19 — wrestler names, attire names, team names, announcer call-outs) that supports
+thousands of additional entries.
+
+Why you need it: Without SuperString, your custom wrestler will appear as "—" or
+"Default" in-game. Custom names are physically impossible without it.
+
+How Genesis handles it: When you install SuperString through the Mods tab, Genesis also
+runs a "Stock String Auto-Disable" safety layer that renames the stock
+ pac/string/win/string_win.pac to .pac.bak . This guarantees the engine resolves your
+SuperString edits instead of the stock file. Uninstall reverses this automatically.
+
+
+2. Universal Alternate Attire Unlock                REQUIRED
+
+
+What it is: A modified misc01_start_p30.pac that removes the engine's "one outfit per
+wrestler" hard limit. With it installed, every slot supports up to 10 attires.
+
+Why you need it: If you want anything beyond the stock outfit for any wrestler, you need
+this. Even for stock wrestlers — adding a "ring gear v2" requires alt attires to be unlocked.
+
+
+
+3. CAWLESS Mod (a.k.a. PerfectPlextra)                   REQUIRED
+
+
+What it is: A memory patch that unlocks 105 hidden roster slots by reassigning CAW and
+unused MyCareer slot IDs. After installing CAWLESS, you have access to:
+
+   Slots 850–899 (50 brand-new slots)
+
+   Slots 950–999 (50 brand-new slots)
+
+   Slots 807–811 (5 brand-new slots)
+These don't overwrite any official roster wrestlers and don't count toward your standard
+CAW limit — they're 100% fresh blank templates.
+
+
+   ✓     "Show CAWLESS Slots" now auto-enables in v1.05
+         In v1.04 and earlier you also had to manually flip Settings → General → "Show
+         CAWLESS Slots" for the unlocked slots to appear in the Roster tab. v1.05 detects
+         CAWLESS on disk at startup and flips the toggle for you. So even users who
+         installed CAWLESS manually (or with CCT) will see the slots immediately.
+PA R T 4
+
+
+Understanding Slots — Standard, CAW,
+CAWLESS, Attire Index
+Almost everything in WWE 2K19 is keyed off a Slot ID. Understanding what slots are and
+how they're indexed is the single most important concept in modding the game.
+
+
+
+What is a slot?
+Think of slot IDs as fixed parking spaces in the game's roster database. Slot 100 is reserved
+for "The Rock". Slot 333 is "AJ Styles". Slot 217 is "Shawn Michaels". The slot ID determines
+everything — which textures load, which name appears, which moveset is used, which
+renders show on the menus.
+
+
+Three categories of slots
+
+  CATEGORY         SLOT IDS          WHAT'S THERE
+
+
+  Standard         1 – 500ish        Official WWE wrestlers shipped with the game. Each
+  Roster           (varies by        has a stock attire at attire index 0. You can add
+                   DLC)              custom attires at indices 1–9 alongside the stock one.
+
+
+  CAW slots        500–849           The slots reserved by the game for in-game Create-
+                   (varies)          A-Wrestler saves.
+
+
+  CAWLESS          807–811,          Hidden / unused slots that the CAWLESS Mod
+  slots            850–899,          unlocks. Use these for fully custom wrestlers without
+                   950–999           overwriting anything.
+
+
+
+Attire Index — the second number
+Every slot can hold up to 10 outfits. The outfit number is called the attire index:
+
+   Attire index 0 → "Stock Attire 1" — the game's default outfit for that wrestler.
+
+   Attire index 1–9 → "Attire 2" through "Attire 10" — custom outfits you add via Genesis.
+The attire index becomes part of the CH PAC filename (see Part 6). For example,
+ ch33302.pac means slot 333, attire 02 (index 1, "Attire 2" in the UI).
+
+
+
+     !    The 100-Attire Limit
+          The game engine can only track a maximum of
+          100 custom outfits at one time
+          across your entire roster. Genesis will warn you when you're close. To free
+          space: right-click any custom attire in the Roster details panel →
+          Delete Attire Slot
+          .
+
+
+
+
+Which slots should I use?
+Decision tree:
+
+
+  SCENARIO                                             RECOMMENDED SLOT
+
+
+  Add a new outfit to an existing wrestler (e.g.       That wrestler's standard slot, attire
+  Cody Rhodes alt gear)                                1+
+
+
+  Add a brand-new wrestler not in the game             A CAWLESS slot (850–899 / 950–
+                                                       999)
+
+
+  Replace a wrestler entirely (overwrite their         Standard slot, attire 0 (advanced —
+  data)                                                destructive)
+
+
+  Build a manager or non-playable character            CAWLESS slot, set status to
+                                                       Manager in POFO
+PA R T 5
+
+
+Touring the Interface
+
+The Top Bar
+
+   Genesis logo (top-left) — click to open your WWE 2K19 install folder in Explorer.
+
+   Tabs — Roster, Teams, Strings, Mods, Settings.
+
+   Status dot —     GREEN    = WWE 2K19 is running and Genesis is connected to its memory
+   (live edits enabled);    RED   = game closed (file-based edits only).
+
+   Discord button — opens the community Discord.
+
+   "Run WWE 2K19" launcher — green button that launches the game with the correct
+   working directory (fixes Codex infinite-loading screens; see Troubleshooting). The
+   dropdown arrow exposes Regen Chunk0.def and Clear Chunk0.arc.
+
+
+The Roster Tab
+A scrolling grid of every wrestler slot. Each row shows the slot ID, internal name, and any
+badges (DLC, Hidden, Modded, Staged).
+
+   Click a row to select; the right-hand Details Panel updates with the wrestler's portrait,
+   attires, renders, and GFX.
+
+   Arrow keys walk through visible entries.
+
+   Right-click any slot for the action menu — Import Character Attire, Import Render,
+   Import GFX, Import POFO, Import Moveset, Edit POFO, Edit Moveset, Delete Attire Slot,
+   Set To…, etc.
+
+   Search bar at the top filters by name or slot ID.
+
+
+     i     Greyed-out menu items
+           Some actions require the game to be running (Edit POFO/Moveset, Set To,
+           Import POFO/Moveset); some require it to be closed (Import Character Attire,
+           Render, GFX). Genesis shows a small italic hint next to disabled items explaining
+           why — "in-game only" or "close game first".
+Settings → Troubleshooting
+Recovery and utility actions live here:
+
+   Install Stock Renders — one-time unpack of the stock character-select portraits (run
+   during setup).
+
+   Fix White Screen on Game Launch — restores any base-game files that older Genesis
+   versions (≤ v1.02) wrongly disabled.
+
+   File Conflict Scanner — see Part 13.
+PA R T 6
+
+
+CH Files Deep Dive — What They Are, How
+They Work, How to Install Them
+CH PAC files are the actual 3D models of wrestlers — the textures, the meshes, the
+animations, all packed into one binary file. If you want a custom-looking wrestler in-game,
+you're installing CH files. This is the most important file type in WWE 2K19 modding and
+the one most beginners get confused by, so we'll go slowly.
+
+
+
+What is a CH file?
+A .pac file inside pac/ch/ is a character archive: a single file that contains 3D model
+geometry, textures, materials, rigging, and references to animations for one wrestler outfit.
+The game loads these archives on demand when a wrestler is selected.
+
+
+
+Decoding the filename — chXXXYY.pac
+Every CH PAC follows a rigid naming convention. Get this wrong and the engine won't find
+the file:
+
+
+  FILENAME               SLOT          ATTIRE        TYPE             WHEN IT LOADS
+
+
+    ch33302.pac          333 (AJ       02            RING             In-ring wrestler
+                         Styles)       (Attire 2)                     model
+
+
+    ch33304.pac          333           02            ENTRANCE         During entrance,
+                                                                      ramp walk, theme
+                                                                      song
+
+
+    ch33302_p10.pac      333           02            DLC pack         If the DLC pack is
+                                                     p10              loaded
+
+    ch33302_p30.pac      333           02            DLC pack         If the DLC pack is
+                                                     p30              loaded
+Reading ch33304.pac left-to-right: ch = character, 333 = slot ID, 04 = attire 02
+ENTRANCE (the third digit is doubled because the game uses 02 = ring, 04 = entrance as a
+paired encoding).
+
+
+    i      Why two files per attire?
+           WWE 2K19 splits each outfit into a ring model and an entrance model. The
+           entrance model often has extra geometry (a coat, a hat, the championship belt)
+           that's hidden once the bell rings. This was a memory optimisation — entrance
+           assets get unloaded after the entrance ends. If you only have a ring PAC and
+           not an entrance PAC, the wrestler will use stock entrance attire (which can look
+           weird against your custom in-ring gear).
+
+
+
+
+The anatomy of a CH PAC file
+For the curious — here's what's inside a CH PAC (you don't need this to install one, but it
+explains why some PACs cause problems):
+
+
+  OFFSET         REGION                                  PURPOSE
+
+
+  0x0000         EPK8 Header (16 KB)                     Container metadata. Asset table, sizes,
+                                                         internal slot ID. Genesis stamps the new
+                                                         slot ID at offset 0x80C .
+
+
+  0x4000         PACH Payload (variable)                 The actual model data — meshes,
+                                                         textures, bones, materials. Genesis also
+                                                         stamps the new slot ID at the PACH
+                                                         header (first ~4 KB) so the engine
+                                                         resolves the wrestler correctly.
+
+
+  end            Trailing padding                        Zero bytes to align the file to a 2048-
+                                                         byte boundary (WrestleMINUS
+                                                         standard).
+    i     The "infinite loading screen" bug — solved in v1.05
+          Some community-built PACs (hex-edited rips, 2K22+ ports, the "Purple Dragon
+          RVD" attire, etc.) have a sentinel value of all zeros ( 00000000 ) where the real
+          slot ID should be in the PACH header. v1.04 and earlier left this as-is to avoid
+          corrupting deep texture data, but that produced a mismatch (header says slot
+          95102, PACH says slot 0) that the engine couldn't reconcile on CAW slots —
+          causing the infamous infinite mid-match loading screen. v1.05 uses a
+          windowed, position-specific stamp that touches only the PACH header ID and
+          leaves the texture region untouched. Bug fixed for both normal and sentinel
+          PACs.
+
+
+
+
+Installing a CH PAC — step by step
+
+1. Open Genesis → Roster Tab.
+
+2. Click the slot you want to install into.
+
+3. Right-click → Import Character Attire.
+
+4. A dialog appears with two drop zones:
+
+        In-Ring Zone — drag your chXXXYY.pac (the ring model).
+
+        Entrance Zone — drag your matching chXXX(YY+02).pac (the entrance model).
+        Optional but recommended.
+
+5. Attire Index — pick where this outfit lands (1–9 for custom; index 0 overwrites the
+  stock).
+
+6. Attire Name — type or select the string ID for the name that appears in-game (e.g. "The
+  American Nightmare"). Edit names in the String Tab first.
+
+7. Click Import. Genesis will:
+
+   1. Validate that the source files are real PAC files (EPK8 magic check).
+
+   2. Rewrite the slot ID at offset 0x80C of the EPK8 header.
+
+   3. Stamp the slot ID in the PACH header (windowed, no texture corruption).
+
+   4. Write the result to mods/Genesis/characters/pac/ch/chXXXYY.pac atomically
+        (transaction with backup + temp file + atomic rename, so a crash mid-write doesn't
+        corrupt anything).
+
+   5. Update the misc01_start_p30.pac attire table so the game knows the new slot is
+        populated.
+   6. Run Stock CH Auto-Disable — renames any matching pac/ch/chXXXYY.pac in the
+      base game to .pac.bak so the engine can't accidentally resolve the stock version.
+      Fully reversible on uninstall.
+
+   7. Auto-regen chunk0.def so the engine immediately sees the new file.
+
+
+  ✓        Stock CH Auto-Disable (Settings → General toggle, default ON)
+           This safety layer guarantees that if both a stock and a modded version exist for
+           the same slot, only the modded one is visible to the engine. It's the single
+           biggest fix for "I installed my mod but the stock character still shows up". Off by
+           default for users who prefer manual file management; ON eliminates ~80% of
+           "my mod isn't working" reports.
+
+
+
+
+What goes wrong with CH installs (and what Genesis prevents)
+
+ PROBLEM (PRE-                 HOW GENESIS SOLVES IT
+ GENESIS)
+
+
+ Matchup screen                v1.03 stopped rewriting EPK8 structural bytes that CCT
+ freezes after install         preserves (the "three-byte fix" that was actually corrupting
+                               headers).
+
+
+ Template / blank-slot         v1.04 removed the gate at 0x80C that required source PACs
+ PACs were rejected            to contain an ASCII "000XXXXX" marker.
+
+ 2K22-rip / hex-edited         v1.04 detects the sentinel pattern and skips the payload-
+ PACs corrupted on             replace path that would smash texture zero-padding; v1.05
+ install                       stamps the PACH header ID safely with a windowed replace.
+
+
+ Stock attire 1                v1.03 fixed the "collapse to lowest free index" optimizer that
+ disappears when you           wrongly claimed slot 0 for new attires.
+ inject attire 2
+
+
+ Entrance attire               v1.03 chunk0.def regen uses the CCT double-list pattern,
+ doesn't load (only            giving the loader two cache passes.
+ ring loads)
+PA R T 7
+
+
+The String Editor — Wrestler Names & All
+Game Text
+The Strings Tab edits every piece of text in the game — wrestler names, attire labels,
+announcer call-outs, team names, manager names. Everything is stored in a single file:
+ pac/string/win/string_win.pac .
+
+
+
+How to edit a name
+
+ 1. Open Genesis → Strings Tab.
+
+ 2. Search for the wrestler ID (e.g. "333" or "AJ") in the top search bar.
+
+ 3. Each row shows a string ID, the current text, and any modifications you've staged.
+
+ 4. Double-click the text field and type the new name.
+
+ 5. Repeat for as many strings as you need (a wrestler usually has 7 name entries — HUD
+   name, menu name, target name, nickname, social media name, entrance name, victory
+   name).
+
+ 6. Click Save at the top of the tab. Genesis compiles all your staged edits into a fresh
+    string_win.pac atomically.
+
+
+
+   ✓       Edits stage in memory first
+           Genesis never writes to disk until you click Save. You can make 200 edits, scroll
+           around, change your mind, and nothing touches your install until you commit.
+
+
+
+
+The SuperString relationship
+Genesis writes its compiled output to whichever string_win.pac is configured in Settings
+→ General → "SuperString PAC Path". If you installed SuperString through Genesis, this is
+auto-configured to mods/SuperString/pac/string/win/string_win.pac . If you installed it
+manually, point this setting at your install location.
+
+
+
+Stock String Auto-Disable (v1.05)
+WWE 2K19 has a quirk: even with SuperString installed, the engine sometimes resolves the
+stock string_win.pac first and ignores your edits — manifesting as blank wrestler / attire
+/ team names in-game. v1.05 ships a file-rename safety layer that, the moment SuperString
+is installed, renames the stock pac/string/win/string_win.pac to string_win.pac.bak .
+This guarantees the SuperString copy is the only one the engine can resolve. Fully reversible
+— uninstalling SuperString restores the .bak back to .pac .
+PA R T 8
+
+
+POFO Editor — Full Field Reference
+A POFO (PrOFile Object) is the wrestler's identity and stats file. It's small (~480 bytes
+typically), but it controls everything from how tall the wrestler is to how aggressive the AI
+plays them. Every slot has a POFO; you edit it via right-click → Edit POFO (game must be
+running for live memory editing) or Import POFO (file-based, works offline).
+
+
+     i     Live memory writes
+           If WWE 2K19 is running and the top-bar status dot is    GREEN   , every change
+           you make in the POFO editor writes directly into the game's running memory.
+           You don't have to restart the game to see your wrestler's stats update — they
+           apply on the next time the slot loads (returning to the menu, reselecting the
+           wrestler, etc.).
+
+
+
+
+Section 1 — Identity
+
+  FIELD                       DESCRIPTION
+
+
+  Wrestler ID                 Internal commentary ID — the number the announcers
+                              reference. Pick from the dropdown to make the commentary
+                              call your wrestler by an existing name (e.g. select "Stone
+                              Cold" to have the announcers call your custom wrestler
+                              "Stone Cold").
+
+
+  Visibility / Status         0 = Unplayable / NPC, 1 = Playable (standard), 2 = Manager
+                              (non-playable but referenced), 3 = Playable / CAW (used by
+                              CAWLESS-rerouted slots).
+
+
+  HUD / Menu / Target         String IDs — pick from the dropdown which string from
+  / Nickname / Social /         string_win.pac appears in each context.
+  Entrance / Victory
+  Name
+Section 2 — Body
+
+  FIELD          DESCRIPTION
+
+
+  Height         Dropdown from 4'0" to 7'11", one entry per inch. Stored as a 2-byte
+                 encoded code at pofo offset 0x06–0x07 (formula: code ≈ round(54.957
+                 × inches − 132.87) ).
+
+
+  Weight         Slider 0–999. Direct byte at offset 0x28 .
+  (LBS)
+
+
+  Weight         Cruiserweight / Light / Middle / Heavy / Super Heavy — affects how the
+  Class          wrestler is matchmade by AI.
+
+
+  Gender         0 = Male, 1 = Female, 2 = Exotico, 3 = Little Person.
+
+
+
+     !    The v1.04 Height encoding fix
+          v1.03 shipped a centimetre-based Height dropdown that wrote the cm value
+          over offsets 0x06–0x07 . The game actually stores height as a 2-byte encoded
+          value at those bytes — writing the cm value corrupted the field and made the
+          wrestler vanish from the in-game roster. v1.04 ships the empirical encoding
+          derived from a Data-Editor byte-diff; v1.05 retains this correct encoding.
+          If you saved a POFO with v1.03 and the wrestler vanished, re-pick the Height
+          in the dropdown and re-save with v1.04+.
+
+
+
+
+Section 3 — Origin (Hometown)
+Country → State → City cascading dropdowns. The city dropdown shows actual city names
+instead of "City ID: XXX" thanks to a sweep over all Cities lists in the database (v1.04+).
+
+
+
+Section 4 — Hit Point Durability              V1.05 FIX
+
+
+Four sliders, range 0–255: Head, Body, Arms, Legs. These determine how much damage
+each body part can take before targeted limb attacks become effective.
+   ✕      The Legs Health off-by-one bug — fixed in v1.05
+          v1.04 and earlier read HP at the wrong byte offsets — what the editor labelled
+          "Head" was really Body, "Body" was Arms, "Arms" was Legs, and "Legs" was the
+          zero-pad byte at offset 345 (which is why Legs always loaded as 0 regardless of
+          wrestler). v1.05 maps all four values to the correct bytes (341–344) and round-
+          trips byte-identically with Data Editor. Also v1.05 auto-recomputes the HP total
+          field at byte 0x154 on save (Head + Body + Arms + Legs), matching Data
+          Editor's behaviour.
+
+
+
+
+Section 5 — Attributes (35 sliders, range 0–100)
+Genesis groups the 35 attributes into four collapsible sections:
+
+
+Power & Strength
+
+   Arm Power, Leg Power, Strength
+
+
+Offense
+
+   Grapple Offense, Running Offense, Aerial Offense, Aerial Range, Springboard Offense,
+   Power Submission Offense, Tech Submission Offense, Environmental Offense, Foreign
+   Object Offense
+
+
+Defense & Durability
+
+   Reversal Offense, Reversal, Strike Reversal, Grapple Reversal, Aerial Reversal, Head
+   Durability, Body Durability, Arm Durability, Leg Durability, Damage Recovery, Power
+   Submission Defense, Tech Submission Defense, Pin Escape
+
+
+Speed & Misc
+
+   Stamina, Stamina Recovery, Momentum, Agility, Movement Speed, Strike Speed,
+   Grapple Speed, Chain Wrestling, Chain Wrestling Speed, Mic Performance
+
+
+
+Section 6 — Abilities (10 slots, 4 levels each)
+Each ability slot picks one of ~20 abilities (Pin Combo, Rope Break, Dirty Pin, Technician,
+Teamwork, Fan Favorite, Immovable Object, Mouthpiece, Brawl, Taunt, etc.) and a level
+(None / 1 / 2 / 3). Each level increases that ability's gameplay effect.
+Section 7 — Payback (2 slots: Level 1 + Level 2)
+Paybacks are special triggered abilities. Each wrestler gets one Level 1 payback and one
+Level 2 payback.
+
+
+  LEVEL 1 PAYBACKS                       LEVEL 2 PAYBACKS
+
+
+  Auto-Reverse, Possum, Speed            Finisher, Resiliency, Adrenaline Buff, Tank Buff,
+  Buff, Fists of Fury, Instant           Low Blow, Poison Mist, Power of the Punch, Run-
+  Recovery, Reversal                     In, Move Thief, Blackout
+
+
+
+Section 8 — Skills (Boolean flags)
+55 yes/no toggles that enable specific match interactions: Combo Striker, Ring Escape, Fired
+Up, Top Rope Diver, Springboard Diver, Leverage Pin, Hammer Throw, Comeback, Running
+Corner Attack, Ring Toss Out, Remove the Turnbuckle, Chair Throw / Van Daminator, Table
+Finisher, Royal Rumble Finisher, Nosebleed Daredevil, Ladder Daredevil, Ladder Jumper,
+Truss Daredevil, Semi-Trailer Finisher, Equip Box Driver, Barricade Breaker, Through the
+Table, Skull Crushing Big Boot, Apron DDT, Ladder Finisher, Escape Artist, Pod People,
+Outside Superplex, Ring Breaker, Double Finisher, Catching Finisher, Suicide Dive, King of
+Swing, Apron Superplex, Super Dropkick, Corkscrew Legdrop, Torpedo DDT, Powerbomb
+into Boston Crab, Unicorn Stampede, Corner Post Baseball Slide, Locker Powerbomb, Locker
+Superkick Combo, Office Table Powerbomb, Office Table DDT, Breaker Box Spear, TV
+Monitor Spear, Ladder Bridge Powerbomb, Top Rope Double Knee, Car Finisher, Kendo
+Assisted Yes! Lock, Coast to Coast, Multiple Attitude Adjustments, Triple Powerbomb 1,
+Triple Powerbomb 2, Breakout Finisher.
+
+
+
+Section 9 — Personality Traits (6 sliders, range −128 to +127)
+Personality traits shape how the AI plays your wrestler. Each is a bipolar slider:
+
+   Prideful ←→ Egotist
+
+   Respectful ←→ Disrespectful
+
+   Perseverance ←→ Desperate
+
+   Loyal ←→ Treacherous
+
+   Bold ←→ Cowardly
+
+   Discipline ←→ Aggressive
+Section 10 — Crowd Signs
+Four dropdowns picking which custom crowd signs appear during this wrestler's entrance.
+Crowd signs are stored as 2-byte IDs starting at pofo offset 0x74 .
+
+
+
+Importing & Exporting POFOs
+Right-click any slot in the Roster Tab → Export POFO saves the current memory state to a
+ .pofo file or a Genesis JSON file. Import POFO reads either format and writes it back.
+JSON is human-readable and AI-friendly; .pofo is CCT-compatible (CCT prepends an 8-
+byte header — Genesis handles both with/without).
+PA R T 9
+
+
+The Moveset Editor
+The moveset is the catalogue of every physical action your wrestler can perform — strikes,
+grapples, submissions, taunts, signature moves, finishers, comebacks. There are over 300
+move slots per wrestler, divided into match situations (grappling from front, grappling from
+behind, opponent on ground, opponent groggy, opponent on turnbuckle, etc.).
+
+Movesets are ~12–20 KB binary files ( .moveset extension). The format is fixed-position:
+each slot is at a known byte offset, and the move ID written there determines which
+animation plays.
+
+
+
+Live editing
+Right-click a slot → Edit Moveset opens the moveset editor (requires the game running,
+status dot   GREEN   ). Changes write directly into game memory at the slot's calculated
+address ( base_address + slot_id × distance — same formula CCT uses).
+
+
+File import / export
+Right-click → Import Moveset → pick a .moveset or .json file. Genesis validates the file
+header (CCT moveset files start with the bytes 08 01 88 04 9D 00 01 00 ), strips the 8-byte
+header if present, and injects the payload into memory.
+   ✕      🚨 THE GOLDEN RULE OF PRE-MATCH WARMUPS
+          Inside the moveset are slots called
+          Pre-Match Warmup 1
+          through
+          5
+          . These animations play during the wrestler's entrance, in the ring before the
+          bell.
+          ONLY put idle, non-combat animations here
+          — stretching, shadow boxing, pacing, checking the ropes, leaning on the
+          turnbuckle.
+          If you put a combat strike or grapple here
+          , the wrestler will try to perform that move on a non-existent partner during
+          their intro. The result:
+
+              The model T-poses or clips through the floor.
+
+              The game crashes to desktop instantly.
+
+              The game freezes on a black screen and you have to kill it from Task
+              Manager.
+
+          This is the #1 cause of "my custom wrestler crashes the game on entrance".
+
+
+
+
+AI-generated movesets
+Genesis includes a Moveset Validator (Settings → Troubleshooting). If you use an AI tool to
+build a moveset (or a community JSON you don't trust), always run the validator first — it
+checks for blank move IDs, warmup violations, and other crash-causing patterns before you
+inject the file into your save.
+PA R T 1 0
+
+
+Renders — The Wrestler Portraits
+"Renders" are the wrestler portrait images that appear on menus. WWE 2K19 uses two
+distinct render images per attire:
+
+
+  TYPE       WHERE IT APPEARS                           FILE LOCATION
+
+
+  Type       Character select screen (the grid of        pac/menu/win/.../custom_typea/
+  A          wrestler faces)
+
+
+  Type       Matchup / loading screen (the action        pac/menu/win/.../custom_typeb/
+  B          pose)
+
+
+
+The "Mixed Renders" historical bug
+In a fresh WWE 2K19 install, the Type A renders ship packed inside two locked archives
+( ltag_typeA_win.pac and ltag_typeB_win.pac ). The engine prefers reading from those
+packed archives over individual files. Result: if you imported a custom Type A render, you'd
+see your custom matchup screen but the old stock face on the character select grid. This
+was the #1 confusing bug in WWE 2K19 modding for years.
+
+
+
+Genesis' one-click fix — "Install Stock Renders"
+Settings → Troubleshooting → Install Stock Renders. This one-time action:
+
+ 1. Extracts all 524 stock character-select renders out of the packed archives into
+      mods/Genesis/renders/.../custom_typea/ and custom_typeb/ as individual per-slot
+    files.
+
+ 2. Renames the packed archives to .pac.bak so the engine has to read the per-slot files.
+
+ 3. Auto-regens chunk0.def .
+
+ 4. After this, any custom render you import shows up everywhere, naturally.
+
+The bundled mapping JSON ships with the full slot → ltag-entry table (280 + 280 main
+archive, plus the p10 and p30 DLC packs), so all 584 mapped slots work out of the box. DLC
+characters (Bobby Lashley, EC3, Hanson, Rowe, Sheamus DLC, Maria Kanellis, Mike Kanellis,
+Lacey Evans, Candice LeRae, Dakota Kai, Lio Rush, Ricochet) are all covered.
+  ✓     Existing user mods are preserved
+        The installer skips per-file (nothing in custom_typea / custom_typeb is ever
+        overwritten) and migrates legacy installations forward. Safe to run on any
+        install.
+
+
+
+
+Importing custom renders
+
+1. Open Genesis → Roster Tab → click the slot.
+
+2. Right-click the portrait box in the Details Panel → Import Render.
+
+3. Pick Type A (menu select) or Type B (matchup screen).
+
+4. Drag your .dds image into the drop zone.
+
+5. Click Inject. Genesis auto-formats, compresses (DXT5), and writes the file. No need to
+  fiddle with DDS compression settings.
+PA R T 1 1
+
+
+GFX — Entrance Videos & Theme Screens
+"GFX" refers to all the video files that play during a wrestler's entrance. They're stored in
+Bink Video 2 (.bk2) format, the proprietary codec WWE 2K games use for in-engine video
+playback.
+
+
+
+GFX Zones
+
+  ZONE                 WHERE IT PLAYS
+
+
+  Titantron 0 / 1      The main big screen above the entrance stage. Three slots so you
+  /2                   can have multiple variants per wrestler.
+
+
+  Walltrons            Looping video panels on the stage walls flanking the main screen.
+
+
+  Ramps                LED ramp surface that wrestlers walk on during the entrance.
+
+
+  Aprons               The video panel on the side of the ring apron facing the hard
+                       camera.
+
+
+  Mini-Trons           Smaller secondary screens at the entrance (PPV-specific).
+
+
+  Nameplates           The graphic showing the wrestler's name as they walk out.
+
+
+
+Per-attire GFX mapping
+Genesis supports mapping different entrance videos to different attires of the same
+wrestler. If you have a retro outfit and a modern outfit for the same slot, they can each have
+their own titantron, walltrons, and nameplate.
+
+
+
+Packed vs Unpacked GFX
+WWE 2K19 ships its arena GFX assets in eight large packed ltag_*.pac archives. The
+community Unpacked GFX mod splits each archive into hundreds of individual per-asset
+ .pac files, which makes editing individual videos trivial (drop in your own .bk2 and
+you're done).
+Installing Unpacked GFX
+Unpacked GFX is a 686 MB community download — it isn't bundled inside Genesis (the zip
+alone would balloon the installer). Genesis Mods Tab handles the fetch:
+
+1. Open Mods Tab.
+
+2. Find "Unpacked GFX" → click Download.
+
+3. Watch the progress bar — Genesis shows MB done / total, speed (MB/s), and ETA so
+   you know how long the 686 MB download will take.
+
+4. On completion, click Install. Genesis will:
+
+    1. Extract the archive into mods/WWE 2K19 Unpacked Arena Graphics/ .
+
+    2. Validate the seven sentinel directories (anime/locator, match_result, nameplate,
+        texture/copyright, matchcard_bg, ppv_logo, replay).
+
+    3. Move the 8 packed ltag_*.pac files into genesis_backups/Unpacked GFX/ so they
+        don't conflict.
+
+    4. Auto-regen chunk0.def .
+
+
+    i     Install location changed in v1.05
+          v1.04 and earlier installed Unpacked GFX directly into the game root at
+           pac/menu/win/Assets/wwe19_singleread/ via install_overlay_root . Testing
+          revealed the engine inconsistently resolved the unpacked layout from the base
+          path. v1.05 installs it under mods/WWE 2K19 Unpacked Arena Graphics/ instead,
+          which chunk0.def regen correctly picks up. The Conflict Scanner detects the old
+          base-path layout as an "Unpacked GFX at base path — won't load" advisory
+          and tells you to reinstall.
+PA R T 1 2
+
+
+The Mods Tab — Browse, Install, Uninstall
+The Mods Tab is your central hub for community mods. Each mod is presented as a card
+with name, description, author, and an action button.
+
+
+Mod states
+
+  STATE               WHAT YOU SEE          WHAT YOU CAN DO
+
+
+    NOT               "Install" button      One click installs the mod (bundled zips ship
+    INSTALLED
+                                            inside Genesis).
+
+    NEEDS             "Download"            Fetch the zip from the configured URL (e.g.
+    DOWNLOAD
+                      button +              Unpacked GFX from archive.org), then install.
+                      progress bar
+
+
+    INSTALLED         "Installed" badge     Genesis tracks this as a Genesis-managed
+                      + "Uninstall /        install. Uninstall reverses all changes including
+                      Restore               any backed-up base-game files.
+                      Originals" button
+
+    INSTALLED         "Managed              The mod's sentinel files exist on disk but
+    (EXTERNAL)
+                      externally" hint +    Genesis didn't install it (CCT did, or you
+                      "Reinstall            extracted manually). Click Reinstall (Genesis)
+                      (Genesis)" button     to have Genesis take over — backs up the
+                                            current files, lays down its own copy, runs
+                                            post-install hooks, writes the marker so future
+                                            runs treat it as Genesis-managed.
+
+
+
+Install Modes
+Each mod in the registry declares one of three install modes that determines where its files
+land:
+
+    Overlay-root — extracts directly into the game root, overwriting any existing files.
+    Originals are backed up to genesis_backups/<ModName>/ so Uninstall can restore them.
+   Used by SuperString, Dark Mode, Disable Menu Thanos.
+
+   Install-to-mods — extracts under mods/<FolderName>/ . The engine picks up the new
+   files via chunk0.def regen. Used by CAWLESS Mod, Unpacked GFX (v1.05+).
+
+   Sandboxed (default) — extracts under mods/<FolderName>/ , no special handling. Used
+   by simple drop-in mods.
+
+
+
+Post-install hooks
+Some mods have additional setup that Genesis runs automatically after extraction:
+
+   SuperString → activates Stock String Auto-Disable.
+
+   CAWLESS Mod → flips "Show CAWLESS Slots" to True and reloads the roster.
+
+   Unpacked GFX → moves the 8 packed ltag_*.pac files into
+    genesis_backups/Unpacked GFX/ .
+
+   Every mod install → auto-regen chunk0.def .
+PA R T 1 3
+
+
+The File Conflict Scanner
+When you install many mods, files start to overlap. Two mods might both ship a
+ misc01_start_p30.pac ; the stock game and a mod might both have a chXXXYY.pac for
+the same slot. The engine has to pick one — and the wrong pick causes glitches, missing
+wrestlers, or white screens.
+
+The Conflict Scanner (Settings → Troubleshooting → File Conflict Scanner) walks your
+game folder and surfaces every real conflict it finds. It also opens automatically at Genesis
+startup if any critical-severity conflicts exist.
+
+
+
+Severity tiers
+
+  SEVERITY          WHAT IT MEANS
+
+
+    CRITICAL        One of the 5 critical files (see below) has duplicates. These files have
+                    non-uniform resolution in the engine — ANY duplication can break the
+                    game.
+
+
+    WARNING         A character PAC ( ch*.pac ) appears in multiple mods. Only one
+                    version will load; the others are dead weight.
+
+
+    INFO            A non-critical file appears in multiple mod folders. Usually fine, but
+                    worth knowing about.
+
+
+
+The 5 critical files
+
+    misc01_start_p30.pac — attire / COS table data. Duplicates cause attire conflicts and
+    crashes.
+
+    string_win.pac — string database. Duplicates cause text and character name conflicts.
+
+    profile_dat.pac — slot profile mappings (CAWLESS). Duplicates cause slot ID conflicts.
+
+    profile_mvs.pac — moveset profile data. Duplicates override each other unpredictably.
+
+    profile_pro.pac — progression profile data. Duplicates can break career progression.
+How to resolve a conflict
+
+ 1. Each conflict card shows every location (base game + every mod copy) with source
+   name, file size, modified date, and full directory path.
+
+ 2. Tick the checkbox next to the file(s) you want to disable. (Genesis refuses to let you tick
+   base-game files for ordinary assets — that would break chunk0.def resolution and
+   white-screen the game. Critical files are an exception, since the whole point of the
+   scanner is to let you hide stock copies that are outranking your mod copies.)
+
+ 3. Click Disable Selected. Genesis renames each ticked file from *.pac to
+    *.pac.disabled .
+
+ 4. To restore later: just remove the .disabled extension manually, or run Settings →
+   Troubleshooting → Fix White Screen on Game Launch.
+
+
+     i   Packed GFX bundle — one-click resolution
+         The Packed GFX (stock ltag_*.pac files) is the only conflict where 8 separate
+         physical files represent one logical problem. Instead of asking you to tick 8
+         nearly-identical paths, the Conflict Scanner shows a single "Packed GFX (Stock
+         ltag files) — 8 files" card with one "Disable all 8 packed files" checkbox.
+         Underneath, it lists exactly which 8 files will be touched so you can audit before
+         clicking.
+
+
+
+
+Misplaced Unpacked GFX advisory
+If Genesis finds unpacked GFX content sitting at the base game path instead of under
+ mods/ , it surfaces a warning-severity card explaining that the content is on disk but the
+engine won't resolve it. The card includes the fix: delete the misplaced files, then reinstall
+Unpacked GFX through the Mods tab.
+PA R T 1 4
+
+
+Regenerating chunk0.def & Clearing
+chunk0.arc
+WWE 2K19's file loader doesn't scan your mods/ folder at runtime. Instead, it relies on two
+pre-built index files:
+
+
+  FILE               WHAT IT IS
+
+
+   chunk0.def        A flat index of every PAC file path the engine knows about, with
+                     priorities. Rebuilt whenever you install a mod.
+
+
+   chunk0.arc        A cached archive of recently-loaded PAC data. Sometimes goes stale
+                     and shows you yesterday's mods.
+
+
+
+When does Genesis auto-regen?
+Genesis auto-runs chunk0.def regen after:
+
+   Every mod install / uninstall.
+
+   Every CH PAC injection.
+
+   Every render install.
+
+   Every GFX import.
+
+So under normal Genesis usage you should never need to regen manually. The button
+exists for two cases:
+
+ 1. You dropped files into mods/ manually and want Genesis to re-index.
+
+ 2. The auto-regen failed silently due to a file lock or permission issue and you want to
+   retry.
+
+
+
+The CCT double-list pattern
+Since v1.03 Genesis writes mod entries to both the top and the bottom of chunk0.def,
+which is the same pattern CCT uses. This gives the engine's loader two cache passes,
+ensuring entrance attire ( *.04.pac ) reliably loads. Without the double-list, entrance attire
+intermittently failed to load.
+
+
+
+When to Clear chunk0.arc
+If you've regen'd but your new mod still doesn't appear in-game, the cache is stale. Top bar
+→ arrow next to "Run WWE 2K19" → Clear Chunk0.arc. This truncates the cached archive,
+forcing the engine to rebuild it on next launch.
+PA R T 1 5
+
+
+Complete Walkthrough — Install Your First
+Wrestler
+We'll install Cody Rhodes into slot 333 with a custom Attire 2 ("The American Nightmare"
+ring gear). This is the standard workflow for adding any wrestler attire to the game.
+
+
+
+Step 1 — Prep work
+
+ 1. Close WWE 2K19.
+
+ 2. Open Genesis (Run as Administrator).
+
+ 3. Verify your game path is set in Settings → General.
+
+ 4. If you haven't yet: run Install Stock Renders (Settings → Troubleshooting). This is a one-
+    time action and prevents the mixed-renders bug forever.
+
+ 5. Make sure the three foundation mods (SuperString, Universal Alt Attire Unlock,
+    CAWLESS) are      INSTALLED   in the Mods tab.
+
+
+
+Step 2 — Add the names
+
+ 1. Go to the Strings Tab.
+
+ 2. In the search bar, type Filled . A long list of entries that start with "Filled" will appear
+    — these are the empty name placeholders the game uses for slots that haven't been
+    customised yet.
+
+ 3. Double-click the main name entries you want to use and type Cody Rhodes on each.
+    (Wrestlers have multiple name slots — HUD name, menu name, target name, entrance
+    name, etc. Update at least the menu and HUD entries.)
+
+ 4. Click Save. Genesis compiles a fresh string_win.pac .
+  ✓     Why "Filled" instead of searching the slot number?
+        Slot 333 in the strings table is the row index — but the strings used for in-game
+        labels live in the "Filled" name pool, which the engine picks from when
+        populating menus. Editing a "Filled" entry is the right way to add a brand-new
+        wrestler name.
+
+
+
+
+Step 3 — Install the character files
+
+1. Roster Tab → click slot 333.
+
+2. Right-click slot 333 → Import Character Attire.
+
+3. Drag your ring model ( ch33302.pac ) into the In-Ring Zone.
+
+4. Drag your entrance model ( ch33304.pac ) into the Entrance Zone (optional but
+  recommended).
+
+5. Set the Attire Index:
+
+      If this is the wrestler's first custom attire → keep it at 1.
+
+      If the wrestler already has an attire 1 and you're adding a second one → set it to 2.
+      (And so on for attire 3, 4, etc.)
+
+6. From the name dropdown, pick The American Nightmare (or whatever name string you
+  set in Step 2).
+
+7. Click Import.
+
+
+
+Step 4 — Install the renders
+
+1. In the Roster details panel, click the portrait — or right-click the slot in the roster grid →
+  Import Render.
+
+2. Pick Type A (Menu Select). Drag your menu DDS → click Inject.
+
+3. Right-click again, pick Type B (Matchup Screen). Drag your matchup DDS → click Inject.
+
+
+Step 5 — Install the entrance video
+
+1. Right-click slot 333 → Import GFX / Movie.
+
+2. Drag your entrance video — either a raw .bk2 (e.g. cody_tron.bk2 ) or a pre-packed
+   .pac wrapper — into Titantron 0.
+
+3. Click Inject GFX.
+Step 6 — Apply POFO & Moveset (game must be running)
+
+1. Click Run WWE 2K19 in Genesis' top bar.
+
+2. Go to the game's main menu. Wait for the Genesis status dot to turn       GREEN   .
+
+3. Back in Genesis: right-click slot 333 → Import POFO. Pick your Cody Rhodes .pofo file.
+
+4. Right-click → Import Moveset. Pick your Cody Rhodes .moveset file.
+
+5. Save the memory changes in-game: open any wrestler's edit screen and change a
+   wrestler's crowd reaction from Boo to Cheer (or vice-versa). This triggers the game to
+   write the memory state to disk — committing your POFO and moveset edits so they
+   survive the next launch.
+
+
+   ✓    Why the boo→cheer trick?
+        POFO and moveset edits land in the game's running memory. They take effect
+        immediately, but the game only writes memory to disk when something forces
+        a save. Flipping a wrestler's reaction is the fastest no-op edit that triggers a
+        save — without it, your stats survive the current session but vanish when you
+        restart the game.
+
+
+
+
+Step 7 — Play!
+Auto-regen has already run after every import. Jump into Exhibition mode, pick Cody
+Rhodes from the roster, and play.
+
+
+   ✓    Stuck?
+        If something doesn't show up — most fixes are one click away. Check the next
+        section.
+PA R T 1 6
+
+
+Troubleshooting
+
+Game launches into infinite loading screen
+Common causes:
+
+ 1. You're on a Codex / repack install — pre-v1.05 launchers used os.startfile with the
+    wrong working directory, breaking DRM-bypass shims. Fix: upgrade to Genesis v1.05+.
+    The launcher now sets the correct CWD.
+
+ 2. Your injected PAC has a sentinel PACH ID (community/hex-edited file) — pre-v1.05
+    left this mismatched, breaking CAW-slot loading. Fix: upgrade to v1.05+ and reinject the
+    PAC.
+
+ 3. You renamed a base-game file to .pac.disabled . Fix: Settings → Troubleshooting →
+    Fix White Screen on Game Launch.
+
+ 4. chunk0.def is stale. Fix: Top bar → Regen Chunk0.def, then Clear Chunk0.arc.
+
+
+
+Permanent white screen on game launch
+This is almost always because an older modding tool (or Genesis ≤ v1.02) wrongly disabled
+a base-game file. Genesis v1.03+ refuses to disable base-game files for ordinary assets, but
+installs done with older tools may still be broken. Fix: Settings → Troubleshooting → Fix
+White Screen on Game Launch. Genesis sweeps the base pac/ tree and restores every
+ .pac.disabled back to .pac (preserving the v1.05 critical-file disables).
+
+
+
+Game crashes to desktop on matchup screen
+
+ 1. Combat move placed in a Pre-Match Warmup slot — see Part 9, the Golden Rule. Fix:
+    open the moveset editor, replace warmup moves with idle animations.
+
+ 2. Render image formatted incorrectly — happens when you bypass Genesis and import
+    a raw DDS with the wrong compression/dimensions. Fix: always import renders through
+    Genesis; it auto-formats them.
+
+
+
+Custom wrestler is invisible in the ring
+Almost always corrupt height or weight in the POFO. Fix: open the POFO editor, pick a
+standard height from the dropdown, save it (hot-write).
+
+
+
+Custom pictures show on the loading screen but stock pictures show
+on the character select screen
+The mixed renders issue. Fix: Settings → Troubleshooting → Install Stock Renders.
+
+
+
+SuperString edits don't appear in-game (blank names)
+The stock string_win.pac is outranking your SuperString copy. Fix: Genesis v1.05+ auto-
+disables the stock file when SuperString is installed. If you're on v1.05 and still seeing this,
+run the Conflict Scanner — it'll show a critical-severity card for string_win.pac , and you
+can disable the stock copy with one click.
+
+
+New wrestler isn't showing up at all
+Run Regen Chunk0.def and Clear Chunk0.arc from the top menu, then restart the game.
+
+
+"Show CAWLESS Slots" is on but I don't see slots 850–999
+CAWLESS isn't installed (or its sentinel files are missing). Open Mods Tab and confirm
+CAWLESS Mod is in the      INSTALLED   state. If it's in   INSTALLED (EXTERNAL)   , click Reinstall
+(Genesis) to have Genesis take over.
+
+
+
+Mods tab scrolling is choppy / app is slow over time
+v1.05 fixed two bugs that affected this: a multi-gigabyte Tcl command memory leak in the
+scrollable frame rebind logic, and the 125 FPS animation tick that produced partial-paint
+stripes on the Mods tab. Upgrade to v1.05+.
+
+
+App takes a full second to close
+v1.05 added a shutdown sentinel that makes every pending animation/rebind callback bail
+out immediately. Upgrade fixes it.
+
+
+
+Conflict Scanner keeps reopening every launch even after I've
+resolved it
+Pre-v1.05 the startup recovery pass would undo your legitimate critical-file disables. v1.05
+scopes the recovery to legacy targets only (it now skips the critical files and packed GFX
+ltag files). Upgrade and the loop stops.
+PA R T 1 7
+
+
+Glossary
+
+Attire Index
+The position of an outfit within a slot. 0 = stock attire 1; 1–9 = custom attires. The attire
+index encodes into the second number of CH filenames ( ch33302.pac = slot 333, attire 02
+ring).
+
+BK2 (Bink Video 2)
+Proprietary video format used by WWE 2K games for in-engine video playback. All entrance
+videos, walltrons, and titantrons are .bk2 files.
+
+CAW (Create-A-Wrestler)
+The in-game wrestler creator. CAW slots are the game's reserved space for player-created
+wrestlers, separate from the official roster slots.
+
+CAWLESS Mod
+A community memory patch (a.k.a. PerfectPlextra) that unlocks 105 additional roster slots
+(807–811, 850–899, 950–999) by reassigning unused / CAW IDs. One of the three
+foundation mods.
+
+CCT (Custom Character Tools)
+The original GUI-based modding tool for WWE 2K19, by hovathagod32. Pre-dates Genesis.
+Still used by some communities. Genesis is byte-compatible with CCT for PAC injection
+output and POFO/moveset file headers.
+
+CH
+"Character" — the file-naming prefix for character archive PACs ( ch[SlotID]
+[AttireIdx].pac ). Lives in pac/ch/ .
+
+
+chunk0.arc
+The game's cached archive of recently-loaded PAC data. Sometimes goes stale; cleared via
+the Genesis top-bar menu.
+
+chunk0.def
+The game's master file-path index. Tells the engine which PAC files exist and their load
+priorities. Genesis auto-regens this after every mod install.
+DDS
+DirectDraw Surface — Microsoft's image format with built-in mipmap and texture
+compression support. WWE 2K19 uses DDS for character renders. Genesis auto-formats
+imported DDS files (DXT5 compression, correct dimensions).
+
+Double-List (CCT Double-List Pattern)
+The technique of writing mod entries at BOTH the top and bottom of chunk0.def. Gives the
+engine's asset loader two cache passes and reliably loads entrance attire ( *.04.pac ).
+Genesis uses this since v1.03.
+
+EPK8
+The container format of PAC files. The first 16 KB of every PAC is the EPK8 header,
+containing the asset table, sizes, and the internal slot ID at offset 0x80C .
+
+GFX
+"Graphics" — refers to in-game video files (entrance titantrons, walltrons, ramps, aprons,
+nameplates) stored in BK2 format.
+
+misc01_start_p30.pac
+The attire / COS table file. Stores the master list of which slots have which attires, and which
+entrance video is mapped to each. Modified by Universal Alternate Attire Unlock.
+
+Moveset
+The list of physical moves a wrestler can perform — 300+ slots covering grapples, strikes,
+submissions, signatures, finishers. Stored as ~12–20 KB binary files ( .moveset ). Edited per-
+slot via Genesis right-click → Edit Moveset.
+
+Overlay-Root Install
+An install mode that extracts a mod zip directly into the game root, overwriting any existing
+files. Genesis backs up originals to genesis_backups/<Name>/ so the operation is
+reversible.
+
+PAC
+WWE 2K19's primary archive file format. Every model, texture, video, string database,
+profile, and arena asset is packed in a .pac file. Two main flavours: EPK8 (CH, render PACs)
+and PACH-only (some asset PACs).
+
+PACH
+The payload portion of a PAC file (after the 16 KB EPK8 header). Contains the actual asset
+data — mesh geometry, textures, audio, etc.
+
+POFO
+"PrOFile Object" — the small (~480 byte) binary file that stores a wrestler's identity, body
+data, attributes, abilities, paybacks, personality traits, and crowd signs. Edited live in
+memory while the game is running.
+
+Render
+A wrestler portrait image. Two types: Type A (character select grid) and Type B (matchup
+loading screen). Stored as DDS files inside packed ltag archives or individual files under
+ pac/menu/win/.../custom_typea/ & custom_typeb/ .
+
+
+Slot ID
+The numeric identifier for a wrestler position in the game's roster database. Slot IDs are the
+foundation of every modding operation — file naming, memory addressing, render
+mapping, and chunk0.def references all key off the slot ID.
+
+SuperString
+A community-modified string_win.pac that supports thousands of additional text entries.
+Required for any custom wrestler name. One of the three foundation mods.
+
+Stock CH Auto-Disable
+A Genesis safety layer (Settings → General toggle, default ON) that renames stock
+ pac/ch/chXXX.pac to .pac.bak whenever you inject a modded character at the same
+slot. Eliminates the "stock keeps coming back" problem. Fully reversible.
+
+Stock String Auto-Disable
+A v1.05 safety layer that renames the stock pac/string/win/string_win.pac to .pac.bak
+when SuperString is installed. Guarantees the engine resolves SuperString's edits instead of
+the stock file.
+
+Titantron
+The big LED screen above the entrance stage. Plays a wrestler's signature video during their
+entrance. Three slots per wrestler (Titantron 0, 1, 2) for variants.
+
+Unpacked GFX
+A community mod (~686 MB, download-only) that splits the 8 packed ltag_*.pac arena
+GFX archives into hundreds of individual per-asset files for easier drag-and-drop editing.
+Installed under mods/WWE 2K19 Unpacked Arena Graphics/ since v1.05.
+PA R T 1 8
+
+
+Appendix & Technical Notes
+
+A1 — Memory Address Formula
+Every memory-edited field (POFO, Moveset, Team Info, Match) is at a calculable address
+inside WWE 2K19's process memory:
+
+
+   address = base_address + (slot_id × distance)
+
+
+
+Where:
+
+     base_address — the start of the data region (POFO base, Moveset base, etc.). From
+    CCT's data.xml <addresses> .
+
+     distance — the per-slot stride. From CCT's data.xml <lengths> / <distances> .
+
+     slot_id — the wrestler's internal ID.
+
+
+Genesis hard-codes these constants in core/slot_context.py and applies the formula via
+the memory patcher in utils/memory_patcher.py .
+
+
+
+A2 — POFO & Moveset File Header (CCT-compatible)
+CCT prepends an 8-byte header to exported .pofo / .moveset files:
+
+
+  TYPE         BYTES (HEX)                     DESCRIPTION
+
+
+  Moveset       08 01 88 04 9D 00 01 00        Static moveset signature.
+
+
+  POFO          08 01 88 04 [slotId as         Slot ID embedded in header (e.g. slot 101
+               4-byte LE]                      = 65 00 00 00 ).
+
+
+Genesis recognises this header on import and strips it before injection. On export, Genesis
+prepends the same header so output files are CCT-compatible.
+
+Max payload sizes:
+
+    .moveset: max 0x3000 (12 288 bytes).
+  .pofo: max 0x1000 (4 096 bytes), but typical is ~480 bytes.
+
+
+
+A3 — CH PAC byte layout
+
+  OFFSET    REGION
+  0x0000    EPK8 header (16 KB)
+  0x080C    Slot ID stamp (ASCII "00xxxx02\x00", 9 bytes)
+  0x4000    PACH payload begins
+    └─ First ~1 KB: PACH header (slot ID, asset table, sizes)
+    └─ Remainder:    asset data (mesh, textures, bones, animations)
+  END       Zero-padding to 2048-byte alignment
+
+
+
+
+A4 — Pofo offsets reference
+ OFFSET            FIELD
+
+
+  0x03             Visibility / Status (0/1/2/3)
+
+
+  0x06–0x07        Height (encoded 2-byte)
+
+
+  0x24             Gender
+
+
+  0x28             Weight (LBS)
+
+  0x2A             Weight Class
+
+
+  0x74             Crowd Signs (4 × 4 bytes)
+
+
+  0x11C–0x11E      Origin (city, state, country bytes)
+
+
+  0x120            Attributes (35 bytes)
+
+  0x154            HP Total (auto-recomputed by Genesis v1.05)
+
+
+  0x155–0x158      HP per body part (Head, Body, Arms, Legs)
+
+
+  0x15D            Skills (55 boolean bytes)
+
+
+  0x19D            Ability Levels (10 bytes)
+
+  0x1B1            Ability Slots (10 bytes)
+
+
+  0x1C4            Personality Traits (6 signed bytes)
+
+
+  0x1D4            Payback 1
+
+
+  0x1D6            Payback 2
+
+
+
+A5 — File-System Layout Cheat Sheet
+  WWE 2K19/
+  ├── WWE2K19_x64.exe
+  ├── pac/                              ← Base game assets
+  │   ├── ch/                           ← Stock character PACs
+  │   ├── string/win/string_win.pac     ← Stock strings (renamed to .bak when SuperS
+  │   └── menu/win/Assets/.../          ← Arena GFX (packed ltag files)
+  ├── mods/                             ← Mod sandbox
+  │   ├── SuperString/
+  │   ├── CAWLESS Mod/
+  │   ├── Universal Alternate Attire Unlock/
+  │   ├── WWE 2K19 Unpacked Arena Graphics/
+  │   └── Genesis/                      ← Genesis-managed mod content
+  │       └── characters/pac/ch/        ← Your injected CH PACs land here
+  ├── genesis_backups/                  ← Auto-backups for overlay-root mod installs
+  ├── genesis_mods/                     ← Install markers (.installed files)
+  └── chunk0.def, chunk0.arc            ← File-loader index & cache
+
+
+
+
+A6 — Where Genesis stores configuration
+
+  Settings: %APPDATA%\Genesis\settings.json
+
+  Mod registry: features/mods/mod_service.py (bundled in Genesis)
+
+  Debug log: genesis_debug.log in the Genesis folder
+
+  Install markers: <game_path>/genesis_mods/<mod_name>.installed
+                              Genesis v1.05 — The Ultimate User Guide
+
+      Created by 2KLIVE · WWE 2K19 modding toolkit · Join the community on Discord
+
+Document compiled for Genesis v1.05. Field references, byte offsets, and tool behaviour reflect v1.05 release.
+

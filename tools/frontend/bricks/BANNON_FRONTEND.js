@@ -110,7 +110,8 @@
   // has one option: Default (the roster default + procedural moves).
   function sourceLabel(s){
     var L = { no_mercy:'No Mercy', tekken3:'Tekken 3', tekken5_dw:'Tekken 5 · Devil Within',
-              tekken7:'Tekken 7', tekken8:'Tekken 8', western_heart:'Western Heart' };
+              tekken7:'Tekken 7', tekken8:'Tekken 8', western_heart:'Western Heart',
+              bannon:'Bannon' };
     return L[s] || String(s).replace(/_/g, ' ');
   }
   function movesetsFor(who){

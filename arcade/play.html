@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Play — Bannon Arcade</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: #0b0b10; color: #f2f2f5;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    display: flex; flex-direction: column;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .topbar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px; background: #17171f; border-bottom: 1px solid #26262e;
+    flex: 0 0 auto;
+  }
+  .topbar a { color: #a1a1aa; text-decoration: none; font-size: 15px; white-space: nowrap; }
+  .topbar h1 { margin: 0; font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #stage { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+  #game { flex: 1 1 auto; width: 100%; min-height: 0; }
+  .panel { padding: 28px 20px; text-align: center; max-width: 520px; margin: 0 auto; }
+  .panel h2 { margin: 0 0 6px; font-size: 24px; }
+  .panel .sub { color: #a1a1aa; font-size: 14px; margin: 0 0 18px; }
+  .panel p { color: #d4d4d8; font-size: 15px; line-height: 1.6; }
+  .start-btn {
+    display: inline-block; border: 0; cursor: pointer; margin: 10px 0;
+    background: linear-gradient(90deg, #ff3b30, #ff9500); color: #fff;
+    font-size: 19px; font-weight: 800; letter-spacing: .03em;
+    padding: 16px 44px; border-radius: 999px;
+  }
+  .start-btn:active { opacity: .85; }
+  .divider { color: #52525b; margin: 18px 0 10px; font-size: 13px; letter-spacing: .1em; }
+  .file-label {
+    display: inline-block; cursor: pointer; color: #93c5fd;
+    border: 1px solid #334155; border-radius: 999px; padding: 10px 20px; font-size: 15px;
+  }
+  input[type=file] { display: none; }
+  .note { color: #71717a; font-size: 13px; line-height: 1.55; margin-top: 20px; }
+  .error { color: #f87171; }
+  #status { text-align: center; color: #a1a1aa; font-size: 14px; padding: 10px; flex: 0 0 auto; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="index.html">← Arcade</a>
+  <h1 id="title">Loading…</h1>
+</div>
+
+<div id="stage">
+  <div class="panel" id="panel">
+    <h2 id="game-title">Loading…</h2>
+    <p class="sub" id="game-sub"></p>
+    <p id="game-blurb"></p>
+    <div id="actions"></div>
+    <p class="note">Turn your phone sideways for the full controller. Saves stay in this browser on this phone.</p>
+  </div>
+  <div id="game" style="display:none"></div>
+</div>
+<div id="status"></div>
+
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var gameId = params.get('game');
+  var romOverride = params.get('rom');
+  var CDN = 'https://cdn.emulatorjs.org/stable/data/';
+
+  function showError(msg) {
+    document.getElementById('title').textContent = 'Bannon Arcade';
+    document.getElementById('panel').innerHTML =
+      '<h2 class="error">Could not load this game</h2><p>' + msg + '</p>' +
+      '<p><a href="index.html" style="color:#93c5fd">Back to the arcade</a></p>';
+  }
+
+  function startEmulator(game, gameUrl, gameName) {
+    document.getElementById('panel').style.display = 'none';
+    document.getElementById('game').style.display = 'block';
+    document.getElementById('status').textContent = 'Loading — first start downloads the game file, give it a few seconds.';
+    window.EJS_player = '#game';
+    window.EJS_core = game.core;
+    window.EJS_gameName = gameName || game.title;
+    window.EJS_gameUrl = gameUrl;
+    window.EJS_pathtodata = CDN;
+    window.EJS_startOnLoaded = true;
+    window.EJS_alignStartButton = 'center';
+    window.EJS_onGameStart = function () {
+      document.getElementById('status').textContent = '';
+    };
+    var s = document.createElement('script');
+    s.src = CDN + 'loader.js';
+    s.onerror = function () {
+      showError('The emulator files could not be reached. Check your connection and try again.');
+    };
+    document.body.appendChild(s);
+  }
+
+  fetch('games.json')
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      var game = null;
+      data.games.forEach(function (g) { if (g.id === gameId) game = g; });
+      if (!game) { showError('No game with that name in the arcade.'); return; }
+      document.getElementById('title').textContent = game.title;
+      document.getElementById('game-title').textContent = game.title;
+      document.getElementById('game-sub').textContent = game.subtitle;
+      document.getElementById('game-blurb').textContent = game.blurb;
+      document.title = game.title + ' — Bannon Arcade';
+
+      var actions = document.getElementById('actions');
+      if (game.status !== 'playable') {
+        actions.innerHTML = '<p>This one is not playable in a phone browser yet — ' +
+          (game.desktopNote || 'desktop only for now.') + '</p>';
+        return;
+      }
+
+      var btn = document.createElement('button');
+      btn.className = 'start-btn';
+      btn.textContent = '▶ START GAME';
+      btn.onclick = function () {
+        startEmulator(game, romOverride || game.rom, game.title);
+      };
+      actions.appendChild(btn);
+
+      var div = document.createElement('div');
+      div.className = 'divider';
+      div.textContent = '— OR —';
+      actions.appendChild(div);
+
+      var label = document.createElement('label');
+      label.className = 'file-label';
+      label.textContent = 'Load a game file from this phone';
+      var input = document.createElement('input');
+      input.type = 'file';
+      input.accept = '.z64,.n64,.v64,.zip,.7z';
+      input.onchange = function () {
+        if (!input.files.length) return;
+        var file = input.files[0];
+        startEmulator(game, URL.createObjectURL(file), file.name.replace(/\.[^.]+$/, ''));
+      };
+      label.appendChild(input);
+      actions.appendChild(label);
+    })
+    .catch(function () { showError('The game list could not be loaded. Check your connection and reload.'); });
+})();
+</script>
+</body>
+</html>

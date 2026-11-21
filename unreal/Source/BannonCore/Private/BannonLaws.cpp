@@ -4,6 +4,7 @@
 
 THIRD_PARTY_INCLUDES_START
 #include "bannon_referee.h"
+#include "bannon_crowd.h"
 THIRD_PARTY_INCLUDES_END
 
 float UBannonLaws::MaxHP()       { return bannon::MAX_HP; }
@@ -30,6 +31,15 @@ bool UBannonLaws::PinKickout(float HpFrac, float StamFrac, float KickTime, float
                              float& OutBurstVel, float& OutStruggleTime)
 {
 	bannon::KickoutResult r = bannon::pinKickout(HpFrac, StamFrac, KickTime, MassDelta);
+	OutBurstVel = r.burstVel; OutStruggleTime = r.struggleTime;
+	return r.escaped;
+}
+
+bool UBannonLaws::PinKickoutWithCrowd(float HpFrac, float StamFrac, float KickTime, float MassDelta,
+                                      float Excitement, float Investment,
+                                      float& OutBurstVel, float& OutStruggleTime)
+{
+	bannon::KickoutResult r = bannon::pinKickoutCrowd(HpFrac, StamFrac, KickTime, MassDelta, Excitement, Investment);
 	OutBurstVel = r.burstVel; OutStruggleTime = r.struggleTime;
 	return r.escaped;
 }

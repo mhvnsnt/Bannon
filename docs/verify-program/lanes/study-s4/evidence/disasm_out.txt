@@ -1,0 +1,978 @@
+GameAssembly bytes: 56099328
+sections: [('.text', '0x1000', '0x400'), ('il2cpp', '0x35c000', '0x35b000'), ('.rdata', '0x279d000', '0x279b200'), ('.data', '0x302e000', '0x302c200'), ('.pdata', '0x3581000', '0x32c4200'), ('_RDATA', '0x377b000', '0x34bd600'), ('.reloc', '0x377c000', '0x34bd800')]
+===== CollisionHandeler.DamageCheck RVA=434F80 size=7232 insns=1521 =====
+  CALLS:
+    sub_2F20A0
+    sub_2511890
+    sub_2A2E10
+    sub_2515A10
+    sub_2E5750
+    call rax
+    sub_25187E0
+    GB.NetworkedInput.InputState::void SetVibration(float lowFrequency, float highFrequency, float duration)
+    sub_2499170
+    sub_439DE0
+    sub_2516B30
+    sub_251E1F0
+    sub_439F20
+    CoreNet.Pooling.PooledSyncItem::GameObject GetGameObject()
+    Femur.StatusHandeler::void AddDamage(InteractableObject.Damage type, float damage, GameObject causer)
+    sub_2E5370
+    sub_2E3B70
+    sub_3086D0
+  FLOATS (rip-relative loads):
+    [movss] RVA 2E6A84C: f32=0.2 f64=2.40068e-08
+    [movss] RVA 2E6A880: f32=0.3 f64=4.80041e-07
+    [movss] RVA 2E6A8D0: f32=0.4 f64=5.924e-06
+    [movss] RVA 2E6A91C: f32=0.6 f64=-9.07374e+207
+    [movss] RVA 2E6A94C: f32=0.7 f64=0.00032073
+    [movss] RVA 2E6A97C: f32=0.8 f64=0.00106534
+    [movss] RVA 2E6A984: f32=0.85 f64=0.00195313
+    [movss] RVA 2E6A9E4: f32=1 f64=0.00781313
+    [movss] RVA 2E6ACA8: f32=4 f64=583.68
+    [movss] RVA 2E6ACD8: f32=5 f64=5.3568e-315
+    [movss] RVA 2E6AD58: f32=10 f64=5.39824e-315
+    [movss] RVA 2E6AD8C: f32=20 f64=4.02653e+08
+    [movss] RVA 2E6AD94: f32=25 f64=9.12681e+08
+    [movss] RVA 2E6ADF0: f32=30 f64=8.58994e+09
+    [movss] RVA 2E6AE04: f32=40 f64=6.01296e+10
+    [mulss] RVA 2E6AE34: f32=70 f64=4.39805e+12
+    [mulss] RVA 2E6AE44: f32=80 f64=1.42937e+13
+    [mulss] RVA 2E6AE98: f32=140 f64=5.55755e-315
+    [mulss] RVA 2E6AEC0: f32=200 f64=3.15252e+16
+    [divss] RVA 2E6AF28: f32=1100 f64=1.29865e+23
+    [movss] RVA 2E6AF74: f32=1e+06 f64=1.91562e+53
+    [movss] RVA 2E6BCF0: f32=-0 f64=-1.061e-314
+    [xorps] RVA 2E6BCF0: f32=-0 f64=-1.061e-314
+    [lea] RVA 30FD790: f32=1.09282e-19 f64=2.65282e-315
+    [mov] RVA 30FD790: f32=1.09282e-19 f64=2.65282e-315
+    [lea] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [mov] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [lea] RVA 30FF868: f32=1.09044e-19 f64=2.65273e-315
+    [mov] RVA 30FF868: f32=1.09044e-19 f64=2.65273e-315
+    [lea] RVA 31131A0: f32=1.08987e-19 f64=2.65271e-315
+    [mov] RVA 31131A0: f32=1.08987e-19 f64=2.65271e-315
+    [lea] RVA 3113580: f32=-2.05137 f64=1.5916e-314
+    [mov] RVA 3113580: f32=-2.05137 f64=1.5916e-314
+    [cmp] RVA 32C7558: f32=8.69197e-41 f64=1.15778e-294
+    [mov] RVA 32C7558: f32=8.69197e-41 f64=1.15778e-294
+    [cmp] RVA 32C756B: f32=2.24136e-38 f64=4.78035e-304
+    [mov] RVA 32C756B: f32=2.24136e-38 f64=4.78035e-304
+    [cmp] RVA 32C927F: f32=1.16292e-37 f64=-8.88317e+191
+    [mov] RVA 32C927F: f32=1.16292e-37 f64=-8.88317e+191
+    [cmp] RVA 32D97D2: f32=5.69459e-30 f64=6.67504e+94
+    [mov] RVA 32D97D2: f32=5.69459e-30 f64=6.67504e+94
+    [cmp] RVA 32D97D3: f32=1.10088e-31 f64=-1.21873e+233
+    [mov] RVA 32D97D3: f32=1.10088e-31 f64=-1.21873e+233
+    [cmp] RVA 32D97D5: f32=-1.0846e-19 f64=-1.64808e+188
+    [mov] RVA 32D97D5: f32=-1.0846e-19 f64=-1.64808e+188
+    [cmp] RVA 32D9848: f32=1.10837e-39 f64=1.6785e-308
+    [mov] RVA 32D9848: f32=1.10837e-39 f64=1.6785e-308
+    [mov] RVA 32DB8E0: f32=1.1967e-39 f64=1.59772e-294
+    [mov] RVA 32DBE08: f32=1.20894e-39 f64=1.54404e-294
+===== CollisionHandeler.GrabCheck RVA=4382A0 size=1472 insns=314 =====
+  CALLS:
+    sub_2F20A0
+    sub_2A2E10
+    sub_2499170
+    .MonoSingleton::get
+    .InteractableObjectManager::InteractableObjectData GetInteractableObjectFromTransform(Transform t, InteractableObjectSearchType searchType
+    Femur.CollisionHandeler::void LeftGrab(Actor actor, GameObject thisGameObject, Transform thisTransform, Transform collisionTransform, R
+    Femur.CollisionHandeler::void RightGrab(Actor actor, GameObject thisGameObject, Transform thisTransform, Transform collisionTransform, 
+    sub_3086D0
+  FLOATS (rip-relative loads):
+    [mulss] RVA 2E6AF4C: f32=15000 f64=7.2573e+31
+    [lea] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [mov] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [lea] RVA 30FF868: f32=1.09044e-19 f64=2.65273e-315
+    [mov] RVA 30FF868: f32=1.09044e-19 f64=2.65273e-315
+    [lea] RVA 3112B38: f32=-2.05013 f64=1.5916e-314
+    [mov] RVA 3112B38: f32=-2.05013 f64=1.5916e-314
+    [lea] RVA 3112B48: f32=1.08901e-19 f64=2.65268e-315
+    [mov] RVA 3112B48: f32=1.08901e-19 f64=2.65268e-315
+    [lea] RVA 31131A0: f32=1.08987e-19 f64=2.65271e-315
+    [mov] RVA 31131A0: f32=1.08987e-19 f64=2.65271e-315
+    [cmp] RVA 32C9284: f32=3.40577e-37 f64=2.94601e-309
+    [mov] RVA 32C9284: f32=3.40577e-37 f64=2.94601e-309
+    [cmp] RVA 32D97D3: f32=1.10088e-31 f64=-1.21873e+233
+    [mov] RVA 32D97D3: f32=1.10088e-31 f64=-1.21873e+233
+    [cmp] RVA 32D97D5: f32=-1.0846e-19 f64=-1.64808e+188
+    [mov] RVA 32D97D5: f32=-1.0846e-19 f64=-1.64808e+188
+    [cmp] RVA 32D9847: f32=1.12234e-31 f64=1.55731e-250
+    [mov] RVA 32D9847: f32=1.12234e-31 f64=1.55731e-250
+===== CollisionHandeler.LeftGrab RVA=438860 size=2224 insns=498 =====
+  CALLS:
+    sub_2F20A0
+    sub_B62820
+    sub_2A2E10
+    sub_2499170
+    sub_2E5750
+    call rax
+    Femur.CollisionHandeler::void CheckIGrabTarget(GameObject go, Joint joint)
+    sub_F7E7C0
+    Femur.EffectsHandeler::void AudioEvent(SoundType soundType, Vector3 position, float pitch, float volume)
+    sub_3086D0
+    sub_2E5370
+    sub_2E3B70
+  FLOATS (rip-relative loads):
+    [movss] RVA 2E6A8D0: f32=0.4 f64=5.924e-06
+    [movss] RVA 2E6A98C: f32=0.9 f64=0.00301847
+    [movss] RVA 2E6AA08: f32=1.1 f64=5.26769e-315
+    [movss] RVA 2E6AEBC: f32=180 f64=1.35108e+16
+    [lea] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [mov] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [lea] RVA 3110C20: f32=-2.05128 f64=1.5916e-314
+    [mov] RVA 3110C20: f32=-2.05128 f64=1.5916e-314
+    [lea] RVA 3112B48: f32=1.08901e-19 f64=2.65268e-315
+    [mov] RVA 3112B48: f32=1.08901e-19 f64=2.65268e-315
+    [lea] RVA 3112EC0: f32=-2.04789 f64=1.5916e-314
+    [mov] RVA 3112EC0: f32=-2.04789 f64=1.5916e-314
+    [cmp] RVA 32C925E: f32=-483328 f64=6.62904e-170
+    [mov] RVA 32C925E: f32=-483328 f64=6.62904e-170
+    [mov] RVA 32D9468: f32=1.09973e-39 f64=1.87522e-294
+    [mov] RVA 32D9568: f32=3.57301e-37 f64=1.66857e-308
+    [mov] RVA 32D9E28: f32=1.12174e-39 f64=1.8472e-294
+    [mov] RVA 32DBAB0: f32=1.20092e-39 f64=1.81873e-308
+    [mov] RVA 32DBAD0: f32=3.57663e-37 f64=1.81916e-308
+    [mov] RVA 32DBAE0: f32=1.20143e-39 f64=1.81934e-308
+    [mov] RVA 32DBAF0: f32=1.20155e-39 f64=1.8998e-294
+    [mov] RVA 32DBB00: f32=3.56874e-37 f64=1.8196e-308
+    [mov] RVA 32DBC20: f32=3.57671e-37 f64=1.82369e-308
+    [mov] RVA 32DBC30: f32=1.20437e-39 f64=1.82425e-308
+    [mov] RVA 32DBC40: f32=1.20479e-39 f64=1.90038e-294
+    [mov] RVA 32DBC50: f32=3.57673e-37 f64=1.82443e-308
+    [mov] RVA 32DBC60: f32=1.20491e-39 f64=1.8247e-308
+    [mov] RVA 32DBC70: f32=1.20525e-39 f64=1.90043e-294
+    [mov] RVA 32DBC90: f32=1.20537e-39 f64=1.82547e-308
+    [mov] RVA 32DBCA0: f32=1.20556e-39 f64=1.71138e-294
+    [mov] RVA 32DBCB0: f32=3.57675e-37 f64=1.82603e-308
+===== CollisionHandeler.RightGrab RVA=439110 size=2288 insns=508 =====
+  CALLS:
+    sub_2F20A0
+    sub_B62820
+    sub_2A2E10
+    sub_2499170
+    sub_2E5750
+    call rax
+    Femur.CollisionHandeler::void CheckIGrabTarget(GameObject go, Joint joint)
+    sub_F7E7C0
+    Femur.EffectsHandeler::void AudioEvent(SoundType soundType, Vector3 position, float pitch, float volume)
+    sub_3086D0
+    sub_2E5370
+    sub_2E3B70
+  FLOATS (rip-relative loads):
+    [movss] RVA 2E6A8D0: f32=0.4 f64=5.924e-06
+    [movss] RVA 2E6A98C: f32=0.9 f64=0.00301847
+    [movss] RVA 2E6AA08: f32=1.1 f64=5.26769e-315
+    [movss] RVA 2E6AEBC: f32=180 f64=1.35108e+16
+    [lea] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [mov] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [lea] RVA 3110C20: f32=-2.05128 f64=1.5916e-314
+    [mov] RVA 3110C20: f32=-2.05128 f64=1.5916e-314
+    [lea] RVA 3112B48: f32=1.08901e-19 f64=2.65268e-315
+    [mov] RVA 3112B48: f32=1.08901e-19 f64=2.65268e-315
+    [lea] RVA 3112EC0: f32=-2.04789 f64=1.5916e-314
+    [mov] RVA 3112EC0: f32=-2.04789 f64=1.5916e-314
+    [cmp] RVA 32C925E: f32=-483328 f64=6.62904e-170
+    [mov] RVA 32C925E: f32=-483328 f64=6.62904e-170
+    [cmp] RVA 32C9286: f32=1.1012e-20 f64=2.31167e-160
+    [mov] RVA 32C9286: f32=1.1012e-20 f64=2.31167e-160
+    [mov] RVA 32D9468: f32=1.09973e-39 f64=1.87522e-294
+    [mov] RVA 32D9568: f32=3.57301e-37 f64=1.66857e-308
+    [mov] RVA 32D9E28: f32=1.12174e-39 f64=1.8472e-294
+    [mov] RVA 32DBAB0: f32=1.20092e-39 f64=1.81873e-308
+    [mov] RVA 32DBAD0: f32=3.57663e-37 f64=1.81916e-308
+    [mov] RVA 32DBAE0: f32=1.20143e-39 f64=1.81934e-308
+    [mov] RVA 32DBAF0: f32=1.20155e-39 f64=1.8998e-294
+    [mov] RVA 32DBB00: f32=3.56874e-37 f64=1.8196e-308
+    [mov] RVA 32DBC20: f32=3.57671e-37 f64=1.82369e-308
+    [mov] RVA 32DBC30: f32=1.20437e-39 f64=1.82425e-308
+    [mov] RVA 32DBC40: f32=1.20479e-39 f64=1.90038e-294
+    [mov] RVA 32DBC50: f32=3.57673e-37 f64=1.82443e-308
+    [mov] RVA 32DBC60: f32=1.20491e-39 f64=1.8247e-308
+    [mov] RVA 32DBC70: f32=1.20525e-39 f64=1.90043e-294
+    [mov] RVA 32DBC90: f32=1.20537e-39 f64=1.82547e-308
+    [mov] RVA 32DBCA0: f32=1.20556e-39 f64=1.71138e-294
+    [mov] RVA 32DBCB0: f32=3.57675e-37 f64=1.82603e-308
+===== StatusHandeler.AddDamage RVA=468390 size=336 insns=79 =====
+  CALLS:
+    sub_2F20A0
+    sub_2A2E10
+    sub_3086D0
+    sub_3086E0
+  FLOATS (rip-relative loads):
+    [lea] RVA 31131A0: f32=1.08987e-19 f64=2.65271e-315
+    [mov] RVA 31131A0: f32=1.08987e-19 f64=2.65271e-315
+    [cmp] RVA 32C92CD: f32=-2.0454 f64=2.52567e-29
+    [mov] RVA 32C92CD: f32=-2.0454 f64=2.52567e-29
+===== StatusHandeler.UpdateHealth RVA=468A40 size=2112 insns=464 =====
+  CALLS:
+    sub_2F20A0
+    sub_2E5750
+    call rax
+    sub_2491830
+    Femur.Actor::set
+    Femur.StatusHandeler::void CheckForDamageAchievements()
+    sub_24A0B20
+    Femur.EffectsHandeler::void AudioEvent(SoundType soundType, Vector3 position, float pitch, float volume)
+    Femur.StatusHandeler::void KillBeast()
+    Femur.BodyHandeler::void ResetLeftGrab()
+    Femur.BodyHandeler::void ResetRightGrab()
+    Femur.StatusHandeler::set
+    sub_163C650
+    sub_3086D0
+    sub_2E5370
+    sub_2E3B70
+  FLOATS (rip-relative loads):
+    [movss] RVA 2E6A84C: f32=0.2 f64=2.40068e-08
+    [mulss] RVA 2E6A868: f32=0.25 f64=1.37909e-07
+    [movss] RVA 2E6A98C: f32=0.9 f64=0.00301847
+    [movss] RVA 2E6AA08: f32=1.1 f64=5.26769e-315
+    [movss] RVA 2E6AA78: f32=1.5 f64=0.15
+    [movss] RVA 2E6AAD8: f32=1.8 f64=5.2967e-315
+    [movss] RVA 2E6AC20: f32=3 f64=5.32571e-315
+    [movss] RVA 2E6AD8C: f32=20 f64=4.02653e+08
+    [movss] RVA 2E6AF44: f32=10000 f64=1.00087e+30
+    [lea] RVA 310F218: f32=-2.04974 f64=1.5916e-314
+    [cmp] RVA 32C92CF: f32=1.18835e-37 f64=2.1773e-298
+    [mov] RVA 32C92CF: f32=1.18835e-37 f64=2.1773e-298
+    [mov] RVA 32D9BB8: f32=1.11628e-39 f64=1.8782e-294
+    [mov] RVA 32D9E28: f32=1.12174e-39 f64=1.8472e-294
+    [mov] RVA 32DB7B0: f32=1.19397e-39 f64=1.80813e-308
+===== StatusHandeler.UpdateStamina RVA=469740 size=720 insns=178 =====
+  CALLS:
+    sub_2F20A0
+    sub_2A2E10
+    sub_2499170
+    sub_2E5750
+    call rax
+    Femur.StatusHandeler::set
+    GB.NetworkedInput.InputState::void SetVibration(float lowFrequency, float highFrequency, float duration)
+    sub_3086D0
+    sub_2E5370
+    sub_2E3B70
+  FLOATS (rip-relative loads):
+    [movss] RVA 2E6A760: f32=0.01 f64=6.68354e-18
+    [movss] RVA 2E6A800: f32=0.1 f64=5.12263e-315
+    [movss] RVA 2E6A84C: f32=0.2 f64=2.40068e-08
+    [movss] RVA 2E6A8F8: f32=0.5 f64=3.05664e-05
+    [mulss] RVA 2E6A97C: f32=0.8 f64=0.00106534
+    [movss] RVA 2E6A9E4: f32=1 f64=0.00781313
+    [mulss] RVA 2E6AE44: f32=80 f64=1.42937e+13
+    [movss] RVA 2E6B0EC: f32=-100 f64=-2.81475e+14
+    [lea] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [mov] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [cmp] RVA 32C92D1: f32=0.000488313 f64=-1.68412e+212
+    [mov] RVA 32C92D1: f32=0.000488313 f64=-1.68412e+212
+    [mov] RVA 32D9BB8: f32=1.11628e-39 f64=1.8782e-294
+===== StatusHandeler.UpdateGrab RVA=469A10 size=3088 insns=671 =====
+  CALLS:
+    sub_2F20A0
+    sub_2A2E10
+    sub_2499170
+    Femur.BodyHandeler::void ResetLeftGrab()
+    Femur.StatusHandeler::set
+    sub_2491830
+    sub_2496480
+    Femur.BodyHandeler::void ResetRightGrab()
+    sub_24A08E0
+    sub_2E5750
+    call rax
+    sub_249A190
+    sub_3086D0
+    sub_2E5370
+    sub_2E3B70
+  FLOATS (rip-relative loads):
+    [movss] RVA 2E6A7BC: f32=0.05 f64=2.40107e-13
+    [movss] RVA 2E6A800: f32=0.1 f64=5.12263e-315
+    [mulss] RVA 2E6ACD8: f32=5 f64=5.3568e-315
+    [mulss] RVA 2E6AD8C: f32=20 f64=4.02653e+08
+    [mulss] RVA 2E6AE1C: f32=50 f64=7.27847e+11
+    [movss] RVA 2E6B0B4: f32=-20 f64=-5.36871e+08
+    [lea] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [mov] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [lea] RVA 30FF868: f32=1.09044e-19 f64=2.65273e-315
+    [mov] RVA 30FF868: f32=1.09044e-19 f64=2.65273e-315
+    [lea] RVA 3113FE8: f32=-1.08661e-19 f64=1.32626e-314
+    [mov] RVA 3113FE8: f32=-1.08661e-19 f64=1.32626e-314
+    [lea] RVA 3113FF0: f32=-1.08661e-19 f64=1.32626e-314
+    [mov] RVA 3113FF0: f32=-1.08661e-19 f64=1.32626e-314
+    [cmp] RVA 32C92D2: f32=2.52077e-18 f64=-1.95132e+43
+    [mov] RVA 32C92D2: f32=2.52077e-18 f64=-1.95132e+43
+    [mov] RVA 32D9568: f32=3.57301e-37 f64=1.66857e-308
+    [mov] RVA 32D9640: f32=3.57306e-37 f64=1.67151e-308
+    [cmp] RVA 32D97D3: f32=1.10088e-31 f64=-1.21873e+233
+    [mov] RVA 32D97D3: f32=1.10088e-31 f64=-1.21873e+233
+    [cmp] RVA 32D97D5: f32=-1.0846e-19 f64=-1.64808e+188
+    [mov] RVA 32D97D5: f32=-1.0846e-19 f64=-1.64808e+188
+    [cmp] RVA 32D9848: f32=1.10837e-39 f64=1.6785e-308
+    [mov] RVA 32D9848: f32=1.10837e-39 f64=1.6785e-308
+    [mov] RVA 32D9BB8: f32=1.11628e-39 f64=1.8782e-294
+    [mov] RVA 32DBAA8: f32=1.20092e-39 f64=1.89973e-294
+===== StatusHandeler.CheckConscious RVA=46A620 size=384 insns=97 =====
+  CALLS:
+    sub_2E5750
+    call rax
+    Femur.Actor::set
+    Femur.StatusHandeler::set
+    sub_3086D0
+    sub_2E5370
+    sub_2E3B70
+  FLOATS (rip-relative loads):
+    [mov] RVA 32D9BB8: f32=1.11628e-39 f64=1.8782e-294
+===== ControlHandeler_Human.LiftCheck RVA=460C50 size=1136 insns=247 =====
+  CALLS:
+    sub_2F20A0
+    Femur.ControlHandeler::bool GetDigitalInput(string key)
+    sub_2E5750
+    call rax
+    sub_2A2E10
+    Femur.ControlHandeler::bool GetDigitalInputJustDown(string key)
+    sub_2491830
+    Femur.EffectsHandeler::void VoiceBox(VoiceType voiceType, bool force = false)
+    CoreNet.Pooling.PooledSyncItem::GameObject GetGameObject()
+    .VoiceTag::void SetVoiceTag(GameObject go, VoiceType type)
+    sub_2496480
+    call qword ptr [rax + 0x2c8]
+    sub_3086D0
+    sub_2E5370
+    sub_2E3B70
+  FLOATS (rip-relative loads):
+    [movss] RVA 2E6A800: f32=0.1 f64=5.12263e-315
+    [movss] RVA 2E6A9E4: f32=1 f64=0.00781313
+    [movss] RVA 2E6ACA8: f32=4 f64=583.68
+    [lea] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [mov] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [lea] RVA 30FF868: f32=1.09044e-19 f64=2.65273e-315
+    [mov] RVA 30FF868: f32=1.09044e-19 f64=2.65273e-315
+    [lea] RVA 3113550: f32=-1.08661e-19 f64=1.32626e-314
+    [mov] RVA 3113550: f32=-1.08661e-19 f64=1.32626e-314
+    [lea] RVA 3113570: f32=1.09288e-19 f64=2.65283e-315
+    [mov] RVA 3113570: f32=1.09288e-19 f64=2.65283e-315
+    [lea] RVA 3114248: f32=-1.08604e-19 f64=1.32625e-314
+    [mov] RVA 3114248: f32=-1.08604e-19 f64=1.32625e-314
+    [cmp] RVA 32C92B7: f32=1.181e-37 f64=2.05785e-298
+    [mov] RVA 32C92B7: f32=1.181e-37 f64=2.05785e-298
+    [cmp] RVA 32D97D3: f32=1.10088e-31 f64=-1.21873e+233
+    [mov] RVA 32D97D3: f32=1.10088e-31 f64=-1.21873e+233
+    [cmp] RVA 32D97D5: f32=-1.0846e-19 f64=-1.64808e+188
+    [mov] RVA 32D97D5: f32=-1.0846e-19 f64=-1.64808e+188
+    [cmp] RVA 32D9848: f32=1.10837e-39 f64=1.6785e-308
+    [mov] RVA 32D9848: f32=1.10837e-39 f64=1.6785e-308
+    [mov] RVA 32D9BE0: f32=3.5734e-37 f64=1.69099e-308
+===== ControlHandeler_Human.PunchGrab RVA=461220 size=4176 insns=862 =====
+  CALLS:
+    sub_2F20A0
+    Femur.ControlHandeler::bool GetDigitalInputJustDown(string key)
+    Femur.ControlHandeler::bool GetDigitalInput(string key)
+    Femur.ControlHandeler::bool GetDigitalInputJustUp(string key)
+    sub_2A2E10
+    sub_2E5750
+    call rax
+    sub_439DE0
+    Femur.BodyHandeler::void ResetRightGrab()
+    Femur.BodyHandeler::void ResetLeftGrab()
+    sub_2491830
+    Femur.EffectsHandeler::void AudioEvent(SoundType soundType, Vector3 position, float pitch, float volume)
+    sub_24A08E0
+    call qword ptr [rax + 0x298]
+    call qword ptr [rax + 0x248]
+    call qword ptr [rax + 0x268]
+    call qword ptr [rax + 0x288]
+    call qword ptr [rax + 0x2a8]
+    call qword ptr [rax + 0x2b8]
+    sub_3086D0
+    sub_2E5370
+    sub_2E3B70
+  FLOATS (rip-relative loads):
+    [movss] RVA 2E6A800: f32=0.1 f64=5.12263e-315
+    [movss] RVA 2E6A84C: f32=0.2 f64=2.40068e-08
+    [movss] RVA 2E6A880: f32=0.3 f64=4.80041e-07
+    [movss] RVA 2E6A8F8: f32=0.5 f64=3.05664e-05
+    [movss] RVA 2E6A97C: f32=0.8 f64=0.00106534
+    [movss] RVA 2E6A9E4: f32=1 f64=0.00781313
+    [movss] RVA 2E6AA18: f32=1.2 f64=0.0251403
+    [movss] RVA 2E6AC68: f32=3.5 f64=5.33607e-315
+    [movss] RVA 2E6AE00: f32=35 f64=3.43597e+10
+    [movss] RVA 2E6AE04: f32=40 f64=6.01296e+10
+    [movss] RVA 2E6AE44: f32=80 f64=1.42937e+13
+    [lea] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [mov] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [lea] RVA 30FF868: f32=1.09044e-19 f64=2.65273e-315
+    [mov] RVA 30FF868: f32=1.09044e-19 f64=2.65273e-315
+    [lea] RVA 3114208: f32=-1.08603e-19 f64=1.32625e-314
+    [mov] RVA 3114208: f32=-1.08603e-19 f64=1.32625e-314
+    [lea] RVA 3114218: f32=-1.08662e-19 f64=1.32626e-314
+    [mov] RVA 3114218: f32=-1.08662e-19 f64=1.32626e-314
+    [cmp] RVA 32C92B8: f32=1.95419e-40 f64=2.96184e-309
+    [mov] RVA 32C92B8: f32=1.95419e-40 f64=2.96184e-309
+    [cmp] RVA 32C92B9: f32=0.000488313 f64=-1.68412e+212
+    [mov] RVA 32C92B9: f32=0.000488313 f64=-1.68412e+212
+    [cmp] RVA 32C92BA: f32=6.30193e-19 f64=-1.95132e+43
+    [mov] RVA 32C92BA: f32=6.30193e-19 f64=-1.95132e+43
+    [cmp] RVA 32C92BB: f32=1.18451e-37 f64=-8.88317e+191
+    [mov] RVA 32C92BB: f32=1.18451e-37 f64=-8.88317e+191
+    [cmp] RVA 32D97D3: f32=1.10088e-31 f64=-1.21873e+233
+    [mov] RVA 32D97D3: f32=1.10088e-31 f64=-1.21873e+233
+    [cmp] RVA 32D97D5: f32=-1.0846e-19 f64=-1.64808e+188
+    [mov] RVA 32D97D5: f32=-1.0846e-19 f64=-1.64808e+188
+    [cmp] RVA 32D9848: f32=1.10837e-39 f64=1.6785e-308
+    [mov] RVA 32D9848: f32=1.10837e-39 f64=1.6785e-308
+    [mov] RVA 32D9BB8: f32=1.11628e-39 f64=1.8782e-294
+    [mov] RVA 32D9E28: f32=1.12174e-39 f64=1.8472e-294
+    [mov] RVA 32DB848: f32=3.57648e-37 f64=1.81027e-308
+    [mov] RVA 32DB8E0: f32=1.1967e-39 f64=1.59772e-294
+===== ControlHandeler_Human.ClimbCheck RVA=45CE90 size=704 insns=173 =====
+  CALLS:
+    sub_2F20A0
+    sub_2A2E10
+    sub_2499170
+    Femur.ControlHandeler::bool GetDigitalInput(string key)
+    Femur.ControlHandeler::bool GetDigitalInputJustUp(string key)
+    Femur.Actor::set
+    Femur.BodyHandeler::void ResetLeftGrab()
+    Femur.BodyHandeler::void ResetRightGrab()
+    sub_3086D0
+  FLOATS (rip-relative loads):
+    [lea] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [mov] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [lea] RVA 3102860: f32=-1.08599e-19 f64=1.32625e-314
+    [mov] RVA 3102860: f32=-1.08599e-19 f64=1.32625e-314
+    [lea] RVA 3114318: f32=-1.08545e-19 f64=1.32625e-314
+    [mov] RVA 3114318: f32=-1.08545e-19 f64=1.32625e-314
+    [cmp] RVA 32C92AE: f32=3.10014e-19 f64=-2.69881e-79
+    [mov] RVA 32C92AE: f32=3.10014e-19 f64=-2.69881e-79
+===== ControlHandeler_Human.PunchGrabCheck RVA=4610C0 size=352 insns=88 =====
+  CALLS:
+    sub_2E5750
+    call rax
+    Femur.ControlHandeler_Human::void PunchGrab(Arm arm)
+    sub_2E5370
+    sub_2E3B70
+  FLOATS (rip-relative loads):
+    [mov] RVA 32D9BB8: f32=1.11628e-39 f64=1.8782e-294
+===== ControlHandeler_Human.KickStompCheck RVA=45FE30 size=3616 insns=766 =====
+  CALLS:
+    sub_2F20A0
+    sub_2E5750
+    call rax
+    Femur.ControlHandeler::bool GetDigitalInput(string key)
+    Femur.ControlHandeler::bool GetDigitalInputJustUp(string key)
+    sub_2491830
+    sub_2A2E10
+    sub_3DDEF0
+    call qword ptr [rax + 0x2e8]
+    Femur.EffectsHandeler::void AudioEvent(SoundType soundType, Vector3 position, float pitch, float volume)
+    call qword ptr [rax + 0x2f8]
+    call qword ptr [rax + 0x308]
+    sub_3086D0
+    sub_2E5370
+    sub_2E3B70
+  FLOATS (rip-relative loads):
+    [movss] RVA 2E6A84C: f32=0.2 f64=2.40068e-08
+    [movss] RVA 2E6A868: f32=0.25 f64=1.37909e-07
+    [movss] RVA 2E6A880: f32=0.3 f64=4.80041e-07
+    [movss] RVA 2E6A8F8: f32=0.5 f64=3.05664e-05
+    [movss] RVA 2E6A97C: f32=0.8 f64=0.00106534
+    [movss] RVA 2E6A9E4: f32=1 f64=0.00781313
+    [movss] RVA 2E6AA18: f32=1.2 f64=0.0251403
+    [movss] RVA 2E6AC68: f32=3.5 f64=5.33607e-315
+    [lea] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [mov] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [lea] RVA 30FF868: f32=1.09044e-19 f64=2.65273e-315
+    [mov] RVA 30FF868: f32=1.09044e-19 f64=2.65273e-315
+    [lea] RVA 3114258: f32=-1.086e-19 f64=1.32625e-314
+    [mov] RVA 3114258: f32=-1.086e-19 f64=1.32625e-314
+    [cmp] RVA 32C92B6: f32=3.2528e-19 f64=1.27086e-148
+    [mov] RVA 32C92B6: f32=3.2528e-19 f64=1.27086e-148
+    [cmp] RVA 32D97D3: f32=1.10088e-31 f64=-1.21873e+233
+    [mov] RVA 32D97D3: f32=1.10088e-31 f64=-1.21873e+233
+    [cmp] RVA 32D97D5: f32=-1.0846e-19 f64=-1.64808e+188
+    [mov] RVA 32D97D5: f32=-1.0846e-19 f64=-1.64808e+188
+    [cmp] RVA 32D9848: f32=1.10837e-39 f64=1.6785e-308
+    [mov] RVA 32D9848: f32=1.10837e-39 f64=1.6785e-308
+    [mov] RVA 32D9BE0: f32=3.5734e-37 f64=1.69099e-308
+    [mov] RVA 32D9E28: f32=1.12174e-39 f64=1.8472e-294
+    [mov] RVA 32DB968: f32=3.57654e-37 f64=1.81412e-308
+===== Movement.HeadActionHeadbutting RVA=43ABC0 size=3024 insns=668 =====
+  CALLS:
+    sub_2F20A0
+    sub_2A2E10
+    sub_2E5750
+    call rax
+    sub_3740E0
+    sub_345ABC
+    sub_24A5040
+    sub_24A4E40
+    sub_3086D0
+    sub_2E5370
+    sub_2E3B70
+  FLOATS (rip-relative loads):
+    [comiss] RVA 2E6A710: f32=1e-05 f64=1.50463e-36
+    [movss] RVA 2E6A8F8: f32=0.5 f64=3.05664e-05
+    [comiss] RVA 2E6A9E4: f32=1 f64=0.00781313
+    [movss] RVA 2E6AD58: f32=10 f64=5.39824e-315
+    [movss] RVA 2E6AD8C: f32=20 f64=4.02653e+08
+    [movss] RVA 2E6ADF0: f32=30 f64=8.58994e+09
+    [movss] RVA 2E6BCF0: f32=-0 f64=-1.061e-314
+    [lea] RVA 30FD758: f32=1.09086e-19 f64=2.65275e-315
+    [mov] RVA 30FD758: f32=1.09086e-19 f64=2.65275e-315
+    [lea] RVA 30FD790: f32=1.09282e-19 f64=2.65282e-315
+    [mov] RVA 30FD790: f32=1.09282e-19 f64=2.65282e-315
+    [lea] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [mov] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [lea] RVA 30FF868: f32=1.09044e-19 f64=2.65273e-315
+    [mov] RVA 30FF868: f32=1.09044e-19 f64=2.65273e-315
+    [cmp] RVA 32C7557: f32=2.22515e-38 f64=-2.27092e+191
+    [mov] RVA 32C7557: f32=2.22515e-38 f64=-2.27092e+191
+    [mov] RVA 32D9560: f32=1.10186e-39 f64=1.66857e-308
+    [cmp] RVA 32D97D3: f32=1.10088e-31 f64=-1.21873e+233
+    [mov] RVA 32D97D3: f32=1.10088e-31 f64=-1.21873e+233
+    [cmp] RVA 32D97D5: f32=-1.0846e-19 f64=-1.64808e+188
+    [mov] RVA 32D97D5: f32=-1.0846e-19 f64=-1.64808e+188
+    [cmp] RVA 32D9847: f32=1.12234e-31 f64=1.55731e-250
+    [mov] RVA 32D9847: f32=1.12234e-31 f64=1.55731e-250
+    [cmp] RVA 32D9848: f32=1.10837e-39 f64=1.6785e-308
+    [mov] RVA 32D9848: f32=1.10837e-39 f64=1.6785e-308
+    [mov] RVA 32D9E28: f32=1.12174e-39 f64=1.8472e-294
+    [mov] RVA 32DB8E0: f32=1.1967e-39 f64=1.59772e-294
+    [mov] RVA 32DB960: f32=1.19775e-39 f64=1.81412e-308
+===== Movement.ArmActionPunching RVA=43BB10 size=3520 insns=777 =====
+  CALLS:
+    sub_2F20A0
+    sub_2E5750
+    call rax
+    sub_2515EE0
+    sub_2A2E10
+    sub_3740E0
+    sub_345ABC
+    sub_24A5040
+    sub_24A4E40
+    sub_3086D0
+    sub_2E5370
+    sub_2E3B70
+  FLOATS (rip-relative loads):
+    [comiss] RVA 2E6A710: f32=1e-05 f64=1.50463e-36
+    [movss] RVA 2E6A8F8: f32=0.5 f64=3.05664e-05
+    [comiss] RVA 2E6AA18: f32=1.2 f64=0.0251403
+    [movss] RVA 2E6AD8C: f32=20 f64=4.02653e+08
+    [movss] RVA 2E6ADF0: f32=30 f64=8.58994e+09
+    [movss] RVA 2E6AE04: f32=40 f64=6.01296e+10
+    [movss] RVA 2E6AE1C: f32=50 f64=7.27847e+11
+    [movss] RVA 2E6BCF0: f32=-0 f64=-1.061e-314
+    [lea] RVA 30FD758: f32=1.09086e-19 f64=2.65275e-315
+    [mov] RVA 30FD758: f32=1.09086e-19 f64=2.65275e-315
+    [lea] RVA 30FD790: f32=1.09282e-19 f64=2.65282e-315
+    [mov] RVA 30FD790: f32=1.09282e-19 f64=2.65282e-315
+    [lea] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [mov] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [lea] RVA 30FF868: f32=1.09044e-19 f64=2.65273e-315
+    [mov] RVA 30FF868: f32=1.09044e-19 f64=2.65273e-315
+    [cmp] RVA 32C7557: f32=2.22515e-38 f64=-2.27092e+191
+    [mov] RVA 32C7557: f32=2.22515e-38 f64=-2.27092e+191
+    [cmp] RVA 32C928E: f32=-483328 f64=2.84715e-160
+    [mov] RVA 32C928E: f32=-483328 f64=2.84715e-160
+    [cmp] RVA 32D97D3: f32=1.10088e-31 f64=-1.21873e+233
+    [mov] RVA 32D97D3: f32=1.10088e-31 f64=-1.21873e+233
+    [cmp] RVA 32D97D5: f32=-1.0846e-19 f64=-1.64808e+188
+    [mov] RVA 32D97D5: f32=-1.0846e-19 f64=-1.64808e+188
+    [cmp] RVA 32D9847: f32=1.12234e-31 f64=1.55731e-250
+    [mov] RVA 32D9847: f32=1.12234e-31 f64=1.55731e-250
+    [mov] RVA 32D9E28: f32=1.12174e-39 f64=1.8472e-294
+    [mov] RVA 32DB7B0: f32=1.19397e-39 f64=1.80813e-308
+    [mov] RVA 32DB8E0: f32=1.1967e-39 f64=1.59772e-294
+    [mov] RVA 32DB960: f32=1.19775e-39 f64=1.81412e-308
+    [mov] RVA 32DB968: f32=3.57654e-37 f64=1.81412e-308
+===== Movement.ArmActionGrabbing RVA=43D540 size=6464 insns=1392 =====
+  CALLS:
+    sub_2F20A0
+    sub_2A2E10
+    sub_2499170
+    sub_2E5750
+    call rax
+    sub_3740E0
+    sub_3DDEF0
+    sub_24A5040
+    sub_373D10
+    sub_2515A10
+    sub_3549C0
+    sub_24A4E40
+    Femur.MovementHandeler::void AlignToVector(Rigidbody part, Vector3 alignmentVector, Vector3 targetVector, float stability, float speed
+    sub_3086D0
+    sub_2E5370
+    sub_2E3B70
+  FLOATS (rip-relative loads):
+    [comiss] RVA 2E6A710: f32=1e-05 f64=1.50463e-36
+    [movss] RVA 2E6A800: f32=0.1 f64=5.12263e-315
+    [movss] RVA 2E6A8F8: f32=0.5 f64=3.05664e-05
+    [movss] RVA 2E6A97C: f32=0.8 f64=0.00106534
+    [comiss] RVA 2E6A9E4: f32=1 f64=0.00781313
+    [movss] RVA 2E6ACA8: f32=4 f64=583.68
+    [movss] RVA 2E6ACD8: f32=5 f64=5.3568e-315
+    [movss] RVA 2E6AD58: f32=10 f64=5.39824e-315
+    [movss] RVA 2E6AD80: f32=15 f64=3.35544e+07
+    [movss] RVA 2E6AD94: f32=25 f64=9.12681e+08
+    [movss] RVA 2E6ADF0: f32=30 f64=8.58994e+09
+    [movss] RVA 2E6AE10: f32=45 f64=1.03079e+11
+    [movss] RVA 2E6AE44: f32=80 f64=1.42937e+13
+    [divss] RVA 2E6AE60: f32=100 f64=5.71746e+13
+    [mulss] RVA 2E6AEC0: f32=200 f64=3.15252e+16
+    [divss] RVA 2E6AF14: f32=800 f64=4.35343e+21
+    [movss] RVA 2E6BCF0: f32=-0 f64=-1.061e-314
+    [lea] RVA 30FD790: f32=1.09282e-19 f64=2.65282e-315
+    [mov] RVA 30FD790: f32=1.09282e-19 f64=2.65282e-315
+    [lea] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [mov] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [lea] RVA 30FF868: f32=1.09044e-19 f64=2.65273e-315
+    [mov] RVA 30FF868: f32=1.09044e-19 f64=2.65273e-315
+    [cmp] RVA 32C7557: f32=2.22515e-38 f64=-2.27092e+191
+    [mov] RVA 32C7557: f32=2.22515e-38 f64=-2.27092e+191
+    [cmp] RVA 32C9290: f32=3.40577e-37 f64=2.94873e-309
+    [mov] RVA 32C9290: f32=3.40577e-37 f64=2.94873e-309
+    [cmp] RVA 32D97D3: f32=1.10088e-31 f64=-1.21873e+233
+    [mov] RVA 32D97D3: f32=1.10088e-31 f64=-1.21873e+233
+    [cmp] RVA 32D97D5: f32=-1.0846e-19 f64=-1.64808e+188
+    [mov] RVA 32D97D5: f32=-1.0846e-19 f64=-1.64808e+188
+    [cmp] RVA 32D9848: f32=1.10837e-39 f64=1.6785e-308
+    [mov] RVA 32D9848: f32=1.10837e-39 f64=1.6785e-308
+    [mov] RVA 32D9E28: f32=1.12174e-39 f64=1.8472e-294
+    [mov] RVA 32DB8E0: f32=1.1967e-39 f64=1.59772e-294
+    [mov] RVA 32DB960: f32=1.19775e-39 f64=1.81412e-308
+    [mov] RVA 32DB968: f32=3.57654e-37 f64=1.81412e-308
+===== Movement.Climb RVA=4401A0 size=7280 insns=1608 =====
+  CALLS:
+    sub_2F20A0
+    sub_2A2E10
+    sub_2499170
+    sub_2E5750
+    call rax
+    sub_24A4E40
+    Femur.MovementHandeler::void AlignToVector(Rigidbody part, Vector3 alignmentVector, Vector3 targetVector, float stability, float speed
+    sub_24A5040
+    sub_2515C80
+    GB.NetworkedInput.InputState::float GetAnalogueInput(string input)
+    sub_3086D0
+    sub_2E5370
+    sub_2E3B70
+  FLOATS (rip-relative loads):
+    [movss] RVA 2E6A800: f32=0.1 f64=5.12263e-315
+    [movss] RVA 2E6A8F8: f32=0.5 f64=3.05664e-05
+    [movss] RVA 2E6A91C: f32=0.6 f64=-9.07374e+207
+    [movss] RVA 2E6A94C: f32=0.7 f64=0.00032073
+    [movss] RVA 2E6AA78: f32=1.5 f64=0.15
+    [mulss] RVA 2E6AA78: f32=1.5 f64=0.15
+    [movss] RVA 2E6AC20: f32=3 f64=5.32571e-315
+    [movss] RVA 2E6ACA8: f32=4 f64=583.68
+    [movss] RVA 2E6ACD8: f32=5 f64=5.3568e-315
+    [movss] RVA 2E6ACFC: f32=6 f64=5.36716e-315
+    [movss] RVA 2E6AD58: f32=10 f64=5.39824e-315
+    [mulss] RVA 2E6B0B8: f32=-24 f64=-8.05307e+08
+    [mulss] RVA 2E6B0CC: f32=-32 f64=-8.58994e+10
+    [movss] RVA 2E6BCF0: f32=-0 f64=-1.061e-314
+    [lea] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [mov] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [lea] RVA 3113D38: f32=-1.08736e-19 f64=1.32626e-314
+    [mov] RVA 3113D38: f32=-1.08736e-19 f64=1.32626e-314
+    [lea] RVA 3113D40: f32=-1.08576e-19 f64=1.32625e-314
+    [mov] RVA 3113D40: f32=-1.08576e-19 f64=1.32625e-314
+    [mov] RVA 32DB778: f32=1.19349e-39 f64=1.59772e-294
+    [mov] RVA 32DB8E0: f32=1.1967e-39 f64=1.59772e-294
+===== Movement.Jump RVA=4451E0 size=19376 insns=4080 =====
+  CALLS:
+    sub_2F20A0
+    sub_2A2E10
+    sub_2E5750
+    call rax
+    sub_373BD0
+    sub_2516B30
+    Femur.BodyHandeler::void ResetLeftGrab()
+    Femur.BodyHandeler::void ResetRightGrab()
+    sub_24A4610
+    sub_2491830
+    Femur.EffectsHandeler::void AudioEvent(SoundType soundType, Vector3 position, float pitch, float volume)
+    sub_24A5040
+    Femur.MovementHandeler::void AlignToVector(Rigidbody part, Vector3 alignmentVector, Vector3 targetVector, float stability, float speed
+    sub_24A4E40
+    sub_3BDD60
+    sub_24A4C40
+    sub_3DE100
+    sub_25170D0
+    sub_3DE150
+    sub_3086D0
+    sub_2E5370
+    sub_2E3B70
+  FLOATS (rip-relative loads):
+    [movss] RVA 2E6A760: f32=0.01 f64=6.68354e-18
+    [movss] RVA 2E6A800: f32=0.1 f64=5.12263e-315
+    [movss] RVA 2E6A868: f32=0.25 f64=1.37909e-07
+    [movss] RVA 2E6A8F8: f32=0.5 f64=3.05664e-05
+    [movss] RVA 2E6A91C: f32=0.6 f64=-9.07374e+207
+    [mulss] RVA 2E6A97C: f32=0.8 f64=0.00106534
+    [movss] RVA 2E6A98C: f32=0.9 f64=0.00301847
+    [addss] RVA 2E6A9E4: f32=1 f64=0.00781313
+    [subss] RVA 2E6A9E4: f32=1 f64=0.00781313
+    [movss] RVA 2E6AA08: f32=1.1 f64=5.26769e-315
+    [movss] RVA 2E6AA78: f32=1.5 f64=0.15
+    [movss] RVA 2E6AB38: f32=2 f64=5.30499e-315
+    [movss] RVA 2E6AC20: f32=3 f64=5.32571e-315
+    [movss] RVA 2E6ACA8: f32=4 f64=583.68
+    [movss] RVA 2E6AD48: f32=8 f64=213647
+    [movss] RVA 2E6AD58: f32=10 f64=5.39824e-315
+    [mulss] RVA 2E6AE04: f32=40 f64=6.01296e+10
+    [mulss] RVA 2E6AE50: f32=90 f64=3.29854e+13
+    [addss] RVA 2E6AFC0: f32=-0 f64=1.061e-314
+    [movss] RVA 2E6BCF0: f32=-0 f64=-1.061e-314
+    [lea] RVA 30FD790: f32=1.09282e-19 f64=2.65282e-315
+    [mov] RVA 30FD790: f32=1.09282e-19 f64=2.65282e-315
+    [lea] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [mov] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [lea] RVA 30FF868: f32=1.09044e-19 f64=2.65273e-315
+    [mov] RVA 30FF868: f32=1.09044e-19 f64=2.65273e-315
+    [lea] RVA 31131A0: f32=1.08987e-19 f64=2.65271e-315
+    [mov] RVA 31131A0: f32=1.08987e-19 f64=2.65271e-315
+    [cmp] RVA 32C9294: f32=1.94724e-40 f64=2.95131e-309
+    [mov] RVA 32C9294: f32=1.94724e-40 f64=2.95131e-309
+    [mov] RVA 32D9560: f32=1.10186e-39 f64=1.66857e-308
+    [cmp] RVA 32D97D3: f32=1.10088e-31 f64=-1.21873e+233
+    [mov] RVA 32D97D3: f32=1.10088e-31 f64=-1.21873e+233
+    [cmp] RVA 32D97D5: f32=-1.0846e-19 f64=-1.64808e+188
+    [mov] RVA 32D97D5: f32=-1.0846e-19 f64=-1.64808e+188
+    [cmp] RVA 32D9848: f32=1.10837e-39 f64=1.6785e-308
+    [mov] RVA 32D9848: f32=1.10837e-39 f64=1.6785e-308
+    [mov] RVA 32D9E28: f32=1.12174e-39 f64=1.8472e-294
+    [mov] RVA 32DB848: f32=3.57648e-37 f64=1.81027e-308
+    [mov] RVA 32DB8E0: f32=1.1967e-39 f64=1.59772e-294
+===== Movement.LegActionKicking RVA=44A020 size=5664 insns=1191 =====
+  CALLS:
+    sub_2F20A0
+    sub_24A4E40
+    Femur.MovementHandeler::void AlignToVector(Rigidbody part, Vector3 alignmentVector, Vector3 targetVector, float stability, float speed
+    sub_2A2E10
+    sub_2E5750
+    call rax
+    sub_3740E0
+    sub_345ABC
+    sub_24A5040
+    sub_3086D0
+    sub_2E5370
+    sub_2E3B70
+  FLOATS (rip-relative loads):
+    [comiss] RVA 2E6A710: f32=1e-05 f64=1.50463e-36
+    [movss] RVA 2E6A760: f32=0.01 f64=6.68354e-18
+    [comiss] RVA 2E6A9E4: f32=1 f64=0.00781313
+    [movss] RVA 2E6AB38: f32=2 f64=5.30499e-315
+    [movss] RVA 2E6ACA8: f32=4 f64=583.68
+    [movss] RVA 2E6AD58: f32=10 f64=5.39824e-315
+    [movss] RVA 2E6AD8C: f32=20 f64=4.02653e+08
+    [movss] RVA 2E6AD94: f32=25 f64=9.12681e+08
+    [movss] RVA 2E6ADF0: f32=30 f64=8.58994e+09
+    [movss] RVA 2E6AE60: f32=100 f64=5.71746e+13
+    [movss] RVA 2E6BCF0: f32=-0 f64=-1.061e-314
+    [lea] RVA 30FD758: f32=1.09086e-19 f64=2.65275e-315
+    [mov] RVA 30FD758: f32=1.09086e-19 f64=2.65275e-315
+    [lea] RVA 30FD790: f32=1.09282e-19 f64=2.65282e-315
+    [mov] RVA 30FD790: f32=1.09282e-19 f64=2.65282e-315
+    [lea] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [mov] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [lea] RVA 30FF868: f32=1.09044e-19 f64=2.65273e-315
+    [mov] RVA 30FF868: f32=1.09044e-19 f64=2.65273e-315
+    [cmp] RVA 32C7557: f32=2.22515e-38 f64=-2.27092e+191
+    [mov] RVA 32C7557: f32=2.22515e-38 f64=-2.27092e+191
+    [cmp] RVA 32C9295: f32=2.09729e+06 f64=-1.68412e+212
+    [mov] RVA 32C9295: f32=2.09729e+06 f64=-1.68412e+212
+    [cmp] RVA 32D97D3: f32=1.10088e-31 f64=-1.21873e+233
+    [mov] RVA 32D97D3: f32=1.10088e-31 f64=-1.21873e+233
+    [cmp] RVA 32D97D5: f32=-1.0846e-19 f64=-1.64808e+188
+    [mov] RVA 32D97D5: f32=-1.0846e-19 f64=-1.64808e+188
+    [cmp] RVA 32D9847: f32=1.12234e-31 f64=1.55731e-250
+    [mov] RVA 32D9847: f32=1.12234e-31 f64=1.55731e-250
+    [mov] RVA 32D9E28: f32=1.12174e-39 f64=1.8472e-294
+    [mov] RVA 32DB8A0: f32=1.1961e-39 f64=1.81135e-308
+    [mov] RVA 32DB8E0: f32=1.1967e-39 f64=1.59772e-294
+    [mov] RVA 32DB960: f32=1.19775e-39 f64=1.81412e-308
+    [mov] RVA 32DB968: f32=3.57654e-37 f64=1.81412e-308
+===== Movement.Run RVA=44B720 size=688 insns=190 =====
+  CALLS:
+    sub_2E5750
+    call rax
+    Femur.MovementHandeler_HumanoidMediumEctomorph::void RunCycleRotateBall()
+    Femur.MovementHandeler_HumanoidMediumEctomorph::void RunCyclePoseBody()
+    Femur.MovementHandeler_HumanoidMediumEctomorph::void RunCyclePoseArm(Side side, Pose pose)
+    Femur.MovementHandeler_HumanoidMediumEctomorph::void RunCyclePoseLeg(Side side, Pose pose)
+    sub_3086D0
+    sub_2E5370
+    sub_2E3B70
+  FLOATS (rip-relative loads):
+    [movss] RVA 2E6A82C: f32=0.15 f64=-1.31842e+117
+    [movss] RVA 2E6A84C: f32=0.2 f64=2.40068e-08
+    [mov] RVA 32D9470: f32=1.09973e-39 f64=1.66534e-308
+    [mov] RVA 32D9BB8: f32=1.11628e-39 f64=1.8782e-294
+===== Movement.RunCycleUpdate RVA=44B9D0 size=208 insns=71 =====
+  CALLS:
+    sub_2E5750
+    call rax
+    sub_2E5370
+    sub_2E3B70
+  FLOATS (rip-relative loads):
+    [mov] RVA 32D9BB8: f32=1.11628e-39 f64=1.8782e-294
+===== Movement.RunCycleRotateBall RVA=452550 size=2528 insns=554 =====
+  CALLS:
+    sub_2E5750
+    call rax
+    sub_24A5040
+    sub_373D10
+    sub_373C60
+    sub_25166D0
+    sub_3086D0
+    sub_2E5370
+    sub_2E3B70
+  FLOATS (rip-relative loads):
+    [movss] RVA 2E6A760: f32=0.01 f64=6.68354e-18
+    [movss] RVA 2E6ABA0: f32=2.5 f64=5.31535e-315
+    [mulss] RVA 2E6ACD8: f32=5 f64=5.3568e-315
+    [movss] RVA 2E6AD80: f32=15 f64=3.35544e+07
+    [movss] RVA 2E6AD8C: f32=20 f64=4.02653e+08
+    [divss] RVA 2E6AE04: f32=40 f64=6.01296e+10
+    [movss] RVA 2E6AEBC: f32=180 f64=1.35108e+16
+    [xorps] RVA 2E6BCF0: f32=-0 f64=-1.061e-314
+    [mov] RVA 32DB848: f32=3.57648e-37 f64=1.81027e-308
+    [mov] RVA 32DB8E0: f32=1.1967e-39 f64=1.59772e-294
+    [mov] RVA 32DB8F0: f32=3.57652e-37 f64=1.8125e-308
+===== Movement.Stand RVA=452F30 size=5824 insns=1231 =====
+  CALLS:
+    sub_2F20A0
+    sub_24A5040
+    Femur.MovementHandeler::void AlignToVector(Rigidbody part, Vector3 alignmentVector, Vector3 targetVector, float stability, float speed
+    sub_24A4E40
+    sub_2A2E10
+    sub_2E5750
+    call rax
+    sub_3086D0
+    sub_2E5370
+    sub_2E3B70
+  FLOATS (rip-relative loads):
+    [movss] RVA 2E6A800: f32=0.1 f64=5.12263e-315
+    [movss] RVA 2E6ABA0: f32=2.5 f64=5.31535e-315
+    [movss] RVA 2E6AC20: f32=3 f64=5.32571e-315
+    [movss] RVA 2E6ACA8: f32=4 f64=583.68
+    [movss] RVA 2E6ACD8: f32=5 f64=5.3568e-315
+    [movss] RVA 2E6BCF0: f32=-0 f64=-1.061e-314
+    [lea] RVA 30FD790: f32=1.09282e-19 f64=2.65282e-315
+    [mov] RVA 30FD790: f32=1.09282e-19 f64=2.65282e-315
+    [lea] RVA 3113800: f32=1.09101e-19 f64=2.65275e-315
+    [mov] RVA 3113800: f32=1.09101e-19 f64=2.65275e-315
+    [cmp] RVA 32C7557: f32=2.22515e-38 f64=-2.27092e+191
+    [mov] RVA 32C7557: f32=2.22515e-38 f64=-2.27092e+191
+    [cmp] RVA 32C9298: f32=1.94895e-40 f64=1.16379e-294
+    [mov] RVA 32C9298: f32=1.94895e-40 f64=1.16379e-294
+    [mov] RVA 32DB860: f32=3.57648e-37 f64=1.81045e-308
+    [mov] RVA 32DB8E0: f32=1.1967e-39 f64=1.59772e-294
+===== Movement.Unconscious RVA=4563D0 size=1040 insns=230 =====
+  CALLS:
+    sub_3086D0
+  FLOATS (rip-relative loads):
+===== MovementHandeler.AlignToVector RVA=4672C0 size=1504 insns=345 =====
+  CALLS:
+    sub_2F20A0
+    sub_2A2E10
+    sub_2E5750
+    call rax
+    sub_373C60
+    sub_248C4C0
+    sub_3FE8A0
+    sub_2449700
+    sub_3086D0
+    sub_2E5370
+    sub_2E3B70
+  FLOATS (rip-relative loads):
+    [movss] RVA 2E6A84C: f32=0.2 f64=2.40068e-08
+    [movss] RVA 2E6AD58: f32=10 f64=5.39824e-315
+    [mulss] RVA 2E6AE20: f32=57.2958 f64=1.09951e+12
+    [movaps] RVA 2E6B680: f32=1 f64=5.26354e-315
+    [movaps] RVA 2E6B6B0: f32=0 f64=0.0078125
+    [lea] RVA 30FDCA8: f32=1.08934e-19 f64=2.65269e-315
+    [mov] RVA 30FDCA8: f32=1.08934e-19 f64=2.65269e-315
+    [lea] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [mov] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [lea] RVA 30FF868: f32=1.09044e-19 f64=2.65273e-315
+    [mov] RVA 30FF868: f32=1.09044e-19 f64=2.65273e-315
+    [mov] RVA 32D9320: f32=1.09667e-39 f64=1.66077e-308
+    [cmp] RVA 32D97D3: f32=1.10088e-31 f64=-1.21873e+233
+    [mov] RVA 32D97D3: f32=1.10088e-31 f64=-1.21873e+233
+    [cmp] RVA 32D97D5: f32=-1.0846e-19 f64=-1.64808e+188
+    [mov] RVA 32D97D5: f32=-1.0846e-19 f64=-1.64808e+188
+    [cmp] RVA 32D9847: f32=1.12234e-31 f64=1.55731e-250
+    [mov] RVA 32D9847: f32=1.12234e-31 f64=1.55731e-250
+    [mov] RVA 32DB858: f32=1.19545e-39 f64=1.81045e-308
+    [mov] RVA 32DB8A0: f32=1.1961e-39 f64=1.81135e-308
+    [mov] RVA 32DB8F0: f32=3.57652e-37 f64=1.8125e-308
+===== Actor.TweakAllRBs RVA=41FB00 size=992 insns=215 =====
+  CALLS:
+    sub_2F20A0
+    sub_2A2E10
+    Femur.Actor::void TweakRB(Rigidbody body)
+    sub_3086D0
+  FLOATS (rip-relative loads):
+    [lea] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [mov] RVA 30FE318: f32=1.09118e-19 f64=2.65276e-315
+    [lea] RVA 30FF868: f32=1.09044e-19 f64=2.65273e-315
+    [mov] RVA 30FF868: f32=1.09044e-19 f64=2.65273e-315
+    [cmp] RVA 32C921F: f32=1.12917e-37 f64=-2.25839e+191
+    [mov] RVA 32C921F: f32=1.12917e-37 f64=-2.25839e+191
+    [cmp] RVA 32D97D3: f32=1.10088e-31 f64=-1.21873e+233
+    [mov] RVA 32D97D3: f32=1.10088e-31 f64=-1.21873e+233
+    [cmp] RVA 32D97D5: f32=-1.0846e-19 f64=-1.64808e+188
+    [mov] RVA 32D97D5: f32=-1.0846e-19 f64=-1.64808e+188
+    [cmp] RVA 32D9847: f32=1.12234e-31 f64=1.55731e-250
+    [mov] RVA 32D9847: f32=1.12234e-31 f64=1.55731e-250
+===== Actor.TweakRB RVA=41FEE0 size=432 insns=105 =====
+  CALLS:
+    sub_2E5750
+    call rax
+    sub_2F20A0
+    sub_3086D0
+    sub_2E5370
+    sub_2E3B70
+  FLOATS (rip-relative loads):
+    [lea] RVA 30FD790: f32=1.09282e-19 f64=2.65282e-315
+    [mov] RVA 30FD790: f32=1.09282e-19 f64=2.65282e-315
+    [cmp] RVA 32C7557: f32=2.22515e-38 f64=-2.27092e+191
+    [mov] RVA 32C7557: f32=2.22515e-38 f64=-2.27092e+191
+    [mov] RVA 32DB780: f32=1.19349e-39 f64=1.80767e-308
+    [mov] RVA 32DB850: f32=1.19545e-39 f64=1.89875e-294
+    [mov] RVA 32DB860: f32=3.57648e-37 f64=1.81045e-308
+===== BodyHandelerV2.SetupRigidbodys RVA=432030 size=1632 insns=365 =====
+  CALLS:
+    sub_2F20A0
+    sub_B3ABD0
+    Femur.BodyHandeler_HumanoidMediumEctomorphv2::void RigidbodySettings(Rigidbody rigidbody, bool useGravity = true)
+    sub_3086D0
+  FLOATS (rip-relative loads):
+    [lea] RVA 30FF460: f32=-2.05098 f64=1.5916e-314
+    [mov] RVA 30FF460: f32=-2.05098 f64=1.5916e-314
+    [cmp] RVA 32C9274: f32=1.94357e-40 f64=1.16379e-294
+    [mov] RVA 32C9274: f32=1.94357e-40 f64=1.16379e-294
+===== BodyHandelerV2.RigidbodySettings RVA=432690 size=880 insns=211 =====
+  CALLS:
+    sub_2F20A0
+    sub_2E5750
+    call rax
+    sub_2A2E10
+    sub_3086D0
+    sub_2E5370
+    sub_2E3B70
+  FLOATS (rip-relative loads):
+    [movss] RVA 2E6AA90: f32=1.6 f64=5.28841e-315
+    [movss] RVA 2E6AD58: f32=10 f64=5.39824e-315
+    [movss] RVA 2E6AD8C: f32=20 f64=4.02653e+08
+    [lea] RVA 3113058: f32=1.08876e-19 f64=2.65267e-315
+    [mov] RVA 3113058: f32=1.08876e-19 f64=2.65267e-315
+    [mov] RVA 32DB728: f32=3.57641e-37 f64=1.80624e-308
+    [mov] RVA 32DB738: f32=1.1929e-39 f64=1.8065e-308
+    [mov] RVA 32DB760: f32=1.19331e-39 f64=1.89837e-294
+    [mov] RVA 32DB7B0: f32=1.19397e-39 f64=1.80813e-308
+    [mov] RVA 32DB7E0: f32=1.19439e-39 f64=1.80884e-308
+    [mov] RVA 32DB800: f32=3.57646e-37 f64=1.8093e-308
+    [mov] RVA 32DB838: f32=1.19533e-39 f64=1.89869e-294
+    [mov] RVA 32DB890: f32=3.5765e-37 f64=1.81108e-308
+    [mov] RVA 32DB898: f32=1.1961e-39 f64=1.89882e-294

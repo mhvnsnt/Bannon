@@ -1,0 +1,15 @@
+M5: native planned spots + lift helpers for the move-execution seam
+
+- bannon_shotcaller: planned-spot queue (max 8) for pre-match spot
+  calling (UVPW's form) alongside the live calls (Bannon's form).
+  planSpot/startPlannedSpot; the window runs only after activation.
+- bannon_solvers: liftStrengthRatio (the lift doc's formula, was a
+  comment + test helper + web-only liftCheck) and
+  LIFT_STAMINA_DRAIN_PER_SEC = 16.0 (lift doc section 6, was web-only).
+- tests/test_m5_physics_seam: 8 checks pinning the planned queue
+  (plan/activate/window/limit/reset), the strength ratio, the drain
+  rate, the botch unit conversion (320 HP = 40 impact), the
+  submission lock-on net, and canLift.
+
+Test written, not run in this session (the native ctest run needs a
+sandbox that can build the harness — see docs/MOVE_EXECUTION_PHYSICS.md).
