@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2K26 bolt-in modes — harness</title>
+<style>
+  body { background:#0a0a0f; color:#f5f5f7; font-family:system-ui,sans-serif; margin:0; padding:16px; }
+  h1 { font-size:20px; text-transform:uppercase; letter-spacing:.04em; }
+  .sub { font-size:12px; color:#9a9aa8; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+  button { background:#16161f; color:#fff; border:1px solid rgba(255,255,255,.25); border-radius:6px; padding:10px 14px; font-size:13px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; cursor:pointer; }
+  button:hover { border-color:#e31837; }
+  #playMenu { margin:16px 0; }
+  .play-grid { display:flex; flex-wrap:wrap; gap:8px; }
+  .play-mode { background:#0d0d14; }
+  #hud { border:1px dashed rgba(255,255,255,.3); border-radius:6px; padding:10px; margin:12px 0; font-size:12px; color:#9a9aa8; }
+  #status { background:#16161f; border:1px solid rgba(255,255,255,.08); border-radius:6px; padding:10px; font-size:12px; white-space:pre-wrap; margin:12px 0; max-height:220px; overflow:auto; }
+</style>
+</head>
+<body>
+<h1>2K26 bolt-in — modes harness</h1>
+<p class="sub">Standalone harness for the 4 stream-5 bricks. Stub engine below (same API
+names as BANNON_v150.html). BANNON_2K26_MODES here is a STAND-IN for PR #174's
+brick — the real brick composes the same way when appended. Built by
+build_harness.py; do not hand-edit the built file.</p>
+
+<div class="row" id="screen-buttons">
+  <button data-screen="hub">Modes hub</button>
+  <button data-screen="universe">Universe</button>
+  <button data-screen="promoter">Promoter</button>
+  <button data-screen="rise">Life in Limbo</button>
+  <button data-screen="history">History</button>
+  <button data-screen="tournament">Tournament</button>
+  <button data-screen="training">Training Ground</button>
+  <button data-screen="promo">Promo</button>
+  <button data-screen="stables">Stables</button>
+  <button data-screen="godwithin">God Within</button>
+  <button data-screen="cards">Cards</button>
+  <button data-screen="jukebox">Jukebox</button>
+  <button data-screen="stats">MyStats</button>
+  <button id="btn-settings">Settings</button>
+  <button id="btn-huds">HUD variants</button>
+</div>
+
+<div id="playMenu"><div class="play-grid">
+  <button class="play-mode" id="pmExhibition">EXHIBITION</button>
+  <button class="play-mode" id="pmCareer">CAREER</button>
+  <button class="play-mode" id="pmUniverse">PROMOTER</button>
+  <button class="play-mode" id="pmGodWithin">GOD WITHIN</button>
+  <button class="play-mode" id="pmFreeRoam">FREE ROAM</button>
+  <button class="play-mode" id="pmTraining">TRAINING</button>
+</div></div>
+
+<div id="hud">HUD root (#hud) — data-2k26-layout: <span id="hud-layout">default</span></div>
+<div id="status">status…</div>
+
+<script>
+/* ---- stub engine (same API names as BANNON_v150.html) ---- */
+var difficulty = 1;
+var DMG_SCALE = 8;
+var fighters = [
+  { name:'Perk Spangled', stamina:100, maxStamina:100 },
+  { name:'Stone Core', stamina:100, maxStamina:100 }
+];
+function ROSTER_ALL(){ return ['Perk Spangled','Stone Core','O. Godd Damme','Wildebeest','Grave','Crux'].map(function(n){ return { name:n }; }); }
+function personaModsFor(f){ return { counterWindow: 0.36 }; }
+window.__spawnBlood = function(){ log('blood spawned'); };
+function log(m){
+  var s = document.getElementById('status');
+  s.textContent += '\n' + m;
+  s.scrollTop = s.scrollHeight;
+}
+var __uni = {
+  week: 12, promos: ['AWE','JPCW','NWC'],
+  fighters: {
+    'Perk Spangled': { name:'Perk Spangled', wins:8, losses:2, momentum:70, allegiance:'face', promo:'AWE', age:28, peak:30, title:null, injuries:[] },
+    'Stone Core': { name:'Stone Core', wins:6, losses:4, momentum:55, allegiance:'heel', promo:'AWE', age:31, peak:29, title:'AWE Championship', injuries:[] },
+    'O. Godd Damme': { name:'O. Godd Damme', wins:10, losses:1, momentum:85, allegiance:'face', promo:'JPCW', age:26, peak:32, title:null, injuries:[] },
+    'Wildebeest': { name:'Wildebeest', wins:4, losses:6, momentum:40, allegiance:'heel', promo:'NWC', age:33, peak:28, title:null, injuries:[{part:'knee', weeksLeft:2}] }
+  },
+  titles: { 'AWE Championship':'Stone Core', 'JPCW Championship':null, 'NWC Championship':'Wildebeest' },
+  card: [
+    { a:'Perk Spangled', b:'Stone Core', title:'AWE Championship', main:true },
+    { a:'O. Godd Damme', b:'Wildebeest', title:null, main:false },
+    { a:'Perk Spangled', b:'O. Godd Damme', title:null, main:false }
+  ],
+  news: ['Stone Core retained the AWE title.', 'Perk Spangled is on a roll.', 'Wildebeest is hurt — knee, 2 weeks.'],
+  teams: { 'The Numbered': { members:['Perk Spangled','Stone Core'], promo:'AWE' } },
+  tournament: null
+};
+window.BANNON_UNIVERSE = {
+  get: function(){ return __uni; },
+  save: function(){ log('universe saved'); },
+  bookWeek: function(u){ return u.card; },
+  advanceWeek: function(u){ u.week += 1; log('week -> ' + u.week); },
+  simMatch: function(u, m){ var w = Math.random() < 0.5 ? m.a : m.b; return { winner:w, loser:(w===m.a?m.b:m.a), title:m.title }; },
+  playMatch: function(m){ log('PLAY MATCH: ' + m.a + ' vs ' + m.b); },
+  standings: function(u){ return Object.keys(u.fighters); },
+  rankings: function(u){ return Object.keys(u.fighters); },
+  freeAgents: function(){ return [{ name:'Free Agent 1', worth:50 }, { name:'Free Agent 2', worth:35 }]; },
+  sign: function(u, n, p){ log('signed ' + n + ' to ' + p); },
+  demands: function(u, n){ return { salary:50000, merchCut:10, creativeControl:false }; },
+  negotiate: function(){ return true; },
+  formTeam: function(u, a, b, nm){ log('team formed: ' + a + ' & ' + b + (nm ? ' (' + nm + ')' : '')); },
+  generateTournament: function(u, p, s){ u.tournament = { promo:p, size:s, round:1, alive:Object.keys(u.fighters), bracketLog:[] }; },
+  simTournament: function(u){ var w = u.tournament ? u.tournament.alive[0] : null; u.tournament = null; return { winner:w }; },
+  turnHeel: function(u, n){ u.fighters[n].allegiance = 'heel'; },
+  turnFace: function(u, n){ u.fighters[n].allegiance = 'face'; },
+  promoBattle: function(u, a, b){ return { winner:a, brawl:false }; },
+  rivalry: function(a, b, o){ log('rivalry: ' + a + ' / ' + b + ' via ' + (o && o.via)); }
+};
+window.BANNON_CAREER = {
+  seed: function(){}, condition: function(){ return 85; }, morale: function(){ return 60; },
+  adjustMorale: function(n, d){ log(n + ' morale ' + (d > 0 ? '+' : '') + d); },
+  isHurt: function(n){ return (window.BANNON_UNIVERSE.get().fighters[n].injuries || []).length > 0; },
+  hallOfFame: function(){ return []; }, ageWeek: function(){}, moraleWeek: function(){},
+  showEconomics: function(u, card){ return { venue:'Bannon Arena', capacity:15000, attendance:12000, gate:480000, rating:3.2, soldOut:false }; }
+};
+window.BANNON_STORY = { state:function(){ return {}; }, dialogueChoices:function(){ return []; }, choose:function(){}, advanceStoryWeek:function(){}, rollWeeklyEvent:function(){ return 'event'; }, formTeam:function(){}, breakup:function(){}, addEvent:function(){} };
+window.BANNON_RPG = { QUEST_CHAIN:[{ id:'q1', name:'First Steps', desc:'Win a match.' },{ id:'q2', name:'Rising', desc:'Win 3 matches.' },{ id:'q3', name:'Champion', desc:'Win a title.' }], getPlayerRPG:function(){ return {}; }, grantXP:function(){}, checkQuestObjective:function(){} };
+window.BANNON_PROMOS = { generateInRingPromo:function(a, b){ return a + ' grabs the mic: "' + b + ', you have been dodging me long enough. Saturday night, I end this."'; } };
+window.BANNON_TRAINING_MINIGAMES = { MINIGAMES:['sparring','weightlifting','cardio','heavybag'], start:function(id){ log('minigame started: ' + id); }, getActive:function(){ return null; } };
+window.BANNON_GODWITHIN = { start:function(){}, stop:function(){}, talk:function(){}, challenge:function(){}, isActive:function(){ return false; } };
+window.BANNON_RULES = { MATCH_TYPES:{ standard:{ dq:true, countout:true, ropeBreak:true, fallsCountAnywhere:false, ironMan:false }, hardcore:{ dq:false, countout:false, ropeBreak:false, fallsCountAnywhere:true, ironMan:false } } };
+window.BANNON_INTERFERENCE = { CFG:{ perMatch:2, chance:{ NEAR_FALL:0.26, FINISH_TEASE:0.18, MANUAL:1.0 } } };
+window.BANNON_GFX = { set:function(t){ log('GFX tier -> ' + t); } };
+window.BANNON_PRESENT = { set:function(k, v){ log('PRESENT ' + k + ' = ' + v); } };
+window.BANNON_JUKEBOX = { setVolume:function(v){ log('volume -> ' + v); }, setMatchMusic:function(v){ log('matchMusic -> ' + v); }, playEntrance:function(){} };
+window.BANNON_SETTINGS_MENU = { save:function(){ log('settings saved'); } };
+window.BANNON_AI_DNA = { profile:function(){ return { aggression:0.5, defense:0.5, range:0.5, grapple:0.5, risk:0.5, patience:0.5 }; } };
+window.BANNON_UI = { showToast:function(m){ log('toast: ' + m); } };
+document.querySelectorAll('.play-mode').forEach(function(b){
+  b.addEventListener('click', function(){ log('mode door clicked: ' + b.id); });
+});
+</script>
+
+<!-- MODES-STUB-START -->
+<script>
+/* STAND-IN for PR #174's BANNON_2K26_MODES brick (not merged yet). Same API
+   shape, same counts, real drill/promo/table lists. build_harness.py swaps
+   this block for the real brick with --with-modes-brick. */
+(function(){
+  var VERBS = ['NoAction','Disrespect','Ambush','Attack','Brawl','Reversal','Distraction','Teamwork','Sportsmanship','Fallout','CheapShot','Betrayal','Showdown','Cash-In','Promo'];
+  var actions = [];
+  for (var i = 1; i <= 167; i++) actions.push('UNI_Action_' + String(i).padStart(4, '0') + '_' + VERBS[(i - 1) % VERBS.length]);
+  var log = [];
+  window.BANNON_2K26_MODES = {
+    universeActions: function(){ return actions.slice(); },
+    mygmTables: function(){ return ["GMMode/AI/AIModelData.jsfb","GMMode/BeltsData.jsfb","GMMode/Booking/BookingAssetData.jsfb","GMMode/Brands/BrandsModelData.jsfb","GMMode/CommissionerGoalData/ActiveCommissionerGoals.jsfb","GMMode/CommissionerGoalData/CommonCommissionerGoals.jsfb","GMMode/DCGs/AtomSwitchExpansions.jsfb","GMMode/DCGs/BoolSwitchExpansions.jsfb","GMMode/DCGs/RandomExpansionsDB.jsfb","GMMode/DCGs/StarPhrases.jsfb","GMMode/DCGs/ValueSwitchExpansions.jsfb","GMMode/Dramas/DramasModelData.jsfb","GMMode/GMModeRootTable.jsfb","GMMode/HallOfFame/HallOfFameModelData.jsfb","GMMode/Logistics/LogisticsAssetData.jsfb","GMMode/Managers/Managers.jsfb","GMMode/MatchVisualization.jsfb","GMMode/Params.jsfb","GMMode/Perks/PerkModelData.jsfb","GMMode/Perks/SuperstarPerkLibrary.jsfb","GMMode/PortraitPaths.jsfb","GMMode/PowerCards/PowerCardModelData.jsfb","GMMode/Scouting/ScoutingModelData.jsfb","GMMode/ShakeUps/ShakeUpModelData.jsfb","GMMode/Trades/TradeModelData.jsfb","GMMode/UI/UIModelData.jsfb","GMMode/Wrestlers/RingExperienceTable.jsfb","GMMode/Wrestlers/WrestlerInteractionTable.jsfb","GMMode/Wrestlers/WrestlerModelData.jsfb","GMMode/stars.jsfb"]; },
+    drills: function(){ return ["OUNCE_SJC_Tutorial","PC_BigSlams","PC_Final","PC_FreePlay","PC_Grabs","PC_HighFlying","PC_IQuit","PC_Running","PC_SpecialTechs","PC_Strikes","PC_TechWrestling","PC_ThirdPerson","PC_Weapons"]; },
+    promos: function(){ return ["Self","Callout","SelfPromoInterrupt","IssueOpenChallenge","AcceptOpenChallenge","PostMatchInterview","PostMatchInterviewInterrupt"]; },
+    counts: function(){ return { universeActions:167, mygmTables:30, myriseFiles:2451, showcaseFiles:89, orionWorlds:127, orionQuests:21, drills:13 }; },
+    startUniverseAction: function(id, a, b){ var beat = { id:id, verb:(id.match(/UNI_Action_\d+_(.+)$/)||[])[1] || id, a:a, b:b }; log.push(beat); return beat; },
+    universeLog: function(){ return log.slice(); },
+    status: function(){ return { universeActions:167, mygmTables:30, myriseFiles:2451, showcaseFiles:89, orionWorlds:127, orionQuests:21, drills:13 }; }
+  };
+})();
+</script>
+<!-- MODES-STUB-END -->
+
+<!-- BANNON · 2K26 RENAMES — the single rename table: every 2K26 mode/menu name that
+     does not fit Bannon's universe, mapped to its working Bannon name (2026-11-20,
+     2K26 bolt-in stream 5). APPEND-ONLY brick: the table is the ONLY place renames
+     live — every mode screen, hub tile and menu label reads it through
+     BANNON_2K26_RENAMES.resolve(id). Nothing else in the codebase renames by hand,
+     so Mars can change any name by editing one row (canon naming is his call; these
+     are PROPOSALS). Reversible: setEnabled(false) restores the 2K names everywhere
+     the table was applied, and resolve() falls back to the 2K name when disabled.
+     Full list + reasons: docs/2k26-boltin-modes/RENAMES.md.
+     Kill switch: BANNON_2K26_RENAMES.setEnabled(false) (localStorage 'bannon_2k26_renames').
+     Status: BANNON_2K26_RENAMES.status(). -->
+<script>
+(function(){
+'use strict';
+/* The table. `id` is the stable key screens use. `from2k` is the literal 2K26
+   name. `toBannon` is the working Bannon name (PROPOSAL for Mars's review).
+   `why` is the one-line reason, shown in RENAMES.md and in the hub's tooltip.
+   `status`: 'proposed' (needs Mars's call), 'kept' (no rename — already fits),
+   'not-in-bannon' (the thing itself isn't in Bannon, so there is no Bannon name). */
+var TABLE = [
+  { id:'mygm', from2k:'MyGM', toBannon:'Promoter', status:'proposed',
+    why:'MyGM is WWE\u2019s GM brand; Bannon already calls the booking career Promoter (play-menu tile + PR #170 mapping).' },
+  { id:'myrise', from2k:'MyRISE', toBannon:'Life in Limbo', status:'proposed',
+    why:'MyRISE is 2K\u2019s career brand; the career follows one wrestler\u2019s life \u2014 Mars\u2019s book title Off the Top Rope: Life in Limbo.' },
+  { id:'showcase', from2k:'Showcase', toBannon:'History', status:'proposed',
+    why:'Showcase is 2K\u2019s replay-history brand; Bannon replays its own history (Bannon canon moments, not WWE\u2019s).' },
+  { id:'island', from2k:'The Island', toBannon:'God Within', status:'proposed',
+    why:'The Island is 2K\u2019s online hub; Mars folded it into God Within\u2019s free roam (2026-11-20) \u2014 not a separate mode.' },
+  { id:'myfaction', from2k:'MyFACTION', toBannon:'', status:'not-in-bannon',
+    why:'Card-collecting live-service mode; Bannon has no card mode. BANNON_CARDS is news cards \u2014 a different thing.' },
+  { id:'performance-center', from2k:'Performance Center', toBannon:'The Training Ground', status:'proposed',
+    why:'Performance Center is WWE\u2019s facility brand; Bannon\u2019s drills live in training.' },
+  { id:'universe', from2k:'Universe', toBannon:'Universe', status:'kept',
+    why:'Already Bannon\u2019s name (BANNON_UNIVERSE).' },
+  { id:'tournament', from2k:'Tournament', toBannon:'Tournament', status:'kept',
+    why:'Generic word, fits as-is.' },
+  { id:'superstar', from2k:'Superstar', toBannon:'Wrestler', status:'proposed',
+    why:'2K calls its performers Superstars; Bannon\u2019s engine calls them wrestlers / fighters.' },
+  { id:'ringside-pass', from2k:'Ringside Pass', toBannon:'', status:'not-in-bannon',
+    why:'Battle pass; Bannon has no battle pass.' },
+  { id:'mysuperstar', from2k:'MySUPERSTAR', toBannon:'Your Wrestler', status:'proposed',
+    why:'MyRISE\u2019s player character; same Superstar \u2192 Wrestler rule, kept personal.' },
+  { id:'general-manager', from2k:'General Manager', toBannon:'Promoter', status:'proposed',
+    why:'Same as MyGM \u2192 Promoter \u2014 one name for the booker role everywhere.' },
+  { id:'hall-of-fame', from2k:'Hall of Fame', toBannon:'Hall of Fame', status:'kept',
+    why:'The engine already has a Hall of Fame (BANNON_CAREER).' },
+  { id:'create-superstar', from2k:'Create-A-Superstar', toBannon:'Create-A-Wrestler', status:'proposed',
+    why:'Same Superstar \u2192 Wrestler rule, applied to the creator\u2019s name.' },
+  { id:'wwe', from2k:'WWE', toBannon:'Bannon', status:'proposed',
+    why:'Any WWE label in mode/menu UI reads Bannon.' },
+  { id:'raw-smackdown-nxt', from2k:'Raw / SmackDown / NXT', toBannon:'AWE / JPCW / NWC', status:'proposed',
+    why:'WWE brands; Bannon\u2019s promotions already exist (BANNON_PROMOTIONS).' },
+  { id:'cash-in', from2k:'Money in the Bank cash-in', toBannon:'Cash-In', status:'kept',
+    why:'The Universe story actions already call it Cash-In (UNI_Action_0146).' },
+  { id:'showcase-pnk', from2k:'Showcase: CM Punk', toBannon:'History: Bannon canon', status:'proposed',
+    why:'PNK chapters are WWE history; Bannon\u2019s History chapters are Bannon canon moments. Structure ported, content ours.' }
+];
+
+var LS_STORE = 'bannon_2k26_renames';
+var enabled = true;
+try{ enabled = window.localStorage.getItem(LS_STORE) !== '0'; }catch(e){}
+
+function byId(id){
+  for(var i=0;i<TABLE.length;i++) if(TABLE[i].id===id) return TABLE[i];
+  return null;
+}
+/* The Bannon name for a mode id — or the 2K name when renames are off / the
+   id is unknown / the thing is not in Bannon (then the 2K name is returned
+   with a null marker so callers can show the not-in-Bannon note). */
+function resolve(id){
+  var row = byId(id);
+  if(!row) return { name:String(id), row:null };
+  if(!enabled) return { name:row.from2k, row:row };
+  if(row.status==='not-in-bannon') return { name:row.from2k, row:row };
+  return { name:row.toBannon || row.from2k, row:row };
+}
+function nameFor(id){ return resolve(id).name; }
+/* Plain-text pass over a label: swaps any 2K name that has a Bannon rename.
+   Used by hub tiles and menu labels that carry raw 2K text. */
+function relabel(text){
+  if(!enabled || !text) return text;
+  var out = String(text);
+  TABLE.forEach(function(row){
+    if(row.status==='proposed' && row.toBannon && row.from2k !== row.toBannon){
+      out = out.split(row.from2k).join(row.toBannon);
+    }
+  });
+  return out;
+}
+/* Apply renames to the DOM panels the 2K26 bricks own (the #174 modes hub and
+   this stream's mode screens). Originals are kept in data- attributes so
+   revert() restores them exactly. Only touches panels we own — never the
+   live match HUD or the engine's own menus. */
+function apply(){
+  if(!enabled) return 0;
+  var n = 0;
+  ['k26-modes-hub','k26-mode-screens','k26-creation-ext'].forEach(function(pid){
+    var panel = document.getElementById(pid);
+    if(!panel) return;
+    var walker = document.createTreeWalker(panel, NodeFilter.SHOW_TEXT, null);
+    var nodes = [];
+    while(walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(function(tn){
+      var orig = tn.nodeValue;
+      var next = relabel(orig);
+      if(next !== orig){
+        if(!tn.parentNode.getAttribute('data-orig-label')) tn.parentNode.setAttribute('data-orig-label', orig);
+        tn.nodeValue = next;
+        n++;
+      }
+    });
+  });
+  return n;
+}
+function revert(){
+  var n = 0;
+  document.querySelectorAll('[data-orig-label]').forEach(function(el){
+    var orig = el.getAttribute('data-orig-label');
+    if(el.childNodes.length === 1 && el.childNodes[0].nodeType === 3){
+      el.childNodes[0].nodeValue = orig;
+      n++;
+    }
+    el.removeAttribute('data-orig-label');
+  });
+  return n;
+}
+
+window.BANNON_2K26_RENAMES = {
+  table: function(){ return TABLE.slice(); },
+  byId: byId,
+  resolve: resolve,
+  nameFor: nameFor,
+  relabel: relabel,
+  apply: apply,
+  revert: revert,
+  isEnabled: function(){ return enabled; },
+  setEnabled: function(v){
+    enabled = !!v;
+    try{ window.localStorage.setItem(LS_STORE, enabled ? '1' : '0'); }catch(e){}
+    if(!enabled) revert(); else apply();
+  },
+  status: function(){
+    return { enabled:enabled, rows:TABLE.length,
+      proposed:TABLE.filter(function(r){ return r.status==='proposed'; }).length,
+      kept:TABLE.filter(function(r){ return r.status==='kept'; }).length,
+      notInBannon:TABLE.filter(function(r){ return r.status==='not-in-bannon'; }).length };
+  }
+};
+try{ console.log('%c[BANNON_2K26_RENAMES] live — ' + TABLE.length + ' mode/menu renames (proposals for Mars)', 'color:#ffd700'); }catch(e){}
+})();
+</script>
+
+<!-- BANNON · 2K26 MODE SCREENS — one real screen per 2K26 mode, wired into the
+     live Bannon engine (2026-11-20, 2K26 bolt-in stream 5). APPEND-ONLY brick.
+     Builds on PR #174's BANNON_2K26_MODES registries (167 Universe actions, 30
+     MyGM tables, 13 drills, promos) and PR #170's settings/mode doors where they
+     exist — but works WITHOUT them: every hook is guarded, and every screen
+     degrades to its own embedded data + an honest note instead of faking a
+     destination. Labels come from BANNON_2K26_RENAMES (the single rename table);
+     without it, screens show the 2K names with a note.
+     Screens: Modes hub, Universe, Promoter (MyGM loop), Life in Limbo (MyRISE
+     career), History (Showcase), Tournament, The Training Ground (Performance
+     Center drills), Promo, Stables, God Within (Island fold), Cards (honest
+     not-in-Bannon), Jukebox / MyStats refs. Menu-only panels (presentation
+     standard: nothing draws during play). Opens from the play menu's MODES tile.
+     Kill switch: BANNON_2K26_MODE_SCREENS.setEnabled(false) (localStorage 'bannon_2k26_mode_screens').
+     Full spec: assets/modes/wwe2k26-mode-screens.json. Status: BANNON_2K26_MODE_SCREENS.status(). -->
+<script>
+(function(){
+'use strict';
+var LS_STORE = 'bannon_2k26_mode_screens';
+var enabled = true;
+try{ enabled = window.localStorage.getItem(LS_STORE) !== '0'; }catch(e){}
+
+/* ---- embedded fallback data (used only when PR #174's MODES brick is absent;
+   the #174 brick is the canonical source and always wins when present) ---- */
+var DRILLS = ["OUNCE_SJC_Tutorial","PC_BigSlams","PC_Final","PC_FreePlay","PC_Grabs","PC_HighFlying","PC_IQuit","PC_Running","PC_SpecialTechs","PC_Strikes","PC_TechWrestling","PC_ThirdPerson","PC_Weapons"];
+var PROMOS = ["Self","Callout","SelfPromoInterrupt","IssueOpenChallenge","AcceptOpenChallenge","PostMatchInterview","PostMatchInterviewInterrupt"];
+var MYGM_TABLES = ["GMMode/AI/AIModelData.jsfb","GMMode/BeltsData.jsfb","GMMode/Booking/BookingAssetData.jsfb","GMMode/Brands/BrandsModelData.jsfb","GMMode/CommissionerGoalData/ActiveCommissionerGoals.jsfb","GMMode/CommissionerGoalData/CommonCommissionerGoals.jsfb","GMMode/DCGs/AtomSwitchExpansions.jsfb","GMMode/DCGs/BoolSwitchExpansions.jsfb","GMMode/DCGs/RandomExpansionsDB.jsfb","GMMode/DCGs/StarPhrases.jsfb","GMMode/DCGs/ValueSwitchExpansions.jsfb","GMMode/Dramas/DramasModelData.jsfb","GMMode/GMModeRootTable.jsfb","GMMode/HallOfFame/HallOfFameModelData.jsfb","GMMode/Logistics/LogisticsAssetData.jsfb","GMMode/Managers/Managers.jsfb","GMMode/MatchVisualization.jsfb","GMMode/Params.jsfb","GMMode/Perks/PerkModelData.jsfb","GMMode/Perks/SuperstarPerkLibrary.jsfb","GMMode/PortraitPaths.jsfb","GMMode/PowerCards/PowerCardModelData.jsfb","GMMode/Scouting/ScoutingModelData.jsfb","GMMode/ShakeUps/ShakeUpModelData.jsfb","GMMode/Trades/TradeModelData.jsfb","GMMode/UI/UIModelData.jsfb","GMMode/Wrestlers/RingExperienceTable.jsfb","GMMode/Wrestlers/WrestlerInteractionTable.jsfb","GMMode/Wrestlers/WrestlerModelData.jsfb","GMMode/stars.jsfb"];
+var UNI_VERBS = ["NoAction","Disrespect","Ambush","Attack","Brawl","Reversal","Distraction","Teamwork","Sportsmanship","Fallout","CheapShot","Betrayal","Showdown","Cash-In","Promo"];
+/* Showcase chapter frames: PNK000..PNK050+ in 2K26 (89 files, 56 distinct).
+   Pairings/objectives live inside the unextracted .jsfb files — the screen
+   shows the frames honestly and plays Bannon-canon moments instead. */
+var SHOWCASE_CHAPTERS = ["PNK000","PNK010","PNK020","PNK030","PNK040","PNK050"];
+/* Drill -> training minigame map (BANNON_TRAINING_MINIGAMES has 4: sparring,
+   weightlifting, cardio, heavybag). Drills with no minigame open TRAINING with
+   a focus note instead of faking a drill. */
+var DRILL_MINIGAME = { PC_Grabs:'sparring', PC_TechWrestling:'sparring', PC_BigSlams:'weightlifting', PC_Running:'cardio', PC_Strikes:'heavybag' };
+
+/* ---- helpers ---- */
+function M(){ return window.BANNON_2K26_MODES || null; }
+function U(){ return window.BANNON_UNIVERSE || null; }
+function C(){ return window.BANNON_CAREER || null; }
+function S(){ return window.BANNON_STORY || null; }
+function R(){ try{ return (window.BANNON_2K26_RENAMES && window.BANNON_2K26_RENAMES.nameFor) || null; }catch(e){ return null; } }
+function label(id, fallback){
+  try{ var f = R(); if(f) return f(id); }catch(e){}
+  return fallback;
+}
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function toast(msg){
+  try{
+    if(window.BANNON_UI && typeof window.BANNON_UI.showToast==='function'){ window.BANNON_UI.showToast(msg); return; }
+    if(typeof window.announce==='function'){ window.announce(msg, ''); return; }
+  }catch(e){}
+}
+function universe(){ try{ var u = U(); return (u && u.get) ? u.get() : null; }catch(e){ return null; } }
+function fighterNames(){
+  var u = universe();
+  if(u && u.fighters) return Object.keys(u.fighters);
+  try{ if(window.ROSTER_ALL) return window.ROSTER_ALL().map(function(c){ return c.name; }); }catch(e){}
+  return [];
+}
+function drills(){ try{ var m=M(); if(m && m.drills) return m.drills(); }catch(e){} return DRILLS.slice(); }
+function promos(){ try{ var m=M(); if(m && m.promos) return m.promos(); }catch(e){} return PROMOS.slice(); }
+function mygmTables(){ try{ var m=M(); if(m && m.mygmTables) return m.mygmTables(); }catch(e){} return MYGM_TABLES.slice(); }
+function uniActions(){ try{ var m=M(); if(m && m.universeActions) return m.universeActions(); }catch(e){} return null; }
+
+/* ---- mode doors (PR #170's pattern, self-contained: delegates to
+   BANNON_2K26_UI.openMode when that brick is present) ---- */
+var MODE_BUTTONS = { EXHIBITION:'pmExhibition', CAREER:'pmCareer', UNIVERSE:'pmUniverse', GOD_WITHIN:'pmGodWithin', FREE_ROAM:'pmFreeRoam', TRAINING:'pmTraining' };
+function openMode(mode){
+  var key = String(mode||'').toUpperCase();
+  try{
+    if(window.BANNON_2K26_UI && window.BANNON_2K26_UI.openMode) return window.BANNON_2K26_UI.openMode(mode);
+  }catch(e){}
+  var id = MODE_BUTTONS[key];
+  if(!id) return false;
+  var el = document.getElementById(id);
+  if(!el) return false;
+  try{ el.click(); }catch(e){ return false; }
+  return true;
+}
+
+/* ---- panel kit (K2-styled, matches PR #170's settings panel) ---- */
+var PANEL_ID = 'k26-mode-screens';
+function panelEl(){
+  var el = document.getElementById(PANEL_ID);
+  if(el) return el;
+  el = document.createElement('div');
+  el.id = PANEL_ID;
+  el.style.cssText = 'display:none;position:fixed;inset:0;z-index:100001;background:linear-gradient(180deg,#14141f 0%,#0a0a0f 55%,#050508 100%);color:#f5f5f7;font-family:system-ui,sans-serif;overflow-y:auto;padding:28px 20px 40px;box-sizing:border-box;';
+  el.innerHTML = '<div style="max-width:640px;margin:0 auto;"><div id="k26ms-body"></div>' +
+    '<button id="k26ms-back" type="button" style="margin-top:20px;background:linear-gradient(90deg,#c8102e,#e31837 45%,#b3122c);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:11px 22px;font-size:13px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;">Back</button></div>';
+  document.body.appendChild(el);
+  el.querySelector('#k26ms-back').addEventListener('click', function(){ closePanel(); });
+  return el;
+}
+function show(html, title){
+  if(!enabled) return null;
+  var el = panelEl();
+  el.querySelector('#k26ms-body').innerHTML =
+    '<div style="font-size:11px;font-weight:900;letter-spacing:.22em;text-transform:uppercase;color:#9a9aa8;"><span style="color:#e31837;">Bannon</span> &nbsp;Modes</div>' +
+    '<h1 style="font-size:26px;font-weight:900;text-transform:uppercase;letter-spacing:.04em;margin:6px 0 4px;">' + esc(title) + '</h1>' + html;
+  el.style.display = 'block';
+  return el;
+}
+function closePanel(){
+  var el = document.getElementById(PANEL_ID);
+  if(el) el.style.display = 'none';
+}
+function card(title, body, action){
+  return '<div style="margin:8px 0;padding:12px;background:#16161f;border:1px solid rgba(255,255,255,.08);border-radius:6px;">' +
+    '<div style="font-size:14px;font-weight:900;text-transform:uppercase;letter-spacing:.05em;">' + esc(title) + '</div>' +
+    '<div style="font-size:12px;color:#c9c9d4;margin-top:4px;">' + body + '</div>' +
+    (action || '') + '</div>';
+}
+function btn(id, text, extra){
+  return '<button type="button" data-act="' + id + '" style="margin:6px 6px 0 0;background:#0d0d14;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:5px;padding:8px 14px;font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;' + (extra||'') + '">' + esc(text) + '</button>';
+}
+function wire(root, handlers){
+  (root||document).querySelectorAll('[data-act]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var h = handlers[b.getAttribute('data-act')];
+      if(h) h(b);
+    });
+  });
+}
+function pendingNote(what){
+  return '<div style="font-size:11px;color:#c9a227;margin-top:6px;">Pending: ' + esc(what) + '</div>';
+}
+function noEngine(what){
+  return '<div style="font-size:12px;color:#9a9aa8;">' + esc(what) + ' needs the engine system it hooks into — it is not loaded in this build. Nothing here is faked.</div>';
+}
+
+/* ---- Modes hub ---- */
+function openHub(){
+  if(!enabled) return null;
+  var counts = null;
+  try{ var m=M(); if(m && m.counts) counts = m.counts(); }catch(e){}
+  var c = counts || { universeActions:167, mygmTables:30, myriseFiles:2451, showcaseFiles:89, orionWorlds:127, orionQuests:21, drills:13 };
+  var tiles = [
+    ['universe', label('universe','Universe'), c.universeActions + ' story actions \u00b7 weekly shows \u00b7 draft \u00b7 rivalries'],
+    ['promoter', label('mygm','MyGM'), c.mygmTables + ' data tables \u00b7 50-week seasons \u00b7 trades \u00b7 power cards'],
+    ['rise', label('myrise','MyRISE'), c.myriseFiles + ' chapter files \u00b7 one wrestler\u2019s career \u00b7 pivotal choices'],
+    ['history', label('showcase','Showcase'), c.showcaseFiles + ' 2K26 files \u00b7 replay history with objectives'],
+    ['tournament', label('tournament','Tournament'), 'Brackets \u2014 4 / 8 / 16, any promotion'],
+    ['training', label('performance-center','Performance Center'), c.drills + ' drills \u00b7 tutorials'],
+    ['promo', 'Promo', 'Cut promos \u00b7 callouts \u00b7 open challenges \u00b7 interviews'],
+    ['stables', 'Stables', 'Tag teams \u00b7 stables \u00b7 breakups'],
+    ['godwithin', label('island','The Island'), c.orionWorlds + ' worlds \u00b7 ' + c.orionQuests + ' quests \u2014 folded into God Within'],
+    ['cards', label('myfaction','MyFACTION'), 'No card mode in Bannon \u2014 see why'],
+    ['jukebox', 'Jukebox', 'Music \u00b7 entrance themes'],
+    ['stats', 'MyStats', 'Career numbers \u2014 pending the stats database']
+  ];
+  var html = '<p style="font-size:12px;color:#9a9aa8;margin-bottom:12px;">Every 2K26 mode, wired into Bannon\u2019s engine where the hook exists. ' +
+    'Names follow the rename table (proposals for Mars). Dimmed rows are pending, never faked.</p>' +
+    tiles.map(function(t){
+      var dim = (t[0]==='cards' || t[0]==='stats') ? 'opacity:.6;' : '';
+      return '<button type="button" data-mode="' + t[0] + '" style="display:block;width:100%;text-align:left;margin:6px 0;padding:12px 14px;background:#16161f;color:#f5f5f7;border:1px solid rgba(255,255,255,.08);border-radius:6px;cursor:pointer;' + dim + '">' +
+        '<span style="font-size:15px;font-weight:900;text-transform:uppercase;letter-spacing:.05em;color:#e31837;">' + esc(t[1]) + '</span><br>' +
+        '<span style="font-size:12px;color:#9a9aa8;">' + esc(t[2]) + '</span></button>';
+    }).join('');
+  var el = show(html, 'Modes');
+  el.querySelectorAll('[data-mode]').forEach(function(b){
+    b.addEventListener('click', function(){ openScreen(b.getAttribute('data-mode')); });
+  });
+  return el;
+}
+
+/* ---- Universe ---- */
+function openUniverse(){
+  var u = universe();
+  if(!u) { show(noEngine('Universe'), label('universe','Universe')); return; }
+  var names = fighterNames();
+  var cardHtml = (u.card||[]).map(function(m, i){
+    return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06);">' +
+      '<span style="font-size:13px;">' + esc(m.a) + ' <span style="color:#e31837;">vs</span> ' + esc(m.b) +
+      (m.title ? ' <span style="color:#c9a227;font-size:11px;">(' + esc(m.title) + ')</span>' : '') + '</span>' +
+      '<span><button type="button" data-act="play-' + i + '" style="background:#0d0d14;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:5px;padding:5px 10px;font-size:11px;font-weight:900;cursor:pointer;">PLAY</button> ' +
+      '<button type="button" data-act="sim-' + i + '" style="background:#0d0d14;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:5px;padding:5px 10px;font-size:11px;font-weight:900;cursor:pointer;">SIM</button></span></div>';
+  }).join('') || '<div style="color:#9a9aa8;font-size:12px;">No card booked yet.</div>';
+  var titles = Object.keys(u.titles||{}).map(function(t){
+    return '<div style="font-size:12px;padding:3px 0;">' + esc(t) + ': <b>' + esc(u.titles[t] || 'vacant') + '</b></div>';
+  }).join('');
+  var news = (u.news||[]).slice(-5).reverse().map(function(n){
+    return '<div style="font-size:12px;color:#c9c9d4;padding:3px 0;">' + esc(n) + '</div>';
+  }).join('') || '<div style="color:#9a9aa8;font-size:12px;">No news yet.</div>';
+  var acts = uniActions();
+  var actsHtml;
+  if(acts){
+    actsHtml = acts.slice(0, 24).map(function(a){
+      var m = a.match(/UNI_Action_(\d+)_(.+)$/);
+      var verb = m ? m[2] : a;
+      var num = m ? m[1] : '';
+      return '<button type="button" data-act="ua:' + esc(a) + '" style="margin:2px;padding:4px 8px;background:#0d0d14;color:#ddd;border:1px solid rgba(255,255,255,.15);border-radius:6px;font-size:12px;cursor:pointer;">' + esc(verb) + (num ? ' #' + num : '') + '</button>';
+    }).join('') + '<div style="font-size:11px;color:#9a9aa8;margin-top:6px;">' + acts.length + ' actions (first 24 shown). Runs between the week\u2019s main-event pair.</div>';
+  } else {
+    actsHtml = UNI_VERBS.map(function(v){
+      return '<span style="display:inline-block;margin:2px;padding:4px 8px;background:#0d0d14;color:#9a9aa8;border:1px solid rgba(255,255,255,.1);border-radius:6px;font-size:12px;">' + esc(v) + '</span>';
+    }).join('') + pendingNote('the full 167-action list arrives with the 2K26 MODES brick (PR #174) \u2014 verb families shown until then');
+  }
+  var html =
+    card('Week ' + (u.week||1) + ' \u00b7 ' + (u.promos||[]).join(' / '), 'Saturday-night shows, booked week to week. Sim the card or play any match live.',
+      btn('simweek','Sim whole week') + btn('watch','Watch show') + btn('book','Re-book card')) +
+    card('This week\u2019s card', cardHtml) +
+    card('Titles', titles) +
+    card('Story actions', actsHtml) +
+    card('News', news);
+  var el = show(html, label('universe','Universe'));
+  var handlers = {
+    simweek: function(){
+      try{
+        var uu = universe(); var log = [];
+        (uu.card||[]).forEach(function(m){ var r = U().simMatch(uu, m); if(r) log.push(r.winner + ' beat ' + r.loser); });
+        U().advanceWeek(uu);
+        try{ if(C() && C().ageWeek) C().ageWeek(uu); if(C() && C().moraleWeek) C().moraleWeek(uu); }catch(e){}
+        U().save(uu);
+        toast('Week simmed: ' + log.length + ' matches');
+        openUniverse();
+      }catch(e){ toast('Sim failed'); }
+    },
+    watch: function(){
+      try{
+        var uu = universe(); var lines = [];
+        (uu.card||[]).forEach(function(m){ var r = U().simMatch(uu, m); if(r) lines.push((m.main?'MAIN: ':'') + r.winner + ' def. ' + r.loser + (r.title ? ' (' + r.title + ')' : '')); });
+        U().save(uu);
+        show(card('Watch show \u2014 results', lines.map(function(l){ return '<div style="font-size:13px;padding:4px 0;">' + esc(l) + '</div>'; }).join(''),
+          btn('back-universe','Back to Universe')) , 'Watch Show');
+        wire(document.getElementById(PANEL_ID), { 'back-universe': openUniverse });
+      }catch(e){ toast('Watch failed'); }
+    },
+    book: function(){
+      try{ var uu = universe(); uu.card = U().bookWeek(uu); U().save(uu); openUniverse(); }catch(e){ toast('Re-book failed'); }
+    }
+  };
+  (u.card||[]).forEach(function(m, i){
+    handlers['play-'+i] = function(){ try{ U().playMatch(m); closePanel(); }catch(e){ toast('Play failed'); } };
+    handlers['sim-'+i] = function(){ try{ var uu = universe(); var r = U().simMatch(uu, m); U().save(uu); if(r) toast(r.winner + ' wins'); openUniverse(); }catch(e){ toast('Sim failed'); } };
+  });
+  if(acts){
+    acts.slice(0, 24).forEach(function(a){
+      handlers['ua:'+a] = function(){
+        try{
+          var uu = universe();
+          var main = (uu.card||[]).find(function(m){ return m.main; }) || (uu.card||[])[0];
+          var beat = M().startUniverseAction(a, main ? main.a : 'Player', main ? main.b : 'Rival');
+          if(beat) toast('Universe: ' + beat.verb);
+        }catch(e){ toast('Action failed'); }
+      };
+    });
+  }
+  wire(el, handlers);
+  return el;
+}
+
+/* ---- Promoter (MyGM loop) ---- */
+var POWER_CARDS = [
+  { id:'morale', name:'Locker-Room Speech', desc:'+10 morale for one wrestler (BANNON_CAREER.adjustMorale).', needs:'fighter' },
+  { id:'heel', name:'Turn the Tide', desc:'Turn one wrestler heel or face (turnHeel / turnFace).', needs:'fighter' },
+  { id:'team', name:'Tag Them Up', desc:'Form a tag team from two wrestlers (formTeam).', needs:'pair' },
+  { id:'tournament', name:'Tournament Time', desc:'Announce an 8-man tournament for a promotion (generateTournament).', needs:'promo' },
+  { id:'scout', name:'Scout Report', desc:'Reveal a free agent\u2019s contract demands (demands).', needs:'freeagent' }
+];
+function openPromoter(){
+  var u = universe();
+  if(!u) { show(noEngine('Promoter'), label('mygm','MyGM')); return; }
+  var season = Math.ceil((u.week||1)/50);
+  var econ = null;
+  try{ if(C() && C().showEconomics) econ = C().showEconomics(u, u.card); }catch(e){}
+  var econHtml = econ ?
+    ('Venue: <b>' + esc(econ.venue) + '</b> (' + econ.capacity.toLocaleString() + ' seats) \u00b7 ' +
+     'attendance <b>' + econ.attendance.toLocaleString() + '</b> \u00b7 gate <b>$' + econ.gate.toLocaleString() + '</b> \u00b7 TV rating <b>' + econ.rating + '</b>' +
+     (econ.soldOut ? ' \u00b7 <span style="color:#c9a227;">SOLD OUT</span>' : '')) :
+    'Show economics need BANNON_CAREER.';
+  var fa = [];
+  try{ fa = U().freeAgents(u) || []; }catch(e){}
+  var faHtml = fa.length ? fa.slice(0, 10).map(function(f){
+    return '<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06);">' +
+      '<span style="font-size:13px;">' + esc(f.name) + ' <span style="color:#9a9aa8;">(worth ' + f.worth + ')</span></span>' +
+      '<span><button type="button" data-act="dem:' + esc(f.name) + '" style="background:#0d0d14;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:5px;padding:5px 10px;font-size:11px;font-weight:900;cursor:pointer;">DEMANDS</button> ' +
+      '<button type="button" data-act="sign:' + esc(f.name) + '" style="background:#0d0d14;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:5px;padding:5px 10px;font-size:11px;font-weight:900;cursor:pointer;">SIGN</button></span></div>';
+  }).join('') : '<div style="color:#9a9aa8;font-size:12px;">No free agents right now.</div>';
+  var cardsHtml = POWER_CARDS.map(function(pc){
+    return '<div style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06);"><b style="font-size:13px;">' + esc(pc.name) + '</b>' +
+      '<div style="font-size:12px;color:#9a9aa8;">' + esc(pc.desc) + '</div>' +
+      btn('pc:'+pc.id, 'Play card') + '</div>';
+  }).join('');
+  var tablesHtml = mygmTables().map(function(t){
+    return '<div style="font-size:11px;color:#9a9aa8;padding:2px 0;">' + esc(t) + '</div>';
+  }).join('');
+  var html =
+    card('Season ' + season + ' \u00b7 Week ' + (u.week||1) + ' of 50', '2K26 runs 50-week MyGM seasons. Bannon\u2019s universe runs open weeks; the season counter maps week \u2192 season.',
+      btn('advance','Advance week')) +
+    card('This week\u2019s gate', econHtml) +
+    card('Power cards', cardsHtml + pendingNote('2K\u2019s PowerCard values live in GMMode/PowerCards/PowerCardModelData.jsfb (unextracted) \u2014 these five cards use real engine effects, not 2K\u2019s card values')) +
+    card('Free agents', faHtml) +
+    card('Data backbone \u2014 30 MyGM tables', tablesHtml + pendingNote('table contents live inside unextracted .jsfb files \u2014 the loop above runs on Bannon\u2019s universe + career systems, which carry the same jobs (brands, booking, trades, hall of fame)'));
+  var el = show(html, label('mygm','MyGM'));
+  var handlers = {
+    advance: function(){
+      try{ var uu = universe(); U().advanceWeek(uu); openPromoter(); }catch(e){ toast('Advance failed'); }
+    }
+  };
+  fa.forEach(function(f){
+    handlers['dem:'+f.name] = function(){
+      try{
+        var d = U().demands(u, f.name);
+        toast(d ? (f.name + ' wants $' + d.salary.toLocaleString() + ', ' + d.merchCut + '% merch' + (d.creativeControl ? ', creative control' : '')) : 'No demands');
+      }catch(e){ toast('Demands failed'); }
+    };
+    handlers['sign:'+f.name] = function(){
+      try{
+        var promo = (u.promos||[])[0];
+        U().sign(u, f.name, promo);
+        toast(f.name + ' signed to ' + promo);
+        openPromoter();
+      }catch(e){ toast('Sign failed'); }
+    };
+  });
+  POWER_CARDS.forEach(function(pc){
+    handlers['pc:'+pc.id] = function(){
+      try{
+        var uu = universe();
+        var names = Object.keys(uu.fighters||{});
+        if(!names.length){ toast('No wrestlers'); return; }
+        if(pc.id==='morale'){
+          var t = names[Math.floor(Math.random()*names.length)];
+          if(C() && C().adjustMorale){ C().adjustMorale(t, 10); toast(t + ' morale +10'); }
+        } else if(pc.id==='heel'){
+          var t2 = names[Math.floor(Math.random()*names.length)];
+          var f2 = uu.fighters[t2];
+          if(f2.allegiance==='heel'){ U().turnFace(uu, t2); toast(t2 + ' turned FACE'); }
+          else { U().turnHeel(uu, t2); toast(t2 + ' turned HEEL'); }
+        } else if(pc.id==='team'){
+          if(names.length < 2){ toast('Need 2 wrestlers'); return; }
+          U().formTeam(uu, names[0], names[1]);
+          toast(names[0] + ' & ' + names[1] + ' teamed up');
+        } else if(pc.id==='tournament'){
+          var p = (uu.promos||[])[0];
+          U().generateTournament(uu, p, 8);
+          toast(p + ' tournament announced');
+        } else if(pc.id==='scout'){
+          var fas = U().freeAgents(uu) || [];
+          if(!fas.length){ toast('No free agents to scout'); return; }
+          var d = U().demands(uu, fas[0].name);
+          toast(fas[0].name + ': $' + (d?d.salary.toLocaleString():'?'));
+        }
+        openPromoter();
+      }catch(e){ toast('Card failed'); }
+    };
+  });
+  wire(el, handlers);
+  return el;
+}
+
+/* ---- Life in Limbo (MyRISE career) ---- */
+function openRise(){
+  var u = universe();
+  if(!u) { show(noEngine('Life in Limbo'), label('myrise','MyRISE')); return; }
+  var names = Object.keys(u.fighters||{});
+  var me = null;
+  try{ me = window.localStorage.getItem('bannon_2k26_rise_wrestler'); }catch(e){}
+  if(!me || !u.fighters[me]) me = names[0] || null;
+  var sheet = '';
+  if(me && C()){
+    try{
+      C().seed(u);
+      var f = u.fighters[me];
+      var hurt = C().isHurt ? C().isHurt(me) : false;
+      sheet = '<div style="font-size:13px;">Age <b>' + (f.age||'?') + '</b> \u00b7 peak <b>' + (f.peak||'?') + '</b> \u00b7 condition <b>' + C().condition(f) + '</b> \u00b7 morale <b>' + C().morale(me) + '</b>' +
+        ' \u00b7 record <b>' + (f.wins||0) + '-' + (f.losses||0) + '</b>' + (f.title ? ' \u00b7 <span style="color:#c9a227;">' + esc(f.title) + '</span>' : '') +
+        (hurt ? ' \u00b7 <span style="color:#e31837;">INJURED</span>' : '') + '</div>' +
+        '<div style="font-size:12px;color:#9a9aa8;margin-top:4px;">' + (f.injuries||[]).map(function(i){ return esc(i.part) + ' (' + i.weeksLeft + 'w left)'; }).join(' \u00b7 ') + '</div>';
+    }catch(e){ sheet = 'Career sheet unavailable.'; }
+  }
+  var picker = '<select id="k26rise-pick" style="width:100%;padding:10px;background:#0d0d14;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:6px;font-size:14px;">' +
+    names.map(function(n){ return '<option value="' + esc(n) + '"' + (n===me?' selected':'') + '>' + esc(n) + '</option>'; }).join('') + '</select>';
+  var quests = '';
+  try{
+    if(window.BANNON_RPG && window.BANNON_RPG.QUEST_CHAIN){
+      var qc = window.BANNON_RPG.QUEST_CHAIN;
+      quests = (Array.isArray(qc)?qc:[]).slice(0,5).map(function(q){
+        return '<div style="font-size:12px;padding:3px 0;">' + esc(q.name||q.id||'Quest') + ' <span style="color:#9a9aa8;">' + esc(q.desc||'') + '</span></div>';
+      }).join('') || '<div style="color:#9a9aa8;font-size:12px;">No quests listed.</div>';
+    }
+  }catch(e){}
+  var html =
+    card('Your wrestler', picker + '<div style="margin-top:8px;">' + sheet + '</div>',
+      btn('rise-save','Save as my wrestler') + btn('rise-play','Play next match')) +
+    card('Chapters', '<div style="font-size:12px;color:#c9c9d4;">2K26 MyRISE: 2,451 CurrentYear chapter files + pivotal choices (male / female) + 26 prototype + 24 previous-year files. ' +
+      'Chapters map onto BANNON_STORY Acts + dialogue choices; chapter CONTENTS live inside the unextracted .jsfb files.</div>' +
+      pendingNote('CareerChapters.jsfb + CareerPivotalChoiceOverride (M/F) unextracted \u2014 chapter text + choice outcomes pending')) +
+    card('Quests', quests || '<div style="color:#9a9aa8;font-size:12px;">Quest chain needs BANNON_RPG.</div>') +
+    card('Hall of Fame', (function(){
+      try{
+        var hof = (C() && C().hallOfFame) ? C().hallOfFame() : [];
+        return hof.length ? hof.map(function(h){ return '<div style="font-size:12px;padding:3px 0;">' + esc(h.name) + ' \u2014 ' + h.wins + '-' + h.losses + (h.legend?' \u00b7 LEGEND':'') + '</div>'; }).join('') : '<div style="color:#9a9aa8;font-size:12px;">No retirements yet.</div>';
+      }catch(e){ return 'Hall of Fame unavailable.'; }
+    })());
+  var el = show(html, label('myrise','MyRISE'));
+  wire(el, {
+    'rise-save': function(){
+      try{
+        var sel = document.getElementById('k26rise-pick');
+        if(sel){ window.localStorage.setItem('bannon_2k26_rise_wrestler', sel.value); toast(sel.value + ' is your wrestler'); openRise(); }
+      }catch(e){ toast('Save failed'); }
+    },
+    'rise-play': function(){
+      try{
+        var uu = universe();
+        var m = (uu.card||[]).find(function(x){ return x.a===me || x.b===me; }) || (uu.card||[])[0];
+        if(!m){ toast('No match booked'); return; }
+        U().playMatch(m); closePanel();
+      }catch(e){ toast('Play failed'); }
+    }
+  });
+  return el;
+}
+
+/* ---- History (Showcase) ---- */
+function openHistory(){
+  var chapters = SHOWCASE_CHAPTERS.map(function(ch){
+    return '<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06);"><b style="font-size:13px;">' + esc(ch) + '</b>' +
+      '<div style="font-size:12px;color:#9a9aa8;">2K26 chapter file ' + esc(ch) + '.jsfb (+ ' + esc(ch) + '_M match file). Pairing + objectives inside the unextracted file.</div>' +
+      btn('hist:'+ch, 'Play this moment') + '</div>';
+  }).join('');
+  var html =
+    card('2K26 Showcase \u2014 CM Punk', '<div style="font-size:12px;color:#c9c9d4;">89 files (56 distinct): PNK000\u2013PNK050+ chapters + ShowcaseMaster + ShowcaseModeConfig + 172 UI paths. ' +
+      'Bannon\u2019s History replays BANNON canon moments with the same chapter + objective structure \u2014 the WWE pairings are not ours to replay.</div>' +
+      pendingNote('ShowcaseMaster.jsfb + ShowcaseModeConfig.jsfb unextracted \u2014 objectives + unlock rules pending; Bannon canon chapter picks are Mars\u2019s call')) +
+    card('Chapters', chapters);
+  var el = show(html, label('showcase','Showcase'));
+  var handlers = {};
+  SHOWCASE_CHAPTERS.forEach(function(ch){
+    handlers['hist:'+ch] = function(){
+      try{
+        var uu = universe();
+        var names = Object.keys((uu&&uu.fighters)||{});
+        if(names.length < 2){ toast('Need a roster'); return; }
+        /* A History moment plays as an exhibition between two canon
+           stand-ins until Mars picks the real Bannon chapters. */
+        U().playMatch({ a:names[0], b:names[1], title:null, main:true });
+        closePanel();
+      }catch(e){ toast('Play failed'); }
+    };
+  });
+  wire(el, handlers);
+  return el;
+}
+
+/* ---- Tournament ---- */
+function openTournament(){
+  var u = universe();
+  if(!u) { show(noEngine('Tournament'), 'Tournament'); return; }
+  var t = u.tournament;
+  var body = '';
+  if(t){
+    body = '<div style="font-size:13px;">' + esc(t.promo) + ' tournament \u2014 round ' + t.round + ' \u00b7 ' + t.alive.length + ' alive</div>' +
+      '<div style="font-size:12px;color:#c9c9d4;margin-top:6px;">' + t.alive.map(function(n){ return esc(n); }).join(' \u00b7 ') + '</div>' +
+      '<div style="font-size:12px;color:#9a9aa8;margin-top:6px;">' + (t.bracketLog||[]).map(function(l){ return esc(l); }).join('<br>') + '</div>';
+  } else {
+    body = '<div style="font-size:12px;color:#9a9aa8;">No tournament running. Pick a promotion and a size.</div>';
+  }
+  var promos = (u.promos||[]).map(function(p){
+    return '<option value="' + esc(p) + '">' + esc(p) + '</option>';
+  }).join('');
+  var html = card('Current tournament', body,
+      t ? btn('sim-tourn','Sim to the end') + btn('play-tourn','Play next round') : '') +
+    card('Start a tournament',
+      '<select id="k26tourn-promo" style="width:100%;padding:10px;background:#0d0d14;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:6px;font-size:14px;margin-bottom:8px;">' + promos + '</select>' +
+      '<select id="k26tourn-size" style="width:100%;padding:10px;background:#0d0d14;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:6px;font-size:14px;">' +
+      '<option value="4">4 wrestlers</option><option value="8" selected>8 wrestlers</option><option value="16">16 wrestlers</option></select>',
+      btn('start-tourn','Announce tournament')) +
+    card('2K26 source', '<div style="font-size:12px;color:#9a9aa8;">UI/Screens/Tournament/TournamentFlow_Screens.jsfb \u00b7 16 files \u00b7 UI/Projects/2K21_TOURNAMENT. Brackets run on BANNON_UNIVERSE.generateTournament / simTournament.</div>');
+  var el = show(html, 'Tournament');
+  wire(el, {
+    'start-tourn': function(){
+      try{
+        var uu = universe();
+        var p = document.getElementById('k26tourn-promo').value;
+        var s = parseInt(document.getElementById('k26tourn-size').value, 10);
+        U().generateTournament(uu, p, s);
+        toast(p + ' tournament announced');
+        openTournament();
+      }catch(e){ toast('Announce failed'); }
+    },
+    'sim-tourn': function(){
+      try{
+        var uu = universe();
+        var res = U().simTournament(uu);
+        if(res) toast(res.winner + ' won the tournament');
+        openTournament();
+      }catch(e){ toast('Sim failed'); }
+    },
+    'play-tourn': function(){
+      try{
+        var uu = universe();
+        var tt = uu.tournament;
+        if(!tt || tt.alive.length < 2){ toast('No round to play'); return; }
+        U().playMatch({ a:tt.alive[0], b:tt.alive[1], title:null, main:false });
+        closePanel();
+      }catch(e){ toast('Play failed'); }
+    }
+  });
+  return el;
+}
+
+/* ---- The Training Ground (Performance Center drills) ---- */
+function openTraining(){
+  var list = drills().map(function(d){
+    var mg = DRILL_MINIGAME[d];
+    var note = mg ? ('Opens TRAINING + starts the ' + mg + ' minigame.') :
+      'Opens TRAINING with this drill as the focus. Drill contents live in the unextracted PerformanceCenter files.';
+    return '<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06);"><b style="font-size:13px;">' + esc(d) + '</b>' +
+      '<div style="font-size:12px;color:#9a9aa8;">' + esc(note) + '</div>' +
+      btn('drill:'+d, 'Start drill') + '</div>';
+  }).join('');
+  var html =
+    card('13 drills', '<div style="font-size:12px;color:#c9c9d4;">2K26 Performance Center: ' + drills().length + ' drills (26 files) + PerformanceCenterMaster + DrillsList. ' +
+      'Bannon maps them onto TRAINING mode + the four training minigames (sparring, weightlifting, cardio, heavy bag).</div>' +
+      pendingNote('drill contents (PerformanceCenterMaster.jsfb / DrillsList.jsfb) unextracted \u2014 per-drill steps + pass conditions pending')) +
+    card('Drills', list);
+  var el = show(html, label('performance-center','Performance Center'));
+  var handlers = {};
+  drills().forEach(function(d){
+    handlers['drill:'+d] = function(){
+      try{
+        var mg = DRILL_MINIGAME[d];
+        openMode('TRAINING');
+        if(mg){
+          setTimeout(function(){
+            try{
+              if(window.BANNON_TRAINING_MINIGAMES && window.BANNON_TRAINING_MINIGAMES.start){
+                var f = (typeof fighters!=='undefined' && fighters && fighters[0]) || null;
+                window.BANNON_TRAINING_MINIGAMES.start(mg, f);
+              }
+            }catch(e){}
+          }, 1200);
+        }
+        closePanel();
+        toast('Training: ' + d);
+      }catch(e){ toast('Drill failed'); }
+    };
+  });
+  wire(el, handlers);
+  return el;
+}
+
+/* ---- Promo ---- */
+function openPromo(){
+  var names = fighterNames();
+  var opts = names.map(function(n){ return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('');
+  var optsB = names.map(function(n, i){ return '<option value="' + esc(n) + '"' + (i===1 ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
+  var types = promos().map(function(p){
+    return '<option value="' + esc(p) + '">' + esc(p) + '</option>';
+  }).join('');
+  var html =
+    card('Cut a promo',
+      '<label style="font-size:12px;color:#9a9aa8;">Speaker</label>' +
+      '<select id="k26promo-a" style="width:100%;padding:10px;background:#0d0d14;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:6px;font-size:14px;margin:4px 0 10px;">' + opts + '</select>' +
+      '<label style="font-size:12px;color:#9a9aa8;">Target</label>' +
+      '<select id="k26promo-b" style="width:100%;padding:10px;background:#0d0d14;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:6px;font-size:14px;margin:4px 0 10px;">' + optsB + '</select>' +
+      '<label style="font-size:12px;color:#9a9aa8;">Promo type (2K26)</label>' +
+      '<select id="k26promo-t" style="width:100%;padding:10px;background:#0d0d14;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:6px;font-size:14px;margin:4px 0 10px;">' + types + '</select>' +
+      '<div id="k26promo-out" style="font-size:13px;color:#c9c9d4;margin-top:8px;white-space:pre-wrap;"></div>',
+      btn('promo-go','Cut the promo') + btn('promo-battle','Promo battle')) +
+    card('2K26 source', '<div style="font-size:12px;color:#9a9aa8;">Features/MyCAREER/Promo/ (11 files) + Talk screens. Scripts run through BANNON_PROMOS.generateInRingPromo + BANNON_UNIVERSE.promoBattle.</div>' +
+      pendingNote('Subtitle_Promo.jsfb (329 KB, the biggest subtitle file) unextracted \u2014 2K\u2019s promo script text pending'));
+  var el = show(html, 'Promo');
+  function pick(id){ var s = document.getElementById(id); return s ? s.value : null; }
+  wire(el, {
+    'promo-go': function(){
+      try{
+        var a = pick('k26promo-a'), b = pick('k26promo-b'), t = pick('k26promo-t');
+        var out = document.getElementById('k26promo-out');
+        var script = '';
+        if(window.BANNON_PROMOS && window.BANNON_PROMOS.generateInRingPromo) script = window.BANNON_PROMOS.generateInRingPromo(a, b);
+        if(!script) script = a + ' cuts a ' + t + ' promo on ' + b + '.';
+        out.textContent = '[' + t + ']\n' + script;
+        toast('Promo cut: ' + a);
+      }catch(e){ toast('Promo failed'); }
+    },
+    'promo-battle': function(){
+      try{
+        var a2 = pick('k26promo-a'), b2 = pick('k26promo-b');
+        var uu = universe();
+        var res = uu ? U().promoBattle(uu, a2, b2, [], []) : null;
+        var out = document.getElementById('k26promo-out');
+        if(res) out.textContent = 'Promo battle: ' + (res.winner || a2) + ' wins the mic.' + (res.brawl ? '\nIt breaks down into a BRAWL.' : '');
+        else out.textContent = 'Promo battle needs the universe.';
+      }catch(e){ toast('Battle failed'); }
+    }
+  });
+  return el;
+}
+
+/* ---- Stables ---- */
+function openStables(){
+  var u = universe();
+  if(!u) { show(noEngine('Stables'), 'Stables'); return; }
+  var teams = u.teams || {};
+  var list = Object.keys(teams).map(function(nm){
+    var t = teams[nm];
+    return '<div style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06);"><b style="font-size:13px;">' + esc(nm) + '</b>' +
+      '<div style="font-size:12px;color:#9a9aa8;">' + (t.members||[]).map(esc).join(' & ') + ' \u00b7 ' + esc(t.promo||'') + '</div></div>';
+  }).join('') || '<div style="color:#9a9aa8;font-size:12px;">No teams yet.</div>';
+  var names = Object.keys(u.fighters||{});
+  var opts = names.map(function(n){ return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('');
+  var optsB = names.map(function(n, i){ return '<option value="' + esc(n) + '"' + (i===1 ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
+  var html =
+    card('Teams & stables', list) +
+    card('Form a team',
+      '<select id="k26team-a" style="width:100%;padding:10px;background:#0d0d14;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:6px;font-size:14px;margin-bottom:8px;">' + opts + '</select>' +
+      '<select id="k26team-b" style="width:100%;padding:10px;background:#0d0d14;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:6px;font-size:14px;margin-bottom:8px;">' + optsB + '</select>' +
+      '<input id="k26team-name" placeholder="Team name (optional)" style="width:100%;padding:10px;background:#0d0d14;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:6px;font-size:14px;box-sizing:border-box;">',
+      btn('team-form','Form team')) +
+    card('2K26 source', '<div style="font-size:12px;color:#9a9aa8;">Stable/TeamsTable.jsfb (14 KB, bf02) + StableAnnounceStrings.jsfb (5.5 KB). Teams run on BANNON_UNIVERSE.formTeam + BANNON_STORY.formTeam / breakup.</div>' +
+      pendingNote('TeamsTable.jsfb + StableAnnounceStrings.jsfb unextracted \u2014 2K\u2019s team definitions + announce strings pending'));
+  var el = show(html, 'Stables');
+  wire(el, {
+    'team-form': function(){
+      try{
+        var a = document.getElementById('k26team-a').value;
+        var b = document.getElementById('k26team-b').value;
+        var nm = document.getElementById('k26team-name').value || undefined;
+        if(a===b){ toast('Pick two different wrestlers'); return; }
+        var uu = universe();
+        U().formTeam(uu, a, b, nm);
+        toast('Team formed');
+        openStables();
+      }catch(e){ toast('Form failed'); }
+    }
+  });
+  return el;
+}
+
+/* ---- God Within (Island fold — composition, not a separate mode) ---- */
+function openGodWithin(){
+  var html =
+    card('The Island folds into God Within', '<div style="font-size:12px;color:#c9c9d4;">2K26\u2019s The Island (Orion): 127 worlds, 21 quests, 4 challenges, 3 events, 3 ranks, Tower Mode, 19 props, 7 game objects, 178 UI paths. ' +
+      'In Bannon there is no separate Island mode \u2014 the worlds become God Within districts, the quests fold into its quest chain, and free-roam combat is on (MDickie style). ' +
+      'The God Within expansion lane owns the deep fold (per-person stories, Bethesda saves, WE v1.8.0, Devil Within); this screen is the door.</div>') +
+    card('Enter', '<div style="font-size:12px;color:#c9c9d4;">Walk in as your wrestler. Roster picker (whole roster + all 200 CAW slots) lives in the God Within lane.</div>',
+      btn('gw-enter','Enter God Within') + btn('gw-roam','Free roam')) +
+    card('Quests', (function(){
+      try{
+        if(window.BANNON_RPG && window.BANNON_RPG.QUEST_CHAIN){
+          var qc = window.BANNON_RPG.QUEST_CHAIN;
+          var list = (Array.isArray(qc)?qc:[]).map(function(q){
+            return '<div style="font-size:12px;padding:3px 0;">' + esc(q.name||q.id||'Quest') + ' <span style="color:#9a9aa8;">' + esc(q.desc||'') + '</span></div>';
+          }).join('');
+          return list || '<div style="color:#9a9aa8;font-size:12px;">No quests listed.</div>';
+        }
+      }catch(e){}
+      return '<div style="color:#9a9aa8;font-size:12px;">Quest chain needs BANNON_RPG.</div>';
+    })()) +
+    card('2K26 source', '<div style="font-size:12px;color:#9a9aa8;">Features/Orion/ (808 files): Worlds 127 \u00b7 Quests 21 \u00b7 Challenges 4 \u00b7 Events 3 \u00b7 Ranks 3 \u00b7 TowerMode 3 \u00b7 Matches 2 \u00b7 Rewards 2 \u00b7 SuperstarRegistry 2 \u00b7 CASPartsRegistry 4 \u00b7 Props 19 \u00b7 GameObjects 7 \u00b7 StateMachine 8 \u00b7 UI 178.</div>' +
+      pendingNote('world + quest contents live inside the unextracted .jsfb files \u2014 district-by-district fold pending the God Within lane + the decode'));
+  var el = show(html, label('island','The Island'));
+  wire(el, {
+    'gw-enter': function(){ closePanel(); openMode('GOD_WITHIN'); },
+    'gw-roam': function(){ closePanel(); openMode('FREE_ROAM'); }
+  });
+  return el;
+}
+
+/* ---- Cards (MyFACTION — honest not-in-Bannon) ---- */
+function openCards(){
+  var html =
+    card('MyFACTION is not in Bannon', '<div style="font-size:12px;color:#c9c9d4;">2K26\u2019s MyFACTION is a live-service card-collecting mode (757 UI paths, MyFMode, BattlePass). ' +
+      'Bannon has no card collector and no live-service shop. BANNON_CARDS is a different system entirely \u2014 news / dialogue / moment cards in Universe and Story, not collectibles. ' +
+      'This screen exists so the gap is on the record instead of silently missing.</div>') +
+    card('What Bannon has instead', '<div style="font-size:12px;color:#c9c9d4;">Universe news cards, story dialogue moments, and the Hall of Fame. If Mars wants a card game later, it starts from scratch \u2014 2K\u2019s card art and pack economy are live-service content, not files in hand.</div>');
+  return show(html, label('myfaction','MyFACTION'));
+}
+
+/* ---- Jukebox + MyStats (refs) ---- */
+function openJukebox(){
+  var html =
+    card('Jukebox', '<div style="font-size:12px;color:#c9c9d4;">Entrance themes + menu music run through BANNON_JUKEBOX (setVolume, setMatchMusic, playEntrance). ' +
+      'The music track list itself is a pending decode \u2014 the jukebox screen lives with the audio lane.</div>' +
+      pendingNote('MusicList.jsfb + entrance-theme tables unextracted \u2014 track list pending')) +
+    card('Open the audio controls', '<div style="font-size:12px;color:#c9c9d4;">Volume and match music are in the settings brick (BANNON_2K26_SETTINGS.openPanel) and PR #170\u2019s settings panel.</div>',
+      btn('jk-settings','Open settings'));
+  var el = show(html, 'Jukebox');
+  wire(el, {
+    'jk-settings': function(){
+      try{
+        if(window.BANNON_2K26_SETTINGS && window.BANNON_2K26_SETTINGS.openPanel){ window.BANNON_2K26_SETTINGS.openPanel(); return; }
+      }catch(e){}
+      toast('Settings brick not loaded');
+    }
+  });
+  return el;
+}
+function openStats(){
+  var u = universe();
+  var rows = '';
+  if(u && u.fighters){
+    var list = Object.keys(u.fighters).map(function(n){ return u.fighters[n]; });
+    list.sort(function(a,b){ return (b.wins||0)-(a.wins||0); });
+    rows = list.slice(0, 10).map(function(f){
+      return '<div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.06);"><span>' + esc(f.name) + '</span><span>' + (f.wins||0) + '-' + (f.losses||0) + ' \u00b7 momentum ' + (f.momentum||0) + '</span></div>';
+    }).join('');
+  }
+  var html =
+    card('Standings (universe records)', rows || '<div style="color:#9a9aa8;font-size:12px;">No universe records yet.</div>') +
+    card('MyStats database', '<div style="font-size:12px;color:#c9c9d4;">2K26 tracks per-wrestler lifetime stats (moves, wins, titles) in its MyStats database. Bannon\u2019s universe records cover wins/losses/momentum/titles; the full per-move stats table is a pending decode.</div>' +
+      pendingNote('MyStats DB file unextracted \u2014 per-move lifetime stats pending'));
+  return show(html, 'MyStats');
+}
+
+/* ---- router ---- */
+var SCREENS = { universe:openUniverse, promoter:openPromoter, rise:openRise, history:openHistory, tournament:openTournament, training:openTraining, promo:openPromo, stables:openStables, godwithin:openGodWithin, cards:openCards, jukebox:openJukebox, stats:openStats, hub:openHub };
+function openScreen(id){
+  var fn = SCREENS[String(id||'hub').toLowerCase()];
+  if(!fn) return openHub();
+  return fn();
+}
+
+/* ---- play-menu MODES tile (PR #170's pmSettings pattern) ---- */
+function installTile(){
+  try{
+    if(document.getElementById('pmModes')) return true;
+    var grid = document.querySelector('#playMenu .play-grid');
+    if(!grid) return false;
+    var tile = document.createElement('button');
+    tile.id = 'pmModes';
+    tile.className = 'play-mode';
+    tile.setAttribute('data-mode', 'modes');
+    tile.textContent = 'MODES';
+    tile.addEventListener('click', function(){ openHub(); });
+    grid.appendChild(tile);
+    return true;
+  }catch(e){ return false; }
+}
+(function retryTile(){
+  if(installTile()) return;
+  var n = 0;
+  var t = setInterval(function(){
+    n++;
+    if(installTile() || n > 20) clearInterval(t);
+  }, 500);
+})();
+
+/* ---- public API ---- */
+window.BANNON_2K26_MODE_SCREENS = {
+  openHub: openHub, openScreen: openScreen, openMode: openMode, close: closePanel,
+  universe: openUniverse, promoter: openPromoter, rise: openRise, history: openHistory,
+  tournament: openTournament, training: openTraining, promo: openPromo, stables: openStables,
+  godwithin: openGodWithin, cards: openCards, jukebox: openJukebox, stats: openStats,
+  drills: drills, promos: promos, mygmTables: mygmTables,
+  isEnabled: function(){ return enabled; },
+  setEnabled: function(v){ enabled = !!v; try{ window.localStorage.setItem(LS_STORE, enabled ? '1' : '0'); }catch(e){} if(!enabled) closePanel(); return enabled; },
+  status: function(){
+    return {
+      enabled: enabled, version: '1.0.0', screens: Object.keys(SCREENS),
+      hasModesBrick: !!M(), hasUniverse: !!U(), hasCareer: !!C(), hasStory: !!S(),
+      hasRenames: !!(window.BANNON_2K26_RENAMES && window.BANNON_2K26_RENAMES.nameFor),
+      hasUiBrick: !!(window.BANNON_2K26_UI && window.BANNON_2K26_UI.openMode),
+      drills: drills().length, promos: promos().length, mygmTables: mygmTables().length
+    };
+  }
+};
+if(window.console && window.console.log) console.log('%c[BANNON] 2K26 MODE SCREENS 1.0.0 \u2014 hub + 12 screens \u00b7 BANNON_2K26_MODE_SCREENS.openHub()', 'color:#e31837;font-weight:bold;');
+})();
+</script>
+
+<!-- BANNON · 2K26 SETTINGS — the full 2K26 Options panel, wired to real engine
+     controls (2026-11-20, 2K26 bolt-in stream 5). APPEND-ONLY brick.
+     Spec source: the published community 2K26 settings guides (GameRant /
+     Operation Sports / UMA Technology / RealSport101 / NoobFeed) — see
+     docs/2k26-boltin-modes/COMMUNITY_SOURCES.md. Guide numbers are
+     RECOMMENDATIONS, not 2K defaults; 2K's own defaults live in the unextracted
+     MSC/Global/DefaultOptions.jsfb and are marked UNKNOWN until that file decodes.
+     Every control shows its status: WIRED (does something real in the engine),
+     STORED (saved, takes effect where the engine reads it), or PENDING (shown
+     disabled with the reason — never as a working control). Composes with PR
+     #170's BANNON_2K26_UI settings panel when present: this brick delegates to
+     BANNON_2K26_UI.set for its keys and handles the rest itself, so both panels
+     write the same engine state. Values persist in BANNON_SETTINGS (extended)
+     + localStorage 'bannon_2k26_settings'. Kill switch:
+     BANNON_2K26_SETTINGS.setEnabled(false).
+     Full spec: assets/modes/wwe2k26-settings-sliders.json. Status: BANNON_2K26_SETTINGS.status(). -->
+<script>
+(function(){
+'use strict';
+var LS_STORE = 'bannon_2k26_settings';
+var enabled = true;
+try{ enabled = window.localStorage.getItem(LS_STORE + ':enabled') !== '0'; }catch(e){}
+
+/* ---- what each setting does, in plain words ----
+   WIRED keys (each one touches a real engine hook):
+     difficulty          -> the engine's difficulty global (0/1/2 ROOKIE/VETERAN/LEGEND)
+     damageScale         -> DMG_SCALE (the engine's damage multiplier)
+     reversalWindow      -> wraps personaModsFor: scales counterWindow (attack-phase window)
+     aiAggression        -> wraps BANNON_AI_DNA.profile: scales aggression
+     aiDefense           -> wraps BANNON_AI_DNA.profile: scales defense
+     graphicsQuality     -> BANNON_GFX.set (LOW/MED/HIGH) — turns PR #170's
+                            stored-only row into a live control
+     blood               -> gates window.__spawnBlood
+     hardcore            -> mirrors BANNON_RULES.MATCH_TYPES.standard onto the
+                            hardcore entry (DQ/countout/rope-break off, falls count anywhere)
+     dq                  -> MATCH_TYPES.standard.dq
+     ropeBreak           -> MATCH_TYPES.standard.ropeBreak
+     runInEntrance       -> BANNON_INTERFERENCE.CFG.perMatch / chance (entrance slot)
+     runInMid / runInPost -> BANNON_INTERFERENCE.CFG.chance (NEAR_FALL / FINISH_TEASE)
+     staminaMode         -> Normal / Infinite (interval tops fighter stamina)
+     musicVolume         -> BANNON_JUKEBOX.setVolume
+     matchMusic          -> BANNON_JUKEBOX.setMatchMusic
+     lowerThird          -> BANNON_PRESENT.set('lowerThird')
+     subtitles           -> BANNON_PRESENT.set('subtitles')
+   STORED keys: cameraShake (engine reads BANNON_SETTINGS.cameraShake where it
+     has a shake path), graphicsQuality is WIRED via BANNON_GFX when present and
+     STORED otherwise.
+   PENDING (disabled, with reasons): Stamina Cost / Stamina Recovery (costs are
+     scattered literals in Fighter methods — needs an engine refactor to
+     centralise), the 38 fine-grained AI rates (no distinct engine hook each;
+     they fold into aiAggression/aiDefense + reversalWindow), pin/submission
+     minigame advanced params (no exposed params), camera settings (no camera
+     API surface found), weight detection (no engine hook found). */
+
+var DEFS = [
+  { group:'Gameplay', key:'difficulty', label:'Difficulty', type:'select', options:['ROOKIE','VETERAN','LEGEND'], def:1, status:'WIRED', how:'engine difficulty global' },
+  { group:'Gameplay', key:'damageScale', label:'Damage scale', type:'range', min:1, max:20, step:0.5, def:8, status:'WIRED', how:'DMG_SCALE' },
+  { group:'Gameplay', key:'reversalWindow', label:'Reversal window', type:'range', min:0.5, max:2, step:0.05, def:1, status:'WIRED', how:'scales personaModsFor counterWindow' },
+  { group:'Gameplay', key:'aiAggression', label:'AI aggression', type:'range', min:0.5, max:1.5, step:0.05, def:1, status:'WIRED', how:'scales BANNON_AI_DNA.profile aggression' },
+  { group:'Gameplay', key:'aiDefense', label:'AI defense', type:'range', min:0.5, max:1.5, step:0.05, def:1, status:'WIRED', how:'scales BANNON_AI_DNA.profile defense' },
+  { group:'Gameplay', key:'hardcore', label:'Hardcore rules', type:'toggle', def:false, status:'WIRED', how:'MATCH_TYPES.standard mirrors hardcore' },
+  { group:'Gameplay', key:'dq', label:'Disqualification', type:'toggle', def:true, status:'WIRED', how:'MATCH_TYPES.standard.dq' },
+  { group:'Gameplay', key:'ropeBreak', label:'Rope break', type:'toggle', def:true, status:'WIRED', how:'MATCH_TYPES.standard.ropeBreak' },
+  { group:'Gameplay', key:'blood', label:'Blood', type:'toggle', def:true, status:'WIRED', how:'gates __spawnBlood' },
+  { group:'Gameplay', key:'staminaMode', label:'Stamina mode', type:'select', options:['Normal','Infinite'], def:'Normal', status:'WIRED', how:'interval tops fighter stamina' },
+  { group:'Gameplay', key:'runInEntrance', label:'Entrance run-in', type:'toggle', def:false, status:'WIRED', how:'BANNON_INTERFERENCE.CFG' },
+  { group:'Gameplay', key:'runInMid', label:'Mid-match run-in', type:'toggle', def:false, status:'WIRED', how:'BANNON_INTERFERENCE.CFG' },
+  { group:'Gameplay', key:'runInPost', label:'Post-match run-in', type:'toggle', def:false, status:'WIRED', how:'BANNON_INTERFERENCE.CFG' },
+  { group:'Balancing', key:'staminaCost', label:'Stamina cost', type:'range', min:0, max:100, step:1, def:50, status:'PENDING', how:'needs engine refactor — costs are scattered literals in Fighter methods' },
+  { group:'Balancing', key:'staminaRecovery', label:'Stamina recovery rate', type:'range', min:0, max:100, step:1, def:50, status:'PENDING', how:'needs engine refactor — regen is one hardcoded line' },
+  { group:'Balancing', key:'pinKickoutPlayer', label:'Pin kickout difficulty (player)', type:'range', min:0, max:100, step:1, def:50, status:'PENDING', how:'pin minigame has no exposed params' },
+  { group:'Balancing', key:'pinKickoutAI', label:'Pin kickout difficulty (AI)', type:'range', min:0, max:100, step:1, def:50, status:'PENDING', how:'pin minigame has no exposed params' },
+  { group:'Presentation', key:'graphicsQuality', label:'Graphics quality', type:'select', options:['Low','Medium','High'], def:'High', status:'WIRED', how:'BANNON_GFX.set (stored when GFX absent)' },
+  { group:'Presentation', key:'lowerThird', label:'Lower-third graphics', type:'toggle', def:true, status:'WIRED', how:'BANNON_PRESENT lowerThird' },
+  { group:'Presentation', key:'subtitles', label:'Subtitles', type:'toggle', def:false, status:'WIRED', how:'BANNON_PRESENT subtitles' },
+  { group:'Presentation', key:'cameraShake', label:'Camera shake', type:'toggle', def:true, status:'STORED', how:'BANNON_SETTINGS.cameraShake (engine reads it where it shakes)' },
+  { group:'Presentation', key:'cameraCut', label:'Camera cut', type:'toggle', def:true, status:'PENDING', how:'no camera API surface found' },
+  { group:'Audio', key:'musicVolume', label:'Music volume', type:'range', min:0, max:1, step:0.05, def:0.8, status:'WIRED', how:'BANNON_JUKEBOX.setVolume' },
+  { group:'Audio', key:'matchMusic', label:'Match music', type:'toggle', def:false, status:'WIRED', how:'BANNON_JUKEBOX.setMatchMusic' },
+  { group:'Controls', key:'weightDetection', label:'Weight detection', type:'toggle', def:true, status:'PENDING', how:'no engine hook found' },
+  { group:'Controls', key:'allowHeldInput', label:'Allow held input for mini-games', type:'toggle', def:true, status:'PENDING', how:'no minigame input API found' },
+  { group:'Accessibility', key:'autoReversalPrompt', label:'Auto-reversal prompt', type:'toggle', def:true, status:'PENDING', how:'reversal prompt is not a settable option yet' },
+  { group:'Accessibility', key:'buttonMash', label:'Button-mash accessibility', type:'toggle', def:false, status:'PENDING', how:'no minigame input API found' }
+];
+var GROUPS = ['Gameplay','Balancing','Presentation','Audio','Controls','Accessibility'];
+var DEF_BY_KEY = {};
+DEFS.forEach(function(d){ DEF_BY_KEY[d.key] = d; });
+
+/* ---- value store ---- */
+function readStore(){
+  var out = {};
+  DEFS.forEach(function(d){ out[d.key] = d.def; });
+  try{
+    var raw = window.localStorage.getItem(LS_STORE);
+    if(raw){ var s = JSON.parse(raw); Object.keys(s).forEach(function(k){ if(k in out) out[k] = s[k]; }); }
+    var b = window.localStorage.getItem('BANNON_SETTINGS');
+    if(b){
+      var bs = JSON.parse(b);
+      if(typeof bs.volume === 'number') out.musicVolume = bs.volume;
+      if(typeof bs.blood === 'boolean') out.blood = bs.blood;
+      if(typeof bs.cameraShake === 'boolean') out.cameraShake = bs.cameraShake;
+      if(typeof bs.hardcore === 'boolean') out.hardcore = bs.hardcore;
+      if(typeof bs.matchMusic === 'boolean') out.matchMusic = bs.matchMusic;
+      if(typeof bs.graphicsQuality === 'string') out.graphicsQuality = bs.graphicsQuality;
+    }
+  }catch(e){}
+  return out;
+}
+var values = readStore();
+function persist(){
+  try{
+    window.localStorage.setItem(LS_STORE, JSON.stringify(values));
+    var bs = {};
+    try{ bs = JSON.parse(window.localStorage.getItem('BANNON_SETTINGS') || '{}'); }catch(e){}
+    bs.volume = values.musicVolume; bs.blood = values.blood; bs.cameraShake = values.cameraShake;
+    bs.hardcore = values.hardcore; bs.matchMusic = values.matchMusic; bs.graphicsQuality = values.graphicsQuality;
+    window.localStorage.setItem('BANNON_SETTINGS', JSON.stringify(bs));
+  }catch(e){}
+}
+
+/* ---- engine hooks (all guarded; a missing hook makes the key STORED, never broken) ---- */
+var _origSpawnBlood = null, _bloodGated = false;
+var _origPersonaMods = null, _origDnaProfile = null, _staminaTimer = null;
+function gateBlood(){
+  if(values.blood){
+    if(_bloodGated && _origSpawnBlood){ window.__spawnBlood = _origSpawnBlood; _bloodGated = false; }
+    return;
+  }
+  if(_bloodGated) return;
+  if(typeof window.__spawnBlood === 'function'){
+    _origSpawnBlood = window.__spawnBlood;
+    window.__spawnBlood = function(){ /* blood off */ };
+    _bloodGated = true;
+  }
+}
+function wrapPersonaMods(){
+  try{
+    if(typeof window.personaModsFor !== 'function') return;
+    if(!_origPersonaMods) _origPersonaMods = window.personaModsFor;
+    var scale = values.reversalWindow;
+    window.personaModsFor = function(f){
+      var m = _origPersonaMods(f);
+      if(m && typeof m.counterWindow === 'number'){
+        var copy = Object.assign({}, m);
+        copy.counterWindow = Math.max(0.02, m.counterWindow * scale);
+        return copy;
+      }
+      return m;
+    };
+  }catch(e){}
+}
+function wrapDnaProfile(){
+  try{
+    if(!window.BANNON_AI_DNA || typeof window.BANNON_AI_DNA.profile !== 'function') return;
+    if(!_origDnaProfile) _origDnaProfile = window.BANNON_AI_DNA.profile;
+    var ag = values.aiAggression, df = values.aiDefense;
+    window.BANNON_AI_DNA.profile = function(nameOrText){
+      var p = _origDnaProfile(nameOrText);
+      if(p){
+        var copy = Object.assign({}, p);
+        if(typeof copy.aggression === 'number') copy.aggression = Math.max(0, Math.min(1, copy.aggression * ag));
+        if(typeof copy.defense === 'number') copy.defense = Math.max(0, Math.min(1, copy.defense * df));
+        return copy;
+      }
+      return p;
+    };
+  }catch(e){}
+}
+function applyRules(){
+  try{
+    var R = window.BANNON_RULES && window.BANNON_RULES.MATCH_TYPES;
+    if(!R || !R.standard) return;
+    if(values.hardcore && R.hardcore){
+      R.standard.dq = R.hardcore.dq; R.standard.countout = R.hardcore.countout;
+      R.standard.ropeBreak = R.hardcore.ropeBreak; R.standard.fallsCountAnywhere = R.hardcore.fallsCountAnywhere;
+    } else {
+      R.standard.dq = values.dq;
+      R.standard.ropeBreak = values.ropeBreak;
+      R.standard.countout = true; R.standard.fallsCountAnywhere = false;
+    }
+  }catch(e){}
+}
+function applyRunIns(){
+  try{
+    var CFG = window.BANNON_INTERFERENCE && window.BANNON_INTERFERENCE.CFG;
+    if(!CFG) return;
+    if(!CFG.chance) CFG.chance = {};
+    var any = values.runInEntrance || values.runInMid || values.runInPost;
+    CFG.perMatch = any ? 2 : 0;
+    CFG.chance.NEAR_FALL = values.runInMid ? 0.26 : 0;
+    CFG.chance.FINISH_TEASE = values.runInPost ? 0.18 : 0;
+  }catch(e){}
+}
+function applyStaminaMode(){
+  try{
+    if(_staminaTimer){ clearInterval(_staminaTimer); _staminaTimer = null; }
+    if(values.staminaMode !== 'Infinite') return;
+    _staminaTimer = setInterval(function(){
+      try{
+        if(typeof fighters !== 'undefined' && fighters){
+          fighters.forEach(function(f){
+            if(f && typeof f.stamina === 'number' && typeof f.maxStamina === 'number') f.stamina = f.maxStamina;
+          });
+        }
+      }catch(e){}
+    }, 1000);
+  }catch(e){}
+}
+function applyGraphics(){
+  try{
+    if(window.BANNON_GFX && window.BANNON_GFX.set){
+      window.BANNON_GFX.set(values.graphicsQuality === 'Low' ? 'LOW' : values.graphicsQuality === 'Medium' ? 'MED' : 'HIGH');
+    }
+  }catch(e){}
+}
+function applyAll(){
+  try{ if(typeof window.BANNON_2K26_UI !== 'undefined' && window.BANNON_2K26_UI && window.BANNON_2K26_UI.set) window.BANNON_2K26_UI.set('difficulty', values.difficulty); }catch(e){}
+  try{
+    if(typeof window.difficulty !== 'undefined'){
+      /* the engine's difficulty is a let-bound global; assignment from here
+         only works if the engine exposed it on window — the #170 brick handles
+         the normal case, this is the fallback */
+      if('difficulty' in window) window.difficulty = values.difficulty;
+    }
+  }catch(e){}
+  try{ if('DMG_SCALE' in window) window.DMG_SCALE = values.damageScale; }catch(e){}
+  try{
+    if(window.BANNON_JUKEBOX){
+      if(window.BANNON_JUKEBOX.setVolume) window.BANNON_JUKEBOX.setVolume(values.musicVolume);
+      if(window.BANNON_JUKEBOX.setMatchMusic) window.BANNON_JUKEBOX.setMatchMusic(values.matchMusic);
+    }
+  }catch(e){}
+  try{
+    if(window.BANNON_PRESENT && window.BANNON_PRESENT.set){
+      window.BANNON_PRESENT.set('lowerThird', values.lowerThird);
+      window.BANNON_PRESENT.set('subtitles', values.subtitles);
+    }
+  }catch(e){}
+  gateBlood(); wrapPersonaMods(); wrapDnaProfile(); applyRules(); applyRunIns(); applyStaminaMode(); applyGraphics();
+  try{
+    if(window.BANNON_SETTINGS_MENU && window.BANNON_SETTINGS_MENU.save) window.BANNON_SETTINGS_MENU.save();
+  }catch(e){}
+}
+function set(key, v){
+  var d = DEF_BY_KEY[key];
+  if(!d) return false;
+  if(d.type === 'range') v = Math.max(d.min, Math.min(d.max, Number(v)));
+  if(d.type === 'toggle') v = !!v;
+  values[key] = v;
+  persist();
+  applyAll();
+  return true;
+}
+function get(key){ return values[key]; }
+
+/* ---- panel ---- */
+var PANEL_ID = 'k26-settings';
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function statusTag(status){
+  var color = status === 'WIRED' ? '#7fd07f' : status === 'STORED' ? '#c9a227' : '#9a9aa8';
+  return '<span style="color:' + color + ';font-size:10px;font-weight:900;letter-spacing:.12em;">' + status + '</span>';
+}
+function rowHtml(d){
+  var v = values[d.key];
+  var disabled = d.status === 'PENDING' ? 'disabled' : '';
+  var input = '';
+  if(d.type === 'toggle'){
+    input = '<input type="checkbox" data-set="' + d.key + '" ' + (v ? 'checked' : '') + ' ' + disabled + ' style="width:22px;height:22px;accent-color:#e31837;cursor:pointer;">';
+  } else if(d.type === 'select'){
+    input = '<select data-set="' + d.key + '" ' + disabled + ' style="padding:8px;background:#0d0d14;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:6px;font-size:13px;min-width:140px;">' +
+      d.options.map(function(o){ return '<option value="' + esc(o) + '"' + (String(v)===String(o) ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>';
+  } else {
+    input = '<input type="range" data-set="' + d.key + '" min="' + d.min + '" max="' + d.max + '" step="' + d.step + '" value="' + v + '" ' + disabled + ' style="width:160px;accent-color:#e31837;">' +
+      '<span data-val="' + d.key + '" style="display:inline-block;min-width:44px;text-align:right;font-size:12px;color:#c9c9d4;">' + v + '</span>';
+  }
+  return '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06);' + (disabled ? 'opacity:.55;' : '') + '">' +
+    '<div style="min-width:0;"><div style="font-size:13px;font-weight:700;">' + esc(d.label) + ' ' + statusTag(d.status) + '</div>' +
+    '<div style="font-size:11px;color:#9a9aa8;">' + esc(d.how) + '</div></div>' +
+    '<div style="flex-shrink:0;display:flex;align-items:center;gap:8px;">' + input + '</div></div>';
+}
+function openPanel(){
+  if(!enabled) return null;
+  var el = document.getElementById(PANEL_ID);
+  if(!el){
+    el = document.createElement('div');
+    el.id = PANEL_ID;
+    el.style.cssText = 'display:none;position:fixed;inset:0;z-index:100001;background:linear-gradient(180deg,#14141f 0%,#0a0a0f 55%,#050508 100%);color:#f5f5f7;font-family:system-ui,sans-serif;overflow-y:auto;padding:28px 20px 40px;box-sizing:border-box;';
+    document.body.appendChild(el);
+  }
+  var wired = DEFS.filter(function(d){ return d.status === 'WIRED'; }).length;
+  var pending = DEFS.filter(function(d){ return d.status === 'PENDING'; }).length;
+  el.innerHTML = '<div style="max-width:640px;margin:0 auto;">' +
+    '<div style="font-size:11px;font-weight:900;letter-spacing:.22em;text-transform:uppercase;color:#9a9aa8;"><span style="color:#e31837;">Bannon</span> &nbsp;Options</div>' +
+    '<h1 style="font-size:26px;font-weight:900;text-transform:uppercase;letter-spacing:.04em;margin:6px 0 4px;">Settings</h1>' +
+    '<p style="font-size:12px;color:#9a9aa8;margin-bottom:12px;">The full 2K26 options list. ' + wired + ' wired live, ' + pending + ' pending with reasons. ' +
+    'Pending controls are disabled, never fake. 2K defaults are UNKNOWN until DefaultOptions.jsfb decodes \u2014 values shown are Bannon\u2019s current values.</p>' +
+    GROUPS.map(function(g){
+      var rows = DEFS.filter(function(d){ return d.group === g; }).map(rowHtml).join('');
+      return '<div style="margin:14px 0;"><div style="font-size:13px;font-weight:900;letter-spacing:.18em;text-transform:uppercase;color:#e31837;margin-bottom:4px;">' + esc(g) + '</div>' +
+        '<div style="background:#16161f;border:1px solid rgba(255,255,255,.08);border-radius:6px;padding:8px 12px;">' + rows + '</div></div>';
+    }).join('') +
+    '<button id="k26set-close" type="button" style="margin-top:8px;background:linear-gradient(90deg,#c8102e,#e31837 45%,#b3122c);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:11px 22px;font-size:13px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;">Back</button></div>';
+  el.querySelector('#k26set-close').addEventListener('click', function(){ el.style.display = 'none'; });
+  el.querySelectorAll('[data-set]').forEach(function(input){
+    var key = input.getAttribute('data-set');
+    var ev = input.type === 'checkbox' || input.tagName === 'SELECT' ? 'change' : 'input';
+    input.addEventListener(ev, function(){
+      var val = input.type === 'checkbox' ? input.checked : input.value;
+      set(key, val);
+      var span = el.querySelector('[data-val="' + key + '"]');
+      if(span) span.textContent = val;
+    });
+  });
+  el.style.display = 'block';
+  return el;
+}
+function closePanel(){
+  var el = document.getElementById(PANEL_ID);
+  if(el) el.style.display = 'none';
+}
+
+/* apply saved values on load (deferred so the engine globals exist) */
+setTimeout(function(){ try{ applyAll(); }catch(e){} }, 300);
+
+/* ---- public API ---- */
+window.BANNON_2K26_SETTINGS = {
+  openPanel: openPanel, close: closePanel, set: set, get: get,
+  defs: function(){ return DEFS.map(function(d){ return { key:d.key, group:d.group, label:d.label, type:d.type, status:d.status, how:d.how, value:values[d.key] }; }); },
+  values: function(){ return Object.assign({}, values); },
+  isEnabled: function(){ return enabled; },
+  setEnabled: function(v){ enabled = !!v; try{ window.localStorage.setItem(LS_STORE + ':enabled', enabled ? '1' : '0'); }catch(e){} if(!enabled) closePanel(); return enabled; },
+  status: function(){
+    return {
+      enabled: enabled, version: '1.0.0',
+      wired: DEFS.filter(function(d){ return d.status === 'WIRED'; }).length,
+      stored: DEFS.filter(function(d){ return d.status === 'STORED'; }).length,
+      pending: DEFS.filter(function(d){ return d.status === 'PENDING'; }).length,
+      hooks: {
+        difficulty: ('difficulty' in window), damageScale: ('DMG_SCALE' in window),
+        personaMods: typeof window.personaModsFor === 'function',
+        aiDna: !!(window.BANNON_AI_DNA && window.BANNON_AI_DNA.profile),
+        gfx: !!(window.BANNON_GFX && window.BANNON_GFX.set),
+        rules: !!(window.BANNON_RULES && window.BANNON_RULES.MATCH_TYPES),
+        interference: !!(window.BANNON_INTERFERENCE && window.BANNON_INTERFERENCE.CFG),
+        blood: typeof window.__spawnBlood === 'function',
+        jukebox: !!window.BANNON_JUKEBOX,
+        present: !!(window.BANNON_PRESENT && window.BANNON_PRESENT.set),
+        uiBrick: !!(window.BANNON_2K26_UI && window.BANNON_2K26_UI.set)
+      }
+    };
+  }
+};
+if(window.console && window.console.log) console.log('%c[BANNON] 2K26 SETTINGS 1.0.0 \u2014 ' + DEFS.filter(function(d){ return d.status === 'WIRED'; }).length + ' wired \u00b7 BANNON_2K26_SETTINGS.openPanel()', 'color:#e31837;font-weight:bold;');
+})();
+</script>
+
+<!-- BANNON · 2K26 HUDS — every 2K26 HUD layout, registered and switchable
+     (2026-11-20, 2K26 bolt-in stream 5). APPEND-ONLY brick.
+     Layout names come from the 2K26 UI catalog (8,073 UI paths, UI lane):
+     69 ingame HUD layouts + 37 2k22 HUD layouts. The switcher picks the right
+     layout from the match setup (fighter count, managers, match type) and
+     applies a CSS class to the #hud root + the real HUD toggles the engine
+     has (stamina meter, reversal-prompt size). Per-layout PIXEL POSITIONS are
+     pending the .jsfb decode (the layout files are catalogued, not extracted)
+     — the brick never claims a layout it cannot place. Menu-only panel.
+     Kill switch: BANNON_2K26_HUDS.setEnabled(false) (localStorage 'bannon_2k26_huds').
+     Full registry: assets/modes/wwe2k26-hud-variants.json. Status: BANNON_2K26_HUDS.status(). -->
+<script>
+(function(){
+'use strict';
+var LS_STORE = 'bannon_2k26_huds';
+var enabled = true;
+try{ enabled = window.localStorage.getItem(LS_STORE) !== '0'; }catch(e){}
+
+var INGAME = ["2K18_1on1","2K18_1on1_managers","2K18_1on2","2K18_1on2_managers","2K18_1on3","2K18_1on3_managers","2K18_1on4","2K18_1on4_managers","2K18_2on1","2K18_2on1_managers","2K18_2on2","2K18_2on2_managers","2K18_2on3","2K18_2on3_managers","2K18_2on4","2K18_2on4_managers","2K18_3on1","2K18_3on1_managers","2K18_3on2","2K18_3on2_managers","2K18_3on3","2K18_3on3_managers","2K18_3threat","2K18_3threat_managers","2K18_4on1","2K18_4on1_managers","2K18_4on2","2K18_4on2_managers","2K18_4way","2K18_4way_managers","2K18_5man","2K18_5man_managers","2K18_6man","2K18_6man_managers","2K18_7man","2K18_8man","2K18_8man_1slot","2K18_WWE_LIVE","2K18_WWE_LIVE_block","2K18_WWE_LIVE_scratch","2K18_WWE_LIVE_show","2K18_benchmark_hud","2K18_break_out","2K18_chamber_count","2K18_count","2K18_ironman_time","2K18_radial_menu","2K18_ropebreak","2K18_royalrumble_PIP","2K18_royalrumble_count","2K18_royalrumble_name","2K18_rumble_select","2K18_rumble_select_8man","2K18_run_in","2K18_run_in_weapon_select","2K18_show_tag","DpadActionSelect_Test","Entrance_Dpad_Controls","Entrance_Dpad_Warmup","Gameplay_SpectatorHelp","Gauntlet_Count","Gauntlet_Name","MITB_CashIn_Notification_Layout","Quit_Match_Minigame","Super_Finisher_Prompt","WarGames_Generic_Count","WarGames_count","inferno_meter","referee_meter"];
+var HUD2K22 = ["2K22_match_score","2k22_PlayerHUD_Test","CageEscapeMinigameTest","ComebackMinigame","Dumpster_Rules","FX_Blood","FX_Danger","FX_DangerPersistent","Gauntlet_Rules","Hotspot_Minigame_ActionEarn","Hotspot_Minigame_ActionSelect","Ladder_Minigame","MatchRating_Test","Pin_MiniGame_Prompt","PinfallMinigame_Test","PlayerPrompts_Test","ReversalPrompt_Large","ReversalPrompt_Test","RoyalRumbleMinigameTest","SubmissionMinigameTest","TradingBlows_Test","UI_3SoH_InBetweenMatchReport","Underground_Rules","ambulance_rules","bottom_icon_hud","cage_elimination_meter","cage_escape_meter","casket_rules","encroachment_submission_meters","infraction_icons","kick_out_meter","lastmanstanding_minigame","overhead_stacks","royal_rumble_meter","stamina_meter","submission_meters","tradingblows"];
+
+/* Match-type -> special overlay layouts (the ones the engine can actually
+   show during a match of that type). */
+var MATCH_OVERLAYS = {
+  'royal rumble': ['2K18_royalrumble_count','2K18_royalrumble_name','royal_rumble_meter'],
+  'elimination chamber': ['2K18_chamber_count'],
+  'iron man': ['2K18_ironman_time'],
+  'inferno': ['inferno_meter'],
+  'gauntlet': ['Gauntlet_Count','Gauntlet_Name','Gauntlet_Rules'],
+  'wargames': ['WarGames_count','WarGames_Generic_Count'],
+  'casket': ['casket_rules'],
+  'ambulance': ['ambulance_rules'],
+  'dumpster': ['Dumpster_Rules'],
+  'underground': ['Underground_Rules'],
+  'ladder': ['Ladder_Minigame'],
+  'last man standing': ['lastmanstanding_minigame'],
+  'i quit': ['Quit_Match_Minigame'],
+  'steel cage': ['cage_escape_meter','cage_elimination_meter'],
+  '3 stages of hell': ['UI_3SoH_InBetweenMatchReport']
+};
+/* Minigame / meter layouts the engine's HUD can toggle today. */
+var TOGGLEABLE = {
+  stamina_meter: { cls:'hud-2k26-stamina', on:true },
+  ReversalPrompt_Large: { cls:'hud-2k26-reversal-large', on:false },
+  FX_Blood: { cls:'hud-2k26-fx-blood', on:true },
+  FX_Danger: { cls:'hud-2k26-fx-danger', on:true },
+  kick_out_meter: { cls:'hud-2k26-kickout', on:true },
+  submission_meters: { cls:'hud-2k26-submission', on:true },
+  bottom_icon_hud: { cls:'hud-2k26-bottom-icons', on:true },
+  overhead_stacks: { cls:'hud-2k26-overhead', on:false }
+};
+
+function baseLayout(fighters, managers){
+  var n = fighters || 2;
+  var m = managers ? '_managers' : '';
+  var map = { 2:'2K18_1on1', 3:'2K18_3threat', 4:'2K18_4way', 5:'2K18_5man', 6:'2K18_6man', 7:'2K18_7man', 8:'2K18_8man' };
+  return (map[n] || '2K18_1on1') + m;
+}
+function layoutFor(setup){
+  setup = setup || {};
+  var fighters = setup.fighters || 2;
+  var managers = !!setup.managers;
+  var type = String(setup.matchType || 'standard').toLowerCase();
+  var base = baseLayout(fighters, managers);
+  var overlays = [];
+  Object.keys(MATCH_OVERLAYS).forEach(function(k){
+    if(type.indexOf(k) !== -1) overlays = overlays.concat(MATCH_OVERLAYS[k]);
+  });
+  return { base: base, overlays: overlays, fighters: fighters, managers: managers, matchType: setup.matchType || 'standard' };
+}
+var current = null;
+function hudRoot(){
+  return document.getElementById('hud') || document.querySelector('[data-hud]') || null;
+}
+function applyLayout(name){
+  var root = hudRoot();
+  current = name;
+  try{ window.localStorage.setItem(LS_STORE + ':current', name); }catch(e){}
+  if(!root) return false;
+  try{
+    root.setAttribute('data-2k26-layout', name);
+    root.classList.forEach(function(c){ if(c.indexOf('hud-2k26-layout-') === 0) root.classList.remove(c); });
+    root.classList.add('hud-2k26-layout-' + name.replace(/[^A-Za-z0-9_-]/g, '_'));
+    return true;
+  }catch(e){ return false; }
+}
+function applySetup(setup){
+  var sel = layoutFor(setup);
+  applyLayout(sel.base);
+  return sel;
+}
+function setToggle(name, on){
+  var t = TOGGLEABLE[name];
+  if(!t) return false;
+  t.on = !!on;
+  var root = hudRoot();
+  if(root){
+    try{ root.classList.toggle(t.cls, t.on); }catch(e){}
+  }
+  try{ window.localStorage.setItem(LS_STORE + ':toggle:' + name, t.on ? '1' : '0'); }catch(e){}
+  return true;
+}
+function loadToggles(){
+  Object.keys(TOGGLEABLE).forEach(function(name){
+    try{
+      var v = window.localStorage.getItem(LS_STORE + ':toggle:' + name);
+      if(v !== null) TOGGLEABLE[name].on = (v === '1');
+    }catch(e){}
+    setToggle(name, TOGGLEABLE[name].on);
+  });
+}
+setTimeout(loadToggles, 300);
+
+/* ---- panel ---- */
+var PANEL_ID = 'k26-huds';
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function groupRows(list, title){
+  return '<div style="margin:14px 0;"><div style="font-size:13px;font-weight:900;letter-spacing:.18em;text-transform:uppercase;color:#e31837;margin-bottom:4px;">' + esc(title) + ' (' + list.length + ')</div>' +
+    '<div style="background:#16161f;border:1px solid rgba(255,255,255,.08);border-radius:6px;padding:8px 12px;">' +
+    list.map(function(n){
+      return '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.05);">' +
+        '<span style="font-size:12px;">' + esc(n) + '</span>' +
+        '<button type="button" data-layout="' + esc(n) + '" style="background:#0d0d14;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:5px;padding:4px 10px;font-size:11px;font-weight:900;cursor:pointer;">APPLY</button></div>';
+    }).join('') + '</div></div>';
+}
+function openPanel(){
+  if(!enabled) return null;
+  var el = document.getElementById(PANEL_ID);
+  if(!el){
+    el = document.createElement('div');
+    el.id = PANEL_ID;
+    el.style.cssText = 'display:none;position:fixed;inset:0;z-index:100001;background:linear-gradient(180deg,#14141f 0%,#0a0a0f 55%,#050508 100%);color:#f5f5f7;font-family:system-ui,sans-serif;overflow-y:auto;padding:28px 20px 40px;box-sizing:border-box;';
+    document.body.appendChild(el);
+  }
+  var matchLayouts = INGAME.filter(function(n){ return /^\dK18_\d/.test(n) && !/WWE_LIVE|benchmark|break_out|chamber|count|ironman|radial|ropebreak|royalrumble|rumble|run_in|show_tag/.test(n); });
+  var special = INGAME.filter(function(n){ return /WWE_LIVE|benchmark|break_out|chamber|count|ironman|radial|ropebreak|royalrumble|rumble|run_in|show_tag|Gauntlet|MITB|Quit|Super_Finisher|WarGames|inferno|referee/.test(n); });
+  var dpad = INGAME.filter(function(n){ return /Dpad|Entrance_Dpad|SpectatorHelp/.test(n); });
+  var toggles = Object.keys(TOGGLEABLE).map(function(name){
+    var t = TOGGLEABLE[name];
+    return '<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.06);">' +
+      '<span style="font-size:13px;">' + esc(name) + '</span>' +
+      '<input type="checkbox" data-toggle="' + esc(name) + '" ' + (t.on ? 'checked' : '') + ' style="width:22px;height:22px;accent-color:#e31837;cursor:pointer;"></div>';
+  }).join('');
+  el.innerHTML = '<div style="max-width:640px;margin:0 auto;">' +
+    '<div style="font-size:11px;font-weight:900;letter-spacing:.22em;text-transform:uppercase;color:#9a9aa8;"><span style="color:#e31837;">Bannon</span> &nbsp;HUDs</div>' +
+    '<h1 style="font-size:26px;font-weight:900;text-transform:uppercase;letter-spacing:.04em;margin:6px 0 4px;">HUD Variants</h1>' +
+    '<p style="font-size:12px;color:#9a9aa8;margin-bottom:12px;">All ' + (INGAME.length + HUD2K22.length) + ' 2K26 HUD layouts, registered. ' +
+    'Apply sets the layout on the live HUD root (#hud) so the next match draws it; the switcher picks the right one from the match setup automatically. ' +
+    'Per-layout pixel positions are pending the .jsfb decode \u2014 the brick picks layouts and wires toggles, it does not fake positions.</p>' +
+    '<div style="background:#16161f;border:1px solid rgba(255,255,255,.08);border-radius:6px;padding:12px;margin:14px 0;">' +
+    '<div style="font-size:13px;font-weight:900;letter-spacing:.18em;text-transform:uppercase;color:#e31837;margin-bottom:8px;">Current layout</div>' +
+    '<div style="font-size:14px;">' + esc(current || 'default') + '</div>' +
+    '<div style="font-size:12px;color:#9a9aa8;margin-top:4px;">Auto-pick for a 1v1: ' + esc(layoutFor({fighters:2}).base) + ' \u00b7 for a Royal Rumble: ' + esc(layoutFor({fighters:8, matchType:'royal rumble'}).base) + ' + ' + layoutFor({fighters:8, matchType:'royal rumble'}).overlays.join(', ') + '</div></div>' +
+    '<div style="margin:14px 0;"><div style="font-size:13px;font-weight:900;letter-spacing:.18em;text-transform:uppercase;color:#e31837;margin-bottom:4px;">HUD toggles (live)</div>' +
+    '<div style="background:#16161f;border:1px solid rgba(255,255,255,.08);border-radius:6px;padding:8px 12px;">' + toggles + '</div></div>' +
+    groupRows(matchLayouts, 'Match layouts') +
+    groupRows(special, 'Special + match-type overlays') +
+    groupRows(dpad, 'Entrance + spectator') +
+    groupRows(HUD2K22, '2K22 HUD layouts') +
+    '<button id="k26hud-close" type="button" style="margin-top:8px;background:linear-gradient(90deg,#c8102e,#e31837 45%,#b3122c);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:11px 22px;font-size:13px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;">Back</button></div>';
+  el.querySelector('#k26hud-close').addEventListener('click', function(){ el.style.display = 'none'; });
+  el.querySelectorAll('[data-layout]').forEach(function(b){
+    b.addEventListener('click', function(){ applyLayout(b.getAttribute('data-layout')); openPanel(); });
+  });
+  el.querySelectorAll('[data-toggle]').forEach(function(input){
+    input.addEventListener('change', function(){ setToggle(input.getAttribute('data-toggle'), input.checked); });
+  });
+  el.style.display = 'block';
+  return el;
+}
+function closePanel(){
+  var el = document.getElementById(PANEL_ID);
+  if(el) el.style.display = 'none';
+}
+
+window.BANNON_2K26_HUDS = {
+  openPanel: openPanel, close: closePanel,
+  layouts: function(){ return { ingame: INGAME.slice(), hud2k22: HUD2K22.slice(), total: INGAME.length + HUD2K22.length }; },
+  layoutFor: layoutFor, applyLayout: applyLayout, applySetup: applySetup,
+  setToggle: setToggle, current: function(){ return current; },
+  isEnabled: function(){ return enabled; },
+  setEnabled: function(v){ enabled = !!v; try{ window.localStorage.setItem(LS_STORE, enabled ? '1' : '0'); }catch(e){} if(!enabled) closePanel(); return enabled; },
+  status: function(){
+    return {
+      enabled: enabled, version: '1.0.0', ingame: INGAME.length, hud2k22: HUD2K22.length,
+      total: INGAME.length + HUD2K22.length, current: current,
+      hasHudRoot: !!hudRoot(), toggles: Object.keys(TOGGLEABLE).map(function(k){ return { name:k, on:TOGGLEABLE[k].on }; })
+    };
+  }
+};
+if(window.console && window.console.log) console.log('%c[BANNON] 2K26 HUDS 1.0.0 \u2014 ' + (INGAME.length + HUD2K22.length) + ' layouts \u00b7 BANNON_2K26_HUDS.openPanel()', 'color:#e31837;font-weight:bold;');
+})();
+</script>
+
+
+<script>
+document.querySelectorAll('[data-screen]').forEach(function(b){
+  b.addEventListener('click', function(){
+    var id = b.getAttribute('data-screen');
+    if (id === 'hub') window.BANNON_2K26_MODE_SCREENS.openHub();
+    else window.BANNON_2K26_MODE_SCREENS.openScreen(id);
+  });
+});
+document.getElementById('btn-settings').addEventListener('click', function(){ window.BANNON_2K26_SETTINGS.openPanel(); });
+document.getElementById('btn-huds').addEventListener('click', function(){ window.BANNON_2K26_HUDS.openPanel(); });
+var mo = new MutationObserver(function(){
+  var h = document.getElementById('hud');
+  document.getElementById('hud-layout').textContent = h.getAttribute('data-2k26-layout') || 'default';
+});
+mo.observe(document.getElementById('hud'), { attributes:true });
+document.getElementById('status').textContent =
+  'renames: ' + JSON.stringify(window.BANNON_2K26_RENAMES.status()) + '\n' +
+  'screens: ' + JSON.stringify(window.BANNON_2K26_MODE_SCREENS.status()) + '\n' +
+  'settings: ' + JSON.stringify(window.BANNON_2K26_SETTINGS.status()) + '\n' +
+  'huds: ' + JSON.stringify(window.BANNON_2K26_HUDS.status());
+</script>
+</body>
+</html>
