@@ -1,0 +1,442 @@
+// Copyright BANNON.
+#include "BannonCombatResolver.h"
+#include "BannonFighter.h"
+#include "BannonShotCaller.h"
+#include "BannonFlowScorer.h"
+#include "BannonCrowd.h"
+#include "BannonCrowdCoupling.h"
+#include "BannonCornerTrappedStateMachine.h"
+#include "BannonArena.h"
+#include "BannonLaws.h"
+#include "BannonBridge.h"
+#include "BannonCombatTiming.h"
+#include "BannonShotCallerAbility.h"
+#include "AbilitySystemComponent.h"
+#include "GameplayTagContainer.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+
+THIRD_PARTY_INCLUDES_START
+#include "bannon_crowd.h"
+#include "bannon_turnbuckle.h"
+THIRD_PARTY_INCLUDES_END
+
+UBannonCombatResolver::UBannonCombatResolver()
+{
+	PrimaryComponentTick.bCanEverTick = true;   // the per-frame crowd feed (FeedAction)
+}
+
+void UBannonCombatResolver::BeginPlay()
+{
+	Super::BeginPlay();
+	// The match manager sets these directly in its constructor; the auto-find below
+	// is the fallback for a resolver placed by Blueprint (same pattern as the crowd
+	// coupling's crowd scan and the turnbuckle's arena scan).
+	if (!ShotCaller && GetOwner())
+	{
+		ShotCaller = GetOwner()->FindComponentByClass<UBannonShotCaller>();
+	}
+	if (!AbilitySystem && GetOwner())
+	{
+		AbilitySystem = GetOwner()->FindComponentByClass<UAbilitySystemComponent>();
+	}
+	if (!Crowd)
+	{
+		for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+		{
+			Crowd = It->FindComponentByClass<UBannonCrowd>();
+			if (Crowd)
+			{
+				break;
+			}
+		}
+	}
+	if (!Arena)
+	{
+		for (TActorIterator<ABannonArena> It(GetWorld()); It; ++It)
+		{
+			Arena = *It;
+			break;
+		}
+	}
+}
+
+void UBannonCombatResolver::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	// The crowd's investment feed: sustained action builds the crowd even with no
+	// single highlight, and a long nothing bleeds it. Call it EVERY tick — a zero-
+	// energy frame is what advances the quiet timer. Nothing in C++ called
+	// FeedAction before this; without it the crowd sat at its defaults forever.
+	if (Crowd)
+	{
+		Crowd->FeedAction(DeltaTime, FrameImpactEnergy);
+	}
+	FrameImpactEnergy = 0.0f;
+}
+
+float UBannonCombatResolver::ScaleDamageByCrowd(ABannonFighter* Attacker, float Damage) const
+{
+	float Mult = 1.0f;
+	// The consumer the coupling header named: strike resolution reads the attacker's
+	// coupling component and scales the strike's raw force. (0.95x dead room .. 1.10x hot.)
+	if (Attacker)
+	{
+		if (const UBannonCrowdCoupling* Coupling = Attacker->FindComponentByClass<UBannonCrowdCoupling>())
+		{
+			Mult *= Coupling->GetOutgoingDamageMult();
+		}
+	}
+	// The GAS spot-bonus window: while the Shot Caller ability's tag is up (10 s after
+	// a completed spot), hits land harder. The 1.10 ceiling is the hot-room crowd
+	// multiplier from the same law — one number, two directions (pinned by
+	// test_w5_wiring; the crowd law is the single home of it).
+	if (AbilitySystem && AbilitySystem->HasMatchingGameplayTag(UBannonShotCallerAbility::GetSpotBonusTag()))
+	{
+		Mult *= 1.10f;
+	}
+	return Damage * Mult;
+}
+
+float UBannonCombatResolver::ImpactMultForDamage(float Damage)
+{
+	return FMath::Clamp(Damage / 6.0f, 0.5f, 3.0f);   // damage 6 = the reference hit = 1.0
+}
+
+float UBannonCombatResolver::ImpactMultForVelocity(float VelCmPerSec)
+{
+	const float MaxVelCmPerSec = bannon::MAX_BODY_VEL * BannonBridge::UE_M;   // 3.8 m/s -> 380 cm/s
+	return FMath::Clamp(VelCmPerSec / MaxVelCmPerSec, 0.5f, 2.0f);
+}
+
+void UBannonCombatResolver::SpendStamina(ABannonFighter* Fighter, float Cost)
+{
+	if (Fighter)
+	{
+		Fighter->Stamina = FMath::Max(0.0f, Fighter->Stamina - Cost);
+	}
+}
+
+void UBannonCombatResolver::FeedTwoMeterForMove(ABannonFighter* Attacker, const FBannonMoveRow& Move)
+{
+	if (!Attacker)
+	{
+		return;
+	}
+	if (UBannonTwoMeterComponent* Meters = Attacker->FindComponentByClass<UBannonTwoMeterComponent>())
+	{
+		Meters->AddMomentumForMove(Move);
+	}
+}
+
+void UBannonCombatResolver::FeedTwoMeterTaunt(ABannonFighter* Attacker)
+{
+	if (!Attacker)
+	{
+		return;
+	}
+	if (UBannonTwoMeterComponent* Meters = Attacker->FindComponentByClass<UBannonTwoMeterComponent>())
+	{
+		Meters->AddTauntMomentum();
+	}
+}
+
+void UBannonCombatResolver::FeedTwoMeterReversal(ABannonFighter* Attacker, EBannonReversalQuality Quality)
+{
+	if (!Attacker)
+	{
+		return;
+	}
+	if (UBannonTwoMeterComponent* Meters = Attacker->FindComponentByClass<UBannonTwoMeterComponent>())
+	{
+		Meters->NoteReversalSuccess(Quality);
+	}
+}
+
+float UBannonCombatResolver::ApplyScaledDamage(ABannonFighter* Attacker, ABannonFighter* Victim, float Damage)
+{
+	const float FinalDamage = ScaleDamageByCrowd(Attacker, Damage);
+	// ApplyImpact is the damage choke point: it also drives the kinetic ragdoll blend
+	// (ImpactBlendFromKinetic), so the resolver never touches the ragdoll directly.
+	Victim->ApplyImpact(FinalDamage);
+	FrameImpactEnergy += FinalDamage;
+	return FinalDamage;
+}
+
+float UBannonCombatResolver::ResolveStrike(ABannonFighter* Attacker, ABannonFighter* Victim, const FBannonMoveRow& Move, float Damage, float ImpactVelCmPerSec)
+{
+	if (!Attacker || !Victim)
+	{
+		return 0.0f;
+	}
+	const float FinalDamage = ApplyScaledDamage(Attacker, Victim, Damage);
+	ReportMove(EBannonSpotStepKind::Strike, MoveIdForRow(Move), ZoneForPosition(Victim->GetActorLocation()), ImpactVelCmPerSec);
+	ReportFlowInput(Attacker, EBannonFlowKind::Strike, ImpactMultForDamage(Damage));
+	SpendStamina(Attacker, Move.StaminaCost);
+	FeedTwoMeterForMove(Attacker, Move);
+	return FinalDamage;
+}
+
+float UBannonCombatResolver::ResolveGrapple(ABannonFighter* Attacker, ABannonFighter* Victim, const FBannonMoveRow& Move, float Damage, float ImpactVelCmPerSec)
+{
+	if (!Attacker || !Victim)
+	{
+		return 0.0f;
+	}
+	const float FinalDamage = ApplyScaledDamage(Attacker, Victim, Damage);
+	ReportMove(EBannonSpotStepKind::Grapple, MoveIdForRow(Move), ZoneForPosition(Victim->GetActorLocation()), ImpactVelCmPerSec);
+	ReportFlowInput(Attacker, EBannonFlowKind::Grapple, ImpactMultForDamage(Damage));
+	SpendStamina(Attacker, Move.StaminaCost);
+	FeedTwoMeterForMove(Attacker, Move);
+	return FinalDamage;
+}
+
+float UBannonCombatResolver::ResolveWeaponHit(ABannonFighter* Attacker, ABannonFighter* Victim, const FBannonMoveRow& Move, float Damage, float ImpactVelCmPerSec)
+{
+	if (!Attacker || !Victim)
+	{
+		return 0.0f;
+	}
+	const float FinalDamage = ApplyScaledDamage(Attacker, Victim, Damage);
+	ReportMove(EBannonSpotStepKind::Weapon, MoveIdForRow(Move), ZoneForPosition(Victim->GetActorLocation()), ImpactVelCmPerSec);
+	ReportFlowInput(Attacker, EBannonFlowKind::Weapon, ImpactMultForDamage(Damage));
+	SpendStamina(Attacker, Move.StaminaCost);
+	FeedTwoMeterForMove(Attacker, Move);
+	if (Crowd)
+	{
+		Crowd->React(EBannonCrowdEvent::WeaponImpact, ImpactVelCmPerSec / BannonBridge::UE_M);
+	}
+	return FinalDamage;
+}
+
+float UBannonCombatResolver::ResolveDive(ABannonFighter* Attacker, ABannonFighter* Victim, const FBannonMoveRow& Move, float Damage, float ImpactVelCmPerSec, float DiveHeightCm)
+{
+	if (!Attacker || !Victim)
+	{
+		return 0.0f;
+	}
+	const float FinalDamage = ApplyScaledDamage(Attacker, Victim, Damage);
+	ReportMove(EBannonSpotStepKind::Dive, MoveIdForRow(Move), ZoneForPosition(Victim->GetActorLocation()), ImpactVelCmPerSec);
+	ReportFlowInput(Attacker, EBannonFlowKind::Dive, ImpactMultForDamage(Damage));
+	SpendStamina(Attacker, Move.StaminaCost);
+	FeedTwoMeterForMove(Attacker, Move);
+	if (Crowd)
+	{
+		// the crowd pops for the FALL as much as the strike: the reaction velocity is
+		// the faster of the strike speed and the free-fall speed from the dive height
+		const float FallVelMs = FMath::Sqrt(2.0f * 9.81f * FMath::Max(0.0f, DiveHeightCm) / BannonBridge::UE_M);
+		const float PopVelMs = FMath::Max(ImpactVelCmPerSec / BannonBridge::UE_M, FallVelMs);
+		Crowd->ReactAt(EBannonCrowdEvent::HighArcThrow, PopVelMs, Victim->GetActorLocation());
+	}
+	return FinalDamage;
+}
+
+void UBannonCombatResolver::ResolveTaunt(ABannonFighter* Fighter, const FBannonMoveRow& Move)
+{
+	if (!Fighter)
+	{
+		return;
+	}
+	// A taunt has no damage, so its Flow weight is a plain 1.0 — the Flow law pays the
+	// taunt base (15) plus crowd heat on the link, which is the point of a taunt.
+	ReportFlowInput(Fighter, EBannonFlowKind::Taunt, 1.0f);
+	ReportMove(EBannonSpotStepKind::Taunt, MoveIdForRow(Move), ZoneForPosition(Fighter->GetActorLocation()), 0.0f);
+	SpendStamina(Fighter, Move.StaminaCost);
+	FeedTwoMeterTaunt(Fighter);
+}
+
+void UBannonCombatResolver::ResolveReversal(ABannonFighter* Fighter, EBannonReversalQuality Quality)
+{
+	if (!Fighter)
+	{
+		return;
+	}
+	// No Shot Caller report: the spot vocabulary has no reversal kind. Flow pays the
+	// reversal base (20) with a Perfect bonus — timing the window's first part is the
+	// hardest thing to land, so it weighs more.
+	ReportFlowInput(Fighter, EBannonFlowKind::Reversal, Quality == EBannonReversalQuality::Perfect ? 1.5f : 1.0f);
+	FeedTwoMeterReversal(Fighter, Quality);
+}
+
+bool UBannonCombatResolver::ResolveRopeRun(ABannonFighter* Fighter, float ImpactVelCmPerSec, int32 MoveId)
+{
+	if (!Fighter)
+	{
+		return false;
+	}
+	// A rope run is AT the ropes by definition — the zone is Ropes, not wherever the
+	// fighter's feet happen to be mid-run. No Flow link: Flow has no rope-run kind.
+	ReportMove(EBannonSpotStepKind::RopeRun, MoveId, EBannonSpotZone::Ropes, ImpactVelCmPerSec);
+	return true;
+}
+
+bool UBannonCombatResolver::ResolveWhipIntoCorner(ABannonFighter* Attacker, ABannonFighter* Victim, int32 CornerIndex, float ImpactVelCmPerSec, int32 MoveId)
+{
+	if (!Attacker || !Victim || CornerIndex < 0 || CornerIndex >= bannon::CORNER_COUNT)
+	{
+		return false;
+	}
+	UBannonCornerTrappedStateMachine* Trap = Victim->FindComponentByClass<UBannonCornerTrappedStateMachine>();
+	if (!Trap)
+	{
+		return false;
+	}
+	Trap->TrapInCorner(CornerIndex, Attacker);
+	// The whip and the corner arrival are TWO steps of the corner-punishment spot
+	// (whip -> corner -> turnbuckle smash): report both, in order.
+	ReportMove(EBannonSpotStepKind::Whip, MoveId, ZoneForPosition(Attacker->GetActorLocation()), ImpactVelCmPerSec);
+	ReportMove(EBannonSpotStepKind::Corner, MoveId, EBannonSpotZone::Corner, ImpactVelCmPerSec);
+	ReportFlowInput(Attacker, EBannonFlowKind::Grapple, ImpactMultForVelocity(ImpactVelCmPerSec));
+	return true;
+}
+
+float UBannonCombatResolver::ResolveTurnbuckleSmash(ABannonFighter* Attacker, ABannonFighter* Victim, FVector BodyVelCmPerSec, float MassKg, int32 MoveId)
+{
+	if (!Attacker || !Victim)
+	{
+		return 0.0f;
+	}
+	UBannonCornerTrappedStateMachine* Trap = Victim->FindComponentByClass<UBannonCornerTrappedStateMachine>();
+	if (!Trap)
+	{
+		return 0.0f;
+	}
+	const float Damage = Trap->SmashTrappedVictim(BodyVelCmPerSec, MassKg);
+	if (Damage <= 0.0f)
+	{
+		return 0.0f;   // not trapped (or no turnbuckle) — no smash, no damage
+	}
+	// The damage used to be computed and returned to nobody. It goes through the same
+	// crowd-scaled ApplyImpact path as every other hit now.
+	const float FinalDamage = ApplyScaledDamage(Attacker, Victim, Damage);
+	ReportMove(EBannonSpotStepKind::Turnbuckle, MoveId, EBannonSpotZone::Corner, BodyVelCmPerSec.Size());
+	ReportFlowInput(Attacker, EBannonFlowKind::Grapple, ImpactMultForDamage(Damage));
+	return FinalDamage;
+}
+
+bool UBannonCombatResolver::ResolvePin(ABannonFighter* Attacker, ABannonFighter* Victim, float KickTime, float MassDelta, float& OutBurstVel, float& OutStruggleTime)
+{
+	OutBurstVel = 0.0f;
+	OutStruggleTime = 0.0f;
+	if (!Attacker || !Victim)
+	{
+		return false;
+	}
+	const float HpFrac = FMath::Clamp(Victim->HP / bannon::MAX_HP, 0.0f, 1.0f);
+	const float StamFrac = FMath::Clamp(Victim->Stamina / bannon::MAX_STAMINA, 0.0f, 1.0f);
+	float Md = MassDelta;
+	if (Md <= 0.0f)
+	{
+		Md = (Victim->StrikeMass > 0.0f) ? Attacker->StrikeMass / Victim->StrikeMass : 1.0f;
+	}
+	bool bKickedOut = false;
+	if (Crowd)
+	{
+		// The crowd is behind the pinned wrestler: the kickout reserve rides the room.
+		bKickedOut = UBannonLaws::PinKickoutWithCrowd(HpFrac, StamFrac, KickTime, Md,
+			Crowd->Excitement, Crowd->Investment, OutBurstVel, OutStruggleTime);
+	}
+	else
+	{
+		// No crowd (a test map with no match manager) — the bare law, no bonus.
+		bKickedOut = UBannonLaws::PinKickout(HpFrac, StamFrac, KickTime, Md, OutBurstVel, OutStruggleTime);
+	}
+	if (bKickedOut && KickTime >= 2.5f)
+	{
+		++NearFallCount;   // KoC2 factor 6: a 2.5+ kickout is a near-fall
+	}
+	ReportMove(EBannonSpotStepKind::Pin, -1, ZoneForPosition(Victim->GetActorLocation()), 0.0f);
+	if (Crowd)
+	{
+		// The pop rides the kickout burst — a 2.9 escape shakes the building, a 1-count
+		// shatter barely registers (burst velocity is 0 when the pin holds).
+		Crowd->React(EBannonCrowdEvent::DynamicPin, OutBurstVel);
+	}
+	return bKickedOut;
+}
+
+void UBannonCombatResolver::ReportMove(EBannonSpotStepKind Kind, int32 MoveId, EBannonSpotZone Zone, float ImpactVelCmPerSec)
+{
+	if (ShotCaller)
+	{
+		ShotCaller->ReportMove(Kind, MoveId, Zone, ImpactVelCmPerSec);
+	}
+}
+
+void UBannonCombatResolver::ReportFlowInput(ABannonFighter* Fighter, EBannonFlowKind Kind, float ImpactMult)
+{
+	if (!Fighter)
+	{
+		return;
+	}
+	if (UBannonFlowScorer* Scorer = Fighter->FindComponentByClass<UBannonFlowScorer>())
+	{
+		Scorer->ReportInput(Kind, ImpactMult);
+	}
+}
+
+EBannonSpotZone UBannonCombatResolver::ZoneForPosition(FVector WorldPos) const
+{
+	if (!Arena)
+	{
+		return EBannonSpotZone::Any;
+	}
+	const FVector Local = WorldPos - Arena->GetActorLocation();
+	const float Half = Arena->RingHalfExtent;
+	const float Z = Local.Z - Arena->DeckHeight;
+	// top rope: above the rope height, inside the ring footprint
+	if (Z > Arena->RopeHeight && FMath::Abs(Local.X) <= Half && FMath::Abs(Local.Y) <= Half)
+	{
+		return EBannonSpotZone::TopRope;
+	}
+	// corner: near a post (NearestPost returns -1 on an open stage)
+	float PostDist = 0.0f;
+	const int32 Post = Arena->NearestPost(WorldPos, PostDist);
+	if (Post >= 0 && PostDist < 150.0f)
+	{
+		return EBannonSpotZone::Corner;
+	}
+	// outside the ring: apron just past the ropes, the floor beyond that
+	if (Arena->IsOutsideRing(WorldPos))
+	{
+		const float Over = FMath::Max(FMath::Abs(Local.X) - Half, FMath::Abs(Local.Y) - Half);
+		return (Over < 150.0f) ? EBannonSpotZone::Apron : EBannonSpotZone::Outside;
+	}
+	// ropes: inside, but within 60 cm of the boundary
+	const float EdgeX = Half - FMath::Abs(Local.X);
+	const float EdgeY = Half - FMath::Abs(Local.Y);
+	if (FMath::Min(EdgeX, EdgeY) < 60.0f)
+	{
+		return EBannonSpotZone::Ropes;
+	}
+	return EBannonSpotZone::Center;
+}
+
+int32 UBannonCombatResolver::MoveIdForRow(const FBannonMoveRow& Move) const
+{
+	// AKI rows carry their game-exact animation id — a real move id today. 2K-library
+	// and Bannon-original rows have no int32 id (their identity is the FName MoveID),
+	// so -1: spots match those by kind/zone until the move-data lanes land row ids.
+	if (Move.SourceGame == EBannonMoveSource::AkiNoMercy ||
+		Move.SourceGame == EBannonMoveSource::AkiVPW2 ||
+		Move.SourceGame == EBannonMoveSource::AkiKingOfColosseum2)
+	{
+		return Move.AnimId;
+	}
+	return -1;
+}
+
+float UBannonCombatResolver::GetCrowdFavor() const
+{
+	if (!Crowd)
+	{
+		return 0.0f;
+	}
+	return bannon::crowdPerformanceMods(Crowd->Excitement, Crowd->Investment).crowdFavor;
+}
+
+void UBannonCombatResolver::ResetForMatch()
+{
+	NearFallCount = 0;
+	FrameImpactEnergy = 0.0f;
+}

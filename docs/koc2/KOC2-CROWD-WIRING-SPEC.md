@@ -79,6 +79,44 @@ wants both, as one system:
 (heat value, event feed, per-factor accumulators) before either lane
 writes implementation. This spec proposes the accumulator set in §5.
 
+### 3.1 The shared live value: `crowdFavor` (W5, 2026-11-19 — the FLAG is answered)
+
+The shared interface is agreed, and the live side is implemented. There are
+TWO things in this spec called "crowd favor" — do not confuse them:
+
+- **`crowdFavor` (0..1, live)** — the shared currency. It is the crowd's
+  live energy: the average of `UBannonCrowd`'s `Excitement` (the instant
+  pop) and `Investment` (the slow match-long arc). P8 spends it on in-match
+  performance (stamina regen, damage, kickouts); the KoC2 layer spends it
+  on career advancement (Audience Ranking, Survival Road rewards, Match
+  Maker targets). One crowd, two directions. **The KoC2 layer reads this
+  value — it does not invent a second crowd score.**
+- **`crowd_favor` (match option, §2 factor 7 / §4 / §5)** — the pre-match
+  crowd profile (skewed toward a fed or a fighting style). A static match
+  setting, not a live value. Where the two appear together, call this one
+  the **crowd-favor profile** to keep them apart.
+
+Concrete read path (all live in-repo, W5):
+
+```
+native:  bannon::crowdPerformanceMods(excitement, investment).crowdFavor
+           (native/include/bannon_crowd.h — the law; excitement/investment
+           are UBannonCrowd's Excitement/Investment, 0..1)
+per-fighter UE: UBannonCrowdCoupling::GetCrowdFavor()
+match-level UE: UBannonCombatResolver::GetCrowdFavor()
+           (same number, from the match manager's crowd — the read the
+           Audience Ranking function should use at match end)
+```
+
+The ranking function also gets its near-fall count live from the same
+component (`UBannonCombatResolver::GetNearFallCount()` — kickouts at 2.5+,
+factor 6), and the match's move record from the Shot Caller's log
+(`UBannonShotCaller::GetLogEntry`, §5's `unique_moves` / `move_counts` feed
+from the resolver's reports). The remaining §5 accumulators (parity trend,
+escalation curve, style hits/misses, heat curve samples) are still to be
+built — they ride on the same resolver event feed when they land, not on a
+second crowd system.
+
 ## 4. The crowd as a resource faucet (Powerball regain)
 
 KoC2's Powerball regain (§4 of the grappling spec) is a crowd mechanic:
@@ -120,7 +158,9 @@ crowd_state = {
   blood_drawn: bool, weapons_used: n,  # hardcore style fidelity
   taunts: [{time, heat_before, heat_after}],
   heroic_survivals: [{type, time}],  # powerball-regain triggers
-  crowd_favor: {fed | style | none},
+  crowd_favor: {fed | style | none},  # the MATCH OPTION (crowd-favor profile, §3.1)
+  crowd_favor_live: 0..1,  # the LIVE value — read via UBannonCombatResolver::GetCrowdFavor (W5)
+  near_fall_count: n,  # live from UBannonCombatResolver::GetNearFallCount (W5)
   popularity: {a: Low|Med|High, b: Low|Med|High}
 }
 audience_ranking = f(crowd_state)  # 0..100, formula TBD from ISO data

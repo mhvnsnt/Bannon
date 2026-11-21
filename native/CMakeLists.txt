@@ -113,3 +113,11 @@ add_test(NAME crowd_coupling COMMAND test_crowd_coupling)
 add_executable(test_ragdoll_blend tests/test_ragdoll_blend.cpp)
 target_link_libraries(test_ragdoll_blend bannon_core)
 add_test(NAME ragdoll_blend COMMAND test_ragdoll_blend)
+
+# W5 north-star wiring pins (verify-and-complete lane W5): the exact native
+# numbers the UE wiring relies on — the dodge/grab ragdoll-curve points, the
+# 1.10 crowd-damage ceiling the resolver + GAS spot bonus share, and ShotCaller
+# move-id matching (AKI AnimId vs -1 = any move of the kind).
+add_executable(test_w5_wiring tests/test_w5_wiring.cpp)
+target_link_libraries(test_w5_wiring bannon_core)
+add_test(NAME w5_wiring COMMAND test_w5_wiring)

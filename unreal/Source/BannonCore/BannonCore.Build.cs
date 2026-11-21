@@ -16,6 +16,11 @@ public class BannonCore : ModuleRules
 			"Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput",
 			"Chaos", "ChaosCore", "PhysicsCore", "UMG", "Slate", "SlateCore",
 			"Json", "JsonUtilities", "BannonEngine",
+			// W5: the Shot Caller GAS ability (BannonShotCallerAbility) is a real
+			// UGameplayAbility whose public header includes GAS types, so the
+			// GameplayAbilities dependency is public. The plugin itself was already
+			// enabled in Bannon.uproject; this is the module dep that was missing.
+			"GameplayAbilities", "GameplayTags", "GameplayTasks",
 			// native/include rule headers as a real UE module (see BannonRules.Build.cs)
 			"BannonRules"
 		});
@@ -25,9 +30,6 @@ public class BannonCore : ModuleRules
 			// Lane A: the grapple presentation layer (UBannonGrappleSceneComponent)
 			// drives two-actor scenes through ContextualAnimation; MotionWarping
 			// is what aligns the actors (ContextualAnimation requires it).
-			// GameplayAbilities is enabled in the .uproject but has NO module
-			// dependency here yet — no code references GAS types; the delegates
-			// in BannonCombatTiming.h are the seam (see docs/UE_INPUT_MAPPING_2K.md).
 			"ContextualAnimation", "MotionWarping"
 		});
 

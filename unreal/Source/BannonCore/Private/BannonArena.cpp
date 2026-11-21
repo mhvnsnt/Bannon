@@ -1,6 +1,7 @@
 // Copyright BANNON.
 #include "BannonArena.h"
 #include "BannonBridge.h"
+#include "BannonTurnbuckleDeformationPhysics.h"
 #include "Components/StaticMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
@@ -29,6 +30,10 @@ ABannonArena::ABannonArena()
 		Pad->SetupAttachment(Deck); Pads.Add(Pad);
 	}
 	Colors = FBannonRingColors::ForTheme(Theme);
+
+	// W5: the turnbuckle physics lives on the arena (its pads ARE this actor's pads).
+	Turnbuckle = CreateDefaultSubobject<UBannonTurnbuckleDeformationPhysics>(TEXT("Turnbuckle"));
+	Turnbuckle->Arena = this;
 }
 
 void ABannonArena::ApplyThemeColors()

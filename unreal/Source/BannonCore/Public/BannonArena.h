@@ -15,6 +15,7 @@ THIRD_PARTY_INCLUDES_END
 #include "BannonArena.generated.h"
 
 class UStaticMeshComponent;
+class UBannonTurnbuckleDeformationPhysics;
 
 // ring theme — mirrors the web engine's arenaIdx (0 fire / 1 cold / 2 void).
 UENUM(BlueprintType)
@@ -64,6 +65,13 @@ public:
 	UPROPERTY(VisibleAnywhere, Category="Bannon|Arena") UStaticMeshComponent* Mat  = nullptr;   // canvas w/ the BANNON center logo
 	UPROPERTY(VisibleAnywhere, Category="Bannon|Arena") TArray<UStaticMeshComponent*> Posts;     // 4 chrome corner posts
 	UPROPERTY(VisibleAnywhere, Category="Bannon|Arena") TArray<UStaticMeshComponent*> Pads;       // 12 accent turnbuckle pads
+
+	// The turnbuckle physics (W5): pads, deformation, exposed steel. Created here in C++
+	// (it was BlueprintSpawnableComponent-only with no C++ attachment); the corner-trap
+	// state machines find it on this actor. Arena is set to this in the constructor.
+	UPROPERTY(VisibleAnywhere, Category="Bannon|Arena") UBannonTurnbuckleDeformationPhysics* Turnbuckle = nullptr;
+
+	UBannonTurnbuckleDeformationPhysics* GetTurnbuckle() const { return Turnbuckle; }
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Arena") EBannonRingTheme Theme = EBannonRingTheme::Fire;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Arena") FBannonRingColors Colors;
 
