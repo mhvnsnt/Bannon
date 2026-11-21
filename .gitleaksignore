@@ -1,0 +1,10 @@
+# False positives — localStorage key names, not credentials.
+# 'bannon_championship_v1' is a plain human-readable namespaced key used via
+# localStorage.getItem/setItem (src/components/wwe2k/CommunityCreations.tsx,
+# ChampionshipCreator.tsx). Flagged by the generic-api-key rule at entropy 3.55
+# in commit 42363981 (2026-11-19, already public on GitHub since Nov 19).
+# Do NOT rename the keys — that would orphan players' saved championship data.
+# Fingerprints below suppress the findings in git-history scans; the
+# // gitleaks:allow comments on the two lines suppress them in working-tree scans.
+42363981d133231599199a18bcc6aad4bc20e37f:src/components/wwe2k/CommunityCreations.tsx:generic-api-key:79
+42363981d133231599199a18bcc6aad4bc20e37f:src/components/wwe2k/ChampionshipCreator.tsx:generic-api-key:39
