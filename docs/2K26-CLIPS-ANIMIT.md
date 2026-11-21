@@ -4,29 +4,32 @@
 *which file* plays each 2K26 move (the move→clip linkage) but had **zero**
 playable animation clips — no actual bone movement. This landing decodes
 real 2K26 clips into per-frame joint positions and rotations, verified
-against the game's own skeleton. **124 clips decoded, 52 landed** as the
-first verified sample set.
+against the game's own skeleton. **169 clips decoded, 97 landed** — the
+first batch (124 decoded, 52 landed: strikes, chokeslams, ground
+reversals, 1 entrance) plus the bf03 follow-up (45 decoded, 45 landed:
+powerbombs, suplexes, clotheslines, chop).
 
 ## Status
 
 | | Count |
 |---|---|
-| Clips decoded (all verified: exact bit consumption, finite samples) | 124 |
-| Clips landed in `assets/moves/2k26/clips-animit/` | 52 (36.7 MB) |
-| Motions covered by landed clips | 15 (strikes, chokeslams, ground reversals, 1 entrance) |
-| Motions decoded but not landed (kept in the lane workdir; re-decodable) | 72 clips across the same 15 motions |
+| Clips decoded (all verified: exact bit consumption, finite samples) | 169 |
+| Clips landed in `assets/moves/2k26/clips-animit/` | 97 (71.1 MB) |
+| Motions covered by landed clips | 26 (strikes, chokeslams, ground reversals, 1 entrance + powerbombs, suplexes, clotheslines, chop) |
+| Motions decoded but not landed (kept in the lane workdir; re-decodable) | 72 clips across the first batch's 15 motions (the bf03 batch landed everything it decoded) |
 
 **Families landed:** strikes (motions 40, 54, 130, 132, 133, 825),
-chokeslams (1294, 50378, 50552), ground reversals (23–27), entrance 8407
-(body clip).
+chokeslams (1294, 50378, 50552, 50199), ground reversals (23–27),
+entrance 8407 (body clip), powerbombs (50005, 50079, 11753), suplexes
+(4022, 11752, 15409), clotheslines (11704, 11706, 18152), chop (4662).
 
-**Families BLOCKED (not decoded):** powerbombs, suplexes, clotheslines.
-Their MotionArea files are not extracted yet, and extraction needs a
-`bakedfile03.cak` re-extract from `fg-01.bin` on the Oracle VM, which is
-disk-gated at 5.0 GB free — the VM was at 3.9 GB when this lane tried
-(2026-11-21). The pull script is ready to run the moment disk relief
-lands: `tools/2k26-clips-animit/pull-animit-bf03.sh`. See "What failed"
-below.
+**Families BLOCKED — RESOLVED 2026-11-21:** powerbombs, suplexes and
+clotheslines were blocked on a `bakedfile03.cak` re-extract (disk-gated
+at 5.0 GB free; the VM was at 3.9 GB when the first lane tried). After
+the VM disk recovery (39 MB → 20 GB free), `pull-animit-bf03.sh` ran
+clean: 7 files pulled, all 11 target motions found, 45 clips decoded
+and landed. The script's job is done; it stays in the repo as the
+record of how the pull was run. See "What failed" below.
 
 ## The decoder: AnimIT (isMrSUL/AnimIT, MIT)
 
@@ -141,6 +144,23 @@ Conventions (from AnimIT's porter + verified on the real files):
      lane workdir, not a showcase).
 6. **Catalog cross-check:** decoded frame/track counts match the
    clip-link catalog exactly (e.g. motion 24: 111 frames, 26 tracks).
+7. **bf03 follow-up (2026-11-21):** 7/7 source banks pass
+   `--clipbankcheck` (`ok:true`, `exactBitConsumption:true`, 1,877
+   entries); 45/45 selected clips finite; quaternion norms exactly
+   1.000000 across ALL samples of all 45 clips; 2,217/2,262 tracks
+   (98.0%) resolve to named joints on the 166-joint skeleton (the 45
+   unnamed are the same one prop/IK track per clip); frame/track
+   counts match the motion-ID verification exactly; rounding drift
+   worst |norm−1| = 8.8e-07.
+8. **FK check on Powerbomb 3** (motion 50005,
+   `3F0EEAFDFD146E5E`, 411 frames, 72/73 named tracks): all body
+   bones rigid except J_Root→J_Hips (95–107 cm — the hips' animated
+   vertical offset, same benign pattern as motion 24); root path
+   332.2 cm, max single-frame step 2.69 cm; root height 0.0–0.0 cm
+   (ground plane); hips 87–108 cm (standing attacker — this is the
+   attacker's clip of the pair); rendered poses read as a coherent
+   humanoid lifting (internal eyes-on check; render in the lane
+   workdir, not a showcase).
 
 **What is still owed:** posing a decoded clip on a real rigged Bannon
 body side by side with real source-game footage. That needs the
@@ -149,9 +169,9 @@ pipeline's job, not this lane's. Until that lands, these clips are
 *decoded and numerically verified*, not yet *seen moving in Bannon*.
 Do not present them to Mars as in-game proof until the retarget lands.
 
-## The landed set (52 clips)
+## The landed set (97 clips)
 
-Selection rules (in `tools/2k26-clips-animit/build_landing_set.py`):
+First batch selection rules (in `tools/2k26-clips-animit/build_landing_set.py`):
 
 - Motions with ≤ 6 clips: all variants landed.
 - Motion 40 (54 clips): 6 spread across the frame-count range.
@@ -174,7 +194,26 @@ Selection rules (in `tools/2k26-clips-animit/build_landing_set.py`):
 | 50552 | Chokeslam 4 | 2 | 389 | 73 |
 | 8407 | Entrance body (CaeAdvanced 1008407) | 1 | 1361 | 64 |
 
-`clips-manifest.json` is the index; `decode-report.json` lists all 124
+bf03 follow-up selection rule (in
+`tools/2k26-clips-animit/build_landing_set_bf03.py`): all 45 decoded
+clips landed — these are the headline easy-moves and the batch is small
+(no sampling).
+
+| Motion | Move | Clips landed | Frames | Tracks |
+|---|---|---|---|---|
+| 50005 | Powerbomb 3 | 2 | 411 | 73 |
+| 50079 | Powerbomb 9 | 10 | 93–465 | 73 |
+| 50199 | Chokeslam 1 | 2 | 381 | 26 |
+| 11753 | Powerbomb 16 | 4 | 491–530 | 26 |
+| 11752 | Suplex 11 | 4 | 491–501 | 26 |
+| 4022 | Suplex 8 | 2 | 601 | 73 |
+| 15409 | German Suplex 7 | 2 | 431 | 73 |
+| 11704 | Sliding Clothesline 1 | 5 | 189–276 | 64/73 |
+| 11706 | Kneeling Clothesline | 3 | 298–316 | 26/73 |
+| 18152 | Sliding Clothesline 2 | 10 | 213–311 | 26/73 |
+| 4662 | Reach - Chop | 1 | 138 | 73 |
+
+`clips-manifest.json` is the index; `decode-report.json` lists all 169
 decoded clips (landed or not) with their stats. The 72 decoded-but-
 unlanded clips live in the lane workdir and are re-decodable from the
 `.clips` sources at any time — nothing was lost by landing a subset.
@@ -217,6 +256,12 @@ merge order needs one rebase (see the PR body).
    50005, 50079, 50199, 11753, 11752, 4022, 15409, 11704, 11706,
    18152, 4662). Motion 2300 (2K26 Stomp) additionally needs bf01
    (its file is not in bf03) — a 4.32 GB re-extract, even tighter.
+   **RESOLVED 2026-11-21:** after the VM disk recovery (39 MB → 20 GB
+   free), the script ran clean in ~10 minutes (14:01–14:11 UTC): CAK
+   re-extracted, 7 files pulled (46.1 MB), sizes 7/7, all 11 target
+   motions found (45 records), CAK deleted afterwards (net disk cost
+   ~46 MB; VM ended at 19.27 GB free). Motion 2300 still needs bf01 —
+   still owed.
 4. **AnimIT's clip-naming scheme does NOT hold for 2K26 v1.06
    MotionArea clips.** Its porter assumes names like `15591a000`
    (attacker) / `15591b000` (receiver). A brute-force FNV check of
@@ -252,5 +297,9 @@ merge order needs one rebase (see the PR body).
 
 See `tools/2k26-clips-animit/README.md` (build, run, verify, extract).
 Lane workdir: `~/workspace/bannon-decrypted/clips-animit/` (decoder
-harness, raw full-precision decodes of all 124 clips, FK render,
-extraction scripts and logs).
+harness, raw full-precision decodes of all 169 clips, FK renders,
+extraction scripts and logs). The bf03 batch's sources live in
+`clips-bf03/` (7 `.clips` files, 46.1 MB), its decodes in
+`out/decoded-bf03-*/`, its bank checks in `out/checks-bf03/`, and its
+landing builder is `build_landing_set_bf03.py` (landed alongside
+`build_landing_set.py` under `tools/2k26-clips-animit/`).
