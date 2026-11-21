@@ -1,0 +1,27 @@
+W5 P5-P7/P9: native laws (light tubes, Create-A-Weapon, Create-A-Ring,
+dive tiers, rope tangle, pin fatigue, submission struggle)
+
+Header-only additions to the existing native headers — no new headers, no
+Rules TU changes:
+
+- bannon_weapon.h: lightTubeImpact (60 N shatter threshold, cut damage +
+  bleed) and the Create-A-Weapon builder (buildCustomWeapon): mass/length/
+  material/barbed specs with real tradeoffs — heavier hits harder AND swings
+  slower AND gasses faster; glass shatters, barbed bleeds.
+- bannon_arena.h: RingSide (normal/barbed/none/light-tube per side) +
+  RingLayer (mat/boards/wire netting) + ropeContact/ringLayerImpact; Arena
+  gains sides[4] + layer (defaults = the standard ring).
+- bannon_strike.h: diveTier + diveDamage — dive damage comes from the FALL
+  (sqrt(2gh)), deliberately NOT capped at MAX_BODY_VEL: a 20 ft balcony dive
+  falls at 10.9 m/s and must hit harder than a top-rope splash.
+- bannon_grapple.h: ropeTangles (slow or gassed flops in instead of
+  rebounding) + ropeEscapeStep (cornerEscapeStep shape, wrap depth as extra
+  distance).
+- bannon_referee.h: pinKickoutFatigued (every escaped pin eats up to 35% of
+  the next pin's reserve) + submissionStruggleState (the lift model's outcome
+  shape, mirrored for holds).
+
+New test_w5_p5p9 pins all of it (incl. the announce-table 250 N vs ring-table
+350 N thresholds through the existing tableImpact law).
+
+Verification: ctest 20/20 (19 on PR A + w5_p5p9). Zero deletions.
