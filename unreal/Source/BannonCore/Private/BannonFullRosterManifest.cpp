@@ -109,3 +109,25 @@ void UBannonFullRosterManifest::LoadBookCharacters(TArray<FBookCharacterProfile>
     OutRoster.Add({"", "Drake Vane", "The Legend Killer / Randy Orton Archetype", "Revolution", 0, 0, 0});
     OutRoster.Add({"", "The Algorithm", "Logan Paul Archetype", "Mainland", 0, 0, 0});
 }
+
+// Game-only characters — the Numbered group (also called On-Engine).
+// These four are NOT in the books, so they do NOT belong in LoadBookCharacters.
+// Unlike the old game-only group (Onyx's stable, off the engine), these four
+// DO run on the numerology engine: their numbers are real, worked out from
+// their real-life counterparts' real birth data (see
+// canon/godwithin/numbered_roster.md). The first field (in-fiction real name)
+// is left empty, matching how the manifest handles Vato, Hall Nighter, and
+// the other archetype characters — the real counterpart lives in the
+// archetype descriptor.
+//
+// This loader APPENDS to OutRoster (no Empty() call): call it after
+// LoadBookCharacters to get the full roster — book characters plus the four
+// Numbered game-only characters.
+void UBannonFullRosterManifest::LoadNumberedCharacters(TArray<FBookCharacterProfile>& OutRoster)
+{
+    // The Numbered (game-only, on the numerology engine — real numbers)
+    OutRoster.Add({"", "Perk Spangled", "The Olympian / Kurt Angle Archetype", "Numbered", 9, 5, 1});
+    OutRoster.Add({"", "Stone Core", "The Rebel / Stone Cold Archetype", "Numbered", 5, 7, 1});
+    OutRoster.Add({"", "O. Godd Damme", "The Whole Show / RVD Archetype", "Numbered", 2, 7, 9});
+    OutRoster.Add({"", "Wildebeest", "The Stampede / Rhino Archetype", "Numbered", 3, 22, 7});
+}

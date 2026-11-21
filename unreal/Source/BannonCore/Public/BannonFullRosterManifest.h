@@ -39,4 +39,9 @@ class BANNONCORE_API UBannonFullRosterManifest : public UObject
 public:
     UFUNCTION(BlueprintCallable, Category="Bannon|Roster")
     void LoadBookCharacters(UPARAM(ref) TArray<FBookCharacterProfile>& OutRoster);
+
+    // Game-only characters — the Numbered group (see the .cpp). Appends the
+    // four Numbered characters to OutRoster; call after LoadBookCharacters.
+    UFUNCTION(BlueprintCallable, Category="Bannon|Roster")
+    void LoadNumberedCharacters(UPARAM(ref) TArray<FBookCharacterProfile>& OutRoster);
 };
