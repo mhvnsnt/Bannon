@@ -56,14 +56,15 @@ CHANGED_CANON = ['CAIN_ELIAS', 'EDWIN_KENNEDY', 'JAGER', 'MASTER_SENSEI',
                  'STICK_UP']
 NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
              'KEVIN_NASH', 'THE_ROCK', 'CHRIS_JERICHO', 'SCOTT_STEINER',
-             'CACTUS_JACK', 'TITUS_ONEIL']  # wave 3a (2026-11-21): canon
-             # characters whose default is an imported model — same rule
-             # as wave 2 (CHAR_MODEL_DEFAULTS is the engine's only
-             # default path). STING is deliberately NOT here: all 7 of
-             # his attires are unrigged statics (the WTF .mdl files
-             # carry no skeleton), and a static default would freeze
-             # him in-ring — the THEORY precedent. He gets his row when
-             # the auto-rig follow-up rigs him. (Wave 2's keys
+             'CACTUS_JACK', 'TITUS_ONEIL',
+             'STING']  # wave 3a follow-up (2026-11-21): Sting was
+             # deliberately NOT here at wave-3a time — all 7 attires were
+             # unrigged statics (the WTF .mdl files carry no skeleton),
+             # and a static default would freeze him in-ring (the THEORY
+             # precedent). The auto-rig follow-up has now rigged all 7
+             # attires with the 175-joint 2K26 universal rig (Tier-2
+             # universal transfer, Cody Rhodes donor), so he gets his
+             # CHAR_MODEL_DEFAULTS row. (Wave 2's keys
              # SCOTT_HALL/BOOGEYMAN/RICOCHET live on PR #215's branch;
              # the merge-time union of the two lists is the end state.)
 
