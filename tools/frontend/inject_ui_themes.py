@@ -7,9 +7,10 @@ inject_2k26_ui.py / inject_frontend.py.
 
 WHAT IT DOES (in BANNON_v150.html AND BANNON_v150.src.html):
   BANNON_UI_THEMES brick (from tools/frontend/bricks/BANNON_UI_THEMES.js):
-  the swappable UI/HUD/menu theme registry — v2 ships 7 themes (2K26,
-  No Mercy, KoC2, Wrestling MPire 2008, Wrestling Encore, Hard Time,
-  Tekken 7), two independent slots (MENU theme + HUD theme, mix and match),
+  the swappable UI/HUD/menu theme registry — v2 ships 8 themes (2K26,
+  No Mercy, KoC2, Wrestling MPire 2008, Wrestling Empire, Wrestling Encore,
+  Hard Time, Tekken 7), two independent slots (MENU theme + HUD theme, mix
+  and match),
   the theme picker overlay (play-menu tile + pause-menu button),
   accessibility toggles (high contrast, large text, reduce motion),
   localStorage persistence, and the BANNON_UI_THEME message to the parent

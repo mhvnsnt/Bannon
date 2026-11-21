@@ -102,14 +102,34 @@ came from. Escape closes. Never openable during a live match.
    Blitz3D source (`godwithin-sources/.../wm2008ce/`). Comic text, gold
    glow; HUD = top meter grid (green health on red + yellow heat).
    Font Comic Book Normal substituted (game-bundled TTF not in hand).
-5. `wencore` — Wrestling Encore. FILE-verified from source
+5. `we` — Wrestling Empire (v1.8.0). SHIPPED as the v2.1 follow-up
+   (Mars ~19:18: both the new and the old Wrestling Empire). Palette
+   FILE-verified from the v1.8.0 decompile
+   (`godwithin-we-devilwithin/sources/we-decompile/`): `LIPNHOMGGHF.cs`
+   color constants (white `#FFFFFF`, yellow `#FFE61A` selected, orange
+   `#FF8040`, red `#FF4D4D`, light blue-grey `#CCD9E6`), `DLNHHGFNIIG.cs`
+   HUD meters (health green `(0,1,0)` → red when hurt, spirit amber
+   `(1,0.8,0)`, meters at the four corners), `AKFIIKOMPLL.cs` button
+   states (selected yellow, dimmed `#BFBFBF`). Menu: Earth-from-space
+   title (dark space, blue glow low — gradient evokes it, no image asset
+   in hand); metallic silver buttons with rope-orange borders, yellow
+   selected border (checked vs MDickie Google Play screenshots). HUD:
+   name + green health + amber spirit, top corners; lost health shows
+   red under the green fill (real WE shot 2). Bannon's round clock
+   stays top-centre (the real WE puts it bottom-centre; no theme
+   relocates it). Bannon's p2 bar is right-anchored, so it depletes
+   toward the centre — the same as the real WE's right-hand bar.
+   Logo: solid white — the engine's gradient-clip logo rule must be
+   neutralised or it renders black on the dark background.
+   Font Arial Black substituted (game font not in hand).
+6. `wencore` — Wrestling Encore. FILE-verified from source
    (`godwithin-sources/.../wencore/`), Encore dark scheme (`optMenu=1`).
    HUD has NO health bars — the real game has none.
-6. `hardtime` — Hard Time. FILE-verified from source
+7. `hardtime` — Hard Time. FILE-verified from source
    (`godwithin-sources/.../hardtime/`). Handwritten menu, terminal-green
    accent; HUD = status cluster (green health + yellow happiness).
    Font Kristen ITC substituted.
-7. `tekken7` — Tekken 7. Measured doc `T7-UI-LAYOUT.md` + 622 flash UI
+8. `tekken7` — Tekken 7. Measured doc `T7-UI-LAYOUT.md` + 622 flash UI
    textures + working CSS skin (`game/t7-skin.css`). Dark glass list;
    P1 red `#e0182a` / P2 blue `#1a8cff` HUD.
 

@@ -3,7 +3,9 @@
 **Brick:** `tools/frontend/bricks/BANNON_UI_THEMES.js`
 **Injector:** `tools/frontend/inject_ui_themes.py` (injects into both
 `BANNON_v150.html` and `BANNON_v150.src.html`, after the 2K26 UI brick)
-**Status:** v2 — 7 themes live (2026-11-20)
+**Status:** v2.1 — 8 themes live (2026-11-20; Wrestling Empire added as a
+follow-up per Mars's order ~19:18 — both the new and the old Wrestling
+Empire games)
 
 Mars's directive (2026-11-20 ~14:35): pull the menus, layouts, submenus, UIs,
 HUDs, settings and accessibility from all the commercial games + modding
@@ -47,6 +49,7 @@ game's own files or a measured extraction doc.
 | `nomercy` | WWF No Mercy (N64, 2000) | Real menubg texture (`assets/ui/themes/nomercy/menubg_main.png`, menubg_44B4 from the ROM) + PIL-sampled palette | Real No Mercy menu background | AKI spirit meter, thin metallic bar frames |
 | `koc2` | King of Colosseum II (PS2, 2004) | Palette PIL-sampled from real KoC2 English ISO screenshots | Deep blue `#004193`, orange selected glow `#FF8246` | Red/blue corner bars — PROVISIONAL (no in-match KoC2 HUD screenshot in hand) |
 | `wm2008` | Wrestling MPire 2008 (PC, 2008) | MDickie Blitz3D source, every color FILE-verified from code | Centred stack, comic text, gold glow | Top meter grid: green health on red + yellow heat |
+| `we` | Wrestling Empire (v1.8.0, 2021–2026) | WE v1.8.0 decompile — palette FILE-verified from `LIPNHOMGGHF.cs` color constants + `DLNHHGFNIIG.cs` HUD meters + `AKFIIKOMPLL.cs` button states; look checked vs MDickie Google Play screenshots | Earth-from-space title (dark space, blue glow low); metallic silver buttons, rope-orange borders, yellow selected border | Name + green health + amber spirit, top corners |
 | `wencore` | Wrestling Encore (PC, 2008) | MDickie Blitz3D source, FILE-verified (Encore dark scheme, `optMenu=1`) | Pale-yellow Verdana, dark-red outline | NO health bars by design (the real game has none) |
 | `hardtime` | Hard Time (PC, 2007) | MDickie Blitz3D source, FILE-verified | Sparse handwritten menu, terminal-green accent | Status cluster: green health + yellow happiness |
 | `tekken7` | Tekken 7 (2017) | Measured doc `T7-UI-LAYOUT.md` + 622 flash UI textures + working CSS skin | Dark glass list, soft blue core | P1 red `#e0182a` / P2 blue `#1a8cff` bars, no stamina bar |
@@ -54,7 +57,8 @@ game's own files or a measured extraction doc.
 **Font substitutions (honest, noted in the brick):** Comic Book Normal
 (WM2008) and Kristen ITC (Hard Time) are game-bundled TTFs not in hand —
 substituted with comic/handwritten system stacks. Verdana (WEncore) is a
-system font.
+system font. Wrestling Empire's game font is not in hand — substituted
+with Arial Black (the real font is a heavy bold sans).
 
 ## Presentation standard
 
@@ -86,8 +90,9 @@ pull list in priority order, browser queue): `docs/UI_PULL_INVENTORY.md`.
 
 Roadmap: v3 = VPW2, Def Jam FFNY, Tekken 5, TRAUMA (needs Tier 1 pulls:
 VPW2 re-extraction, FFNY `SCREENS/`+`FONTS/`, T5 ISO pull, TRAUMA Steam
-download). v4 = Wrestling Empire, Fire Pro, Casual Pro, Yakuza 0, WM XIX,
-2K19. v5 = TNA, Backyard Wrestling, SvR, WWE '13, DoR 1+2, Tekken 8 (full),
-Tekken 3, WM2000, Revenge, World Tour, UVPW, Neckbreaker. Mods wave = HD
-Menus (Def Jam), Tekken Reborn HUDs, Attitude Edition (2K26), WR3D Last Wish,
+download). v4 = Fire Pro, Casual Pro, Yakuza 0, WM XIX, 2K19. (Wrestling
+Empire shipped in v2.1, pulled forward from v4 per Mars's order.) v5 = TNA,
+Backyard Wrestling, SvR, WWE '13, DoR 1+2, Tekken 8 (full), Tekken 3,
+WM2000, Revenge, World Tour, UVPW, Neckbreaker. Mods wave = HD Menus (Def
+Jam), Tekken Reborn HUDs, Attitude Edition (2K26), WR3D Last Wish,
 PYRAMID_MODS packs.

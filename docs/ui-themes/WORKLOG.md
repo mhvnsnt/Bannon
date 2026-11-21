@@ -179,3 +179,85 @@ games), wire them into Bannon, SWAPPABLE — mix and match everything.
   PR body). Staged payload verified by SHA-256.
 - NOTE for landing: /assets/ui/ is NOT in the clone's sparse list — run
   `git sparse-checkout add /assets/ui/` before copying the asset in.
+
+## 2026-11-20 ~19:19–20:00 — v2.1 follow-up: Wrestling Empire theme (8th theme)
+
+Mars's order (~19:18, replying to the themes report): Wrestling Empire 2008
+is the OLD one — we need the NEW one too. BOTH the new and the old Wrestling
+Empire games. The WM2008 theme/layout STAY; the current Wrestling Empire
+(v1.8.0) is added as the 8th theme + 8th layout.
+
+- Grounding (all FILE-verified from the v1.8.0 decompile in
+  godwithin-we-devilwithin/sources/we-decompile/): LIPNHOMGGHF.cs color
+  constants (white #FFFFFF, yellow #FFE61A selected, orange #FF8040, red
+  #FF4D4D, light blue-grey #CCD9E6), DLNHHGFNIIG.cs HUD meters (health green
+  (0,1,0) shifting to red when hurt, spirit amber (1,0.8,0), meters at the
+  four corners — main two top-left/top-right at (200,670)/(1090,670)),
+  AKFIIKOMPLL.cs button states (selected yellow, dimmed #BFBFBF) + button
+  prefab structure (Background/Border/Sheen/Corners, Title + Value text).
+- Menu structure (LIPNHOMGGHF.cs screen 1): title 2×2 grid at ±200
+  (Play/Editor/Options/Achievements), Play submenu 2×2 (Wrestling Career/
+  Booking Career/Training/Exhibition), Options 2-column grid at ±200,
+  rows 110–130px, buttons scale 1.5.
+- Look checked vs MDickie's Google Play screenshots (9 shots, AppBrain):
+  metallic silver buttons with rope-orange borders, yellow selected border;
+  Earth-from-space title screen; in-match HUD = name + green health bar +
+  amber spirit bar at the top corners, clock bottom-centre; career screen
+  stat bars + calendar cards; editor = metallic tab bar + twin label/value
+  rows. Font Arial Black substituted (game font not in hand).
+- Theme entry `we` added to THEMES + THEME_ORDER (after wm2008); menu CSS
+  (Earth-from-space gradient, metallic silver buttons, rope-orange border,
+  yellow hover border, silver play-mode/hub tiles) + HUD CSS (green hp,
+  white italic names, amber spirit) in buildCss(). Injector docstring
+  updated (7→8 themes). docs/UI_THEMES.md + docs/ui-themes/DESIGN.md
+  updated (WE row/section; roadmap v4 no longer lists WE).
+- Verification: combined test build (new themes + new layouts bricks) run
+  in headless Chromium (Playwright, CDP screenshots). First run shot the
+  menu before the late bricks executed (stock look — discarded); the
+  capture waits for both bricks live before shooting. Evidence:
+  evidence/menu-we.png + hud-we.png + picker-we.png + sbs/sbs-we-menu.png
+  + sbs/sbs-we-hud.png (side-by-sides vs the real WE screenshots).
+- Landed as a follow-up commit on muse/ui-themes via the Git Data API
+  (land_followup.cjs pattern). No merges.
+
+### Verification (look-checks, all own-eyes)
+- Full-engine capture run 1 shot the menu before the late bricks executed
+  (stock look — discarded). Run 2 stalled at VM load 58 (probes timing
+  out) and was killed. A STANDALONE harness was built instead:
+  build_standalone.cjs takes the REAL engine menu/HUD DOM (byte-for-byte
+  from BANNON_v150.html) + the REAL engine <style> blocks + the REAL new
+  bricks — only the 3D engine JS is absent. Menu/picker/play shots from
+  it are faithful; the HUD shot is STAGED (bar widths set by hand, dark
+  backdrop instead of the ring) and is labeled STAGED wherever it lands.
+  A live-fight HUD capture in the full engine was re-attempted after the
+  VM restart (load ~8) — see below.
+- Look-check caught TWO real defects, both fixed before landing:
+  (1) The BANNON logo rendered BLACK on the dark space background — the
+  engine's .menu-logo is gradient text (background-clip:text +
+  transparent fill), so a plain color: does nothing. The WE rule now
+  neutralises the fill + clip (background:none, text-fill-color:#fff).
+  (2) The HUD's lost-health portion was dark grey; the real WE bar is
+  green remaining + RED lost (Google Play shot 2). The WE .bar-frame is
+  now a red gradient (same pattern as wm2008's #e10000 frame).
+  Also corrected: the HUD note claimed "clock bottom-centre" — Bannon's
+  round clock stays top-centre (no theme relocates it); the note now
+  says so. And Bannon's p2 bar IS right-anchored (depletes toward the
+  centre, like the real WE) — an early docs draft said otherwise and
+  was corrected after the red-frame shot proved it.
+- Final standalone probe (0 page errors): body data-ui-menu/hud/layout
+  all "we"; 8 themes + 8 layouts listed; button = silver gradient +
+  2px #b35c17 rope-orange border + dark text; menu bg = Earth-from-space
+  radial gradient; hp fill = green gradient; names white italic;
+  menu-btn-grid 2 cols (314px 314px); play-grid 2 cols.
+- Evidence: menu-we.png, picker-we.png, play-we.png, hud-we.png
+  (STAGED) + sbs/sbs-we-menu.png + sbs/sbs-we-hud.png (side-by-sides
+  vs the real WE Google Play screenshots, upscaled 512x288 -> 1280x720).
+- Live-fight HUD re-attempt (after the VM restart, load ~8): the
+  full-engine capture reached MENU at 402.8s, then the node process
+  died silently ~01:42-01:50 UTC with no error in the log (no FATAL,
+  no probe output — likely OOM-killed as other lanes restarted and
+  load climbed back to ~28). NOT retried a third time — two attempts
+  failed on VM saturation, and the staged HUD + computed-style probe
+  already prove the theme applies to the real HUD DOM. The live-fight
+  HUD shot is still owed as a small evidence follow-up when the VM
+  is quiet. The staged shot stays labeled STAGED until then.
