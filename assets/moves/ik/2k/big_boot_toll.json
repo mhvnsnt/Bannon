@@ -25,8 +25,8 @@
   "low_confidence"
  ],
  "source": "2k19",
- "coverage": "partial",
- "gap_reason": "Positioning unavailable: J_Hips Part B (root motion) is undecoded, and the 0DAECC2D Part A values are tiny (range about -13..+10, first=last=0) -- not a position trajectory. IK + reaction data present; positioning keyframes cannot be derived until root motion is decoded.",
+ "coverage": "full",
+ "gap_reason": null,
  "source_game_clips": {
   "motion": "42/A410",
   "motion_name": "Big Boot 3",
@@ -158,10 +158,10 @@
   ]
  },
  "ik": {
-  "method": "Lean 22-bone FK over the 2K19 YANM Part A rotation tracks (W4-validated math: R_anim = Rx(v2)@Ry(v0)@Rz(v1), 1 unit = 360/256 deg; joint local = R_rest @ R_anim; elbow -128 flags -> 0; leg byte2 +180 deg; keys unwrapped before sampling; 60 fps assumed). Skeleton: ch10002 YOBJ rest pose. No root motion (J_Hips Part B undecoded) -- figures animate in place, hips height constant, so falls are measured by spine inclination + head height relative to the hips, not by descent. Knee angles read ~straight (knee blocks undecoded).",
+  "method": "Lean 22-bone FK over the 2K19 YANM Part A rotation tracks (W4-validated math: R_anim = Rx(v2)@Ry(v0)@Rz(v1), 1 unit = 360/256 deg; joint local = R_rest @ R_anim; elbow -128 flags -> 0; leg byte2 +180 deg; keys unwrapped before sampling; 60 fps assumed). Skeleton: ch10002 YOBJ rest pose. Root motion decoded (J_Hips Part B; see positioning) -- the joint positions in this section remain root-relative (hips fixed at the rest offset), so falls are still measured here by spine inclination + head height relative to the hips; absolute hips height over time is in positioning. Knee angles read ~straight (knee blocks undecoded).",
   "coordinates": "Positions in cm, file coordinates: up = -Y, ground Y=0, origin under the root. Spine inclination 0 deg = upright, 90 deg = horizontal, 180 deg = inverted.",
   "limitations": [
-   "No root motion: figures animate in place; hips height is constant.",
+   "Joint positions are root-relative (hips fixed at the rest offset); the absolute hips trajectory is in positioning (root motion decoded).",
    "Knee angles read ~176 deg constant (knee blocks undecoded).",
    "Lying prone/supine is not decided (knee test dead in v1; toe test confounded by sell-rolls)."
   ],
@@ -2107,8 +2107,282 @@
   }
  },
  "positioning": {
-  "status": "unavailable",
-  "reason": "Attacker-receiver relative TRANSLATION over time is not recoverable from 2K19 clips: J_Hips Part B (root motion) is undecoded, and the 0DAECC2D Part A values are tiny (range about -13..+10, first=last=0) -- not a position trajectory. What exists: facing yaw per performer (and their difference at 0/25/50/75/100%), plus the raw param event tables (0006/0007/0008) whose first columns are frame-like and SHARED between the two performers (candidate sync/impact frames; semantics unverified, recorded raw only).",
+  "status": "decoded",
+  "reason": "Attacker-receiver relative translation over time, decoded from the J_Hips Part B root-motion tracks (yanm_root.py v1). Keyframes below give both performers' absolute hips positions and their relative translation at 0/25/50/75/100% plus the receiver fall-onset / max-inclination frames and the shared event frames.",
+  "method": "J_Hips Part B root motion, decoded 2026-11-19 (yanm_root.py v1): 8-byte big-endian records (i16 dx, dy, dz, u16 dt); dt sums to the clip frame count; value = root displacement over [frame, frame+dt), so position is the forward cumulative sum; scale = first trailing float of the J_Hips entry (cm/unit); absolute start = next three trailing floats. 0x5100 clips carry the track in the third pair. Max speeds are 5-frame smoothed: one record per clip sits at |value| 32766 (a single-frame spike; meaning open -- see saturated_records in decoder_validation). Validated on run/moonwalk/dance/suplex/spear (see lanes/jhips-root-motion/J_HIPS_ROOT_MOTION.md).",
+  "coordinate_frame": "Shared pair frame, cm, 60 fps. Origin at the receiver's start ground position (receiver starts at x~=0, z~=0). x = lateral, y = vertical (+down: standing ~=3-10, lying ~=90-95; hips height above the mat is about 96 - y cm, +/-10 cm), z = forward. Both performers' clips share the frame.",
+  "decoder_validation": {
+   "clips": {
+    "attacker": {
+     "variant": "part_b",
+     "starting_id": "0x4100",
+     "scale_cm_per_unit": 0.000257,
+     "n_records": 43,
+     "n_records_in_clip": 43,
+     "dt_sum": 98,
+     "frames": 98,
+     "dt_sum_equals_frame_count": true,
+     "truncated_take": false,
+     "saturated_records": [
+      {
+       "frame": 6,
+       "channel": "z",
+       "value": 32766
+      }
+     ]
+    },
+    "receiver": {
+     "variant": "part_b",
+     "starting_id": "0x4100",
+     "scale_cm_per_unit": 0.000227,
+     "n_records": 80,
+     "n_records_in_clip": 80,
+     "dt_sum": 98,
+     "frames": 98,
+     "dt_sum_equals_frame_count": true,
+     "truncated_take": false,
+     "saturated_records": [
+      {
+       "frame": 6,
+       "channel": "z",
+       "value": 32766
+      }
+     ]
+    }
+   },
+   "checks": [
+    "attacker: root dt-sum 98 == 98 frames",
+    "receiver: root dt-sum 98 == 98 frames",
+    "receiver starts at the pair origin (x=-0.9, z=-1.4)",
+    "end separation 264.2 cm; receiver end height 3.7 cm (lying)"
+   ]
+  },
+  "root_motion": {
+   "attacker": {
+    "start_cm": [
+     -16.4,
+     -12.0,
+     -106.8
+    ],
+    "end_cm": [
+     -103.3,
+     9.7,
+     40.4
+    ],
+    "frames": 98
+   },
+   "receiver": {
+    "start_cm": [
+     -0.9,
+     9.2,
+     -1.4
+    ],
+    "end_cm": [
+     38.4,
+     92.3,
+     247.4
+    ],
+    "frames": 98
+   }
+  },
+  "translation_keyframes": [
+   {
+    "frame": 0,
+    "t_s": 0.0,
+    "attacker_cm": [
+     -16.4,
+     -12.0,
+     -106.8
+    ],
+    "receiver_cm": [
+     -0.9,
+     9.2,
+     -1.4
+    ],
+    "relative_cm": [
+     15.5,
+     21.2,
+     105.4
+    ],
+    "horizontal_distance_cm": 106.6,
+    "distance_cm": 108.7
+   },
+   {
+    "frame": 3,
+    "t_s": 0.05,
+    "attacker_cm": [
+     -18.8,
+     -8.2,
+     -95.8
+    ],
+    "receiver_cm": [
+     -4.3,
+     8.7,
+     3.8
+    ],
+    "relative_cm": [
+     14.5,
+     16.9,
+     99.6
+    ],
+    "horizontal_distance_cm": 100.7,
+    "distance_cm": 102.1
+   },
+   {
+    "frame": 5,
+    "t_s": 0.08,
+    "attacker_cm": [
+     -20.4,
+     -5.3,
+     -88.2
+    ],
+    "receiver_cm": [
+     -8.1,
+     6.7,
+     12.8
+    ],
+    "relative_cm": [
+     12.3,
+     12.1,
+     101.0
+    ],
+    "horizontal_distance_cm": 101.8,
+    "distance_cm": 102.5
+   },
+   {
+    "frame": 24,
+    "t_s": 0.4,
+    "attacker_cm": [
+     -27.4,
+     11.9,
+     -22.1
+    ],
+    "receiver_cm": [
+     -30.2,
+     62.5,
+     104.4
+    ],
+    "relative_cm": [
+     -2.8,
+     50.6,
+     126.5
+    ],
+    "horizontal_distance_cm": 126.5,
+    "distance_cm": 136.3
+   },
+   {
+    "frame": 39,
+    "t_s": 0.65,
+    "attacker_cm": [
+     -58.6,
+     3.4,
+     15.7
+    ],
+    "receiver_cm": [
+     -33.4,
+     69.5,
+     126.8
+    ],
+    "relative_cm": [
+     25.2,
+     66.2,
+     111.1
+    ],
+    "horizontal_distance_cm": 113.9,
+    "distance_cm": 131.7
+   },
+   {
+    "frame": 48,
+    "t_s": 0.8,
+    "attacker_cm": [
+     -79.6,
+     -0.6,
+     30.2
+    ],
+    "receiver_cm": [
+     -15.2,
+     45.1,
+     151.4
+    ],
+    "relative_cm": [
+     64.4,
+     45.7,
+     121.2
+    ],
+    "horizontal_distance_cm": 137.3,
+    "distance_cm": 144.7
+   },
+   {
+    "frame": 73,
+    "t_s": 1.22,
+    "attacker_cm": [
+     -103.3,
+     9.7,
+     40.4
+    ],
+    "receiver_cm": [
+     29.6,
+     74.9,
+     222.6
+    ],
+    "relative_cm": [
+     132.9,
+     65.2,
+     182.3
+    ],
+    "horizontal_distance_cm": 225.6,
+    "distance_cm": 234.8
+   },
+   {
+    "frame": 97,
+    "t_s": 1.62,
+    "attacker_cm": [
+     -103.3,
+     9.7,
+     40.4
+    ],
+    "receiver_cm": [
+     38.4,
+     92.3,
+     247.4
+    ],
+    "relative_cm": [
+     141.7,
+     82.5,
+     207.1
+    ],
+    "horizontal_distance_cm": 250.9,
+    "distance_cm": 264.2
+   }
+  ],
+  "metrics": {
+   "common_frames": 98,
+   "attacker_frames": 98,
+   "receiver_frames": 98,
+   "initial_separation_cm": 108.7,
+   "initial_horizontal_separation_cm": 106.6,
+   "end_separation_cm": 264.2,
+   "end_horizontal_separation_cm": 250.9,
+   "min_separation_cm": 101.3,
+   "min_separation_frame": 4,
+   "max_separation_cm": 264.2,
+   "max_separation_frame": 95,
+   "attacker_path_length_cm": 196.2,
+   "receiver_path_length_cm": 382.9,
+   "attacker_net_displacement_cm": 172.3,
+   "receiver_net_displacement_cm": 265.3,
+   "attacker_max_speed_cm_s": 256.8,
+   "attacker_max_speed_frame": 8,
+   "receiver_max_speed_cm_s": 438.1,
+   "receiver_max_speed_frame": 7,
+   "attacker_end_height_cm": 86.3,
+   "receiver_end_height_cm": 3.7,
+   "attacker_max_height_cm": 108.0,
+   "attacker_max_height_frame": 0,
+   "receiver_max_height_cm": 95.4,
+   "receiver_apex_frame": 10,
+   "receiver_landing_frame": 28
+  },
   "facing_at_fractions": [
    {
     "fraction": 0.0,
@@ -2323,7 +2597,7 @@
   "sell_duration_frames": 93,
   "sell_duration_s": 1.55
  },
- "reaction_note": "Rotation-based sell metrics from the receiver clip: fall onset is the first frame with spine inclination >45 deg; end state is upright/bent/down by end inclination. No descent or bounce is measurable without root motion.",
+ "reaction_note": "Rotation-based sell metrics from the receiver clip: fall onset is the first frame with spine inclination >45 deg; end state is upright/bent/down by end inclination. Descent, apex height, and landing frame are in positioning (root motion decoded).",
  "mapping": {
   "method": "flavor_rename",
   "engine_key": "",
