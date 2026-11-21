@@ -1,0 +1,724 @@
+<!-- BANNON · 2K26 CREATION — the complete 2K26 creation system, plus the unlock:
+     EVERY model editable (2026-11-20, 2K26 bolt-in stream 5, creation PR).
+     APPEND-ONLY brick. The 2K26 CAS menu layout comes from the real
+     CAS_Screens.jsfb screen strings (332 strings, UI lane); the 54 part
+     categories come from the landed registry
+     (assets/creation/wwe2k26-caw-catalog.json); the 6 morph sliders Bannon
+     was missing (back, buttocks, armsUpper, armsLower, legsUpper, legsLower)
+     are ADDED here and write real DNA shape keys. THE UNLOCK: 2K26 locks its
+     in-game models down (no hairstyle, no face/body morph, no attire edits on
+     stock superstars) — in Bannon the editor opens on ANY model (stock,
+     community mod, or ours) via bindEditTarget + the sculpt editor + the GNM
+     Face Lab + the DNA system. See docs/2k26-boltin-creation/UNLOCK.md for
+     exactly what 2K26 locks that we unlock. Models are referenced by ID/path
+     only — NO model GLBs are wired in by this brick (the 119 flipped-UV GLBs
+     flagged by the render-fix lane, PR #198, stay out until re-converted).
+     Composes with BANNON_CREATION_SUITE / BANNON_CAW_FRONT / BANNON_GNM_FACE /
+     BANNON_DNA / PR #174's CREATION_EXT / PR #188's arena + show creators.
+     Menu-only panels. Kill switch: BANNON_2K26_CREATION.setEnabled(false)
+     (localStorage 'bannon_2k26_creation').
+     Full spec: assets/creation/wwe2k26-creation-unlock.json. Status: BANNON_2K26_CREATION.status(). -->
+<script>
+(function(){
+'use strict';
+var LS_STORE = 'bannon_2k26_creation';
+var enabled = true;
+try{ enabled = window.localStorage.getItem(LS_STORE) !== '0'; }catch(e){}
+
+/* ---- the 54 2K26 CAS categories (generated from the landed registry
+   assets/creation/wwe2k26-caw-catalog.json — c = category, s = Bannon
+   section, v = Bannon view, t = Bannon target. Part NAMES per category are
+   pending the jtable FlatBuffers decode (tools/caw2k26/decode_jtables.py) —
+   partCount is null in the registry until that run is approved and done. ---- */
+var CATEGORIES = [
+  { c:'ARM_ACCESSORY', s:'attire', v:'upper', t:'accessories' },
+  { c:'BELT', s:'attire', v:'accessories', t:'accessories' },
+  { c:'BOTTOMS', s:'attire', v:'lower', t:'clothing.lowerBody' },
+  { c:'BRASSIERE', s:'attire', v:'upper', t:'clothing.upperBody' },
+  { c:'CAP_HATS', s:'attire', v:'headwear', t:'clothing.headwear' },
+  { c:'COMBINATION', s:'attire', v:'upper', t:'clothing.upperBody+lowerBody' },
+  { c:'ELBOW_PADS', s:'attire', v:'upper', t:'accessories' },
+  { c:'GLASSES', s:'attire', v:'accessories', t:'accessories' },
+  { c:'HORN', s:'attire', v:'headwear', t:'clothing.headwear' },
+  { c:'JACKETS', s:'attire', v:'upper', t:'clothing.upperBody' },
+  { c:'KICKPADS', s:'attire', v:'lower', t:'clothing.footwear' },
+  { c:'KNEE_PADS', s:'attire', v:'lower', t:'accessories' },
+  { c:'MASK', s:'attire', v:'masks', t:'masks' },
+  { c:'MASK_DESIGN', s:'attire', v:'masks', t:'masks' },
+  { c:'OUTFITS', s:'attire', v:'upper', t:'clothing.upperBody' },
+  { c:'PIERCE', s:'attire', v:'accessories', t:'accessories' },
+  { c:'SHOES', s:'attire', v:'lower', t:'clothing.footwear' },
+  { c:'SOCKS', s:'attire', v:'lower', t:'clothing.footwear' },
+  { c:'TIGHTS', s:'attire', v:'lower', t:'clothing.lowerBody' },
+  { c:'TOPS', s:'attire', v:'upper', t:'clothing.upperBody' },
+  { c:'UNDERWEAR', s:'attire', v:'lower', t:'clothing.lowerBody' },
+  { c:'UNDERWEAR_DESIGN', s:'attire', v:'lower', t:'clothing.lowerBody' },
+  { c:'UPPER_ACCESSORY', s:'attire', v:'upper', t:'accessories' },
+  { c:'WRIST', s:'attire', v:'upper', t:'accessories' },
+  { c:'BODY_HAIR_ARM', s:'body', v:'body', t:'bodyDetail.hairArm' },
+  { c:'BODY_HAIR_BACK', s:'body', v:'body', t:'bodyDetail.hairBack' },
+  { c:'BODY_HAIR_FRONT', s:'body', v:'body', t:'bodyDetail.hairFront' },
+  { c:'BODY_HAIR_LEG', s:'body', v:'body', t:'bodyDetail.hairLeg' },
+  { c:'BODY_PAINT_ARM', s:'body', v:'body', t:'bodyArt.paintArm' },
+  { c:'BODY_PAINT_BACK', s:'body', v:'body', t:'bodyArt.paintBack' },
+  { c:'BODY_PAINT_FRONT', s:'body', v:'body', t:'bodyArt.paintFront' },
+  { c:'BODY_PAINT_LEG', s:'body', v:'body', t:'bodyArt.paintLeg' },
+  { c:'BODY_TYPE', s:'body', v:'body', t:'bodyTemplate' },
+  { c:'BODY_VEIN', s:'body', v:'body', t:'bodyDetail.veins' },
+  { c:'CASTextures', s:'body', v:'body', t:'torso.base' },
+  { c:'SkinColors', s:'body', v:'body', t:'torso.base' },
+  { c:'EYE', s:'face', v:'face', t:'face.eyes' },
+  { c:'EYEBROW', s:'face', v:'face', t:'face.eyebrows' },
+  { c:'EYELASHE', s:'face', v:'face', t:'face.eyelashes' },
+  { c:'FACE_PAINT', s:'face', v:'makeup', t:'face.paintLayers' },
+  { c:'GOATEE', s:'face', v:'hair', t:'hair.facialHair' },
+  { c:'HAIR', s:'face', v:'hair', t:'hair.style' },
+  { c:'HAIR_SHAVE_DESIGNS', s:'face', v:'hair', t:'hair.shaveDesign' },
+  { c:'HEADWRINKLE', s:'face', v:'face_details', t:'face.blemishes' },
+  { c:'HEAD_BLEMISHES', s:'face', v:'face_details', t:'face.blemishes' },
+  { c:'HEAD_OTHER', s:'face', v:'face', t:'face.headOther' },
+  { c:'HEAD_TYPE', s:'face', v:'face', t:'face.headShape' },
+  { c:'LIP', s:'face', v:'face', t:'face.lips' },
+  { c:'MAKE_UP', s:'face', v:'makeup', t:'face.makeupLayers' },
+  { c:'MARKS_SCARS', s:'face', v:'face_details', t:'face.scars' },
+  { c:'MUSTACHE', s:'face', v:'hair', t:'hair.facialHair' },
+  { c:'SCARS', s:'face', v:'face_details', t:'face.scars' },
+  { c:'SIDEBURNS', s:'face', v:'hair', t:'hair.facialHair' },
+  { c:'TEETH', s:'face', v:'face', t:'face.teeth' }
+];
+/* The 12 2K26 body-morph regions. Six already had Bannon sliders; six are
+   NEW in this brick (marked) — they write DNA shape keys on the bound
+   fighter (see setMorph). */
+var MORPH_REGIONS = [
+  { region:'Arms', key:'arms', isNew:false },
+  { region:'Arms_Lower', key:'armsLower', isNew:true },
+  { region:'Arms_Upper', key:'armsUpper', isNew:true },
+  { region:'Back', key:'back', isNew:true },
+  { region:'Buttocks', key:'buttocks', isNew:true },
+  { region:'Chest', key:'chest', isNew:false },
+  { region:'Legs', key:'legs', isNew:false },
+  { region:'Legs_Lower', key:'legsLower', isNew:true },
+  { region:'Legs_Upper', key:'legsUpper', isNew:true },
+  { region:'Neck', key:'neck', isNew:false },
+  { region:'Shoulders', key:'shoulders', isNew:false },
+  { region:'Stomach', key:'waist', isNew:false }
+];
+var NEW_SLIDERS = MORPH_REGIONS.filter(function(r){ return r.isNew; }).map(function(r){ return r.key; });
+/* The 2K26 CAS menu layout, from the real CAS_Screens.jsfb screen strings
+   (332 strings). Each entry is a CAS screen the hub offers, with the engine
+   system it routes to (null = the screen is listed with its pending reason). */
+var CAS_SCREENS = [
+  { id:'onboarding', name:'Onboarding', jsfb:'create_onboarding', route:'CAW front door (openCawFront)' },
+  { id:'persona', name:'Persona', jsfb:'persona_select', route:'CAW front door templates' },
+  { id:'body-template', name:'Body Template', jsfb:'create_body_template', route:'CAW front door templates' },
+  { id:'height-weight', name:'Height / Weight', jsfb:'create_body_height_weight', route:'DNA bone keys (height) + shape' },
+  { id:'body', name:'Body', jsfb:'body_customize', route:'Body morph sliders (this brick)' },
+  { id:'body-blocks', name:'Body Blocks', jsfb:'create_block_body_appendage / torso / head', route:'Body morph sliders (this brick)' },
+  { id:'face', name:'Face', jsfb:'face_outline / face_position / face_region', route:'GNM Face Lab (openGnmFace)' },
+  { id:'face-texture', name:'Face Texture', jsfb:'2K23_CASFaceTextureSelect', route:'GNM Face Lab' },
+  { id:'skin', name:'Skin Color', jsfb:'skin_color', route:'DNA spec palette (applyFighterSpec)' },
+  { id:'attire', name:'Attire Overview', jsfb:'attire_overview', route:'Attire slots (this brick)' },
+  { id:'color-parts', name:'Color Parts', jsfb:'color_parts', route:'DNA spec palette (applyFighterSpec)' },
+  { id:'parts-placement', name:'Parts Placement', jsfb:'parts_placement', route:'Attire slots (this brick)' },
+  { id:'images', name:'Custom Images', jsfb:'custom_images', route:null, pending:'image upload + 2,000-slot library is a follow-up (no image pipeline in the engine yet)' },
+  { id:'gimmick', name:'Gimmick', jsfb:'gimmick_select / gimmick_hub', route:'Universe persona (promoOf / allegiance)' },
+  { id:'paybacks', name:'Paybacks', jsfb:'create_paybacks', route:null, pending:'2K26 payback abilities have no Bannon equivalent yet' },
+  { id:'attributes', name:'Attributes', jsfb:'attributes', route:'RPG + AI DNA (BANNON_RPG / BANNON_AI_DNA)' },
+  { id:'personality', name:'Personality Traits', jsfb:'edit_personality_traits', route:'AI DNA profile (BANNON_AI_DNA)' },
+  { id:'abilities', name:'Abilities', jsfb:'edit_superstar_abilities', route:'Moveset editor (openMovesetLib)' },
+  { id:'skills', name:'Skills', jsfb:'edit_superstar_skills', route:'Moveset editor (openMovesetLib)' },
+  { id:'hit-points', name:'Hit Point Ratio', jsfb:'edit_superstar_hit_point_ratio', route:null, pending:'no hit-point-ratio system in Bannon yet' },
+  { id:'statistics', name:'Statistics', jsfb:'superstar_statistics', route:'Universe records (wins/losses/momentum)' },
+  { id:'personal-info', name:'Personal Info', jsfb:'superstar_personal_info / name_info', route:'DNA spec (name, hometown)' },
+  { id:'import', name:'Import CAW', jsfb:'import_create_superstar', route:'In-app import (assignCharModel) + DNA importJSON' },
+  { id:'paint', name:'Full Body Painting', jsfb:'FullBodyPaintingMenu', route:null, pending:'body-paint layers need the jtable part names first' }
+];
+/* The engine's hairstyle list (window.HAIRSTYLES) — 31 styles. Read live
+   when present; this list is the fallback. */
+var HAIR_FALLBACK = ['BALD','BUZZ','FADE','CREW','SHORT','CAESAR','FLATTOP','SLICKBACK','POMPADOUR','SPIKY','CURLY','AFRO','MOHAWK','TOPKNOT','MANBUN','PONYTAIL','CORNROWS','LONG','DREADS','HIGH_TOP','WAVES','TWISTS','BRAIDS','FROHAWK','TAPER','BOWL','SHAGGY','UNDERCUT','QUIFF','LOCS_HIGH','WIDOWS_PEAK'];
+/* What 2K26 locks down on its in-game (stock) models that Bannon unlocks.
+   Grounded in the community evidence in UNLOCK.md (Facebook thread,
+   PC trainer, patch notes). */
+var UNLOCKS = [
+  { what:'Hairstyle on a stock superstar', in2k26:'LOCKED — base-game superstar models cannot have hairstyles edited', inBannon:'UNLOCKED — applyHair + 31-style cycler on any bound model' },
+  { what:'Face morph on a stock superstar', in2k26:'LOCKED — face editing is CAW-only', inBannon:'UNLOCKED — GNM Face Lab opens on any charKey (38 axes)' },
+  { what:'Body morph on a stock superstar', in2k26:'LOCKED — height/weight/body locked (the PC trainer exists to bypass it)', inBannon:'UNLOCKED — DNA shape keys + 12 morph sliders incl. the 6 new ones' },
+  { what:'Attire parts on a stock superstar', in2k26:'LOCKED — stock attires are fixed sets', inBannon:'UNLOCKED — attire slots + part cyclers on any bound model' },
+  { what:'Facial hair on a stock superstar', in2k26:'LOCKED — goatee/mustache/sideburns are CAW-only categories', inBannon:'UNLOCKED — beard GLB parts + face morphs on any model (part names pending the jtable decode)' },
+  { what:'Gender / NPC / attribute edits', in2k26:'LOCKED — the trainer exists precisely because the game locks these', inBannon:'UNLOCKED — DNA base (male/female) + spec + AI DNA on any model' }
+];
+
+/* ---- helpers ---- */
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function toast(msg){
+  try{
+    if(window.BANNON_UI && typeof window.BANNON_UI.showToast==='function'){ window.BANNON_UI.showToast(msg); return; }
+    if(typeof window.announce==='function'){ window.announce(msg, ''); return; }
+  }catch(e){}
+}
+function rosterNames(){
+  try{ if(window.ROSTER_ALL) return window.ROSTER_ALL().map(function(c){ return c.name; }); }catch(e){}
+  try{
+    var u = window.BANNON_UNIVERSE && window.BANNON_UNIVERSE.get ? window.BANNON_UNIVERSE.get() : null;
+    if(u && u.fighters) return Object.keys(u.fighters);
+  }catch(e){}
+  return ['BANNON'];
+}
+function modelSources(name){
+  try{
+    var ms = window.BANNON_MODEL_SOURCES;
+    if(!ms || !ms.characters) return null;
+    var key = String(name||'').toUpperCase().replace(/[^A-Z0-9]+/g,'_');
+    for(var i=0;i<ms.characters.length;i++){
+      var ch = ms.characters[i];
+      if(ch.key === key || (ch.name && ch.name.toUpperCase() === String(name).toUpperCase())) return ch;
+    }
+  }catch(e){}
+  return null;
+}
+function hairStyles(){
+  try{ if(window.HAIR_LIST && window.HAIR_LIST.length) return window.HAIR_LIST.slice(); }catch(e){}
+  return HAIR_FALLBACK.slice();
+}
+function currentFighter(){
+  try{
+    if(typeof fighterFor === 'function'){ var f = fighterFor('p1'); if(f) return f; }
+  }catch(e){}
+  try{ if(typeof fighters !== 'undefined' && fighters && fighters[0]) return fighters[0]; }catch(e){}
+  return null;
+}
+function pendingNote(what){
+  return '<div style="font-size:11px;color:#c9a227;margin-top:6px;">Pending: ' + esc(what) + '</div>';
+}
+
+/* ---- the unlock core ---- */
+/* Bind ANY model for editing: stock roster, community mod, or ours. The
+   engine's bindEditTarget binds real identity + moveset + GLB; the fallback
+   (MATCH_SETUP + __cawEditTarget) is the pre-bind path the CAW front door
+   used before bindEditTarget existed. Returns the bound fighter or null. */
+function bindModel(name){
+  var f = null;
+  try{ if(window.bindEditTarget) f = window.bindEditTarget(name, null); }catch(e){}
+  if(!f){
+    try{
+      if(window.MATCH_SETUP) window.MATCH_SETUP.p1Name = name;
+      window.__cawEditTarget = name;
+      f = currentFighter();
+    }catch(e){}
+  }
+  return f;
+}
+/* Open the sculpt editor on the bound fighter (the CAW front door's own
+   startEditor path: #cawBtn click, else openModelLab). */
+function openSculptEditor(){
+  try{
+    var cb = document.getElementById('cawBtn');
+    if(cb){ cb.click(); return true; }
+  }catch(e){}
+  try{ if(typeof openModelLab === 'function'){ openModelLab(); return true; } }catch(e){}
+  return false;
+}
+/* THE UNLOCK: open the full editor on ANY model. Steps: bind the model,
+   open the sculpt editor (body + attire), and offer the Face Lab + hair
+   from the same screen. Returns a report of what opened. */
+function openEditor(name){
+  if(!name) return { ok:false, reason:'no name given' };
+  var f = bindModel(name);
+  var sculpt = openSculptEditor();
+  var face = false;
+  try{ if(window.openGnmFace){ /* Face Lab opens on demand from the panel, not forced here */ face = true; } }catch(e){}
+  var report = { ok:!!(f || sculpt), name:name, bound:!!f, sculptEditor:sculpt, faceLabAvailable:face };
+  try{ window.localStorage.setItem(LS_STORE + ':last-edit', name); }catch(e){}
+  return report;
+}
+/* Set a morph slider on the bound fighter. Writes a DNA shape key (the DNA
+   system stores arbitrary shape keys and persists them via BANNON_DNA.save),
+   restyles the live fighter, and applies the value to any GLB morph target
+   of the same name when the fighter's mesh exposes one. The 6 NEW sliders
+   (back, buttocks, armsUpper, armsLower, legsUpper, legsLower) work the
+   same way — the DNA system never had a fixed key list, so new keys just
+   work; the procedural body reads shape directly, and GLB morph-target
+   coverage depends on the model's own morph set (honest note in the UI). */
+function setMorph(key, value){
+  var f = currentFighter();
+  if(!f) return { ok:false, reason:'no fighter bound — open the editor on a model first' };
+  var v = Math.max(0, Math.min(2, Number(value)));
+  try{
+    f.shape = f.shape || {};
+    f.shape[key] = v;
+    if(window.restyleFighter) window.restyleFighter(f);
+    /* GLB path: push the value into a morph target of the same name if the
+       bound mesh has one (best-effort — most GLBs only carry a subset). */
+    try{
+      var mesh = f.mesh || f._mesh || (f.model && f.model.mesh);
+      if(mesh && mesh.morphTargetDictionary && mesh.morphTargetInfluences){
+        var d = mesh.morphTargetDictionary;
+        if(d[key] != null) mesh.morphTargetInfluences[d[key]] = v - 1;
+      }
+    }catch(e){}
+    return { ok:true, key:key, value:v, isNew:NEW_SLIDERS.indexOf(key) !== -1 };
+  }catch(e){ return { ok:false, reason:String(e && e.message || e) }; }
+}
+function getMorph(key){
+  var f = currentFighter();
+  if(!f || !f.shape) return 1;
+  return (f.shape[key] != null) ? +f.shape[key] : 1;
+}
+function setHair(style){
+  var f = currentFighter();
+  if(!f) return { ok:false, reason:'no fighter bound' };
+  try{
+    if(window.applyHair){ window.applyHair(f, style, (f.spec && f.spec.hair != null) ? f.spec.hair : undefined); }
+    f.spec = f.spec || {};
+    f.spec.hairStyle = style;
+    if(window.restyleFighter) window.restyleFighter(f);
+    return { ok:true, style:style };
+  }catch(e){ return { ok:false, reason:String(e && e.message || e) }; }
+}
+function saveDNA(name){
+  var f = currentFighter();
+  if(!f) return false;
+  try{
+    if(window.BANNON_DNA && window.BANNON_DNA.save) return window.BANNON_DNA.save(name || f.specName || 'CAW', f);
+  }catch(e){}
+  return false;
+}
+function categoriesFor(section){
+  return CATEGORIES.filter(function(c){ return c.s === section; });
+}
+function creationExt(){
+  try{ return window.BANNON_2K26_CREATION_EXT || null; }catch(e){ return null; }
+}
+
+/* ---- panel kit (K2-styled, matches the modes bricks) ---- */
+var PANEL_ID = 'k26-creation';
+var panelBody = null; /* closure-stored body host — no querySelector needed */
+function panelEl(){
+  var el = document.getElementById(PANEL_ID);
+  if(el) return el;
+  el = document.createElement('div');
+  el.id = PANEL_ID;
+  el.style.cssText = 'display:none;position:fixed;inset:0;z-index:100001;background:linear-gradient(180deg,#14141f 0%,#0a0a0f 55%,#050508 100%);color:#f5f5f7;font-family:system-ui,sans-serif;overflow-y:auto;padding:28px 20px 40px;box-sizing:border-box;';
+  var inner = document.createElement('div');
+  inner.style.cssText = 'max-width:640px;margin:0 auto;';
+  var body = document.createElement('div');
+  body.id = 'k26cr-body';
+  var back = document.createElement('button');
+  back.id = 'k26cr-back';
+  back.type = 'button';
+  back.textContent = 'Back';
+  back.style.cssText = 'margin-top:20px;background:linear-gradient(90deg,#c8102e,#e31837 45%,#b3122c);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:11px 22px;font-size:13px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;';
+  back.addEventListener('click', function(){ closePanel(); });
+  inner.appendChild(body);
+  inner.appendChild(back);
+  el.appendChild(inner);
+  document.body.appendChild(el);
+  panelBody = body;
+  return el;
+}
+function show(html, title){
+  if(!enabled) return null;
+  var el = panelEl();
+  panelBody.innerHTML =
+    '<div style="font-size:11px;font-weight:900;letter-spacing:.22em;text-transform:uppercase;color:#9a9aa8;"><span style="color:#e31837;">Bannon</span> &nbsp;Create-A-Wrestler</div>' +
+    '<h1 style="font-size:26px;font-weight:900;text-transform:uppercase;letter-spacing:.04em;margin:6px 0 4px;">' + esc(title) + '</h1>' + html;
+  el.style.display = 'block';
+  return el;
+}
+function closePanel(){
+  var el = document.getElementById(PANEL_ID);
+  if(el) el.style.display = 'none';
+}
+function card(title, body, action){
+  return '<div style="margin:8px 0;padding:12px;background:#16161f;border:1px solid rgba(255,255,255,.08);border-radius:6px;">' +
+    '<div style="font-size:14px;font-weight:900;text-transform:uppercase;letter-spacing:.05em;">' + esc(title) + '</div>' +
+    '<div style="font-size:12px;color:#c9c9d4;margin-top:4px;">' + body + '</div>' +
+    (action || '') + '</div>';
+}
+function btn(id, text){
+  return '<button type="button" data-act="' + id + '" style="margin:6px 6px 0 0;background:#0d0d14;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:5px;padding:8px 14px;font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;">' + esc(text) + '</button>';
+}
+function wire(root, handlers){
+  (root||document).querySelectorAll('[data-act]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var h = handlers[b.getAttribute('data-act')];
+      if(h) h(b);
+    });
+  });
+}
+
+/* ---- CAS hub ---- */
+function openHub(){
+  if(!enabled) return null;
+  var ext = creationExt();
+  var extNote = ext ? ('PR #174 creation extension live: ' + ext.systems().length + ' systems, ' + ext.editors().length + ' editors.') : 'PR #174 creation extension not loaded yet — its 17 systems + 6 editors compose in when appended.';
+  var tiles = [
+    ['unlock', 'Edit ANY Model', 'The unlock — open the editor on any wrestler, stock or mod'],
+    ['cas', 'Create-A-Wrestler', 'The full 2K26 CAS menu — 54 categories, 24 screens'],
+    ['body', 'Body Morph', '12 morph regions — incl. the 6 NEW sliders 2K26 has and Bannon lacked'],
+    ['face', 'Face', 'Face Lab (38 axes) + face categories + paint / makeup'],
+    ['hair', 'Hair & Facial Hair', '31 hairstyles + two-tone + goatee / mustache / sideburns'],
+    ['attire', 'Attire', '4 attire slots, 60 layers each — all clothing parts'],
+    ['images', 'Custom Images', '2,000 image slots — pending the image pipeline'],
+    ['info', 'Info & Attributes', 'Persona, gimmick, paybacks, attributes, skills, stats'],
+    ['othergames', 'Other Games\u2019 Parts', 'No Mercy / XIX / MDickie parts, folded in'],
+    ['creators', 'Other Creators', 'Arena, show, moveset, entrance — our tools, one door']
+  ];
+  var html = '<p style="font-size:12px;color:#9a9aa8;margin-bottom:12px;">The complete 2K26 creation system, 100% — then beyond it: every model editable. ' + esc(extNote) + '</p>' +
+    '<div style="background:#16161f;border:1px solid rgba(255,255,255,.08);border-radius:6px;padding:12px;margin-bottom:12px;">' +
+    '<div style="font-size:13px;">Limits (official 2K26): <b>200</b> CAW slots \u00b7 <b>40+</b> body templates \u00b7 <b>40</b> body layers \u00b7 <b>60</b> attire layers per slot \u00b7 <b>4</b> attire slots \u00b7 <b>2,000</b> image slots \u00b7 two-tone hair \u00b7 body + face morphing</div></div>' +
+    tiles.map(function(t){
+      return '<button type="button" data-screen="' + t[0] + '" style="display:block;width:100%;text-align:left;margin:6px 0;padding:12px 14px;background:#16161f;color:#f5f5f7;border:1px solid rgba(255,255,255,.08);border-radius:6px;cursor:pointer;">' +
+        '<span style="font-size:15px;font-weight:900;text-transform:uppercase;letter-spacing:.05em;color:#e31837;">' + esc(t[1]) + '</span><br>' +
+        '<span style="font-size:12px;color:#9a9aa8;">' + esc(t[2]) + '</span></button>';
+    }).join('');
+  var el = show(html, 'Create-A-Wrestler');
+  el.querySelectorAll('[data-screen]').forEach(function(b){
+    b.addEventListener('click', function(){ openScreen(b.getAttribute('data-screen')); });
+  });
+  return el;
+}
+
+/* ---- The unlock screen ---- */
+function openUnlock(){
+  var names = rosterNames();
+  var opts = names.map(function(n){ return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('');
+  var unlockRows = UNLOCKS.map(function(u){
+    return '<div style="padding:7px 0;border-bottom:1px solid rgba(255,255,255,.06);"><b style="font-size:13px;">' + esc(u.what) + '</b>' +
+      '<div style="font-size:12px;color:#e31837;">2K26: ' + esc(u.in2k26) + '</div>' +
+      '<div style="font-size:12px;color:#7fd07f;">Bannon: ' + esc(u.inBannon) + '</div></div>';
+  }).join('');
+  var html =
+    card('Pick any model — stock, mod, or ours',
+      '<select id="k26cr-pick" style="width:100%;padding:10px;background:#0d0d14;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:6px;font-size:14px;">' + opts + '</select>' +
+      '<div style="font-size:12px;color:#9a9aa8;margin-top:6px;">The editor opens on whoever you pick — 2K26 locks its in-game models down; Bannon doesn\u2019t.</div>',
+      btn('unlock-open','Open the editor') + btn('unlock-face','Open Face Lab') + btn('unlock-save','Save as DNA')) +
+    card('What 2K26 locks that we unlock', unlockRows) +
+    card('How it works', '<div style="font-size:12px;color:#c9c9d4;">bindEditTarget binds the model (real identity + moveset + GLB), the sculpt editor opens body + attire, the GNM Face Lab opens the face on any charKey, applyHair cycles 31 hairstyles, and BANNON_DNA saves the whole recipe. Nothing here needs a CAW slot — stock models edit in place and save as DNA recipes.</div>' +
+      pendingNote('GLB morph-target coverage: the 6 new sliders write DNA shape keys on every model, but a GLB only morphs where its own morph-target set has a matching target — the procedural body morphs everywhere. The 2K26 universal-rig morph mapping is a follow-up.'));
+  var el = show(html, 'Edit ANY Model');
+  wire(el, {
+    'unlock-open': function(){
+      var nm = document.getElementById('k26cr-pick').value;
+      var r = openEditor(nm);
+      if(r.ok){ toast('Editing ' + nm); closePanel(); }
+      else toast('Could not open the editor');
+    },
+    'unlock-face': function(){
+      var nm = document.getElementById('k26cr-pick').value;
+      try{ if(window.openGnmFace){ window.openGnmFace(nm.toUpperCase()); closePanel(); return; } }catch(e){}
+      toast('Face Lab not loaded');
+    },
+    'unlock-save': function(){
+      var nm = document.getElementById('k26cr-pick').value;
+      if(saveDNA(nm)) toast('Saved DNA for ' + nm);
+      else toast('Nothing bound to save yet');
+    }
+  });
+  return el;
+}
+
+/* ---- CAS menu screen (the 2K26 layout) ---- */
+function openCAS(){
+  var rows = CAS_SCREENS.map(function(s){
+    return '<div style="padding:7px 0;border-bottom:1px solid rgba(255,255,255,.06);"><b style="font-size:13px;">' + esc(s.name) + '</b> <span style="font-size:11px;color:#9a9aa8;">' + esc(s.jsfb) + '</span>' +
+      '<div style="font-size:12px;color:#c9c9d4;">' + (s.route ? esc(s.route) : '<span style="color:#c9a227;">Pending: ' + esc(s.pending || '') + '</span>') + '</div></div>';
+  }).join('');
+  var bySection = ['attire','body','face'].map(function(sec){
+    var list = categoriesFor(sec);
+    return '<div style="margin:10px 0;"><b style="font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:#e31837;">' + esc(sec) + ' (' + list.length + ')</b>' +
+      '<div style="font-size:12px;color:#c9c9d4;margin-top:4px;">' + list.map(function(c){ return esc(c.c); }).join(' \u00b7 ') + '</div></div>';
+  }).join('');
+  var html =
+    card('2K26 CAS screens (from CAS_Screens.jsfb)', rows) +
+    card('54 part categories (from the landed registry)', bySection +
+      pendingNote('part NAMES per category need the jtable FlatBuffers decode (tools/caw2k26/decode_jtables.py, pending approval) — the categories + Bannon mappings are landed, the part lists are not decoded yet'));
+  return show(html, 'Create-A-Wrestler');
+}
+
+/* ---- Body morph screen (12 regions, 6 new sliders) ---- */
+function openBody(){
+  var rows = MORPH_REGIONS.map(function(r){
+    var v = getMorph(r.key);
+    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06);">' +
+      '<div><div style="font-size:13px;font-weight:700;">' + esc(r.region) + (r.isNew ? ' <span style="color:#7fd07f;font-size:10px;font-weight:900;letter-spacing:.12em;">NEW</span>' : '') + '</div>' +
+      '<div style="font-size:11px;color:#9a9aa8;">DNA shape key: ' + esc(r.key) + '</div></div>' +
+      '<div style="display:flex;align-items:center;gap:8px;"><input type="range" data-morph="' + esc(r.key) + '" min="0" max="2" step="0.05" value="' + v + '" style="width:150px;accent-color:#e31837;">' +
+      '<span data-morph-val="' + esc(r.key) + '" style="display:inline-block;min-width:36px;text-align:right;font-size:12px;color:#c9c9d4;">' + v + '</span></div></div>';
+  }).join('');
+  var html =
+    card('Body morph — 12 regions', '<div style="font-size:12px;color:#c9c9d4;margin-bottom:6px;">Sliders write DNA shape keys on the bound fighter and restyle them live. ' +
+      'The 6 NEW sliders (back, buttocks, upper/lower arms, upper/lower legs) are the ones 2K26 has and Bannon lacked. ' +
+      'Open the editor on a model first (Edit ANY Model) — without a bound fighter the sliders have nothing to move.</div>' +
+      '<div style="background:#16161f;border:1px solid rgba(255,255,255,.08);border-radius:6px;padding:8px 12px;">' + rows + '</div>',
+      btn('body-save','Save as DNA')) +
+    card('2K26 body facts', '<div style="font-size:12px;color:#c9c9d4;">40+ body templates \u00b7 40 body layers \u00b7 9 face-deformation tables \u00b7 8 default archetype/persona/appearance files \u00b7 41 system files.</div>');
+  var el = show(html, 'Body Morph');
+  el.querySelectorAll('[data-morph]').forEach(function(input){
+    input.addEventListener('input', function(){
+      var r = setMorph(input.getAttribute('data-morph'), input.value);
+      var span = el.querySelector('[data-morph-val="' + input.getAttribute('data-morph') + '"]');
+      if(span) span.textContent = input.value;
+      if(!r.ok) toast(r.reason);
+    });
+  });
+  wire(el, {
+    'body-save': function(){
+      var f = currentFighter();
+      if(f && saveDNA(f.specName || 'CAW')) toast('DNA saved');
+      else toast('Nothing bound to save yet');
+    }
+  });
+  return el;
+}
+
+/* ---- Face screen ---- */
+function openFace(){
+  var names = rosterNames();
+  var opts = names.map(function(n){ return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('');
+  var faceCats = categoriesFor('face');
+  var html =
+    card('Face Lab (GNM)',
+      '<select id="k26cr-face-pick" style="width:100%;padding:10px;background:#0d0d14;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:6px;font-size:14px;">' + opts + '</select>' +
+      '<div style="font-size:12px;color:#c9c9d4;margin-top:6px;">Scan-grade parametric head — 38 morph axes (identity + expression), live on the model, saved per character. Opens on ANY charKey, stock or CAW.</div>',
+      btn('face-open','Open Face Lab')) +
+    card('2K26 face categories (' + faceCats.length + ')', '<div style="font-size:12px;color:#c9c9d4;">' + faceCats.map(function(c){ return esc(c.c); }).join(' \u00b7 ') + '</div>' +
+      pendingNote('face-part NAMES (eyes, brows, lips, teeth…) need the jtable decode — the Face Lab morphs the head itself today')) +
+    card('Face paint / makeup', '<div style="font-size:12px;color:#c9c9d4;">FACE_PAINT + MAKE_UP categories map to face paint/makeup layers. Layers need the part names from the jtable decode.</div>');
+  var el = show(html, 'Face');
+  wire(el, {
+    'face-open': function(){
+      var nm = document.getElementById('k26cr-face-pick').value;
+      try{ if(window.openGnmFace){ window.openGnmFace(nm.toUpperCase()); closePanel(); return; } }catch(e){}
+      toast('Face Lab not loaded');
+    }
+  });
+  return el;
+}
+
+/* ---- Hair screen ---- */
+function openHair(){
+  var styles = hairStyles();
+  var grid = styles.map(function(s){
+    return '<button type="button" data-hair="' + esc(s) + '" style="margin:2px;padding:6px 10px;background:#0d0d14;color:#ddd;border:1px solid rgba(255,255,255,.15);border-radius:6px;font-size:12px;cursor:pointer;">' + esc(s) + '</button>';
+  }).join('');
+  var html =
+    card('Hairstyles (' + styles.length + ') — on ANY model',
+      '<div style="font-size:12px;color:#c9c9d4;margin-bottom:6px;">Tap a style to put it on the bound fighter. 2K26 locks hairstyles on stock superstars; Bannon doesn\u2019t. Two-tone hair is supported (the engine paints a two-tone gradient).</div>' + grid) +
+    card('Facial hair', '<div style="font-size:12px;color:#c9c9d4;">2K26 categories GOATEE / MUSTACHE / SIDEBURNS map to hair.facialHair. In Bannon today: beard GLB parts where a character has them (e.g. JAGER beard attires) + Face Lab morphs. ' +
+      'Part-level facial-hair picks need the jtable part names.</div>' +
+      pendingNote('GOATEE / MUSTACHE / SIDEBURNS part names pending the jtable decode')) +
+    card('Shave designs', '<div style="font-size:12px;color:#c9c9d4;">HAIR_SHAVE_DESIGNS maps to hair.shaveDesign. Part names pending the jtable decode.</div>');
+  var el = show(html, 'Hair & Facial Hair');
+  el.querySelectorAll('[data-hair]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var r = setHair(b.getAttribute('data-hair'));
+      toast(r.ok ? ('Hair: ' + r.style) : r.reason);
+    });
+  });
+  return el;
+}
+
+/* ---- Attire screen ---- */
+function openAttire(){
+  var names = rosterNames();
+  var opts = names.map(function(n){ return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('');
+  var attireCats = categoriesFor('attire');
+  var html =
+    card('Attire slots',
+      '<select id="k26cr-attire-pick" style="width:100%;padding:10px;background:#0d0d14;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:6px;font-size:14px;">' + opts + '</select>' +
+      '<div style="font-size:12px;color:#c9c9d4;margin-top:6px;">2K26: 4 attire slots, 60 layers each. Bannon: ring1 / ring2 / entrance1 / entrance2 per character (BANNON_MODEL_SOURCES) + the attire cycler (ATTIRE_LIST) + DNA palette.</div>' +
+      '<div id="k26cr-attires" style="margin-top:8px;"></div>',
+      btn('attire-show','Show this wrestler\u2019s attires') + btn('attire-edit','Open the editor')) +
+    card('2K26 attire categories (' + attireCats.length + ')', '<div style="font-size:12px;color:#c9c9d4;">' + attireCats.map(function(c){ return esc(c.c); }).join(' \u00b7 ') + '</div>' +
+      pendingNote('attire PART names per category need the jtable decode — the categories + Bannon mappings are landed'));
+  var el = show(html, 'Attire');
+  wire(el, {
+    'attire-show': function(){
+      var nm = document.getElementById('k26cr-attire-pick').value;
+      var ch = modelSources(nm);
+      var host = document.getElementById('k26cr-attires');
+      if(!ch){ host.innerHTML = '<div style="font-size:12px;color:#9a9aa8;">No model record for ' + esc(nm) + ' in BANNON_MODEL_SOURCES.</div>'; return; }
+      var at = ch.attires || {};
+      var rows = Object.keys(at).map(function(slot){
+        return '<div style="font-size:12px;padding:3px 0;"><b>' + esc(slot) + '</b>: ' + esc(at[slot].label || '') + ' <span style="color:#9a9aa8;">' + esc(at[slot].glb || '') + '</span></div>';
+      }).join('') || '<div style="font-size:12px;color:#9a9aa8;">No attires listed.</div>';
+      var srcs = (ch.model_sources || []).map(function(s){
+        return '<div style="font-size:12px;padding:3px 0;">' + esc(s.game) + ' — ' + esc(s.attire || '') + ' <span style="color:#9a9aa8;">(' + esc(s.status || '') + ')</span></div>';
+      }).join('');
+      host.innerHTML = rows + (srcs ? '<div style="margin-top:8px;font-size:12px;color:#9a9aa8;">Model sources:</div>' + srcs : '');
+    },
+    'attire-edit': function(){
+      var nm = document.getElementById('k26cr-attire-pick').value;
+      var r = openEditor(nm);
+      if(r.ok){ toast('Editing ' + nm); closePanel(); }
+      else toast('Could not open the editor');
+    }
+  });
+  return el;
+}
+
+/* ---- Images / Info / Other games / Creators ---- */
+function openImages(){
+  var html =
+    card('Custom images', '<div style="font-size:12px;color:#c9c9d4;">2K26: 2,000 image slots, custom image grid, group images, emboss, filters. ' +
+      'Bannon has no image-upload pipeline in the engine yet — the slots are reserved in the registry, the upload UI is a follow-up.</div>' +
+      pendingNote('image upload + library UI is a follow-up — no image pipeline in the engine yet')) +
+    card('2K26 image screens', '<div style="font-size:12px;color:#c9c9d4;">custom_images \u00b7 custom_images_2_filter \u00b7 create_group_images \u00b7 create_emboss \u00b7 create_image_grid_size_header \u00b7 horizontal_images_grid \u00b7 2cat_image_list_layout \u00b7 superstar_image_tile_layout</div>');
+  return show(html, 'Custom Images');
+}
+function openInfo(){
+  var html =
+    card('Persona & gimmick', '<div style="font-size:12px;color:#c9c9d4;">persona_select + gimmick_select / gimmick_hub route to the CAW front-door templates + the universe persona (promoOf / allegiance).</div>',
+      btn('info-caw','Open CAW front door')) +
+    card('Attributes & skills', '<div style="font-size:12px;color:#c9c9d4;">attributes + edit_personality_traits route to BANNON_AI_DNA profiles; edit_superstar_abilities + edit_superstar_skills route to the moveset editor.</div>',
+      btn('info-moveset','Open moveset editor')) +
+    card('Paybacks & hit points', '<div style="font-size:12px;color:#c9c9d4;">create_paybacks and edit_superstar_hit_point_ratio have no Bannon equivalent yet — listed, not faked.</div>' +
+      pendingNote('payback abilities + hit-point-ratio system are follow-ups')) +
+    card('Statistics', '<div style="font-size:12px;color:#c9c9d4;">superstar_statistics reads universe records (wins/losses/momentum/titles) — the MyStats screen in the modes brick shows them.</div>');
+  var el = show(html, 'Info & Attributes');
+  wire(el, {
+    'info-caw': function(){ try{ if(window.openCawFront){ window.openCawFront(); closePanel(); return; } }catch(e){} toast('CAW front door not loaded'); },
+    'info-moveset': function(){ try{ if(window.openMovesetLib){ window.openMovesetLib(); closePanel(); return; } }catch(e){} toast('Moveset editor not loaded'); }
+  });
+  return el;
+}
+function openOtherGames(){
+  var ms = null;
+  try{ ms = window.BANNON_MODEL_SOURCES; }catch(e){}
+  var games = {};
+  if(ms && ms.characters){
+    ms.characters.forEach(function(ch){
+      (ch.model_sources || []).forEach(function(s){
+        games[s.game] = (games[s.game] || 0) + 1;
+      });
+    });
+  }
+  var gameRows = Object.keys(games).map(function(g){
+    return '<div style="font-size:12px;padding:3px 0;"><b>' + esc(g) + '</b>: ' + games[g] + ' model sources in the roster</div>';
+  }).join('') || '<div style="font-size:12px;color:#9a9aa8;">BANNON_MODEL_SOURCES not loaded in this build.</div>';
+  var html =
+    card('Model sources already in the roster', gameRows) +
+    card('No Mercy parts', '<div style="font-size:12px;color:#c9c9d4;">The No Mercy mesh-pool index (assets/creation/nomercy-mesh-pool-index.json, 3,570 entries) is in the repo; the 2,700 OBJs live in mhvnsnt/wwe-wrestler-models under no-mercy/models/ (referenced, not copied). ' +
+      'The suite browses the pool by file id / label / verts / faces and fetches a mesh when a part is actually needed. Most unlabeled entries have no label yet — part identification is open work; no identity is guessed from a file id. ' +
+      'No Mercy models already ride as attires (e.g. the Numbered characters\u2019 No Mercy rigs).</div>') +
+    card('XIX catalog', '<div style="font-size:12px;color:#c9c9d4;">assets/creation/wmxix-caw-catalog.tsv (2,690 rows) + wmxix-caw-index.json: 10 categories \u00d7 Man/Woman \u00d7 styles. Catalog only — the part meshes are still on the ISO.</div>') +
+    card('MDickie parts', '<div style="font-size:12px;color:#c9c9d4;">MDickie-style editing IS the DNA system: procedural bodies, MDickie base bodies (see docs/MDICKIE_BASES.md), palette + attire + morph authoring saved as ~0.5 KB DNA payloads. The 96 MDickie world locations are pickable venues (BANNON_VENUES).</div>') +
+    card('VPW2 / KoC2', '<div style="font-size:12px;color:#c9c9d4;">Moves only in hand for VPW2/KoC2 — no edit-part inventory exists for them yet. Their parts fold in when a part inventory lands; nothing is claimed here.</div>' +
+      pendingNote('VPW2/KoC2 edit parts: no inventory in hand'));
+  return show(html, 'Other Games\u2019 Parts');
+}
+function openCreators(){
+  function has(fn){ try{ return typeof fn === 'function'; }catch(e){ return false; } }
+  var arena2k = null;
+  try{ arena2k = window.BANNON_CREATE_ARENA_2K26 || null; }catch(e){}
+  var html =
+    card('Arena', '<div style="font-size:12px;color:#c9c9d4;">' + (arena2k ? '2K26 Create-A-Arena is loaded (PR #188): 37 real .arenaprofile profiles, six-sided rings.' : '2K26 Create-A-Arena (PR #188) not loaded yet — the engine arena hub opens instead.') + '</div>',
+      btn('cr-arena','Open arena creator')) +
+    card('Show', '<div style="font-size:12px;color:#c9c9d4;">Create-A-Show (PR #188): 9 sections, wired to roster / jukebox / universe. Opens when the brick is loaded.</div>',
+      btn('cr-show','Open show creator')) +
+    card('Moveset', '<div style="font-size:12px;color:#c9c9d4;">Pick a wrestler \u2192 edit their move library (live moveset editor).</div>',
+      btn('cr-moveset','Open moveset editor')) +
+    card('Create-A-Move', '<div style="font-size:12px;color:#c9c9d4;">Author a custom move + attach a mocap clip.</div>',
+      btn('cr-move','Open move creator')) +
+    card('Entrance / Victory', '<div style="font-size:12px;color:#c9c9d4;">Pyro, tron, lights, timeline (BANNON_ENTRANCE_EDITOR).</div>',
+      btn('cr-entrance','Open entrance editor')) +
+    card('Creation Suite', '<div style="font-size:12px;color:#c9c9d4;">The engine\u2019s own creation-suite router (CAW, moveset, move, entrance, arena, Face Lab).</div>',
+      btn('cr-suite','Open creation suite'));
+  var el = show(html, 'Other Creators');
+  wire(el, {
+    'cr-arena': function(){
+      try{ if(arena2k && arena2k.open){ arena2k.open(); closePanel(); return; } }catch(e){}
+      try{ var b = document.getElementById('btnHubArena'); if(b){ b.click(); closePanel(); return; } }catch(e){}
+      toast('Arena creator not loaded');
+    },
+    'cr-show': function(){
+      try{ if(window.BANNON_CREATE_SHOW_2K26 && window.BANNON_CREATE_SHOW_2K26.open){ window.BANNON_CREATE_SHOW_2K26.open(); closePanel(); return; } }catch(e){}
+      toast('Show creator (PR #188) not loaded yet');
+    },
+    'cr-moveset': function(){ try{ if(has(window.openMovesetLib)){ window.openMovesetLib(); closePanel(); return; } }catch(e){} toast('Moveset editor not loaded'); },
+    'cr-move': function(){
+      try{ if(typeof openCreator === 'function'){ openCreator(); closePanel(); return; } }catch(e){}
+      try{ var b2 = document.getElementById('btnHubMoves'); if(b2){ b2.click(); closePanel(); return; } }catch(e){}
+      toast('Move creator not loaded');
+    },
+    'cr-entrance': function(){
+      try{ if(window.BANNON_ENTRANCE_EDITOR && window.BANNON_ENTRANCE_EDITOR.open){ window.BANNON_ENTRANCE_EDITOR.open((window.MATCH_SETUP && window.MATCH_SETUP.p1Name) || 'BANNON'); closePanel(); return; } }catch(e){}
+      toast('Entrance editor not loaded');
+    },
+    'cr-suite': function(){ try{ if(has(window.openCreationSuite)){ window.openCreationSuite(); closePanel(); return; } }catch(e){} toast('Creation suite not loaded'); }
+  });
+  return el;
+}
+
+/* ---- router ---- */
+var SCREENS = { hub:openHub, unlock:openUnlock, cas:openCAS, body:openBody, face:openFace, hair:openHair, attire:openAttire, images:openImages, info:openInfo, othergames:openOtherGames, creators:openCreators };
+function openScreen(id){
+  var fn = SCREENS[String(id||'hub').toLowerCase()];
+  if(!fn) return openHub();
+  return fn();
+}
+
+/* ---- hub tile (next to the engine's CREATE tile, when the hub exists) ---- */
+function installTile(){
+  try{
+    if(document.getElementById('btnHubCreation2K26')) return true;
+    var host = document.getElementById('btnHubCreationSuite');
+    if(!host || !host.parentElement) return false;
+    var b = document.createElement('button');
+    b.className = 'hub-tile';
+    b.id = 'btnHubCreation2K26';
+    b.innerHTML = '<span class="hub-ico">✨</span><span class="hub-lbl">CREATE 2K26</span>';
+    b.addEventListener('click', function(){ openHub(); });
+    host.parentElement.insertBefore(b, host.nextSibling);
+    return true;
+  }catch(e){ return false; }
+}
+(function retryTile(){
+  if(installTile()) return;
+  var n = 0;
+  var t = setInterval(function(){
+    n++;
+    if(installTile() || n > 20) clearInterval(t);
+  }, 500);
+})();
+
+/* ---- public API ---- */
+window.BANNON_2K26_CREATION = {
+  openHub: openHub, openScreen: openScreen, close: closePanel,
+  openEditor: openEditor, bindModel: bindModel,
+  setMorph: setMorph, getMorph: getMorph, setHair: setHair, saveDNA: saveDNA,
+  categories: function(){ return CATEGORIES.slice(); },
+  categoriesFor: categoriesFor,
+  morphRegions: function(){ return MORPH_REGIONS.slice(); },
+  newSliders: function(){ return NEW_SLIDERS.slice(); },
+  casScreens: function(){ return CAS_SCREENS.slice(); },
+  hairStyles: hairStyles,
+  unlocks: function(){ return UNLOCKS.slice(); },
+  modelSources: modelSources,
+  isEnabled: function(){ return enabled; },
+  setEnabled: function(v){ enabled = !!v; try{ window.localStorage.setItem(LS_STORE, enabled ? '1' : '0'); }catch(e){} if(!enabled) closePanel(); return enabled; },
+  status: function(){
+    return {
+      enabled: enabled, version: '1.0.0',
+      categories: CATEGORIES.length, morphRegions: MORPH_REGIONS.length, newSliders: NEW_SLIDERS.length,
+      casScreens: CAS_SCREENS.length, hairStyles: hairStyles().length, unlocks: UNLOCKS.length,
+      hooks: {
+        bindEditTarget: typeof window.bindEditTarget === 'function',
+        openGnmFace: typeof window.openGnmFace === 'function',
+        openCawFront: typeof window.openCawFront === 'function',
+        openMovesetLib: typeof window.openMovesetLib === 'function',
+        openCreationSuite: typeof window.openCreationSuite === 'function',
+        dna: !!(window.BANNON_DNA && window.BANNON_DNA.save),
+        applyHair: typeof window.applyHair === 'function',
+        restyleFighter: typeof window.restyleFighter === 'function',
+        modelSources: !!(window.BANNON_MODEL_SOURCES && window.BANNON_MODEL_SOURCES.characters),
+        creationExt: !!creationExt(),
+        arena2k26: !!window.BANNON_CREATE_ARENA_2K26
+      }
+    };
+  }
+};
+if(window.console && window.console.log) console.log('%c[BANNON] 2K26 CREATION 1.0.0 \u2014 54 categories \u00b7 6 new sliders \u00b7 every model editable \u00b7 BANNON_2K26_CREATION.openHub()', 'color:#e31837;font-weight:bold;');
+})();
+</script>
