@@ -21,7 +21,7 @@ import json, os, re, struct, sys
 
 from PIL import Image
 
-WORK = os.path.expanduser("~/workspace/joemashups-wireup")
+WORK = os.path.expanduser("~/workspace/joemashups-convert-wave2")
 EXTRACTED = os.path.join(WORK, "extracted")
 CONVERTED = os.path.join(WORK, "converted")
 OUTDIR = os.path.join(WORK, "converted-textured")
@@ -41,6 +41,11 @@ HAIR_COLOR = {
     "logan_paul": (0.55, 0.42, 0.24), "john_cena": (0.38, 0.29, 0.17),
     "rusev": (0.25, 0.17, 0.10), "ishowspeed": (0.04, 0.03, 0.03),
     "finn_balor": (0.13, 0.10, 0.07),
+    # Wave 2 (2026-11-21): Scott Hall (dark brown, nWo-era Razor look),
+    # Boogeyman (bald — fallback only, no hair mesh expected),
+    # Ricochet (black, PWG era).
+    "scott_hall": (0.09, 0.07, 0.05), "boogeyman": (0.05, 0.04, 0.035),
+    "ricochet": (0.05, 0.04, 0.035),
 }
 # Per-(slug, attire) hair overrides — same wrestler, different era, different
 # hair. Retro Orton (SES_HEAD 2K15 port, 2004-06) has short DARK brown hair;
@@ -69,6 +74,10 @@ FLAT_COLOR = {
     "teeth": (0.95, 0.95, 0.92), "tongue": (0.45, 0.15, 0.18),
     "mouthbag": (0.25, 0.08, 0.10),
     "eye": (0.95, 0.95, 0.95), "eyelash": (0.05, 0.04, 0.04),
+    # eyeshadow: the M_transB_eyeshadow mesh has no source texture in some
+    # mods (Ricochet PWG ships eyelash_color only) — dark makeup, not
+    # unresolved. Was DEFAULT_FLAT grey, which the gate rightly fails.
+    "eyeshadow": (0.10, 0.08, 0.08),
 }
 # NOTE: "combinations" was here at (0.16, 0.16, 0.17) grey — WRONG, it is
 # the facial-hair mesh. Moved to HAIR_PARTS 2026-11-20 (see above).
@@ -81,8 +90,10 @@ _tex_cache = {}  # abspath -> (bytes, mime, has_alpha)
 def convert_texture(path):
     if path in _tex_cache:
         return _tex_cache[path]
-    im = Image.open(path)
-    im.load()
+    # BC7 fallback: Pillow only handles DXT1/3/5; 2K26 mods ship BC7.
+    # dds_load tries Pillow first, then FFmpeg (verified correct).
+    from dds_load import load_dds_image
+    im = load_dds_image(path)
     if max(im.size) > MAX_DIM:
         im = im.resize((max(1, im.width * MAX_DIM // max(im.size)),
                         max(1, im.height * MAX_DIM // max(im.size))),
