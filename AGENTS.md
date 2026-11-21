@@ -140,3 +140,12 @@ Read and follow [`docs/presentation/BANNON_PRESENTATION_STANDARD.md`](docs/prese
 - A move name shows **at most once**, in **one small broadcast lower-third** (bottom centre, short fade), and only for **finishers, signatures and the match result**. Regular moves, botches, reversals, ref events and counts are told by the bodies, the camera and the commentary.
 - Nothing announces during entrances.
 - Every on-screen call goes through `announce()` → `BANNON_PRESENT` (both `BANNON_v150.html` and `.src.html`). Never add a new fixed-position text element over the play area. A PR that does breaks this standard.
+
+## GATES-MEAN-SOMETHING LAW (2026-11-21 — the 2.5-month red shipping gate)
+The shipping gate was red on main from ~2026-09-03 to 2026-11-21 because agents (earlier Claude sessions first) edited the BUILD OUTPUT `BANNON_v150.html` directly, and its error message told everyone to run the one command that would have deleted 2,540 lines of shipped work. A permanently red gate hides every new break. Evidence and procedure: `docs/MUSE_HANDOFF_COMMERCIAL_GRADE.md`.
+1. **BUILD CONTRACT** — edit `BANNON_v150.src.html` / `src/modules/*.js`, then `node scripts/build_web.cjs`. If `--check` is red: `node scripts/reconcile_src_dist.cjs` (lossless three-way merge, or it refuses and says why). Never "just rebuild".
+2. **FETCH MAIN EVERY TURN** — `git fetch origin main && git merge --no-edit origin/main`, re-run the gates, then commit and push. Never commit on a stale base; never overwrite another agent's work.
+3. **NO MERGE OVER RED** — if a gate is wrong, fix the gate in the same PR with an adversarial test proving it still catches what it exists for.
+4. **CODE-EVIDENCE** (extends the EVIDENCE-LABEL LAW to code) — an engine API call is committed only when FETCH-VERIFIED against the target engine's headers: `UE_ROOT=… bash scripts/verify_ue_api.sh` and `UE_ROOT=… node scripts/verify_ue_includes.cjs` (48 MB sparse-checkout recipe in the handoff §9). A SEARCH-VERIFIED API name is a lead, never code.
+5. **BUILD-STATE LABELS** — say exactly one of `UNCOMPILED` · `HEADER-VERIFIED` · `COMPILED` · `IN-EDITOR` · `ON-DEVICE`. Never "verified" alone.
+6. **TRANSFORM AUTHORITY** — a Character moves through CharacterMovement, never `SetActorLocation`. Exemptions only for actors with no movement component, annotated `// AUTHORITY-OK: <reason>` (`tools/audit_locomotion_authority.cjs`).
