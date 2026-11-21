@@ -300,28 +300,56 @@ def check_normals_winding(js, binary, log, torso_names=()):
 
 # ---------------------------------------------------------------- A1 struct
 def check_structure(js, binary, log):
-    """Joints in range, no zero-weight verts."""
+    """Joints in range, no zero-weight verts. A character GLB with no
+    skeleton at all (0 joints) is a FAILED conversion, not a pass —
+    wave 3h: Tensai's 2K24 .mdl parsed to 0 bones under the pre-fix
+    parser and the old A1 passed it ('0 joints, 0 problems'). An
+    unskinned mesh on a rigged model is likewise a dropped skin block
+    (wave 3b's Abyss was 0/12 skinned under the old converter and A1
+    passed it — the old check only examined verts that HAD
+    JOINTS_0/WEIGHTS_0). The range check covers EVERY influence set:
+    the old check read JOINTS_0 only and passed Prince Albert's
+    merged GLBs, whose JOINTS_1 carried un-remapped local indices up
+    to 535 in a 425-joint skeleton — Blender crashed on import while
+    A1 said '0 problems'."""
     problems = []
     n_joints = 0
     for skin in js.get("skins", []):
         n_joints = max(n_joints, len(skin["joints"]))
+    if n_joints == 0:
+        problems.append("no skeleton (0 joints) — unrigged GLB; the "
+                        "source parsed to 0 bones")
     for mesh in js.get("meshes", []):
         for prim in mesh["primitives"]:
             attrs = prim["attributes"]
-            if "JOINTS_0" in attrs and "WEIGHTS_0" in attrs:
-                joints = accessor_data(js, binary, attrs["JOINTS_0"])
-                weights = accessor_data(js, binary, attrs["WEIGHTS_0"])
+            if "JOINTS_0" not in attrs or "WEIGHTS_0" not in attrs:
+                problems.append(f"{mesh['name']}: unskinned (no "
+                                f"JOINTS_0/WEIGHTS_0)")
+                continue
+            for jattr in sorted(a for a in attrs
+                                if a.startswith("JOINTS_")):
+                joints = accessor_data(js, binary, attrs[jattr])
                 bad_j = sum(1 for j in joints
                             for v in (j if isinstance(j, tuple) else (j,))
                             if v >= n_joints)
-                zero_w = sum(1 for w in weights
-                             if sum(w if isinstance(w, tuple) else (w,)) == 0)
                 if bad_j:
-                    problems.append(f"{mesh['name']}: {bad_j} joints "
-                                    f"out of range (n_joints={n_joints})")
-                if zero_w:
-                    problems.append(f"{mesh['name']}: {zero_w} zero-weight "
-                                    f"verts")
+                    problems.append(f"{mesh['name']}: {bad_j} {jattr} "
+                                    f"out of range "
+                                    f"(n_joints={n_joints})")
+            # Zero-weight: total across ALL weight sets (a vert with
+            # weights only in WEIGHTS_1 is still weighted).
+            wsets = [accessor_data(js, binary, attrs[w])
+                     for w in sorted(a for a in attrs
+                                     if a.startswith("WEIGHTS_"))]
+            zero_w = 0
+            for rows in zip(*wsets):
+                tot = sum(sum(r if isinstance(r, tuple) else (r,))
+                          for r in rows)
+                if tot == 0:
+                    zero_w += 1
+            if zero_w:
+                problems.append(f"{mesh['name']}: {zero_w} zero-weight "
+                                f"verts")
     if problems:
         log.append(("A1-structure", False, "; ".join(problems)))
     else:

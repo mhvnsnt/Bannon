@@ -76,7 +76,14 @@ NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
              # branch merged #198 as it stood, so it carried the same
              # gap — no CHAR_MODEL_DEFAULTS rows for any of the 19.
              'AUSTIN_THEORY', 'BIG_E', 'CM_PUNK', 'EDGE', 'FINN_BALOR',
-             'JOHN_CENA', 'LOGAN_PAUL', 'RANDY_ORTON', 'TEST']
+             'JOHN_CENA', 'LOGAN_PAUL', 'RANDY_ORTON', 'TEST',
+             # Wave 3c (PR #221, 2026-11-21): the four canon characters
+             # from the .mdl-rig batch. UNION with the wave-2 /
+             # JOEMASHUPS entries above -- NEW_CANON is the union
+             # across #198/#215/#221/#222/#259, never one wave's list.
+             'AJ_STYLES', 'RIC_FLAIR', 'THE_MIZ', 'KARL_ANDERSON',
+             # Wave 3h (2026-11-21): Locomotive (Matt Bloom).
+             'LOCOMOTIVE']
              # canon characters whose default is an imported model —
              # CHAR_MODEL_DEFAULTS is the engine's only default path,
              # so canon characters need explicit rows here or their
@@ -327,6 +334,13 @@ def apply_defaults(text, chars, log):
     rows = ['\n  // --- imported models (%s) — generated, see tools/models/gen_model_wiring.py ---' % MARK,
             '  // THEORY has no default: all four imported attires are unrigged statics.']
     for key in new_keys:
+        if key not in by_key:
+            # A NEW_CANON character whose model PR hasn't merged into this
+            # branch yet (e.g. wave 3c's AJ_STYLES on a branch cut before
+            # PR #221 merges) — skip it, don't crash the whole run. The
+            # row lands when that character's merge runs the generator.
+            log.append('defaults: %s not in model_sources.json (skipped)' % key)
+            continue
         rows.append(default_row(by_key[key]))
     block = _ensure_trailing_comma(block).rstrip('\n') + '\n' + '\n'.join(rows) + '\n'
     if not had_old:
@@ -341,7 +355,17 @@ def apply_defaults(text, chars, log):
         block = block.replace(stale, '')
         log.append('defaults: removed stale THEORY-no-default comment')
     missing = [k for k in new_keys
-               if not re.search(r"^[ \t]*%s[ \t]*:" % k, block, re.M)]
+               if k in by_key
+               and not re.search(r"^[ \t]*%s[ \t]*:" % k, block, re.M)]
+    skipped = [k for k in new_keys
+               if k not in by_key
+               and not re.search(r"^[ \t]*%s[ \t]*:" % k, block, re.M)]
+    if skipped:
+        # Same as the 1b guard: a NEW_CANON character whose model PR
+        # hasn't merged yet (wave 3c on a pre-#221 branch) -- skip,
+        # don't crash. The row lands when that merge runs this script.
+        log.append('defaults: %s not in model_sources.json (skipped)' %
+                   ', '.join(skipped))
     if missing:
         rows = [default_row(by_key[k]) for k in missing]
         block = _ensure_trailing_comma(block).rstrip('\n') + '\n' + '\n'.join(rows) + '\n'

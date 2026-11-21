@@ -21,7 +21,7 @@ import json, os, re, struct, sys
 
 from PIL import Image
 
-WORK = os.path.expanduser("~/workspace/joemashups-convert-wave2")
+WORK = os.path.expanduser("~/workspace/joemashups-convert-wave3h")
 EXTRACTED = os.path.join(WORK, "extracted")
 CONVERTED = os.path.join(WORK, "converted")
 OUTDIR = os.path.join(WORK, "converted-textured")
@@ -46,6 +46,13 @@ HAIR_COLOR = {
     # Ricochet (black, PWG era).
     "scott_hall": (0.09, 0.07, 0.05), "boogeyman": (0.05, 0.04, 0.035),
     "ricochet": (0.05, 0.04, 0.035),
+    # Wave 3g (2026-11-21): Ric Flair (platinum blond, '87 Nature Boy —
+    # same value as Sting's blond surfer), Titus O'Neil (bald — fallback
+    # only; goatee takes this near-black too, from wave 3a's entry).
+    "ric_flair": (0.78, 0.62, 0.35), "titus_oneil": (0.04, 0.03, 0.03),
+    # Wave 3h (2026-11-21): Locomotive / Matt Bloom in all forms —
+    # bald with a black goatee (Albert '99/'00, Tensai '12, Kanetaru).
+    "locomotive": (0.04, 0.03, 0.03),
 }
 # Per-(slug, attire) hair overrides — same wrestler, different era, different
 # hair. Retro Orton (SES_HEAD 2K15 port, 2004-06) has short DARK brown hair;
@@ -69,7 +76,20 @@ HAIR_COLOR_ATTIRE = {
 HAIR_PARTS = {"joe", "object0", "h_acce", "mesh", "combinations"}
 # Part name -> texture base name (before "_color"), where 2K's spelling
 # differs between the mesh and the texture file.
-TEXTURE_ALIASES = {"nail": "nails", "undwear": "underwear"}
+TEXTURE_ALIASES = {"nail": "nails", "undwear": "underwear",
+    # Wave 3c (2026-11-21): AJ Styles' jacket is split into three meshes
+    # (M_Jacket / M_Jacket_noHood / M_HoodUp) that all use the ONE "jacket"
+    # material in the .mtls — jacket_color.DDS covers all three.
+    "jacket_nohood": "jacket", "hoodup": "jacket",
+    # Karl Anderson 2K23 .mdl: the eyeball mesh is "eye_r" (not M_EYE);
+    # its texture is eye_color.DDS. eye_overlay is the cornea shell over
+    # the front of the eyeball (same UVs) — it takes the same texture, or
+    # its opaque grey hides the iris entirely.
+    "eye_r": "eye", "eye_overlay": "eye",
+    # Wave 3h (2026-11-21): Tensai '12 has no shoes texture — the boots
+    # (Object1, feet+shins with toe, verified by bounds) live in the
+    # outfit atlas; attire_color is the only unused colour texture.
+    "object1": "attire"}
 FLAT_COLOR = {
     "teeth": (0.95, 0.95, 0.92), "tongue": (0.45, 0.15, 0.18),
     "mouthbag": (0.25, 0.08, 0.10),
@@ -78,6 +98,23 @@ FLAT_COLOR = {
     # mods (Ricochet PWG ships eyelash_color only) — dark makeup, not
     # unresolved. Was DEFAULT_FLAT grey, which the gate rightly fails.
     "eyeshadow": (0.10, 0.08, 0.08),
+    # s_belt: Ric Flair's Clash '95 robe tie — a real mesh (69 verts, the
+    # vertical tie strip down the robe front) with NO texture in the source
+    # (no belt material in the .mtls, no belt_color.DDS). The robe is black
+    # (jacket_color dominant color) and the tie reads black in the render,
+    # so the belt takes the robe's near-black, not DEFAULT_FLAT grey.
+    "s_belt": (0.08, 0.08, 0.08),
+    # Wave 3h (2026-11-21): Tensai '12 ships NO kneepad / wrist / pierce /
+    # underwear textures, and the Albert '99 + Kanetaru mods ship no wrist
+    # texture. Flat colours from the real looks (all verified by bounds):
+    # black kneepads + black wrist tape; silver lip ring + chest chain
+    # (M_N_Pierce is a thin band on the chest front, not a nose ring);
+    # dark underwear (hidden under the attire). Texture wins where one
+    # exists (the Alberts' kneepads stay textured).
+    "l_wrist": (0.05, 0.05, 0.05), "r_wrist": (0.05, 0.05, 0.05),
+    "l_kneepad": (0.05, 0.05, 0.05), "r_kneepad": (0.05, 0.05, 0.05),
+    "mouth_pierce": (0.65, 0.65, 0.67), "n_pierce": (0.65, 0.65, 0.67),
+    "underwear": (0.08, 0.08, 0.08),
 }
 # NOTE: "combinations" was here at (0.16, 0.16, 0.17) grey — WRONG, it is
 # the facial-hair mesh. Moved to HAIR_PARTS 2026-11-20 (see above).
