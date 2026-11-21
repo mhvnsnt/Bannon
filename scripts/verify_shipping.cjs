@@ -76,7 +76,13 @@ const html = fs.readFileSync(GAME, 'utf8');
   const have = new Set(fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)) : []);
   const key = n => String(n).toUpperCase().replace(/[^A-Z0-9]/g, '_');
   const haveKeys = new Set([...have].map(key));
-  const exists = c => have.has(c) || haveKeys.has(key(c));
+  // PIN LOADOUTS ARE NOT CLIPS. Slots in the PINS category hold pin IDs from assets/moves/pin_moves.json
+  // ("PN_LATERAL": "PN_LATERAL"); every pin there has clip:null because pins are PROCEDURAL by owner law.
+  // Counting them as clips reported 7,198 false "phantom clips" (measured 2026-11-21). A pin ID is valid
+  // only if pin_moves.json defines it — an unknown PN_* still fails, and so does any unknown clip name.
+  let pinIds = new Set();
+  try { pinIds = new Set((JSON.parse(fs.readFileSync(R('assets/moves/pin_moves.json'), 'utf8')).pins || []).map(p => p.id)); } catch (e) {}
+  const exists = c => have.has(c) || haveKeys.has(key(c)) || pinIds.has(c);
   const counts = {};
   const rmPath = R('assets/moves/roster_movesets.json');
   if (fs.existsSync(rmPath) && have.size){
@@ -179,7 +185,13 @@ const html = fs.readFileSync(GAME, 'utf8');
   // sizes measured, not assumed: env 200 MB (one file), mocap/drive 1.2 GB, clips 257 MB.
   const STREAMED = new Set(['assets/moves/clips', 'assets/environments', 'assets/props',
                             'assets/reference', 'assets/dialogue', 'assets/mocap/social',
-                            'assets/models/env', 'assets/models/face', 'assets/mocap/drive']);
+                            'assets/models/env', 'assets/models/face', 'assets/mocap/drive',
+                            // assets/characters: Muse's imported roster models, wired 2026-11-19. DELIBERATELY
+                            // STREAMED for now — 69 wired GLBs total 1,300 MB unoptimized (over GitHub Pages' 1 GB
+                            // site limit by themselves). Next step, not optional: tools/assets/optimize_gltf.cjs
+                            // (meshopt + WebP) on them, then bundle via scripts/bundle_apk_assets.cjs. Streaming
+                            // needs the raw CDN, i.e. a PUBLIC repo. See docs/MUSE_HANDOFF_COMMERCIAL_GRADE.md.
+                            'assets/characters']);
   if (fs.existsSync(wf)){
     const yml = fs.readFileSync(wf, 'utf8');
     const bundler = fs.existsSync(R('scripts/bundle_apk_assets.cjs'))
