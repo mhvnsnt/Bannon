@@ -1,0 +1,696 @@
+{
+ "move_id": "T3_KING_R113",
+ "move_kind": "tekken_clip",
+ "source": "tekken3",
+ "source_game": "Tekken 3 (King)",
+ "made": false,
+ "clip_refs": {
+  "attacker": {
+   "bannon_clip": "T3_KING_R113",
+   "bannon_clip_file": "assets/moves/clips/T3_KING_R113.json",
+   "bannon_clip_branch": "muse/web-upgrade",
+   "source_clip": {
+    "kind": "t3_row",
+    "ref": "t3:king:row:113",
+    "source_file": "western-heart game/assets/anim/t3/king_on_pantera_leoman/rows.pack.json",
+    "row": 113
+   },
+   "converter": "tools/tekken/whanim_to_bannon.py v1 (direction retarget; see tools/tekken/README.md)"
+  },
+  "receiver": null
+ },
+ "side_by_side": {
+  "bannon_clip": "T3_KING_R113",
+  "source_clip": "t3:king:row:113",
+  "pairing_note": "Mechanical: the Bannon clip IS the converted form of the source clip (same motion, direction-retargeted onto the Bannon rig). The viewer lane plays bannon_clip (Bannon side) against the source motion (source-game side)."
+ },
+ "registry_moves": [
+  {
+   "wrestler": "pantera",
+   "moveset": "tekken3",
+   "input": "f+3",
+   "name": "Front Kick",
+   "base_name": "Front Kick",
+   "display_name": "Front Kick (Tekken)",
+   "slot": "run_strike",
+   "t3_row": 113,
+   "damage": 24,
+   "limb": "legL",
+   "throw": false,
+   "startup": 0.25,
+   "active": 0.017,
+   "recovery": 0.433,
+   "active_frames": [
+    19,
+    19
+   ],
+   "stream_frames": 19,
+   "slot_rule": "forward-input",
+   "move_class": "strike",
+   "move_class_source": "row+name",
+   "t3_command": null
+  }
+ ],
+ "registry_move_count": 1,
+ "naming": {
+  "rule": "Mars 2026-11-19: pulled moves keep their original names; the same base name in multiple games gets the source game in parentheses.",
+  "checked_against": [
+   "M1 VPW2 movesets (Bannon PR #128, 934 unique move names)",
+   "M2 2K DataTable (Bannon PR #127, 181 DisplayNames)"
+  ],
+  "conflicts_in_this_file": [
+   "Front Kick"
+  ],
+  "note": "Each registry_moves entry carries base_name (original, unrenamed, verbatim from the sibling registry) and display_name (base name + \" (Tekken)\" only where the base name also exists in the M1 VPW2 or M2 2K sets; bare otherwise)."
+ },
+ "move_class": "strike",
+ "move_class_source": "western-heart moveset join (input+row / row+name / row-consensus; per-entry method in registry_moves[].move_class_source)",
+ "bannon_library_move": null,
+ "bannon_library_move_note": "No library_move link exists in the sibling registry for Tekken entries, and Tekken-side move names are generated (e.g. \"PANTERA 1 (T3 king r110)\") \u2014 the source movesets carry no real Tekken move names to match against Bannon library names. No named Bannon-library mapping is asserted; use move_class / name_token_hints for category-level matching only.",
+ "contact_beyond_clip": {
+  "first_active_frame": 19,
+  "contact_t_s": 0.3167,
+  "clip_last_key_t_s": 0.3,
+  "note": "Registry first active frame falls AFTER the converted clip ends \u2014 the clip is truncated before the hit lands, so no contact keyframe exists. The full motion lives in the western-heart source pack row."
+ },
+ "ik": {
+  "coordinate_system": "Bannon local: forward +X, up +Y, left +Z, meters; poses are per-frame POSITION targets on the 18-joint Bannon rig (see tools/tekken/whanim_to_bannon.py REST).",
+  "dur_s": 0.3167,
+  "n_keys": 19,
+  "fps": 59.9,
+  "joint_ranges_m": {
+   "pelvis": {
+    "start": [
+     0.0,
+     0.8885,
+     0.0
+    ],
+    "end": [
+     0.0,
+     0.8885,
+     0.0
+    ],
+    "min": [
+     0.0,
+     0.8885,
+     0.0
+    ],
+    "max": [
+     0.0,
+     0.8885,
+     0.0
+    ],
+    "range": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "head": {
+    "start": [
+     0.1642,
+     1.636,
+     0.1022
+    ],
+    "end": [
+     -0.3721,
+     1.2164,
+     -0.4763
+    ],
+    "min": [
+     -0.3805,
+     1.2164,
+     -0.4763
+    ],
+    "max": [
+     0.1642,
+     1.6594,
+     0.1022
+    ],
+    "range": [
+     0.5447,
+     0.443,
+     0.5785
+    ]
+   },
+   "chest": {
+    "start": [
+     0.0251,
+     1.2989,
+     0.0365
+    ],
+    "end": [
+     -0.3367,
+     1.0581,
+     -0.1431
+    ],
+    "min": [
+     -0.3422,
+     1.0581,
+     -0.1431
+    ],
+    "max": [
+     0.0251,
+     1.3018,
+     0.1039
+    ],
+    "range": [
+     0.3673,
+     0.2437,
+     0.247
+    ]
+   },
+   "haL": {
+    "start": [
+     0.4848,
+     1.4687,
+     0.2531
+    ],
+    "end": [
+     0.2307,
+     1.2704,
+     -0.2201
+    ],
+    "min": [
+     0.2307,
+     0.936,
+     -0.2934
+    ],
+    "max": [
+     0.4848,
+     1.4687,
+     0.2531
+    ],
+    "range": [
+     0.2541,
+     0.5327,
+     0.5465
+    ]
+   },
+   "haR": {
+    "start": [
+     0.3295,
+     0.9407,
+     0.0603
+    ],
+    "end": [
+     -0.5376,
+     0.4765,
+     -0.3095
+    ],
+    "min": [
+     -0.5376,
+     0.4765,
+     -0.3944
+    ],
+    "max": [
+     0.3295,
+     1.0775,
+     0.0603
+    ],
+    "range": [
+     0.8671,
+     0.601,
+     0.4547
+    ]
+   },
+   "ftL": {
+    "start": [
+     0.1848,
+     0.0438,
+     0.3264
+    ],
+    "end": [
+     0.7764,
+     1.277,
+     0.4241
+    ],
+    "min": [
+     0.0633,
+     0.0438,
+     -0.4997
+    ],
+    "max": [
+     0.7764,
+     1.277,
+     0.4241
+    ],
+    "range": [
+     0.7131,
+     1.2332,
+     0.9238
+    ]
+   },
+   "ftR": {
+    "start": [
+     -0.0998,
+     0.075,
+     -0.2894
+    ],
+    "end": [
+     -0.0328,
+     -0.1007,
+     -0.0684
+    ],
+    "min": [
+     -0.2665,
+     -0.1007,
+     -0.3002
+    ],
+    "max": [
+     -0.0328,
+     0.1092,
+     0.019
+    ],
+    "range": [
+     0.2337,
+     0.2099,
+     0.3192
+    ]
+   },
+   "elL": {
+    "start": [
+     0.3388,
+     1.1133,
+     0.2761
+    ],
+    "end": [
+     0.0387,
+     1.2058,
+     0.1073
+    ],
+    "min": [
+     0.0387,
+     1.0639,
+     0.032
+    ],
+    "max": [
+     0.3388,
+     1.2058,
+     0.2761
+    ],
+    "range": [
+     0.3001,
+     0.1419,
+     0.2441
+    ]
+   },
+   "elR": {
+    "start": [
+     0.1132,
+     0.9946,
+     -0.1927
+    ],
+    "end": [
+     -0.6474,
+     0.6884,
+     -0.0713
+    ],
+    "min": [
+     -0.6474,
+     0.6884,
+     -0.213
+    ],
+    "max": [
+     0.1132,
+     0.9946,
+     -0.0082
+    ],
+    "range": [
+     0.7606,
+     0.3062,
+     0.2048
+    ]
+   },
+   "knL": {
+    "start": [
+     0.1789,
+     0.4531,
+     0.294
+    ],
+    "end": [
+     0.4924,
+     1.1502,
+     0.156
+    ],
+    "min": [
+     -0.2721,
+     0.4531,
+     -0.3567
+    ],
+    "max": [
+     0.4924,
+     1.1502,
+     0.294
+    ],
+    "range": [
+     0.7645,
+     0.6971,
+     0.6507
+    ]
+   },
+   "knR": {
+    "start": [
+     0.0847,
+     0.4419,
+     -0.2918
+    ],
+    "end": [
+     -0.0458,
+     0.3047,
+     -0.1324
+    ],
+    "min": [
+     -0.3283,
+     0.3047,
+     -0.3878
+    ],
+    "max": [
+     0.0847,
+     0.4933,
+     -0.1324
+    ],
+    "range": [
+     0.413,
+     0.1886,
+     0.2554
+    ]
+   }
+  },
+  "pelvis": {
+   "height_start_m": 0.8885,
+   "height_end_m": 0.8885,
+   "height_min_m": 0.8885,
+   "height_max_m": 0.8885,
+   "t_min_s": 0.0,
+   "t_max_s": 0.0,
+   "drop_from_start_m": 0.0
+  },
+  "reach": {
+   "haL": {
+    "max_forward_m": 0.4848,
+    "t_max_forward_s": 0.0,
+    "max_height_m": 1.4687,
+    "t_max_height_s": 0.0
+   },
+   "haR": {
+    "max_forward_m": 0.3295,
+    "t_max_forward_s": 0.0,
+    "max_height_m": 1.0775,
+    "t_max_height_s": 0.1333
+   },
+   "ftL": {
+    "max_forward_m": 0.7764,
+    "t_max_forward_s": 0.3,
+    "max_height_m": 1.277,
+    "t_max_height_s": 0.3
+   },
+   "ftR": {
+    "max_forward_m": -0.0328,
+    "t_max_forward_s": 0.3,
+    "max_height_m": 0.1092,
+    "t_max_height_s": 0.1
+   }
+  },
+  "peak_extension": {
+   "limb": "ftL",
+   "forward_m": 0.7764,
+   "t_s": 0.3,
+   "key_index": 18
+  },
+  "max_speed_m_per_s": {
+   "haL": {
+    "max_m_per_s": 7.7597,
+    "t_s": 0.0333
+   },
+   "haR": {
+    "max_m_per_s": 10.0619,
+    "t_s": 0.2667
+   },
+   "ftL": {
+    "max_m_per_s": 45.2662,
+    "t_s": 0.2833
+   },
+   "ftR": {
+    "max_m_per_s": 3.5448,
+    "t_s": 0.2667
+   }
+  },
+  "angles_note": "Joint angles are derived from the converted clip positions (angle at the middle joint between the two segments). Elbow/knee 180 = straight limb; lower = more bend. Trunk lean is the angle between the pelvis->chest vector and vertical."
+ },
+ "positioning": {
+  "attacker_solo": {
+   "pelvis_height_profile_m": {
+    "height_start_m": 0.8885,
+    "height_end_m": 0.8885,
+    "height_min_m": 0.8885,
+    "height_max_m": 0.8885,
+    "t_min_s": 0.0,
+    "t_max_s": 0.0,
+    "drop_from_start_m": 0.0
+   },
+   "root_horizontal_travel_m": null,
+   "root_horizontal_travel_note": "Dropped by the converter (v1): Bannon clips carry pelvis HEIGHT only; root x/z travel is removed and the fighter root moves by locomotion + physics in-engine (tools/tekken/README.md). Horizontal travel is NOT recoverable from the converted clip \u2014 it lives in the western-heart source pack root track.",
+   "keyframes": [
+    {
+     "label": "start",
+     "t_s": 0.0,
+     "key_index": 0,
+     "pose_m": {
+      "pelvis": [
+       0.0,
+       0.8885,
+       0.0
+      ],
+      "spineLow": [
+       0.0033,
+       1.038,
+       0.0114
+      ],
+      "spineMid": [
+       0.0071,
+       1.2121,
+       0.0248
+      ],
+      "chest": [
+       0.0251,
+       1.2989,
+       0.0365
+      ],
+      "neck": [
+       0.0965,
+       1.472,
+       0.0702
+      ],
+      "head": [
+       0.1642,
+       1.636,
+       0.1022
+      ],
+      "shL": [
+       0.0474,
+       1.3084,
+       0.2667
+      ],
+      "shR": [
+       0.0479,
+       1.3936,
+       -0.1736
+      ],
+      "elL": [
+       0.3388,
+       1.1133,
+       0.2761
+      ],
+      "elR": [
+       0.1132,
+       0.9946,
+       -0.1927
+      ],
+      "haL": [
+       0.4848,
+       1.4687,
+       0.2531
+      ],
+      "haR": [
+       0.3295,
+       0.9407,
+       0.0603
+      ],
+      "hipL": [
+       -0.0016,
+       0.8163,
+       0.1601
+      ],
+      "hipR": [
+       -0.001,
+       0.842,
+       -0.1694
+      ],
+      "knL": [
+       0.1789,
+       0.4531,
+       0.294
+      ],
+      "knR": [
+       0.0847,
+       0.4419,
+       -0.2918
+      ],
+      "ftL": [
+       0.1848,
+       0.0438,
+       0.3264
+      ],
+      "ftR": [
+       -0.0998,
+       0.075,
+       -0.2894
+      ]
+     },
+     "angles_deg": {
+      "elbowL_deg": 78.5,
+      "elbowR_deg": 103.0,
+      "kneeL_deg": 151.5,
+      "kneeR_deg": 138.2,
+      "trunk_lean_deg": 173.8
+     }
+    },
+    {
+     "label": "peak+end",
+     "t_s": 0.3,
+     "key_index": 18,
+     "pose_m": {
+      "pelvis": [
+       0.0,
+       0.8885,
+       0.0
+      ],
+      "spineLow": [
+       -0.134,
+       0.9418,
+       -0.0413
+      ],
+      "spineMid": [
+       -0.2899,
+       1.0039,
+       -0.0895
+      ],
+      "chest": [
+       -0.3367,
+       1.0581,
+       -0.1431
+      ],
+      "neck": [
+       -0.3549,
+       1.1394,
+       -0.3142
+      ],
+      "head": [
+       -0.3721,
+       1.2164,
+       -0.4763
+      ],
+      "shL": [
+       -0.133,
+       1.1554,
+       -0.1944
+      ],
+      "shR": [
+       -0.5654,
+       1.0705,
+       -0.1768
+      ],
+      "elL": [
+       0.0387,
+       1.2058,
+       0.1073
+      ],
+      "elR": [
+       -0.6474,
+       0.6884,
+       -0.0713
+      ],
+      "haL": [
+       0.2307,
+       1.2704,
+       -0.2201
+      ],
+      "haR": [
+       -0.5376,
+       0.4765,
+       -0.3095
+      ],
+      "hipL": [
+       0.0952,
+       1.0165,
+       0.0734
+      ],
+      "hipR": [
+       0.011,
+       0.718,
+       -0.0407
+      ],
+      "knL": [
+       0.4924,
+       1.1502,
+       0.156
+      ],
+      "knR": [
+       -0.0458,
+       0.3047,
+       -0.1324
+      ],
+      "ftL": [
+       0.7764,
+       1.277,
+       0.4241
+      ],
+      "ftR": [
+       -0.0328,
+       -0.1007,
+       -0.0684
+      ]
+     },
+     "angles_deg": {
+      "elbowL_deg": 62.4,
+      "elbowR_deg": 110.1,
+      "kneeL_deg": 150.0,
+      "kneeR_deg": 156.6,
+      "trunk_lean_deg": 114.9
+     },
+     "note": "Max limb extension: ftL reaches 0.7764 m forward."
+    }
+   ]
+  },
+  "attacker_receiver": null,
+  "attacker_receiver_note": "No receiver exists: Tekken clips are single-fighter motion. No paired receiver clip (throw victim / hit reaction) exists in the converted batch or in the sibling registry."
+ },
+ "reaction": null,
+ "reaction_gap": "No receiver data: Tekken clips are single-fighter attacker motion only. The receiver sell / fall / bounce for a throw or strike must come from a two-performer source (AKI P1/P2 pairs, WMXIX once identified, or authored reaction) \u2014 not from this clip.",
+ "coverage": "partial",
+ "gap_reason": "PARTIAL: attacker IK + solo positioning are fully derived from the converted clip; attacker\u2194receiver positioning and receiver reaction are absent (single-fighter source, no receiver clip).",
+ "quality_flags": [
+  {
+   "kind": "upsampled",
+   "note": "slerp 30->60fps (pack is stride-2 of the 60fps T3 stream)"
+  },
+  {
+   "kind": "contact_beyond_clip",
+   "note": "Registry first active frame falls AFTER the converted clip ends \u2014 the clip is truncated before the hit lands, so no contact keyframe exists. The full motion lives in the western-heart source pack row."
+  }
+ ],
+ "provenance": {
+  "clip_file_sha_note": "Converted clip fetched from Bannon muse/web-upgrade assets/moves/clips/ via GitHub API 2026-11-19; manifest entry from tools/tekken/tekken_manifest.json; registry entries from assets/moves/moveset_sources.json (same branch).",
+  "manifest_entry": {
+   "file": "T3_KING_R113.json",
+   "dur": 0.3167,
+   "keys": 19,
+   "bank": "Tekken 3 King (divmot03_king.bin)",
+   "source": "REAL decoded Tekken 3 motion (owner disc teardown)",
+   "row": 113,
+   "clip": null,
+   "upsampled": "slerp 30->60fps (pack is stride-2 of the 60fps T3 stream)"
+  }
+ }
+}
