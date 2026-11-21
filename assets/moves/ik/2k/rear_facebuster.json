@@ -1,0 +1,2569 @@
+{
+ "move_id": "rear_facebuster",
+ "display_name": "Reverse DDT 3",
+ "base_name": "Reverse DDT 3",
+ "datatable_ref": {
+  "display_name": "Rear Facebuster",
+  "move_class": "Grapples Rear",
+  "position_group": "Standing",
+  "from_position": "STANDING_REAR",
+  "engine_key": "REVERSE_DDT",
+  "description": ""
+ },
+ "bannon_clip": {
+  "status": "mapped",
+  "source_ref": "assets/moves/moveset_sources.json on branch muse/web-upgrade (sibling registry, read-only) + move_clip_map.json",
+  "move_clip_map": {
+   "display_name": "Rear Facebuster",
+   "clip": "NeckBreaker",
+   "engine": "REVERSE_DDT",
+   "score": 17
+  }
+ },
+ "shared_motion_with": [
+  "reverse_ddt"
+ ],
+ "flags": [
+  "shared_source_motion"
+ ],
+ "source": "2k19",
+ "coverage": "partial",
+ "gap_reason": "Positioning unavailable: J_Hips Part B (root motion) is undecoded, and the 0DAECC2D Part A values are tiny (range about -13..+10, first=last=0) -- not a position trajectory. IK + reaction data present; positioning keyframes cannot be derived until root motion is decoded.",
+ "source_game_clips": {
+  "motion": "51/C74C",
+  "motion_name": "Reverse DDT 3",
+  "motion_id": 51020,
+  "variant": 0,
+  "solo": false,
+  "attacker": {
+   "yanm_file": "00000000.yanm",
+   "path": "unpack-moves/ingame/motion/body/51_mpc/0C324C622A061EB5/C74C/00000000.yanm",
+   "yma": "51020a000.yma",
+   "seq": 25086,
+   "take": "DDT 10",
+   "frames": 220,
+   "duration_s": 3.67,
+   "param_dir": "/home/hatch/workspace/pac-toolchain/unpack-moves/ingame/motion/body/51_param/14E9B75F057B8C19/C74C/0000"
+  },
+  "receiver": {
+   "yanm_file": "00000001.yanm",
+   "path": "unpack-moves/ingame/motion/body/51_mpc/0C324C622A061EB5/C74C/00000001.yanm",
+   "yma": "51020b000.yma",
+   "seq": 25087,
+   "take": "DDT 10",
+   "frames": 220,
+   "duration_s": 3.67,
+   "param_dir": "/home/hatch/workspace/pac-toolchain/unpack-moves/ingame/motion/body/51_param/14E9B75F057B8C19/C74C/0001"
+  },
+  "pair": {
+   "attacker_frames": 220,
+   "receiver_frames": 220,
+   "frame_count_diff": 0,
+   "sync_note": "equal-length clips; frame-aligned by index (assumed -- no shared event marker decoded).",
+   "shared_event_frames": {
+    "0006.bin": [
+     {
+      "frame": 0,
+      "attacker_code": 1,
+      "receiver_code": 1
+     }
+    ],
+    "0007.bin": [
+     {
+      "frame": 5,
+      "attacker_code": 10,
+      "receiver_code": 10
+     },
+     {
+      "frame": 17,
+      "attacker_code": 13,
+      "receiver_code": 13
+     },
+     {
+      "frame": 115,
+      "attacker_code": 7,
+      "receiver_code": 7
+     }
+    ],
+    "0008.bin": [
+     {
+      "frame": 15,
+      "attacker_code": 43,
+      "receiver_code": 43
+     },
+     {
+      "frame": 150,
+      "attacker_code": 82,
+      "receiver_code": 35
+     }
+    ]
+   },
+   "facing_at_fractions": [
+    {
+     "fraction": 0.0,
+     "attacker_frame": 0,
+     "receiver_frame": 0,
+     "attacker_yaw_deg": 147.2,
+     "receiver_yaw_deg": -170.0,
+     "facing_difference_deg": -42.8
+    },
+    {
+     "fraction": 0.25,
+     "attacker_frame": 55,
+     "receiver_frame": 55,
+     "attacker_yaw_deg": -141.8,
+     "receiver_yaw_deg": -164.4,
+     "facing_difference_deg": 22.6
+    },
+    {
+     "fraction": 0.5,
+     "attacker_frame": 110,
+     "receiver_frame": 110,
+     "attacker_yaw_deg": -6.8,
+     "receiver_yaw_deg": -92.5,
+     "facing_difference_deg": 85.7
+    },
+    {
+     "fraction": 0.75,
+     "attacker_frame": 164,
+     "receiver_frame": 164,
+     "attacker_yaw_deg": -165.3,
+     "receiver_yaw_deg": -13.7,
+     "facing_difference_deg": -151.6
+    },
+    {
+     "fraction": 1.0,
+     "attacker_frame": 219,
+     "receiver_frame": 219,
+     "attacker_yaw_deg": -169.8,
+     "receiver_yaw_deg": -1.8,
+     "facing_difference_deg": -168.0
+    }
+   ]
+  },
+  "alternates": [
+   {
+    "motion": "50/C3CB",
+    "name": "Reverse DDT 1",
+    "real_pairs": [
+     0
+    ],
+    "pair_takes": [
+     "CurtHawkins_Reverse DDT",
+     "CurtHawkins_Reverse DDT"
+    ]
+   },
+   {
+    "motion": "50/C3D0",
+    "name": "Reverse DDT 2",
+    "real_pairs": [
+     0
+    ],
+    "pair_takes": [
+     "Reverse DDT(no Pin)_Vladimir Kozlov",
+     "Reverse DDT(no Pin)_Vladimir Kozlov"
+    ]
+   }
+  ]
+ },
+ "ik": {
+  "method": "Lean 22-bone FK over the 2K19 YANM Part A rotation tracks (W4-validated math: R_anim = Rx(v2)@Ry(v0)@Rz(v1), 1 unit = 360/256 deg; joint local = R_rest @ R_anim; elbow -128 flags -> 0; leg byte2 +180 deg; keys unwrapped before sampling; 60 fps assumed). Skeleton: ch10002 YOBJ rest pose. No root motion (J_Hips Part B undecoded) -- figures animate in place, hips height constant, so falls are measured by spine inclination + head height relative to the hips, not by descent. Knee angles read ~straight (knee blocks undecoded).",
+  "coordinates": "Positions in cm, file coordinates: up = -Y, ground Y=0, origin under the root. Spine inclination 0 deg = upright, 90 deg = horizontal, 180 deg = inverted.",
+  "limitations": [
+   "No root motion: figures animate in place; hips height is constant.",
+   "Knee angles read ~176 deg constant (knee blocks undecoded).",
+   "Lying prone/supine is not decided (knee test dead in v1; toe test confounded by sell-rolls)."
+  ],
+  "attacker": {
+   "frames": 220,
+   "duration_s": 3.67,
+   "fps_assumed": 60,
+   "hips_root_frame_flip_applied": true,
+   "hips_v0_first_key": 125,
+   "root_frame_scores": {
+    "raw": 0,
+    "flipped": 4
+   },
+   "root_frame_ambiguous": false,
+   "toe_test_end": {
+    "raw_toe_dy_cm": 6.4,
+    "chosen_reading": "supine",
+    "confident": true
+   },
+   "elbow_bend_L_deg": {
+    "min": 90.0,
+    "max": 130.4,
+    "mean": 103.4,
+    "frame_of_max": 17,
+    "start": 101.9,
+    "end": 101.9
+   },
+   "elbow_bend_R_deg": {
+    "min": 95.3,
+    "max": 117.6,
+    "mean": 105.1,
+    "frame_of_max": 2,
+    "start": 116.3,
+    "end": 109.8
+   },
+   "knee_bend_L_deg": {
+    "min": 176.0,
+    "max": 176.0,
+    "mean": 176.0,
+    "frame_of_max": 0,
+    "start": 176.0,
+    "end": 176.0
+   },
+   "knee_bend_R_deg": {
+    "min": 176.0,
+    "max": 176.0,
+    "mean": 176.0,
+    "frame_of_max": 8,
+    "start": 176.0,
+    "end": 176.0
+   },
+   "shoulder_raise_L_deg": {
+    "min": 44.6,
+    "max": 128.3,
+    "mean": 89.3,
+    "frame_of_max": 128,
+    "start": 123.5,
+    "end": 112.4
+   },
+   "shoulder_raise_R_deg": {
+    "min": 9.8,
+    "max": 125.5,
+    "mean": 72.2,
+    "frame_of_max": 114,
+    "start": 78.3,
+    "end": 70.6
+   },
+   "hip_flex_L_deg": {
+    "min": 69.1,
+    "max": 161.7,
+    "mean": 131.4,
+    "frame_of_max": 112,
+    "start": 132.4,
+    "end": 141.6
+   },
+   "hip_flex_R_deg": {
+    "min": 120.2,
+    "max": 178.8,
+    "mean": 152.5,
+    "frame_of_max": 103,
+    "start": 159.2,
+    "end": 162.9
+   },
+   "spine_inclination_deg": {
+    "min": 2.5,
+    "max": 77.1,
+    "mean": 26.8,
+    "frame_of_max": 106,
+    "start": 14.4,
+    "end": 15.3
+   },
+   "head_above_hips_cm": {
+    "min": 8.2,
+    "max": 67.2,
+    "mean": 56.7,
+    "frame_of_max": 70,
+    "start": 66.3,
+    "end": 66.5
+   },
+   "foot_above_hips_cm": {
+    "min": -93.4,
+    "max": -23.6,
+    "mean": -71.2,
+    "frame_of_max": 142,
+    "start": -70.9,
+    "end": -85.5
+   },
+   "reach_wrist_L_cm": {
+    "min": 45.7,
+    "max": 98.2,
+    "mean": 79.1,
+    "frame_of_max": 128,
+    "start": 88.2,
+    "end": 95.9
+   },
+   "reach_wrist_R_cm": {
+    "min": 8.0,
+    "max": 96.8,
+    "mean": 45.5,
+    "frame_of_max": 114,
+    "start": 42.3,
+    "end": 31.0
+   },
+   "reach_foot_L_cm": {
+    "min": 86.3,
+    "max": 100.1,
+    "mean": 91.4,
+    "frame_of_max": 146,
+    "start": 91.1,
+    "end": 91.6
+   },
+   "reach_foot_R_cm": {
+    "min": 100.2,
+    "max": 104.9,
+    "mean": 104.0,
+    "frame_of_max": 67,
+    "start": 104.1,
+    "end": 104.2
+   },
+   "ch_rotation_yaw_deg": {
+    "min": -2.8,
+    "max": 0.0,
+    "mean": -0.8,
+    "frame_of_max": 42,
+    "start": -1.4,
+    "end": 0.0
+   },
+   "ch_rotation_yaw_total_change_deg": 1.4,
+   "position_twin_0DAECC2D_partA_unit_range": [
+    [
+     -4.0,
+     3.0
+    ],
+    [
+     -5.0,
+     11.0
+    ],
+    [
+     -4.0,
+     8.0
+    ]
+   ],
+   "reaction": {
+    "fall_onset_frame": 95,
+    "fall_onset_s": 1.58,
+    "max_inclination_deg": 77.1,
+    "max_inclination_frame": 106,
+    "end_inclination_deg": 15.3,
+    "end_state": "upright",
+    "sell_duration_frames": 125,
+    "sell_duration_s": 2.08
+   },
+   "facing_yaw_deg": {
+    "min": -593.4,
+    "max": 147.2,
+    "mean": -201.5,
+    "frame_of_max": 0,
+    "start": 147.2,
+    "end": -169.8
+   },
+   "keyframes": [
+    {
+     "frame": 0,
+     "t_s": 0.0,
+     "spine_inclination_deg": 14.4,
+     "facing_yaw_deg": 147.2,
+     "joints_cm": {
+      "J_Hips": [
+       0.0,
+       -108.7,
+       0.0
+      ],
+      "J_Spine1": [
+       -1.8,
+       -115.0,
+       -0.3
+      ],
+      "J_Spine2": [
+       -4.8,
+       -128.0,
+       -2.6
+      ],
+      "J_Chest": [
+       -5.9,
+       -141.2,
+       -4.8
+      ],
+      "J_Neck": [
+       -10.9,
+       -162.9,
+       -8.6
+      ],
+      "J_Head": [
+       -17.0,
+       -175.0,
+       -8.2
+      ],
+      "J_Clavicle_L": [
+       -17.2,
+       -154.6,
+       -9.9
+      ],
+      "J_Shoulder_L": [
+       -29.1,
+       -159.3,
+       4.2
+      ],
+      "J_Elbow_L": [
+       -56.8,
+       -160.9,
+       9.2
+      ],
+      "J_Wrist_L": [
+       -67.3,
+       -163.3,
+       -16.8
+      ],
+      "J_Clavicle_R": [
+       -17.4,
+       -155.3,
+       -5.3
+      ],
+      "J_Shoulder_R": [
+       -24.0,
+       -152.5,
+       -23.0
+      ],
+      "J_Elbow_R": [
+       -15.2,
+       -138.3,
+       -45.6
+      ],
+      "J_Wrist_R": [
+       3.9,
+       -118.1,
+       -41.1
+      ],
+      "J_Leg_L": [
+       1.2,
+       -101.1,
+       -10.3
+      ],
+      "J_Knee_L": [
+       9.9,
+       -72.0,
+       21.0
+      ],
+      "J_Foot_L": [
+       22.6,
+       -39.2,
+       54.3
+      ],
+      "J_Toe_L": [
+       23.6,
+       -48.3,
+       62.4
+      ],
+      "J_Leg_R": [
+       2.8,
+       -102.7,
+       11.0
+      ],
+      "J_Knee_R": [
+       16.6,
+       -70.3,
+       36.8
+      ],
+      "J_Foot_R": [
+       34.0,
+       -36.5,
+       67.0
+      ],
+      "J_Toe_R": [
+       43.0,
+       -33.5,
+       74.6
+      ]
+     }
+    },
+    {
+     "frame": 55,
+     "t_s": 0.92,
+     "spine_inclination_deg": 3.5,
+     "facing_yaw_deg": -141.8,
+     "joints_cm": {
+      "J_Hips": [
+       0.0,
+       -108.7,
+       0.0
+      ],
+      "J_Spine1": [
+       -0.3,
+       -115.1,
+       1.4
+      ],
+      "J_Spine2": [
+       -1.2,
+       -128.5,
+       1.9
+      ],
+      "J_Chest": [
+       -0.2,
+       -142.0,
+       2.2
+      ],
+      "J_Neck": [
+       -1.8,
+       -164.5,
+       2.9
+      ],
+      "J_Head": [
+       -5.6,
+       -174.9,
+       10.6
+      ],
+      "J_Clavicle_L": [
+       -9.5,
+       -157.6,
+       0.7
+      ],
+      "J_Shoulder_L": [
+       -19.6,
+       -159.2,
+       16.7
+      ],
+      "J_Elbow_L": [
+       -33.4,
+       -134.7,
+       17.9
+      ],
+      "J_Wrist_L": [
+       -57.5,
+       -142.9,
+       6.0
+      ],
+      "J_Clavicle_R": [
+       -9.3,
+       -157.5,
+       5.3
+      ],
+      "J_Shoulder_R": [
+       -18.4,
+       -159.1,
+       -11.3
+      ],
+      "J_Elbow_R": [
+       -1.2,
+       -149.8,
+       -31.7
+      ],
+      "J_Wrist_R": [
+       7.2,
+       -125.9,
+       -19.6
+      ],
+      "J_Leg_L": [
+       -0.2,
+       -104.1,
+       -12.0
+      ],
+      "J_Knee_L": [
+       -3.7,
+       -63.1,
+       2.4
+      ],
+      "J_Foot_L": [
+       -4.7,
+       -16.8,
+       16.7
+      ],
+      "J_Toe_L": [
+       -5.7,
+       -27.4,
+       22.7
+      ],
+      "J_Leg_R": [
+       0.9,
+       -99.5,
+       8.8
+      ],
+      "J_Knee_R": [
+       -2.9,
+       -71.4,
+       42.1
+      ],
+      "J_Foot_R": [
+       -4.0,
+       -41.1,
+       79.9
+      ],
+      "J_Toe_R": [
+       -12.2,
+       -48.3,
+       85.6
+      ]
+     }
+    },
+    {
+     "frame": 95,
+     "t_s": 1.58,
+     "spine_inclination_deg": 47.2,
+     "facing_yaw_deg": -161.8,
+     "joints_cm": {
+      "J_Hips": [
+       0.0,
+       -108.7,
+       0.0
+      ],
+      "J_Spine1": [
+       0.0,
+       -112.7,
+       5.2
+      ],
+      "J_Spine2": [
+       0.3,
+       -122.0,
+       15.0
+      ],
+      "J_Chest": [
+       2.4,
+       -131.2,
+       24.6
+      ],
+      "J_Neck": [
+       2.7,
+       -146.7,
+       41.0
+      ],
+      "J_Head": [
+       -4.2,
+       -151.0,
+       51.8
+      ],
+      "J_Clavicle_L": [
+       -5.5,
+       -143.9,
+       35.1
+      ],
+      "J_Shoulder_L": [
+       -14.2,
+       -135.2,
+       49.6
+      ],
+      "J_Elbow_L": [
+       -34.1,
+       -115.6,
+       45.6
+      ],
+      "J_Wrist_L": [
+       -55.8,
+       -133.3,
+       48.8
+      ],
+      "J_Clavicle_R": [
+       -5.4,
+       -140.5,
+       38.3
+      ],
+      "J_Shoulder_R": [
+       -14.0,
+       -152.7,
+       26.5
+      ],
+      "J_Elbow_R": [
+       7.3,
+       -168.2,
+       16.3
+      ],
+      "J_Wrist_R": [
+       26.6,
+       -173.5,
+       36.1
+      ],
+      "J_Leg_L": [
+       0.3,
+       -112.8,
+       -12.1
+      ],
+      "J_Knee_L": [
+       12.9,
+       -72.0,
+       -3.2
+      ],
+      "J_Foot_L": [
+       28.0,
+       -26.4,
+       3.5
+      ],
+      "J_Toe_L": [
+       33.4,
+       -33.4,
+       12.0
+      ],
+      "J_Leg_R": [
+       -0.3,
+       -95.9,
+       0.9
+      ],
+      "J_Knee_R": [
+       0.3,
+       -52.3,
+       2.6
+      ],
+      "J_Foot_R": [
+       3.5,
+       -4.1,
+       6.7
+      ],
+      "J_Toe_R": [
+       -6.4,
+       1.1,
+       11.8
+      ]
+     }
+    },
+    {
+     "frame": 106,
+     "t_s": 1.77,
+     "spine_inclination_deg": 77.1,
+     "facing_yaw_deg": 15.3,
+     "joints_cm": {
+      "J_Hips": [
+       0.0,
+       -108.7,
+       0.0
+      ],
+      "J_Spine1": [
+       3.3,
+       -109.9,
+       5.5
+      ],
+      "J_Spine2": [
+       10.0,
+       -112.8,
+       16.9
+      ],
+      "J_Chest": [
+       18.0,
+       -116.4,
+       27.1
+      ],
+      "J_Neck": [
+       29.1,
+       -121.2,
+       46.2
+      ],
+      "J_Head": [
+       31.1,
+       -116.9,
+       58.9
+      ],
+      "J_Clavicle_L": [
+       18.9,
+       -118.5,
+       45.3
+      ],
+      "J_Shoulder_L": [
+       20.7,
+       -101.2,
+       53.0
+      ],
+      "J_Elbow_L": [
+       2.9,
+       -80.1,
+       47.3
+      ],
+      "J_Wrist_L": [
+       -15.8,
+       -86.0,
+       67.4
+      ],
+      "J_Clavicle_R": [
+       21.1,
+       -114.4,
+       45.0
+      ],
+      "J_Shoulder_R": [
+       7.1,
+       -126.2,
+       50.2
+      ],
+      "J_Elbow_R": [
+       17.5,
+       -152.3,
+       48.5
+      ],
+      "J_Wrist_R": [
+       34.7,
+       -156.6,
+       70.2
+      ],
+      "J_Leg_L": [
+       -7.8,
+       -117.2,
+       -5.7
+      ],
+      "J_Knee_L": [
+       -25.3,
+       -97.4,
+       -40.5
+      ],
+      "J_Foot_L": [
+       -43.3,
+       -77.9,
+       -81.0
+      ],
+      "J_Toe_L": [
+       -37.8,
+       -67.0,
+       -81.0
+      ],
+      "J_Leg_R": [
+       0.7,
+       -97.6,
+       -6.4
+      ],
+      "J_Knee_R": [
+       -20.2,
+       -85.4,
+       -42.7
+      ],
+      "J_Foot_R": [
+       -40.5,
+       -72.0,
+       -84.6
+      ],
+      "J_Toe_R": [
+       -45.4,
+       -61.0,
+       -86.6
+      ]
+     }
+    },
+    {
+     "frame": 110,
+     "t_s": 1.83,
+     "spine_inclination_deg": 76.2,
+     "facing_yaw_deg": -6.8,
+     "joints_cm": {
+      "J_Hips": [
+       0.0,
+       -108.7,
+       0.0
+      ],
+      "J_Spine1": [
+       4.4,
+       -109.7,
+       4.7
+      ],
+      "J_Spine2": [
+       12.5,
+       -112.8,
+       15.1
+      ],
+      "J_Chest": [
+       21.5,
+       -116.9,
+       24.2
+      ],
+      "J_Neck": [
+       35.0,
+       -122.1,
+       41.6
+      ],
+      "J_Head": [
+       39.8,
+       -117.3,
+       53.3
+      ],
+      "J_Clavicle_L": [
+       25.3,
+       -118.0,
+       42.0
+      ],
+      "J_Shoulder_L": [
+       30.3,
+       -100.6,
+       47.9
+      ],
+      "J_Elbow_L": [
+       17.2,
+       -76.4,
+       41.8
+      ],
+      "J_Wrist_L": [
+       2.4,
+       -78.4,
+       65.6
+      ],
+      "J_Clavicle_R": [
+       27.9,
+       -114.3,
+       41.1
+      ],
+      "J_Shoulder_R": [
+       13.6,
+       -123.5,
+       49.5
+      ],
+      "J_Elbow_R": [
+       22.7,
+       -149.7,
+       54.4
+      ],
+      "J_Wrist_R": [
+       36.4,
+       -149.6,
+       78.9
+      ],
+      "J_Leg_L": [
+       -9.6,
+       -116.8,
+       -2.6
+      ],
+      "J_Knee_L": [
+       -35.1,
+       -98.9,
+       -33.1
+      ],
+      "J_Foot_L": [
+       -62.7,
+       -81.7,
+       -69.1
+      ],
+      "J_Toe_L": [
+       -57.7,
+       -70.8,
+       -71.4
+      ],
+      "J_Leg_R": [
+       0.1,
+       -98.5,
+       -7.8
+      ],
+      "J_Knee_R": [
+       -27.3,
+       -90.6,
+       -40.9
+      ],
+      "J_Foot_R": [
+       -55.1,
+       -82.6,
+       -79.7
+      ],
+      "J_Toe_R": [
+       -60.7,
+       -72.1,
+       -82.5
+      ]
+     }
+    },
+    {
+     "frame": 164,
+     "t_s": 2.73,
+     "spine_inclination_deg": 15.3,
+     "facing_yaw_deg": -165.3,
+     "joints_cm": {
+      "J_Hips": [
+       0.0,
+       -108.7,
+       0.0
+      ],
+      "J_Spine1": [
+       1.2,
+       -115.0,
+       1.0
+      ],
+      "J_Spine2": [
+       4.2,
+       -128.1,
+       -0.6
+      ],
+      "J_Chest": [
+       9.0,
+       -140.6,
+       -2.1
+      ],
+      "J_Neck": [
+       13.9,
+       -162.5,
+       -4.8
+      ],
+      "J_Head": [
+       13.4,
+       -175.2,
+       -0.2
+      ],
+      "J_Clavicle_L": [
+       4.6,
+       -157.8,
+       -6.5
+      ],
+      "J_Shoulder_L": [
+       -5.5,
+       -166.8,
+       6.9
+      ],
+      "J_Elbow_L": [
+       -28.9,
+       -175.5,
+       20.1
+      ],
+      "J_Wrist_L": [
+       -33.0,
+       -198.4,
+       4.4
+      ],
+      "J_Clavicle_R": [
+       4.7,
+       -158.4,
+       -1.9
+      ],
+      "J_Shoulder_R": [
+       4.6,
+       -157.1,
+       -20.9
+      ],
+      "J_Elbow_R": [
+       5.5,
+       -138.9,
+       -42.4
+      ],
+      "J_Wrist_R": [
+       5.1,
+       -114.2,
+       -29.1
+      ],
+      "J_Leg_L": [
+       -0.7,
+       -103.3,
+       -11.6
+      ],
+      "J_Knee_L": [
+       -9.8,
+       -68.7,
+       13.3
+      ],
+      "J_Foot_L": [
+       -17.1,
+       -28.7,
+       39.7
+      ],
+      "J_Toe_L": [
+       -14.7,
+       -34.7,
+       50.1
+      ],
+      "J_Leg_R": [
+       -1.8,
+       -100.3,
+       9.5
+      ],
+      "J_Knee_R": [
+       -11.0,
+       -68.8,
+       38.3
+      ],
+      "J_Foot_R": [
+       -18.1,
+       -34.3,
+       71.6
+      ],
+      "J_Toe_R": [
+       -24.8,
+       -42.3,
+       77.9
+      ]
+     }
+    },
+    {
+     "frame": 219,
+     "t_s": 3.65,
+     "spine_inclination_deg": 15.3,
+     "facing_yaw_deg": -169.8,
+     "joints_cm": {
+      "J_Hips": [
+       0.0,
+       -108.7,
+       0.0
+      ],
+      "J_Spine1": [
+       1.2,
+       -115.0,
+       1.0
+      ],
+      "J_Spine2": [
+       4.2,
+       -128.1,
+       -0.6
+      ],
+      "J_Chest": [
+       9.0,
+       -140.6,
+       -2.1
+      ],
+      "J_Neck": [
+       13.9,
+       -162.5,
+       -4.8
+      ],
+      "J_Head": [
+       13.4,
+       -175.2,
+       -0.2
+      ],
+      "J_Clavicle_L": [
+       4.6,
+       -157.8,
+       -6.5
+      ],
+      "J_Shoulder_L": [
+       -5.5,
+       -166.8,
+       6.9
+      ],
+      "J_Elbow_L": [
+       -31.2,
+       -174.2,
+       15.9
+      ],
+      "J_Wrist_L": [
+       -36.0,
+       -197.6,
+       1.1
+      ],
+      "J_Clavicle_R": [
+       4.7,
+       -158.4,
+       -1.9
+      ],
+      "J_Shoulder_R": [
+       4.6,
+       -157.1,
+       -20.9
+      ],
+      "J_Elbow_R": [
+       5.9,
+       -137.9,
+       -41.5
+      ],
+      "J_Wrist_R": [
+       4.6,
+       -112.1,
+       -30.5
+      ],
+      "J_Leg_L": [
+       -0.7,
+       -103.3,
+       -11.6
+      ],
+      "J_Knee_L": [
+       -10.7,
+       -67.7,
+       11.5
+      ],
+      "J_Foot_L": [
+       -19.0,
+       -26.6,
+       35.9
+      ],
+      "J_Toe_L": [
+       -17.1,
+       -32.2,
+       46.6
+      ],
+      "J_Leg_R": [
+       -1.8,
+       -100.3,
+       9.5
+      ],
+      "J_Knee_R": [
+       -6.4,
+       -62.0,
+       30.0
+      ],
+      "J_Foot_R": [
+       -8.2,
+       -19.9,
+       53.9
+      ],
+      "J_Toe_R": [
+       -13.5,
+       -27.0,
+       62.3
+      ]
+     }
+    }
+   ],
+   "key_counts": {
+    "hash_1E796CF7": 3,
+    "J_Hips": 24,
+    "Ch_rotation": 6,
+    "hash_0DAECC2D": 12,
+    "J_Spine1": 14,
+    "J_Head": 20,
+    "J_Neck": 18,
+    "J_Clavicle_L": 18,
+    "J_Shoulder_L": 39,
+    "J_Elbow_L": 26,
+    "J_Wrist_L": 43,
+    "J_Clavicle_R": 18,
+    "J_Shoulder_R": 40,
+    "J_Elbow_R": 28,
+    "J_Wrist_R": 40,
+    "J_Leg_L": 29,
+    "J_Foot_L": 33,
+    "J_Toe_L": 22,
+    "J_Leg_R": 33,
+    "J_Foot_R": 28,
+    "J_Toe_R": 21
+   }
+  },
+  "receiver": {
+   "frames": 220,
+   "duration_s": 3.67,
+   "fps_assumed": 60,
+   "hips_root_frame_flip_applied": true,
+   "hips_v0_first_key": 125,
+   "root_frame_scores": {
+    "raw": 1,
+    "flipped": 3
+   },
+   "root_frame_ambiguous": false,
+   "toe_test_end": {
+    "raw_toe_dy_cm": -5.4,
+    "chosen_reading": "prone",
+    "confident": true
+   },
+   "elbow_bend_L_deg": {
+    "min": 92.6,
+    "max": 142.5,
+    "mean": 110.8,
+    "frame_of_max": 107,
+    "start": 104.5,
+    "end": 125.3
+   },
+   "elbow_bend_R_deg": {
+    "min": 95.3,
+    "max": 152.2,
+    "mean": 117.0,
+    "frame_of_max": 52,
+    "start": 108.5,
+    "end": 112.4
+   },
+   "knee_bend_L_deg": {
+    "min": 176.0,
+    "max": 176.0,
+    "mean": 176.0,
+    "frame_of_max": 1,
+    "start": 176.0,
+    "end": 176.0
+   },
+   "knee_bend_R_deg": {
+    "min": 176.0,
+    "max": 176.0,
+    "mean": 176.0,
+    "frame_of_max": 188,
+    "start": 176.0,
+    "end": 176.0
+   },
+   "shoulder_raise_L_deg": {
+    "min": 34.5,
+    "max": 158.3,
+    "mean": 121.5,
+    "frame_of_max": 160,
+    "start": 116.4,
+    "end": 104.6
+   },
+   "shoulder_raise_R_deg": {
+    "min": 29.2,
+    "max": 136.1,
+    "mean": 76.2,
+    "frame_of_max": 133,
+    "start": 75.1,
+    "end": 116.1
+   },
+   "hip_flex_L_deg": {
+    "min": 90.5,
+    "max": 175.3,
+    "mean": 147.3,
+    "frame_of_max": 40,
+    "start": 138.2,
+    "end": 172.7
+   },
+   "hip_flex_R_deg": {
+    "min": 99.6,
+    "max": 175.9,
+    "mean": 161.7,
+    "frame_of_max": 32,
+    "start": 160.4,
+    "end": 169.8
+   },
+   "spine_inclination_deg": {
+    "min": 10.0,
+    "max": 103.4,
+    "mean": 64.5,
+    "frame_of_max": 129,
+    "start": 10.0,
+    "end": 87.1
+   },
+   "head_above_hips_cm": {
+    "min": -18.3,
+    "max": 63.7,
+    "mean": 27.7,
+    "frame_of_max": 0,
+    "start": 63.7,
+    "end": 3.5
+   },
+   "foot_above_hips_cm": {
+    "min": -80.0,
+    "max": 40.9,
+    "mean": -34.0,
+    "frame_of_max": 156,
+    "start": -78.3,
+    "end": -11.9
+   },
+   "reach_wrist_L_cm": {
+    "min": 48.7,
+    "max": 105.3,
+    "mean": 91.5,
+    "frame_of_max": 149,
+    "start": 97.8,
+    "end": 96.4
+   },
+   "reach_wrist_R_cm": {
+    "min": 23.8,
+    "max": 84.4,
+    "mean": 48.2,
+    "frame_of_max": 41,
+    "start": 34.5,
+    "end": 65.4
+   },
+   "reach_foot_L_cm": {
+    "min": 85.2,
+    "max": 103.0,
+    "mean": 94.3,
+    "frame_of_max": 55,
+    "start": 91.6,
+    "end": 98.0
+   },
+   "reach_foot_R_cm": {
+    "min": 98.5,
+    "max": 104.9,
+    "mean": 102.4,
+    "frame_of_max": 128,
+    "start": 104.1,
+    "end": 103.1
+   },
+   "ch_rotation_yaw_deg": {
+    "min": -2.8,
+    "max": 5.6,
+    "mean": -0.0,
+    "frame_of_max": 149,
+    "start": 0.0,
+    "end": 0.0
+   },
+   "ch_rotation_yaw_total_change_deg": 0.0,
+   "position_twin_0DAECC2D_partA_unit_range": [
+    [
+     -4.0,
+     7.0
+    ],
+    [
+     -6.0,
+     14.0
+    ],
+    [
+     -7.0,
+     1.0
+    ]
+   ],
+   "reaction": {
+    "fall_onset_frame": 44,
+    "fall_onset_s": 0.73,
+    "max_inclination_deg": 103.4,
+    "max_inclination_frame": 129,
+    "end_inclination_deg": 87.1,
+    "end_state": "down",
+    "sell_duration_frames": 176,
+    "sell_duration_s": 2.93
+   },
+   "facing_yaw_deg": {
+    "min": -464.9,
+    "max": 11.6,
+    "mean": -234.0,
+    "frame_of_max": 104,
+    "start": -170.0,
+    "end": -361.8
+   },
+   "keyframes": [
+    {
+     "frame": 0,
+     "t_s": 0.0,
+     "spine_inclination_deg": 10.0,
+     "facing_yaw_deg": -170.0,
+     "joints_cm": {
+      "J_Hips": [
+       0.0,
+       -108.7,
+       0.0
+      ],
+      "J_Spine1": [
+       -0.6,
+       -115.2,
+       -0.0
+      ],
+      "J_Spine2": [
+       -1.2,
+       -128.4,
+       -2.7
+      ],
+      "J_Chest": [
+       0.1,
+       -141.6,
+       -5.2
+      ],
+      "J_Neck": [
+       -0.9,
+       -163.7,
+       -9.7
+      ],
+      "J_Head": [
+       -11.2,
+       -172.4,
+       -7.8
+      ],
+      "J_Clavicle_L": [
+       -8.6,
+       -156.6,
+       -10.9
+      ],
+      "J_Shoulder_L": [
+       -18.7,
+       -164.5,
+       3.1
+      ],
+      "J_Elbow_L": [
+       -45.1,
+       -168.4,
+       12.4
+      ],
+      "J_Wrist_L": [
+       -55.1,
+       -189.4,
+       -3.4
+      ],
+      "J_Clavicle_R": [
+       -8.8,
+       -157.5,
+       -6.4
+      ],
+      "J_Shoulder_R": [
+       -11.1,
+       -155.3,
+       -25.1
+      ],
+      "J_Elbow_R": [
+       -5.9,
+       -136.9,
+       -45.8
+      ],
+      "J_Wrist_R": [
+       0.2,
+       -112.0,
+       -34.4
+      ],
+      "J_Leg_L": [
+       1.0,
+       -101.7,
+       -10.7
+      ],
+      "J_Knee_L": [
+       2.8,
+       -68.7,
+       17.9
+      ],
+      "J_Foot_L": [
+       7.8,
+       -31.3,
+       48.3
+      ],
+      "J_Toe_L": [
+       9.0,
+       -37.3,
+       59.0
+      ],
+      "J_Leg_R": [
+       0.5,
+       -101.7,
+       10.7
+      ],
+      "J_Knee_R": [
+       7.8,
+       -66.8,
+       36.0
+      ],
+      "J_Foot_R": [
+       18.9,
+       -29.5,
+       64.9
+      ],
+      "J_Toe_R": [
+       14.0,
+       -33.6,
+       75.3
+      ]
+     }
+    },
+    {
+     "frame": 44,
+     "t_s": 0.73,
+     "spine_inclination_deg": 45.5,
+     "facing_yaw_deg": -167.1,
+     "joints_cm": {
+      "J_Hips": [
+       0.0,
+       -108.7,
+       0.0
+      ],
+      "J_Spine1": [
+       0.2,
+       -113.4,
+       -4.6
+      ],
+      "J_Spine2": [
+       0.2,
+       -122.9,
+       -14.2
+      ],
+      "J_Chest": [
+       2.1,
+       -132.1,
+       -23.8
+      ],
+      "J_Neck": [
+       2.2,
+       -148.0,
+       -39.9
+      ],
+      "J_Head": [
+       1.0,
+       -161.2,
+       -42.2
+      ],
+      "J_Clavicle_L": [
+       -6.1,
+       -142.6,
+       -36.3
+      ],
+      "J_Shoulder_L": [
+       -11.3,
+       -158.2,
+       -26.7
+      ],
+      "J_Elbow_L": [
+       -30.4,
+       -179.0,
+       -27.1
+      ],
+      "J_Wrist_L": [
+       -38.9,
+       -178.5,
+       -53.9
+      ],
+      "J_Clavicle_R": [
+       -5.5,
+       -145.9,
+       -33.0
+      ],
+      "J_Shoulder_R": [
+       -6.8,
+       -132.4,
+       -46.4
+      ],
+      "J_Elbow_R": [
+       -27.5,
+       -113.7,
+       -50.6
+      ],
+      "J_Wrist_R": [
+       -36.3,
+       -88.6,
+       -41.5
+      ],
+      "J_Leg_L": [
+       -1.3,
+       -96.2,
+       -2.7
+      ],
+      "J_Knee_L": [
+       -8.0,
+       -57.0,
+       15.3
+      ],
+      "J_Foot_L": [
+       -12.2,
+       -12.7,
+       34.4
+      ],
+      "J_Toe_L": [
+       -15.1,
+       -18.0,
+       45.0
+      ],
+      "J_Leg_R": [
+       1.0,
+       -111.0,
+       12.6
+      ],
+      "J_Knee_R": [
+       1.3,
+       -83.2,
+       46.2
+      ],
+      "J_Foot_R": [
+       5.0,
+       -52.6,
+       83.7
+      ],
+      "J_Toe_R": [
+       2.9,
+       -57.5,
+       94.7
+      ]
+     }
+    },
+    {
+     "frame": 55,
+     "t_s": 0.92,
+     "spine_inclination_deg": 49.2,
+     "facing_yaw_deg": -164.4,
+     "joints_cm": {
+      "J_Hips": [
+       0.0,
+       -108.7,
+       0.0
+      ],
+      "J_Spine1": [
+       0.1,
+       -113.0,
+       -4.9
+      ],
+      "J_Spine2": [
+       -0.1,
+       -121.9,
+       -15.1
+      ],
+      "J_Chest": [
+       1.6,
+       -130.5,
+       -25.3
+      ],
+      "J_Neck": [
+       1.3,
+       -145.3,
+       -42.4
+      ],
+      "J_Head": [
+       0.0,
+       -158.7,
+       -43.5
+      ],
+      "J_Clavicle_L": [
+       -6.9,
+       -140.0,
+       -38.4
+      ],
+      "J_Shoulder_L": [
+       -11.8,
+       -156.1,
+       -29.7
+      ],
+      "J_Elbow_L": [
+       -30.8,
+       -176.0,
+       -36.0
+      ],
+      "J_Wrist_L": [
+       -39.8,
+       -171.7,
+       -62.3
+      ],
+      "J_Clavicle_R": [
+       -6.4,
+       -143.4,
+       -35.4
+      ],
+      "J_Shoulder_R": [
+       -8.1,
+       -129.5,
+       -48.3
+      ],
+      "J_Elbow_R": [
+       -10.9,
+       -101.7,
+       -44.9
+      ],
+      "J_Wrist_R": [
+       0.4,
+       -77.3,
+       -36.7
+      ],
+      "J_Leg_L": [
+       -0.9,
+       -96.0,
+       -1.7
+      ],
+      "J_Knee_L": [
+       -3.1,
+       -56.9,
+       17.4
+      ],
+      "J_Foot_L": [
+       -2.2,
+       -12.9,
+       37.8
+      ],
+      "J_Toe_L": [
+       -6.1,
+       -15.2,
+       49.2
+      ],
+      "J_Leg_R": [
+       0.9,
+       -112.0,
+       12.4
+      ],
+      "J_Knee_R": [
+       0.7,
+       -80.2,
+       42.2
+      ],
+      "J_Foot_R": [
+       3.9,
+       -45.0,
+       75.4
+      ],
+      "J_Toe_R": [
+       1.5,
+       -50.1,
+       86.3
+      ]
+     }
+    },
+    {
+     "frame": 110,
+     "t_s": 1.83,
+     "spine_inclination_deg": 83.1,
+     "facing_yaw_deg": -92.5,
+     "joints_cm": {
+      "J_Hips": [
+       0.0,
+       -108.7,
+       0.0
+      ],
+      "J_Spine1": [
+       0.3,
+       -107.7,
+       6.5
+      ],
+      "J_Spine2": [
+       0.7,
+       -109.9,
+       19.8
+      ],
+      "J_Chest": [
+       2.9,
+       -111.8,
+       32.9
+      ],
+      "J_Neck": [
+       3.4,
+       -115.4,
+       55.2
+      ],
+      "J_Head": [
+       0.9,
+       -110.6,
+       67.6
+      ],
+      "J_Clavicle_L": [
+       -4.6,
+       -117.3,
+       48.7
+      ],
+      "J_Shoulder_L": [
+       -18.4,
+       -104.7,
+       52.2
+      ],
+      "J_Elbow_L": [
+       -39.4,
+       -96.3,
+       35.3
+      ],
+      "J_Wrist_L": [
+       -58.2,
+       -107.1,
+       17.5
+      ],
+      "J_Clavicle_R": [
+       -5.0,
+       -112.8,
+       49.4
+      ],
+      "J_Shoulder_R": [
+       -2.6,
+       -131.6,
+       50.9
+      ],
+      "J_Elbow_R": [
+       1.6,
+       -154.6,
+       35.1
+      ],
+      "J_Wrist_R": [
+       19.5,
+       -154.7,
+       13.5
+      ],
+      "J_Leg_L": [
+       0.7,
+       -120.3,
+       -5.5
+      ],
+      "J_Knee_L": [
+       2.2,
+       -105.6,
+       -46.5
+      ],
+      "J_Foot_L": [
+       7.1,
+       -90.4,
+       -92.3
+      ],
+      "J_Toe_L": [
+       7.2,
+       -78.3,
+       -90.5
+      ],
+      "J_Leg_R": [
+       -1.3,
+       -99.2,
+       -8.6
+      ],
+      "J_Knee_R": [
+       -0.6,
+       -73.6,
+       -43.9
+      ],
+      "J_Foot_R": [
+       3.4,
+       -44.3,
+       -82.3
+      ],
+      "J_Toe_R": [
+       -5.1,
+       -35.6,
+       -83.7
+      ]
+     }
+    },
+    {
+     "frame": 129,
+     "t_s": 2.15,
+     "spine_inclination_deg": 103.4,
+     "facing_yaw_deg": -151.8,
+     "joints_cm": {
+      "J_Hips": [
+       0.0,
+       -108.7,
+       0.0
+      ],
+      "J_Spine1": [
+       0.3,
+       -105.5,
+       5.7
+      ],
+      "J_Spine2": [
+       0.7,
+       -102.9,
+       18.9
+      ],
+      "J_Chest": [
+       2.9,
+       -100.2,
+       32.0
+      ],
+      "J_Neck": [
+       3.5,
+       -95.8,
+       54.1
+      ],
+      "J_Head": [
+       1.1,
+       -90.4,
+       66.3
+      ],
+      "J_Clavicle_L": [
+       -4.7,
+       -99.4,
+       48.5
+      ],
+      "J_Shoulder_L": [
+       -16.8,
+       -85.1,
+       45.7
+      ],
+      "J_Elbow_L": [
+       -22.7,
+       -89.9,
+       18.6
+      ],
+      "J_Wrist_L": [
+       -43.9,
+       -108.2,
+       21.1
+      ],
+      "J_Clavicle_R": [
+       -4.8,
+       -94.9,
+       47.6
+      ],
+      "J_Shoulder_R": [
+       -5.8,
+       -111.8,
+       56.2
+      ],
+      "J_Elbow_R": [
+       1.9,
+       -132.6,
+       73.7
+      ],
+      "J_Wrist_R": [
+       27.7,
+       -135.7,
+       63.0
+      ],
+      "J_Leg_L": [
+       0.3,
+       -121.5,
+       -0.9
+      ],
+      "J_Knee_L": [
+       2.9,
+       -99.0,
+       -38.2
+      ],
+      "J_Foot_L": [
+       6.8,
+       -76.8,
+       -81.1
+      ],
+      "J_Toe_L": [
+       15.3,
+       -69.5,
+       -76.2
+      ],
+      "J_Leg_R": [
+       -0.9,
+       -102.9,
+       -11.4
+      ],
+      "J_Knee_R": [
+       -9.1,
+       -88.7,
+       -51.9
+      ],
+      "J_Foot_R": [
+       -15.4,
+       -71.0,
+       -96.6
+      ],
+      "J_Toe_R": [
+       -25.7,
+       -64.7,
+       -98.0
+      ]
+     }
+    },
+    {
+     "frame": 164,
+     "t_s": 2.73,
+     "spine_inclination_deg": 70.7,
+     "facing_yaw_deg": -13.7,
+     "joints_cm": {
+      "J_Hips": [
+       0.0,
+       -108.7,
+       0.0
+      ],
+      "J_Spine1": [
+       5.1,
+       -112.4,
+       -1.7
+      ],
+      "J_Spine2": [
+       17.2,
+       -116.6,
+       -5.9
+      ],
+      "J_Chest": [
+       30.0,
+       -120.1,
+       -8.5
+      ],
+      "J_Neck": [
+       50.3,
+       -127.1,
+       -15.5
+      ],
+      "J_Head": [
+       60.4,
+       -135.1,
+       -19.7
+      ],
+      "J_Clavicle_L": [
+       41.5,
+       -126.0,
+       -21.4
+      ],
+      "J_Shoulder_L": [
+       40.3,
+       -144.9,
+       -20.0
+      ],
+      "J_Elbow_L": [
+       52.7,
+       -161.8,
+       -38.9
+      ],
+      "J_Wrist_L": [
+       77.6,
+       -163.4,
+       -25.9
+      ],
+      "J_Clavicle_R": [
+       40.9,
+       -130.1,
+       -19.3
+      ],
+      "J_Shoulder_R": [
+       45.3,
+       -116.3,
+       -31.6
+      ],
+      "J_Elbow_R": [
+       43.5,
+       -89.5,
+       -23.2
+      ],
+      "J_Wrist_R": [
+       22.1,
+       -73.1,
+       -15.3
+      ],
+      "J_Leg_L": [
+       -0.6,
+       -96.1,
+       -2.1
+      ],
+      "J_Knee_L": [
+       -36.0,
+       -121.5,
+       -4.6
+      ],
+      "J_Foot_L": [
+       -73.6,
+       -152.0,
+       -5.4
+      ],
+      "J_Toe_L": [
+       -72.1,
+       -155.2,
+       -17.1
+      ],
+      "J_Leg_R": [
+       -10.4,
+       -113.3,
+       5.9
+      ],
+      "J_Knee_R": [
+       -50.7,
+       -122.0,
+       20.2
+      ],
+      "J_Foot_R": [
+       -94.2,
+       -131.8,
+       39.2
+      ],
+      "J_Toe_R": [
+       -99.8,
+       -141.7,
+       34.7
+      ]
+     }
+    },
+    {
+     "frame": 219,
+     "t_s": 3.65,
+     "spine_inclination_deg": 87.1,
+     "facing_yaw_deg": -1.8,
+     "joints_cm": {
+      "J_Hips": [
+       0.0,
+       -108.7,
+       0.0
+      ],
+      "J_Spine1": [
+       6.5,
+       -108.9,
+       -0.5
+      ],
+      "J_Spine2": [
+       19.7,
+       -109.1,
+       2.5
+      ],
+      "J_Chest": [
+       32.6,
+       -111.2,
+       5.7
+      ],
+      "J_Neck": [
+       54.7,
+       -111.6,
+       10.7
+      ],
+      "J_Head": [
+       68.2,
+       -112.2,
+       10.1
+      ],
+      "J_Clavicle_L": [
+       48.3,
+       -103.1,
+       10.5
+      ],
+      "J_Shoulder_L": [
+       56.4,
+       -96.3,
+       -5.3
+      ],
+      "J_Elbow_L": [
+       57.2,
+       -74.7,
+       -23.3
+      ],
+      "J_Wrist_L": [
+       75.8,
+       -53.6,
+       -22.5
+      ],
+      "J_Clavicle_R": [
+       49.3,
+       -103.7,
+       6.1
+      ],
+      "J_Shoulder_R": [
+       45.8,
+       -103.5,
+       24.7
+      ],
+      "J_Elbow_R": [
+       46.7,
+       -112.9,
+       51.3
+      ],
+      "J_Wrist_R": [
+       22.7,
+       -125.2,
+       59.1
+      ],
+      "J_Leg_L": [
+       -6.3,
+       -107.8,
+       11.2
+      ],
+      "J_Knee_L": [
+       -49.3,
+       -102.3,
+       6.8
+      ],
+      "J_Foot_L": [
+       -97.6,
+       -99.4,
+       2.5
+      ],
+      "J_Toe_L": [
+       -98.1,
+       -95.2,
+       -9.0
+      ],
+      "J_Leg_R": [
+       -7.9,
+       -109.3,
+       -10.1
+      ],
+      "J_Knee_R": [
+       -47.6,
+       -100.5,
+       -25.9
+      ],
+      "J_Foot_R": [
+       -92.2,
+       -94.1,
+       -43.8
+      ],
+      "J_Toe_R": [
+       -92.3,
+       -87.5,
+       -54.1
+      ]
+     }
+    }
+   ],
+   "key_counts": {
+    "hash_1E796CF7": 3,
+    "J_Hips": 22,
+    "Ch_rotation": 5,
+    "hash_0DAECC2D": 12,
+    "J_Spine1": 10,
+    "J_Head": 31,
+    "J_Neck": 26,
+    "J_Clavicle_L": 22,
+    "J_Shoulder_L": 32,
+    "J_Elbow_L": 26,
+    "J_Wrist_L": 48,
+    "J_Clavicle_R": 19,
+    "J_Shoulder_R": 41,
+    "J_Elbow_R": 28,
+    "J_Wrist_R": 49,
+    "J_Leg_L": 32,
+    "J_Foot_L": 26,
+    "J_Toe_L": 27,
+    "J_Leg_R": 33,
+    "J_Foot_R": 31,
+    "J_Toe_R": 11
+   }
+  }
+ },
+ "positioning": {
+  "status": "unavailable",
+  "reason": "Attacker-receiver relative TRANSLATION over time is not recoverable from 2K19 clips: J_Hips Part B (root motion) is undecoded, and the 0DAECC2D Part A values are tiny (range about -13..+10, first=last=0) -- not a position trajectory. What exists: facing yaw per performer (and their difference at 0/25/50/75/100%), plus the raw param event tables (0006/0007/0008) whose first columns are frame-like and SHARED between the two performers (candidate sync/impact frames; semantics unverified, recorded raw only).",
+  "facing_at_fractions": [
+   {
+    "fraction": 0.0,
+    "attacker_frame": 0,
+    "receiver_frame": 0,
+    "attacker_yaw_deg": 147.2,
+    "receiver_yaw_deg": -170.0,
+    "facing_difference_deg": -42.8
+   },
+   {
+    "fraction": 0.25,
+    "attacker_frame": 55,
+    "receiver_frame": 55,
+    "attacker_yaw_deg": -141.8,
+    "receiver_yaw_deg": -164.4,
+    "facing_difference_deg": 22.6
+   },
+   {
+    "fraction": 0.5,
+    "attacker_frame": 110,
+    "receiver_frame": 110,
+    "attacker_yaw_deg": -6.8,
+    "receiver_yaw_deg": -92.5,
+    "facing_difference_deg": 85.7
+   },
+   {
+    "fraction": 0.75,
+    "attacker_frame": 164,
+    "receiver_frame": 164,
+    "attacker_yaw_deg": -165.3,
+    "receiver_yaw_deg": -13.7,
+    "facing_difference_deg": -151.6
+   },
+   {
+    "fraction": 1.0,
+    "attacker_frame": 219,
+    "receiver_frame": 219,
+    "attacker_yaw_deg": -169.8,
+    "receiver_yaw_deg": -1.8,
+    "facing_difference_deg": -168.0
+   }
+  ],
+  "shared_event_frames": {
+   "0006.bin": [
+    {
+     "frame": 0,
+     "attacker_code": 1,
+     "receiver_code": 1
+    }
+   ],
+   "0007.bin": [
+    {
+     "frame": 5,
+     "attacker_code": 10,
+     "receiver_code": 10
+    },
+    {
+     "frame": 17,
+     "attacker_code": 13,
+     "receiver_code": 13
+    },
+    {
+     "frame": 115,
+     "attacker_code": 7,
+     "receiver_code": 7
+    }
+   ],
+   "0008.bin": [
+    {
+     "frame": 15,
+     "attacker_code": 43,
+     "receiver_code": 43
+    },
+    {
+     "frame": 150,
+     "attacker_code": 82,
+     "receiver_code": 35
+    }
+   ]
+  },
+  "event_tables": {
+   "attacker": {
+    "0001.bin": {
+     "bytes": 32,
+     "u32_le": [
+      1970442,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0
+     ]
+    },
+    "0002.bin": {
+     "bytes": 8,
+     "u16_le": [
+      546,
+      0,
+      1,
+      256
+     ]
+    },
+    "0006.bin": {
+     "bytes": 40,
+     "n_records": 5,
+     "u16_pairs": [
+      [
+       0,
+       1
+      ],
+      [
+       95,
+       5
+      ],
+      [
+       145,
+       6
+      ],
+      [
+       147,
+       102
+      ],
+      [
+       165,
+       1
+      ]
+     ],
+     "first_col_min": 0,
+     "first_col_max": 165,
+     "first_col_within_frames": true
+    },
+    "0007.bin": {
+     "bytes": 32,
+     "n_records": 4,
+     "u16_pairs": [
+      [
+       5,
+       10
+      ],
+      [
+       17,
+       13
+      ],
+      [
+       95,
+       6
+      ],
+      [
+       115,
+       7
+      ]
+     ],
+     "first_col_min": 5,
+     "first_col_max": 115,
+     "first_col_within_frames": true
+    },
+    "0008.bin": {
+     "bytes": 48,
+     "n_records": 6,
+     "u16_pairs": [
+      [
+       0,
+       76
+      ],
+      [
+       0,
+       77
+      ],
+      [
+       15,
+       13
+      ],
+      [
+       15,
+       43
+      ],
+      [
+       150,
+       82
+      ],
+      [
+       196,
+       35
+      ]
+     ],
+     "first_col_min": 0,
+     "first_col_max": 196,
+     "first_col_within_frames": true
+    }
+   },
+   "receiver": {
+    "0001.bin": {
+     "bytes": 32,
+     "u32_le": [
+      10,
+      0,
+      0,
+      0,
+      0,
+      2,
+      0,
+      0
+     ]
+    },
+    "0002.bin": {
+     "bytes": 8,
+     "u16_le": [
+      0,
+      0,
+      0,
+      256
+     ]
+    },
+    "0006.bin": {
+     "bytes": 32,
+     "n_records": 4,
+     "u16_pairs": [
+      [
+       0,
+       1
+      ],
+      [
+       67,
+       4
+      ],
+      [
+       116,
+       95
+      ],
+      [
+       116,
+       96
+      ]
+     ],
+     "first_col_min": 0,
+     "first_col_max": 116,
+     "first_col_within_frames": true
+    },
+    "0007.bin": {
+     "bytes": 32,
+     "n_records": 4,
+     "u16_pairs": [
+      [
+       5,
+       10
+      ],
+      [
+       17,
+       13
+      ],
+      [
+       100,
+       6
+      ],
+      [
+       115,
+       7
+      ]
+     ],
+     "first_col_min": 5,
+     "first_col_max": 115,
+     "first_col_within_frames": true
+    },
+    "0008.bin": {
+     "bytes": 24,
+     "n_records": 3,
+     "u16_pairs": [
+      [
+       15,
+       13
+      ],
+      [
+       15,
+       43
+      ],
+      [
+       150,
+       35
+      ]
+     ],
+     "first_col_min": 15,
+     "first_col_max": 150,
+     "first_col_within_frames": true
+    }
+   }
+  }
+ },
+ "reaction": {
+  "fall_onset_frame": 44,
+  "fall_onset_s": 0.73,
+  "max_inclination_deg": 103.4,
+  "max_inclination_frame": 129,
+  "end_inclination_deg": 87.1,
+  "end_state": "down",
+  "sell_duration_frames": 176,
+  "sell_duration_s": 2.93
+ },
+ "reaction_note": "Rotation-based sell metrics from the receiver clip: fall onset is the first frame with spine inclination >45 deg; end state is upright/bent/down by end inclination. No descent or bounce is measurable without root motion.",
+ "mapping": {
+  "method": "engine_key",
+  "engine_key": "REVERSE_DDT",
+  "r1_take_match": false,
+  "ambiguous": false,
+  "tied": [],
+  "candidates": [
+   {
+    "motion": "50/C3CB",
+    "name": "Reverse DDT 1",
+    "real_pairs": [
+     0
+    ]
+   },
+   {
+    "motion": "50/C3D0",
+    "name": "Reverse DDT 2",
+    "real_pairs": [
+     0
+    ]
+   },
+   {
+    "motion": "51/C74C",
+    "name": "Reverse DDT 3",
+    "real_pairs": [
+     0
+    ]
+   }
+  ]
+ }
+}
