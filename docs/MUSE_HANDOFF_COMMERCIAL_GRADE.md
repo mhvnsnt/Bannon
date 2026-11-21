@@ -149,6 +149,43 @@ Then shipping gate #7 caught 11 new asset folders from the Nov 20–21 wave (sho
 portraits, God Within data, themes, creation, match types, modes — ~11 MB) that the phone bundle never
 copied; added to `bundle_apk_assets.cjs`.
 
+**MODELS, RIGS, ANIMATION, COMBAT — measured with `tools/harness/visual_defects.cjs` (Mars: "the worst
+visual defects have to do with the models themselves the body parts the skeletons the rigs to movement
+the animations the combat")** — every check computed from the live skeleton/skinned surface, writers per
+frame. Before → after this pass (130 vs 100 fighter-frames):
+- **TWIST (torso inverted against the hips): 23 → 1.** Cause: the clip resolver's variety step let any
+  capture whose ENGINE label "fit" override the limb-matched pick. `ShoulderBag` (engine STRIKE_RUN, a
+  6-second running shoulder-tackle) was in **691 auto-built roster slots** incl. ground-mount strikes, and
+  played for a standing BODY RIP (body left the mat by 1.04 m). Fixed with two DATA rules in `fits()`:
+  running-strike captures fit only moves thrown on the run, and no capture longer than
+  `STRIKE_CAPTURE_MAX_S` (3 s, read off the resident clip) stands in for a strike.
+  `BANNON_CLIP_ROTATE.stats()` now counts both refusals. **The 691 slots in roster_movesets.json are still
+  wrong data — regenerate them from measured clip features (duration, airborne fraction, contact limb),
+  not the `pos/engine` labels.**
+- **THE LIBRARY HAS NO GOOD STANDING STRIKES.** combat_clip_map's own best matches for the basics are weak:
+  BODY KICK → DROP_KICK (score 16/100), PUSH KICK → DROP_KICK (14), LEO CROSS → COMBO_PUNCH (6), FIRE JAB
+  and BODY RIP → ALTERNATINGFOREARMS (10/13). A dropkick for a body kick puts the attacker in the air.
+  This is the single biggest "combat looks wrong" lever: land PR #231 (169 decoded 2K26 clips — its
+  conflicts are in `assets/moves/2k26/*.json`, the data files #169 also touched) and map real 2K strikes to
+  these moves, or generate them with `tools/mocap/text_to_clip.py` (MoMask, CPU). Score < 20 = no match.
+- **MESH_TEAR: 26 → 20 hits**, now on `BANNON_SEWN` (the default player model) during walk/uppercut clips,
+  previously on VIPER's weight-transferred `BANNON_XFER_MESH`. Skinned edges stretching past 1.6× bind.
+- **GROUND ("floating"): ~63% of frames, a near-constant ~1.05 m, mostly in the walk/run clips.** A constant
+  offset on most frames while the touch-test frames show the wrestlers standing on the mat smells like
+  the INSTRUMENT's floor height going stale after PR #178 (2K26 scale: ring/fighters) — verify the check's
+  floor against `RING.floorY`/zoneY before treating it as a model defect. Do not "fix" feet off this number.
+- **Rapier physics error storm:** "recursive use of an object detected which would lead to unsafe aliasing
+  in rust" fires continuously in every match (wasm-bindgen re-entrancy: a Rapier object used while
+  another call on it is on the stack — e.g. a JS physics hook / event handler touching the world inside
+  `world.step`). Physics that throws every frame cannot ragdoll or rope correctly. Find the re-entrant
+  caller; one step per world, never from inside its own callbacks.
+- **The 2K19 Raw arena (`BANNON_2K_RAW_2K`) = 264 meshes / 233,531 triangles / 23 SKINNED pieces** (e.g.
+  `0009_sub00_yPBR`, 19,898 tris, skinned). Static arena geometry should not be skinned; merge by material
+  and decimate (`tools/assets/optimize_gltf.cjs`) to the phone budget.
+- **Crowd in front of the camera:** the 2K crowd's floor rows ran 5–15 m out all the way round; the hard
+  camera stands at z ≈ 10.3, inside them. Floor seats in a ±50° wedge on the camera side (+Z, NOT
+  "opposite the stage" — with the 2K bowl attached the stage axis is −X) are now dropped.
+
 **Still open (named, not fixed):** the broadcast camera sits ~11 m back, so on a portrait phone the
 wrestlers fill ~20% of the screen height; the ropes render as thick glowing bands across the fighters;
 a table + banners fill the foreground. Boot to a tappable menu is 12–20 s in the harness.
