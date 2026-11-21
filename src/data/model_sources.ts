@@ -131,6 +131,7 @@ export function gameLabel(game: string): string {
     tekken5_dw: 'Tekken 5 · Devil Within',
     tekken7: 'Tekken 7',
     tekken8: 'Tekken 8',
+    bannon: 'Bannon',
   };
   return labels[game] ?? game;
 }
