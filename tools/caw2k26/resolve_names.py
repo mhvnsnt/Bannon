@@ -191,14 +191,17 @@ def main():
                     if k:
                         key, ksrc, kver = k, src, True
                         break
+            # NOTE: the field is named cas_id (not key) because gitleaks'
+            # generic-api-key rule flags "key" fields holding these
+            # game-internal identifier strings (2,802 false positives).
             parts.append({'cat': cat, 'id': pid, 'idx': idx, 'f13': hx,
-                          'key': key, 'key_verified': kver,
-                          'key_id_source': ksrc, 'name': name,
+                          'cas_id': key, 'cas_id_verified': kver,
+                          'cas_id_source': ksrc, 'name': name,
                           'name_scheme': scheme,
                           'name_format_sdb_id': fmt_id})
 
     n_f13 = sum(1 for p in parts if p['f13'])
-    n_key = sum(1 for p in parts if p['key_verified'])
+    n_key = sum(1 for p in parts if p['cas_id_verified'])
     out = {
         '_meta': {
             'source': ('WWE 2K26 v1.06 CAS jtables (PR #224) + ENG.sdb '

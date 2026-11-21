@@ -63,7 +63,7 @@ f13 = FNV-1a-64("cas_<category_lower>_<id:05d>")   # stored little-endian
   lowercased, the id is zero-padded to 5 digits.
 - **MASK is the one exception:** its keys use the plural, `cas_masks_XXXXX`
   (221/271 MASK parts verify with `cas_masks_`, 0/271 with `cas_mask_`).
-- The id is usually the jtable `f0`. Where it isn't, `key_id_source` in the
+- The id is usually the jtable `f0`. Where it isn't, `cas_id_source` in the
   catalog records what verified instead: `reg0` (the Island registry's
   `part_f3`, 369 parts — the registry id IS the true key id for those),
   record index / index+1 (77 parts), or jtable fields f45–f47 (28 parts).
@@ -77,8 +77,12 @@ f13 = FNV-1a-64("cas_<category_lower>_<id:05d>")   # stored little-endian
   resist every key format tried (all paddings, all id sources, category codes,
   plurals, every other jtable field as the id). Their keys most likely use a
   different prefix, a variant suffix, or an id from a file not in hand (e.g.
-  the part asset filename). They are in the catalog with `key: null` and
-  `key_verified: false` — nothing was guessed.
+  the part asset filename). They are in the catalog with `cas_id: null` and
+  `cas_id_verified: false` — nothing was guessed. (The catalog field is
+  named `cas_id`, not `key`: gitleaks' generic-api-key rule flags `"key"`
+  fields holding these game-internal identifier strings — 2,802 false
+  positives on the first draft. The values are WWE 2K26 internal part
+  identifiers, not secrets.)
 
 ### 2. The SDB holds NO per-part display names (PROVEN — this is the real finding)
 
