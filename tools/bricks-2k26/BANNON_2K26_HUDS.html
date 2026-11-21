@@ -1,0 +1,193 @@
+<!-- BANNON · 2K26 HUDS — every 2K26 HUD layout, registered and switchable
+     (2026-11-20, 2K26 bolt-in stream 5). APPEND-ONLY brick.
+     Layout names come from the 2K26 UI catalog (8,073 UI paths, UI lane):
+     69 ingame HUD layouts + 37 2k22 HUD layouts. The switcher picks the right
+     layout from the match setup (fighter count, managers, match type) and
+     applies a CSS class to the #hud root + the real HUD toggles the engine
+     has (stamina meter, reversal-prompt size). Per-layout PIXEL POSITIONS are
+     pending the .jsfb decode (the layout files are catalogued, not extracted)
+     — the brick never claims a layout it cannot place. Menu-only panel.
+     Kill switch: BANNON_2K26_HUDS.setEnabled(false) (localStorage 'bannon_2k26_huds').
+     Full registry: assets/modes/wwe2k26-hud-variants.json. Status: BANNON_2K26_HUDS.status(). -->
+<script>
+(function(){
+'use strict';
+var LS_STORE = 'bannon_2k26_huds';
+var enabled = true;
+try{ enabled = window.localStorage.getItem(LS_STORE) !== '0'; }catch(e){}
+
+var INGAME = ["2K18_1on1","2K18_1on1_managers","2K18_1on2","2K18_1on2_managers","2K18_1on3","2K18_1on3_managers","2K18_1on4","2K18_1on4_managers","2K18_2on1","2K18_2on1_managers","2K18_2on2","2K18_2on2_managers","2K18_2on3","2K18_2on3_managers","2K18_2on4","2K18_2on4_managers","2K18_3on1","2K18_3on1_managers","2K18_3on2","2K18_3on2_managers","2K18_3on3","2K18_3on3_managers","2K18_3threat","2K18_3threat_managers","2K18_4on1","2K18_4on1_managers","2K18_4on2","2K18_4on2_managers","2K18_4way","2K18_4way_managers","2K18_5man","2K18_5man_managers","2K18_6man","2K18_6man_managers","2K18_7man","2K18_8man","2K18_8man_1slot","2K18_WWE_LIVE","2K18_WWE_LIVE_block","2K18_WWE_LIVE_scratch","2K18_WWE_LIVE_show","2K18_benchmark_hud","2K18_break_out","2K18_chamber_count","2K18_count","2K18_ironman_time","2K18_radial_menu","2K18_ropebreak","2K18_royalrumble_PIP","2K18_royalrumble_count","2K18_royalrumble_name","2K18_rumble_select","2K18_rumble_select_8man","2K18_run_in","2K18_run_in_weapon_select","2K18_show_tag","DpadActionSelect_Test","Entrance_Dpad_Controls","Entrance_Dpad_Warmup","Gameplay_SpectatorHelp","Gauntlet_Count","Gauntlet_Name","MITB_CashIn_Notification_Layout","Quit_Match_Minigame","Super_Finisher_Prompt","WarGames_Generic_Count","WarGames_count","inferno_meter","referee_meter"];
+var HUD2K22 = ["2K22_match_score","2k22_PlayerHUD_Test","CageEscapeMinigameTest","ComebackMinigame","Dumpster_Rules","FX_Blood","FX_Danger","FX_DangerPersistent","Gauntlet_Rules","Hotspot_Minigame_ActionEarn","Hotspot_Minigame_ActionSelect","Ladder_Minigame","MatchRating_Test","Pin_MiniGame_Prompt","PinfallMinigame_Test","PlayerPrompts_Test","ReversalPrompt_Large","ReversalPrompt_Test","RoyalRumbleMinigameTest","SubmissionMinigameTest","TradingBlows_Test","UI_3SoH_InBetweenMatchReport","Underground_Rules","ambulance_rules","bottom_icon_hud","cage_elimination_meter","cage_escape_meter","casket_rules","encroachment_submission_meters","infraction_icons","kick_out_meter","lastmanstanding_minigame","overhead_stacks","royal_rumble_meter","stamina_meter","submission_meters","tradingblows"];
+
+/* Match-type -> special overlay layouts (the ones the engine can actually
+   show during a match of that type). */
+var MATCH_OVERLAYS = {
+  'royal rumble': ['2K18_royalrumble_count','2K18_royalrumble_name','royal_rumble_meter'],
+  'elimination chamber': ['2K18_chamber_count'],
+  'iron man': ['2K18_ironman_time'],
+  'inferno': ['inferno_meter'],
+  'gauntlet': ['Gauntlet_Count','Gauntlet_Name','Gauntlet_Rules'],
+  'wargames': ['WarGames_count','WarGames_Generic_Count'],
+  'casket': ['casket_rules'],
+  'ambulance': ['ambulance_rules'],
+  'dumpster': ['Dumpster_Rules'],
+  'underground': ['Underground_Rules'],
+  'ladder': ['Ladder_Minigame'],
+  'last man standing': ['lastmanstanding_minigame'],
+  'i quit': ['Quit_Match_Minigame'],
+  'steel cage': ['cage_escape_meter','cage_elimination_meter'],
+  '3 stages of hell': ['UI_3SoH_InBetweenMatchReport']
+};
+/* Minigame / meter layouts the engine's HUD can toggle today. */
+var TOGGLEABLE = {
+  stamina_meter: { cls:'hud-2k26-stamina', on:true },
+  ReversalPrompt_Large: { cls:'hud-2k26-reversal-large', on:false },
+  FX_Blood: { cls:'hud-2k26-fx-blood', on:true },
+  FX_Danger: { cls:'hud-2k26-fx-danger', on:true },
+  kick_out_meter: { cls:'hud-2k26-kickout', on:true },
+  submission_meters: { cls:'hud-2k26-submission', on:true },
+  bottom_icon_hud: { cls:'hud-2k26-bottom-icons', on:true },
+  overhead_stacks: { cls:'hud-2k26-overhead', on:false }
+};
+
+function baseLayout(fighters, managers){
+  var n = fighters || 2;
+  var m = managers ? '_managers' : '';
+  var map = { 2:'2K18_1on1', 3:'2K18_3threat', 4:'2K18_4way', 5:'2K18_5man', 6:'2K18_6man', 7:'2K18_7man', 8:'2K18_8man' };
+  return (map[n] || '2K18_1on1') + m;
+}
+function layoutFor(setup){
+  setup = setup || {};
+  var fighters = setup.fighters || 2;
+  var managers = !!setup.managers;
+  var type = String(setup.matchType || 'standard').toLowerCase();
+  var base = baseLayout(fighters, managers);
+  var overlays = [];
+  Object.keys(MATCH_OVERLAYS).forEach(function(k){
+    if(type.indexOf(k) !== -1) overlays = overlays.concat(MATCH_OVERLAYS[k]);
+  });
+  return { base: base, overlays: overlays, fighters: fighters, managers: managers, matchType: setup.matchType || 'standard' };
+}
+var current = null;
+function hudRoot(){
+  return document.getElementById('hud') || document.querySelector('[data-hud]') || null;
+}
+function applyLayout(name){
+  var root = hudRoot();
+  current = name;
+  try{ window.localStorage.setItem(LS_STORE + ':current', name); }catch(e){}
+  if(!root) return false;
+  try{
+    root.setAttribute('data-2k26-layout', name);
+    root.classList.forEach(function(c){ if(c.indexOf('hud-2k26-layout-') === 0) root.classList.remove(c); });
+    root.classList.add('hud-2k26-layout-' + name.replace(/[^A-Za-z0-9_-]/g, '_'));
+    return true;
+  }catch(e){ return false; }
+}
+function applySetup(setup){
+  var sel = layoutFor(setup);
+  applyLayout(sel.base);
+  return sel;
+}
+function setToggle(name, on){
+  var t = TOGGLEABLE[name];
+  if(!t) return false;
+  t.on = !!on;
+  var root = hudRoot();
+  if(root){
+    try{ root.classList.toggle(t.cls, t.on); }catch(e){}
+  }
+  try{ window.localStorage.setItem(LS_STORE + ':toggle:' + name, t.on ? '1' : '0'); }catch(e){}
+  return true;
+}
+function loadToggles(){
+  Object.keys(TOGGLEABLE).forEach(function(name){
+    try{
+      var v = window.localStorage.getItem(LS_STORE + ':toggle:' + name);
+      if(v !== null) TOGGLEABLE[name].on = (v === '1');
+    }catch(e){}
+    setToggle(name, TOGGLEABLE[name].on);
+  });
+}
+setTimeout(loadToggles, 300);
+
+/* ---- panel ---- */
+var PANEL_ID = 'k26-huds';
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function groupRows(list, title){
+  return '<div style="margin:14px 0;"><div style="font-size:13px;font-weight:900;letter-spacing:.18em;text-transform:uppercase;color:#e31837;margin-bottom:4px;">' + esc(title) + ' (' + list.length + ')</div>' +
+    '<div style="background:#16161f;border:1px solid rgba(255,255,255,.08);border-radius:6px;padding:8px 12px;">' +
+    list.map(function(n){
+      return '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.05);">' +
+        '<span style="font-size:12px;">' + esc(n) + '</span>' +
+        '<button type="button" data-layout="' + esc(n) + '" style="background:#0d0d14;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:5px;padding:4px 10px;font-size:11px;font-weight:900;cursor:pointer;">APPLY</button></div>';
+    }).join('') + '</div></div>';
+}
+function openPanel(){
+  if(!enabled) return null;
+  var el = document.getElementById(PANEL_ID);
+  if(!el){
+    el = document.createElement('div');
+    el.id = PANEL_ID;
+    el.style.cssText = 'display:none;position:fixed;inset:0;z-index:100001;background:linear-gradient(180deg,#14141f 0%,#0a0a0f 55%,#050508 100%);color:#f5f5f7;font-family:system-ui,sans-serif;overflow-y:auto;padding:28px 20px 40px;box-sizing:border-box;';
+    document.body.appendChild(el);
+  }
+  var matchLayouts = INGAME.filter(function(n){ return /^\dK18_\d/.test(n) && !/WWE_LIVE|benchmark|break_out|chamber|count|ironman|radial|ropebreak|royalrumble|rumble|run_in|show_tag/.test(n); });
+  var special = INGAME.filter(function(n){ return /WWE_LIVE|benchmark|break_out|chamber|count|ironman|radial|ropebreak|royalrumble|rumble|run_in|show_tag|Gauntlet|MITB|Quit|Super_Finisher|WarGames|inferno|referee/.test(n); });
+  var dpad = INGAME.filter(function(n){ return /Dpad|Entrance_Dpad|SpectatorHelp/.test(n); });
+  var toggles = Object.keys(TOGGLEABLE).map(function(name){
+    var t = TOGGLEABLE[name];
+    return '<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.06);">' +
+      '<span style="font-size:13px;">' + esc(name) + '</span>' +
+      '<input type="checkbox" data-toggle="' + esc(name) + '" ' + (t.on ? 'checked' : '') + ' style="width:22px;height:22px;accent-color:#e31837;cursor:pointer;"></div>';
+  }).join('');
+  el.innerHTML = '<div style="max-width:640px;margin:0 auto;">' +
+    '<div style="font-size:11px;font-weight:900;letter-spacing:.22em;text-transform:uppercase;color:#9a9aa8;"><span style="color:#e31837;">Bannon</span> &nbsp;HUDs</div>' +
+    '<h1 style="font-size:26px;font-weight:900;text-transform:uppercase;letter-spacing:.04em;margin:6px 0 4px;">HUD Variants</h1>' +
+    '<p style="font-size:12px;color:#9a9aa8;margin-bottom:12px;">All ' + (INGAME.length + HUD2K22.length) + ' 2K26 HUD layouts, registered. ' +
+    'Apply sets the layout on the live HUD root (#hud) so the next match draws it; the switcher picks the right one from the match setup automatically. ' +
+    'Per-layout pixel positions are pending the .jsfb decode \u2014 the brick picks layouts and wires toggles, it does not fake positions.</p>' +
+    '<div style="background:#16161f;border:1px solid rgba(255,255,255,.08);border-radius:6px;padding:12px;margin:14px 0;">' +
+    '<div style="font-size:13px;font-weight:900;letter-spacing:.18em;text-transform:uppercase;color:#e31837;margin-bottom:8px;">Current layout</div>' +
+    '<div style="font-size:14px;">' + esc(current || 'default') + '</div>' +
+    '<div style="font-size:12px;color:#9a9aa8;margin-top:4px;">Auto-pick for a 1v1: ' + esc(layoutFor({fighters:2}).base) + ' \u00b7 for a Royal Rumble: ' + esc(layoutFor({fighters:8, matchType:'royal rumble'}).base) + ' + ' + layoutFor({fighters:8, matchType:'royal rumble'}).overlays.join(', ') + '</div></div>' +
+    '<div style="margin:14px 0;"><div style="font-size:13px;font-weight:900;letter-spacing:.18em;text-transform:uppercase;color:#e31837;margin-bottom:4px;">HUD toggles (live)</div>' +
+    '<div style="background:#16161f;border:1px solid rgba(255,255,255,.08);border-radius:6px;padding:8px 12px;">' + toggles + '</div></div>' +
+    groupRows(matchLayouts, 'Match layouts') +
+    groupRows(special, 'Special + match-type overlays') +
+    groupRows(dpad, 'Entrance + spectator') +
+    groupRows(HUD2K22, '2K22 HUD layouts') +
+    '<button id="k26hud-close" type="button" style="margin-top:8px;background:linear-gradient(90deg,#c8102e,#e31837 45%,#b3122c);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:11px 22px;font-size:13px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;">Back</button></div>';
+  el.querySelector('#k26hud-close').addEventListener('click', function(){ el.style.display = 'none'; });
+  el.querySelectorAll('[data-layout]').forEach(function(b){
+    b.addEventListener('click', function(){ applyLayout(b.getAttribute('data-layout')); openPanel(); });
+  });
+  el.querySelectorAll('[data-toggle]').forEach(function(input){
+    input.addEventListener('change', function(){ setToggle(input.getAttribute('data-toggle'), input.checked); });
+  });
+  el.style.display = 'block';
+  return el;
+}
+function closePanel(){
+  var el = document.getElementById(PANEL_ID);
+  if(el) el.style.display = 'none';
+}
+
+window.BANNON_2K26_HUDS = {
+  openPanel: openPanel, close: closePanel,
+  layouts: function(){ return { ingame: INGAME.slice(), hud2k22: HUD2K22.slice(), total: INGAME.length + HUD2K22.length }; },
+  layoutFor: layoutFor, applyLayout: applyLayout, applySetup: applySetup,
+  setToggle: setToggle, current: function(){ return current; },
+  isEnabled: function(){ return enabled; },
+  setEnabled: function(v){ enabled = !!v; try{ window.localStorage.setItem(LS_STORE, enabled ? '1' : '0'); }catch(e){} if(!enabled) closePanel(); return enabled; },
+  status: function(){
+    return {
+      enabled: enabled, version: '1.0.0', ingame: INGAME.length, hud2k22: HUD2K22.length,
+      total: INGAME.length + HUD2K22.length, current: current,
+      hasHudRoot: !!hudRoot(), toggles: Object.keys(TOGGLEABLE).map(function(k){ return { name:k, on:TOGGLEABLE[k].on }; })
+    };
+  }
+};
+if(window.console && window.console.log) console.log('%c[BANNON] 2K26 HUDS 1.0.0 \u2014 ' + (INGAME.length + HUD2K22.length) + ' layouts \u00b7 BANNON_2K26_HUDS.openPanel()', 'color:#e31837;font-weight:bold;');
+})();
+</script>
