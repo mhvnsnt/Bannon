@@ -81060,4 +81060,483 @@ try{ console.log('%c[BANNON_SHOWS] live — ' + SHOWS.length + ' Bannon shows (s
 })();
 </script>
 
+
+<!-- BANNON · 2K ROPES (WWE 2K-style rope physics — smooth 17-node chains, traveling waves, two-way coupling, 2K rebound — 2026-11-20) -->
+<script>
+/* ============================================================================================
+   BANNON_ROPES_2K — the ropes feel like WWE 2K ropes now.
+   Mars (2026-11-20): "the ropes don't have good enough physics — get rope physics
+   from WWE 2K." What 2K ropes do that Bannon's didn't:
+     - SMOOTH: 2K ropes are taut curves. Bannon rendered 9 nodes as 8 visibly
+       straight cylinder segments — the kinks at each node were the giveaway.
+       Now each rope is 17 physics nodes rendered as a Catmull-Rom curve
+       subdivided into 32 sub-segments (1 draw call, same as before).
+     - RIPPLES: in 2K a body hitting the ropes sends a visible wave down the
+       rope that reflects off the turnbuckles. Bannon's 0.06/frame tension
+       pull + damp 0.9 killed any wave in ~0.2 s. Now a real 1D wave equation
+       (pinned ends, so waves reflect) runs per rope, driven by impacts.
+     - TWO-WAY: the visual chain already followed the Rapier bodies
+       (BANNON_ROPES_RAPIER.syncVisual) and ragdoll bodies already collided
+       with the rope nodes — that coupling was verified, not assumed. What's
+       new: (a) Rapier-body impacts now inject visible ripples (velocity-spike
+       detection), so a thrown body visibly ripples the rendered rope; (b) the
+       Irish-whip rebound now reads the rope state — a rope already bowed out
+       absorbs energy and returns less, a taut rope returns full speed.
+     - REBOUND FEEL: ROPE_REB 0.55 kept only 55% of the incoming speed — the
+       whip felt dead. 2K keeps most of it: 0.78 base, hammer-throw multiplier
+       1.7 -> 1.25 so a hammer throw returns ~0.975x, never more than the
+       incoming speed. The springboard rest-line cap (ROPE_MAX_DISP 0.34) is
+       untouched — the old oscillator that owns it is not modified.
+   How it works (append-only: this brick wraps/monkey-patches, it edits no
+   engine code):
+     - Chain upgrade: on the first live frame (and after every ring rebuild)
+       each 9-node chain is rebuilt as 17 nodes at interpolated rest
+       positions, and the Rapier chains are dropped + rebuilt (17 bodies/rope
+       via the RAPIER brick's own public RP.drop/RP.rebuild). Both the Verlet
+       solver and buildRopes() iterate nodes.length, so they pick up 17 nodes
+       with no changes. Stability is unchanged: the chain's alternating mode
+       runs at omega ~= 2*sqrt(link) regardless of node count, and the springs
+       still evaluate once per 1/120 s substep (see tools/harness/
+       rope_2k_truth.cjs, which re-proves settle + hostile dts + a 60 s
+       simulated match on the 17-node chains).
+     - Rendering: the brick owns a second InstancedMesh (12 ropes x 32
+       sub-segments = 384 instances, 1 draw call) sharing the old IM's
+       material, parented wherever the old IM lives (it tracks the RAPIER
+       brick's lift into arenaGroup). The old IM is hidden while 2K ropes are
+       on; it keeps receiving matrices from the stock update/syncVisual, so
+       nothing else in the engine notices. Each frame the 17 physics nodes +
+       wave offsets are sampled through a Catmull-Rom spline at 32 points.
+     - Waves: per rope, a transverse wave state (h = outward-normal, v =
+       vertical) integrated with an explicit FTCS wave equation, c = 12 m/s,
+       substepped so c*h/dx stays < 0.5 at any frame dt. Pinned ends reflect.
+       Driven by (1) ropeHit (kinematic fighters — this brick wraps ropeHit
+       outside the RAPIER brick's wrap), (2) Rapier node velocity spikes
+       (ragdoll bodies — threshold 0.8 m/s, above the 0.36 m/s max poke, so
+       pokes don't double-inject), with a per-rope 120 ms cooldown and a hard
+       0.22 m displacement clamp. A vertical dip is injected with every hit —
+       the springboard dip.
+     - Kill switch: window.BANNON_ROPES_2K.enabled=false (or .setEnabled(false))
+       restores 9-node chains + 9-body Rapier chains + the old IM + stock
+       ROPE_REB / HAMMER_THROW_MULT / verlet damp, on the next live frame.
+   Depends on the rope-fix PR #159 for the deployed game: the tangle is still
+   live until #159 merges+deploys. This brick does NOT duplicate #159 (no
+   recovery net, no re-anchor) — it builds on top of the fixed ropes.
+   Verify: tools/harness/rope_2k_truth.cjs (wave travel + rebound + 60 s
+   stability + smoothness + kill-switch round trip) and
+   tools/harness/rope_2k_capture.cjs (before/after in Bannon itself).
+   ============================================================================================ */
+(function(){
+'use strict';
+if(typeof window==='undefined') return;
+
+var K2 = window.BANNON_ROPES_2K = window.BANNON_ROPES_2K || {};
+K2.enabled = (K2.enabled!==undefined)?K2.enabled:true;
+K2.N = 17;               // physics nodes per rope (was 9)
+K2.SUB = 32;             // rendered sub-segments per rope
+K2.K = K2.K || {
+  waveC: 12,             // wave speed m/s — a ripple crosses the 6.7 m rope in ~0.56 s
+  waveDamp: 0.992,       // per-frame velocity retention — a ripple halves in ~1.5 s
+  waveGain: 0.9,         // injected wave velocity per unit of ropeHit power (m/s)
+  dipGain: 0.35,         // vertical dip velocity per unit of power (m/s, downward)
+  spikeThresh: 0.8,      // Rapier node transverse speed (m/s) that counts as a body impact
+  injectCooldown: 0.12,  // s between wave injections on the same rope
+  maxWave: 0.22,         // hard clamp on rendered wave displacement (m)
+  rebBase: 0.78,         // Irish-whip rebound, 2K feel (was 0.55 — dead)
+  hammerMult: 1.25,      // hammer-throw multiplier (was 1.7 — 0.78*1.7 would return MORE than the incoming speed)
+  bowRebLoss: 0.25,      // rebound lost when the rope is already fully bowed (energy absorbed)
+  verletDamp: 0.97       // BANNON_ROPES.damp while 2K ropes are on (was 0.9 — killed the bow oscillation)
+};
+K2.stats = K2.stats || { upgrades:0, restores:0, injects:0, spikes:0, frames:0 };
+K2.traceRope = (K2.traceRope!=null)?K2.traceRope:0;   // which rope the trace records
+K2._trace = K2._trace || [];
+K2._wasEnabled = false;
+K2._rebBase = K2.K.rebBase;
+K2._bowFrac = 0;
+
+function _now(){ return (typeof performance!=='undefined'?performance.now():Date.now())/1000; }
+function _ropes(){ var RR=window.__ringRopes; return (RR && RR.length)?RR:null; }
+
+/* ---- the wave equation (pure functions — the Node harness extracts these verbatim) ---- */
+function stepWaveState(S, dt, K){
+  // S: {h, hv, v, vv: Float64Array(N), dx} — pinned ends (0, N-1) stay 0, so
+  // waves reflect off the turnbuckles. Explicit FTCS, substepped for CFL.
+  var N=S.h.length;
+  var c2=(K.waveC*K.waveC)/(S.dx*S.dx);
+  var nSub=Math.max(1, Math.ceil(dt/0.012));
+  var h=dt/nSub;
+  for(var s=0;s<nSub;s++){
+    for(var i=1;i<N-1;i++){
+      S.hv[i]+=c2*(S.h[i-1]-2*S.h[i]+S.h[i+1])*h;
+      S.vv[i]+=c2*(S.v[i-1]-2*S.v[i]+S.v[i+1])*h;
+    }
+    for(var i=1;i<N-1;i++){ S.h[i]+=S.hv[i]*h; S.v[i]+=S.vv[i]*h; }
+  }
+  var d=K.waveDamp;
+  for(var i=1;i<N-1;i++){ S.hv[i]*=d; S.vv[i]*=d; }
+  var m=K.maxWave;
+  for(var i=1;i<N-1;i++){
+    if(S.h[i]>m) S.h[i]=m; else if(S.h[i]<-m) S.h[i]=-m;
+    if(S.v[i]>m) S.v[i]=m; else if(S.v[i]<-m) S.v[i]=-m;
+  }
+}
+function injectWaveState(S, j0, ampH, ampV){
+  var N=S.h.length;
+  for(var j=1;j<N-1;j++){
+    var g=Math.exp(-((j-j0)*(j-j0))/(2*1.5*1.5));
+    S.hv[j]+=ampH*g; S.vv[j]+=ampV*g;
+  }
+}
+function catmullRomPoint(P, u, out){
+  // P: flat [x0,y0,z0, x1,y1,z1, ...] of N points; u in [0, N-1]. Endpoints clamped.
+  var N=P.length/3;
+  var i=Math.floor(u); if(i<0)i=0; if(i>N-2)i=N-2;
+  var t=u-i; if(t<0)t=0; if(t>1)t=1;
+  var i0=Math.max(0,i-1), i1=i, i2=i+1, i3=Math.min(N-1,i+2);
+  var t2=t*t, t3=t2*t;
+  for(var k=0;k<3;k++){
+    var p0=P[i0*3+k], p1=P[i1*3+k], p2=P[i2*3+k], p3=P[i3*3+k];
+    out[k]=0.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t2+(-p0+3*p1-3*p2+p3)*t3);
+  }
+  return out;
+}
+
+/* ---- chain upgrade 9 -> 17 nodes (and back, for the kill switch) ---- */
+function _mkNodes(ch, n){
+  var nodes=[];
+  for(var i=0;i<n;i++){
+    var t=-ch.ext + (2*ch.ext)*i/(n-1);
+    var x=ch.run==='x'?t:ch.fixedV, z=ch.run==='x'?ch.fixedV:t;
+    nodes.push({x:x,y:ch.ry,z:z,ox:x,oy:ch.ry,oz:z,pin:(i===0||i===n-1),bx:x,by:ch.ry,bz:z});
+  }
+  return nodes;
+}
+function _rebuildRapier(){
+  var RP=window.BANNON_ROPES_RAPIER;
+  if(RP && RP.built){ try{ RP.drop(); RP.rebuild(); }catch(e){} }
+}
+function upgradeChains(){
+  var RR=_ropes(); if(!RR) return false;
+  var upgraded=false;
+  for(var ri=0;ri<RR.length;ri++){
+    var ch=RR[ri].chain; if(!ch||!ch.nodes) continue;
+    if(ch.nodes.length===K2.N) continue;
+    if(ch.nodes.length!==9) continue;   // unknown layout — leave alone
+    ch.nodes=_mkNodes(ch, K2.N);
+    ch.segRest=(2*ch.ext)/(K2.N-1);
+    ch.segCount=K2.N-1;
+    ch.segBase=ri*(K2.N-1);
+    upgraded=true;
+  }
+  if(upgraded){ K2._wave=null; K2.stats.upgrades++; _rebuildRapier(); }
+  return upgraded;
+}
+function restoreChains(){
+  var RR=_ropes(); if(!RR) return false;
+  var restored=false;
+  for(var ri=0;ri<RR.length;ri++){
+    var ch=RR[ri].chain; if(!ch||!ch.nodes) continue;
+    if(ch.nodes.length!==K2.N) continue;
+    ch.nodes=_mkNodes(ch, 9);
+    ch.segRest=(2*ch.ext)/8;
+    ch.segCount=8;
+    ch.segBase=ri*8;
+    restored=true;
+  }
+  if(restored){ K2._wave=null; K2.stats.restores++; _rebuildRapier(); }
+  return restored;
+}
+
+/* ---- tuning: rebound retune + verlet damp (recorded, restored by the kill switch) ---- */
+function applyTuning(){
+  if(K2._prevReb===undefined) K2._prevReb=window.ROPE_REB;
+  if(K2._prevHammer===undefined) K2._prevHammer=window.HAMMER_THROW_MULT;
+  if(K2._prevDamp===undefined && window.BANNON_ROPES) K2._prevDamp=window.BANNON_ROPES.damp;
+  window.ROPE_REB=K2._rebBase;
+  K2._lastRebWritten=K2._rebBase;
+  window.HAMMER_THROW_MULT=K2.K.hammerMult;
+  if(window.BANNON_ROPES) window.BANNON_ROPES.damp=K2.K.verletDamp;
+}
+function restoreTuning(){
+  if(K2._prevReb!==undefined) window.ROPE_REB=K2._prevReb;
+  if(K2._prevHammer===undefined){ try{ delete window.HAMMER_THROW_MULT; }catch(e){ window.HAMMER_THROW_MULT=1.7; } }
+  else window.HAMMER_THROW_MULT=K2._prevHammer;
+  if(window.BANNON_ROPES && K2._prevDamp!==undefined) window.BANNON_ROPES.damp=K2._prevDamp;
+}
+
+/* ---- wave state ---- */
+function waveStates(){
+  if(K2._wave) return K2._wave;
+  var RR=_ropes(); if(!RR) return null;
+  var arr=[];
+  for(var ri=0;ri<RR.length;ri++){
+    var ch=RR[ri].chain;
+    if(!ch||!ch.nodes){ arr.push(null); continue; }
+    var r=RR[ri], nx=0, nz=0;
+    if(ch.run==='x'){ nz=((r.rz!=null?r.rz:ch.fixedV)>=0)?1:-1; }
+    else { nx=((r.rx!=null?r.rx:ch.fixedV)>=0)?1:-1; }
+    var N=ch.nodes.length;
+    arr.push({ h:new Float64Array(N), hv:new Float64Array(N), v:new Float64Array(N), vv:new Float64Array(N),
+               dx:ch.segRest, nx:nx, nz:nz, cool:0 });
+  }
+  K2._wave=arr;
+  return arr;
+}
+function injectAt(x, z, power){
+  var RR=_ropes(); if(!RR) return;
+  var S=waveStates(); if(!S) return;
+  var now=_now();
+  for(var ri=0;ri<RR.length;ri++){
+    var ch=RR[ri].chain; if(!ch||!ch.nodes) continue;
+    var st=S[ri]; if(!st||st.h.length!==ch.nodes.length) continue;
+    var nodes=ch.nodes, best=-1, bd=1e9;
+    for(var j=1;j<nodes.length-1;j++){ var n=nodes[j]; var ddx=n.x-x, ddz=n.z-z, d2=ddx*ddx+ddz*ddz; if(d2<bd){bd=d2;best=j;} }
+    if(best>0 && bd<1.4){
+      if(now-st.cool < K2.K.injectCooldown) continue;
+      st.cool=now;
+      var p=Math.min(power||1, 2.4);
+      injectWaveState(st, best, p*K2.K.waveGain, -p*K2.K.dipGain);
+      K2.stats.injects++;
+    }
+  }
+}
+// Ragdoll bodies never come through ropeHit — a body shoving the Rapier rope
+// shows up as a transverse velocity spike on the rope nodes. Detect it and
+// ripple the rendered rope. (Threshold 0.8 m/s is above the 0.36 m/s max poke,
+// so kinematic leans don't double-inject.)
+function detectImpacts(dt){
+  var RR=_ropes(); if(!RR) return;
+  var S=waveStates(); if(!S) return;
+  var RP=window.BANNON_ROPES_RAPIER;
+  var now=_now();
+  for(var ri=0;ri<RR.length;ri++){
+    var ch=RR[ri].chain; if(!ch) continue;
+    var st=S[ri]; if(!st||st.h.length!==ch.nodes.length) continue;
+    if(now-st.cool < K2.K.injectCooldown) continue;
+    var best=-1, bestSp=0;
+    if(RP && RP.built && RP.ropes[ri]){
+      var bodies=RP.ropes[ri].bodies;
+      for(var j=1;j<bodies.length-1;j++){
+        var v=bodies[j].linvel();
+        var sp=Math.abs(v.x*st.nx + v.z*st.nz);
+        if(sp>bestSp){ bestSp=sp; best=j; }
+      }
+    } else {
+      var nodes=ch.nodes, idt=dt>0?1/dt:60;
+      for(var j=1;j<nodes.length-1;j++){ var n=nodes[j];
+        var vx=(n.x-n.ox)*idt, vz=(n.z-n.oz)*idt;
+        var sp2=Math.abs(vx*st.nx + vz*st.nz);
+        if(sp2>bestSp){ bestSp=sp2; best=j; }
+      }
+    }
+    if(best>0 && bestSp>K2.K.spikeThresh){
+      st.cool=now;
+      var p=Math.min(2.4, Math.max(0.3, bestSp*0.5));
+      injectWaveState(st, best, p*K2.K.waveGain, -p*K2.K.dipGain);
+      K2.stats.spikes++;
+    }
+  }
+}
+// Two-way coupling, rope -> body: a rope already bowed out has absorbed energy,
+// so it returns less on the rebound; a taut rope returns full speed. The
+// physics-panel slider writes window.ROPE_REB directly — a value that isn't
+// the one this brick last wrote is adopted as the new base.
+function updateRebound(){
+  var RR=_ropes(); if(!RR) return;
+  var maxBow=0;
+  for(var ri=0;ri<RR.length;ri++){
+    var ch=RR[ri].chain; if(!ch) continue;
+    var nodes=ch.nodes;
+    for(var j=1;j<nodes.length-1;j++){ var n=nodes[j];
+      var d=Math.hypot(n.x-n.bx, n.z-n.bz);
+      if(d>maxBow) maxBow=d;
+    }
+  }
+  var bowFrac=Math.min(1, maxBow/0.34);
+  K2._bowFrac=bowFrac;
+  if(window.ROPE_REB!==K2._lastRebWritten){ K2._rebBase=window.ROPE_REB; }
+  var eff=K2._rebBase*(1-K2.K.bowRebLoss*bowFrac);
+  window.ROPE_REB=eff; K2._lastRebWritten=eff;
+}
+
+/* ---- smooth render: Catmull-Rom through the 17 nodes, 32 sub-segments/rope ---- */
+function ensureIM(){
+  if(typeof THREE==='undefined') return;
+  var old=window.__ropeIM;
+  if(!K2._im){
+    var mat=(old&&old.material)||new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.38,metalness:0.15});
+    var im=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.055,0.055,1,8), mat, 12*K2.SUB);
+    im.castShadow=true; im.frustumCulled=false; im.name='rope_2k_instanced';
+    var zm=new THREE.Matrix4().makeScale(0,0,0);   // zero-scale: no unit cylinder at the origin, ever
+    for(var i=0;i<12*K2.SUB;i++) im.setMatrixAt(i, zm);
+    im.instanceMatrix.needsUpdate=true;
+    K2._im=im;
+  }
+  // track the old IM's parent — the RAPIER brick lifts it into arenaGroup, and arenas rebuild
+  var parent=old&&old.parent;
+  if(parent && K2._im.parent!==parent){ try{ parent.add(K2._im); }catch(e){} }
+  else if(!K2._im.parent && typeof arenaGroup!=='undefined' && arenaGroup){ try{ arenaGroup.add(K2._im); }catch(e){} }
+  if(window.ROPE_PHYS===false){ K2._im.visible=false; /* rigid mode is stock behavior — leave the old IM alone */ }
+  else { K2._im.visible=!!K2.enabled; if(old) old.visible=!K2.enabled; }
+}
+function drawSmooth(){
+  var RR=_ropes(); if(!RR) return;
+  if(typeof THREE==='undefined') return;
+  var S=waveStates(); if(!S) return;
+  ensureIM();
+  var im=K2._im; if(!im || !im.visible) return;
+  if(!K2._m4){ K2._m4=new THREE.Matrix4(); K2._q=new THREE.Quaternion(); K2._p=new THREE.Vector3();
+               K2._s=new THREE.Vector3(); K2._dir=new THREE.Vector3(); K2._up=new THREE.Vector3(0,1,0);
+               K2._zm=new THREE.Matrix4().makeScale(0,0,0); }
+  var P=K2._pts || (K2._pts=new Float64Array(K2.N*3));
+  var a=K2._pa || (K2._pa=[0,0,0]), b=K2._pb || (K2._pb=[0,0,0]);
+  var SUB=K2.SUB;
+  for(var ri=0;ri<RR.length;ri++){
+    var ch=RR[ri].chain, base=ri*SUB;
+    if(!ch || ch.nodes.length!==K2.N){ for(var s=0;s<SUB;s++) im.setMatrixAt(base+s, K2._zm); continue; }
+    var nodes=ch.nodes, st=S[ri];
+    var okSt=st && st.h.length===K2.N;
+    for(var j=0;j<K2.N;j++){ var n=nodes[j];
+      P[j*3]  =n.x + (okSt?st.nx*st.h[j]:0);
+      P[j*3+1]=n.y + (okSt?st.v[j]:0);
+      P[j*3+2]=n.z + (okSt?st.nz*st.h[j]:0);
+    }
+    for(var s2=0;s2<SUB;s2++){
+      catmullRomPoint(P, (s2/SUB)*(K2.N-1), a);
+      catmullRomPoint(P, ((s2+1)/SUB)*(K2.N-1), b);
+      var dx=b[0]-a[0], dy=b[1]-a[1], dz=b[2]-a[2];
+      var len=Math.hypot(dx,dy,dz)||1e-6;
+      K2._dir.set(dx/len,dy/len,dz/len);
+      K2._q.setFromUnitVectors(K2._up,K2._dir);
+      K2._p.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);
+      K2._s.set(1,len,1);
+      K2._m4.compose(K2._p,K2._q,K2._s);
+      im.setMatrixAt(base+s2, K2._m4);
+    }
+  }
+  im.instanceMatrix.needsUpdate=true;
+}
+
+/* ---- wraps ---- */
+function wrapUpdate(){
+  var R=window.BANNON_ROPES; if(!R||!R.update||R.__ropes2kWrapped) return false;
+  var _u=R.update;
+  R.update=function(dt){
+    try{
+      if(K2.enabled){
+        if(!K2._wasEnabled) applyTuning();
+        upgradeChains();
+      } else if(K2._wasEnabled){
+        restoreChains(); restoreTuning();
+        if(K2._im) K2._im.visible=false;   // drawSmooth never runs while disabled, so restore visibility here
+        if(window.__ropeIM && window.ROPE_PHYS!==false) window.__ropeIM.visible=true;
+      }
+      K2._wasEnabled=!!K2.enabled;
+    }catch(e){}
+    var r=_u.call(R, dt);
+    try{
+      if(K2.enabled){
+        var S=waveStates();
+        if(S){
+          var dt2=Math.min(dt||0.016, 0.033);
+          for(var i=0;i<S.length;i++){ if(S[i]) stepWaveState(S[i], dt2, K2.K); }
+          detectImpacts(dt2);
+          updateRebound();
+          // trace: the h-profile of the traced rope, for live wave-travel proof
+          var tr=S[K2.traceRope];
+          if(tr && tr.h.length===K2.N){
+            K2._trace.push({ t:_now(), h:Array.prototype.slice.call(tr.h) });
+            if(K2._trace.length>300) K2._trace.splice(0, K2._trace.length-300);
+          }
+        }
+        drawSmooth();
+        K2.stats.frames++;
+      }
+    }catch(e){}
+    return r;
+  };
+  R.__ropes2kWrapped=true;
+  return true;
+}
+function wrapRopeHit(){
+  if(!window.ropeHit || window.ropeHit.__ropes2kWrapped) return false;
+  var _rh=window.ropeHit;
+  window.ropeHit=function(x, z, power){
+    var r=_rh(x, z, power);
+    try{ if(K2.enabled) injectAt(x, z, power||1); }catch(e){}
+    return r;
+  };
+  window.ropeHit.__ropes2kWrapped=true;
+  return true;
+}
+
+/* ---- public API ---- */
+K2.setEnabled=function(v){ K2.enabled=!!v; };
+K2.inject=function(ropeIdx, nodeIdx, power){
+  var S=waveStates(); if(!S||!S[ropeIdx]) return false;
+  var p=Math.min(power||1, 2.4);
+  injectWaveState(S[ropeIdx], nodeIdx, p*K2.K.waveGain, -p*K2.K.dipGain);
+  return true;
+};
+K2.waveProfile=function(ri){
+  var S=waveStates(); if(!S||!S[ri]) return null;
+  return Array.prototype.slice.call(S[ri].h);
+};
+K2.maxBow=function(){
+  var RR=_ropes(); if(!RR) return 0;
+  var m=0;
+  for(var ri=0;ri<RR.length;ri++){ var ch=RR[ri].chain; if(!ch) continue;
+    for(var j=1;j<ch.nodes.length-1;j++){ var n=ch.nodes[j];
+      m=Math.max(m, Math.hypot(n.x-n.bx, n.z-n.bz)); } }
+  return m;
+};
+K2.status=function(){
+  var RR=_ropes();
+  var RP=window.BANNON_ROPES_RAPIER;
+  return { enabled:K2.enabled, nodes:RR&&RR[0]&&RR[0].chain?RR[0].chain.nodes.length:0,
+           ropes:RR?RR.length:0, rapierBuilt:RP?!!RP.built:false,
+           rapierBodies:RP?RP.stats.bodies:0, bowFrac:K2._bowFrac,
+           reb:window.ROPE_REB, rebBase:K2._rebBase, maxBow:K2.maxBow(),
+           imVisible:K2._im?!!K2._im.visible:false,
+           oldImVisible:window.__ropeIM?!!window.__ropeIM.visible:false,
+           stats:K2.stats };
+};
+
+function init(){
+  if(K2.enabled){ try{ applyTuning(); }catch(e){} }
+  K2._wasEnabled=!!K2.enabled;   // init already applied the tuning — a later disable must restore it
+  wrapUpdate(); wrapRopeHit();
+  // the bricks this wraps are defined earlier in the file, but retry anyway —
+  // a missed wrap would silently leave 2K ropes off.
+  var tries=0;
+  var tick=setInterval(function(){ tries++;
+    try{ wrapUpdate(); wrapRopeHit(); }catch(e){}
+    if((!window.BANNON_ROPES||window.BANNON_ROPES.__ropes2kWrapped) &&
+       (!window.ropeHit||window.ropeHit.__ropes2kWrapped)) clearInterval(tick);
+    if(tries>40) clearInterval(tick);
+  }, 500);
+  // physics-panel toggle, next to the RAPIER ROPES button
+  var pt=0;
+  var ptick=setInterval(function(){ pt++;
+    try{
+      var anchor=document.getElementById('bannonRopePhysBtn');
+      if(anchor && anchor.parentNode && !document.getElementById('bannonRopes2kBtn')){
+        var b=document.createElement('button');
+        b.id='bannonRopes2kBtn';
+        b.style.cssText=anchor.style.cssText||'';
+        var lbl=function(){ b.textContent='2K ROPES: '+(K2.enabled?'ON':'OFF'); b.style.color=K2.enabled?'#7CFC00':'#ffd9a8'; };
+        b.onclick=function(){ K2.setEnabled(!K2.enabled); lbl(); };
+        lbl(); anchor.parentNode.insertBefore(b, anchor.nextSibling);
+        K2._plbl=lbl;
+        clearInterval(ptick);
+      }
+      if(pt>40) clearInterval(ptick);
+    }catch(e){ clearInterval(ptick); }
+  }, 500);
+  try{ if(window.MANIFESTO) window.MANIFESTO.register({ key:'ropes.2k', kind:'gameplay', summary:'2K rope physics: 17-node chains rendered as smooth Catmull-Rom curves, traveling waves that reflect off the turnbuckles, rope-state rebound, 2K rebound feel (ROPE_REB 0.78)', call:'window.BANNON_ROPES_2K' }); }catch(e){}
+  try{ console.log('%c[BANNON_ROPES_2K] live — 17-node smooth ropes + traveling waves + 2K rebound (BANNON_ROPES_2K.enabled=false to revert)','color:#7CFC00'); }catch(e){}
+}
+init();
+})();
+</script>
+
 </html>
