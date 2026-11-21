@@ -68,11 +68,15 @@ var PORTRAITS = {
   "kenta-kobashi": 1, "masahiro-chono": 1, "mitsuharu-misawa": 1,
   "shinya-hashimoto": 1, "toshiaki-kawada": 1, "vader": 1,
 };
+/* v9.1: every finisher shows RT + A — Mars's ruling (2026-11-21): the
+   editor displays the GAMEPLAY input, not the 2K editor display (which
+   shows Y / LS + Y on the first four slots). Gameplay is RT + A on all
+   nine finisher slots. */
 var FIN_SLOTS = [
-  { id: "inring1", label: "IN RING FINISHER 1", btn: "Y" },
-  { id: "inring2", label: "IN RING FINISHER 2", btn: "Y" },
-  { id: "ringside1", label: "RING SIDE FINISHER 1", btn: "Y" },
-  { id: "ringside2", label: "RING SIDE FINISHER 2", btn: "LS + Y" },
+  { id: "inring1", label: "IN RING FINISHER 1", btn: "RT + A" },
+  { id: "inring2", label: "IN RING FINISHER 2", btn: "RT + A" },
+  { id: "ringside1", label: "RING SIDE FINISHER 1", btn: "RT + A" },
+  { id: "ringside2", label: "RING SIDE FINISHER 2", btn: "RT + A" },
   { id: "vs2", label: "1 vs 2 FINISHER", btn: "RT + A" },
   { id: "catching", label: "CATCHING FINISHER", btn: "RT + A" },
   { id: "ledge", label: "LEDGE FINISHER", btn: "RT + A" },
@@ -2478,7 +2482,7 @@ function startPreview(moveId, opts) {
         if (opp) {
           opp.position.set(-0.5, opp.position.y, -1.0);
           opp.visible = true;
-          opp.lookAt(bannonModel.position.x, opp.position.y, bannonModel.position.z);
+          faceTarget(opp, bannonModel.position.x, bannonModel.position.z);
           bones.receiver = previewBonesFor(opp);
           base.receiver = storeBase(bones.receiver);
         }
@@ -2545,6 +2549,17 @@ function samplePreview() {
   });
 }
 
+/* Face a body at a ring position. The Bannon GLB faces local +X
+   (measured 2026-11-21: the toe bones point +X in glTF space), but
+   lookAt points local +Z at the target — so a bare lookAt leaves the
+   body facing 90° off (v9 practice: one body faced the camera, the
+   other faced away). lookAt, then rotate -90° about local Y so the
+   face (+X) points at the target. */
+function faceTarget(model, x, z) {
+  model.lookAt(x, model.position.y, z);
+  model.rotateY(-Math.PI / 2);
+}
+
 /* ------------------------------------------------ practice staging --------
    Practice puts both bodies in the ring facing each other (profile view,
    both visible — the 2K preview look). Leaving practice restores the
@@ -2557,14 +2572,14 @@ function setPracticeStaging(on) {
     bannonModel.position.set(1.0, bannonBaseY + matY(), 0);
     /* Face the opponent's spot even before the second body loads (it
        spawns at x -1.0, so -x is the right way to face). */
-    bannonModel.lookAt(-1.0, bannonModel.position.y, 0);
+    faceTarget(bannonModel, -1.0, 0);
     ensureOpponentModel(function (opp) {
       if (!opp) return;
       if (!practiceStaged) { opp.visible = false; return; }  // user left already
       opp.position.set(-1.0, opp.position.y, 0);
       opp.visible = true;
-      opp.lookAt(bannonModel.position.x, opp.position.y, bannonModel.position.z);
-      bannonModel.lookAt(opp.position.x, bannonModel.position.y, opp.position.z);
+      faceTarget(opp, bannonModel.position.x, bannonModel.position.z);
+      faceTarget(bannonModel, opp.position.x, opp.position.z);
     });
   } else {
     stopPreview();
@@ -2573,6 +2588,23 @@ function setPracticeStaging(on) {
     if (oppModel) oppModel.visible = false;
   }
   practiceStaged = on;
+}
+
+/* ------------------------------------------------ tap / double-tap ------
+   v9.1 (Mars's 2026-11-21 order): a single tap on a move PLAYS its
+   preview clip; a double-tap SELECTS it (assigns it into the slot, or
+   opens the browser for the card). The first tap plays immediately —
+   no waiting for the double-tap window — so a double-tap is
+   play-then-assign, never play-play-assign. Window is the standard
+   300 ms; the key includes the element identity so tapping move A then
+   move B fast is two plays, not a double-tap on B. */
+var DOUBLE_TAP_MS = 300;
+var _lastTap = { key: null, t: 0 };
+function isDoubleTap(key) {
+  var now = Date.now();
+  var dbl = (_lastTap.key === key && now - _lastTap.t < DOUBLE_TAP_MS);
+  _lastTap = { key: key, t: now };
+  return dbl;
 }
 
 /* ------------------------------------------------ events + init */
@@ -2654,12 +2686,13 @@ document.addEventListener("click", function (e) {
   } else if (a === "save") {
     toast("Saved on this device — your edits are stored here.");
   } else if (a === "slot") {
-    /* Select-then-act, like finishers: first tap highlights the card,
-       second tap opens the browser for it (footer SELECT does the same
-       for the highlighted card). */
+    /* v9.1 tap = play, double-tap = select (open the browser for the
+       card — the footer SELECT button does the same for the
+       highlighted card). */
     var sl = parseInt(t.dataset.slot, 10);
-    if (state.slotSel === sl) {
+    if (isDoubleTap("slot:" + sl)) {
       if (!LIB_READY) { toast("Moves still loading — one moment."); return; }
+      state.slotSel = sl;
       openBrowser({ kind: "slot", slot: sl, cat: SLOT_TO_CAT[sl] });
     } else {
       state.slotSel = sl; render();
@@ -2672,11 +2705,12 @@ document.addEventListener("click", function (e) {
     if (got === null) toast("No empty slot in that category — tap a filled slot to swap.");
     else { toast("Assigned to slot " + got); render(); }
   } else if (a === "fin-slot") {
-    /* v9 select-then-act: first tap highlights the card, second tap
-       opens the browser for it (the footer SELECT / SWAP MOVE buttons
-       open it for the highlighted card directly). */
-    if (state.finSel === t.dataset.fin) {
+    /* v9.1 tap = play, double-tap = select (open the browser for the
+       card — the footer SELECT / SWAP MOVE buttons open it for the
+       highlighted card directly). */
+    if (isDoubleTap("fin:" + t.dataset.fin)) {
       if (!LIB_READY) { toast("Moves still loading — one moment."); return; }
+      state.finSel = t.dataset.fin;
       openBrowser({ kind: "fin", finId: t.dataset.fin });
     } else {
       state.finSel = t.dataset.fin; render();
@@ -2684,8 +2718,10 @@ document.addEventListener("click", function (e) {
     }
   } else if (a === "sig-slot") {
     var sidx = parseInt(t.dataset.idx, 10);
-    if (state.sigSel === sidx) {
+    /* v9.1 tap = play, double-tap = select (open the browser). */
+    if (isDoubleTap("sig:" + sidx)) {
       if (!LIB_READY) { toast("Moves still loading — one moment."); return; }
+      state.sigSel = sidx;
       openBrowser({ kind: "sig", sigIdx: sidx });
     } else {
       state.sigSel = sidx; render();
@@ -2693,6 +2729,9 @@ document.addEventListener("click", function (e) {
     }
   } else if (a === "br-pick") {
     browser.sel = t.dataset.id;
+    /* v9.1: double-tap assigns the highlighted move into the slot
+       (same as CONFIRM); single tap selects + plays. */
+    if (isDoubleTap("br:" + t.dataset.id)) { confirmBrowser(); return; }
     renderBrowser();
     /* Auto-play on select — the newly highlighted move plays (move kinds
        only; combo presets preview as a whole combo once the clips land,
@@ -2770,7 +2809,12 @@ document.addEventListener("click", function (e) {
   } else if (a === "practice-try") {
     state.practiceMove = t.dataset.id;
     render();
-    autoPlay(t.dataset.id);  // quiet: the TRY button is the explicit replay
+    /* v9.1: double-tap TRIES the move outright (the explicit preview,
+       same as TRY THIS MOVE); single tap selects + plays quietly.
+       toggle:false so a double-tap never stops the clip the first
+       tap just started. */
+    if (isDoubleTap("practice:" + t.dataset.id)) startPreview(t.dataset.id, { toggle: false });
+    else autoPlay(t.dataset.id);
   } else if (a === "practice-try-go") {
     startPreview(t.dataset.id);
   } else if (a === "foot-preview") {
