@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html class="client-nojs" lang="en" dir="ltr">
+<head><script type="text/javascript" src="https://web-static.archive.org/_static/js/bundle-playback.js?v=uno-E0Ro" charset="utf-8"></script>
+<script type="text/javascript" src="https://web-static.archive.org/_static/js/wombat.js?v=o9P2E1FK" charset="utf-8"></script>
+<script>window.RufflePlayer=window.RufflePlayer||{};window.RufflePlayer.config={"autoplay": "on", "showSwfDownload": true, "unmuteOverlay": "hidden"};</script>
+<script type="text/javascript" src="https://web-static.archive.org/_static/ruffle/0.7.1/ruffle.js"></script><script type="text/javascript">
+    __wm.init("https://web.archive.org/web");
+  __wm.wombat("https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/PACK","20220811170438","https://web.archive.org/","web","https://web-static.archive.org/_static/",
+	      "1660237478");
+</script>
+<link rel="stylesheet" type="text/css" href="https://web-static.archive.org/_static/css/banner-styles.css?v=1utQkbB3" />
+<link rel="stylesheet" type="text/css" href="https://web-static.archive.org/_static/css/iconochive.css?v=3PDvdIFv" />
+<!-- End Wayback Rewrite JS Include -->
+
+<meta charset="UTF-8"/>
+<title>Skyrim Mod:Mod File Format/PACK - The Unofficial Elder Scrolls Pages (UESP)</title>
+<script>document.documentElement.className = document.documentElement.className.replace( /(^|\s)client-nojs(\s|$)/, "$1client-js$2" );</script>
+<script>(window.RLQ=window.RLQ||[]).push(function(){mw.config.set({"wgCanonicalNamespace":"Skyrim_Mod","wgCanonicalSpecialPageName":false,"wgNamespaceNumber":142,"wgPageName":"Skyrim_Mod:Mod_File_Format/PACK","wgTitle":"Mod File Format/PACK","wgCurRevisionId":2309013,"wgRevisionId":2309013,"wgArticleId":126513,"wgIsArticle":true,"wgIsRedirect":false,"wgAction":"view","wgUserName":null,"wgUserGroups":["*"],"wgCategories":["MetaTemplate-Variables","MetaTemplate-Stack","Skyrim Mod-File Formats-Mod File Format"],"wgBreakFrames":false,"wgPageContentLanguage":"en","wgPageContentModel":"wikitext","wgSeparatorTransformTable":["",""],"wgDigitTransformTable":["",""],"wgDefaultDateFormat":"dmy","wgMonthNames":["","January","February","March","April","May","June","July","August","September","October","November","December"],"wgMonthNamesShort":["","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],"wgRelevantPageName":"Skyrim_Mod:Mod_File_Format/PACK","wgRelevantArticleId":126513,"wgRequestId":"48ec4cc6c99a2e7578ec3527","wgIsProbablyEditable":true,"wgRestrictionEdit":[],"wgRestrictionMove":[],"wgPreferredVariant":"en","wgMFDisplayWikibaseDescriptions":{"search":false,"nearby":false,"watchlist":false,"tagline":false},"wgWikiEditorEnabledModules":{"toolbar":false,"dialogs":false,"preview":false,"publish":false}});mw.loader.state({"site.styles":"ready","noscript":"ready","user.styles":"ready","user":"ready","user.options":"loading","user.tokens":"loading","ext.EsoItemLink.styles":"ready","ext.EsoSkills.styles":"ready","ext.EsoSkills.styles2":"ready","ext.EsoSkills.baseStyles":"ready","ext.LegendCards.styles":"ready","mediawiki.legacy.shared":"ready","mediawiki.legacy.commonPrint":"ready","mediawiki.sectionAnchor":"ready","mediawiki.skinning.interface":"ready","mediawiki.skinning.content.externallinks":"ready","skins.monobook.styles":"ready","mediawiki.skinning.elements":"ready","mediawiki.skinning.content":"ready","skins.uespmonobook":"ready"});mw.loader.implement("user.options@0j3lz3q",function($,jQuery,require,module){mw.user.options.set({"variant":"en"});});mw.loader.implement("user.tokens@0bfgjkk",function ( $, jQuery, require, module ) {
+mw.user.tokens.set({"editToken":"+\\","patrolToken":"+\\","watchToken":"+\\","csrfToken":"+\\"});/*@nomin*/;
+
+});mw.loader.load(["ext.UespCustomCode.analytics","mediawiki.toc","mediawiki.action.view.postEdit","site","mediawiki.page.startup","mediawiki.user","mediawiki.hidpi","mediawiki.page.ready","mediawiki.searchSuggest","ext.uploadWizardUesp","ext.gadget.Discord","ext.EsoItemLink.scripts","ext.EsoSkills.scripts","ext.EsoSkills.scripts2","ext.EsoSkills.baseScripts","ext.LegendCards.scripts","ext.UespEsoData.resources"]);});</script>
+<link rel="stylesheet" href="/web/20220811170438cs_/https://en.uesp.net/w/load.php?debug=false&amp;lang=en&amp;modules=ext.EsoItemLink.styles%7Cext.EsoSkills.baseStyles%2Cstyles%2Cstyles2%7Cext.LegendCards.styles%7Cmediawiki.legacy.commonPrint%2Cshared%7Cmediawiki.sectionAnchor%7Cmediawiki.skinning.content%2Celements%2Cinterface%7Cmediawiki.skinning.content.externallinks%7Cskins.monobook.styles%7Cskins.uespmonobook&amp;only=styles&amp;skin=uespmonobook"/>
+<script async="" src="/web/20220811170438js_/https://en.uesp.net/w/load.php?debug=false&amp;lang=en&amp;modules=startup&amp;only=scripts&amp;skin=uespmonobook"></script>
+<!--[if IE 6]><link rel="stylesheet" href="/w/skins/UESP MonoBook/IE60Fixes.css?303" media="screen"/><![endif]--><!--[if IE 7]><link rel="stylesheet" href="/w/skins/UESP MonoBook/IE70Fixes.css?303" media="screen"/><![endif]--><!--[if IE 6]><link rel="stylesheet" href="/w/skins/uespmonobook/IE60Fixes.css?303" media="screen"/><![endif]--><!--[if IE 7]><link rel="stylesheet" href="/w/skins/uespmonobook/IE70Fixes.css?303" media="screen"/><![endif]-->
+<meta name="ResourceLoaderDynamicStyles" content=""/>
+<link rel="stylesheet" href="/web/20220811170438cs_/https://en.uesp.net/w/load.php?debug=false&amp;lang=en&amp;modules=site.styles&amp;only=styles&amp;skin=uespmonobook"/>
+<meta name="generator" content="MediaWiki 1.29.3"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20220811170438im_/https://images.uesp.net/favicon-16.png" sizes="16x16"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20220811170438im_/https://images.uesp.net/favicon-32.png" sizes="32x32"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20220811170438im_/https://images.uesp.net/favicon-48.png" sizes="48x48"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20220811170438im_/https://images.uesp.net/favicon-64.png" sizes="64x64"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20220811170438im_/https://images.uesp.net/favicon-96.png" sizes="96x96"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20220811170438im_/https://images.uesp.net/favicon-128.png" sizes="128x128"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20220811170438im_/https://images.uesp.net/favicon-256.png" sizes="256x256"/>
+<link rel="alternate" type="application/x-wiki" title="Edit" href="/web/20220811170438/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format/PACK&amp;action=edit"/>
+<link rel="edit" title="Edit" href="/w/index.php?title=Skyrim_Mod:Mod_File_Format/PACK&amp;action=edit"/>
+<link rel="shortcut icon" href="/web/20220811170438im_/https://en.uesp.net/favicon.ico"/>
+<link rel="search" type="application/opensearchdescription+xml" href="/web/20220811170438/https://en.uesp.net/w/opensearch_desc.php" title="UESPWiki (en)"/>
+<link rel="EditURI" type="application/rsd+xml" href="https://en.uesp.net/w/api.php?action=rsd"/>
+<link rel="copyright" href="/web/20220811170438/https://en.uesp.net/wiki/UESPWiki:Copyright_and_Ownership"/>
+<link rel="canonical" href="https://web.archive.org/web/20220811170438/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/PACK"/>
+		<link rel="alternate" media="only screen and (max-width: 640px)" href="https://web.archive.org/web/20220811170438/https://en.m.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/PACK"/>
+
+</head>
+<body class="mediawiki ltr sitedir-ltr mw-hide-empty-elt ns-142 ns-subject page-Skyrim_Mod_Mod_File_Format_PACK rootpage-Skyrim_Mod_Mod_File_Format skin-uespmonobook action-view"><div id="globalWrapper">
+		<div id="column-content">
+			<div id="content" class="mw-body" role="main">
+				<a id="top"></a>
+									<div id="siteNotice" class="mw-body-content"><div id="topad"><div class="center" id="uespTopBannerAd" style="margin:0 auto;"><div id="uesp_D_1"></div></div></div></div>
+				<div class="mw-indicators mw-body-content">
+</div>
+				<h1 id="firstHeading" class="firstHeading" lang="en">Skyrim Mod:Mod File Format/PACK</h1>
+				
+				<div id="bodyContent" class="mw-body-content">
+					<div id="siteSub">The UESPWiki – Your source for The Elder Scrolls since 1995</div>
+					<div id="contentSub"><span class="subpages">&lt;&nbsp;<a href="/web/20220811170438/https://en.uesp.net/wiki/Mod:Main_Page" title="Mod:Main Page">Mod</a> / <a href="/web/20220811170438/https://en.uesp.net/wiki/Skyrim:Skyrim" title="Skyrim:Skyrim">Skyrim</a>&#058; <a href="/web/20220811170438/https://en.uesp.net/wiki/Skyrim_Mod:Main_Page" title="Skyrim Mod:Main Page">Skyrim Mod</a>&#058; <a href="/web/20220811170438/https://en.uesp.net/wiki/Skyrim_Mod:File_Formats" title="Skyrim Mod:File Formats">File Formats</a>&#058; <a href="/web/20220811170438/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format" title="Skyrim Mod:Mod File Format">Mod File Format</a></span></div>
+										<div id="jump-to-nav" class="mw-jump">Jump to: <a href="#column-one">navigation</a>, <a href="#searchInput">search</a></div>
+
+					<!-- start content -->
+					<div id="mw-content-text" lang="en" dir="ltr" class="mw-content-ltr"><div style="clear: right; float: right; margin-bottom: .5em; padding: .5em 0 .8em 1.4em;">
+<div id="toc" class="toc">
+<div id="toctitle" class="toctitle">
+<h2>Contents</h2>
+</div>
+<ul>
+<li class="toclevel-1 tocsection-1"><a href="#Header"><span class="tocnumber">1</span> <span class="toctext">Header</span></a></li>
+<li class="toclevel-1 tocsection-2"><a href="#Public_Package_Data"><span class="tocnumber">2</span> <span class="toctext">Public Package Data</span></a></li>
+<li class="toclevel-1 tocsection-3"><a href="#Procedure_Tree"><span class="tocnumber">3</span> <span class="toctext">Procedure Tree</span></a></li>
+<li class="toclevel-1 tocsection-4"><a href="#Procedure_Data"><span class="tocnumber">4</span> <span class="toctext">Procedure Data</span></a></li>
+<li class="toclevel-1 tocsection-5"><a href="#Begin.2FEnd.2FChange"><span class="tocnumber">5</span> <span class="toctext">Begin/End/Change</span></a></li>
+</ul>
+</div>
+</div>
+<p><b>PACK</b> records describe AI packages, which are used to control the behavior and activities of NPCs.</p>
+<p>PACK records use a moderately complex structure, with various fields that occur multiple times and have different meanings depending upon where they occur within the overall structure. The records also seem to generally contain a large amount of unnecessary and/or obsolete content -- deleted activities never seem to actually be deleted from the game data; some sections are required even though they are entirely empty in 99.9% of the PACK records. As a result, a large fraction of the data in a given PACK record may not be visible in the CK editor.</p>
+<h2><span class="mw-headline" id="Header">Header</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20220811170438/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format/PACK&amp;action=edit&amp;section=1" title="Edit section: Header">edit</a><span class="mw-editsection-bracket">]</span></span></h2>
+<p>These fields are always found at the start of the PACK record.</p>
+<table class="wikitable" width="100%">
+<tr>
+<th width="3%"><a href="/web/20220811170438/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">C</a></th>
+<th width="10%">SubRecord</th>
+<th width="15%">Name</th>
+<th width="12%"><a href="/web/20220811170438/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">Type/Size</a></th>
+<th>Info</th>
+</tr>
+<tr>
+<td>+</td>
+<td>EDID</td>
+<td>editorId</td>
+<td>zstring</td>
+<td>Editor id</td>
+</tr>
+<tr>
+<td>-</td>
+<td>VMAD</td>
+<td>script info</td>
+<td><a href="/web/20220811170438/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/VMAD_Field" title="Skyrim Mod:Mod File Format/VMAD Field">VMAD</a></td>
+<td>script info</td>
+</tr>
+<tr>
+<td>*</td>
+<td><a href="/web/20220811170438/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/CTDA_Field" title="Skyrim Mod:Mod File Format/CTDA Field">CTDA</a></td>
+<td>conditions</td>
+<td>struct[32]</td>
+<td>Conditions controlling when the package can be active. CTDA fields can also be found in the <a href="#Procedure_Tree">Procedure Tree</a> section of the record, in which case the conditions are specific to that branch of the procedure tree.</td>
+</tr>
+<tr>
+<td>*</td>
+<td>
+<dl>
+<dd>CIS1</dd>
+</dl>
+</td>
+<td>Variable name?</td>
+<td>zstring</td>
+<td>Auxiliary data for CTDA.</td>
+</tr>
+<tr>
+<td>*</td>
+<td>
+<dl>
+<dd>CIS2</dd>
+</dl>
+</td>
+<td>Variable name?</td>
+<td>zstring</td>
+<td>Auxiliary data for CTDA.</td>
+</tr>
+<tr>
+<td>-</td>
+<td>IDLC</td>
+<td>Idle Count</td>
+<td>uint8</td>
+<td>Number of formids found in subsequent IDLA field</td>
+</tr>
+<tr>
+<td>-</td>
+<td>IDLA</td>
+<td>Idle</td>
+<td>formid[IDLC]</td>
+<td>1 or more <a href="/web/20220811170438/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/IDLE" title="Skyrim Mod:Mod File Format/IDLE">IDLE</a> formids</td>
+</tr>
+<tr>
+<td>-</td>
+<td>IDLF</td>
+<td>Idle Flags</td>
+<td>uint8</td>
+<td>Flags:
+<dl>
+<dd>0x01: If set: Run In Sequence. If not set: Random</dd>
+<dd>0x04: Do Once</dd>
+<dd>0x08: <i>Unknown</i></dd>
+</dl>
+</td>
+</tr>
+<tr>
+<td>-</td>
+<td>IDLT</td>
+<td>Idle Time</td>
+<td>float</td>
+<td></td>
+</tr>
+<tr>
+<td>-</td>
+<td>QNAM</td>
+<td>Owner Quest</td>
+<td>formid</td>
+<td>QNAM can only appear once in the header section. However, it can also appear in the <a href="#Begin.2FEnd.2FChange">Begin/End/Change</a> section, with a different format and meaning.</td>
+</tr>
+<tr style="border-top:solid 2px">
+<td rowspan="4">+</td>
+<td rowspan="4">PKCU</td>
+<td>PKCU field</td>
+<td>struct[12]</td>
+<td></td>
+</tr>
+<tr>
+<td>
+<dl>
+<dd><i>Unknown</i></dd>
+</dl>
+</td>
+<td>ulong</td>
+<td>Unknown, possibly flags. Values range from 1 to 34.</td>
+</tr>
+<tr>
+<td>
+<dl>
+<dd>Package Template</dd>
+</dl>
+</td>
+<td>formid</td>
+<td>Formid for another PACK record that is used as a template. This value can only be provided in records that are identified with Package Type "Package", and only templates with type "Package Template" are valid entries.</td>
+</tr>
+<tr>
+<td>
+<dl>
+<dd><i>Unknown</i></dd>
+</dl>
+</td>
+<td>ulong</td>
+<td>Unknown, possibly flags. Values range from 0 to 29.</td>
+</tr>
+<tr style="border-top:solid 2px">
+<td rowspan="7">+</td>
+<td rowspan="7">PKDT</td>
+<td>Package Flags</td>
+<td>struct[12]</td>
+<td></td>
+</tr>
+<tr>
+<td>
+<dl>
+<dd>Misc Flags</dd>
+</dl>
+</td>
+<td>uint32</td>
+<td>Only flags that have a visible effect in the CK are listed here. Many other flags may be set in the game data, but they are probably hold-overs from <a href="/web/20220811170438/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/PACK" title="Oblivion Mod:Mod File Format/PACK">Oblivion</a> that were phased out during development.
+<dl>
+<dd>0x04 = Must Complete</dd>
+<dd>0x08 = Maintain Speed at Goal</dd>
+<dd>0x40 = At Package Start Unlock Doors</dd>
+<dd>0x80 = On Package Change Unlock Doors</dd>
+<dd>0x400 = Once Per Day</dd>
+<dd>0x2000 = Preferred Speed (although choice of Walk/Fast Walk/Jog/Run is stored separately, see below)</dd>
+<dd>0x20000 = Always Sneak</dd>
+<dd>0x40000 = Allow Swimming</dd>
+<dd>0x100000 = Ignore Combat</dd>
+<dd>0x200000 = Weapons Unequipped</dd>
+<dd>0x800000 = Weapon Drawn</dd>
+<dd>0x8000000 = No Combat Alert</dd>
+<dd>0x20000000 = Wear Sleep Outfit</dd>
+</dl>
+</td>
+</tr>
+<tr>
+<td>
+<dl>
+<dd>Package Type</dd>
+</dl>
+</td>
+<td>uint8</td>
+<td>Only the first bit is relevant:
+<dl>
+<dd>0x01 = Package Template (if not set, type is "Package")</dd>
+</dl>
+<p>0x12 is always set.</p>
+</td>
+</tr>
+<tr>
+<td>
+<dl>
+<dd>Interrupt Override</dd>
+</dl>
+</td>
+<td>uint8</td>
+<td>Only observed values are 0 (None) and 4 (Combat)</td>
+</tr>
+<tr>
+<td>
+<dl>
+<dd>Preferred Speed</dd>
+</dl>
+</td>
+<td>uint8</td>
+<td>This value is only relevant if the Preferred Speed Misc Flag is set (0x2000 above)
+<dl>
+<dd>0 = Walk</dd>
+<dd>1 = Jog</dd>
+<dd>2 = Run</dd>
+<dd>3 = Fast Walk</dd>
+</dl>
+</td>
+</tr>
+<tr>
+<td>
+<dl>
+<dd><i>Unknown</i></dd>
+</dl>
+</td>
+<td>uint8</td>
+<td>Possibly padding</td>
+</tr>
+<tr>
+<td>
+<dl>
+<dd>Interrupt Flags</dd>
+</dl>
+</td>
+<td>uint32</td>
+<td>
+<dl>
+<dd>0x01 = Hellos to player</dd>
+<dd>0x02 = Random conversations</dd>
+<dd>0x04 = Observe combat behavior</dd>
+<dd>0x08 = Greet corpse behavior</dd>
+<dd>0x10 = Reaction to player actions</dd>
+<dd>0x20 = Friendly fire comments</dd>
+<dd>0x40 = Aggro Radius Behavior</dd>
+<dd>0x80 = Allow Idle Chatter</dd>
+<dd>0x200 = World Interactions</dd>
+</dl>
+<p>The remainder of the bits (0xFC00) can also be set, but they appear to be "extra" interrupt flags: the "Set all interrupt flags" sets the flags to 0xFFFF, and "Clear all interrupt flags" sets them to 0x0000, but the higher bits do not correspond to any displayed flags in the CK editor.</p>
+</td>
+</tr>
+<tr style="border-top:solid 2px">
+<td rowspan="8">+</td>
+<td rowspan="8">PSDT</td>
+<td>Schedule</td>
+<td>struct[12]</td>
+<td>Information on when package is allowed to be active</td>
+</tr>
+<tr>
+<td>
+<dl>
+<dd>Month</dd>
+</dl>
+</td>
+<td>byte</td>
+<td>Any=-1 (only value currently being used in Skyrim)</td>
+</tr>
+<tr>
+<td>
+<dl>
+<dd>Day of week</dd>
+</dl>
+</td>
+<td>byte</td>
+<td>Day of week
+<dl>
+<dd>-1=Any</dd>
+<dd>0=Sundas</dd>
+<dd>1=Morndas</dd>
+<dd>2=Tirdas</dd>
+<dd>3=Middas</dd>
+<dd>4=Turdas</dd>
+<dd>5=Fredas</dd>
+<dd>6=Loredas</dd>
+<dd>7=Weekdays: MTMTF</dd>
+<dd>8=Weekends: Loredas, Sundas</dd>
+<dd>9=Morndas, Middas, Fredas</dd>
+<dd>10=Tirdas, Turdas</dd>
+</dl>
+</td>
+</tr>
+<tr>
+<td>
+<dl>
+<dd>Date</dd>
+</dl>
+</td>
+<td>byte</td>
+<td>Date (day of month); Any=0</td>
+</tr>
+<tr>
+<td>
+<dl>
+<dd>Hour</dd>
+</dl>
+</td>
+<td>byte</td>
+<td>Start hour (0-23); Any=-1</td>
+</tr>
+<tr>
+<td>
+<dl>
+<dd>Minute</dd>
+</dl>
+</td>
+<td>byte</td>
+<td>Start minutes (0-59); Any=-1</td>
+</tr>
+<tr>
+<td>
+<dl>
+<dd><i>Unknown</i></dd>
+</dl>
+</td>
+<td>byte[3]</td>
+<td>Probably unused padding (although values are typically not zero)</td>
+</tr>
+<tr>
+<td>
+<dl>
+<dd>Duration</dd>
+</dl>
+</td>
+<td>uint32</td>
+<td>Duration in minutes, although the value is displayed in the CK using decimal hours</td>
+</tr>
+</table>
+<h2><span class="mw-headline" id="Public_Package_Data">Public Package Data</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20220811170438/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format/PACK&amp;action=edit&amp;section=2" title="Edit section: Public Package Data">edit</a><span class="mw-editsection-bracket">]</span></span></h2>
+<p>The section providing the public package data is located after the fields listed for the <a href="#Header">header</a>, and extends until an XNAM field is encountered. It provides a list of activities and parameters controlling those activities, all of which are listed in the "Public Package Data" section of the CK edit interface.</p>
+<p>The section is made up of a series of ANAM fields, each of which is followed by various other fields providing the activity parameters corresponding to that ANAM field. Then the section contains a series of UNAM fields, each of which provides the activity name corresponding to one of the previous ANAM fields.</p>
+<p>Note that ANAM fields are also found in the <a href="#Procedure_Tree">Procedure Tree</a> section, if one exists.</p>
+<table class="wikitable" width="100%">
+<tr>
+<th width="3%"><a href="/web/20220811170438/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">C</a></th>
+<th width="10%">SubRecord</th>
+<th width="15%">Name</th>
+<th width="12%"><a href="/web/20220811170438/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">Type/Size</a></th>
+<th>Info</th>
+</tr>
+<tr>
+<td>*</td>
+<td>ANAM</td>
+<td>Activity Type</td>
+<td>zstring</td>
+<td>A string identifying the type of data stored in this activity entry. Each ANAM field is followed by one field that provides data with the given type. Possible values in this section, and the associated field, are:
+<ul>
+<li>Bool: CNAM field, CNAM type=uint8</li>
+<li>Float: CNAM field, CNAM type=float</li>
+<li>Int: CNAM field, CNAM type=int32</li>
+<li>Location: PLDT field</li>
+<li>ObjectList: CNAM field, CNAM type=float</li>
+<li>SingleRef: PTDA field</li>
+<li>TargetSelector: PTDA field</li>
+<li>Topic: PDTO field <i>or</i> TPIC field (only one instance of a TPIC field)</li>
+</ul>
+<p>One and only one of the following fields is found after each ANAM field. (Other values for ANAM are only found in the Procedure Tree section of the record.)</p>
+</td>
+</tr>
+<tr>
+<td>-</td>
+<td>
+<dl>
+<dd>CNAM</dd>
+</dl>
+</td>
+<td>Numeric Value</td>
+<td>variable</td>
+<td>CNAM is 1-4 bytes in size, and the type of data in CNAM depends upon the previous ANAM field; see above.</td>
+</tr>
+<tr>
+<td rowspan="3">-</td>
+<td rowspan="3">
+<dl>
+<dd>PDTO</dd>
+</dl>
+</td>
+<td>Topic Value</td>
+<td>struct[8]</td>
+<td>Note that PDTO fields can also occur in the <a href="#Begin.2FEnd.2FChange">Begin/End/Change</a> section</td>
+</tr>
+<tr>
+<td>
+<dl>
+<dd>Type</dd>
+</dl>
+</td>
+<td>long</td>
+<td>
+<dl>
+<dd>0 = Dialogue</dd>
+<dd>1 = Topic Subtype</dd>
+</dl>
+</td>
+</tr>
+<tr>
+<td>
+<dl>
+<dd>Topic Value</dd>
+</dl>
+</td>
+<td>formid/char[4]</td>
+<td>Formid for a <a href="/web/20220811170438/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/DIAL" title="Skyrim Mod:Mod File Format/DIAL">DIAL</a> record when type=0; 4-character string for type=1 (e.g. "HELO" for "Hello" subtype)</td>
+</tr>
+<tr>
+<td rowspan="4">-</td>
+<td rowspan="4">
+<dl>
+<dd>PLDT</dd>
+</dl>
+</td>
+<td>Location Value</td>
+<td>struct[12]</td>
+<td></td>
+</tr>
+<tr>
+<td>
+<dl>
+<dd>Type</dd>
+</dl>
+</td>
+<td>long</td>
+<td>
+<dl>
+<dd>0=Near reference, Location=formid</dd>
+<dd>1=In cell, Location=formid</dd>
+<dd>2=Near package start location, Location=unused</dd>
+<dd>3=Near editor location, Location=unused</dd>
+<dd>6=Near linked reference, Location=formid of a <a href="/web/20220811170438/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/KYWD" title="Skyrim Mod:Mod File Format/KYWD">KYWD</a> record</dd>
+<dd>8=Alias (reference), Location=uint32 providing an AliasID</dd>
+<dd>9=Alias (location), Location=formid</dd>
+<dd>12=Near Self, Location=unused</dd>
+</dl>
+</td>
+</tr>
+<tr>
+<td>
+<dl>
+<dd>Location</dd>
+</dl>
+</td>
+<td>variable</td>
+<td>Location; always 4 bytes in length, but format depends upon Type as listed above. If Location is unused, then value is empty.</td>
+</tr>
+<tr>
+<td>
+<dl>
+<dd>Radius</dd>
+</dl>
+</td>
+<td>long</td>
+<td>Radius</td>
+</tr>
+<tr>
+<td rowspan="4">-</td>
+<td rowspan="4">
+<dl>
+<dd>PTDA</dd>
+</dl>
+</td>
+<td>Target Value</td>
+<td>struct[12]</td>
+<td></td>
+</tr>
+<tr>
+<td>
+<dl>
+<dd>Type</dd>
+</dl>
+</td>
+<td>long</td>
+<td>
+<dl>
+<dd>0=Specific reference, Target=formid</dd>
+<dd>1=Object ID, Target=formid</dd>
+<dd>2=Object Type, Target=uint32</dd>
+<dd>3=Linked Reference, Target=formid</dd>
+<dd>4=Ref Alias, Target=uint32 providing an AliasID</dd>
+<dd>6=Self, Target=unused</dd>
+</dl>
+</td>
+</tr>
+<tr>
+<td>
+<dl>
+<dd>Target</dd>
+</dl>
+</td>
+<td>formid/long</td>
+<td>Target; always 4 bytes in length, but format depends upon Type as listed above. If Location is unused, then value is empty.
+<p>For Object Type, number appears to be a lookup value. Known values are:</p>
+<dl>
+<dd>11 = Weapons: Any</dd>
+</dl>
+</td>
+</tr>
+<tr>
+<td>
+<dl>
+<dd>Count</dd>
+</dl>
+</td>
+<td>long</td>
+<td>Count (0 in all Skyrim records)</td>
+</tr>
+<tr>
+<td>-</td>
+<td>
+<dl>
+<dd>TPIC</dd>
+</dl>
+</td>
+<td><i>Unknown</i></td>
+<td>formid</td>
+<td><a href="/web/20220811170438/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/DIAL" title="Skyrim Mod:Mod File Format/DIAL">DIAL</a> record</td>
+</tr>
+<tr>
+<td>*</td>
+<td>UNAM</td>
+<td>Activity ID</td>
+<td>uint8</td>
+<td>Each UNAM field provides a numerical ID; that ID can be looked up in the Package Template to determine the Name of the activity as listed in the CK.
+<p>Although the UNAM fields are listed after all of the ANAM fields for this section, each UNAM field provides the name for one of the previous ANAM fields. The first UNAM field corresponds to the first ANAM field, etc.</p>
+</td>
+</tr>
+<tr>
+<td>+</td>
+<td>XNAM</td>
+<td><i>Unknown</i></td>
+<td>int8</td>
+<td>Number ranging from -77 to 99. There is always one XNAM field in a PACK record, and it is always located at the end of the Public Package Data section.</td>
+</tr>
+</table>
+<h2><span class="mw-headline" id="Procedure_Tree">Procedure Tree</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20220811170438/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format/PACK&amp;action=edit&amp;section=3" title="Edit section: Procedure Tree">edit</a><span class="mw-editsection-bracket">]</span></span></h2>
+<p>This section is the first of two sections that are only found in template packages. This section defines the structure of the procedure tree used by this template and all packages based upon this template.</p>
+<p>As with the <a href="#Public_Package_Data">Public Package Data</a> section, this section is also made up of a series of ANAM fields. However, a completely different set of ANAM values appear in this section, and each ANAM section contains multiple fields, all of which are different than those found in Public Package Data.</p>
+<p>This section ends when a UNAM field is found, signaling the start of the <a href="#Procedure_Data">Procedure Data</a> section.</p>
+<table class="wikitable" width="100%">
+<tr>
+<th width="3%"><a href="/web/20220811170438/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">C</a></th>
+<th width="10%">SubRecord</th>
+<th width="15%">Name</th>
+<th width="12%"><a href="/web/20220811170438/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">Type/Size</a></th>
+<th>Info</th>
+</tr>
+<tr>
+<td>*</td>
+<td>ANAM</td>
+<td>Branch Type</td>
+<td>zstring</td>
+<td>A string identifying the type of branch data stored in the following section. Possible values found in this section are:
+<ul>
+<li>Procedure: Basic element of the tree (only non-branch element). All individual activities (PKC2 fields) are contained with Procedures.</li>
+<li>Random: Top-level branch that can contain multiple Procedures.</li>
+<li>Sequence: Top-level branch that can contain multiple Procedures.</li>
+<li>Simultaneous: Top-level branch that can contain multiple Procedures.</li>
+<li>Stacked: Top-level branch that can contain multiple Procedures.</li>
+</ul>
+<p>Each ANAM entry is followed by multiple fields. The count column for the following entries is relative to a given ANAM field -- overall these fields can always occur 0 or many times in a given record.</p>
+</td>
+</tr>
+<tr>
+<td>+</td>
+<td>
+<dl>
+<dd>CITC</dd>
+</dl>
+</td>
+<td>Condition Count</td>
+<td>uint32</td>
+<td>Number of conditions (CTDA fields) in this branch. Can be 0, in which case there are no CTDA fields.</td>
+</tr>
+<tr>
+<td>*</td>
+<td>
+<dl>
+<dd><a href="/web/20220811170438/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/CTDA_Field" title="Skyrim Mod:Mod File Format/CTDA Field">CTDA</a></dd>
+</dl>
+</td>
+<td>Conditions</td>
+<td>struct[32]</td>
+<td>Conditions controlling when this branch can be active. Note that conditions relevant to the overall package are provided using CTDA fields that appear in the <a href="#Header">header</a> section.</td>
+</tr>
+<tr>
+<td>-</td>
+<td>
+<dl>
+<dd>PRCB</dd>
+</dl>
+</td>
+<td><i>Unknown</i></td>
+<td>struct[8]</td>
+<td>Appears to be two uint32 values</td>
+</tr>
+<tr>
+<td>-</td>
+<td>
+<dl>
+<dd>PNAM</dd>
+</dl>
+</td>
+<td>Procedure Type</td>
+<td>zstring</td>
+<td>Note that PNAM fields also appear in the Procedure Data Section, in which case formats other than zstring are possible</td>
+</tr>
+<tr>
+<td>-</td>
+<td>
+<dl>
+<dd>FNAM</dd>
+</dl>
+</td>
+<td>Flag</td>
+<td>uint32</td>
+<td>Flag. Only one bit is in use:
+<dl>
+<dd>0x01=Success Completes Package</dd>
+</dl>
+</td>
+</tr>
+<tr>
+<td>*</td>
+<td>
+<dl>
+<dd>PKC2</dd>
+</dl>
+</td>
+<td>Activity ID</td>
+<td>uint8</td>
+<td>The PKC2 fields provide a list of all the activity IDs found in this branch. Note that a given activity ID can occur multiple times within the Procedure Tree Section, in particular if that activity is part of multiple branches.</td>
+</tr>
+<tr>
+<td>-</td>
+<td>
+<dl>
+<dd>PFO2</dd>
+</dl>
+</td>
+<td><i>Unknown</i></td>
+<td>struct[16]</td>
+<td></td>
+</tr>
+<tr>
+<td>-</td>
+<td>
+<dl>
+<dd>PFOR</dd>
+</dl>
+</td>
+<td><i>Unknown</i></td>
+<td>struct[12]</td>
+<td></td>
+</tr>
+</table>
+<h2><span class="mw-headline" id="Procedure_Data">Procedure Data</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20220811170438/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format/PACK&amp;action=edit&amp;section=4" title="Edit section: Procedure Data">edit</a><span class="mw-editsection-bracket">]</span></span></h2>
+<p>This section is also only found in template packages. It provides the name associated with each activity ID. It consists of a series of UNAM fields, each followed by one BNAM field and one PNAM field.</p>
+<table class="wikitable" width="100%">
+<tr>
+<th width="3%"><a href="/web/20220811170438/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">C</a></th>
+<th width="10%">SubRecord</th>
+<th width="15%">Name</th>
+<th width="12%"><a href="/web/20220811170438/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">Type/Size</a></th>
+<th>Info</th>
+</tr>
+<tr>
+<td>*</td>
+<td>UNAM</td>
+<td>Activity ID</td>
+<td>uint8</td>
+<td>This is the same activity ID provided in both the <a href="#Public_Package_Data">Public Package Data</a> and <a href="#Procedure_Tree">Procedure Tree</a> sections. However, many additional activity IDs can also possibly appear; any additional IDs correspond to activities that were deleted from the package and are no longer accessible through the CK edit interface.</td>
+</tr>
+<tr>
+<td>+</td>
+<td>
+<dl>
+<dd>BNAM</dd>
+</dl>
+</td>
+<td>Activity Name</td>
+<td>zstring</td>
+<td>The activity name as displayed in the CK</td>
+</tr>
+<tr>
+<td>+</td>
+<td>
+<dl>
+<dd>PNAM</dd>
+</dl>
+</td>
+<td><i>Unknown</i></td>
+<td>uint32</td>
+<td>Probably a flag: only values are 0 or 1. Note that the PNAM fields also appear in the Procedure Tree section, but have a completely different format and meaning.</td>
+</tr>
+</table>
+<h2><span class="mw-headline" id="Begin.2FEnd.2FChange">Begin/End/Change</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20220811170438/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format/PACK&amp;action=edit&amp;section=5" title="Edit section: Begin/End/Change">edit</a><span class="mw-editsection-bracket">]</span></span></h2>
+<p>This section provides the 'On Begin', 'On End', and 'On Change' actions for this package. It is always present at the end of all PACK records (for both standard packages and template packages -- even though the CK editor does not display this section for template packages).</p>
+<p>It consists of three marker fields (POBA, POEA, POCA), each of which is always followed by an INAM and a PDTO field. Each marker may also be followed by an old scripting (SCHR) field.</p>
+<table class="wikitable" width="100%">
+<tr>
+<th width="3%"><a href="/web/20220811170438/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">C</a></th>
+<th width="10%">SubRecord</th>
+<th width="15%">Name</th>
+<th width="12%"><a href="/web/20220811170438/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">Type/Size</a></th>
+<th>Info</th>
+</tr>
+<tr>
+<td rowspan="3">+</td>
+<td>POBA <i>or</i></td>
+<td>On Begin</td>
+<td>0-size</td>
+<td>Marks start of 'On Begin' actions</td>
+</tr>
+<tr>
+<td>POEA <i>or</i></td>
+<td>On End</td>
+<td>0-size</td>
+<td>Marks start of 'On End' actions</td>
+</tr>
+<tr>
+<td>POCA</td>
+<td>On Change</td>
+<td>0-size</td>
+<td>Marks start of 'On Change' actions</td>
+</tr>
+<tr>
+<td>+</td>
+<td>INAM</td>
+<td>Idle</td>
+<td>formid</td>
+<td><a href="/web/20220811170438/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/IDLE" title="Skyrim Mod:Mod File Format/IDLE">IDLE</a> record. Field is always present but its value is 0 if there is no idle action.</td>
+</tr>
+<tr>
+<td>-</td>
+<td>SCHR</td>
+<td>Old Script</td>
+<td><a href="/web/20220811170438/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/SCHR_Field" title="Skyrim Mod:Mod File Format/SCHR Field">SCHR</a></td>
+<td>Old scripting field.</td>
+</tr>
+<tr>
+<td>-</td>
+<td>TNAM</td>
+<td>Unknown</td>
+<td>int32</td>
+<td>Seen only on a single PACK record ("Say" / 0x0001CB6) - always 0.</td>
+</tr>
+<tr>
+<td>+</td>
+<td>PDTO</td>
+<td>Topic</td>
+<td>struct[8]</td>
+<td>Field is always present but is entirely 0 if there is no topic. Note that PDTO fields also appear in <a href="#Public_Package_Data">Public Package Data</a> section; the same structure is probably used in both cases.</td>
+</tr>
+</table>
+
+
+<!-- 
+NewPP limit report
+Cached time: 20220811150109
+Cache expiry: 86400
+Dynamic content: false
+CPU time usage: 0.023 seconds
+Real time usage: 0.038 seconds
+Preprocessor visited node count: 292/1000000
+Preprocessor generated node count: 0/1000000
+Post‐expand include size: 590/8388608 bytes
+Template argument size: 480/8388608 bytes
+Highest expansion depth: 9/40
+Expensive parser function count: 0/1000
+-->
+<!--
+Transclusion expansion time report (%,ms,calls,template)
+100.00%   15.952      1 -total
+ 75.06%   11.973      1 Template:Trail
+ 30.89%    4.927      2 Template:Trail/Section
+ 12.43%    1.983      1 Template:TOCright
+ 11.22%    1.790      3 Template:ThickLine
+-->
+
+<!-- Saved in parser cache with key uesp_net_wiki5:pcache:idhash:126513-0!*!0!!en!*!* and timestamp 20220811150109 and revision id 2309013
+ -->
+</div><div class="printfooter">
+Retrieved from "<a dir="ltr" href="https://web.archive.org/web/20220811170438/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format/PACK&amp;oldid=2309013">https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format/PACK&amp;oldid=2309013</a>"</div>
+					<div id="catlinks" class="catlinks" data-mw="interface"><div id="mw-normal-catlinks" class="mw-normal-catlinks"><a href="/web/20220811170438/https://en.uesp.net/wiki/Special:Categories" title="Special:Categories">Category</a>: <ul><li><a href="/web/20220811170438/https://en.uesp.net/wiki/Category:Skyrim_Mod-File_Formats-Mod_File_Format" title="Category:Skyrim Mod-File Formats-Mod File Format">Skyrim Mod-File Formats-Mod File Format</a></li></ul></div><div id="mw-hidden-catlinks" class="mw-hidden-catlinks mw-hidden-cats-hidden">Hidden categories: <ul><li><a href="/web/20220811170438/https://en.uesp.net/wiki/Category:MetaTemplate-Variables" title="Category:MetaTemplate-Variables">MetaTemplate-Variables</a></li><li><a href="/web/20220811170438/https://en.uesp.net/wiki/Category:MetaTemplate-Stack" title="Category:MetaTemplate-Stack">MetaTemplate-Stack</a></li></ul></div></div>					<!-- end content -->
+					<div class="visualClear"></div></div></div><div style="width:300px; height:250px; margin:0 auto;"><div id="uesp_D_3"></div></div><div><div>					<div class="visualClear"></div>
+				</div>
+			</div>
+					</div>
+		<div id="column-one">
+			<h2>Navigation menu</h2>
+					<div id="p-cactions" class="portlet" role="navigation">
+			<h3>Views</h3>
+
+			<div class="pBody">
+				<ul>
+				<li id="ca-nstab-skyrim_mod" class="selected"><a href="/web/20220811170438/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/PACK">Skyrim Mod</a></li>
+				<li id="ca-talk" class="new"><a href="/web/20220811170438/https://en.uesp.net/w/index.php?title=Skyrim_Mod_talk:Mod_File_Format/PACK&amp;action=edit&amp;redlink=1" rel="discussion" title="Discussion about the content page [t]" accesskey="t">Discussion</a></li>
+				<li id="ca-edit"><a href="/web/20220811170438/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format/PACK&amp;action=edit" title="Edit this page [e]" accesskey="e">Edit</a></li>
+				<li id="ca-history"><a href="/web/20220811170438/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format/PACK&amp;action=history" title="Past revisions of this page [h]" accesskey="h">History</a></li>
+				</ul>
+							</div>
+		</div>
+				<div class="portlet" id="p-personal" role="navigation">
+				<h3>Personal tools</h3>
+
+				<div class="pBody">
+					<ul>
+						<li id="pt-anonuserpage">Not logged in</li>							<li id="pt-anontalk"><a href="/web/20220811170438/https://en.uesp.net/wiki/Special:MyTalk" title="Discussion about edits from this IP address [n]" accesskey="n">Talk</a></li>
+													<li id="pt-anoncontribs"><a href="/web/20220811170438/https://en.uesp.net/wiki/Special:MyContributions" title="A list of edits made from this IP address [y]" accesskey="y">Contributions</a></li>
+													<li id="pt-createaccount"><a href="/web/20220811170438/https://en.uesp.net/w/index.php?title=Special:CreateAccount&amp;returnto=Skyrim+Mod%3AMod+File+Format%2FPACK" title="You are encouraged to create an account and log in; however, it is not mandatory">Create account</a></li>
+													<li id="pt-login"><a href="/web/20220811170438/https://en.uesp.net/w/index.php?title=Special:UserLogin&amp;returnto=Skyrim+Mod%3AMod+File+Format%2FPACK" title="You are encouraged to log in; however, it is not mandatory [o]" accesskey="o">Log in</a></li>
+											</ul>
+				</div>
+			</div>
+			<div class="portlet" id="p-logo" role="banner">
+				<a href="/web/20220811170438/https://en.uesp.net/wiki/Main_Page" class="mw-wiki-logo" title="Visit the main page"></a>
+			</div>
+				<div id="p-search" class="portlet" role="search">
+		<h3><label for="searchInput">Search</label></h3>
+		<div style="background-color: white; height: 12px;" id="searchBody" class="pBody">
+			<form action="/web/20220811170438/https://en.uesp.net/w/index.php" id="searchform">
+				<input type="hidden" name="title" value="Special:Search"/>
+				<input name="search" title="Search UESPWiki [f]" accesskey="f" style="-webkit-appearance: none; background-color: transparent; width: 90%; margin: 0; font-size: 13px; border: medium none; outline: medium none; direction: ltr; left: 1px; margin: 0; padding: .2em 0 .2em .2em; position: absolute; top: 18px; height: 16px;" id="searchInput"/>
+				<button style="background-color: transparent; background-image: none; border: medium none; cursor: pointer; margin: 0; padding: .2em .4em .2em 0; position: absolute; right: 0; top: 18px; width: 10%;" id="searchButton" title="Search UESP for this text" name="button" type="submit">
+					<img width="12" height="13" alt="Search" src="/web/20220811170438im_/https://en.uesp.net/w/skins/UespMonoBook/search-icon.png">
+				</button>
+			</form>
+		</div>
+	</div>
+	<div class="generated-sidebar portlet" id="p-general" role="navigation">
+		<h3>general</h3>
+		<div class="pBody">
+							<ul>
+					<li id="n-mainpage"><a href="/web/20220811170438/https://en.uesp.net/wiki/Main_Page" title="Visit the main page [z]" accesskey="z">Main Page</a></li><li id="n-Featured-Articles"><a href="/web/20220811170438/https://en.uesp.net/wiki/UESPWiki:Featured_Articles">Featured Articles</a></li><li id="n-recentchanges"><a href="/web/20220811170438/https://en.uesp.net/wiki/Special:RecentChanges" title="A list of recent changes in the wiki [r]" accesskey="r">Recent Changes</a></li><li id="n-randompage"><a href="/web/20220811170438/https://en.uesp.net/wiki/Special:Random" title="Load a random page [x]" accesskey="x">Random Page</a></li><li id="n-How-to-Contribute"><a href="/web/20220811170438/https://en.uesp.net/wiki/UESPWiki:Getting_Started">How to Contribute</a></li><li id="n-help"><a href="/web/20220811170438/https://en.uesp.net/wiki/Help:Contents" title="The place to find out">Help</a></li><li id="n-View-Mobile-Version"><a href="https://web.archive.org/web/20220811170438/https://m.uesp.net/wikiredirect.php" rel="nofollow">View Mobile Version</a></li>				</ul>
+					</div>
+		</div>
+		<div class="generated-sidebar portlet" id="p-sections" role="navigation">
+		<h3>sections</h3>
+		<div class="pBody">
+							<ul>
+					<li id="n-All-Content"><a href="/web/20220811170438/https://en.uesp.net/wiki/All_Content">All Content</a></li><li id="n-Lore"><a href="/web/20220811170438/https://en.uesp.net/wiki/Lore:Main_Page">Lore</a></li><li id="n-Blades"><a href="/web/20220811170438/https://en.uesp.net/wiki/Blades:Blades">Blades</a></li><li id="n-Legends"><a href="/web/20220811170438/https://en.uesp.net/wiki/Legends:Legends">Legends</a></li><li id="n-Elder-Scrolls-Online"><a href="/web/20220811170438/https://en.uesp.net/wiki/Online:Online">Elder Scrolls Online</a></li>
+<ul>
+<li id="n-.2AChapters"><a href="/web/20220811170438/https://en.uesp.net/wiki/Online:Chapters">Chapters</a></li><li id="n-.2ADLC"><a href="/web/20220811170438/https://en.uesp.net/wiki/Online:DLC">DLC</a></li>
+</ul>
+<li id="n-Skyrim"><a href="/web/20220811170438/https://en.uesp.net/wiki/Skyrim:Skyrim">Skyrim</a></li>
+<ul>
+<li id="n-.2ADawnguard"><a href="/web/20220811170438/https://en.uesp.net/wiki/Skyrim:Dawnguard">Dawnguard</a></li><li id="n-.2ADragonborn"><a href="/web/20220811170438/https://en.uesp.net/wiki/Skyrim:Dragonborn">Dragonborn</a></li><li id="n-.2ASkyrim-Add-ons"><a href="/web/20220811170438/https://en.uesp.net/wiki/Skyrim:Add-ons">Skyrim Add-ons</a></li>
+</ul>
+<li id="n-Oblivion"><a href="/web/20220811170438/https://en.uesp.net/wiki/Oblivion:Oblivion">Oblivion</a></li>
+<ul>
+<li id="n-.2AKnights-of-the-Nine"><a href="/web/20220811170438/https://en.uesp.net/wiki/Oblivion:Knights_of_the_Nine">Knights of the Nine</a></li><li id="n-.2AShivering-Isles"><a href="/web/20220811170438/https://en.uesp.net/wiki/Shivering:Shivering_Isles">Shivering Isles</a></li><li id="n-.2AOblivion-Downloads"><a href="/web/20220811170438/https://en.uesp.net/wiki/Oblivion:Downloads">Oblivion Downloads</a></li>
+</ul>
+<li id="n-Morrowind"><a href="/web/20220811170438/https://en.uesp.net/wiki/Morrowind:Morrowind">Morrowind</a></li>
+<ul>
+<li id="n-.2ATribunal"><a href="/web/20220811170438/https://en.uesp.net/wiki/Tribunal:Tribunal">Tribunal</a></li><li id="n-.2ABloodmoon"><a href="/web/20220811170438/https://en.uesp.net/wiki/Bloodmoon:Bloodmoon">Bloodmoon</a></li><li id="n-.2AMorrowind-Plugins"><a href="/web/20220811170438/https://en.uesp.net/wiki/Morrowind:Plugins">Morrowind Plugins</a></li>
+</ul>
+<li id="n-Redguard"><a href="/web/20220811170438/https://en.uesp.net/wiki/Redguard:Redguard">Redguard</a></li><li id="n-Battlespire"><a href="/web/20220811170438/https://en.uesp.net/wiki/Battlespire:Battlespire">Battlespire</a></li><li id="n-Daggerfall"><a href="/web/20220811170438/https://en.uesp.net/wiki/Daggerfall:Daggerfall">Daggerfall</a></li><li id="n-Arena"><a href="/web/20220811170438/https://en.uesp.net/wiki/Arena:Arena">Arena</a></li><li id="n-Call-to-Arms"><a href="/web/20220811170438/https://en.uesp.net/wiki/Call_to_Arms:Call_to_Arms">Call to Arms</a></li><li id="n-Pinball"><a href="/web/20220811170438/https://en.uesp.net/wiki/Pinball:Skyrim_Pinball">Pinball</a></li><li id="n-Skyrim-VSE"><a href="/web/20220811170438/https://en.uesp.net/wiki/SkyrimVSE:Skyrim_Very_Special_Edition">Skyrim VSE</a></li><li id="n-TES-Travels"><a href="/web/20220811170438/https://en.uesp.net/wiki/TES_Travels">TES Travels</a></li><li id="n-Books"><a href="/web/20220811170438/https://en.uesp.net/wiki/Books:Books">Books</a></li><li id="n-General"><a href="/web/20220811170438/https://en.uesp.net/wiki/General:Main_Page">General</a></li><li id="n-Merchandise"><a href="/web/20220811170438/https://en.uesp.net/wiki/Merchandise:Main_Page">Merchandise</a></li><li id="n-Mods"><a href="/web/20220811170438/https://en.uesp.net/wiki/Mod:Main_Page">Mods</a></li>				</ul>
+					</div>
+		</div>
+		<div class="generated-sidebar portlet" id="p-community" role="navigation">
+		<h3>community</h3>
+		<div class="pBody">
+							<ul>
+					<li id="n-portal"><a href="/web/20220811170438/https://en.uesp.net/wiki/UESPWiki:Community_Portal" title="About the project, what you can do, where to find things">Community Portal</a></li><li id="n-Patreon"><a href="https://web.archive.org/web/20220811170438/https://www.patreon.com/uesp" rel="nofollow">Patreon</a></li><li id="n-Forums"><a href="https://web.archive.org/web/20220811170438/https://forums.uesp.net/" rel="nofollow">Forums</a></li><li id="n-Blog"><a href="https://web.archive.org/web/20220811170438/https://blog.uesp.net/" rel="nofollow">Blog</a></li><li id="n-Chatroom"><a href="/web/20220811170438/https://en.uesp.net/wiki/UESPWiki:Discord">Chatroom</a></li><li id="n-Discord"><a href="https://web.archive.org/web/20220811170438/https://discord.gg/uesp" rel="nofollow">Discord</a></li><li id="n-Facebook"><a href="https://web.archive.org/web/20220811170438/https://www.facebook.com/UESP.net/" rel="nofollow">Facebook</a></li><li id="n-Instagram"><a href="https://web.archive.org/web/20220811170438/https://www.instagram.com/unofficial_elder_scrolls_pages/" rel="nofollow">Instagram</a></li><li id="n-Tumblr"><a href="https://web.archive.org/web/20220811170438/https://uesp.tumblr.com/" rel="nofollow">Tumblr</a></li><li id="n-Twitch"><a href="https://web.archive.org/web/20220811170438/https://www.twitch.tv/uesp" rel="nofollow">Twitch</a></li><li id="n-Twitter"><a href="https://web.archive.org/web/20220811170438/https://twitter.com/UESP_net" rel="nofollow">Twitter</a></li><li id="n-Contact-Us"><a href="/web/20220811170438/https://en.uesp.net/wiki/UESPWiki:Contact">Contact Us</a></li><li id="n-Links"><a href="/web/20220811170438/https://en.uesp.net/wiki/General:Links">Links</a></li>				</ul>
+					</div>
+		</div>
+			<div class="portlet" id="p-tb" role="navigation">
+			<h3>Tools</h3>
+
+			<div class="pBody">
+				<ul>
+											<li id="t-whatlinkshere"><a href="/web/20220811170438/https://en.uesp.net/wiki/Special:WhatLinksHere/Skyrim_Mod:Mod_File_Format/PACK" title="A list of all wiki pages that link here [j]" accesskey="j">What Links Here</a></li>
+											<li id="t-recentchangeslinked"><a href="/web/20220811170438/https://en.uesp.net/wiki/Special:RecentChangesLinked/Skyrim_Mod:Mod_File_Format/PACK" rel="nofollow" title="Recent changes in pages linked from this page [k]" accesskey="k">Related changes</a></li>
+											<li id="t-specialpages"><a href="/web/20220811170438/https://en.uesp.net/wiki/Special:SpecialPages" title="A list of all special pages [q]" accesskey="q">Special Pages</a></li>
+											<li id="t-print"><a href="/web/20220811170438/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format/PACK&amp;printable=yes" rel="alternate" title="Printable version of this page [p]" accesskey="p">Printable Version</a></li>
+											<li id="t-permalink"><a href="/web/20220811170438/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format/PACK&amp;oldid=2309013" title="Permanent link to this revision of the page">Permanent Link</a></li>
+											<li id="t-info"><a href="/web/20220811170438/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format/PACK&amp;action=info" title="More information about this page">Page information</a></li>
+											<li id="t-cite"><a href="/web/20220811170438/https://en.uesp.net/w/index.php?title=Special:CiteThisPage&amp;page=Skyrim_Mod%3AMod_File_Format%2FPACK&amp;id=2309013" title="Information on how to cite this page">Cite this page</a></li>
+									</ul>
+							</div>
+		</div>
+			<div class="portlet">
+			<div id="uesp_D_2"></div>
+		</div>		</div><!-- end of the left (by default at least) column -->
+		<div class="visualClear"></div>
+					<div id="footer" role="contentinfo">
+						<div id="f-copyrightico">
+									<a href="//web.archive.org/web/20220811170438/https://en.uesp.net/wiki/UESPWiki:Copyright_and_Ownership"><img src="//web.archive.org/web/20220811170438im_/https://en.uesp.net/w/images/4/4d/Somerights.png" alt="[Content is available under Attribution-ShareAlike]" width="88" height="31"/></a>
+							</div>
+					<div id="f-poweredbyico">
+									<a href="//web.archive.org/web/20220811170438/https://www.mediawiki.org/"><img src="/web/20220811170438im_/https://en.uesp.net/w/resources/assets/poweredby_mediawiki_88x31.png" alt="Powered by MediaWiki" srcset="/web/20220811170438im_/https://en.uesp.net/w/resources/assets/poweredby_mediawiki_132x47.png 1.5x, /web/20220811170438im_/https://en.uesp.net/w/resources/assets/poweredby_mediawiki_176x62.png 2x" width="88" height="31"/></a>
+							</div>
+					<ul id="f-list">
+									<li id="lastmod"> This page was last edited on 8 January 2021, at 00:00.</li>
+									<li id="copyright"><br/>All content is available under the terms of the <a href="/web/20220811170438/https://en.uesp.net/wiki/UESPWiki:Copyright_and_Ownership" title="UESPWiki:Copyright and Ownership">Attribution-ShareAlike 2.5 License</a>.<br/></li>
+									<li id="privacy"><a href="/web/20220811170438/https://en.uesp.net/wiki/UESPWiki:Privacy_Policy" title="UESPWiki:Privacy Policy">Privacy Policy</a></li>
+									<li id="about"><a href="/web/20220811170438/https://en.uesp.net/wiki/UESPWiki:About" title="UESPWiki:About">About UESPWiki</a></li>
+									<li id="disclaimer"><a href="/web/20220811170438/https://en.uesp.net/wiki/UESPWiki:General_Disclaimer" title="UESPWiki:General Disclaimer">Disclaimers</a></li>
+									<li id="mobileview"><a href="https://web.archive.org/web/20220811170438/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format/PACK&amp;mobileaction=toggle_view_mobile" class="noprint stopMobileRedirectToggle">Mobile view</a></li>
+							</ul>
+		</div>
+		</div>
+		<script>var uesptopad = document.getElementById('topad'); if (uesptopad) uesptopad.style = 'height:90px;'; </script><script src="https://web.archive.org/web/20220811170438js_/https://lngtd.com/uesp.js?303"></script><script src="https://web.archive.org/web/20220811170438js_/https://player.twitch.tv/js/embed/v1.js?303"></script>
+<script>(window.RLQ=window.RLQ||[]).push(function(){mw.config.set({"wgPageParseReport":{"limitreport":{"cputime":"0.023","walltime":"0.038","ppvisitednodes":{"value":292,"limit":1000000},"ppgeneratednodes":{"value":0,"limit":1000000},"postexpandincludesize":{"value":590,"limit":8388608},"templateargumentsize":{"value":480,"limit":8388608},"expansiondepth":{"value":9,"limit":40},"expensivefunctioncount":{"value":0,"limit":1000},"timingprofile":["100.00%   15.952      1 -total"," 75.06%   11.973      1 Template:Trail"," 30.89%    4.927      2 Template:Trail/Section"," 12.43%    1.983      1 Template:TOCright"," 11.22%    1.790      3 Template:ThickLine"]},"cachereport":{"timestamp":"20220811150109","ttl":86400,"transientcontent":false}}});});</script><script>(window.RLQ=window.RLQ||[]).push(function(){mw.config.set({"wgBackendResponseTime":52});});</script></body></html>
+<!--
+     FILE ARCHIVED ON 17:04:38 Aug 11, 2022 AND RETRIEVED FROM THE
+     INTERNET ARCHIVE ON 15:39:19 Nov 20, 2026.
+     JAVASCRIPT APPENDED BY WAYBACK MACHINE, COPYRIGHT INTERNET ARCHIVE.
+
+     ALL OTHER CONTENT MAY ALSO BE PROTECTED BY COPYRIGHT (17 U.S.C.
+     SECTION 108(a)(3)).
+-->
+<!--
+playback timings (ms):
+  captures_list: 0.751
+  exclusion.robots: 0.075
+  exclusion.robots.policy: 0.06
+  esindex: 0.011
+  cdx.remote: 6.27
+  LoadShardBlock: 120.076 (3)
+  PetaboxLoader3.datanode: 84.076 (4)
+  PetaboxLoader3.resolve: 43.018 (2)
+  load_resource: 73.35
+-->

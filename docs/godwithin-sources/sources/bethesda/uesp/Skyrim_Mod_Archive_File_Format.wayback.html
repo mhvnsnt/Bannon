@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html class="client-nojs" lang="en" dir="ltr">
+<head><script type="text/javascript" src="https://web-static.archive.org/_static/js/bundle-playback.js?v=uno-E0Ro" charset="utf-8"></script>
+<script type="text/javascript" src="https://web-static.archive.org/_static/js/wombat.js?v=o9P2E1FK" charset="utf-8"></script>
+<script>window.RufflePlayer=window.RufflePlayer||{};window.RufflePlayer.config={"autoplay": "on", "showSwfDownload": true, "unmuteOverlay": "hidden"};</script>
+<script type="text/javascript" src="https://web-static.archive.org/_static/ruffle/0.7.1/ruffle.js"></script><script type="text/javascript">
+    __wm.init("https://web.archive.org/web");
+  __wm.wombat("https://en.uesp.net/wiki/Skyrim_Mod:Archive_File_Format","20260403001352","https://web.archive.org/","web","https://web-static.archive.org/_static/",
+	      "1775175232");
+</script>
+<link rel="stylesheet" type="text/css" href="https://web-static.archive.org/_static/css/banner-styles.css?v=1utQkbB3" />
+<link rel="stylesheet" type="text/css" href="https://web-static.archive.org/_static/css/iconochive.css?v=3PDvdIFv" />
+<!-- End Wayback Rewrite JS Include -->
+
+<meta charset="UTF-8"/>
+<title>Skyrim Mod:Archive File Format - UESP Wiki - The Unofficial Elder Scrolls Pages</title>
+<script>document.documentElement.className = document.documentElement.className.replace( /(^|\s)client-nojs(\s|$)/, "$1client-js$2" );</script>
+<script>(window.RLQ=window.RLQ||[]).push(function(){mw.config.set({"wgCanonicalNamespace":"Skyrim_Mod","wgCanonicalSpecialPageName":false,"wgNamespaceNumber":142,"wgPageName":"Skyrim_Mod:Archive_File_Format","wgTitle":"Archive File Format","wgCurRevisionId":3098605,"wgRevisionId":3098605,"wgArticleId":104159,"wgIsArticle":true,"wgIsRedirect":false,"wgAction":"view","wgUserName":null,"wgUserGroups":["*"],"wgCategories":["Skyrim Mod-File Formats"],"wgBreakFrames":false,"wgPageContentLanguage":"en","wgPageContentModel":"wikitext","wgSeparatorTransformTable":["",""],"wgDigitTransformTable":["",""],"wgDefaultDateFormat":"dmy","wgMonthNames":["","January","February","March","April","May","June","July","August","September","October","November","December"],"wgMonthNamesShort":["","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],"wgRelevantPageName":"Skyrim_Mod:Archive_File_Format","wgRelevantArticleId":104159,"wgRequestId":"aOWx8ms47aU6LZtPnSJwVwAAAEQ","wgCSPNonce":false,"wgIsProbablyEditable":true,"wgRelevantPageIsProbablyEditable":true,"wgRestrictionEdit":[],"wgRestrictionMove":[],"wgMFExpandAllSectionsUserOption":true,"wgMFEnableFontChanger":true,"wgMFDisplayWikibaseDescriptions":{"search":false,"nearby":false,"watchlist":false,"tagline":false},"wgWikiEditorEnabledModules":[],"wgPopupsShouldSendModuleToUser":true,"wgPopupsConflictsWithNavPopupGadget":false,"wgCodeMirrorEnabled":true});mw.loader.state({"site.styles":"ready","noscript":"ready","user.styles":"ready","user":"ready","user.options":"ready","user.tokens":"loading","ext.EsoItemLink.styles":"ready","ext.EsoSkills.styles":"ready","ext.EsoSkills.styles2":"ready","ext.EsoSkills.baseStyles":"ready","ext.LegendCards.styles":"ready","mediawiki.legacy.shared":"ready","mediawiki.legacy.commonPrint":"ready","mediawiki.toc.styles":"ready","mediawiki.skinning.interface":"ready","mediawiki.skinning.content.externallinks":"ready","skins.monobook.styles":"ready","mediawiki.skinning.elements":"ready","mediawiki.skinning.content":"ready","skins.uespmonobook":"ready"});mw.loader.implement("user.tokens@0tffind",function($,jQuery,require,module){/*@nomin*/mw.user.tokens.set({"editToken":"+\\","patrolToken":"+\\","watchToken":"+\\","csrfToken":"+\\"});
+});RLPAGEMODULES=["ext.UespCustomCode.analytics","ext.EsoItemLink.scripts","ext.EsoSkills.scripts","ext.EsoSkills.scripts2","ext.EsoSkills.baseScripts","ext.LegendCards.scripts","ext.UespEsoData.resources","site","mediawiki.page.startup","mediawiki.user","mediawiki.page.ready","mediawiki.toc","mediawiki.searchSuggest","ext.gadget.Discord","ext.popups","ext.UespCustomCode.search.suggest","ext.UespCustomCode.customTabs"];mw.loader.load(RLPAGEMODULES);});</script>
+<link rel="stylesheet" href="/web/20260403001352cs_/https://en.uesp.net/w/load.php?debug=false&amp;lang=en&amp;modules=ext.EsoItemLink.styles%7Cext.EsoSkills.baseStyles%2Cstyles%2Cstyles2%7Cext.LegendCards.styles%7Cmediawiki.legacy.commonPrint%2Cshared%7Cmediawiki.skinning.content%2Celements%2Cinterface%7Cmediawiki.skinning.content.externallinks%7Cmediawiki.toc.styles%7Cskins.monobook.styles%7Cskins.uespmonobook&amp;only=styles&amp;skin=uespmonobook"/>
+<script async="" src="/web/20260403001352js_/https://en.uesp.net/w/load.php?debug=false&amp;lang=en&amp;modules=startup&amp;only=scripts&amp;skin=uespmonobook"></script>
+<link rel="stylesheet" href="/web/20260403001352cs_/https://en.uesp.net/w/extensions/UespCustomCode/modules/uespFonts.css"/><!--[if lt IE 9]><link rel="stylesheet" href="/w/skins/MonoBook/resources/screen-desktop.css?94d07" media="screen"/><![endif]--><!--[if IE 6]><link rel="stylesheet" href="/w/skins/MonoBook/resources/IE60Fixes.css?00946" media="screen"/><![endif]--><!--[if IE 7]><link rel="stylesheet" href="/w/skins/MonoBook/resources/IE70Fixes.css?4e4d4" media="screen"/><![endif]--><!--[if IE 6]><link rel="stylesheet" href="/w/skins/UespMonoBook/IE60Fixes.css?88c27" media="screen"/><![endif]--><!--[if IE 7]><link rel="stylesheet" href="/w/skins/UespMonoBook/IE70Fixes.css?fd0d5" media="screen"/><![endif]-->
+<meta name="ResourceLoaderDynamicStyles" content=""/>
+<link rel="stylesheet" href="/web/20260403001352cs_/https://en.uesp.net/w/load.php?debug=false&amp;lang=en&amp;modules=site.styles&amp;only=styles&amp;skin=uespmonobook"/>
+<meta name="generator" content="MediaWiki 1.32.6"/>
+<meta name="description" content="BSA files are the resource archive files used by Skyrim. If you're familiar with the Oblivion BSA file format, Skyrim BSA format is nearly identical to it. If you're familiar with the generic IFF format, you'll find it very easy to understand—BSA, ESM/ESP, and ESS are IFF variants. This archive version v104 (0x68) is also used by Fallout 3 and Fallout: New Vegas, while Oblivion uses v103 (0x67). Note that Bethesda serializes structs directly, including undefined padding bits, which is the reason for the v104/v105 split."/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20260403001352im_/https://images.uesp.net/favicon-16.png" sizes="16x16"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20260403001352im_/https://images.uesp.net/favicon-32.png" sizes="32x32"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20260403001352im_/https://images.uesp.net/favicon-48.png" sizes="48x48"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20260403001352im_/https://images.uesp.net/favicon-64.png" sizes="64x64"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20260403001352im_/https://images.uesp.net/favicon-96.png" sizes="96x96"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20260403001352im_/https://images.uesp.net/favicon-128.png" sizes="128x128"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20260403001352im_/https://images.uesp.net/favicon-256.png" sizes="256x256"/>
+<link rel="alternate" type="application/x-wiki" title="Edit" href="/web/20260403001352/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Archive_File_Format&amp;action=edit"/>
+<link rel="edit" title="Edit" href="/w/index.php?title=Skyrim_Mod:Archive_File_Format&amp;action=edit"/>
+<link rel="shortcut icon" href="/web/20260403001352im_/https://en.uesp.net/favicon.ico"/>
+<link rel="search" type="application/opensearchdescription+xml" href="/web/20260403001352/https://en.uesp.net/w/opensearch_desc.php" title="UESPWiki (en)"/>
+<link rel="EditURI" type="application/rsd+xml" href="https://en.uesp.net/w/api.php?action=rsd"/>
+<link rel="license" href="/wiki/UESPWiki:Copyright_and_Ownership"/>
+<link rel="canonical" href="https://web.archive.org/web/20260403001352/https://en.uesp.net/wiki/Skyrim_Mod:Archive_File_Format"/>
+		<link rel="alternate" media="only screen and (max-width: 640px)" href="https://web.archive.org/web/20260403001352/https://en.m.uesp.net/wiki/Skyrim_Mod:Archive_File_Format"/>
+
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://web.archive.org/web/20260403001352/https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-T7R6MXMM');</script>
+<!-- End Google Tag Manager -->
+<!--[if lt IE 9]><script src="/w/load.php?debug=false&amp;lang=en&amp;modules=html5shiv&amp;only=scripts&amp;skin=uespmonobook&amp;sync=1"></script><![endif]-->
+</head>
+<body class="mediawiki ltr sitedir-ltr mw-hide-empty-elt ns-142 ns-subject page-Skyrim_Mod_Archive_File_Format rootpage-Skyrim_Mod_Archive_File_Format skin-uespmonobook action-view"><div id="globalWrapper"><div id="column-content"><div id="content" class="mw-body" role="main"><a id="top"></a><div id="siteNotice" class="mw-body-content"><div id="topad"><div class="center" id="uespTopBannerAd" style="margin:0 auto;"><div id="uesp_D_1"></div></div></div></div><div class="mw-indicators mw-body-content">
+</div>
+<h1 id="firstHeading" class="firstHeading" lang="en">Skyrim Mod:Archive File Format</h1><div id="bodyContent" class="mw-body-content"><div id="siteSub">The UESPWiki – Your source for The Elder Scrolls, in memory of Julian LeFay</div><div id="contentSub" lang="en" dir="ltr"><span class="subpages">&lt; <a href="/web/20260403001352/https://en.uesp.net/wiki/Mod:Main_Page" title="Mod:Main Page">Mod</a> / <a href="/web/20260403001352/https://en.uesp.net/wiki/Skyrim:Skyrim" title="Skyrim:Skyrim">Skyrim</a>: <a href="/web/20260403001352/https://en.uesp.net/wiki/Skyrim_Mod:Main_Page" title="Skyrim Mod:Main Page">Skyrim Mod</a>&#58; <a href="/web/20260403001352/https://en.uesp.net/wiki/Skyrim_Mod:File_Formats" title="Skyrim Mod:File Formats">File Formats</a></span></div><div id="jump-to-nav" class="mw-jump"><a href="#column-one" class="mw-jump-link">⧼monobook-jumptonavigation⧽</a><a href="#searchInput" class="mw-jump-link">⧼monobook-jumptosearch⧽</a></div><!-- start content --><div id="mw-content-text" lang="en" dir="ltr" class="mw-content-ltr"><!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://web.archive.org/web/20260403001352if_/https://www.googletagmanager.com/ns.html?id=GTM-T7R6MXMM" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) --><div class="mw-parser-output"><p><b>BSA files</b> are the resource archive files used by <i><a href="/web/20260403001352/https://en.uesp.net/wiki/Skyrim:Skyrim" title="Skyrim:Skyrim">Skyrim</a></i>. If you're familiar with the <a href="/web/20260403001352/https://en.uesp.net/wiki/Oblivion_Mod:BSA_File_Format" title="Oblivion Mod:BSA File Format"><i>Oblivion</i> BSA file format</a>, <i>Skyrim</i> BSA format is nearly identical to it. If you're familiar with the generic IFF format, you'll find it very easy to understand—BSA, ESM/ESP, and ESS are IFF variants. This archive version v104 (0x68) is also used by <i><a href="/web/20260403001352/https://en.uesp.net/wiki/General:Fallout_3" class="mw-redirect" title="General:Fallout 3">Fallout 3</a></i> and <i><a href="/web/20260403001352/https://en.uesp.net/wiki/General:Fallout:_New_Vegas" class="mw-redirect" title="General:Fallout: New Vegas">Fallout: New Vegas</a></i>, while <i><a href="/web/20260403001352/https://en.uesp.net/wiki/Oblivion:Oblivion" title="Oblivion:Oblivion">Oblivion</a></i> uses <a href="/web/20260403001352/https://en.uesp.net/wiki/Oblivion_Mod:BSA_File_Format" title="Oblivion Mod:BSA File Format">v103 (0x67)</a>. Note that <a href="/web/20260403001352/https://en.uesp.net/wiki/General:Bethesda" title="General:Bethesda">Bethesda</a> serializes structs directly, including undefined padding bits, which is the reason for the v104/v105 split.
+</p>
+<div id="toc" class="toc"><input type="checkbox" role="button" id="toctogglecheckbox" class="toctogglecheckbox" style="display:none"/><div class="toctitle" lang="en" dir="ltr"><h2>Contents</h2><span class="toctogglespan"><label class="toctogglelabel" for="toctogglecheckbox"></label></span></div>
+<ul>
+<li class="toclevel-1 tocsection-1"><a href="#File_Structure"><span class="tocnumber">1</span> <span class="toctext">File Structure</span></a>
+<ul>
+<li class="toclevel-2 tocsection-2"><a href="#Header"><span class="tocnumber">1.1</span> <span class="toctext">Header</span></a></li>
+<li class="toclevel-2 tocsection-3"><a href="#Folder_Record"><span class="tocnumber">1.2</span> <span class="toctext">Folder Record</span></a></li>
+<li class="toclevel-2 tocsection-4"><a href="#File_Record_blocks"><span class="tocnumber">1.3</span> <span class="toctext">File Record blocks</span></a></li>
+<li class="toclevel-2 tocsection-5"><a href="#File_Record"><span class="tocnumber">1.4</span> <span class="toctext">File Record</span></a></li>
+<li class="toclevel-2 tocsection-6"><a href="#File_Name_block"><span class="tocnumber">1.5</span> <span class="toctext">File Name block</span></a></li>
+<li class="toclevel-2 tocsection-7"><a href="#Compressed_File_block"><span class="tocnumber">1.6</span> <span class="toctext">Compressed File block</span></a></li>
+<li class="toclevel-2 tocsection-8"><a href="#Uncompressed_File_block"><span class="tocnumber">1.7</span> <span class="toctext">Uncompressed File block</span></a></li>
+<li class="toclevel-2 tocsection-9"><a href="#Files_and_Dirs_order"><span class="tocnumber">1.8</span> <span class="toctext">Files and Dirs order</span></a></li>
+<li class="toclevel-2 tocsection-10"><a href="#Encoding_Numbers_in_the_BSA"><span class="tocnumber">1.9</span> <span class="toctext">Encoding Numbers in the BSA</span></a></li>
+</ul>
+</li>
+<li class="toclevel-1 tocsection-11"><a href="#Unpacking_Utilities"><span class="tocnumber">2</span> <span class="toctext">Unpacking Utilities</span></a></li>
+<li class="toclevel-1 tocsection-12"><a href="#See_also"><span class="tocnumber">3</span> <span class="toctext">See also</span></a></li>
+</ul>
+</div>
+
+<h2><span class="mw-headline" id="File_Structure">File Structure</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20260403001352/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Archive_File_Format&amp;action=edit&amp;section=1" title="Edit section: File Structure">edit</a><span class="mw-editsection-bracket">]</span></span></h2>
+<table class="wikitable" width="100%">
+<tbody><tr>
+<th width="20%">Name
+</th>
+<th width="20%"><a href="/web/20260403001352/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">Type/Size</a>
+</th>
+<th width="60%">Info
+</th></tr>
+<tr>
+<td>Header</td>
+<td><a href="#Header">Header</a></td>
+<td>See <a href="#Header">specification of Header</a> below.
+</td></tr>
+<tr>
+<td>folderRecords</td>
+<td><a href="#Folder_Record">Folder Record</a>[folderCount]</td>
+<td>See <a href="#Folder_Record">specification of Folder Record</a> below.
+</td></tr>
+<tr>
+<td>fileRecordBlocks</td>
+<td><a href="#File_Record_blocks">File Record blocks</a>[...]</td>
+<td>See <a href="#File_Record_blocks">specification of File Record blocks</a> below.
+</td></tr>
+<tr>
+<td>fileNameBlock</td>
+<td><a href="#File_Name_block">File Name block</a></td>
+<td>A list of filenames. Each filename ends in \0. See <a href="#File_Name_block">specification of File Name block</a> below.
+</td></tr>
+<tr>
+<td>files</td>
+<td>data or <a href="#Compressed_File_block">specification of Compressed File block</a></td>
+<td>Raw file data. If the file is compressed the file data will have the <a href="#Compressed_File_block">specification of Compressed File block</a>.
+</td></tr></tbody></table>
+<h3><span class="mw-headline" id="Header">Header</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20260403001352/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Archive_File_Format&amp;action=edit&amp;section=2" title="Edit section: Header">edit</a><span class="mw-editsection-bracket">]</span></span></h3>
+<table class="wikitable" style="width:100%">
+<tbody><tr>
+<th width="20%">Name
+</th>
+<th width="20%"><a href="/web/20260403001352/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">Type/Size</a>
+</th>
+<th width="60%">Info
+</th></tr>
+<tr>
+<td>fileId</td>
+<td>char[4]</td>
+<td>Constant: "BSA\x00"
+</td></tr>
+<tr>
+<td>version</td>
+<td>ulong</td>
+<td>Currently 104 (0x68) for <i>Skyrim</i> or 105 (0x69) for <i><a href="/web/20260403001352/https://en.uesp.net/wiki/Skyrim:Special_Edition" title="Skyrim:Special Edition">Skyrim Special Edition</a></i>.
+</td></tr>
+<tr>
+<td>offset</td>
+<td>ulong</td>
+<td>Offset of beginning of folder records. All headers are the same size, therefore this value is 36 (0x24).
+</td></tr>
+<tr>
+<td>archiveFlags</td>
+<td>ulong</td>
+<td>List of archive flags:
+<table class="wikitable" style="margin:0; width:100%">
+<tbody><tr>
+<th width="10%"><b>Bit</b>
+</th>
+<th width="90%"><b>Description</b>
+</th></tr>
+<tr>
+<td>1 (0x1)<sup class="reference plainlinks nourlexpansion" id="note_Note1"><a href="#intnote_Note1">1</a></sup></td>
+<td>Include Directory Names. (The game may not load a BSA without this bit set.)
+</td></tr>
+<tr>
+<td>2 (0x2)<sup class="reference plainlinks nourlexpansion" id="note_Note1"><a href="#intnote_Note1">1</a></sup></td>
+<td>Include File Names. (The game may not load a BSA without this bit set.)
+</td></tr>
+<tr>
+<td>3 (0x4)</td>
+<td>Compressed Archive. This does not mean all files are compressed. It means they are compressed by default.
+</td></tr>
+<tr>
+<td>4 (0x8)<sup class="reference plainlinks nourlexpansion" id="note_Note2"><a href="#intnote_Note2">2</a></sup></td>
+<td>Retain Directory Names.
+</td></tr>
+<tr>
+<td>5 (0x10)<sup class="reference plainlinks nourlexpansion" id="note_Note2"><a href="#intnote_Note2">2</a></sup></td>
+<td>Retain File Names.
+</td></tr>
+<tr>
+<td>6 (0x20)<sup class="reference plainlinks nourlexpansion" id="note_Note2"><a href="#intnote_Note2">2</a></sup></td>
+<td>Retain File Name Offsets.
+</td></tr>
+<tr>
+<td>7 (0x40)</td>
+<td>Xbox360 archive. Hash values and numbers after the header are encoded big-endian.
+</td></tr>
+<tr>
+<td>8 (0x80)<sup class="reference plainlinks nourlexpansion" id="note_Note2"><a href="#intnote_Note2">2</a></sup></td>
+<td>Retain Strings During Startup.
+</td></tr>
+<tr>
+<td>9 (0x100)</td>
+<td>Embed File Names. Indicates the file data blocks begin with a bstring containing the full path of the file. For example, in "Skyrim - Textures.bsa" the first data block is $2B textures\effects\fxfluidstreamdripatlus.dds ($2B indicating the name is 43 bytes). The data block begins immediately after the bstring.
+</td></tr>
+<tr>
+<td>10 (0x200)</td>
+<td>XMem Codec. This can only be used with Bit 3 (Compress Archive). This is an Xbox 360 only compression algorithm.
+</td></tr></tbody></table>
+<div id="intnote_Note1" class="citation" style="display:flow-root; clear: left; position: relative; margin-left: 1.6em; min-height: 1.5em;"><span style="position: absolute; right: 100%; margin-right: 0.2em; font-weight: bold;"><a href="#note_Note1">1</a></span>This bit is set in all official BSA files.</div>
+<div id="intnote_Note2" class="citation" style="display:flow-root; clear: left; position: relative; margin-left: 1.6em; min-height: 1.5em;"><span style="position: absolute; right: 100%; margin-right: 0.2em; font-weight: bold;"><a href="#note_Note2">2</a></span>This bit has no effect on the file structure. Probably just instructions for the game.</div>
+</td></tr>
+<tr>
+<td>folderCount</td>
+<td>ulong</td>
+<td>Count of all folders in archive.
+</td></tr>
+<tr>
+<td>fileCount</td>
+<td>ulong</td>
+<td>Count of all files in archive.
+</td></tr>
+<tr>
+<td>totalFolderNameLength</td>
+<td>ulong</td>
+<td>Total length of all folder names, including \0's but <i>not</i> including the prefixed length byte.
+</td></tr>
+<tr>
+<td>totalFileNameLength</td>
+<td>ulong</td>
+<td>Total length of all file names, including \0's.
+</td></tr>
+<tr>
+<td>fileFlags</td>
+<td>ushort</td>
+<td>List of flags:
+<table class="wikitable" style="margin:0; width:100%">
+<tbody><tr>
+<th width="10%"><b>Bit</b>
+</th>
+<th width="90%"><b>Description</b>
+</th></tr>
+<tr>
+<td>1 (0x1)</td>
+<td>Meshes
+</td></tr>
+<tr>
+<td>2 (0x2)</td>
+<td>Textures
+</td></tr>
+<tr>
+<td>3 (0x4)</td>
+<td>Menus
+</td></tr>
+<tr>
+<td>4 (0x8)</td>
+<td>Sounds
+</td></tr>
+<tr>
+<td>5 (0x10)</td>
+<td>Voices
+</td></tr>
+<tr>
+<td>6 (0x20)</td>
+<td>Shaders
+</td></tr>
+<tr>
+<td>7 (0x40)</td>
+<td>Trees
+</td></tr>
+<tr>
+<td>8 (0x80)</td>
+<td>Fonts
+</td></tr>
+<tr>
+<td>9 (0x100)</td>
+<td>Miscellaneous
+</td></tr></tbody></table>
+</td></tr>
+<tr>
+<td>padding</td>
+<td>ushort</td>
+<td>
+</td></tr></tbody></table>
+<h3><span class="mw-headline" id="Folder_Record">Folder Record</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20260403001352/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Archive_File_Format&amp;action=edit&amp;section=3" title="Edit section: Folder Record">edit</a><span class="mw-editsection-bracket">]</span></span></h3>
+<table class="wikitable" width="100%">
+<tbody><tr>
+<th width="20%">Name
+</th>
+<th width="20%"><a href="/web/20260403001352/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">Type/Size</a>
+</th>
+<th width="60%">Info
+</th></tr>
+<tr>
+<td>nameHash</td>
+<td>hash</td>
+<td>Hash of the folder name (eg: menus\chargen). Must be all lower case, and use backslash as directory delimiter(s).
+</td></tr>
+<tr>
+<td>count</td>
+<td>ulong</td>
+<td>Amount of files in this folder.
+</td></tr>
+<tr>
+<td>padding (v105 only)</td>
+<td>ulong</td>
+<td>
+</td></tr>
+<tr>
+<td>offset</td>
+<td>ulong</td>
+<td>Offset to file records for this folder. (Subtract totalFileNameLength to get the actual offset within the file.)
+</td></tr>
+<tr>
+<td>padding (v105 only)</td>
+<td>ulong
+</td></tr></tbody></table>
+<h3><span class="mw-headline" id="File_Record_blocks">File Record blocks</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20260403001352/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Archive_File_Format&amp;action=edit&amp;section=4" title="Edit section: File Record blocks">edit</a><span class="mw-editsection-bracket">]</span></span></h3>
+<table class="wikitable" width="100%">
+<tbody><tr>
+<th width="20%">Name
+</th>
+<th width="20%"><a href="/web/20260403001352/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">Type/Size</a>
+</th>
+<th width="60%">Info
+</th></tr>
+<tr>
+<td>name</td>
+<td>bzstring</td>
+<td>Name of the folder. Only present if Bit 1 of archiveFlags is set.
+</td></tr>
+<tr>
+<td>fileRecords</td>
+<td>variable (<a href="#File_Record">File Record</a>)</td>
+<td>Many records in the amount of files specified in the associated folder record.
+</td></tr></tbody></table>
+<h3><span class="mw-headline" id="File_Record">File Record</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20260403001352/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Archive_File_Format&amp;action=edit&amp;section=5" title="Edit section: File Record">edit</a><span class="mw-editsection-bracket">]</span></span></h3>
+<table class="wikitable" width="100%">
+<tbody><tr>
+<th width="20%">Name
+</th>
+<th width="20%"><a href="/web/20260403001352/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">Type/Size</a>
+</th>
+<th width="60%">Info
+</th></tr>
+<tr>
+<td>nameHash</td>
+<td>hash</td>
+<td>Hash of the file name (eg: race_sex_menu.xml). Must be all lower case.
+</td></tr>
+<tr>
+<td>size</td>
+<td>ulong</td>
+<td>Size of the file data.
+<p>If the 30th bit (0x40000000) is set in the size:
+</p>
+<ul><li>If files are default compressed, this file is not compressed.</li>
+<li>If files are default not compressed, this file is compressed.</li></ul>
+<p>If the file is compressed the file data will have the <a href="#Compressed_File_block">specification of Compressed File block</a>. In addition, the size of compressed data is considered to be the ulong "original size" plus the compressed data size (4 + compressed size).
+</p>
+</td></tr>
+<tr>
+<td>offset</td>
+<td>ulong</td>
+<td>Offset to raw file data for this folder. Note that an "offset" is offset from file byte zero (start), NOT from this location.
+</td></tr></tbody></table>
+<h3><span class="mw-headline" id="File_Name_block">File Name block</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20260403001352/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Archive_File_Format&amp;action=edit&amp;section=6" title="Edit section: File Name block">edit</a><span class="mw-editsection-bracket">]</span></span></h3>
+<p>If archive flag 0x2 is not set, this block is omitted. A block of lower case file names, one after another, each ending in a \0. They are ordered in the same order as those generated with the file folder block contents in the BSA archive. These are all the files contained in the archive, such as "cuirass.nif" and "cuirass.dds", etc (no paths, just the root names).
+</p>
+<h3><span class="mw-headline" id="Compressed_File_block">Compressed File block</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20260403001352/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Archive_File_Format&amp;action=edit&amp;section=7" title="Edit section: Compressed File block">edit</a><span class="mw-editsection-bracket">]</span></span></h3>
+<table class="wikitable" width="100%">
+<tbody><tr>
+<th width="20%">Name
+</th>
+<th width="20%"><a href="/web/20260403001352/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">Type/Size</a>
+</th>
+<th width="60%">Info
+</th></tr>
+<tr>
+<td>name</td>
+<td>bstring</td>
+<td>Full path and name of the file. Only present if Bit 9 of archiveFlags is set.
+</td></tr>
+<tr>
+<td>originalSize</td>
+<td>ulong</td>
+<td>Size of uncompressed data.
+</td></tr>
+<tr>
+<td>data</td>
+<td>ubyte[compressedSize]</td>
+<td>File data that has been compressed with <a rel="nofollow" class="external text" href="https://web.archive.org/web/20260403001352/http://zlib.org/">zlib</a> (v104) or <a rel="nofollow" class="external text" href="https://web.archive.org/web/20260403001352/http://www.lz4.org/">LZ4</a> (v105).
+</td></tr></tbody></table>
+<h3><span class="mw-headline" id="Uncompressed_File_block">Uncompressed File block</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20260403001352/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Archive_File_Format&amp;action=edit&amp;section=8" title="Edit section: Uncompressed File block">edit</a><span class="mw-editsection-bracket">]</span></span></h3>
+<table class="wikitable" width="100%">
+<tbody><tr>
+<th width="20%">Name
+</th>
+<th width="20%"><a href="/web/20260403001352/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">Type/Size</a>
+</th>
+<th width="60%">Info
+</th></tr>
+<tr>
+<td>name</td>
+<td>bstring</td>
+<td>Full path and name of the file. Only present if Bit 9 of archiveFlags is set.
+</td></tr>
+<tr>
+<td>data</td>
+<td>ubyte[fileSize]</td>
+<td>File data.
+</td></tr></tbody></table>
+<h3><span class="mw-headline" id="Files_and_Dirs_order">Files and Dirs order</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20260403001352/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Archive_File_Format&amp;action=edit&amp;section=9" title="Edit section: Files and Dirs order">edit</a><span class="mw-editsection-bracket">]</span></span></h3>
+<p>Inside a BSA, folders and files in folders must be sorted by hash values. Sort all folders, then all files within the folders, keeping the folders contiguous. The 64 bit unsigned integer of hash value is used for sorting.
+</p>
+<h3><span class="mw-headline" id="Encoding_Numbers_in_the_BSA">Encoding Numbers in the BSA</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20260403001352/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Archive_File_Format&amp;action=edit&amp;section=10" title="Edit section: Encoding Numbers in the BSA">edit</a><span class="mw-editsection-bracket">]</span></span></h3>
+<p>If Bit 7 of the archive flags is not set, numbers are encoded in little-endian byte order (low byte to high byte). A ulong of 0xABCDEF01 would have 0x01 in the first file byte, 0xEF in the second file byte, 0xCD in the third file byte, and 0xAB in the fourth and last file byte. This is true of the 64 bit (8 byte) hash value as well. If Bit 7 of the archive flags is set, then all numbers and 8 byte hash values are encoded in reverse order (big-endian).
+</p>
+<h2><span class="mw-headline" id="Unpacking_Utilities">Unpacking Utilities</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20260403001352/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Archive_File_Format&amp;action=edit&amp;section=11" title="Edit section: Unpacking Utilities">edit</a><span class="mw-editsection-bracket">]</span></span></h2>
+<p>Unpacking can be performed easily with BSAOpt. FOMM's or OBMM's BSA unpacking tools may not unpack some archives correctly. More specifically: If Bit 9 of archive bits is set, some tools may prepend the filename to the data while others will append it. Either scenario produces corrupted data. BSA Command requires that the version field is 0x67, so it won't function at unpacking without the use of a hex editor.
+</p>
+<h2><span class="mw-headline" id="See_also">See also</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20260403001352/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Archive_File_Format&amp;action=edit&amp;section=12" title="Edit section: See also">edit</a><span class="mw-editsection-bracket">]</span></span></h2>
+<ul><li><a rel="nofollow" class="external text" href="https://web.archive.org/web/20260403001352/https://www.nexusmods.com/skyrim/mods/247">BSAOpt</a> a tool which manages and recompresses BSA archives. Compatible with <i><a href="/web/20260403001352/https://en.uesp.net/wiki/Morrowind:Morrowind" title="Morrowind:Morrowind">Morrowind</a></i>, <i>Oblivion</i>, <i>Fallout 3</i>, <i>Fallout: New Vegas</i>, and <i>Skyrim</i>.</li>
+<li><a rel="nofollow" class="external text" href="https://web.archive.org/web/20260403001352/https://www.nexusmods.com//mods/974">B.A.E</a> a simple tool to unpack BSA archives from <i>Skyrim Special Edition</i> and <a href="/web/20260403001352/https://en.uesp.net/wiki/Skyrim:Creation_Club" title="Skyrim:Creation Club">Creation Club</a>.</li>
+<li><a rel="nofollow" class="external text" href="https://web.archive.org/web/20260403001352/https://www.nexusmods.com//mods/34">FO3 Archive Utility</a> java based, works for <i>Skyrim</i> too.</li>
+<li><a rel="nofollow" class="external text" href="https://web.archive.org/web/20260403001352/http://code.google.com/p/gimp-dds/">gimp dds plugin</a> for .dds direct draw surface files.</li>
+<li><a href="/web/20260403001352/https://en.uesp.net/wiki/Oblivion_Mod:Hash_Calculation" title="Oblivion Mod:Hash Calculation">Hash Calculation</a>.</li>
+<li><a rel="nofollow" class="external text" href="https://web.archive.org/web/20260403001352/http://niftools.sourceforge.net/wiki/NifSkope">NifSkope</a> for .nif files.</li>
+<li><a href="/web/20260403001352/https://en.uesp.net/wiki/Oblivion_Mod:Programmers" title="Oblivion Mod:Programmers">Tools and Programmers</a> for BSA unpacking tools.</li></ul>
+
+<!-- 
+NewPP limit report
+Parsed by content4.uesp.net
+Cached time: 20251008003603
+Cache expiry: 86400
+Dynamic content: false
+CPU time usage: 0.331 seconds
+Real time usage: 0.370 seconds
+Preprocessor visited node count: 433/1000000
+Preprocessor generated node count: 0/1000000
+Post‐expand include size: 2000/8388608 bytes
+Template argument size: 447/8388608 bytes
+Highest expansion depth: 9/40
+Expensive parser function count: 0/1000
+Unstrip recursion depth: 1/20
+Unstrip post‐expand size: 38/5000000 bytes
+-->
+<!--
+Transclusion expansion time report (%,ms,calls,template)
+100.00%  127.753      1 -total
+ 64.31%   82.164      1 Template:Trail
+ 21.42%   27.364      1 Template:Trail/Section
+ 13.03%   16.646      3 Template:TESNexus
+ 11.19%   14.298      6 Template:Intnote
+  8.01%   10.227      2 Template:Note
+-->
+
+<!-- Saved in parser cache with key uesp_net_wiki5:pcache:idhash:104159-0!canonical and timestamp 20251008003602 and revision id 3098605
+ -->
+</div></div><div class="printfooter">
+Retrieved from "<a dir="ltr" href="https://web.archive.org/web/20260403001352/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Archive_File_Format&amp;oldid=3098605">https://en.uesp.net/w/index.php?title=Skyrim_Mod:Archive_File_Format&amp;oldid=3098605</a>"</div>
+<div id="catlinks" class="catlinks" data-mw="interface"><div id="mw-normal-catlinks" class="mw-normal-catlinks"><a href="/web/20260403001352/https://en.uesp.net/wiki/Special:Categories" title="Special:Categories">Category</a>: <ul><li><a href="/web/20260403001352/https://en.uesp.net/wiki/Category:Skyrim_Mod-File_Formats" title="Category:Skyrim Mod-File Formats">Skyrim Mod-File Formats</a></li></ul></div></div><!-- end content --><div class="visualClear"></div></div></div><div style="width:300px; height:250px; margin:0 auto;"><div id="uesp_D_3"></div></div><div><div><div class="visualClear"></div></div></div></div><div id="column-one" lang="en" dir="ltr"><h2>Navigation menu</h2><div role="navigation" class="portlet" id="p-cactions" aria-labelledby="p-cactions-label"><h3 id="p-cactions-label" lang="en" dir="ltr">monobook-cactions-label</h3><div class="pBody"><ul lang="en" dir="ltr"><li id="ca-nstab-skyrim_mod" class="selected"><a href="/web/20260403001352/https://en.uesp.net/wiki/Skyrim_Mod:Archive_File_Format">Skyrim Mod</a></li><li id="ca-talk"><a href="/web/20260403001352/https://en.uesp.net/wiki/Skyrim_Mod_talk:Archive_File_Format" rel="discussion" title="Discussion about the content page [t]" accesskey="t">Discussion</a></li><li id="ca-edit"><a href="/web/20260403001352/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Archive_File_Format&amp;action=edit" title="Edit this page [e]" accesskey="e">Edit</a></li><li id="ca-history"><a href="/web/20260403001352/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Archive_File_Format&amp;action=history" title="Past revisions of this page [h]" accesskey="h">History</a></li></ul></div></div><div role="navigation" class="portlet" id="p-cactions-mobile" aria-labelledby="p-cactions-mobile-label"><h3 id="p-cactions-mobile-label" lang="en" dir="ltr">monobook-cactions-label</h3><div class="pBody"><ul lang="en" dir="ltr"><li id="ca-nstab-skyrim_mod-mobile" class="selected"><a href="/web/20260403001352/https://en.uesp.net/wiki/Skyrim_Mod:Archive_File_Format" title="Skyrim Mod">Skyrim Mod</a></li><li id="ca-talk-mobile"><a href="/web/20260403001352/https://en.uesp.net/wiki/Skyrim_Mod_talk:Archive_File_Format" rel="discussion" title="Discussion">Discussion</a></li><li id="ca-more"><a href="#p-cactions">⧼monobook-more-actions⧽</a></li><li id="ca-tools"><a href="#p-tb" title="Tools">Tools</a></li></ul></div></div><div role="navigation" class="portlet" id="p-personal" aria-labelledby="p-personal-label"><h3 id="p-personal-label" lang="en" dir="ltr">Personal tools</h3><div class="pBody"><ul lang="en" dir="ltr"><li id="pt-anonuserpage">Not logged in</li><li id="pt-anontalk"><a href="/web/20260403001352/https://en.uesp.net/wiki/Special:MyTalk" title="Discussion about edits from this IP address [n]" accesskey="n">Talk</a></li><li id="pt-anoncontribs"><a href="/web/20260403001352/https://en.uesp.net/wiki/Special:MyContributions" title="A list of edits made from this IP address [y]" accesskey="y">Contributions</a></li><li id="pt-createaccount"><a href="/web/20260403001352/https://en.uesp.net/w/index.php?title=Special:CreateAccount&amp;returnto=Skyrim+Mod%3AArchive+File+Format" title="You are encouraged to create an account and log in; however, it is not mandatory">Create account</a></li><li id="pt-login"><a href="/web/20260403001352/https://en.uesp.net/w/index.php?title=Special:UserLogin&amp;returnto=Skyrim+Mod%3AArchive+File+Format" title="You are encouraged to log in; however, it is not mandatory [o]" accesskey="o">Log in</a></li></ul></div></div><div class="portlet" id="p-logo" role="banner"><a href="/web/20260403001352/https://en.uesp.net/wiki/Main_Page" class="mw-wiki-logo" title="Visit the main page"></a></div><div id="sidebar"><div id="p-search" class="portlet" role="search"><h3><label for="searchInput">Search</label></h3><div id="searchBody" class="pBody" style="background-color: white; height: 12px;"><form action="/web/20260403001352/https://en.uesp.net/w/index.php" id="searchform"><input type="hidden" value="Special:Search" name="title"/><input title="Search UESPWiki [f]" accesskey="f" name="search" id="searchInput" style="-webkit-appearance: none; background-color: transparent; width: 90%; margin: 0; font-size: 13px; border: medium none; outline: medium none; direction: ltr; left: 1px; margin: 0; padding: .2em 0 .2em .2em; position: absolute; top: 18px; height: 16px;"/><button id="searchGoButton" title="Search UESP for this text" name="button" type="submit" style="background-color: transparent; background-image: none; border: medium none; cursor: pointer; margin: 0; padding: .2em .4em .2em 0; position: absolute; right: 0; top: 18px; width: 10%;"><img width="12" height="13" alt="Search" src="/web/20260403001352im_/https://en.uesp.net/w/skins/UespMonoBook/search-icon.png"/></button></form></div></div><div role="navigation" class="portlet generated-sidebar" id="p-general" aria-labelledby="p-general-label"><h3 id="p-general-label" lang="en" dir="ltr">general</h3><div class="pBody"><ul lang="en" dir="ltr"><li id="n-help"><a href="/web/20260403001352/https://en.uesp.net/wiki/Help:Contents" title="The place to find out">Help</a></li><li id="n-How-to-Contribute"><a href="/web/20260403001352/https://en.uesp.net/wiki/UESPWiki:Getting_Started">How to Contribute</a></li><li id="n-recentchanges"><a href="/web/20260403001352/https://en.uesp.net/wiki/Special:RecentChanges" title="A list of recent changes in the wiki [r]" accesskey="r">Recent Changes</a></li><li id="n-randompage"><a href="/web/20260403001352/https://en.uesp.net/wiki/Special:Random" title="Load a random page [x]" accesskey="x">Random Page</a></li><li id="n-View-Mobile-Site"><a href="https://web.archive.org/web/20260403001352/https://m.uesp.net/wikiredirect.php" rel="nofollow">View Mobile Site</a></li><li id="n-Android-App"><a href="https://web.archive.org/web/20260403001352/https://uesp.app/" rel="nofollow">Android App</a></li></ul></div></div><div role="navigation" class="portlet generated-sidebar" id="p-sections" aria-labelledby="p-sections-label"><h3 id="p-sections-label" lang="en" dir="ltr">Content</h3><div class="pBody"><ul lang="en" dir="ltr"><li id="n-All-Content"><a href="/web/20260403001352/https://en.uesp.net/wiki/All_Content">All Content</a></li><li id="n-Lore"><a href="/web/20260403001352/https://en.uesp.net/wiki/Lore:Main_Page">Lore</a></li><li id="n-General"><a href="/web/20260403001352/https://en.uesp.net/wiki/General:Main_Page">General</a></li><li id="n-Books"><a href="/web/20260403001352/https://en.uesp.net/wiki/Books:Books">Books</a></li><li id="n-Merchandise"><a href="/web/20260403001352/https://en.uesp.net/wiki/Merchandise:Main_Page">Merchandise</a></li><li id="n-Mods"><a href="/web/20260403001352/https://en.uesp.net/wiki/Mod:Main_Page">Mods</a></li><li id="n-Elder-Scrolls-Online"><a href="/web/20260403001352/https://en.uesp.net/wiki/Online:Online">Elder Scrolls Online</a></li><li id="n-Skyrim"><a href="/web/20260403001352/https://en.uesp.net/wiki/Skyrim:Skyrim">Skyrim</a></li><li id="n-Oblivion"><a href="/web/20260403001352/https://en.uesp.net/wiki/Oblivion:Oblivion">Oblivion</a></li><li id="n-Oblivion-Remastered"><a href="/web/20260403001352/https://en.uesp.net/wiki/Oblivion:Oblivion_Remastered">Oblivion Remastered</a></li><li id="n-Morrowind"><a href="/web/20260403001352/https://en.uesp.net/wiki/Morrowind:Morrowind">Morrowind</a></li><li id="n-Daggerfall"><a href="/web/20260403001352/https://en.uesp.net/wiki/Daggerfall:Daggerfall">Daggerfall</a></li><li id="n-Arena"><a href="/web/20260403001352/https://en.uesp.net/wiki/Arena:Arena">Arena</a></li><li id="n-Castles"><a href="/web/20260403001352/https://en.uesp.net/wiki/Castles:Castles">Castles</a></li><li id="n-Blades"><a href="/web/20260403001352/https://en.uesp.net/wiki/Blades:Blades">Blades</a></li><li id="n-Legends"><a href="/web/20260403001352/https://en.uesp.net/wiki/Legends:Legends">Legends</a></li><li id="n-Travels"><a href="/web/20260403001352/https://en.uesp.net/wiki/TES_Travels">Travels</a></li><li id="n-Redguard"><a href="/web/20260403001352/https://en.uesp.net/wiki/Redguard:Redguard">Redguard</a></li><li id="n-Battlespire"><a href="/web/20260403001352/https://en.uesp.net/wiki/Battlespire:Battlespire">Battlespire</a></li><li id="n-Betrayal-of-the-2nd-Era"><a href="/web/20260403001352/https://en.uesp.net/wiki/Betrayal:Betrayal_of_the_Second_Era">Betrayal of the 2nd Era</a></li><li id="n-Skyrim-Adventure-Game"><a href="/web/20260403001352/https://en.uesp.net/wiki/SkyrimTAG:Skyrim_-_The_Adventure_Game">Skyrim Adventure Game</a></li><li id="n-Call-to-Arms"><a href="/web/20260403001352/https://en.uesp.net/wiki/Call_to_Arms:Call_to_Arms">Call to Arms</a></li><li id="n-Skyrim-Very-Special"><a href="/web/20260403001352/https://en.uesp.net/wiki/SkyrimVSE:Skyrim_Very_Special_Edition">Skyrim Very Special</a></li><li id="n-Skyrim-Pinball"><a href="/web/20260403001352/https://en.uesp.net/wiki/Pinball:Skyrim_Pinball">Skyrim Pinball</a></li><li id="n-Featured-Content"><a href="/web/20260403001352/https://en.uesp.net/wiki/UESPWiki:Featured_Articles">Featured Content</a></li></ul></div></div><div role="navigation" class="portlet generated-sidebar" id="p-community" aria-labelledby="p-community-label"><h3 id="p-community-label" lang="en" dir="ltr">Community</h3><div class="pBody"><ul lang="en" dir="ltr"><li id="n-portal"><a href="/web/20260403001352/https://en.uesp.net/wiki/UESPWiki:Community_Portal" title="About the project, what you can do, where to find things">Community Portal</a></li><li id="n-Admin-Noticeboard"><a href="/web/20260403001352/https://en.uesp.net/wiki/UESPWiki:Administrator_Noticeboard">Admin Noticeboard</a></li><li id="n-Bluesky"><a href="https://web.archive.org/web/20260403001352/https://bsky.app/profile/uesp.net" rel="nofollow">Bluesky</a></li><li id="n-Discord"><a href="/web/20260403001352/https://en.uesp.net/wiki/UESPWiki:Discord">Discord</a></li><ul><li id="n-Join-Server"><a href="https://web.archive.org/web/20260403001352/https://discord.gg/uesp" rel="nofollow">Join Server</a></li></ul><li id="n-Facebook"><a href="https://web.archive.org/web/20260403001352/https://www.facebook.com/UESP.net/" rel="nofollow">Facebook</a></li><li id="n-Instagram"><a href="https://web.archive.org/web/20260403001352/https://www.instagram.com/unofficial_elder_scrolls_pages/" rel="nofollow">Instagram</a></li><li id="n-Mastodon"><a href="https://web.archive.org/web/20260403001352/https://mstdn.ca/@uesp" rel="nofollow">Mastodon</a></li><li id="n-Threads"><a href="https://web.archive.org/web/20260403001352/https://www.threads.net/@unofficial_elder_scrolls_pages" rel="nofollow">Threads</a></li><li id="n-Tumblr"><a href="https://web.archive.org/web/20260403001352/https://uesp.tumblr.com/" rel="nofollow">Tumblr</a></li><li id="n-Twitch"><a href="https://web.archive.org/web/20260403001352/https://www.twitch.tv/uesp" rel="nofollow">Twitch</a></li><li id="n-X-.28Twitter.29"><a href="https://web.archive.org/web/20260403001352/https://twitter.com/UESP_net" rel="nofollow">X (Twitter)</a></li><li id="n-YouTube"><a href="https://web.archive.org/web/20260403001352/https://www.youtube.com/@UnofficialElderScrollsPages" rel="nofollow">YouTube</a></li><li id="n-Blog"><a href="https://web.archive.org/web/20260403001352/https://blog.uesp.net/" rel="nofollow">Blog</a></li><li id="n-Forums"><a href="https://web.archive.org/web/20260403001352/https://forums.uesp.net/" rel="nofollow">Forums</a></li><li id="n-Patreon"><a href="https://web.archive.org/web/20260403001352/https://www.patreon.com/uesp" rel="nofollow">Patreon</a></li><li id="n-Hosted-Wikis"><a href="/web/20260403001352/https://en.uesp.net/wiki/UESPWiki:Hosted_Wikis">Hosted Wikis</a></li><ul><li id="n-Starfield-Wiki"><a href="https://web.archive.org/web/20260403001352/https://starfieldwiki.net/" rel="nofollow">Starfield Wiki</a></li><li id="n-Oblivion-CS-Wiki"><a href="https://web.archive.org/web/20260403001352/https://cs.uesp.net/" rel="nofollow">Oblivion CS Wiki</a></li><li id="n-Skyrim-CK-Wiki"><a href="https://web.archive.org/web/20260403001352/https://ck.uesp.net/wiki/Main_Page" rel="nofollow">Skyrim CK Wiki</a></li><li id="n-Fallout-3-GECK-Wiki"><a href="https://web.archive.org/web/20260403001352/https://geck.uesp.net/" rel="nofollow">Fallout 3 GECK Wiki</a></li><li id="n-Fallout-4-CK-Wiki"><a href="https://web.archive.org/web/20260403001352/https://falloutck.uesp.net/" rel="nofollow">Fallout 4 CK Wiki</a></li></ul><li id="n-Affiliates"><a href="/web/20260403001352/https://en.uesp.net/wiki/UESPWiki:Affiliates">Affiliates</a></li><li id="n-Contact-Us"><a href="/web/20260403001352/https://en.uesp.net/wiki/UESPWiki:Contact">Contact Us</a></li><li id="n-Links"><a href="/web/20260403001352/https://en.uesp.net/wiki/General:Links">Links</a></li></ul></div></div><div role="navigation" class="portlet" id="p-tb" aria-labelledby="p-tb-label"><h3 id="p-tb-label" lang="en" dir="ltr">Tools</h3><div class="pBody"><ul lang="en" dir="ltr"><li id="t-whatlinkshere"><a href="/web/20260403001352/https://en.uesp.net/wiki/Special:WhatLinksHere/Skyrim_Mod:Archive_File_Format" title="A list of all wiki pages that link here [j]" accesskey="j">What Links Here</a></li><li id="t-recentchangeslinked"><a href="/web/20260403001352/https://en.uesp.net/wiki/Special:RecentChangesLinked/Skyrim_Mod:Archive_File_Format" rel="nofollow" title="Recent changes in pages linked from this page [k]" accesskey="k">Related changes</a></li><li id="t-specialpages"><a href="/web/20260403001352/https://en.uesp.net/wiki/Special:SpecialPages" title="A list of all special pages [q]" accesskey="q">Special Pages</a></li><li id="t-print"><a href="/web/20260403001352/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Archive_File_Format&amp;printable=yes" rel="alternate" title="Printable version of this page [p]" accesskey="p">Printable Version</a></li><li id="t-permalink"><a href="/web/20260403001352/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Archive_File_Format&amp;oldid=3098605" title="Permanent link to this revision of the page">Permanent Link</a></li><li id="t-info"><a href="/web/20260403001352/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Archive_File_Format&amp;action=info" title="More information about this page">Page information</a></li><li id="t-cite"><a href="/web/20260403001352/https://en.uesp.net/w/index.php?title=Special:CiteThisPage&amp;page=Skyrim_Mod%3AArchive_File_Format&amp;id=3098605" title="Information on how to cite this page">Cite this page</a></li></ul></div></div><div class="portlet"><div id="uesp_D_2"></div></div></div><a href="#sidebar" title="navigation" class="menu-toggle" id="sidebar-toggle"></a><a href="#p-personal" title="⧼monobook-jumptopersonal⧽" class="menu-toggle" id="p-personal-toggle"></a><a href="#globalWrapper" title="⧼monobook-jumptotop⧽" class="menu-toggle" id="globalWrapper-toggle"></a></div><!-- end of the left (by default at least) column --><div class="visualClear"></div><div id="footer" role="contentinfo" lang="en" dir="ltr"><div id="f-copyrightico" class="footer-icons"><a href="//web.archive.org/web/20260403001352/https://en.uesp.net/wiki/UESPWiki:Copyright_and_Ownership"><img src="//web.archive.org/web/20260403001352im_/https://en.uesp.net/w/images/4/4d/Somerights.png" alt="[Content is available under Attribution-ShareAlike]" width="88" height="31"/></a></div><div id="f-poweredbyico" class="footer-icons"><a href="//web.archive.org/web/20260403001352/https://www.mediawiki.org/"><img src="/web/20260403001352im_/https://en.uesp.net/w/resources/assets/poweredby_mediawiki_88x31.png" alt="Powered by MediaWiki" srcset="/web/20260403001352im_/https://en.uesp.net/w/resources/assets/poweredby_mediawiki_132x47.png 1.5x, /web/20260403001352im_/https://en.uesp.net/w/resources/assets/poweredby_mediawiki_176x62.png 2x" width="88" height="31"/></a><a href="//web.archive.org/web/20260403001352/https://twelveworlds.net/"><img src="//web.archive.org/web/20260403001352im_/https://images.uesp.net/e/ed/TwelveWorldsSmallLogo.png" alt="[Proudly Hosted by Twelve Worlds]" width="88" height="31"/></a></div><ul id="f-list"><li id="lastmod"> This page was last edited on 3 August 2024, at 08:16.</li><li id="copyright"><p>All content is available under the terms of the <a href="/web/20260403001352/https://en.uesp.net/wiki/UESPWiki:Copyright_and_Ownership" title="UESPWiki:Copyright and Ownership">Attribution-ShareAlike 2.5 License</a>.</p></li><li id="privacy"><a href="/web/20260403001352/https://en.uesp.net/wiki/UESPWiki:Privacy_Policy" title="UESPWiki:Privacy Policy">Privacy Policy</a></li><li id="about"><a href="/web/20260403001352/https://en.uesp.net/wiki/UESPWiki:About" title="UESPWiki:About">About UESPWiki</a></li><li id="disclaimer"><a href="/web/20260403001352/https://en.uesp.net/wiki/UESPWiki:General_Disclaimer" title="UESPWiki:General Disclaimer">Disclaimers</a></li><li id="mobileview"><a href="https://web.archive.org/web/20260403001352/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Archive_File_Format&amp;mobileaction=toggle_view_mobile" class="noprint stopMobileRedirectToggle">Mobile view</a></li></ul></div></div>
+<script>
+var uesptopad = document.getElementById('topad'); if (uesptopad) uesptopad.style = 'height:90px;'; 
+</script>
+<script src="https://web.archive.org/web/20260403001352js_/https://lngtd.com/uesp.js"></script><script src="https://web.archive.org/web/20260403001352js_/https://player.twitch.tv/js/embed/v1.js"></script>
+<script>(window.RLQ=window.RLQ||[]).push(function(){mw.config.set({"wgPageParseReport":{"limitreport":{"cputime":"0.331","walltime":"0.370","ppvisitednodes":{"value":433,"limit":1000000},"ppgeneratednodes":{"value":0,"limit":1000000},"postexpandincludesize":{"value":2000,"limit":8388608},"templateargumentsize":{"value":447,"limit":8388608},"expansiondepth":{"value":9,"limit":40},"expensivefunctioncount":{"value":0,"limit":1000},"unstrip-depth":{"value":1,"limit":20},"unstrip-size":{"value":38,"limit":5000000},"timingprofile":["100.00%  127.753      1 -total"," 64.31%   82.164      1 Template:Trail"," 21.42%   27.364      1 Template:Trail/Section"," 13.03%   16.646      3 Template:TESNexus"," 11.19%   14.298      6 Template:Intnote","  8.01%   10.227      2 Template:Note"]},"cachereport":{"origin":"content4.uesp.net","timestamp":"20251008003603","ttl":86400,"transientcontent":false}}});mw.config.set({"wgBackendResponseTime":876,"wgHostname":"content4.uesp.net"});});</script><script defer src="https://web.archive.org/web/20260403001352js_/https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="" data-cf-beacon="{&quot;version&quot;:&quot;2024.11.0&quot;,&quot;token&quot;:&quot;0027aa05e25d40179c84f3c9c371efdc&quot;,&quot;server_timing&quot;:{&quot;name&quot;:{&quot;cfCacheStatus&quot;:true,&quot;cfEdge&quot;:true,&quot;cfExtPri&quot;:true,&quot;cfL4&quot;:true,&quot;cfOrigin&quot;:true,&quot;cfSpeedBrain&quot;:true},&quot;location_startswith&quot;:null}}" crossorigin="anonymous"></script>
+</body><!-- Cached 20251008003603 -->
+</html><!--
+     FILE ARCHIVED ON 00:13:52 Apr 03, 2026 AND RETRIEVED FROM THE
+     INTERNET ARCHIVE ON 15:28:45 Nov 20, 2026.
+     JAVASCRIPT APPENDED BY WAYBACK MACHINE, COPYRIGHT INTERNET ARCHIVE.
+
+     ALL OTHER CONTENT MAY ALSO BE PROTECTED BY COPYRIGHT (17 U.S.C.
+     SECTION 108(a)(3)).
+-->
+<!--
+playback timings (ms):
+  captures_list: 0.641
+  exclusion.robots: 0.064
+  exclusion.robots.policy: 0.049
+  esindex: 0.012
+  cdx.remote: 4.6
+  LoadShardBlock: 48.868 (3)
+  PetaboxLoader3.datanode: 58.24 (4)
+  load_resource: 184.018
+  PetaboxLoader3.resolve: 145.459
+-->
