@@ -56,11 +56,16 @@ CHANGED_CANON = ['CAIN_ELIAS', 'EDWIN_KENNEDY', 'JAGER', 'MASTER_SENSEI',
                  'STICK_UP']
 NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
              'SCOTT_HALL', 'BOOGEYMAN', 'RICOCHET',  # wave 2 (2026-11-21)
-             'AJ_STYLES', 'RIC_FLAIR', 'THE_MIZ', 'KARL_ANDERSON']  # wave 3c (2026-11-21):
+             'AJ_STYLES', 'RIC_FLAIR', 'KARL_ANDERSON']  # wave 3c (2026-11-21):
              # canon characters whose default is an imported model —
              # CHAR_MODEL_DEFAULTS is the engine's only default path,
              # so canon characters need explicit rows here or their
              # imported models stay picker-only (PR #198's gap).
+             # NOTE: THE_MIZ was here until 2026-11-21, when Mars split him
+             # off Donny Jr. into a new (unnamed) character — he is status
+             # candidate now, so the candidate branch below picks his row
+             # up automatically. Leaving him in NEW_CANON would emit his
+             # defaults row TWICE.
 
 ARCH_STATS_JS = """  // Archetype stats — verbatim copy of the _ARCH_STATS table the engine's
   // _addChar uses (that table is block-scoped inside a try{} and cannot be
@@ -177,7 +182,7 @@ def brick_js(data):
 //   * window.BANNON_PARTS — part slots for the creation suite (mix parts across
 //     games; select a whole model as an attire). Parts land from the full-pull
 //     lane; only Pantera's tail exists in-repo today.
-//   * Registers the 22 new characters (18 roster candidates + 4 Numbered) in
+//   * Registers the 23 new characters (19 roster candidates + 4 Numbered) in
 //     CHAR_META / CHAR_ATTIRE / CHAR_HAIR / CHAR_BODY / MOVESET_DB / ROSTER_SPEC,
 //     replicating _addChar (block-scoped, not callable from a later brick).
 //     Candidates carry faction 'Roster Candidate' and a bio that starts with
@@ -397,12 +402,22 @@ def apply_brick(text, data, log):
     if BRICK_START in text:
         s = text.index(BRICK_START)
         e = text.index('</script>', s) + len('</script>')
+        # Preserve the exact separator (newlines) that followed the old
+        # brick's </script>: brick_js ends with one newline, so splicing it
+        # in front of the original separator adds one blank line per run
+        # (2026-11-21: two runs added two blank lines before the FRONTEND
+        # brick). Strip the brick's trailing newline and reuse the original
+        # separator — re-runs are byte-identical.
+        m = re.match(r'\n*', text[e:])
+        sep = m.group(0)
+        rest = text[e + len(sep):]
         # The brick is the last thing before </html>; swallow the blank lines
         # between </script> and </html> so re-runs don't add one per run.
         h = text.find('</html>', e)
         if h != -1 and text[e:h].strip() == '':
-            e = h
-        text = text[:s] + brick_js(data) + text[e:]
+            rest = text[h:]
+            sep = '\n'
+        text = text[:s] + brick_js(data).rstrip('\n') + sep + rest
         log.append('brick: replaced BANNON_MODEL_SOURCES brick with current JSON')
         return text
     if 'window.BANNON_MODEL_SOURCES' in text:

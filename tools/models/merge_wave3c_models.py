@@ -17,23 +17,26 @@ Adapted from tools/models/merge_wave2_models.py. Differences (all deliberate):
     for book characters the OLDEST version is the default (Mars's rule).
     AJ Styles defaults to the '25 look until a 2002-05 TNA model lands
     (the hunt list's true default); Flair defaults to the '95 Clash robe
-    until a 1980s NWA robe lands; Miz '09 IS the default window for the
-    Miz half of Donny Jr.; Anderson defaults to G1 2012 until a 2014-16
+    until a 1980s NWA robe lands; Miz '09 is the default look for the
+    new Miz character (Mars 2026-11-21: split off Donny Jr. into The
+    Saint's group, name TBD); Anderson defaults to G1 2012 until a 2014-16
     Bullet Club model lands.
   * NEVER demotes an existing default: if a later merge appends to these
     entries, the wave-3c models fill FREE attire slots only.
-  * Carries canon identity: canon_name (all four are book characters —
-    The Phenom, Donny Jr. x2, Gunner), numerology + astrology (null for
+  * Carries canon identity: canon_name (three are book characters —
+    The Phenom, Donny Jr., Gunner; the Miz is a new character,
+    canon_name null, status candidate), numerology + astrology (null for
     book characters — the manifest has 0,0,0), status canon. When
     appending to an existing entry, canon fields are filled ONLY where
     the existing entry has them null — never overwritten. Status only
     ever moves toward canon/numbered, never away.
-  * Ric Flair + The Miz share ONE book character (Donny Jr., dual
-    archetype) but keep SEPARATE roster entries, like Ricochet/Ospreay
-    share The Aerialist — the dual lives in canon_name + the bios.
+  * Mars 2026-11-21 SPLIT the Flair/Miz dual: Ric Flair IS Donny Jr.
+    alone (Donald Slump Jr.); the Miz is a NEW character in The Saint's
+    group (name TBD). They keep SEPARATE roster entries.
   * Canon names that are still PROPOSALS stay null in canon_name; the
     proposal lives in the bio + docs/WAVE3C_CANON.md, never as canon.
-    (Wave 3c has no proposals — all four names are confirmed book names.)
+    (Wave 3c has one TBD name: the Miz's new character name is Mars's
+    pick — canon_name stays null until then.)
 
 MODEL-QUALITY HIERARCHY (Mars's standing rule): newest first for new-canon
 characters, oldest first for book characters. Never replace: this script only

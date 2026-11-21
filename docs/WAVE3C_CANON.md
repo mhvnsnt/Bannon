@@ -2,8 +2,9 @@
 
 Wave-3c conversion batch (2026-11-21, Hunt C): four community mods
 converted through the fixed mcd2glb pipeline, gated 6/6, wired as MAIN
-attires. All four are CONFIRMED book characters — no proposals in this
-batch. Mappings from HUNT_LIST.md (#22, #25, #27) as corrected by PR #205.
+attires. Three are CONFIRMED book characters. The Miz is a NEW character
+(Mars 2026-11-21 decision, see below) — not a book character, name TBD.
+Mappings from HUNT_LIST.md (#22, #25, #27) as corrected by PR #205.
 
 ## AJ Styles → The Phenom (The Shooters)
 
@@ -16,36 +17,44 @@ batch. Mappings from HUNT_LIST.md (#22, #25, #27) as corrected by PR #205.
   is 2002–2005 TNA AJ Styles; the 2025 look is the key later attire. When
   a TNA-era model lands, it becomes the default and the 2025 look demotes.
 
-## Ric Flair → Donny Jr. (dual archetype, Flair half)
+## Ric Flair → Donny Jr.
 
 - **Book character:** Donny "The Wild Card" Slump Jr. (manifest: Donald
   Slump Jr.). Faction: The Administration. Book 6 Pt 2 line 424: "Donny
-  Jr. (Ric Flair / Miz Archetype)." Book 5 line 8184: "blending the
-  entitlement of a political scion with the manic, robe-wearing showmanship
-  of the Nature Boy."
+  Jr. (Ric Flair / Miz Archetype)" — Mars 2026-11-21 overrode the dual:
+  Flair IS Donny Jr. alone (Donald Slump Jr.); the Miz half split off to
+  a new character in The Saint's group (see below). Book 5 line 8184:
+  "blending the entitlement of a political scion with the manic,
+  robe-wearing showmanship of the Nature Boy."
 - **Mod:** pudabrown's 2K26 "RIC FLAIR '97" (PWM free, slot 127) — 3 robes:
   Clash of the Champions XXXI 1995 (black butterfly robe, red shoes),
   Great American Bash '97 (red sequin-leaf robe, red shoes), Bash at the
   Beach '97 (royal blue sequin robe, black boots).
 - **Default:** the '95 Clash robe is a PLACEHOLDER. The hunt list's true
-  default for the Flair half is the 1980s NWA Nature Boy robe; the '95–'97
+  default is the 1980s NWA Nature Boy robe; the '95–'97
   robes are the key later attires.
-- **FLAGGED for Mars:** one canon character, TWO real-person models — the
-  Miz half is in this same batch (THE_MIZ entry, same canon_name). Same
-  pattern as The Aerialist (Ricochet + Ospreay) and The Algorithm (Logan
-  Paul + Austin Theory). Flair and Miz keep separate roster entries; the
-  dual lives in canon_name + the bios.
+- **Split (Mars 2026-11-21):** the Flair/Miz dual is over — Flair is
+  Donny Jr. alone. The Miz '09 is now a new character in The Saint's
+  group (see below); its wiring moved off Donny Jr. in a follow-up
+  commit on this branch.
 
-## The Miz → Donny Jr. (dual archetype, Miz half)
+## The Miz → NEW character in The Saint's group (name TBD)
 
-- **Book character:** Donny Jr. (see above — shares the character with
-  the Flair half).
+- **Book character:** none — NEW character, not from the books. Mars
+  2026-11-21: split off from Donny Jr. (was the Miz half of the
+  Flair/Miz dual). He is one of the outcast city street guys in The
+  Saint's group — a rebellious street guy in the city. (The Saint IS
+  the CM Punk-based character — not The Savior, who is Judas Messiah /
+  Chris Jericho.)
+- **Name:** TBD — Mars hasn't picked one. Wired under the working label
+  The Miz (canon_name null, status candidate); the rename is a one-line
+  change (canon_name + status + bio).
 - **Mod:** NicolasSync's 2K25 "THE MIZ '09" (PWM free, slot 218 — reuses
   the 2019 Miz slot). Black sleeveless shirt, red/black/white Miz-logo
   shorts, black elbow pads with red stripes, red/black gloves, black hat
   with red Miz logo. One attire.
-- **Default:** the '09 look IS the hunt list's DEFAULT era for the Miz half
-  (2006–2010). (The 2K26 Miz '26 Mega mod is being fetched separately and
+- **Default:** the '09 look is this character's default (2006–2010 era).
+  (The 2K26 Miz '26 Mega mod is being fetched separately and
   becomes a later attire when it lands.)
 
 ## Karl Anderson → Gunner (The Shooters)
@@ -67,6 +76,7 @@ batch. Mappings from HUNT_LIST.md (#22, #25, #27) as corrected by PR #205.
 
 ## Status / numbers
 
-All four are status `canon` with null numerology/astrology (book
+Three are status `canon` with null numerology/astrology (book
 characters — the manifest has 0,0,0, same as the JOEMASHUPS and wave-2
-book characters).
+book characters). The Miz is status `candidate` (canon_name null —
+name TBD, Mars's pick).
