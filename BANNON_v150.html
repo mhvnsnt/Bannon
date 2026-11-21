@@ -55769,6 +55769,23 @@ window.__deriveVariant = async function(key){
     // nothing that is a fall, a getup, a walk cycle or a rig test is ever somebody's offence
     if (/^(locomotion|reaction|knockdown|getup|character_rig|defense|rope_transition|misc|weapon)$/.test(cat)) return false;
     var need = needOf(m);
+    // MEASURED, NOT LABELLED (Claude 2026-11-21, tools/harness/visual_defects.cjs): the defect scan's
+    // worst GROUND frame was a standing BODY RIP playing `ShoulderBag` — engine STRIKE_RUN, so it
+    // "fit" a punch — a 6-second running shoulder-tackle capture squeezed into a ~0.6 s strike: the
+    // body left the mat by 1.04 m. The auto-built roster movesets put that one capture into 691
+    // slots, ground-mount strikes included. Two rules from the data, not the name:
+    //   (a) a RUNNING-strike capture fits only a move thrown on the run;
+    //   (b) a capture whose own recorded length exceeds STRIKE_CAPTURE_MAX_S cannot stand in for a
+    //       strike at all (read off the resident clip; an unloaded clip is not blocked — no race).
+    if (need === 'PUNCH' || need === 'KICK'){
+      var running = /RUN/i.test(String(m.pos || '')) || !!m.running;
+      if (eng === 'STRIKE_RUN' && !running){ FIT.refusedRun = (FIT.refusedRun || 0) + 1; return false; }
+      try{
+        var rc = window.__studioClip ? window.__studioClip(clip) : null;
+        var maxS = (window.STRIKE_CAPTURE_MAX_S != null) ? window.STRIKE_CAPTURE_MAX_S : 3.0;
+        if (rc && rc.dur > maxS){ FIT.refusedLong = (FIT.refusedLong || 0) + 1; return false; }
+      }catch(e){}
+    }
     if (need === 'PUNCH')   return eng === 'STRIKE_PUNCH' || eng === 'STRIKE_RUN';
     if (need === 'KICK')    return eng === 'STRIKE_KICK'  || eng === 'STRIKE_RUN' || eng === 'DIVING_LEG_DROP';
     if (need === 'GRAPPLE') return cat === 'grapple' || GRAPPLE_ENGINES.test(eng);
@@ -55848,7 +55865,8 @@ window.__deriveVariant = async function(key){
     stats: function(){ return { rotated:ST.hits, noPool:ST.misses, slotsInUse:Object.keys(ST.rot).length,
       resolved:ST.chose||0, bySource:ST.bySrc||{},
       fitIndexed: FIT.byClip ? Object.keys(FIT.byClip).length : 0,
-      fitChecked:FIT.checked, fitRefused:FIT.refused, fitUnknown:FIT.allowedUnknown }; },
+      fitChecked:FIT.checked, fitRefused:FIT.refused, fitUnknown:FIT.allowedUnknown,
+      refusedRunningCaptureOnStandingStrike: FIT.refusedRun || 0, refusedOverlongCapture: FIT.refusedLong || 0 }; },
     reset: function(){ ST.rot = {}; ST.hits = 0; ST.misses = 0; ST.chose = 0; ST.bySrc = {}; }
   };
   console.log('%c[BANNON_CLIP_ROTATE] strikes rotate through each fighter\u2019s own equipped captures','color:#7CFC00');
@@ -71019,6 +71037,18 @@ function floorSeats(worldRMin, worldRMax, R){
       var along = x*stageDir.x + z*stageDir.z;
       var cross = -x*stageDir.z + z*stageDir.x;
       if (along > 3.0 && Math.abs(cross) < 2.2) continue;
+      // KEEP THE HARD-CAMERA SIDE CLEAR (Claude 2026-11-21). MEASURED: the broadcast camera stands
+      // ~10 m out on the side OPPOSITE the stage (+Z by default) and these floor rows run 5-15 m out
+      // all the way round, so seated fans and their BOO! / THIS IS AWESOME signs filled the lower
+      // half of every gameplay frame and hid the wrestlers (tools/harness/visual_defects.cjs evidence
+      // frames). A broadcast never puts fans between the hard camera and the ring — that side is the
+      // barricade and the announce table. Drop floor seats inside a +-50 deg wedge facing the camera.
+      // The wedge is anchored to the CAMERA's side, not "opposite the stage": with the 2K bowl attached
+      // stageDir follows the bowl's own entrance (-X), while the gameplay camera stays at +Z (measured
+      // at z = 10.3 in the live match) — the first version cleared +X and the fans stayed in shot.
+      var hc = window.BANNON_HARDCAM_DIR || { x: 0, z: 1 };
+      var camAlong = x*hc.x + z*hc.z, camCross = -x*hc.z + z*hc.x;
+      if (camAlong > 0 && Math.abs(Math.atan2(camCross, camAlong)) < 0.873) continue;
       if (R() < 0.03) continue;
       seats.push({ wx: x, wy: 0, wz: z, tier: 'floor', r: r });
     }
