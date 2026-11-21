@@ -193,13 +193,24 @@ import Play from './play/Play.js';
     log('ERROR: ' + msg);
   }
 
-  // ---- Game catalogue: id -> { title, sub, isoUrl, fileName } ----
+  // ---- Game catalogue: ISOs are served split (<=100MB pieces) from the
+  //      western-heart repo, branch muse/koc2-raw. The piece device reads
+  //      the manifest first, then fetches byte ranges across the pieces.
+  var REPO_RAW = 'https://raw.githubusercontent.com/mhvnsnt/western-heart/muse/koc2-raw/raw/king-of-colosseum-2/';
   var GAMES = {
     koc2: {
       title: 'King of Colosseum II',
       sub: 'PlayStation 2 · English',
-      isoUrl: '/koc2/King-of-Colosseum-II-English.iso',
+      manifestUrl: REPO_RAW + 'english/King-of-Colosseum-II-English.iso.manifest.json',
+      baseUrl: REPO_RAW + 'english/',
       fileName: 'King of Colosseum II (English).iso'
+    },
+    koc2hybrid: {
+      title: 'King of Colosseum II',
+      sub: 'PlayStation 2 · Hybrid JP/EN',
+      manifestUrl: REPO_RAW + 'hybrid/King-of-Colosseum-II-Hybrid-JP-EN.iso.manifest.json',
+      baseUrl: REPO_RAW + 'hybrid/',
+      fileName: 'King of Colosseum II (Hybrid JP-EN).iso'
     }
   };
   var gameId = params.get('game') || 'koc2';
@@ -292,6 +303,76 @@ import Play from './play/Play.js';
   RangeDiscDevice.prototype.getFileSize = function () { return this.size; };
   RangeDiscDevice.prototype.isDone = function () { return this.doneFlag; };
   RangeDiscDevice.prototype.setFile = function () { throw new Error('setFile is not used by the range device.'); };
+
+  // ---- Piece disc device: same interface as RangeDiscDevice, but the ISO
+  //      lives split into <=100MB pieces in the repo. The manifest gives the
+  //      total size, piece size and piece names; each 2MB window is fetched
+  //      across at most two pieces with Range requests and concatenated.
+  function PieceDiscDevice(module, manifestUrl, baseUrl) {
+    this.module = module;
+    this.manifestUrl = manifestUrl;
+    this.baseUrl = baseUrl;
+    this.size = 0;
+    this.pieceSize = 0;
+    this.pieces = [];
+    this.doneFlag = false;
+    this.windows = []; // [{start, data:Uint8Array}]
+    this.error = null;
+  }
+  PieceDiscDevice.prototype.init = function () {
+    var self = this;
+    return fetch(this.manifestUrl).then(function (r) {
+      if (!r.ok) throw new Error('Manifest fetch failed: HTTP ' + r.status);
+      return r.json();
+    }).then(function (m) {
+      self.size = m.size;
+      self.pieceSize = m.piece_size;
+      self.pieces = m.pieces;
+      if (!self.size || !self.pieceSize || !self.pieces.length) {
+        throw new Error('Manifest is missing size/piece_size/pieces.');
+      }
+      log('ISO size: ' + self.size + ' bytes in ' + self.pieces.length + ' pieces (repo-served)');
+    });
+  };
+  PieceDiscDevice.prototype._fetchPieceRange = function (piece, start, end) {
+    var url = this.baseUrl + piece;
+    return fetch(url, { headers: { 'Range': 'bytes=' + start + '-' + end } }).then(function (r) {
+      if (r.status === 200) throw new Error('Server ignored the Range request (HTTP 200) — refusing a full-piece download.');
+      if (r.status !== 206) throw new Error('Piece Range fetch failed: HTTP ' + r.status + ' (' + piece + ')');
+      return r.arrayBuffer();
+    });
+  };
+  PieceDiscDevice.prototype._fetchWindow = function (start) {
+    var self = this;
+    var end = Math.min(start + WINDOW - 1, this.size - 1);
+    window.__ps2test.discReads++;
+    var first = Math.floor(start / this.pieceSize);
+    var last = Math.floor(end / this.pieceSize);
+    var jobs = [];
+    for (var p = first; p <= last; p++) {
+      var ps = p * this.pieceSize;
+      var pe = Math.min(ps + this.pieceSize - 1, this.size - 1);
+      var rs = Math.max(start, ps) - ps;
+      var re = Math.min(end, pe) - ps;
+      jobs.push(this._fetchPieceRange(this.pieces[p], rs, re));
+    }
+    return Promise.all(jobs).then(function (bufs) {
+      var total = 0;
+      bufs.forEach(function (b) { total += b.byteLength; });
+      var data = new Uint8Array(total);
+      var off = 0;
+      bufs.forEach(function (b) { data.set(new Uint8Array(b), off); off += b.byteLength; });
+      window.__ps2test.discBytes += data.length;
+      self.windows.push({ start: start, data: data });
+      if (self.windows.length > 2) self.windows.shift();
+      return data;
+    });
+  };
+  // Same read/cache logic as the range device; only _fetchWindow differs.
+  PieceDiscDevice.prototype.read = RangeDiscDevice.prototype.read;
+  PieceDiscDevice.prototype.getFileSize = function () { return this.size; };
+  PieceDiscDevice.prototype.isDone = function () { return this.doneFlag; };
+  PieceDiscDevice.prototype.setFile = function () { throw new Error('setFile is not used by the piece device.'); };
 
   // ---- Input: synthetic keyboard events to the canvas (Play! listens there) ----
   function keyDown(code) {
@@ -429,8 +510,10 @@ import Play from './play/Play.js';
       Play(overrides).then(function (mod) {
         PlayModule = mod;
         window.__ps2PlayModule = mod;
-        log('module loaded, creating range disc device');
-        var device = new RangeDiscDevice(mod, game.isoUrl);
+        log('module loaded, creating disc device');
+        var device = game.manifestUrl
+          ? new PieceDiscDevice(mod, game.manifestUrl, game.baseUrl)
+          : new RangeDiscDevice(mod, game.isoUrl);
         return device.init().then(function () {
           mod.FS.mkdir('/work');
           mod.discImageDevice = device;
