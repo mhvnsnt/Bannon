@@ -53,3 +53,44 @@ On top of the 140 clips now resolving:
  - Extend `assets/moves/move_clip_map.json` coverage as new clips land (auto_map_moves.cjs).
  - Legibility pass on top of the catalog (orientation master prompt first: verify up-vector/facing
    BEFORE magnitude).
+
+## 2026-11-19 — Lane B status (UE side base layer)
+
+Owner-assigned lane B (Grok Bot declined this item in
+`HANDOFF_OWNER_REQUESTED_SOURCE_INTEGRATION.md`). Branch `muse/owner-mdickie`.
+Target UE5.8 + Lyra, mobile-first. The web build is legacy; this is the UE
+side of items #6 and the world systems.
+
+**Done (staged, not yet pushed — GitHub API rate limit blocked the push):**
+
+- World systems → UE: `native/include/bannon_mdickie_world.h` (48-week season,
+  show types, card weights, main-event gate, attendance curve, payroll,
+  missions, rivalry risk, HOF score) + `BannonPromotionManager` wrapper.
+  ctest 13/13 pass.
+- Fire Pro CPU AI → UE: `native/include/bannon_cpu_logic.h` (18 situations,
+  damage tiers, pacing, finisher decay, priority chains, 9 personality
+  traits) + `UBannonCpuLogic` + `BannonAIBrain` link. Built from public
+  documentation — the decompile cross-check is queued (see below).
+- WazaCraft → creation suite: `BannonCreationSaveProfile.h` (new — the header
+  the creation manager referenced but which did not exist),
+  `BannonCreationManager` craft validation + library.
+- Attire bases → UE: `UCreationPartAsset` base-body fields,
+  `UBannonMDickieBaseLibrary` (the web build's MDICKIE_MAP, same overrides +
+  fallbacks), `assets/models/mdickie_bases/MDICKIE_BASES.json` catalog.
+- Docs: `docs/MDICKIE_UE_MAP.md` (system → Bannon-home map, references
+  alongside work), `docs/LYRA_EXPERIENCES_MDICKIE.md` (Career / Booker /
+  Universe / Tournament / Exhibition specs), `docs/MDICKIE_STEAM_EXTRACTION.md`
+  (WE extraction checklist, fold-in addendum to the runbook).
+- Fixes: `BannonPromotionManager.cpp` StrikeMass compile break,
+  `BannonFighterCharacter.cpp` missing constructor + `TriggerTaunt` link break.
+
+**Steam-gated (not stubbed):** Wrestling Empire files (app 1620340) — the 10
+base-body meshes, costume atlas, roster/save data, clips; Fire Pro files (app
+564230). Both need the Oracle VM + Mars's Steam login. The Oracle VM exists
+now (`bannon-oracle-vm`, 132.145.194.139) — infra is no longer the blocker.
+
+**Queued (GitHub 429 hard stop, 2026-11-19):** Fire Pro decompile re-pull (95
+files) + cross-check of the CPU AI work; `unity_extract.py` restore from full
+SHA `e31c2f20ef044dbfa7b60ef96b4c9f1e71dda2dc` (or the full SHA of `fb032eb`
+once resolved); the push itself. Recovery steps in `docs/MDICKIE_UE_MAP.md`
+§6. **Do not ship a stub** for `unity_extract.py`.

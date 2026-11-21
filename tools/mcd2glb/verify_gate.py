@@ -30,10 +30,19 @@ Checks (Stage A, fast — no Blender):
       pixel-for-pixel (mean abs diff < 5).
   A4  PARTS COMPLETE: every mesh in the source .mcd/.mdl files is present
       in the GLB (no dropped accessories, hair pieces, props).
-  A5  SKIN COMPLETE: every mesh in a skinned GLB HAS JOINTS_0/WEIGHTS_0.
+  A5  NORMALS VS WINDING: vertex normals must agree with the geometric
+      normals (per-triangle dot > 0 for >=99% of non-degenerate
+      triangles). Catches the JBOY tangent-block normal bug and the
+      strip-parity winding bug, both invisible to A1-A4.
+  A6  TORSO OUTWARD (JBOY only, when a torso mesh is named): >=90% of
+      its vertex normals must point away from the mesh centroid —
+      catches an inside-out mesh where A5 alone would pass.
+  A7  SKIN COMPLETE: every mesh in a skinned GLB HAS JOINTS_0/WEIGHTS_0.
       A mesh without skin attributes freezes at bind pose while the body
       moves (floating gloves, rigid jacket). Catches the pal>512 parser
       guard class (AJ Styles attire, 525 bones, lost all 19 skins).
+      (Numbered A7 because A5/A6 are the JBOY normals checks above;
+      the 2k-skinning lane's original A5 is this check.)
 
 Stage B (slow — Blender render + image checks), with --render:
   B1  RENDER SANITY: render the model and check the image — skin regions
@@ -149,8 +158,12 @@ def region_skin_fraction(pos, uv, tex, region):
         if not region(x, y, z):
             continue
         n += 1
-        sx = min(w - 1, max(0, int(u * w)))
-        sy = min(h - 1, max(0, int(v * h)))
+        # Wrap (REPEAT), don't clamp: JBOY gear UVs legitimately use
+        # V in [1,2] (a +1 page offset); clamping would sample the
+        # texture's bottom row (black) and falsely fail the gate.
+        # For UVs already in [0,1] this is a no-op.
+        sx = min(w - 1, max(0, int((u % 1.0) * w)))
+        sy = min(h - 1, max(0, int((v % 1.0) * h)))
         r, g, b = px[sx, sy][:3]
         if is_skin(r, g, b):
             hit += 1
@@ -207,6 +220,90 @@ def check_indices(js, binary, log):
         log.append(("A0-indices", True,
                     f"{len(js.get('meshes', []))} meshes, all indexed"))
 
+
+# ---------------------------------------------------------------- A5/A6 normals + winding
+def check_normals_winding(js, binary, log, torso_names=()):
+    """A5: vertex normals must agree with the geometric normals
+    (per-triangle dot > 0 for >=99% of non-degenerate triangles).
+    Catches the JBOY tangent-block normal bug (dots ~0, agreement
+    ~50%) and the strip-parity winding bug (~45% negative dots) —
+    both found on the JBOY converter 2026-11-21, both invisible to
+    A1-A4. A6 (only when the caller names a torso mesh): on that
+    mesh, >=90% of vertex normals must point away from the mesh
+    centroid — catches an inside-out mesh where normals + winding
+    are consistently flipped (A5 alone would pass that). A6 is
+    JBOY-only: JBOY has a separate torso mesh (sub01, 98.8%); the
+    .mcd M_Body is the WHOLE body in one mesh (arms/legs included),
+    so a centroid-outward test is meaningless there (67-70% on
+    known-good models) and A6 is skipped for .mcd."""
+    tot_agree = tot_tri = 0
+    worst = None
+    for mesh in js.get("meshes", []):
+        for prim in mesh["primitives"]:
+            attrs = prim["attributes"]
+            if "NORMAL" not in attrs or "indices" not in prim:
+                continue
+            pos = accessor_data(js, binary, attrs["POSITION"])
+            nor = accessor_data(js, binary, attrs["NORMAL"])
+            idx = accessor_data(js, binary, prim["indices"])
+            agree = bad = 0
+            for t in range(0, len(idx), 3):
+                i0, i1, i2 = idx[t], idx[t + 1], idx[t + 2]
+                ax, ay, az = pos[i0]
+                bx, by, bz = pos[i1]
+                cx, cy, cz = pos[i2]
+                gx = (by - ay) * (cz - az) - (bz - az) * (cy - ay)
+                gy = (bz - az) * (cx - ax) - (bx - ax) * (cz - az)
+                gz = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+                if gx == 0 and gy == 0 and gz == 0:
+                    continue  # degenerate triangle, no winding
+                nx = nor[i0][0] + nor[i1][0] + nor[i2][0]
+                ny = nor[i0][1] + nor[i1][1] + nor[i2][1]
+                nz = nor[i0][2] + nor[i1][2] + nor[i2][2]
+                if gx * nx + gy * ny + gz * nz > 0:
+                    agree += 1
+                else:
+                    bad += 1
+            tot_agree += agree
+            tot_tri += agree + bad
+            if bad and (worst is None or bad > worst[1]):
+                worst = (mesh["name"], bad, agree + bad)
+    frac = tot_agree / max(tot_tri, 1)
+    ok5 = frac >= 0.99
+    detail5 = (f"normal/winding agreement {frac:.2%} "
+               f"({tot_agree}/{tot_tri})"
+               + (f"; worst {worst[0]}: {worst[1]}/{worst[2]} flipped"
+                  if worst else ""))
+    log.append(("A5-normals-winding", ok5, detail5))
+    # A6: torso outward check (only for pipelines with a separate
+    # torso mesh — see docstring).
+    if not torso_names:
+        log.append(("A6-torso-outward", True,
+                    "no separate torso mesh (skipped)"))
+        return
+    torso = None
+    for mesh in js.get("meshes", []):
+        if mesh["name"] in torso_names:
+            torso = mesh
+            break
+    if torso is None:
+        log.append(("A6-torso-outward", True, "no torso mesh (skipped)"))
+        return
+    prim = torso["primitives"][0]
+    pos = accessor_data(js, binary, prim["attributes"]["POSITION"])
+    nor = accessor_data(js, binary, prim["attributes"]["NORMAL"])
+    n = len(pos)
+    cx = sum(p[0] for p in pos) / n
+    cy = sum(p[1] for p in pos) / n
+    cz = sum(p[2] for p in pos) / n
+    out = sum(1 for p, v in zip(pos, nor)
+              if (p[0] - cx) * v[0] + (p[1] - cy) * v[1]
+              + (p[2] - cz) * v[2] > 0)
+    frac6 = out / max(n, 1)
+    log.append(("A6-torso-outward", frac6 >= 0.90,
+                f"torso normals outward {frac6:.1%} (n={n}, min 90%)"))
+
+
 # ---------------------------------------------------------------- A1 struct
 def check_structure(js, binary, log):
     """Joints in range, no zero-weight verts."""
@@ -237,7 +334,8 @@ def check_structure(js, binary, log):
         log.append(("A1-structure", True, f"{len(js.get('meshes', []))} "
                     f"meshes, {n_joints} joints, 0 problems"))
 
-# ---------------------------------------------------------------- A5 skin complete
+# ---------------------------------------------------------------- A2 UVs
+# ---------------------------------------------------------------- A7 skin complete
 def check_skin_complete(js, log):
     """Every mesh in a skinned GLB must HAVE skin attributes. A mesh whose
     node carries a skin but whose primitive lacks JOINTS_0/WEIGHTS_0 renders
@@ -254,7 +352,7 @@ def check_skin_complete(js, log):
     skeleton are legitimately unskinned).
     """
     if not js.get("skins"):
-        log.append(("A5-skin-complete", True,
+        log.append(("A7-skin-complete", True,
                     "no skin in GLB (static prop — unskinned is correct)"))
         return
     problems = []
@@ -267,12 +365,11 @@ def check_skin_complete(js, log):
                 problems.append(f"{mesh['name']}: NO JOINTS_0/WEIGHTS_0 "
                                 f"— mesh freezes at bind pose when animated")
     if problems:
-        log.append(("A5-skin-complete", False, "; ".join(problems)))
+        log.append(("A7-skin-complete", False, "; ".join(problems)))
     else:
-        log.append(("A5-skin-complete", True,
+        log.append(("A7-skin-complete", True,
                     f"{n} primitives, all skinned"))
 
-# ---------------------------------------------------------------- A2 UVs
 def check_uv_orientation(js, binary, log):
     """Body/head UVs must sample skin in the right 3D regions."""
     # find the body + head meshes (names vary: M_Body/M_body, M_Head)
@@ -448,6 +545,7 @@ def gate_one(slug, att, rec, glb_dir, do_render, report):
     log = entry["checks"]
     check_indices(js, binary, log)
     check_structure(js, binary, log)
+    check_normals_winding(js, binary, log)
     check_skin_complete(js, log)
     check_uv_orientation(js, binary, log)
     # texture files for the source comparison

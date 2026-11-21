@@ -1,0 +1,20 @@
+W5 P5/P7: light-tube shattering, crowd weapon throws, Create-A-Weapon
+
+- BannonDynamicObjectShattering (was ctor+BeginPlay shell): ShatterLightTube
+  + EvaluateShatter over the native lightTubeImpact law, OnObjectShattered
+  delegate for Blueprint particles/sound/debris. Lives on the arena.
+- BannonCrowdWeaponHandoff: ThrowWeapon (spawns the offered weapon actor and
+  arcs it over the barricade) + OnWeaponThrown delegate + Blueprint-populated
+  WeaponClasses map (no weapon actor classes exist in C++ yet — a name with no
+  mapped class logs a warning and returns null).
+- Create-A-Weapon: new UBannonCreateAWeaponLibrary (BannonEngine, next to the
+  moveset state) forwarding to the native builder, + FBannonCustomWeapon /
+  FBannonCustomWeaponStats + FBannonMovesetState.CustomWeapons persistence.
+- Resolver: ResolveLightTubeHit (shattered = cut damage, unshattered = blunt
+  damage, same fan-out as a weapon hit) + ResolveCrowdWeaponHandoff (heat from
+  the match-level crowd favor, barricade distance from the arena, throw via
+  the handoff object the resolver owns).
+- BannonLaws: LightTubeImpact forward.
+
+Verification: structural only (no UE toolchain in sandbox). Native ctest
+20/20. Zero deletions.

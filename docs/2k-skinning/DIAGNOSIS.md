@@ -30,7 +30,7 @@ in-game held its bind pose while the procedural skeleton moved. The 2K
 mapping is added (19/19 verified) with two bind bugs fixed.
 
 All four fixes are in this PR, with re-converted models, posed renders
-(old vs new, same pose), and a new gate check (A5) that catches defect 2
+(old vs new, same pose), and a new gate check (A7) that catches defect 2
 — the old gate passed the broken AJ model because A1 only checks meshes
 that HAVE weights.
 
@@ -166,18 +166,18 @@ passed A0–A4.
 
 **The fix.** The guard is now `pal > len(self.bones)` — a palette
 can't exceed the file's own skeleton (the 0xFFFF `.mdl` sentinel is
-handled before). New gate check **A5 (skin-complete)**: every mesh
+handled before). New gate check **A7 (skin-complete)**: every mesh
 in a skinned GLB must HAVE `JOINTS_0`/`WEIGHTS_0`. Negative control:
-the old AJ GLB fails A5 on 12/19 meshes; the new one passes 19/19.
+the old AJ GLB fails A7 on 12/19 meshes; the new one passes 19/19.
 
 **Blast radius.** Scanned all local `.mcd` files (extracted/ +
 bannon-2k26-models/): ONLY AJ's attire exceeds 512 bones. Miz +
 Anderson (same wave) verified skinned OK in the repo GLBs. Arena
 `.mcd` files with 0 bones are legitimately unskinned static props —
-A5 only applies when the GLB has a skin. (Note: wave 3b's lane found
+A7 only applies when the GLB has a skin. (Note: wave 3b's lane found
 the same defect class independently on Abyss (0/12 skinned) and
 fixed gate A1 to reject it — the two gate changes overlap; the merge
-reconciles them. My A5 is the dedicated check with the pal>512
+reconciles them. My A7 is the dedicated check with the pal>512
 provenance.)
 
 ### Defect 3 — Top-4 truncation dropped weight (all 2K GLBs)
@@ -260,9 +260,9 @@ re-texture reproducible.)
 
 ## Verification (this lane)
 
-- Gate Stage A (A0–A5): AJ + Flair Clash PASS all checks; Cody/Punk
-  pass A0+A1+A5 (untextured by design — A2 needs textures).
-  Old AJ GLB FAILS A5 (12/19 unskinned) — the negative control.
+- Gate Stage A (A0–A7): AJ + Flair Clash PASS all checks; Cody/Punk
+  pass A0+A1+A7 (untextured by design — A2 needs textures).
+  Old AJ GLB FAILS A7 (12/19 unskinned) — the negative control.
 - Posed renders (Cycles, 640×853): elbow90 full+close, twist90 close,
   old vs new, same pose, same script. AJ new: forearms flex forward
   90°, gloves attached, elbow crease smooth. AJ old: gloves floating
@@ -283,7 +283,7 @@ re-texture reproducible.)
 - `tools/mcd2glb/` (6 files — new on `muse/web-upgrade`, add it):
   `mcd.py` (pal-guard fix), `mcd2glb.py` (ZYX Euler + redistribution
   + duplicate-merge), `texture_glbs.py` (wave-3c hair colours),
-  `verify_gate.py` (A5 skin-complete), `dds_load.py`,
+  `verify_gate.py` (A7 skin-complete), `dds_load.py`,
   `render_fixed.py` (unchanged from #221, included for completeness).
 - Engine: `BANNON_v150.html` + `BANNON_v150.src.html` (2K bone map +
   two bind fixes, identical edits in shared regions).
@@ -301,9 +301,13 @@ re-texture reproducible.)
 
 - Overlaps PR #211 (same-path GLBs — whoever merges second rebases),
   #213/#215/#221 (converter lineage — this PR's `tools/mcd2glb/` is
-  #221's version + the three fixes), #259 (gate A1 vs A5 overlap on
-  the unskinned-mesh class), #246 (wave 3g's A5/A6 numbering differs
-  from this gate's A5 — reconcile at merge).
+  #221's version + the three fixes), #259 (gate A1 vs A7 overlap on
+  the unskinned-mesh class). RENUMBERED AT MERGE: the skin-complete
+  check was A5 in this lane's numbering, but web-upgrade's gate
+  (via #213/integration) already has A5/A6 as the JBOY normals +
+  torso checks — so it landed as A7, keeping both. #246 (wave 3g)
+  has yet another A5/A6 (weight-sum percentages) — the gate numbering
+  across lanes still needs one owner to unify it.
 - The Euler fix INVALIDATES every 2K GLB in the repo for posing
   purposes (bind renders unaffected). A re-conversion wave for all
   2K GLBs is owed after this lands — mechanical, run the fixed

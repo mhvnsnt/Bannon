@@ -1,0 +1,104 @@
+{
+ "_note": "Variant-family specs — the single source of truth for the variant system (2026-11-19, variants lane). tools/moves/derive_clip_variants.py derives each variant's clip from the real base capture; tools/moves/build_move_variants.py wires the data (library, maps, registry, roster); tools/variants/bricks/BANNON_VARIANT_MOVES.js binds the engine grapple positions. Numbered working names (Chokeslam 2, ...) until Mars names them in the canon pass. Display names are computed from base_name + source_game + collision state (see build_move_variants.py) — never hand-typed per move.",
+ "families": [
+  {
+   "base_clip": "WRESTLING_CHOKESLAM",
+   "base_move": "Chokeslam",
+   "base_name": "Chokeslam",
+   "base_pos": "CHOKESLAM",
+   "base_source_game": "wrestling-game",
+   "base_source_note": "FBX staged from mhvnsnt/wrestling-game moves/wrestling/ (two-performer capture, Mixamo skeleton, 24 fps, rotation-only) — recorded as the staging origin, not a commercial game title. The base Chokeslam is Chokeslam 1 of the family.",
+   "deliver": "slam",
+   "family": "Chokeslam",
+   "from": "STANDING_FRONT",
+   "mode": "front",
+   "registry": {
+    "slot": "grapple_front_heavy",
+    "source": "bannon",
+    "source_game": "Bannon",
+    "source_ref": "Bannon-original derivations from the WRESTLING_CHOKESLAM capture (tools/moves/derive_clip_variants.py) — same math as tools/mocap/harvest.py, written as real files.",
+    "wrestler": "wildebeest"
+   },
+   "roster": [
+    "BANNON",
+    "WILDEBEEST"
+   ],
+   "roster_slots": [
+    "ST_F_HGRAP",
+    "ST_F_LGRAP"
+   ],
+   "status": "active",
+   "style": [
+    "powerhouse"
+   ],
+   "variants": [
+    {
+     "kind": "SNAP",
+     "number": 2,
+     "power": 88,
+     "provenance": "Chokeslam base, retimed snap curve (u^2.2, 0.72x duration) — the grip-to-slam rips through instead of winding up."
+    },
+    {
+     "kind": "DELAYED",
+     "number": 3,
+     "power": 86,
+     "provenance": "Chokeslam base, delayed curve with 1.5x duration — the victim hangs at the top before the drop (the hang-time chokeslam)."
+    },
+    {
+     "kind": "MIRROR",
+     "number": 4,
+     "power": 84,
+     "provenance": "Chokeslam base, mirrored across the sagittal plane — thrown with the other hand."
+    },
+    {
+     "kind": "SITOUT",
+     "number": 5,
+     "power": 90,
+     "provenance": "Chokeslam base, sit-out finish — retimed delivery (u^1.4, 0.9x) with amplitude cut to 0.80, attacker drops to a seat on the slam."
+    },
+    {
+     "kind": "HARD",
+     "number": 6,
+     "power": 92,
+     "provenance": "Chokeslam base, hard slam — fast retime (u^2.6, 0.62x) with amplitude pushed to 1.12, the biggest, fastest drop in the family."
+    }
+   ],
+   "category": "grapples"
+  },
+  {
+   "base_clip": "AKI_GERMAN_SUPLEX_PIN_P1",
+   "base_move": "German Suplex Pin",
+   "base_name": "German Suplex Pin",
+   "base_pos": "GERMAN_PIN",
+   "base_source_game": "WWF No Mercy (N64, 2000)",
+   "base_source_note": "Decoded No Mercy animation (W3c-corrected decode), converted by tools/aki/aki_to_bannon.py. Two distinct real AKI clips already exist for this family (German Suplex Pin 0x588/0x589 + Rolling Germans 0x671/0x672, already separate library moves) — the variant family derives from the pin clip when activated.",
+   "deliver": "german",
+   "family": "German Suplex Pin",
+   "from": "STANDING_REAR",
+   "mode": "rear",
+   "registry": {
+    "slot": "grapple_back_heavy",
+    "source": "bannon",
+    "source_game": "Bannon",
+    "source_ref": "Bannon-original derivations from the AKI German Suplex Pin capture.",
+    "wrestler": "wildebeest"
+   },
+   "roster": [
+    "BANNON",
+    "WILDEBEEST"
+   ],
+   "roster_slots": [
+    "ST_R_HGRAP",
+    "ST_R_LGRAP"
+   ],
+   "status": "queued",
+   "style": [
+    "powerhouse",
+    "technical"
+   ],
+   "variants": [],
+   "category": "grapples"
+  }
+ ],
+ "naming_rule": "Mars 2026-11-19: pulled moves keep their ORIGINAL names. When the same base name exists in more than one source game, disambiguate with the source game in PARENTHESES — 'Chokeslam 1 (No Mercy)', 'Chokeslam 1 (VPW2)', 'Chokeslam 1 (2K22)'. No two moves may share a display name (enforced by build_move_variants.py --check). Bannon-original variations get Bannon names, parenthetical only on collision (source Bannon). The parenthetical is a disambiguator on top of the working name, not a canon name."
+}

@@ -15,16 +15,19 @@
  * 10. Managers — each manager in the match gets their own vitality bar.
  *
  * ---------------------------------------------------------------------------
- * WIRING POINT (follow-up work — NOT wired in this pass):
- * This component is pure display. It takes a `state: HudState` prop and renders
- * it. To put it in a real match, the GameClient match loop should:
- *   1. Build a HudState every frame (or on every match-state change) from the
- *      live match data — finisher stocks, limb damage, vitality, stamina, the
- *      active payback, cooldown timer, KO danger flag, and manager vitality.
- *   2. Render <HUD2K state={...} /> as an overlay on top of the match view.
- *   3. When the match uses 2K26's two-meter model (5 signatures + 5 finishers
- *      on independent meters), extend HudState with a signature meter and a
- *      finisher count — the 3-stock pips below are the 2K25 meter.
+ * WIRING: GameClient renders this with the live bridge state (see the
+ * frontend lane handoff). This component is pure display.
+ *
+ * METER MODELS: `meterModel` picks the layout. '2k25' (default) is the
+ * 3-stock finisher pips + one special meter. '2k26' is 2K26's two-meter
+ * layout: an independent Signature meter bar next to the Finisher stocks.
+ * The engine still has ONE momentum number + the 3-stock bank, so the 2K26
+ * layout maps honestly onto it — the signature meter IS momentum (a
+ * signature costs 50, exactly the engine's threshold) and the finisher
+ * stocks ARE the engine's _finBank. Same data, 2K26 presentation; nothing
+ * invented. (2K26 proper runs 5 signatures + 5 finishers on independent
+ * meters — Bannon's engine would need a second meter for that; the layout
+ * is ready for it when the engine is.)
  * ---------------------------------------------------------------------------
  */
 
@@ -63,6 +66,17 @@ export interface HudState {
   danger: boolean;
   /** Managers in the match, each with their own vitality bar. */
   managers: { name: string; vitality: number }[];
+  /**
+   * Meter layout: '2k25' = 3-stock pips + one special meter (default);
+   * '2k26' = two-meter layout (Signature meter bar + Finisher stocks).
+   */
+  meterModel?: '2k25' | '2k26';
+  /**
+   * Signature meter, 0–100 (2K26 layout only). When absent, the 2K26 layout
+   * falls back to specialMeter — in Bannon's engine the signature meter IS
+   * momentum (signature threshold 50), so the two are the same number.
+   */
+  signatureMeter?: number;
 }
 
 function clamp(n: number, min: number, max: number) {
@@ -133,33 +147,75 @@ export function HUD2K({ state }: { state: HudState }) {
           </div>
         )}
 
-        {/* Finisher meter — 3 stocks */}
-        <div className="bg-black/70 border border-neutral-800 rounded px-3 py-2 space-y-2 backdrop-blur-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-[9px] font-bold uppercase tracking-widest text-neutral-400">
-              Finisher meter
-            </span>
-            <div className="flex gap-1">
-              {[0, 1, 2].map((i) => (
-                <div
-                  key={i}
-                  className={`w-6 h-3 rounded-sm border ${
-                    i < stocks ? 'bg-red-600 border-red-500' : 'bg-neutral-800 border-neutral-700'
-                  }`}
-                  title={i < stocks ? 'Stock filled' : 'Stock empty'}
-                />
-              ))}
+        {/* Meters — 2K25 layout (3-stock pips + one special meter) or 2K26
+            two-meter layout (Signature meter bar + Finisher stocks). */}
+        {state.meterModel === '2k26' ? (
+          <div className="bg-black/70 border border-neutral-800 rounded px-3 py-2 space-y-2 backdrop-blur-sm">
+            <div className="flex items-center justify-between">
+              <span className="text-[9px] font-bold uppercase tracking-widest text-neutral-400">
+                Signature
+              </span>
+              {state.signatureReady && (
+                <span className="text-[9px] font-bold uppercase tracking-wider text-yellow-300">Ready</span>
+              )}
             </div>
+            <Bar
+              value={state.signatureMeter ?? state.specialMeter}
+              color="bg-yellow-400"
+              label="Signature meter"
+            />
+            <div className="flex items-center justify-between">
+              <span className="text-[9px] font-bold uppercase tracking-widest text-neutral-400">
+                Finisher
+              </span>
+              <div className="flex gap-1">
+                {[0, 1, 2].map((i) => (
+                  <div
+                    key={i}
+                    className={`w-6 h-3 rounded-sm border ${
+                      i < stocks ? 'bg-red-600 border-red-500' : 'bg-neutral-800 border-neutral-700'
+                    }`}
+                    title={i < stocks ? 'Stock filled' : 'Stock empty'}
+                  />
+                ))}
+              </div>
+            </div>
+            {stocks === 3 && (
+              <div className="text-[10px] font-bold uppercase tracking-wider text-red-400">
+                Super finisher available — spend all 3 stocks
+              </div>
+            )}
+            <Bar value={state.vitality} color="bg-emerald-500" label="Vitality" showNumber />
+            <Bar value={state.stamina} color="bg-sky-400" label="Stamina" />
           </div>
-          {stocks === 3 && (
-            <div className="text-[10px] font-bold uppercase tracking-wider text-red-400">
-              Super finisher available — spend all 3 stocks
+        ) : (
+          <div className="bg-black/70 border border-neutral-800 rounded px-3 py-2 space-y-2 backdrop-blur-sm">
+            <div className="flex items-center justify-between">
+              <span className="text-[9px] font-bold uppercase tracking-widest text-neutral-400">
+                Finisher meter
+              </span>
+              <div className="flex gap-1">
+                {[0, 1, 2].map((i) => (
+                  <div
+                    key={i}
+                    className={`w-6 h-3 rounded-sm border ${
+                      i < stocks ? 'bg-red-600 border-red-500' : 'bg-neutral-800 border-neutral-700'
+                    }`}
+                    title={i < stocks ? 'Stock filled' : 'Stock empty'}
+                  />
+                ))}
+              </div>
             </div>
-          )}
-          <Bar value={state.vitality} color="bg-emerald-500" label="Vitality" showNumber />
-          <Bar value={state.specialMeter} color="bg-yellow-400" label="Special meter" />
-          <Bar value={state.stamina} color="bg-sky-400" label="Stamina" />
-        </div>
+            {stocks === 3 && (
+              <div className="text-[10px] font-bold uppercase tracking-wider text-red-400">
+                Super finisher available — spend all 3 stocks
+              </div>
+            )}
+            <Bar value={state.vitality} color="bg-emerald-500" label="Vitality" showNumber />
+            <Bar value={state.specialMeter} color="bg-yellow-400" label="Special meter" />
+            <Bar value={state.stamina} color="bg-sky-400" label="Stamina" />
+          </div>
+        )}
 
         {/* Payback chip */}
         {state.paybackName && (

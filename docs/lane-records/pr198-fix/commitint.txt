@@ -1,0 +1,30 @@
+Integration: wire the 19 JOEMASHUPS models as in-ring defaults
+
+This branch merged PR #198 as it stood, so it carried the same gap:
+the 19 render-fixed models had NO CHAR_MODEL_DEFAULTS rows and the
+engine's in-ring default lookup returned null for them (picker-only,
+procedural stayed the default). Direct follow-up commit — no re-merge.
+
+Re-ran this branch's own merged generator (wave-2 refreshing version +
+Theory 1c + coverage 1d + GRAVE) with the NEW_CANON treatment for the
+9 JOEMASHUPS canon characters (the 9 candidates + PAC get rows
+automatically), on this branch's own model_sources.json (66 chars,
+unchanged):
+
+  * CHAR_MODEL_DEFAULTS: 64 -> 83 rows (+19, zero lost)
+  * MODEL_LIBRARY: 164 -> 196 rows (+32, zero lost — the 30 2k26
+    models plus BANNON's "Muscular skinned" and VIPER's "Rigged",
+    both in the JSON but missing from the library after the merges)
+  * CHAR_ALT_MODELS: 26 -> 33 rows (+7 multi-attire chars)
+  * BANNON_MODEL_SOURCES brick: byte-identical (same JSON)
+  * Everything outside the generated sections: identical except the
+    brick-boundary blank lines normalizing 3 -> 1 (residue of the
+    mid-file blank-line bug, fixed here)
+  * Engine default lookup now resolves to the JSON default_model GLB
+    for all 19, plus the 3 wave-2 chars and Grave (unchanged), in
+    both HTML files; all three blocks parse as JS; the generator is
+    idempotent (second run byte-identical).
+
+Also ships the generator fix for the mid-file brick blank-line
+accumulation (one blank line per re-run when the brick is followed by
+the FRONTEND brick) — same fix as the PR #198 follow-up commit.

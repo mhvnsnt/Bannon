@@ -1,12 +1,28 @@
 // Copyright BANNON.
 #include "BannonReferee.h"
 #include "BannonBridge.h"
+#include "GameFramework/CharacterMovementComponent.h"
 
 using namespace BannonBridge;
 
 ABannonReferee::ABannonReferee()
 {
 	PrimaryActorTick.bCanEverTick = true;
+
+	// THE REFEREE WALKS THROUGH CharacterMovement, NEVER BY TELEPORT. A Character moved with
+	// SetActorLocation keeps Velocity at zero, so any locomotion blendspace reads speed 0 and he GLIDES
+	// across the ring in his idle pose — the "procedural puppet" defect the web build spent months on.
+	// Through the movement component he has a real velocity (a real jog cycle), collides with the
+	// ropes and the bodies, and replicates. tools/audit_locomotion_authority.cjs gates this.
+	// (All APIs here verified against UE 5.8.2 headers — scripts/verify_ue_api.sh.)
+	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;   // a spawned ref gets an AIController too
+	bUseControllerRotationYaw = false;                       // he faces the ACTION (UpdatePositioning)...
+	if (UCharacterMovementComponent* CM = GetCharacterMovement())
+	{
+		CM->bOrientRotationToMovement = false;               // ...not his travel line: refs sidestep
+		CM->bRunPhysicsWithNoController = true;              // and still move with no controller assigned
+		CM->MaxWalkSpeed = JogSpeed;                         // re-applied per move so an editor tweak holds
+	}
 }
 
 void ABannonReferee::Tick(float Dt)
@@ -187,8 +203,16 @@ void ABannonReferee::UpdatePositioning(float Dt, const TArray<FVector>& Bodies, 
 	const float Dist = Move.Size();
 	if (Dist > 3.f)
 	{
-		const float Step = FMath::Min(JogSpeed * Dt, Dist);
-		SetActorLocation(GetActorLocation() + Move / Dist * Step, true);
+		// Movement INPUT, not a position write: CharacterMovement integrates it (accel, braking,
+		// collision, MaxWalkSpeed = JogSpeed), so Velocity is real and the anim graph plays a jog.
+		// Arrival scaling: full input until ArriveRadius out, then proportional, so he settles onto
+		// the spot instead of overshooting and hunting back and forth across it.
+		if (UCharacterMovementComponent* CM = GetCharacterMovement())
+		{
+			CM->MaxWalkSpeed = JogSpeed;
+		}
+		constexpr float ArriveRadius = 60.f;   // cm
+		AddMovementInput(Move / Dist, FMath::Clamp(Dist / ArriveRadius, 0.f, 1.f));
 	}
 
 	// face the action, so the LoS cone is pointed at what he is supposed to be watching

@@ -1,0 +1,215 @@
+// Copyright BANNON.
+// The living promotion: schedules, cards, storylines, rivalries, missions.
+//
+// This is the UE home of the MDickie world model (Wrestling Empire, Steam app
+// 1620340 — see docs/MDICKIE_UE_MAP.md). The MATH lives in native/include/
+// bannon_mdickie_world.h (engine-agnostic, ctest-verified); this actor holds the
+// state (promotions, cards, rivalries, storylines, missions) and exposes it to
+// Blueprints / CommonUI / Lyra Experiences. The Lyra mapping is in
+// docs/LYRA_EXPERIENCES_MDICKIE.md: Career, Booker/GM and Universe are Experiences
+// that drive this manager; the Calendar/Card/Finances/Titles/News screens read it.
+//
+// Character ids are FName roster keys (BANNON, VAIN_ABEL, ...) — the same keys the
+// web build and MDICKIE_MAP use. NEVER real-wrestler names (see
+// docs/MDICKIE_ATTIRE_MAP.md).
+#pragma once
+#include "CoreMinimal.h"
+#include "BannonFighterCharacter.h"
+#include "BannonPromotionManager.generated.h"
+
+// Show types on the 48-date season calendar (native ShowType).
+UENUM(BlueprintType)
+enum class EBannonShowType : uint8
+{
+	None        UMETA(DisplayName="No Show"),
+	TV          UMETA(DisplayName="TV Taping"),
+	PPV         UMETA(DisplayName="Pay-Per-View"),
+	Tournament  UMETA(DisplayName="Tournament"),
+	InterPromo  UMETA(DisplayName="Inter-Promotional Contest"),
+	Charity     UMETA(DisplayName="Charity Event"),
+	Memorial    UMETA(DisplayName="Memorial")
+};
+
+// One championship belt: who holds it, since when, what it looks like.
+USTRUCT(BlueprintType)
+struct FBannonTitle
+{
+	GENERATED_BODY()
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") FName TitleID;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") FString TitleName;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") FName ChampionID;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") FString DateWon;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") FLinearColor BeltColor = FLinearColor::White;
+};
+
+// A promotion ("fed"): roster, titles, drawing power, money, home territory.
+USTRUCT(BlueprintType)
+struct FBannonPromotion
+{
+	GENERATED_BODY()
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") int32 PromotionID = 0;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") FString Name;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") FString ShortName;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") TArray<FName> RosterIDs;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") TArray<FBannonTitle> Titles;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") float Rating = 40.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") int32 Rank = 0;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") int32 Bank = 0;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") int32 HomeTerritory = 0;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") FName BookerID;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") FName OwnerID;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") FLinearColor BrandColor = FLinearColor::White;
+};
+
+// One segment of a show card: a match or a promo, its result, its rating.
+USTRUCT(BlueprintType)
+struct FBannonCardSegment
+{
+	GENERATED_BODY()
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") int32 SegmentID = 0;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") FString MatchLabel;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") FName LeftCharID;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") FName RightCharID;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") FName WinnerID;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") int32 Rating = 0;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") int32 Violence = 0;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") int32 TimeMinutes = 0;
+};
+
+// One show on the calendar: a dated card of 6 (TV) or 10 (PPV) segments.
+USTRUCT(BlueprintType)
+struct FBannonShowCard
+{
+	GENERATED_BODY()
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") int32 ShowDate = 0;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") EBannonShowType ShowType = EBannonShowType::None;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") int32 CardSize = 6;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") TArray<FBannonCardSegment> Segments;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") int32 Attendance = 0;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") float Rating = 0.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") int32 Profit = 0;
+};
+
+// A running storyline: participants, heat, and where it is in its arc.
+USTRUCT(BlueprintType)
+struct FBannonStoryline
+{
+	GENERATED_BODY()
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") FName StorylineID;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") TArray<FName> ParticipantIDs;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") float Heat = 0.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") int32 Stage = 0;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") int32 PromoID = 0;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") int32 PromoVariable = 0;
+};
+
+// A rivalry between two wrestlers: heat + history. Heat drives booking priority.
+USTRUCT(BlueprintType)
+struct FBannonRivalry
+{
+	GENERATED_BODY()
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") FName RivalAID;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") FName RivalBID;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") float Heat = 0.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") int32 MatchesFought = 0;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") FName LastWinnerID;
+};
+
+// A career mission: a goal with a client, a target and a deadline (native Mission).
+USTRUCT(BlueprintType)
+struct FBannonMission
+{
+	GENERATED_BODY()
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") int32 MissionType = 0;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") FName ClientID;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") int32 Target = 0;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") int32 DeadlineDate = 0;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") FString Description;
+};
+
+UCLASS()
+class BANNONENGINE_API ABannonPromotionManager : public AActor
+{
+	GENERATED_BODY()
+public:
+	// --- state (saved with the career) ---
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion")
+	TArray<FBannonPromotion> Promotions;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion")
+	TArray<FBannonShowCard> SeasonCards;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion")
+	TArray<FBannonRivalry> Rivalries;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion")
+	TArray<FBannonStoryline> Storylines;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion")
+	TArray<FBannonMission> Missions;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion")
+	int32 CurrentDate = 1;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion")
+	int32 CurrentYear = 2026;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion")
+	int32 PlayerPromotionID = 1;
+
+	// --- booking ---
+	UFUNCTION(BlueprintCallable, Category="Bannon|Promotion")
+	void BookMatch(ABannonFighterCharacter* F1, ABannonFighterCharacter* F2, FName MatchType);
+
+	// Build a 48-date season for a promotion: weekly TV, monthly PPV, quarterly
+	// tournament. Replaces SeasonCards for that promotion's dates.
+	UFUNCTION(BlueprintCallable, Category="Bannon|Promotion")
+	void GenerateSeasonSchedule(int32 PromotionID);
+
+	// Find the next free date (a show with no opponent booked yet) after CurrentDate.
+	UFUNCTION(BlueprintCallable, Category="Bannon|Promotion")
+	int32 NextFreeDate(int32 WantShowType) const;
+
+	// Book a grudge match between two rivals on a date. This is a ROLL, not a
+	// command: inter-promotional matches are twice as hard to make (native
+	// rivalryMatchChance). Returns the date booked, or 0 when the roll fails.
+	UFUNCTION(BlueprintCallable, Category="Bannon|Promotion")
+	int32 RiskRivalryMatch(FName RivalA, FName RivalB, int32 Date, int32 RiskDenominator, bool bInterPromo);
+
+	// Record a finished segment: sets winner/rating/time, steps rivalry heat.
+	UFUNCTION(BlueprintCallable, Category="Bannon|Promotion")
+	void RecordMatchResult(int32 ShowDate, int32 SegmentIndex, FName WinnerID, int32 Rating, int32 TimeMinutes);
+
+	// --- scoring (native bannon_mdickie_world.h) ---
+	UFUNCTION(BlueprintCallable, Category="Bannon|Promotion")
+	float ScoreShowCard(const FBannonShowCard& Card) const;
+
+	UFUNCTION(BlueprintCallable, Category="Bannon|Promotion")
+	FString GetCardPositionLabel(int32 CardSize, int32 Slot, bool bTrainingFed) const;
+
+	UFUNCTION(BlueprintCallable, Category="Bannon|Promotion")
+	bool CanMainEvent(bool bIsChampion, float Popularity, float FedRating, float ChampPopularity, int32 Clause) const;
+
+	UFUNCTION(BlueprintCallable, Category="Bannon|Promotion")
+	int32 AttendanceForRating(float FedRating, int32 FedID) const;
+
+	UFUNCTION(BlueprintCallable, Category="Bannon|Promotion")
+	int32 PayrollOwed(int32 Salary, int32 Worked) const;
+
+	UFUNCTION(BlueprintCallable, Category="Bannon|Promotion")
+	int32 HallOfFameScore(int32 Weeks, float WinPct, int32 Titles, float StatsAvg, int32 Wealth) const;
+
+	UFUNCTION(BlueprintCallable, Category="Bannon|Promotion")
+	FString GetShowTypeName(EBannonShowType ShowType) const;
+
+	// --- missions ---
+	UFUNCTION(BlueprintCallable, Category="Bannon|Promotion")
+	FBannonMission AssignMission(int32 MissionType, FName ClientID, int32 Target, int32 DeadlineDate);
+
+	// --- lookups ---
+	UFUNCTION(BlueprintCallable, Category="Bannon|Promotion")
+	bool FindPromotion(int32 PromotionID, UPARAM(ref) FBannonPromotion& OutPromotion) const;
+
+	UFUNCTION(BlueprintCallable, Category="Bannon|Promotion")
+	bool FindRivalry(FName RivalA, FName RivalB, UPARAM(ref) FBannonRivalry& OutRivalry) const;
+};

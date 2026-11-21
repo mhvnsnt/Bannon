@@ -1,0 +1,80 @@
+Merge of muse/owner-northstars @ 81397ab4 into main (2026-11-19 11:28 EST)
+
+== native ctest (zig c++, CXXFLAGS=-include algorithm)
+ 8/18 Test  #8: universe .........................   Passed    0.00 sec
+      Start  9: anim_bridge
+ 9/18 Test  #9: anim_bridge ......................   Passed    0.00 sec
+      Start 10: ue_ragdoll_bridge
+10/18 Test #10: ue_ragdoll_bridge ................   Passed    0.00 sec
+      Start 11: ue_arena_crowd_ref
+11/18 Test #11: ue_arena_crowd_ref ...............   Passed    0.00 sec
+      Start 12: mdickie_world
+12/18 Test #12: mdickie_world ....................   Passed    0.00 sec
+      Start 13: cpu_logic
+13/18 Test #13: cpu_logic ........................   Passed    0.00 sec
+      Start 14: shotcaller
+14/18 Test #14: shotcaller .......................   Passed    0.00 sec
+      Start 15: flow
+15/18 Test #15: flow .............................   Passed    0.00 sec
+      Start 16: turnbuckle
+16/18 Test #16: turnbuckle .......................   Passed    0.00 sec
+      Start 17: crowd_coupling
+17/18 Test #17: crowd_coupling ...................   Passed    0.00 sec
+      Start 18: ragdoll_blend
+18/18 Test #18: ragdoll_blend ....................   Passed    0.00 sec
+
+100% tests passed out of 18
+
+Total Test time (real) =   0.02 sec
+
+== headless Chrome boot smoke (BANNON_v150.html + .src.html)
+{
+ "file": "BANNON_v150.html",
+ "loadMs": 61701,
+ "title": "BANNON — FIGHTER v91",
+ "canvases": 2,
+ "arcade": [
+  "🕹️ARCADE -> arcade/index.html"
+ ],
+ "bigText": [
+  "BANNON"
+ ],
+ "errors": 33,
+ "firstErrors": [
+  "CONSOLE Failed to load resource: the server responded with a status of 404 (File not found)",
+  "CONSOLE Failed to load resource: the server responded with a status of 404 ()"
+ ]
+}
+{
+ "file": "BANNON_v150.src.html",
+ "loadMs": 36768,
+ "title": "BANNON — FIGHTER v160",
+ "canvases": 2,
+ "arcade": [
+  "🕹️ARCADE -> arcade/index.html"
+ ],
+ "bigText": [
+  "BANNON"
+ ],
+ "errors": 33,
+ "firstErrors": [
+  "CONSOLE Failed to load resource: the server responded with a status of 404 ()",
+  "CONSOLE Failed to load resource: the server responded with a status of 404 (File not found)"
+ ]
+}
+
+== PR #99 struggle-lift regression (./test_combat on the merged tree)
+[ok] strike->poise/hp: hp 10000->4528  poise 100->0  crumpled=1
+[ok] grapple hold: active=1  lockedHand->grip dist=0.231  tension=97
+[ok] grapple escape on mash: escaped=1  tension=-0
+[ok] clean lift: outcome=clean reach=0.70s (authored 0.70) maxL=0.41 teeter=0.08
+[ok] struggle lift: outcome=struggle reach=1.83s maxL=0.95 teeter=0.17 (clean 0.08)
+[ok] botch outcomes: giant=stall resisted=crash gassed=collapse tired=dropped
+[ok] exhaustion carry-over: MF after lift=0.120 after 5s rest=0.120  maxL first=0.77 second=0.90
+[ok] hill/load/resistance: v(0.3)=1.00 v(0.9)=0.18 v(1.0)=-0.00 v(1.2)=-0.32 KO resist=0.0
+[ok] botch release: |v|=3.80 (cap 3.8) fwdDir=1 backDir=-1 dropKnock=0.0
+
+ALL PASS
+
+== deletions vs main
+(end of deletion list)

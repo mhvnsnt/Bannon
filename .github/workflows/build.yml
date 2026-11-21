@@ -9,7 +9,7 @@ on:
 jobs:
   build-node-backend:
     name: Build Node.js Backend
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.BANNON_RUNNER || 'ubuntu-latest' }}
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -28,7 +28,7 @@ jobs:
 
   verify-unreal-wiring:
     name: Verify Unreal Module Wiring
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.BANNON_RUNNER || 'ubuntu-latest' }}
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4

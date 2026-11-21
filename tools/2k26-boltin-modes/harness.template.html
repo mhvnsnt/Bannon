@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2K26 bolt-in modes — harness</title>
+<style>
+  body { background:#0a0a0f; color:#f5f5f7; font-family:system-ui,sans-serif; margin:0; padding:16px; }
+  h1 { font-size:20px; text-transform:uppercase; letter-spacing:.04em; }
+  .sub { font-size:12px; color:#9a9aa8; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+  button { background:#16161f; color:#fff; border:1px solid rgba(255,255,255,.25); border-radius:6px; padding:10px 14px; font-size:13px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; cursor:pointer; }
+  button:hover { border-color:#e31837; }
+  #playMenu { margin:16px 0; }
+  .play-grid { display:flex; flex-wrap:wrap; gap:8px; }
+  .play-mode { background:#0d0d14; }
+  #hud { border:1px dashed rgba(255,255,255,.3); border-radius:6px; padding:10px; margin:12px 0; font-size:12px; color:#9a9aa8; }
+  #status { background:#16161f; border:1px solid rgba(255,255,255,.08); border-radius:6px; padding:10px; font-size:12px; white-space:pre-wrap; margin:12px 0; max-height:220px; overflow:auto; }
+</style>
+</head>
+<body>
+<h1>2K26 bolt-in — modes harness</h1>
+<p class="sub">Standalone harness for the 4 stream-5 bricks. Stub engine below (same API
+names as BANNON_v150.html). BANNON_2K26_MODES here is a STAND-IN for PR #174's
+brick — the real brick composes the same way when appended. Built by
+build_harness.py; do not hand-edit the built file.</p>
+
+<div class="row" id="screen-buttons">
+  <button data-screen="hub">Modes hub</button>
+  <button data-screen="universe">Universe</button>
+  <button data-screen="promoter">Promoter</button>
+  <button data-screen="rise">Life in Limbo</button>
+  <button data-screen="history">History</button>
+  <button data-screen="tournament">Tournament</button>
+  <button data-screen="training">Training Ground</button>
+  <button data-screen="promo">Promo</button>
+  <button data-screen="stables">Stables</button>
+  <button data-screen="godwithin">God Within</button>
+  <button data-screen="cards">Cards</button>
+  <button data-screen="jukebox">Jukebox</button>
+  <button data-screen="stats">MyStats</button>
+  <button id="btn-settings">Settings</button>
+  <button id="btn-huds">HUD variants</button>
+</div>
+
+<div id="playMenu"><div class="play-grid">
+  <button class="play-mode" id="pmExhibition">EXHIBITION</button>
+  <button class="play-mode" id="pmCareer">CAREER</button>
+  <button class="play-mode" id="pmUniverse">PROMOTER</button>
+  <button class="play-mode" id="pmGodWithin">GOD WITHIN</button>
+  <button class="play-mode" id="pmFreeRoam">FREE ROAM</button>
+  <button class="play-mode" id="pmTraining">TRAINING</button>
+</div></div>
+
+<div id="hud">HUD root (#hud) — data-2k26-layout: <span id="hud-layout">default</span></div>
+<div id="status">status…</div>
+
+<script>
+/* ---- stub engine (same API names as BANNON_v150.html) ---- */
+var difficulty = 1;
+var DMG_SCALE = 8;
+var fighters = [
+  { name:'Perk Spangled', stamina:100, maxStamina:100 },
+  { name:'Stone Core', stamina:100, maxStamina:100 }
+];
+function ROSTER_ALL(){ return ['Perk Spangled','Stone Core','O. Godd Damme','Wildebeest','Grave','Crux'].map(function(n){ return { name:n }; }); }
+function personaModsFor(f){ return { counterWindow: 0.36 }; }
+window.__spawnBlood = function(){ log('blood spawned'); };
+function log(m){
+  var s = document.getElementById('status');
+  s.textContent += '\n' + m;
+  s.scrollTop = s.scrollHeight;
+}
+var __uni = {
+  week: 12, promos: ['AWE','JPCW','NWC'],
+  fighters: {
+    'Perk Spangled': { name:'Perk Spangled', wins:8, losses:2, momentum:70, allegiance:'face', promo:'AWE', age:28, peak:30, title:null, injuries:[] },
+    'Stone Core': { name:'Stone Core', wins:6, losses:4, momentum:55, allegiance:'heel', promo:'AWE', age:31, peak:29, title:'AWE Championship', injuries:[] },
+    'O. Godd Damme': { name:'O. Godd Damme', wins:10, losses:1, momentum:85, allegiance:'face', promo:'JPCW', age:26, peak:32, title:null, injuries:[] },
+    'Wildebeest': { name:'Wildebeest', wins:4, losses:6, momentum:40, allegiance:'heel', promo:'NWC', age:33, peak:28, title:null, injuries:[{part:'knee', weeksLeft:2}] }
+  },
+  titles: { 'AWE Championship':'Stone Core', 'JPCW Championship':null, 'NWC Championship':'Wildebeest' },
+  card: [
+    { a:'Perk Spangled', b:'Stone Core', title:'AWE Championship', main:true },
+    { a:'O. Godd Damme', b:'Wildebeest', title:null, main:false },
+    { a:'Perk Spangled', b:'O. Godd Damme', title:null, main:false }
+  ],
+  news: ['Stone Core retained the AWE title.', 'Perk Spangled is on a roll.', 'Wildebeest is hurt — knee, 2 weeks.'],
+  teams: { 'The Numbered': { members:['Perk Spangled','Stone Core'], promo:'AWE' } },
+  tournament: null
+};
+window.BANNON_UNIVERSE = {
+  get: function(){ return __uni; },
+  save: function(){ log('universe saved'); },
+  bookWeek: function(u){ return u.card; },
+  advanceWeek: function(u){ u.week += 1; log('week -> ' + u.week); },
+  simMatch: function(u, m){ var w = Math.random() < 0.5 ? m.a : m.b; return { winner:w, loser:(w===m.a?m.b:m.a), title:m.title }; },
+  playMatch: function(m){ log('PLAY MATCH: ' + m.a + ' vs ' + m.b); },
+  standings: function(u){ return Object.keys(u.fighters); },
+  rankings: function(u){ return Object.keys(u.fighters); },
+  freeAgents: function(){ return [{ name:'Free Agent 1', worth:50 }, { name:'Free Agent 2', worth:35 }]; },
+  sign: function(u, n, p){ log('signed ' + n + ' to ' + p); },
+  demands: function(u, n){ return { salary:50000, merchCut:10, creativeControl:false }; },
+  negotiate: function(){ return true; },
+  formTeam: function(u, a, b, nm){ log('team formed: ' + a + ' & ' + b + (nm ? ' (' + nm + ')' : '')); },
+  generateTournament: function(u, p, s){ u.tournament = { promo:p, size:s, round:1, alive:Object.keys(u.fighters), bracketLog:[] }; },
+  simTournament: function(u){ var w = u.tournament ? u.tournament.alive[0] : null; u.tournament = null; return { winner:w }; },
+  turnHeel: function(u, n){ u.fighters[n].allegiance = 'heel'; },
+  turnFace: function(u, n){ u.fighters[n].allegiance = 'face'; },
+  promoBattle: function(u, a, b){ return { winner:a, brawl:false }; },
+  rivalry: function(a, b, o){ log('rivalry: ' + a + ' / ' + b + ' via ' + (o && o.via)); }
+};
+window.BANNON_CAREER = {
+  seed: function(){}, condition: function(){ return 85; }, morale: function(){ return 60; },
+  adjustMorale: function(n, d){ log(n + ' morale ' + (d > 0 ? '+' : '') + d); },
+  isHurt: function(n){ return (window.BANNON_UNIVERSE.get().fighters[n].injuries || []).length > 0; },
+  hallOfFame: function(){ return []; }, ageWeek: function(){}, moraleWeek: function(){},
+  showEconomics: function(u, card){ return { venue:'Bannon Arena', capacity:15000, attendance:12000, gate:480000, rating:3.2, soldOut:false }; }
+};
+window.BANNON_STORY = { state:function(){ return {}; }, dialogueChoices:function(){ return []; }, choose:function(){}, advanceStoryWeek:function(){}, rollWeeklyEvent:function(){ return 'event'; }, formTeam:function(){}, breakup:function(){}, addEvent:function(){} };
+window.BANNON_RPG = { QUEST_CHAIN:[{ id:'q1', name:'First Steps', desc:'Win a match.' },{ id:'q2', name:'Rising', desc:'Win 3 matches.' },{ id:'q3', name:'Champion', desc:'Win a title.' }], getPlayerRPG:function(){ return {}; }, grantXP:function(){}, checkQuestObjective:function(){} };
+window.BANNON_PROMOS = { generateInRingPromo:function(a, b){ return a + ' grabs the mic: "' + b + ', you have been dodging me long enough. Saturday night, I end this."'; } };
+window.BANNON_TRAINING_MINIGAMES = { MINIGAMES:['sparring','weightlifting','cardio','heavybag'], start:function(id){ log('minigame started: ' + id); }, getActive:function(){ return null; } };
+window.BANNON_GODWITHIN = { start:function(){}, stop:function(){}, talk:function(){}, challenge:function(){}, isActive:function(){ return false; } };
+window.BANNON_RULES = { MATCH_TYPES:{ standard:{ dq:true, countout:true, ropeBreak:true, fallsCountAnywhere:false, ironMan:false }, hardcore:{ dq:false, countout:false, ropeBreak:false, fallsCountAnywhere:true, ironMan:false } } };
+window.BANNON_INTERFERENCE = { CFG:{ perMatch:2, chance:{ NEAR_FALL:0.26, FINISH_TEASE:0.18, MANUAL:1.0 } } };
+window.BANNON_GFX = { set:function(t){ log('GFX tier -> ' + t); } };
+window.BANNON_PRESENT = { set:function(k, v){ log('PRESENT ' + k + ' = ' + v); } };
+window.BANNON_JUKEBOX = { setVolume:function(v){ log('volume -> ' + v); }, setMatchMusic:function(v){ log('matchMusic -> ' + v); }, playEntrance:function(){} };
+window.BANNON_SETTINGS_MENU = { save:function(){ log('settings saved'); } };
+window.BANNON_AI_DNA = { profile:function(){ return { aggression:0.5, defense:0.5, range:0.5, grapple:0.5, risk:0.5, patience:0.5 }; } };
+window.BANNON_UI = { showToast:function(m){ log('toast: ' + m); } };
+document.querySelectorAll('.play-mode').forEach(function(b){
+  b.addEventListener('click', function(){ log('mode door clicked: ' + b.id); });
+});
+</script>
+
+<!-- MODES-STUB-START -->
+<script>
+/* STAND-IN for PR #174's BANNON_2K26_MODES brick (not merged yet). Same API
+   shape, same counts, real drill/promo/table lists. build_harness.py swaps
+   this block for the real brick with --with-modes-brick. */
+(function(){
+  var VERBS = ['NoAction','Disrespect','Ambush','Attack','Brawl','Reversal','Distraction','Teamwork','Sportsmanship','Fallout','CheapShot','Betrayal','Showdown','Cash-In','Promo'];
+  var actions = [];
+  for (var i = 1; i <= 167; i++) actions.push('UNI_Action_' + String(i).padStart(4, '0') + '_' + VERBS[(i - 1) % VERBS.length]);
+  var log = [];
+  window.BANNON_2K26_MODES = {
+    universeActions: function(){ return actions.slice(); },
+    mygmTables: function(){ return ["GMMode/AI/AIModelData.jsfb","GMMode/BeltsData.jsfb","GMMode/Booking/BookingAssetData.jsfb","GMMode/Brands/BrandsModelData.jsfb","GMMode/CommissionerGoalData/ActiveCommissionerGoals.jsfb","GMMode/CommissionerGoalData/CommonCommissionerGoals.jsfb","GMMode/DCGs/AtomSwitchExpansions.jsfb","GMMode/DCGs/BoolSwitchExpansions.jsfb","GMMode/DCGs/RandomExpansionsDB.jsfb","GMMode/DCGs/StarPhrases.jsfb","GMMode/DCGs/ValueSwitchExpansions.jsfb","GMMode/Dramas/DramasModelData.jsfb","GMMode/GMModeRootTable.jsfb","GMMode/HallOfFame/HallOfFameModelData.jsfb","GMMode/Logistics/LogisticsAssetData.jsfb","GMMode/Managers/Managers.jsfb","GMMode/MatchVisualization.jsfb","GMMode/Params.jsfb","GMMode/Perks/PerkModelData.jsfb","GMMode/Perks/SuperstarPerkLibrary.jsfb","GMMode/PortraitPaths.jsfb","GMMode/PowerCards/PowerCardModelData.jsfb","GMMode/Scouting/ScoutingModelData.jsfb","GMMode/ShakeUps/ShakeUpModelData.jsfb","GMMode/Trades/TradeModelData.jsfb","GMMode/UI/UIModelData.jsfb","GMMode/Wrestlers/RingExperienceTable.jsfb","GMMode/Wrestlers/WrestlerInteractionTable.jsfb","GMMode/Wrestlers/WrestlerModelData.jsfb","GMMode/stars.jsfb"]; },
+    drills: function(){ return ["OUNCE_SJC_Tutorial","PC_BigSlams","PC_Final","PC_FreePlay","PC_Grabs","PC_HighFlying","PC_IQuit","PC_Running","PC_SpecialTechs","PC_Strikes","PC_TechWrestling","PC_ThirdPerson","PC_Weapons"]; },
+    promos: function(){ return ["Self","Callout","SelfPromoInterrupt","IssueOpenChallenge","AcceptOpenChallenge","PostMatchInterview","PostMatchInterviewInterrupt"]; },
+    counts: function(){ return { universeActions:167, mygmTables:30, myriseFiles:2451, showcaseFiles:89, orionWorlds:127, orionQuests:21, drills:13 }; },
+    startUniverseAction: function(id, a, b){ var beat = { id:id, verb:(id.match(/UNI_Action_\d+_(.+)$/)||[])[1] || id, a:a, b:b }; log.push(beat); return beat; },
+    universeLog: function(){ return log.slice(); },
+    status: function(){ return { universeActions:167, mygmTables:30, myriseFiles:2451, showcaseFiles:89, orionWorlds:127, orionQuests:21, drills:13 }; }
+  };
+})();
+</script>
+<!-- MODES-STUB-END -->
+
+<!-- BRICK:RENAMES -->
+<!-- BRICK:MODE_SCREENS -->
+<!-- BRICK:SETTINGS -->
+<!-- BRICK:HUDS -->
+
+<script>
+document.querySelectorAll('[data-screen]').forEach(function(b){
+  b.addEventListener('click', function(){
+    var id = b.getAttribute('data-screen');
+    if (id === 'hub') window.BANNON_2K26_MODE_SCREENS.openHub();
+    else window.BANNON_2K26_MODE_SCREENS.openScreen(id);
+  });
+});
+document.getElementById('btn-settings').addEventListener('click', function(){ window.BANNON_2K26_SETTINGS.openPanel(); });
+document.getElementById('btn-huds').addEventListener('click', function(){ window.BANNON_2K26_HUDS.openPanel(); });
+var mo = new MutationObserver(function(){
+  var h = document.getElementById('hud');
+  document.getElementById('hud-layout').textContent = h.getAttribute('data-2k26-layout') || 'default';
+});
+mo.observe(document.getElementById('hud'), { attributes:true });
+document.getElementById('status').textContent =
+  'renames: ' + JSON.stringify(window.BANNON_2K26_RENAMES.status()) + '\n' +
+  'screens: ' + JSON.stringify(window.BANNON_2K26_MODE_SCREENS.status()) + '\n' +
+  'settings: ' + JSON.stringify(window.BANNON_2K26_SETTINGS.status()) + '\n' +
+  'huds: ' + JSON.stringify(window.BANNON_2K26_HUDS.status());
+</script>
+</body>
+</html>

@@ -101,3 +101,15 @@ costs stamina.
 - https://x.com/StevoMasson/status/1827486268827299994
 - https://github.com/rmguney/active-ragdolls
 - https://github.com/raduacg/game-mechanics-optimizations/blob/main/117_ragdoll_blending.md
+
+## RESEARCH BASE (2026-11-19 reverse-engineering pass)
+
+Full sourced research behind the deep dives and the UVPW wire-up (PR #123):
+
+- `northstars/UVPW_RESEARCH.md` — Ultra Violence Pro Wrestling: everything public, sourced + dated. Overturns 4 deep-dive claims (Shot Caller documented, stamina system, tournament modes, private Steam page exists).
+- `northstars/NECKBREAKER_RESEARCH.md` — Neckbreaker: Visceral Pro Wrestling research (Spike impalement mechanic, PAC tribute, six weeks of dev silence).
+- `northstars/FILE_HUNT_LOG.md` — source-by-source log of the hunt for UVPW/Neckbreaker game files (none found publicly).
+- `northstars/UVPW-FILES-MANIFEST.md` — file manifest (intentionally empty: no game files exist publicly).
+- `northstars/sources/` — raw evidence: video transcripts, tweets, video metadata, RSS.
+- `northstars/UVPW-RESEARCH-INDEX.md` — index + reading guide for all of the above.
+- Design doc + native laws + tests: PR #123 (`northstars/UVPW_DESIGN.md`, `native/include/bannon_*.h`, `native/tests/test_uvpw_*.cpp`).

@@ -30,6 +30,11 @@ public:
     UPROPERTY(BlueprintReadOnly, Category="Bannon|State") bool bCrumpled = false;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Stats") float StrikeMass = 1.0f;
 
+    // Crowd-momentum coupling (P8): UBannonCrowdCoupling writes this every tick from the
+    // crowd's Excitement/Investment (0.80x in a dead room, 1.40x with the arena standing).
+    // 1.0 = no crowd effect. Applied inside RegenStamina.
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Stats") float StaminaRegenMultiplier = 1.0f;
+
     virtual void Tick(float DeltaTime) override;
 
     UPROPERTY(BlueprintReadOnly, Category="Bannon|Combat") float StunMeter = 0.0f;

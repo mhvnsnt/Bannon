@@ -14,7 +14,7 @@
  *                and in tools/model_diag/skinqa.cjs for the rigged Numbered.
  * Default cases are the 5-sample set: a meshopt Tripo GLB (Cain a1), an AshLane
  * 0.98 m GLB (Titan a1), the 22-joint WH rig (Pantera a2, via attire slot),
- * a static (Theory a1, via assignCharModel — she has no default), and a rigged
+ * a rigged default (Theory a1, CPU rigid-part rig — theory lane 2026-11-19), and a rigged
  * Numbered (Perk Spangled). --all runs every character with a default_model
  * (reads src/data/model_sources.json; slower — one fight per character).
  * Usage: BANNON_CHROMIUM=/opt/meta-chromium/chrome NODE_PATH=<playwright dir> \
@@ -33,8 +33,8 @@ const SAMPLES = [
     target: 2.00, rigged: true, note: 'AshLane 0.98 m GLB (2 skins x 52 joints)' },
   { key: 'PANTERA', url: 'assets/characters/pantera/pantera_attire02.glb',
     target: 1.93, rigged: true, alt: 'PANTERA_entrance1', note: '22-joint WH-Canonical-22 rig (Chest bone)' },
-  { key: 'THEORY', url: 'assets/characters/theory/theory_attire01.glb',
-    target: 1.70, rigged: false, assign: true, note: 'static Tripo GLB — no default; loads + scales, cannot articulate' },
+  { key: 'THEORY', url: 'assets/characters/theory/theory_attire01_rigged.glb',
+    target: 1.70, rigged: true, note: 'CPU rigid-part rig (Blender, Tripo source)' },
   { key: 'PERK_SPANGLED', url: 'assets/models/PERK_SPANGLED_rigged.glb',
     target: 1.83, rigged: true, note: 'CPU rigid-part rig (Blender, No Mercy source)' },
 ];
@@ -73,6 +73,16 @@ async function runCase(page, g, c){
               mappedJoints: null, autoRig: null, pass: false, detail: '' };
   await page.evaluate(([key, alt, url, assign]) => {
     window.BANNON_ENTRANCE = false;
+    // Slow-VM tuning (theory lane 2026-11-19): the engine's proc watchdog
+    // fires _modelFailed after 9s with no bytes, but GLTFLoader parsing
+    // reports no progress events — under SwiftShader contention a parse takes
+    // far longer than 9s and the watchdog misfires on a healthy load (the
+    // engine's own comment documents a 12.6s parse tripping it; the theory
+    // lane's before-capture failed exactly that way at load average ~20).
+    // Raise the stall/ceiling so the gate measures real failures, not slow
+    // frames. Real devices parse in <1s.
+    window.PROC_STALL_MS = 60000;
+    window.PROC_CEILING_MS = 180000;
     window.MATCH_SETUP = { p1Name: key, p2Name: 'BANNON', p1Alt: alt || null,
                            p2Alt: null, p1Control: 'YOU', p2Control: 'CPU' };
     if (assign && window.assignCharModel) window.assignCharModel(key, url, key);
@@ -105,11 +115,15 @@ async function runCase(page, g, c){
       }catch(e){ return { err: String(e).slice(0, 120) }; }
     });
     if (s && s.url) break;
-    if (s && s.failed) break;
+    // Do NOT break on failed alone (theory lane 2026-11-19): the engine's
+    // watchdog can misfire on a slow parse, and a model that arrives late
+    // still binds — the watchdog itself clears _modelFailed once f.model
+    // exists. Only the loop expiring with no URL is a real failure.
     await sleep(3000);
   }
   if (!s || !s.url){ r.detail = 'model never bound: ' + JSON.stringify(s); return r; }
-  if (s.failed){ r.detail = 'model failed to load (_modelFailed)'; return r; }
+  // A bound URL IS the load succeeding — a stale _modelFailed flag (watchdog
+  // fired during a slow parse, model arrived anyway) is not a load failure.
   if (s.url !== c.url){ r.detail = 'bound URL is ' + s.url + ', expected ' + c.url; return r; }
   r.loads = true;
   // one measurement pass now that the model is bound (bones + height + retarget map)

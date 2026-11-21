@@ -356,8 +356,8 @@ Full write-up: [DIAGNOSIS.md](sandbox://workspace/bannon-2k-skinning/DIAGNOSIS.m
   — the gloves float detached ~0.3 m from the hands, the jacket hangs
   rigid, while the skinned body moves. The new render (same pose, same
   script) shows the gloves attached and the forearms flexed forward 90°.
-- **Fix:** guard is now `pal > len(self.bones)`; new gate check A5
-  (skin-complete) — the old AJ GLB fails A5 on 12/19 meshes, the new
+- **Fix:** guard is now `pal > len(self.bones)`; new gate check A7
+  (skin-complete) — the old AJ GLB fails A7 on 12/19 meshes, the new
   one passes 19/19. Blast radius: only AJ's file locally (Miz +
   Anderson verified skinned OK).
 

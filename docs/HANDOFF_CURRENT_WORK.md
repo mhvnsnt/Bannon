@@ -25,6 +25,48 @@ Running log so other agents can pick up. Append your own section; do not rewrite
 4. Replace placeholders with production kits (ring, stage per shell, trons, barricades, announce tables, crowd, ribbons) and render the `gen:` textures.
 5. Wire the post-process/fog, the entrance director (`GetStageFrontCm` / `GetRampEndCm`) and rope physics (`ApplyToArenaActor`).
 6. Build an in-game creator UI on the same spec.
+## Sourcing rule (Mars, 2026-11-19)
+
+If it isn't accessible on Steam, go find it anywhere else — archive.org, modding communities, wherever it can be gotten from. Don't ask, don't wait. (Mars owns a lot of games on Xbox and there's no way to get those files off an Xbox, so alternate sourcing is the path for all of them.)
+
+## Gates green + UE verified against real 5.8.2 headers + commercial-grade handoff (Claude, 2026-11-21)
+
+**Read first:** `docs/MUSE_HANDOFF_COMMERCIAL_GRADE.md` — postmortem with evidence (every agent, not just
+Muse), the operating procedure, the Unreal/Lyra build order, the procedural→commercial port matrix, the KEEP
+list (active ragdoll, struggle/botched lifts, the teeter) and the path to 2K26 / UVPW / Neckbreaker.
+
+**What was done**
+- Shipping gate (`build_web.cjs --check`) had been RED on main and every PR since ~2026-09-03: the dist had
+  2,540 lines the src never got. `scripts/reconcile_src_dist.cjs` repaired it by three-way merge (base 58ed2fd,
+  0 conflicts, 0 work lost, shipped game byte-unchanged). `build_web.cjs` now refuses to overwrite a
+  hand-edited dist. (`67db387`)
+- Integration gate (every PR to main) was RED three ways — fixed with adversarial tests: UE contract now
+  "UE5 >= 5.3" (project is 5.8, engine fork is 5.8.2); exact merge-marker lines; locomotion authority:
+  BannonReferee now moves through CharacterMovement (was gliding via SetActorLocation), dumpster no longer
+  teleports a body into collision, camera director gets a reasoned AUTHORITY-OK exemption. (`b4148b1`)
+- `scripts/verify_ue_includes.cjs` (new): all 1,894 `#include`s resolve against real UE 5.8.2. Three didn't —
+  fixed: the ContextualAnimation grapple wrapper (called a manager that doesn't exist in 5.8.2), GodModeHUD,
+  BannonMDickieParser. `verify_ue_api.sh`: 51 PASS / 0 FAIL. (`d45aac2`)
+
+**State**
+- Still UNCOMPILED: no machine here has UE. Everything above is HEADER-VERIFIED (real headers), not compiled.
+- 69% of the 387 UE .cpp files are shells/stubs; 0 .uasset; Lyra wired ~0%. Phase 0 (a UE 5.8 build machine)
+  is the blocker and needs the owner.
+
+**Updating your open PRs (#144–#183) after this merges:** merge origin/main; if `BANNON_v150.src.html`
+conflicts, `git checkout origin/main -- BANNON_v150.src.html`, then `node scripts/reconcile_src_dist.cjs --write`
+and `node scripts/build_web.cjs --check`. Full procedure: handoff §3.7.
+
+### Update (Claude, 2026-11-21, later) — CI is down for billing; nothing has deployed since Oct 14
+- GitHub annotation on every failed job: "The job was not started because recent account payments have failed or
+  your spending limit needs to be increased." No PR since ~Oct 23 was CI-verified; the Pages site is frozen at
+  run #213 (2026-10-14); the APK/OTA build can't run; `dist/` (the OTA's files) has been empty since 2026-10-08.
+- Owner decided 2026-11-21 to make the repo public (free GitHub-hosted runners; also makes the OTA/model raw URLs
+  reachable). Agents can't flip it — the session proxy blocks repo-settings writes; the owner clicks it.
+- Self-hosted runner kit for when it goes private again: `tools/ci/self-hosted-runner/` — one-command install
+  (Oracle Always Free arm64 for gates/Pages; x86_64 needed for the APK — aapt2 is x86_64-only on Linux).
+  Every workflow's `runs-on` now reads `vars.BANNON_RUNNER` (APK: `vars.BANNON_RUNNER_X64`); unset = GitHub-hosted.
+- 19 book-manuscript files are tracked on main (CLAUDE.md said never commit them); owner OK'd them going public.
 
 ## Web-game upgrade program (2026-11-19, coordinator: Muse)
 
@@ -177,3 +219,15 @@ Running log so other agents can pick up. Append your own section; do not rewrite
 - Caveats (all in the handoff): (1) no true landing-instant `_aftermath` frame exists yet — the clip stops at ph ~0.50 by engine design (`_releaseSlam` resets `grapplePos` to STANDARD, which has no `.mocap`), and the victim recovers before the slow poll + freeze catch the fall; the robust fix is an in-page freeze hook on `_releaseSlam` (documented, not implemented). (2) Var6's `_2` sheet is still missing (interrupted before ph 0.45 in run 5; run 7's copy is a promo screen). (3) Run 7 attempt-3 sheets have valid base sides but promo-screen variant sides (the promo fires 2.6s after a match end and stays up — the gate now hides `#bannonCardLayer` before every shot). (4) Run 8's var2 frame shows the MATCH-END screen (needs a REMATCH click between drives, not yet implemented). (5) Engine-lane flags (out of scope): after a mocap release the attacker idles instead of playing the procedural follow-through to `t>=dur` (every `state='idle'` path reviewed, none fits the evidence — idle + deliverType kept + grappleStage kept at 4 + no teleport + no error; the move lands, so it doesn't block); on procedural bodies (no GLB), bones-only clips never reach the rendered skeleton and the victim freezes in the carry pose (`poseDeliver`'s mocap branch should take the procedural path when `f.model` is null); the ph-0.75 milestone can never hit for ANY mocap grapple (clip stops at the 0.50 release — the gate now keys `_aftermath` to the HP drop). (6) Blockers: disk-quota outage ~05:00–05:30 UTC (EDQUOT with 48G free — killed run 8 attempt 4; top consumers are other lanes: `unreal-engine/` 34G, `grok-declined-items/` 31G; this lane ~1.2G); a VM restart 03:33 UTC (killed run 7 attempt 2); load spikes to 51 (three lanes' chromiums + mednafen + blender); a hung first push (tunnel stall — the push had actually landed, verified by matching SHAs).
 - NOTE: the variants are in the repo (PR #155), NOT yet in the deployed game — the redeploy lane merges #150–153 only. A second redeploy round (or the next redeploy after Mars reviews #155) brings the variants to the playable link.
 - Next: REDEPLOY lane (merge #150–153 locally, incremental redeploy, re-run play test), then the playable link shows the fixed game. Easy-moves, coverage, exertion-A successor still running; shot-caller + move-review blocked pending Mars. Ropes-tangle investigation lane to spawn after the redeploy.
+
+## All VPW2 + KoC2 moves wired into the move library — PR (2026-11-20, NO MERGE)
+
+- Mars's directive (2026-11-20 ~08:58): every move from VPW2 AND KoC2, shared AND unique to each game, goes into Bannon's move library. Delivered as branch `muse/allmoves-vpw2-koc2` + PR vs `muse/web-upgrade`, OPEN, no merge. Ingest is programmatic from `koc2-vpw2-moveside/side-by-side.json` (script in the lane workdir `~/workspace/bannon-allmoves/ingest.py` — it reads lane workdirs that aren't in git, so the script itself is not committed).
+- What landed (50 files, all new, 0 deletions): `assets/moves/vpw2-koc2/move_library.json` — 1,515 distinct moves (560 VPW2 + 955 KoC2) from 8,482 per-wrestler instances across the 47 shared wrestlers; `source_clip_map.json` (source-game clip links); `move_clip_map_additions.json` (5 entries to merge into the runtime map — playable now); `crossref.json` (per-wrestler shared/family/only); `koc2/<slug>.json` (44 per-wrestler KoC2 movesets, variant 0, 285 slots with move IDs + slot numbers + 2K rows); `README.md` + `gaps.md`.
+- Naming (Mars's words, this batch only): collisions by source game, prefixed — "VPW2 Elbow" / "KoC2 Elbow", numbered only if still needed (0 needed). 344 prefixed (320 cross-game + 24 vs existing Bannon/2K/XIX names), collisions recount 0. Equivalence ignores spacing/punctuation (the two translations differ: "Bodyslam" vs "Body Slam"). The earlier parenthetical scheme ("Chokeslam 1 (No Mercy)") is NOT rewritten — Mars rules on unifying later (noted in the PR body).
+- Clips: ALL 560 VPW2 moves linked to their real VPW2 animation (W2 ROM-verified decode + PR #128 clip data, joined by file ID; all 560 primary clips + all 351 receiver clips verified to exist as NPY files in western-heart). Irish Whip Grapple moves are labeled "X attempt" in the decode — recorded in `decode_label`. KoC2: 0/955 linked — MVS motion has no public format doc (data exists, 16,660 files); every KoC2 entry carries the gap + route (disassemble the ELF MotionBase loader or known-plaintext; file 01999's move-group table is the link). 5 VPW2 moves play in Bannon NOW via same-named exact AKI clips (Ankle Lock, Frog Splash, Piledriver, Spear, Spinebuster).
+- 2K rows: every entry carries `bannon_2k_row` + `bannon_2k_kind` (heuristic v1 from category names; raw source categories kept alongside). Shared-move links: 297 entries (101 exact pairs + 47 family pairs), with the side-by-side alias table applied (KoC2 "German" = German Suplex; Stepover Toehold = STF).
+- NOT duplicated: PR #128's 98 per-wrestler VPW2 files (this batch's VPW2 side is library + clip links only). Follow-ups in `gaps.md`: KoC2 MVS decode, VPW2 finishers (params f37–f40), the 3 Pancrase guys' KoC2 movesets (don't exist — roster cut), 193 unnamed VPW2 moves, KoC2 variant movesets (24 of 44 differ), the other 108 KoC2 wrestlers (same rosterdb source, no new RE).
+## Sweep: upgrade-program leftovers — coordinator notes, capture scripts, evidence — PR #200 (2026-11-21, NO MERGE)
+
+- Disk-clear follow-up lane (Mars's ~20:53 go-ahead covered the execution-risk flag stops): the 8 upgrade lanes' leftover workdir files (834 files, 473.6 MB) + 9 new READMEs, landed as branch `muse/sweep-upgrade-lanes` (9 batch commits, head e1785f82 at PR creation; this entry is the 10th commit) + PR #200 (https://github.com/mhvnsnt/Bannon/pull/200) vs `muse/web-upgrade`, OPEN, mergeable, no merge. 843 files, +129,367/−0, 0 deletions. Contents: program coordinator notes + capture scripts (`tools/harness/`), the variants/retarget/game-feel/exertion/ropefix/theory-model evidence frames + sheets (`docs/evidence/*_2026-11-20/`), easy-moves frames v1+v2 + renders, with a README index at `docs/upgrade-program/README.md`. Gitleaks clean (0 findings on the 94 text files). Verified: all 843 blob SHAs match the pushed tree exactly (843/843). Source files deleted from the workdirs after verification (verify-then-delete).
