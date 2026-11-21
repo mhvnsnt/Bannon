@@ -194,5 +194,6 @@ wrestlers' known looks. Verdicts:
   `src/data/model_sources.json`, and `tools/models/gen_model_wiring.py`.
   The GLBs were staged with `git add --sparse` (assets/models/2k26/ is
   outside this clone's sparse-checkout definition).
-- Blob SHAs verified live via the API.
-- PR: [created after this commit — number filled in by follow-up commit].
+- Blob SHAs verified live via the API: 47/47 match, 0 mismatch.
+- PR: [#251](https://github.com/mhvnsnt/Bannon/pull/251) (open, mergeable,
+  `muse/wave3d-followup` @ `71f11b21` vs `muse/web-upgrade`).
