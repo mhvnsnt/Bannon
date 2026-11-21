@@ -13,6 +13,7 @@ import {
     ATTIRE_SLOTS,
     attireLayersUsed,
     attirePartItems,
+    formatCount,
     LAYER_MAX_ATTIRE,
     prettyItemName,
     type AttireSlotId,
@@ -81,7 +82,7 @@ export function AttireScreen({
                             <Shirt className="w-14 h-14 text-white/80" strokeWidth={1.25} />
                             <div className="text-center">
                                 <div className="text-xs font-bold uppercase tracking-wider text-white">
-                                    {items.length} part{items.length === 1 ? '' : 's'} · {layers}/{LAYER_MAX_ATTIRE} layers
+                                    {items.length} part{items.length === 1 ? '' : 's'} · {formatCount(layers, LAYER_MAX_ATTIRE)} layers
                                 </div>
                                 <div className="mt-2 space-y-0.5">
                                     {items.length === 0 && (
@@ -165,7 +166,7 @@ export function AttireScreen({
                     ) : (
                         <>
                             has {activeItems.length} part{activeItems.length === 1 ? '' : 's'} on{' '}
-                            {activeLayers}/{LAYER_MAX_ATTIRE} layers — pick it to edit the upper
+                            {formatCount(activeLayers, LAYER_MAX_ATTIRE)} layers — pick it to edit the upper
                             body, lower body, headwear, footwear, and accessories.
                         </>
                     )}
