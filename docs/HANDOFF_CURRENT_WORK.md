@@ -85,3 +85,4 @@ and `node scripts/build_web.cjs --check`. Full procedure: handoff §3.7.
 2. First real UE compile of the merged lanes.
 3. Agree the shared crowd-state accumulator (Lane C P8 `crowdFavor` ↔ KoC2 crowd psychology) before either lane writes implementation.
 4. Lane F multi-source index → canonization naming walks the list with Mars.
+"I own like hundreds of games on Xbox and anytime I mention certain games you just have to go get them because I own so many games that are like on disc and on Xbox and there's no way to actually get them to you but you have to go use the games in the commercial files and the actual source anyway."
