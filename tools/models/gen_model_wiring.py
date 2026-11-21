@@ -70,7 +70,13 @@ CHANGED_CANON = ['CAIN_ELIAS', 'EDWIN_KENNEDY', 'JAGER', 'MASTER_SENSEI',
                  'STICK_UP']
 NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
              'SCOTT_HALL', 'BOOGEYMAN', 'RICOCHET',
-             'GRAVE']  # wave 2 (2026-11-21) + JBOY Grave (2026-11-21):
+             'GRAVE',  # wave 2 (2026-11-21) + JBOY Grave (2026-11-21)
+             # JOEMASHUPS batch (PR #198 fix, 2026-11-21): the 9 canon
+             # characters from the render-fix batch. The integration
+             # branch merged #198 as it stood, so it carried the same
+             # gap — no CHAR_MODEL_DEFAULTS rows for any of the 19.
+             'AUSTIN_THEORY', 'BIG_E', 'CM_PUNK', 'EDGE', 'FINN_BALOR',
+             'JOHN_CENA', 'LOGAN_PAUL', 'RANDY_ORTON', 'TEST']
              # canon characters whose default is an imported model —
              # CHAR_MODEL_DEFAULTS is the engine's only default path,
              # so canon characters need explicit rows here or their
@@ -446,6 +452,20 @@ def apply_brick(text, data, log):
         h = text.find('</html>', e)
         if h != -1 and text[e:h].strip() == '':
             e = h
+        else:
+            # Mid-file brick (e.g. followed by the FRONTEND brick): swallow
+            # the newlines right after </script>, then keep exactly one
+            # blank line before the next brick — matching the original
+            # spacing, so a re-run with unchanged JSON is a byte-level
+            # no-op. brick_js ends with exactly one \n; the extra \n
+            # below is the blank line. (Fixed 2026-11-21, PR #198 fix
+            # lane: the wave-2 version accumulated one blank line per
+            # run on mid-file bricks.)
+            while e < len(text) and text[e] == '\n':
+                e += 1
+            text = text[:s] + brick_js(data) + '\n' + text[e:]
+            log.append('brick: replaced BANNON_MODEL_SOURCES brick with current JSON')
+            return text
         text = text[:s] + brick_js(data) + text[e:]
         log.append('brick: replaced BANNON_MODEL_SOURCES brick with current JSON')
         return text
