@@ -2,43 +2,52 @@
 #include "BannonGrappleSceneComponent.h"
 
 // =========================================================================
-// CONFIRM AT FIRST COMPILE — the ContextualAnimation plugin API.
-// The names below are the documented 5.3–5.8 API (vorixo.github.io/
-// devtricks/contextual-anim/ + the UE forum thread 2852332, both
-// SEARCH-VERIFIED 2026-11-19). They must be checked against the UE 5.8
-// plugin headers at first compile:
-//   Engine/Plugins/Animation/ContextualAnimation/Source/ContextualAnimation/Public/
-// If a name differs, fix ONLY this section (the two calls in
-// StartSceneInternal / EarlyOutInternal). Nothing else in this file
-// touches the plugin.
+// THE ContextualAnimation PLUGIN API — VERIFIED against the UE 5.8.2 release
+// headers (2026-11-21; scripts/verify_ue_api.sh + scripts/verify_ue_includes.cjs,
+// sparse checkout of mhvnsnt/unrealengine). The plugin lives at
+//   Engine/Plugins/Experimental/Animation/ContextualAnimation/   (EXPERIMENTAL)
+// The first version of this section was "search-verified" from blog posts
+// about an older engine: it included ContextualAnimManager.h and called
+// UContextualAnimManager::Get / TryStartContextualAnimScene, none of which
+// exist in 5.8.2, and filled FContextualAnimSceneBindings by hand, whose
+// storage is private. It could never have compiled. Web search is not
+// verification — the headers are.
+// Nothing else in this file touches the plugin.
 // =========================================================================
-#include "ContextualAnimManager.h"
 #include "ContextualAnimSceneActorComponent.h"
 #include "ContextualAnimSceneAsset.h"
+#include "ContextualAnimTypes.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogBannonGrappleScene, Log, All);
 
 namespace
 {
 	// --- The two engine calls, isolated. ---
-	bool StartSceneInternal(UWorld* World, UContextualAnimSceneAsset* SceneAsset,
+	// 5.8.2 has no scene manager. Bindings come from the static factory (role name -> actor context),
+	// and the scene starts through a UContextualAnimSceneActorComponent whose OWNER IS IN the bindings.
+	bool StartSceneInternal(UContextualAnimSceneActorComponent* StartingComponent, UContextualAnimSceneAsset* SceneAsset,
 		FName PrimaryRole, AActor* PrimaryActor, FName SecondaryRole, AActor* SecondaryActor)
 	{
-		UContextualAnimManager* Manager = UContextualAnimManager::Get(World);
-		if (!Manager)
+		if (!StartingComponent || !SceneAsset || !PrimaryActor || !SecondaryActor)
 		{
 			return false;
 		}
+		const AActor* Owner = StartingComponent->GetOwner();
+		if (Owner != PrimaryActor && Owner != SecondaryActor)
+		{
+			UE_LOG(LogBannonGrappleScene, Warning,
+				TEXT("StartSceneInternal: the starting component's owner must be one of the two bound actors."));
+			return false;
+		}
+		TMap<FName, FContextualAnimSceneBindingContext> Params;
+		Params.Add(PrimaryRole, FContextualAnimSceneBindingContext(PrimaryActor));
+		Params.Add(SecondaryRole, FContextualAnimSceneBindingContext(SecondaryActor));
 		FContextualAnimSceneBindings Bindings;
-		FContextualAnimSceneBinding Primary;
-		Primary.Role = PrimaryRole;
-		Primary.Actor = PrimaryActor;
-		Bindings.Bindings.Add(Primary);
-		FContextualAnimSceneBinding Secondary;
-		Secondary.Role = SecondaryRole;
-		Secondary.Actor = SecondaryActor;
-		Bindings.Bindings.Add(Secondary);
-		return Manager->TryStartContextualAnimScene(SceneAsset, Bindings);
+		if (!FContextualAnimSceneBindings::TryCreateBindings(*SceneAsset, /*SectionIdx=*/0, Params, Bindings))
+		{
+			return false;   // the scene's selection criteria rejected this pair (range / facing / tags)
+		}
+		return StartingComponent->StartContextualAnimScene(Bindings);
 	}
 
 	void EarlyOutInternal(UContextualAnimSceneActorComponent* SceneActorComponent)
@@ -112,7 +121,7 @@ bool UBannonGrappleSceneComponent::StartGrappleWithScene(AActor* Attacker, AActo
 		return false;
 	}
 	// Primary = Victim, Secondary = Attacker (the CAS convention).
-	if (!StartSceneInternal(GetWorld(), SceneAsset, PrimaryRoleName, Victim, SecondaryRoleName, Attacker))
+	if (!StartSceneInternal(SceneActorComponent, SceneAsset, PrimaryRoleName, Victim, SecondaryRoleName, Attacker))
 	{
 		UE_LOG(LogBannonGrappleScene, Warning,
 			TEXT("StartGrappleWithScene: the scene for move %s did not start (selection criteria? out of range?)."),
