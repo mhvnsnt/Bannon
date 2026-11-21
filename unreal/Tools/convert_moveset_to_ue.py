@@ -5,7 +5,7 @@ tables, + CAW catalogs) into Unreal DataTable JSON files.
 What it reads (all plain-language sources, no game binaries):
   * assets/moves/bannon_move_library.json — the 175-move catalogue (lives on
     branch wwe2k-wireup today; the coordinator merges it to main).
-  * src/data/moveset2k.ts — the 2K slot list (108 slots), the 19 paybacks,
+  * src/data/moveset2k.ts — the 2K slot list (109 slots), the 19 paybacks,
     the 30-combo system and the default moveset (same branch).
   * An AKI-family moves-enriched.json — the No Mercy lane's move-table format
     (moves.json + move-damage.json joined). VPW2 arrives in this same shape
@@ -20,7 +20,7 @@ What it writes (Unreal DataTable JSON: {"RowName": {row fields...}}, imported
 in the editor with the DataTable "Import JSON" action, or loaded at runtime by
 UBannonMovesetDataLibrary):
   * DT_BannonMoves_2K.json          — the 175-move 2K library
-  * DT_BannonMovesetSlots_2K.json   — the 108 moveset slots + their filters
+  * DT_BannonMovesetSlots_2K.json   — the 109 moveset slots + their filters
   * DT_BannonPaybacks_2K.json       — the 19 paybacks
   * DefaultMoveset_2K.json          — the default filled moveset (plain JSON)
   * DT_BannonMoves_AKI.json         — AKI-family moves, same row shape
@@ -305,7 +305,11 @@ def convert_2k_library(library_path):
 
 SLOT_RE = re.compile(
     r"\{ id: '([a-z0-9_]+)', category: '([a-z_]+)', subpanel: '([^']+)', "
-    r"label: '([^']+)', plain: '([^']*)', filter: \{([^}]*)\} \}")
+    r"label: (?:'([^']+)'|\"([^\"]+)\"), plain: '([^']*)', filter: \{([^}]*)\} \}")
+# NOTE: the label alternation accepts single- OR double-quoted labels.
+# carry_firemans uses double quotes ("Carry — Fireman's Carry") because
+# the label itself contains an apostrophe; the old single-quote-only
+# pattern silently skipped that slot (108 parsed of 109).
 PAYBACK_RE = re.compile(
     r"\{ id: '([a-z_]+)', name: '([^']+)', plain: '([^']*)', dqRisk: (true|false), "
     r"effect: EPaybackEffect\.(\w+), trigger: '([^']*)' \}")
@@ -350,7 +354,8 @@ def parse_moveset_ts(ts_path):
     src = Path(ts_path).read_text(encoding='utf-8')
     slots = []
     for m in SLOT_RE.finditer(src):
-        slot_id, category, subpanel, label, plain, filt = m.groups()
+        slot_id, category, subpanel, label_sq, label_dq, plain, filt = m.groups()
+        label = label_sq if label_sq is not None else label_dq
         row = {'SlotId': slot_id, 'Category': CATEGORY_LABELS.get(category, category),
                'Subpanel': subpanel, 'Label': label, 'Plain': plain}
         row.update(parse_filter(filt))
@@ -946,7 +951,7 @@ def main():
     # position rows are real slots — Irish Whip etc. — so they are ported too;
     # the "175" in the e6bbc72 commit message counts moves only).
     assert len(moves) == 181, f"expected 181 2K rows (175 moves + 6 positions), got {len(moves)}"
-    assert len(slots) == 108, f"expected 108 slots, got {len(slots)}"
+    assert len(slots) == 109, f"expected 109 slots, got {len(slots)}"
     assert len(paybacks) == 19, f"expected 19 paybacks, got {len(paybacks)}"
     print('\n'.join(report))
     print('OK — all expected counts match.')
