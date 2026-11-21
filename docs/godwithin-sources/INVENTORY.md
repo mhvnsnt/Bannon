@@ -268,3 +268,15 @@ build was attempted.
   them goes into a repo, per the standing rules.
 - No repo pushes were made from this lane (the sweep handles it).
 - No paid purchases were made.
+
+---
+
+## Addendum — 2026-11-20 ~22:00 (God Within Stream 3: per-person stories + Bethesda saves)
+
+| Item | Value |
+|---|---|
+| File | `sources/bethesda/uesp/Skyrim_Mod_Save_File_Format.wayback.html` (54,180 B) + `Skyrim_Mod_Save_File_Format.txt` (10,711 B) |
+| Source | UESP `Skyrim_Mod:Save_File_Format` via Wayback (2024 snapshot) — UESP blocks direct curl, same as the other UESP pages |
+| What it documents | The `.ess` save file: magic `TESV_SAVEGAME`, header (version, saveNumber, playerName, playerLevel, playerLocation, gameDate, playerRaceEditorId, playerSex, XP, filetime, screenshot size), screenshot data, plugin info, file location table, global data tables (incl. type 107 Quest Static Data), change forms (incl. QUST change form), formID array, visited worldspaces |
+| Used for | `Bannon` docs/GOD_WITHIN_SAVE_FORMAT.md — the worked reference for the God Within v2 save format |
+| Evidence | FETCH-VERIFIED |
