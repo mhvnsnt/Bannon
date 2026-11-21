@@ -1,5 +1,5 @@
 #include "GodModeHUD.h"
-#include "Misc/EnvironmentVariables.h"
+#include "HAL/PlatformMisc.h"   // FPlatformMisc::GetEnvironmentVariable (verified UE 5.8.2; Misc/EnvironmentVariables.h never existed)
 #include "Engine/Canvas.h"
 #include "Engine/Font.h"
 #include "Async/Async.h"

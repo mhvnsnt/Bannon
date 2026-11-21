@@ -1,0 +1,13 @@
+PASS  V1 skins/joints  skins=1 joints_out=50 joints_twin=50
+PASS  V2 joint names verbatim  
+PASS  V3 joint TRS verbatim  
+PASS  V4 IBM finite/sane/re-expressed-for-S3  finite=True det_range=[1,1] max_diff_vs_expected=5.69e-08 shape=(50, 4, 4)
+PASS  V5 joints/weights valid  max_joint=48 wsum=[255,255]
+PASS  V6 counts agree  joints=992141 weights=992141 pos=992141
+PASS  V7 mesh untouched (bounds/count)  pos=992141 vs unrigged=992141 bounds_diff=0
+PASS  V8 skin/scene/children/no-anim  mesh_node_skin=0 scene_root=[51] children_ok=True has_anim=False
+WARN  V9 zero-weight joints  1/50 joints influence no vertex: ['RightHandThumb3']
+PASS  V10 skeleton aligns with mesh  weighted joints inside bbox=49/49 skipped zero-weight=['RightHandThumb3'] hips_y=1.103 mesh_y=[0.000,1.819]
+PASS  V11 joints near their weighted verts  median=76 mm max=319 mm twin_max=319 mm worst=[('RightHandThumb2', 319), ('LeftShoulder', 308), ('LeftLeg', 248)] n=49
+
+RESULT: ALL PASS  (1 warnings)

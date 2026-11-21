@@ -228,7 +228,7 @@ async function playMatch(page, seconds, log){
   fs.mkdirSync(outDir, { recursive: true });
 
   const srv = await serve(port);
-  const chromiumPath = process.env.BANNON_CHROMIUM || (fs.existsSync('/opt/pw-browsers/chromium-1194/chrome-linux/chrome') ? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' : undefined);
+  const chromiumPath = process.env.BANNON_CHROMIUM || (fs.existsSync('/home/hatch/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome') ? '/home/hatch/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome' : undefined);
   const browser = await chromium.launch({
     ...(chromiumPath ? { executablePath: chromiumPath } : {}),
     args: ['--use-gl=swiftshader', '--no-sandbox', '--no-proxy-server', '--proxy-bypass-list=<-loopback>',

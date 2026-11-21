@@ -21,7 +21,14 @@ public class BannonCore : ModuleRules
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[] {
-			"ControlRig", "RigVM", "AnimGraphRuntime", "PhysicsControl"
+			"ControlRig", "RigVM", "AnimGraphRuntime", "PhysicsControl",
+			// Lane A: the grapple presentation layer (UBannonGrappleSceneComponent)
+			// drives two-actor scenes through ContextualAnimation; MotionWarping
+			// is what aligns the actors (ContextualAnimation requires it).
+			// GameplayAbilities is enabled in the .uproject but has NO module
+			// dependency here yet — no code references GAS types; the delegates
+			// in BannonCombatTiming.h are the seam (see docs/UE_INPUT_MAPPING_2K.md).
+			"ContextualAnimation", "MotionWarping"
 		});
 
 		// THE BRIDGE: the engine-agnostic laws live in the repo's native/ core (one source of truth

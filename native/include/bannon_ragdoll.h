@@ -3,8 +3,28 @@
 // animation target while physics impulses fight back on impact. This is the wrestler-feel core:
 // upright/controlled when unopposed, gives on hits, recovers. Fixed-step Verlet (no variable-dt jitter).
 #include "bannon_core.h"
+#include <cmath>
+#include <algorithm>
 
 namespace bannon {
+
+// ── IMPACT-DRIVEN RAGDOLL BLEND (gap-plan P4) ────────────────────────────────────────────────────
+// Neckbreaker principle: "no two impacts are the same" — the kinetic weight of a hit decides how
+// far the body gives. The motor blend is no longer a flat constant: a light tap barely loosens
+// the limb, a finisher-level impact drops it near-limp. The curve is pinned so a reference hit
+// (damage 6, the value the rig tests use) lands on the OLD constant 0.35 — existing behaviour
+// at the reference point is unchanged, only the extremes now differ.
+//   motor blend: 1 = fully motored to animation, 0 = fully limp (native convention).
+//   ragdoll weight: 0 = animation, 1 = full ragdoll (UE ImpactBlend convention — the inverse).
+inline float motorBlendAfterImpact(float damage) {
+    float d = damage < 0.0f ? 0.0f : damage;
+    float blend = 1.0f / (1.0f + std::pow(d / 4.0f, 1.5f));
+    return std::max(0.05f, std::min(1.0f, blend));
+}
+
+inline float ragdollWeightAfterImpact(float damage) {
+    return 1.0f - motorBlendAfterImpact(damage);
+}
 
 struct RigidBody {
     Vec3 pos, prevPos, vel, force;

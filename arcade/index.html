@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bannon Arcade — Play the games Bannon is built from</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #0b0b10; color: #f2f2f5;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  header { padding: 28px 18px 8px; text-align: center; }
+  header h1 {
+    margin: 0; font-size: 30px; letter-spacing: .14em; font-weight: 800;
+    background: linear-gradient(90deg, #ff3b30, #ff9500, #ffd60a);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  header p { margin: 8px 0 0; color: #a1a1aa; font-size: 15px; line-height: 1.45; }
+  .grid {
+    display: grid; grid-template-columns: 1fr; gap: 14px;
+    padding: 18px; max-width: 860px; margin: 0 auto;
+  }
+  @media (min-width: 560px) { .grid { grid-template-columns: 1fr 1fr; } }
+  .card {
+    display: block; text-decoration: none; color: inherit; background: #17171f;
+    border: 1px solid #26262e; border-radius: 16px; overflow: hidden;
+  }
+  .card.playable:active { background: #1e1e28; }
+  .thumb {
+    height: 150px; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #23232e, #17171f); overflow: hidden;
+  }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .thumb .initials { font-size: 44px; font-weight: 800; color: #52525b; letter-spacing: .06em; }
+  .body { padding: 14px 16px 16px; }
+  .body h2 { margin: 0 0 4px; font-size: 19px; }
+  .sub { margin: 0 0 8px; color: #a1a1aa; font-size: 13px; }
+  .blurb { margin: 0 0 12px; color: #d4d4d8; font-size: 14px; line-height: 1.5; }
+  .badge {
+    display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .04em;
+    padding: 5px 10px; border-radius: 999px;
+  }
+  .badge.play { background: #14532d; color: #86efac; }
+  .badge.soon { background: #27272a; color: #a1a1aa; }
+  .badge.desktop { background: #3b2f0b; color: #fcd34d; }
+  .howto {
+    max-width: 860px; margin: 4px auto 0; padding: 6px 18px 30px;
+    color: #a1a1aa; font-size: 14px; line-height: 1.6;
+  }
+  .howto h3 { color: #e4e4e7; font-size: 15px; margin: 14px 0 6px; }
+  .howto ul { margin: 0; padding-left: 20px; }
+  .howto li { margin-bottom: 6px; }
+  footer { text-align: center; color: #52525b; font-size: 12px; padding: 0 18px 28px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>BANNON ARCADE</h1>
+  <p>The wrestling games Bannon is built from — play the originals, on your phone.</p>
+</header>
+
+<div class="grid" id="grid"></div>
+
+<div class="howto">
+  <h3>How to play</h3>
+  <ul>
+    <li>Tap a green <b>Play now</b> game. The first load downloads the game file (about 26 MB), then it starts. Give it a few seconds.</li>
+    <li><b>Turn your phone sideways</b> — the on-screen controller is built for landscape. Touch controls appear automatically.</li>
+    <li>Your saves stay in this browser on this phone. Same browser, same phone, your progress is there.</li>
+    <li>VPW2 is in Japanese — menus take a little guessing the first time, but the wrestling needs no translation. An English-menu version is on the list.</li>
+  </ul>
+  <h3>What's not here yet</h3>
+  <ul>
+    <li>PS2 (King of Colosseum 2) and GameCube (WrestleMania XIX) games can't run in a phone browser at playable speed. Those are desktop for now — guides are coming, and server-side play is a later phase.</li>
+    <li>No game files live in the Bannon repo. The arcade streams them from Mars's own server, and you can always load your own file from your phone instead.</li>
+  </ul>
+</div>
+
+<footer>Bannon Arcade &middot; a tribute to the games that built Bannon &middot; EmulatorJS (Libretro cores)</footer>
+
+<script>
+fetch('games.json')
+  .then(function (r) { return r.json(); })
+  .then(function (data) {
+    var grid = document.getElementById('grid');
+    data.games.forEach(function (g) {
+      var a = document.createElement('a');
+      a.className = 'card' + (g.status === 'playable' ? ' playable' : '');
+      a.href = g.status === 'playable' ? ('play.html?game=' + encodeURIComponent(g.id)) : 'javascript:void(0)';
+
+      var badge = g.status === 'playable' ? '<span class="badge play">▶ PLAY NOW</span>'
+        : g.status === 'desktop' ? '<span class="badge desktop">DESKTOP FOR NOW</span>'
+        : '<span class="badge soon">COMING SOON</span>';
+
+      var thumb = g.cover
+        ? '<img src="' + g.cover + '" alt="">'
+        : '<span class="initials">' + g.title.split(' ').map(function (w) { return w[0]; }).slice(0, 3).join('') + '</span>';
+
+      a.innerHTML =
+        '<div class="thumb">' + thumb + '</div>' +
+        '<div class="body"><h2>' + g.title + '</h2>' +
+        '<p class="sub">' + g.subtitle + '</p>' +
+        '<p class="blurb">' + g.blurb + '</p>' + badge + '</div>';
+      grid.appendChild(a);
+    });
+  })
+  .catch(function () {
+    document.getElementById('grid').innerHTML =
+      '<p style="color:#f87171">Could not load the game list. Check your connection and reload.</p>';
+  });
+</script>
+</body>
+</html>

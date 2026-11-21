@@ -16,7 +16,7 @@ on:
 jobs:
   build:
     if: github.event.pull_request.merged == true || github.event_name == 'push'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.BANNON_RUNNER || 'ubuntu-latest' }}
     defaults:
       run:
         working-directory: godmode

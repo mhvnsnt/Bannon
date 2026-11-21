@@ -88,7 +88,7 @@ inline float ironManFallReset(WrestlerState& loser, int fallsLostSoFar) {
 
 // ── CROWD KINETIC REACTION ───────────────────────────────────────────────────────────────────────
 // The crowd listens to solver telemetry, not scripted beats: pops scale on real impact velocity.
-enum CrowdEvent { CE_WEAPON_IMPACT, CE_HIGH_ARC_THROW, CE_BOTCH_OR_STALL, CE_DYNAMIC_PIN, CE_NONE };
+enum CrowdEvent { CE_WEAPON_IMPACT, CE_HIGH_ARC_THROW, CE_BOTCH_OR_STALL, CE_DYNAMIC_PIN, CE_SPOT_COMPLETED, CE_NONE };
 // Returns pop intensity −10..10 (negative = boos/heat).
 inline int crowdReaction(CrowdEvent e, float impactVel) {
     float v = impactVel > MAX_BODY_VEL ? MAX_BODY_VEL : impactVel;
@@ -97,6 +97,7 @@ inline int crowdReaction(CrowdEvent e, float impactVel) {
         case CE_HIGH_ARC_THROW: return v > 3.5f ? 10 : (v > 2.5f ? 6 : 2);
         case CE_BOTCH_OR_STALL: return -6;
         case CE_DYNAMIC_PIN:    return 5;
+        case CE_SPOT_COMPLETED: return 8;   // a called spot landing is a moment, not a velocity event
         default: return 0;
     }
 }

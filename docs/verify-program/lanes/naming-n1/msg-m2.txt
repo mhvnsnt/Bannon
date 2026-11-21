@@ -1,0 +1,16 @@
+N1: 2K DataTable display names — "(2K)" parentheticals on 37 colliding rows
+
+Mars's rule (2026-11-19): pulled moves keep their original names; when
+the same name exists in 2+ source games, the display name gains the
+source in parentheses. The DataTable has no move_name field: MoveID is
+the untouched identity (byte-identical), DisplayName is already the
+display field, so the parenthetical goes there on the 37 rows whose
+names also appear in No Mercy, VPW2, and/or Tekken. Label is "2K":
+every row's SourceGame is TwoKLibrary and no specific 2K title is
+recorded in the file. The 6 Position rows do not collide and stay bare.
+
+Cross-source index: assets/moves/move_name_index.json on
+muse/m1-vpw2-movesets (PR #128).
+
+Verified: JSON parses; diff is only the 37 DisplayName lines; all
+other fields on all rows byte-identical; collision recount = 0.

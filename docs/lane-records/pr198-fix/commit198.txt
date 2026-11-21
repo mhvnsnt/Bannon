@@ -1,0 +1,34 @@
+PR #198 fix: wire the 19 JOEMASHUPS models as in-ring defaults
+
+The render-fix batch's 19 models had NO CHAR_MODEL_DEFAULTS rows, so the
+engine's in-ring default lookup (charModelFor: CHAR_MODEL ->
+CHAR_MODEL_DEFAULTS -> procedural) returned null for them and they stayed
+picker-only while procedural stayed the default. Root cause: the old
+gen_model_wiring.py SKIPPED section updates when the generated marker was
+present, so only the BANNON_MODEL_SOURCES brick refreshed.
+
+This commit re-runs the FIXED (refreshing) generator from PR #215 with the
+NEW_CANON treatment for all 19 characters, on this branch's own
+model_sources.json (53 chars, unchanged):
+
+  * CHAR_MODEL_DEFAULTS: 24 -> 43 rows (+19, zero lost)
+  * MODEL_LIBRARY: 76 -> 106 rows (+30 2k26 models, zero lost;
+    the 31st GLB is Cena's towel prop, not a model entry)
+  * CHAR_ALT_MODELS: 23 -> 30 rows (+7 multi-attire chars)
+  * BANNON_MODEL_SOURCES brick: byte-identical (same JSON)
+  * Everything outside the generated sections: byte-identical
+  * Engine default lookup now resolves to the JSON default_model GLB
+    for all 19, in both HTML files; all three blocks parse as JS;
+    the generator is idempotent (second run byte-identical).
+
+Also ships the fixed generator itself (tools/models/gen_model_wiring.py):
+the wave-2 refreshing version, with NEW_CANON carrying the 9 JOEMASHUPS
+canon characters (the 9 candidates + PAC get rows automatically), plus a
+fix for the mid-file brick blank-line accumulation the wave-2 version
+had (one blank line per re-run when the brick is followed by the
+FRONTEND brick).
+
+MERGE NOTE: wave 2's SCOTT_HALL / BOOGEYMAN / RICOCHET are NOT in this
+branch's NEW_CANON (they don't exist in this branch's model_sources.json
+— they live on PR #215). When #198 and #215 merge, NEW_CANON must be
+the UNION of both lists, then re-run the generator.

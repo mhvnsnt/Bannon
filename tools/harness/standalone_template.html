@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>2K26 SCALE — proof harness</title>
+<style>
+  html,body{margin:0;padding:0;background:#0a0a10;overflow:hidden;font-family:Arial,sans-serif;}
+  #c{position:fixed;inset:0;}
+  #legend{position:fixed;left:14px;bottom:12px;color:#fff;background:rgba(0,0,0,.68);
+    padding:10px 14px;border-radius:8px;font-size:14px;line-height:1.55;z-index:5;max-width:520px;}
+  #legend b{color:#ffd24a;} #legend .ok{color:#7cfc00;} #legend .bad{color:#ff5a3a;}
+  #legend h1{font-size:15px;margin:0 0 4px;color:#ffd24a;letter-spacing:1px;}
+  #mode{position:fixed;right:14px;top:12px;color:#fff;background:rgba(0,0,0,.62);
+    padding:8px 12px;border-radius:8px;font-size:13px;z-index:5;text-align:right;}
+</style></head><body>
+<div id="c"></div>
+<div id="legend"><h1>2K26 SCALE — PROOF</h1><div id="legendBody">loading…</div></div>
+<div id="mode"></div>
+<script src="lib/three.min.js"></script>
+<script src="lib/GLTFLoader.js"></script>
+<!--BRICK-->
+<script>
+(function(){
+'use strict';
+var qs = new URLSearchParams(location.search);
+var MODE = qs.get('mode') || 'after';            // before | after
+var SHOT = qs.get('shot') || 'trio-side';        // trio-side | trio-ringside | tall-short | crowd-chair | ring-top
+var GLB = 'models/'; // served by capture_scale.cjs -> converted/ dir (or repo assets/models/2k26/)
+var S = window.BANNON_SCALE_2K;
+var RING = S ? S.ring2k : { half: 2.943, matSize: 5.959, matTop: 1.067, postTopAboveMat: 1.398, ropeY: [0.46, 0.91, 1.37] };
+
+var renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.getElementById('c').appendChild(renderer.domElement);
+var scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0a10);
+var camera = new THREE.PerspectiveCamera(50, innerWidth/innerHeight, 0.1, 200);
+var CAMS = {
+  'trio-side':     { pos: [0.0, 1.25, 8.6], look: [0, 0.95, 0] },
+  'trio-ringside': { pos: [6.8, 2.6, 6.8],  look: [0, 0.9, 0] },
+  'tall-short':    { pos: [0.0, 1.25, 8.6], look: [0, 0.95, 0] },
+  'crowd-chair':   { pos: [2.6, 1.5, 4.2],  look: [0, 0.75, 0] },
+  'ring-top':      { pos: [7.5, 8.5, 7.5],  look: [0, 0, 0] }
+};
+var cam = CAMS[SHOT] || CAMS['trio-side'];
+camera.position.set(cam.pos[0], cam.pos[1], cam.pos[2]);
+camera.lookAt(cam.look[0], cam.look[1], cam.look[2]);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x223344, 0.9));
+var key = new THREE.DirectionalLight(0xffffff, 1.6);
+key.position.set(6, 10, 6); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.camera.left = -8; key.shadow.camera.right = 8;
+key.shadow.camera.top = 8; key.shadow.camera.bottom = -8;
+key.shadow.camera.far = 40;
+scene.add(key);
+var fill = new THREE.DirectionalLight(0x88aaff, 0.5); fill.position.set(-6, 4, -6); scene.add(fill);
+
+// ---------- 2K ring, built from the measured constants ----------
+var ring = new THREE.Group(); scene.add(ring);
+var matTopY = 0; // mat surface = y 0 (Bannon convention: fighters stand at y 0)
+var deckMat = new THREE.MeshStandardMaterial({ color: 0x1c1c22, roughness: 0.85 });
+var matMeshMat = new THREE.MeshStandardMaterial({ color: 0x3a3a44, roughness: 0.9 });
+var deck = new THREE.Mesh(new THREE.BoxGeometry(RING.matSize, 0.2, RING.matSize), deckMat);
+deck.position.y = -0.1; deck.receiveShadow = true; ring.add(deck);
+var apron = new THREE.Mesh(new THREE.BoxGeometry(RING.matSize, RING.matTop - 0.2, RING.matSize),
+  new THREE.MeshStandardMaterial({ color: 0x14141a, roughness: 0.9 }));
+apron.position.y = -0.2 - (RING.matTop - 0.2)/2; ring.add(apron);
+var matTop = new THREE.Mesh(new THREE.PlaneGeometry(RING.matSize, RING.matSize), matMeshMat);
+matTop.rotation.x = -Math.PI/2; matTop.position.y = 0.005; matTop.receiveShadow = true; ring.add(matTop);
+var floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 30),
+  new THREE.MeshStandardMaterial({ color: 0x111118, roughness: 0.95 }));
+floor.rotation.x = -Math.PI/2; floor.position.y = -RING.matTop; floor.receiveShadow = true; scene.add(floor);
+var postMat = new THREE.MeshStandardMaterial({ color: 0x888894, roughness: 0.25, metalness: 0.9 });
+var h = RING.half;
+[[h,h],[-h,h],[h,-h],[-h,-h]].forEach(function(p){
+  var post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, RING.postTopAboveMat, 12), postMat);
+  post.position.set(p[0], RING.postTopAboveMat/2, p[1]); post.castShadow = true; ring.add(post);
+  var cap = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), postMat);
+  cap.position.set(p[0], RING.postTopAboveMat, p[1]); ring.add(cap);
+});
+var ropeMat = new THREE.MeshStandardMaterial({ color: 0xd21f2c, roughness: 0.5, emissive: 0x550000 });
+RING.ropeY.forEach(function(ry){
+  [[0, h, 0], [0, -h, 0]].forEach(function(c){
+    var rope = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 2*h, 8), ropeMat);
+    rope.rotation.z = Math.PI/2; rope.position.set(0, ry, c[1]); ring.add(rope);
+  });
+  [[h, 0], [-h, 0]].forEach(function(c){
+    var rope = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 2*h, 8), ropeMat);
+    rope.rotation.x = Math.PI/2; rope.position.set(c[0], ry, 0); ring.add(rope);
+  });
+});
+// height ruler at x = +4.2, z = 0 (0..2.5 m, ticks every 0.5 m) — right side, clear of the legend
+var ruler = new THREE.Group(); ruler.position.set(4.2, 0, 0); scene.add(ruler);
+var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 2.5, 6),
+  new THREE.MeshBasicMaterial({ color: 0xffd24a }));
+pole.position.y = 1.25; ruler.add(pole);
+for (var m = 0; m <= 5; m++){
+  var tick = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.02, 0.02),
+    new THREE.MeshBasicMaterial({ color: 0xffd24a }));
+  tick.position.set(0.15, m*0.5, 0); ruler.add(tick);
+}
+// label sprites for the ruler
+function textSprite(text, scale){
+  var c = document.createElement('canvas'); c.width = 256; c.height = 64;
+  var g = c.getContext('2d'); g.fillStyle = '#ffd24a'; g.font = 'bold 40px Arial';
+  g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(text, 4, 32);
+  var tex = new THREE.CanvasTexture(c);
+  var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  sp.scale.set(scale || 0.9, (scale || 0.9)/4, 1); sp.renderOrder = 10;
+  return sp;
+}
+for (var m2 = 0; m2 <= 5; m2++){
+  var s = textSprite((m2*0.5).toFixed(1) + ' m', 0.7);
+  s.position.set(0.55, m2*0.5, 0); ruler.add(s);
+}
+
+// ---------- figures ----------
+var loader = new THREE.GLTFLoader();
+var check = { mode: MODE, shot: SHOT, figures: [], boneSpanBug: null };
+function loadGlb(url){
+  return new Promise(function(resolve, reject){
+    loader.load(url, function(g){ resolve(g.scene); }, undefined, function(e){ reject(e); });
+  });
+}
+function meshBox(obj){
+  var box = new THREE.Box3(), tmp = new THREE.Box3();
+  obj.updateWorldMatrix(true, true);
+  obj.traverse(function(o){
+    if (o.isMesh && o.geometry){
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      if (o.geometry.boundingBox){ tmp.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); box.union(tmp); }
+    }
+  });
+  return box;
+}
+function headTop(obj){ // M_Head top in world units, else overall top
+  var top = -Infinity;
+  obj.updateWorldMatrix(true, true);
+  var tmp = new THREE.Box3();
+  obj.traverse(function(o){
+    if (o.isMesh && o.name === 'M_Head' && o.geometry){
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      if (o.geometry.boundingBox){ tmp.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); if (tmp.max.y > top) top = tmp.max.y; }
+    }
+  });
+  return top;
+}
+function boneSpan(obj){ // the engine's estimator: bone world-position span x 1.18
+  var box = new THREE.Box3(), wp = new THREE.Vector3(), n = 0;
+  obj.updateWorldMatrix(true, true);
+  obj.traverse(function(o){ if (o.isBone){ o.getWorldPosition(wp); box.expandByPoint(wp); n++; } });
+  if (!n || box.isEmpty()) return null;
+  return { span: box.max.y - box.min.y, est: (box.max.y - box.min.y) * 1.18, minY: box.min.y, maxY: box.max.y, bones: n };
+}
+function nameSprite(text){
+  var c = document.createElement('canvas'); c.width = 1152; c.height = 96;
+  var g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.font = 'bold 40px Arial';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.shadowColor = '#000'; g.shadowBlur = 8;
+  g.fillText(text, 576, 48);
+  var tex = new THREE.CanvasTexture(c);
+  var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  sp.scale.set(3.6, 0.3, 1); sp.renderOrder = 10;
+  return sp;
+}
+var FIGURES = {
+  'trio-side': [
+    { key: 'ROMAN_REIGNS', file: 'characters/roman_reigns/wm41_2025.glb', x: -1.9, label: 'ROMAN REIGNS 6\'3"' },
+    { key: 'ALEXA_BLISS', file: 'characters/alexa_bliss_2019/default_attire.glb', x: 0, label: 'ALEXA BLISS 5\'1"' },
+    { key: 'REFEREE_CHARLES_ROBINSON', file: 'characters/referee_charles_robinson/default_attire.glb', x: 1.9, label: 'REF CHARLES ROBINSON 5\'6"' }
+  ],
+  'trio-ringside': [
+    { key: 'ROMAN_REIGNS', file: 'characters/roman_reigns/wm41_2025.glb', x: -1.9, label: 'ROMAN REIGNS 6\'3"' },
+    { key: 'ALEXA_BLISS', file: 'characters/alexa_bliss_2019/default_attire.glb', x: 0, label: 'ALEXA BLISS 5\'1"' },
+    { key: 'REFEREE_CHARLES_ROBINSON', file: 'characters/referee_charles_robinson/default_attire.glb', x: 1.9, label: 'REF CHARLES ROBINSON 5\'6"' }
+  ],
+  'tall-short': [
+    { key: 'WADE_BARRETT', file: 'characters/wade_barrett_announcer/announcer_attire.glb', x: -1.9, label: 'WADE BARRETT 6\'7"' },
+    { key: 'IYO_SKY', file: 'characters/iyo_sky/default_attire.glb', x: 0, label: 'IYO SKY 5\'1"' },
+    { key: 'REFEREE', file: 'characters/referee_00_2019/base.glb', x: 1.9, label: 'REFEREE (std) 5\'11"' }
+  ],
+  'ring-top': [
+    { key: 'ROMAN_REIGNS', file: 'characters/roman_reigns/wm41_2025.glb', x: -1.9, label: 'ROMAN REIGNS 6\'3"' },
+    { key: 'ALEXA_BLISS', file: 'characters/alexa_bliss_2019/default_attire.glb', x: 0, label: 'ALEXA BLISS 5\'1"' },
+    { key: 'REFEREE_CHARLES_ROBINSON', file: 'characters/referee_charles_robinson/default_attire.glb', x: 1.9, label: 'REF CHARLES ROBINSON 5\'6"' }
+  ]
+};
+async function buildFigures(){
+  var figs = FIGURES[SHOT] || FIGURES['trio-side'];
+  for (var i = 0; i < figs.length; i++){
+    var f = figs[i];
+    var obj = await loadGlb(GLB + f.file);
+    obj.position.set(f.x, 0, 0);
+    obj.rotation.y = 0; // face camera (+Z); 2K26 GLBs face +Z in bind pose
+    // The converted GLBs carry no textures (single white material) — flat colors
+    // by mesh name, harness-only, so skin / hair / gear read apart.
+    var MESH_COLORS = { M_Head: 0xd9a066, M_Body: 0xd9a066, M_Hair: 0x1a1a1a, M_Hair_SC_NoBraids: 0x1a1a1a,
+      M_Shoes: 0x222222, M_Tights: 0x3355aa, M_Bottoms: 0x3355aa, M_Jacket: 0x882222, M_Tops: 0xeeeeee,
+      M_Brassiere: 0x882222, M_Outfit: 0xaa3388, M_EYE: 0x111111, M_Ula_Fala: 0xcc9933 };
+    obj.traverse(function(o){
+      if (o.isMesh && MESH_COLORS[o.name] !== undefined){
+        o.material = o.material.clone();
+        o.material.color.setHex(MESH_COLORS[o.name]);
+      }
+    });
+    scene.add(obj);
+    // measure unscaled, in THREE (this also verifies the bone-span bug claim)
+    var box0 = meshBox(obj);
+    var unscaledH = box0.max.y - box0.min.y;
+    var bs = boneSpan(obj);
+    var billed = S ? S.heightFor(f.key) : 0;
+    var scale = 1;
+    if (MODE === 'after' && billed > 0){
+      // the brick's own math: scale so the visible crown lands on the billed height
+      var crownTop = headTop(obj);
+      var crownH = (crownTop > -Infinity ? crownTop : box0.max.y) - box0.min.y;
+      scale = billed / crownH;
+      obj.scale.setScalar(scale);
+    }
+    obj.updateWorldMatrix(true, true);
+    var box1 = meshBox(obj);
+    var crown1 = headTop(obj);
+    var visH = (crown1 > -Infinity ? crown1 : box1.max.y) - box1.min.y;
+    check.figures.push({ key: f.key, billed: billed, unscaledMeshH: +unscaledH.toFixed(3),
+      boneSpan: bs ? +bs.span.toFixed(3) : null, engineEst: bs ? +bs.est.toFixed(3) : null,
+      scale: +scale.toFixed(4), scaledCrownH: +visH.toFixed(3),
+      errCm: billed ? +((visH - billed) * 100).toFixed(1) : null });
+    if (i === 0) check.boneSpanBug = bs ? { span: +bs.span.toFixed(3), est: +bs.est.toFixed(3), meshH: +unscaledH.toFixed(3), ratio: +(bs.est / unscaledH).toFixed(3) } : null;
+    // name label above the head
+    var sp = nameSprite(f.label + (MODE === 'after' ? ' = ' + billed.toFixed(2) + 'm' : ' (unscaled ' + unscaledH.toFixed(2) + 'm)'));
+    sp.position.set(f.x, box1.max.y + 0.35, 0);
+    scene.add(sp);
+    obj.traverse(function(o){ if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; } });
+  }
+}
+async function buildCrowdShot(){
+  // real 2K26 arena chair + two seated fans built to the crowd brick's exact proportions:
+  // hip at seat+0.42*s, head centre hip+0.72*s, head r 0.11*s -> crown seat+1.25*s
+  var chair = await loadGlb(GLB + 'arena/arena_chair__bakedfile01.glb');
+  chair.position.set(-0.9, -RING.matTop, 0); // on the arena floor, ringside
+  scene.add(chair);
+  var chair2 = chair.clone();
+  chair2.position.set(0.9, -RING.matTop, 0);
+  scene.add(chair2);
+  function seatedFan(s, x){
+    var g = new THREE.Group();
+    var skin = new THREE.MeshStandardMaterial({ color: 0xd9a066, roughness: 0.7 });
+    var shirt = new THREE.MeshStandardMaterial({ color: 0x2266cc, roughness: 0.8 });
+    var pants = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.9 });
+    var hipY = 0.42 * s;
+    var torso = new THREE.Mesh(new THREE.CylinderGeometry(0.16*s, 0.19*s, 0.55*s, 10), shirt);
+    torso.position.y = hipY + 0.28*s; g.add(torso);
+    var neck = new THREE.Mesh(new THREE.CylinderGeometry(0.05*s, 0.05*s, 0.12*s, 8), skin);
+    neck.position.y = hipY + 0.60*s; g.add(neck);
+    var head = new THREE.Mesh(new THREE.SphereGeometry(0.11*s, 10, 8), skin);
+    head.position.y = hipY + 0.72*s; g.add(head);
+    [-0.10, 0.10].forEach(function(dx){
+      var thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.065*s, 0.06*s, 0.42*s, 6), pants);
+      thigh.rotation.x = Math.PI/2; thigh.position.set(dx*s, hipY - 0.02*s, 0.21*s); g.add(thigh);
+      var shin = new THREE.Mesh(new THREE.CylinderGeometry(0.055*s, 0.05*s, 0.42*s, 6), pants);
+      shin.position.set(dx*s, hipY - 0.23*s, 0.42*s); g.add(shin);
+    });
+    g.position.set(x, -RING.matTop, 0);
+    g.traverse(function(o){ if (o.isMesh){ o.castShadow = true; } });
+    scene.add(g);
+    var box = meshBox(g);
+    return { crownAboveFloor: +(box.max.y - (-RING.matTop)).toFixed(3) };
+  }
+  var f1 = seatedFan(1.00, -0.9);   // crowd brick as-shipped (s = 1.00)
+  var f2 = seatedFan(1.08, 0.9);    // with the scale brick's x1.08
+  check.crowd = { chairSeatPanM: 0.45, fan_s100_crown: f1.crownAboveFloor, fan_s108_crown: f2.crownAboveFloor, target: 1.35 };
+  var l1 = nameSprite('FAN x1.00 — crown ' + f1.crownAboveFloor + 'm'); l1.position.set(-0.9, 1.6 - RING.matTop + 0.35, 0); scene.add(l1);
+  var l2 = nameSprite('FAN x1.08 — crown ' + f2.crownAboveFloor + 'm (2K target 1.35m)'); l2.position.set(0.9, 1.6 - RING.matTop + 0.75, 0); scene.add(l2);
+  // hide the ring for this shot (camera is close); keep the floor
+  ring.visible = false; ruler.visible = false;
+  camera.position.set(2.4, 0.5, 3.6); camera.lookAt(0, -0.35, 0);
+}
+function legend(){
+  var el = document.getElementById('legendBody');
+  var modeEl = document.getElementById('mode');
+  modeEl.innerHTML = '<b>MODE: ' + MODE.toUpperCase() + '</b><br>shot: ' + SHOT + '<br>ring: 2K26 5.96m square';
+  var h = '';
+  if (check.boneSpanBug){
+    h += 'Engine bone-span estimate: <b>' + check.boneSpanBug.est + 'm</b> vs true mesh ' +
+      check.boneSpanBug.meshH + 'm (ratio ' + check.boneSpanBug.ratio + ') — ' +
+      (check.boneSpanBug.ratio > 1.2 ? '<span class="bad">engine would render ~22% short</span>' : '<span class="ok">ok</span>') + '<br>';
+  }
+  check.figures.forEach(function(f){
+    h += '<b>' + f.key + '</b>: billed ' + f.billed.toFixed(2) + 'm · unscaled ' + f.unscaledMeshH +
+      'm · scale x' + f.scale + ' · now <b>' + f.scaledCrownH + 'm</b>' +
+      (f.errCm !== null ? ' (' + (Math.abs(f.errCm) <= 1 ? '<span class="ok">±' + f.errCm + 'cm ✓</span>' : '<span class="bad">' + f.errCm + 'cm ✗</span>') + ')' : '') + '<br>';
+  });
+  if (check.crowd){
+    h += 'Seated fan x1.00: <b>' + check.crowd.fan_s100_crown + 'm</b> · x1.08: <b>' + check.crowd.fan_s108_crown +
+      'm</b> (target 1.35m)<br>';
+  }
+  h += 'Ring: posts ±2.94m · ropes 0.46/0.91/1.37m · mat 5.96m sq · deck 1.067m<br>';
+  h += '<span style="color:#999">GLBs carry no textures — flat colors by mesh name, harness-only.</span>';
+  el.innerHTML = h;
+}
+window.__renderOnce = function(){ renderer.render(scene, camera); };
+(async function(){
+  try{
+    if (SHOT === 'crowd-chair') await buildCrowdShot();
+    else await buildFigures();
+    legend();
+    renderer.render(scene, camera);
+    window.__scaleCheck = check;
+    window.__harnessReady = true;
+  }catch(e){
+    document.getElementById('legendBody').textContent = 'HARNESS ERROR: ' + (e && e.message || e);
+    window.__harnessError = String(e && e.message || e);
+    window.__harnessReady = true;
+  }
+})();
+})();
+</script>
+</body></html>

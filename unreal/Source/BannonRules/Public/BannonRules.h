@@ -10,7 +10,7 @@
 namespace BannonRules
 {
 	/** Bumped whenever the set of native headers compiled by this module changes. */
-	static constexpr int32 HeaderSetVersion = 1;
+	static constexpr int32 HeaderSetVersion = 2;
 
 	/** Number of native/include headers this module compiles (one TU each). */
 	BANNONRULES_API int32 GetCompiledHeaderCount();

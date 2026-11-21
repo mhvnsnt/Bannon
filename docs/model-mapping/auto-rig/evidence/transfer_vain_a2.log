@@ -1,0 +1,29 @@
+target verts=1000206 twin verts=1323644
+target bounds min [-0.1144 -0.4637 -0.4912] max [0.1143 0.4638 0.4915]
+twin bounds   min [-1.     -0.9679 -0.3267] max [1.     0.9679 0.3267]
+  map-solve: tree built (1000206 pts), trying span-matching perms...
+  map-solve: tried 0 sign/perm combos
+permutation map failed (no axis permutation gives a uniform scale — the twin is probably NOT the same model.); trying the general PCA+ICP map (twisted twin?)...
+  general map: PCA init p90=6.40 mm scale=0.4822
+  general map: ICP iter 0 rms=3.873 mm
+  general map: ICP iter 1 rms=2.752 mm
+  general map: ICP iter 2 rms=2.020 mm
+  general map: ICP iter 3 rms=1.502 mm
+  general map: ICP iter 4 rms=1.135 mm
+  general map: ICP iter 5 rms=0.883 mm
+  general map: ICP iter 6 rms=0.714 mm
+  general map: ICP iter 7 rms=0.590 mm
+  general map: ICP iter 8 rms=0.433 mm
+  general map: ICP iter 9 rms=0.205 mm
+  general map: ICP iter 10 rms=0.034 mm
+  general map: ICP iter 11 rms=0.031 mm
+  general map: ICP iter 12 rms=0.031 mm
+  general map: verify median=0.03 mm p90=0.04 mm bounds_err=0.03 mm
+affine map S1->S3 [GENERAL PCA+ICP]: scale=0.479133 bounds_err=0.000031 m sample median=0.03 mm p90=0.04 mm
+nearest-surface transfer: median dist 0.03 mm, p90 1.02 mm, max 2.98 mm; verts with poor normal alignment (<0.5): 0/1000206
+transferred weights: row sums min=255 max=255 (expect 255); max joint index=71
+rest skin map M (JxIBM): scale=[1.00733054 1.00733067 1.00733066] trans=[ 0.0161  0.975  -0.0583] offdiag_max=0.000000
+TWISTED TWIN: exact-vs-Kabsch skeleton rotation differs by 12.1 deg — the twin mesh is rotated against its own skeleton. Using the independent hybrid S2S3 fit (Kabsch rotation from 36 joints, scale 0.4756 = s_p/s_m, bbox-center translation)
+skeleton map S2->S3 (root matrix):
+[[-0.0075, 0.0102, 0.4755, 0.0179], [0.0055, 0.4755, -0.0101, -0.4643], [-0.4756, 0.0053, -0.0076, 0.0022], [0.0, 0.0, 0.0, 1.0]]
+WROTE out/vain_a2_rigged.glb (69.5 MB): 75 nodes, 73 joints, 1000206 verts

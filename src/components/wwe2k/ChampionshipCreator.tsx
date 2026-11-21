@@ -36,7 +36,7 @@ export interface Championship {
   logoGroupId: string;
 }
 
-const STORAGE_KEY = 'bannon_championship_v1';
+const STORAGE_KEY = 'bannon_championship_v1'; // gitleaks:allow — localStorage key name, not a credential
 
 const STRAP_MATERIALS = [
   { id: 'leather', label: 'Leather', desc: 'Classic belt leather.' },
