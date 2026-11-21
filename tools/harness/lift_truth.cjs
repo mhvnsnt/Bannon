@@ -115,7 +115,7 @@ const tap = async (page, k, ms) => { await key(page, k, true); await sleep(ms ||
   fs.mkdirSync(OUTD, { recursive:true });
   const port = 9300 + Math.floor(Math.random() * 400);
   const srv = await serve(port);
-  const browser = await chromium.launch({ executablePath: arg('chrome', '/opt/pw-browsers/chromium-1194/chrome-linux/chrome'),
+  const browser = await chromium.launch({ executablePath: arg('chrome', process.env.BANNON_CHROMIUM || (require('fs').existsSync('/opt/pw-browsers/chromium-1194/chrome-linux/chrome') ? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' : undefined)),
     args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox','--no-proxy-server','--proxy-bypass-list=<-loopback>'] });
   // Gate runs don't need pixels: a 480x270 viewport quarters SwiftShader's raster cost and the
   // game runs measurably faster (frames are the bottleneck at ~0.1 fps under load). Visual runs

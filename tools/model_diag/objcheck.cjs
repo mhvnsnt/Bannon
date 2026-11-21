@@ -10,7 +10,7 @@ const { spawn } = require('child_process');
       fs.readFile(fp,(e,d)=>{if(e){res.writeHead(404);res.end('nf');return;}res.writeHead(200,{'content-type':T[p.extname(fp)]||'application/octet-stream'});res.end(d);});}).listen(8079);
   `], { stdio:'ignore' });
   await new Promise(r=>setTimeout(r,700));
-  const browser = await chromium.launch({ executablePath:'/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist','--no-sandbox'] });
+  const browser = await chromium.launch({ executablePath: (process.env.BANNON_CHROMIUM || (require('fs').existsSync('/opt/pw-browsers/chromium-1194/chrome-linux/chrome') ? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' : undefined)), args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist','--no-sandbox'] });
   const page = await browser.newPage(); const perr=[]; page.on('pageerror',e=>perr.push(String(e)));
   await page.goto('http://localhost:8079/test.html', { waitUntil:'domcontentloaded' });
   await page.waitForTimeout(4200);

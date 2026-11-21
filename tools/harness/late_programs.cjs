@@ -68,7 +68,7 @@ function WATCH(){
     fs.createReadStream(f).pipe(s);
   });
   await new Promise(r => srv.listen(port, r));
-  const br = await chromium.launch({ executablePath:'/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
+  const br = await chromium.launch({ executablePath: (process.env.BANNON_CHROMIUM || (require('fs').existsSync('/opt/pw-browsers/chromium-1194/chrome-linux/chrome') ? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' : undefined)),
     args:['--use-gl=swiftshader','--no-sandbox','--no-proxy-server','--proxy-bypass-list=<-loopback>'] });
   const pg = await br.newPage({ viewport:{ width:412, height:915 } });
   await pg.addInitScript(WATCH);
