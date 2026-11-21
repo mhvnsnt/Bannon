@@ -15047,12 +15047,39 @@ window.BPHYS = (function(){
   return { ready: ready, world: world, buildKD: buildKD, syncKD: syncKD, dropKD: dropKD, step: step, buildAR: buildAR, stepAR: stepAR, dropAR: dropAR, rebuildRing: rebuildRing, fitToRing: fitToRing, linkGrab: linkGrab, unlink: unlink, stepGrapple: stepGrapple, launchSlam: launchSlam, physStrike: physStrike, visceralImpact: visceralImpact };
 })();
 
+// ── FIX YOUR TIMESTEP (2026-11-21) ─────────────────────────────────────────────────────────────
+// MEASURED with tools/harness/phone_play.cjs, driving the real on-screen joystick by touch: after the
+// bell, holding the stick moved the player 0.03 m/s against a ~2 m/s walk. The game thought he was
+// walking (state 'walk') and he barely moved. Cause: this loop clamped every frame to 50 ms of game
+// time (`dt = Math.min(dt, 0.05)`), so on any device under 20 fps the WHOLE MATCH runs in slow motion
+// in proportion — at 10 fps half speed, at 5 fps a quarter, at 1 fps one twentieth. Entrances, the
+// walk, strikes, the AI and the bell all crawl, which is exactly what reads as "it freezes and nothing
+// works" on a phone. The industry answer (Glenn Fiedler, "Fix Your Timestep!"; Unity's Maximum Allowed
+// Timestep; Unreal's physics substepping) is to keep GAME time at real speed and split a long frame
+// into steps no larger than the one the simulation was tuned at. So: each step is still <= 50 ms —
+// every spring, rope and ragdoll sees exactly the step size it was verified with — and a slow frame
+// simply runs 2 of them. Real time is kept down to 10 fps; below that the game slows rather than
+// spiralling (each extra step costs CPU on a device that is already behind). At 20 fps and above
+// nSub is 1 and this is byte-for-byte the old behaviour. Rendering, the HUD and arena animation run
+// once per frame, on the last step. `window.LOOP_SUBSTEP = false` restores the old clamp.
+const LOOP_STEP_MAX  = 0.05;   // the largest step the simulation was tuned and verified at
+const LOOP_FRAME_MAX = 0.10;   // real time is kept down to 10 fps; below that, slow motion (spiral guard)
 function loop(now){
   requestAnimationFrame(loop);
   if (!lastT) lastT = now;
-  let dt = (now - lastT)/1000;
+  let frameDt = (now - lastT)/1000;
   lastT = now;
-  dt = Math.min(dt, 0.05);
+  if (window.LOOP_SUBSTEP === false) frameDt = Math.min(frameDt, LOOP_STEP_MAX);
+  frameDt = Math.min(frameDt, LOOP_FRAME_MAX);
+  const nSub = frameDt > LOOP_STEP_MAX ? Math.ceil(frameDt / LOOP_STEP_MAX - 1e-9) : 1;
+  const stepDt = frameDt / nSub;
+  window.__loopSubsteps = nSub;
+  for (let i = 0; i < nSub; i++){
+    window.__bpStepReal = stepDt;
+    _loopStep(now - (nSub - 1 - i) * stepDt * 1000, stepDt, i === nSub - 1);
+  }
+}
+function _loopStep(now, dt, _render){
   dt *= TUNE.timeScale;
   // BANNON_GAMEFEEL slow-mo (finisher-KO): the frame runs at 0.08x while slowMoT lasts (counted down by real dt).
   if (window.BANNON_GAMEFEEL && window.BANNON_GAMEFEEL.slowMoT > 0){ window.BANNON_GAMEFEEL.slowMoT = Math.max(0, window.BANNON_GAMEFEEL.slowMoT - dt); dt *= 0.08; }
@@ -15106,7 +15133,7 @@ function loop(now){
 
   // physics world steps only while live; otherwise hold its clock so nothing jumps when you resume
   if(window.BPHYS){
-    if(_live){ const _n=performance.now(); if(!window.__bpwT) window.__bpwT=_n; window.BPHYS.step(Math.min((_n-window.__bpwT)/1000,0.05)*_pace*(window.BANNON_GAMEFEEL&&window.BANNON_GAMEFEEL.slowMoT>0?0.08:1)); window.__bpwT=_n; if(window.BPHYS.stepGrapple) window.BPHYS.stepGrapple(); }
+    if(_live){ const _n=performance.now(); if(!window.__bpwT) window.__bpwT=_n; window.BPHYS.step(Math.min((window.__bpStepReal!=null?window.__bpStepReal:(_n-window.__bpwT)/1000),0.05)*_pace*(window.BANNON_GAMEFEEL&&window.BANNON_GAMEFEEL.slowMoT>0?0.08:1)); window.__bpwT=_n; if(window.BPHYS.stepGrapple) window.BPHYS.stepGrapple(); }
     else { window.__bpwT=performance.now(); }
   }
   if(_live && window.updateRopes) window.updateRopes(sdt);   // ring ropes react to fighters
@@ -15118,8 +15145,7 @@ function loop(now){
     hitStop -= dt;
     camShake = Math.max(camShake, 0.08);
     updateCamera(dt);
-    renderChrom();
-    renderer.render(scene, camera);
+    if (_render){ renderChrom(); renderer.render(scene, camera); }
     return;
   }
 
@@ -15168,8 +15194,7 @@ function loop(now){
     for (const f of fighters){ try{ f.update(sdt); }catch(e){ window.__logErr&&window.__logErr('update:'+(f.isPlayer?'P1':'P2')+':'+f.state, e); } }
     updateFX(sdt);
     updateDamageNumbers(dt);
-    updateHUD();
-    updateArenaAnim(t);
+    if (_render){ updateHUD(); updateArenaAnim(t); }
 
     if (window._activeSaveCounter === undefined) window._activeSaveCounter = 0;
     window._activeSaveCounter++;
@@ -15185,13 +15210,12 @@ function loop(now){
     const subj = _movePrev ? (((typeof fighterFor==='function')? fighterFor(modelSel): fighters[0])||fighters[0]) : null;
     for (const f of fighters){ try{ f.update(f===subj ? sdt : 0); }catch(e){ window.__logErr&&window.__logErr('updPrev:'+f.state, e); } }
     if (_movePrev){ try{ _previewMoveTick(sdt); }catch(e){} }
-    updateArenaAnim(t);
+    if (_render) updateArenaAnim(t);
   }
 
   if(typeof DIRECTOR!=='undefined'){try{DIRECTOR.update(dt);}catch(e){}}
   updateCamera(dt);
-  renderChrom();
-  renderer.render(scene, camera);
+  if (_render){ renderChrom(); renderer.render(scene, camera); }
 }
 
 // ============================================================================
