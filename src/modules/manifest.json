@@ -27,6 +27,23 @@
       "moduleSourceSha256": "bcd5c26457b7bed5d043c1741b2e028a5d7d0260ef5b85c8b1cf77c6af282081",
       "followingSourceSha256": "1618fd270b7f9172acaf65641dfce4d4d546bd7097db6ad59cf12e0856731e33",
       "baselineOutputSha256": "06fbcc0fcea11ec71c7d72edd2661a8c683e6300e87a02c23a5a6dcbd87ccad3"
+    },
+    {
+      "name": "BANNON_CANON_MODEL_ALIAS",
+      "file": "canon_model_alias.js",
+      "originalSpan": "NEW MODULE (PR #232 wiring-audit fix) — no pre-extraction span. Spliced at <!--@BANNON_MODULES@--> after BANNON_EDITOR; wraps charModelFor/altsFor/altModelUrl/ROSTER_ALL (all defined earlier in the src) and defers the CHAR_TARGET_HEIGHT pass to DOMContentLoaded (the model_sources brick that defines it runs later).",
+      "lines": 205,
+      "dependsOn": [],
+      "dependents": [],
+      "extractionCommit": "n/a — new module, not an extraction",
+      "states": {
+        "SOURCE_SAFE": "yes — a self-contained IIFE; wraps 4 engine functions by delegation (original first, alias fallback) and copies target-height rows model->canon at DOMContentLoaded. No model rows moved or copied.",
+        "DEPENDENCY_SAFE": "yes — wraps only functions defined before the splice point (charModelFor 16646, altsFor/altModelUrl 7103-7104, ROSTER_ALL 2924); the height pass is deferred past the model_sources brick (61734-61735). Every wrap is guarded (typeof checks, try/catch) so a missing original degrades to un-aliased behaviour, never a boot failure.",
+        "BUILD_SAFE": "NO — not via the build script on this branch: the committed src is 2,920 lines behind the dist (pre-existing drift on muse/web-upgrade and every wave branch; only the integration branch is in sync), so a fresh build would delete 2,751 lines of real engine work. The dist change here is a byte-exact hand-splice of this module file at the marker position (after the inlined BANNON_EDITOR, before BANNON_RULES) — verified +205/-0, module bytes identical to this file. When the src/dist reconcile lands, the build regenerates the dist from src+modules and this module flows through the manifest automatically.",
+        "BEHAVIOR_VERIFIED": "yes — node harness (~/workspace/bannon-canon-alias/harness_alias.js) extracts the real engine functions + the hand-spliced module from the dist (BANNON_v150.html on this branch) with the wave rows injected, and checks all 23 aliases resolve to their model rows, the select dedup hides exactly the 10 live model-key duplicates, and the 13 forward aliases + un-aliased keys (THE_MIZ, 9 proposals, AUSTIN_THEORY) stay visible. No live in-game check yet — v2 lacks waves 3a/3c; queued for the v3 deploy.",
+        "DEVICE_VERIFIED": "no — needs a real device run"
+      },
+      "moduleSourceSha256": "fb458054980ee19118417e0b4c4ac37f236f0446a31ccc466bdf6d72e2b7f16f"
     }
   ]
 }
