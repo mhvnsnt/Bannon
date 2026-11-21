@@ -41,6 +41,55 @@ Design (see docs/AKI-RETARGET-PLAN.md):
     (the N64 model cannot penetrate the floor either). Only
     sub-floor feet are touched; grounded and airborne frames keep
     their FK exactly. Legs only -- hands are never repaired.
+  * v3 (yaw-capable, 2026-11-20): v1/v2 treated every AKI rotation
+    channel as a PARENT-RELATIVE hinge angle. That is wrong: the
+    channels are (near-)ABSOLUTE segment orientations. Proof
+    (measured 2026-11-20, probe_relative.py): corr(pelvis delta,
+    LowerAb delta) is +0.92..+0.99 in EVERY clip, and
+    (LowerAb - Pelvis) spans only 7-31 deg while the raw LowerAb
+    channel spans 57-168 deg -- the lower torso barely twists
+    relative to the pelvis, so its channel is the pelvis's yaw
+    plus a small relative motion. v1/v2 applied the absolute
+    channel as a relative pitch hinge AND stacked the chain
+    (pelvis yaw + LowerAb pitch + UpperBody pitch + neck + head),
+    so a yaw-dominant move (clothesline, lariat, spin) folded
+    the torso forward by the compounded 100-200 deg -- the torso
+    folds the easymoves harness frames proved (clothesline 61%
+    folded keys, worst pitch 139 deg; downward elbow 153 deg).
+    v3 RELATIVIZES: hinge delta = (joint - parent) channel minus
+    its stance value, wrapped to [-180, 180] (kills the ~360 deg
+    branch offsets the absolute channels carry). The pelvis stays
+    absolute (it IS the root yaw; never wrapped -- spins need the
+    full sweep). Neck/Head hinges move from Z to Y: after
+    relativization the head's relative motion in spins is yaw
+    (the head tracks the target while the body turns), and Y
+    clears the last fold key on the Spinning Elbow. Torso stays
+    Z: after relativization the torso's relative motion IS pitch
+    (G3 Rock Bottom lean gain rises 0.035 -> 0.078; Y-torso
+    zeroes it). Result on the 11 failing clips: 142/275 folded
+    keys -> 0/275, worst pitch 153 -> 50 deg, G1-G6 still PASS.
+    Supporting (not proof): the pivot_x top-2-bit class field
+    (constant per joint, all frames/clips) clusters exactly along
+    the v3 axis split -- pelvis class 2 alone, spine + proximal
+    limbs class 3, neck/head + distal limbs class 1.
+    v3 keeps v2's pelvis ride + floor IK + despike + gates G1-G6
+    unchanged, and adds gate G7 (posture: the S4 fold/pitch
+    metrics the easymoves lane derived from the harness frames).
+  * v3.1 (leg-hinge correction, 2026-11-20): the frame eyeball caught
+    what the gates could not -- v3's Big Boot had no boot (foot peaked
+    0.33 m; the kick was invisible in the frames). Cause: v3
+    relativized the HIP hinges against the pelvis channel, but the
+    pelvis channel is a YAW and the thigh channel is a PITCH --
+    subtracting a yaw from a pitch is a category error, and the Big
+    Boot's -57 deg pelvis pivot collapsed the hip hinge from -79 deg
+    to -22 deg. Same-axis rule: subtract the parent's rotation only
+    when parent and child channels are the same kind (torso yaw<-yaw,
+    distal pitch<-pitch, arm yaw<-yaw). Proximal leg hinges now use
+    raw - stance (the thigh's own pitch excursion); everything else
+    keeps v3 relativization. The arms stay relativized (proven by the
+    frames: six arm-heavy moves read correctly, including the
+    full-spin Spinning Elbow). Verification adds a limb-extension
+    check (V7): Big Boot foot >= 0.7 m, Running Knee knee >= 0.8 m.
   * Pivot channels (pivot_x/pivot_z) and MV joints are NOT used in v1:
     their geometric role was never recovered from the ROM player code
     (plan section 5 Q1/Q2). Measured facts (2026-11-19, this tool's
@@ -57,13 +106,24 @@ Design (see docs/AKI-RETARGET-PLAN.md):
 Hinge axes (ASSUMED -- anatomical defaults, validated by the gates):
   pelvis  -> Y (yaw: the body turns; the spear's pelvis channel ends
              +40 deg, a recovery turn)
-  spine (LowerAb, UpperBody), neck, head -> Z (forward/back bend; +X
-             is forward in Bannon local space, so rotation about Z
-             pitches the torso forward/back)
+  spine (LowerAb, UpperBody) -> Z (forward/back bend; +X is forward
+             in Bannon local space, so rotation about Z pitches the
+             torso forward/back). v3: the RELATIVE spine delta is
+             pitch -- G3 proves it (Y-torso zeroes the Rock Bottom
+             lean gain; Z-torso gives 0.078 m).
+  neck, head -> Y (v3: the head's relative motion is yaw -- it
+             tracks the target while the body turns; Z-neck left
+             one fold key on the Spinning Elbow, Y-neck clears it)
   shoulders, elbows, hips, knees -> Z (forward/back swing / flexion)
 Sign convention: positive AKI delta rotates the downstream chain
 forward (+X) for limbs. SIGN and MIRROR_RIGHT are module constants
 the gates sweep; the shipped values are the ones that passed G1-G5.
+v3 relativization: every hinge delta is (joint - parent) minus its
+stance value (see PARENT below); the pelvis is the root and stays
+absolute. Relative deltas are wrapped to [-180, 180] deg -- a
+relative joint excursion past 180 deg is never anatomical, and the
+wrap kills the ~360 deg branch offsets the absolute channels carry
+(the pelvis delta is NEVER wrapped: a spin's yaw sweep is real).
 
 Usage:
   python3 aki_to_bannon.py <BANK_DIR> <FILE_ID> [OUT.json]
@@ -71,7 +131,7 @@ Usage:
   python3 aki_to_bannon.py <BANK_DIR> --batch <MANIFEST.json> <OUT_DIR>
       convert every clip listed in a {name: file_id} manifest
   python3 aki_to_bannon.py <BANK_DIR> --verify [--sign S] [--mirror]
-      run gates G1-G5 on the proof set (stance, Rock Bottom, spear,
+      run gates G1-G7 on the proof set (stance, Rock Bottom, spear,
       running) and print PASS/FAIL per gate
   python3 aki_to_bannon.py <BANK_DIR> --render <FILE_ID> <OUT.png>
       stick-figure render of key frames (side + front) for eyeballing
@@ -153,8 +213,8 @@ HINGES = [
                                  'shL','shR','elL','elR','haL','haR'], 'Z', None),
     ('UpperBody',   'spineLow', ['spineMid','chest','neck','head',
                                  'shL','shR','elL','elR','haL','haR'], 'Z', None),
-    ('Neck',        'chest',    ['neck','head'], 'Z', None),
-    ('Head',        'neck',     ['head'],        'Z', None),
+    ('Neck',        'chest',    ['neck','head'], 'Y', None),
+    ('Head',        'neck',     ['head'],        'Y', None),
     ('UpperLeftArm','shL',      ['elL','haL'],   'Z', 'L'),
     ('LowerLeftArm','elL',      ['haL'],         'Z', 'L'),
     ('UpperRightArm','shR',     ['elR','haR'],   'Z', 'R'),
@@ -167,6 +227,37 @@ HINGES = [
 # Hand/Foot/Fingers hinges rotate endpoints only -- no Bannon position
 # joint downstream, so they contribute nothing to positions in v1
 # (they would reach the model through the optional `bones` channel).
+
+# v3 relativization: AKI rotation channels are (near-)absolute segment
+# orientations, so the hinge delta for a joint is its channel minus its
+# PARENT's channel (both minus their stance values). The pelvis has no
+# parent -- it is the root, and its channel is the body yaw.
+#
+# v3.1 correction (frame eyeball, 2026-11-20): subtract the parent's
+# rotation ONLY when parent and child channels are the SAME KIND of
+# angle. The pelvis channel is a YAW; the thigh channels are PITCH
+# (the leg's forward swing). Subtracting the pelvis yaw from a thigh
+# pitch is a category error -- in the Big Boot the pelvis yaws -57 deg
+# (the attacker pivots into the kick) and v3's hip hinge collapsed from
+# the true -79 deg to -22 deg, so the foot peaked at 0.33 m instead of
+# face height and the kick vanished from the frames. The proximal LEG
+# hinges therefore use raw - stance (the v2 formula: the thigh's own
+# pitch excursion; the pelvis barely pitches, so the pelvis-pitch leak
+# into the thigh channel is ~0). The proximal ARM hinges STAY
+# relativized: the arm channel tracks the torso yaw (corr 0.95 with
+# UpperBody in the clothesline) and all six arm-heavy moves read
+# correctly under v3 -- including the full-spin Spinning Elbow, whose
+# arm would break if the channel were pitch-like. Distal limbs stay
+# relativized (both segments pitch-like: the relative angle IS the
+# elbow/knee angle -- the standing knee's residual is only ~21 deg).
+PARENT = {'LowerAb': 'Pelvis', 'UpperBody': 'LowerAb', 'Neck': 'UpperBody',
+          'Head': 'Neck',
+          'UpperLeftArm': 'UpperBody', 'LowerLeftArm': 'UpperLeftArm',
+          'UpperRightArm': 'UpperBody', 'LowerRightArm': 'UpperRightArm',
+          'LowerLeftLeg': 'UpperLeftLeg',
+          'LowerRightLeg': 'UpperRightLeg'}
+# NOTE: UpperLeftLeg/UpperRightLeg have NO parent entry (v3.1): their
+# hinge is raw - stance. Do not re-add a Pelvis parent -- see above.
 
 # Sign model (swept by --verify; shipped values below passed G1-G5).
 SIGN = +1          # +1: positive AKI delta swings a hanging limb forward
@@ -231,6 +322,11 @@ class StanceRef:
         self.scale_y = REST['pelvis'][1] / self.om_y
 
 
+def _wrap_pi(a):
+    """Wrap an angle to [-pi, pi] (kills ~360 deg branch offsets)."""
+    return (a + math.pi) % (2 * math.pi) - math.pi
+
+
 def fk_frame(rots, om_y, stance, sign=SIGN, mirror_right=MIRROR_RIGHT):
     """One frame of AKI rotations -> Bannon joint positions (dict)."""
     pts = {k: np.array(v, dtype=float) for k, v in REST.items()}
@@ -242,6 +338,8 @@ def fk_frame(rots, om_y, stance, sign=SIGN, mirror_right=MIRROR_RIGHT):
         pts[k][1] += dy
     # Pelvis yaw rotates the whole body about the pelvis point. Apply it
     # as a rotation of every other point around the pelvis position.
+    # The pelvis channel is ABSOLUTE (the root yaw) -- never relativized,
+    # never wrapped: a spin's yaw sweep is real motion.
     yaw = (rots['Pelvis'] - stance.rot['Pelvis']) * sign
     if abs(yaw) > 1e-9:
         R = rot_matrix('Y', yaw)
@@ -250,10 +348,20 @@ def fk_frame(rots, om_y, stance, sign=SIGN, mirror_right=MIRROR_RIGHT):
             if k != 'pelvis':
                 pts[k] = c + R @ (pts[k] - c)
     # Hinges in hierarchy order (parents before children).
+    # v3: hinge delta = (joint - parent) channel minus its stance value
+    # -- the AKI channels are absolute orientations, and applying them
+    # as relative hinges stacked the pelvis yaw into every torso joint
+    # as forward pitch (the fold). Wrapped to [-pi, pi]: a relative
+    # joint excursion past 180 deg is never anatomical.
     for aki, pivot, downstream, axis, side in HINGES:
         if aki == 'Pelvis':
             continue
-        d = (rots[aki] - stance.rot[aki]) * sign
+        par = PARENT.get(aki)
+        if par is not None:
+            rel = (rots[aki] - rots[par]) - (stance.rot[aki] - stance.rot[par])
+            d = _wrap_pi(rel) * sign
+        else:
+            d = (rots[aki] - stance.rot[aki]) * sign
         if side == 'R' and mirror_right:
             d = -d
         if abs(d) < 1e-9:
@@ -317,8 +425,39 @@ def _two_bone_knee(hip, foot, l1, l2, pole):
     return knee, foot
 
 
-def repair_floor(fr):
-    """Plant sub-floor feet (v2 floor repair, legs only).
+def _slew_pole(prev, target, max_deg=20.0):
+    """Slerp `prev` toward `target` by at most `max_deg` (unit vectors).
+
+    The IK pole is a direction, not a position: it may not teleport.
+    A genuine knee-side change passes through the hip->foot axis over
+    several frames, so a per-frame pole swing past ~20 deg is either
+    noise (a near-axis FK knee, whose direction is meaningless) or the
+    hip->foot axis itself whipping -- both spike the repaired knee
+    (37EE f23/f24: 0.34-0.48 m out-and-back, a G2 failure). Slew-limiting
+    the pole bounds the knee's per-frame move from pole changes to
+    ~thigh_len * sin(20deg) ~= 0.15 m and makes the pole track genuine
+    swings within a few frames (invisible at 60 fps). Opposite poles
+    (angle ~180 deg) hold the previous pole: there is no defined slerp
+    path, and the FK knee is on the axis anyway.
+    """
+    prev = np.asarray(prev, dtype=float)
+    target = np.asarray(target, dtype=float)
+    prev = prev / (np.linalg.norm(prev) or 1.0)
+    target = target / (np.linalg.norm(target) or 1.0)
+    cosang = max(-1.0, min(1.0, float(np.dot(prev, target))))
+    ang = math.acos(cosang)
+    if ang <= math.radians(max_deg) or ang < 1e-9:
+        return target
+    if ang > math.pi - 1e-6:
+        return prev
+    t = math.radians(max_deg) / ang
+    s = math.sin(ang)
+    out = (math.sin((1 - t) * ang) / s) * prev + (math.sin(t * ang) / s) * target
+    return out / (np.linalg.norm(out) or 1.0)
+
+
+def repair_floor(fr, prev_poles=None):
+    """Plant sub-floor feet (v2 floor repair, legs only; v3 pole tracking).
 
     Mutates `fr` (a POSE_JOINTS dict of np arrays) in place. For each leg
     whose FK foot is below _FLOOR_Y, the foot is lifted to the mat keeping
@@ -329,25 +468,58 @@ def repair_floor(fr):
     knee when the FK leg trails (381C f26: FK knee points -X, +X pole put
     the repaired knee 0.49 m away, a G2 spike). Feet at or above the floor
     are untouched. Returns the number of legs repaired.
+
+    v3: the pole is TRACKED across frames (`prev_poles`, a dict the
+    caller threads through fk_clip; mutated in place). Two guards:
+      * weak signal: when the FK knee sits within 2 cm of the
+        hip->foot axis its direction is noise (37EE f24: 1.3 cm
+        off-axis, pole pointing -Z while its neighbours point +Y) --
+        the previous pole is held instead.
+      * slew limit: the pole may swing at most 20 deg/frame toward
+        the FK pole (see _slew_pole). Without this the pole flips
+        sides when the pelvis is near the floor and the legs are
+        near full extension, teleporting the repaired knee out and
+        back within two frames (37EE f23/f24 under v3's relativized
+        legs). Unrepaired legs still update the tracker with their
+        FK pole (when the signal is strong), so the tracker follows
+        the leg's real bend side between repairs. A single-arg call
+        (prev_poles=None) behaves exactly like v2.
     """
+    if prev_poles is None:
+        prev_poles = {}
     n = 0
-    for hip_j, kn_j, ft_j in (('hipL', 'knL', 'ftL'), ('hipR', 'knR', 'ftR')):
-        if fr[ft_j][1] >= _FLOOR_Y:
-            continue
-        target = np.array([fr[ft_j][0], _FLOOR_Y, fr[ft_j][2]])
-        # Pole: the FK knee's direction off the hip->foot axis (falls back
-        # to +X when the FK knee sits nearly on the axis).
+    for leg, (hip_j, kn_j, ft_j) in (
+            ('L', ('hipL', 'knL', 'ftL')), ('R', ('hipR', 'knR', 'ftR'))):
+        # FK pole: the FK knee's direction off the hip->foot axis.
+        # (For an unrepaired leg the target is the FK foot itself; the
+        # pole still tracks the leg's bend side for later frames.)
+        tgt_y = _FLOOR_Y if fr[ft_j][1] < _FLOOR_Y else fr[ft_j][1]
+        target = np.array([fr[ft_j][0], tgt_y, fr[ft_j][2]])
         axis = target - fr[hip_j]
         alen = float(np.linalg.norm(axis))
-        pole = np.array([1.0, 0.0, 0.0])
+        fk_pole, off_mag = None, 0.0
         if alen > 1e-9:
             u = axis / alen
             off = fr[kn_j] - fr[hip_j] - np.dot(fr[kn_j] - fr[hip_j], u) * u
-            if float(np.linalg.norm(off)) > 1e-3:
-                pole = off / float(np.linalg.norm(off))
+            off_mag = float(np.linalg.norm(off))
+            if off_mag > 1e-3:
+                fk_pole = off / off_mag
+        if fr[ft_j][1] >= _FLOOR_Y:
+            # Unrepaired: keep the tracker warm with a strong FK signal.
+            if fk_pole is not None and off_mag >= 0.02:
+                prev_poles[leg] = fk_pole
+            continue
+        if fk_pole is None or off_mag < 0.02:
+            # Weak signal: hold the previous pole (or +X on first use).
+            pole = prev_poles.get(leg, np.array([1.0, 0.0, 0.0]))
+        elif leg in prev_poles:
+            pole = _slew_pole(prev_poles[leg], fk_pole)
+        else:
+            pole = fk_pole
         knee, foot = _two_bone_knee(fr[hip_j], target, _THIGH, _SHIN, pole)
         fr[kn_j] = knee
         fr[ft_j] = foot
+        prev_poles[leg] = pole
         n += 1
     return n
 
@@ -357,10 +529,11 @@ def fk_clip(clip, stance, sign=SIGN, mirror_right=MIRROR_RIGHT):
     om_y = despike_121(clip[:, J['OverallMovement'], 1].astype(float))
     n = clip.shape[0]
     frames = []
+    prev_poles = {}  # v3: thread the IK pole tracker across frames
     for f in range(n):
         rf = {k: v[f] for k, v in rots.items()}
         fr = fk_frame(rf, om_y[f], stance, sign, mirror_right)
-        repair_floor(fr)   # v2: plant sub-floor feet (legs only)
+        repair_floor(fr, prev_poles)  # v2: plant sub-floor feet (legs only)
         frames.append(fr)
     return frames
 
@@ -373,7 +546,7 @@ def author_clip(frames, fid, anim_id=None, fps=FPS, extra_meta=None):
         keys.append({'t': round(i / fps, 4), 'pose': pose})
     meta = {'file_id': f'0x{fid.upper()}', 'fps': fps,
             'bank': 'No Mercy W3c corrected decode (5,787 clips)',
-            'converter': 'tools/aki/aki_to_bannon.py v2 (rotation-only FK + pelvis ride + floor IK)',
+            'converter': 'tools/aki/aki_to_bannon.py v3.1 (rotation-only FK + pelvis ride + floor IK + relativized yaw-capable hinges; v3.1: hip hinges raw-minus-stance, no pelvis-yaw subtraction)',
             'root': 'OM-y pelvis height, whole body rides; OM-x/z dropped (v1)',
             'cleanup': 'rotations + OM-y: one [1,2,1]/4 pass (see module docstring)'}
     if anim_id is not None:
@@ -462,6 +635,15 @@ def gate_g2(bank_dir, stance, fids, **kw):
     out and back within two frames (direction reversal with big steps)
     or any single step >= 1.0 m (60 m/s -- nothing human moves that
     fast). Max step is reported for the record.
+    v3 refines the spike rule: a direction reversal alone is NOT a
+    spike -- the apex of a fast whip reverses direction legitimately
+    (Spinning Elbow haR: up 0.28 m to the strike's peak, then down
+    0.28 m; the hand's 2-frame displacement is 0.25 m of continued
+    motion, not a return). A spike is out-AND-BACK: the joint must
+    also return to near where it started (|p[f+1] - p[f-1]| small
+    against the path it took). The 37EE pole-flip spikes still trip
+    the refined rule (out 0.34 m, back 0.47 m, net displacement 0.13 m
+    vs a 0.81 m path); the whip apex does not.
     """
     ok, msgs, worst, worst_at = True, [], 0.0, None
     for fid in fids:
@@ -478,14 +660,18 @@ def gate_g2(bank_dir, stance, fids, **kw):
                 ok = False
                 msgs.append(f'{fid} {j} step {mags.max():.3f} m >= 1.0 (teleport)')
             # spike: two big consecutive steps in opposite directions
+            # AND back to near the start (out-and-back; a whip apex
+            # reverses direction but keeps travelling -- see docstring).
             for f in range(len(steps) - 1):
                 if mags[f] > 0.25 and mags[f + 1] > 0.25:
                     cos = float(np.dot(steps[f], steps[f + 1])
                                 / (mags[f] * mags[f + 1]))
-                    if cos < -0.5:
+                    net = float(np.linalg.norm(P[j][f + 2] - P[j][f]))
+                    if cos < -0.5 and net < 0.25 * (mags[f] + mags[f + 1]):
                         ok = False
                         msgs.append(f'{fid} f{f + 1} {j} spike: {mags[f]:.2f}m '
-                                    f'then {mags[f + 1]:.2f}m back (cos {cos:.2f})')
+                                    f'then {mags[f + 1]:.2f}m back (cos {cos:.2f}, '
+                                    f'net {net:.2f}m)')
         rots = unwrap_rotations(clip)
         for name, s in rots.items():
             jumps = np.abs(np.diff(s))
@@ -634,9 +820,83 @@ def gate_g6(bank_dir, stance, fids=None, **kw):
     return ok, msgs
 
 
+def posture_metrics(frames):
+    """S4 posture metrics on FK frames (the easymoves definitions, from
+    the harness frame verdicts 2026-11-20). fold = head below chest -
+    0.05 m; worst pitch = max angle of the pelvis->chest vector from
+    vertical; hdlow = head < 1.0 m while pelvis > 0.8 m; fly2 = both
+    feet > 0.5 m while pelvis > 0.85 m. Returns a dict of counts."""
+    n = len(frames)
+    fold = hdlow = fly2 = 0
+    worst_pitch = 0.0
+    for fr in frames:
+        if fr['head'][1] < fr['chest'][1] - 0.05:
+            fold += 1
+        if fr['head'][1] < 1.0 and fr['pelvis'][1] > 0.8:
+            hdlow += 1
+        if fr['ftL'][1] > 0.5 and fr['ftR'][1] > 0.5 and fr['pelvis'][1] > 0.85:
+            fly2 += 1
+        v = fr['chest'] - fr['pelvis']
+        vn = float(np.linalg.norm(v))
+        if vn > 1e-9:
+            ang = math.degrees(math.acos(max(-1.0, min(1.0, v[1] / vn))))
+            worst_pitch = max(worst_pitch, ang)
+    return {'fold': fold, 'n': n, 'fold_pct': 100.0 * fold / n,
+            'worst_pitch': worst_pitch, 'hdlow': hdlow, 'fly2': fly2}
+
+
+# G7 clip set: (file_id, name, gated?). Standing strikes are GATED --
+# they must stay upright (a strike that folds is not a strike). Throws,
+# dives, ground attacks and receivers are REPORTED, never gated: they
+# fold/fly legitimately (a dive is horizontal by design; a thrown man
+# tumbles). The gate threshold (fold/hdlow > 25% of keys) is the
+# easymoves S4 calibration: it catches 8 of the 9 v2-broken strikes.
+G7_CLIPS = [
+    ('3445', 'Clothesline P1', True),
+    ('3B69', 'Clothesline from Hell P1', True),
+    ('3781', 'Lariat P1', True),
+    ('3AC5', 'Big Boot', True),
+    ('3499', 'Running Knee P1', True),
+    ('3B49', 'Downward Elbow', True),
+    ('332F', 'Straight Punch', True),
+    ('3ABF', 'Spinning Elbow', True),
+    ('3B3E', 'Back Elbow', True),
+    ('3BBE', 'Flying Lariat P1', False),   # dive: horizontal is the move
+    ('409D', 'Elbow Drop P1', False),      # ground attack: leap + drop
+    ('3BBA', 'Gore (spear)', False),       # launch is horizontal by design
+    ('37FA', 'Rock Bottom', False),        # throw
+    ('3326', 'Hook Punch', True),
+    ('332D', 'Jab', True),
+    ('3B5D', 'Uppercut', True),
+]
+
+
+def gate_g7(bank_dir, stance, **kw):
+    """v3 posture: no torso folds on standing strikes. The S3 spike
+    check does NOT catch posture defects -- a smooth torso fold is not
+    a spike -- so G7 measures the fold directly (see posture_metrics).
+    v2 FAILED this gate on every yaw-dominant strike (clothesline 61%
+    folded, worst pitch 139 deg); v3 must hold 0 folded keys on the
+    gated set. Throws/dives/receivers are reported, never gated."""
+    ok, msgs = True, []
+    for fid, name, gated in G7_CLIPS:
+        clip = load_clip(bank_dir, fid)
+        frames = fk_clip(clip, stance, **kw)
+        m = posture_metrics(frames)
+        tag = 'GATED' if gated else 'report'
+        msgs.append(f"{name} ({fid}): fold {m['fold']}/{m['n']} "
+                    f"({m['fold_pct']:.0f}%) pitch {m['worst_pitch']:.0f}deg "
+                    f"hdlow {m['hdlow']} fly2 {m['fly2']} [{tag}]")
+        if gated and (m['fold_pct'] > 25.0 or 100.0 * m['hdlow'] / m['n'] > 25.0):
+            ok = False
+            msgs.append(f'  ^ FAILS G7: standing strike folds '
+                        f'({m["fold_pct"]:.0f}% keys / hdlow {m["hdlow"]}/{m["n"]})')
+    return ok, msgs
+
+
 GATES = [('G1 stance', gate_g1), ('G2 temporal', None), ('G3 Rock Bottom',
          gate_g3), ('G4 round-trip', gate_g4), ('G5 axis/mirror', gate_g5),
-        ('G6 geometry', gate_g6)]
+        ('G6 geometry', gate_g6), ('G7 posture', gate_g7)]
 
 
 def run_gates(bank_dir, sign=SIGN, mirror_right=MIRROR_RIGHT, verbose=True):
@@ -656,6 +916,8 @@ def run_gates(bank_dir, sign=SIGN, mirror_right=MIRROR_RIGHT, verbose=True):
     results['G5'] = (ok5, m5)
     ok6, m6 = gate_g6(bank_dir, stance, **kw)
     results['G6'] = (ok6, m6)
+    ok7, m7 = gate_g7(bank_dir, stance, **kw)
+    results['G7'] = (ok7, m7)
     if verbose:
         print(f'stance: {stance.nframes}f, OM-y mean {stance.om_y:.1f}, '
               f'scale_y {stance.scale_y:.5f} m/unit')
@@ -717,7 +979,7 @@ def main():
                     help='JSON {clip_name: file_id} -> convert all to OUTDIR')
     ap.add_argument('--outdir', metavar='OUTDIR',
                     help='output directory for --batch (default clips_out)')
-    ap.add_argument('--verify', action='store_true', help='run gates G1-G5')
+    ap.add_argument('--verify', action='store_true', help='run gates G1-G7')
     ap.add_argument('--sweep', action='store_true',
                     help='run gates under all 4 sign/mirror combos')
     ap.add_argument('--render', metavar='PNG',
