@@ -10,9 +10,29 @@
  * API: window.BANNON_KAYKIT.slots (sync, safe to read before init)
  *      window.BANNON_KAYKIT.init(arenaGroup) — call once from buildArena()
  *      window.BANNON_KAYKIT.update(t, dt) — call every frame from updateArenaAnim()
+ *
+ * 2026-11-21 — THE CROWD HALF IS OPT-IN (props unchanged). Measured with the phone-touch playtest
+ * (tools/harness/phone_play.cjs) on a 412x915 match:
+ *   * each KayKit character is 12-15 SKINNED meshes on a 41-bone rig, so 32 fans put 224 skinned
+ *     meshes and 32 AnimationMixers into every frame (scene census: 224 of 225 skinned meshes in
+ *     the match were these fans — the other one is a wrestler);
+ *   * the rigs are ~2.5 m tall chibi bodies at bind and were scaled UP by 1.12, so a 2.8 m
+ *     big-headed cartoon skeleton stood in the front row at x = +-6.9 m, z up to +6 m — between the
+ *     broadcast camera (z 10.6) and the ring. In the screenshots they tower over the wrestlers and
+ *     cover the ropes.
+ * Nothing is deleted. With the crowd off, `slots` is null, buildArena's `_kk` reads 0 and the
+ * instanced crowd bands take their original front-row positions back (that code path already
+ * existed). Turn the KayKit fans back on with `window.KAYKIT_CROWD = true` before this script
+ * runs, or `localStorage.setItem('bannon_kaykit_crowd','1')`. When on, every fan is now scaled to a
+ * MEASURED 1.70 m from its own bounding box instead of a guessed multiplier.
  */
 (function(){
 'use strict';
+
+var CROWD_ON = (function(){
+  try{ if (window.KAYKIT_CROWD === true) return true; if (window.KAYKIT_CROWD === false) return false; }catch(e){}
+  try{ return localStorage.getItem('bannon_kaykit_crowd') === '1'; }catch(e){ return false; }
+})();
 
 var TYPES = ['Knight','Rogue','Rogue_Hooded','Barbarian','Mage',
              'Skeleton_Warrior','Skeleton_Rogue','Skeleton_Minion','Skeleton_Mage'];
@@ -77,7 +97,8 @@ function cloneRigged(src){
 }
 
 var K = window.BANNON_KAYKIT = {
-  slots: computeSlots(),
+  crowdOn: CROWD_ON,
+  slots: CROWD_ON ? computeSlots() : null,
   ready: false,
   failed: false,
   members: [],
@@ -88,6 +109,12 @@ K.init = function(arenaGroup){
   if (!window.THREE || !THREE.GLTFLoader){ K.failed = true; return; }
   var loader = new THREE.GLTFLoader();
   var loaded = {}, need = TYPES.length, done = 0, bad = 0;
+
+  if (!CROWD_ON){
+    try{ console.log('[kaykit] crowd OFF (opt-in: window.KAYKIT_CROWD=true) — arena props only'); }catch(e){}
+    K._props(arenaGroup, loader);
+    return;
+  }
 
   TYPES.forEach(function(t){
     loader.load(CROWD_BASE + t + '.glb', function(gltf){
@@ -105,6 +132,15 @@ K.init = function(arenaGroup){
 
 K._populate = function(arenaGroup, loaded){
   var R = rng32(777);
+  // MEASURE each type's real height once (bind-pose bounds) instead of trusting a multiplier: the
+  // old `1.12` assumed a 1.5 m rig and the rigs are ~2.5 m, which made 2.8 m giants.
+  var hOf = {};
+  function heightOf(type, scene){
+    if (hOf[type]) return hOf[type];
+    var h = 0;
+    try{ var b = new THREE.Box3().setFromObject(scene); h = b.max.y - b.min.y; }catch(e){}
+    return (hOf[type] = (h > 0.3 && h < 20) ? h : 1.5);
+  }
   K.slots.forEach(function(slot, i){
     var gltf = loaded[slot.type];
     if (!gltf) return; // type failed to load — slot stays empty, logged above
@@ -112,7 +148,7 @@ K._populate = function(arenaGroup, loaded){
     if (!group) return;
     group.position.set(slot.x, slot.gy, slot.z);
     group.rotation.y = Math.atan2(-slot.x, -slot.z) + (R()-0.5)*0.3;
-    var s = 1.12; group.scale.set(s,s,s); // KayKit ~1.5m -> ~1.68m presence
+    var s = 1.70 / heightOf(slot.type, gltf.scene); group.scale.set(s,s,s); // measured -> 1.70 m
     arenaGroup.add(group);
     var mixer = new THREE.AnimationMixer(group);
     var idleClip = null, cheerClip = null;
