@@ -1,5 +1,5 @@
 {
- "_note": "FBX/Drive clip -> WWE-2K move library map. 182 mocap clips (assets/mocap/(drive/)) classified to category + WWE-2K POSITION (primary/secondary/tertiary incl. GROUND_TO_STANDING_WAKEUP + CORNER_TO_GROUND) + engine target. Loaded via BANNON_LOAD_FBX_LIBRARY->STUDIO.clips; moveset editor equips a clip as the ANIMATION BASE, resolveGrapPos drives OUR physics. character_rig = a character skeleton/rig (Andrade/Cage/Jericho/etc.) \u2014 NOT skipped: a potential playable character to retexture + import, and it carries bundled animations to harvest into the library. 2026-11-19: AKI (No Mercy) + MADE clips appended (tools/aki/build_aki_wiring.py) \u2014 JSON clips in assets/moves/clips/, not FBX; source field marks them. Appended at the end so position defaults are unchanged.",
+ "_note": "FBX/Drive clip -> WWE-2K move library map. 182 mocap clips (assets/mocap/(drive/)) classified to category + WWE-2K POSITION (primary/secondary/tertiary incl. GROUND_TO_STANDING_WAKEUP + CORNER_TO_GROUND) + engine target. Loaded via BANNON_LOAD_FBX_LIBRARY->STUDIO.clips; moveset editor equips a clip as the ANIMATION BASE, resolveGrapPos drives OUR physics. character_rig = a character skeleton/rig (Andrade/Cage/Jericho/etc.) \u2014 NOT skipped: a potential playable character to retexture + import, and it carries bundled animations to harvest into the library. 2026-11-19: AKI (No Mercy) + MADE clips appended (tools/aki/build_aki_wiring.py) \u2014 JSON clips in assets/moves/clips/, not FBX; source field marks them. Appended at the end so position defaults are unchanged. 2026-11-20: easy-move AKI clips appended (tools/aki/build_easymoves_wiring.py) \u2014 6 P1 clips, source-marked, appended at the end so position defaults are unchanged.",
  "_dualPurpose": "WWE-2K impact-taunt contract: entries with dualPurpose:true are BOTH a taunt (default engine, e.g. STANCE/TAUNT/DODGE \u2014 crowd/momentum, no contact) AND a real strike when an opponent is in range. altKind='strike' + altEngine (STRIKE_KICK / STRIKE_PUNCH) routes the same clip through the OUR-physics strike path (registerHit power/knockback, poise) instead of the taunt path. Covers capoeira (Ginga/Esquiva/Capoeira), breakdance spinaroony family (Breakdance Footwork/Freezes), and showman impact-taunts (RapidChestBeating/Tau_ButtSlap/ViolenceParty). Engine picks strike-mode when opp within STRIKE range at trigger, else taunt-mode.",
  "positions": {
   "primary": [
@@ -31,10 +31,10 @@
  },
  "counts": {
   "locomotion": 30,
-  "strike": 24,
+  "strike": 27,
   "character_rig": 25,
-  "grapple": 40,
-  "dive": 3,
+  "grapple": 42,
+  "dive": 4,
   "weapon": 1,
   "reaction": 8,
   "aerial_transition": 5,
@@ -47,7 +47,7 @@
   "defense": 6,
   "irish_whip": 4,
   "misc": 4,
-  "total": 206
+  "total": 212
  },
  "clips": [
   {
@@ -1940,6 +1940,67 @@
     "striker"
    ],
    "source": "made"
+  },
+  {
+   "clip": "AKI_FALLAWAY_SLAM_P1",
+   "cat": "grapple",
+   "pos": "STANDING_FRONT",
+   "engine": "FALLAWAY_SLAM",
+   "style": [
+    "powerhouse"
+   ],
+   "source": "aki"
+  },
+  {
+   "clip": "AKI_DIVING_ELBOW_P1",
+   "cat": "dive",
+   "pos": "TURNBUCKLE_TOP",
+   "engine": "DIVING_ELBOW",
+   "style": [
+    "highFlyer"
+   ],
+   "source": "aki"
+  },
+  {
+   "clip": "AKI_JAB",
+   "cat": "strike",
+   "pos": "STANDING_FRONT",
+   "engine": "STRIKE_PUNCH",
+   "style": [
+    "striker",
+    "brawler"
+   ],
+   "source": "aki"
+  },
+  {
+   "clip": "AKI_HOOK_PUNCH",
+   "cat": "strike",
+   "pos": "STANDING_FRONT",
+   "engine": "STRIKE_PUNCH",
+   "style": [
+    "striker",
+    "brawler"
+   ],
+   "source": "aki"
+  },
+  {
+   "clip": "AKI_UPPERCUT",
+   "cat": "strike",
+   "pos": "STANDING_FRONT",
+   "engine": "STRIKE_PUNCH",
+   "style": [
+    "striker",
+    "brawler"
+   ],
+   "source": "aki"
+  },
+  {
+   "clip": "AKI_TIE_UP_P1",
+   "cat": "grapple",
+   "pos": "STANDING_FRONT",
+   "engine": "STANDARD",
+   "style": [],
+   "source": "aki"
   }
  ],
  "_physics": "Every move clip carries BANNON physics: engine key -> resolveGrapPos/DIVE_TYPES/SUBMISSION/STRIKE path -> MAX_BODY_VEL-clamped verlet+PD solver. dualPurpose clips fire altKind (impact) when triggered as an attack, or play as a taunt otherwise (WWE-2K impact-taunt model)."

@@ -10,6 +10,15 @@
 // SPINEBUSTER delivery binding, and the AKI-EXACT PIN that keeps the six
 // combat-map AKI moves from being overridden by variety rotation or position
 // defaults. No on-screen text of any kind is added here.
+//
+// EASY-MOVE LANE (2026-11-20): the FALLAWAY_SLAM delivery binding (same
+// bind-only-if-empty pattern as SPINEBUSTER) + the punch-family pins. Only
+// the clips that PASSED the frame verdicts are pinned/bound (successor
+// lane, PR #156 commit 655606d2: 5 PASS + 2 BORDERLINE-ship). The 9 FAIL
+// strikes have no binding here — v2 does NOT fix their folds (the v1/v2
+// frames agree; the fold is in the clip data), so their positions bind
+// only when a YAW-CAPABLE converter (v3) lands fixed clips. See
+// docs/handoff/web-upgrade-easymoves.md.
 (function(){
   'use strict';
   if (typeof window === 'undefined') return;
@@ -68,6 +77,14 @@
         G.SPINEBUSTER.mocap = { DELIVER:'AKI_SPINEBUSTER_P1',
           v:{ DELIVER:'AKI_SPINEBUSTER_P1__RECV' } };
       }
+      // FALLAWAY_SLAM (easy-move lane) — the existing position, given its
+      // AKI delivery. Same bind-only-if-empty rule as SPINEBUSTER. The
+      // position hosts exactly Comet Fallaway + Fallaway Slam, so binding
+      // it cannot misfire onto another move.
+      if (G.FALLAWAY_SLAM && !G.FALLAWAY_SLAM.mocap){
+        G.FALLAWAY_SLAM.mocap = { DELIVER:'AKI_FALLAWAY_SLAM_P1',
+          v:{ DELIVER:'AKI_FALLAWAY_SLAM_P1__RECV' } };
+      }
       return true;
     }catch(e){ return false; }
   }
@@ -113,7 +130,38 @@
     'LOU_THESZ_PRESS': 'AKI_LOU_THESZ_PRESS_P1',
     'SENTON_SPLASH': 'AKI_SENTON_SPLASH_P1',
     'ROLLING_THUNDER': 'AKI_SENTON_SPLASH_P1',   // substitute, labelled in the maps
-    'VAN_DAMINATOR': 'AKI_SPINNING_HEEL_KICK'    // substitute, labelled in the maps
+    'VAN_DAMINATOR': 'AKI_SPINNING_HEEL_KICK',   // substitute, labelled in the maps
+    // EASY-MOVE LANE (2026-11-20) — the shipping punch families (jab, hook,
+    // uppercut) + the shipping library strikes. Same rule as above: these
+    // moves have an EXACT authored AKI animation and variety rotation must
+    // not substitute a different-looking move for them. Jab/uppercut are
+    // BORDERLINE-ship per the frame verdicts (655606d2); the cross and the
+    // 9 FAIL strikes are NOT pinned — their clips failed the frame check.
+    'FIRE_JAB': 'AKI_JAB',
+    'BODY_JAB': 'AKI_JAB',
+    'FLICKER_JAB': 'AKI_JAB',
+    'GINGA_JAB': 'AKI_JAB',
+    'DOUBLE_JAB': 'AKI_JAB',
+    'PISTON_JAB': 'AKI_JAB',
+    'SCORPIO_HOOK': 'AKI_HOOK_PUNCH',
+    'LEFT_HOOK': 'AKI_HOOK_PUNCH',
+    'GAZELLE_HOOK': 'AKI_HOOK_PUNCH',
+    'BODY_HOOK': 'AKI_HOOK_PUNCH',
+    'CHECK_HOOK': 'AKI_HOOK_PUNCH',
+    'SHOVEL_HOOK': 'AKI_HOOK_PUNCH',
+    'LIVER_SHOT': 'AKI_HOOK_PUNCH',
+    'RIGHT_HOOK': 'AKI_HOOK_PUNCH',
+    'RIGHT_BODY_HOOK': 'AKI_HOOK_PUNCH',
+    'LEAD_HOOK': 'AKI_HOOK_PUNCH',
+    'HAYMAKER': 'AKI_HOOK_PUNCH',
+    'RIGHT_RIP': 'AKI_UPPERCUT',
+    'LEAD_UPPERCUT': 'AKI_UPPERCUT',
+    'BODY_UPPERCUT': 'AKI_UPPERCUT',
+    'GAZELLE_UPPERCUT': 'AKI_UPPERCUT',
+    'HELLHOOK_UPPERCUT': 'AKI_UPPERCUT',
+    'JAB': 'AKI_JAB',
+    'HOOK_PUNCH_01': 'AKI_HOOK_PUNCH',
+    'UPPERCUT_01': 'AKI_UPPERCUT'
   };
   var _pinCount = 0;
   function _normName(n){ return String(n || '').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, ''); }
@@ -154,6 +202,7 @@
                germanPin: !!G.GERMAN_PIN, angleSlam: !!G.ANGLE_SLAM,
                rollingGermans: !!G.ROLLING_GERMANS,
                spinebusterMocap: !!(G.SPINEBUSTER && G.SPINEBUSTER.mocap),
+               fallawayMocap: !!(G.FALLAWAY_SLAM && G.FALLAWAY_SLAM.mocap),
                frogSplash: !!(typeof DIVE_TYPES !== 'undefined' && DIVE_TYPES.FROG_SPLASH),
                resolverPinned: !!(window.__resolveMoveClip && window.__resolveMoveClip.__akiPinned),
                pinsFired: _pinCount };
