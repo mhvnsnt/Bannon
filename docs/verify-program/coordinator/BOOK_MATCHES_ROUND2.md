@@ -87,7 +87,10 @@ Thorne" for #81 — but Cassian Thorne is a CORE book character (The Golden Rati
   NOT The Butcher — the uncertain Book 4–5 character — and this match is on the shared butcher
   gimmick. The "father" detail has no signal in the VPW2 data and nothing contradicting it.)
   (Alternates: #142 Axe Dugan — axe is the butcher's tool; #468 Wagyu Bull — wagyu beef is
-  the only meat link, comedy gimmick, thinner.)
+  the only meat link, comedy gimmick, thinner.) Re-sweep (2026-11-20): Bowe is now the THIRD
+  candidate for The Butcher's identity (Book 7: Curtis Bowe's "feral butcher gimmick") —
+  alongside (a) Abdullah the Butcher and (b) Jack Slade himself. The Butcher stays uncertain;
+  this match to Bowe stands on the shared gimmick regardless of which candidate Mars rules.
 
 ### 335. 安田　忠夫 (Tadao Yasuda) → Gorgon
 - **Why:** Yasuda is a former sumo turned heavyweight — real heavyweight bulk behind Gorgon's
@@ -159,16 +162,24 @@ Thorne" for #81 — but Cassian Thorne is a CORE book character (The Golden Rati
 
 ## What this round does NOT touch
 
-- The 53 approved round-1 matches (locked; wired in PR #122). The El Toro de Oro flag
-  (Batista/Beast Mortos archetype line in the manuscripts) is still open for Mars's ruling.
-- The 9 UNCERTAIN characters (Celtic Fury, Zenith, Petrenko, The Butcher,
-  The Drifter, Shackle III, The Jester, Kid Glide, The Cubist) — need Mars's ruling before
-  anyone matches them. If he clears any, they join the pool for round 3. (Finn Mac was the
-  10th — RESOLVED 2026-11-20 ~17:37 EST: Mars ruled Finn Mac IS the Finn Bálor character,
-  so he is no longer UNCERTAIN and is out of this list.)
+- The 49 approved round-1 matches standing (53 approved by Mars 2026-11-19, minus 3
+  withdrawn by the phase-2 filler audit and 1 withdrawn by the 2026-11-20 full book re-sweep;
+  wired in PR #122). The El Toro de Oro flag is RESOLVED: El Toro IS the Batista archetype
+  (phase 2), and El Toro and Pablo are SEPARATE characters (Book 5 Pt 2 Ch. 71, re-sweep).
+- The 10 UNCERTAIN characters (Celtic Fury, Zenith, Petrenko, The Butcher,
+  The Drifter, Shackle III, The Jester, Kid Glide, The Cubist, Finxsse) — need Mars's ruling
+  before anyone matches them. If he clears any, they join the pool for round 3. (Finn Mac was
+  the 10th — RESOLVED 2026-11-20 ~17:37 EST: Mars ruled Finn Mac IS the Finn Bálor character,
+  so he is no longer UNCERTAIN and is out of this list. Finxsse joined as the new 10th via the
+  2026-11-20 re-sweep: Eddie Guerrero + Brock Lesnar STYLE basis — self-identification, F-5
+  finisher, Three Amigos; Mars rules whether style-basis counts.) Re-sweep evidence (2026-11-20,
+  nothing promoted): Vandal/Hogan strengthened + mixed; The Butcher gains a third candidate
+  (Curtis Bowe); Shackle III civilian name "Air" Jordan confirmed; Kid Glide appears on-screen
+  in Book 4 (1) Ch. 66 and dies (phase 2's "zero hits" was wrong); Cubist is a separate
+  character. Full detail in BOOK_MATCHES.md (re-sweep section) and PR #202.
 - The core cast (Stick-Up, Finxsse, Cassian Thorne, Zero Point, Shinobi, Jager, Atlas
   Vance, The Vandal, Tyneshia/Karma) — Mars hasn't ruled on whether core identities are
-  matchable at all.
+  matchable at all. (Finxsse is now also UNCERTAIN — see above.)
 - Titus and Sombra Negra — never matchable (real-person-based, Mars-confirmed).
 - #9 Akira Taue — still unmatched after round 2 (listed only as an alternate for Reiner).
   Keeps fallback Emmett Redwood unless Mars picks him for Reiner or a later round.
@@ -177,6 +188,6 @@ Thorne" for #81 — but Cassian Thorne is a CORE book character (The Golden Rati
 
 ## Counts after round 2 (if Mars approves the remaining 9)
 
-- Book-matched: 53 + 9 = **62** (3 withdrawn by Mars's 2026-11-20 rulings)
-- Unmatched (v2 fallback names): 481 − 62 = **419**
+- Book-matched: 49 + 9 = **58** (round-1: 53 approved by Mars 2026-11-19, minus 3 withdrawn by the phase-2 filler audit and 1 withdrawn by the 2026-11-20 re-sweep; round-2: 9 standing after Mars's 3 withdrawals)
+- Unmatched (v2 fallback names): 481 − 58 = **423**
 - Taue still unmatched; Ka Shin matched (Kaneshiro).
