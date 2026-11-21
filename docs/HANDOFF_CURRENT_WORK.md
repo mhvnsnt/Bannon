@@ -28,3 +28,42 @@ Running log so other agents can pick up. Append your own section; do not rewrite
 ## Sourcing rule (Mars, 2026-11-19)
 
 If it isn't accessible on Steam, go find it anywhere else — archive.org, modding communities, wherever it can be gotten from. Don't ask, don't wait. (Mars owns a lot of games on Xbox and there's no way to get those files off an Xbox, so alternate sourcing is the path for all of them.)
+
+## Gates green + UE verified against real 5.8.2 headers + commercial-grade handoff (Claude, 2026-11-21)
+
+**Read first:** `docs/MUSE_HANDOFF_COMMERCIAL_GRADE.md` — postmortem with evidence (every agent, not just
+Muse), the operating procedure, the Unreal/Lyra build order, the procedural→commercial port matrix, the KEEP
+list (active ragdoll, struggle/botched lifts, the teeter) and the path to 2K26 / UVPW / Neckbreaker.
+
+**What was done**
+- Shipping gate (`build_web.cjs --check`) had been RED on main and every PR since ~2026-09-03: the dist had
+  2,540 lines the src never got. `scripts/reconcile_src_dist.cjs` repaired it by three-way merge (base 58ed2fd,
+  0 conflicts, 0 work lost, shipped game byte-unchanged). `build_web.cjs` now refuses to overwrite a
+  hand-edited dist. (`67db387`)
+- Integration gate (every PR to main) was RED three ways — fixed with adversarial tests: UE contract now
+  "UE5 >= 5.3" (project is 5.8, engine fork is 5.8.2); exact merge-marker lines; locomotion authority:
+  BannonReferee now moves through CharacterMovement (was gliding via SetActorLocation), dumpster no longer
+  teleports a body into collision, camera director gets a reasoned AUTHORITY-OK exemption. (`b4148b1`)
+- `scripts/verify_ue_includes.cjs` (new): all 1,894 `#include`s resolve against real UE 5.8.2. Three didn't —
+  fixed: the ContextualAnimation grapple wrapper (called a manager that doesn't exist in 5.8.2), GodModeHUD,
+  BannonMDickieParser. `verify_ue_api.sh`: 51 PASS / 0 FAIL. (`d45aac2`)
+
+**State**
+- Still UNCOMPILED: no machine here has UE. Everything above is HEADER-VERIFIED (real headers), not compiled.
+- 69% of the 387 UE .cpp files are shells/stubs; 0 .uasset; Lyra wired ~0%. Phase 0 (a UE 5.8 build machine)
+  is the blocker and needs the owner.
+
+**Updating your open PRs (#144–#183) after this merges:** merge origin/main; if `BANNON_v150.src.html`
+conflicts, `git checkout origin/main -- BANNON_v150.src.html`, then `node scripts/reconcile_src_dist.cjs --write`
+and `node scripts/build_web.cjs --check`. Full procedure: handoff §3.7.
+
+### Update (Claude, 2026-11-21, later) — CI is down for billing; nothing has deployed since Oct 14
+- GitHub annotation on every failed job: "The job was not started because recent account payments have failed or
+  your spending limit needs to be increased." No PR since ~Oct 23 was CI-verified; the Pages site is frozen at
+  run #213 (2026-10-14); the APK/OTA build can't run; `dist/` (the OTA's files) has been empty since 2026-10-08.
+- Owner decided 2026-11-21 to make the repo public (free GitHub-hosted runners; also makes the OTA/model raw URLs
+  reachable). Agents can't flip it — the session proxy blocks repo-settings writes; the owner clicks it.
+- Self-hosted runner kit for when it goes private again: `tools/ci/self-hosted-runner/` — one-command install
+  (Oracle Always Free arm64 for gates/Pages; x86_64 needed for the APK — aapt2 is x86_64-only on Linux).
+  Every workflow's `runs-on` now reads `vars.BANNON_RUNNER` (APK: `vars.BANNON_RUNNER_X64`); unset = GitHub-hosted.
+- 19 book-manuscript files are tracked on main (CLAUDE.md said never commit them); owner OK'd them going public.

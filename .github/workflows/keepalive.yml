@@ -16,7 +16,7 @@ on:
 
 jobs:
   ping:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.BANNON_RUNNER || 'ubuntu-latest' }}
     steps:
       - name: Ping /health
         run: |

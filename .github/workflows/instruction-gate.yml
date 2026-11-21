@@ -8,7 +8,7 @@ permissions:
   pull-requests: read
 jobs:
   instruction-gate:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.BANNON_RUNNER || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v4
         with:

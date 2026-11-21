@@ -296,6 +296,7 @@ void UBannonCameraDirector::ApplyCameraTransform(const FVector& Location, const 
 		SmoothedRotation = FMath::Lerp(SmoothedRotation, Rotation, Alpha);
 		SmoothedFOV = FMath::Lerp(SmoothedFOV, FOV, Alpha);
 	}
+	// AUTHORITY-OK: BoundCamera is an ACameraActor — no movement component exists to route through; the director owns the shot transform (Lyra target: a ULyraCameraMode on the camera stack, see docs/MUSE_HANDOFF_COMMERCIAL_GRADE.md)
 	BoundCamera->SetActorLocation(SmoothedLocation);
 	BoundCamera->SetActorRotation(SmoothedRotation);
 	if (UCameraComponent* Cam = BoundCamera->GetCameraComponent())
