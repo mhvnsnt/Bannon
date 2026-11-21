@@ -62391,4 +62391,844 @@ window.BANNON_PARTS = {
 // === BANNON_FRONTEND — END ===
 </script>
 
+<!-- BANNON · 2K26 SDB STRINGS (decoded string tables — lookup brick, 2026-11-21) -->
+<script>
+/* BANNON_SDB2K26 v1.0.0 — runtime lookup over the decoded WWE 2K26 string tables (PR #227).
+   The tables live at assets/data/wwe2k26-sdb/*.strings.json (flat { "<u32 id>": "<text>" },
+   714,104 strings across 12 files: 6 languages x (main + Orion)). This brick loads NOTHING
+   at boot — ENG.strings.json alone is 8.5 MB. Call ensure() first; getters return null
+   until their table is loaded. A missing table is a clean false, never a throw.
+
+   What resolves here (all verified 2026-11-21):
+   - Base move names: Spear 1347023978, Suplex 315326906, Sharpshooter 978258772,
+     Sweet Chin Music 3973874651. NUMBERED move names ("Spear 16") are NOT in the SDB —
+     only base names exist; the movesets lane owns that join. Do not assume move_id
+     maps to an SDB id (move records carry small-int move_id + u64 hashes, not SDB u32s).
+   - StarPhrases: 63 [charId, sdbHash] rows (PR #197's wwe2k26-mygm-stars.json,
+     star_phrases) resolve 63/63 to in-character phrases in ENG, e.g. charId 100
+     (The Rock) -> "Finally The Rock has come back to your phone." The brick reads
+     PR #197's file when present and falls back to the embedded verified table below.
+   - Island dialogue: the *_Orion DBs hold The Island's dialogue/quest text
+     (ENG_Orion: 6,679 strings). getOrion(id) reads them; the DCS scene graphs
+     (PR #226) name speakers but carry no dialogue text — the words live here.
+
+   Kill switch: window.BANNON_SDB2K26_ENABLED = false (brick loads but stays inert). */
+window.BANNON_SDB2K26 = (function(){
+  'use strict';
+  var VERSION = '1.0.0';
+  function enabled(){ return window.BANNON_SDB2K26_ENABLED !== false; }
+
+  var PATHS = {
+    ENG: 'assets/data/wwe2k26-sdb/ENG.strings.json',
+    ENG_ORION: 'assets/data/wwe2k26-sdb/ENG_Orion.strings.json',
+    MANIFEST: 'assets/data/wwe2k26-sdb/_manifest.json',
+    MYGM_STARS: 'assets/modes/wwe2k26-mygm-stars.json'
+  };
+
+  /* StarPhrases fallback: 63 [charId, sdbHash] pairs, verified 63/63 against ENG
+     2026-11-21 (same rows as PR #197's star_phrases, minus its f1 column; several
+     charIds have multiple phrases — 232 has six). Used only when PR #197's file
+     is absent. Rows are normalized to [charId, sdbHash] at load either way. */
+  var STAR_PHRASES_FALLBACK = [[100,1172164990],[232,1926065236],[119,4077038608],[611,3083415715],[177,3144838437],[109,2880721093],[940,969659727],[981,3884710780],[232,2439465755],[368,3874326807],[254,1624382615],[286,1308452137],[286,2719482274],[286,1349747361],[581,3373890978],[581,1789889342],[581,2562983997],[119,4072395315],[611,3060813440],[177,132135124],[232,878015926],[232,2436480736],[368,3881105204],[254,4133404063],[940,947039084],[123,3562710329],[611,277029778],[177,2827573168],[109,217990132],[232,11018280],[232,3308313888],[368,1101503014],[254,808453554],[286,610196138],[286,2168091788],[940,2659305086],[119,1610113122],[611,456391889],[177,956381227],[981,2980148814],[368,1243039077],[940,2503022909],[254,1979759888],[123,1913502408],[119,2250327463],[611,3270170900],[177,394136721],[109,3734485362],[981,1337890727],[368,2479775904],[254,984628061],[940,1290288376],[899,3742374188],[899,3742374188],[899,3742374188],[144,2798978642],[144,2808903793],[144,2798978642],[144,2798978642],[144,27202915],[374,1965996426],[374,2230189439],[420,2492021555]];
+
+  var cache = { ENG: null, ENG_ORION: null, manifest: null, starPhrases: null, starSource: null };
+  var inflight = {};
+
+  function fetchJson(url){
+    if(typeof fetch !== 'function') return Promise.resolve(null);
+    return fetch(url).then(function(r){ if(!r || !r.ok) return null; return r.json(); })
+      .catch(function(){ return null; });
+  }
+  function loadOnce(key, url){
+    if(cache[key]) return Promise.resolve(true);
+    if(inflight[key]) return inflight[key];
+    inflight[key] = fetchJson(url).then(function(data){
+      delete inflight[key];
+      if(data) cache[key] = data;
+      return !!data;
+    });
+    return inflight[key];
+  }
+  function ensureStarPhrases(){
+    if(cache.starPhrases) return Promise.resolve(true);
+    if(inflight.starPhrases) return inflight.starPhrases;
+    inflight.starPhrases = fetchJson(PATHS.MYGM_STARS).then(function(mygm){
+      delete inflight.starPhrases;
+      var raw = null;
+      if(mygm && mygm.star_phrases && mygm.star_phrases.length){
+        raw = mygm.star_phrases;
+        cache.starSource = 'wwe2k26-mygm-stars.json (PR #197)';
+      } else {
+        raw = STAR_PHRASES_FALLBACK;
+        cache.starSource = 'embedded fallback (verified 63/63)';
+      }
+      /* Normalize: PR #197 rows are [charId, f1, sdbHash]; the fallback rows are
+         [charId, sdbHash]. Everything downstream reads [charId, sdbHash]. */
+      cache.starPhrases = raw.map(function(row){
+        return [row[0], row.length >= 3 ? row[2] : row[1]];
+      });
+      return true;
+    });
+    return inflight.starPhrases;
+  }
+
+  /* Load a table. db: 'ENG' | 'ENG_ORION' | 'manifest' | 'starPhrases'. Returns Promise<boolean>. */
+  function ensure(db){
+    if(!enabled()) return Promise.resolve(false);
+    if(db === 'ENG_ORION') return loadOnce('ENG_ORION', PATHS.ENG_ORION);
+    if(db === 'manifest') return loadOnce('manifest', PATHS.MANIFEST);
+    if(db === 'starPhrases') return ensureStarPhrases();
+    return loadOnce('ENG', PATHS.ENG);
+  }
+  /* Load everything this brick reads (ENG + manifest + StarPhrases; Orion on demand). */
+  function ensureAll(){
+    return Promise.all([ensure('ENG'), ensure('manifest'), ensure('starPhrases')])
+      .then(function(rs){ return rs[0]; });
+  }
+
+  /* Sync lookup. Returns the string, or null when not loaded / not found. */
+  function get(id, db){
+    if(!enabled()) return null;
+    var table = (db === 'ENG_ORION') ? cache.ENG_ORION : cache.ENG;
+    if(!table) return null;
+    var v = table[String(id)];
+    return (typeof v === 'string') ? v : null;
+  }
+  function getOrion(id){ return get(id, 'ENG_ORION'); }
+
+  /* StarPhrases: all sdb hashes for a charId (usually one; 232 has six). */
+  function phraseHashes(charId){
+    if(!cache.starPhrases) return [];
+    var out = [];
+    for(var i = 0; i < cache.starPhrases.length; i++){
+      var row = cache.starPhrases[i];
+      if(row && row[0] === charId) out.push(row[1]);
+    }
+    return out;
+  }
+  /* Sync phrase lookup (null unless ENG + StarPhrases are loaded). First phrase wins. */
+  function phraseSync(charId){
+    var hashes = phraseHashes(charId);
+    for(var i = 0; i < hashes.length; i++){
+      var t = get(hashes[i], 'ENG');
+      if(t) return t;
+    }
+    return null;
+  }
+  /* Async phrase lookup: ensures ENG + StarPhrases, then resolves. */
+  function phrase(charId){
+    return Promise.all([ensure('ENG'), ensureStarPhrases()]).then(function(){
+      return phraseSync(charId);
+    });
+  }
+  /* All phrases for a charId (async). */
+  function phrases(charId){
+    return Promise.all([ensure('ENG'), ensureStarPhrases()]).then(function(){
+      var out = [];
+      var hashes = phraseHashes(charId);
+      for(var i = 0; i < hashes.length; i++){
+        var t = get(hashes[i], 'ENG');
+        if(t) out.push(t);
+      }
+      return out;
+    });
+  }
+
+  /* Self-test: the four documented move-name IDs + the full 63/63 StarPhrases join. */
+  function selfTest(){
+    return ensureAll().then(function(){
+      var checks = [];
+      var known = [
+        [1347023978, 'Spear'], [315326906, 'Suplex'],
+        [978258772, 'Sharpshooter'], [3973874651, 'Sweet Chin Music']
+      ];
+      for(var i = 0; i < known.length; i++){
+        var got = get(known[i][0], 'ENG');
+        checks.push({ id: known[i][0], expect: known[i][1], got: got, ok: got === known[i][1] });
+      }
+      var resolved = 0, total = 0;
+      if(cache.starPhrases){
+        for(var j = 0; j < cache.starPhrases.length; j++){
+          total++;
+          if(get(cache.starPhrases[j][1], 'ENG')) resolved++;
+        }
+      }
+      checks.push({ id: 'starPhrases', expect: '63/63', got: resolved + '/' + total, ok: resolved === 63 && total === 63 });
+      var ok = true;
+      for(var k = 0; k < checks.length; k++){ if(!checks[k].ok) ok = false; }
+      return { ok: ok, checks: checks };
+    });
+  }
+
+  function status(){
+    var counts = null;
+    if(cache.manifest && cache.manifest.files){
+      counts = {};
+      var files = cache.manifest.files;
+      for(var lang in files){ if(files[lang]) counts[lang] = files[lang].count; }
+    }
+    return {
+      version: VERSION, enabled: enabled(),
+      loaded: {
+        ENG: !!cache.ENG, ENG_ORION: !!cache.ENG_ORION,
+        manifest: !!cache.manifest, starPhrases: !!cache.starPhrases
+      },
+      counts: counts,
+      engStrings: cache.ENG ? Object.keys(cache.ENG).length : 0,
+      orionStrings: cache.ENG_ORION ? Object.keys(cache.ENG_ORION).length : 0,
+      starPhrases: cache.starPhrases ? cache.starPhrases.length : 0,
+      starSource: cache.starSource
+    };
+  }
+
+  try{ if(window.console && window.console.log) console.log('%c[BANNON_SDB2K26] v' + VERSION + ' — 2K26 string tables (lazy; BANNON_SDB2K26.ensureAll())', 'color:#ffd23f'); }catch(e){}
+  return {
+    VERSION: VERSION, enabled: enabled, PATHS: PATHS,
+    ensure: ensure, ensureAll: ensureAll,
+    get: get, getOrion: getOrion,
+    phrase: phrase, phrases: phrases, phraseSync: phraseSync, phraseHashes: phraseHashes,
+    selfTest: selfTest, status: status
+  };
+})();
+// === BANNON_SDB2K26 — END ===
+</script>
+
+<!-- BANNON · 2K26 CAW PARTS (decoded CAS jtables — runtime catalog, 2026-11-21) -->
+<script>
+/* BANNON_CAW2K26_PARTS v1.0.0 — runtime catalog over the decoded WWE 2K26 Create-A-Superstar
+   parts (PR #224: 14,440 parts across 54 categories, decoded from the CAS jtables).
+   The engine cannot fetch TypeScript, so this brick reads the generated runtime JSON
+   assets/creation/wwe2k26-caw-parts.json (built by tools/decrypted-wiring/build_parts_json.py
+   from #224's TS + #210's category table, applying #224's own itemId/display scheme).
+   Call ensure() first; getters return null/[] until loaded. A missing file is a clean
+   false, never a throw.
+
+   NAMES: the jtables carry NO part names (ID-only, except 16 CASTextures slot names).
+   Display falls back to "<Label> #<partId|recN>" until the SDB name pass resolves real
+   names via the f13 hash. This brick defines the name interface and consumes it two ways:
+   (1) registerNames(map) — a {f13hash: name} map (or {itemId: name}) registered at
+   runtime by any loader; (2) assets/creation/wwe2k26-caw-part-names.json — the name-pass
+   lane's output file, fetched best-effort (404 tolerated) at ensure() time. itemIds are
+   STABLE and do not change when names land. This brick does NOT do the name join itself.
+
+   PEER HOOK: when the 2K26 creation brick (PR #210) is present, this API attaches as
+   window.BANNON_2K26_CREATION.parts (additive property — it does NOT touch
+   window.BANNON_2K26_CREATION_EXT, which belongs to PR #174's creation extension).
+
+   Kill switch: window.BANNON_CAW2K26_PARTS_ENABLED = false (brick loads but stays inert). */
+window.BANNON_CAW2K26_PARTS = (function(){
+  'use strict';
+  var VERSION = '1.0.0';
+  function enabled(){ return window.BANNON_CAW2K26_PARTS_ENABLED !== false; }
+
+  var PATHS = {
+    PARTS: 'assets/creation/wwe2k26-caw-parts.json',
+    NAMES: 'assets/creation/wwe2k26-caw-part-names.json',
+    CATALOG: 'assets/creation/wwe2k26-caw-catalog.json'
+  };
+
+  var data = null;            /* the parts JSON { _meta, parts[] } */
+  var byItemId = null;        /* itemId -> part */
+  var byHash = null;          /* f13 hash (lowercase hex) -> part */
+  var byCategory = null;      /* category id -> part[] */
+  var namesByHash = {};       /* f13 hash -> real name (name-pass interface) */
+  var namesByItemId = {};     /* itemId -> real name */
+  var namesLoaded = false;    /* true once the names file was attempted (hit or 404) */
+  var catalog = null;         /* PR #210 catalog (section/view/target per category), best-effort */
+  var loadPromise = null;
+
+  function fetchJson(url){
+    if(typeof fetch !== 'function') return Promise.resolve(null);
+    return fetch(url).then(function(r){ if(!r || !r.ok) return null; return r.json(); })
+      .catch(function(){ return null; });
+  }
+  function isHashKey(k){ return typeof k === 'string' && /^[0-9a-f]{16}$/i.test(k); }
+
+  function index(){
+    byItemId = {}; byHash = {}; byCategory = {};
+    var parts = data.parts || [];
+    for(var i = 0; i < parts.length; i++){
+      var p = parts[i];
+      if(p.itemId) byItemId[p.itemId] = p;
+      if(p.hash) byHash[String(p.hash).toLowerCase()] = p;
+      if(p.category){
+        if(!byCategory[p.category]) byCategory[p.category] = [];
+        byCategory[p.category].push(p);
+      }
+    }
+  }
+
+  /* Load the parts JSON (+ names file + catalog, best-effort). Returns Promise<boolean>. */
+  function ensure(){
+    if(!enabled()) return Promise.resolve(false);
+    if(data) return Promise.resolve(true);
+    if(loadPromise) return loadPromise;
+    loadPromise = fetchJson(PATHS.PARTS).then(function(json){
+      if(!json || !json.parts){ loadPromise = null; return false; }
+      data = json;
+      index();
+      attachPeer();
+      return Promise.all([
+        fetchJson(PATHS.NAMES).then(function(n){
+          namesLoaded = true;
+          if(n) registerNames(n.names || n);
+        }),
+        fetchJson(PATHS.CATALOG).then(function(c){ if(c) catalog = c; })
+      ]).then(function(){ return true; });
+    });
+    return loadPromise;
+  }
+
+  /* Attach to the creation brick when present (additive; safe to call twice). */
+  function attachPeer(){
+    try{
+      if(window.BANNON_2K26_CREATION && !window.BANNON_2K26_CREATION.parts){
+        window.BANNON_2K26_CREATION.parts = api;
+      }
+    }catch(e){}
+  }
+
+  /* Register real part names: {f13hash: name} and/or {itemId: name}. */
+  function registerNames(map){
+    if(!map) return 0;
+    var n = 0;
+    for(var k in map){
+      if(!Object.prototype.hasOwnProperty.call(map, k)) continue;
+      if(isHashKey(k)) namesByHash[k.toLowerCase()] = map[k];
+      else namesByItemId[k] = map[k];
+      n++;
+    }
+    return n;
+  }
+
+  /* Display name: registered real name wins, else the part's own name (fallback display). */
+  function displayName(part){
+    if(!part) return null;
+    if(part.hash && namesByHash[String(part.hash).toLowerCase()]) return namesByHash[String(part.hash).toLowerCase()];
+    if(part.itemId && namesByItemId[part.itemId]) return namesByItemId[part.itemId];
+    return part.name || null;
+  }
+
+  function categories(){
+    if(!data) return [];
+    var counts = (data._meta && data._meta.counts_by_category) || {};
+    return Object.keys(counts).sort().map(function(id){
+      return { id: id, count: counts[id] };
+    });
+  }
+  function partsByCategory(cat){
+    if(!byCategory || !byCategory[cat]) return [];
+    return byCategory[cat].slice();
+  }
+  function partByItemId(itemId){ return (byItemId && byItemId[itemId]) || null; }
+  function partByHash(hash){
+    if(!hash) return null;
+    return (byHash && byHash[String(hash).toLowerCase()]) || null;
+  }
+  /* Substring search over itemId + display name, capped at 200 hits. */
+  function search(q){
+    if(!data || !q) return [];
+    var needle = String(q).toLowerCase();
+    var out = [];
+    var parts = data.parts || [];
+    for(var i = 0; i < parts.length && out.length < 200; i++){
+      var p = parts[i];
+      var hay = ((p.itemId || '') + ' ' + (displayName(p) || '')).toLowerCase();
+      if(hay.indexOf(needle) !== -1) out.push(p);
+    }
+    return out;
+  }
+  /* Category placement from PR #210's catalog (section/view/target), or null. */
+  function categoryPlacement(cat){
+    if(!catalog || !catalog.jtables) return null;
+    for(var i = 0; i < catalog.jtables.length; i++){
+      if(catalog.jtables[i].category === cat) return catalog.jtables[i];
+    }
+    return null;
+  }
+
+  function status(){
+    return {
+      version: VERSION, enabled: enabled(),
+      loaded: !!data, namesAttempted: namesLoaded, catalogLoaded: !!catalog,
+      totalParts: data ? (data.parts || []).length : 0,
+      categories: data ? Object.keys((data._meta && data._meta.counts_by_category) || {}).length : 0,
+      namesRegistered: Object.keys(namesByHash).length + Object.keys(namesByItemId).length,
+      creationBrick: !!(typeof window !== 'undefined' && window.BANNON_2K26_CREATION),
+      peerAttached: !!(typeof window !== 'undefined' && window.BANNON_2K26_CREATION && window.BANNON_2K26_CREATION.parts)
+    };
+  }
+
+  var api = {
+    VERSION: VERSION, enabled: enabled, PATHS: PATHS,
+    ensure: ensure, attachPeer: attachPeer,
+    registerNames: registerNames, displayName: displayName,
+    categories: categories, partsByCategory: partsByCategory,
+    partByItemId: partByItemId, partByHash: partByHash,
+    search: search, categoryPlacement: categoryPlacement,
+    status: status
+  };
+  attachPeer();
+  try{ if(window.console && window.console.log) console.log('%c[BANNON_CAW2K26_PARTS] v' + VERSION + ' — 2K26 CAS parts (lazy; BANNON_CAW2K26_PARTS.ensure())', 'color:#ffd23f'); }catch(e){}
+  return api;
+})();
+// === BANNON_CAW2K26_PARTS — END ===
+</script>
+
+<!-- BANNON · 2K26 CLIPS (decoded AnimIT motion clips — lookup brick, 2026-11-21) -->
+<script>
+/* BANNON_CLIPS2K26 v1.0.0 — runtime lookup over the decoded WWE 2K26 animation clips
+   (PR #231: 97 clips landed, 26 motions, 71.1 MB — strikes, chokeslams, ground reversals,
+   powerbombs, suplexes, clotheslines, chop, 1 entrance).
+   The clips are AnimIT K26 decodes: 60 fps, per-track translation offsets (cm) + absolute
+   local quaternions, in 2K26's skeleton space (166 joints; axes +X left, -Y up, -Z forward).
+   A clip's tracks are keyed ONLY by the FNV-1a-64 hash of the joint name — this brick names
+   them with assets/moves/2k26/clip-joint-hashes.json (175 joints, built by
+   tools/decrypted-wiring/build_joint_hashes.py from PR #217's universal rig).
+
+   What this brick does NOT do: retarget clips onto Bannon's rig. The clips are in 2K26
+   skeleton space; turning one into a Bannon clip ({dur, keys:[{t, pose}]}) needs FK +
+   rotation-frame retarget — the animation pipeline's job. toBannonClip() is the explicit
+   seam and returns {ok:false, reason:'retarget-pending'} until that lands. This brick
+   loads, validates, names and resolves clips only — it never touches loadClipFor or
+   STUDIO.clips, so an unretargeted clip can never reach a match by accident.
+
+   Landed-set knowledge comes from assets/moves/2k26/clips-animit/clips-manifest.json
+   (97 entries) — one small fetch, no per-clip probing. The move->clip linkage
+   (assets/moves/2k26/move-clip-linkage.json, 8,167 moves) loads lazily on first use.
+
+   Kill switch: window.BANNON_CLIPS2K26_ENABLED = false (brick loads but stays inert). */
+window.BANNON_CLIPS2K26 = (function(){
+  'use strict';
+  var VERSION = '1.0.0';
+  function enabled(){ return window.BANNON_CLIPS2K26_ENABLED !== false; }
+
+  var PATHS = {
+    MANIFEST: 'assets/moves/2k26/clips-animit/clips-manifest.json',
+    LINKAGE: 'assets/moves/2k26/move-clip-linkage.json',
+    NONMOVE: 'assets/moves/2k26/nonmove-motion-clips.json',
+    JOINT_HASHES: 'assets/moves/2k26/clip-joint-hashes.json',
+    CLIP_DIR: 'assets/moves/2k26/clips-animit'
+  };
+
+  var manifest = null;        /* clips-manifest.json */
+  var landedByHash = null;    /* clip_hash (upper) -> manifest entry */
+  var landedByMotion = null;  /* motion_id -> manifest entries[] */
+  var jointHashes = null;     /* hash (upper) -> joint name */
+  var linkage = null;         /* move-clip-linkage.json */
+  var nonmove = null;         /* nonmove-motion-clips.json */
+  var clipCache = {};         /* clip_hash (upper) -> validated clip record */
+  var loadPromise = null, linkagePromise = null;
+
+  function fetchJson(url){
+    if(typeof fetch !== 'function') return Promise.resolve(null);
+    return fetch(url).then(function(r){ if(!r || !r.ok) return null; return r.json(); })
+      .catch(function(){ return null; });
+  }
+  function normHash(h){ return String(h || '').toUpperCase().replace(/^0X/, ''); }
+
+  /* Load the manifest + joint hashes (small). Returns Promise<boolean>. */
+  function ensure(){
+    if(!enabled()) return Promise.resolve(false);
+    if(manifest && jointHashes) return Promise.resolve(true);
+    if(loadPromise) return loadPromise;
+    loadPromise = Promise.all([
+      fetchJson(PATHS.MANIFEST),
+      fetchJson(PATHS.JOINT_HASHES)
+    ]).then(function(rs){
+      if(rs[0] && rs[0].entries){
+        manifest = rs[0];
+        landedByHash = {}; landedByMotion = {};
+        for(var i = 0; i < manifest.entries.length; i++){
+          var e = manifest.entries[i];
+          landedByHash[normHash(e.clip_hash)] = e;
+          var m = e.motion_id;
+          if(!landedByMotion[m]) landedByMotion[m] = [];
+          landedByMotion[m].push(e);
+        }
+      }
+      if(rs[1] && rs[1].hash_to_joint) jointHashes = rs[1].hash_to_joint;
+      loadPromise = null;
+      return !!(manifest && jointHashes);
+    });
+    return loadPromise;
+  }
+  /* Load the move->clip linkage + non-move motions (3.5 MB + 353 KB — lazy). */
+  function ensureLinkage(){
+    if(!enabled()) return Promise.resolve(false);
+    if(linkage) return Promise.resolve(true);
+    if(linkagePromise) return linkagePromise;
+    linkagePromise = Promise.all([fetchJson(PATHS.LINKAGE), fetchJson(PATHS.NONMOVE)])
+      .then(function(rs){
+        if(rs[0]) linkage = rs[0];
+        if(rs[1]) nonmove = rs[1];
+        linkagePromise = null;
+        return !!linkage;
+      });
+    return linkagePromise;
+  }
+
+  /* Landed manifest entries (sync after ensure()). */
+  function landedClips(){ return (manifest && manifest.entries) ? manifest.entries.slice() : []; }
+  function clipByHash(hash){
+    if(!landedByHash) return null;
+    return landedByHash[normHash(hash)] || null;
+  }
+  function clipsForMotion(motionId){
+    if(!landedByMotion) return [];
+    return (landedByMotion[motionId] || []).slice();
+  }
+  function trackName(hash){
+    if(!jointHashes) return null;
+    return jointHashes[normHash(hash)] || null;
+  }
+
+  /* Move -> clips, with landed flags. Async (ensures linkage + manifest). */
+  function moveClips(moveId){
+    return Promise.all([ensure(), ensureLinkage()]).then(function(){
+      if(!linkage) return null;
+      var entry = linkage[String(moveId)];
+      if(!entry) return null;
+      var clips = (entry.clips || []).map(function(c){
+        var hash = normHash(c.clip_id);
+        return {
+          clip_id: c.clip_id, clip_hash: hash, file: c.file, index: c.index,
+          frames: c.frames, fps: c.fps, tracks: c.tracks,
+          landed: !!(landedByHash && landedByHash[hash]),
+          manifest: (landedByHash && landedByHash[hash]) || null
+        };
+      });
+      return {
+        move_id: entry.move_id, names: entry.names || [],
+        status: entry.status, clip_file: entry.clip_file,
+        clips: clips,
+        landedCount: clips.filter(function(c){ return c.landed; }).length
+      };
+    });
+  }
+  /* Non-move motions (entrance/system clips, keyed by motion id). Async. */
+  function nonmoveClips(motionId){
+    return ensureLinkage().then(function(){
+      if(!nonmove) return null;
+      return nonmove[String(motionId)] || null;
+    });
+  }
+
+  /* Fetch + validate one landed clip, naming its tracks. Async. */
+  function loadClipAnim(hash){
+    var h = normHash(hash);
+    if(clipCache[h]) return Promise.resolve(clipCache[h]);
+    return ensure().then(function(){
+      var entry = clipByHash(h);
+      var url = PATHS.CLIP_DIR + '/' + h + '.json';
+      return fetchJson(url).then(function(clip){
+        var rec = { ok: false, clip_hash: h, manifest: entry || null, clip: null,
+          frames: 0, fps: 0, duration_s: 0, motion_id: null, move_name: null,
+          tracks: { total: 0, named: 0, unnamed: [] }, finite: false, reason: null };
+        if(!clip){ rec.reason = 'fetch-failed'; clipCache[h] = rec; return rec; }
+        if(!clip.ok || !clip.bones || !clip.bones.length){
+          rec.reason = 'bad-shape'; clipCache[h] = rec; return rec;
+        }
+        var named = 0, unnamed = [];
+        for(var i = 0; i < clip.bones.length; i++){
+          var t = clip.bones[i];
+          var name = trackName(t.hash);
+          if(name){ named++; t.joint = name; }
+          else { unnamed.push(t.hash); t.joint = null; }
+        }
+        rec.ok = true;
+        rec.clip = clip;
+        rec.frames = clip.frames; rec.fps = clip.fps; rec.duration_s = clip.duration_s;
+        rec.motion_id = clip.motion_id; rec.move_name = clip.move_name;
+        rec.finite = !!clip.finite;
+        rec.tracks = { total: clip.bones.length, named: named, unnamed: unnamed };
+        clipCache[h] = rec;
+        return rec;
+      });
+    });
+  }
+
+  /* SEAM — retarget a decoded clip into a Bannon clip. NOT IMPLEMENTED: needs FK +
+     rotation-frame retarget onto Bannon's rig (animation pipeline's job). */
+  function toBannonClip(/* clip */){
+    return { ok: false, reason: 'retarget-pending',
+      detail: '2K26 skeleton-space clip (166 joints) needs FK + rotation-frame retarget before it can play in Bannon.' };
+  }
+
+  function status(){
+    return {
+      version: VERSION, enabled: enabled(),
+      loaded: {
+        manifest: !!manifest, jointHashes: !!jointHashes,
+        linkage: !!linkage, nonmove: !!nonmove
+      },
+      landedClips: manifest ? (manifest.entries || []).length : 0,
+      landedMotions: landedByMotion ? Object.keys(landedByMotion).length : 0,
+      totalBytes: manifest ? (manifest.total_bytes || 0) : 0,
+      jointNames: jointHashes ? Object.keys(jointHashes).length : 0,
+      linkageMoves: linkage ? Object.keys(linkage).length : 0,
+      cachedClips: Object.keys(clipCache).length
+    };
+  }
+
+  try{ if(window.console && window.console.log) console.log('%c[BANNON_CLIPS2K26] v' + VERSION + ' — 2K26 motion clips (lazy; BANNON_CLIPS2K26.ensure())', 'color:#ffd23f'); }catch(e){}
+  return {
+    VERSION: VERSION, enabled: enabled, PATHS: PATHS,
+    ensure: ensure, ensureLinkage: ensureLinkage,
+    landedClips: landedClips, clipByHash: clipByHash, clipsForMotion: clipsForMotion,
+    trackName: trackName, moveClips: moveClips, nonmoveClips: nonmoveClips,
+    loadClipAnim: loadClipAnim, toBannonClip: toBannonClip,
+    status: status
+  };
+})();
+// === BANNON_CLIPS2K26 — END ===
+</script>
+
+<!-- BANNON · 2K26 ISLAND CONTENT (decoded Island .jsfb — content brick, 2026-11-21) -->
+<script>
+/* BANNON_ISLAND_CONTENT v1.0.0 — runtime content over the decoded WWE 2K26 Island files
+   (PR #226: 408 Orion files decoded — island.json + island/*.json: 16 story quests,
+   40 named characters (32 via Play_ speaker slots + 7 referees via catalog + the
+   player), 5,199 DCS nodes, 3,021 dialogue lines as slots, registries, rewards).
+   Call ensure() first; getters return null/[] until loaded. A missing file is a clean
+   false, never a throw.
+
+   DIALOGUE WORDS: the DCS scene graphs name speakers and audio events (Play_ strings)
+   but carry NO dialogue text — the words live in ENG_Orion.sdb (PR #227). dialogue(id)
+   delegates to the SDB brick (BANNON_SDB2K26) when it is present and loaded; the
+   DCS-node -> Orion-string-ID join itself is the SDB name-pass lane's follow-up, not
+   this brick's. This brick never invents dialogue text.
+
+   PATCHES: the God Within Island brick (PR #196) ships compact tables compiled from
+   the pre-decode island.json — including Bannon stand-in quest objectives and one
+   wrong faction (story 101A was assigned Anarchy by numeric order; the decoded DCS
+   speakers — Cody Rhodes 87, Odette Beaumont 45, Stephanie McMahon 9 — prove
+   Tradition). applyPatches() corrects the #196 brick's LIVE tables when it is
+   present: 101A's faction, DCS metadata on matching quests, and decoded characters
+   appended to its NPC list. It patches only what the decoded data proves, and it
+   never touches save data. Idempotent: re-running reports 0 new patches.
+
+   Kill switch: window.BANNON_ISLAND_CONTENT_ENABLED = false (brick loads but stays inert). */
+window.BANNON_ISLAND_CONTENT = (function(){
+  'use strict';
+  var VERSION = '1.0.0';
+  function enabled(){ return window.BANNON_ISLAND_CONTENT_ENABLED !== false; }
+
+  var PATHS = {
+    ISLAND: 'assets/data/godwithin/island.json',
+    DIR: 'assets/data/godwithin/island/',
+    FILES: ['characters.json', 'locations.json', 'quests-dcs.json',
+            'registries.json', 'rewards-matches.json', 'public-guide.json']
+  };
+
+  var island = null;          /* island.json */
+  var files = {};             /* file name -> parsed JSON (best-effort each) */
+  var loadPromise = null;
+  var patchReport = null;
+
+  function fetchJson(url){
+    if(typeof fetch !== 'function') return Promise.resolve(null);
+    return fetch(url).then(function(r){ if(!r || !r.ok) return null; return r.json(); })
+      .catch(function(){ return null; });
+  }
+
+  /* Load island.json + all island/*.json files. Returns Promise<boolean>. */
+  function ensure(){
+    if(!enabled()) return Promise.resolve(false);
+    if(island) return Promise.resolve(true);
+    if(loadPromise) return loadPromise;
+    loadPromise = fetchJson(PATHS.ISLAND).then(function(json){
+      if(!json){ loadPromise = null; return false; }
+      island = json;
+      var jobs = PATHS.FILES.map(function(f){
+        return fetchJson(PATHS.DIR + f).then(function(data){
+          if(data) files[f] = data;
+        });
+      });
+      return Promise.all(jobs).then(function(){ return true; });
+    });
+    return loadPromise;
+  }
+
+  /* --- content getters (sync after ensure()) --- */
+  function stories(){
+    if(!island || !island.quests || !island.quests.stories) return [];
+    return island.quests.stories.slice();
+  }
+  function quest(id){
+    var all = stories();
+    for(var i = 0; i < all.length; i++){ if(String(all[i].id) === String(id)) return all[i]; }
+    return null;
+  }
+  function characters(){
+    if(!files['characters.json'] || !files['characters.json'].characters) return [];
+    var chars = files['characters.json'].characters;
+    return Object.keys(chars).map(function(charId){
+      return { charId: charId, name: chars[charId].name, evidence: chars[charId].evidence };
+    });
+  }
+  function character(charId){
+    if(!files['characters.json'] || !files['characters.json'].characters) return null;
+    var c = files['characters.json'].characters[String(charId)];
+    return c ? { charId: String(charId), name: c.name, evidence: c.evidence } : null;
+  }
+  function locations(){
+    if(!files['locations.json']) return null;
+    return files['locations.json'];
+  }
+  function questsDcs(){
+    if(!files['quests-dcs.json']) return null;
+    return files['quests-dcs.json'];
+  }
+  function registries(){
+    if(!files['registries.json']) return null;
+    return files['registries.json'];
+  }
+  function rewards(){
+    if(!files['rewards-matches.json']) return null;
+    return files['rewards-matches.json'];
+  }
+  function guide(){
+    if(!files['public-guide.json']) return null;
+    return files['public-guide.json'];
+  }
+  function counts(){
+    return (island && island.counts) ? island.counts : null;
+  }
+
+  /* Island dialogue words, via the SDB brick's Orion table (async). */
+  function dialogue(id){
+    try{
+      var sdb = window.BANNON_SDB2K26;
+      if(!sdb) return Promise.resolve({ ok: false, reason: 'sdb-brick-missing', text: null });
+      return sdb.ensure('ENG_ORION').then(function(loaded){
+        if(!loaded) return { ok: false, reason: 'orion-not-loaded', text: null };
+        var text = sdb.getOrion(id);
+        return text
+          ? { ok: true, reason: null, text: text }
+          : { ok: false, reason: 'id-not-found', text: null };
+      });
+    }catch(e){
+      return Promise.resolve({ ok: false, reason: 'error', text: null });
+    }
+  }
+
+  /* --- patches onto the PR #196 Island brick's live tables --- */
+  function islandBrick(){
+    try{ return window.BANNON_GODWITHIN_ISLAND || null; }catch(e){ return null; }
+  }
+
+  function applyPatches(){
+    var applied = [], skipped = [];
+    var brick = islandBrick();
+    if(!brick){
+      patchReport = { applied: applied, skipped: ['island-brick-missing'], at: new Date().toISOString() };
+      return patchReport;
+    }
+    if(!island){
+      patchReport = { applied: applied, skipped: ['content-not-loaded'], at: new Date().toISOString() };
+      return patchReport;
+    }
+    var data = null;
+    try{ data = brick.data || null; }catch(e){ data = null; }
+    if(!data){
+      patchReport = { applied: applied, skipped: ['island-brick-has-no-data'], at: new Date().toISOString() };
+      return patchReport;
+    }
+
+    /* (a) Story 101A faction: Anarchy (v1 guess) -> Tradition (DCS speakers prove it). */
+    var q101 = quest('101A');
+    if(data.quests && q101){
+      for(var i = 0; i < data.quests.length; i++){
+        if(String(data.quests[i].id) === '101A'){
+          if(data.quests[i].faction === 'tradition'){
+            skipped.push('101A-faction-already-tradition');
+          } else {
+            data.quests[i].faction = 'tradition';
+            data.quests[i].factionEvidence = q101.faction_evidence || 'DCS speakers (decoded)';
+            applied.push('101A-faction-anarchy->tradition');
+          }
+          break;
+        }
+      }
+    }
+
+    /* (b) DCS metadata onto matching quests (counts + top speakers — no invented text). */
+    if(data.quests){
+      var all = stories();
+      for(var j = 0; j < all.length; j++){
+        var story = all[j];
+        if(!story.dcs) continue;
+        for(var k = 0; k < data.quests.length; k++){
+          if(String(data.quests[k].id) === String(story.id)){
+            if(!data.quests[k].dcs){
+              data.quests[k].dcs = story.dcs;
+              applied.push('quest-' + story.id + '-dcs-metadata');
+            } else {
+              skipped.push('quest-' + story.id + '-dcs-already-present');
+            }
+            break;
+          }
+        }
+      }
+    }
+
+    /* (c) Decoded characters appended to the NPC list (new names only; the player
+       charId 2000 is the player, not an NPC — excluded). */
+    if(data.npcs){
+      var have = {};
+      for(var m = 0; m < data.npcs.length; m++){
+        if(data.npcs[m] && data.npcs[m].name) have[data.npcs[m].name] = true;
+      }
+      var chars = characters();
+      var added = 0;
+      for(var n = 0; n < chars.length; n++){
+        if(chars[n].charId === '2000') continue;
+        if(have[chars[n].name]) continue;
+        data.npcs.push({
+          name: chars[n].name, charId: chars[n].charId,
+          source: 'decoded-2k26', evidence: chars[n].evidence
+        });
+        have[chars[n].name] = true;
+        added++;
+      }
+      if(added) applied.push('npcs-extended-+' + added);
+      else skipped.push('npcs-already-extended');
+    }
+
+    patchReport = { applied: applied, skipped: skipped, at: new Date().toISOString() };
+    return patchReport;
+  }
+  function patches(){ return patchReport; }
+
+  function status(){
+    return {
+      version: VERSION, enabled: enabled(),
+      loaded: !!island,
+      filesLoaded: Object.keys(files),
+      filesMissing: PATHS.FILES.filter(function(f){ return !files[f]; }),
+      stories: stories().length,
+      characters: characters().length,
+      counts: counts(),
+      islandBrick: !!islandBrick(),
+      patches: patchReport
+    };
+  }
+
+  try{ if(window.console && window.console.log) console.log('%c[BANNON_ISLAND_CONTENT] v' + VERSION + ' — decoded Island content (lazy; BANNON_ISLAND_CONTENT.ensure())', 'color:#ffd23f'); }catch(e){}
+  return {
+    VERSION: VERSION, enabled: enabled, PATHS: PATHS,
+    ensure: ensure,
+    stories: stories, quest: quest,
+    characters: characters, character: character,
+    locations: locations, questsDcs: questsDcs,
+    registries: registries, rewards: rewards, guide: guide, counts: counts,
+    dialogue: dialogue,
+    applyPatches: applyPatches, patches: patches,
+    status: status
+  };
+})();
+// === BANNON_ISLAND_CONTENT — END ===
+</script>
+
 </html>
