@@ -85,7 +85,7 @@ function openCreator(setup){
   panel.id = 'k26-matchtypes';
   panel.style.cssText = 'position:fixed;inset:8% 6%;z-index:9999;background:#0d0d12;color:#eee;font-family:system-ui,sans-serif;border:2px solid #c9a227;border-radius:12px;padding:18px;overflow:auto;';
   var rows = DATA.types.map(function(t){
-    return '<tr><td style="padding:6px 8px;border-bottom:1px solid #222">' + t[1] + '</td>' +
+    return '<tr><td style="padding:6px 8px;border-bottom:1px solid #222;color:#eee">' + t[1] + '</td>' +
       '<td style="padding:6px 8px;border-bottom:1px solid #222;color:#aaa">' + t[2].join(', ') + '</td>' +
       '<td style="padding:6px 8px;border-bottom:1px solid #222"><button data-mt="'+t[0]+'" style="padding:4px 10px;background:#c9a227;color:#000;border:0;border-radius:6px">Use</button></td></tr>';
   }).join('');
@@ -94,7 +94,7 @@ function openCreator(setup){
     '<p style="margin:0 0 12px;color:#aaa;font-size:13px">33 match types from 2K26\'s HUD layouts + win conditions. ' +
     'Rule options in hand: ' + DATA.winConditions.length + ' win conditions, ' + DATA.ruleSettings.length + ' rule settings, ' + DATA.envSettings.length + ' environment settings. ' +
     'Per-type rule values pending MatchCreatorTables.jsfb extraction.</p>' +
-    '<table style="width:100%;border-collapse:collapse;font-size:14px"><tr><th style="text-align:left;padding:6px 8px">Match type</th><th style="text-align:left;padding:6px 8px">Win by</th><th></th></tr>' + rows + '</table>' +
+    '<table style="width:100%;border-collapse:collapse;font-size:14px"><tr><th style="text-align:left;padding:6px 8px;color:#ffd700">Match type</th><th style="text-align:left;padding:6px 8px;color:#ffd700">Win by</th><th></th></tr>' + rows + '</table>' +
     '<p style="color:#aaa;font-size:13px;margin:12px 0">Minigames wired: ' + DATA.minigames.join(', ') + '.</p>' +
     '<button id="k26mt-close" style="padding:10px 18px;background:#333;color:#fff;border:0;border-radius:8px">Close</button>';
   document.body.appendChild(panel);
