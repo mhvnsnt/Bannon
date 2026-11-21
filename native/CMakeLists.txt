@@ -21,14 +21,25 @@ target_link_libraries(test_rig bannon_core)
 add_test(NAME rig COMMAND test_rig)
 
 # --- Jolt physics (real rigid-body / active-ragdoll solver) ---
-# Drop Jolt in third_party/JoltPhysics, then flip this ON:
-#   git submodule add https://github.com/jrouwe/JoltPhysics native/third_party/JoltPhysics
+# Jolt 5.7.0 is a submodule at native/third_party/JoltPhysics (MIT, see
+# native/third_party/README.md). Enable with -DBANNON_USE_JOLT=ON after
+# `git submodule update --init native/third_party/JoltPhysics`.
 option(BANNON_USE_JOLT "Link Jolt Physics for the ragdoll solver" OFF)
 if(BANNON_USE_JOLT)
     add_subdirectory(third_party/JoltPhysics/Build)
     target_link_libraries(bannon_core Jolt)
     target_compile_definitions(bannon_core PUBLIC BANNON_USE_JOLT=1)
+    # industry-pull lane: ragdoll drop/settle, hit+blend, hinge limits, weld
+    add_executable(test_jolt tests/test_jolt.cpp)
+    target_link_libraries(test_jolt bannon_core Jolt)
+    add_test(NAME jolt COMMAND test_jolt)
 endif()
+
+# industry-pull lane: IK solvers, pose algebra, procedural animation, game-feel,
+# rivalry memory, dynamic difficulty — header-only, no Jolt needed
+add_executable(test_industry_pull tests/test_industry_pull.cpp)
+target_link_libraries(test_industry_pull bannon_core)
+add_test(NAME industry_pull COMMAND test_industry_pull)
 
 add_executable(test_combat tests/test_combat.cpp)
 target_link_libraries(test_combat bannon_core)
