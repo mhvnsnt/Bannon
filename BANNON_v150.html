@@ -5053,16 +5053,6 @@ Fighter.prototype.update = function(dt){
   
   this.stateTime += dt * speedF;
   if (this._liftMinT > 0) this._liftMinT = Math.max(0, this._liftMinT - dt * speedF);
-  // GRAPPLE WATCHDOG (v2 playtest): a hold with no input must never strand the match — the
-  // grabbed fighter's escape only runs in stage 1, and a stage-2/3 hold waits forever for a
-  // deliver press. 6s of game time in one stage is far beyond any deliberate hold/reposition:
-  // stage 2/3 auto-delivers, stage 1 breaks apart.
-  if (this.state==='grab' && this.grappling && this.stateTime > 6){
-    try{
-      if (this.grappleStage >= 2 && typeof this.grappleDeliver==='function'){ this.grappleDeliver('slam', 0); }
-      else { var _gt=this.grabTarget; this.grappling=false; this.grappleStage=0; this.state='idle'; this.stateTime=0; this.grabTarget=null; if(_gt){ _gt.grabbedBy=null; if(_gt.state==='grabbed'){ _gt.state='idle'; _gt.stateTime=0; } } }
-    }catch(e){}
-  }
   this.invuln = Math.max(0, this.invuln - dt);
   this.flash = Math.max(0, this.flash - dt*3);
   this.comboWindow = Math.max(0, this.comboWindow - dt);
@@ -81051,6 +81041,43 @@ window.BANNON_SHOWS = {
 };
 var res = seed();
 try{ console.log('%c[BANNON_SHOWS] live — ' + SHOWS.length + ' Bannon shows (seeded ' + (res.seeded || []).length + ', skipped ' + (res.skipped || []).length + ')', 'color:#ffcf33'); }catch(e){}
+})();
+</script>
+
+
+<script>
+// ===== BANNON · v2 playtest — GRAPPLE WATCHDOG BRICK =====
+// A hold with no input must never strand the match: the grabbed fighter's escape only
+// runs in stage 1, and a stage-2/3 hold waits forever for a deliver press. 6s of game
+// time in one stage is far beyond any deliberate hold/reposition: stage 2/3
+// auto-delivers, stage 1 breaks apart.
+// Placed HERE (end of file) deliberately: the base Fighter.update is superseded by
+// later bricks, so a watchdog inside it never runs (proven by playtest run 3 — a
+// stage-2 hold lasted 30s+ with no resolution). This brick wraps the LIVE update,
+// whatever it is by the end of the file. Uses its own accumulator because stateTime
+// is reset by stage transitions.
+(function(){
+  if (typeof Fighter==='undefined' || !Fighter.prototype || typeof Fighter.prototype.update!=='function') return;
+  if (Fighter.prototype.update.__grapWatchdog) return;
+  var _up = Fighter.prototype.update;
+  var w = function(dt){
+    var r = _up.apply(this, arguments);
+    try{
+      if (this.state==='grab' && this.grappling){
+        var st = this.grappleStage||0;
+        if (this._gwStage !== st){ this._gwStage = st; this._gwT = 0; }
+        this._gwT = (this._gwT||0) + (dt||0);
+        if (this._gwT > 6){
+          this._gwT = 0;
+          if (st >= 2 && typeof this.grappleDeliver==='function'){ this.grappleDeliver('slam', 0); }
+          else { var _gt=this.grabTarget; this.grappling=false; this.grappleStage=0; this.state='idle'; this.stateTime=0; this.grabTarget=null; if(_gt){ _gt.grabbedBy=null; if(_gt.state==='grabbed'){ _gt.state='idle'; _gt.stateTime=0; } } }
+        }
+      } else { this._gwT = 0; this._gwStage = undefined; }
+    }catch(e){}
+    return r;
+  };
+  w.__grapWatchdog = true;
+  Fighter.prototype.update = w;
 })();
 </script>
 
