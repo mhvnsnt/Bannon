@@ -67508,4 +67508,500 @@ var EXERT_MODEL = (function(){
 })();
 </script>
 
+<script>
+// == BANNON_EXERT7_BEGIN ==
+// BANNON_EXERT7 — LIFTPHYS-to-every-move Phase 7 + AI reads (Lane E).
+//
+// Phase 7 per docs/LIFTPHYS-EVERY-MOVE-PLAN.md §3 (getups, rope running / rebound, Irish whip,
+// taunts) + the cross-cutting AI reads ("what can I afford"). Builds on the Phase 0+1 foundation
+// (BANNON_EXERT, PR #160): the same match-long muscle model (f._exert), the same Hill rate, the
+// same outcome ladder, the same stats/log split, the same presentation standard (announce() only —
+// the bodies tell it, no on-screen text for botches/struggles). Authored animation stays; physics
+// perturbs and decides on top. No timing minigame, no button reading (owner veto stands).
+//
+// TAUNTS — PLAN DEFAULT, OPEN QUESTION (plan Q1, Mars has NOT answered): this brick implements
+// the PLAN's default, that a pure taunt RESTS the muscle model slightly (catching breath while
+// showboating — real wrestling) at the cost of giving the opponent time. That is the plan's call,
+// not Mars's decision; if he wants taunts to cost instead, it is a one-line profile change
+// (EX.FAMILY.taunt.load -0.10 -> positive, plus the rest step below becomes a cost step). Only
+// PURE taunts rest — impact-taunts are strikes (Lane B's family) and never touch this path.
+// The rest is model-pure: bonus rest-time through fatigueStep(m, 0, dt), no stat hacks.
+//
+// GETUPS — the rise plays at the speed the muscles can drive it (Hill rate on the getup clock);
+// a gassed man rises slow and sags. Collapse-on-getup (legs give, back down) is model-decided:
+// past the knees, load over the ladder's collapse line, sustained — never a roll. Once per
+// down-spell, so a collapsed man drags himself up on the retry instead of looping forever.
+// LIVE-GETUP FINDING (instrumented probe, 2026-11-20): poseGetup's stage machine NEVER runs in
+// the live game — the Euphoria Active Recovery Machine intercepts state 'getup' in
+// updateProcedural (rise by stateTime/2.6, exit at 2.574 s) and returns before the pose switch,
+// so getupStage sits at 0 for the whole rise. And the rise never even reaches the Euphoria exit:
+// the v128 stuck-state watchdog in readPlayerInput (player only, cap 1.25 s on the REAL frame
+// clock, SIM_PACE 0.88) fires first — every getup took exactly 1.10 s of sim dt (1.25 x 0.88)
+// before this brick's watchdog retard existed, fresh or gassed, and the stateTime retard alone
+// could not touch it. So the Hill rate retards BOTH live clocks: stateTime (the Euphoria rise,
+// which is also the AI's whole getup — the AI has no watchdog) and the watchdog's _stuckT
+// (the player's getup). Progress is read off the live clock (stateTime/2.6), not the stalled
+// stage machine. Same rate both sides, same muscles.
+//
+// REBOUND / WHIP — running the ropes costs (fatigue + stamina) and a gassed rebound is slower
+// (measured displacement along the rebound line, retracted by the Hill rate — covers both the
+// rope-rebound drive and the whip's launch velocity). The whip itself is a short effort charged
+// to the whipper when the hold breaks into a rebound (detected from the grapple transition, so
+// it covers every whip path, not one button). Ring movement (zoneAction transitions) costs a
+// little, never fails the move — like the tie-up, cost-only.
+//
+// AI READS — the AI reads exertion state and acts on it:
+//   * move selection weights exertion cost vs its own fatigue (aiEquippedOrPool: a pick the AI
+//     cannot afford is swapped for an affordable pool move — cheapest when nothing is affordable);
+//   * a gassed AI paces itself (its decision clock runs slow through aiTimer, and with room it
+//     takes a real rest-taunt to catch its breath — visible, not a hidden stat change);
+//   * a gassed opponent gets targeted (a fresh AI over a gassed opponent decides faster — it
+//     presses the advantage; the tree's own chances still decide each pick);
+//   * a gassed AI botches more — via the EXISTING severity/outcome ladder (its efforts run the
+//     same model at low available()), not a new random roll and not a new knob. EX.severity
+//     stays the one botch-frequency knob, default 1.0 (plan Q2, still Mars's call).
+// The muscle model stays INVISIBLE (plan Q3 default): no HUD numbers. The bodies tell it.
+//
+// Scope guard: strikes / running moves / dives / ground / subs / pins are other lanes' families.
+// This brick never touches them (their FAMILY profiles stay DECLARED data) and never touches the
+// lift sim (LIFTPHYS is the regression baseline) or the EXERT brick's code — it only READS
+// EXERT_MODEL / BANNON_EXERT (state, profiles, log, stats) and wraps engine methods additively.
+(function(){
+  if (typeof window==='undefined') return;
+  var MODEL = null;
+  try{ MODEL = EXERT_MODEL; }catch(e){}
+  function cl(v,lo,hi){ return v<lo?lo:(v>hi?hi:v); }
+  var LP = window.BANNON_LIFTPHYS, EX = window.BANNON_EXERT;
+  var E7 = window.BANNON_EXERT7 = { enabled:true, armed:false, log:[], aiPicks:[], restTaunts:[],
+    stats:{ efforts:0, getups:0, getupCollapses:0, taunts:0, rebounds:0, whips:0, transitions:0,
+            aiPicks:0, aiSwaps:0, aiRestTaunts:0, byKind:{} },
+    // tuning, all in one place. EX.severity stays the one botch knob — this lane adds none.
+    TUNE:{ GETUP_TL:0.55, GETUP_FLOOR:0.30, COLLAPSE_L:1.25, COLLAPSE_OVERT:0.3, COLLAPSE_MIN_PROG:0.3,
+           TAUNT_REST_X:3, REBOUND_TL:0.50, REBOUND_FLOOR:0.40, WHIP_TL:0.65, WHIP_DUR:0.35,
+           TRANSIT_TL:0.25, TRANSIT_DUR:0.42,
+           AI_PACE_FULL:0.6, AI_PACE_FLOOR:0.25, AI_PRESS_OPP:0.55, AI_PRESS_SELF:0.7, AI_PRESS_BONUS:0.8,
+           AI_REST_AVAIL:0.5, AI_REST_DIST:2.2, AI_REST_CD_MIN:8, AI_REST_CD_MAX:12, AI_AFFORD:0.85 } };
+  // Phase 7 profiles — the same {load, dur, balance, resist} shape as EX.FAMILY. The taunt
+  // profile lives in EX.FAMILY (declared Phase 0, load -0.10 = rest) and is read from there.
+  var FAMILY7 = {
+    getup:      { load:0.55, dur:3.30, balance:0.60, resist:0.00 },
+    rebound:    { load:0.50, dur:0.55, balance:0.40, resist:0.00 },
+    whip:       { load:0.65, dur:0.35, balance:0.30, resist:0.70 },
+    transition: { load:0.25, dur:0.42, balance:0.20, resist:0.00 }
+  };
+  E7.FAMILY = FAMILY7;
+
+  function exertOf(f){ try{ if (LP && LP.body && LP.body.exertOf) return LP.body.exertOf(f); }catch(e){} return f._exert || null; }
+  function availOf(f){ var m = exertOf(f); return m ? MODEL.available(m) : 1; }
+  function drain(f, m, dt){ try{ if (LP && LP.drainPerSec) f.stamina = Math.max(0, (f.stamina||0) - LP.drainPerSec * m.MA * dt); }catch(e){} }
+  // a one-shot effort's worth of fatigue (whip / zone transition), substepped for Euler stability
+  function costStep(f, TL, secs){
+    var m = exertOf(f); if (!m) return;
+    var n = Math.max(1, Math.round(secs/0.01)), h = secs/n;
+    for (var i=0;i<n;i++) MODEL.fatigueStep(m, TL, h);
+    drain(f, m, secs);
+  }
+  function who(f){ try{ return (f.who&&f.who())||f.specName||'?'; }catch(e){ return '?'; } }
+  function oppOf(f){ try{ return (typeof f.opponent==='function') ? f.opponent() : null; }catch(e){ return null; } }
+  function costOf(move, kind){
+    try{ if (EX && EX.profileFor) return EX.profileFor(move, kind||'strike').load; }catch(e){}
+    var p = (move && typeof move.power==='number') ? move.power : 50;
+    return 0.45*(0.7+0.6*cl(p/100,0,1));
+  }
+  E7.costOf = costOf;
+
+  // ---- records: same shape as BANNON_EXERT.log, so EXERT.report() includes Phase 7 ---------------
+  function bumpKind(kind, outcome){
+    var k = E7.stats.byKind[kind] || (E7.stats.byKind[kind] = { efforts:0, clean:0, struggle:0, botched:0, rest:0 });
+    k.efforts++; E7.stats.efforts++;
+    if (outcome==='clean'||outcome==='struggle') k[outcome]++;
+    else if (outcome==='rest') k.rest++;
+    else if (outcome==='dropped'||outcome==='collapse'||outcome==='crash'||outcome==='stall') k.botched++;
+  }
+  function record(f, rec){
+    rec.who = who(f); rec.t = +(rec.t||0).toFixed(3);
+    E7.log.push(rec); if (E7.log.length > 200) E7.log.shift();
+    bumpKind(rec.kind, rec.outcome);
+    try{
+      if (EX && EX.log){ EX.log.push(rec); if (EX.log.length > 200) EX.log.shift(); }
+      if (EX && EX.stats){
+        EX.stats.efforts++;
+        if (EX.stats.byFamily){
+          var fam = EX.stats.byFamily[rec.family] || (EX.stats.byFamily[rec.family] = { efforts:0, clean:0, struggle:0, botched:0 });
+          fam.efforts++;
+          if (rec.outcome==='clean'||rec.outcome==='struggle') fam[rec.outcome]++;
+          else if (rec.outcome==='dropped'||rec.outcome==='collapse'||rec.outcome==='crash'||rec.outcome==='stall') fam.botched++;
+        }
+        if (EX.stats.byKind){
+          var kk = EX.stats.byKind[rec.kind] || (EX.stats.byKind[rec.kind] = { efforts:0, clean:0, struggle:0, botched:0 });
+          kk.efforts++;
+          if (rec.outcome==='clean'||rec.outcome==='struggle') kk[rec.outcome]++;
+          else if (rec.outcome==='dropped'||rec.outcome==='collapse'||rec.outcome==='crash'||rec.outcome==='stall') kk.botched++;
+        }
+        if (rec.outcome==='clean'||rec.outcome==='struggle') EX.stats[rec.outcome]++;
+        else if (rec.outcome==='dropped'||rec.outcome==='collapse'||rec.outcome==='crash'||rec.outcome==='stall'){ EX.stats.botched++; EX.stats[rec.outcome]++; }
+        else if (rec.outcome==='interrupted') EX.stats.interrupted++;
+      }
+    }catch(e){}
+    return rec;
+  }
+
+  // ---- getup helpers -----------------------------------------------------------------------------
+  function getupTotal(){
+    try{ if (typeof GETUP_DUR!=='undefined' && GETUP_DUR.length){ var s=0; for (var i=0;i<GETUP_DUR.length;i++) s+=GETUP_DUR[i]; return s; } }catch(e){}
+    return 3.3;
+  }
+  // The Hill rate for the rise, shared by the update block (stateTime retard) and the
+  // readPlayerInput wrapper (watchdog retard) so both live clocks slow by exactly the same rate.
+  function getupHill(f){
+    var m = exertOf(f);
+    if (!m) return null;
+    var av = Math.max(0.02, MODEL.available(m));
+    var L = E7.TUNE.GETUP_TL / av;
+    return { L:L, rate:cl(MODEL.hillRate(L), E7.TUNE.GETUP_FLOOR, 1) };
+  }
+  function getupProgress(f){
+    // LIVE CLOCK (see the header): the Euphoria machine drives the rise by stateTime/2.6 and
+    // getupStage never leaves 0, so the stage-based measure caps at 0.2 and the collapse gate
+    // (progress >= 0.3) could never fire. Read the live clock when the stage machine is stalled;
+    // keep the stage measure for any future build where poseGetup actually runs.
+    try{
+      if ((f.getupStage||0) > 0 && typeof GETUP_DUR!=='undefined' && typeof GETUP_FRAMES!=='undefined'){
+        var n = GETUP_FRAMES.length, st = f.getupStage||0;
+        var dur = GETUP_DUR[st] || 0.4;
+        return cl((st + cl((f.stateTime||0)/dur, 0, 1)) / n, 0, 1);
+      }
+    }catch(e){}
+    return cl((f.stateTime||0) / 2.6, 0, 1);
+  }
+
+  // ---- per-frame Phase 7 work, after the inner update --------------------------------------------
+  // All transitions are detected from PERSISTENT per-fighter fields, not from a snapshot taken at
+  // the top of this update: taunts, whips and rebounds are set by event handlers BETWEEN frames,
+  // so a top-of-update snapshot already sees the new state and the transition is invisible.
+  function afterUpdate(f, dt, prev){
+    var T = E7.TUNE;
+    // ---------- GETUP: the rise plays at the speed the muscles can drive it ----------
+    var nowGetup = (f.state==='getup');
+    if (nowGetup && !f._e7getup){
+      var m0 = exertOf(f);
+      f._e7getup = { mf0:m0?m0.MF:0, stam0:f.stamina||0, t:0, maxL:0, rateSum:0, rateN:0, overT:0 };
+    }
+    if (nowGetup && f._e7getup){
+      var g = f._e7getup, m = exertOf(f);
+      var d = Math.min(dt||0, 0.1);
+      if (m){
+        var hill = getupHill(f);
+        var L = hill ? hill.L : 0, rate = hill ? hill.rate : 1;
+        if (L > g.maxL) g.maxL = L;
+        g.rateSum += rate; g.rateN++;
+        // the rise plays at the speed the muscles can drive it (same pattern as the delivery:
+        // authored intent, physics timing — poseGetup's clock is the stateTime we retard here).
+        f.stateTime = Math.max(0, (f.stateTime||0) - (dt||0)*(1-rate));
+        MODEL.fatigueStep(m, T.GETUP_TL, d);
+        drain(f, m, d);
+        g.t += (dt||0);
+        // the slump: a gassed rise sags and wobbles (bodies tell it — no HUD, no text).
+        if (L > 0.8 && f.J){
+          var grind = cl((L-0.8)/0.45, 0, 1);
+          try{
+            var wob = Math.sin((g.t||0)*7.3)*0.02*grind;
+            f.J.chest.tgt.y -= 0.04*grind; f.J.head.tgt.y -= 0.05*grind;
+            f.J.chest.tgt.x += wob; f.J.head.tgt.x += wob*1.4;
+          }catch(e){}
+        }
+        // collapse-on-getup: past the knees, the legs give out. Model-decided (load over the
+        // ladder's collapse line, sustained) — never a roll. Once per down-spell, so a
+        // collapsed man drags himself up on the retry instead of looping forever.
+        var prog = getupProgress(f);
+        if (prog >= T.COLLAPSE_MIN_PROG && L >= T.COLLAPSE_L) g.overT += (dt||0); else g.overT = Math.max(0, g.overT - 2*(dt||0));
+        if (g.overT > T.COLLAPSE_OVERT && !f._e7collapsedDown){
+          var mf1 = m.MF;
+          record(f, { vic:'-', family:'transition', kind:'getup', move:null, outcome:'collapse', why:'legs gave on the rise',
+            t:+g.t.toFixed(3), progress:+prog.toFixed(3), maxL:+g.maxL.toFixed(3), maxTeeter:0, mf0:+g.mf0.toFixed(3), mf1:+mf1.toFixed(3),
+            stam0:Math.round(g.stam0), stam1:Math.round(f.stamina||0), dur:getupTotal(), carryQ:null, forceF:null,
+            profile:FAMILY7.getup, rateAvg:+(g.rateN?g.rateSum/g.rateN:0).toFixed(3) });
+          E7.stats.getupCollapses++;
+          try{ if (typeof announce==='function') announce('HE CAN\'T GET UP!', who(f)); }catch(e){}
+          f._e7getup = null; f._e7collapsedDown = true; f._e7collapsing = true;
+          try{ if (typeof f.crumpleToRagdoll==='function') f.crumpleToRagdoll(f.dir||1); else if (typeof f.seedRagdoll==='function') f.seedRagdoll(); }catch(e){}
+          f._e7collapsing = false;
+          // refresh the grapple snapshot before the early return, so no stale whip fires next frame
+          f._e7wasGrappling = !!(f.grappling && f.grappleStage>=1);
+          f._e7wasGrabTarget = f.grabTarget || null;
+          return; // he is down again — nothing else this frame
+        }
+      }
+    }
+    if (!nowGetup && f._e7getup){
+      var g2 = f._e7getup, m2 = exertOf(f);
+      var ok = (f.state==='idle');
+      var oc = ok ? ((g2.maxL > MODEL.K.L_REF + 0.05) ? 'struggle' : 'clean') : 'interrupted';
+      record(f, { vic:'-', family:'transition', kind:'getup', move:null, outcome:oc, why: ok?'rose':('left getup to '+f.state),
+        t:+g2.t.toFixed(3), progress: ok?1:+getupProgress(f).toFixed(3), maxL:+g2.maxL.toFixed(3), maxTeeter:0,
+        mf0:+g2.mf0.toFixed(3), mf1:m2?+m2.MF.toFixed(3):null,
+        stam0:Math.round(g2.stam0), stam1:Math.round(f.stamina||0), dur:getupTotal(), carryQ:null, forceF:null,
+        profile:FAMILY7.getup, rateAvg:+(g2.rateN?g2.rateSum/g2.rateN:0).toFixed(3) });
+      if (ok){ E7.stats.getups++; f._e7collapsedDown = false; }   // back on his feet: a fresh down-spell next time
+      f._e7getup = null;
+    }
+    // ---------- TAUNT (plan default: REST — Q1 is still open for Mars; see the header) ----------
+    // _tauntPlay is BANNON_TAUNTS' own playback object: it exists ONLY for a pure taunt (the
+    // impact-taunt strike branch routes through startAttack and never sets it), so reading it is
+    // the clean hook for both the player's performTaunt and the AI's rest-taunt (BANNON_TAUNTS.play).
+    var tp = !!f._tauntPlay;
+    var upright = !f.ragdoll && f.state!=='down' && f.state!=='getup' && f.state!=='grabbed' && f.state!=='deliver' && f.state!=='dive' && f.state!=='falling' && f.state!=='pinnedDown';
+    if (tp && upright && !f._e7taunt){
+      var mt = exertOf(f);
+      f._e7taunt = { mf0:mt?mt.MF:0, stam0:f.stamina||0, t:0, label:(f._tauntPlay&&f._tauntPlay.label)||null };
+    }
+    if (f._e7taunt && tp && upright){
+      var mt2 = exertOf(f), d2 = Math.min(dt||0, 0.1);
+      // catching breath: bonus rest-time through the model itself (fatigueStep at TL 0), on top
+      // of the passive 1x the LIFTPHYS wrapper already applies every frame. Stamina needs no
+      // bonus — the idle fighter already regens it at the idle rate while he showboats.
+      if (mt2) MODEL.fatigueStep(mt2, 0, d2*T.TAUNT_REST_X);
+      f._e7taunt.t += (dt||0);
+    }
+    if (f._e7taunt && (!tp || !upright)){
+      var ta = f._e7taunt, mt3 = exertOf(f);
+      var mf1t = mt3 ? mt3.MF : ta.mf0;
+      record(f, { vic:'-', family:'taunt', kind:'taunt', move:ta.label, outcome:(!tp?'rest':'interrupted'), why:(!tp?'taunt rest':('taunt cut short: '+f.state)),
+        t:+ta.t.toFixed(3), progress:1, maxL:0, maxTeeter:0, mf0:+ta.mf0.toFixed(3), mf1:+mf1t.toFixed(3),
+        stam0:Math.round(ta.stam0), stam1:Math.round(f.stamina||0), dur:+ta.t.toFixed(3), carryQ:null, forceF:null,
+        profile:(EX&&EX.FAMILY&&EX.FAMILY.taunt)||null, dMF:+(mf1t-ta.mf0).toFixed(4) });
+      if (!tp) E7.stats.taunts++;
+      f._e7taunt = null;
+    }
+    // ---------- ROPE RUNNING / REBOUND: running the ropes costs, and a gassed rebound is slow ----------
+    var rebNow = (f.reboundT||0) > 0;
+    if (rebNow && !f._e7rebound && !f.ragdoll){
+      var mr = exertOf(f);
+      f._e7rebound = { mf0:mr?mr.MF:0, stam0:f.stamina||0, t:0, maxL:0, dist:0 };
+    }
+    if (rebNow && !f.ragdoll){
+      var m4 = exertOf(f), d4 = Math.min(dt||0, 0.1);
+      if (m4){
+        var av4 = Math.max(0.02, MODEL.available(m4));
+        var L4 = T.REBOUND_TL / av4;
+        if (f._e7rebound && L4 > f._e7rebound.maxL) f._e7rebound.maxL = L4;
+        var rate4 = cl(MODEL.hillRate(L4), T.REBOUND_FLOOR, 1);
+        // the rebound runs at the speed the legs have left: pull back the share of this frame's
+        // travel along the rebound line that gassed legs cannot sustain. Measured displacement,
+        // so it covers both the rope-rebound drive and the whip's launch velocity in one step;
+        // steering across the rebound line is untouched.
+        if (rate4 < 1 && f.reboundDir){
+          var dx = (f.x||0)-(prev.x||0), dz = (f.z||0)-(prev.z||0);
+          var along = dx*f.reboundDir.x + dz*f.reboundDir.z;
+          if (along > 0){ var pull = along*(1-rate4); f.x -= f.reboundDir.x*pull; f.z -= f.reboundDir.z*pull; }
+        }
+        MODEL.fatigueStep(m4, T.REBOUND_TL, d4);
+        drain(f, m4, d4);
+        if (f._e7rebound){ f._e7rebound.t += (dt||0); f._e7rebound.dist += Math.hypot((f.x||0)-(prev.x||0), (f.z||0)-(prev.z||0)); }
+      }
+    }
+    if (!rebNow && f._e7rebound){
+      var rb = f._e7rebound, m5 = exertOf(f);
+      record(f, { vic:'-', family:'transition', kind:'rebound', move:null,
+        outcome:(rb.maxL > MODEL.K.L_REF + 0.05) ? 'struggle' : 'clean', why:'ropes run',
+        t:+rb.t.toFixed(3), progress:1, maxL:+rb.maxL.toFixed(3), maxTeeter:0, mf0:+rb.mf0.toFixed(3), mf1:m5?+m5.MF.toFixed(3):null,
+        stam0:Math.round(rb.stam0), stam1:Math.round(f.stamina||0), dur:+rb.t.toFixed(3), carryQ:null, forceF:null,
+        profile:FAMILY7.rebound, dist:+rb.dist.toFixed(3) });
+      E7.stats.rebounds++;
+      f._e7rebound = null;
+    }
+    // ---------- IRISH WHIP: the hold breaks into a rebound — the whipper pays for the throw ----------
+    // Detected from the grapple transition (was holding, now not, and the ex-target is rebounding),
+    // so it covers every whip path, not one button. A delivery (state 'deliver') is Phase 1's, not
+    // this: the ringtoss whip-out goes through _releaseSlam, and a botched/escaped hold leaves the
+    // victim down or free, never rebounding.
+    if (f._e7wasGrappling && !f.grappling && f.state!=='deliver' && f._e7wasGrabTarget){
+      var wt = f._e7wasGrabTarget;
+      try{
+        if (wt && (wt.reboundT||0) > 0 && wt.running){
+          var mw = exertOf(f);
+          var resistW = 0;
+          try{ resistW = MODEL.resistance(cl(((wt.poise!=null?wt.poise:100)/100),0,1), cl((wt.stamina||0)/(wt.maxStamina||100),0,1), !wt.ragdoll && (wt.hp==null||wt.hp>0), 0); }catch(e){}
+          var TLw = T.WHIP_TL * (1 + 0.45*resistW*FAMILY7.whip.resist);
+          var mf0w = mw ? mw.MF : 0, st0w = f.stamina||0;
+          if (mw) costStep(f, TLw, T.WHIP_DUR);
+          record(f, { vic:who(wt), family:'transition', kind:'whip', move:'Irish Whip', outcome:'clean', why:'whip into the ropes',
+            t:T.WHIP_DUR, progress:1, maxL:0, maxTeeter:0, mf0:+mf0w.toFixed(3), mf1:mw?+mw.MF.toFixed(3):null,
+            stam0:Math.round(st0w), stam1:Math.round(f.stamina||0), dur:T.WHIP_DUR, carryQ:null, forceF:null,
+            profile:FAMILY7.whip, resist:+resistW.toFixed(3) });
+          E7.stats.whips++;
+        }
+      }catch(e){}
+    }
+    // refresh the persistent grapple snapshot for next frame's whip detection
+    f._e7wasGrappling = !!(f.grappling && f.grappleStage>=1);
+    f._e7wasGrabTarget = f.grabTarget || null;
+  }
+
+  // ---- hooks (additive wrappers; each falls straight through when disabled) --------------------------
+  function arm(tries){
+    LP = window.BANNON_LIFTPHYS; EX = window.BANNON_EXERT;
+    try{ MODEL = EXERT_MODEL; }catch(e){}
+    if (!LP || !LP.model || !EX || !EX.model || !EX.profileFor || !MODEL || typeof Fighter==='undefined' || !Fighter.prototype || !Fighter.prototype.update){
+      if ((tries||0) < 120) setTimeout(function(){ arm((tries||0)+1); }, 250); return;
+    }
+
+    // --- Fighter.update: the per-frame Phase 7 work (getup / taunt / rebound / whip) ------------------
+    if (!Fighter.prototype.update.__e7){
+      var _up = Fighter.prototype.update;
+      Fighter.prototype.update = function(dt){
+        var x0 = this.x||0, z0 = this.z||0;
+        var r = _up.apply(this, arguments);
+        try{ if (E7.enabled) afterUpdate(this, dt, { x:x0, z:z0 }); }catch(err){ window.__logErr && window.__logErr('exert7:update', err); }
+        return r;
+      };
+      Fighter.prototype.update.__e7 = true;
+    }
+
+    // --- zoneAction: ring movement costs a little, never fails the move (cost-only, like the tie-up) ---
+    if (Fighter.prototype.zoneAction && !Fighter.prototype.zoneAction.__e7){
+      var _za = Fighter.prototype.zoneAction;
+      Fighter.prototype.zoneAction = function(){
+        var z0 = this.zone, T = E7.TUNE;
+        var r = _za.apply(this, arguments);
+        try{
+          // CASE 1 (ringtoss) never changes the attacker's own zone, so only self-navigation lands here.
+          if (E7.enabled && r && this.zone!==z0){
+            var m = exertOf(this), mf0 = m?m.MF:0, st0 = this.stamina||0;
+            if (m) costStep(this, T.TRANSIT_TL, T.TRANSIT_DUR);
+            record(this, { vic:'-', family:'transition', kind:'transition', move:z0+' -> '+this.zone, outcome:'clean', why:'ring movement',
+              t:T.TRANSIT_DUR, progress:1, maxL:0, maxTeeter:0, mf0:+mf0.toFixed(3), mf1:m?+m.MF.toFixed(3):null,
+              stam0:Math.round(st0), stam1:Math.round(this.stamina||0), dur:T.TRANSIT_DUR, carryQ:null, forceF:null,
+              profile:FAMILY7.transition, from:z0, to:this.zone });
+            E7.stats.transitions++;
+          }
+        }catch(err){ window.__logErr && window.__logErr('exert7:zone', err); }
+        return r;
+      };
+      Fighter.prototype.zoneAction.__e7 = true;
+    }
+
+    // --- aiEquippedOrPool: the AI's move pick, weighted by what it can afford --------------------------
+    // The tree's own chances still decide the pick (finisher / signature / pool); this wrapper only
+    // steps in when the pick costs more than the AI has left — then it takes an affordable pool move
+    // instead (cheapest when nothing is affordable). A fresh AI never sees a swap.
+    if (typeof window.aiEquippedOrPool==='function' && !window.aiEquippedOrPool.__e7){
+      var _ap = window.aiEquippedOrPool;
+      var w = function(f, pool, opp){
+        var pick = _ap.apply(this, arguments);
+        try{
+          if (!E7.enabled || !f || f.isPlayer || !pick) return pick;
+          var av = availOf(f), afford = av * E7.TUNE.AI_AFFORD;
+          var c = costOf(pick, 'strike');
+          var swapped = false, from = pick;
+          if (c > afford && pool && pool.length){
+            var aff = pool.filter(function(m){ return costOf(m, 'strike') <= afford; });
+            var rep = null;
+            if (aff.length) rep = aff[Math.floor(Math.random()*aff.length)];
+            else { rep = pool[0]; for (var i=1;i<pool.length;i++) if (costOf(pool[i],'strike') < costOf(rep,'strike')) rep = pool[i]; }
+            if (rep && rep!==pick){ pick = rep; swapped = true; }
+          }
+          var oc = costOf(pick, 'strike');
+          E7.aiPicks.push({ who:who(f), move:pick.name||null, cost:+oc.toFixed(3), avail:+av.toFixed(3),
+            oppAvail: opp ? +availOf(opp).toFixed(3) : null, swapped:swapped, from: swapped ? (from.name||null) : null, fromCost: swapped ? +c.toFixed(3) : null });
+          if (E7.aiPicks.length > 200) E7.aiPicks.shift();
+          E7.stats.aiPicks++; if (swapped) E7.stats.aiSwaps++;
+        }catch(err){ window.__logErr && window.__logErr('exert7:aipick', err); }
+        return pick;
+      };
+      w.__e7 = true;
+      window.aiEquippedOrPool = w;
+    }
+
+    // --- updateAI: pacing + pressing through the AI's own decision clock, plus the rest-taunt ---------
+    if (Fighter.prototype.updateAI && !Fighter.prototype.updateAI.__e7){
+      var _uai = Fighter.prototype.updateAI;
+      Fighter.prototype.updateAI = function(dt){
+        var d = dt||0;
+        if (!E7.enabled || this.isPlayer) return _uai.apply(this, arguments);
+        var T = E7.TUNE, opp = oppOf(this);
+        var selfAv = availOf(this), oppAv = opp ? availOf(opp) : 1;
+        this._e7tauntCD = Math.max(0, (this._e7tauntCD||0) - d);
+        // PACING + PRESSING, through the AI's own decision clock (aiTimer): a gassed AI thinks
+        // slower (backs off, fewer decisions); a fresh AI over a gassed opponent thinks faster
+        // (presses the advantage). The inner updateAI subtracts dt; this pre-adjustment makes
+        // the net decay pace*dt + press*dt. No new rolls — the tree's own chances decide each pick.
+        var pace = cl(selfAv / T.AI_PACE_FULL, T.AI_PACE_FLOOR, 1);
+        var press = (oppAv < T.AI_PRESS_OPP && selfAv > T.AI_PRESS_SELF) ? T.AI_PRESS_BONUS : 0;
+        this.aiTimer = (this.aiTimer||0) + d*(1-pace) - d*press;
+        var r = _uai.apply(this, arguments);
+        try{
+          // A gassed AI with room catches its breath: a REAL taunt (the Phase 7 rest), not a
+          // hidden stat change — the crowd sees him showboating while his muscles recover.
+          // Pure taunts only (never an impact-taunt strike): the kit's crowd, non-impact slot.
+          if (selfAv < T.AI_REST_AVAIL && !this._tauntPlay && (this._e7tauntCD||0) <= 0 &&
+              (this.state==='idle' || this.state==='walk') && !this.grappling && !this.ragdoll &&
+              (this.aiTimer||0) <= 0 && opp){
+            var od = Math.hypot((opp.x||0)-(this.x||0), (opp.z||0)-(this.z||0));
+            var TT = window.BANNON_TAUNTS;
+            if (od > T.AI_REST_DIST && TT && typeof TT.play==='function' && typeof TT.kitOf==='function'){
+              var kit = TT.kitOf(this), slot = null;
+              var order = ['up','left','right','down'];
+              for (var i=0;i<order.length;i++){ var e2 = kit[order[i]]; if (e2 && !e2.impact && e2.crowd){ slot = order[i]; break; } }
+              if (!slot) for (var j=0;j<order.length;j++){ var e3 = kit[order[j]]; if (e3 && !e3.impact){ slot = order[j]; break; } }
+              if (slot && TT.play(this, slot)){
+                this.aiTimer = ((this._tauntPlay && this._tauntPlay.dur) || 1.2) + 0.6;
+                this._e7tauntCD = T.AI_REST_CD_MIN + Math.random()*(T.AI_REST_CD_MAX-T.AI_REST_CD_MIN);
+                E7.restTaunts.push({ who:who(this), avail:+selfAv.toFixed(3), oppDist:+od.toFixed(2) });
+                if (E7.restTaunts.length > 200) E7.restTaunts.shift();
+                E7.stats.aiRestTaunts++;
+              }
+            }
+          }
+        }catch(err){ window.__logErr && window.__logErr('exert7:airest', err); }
+        return r;
+      };
+      Fighter.prototype.updateAI.__e7 = true;
+    }
+
+    // --- readPlayerInput: the PLAYER's getup is watchdog-timed, not pose-timed -------------------
+    // See the LIVE-GETUP FINDING in the header: the v128 stuck-state watchdog (player only,
+    // cap 1.25 s on the real frame clock) ends every player getup at 1.10 s of sim dt, and the
+    // stateTime retard cannot touch that clock. So the watchdog's clock gets the same Hill-rate
+    // retard as the rise itself: while fighters[0] is in 'getup', the _stuckT delta from this
+    // frame is scaled by the getup Hill rate. Only the getup is touched — every other transient
+    // keeps its prompt rescue (a stuck 'attack' still hands control back on time). If the
+    // watchdog already fired inside this call (state left getup / _stuckT reset), there is no
+    // positive delta to retard and the wrapper does nothing.
+    if (typeof window.readPlayerInput==='function' && !window.readPlayerInput.__e7){
+      var _rpi = window.readPlayerInput;
+      var w2 = function(dt){
+        var p = null; try{ p = fighters[0]; }catch(e){}
+        var st0 = (p && p._stuckT) || 0, wasGetup = !!(p && p.state==='getup');
+        var r = _rpi.apply(this, arguments);
+        try{
+          if (E7.enabled && p && wasGetup && p.state==='getup' && (p._stuckT||0) > st0){
+            var hill = getupHill(p);
+            if (hill && hill.rate < 1) p._stuckT = st0 + (p._stuckT - st0) * hill.rate;
+          }
+        }catch(err){ window.__logErr && window.__logErr('exert7:watchdog', err); }
+        return r;
+      };
+      w2.__e7 = true;
+      window.readPlayerInput = w2;
+    }
+
+    E7.state = function(f){
+      var m = exertOf(f);
+      return { avail: m?+MODEL.available(m).toFixed(3):null, MF: m?+m.MF.toFixed(3):null,
+        getup: f._e7getup ? { t:+f._e7getup.t.toFixed(2), maxL:+f._e7getup.maxL.toFixed(3), rateAvg:+(f._e7getup.rateN?f._e7getup.rateSum/f._e7getup.rateN:0).toFixed(3) } : null,
+        taunt: f._e7taunt ? { t:+f._e7taunt.t.toFixed(2), mf0:+f._e7taunt.mf0.toFixed(3) } : null,
+        rebound: f._e7rebound ? { t:+f._e7rebound.t.toFixed(2), dist:+f._e7rebound.dist.toFixed(3) } : null,
+        collapsedDown: !!f._e7collapsedDown, aiTimer: (f.aiTimer!=null?+f.aiTimer.toFixed(3):null) };
+    };
+    E7.report = function(){ return { stats:E7.stats, log:E7.log.slice(-20), aiPicks:E7.aiPicks.slice(-20), restTaunts:E7.restTaunts.slice(-20) }; };
+    E7.armed = true;
+    try{ console.log('%c[BANNON_EXERT7] Phase 7 + AI reads live — getups / rebounds / whips / taunts (plan default: taunts REST, Q1 open) + AI affords / paces / presses / rest-taunts','color:#7CFC00'); }catch(e){}
+  }
+  arm(0);
+  try{ if (window.MANIFESTO) window.MANIFESTO.register({ key:'exert.phase7', kind:'gameplay', summary:'exertion Phase 7 + AI reads: Hill-rate getups with model-decided collapse-on-getup, rope-rebound cost + gassed slowdown, Irish-whip cost, taunts rest the muscle model (plan default, Q1 open), zone-transition cost; AI weights move cost vs fatigue, paces itself when gassed, presses a gassed opponent, rest-taunts to catch breath; gassed-AI botches via the existing outcome ladder', call:'window.BANNON_EXERT7' }); }catch(e){}
+})();
+// == BANNON_EXERT7_END ==
+</script>
+
 </html>
