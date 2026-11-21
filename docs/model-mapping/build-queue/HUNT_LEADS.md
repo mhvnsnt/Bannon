@@ -53,13 +53,20 @@ exhaustive results. Absence from web search is NOT proof of absence.
   Sunflowers) and a Dalí Persistence of Memory model — the artwork, not
   the men. Prop/arena art only, not character models.
 
-## Urkel (Trap Shinobi)
+## Urkel — STAND-IN ONLY (Trap Shinobi)
 
+- **Mars's ruling ~19:19 EST 2026-11-20: Trap Shinobi is NOT Steve
+  Urkel.** The character just has the same NAME as the actor who played
+  him (Jaleel White) — name-only, not the character. The NINJA form is
+  the real character and the priority hunt.
+- **The Urkel model is a STAND-IN only** — usable for now as a second
+  attire IF a good high-level model is found. It is a placeholder, not
+  the character's identity. Do NOT build one (no Tripo3D Urkel) — only
+  use a found high-level model.
 - **No 3D model found anywhere in web search.** Only hit: a Sims 3
   Exchange CAW (Beckey_Tynan, 2010) — below bar.
-- The NINJA form is the easier half — ninja models exist in top-tier
-  games (Tekken Yoshimitsu/Kunimitsu/Raven, 2K ninja attires). The URKEL
-  form is the hard half.
+- The NINJA form is the priority hunt — ninja models exist in top-tier
+  games (Tekken Yoshimitsu/Kunimitsu/Raven, 2K ninja attires).
 
 ## Rihanna (The Bad Gal)
 

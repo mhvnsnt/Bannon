@@ -23,6 +23,13 @@ top-tier games with modding communities, anywhere on the internet. Quality bar:
 WWE 2K26-level. (2) Tripo3D/custom build ONLY for whoever can't be found
 anywhere after a real hunt.
 
+**Mars ~19:19 (CORRECTION — Trap Shinobi is NOT Steve Urkel):** Trap Shinobi
+just has the same NAME as the actor who played Steve Urkel (Jaleel White) —
+name-only, not the character. The NINJA form is the real character. We CAN
+use a Steve Urkel model FOR NOW as a STAND-IN second attire, IF a good
+high-level model of him can be found — but it's a placeholder, not the
+character's identity.
+
 ## Count correction: 11, not 12
 
 The brief said 12. Phase 2 Part B has exactly 11 non-rapper entries (4 artists
@@ -72,7 +79,7 @@ part of Mars's order for the people no game has ever modeled.
 
 | # | Book character → real person | Wrestles? | Hunt status | Best lead |
 |---|---|---|---|---|
-| 1 | Trap Shinobi → Jaleel White / Urkel | YES (ninja) | HUNTING | Ninja form: 2K/Tekken ninja sources plausible; Urkel form: nothing found yet |
+| 1 | Trap Shinobi → Jaleel White (name only) | YES (ninja) | HUNTING | Ninja form is the real character (priority hunt); Urkel model is a stand-in only, if a high-level one is found |
 | 2 | Agent Smith → Will Smith | No (producer) | HUNTING | 2K22 CAWs exist (TalentedKamarty et al.) — CAW, not a mod |
 | 3 | Lucious → Terrence Howard | No (NPC) | HUNTING | Nothing found yet |
 | 4 | Jean → Basquiat | YES | HUNTING | Nothing found yet (Sketchfab check needed) |
@@ -91,36 +98,45 @@ hunts report back empty for that character.
 
 ---
 
-## 1. Trap Shinobi → JALEEL WHITE / STEVE URKEL — HIGHEST PRIORITY
+## 1. Trap Shinobi → JALEEL WHITE (NAME ONLY) — HIGHEST PRIORITY
 
-- **Role:** core Alliance cast. WRESTLES (ninja form). Two forms: (a) the
-  NINJA (Trap Shinobi — main in-game form, DEFAULT attire); (b) the URKEL
-  form (second attire).
+- **Role:** core Alliance cast. WRESTLES (ninja form). The NINJA
+  (Trap Shinobi) is the real character — main in-game form, DEFAULT
+  attire. **NOT Steve Urkel** (Mars ~19:19): the character just shares
+  the NAME Jaleel White with the actor who played Urkel — name-only,
+  not the sitcom character. A Steve Urkel model may be used FOR NOW as
+  a STAND-IN second attire, IF a good high-level model is found — it is
+  a placeholder, not the character's identity.
 - **Book look:** Book 5 Pt 2 line 5324: "Jaleel (the 90s Sitcom Icon /
   Speedster)." Line 5337: "a man in suspenders, high-water pants, and
   oversized glasses" — Urkel's exact look. Lines 5411, 5554, 5649: "Did I
   do that?" ×3. Line 5412: "sitcom-energy movement." Line 5643: "He
   stopped vibrating. He stopped the high-pitched laugh." Line 5652: "The
   sitcom is cancelled. Welcome to the trap." Book 6 Pt 1 line 130:
-  "Shinobi unmasks, revealing Jaleel Friday."
+  "Shinobi unmasks, revealing Jaleel Friday." (The book lines carry the
+  sitcom trappings, but Mars rules the character is NOT Urkel — the
+  name match is all it is. The Urkel look is usable only as the
+  stand-in described above.)
 - **Reference in hand:** book lines only. No photos/renders in the
   workspace. (Public reference: Family Matters stills — the hunt gathers
   what it needs.)
-- **Hunt status: HUNTING.** Web search found NO 3D model of Urkel/Jaleel
-  anywhere. Only hit: a Sims 3 Exchange CAW (Beckey_Tynan, 2010) — below
-  bar, reference only. The NINJA form is the easier half: ninja models
-  exist in top-tier games (Tekken's Yoshimitsu/Kunimitsu/Raven, 2K ninja
-  attires, Mortal Kombat ninjas) — the 2K/Tekken hunt covers it. The
-  URKEL form is the hard half — no game has ever modeled him; GTA ped
-  hunt is the long shot, Sketchfab direct check is worth doing.
-- **Build fallback:** Tripo3D (NEEDS MARS — his account/credits) for the
-  Urkel form, from Family Matters reference. Ninja form: build-from-parts
-  (ninja outfit on a base body from the 2K/Tekken part pools) only if the
-  hunt finds no ninja model — but a hunted ninja is strongly preferred
-  over a parts build.
+- **Hunt status: HUNTING.** The NINJA form is the priority hunt — ninja
+  models exist in top-tier games (Tekken's Yoshimitsu/Kunimitsu/Raven,
+  2K ninja attires, Mortal Kombat ninjas) and the 2K/Tekken hunt covers
+  it. The URKEL form is a STAND-IN hunt only: web search found NO 3D
+  model of Urkel/Jaleel anywhere (only hit: a Sims 3 Exchange CAW,
+  Beckey_Tynan, 2010 — below bar, reference only). The stand-in is
+  used only if a high-level model turns up — it is never built.
+- **Build fallback:** Tripo3D (NEEDS MARS — his account/credits) for
+  the NINJA form if the hunt finds no ninja model. Ninja form:
+  build-from-parts (ninja outfit on a base body from the 2K/Tekken part
+  pools) only if the hunt finds no ninja model — but a hunted ninja is
+  strongly preferred over a parts build. NO Tripo3D build of Urkel —
+  the stand-in is found-only, never built.
 - **Notes:** NOT in the 59-entry roster — needs a roster + manifest entry
   when the model lands (same gap as Finn Mac). The ninja form is the
-  default; do not wire the Urkel form first.
+  default; the Urkel stand-in is second attire only and never the
+  character's identity.
 
 ## 2. Agent Smith → WILL SMITH
 
@@ -365,8 +381,8 @@ verified against its source before Mars sees it (his standing rule).
 3. **Not-found characters** go to the build fallback — Tripo3D via Mars,
    or parts build where the likeness allows (Melissa Santos only, realistically).
 4. **Trap Shinobi** stays first in line either way — core cast, no model
-   at all, and the ninja form should be findable even if the Urkel form
-   needs Tripo3D.
+   at all, and the ninja form should be findable. The Urkel stand-in is
+   used only if a high-level model is found; it is never built.
 5. **Roster/manifest entries** are owed when models land: Trap Shinobi
    is NOT in the 59-entry roster or the manifest (same gap as Finn Mac).
    The other 10 are non-roster on-screen characters — their roster-data
