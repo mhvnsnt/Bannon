@@ -76,7 +76,9 @@ NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
              # branch merged #198 as it stood, so it carried the same
              # gap — no CHAR_MODEL_DEFAULTS rows for any of the 19.
              'AUSTIN_THEORY', 'BIG_E', 'CM_PUNK', 'EDGE', 'FINN_BALOR',
-             'JOHN_CENA', 'LOGAN_PAUL', 'RANDY_ORTON', 'TEST']
+             'JOHN_CENA', 'LOGAN_PAUL', 'RANDY_ORTON', 'TEST',
+             'AJ_STYLES', 'RIC_FLAIR', 'THE_MIZ', 'KARL_ANDERSON',  # wave 3c (2026-11-21)
+             'TITUS_ONEIL']  # wave 3g (2026-11-21)
              # canon characters whose default is an imported model —
              # CHAR_MODEL_DEFAULTS is the engine's only default path,
              # so canon characters need explicit rows here or their
@@ -327,6 +329,13 @@ def apply_defaults(text, chars, log):
     rows = ['\n  // --- imported models (%s) — generated, see tools/models/gen_model_wiring.py ---' % MARK,
             '  // THEORY has no default: all four imported attires are unrigged statics.']
     for key in new_keys:
+        if key not in by_key:
+            # A NEW_CANON character whose model PR hasn't merged into this
+            # branch yet (e.g. wave 2's SCOTT_HALL on a branch cut before
+            # PR #215 merges) — skip it, don't crash the whole run. The
+            # row lands when that character's merge runs the generator.
+            log.append('defaults: %s not in model_sources.json (skipped)' % key)
+            continue
         rows.append(default_row(by_key[key]))
     block = _ensure_trailing_comma(block).rstrip('\n') + '\n' + '\n'.join(rows) + '\n'
     if not had_old:

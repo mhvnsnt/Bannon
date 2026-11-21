@@ -362,28 +362,36 @@ def check_uv_orientation(js, binary, log):
         tex = embedded_image(js, binary, "jm_head")
         pos, uv = mesh_attrs(js, binary, head_name)
         if tex is not None and pos is not None and uv is not None:
-            # Painted/masked faces (Boogeyman red paint, etc.) are not
-            # skin-toned, so the skin classifier cannot validate the face
-            # region: the Boogeyman's head UVs land on only 40% skin (dark
-            # red paint fails g>=b-5, black spots fail r>40). Measure the
-            # skin fraction at ALL head UVs first; below 50% the face is
-            # painted and the face check is N/A — UV orientation is still
-            # proven by thigh/chest/shin, which must pass.
-            all_frac, _ = region_skin_fraction(pos, uv, tex,
-                                               lambda x, y, z: True)
-            if all_frac is not None and all_frac < 0.50:
-                details.append(f"face: painted (head {all_frac:.0%} skin) "
+            # Painted/masked faces (Boogeyman red paint, Sting face paint,
+            # etc.) are not skin-toned, so the skin classifier cannot
+            # validate the face region. Measure the skin fraction in the
+            # FACE region first; below 75% the face is painted and the
+            # face check is N/A — UV orientation is still proven by
+            # thigh/chest/shin, which must pass, and A3 still verifies
+            # the head texture matches the source.
+            #
+            # Threshold evidence (23 GLBs, wave 2 + wave 3a): painted
+            # faces measure 32-66% skin in the face region (Boogeyman
+            # 32%, Sting 53-66%); unpainted faces measure 88-100%
+            # (Ricochet 88% is the lowest). 75% sits mid-gap.
+            # (Wave 3a fix: the old rule measured the WHOLE head and
+            # used 50% — but paint covers the face front only, so
+            # Sting's whole-head fraction was 70-78%, above the old
+            # line, while his face-region fraction was 53-66%, below
+            # the 60% face minimum. The whole-head signal dilutes the
+            # paint; the face region is the direct signal.)
+            frac, n = region_skin_fraction(pos, uv, tex, REGIONS["face"])
+            if frac is not None and frac < 0.75:
+                details.append(f"face: painted (face {frac:.0%} skin) "
                                f"— skin check N/A")
+            elif frac is None:
+                details.append("face: no verts")
+                ok_all = False
             else:
-                frac, n = region_skin_fraction(pos, uv, tex, REGIONS["face"])
-                if frac is None:
-                    details.append("face: no verts")
-                    ok_all = False
-                else:
-                    ok = frac >= THRESHOLDS["face"]
-                    ok_all = ok_all and ok
-                    details.append(f"face {frac:.0%} (n={n}, "
-                                   f"min {THRESHOLDS['face']:.0%})")
+                ok = frac >= THRESHOLDS["face"]
+                ok_all = ok_all and ok
+                details.append(f"face {frac:.0%} (n={n}, "
+                               f"min {THRESHOLDS['face']:.0%})")
     log.append(("A2-uv-orientation", ok_all, "; ".join(details)))
 
 # ---------------------------------------------------------------- A3 textures
