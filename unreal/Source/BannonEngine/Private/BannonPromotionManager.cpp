@@ -1,25 +1,121 @@
 // Copyright BANNON.
+// STRUCTURAL ONLY: not compiled against the UE toolchain (none in the sandbox).
 #include "BannonPromotionManager.h"
 #include "bannon_mdickie_world.h"
 
-void ABannonPromotionManager::BookMatch(ABannonFighterCharacter* F1, ABannonFighterCharacter* F2, FName MatchType)
+namespace
 {
-	// NOTE (Lane B fix): the old body read F1->StrikeMass, but StrikeMass lives on
-	// ABannonFighter (BannonCore), not on ABannonFighterCharacter — it could not
-	// compile. The booking rating now comes from the promotion's own drawing power:
-	// the player's fed rating, lifted for title matches and PPVs.
-	if (F1 && F2)
+	bannon::Mission ToNativeMission(const FBannonMission& M)
 	{
-		float Rating = 50.f;
-		FBannonPromotion Promo;
-		if (FindPromotion(PlayerPromotionID, Promo))
-		{
-			Rating = Promo.Rating;
-		}
-		if (MatchType == "TitleMatch") Rating *= 1.5f;
-		if (MatchType == "PPV") Rating *= 1.25f;
-		UE_LOG(LogTemp, Log, TEXT("Booked match: %s vs %s. MatchType: %s. Rating: %f"), *F1->GetName(), *F2->GetName(), *MatchType.ToString(), Rating);
+		bannon::Mission Native;
+		Native.type = M.MissionType;
+		Native.client = 0;
+		Native.target = M.Target;
+		Native.deadlineDate = M.DeadlineDate;
+		return Native;
 	}
+}
+
+FBannonShowCard* ABannonPromotionManager::FindCard(int32 ShowDate)
+{
+	for (FBannonShowCard& Card : SeasonCards)
+	{
+		if (Card.ShowDate == ShowDate) return &Card;
+	}
+	return nullptr;
+}
+
+bool ABannonPromotionManager::BookMatchOnCard(ABannonFighterCharacter* F1, ABannonFighterCharacter* F2, FName MatchType,
+	int32 ShowDate, int32 SlotIndex,
+	bool bF1IsChampion, float F1Popularity, int32 F1Clause, bool bF1IsTrainee,
+	bool bF2IsChampion, float F2Popularity, int32 F2Clause, bool bF2IsTrainee,
+	float ChampPopularity)
+{
+	if (!F1 || !F2 || F1->CharacterID.IsNone() || F2->CharacterID.IsNone())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("BookMatchOnCard: need two fighters with CharacterIDs"));
+		return false;
+	}
+	FBannonShowCard* Card = FindCard(ShowDate);
+	if (!Card)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("BookMatchOnCard: no card on date %d"), ShowDate);
+		return false;
+	}
+	if (!Card->Segments.IsValidIndex(SlotIndex))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("BookMatchOnCard: slot %d out of range on date %d (card size %d)"),
+			SlotIndex, ShowDate, Card->Segments.Num());
+		return false;
+	}
+	FBannonCardSegment& Segment = Card->Segments[SlotIndex];
+	if (!Segment.LeftCharID.IsNone() || !Segment.RightCharID.IsNone())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("BookMatchOnCard: slot %d on date %d is already booked"), SlotIndex, ShowDate);
+		return false;
+	}
+	// Card-position gates (native bannon_mdickie_world.h). Slots are 1-indexed
+	// in the source: slot 1 is the main event, slots 1-3 are the top of the card.
+	const int32 Slot1Based = SlotIndex + 1;
+	if (Slot1Based <= 3)
+	{
+		if (!bannon::canOpenCard(Slot1Based, bF1IsTrainee) || !bannon::canOpenCard(Slot1Based, bF2IsTrainee))
+		{
+			UE_LOG(LogTemp, Warning, TEXT("BookMatchOnCard: school trainees cannot work slots 1-3 (tried slot %d)"), Slot1Based);
+			return false;
+		}
+	}
+	if (Slot1Based == 1)
+	{
+		FBannonPromotion Promo;
+		const float FedRating = FindPromotion(PlayerPromotionID, Promo) ? Promo.Rating : 40.f;
+		const bool bF1Can = bannon::canMainEvent(bF1IsChampion, F1Popularity, FedRating, ChampPopularity, F1Clause);
+		const bool bF2Can = bannon::canMainEvent(bF2IsChampion, F2Popularity, FedRating, ChampPopularity, F2Clause);
+		if (!bF1Can && !bF2Can)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("BookMatchOnCard: neither %s nor %s can main-event (fed rating %.1f, champ pop %.1f)"),
+				*F1->CharacterID.ToString(), *F2->CharacterID.ToString(), FedRating, ChampPopularity);
+			return false;
+		}
+	}
+	Segment.LeftCharID = F1->CharacterID;
+	Segment.RightCharID = F2->CharacterID;
+	Segment.MatchLabel = MatchType.ToString();
+	UE_LOG(LogTemp, Log, TEXT("Booked %s vs %s (%s) on date %d, slot %d"),
+		*F1->CharacterID.ToString(), *F2->CharacterID.ToString(), *MatchType.ToString(), ShowDate, Slot1Based);
+	return true;
+}
+
+bool ABannonPromotionManager::BookMatch(ABannonFighterCharacter* F1, ABannonFighterCharacter* F2, FName MatchType)
+{
+	const int32 Date = NextFreeDate(0); // 0 = any TV/PPV show
+	if (Date == 0)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("BookMatch: no free date left in the season"));
+		return false;
+	}
+	FBannonShowCard* Card = FindCard(Date);
+	if (!Card) return false;
+	int32 FreeSlot = -1;
+	for (int32 i = 0; i < Card->Segments.Num(); i++)
+	{
+		if (Card->Segments[i].LeftCharID.IsNone() && Card->Segments[i].RightCharID.IsNone())
+		{
+			FreeSlot = i;
+			break;
+		}
+	}
+	if (FreeSlot < 0)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("BookMatch: no free slot on date %d"), Date);
+		return false;
+	}
+	// Default drawing power: popularity 50, not a champion, no clause, not a
+	// trainee, champ popularity 50. The main-event gate still applies to slot 1.
+	return BookMatchOnCard(F1, F2, MatchType, Date, FreeSlot,
+		false, 50.f, 0, false,
+		false, 50.f, 0, false,
+		50.f);
 }
 
 void ABannonPromotionManager::GenerateSeasonSchedule(int32 PromotionID)
@@ -28,9 +124,12 @@ void ABannonPromotionManager::GenerateSeasonSchedule(int32 PromotionID)
 	// tournament every 12th week. TV cards run 6 segments, PPVs 10. Attendance is
 	// priced off the promotion's rating (native attendance curve). Rival feds'
 	// calendars are simulated, not stored — this manager holds the player's fed.
+	// Every show defaults to the fed's home territory; the booker moves shows
+	// into foreign territory to seize it.
 	FBannonPromotion Promo;
 	const bool bFound = FindPromotion(PromotionID, Promo);
 	const float FedRating = bFound ? Promo.Rating : 40.f;
+	const int32 HomeTerritory = bFound ? Promo.HomeTerritory : 0;
 
 	SeasonCards.Empty();
 	for (int32 Date = 1; Date <= bannon::SEASON_DATES; Date++)
@@ -52,6 +151,7 @@ void ABannonPromotionManager::GenerateSeasonSchedule(int32 PromotionID)
 			Card.ShowType = EBannonShowType::TV;
 			Card.CardSize = bannon::CARD_SMALL;
 		}
+		Card.TerritoryID = HomeTerritory;
 		Card.Attendance = bannon::attendanceFromRating(FedRating, PromotionID);
 		Card.Segments.SetNum(Card.CardSize);
 		for (int32 i = 0; i < Card.CardSize; i++)
@@ -146,6 +246,185 @@ void ABannonPromotionManager::RecordMatchResult(int32 ShowDate, int32 SegmentInd
 	}
 }
 
+void ABannonPromotionManager::AdvanceWeek()
+{
+	// 1. This week's show: a show in foreign territory can seize it by
+	// beating the attendance record; a show anywhere raises the record it
+	// beats (an owner's own shows defend the territory this way).
+	FBannonShowCard* Card = FindCard(CurrentDate);
+	if (Card && Card->TerritoryID >= 1 && Card->TerritoryID <= bannon::ATLAS_TERRITORIES)
+	{
+		const int32 Owner = GetTerritoryOwner(Card->TerritoryID);
+		if (Owner != PlayerPromotionID && Owner > 0)
+		{
+			if (!TrySeizeTerritoryByShow(PlayerPromotionID, Card->TerritoryID, Card->Attendance))
+			{
+				NoteShowAttendance(Card->TerritoryID, Card->Attendance);
+			}
+		}
+		else if (Owner == PlayerPromotionID)
+		{
+			NoteShowAttendance(Card->TerritoryID, Card->Attendance);
+		}
+	}
+	// 2. Move the calendar on.
+	CurrentDate++;
+	// 3. Rivalries nobody fought this week cool off.
+	for (FBannonRivalry& Rivalry : Rivalries)
+	{
+		Rivalry.Heat = bannon::rivalryHeatStep(Rivalry.Heat, false, false, false);
+	}
+	// 4. Missions: log completions, drop the expired.
+	for (int32 i = Missions.Num() - 1; i >= 0; i--)
+	{
+		if (IsMissionComplete(Missions[i]))
+		{
+			UE_LOG(LogTemp, Log, TEXT("Mission complete: %s"), *Missions[i].Description);
+		}
+		if (IsMissionExpired(Missions[i]))
+		{
+			UE_LOG(LogTemp, Log, TEXT("Mission expired: %s"), *Missions[i].Description);
+			Missions.RemoveAt(i);
+		}
+	}
+}
+
+// --- Atlas ---
+
+void ABannonPromotionManager::InitializeAtlas(bool bFreshStart)
+{
+	// Native atlasInitState wants 1-indexed arrays keyed by fed id (1..10).
+	int Home[bannon::MAX_FEDS + 1] = { 0 };
+	float Rating[bannon::MAX_FEDS + 1] = { 0.f };
+	float ChampPop[bannon::MAX_FEDS + 1] = { 0.f };
+	bool ChampAvailable[bannon::MAX_FEDS + 1] = { false };
+	int32 FedCount = 0;
+	int32 CharCount = 0;
+	for (const FBannonPromotion& Promo : Promotions)
+	{
+		if (Promo.PromotionID < 1 || Promo.PromotionID > bannon::MAX_FEDS) continue;
+		Home[Promo.PromotionID] = Promo.HomeTerritory;
+		Rating[Promo.PromotionID] = Promo.Rating;
+		// No champion-popularity data yet (the registry carries no stats) —
+		// the fan formula falls back to the rating-only path.
+		FedCount = FMath::Max(FedCount, Promo.PromotionID);
+		CharCount += Promo.RosterIDs.Num();
+	}
+	bannon::atlasInitState(AtlasState, Home, FedCount, Rating, ChampPop, ChampAvailable,
+		CharCount, (uint32_t)AtlasSeed, bFreshStart);
+	MirrorAtlas();
+	UE_LOG(LogTemp, Log, TEXT("Atlas initialised: %d territories, %d feds"), bannon::ATLAS_TERRITORIES, FedCount);
+}
+
+void ABannonPromotionManager::MirrorAtlas()
+{
+	Territories.Reset();
+	Territories.Reserve(bannon::ATLAS_TERRITORIES);
+	for (int32 i = 1; i <= bannon::ATLAS_TERRITORIES; i++)
+	{
+		const bannon::AtlasTerritory& T = AtlasState.t[i];
+		FBannonTerritory Terr;
+		Terr.TerritoryID = i;
+		Terr.TerritoryName = FString(UTF8_TO_TCHAR(bannon::atlasTerritoryName(i)));
+		Terr.OwnerPromotionID = T.owner;
+		Terr.OldOwnerPromotionID = T.oldOwner;
+		Terr.Fans = T.fans;
+		Terr.AttendanceRecord = T.attendanceRecord;
+		Terr.LikeCode = T.like;
+		Terr.DislikeCode = T.dislike;
+		Terr.LikeName = LikeCodeName(T.like, true);
+		Terr.DislikeName = LikeCodeName(T.dislike, false);
+		Territories.Add(Terr);
+	}
+}
+
+FString ABannonPromotionManager::LikeCodeName(int32 Code, bool bIsLike) const
+{
+	if (Code == 0) return TEXT("nothing");
+	if (Code >= 1 && Code <= bannon::ATLAS_LIKE_TOPICS)
+	{
+		const char* Name = bannon::atlasLikeTopicName(Code, bIsLike);
+		return Name ? FString(UTF8_TO_TCHAR(Name)) : TEXT("nothing");
+	}
+	if (Code < 0) return FString::Printf(TEXT("wrestler #%d"), -Code);
+	if (Code > bannon::ATLAS_FED_LIKE_BASE)
+	{
+		FBannonPromotion Promo;
+		if (FindPromotion(Code - bannon::ATLAS_FED_LIKE_BASE, Promo)) return Promo.Name;
+		return FString::Printf(TEXT("fed #%d"), Code - bannon::ATLAS_FED_LIKE_BASE);
+	}
+	return TEXT("nothing");
+}
+
+int32 ABannonPromotionManager::GetTerritoryOwner(int32 TerritoryID) const
+{
+	if (TerritoryID < 1 || TerritoryID > bannon::ATLAS_TERRITORIES) return 0;
+	return AtlasState.t[TerritoryID].owner;
+}
+
+bool ABannonPromotionManager::FindTerritory(int32 TerritoryID, FBannonTerritory& OutTerritory) const
+{
+	for (const FBannonTerritory& Terr : Territories)
+	{
+		if (Terr.TerritoryID == TerritoryID)
+		{
+			OutTerritory = Terr;
+			return true;
+		}
+	}
+	return false;
+}
+
+FString ABannonPromotionManager::TerritoryName(int32 TerritoryID) const
+{
+	if (TerritoryID < 1 || TerritoryID > bannon::ATLAS_TERRITORIES) return TEXT("Parts Unknown");
+	return FString(UTF8_TO_TCHAR(bannon::atlasTerritoryName(TerritoryID)));
+}
+
+int32 ABannonPromotionManager::TerritoryShare(int32 PromotionID, bool bPercent) const
+{
+	return bannon::atlasTerritoryShare(AtlasState, PromotionID, bPercent);
+}
+
+bool ABannonPromotionManager::CanSeizeTerritory(int32 PromotionID, int32 TerritoryID) const
+{
+	return bannon::atlasCanSeize(AtlasState, PromotionID, TerritoryID);
+}
+
+bool ABannonPromotionManager::TrySeizeTerritoryByShow(int32 PromotionID, int32 TerritoryID, int32 ShowAttendance)
+{
+	if (bannon::atlasSeizeByShow(AtlasState, PromotionID, TerritoryID, ShowAttendance))
+	{
+		MirrorAtlas();
+		UE_LOG(LogTemp, Log, TEXT("Territory seized: %s is now owned by promotion %d (show drew %d, a new record)"),
+			*TerritoryName(TerritoryID), PromotionID, ShowAttendance);
+		return true;
+	}
+	return false;
+}
+
+bool ABannonPromotionManager::SeizeTerritoryByWar(int32 PromotionID, int32 TerritoryID)
+{
+	if (bannon::atlasSeizeByWar(AtlasState, PromotionID, TerritoryID))
+	{
+		MirrorAtlas();
+		UE_LOG(LogTemp, Log, TEXT("Territory seized by war: %s is now owned by promotion %d"),
+			*TerritoryName(TerritoryID), PromotionID);
+		return true;
+	}
+	return false;
+}
+
+bool ABannonPromotionManager::NoteShowAttendance(int32 TerritoryID, int32 ShowAttendance)
+{
+	if (bannon::atlasNoteShowAttendance(AtlasState, TerritoryID, ShowAttendance))
+	{
+		MirrorAtlas();
+		return true;
+	}
+	return false;
+}
+
 float ABannonPromotionManager::ScoreShowCard(const FBannonShowCard& Card) const
 {
 	// Native scoreCard wants 1-indexed rating/time arrays.
@@ -168,6 +447,11 @@ FString ABannonPromotionManager::GetCardPositionLabel(int32 CardSize, int32 Slot
 bool ABannonPromotionManager::CanMainEvent(bool bIsChampion, float Popularity, float FedRating, float ChampPopularity, int32 Clause) const
 {
 	return bannon::canMainEvent(bIsChampion, Popularity, FedRating, ChampPopularity, Clause);
+}
+
+bool ABannonPromotionManager::CanOpenCard(int32 Slot, bool bIsSchoolTrainee) const
+{
+	return bannon::canOpenCard(Slot, bIsSchoolTrainee);
 }
 
 int32 ABannonPromotionManager::AttendanceForRating(float FedRating, int32 FedID) const
@@ -198,7 +482,9 @@ FBannonMission ABannonPromotionManager::AssignMission(int32 MissionType, FName C
 	Native.target = Target;
 	Native.deadlineDate = DeadlineDate;
 	char Text[256];
-	bannon::missionText(Native, Text, sizeof(Text), nullptr);
+	// atlasMissionText names the real territory for seize missions ("seize
+	// Canada"); everything else delegates to the world mission text.
+	bannon::atlasMissionText(Native, Text, sizeof(Text), nullptr);
 
 	FBannonMission Mission;
 	Mission.MissionType = MissionType;
@@ -208,6 +494,16 @@ FBannonMission ABannonPromotionManager::AssignMission(int32 MissionType, FName C
 	Mission.Description = FString(UTF8_TO_TCHAR(Text));
 	Missions.Add(Mission);
 	return Mission;
+}
+
+bool ABannonPromotionManager::IsMissionComplete(const FBannonMission& Mission) const
+{
+	return bannon::atlasMissionComplete(AtlasState, ToNativeMission(Mission), PlayerPromotionID);
+}
+
+bool ABannonPromotionManager::IsMissionExpired(const FBannonMission& Mission) const
+{
+	return Mission.DeadlineDate > 0 && CurrentDate > Mission.DeadlineDate;
 }
 
 bool ABannonPromotionManager::FindPromotion(int32 PromotionID, FBannonPromotion& OutPromotion) const
