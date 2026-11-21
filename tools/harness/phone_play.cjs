@@ -7,6 +7,9 @@
  *   node tools/harness/phone_play.cjs --out <dir> --skip          # tap SKIP ENTRANCES like an impatient player
  *   node tools/harness/phone_play.cjs --out <dir> --seconds 60 --dsf 1
  *   node tools/harness/phone_play.cjs --out <dir> --site <_site dir>  # play a BUILT deploy payload exactly as uploaded
+ *   node tools/harness/phone_play.cjs --out <dir> --url http://132.145.194.139/bannon/BANNON_v150.html
+ *        # play the HOSTED build the owner plays, through the agent proxy (tools/harness/http_relay.cjs);
+ *        # CDNs are allowed in this mode because the hosted game really loads them on the phone
  *
  * Owner, 2026-11-21: "you got to play it like phone taps and stuff not console commands ... press the
  * buttons ... like you're actually playing the game from a phone". Every earlier harness drove the
@@ -42,6 +45,7 @@ function has(n){ return process.argv.indexOf('--' + n) > 0; }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const REPO = path.dirname(path.dirname(__dirname));
+const REMOTE = arg('url', null);             // --url <http(s) game url>: play a hosted build through the agent proxy
 const SITE = arg('site', null);              // --site <dir>: serve a built deploy payload (e.g. what pages.yml uploads) as-is
 const ROOT = path.resolve(SITE || arg('root', REPO));
 const OUT = path.resolve(arg('out', path.join(require('os').tmpdir(), 'bannon_phone_play')));
@@ -174,9 +178,13 @@ function INSTR(){
 (async () => {
   const srv = await serve();
   const pixel = devices['Pixel 7'] || {};
+  const relay = REMOTE ? await require('./http_relay.cjs').start({}) : null;
   const browser = await chromium.launch({ headless: true,
+    ...(relay ? { proxy: { server: relay.url, bypass: '127.0.0.1,localhost' } } : {}),
     args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--no-sandbox', '--disable-dev-shm-usage',
-           '--autoplay-policy=no-user-gesture-required', '--js-flags=--max-old-space-size=3072'] });
+           '--autoplay-policy=no-user-gesture-required', '--js-flags=--max-old-space-size=3072',
+           // the egress middlebox resets Chromium's TLS 1.3 ClientHello (banked in CLAUDE.md); 1.2 works
+           ...(relay ? ['--ssl-version-max=tls1.2'] : [])] });
   const ctx = await browser.newContext({ ...pixel, viewport: { width: 412, height: 915 }, screen: { width: 412, height: 915 },
     deviceScaleFactor: DSF, isMobile: true, hasTouch: true });
   const page = await ctx.newPage();
@@ -188,8 +196,10 @@ function INSTR(){
   const pageErrors = [], consoleErrors = [], aborted = {}, failed = [];
   page.on('pageerror', e => pageErrors.push({ t: wall(), msg: String(e.message).split('\n')[0].slice(0, 240) }));
   page.on('console', m => { if (m.type() === 'error') consoleErrors.push({ t: wall(), msg: m.text().slice(0, 240) }); });
-  page.on('requestfailed', r => { const u = r.url(); if (u.startsWith('http://127.0.0.1')) failed.push(u.replace(/^http:\/\/127\.0\.0\.1:\d+/, '')); });
-  await page.route('**/*', route => {
+  page.on('requestfailed', r => { const u = r.url(); if (u.startsWith('http://127.0.0.1') || REMOTE) failed.push(u.replace(/^http:\/\/127\.0\.0\.1:\d+/, '').slice(0, 160)); });
+  const httpErrors = {};
+  page.on('response', r => { if (r.status() >= 400){ const k = r.status() + ' ' + r.url().split('?')[0].slice(-90); httpErrors[k] = (httpErrors[k] || 0) + 1; } });
+  if (!REMOTE) await page.route('**/*', route => {
     const u = route.request().url();
     if (u.startsWith('http://127.0.0.1:' + PORT) || u.startsWith('data:') || u.startsWith('blob:')) return route.continue();
     let host = u; try{ host = new URL(u).host; }catch(e){}
@@ -233,8 +243,8 @@ function INSTR(){
   const report = { root: ROOT, pages: PAGES, skip: SKIP, dsf: DSF, beats, milestones: {}, attacks: [], moves: [] };
   const M = report.milestones;
 
-  log(`serving ${PAGES ? 'PAGES payload only' : 'full tree'} from ${ROOT}`);
-  await page.goto(`http://127.0.0.1:${PORT}/index.html`, { waitUntil: 'commit', timeout: 90000 });
+  log(REMOTE ? `playing the HOSTED build ${REMOTE}` : `serving ${PAGES ? 'PAGES payload only' : 'full tree'} from ${ROOT}`);
+  await page.goto(REMOTE || `http://127.0.0.1:${PORT}/index.html`, { waitUntil: 'commit', timeout: 120000 });
   log('navigated');
 
   // ── 1. MENU: wait until QUICK FIGHT is on screen AND not covered (a player can tap it) ─────────
@@ -418,7 +428,7 @@ function INSTR(){
       phaseLog: window.BANNON_PHASE && window.BANNON_PHASE.log ? window.BANNON_PHASE.log().slice(-40) : null }));
     report.page = P; report.pageErrors = pageErrors; report.consoleErrors = consoleErrors.slice(0, 80);
     report.abortedExternal = aborted; report.failedLocal = [...new Set(failed)].slice(0, 120);
-    report.missingServed = served.missing;
+    report.missingServed = served.missing; report.httpErrors = httpErrors;
     const gaps = (P && P.gaps) || [];
     const big = gaps.filter(g => g.ms >= 1000);
     report.summary = {
@@ -441,8 +451,9 @@ function INSTR(){
     console.log('TOP DRAW GROUPS:'); ((report.census && report.census.groups) || []).slice(0, 15).forEach(g => console.log('  ', JSON.stringify(g)));
     console.log('aborted external hosts:', JSON.stringify(aborted));
     console.log('missing local files (first 25):', JSON.stringify(Object.keys(served.missing).slice(0, 25)));
+    console.log('HTTP >= 400 (first 25):', JSON.stringify(Object.entries(httpErrors).slice(0, 25)));
     console.log('report:', path.join(OUT, 'report.json'));
-    await browser.close().catch(() => {}); srv.close();
+    await browser.close().catch(() => {}); srv.close(); if (relay) relay.close();
     process.exit(0);
   }
 })().catch(e => { console.error('HARNESS ERROR', e); process.exit(2); });
