@@ -27,7 +27,21 @@ applies:
      22 new characters — replicating _addChar, which is block-scoped inside a
      try{} and cannot be called from a later brick.
 
-Idempotent: re-running skips edits whose marker is already present.
+Merged 2026-11-21 (wave 2): this is the models lane's REFRESHING
+version (re-running replaces the generated sections from the current
+JSON) plus the frontend lane's canon backfill from the web-upgrade
+copy (canon characters get MOVESET_DB + ROSTER_SPEC + CHAR_META
+entries so ROSTER_ALL lists them). The web-upgrade copy it replaces
+SKIPPED section updates when the marker was present, which is why
+PR #198's characters never got defaults/library/alt rows (only the
+brick refreshed). Do not revert to the skipping version.
+
+Idempotent AND refreshing: re-running REPLACES the generated sections
+(defaults rows, library rows, BANNON_MODEL_SOURCES brick) from the CURRENT
+model_sources.json, so characters added after the first run (e.g. the 2K26
+pull) appear. One-time line edits (bonemap, bind hook, canon default swaps)
+still skip when already applied. Nothing outside the marked generated sections
+is touched.
 Usage: python3 tools/models/gen_model_wiring.py [--check] [repo_root]
   --check: report what WOULD change, write nothing.
 """
@@ -40,7 +54,14 @@ MARK = 'web-upgrade models lane, 2026-11-19'
 CHANGED_CANON = ['CAIN_ELIAS', 'EDWIN_KENNEDY', 'JAGER', 'MASTER_SENSEI',
                  'PABLO', 'TARZANIAN_DEVIL', 'TITAN', 'WRECK_PATTERSON',
                  'STICK_UP']
-NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL']
+NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
+             'SCOTT_HALL', 'BOOGEYMAN', 'RICOCHET',  # wave 2 (2026-11-21)
+             'AJ_STYLES', 'RIC_FLAIR', 'THE_MIZ', 'KARL_ANDERSON',  # wave 3c (2026-11-21)
+             'TITUS_ONEIL']  # wave 3g (2026-11-21):
+             # canon characters whose default is an imported model —
+             # CHAR_MODEL_DEFAULTS is the engine's only default path,
+             # so canon characters need explicit rows here or their
+             # imported models stay picker-only (PR #198's gap).
 
 ARCH_STATS_JS = """  // Archetype stats — verbatim copy of the _ARCH_STATS table the engine's
   // _addChar uses (that table is block-scoped inside a try{} and cannot be
@@ -53,6 +74,21 @@ ARCH_STATS_JS = """  // Archetype stats — verbatim copy of the _ARCH_STATS tab
     highFlyer: {maxHp:86, stamina:236,chin:86, speedMultiplier:1.24,powerMultiplier:0.86,style:'LUCHA',moves:['RAT SWEEP','SUPERMAN PUNCH','FLYING KNEE','HEAD KICK']},
     freeAgent: {maxHp:100,stamina:200,chin:100,speedMultiplier:1.0, powerMultiplier:1.05,style:'ORTHODOX',moves:['FIRE JAB','LEO CROSS','SCORPIO HOOK','SUPLEX']}
   };"""
+
+
+def _strip_generated(block, marker):
+    """Remove a previously generated section: from the marker comment line to
+    the end of the block. Returns (stripped_block, was_present). Generated
+    rows are always appended at the end of their block, so everything after
+    the marker belongs to the generator."""
+    idx = block.find(marker)
+    if idx == -1:
+        return block, False
+    # back up to the newline before the marker line (the insert starts with one)
+    start = block.rfind('\n', 0, idx)
+    if start == -1:
+        start = idx
+    return block[:start].rstrip('\n') + '\n', True
 
 
 def esc(s):
@@ -257,14 +293,23 @@ def apply_defaults(text, chars, log):
     new_keys = NEW_CANON + [c['key'] for c in chars
                             if c['status'] in ('candidate', 'numbered')
                             and c.get('default_model')]
-    if MARK in block and 'imported models' in block:
-        log.append('defaults: new rows already inserted')
-    else:
-        rows = ['\n  // --- imported models (%s) — generated, see tools/models/gen_model_wiring.py ---' % MARK,
-                '  // THEORY has no default: all four imported attires are unrigged statics.']
-        for key in new_keys:
-            rows.append(default_row(by_key[key]))
-        block = _ensure_trailing_comma(block).rstrip('\n') + '\n' + '\n'.join(rows) + '\n'
+    block, had_old = _strip_generated(
+        block, '  // --- imported models (%s)' % MARK)
+    if had_old:
+        log.append('defaults: replaced %d generated rows from current JSON' % len(new_keys))
+    rows = ['\n  // --- imported models (%s) — generated, see tools/models/gen_model_wiring.py ---' % MARK,
+            '  // THEORY has no default: all four imported attires are unrigged statics.']
+    for key in new_keys:
+        if key not in by_key:
+            # A NEW_CANON character whose model PR hasn't merged into this
+            # branch yet (e.g. wave 2's SCOTT_HALL on a branch cut before
+            # PR #215 merges) — skip it, don't crash the whole run. The
+            # row lands when that character's merge runs the generator.
+            log.append('defaults: %s not in model_sources.json (skipped)' % key)
+            continue
+        rows.append(default_row(by_key[key]))
+    block = _ensure_trailing_comma(block).rstrip('\n') + '\n' + '\n'.join(rows) + '\n'
+    if not had_old:
         log.append('defaults: inserted %d new rows' % len(new_keys))
     return text[:start] + block + text[end:]
 
@@ -273,9 +318,8 @@ def apply_library(text, chars, log):
     start = text.index('const MODEL_LIBRARY = [')
     end = text.index('\n];', start)
     block = text[start:end]
-    if MARK in block:
-        log.append('library: rows already inserted')
-        return text
+    block, had_old = _strip_generated(
+        block, '  // --- imported models (%s)' % MARK)
     rows = ['\n  // --- imported models (%s) — generated, see tools/models/gen_model_wiring.py ---' % MARK,
             '  // Static entries are display-only (they cannot articulate in-ring) and are labeled as such.']
     n = 0
@@ -284,7 +328,10 @@ def apply_library(text, chars, log):
             rows.append(library_row(c, m))
             n += 1
     block = _ensure_trailing_comma(block).rstrip('\n') + '\n' + '\n'.join(rows) + '\n'
-    log.append('library: inserted %d rows' % n)
+    if had_old:
+        log.append('library: replaced generated rows from current JSON (%d rows)' % n)
+    else:
+        log.append('library: inserted %d rows' % n)
     return text[:start] + block + text[end:]
 
 
@@ -310,12 +357,15 @@ def apply_alts(text, chars, log):
         else:
             new_rows.append('  %s: [ %s ],' % (key, ', '.join(entries)))
     if new_rows:
-        if MARK in block and 'imported attires' in block:
-            log.append('alts: new rows already inserted')
-        else:
+        # Per-key dedup above already prevents double-insertion (a key present
+        # in the block takes the append-or-skip branch), so new key rows are
+        # ALWAYS inserted — never skipped on the MARK. Skipping here is what
+        # left the 2K26 characters without alt-attire rows on a re-run.
+        ins = ''
+        if not (MARK in block and 'imported attires' in block):
             ins = '\n  // --- imported attires (%s) — generated, see tools/models/gen_model_wiring.py ---' % MARK
-            block = _ensure_trailing_comma(block).rstrip('\n') + ins + '\n' + '\n'.join(new_rows) + '\n'
-            log.append('alts: inserted %d new rows' % len(new_rows))
+        block = _ensure_trailing_comma(block).rstrip('\n') + ins + '\n' + '\n'.join(new_rows) + '\n'
+        log.append('alts: inserted %d new rows' % len(new_rows))
     return text[:start] + block + text[end:]
 
 
@@ -341,23 +391,28 @@ def apply_bindhook(text, log):
     return text.replace(old, new, 1)
 
 
+BRICK_START = '<script>\n// BANNON_MODEL_SOURCES \u2014 multi-source roster data'
+
+
 def apply_brick(text, data, log):
-    new = brick_js(data).rstrip('\n')
+    if BRICK_START in text:
+        s = text.index(BRICK_START)
+        e = text.index('</script>', s) + len('</script>')
+        # The brick is the last thing before </html>; swallow the blank lines
+        # between </script> and </html> so re-runs don't add one per run.
+        h = text.find('</html>', e)
+        if h != -1 and text[e:h].strip() == '':
+            e = h
+        text = text[:s] + brick_js(data) + text[e:]
+        log.append('brick: replaced BANNON_MODEL_SOURCES brick with current JSON')
+        return text
     if 'window.BANNON_MODEL_SOURCES' in text:
-        # Replace the existing brick in place (frontend lane 2026-11-19:
-        # the old code only inserted when absent, so generator edits never
-        # reached the engine). Idempotent: re-running with unchanged input
-        # reproduces the same block, so a second run is a no-op.
-        matches = re.findall(r'<script>\n// BANNON_MODEL_SOURCES.*?</script>', text, re.S)
-        assert len(matches) == 1, 'expected exactly one BANNON_MODEL_SOURCES script block, found %d' % len(matches)
-        if matches[0] == new:
-            log.append('brick: already present (up to date)')
-            return text
-        log.append('brick: replaced BANNON_MODEL_SOURCES brick')
-        return re.sub(r'<script>\n// BANNON_MODEL_SOURCES.*?</script>', lambda _: new, text, count=1, flags=re.S)
+        # A brick exists but not in the expected shape — do not touch it.
+        log.append('brick: present but unrecognized shape, left alone')
+        return text
     assert text.count('</html>') == 1, 'expected exactly one </html>'
     log.append('brick: inserted BANNON_MODEL_SOURCES brick before </html>')
-    return text.replace('</html>', new + '\n\n</html>', 1)
+    return text.replace('</html>', brick_js(data) + '\n</html>', 1)
 
 
 def main():
