@@ -2556,3 +2556,6 @@ over to a phone; swiftshader fps does not (measured: half pixel ratio and post O
   folders) is invisible to the wired-asset scan — the shipping gate's dir check is what catches it.
 - When folding a big parallel branch: if the DIST auto-merges and the SRC conflicts, regenerate the src
   from the merged dist (dist minus the inlined module block) and prove it with `build_web.cjs --check`.
+- INCIDENT 2026-11-21: a self-hosted job that keeps its checkout fills a shared VM. deploy-vm.yml left ~7 GB
+  in the runner workspace and the VM hit "No space left on device" — the runner could not even write its
+  log. Any job on `oracle-bannon` must delete its checkout at the end (`if: always()`) and wipe leftovers first.
