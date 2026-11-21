@@ -43372,6 +43372,3337 @@ window.BANNON_EDITOR = (function(){
   };
 })();
 
+// === BANNON_MOVEMENT — BEGIN ===
+// Movement fix brick v1.0.9 (2026-11-21, physics-replacement companion to
+// BANNON_ACTIVERAGDOLL). v1.0.8 base (2026-11-20): fixes the "limp rag doll /
+// puppet on a rope" movement Mars reported. Append-only: wraps engine
+// functions, never edits them. MODULE FORM: no <script> tags — spliced raw
+// by scripts/build_web.cjs at <!--@BANNON_MODULES@--> (also safe appended
+// with a <script> wrapper added at assembly).
+//
+// v1.0.9 CHANGES (vs v1.0.8):
+//   REMOVED (delegated to BANNON_ACTIVERAGDOLL, which replaces the velocity
+//   servo with ForceBased PD motors + SIMBICON balance + root-motion drive):
+//     impulseBalance  (HFF StabilizeHorizontal impulses + GB Straighten +
+//                      anti-gravity lift — setLinvel/applyImpulse on the
+//                      Rapier bodies, would fight the motor drive)
+//     rootFeedforward (pelvis setLinvel blend toward kinematic root velocity
+//                      — superseded by the brick's root-motion drive)
+//     footPin         (stance-foot setLinvel pin — superseded by SIMBICON
+//                      foot placement + the ghost's own foot targets)
+//     installStepARWrap (RK_STAND servo-authority scaling — the servo is
+//                      gone; the strength dial in ACTIVERAGDOLL supersedes it)
+//   CFG keys rootFF/footPin/balanceImpulse/straighten/lift are KEPT as
+//   documented no-ops so existing tuning scripts don't break.
+//   ADDED: gate-transition reset in postUpdate (the v1.0.8 H2 fix — stale
+//   _mvRootV/_mvSup accumulated during the entrance are reset when the
+//   match goes live, so they can't yank the pelvis at the bell).
+//   KEPT: rebase, stiffness revival (state half-lives live), target-space
+//   balance inside Spring3.step (shifts the ghost's targets — compatible
+//   with the motors, which track the ghost), governor, ragdoll clamp,
+//   rope clamp, recoil, gait/stride fix, AF schedule (read by the strength
+//   dial), rebase sweeper, clips proxy, load hook.
+//
+// WHAT IT FIXES (cause numbers from bannon-movement/diagnosis/DIAGNOSIS.md):
+//   #7  MIXED CLIP FRAMES — 139 banked clips are pelvis-relative (pelvis frozen
+//       at [0,0,0] on every key; chest ~+0.40 above pelvis) but the engine reads
+//       them as engine-frame, so the walk/run pose drives the pelvis to the
+//       floor. The sweeper rebases them in place: (x,y,z) -> (z, y+0.90, x),
+//       feet/limbs clamped to the floor. Covers GEN_ locomotion (walk/run ~100%
+//       of frames) plus ZONE_/LOCO_/TAUNT_/F5/POWERBOMB and the rest. Detector:
+//       pelvis ~[0,0,0] on ALL keys — the on-disk distribution is cleanly
+//       bimodal (449 clips pelMax<0.001, 963 pelMax>=0.2, NOTHING between),
+//       so there are no false positives. Originals kept at clip.__mvOrig.
+//   #3  STATE STIFFNESS WAS DEAD CODE — Spring3.step hard-coded every joint's
+//       half-life via _HL_MAP, killing the state half-lives (attack 0.045,
+//       walk/idle 0.065, hurt 0.11, stun 0.16), the _JHL per-joint gradient
+//       and CLIP_HL_MUL. The step replacement below is the original body
+//       verbatim except the hl line: the passed halfLife is live now, floored
+//       at hlFloor so the tightest clip+attack feet don't snap in one frame.
+//   #4  NO BALANCE CONTROLLER — two layers, both ON TOP of the existing motors:
+//       (a) target-space: inside Spring3.step, the pelvis/chest/head spring
+//       targets shift toward the stance foot when the pelvis drifts past a
+//       deadzone (the pose phase rewrites J.tgt every frame, so adjusting the
+//       target at the moment of use is the only layer that survives);
+//       (b) impulse-space: HFF StabilizeHorizontal (velocity-predictive
+//       inverted-pendulum spring, 3x prediction on the top body) on the pelvis
+//       + head, a GB Straighten pair (chest up / feet down, net-zero), and a
+//       small anti-gravity lift. No orientation torques: Bannon's retarget is
+//       position-based, so torques have no visible channel here.
+//   #5  NO ROOT MOTION — after stepAR, the pelvis Rapier body is blended toward
+//       the kinematic root velocity (the hips curve IS the balance target; the
+//       clip's pelvis Y is never overridden). Banked AKI clips carry no XZ
+//       root travel, so the live game uses root-velocity feedforward; the
+//       2K-clip root-motion channel is validated offline by fk-bake-2k.js.
+//   #5b GAIN SCHEDULE (GB applyedForce) — per-fighter _mvAF: 1.0 grounded,
+//       0.5 airborne/rocked, 0.1 ragdoll/KO; drops instantly, recovers +0.5/s.
+//       Multiplies every control force and scales RK_STAND (servo authority)
+//       around each stepAR call. Run-force ramps 0->1 at 1/s while running.
+//   #6  FOOT SLIDE / CLOCK GAIT — solveFootIK wrapper sets stride = speed x
+//       stance time (was a fixed 0.28m, hence the 0.285m toe-off snap);
+//       walkPhase advances by DISTANCE travelled, not by the clock; a
+//       stance-foot pin bleeds the planted shin body's horizontal velocity
+//       and pulls it toward its world-lock anchor.
+//   #13 THE LAUNCH — root cause found in updateRagdoll: f.z was assigned
+//       AFTER _zoneClamp(), so Z was never clamped (the 19.4m launch was
+//       along Z). Fixed three ways: updateRagdoll wrapper re-clamps both
+//       axes + all V joints to the arena box; a velocity governor caps every
+//       _ar/_rk body at 12 m/s linear / 10 rad/s angular; coupleRopes wrapper
+//       clamps the rebound velocity (the rope flip had no clamp after it).
+//   Also: Rapier solver iterations 4 -> 8; strike recoil (chest impulse
+//       opposite facing at attackPhase 0.35); walk bob restored when a
+//       clip drives (GEN_ clips carry no pelvis bob).
+//
+// KILL SWITCH: set window.BANNON_MOVEMENT_OFF = true before load to install
+// nothing. At runtime: window.BANNON_MOVEMENT.disable() stops every layer
+// and restores the original clip keys; .enable() turns it back on.
+// TUNING: window.BANNON_MOVEMENT_CFG overrides any default below; live knobs
+// at window.BANNON_MOVEMENT.cfg. Diagnostics: .stats(), .selfTest().
+//
+// KNOWN LIMITS (honest, not hidden):
+//   - Pelvis-relative clips LOSE the pelvis height: a lying-down clip (getup)
+//     rebases to standing height because the source has no pelvis Y. Still
+//     strictly better than the old behaviour (body below the floor).
+//   - Clip bone rotations are NOT rebased (positions only) — bone frame is
+//     the rig-fix lane's territory; current bone behaviour is the baseline.
+//   - 2K clips can't drive the live game until the MotionArea locomotion
+//     clips are extracted (disk-blocked); the live root drive is the
+//     root-velocity feedforward, validated against 2K motion 24 offline.
+//   - Gravity stays -30 and SIM_PACE stays 1.0 (out of scope; the balance
+//     layer is tuned for the live values).
+// v1.0.1 (2026-11-20): every Rapier write validates its inputs/outputs for
+// finiteness first and logs the first violations (badVal). Run 1 proved one
+// NaN impulse poisons a body and the joints spread it to the whole rig
+// (P1 pelvis+arm NaN in one frame at gt=0.308, _arV a frame later, fighters
+// invisible). The guards block that class entirely; the log names the source
+// if it ever fires again.
+// v1.0.2 (2026-11-20): ROOT CAUSE of run 1's NaN found via the v1.0.1 repro
+// (lastBad 'balance-support'): _arV entries are Verlet-point-like objects
+// {pos, old, pinned}, NOT plain vectors — v1.0.0 read V.ftL.x (undefined),
+// so the support point was NaN and the balance impulse poisoned the pelvis.
+// impulseBalance + footPin now read through arVPos() (.pos, tolerating a
+// plain vector). The v1.0.1 guards stay as the safety net. Rebased-name list
+// deduped (the sweeper re-sees reloaded clips).
+// v1.0.3 (2026-11-20): TELEPORT GUARD. The entrance/menu/staging move the
+// root metres in one frame; the root-velocity feedforward treated that as
+// motion and yanked the pelvis at the ±8 m/s clamp, throwing BOTH fighters
+// down before the bell (v1.0.2 repro: rag=true/true at staging). Any frame
+// with root speed > 10 m/s (2x the fastest legit root motion, 5.1 m/s in
+// 2K falls) is now a teleport: smoothed root velocity resets to 0, the
+// feedforward and the distance-gait advance skip that frame. Gait advance
+// also capped at 0.5 m/frame. Counted in stats().teleports.
+// Also v1.0.3: the impulse balance layer + foot pin skip recovery states
+// (getup/stumble/down/pinned) — the impulse is strong enough to fight the
+// engine's getup choreography and keep a fighter down.
+// v1.0.4 (2026-11-20): ZONE EXCLUSION. The teleport guard did NOT fix the
+// entrance knockdown (v1.0.3 capture: rag=true/true at staging again). Root
+// cause, from the clip data: ZONE_SLIDE_IN_A's feet sit ~1.3 m from the
+// pelvis with both feet forward of it. The rebase lifts the pelvis to
+// standing height (0.90), making the feet unreachable and the support
+// one-sided, so the fighter falls backward during the slide-in. The base
+// game plays ZONE clips pelvis-at-floor (body low — roughly right for a
+// slide/roll, and stable), so ZONE_* clips are now left unrebased.
+// FOLLOW-UP (not a fall risk, visual only): dives (DIVING_*) and receiver
+// clips (*__RECV) also want a non-standing pelvis height — the rebase
+// floats them 0.90 above their arc. Needs the pelvis-height curve the
+// source clips don't carry; the grapple/Gore capture phases will show
+// whether it reads wrong.
+// v1.0.5 (2026-11-20): MATCH GATE + gait-factor fix. The v1.0.3 telemetry
+// proved the knockdown happens during BOOT (first rag gt=0.484, at the
+// (3.2,-2.2) corner; base-game boot ragFrac 0.00, x within ±2.2) — the
+// menu demo fighters were being thrown to the corners and ragdolled by
+// the brick's physics layers feeding into the menu's teleports. All
+// physics layers (impulse balance, root feedforward, foot pin, distance
+// gait, governor, ragdoll clamp, target-space balance) now run ONLY when
+// window.__matchLive (the engine's own per-frame flag) is true, falling
+// back to gameState==='fight', failing open. Rebase + stiffness stay
+// always-on (pose/data level, teleport-invariant). Also fixed: the
+// distance-gait factor was 2pi*0.62 = 3.896 (24% too fast — the stance
+// fraction doesn't belong in the phase rate); one walkPhase cycle (2pi)
+// is 2 footfalls (hipDrop is |cos(p)|), so dPhase = dist * pi / stride.
+// v1.0.6 (2026-11-20): LOAD-TIME REBASE. The bisection proved the rebase
+// itself throws both fighters down at fight start (stiffness-off: RAGGED,
+// rebase-off: CLEAN, rag=false/false at staging). Mechanism: the 2s sweeper
+// leaves a freshly loaded clip unrebased for up to ~38s wall under load
+// (~2-3 frames), and rebasing it MID-POSE jumps the pelvis target +0.90m
+// while the feet are planted — the body tips and ragdolls (the LOCO_*
+// variants load at fight start and were rebased between the fight-wait and
+// fight-0s probes, bracketing the knockdown at gt=0.66). Clips are now
+// rebased at LOAD time: loadClipFor is wrapped so the rebase runs in .then()
+// — a microtask, before any frame can sample the clip — and the core.json
+// bulk load gets the same treatment via __coreClipsReady. The 2s sweeper
+// stays as a backstop for clips that arrive through other paths (bulk FBX
+// library loads, menu/authoring). Also: the ZONE exclusion is now
+// case-insensitive and __mvSkipped clips short-circuit (a clip skipped
+// under its KEY could still be rebased under its base key).
+// v1.0.7 (2026-11-20): STUDIO.clips PROXY. v1.0.6's load hook was NOT enough:
+// the v1.0.6 verification still ragdolled P1 at staging (rag=true/false).
+// loadClipFor is only ONE of many clip paths — bulk JSON loads (core.json,
+// procedural_clips.json, authored_clips.json, DATA.clips), the FBX library
+// loader, localStorage restores and clip derivations all assign directly to
+// STUDIO.clips, bypassing the hook, and the sweeper then rebases them up to
+// ~75 s wall late, MID-POSE. STUDIO.clips is now a Proxy whose set trap
+// rebases the clip BEFORE the assignment lands, so EVERY path is covered
+// deterministically. Hook + sweeper stay as defense in depth (a stale
+// reference to the pre-Proxy object, or a wholesale STUDIO.clips
+// reassignment, bypasses the Proxy — the watchdog re-installs it if it is
+// dropped). Also added a bounded rebase-event log (ST.rebaseLog: last 100
+// events, {t, name, via}) so a future knockdown can be traced to the exact
+// clip and path that rebased it.
+// v1.0.8 (2026-11-20): COMBAT-LIVE GATE. v1.0.7 STILL ragdolled both
+// fighters at staging (rag=true/true) — the Proxy was not the knockdown.
+// The bisection proved the knockdown is in the gated physics layers:
+// {balance:false, rootFF:0, footPin:false} staged CLEAN with the rebase +
+// stiffness still ON. Root cause is the v1.0.5 match gate itself: the
+// engine sets window.__matchLive = (gameState==='fight') every frame, but
+// startFight sets gameState='fight' BEFORE the entrance fires (400ms
+// timer) and BEFORE the bell — the engine's own comment: "'fight' means
+// 'this match will eventually contain a fight', not 'combat may execute
+// now'". So the physics layers ran through the whole ~35s entrance
+// window, fighting the entrance choreography (incl. ZONE_SLIDE_IN_A,
+// where the feet MUST slide and the body is low). The engine gates INPUT
+// + AI on window.__combatLive (BANNON_PHASE.combatActive(): true in a
+// pre-bell brawl and after the bell, false during entrances) for exactly
+// this reason — "must not touch a body during an entrance". The brick
+// now prefers __combatLive, falling back to __matchLive / gameState when
+// the signal is absent (the engine's own failsafe: with BANNON_PHASE
+// absent, _combat === _fight, so __combatLive === __matchLive there
+// anyway), failing open as before. Roam/career go through startFight +
+// bell, so they are unaffected; creator previews were already gated off.
+// stats() now reports the live gate values for verification.
+(function(){
+  'use strict';
+  var NS = 'BANNON_MOVEMENT';
+  if (window.BANNON_MOVEMENT && window.BANNON_MOVEMENT.__installed) return;
+  var OFF_AT_LOAD = window.BANNON_MOVEMENT_OFF === true;
+
+  var DEFAULTS = {
+    rebase: true,          // #7 clip frame conversion
+    stiffness: true,       // #3 revive state half-lives
+    balance: true,         // #4 target-space balance ONLY (impulse-space
+                               // layer removed in v1.0.9 — delegated to ACTIVERAGDOLL)
+    rootFF: 0.4,           // v1.0.9 DELEGATED no-op — root motion now lives in
+                               // BANNON_ACTIVERAGDOLL (kept for tuning-script compat)
+    footPin: true,         // v1.0.9 DELEGATED no-op — foot placement now lives in
+                               // BANNON_ACTIVERAGDOLL (kept for tuning-script compat)
+    strideFix: true,       // #6 stride = speed x stance time
+    distGait: true,        // #6 distance-coupled walkPhase
+    launchGuards: true,    // #13 ragdoll clamp + governor + rope clamp
+    recoil: 0.6,           // strike recoil, m/s delta-v on the torso (0 = off)
+    straighten: 0.1,       // v1.0.9 DELEGATED no-op (impulseBalance removed)
+    lift: 0.12,            // v1.0.9 DELEGATED no-op (impulseBalance removed)
+    balanceImpulse: 0.1,   // v1.0.9 DELEGATED no-op (impulseBalance removed)
+    balanceDeadzone: 0.12, // m of CoM drift before target-space balance acts
+    balanceGain: 0.6,      // target-space pull per m past the deadzone
+    balanceMax: 0.15,      // max target-space shift per frame, m
+    runLean: 0.04,         // chest lean into the run, m at full run-force
+    hlFloor: 0.008,        // tightest spring half-life allowed, s
+    maxLinvel: 12,         // velocity governor, m/s
+    maxAngvel: 10,         // velocity governor, rad/s
+    ropeVelMax: 3.4,       // coupleRopes rebound clamp, m/s
+    strideMin: 0.25, strideMax: 0.85,
+    solverIters: 8,        // Rapier solver iterations (0 = leave alone)
+    sweepMs: 2000          // clip rebase sweeper interval
+  };
+  var CFG = {};
+  for (var _k in DEFAULTS) CFG[_k] = DEFAULTS[_k];
+  try{
+    var _user = window.BANNON_MOVEMENT_CFG || {};
+    for (var _k2 in _user) if (_k2 in CFG) CFG[_k2] = _user[_k2];
+  }catch(e){}
+
+  var ST = {
+    disabled: OFF_AT_LOAD,
+    installedAt: (typeof performance !== 'undefined' ? performance.now() : Date.now()),
+    rebased: 0, rebasedNames: [],
+    restored: 0, sweeps: 0,
+    govClamps: 0, launchClamps: 0, ropeClamps: 0, recoils: 0,
+    errs: 0, lastErr: null,
+    badVals: 0, lastBad: null,
+    updateWrapInstalled: false, rewraps: 0, lastPost: 0,
+    solverSet: 0, solverErr: null,
+    loadHook: false, clipsProxy: false,
+    rebaseLog: [], // v1.0.7: last 100 rebase events {t, name, via}
+    rkStandBase: null
+  };
+
+  function clamp(v, lo, hi){ return v < lo ? lo : (v > hi ? hi : v); }
+  function finite3(x, y, z){ return isFinite(x) && isFinite(y) && isFinite(z); }
+  // _arV entries are Verlet-point-like {pos, old, pinned} — NOT plain vectors.
+  // v1.0.0 read V.ftL.x directly (undefined -> NaN support -> NaN impulse ->
+  // poisoned bodies, fighters invisible). v1.0.1's guards caught it
+  // ('balance-support', all 5 violations); v1.0.2 reads .pos properly.
+  function arVPos(entry){
+    if (!entry) return null;
+    if (entry.pos && typeof entry.pos.x === 'number') return entry.pos;
+    if (typeof entry.x === 'number') return entry; // tolerate a plain vector
+    return null;
+  }
+  // Match gate (v1.0.5, fixed v1.0.8): the brick's physics layers run ONLY
+  // during live combat. v1.0.5 gated on window.__matchLive — but that is
+  // gameState==='fight', which goes true BEFORE the entrance (startFight
+  // sets it, then fires the entrance on a 400ms timer, then rings the
+  // bell), so the layers fought the entrance choreography and ragdolled
+  // both fighters at staging (v1.0.7: rag=true/true; the triple-off
+  // bisection {balance:false, rootFF:0, footPin:false} staged CLEAN).
+  // v1.0.8 prefers the engine's own "may a body be driven at all" signal,
+  // window.__combatLive (BANNON_PHASE.combatActive(): true in a pre-bell
+  // brawl and after the bell, false during entrances) — the same signal
+  // the engine uses to hold INPUT + AI during entrances. Falls back to
+  // __matchLive, then the bare gameState global, then fails OPEN (true)
+  // so a read failure can't silently kill the fix in a match. The menu
+  // demo fighters are puppets — feeding physics into them threw both
+  // fighters to the corners and ragdolled them during boot
+  // (v1.0.0–v1.0.4: rag=true/true at staging, first rag gt=0.484 at the
+  // (3.2,-2.2) corner; base-game boot ragFrac 0.00, x within ±2.2).
+  // The rebase + stiffness revival stay always-on (pose/data level).
+  function isMatchLive(){
+    try{
+      if (typeof window !== 'undefined' && typeof window.__combatLive === 'boolean') return window.__combatLive;
+      if (typeof window !== 'undefined' && typeof window.__matchLive === 'boolean') return window.__matchLive;
+      if (typeof gameState !== 'undefined') return gameState === 'fight';
+    }catch(e){}
+    return true;
+  }
+  // First-violation logger: a non-finite impulse/velocity must NEVER reach a
+  // Rapier body (one NaN impulse poisons the body, the joints spread it to
+  // every connected body, and the fighter goes invisible). Run 1 (2026-11-20)
+  // proved it: P1's pelvis + arm went NaN in a single frame at gt=0.308 and
+  // _arV followed a frame later. Every write below validates first and logs.
+  function badVal(where, f, vals){
+    if (ST.badVals >= 5) return;
+    ST.badVals++;
+    try{
+      warn('NON-FINITE blocked at ' + where + ' state=' + (f && f.state) +
+        ' af=' + (f && f._mvAF) + ' vals=' + JSON.stringify(vals));
+      ST.lastBad = {where: where, state: f && f.state, vals: vals};
+    }catch(e){}
+  }
+  function nowMs(){ return (typeof performance !== 'undefined' ? performance.now() : Date.now()); }
+  function log(){ try{ console.log.apply(console, ['[' + NS + ']'].concat([].slice.call(arguments))); }catch(e){} }
+  function warn(){ try{ console.warn.apply(console, ['[' + NS + ']'].concat([].slice.call(arguments))); }catch(e){} }
+  function pelvisRest(){
+    try{ if (typeof REST !== 'undefined' && REST && REST.pelvis) return REST.pelvis[1] || 0.90; }catch(e){}
+    return 0.90;
+  }
+  function arenaHalf(){ try{ if (typeof ARENA_HALF !== 'undefined') return ARENA_HALF; }catch(e){} return 3.2; }
+  function arenaHalfZ(){ try{ if (typeof ARENA_HALF_Z !== 'undefined') return ARENA_HALF_Z; }catch(e){} return 2.2; }
+
+  // ============ 1. CLIP REBASE (#7) ============
+  // A clip is pelvis-relative iff its pelvis is ~[0,0,0] on EVERY key.
+  // On disk the distribution is bimodal with a clean gap (nothing between
+  // 0.001 and 0.2), so 0.05 is a safe threshold with no false positives.
+  function isPelvisRelative(clip){
+    try{
+      var ks = clip && clip.keys;
+      if (!ks || ks.length < 2) return false;
+      var anyPose = false;
+      for (var i = 0; i < ks.length; i++){
+        var p = ks[i] && ks[i].pose;
+        if (!p) continue;
+        anyPose = true;
+        var pv = p.pelvis;
+        if (!pv) return false;
+        if (Math.abs(pv[0]) > 0.05 || Math.abs(pv[1]) > 0.05 || Math.abs(pv[2]) > 0.05) return false;
+      }
+      return anyPose;
+    }catch(e){ return false; }
+  }
+  // Engine frame: +X forward, +Z left, Y up from the floor. Clip frame:
+  // +Z forward, +X left, Y up from the pelvis. Conversion (no sign flips):
+  //   (x, y, z)_engine = (z_clip, y_clip + pelvisRest, x_clip)
+  function rebaseClip(name, clip, via){
+    try{
+      if (!clip || clip.__mvRebased || clip.__mvSkipped) return false;
+      // ZONE EXCLUSION (v1.0.4, hardened v1.0.6): ZONE_* clips are ground moves — slides,
+      // rolls, vaults into/out of the ring — whose pelvis belongs near the
+      // floor. Lifting them to standing height (0.90) makes their feet
+      // unreachable (ZONE_SLIDE_IN_A feet sit ~1.3 m from the pelvis) and
+      // one-sided (both feet forward of the pelvis), so the fighter falls
+      // backward during the entrance — both fighters ragdolled at staging
+      // in every v1.0.0–v1.0.3 run. The base game's pelvis-at-floor
+      // playback is stable and roughly right for a slide/roll (body low),
+      // so ZONE clips are left unrebased. Marked __mvSkipped so the
+      // sweeper doesn't retry them every 2 s. Case-insensitive (v1.0.6):
+      // a clip is stored under both its KEY and its base name, and the
+      // base form may differ in case.
+      if (name && String(name).toUpperCase().indexOf('ZONE_') === 0){
+        if (!clip.__mvSkipped){ clip.__mvSkipped = 'zone-ground-move'; ST.skippedZone = (ST.skippedZone || 0) + 1; }
+        return false;
+      }
+      if (!isPelvisRelative(clip)) return false;
+      var rest = pelvisRest();
+      clip.__mvOrig = clip.keys;
+      var out = [];
+      for (var i = 0; i < clip.keys.length; i++){
+        var k = clip.keys[i];
+        var nk = {};
+        for (var f in k) if (f !== 'pose') nk[f] = k[f];
+        var pose = k.pose;
+        var np = null;
+        if (pose){
+          np = {};
+          for (var j in pose){
+            var v = pose[j];
+            if (!v || v.length < 3) { np[j] = v; continue; }
+            var y = v[1] + rest;
+            if (y < 0) y = 0; // nothing lives below the floor in engine frame
+            np[j] = [v[2], y, v[0]];
+          }
+        }
+        nk.pose = np;
+        out.push(nk);
+      }
+      clip.keys = out;
+      clip.__mvRebased = true;
+      ST.rebased++;
+      try{ // v1.0.7: bounded rebase-event log (which clip, when, via what)
+        ST.rebaseLog.push({t: Math.round(nowMs() - ST.installedAt), name: name, via: via || 'sweep'});
+        if (ST.rebaseLog.length > 100) ST.rebaseLog.splice(0, ST.rebaseLog.length - 100);
+      }catch(e){}
+      if (ST.rebasedNames.length < 200 && ST.rebasedNames.indexOf(name) < 0) ST.rebasedNames.push(name);
+      return true;
+    }catch(e){ warn('rebase failed for', name, e); return false; }
+  }
+  function rebaseNow(via){
+    var checked = 0, did = 0;
+    try{
+      var clips = (typeof STUDIO !== 'undefined' && STUDIO && STUDIO.clips) ? STUDIO.clips : null;
+      if (!clips) return {checked: 0, rebased: 0};
+      for (var name in clips){
+        checked++;
+        if (rebaseClip(name, clips[name], via)) did++;
+      }
+    }catch(e){ warn('rebaseNow', e); }
+    return {checked: checked, rebased: did};
+  }
+  function restoreClips(){
+    var n = 0;
+    try{
+      var clips = (typeof STUDIO !== 'undefined' && STUDIO && STUDIO.clips) ? STUDIO.clips : null;
+      if (!clips) return 0;
+      for (var name in clips){
+        var c = clips[name];
+        if (c && c.__mvRebased && c.__mvOrig){
+          c.keys = c.__mvOrig;
+          delete c.__mvRebased;
+          n++;
+        }
+      }
+    }catch(e){ warn('restoreClips', e); }
+    ST.restored += n;
+    return n;
+  }
+
+  // ============ 1b. LOAD-TIME REBASE HOOK (#7, v1.0.6) ============
+  // The 2s sweeper used to be the only rebase path. Under load it fires
+  // ~19x late, so a clip loaded mid-fight drove 2-3 frames unrebased and
+  // then jumped +0.90m mid-pose when the sweep hit it — throwing both
+  // fighters down at fight start (bisection: rebase-off stages CLEAN).
+  // The hook rebases each clip in loadClipFor's .then() — a microtask, so
+  // it runs before any frame task can sample the clip. The sweeper stays
+  // as a backstop for clips that arrive through other paths.
+  var _origLoadClipFor = null;
+  function installLoadHook(){
+    try{
+      if (typeof window.loadClipFor !== 'function') return false;
+      if (window.loadClipFor.__movement){ ST.loadHook = true; return true; }
+      var orig = window.loadClipFor;
+      _origLoadClipFor = orig;
+      var w = function(name){
+        var p = orig.apply(this, arguments);
+        // Derive the clip key exactly as loadClipFor does (the ZONE
+        // exclusion keys off it).
+        var key = '';
+        try{ key = String(name || '').replace(/\.fbx$/i, '').toUpperCase().replace(/[^A-Z0-9]/g, '_'); }catch(e){}
+        function rb(clip){ try{ if (clip) rebaseClip(key, clip, 'hook'); }catch(e){} return clip; }
+        if (p && typeof p.then === 'function') return p.then(rb);
+        return rb(p);
+      };
+      w.__movement = 1;
+      window.loadClipFor = w;
+      ST.loadHook = true;
+      return true;
+    }catch(e){ warn('installLoadHook', e); return false; }
+  }
+
+  // ============ 1c. STUDIO.clips PROXY (#7, v1.0.7) ============
+  // v1.0.6's load hook was NOT enough: the v1.0.6 verification still
+  // ragdolled P1 at staging (rag=true/false). loadClipFor is only ONE of
+  // many clip paths — bulk JSON loads (core.json, procedural_clips.json,
+  // authored_clips.json, DATA.clips), the FBX library loader, localStorage
+  // restores and clip derivations all assign directly to STUDIO.clips,
+  // bypassing the hook, and the sweeper then rebases them up to ~75 s wall
+  // late, MID-POSE. The Proxy's set trap rebases the clip BEFORE the
+  // assignment lands, so EVERY path is covered deterministically. Hook +
+  // sweeper stay as defense in depth (a stale reference to the pre-Proxy
+  // object, or a wholesale STUDIO.clips reassignment, bypasses the Proxy
+  // — the watchdog re-installs it if it is dropped).
+  var _clipsProxy = null;
+  function installClipsProxy(){
+    try{
+      if (typeof STUDIO === 'undefined' || !STUDIO || !STUDIO.clips) return false;
+      if (typeof Proxy === 'undefined') return false;
+      if (_clipsProxy && STUDIO.clips === _clipsProxy){ ST.clipsProxy = true; return true; }
+      var target = STUDIO.clips;
+      var proxy = new Proxy(target, {
+        set: function(t, k, v){
+          try{ if (v && typeof v === 'object') rebaseClip(String(k), v, 'proxy'); }catch(e){}
+          t[k] = v;
+          return true;
+        }
+      });
+      _clipsProxy = proxy;
+      STUDIO.clips = proxy;
+      ST.clipsProxy = true;
+      return true;
+    }catch(e){ warn('installClipsProxy', e); return false; }
+  }
+
+  // ============ 2. SPRING3.step REPLACEMENT (#3 + #4 target-space) ============
+  var _origStep = null;
+  function installSpringStep(){
+    try{
+      if (typeof Spring3 === 'undefined' || !Spring3.prototype || !Spring3.prototype.step) return false;
+      if (Spring3.prototype.step.__movement) return true;
+      _origStep = Spring3.prototype.step;
+      var replacement = function(dt, halfLife, owner){
+        if (ST.disabled) return _origStep.call(this, dt, halfLife, owner);
+        if (isNaN(dt) || !dt) dt = 0.016;
+        if (isNaN(halfLife) || !halfLife) halfLife = 0.07;
+        dt = Math.min(dt, 0.05); // clamp big frames so springs stay calm
+
+        var targetX = this.tgt.x;
+        var targetY = this.tgt.y;
+        var targetZ = this.tgt.z;
+
+        // --- LOCALIZED BONE COLLISION IMPULSE BUFFER (verbatim) ---
+        if (owner) {
+          if (!owner.traumaBuffer) owner.traumaBuffer = {};
+          var _tbName = this.name || 'joint';
+          if (!owner.traumaBuffer[_tbName]) {
+            owner.traumaBuffer[_tbName] = new THREE.Vector3(0, 0, 0);
+          }
+          owner.traumaBuffer[_tbName].lerp(new THREE.Vector3(0, 0, 0), dt * 8);
+          var activeTrauma = owner.traumaBuffer[_tbName];
+          targetX += activeTrauma.x;
+          targetY += activeTrauma.y;
+          targetZ += activeTrauma.z;
+        }
+
+        // --- BANNON_MOVEMENT: target-space balance (cause #4) ---
+        // The pose phase rewrites this.tgt every frame, so the target must
+        // be adjusted HERE, at the moment of use. Pelvis/chest/head only:
+        // shift the spring target toward the stance foot when the pelvis
+        // drifts past the deadzone. Plus run lean and clip-bob restore.
+        if (CFG.balance && isMatchLive() && owner && owner.J && !owner.ragdoll &&
+            (this.name === 'pelvis' || this.name === 'chest' || this.name === 'head')){
+          try{
+            var _J = owner.J;
+            if (_J.pelvis && _J.pelvis.pos && _J.ftL && _J.ftL.pos && _J.ftR && _J.ftR.pos){
+              var _pel = _J.pelvis.pos, _fL = _J.ftL.pos, _fR = _J.ftR.pos;
+              var _sx, _sz;
+              var _plL = !!owner._plL, _plR = !!owner._plR;
+              if (_plL && !_plR){ _sx = _fL.x; _sz = _fL.z; }
+              else if (_plR && !_plL){ _sx = _fR.x; _sz = _fR.z; }
+              else { _sx = (_fL.x + _fR.x) / 2; _sz = (_fL.z + _fR.z) / 2; }
+              var _ex = _sx - _pel.x, _ez = _sz - _pel.z;
+              var _em = Math.sqrt(_ex * _ex + _ez * _ez);
+              var _dz = CFG.balanceDeadzone;
+              if (_em > _dz){
+                var _pull = Math.min((_em - _dz) * CFG.balanceGain, CFG.balanceMax);
+                var _k = _pull / _em;
+                var _af = (typeof owner._mvAF === 'number') ? owner._mvAF : 1;
+                var _w = this.name === 'pelvis' ? 1 : (this.name === 'chest' ? 0.7 : 0.5);
+                targetX += _ex * _k * _af * _w;
+                targetZ += _ez * _k * _af * _w;
+              }
+              if (this.name === 'chest' && owner._mvRunF > 0.05){
+                targetX += CFG.runLean * owner._mvRunF; // local +X = forward
+              }
+              if (this.name === 'pelvis' && owner._clipDriveAt &&
+                  (nowMs() - owner._clipDriveAt) < 120 &&
+                  (owner.state === 'walk' || owner.state === 'run')){
+                var _dip = (window.LOCO && window.LOCO.stepOsc && window.LOCO.stepOsc.dip) || 0.085;
+                targetY -= Math.abs(Math.cos(owner.walkPhase || 0)) * _dip;
+              }
+            }
+          }catch(_e){ /* balance is assist-only; never break the spring */ }
+        }
+
+        // --- PROPORTIONAL DERIVATIVE MUSCLE TORQUE (verbatim except hl) ---
+        // BANNON_MOVEMENT (cause #3): the old _HL_MAP hard-coded every
+        // joint's half-life and killed the state half-lives, the _JHL
+        // gradient and CLIP_HL_MUL. The passed halfLife is live now.
+        var hl = Math.max(halfLife || 0.07, CFG.hlFloor);
+        var freq = 1.0 / Math.max(hl, 0.001);
+        // Apply fatigue natively
+        var staminaMult = (owner && owner.stamina !== undefined) ? Math.max(0.2, Math.min(1.0, owner.stamina / (owner.maxStamina || 100))) : 1.0;
+        var muscleFreq = freq * Math.sqrt(staminaMult);
+        var safeDt = Math.min(dt, 0.033);
+
+        // Exact analytical critically damped integration (unconditionally stable, 0 jitter)
+        var omega = 2.0 * Math.PI * muscleFreq;
+        var expTerm = Math.exp(-omega * safeDt);
+
+        var diffX = targetX - this.pos.x;
+        var diffY = targetY - this.pos.y;
+        var diffZ = targetZ - this.pos.z;
+
+        var cX = diffX + this.vel.x * safeDt;
+        var cY = diffY + this.vel.y * safeDt;
+        var cZ = diffZ + this.vel.z * safeDt;
+
+        this.pos.x = targetX - (diffX + omega * cX * safeDt) * expTerm;
+        this.pos.y = targetY - (diffY + omega * cY * safeDt) * expTerm;
+        this.pos.z = targetZ - (diffZ + omega * cZ * safeDt) * expTerm;
+
+        this.vel.x = (this.vel.x - omega * omega * cX * safeDt) * expTerm;
+        this.vel.y = (this.vel.y - omega * omega * cY * safeDt) * expTerm;
+        this.vel.z = (this.vel.z - omega * omega * cZ * safeDt) * expTerm;
+
+        // velocity cap — prevents single-frame lunges on state transitions
+        var _MV = 7.0; if(this.vel.x>_MV)this.vel.x=_MV;else if(this.vel.x<-_MV)this.vel.x=-_MV; if(this.vel.y>_MV)this.vel.y=_MV;else if(this.vel.y<-_MV)this.vel.y=-_MV; if(this.vel.z>_MV)this.vel.z=_MV;else if(this.vel.z<-_MV)this.vel.z=-_MV;
+        // FIX: safety net — if any prior frame's bad state already produced a NaN/Infinity position
+        // (from this or any other code path), snap back to the target instead of permanently propagating
+        // a broken joint forever. Cheap, only triggers in the already-broken case.
+        if (!isFinite(this.pos.x) || !isFinite(this.pos.y) || !isFinite(this.pos.z)){
+          this.pos.x = targetX; this.pos.y = targetY; this.pos.z = targetZ;
+          this.vel.x = 0; this.vel.y = 0; this.vel.z = 0;
+        }
+
+        // BIOMECHANICAL CLAMP: after integration, keep hinge joints within anatomical range.
+        if(this.name){
+          var L = JOINT_LIMITS[this.name];
+          if(L){ var dy = this.pos.y - this.tgt.y; var cdy = clampJointBend(this.name, dy); if(cdy !== dy){ this.pos.y = this.tgt.y + cdy; this.vel.y *= 0; } }
+        }
+      };
+      replacement.__movement = 1;
+      Spring3.prototype.step = replacement;
+      return true;
+    }catch(e){ warn('installSpringStep', e); return false; }
+  }
+
+  // ============ 3. GAIN SCHEDULE — GB applyedForce (#5b) ============
+  var AIR_STATES = {dive: 1, vault: 1, climb: 1, midrope: 1, perch: 1, falling: 1, apron: 1, ropeexit: 1};
+  var ROCKED_STATES = {hurt: 1, stun: 1, stumble: 1, flinch: 1, stagger: 1};
+  function afTarget(f, state){
+    if (f.ragdoll || state === 'down' || state === 'pinnedDown' || (f.hp !== undefined && f.hp <= 0)) return 0.1;
+    if (AIR_STATES[state] || (f.airLift || 0) > 0.05) return 0.5;
+    if (ROCKED_STATES[state] || (f._staggerT || 0) > 0) return 0.5;
+    return 1.0;
+  }
+  function afUpdate(f, dt){
+    var cur = (typeof f._mvAF === 'number') ? f._mvAF : 1;
+    var tgt = afTarget(f, f.state || 'idle');
+    var next = (tgt < cur) ? tgt : Math.min(1, cur + 0.5 * dt); // drop instantly, recover +0.5/s
+    f._mvAF = next;
+    return next;
+  }
+
+  // ============ 4. PER-FRAME POST-UPDATE (gait, guards, gate reset) ============
+  // v1.0.9: impulseBalance / rootFeedforward / footPin REMOVED — their jobs
+  // moved into BANNON_ACTIVERAGDOLL (SIMBICON balance + root-motion drive +
+  // motor foot placement). What remains here is gait math, the velocity
+  // governor, the ragdoll clamp, recoil, and the gate-transition reset.
+  function governor(f){
+    // #13: cap every _ar/_rk body velocity so no solver excursion can
+    // ever reach launch speeds again.
+    try{
+      if (!CFG.launchGuards) return;
+      var sets = [f._ar, f._rk];
+      for (var s = 0; s < sets.length; s++){
+        var set = sets[s];
+        if (!set || !set.byName) continue;
+        for (var name in set.byName){
+          var b = set.byName[name];
+          if (!b || !b.linvel) continue;
+          var v = b.linvel();
+          if (!v || !finite3(v.x, v.y, v.z)){
+            // A poisoned body can't be fixed by scaling (Infinity x 0 = NaN,
+            // NaN stays NaN) — leave it alone and log once.
+            badVal('governor-linvel', f, {body: name, v: v});
+            continue;
+          }
+          var sp = Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+          if (!isFinite(sp)){ badVal('governor-speed', f, {body: name, v: v, sp: sp}); continue; }
+          if (sp > CFG.maxLinvel){
+            var k = CFG.maxLinvel / sp;
+            if (!isFinite(k) || k <= 0){ badVal('governor-k', f, {body: name, k: k, sp: sp}); continue; }
+            b.setLinvel({x: v.x * k, y: v.y * k, z: v.z * k}, true);
+            ST.govClamps++;
+          }
+          if (b.angvel){
+            var w = b.angvel();
+            if (!w || !finite3(w.x, w.y, w.z)){ badVal('governor-angvel', f, {body: name, w: w}); continue; }
+            var ws = Math.sqrt(w.x * w.x + w.y * w.y + w.z * w.z);
+            if (!isFinite(ws)){ badVal('governor-wspeed', f, {body: name, w: w, ws: ws}); continue; }
+            if (ws > CFG.maxAngvel){
+              var k2 = CFG.maxAngvel / ws;
+              if (!isFinite(k2) || k2 <= 0){ badVal('governor-k2', f, {body: name, k2: k2, ws: ws}); continue; }
+              b.setAngvel({x: w.x * k2, y: w.y * k2, z: w.z * k2}, true);
+              ST.govClamps++;
+            }
+          }
+        }
+      }
+    }catch(e){ /* guard-only */ }
+  }
+
+  function ragdollClamp(f){
+    // #13: clamp the ragdoll root AND every V joint to the arena box.
+    // This is the fix for the z-axis clamp bug at updateRagdoll's tail:
+    // f.z was assigned after _zoneClamp(), so Z was never clamped.
+    try{
+      if (!CFG.launchGuards || !f.V) return;
+      var bx = arenaHalf() + 1.5, bz = arenaHalfZ() + 1.5;
+      var clamped = false;
+      for (var n in f.V){
+        var p = f.V[n];
+        if (!p || !p.pos) continue;
+        var c = false;
+        if (p.pos.x > bx){ p.pos.x = bx; c = true; } else if (p.pos.x < -bx){ p.pos.x = -bx; c = true; }
+        if (p.pos.z > bz){ p.pos.z = bz; c = true; } else if (p.pos.z < -bz){ p.pos.z = -bz; c = true; }
+        if (p.pos.y > 3.5){ p.pos.y = 3.5; c = true; } else if (p.pos.y < -0.5){ p.pos.y = -0.5; c = true; }
+        if (c){ if (p.old){ p.old.x = p.pos.x; p.old.y = p.pos.y; p.old.z = p.pos.z; } clamped = true; }
+      }
+      if (f._zoneClamp) f._zoneClamp();
+      else { f.x = clamp(f.x, -arenaHalf(), arenaHalf()); f.z = clamp(f.z, -arenaHalfZ(), arenaHalfZ()); }
+      if (clamped) ST.launchClamps++;
+    }catch(e){ /* guard-only */ }
+  }
+
+  function strikeRecoil(f, dt, af){
+    // GB-style: once per attack as the phase crosses 0.35, the chest takes
+    // a small impulse opposite facing. Sells the hit; the servo settles it.
+    try{
+      if (CFG.recoil <= 0) return;
+      var ap = f.attackPhase || 0;
+      var prev = f._mvLastAP || 0;
+      f._mvLastAP = ap;
+      if ((f.state || 'idle') !== 'attack') return;
+      if (prev < 0.35 && ap >= 0.35){
+        var B = f._ar && f._ar.byName;
+        var torB = B && B.torso;
+        if (!torB) return;
+        var fw = {x: Math.cos(f.facing || 0), z: -Math.sin(f.facing || 0)};
+        try{ if (typeof f.forward === 'function') fw = f.forward(); }catch(e){}
+        var m = torB.mass() || 1;
+        if (!isFinite(m) || m <= 0) m = 1;
+        var rx = -fw.x * CFG.recoil * m * af, rz = -fw.z * CFG.recoil * m * af;
+        if (!isFinite(rx) || !isFinite(rz)){ badVal('recoil', f, {rx: rx, rz: rz, fw: fw, m: m, af: af}); return; }
+        torB.applyImpulse({x: rx, y: 0, z: rz}, true);
+        ST.recoils++;
+      }
+    }catch(e){ /* assist-only */ }
+  }
+
+  function postUpdate(f, dt, pre){
+    ST.lastPost = nowMs();
+    // Idempotency: if a second copy of this wrapper is in the chain (a
+    // re-wrap racing the harness re-arm), the duplicate runs within the
+    // same 2ms — skip it so the gait math runs exactly once per frame.
+    var t = nowMs();
+    if (f._mvPostAt && (t - f._mvPostAt) < 2) return;
+    f._mvPostAt = t;
+    try{
+      var state = f.state || 'idle';
+      var af = afUpdate(f, dt);
+      var inMatch = isMatchLive(); // v1.0.5: physics layers are match-only
+      var grounded = !f.ragdoll && !((f.airLift || 0) > 0.05) && !AIR_STATES[state];
+      // --- root velocity (smoothed) ---
+      var px = f.x || 0, pz = f.z || 0;
+      var dpx = px - pre.x, dpz = pz - pre.z;
+      var frameDist = Math.sqrt(dpx * dpx + dpz * dpz);
+      // TELEPORT GUARD (v1.0.3): the entrance, menu resets and staging move
+      // the root metres in one frame. That is NOT root motion — feeding it
+      // forward yanked the pelvis at the ±8 m/s clamp and threw both
+      // fighters down before the bell (v1.0.2 repro: rag=true/true at
+      // staging). Legit root speed tops out ~5.1 m/s (2K falls); anything
+      // over 10 m/s in one frame is a teleport: reset the smoothed velocity,
+      // skip the feedforward and the gait advance for this frame.
+      var frameSpeed = frameDist / Math.max(dt, 0.001);
+      var teleported = frameSpeed > 10;
+      if (teleported) ST.teleports = (ST.teleports || 0) + 1;
+      var rv = f._mvRootV || (f._mvRootV = {x: 0, z: 0});
+      if (teleported){ rv.x = 0; rv.z = 0; }
+      else {
+        var ivx = clamp(dpx / dt, -8, 8), ivz = clamp(dpz / dt, -8, 8);
+        rv.x += (ivx - rv.x) * 0.5; rv.z += (ivz - rv.z) * 0.5;
+      }
+      var speed = Math.sqrt(rv.x * rv.x + rv.z * rv.z);
+      // --- run-force ramp (GB: 0 -> 1 at 1/s) ---
+      var rf = f._mvRunF || 0;
+      if (state === 'run' && speed > 0.5) rf = Math.min(1, rf + dt);
+      else rf = Math.max(0, rf - dt);
+      f._mvRunF = rf;
+      // --- distance-coupled gait (#6) ---
+      if (CFG.distGait && inMatch && !f.ragdoll && pre.state === state &&
+          (state === 'walk' || state === 'run') && !teleported){
+        var dist = Math.min(frameDist, 0.5); // belt-and-braces: never advance >0.5m/frame
+        var stride = f._mvStride || 0.28;
+        if (dist > 0.0005){
+          // One full gait cycle (2pi) covers 2 strides — hipDrop is
+          // |cos(walkPhase)|, 2 dips/cycle, one per footfall — so one pi
+          // per stride: dPhase = dist * pi / stride. (v1.0.0–v1.0.4 used
+          // 2pi*0.62 = 3.896, 24% too fast — the stance fraction has no
+          // place in the phase rate.)
+          f.walkPhase = pre.wp + (dist / stride) * Math.PI;
+        } else {
+          f.walkPhase = pre.wp; // blocked: hold the legs, don't march in place
+        }
+      }
+      // v1.0.9: impulse layers REMOVED (delegated to BANNON_ACTIVERAGDOLL).
+      // --- gate-transition reset (v1.0.9, H2 fix) ---
+      // The entrance accumulates stale state in the root-velocity smoother
+      // (_mvRootV) and support tracker (_mvSup) while combat is NOT live;
+      // if it crosses into the match it yanks the pelvis at the bell
+      // (v1.0.8 staging knockdown, LANDING_PLAN.md H2). Reset at the
+      // false->true boundary. (BANNON_ACTIVERAGDOLL does the same reset
+      // for its own drive state in stepARNew — both are idempotent.)
+      var wasLive = f._mvWasLive;
+      if (inMatch && wasLive === false){
+        rv.x = 0; rv.z = 0;
+        f._mvSup = null;
+        f._mvRunF = 0;
+        ST.gateResets = (ST.gateResets || 0) + 1;
+      }
+      f._mvWasLive = inMatch;
+      if (inMatch){
+        governor(f);
+        if (f.ragdoll) ragdollClamp(f);
+      }
+      strikeRecoil(f, dt, af);
+    }catch(e){
+      ST.errs++;
+      ST.lastErr = String(e && e.message || e);
+      if (ST.errs <= 3) warn('postUpdate', e);
+    }
+  }
+
+  // ============ 5. WRAPS ============
+  var _origUpdate = null;
+  function installUpdateWrap(){
+    try{
+      if (typeof Fighter === 'undefined' || !Fighter.prototype || !Fighter.prototype.update) return false;
+      var FP = Fighter.prototype;
+      if (FP.update.__movement) { ST.updateWrapInstalled = true; return true; }
+      var orig = FP.update;
+      _origUpdate = orig;
+      var w = function(dt){
+        if (ST.disabled || ST.errs > 20) return orig.apply(this, arguments);
+        var f = this;
+        var sdt = (typeof dt === 'number' && isFinite(dt) && dt > 0) ? dt : 0.016;
+        sdt = Math.max(0.001, Math.min(sdt, 0.1)); // floor: a near-zero dt would blow up the impulse math (mass/dt)
+        var pre = {x: f.x || 0, z: f.z || 0, wp: f.walkPhase || 0, state: f.state || 'idle'};
+        var r = orig.apply(this, arguments);
+        postUpdate(f, sdt, pre);
+        return r;
+      };
+      w.__movement = 1;
+      FP.update = w;
+      ST.updateWrapInstalled = true;
+      return true;
+    }catch(e){ warn('installUpdateWrap', e); return false; }
+  }
+
+  var _origRagdoll = null;
+  function installRagdollWrap(){
+    try{
+      if (typeof Fighter === 'undefined' || !Fighter.prototype || !Fighter.prototype.updateRagdoll) return false;
+      var FP = Fighter.prototype;
+      if (FP.updateRagdoll.__movement) return true;
+      var orig = FP.updateRagdoll;
+      _origRagdoll = orig;
+      var w = function(dt){
+        var r = orig.apply(this, arguments);
+        if (!ST.disabled) ragdollClamp(this);
+        return r;
+      };
+      w.__movement = 1;
+      FP.updateRagdoll = w;
+      return true;
+    }catch(e){ warn('installRagdollWrap', e); return false; }
+  }
+
+  var _origFootIK = null;
+  function installFootIKWrap(){
+    try{
+      if (typeof Fighter === 'undefined' || !Fighter.prototype || !Fighter.prototype.solveFootIK) return false;
+      var FP = Fighter.prototype;
+      if (FP.solveFootIK.__movement) return true;
+      var orig = FP.solveFootIK;
+      _origFootIK = orig;
+      var w = function(dt, walking){
+        if (ST.disabled || !CFG.strideFix || !walking ||
+            !window.LOCO || !window.LOCO.footPlant || !window.LOCO.stepOsc){
+          return orig.apply(this, arguments);
+        }
+        var f = this;
+        var rv = f._mvRootV;
+        var speed = rv ? Math.sqrt(rv.x * rv.x + rv.z * rv.z) : 0;
+        var so = window.LOCO.stepOsc;
+        var wm = (typeof f.wantMove === 'number') ? Math.abs(f.wantMove) : 1;
+        var runMul = (f.state === 'run') ? 1.35 : 1.0;
+        var gait = f._gaitCadence || 1;
+        var phaseRate = (so.rate || 6.2) * (1 + wm * (so.speedScale || 0.5)) * runMul * gait;
+        var stanceFrac = window.LOCO.footPlant.stanceFrac || 0.62;
+        var stanceTime = stanceFrac * 2 * Math.PI / Math.max(phaseRate, 0.5);
+        var stride = speed * stanceTime;
+        stride = stride / clamp(gait, 0.5, 1.5); // heavy gaits keep longer steps
+        stride = clamp(stride, CFG.strideMin, CFG.strideMax);
+        f._mvStride = stride;
+        var fp = window.LOCO.footPlant;
+        var saved = fp.stride;
+        fp.stride = stride;
+        try { return orig.apply(this, arguments); }
+        finally { fp.stride = saved; }
+      };
+      w.__movement = 1;
+      FP.solveFootIK = w;
+      return true;
+    }catch(e){ warn('installFootIKWrap', e); return false; }
+  }
+
+  // v1.0.9: installStepARWrap REMOVED — RK_STAND servo-authority scaling is
+  // obsolete now that BANNON_ACTIVERAGDOLL replaces the servo with PD motors
+  // (the strength dial supersedes it). The non-live entrance path runs the
+  // original stepAR at its default authority, which is the proven-safe
+  // behaviour. Only the active-ragdoll brick touches BPHYS.stepAR now, so
+  // the two bricks' watchdogs cannot fight over it.
+  function installRopesWrap(){
+    try{
+      if (typeof window.coupleRopes !== 'function') return false;
+      if (window.coupleRopes.__movement) return true;
+      var orig = window.coupleRopes;
+      _origRopes = orig;
+      var w = function(f, dt){
+        var r = orig.apply(this, arguments);
+        if (!ST.disabled && CFG.launchGuards && f){
+          // #13: the rope rebound flip had no clamp after it — a fast
+          // knockdown could amplify through it. Cap at the game's own
+          // knockdown-velocity ceiling.
+          var cx = clamp(f.vx || 0, -CFG.ropeVelMax, CFG.ropeVelMax);
+          var cz = clamp(f.vz || 0, -CFG.ropeVelMax, CFG.ropeVelMax);
+          if (cx !== (f.vx || 0) || cz !== (f.vz || 0)) ST.ropeClamps++;
+          f.vx = cx; f.vz = cz;
+          if (f._zoneClamp) f._zoneClamp();
+        }
+        return r;
+      };
+      w.__movement = 1;
+      window.coupleRopes = w;
+      return true;
+    }catch(e){ warn('installRopesWrap', e); return false; }
+  }
+
+  // ============ 6. SOLVER ITERATIONS ============
+  var _solverTimer = null, _solverTries = 0;
+  function solverTick(){
+    if (CFG.solverIters <= 0){ if (_solverTimer) clearInterval(_solverTimer); return; }
+    try{
+      var w = window.__bpw;
+      if (w && w.integrationParameters){
+        if (w.integrationParameters.numSolverIterations !== CFG.solverIters){
+          w.integrationParameters.numSolverIterations = CFG.solverIters;
+          ST.solverSet = CFG.solverIters;
+        }
+        if (_solverTimer) clearInterval(_solverTimer);
+        return;
+      }
+    }catch(e){ ST.solverErr = String(e); if (_solverTimer) clearInterval(_solverTimer); return; }
+    if (++_solverTries > 120 && _solverTimer) clearInterval(_solverTimer); // 2 min, then stop
+  }
+
+  // ============ 7. INSTALL ORCHESTRATION ============
+  var _sweepTimer = null, _watchTimer = null;
+  function watchdogTick(){
+    if (ST.disabled) return;
+    // Re-wrap loadClipFor if another brick replaced it wholesale (v1.0.6:
+    // the load-time rebase hook must survive).
+    if (CFG.rebase && typeof window.loadClipFor === 'function' && !window.loadClipFor.__movement) installLoadHook();
+    // Re-install the STUDIO.clips Proxy if it was dropped wholesale (v1.0.7).
+    if (CFG.rebase && typeof STUDIO !== 'undefined' && STUDIO && STUDIO.clips && STUDIO.clips !== _clipsProxy) installClipsProxy();
+    if (!ST.updateWrapInstalled){ installUpdateWrap(); return; }
+    // Heartbeat: postUpdate stamps ST.lastPost every frame while a fight
+    // runs. If it goes stale for 10s, my wrapper fell out of the chain
+    // (someone reassigned update wholesale) — re-wrap once (capped at 3).
+    // The harness re-arm keeps my wrapper INSIDE the chain, so a fresh
+    // heartbeat means "do nothing" even though I'm not outermost.
+    var inFight = false;
+    try{ inFight = (window.gameState === 'fight') || (window.fighters && window.fighters.length > 0); }catch(e){}
+    if (inFight && ST.lastPost && (nowMs() - ST.lastPost > 10000) && ST.rewraps < 3){
+      ST.rewraps++;
+      ST.updateWrapInstalled = false;
+      installUpdateWrap();
+    }
+  }
+  function installAll(){
+    var res = {};
+    res.spring = CFG.stiffness ? installSpringStep() : 'skipped';
+    res.stepAR = 'delegated to BANNON_ACTIVERAGDOLL';
+    res.ragdoll = installRagdollWrap();
+    res.footIK = installFootIKWrap();
+    res.ropes = installRopesWrap();
+    if (CFG.rebase){
+      res.clipsProxy = installClipsProxy();
+      res.loadHook = installLoadHook();
+      var r0 = rebaseNow('install');
+      res.rebase0 = r0;
+      // core.json bulk load (boot): rebase the moment it lands, not on
+      // the next sweep — it arrives through direct assignment, not
+      // loadClipFor, so the hook never sees it.
+      try{
+        if (window.__coreClipsReady && typeof window.__coreClipsReady.then === 'function'){
+          window.__coreClipsReady.then(function(){ if (!ST.disabled && CFG.rebase) rebaseNow(); });
+        }
+      }catch(e){}
+      if (!_sweepTimer) _sweepTimer = setInterval(function(){
+        if (ST.disabled) return;
+        ST.sweeps++;
+        rebaseNow();
+      }, CFG.sweepMs);
+    }
+    if (!_solverTimer) _solverTimer = setInterval(solverTick, 1000);
+    if (!_watchTimer) _watchTimer = setInterval(watchdogTick, 5000);
+    // The update wrap installs LATE (2.5s): the STATE_CLIP / BANNON_BASES /
+    // studio-bridge bricks arm via polling (250-900ms) and wrap update too.
+    // Installing after them puts this brick OUTSIDE their wraps, so the
+    // pre-state snapshot sees the whole chain's input.
+    setTimeout(function(){ if (!ST.disabled) installUpdateWrap(); }, 2500);
+    return res;
+  }
+
+  function selfTest(){
+    var checks = [];
+    function chk(name, ok, detail){ checks.push({name: name, ok: !!ok, detail: detail || ''}); }
+    // Rebase math on a synthetic pelvis-relative clip.
+    var syn = {keys: [
+      {t: 0, pose: {pelvis: [0, 0, 0], chest: [0, 0.40, 0], ftL: [0.10, -1.00, 0.30], hdL: [-0.20, -0.50, 0.40]}},
+      {t: 0.5, pose: {pelvis: [0, 0, 0], chest: [0, 0.41, 0.01], ftL: [0.12, -0.95, -0.30], hdL: [-0.22, -0.48, 0.38]}}
+    ]};
+    chk('detect pelvis-relative', isPelvisRelative(syn) === true);
+    rebaseClip('__selftest__', syn);
+    var p0 = syn.keys[0].pose;
+    chk('rebase pelvis -> [0,0.90,0]',
+      Math.abs(p0.pelvis[0]) < 0.01 && Math.abs(p0.pelvis[1] - 0.90) < 0.01 && Math.abs(p0.pelvis[2]) < 0.01,
+      JSON.stringify(p0.pelvis));
+    chk('rebase foot (0.10,-1.00,0.30) -> (0.30,0.00,0.10)',
+      Math.abs(p0.ftL[0] - 0.30) < 0.01 && Math.abs(p0.ftL[1]) < 0.01 && Math.abs(p0.ftL[2] - 0.10) < 0.01,
+      JSON.stringify(p0.ftL));
+    chk('rebase hand (-0.20,-0.50,0.40) -> (0.40,0.40,-0.20)',
+      Math.abs(p0.hdL[0] - 0.40) < 0.01 && Math.abs(p0.hdL[1] - 0.40) < 0.01 && Math.abs(p0.hdL[2] + 0.20) < 0.01,
+      JSON.stringify(p0.hdL));
+    // Engine-frame clip must NOT be rebased.
+    var eng = {keys: [
+      {t: 0, pose: {pelvis: [0, 0.94, 0], ftL: [0.05, 0.02, 0.15]}},
+      {t: 0.5, pose: {pelvis: [0, 0.92, 0], ftL: [0.06, 0.02, 0.16]}}
+    ]};
+    chk('engine-frame clip untouched', isPelvisRelative(eng) === false);
+    // ZONE_ clips must NOT be rebased (v1.0.4: ground moves, pelvis low).
+    var zone = {keys: [
+      {t: 0, pose: {pelvis: [0, 0, 0], ftL: [0.47, -0.33, 0.32]}},
+      {t: 0.5, pose: {pelvis: [0, 0, 0], ftL: [0.50, -0.30, 0.35]}}
+    ]};
+    chk('ZONE_ clip skipped', rebaseClip('ZONE_SLIDE_IN_A', zone) === false && !zone.__mvRebased && zone.__mvSkipped === 'zone-ground-move');
+    // AF state machine.
+    chk('AF grounded = 1.0', afTarget({state: 'walk'}, 'walk') === 1.0);
+    chk('AF airborne = 0.5', afTarget({state: 'dive'}, 'dive') === 0.5);
+    chk('AF rocked = 0.5', afTarget({state: 'stun'}, 'stun') === 0.5);
+    chk('AF ragdoll = 0.1', afTarget({ragdoll: true, state: 'down'}, 'down') === 0.1);
+    var afF = {state: 'walk', _mvAF: 0.1};
+    afUpdate(afF, 1.0);
+    chk('AF recovers +0.5/s', Math.abs(afF._mvAF - 0.6) < 0.01, String(afF._mvAF));
+    // arVPos: _arV entries are {pos, old, pinned}, not plain vectors (v1.0.2
+    // root cause — reading .x directly gave undefined -> NaN impulse).
+    var _arV1 = arVPos({pos: {x: 1, y: 2, z: 3}, old: {x: 0, y: 0, z: 0}, pinned: false});
+    chk('arVPos reads .pos', _arV1 && _arV1.x === 1 && _arV1.y === 2 && _arV1.z === 3);
+    var _arV2 = arVPos({x: 4, y: 5, z: 6});
+    chk('arVPos tolerates plain vector', _arV2 && _arV2.x === 4 && _arV2.y === 5);
+    chk('arVPos null-safe', arVPos(null) === null && arVPos({}) === null);
+    // Wrap presence.
+    try{ chk('Spring3.step wrapped', typeof Spring3 !== 'undefined' && Spring3.prototype.step.__movement === 1); }catch(e){ chk('Spring3.step wrapped', false, String(e)); }
+    try{ chk('BPHYS.stepAR owned by active ragdoll', !!(window.BPHYS && window.BPHYS.stepAR && window.BPHYS.stepAR.__activeragdoll === 1)); }catch(e){ chk('BPHYS.stepAR owned by active ragdoll', false, String(e)); }
+    try{ chk('solveFootIK wrapped', typeof Fighter !== 'undefined' && Fighter.prototype.solveFootIK.__movement === 1); }catch(e){ chk('solveFootIK wrapped', false, String(e)); }
+    try{ chk('updateRagdoll wrapped', typeof Fighter !== 'undefined' && Fighter.prototype.updateRagdoll.__movement === 1); }catch(e){ chk('updateRagdoll wrapped', false, String(e)); }
+    try{ chk('coupleRopes wrapped', !!(window.coupleRopes && window.coupleRopes.__movement === 1)); }catch(e){ chk('coupleRopes wrapped', false, String(e)); }
+    try{ chk('loadClipFor wrapped', !!(window.loadClipFor && window.loadClipFor.__movement === 1)); }catch(e){ chk('loadClipFor wrapped', false, String(e)); }
+    try{ chk('STUDIO.clips proxied', typeof STUDIO !== 'undefined' && STUDIO && STUDIO.clips === _clipsProxy); }catch(e){ chk('STUDIO.clips proxied', false, String(e)); }
+    chk('update wrap installed', ST.updateWrapInstalled === true, ST.updateWrapInstalled ? 'yes' : 'no (arms at 2.5s)');
+    var ok = true;
+    for (var i = 0; i < checks.length; i++) if (!checks[i].ok) ok = false;
+    return {ok: ok, checks: checks};
+  }
+
+  window.BANNON_MOVEMENT = {
+    __installed: true,
+    version: '1.0.9',
+    cfg: CFG,
+    stats: function(){
+      var afs = [];
+      try{
+        if (window.fighters) for (var i = 0; i < window.fighters.length; i++){
+          var f = window.fighters[i];
+          afs.push({name: f.name || ('P' + (i + 1)), af: f._mvAF, state: f.state, stride: f._mvStride});
+        }
+      }catch(e){}
+      var gate = null;
+      try{ gate = { combatLive: (typeof window !== 'undefined') ? window.__combatLive : undefined,
+                    matchLive: (typeof window !== 'undefined') ? window.__matchLive : undefined,
+                    gate: isMatchLive() }; }catch(e){}
+      return {
+        disabled: ST.disabled, rebased: ST.rebased, rebasedNames: ST.rebasedNames.slice(),
+        restored: ST.restored, sweeps: ST.sweeps, gate: gate,
+        govClamps: ST.govClamps, launchClamps: ST.launchClamps, ropeClamps: ST.ropeClamps,
+        teleports: ST.teleports || 0, skippedZone: ST.skippedZone || 0,
+        gateResets: ST.gateResets || 0,
+        recoils: ST.recoils, errs: ST.errs, lastErr: ST.lastErr,
+        badVals: ST.badVals, lastBad: ST.lastBad,
+        updateWrapInstalled: ST.updateWrapInstalled, rewraps: ST.rewraps,
+        solverSet: ST.solverSet, solverErr: ST.solverErr, loadHook: ST.loadHook,
+        clipsProxy: ST.clipsProxy, rebaseLogLen: ST.rebaseLog.length,
+        lastRebase: ST.rebaseLog.slice(-5), fighters: afs
+      };
+    },
+    rebaseNow: rebaseNow,
+    restoreClips: restoreClips,
+    disable: function(){ ST.disabled = true; restoreClips(); log('disabled'); },
+    enable: function(){
+      ST.disabled = false;
+      installAll();
+      rebaseNow();
+      log('enabled');
+    },
+    selfTest: selfTest
+  };
+
+  if (!OFF_AT_LOAD){
+    var _res = installAll();
+    log('installed v1.0.9', JSON.stringify(_res));
+  } else {
+    log('OFF via window.BANNON_MOVEMENT_OFF — nothing installed');
+  }
+})();
+// === BANNON_MOVEMENT — END ===
+/* ===== BANNON ACTIVE RAGDOLL — physics replacement brick v1.0.0 =====
+ *
+ * REPLACES (Mars's order, 2026-11-21): the BROKEN hand-tooled physics in
+ * BPHYS.stepAR — the open-loop velocity servo (RATE=30, CAP=22 setLinvel /
+ * setAngvel overrides chasing clip targets) that produced THE LAUNCH
+ * (root radius 19.36m, animPelvisY 10.83m), the 3x-gravity collapse
+ * (world gravity -30), and the bypassed state-stiffness table.
+ *
+ * REPLACEMENT (2K26's ragdoll + industry physics):
+ *  - Layer A — twin-body active ragdoll (the ghost = f.animJoint(), the
+ *    EXISTING kinematic animated pose in world space; NO second skeleton).
+ *    Force-level PD drive: per-joint torque couples via Rapier addTorque
+ *    (ForceBased motor law applied directly — saturates gracefully inside
+ *    the solver, unlike setLinvel/setAngvel velocity overrides) + native
+ *    ForceBased position motors on the 2 knee revolute joints
+ *    (configureMotorPosition). Gravity-compensation torque per limb.
+ *  - Layer B — SIMBICON balance FSM (ported params, SimbiconJS MIT) +
+ *    Euphoria Balance behaviour architecture (ported parameter set, see
+ *    EUPHORIA below): CoM-over-support monitoring, recovery stepping with
+ *    two-bone IK foot placement, stance-leg pelvis-height support,
+ *    torso-upright assist, fall detection (HasFallen / HasRecoveredBalance).
+ *  - Root-motion drive from decoded 2K26 J_Root curves (motion 24 seed
+ *    table embedded; kinematic fallback = smoothed, teleport-guarded root
+ *    velocity from the validated positions-only channel).
+ *  - Per-joint strength dial driven by LIFTPHYS fatigue (read-only):
+ *    fresh 1.0, gassed ~0.4, KO/sell ~0.05. Multiplies motor stiffness.
+ *  - Grapple docking: dock FIRST (receiver root to the attacker's
+ *    J_Opponent anchor), physics second — wraps Fighter.startGrab /
+ *    startGroundLift so linkGrab runs on an already-aligned pair.
+ *  - Gravity: world gravity set to -9.81 at install (restored on disable).
+ *
+ * KEPT (not broken): LIFTPHYS model, the 973-clip move system, the
+ * selling/stagger state machine, procedural layers (poseAttack kinetic
+ * chain, poseGetup), v1.0.8's rebase, the stepAR render tail (_arV sync,
+ * stretch clamp, self-collision pushout — carried over verbatim).
+ *
+ * PROVENANCE (honest accounting — see docs/physics/EUPHORIA_EVIDENCE.md):
+ *  - Real Euphoria BEHAVIOUR LAYER wired: Balance behaviour architecture +
+ *    parameter set ported from NaturalMotion Morpheme Runtime 5.2 SDK
+ *    (euphoriaCore / euphoriaCoreBehaviours source, read as reference);
+ *    Endorphin Learning Edition 2.7.1 behaviour library (UserGuide Ch.18)
+ *    as the brick's behaviour catalogue; GTA V NM message defaults
+ *    (ScriptHookVDotNet EuphoriaHelpers) as tuning vocabulary.
+ *  - The real Euphoria RUNTIME (C++ DMS core) cannot run in a browser;
+ *    the physics execution layer is Rapier 0.14 + SIMBICON (open
+ *    equivalents) driven by the real behaviour architecture. Do NOT claim
+ *    "Euphoria installed" — the behaviour layer is ported, the runtime
+ *    is not.
+ *  - Open equivalents pulled WITH attribution (Mars's rule): mattvb91/
+ *    rapierjs-ragdoll, epol1/trr (joint-frame audit: explicit frames,
+ *    native limits, connected-body contacts disabled, CCD + 120Hz),
+ *    mfirmin/SimbiconJS (MIT — walk preset + COM-feedback law),
+ *    sergioabreu-g/active-ragdolls (Apache-2.0 — PD motor pattern).
+ *  - 2K26 data: motion 24 root curve (fk-bake/motion24_root.json,
+ *    validated 2026-11-20). Locomotion root curves await the MotionArea
+ *    extraction (disk-blocked, not this lane) — kinematic fallback live.
+ *
+ * GATING: the new drive runs ONLY while combat is live (window.__combatLive
+ * or the movement brick's isMatchLive). During entrances/menu the ORIGINAL
+ * stepAR runs (proven safe there; the base game stages clean). On the
+ * false->true gate transition all per-fighter drive state is reset
+ * (the v1.0.8 H2 stale-state root cause — see BANNON_MOVEMENT v1.0.9).
+ *
+ * PLACEMENT: src/modules module (spliced raw by scripts/build_web.cjs at
+ * <!--@BANNON_MODULES@-->) — also safe as an appended <script> block:
+ * engine globals JOINTS/BONES are read defensively with local fallbacks,
+ * LIFTPHYS is read lazily per frame (it is defined AFTER the module
+ * marker in the source file), BPHYS is wrapped at install with a
+ * watchdog re-wrap.
+ *
+ * Rapier 0.14.0 API notes (verified from @dimforge/rapier3d-compat@0.14.0
+ * .d.ts, 2026-11-21): motors (configureMotorPosition/Velocity/Model)
+ * and setLimits exist ONLY on UnitImpulseJoint (revolute/prismatic);
+ * spherical joints are plain ImpulseJoint with NO motor/limit API — hence
+ * PD torques for all spherical joints + native motors ONLY on the knees
+ * (the only revolute joints; elbows are forced spherical in buildAR due
+ * to the hinge-axis bug). ImpulseJoint.setContactsEnabled exists (trr
+ * pattern: connected-body contacts disabled). World.impulseJoints is an
+ * ImpulseJointSet with forEach/get/forEachJointHandleAttachedToRigidBody.
+ * World.gravity is settable at runtime. RigidBody.addTorque/addForce/
+ * resetTorques/resetForces/mass()/translation()/rotation()/linvel()/
+ * angvel() all exist.
+ *
+ * Kill switch: window.BANNON_ACTIVERAGDOLL_OFF = true (restores the
+ * original stepAR + gravity -30 on next frame). Also BANNON_AR_OFF.
+ */
+window.BANNON_ACTIVERAGDOLL = (function(){
+'use strict';
+const NS = 'AR';
+const VERSION = '1.0.0';
+const W = (typeof window !== 'undefined') ? window : (typeof globalThis !== 'undefined' ? globalThis : {});
+
+/* ---------------- config ---------------- */
+const CFG = {
+  enabled: true,
+  earthGravity: true,        // set world gravity to -9.81 at install
+  solverIterations: 8,       // keep the movement brick's proven value
+  // PD motor law (per-joint torque couples). kp/kd are per-second^2 / per-second;
+  // torque = I_eff * (kp*angleErr - kd*angVelAlongAxis) * strength. I_eff is
+  // computed per body from body.mass() and the SEG half-extents at runtime
+  // (segment masses are TINY, ~0.01-0.04 kg at density 1 — never assume
+  // human masses; torque scales must come from the live bodies).
+  kpJoint: 40, kdJoint: 11,  // near-critically-damped (kd ~ 2*sqrt(kp)*0.9)
+  kpTorso: 55, kdTorso: 13,  // torso upright is stiffer (Euphoria chest assist)
+  kpPelvisYaw: 20, kdPelvisYaw: 6,
+  gravComp: 1.0,             // Euphoria opposeGravityLegs/Ankles = 1.0
+  // root (pelvis) PD force: F = m*(kp*posErr - kd*velErr) + m*g (comp)
+  kpRoot: 25, kdRoot: 8, maxRootForce: 2.0,
+  // native knee motors (ForceBased): stiffness/damping in Rapier units
+  kneeStiffness: 1200, kneeDamping: 120,
+  kneeLimits: [-2.6, 0.15],  // engine buildAR limits (rad, motor coords)
+  // strength dial clamps
+  strengthMin: 0.05, strengthMax: 1.0,
+  // balance (Layer B) — see EUPHORIA.Balance for the sourced defaults
+  balanceEnabled: true,
+  stepTrigger: 0.15,         // CoM-to-support (m) that triggers a recovery step
+  fallPelvisY: 0.40,         // pelvis below this = fallen (Euphoria giveUpHeight 0.5, scaled)
+  fallLean: 1.05,            // torso lean (rad, ~60 deg) = fallen (Euphoria MaxAngle 60 deg)
+  // root-motion drive
+  rootMotion: true,
+  // grapple docking
+  dockDist: 0.62,            // receiver root distance from attacker (m)
+  // debug
+  debug: false
+};
+
+/* ---------------- stats ---------------- */
+const ST = {
+  installed: false, frames: 0, liveFrames: 0, nonLiveFrames: 0,
+  motorsAttached: 0, kneesMotored: 0, steps: 0, falls: 0, recoveries: 0,
+  docks: 0, dockFails: 0, errors: 0, lastError: null,
+  balanceAmount: 1, comToSupport: 0, trackingErr: 0
+};
+function log(){ try{ if(CFG.debug && typeof console!=='undefined' && console.log) console.log.apply(console, ['[AR]'].concat([].slice.call(arguments))); }catch(e){} }
+function warn(){ try{ if(typeof console!=='undefined' && console.warn) console.warn.apply(console, ['[AR]'].concat([].slice.call(arguments))); }catch(e){} }
+function noteErr(e){ ST.errors++; ST.lastError = (e && e.message) || String(e); }
+
+/* ---------------- math (plain objects, node-safe) ---------------- */
+function v3(x,y,z){ return {x:x||0, y:y||0, z:z||0}; }
+function vadd(a,b){ return {x:a.x+b.x, y:a.y+b.y, z:a.z+b.z}; }
+function vsub(a,b){ return {x:a.x-b.x, y:a.y-b.y, z:a.z-b.z}; }
+function vscale(a,s){ return {x:a.x*s, y:a.y*s, z:a.z*s}; }
+function vdot(a,b){ return a.x*b.x + a.y*b.y + a.z*b.z; }
+function vcross(a,b){ return {x:a.y*b.z-a.z*b.y, y:a.z*b.x-a.x*b.z, z:a.x*b.y-a.y*b.x}; }
+function vlen(a){ return Math.hypot(a.x,a.y,a.z); }
+function vnorm(a){ const l=vlen(a)||1; return {x:a.x/l, y:a.y/l, z:a.z/l}; }
+function vdist(a,b){ return Math.hypot(a.x-b.x, a.y-b.y, a.z-b.z); }
+function clamp(x,lo,hi){ return x<lo?lo:(x>hi?hi:x); }
+function lerp(a,b,t){ return a+(b-a)*t; }
+function qConj(q){ return {x:-q.x, y:-q.y, z:-q.z, w:q.w}; }
+function qRot(q,v){ // rotate vector v by quaternion q (port of BPHYS _qRot)
+  const ix=q.w*v.x+q.y*v.z-q.z*v.y, iy=q.w*v.y+q.z*v.x-q.x*v.z,
+        iz=q.w*v.z+q.x*v.y-q.y*v.x, iw=-q.x*v.x-q.y*v.y-q.z*v.z;
+  return { x: ix*q.w+iw*-q.x+iy*-q.z-iz*-q.y,
+           y: iy*q.w+iw*-q.y+iz*-q.x-ix*-q.z,
+           z: iz*q.w+iw*-q.z+ix*-q.y-iy*-q.x };
+}
+function qFromYto(d){ // quaternion rotating local +Y to unit dir d (port of BPHYS _qFromYto)
+  d=vnorm(d); const dot=d.y;
+  if(dot>0.999999) return {x:0,y:0,z:0,w:1};
+  if(dot<-0.999999) return {x:1,y:0,z:0,w:0};
+  const ax={x:d.z,y:0,z:-d.x};
+  const q={x:ax.x,y:ax.y,z:ax.z,w:1+dot}, l=Math.hypot(q.x,q.y,q.z,q.w)||1;
+  return {x:q.x/l,y:q.y/l,z:q.z/l,w:q.w/l};
+}
+function axisAngleToVec(axis, angle){ return {x:axis.x*angle, y:axis.y*angle, z:axis.z*angle}; }
+/* orientation error between current +Y (world) and target dir: returns
+ * {axis, angle} — the shortest-arc rotation taking cur to tgt. */
+function yError(curY, tgtDir){
+  const c=vnorm(curY), t=vnorm(tgtDir);
+  const d=clamp(vdot(c,t),-1,1), ang=Math.acos(d);
+  let ax=vcross(c,t); const al=vlen(ax);
+  if(al<1e-6){ if(d<0){ // anti-parallel: pick any perpendicular axis
+      const ref = Math.abs(t.x)<0.9 ? {x:1,y:0,z:0} : {x:0,y:1,z:0};
+      ax=vnorm(vcross(ref,t)); return {axis:ax, angle:Math.PI};
+    } return {axis:{x:0,y:0,z:0}, angle:0}; }
+  return {axis:vscale(ax,1/al), angle:ang};
+}
+/* two-bone IK for a leg: hip H, foot target F, lengths L1/L2, knee-hint
+ * direction (unit, the direction the knee should point — from the ghost).
+ * Returns {thighDir, shinDir, bend} where bend is the signed knee flexion
+ * (rad, about the hinge axis H = normalize(cross(thighDir, shinDir))). */
+function ikLeg(H, F, L1, L2, kneeHint){
+  const d0=vsub(F,H); let d=vlen(d0);
+  const maxD=(L1+L2)*0.999, minD=Math.abs(L1-L2)*1.001+0.01;
+  d=clamp(d, minD, maxD);
+  const dir=vnorm(d0);
+  // knee offset direction: component of kneeHint perpendicular to dir
+  let kh=vsub(kneeHint, vscale(dir, vdot(kneeHint,dir)));
+  if(vlen(kh)<1e-4) kh={x:0,y:0,z:1}; kh=vnorm(kh);
+  const a1=(L1*L1 - L2*L2 + d*d)/(2*d);            // along dir from hip
+  const h=Math.sqrt(Math.max(0, L1*L1 - a1*a1));   // perpendicular offset
+  const K=vadd(vadd(H, vscale(dir,a1)), vscale(kh,h));
+  const thighDir=vnorm(vsub(K,H)), shinDir=vnorm(vsub(F,K));
+  const Hx=vcross(thighDir, shinDir);
+  const ref=vcross(thighDir, kneeHint);
+  const sgn=vdot(Hx,ref)>=0 ? 1 : -1;
+  const bend=sgn*Math.atan2(vlen(Hx), clamp(vdot(thighDir,shinDir),-1,1));
+  return {thighDir:thighDir, shinDir:shinDir, bend:bend, knee:K};
+}
+
+/* ---------------- EUPHORIA behaviour layer (ported parameter sets) ----------------
+ * Sourced from the real artifacts (see docs/physics/EUPHORIA_EVIDENCE.md):
+ *  - Balance.behaviour defaults: Morpheme Runtime 5.2 SDK, euphoriaCoreBehaviours
+ *  - GTA V ConfigureBalance defaults: ScriptHookVDotNet EuphoriaHelpers.cs
+ *  - Behaviour catalogue + Balance/Stagger/BodyStiffness: Endorphin LE 2.7.1
+ *    UserGuide Ch.18 (Behaviour Library). Live in this brick: Balance,
+ *    BodyStiffness (as the strength dial), Stagger (as the stagger state
+ *    mapping). Tackle / CatchFall / Writhe are NAMED here as the behaviour
+ *    catalogue for the follow-up lanes (grapple throws, knockdowns) — they
+ *    are NOT live yet and must not be claimed as such.
+ */
+const EUPHORIA = {
+  Balance: {
+    // Stand (Balance.behaviour)
+    FootBalanceAmount: 481.19, DecelerationAmount: 0.549, MaxAngle: 60,
+    FootLength: 0.392, LowerPelvisDistanceWhenFootLifts: 0.457,
+    // Step (Balance.behaviour)
+    StepPredictionTimeForward: 0.127, StepPredictionTimeBackward: 0.409,
+    StepUpDistance: 0.703, StepDownDistance: 0.945, MaxStepLength: 2.0,
+    StepDownSpeed: 0.942, FootSeparationFraction: 0.8,
+    LowerPelvisAmount: 0.355, StrengthScale: 1.6, DampingRatioScale: 1.135,
+    SteppingGravityCompensation: 0.042,
+    // Step to Recover (Balance.behaviour)
+    RecoverTrigger: 0.15, TimeBeforeShiftingWeight: 0.2, WeightShiftingTime: 0.5,
+    // Pose Clamping (Balance.behaviour) — pelvis pitch -45/+25, roll +/-30,
+    // yaw +/-45 deg; height 0.4-1.0 m; timescales 0.3 s pos / 0.4 s orient
+    PelvisPitchMin: -45, PelvisPitchMax: 25, PelvisRollMax: 30, PelvisYawMax: 45,
+    PelvisHeightMin: 0.4, PelvisHeightMax: 1.0,
+    // GTA V ConfigureBalance defaults (ScriptHookVDotNet)
+    StepHeight: 0.1, LegStiffness: 12.0, PredictionTime: 0.2,
+    PredictionTimeHip: 0.3, BalanceAbortThreshold: 0.6, GiveUpHeight: 0.5,
+    MaxSteps: 100, MaxBalanceTime: 50.0, LegsApartRestep: 0.2,
+    LegsTogetherRestep: 1.0, LegsApartMax: 2.0, OpposeGravityLegs: 1.0,
+    OpposeGravityAnkles: 1.0, HipLeanAcc: 0.5, LeanAccMax: 5.0,
+    ResistAcc: 0.5, ResistAccMax: 3.0, StableLinSpeedThresh: 0.3
+  },
+  BodyStiffness: { // Endorphin UserGuide Ch.18: per-part stiffness 0-1, default 0.6
+    defaultStiffness: 0.6, pelvis: 0.8, torso: 0.7, head: 0.5,
+    upperArm: 0.6, lowerArm: 0.5, upperLeg: 0.7, lowerLeg: 0.6
+  },
+  Stagger: { // Endorphin UserGuide Ch.18: max steps 5, arms speed 0.8, arms strength 0.6
+    maxSteps: 5, armsSpeed: 0.8, armsStrength: 0.6
+  },
+  // Behaviour catalogue (Endorphin Ch.18 + Morpheme euphoriaCoreBehaviours).
+  // status: 'live' = implemented in this brick; 'catalogue' = named for
+  // follow-up lanes, NOT implemented here.
+  Catalogue: {
+    Balance: 'live', BodyStiffness: 'live', Stagger: 'live',
+    Tackle: 'catalogue', CatchFall: 'catalogue', Writhe: 'catalogue',
+    ArmsBrace: 'catalogue', ArmsWindmill: 'catalogue', HeadDodge: 'catalogue',
+    Protect: 'catalogue', Shield: 'catalogue', ReachForBody: 'catalogue',
+    ReachForWorld: 'catalogue', FreeFall: 'catalogue', IdleAwake: 'catalogue'
+  }
+};
+
+/* ---------------- SIMBICON (Layer B) — walk preset, SimbiconJS (MIT) ----------------
+ * Ported from mfirmin/SimbiconJS static/simbicon.js. The COM-feedback law:
+ *   swingHipTarget = cde*d + cve*com_vel  (sagittal) / cdo*d + cvo*com_vel
+ * where d = COM - stance ankle. 4-phase FSM: phases 0/2 timed (dt), phases
+ * 1/3 end on foot-contact. Here the FSM corrects the GHOST's foot targets
+ * (recovery stepping) rather than replacing the clip gait — the clip's own
+ * walk IS the gait; SIMBICON only intervenes when balance is threatened.
+ */
+const SIMBICON = {
+  dt: 0.3, cde: 0, cdo: -2.2, cve: -0.2, cvo: 0, tor: 0,
+  swhe: -0.4, swho: 0.7, swke: 1.1, swko: 0.05, stke: 0.05, stko: 0.1,
+  ankle: -0.2, torsoKp: 300, torsoKd: 30, waistKp: 600, waistKd: 60
+};
+
+/* ---------------- engine tables (local copies; engine globals read defensively) ----------------
+ * JOINTS/BONES are top-level consts in the engine script — visible by bare
+ * name in the same global lexical environment, but this brick does NOT
+ * depend on that: it reads them defensively and falls back to these copies
+ * (copied verbatim from BANNON_v150.src.html lines 2730/2779 at base
+ * commit 2bf2c80e). SEG/BT/rot/readJoint are BPHYS closure internals, so
+ * they are ported here (buildAR lines 14049-14249).
+ */
+const SEG_L = [
+  ['pelvis',[0,0,0],[0.16,0.11,0.12]],
+  ['torso',[0,0.33,0],[0.19,0.20,0.13]],
+  ['head',[0,0.71,0],[0.11,0.12,0.11]],
+  ['uArmL',[0.30,0.41,0],[0.06,0.15,0.06]], ['lArmL',[0.30,0.11,0],[0.05,0.15,0.05]],
+  ['uArmR',[-0.30,0.41,0],[0.06,0.15,0.06]], ['lArmR',[-0.30,0.11,0],[0.05,0.15,0.05]],
+  ['uLegL',[0.10,-0.29,0],[0.07,0.18,0.07]], ['lLegL',[0.10,-0.67,0],[0.06,0.18,0.06]],
+  ['uLegR',[-0.10,-0.29,0],[0.07,0.18,0.07]], ['lLegR',[-0.10,-0.67,0],[0.06,0.18,0.06]]
+];
+const SEG_HALF = {}; for(const s of SEG_L) SEG_HALF[s[0]] = s[2];
+// bone map: segment -> [proximal joint, distal joint] (ghost bone direction)
+const BT_L = {
+  pelvis:['pelvis','pelvis'], torso:['pelvis','chest'], head:['neck','head'],
+  uArmL:['shL','elL'], lArmL:['elL','haL'], uArmR:['shR','elR'], lArmR:['elR','haR'],
+  uLegL:['hipL','knL'], lLegL:['knL','ftL'], uLegR:['hipR','knR'], lLegR:['knR','ftR']
+};
+// joint pairs (parent segment -> child segment) for the 10 ragdoll joints
+const JOINT_PAIRS = [
+  ['pelvis','torso'], ['torso','head'],
+  ['torso','uArmL'], ['uArmL','lArmL'], ['torso','uArmR'], ['uArmR','lArmR'],
+  ['pelvis','uLegL'], ['uLegL','lLegL'], ['pelvis','uLegR'], ['uLegR','lLegR']
+];
+const KNEE_JOINTS = { 'uLegL|lLegL': 'knL', 'uLegR|lLegR': 'knR' }; // revolute (native motors)
+const JOINTS_FALLBACK = [
+  'pelvis','spineLow','spineMid','chest','neck','head',
+  'clavL','clavR','shL','shR','scapL','scapR',
+  'elL','elR','faTwL','faTwR','wrL','wrR','haL','haR',
+  'hipL','hipR','knL','knR','ankL','ankR','ftL','ftR'
+];
+const BONES_FALLBACK = [
+  ['pelvis','spineLow'],['spineLow','spineMid'],['spineMid','chest'],['chest','neck'],['neck','head'],
+  ['chest','clavL'],['chest','clavR'],['clavL','shL'],['clavR','shR'],['clavL','scapL'],['clavR','scapR'],
+  ['shL','elL'],['shR','elR'],['elL','faTwL'],['elR','faTwR'],['faTwL','wrL'],['faTwR','wrR'],
+  ['wrL','haL'],['wrR','haR'],
+  ['pelvis','hipL'],['pelvis','hipR'],['hipL','knL'],['hipR','knR'],['knL','ankL'],['knR','ankR'],
+  ['ankL','ftL'],['ankR','ftR'],
+  ['shL','shR'],['hipL','hipR'],['pelvis','shL'],['pelvis','shR'],['clavL','clavR'],['scapL','scapR']
+];
+function engineJOINTS(){ try{ if(typeof JOINTS!=='undefined' && JOINTS && JOINTS.length) return JOINTS; }catch(e){} return JOINTS_FALLBACK; }
+function engineBONES(){ try{ if(typeof BONES!=='undefined' && BONES && BONES.length) return BONES; }catch(e){} return BONES_FALLBACK; }
+// rot(b, ox,oy,oz): world position of a body-local offset (port of BPHYS rot)
+function rotB(b, ox, oy, oz){
+  const t=b.translation(), q=b.rotation();
+  const p=qRot(q, {x:ox,y:oy,z:oz});
+  return {x:t.x+p.x, y:t.y+p.y, z:t.z+p.z};
+}
+function lerp3(a,b,t){ return {x:lerp(a.x,b.x,t), y:lerp(a.y,b.y,t), z:lerp(a.z,b.z,t)}; }
+// readJoint: world position of a named joint from the live bodies
+// (verbatim port of BPHYS readJoint, lines 14195-14243).
+function readJointL(by, j){
+  switch(j){
+    case 'pelvis': return rotB(by.pelvis,0,0,0);  case 'chest': return rotB(by.torso,0,0,0);  case 'head': return rotB(by.head,0,0.10,0);
+    case 'shL': return rotB(by.uArmL,0,0.15,0); case 'elL': return rotB(by.uArmL,0,-0.15,0); case 'haL': return rotB(by.lArmL,0,-0.15,0);
+    case 'shR': return rotB(by.uArmR,0,0.15,0); case 'elR': return rotB(by.uArmR,0,-0.15,0); case 'haR': return rotB(by.lArmR,0,-0.15,0);
+    case 'hipL': return rotB(by.uLegL,0,0.18,0); case 'knL': return rotB(by.uLegL,0,-0.18,0); case 'ftL': return rotB(by.lLegL,0,-0.18,0);
+    case 'hipR': return rotB(by.uLegR,0,0.18,0); case 'knR': return rotB(by.uLegR,0,-0.18,0); case 'ftR': return rotB(by.lLegR,0,-0.18,0);
+    case 'spineLow': return lerp3(rotB(by.pelvis,0,0,0), rotB(by.torso,0,0,0), 0.38);
+    case 'spineMid': return lerp3(rotB(by.pelvis,0,0,0), rotB(by.torso,0,0,0), 0.80);
+    case 'neck':     return lerp3(rotB(by.torso,0,0,0), rotB(by.head,0,0.10,0), 0.52);
+    case 'clavL':    return lerp3(rotB(by.torso,0,0,0), readJointL(by,'shL'), 0.55);
+    case 'clavR':    return lerp3(rotB(by.torso,0,0,0), readJointL(by,'shR'), 0.55);
+    case 'scapL':    return lerp3(rotB(by.torso,0,0,0), readJointL(by,'shL'), 0.48);
+    case 'scapR':    return lerp3(rotB(by.torso,0,0,0), readJointL(by,'shR'), 0.48);
+    case 'faTwL':    return lerp3(readJointL(by,'elL'), readJointL(by,'haL'), 0.46);
+    case 'faTwR':    return lerp3(readJointL(by,'elR'), readJointL(by,'haR'), 0.46);
+    case 'wrL':      return lerp3(readJointL(by,'elL'), readJointL(by,'haL'), 0.79);
+    case 'wrR':      return lerp3(readJointL(by,'elR'), readJointL(by,'haR'), 0.79);
+    case 'ankL':     return lerp3(readJointL(by,'knL'), readJointL(by,'ftL'), 0.83);
+    case 'ankR':     return lerp3(readJointL(by,'knR'), readJointL(by,'ftR'), 0.83);
+  }
+  return rotB(by.pelvis,0,0,0);
+}
+
+/* ---------------- 2K26 root-motion seed: motion 24 ----------------
+ * Ground Attack Reversal - Head, 111 frames @60fps, 1.85 s.
+ * Source: fk-bake/motion24_root.json (validated 2026-11-20): root travel
+ * 225.9 cm, hipsY 94.58 cm standing -> 3.3 cm at contact frame 69, net yaw
+ * 1.571 rad, peak root speed 451.2 cm/s. Phases: anticipation 0-15, snap
+ * 15-18, burst 18-24, fall_slide 24-69, contact 69, settle 69-95,
+ * hold 95-110. Compact table: [x_m, z_m, yaw_rad, hipsY_m] per frame.
+ * The curve is in the clip's LOCAL frame (starts at origin, faces -Z... the
+ * raw data runs z 0 -> -2.228 m); at drive time it is rotated into world
+ * by the fighter's facing at clip start and translated to the start pos.
+ * Locomotion (walk/run) curves are NOT decoded yet — see kinematic fallback.
+ */
+// Motion 24 root curve (compact, generated from fk-bake/motion24_root.json)
+// [x_m, z_m, yaw_rad, hipsY_m] per frame @60fps, 111 frames
+const M24_FRAMES=[[0.0,0.0,0,0.946],[-0.004,-0.002,-0.029,0.942],[-0.011,-0.009,-0.058,0.939],[-0.02,-0.02,-0.087,0.938],[-0.031,-0.035,-0.116,0.939],[-0.041,-0.053,-0.145,0.941],[-0.051,-0.074,-0.174,0.942],[-0.057,-0.095,-0.204,0.944],[-0.061,-0.112,-0.233,0.944],[-0.064,-0.13,-0.262,0.944],[-0.066,-0.152,-0.291,0.944],[-0.068,-0.176,-0.32,0.943],[-0.07,-0.203,-0.349,0.941],[-0.07,-0.229,-0.524,0.938],[-0.072,-0.25,-0.698,0.934],[-0.074,-0.281,-0.873,0.93],[-0.079,-0.301,0.698,0.922],[-0.086,-0.315,0.698,0.904],[-0.089,-0.332,0.698,0.873],[-0.089,-0.362,0.698,0.832],[-0.086,-0.407,0.698,0.785],[-0.087,-0.465,0.698,0.735],[-0.091,-0.541,0.698,0.689],[-0.096,-0.608,0.698,0.659],[-0.1,-0.674,0.698,0.639],[-0.104,-0.738,0.698,0.623],[-0.106,-0.792,0.698,0.612],[-0.107,-0.836,0.698,0.6],[-0.107,-0.871,0.698,0.587],[-0.104,-0.915,0.698,0.573],[-0.101,-0.961,0.698,0.56],[-0.097,-1.004,0.698,0.548],[-0.092,-1.046,0.698,0.537],[-0.086,-1.087,0.698,0.527],[-0.08,-1.13,0.698,0.516],[-0.074,-1.171,0.707,0.502],[-0.068,-1.211,0.716,0.487],[-0.06,-1.25,0.724,0.473],[-0.055,-1.29,0.733,0.461],[-0.05,-1.33,0.742,0.448],[-0.045,-1.37,0.75,0.433],[-0.043,-1.408,0.759,0.421],[-0.042,-1.446,0.768,0.412],[-0.041,-1.482,0.777,0.403],[-0.04,-1.517,0.785,0.392],[-0.039,-1.55,0.857,0.38],[-0.037,-1.581,0.928,0.365],[-0.035,-1.61,1.0,0.347],[-0.032,-1.638,1.071,0.328],[-0.029,-1.667,1.142,0.31],[-0.026,-1.693,1.214,0.291],[-0.022,-1.716,1.285,0.273],[-0.019,-1.739,1.357,0.255],[-0.015,-1.761,1.428,0.236],[-0.012,-1.782,1.499,0.218],[-0.008,-1.803,1.571,0.2],[-0.005,-1.824,1.571,0.183],[-0.0,-1.844,1.571,0.168],[0.003,-1.864,1.571,0.153],[0.004,-1.882,1.571,0.138],[0.004,-1.899,1.571,0.121],[0.002,-1.917,1.571,0.105],[-0.0,-1.933,1.571,0.089],[-0.002,-1.95,1.571,0.073],[-0.004,-1.966,1.571,0.06],[-0.006,-1.983,1.571,0.048],[-0.006,-2.0,1.571,0.042],[-0.006,-2.016,1.571,0.037],[-0.005,-2.032,1.571,0.034],[-0.003,-2.047,1.571,0.033],[-0.002,-2.062,1.571,0.033],[-0.001,-2.075,1.571,0.034],[0.0,-2.088,1.571,0.036],[0.0,-2.101,1.571,0.038],[-0.0,-2.115,1.571,0.041],[-0.001,-2.126,1.571,0.044],[-0.0,-2.133,1.571,0.046],[0.001,-2.138,1.571,0.049],[0.002,-2.144,1.571,0.053],[0.002,-2.15,1.571,0.056],[0.002,-2.156,1.571,0.06],[0.002,-2.162,1.571,0.063],[0.003,-2.169,1.571,0.067],[0.003,-2.175,1.571,0.07],[0.004,-2.182,1.571,0.074],[0.004,-2.188,1.571,0.077],[0.005,-2.194,1.571,0.08],[0.005,-2.2,1.571,0.083],[0.004,-2.206,1.571,0.086],[0.004,-2.211,1.571,0.088],[0.004,-2.216,1.571,0.089],[0.003,-2.22,1.571,0.091],[0.003,-2.223,1.571,0.092],[0.002,-2.226,1.571,0.093],[0.002,-2.227,1.571,0.094],[0.001,-2.228,1.571,0.094],[0.001,-2.228,1.571,0.094],[0.001,-2.228,1.571,0.094],[0.001,-2.228,1.571,0.094],[0.001,-2.228,1.571,0.094],[0.001,-2.228,1.571,0.094],[0.001,-2.228,1.571,0.094],[0.001,-2.228,1.571,0.094],[0.001,-2.228,1.571,0.094],[0.001,-2.228,1.571,0.094],[0.001,-2.228,1.571,0.094],[0.001,-2.228,1.571,0.094],[0.001,-2.228,1.571,0.094],[0.001,-2.228,1.571,0.094],[0.001,-2.228,1.571,0.094],[0.001,-2.228,1.571,0.094]];
+const ROOT_CURVES = {
+  // keyed by clip-name match (substring, case-insensitive). The clip-name
+  // plumbing is owned by the 2K-clip wiring lane; rootCurveFor() checks the
+  // known fighter fields and falls back to kinematic drive when no curve
+  // matches — the brick is fully functional without any curve loaded.
+  'motion24': { frames: M24_FRAMES, fps: 60, phases: {anticipation:[0,15],snap:[15,18],burst:[18,24],fall_slide:[24,69],contact:69,settle:[69,95],hold:[95,110]} },
+  'ground attack reversal': { frames: M24_FRAMES, fps: 60, phases: {anticipation:[0,15],snap:[15,18],burst:[18,24],fall_slide:[24,69],contact:69,settle:[69,95],hold:[95,110]} }
+};
+function clipNameOf(f){
+  try{
+    const c = f._clipName || f.clipName || f._curClip || (f.attackData && f.attackData.name) || (f._move && f._move.name) || '';
+    return String(c || '');
+  }catch(e){ return ''; }
+}
+function rootCurveFor(f){
+  const nm = clipNameOf(f).toLowerCase();
+  if(!nm) return null;
+  for(const k in ROOT_CURVES){ if(nm.indexOf(k)>=0) return ROOT_CURVES[k]; }
+  return null;
+}
+/* root-motion velocity from a curve at frame f (m/s, local frame) + hipsY.
+ * Returns null outside the table. */
+function rootCurveSample(curve, frame){
+  const fr = curve.frames;
+  const i = clamp(Math.floor(frame), 0, fr.length-2);
+  const a = fr[i], b = fr[i+1], dt = 1/(curve.fps||60);
+  return { vx:(b[0]-a[0])/dt, vz:(b[1]-a[1])/dt, yaw:b[2], hipsY:b[3],
+           vy:(b[3]-a[3])/dt, frame:i };
+}
+
+/* ---------------- per-fighter drive state ---------------- */
+function newDriveState(){
+  return {
+    attached: false, joints: {}, knees: {}, buildBend: {},
+    com: null, comVel: null, prevCom: null, prevComT: 0,
+    balanceAmount: 1, fallen: false, fallT: 0, stepCount: 0,
+    swingLeg: null, stepTarget: null, stepT: 0,
+    rootVel: null, prevRootPos: null, prevRootT: 0,
+    curveStart: null, // {x,z,facing} at clip start for curve frame transform
+    lastGhostPelvis: null, lastLive: false,
+    strength: 1, errSum: 0, errN: 0
+  };
+}
+function driveState(f){
+  if(!f._arDrive) f._arDrive = newDriveState();
+  return f._arDrive;
+}
+function resetDriveState(f){
+  // Gate-transition reset: no stale state crosses the entrance->combat
+  // boundary (the v1.0.8 H2 root cause). Called when combat goes live.
+  f._arDrive = newDriveState();
+  try{ f._mvRootV = null; f._mvSup = null; }catch(e){}
+  try{ if(f._footAnchorL) f._footAnchorL = null; if(f._footAnchorR) f._footAnchorR = null; }catch(e){}
+}
+
+/* ---------------- combat-live gate ---------------- */
+function isLive(){
+  try{ if(W.__combatLive) return true; }catch(e){}
+  try{ if(W.BANNON_MOVEMENT && W.BANNON_MOVEMENT.isMatchLive && W.BANNON_MOVEMENT.isMatchLive()) return true; }catch(e){}
+  try{ if(typeof gameState!=='undefined' && gameState && gameState.inMatch) return true; }catch(e){}
+  return false;
+}
+
+/* ---------------- strength dial (LIFTPHYS -> motor strength) ----------------
+ * LIFTPHYS STAYS as the fatigue model; its output becomes motor strength
+ * instead of servo gain. Fresh = 1.0, gassed ~0.4, KO/sell ~0.05.
+ * LIFTPHYS is read LAZILY (window.BANNON_LIFTPHYS is defined after the
+ * module marker): available(m) = MA + MR of f._exert; the movement brick's
+ * AF schedule (f._mvAF) is folded in when present.
+ */
+function stamina01(f){
+  if(f.stamina==null) return 1;
+  const s = f.stamina>1.5 ? f.stamina/100 : f.stamina;
+  return clamp(s, 0, 1);
+}
+function liftAvailable(f){
+  try{
+    const L = W.BANNON_LIFTPHYS;
+    if(L && L.model && typeof L.model.available==='function' && f._exert)
+      return clamp(L.model.available(f._exert), 0, 1);
+    if(f._exert && f._exert.MA!=null) return clamp((f._exert.MA||0)+(f._exert.MR||0), 0, 1);
+  }catch(e){}
+  return 1;
+}
+function strengthDial(f){
+  let s = liftAvailable(f);                       // 1.0 fresh -> 0 gassed
+  s = s * (0.4 + 0.6*stamina01(f));               // stamina sag (matches old servo's intent)
+  if(f._mvAF!=null) s *= clamp(f._mvAF, 0, 1);    // movement brick AF schedule (GB applyedForce)
+  const st = f.state;
+  if(st==='ko' || st==='down' || f.ragdoll) s = Math.min(s, 0.05);   // KO/sell: limp
+  else if(st==='rocked' || f._staggerT>0) s = Math.min(s, 0.5);      // stagger: half strength
+  else if(f.airborne || f.state==='air') s = Math.min(s, 0.7);       // airborne: loose
+  if(f._grabHang>0) s *= f._grabHang;             // grabbed: the grip joint leads
+  return clamp(s, CFG.strengthMin, CFG.strengthMax);
+}
+
+/* ---------------- ghost read ----------------
+ * The ghost is f.animJoint() — the EXISTING kinematic animated pose in
+ * world space. No second skeleton. readGhost returns the bone directions
+ * and joint positions the motors target, plus the balance inputs.
+ */
+const GHOST_JOINTS = ['pelvis','chest','neck','head','shL','shR','elL','elR','haL','haR','hipL','hipR','knL','knR','ftL','ftR','ankL','ankR'];
+function readGhost(f){
+  const g = { pos: {}, dir: {} };
+  for(const j of GHOST_JOINTS){
+    try{ const p = f.animJoint(j); g.pos[j] = {x:p.x, y:p.y, z:p.z}; }
+    catch(e){ g.pos[j] = null; }
+  }
+  for(const seg in BT_L){
+    const m = BT_L[seg];
+    if(m[0]===m[1]){ g.dir[seg] = null; continue; }
+    const a = g.pos[m[0]], b = g.pos[m[1]];
+    if(a && b) g.dir[seg] = vnorm(vsub(a, b)); // +Y end = first joint
+    else g.dir[seg] = null;
+  }
+  return g;
+}
+/* signed knee bend in MOTOR coordinates (rad). H = thigh local +Z in world
+ * (the revolute axis frame — see the header note on the 180deg build flip:
+ * the thigh body's local +Z points along world -Z when the leg hangs down,
+ * so flexion is NEGATIVE in motor coords, matching limits [-2.6, 0.15]).
+ * bend = atan2(dot(cross(T,S),H), dot(T,S)) with T = thigh dir, S = shin dir.
+ */
+function kneeBendMotor(thighDir, shinDir, hingeWorld){
+  const cr = vcross(thighDir, shinDir);
+  return Math.atan2(vdot(cr, hingeWorld), clamp(vdot(thighDir, shinDir), -1, 1));
+}
+function hingeWorldOf(thighBody){
+  try{ return vnorm(qRot(thighBody.rotation(), {x:0,y:0,z:1})); }
+  catch(e){ return {x:0,y:0,z:1}; }
+}
+/* ghost knee bend for one leg (uses the thigh body's hinge frame). */
+function ghostKneeBend(f, g, side){
+  const thigh = side==='L' ? 'uLegL' : 'uLegR';
+  const b = f._ar && f._ar.byName ? f._ar.byName[thigh] : null;
+  const H = b ? hingeWorldOf(b) : {x:0,y:0,z:1};
+  const T = g.dir[thigh], S = g.dir[side==='L'?'lLegL':'lLegR'];
+  if(!T || !S) return 0;
+  return kneeBendMotor(T, S, H);
+}
+
+/* ---------------- balance (Layer B): SIMBICON + Euphoria Balance ----------------
+ * Monitors CoM vs the support segment (ghost feet), corrects the motor
+ * targets when balance is threatened. Outputs: balanceAmount (0-1),
+ * HasFallen / HasRecoveredBalance events (Euphoria emitted messages),
+ * a recovery step target (foot placement via ikLeg) when the CoM exits
+ * the support, and a torso-upright assist when the lean is large.
+ * During normal walking the ghost's own feet are the targets — the clip
+ * gait is the gait; SIMBICON intervenes only on imbalance.
+ */
+function supportDistance(com, ftL, ftR){
+  // horizontal distance from CoM to the foot support segment (m)
+  if(!ftL || !ftR) return 0;
+  const ax=ftL.x, az=ftL.z, bx=ftR.x, bz=ftR.z, px=com.x, pz=com.z;
+  const abx=bx-ax, abz=bz-az, abl2=abx*abx+abz*abz||1e-9;
+  let t=((px-ax)*abx+(pz-az)*abz)/abl2; t=clamp(t,0,1);
+  const cx=ax+abx*t, cz=az+abz*t;
+  return Math.hypot(px-cx, pz-cz);
+}
+function balanceStep(f, ds, g, dt, now){
+  const out = { balanceAmount: 1, fallen: ds.fallen, stepTarget: null, swingLeg: null,
+                torsoAssist: 0, pelvisSupport: 0 };
+  if(!CFG.balanceEnabled || !g.pos.pelvis || !g.pos.chest) return out;
+  // CoM proxy: pelvis->chest lerp (Euphoria uses the body COM; this tracks it
+  // within a few cm for a standing/walking wrestler).
+  const com = lerp3(g.pos.pelvis, g.pos.chest, 0.3);
+  if(ds.prevCom && ds.prevComT){
+    const dtc = Math.max(1e-3, now - ds.prevComT);
+    const v = vscale(vsub(com, ds.prevCom), 1/dtc);
+    if(vlen(v) < 10) ds.comVel = v; // teleport guard
+  }
+  ds.prevCom = com; ds.prevComT = now; ds.com = com;
+  const comVel = ds.comVel || v3(0,0,0);
+  // torso lean (rad from vertical)
+  const spineDir = g.dir.torso || {x:0,y:1,z:0};
+  const lean = Math.acos(clamp(spineDir.y, -1, 1));
+  const dSup = supportDistance(com, g.pos.ftL, g.pos.ftR);
+  ST.comToSupport = dSup;
+  // --- fall detection (Euphoria: GiveUpHeight / BalanceAbortThreshold) ---
+  const pelvisY = g.pos.pelvis.y - ((typeof RING!=='undefined' && RING.floorY)||0) - (f.zoneY||0);
+  const isFallen = (pelvisY < CFG.fallPelvisY && !f.grappling && f.state!=='getup') || lean > CFG.fallLean;
+  if(isFallen && !ds.fallen){ ds.fallen = true; ds.fallT = now; ST.falls++; log('HasFallen', f.name||''); }
+  if(!isFallen && ds.fallen && pelvisY > CFG.fallPelvisY + 0.15 && lean < CFG.fallLean*0.6){
+    ds.fallen = false; ST.recoveries++; log('HasRecoveredBalance', f.name||'');
+  }
+  out.fallen = ds.fallen;
+  // balance amount: 1 deep inside support, 0 at/ past the abort threshold
+  const abort = EUPHORIA.Balance.BalanceAbortThreshold;
+  out.balanceAmount = clamp(1 - dSup/abort, 0, 1);
+  if(ds.fallen) out.balanceAmount = 0;
+  ds.balanceAmount = out.balanceAmount;
+  ST.balanceAmount = out.balanceAmount;
+  // --- recovery step (Euphoria Step to Recover trigger 0.15 m) ---
+  if(!ds.fallen && dSup > CFG.stepTrigger && ds.stepT <= 0){
+    // capture point: CoM + v * prediction time (Euphoria 0.127 fwd / 0.409 back;
+    // use the GTA PredictionTime 0.2 s as the blended default, hip 0.3 s).
+    const pt = EUPHORIA.Balance.PredictionTime;
+    const cap = { x: com.x + comVel.x*pt, y: 0, z: com.z + comVel.z*pt };
+    // swing leg = the foot FARTHER from the capture point (it has to move)
+    const dL = g.pos.ftL ? vdist({x:cap.x,y:0,z:cap.z},{x:g.pos.ftL.x,y:0,z:g.pos.ftL.z}) : 0;
+    const dR = g.pos.ftR ? vdist({x:cap.x,y:0,z:cap.z},{x:g.pos.ftR.x,y:0,z:g.pos.ftR.z}) : 0;
+    const swing = dL > dR ? 'L' : 'R';
+    // step target: capture point, clamped to MaxStepLength from the stance foot
+    const stanceFt = swing==='L' ? g.pos.ftR : g.pos.ftL;
+    let tgt = {x:cap.x, z:cap.z};
+    if(stanceFt){
+      const dx=tgt.x-stanceFt.x, dz=tgt.z-stanceFt.z, dl=Math.hypot(dx,dz);
+      const maxL = EUPHORIA.Balance.MaxStepLength;
+      if(dl > maxL){ tgt.x = stanceFt.x + dx/dl*maxL; tgt.z = stanceFt.z + dz/dl*maxL; }
+    }
+    // SIMBICON COM-feedback refinement on the step direction (cde/cdo/cve/cvo):
+    // swingHipTarget = cde*d + cve*com_vel (sagittal) — applied as a small
+    // correction along the CoM-to-stance-ankle vector.
+    if(stanceFt){
+      const dvec = {x: com.x-stanceFt.x, z: com.z-stanceFt.z};
+      tgt.x += SIMBICON.cde*dvec.x + SIMBICON.cve*comVel.x*0.1;
+      tgt.z += SIMBICON.cdo*dvec.z*0.1 + SIMBICON.cvo*comVel.z*0.1;
+    }
+    ds.swingLeg = swing; ds.stepTarget = tgt; ds.stepT = 0.35; // step duration (s)
+    ST.steps++;
+    log('recovery step', swing, 'to', tgt.x.toFixed(2), tgt.z.toFixed(2), 'dSup', dSup.toFixed(2));
+  }
+  if(ds.stepT > 0){
+    ds.stepT -= dt;
+    out.stepTarget = ds.stepTarget; out.swingLeg = ds.swingLeg;
+    if(ds.stepT <= 0){ ds.swingLeg = null; ds.stepTarget = null; }
+  }
+  // --- torso-upright assist (Euphoria ChestToPelvisRatio 0.5): extra torso
+  // stiffness when leaning, scaled by how far past 15 deg the lean is.
+  out.torsoAssist = clamp((lean - 0.26) / 0.5, 0, 1);
+  // --- stance-leg pelvis support: extra upward force when the pelvis sags
+  // below the ghost target (Euphoria Balance holds pelvis height).
+  const pelBody = f._ar && f._ar.byName ? f._ar.byName.pelvis : null;
+  if(pelBody){
+    const py = pelBody.translation().y;
+    const sag = g.pos.pelvis.y - py;
+    if(sag > 0.03) out.pelvisSupport = clamp(sag/0.15, 0, 1);
+  }
+  return out;
+}
+
+/* ---------------- joint attach (buildAR wrap) ----------------
+ * After the original buildAR creates the 11 bodies + 10 joints, enumerate
+ * the world's impulse joints, match them to the fighter's body pairs,
+ * disable connected-body contacts (trr pattern — self-collision between
+ * joined bodies is a jitter source), and configure the 2 knee revolute
+ * joints with native ForceBased motors (stiffness 0 at attach = parked;
+ * enabled only during live drive). Record the build-time knee bend so the
+ * motor target is the DELTA from the build pose (motor angle 0 = build pose).
+ */
+function attachMotors(f){
+  const ds = driveState(f);
+  const w = W.__bpw;
+  if(!w || !f._ar || !f._ar.byName) return false;
+  const by = f._ar.byName;
+  const handleOf = {}; for(const nm in by){ try{ handleOf[by[nm].handle] = nm; }catch(e){} }
+  ds.joints = {}; ds.knees = {}; ds.buildBend = {};
+  let found = 0;
+  try{
+    const set = w.impulseJoints;
+    if(!set || typeof set.forEach!=='function') return false;
+    set.forEach(function(j){
+      try{
+        if(!j || !j.isValid || !j.isValid()) return;
+        const b1 = j.body1(), b2 = j.body2();
+        if(!b1 || !b2) return;
+        const n1 = handleOf[b1.handle], n2 = handleOf[b2.handle];
+        if(!n1 || !n2) return; // not this fighter's joint (grapple links etc.)
+        const key = n1+'|'+n2;
+        ds.joints[key] = j; found++;
+        try{ j.setContactsEnabled(false); }catch(e){} // trr: no self-collision
+        if(KNEE_JOINTS[key]){
+          try{
+            if(typeof j.configureMotorModel==='function' && typeof RAPIER!=='undefined')
+              j.configureMotorModel(RAPIER.MotorModel.ForceBased);
+            if(typeof j.configureMotorPosition==='function')
+              j.configureMotorPosition(0, 0, 0); // parked until live drive
+            ds.knees[key] = j;
+          }catch(e){ noteErr(e); }
+        }
+      }catch(e){ noteErr(e); }
+    });
+  }catch(e){ noteErr(e); return false; }
+  // record build-time knee bends (ghost pose at build)
+  try{
+    const g = readGhost(f);
+    for(const key in ds.knees){
+      const side = KNEE_JOINTS[key]==='knL' ? 'L' : 'R';
+      ds.buildBend[key] = ghostKneeBend(f, g, side);
+    }
+  }catch(e){ noteErr(e); }
+  ds.attached = found >= 10;
+  ST.motorsAttached = found; ST.kneesMotored = Object.keys(ds.knees).length;
+  log('attached', found, 'joints,', ST.kneesMotored, 'knee motors', f.name||'');
+  return ds.attached;
+}
+
+/* ---------------- drive (Layer A): PD torque couples + knee motors + root force ----------------
+ * Force-level drive. Every frame (live only):
+ *  1. resetTorques/resetForces on all 11 bodies (torques are per-frame).
+ *  2. Per-joint PD torque: child body +tau, parent body -tau (proper joint
+ *     motor pair — conserves angular momentum, matches how ForceBased
+ *     motors act inside the solver). tau = I_eff*(kp*angle - kd*w).
+ *     I_eff from live body.mass() + SEG half-extents (cuboid inertia).
+ *  3. Gravity compensation per limb (Euphoria GravityCompensation pattern):
+ *     tau_gc = r x (m*g), r = joint anchor -> body COM.
+ *  4. Knees: native ForceBased motor (configureMotorPosition) — target =
+ *     ghost bend delta from build pose, clamped to the anatomical limits.
+ *     The knee PD torque is SKIPPED (no double drive).
+ *  5. Pelvis: PD force toward the ghost pelvis + root-motion velocity
+ *     target + gravity comp + balance pelvis support; yaw torque toward
+ *     the ghost root yaw.
+ * Deadzones (from the old servo's proven values): orientation deadzone
+ * 0.06 rad, linear deadzone 0.018 m — below these the drive tapers to 0
+ * (kills idle seizure jitter).
+ */
+function inertiaOf(body, half){
+  // cuboid inertia about the body's local axes, averaged (scalar I_eff)
+  const m = body.mass ? body.mass() : 0.02;
+  const hx=half[0], hy=half[1], hz=half[2];
+  const ix = m*(hy*hy+hz*hz)/3, iy = m*(hx*hx+hz*hz)/3, iz = m*(hx*hx+hy*hy)/3;
+  return Math.max(1e-6, (ix+iy+iz)/3);
+}
+function bodyYWorld(body){
+  const q = body.rotation();
+  return vnorm(qRot(q, {x:0,y:1,z:0}));
+}
+function driveJoints(f, ds, g, strength, bal, dt){
+  const by = f._ar.byName;
+  // reset torques/forces (per-frame accumulation)
+  for(const nm in by){ try{ by[nm].resetTorques(true); by[nm].resetForces(true); }catch(e){} }
+  const G = 9.81;
+  // per-joint PD torque couples
+  for(const pair of JOINT_PAIRS){
+    const parent = pair[0], child = pair[1];
+    const key = parent+'|'+child;
+    const bChild = by[child], bParent = by[parent];
+    if(!bChild || !bParent) continue;
+    // knees: native motor only (no PD torque — no double drive)
+    if(ds.knees[key]){
+      let target;
+      if(bal.swingLeg && ((bal.swingLeg==='L' && key==='uLegL|lLegL') || (bal.swingLeg==='R' && key==='uLegR|lLegR')) && bal.ikBend!=null && bal.ikBend[key]!=null){
+        target = bal.ikBend[key] - (ds.buildBend[key]||0);
+      } else {
+        const side = KNEE_JOINTS[key]==='knL' ? 'L' : 'R';
+        target = ghostKneeBend(f, g, side) - (ds.buildBend[key]||0);
+      }
+      target = clamp(target, CFG.kneeLimits[0], CFG.kneeLimits[1]);
+      try{
+        const stiff = CFG.kneeStiffness * strength;
+        const damp = CFG.kneeDamping * strength;
+        ds.knees[key].configureMotorPosition(target, stiff, damp);
+      }catch(e){ noteErr(e); }
+      continue;
+    }
+    // target bone direction: ghost, or IK override during a recovery step
+    let tgtDir = g.dir[child];
+    if(bal.swingLeg && bal.ikDir && bal.ikDir[child]) tgtDir = bal.ikDir[child];
+    if(!tgtDir) continue;
+    const curY = bodyYWorld(bChild);
+    const err = yError(curY, tgtDir);
+    if(err.angle < 0.06 && !bal.torsoAssist) {
+      // inside the deadzone: still apply gravity comp (holds the pose)
+    }
+    const isTorso = child==='torso';
+    const kp = (isTorso ? CFG.kpTorso : CFG.kpJoint) * (isTorso ? (1 + bal.torsoAssist*0.8) : 1);
+    const kd = isTorso ? CFG.kdTorso : CFG.kdJoint;
+    const I = inertiaOf(bChild, SEG_HALF[child] || [0.1,0.1,0.1]);
+    const av = bChild.angvel();
+    const wAlong = vdot(av, err.axis);
+    const ang = Math.max(0, err.angle - 0.06); // deadzone taper
+    const mag = I * (kp*ang - kd*wAlong) * strength;
+    const tau = vscale(err.axis, mag);
+    // gravity compensation: tau = r x (m*g), r = joint anchor -> COM.
+    // Anchor is at the child's +Y end (+halfY along the bone); COM at center.
+    const halfY = (SEG_HALF[child]||[0,0.15,0])[1];
+    const r = vscale(curY, -halfY);
+    const m = bChild.mass ? bChild.mass() : 0.02;
+    const gc = vcross(r, {x:0, y:-m*G*CFG.gravComp, z:0});
+    const tauTotal = vadd(tau, gc);
+    try{ bChild.addTorque(tauTotal, true); }catch(e){ noteErr(e); }
+    try{ bParent.addTorque(vscale(tauTotal, -1), true); }catch(e){}
+  }
+  // head: keep the head upright-ish toward the ghost neck->head dir is already
+  // covered by the torso->head pair above (child=head). No extra work.
+}
+function rootMotionVelocity(f, ds, g, dt, now){
+  // Returns {vx, vy, vz, yaw} target velocity for the pelvis, or null.
+  // Priority: (1) 2K root curve for the current clip; (2) kinematic fallback
+  // (smoothed ghost-root velocity, teleport-guarded).
+  const curve = CFG.rootMotion ? rootCurveFor(f) : null;
+  if(curve){
+    // frame index from clip progress: use the fighter's clip clock if present
+    let frame = 0;
+    try{
+      if(f._clipFrame!=null) frame = f._clipFrame;
+      else if(f._clipT!=null) frame = f._clipT*(curve.fps||60);
+      else if(f._clipDriveAt!=null) frame = (now - f._clipDriveAt)*(curve.fps||60);
+    }catch(e){}
+    const s = rootCurveSample(curve, frame);
+    if(s){
+      // rotate the local (vx,vz) into world by the facing at clip start
+      const cs = ds.curveStart || {x:0, z:0, facing: f.facing||0};
+      const fx = -Math.cos(cs.facing), fz = Math.sin(cs.facing); // forward
+      const rx = -fz, rz = fx; // right (90 deg CCW from forward in xz)
+      // local frame: clip +x = right, +z = backward (data runs z 0 -> -2.2
+      // for a forward reversal); map local -z to forward.
+      const vx = rx*s.vx - fx*s.vz;
+      const vz = rz*s.vx - fz*s.vz;
+      return {vx:vx, vy:s.vy, vz:vz, yaw:s.yaw, hipsY:s.hipsY, fromCurve:true};
+    }
+  }
+  // kinematic fallback: smoothed ghost-root velocity (validated positions-only
+  // channel; teleport-guarded at 10 m/s like the movement brick).
+  const pel = g.pos.pelvis;
+  if(!pel) return null;
+  if(ds.prevRootPos && ds.prevRootT){
+    const dtc = Math.max(1e-3, now - ds.prevRootT);
+    const v = vscale(vsub(pel, ds.prevRootPos), 1/dtc);
+    if(vlen(v) < 10){
+      if(!ds.rootVel) ds.rootVel = v;
+      else { const a = 0.25; ds.rootVel = {x:lerp(ds.rootVel.x,v.x,a), y:lerp(ds.rootVel.y,v.y,a), z:lerp(ds.rootVel.z,v.z,a)}; }
+    }
+  }
+  ds.prevRootPos = pel; ds.prevRootT = now;
+  if(!ds.rootVel) return null;
+  return {vx:ds.rootVel.x, vy:ds.rootVel.y, vz:ds.rootVel.z, yaw: f.facing||0, hipsY: pel.y, fromCurve:false};
+}
+function driveRoot(f, ds, g, strength, bal, rmv, dt){
+  const by = f._ar.byName;
+  const pel = by.pelvis; if(!pel) return;
+  const tgt = g.pos.pelvis; if(!tgt) return;
+  const p = pel.translation(), v = pel.linvel();
+  const m = pel.mass ? pel.mass() : 0.04;
+  // position PD toward the ghost pelvis
+  const err = vsub(tgt, p);
+  const errLen = vlen(err);
+  if(errLen < 0.018) { /* inside deadzone: hold with gravity comp only */ }
+  const tv = rmv || {vx:0, vy:0, vz:0};
+  const verr = {x: v.x-tv.vx, y: v.y-tv.vy, z: v.z-tv.vz};
+  let F = { x: m*(CFG.kpRoot*err.x - CFG.kdRoot*verr.x),
+            y: m*(CFG.kpRoot*err.y - CFG.kdRoot*verr.y) + m*9.81,
+            z: m*(CFG.kpRoot*err.z - CFG.kdRoot*verr.z) };
+  // balance pelvis support: extra upward force when sagging
+  if(bal.pelvisSupport > 0) F.y += m*9.81*bal.pelvisSupport*0.8;
+  // scale by strength (a gassed fighter's root drive weakens; the body sags)
+  F = vscale(F, 0.3 + 0.7*strength);
+  const fLen = vlen(F);
+  if(fLen > CFG.maxRootForce) F = vscale(F, CFG.maxRootForce/fLen);
+  try{ pel.addForce(F, true); }catch(e){ noteErr(e); }
+  // yaw torque toward the ghost root yaw (from the facing)
+  try{
+    const yawT = f.facing!=null ? f.facing : 0;
+    // current pelvis yaw from its rotation
+    const q = pel.rotation();
+    const fwd = vnorm(qRot(q, {x:0,y:0,z:1})); // pelvis local +Z as facing proxy
+    const tgtFwd = {x:-Math.cos(yawT), y:0, z:Math.sin(yawT)};
+    const yawErr = Math.atan2(vcross(fwd,tgtFwd).y, clamp(vdot(fwd,tgtFwd),-1,1));
+    const I = inertiaOf(pel, SEG_HALF.pelvis);
+    const av = pel.angvel();
+    const ty = I*(CFG.kpPelvisYaw*yawErr - CFG.kdPelvisYaw*av.y)*strength;
+    pel.addTorque({x:0, y:ty, z:0}, true);
+  }catch(e){ noteErr(e); }
+  // tracking error stat (pelvis |body - ghost|)
+  ds.errSum += errLen; ds.errN++;
+  if(ds.errN >= 60){ ST.trackingErr = ds.errSum/ds.errN; ds.errSum = 0; ds.errN = 0; }
+}
+
+/* ---------------- stepAR replacement ----------------
+ * Replaces BPHYS.stepAR. Same call site (Fighter.update, RK_BODY && ready),
+ * same prologue (ready check, _arInit seed, buildAR + re-anchor), same
+ * render tail (carried over verbatim). The DRIVE is replaced:
+ *  - non-live (entrances/menu): the ORIGINAL stepAR (proven safe there).
+ *  - live: PD torque couples + knee motors + root force + balance.
+ * On the gate transition (non-live -> live) the drive state is reset.
+ */
+let _origStepAR = null, _origBuildAR = null;
+function renderTail(f){
+  // _arV sync + stretch clamp + self-collision pushout — VERBATIM port of
+  // the original stepAR tail (lines 14355-14430), with local readJoint/JOINTS/BONES.
+  const JOINTS = engineJOINTS(), BONES = engineBONES();
+  if(f._arV){ const _fy=((typeof RING!=='undefined'&&RING.floorY)||0)+(f.zoneY||0)+0.015, _MAXSTEP=0.26;
+    const _fast=(f.grappling||f.grabbedBy||f.state==='deliver'||f.state==='grabbed'||f.ragdoll||f.state==='getup');
+    for(const j of JOINTS){ const v=f._arV[j]; if(!v) continue; const p=readJointL(f._ar.byName,j); if(!p) continue;
+      let nx=p.x, ny=p.y, nz=p.z;
+      if(!_fast){ const dx=nx-v.pos.x, dy=ny-v.pos.y, dz=nz-v.pos.z, dd=Math.hypot(dx,dy,dz);
+        if(dd>_MAXSTEP && dd<1.0){ const sc=_MAXSTEP/dd; nx=v.pos.x+dx*sc; ny=v.pos.y+dy*sc; nz=v.pos.z+dz*sc; }
+        if(ny<_fy) ny=_fy; }
+      v.pos.x=nx; v.pos.y=ny; v.pos.z=nz; } }
+  if(f._arV && f.boneLen){ const _MX=(W.RK_STRETCH_MAX!=null?W.RK_STRETCH_MAX:1.12);
+    for(let _pass=0;_pass<2;_pass++){ for(let bi=0;bi<BONES.length;bi++){ const _a=BONES[bi][0],_c=BONES[bi][1],_rest=f.boneLen[bi]; const A=f._arV[_a],C=f._arV[_c]; if(!A||!C||!_rest) continue;
+      const ex=C.pos.x-A.pos.x,ey=C.pos.y-A.pos.y,ez=C.pos.z-A.pos.z,d=Math.hypot(ex,ey,ez)||1e-6;
+      if(d>_rest*_MX){ const s=(_rest*_MX)/d; C.pos.x=A.pos.x+ex*s; C.pos.y=A.pos.y+ey*s; C.pos.z=A.pos.z+ez*s; } } } }
+  if(f._arV && f._arV.pelvis && f._arV.head && !(f.grappling||f.grabbedBy||f.state==='deliver'||f.state==='grabbed'||f.ragdoll)){
+    const _R=0.15, _ax=f._arV.pelvis.pos, _bx=f._arV.head.pos;
+    const _abx=_bx.x-_ax.x, _aby=_bx.y-_ax.y, _abz=_bx.z-_ax.z, _abl2=(_abx*_abx+_aby*_aby+_abz*_abz)||1e-6;
+    for(const _lj of ['haL','haR','ftL','ftR']){ const _J=f._arV[_lj]; if(!_J) continue;
+      let _t=((_J.pos.x-_ax.x)*_abx+(_J.pos.y-_ax.y)*_aby+(_J.pos.z-_ax.z)*_abz)/_abl2; _t=_t<0?0:_t>1?1:_t;
+      const _cx=_ax.x+_abx*_t, _cy=_ax.y+_aby*_t, _cz=_ax.z+_abz*_t;
+      const _ox=_J.pos.x-_cx, _oy=_J.pos.y-_cy, _oz=_J.pos.z-_cz, _od=Math.hypot(_ox,_oy,_oz)||1e-6;
+      if(_od<_R){ const _ps=(_R-_od)/_od; _J.pos.x+=_ox*_ps; _J.pos.y+=_oy*_ps; _J.pos.z+=_oz*_ps; } } }
+}
+function stepARNew(f){
+  ST.frames++;
+  const live = isLive();
+  const ds = driveState(f);
+  if(live && !ds.lastLive){ resetDriveState(f); }
+  const ds2 = driveState(f); // resetDriveState replaces f._arDrive
+  ds2.lastLive = live;
+  if(!live){
+    ST.nonLiveFrames++;
+    if(_origStepAR){ try{ _origStepAR(f); }catch(e){ noteErr(e); } }
+    return;
+  }
+  ST.liveFrames++;
+  try{
+    if(!f._arV || !f._arSeed){ if(typeof f._arInit==='function') f._arInit(); }
+    const pel = f.animJoint('pelvis');
+    if(!f._ar){ if(_origBuildAR) _origBuildAR(f); }
+    else { const p=f._ar.byName.pelvis.translation(); if(Math.hypot(p.x-pel.x,p.y-pel.y,p.z-pel.z)>1.4){ if(_origBuildAR) _origBuildAR(f); } }
+    if(!f._ar) return;
+    if(!ds2.attached) attachMotors(f);
+    const now = (typeof performance!=='undefined' ? performance.now() : Date.now())/1000;
+    const dt = 1/60;
+    const g = readGhost(f);
+    const strength = strengthDial(f);
+    ds2.strength = strength;
+    const bal = balanceStep(f, ds2, g, dt, now);
+    // recovery-step IK: override the swing leg's bone targets + knee bend
+    if(bal.stepTarget && bal.swingLeg){
+      const side = bal.swingLeg;
+      const hip = g.pos[side==='L'?'hipL':'hipR'];
+      const kn = g.pos[side==='L'?'knL':'knR'];
+      const ft = g.pos[side==='L'?'ftL':'ftR'];
+      if(hip && kn && ft){
+        const L1 = Math.max(0.05, vdist(hip, kn)), L2 = Math.max(0.05, vdist(kn, ft));
+        const floorY = ((typeof RING!=='undefined'&&RING.floorY)||0)+(f.zoneY||0);
+        const F = {x:bal.stepTarget.x, y:floorY+0.05+EUPHORIA.Balance.StepHeight*0.5, z:bal.stepTarget.z};
+        const kneeHint = vnorm(vsub(kn, hip)); // ghost knee direction
+        const ik = ikLeg(hip, F, L1, L2, kneeHint);
+        bal.ikDir = bal.ikDir || {};
+        bal.ikDir[side==='L'?'uLegL':'uLegR'] = ik.thighDir;
+        bal.ikDir[side==='L'?'lLegL':'lLegR'] = ik.shinDir;
+        bal.ikBend = bal.ikBend || {};
+        const thighB = f._ar.byName[side==='L'?'uLegL':'uLegR'];
+        const H = thighB ? hingeWorldOf(thighB) : {x:0,y:0,z:1};
+        bal.ikBend[side==='L'?'uLegL|lLegL':'uLegR|lLegR'] = kneeBendMotor(ik.thighDir, ik.shinDir, H);
+      }
+    }
+    // fallen: motors go limp (Euphoria FallType RampDownStiffness)
+    const effStrength = bal.fallen ? CFG.strengthMin : strength;
+    driveJoints(f, ds2, g, effStrength, bal, dt);
+    const rmv = rootMotionVelocity(f, ds2, g, dt, now);
+    driveRoot(f, ds2, g, effStrength, bal, rmv, dt);
+    renderTail(f);
+  }catch(e){ noteErr(e); if(CFG.debug) warn('stepARNew error', e); }
+}
+stepARNew.__activeragdoll = 1; // marker: the movement brick's selfTest checks ownership
+
+/* ---------------- buildAR wrap ----------------
+ * Call the original buildAR, then attach motors. Also records the clip
+ * start frame for root-motion curve transforms.
+ */
+function buildARWrap(f){
+  let r;
+  if(_origBuildAR){ try{ r = _origBuildAR(f); }catch(e){ noteErr(e); } }
+  try{
+    if(f._ar) {
+      const ds = driveState(f);
+      ds.attached = false;
+      attachMotors(f);
+      // curve frame anchor: the fighter's root at build time
+      try{ const p = f.animJoint('pelvis'); ds.curveStart = {x:p.x, z:p.z, facing: f.facing||0}; }catch(e){}
+    }
+  }catch(e){ noteErr(e); }
+  return r;
+}
+
+/* ---------------- grapple docking ----------------
+ * Dock FIRST, physics second. Wraps Fighter.prototype.startGrab and
+ * startGroundLift: before the original runs (which calls linkGrab and
+ * ties the bodies wherever they happen to be), snap the receiver's root
+ * to the attacker's J_Opponent anchor — receiver at attacker pos +
+ * facing * dockDist, receiver facing = attacker facing + PI, receiver
+ * horizontal velocity zeroed, ragdoll dropped so it rebuilds at the
+ * docked pose, stale movement state reset. linkGrab then couples an
+ * already-aligned pair.
+ * NOTE: there is no J_Opponent/J_Dock concept in the engine yet — the
+ * anchor here is computed from the attacker's root + facing (the
+ * J_Opponent anchor the foundation doc specifies). The 2K-clip wiring
+ * lane may later supply a per-move dock offset; dockOffsetFor() is the
+ * seam (returns null = default anchor).
+ */
+function dockOffsetFor(a, d){
+  try{
+    if(W.BANNON_DOCK_OFFSETS && a.grapplePos && W.BANNON_DOCK_OFFSETS[a.grapplePos])
+      return W.BANNON_DOCK_OFFSETS[a.grapplePos];
+  }catch(e){}
+  return null;
+}
+function dockReceiver(a, d){
+  try{
+    if(!a || !d || !a.root || !d.root) return false;
+    const off = dockOffsetFor(a, d) || {dist: CFG.dockDist, angle: 0};
+    const fx = -Math.cos(a.facing||0), fz = Math.sin(a.facing||0);
+    const ax = a.root.position.x, az = a.root.position.z;
+    const dist = off.dist!=null ? off.dist : CFG.dockDist;
+    const tx = ax + fx*dist, tz = az + fz*dist;
+    // receiver faces the attacker
+    const nFacing = (a.facing||0) + Math.PI;
+    d.root.position.x = tx; d.root.position.z = tz;
+    d.root.rotation.y = nFacing;
+    d.facing = nFacing;
+    if(d._mvRootV) d._mvRootV = null;
+    if(d._mvSup) d._mvSup = null;
+    try{ if(d._footAnchorL) d._footAnchorL = null; if(d._footAnchorR) d._footAnchorR = null; }catch(e){}
+    // drop the receiver's ragdoll so it rebuilds at the docked pose
+    try{ if(W.BPHYS && W.BPHYS.dropAR) W.BPHYS.dropAR(d); }catch(e){}
+    try{ if(d._arDrive) d._arDrive.attached = false; }catch(e){}
+    ST.docks++;
+    return true;
+  }catch(e){ noteErr(e); ST.dockFails++; return false; }
+}
+let _origStartGrab = null, _origStartGroundLift = null;
+function wrapGrabs(){
+  try{
+    if(typeof Fighter==='undefined' || !Fighter.prototype) return false;
+    if(Fighter.prototype.startGrab && !_origStartGrab){
+      _origStartGrab = Fighter.prototype.startGrab;
+      Fighter.prototype.startGrab = function(d){
+        try{ dockReceiver(this, d); }catch(e){ noteErr(e); }
+        return _origStartGrab.call(this, d);
+      };
+    }
+    if(Fighter.prototype.startGroundLift && !_origStartGroundLift){
+      _origStartGroundLift = Fighter.prototype.startGroundLift;
+      Fighter.prototype.startGroundLift = function(d){
+        try{ dockReceiver(this, d); }catch(e){ noteErr(e); }
+        return _origStartGroundLift.call(this, d);
+      };
+    }
+    return true;
+  }catch(e){ noteErr(e); return false; }
+}
+
+/* ---------------- gravity + solver ---------------- */
+let _savedGravityY = -30, _gravitySet = false;
+function setEarthGravity(){
+  try{
+    const w = W.__bpw;
+    if(!w || !CFG.earthGravity) return false;
+    if(w.gravity){ _savedGravityY = w.gravity.y; w.gravity.y = -9.81; }
+    else if(w.setGravity){ w.setGravity({x:0,y:-9.81,z:0}); }
+    if(w.integrationParameters) w.integrationParameters.numSolverIterations = CFG.solverIterations;
+    _gravitySet = true;
+    return true;
+  }catch(e){ noteErr(e); return false; }
+}
+function restoreGravity(){
+  try{
+    const w = W.__bpw;
+    if(!w || !_gravitySet) return;
+    if(w.gravity) w.gravity.y = _savedGravityY;
+    _gravitySet = false;
+  }catch(e){}
+}
+
+/* ---------------- props / weapons API (the weapons lane's seam) ----------------
+ * Breakable props and weapons are plain Rapier rigid bodies in the shared
+ * world (window.__bpw). The weapons lane creates them; this API is the
+ * documented plug-in surface: world access, body registration (so the
+ * active ragdoll knows a body is a prop, not a fighter segment), and
+ * impulse helpers. The ragdoll bodies are density-1 cuboids; a prop that
+ * should shove a fighter needs a comparable mass or an explicit impulse.
+ */
+const PROPS = { bodies: [], byHandle: {} };
+function world(){ return W.__bpw || null; }
+function registerProp(body, opts){
+  opts = opts || {};
+  if(!body) return null;
+  try{
+    PROPS.bodies.push(body);
+    PROPS.byHandle[body.handle] = { body: body, name: opts.name||('prop'+PROPS.bodies.length), breakable: !!opts.breakable };
+    return PROPS.byHandle[body.handle];
+  }catch(e){ noteErr(e); return null; }
+}
+function applyPropImpulse(body, impulse, point){
+  // impulse {x,y,z} (N*s) at world point (optional). Use for weapon hits /
+  // prop throws so the force flows through the solver, not setLinvel.
+  try{
+    if(!body) return false;
+    if(point) body.applyImpulseAtPoint(impulse, point, true);
+    else body.applyImpulse(impulse, true);
+    return true;
+  }catch(e){ noteErr(e); return false; }
+}
+function propImpulseToFighter(f, impulse, segName){
+  // shove one fighter segment (e.g. a chair shot to the torso/head).
+  try{
+    if(!f || !f._ar || !f._ar.byName) return false;
+    const b = f._ar.byName[segName||'torso'];
+    if(!b) return false;
+    b.applyImpulse(impulse, true);
+    return true;
+  }catch(e){ noteErr(e); return false; }
+}
+
+/* ---------------- selfTest (node-safe) ---------------- */
+function selfTest(){
+  const R = [];
+  function chk(n, ok){ R.push([n, !!ok]); }
+  // math
+  const a = vnorm({x:3,y:0,z:0}); chk('vnorm', Math.abs(a.x-1)<1e-9 && a.y===0);
+  chk('vcross', vcross({x:1,y:0,z:0},{x:0,y:1,z:0}).z===1);
+  const q = qFromYto({x:0,y:-1,z:0}); chk('qFromYto 180', Math.abs(q.x-1)<1e-9 && q.w===0);
+  const r = qRot({x:0,y:0,z:0,w:1},{x:1,y:2,z:3}); chk('qRot identity', r.x===1&&r.y===2&&r.z===3);
+  const e = yError({x:0,y:1,z:0},{x:0,y:0,z:1}); chk('yError 90deg', Math.abs(e.angle-Math.PI/2)<1e-9);
+  // IK: straight leg (hip 0,0.9,0; foot 0,0.05,0; L1=0.45 L2=0.4) -> nearly
+  // straight (the 0.999 reach clamp leaves a small residual bend ~0.1 rad)
+  const ik = ikLeg({x:0,y:0.9,z:0},{x:0,y:0.05,z:0},0.45,0.4,{x:1,y:0,z:0});
+  chk('ikLeg straight bend~0', Math.abs(ik.bend)<0.15);
+  chk('ikLeg thigh down', ik.thighDir.y < -0.9);
+  // IK: foot forward+up (a reachable step target) -> knee bends clearly
+  const ik2 = ikLeg({x:0,y:0.9,z:0},{x:0.2,y:0.35,z:0},0.45,0.4,{x:1,y:0,z:0});
+  chk('ikLeg step bends', Math.abs(ik2.bend) > 0.3);
+  // knee bend sign: flexion (shin back, +x) about hinge -Z (thigh local +Z in
+  // world when the leg hangs down) is NEGATIVE in motor coords.
+  const bend = kneeBendMotor({x:0,y:-1,z:0}, {x:0.5,y:-0.866,z:0}, {x:0,y:0,z:-1});
+  chk('kneeBendMotor flexion negative', bend < -0.3 && bend > -0.7);
+  // root curve table
+  chk('M24 frames 111', M24_FRAMES.length===111);
+  chk('M24 start hipsY ~0.95', Math.abs(M24_FRAMES[0][3]-0.946)<0.01);
+  chk('M24 contact f69 hipsY ~0.03', Math.abs(M24_FRAMES[69][3]-0.033)<0.01);
+  chk('M24 net yaw ~1.571', Math.abs(M24_FRAMES[110][2]-1.571)<0.01);
+  const s = rootCurveSample(ROOT_CURVES['motion24'], 20);
+  chk('rootCurveSample burst speed', s && Math.hypot(s.vx,s.vz) > 1);
+  // strength dial (pure: fake fighter, no LIFTPHYS)
+  const fake = {stamina: 100, state: 'idle'};
+  chk('strengthDial fresh ~1', Math.abs(strengthDial(fake)-1)<1e-9);
+  const gassed = {stamina: 10, state: 'idle'};
+  chk('strengthDial gassed <0.6', strengthDial(gassed) < 0.6);
+  const ko = {stamina: 100, state: 'ko'};
+  chk('strengthDial KO 0.05', Math.abs(strengthDial(ko)-0.05)<1e-9);
+  // Euphoria data present
+  chk('EUPHORIA Balance defaults', EUPHORIA.Balance.StepPredictionTimeForward===0.127 && EUPHORIA.Balance.MaxStepLength===2.0);
+  chk('SIMBICON preset', SIMBICON.cdo===-2.2 && SIMBICON.swke===1.1);
+  chk('SEG 11 bodies', SEG_L.length===11);
+  chk('JOINT_PAIRS 10', JOINT_PAIRS.length===10);
+  chk('JOINTS fallback 28', JOINTS_FALLBACK.length===28);
+  chk('BONES fallback 33', BONES_FALLBACK.length===33);
+  // browser-only checks (only when the engine is actually present — skipped
+  // in node even with a window shim, where BPHYS does not exist)
+  if(typeof window!=='undefined' && W.BPHYS){
+    chk('BPHYS present', !!(W.BPHYS));
+    chk('stepAR replaced', !!(W.BPHYS && W.BPHYS.stepAR===stepARNew));
+    chk('buildAR wrapped', !!(W.BPHYS && W.BPHYS.buildAR===buildARWrap));
+    chk('gravity -9.81', !!(W.__bpw && W.__bpw.gravity && Math.abs(W.__bpw.gravity.y+9.81)<0.01));
+    chk('startGrab wrapped', !!(typeof Fighter!=='undefined' && Fighter.prototype.startGrab && _origStartGrab));
+  }
+  const pass = R.filter(function(x){return x[1];}).length;
+  return { pass: pass, fail: R.length-pass, total: R.length, results: R, version: VERSION };
+}
+
+/* ---------------- install ---------------- */
+let _installed = false, _watchdog = null;
+function installAll(){
+  if(_installed) return true;
+  if(W.BANNON_ACTIVERAGDOLL_OFF || W.BANNON_AR_OFF){ log('kill switch set, not installing'); return false; }
+  try{
+    if(!W.BPHYS || typeof W.BPHYS.stepAR!=='function') return false; // too early; watchdog retries
+    if(!_origStepAR) _origStepAR = W.BPHYS.stepAR;
+    if(!_origBuildAR && typeof W.BPHYS.buildAR==='function') _origBuildAR = W.BPHYS.buildAR;
+    W.BPHYS.stepAR = stepARNew;
+    if(_origBuildAR) W.BPHYS.buildAR = buildARWrap;
+    wrapGrabs();
+    // gravity: the world may not exist yet (built lazily) — retry in watchdog
+    setEarthGravity();
+    _installed = true; ST.installed = true;
+    log('installed v'+VERSION+' (stepAR replaced, buildAR wrapped, grabs wrapped)');
+    return true;
+  }catch(e){ noteErr(e); warn('install failed', e); return false; }
+}
+function disable(){
+  try{
+    if(_origStepAR && W.BPHYS) W.BPHYS.stepAR = _origStepAR;
+    if(_origBuildAR && W.BPHYS) W.BPHYS.buildAR = _origBuildAR;
+    if(_origStartGrab && typeof Fighter!=='undefined') Fighter.prototype.startGrab = _origStartGrab;
+    if(_origStartGroundLift && typeof Fighter!=='undefined') Fighter.prototype.startGroundLift = _origStartGroundLift;
+    // park knee motors (stiffness 0) so no stale motor target fights the old servo
+    try{
+      const w = W.__bpw;
+      if(w && w.impulseJoints) w.impulseJoints.forEach(function(j){
+        try{ if(j && j.isValid && j.isValid() && j.type && j.type()==='revolute' && j.configureMotorPosition) j.configureMotorPosition(0,0,0); }catch(e){}
+      });
+    }catch(e){}
+    restoreGravity();
+    _installed = false; ST.installed = false;
+    log('disabled — original physics restored');
+  }catch(e){ noteErr(e); }
+  return true;
+}
+function enable(){
+  try{ W.BANNON_ACTIVERAGDOLL_OFF = false; W.BANNON_AR_OFF = false; }catch(e){}
+  _installed = false;
+  return installAll();
+}
+// watchdog: re-install if a later brick overwrote the wraps; retry gravity
+// once the world exists.
+function startWatchdog(){
+  if(_watchdog || typeof setInterval==='undefined') return;
+  _watchdog = setInterval(function(){
+    try{
+      if(W.BANNON_ACTIVERAGDOLL_OFF || W.BANNON_AR_OFF){ if(_installed) disable(); return; }
+      if(!_installed){ installAll(); return; }
+      if(W.BPHYS && W.BPHYS.stepAR!==stepARNew){ W.BPHYS.stepAR = stepARNew; log('watchdog re-wrapped stepAR'); }
+      if(_origBuildAR && W.BPHYS && W.BPHYS.buildAR!==buildARWrap){ W.BPHYS.buildAR = buildARWrap; log('watchdog re-wrapped buildAR'); }
+      if(!_gravitySet) setEarthGravity();
+      if(typeof Fighter!=='undefined' && _origStartGrab && Fighter.prototype.startGrab && Fighter.prototype.startGrab.toString().indexOf('dockReceiver')<0){
+        // startGrab was replaced by something else — re-wrap around the current one
+        const cur = Fighter.prototype.startGrab;
+        Fighter.prototype.startGrab = function(d){ try{ dockReceiver(this, d); }catch(e){} return cur.call(this, d); };
+        log('watchdog re-wrapped startGrab');
+      }
+    }catch(e){ noteErr(e); }
+  }, 4000);
+}
+
+const API = {
+  version: VERSION, cfg: CFG, stats: ST,
+  selfTest: selfTest, install: installAll, enable: enable, disable: disable,
+  isLive: isLive, strengthDial: strengthDial, balanceStep: balanceStep,
+  readGhost: readGhost, ikLeg: ikLeg, kneeBendMotor: kneeBendMotor,
+  rootCurveFor: rootCurveFor, rootCurveSample: rootCurveSample,
+  dockReceiver: dockReceiver, attachMotors: attachMotors,
+  // props / weapons seam
+  world: world, registerProp: registerProp,
+  applyPropImpulse: applyPropImpulse, propImpulseToFighter: propImpulseToFighter,
+  props: PROPS,
+  // data (for tuning / verification)
+  EUPHORIA: EUPHORIA, SIMBICON: SIMBICON, ROOT_CURVES: ROOT_CURVES,
+  statsSummary: function(){
+    return { version: VERSION, installed: ST.installed, frames: ST.frames,
+      liveFrames: ST.liveFrames, nonLiveFrames: ST.nonLiveFrames,
+      motorsAttached: ST.motorsAttached, kneesMotored: ST.kneesMotored,
+      steps: ST.steps, falls: ST.falls, recoveries: ST.recoveries,
+      docks: ST.docks, dockFails: ST.dockFails, errors: ST.errors,
+      balanceAmount: ST.balanceAmount, comToSupport: ST.comToSupport,
+      trackingErr: ST.trackingErr };
+  }
+};
+// boot: install now if BPHYS is already there, else watchdog retries.
+try{ installAll(); }catch(e){ noteErr(e); }
+try{ startWatchdog(); }catch(e){}
+return API;
+})();
+/* ===== BANNON_WEAPONS_2K — WWE 2K26 weapons + real break states ===== */
+/* Mars's order (2026-11-21): pull 2K26's weapon models + REAL break logic
+   from the game files and wire breakable weapons into the game.
+   - 59 weapons from WWE 2K26 v1.06 (bakedfile01 + bakedfile03 Props/),
+     identified by direct catalog join (prop id -> Props/<id>_<name>).
+     All 21 Island weapon props identified 21/21 (4 in bf01, 17 in bf03).
+   - Registers into the LIVE BANNON_WEAPONS.db (same schema + _2k/_cls) so
+     the existing pickup (G) / swing / throw (T) / TLC plumbing works with
+     2K26 models. Does NOT replace BANNON_WEAPONS. Does NOT refactor the
+     engine. Follows the MDickie weaponize pattern (BANNON_v150.src.html
+     ~line 45299).
+   - Ladders/tables also register in BANNON_PROPS so climb / reach /
+     objective (ladder-match win) work with 2K26 models.
+   - BREAK STATE MACHINE (the live system only has intact -> invisible):
+     intact -> dented/damaged -> broken -> shattered, per-weapon, driven by
+     the 2K26 havok break variants (_b broken, _bb badly broken, _d damaged,
+     _o original) that ship in the game files. Chairs bend, then break;
+     tables break on slam-through (350N law); ladders break by force.
+   - WHAT IS REAL vs PLACEHOLDER (see assets/data/weapons-2k26.json):
+     REAL: prop ids, names, file lists, havok break-variant EXISTENCE,
+       Island skin mappings, SDB weapon names.
+     PLACEHOLDER (labeled, replaceable): integrity numbers + break
+       thresholds + damage values. The real numbers live in each prop's
+       PropConfig.jsfb + MoveData/Havok/PropsData_BreakSettings.jsfb, which
+       decode once the VM extraction lands. The state MACHINE is final; the
+       THRESHOLDS are data and swap in without touching this code.
+   - The .mcd files carry ONE mesh per prop (the _b/_bb/_d .hkt files are
+     Havok physics shapes, not meshes), so dented/damaged visuals are a
+     runtime bend (group tilt + squash) — an approximation, documented. */
+window.BANNON_WEAPONS_2K = (function(){
+  'use strict';
+
+  // ---- WEAPONS (generated from assets/data/weapons-2k26.json — do not hand-edit;
+  // re-run scratch/build_weapons_json.py + scratch/gen_brick_table.py). ----
+  // Compact runtime fields only. Full provenance (files, havok variants,
+  // per-field sources) lives in the JSON. integrity/break thresholds are
+  // PLACEHOLDER until the PropConfig.jsfb / PropsData_BreakSettings.jsfb
+  // decode lands — see WEAPONS_2K_DURABILITY in REPORT.md.
+  var WEAPONS = {
+    K2K_RING_BELL: { propId:3, label:"RING BELL", glb:"assets/models/2k26/weapons/0003-ringbell.glb", cls:"blunt", mass:1.5, reach:0.6, integrity:22, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["broken",0.0]] },
+    K2K_STEEL_CHAIR: { propId:4, label:"STEEL CHAIR", glb:"assets/models/2k26/weapons/0004-dent-able-chair-black.glb", cls:"furniture", mass:3.5, reach:0.75, integrity:30, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["dented",0.66],["broken",0.33],["shattered",0.0]] },
+    K2K_TABLE: { propId:5, label:"TABLE", glb:"assets/models/2k26/weapons/0005-table.glb", cls:"furniture", mass:0, reach:0, integrity:null, bleed:false, prop:"table", skinOf:null, states:[["intact",null],["broken",350,"N"]] },
+    K2K_ANNOUNCE_TABLE: { propId:6, label:"ANNOUNCE TABLE", glb:"assets/models/2k26/weapons/0006-announcer-table.glb", cls:"furniture", mass:0, reach:0, integrity:null, bleed:false, prop:"table", skinOf:null, states:[["intact",null],["broken",350,"N"]] },
+    K2K_LADDER: { propId:11, label:"LADDER", glb:"assets/models/2k26/weapons/0011-ladder.glb", cls:"furniture", mass:0, reach:0, integrity:null, bleed:false, prop:"ladder", skinOf:null, states:[["intact",null],["broken",500,"N"]] },
+    K2K_SHOPPING_CART: { propId:13, label:"SHOPPING CART", glb:"assets/models/2k26/weapons/0013-cart.glb", cls:"furniture", mass:12.0, reach:0, integrity:null, bleed:false, prop:"cart", skinOf:null, states:[["intact",null],["special",null]] },
+    K2K_BAT: { propId:21, label:"BAT", glb:"assets/models/2k26/weapons/0021-bat.glb", cls:"blunt", mass:1.0, reach:0.85, integrity:8, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["broken",0.0]] },
+    K2K_STEEL_STEPS: { propId:32, label:"STEEL STEPS", glb:"assets/models/2k26/weapons/0032-silver-stair.glb", cls:"furniture", mass:6.0, reach:1.05, integrity:397, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["broken",0.0]] },
+    K2K_BRASS_KNUCKLES: { propId:72, label:"BRASS KNUCKLES", glb:"assets/models/2k26/weapons/0072-knuckle-duster.glb", cls:"blunt", mass:0.3, reach:0.4, integrity:999, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["broken",0.0]] },
+    K2K_SHINAI: { propId:88, label:"SHINAI", glb:"assets/models/2k26/weapons/0088-shinai.glb", cls:"blunt", mass:0.5, reach:0.9, integrity:3, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["broken",0.0]] },
+    K2K_SLEDGEHAMMER: { propId:102, label:"SLEDGEHAMMER", glb:"assets/models/2k26/weapons/0102-sledgehammer.glb", cls:"blunt", mass:4.0, reach:0.9, integrity:999, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["broken",0.0]] },
+    K2K_2X4: { propId:151, label:"2X4", glb:"assets/models/2k26/weapons/0151-2x4.glb", cls:"blunt", mass:1.2, reach:0.9, integrity:6, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["broken",0.0]] },
+    K2K_LADDER_12FT: { propId:161, label:"LADDER 12FT", glb:"assets/models/2k26/weapons/0161-ladder-12ft.glb", cls:"furniture", mass:0, reach:0, integrity:null, bleed:false, prop:"ladder", skinOf:null, states:[["intact",null],["broken",500,"N"]] },
+    K2K_TRASH_CAN: { propId:167, label:"TRASH CAN", glb:"assets/models/2k26/weapons/0167-trash-can.glb", cls:"furniture", mass:2.0, reach:0.7, integrity:12, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["dented",0.66],["broken",0.33],["shattered",0.0]] },
+    K2K_BOSS_MAN_NIGHTSTICK: { propId:2671, label:"BOSS MAN NIGHTSTICK", glb:"assets/models/2k26/weapons/2671-big-bossman-knight-stick.glb", cls:"blunt", mass:0.8, reach:0.8, integrity:8, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["broken",0.0]] },
+    K2K_SINGAPORE_CANE: { propId:2741, label:"SINGAPORE CANE", glb:"assets/models/2k26/weapons/2741-s-cane.glb", cls:"blunt", mass:0.6, reach:0.95, integrity:4, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["broken",0.0]] },
+    K2K_GUITAR: { propId:2953, label:"GUITAR", glb:"assets/models/2k26/weapons/2953-honkyt-guitar.glb", cls:"shatter", mass:3.0, reach:0.9, integrity:25, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["damaged",0.5],["broken",0.0]] },
+    K2K_BASEBALL_BAT: { propId:4029, label:"BASEBALL BAT", glb:"assets/models/2k26/weapons/4029-baseball-bat.glb", cls:"blunt", mass:1.1, reach:0.85, integrity:9, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["broken",0.0]] },
+    K2K_NIGHTSTICK: { propId:4038, label:"NIGHTSTICK", glb:"assets/models/2k26/weapons/4038-nightstick.glb", cls:"blunt", mass:0.8, reach:0.8, integrity:8, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["broken",0.0]] },
+    K2K_KENDO_STICK: { propId:4112, label:"KENDO STICK", glb:"assets/models/2k26/weapons/4112-kendo-stick.glb", cls:"blunt", mass:0.5, reach:0.95, integrity:2, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["damaged",0.5],["broken",0.0]] },
+    K2K_SHOVEL: { propId:4113, label:"SHOVEL", glb:"assets/models/2k26/weapons/4113-shovel.glb", cls:"blunt", mass:2.2, reach:1.0, integrity:21, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["broken",0.0]] },
+    K2K_HOCKEY_STICK: { propId:4114, label:"HOCKEY STICK", glb:"assets/models/2k26/weapons/4114-hockey-stick.glb", cls:"blunt", mass:0.7, reach:1.1, integrity:3, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["damaged",0.5],["broken",0.0]] },
+    K2K_CRUTCH: { propId:4115, label:"CRUTCH", glb:"assets/models/2k26/weapons/4115-crutch.glb", cls:"blunt", mass:1.0, reach:1.0, integrity:6, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["damaged",0.5],["broken",0.0]] },
+    K2K_LIGHT_TUBE: { propId:4116, label:"LIGHT TUBE", glb:"assets/models/2k26/weapons/4116-light-tube.glb", cls:"shatter", mass:0.5, reach:0.9, integrity:25, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["damaged",0.5],["broken",0.0]] },
+    K2K_BARBED_WIRE_BAT: { propId:4118, label:"BARBED WIRE BAT", glb:"assets/models/2k26/weapons/4118-barbed-wire-bat.glb", cls:"edged", mass:1.4, reach:0.85, integrity:6, bleed:true, prop:null, skinOf:null, states:[["intact",1.0],["broken",0.0]] },
+    K2K_STOP_SIGN: { propId:4322, label:"STOP SIGN", glb:"assets/models/2k26/weapons/4322-stop-sign.glb", cls:"blunt", mass:1.5, reach:0.9, integrity:14, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["damaged",0.5],["broken",0.0]] },
+    K2K_STEEL_CHAIR_MOCAP: { propId:4323, label:"STEEL CHAIR (MOCAP)", glb:"assets/models/2k26/weapons/4323-steel-chair-mocap.glb", cls:"furniture", mass:3.5, reach:0.75, integrity:30, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["dented",0.5,1],["broken",0.0]] },
+    K2K_TRASH_CAN_LID: { propId:4326, label:"TRASH CAN LID", glb:"assets/models/2k26/weapons/4326-trash-lid.glb", cls:"blunt", mass:1.2, reach:0.7, integrity:12, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["broken",0.0]] },
+    K2K_ROYAL_RUMBLE_CHAIR: { propId:4328, label:"ROYAL RUMBLE CHAIR", glb:"assets/models/2k26/weapons/4328-royal-rumble-chair.glb", cls:"furniture", mass:3.5, reach:0.75, integrity:30, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["dented",0.5,1],["broken",0.0]] },
+    K2K_CINDERBLOCK: { propId:4330, label:"CINDERBLOCK", glb:"assets/models/2k26/weapons/4330-cinderblock.glb", cls:"furniture", mass:8.0, reach:0.6, integrity:15, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["dented",0.5,1],["broken",0.0]] },
+    K2K_STACKABLE_TABLE: { propId:4410, label:"STACKABLE TABLE", glb:"assets/models/2k26/weapons/4410-stackable-table.glb", cls:"furniture", mass:0, reach:0, integrity:null, bleed:false, prop:"table", skinOf:null, states:[["intact",null],["broken",350,"N"]] },
+    K2K_BREAKABLE_DOOR: { propId:4412, label:"BREAKABLE DOOR", glb:"assets/models/2k26/weapons/4412-large-door-breakable.glb", cls:"furniture", mass:0, reach:0, integrity:null, bleed:false, prop:"door", skinOf:null, states:[["intact",null],["special",null]] },
+    K2K_DYNAMIC_TABLE: { propId:4418, label:"DYNAMIC TABLE", glb:"assets/models/2k26/weapons/4418-dynamic-table.glb", cls:"furniture", mass:0, reach:0, integrity:null, bleed:false, prop:"table", skinOf:null, states:[["intact",null],["broken",350,"N"]] },
+    K2K_CHAINSAW: { propId:6072, label:"CHAINSAW", glb:"assets/models/2k26/weapons/6072-chainsaw.glb", cls:"edged", mass:4.5, reach:1.0, integrity:999, bleed:true, prop:null, skinOf:null, states:[["intact",1.0],["broken",0.0]] },
+    K2K_CANE: { propId:6083, label:"CANE", glb:"assets/models/2k26/weapons/6083-cane.glb", cls:"blunt", mass:0.6, reach:0.95, integrity:4, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["broken",0.0]] },
+    K2K_GUITAR_ELIAS: { propId:6333, label:"GUITAR (ELIAS)", glb:"assets/models/2k26/weapons/6333-elias-samson-guitar.glb", cls:"shatter", mass:3.0, reach:0.9, integrity:25, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["damaged",0.5],["broken",0.0]] },
+    K2K_THUMBTACK: { propId:9426, label:"THUMBTACK", glb:"assets/models/2k26/weapons/9426-thumbtack.glb", cls:"misc", mass:0, reach:0, integrity:null, bleed:false, prop:"hazard", skinOf:null, states:[["intact",null],["special",null]] },
+    K2K_THUMBTACKS_POUCH: { propId:9431, label:"THUMBTACKS POUCH", glb:"assets/models/2k26/weapons/9431-thumbtacks-pouch.glb", cls:"misc", mass:0.5, reach:0.5, integrity:null, bleed:false, prop:"deployable", skinOf:null, states:[["intact",null],["special",null]] },
+    K2K_TRIBAL_SKULL_STAFF: { propId:4001, label:"TRIBAL SKULL STAFF", glb:"assets/models/2k26/weapons/4001-tribal-skull-staff.glb", cls:"blunt", mass:1.5, reach:1.1, integrity:11, bleed:false, prop:null, skinOf:"staff", states:[["intact",1.0],["broken",0.0]] },
+    K2K_JACK_O_LANTERN_STAFF: { propId:4002, label:"JACK-O-LANTERN STAFF", glb:"assets/models/2k26/weapons/4002-jacko-lantern-staff.glb", cls:"blunt", mass:1.5, reach:1.1, integrity:11, bleed:false, prop:null, skinOf:"staff", states:[["intact",1.0],["broken",0.0]] },
+    K2K_CRASH_DUMMY_BAT: { propId:4007, label:"CRASH DUMMY BAT", glb:"assets/models/2k26/weapons/4007-crash-dummy-bat.glb", cls:"blunt", mass:1.0, reach:0.85, integrity:8, bleed:false, prop:null, skinOf:"bat", states:[["intact",1.0],["broken",0.0]] },
+    K2K_AGGRO_BAT: { propId:4022, label:"AGGRO BAT", glb:"assets/models/2k26/weapons/4022-aggro-bat.glb", cls:"blunt", mass:1.0, reach:0.85, integrity:8, bleed:false, prop:null, skinOf:"bat", states:[["intact",1.0],["broken",0.0]] },
+    K2K_SHOCK_BAT: { propId:4033, label:"SHOCK BAT", glb:"assets/models/2k26/weapons/4033-shock-bat.glb", cls:"blunt", mass:1.0, reach:0.85, integrity:8, bleed:false, prop:null, skinOf:"bat", states:[["intact",1.0],["broken",0.0]] },
+    K2K_FISH_POLE_STICK: { propId:4108, label:"FISH POLE STICK", glb:"assets/models/2k26/weapons/4108-fish-pole-stick.glb", cls:"blunt", mass:0.5, reach:1.0, integrity:2, bleed:false, prop:null, skinOf:"stick", states:[["intact",1.0],["broken",0.0]] },
+    K2K_LIGHT_STICK: { propId:4109, label:"LIGHT STICK", glb:"assets/models/2k26/weapons/4109-light-stick.glb", cls:"blunt", mass:0.5, reach:1.0, integrity:2, bleed:false, prop:null, skinOf:"stick", states:[["intact",1.0],["broken",0.0]] },
+    K2K_BATTERY_STICK: { propId:4111, label:"BATTERY STICK", glb:"assets/models/2k26/weapons/4111-battery-stick.glb", cls:"blunt", mass:0.6, reach:1.0, integrity:3, bleed:false, prop:null, skinOf:"stick", states:[["intact",1.0],["broken",0.0]] },
+    K2K_JACKHAMMER: { propId:4210, label:"JACKHAMMER", glb:"assets/models/2k26/weapons/4210-jackhammer.glb", cls:"blunt", mass:4.0, reach:0.9, integrity:999, bleed:false, prop:null, skinOf:"sledgehammer", states:[["intact",1.0],["broken",0.0]] },
+    K2K_TRIBAL_HAMMER: { propId:4213, label:"TRIBAL HAMMER", glb:"assets/models/2k26/weapons/4213-tribal-hammer.glb", cls:"blunt", mass:3.0, reach:0.9, integrity:43, bleed:false, prop:null, skinOf:"hammer", states:[["intact",1.0],["broken",0.0]] },
+    K2K_DEBRIS_HAMMER: { propId:4217, label:"DEBRIS HAMMER", glb:"assets/models/2k26/weapons/4217-debris-hammer.glb", cls:"blunt", mass:3.0, reach:0.9, integrity:43, bleed:false, prop:null, skinOf:"hammer", states:[["intact",1.0],["broken",0.0]] },
+    K2K_ENGINE_HAMMER: { propId:4219, label:"ENGINE HAMMER", glb:"assets/models/2k26/weapons/4219-engine-hammer.glb", cls:"blunt", mass:3.5, reach:0.9, integrity:50, bleed:false, prop:null, skinOf:"hammer", states:[["intact",1.0],["broken",0.0]] },
+    K2K_BOOM_BOX_HAMMER: { propId:4220, label:"BOOM BOX HAMMER", glb:"assets/models/2k26/weapons/4220-boom-box-hammer.glb", cls:"blunt", mass:3.0, reach:0.9, integrity:43, bleed:false, prop:null, skinOf:"hammer", states:[["intact",1.0],["broken",0.0]] },
+    K2K_MOTORCYCLE_CHAIR: { propId:4313, label:"MOTORCYCLE CHAIR", glb:"assets/models/2k26/weapons/4313-motorcycle-chair.glb", cls:"furniture", mass:3.5, reach:0.75, integrity:30, bleed:false, prop:null, skinOf:"chair", states:[["intact",1.0],["dented",0.5,1],["broken",0.0]] },
+    K2K_CASSETTE_TAPE: { propId:4314, label:"CASSETTE TAPE", glb:"assets/models/2k26/weapons/4314-cassette-tape.glb", cls:"misc", mass:0.3, reach:0.4, integrity:1, bleed:false, prop:null, skinOf:"novelty", states:[["intact",1.0],["dented",0.5,1],["broken",0.0]] },
+    K2K_CYBER_CALCULATOR: { propId:9149, label:"CYBER CALCULATOR", glb:"assets/models/2k26/weapons/9149-cyber-calculator.glb", cls:"misc", mass:0.4, reach:0.4, integrity:1, bleed:false, prop:null, skinOf:"novelty", states:[["intact",1.0],["dented",0.5,1],["broken",0.0]] },
+    K2K_GAME_BOX: { propId:9150, label:"GAME BOX", glb:"assets/models/2k26/weapons/9150-game-box.glb", cls:"misc", mass:0.8, reach:0.5, integrity:4, bleed:false, prop:null, skinOf:"novelty", states:[["intact",1.0],["dented",0.5,1],["broken",0.0]] },
+    K2K_SLEDGEHAMMER_HHH: { propId:2989, label:"SLEDGEHAMMER (HHH)", glb:"assets/models/2k26/weapons/2989-hhh-sledgehammer.glb", cls:"blunt", mass:4.0, reach:0.9, integrity:999, bleed:false, prop:null, skinOf:"sledgehammer", states:[["intact",1.0],["broken",0.0]] },
+    K2K_CARNIVAL_HAMMER: { propId:4127, label:"CARNIVAL HAMMER", glb:"assets/models/2k26/weapons/4127-carnival-hammer.glb", cls:"blunt", mass:2.5, reach:0.9, integrity:30, bleed:false, prop:null, skinOf:"hammer", states:[["intact",1.0],["broken",0.0]] },
+    K2K_LADDER_ORANGE: { propId:9326, label:"LADDER (ORANGE)", glb:"assets/models/2k26/weapons/9326-ladder-orange.glb", cls:"furniture", mass:0, reach:0, integrity:null, bleed:false, prop:"ladder", skinOf:null, states:[["intact",null],["broken",500,"N"]] },
+    K2K_STEAM_PUNK_PIPE: { propId:9016, label:"STEAM PUNK PIPE", glb:"assets/models/2k26/weapons/9016-steam-punk-pipe.glb", cls:"blunt", mass:1.8, reach:0.9, integrity:17, bleed:false, prop:null, skinOf:"pipe", states:[["intact",1.0],["broken",0.0]] },
+  };
+
+  // ---- INTERIM models (real 2K26 geometry, used ONLY when the true
+  // weapon GLB is not in the repo yet — i.e. while VM extraction is
+  // pending. The real GLB is always tried first. When extraction lands
+  // and the real GLBs ship, these are never loaded. Never procedural:
+  // the interim chair is the real 2K26 Arena_Chair mesh with a flat
+  // steel material (its texture files were never pulled by the models
+  // lane). See assets/data/weapons-2k26.json interimGlb + REPORT.md. ----
+  var INTERIM = {
+    K2K_STEEL_CHAIR: 'assets/models/2k26/weapons/arena-chair-interim.glb'
+  };
+
+  // ---- default ringside spawns (offset from the live BANNON_WEAPONS spots
+  // so 2K26 models never stack on top of the owner's weapons) ----
+  var SPAWNS = [
+    ['K2K_STEEL_CHAIR', 3.8, 3.2], ['K2K_BASEBALL_BAT', -3.8, 3.2],
+    ['K2K_KENDO_STICK', -3.8, -3.2], ['K2K_SLEDGEHAMMER', 3.8, -3.2],
+    ['K2K_TABLE', 0, 4.6], ['K2K_LADDER', -6.0, 0.5],
+    ['K2K_TRASH_CAN', 5.8, -4.6], ['K2K_STOP_SIGN', -5.8, 4.6],
+    ['K2K_LIGHT_TUBE', 2.0, -4.8], ['K2K_CINDERBLOCK', -2.0, 4.8],
+    ['K2K_THUMBTACKS_POUCH', 0, -5.2], ['K2K_GUITAR', 6.2, 1.5]
+  ];
+
+  var W = { registered: false, spawned: false, items: [], zones: [],
+            breakListeners: [], nextId: 1, tickHandle: null };
+
+  function WP(){ try{ return window.BANNON_WEAPONS || null; }catch(e){ return null; } }
+  function PR(){ try{ return window.BANNON_PROPS || null; }catch(e){ return null; } }
+  function has3D(){ try{ return typeof THREE !== 'undefined' && THREE.GLTFLoader && typeof scene !== 'undefined' && !!scene; }catch(e){ return false; } }
+  // NOTE: this helper must NOT be named `fighters` — a function named
+  // fighters would shadow the engine's global `fighters` array inside
+  // itself and return the function instead of the array.
+  function getFighters(){
+    try{ if (typeof window !== 'undefined' && window.fighters) return window.fighters; }catch(e){}
+    try{ return (typeof fighters !== 'undefined') ? fighters : []; }catch(e){ return []; }
+  }
+
+  // Resolve a key, a label ('STEEL CHAIR'), or a 2K26 prop id (4) to a WEAPONS key.
+  function resolveKey(type){
+    if (type == null) return null;
+    if (WEAPONS[type]) return type;
+    if (typeof type === 'number'){
+      for (var k in WEAPONS) if (WEAPONS[k].propId === type) return k;
+      return null;
+    }
+    var t = String(type).toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '');
+    if (WEAPONS['K2K_' + t]) return 'K2K_' + t;
+    for (var k2 in WEAPONS) if (WEAPONS[k2].label === String(type).toUpperCase()) return k2;
+    return null;
+  }
+
+  // ---- 1. REGISTER into the live weapon system ----
+  function registerAll(){
+    var wp = WP(); if (!wp || !wp.db || W.registered) return 0;
+    var n = 0;
+    for (var k in WEAPONS){
+      if (wp.db[k]) continue;
+      var w = WEAPONS[k];
+      var spec = { url: w.glb, label: w.label, mass: w.mass, reach: w.reach,
+                   integrity: (w.integrity == null ? 100 : w.integrity),
+                   bleed: !!w.bleed, _2k: true, _cls: w.cls,
+                   _2kKey: k, _2kPropId: w.propId };
+      if (w.prop === 'table' || w.prop === 'ladder') spec.prop = w.prop;
+      wp.db[k] = spec; n++;
+    }
+    W.registered = true;
+    try{ console.log('%c[BANNON_WEAPONS_2K] ' + n + ' 2K26 weapons registered into BANNON_WEAPONS.db', 'color:#7CFC00'); }catch(e){}
+    return n;
+  }
+
+  // ---- 2. SPAWN ----
+  function makeItem(key, x, z){
+    var w = WEAPONS[key];
+    var wp = WP();
+    var spec = (wp && wp.db && wp.db[key]) || null;
+    var it = { id: W.nextId++, key: key, _2k: true, _2kKey: key, _2kData: w,
+               spec: spec, g: null, holder: null,
+               integrity: (w.integrity == null ? 100 : w.integrity),
+               maxIntegrity: (w.integrity == null ? 100 : w.integrity),
+               broken: false, breakState: 'intact', home: [x, z],
+               _2kProp: null, loaded: false, _nogl: false };
+    W.items.push(it);
+    return it;
+  }
+
+  function spawnWeapon(type, x, z, opts){
+    var key = resolveKey(type);
+    if (!key) return null;
+    var w = WEAPONS[key];
+    x = (x == null ? 0 : x); z = (z == null ? 0 : z);
+    opts = opts || {};
+    var it = makeItem(key, x, z);
+    // No 3D yet (harness / headless): a data-only item. The state machine
+    // still runs on it; the mesh loads when spawnWeapon is called in-game.
+    if (!has3D()){ it._nogl = true; return it; }
+    var wp = WP();
+    var put = function(gltf){
+      try{
+        var obj = gltf.scene;
+        obj.traverse(function(o){ if (o.isMesh) o.castShadow = true; });
+        var box = new THREE.Box3().setFromObject(obj), size = new THREE.Vector3();
+        box.getSize(size);
+        var span = Math.max(size.x, size.y, size.z) || 1;
+        // Same scale law as the live loadItem: tables 1.8, ladders 1.9,
+        // hand weapons reach+0.35. (Carts/doors use their real span.)
+        var target = w.prop === 'table' ? 1.8 : w.prop === 'ladder' ? 1.9 :
+                     w.prop ? Math.max(size.x, size.y, size.z) : (w.reach + 0.35);
+        var s = target / span; obj.scale.setScalar(s);
+        box.setFromObject(obj);
+        var ctr = new THREE.Vector3(); box.getCenter(ctr);
+        var g = new THREE.Group(); g.add(obj);
+        obj.position.set(-ctr.x, -box.min.y, -ctr.z);
+        g.position.set(x, -0.83, z);
+        scene.add(g);
+        it.g = g; it.loaded = true;
+        if (w.prop === 'table' || w.prop === 'ladder'){
+          box.setFromObject(g);
+          it.topY = box.max.y;
+          it.half = { x: (box.max.x - box.min.x) / 2, z: (box.max.z - box.min.z) / 2 };
+        }
+        if (wp && wp.items) wp.items.push(it);
+        // Ladders/tables/chairs join the prop-interaction framework so
+        // climb / reach / vault / dive-off resolve against the 2K26 model.
+        var pr = PR();
+        if (pr && (w.prop === 'ladder' || w.prop === 'table')){
+          try{ it._2kProp = pr.register(w.prop, x, z, { obj: g, state: w.prop === 'ladder' ? 'upright' : 'standing' }); }catch(e){}
+        }
+        if (opts.onLoad) try{ opts.onLoad(it); }catch(e){}
+      }catch(e){}
+    };
+    try{
+      var L = new THREE.GLTFLoader();
+      var tryCdn = function(){
+        var cdn = (typeof window !== 'undefined' && window.MODEL_CDN_BASE) ||
+                  'https://raw.githubusercontent.com/mhvnsnt/Bannon/main/';
+        try{ L.load(cdn + w.glb, put, undefined, function(){}); }catch(e){}
+      };
+      L.load(w.glb, put, undefined, function(){
+        // Real GLB missing (extraction pending): try the mapped interim
+        // real-geometry model, then the CDN copy of the real GLB.
+        var interim = INTERIM[key];
+        if (interim){
+          try{
+            L.load(interim, function(g){
+              try{ console.log('%c[BANNON_WEAPONS_2K] ' + w.label + ': real GLB not in repo yet — using interim ' + interim, 'color:#FFA500'); }catch(e){}
+              put(g);
+            }, undefined, tryCdn);
+            return;
+          }catch(e){}
+        }
+        tryCdn();
+      });
+    }catch(e){}
+    return it;
+  }
+
+  function spawnAll(){
+    if (W.spawned || !has3D()) return 0;
+    var wp = WP(); if (!wp || !wp.db) return 0;
+    W.spawned = true;
+    var n = 0;
+    SPAWNS.forEach(function(s){ if (spawnWeapon(s[0], s[1], s[2])) n++; });
+    return n;
+  }
+
+  // ---- 3. BREAK STATE MACHINE ----
+  // states: [[name, threshold], ...] ordered intact -> ... -> final.
+  // Integrity states: threshold = integrity fraction at/above which the
+  // state holds. Force states: [name, N, 'N'] (tables/ladders).
+  function stateOf(item){
+    var w = item._2kData || WEAPONS[item._2kKey];
+    if (!w) return item.breakState || 'intact';
+    if (item.broken){
+      var last = w.states[w.states.length - 1];
+      return last[0];
+    }
+    if (w.prop === 'table' || w.prop === 'ladder' || w.integrity == null)
+      return item.breakState || 'intact'; // force-driven; set by applyForce
+    var frac = item.maxIntegrity ? (item.integrity / item.maxIntegrity) : 0;
+    var cur = w.states[0][0];
+    for (var i = 0; i < w.states.length; i++){
+      var st = w.states[i];
+      if (st.length >= 3 && st[2] === 'N') continue;
+      if (st[1] == null) continue;
+      if (st[1] >= frac) cur = st[0];
+    }
+    return cur;
+  }
+
+  function fireBreak(item, from, to){
+    var ev = { id: item.id, key: item._2kKey, label: (item._2kData && item._2kData.label) || item.key,
+               from: from, to: to, at: (typeof performance !== 'undefined' ? performance.now() : Date.now()) };
+    W.breakListeners.forEach(function(fn){ try{ fn(ev); }catch(e){} });
+    try{ if (typeof announce === 'function') announce(ev.label + ' ' + to.toUpperCase(), ''); }catch(e){}
+  }
+
+  // Visual for a break state. The .mcd carries ONE mesh (the _b/_bb/_d .hkt
+  // files are physics shapes, not meshes), so dented/damaged is a runtime
+  // bend: group tilt + squash. Approximation, documented in the header.
+  function applyBreakVisual(item, state){
+    if (!item.g) return;
+    try{
+      var g = item.g;
+      if (state === 'dented' || state === 'damaged'){
+        g.rotation.z = 0.12; g.scale.y = 0.96;
+      } else if (state === 'broken'){
+        g.rotation.z = 0.30; g.scale.y = 0.90; g.position.y -= 0.05;
+      } else if (state === 'shattered'){
+        // The live system hides the mesh at integrity <= 0; if it hasn't
+        // run yet, hide here too. Debris = engine dust FX, not a model.
+        g.visible = false;
+        try{ if (typeof spawnMatDust === 'function') spawnMatDust(g.position.x, g.position.z, 3.5); }catch(e){}
+        try{ if (typeof spawnSpark === 'function') spawnSpark(g.position.x, g.position.y + 0.5, g.position.z); }catch(e){}
+      }
+    }catch(e){}
+  }
+
+  // Advance the state machine for one item; returns true on a transition.
+  // Only the FINAL state in a weapon's chain is terminal (broken=true,
+  // dropped from the holder). Intermediate states (a chair's 'dented' at
+  // 0.66, 'broken' at 0.33) are visual-only — the weapon stays usable
+  // until it reaches the final state. Visibility: the live system hides
+  // the mesh at integrity <= 0; this function never un-hides it.
+  function advance(item){
+    var to = stateOf(item);
+    var from = item.breakState || 'intact';
+    if (to === from) return false;
+    item.breakState = to;
+    var w = item._2kData;
+    var isFinal = !!(w && w.states && w.states[w.states.length - 1][0] === to);
+    applyBreakVisual(item, to);
+    if (isFinal){
+      item.broken = true;
+      if (item.holder && item.holder._weapon === item){
+        try{ item.holder._weapon = null; }catch(e){}
+        item.holder = null;
+      }
+      if (to === 'shattered' && item.g) try{ item.g.visible = false; }catch(e){}
+    }
+    fireBreak(item, from, to);
+    return true;
+  }
+
+  // Force a break (physics-lane API). opts.state picks the target state
+  // (default: the final state). opts.silent skips announce/callbacks.
+  function breakWeapon(id, opts){
+    opts = opts || {};
+    var it = null;
+    for (var i = 0; i < W.items.length; i++) if (W.items[i].id === id){ it = W.items[i]; break; }
+    if (!it || it.broken) return false;
+    var w = it._2kData;
+    var target = opts.state || (w && w.states[w.states.length - 1][0]) || 'broken';
+    it.integrity = 0;
+    it.broken = true;
+    var from = it.breakState || 'intact';
+    it.breakState = target;
+    if (it.holder && it.holder._weapon === it){ try{ it.holder._weapon = null; }catch(e){} it.holder = null; }
+    if (it._2kProp){ try{ PR().setState(it._2kProp, 'broken'); }catch(e){} }
+    applyBreakVisual(it, target);
+    if (it.g) try{ it.g.visible = false; }catch(e){}
+    if (!opts.silent) fireBreak(it, from, target);
+    return true;
+  }
+
+  // Force-based break for tables/ladders (physics-lane API). forceN is the
+  // impact force in newtons; the threshold comes from the weapon's data
+  // (placeholder 350N tables / 500N ladders until PropsData_BreakSettings
+  // decodes). Returns true if the impact broke the prop.
+  function applyForce(item, forceN){
+    if (!item || item.broken) return false;
+    var w = item._2kData || WEAPONS[item._2kKey];
+    if (!w) return false;
+    var thr = null;
+    for (var i = 0; i < w.states.length; i++)
+      if (w.states[i].length >= 3 && w.states[i][2] === 'N') thr = w.states[i][1];
+    if (thr == null) return false;
+    if (forceN <= thr) return false;
+    var from = item.breakState || 'intact';
+    item.broken = true; item.breakState = 'broken';
+    if (item.g) try{ item.g.rotation.z = 0.5; item.g.position.y -= 0.28; }catch(e){}
+    if (item._2kProp){ try{ PR().setState(item._2kProp, 'broken'); }catch(e){} }
+    try{ if (typeof spawnMatDust === 'function' && item.g) spawnMatDust(item.g.position.x, item.g.position.z, 3.5); }catch(e){}
+    fireBreak(item, from, 'broken');
+    return true;
+  }
+
+  // ---- 4. LADDER FORCE WATCH (mirrors the live tlc() table watch) ----
+  // A body falling onto a 2K26 ladder with enough force breaks it.
+  function ladderWatch(dt){
+    var fs = getFighters(); if (!fs.length) return;
+    for (var i = 0; i < W.items.length; i++){
+      var it = W.items[i];
+      if (!it._2k || !it._2kData || it._2kData.prop !== 'ladder' || it.broken || !it.g || !it.half) continue;
+      for (var j = 0; j < fs.length; j++){
+        var f = fs[j]; if (!f) continue;
+        var p; try{ p = f.worldJoint('pelvis'); }catch(e){ continue; }
+        var pv = f.__w2kLadPrev || p;
+        var vy = (p.y - pv.y) / Math.max(dt, 1e-3);
+        f.__w2kLadPrev = { x: p.x, y: p.y, z: p.z };
+        if (vy < -2.0 && Math.abs(p.x - it.g.position.x) < it.half.x &&
+            Math.abs(p.z - it.g.position.z) < it.half.z &&
+            p.y < it.topY + 0.35 && p.y > it.topY - 0.4){
+          var force = 100 * Math.min(3.8, -vy); // same law as the table watch
+          if (applyForce(it, force)){
+            try{ f.poise = Math.max(0, (f.poise || 100) - (-vy) * 8 * 2.2); f.hp = Math.max(0, f.hp - force * 0.9); }catch(e){}
+            try{ if (typeof announce === 'function') announce('THROUGH THE LADDER!', (f.opts && f.opts.name) || ''); }catch(e){}
+          }
+        }
+      }
+    }
+  }
+
+  // ---- 5. THUMBTACKS (2K26: pour the pouch, slams in the zone bleed) ----
+  function pourThumbtacks(x, z, opts){
+    opts = opts || {};
+    var zone = { id: W.nextId++, x: x, z: z, r: opts.r || 0.8, _tackZone: true };
+    W.zones.push(zone);
+    try{ if (typeof announce === 'function') announce('THUMBTACKS ON THE MAT!', ''); }catch(e){}
+    return zone;
+  }
+
+  function tackWatch(dt){
+    if (!W.zones.length) return;
+    var fs = getFighters();
+    for (var i = 0; i < fs.length; i++){
+      var f = fs[i]; if (!f) continue;
+      var p; try{ p = f.worldJoint('pelvis'); }catch(e){ continue; }
+      var pv = f.__w2kTackPrev || p;
+      var vy = (p.y - pv.y) / Math.max(dt, 1e-3);
+      f.__w2kTackPrev = { x: p.x, y: p.y, z: p.z };
+      if (vy > -1.5) continue; // must be FALLING into the tacks
+      if ((f.__w2kTackCd || 0) > 0){ f.__w2kTackCd -= dt; continue; }
+      for (var j = 0; j < W.zones.length; j++){
+        var zn = W.zones[j];
+        if (Math.hypot(p.x - zn.x, p.z - zn.z) > zn.r) continue;
+        f.__w2kTackCd = 1.5;
+        var done = false;
+        try{ if (typeof applyDamage === 'function'){
+          applyDamage(f, 18, null, { power: 55, height: 'MID', traj: 'STRAIGHT', limb: 'THUMBTACKS', name: 'THUMBTACKS' }, true);
+          done = true; } }catch(e){}
+        if (!done){ try{ f.hp = Math.max(0, (f.hp == null ? 100 : f.hp) - 18); }catch(e){} }
+        try{ if (window.__spawnBlood) window.__spawnBlood(p.x, p.y, p.z, 3, 0.9); }catch(e){}
+        try{ if (typeof announce === 'function') announce('INTO THE THUMBTACKS!', (f.opts && f.opts.name) || ''); }catch(e){}
+        break;
+      }
+    }
+  }
+
+  // ---- 6. STACKABLE TABLES (2K26: pile two, drive through both) ----
+  function stackTables(topId, bottomId){
+    var top = null, bottom = null;
+    for (var i = 0; i < W.items.length; i++){
+      if (W.items[i].id === topId) top = W.items[i];
+      if (W.items[i].id === bottomId) bottom = W.items[i];
+    }
+    if (!top || !bottom || !top.g || !bottom.g || top.broken || bottom.broken) return false;
+    if (top._2kData.prop !== 'table' || bottom._2kData.prop !== 'table') return false;
+    try{
+      top.g.position.x = bottom.g.position.x;
+      top.g.position.z = bottom.g.position.z;
+      top.g.position.y = (bottom.topY != null ? bottom.topY : 1.0) - 0.83;
+      top.topY = (top.topY || 1.0) + (bottom.topY || 1.0);
+      if (top._2kProp){ try{ PR().setState(top._2kProp, 'stacked'); }catch(e){} }
+      try{ if (typeof announce === 'function') announce('TABLES STACKED!', ''); }catch(e){}
+      return true;
+    }catch(e){ return false; }
+  }
+
+  // ---- 7. TICK ----
+  function tick(dt){
+    try{ registerAll(); }catch(e){}
+    try{ spawnAll(); }catch(e){}
+    dt = dt || 0.05;
+    try{
+      for (var i = 0; i < W.items.length; i++){
+        var it = W.items[i];
+        if (!it._2k || it.broken) continue;
+        // The live swing hook deducts integrity directly; the state machine
+        // reads it here. If the live system already flagged broken, the
+        // final transition fires once through advance().
+        if (it.integrity <= 0 && !it.broken){ it.broken = true; }
+        advance(it);
+      }
+    }catch(e){}
+    try{ ladderWatch(dt); }catch(e){}
+    try{ tackWatch(dt); }catch(e){}
+  }
+
+  function getWeapon(id){
+    for (var i = 0; i < W.items.length; i++) if (W.items[i].id === id) return W.items[i];
+    return null;
+  }
+  function listWeapons(){ return W.items.slice(); }
+  function onBreak(fn){ if (typeof fn === 'function') W.breakListeners.push(fn); }
+
+  // Pour key: P while holding the thumbtacks pouch. Additive; no engine
+  // key is remapped.
+  try{
+    if (typeof document !== 'undefined' && document.addEventListener){
+      document.addEventListener('keydown', function(e){
+        if (e.key !== 'p' && e.key !== 'P') return;
+        var t = e.target;
+        if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+        try{
+          var fs = getFighters();
+          var f = null;
+          for (var i = 0; i < fs.length; i++) if (fs[i] && fs[i].isPlayer){ f = fs[i]; break; }
+          f = f || fs[0];
+          if (!f || !f._weapon || f._weapon._2kKey !== 'K2K_THUMBTACKS_POUCH') return;
+          var p = f.worldJoint('pelvis');
+          pourThumbtacks(p.x, p.z);
+          // The pouch is spent: drop it (the live drop is engine-owned; we
+          // just release the hold and hide the pouch item).
+          var it = f._weapon; f._weapon = null; it.holder = null;
+          if (it.g) try{ it.g.visible = false; }catch(e){}
+          it.broken = true; it.breakState = 'spent';
+        }catch(e){}
+      });
+    }
+  }catch(e){}
+
+  // Per-frame tick, same 50ms cadence as BANNON_WEAPONS.
+  try{
+    if (typeof setInterval === 'function'){
+      var last = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+      W.tickHandle = setInterval(function(){
+        var n = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+        var dt = Math.min(0.08, (n - last) / 1000); last = n;
+        tick(dt);
+      }, 50);
+    }
+  }catch(e){}
+
+  try{ console.log('%c[BANNON_WEAPONS_2K] loaded — 59 2K26 weapons, break-state machine armed (integrity/thresholds: placeholder pending PropConfig decode)', 'color:#7CFC00'); }catch(e){}
+
+  return {
+    WEAPONS: WEAPONS,
+    SPAWNS: SPAWNS,
+    registerAll: registerAll,
+    spawnWeapon: spawnWeapon,
+    spawnAll: spawnAll,
+    breakWeapon: breakWeapon,
+    applyForce: applyForce,
+    getWeapon: getWeapon,
+    listWeapons: listWeapons,
+    pourThumbtacks: pourThumbtacks,
+    stackTables: stackTables,
+    onBreak: onBreak,
+    stateOf: stateOf,
+    resolveKey: resolveKey,
+    durabilityModel: {
+      formula: 'hits-to-break ~= integrity / (1.2 * massKg * classWear), swingVel ~3.0 (engine swing-wear math)',
+      classWear: { blunt: 1.0, edged: 0.6, shatter: 99.0, firearm: 2.2, sport: 0.4, furniture: 0.8, misc: 1.0 },
+      classPow: { blunt: 1.00, edged: 0.85, shatter: 1.45, firearm: 1.15, sport: 0.45, furniture: 1.20, misc: 1.00 },
+      tableBreakN: 350,
+      ladderBreakN: 500,
+      provenance: 'PLACEHOLDER — integrity numbers, break thresholds and damage values are stand-ins. The real numbers live in PropConfig.jsfb + MoveData/Havok/PropsData_BreakSettings.jsfb (decode pending VM extraction). Real: prop ids, names, file lists, havok break-variant existence, Island skin mappings.'
+    },
+    _state: W,
+    _tick: tick,
+    _stop: function(){ try{ if (W.tickHandle) clearInterval(W.tickHandle); }catch(e){} }
+  };
+})();
+/* ===== BANNON_LADDER_FINISHERS — WWE 2K25 ladder finishers, pulled back =====
+ *
+ * WHAT THIS IS. WWE 2K25 was the LAST WWE game with finishers off the ladder —
+ * "You can now perform Finishers and Signatures from the top of the Ladder
+ * like in the old games!" (The SmackDown Hotel, WWE 2K25 hub). WWE 2K26
+ * removed them: the full named 2K26 move catalogue (14,999 entries, from the
+ * real 2K26 v1.06 files) contains 26 ladder moves and ZERO ladder finishers,
+ * and the 358-slot 2K26 moveset model has no ladder-finisher slot. Full
+ * research + sources: docs/LADDER_FINISHERS.md.
+ *
+ * THE MECHANIC (2K25 rules, from GameRant's 2K25 ladder guide + SmackDown
+ * Hotel): climb the ladder (RB/R1), press RB/R1 again at the top to STAND
+ * ATOP it, then with a finisher stored press the finisher input (RT+A /
+ * R2+X). Two variants, both implemented here:
+ *
+ *   A. ON-LADDER FINISHER — the opponent climbs the opposite side; both are
+ *      at the top. Attacker hits their assigned ladder finisher (RKO,
+ *      Rock Bottom class — grapple-type snap, never a jump-required move)
+ *      and the opponent falls off the ladder.
+ *   B. DIVING FINISHER — attacker stands atop the ladder, opponent PRONE on
+ *      the mat below within dive range. Attacker performs their diving
+ *      finisher (Swanton / Frog Splash / Moonsault class) onto them.
+ *
+ * 2K25 also allowed SIGNATURES from the ladder top; those are wired the same
+ * way (MOD+jab, 50+ momentum, banks a finisher per the engine's signature
+ * rule) and marked as such below.
+ *
+ * REAL vs RECONSTRUCTED — read this before claiming anything. The 2K25
+ * ladder finisher is NOT a unique animation clip: it plays the wrestler's
+ * assigned finisher animation from the ladder-top position. No 2K25 clip
+ * bank is in hand (2K25 FitGirl v1.28 is staged, not downloaded — VM disk;
+ * AnimIT decodes 2K26/K26 clips only, no K25 decoder exists), so there is
+ * no 2K25 motion to decode. The delivery here is RECONSTRUCTED on Bannon's
+ * own real systems: variant A = finisher-grade damage + ragdoll knock-off
+ * the ladder (the grapple-hold system is deliberately bypassed — a hold
+ * cannot be established on ladder rungs, and the 2K ladder finisher is a
+ * snap, not a carry); variant B = the real startDive pipeline with the
+ * wrestler's diving finisher type + a finisher damage premium at impact.
+ * When the 2K25 files land, the motion layer can be swapped for a decoded
+ * clip without touching the gate (see docs/LADDER_FINISHERS.md §6).
+ *
+ * HOOKS (all additive, all guarded — nothing in the engine is edited):
+ *   - window.playerAttack: intercepted BEFORE the original. While the
+ *     fighter is on the ladder the original returns early anyway
+ *     (state==='climb' is its "busy" check), so without this hook the
+ *     finisher input on a ladder does literally nothing.
+ *   - Fighter.prototype.diveImpact: finisher top-up + presentation when
+ *     the dive is a ladder finisher (flag set at trigger).
+ *   - Fighter.prototype.diveCrash / exitAerial: clear the flag on a miss
+ *     or an aborted aerial so a later normal dive never inherits it.
+ *
+ * LADDER-PROP CONTRACT (what this brick expects — the weapons lane builds
+ * the climbable ladder): a BANNON_PROPS ladder prop with type 'ladder',
+ * state 'upright' (NOT 'leaned'), standHeight 2.4; the fighter carries
+ * _onProp (the prop) + _onTop (true once standing on top via standTop).
+ * The brick reads ONLY those fields; it never moves the ladder itself.
+ */
+window.BANNON_LADDER_FINISHERS = (function(){
+  if (window.__ladderFinishersInstalled) return window.BANNON_LADDER_FINISHERS;
+  window.__ladderFinishersInstalled = true;
+
+  // ---- tuning (2K25 behaviour, Bannon units) ----
+  var DIVE_RANGE = 2.5;    // max horizontal ladder-to-prone-opponent distance for variant B (metres)
+  var FIN_TOPUP = 0.5;     // variant B finisher premium: +50% of the dive's base damage at impact
+  var SIG_TOPUP = 0.25;    // variant B signature premium: +25%
+  var HEIGHT_MULT = 1.25;  // variant A premium: the victim falls 2.4 m off the ladder
+  var FIN_POW = 100;       // finisher power tier (matches the engine's finisher: power 100)
+  var SIG_POW = 85;        // signature power tier (matches the engine's signature: power 85)
+
+  // ---- assignment table ----
+  // 2K25's documented ladder-finisher examples (GameRant 2K23/2K25 guides):
+  // RKO — Randy Orton; Rock Bottom — The Rock. Mapped onto Bannon canon via
+  // the PR #252 canon→model alias (Drake Vane→Orton, Boulder→Rock).
+  // Everything else resolves from the fighter's own equipped finisher /
+  // CHAR_FINISHERS entry (see ladderFinisherName), so this table only pins
+  // the two sourced examples. assign() lets the moveset creator override.
+  var DEFAULTS = { DRAKE_VANE: 'RKO', BOULDER: 'ROCK BOTTOM' };
+  var assignments = {};
+
+  function assign(fighterKey, moveName){
+    if (!fighterKey) return false;
+    assignments[String(fighterKey).toUpperCase()] = String(moveName || '').toUpperCase();
+    return true;
+  }
+
+  // Same key derivation as the engine's finisher path (playerAttack).
+  function fighterKey(f){
+    try { return ((f.specName || (f.opts && f.opts.name) || '') + '')
+      .toUpperCase().replace(/[^A-Z0-9]+/g, '_'); }
+    catch (e) { return ''; }
+  }
+
+  function isDown(f){
+    if (!f) return true;
+    try { if (typeof f.isDown === 'function') return !!f.isDown(); } catch (e) {}
+    return !!(f.ragdoll || f.state === 'down' || f.state === 'pinnedDown');
+  }
+
+  function opponentOf(f){
+    try { if (typeof f.opponent === 'function') return f.opponent(); } catch (e) {}
+    try {
+      var fs = (typeof fighters !== 'undefined') ? fighters : window.fighters;
+      if (fs && fs.length >= 2) return (f === fs[0]) ? fs[1] : fs[0];
+    } catch (e) {}
+    return null;
+  }
+
+  function propsApi(){
+    try { return window.BANNON_PROPS || null; } catch (e) { return null; }
+  }
+
+  function powerModHeld(){
+    try {
+      var k = (typeof keys !== 'undefined') ? keys : {};
+      var hb = (typeof heldBtns !== 'undefined') ? heldBtns : (window.heldBtns || {});
+      return !!(k['shift'] || hb['block'] || hb['mod']);
+    } catch (e) { return false; }
+  }
+
+  // ---- the ladder-finisher name for a fighter ----
+  // Order: authored CHAR_FINISHERS.ladderFin → assign() override → the two
+  // sourced 2K25 defaults → equipped FINISHER grapple move → FINISHER_MOVES
+  // entry → generic. The NAME is presentation; the delivery is always the
+  // snap (variant A) — a carry hoist cannot happen on ladder rungs.
+  function ladderFinisherName(f){
+    var key = fighterKey(f);
+    try {
+      var CF = window.CHAR_FINISHERS || {};
+      if (CF[key] && CF[key].ladderFin) return String(CF[key].ladderFin).toUpperCase();
+    } catch (e) {}
+    if (assignments[key]) return assignments[key];
+    if (DEFAULTS[key]) return DEFAULTS[key];
+    try {
+      if (typeof pickEquipped === 'function') {
+        var eq = pickEquipped(f, 'FINISHER', true);
+        if (eq && eq.name) return String(eq.name).toUpperCase();
+      }
+    } catch (e) {}
+    try {
+      var FF = (window.FINISHER_MOVES || {})[key];
+      if (FF && FF.name) return String(FF.name).toUpperCase();
+    } catch (e) {}
+    return 'LADDER SLAM';
+  }
+
+  function signatureName(f){
+    var key = fighterKey(f);
+    try {
+      var CF = window.CHAR_FINISHERS || {};
+      if (CF[key] && CF[key].sig) return String(CF[key].sig).split('\u2014')[0].trim().toUpperCase();
+    } catch (e) {}
+    try {
+      if (typeof pickEquipped === 'function') {
+        var eq = pickEquipped(f, 'SIGNATURE', false);
+        if (eq && eq.name) return String(eq.name).toUpperCase();
+      }
+    } catch (e) {}
+    return 'SIGNATURE';
+  }
+
+  // ---- diving-finisher type for variant B ----
+  // Maps the wrestler's diving finisher NAME onto a DIVE_TYPES key. Falls
+  // back to the archetype default (high-flyers Swanton, everyone else the
+  // Frog Splash) — same fallback shape as the engine's DIVE_SLOTS.
+  var DIVE_NAME_MAP = [
+    [/SWANTON/, 'SWANTON'], [/SPIRAL TAP/, 'SPIRAL_TAP'], [/PHOENIX/, 'PHOENIX'],
+    [/SHOOTING STAR/, 'SHOOTING_STAR'], [/450/, 'CORKSCREW_450'],
+    [/MOONSAULT/, 'MOONSAULT'], [/SENTON/, 'SENTON'],
+    [/FROG SPLASH|SPLASH/, 'SPLASH'], [/TORNILLO/, 'TORNILLO'],
+    [/HEADBUTT/, 'DIVING_HEADBUTT'], [/LEG DROP|LEGDROP/, 'DIVING_LEGDROP'],
+    [/DOUBLE STOMP/, 'DOUBLE_STOMP'], [/STOMP/, 'DIVING_STOMP'],
+    [/ELBOW/, 'DIVING_ELBOW'], [/CROSSBODY|CROSS BODY/, 'CROSSBODY']
+  ];
+
+  function diveTypeForFinisher(f, signature){
+    var name = '';
+    try {
+      if (signature) { name = signatureName(f); }
+      else {
+        var key = fighterKey(f);
+        var CF = window.CHAR_FINISHERS || {};
+        if (CF[key] && (CF[key].fin || CF[key].finisher)) {
+          name = String(CF[key].fin || CF[key].finisher).toUpperCase();
+        } else if (typeof pickEquipped === 'function') {
+          var eq = pickEquipped(f, 'FINISHER', false);
+          if (eq && eq.name) name = String(eq.name).toUpperCase();
+        }
+      }
+    } catch (e) {}
+    var DT = null;
+    try { DT = (typeof DIVE_TYPES !== 'undefined') ? DIVE_TYPES : null; } catch (e) {}
+    for (var i = 0; i < DIVE_NAME_MAP.length; i++) {
+      if (DIVE_NAME_MAP[i][0].test(name)) {
+        var k = DIVE_NAME_MAP[i][1];
+        if (!DT || DT[k]) return k;
+      }
+    }
+    // No diving finisher by name: archetype default. A wrestler whose
+    // finisher is NOT a dive still gets the ladder-top dive — 2K25 lets any
+    // wrestler dive from the ladder top; the finisher premium is what makes
+    // it a finisher rather than a normal dive.
+    var arch = '';
+    try { arch = ((f.opts && f.opts.archetype) || f.archetype || '').toLowerCase(); } catch (e) {}
+    if (arch === 'highflyer' || arch === 'high-flyer' || arch === 'luchador') return 'SWANTON';
+    return 'SPLASH';
+  }
+
+  // ---- position checks ----
+  function onLadderTop(f){
+    if (!f || !f._onProp) return false;
+    var p = f._onProp;
+    if (p.type !== 'ladder') return false;
+    if (p.state === 'leaned') return false;   // a leaned ladder has no top to stand on
+    return !!f._onTop;                        // standTop() sets this; rungs alone are NOT the top
+  }
+
+  function hasFinisher(f){
+    return ((f._finBank || 0) > 0) || ((f.momentum || 0) >= 100);
+  }
+
+  function hasSignature(f){
+    return ((f.momentum || 0) >= 50);   // engine signature threshold (playerAttack)
+  }
+
+  // Spend exactly like the engine's finisher path: a banked finisher
+  // converts to full momentum first, then the finisher zeroes it.
+  function spendFinisher(f){
+    if ((f._finBank || 0) > 0 && (f.momentum || 0) < 100) { f._finBank--; f.momentum = 100; }
+    f.momentum = 0;
+  }
+
+  function spendSignature(f){
+    f.momentum = Math.max(0, (f.momentum || 0) - 50);
+    f._finBank = Math.min(3, (f._finBank || 0) + 1);   // engine rule: a signature BANKS a finisher
+  }
+
+  function finisherPresentation(f, name, kind){
+    try { if (typeof flashScreen === 'function') flashScreen(0.7); } catch (e) {}
+    try { if (typeof chromAb !== 'undefined') chromAb = 0.7; } catch (e) {}
+    try { if (typeof camShake !== 'undefined') camShake = Math.max(camShake, 0.5); } catch (e) {}
+    try {
+      if (typeof announce === 'function') {
+        var who = (typeof fname === 'function') ? fname(f) : '';
+        announce(name, who, { kind: kind || 'finisher' });
+      }
+    } catch (e) {}
+  }
+
+  function baseDmg(pow){
+    var diff = 1, ds = 8.0;
+    try { if (typeof difficulty !== 'undefined') diff = difficulty; } catch (e) {}
+    try { if (typeof DMG_SCALE !== 'undefined') ds = DMG_SCALE; } catch (e) {}
+    return pow * (0.6 + diff * 0.05) * ds / 2.0;   // diveImpact's formula, pow 100/85
+  }
+
+  // ---- the gate: returns {ok, variant, opp, reason} ----
+  // variant 'ON_LADDER' (A) wins over 'DIVE' (B): if the opponent is up on
+  // the ladder with you, the ladder finisher hits THEM, not the mat.
+  function gate(f, opts){
+    opts = opts || {};
+    var signature = !!opts.signature;
+    var fail = function(reason){ return { ok: false, variant: null, opp: null, reason: reason }; };
+    if (!f) return fail('NO_FIGHTER');
+    if (f.ragdoll || f.grappling || f.state === 'grabbed' || f.state === 'down' || f.state === 'dive')
+      return fail('ATTACKER_BUSY');
+    if (!f._onProp || f._onProp.type !== 'ladder') return fail('NOT_ON_LADDER');
+    if (f._onProp.state === 'leaned') return fail('LADDER_LEANED');
+    if (!f._onTop) return fail('NOT_ON_TOP');
+    if (signature ? !hasSignature(f) : !hasFinisher(f)) return fail(signature ? 'NO_SIGNATURE' : 'NO_FINISHER');
+    var opp = opponentOf(f);
+    if (!opp) return fail('NO_TARGET');
+    // Variant A: opponent on the SAME ladder prop. Bannon's ladder is a
+    // single perch point, so 2K's "opposite sides" collapses to "same
+    // ladder" — the opponent may be on the rungs or the top.
+    if (opp._onProp === f._onProp && !isDown(opp) && !opp.ragdoll)
+      return { ok: true, variant: 'ON_LADDER', opp: opp, reason: 'OK' };
+    // Variant B: opponent PRONE on the mat within dive range of the ladder.
+    // Standing opponents do NOT qualify: the 2K25 top-rope finisher rule is
+    // "against a grounded opponent", and the ladder top follows it.
+    if (isDown(opp)) {
+      var d = Math.hypot((opp.x || 0) - (f.x || 0), (opp.z || 0) - (f.z || 0));
+      if (d <= DIVE_RANGE) return { ok: true, variant: 'DIVE', opp: opp, reason: 'OK' };
+      return fail('TARGET_OUT_OF_RANGE');
+    }
+    return fail('NO_TARGET');
+  }
+
+  // ---- variant A: on-ladder snap finisher ----
+  function doOnLadder(f, opp, signature){
+    var name = signature ? signatureName(f) : ladderFinisherName(f);
+    var pow = signature ? SIG_POW : FIN_POW;
+    var dir = ((opp.x || 0) >= (f.x || 0)) ? 1 : -1;
+    // The victim leaves the ladder FIRST (clear the prop binding), then
+    // takes finisher damage + a ragdoll knockdown from 2.4 m. The attacker
+    // stays on top — same as 2K.
+    opp._onProp = null; opp._onTop = false;
+    try {
+      if (typeof applyDamage === 'function') {
+        applyDamage(opp, baseDmg(pow) * HEIGHT_MULT, f,
+          { power: pow, follow: 'KNOCKDOWN', height: 'HIGH', traj: 'THROW' }, true);
+      }
+    } catch (e) {}
+    try { if (typeof opp.triggerKnockdown === 'function') opp.triggerKnockdown(dir, 1.15); } catch (e) {}
+    try { if (typeof spawnDust === 'function') spawnDust(opp.x || 0, opp.z || 0, 2.2); } catch (e) {}
+    finisherPresentation(f, name, signature ? 'signature' : 'finisher');
+    return true;
+  }
+
+  // ---- variant B: diving finisher from the ladder top ----
+  function doDive(f, opp, signature){
+    var name = signature ? signatureName(f) : ladderFinisherName(f);
+    var type = diveTypeForFinisher(f, signature);
+    // Leave the ladder the way diveOff does, then run the REAL dive
+    // pipeline — startDive aims at the opponent and diveImpact lands it.
+    // The flag tells the diveImpact wrapper this is a finisher, not a
+    // normal dive (top-up damage + finisher presentation at impact).
+    f._ladderFinisher = { name: name, type: type, signature: !!signature };
+    f._onProp = null; f._onTop = false;
+    try {
+      if (typeof f.startDive === 'function') { f.startDive(type, false); }
+      else { f._ladderFinisher = null; return false; }
+    } catch (e) { f._ladderFinisher = null; return false; }
+    finisherPresentation(f, name, signature ? 'signature' : 'finisher');
+    return true;
+  }
+
+  // ---- public entry: fighter-agnostic, so the AI can call it too ----
+  function tryLadderFinisher(f, opts){
+    opts = opts || {};
+    var g = gate(f, opts);
+    if (!g.ok) return false;
+    if (opts.signature) spendSignature(f); else spendFinisher(f);
+    // A missed diving finisher still costs the stock — same as 2K.
+    if (g.variant === 'ON_LADDER') return doOnLadder(f, g.opp, !!opts.signature);
+    return doDive(f, g.opp, !!opts.signature);
+  }
+
+  // AI read: "should I even try?" — no spend, no side effects.
+  function aiShouldLadderFinisher(f){
+    try { return !!gate(f, {}).ok; } catch (e) { return false; }
+  }
+
+  // ---- hook 1: the finisher/signature input ----
+  // The original playerAttack returns early on state 'climb' (its "busy"
+  // check), so this MUST run before it — otherwise the finisher input on a
+  // ladder does nothing at all. Only MOD+special (finisher) and MOD+jab
+  // (signature) are intercepted, and only when the gate passes; everything
+  // else delegates to the original untouched.
+  try {
+    if (typeof window.playerAttack === 'function' && !window.playerAttack.__ladderFinishers) {
+      var _origPA = window.playerAttack;
+      var wrappedPA = function(kind){
+        try {
+          var fs = (typeof fighters !== 'undefined') ? fighters : window.fighters;
+          var p = fs && fs[0];
+          if (p && powerModHeld()) {
+            if (kind === 'special' && onLadderTop(p)) {
+              if (tryLadderFinisher(p, {})) return;
+            } else if (kind === 'jab' && onLadderTop(p)) {
+              if (tryLadderFinisher(p, { signature: true })) return;
+            }
+          }
+        } catch (e) {}
+        return _origPA.apply(this, arguments);
+      };
+      wrappedPA.__ladderFinishers = true;
+      window.playerAttack = wrappedPA;
+    }
+  } catch (e) {}
+
+  // ---- hook 2: the diving finisher lands ----
+  // The original diveImpact already applies the dive's damage; the wrapper
+  // adds the finisher premium + finisher-grade shake/flash when the dive
+  // was a ladder finisher. The flag is consumed here — exactly once.
+  try {
+    if (typeof Fighter !== 'undefined' && Fighter.prototype && typeof Fighter.prototype.diveImpact === 'function'
+        && !Fighter.prototype.diveImpact.__ladderFinishers) {
+      var _origDI = Fighter.prototype.diveImpact;
+      var wrappedDI = function(opp){
+        var flag = this._ladderFinisher;
+        this._ladderFinisher = null;
+        var r = _origDI.call(this, opp);
+        if (flag) {
+          try {
+            var realOpp = opp || opponentOf(this);
+            var d = null;
+            try { d = (typeof DIVE_TYPES !== 'undefined') ? DIVE_TYPES[flag.type || this.diveType] : null; } catch (e) {}
+            var topup = baseDmg((d && d.pow) || 100) * (flag.signature ? SIG_TOPUP : FIN_TOPUP);
+            if (realOpp && typeof applyDamage === 'function') {
+              applyDamage(realOpp, topup, this,
+                { power: flag.signature ? SIG_POW : FIN_POW, follow: 'KNOCKDOWN', height: 'HIGH', traj: 'DIVING' }, true);
+            }
+          } catch (e) {}
+          try { if (typeof camShake !== 'undefined') camShake = Math.max(camShake, 1.0); } catch (e) {}
+          try { if (typeof triggerHitStop === 'function') triggerHitStop(0.16); } catch (e) {}
+          try { if (typeof flashScreen === 'function') flashScreen(0.45); } catch (e) {}
+        }
+        return r;
+      };
+      wrappedDI.__ladderFinishers = true;
+      Fighter.prototype.diveImpact = wrappedDI;
+    }
+  } catch (e) {}
+
+  // ---- hook 3: a missed or aborted ladder dive must not poison the next dive ----
+  try {
+    if (typeof Fighter !== 'undefined' && Fighter.prototype) {
+      if (typeof Fighter.prototype.diveCrash === 'function' && !Fighter.prototype.diveCrash.__ladderFinishers) {
+        var _origDC = Fighter.prototype.diveCrash;
+        var wrappedDC = function(){ this._ladderFinisher = null; return _origDC.apply(this, arguments); };
+        wrappedDC.__ladderFinishers = true;
+        Fighter.prototype.diveCrash = wrappedDC;
+      }
+      if (typeof Fighter.prototype.exitAerial === 'function' && !Fighter.prototype.exitAerial.__ladderFinishers) {
+        var _origEA = Fighter.prototype.exitAerial;
+        var wrappedEA = function(){ this._ladderFinisher = null; return _origEA.apply(this, arguments); };
+        wrappedEA.__ladderFinishers = true;
+        Fighter.prototype.exitAerial = wrappedEA;
+      }
+    }
+  } catch (e) {}
+
+  return {
+    VERSION: '1.0.0',
+    SOURCE_GAME: 'WWE 2K25',
+    tryLadderFinisher: tryLadderFinisher,
+    canLadderFinisher: gate,
+    aiShouldLadderFinisher: aiShouldLadderFinisher,
+    assign: assign,
+    ladderFinisherName: ladderFinisherName,
+    diveTypeForFinisher: diveTypeForFinisher,
+    DEFAULTS: DEFAULTS,
+    TUNING: { DIVE_RANGE: DIVE_RANGE, FIN_TOPUP: FIN_TOPUP, SIG_TOPUP: SIG_TOPUP,
+              HEIGHT_MULT: HEIGHT_MULT, FIN_POW: FIN_POW, SIG_POW: SIG_POW }
+  };
+})();
 /* ===== AI-Studio module: BANNON_RULES (salvaged from rescue branch) ===== */
 window.BANNON_RULES = (function(){
   const MATCH_TYPES = {
