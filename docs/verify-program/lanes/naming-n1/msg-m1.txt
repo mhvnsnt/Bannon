@@ -1,0 +1,17 @@
+N1: VPW2 display names — "(VPW2)" parentheticals on 126 colliding names + cross-source index
+
+Mars's rule (2026-11-19): pulled moves keep their original names; when
+the same name exists in 2+ source games, the display name gains the
+source in parentheses. Base names untouched: move_name / move fields
+are byte-identical; the parenthetical lives in a new display_name
+field on the 2,574 colliding move records (126 distinct names, all 98
+wrestlers), in the per-wrestler files and the registry alike.
+
+Also adds assets/moves/move_name_index.json: the cross-source index
+(2,876 names across VPW2 / 2K / No Mercy / Tekken + sibling sets;
+143 colliding names with per-source display names; within-source
+multi-clip flags; near-misses). Future lanes check new names there
+before wiring them in. README documents the display_name field.
+
+Verified: all JSON parses; diffs are only added display_name lines;
+collision recount across wired + future display names = 0.
