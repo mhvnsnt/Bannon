@@ -69,7 +69,8 @@ CHANGED_CANON = ['CAIN_ELIAS', 'EDWIN_KENNEDY', 'JAGER', 'MASTER_SENSEI',
                  'PABLO', 'TARZANIAN_DEVIL', 'TITAN', 'WRECK_PATTERSON',
                  'STICK_UP']
 NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
-             'SCOTT_HALL', 'BOOGEYMAN', 'RICOCHET']  # wave 2 (2026-11-21):
+             'SCOTT_HALL', 'BOOGEYMAN', 'RICOCHET',
+             'GRAVE']  # wave 2 (2026-11-21) + JBOY Grave (2026-11-21):
              # canon characters whose default is an imported model —
              # CHAR_MODEL_DEFAULTS is the engine's only default path,
              # so canon characters need explicit rows here or their
