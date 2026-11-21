@@ -8,6 +8,7 @@
 
 THIRD_PARTY_INCLUDES_START
 #include "bannon_turnbuckle.h"
+#include "bannon_grapple.h"
 THIRD_PARTY_INCLUDES_END
 
 UBannonCornerTrappedStateMachine::UBannonCornerTrappedStateMachine()
@@ -42,11 +43,21 @@ void UBannonCornerTrappedStateMachine::TrapInCorner(int32 CornerIndexIn, ABannon
 	CornerIndex = CornerIndexIn;
 	AttackerRef = Attacker;
 	EscapeProgress = 0.0f;
+	WrapDepth = 0.0f;
+}
+
+void UBannonCornerTrappedStateMachine::TangleInRopes(float WrapDepth01)
+{
+	State = EBannonCornerState::Tangled;
+	CornerIndex = -1;
+	AttackerRef = nullptr;
+	EscapeProgress = 0.0f;
+	WrapDepth = FMath::Clamp(WrapDepth01, 0.0f, 1.0f);
 }
 
 bool UBannonCornerTrappedStateMachine::AttemptEscape(float MashInput01)
 {
-	if (State != EBannonCornerState::Trapped)
+	if (State != EBannonCornerState::Trapped && State != EBannonCornerState::Tangled)
 	{
 		return false;
 	}
@@ -57,11 +68,17 @@ bool UBannonCornerTrappedStateMachine::AttemptEscape(float MashInput01)
 		Stam01 = FMath::Clamp(Fighter->Stamina / bannon::MAX_STAMINA, 0.0f, 1.0f);
 	}
 	const float Dt = GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.016f;
-	if (bannon::cornerEscapeStep(EscapeProgress, MashInput01, Stam01, Dt))
+	// Tangled uses the rope law (same shape, wrap depth as extra distance);
+	// trapped uses the corner law. Both complete into Escaped.
+	const bool bEscaped = (State == EBannonCornerState::Tangled)
+		? bannon::ropeEscapeStep(EscapeProgress, MashInput01, Stam01, Dt, WrapDepth)
+		: bannon::cornerEscapeStep(EscapeProgress, MashInput01, Stam01, Dt);
+	if (bEscaped)
 	{
 		State = EBannonCornerState::Escaped;
 		CornerIndex = -1;
 		AttackerRef = nullptr;
+		WrapDepth = 0.0f;
 		return true;
 	}
 	return false;
@@ -73,6 +90,7 @@ void UBannonCornerTrappedStateMachine::ReleaseFromCorner()
 	CornerIndex = -1;
 	AttackerRef = nullptr;
 	EscapeProgress = 0.0f;
+	WrapDepth = 0.0f;
 }
 
 float UBannonCornerTrappedStateMachine::SmashTrappedVictim(FVector BodyVelCmPerSec, float MassKg)

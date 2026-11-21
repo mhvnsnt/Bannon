@@ -10,6 +10,10 @@ manager), the resolution hub every typed entry fans out through (damage via
 ApplyImpact, Shot Caller reports, Flow links, crowd feeds, stamina costs,
 two-meter feeds). Attachments are in C++ now (match manager, fighter, arena).
 See the per-row Status updates + the W5 section at the end of this file.
+**W5 PR B (same day, stacked branch `muse/w5-northstars-p5-p9`): P5–P7/P9 are
+built + wired into the same resolver** — light tubes, rope tangle, Create-A-Ring,
+crowd-thrown weapons, announce tables, dive tiers, Create-A-Weapon, and the
+overexertion extension. See the "W5 P5–P7/P9" section.
 
 **The short version:** neither game's files were obtained — both are unreleased
 (Neckbreaker is TBA on Steam; Ultra Violence is on indefinite hold). So this lane built
@@ -44,9 +48,12 @@ value + mapping) · `unreal/Source/BannonRules/{Public/BannonRules.h,Private/Ban
 
 ## Verification state (honest labels)
 
-- **Native laws: CTEST-VERIFIED.** 19/19 tests pass locally (18 on main at the W5
-  base + 1 new: `test_w5_wiring`, pinning the dodge/grab ragdoll-curve points, the
-  1.10 crowd-damage ceiling, and ShotCaller move-id matching), run 2026-11-19 with
+- **Native laws: CTEST-VERIFIED.** 20/20 tests pass locally (18 on main at the W5
+  base + `test_w5_wiring`, pinning the dodge/grab ragdoll-curve points, the
+  1.10 crowd-damage ceiling, and ShotCaller move-id matching + `test_w5_p5p9`,
+  pinning the light-tube shatter threshold, the Create-A-Weapon tradeoffs, rope
+  contact / ring layer, the dive height tiers, rope tangle + escape, pin
+  fatigue, and the submission struggle states), run 2026-11-19 with
   cmake 3.28 / g++ 13.3. The P4 change did not move the existing rig test (the
   reference hit still lands on 0.35 by construction).
 - **UE components: STRUCTURALLY_VERIFIED.** No UE toolchain exists in the sandbox, so no
@@ -57,7 +64,9 @@ value + mapping) · `unreal/Source/BannonRules/{Public/BannonRules.h,Private/Ban
   and it may find something. Do not call the UE side "verified" until it compiles.
   (W5: every new cross-reference was hand-checked against the header it calls — the
   resolver, the fighter/manager/arena attachments, the climb, and the GAS ability all
-  resolve to real signatures — but that is still structural, not a compile.)
+  resolve to real signatures (93-check grep verification, all pass) and the P5–P7/P9
+  systems likewise (135-check verification, all pass) — but that is still structural,
+  not a compile.)
 - **Bannon CI is billing-blocked** (Actions minutes exhausted ~Nov 5) — local checks only.
 
 ## W5 wiring (2026-11-19) — what the audit found missing, now built
@@ -97,6 +106,43 @@ value + mapping) · `unreal/Source/BannonRules/{Public/BannonRules.h,Private/Ban
   would double-regen stamina, and a Blueprint that also reports moves would
   double-report. First UE-editor pass should check for that duplication.
 
+## W5 P5–P7/P9 (2026-11-19, stacked PR B) — the deferred systems, built + wired
+
+- **P5 light tubes:** native `lightTubeImpact` (60 N shatter threshold, cut damage
+  + bleed) + `BannonDynamicObjectShattering` built out (was a shell) with the
+  `OnObjectShattered` delegate; the resolver's `ResolveLightTubeHit` applies the
+  cut (or blunt damage when the tube holds). **Rope tangle:** native `ropeTangles`
+  + `ropeEscapeStep` + the `Tangled` state on the corner-trap machine (escape via
+  the fighter's per-tick `AttemptEscape` — no fighter change needed);
+  `ResolveRopeContact` tangles slow/gassed bodies.
+- **P6 Create-A-Ring:** native `RingSide`/`RingLayer` + `ropeContact`/
+  `ringLayerImpact`; the arena owns 4 ropes (one per side, configs applied in
+  `BeginPlay`) + the deck layer, and `MakeNativeArena` carries the same config
+  into the native arena. **Crowd-thrown weapons:** `ThrowWeapon` + `OnWeaponThrown`
+  on the handoff; the resolver's `ResolveCrowdWeaponHandoff` evaluates + throws
+  (weapon classes are Blueprint-populated — no weapon actor classes exist in C++
+  yet). **Announce tables:** `BannonDestructibleAnnounceTables` built out (was a
+  shell) over the existing `tableImpact` law at the 250 N announce threshold;
+  `ResolveTableSpot` applies the poise shock (spine damage is computed but has no
+  fighter-side pool yet — logged, not applied). **Dive tiers:** native `diveTier` +
+  `diveDamage` — the damage comes from the FALL (sqrt(2gh)), deliberately NOT
+  capped at MAX_BODY_VEL and NOT on the existing damage curve: the gap plan said
+  "on the existing damage curve", but the cap would make a balcony dive hit like
+  a top-rope splash, which defeats the tiers. `ResolveDive` floors damage on the
+  fall height; the catching slam applies it too.
+- **P7 Create-A-Weapon:** native `buildCustomWeapon` (mass/length/material/barbed
+  with real tradeoffs) + `UBannonCreateAWeaponLibrary` (BannonEngine) +
+  `FBannonMovesetState.CustomWeapons` persistence. Honest limit: the builder +
+  persistence are built, but no in-match weapon actor equips a custom weapon yet
+  (same gap as the handoff's class map — no weapon actor classes exist in C++).
+- **P9 overexertion extended:** the fighter's `UpdateSubmission` no longer
+  random-walks — the hold is a real joint driven by the native `submissionStep`
+  law (organic tap), with `submissionStruggleState` mirroring the lift model's
+  outcomes. Pin fatigue: every escaped pin adds 0.25 `PinFatigue`; the resolver
+  threads it through `pinKickoutFatigued` / `pinKickoutCrowdFatigued` (up to -35%
+  of the next pin's reserve). Rope-break escapes reuse the corner-escape shape
+  with wrap depth as the progress bar (see P5).
+
 ## The KoC2 connection (recorded per the parent's note)
 
 King of Colosseum 2 (Lane E) has a crowd-psychology system where you **please the crowd
@@ -107,14 +153,17 @@ currency. When the KoC2 crowd-psychology data lands, it should read `crowdFavor`
 `UBannonCrowdCoupling::GetCrowdFavor`) rather than inventing a second crowd score — one
 crowd, two directions.
 
-## Not built this lane — precise build plans
+## P5–P7/P9 — built this lane (W5, stacked PR B)
 
-| # | System | Reference | Build plan (home named) |
+All four deferred rows are built now; the table keeps the original build plans
+with the built status attached (see the "W5 P5–P7/P9" section above for the detail).
+
+| # | System | Reference | Build plan (home named) + status |
 |---|---|---|---|
-| P5 | Light tubes + rope tangle | UV §3, §5; NB §3 | (a) Light tubes: new `shatter` weapon instances with particle + bleed hooks — home is the weapon system (`native/include/bannon_weapon.h` + `BannonDynamicObjectShattering`); the shatter class already exists (49 refs). (b) Rope tangle: new grapple position on the rope kinematics — home is `BannonDynamicRope` + a `Tangled` state on the corner/grapple state machine, escape struggle reusing `cornerEscapeStep` from `bannon_turnbuckle.h`. Acceptance: light-tube strike shatters with debris + damage; a whipped opponent can end tangled with a working escape. |
-| P6 | Deathmatch logistics pack | UV §1, §3, §5; NB §3 | (a) Create-A-Ring: per-side rope config (normal / barbed / none / light-tube) + layered destruction (mat → boards → wire netting) — home is `ABannonArena` + `native/include/bannon_arena.h` (new `RingSide` config struct + `RingLayer` state). (b) Crowd-thrown weapons — home is `BannonCrowdWeaponHandoff` (already exists; needs the throw event + spawn wiring). (c) Table scaffolds — home is the table/ladder physics (`BannonDestructibleAnnounceTables` + `tableImpact` law). (d) Dive height tiers — dive height becomes a real parameter on the dive system (balcony 20ft / ladder 20ft / top-rope tiers on the existing damage curve). Acceptance per the gap plan. |
-| P7 | Create-A-Weapon authoring | UV §2 | Player-facing builder on the 34 classified weapons: pick base + modifications (barbed, electrified, taped fists…) with stat tradeoffs — home is the weapon system + creation suite (`BANNON_CAW_FRONT` / `BANNON_CREATION_SUITE`). The classification exists; the authoring UI does not. Acceptance: a built weapon appears in-match with its stats and persists in the moveset. |
-| P9 | Overexertion extended | NB §2 | Apply the `BANNON_LIFT_CHECK` struggle model (`native/include/bannon_grapple.h` lift sim) to rope-break escapes, kickouts, and submission escapes. Rope-break: reuse the `cornerEscapeStep` pattern with rope-distance as the progress bar. Kickout: the native `pinKickout` already takes stamina fraction — thread the struggle model's fatigue into it. Submission: `submissionStep` in `bannon_referee.h` already drains stamina — add the lift-style balance/fail states. Acceptance: a gassed wrestler fails a heavy kickout they would make fresh; the attempt still costs stamina. |
+| P5 | Light tubes + rope tangle | UV §3, §5; NB §3 | **BUILT + WIRED (W5).** (a) Light tubes: native `lightTubeImpact` + `BannonDynamicObjectShattering` built out; resolver `ResolveLightTubeHit`. (b) Rope tangle: `BannonDynamicRope` + `Tangled` state on the corner-trap machine, escape via `ropeEscapeStep` (the `cornerEscapeStep` shape, wrap depth as extra distance); resolver `ResolveRopeContact`. Acceptance met: light-tube strike shatters with damage (+ the `OnObjectShattered` delegate for debris); a whipped opponent can end tangled with a working escape. |
+| P6 | Deathmatch logistics pack | UV §1, §3, §5; NB §3 | **BUILT + WIRED (W5).** (a) Create-A-Ring: `RingSide`/`RingLayer` + `ropeContact`/`ringLayerImpact` in `bannon_arena.h`; `ABannonArena` owns 4 ropes + the layer config. (b) Crowd-thrown weapons: `ThrowWeapon` + `OnWeaponThrown` on `BannonCrowdWeaponHandoff`; resolver `ResolveCrowdWeaponHandoff`. (c) Table scaffolds: `BannonDestructibleAnnounceTables` built out over the `tableImpact` law (250 N); resolver `ResolveTableSpot`. (d) Dive height tiers: native `diveTier`/`diveDamage` — fall-velocity based, deliberately NOT on the existing (capped) damage curve; `ResolveDive` floors damage on the fall height. |
+| P7 | Create-A-Weapon authoring | UV §2 | **BUILT (W5) — in-match equipping still open.** Native `buildCustomWeapon` (mass/length/material/barbed tradeoffs) + `UBannonCreateAWeaponLibrary` + `FBannonMovesetState.CustomWeapons` persistence. The builder + persistence meet the acceptance; a built weapon appearing in-match waits on weapon actor classes (none exist in C++ yet — same gap as the handoff's class map). |
+| P9 | Overexertion extended | NB §2 | **BUILT + WIRED (W5).** Rope-break: `ropeEscapeStep` (corner-escape shape, wrap depth as the progress bar). Kickout: `pinKickoutFatigued` / `pinKickoutCrowdFatigued` threaded through the resolver (+0.25 fatigue per escaped pin, up to -35% reserve). Submission: `UpdateSubmission` rewired onto the native `submissionStep` law (no more random walk) + `submissionStruggleState` mirroring the lift model. Acceptance met: a gassed wrestler fails a heavy kickout they would make fresh (pinned by `test_w5_p5p9`); the attempt still costs stamina (the law drains it). |
 
 ## IP guardrails (from the gap plan — followed)
 
@@ -130,9 +179,8 @@ crowd, two directions.
 ## What still needs Mars's call
 
 - The GameplayAbilities module dep + real GAS ability and `climbTurnbuckle` are DONE
-  (W5, above). What is left is the first real UE compile (needs a machine with the UE
-  toolchain), and whether to build P5–P7/P9 next or wire the arriving AKI/2K/VPW2/KoC2
-  move data into Shot Caller spots first (the lane's recommendation: move data first —
-  spots get dramatically better the moment they can name real moves). (W5 note: P5–P7/P9
-  are built on the stacked `muse/w5-northstars-p5-p9` branch; move-data row ids still
-  wait on the move-data lanes.)
+  (W5, above), and P5–P7/P9 are built on the stacked `muse/w5-northstars-p5-p9`
+  branch (PR B). What is left is the first real UE compile (needs a machine with the UE
+  toolchain), and wiring the arriving AKI/2K/VPW2/KoC2 move data into Shot Caller spots
+  (spots get dramatically better the moment they can name real moves — move-data row
+  ids still wait on the move-data lanes).

@@ -2,6 +2,9 @@
 #include "BannonArena.h"
 #include "BannonBridge.h"
 #include "BannonTurnbuckleDeformationPhysics.h"
+#include "BannonDynamicObjectShattering.h"
+#include "BannonDestructibleAnnounceTables.h"
+#include "BannonDynamicRope.h"
 #include "Components/StaticMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
@@ -34,6 +37,55 @@ ABannonArena::ABannonArena()
 	// W5: the turnbuckle physics lives on the arena (its pads ARE this actor's pads).
 	Turnbuckle = CreateDefaultSubobject<UBannonTurnbuckleDeformationPhysics>(TEXT("Turnbuckle"));
 	Turnbuckle->Arena = this;
+
+	// W5 P5: the shattering component lives here too (the environment owns breakables).
+	Shattering = CreateDefaultSubobject<UBannonDynamicObjectShattering>(TEXT("Shattering"));
+
+	// W5 P6: one verlet rope per side + the announce tables. The ropes were an
+	// orphan component (no C++ owner at all); the side configs land in BeginPlay.
+	for (int32 i = 0; i < 4; ++i)
+	{
+		UBannonDynamicRope* Rope = CreateDefaultSubobject<UBannonDynamicRope>(*FString::Printf(TEXT("Rope%d"), i));
+		Ropes.Add(Rope);
+	}
+	RingSides.Init(EBannonRingSideKind::Normal, 4);
+	AnnounceTables = CreateDefaultSubobject<UBannonDestructibleAnnounceTables>(TEXT("AnnounceTables"));
+}
+
+void ABannonArena::BeginPlay()
+{
+	Super::BeginPlay();
+	// Apply the configured side kinds to the ropes (Blueprint edits to RingSides
+	// land here; a short array leaves the remaining ropes Normal).
+	for (int32 i = 0; i < Ropes.Num(); ++i)
+	{
+		if (Ropes[i])
+		{
+			Ropes[i]->SideKind = GetRingSide(i);
+		}
+	}
+}
+
+UBannonDynamicRope* ABannonArena::GetRopeForSide(int32 SideIndex) const
+{
+	return Ropes.IsValidIndex(SideIndex) ? Ropes[SideIndex] : nullptr;
+}
+
+EBannonRingSideKind ABannonArena::GetRingSide(int32 SideIndex) const
+{
+	return RingSides.IsValidIndex(SideIndex) ? RingSides[SideIndex] : EBannonRingSideKind::Normal;
+}
+
+FBannonRingImpact ABannonArena::RingLayerImpact(float FallVelCmPerSec, float MassKg) const
+{
+	bannon::RingLayer Layer;
+	Layer.kind = RingLayer == EBannonRingLayerKind::Boards ? bannon::RING_LAYER_BOARDS
+		: (RingLayer == EBannonRingLayerKind::Wire ? bannon::RING_LAYER_WIRE : bannon::RING_LAYER_MAT);
+	const bannon::RingImpact Hit = bannon::ringLayerImpact(Layer, FallVelCmPerSec / BannonBridge::UE_M, MassKg);
+	FBannonRingImpact Result;
+	Result.Damage = Hit.damage;
+	Result.BleedRisk = Hit.bleedRisk;
+	return Result;
 }
 
 void ABannonArena::ApplyThemeColors()
@@ -92,6 +144,17 @@ bannon::Arena ABannonArena::MakeNativeArena() const
 	A.openHalf    = OpenHalfExtent / BannonBridge::UE_M;
 	A.ropeY       = RopeHeight / BannonBridge::UE_M;
 	A.restitution = Restitution;
+	// Create-A-Ring (W5, P6): the native arena carries the same side/layer config
+	// as the UE actor, so the two can never disagree.
+	for (int32 i = 0; i < 4; ++i)
+	{
+		const EBannonRingSideKind Kind = GetRingSide(i);
+		A.sides[i].kind = Kind == EBannonRingSideKind::Barbed ? bannon::RING_SIDE_BARBED
+			: (Kind == EBannonRingSideKind::None ? bannon::RING_SIDE_NONE
+			: (Kind == EBannonRingSideKind::LightTube ? bannon::RING_SIDE_LIGHT_TUBE : bannon::RING_SIDE_NORMAL));
+	}
+	A.layer.kind = RingLayer == EBannonRingLayerKind::Boards ? bannon::RING_LAYER_BOARDS
+		: (RingLayer == EBannonRingLayerKind::Wire ? bannon::RING_LAYER_WIRE : bannon::RING_LAYER_MAT);
 	return A;
 }
 

@@ -50,10 +50,12 @@
 #include "BannonCombatTiming.h"
 #include "BannonCombatResolver.generated.h"
 
+class AActor;
 class ABannonFighter;
 class UBannonCrowd;
 class ABannonArena;
 class UAbilitySystemComponent;
+class UBannonCrowdWeaponHandoff;
 
 UCLASS(ClassGroup=(Bannon), meta=(BlueprintSpawnableComponent))
 class BANNONCORE_API UBannonCombatResolver : public UActorComponent
@@ -80,6 +82,12 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Resolver")
 	UAbilitySystemComponent* AbilitySystem = nullptr;
 
+	/** The crowd weapon handoff (P5 — created in BeginPlay when unset). Its
+	 * WeaponClasses map is Blueprint-populated: no weapon actor classes exist
+	 * in C++ yet. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Resolver")
+	UBannonCrowdWeaponHandoff* CrowdWeaponHandoff = nullptr;
+
 	// ── typed resolution (the fan-out — see the header comment) ───────────────────────────
 	/** A strike lands: crowd + spot-bonus scaled damage through ApplyImpact, Shot Caller
 	 * Strike report, Flow Strike link, two-meter feed, stamina cost. Returns final damage. */
@@ -94,8 +102,45 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Bannon|Combat")
 	float ResolveWeaponHit(ABannonFighter* Attacker, ABannonFighter* Victim, const FBannonMoveRow& Move, float Damage, float ImpactVelCmPerSec);
 
+	/** A light-tube hit lands (P5): the arena's shattering component decides whether
+	 * the tube breaks. Shattered = cut damage + bleed risk from the glass; unshattered
+	 * = blunt damage from the swing (a glass rod to the skull still hurts). Same
+	 * fan-out as a weapon hit. Returns final damage. */
+	UFUNCTION(BlueprintCallable, Category="Bannon|Combat")
+	float ResolveLightTubeHit(ABannonFighter* Attacker, ABannonFighter* Victim, const FBannonMoveRow& Move, float ImpactVelCmPerSec, float MassKg);
+
+	/** A wrestler at the barricade asks the crowd for a weapon (P5): the handoff
+	 * evaluates the offer (heat from the match-level crowd favor, distance to the
+	 * barricade from the arena) and, when the crowd obliges, throws the weapon over
+	 * the barricade toward the fighter. Returns the thrown weapon actor, or null
+	 * when the crowd won't offer (or no class is mapped for the offered weapon).
+	 * Per-fighter heat doesn't exist yet — the favor is the shared currency, so a
+	 * hot room offers to whoever is at the barricade. */
+	UFUNCTION(BlueprintCallable, Category="Bannon|Combat")
+	AActor* ResolveCrowdWeaponHandoff(ABannonFighter* Fighter);
+
+	/** A body runs into a side's ropes (P6): the rope's side config decides —
+	 * normal rebounds clean, barbed rebounds and cuts, no ropes means out you
+	 * go, light tubes give way and cut. A slow or gassed body tangles in the
+	 * ropes instead of rebounding (the fighter's corner machine, Tangled
+	 * state). Environmental damage — no attacker, so no crowd multiplier.
+	 * Returns the contact damage applied (0 when clean). */
+	UFUNCTION(BlueprintCallable, Category="Bannon|Combat")
+	float ResolveRopeContact(ABannonFighter* Fighter, int32 SideIndex, float ApproachVelCmPerSec, float MassKg);
+
+	/** A body lands on the announce table (P6): the tables component decides
+	 * whether it shatters; the poise shock is applied through ApplyImpact.
+	 * The spine damage is computed by the law but has no fighter-side pool yet
+	 * (localized spine HP is the follow-up) — it is logged, not applied.
+	 * Environmental damage — no attacker, so no crowd multiplier. Returns the
+	 * poise shock applied. */
+	UFUNCTION(BlueprintCallable, Category="Bannon|Combat")
+	float ResolveTableSpot(ABannonFighter* Victim, float FallVelCmPerSec, float MassKg);
+
 	/** A dive lands. Same fan-out, plus the crowd reacts at the landing spot. DiveHeightCm
-	 * is the height the dive fell from (top rope ~150 cm); the P6 dive-height tiers read it. */
+	 * is the height the dive fell from (top rope ~150 cm); the native dive law floors the
+	 * damage on the fall height (P6 — a balcony dive always hits harder than a top-rope
+	 * splash of the same move). */
 	UFUNCTION(BlueprintCallable, Category="Bannon|Combat")
 	float ResolveDive(ABannonFighter* Attacker, ABannonFighter* Victim, const FBannonMoveRow& Move, float Damage, float ImpactVelCmPerSec, float DiveHeightCm);
 
@@ -134,7 +179,8 @@ public:
 	 * KoC2 Audience Ranking's factor 6). A pin has no Flow kind, so no Flow link.
 	 * Returns true when the victim kicks out. Match-end on a failed kickout is the
 	 * caller's / match-state logic's decision, not this function's. MassDelta <= 0
-	 * falls back to the fighters' StrikeMass ratio. */
+	 * falls back to the fighters' StrikeMass ratio. Every escaped pin adds 0.25 pin
+	 * fatigue to the victim (P9) — the next pin in the match is harder to escape. */
 	UFUNCTION(BlueprintCallable, Category="Bannon|Combat")
 	bool ResolvePin(ABannonFighter* Attacker, ABannonFighter* Victim, float KickTime, float MassDelta, float& OutBurstVel, float& OutStruggleTime);
 

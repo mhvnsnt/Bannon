@@ -7,6 +7,10 @@
 #include "BannonCrowdCoupling.h"
 #include "BannonCornerTrappedStateMachine.h"
 #include "BannonArena.h"
+#include "BannonDynamicObjectShattering.h"
+#include "BannonCrowdWeaponHandoff.h"
+#include "BannonDynamicRope.h"
+#include "BannonDestructibleAnnounceTables.h"
 #include "BannonLaws.h"
 #include "BannonBridge.h"
 #include "BannonCombatTiming.h"
@@ -17,8 +21,10 @@
 #include "EngineUtils.h"
 
 THIRD_PARTY_INCLUDES_START
+#include "bannon_core.h"
 #include "bannon_crowd.h"
 #include "bannon_turnbuckle.h"
+#include "bannon_strike.h"
 THIRD_PARTY_INCLUDES_END
 
 UBannonCombatResolver::UBannonCombatResolver()
@@ -58,6 +64,12 @@ void UBannonCombatResolver::BeginPlay()
 			Arena = *It;
 			break;
 		}
+	}
+	if (!CrowdWeaponHandoff)
+	{
+		// The handoff is a plain UObject (no world of its own) — the resolver
+		// owns it and passes itself as the world context on the throw.
+		CrowdWeaponHandoff = NewObject<UBannonCrowdWeaponHandoff>(this);
 	}
 }
 
@@ -209,15 +221,153 @@ float UBannonCombatResolver::ResolveWeaponHit(ABannonFighter* Attacker, ABannonF
 	return FinalDamage;
 }
 
+float UBannonCombatResolver::ResolveLightTubeHit(ABannonFighter* Attacker, ABannonFighter* Victim, const FBannonMoveRow& Move, float ImpactVelCmPerSec, float MassKg)
+{
+	if (!Attacker || !Victim)
+	{
+		return 0.0f;
+	}
+	// The tube shatters (or doesn't) on the arena's shattering component.
+	float CutDamage = 0.0f;
+	bool bShattered = false;
+	if (Arena && Arena->GetShattering())
+	{
+		const FBannonShatterResult Shatter = Arena->GetShattering()->ShatterLightTube(ImpactVelCmPerSec, MassKg, Victim->GetActorLocation());
+		bShattered = Shatter.bShattered;
+		CutDamage = Shatter.CutDamage;
+	}
+	// A shattered tube cuts; an unshattered one is still a glass rod to the
+	// skull — blunt damage from the swing, no cut.
+	const float VelMs = ImpactVelCmPerSec / BannonBridge::UE_M;
+	const float BluntDamage = bShattered ? 0.0f : MassKg * VelMs * bannon::DMG_SCALE * 0.2f;
+	const float Damage = CutDamage + BluntDamage;
+	const float FinalDamage = ApplyScaledDamage(Attacker, Victim, Damage);
+	ReportMove(EBannonSpotStepKind::Weapon, MoveIdForRow(Move), ZoneForPosition(Victim->GetActorLocation()), ImpactVelCmPerSec);
+	ReportFlowInput(Attacker, EBannonFlowKind::Weapon, ImpactMultForDamage(Damage));
+	SpendStamina(Attacker, Move.StaminaCost);
+	FeedTwoMeterForMove(Attacker, Move);
+	if (Crowd)
+	{
+		Crowd->React(EBannonCrowdEvent::WeaponImpact, VelMs);
+	}
+	return FinalDamage;
+}
+
+AActor* UBannonCombatResolver::ResolveCrowdWeaponHandoff(ABannonFighter* Fighter)
+{
+	if (!Fighter || !CrowdWeaponHandoff)
+	{
+		return nullptr;
+	}
+	// Heat: the match-level crowd favor, mapped to the -100..100 heat the
+	// handoff reads. Per-fighter heat doesn't exist yet — the favor is the
+	// shared currency, so a hot room offers to whoever is at the barricade.
+	const float Heat = (GetCrowdFavor() - 0.5f) * 200.0f;
+	// Distance to the barricade: the barricade sits ~150 cm past the ropes
+	// (a level-design number — tune when the barricade mesh lands). Over is
+	// how far past the ring boundary the fighter is (negative inside).
+	float DistToBarricade = 150.0f;
+	FVector SpawnLocation = Fighter->GetActorLocation() + FVector(150.0f, 0.0f, 120.0f);
+	if (Arena)
+	{
+		const FVector Local = Fighter->GetActorLocation() - Arena->GetActorLocation();
+		const float Half = Arena->RingHalfExtent;
+		const float Over = FMath::Max(FMath::Abs(Local.X) - Half, FMath::Abs(Local.Y) - Half);
+		DistToBarricade = FMath::Max(0.0f, 150.0f - Over);
+		// The barricade point nearest the fighter: push out to the barricade
+		// line (half extent + 150) along the dominant axis, at fan chest height.
+		const float BarricadeHalf = Half + 150.0f;
+		FVector SpawnLocal = Local;
+		if (FMath::Abs(Local.X) >= FMath::Abs(Local.Y))
+		{
+			SpawnLocal.X = (Local.X >= 0.0f ? BarricadeHalf : -BarricadeHalf);
+		}
+		else
+		{
+			SpawnLocal.Y = (Local.Y >= 0.0f ? BarricadeHalf : -BarricadeHalf);
+		}
+		SpawnLocal.Z = Arena->DeckHeight + 120.0f;
+		SpawnLocation = Arena->GetActorLocation() + SpawnLocal;
+	}
+	bool bWillOffer = false;
+	FString WeaponClass;
+	CrowdWeaponHandoff->EvaluateFanHandoff(Heat, DistToBarricade, bWillOffer, WeaponClass);
+	if (!bWillOffer)
+	{
+		return nullptr;
+	}
+	return CrowdWeaponHandoff->ThrowWeapon(this, WeaponClass, SpawnLocation, Fighter->GetActorLocation());
+}
+
+float UBannonCombatResolver::ResolveRopeContact(ABannonFighter* Fighter, int32 SideIndex, float ApproachVelCmPerSec, float MassKg)
+{
+	if (!Fighter || !Arena)
+	{
+		return 0.0f;
+	}
+	UBannonDynamicRope* Rope = Arena->GetRopeForSide(SideIndex);
+	if (!Rope)
+	{
+		return 0.0f;
+	}
+	const FBannonRopeContactResult Contact = Rope->RopeContact(ApproachVelCmPerSec, MassKg);
+	// A slow or gassed body doesn't rebound — it tangles in the ropes. (No
+	// tangle when the side has no ropes: there is nothing to tangle in.)
+	if (!Contact.bFellOut && Rope->EvaluateTangle(Fighter))
+	{
+		if (UBannonCornerTrappedStateMachine* Trap = Fighter->FindComponentByClass<UBannonCornerTrappedStateMachine>())
+		{
+			// Wrap depth from how slow the entry was: a walk-in wraps deep,
+			// a near-rebound barely catches.
+			const float WrapDepth = FMath::Clamp(1.0f - (ApproachVelCmPerSec / 380.0f), 0.2f, 1.0f);
+			Trap->TangleInRopes(WrapDepth);
+		}
+	}
+	if (Contact.Damage <= 0.0f)
+	{
+		return 0.0f;
+	}
+	// Environmental damage — no attacker, so no crowd multiplier.
+	return ApplyScaledDamage(nullptr, Fighter, Contact.Damage);
+}
+
+float UBannonCombatResolver::ResolveTableSpot(ABannonFighter* Victim, float FallVelCmPerSec, float MassKg)
+{
+	if (!Victim || !Arena || !Arena->GetAnnounceTables())
+	{
+		return 0.0f;
+	}
+	const FBannonTableImpactResult Hit = Arena->GetAnnounceTables()->ResolveTableImpact(MassKg, FallVelCmPerSec, Victim->GetActorLocation());
+	// The poise shock is the damage the fighter's pools understand; the spine
+	// damage is computed by the law but has no fighter-side pool yet.
+	if (Hit.SpineDamage > 0.0f)
+	{
+		UE_LOG(LogTemp, Log, TEXT("Bannon Tables: spine damage %.1f computed, no spine-HP pool yet — logged, not applied."), Hit.SpineDamage);
+	}
+	if (Hit.PoiseShock <= 0.0f)
+	{
+		return 0.0f;
+	}
+	// Environmental damage — no attacker, so no crowd multiplier.
+	return ApplyScaledDamage(nullptr, Victim, Hit.PoiseShock);
+}
+
 float UBannonCombatResolver::ResolveDive(ABannonFighter* Attacker, ABannonFighter* Victim, const FBannonMoveRow& Move, float Damage, float ImpactVelCmPerSec, float DiveHeightCm)
 {
 	if (!Attacker || !Victim)
 	{
 		return 0.0f;
 	}
-	const float FinalDamage = ApplyScaledDamage(Attacker, Victim, Damage);
+	// The dive's damage comes from the FALL (native diveDamage — NOT capped at
+	// MAX_BODY_VEL): the height is a floor under the move's nominal damage, so a
+	// balcony dive always hits harder than a top-rope splash of the same move.
+	// StrikeMass is a ratio (1.0 = the 100 kg reference wrestler); the dive law
+	// wants kg, so the ratio scales the reference mass.
+	const float FallDamage = bannon::diveDamage(FMath::Max(0.0f, DiveHeightCm) / BannonBridge::UE_M, Attacker->StrikeMass * 100.0f);
+	const float EffectiveDamage = FMath::Max(Damage, FallDamage);
+	const float FinalDamage = ApplyScaledDamage(Attacker, Victim, EffectiveDamage);
 	ReportMove(EBannonSpotStepKind::Dive, MoveIdForRow(Move), ZoneForPosition(Victim->GetActorLocation()), ImpactVelCmPerSec);
-	ReportFlowInput(Attacker, EBannonFlowKind::Dive, ImpactMultForDamage(Damage));
+	ReportFlowInput(Attacker, EBannonFlowKind::Dive, ImpactMultForDamage(EffectiveDamage));
 	SpendStamina(Attacker, Move.StaminaCost);
 	FeedTwoMeterForMove(Attacker, Move);
 	if (Crowd)
@@ -333,17 +483,24 @@ bool UBannonCombatResolver::ResolvePin(ABannonFighter* Attacker, ABannonFighter*
 	if (Crowd)
 	{
 		// The crowd is behind the pinned wrestler: the kickout reserve rides the room.
-		bKickedOut = UBannonLaws::PinKickoutWithCrowd(HpFrac, StamFrac, KickTime, Md,
-			Crowd->Excitement, Crowd->Investment, OutBurstVel, OutStruggleTime);
+		// The victim's pin fatigue eats the boosted reserve (P9).
+		bKickedOut = UBannonLaws::PinKickoutWithCrowdFatigued(HpFrac, StamFrac, KickTime, Md,
+			Crowd->Excitement, Crowd->Investment, Victim->PinFatigue, OutBurstVel, OutStruggleTime);
 	}
 	else
 	{
 		// No crowd (a test map with no match manager) — the bare law, no bonus.
-		bKickedOut = UBannonLaws::PinKickout(HpFrac, StamFrac, KickTime, Md, OutBurstVel, OutStruggleTime);
+		bKickedOut = UBannonLaws::PinKickoutFatigued(HpFrac, StamFrac, KickTime, Md, Victim->PinFatigue, OutBurstVel, OutStruggleTime);
 	}
-	if (bKickedOut && KickTime >= 2.5f)
+	if (bKickedOut)
 	{
-		++NearFallCount;   // KoC2 factor 6: a 2.5+ kickout is a near-fall
+		// Every escaped pin leaves a mark: the next pin in the same match is
+		// harder to escape (up to -35% reserve at full fatigue).
+		Victim->PinFatigue = FMath::Clamp(Victim->PinFatigue + 0.25f, 0.0f, 1.0f);
+		if (KickTime >= 2.5f)
+		{
+			++NearFallCount;   // KoC2 factor 6: a 2.5+ kickout is a near-fall
+		}
 	}
 	ReportMove(EBannonSpotStepKind::Pin, -1, ZoneForPosition(Victim->GetActorLocation()), 0.0f);
 	if (Crowd)
