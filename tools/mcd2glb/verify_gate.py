@@ -333,9 +333,13 @@ def check_uv_orientation(js, binary, log):
     """Body/head UVs must sample skin in the right 3D regions."""
     # find the body + head meshes (names vary: M_Body/M_body, M_Head)
     names = [m["name"] for m in js.get("meshes", [])]
-    body_name = next((n for n in names if n.lower() in ("m_body", "m_body2")),
+    # 2K15-2K24 .mdl files name the base meshes without the M_ prefix
+    # ("body", "head" — Karl Anderson 2K23); 2K26 .mcd files use M_Body /
+    # M_Head. Both spellings are the same meshes, checked the same way.
+    body_name = next((n for n in names
+                      if n.lower() in ("m_body", "m_body2", "body")), None)
+    head_name = next((n for n in names if n.lower() in ("m_head", "head")),
                      None)
-    head_name = next((n for n in names if n.lower() == "m_head"), None)
     ok_all, details = True, []
     # body texture: material jm_body (or jm_body2)
     if body_name:
