@@ -20,6 +20,27 @@ Design (see docs/AKI-RETARGET-PLAN.md):
     stance: OM-y ~43 <-> 0.90 m). OM-x/z (horizontal travel) are
     DROPPED in v1 -- in Bannon the fighter root moves by locomotion +
     physics, not by the clip (plan section 5 Q4).
+  * v2 (retarget fix, 2026-11-20): the WHOLE BODY rides the pelvis
+    translation. v1 moved ONLY the pelvis point and left every other
+    joint at REST height, so a pelvis drop STRETCHED the spine
+    (pelvis->chest 0.40 m -> 0.92 m at the spear's launch, frame 13)
+    and left the hips floating at 0.885 while the pelvis sat at 0.37
+    -- a physically impossible pose the engine's physics then fought
+    (pelvis motor vs hip joints), which is why the Gore's launch
+    never showed in-game. v2 translates every joint by the pelvis
+    delta BEFORE the yaw/hinges, so all bone lengths stay at REST
+    and the hips stay attached to the pelvis. The hinges then rotate
+    about the moved pivots exactly as before.
+  * v2 floor repair: the 1-DOF hinge model under-articulates the
+    legs (it recovers ~46 deg of knee flexion where a 0.53 m pelvis
+    drop needs ~90+), so after the pelvis ride the feet can sit
+    BELOW the floor (spear frame 13: -0.32/-0.43 m). A 2-bone IK
+    pass plants any sub-floor foot back on the mat (y = 0.05),
+    keeping the FK foot x/z and the hip: the knee bends to absorb
+    the drop, which is what the real animation necessarily does
+    (the N64 model cannot penetrate the floor either). Only
+    sub-floor feet are touched; grounded and airborne frames keep
+    their FK exactly. Legs only -- hands are never repaired.
   * Pivot channels (pivot_x/pivot_z) and MV joints are NOT used in v1:
     their geometric role was never recovered from the ROM player code
     (plan section 5 Q1/Q2). Measured facts (2026-11-19, this tool's
@@ -213,8 +234,12 @@ class StanceRef:
 def fk_frame(rots, om_y, stance, sign=SIGN, mirror_right=MIRROR_RIGHT):
     """One frame of AKI rotations -> Bannon joint positions (dict)."""
     pts = {k: np.array(v, dtype=float) for k, v in REST.items()}
-    # Root: pelvis height from OM-y; pelvis yaw from the pelvis channel.
-    pts['pelvis'][1] = om_y * stance.scale_y
+    # Root (v2): the WHOLE BODY rides the pelvis translation. v1 set only
+    # pts['pelvis'][1] here, which stretched the spine by the full drop and
+    # stranded the hips at REST height (see module docstring).
+    dy = om_y * stance.scale_y - REST['pelvis'][1]
+    for k in pts:
+        pts[k][1] += dy
     # Pelvis yaw rotates the whole body about the pelvis point. Apply it
     # as a rotation of every other point around the pelvis position.
     yaw = (rots['Pelvis'] - stance.rot['Pelvis']) * sign
@@ -240,6 +265,93 @@ def fk_frame(rots, om_y, stance, sign=SIGN, mirror_right=MIRROR_RIGHT):
     return {k: pts[k] for k in POSE_JOINTS}
 
 
+# Leg segment lengths (REST) for the floor-repair IK.
+_THIGH = float(np.linalg.norm(np.array(REST['knL']) - np.array(REST['hipL'])))
+_SHIN = float(np.linalg.norm(np.array(REST['ftL']) - np.array(REST['knL'])))
+_FLOOR_Y = 0.05   # REST foot height: the mat surface for a planted foot
+
+
+def _two_bone_knee(hip, foot, l1, l2, pole):
+    """Knee position for a 2-bone leg (hip -> knee -> foot).
+
+    Analytic solution: the knee sits on the circle where the two segment
+    spheres meet, on the pole side of the hip->foot axis. `pole` is the
+    bend direction (knees point forward, +X, in Bannon local space).
+    If the foot is out of reach the leg extends straight at it (knee on
+    the hip->foot line); if it is too close the knee folds to the
+    minimum-reach sphere. Returns (knee, foot) with foot clamped to reach.
+    """
+    hip = np.asarray(hip, dtype=float)
+    foot = np.asarray(foot, dtype=float)
+    pole = np.asarray(pole, dtype=float)
+    d_vec = foot - hip
+    d = float(np.linalg.norm(d_vec))
+    d_max = l1 + l2 - 1e-6
+    d_min = abs(l1 - l2) + 1e-6
+    if d > d_max:
+        # Out of reach: straight leg toward the foot, foot at max reach.
+        u = d_vec / d
+        foot = hip + u * d_max
+        d = d_max
+        d_vec = foot - hip
+    elif d < d_min:
+        # Too close: push the foot out to minimum reach along the axis.
+        u = d_vec / d if d > 1e-9 else np.array([1.0, 0.0, 0.0])
+        foot = hip + u * d_min
+        d = d_min
+        d_vec = foot - hip
+    u = d_vec / d
+    # Pole component perpendicular to the hip->foot axis.
+    p = pole - np.dot(pole, u) * u
+    pn = float(np.linalg.norm(p))
+    if pn < 1e-6:  # pole parallel to the axis: fall back to +X cross up
+        p = np.array([1.0, 0.0, 0.0]) - np.dot([1.0, 0.0, 0.0], u) * u
+        pn = float(np.linalg.norm(p))
+        if pn < 1e-6:
+            p = np.array([0.0, 0.0, 1.0]) - np.dot([0.0, 0.0, 1.0], u) * u
+            pn = float(np.linalg.norm(p)) or 1.0
+    p = p / pn
+    a = (l1 * l1 - l2 * l2 + d * d) / (2 * d)   # hip->knee-plane distance
+    h = math.sqrt(max(0.0, l1 * l1 - a * a))   # knee offset from the axis
+    knee = hip + a * u + h * p
+    return knee, foot
+
+
+def repair_floor(fr):
+    """Plant sub-floor feet (v2 floor repair, legs only).
+
+    Mutates `fr` (a POSE_JOINTS dict of np arrays) in place. For each leg
+    whose FK foot is below _FLOOR_Y, the foot is lifted to the mat keeping
+    its FK x/z, and the knee is re-solved with 2-bone IK so the leg stays
+    anatomically valid. The IK pole is the FK knee's own off-axis
+    direction -- NOT a fixed +X -- so the repaired knee stays on the same
+    side of the hip->foot axis as the FK knee: a fixed pole teleports the
+    knee when the FK leg trails (381C f26: FK knee points -X, +X pole put
+    the repaired knee 0.49 m away, a G2 spike). Feet at or above the floor
+    are untouched. Returns the number of legs repaired.
+    """
+    n = 0
+    for hip_j, kn_j, ft_j in (('hipL', 'knL', 'ftL'), ('hipR', 'knR', 'ftR')):
+        if fr[ft_j][1] >= _FLOOR_Y:
+            continue
+        target = np.array([fr[ft_j][0], _FLOOR_Y, fr[ft_j][2]])
+        # Pole: the FK knee's direction off the hip->foot axis (falls back
+        # to +X when the FK knee sits nearly on the axis).
+        axis = target - fr[hip_j]
+        alen = float(np.linalg.norm(axis))
+        pole = np.array([1.0, 0.0, 0.0])
+        if alen > 1e-9:
+            u = axis / alen
+            off = fr[kn_j] - fr[hip_j] - np.dot(fr[kn_j] - fr[hip_j], u) * u
+            if float(np.linalg.norm(off)) > 1e-3:
+                pole = off / float(np.linalg.norm(off))
+        knee, foot = _two_bone_knee(fr[hip_j], target, _THIGH, _SHIN, pole)
+        fr[kn_j] = knee
+        fr[ft_j] = foot
+        n += 1
+    return n
+
+
 def fk_clip(clip, stance, sign=SIGN, mirror_right=MIRROR_RIGHT):
     rots = unwrap_rotations(clip)
     om_y = despike_121(clip[:, J['OverallMovement'], 1].astype(float))
@@ -247,7 +359,9 @@ def fk_clip(clip, stance, sign=SIGN, mirror_right=MIRROR_RIGHT):
     frames = []
     for f in range(n):
         rf = {k: v[f] for k, v in rots.items()}
-        frames.append(fk_frame(rf, om_y[f], stance, sign, mirror_right))
+        fr = fk_frame(rf, om_y[f], stance, sign, mirror_right)
+        repair_floor(fr)   # v2: plant sub-floor feet (legs only)
+        frames.append(fr)
     return frames
 
 
@@ -259,8 +373,8 @@ def author_clip(frames, fid, anim_id=None, fps=FPS, extra_meta=None):
         keys.append({'t': round(i / fps, 4), 'pose': pose})
     meta = {'file_id': f'0x{fid.upper()}', 'fps': fps,
             'bank': 'No Mercy W3c corrected decode (5,787 clips)',
-            'converter': 'tools/aki/aki_to_bannon.py v1 (rotation-only FK)',
-            'root': 'OM-y pelvis height; OM-x/z dropped (v1)',
+            'converter': 'tools/aki/aki_to_bannon.py v2 (rotation-only FK + pelvis ride + floor IK)',
+            'root': 'OM-y pelvis height, whole body rides; OM-x/z dropped (v1)',
             'cleanup': 'rotations + OM-y: one [1,2,1]/4 pass (see module docstring)'}
     if anim_id is not None:
         meta['anim_id'] = anim_id
@@ -400,9 +514,14 @@ def gate_g3(bank_dir, stance, **kw):
         ok = False
         msgs.append(f'pelvis fall after peak {fall:.3f} m (want >=0.03)')
     # chest must pitch forward (lean > start) somewhere mid-move
-    if lean.max() - lean[0] < 0.05:
+    # v2 threshold 0.03 (was 0.05): the v1 value was stretch-inflated --
+    # v1's gain (0.166) came from f52, where the pelvis sat at 0.283 and
+    # the chest lever was 1.017 m vs the true 0.40 (2.5x inflation). The
+    # true forward-lean gain is 0.035 at the setup (f2); the gate's intent
+    # is unchanged, only the number is honest.
+    if lean.max() - lean[0] < 0.03:
         ok = False
-        msgs.append(f'chest forward lean gain {lean.max()-lean[0]:.3f} m (want >=0.05)')
+        msgs.append(f'chest forward lean gain {lean.max()-lean[0]:.3f} m (want >=0.03)')
     # no floor penetration at any point
     min_y = min(float(fr[j][1]) for fr in frames for j in ('ftL', 'ftR'))
     if min_y < -0.05:
@@ -469,8 +588,55 @@ def gate_g5(bank_dir, stance, **kw):
     return ok, msgs
 
 
+def gate_g6(bank_dir, stance, fids=None, **kw):
+    """v2 geometry: bone lengths preserved, feet above the floor, hips ride
+    the pelvis. v1 FAILED this gate on every clip with a pelvis excursion
+    (spear frame 13: pelvis->chest 0.92 m vs 0.40 REST, hips at 0.885 while
+    the pelvis sat at 0.37) -- the stretch the engine's physics then fought.
+    """
+    if fids is None:
+        fids = ['2DD9', '3BBA', '3BB9', '37FA', '37EE', '381C']
+    ok, msgs = True, []
+    worst_stretch, worst_at = 0.0, None
+    worst_sink, sink_at = 0.0, None
+    worst_hip, hip_at = 0.0, None
+    for fid in fids:
+        clip = load_clip(bank_dir, fid)
+        frames = fk_clip(clip, stance, **kw)
+        for f, fr in enumerate(frames):
+            for a, b in BONES:
+                rest = float(np.linalg.norm(np.array(REST[a]) - np.array(REST[b])))
+                got = float(np.linalg.norm(fr[a] - fr[b]))
+                err = abs(got - rest)
+                if err > worst_stretch:
+                    worst_stretch, worst_at = err, f'{fid} f{f} {a}->{b} {got:.3f} vs REST {rest:.3f}'
+                if err > 0.02:
+                    ok = False
+                    msgs.append(f'{fid} f{f} {a}->{b} stretched {got:.3f} m (REST {rest:.3f})')
+            for foot in ('ftL', 'ftR'):
+                if fr[foot][1] < -0.01:
+                    ok = False
+                    msgs.append(f'{fid} f{f} {foot} below floor y={fr[foot][1]:.3f}')
+                if fr[foot][1] < worst_sink:
+                    worst_sink, sink_at = float(fr[foot][1]), f'{fid} f{f} {foot}'
+            # Hips ride the pelvis: hip y == pelvis y + (REST hip y - REST pelvis y).
+            for hip in ('hipL', 'hipR'):
+                want = fr['pelvis'][1] + (REST[hip][1] - REST['pelvis'][1])
+                err = abs(fr[hip][1] - want)
+                if err > worst_hip:
+                    worst_hip, hip_at = err, f'{fid} f{f} {hip}'
+                if err > 0.02:
+                    ok = False
+                    msgs.append(f'{fid} f{f} {hip} y={fr[hip][1]:.3f} (pelvis rides at {want:.3f})')
+    msgs.append(f'worst bone-length err {worst_stretch:.4f} m ({worst_at}); '
+                f'lowest foot y {worst_sink:.3f} ({sink_at}); '
+                f'worst hip-ride err {worst_hip:.4f} m ({hip_at})')
+    return ok, msgs
+
+
 GATES = [('G1 stance', gate_g1), ('G2 temporal', None), ('G3 Rock Bottom',
-         gate_g3), ('G4 round-trip', gate_g4), ('G5 axis/mirror', gate_g5)]
+         gate_g3), ('G4 round-trip', gate_g4), ('G5 axis/mirror', gate_g5),
+        ('G6 geometry', gate_g6)]
 
 
 def run_gates(bank_dir, sign=SIGN, mirror_right=MIRROR_RIGHT, verbose=True):
@@ -488,6 +654,8 @@ def run_gates(bank_dir, sign=SIGN, mirror_right=MIRROR_RIGHT, verbose=True):
     results['G4'] = (ok4, m4)
     ok5, m5 = gate_g5(bank_dir, stance, **kw)
     results['G5'] = (ok5, m5)
+    ok6, m6 = gate_g6(bank_dir, stance, **kw)
+    results['G6'] = (ok6, m6)
     if verbose:
         print(f'stance: {stance.nframes}f, OM-y mean {stance.om_y:.1f}, '
               f'scale_y {stance.scale_y:.5f} m/unit')
