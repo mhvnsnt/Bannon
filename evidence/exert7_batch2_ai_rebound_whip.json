@@ -1,0 +1,2676 @@
+{
+ "when": "2026-11-20T09:48:16.923Z",
+ "head": null,
+ "preamble": {
+  "ok": true,
+  "checks": [
+   {
+    "name": "src.html EXERT block byte-identical",
+    "pass": true,
+    "detail": {
+     "chars": 7031
+    }
+   },
+   {
+    "name": "src.html LIFTPHYS block byte-identical",
+    "pass": true,
+    "detail": {
+     "chars": 5752
+    }
+   },
+   {
+    "name": "src.html EXERT7 block byte-identical",
+    "pass": true,
+    "detail": {
+     "chars": 28047
+    }
+   },
+   {
+    "name": "K tables identical (EXERT vs LIFTPHYS)",
+    "pass": true,
+    "detail": {
+     "diff": []
+    }
+   },
+   {
+    "name": "shared fn identical: hillRate",
+    "pass": true,
+    "detail": {
+     "worst": 0
+    }
+   },
+   {
+    "name": "shared fn identical: targetLoad",
+    "pass": true,
+    "detail": {
+     "worst": 0
+    }
+   },
+   {
+    "name": "shared fn identical: resistance",
+    "pass": true,
+    "detail": {
+     "worst": 0
+    }
+   },
+   {
+    "name": "shared fn identical: fatigueStep",
+    "pass": true,
+    "detail": {
+     "worst": 0
+    }
+   },
+   {
+    "name": "shared fn identical: botchRelease",
+    "pass": true,
+    "detail": {
+     "worst": 0
+    }
+   },
+   {
+    "name": "model: fresh delivery clean + fast",
+    "pass": true,
+    "detail": {
+     "outcome": "clean",
+     "t": 0.33,
+     "progress": 1,
+     "maxL": 0.55,
+     "maxTeeter": 0.04,
+     "MF": 0.009
+    }
+   },
+   {
+    "name": "model: gassed delivery struggles (slower)",
+    "pass": true,
+    "detail": {
+     "outcome": "struggle",
+     "t": 1.11,
+     "progress": 1,
+     "maxL": 0.92,
+     "maxTeeter": 0.11,
+     "MF": 0.291
+    }
+   },
+   {
+    "name": "model: gassed delivery fails when overloaded",
+    "pass": true,
+    "detail": {
+     "outcome": "stall",
+     "t": 1.01,
+     "progress": 0,
+     "maxL": 1.21,
+     "maxTeeter": 0,
+     "MF": 0.382
+    }
+   },
+   {
+    "name": "model: fresh instant clean",
+    "pass": true,
+    "detail": {
+     "outcome": "clean",
+     "t": 0.33,
+     "progress": 1,
+     "maxL": 0.4,
+     "maxTeeter": 0.02,
+     "MF": 0.006
+    }
+   },
+   {
+    "name": "model: gassed instant struggles or fails",
+    "pass": true,
+    "detail": {
+     "outcome": "struggle",
+     "t": 1.11,
+     "progress": 1,
+     "maxL": 0.96,
+     "maxTeeter": 0.05,
+     "MF": 0.479
+    }
+   },
+   {
+    "name": "model: getup fresh full rate, gassed grinds, deep fatigue past collapse line",
+    "pass": true,
+    "detail": {
+     "fresh": 1,
+     "gassed": 0.298,
+     "collapse": -0.6,
+     "L_collapse": 1.375
+    }
+   },
+   {
+    "name": "model: taunt rest reduces MF (6 s rest-time at MF 0.30)",
+    "pass": true,
+    "detail": {
+     "mf0": 0.3,
+     "mf1": 0.2903,
+     "dMF": 0.0097
+    }
+   },
+   {
+    "name": "model: rebound fresh full rate, gassed slower",
+    "pass": true,
+    "detail": {
+     "fresh": 1,
+     "gassed": 0.481
+    }
+   }
+  ]
+ },
+ "scenarios": {
+  "ai_probe": {
+   "aiProbe": {
+    "isPlayerBefore": true,
+    "picks": {
+     "poolSize": 54,
+     "poolCosts": [
+      {
+       "name": "FIRE JAB",
+       "cost": 0.396
+      },
+      {
+       "name": "LEO CROSS",
+       "cost": 0.482
+      },
+      {
+       "name": "SCORPIO HOOK",
+       "cost": 0.509
+      },
+      {
+       "name": "RIGHT RIP",
+       "cost": 0.526
+      },
+      {
+       "name": "BODY HOOK",
+       "cost": 0.472
+      },
+      {
+       "name": "SAG KNEE",
+       "cost": 0.493
+      },
+      {
+       "name": "SPINNING ELBOW",
+       "cost": 0.531
+      },
+      {
+       "name": "LOW KICK",
+       "cost": 0.439
+      },
+      {
+       "name": "BODY KICK",
+       "cost": 0.488
+      },
+      {
+       "name": "RAT SWEEP",
+       "cost": 0.455
+      },
+      {
+       "name": "LEAD ELBOW",
+       "cost": 0.504
+      },
+      {
+       "name": "SPINNING BACKFIST",
+       "cost": 0.52
+      },
+      {
+       "name": "BODY KNEE",
+       "cost": 0.482
+      },
+      {
+       "name": "HEAD KNEE",
+       "cost": 0.536
+      },
+      {
+       "name": "FLYING KNEE",
+       "cost": 0.563
+      },
+      {
+       "name": "SUPERMAN PUNCH",
+       "cost": 0.547
+      },
+      {
+       "name": "JABBING TEEP",
+       "cost": 0.423
+      },
+      {
+       "name": "LEAD CALF KICK",
+       "cost": 0.45
+      },
+      {
+       "name": "OVERHAND BOMB",
+       "cost": 0.536
+      },
+      {
+       "name": "SPINNING BACKFIST",
+       "cost": 0.515
+      },
+      {
+       "name": "SHOVEL HOOK",
+       "cost": 0.482
+      },
+      {
+       "name": "GAZELLE HOOK",
+       "cost": 0.52
+      },
+      {
+       "name": "CHOPPING ELBOW",
+       "cost": 0.509
+      },
+      {
+       "name": "OBLIQUE KICK",
+       "cost": 0.439
+      },
+      {
+       "name": "CROSS COUNTER",
+       "cost": 0.547
+      },
+      {
+       "name": "CHECK HOOK",
+       "cost": 0.477
+      },
+      {
+       "name": "LIVER SHOT",
+       "cost": 0.488
+      },
+      {
+       "name": "SIDE KICK",
+       "cost": 0.472
+      },
+      {
+       "name": "LEAD BACKFIST",
+       "cost": 0.472
+      },
+      {
+       "name": "HAMMERFIST",
+       "cost": 0.466
+      },
+      {
+       "name": "OBLIQUE KICK",
+       "cost": 0.434
+      },
+      {
+       "name": "UP ELBOW",
+       "cost": 0.509
+      },
+      {
+       "name": "LEAD UPPERCUT",
+       "cost": 0.499
+      },
+      {
+       "name": "PISTON JAB",
+       "cost": 0.418
+      },
+      {
+       "name": "PUSH KICK",
+       "cost": 0.434
+      },
+      {
+       "name": "DESCENDING ELBOW",
+       "cost": 0.515
+      },
+      {
+       "name": "HEADCRACK",
+       "cost": 0.542
+      },
+      {
+       "name": "VIOLENCE PARTY",
+       "cost": 0.509
+      },
+      {
+       "name": "CLONE DROPKICK",
+       "cost": 0.499
+      },
+      {
+       "name": "STRONG STRIKE COMBO",
+       "cost": 0.515
+      },
+      {
+       "name": "SWANTON 450",
+       "cost": 0.585
+      },
+      {
+       "name": "SWANTON BOMB",
+       "cost": 0.585
+      },
+      {
+       "name": "SWANTON BOMB 1",
+       "cost": 0.585
+      },
+      {
+       "name": "SWANTON BOMB 2",
+       "cost": 0.585
+      },
+      {
+       "name": "SWANTON BOMB 3",
+       "cost": 0.58
+      },
+      {
+       "name": "SHOOTING STAR PRESS 1",
+       "cost": 0.585
+      },
+      {
+       "name": "SHOOTING STAR PRESS 2",
+       "cost": 0.585
+      },
+      {
+       "name": "SHOOTING STAR PRESS 3",
+       "cost": 0.585
+      },
+      {
+       "name": "MOONSAULT 1",
+       "cost": 0.585
+      },
+      {
+       "name": "MOONSAULT 2",
+       "cost": 0.585
+      },
+      {
+       "name": "SENTON BOMB 1",
+       "cost": 0.585
+      },
+      {
+       "name": "SENTON BOMB 2",
+       "cost": 0.585
+      },
+      {
+       "name": "FROG SPLASH 1",
+       "cost": 0.585
+      },
+      {
+       "name": "FROG SPLASH 2",
+       "cost": 0.585
+      }
+     ],
+     "fresh": {
+      "n": 30,
+      "meanCost": 0.528,
+      "swaps": 0
+     },
+     "gassed": {
+      "n": 30,
+      "meanCost": 0.435,
+      "swaps": 22
+     }
+    },
+    "pacing": {
+     "fresh": 0.5,
+     "gassedSelf": 0.25,
+     "pressed": 0.9
+    },
+    "rest": {
+     "gassed": {
+      "taunting": true,
+      "restTaunts": 1,
+      "aiTimer": 3.8
+     },
+     "fresh": {
+      "taunting": false,
+      "restTaunts": 0,
+      "aiTimer": -0.016
+     }
+    }
+   },
+   "fixture": {
+    "mA": 100,
+    "mV": 100,
+    "stam": 1,
+    "mf": 0,
+    "vPoise": 30,
+    "vStam": 1,
+    "drive": "ai_probe"
+   },
+   "read": {
+    "lifter": "STICK_UP",
+    "held": "GOLEM",
+    "str": 0.6,
+    "mA": 100.00000000000001,
+    "mV": 100.00000000000001,
+    "stam": 504,
+    "MF": 0,
+    "vhp": 14500,
+    "n0": 0,
+    "ne0": 0,
+    "nr0": 0,
+    "npl0": 0,
+    "e70": 0,
+    "nap0": 0,
+    "nrt0": 0
+   },
+   "lockup": null,
+   "log": [],
+   "elog": [],
+   "reps": [],
+   "probeLog": [],
+   "e7log": [],
+   "aiPicks": [
+    {
+     "who": "GOLEM",
+     "move": "CROSS COUNTER",
+     "cost": 0.547,
+     "avail": 1,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "BODY HOOK",
+     "cost": 0.472,
+     "avail": 1,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "CROSS COUNTER",
+     "cost": 0.547,
+     "avail": 1,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "SENTON BOMB 1",
+     "cost": 0.585,
+     "avail": 1,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "OBLIQUE KICK",
+     "cost": 0.439,
+     "avail": 1,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "FROG SPLASH 1",
+     "cost": 0.585,
+     "avail": 1,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "SCORPIO HOOK",
+     "cost": 0.509,
+     "avail": 1,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "LEAD UPPERCUT",
+     "cost": 0.499,
+     "avail": 1,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "RIGHT RIP",
+     "cost": 0.526,
+     "avail": 1,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "SENTON BOMB 2",
+     "cost": 0.585,
+     "avail": 1,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "DESCENDING ELBOW",
+     "cost": 0.515,
+     "avail": 1,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "SIDE KICK",
+     "cost": 0.472,
+     "avail": 1,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "CROSS COUNTER",
+     "cost": 0.547,
+     "avail": 1,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "HAMMERFIST",
+     "cost": 0.466,
+     "avail": 1,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "SPINNING BACKFIST",
+     "cost": 0.515,
+     "avail": 1,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "SWANTON 450",
+     "cost": 0.585,
+     "avail": 1,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "OBLIQUE KICK",
+     "cost": 0.439,
+     "avail": 1,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "LEO CROSS",
+     "cost": 0.482,
+     "avail": 1,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "MOONSAULT 1",
+     "cost": 0.585,
+     "avail": 1,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "SHOVEL HOOK",
+     "cost": 0.482,
+     "avail": 1,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "SENTON BOMB 1",
+     "cost": 0.585,
+     "avail": 1,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "SAG KNEE",
+     "cost": 0.493,
+     "avail": 1,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "LEO CROSS",
+     "cost": 0.482,
+     "avail": 1,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "SENTON BOMB 2",
+     "cost": 0.585,
+     "avail": 1,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "RIGHT RIP",
+     "cost": 0.526,
+     "avail": 1,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "CHOPPING ELBOW",
+     "cost": 0.509,
+     "avail": 1,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "SWANTON BOMB",
+     "cost": 0.585,
+     "avail": 1,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "SENTON BOMB 1",
+     "cost": 0.585,
+     "avail": 1,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "SWANTON BOMB 3",
+     "cost": 0.58,
+     "avail": 1,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "HEAD KNEE",
+     "cost": 0.536,
+     "avail": 1,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "LEAD CALF KICK",
+     "cost": 0.45,
+     "avail": 0.55,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "FIRE JAB",
+     "cost": 0.396,
+     "avail": 0.55,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "LEAD CALF KICK",
+     "cost": 0.45,
+     "avail": 0.55,
+     "oppAvail": 1,
+     "swapped": true,
+     "from": "FLYING KNEE",
+     "fromCost": 0.563
+    },
+    {
+     "who": "GOLEM",
+     "move": "FIRE JAB",
+     "cost": 0.396,
+     "avail": 0.55,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "HAMMERFIST",
+     "cost": 0.466,
+     "avail": 0.55,
+     "oppAvail": 1,
+     "swapped": true,
+     "from": "SHOVEL HOOK",
+     "fromCost": 0.482
+    },
+    {
+     "who": "GOLEM",
+     "move": "PUSH KICK",
+     "cost": 0.434,
+     "avail": 0.55,
+     "oppAvail": 1,
+     "swapped": true,
+     "from": "FLYING KNEE",
+     "fromCost": 0.563
+    },
+    {
+     "who": "GOLEM",
+     "move": "LEAD CALF KICK",
+     "cost": 0.45,
+     "avail": 0.55,
+     "oppAvail": 1,
+     "swapped": true,
+     "from": "BODY KNEE",
+     "fromCost": 0.482
+    },
+    {
+     "who": "GOLEM",
+     "move": "LEAD CALF KICK",
+     "cost": 0.45,
+     "avail": 0.55,
+     "oppAvail": 1,
+     "swapped": true,
+     "from": "CHECK HOOK",
+     "fromCost": 0.477
+    },
+    {
+     "who": "GOLEM",
+     "move": "LOW KICK",
+     "cost": 0.439,
+     "avail": 0.55,
+     "oppAvail": 1,
+     "swapped": true,
+     "from": "HEAD KNEE",
+     "fromCost": 0.536
+    },
+    {
+     "who": "GOLEM",
+     "move": "LEAD CALF KICK",
+     "cost": 0.45,
+     "avail": 0.55,
+     "oppAvail": 1,
+     "swapped": true,
+     "from": "SPINNING BACKFIST",
+     "fromCost": 0.52
+    },
+    {
+     "who": "GOLEM",
+     "move": "RAT SWEEP",
+     "cost": 0.455,
+     "avail": 0.55,
+     "oppAvail": 1,
+     "swapped": true,
+     "from": "SPINNING ELBOW",
+     "fromCost": 0.531
+    },
+    {
+     "who": "GOLEM",
+     "move": "HAMMERFIST",
+     "cost": 0.466,
+     "avail": 0.55,
+     "oppAvail": 1,
+     "swapped": true,
+     "from": "BODY KICK",
+     "fromCost": 0.488
+    },
+    {
+     "who": "GOLEM",
+     "move": "LEAD CALF KICK",
+     "cost": 0.45,
+     "avail": 0.55,
+     "oppAvail": 1,
+     "swapped": true,
+     "from": "OVERHAND BOMB",
+     "fromCost": 0.536
+    },
+    {
+     "who": "GOLEM",
+     "move": "RAT SWEEP",
+     "cost": 0.455,
+     "avail": 0.55,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "PISTON JAB",
+     "cost": 0.418,
+     "avail": 0.55,
+     "oppAvail": 1,
+     "swapped": true,
+     "from": "LEAD BACKFIST",
+     "fromCost": 0.472
+    },
+    {
+     "who": "GOLEM",
+     "move": "PISTON JAB",
+     "cost": 0.418,
+     "avail": 0.55,
+     "oppAvail": 1,
+     "swapped": true,
+     "from": "BODY KICK",
+     "fromCost": 0.488
+    },
+    {
+     "who": "GOLEM",
+     "move": "OBLIQUE KICK",
+     "cost": 0.434,
+     "avail": 0.55,
+     "oppAvail": 1,
+     "swapped": true,
+     "from": "SWANTON BOMB 2",
+     "fromCost": 0.585
+    },
+    {
+     "who": "GOLEM",
+     "move": "OBLIQUE KICK",
+     "cost": 0.434,
+     "avail": 0.55,
+     "oppAvail": 1,
+     "swapped": true,
+     "from": "SCORPIO HOOK",
+     "fromCost": 0.509
+    },
+    {
+     "who": "GOLEM",
+     "move": "OBLIQUE KICK",
+     "cost": 0.434,
+     "avail": 0.55,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "PUSH KICK",
+     "cost": 0.434,
+     "avail": 0.55,
+     "oppAvail": 1,
+     "swapped": true,
+     "from": "SPINNING ELBOW",
+     "fromCost": 0.531
+    },
+    {
+     "who": "GOLEM",
+     "move": "PUSH KICK",
+     "cost": 0.434,
+     "avail": 0.55,
+     "oppAvail": 1,
+     "swapped": true,
+     "from": "SPINNING BACKFIST",
+     "fromCost": 0.52
+    },
+    {
+     "who": "GOLEM",
+     "move": "PISTON JAB",
+     "cost": 0.418,
+     "avail": 0.55,
+     "oppAvail": 1,
+     "swapped": true,
+     "from": "FLYING KNEE",
+     "fromCost": 0.563
+    },
+    {
+     "who": "GOLEM",
+     "move": "FIRE JAB",
+     "cost": 0.396,
+     "avail": 0.55,
+     "oppAvail": 1,
+     "swapped": true,
+     "from": "HEAD KNEE",
+     "fromCost": 0.536
+    },
+    {
+     "who": "GOLEM",
+     "move": "LEAD CALF KICK",
+     "cost": 0.45,
+     "avail": 0.55,
+     "oppAvail": 1,
+     "swapped": true,
+     "from": "RIGHT RIP",
+     "fromCost": 0.526
+    },
+    {
+     "who": "GOLEM",
+     "move": "FIRE JAB",
+     "cost": 0.396,
+     "avail": 0.55,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "OBLIQUE KICK",
+     "cost": 0.434,
+     "avail": 0.55,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "OBLIQUE KICK",
+     "cost": 0.434,
+     "avail": 0.55,
+     "oppAvail": 1,
+     "swapped": false,
+     "from": null,
+     "fromCost": null
+    },
+    {
+     "who": "GOLEM",
+     "move": "LEAD CALF KICK",
+     "cost": 0.45,
+     "avail": 0.55,
+     "oppAvail": 1,
+     "swapped": true,
+     "from": "SWANTON BOMB 1",
+     "fromCost": 0.585
+    },
+    {
+     "who": "GOLEM",
+     "move": "JABBING TEEP",
+     "cost": 0.423,
+     "avail": 0.55,
+     "oppAvail": 1,
+     "swapped": true,
+     "from": "SCORPIO HOOK",
+     "fromCost": 0.509
+    },
+    {
+     "who": "GOLEM",
+     "move": "LEAD CALF KICK",
+     "cost": 0.45,
+     "avail": 0.55,
+     "oppAvail": 1,
+     "swapped": true,
+     "from": "SENTON BOMB 2",
+     "fromCost": 0.585
+    }
+   ],
+   "restTaunts": [
+    {
+     "who": "GOLEM",
+     "avail": 0.45,
+     "oppDist": 7.2
+    }
+   ],
+   "hpBefore": 14500,
+   "hpAfter": 14500,
+   "hpDelta": 0,
+   "series": [],
+   "frames": []
+  },
+  "whip_cost": {
+   "fixture": {
+    "mA": 100,
+    "mV": 100,
+    "stam": 1,
+    "mf": 0,
+    "vPoise": 30,
+    "vStam": 1,
+    "drive": "whip",
+    "every": 40
+   },
+   "read": {
+    "lifter": "STICK_UP",
+    "held": "GOLEM",
+    "str": 0.6,
+    "mA": 100.00000000000001,
+    "mV": 100.00000000000001,
+    "stam": 504,
+    "MF": 0,
+    "vhp": 14500,
+    "n0": 0,
+    "ne0": 0,
+    "nr0": 0,
+    "npl0": 0,
+    "e70": 0,
+    "nap0": 60,
+    "nrt0": 1
+   },
+   "lockup": {
+    "gs": 1,
+    "g": true,
+    "st": "grab",
+    "t": 0.31
+   },
+   "log": [],
+   "elog": [
+    {
+     "who": "STICK_UP",
+     "vic": "GOLEM",
+     "family": "grapple",
+     "kind": "tieup",
+     "move": null,
+     "outcome": "clean",
+     "why": "lockup",
+     "t": 0.396,
+     "progress": 0,
+     "maxL": 0.167,
+     "maxTeeter": 0,
+     "mf0": 0,
+     "mf1": 0.003,
+     "stam0": 502,
+     "stam1": 504,
+     "dur": 0.55,
+     "carryQ": 1,
+     "forceF": null,
+     "profile": {
+      "load": 0.15,
+      "dur": 0.55,
+      "balance": 0.15,
+      "resist": 0.5
+     }
+    },
+    {
+     "vic": "GOLEM",
+     "family": "transition",
+     "kind": "whip",
+     "move": "Irish Whip",
+     "outcome": "clean",
+     "why": "whip into the ropes",
+     "t": 0.35,
+     "progress": 1,
+     "maxL": 0,
+     "maxTeeter": 0,
+     "mf0": 0.003,
+     "mf1": 0.014,
+     "stam0": 504,
+     "stam1": 502,
+     "dur": 0.35,
+     "carryQ": null,
+     "forceF": null,
+     "profile": {
+      "load": 0.65,
+      "dur": 0.35,
+      "balance": 0.3,
+      "resist": 0.7
+     },
+     "resist": 0.18,
+     "who": "STICK_UP"
+    }
+   ],
+   "reps": [],
+   "probeLog": [
+    {
+     "at": 164894,
+     "call": "playerAttack",
+     "kind": "grab",
+     "before": {
+      "state": "idle",
+      "gs": 0,
+      "g": false,
+      "st": 0.088,
+      "sp": false,
+      "slam": false,
+      "gt": false,
+      "gb": null,
+      "eff": null,
+      "stuck": 0
+     }
+    },
+    {
+     "at": 164902,
+     "call": "playerAttack:ret",
+     "kind": "grab",
+     "after": {
+      "state": "grab",
+      "gs": 1,
+      "g": true,
+      "st": 0,
+      "sp": false,
+      "slam": false,
+      "gt": true,
+      "gb": true,
+      "eff": null,
+      "stuck": 0
+     }
+    }
+   ],
+   "e7log": [
+    {
+     "vic": "GOLEM",
+     "family": "transition",
+     "kind": "whip",
+     "move": "Irish Whip",
+     "outcome": "clean",
+     "why": "whip into the ropes",
+     "t": 0.35,
+     "progress": 1,
+     "maxL": 0,
+     "maxTeeter": 0,
+     "mf0": 0.003,
+     "mf1": 0.014,
+     "stam0": 504,
+     "stam1": 502,
+     "dur": 0.35,
+     "carryQ": null,
+     "forceF": null,
+     "profile": {
+      "load": 0.65,
+      "dur": 0.35,
+      "balance": 0.3,
+      "resist": 0.7
+     },
+     "resist": 0.18,
+     "who": "STICK_UP"
+    }
+   ],
+   "aiPicks": [],
+   "restTaunts": [],
+   "hpBefore": 14500,
+   "hpAfter": 14500,
+   "hpDelta": 0,
+   "series": [
+    {
+     "ms": 0,
+     "gs": 1,
+     "g": false,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 504,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.003,
+     "sim": null,
+     "eff": {
+      "kind": "tieup",
+      "progress": 0,
+      "L": 0.167,
+      "teeter": 0,
+      "outcome": "hoisting"
+     },
+     "nlog": 0,
+     "nelog": 0,
+     "nrep": 0,
+     "e7n": 0,
+     "e7": {
+      "getup": false,
+      "taunt": false,
+      "rebound": false,
+      "gs2": 0,
+      "rebT": 0
+     }
+    },
+    {
+     "ms": 2000,
+     "gs": 1,
+     "g": false,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.016,
+     "sim": null,
+     "eff": null,
+     "nlog": 0,
+     "nelog": 2,
+     "nrep": 0,
+     "e7n": 1,
+     "e7": {
+      "getup": false,
+      "taunt": false,
+      "rebound": false,
+      "gs2": 0,
+      "rebT": 0
+     }
+    }
+   ],
+   "frames": []
+  },
+  "rebound_fresh": {
+   "fixture": {
+    "mA": 100,
+    "mV": 100,
+    "stam": 1,
+    "mf": 0,
+    "vPoise": 30,
+    "vStam": 1,
+    "drive": "rebound",
+    "every": 40
+   },
+   "read": {
+    "lifter": "STICK_UP",
+    "held": "GOLEM",
+    "str": 0.6,
+    "mA": 100.00000000000001,
+    "mV": 100.00000000000001,
+    "stam": 504,
+    "MF": 0,
+    "vhp": 14500,
+    "n0": 0,
+    "ne0": 2,
+    "nr0": 0,
+    "npl0": 2,
+    "e70": 1,
+    "nap0": 60,
+    "nrt0": 1
+   },
+   "lockup": null,
+   "log": [],
+   "elog": [
+    {
+     "vic": "-",
+     "family": "transition",
+     "kind": "rebound",
+     "move": null,
+     "outcome": "clean",
+     "why": "ropes run",
+     "t": 0.528,
+     "progress": 1,
+     "maxL": 0.507,
+     "maxTeeter": 0,
+     "mf0": 0,
+     "mf1": 0.014,
+     "stam0": 504,
+     "stam1": 504,
+     "dur": 0.528,
+     "carryQ": null,
+     "forceF": null,
+     "profile": {
+      "load": 0.5,
+      "dur": 0.55,
+      "balance": 0.4,
+      "resist": 0
+     },
+     "dist": 4.035,
+     "who": "STICK_UP"
+    }
+   ],
+   "reps": [],
+   "probeLog": [],
+   "e7log": [
+    {
+     "vic": "-",
+     "family": "transition",
+     "kind": "rebound",
+     "move": null,
+     "outcome": "clean",
+     "why": "ropes run",
+     "t": 0.528,
+     "progress": 1,
+     "maxL": 0.507,
+     "maxTeeter": 0,
+     "mf0": 0,
+     "mf1": 0.014,
+     "stam0": 504,
+     "stam1": 504,
+     "dur": 0.528,
+     "carryQ": null,
+     "forceF": null,
+     "profile": {
+      "load": 0.5,
+      "dur": 0.55,
+      "balance": 0.4,
+      "resist": 0
+     },
+     "dist": 4.035,
+     "who": "STICK_UP"
+    }
+   ],
+   "aiPicks": [],
+   "restTaunts": [],
+   "hpBefore": 14500,
+   "hpAfter": 14500,
+   "hpDelta": 0,
+   "series": [
+    {
+     "ms": 0,
+     "gs": 0,
+     "g": false,
+     "state": "walk",
+     "rag": false,
+     "vrag": false,
+     "stam": 504,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0,
+     "sim": null,
+     "eff": null,
+     "nlog": 0,
+     "nelog": 2,
+     "nrep": 0,
+     "e7n": 1,
+     "e7": {
+      "getup": false,
+      "taunt": false,
+      "rebound": false,
+      "gs2": 0,
+      "rebT": 0.55
+     }
+    },
+    {
+     "ms": 2000,
+     "gs": 0,
+     "g": false,
+     "state": "walk",
+     "rag": false,
+     "vrag": false,
+     "stam": 504,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.001,
+     "sim": null,
+     "eff": null,
+     "nlog": 0,
+     "nelog": 2,
+     "nrep": 0,
+     "e7n": 1,
+     "e7": {
+      "getup": false,
+      "taunt": false,
+      "rebound": true,
+      "gs2": 0,
+      "rebT": 0.46
+     }
+    },
+    {
+     "ms": 4000,
+     "gs": 0,
+     "g": false,
+     "state": "walk",
+     "rag": false,
+     "vrag": false,
+     "stam": 504,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.003,
+     "sim": null,
+     "eff": null,
+     "nlog": 0,
+     "nelog": 2,
+     "nrep": 0,
+     "e7n": 1,
+     "e7": {
+      "getup": false,
+      "taunt": false,
+      "rebound": true,
+      "gs2": 0,
+      "rebT": 0.37
+     }
+    },
+    {
+     "ms": 6000,
+     "gs": 0,
+     "g": false,
+     "state": "walk",
+     "rag": false,
+     "vrag": false,
+     "stam": 504,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.006,
+     "sim": null,
+     "eff": null,
+     "nlog": 0,
+     "nelog": 2,
+     "nrep": 0,
+     "e7n": 1,
+     "e7": {
+      "getup": false,
+      "taunt": false,
+      "rebound": true,
+      "gs2": 0,
+      "rebT": 0.29
+     }
+    },
+    {
+     "ms": 8000,
+     "gs": 0,
+     "g": false,
+     "state": "walk",
+     "rag": false,
+     "vrag": false,
+     "stam": 504,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.008,
+     "sim": null,
+     "eff": null,
+     "nlog": 0,
+     "nelog": 2,
+     "nrep": 0,
+     "e7n": 1,
+     "e7": {
+      "getup": false,
+      "taunt": false,
+      "rebound": true,
+      "gs2": 0,
+      "rebT": 0.2
+     }
+    },
+    {
+     "ms": 10000,
+     "gs": 0,
+     "g": false,
+     "state": "walk",
+     "rag": false,
+     "vrag": false,
+     "stam": 504,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.012,
+     "sim": null,
+     "eff": null,
+     "nlog": 0,
+     "nelog": 2,
+     "nrep": 0,
+     "e7n": 1,
+     "e7": {
+      "getup": false,
+      "taunt": false,
+      "rebound": true,
+      "gs2": 0,
+      "rebT": 0.07
+     }
+    },
+    {
+     "ms": 12000,
+     "gs": 0,
+     "g": false,
+     "state": "idle",
+     "rag": false,
+     "vrag": false,
+     "stam": 504,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.015,
+     "sim": null,
+     "eff": null,
+     "nlog": 0,
+     "nelog": 3,
+     "nrep": 0,
+     "e7n": 2,
+     "e7": {
+      "getup": false,
+      "taunt": false,
+      "rebound": false,
+      "gs2": 0,
+      "rebT": -0.02
+     }
+    }
+   ],
+   "frames": []
+  },
+  "rebound_gassed": {
+   "fixture": {
+    "mA": 100,
+    "mV": 100,
+    "stam": 1,
+    "mf": 0.35,
+    "vPoise": 30,
+    "vStam": 1,
+    "drive": "rebound",
+    "every": 40
+   },
+   "read": {
+    "lifter": "STICK_UP",
+    "held": "GOLEM",
+    "str": 0.6,
+    "mA": 100.00000000000001,
+    "mV": 100.00000000000001,
+    "stam": 504,
+    "MF": 0.35,
+    "vhp": 14500,
+    "n0": 0,
+    "ne0": 3,
+    "nr0": 0,
+    "npl0": 2,
+    "e70": 2,
+    "nap0": 60,
+    "nrt0": 1
+   },
+   "lockup": null,
+   "log": [],
+   "elog": [
+    {
+     "vic": "-",
+     "family": "transition",
+     "kind": "rebound",
+     "move": null,
+     "outcome": "struggle",
+     "why": "ropes run",
+     "t": 0.528,
+     "progress": 1,
+     "maxL": 0.782,
+     "maxTeeter": 0,
+     "mf0": 0.35,
+     "mf1": 0.362,
+     "stam0": 504,
+     "stam1": 504,
+     "dur": 0.528,
+     "carryQ": null,
+     "forceF": null,
+     "profile": {
+      "load": 0.5,
+      "dur": 0.55,
+      "balance": 0.4,
+      "resist": 0
+     },
+     "dist": 1.898,
+     "who": "STICK_UP"
+    }
+   ],
+   "reps": [],
+   "probeLog": [],
+   "e7log": [
+    {
+     "vic": "-",
+     "family": "transition",
+     "kind": "rebound",
+     "move": null,
+     "outcome": "struggle",
+     "why": "ropes run",
+     "t": 0.528,
+     "progress": 1,
+     "maxL": 0.782,
+     "maxTeeter": 0,
+     "mf0": 0.35,
+     "mf1": 0.362,
+     "stam0": 504,
+     "stam1": 504,
+     "dur": 0.528,
+     "carryQ": null,
+     "forceF": null,
+     "profile": {
+      "load": 0.5,
+      "dur": 0.55,
+      "balance": 0.4,
+      "resist": 0
+     },
+     "dist": 1.898,
+     "who": "STICK_UP"
+    }
+   ],
+   "aiPicks": [],
+   "restTaunts": [],
+   "hpBefore": 14500,
+   "hpAfter": 14500,
+   "hpDelta": 0,
+   "series": [
+    {
+     "ms": 0,
+     "gs": 0,
+     "g": false,
+     "state": "walk",
+     "rag": false,
+     "vrag": false,
+     "stam": 504,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.35,
+     "sim": null,
+     "eff": null,
+     "nlog": 0,
+     "nelog": 3,
+     "nrep": 0,
+     "e7n": 2,
+     "e7": {
+      "getup": false,
+      "taunt": false,
+      "rebound": false,
+      "gs2": 0,
+      "rebT": 0.55
+     }
+    },
+    {
+     "ms": 2000,
+     "gs": 0,
+     "g": false,
+     "state": "walk",
+     "rag": false,
+     "vrag": false,
+     "stam": 504,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.351,
+     "sim": null,
+     "eff": null,
+     "nlog": 0,
+     "nelog": 3,
+     "nrep": 0,
+     "e7n": 2,
+     "e7": {
+      "getup": false,
+      "taunt": false,
+      "rebound": true,
+      "gs2": 0,
+      "rebT": 0.42
+     }
+    },
+    {
+     "ms": 4000,
+     "gs": 0,
+     "g": false,
+     "state": "walk",
+     "rag": false,
+     "vrag": false,
+     "stam": 504,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.354,
+     "sim": null,
+     "eff": null,
+     "nlog": 0,
+     "nelog": 3,
+     "nrep": 0,
+     "e7n": 2,
+     "e7": {
+      "getup": false,
+      "taunt": false,
+      "rebound": true,
+      "gs2": 0,
+      "rebT": 0.33
+     }
+    },
+    {
+     "ms": 6000,
+     "gs": 0,
+     "g": false,
+     "state": "walk",
+     "rag": false,
+     "vrag": false,
+     "stam": 504,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.356,
+     "sim": null,
+     "eff": null,
+     "nlog": 0,
+     "nelog": 3,
+     "nrep": 0,
+     "e7n": 2,
+     "e7": {
+      "getup": false,
+      "taunt": false,
+      "rebound": true,
+      "gs2": 0,
+      "rebT": 0.24
+     }
+    },
+    {
+     "ms": 8000,
+     "gs": 0,
+     "g": false,
+     "state": "walk",
+     "rag": false,
+     "vrag": false,
+     "stam": 504,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.358,
+     "sim": null,
+     "eff": null,
+     "nlog": 0,
+     "nelog": 3,
+     "nrep": 0,
+     "e7n": 2,
+     "e7": {
+      "getup": false,
+      "taunt": false,
+      "rebound": true,
+      "gs2": 0,
+      "rebT": 0.15
+     }
+    },
+    {
+     "ms": 10000,
+     "gs": 0,
+     "g": false,
+     "state": "walk",
+     "rag": false,
+     "vrag": false,
+     "stam": 504,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.361,
+     "sim": null,
+     "eff": null,
+     "nlog": 0,
+     "nelog": 3,
+     "nrep": 0,
+     "e7n": 2,
+     "e7": {
+      "getup": false,
+      "taunt": false,
+      "rebound": true,
+      "gs2": 0,
+      "rebT": 0.02
+     }
+    },
+    {
+     "ms": 12000,
+     "gs": 0,
+     "g": false,
+     "state": "idle",
+     "rag": false,
+     "vrag": false,
+     "stam": 504,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.362,
+     "sim": null,
+     "eff": null,
+     "nlog": 0,
+     "nelog": 4,
+     "nrep": 0,
+     "e7n": 3,
+     "e7": {
+      "getup": false,
+      "taunt": false,
+      "rebound": false,
+      "gs2": 0,
+      "rebT": -0.02
+     }
+    }
+   ],
+   "frames": []
+  }
+ },
+ "gates": {
+  "c_lift_clean": {
+   "pass": false,
+   "got": null
+  },
+  "c_lift_struggle": {
+   "pass": false,
+   "got": null
+  },
+  "c_lift_botch": {
+   "pass": false,
+   "got": null
+  },
+  "c_lift_crash": {
+   "pass": false,
+   "got": null
+  },
+  "a_carry_harder": {
+   "pass": false,
+   "detail": null
+  },
+  "b_instant_costs": {
+   "pass": false,
+   "detail": null
+  },
+  "b_instant_gassed_worse": {
+   "pass": false,
+   "detail": {
+    "fresh": null,
+    "gassed": null
+   }
+  },
+  "plus_delivery_slower_weaker": {
+   "pass": false,
+   "detail": {
+    "fresh": null,
+    "gassed": null
+   }
+  },
+  "d_reposition_costs": {
+   "pass": false,
+   "detail": null
+  },
+  "d_reposition_resisted": {
+   "pass": false,
+   "detail": null
+  },
+  "e1_taunt_rests": {
+   "pass": false,
+   "detail": {
+    "tauntStart": null
+   }
+  },
+  "e2_getup_slower_gassed": {
+   "pass": false,
+   "detail": {
+    "fresh": null,
+    "gassed": null
+   }
+  },
+  "e3_getup_collapses": {
+   "pass": false,
+   "detail": {
+    "sawGetupThenDown": false,
+    "e7log": null
+   }
+  },
+  "e4_rebound_slower_costs": {
+   "pass": true,
+   "detail": {
+    "fresh": {
+     "dist": 4.035,
+     "dMF": 0.014
+    },
+    "gassed": {
+     "dist": 1.898,
+     "dMF": 0.012
+    }
+   }
+  },
+  "e5_whip_costs": {
+   "pass": true,
+   "detail": {
+    "mf0": 0.003,
+    "mf1": 0.014,
+    "dMF": 0.011,
+    "resist": 0.18
+   }
+  },
+  "e6_ai_cheaper_gassed": {
+   "pass": true,
+   "detail": {
+    "poolSize": 54,
+    "poolSpread": 0.189,
+    "fresh": {
+     "n": 30,
+     "meanCost": 0.528,
+     "swaps": 0
+    },
+    "gassed": {
+     "n": 30,
+     "meanCost": 0.435,
+     "swaps": 22
+    }
+   }
+  },
+  "e7_ai_paces_presses": {
+   "pass": true,
+   "detail": {
+    "fresh": 0.5,
+    "gassedSelf": 0.25,
+    "pressed": 0.9
+   }
+  },
+  "e8_ai_rest_taunt": {
+   "pass": true,
+   "detail": {
+    "gassed": {
+     "taunting": true,
+     "restTaunts": 1,
+     "aiTimer": 3.8
+    },
+    "fresh": {
+     "taunting": false,
+     "restTaunts": 0,
+     "aiTimer": -0.016
+    }
+   }
+  },
+  "e9_ai_botches_more": {
+   "pass": false,
+   "detail": {
+    "fresh": null,
+    "gassed": null
+   }
+  }
+ },
+ "errors": [],
+ "menu": true,
+ "ready": true,
+ "liftphys": true,
+ "exert": true,
+ "exert7": true,
+ "start": "ok",
+ "fight": true,
+ "walkout": true,
+ "bell": true,
+ "who": [
+  {
+   "name": "STICK_UP",
+   "str": 0.6,
+   "massNative": 111,
+   "maxStamina": 504.00000000000006
+  },
+  {
+   "name": "GOLEM",
+   "str": 0.6,
+   "massNative": 158,
+   "maxStamina": 336.00000000000006
+  }
+ ],
+ "lastLog": [],
+ "lastELog": [
+  {
+   "who": "STICK_UP",
+   "vic": "GOLEM",
+   "family": "grapple",
+   "kind": "tieup",
+   "move": null,
+   "outcome": "clean",
+   "why": "lockup",
+   "t": 0.396,
+   "progress": 0,
+   "maxL": 0.167,
+   "maxTeeter": 0,
+   "mf0": 0,
+   "mf1": 0.003,
+   "stam0": 502,
+   "stam1": 504,
+   "dur": 0.55,
+   "carryQ": 1,
+   "forceF": null,
+   "profile": {
+    "load": 0.15,
+    "dur": 0.55,
+    "balance": 0.15,
+    "resist": 0.5
+   }
+  },
+  {
+   "vic": "GOLEM",
+   "family": "transition",
+   "kind": "whip",
+   "move": "Irish Whip",
+   "outcome": "clean",
+   "why": "whip into the ropes",
+   "t": 0.35,
+   "progress": 1,
+   "maxL": 0,
+   "maxTeeter": 0,
+   "mf0": 0.003,
+   "mf1": 0.014,
+   "stam0": 504,
+   "stam1": 502,
+   "dur": 0.35,
+   "carryQ": null,
+   "forceF": null,
+   "profile": {
+    "load": 0.65,
+    "dur": 0.35,
+    "balance": 0.3,
+    "resist": 0.7
+   },
+   "resist": 0.18,
+   "who": "STICK_UP"
+  },
+  {
+   "vic": "-",
+   "family": "transition",
+   "kind": "rebound",
+   "move": null,
+   "outcome": "clean",
+   "why": "ropes run",
+   "t": 0.528,
+   "progress": 1,
+   "maxL": 0.507,
+   "maxTeeter": 0,
+   "mf0": 0,
+   "mf1": 0.014,
+   "stam0": 504,
+   "stam1": 504,
+   "dur": 0.528,
+   "carryQ": null,
+   "forceF": null,
+   "profile": {
+    "load": 0.5,
+    "dur": 0.55,
+    "balance": 0.4,
+    "resist": 0
+   },
+   "dist": 4.035,
+   "who": "STICK_UP"
+  },
+  {
+   "vic": "-",
+   "family": "transition",
+   "kind": "rebound",
+   "move": null,
+   "outcome": "struggle",
+   "why": "ropes run",
+   "t": 0.528,
+   "progress": 1,
+   "maxL": 0.782,
+   "maxTeeter": 0,
+   "mf0": 0.35,
+   "mf1": 0.362,
+   "stam0": 504,
+   "stam1": 504,
+   "dur": 0.528,
+   "carryQ": null,
+   "forceF": null,
+   "profile": {
+    "load": 0.5,
+    "dur": 0.55,
+    "balance": 0.4,
+    "resist": 0
+   },
+   "dist": 1.898,
+   "who": "STICK_UP"
+  }
+ ],
+ "stats": {
+  "lifts": 0,
+  "clean": 0,
+  "struggle": 0,
+  "dropped": 0,
+  "collapse": 0,
+  "crash": 0,
+  "stall": 0,
+  "byFamily": {
+   "grapple": {
+    "lift": 0,
+    "delivery": 0,
+    "instant": 0,
+    "reposition": 0,
+    "tieup": 1
+   }
+  }
+ },
+ "exertStats": {
+  "efforts": 4,
+  "clean": 3,
+  "struggle": 1,
+  "botched": 0,
+  "dropped": 0,
+  "collapse": 0,
+  "crash": 0,
+  "stall": 0,
+  "interrupted": 0,
+  "byKind": {
+   "tieup": {
+    "efforts": 1,
+    "clean": 1,
+    "struggle": 0,
+    "botched": 0
+   },
+   "whip": {
+    "efforts": 1,
+    "clean": 1,
+    "struggle": 0,
+    "botched": 0
+   },
+   "rebound": {
+    "efforts": 2,
+    "clean": 1,
+    "struggle": 1,
+    "botched": 0
+   }
+  },
+  "byFamily": {
+   "grapple": {
+    "efforts": 1,
+    "clean": 1,
+    "struggle": 0,
+    "botched": 0
+   },
+   "transition": {
+    "efforts": 3,
+    "clean": 2,
+    "struggle": 1,
+    "botched": 0
+   }
+  }
+ },
+ "exertReport": {
+  "lifts": {
+   "lifts": 0,
+   "clean": 0,
+   "struggle": 0,
+   "dropped": 0,
+   "collapse": 0,
+   "crash": 0,
+   "stall": 0,
+   "byFamily": {
+    "grapple": {
+     "lift": 0,
+     "delivery": 0,
+     "instant": 0,
+     "reposition": 0,
+     "tieup": 1
+    }
+   }
+  },
+  "exertion": {
+   "efforts": 4,
+   "clean": 3,
+   "struggle": 1,
+   "botched": 0,
+   "dropped": 0,
+   "collapse": 0,
+   "crash": 0,
+   "stall": 0,
+   "interrupted": 0,
+   "byKind": {
+    "tieup": {
+     "efforts": 1,
+     "clean": 1,
+     "struggle": 0,
+     "botched": 0
+    },
+    "whip": {
+     "efforts": 1,
+     "clean": 1,
+     "struggle": 0,
+     "botched": 0
+    },
+    "rebound": {
+     "efforts": 2,
+     "clean": 1,
+     "struggle": 1,
+     "botched": 0
+    }
+   },
+   "byFamily": {
+    "grapple": {
+     "efforts": 1,
+     "clean": 1,
+     "struggle": 0,
+     "botched": 0
+    },
+    "transition": {
+     "efforts": 3,
+     "clean": 2,
+     "struggle": 1,
+     "botched": 0
+    }
+   }
+  },
+  "byFamily": {
+   "grapple": {
+    "lift": 0,
+    "delivery": 0,
+    "instant": 0,
+    "reposition": 0,
+    "tieup": 1
+   }
+  },
+  "log": [
+   {
+    "who": "STICK_UP",
+    "vic": "GOLEM",
+    "family": "grapple",
+    "kind": "tieup",
+    "move": null,
+    "outcome": "clean",
+    "why": "lockup",
+    "t": 0.396,
+    "progress": 0,
+    "maxL": 0.167,
+    "maxTeeter": 0,
+    "mf0": 0,
+    "mf1": 0.003,
+    "stam0": 502,
+    "stam1": 504,
+    "dur": 0.55,
+    "carryQ": 1,
+    "forceF": null,
+    "profile": {
+     "load": 0.15,
+     "dur": 0.55,
+     "balance": 0.15,
+     "resist": 0.5
+    }
+   },
+   {
+    "vic": "GOLEM",
+    "family": "transition",
+    "kind": "whip",
+    "move": "Irish Whip",
+    "outcome": "clean",
+    "why": "whip into the ropes",
+    "t": 0.35,
+    "progress": 1,
+    "maxL": 0,
+    "maxTeeter": 0,
+    "mf0": 0.003,
+    "mf1": 0.014,
+    "stam0": 504,
+    "stam1": 502,
+    "dur": 0.35,
+    "carryQ": null,
+    "forceF": null,
+    "profile": {
+     "load": 0.65,
+     "dur": 0.35,
+     "balance": 0.3,
+     "resist": 0.7
+    },
+    "resist": 0.18,
+    "who": "STICK_UP"
+   },
+   {
+    "vic": "-",
+    "family": "transition",
+    "kind": "rebound",
+    "move": null,
+    "outcome": "clean",
+    "why": "ropes run",
+    "t": 0.528,
+    "progress": 1,
+    "maxL": 0.507,
+    "maxTeeter": 0,
+    "mf0": 0,
+    "mf1": 0.014,
+    "stam0": 504,
+    "stam1": 504,
+    "dur": 0.528,
+    "carryQ": null,
+    "forceF": null,
+    "profile": {
+     "load": 0.5,
+     "dur": 0.55,
+     "balance": 0.4,
+     "resist": 0
+    },
+    "dist": 4.035,
+    "who": "STICK_UP"
+   },
+   {
+    "vic": "-",
+    "family": "transition",
+    "kind": "rebound",
+    "move": null,
+    "outcome": "struggle",
+    "why": "ropes run",
+    "t": 0.528,
+    "progress": 1,
+    "maxL": 0.782,
+    "maxTeeter": 0,
+    "mf0": 0.35,
+    "mf1": 0.362,
+    "stam0": 504,
+    "stam1": 504,
+    "dur": 0.528,
+    "carryQ": null,
+    "forceF": null,
+    "profile": {
+     "load": 0.5,
+     "dur": 0.55,
+     "balance": 0.4,
+     "resist": 0
+    },
+    "dist": 1.898,
+    "who": "STICK_UP"
+   }
+  ],
+  "repositions": []
+ },
+ "exert7Report": {
+  "stats": {
+   "efforts": 3,
+   "getups": 0,
+   "getupCollapses": 0,
+   "taunts": 0,
+   "rebounds": 2,
+   "whips": 1,
+   "transitions": 0,
+   "aiPicks": 60,
+   "aiSwaps": 22,
+   "aiRestTaunts": 1,
+   "byKind": {
+    "whip": {
+     "efforts": 1,
+     "clean": 1,
+     "struggle": 0,
+     "botched": 0,
+     "rest": 0
+    },
+    "rebound": {
+     "efforts": 2,
+     "clean": 1,
+     "struggle": 1,
+     "botched": 0,
+     "rest": 0
+    }
+   }
+  },
+  "log": [
+   {
+    "vic": "GOLEM",
+    "family": "transition",
+    "kind": "whip",
+    "move": "Irish Whip",
+    "outcome": "clean",
+    "why": "whip into the ropes",
+    "t": 0.35,
+    "progress": 1,
+    "maxL": 0,
+    "maxTeeter": 0,
+    "mf0": 0.003,
+    "mf1": 0.014,
+    "stam0": 504,
+    "stam1": 502,
+    "dur": 0.35,
+    "carryQ": null,
+    "forceF": null,
+    "profile": {
+     "load": 0.65,
+     "dur": 0.35,
+     "balance": 0.3,
+     "resist": 0.7
+    },
+    "resist": 0.18,
+    "who": "STICK_UP"
+   },
+   {
+    "vic": "-",
+    "family": "transition",
+    "kind": "rebound",
+    "move": null,
+    "outcome": "clean",
+    "why": "ropes run",
+    "t": 0.528,
+    "progress": 1,
+    "maxL": 0.507,
+    "maxTeeter": 0,
+    "mf0": 0,
+    "mf1": 0.014,
+    "stam0": 504,
+    "stam1": 504,
+    "dur": 0.528,
+    "carryQ": null,
+    "forceF": null,
+    "profile": {
+     "load": 0.5,
+     "dur": 0.55,
+     "balance": 0.4,
+     "resist": 0
+    },
+    "dist": 4.035,
+    "who": "STICK_UP"
+   },
+   {
+    "vic": "-",
+    "family": "transition",
+    "kind": "rebound",
+    "move": null,
+    "outcome": "struggle",
+    "why": "ropes run",
+    "t": 0.528,
+    "progress": 1,
+    "maxL": 0.782,
+    "maxTeeter": 0,
+    "mf0": 0.35,
+    "mf1": 0.362,
+    "stam0": 504,
+    "stam1": 504,
+    "dur": 0.528,
+    "carryQ": null,
+    "forceF": null,
+    "profile": {
+     "load": 0.5,
+     "dur": 0.55,
+     "balance": 0.4,
+     "resist": 0
+    },
+    "dist": 1.898,
+    "who": "STICK_UP"
+   }
+  ],
+  "aiPicks": [
+   {
+    "who": "GOLEM",
+    "move": "RAT SWEEP",
+    "cost": 0.455,
+    "avail": 0.55,
+    "oppAvail": 1,
+    "swapped": true,
+    "from": "SPINNING ELBOW",
+    "fromCost": 0.531
+   },
+   {
+    "who": "GOLEM",
+    "move": "HAMMERFIST",
+    "cost": 0.466,
+    "avail": 0.55,
+    "oppAvail": 1,
+    "swapped": true,
+    "from": "BODY KICK",
+    "fromCost": 0.488
+   },
+   {
+    "who": "GOLEM",
+    "move": "LEAD CALF KICK",
+    "cost": 0.45,
+    "avail": 0.55,
+    "oppAvail": 1,
+    "swapped": true,
+    "from": "OVERHAND BOMB",
+    "fromCost": 0.536
+   },
+   {
+    "who": "GOLEM",
+    "move": "RAT SWEEP",
+    "cost": 0.455,
+    "avail": 0.55,
+    "oppAvail": 1,
+    "swapped": false,
+    "from": null,
+    "fromCost": null
+   },
+   {
+    "who": "GOLEM",
+    "move": "PISTON JAB",
+    "cost": 0.418,
+    "avail": 0.55,
+    "oppAvail": 1,
+    "swapped": true,
+    "from": "LEAD BACKFIST",
+    "fromCost": 0.472
+   },
+   {
+    "who": "GOLEM",
+    "move": "PISTON JAB",
+    "cost": 0.418,
+    "avail": 0.55,
+    "oppAvail": 1,
+    "swapped": true,
+    "from": "BODY KICK",
+    "fromCost": 0.488
+   },
+   {
+    "who": "GOLEM",
+    "move": "OBLIQUE KICK",
+    "cost": 0.434,
+    "avail": 0.55,
+    "oppAvail": 1,
+    "swapped": true,
+    "from": "SWANTON BOMB 2",
+    "fromCost": 0.585
+   },
+   {
+    "who": "GOLEM",
+    "move": "OBLIQUE KICK",
+    "cost": 0.434,
+    "avail": 0.55,
+    "oppAvail": 1,
+    "swapped": true,
+    "from": "SCORPIO HOOK",
+    "fromCost": 0.509
+   },
+   {
+    "who": "GOLEM",
+    "move": "OBLIQUE KICK",
+    "cost": 0.434,
+    "avail": 0.55,
+    "oppAvail": 1,
+    "swapped": false,
+    "from": null,
+    "fromCost": null
+   },
+   {
+    "who": "GOLEM",
+    "move": "PUSH KICK",
+    "cost": 0.434,
+    "avail": 0.55,
+    "oppAvail": 1,
+    "swapped": true,
+    "from": "SPINNING ELBOW",
+    "fromCost": 0.531
+   },
+   {
+    "who": "GOLEM",
+    "move": "PUSH KICK",
+    "cost": 0.434,
+    "avail": 0.55,
+    "oppAvail": 1,
+    "swapped": true,
+    "from": "SPINNING BACKFIST",
+    "fromCost": 0.52
+   },
+   {
+    "who": "GOLEM",
+    "move": "PISTON JAB",
+    "cost": 0.418,
+    "avail": 0.55,
+    "oppAvail": 1,
+    "swapped": true,
+    "from": "FLYING KNEE",
+    "fromCost": 0.563
+   },
+   {
+    "who": "GOLEM",
+    "move": "FIRE JAB",
+    "cost": 0.396,
+    "avail": 0.55,
+    "oppAvail": 1,
+    "swapped": true,
+    "from": "HEAD KNEE",
+    "fromCost": 0.536
+   },
+   {
+    "who": "GOLEM",
+    "move": "LEAD CALF KICK",
+    "cost": 0.45,
+    "avail": 0.55,
+    "oppAvail": 1,
+    "swapped": true,
+    "from": "RIGHT RIP",
+    "fromCost": 0.526
+   },
+   {
+    "who": "GOLEM",
+    "move": "FIRE JAB",
+    "cost": 0.396,
+    "avail": 0.55,
+    "oppAvail": 1,
+    "swapped": false,
+    "from": null,
+    "fromCost": null
+   },
+   {
+    "who": "GOLEM",
+    "move": "OBLIQUE KICK",
+    "cost": 0.434,
+    "avail": 0.55,
+    "oppAvail": 1,
+    "swapped": false,
+    "from": null,
+    "fromCost": null
+   },
+   {
+    "who": "GOLEM",
+    "move": "OBLIQUE KICK",
+    "cost": 0.434,
+    "avail": 0.55,
+    "oppAvail": 1,
+    "swapped": false,
+    "from": null,
+    "fromCost": null
+   },
+   {
+    "who": "GOLEM",
+    "move": "LEAD CALF KICK",
+    "cost": 0.45,
+    "avail": 0.55,
+    "oppAvail": 1,
+    "swapped": true,
+    "from": "SWANTON BOMB 1",
+    "fromCost": 0.585
+   },
+   {
+    "who": "GOLEM",
+    "move": "JABBING TEEP",
+    "cost": 0.423,
+    "avail": 0.55,
+    "oppAvail": 1,
+    "swapped": true,
+    "from": "SCORPIO HOOK",
+    "fromCost": 0.509
+   },
+   {
+    "who": "GOLEM",
+    "move": "LEAD CALF KICK",
+    "cost": 0.45,
+    "avail": 0.55,
+    "oppAvail": 1,
+    "swapped": true,
+    "from": "SENTON BOMB 2",
+    "fromCost": 0.585
+   }
+  ],
+  "restTaunts": [
+   {
+    "who": "GOLEM",
+    "avail": 0.45,
+    "oppDist": 7.2
+   }
+  ]
+ },
+ "gatesPass": false,
+ "console": [
+  "%c[BANNON_IMPACT] kinetic impacts + lift overexertion (Neckbreaker/Ultraviolence north stars) color:#7CFC00",
+  "%c[BANNON_LIFTPHYS] struggle/botch lifts live — Xia/Frey-Law fatigue + Hill hoist + PD balance pendulum (native: bannon_grapple.h liftStep) color:#7CFC00",
+  "%c[BANNON_EXERT] exertion model live — every grapple under the muscle model: delivery / instant / reposition / tie-up (plan: LIFTPHYS-to-every-move Phase 0+1) color:#7CFC00",
+  "%c[BANNON_EXERT7] Phase 7 + AI reads live — getups / rebounds / whips / taunts (plan default: taunts REST, Q1 open) + AI affords / paces / presses / rest-taunts color:#7CFC00"
+ ]
+}

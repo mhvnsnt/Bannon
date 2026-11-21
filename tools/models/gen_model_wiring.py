@@ -31,6 +31,30 @@ applies:
      try{} and cannot be called from a later brick.
 
 Idempotent: re-running skips edits whose marker is already present.
+Coverage lane (2026-11-19): the 9 original-cast characters (BANNON, VIPER,
+KAGE, BRUTUS, ZEPHYR, MORTUS, GOLEM, RONIN, ATLAS_VANCE — status 'original')
+plus TITAN's three legacy GLBs as back-of-line attires. The models lane's
+insertion guards were whole-block (skip if the MARK comment exists), so the
+coverage lane inserts PER KEY / PER ROW: a new default / library row / alt
+row lands only for keys/URLs not already present. The 9 originals already
+exist in the engine (CHAR_META / MOVESET_DB / ROSTER_SPEC), so the brick
+registers nothing for them — only their models + target heights land.
+
+Merged 2026-11-21 (wave 2): this is the models lane's REFRESHING
+version (re-running replaces the generated sections from the current
+JSON) plus the frontend lane's canon backfill from the web-upgrade
+copy (canon characters get MOVESET_DB + ROSTER_SPEC + CHAR_META
+entries so ROSTER_ALL lists them). The web-upgrade copy it replaces
+SKIPPED section updates when the marker was present, which is why
+PR #198's characters never got defaults/library/alt rows (only the
+brick refreshed). Do not revert to the skipping version.
+
+Idempotent AND refreshing: re-running REPLACES the generated sections
+(defaults rows, library rows, BANNON_MODEL_SOURCES brick) from the CURRENT
+model_sources.json, so characters added after the first run (e.g. the 2K26
+pull) appear. One-time line edits (bonemap, bind hook, canon default swaps)
+still skip when already applied. Nothing outside the marked generated sections
+is touched.
 Usage: python3 tools/models/gen_model_wiring.py [--check] [repo_root]
   --check: report what WOULD change, write nothing.
 """
@@ -39,11 +63,28 @@ import re
 import sys
 
 MARK = 'web-upgrade models lane, 2026-11-19'
+MARK_COV = 'web-upgrade coverage lane, 2026-11-19'
 
 CHANGED_CANON = ['CAIN_ELIAS', 'EDWIN_KENNEDY', 'JAGER', 'MASTER_SENSEI',
                  'PABLO', 'TARZANIAN_DEVIL', 'TITAN', 'WRECK_PATTERSON',
                  'STICK_UP']
-NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL']
+NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
+             'SCOTT_HALL', 'BOOGEYMAN', 'RICOCHET',
+             'GRAVE',  # wave 2 (2026-11-21) + JBOY Grave (2026-11-21)
+             # JOEMASHUPS batch (PR #198 fix, 2026-11-21): the 9 canon
+             # characters from the render-fix batch. The integration
+             # branch merged #198 as it stood, so it carried the same
+             # gap — no CHAR_MODEL_DEFAULTS rows for any of the 19.
+             'AUSTIN_THEORY', 'BIG_E', 'CM_PUNK', 'EDGE', 'FINN_BALOR',
+             'JOHN_CENA', 'LOGAN_PAUL', 'RANDY_ORTON', 'TEST']
+             # canon characters whose default is an imported model —
+             # CHAR_MODEL_DEFAULTS is the engine's only default path,
+             # so canon characters need explicit rows here or their
+             # imported models stay picker-only (PR #198's gap).
+# Coverage lane: originals with no engine default row yet. BANNON / VIPER /
+# BRUTUS keep their existing defaults (already the right rows); TITAN and
+# CAIN_ELIAS were covered by the models lane.
+NEW_ORIGINALS = ['KAGE', 'ZEPHYR', 'MORTUS', 'GOLEM', 'RONIN', 'ATLAS_VANCE']
 
 ARCH_STATS_JS = """  // Archetype stats — verbatim copy of the _ARCH_STATS table the engine's
   // _addChar uses (that table is block-scoped inside a try{} and cannot be
@@ -56,6 +97,21 @@ ARCH_STATS_JS = """  // Archetype stats — verbatim copy of the _ARCH_STATS tab
     highFlyer: {maxHp:86, stamina:236,chin:86, speedMultiplier:1.24,powerMultiplier:0.86,style:'LUCHA',moves:['RAT SWEEP','SUPERMAN PUNCH','FLYING KNEE','HEAD KICK']},
     freeAgent: {maxHp:100,stamina:200,chin:100,speedMultiplier:1.0, powerMultiplier:1.05,style:'ORTHODOX',moves:['FIRE JAB','LEO CROSS','SCORPIO HOOK','SUPLEX']}
   };"""
+
+
+def _strip_generated(block, marker):
+    """Remove a previously generated section: from the marker comment line to
+    the end of the block. Returns (stripped_block, was_present). Generated
+    rows are always appended at the end of their block, so everything after
+    the marker belongs to the generator."""
+    idx = block.find(marker)
+    if idx == -1:
+        return block, False
+    # back up to the newline before the marker line (the insert starts with one)
+    start = block.rfind('\n', 0, idx)
+    if start == -1:
+        start = idx
+    return block[:start].rstrip('\n') + '\n', True
 
 
 def esc(s):
@@ -155,6 +211,10 @@ def brick_js(data):
 //     not be selected or spawned. Canon members missing from MOVESET_DB get the
 //     archetype-template entry (+ ROSTER_SPEC, + CHAR_META from the model data
 //     with the engine's own neutral colors). Existing entries are untouched.
+//   * Originals (status 'original', coverage lane 2026-11-19): the 9 original
+//     cast members already exist in the engine (CHAR_META / MOVESET_DB /
+//     ROSTER_SPEC), so the brick registers nothing for them — only their
+//     models (above) and target heights land here.
 window.BANNON_MODEL_SOURCES = %s;
 window.CHAR_TARGET_HEIGHT = %s;
 window.__targetHeightFor = function(side){
@@ -260,15 +320,16 @@ def apply_defaults(text, chars, log):
     new_keys = NEW_CANON + [c['key'] for c in chars
                             if c['status'] in ('candidate', 'numbered')
                             and c.get('default_model')]
-    if MARK in block and 'imported models' in block:
-        log.append('defaults: new rows already inserted')
-    else:
-        rows = ['\n  // --- imported models (%s) — generated, see tools/models/gen_model_wiring.py ---' % MARK]
-        if not by_key.get('THEORY', {}).get('default_model'):
-            rows.append('  // THEORY has no default: all four imported attires are unrigged statics.')
-        for key in new_keys:
-            rows.append(default_row(by_key[key]))
-        block = _ensure_trailing_comma(block).rstrip('\n') + '\n' + '\n'.join(rows) + '\n'
+    block, had_old = _strip_generated(
+        block, '  // --- imported models (%s)' % MARK)
+    if had_old:
+        log.append('defaults: replaced %d generated rows from current JSON' % len(new_keys))
+    rows = ['\n  // --- imported models (%s) — generated, see tools/models/gen_model_wiring.py ---' % MARK,
+            '  // THEORY has no default: all four imported attires are unrigged statics.']
+    for key in new_keys:
+        rows.append(default_row(by_key[key]))
+    block = _ensure_trailing_comma(block).rstrip('\n') + '\n' + '\n'.join(rows) + '\n'
+    if not had_old:
         log.append('defaults: inserted %d new rows' % len(new_keys))
     # 1c. (theory lane 2026-11-19) the 1b insert ran once and skips on
     # re-run, so a character who GAINS a default later (Theory, once her
@@ -285,6 +346,20 @@ def apply_defaults(text, chars, log):
         rows = [default_row(by_key[k]) for k in missing]
         block = _ensure_trailing_comma(block).rstrip('\n') + '\n' + '\n'.join(rows) + '\n'
         log.append('defaults: inserted %d late rows (%s)' % (len(missing), ', '.join(missing)))
+    # 1d. coverage lane: per-key insertion for the 6 originals with no row yet
+    # (the models lane's whole-block guard above would skip them entirely).
+    missing = []
+    for key in NEW_ORIGINALS:
+        if not re.search(r"^[ \t]*%s[ \t]*:[ \t]*\{" % key, block, re.M):
+            missing.append(key)
+    if missing:
+        rows = ['\n  // --- original cast defaults (%s) — generated, see tools/models/gen_model_wiring.py ---' % MARK_COV]
+        for key in missing:
+            rows.append(default_row(by_key[key]))
+        block = _ensure_trailing_comma(block).rstrip('\n') + '\n' + '\n'.join(rows) + '\n'
+        log.append('defaults: inserted %d original rows (%s)' % (len(missing), ', '.join(missing)))
+    else:
+        log.append('defaults: original rows already inserted')
     return text[:start] + block + text[end:]
 
 
@@ -292,21 +367,8 @@ def apply_library(text, chars, log):
     start = text.index('const MODEL_LIBRARY = [')
     end = text.index('\n];', start)
     block = text[start:end]
-    if MARK in block:
-        # (theory lane 2026-11-19) the insert ran once and skipped on
-        # re-run, so a model_source added later (Theory's rigged build)
-        # never got a row. Append rows for sources not yet listed.
-        missing = []
-        for c in chars:
-            for m in c['model_sources']:
-                if "'%s'" % m['glb'] not in block:
-                    missing.append(library_row(c, m))
-        if missing:
-            block = _ensure_trailing_comma(block).rstrip('\n') + '\n' + '\n'.join(missing) + '\n'
-            log.append('library: appended %d rows' % len(missing))
-        else:
-            log.append('library: all sources already listed')
-        return text[:start] + block + text[end:]
+    block, had_old = _strip_generated(
+        block, '  // --- imported models (%s)' % MARK)
     rows = ['\n  // --- imported models (%s) — generated, see tools/models/gen_model_wiring.py ---' % MARK,
             '  // Static entries are display-only (they cannot articulate in-ring) and are labeled as such.']
     n = 0
@@ -315,7 +377,10 @@ def apply_library(text, chars, log):
             rows.append(library_row(c, m))
             n += 1
     block = _ensure_trailing_comma(block).rstrip('\n') + '\n' + '\n'.join(rows) + '\n'
-    log.append('library: inserted %d rows' % n)
+    if had_old:
+        log.append('library: replaced generated rows from current JSON (%d rows)' % n)
+    else:
+        log.append('library: inserted %d rows' % n)
     return text[:start] + block + text[end:]
 
 
@@ -341,12 +406,15 @@ def apply_alts(text, chars, log):
         else:
             new_rows.append('  %s: [ %s ],' % (key, ', '.join(entries)))
     if new_rows:
-        if MARK in block and 'imported attires' in block:
-            log.append('alts: new rows already inserted')
-        else:
+        # Per-key dedup above already prevents double-insertion (a key present
+        # in the block takes the append-or-skip branch), so new key rows are
+        # ALWAYS inserted — never skipped on the MARK. Skipping here is what
+        # left the 2K26 characters without alt-attire rows on a re-run.
+        ins = ''
+        if not (MARK in block and 'imported attires' in block):
             ins = '\n  // --- imported attires (%s) — generated, see tools/models/gen_model_wiring.py ---' % MARK
-            block = _ensure_trailing_comma(block).rstrip('\n') + ins + '\n' + '\n'.join(new_rows) + '\n'
-            log.append('alts: inserted %d new rows' % len(new_rows))
+        block = _ensure_trailing_comma(block).rstrip('\n') + ins + '\n' + '\n'.join(new_rows) + '\n'
+        log.append('alts: inserted %d new rows' % len(new_rows))
     return text[:start] + block + text[end:]
 
 
@@ -372,23 +440,42 @@ def apply_bindhook(text, log):
     return text.replace(old, new, 1)
 
 
+BRICK_START = '<script>\n// BANNON_MODEL_SOURCES \u2014 multi-source roster data'
+
+
 def apply_brick(text, data, log):
-    new = brick_js(data).rstrip('\n')
-    if 'window.BANNON_MODEL_SOURCES' in text:
-        # Replace the existing brick in place (frontend lane 2026-11-19:
-        # the old code only inserted when absent, so generator edits never
-        # reached the engine). Idempotent: re-running with unchanged input
-        # reproduces the same block, so a second run is a no-op.
-        matches = re.findall(r'<script>\n// BANNON_MODEL_SOURCES.*?</script>', text, re.S)
-        assert len(matches) == 1, 'expected exactly one BANNON_MODEL_SOURCES script block, found %d' % len(matches)
-        if matches[0] == new:
-            log.append('brick: already present (up to date)')
+    if BRICK_START in text:
+        s = text.index(BRICK_START)
+        e = text.index('</script>', s) + len('</script>')
+        # The brick is the last thing before </html>; swallow the blank lines
+        # between </script> and </html> so re-runs don't add one per run.
+        h = text.find('</html>', e)
+        if h != -1 and text[e:h].strip() == '':
+            e = h
+        else:
+            # Mid-file brick (e.g. followed by the FRONTEND brick): swallow
+            # the newlines right after </script>, then keep exactly one
+            # blank line before the next brick — matching the original
+            # spacing, so a re-run with unchanged JSON is a byte-level
+            # no-op. brick_js ends with exactly one \n; the extra \n
+            # below is the blank line. (Fixed 2026-11-21, PR #198 fix
+            # lane: the wave-2 version accumulated one blank line per
+            # run on mid-file bricks.)
+            while e < len(text) and text[e] == '\n':
+                e += 1
+            text = text[:s] + brick_js(data) + '\n' + text[e:]
+            log.append('brick: replaced BANNON_MODEL_SOURCES brick with current JSON')
             return text
-        log.append('brick: replaced BANNON_MODEL_SOURCES brick')
-        return re.sub(r'<script>\n// BANNON_MODEL_SOURCES.*?</script>', lambda _: new, text, count=1, flags=re.S)
+        text = text[:s] + brick_js(data) + text[e:]
+        log.append('brick: replaced BANNON_MODEL_SOURCES brick with current JSON')
+        return text
+    if 'window.BANNON_MODEL_SOURCES' in text:
+        # A brick exists but not in the expected shape — do not touch it.
+        log.append('brick: present but unrecognized shape, left alone')
+        return text
     assert text.count('</html>') == 1, 'expected exactly one </html>'
     log.append('brick: inserted BANNON_MODEL_SOURCES brick before </html>')
-    return text.replace('</html>', new + '\n\n</html>', 1)
+    return text.replace('</html>', brick_js(data) + '\n</html>', 1)
 
 
 def main():

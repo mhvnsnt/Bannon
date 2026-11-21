@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>BANNON_CROWD_2K standalone harness</title>
+<style>html,body{margin:0;padding:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script src="lib/three.min.js"></script>
+<script src="lib/GLTFLoader.js"></script>
+</head>
+<body>
+<script>
+// STANDALONE HARNESS — NOT the Bannon engine. Stubs the exact globals the
+// BANNON_CROWD_2K brick touches (scene/camera/arenaGroup/ARENAS/arenaIdx/
+// buildArena/updateArenaAnim/crowdReaction/Crowd/BANNON_KAYKIT) so the brick
+// file can be exercised byte-for-byte as it will run in the game.
+// The "before" crowd is a from-parameters reimplementation of the engine's
+// v152 instanced box crowd (band bounds/counts read from BANNON_v150.html);
+// it is NOT copied engine code. The bowl is the real 2K19 GLB (A1 lane).
+var params = new URLSearchParams(location.search);
+var MODE = params.get('mode') || 'after';            // before | after
+var QUALITY = params.get('quality') || 'high';       // low | medium | high
+var DEF = params.get('def') || 'RAW';                // RAW | SMACKDOWN | WRESTLEMANIA
+var HEAT = parseFloat(params.get('heat') || '0');
+var CAM = params.get('cam') || 'wide';               // wide | close | ringside | entrance | ramp | high
+var WAVE = params.get('wave') === '1';
+// Crowd mode: 'before' shots use the KayKit/opt-in mode (old box crowd);
+// 'after' shots use the 2K default. Set BEFORE the brick evals (and in
+// localStorage, which the brick reads first).
+var CROWD = params.get('crowd') || (MODE === 'before' ? 'kaykit' : '2k');
+window.BANNON_CROWD_MODE = CROWD;
+try{ window.localStorage.setItem('bannon_crowd_mode', CROWD); }catch(e){}
+
+var TAU = Math.PI*2;
+function rand(a,b){ return a + Math.random()*(b-a); }
+
+// --- engine-global stubs (same shapes as BANNON_v150.html) ---
+let scene, camera, renderer, clock;
+let arenaGroup, crowdMeshes = [];
+const ARENAS = ['FIRE PIT','ICE CAGE','VOID DOJO','RAW','SMACKDOWN','WRESTLEMANIA'];
+let arenaIdx = (MODE === 'after') ? ARENAS.indexOf(DEF) : 0;
+window.__crowdHype = 0;
+window.crowdReaction = function(intensity){
+  var i = Math.max(0, Math.min(1, +intensity || 0));
+  window.__crowdHype = Math.max(window.__crowdHype || 0, i);
+  return window.__crowdHype;
+};
+window.Crowd = { momentum: 50, updateMomentum: function(d){ this.momentum = Math.max(0, Math.min(100, this.momentum + d)); } };
+window.BANNON_KAYKIT = { slots: [], ready: false, members: [],
+  init: function(){}, update: function(){},
+  _populate: function(){ this.ready = true; } };
+
+function initEngine(){
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x050508);
+  scene.fog = new THREE.Fog(0x050508, 55, 140);
+  camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.1, 400);
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(1);
+  document.body.appendChild(renderer.domElement);
+  clock = new THREE.Clock();
+}
+
+// --- old box crowd (before-mode): mirrors the engine's v152 band layout ---
+function buildOldCrowd(){
+  const crowdPalette=[0x9a1a1a,0x1a3a8a,0x7a5a10,0x1a1a2a,0x5a1a5a,0x1a5a3a,0x6a3a10,0x2a2a6a,0xaa2222,0x224488,0x886600,0x228844];
+  const skinTones=[0x2a1a10,0x3d2510,0x8b5e3c,0xc8956c,0xe8c49a,0x4a2010];
+  const spec=[];
+  function band(count,zMin,zMax,xMin,xMax,sizeMin,sizeMax,brightness,addHead,doSigns){
+    for(let i=0;i<count;i++){
+      const col=crowdPalette[Math.floor(Math.random()*crowdPalette.length)];
+      const skinCol=skinTones[Math.floor(Math.random()*skinTones.length)];
+      const sz=rand(sizeMin,sizeMax);
+      let px=rand(xMin,xMax), pz=rand(zMin,zMax);
+      // ENTRANCE corridor: the ramp runs up -Z (buildArenaStage) — v1.1.0 fix,
+      // mirrored from the engine (the old +Z guard put fans ON the ramp).
+      if(pz<-3.0 && Math.abs(px)<2.2){ const edge=Math.max(3.4, Math.abs(px<0?xMin:xMax)); px=(px<0?-1:1)*rand(2.6, edge); }
+      const gy=-0.05+Math.max(0,(Math.abs(pz)-5)*0.06);
+      const ry=rand(-0.20,0.20);
+      spec.push({kind:'body', x:px, y:gy+sz*0.42, z:pz, sx:sz*0.58, sy:sz*0.85, sz:sz*0.38, ry:ry, col:col, lum:0.30+brightness*2.4});
+      if(addHead){
+        spec.push({kind:'head', x:px, y:gy+sz*1.08, z:pz, sx:sz*0.20, sy:sz*0.20, sz:sz*0.20, ry:ry, col:skinCol, lum:0.26+brightness*1.6});
+        if(Math.random()<0.25){
+          spec.push({kind:'arm', x:px-sz*0.38, y:gy+sz*1.23, z:pz, sx:sz*0.07, sy:sz*0.55, sz:sz*0.07, ry:ry, rz:0.45, col:skinCol, lum:0.26+brightness*1.6});
+          spec.push({kind:'arm', x:px+sz*0.38, y:gy+sz*1.23, z:pz, sx:sz*0.07, sy:sz*0.55, sz:sz*0.07, ry:ry, rz:-0.45, col:skinCol, lum:0.26+brightness*1.6});
+        }
+        if(Math.random()<0.15) spec.push({kind:'phone', x:px, y:gy+sz*0.72, z:pz+sz*0.22, sx:sz*0.12, sy:sz*0.06, sz:sz*0.02, ry:ry, col:0xffffff, lum:3.0});
+        if(doSigns && Math.random()<0.08) spec.push({kind:'sign', x:px, y:gy+sz*1.4, z:pz, sx:sz*0.9, sy:sz*0.5, sz:sz*0.04, ry:ry, col:crowdPalette[Math.floor(Math.random()*crowdPalette.length)], lum:0.35+brightness*3.0});
+      }
+    }
+  }
+  band(70,-18,-12,-13,13, 0.30,0.52, 0.02, false, false);
+  band(55,-12,-8, -12,12, 0.34,0.58, 0.05, false, false);
+  band(38,-8, -5.5,-11,11, 0.38,0.64, 0.10, true,  true);
+  band(32,-7, 6, -13,-7.5, 0.40,0.66, 0.12, true,  true);
+  band(32,-7, 6,   7.5,13, 0.40,0.66, 0.12, true,  true);
+  const geo={ body:new THREE.BoxGeometry(1,1,1), head:new THREE.SphereGeometry(1,7,6),
+              arm:new THREE.CylinderGeometry(1,1,1,5), phone:new THREE.BoxGeometry(1,1,1), sign:new THREE.BoxGeometry(1,1,1) };
+  const byKind={};
+  spec.forEach(function(s){ (byKind[s.kind]=byKind[s.kind]||[]).push(s); });
+  const M=new THREE.Matrix4(), Q=new THREE.Quaternion(), E=new THREE.Euler(), S=new THREE.Vector3(), P=new THREE.Vector3(), C=new THREE.Color();
+  window.__crowdIMs=[];
+  window.__oldCrowdFans = 70+55+38+32+32;
+  for(const kind in byKind){
+    const list=byKind[kind];
+    const im=new THREE.InstancedMesh(geo[kind], new THREE.MeshBasicMaterial({color:0xffffff}), list.length);
+    list.forEach(function(s,i){
+      E.set(0, s.ry, s.rz||0); Q.setFromEuler(E);
+      P.set(s.x, s.y, s.z); S.set(s.sx, s.sy, s.sz);
+      M.compose(P,Q,S); im.setMatrixAt(i,M);
+      C.set(s.col).multiplyScalar(s.lum); im.setColorAt(i,C);
+    });
+    im.instanceMatrix.needsUpdate=true; if(im.instanceColor) im.instanceColor.needsUpdate=true;
+    im.frustumCulled=false;
+    im.userData.kind = kind;   // the ramp check counts BODIES only (see __oldRampCheck)
+    arenaGroup.add(im); window.__crowdIMs.push(im);
+  }
+}
+
+function buildArena(){
+  arenaGroup = new THREE.Group();
+  scene.add(arenaGroup);
+  window.arenaGroup = arenaGroup;
+  crowdMeshes = [];
+  // lights (arena grade, like the engine)
+  arenaGroup.add(new THREE.AmbientLight(0x1a1a24, 0.35));
+  arenaGroup.add(new THREE.HemisphereLight(0x2a3a5a, 0x0a1020, 0.45));
+  const key=new THREE.DirectionalLight(0xfff5e0, 2.0); key.position.set(2,10,4); arenaGroup.add(key);
+  const rim=new THREE.DirectionalLight(0xff7a1a, 1.8); rim.position.set(-4,7,-5); arenaGroup.add(rim);
+  const spot=new THREE.SpotLight(0xffffff, 2.0, 60, Math.PI/5.5, 0.25); spot.position.set(0,16,0.5); arenaGroup.add(spot);
+  // floor
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshStandardMaterial({ color: 0x111114, roughness: 0.9 }));
+  floor.rotation.x = -Math.PI/2; floor.position.y = -0.02; arenaGroup.add(floor);
+  // simple ring for scale (deck 7x5, posts at +-3.35/+-2.35, like the engine)
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(7.0, 0.9, 5.0), new THREE.MeshStandardMaterial({ color: 0x1a1a22, roughness: 0.8 }));
+  deck.position.y = 0.45; arenaGroup.add(deck);
+  const mat = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.06, 4.6), new THREE.MeshStandardMaterial({ color: 0xdddddd, roughness: 0.9 }));
+  mat.position.y = 0.93; arenaGroup.add(mat);
+  const postMat = new THREE.MeshStandardMaterial({ color: 0x888899, metalness: 0.8, roughness: 0.35 });
+  [[3.35,2.35],[-3.35,2.35],[3.35,-2.35],[-3.35,-2.35]].forEach(function(p){
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 2.2, 10), postMat);
+    post.position.set(p[0], 1.1+0.9, p[1]); arenaGroup.add(post);
+  });
+  // two simple wrestler stand-ins for scale (NOT the game models — grey capsules)
+  [[-1.2, 0, 0.4, 0x334455], [1.3, 0, -0.5, 0x553333]].forEach(function(f){
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.36, 1.35, 10), new THREE.MeshStandardMaterial({ color: f[3], roughness: 0.6 }));
+    body.position.set(f[0], 0.95+0.75, f[2]); arenaGroup.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshStandardMaterial({ color: 0xc8956c, roughness: 0.6 }));
+    head.position.set(f[0], 0.95+1.85, f[2]); arenaGroup.add(head);
+  });
+  // entrance ramp (-Z, like the engine: stage at z≈-11.7, ramp to the apron)
+  const ramp = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.15, 9), new THREE.MeshStandardMaterial({ color: 0x222228, roughness: 0.85 }));
+  ramp.position.set(0, 0.07, -7.5); arenaGroup.add(ramp);
+  // LED edge strips on the ramp (like the engine's buildArenaStage)
+  const ledMat = new THREE.MeshStandardMaterial({ color: 0xff7a1a, emissive: 0xff7a1a, emissiveIntensity: 1.2 });
+  [-1.35, 1.35].forEach(function(x){ const s = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.2, 9), ledMat); s.position.set(x, 0.08, -7.5); arenaGroup.add(s); });
+  // stage deck + tron silhouette at -Z (orientation only — not the game stage)
+  const stageDeck = new THREE.Mesh(new THREE.BoxGeometry(11, 1.1, 4.2), new THREE.MeshStandardMaterial({ color: 0x14100c, roughness: 0.85 }));
+  stageDeck.position.set(0, 0.25, -11.7); arenaGroup.add(stageDeck);
+  const tron = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 4.2), new THREE.MeshBasicMaterial({ color: 0x1a2a44 }));
+  tron.position.set(0, 5.6, -13.85); arenaGroup.add(tron);
+  buildOldCrowd();
+}
+
+function updateArenaAnim(t){
+  if (window.__crowdHype > 0) window.__crowdHype = Math.max(0, window.__crowdHype - 0.011);
+}
+
+function setCamera(){
+  // Cameras sit INSIDE the bowl (the Raw shell's outer wall/roof is at world
+  // r~36-42m; a camera outside it sees only slabs). Broadcast-style: elevated,
+  // over the near bowl, ring + far bowl in frame.
+  if (CAM === 'wide'){ camera.position.set(0, 8, 26); camera.lookAt(0, 1.5, 0); }
+  else if (CAM === 'close'){ camera.position.set(0, 2.1, 10.6); camera.lookAt(0, 1.6, -8); }
+  else if (CAM === 'ringside'){ camera.position.set(7.5, 1.7, 7.5); camera.lookAt(-2, 1.3, -3); }
+  else if (CAM === 'high'){ camera.position.set(0, 20, 26); camera.lookAt(0, 0, 0); }
+  else if (CAM === 'entrance'){ camera.position.set(0, 2.6, -14.5); camera.lookAt(0, 1.0, 0); }
+  else if (CAM === 'ramp'){ camera.position.set(0, 1.8, 2.0); camera.lookAt(0, 1.2, -12); }
+  camera.updateMatrixWorld(true);
+}
+
+window.__harnessReady = false;
+window.__bowlReady = false;
+window.__crowdStatus = function(){ try{ return window.BANNON_CROWD_2K ? window.BANNON_CROWD_2K.status() : null; }catch(e){ return { error: String(e) }; } };
+window.__rendererInfo = function(){ try{ return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }; }catch(e){ return null; } };
+// Deterministic ramp-clearance check: counts 2K fans standing in the entrance
+// corridor (along the stage direction, |cross| < 2.2, along > 3.0). Must be 0.
+// ALSO counts against the TRUE -Z ramp direction (onRampTrueZ) as an
+// independent ground truth — a stageDir bug must never hide behind its own
+// check again (the v1.1.0 scale bug tilted stageDir 13-22deg off -Z and the
+// stageDir-based check passed RAW while the true corridor had fans in it).
+// HEIGHT GATE (y < 3 m): the ramp is at GROUND level. The WrestleMania bowl
+// is a real stadium — its upper deck wraps all the way around (stageGap 0.0),
+// so upper-deck fans sit above the stage side at 7-14 m up, 25-45 m out.
+// They do NOT block the entrance; a 2D check counts them anyway (72 in the
+// first WM run). onRampHigh reports those separately for transparency.
+window.__rampCheck = function(){
+  try{
+    var C = window.BANNON_CROWD_2K;
+    if (!C || !C._debug) return null;
+    var fans = C._debug.getFans();
+    var dir = C._debug.getStageDir();
+    var onRamp = 0, onRampTrueZ = 0, onRampHigh = 0;
+    fans.forEach(function(f){
+      var x = f.seat.x, z = f.seat.z, y = f.seat.y;
+      var along = x*dir.x + z*dir.z;
+      var cross = -x*dir.z + z*dir.x;
+      if (along > 3.0 && Math.abs(cross) < 2.2){
+        if (y < 3.0) onRamp++; else onRampHigh++;
+      }
+      if (z < -3.0 && Math.abs(x) < 2.2 && y < 3.0) onRampTrueZ++;
+    });
+    return { fans: fans.length, onRamp: onRamp, onRampTrueZ: onRampTrueZ, onRampHigh: onRampHigh, stageDir: dir, mode: C.crowdMode(), active2K: C.status().active2K };
+  }catch(e){ return { error: String(e) }; }
+};
+// Same check for the OLD box crowd (KayKit mode): counts BODY instances in
+// the -Z ramp corridor. Bodies only — arms/phones/signs are parts of a fan
+// whose body stands outside the corridor (an arm reaches at most 0.25 m in,
+// so the closest any part gets is |x|≈1.95, 0.65 m clear of the ramp edge at
+// |x|=1.3). A part-counting check would flag those arms; the fan-counting
+// check is the meaningful one (and matches the 2K crowd's fan count).
+// NOTE: the v1.1.0 harness run used the part-counting version and reported
+// oldRampOn=1 once (after-close) — verified by simulation to be an arm, not
+// a fan: 200 simulated layouts give 0 bodies in the corridor every time.
+window.__oldRampCheck = function(){
+  try{
+    var list = window.__crowdIMs || [];
+    var onRamp = 0, total = 0, partsOnRamp = 0;
+    list.forEach(function(im){
+      var isBody = im.userData && im.userData.kind === 'body';
+      var arr = im.instanceMatrix.array;
+      for (var i = 0; i < im.count; i++){
+        var x = arr[i*16+12], z = arr[i*16+14];
+        if (z < -3.0 && Math.abs(x) < 2.2){
+          if (isBody){ onRamp++; } else { partsOnRamp++; }
+        }
+        if (isBody) total++;
+      }
+    });
+    return { bodies: total, onRamp: onRamp, partsOnRamp: partsOnRamp };
+  }catch(e){ return { error: String(e) }; }
+};
+
+initEngine();
+</script>
+<!--BRICK-->
+<script>
+(function(){
+  // boot: build the arena (the brick's buildArena wrapper runs onArenaBuilt),
+  // then load the real 2K19 bowl GLB with the brick's default bowl transform.
+  try{
+    if (window.BANNON_CROWD_2K) window.BANNON_CROWD_2K.setQuality(QUALITY);
+  }catch(e){}
+  buildArena();
+  setCamera();
+  var bowlFile = (DEF === 'WRESTLEMANIA') ? 'assets/arstadium00011.glb' : 'assets/arstadium00029.glb';
+  var scale = (DEF === 'WRESTLEMANIA') ? 0.50 : 0.65;
+  if (MODE === 'after'){
+    try{
+      new THREE.GLTFLoader().load(bowlFile, function(gltf){
+        var bowl = gltf.scene;
+        bowl.scale.set(scale, scale, scale);
+        bowl.rotation.y = -Math.PI/2;   // v1.1.0: stage gap faces -Z (Bannon's ramp), like the brick's default transform
+        bowl.position.set(0, 0, 0);
+        // the A1 GLBs are untextured: dark arena-interior material so the tiers
+        // read as shadowed architecture and the colourful crowd pops (the real
+        // game gets the ARENA lane's textures; this is harness-only dressing)
+        bowl.traverse(function(o){
+          if (o.isMesh){
+            o.material = new THREE.MeshStandardMaterial({ color: 0x23262c, roughness: 0.95, metalness: 0.0 });
+            o.castShadow = false; o.receiveShadow = false;
+          }
+        });
+        arenaGroup.add(bowl);
+        window.__bowlReady = true;
+        console.log('[harness] bowl loaded: ' + bowlFile);
+      }, undefined, function(err){ console.warn('[harness] bowl load failed', err); window.__bowlReady = 'failed'; });
+    }catch(e){ console.warn('[harness] bowl loader threw', e); window.__bowlReady = 'failed'; }
+  } else {
+    window.__bowlReady = 'skipped-before';
+  }
+  if (HEAT > 0){ try{ window.BANNON_CROWD_2K.setHeat(HEAT); }catch(e){} }
+  if (WAVE){ try{ window.BANNON_CROWD_2K.startWave(); }catch(e){} }
+  var t0 = clock.getElapsedTime();
+  // NO background rAF render loop: under SwiftShader + a loaded VM, continuous
+  // rendering starves the captures. Frames are rendered ONLY on demand via
+  // __renderOnce() (the capture script calls it 3x, then screenshots).
+  window.__renderOnce = function(){
+    var t = clock.getElapsedTime();
+    try{ updateArenaAnim(t); }catch(e){}
+    renderer.render(scene, camera);
+    return t;
+  };
+  // Ready = arena built (+ bowl loading is tracked separately via __bowlReady).
+  window.__harnessReady = true;
+})();
+</script>
+</body>
+</html>

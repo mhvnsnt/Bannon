@@ -235,6 +235,40 @@ async function bootGame(opts){
       });
     }
   }
+  // BANNON_THREE_LOCAL=1: serve three.js r128 from the local npm package
+  // instead of the CDNs (2K26-UI lane 2026-11-20). Same sandbox problem as
+  // Rapier: the engine loads three.min.js + GLTFLoader/FBXLoader from
+  // cdnjs/unpkg/jsdelivr, none of which resolve in sandboxed Chromium, so
+  // without this the engine's main scripts die (THREE undefined,
+  // gameState never defined) and every harness run reports false engine
+  // failures while the independent tail bricks still pass. The local
+  // package is the same version the game loads (0.128.0). Requires:
+  // npm install three@0.128.0
+  if (process.env.BANNON_THREE_LOCAL === '1') {
+    const threeDir = path.join(ROOT, 'node_modules/three');
+    const threeMin = path.join(threeDir, 'build/three.min.js');
+    const jsDir = path.join(threeDir, 'examples/js');
+    const serveJs = async (route, file) => {
+      if (fs.existsSync(file)) await route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(file) });
+      else await route.fulfill({ status: 404, contentType: 'text/plain', body: 'not in local three package' });
+    };
+    if (fs.existsSync(threeMin)) {
+      const threeUrls = [
+        'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
+        'https://unpkg.com/three@0.128.0/build/three.min.js',
+        'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',
+      ];
+      for (const u of threeUrls) await page.route(u, async (route) => { await serveJs(route, threeMin); });
+      // The engine's examples/js loads (GLTFLoader, FBXLoader, bloom passes,
+      // shaders) from jsdelivr + unpkg, mapped onto the local examples/js tree.
+      await page.route('**/three@0.128.0/examples/js/**', async (route) => {
+        const rest = route.request().url().split('/examples/js/')[1].split('?')[0];
+        const file = path.join(jsDir, ...rest.split('/'));
+        if (!file.startsWith(jsDir)) return route.abort();
+        await serveJs(route, file);
+      });
+    }
+  }
   await page.addInitScript(INSTRUMENT);
   const beats = [];
   const T0 = Date.now();

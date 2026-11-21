@@ -38,6 +38,14 @@ main menu.
   copied). The suite can browse the pool by file id, label, verts/faces, and fetch a mesh from
   the source repo when a part is actually needed. Most unlabeled entries have no label yet —
   part identification is open work; do not guess a part identity from a file id.
+- **2K26 catalog** (`assets/creation/wwe2k26-caw-catalog.json`, 54 categories):
+  the full WWE 2K26 v1.06 Create-A-Superstar system — 50 part tables in
+  `bakedfile02/CAS/jtables/` + 4 in `bakedfile01` (BODY_TYPE, HEAD_TYPE,
+  CASTextures, SkinColors), 12 body-morph regions, 41 system files, 8
+  default archetype/persona/appearance files, 9 face-deformation tables.
+  Category-level only for now: part names/counts per category need the
+  jtable decode (`tools/caw2k26/decode_jtables.py`, pending approval).
+  Typed module: `src/data/caw2k26.ts`. Spec: `docs/2K26-CAW.md`.
 - See `docs/WMXIX-CAW.md` for the full picture.
 
 ## Status summary
@@ -51,3 +59,4 @@ main menu.
 | Entrance editor (pyro/tron/timeline) | QUEUED (music live) |
 | XIX CAW part catalog (2,690 rows) | DATA ONLY (meshes on ISO) |
 | No Mercy mesh-pool index (3,570 entries) | DATA ONLY (meshes in wwe-wrestler-models) |
+| 2K26 CAW catalog (54 categories) | DATA ONLY — categories mapped, part decode pending |
