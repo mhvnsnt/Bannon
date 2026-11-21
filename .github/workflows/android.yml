@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   build-apk:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.BANNON_RUNNER_X64 || 'ubuntu-latest' }}   # APK needs x86_64 (aapt2): tools/ci/self-hosted-runner
     steps:
       # fetch-depth: 0 — the OTA build number is `git rev-list --count HEAD`, which returns 1 on the
       # default shallow clone (so every build would look like build 1 and updates would never land).

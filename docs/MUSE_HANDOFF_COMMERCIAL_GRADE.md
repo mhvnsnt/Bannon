@@ -12,7 +12,7 @@ was measured on 2026-11-21 and every claim names the command or commit that prov
 
 ---
 
-## 0. The nine rules that would have prevented every regression below
+## 0. The ten rules that would have prevented every regression below
 
 1. **Fetch `origin/main` and merge it before you commit, every time.** Re-run the gates after the merge, then push. Never work on a stale base.
 2. **Never merge over a red gate.** If the gate is wrong, fix the gate — and prove with an adversarial test that the fixed gate still catches the thing it exists for.
@@ -23,6 +23,7 @@ was measured on 2026-11-21 and every claim names the command or commit that prov
 7. **A commit title describes everything in the commit.** No code under a docs title, no deletions under an "archive" title (§2.7).
 8. **Finish one system before starting the next** (AGENTS.md FINISH-THE-SYSTEM). A stub is not a feature; don't list it as one (§2.6).
 9. **Commercial game files are reference, never shipping content**, unless a licence is on file (§3.6).
+10. **Research, don't guess** (owner order). Infrastructure and engine claims come from the source — API responses, GitHub annotations, official docs, real headers — with links. Conflicting sources are reported as conflicting, with the guaranteed path named. A 2-second CI failure is read from its annotation before anyone blames code (§1.1).
 
 ---
 
@@ -31,7 +32,7 @@ was measured on 2026-11-21 and every claim names the command or commit that prov
 | Check | Before this pass | Now | Reproduce |
 |---|---|---|---|
 | Shipping gate (`build_web.cjs --check`) on `main` | **RED** since ~2026-09-03 (committed dist 63,179 lines, fresh build 60,639) | **GREEN** | `node scripts/build_web.cjs --check` |
-| Shipping gate on PRs | **15 of 15** most recent runs failed (PRs #166 #181 #182 #183) | green once rebased on this work (§3.7) | Actions → "Shipping gate" |
+| Shipping gate on PRs | **15 of 15** most recent runs "failed" (PRs #166 #181 #182 #183) — **none actually ran** (§1.1) | locally: red until rebased on this work (§3.7) | Actions → "Shipping gate" |
 | Integration gate (every PR to main) | **RED** three ways (§2.3–2.5) | **GREEN**, every step run as CI runs it | §5 command list |
 | Native core `ctest` | 18/18 | 18/18 | `cmake -S native -B /tmp/nb && cmake --build /tmp/nb && (cd /tmp/nb && ctest)` |
 | UE APIs vs real **UE 5.8.2** headers | 32 checked | **51 PASS / 0 FAIL** | `UE_ROOT=… bash scripts/verify_ue_api.sh` |
@@ -47,6 +48,19 @@ was measured on 2026-11-21 and every claim names the command or commit that prov
 
 **The playable build:** GitHub Pages (`pages.yml`), Firebase (`tools/deploy/build_hosting.sh`), the APK and the OTA (`android.yml`) all copy `BANNON_v150.html` **fresh from `main`** at build time. Work reaches the phone only by landing on `main`. (`app/src/main/assets/BANNON_v150.html` is a stale 32k-line copy from an older Android project that nothing ships — left in place, flagged here.)
 
+### 1.1 CI and every deploy are DOWN — a billing block, not code (measured 2026-11-21)
+GitHub's own annotation on the failed checks (`gh api repos/mhvnsnt/Bannon/check-runs/<id>/annotations`):
+> The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+
+Signature: `runner_id: 0`, no steps, a 22-byte empty log archive, "failure" 2–4 s after start. It hits **every** workflow on every branch — gates, deletion guards, scheduled keepalive/drive-sync, the repo's automerge, the **GitHub Pages deploy** (last real success: run **#213, 2026-10-14**; first instant failure: run #214, 2026-10-23) and the **Android APK/OTA build**. Consequences:
+- **No PR since ~Oct 23 has been verified by CI**, and none can be auto-merged.
+- **The playable web build is frozen at its Oct 14 state.** Nothing since — LIFTPHYS, the entrance sequence, the zone fix, the Nov 19 wave — has deployed.
+- **The phone OTA chain is broken twice over:** the updater fetches `https://raw.githubusercontent.com/mhvnsnt/Bannon/main/dist/version.json`, which a **private** repo does not serve to an unauthenticated phone, and `dist/` has **0 files** (removed 2026-10-08, "chore: remove dist build outputs"; only `android.yml` republishes it). Web model streaming uses the same raw base URL.
+
+**Fixes:** (1) GitHub → Settings → Billing and plans — fix the payment method / raise the Actions spending limit above $0. (2) Public repo — standard GitHub-hosted runners are free for public repos; the owner chose this on 2026-11-21 (agents can't do it: the session proxy blocks repo-settings writes — owner clicks Settings → General → Danger Zone → Change visibility). (3) For private mode afterwards: the self-hosted runner kit, `tools/ci/self-hosted-runner/` (install script + research + the one-variable `runs-on` switch now in every workflow).
+
+**Rule for every agent: a 2-second CI failure is not your code.** Read the annotation before diagnosing. (This handoff's first draft read the 3-second failures as the `--check` step — an inference, corrected here by the annotation.)
+
 ---
 
 ## 2. Postmortem — what went wrong (every agent, with evidence)
@@ -58,8 +72,8 @@ This is not a Muse-only list. The first link in the worst chain was an earlier C
 - The gate went red and stayed red. **And the gate's own failure message said `Run: node scripts/build_web.cjs`** — the one command that deletes all 2,540 lines of dist-only work (KayKit crowd/props, the quantised-normal guard, …). Following CI's advice destroyed work.
 - **Fixed (`67db387`):** `scripts/reconcile_src_dist.cjs` three-way-merges from the last in-sync commit: base `58ed2fd`, 0 conflicts, 119 "src-only" lines all present at base (the dist deliberately superseded them), 0 new src work lost, round trip byte-identical, shipped game byte-unchanged. `build_web.cjs` now **refuses** to overwrite a dist it didn't produce (measured on a fresh checkout of today's main: refused, 63,178 lines before and after). Adversarially tested both tools.
 
-### 2.2 Merged over red — and why a permanently red gate is worthless
-The Shipping gate failed on the `main` pushes that merged PRs **#104** (run 44564167907), **#105** (44565305766), **#106** (44566045447), **#107** (44566615620) and **#109** (44601898927). Because §2.1 made the gate red for *every* change, a new break was indistinguishable from the old one — the gate stopped meaning anything. Green gates are the precondition for trusting any merge.
+### 2.2 Merged with no CI at all — and a gate that would have failed anyway
+The `main` pushes that merged PRs **#104** (run 44564167907), **#105** (44565305766), **#106** (44566045447), **#107** (44566615620) and **#109** (44601898927) are recorded as Shipping-gate failures — but those jobs **never started** (§1.1, billing block). So the Nov 19 wave landed with **zero** automated verification. And had the gate run, it would have failed on its merits: §2.1's desync, measured locally. Two layers, one lesson: a gate nobody can see run is not a gate, and a gate that is always red stops meaning anything. Read the annotation; then make the gate green so red means something again.
 
 ### 2.3 An upgrade that didn't update its contracts
 PR #98 moved the project to UE 5.8. `integration-gate.yml` still grepped `"EngineAssociation": "5.3"`, so **every PR to main failed** from then on. **Fixed (`b4148b1`):** the gate now asserts the real contract — UE5, ≥ 5.3 (the Lyra baseline) — tested: 5.8/5.3 pass; 5.2, 4.27, 6.0, missing fail. Its merge-marker check also matched decorative `=========` lines in `godmode/`, `src/utils/`, `tools/`; now exact marker lines, plus the diff3 `|||||||` marker it never checked (real markers 4/4 caught, separators 0).
@@ -84,6 +98,9 @@ Credit where due: the author **flagged the uncertainty and isolated the engine c
 ### 2.7 History events everyone should know about
 - **`d971e33` ("Ashes", 2026-10-12) deleted 8,995 files** under a title describing an ~83-file archive. The owner restored 9,005 files in `77c82ed` (2026-10-14). (AGENTS.md's ANTI-CLOBBER LAWS record the 54k-file western-heart wipe of the same shape.)
 - **`7fa8e2a` (2026-10-06) is a parentless ROOT commit** — an 8,560-file snapshot grafted into history under the title "GENERATIVE_PIPELINE.md: fold in animation/mocap scout verified table". Per-file authorship before it is unrecoverable. Never create orphan snapshots of this repo.
+
+### 2.7b The book manuscripts are committed
+CLAUDE.md says never commit the *Off The Top Rope* manuscripts. **19 files (3.7 MB — Books 1–7, the cast bible, world-builder notes) are tracked on `main`**, brought in by the `7fa8e2a` snapshot and the `77c82ed` restore. On 2026-11-21 the owner, told explicitly, decided they may become public with the repo. The rule stands for agents: don't add more; the canon distillations in `canon/*.md` are what code and docs should cite.
 
 ### 2.8 What Muse does right — keep doing it
 Honest state notes (`HANDOFF_CURRENT_WORK.md`: "None of the C++ has been compiled"), evidence folders with side-by-side screenshots, "No deletions. No merges — Mars reviews first", isolating uncertain engine calls, and **keeping ROMs out of the repo** (0 ROM/disc images tracked; the arcade streams from the owner's server or the player's own file). Those habits are exactly right.

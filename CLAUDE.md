@@ -2517,3 +2517,21 @@ data (movesets, rosters, 26 arena JSONs, DNA-CAW). PRESENTATION replace with UE 
 (verified to ship): Mutable (CAW), MetaHumanCharacter + MLDeformer (bodies), PoseSearch motion matching +
 Chooser, MotionWarping, PhysicsControl (active ragdoll driven by native poise), MassCrowd / HISM,
 GameplayCameras or Lyra camera modes, CommonUI, StateTree, Niagara, MetaSounds. Full matrix in the handoff §5.
+
+## CI IS DOWN FOR BILLING — READ THE ANNOTATION FIRST (measured 2026-11-21)
+`gh api repos/mhvnsnt/Bannon/check-runs/<id>/annotations` returned GitHub's words: "The job was not started because
+recent account payments have failed or your spending limit needs to be increased." Signature: runner_id 0, no
+steps, 22-byte empty log zip, failure 2-4 s after start, on EVERY workflow. Pages last deployed run #213 on
+2026-10-14 (first instant failure #214, 2026-10-23); the APK/OTA build can't run; `dist/` empty since 2026-10-08.
+I first read the ~3 s PR failures as the --check step — that was an INFERENCE, wrong; the annotation settled it.
+- The OTA updater + web model streaming read raw.githubusercontent.com/mhvnsnt/Bannon/main — unreachable while the
+  repo is private. Owner decided 2026-11-21 to make it public (knowing all 7 book manuscripts, 19 files, are
+  tracked); the session proxy blocks repo-settings writes, so HE flips it (Settings -> General -> Danger Zone).
+- Session-proxy limits (measured): repo-settings writes, /actions/* admin paths (runner tokens, permissions) and
+  /pages are blocked from agent sessions; plain repo API (gh api repos/...) works with admin rights.
+- Self-hosted runner kit: tools/ci/self-hosted-runner/ (install.sh resolves the real actions/runner release on the
+  machine, digest-checked, systemd via svc.sh). Every workflow's runs-on = `${{ vars.BANNON_RUNNER || 'ubuntu-latest' }}`
+  (android.yml: BANNON_RUNNER_X64 — aapt2 is x86_64-only on Linux; Oracle Always-Free A1 is arm64). Oracle reclaims
+  IDLE Always-Free instances (7 days, p95 CPU/network/memory all < 20%). Kaggle/Colab = session-limited notebooks,
+  not runners. Codespaces bills through the same GitHub account.
+- OWNER ORDER: research, don't guess — cite sources; label inferences; correct them in writing.

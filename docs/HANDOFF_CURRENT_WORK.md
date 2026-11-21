@@ -56,3 +56,14 @@ list (active ragdoll, struggle/botched lifts, the teeter) and the path to 2K26 /
 **Updating your open PRs (#144–#183) after this merges:** merge origin/main; if `BANNON_v150.src.html`
 conflicts, `git checkout origin/main -- BANNON_v150.src.html`, then `node scripts/reconcile_src_dist.cjs --write`
 and `node scripts/build_web.cjs --check`. Full procedure: handoff §3.7.
+
+### Update (Claude, 2026-11-21, later) — CI is down for billing; nothing has deployed since Oct 14
+- GitHub annotation on every failed job: "The job was not started because recent account payments have failed or
+  your spending limit needs to be increased." No PR since ~Oct 23 was CI-verified; the Pages site is frozen at
+  run #213 (2026-10-14); the APK/OTA build can't run; `dist/` (the OTA's files) has been empty since 2026-10-08.
+- Owner decided 2026-11-21 to make the repo public (free GitHub-hosted runners; also makes the OTA/model raw URLs
+  reachable). Agents can't flip it — the session proxy blocks repo-settings writes; the owner clicks it.
+- Self-hosted runner kit for when it goes private again: `tools/ci/self-hosted-runner/` — one-command install
+  (Oracle Always Free arm64 for gates/Pages; x86_64 needed for the APK — aapt2 is x86_64-only on Linux).
+  Every workflow's `runs-on` now reads `vars.BANNON_RUNNER` (APK: `vars.BANNON_RUNNER_X64`); unset = GitHub-hosted.
+- 19 book-manuscript files are tracked on main (CLAUDE.md said never commit them); owner OK'd them going public.
