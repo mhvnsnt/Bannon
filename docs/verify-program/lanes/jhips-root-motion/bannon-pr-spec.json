@@ -1,0 +1,562 @@
+{
+  "repo": "mhvnsnt/Bannon",
+  "base_branch": "muse/k2-2k-move-study",
+  "new_branch": "muse/jhips-root-motion",
+  "commit_message": "ik/2k: decode J_Hips Part B root motion; 138 PARTIAL moves -> FULL\n\nJ_Hips Part B (root motion) is decoded (yanm_root.py, western-heart\nPR mhvnsnt/western-heart#1778): 8-byte BE records (i16 dx/dy/dz +\nu16 dt), displacement over [frame, frame+dt), dt-sum = frame count,\nscale + absolute start from the J_Hips trailing floats. Every\nPARTIAL move's positioning section now carries real attacker<->\nreceiver relative translation over time (translation keyframes +\nderived metrics) in the shared pair frame, validated on 279 clips.\nCoverage: FULL 141 / GAP 34 (was FULL 3 / PARTIAL 138 / GAP 34).\nAll IK, reaction, flag, naming and mapping data untouched.",
+  "pr_title": "ik/2k: J_Hips root motion decoded \u2014 138 PARTIAL moves to FULL",
+  "pr_body": "Decodes J_Hips Part B (root motion) from the 2K19 YANM clips and applies it to all 138 PARTIAL moves in the 2K move study. Coverage goes from **FULL 3 / PARTIAL 138 / GAP 34** to **FULL 141 / GAP 34**.\n\n## The decode (decoder: western-heart #1778)\n\n- **Format:** 8-byte big-endian records `(i16 dx, i16 dy, i16 dz, u16 dt)`. The length field counts 8-byte records \u2014 the true span is length x 8, twice what `yanm.py`'s length x 4 gives (that half-read is why W4's u16 column never summed to the frame count, and why K2's report said P2's Part B was \"absent\" \u2014 it is present in all 279 clips).\n- **Values:** each record is the root **displacement** over `[frame, frame+dt)`; position = forward cumulative sum. Scale (cm/unit) + absolute start (cm) come from the J_Hips trailing floats.\n- **Coordinates:** shared pair frame, cm, 60 fps; x lateral, y vertical (+down), z forward. Hips height above mat ~ 96 - y cm (+/-10 cm).\n\n## Validation (279 clips)\n\nRunning big boot 2.6 m at 2.8-4.6 m/s; moonwalk 2.2 m; in-place dance within 32 cm. German suplex: min separation 30.9 cm at frame 83 = exactly the FK fall-onset frame. Spear, vertical suplex (0x5100 third-pair variant), apron 450 all check out. Across all 138 moves: start separation median 123 cm, end separation median 164 cm, receiver end height median 2 cm (lying on the mat). Full evidence: `lanes/jhips-root-motion/J_HIPS_ROOT_MOTION.md` (in the lane workdir; the decoder + format doc live in western-heart #1778).\n\n## What changed in each file\n\n- `positioning.status`: `unavailable` -> `decoded`, with `method`, `coordinate_frame`, per-clip `decoder_validation` (variant, scale, dt-sum checks, truncated flag, saturated-record frame), `root_motion` (start/end per performer), `translation_keyframes` (0/25/50/75/100% + fall-onset + max-inclination + shared event frames; attacker/receiver/relative cm + distances), and `metrics` (separations, path lengths, net displacements, max speeds, apex/landing frames).\n- `coverage`: `partial` -> `full`; `gap_reason` -> `null`.\n- Three prose strings updated where they asserted the decode doesn't exist (`ik.method`, `ik.limitations[0]`, `reaction_note` tail) so the files don't contradict themselves.\n\n## What did NOT change\n\nAll IK data, reaction data, flags, naming, mapping, and facing/event tables \u2014 verified by diff against the K2 originals (no unintended field changes). The 3 FULL taunts and 34 GAP files are untouched (taunt `ik.method` still says \"J_Hips Part B undecoded\" \u2014 stale parenthetical, follow-up nit, not fixed here).\n\n## Open items (not blockers)\n\n- The pair-frame \u2194 FK file-frame transform is not yet established \u2014 do not combine FK joint positions with root trajectories yet (viewer lane item).\n- Every clip carries exactly one record at |value| 32766 (0x7FFE); meaning unknown, recorded per-clip in `decoder_validation`. Max speeds use 5-frame smoothed values so the single-frame spike doesn't corrupt them.\n\nStacks on #142 (base `muse/k2-2k-move-study`). No merges \u2014 Mars reviews first.\n",
+  "files": [
+    {
+      "repo_path": "assets/moves/ik/2k/ankle_lock.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/ankle_lock.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/apron_450.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/apron_450.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/armbar_verdict.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/armbar_verdict.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/backslide_driver.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/backslide_driver.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/backslide_pin.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/backslide_pin.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/backspin_spike.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/backspin_spike.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/barricade_moonsault.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/barricade_moonsault.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/big_boot_toll.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/big_boot_toll.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/boston_crab.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/boston_crab.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/brainbuster.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/brainbuster.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/broken_architect_bomb.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/broken_architect_bomb.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/broken_halo.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/broken_halo.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/buckle_verdict.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/buckle_verdict.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/butterfly_verdict.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/butterfly_verdict.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/camel_clutch_hold.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/camel_clutch_hold.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/chair_of_judgment.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/chair_of_judgment.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/chokehold_verdict.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/chokehold_verdict.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/chokeslam.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/chokeslam.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/cobra_clutch.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/cobra_clutch.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/comet_fallaway.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/comet_fallaway.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/core_stunner.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/core_stunner.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/corkscrew_comet.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/corkscrew_comet.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/corkscrew_splash.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/corkscrew_splash.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/corner_dropkick.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/corner_dropkick.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/corner_foot_choke.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/corner_foot_choke.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/corner_monkey_flip.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/corner_monkey_flip.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/cranium_driver.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/cranium_driver.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/crucifix_bomb.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/crucifix_bomb.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/crucifix_cradle.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/crucifix_cradle.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/ddt.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/ddt.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/deadlift_chokeslam.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/deadlift_chokeslam.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/deadlift_german.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/deadlift_german.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/deadlift_powerbomb.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/deadlift_powerbomb.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/deadlift_spinebuster.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/deadlift_spinebuster.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/death_valley_driver.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/death_valley_driver.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/diving_crossbody.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/diving_crossbody.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/diving_elbow_drop.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/diving_elbow_drop.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/diving_headbutt.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/diving_headbutt.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/double_axe_handle.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/double_axe_handle.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/dragon_sleeper_hold.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/dragon_sleeper_hold.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/elbow_of_judgment.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/elbow_of_judgment.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/electric_chair_drop.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/electric_chair_drop.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/executioner_s_drop.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/executioner_s_drop.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/eye_rake.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/eye_rake.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/falling_leg_drop.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/falling_leg_drop.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/fault_line.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/fault_line.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/forearm_smash.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/forearm_smash.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/frog_splash.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/frog_splash.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/full_nelson_face_drop.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/full_nelson_face_drop.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/full_nelson_slam.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/full_nelson_slam.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/full_rotation.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/full_rotation.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/german_suplex.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/german_suplex.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/german_suplex_pin.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/german_suplex_pin.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/gooseneck_hoist.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/gooseneck_hoist.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/gore.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/gore.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/gravity_s_debt.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/gravity_s_debt.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/ground_pound_fists.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/ground_pound_fists.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/ground_to_air_suplex.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/ground_to_air_suplex.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/guillotine_drop.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/guillotine_drop.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/half_crab_lock.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/half_crab_lock.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/hip_toss_reversal.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/hip_toss_reversal.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/indefinite_suspension.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/indefinite_suspension.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/iron_anaconda.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/iron_anaconda.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/kidney_breaker.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/kidney_breaker.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/kimura_clause.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/kimura_clause.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/knee_drop.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/knee_drop.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/knife_edge_chop.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/knife_edge_chop.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/lariat_takedown.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/lariat_takedown.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/lateral_collapse.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/lateral_collapse.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/leap_of_faith.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/leap_of_faith.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/leg_stomp.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/leg_stomp.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/lifting_ddt.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/lifting_ddt.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/low_blow.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/low_blow.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/moonsault_verdict.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/moonsault_verdict.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/mounted_elbow_drop.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/mounted_elbow_drop.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/mounted_hammer.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/mounted_hammer.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/multiple_german_suplex.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/multiple_german_suplex.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/package_spinebuster.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/package_spinebuster.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/phoenix_comet.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/phoenix_comet.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/power_of_the_punch.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/power_of_the_punch.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/powerbomb.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/powerbomb.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/pumphandle_driver.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/pumphandle_driver.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/pumphandle_fall.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/pumphandle_fall.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/quadrant_lock.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/quadrant_lock.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/rear_facebuster.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/rear_facebuster.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/rear_skyfall.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/rear_skyfall.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/rebound_powerbomb.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/rebound_powerbomb.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/rebound_spinebuster.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/rebound_spinebuster.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/reverse_ddt.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/reverse_ddt.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/reverse_suplex.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/reverse_suplex.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/roundhouse_kick.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/roundhouse_kick.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/running_big_boot.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/running_big_boot.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/running_knee_strike.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/running_knee_strike.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/running_leg_drop.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/running_leg_drop.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/running_powerslam.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/running_powerslam.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/saturn_ring_bridge.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/saturn_ring_bridge.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/schoolboy_roll_up.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/schoolboy_roll_up.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/scorpio_lariat.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/scorpio_lariat.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/scorpion_clamp.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/scorpion_clamp.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/sharpshooter.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/sharpshooter.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/shooting_star_splash.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/shooting_star_splash.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/shoulder_reckoning.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/shoulder_reckoning.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/shoulder_reckoning_block.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/shoulder_reckoning_block.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/shoulder_tackle.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/shoulder_tackle.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/showboat_dropkick.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/showboat_dropkick.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/sideswipe_falling_power_bomb.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/sideswipe_falling_power_bomb.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/silent_sleeper.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/silent_sleeper.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/sit_down_power_bomb.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/sit_down_power_bomb.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/skyfall_suplex.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/skyfall_suplex.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/sleeper_clamp.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/sleeper_clamp.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/sliding_dropkick.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/sliding_dropkick.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/small_package.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/small_package.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/snake_eyes_drop.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/snake_eyes_drop.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/snap_ddt.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/snap_ddt.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/solar_flare.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/solar_flare.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/spear.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/spear.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/spike_verdict.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/spike_verdict.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/spinning_back_fist.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/spinning_back_fist.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/spinout_power_bomb_pin.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/spinout_power_bomb_pin.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/spiral_verdict.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/spiral_verdict.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/springboard_bulldog.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/springboard_bulldog.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/springboard_crossbody.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/springboard_crossbody.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/springboard_moonsault.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/springboard_moonsault.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/standing_armbar.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/standing_armbar.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/starfall_press.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/starfall_press.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/suicide_comet.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/suicide_comet.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/superkick.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/superkick.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/superkick_verdict.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/superkick_verdict.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/suplex.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/suplex.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/tap_protocol.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/tap_protocol.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/the_structural_collapse.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/the_structural_collapse.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/tilt_a_whirl_slam.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/tilt_a_whirl_slam.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/tilt_slam.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/tilt_slam.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/tombstone_piledriver.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/tombstone_piledriver.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/top_rope_brainbuster.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/top_rope_brainbuster.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/tornado_snap.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/tornado_snap.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/turnbuckle_choke.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/turnbuckle_choke.json"
+    },
+    {
+      "repo_path": "assets/moves/ik/2k/victory_roll.json",
+      "local_path": "/home/hatch/workspace/bannon-verify-and-complete/lanes/jhips-root-motion/out/ik/2k/victory_roll.json"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+A1 lane (Bannon verify-and-complete): WWE 2K19 arena PACs unpacked, indexed, and wired in.
+
+## What is in this PR
+
+- **Full index of all 163 arena PACs** (`assets/reference/wwe2k19/arenas/ARENA_INDEX.md` + `arena-index.json`, `arena-xref.json`, `arenaInfo.json`, `locator-names.json`): every PAC unpacked on the Oracle VM, contents recorded (YOBJ/DDS/TextureLibrary counts, internal dirs, errors), cross-referenced against the game's own `arenaInfo` table (181 slots) with arena names from locator filenames (authoritative), PAC textures, and the community sheet.
+- **8 converted GLBs** (`assets/reference/wwe2k19/glb/arenas/`, ~40 MB): Raw shell (stadium29), SmackDown shell (stadium22), WrestleMania outdoor bowl (stadium11), WM31 stage (entrance105), NXT TakeOver: Arrival stage (entrance18), arena-106 floor (floor62), WM31 lighting truss rig (ceiling07), LED apron board. All pass index validation and import into Blender 4.0.2; renders in `arenas/renders/`.
+- **4 wired arena definitions** (`unreal/Content/Data/Arenas/wwe2k19_{raw,smackdown,wrestlemania34,wrestlemania31}.json` + matching venue shells): Bannon-branded (Bannon orange, Bannon labels), 2K19 geometry wired as `FBannonPropPlacement.Source` GLB paths, provenance + gaps recorded in `canon`. All 4 validate against `BannonArenaDefinition.h` (`validate_arena_json.cjs` passes). `_index.json` untouched (it is exporter-generated; the exporter `--check` gate ignores files it does not generate).
+
+## Key findings
+
+- `arenaInfo` is the Rosetta Stone: it maps every arena slot to its Stadium/Apron/Floor/Ceiling part IDs. Stadium 22 (SmackDown) is shared by 89 arenas; Stadium 29 (Raw) by 8.
+- The marquee aprons are missing from the pack: Apron 74 (SmackDown), 85 (Raw), 90 (WM34) have no PACs. Floor coverage is nearly complete (only 0/16/57 missing).
+- Superset caveat RESOLVED: the deleted smaller arena pack's arena PACs are identical to the Essential Pack's (163 = 163); nothing was lost.
+- Face-format fix: arena YOBJs use a multi-segment tri-strip header chain the original `yobj.py` did not decode (dropped up to 44% of faces). Fixed converter in the A1 lane dir; western-heart PR is follow-up work.
+
+## What remains
+
+- Convert the remaining 155 PACs (~600 MB of GLBs - split PRs or LFS/releases).
+- Embed textures (DDS -> PNG/KTX2) into the GLBs (currently geometry-only).
+- Wire more arenas (next best: arena 106 - Stadium 22 + Apron 33 + Floor 62, all present).
+- Push the `yobj.py` face fix + merge/index scripts to western-heart `tools/wwe/`.
+- Probe the EB29 unpacker edge (66 PACs, one part each, zlib truncated stream).
+- Source the missing marquee aprons (74/85/90) + stadiums from the full game install.
+
+No merges - for Mars review. No ROMs/ISOs/whole-game binaries committed (extracted data only).

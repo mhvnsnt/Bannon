@@ -1,0 +1,22 @@
+M5: UBannonMoveExecutionPhysics seam + resolver wiring
+
+A wired DataTable move (referenced by MoveID) now flows through the
+combat resolver with Bannon physics before/during the choreography:
+lift (the native lift sim, live stamina drain), struggle (resistance
+from the victim's poise/stamina/mash + the submission lock-on net),
+exertion (row cost + hoist drain + botch cost through SpendStamina),
+balance (teeter bands + the UE 2x poise rule, corrected from live state).
+
+- New UBannonMoveExecutionPhysics component on the match manager,
+  sibling of the resolver; the resolver gains ExecuteWiredMove,
+  MoveTable + cache, and the MovePhysics pointer.
+- The clips are choreography (position targets); the physics decides
+  whether the move completes, how much it costs, and what it does.
+- Shot Caller gains the planned-spot form (PlanSpot /
+  StartNextPlannedSpot) with auto-advance on planned completion.
+- Row-driven: no proof-set moves are hardcoded — the seam scales to
+  all 181 rows once M2's linkage lands.
+
+Structural only: no UE compile in the sandbox (no toolchain). Verified
+by grep against the headers the seam calls (88 checks,
+verify_m5_structural.py in the lane workdir).

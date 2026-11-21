@@ -1,0 +1,314 @@
+# Book Matches — pulled-in wrestlers → Off the Top Rope book characters
+
+**STATUS (Mars, 2026-11-19 ~17:26): 53 of 55 matches APPROVED ("most of the others... they are good"). 2 REJECTED: #9 Taue → Titus (Titus is Titus O'Neil) and #15 Ka Shin → Sombra Negra (Sombra Negra is Damian Priest) — both need new matches. The approved matches are locked in; the two rejected wrestlers get new proposals.**
+
+**PROPOSALS ONLY. Nothing is final until Mars confirms or rejects each match.**
+Matching is identity assignment: a pulled-in wrestler BECOMES an existing book character.
+The Book 3 master roster stays LOCKED at 41 — no match adds to it.
+
+**Book matching is the MAIN path for names (Mars, 2026-11-19 ~16:51):** most of the 481
+pulled-in wrestlers should become book characters where they fit. The suggested canon names in
+CANON_NAMES_SUGGESTIONS.md are FALLBACKS for wrestlers not matched to a book character; Mars
+decides later whether an unmatched wrestler keeps its suggested name.
+
+## How "filler" was determined (read this before judging the matches)
+
+The canon docs never use the word "filler" — that label is Mars's program framing, not a doc
+label. Mars's stated test is "not based on anybody just to fill in all the rosters." The three
+section agents applied that test with different strictness:
+- Section C (308–481) used the strictest test: not based on a real person AND thin treatment
+  (one-line gimmick, walk-on role at most) — 12 fillers from the Book 3 roster alone.
+- Section B (133–307) used the same test across ALL books — 48 fillers, mostly Book 4 indie
+  wrestlers and Book 5's name-only "Archive Class" legacy wrestlers.
+- Section A (1–132) used Mars's stated criterion (not based on a real person, regardless of
+  book role) — ~54 characters, including developed originals with real story roles.
+
+This merged file uses the WIDER pool (not based on a real person, per Mars's words), with a
+★ flag on matches to DEVELOPED characters — book characters who already have a real story role
+(title programs, recurring appearances, real names). A ★ match assigns a wrestler to someone
+who already has a story; Mars rules on whether that's what he wants. Unflagged matches are to
+thin filler characters (one-line gimmick, walk-on at most, or name-only Archive Class).
+
+## Scale — most wrestlers cannot be matched
+
+There are only ~54–59 filler book characters (not based on real people) across all the books,
+versus 481 pulled-in wrestlers — and one wrestler per book character (except the two pairs).
+69 matches were proposed across the three sections; after resolving 13 cross-section conflicts
+(same book character, multiple wrestlers), this file has **53 primary matches** and 14
+alternates (noted in the Why lines — Mars picks the winner where two wrestlers fit one
+character). The other ~428 wrestlers keep their suggested canon names as fallbacks unless Mars
+assigns them to a book character another way. Skipped by rule: #2 Nevermore, #7 Colossus,
+#11 Mammoth, #12 The Hammer, #13 Emerald Ace, #23 Shadowblade, #214 Nobody "The Man From
+Nowhere" — wrestlers Mars already named; they do not need a book character.
+
+## Proposed matches (55)
+
+### 3. Atsushi Onita
+- **Proposed book character:** Chainmail ★
+- **Why:** Onita is the scarred deathmatch king (181 cm / 100 kg), his body marked by barbed-wire wars and his style pure rage-fueled hardcore; Chainmail is "The Scarred Vengeance," a rage-fueled AWE asset and Iron Directorate tank. Alternate: #181 ジム・スティール (KoC2) — "Steel" is Jim Steel's name and chainmail is steel armor, fitting the scarred, rage-fueled tank. (Alternate: #191 Steel James.)
+
+### 4. Jinsei Shinzaki
+- **Proposed book character:** Grixf ★
+- **Why:** Shinzaki is a mystical monk-like wrestler (180 cm / 108 kg) who prays in the ring and works a serene spiritual gimmick; Grixf is the fanatical preacher / "Prophet" who recruits for the system and preaches at Bannon's mind. (Alternate: #57 クレイジー・ジョーカー — the manic name fits Grixf's fanatic side, style unverified.)
+
+### 6. Genichiro Tenryu
+- **Proposed book character:** Ryuji "The Dragon" Tatsu
+- **Why:** Tenryu is the rugged veteran power brawler (189 cm / 120 kg) famous for stiff chops and the lariat; Tatsu is the rugged veteran "Physical Wall" whose signatures are the Dragon Chop and the Lariat from Hell. Alternate: #305 佐々木　健介 (KoC2) — Sasaki is a rugged veteran power brawler famous for chops and lariats; Tatsu's signatures are the Dragon Chop and the Lariat from Hell. Near-tie with #305 Kensuke Sasaki (same chop/lariat fit, grounded in name/reputation only) — Mars may prefer either.
+
+### 8. Jun Akiyama
+- **Proposed book character:** The Silver Blade
+- **Why:** Akiyama is a stern, stoic, explosive suplex technician (188 cm / 113 kg); the Silver Blade is "The Japanese Stoic," a disciplined JPCW talent built on the Samurai Chop, Discipline Driver and Anatomic Lock. Alternate: #240 ブレード・ハヤテ (KoC2) — "Blade" is in his name and Hayate is Japanese; the Silver Blade is the book's Japanese stoic swordsman. (Alternate: #194 Saber.)
+
+### 9. Akira Taue
+- **Proposed book character:** NONE — no book match. Keeps v2 suggested canon name **Emmett Redwood** as fallback (CANON_NAMES_SUGGESTIONS.md).
+- **REJECTED by Mars (2026-11-19 ~17:23): "Big Dawg" Titus is Titus O'Neil — based on a real person, NOT a filler character.**
+- **Re-match audit (2026-11-19):** no genuine fit in the verified-filler pool. Verified fillers available were Agent Canuck (agile/witty comedian — wrong style and persona), Astrid "The Ice Maiden" (female cold technician), Lady Rhiannon (female diplomat) — none fits a 192 cm / 122 kg power enforcer. Finn "The Priest" Mac, The Celtic Fury, and Zenith were NOT verified as filler (see lanes/bookmatch-audit/BOOKMATCH_AUDIT.md) and were not used. Taue keeps Emmett Redwood unless Mars assigns him a book character another way.
+- **Why (original proposal, now void):** Taue is a 192 cm / 122 kg AJPW power wrestler, a Four Pillars enforcer built on chokeslams and raw power; Titus is the Corporate Guard powerhouse enforcer whose finishers are the lifting sit-out powerbomb (Dog Pound Driver) and the running knee. (Alternate: #38 ゲーリー・オブライト.) Note: the "Big Dawg" nickname echoes Roman Reigns's "Big Dog" — the docs never state a real-person basis, but Mars should confirm Titus is original.
+
+### 10. Bruiser Brody
+- **Proposed book character:** The Yorkshire Grit
+- **Why:** Brody is a wild hardcore brawler (198 cm / 135 kg) famous for distrusting promoters and fighting on his own terms; the Grit is the hardcore independent who distrusts all structure and fights on principle. (Alternate: #34 スタン・ハンセン. Caveat: Brody is American, the Grit is Yorkshire — see notes.) Alternate: #192 スティーブ・コリノ (KoC2) — Corino is an ECW hardcore brawler; the Yorkshire Grit is the book's hardcore independent brawler. (Alternate: #175 The Gladiator.) Caveat: Brody is American, the Grit is Yorkshire (alternate #192 Corino has the same gap).
+
+### 15. Kendo Ka Shin
+- **Proposed book character:** NONE — no book match. Keeps v2 suggested canon name **Ronin Sato** as fallback (CANON_NAMES_SUGGESTIONS.md).
+- **REJECTED by Mars (2026-11-19 ~17:23): Sombra Negra is Damian Priest — based on a real person, NOT a filler character.**
+- **Re-match audit (2026-11-19):** no genuine fit in the verified-filler pool. Closest was Agent Canuck (submission style overlaps) but the fit is not genuine — Canuck is a witty stand-up-comedian rebel with no mask, the opposite of Ka Shin's dark, heelish, deceptive masked style — so it was not proposed. Astrid "The Ice Maiden" (female cold technician) and Lady Rhiannon (female diplomat) do not fit. Finn "The Priest" Mac, The Celtic Fury, and Zenith were NOT verified as filler (see lanes/bookmatch-audit/BOOKMATCH_AUDIT.md) and were not used. Ka Shin keeps Ronin Sato unless Mars assigns him a book character another way. (Note: #170 ケンドー・カシン is the same person — duplicate entry; merge/rename still pending per Notes.)
+- **Why (original proposal, now void):** Ka Shin is a masked submission/mat wrestler (182 cm / 94 kg) who works a dark, heelish, deceptive style behind a black mask; Sombra Negra is the black-and-silver-masked lucha rudo mercenary who wins by mat deception and the octopus submission La Trampa de Plata.
+
+### 16. Kazuo Yamazaki
+- **Proposed book character:** Kenji "The Masterpiece" Saito ★
+- **Why:** Yamazaki is a shoot-style technical submission wrestler (188 cm / 103 kg, UWF background) who works limbs and mat wrestling; Saito is the arrogant technical critic whose catch-wrestling "Submission Calculator" targets every lower-body joint. (Alternate: #27 馳　浩.)
+
+### 19. Akira Maeda
+- **Proposed book character:** Masato "The Silent Samurai" Iida ★
+- **Why:** Maeda is a stoic shoot-style martial artist (192 cm / 115 kg) built on stiff kicks, suplexes and submissions; Iida is the stoic strong-style striker whose Bushido Code kicks, Cobra Clutch and Shogun's Submission crossface test opponents' integrity. (Alternate: #18 Shinya Hashimoto.)
+
+### 20. Toshiaki Kawada
+- **Proposed book character:** Machine Tiger ★
+- **Why:** Kawada is a methodical, precise counter-striker (183 cm / 113 kg) whose dangerous kicks and powerbombs punish every opening; Machine Tiger is the methodical "Structured Counter-Architect" built to counter Bannon move for move.
+
+### 21. Hayabusa
+- **Proposed book character:** Rey "La Pluma" Fuego ★
+- **Why:** Hayabusa is a masked daredevil high-flyer (183 cm / 106 kg) famous for the Phoenix Splash off the top; Fuego is the masked lucha tecnico high-flyer whose finisher is the springboard 450 splash El Beso del Sol.
+
+### 22. Mil Mascaras
+- **Proposed book character:** El Toro de Oro ★
+- **Why:** Mil Mascaras is a legendary masked luchador (180 cm / 105 kg) blending power with high-flying; El Toro is the masked lucha powerhouse whose running spear (El Cuerno Dorado) and sit-out powerbomb (El Grito de la Bestia) anchor the Alliance's lucha side. Alternate: #229 Big the Great Bull — the natural fit per the section-B agent; not proposed there because El Toro is a prominent original.
+
+### 24. Shinjiro Ohtani
+- **Proposed book character:** Hikaru "The Storm" Arashi ★
+- **Why:** Ohtani is a fiery, reckless junior-heavyweight high-flyer (180 cm / 93 kg) built on speed and the Spiral Bomb; Arashi is the fiery, reckless junior heavyweight whose high-flying speed (Tope Suicida, springboard cutter, Typhoon Driver) stresses Bannon's precision. Alternate: #246 ベーム・シュトゥルム (KoC2) — "Sturm" is German for storm and Arashi means storm; the Storm is the book's fiery reckless junior heavyweight. (Alternate: #153 Kaz Hayashi.)
+
+### 25. CIMA
+- **Proposed book character:** The Aviator
+- **Why:** CIMA is an innovative high-flyer (180 cm / 83 kg) whose whole game is aerial invention; the Aviator is the Archive Class flyer — a high-flyer by identity. (Caveat: the Aviator is a name-only Archive character — the fit is style + name.) Alternate: #178 ジェット (KoC2) — A jet is what an aviator flies; the Aviator is the book's flight-named legacy wrestler. (Alternate: #258 Mascara Condor.)
+
+### 26. 小川良成 (VPW2 slot 1)
+- **Proposed book character:** Silas "The System" ★
+- **Why:** The slot-1 AJPW technician (180 cm / 102 kg) is a precise, no-flash mat wrestler built around the backdrop suplex; Silas is the cold "Data Wrestler" / technical analyst who wins by prediction and procedure.
+
+### 27. 馳　浩 (VPW2 slot 6)
+- **Proposed book character:** Cold Frost ★
+- **Why:** The slot-6 AJPW technical suplex master (183 cm / 111 kg) is famous for the Northern Lights Suplex, a bridging cradle suplex; Cold Frost is the emotionless "Objective Technician" whose finisher is the Fractured Geometry, a rolling cradle suplex into a bridging pin.
+
+### 30. 垣原賢人 (VPW2 slot 9)
+- **Proposed book character:** Gridlock
+- **Why:** The slot-9 AJPW shoot-style wrestler (180 cm / 102 kg, UWF-i background) works trapping submissions and mat control; Gridlock is the Archive Class human lockdown — a wrestler who traps you and doesn't let go. (Caveat: Gridlock is a name-only Archive character — the fit is style + name.)
+
+### 37. ジャイアント・キマラ (VPW2 slot 17)
+- **Proposed book character:** Avalanche
+- **Why:** The slot-17 AJPW monster (186 cm / 181 kg) is a super-heavyweight wrecking machine; Avalanche is the Archive Class crushing force. (Caveat: Kimala's VPW2 style is unverified — the fit is size/gimmick, and his Kamala-style savage gimmick is separate from the Avalanche name.) Alternate: #182 ジャイアント・ロシュモフ (KoC2) — A giant crashing down like an avalanche; Avalanche is the book's massive-force legacy wrestler.
+
+### 39. ジョニー・スミス (VPW2 slot 20)
+- **Proposed book character:** "The London Broker" Heath
+- **Why:** The slot-20 AJPW gaijin (180 cm / 111 kg) is a British technical wrestler; Heath is the British technical-submission specialist whose finisher is the Anaconda Vise (Global Recession). Alternate: #185 ジョシュ・バーネット (KoC2) — Barnett is a catch-wrestling submission master; Heath is the book's technical-submission corporate technician. (Alternate: #172 Saxon Haruki.)
+
+### 98. アンディ・ザ・ギガント (VPW2 slot 95)
+- **Proposed book character:** The Titan
+- **Why:** The slot-95 legend (223 cm / 255 kg) is the biggest man in the whole section by a wide margin — a literal giant; the Titan is the Archive Class giant. (Alternate: #31 ジャイアント馬場, 209 cm / 136 kg.) Alternate: #160 ギガンテス (KoC2) — Gigantes means giants; the Titan is the book's giant-named legacy wrestler.
+
+### 137. かっぱ (KoC2)
+- **Proposed book character:** The Kraken
+- **Why:** Kappa is a Japanese water creature; the Kraken is the book's sea monster — both are water monsters.
+
+### 140. アイアン・ブラスター (KoC2)
+- **Proposed book character:** Iron Tusk
+- **Why:** Iron Blaster shares the "Iron" in Iron Tusk's name and the big-powerhouse build of the Layer 1 gatekeeper. (Alternate: #211 Night Blaster.)
+
+### 141. アステカ・ジュニア (KoC2)
+- **Proposed book character:** The Luchador
+- **Why:** Azteca Junior is a young Aztec luchador; the Luchador is the book's name-only legacy luchador. (Alternate: #259 Mask de Panther.) Alternate: #58 マスク・ド・デンジャー (VPW2 slot 46) — The slot-46 masked junior (170 cm / 95 kg) is a masked wrestler in the NSW junior ranks; the Luchador is the Archive Class generic masked luchador identity. (Caveat: his VPW2 style is unverified — the fit is the mask.)
+
+### 146. ウォルフ・バーン (KoC2)
+- **Proposed book character:** Pyro
+- **Why:** "Burn" is in Wolf Burn's name; Pyro is the book's fire-named legacy wrestler. (Alternate: #207 Tommy Bomber.)
+
+### 147. エイジ・ナコタ (KoC2)
+- **Proposed book character:** Chief Red Cloud
+- **Why:** Nakota is a Sioux people and Red Cloud was a Lakota Sioux chief; the book's Red Cloud is the Native American grounding technician.
+
+### 162. クリントン・Ｌ・ジョンソン (KoC2)
+- **Proposed book character:** The Patriot
+- **Why:** Named like a U.S. president (Clinton); the Patriot is the book's American-patriot legacy wrestler. (Alternate: #167 Kelly Texan.)
+
+### 171. ゴールデンハンマー (KoC2)
+- **Proposed book character:** Hammer (of the Bash Brothers)
+- **Why:** "Hammer" is in Golden Hammer's name; Hammer is one of the Bash Brothers biker brawlers (paired with #283 as Spike). The two matches are a package deal (the Bash Brothers are a team). Alternate pair option: #35/#36 Johnny Ace / Mike Barton (established AJPW gaijin team, but not bikers).
+
+### 176. ザ・プレデター (KoC2)
+- **Proposed book character:** The Widowmaker
+- **Why:** The Predator is a hunter/killer; the Widowmaker is the book's killer-named legacy wrestler. (Alternate: #249 Bone Cry.)
+
+### 184. ジャマール (KoC2)
+- **Proposed book character:** Akon "The Warrior"
+- **Why:** Jamal is a name used across Africa; Akon is the book's African Man of Honor and savage striker.
+
+### 196. ダイナミック・キッド (KoC2)
+- **Proposed book character:** Cruz
+- **Why:** Dynamic Kid is a young dynamic high-flyer; Cruz is the book's high-flyer from Book 1. (Alternate: #149 El Samurai.)
+
+### 201. チーター・カール (KoC2)
+- **Proposed book character:** Vortex
+- **Why:** A cheetah is pure whirlwind speed; Vortex is the book's whirlwind-named legacy wrestler. (Alternate: #286 Levin Gush.)
+
+### 205. ディー・ロウ・ブラウン (KoC2)
+- **Proposed book character:** Captain Unity
+- **Why:** D-Lo Brown's finisher is the Lo Down frog splash; Captain Unity's finisher is the Maple Leaf Missile frog splash — both flashy high-flyers.
+
+### 211. ナイト・ブラスター (KoC2)
+- **Proposed book character:** Voltage
+- **Why:** A blaster is an energy weapon; Voltage is the book's electricity-named legacy wrestler.
+
+### 216. ハシフ・カーン (KoC2)
+- **Proposed book character:** The Ghost of Lahore
+- **Why:** Khan is a Pakistani name and Lahore is in Pakistan; the Ghost of Lahore is the book's Pakistani shadow assassin. (Alternate: #247 Hornet Ghost.)
+
+### 228. ビッグベア・ワイリー (KoC2)
+- **Proposed book character:** Unit URSUS
+- **Why:** A big bear; URSUS is Latin for bear — the book's robotic bear enforcer. (Alternate: #138 Kuma.) Note: Unit URSUS is a robotic bear enforcer (General Vance's mech, shut down by EMP) — a human wrestler becoming a mech is Mars's call.
+
+### 230. ビッグ・ジョン・テンタ (KoC2)
+- **Proposed book character:** The Sumo
+- **Why:** Tenta was a real sumo wrestler (Kototenta); the Sumo is the book's JPCW Guardian.
+
+### 236. ブリッツ・フォン・エルリック (KoC2)
+- **Proposed book character:** Blitz
+- **Why:** "Blitz" is in his name; Blitz is the book's speed-named legacy wrestler. (Alternate: #178 Jet.)
+
+### 255. マサ・サイトー (KoC2)
+- **Proposed book character:** Chainlink
+- **Why:** Saito is an Olympic amateur wrestler; Chainlink is the book's honor-driven amateur-takedown wrestler. Note: Chainlink's real name is Duwann per Book 1 but Marchell Friday per the manifest (Book 2 assigns Marchell Friday to Chainmail) — Mars may want to rule on whether Chainlink and Chainmail are one character or two; if one, this match collides with #3 Onita → Chainmail.
+
+### 256. マスカラ・イーグル (KoC2)
+- **Proposed book character:** The Luchador Twins
+- **Why:** Mascara Eagle and his Jr. are a matched masked-eagle pair; the Luchador Twins are the book's high-flying indie duo (paired with #257).
+
+### 257. マスカラ・イーグルＪｒ． (KoC2)
+- **Proposed book character:** The Luchador Twins
+- **Why:** The Jr. half of the matched masked-eagle pair; the Luchador Twins are the book's high-flying indie duo (paired with #256).
+
+### 261. マッスル・モンスター (KoC2)
+- **Proposed book character:** Shackle IV "Tank"
+- **Why:** A muscle monster is a big unstoppable brute; Tank is the book's fearless zombie enforcer who feels no pain. (Alternate: #231 Big Stamina.) Note: Tank is Stick-Up's lobotomized zombie enforcer — Mars's call.
+
+### 262. マッド・タイガー (KoC2)
+- **Proposed book character:** Unit TIGER
+- **Why:** A tiger; Unit TIGER is the book's robotic tiger enforcer — "Mad" fits a rogue machine. (Alternate: #234 Black Tiger.) Note: Unit TIGER is a robotic tiger enforcer (General Vance's mech, shut down by EMP) — a human wrestler becoming a mech is Mars's call.
+
+### 263. ミクロ・プロポリス (KoC2)
+- **Proposed book character:** Lil Bill
+- **Why:** "Micro" means tiny and Lil Bill ("Project Baby") is the book's little one. (Alternate: #193 Small Stamina.) Note: Lil Bill is manifest-only ("Project Baby") with no description in any book summary — thin on the book side.
+
+### 265. ミステリーマン (KoC2)
+- **Proposed book character:** The Silent Guard
+- **Why:** A mystery man is an unknown, silent figure; the Silent Guard is the book's silent, name-only guardian. (Alternate: #289 Wild Phantom.)
+
+### 274. ライオン (KoC2)
+- **Proposed book character:** The Lion of Punjab
+- **Why:** His name is literally Lion; the Lion of Punjab is the book's lion-named Punjabi power brawler. (Alternate: #136 Oishinbo Kamen, the gourmet mask for the Community Chef.)
+
+### 283. レオモンド・スパイキー (KoC2)
+- **Proposed book character:** Spike (of the Bash Brothers)
+- **Why:** "Spiky" matches Spike's name; Spike is one of the Bash Brothers biker brawlers (paired with #171 as Hammer). The two matches are a package deal (the Bash Brothers are a team).
+
+### 291. ヴァイティング・パイソン (KoC2)
+- **Proposed book character:** Viper (The Scavenger)
+- **Why:** A python is a snake; Viper is the book's snake-named indie technical wrestler.
+
+### 294. 下山　龍飛 (KoC2)
+- **Proposed book character:** Red Dragon
+- **Why:** 龍 in his name means dragon; Red Dragon is the book's dragon-named legacy wrestler — the only one who survived the Crash purge. Alternate: #99 アステカ・ドラグーン (VPW2 slot 96) — The slot-96 masked wrestler (173 cm / 85 kg) carries a dragon identity in his very name (Dragoon); Red Dragon is the Archive Class dragon — the one Archive wrestler who survives the Crash, critically injured. (Caveat: name-theme fit only — his VPW2 style is unverified.)
+
+### 295. 中嶋　勝彦 (KoC2)
+- **Proposed book character:** The Shaolin Shadow
+- **Why:** Nakajima is a kick-heavy strong-style striker; the Shaolin Shadow is the book's technical striker who targets limbs. Alternate: #426 空手家 (KoC2) — The KoC2 entry is a generic karate striker, and the Shaolin Shadow is the book's martial-arts technical striker whose finisher is The Iron Palm, an open-hand strike — the same hand-strike archetype (caveat: karate is Japanese, Shaolin is Chinese). Caveat: Nakajima is Japanese, the Shaolin Shadow is Chinese (same caveat applies to the alternate).
+
+### 296. 中西　学 (KoC2)
+- **Proposed book character:** The Great White North
+- **Why:** Nakanishi is a big powerhouse brawler; the Great White North is the book's powerhouse/brawler mercenary. Caveat: Nakanishi is Japanese, the Great White North is Canadian — style fit, nationality mismatch.
+
+### 297. 中邑　真輔 (KoC2)
+- **Proposed book character:** Raja "The Ascendant"
+- **Why:** Nakamura is a flamboyant charismatic striker/showman; Raja is the book's flamboyant striker/showman. (Alternate: #154 Curry Mask.) Caveat: Nakamura is Japanese, Raja is Indian — style/showmanship fit, nationality mismatch.
+
+### 299. 井上　亘 (KoC2)
+- **Proposed book character:** "Slick" Willy
+- **Why:** Inoue is a smooth technical wrestler; Slick Willy is the book's indie technical wrestler.
+
+### 307. 佐々木　義人 (KoC2)
+- **Proposed book character:** "Hardcore" Harry
+- **Why:** Sasaki is a BJW deathmatch wrestler; Hardcore Harry is the book's hardcore indie survivor.
+
+### 332. 女子レスラー (KoC2)
+- **Proposed book character:** Tightrope (Jayda Neeley)
+- **Why:** The KoC2 entry is a generic female wrestler with no other identity, and Tightrope is the book's only female filler with no defined look or nationality — just "Reckless Freedom Seeker" — so the blank-slate model fits her where it fits no one else (thin match: gender + no conflicting traits only; alternate female filler Astrid was passed over because her Swedish/"Ice Maiden" identity has no signal in the generic model).
+
+### 340. 富豪２夢路 (KoC2)
+- **Proposed book character:** The Finance Demon
+- **Why:** The KoC2 name means "millionaire/tycoon" (富豪), and the Finance Demon is the book's money-obsessed mercenary executive whose moves are all finance terms (The Performance Review, The Quarterly Report, The Liquidation, The Asset Freeze). Alternate: #17 Masahiro Chono — Chono is a veteran heel faction leader (188 cm / 108 kg) whose black-clad nWo Japan ran a corporate-takeover reign over NJPW; the Finance Demon is the corporate-themed JPCW veteran mercenary executive. (Caveat: the Demon's in-ring style is undocumented — the fit is role/identity, not style.) Alternate: #248 ボス・ドッケン (KoC2) — "Boss" is in his name; the Finance Demon is the book's mercenary corporate executive. (Alternate: #285 Red Devil Pasca.)
+
+## Filler book characters with no match proposed
+
+These matchable book characters got no proposed match in any section (no pulled-in wrestler
+fit them). Mars may assign a future wrestler (2K, Fire Pro, etc.) to one of them, or leave them.
+
+- **Agent Canuck** — VERIFIED FILLER (audit 2026-11-19; available for a future match)
+- **Astrid The Ice Maiden** — VERIFIED FILLER (audit 2026-11-19; female; available for a future match)
+- **Finn The Priest Mac** — UNCERTAIN, do not use pending Mars ruling (audit 2026-11-19: "Finn" + Irish echoes Finn Bálor; "The Priest" echoes Damian Priest)
+- **Lady Rhiannon** — VERIFIED FILLER (audit 2026-11-19; female; available for a future match)
+- **The Celtic Fury** — UNCERTAIN, do not use pending Mars ruling (audit 2026-11-19: "Celtic Fury" echoes Sheamus's "Celtic Warrior"; "Braveheart Bomb" finisher references William Wallace)
+- **Zenith** — UNCERTAIN, do not use pending Mars ruling (audit 2026-11-19: finisher is a Modified Emerald Flowsion — Misawa's signature move)
+
+## Notes for Mars
+
+- **★ = developed character.** The flagged matches assign a wrestler to a book character who
+  already has a real story role (title programs, recurring appearances, a real name). The
+  unflagged matches are to thin filler. Mars rules on whether a ★ match stands.
+- **Zenith is unmatched.** The natural fit was Misawa (Zenith's finisher is a Modified Emerald
+  Flowsion — Misawa's move), but Misawa is already named Emerald Ace. Zenith needs a precision
+  technician or Emerald Flowsion user from a future pull (2K, Fire Pro) — or Mars picks one.
+  Audit 2026-11-19: Zenith is UNCERTAIN as filler (his finisher is a Modified Emerald Flowsion
+  — Misawa's signature move), so he needs a Mars ruling on his basis before anyone is matched
+  to him.
+- **Confirmed real-person-based (Mars, 2026-11-19 ~17:23), never matchable:** "Big Dawg"
+  Titus = Titus O'Neil; Sombra Negra = Damian Priest.
+- **#170 is a duplicate of #15.** #170 ケンドー・カシン is the same person as #15 Kendo Ka Shin
+  (katakana vs English name — the canon list's dedup missed it). No match was proposed for
+  #170; #15's match to Sombra Negra was rejected by Mars (Sombra Negra is Damian Priest) and
+  #15 keeps its v2 fallback name Ronin Sato. Mars may want to merge the two entries or rename one.
+- **Archive Class deaths.** The matched Archive characters (Aviator, Gridlock, Avalanche,
+  Luchador, Titan, Pyro, Voltage, Vortex, Blitz, Patriot, Kraken, Widowmaker, Silent Guard,
+  Sumo) die in Book 5's Crash; Red Dragon survives, critically injured; Captain Unity is also
+  killed. Precedent says death doesn't bar a match (Mr. Zero Point dies in Book 2 yet is in
+  the game manifest) — but Mars should confirm.
+- **The Vandal needs a ruling.** The manifest descriptor is "NWC Leader / Hollywood," which may
+  signal a Hollywood Hogan basis, but no doc says so explicitly. NOT matched to anyone.
+- **Uncertain identities, not used:** "Mars" and "Saturn" (manifest-only; "Mars" may be based on
+  the owner), Tiffany Star (non-wrestler role), Edwin J. Kennedy (likely Vince McMahon analog),
+  Hawk/Maroon, Shackle III "Air Jordan" (name evokes Michael Jordan). The Guardian is non-canon.
+- **Nationality gaps** are flagged in the individual Why lines where a match is a style fit
+  with a nationality mismatch (e.g. Nakajima → Shaolin Shadow, Nakanishi → Great White North,
+  Brody → Yorkshire Grit). Mars decides if style outweighs nationality.
+- **Pairs are package deals.** #256/#257 (Mascara Eagle + Jr.) become the Luchador Twins
+  together; #171/#283 (Golden Hammer + Spiky) become the Bash Brothers together. If Mars
+  rejects one half, the other likely goes too.

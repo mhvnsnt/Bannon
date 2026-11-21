@@ -1,0 +1,25 @@
+W5 P6: rope tangle, Create-A-Ring, announce tables, dive tiers
+
+- BannonDynamicRope (was an orphan — no C++ owner at all): side config
+  (EBannonRingSideKind) + RopeContact + EvaluateTangle over the native laws.
+- BannonCornerTrappedStateMachine: Tangled state — TangleInRopes(wrap depth),
+  AttemptEscape runs the rope law when tangled, SmashTrappedVictim returns 0
+  (a rope-tangled victim is not in a corner). The fighter's Tick already calls
+  AttemptEscape every tick, so rope escapes work with no fighter change.
+- ABannonArena Create-A-Ring: RingSides (one config per side) + RingLayer +
+  4 ropes + AnnounceTables created in C++; BeginPlay applies the configs;
+  MakeNativeArena carries the same side/layer config into the native arena.
+- BannonDestructibleAnnounceTables (was ctor+BeginPlay shell):
+  ResolveTableImpact over the existing tableImpact law at the 250 N announce
+  threshold + OnTableShattered delegate.
+- BannonMidAirGrapple: GetDiveTier + GetDiveDamage (native dive tiers); the
+  catching slam now APPLIES the fall's damage to the diver and links a Flow
+  Reversal for the catcher (the interception evaluation is still the MVP stub).
+- Resolver: ResolveRopeContact (side config + tangle + contact damage) +
+  ResolveTableSpot (poise shock applied; spine damage logged — the fighter has
+  no spine-HP pool yet); ResolveDive now floors damage on the native dive law
+  (a balcony dive always hits harder than a top-rope splash of the same move).
+- BannonLaws: DiveDamage/DiveTier/RopeContact/RingLayerImpact/RopeEscapeStep.
+
+Verification: structural only (no UE toolchain in sandbox). Native ctest
+20/20. Zero deletions.
