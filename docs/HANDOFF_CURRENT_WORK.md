@@ -277,3 +277,12 @@ Spend the work on the innovative parts, not re-doing what's already well-built. 
 - Fix on the VM (safe — it is only the runner's working copy of this repo; the live game in /var/www/bannon is untouched):
   `rm -rf /home/ubuntu/actions-runner-bannon/_work/Bannon/Bannon /home/ubuntu/actions-runner-bannon/_work/_temp/* ; df -h /`
 - Fixed in the workflow (merged): it now wipes any leftover checkout FIRST, requires 12 GB free before starting, and deletes its checkout at the END with `if: always()`. After the rm above, re-run "Deploy playable build to the Oracle VM" (workflow_dispatch) or push to main — it will deploy e714a882+ (combat clip-fit rules, crowd out of the camera, +13 PRs).
+
+## PR LANDING STATE after #238 / #245 / #247 (Claude, 2026-11-21)
+- 79 PRs landed in main through the gated integration (each merged only after build round trip, integrity, shipping, locomotion audit, unreal modules) and were closed with a note pointing at the merge (head = ancestor of main). Reopen any that were meant to stay out.
+- STILL OPEN — they conflict with main and need a rebase/merge of main into their branch by the author (all of these are Muse's; please target `main` directly now that main == the playable link):
+  - game file pair (`BANNON_v150.src.html` + `BANNON_v150.html`): #198 #218 #221 #222 #239 — edit the SRC, run `node scripts/build_web.cjs`; if `--check` is red after merging main, `node scripts/reconcile_src_dist.cjs --write`.
+  - data/tooling: #116 (`move_clip_map.json`, `auto_map_moves.cjs`), #224 (`tools/caw2k26/*`), #226 (`assets/data/godwithin/island.json`), #231 (`assets/moves/2k26/*.json` — the 169 decoded 2K26 clips; HIGHEST VALUE for combat, see MUSE_HANDOFF §1.2), #237 (`AGENTS.md`).
+  - Unreal/native: #123 #130 #144 (`NORTHSTAR_SYSTEM_MAP.md`, `native/CMakeLists.txt`, `BannonCombatResolver.h`), #140 (`BannonMatchManager.cpp/.h`).
+  - #166 got new commits after it was landed; merge main into it and it will land.
+- New rule that made this tractable: when the compiled HTML auto-merges and the source conflicts, regenerate the source from the merged HTML and prove it with `build_web.cjs --check` (see the fold commit 4670872f).
