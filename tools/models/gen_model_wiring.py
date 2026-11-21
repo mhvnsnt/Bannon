@@ -40,7 +40,7 @@ MARK = 'web-upgrade models lane, 2026-11-19'
 CHANGED_CANON = ['CAIN_ELIAS', 'EDWIN_KENNEDY', 'JAGER', 'MASTER_SENSEI',
                  'PABLO', 'TARZANIAN_DEVIL', 'TITAN', 'WRECK_PATTERSON',
                  'STICK_UP']
-NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL']
+NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL', 'GRAVE']
 
 ARCH_STATS_JS = """  // Archetype stats — verbatim copy of the _ARCH_STATS table the engine's
   // _addChar uses (that table is block-scoped inside a try{} and cannot be
@@ -254,18 +254,29 @@ def apply_defaults(text, chars, log):
         block = block[:m.start()] + new_row + block[m.end():]
         log.append('defaults: %s -> %s' % (key, c['default_model']))
     # 1b. insert the new defaults (3 canon + 17 candidates + 4 Numbered).
+    # INCREMENTAL (2026-11-21, JBOY lane): the old code skipped entirely
+    # once the marker existed, so characters added later (the 19
+    # JOEMASHUPS models in PR #198, Grave here) never got a defaults
+    # row and their GLBs never loaded in-game (the engine returns null
+    # without a CHAR_MODEL_DEFAULTS row). Now each missing row is
+    # appended individually; re-running is still a no-op.
     new_keys = NEW_CANON + [c['key'] for c in chars
                             if c['status'] in ('candidate', 'numbered')
                             and c.get('default_model')]
-    if MARK in block and 'imported models' in block:
+    missing = [key for key in new_keys
+               if by_key[key].get('default_model')
+               and by_key[key]['default_model'] not in block]
+    if not missing:
         log.append('defaults: new rows already inserted')
     else:
-        rows = ['\n  // --- imported models (%s) — generated, see tools/models/gen_model_wiring.py ---' % MARK,
-                '  // THEORY has no default: all four imported attires are unrigged statics.']
-        for key in new_keys:
+        rows = []
+        if not (MARK in block and 'imported models' in block):
+            rows.append('\n  // --- imported models (%s) — generated, see tools/models/gen_model_wiring.py ---' % MARK)
+            rows.append('  // THEORY has no default: all four imported attires are unrigged statics.')
+        for key in missing:
             rows.append(default_row(by_key[key]))
         block = _ensure_trailing_comma(block).rstrip('\n') + '\n' + '\n'.join(rows) + '\n'
-        log.append('defaults: inserted %d new rows' % len(new_keys))
+        log.append('defaults: inserted %d new rows' % len(missing))
     return text[:start] + block + text[end:]
 
 
@@ -273,18 +284,24 @@ def apply_library(text, chars, log):
     start = text.index('const MODEL_LIBRARY = [')
     end = text.index('\n];', start)
     block = text[start:end]
-    if MARK in block:
-        log.append('library: rows already inserted')
-        return text
-    rows = ['\n  // --- imported models (%s) — generated, see tools/models/gen_model_wiring.py ---' % MARK,
-            '  // Static entries are display-only (they cannot articulate in-ring) and are labeled as such.']
-    n = 0
+    # INCREMENTAL (2026-11-21, JBOY lane): the old code skipped entirely
+    # once the marker existed, so later models never got library rows.
+    # Now each missing row is appended individually (matched by GLB URL).
+    missing = []
     for c in chars:
         for m in c['model_sources']:
-            rows.append(library_row(c, m))
-            n += 1
+            if m['glb'] not in block:
+                missing.append(library_row(c, m))
+    if not missing:
+        log.append('library: rows already inserted')
+        return text
+    rows = []
+    if MARK not in block:
+        rows.append('\n  // --- imported models (%s) — generated, see tools/models/gen_model_wiring.py ---' % MARK)
+        rows.append('  // Static entries are display-only (they cannot articulate in-ring) and are labeled as such.')
+    rows.extend(missing)
     block = _ensure_trailing_comma(block).rstrip('\n') + '\n' + '\n'.join(rows) + '\n'
-    log.append('library: inserted %d rows' % n)
+    log.append('library: inserted %d rows' % len(missing))
     return text[:start] + block + text[end:]
 
 
@@ -310,12 +327,15 @@ def apply_alts(text, chars, log):
         else:
             new_rows.append('  %s: [ %s ],' % (key, ', '.join(entries)))
     if new_rows:
-        if MARK in block and 'imported attires' in block:
-            log.append('alts: new rows already inserted')
-        else:
+        # INCREMENTAL (2026-11-21, JBOY lane): the old code skipped
+        # new rows entirely once the marker existed, so later
+        # characters (Grave) never got an alt row. Now new rows are
+        # always appended (the header comment only on first insert).
+        ins = ''
+        if not (MARK in block and 'imported attires' in block):
             ins = '\n  // --- imported attires (%s) — generated, see tools/models/gen_model_wiring.py ---' % MARK
-            block = _ensure_trailing_comma(block).rstrip('\n') + ins + '\n' + '\n'.join(new_rows) + '\n'
-            log.append('alts: inserted %d new rows' % len(new_rows))
+        block = _ensure_trailing_comma(block).rstrip('\n') + ins + '\n' + '\n'.join(new_rows) + '\n'
+        log.append('alts: inserted %d new rows' % len(new_rows))
     return text[:start] + block + text[end:]
 
 
