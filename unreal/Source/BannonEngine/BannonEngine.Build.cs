@@ -22,6 +22,11 @@
 // build run the same booking numbers. BannonRules exports the native include path
 // publicly, so no include path is added here — the dependency alone is enough.
 // Nothing else about this module's dependency shape changes.
+//
+// 2026-11-19 (Lane W3): "UMG" joins the list. The WazaCraft creation screen
+// (UBannonWazaCraftScreen, a UUserWidget) lives in this module because the
+// creation manager and the part catalog are here — the widget needs UMG's
+// UUserWidget type. Slate comes with UMG transitively.
 
 using UnrealBuildTool;
 
@@ -33,7 +38,7 @@ public class BannonEngine : ModuleRules
 		CppStandard = CppStandardVersion.Cpp20;
 
 		PublicDependencyModuleNames.AddRange(new string[] {
-			"Core", "CoreUObject", "Engine", "InputCore", "BannonRules"
+			"Core", "CoreUObject", "Engine", "InputCore", "UMG", "BannonRules"
 		});
 	}
 }

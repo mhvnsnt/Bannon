@@ -38,6 +38,7 @@ import argparse
 import json
 import math
 import os
+import subprocess
 import sys
 
 import numpy as np
@@ -484,6 +485,25 @@ def capture_two(path, args):
     return out
 
 
+def _maybe_clean(path, enabled):
+    """Opt-in cleanup pass (mocap kit, 2026-11-19): denoise + despike the
+    banked clip in place via clean_clip.py. A failure here must never lose
+    the capture, so it warns and keeps the uncleaned clip."""
+    if not enabled:
+        return
+    cleaner = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'clean_clip.py')
+    try:
+        r = subprocess.run([sys.executable, cleaner, path, '--out', path, '--report'],
+                           capture_output=True, text=True, timeout=300)
+        for line in (r.stdout or '').strip().splitlines():
+            print('  clean: ' + line)
+        if r.returncode != 0:
+            print('  clean: FAILED (%s) — keeping the uncleaned clip'
+                  % (r.stderr or '').strip().splitlines()[-1:], file=sys.stderr)
+    except Exception as e:  # noqa: BLE001 — cleanup must never lose a capture
+        print('  clean: skipped (%s: %s)' % (type(e).__name__, e), file=sys.stderr)
+
+
 def main():
     ap = argparse.ArgumentParser(description='AI motion capture from video into the BANNON clip format.')
     ap.add_argument('videos', nargs='+')
@@ -507,6 +527,10 @@ def main():
                     help='two-body: the role detector got it backwards; flip attacker and receiver')
     ap.add_argument('--two', action='store_true',
                     help='capture BOTH wrestlers: writes <NAME> and <NAME>__RECV')
+    ap.add_argument('--clean', action='store_true',
+                    help='run clean_clip.py (denoise/despike) on every clip banked. '
+                         'Foot-lock is skipped automatically: video captures are '
+                         'pelvis-relative, so there is no world foot to pin.')
     args = ap.parse_args()
 
     if args.name and len(args.videos) > 1:
@@ -578,6 +602,7 @@ def main():
                     continue
                 with open(os.path.join(args.out, k2 + '.json'), 'w') as fh:
                     fh.write(txt)
+                _maybe_clean(os.path.join(args.out, k2 + '.json'), args.clean)
                 index[k2] = {'file': k2 + '.json', 'bytes': len(txt), 'dur': r2['clip']['dur'],
                              'keys': len(r2['clip']['keys']), 'bones': r2['bones'],
                              'src': os.path.basename(v), 'via': 'video_to_clip/mediapipe/two-body',
@@ -610,6 +635,7 @@ def main():
             continue
         with open(os.path.join(args.out, key + '.json'), 'w') as fh:
             fh.write(text)
+        _maybe_clean(os.path.join(args.out, key + '.json'), args.clean)
         index[key] = {'file': key + '.json', 'bytes': len(text), 'dur': r['clip']['dur'],
                       'keys': len(r['clip']['keys']), 'bones': r['bones'],
                       'src': os.path.basename(v), 'via': 'video_to_clip/mediapipe'}

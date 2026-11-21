@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html class="client-nojs" lang="en" dir="ltr">
+<head><script type="text/javascript" src="https://web-static.archive.org/_static/js/bundle-playback.js?v=uno-E0Ro" charset="utf-8"></script>
+<script type="text/javascript" src="https://web-static.archive.org/_static/js/wombat.js?v=o9P2E1FK" charset="utf-8"></script>
+<script>window.RufflePlayer=window.RufflePlayer||{};window.RufflePlayer.config={"autoplay": "on", "showSwfDownload": true, "unmuteOverlay": "hidden"};</script>
+<script type="text/javascript" src="https://web-static.archive.org/_static/ruffle/0.7.1/ruffle.js"></script><script type="text/javascript">
+    __wm.init("https://web.archive.org/web");
+  __wm.wombat("https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format","20250804162323","https://web.archive.org/","web","https://web-static.archive.org/_static/",
+	      "1754324603");
+</script>
+<link rel="stylesheet" type="text/css" href="https://web-static.archive.org/_static/css/banner-styles.css?v=1utQkbB3" />
+<link rel="stylesheet" type="text/css" href="https://web-static.archive.org/_static/css/iconochive.css?v=3PDvdIFv" />
+<!-- End Wayback Rewrite JS Include -->
+
+<meta charset="UTF-8"/>
+<title>Oblivion Mod:Mod File Format - The Unofficial Elder Scrolls Pages (UESP)</title>
+<script>document.documentElement.className = document.documentElement.className.replace( /(^|\s)client-nojs(\s|$)/, "$1client-js$2" );</script>
+<script>(window.RLQ=window.RLQ||[]).push(function(){mw.config.set({"wgCanonicalNamespace":"Oblivion_Mod","wgCanonicalSpecialPageName":false,"wgNamespaceNumber":124,"wgPageName":"Oblivion_Mod:Mod_File_Format","wgTitle":"Mod File Format","wgCurRevisionId":2336716,"wgRevisionId":2336716,"wgArticleId":3007,"wgIsArticle":true,"wgIsRedirect":false,"wgAction":"view","wgUserName":null,"wgUserGroups":["*"],"wgCategories":["Oblivion Mod-Modding"],"wgBreakFrames":false,"wgPageContentLanguage":"en","wgPageContentModel":"wikitext","wgSeparatorTransformTable":["",""],"wgDigitTransformTable":["",""],"wgDefaultDateFormat":"dmy","wgMonthNames":["","January","February","March","April","May","June","July","August","September","October","November","December"],"wgMonthNamesShort":["","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],"wgRelevantPageName":"Oblivion_Mod:Mod_File_Format","wgRelevantArticleId":3007,"wgRequestId":"aEYAJ_1BsqXSEqEUvxTz3gAAAJA","wgIsProbablyEditable":true,"wgRelevantPageIsProbablyEditable":true,"wgRestrictionEdit":[],"wgRestrictionMove":[],"wgPreferredVariant":"en","wgMFExpandAllSectionsUserOption":true,"wgMFEnableFontChanger":true,"wgMFDisplayWikibaseDescriptions":{"search":false,"nearby":false,"watchlist":false,"tagline":false},"wgWikiEditorEnabledModules":[],"wgPopupsShouldSendModuleToUser":true,"wgPopupsConflictsWithNavPopupGadget":false,"wgCodeMirrorEnabled":true});mw.loader.state({"site.styles":"ready","noscript":"ready","user.styles":"ready","user":"ready","user.options":"ready","user.tokens":"loading","ext.EsoItemLink.styles":"ready","ext.EsoSkills.styles":"ready","ext.EsoSkills.styles2":"ready","ext.EsoSkills.baseStyles":"ready","ext.LegendCards.styles":"ready","mediawiki.legacy.shared":"ready","mediawiki.legacy.commonPrint":"ready","mediawiki.sectionAnchor":"ready","mediawiki.skinning.interface":"ready","mediawiki.skinning.content.externallinks":"ready","skins.monobook.styles":"ready","mediawiki.skinning.elements":"ready","mediawiki.skinning.content":"ready","skins.uespmonobook":"ready"});mw.loader.implement("user.tokens@1v7n1xj",function($,jQuery,require,module){/*@nomin*/mw.user.tokens.set({"editToken":"+\\","patrolToken":"+\\","watchToken":"+\\","csrfToken":"+\\"});
+});mw.loader.load(["ext.UespCustomCode.analytics","ext.EsoItemLink.scripts","ext.EsoSkills.scripts","ext.EsoSkills.scripts2","ext.EsoSkills.baseScripts","ext.LegendCards.scripts","ext.UespEsoData.resources","site","mediawiki.page.startup","mediawiki.user","mediawiki.hidpi","mediawiki.page.ready","mediawiki.toc","mediawiki.searchSuggest","ext.gadget.Discord","ext.popups","ext.UespCustomCode.search.suggest","ext.UespCustomCode.customTabs"]);});</script>
+<link rel="stylesheet" href="/web/20250804162323cs_/https://en.uesp.net/w/load.php?debug=false&amp;lang=en&amp;modules=ext.EsoItemLink.styles%7Cext.EsoSkills.baseStyles%2Cstyles%2Cstyles2%7Cext.LegendCards.styles%7Cmediawiki.legacy.commonPrint%2Cshared%7Cmediawiki.sectionAnchor%7Cmediawiki.skinning.content%2Celements%2Cinterface%7Cmediawiki.skinning.content.externallinks%7Cskins.monobook.styles%7Cskins.uespmonobook&amp;only=styles&amp;skin=uespmonobook"/>
+<script async="" src="/web/20250804162323js_/https://en.uesp.net/w/load.php?debug=false&amp;lang=en&amp;modules=startup&amp;only=scripts&amp;skin=uespmonobook"></script>
+<!--[if IE 6]><link rel="stylesheet" href="/w/skins/UESP MonoBook/resources/IE60Fixes.css?303" media="screen"/><![endif]--><!--[if IE 7]><link rel="stylesheet" href="/w/skins/UESP MonoBook/resources/IE70Fixes.css?303" media="screen"/><![endif]--><!--[if IE 6]><link rel="stylesheet" href="/w/skins/uespmonobook/IE60Fixes.css?303" media="screen"/><![endif]--><!--[if IE 7]><link rel="stylesheet" href="/w/skins/uespmonobook/IE70Fixes.css?303" media="screen"/><![endif]-->
+<meta name="ResourceLoaderDynamicStyles" content=""/>
+<link rel="stylesheet" href="/web/20250804162323cs_/https://en.uesp.net/w/load.php?debug=false&amp;lang=en&amp;modules=site.styles&amp;only=styles&amp;skin=uespmonobook"/>
+<meta name="generator" content="MediaWiki 1.31.16"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20250804162323im_/https://images.uesp.net/favicon-16.png" sizes="16x16"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20250804162323im_/https://images.uesp.net/favicon-32.png" sizes="32x32"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20250804162323im_/https://images.uesp.net/favicon-48.png" sizes="48x48"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20250804162323im_/https://images.uesp.net/favicon-64.png" sizes="64x64"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20250804162323im_/https://images.uesp.net/favicon-96.png" sizes="96x96"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20250804162323im_/https://images.uesp.net/favicon-128.png" sizes="128x128"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20250804162323im_/https://images.uesp.net/favicon-256.png" sizes="256x256"/>
+<link rel="alternate" type="application/x-wiki" title="Edit" href="/web/20250804162323/https://en.uesp.net/w/index.php?title=Oblivion_Mod:Mod_File_Format&amp;action=edit"/>
+<link rel="edit" title="Edit" href="/w/index.php?title=Oblivion_Mod:Mod_File_Format&amp;action=edit"/>
+<link rel="shortcut icon" href="/web/20250804162323im_/https://en.uesp.net/favicon.ico"/>
+<link rel="search" type="application/opensearchdescription+xml" href="/web/20250804162323/https://en.uesp.net/w/opensearch_desc.php" title="UESPWiki (en)"/>
+<link rel="EditURI" type="application/rsd+xml" href="https://en.uesp.net/w/api.php?action=rsd"/>
+<link rel="license" href="/wiki/UESPWiki:Copyright_and_Ownership"/>
+<link rel="canonical" href="https://web.archive.org/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format"/>
+		<link rel="alternate" media="only screen and (max-width: 640px)" href="https://web.archive.org/web/20250804162323/https://en.m.uesp.net/wiki/Oblivion_Mod:Mod_File_Format"/>
+
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://web.archive.org/web/20250804162323/https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-T7R6MXMM');</script>
+<!-- End Google Tag Manager -->
+<!--[if lt IE 9]><script src="/w/load.php?debug=false&amp;lang=en&amp;modules=html5shiv&amp;only=scripts&amp;skin=uespmonobook&amp;sync=1"></script><![endif]-->
+</head>
+<body class="mediawiki ltr sitedir-ltr mw-hide-empty-elt ns-124 ns-subject page-Oblivion_Mod_Mod_File_Format rootpage-Oblivion_Mod_Mod_File_Format skin-uespmonobook action-view"><div id="globalWrapper"><div id="column-content"><div id="content" class="mw-body" role="main"><a id="top"></a><div id="siteNotice" class="mw-body-content"><div id="topad"><div class="center" id="uespTopBannerAd" style="margin:0 auto;"><div id="uesp_D_1"></div></div></div></div><div class="mw-indicators mw-body-content">
+</div>
+<h1 id="firstHeading" class="firstHeading" lang="en">Oblivion Mod:Mod File Format</h1><div id="bodyContent" class="mw-body-content"><div id="siteSub">The UESPWiki – Your source for The Elder Scrolls since 1995</div><div id="contentSub" lang="en" dir="ltr"><span class="subpages">&lt; <a href="/web/20250804162323/https://en.uesp.net/wiki/Mod:Main_Page" title="Mod:Main Page">Mod</a> / <a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion:Oblivion" title="Oblivion:Oblivion">Oblivion</a>: <a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Main_Page" title="Oblivion Mod:Main Page">Oblivion Mod</a>&#58; <a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Modding" title="Oblivion Mod:Modding">Modding</a></span></div><div id="jump-to-nav" class="mw-jump">Jump to:<a href="#column-one">navigation</a>, <a href="#searchInput">search</a></div><!-- start content --><div id="mw-content-text" lang="en" dir="ltr" class="mw-content-ltr"><!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://web.archive.org/web/20250804162323if_/https://www.googletagmanager.com/ns.html?id=GTM-T7R6MXMM" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) --><div class="mw-parser-output"><table width="100%">
+
+<tbody><tr valign="top">
+<td width="25%">
+<table class="wikitable" width="100%">
+<tbody><tr>
+<th>Type
+</th>
+<th>Data Object
+</th></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/ACHR" title="Oblivion Mod:Mod File Format/ACHR">ACHR</a></td>
+<td>Placed NPC
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/ACRE" title="Oblivion Mod:Mod File Format/ACRE">ACRE</a></td>
+<td>Placed creature
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/ACTI" title="Oblivion Mod:Mod File Format/ACTI">ACTI</a></td>
+<td>Activator
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/ALCH" title="Oblivion Mod:Mod File Format/ALCH">ALCH</a></td>
+<td>Potion
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/AMMO" title="Oblivion Mod:Mod File Format/AMMO">AMMO</a></td>
+<td>Ammo
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/ANIO" title="Oblivion Mod:Mod File Format/ANIO">ANIO</a></td>
+<td>Animated Object
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/APPA" title="Oblivion Mod:Mod File Format/APPA">APPA</a></td>
+<td>Alchem. Apparatus
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/ARMO" title="Oblivion Mod:Mod File Format/ARMO">ARMO</a></td>
+<td>Armor
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/BOOK" title="Oblivion Mod:Mod File Format/BOOK">BOOK</a></td>
+<td>Book
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/BSGN" title="Oblivion Mod:Mod File Format/BSGN">BSGN</a></td>
+<td>Birthsign
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/CELL" title="Oblivion Mod:Mod File Format/CELL">CELL</a></td>
+<td>Cell
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/CLAS" title="Oblivion Mod:Mod File Format/CLAS">CLAS</a></td>
+<td>Class
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/CLMT" title="Oblivion Mod:Mod File Format/CLMT">CLMT</a></td>
+<td>Climate
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/CLOT" title="Oblivion Mod:Mod File Format/CLOT">CLOT</a></td>
+<td>Clothing
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/CONT" title="Oblivion Mod:Mod File Format/CONT">CONT</a></td>
+<td>Container
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/CREA" title="Oblivion Mod:Mod File Format/CREA">CREA</a></td>
+<td>Creature
+</td></tr></tbody></table>
+</td>
+<td width="25%">
+<table class="wikitable" width="100%">
+<tbody><tr>
+<th>Type
+</th>
+<th>Data Object
+</th></tr>
+<tr>
+<td>CSTY</td>
+<td>Combat Style
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/DIAL" title="Oblivion Mod:Mod File Format/DIAL">DIAL</a></td>
+<td>Dialog Topic
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/DOOR" title="Oblivion Mod:Mod File Format/DOOR">DOOR</a></td>
+<td>Door
+</td></tr>
+<tr>
+<td>EFSH</td>
+<td>Effect Shader
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/ENCH" title="Oblivion Mod:Mod File Format/ENCH">ENCH</a></td>
+<td>Enchantment
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/EYES" title="Oblivion Mod:Mod File Format/EYES">EYES</a></td>
+<td>Eyes
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/FACT" title="Oblivion Mod:Mod File Format/FACT">FACT</a></td>
+<td>Faction
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/FLOR" title="Oblivion Mod:Mod File Format/FLOR">FLOR</a></td>
+<td>Flora
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/FURN" title="Oblivion Mod:Mod File Format/FURN">FURN</a></td>
+<td>Furniture
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/GLOB" title="Oblivion Mod:Mod File Format/GLOB">GLOB</a></td>
+<td>Global
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/GMST" title="Oblivion Mod:Mod File Format/GMST">GMST</a></td>
+<td>Game Setting
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/GRAS" title="Oblivion Mod:Mod File Format/GRAS">GRAS</a></td>
+<td>Grass
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/HAIR" title="Oblivion Mod:Mod File Format/HAIR">HAIR</a></td>
+<td>Hair
+</td></tr>
+<tr>
+<td>IDLE</td>
+<td>Idle Animations
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/INFO" title="Oblivion Mod:Mod File Format/INFO">INFO</a></td>
+<td>Dialog response
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/INGR" title="Oblivion Mod:Mod File Format/INGR">INGR</a></td>
+<td>Ingredient
+</td></tr></tbody></table>
+</td>
+<td width="25%">
+<table class="wikitable" width="100%">
+<tbody><tr>
+<th>Type
+</th>
+<th>Data Object
+</th></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/KEYM" title="Oblivion Mod:Mod File Format/KEYM">KEYM</a></td>
+<td>Key
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/LAND" title="Oblivion Mod:Mod File Format/LAND">LAND</a></td>
+<td>Land
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/LIGH" title="Oblivion Mod:Mod File Format/LIGH">LIGH</a></td>
+<td>Light
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/LSCR" title="Oblivion Mod:Mod File Format/LSCR">LSCR</a></td>
+<td>Load Screen
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/LTEX" title="Oblivion Mod:Mod File Format/LTEX">LTEX</a></td>
+<td>Land Texture
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/LVLC" title="Oblivion Mod:Mod File Format/LVLC">LVLC</a></td>
+<td>Leveled Creature
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/LVLI" title="Oblivion Mod:Mod File Format/LVLI">LVLI</a></td>
+<td>Leveled Item
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/LVSP" title="Oblivion Mod:Mod File Format/LVSP">LVSP</a></td>
+<td>Leveled Spell
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/MGEF" title="Oblivion Mod:Mod File Format/MGEF">MGEF</a></td>
+<td>Magic Effect
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/MISC" title="Oblivion Mod:Mod File Format/MISC">MISC</a></td>
+<td>Misc. Item
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/NPC" title="Oblivion Mod:Mod File Format/NPC">NPC_</a></td>
+<td>Non-Player Character
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/PACK" title="Oblivion Mod:Mod File Format/PACK">PACK</a></td>
+<td>AI Package
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/PGRD" title="Oblivion Mod:Mod File Format/PGRD">PGRD</a></td>
+<td>Path grid
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/QUST" title="Oblivion Mod:Mod File Format/QUST">QUST</a></td>
+<td>Quest
+</td></tr>
+<tr>
+<td>RACE</td>
+<td>Race
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/REFR" title="Oblivion Mod:Mod File Format/REFR">REFR</a></td>
+<td>Placed object
+</td></tr></tbody></table>
+</td>
+<td width="25%">
+<table class="wikitable" width="100%">
+<tbody><tr>
+<th>Type
+</th>
+<th>Data Object
+</th></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/REGN" title="Oblivion Mod:Mod File Format/REGN">REGN</a></td>
+<td>Region
+</td></tr>
+<tr>
+<td>ROAD</td>
+<td>Road
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/SBSP" title="Oblivion Mod:Mod File Format/SBSP">SBSP</a></td>
+<td>Subspace
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/SCPT" title="Oblivion Mod:Mod File Format/SCPT">SCPT</a></td>
+<td>Script
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/SGST" title="Oblivion Mod:Mod File Format/SGST">SGST</a></td>
+<td>Sigil Stone
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/SKIL" title="Oblivion Mod:Mod File Format/SKIL">SKIL</a></td>
+<td>Skill
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/SLGM" title="Oblivion Mod:Mod File Format/SLGM">SLGM</a></td>
+<td>Soul Gem
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/SOUN" title="Oblivion Mod:Mod File Format/SOUN">SOUN</a></td>
+<td>Sound
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/SPEL" title="Oblivion Mod:Mod File Format/SPEL">SPEL</a></td>
+<td>Spell
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/STAT" title="Oblivion Mod:Mod File Format/STAT">STAT</a></td>
+<td>Static
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/TES4" title="Oblivion Mod:Mod File Format/TES4">TES4</a></td>
+<td>Tes4 Header
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/TREE" title="Oblivion Mod:Mod File Format/TREE">TREE</a></td>
+<td>Tree
+</td></tr>
+<tr>
+<td>WATR</td>
+<td>Water Type
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/WEAP" title="Oblivion Mod:Mod File Format/WEAP">WEAP</a></td>
+<td>Weapon
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/WRLD" title="Oblivion Mod:Mod File Format/WRLD">WRLD</a></td>
+<td>Worldspace
+</td></tr>
+<tr>
+<td><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/WTHR" title="Oblivion Mod:Mod File Format/WTHR">WTHR</a></td>
+<td>Weather
+</td></tr></tbody></table>
+</td></tr></tbody></table>
+<hr/>
+<div id="toc" class="toc"><div class="toctitle" lang="en" dir="ltr"><h2>Contents</h2></div>
+<ul>
+<li class="toclevel-1 tocsection-1"><a href="#Overview"><span class="tocnumber">1</span> <span class="toctext">Overview</span></a></li>
+<li class="toclevel-1 tocsection-2"><a href="#Groups"><span class="tocnumber">2</span> <span class="toctext">Groups</span></a>
+<ul>
+<li class="toclevel-2 tocsection-3"><a href="#Top_Groups"><span class="tocnumber">2.1</span> <span class="toctext">Top Groups</span></a></li>
+<li class="toclevel-2 tocsection-4"><a href="#Hierarchical_Top_Groups"><span class="tocnumber">2.2</span> <span class="toctext">Hierarchical Top Groups</span></a></li>
+</ul>
+</li>
+<li class="toclevel-1 tocsection-5"><a href="#Records"><span class="tocnumber">3</span> <span class="toctext">Records</span></a></li>
+<li class="toclevel-1 tocsection-6"><a href="#Fields"><span class="tocnumber">4</span> <span class="toctext">Fields</span></a></li>
+</ul>
+</div>
+
+<h2><span class="mw-headline" id="Overview">Overview</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20250804162323/https://en.uesp.net/w/index.php?title=Oblivion_Mod:Mod_File_Format&amp;action=edit&amp;section=1" title="Edit section: Overview">edit</a><span class="mw-editsection-bracket">]</span></span></h2>
+<p>Mod files for CS4 (TES4 Construction Set) are essentially collections of records, which are further divided into fields. Records generally correspond to objects in the construction set (e.g., a creature, a GMST setting, a dialog entry), with the fine details of the object (e.g., health of a creature, a dialog entry test) being handled by the fields of the record. Records themselves are organized into groups by GRUP records. At the highest grouping level, the TES4 file is simply:
+</p>
+<ul><li>A single TES4 record</li>
+<li>A collection of top groups.</li></ul>
+<p>While CS4 seems to have some flexibility in the ordering and structure of records and groups in the files it reads, it also clearly likes to write files in a more specific ordering, which is described below. If your application is writing a mod file, it is suggested that you follow this preferred format if possible.
+</p><p>For a comparison with Morrowind (TES3) file format, see: <a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format/Vs_Morrowind" title="Oblivion Mod:Mod File Format/Vs Morrowind">Mod File Format/Vs Morrowind</a>.
+</p>
+<h2><span class="mw-headline" id="Groups">Groups</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20250804162323/https://en.uesp.net/w/index.php?title=Oblivion_Mod:Mod_File_Format&amp;action=edit&amp;section=2" title="Edit section: Groups">edit</a><span class="mw-editsection-bracket">]</span></span></h2>
+<p>GRUPs were introduced in Tes4 to improve scanning of files since they make it easier to skip over blocks of records that the reading program isn't interested in. In addition to this, subgroups for WRLD and CELLS provide some useful structural information (e.g., the division of cell data into persistent and non-persistent references). The header is comparable to a Record header (see below), but with many of the fields repurposed.
+</p>
+<table class="wikitable" width="100%">
+<tbody><tr>
+<th style="width:15%"><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:File_Format_Conventions" title="Oblivion Mod:File Format Conventions">Type/Size</a>
+</th>
+<th>Info
+</th></tr>
+<tr>
+<td>char[4]
+</td>
+<td>Record type (always "GRUP")
+</td></tr>
+<tr>
+<td>uint32
+</td>
+<td>Size of the entire group, <i>including</i> the group header (20 bytes).
+<ul><li>This is in contrast to <a href="#Records">records</a> and <a href="#Fields">fields</a>, whose sizes do <i>not</i> include their header sizes.</li></ul>
+</td></tr>
+<tr>
+<td>uint8[4]
+</td>
+<td>Label. Format depends on group type (see next field).
+<ul><li>In the CS4 Details view, you can mark a group as ignored, but CS4 ignores this setting and reads the group anyway. The ignore flag interferes with what should ordinarily be in the label field (e.g., "HAIR" becomes "HQIR"). This mislabeling has no effect on record loading. In short, <i>the label field of a group is not reliable.</i> If you subsequently save, the group will be written without the ignore markings.</li></ul>
+</td></tr>
+<tr>
+<td>uint32
+</td>
+<td>Group type
+<table class="wikitable" width="100%">
+<tbody><tr>
+<th>Type
+</th>
+<th>Info
+</th>
+<th>Label
+</th>
+<th>Label
+</th></tr>
+<tr>
+<td>0</td>
+<td>Top (Type)</td>
+<td>char[4]</td>
+<td>Record type
+</td></tr>
+<tr>
+<td>1</td>
+<td>World Children</td>
+<td>formid</td>
+<td>Parent
+</td></tr>
+<tr>
+<td>2</td>
+<td>Interior Cell Block</td>
+<td>long</td>
+<td>Block number
+</td></tr>
+<tr>
+<td>3</td>
+<td>Interior Cell Sub-Block</td>
+<td>long</td>
+<td>Sub-block number
+</td></tr>
+<tr>
+<td>4</td>
+<td>Exterior Cell Block</td>
+<td>short[2]</td>
+<td>Grid Y, X (Note the reverse order)
+</td></tr>
+<tr>
+<td>5</td>
+<td>Exterior Cell Sub-Block</td>
+<td>short[2]</td>
+<td>Grid Y, X (Note the reverse order)
+</td></tr>
+<tr>
+<td>6</td>
+<td>Cell Children</td>
+<td>formid</td>
+<td>Parent
+</td></tr>
+<tr>
+<td>7</td>
+<td>Topic Children</td>
+<td>formid</td>
+<td>Parent
+</td></tr>
+<tr>
+<td>8</td>
+<td>Cell Persistent Childen</td>
+<td>formid</td>
+<td>Parent
+</td></tr>
+<tr>
+<td>9</td>
+<td>Cell Temporary Children</td>
+<td>formid</td>
+<td>Parent
+</td></tr>
+<tr>
+<td>10</td>
+<td>Cell Visible Distant Children</td>
+<td>formid</td>
+<td>Parent
+</td></tr></tbody></table>
+</td></tr>
+<tr>
+<td>uint32</td>
+<td>Version Control Info
+<ul><li>The low word is a timestamp or 0. The low byte of that word is the day of the month and the high byte is nominally the number of months since December 2002. (1 = January 2003, 13 = January 2004, etc.) However, the algorithm only adds 12 months per year for years not ending in 1, 2, or 3. In other words, it only supports years from 2003-2010 and becomes unreliable for anything outside that range.</li></ul>
+<dl><dd>Dates are based on when the Construction Set was launched, not the date the file was saved. Typically, dates will be the same throughout an entire file, but if version control is in use, different groups may have different dates.</dd></dl>
+<ul><li>If version control is enabled, the high word marks ownership; otherwise, it's 0000. The low byte is the user id that last had the form checked out and the high byte is the user id that currently has the form checked out. Values of 0 mean no one has the object checked out currently.</li></ul>
+</td></tr></tbody></table>
+<h3><span class="mw-headline" id="Top_Groups">Top Groups</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20250804162323/https://en.uesp.net/w/index.php?title=Oblivion_Mod:Mod_File_Format&amp;action=edit&amp;section=3" title="Edit section: Top Groups">edit</a><span class="mw-editsection-bracket">]</span></span></h3>
+<p>In Oblivion.esm, the top, or highest level groups are stored in the following order:
+</p>
+<dl><dd>GMST, GLOB, CLAS, FACT, HAIR, EYES, RACE, SOUN, SKIL, MGEF, SCPT, LTEX, ENCH, SPEL, BSGN, ACTI, APPA, ARMO, BOOK, CLOT, CONT, DOOR, INGR, LIGH, MISC, STAT, GRAS, TREE, FLOR, FURN, WEAP, AMMO, NPC_, CREA, LVLC, SLGM, KEYM, ALCH, SBSP, SGST, LVLI, WTHR, CLMT, REGN, CELL, WRLD, DIAL, QUST, IDLE, PACK, CSTY, LSCR, LVSP, ANIO, WATR, EFSH.</dd></dl>
+<p>The game expects certain groups to appear before others, and can crash if it encounters references to records that haven't been loaded yet.
+</p><p>All top groups contain records matching their label (e.g., the GMST top group contains GMST records). For most top groups, <i>only</i> the matching record types are present. However, in the CELL, WRLD and DIAL top groups, each main record can be followed by one or more child groups which contain additional records of a different type. Structure and ordering of those are as follows...
+</p>
+<h3><span class="mw-headline" id="Hierarchical_Top_Groups">Hierarchical Top Groups</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20250804162323/https://en.uesp.net/w/index.php?title=Oblivion_Mod:Mod_File_Format&amp;action=edit&amp;section=4" title="Edit section: Hierarchical Top Groups">edit</a><span class="mw-editsection-bracket">]</span></span></h3>
+<table class="wikitable" width="100%">
+<tbody><tr>
+<th>DIAL Top Group
+</th></tr>
+<tr>
+<td>
+<ul><li>DIAL</li>
+<li>Topic Children
+<ul><li>INFO</li></ul></li></ul>
+</td></tr>
+<tr>
+<th>CELL Top Group
+</th></tr>
+<tr>
+<td>
+<ul><li>Interior Cell Block
+<ul><li>Interior Cell Sub-Block
+<ul><li>CELL</li>
+<li>Cell Childen
+<ul><li>Persistent children
+<ul><li>REFR, ACHR, ACRE</li></ul></li>
+<li>Visible distant children
+<ul><li>REFR, ACHR, ACRE</li></ul></li>
+<li>Temp Children
+<ul><li>PGRD</li>
+<li>REFR, ACHR, ACRE</li></ul></li></ul></li></ul></li></ul></li></ul>
+</td></tr>
+<tr>
+<th>WRLD Top Group
+</th></tr>
+<tr>
+<td>
+<ul><li>WRLD</li>
+<li>World Children
+<ul><li>ROAD</li>
+<li>CELL</li>
+<li>Cell Children
+<ul><li>Persistent Children
+<ul><li>REFR, ACHR, ACRE</li></ul></li>
+<li>Visible Distant Children
+<ul><li>REFR, ACHR, ACRE</li></ul></li>
+<li>Temp Children
+<ul><li>PGRD</li>
+<li>REFR, ACHR, ACRE</li></ul></li></ul></li>
+<li>Exterior World Block
+<ul><li>Exterior World Sub-block
+<ul><li>CELL</li>
+<li>Cell Childen
+<ul><li>Persistent Children
+<ul><li>REFR, ACHR, ACRE</li></ul></li>
+<li>Visible Distant Children
+<ul><li>REFR, ACHR, ACRE</li></ul></li>
+<li>Temp Children
+<ul><li>LAND</li>
+<li>PGRD</li>
+<li>REFR, ACHR, ACRE</li></ul></li></ul></li></ul></li></ul></li></ul></li></ul>
+</td></tr></tbody></table>
+<h2><span class="mw-headline" id="Records">Records</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20250804162323/https://en.uesp.net/w/index.php?title=Oblivion_Mod:Mod_File_Format&amp;action=edit&amp;section=5" title="Edit section: Records">edit</a><span class="mw-editsection-bracket">]</span></span></h2>
+<table class="wikitable" width="100%">
+<tbody><tr>
+<th style="width:15%"><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:File_Format_Conventions" title="Oblivion Mod:File Format Conventions">Type/Size</a>
+</th>
+<th>Info
+</th></tr>
+<tr>
+<td>char[4]</td>
+<td>Record type
+</td></tr>
+<tr>
+<td>uint32</td>
+<td>Size of data field.
+</td></tr>
+<tr>
+<td>uint32</td>
+<td>Flags...
+<table class="wikitable" width="100%">
+<tbody><tr>
+<th>Flag
+</th>
+<th>Meaning
+</th></tr>
+<tr>
+<td>0x00000001</td>
+<td>ESM file. (TES4.HEDR record only.)
+</td></tr>
+<tr>
+<td>0x00000020</td>
+<td>Deleted
+</td></tr>
+<tr>
+<td>0x00000200</td>
+<td>Casts shadows
+</td></tr>
+<tr>
+<td>0x00000400</td>
+<td>Quest item / Persistent reference
+</td></tr>
+<tr>
+<td>0x00000800</td>
+<td>Initially disabled
+</td></tr>
+<tr>
+<td>0x00001000</td>
+<td>Ignored
+</td></tr>
+<tr>
+<td>0x00008000</td>
+<td>Visible when distant
+</td></tr>
+<tr>
+<td>0x00020000</td>
+<td>Dangerous / Off limits (Interior cell)
+</td></tr>
+<tr>
+<td>0x00040000</td>
+<td>Data is compressed
+</td></tr>
+<tr>
+<td>0x00080000</td>
+<td>Can't wait
+</td></tr></tbody></table>
+</td></tr>
+<tr>
+<td>formid</td>
+<td>Form ID: Unique record identifier within the file.
+<ul><li>The TES4 record always has a Form ID of 0.</li>
+<li>Some GMST records have Form IDs of 0.</li></ul>
+</td></tr>
+<tr>
+<td>uint32</td>
+<td>Version Control Info (see the same entry in Groups)
+<ul><li>Only ESM files have version control information on a per-record basis; for ESPs, it's typically per-group, although there seem to be occasional exceptions. For most records, it will be set to 0.</li></ul>
+</td></tr>
+<tr>
+<td>uint8[dataSize]</td>
+<td>Data
+<ul><li>For uncompressed records, this is a sequence of fields.</li>
+<li>Compressed data is the same, except that the fields are compressed using <a rel="nofollow" class="external text" href="https://web.archive.org/web/20250804162323/http://zlib.net/">ZLIB</a> level 6, and stored into the data field like so...</li></ul>
+<table class="wikitable" width="100%">
+<tbody><tr>
+<th>Name
+</th>
+<th><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:File_Format_Conventions" title="Oblivion Mod:File Format Conventions">Type/Size</a>
+</th>
+<th>Info
+</th></tr>
+<tr>
+<td>uint32</td>
+<td>Size of decompressed data.
+</td></tr>
+<tr>
+<td>uint8[dataSize-4]</td>
+<td>Compressed collection of fields.
+</td></tr></tbody></table>
+</td></tr></tbody></table>
+<h2><span class="mw-headline" id="Fields">Fields</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20250804162323/https://en.uesp.net/w/index.php?title=Oblivion_Mod:Mod_File_Format&amp;action=edit&amp;section=6" title="Edit section: Fields">edit</a><span class="mw-editsection-bracket">]</span></span></h2>
+<table class="wikitable" width="100%">
+<tbody><tr>
+<th style="width:15%"><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:File_Format_Conventions" title="Oblivion Mod:File Format Conventions">Type/Size</a>
+</th>
+<th>Info
+</th></tr>
+<tr>
+<td>char[4]</td>
+<td>Field type.
+</td></tr>
+<tr>
+<td>uint16</td>
+<td>Size of data field.
+<ul><li>If the previous field has the type XXXX, then dataSize of the current field will be 0 and the size of the data is in fact the 32 bit quantity stored in the XXXX field. This happens once in Oblivion.esm.</li></ul>
+</td></tr>
+<tr>
+<td>uint8[dataSize]</td>
+<td>Data.
+<ul><li>Format depends on record and field type.</li></ul>
+</td></tr></tbody></table>
+
+<!-- 
+NewPP limit report
+Parsed by content4.uesp.net
+Cached time: 20250608212703
+Cache expiry: 86400
+Dynamic content: false
+CPU time usage: 0.411 seconds
+Real time usage: 0.425 seconds
+Preprocessor visited node count: 254/1000000
+Preprocessor generated node count: 0/1000000
+Post‐expand include size: 487/8388608 bytes
+Template argument size: 127/8388608 bytes
+Highest expansion depth: 9/40
+Expensive parser function count: 0/1000
+Unstrip recursion depth: 1/20
+Unstrip post‐expand size: 38/5000000 bytes
+-->
+<!--
+Transclusion expansion time report (%,ms,calls,template)
+100.00%   72.719      1 -total
+100.00%   72.719      1 Template:Trail
+ 34.48%   25.075      1 Template:Trail/Section
+-->
+</div>
+<!-- Saved in parser cache with key uesp_net_wiki5:pcache:idhash:3007-0!canonical and timestamp 20250608212703 and revision id 2336716
+ -->
+</div><div class="printfooter">
+Retrieved from "<a dir="ltr" href="https://web.archive.org/web/20250804162323/https://en.uesp.net/w/index.php?title=Oblivion_Mod:Mod_File_Format&amp;oldid=2336716">https://en.uesp.net/w/index.php?title=Oblivion_Mod:Mod_File_Format&amp;oldid=2336716</a>"</div>
+<div id="catlinks" class="catlinks" data-mw="interface"><div id="mw-normal-catlinks" class="mw-normal-catlinks"><a href="/web/20250804162323/https://en.uesp.net/wiki/Special:Categories" title="Special:Categories">Category</a>: <ul><li><a href="/web/20250804162323/https://en.uesp.net/wiki/Category:Oblivion_Mod-Modding" title="Category:Oblivion Mod-Modding">Oblivion Mod-Modding</a></li></ul></div></div><!-- end content --><div class="visualClear"></div></div></div><div style="width:300px; height:250px; margin:0 auto;"><div id="uesp_D_3"></div></div><div><div><div class="visualClear"></div></div></div></div><div id="column-one" lang="en" dir="ltr"><h2>Navigation menu</h2><div role="navigation" class="portlet" id="p-cactions" aria-labelledby="p-cactions-label"><h3 id="p-cactions-label" lang="en" dir="ltr">Views</h3><div class="pBody"><ul lang="en" dir="ltr"><li id="ca-nstab-oblivion_mod" class="selected"><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod:Mod_File_Format">Oblivion Mod</a></li><li id="ca-talk"><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion_Mod_talk:Mod_File_Format" rel="discussion" title="Discussion about the content page [t]" accesskey="t">Discussion</a></li><li id="ca-edit"><a href="/web/20250804162323/https://en.uesp.net/w/index.php?title=Oblivion_Mod:Mod_File_Format&amp;action=edit" title="Edit this page [e]" accesskey="e">Edit</a></li><li id="ca-history"><a href="/web/20250804162323/https://en.uesp.net/w/index.php?title=Oblivion_Mod:Mod_File_Format&amp;action=history" title="Past revisions of this page [h]" accesskey="h">History</a></li></ul></div></div><div role="navigation" class="portlet" id="p-personal" aria-labelledby="p-personal-label"><h3 id="p-personal-label" lang="en" dir="ltr">Personal tools</h3><div class="pBody"><ul lang="en" dir="ltr"><li id="pt-anonuserpage">Not logged in</li><li id="pt-anontalk"><a href="/web/20250804162323/https://en.uesp.net/wiki/Special:MyTalk" title="Discussion about edits from this IP address [n]" accesskey="n">Talk</a></li><li id="pt-anoncontribs"><a href="/web/20250804162323/https://en.uesp.net/wiki/Special:MyContributions" title="A list of edits made from this IP address [y]" accesskey="y">Contributions</a></li><li id="pt-createaccount"><a href="/web/20250804162323/https://en.uesp.net/w/index.php?title=Special:CreateAccount&amp;returnto=Oblivion+Mod%3AMod+File+Format" title="You are encouraged to create an account and log in; however, it is not mandatory">Create account</a></li><li id="pt-login"><a href="/web/20250804162323/https://en.uesp.net/w/index.php?title=Special:UserLogin&amp;returnto=Oblivion+Mod%3AMod+File+Format" title="You are encouraged to log in; however, it is not mandatory [o]" accesskey="o">Log in</a></li></ul></div></div><div class="portlet" id="p-logo" role="banner"><a href="/web/20250804162323/https://en.uesp.net/wiki/Main_Page" class="mw-wiki-logo" title="Visit the main page"></a></div><div id="p-search" class="portlet" role="search"><h3><label for="searchInput">Search</label></h3><div id="searchBody" class="pBody" style="background-color: white; height: 12px;"><form action="/web/20250804162323/https://en.uesp.net/w/index.php" id="searchform"><input type="hidden" value="Special:Search" name="title"/><input title="Search UESPWiki [f]" accesskey="f" name="search" id="searchInput" style="-webkit-appearance: none; background-color: transparent; width: 90%; margin: 0; font-size: 13px; border: medium none; outline: medium none; direction: ltr; left: 1px; margin: 0; padding: .2em 0 .2em .2em; position: absolute; top: 18px; height: 16px;"/><button id="searchGoButton" title="Search UESP for this text" name="button" type="submit" style="background-color: transparent; background-image: none; border: medium none; cursor: pointer; margin: 0; padding: .2em .4em .2em 0; position: absolute; right: 0; top: 18px; width: 10%;"><img width="12" height="13" alt="Search" src="/web/20250804162323im_/https://en.uesp.net/w/skins/UespMonoBook/search-icon.png"/></button></form></div></div><div role="navigation" class="portlet generated-sidebar" id="p-general" aria-labelledby="p-general-label"><h3 id="p-general-label" lang="en" dir="ltr">general</h3><div class="pBody"><ul lang="en" dir="ltr"><li id="n-help"><a href="/web/20250804162323/https://en.uesp.net/wiki/Help:Contents" title="The place to find out">Help</a></li><li id="n-How-to-Contribute"><a href="/web/20250804162323/https://en.uesp.net/wiki/UESPWiki:Getting_Started">How to Contribute</a></li><li id="n-recentchanges"><a href="/web/20250804162323/https://en.uesp.net/wiki/Special:RecentChanges" title="A list of recent changes in the wiki [r]" accesskey="r">Recent Changes</a></li><li id="n-randompage"><a href="/web/20250804162323/https://en.uesp.net/wiki/Special:Random" title="Load a random page [x]" accesskey="x">Random Page</a></li><li id="n-View-Mobile-Site"><a href="https://web.archive.org/web/20250804162323/https://m.uesp.net/wikiredirect.php" rel="nofollow">View Mobile Site</a></li><li id="n-Android-App"><a href="https://web.archive.org/web/20250804162323/https://uesp.app/" rel="nofollow">Android App</a></li></ul></div></div><div role="navigation" class="portlet generated-sidebar" id="p-sections" aria-labelledby="p-sections-label"><h3 id="p-sections-label" lang="en" dir="ltr">Content</h3><div class="pBody"><ul lang="en" dir="ltr"><li id="n-All-Content"><a href="/web/20250804162323/https://en.uesp.net/wiki/All_Content">All Content</a></li><li id="n-Lore"><a href="/web/20250804162323/https://en.uesp.net/wiki/Lore:Main_Page">Lore</a></li><li id="n-General"><a href="/web/20250804162323/https://en.uesp.net/wiki/General:Main_Page">General</a></li><li id="n-Books"><a href="/web/20250804162323/https://en.uesp.net/wiki/Books:Books">Books</a></li><li id="n-Merchandise"><a href="/web/20250804162323/https://en.uesp.net/wiki/Merchandise:Main_Page">Merchandise</a></li><li id="n-Mods"><a href="/web/20250804162323/https://en.uesp.net/wiki/Mod:Main_Page">Mods</a></li><li id="n-Elder-Scrolls-Online"><a href="/web/20250804162323/https://en.uesp.net/wiki/Online:Online">Elder Scrolls Online</a></li><li id="n-Skyrim"><a href="/web/20250804162323/https://en.uesp.net/wiki/Skyrim:Skyrim">Skyrim</a></li><li id="n-Oblivion"><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion:Oblivion">Oblivion</a></li><li id="n-Oblivion-Remastered"><a href="/web/20250804162323/https://en.uesp.net/wiki/Oblivion:Oblivion_Remastered">Oblivion Remastered</a></li><li id="n-Morrowind"><a href="/web/20250804162323/https://en.uesp.net/wiki/Morrowind:Morrowind">Morrowind</a></li><li id="n-Daggerfall"><a href="/web/20250804162323/https://en.uesp.net/wiki/Daggerfall:Daggerfall">Daggerfall</a></li><li id="n-Arena"><a href="/web/20250804162323/https://en.uesp.net/wiki/Arena:Arena">Arena</a></li><li id="n-Castles"><a href="/web/20250804162323/https://en.uesp.net/wiki/Castles:Castles">Castles</a></li><li id="n-Blades"><a href="/web/20250804162323/https://en.uesp.net/wiki/Blades:Blades">Blades</a></li><li id="n-Legends"><a href="/web/20250804162323/https://en.uesp.net/wiki/Legends:Legends">Legends</a></li><li id="n-Travels"><a href="/web/20250804162323/https://en.uesp.net/wiki/TES_Travels">Travels</a></li><li id="n-Redguard"><a href="/web/20250804162323/https://en.uesp.net/wiki/Redguard:Redguard">Redguard</a></li><li id="n-Battlespire"><a href="/web/20250804162323/https://en.uesp.net/wiki/Battlespire:Battlespire">Battlespire</a></li><li id="n-Betrayal-of-the-2nd-Era"><a href="/web/20250804162323/https://en.uesp.net/wiki/Betrayal:Betrayal_of_the_Second_Era">Betrayal of the 2nd Era</a></li><li id="n-Skyrim-Adventure-Game"><a href="/web/20250804162323/https://en.uesp.net/wiki/SkyrimTAG:Skyrim_-_The_Adventure_Game">Skyrim Adventure Game</a></li><li id="n-Call-to-Arms"><a href="/web/20250804162323/https://en.uesp.net/wiki/Call_to_Arms:Call_to_Arms">Call to Arms</a></li><li id="n-Skyrim-Very-Special"><a href="/web/20250804162323/https://en.uesp.net/wiki/SkyrimVSE:Skyrim_Very_Special_Edition">Skyrim Very Special</a></li><li id="n-Skyrim-Pinball"><a href="/web/20250804162323/https://en.uesp.net/wiki/Pinball:Skyrim_Pinball">Skyrim Pinball</a></li><li id="n-Featured-Content"><a href="/web/20250804162323/https://en.uesp.net/wiki/UESPWiki:Featured_Articles">Featured Content</a></li></ul></div></div><div role="navigation" class="portlet generated-sidebar" id="p-community" aria-labelledby="p-community-label"><h3 id="p-community-label" lang="en" dir="ltr">Community</h3><div class="pBody"><ul lang="en" dir="ltr"><li id="n-portal"><a href="/web/20250804162323/https://en.uesp.net/wiki/UESPWiki:Community_Portal" title="About the project, what you can do, where to find things">Community Portal</a></li><li id="n-Admin-Noticeboard"><a href="/web/20250804162323/https://en.uesp.net/wiki/UESPWiki:Administrator_Noticeboard">Admin Noticeboard</a></li><li id="n-Bluesky"><a href="https://web.archive.org/web/20250804162323/https://bsky.app/profile/uesp.net" rel="nofollow">Bluesky</a></li><li id="n-Discord"><a href="/web/20250804162323/https://en.uesp.net/wiki/UESPWiki:Discord">Discord</a></li><ul><li id="n-Join-Server"><a href="https://web.archive.org/web/20250804162323/https://discord.gg/uesp" rel="nofollow">Join Server</a></li></ul><li id="n-Facebook"><a href="https://web.archive.org/web/20250804162323/https://www.facebook.com/UESP.net/" rel="nofollow">Facebook</a></li><li id="n-Instagram"><a href="https://web.archive.org/web/20250804162323/https://www.instagram.com/unofficial_elder_scrolls_pages/" rel="nofollow">Instagram</a></li><li id="n-Mastodon"><a href="https://web.archive.org/web/20250804162323/https://mstdn.ca/@uesp" rel="nofollow">Mastodon</a></li><li id="n-Threads"><a href="https://web.archive.org/web/20250804162323/https://www.threads.net/@unofficial_elder_scrolls_pages" rel="nofollow">Threads</a></li><li id="n-Tumblr"><a href="https://web.archive.org/web/20250804162323/https://uesp.tumblr.com/" rel="nofollow">Tumblr</a></li><li id="n-Twitch"><a href="https://web.archive.org/web/20250804162323/https://www.twitch.tv/uesp" rel="nofollow">Twitch</a></li><li id="n-X-.28Twitter.29"><a href="https://web.archive.org/web/20250804162323/https://twitter.com/UESP_net" rel="nofollow">X (Twitter)</a></li><li id="n-YouTube"><a href="https://web.archive.org/web/20250804162323/https://www.youtube.com/@UnofficialElderScrollsPages" rel="nofollow">YouTube</a></li><li id="n-Blog"><a href="https://web.archive.org/web/20250804162323/https://blog.uesp.net/" rel="nofollow">Blog</a></li><li id="n-Forums"><a href="https://web.archive.org/web/20250804162323/https://forums.uesp.net/" rel="nofollow">Forums</a></li><li id="n-Patreon"><a href="https://web.archive.org/web/20250804162323/https://www.patreon.com/uesp" rel="nofollow">Patreon</a></li><li id="n-Hosted-Wikis"><a href="/web/20250804162323/https://en.uesp.net/wiki/UESPWiki:Hosted_Wikis">Hosted Wikis</a></li><ul><li id="n-Starfield-Wiki"><a href="https://web.archive.org/web/20250804162323/https://starfieldwiki.net/" rel="nofollow">Starfield Wiki</a></li><li id="n-Oblivion-CS-Wiki"><a href="https://web.archive.org/web/20250804162323/https://cs.uesp.net/" rel="nofollow">Oblivion CS Wiki</a></li><li id="n-Skyrim-CK-Wiki"><a href="https://web.archive.org/web/20250804162323/https://ck.uesp.net/wiki/Main_Page" rel="nofollow">Skyrim CK Wiki</a></li><li id="n-Fallout-3-GECK-Wiki"><a href="https://web.archive.org/web/20250804162323/https://geck.uesp.net/" rel="nofollow">Fallout 3 GECK Wiki</a></li><li id="n-Fallout-4-CK-Wiki"><a href="https://web.archive.org/web/20250804162323/https://falloutck.uesp.net/" rel="nofollow">Fallout 4 CK Wiki</a></li></ul><li id="n-Affiliates"><a href="/web/20250804162323/https://en.uesp.net/wiki/UESPWiki:Affiliates">Affiliates</a></li><li id="n-Contact-Us"><a href="/web/20250804162323/https://en.uesp.net/wiki/UESPWiki:Contact">Contact Us</a></li><li id="n-Links"><a href="/web/20250804162323/https://en.uesp.net/wiki/General:Links">Links</a></li></ul></div></div><div role="navigation" class="portlet" id="p-tb" aria-labelledby="p-tb-label"><h3 id="p-tb-label" lang="en" dir="ltr">Tools</h3><div class="pBody"><ul lang="en" dir="ltr"><li id="t-whatlinkshere"><a href="/web/20250804162323/https://en.uesp.net/wiki/Special:WhatLinksHere/Oblivion_Mod:Mod_File_Format" title="A list of all wiki pages that link here [j]" accesskey="j">What Links Here</a></li><li id="t-recentchangeslinked"><a href="/web/20250804162323/https://en.uesp.net/wiki/Special:RecentChangesLinked/Oblivion_Mod:Mod_File_Format" rel="nofollow" title="Recent changes in pages linked from this page [k]" accesskey="k">Related changes</a></li><li id="t-specialpages"><a href="/web/20250804162323/https://en.uesp.net/wiki/Special:SpecialPages" title="A list of all special pages [q]" accesskey="q">Special Pages</a></li><li id="t-print"><a href="/web/20250804162323/https://en.uesp.net/w/index.php?title=Oblivion_Mod:Mod_File_Format&amp;printable=yes" rel="alternate" title="Printable version of this page [p]" accesskey="p">Printable Version</a></li><li id="t-permalink"><a href="/web/20250804162323/https://en.uesp.net/w/index.php?title=Oblivion_Mod:Mod_File_Format&amp;oldid=2336716" title="Permanent link to this revision of the page">Permanent Link</a></li><li id="t-info"><a href="/web/20250804162323/https://en.uesp.net/w/index.php?title=Oblivion_Mod:Mod_File_Format&amp;action=info" title="More information about this page">Page information</a></li><li id="t-cite"><a href="/web/20250804162323/https://en.uesp.net/w/index.php?title=Special:CiteThisPage&amp;page=Oblivion_Mod%3AMod_File_Format&amp;id=2336716" title="Information on how to cite this page">Cite this page</a></li></ul></div></div><div class="portlet"><div id="uesp_D_2"></div></div></div><!-- end of the left (by default at least) column --><div class="visualClear"></div><div id="footer" role="contentinfo" lang="en" dir="ltr"><div id="f-copyrightico" class="footer-icons"><a href="//web.archive.org/web/20250804162323/https://en.uesp.net/wiki/UESPWiki:Copyright_and_Ownership"><img src="//web.archive.org/web/20250804162323im_/https://en.uesp.net/w/images/4/4d/Somerights.png" alt="[Content is available under Attribution-ShareAlike]" width="88" height="31"/></a></div><div id="f-poweredbyico" class="footer-icons"><a href="//web.archive.org/web/20250804162323/https://www.mediawiki.org/"><img src="/web/20250804162323im_/https://en.uesp.net/w/resources/assets/poweredby_mediawiki_88x31.png" alt="Powered by MediaWiki" srcset="/web/20250804162323im_/https://en.uesp.net/w/resources/assets/poweredby_mediawiki_132x47.png 1.5x, /web/20250804162323im_/https://en.uesp.net/w/resources/assets/poweredby_mediawiki_176x62.png 2x" width="88" height="31"/></a><a href="//web.archive.org/web/20250804162323/https://twelveworlds.net/"><img src="//web.archive.org/web/20250804162323im_/https://images.uesp.net/e/ed/TwelveWorldsSmallLogo.png" alt="[Proudly Hosted by Twelve Worlds]" width="88" height="31"/></a></div><ul id="f-list"><li id="lastmod"> This page was last edited on 29 January 2021, at 07:03.</li><li id="copyright"><p>All content is available under the terms of the <a href="/web/20250804162323/https://en.uesp.net/wiki/UESPWiki:Copyright_and_Ownership" title="UESPWiki:Copyright and Ownership">Attribution-ShareAlike 2.5 License</a>.</p></li><li id="privacy"><a href="/web/20250804162323/https://en.uesp.net/wiki/UESPWiki:Privacy_Policy" title="UESPWiki:Privacy Policy">Privacy Policy</a></li><li id="about"><a href="/web/20250804162323/https://en.uesp.net/wiki/UESPWiki:About" title="UESPWiki:About">About UESPWiki</a></li><li id="disclaimer"><a href="/web/20250804162323/https://en.uesp.net/wiki/UESPWiki:General_Disclaimer" title="UESPWiki:General Disclaimer">Disclaimers</a></li><li id="mobileview"><a href="https://web.archive.org/web/20250804162323/https://en.uesp.net/w/index.php?title=Oblivion_Mod:Mod_File_Format&amp;mobileaction=toggle_view_mobile" class="noprint stopMobileRedirectToggle">Mobile view</a></li></ul></div></div><script>var uesptopad = document.getElementById('topad'); if (uesptopad) uesptopad.style = 'height:90px;'; </script><script src="https://web.archive.org/web/20250804162323js_/https://lngtd.com/uesp.js?303"></script><script src="https://web.archive.org/web/20250804162323js_/https://player.twitch.tv/js/embed/v1.js?303"></script>
+<script>(window.RLQ=window.RLQ||[]).push(function(){mw.config.set({"wgPageParseReport":{"limitreport":{"cputime":"0.411","walltime":"0.425","ppvisitednodes":{"value":254,"limit":1000000},"ppgeneratednodes":{"value":0,"limit":1000000},"postexpandincludesize":{"value":487,"limit":8388608},"templateargumentsize":{"value":127,"limit":8388608},"expansiondepth":{"value":9,"limit":40},"expensivefunctioncount":{"value":0,"limit":1000},"unstrip-depth":{"value":1,"limit":20},"unstrip-size":{"value":38,"limit":5000000},"timingprofile":["100.00%   72.719      1 -total","100.00%   72.719      1 Template:Trail"," 34.48%   25.075      1 Template:Trail/Section"]},"cachereport":{"origin":"content4.uesp.net","timestamp":"20250608212703","ttl":86400,"transientcontent":false}}});});</script><script>(window.RLQ=window.RLQ||[]).push(function(){mw.config.set({"wgBackendResponseTime":650,"wgHostname":"content4.uesp.net"});});</script><script defer src="https://web.archive.org/web/20250804162323js_/https://static.cloudflareinsights.com/beacon.min.js/vcd15cbe7772f49c399c6a5babf22c1241717689176015" integrity="" data-cf-beacon="{&quot;version&quot;:&quot;2024.11.0&quot;,&quot;token&quot;:&quot;0027aa05e25d40179c84f3c9c371efdc&quot;,&quot;server_timing&quot;:{&quot;name&quot;:{&quot;cfCacheStatus&quot;:true,&quot;cfEdge&quot;:true,&quot;cfExtPri&quot;:true,&quot;cfL4&quot;:true,&quot;cfOrigin&quot;:true,&quot;cfSpeedBrain&quot;:true},&quot;location_startswith&quot;:null}}" crossorigin="anonymous"></script>
+</body><!-- Cached 20250608212703 -->
+</html><!--
+     FILE ARCHIVED ON 16:23:23 Aug 04, 2025 AND RETRIEVED FROM THE
+     INTERNET ARCHIVE ON 15:36:38 Nov 20, 2026.
+     JAVASCRIPT APPENDED BY WAYBACK MACHINE, COPYRIGHT INTERNET ARCHIVE.
+
+     ALL OTHER CONTENT MAY ALSO BE PROTECTED BY COPYRIGHT (17 U.S.C.
+     SECTION 108(a)(3)).
+-->
+<!--
+playback timings (ms):
+  captures_list: 0.557
+  exclusion.robots: 0.056
+  exclusion.robots.policy: 0.043
+  esindex: 0.008
+  cdx.remote: 23.538
+  LoadShardBlock: 286.451 (3)
+  PetaboxLoader3.resolve: 235.412 (3)
+  PetaboxLoader3.datanode: 131.074 (4)
+  load_resource: 317.364
+-->

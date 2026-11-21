@@ -1,0 +1,44 @@
+<!doctype html>
+<!-- tools/hosting/iframe-test.html — deployed parent-frame test page for the
+     BANNON_FRONTEND bridge (adapted from tools/harness/frontend_iframe.html).
+     Deployed as /bannon/iframe-test.html by tools/hosting/deploy.sh.
+     Same-origin as the engine (./BANNON_v150.html), so the harness can read
+     the iframe's MATCH_SETUP / gameState directly. Posts picks +
+     BANNON_START_MATCH exactly as GameClient does, and records every
+     BANNON_HUD message. This is the live reference for the parent<->engine
+     message contract until the React app has a build/serve entry. It is a
+     test page, not linked from the landing page. -->
+<html lang="en">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bannon bridge test</title></head>
+<body style="margin:0;background:#000">
+<iframe id="g" src="./BANNON_v150.html" width="390" height="844" style="border:0;display:block;margin:0 auto"></iframe>
+<script>
+window.__FRONTEND_TEST = { hud: [], started: false, errors: [], picksPosted: false };
+window.addEventListener('message', function (e) {
+  if (e.data && e.data.type === 'BANNON_HUD') window.__FRONTEND_TEST.hud.push(e.data.state);
+});
+async function run() {
+  var f = document.getElementById('g');
+  var t0 = Date.now();
+  while (Date.now() - t0 < 180000) {
+    try { if (f.contentWindow.BANNON_FRONTEND) break; } catch (e) {}
+    await new Promise(function (r) { setTimeout(r, 1000); });
+  }
+  var W = f.contentWindow;
+  if (!W.BANNON_FRONTEND) {
+    window.__FRONTEND_TEST.errors.push('no BANNON_FRONTEND in iframe after 180s');
+    return;
+  }
+  // Picks first, then start — the same order GameClient posts them.
+  W.postMessage({ type: 'BANNON_SET_MODEL', key: 'PANTERA', pick: 'DEFAULT' }, '*');
+  W.postMessage({ type: 'BANNON_SET_MOVESET', key: 'PANTERA', src: 'tekken7' }, '*');
+  window.__FRONTEND_TEST.picksPosted = true;
+  W.postMessage({ type: 'BANNON_START_MATCH', p1: 'PANTERA', p2: 'BANNON', p1Control: 'YOU', p2Control: 'CPU' }, '*');
+  window.__FRONTEND_TEST.started = true;
+}
+window.addEventListener('load', run);
+</script>
+</body>
+</html>

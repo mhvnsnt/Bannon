@@ -1,0 +1,41 @@
+shipped K2.K: {"waveC":12,"waveDamp":0.992,"waveGain":0.9,"dipGain":0.35,"spikeThresh":0.8,"injectCooldown":0.12,"maxWave":0.22,"rebBase":0.78,"hammerMult":1.25,"bowRebLoss":0.25,"verletDamp":0.97}
+wave: peakAmp 0.137 m at t=0.13s; far-half @0.1s 0.0029, @0.3s 0.130; near-half @1.2s 0.094; energy @0.5s 11.16, @2.0s 5.56 (ratio 0.50); min vertical dip -0.053 m
+PASS  wave: packet has real amplitude (0.03–0.22 m) — peak 0.137 m
+PASS  wave: far half still quiet at 0.1 s (it travels, not teleports) — far-half max 0.0029 m
+PASS  wave: far half reached by 0.3 s — far-half max 0.130 m
+PASS  wave: reflected wave returns to the near half by 1.2 s — near-half max 0.094 m
+PASS  wave: energy decays over time (< 0.7x in 1.5 s) — ratio 0.50
+PASS  wave: vertical dip goes DOWN on impact — min dip -0.053 m
+smoothness: gentle bow — CR 0.80 deg vs chords 2.57 deg; sharp packet — CR 4.47 deg vs chords 10.45 deg; node error 2.0e-15
+PASS  smoothness: CR max kink < 2 deg on a normal bow — 0.80 deg
+PASS  smoothness: CR is 2x+ smoother than chords on a bow — 0.80 vs 2.57
+PASS  smoothness: CR is 2x+ smoother than chords on a sharp packet — 4.47 vs 10.45
+PASS  smoothness: CR curve passes through the nodes — err 2.0e-15
+PASS  kill-switch: upgrade 9->17 nodes, segBase/segCount/segRest right
+PASS  kill-switch: restore 17->9 returns the exact original layout
+rebound: base 0.78, hammer x1.25 -> max return 0.975; fully-bowed return 0.585
+PASS  rebound: max return (base x hammer) <= 1.0 — 0.975
+PASS  rebound: base keeps most of the incoming speed (> 0.7) — 0.78
+PASS  rebound: fully-bowed rope still returns a real rebound (> 0.5) — 0.585
+shipped RP.K: {"nodeR":0.055,"density":125,"friction":0.55,"restitution":0.5,"linDamp":0.25,"angDamp":0.4,"tensionY":1200,"tensionXZ":70,"link":900,"kick":0.15}
+PASS  chains build: 12 ropes x 17 nodes — 12 ropes
+PASS  bodies: 204 (180 dynamic + 24 fixed anchors) — 204 bodies
+PASS  17-node settle sag < 0.08 m — sag 0.056 m
+PASS  17-node settle: no node exceeds MAX_BODY_VEL — peak 1.40 m/s
+PASS  17-node: thrown body bows the ropes > 0.05 m — peak bow 0.173 m
+PASS  17-node: thrown body rebounds off the ropes (vx turns negative) — final vx 0.00 m/s
+PASS  17-node impact: no node exceeds MAX_BODY_VEL — peak 1.94 m/s
+PASS  17-node: ropes spring back after impact (< 0.03 m out) — residual 0.015 m
+PASS  17-node: lean pokes bow the rope > 0.03 m — peak lean bow 0.249 m
+PASS  17-node: ropes spring back after the lean stops (< 0.03 m out) — residual 0.010 m
+PASS  17-node hostile frame dt=0.05: ropes stay settled (maxAdjY < 0.08 m) — maxAdjY 0.050 m
+PASS  17-node hostile frame dt=0.05: sag stays small — sag 0.049 m
+PASS  17-node hostile frame dt=0.09: ropes stay settled (maxAdjY < 0.08 m) — maxAdjY 0.050 m
+PASS  17-node hostile frame dt=0.09: sag stays small — sag 0.050 m
+60 s match: worst maxAdjY 0.058 m; worst escape 0.112 m; worst node speed 1.59 m/s; end sag 0.050 m; end residual bow 0.010 m
+PASS  60 s match: no tangle (worst maxAdjY < 0.08 m) — worst 0.058 m
+PASS  60 s match: no node escapes 2 m from rest — worst 0.112 m
+PASS  60 s match: no node exceeds 8 m/s (the #159 net line) — worst 1.59 m/s
+PASS  60 s match: ropes settle after the match (sag < 0.08 m) — sag 0.050 m
+
+ROPE_2K_TRUTH: ALL PASS

@@ -5,20 +5,23 @@
 // bannon_crowd.h (crowdPerformanceMods). Design DNA from Neckbreaker's Crowd Momentum — "the
 // unique system influences your performance" (see docs/northstars/NECKBREAKER_DEEP_DIVE.md).
 //
-// WHAT IS WIRED, HONESTLY:
-//   - Stamina regen: FULLY WIRED. The coupling writes the owning fighter's
+// WHAT IS WIRED, HONESTLY (updated W5, 2026-11-19):
+//   - Stamina regen: FULLY WIRED, AND CALLED. The coupling writes the owning fighter's
 //     StaminaRegenMultiplier every tick (0.80x in a dead room, 1.40x with the arena standing),
-//     and ABannonFighter::RegenStamina applies it.
-//   - Kickouts: WIRED AT THE LAW. UBannonLaws::PinKickoutWithCrowd takes the crowd's
+//     ABannonFighter::RegenStamina applies it, and ABannonFighter::Tick CALLS RegenStamina
+//     every tick (W5 — before that, nothing in C++ called it and the path was dead).
+//   - Kickouts: WIRED AT THE LAW, AND CALLED. UBannonLaws::PinKickoutWithCrowd takes the crowd's
 //     Excitement/Investment and adds the kickout bonus to the pin reserve — a wrestler who
-//     stays down in a dead room kicks out when the arena is standing. Pin callers should use
-//     it instead of PinKickout. KickoutBonus here exposes the same number for HUD/AI.
-//   - Damage: EXPOSED, CONSUMER NAMED. OutgoingDamageMult (0.95x..1.10x) is computed and
-//     exposed; the strike-resolution caller is the consumer (it reads the attacker's coupling
-//     component and scales the strike's raw force). That one-line read is a named follow-up
-//     for the combat lane — this component does not reach into strike resolution itself.
+//     stays down in a dead room kicks out when the arena is standing. UBannonCombatResolver::
+//     ResolvePin routes pin resolution through it (W5). KickoutBonus here exposes the same
+//     number for HUD/AI.
+//   - Damage: WIRED, CONSUMER LIVE. OutgoingDamageMult (0.95x..1.10x) is read by
+//     UBannonCombatResolver::ScaleDamageByCrowd on every resolved hit (W5) — the
+//     strike-resolution read this comment used to name as a follow-up.
 //   - CrowdFavor (0..1) is the KoC2-style "please the crowd" value: the same number a
-//     career/booker layer spends on advancement. One crowd, two directions.
+//     career/booker layer spends on advancement. Readers: UBannonCombatResolver::
+//     GetCrowdFavor, and the KoC2 crowd spec (docs/koc2/KOC2-CROWD-WIRING-SPEC.md §3.1,
+//     W5). One crowd, two directions.
 #pragma once
 
 #include "CoreMinimal.h"

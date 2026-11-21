@@ -1,0 +1,9 @@
+W5: build climbTurnbuckle in the ALS movement component
+
+The named follow-up: climbing belongs to the movement system.
+UBannonALSMovementComponent::ClimbTurnbuckle (corner 0..3, must start near the
+post) climbs to the perch (post top + rope height), faces the ring centre, and
+waits in the new TopRope locomotion state for the dive system; DismountTopRope
+gets back down. ABannonFighter::ClimbTurnbuckle forwards to it.
+
+Verification: structural only (no UE toolchain in sandbox). Zero deletions.

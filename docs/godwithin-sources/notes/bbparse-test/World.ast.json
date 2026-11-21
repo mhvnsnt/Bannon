@@ -1,0 +1,320 @@
+{
+ "file": "World.bb",
+ "functions": [
+  {
+   "name": "LoadArena",
+   "args": "",
+   "line": 8,
+   "calls": [
+    "GetArenaSettings",
+    "LoadAnimMesh",
+    "DecorateArena",
+    "DecorateRing",
+    "PrepareScenery",
+    "tVideo",
+    "LoadTexture",
+    "fedRoster",
+    "fedSize",
+    "charHeight",
+    "FindChild",
+    "tGirder",
+    "And",
+    "Or",
+    "tCrowd",
+    "EntityY",
+    "LoadBlocks"
+   ],
+   "doc": ""
+  },
+  {
+   "name": "GetArenaSettings",
+   "args": "option",
+   "line": 123,
+   "calls": [
+    "arenaWall",
+    "arenaCeiling",
+    "arenaGround"
+   ],
+   "doc": ""
+  },
+  {
+   "name": "GenerateArena",
+   "args": "promotion,event,ring",
+   "line": 239,
+   "calls": [
+    "CupStage",
+    "cupFoc",
+    "ApronColour",
+    "gamVenue",
+    "gamAtmos",
+    "gamRopes",
+    "gamPads",
+    "gamCanvas",
+    "gamApron",
+    "gamMatting"
+   ],
+   "doc": ""
+  },
+  {
+   "name": "GenerateAttendance",
+   "args": "",
+   "line": 387,
+   "calls": [
+    "charPopularity",
+    "pChar",
+    "TitleHolder",
+    "fedPopularity",
+    "gamSchedule",
+    "gamAgreement"
+   ],
+   "doc": ""
+  },
+  {
+   "name": "TranslateAttendance",
+   "args": "attendance",
+   "line": 419,
+   "calls": [],
+   "doc": ""
+  },
+  {
+   "name": "ApronColour",
+   "args": "apron",
+   "line": 426,
+   "calls": [],
+   "doc": "1=black, 2=blue, 3=white"
+  },
+  {
+   "name": "DecorateArena",
+   "args": "",
+   "line": 434,
+   "calls": [
+    "tWall",
+    "LoadTexture",
+    "arenaWall",
+    "FindChild",
+    "tCeiling",
+    "arenaCeiling",
+    "tGround",
+    "arenaGround",
+    "And",
+    "tPoster"
+   ],
+   "doc": ""
+  },
+  {
+   "name": "DecorateRing",
+   "args": "",
+   "line": 494,
+   "calls": [
+    "LoadTexture",
+    "FindChild",
+    "ApronColour",
+    "padExposed"
+   ],
+   "doc": ""
+  },
+  {
+   "name": "PrepareScenery",
+   "args": "",
+   "line": 571,
+   "calls": [
+    "gamAgreement",
+    "FindChild",
+    "tPlant",
+    "videoScreen",
+    "videoOldScreen"
+   ],
+   "doc": ""
+  },
+  {
+   "name": "LoadBlocks",
+   "args": "",
+   "line": 616,
+   "calls": [
+    "blockType",
+    "blockClimb"
+   ],
+   "doc": ""
+  },
+  {
+   "name": "LoadAtmos",
+   "args": "",
+   "line": 1003,
+   "calls": [
+    "CreateCamera",
+    "GraphicsWidth",
+    "GraphicsHeight",
+    "GetCamera",
+    "CreatePivot",
+    "CreateListener",
+    "LoadLighting",
+    "sCrowd",
+    "EmitSound",
+    "LoadSound"
+   ],
+   "doc": ""
+  },
+  {
+   "name": "LoadLighting",
+   "args": "",
+   "line": 1077,
+   "calls": [
+    "CreatePivot",
+    "light",
+    "CreateLight"
+   ],
+   "doc": ""
+  },
+  {
+   "name": "ManageAtmos",
+   "args": "",
+   "line": 1099,
+   "calls": [
+    "gamAgreement",
+    "light"
+   ],
+   "doc": ""
+  },
+  {
+   "name": "Camera",
+   "args": "",
+   "line": 1207,
+   "calls": [
+    "IdentifyCentres",
+    "KeyDown",
+    "camShortCut",
+    "MouseXSpeed",
+    "MouseYSpeed",
+    "And",
+    "pTeam",
+    "SatisfiedAngle",
+    "MouseDown",
+    "ReachedCord",
+    "EntityX",
+    "EntityY",
+    "EntityZ",
+    "pAnim",
+    "NearestSideTo",
+    "EntityYaw",
+    "Or",
+    "pOutTim",
+    "InsideTunnel",
+    "CamViable",
+    "pPlatform",
+    "pCurtain",
+    "GetSmoothSpeeds",
+    "blockType",
+    "InsideRing",
+    "FindChild",
+    "p",
+    "EntityPitch",
+    "EntityRoll",
+    "pFoc",
+    "light",
+    "weap"
+   ],
+   "doc": ""
+  },
+  {
+   "name": "GetCamera",
+   "args": "option",
+   "line": 1708,
+   "calls": [],
+   "doc": ""
+  },
+  {
+   "name": "CamConflict",
+   "args": "command",
+   "line": 1755,
+   "calls": [],
+   "doc": ""
+  },
+  {
+   "name": "CamViable",
+   "args": "cyc",
+   "line": 1763,
+   "calls": [
+    "pOutTim",
+    "pHidden",
+    "LegalMan",
+    "Or",
+    "pRole",
+    "pChaosTim",
+    "pEliminated",
+    "pControl",
+    "pFoc",
+    "InProximity"
+   ],
+   "doc": ""
+  },
+  {
+   "name": "EyeLevel",
+   "args": "",
+   "line": 1781,
+   "calls": [
+    "charHeight",
+    "pChar",
+    "pAnim",
+    "ProjectedAnim",
+    "EntityY",
+    "FindChild",
+    "p"
+   ],
+   "doc": ""
+  },
+  {
+   "name": "WatchAngle",
+   "args": "",
+   "line": 1796,
+   "calls": [
+    "CamViable",
+    "pLimb",
+    "EntityYaw",
+    "EntityX",
+    "EntityZ"
+   ],
+   "doc": ""
+  },
+  {
+   "name": "NearestSideTo",
+   "args": "cyc,x#,z#",
+   "line": 1848,
+   "calls": [
+    "ProjectDummy",
+    "EntityX",
+    "EntityZ"
+   ],
+   "doc": "1=left, 2=right"
+  },
+  {
+   "name": "FindGround",
+   "args": "",
+   "line": 1861,
+   "calls": [
+    "InsideRing"
+   ],
+   "doc": ""
+  },
+  {
+   "name": "FindCeiling",
+   "args": "",
+   "line": 1868,
+   "calls": [
+    "InsideTunnel"
+   ],
+   "doc": ""
+  },
+  {
+   "name": "InsideTunnel",
+   "args": "x#,z#",
+   "line": 1880,
+   "calls": [],
+   "doc": ""
+  }
+ ],
+ "types": [],
+ "globals": [],
+ "consts": [],
+ "dims": [],
+ "lineCount": 1887
+}

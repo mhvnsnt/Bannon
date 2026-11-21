@@ -3,6 +3,18 @@
 Date: 2026-11-19. Lane C (owner-assigned; Grok Bot declined the pull-in — see
 `HANDOFF_OWNER_REQUESTED_SOURCE_INTEGRATION.md`). Branch: `muse/owner-northstars`.
 
+**W5 update (2026-11-19, verify-and-complete lane W5): the five systems below are
+now WIRED into combat, not just built.** The audit found them complete with zero
+callers; W5 built the caller — `UBannonCombatResolver` (BannonCore, on the match
+manager), the resolution hub every typed entry fans out through (damage via
+ApplyImpact, Shot Caller reports, Flow links, crowd feeds, stamina costs,
+two-meter feeds). Attachments are in C++ now (match manager, fighter, arena).
+See the per-row Status updates + the W5 section at the end of this file.
+**W5 PR B (same day, stacked branch `muse/w5-northstars-p5-p9`): P5–P7/P9 are
+built + wired into the same resolver** — light tubes, rope tangle, Create-A-Ring,
+crowd-thrown weapons, announce tables, dive tiers, Create-A-Weapon, and the
+overexertion extension. See the "W5 P5–P7/P9" section.
+
 **The short version:** neither game's files were obtained — both are unreleased
 (Neckbreaker is TBA on Steam; Ultra Violence is on indefinite hold). So this lane built
 their *design DNA* into Bannon from the deep-dive research, as Bannon's own systems in
@@ -23,11 +35,11 @@ next to the work (where it lives in the repo now). Read them side by side.
 
 | # | North-star system | Reference | Bannon home | Status |
 |---|---|---|---|---|
-| P1 | Shot Caller — live spot-calling | `ULTRAVIOLENCE_DEEP_DIVE.md` §7 | `native/include/bannon_shotcaller.h` · `unreal/Source/BannonCore/{Public,Private}/BannonShotCaller.{h,cpp}` · `native/tests/test_shotcaller.cpp` · `unreal/Source/BannonRules/Private/Rules/Rules_bannon_shotcaller.cpp` | BUILT. Call a spot (≤6 steps, 20s window); execute in order for heat + multiplier (3-step spot: heat 57, mult 1.75x); off-script forfeits the bonus and raises chaos; AI booker picks spots by crowd heat/stamina; match record logged. Crowd feed: completion fires a new `SpotCompleted` crowd event (pop 8). GAS hooks: delegates + tag names (`Bannon.ShotCaller.*`); a real UGameplayAbility needs the GameplayAbilities module dep — named follow-up, not done here (cannot compile-verify in the sandbox). |
-| P2 | Combo/rhythm scoring incl. taunts (BANNON_FLOW) | `ULTRAVIOLENCE_DEEP_DIVE.md` §4 | `native/include/bannon_flow.h` · `unreal/Source/BannonCore/{Public,Private}/BannonFlowScorer.{h,cpp}` · `native/tests/test_flow.cpp` · `Rules_bannon_flow.cpp` | BUILT. Timing-window chaining (1.1s, taunts 1.6s); 5-chain scores 65 vs 50 unchained (+30%); mistimed input or silence breaks the chain; taunts link and pay crowd heat; score weighted by the hit's kinetic multiplier. |
-| P3 | Turnbuckle API + corner trap | `NECKBREAKER_DEEP_DIVE.md` §3 | `native/include/bannon_turnbuckle.h` · `unreal/Source/BannonCore/{Public,Private}/BannonTurnbuckleDeformationPhysics.{h,cpp}` (was an empty stub) · `.../BannonCornerTrappedStateMachine.{h,cpp}` (was an empty stub) · `native/tests/test_turnbuckle.cpp` · `Rules_bannon_turnbuckle.cpp` | BUILT. Verified first: the doc-named `exposeTurnbuckle`/`trapInCorner`/`climbTurnbuckle` never existed in code. Real API now: `ExposePad` / `IsPadExposed` / `SmashInto` (padded 4.95 vs exposed 19.8 damage at 3 m/s / 100 kg — 4x), deformation accumulates until the pad knocks loose, bleed-risk hook; `TrapInCorner` / `AttemptEscape` (stamina-gated struggle) / `SmashTrappedVictim`. `climbTurnbuckle` is NOT built — climbing belongs to the movement system; named follow-up. |
-| P4 | Impact-driven ragdoll blend | `NECKBREAKER_DEEP_DIVE.md` §1–2 | `native/include/bannon_ragdoll.h` (`motorBlendAfterImpact` / `ragdollWeightAfterImpact`) · `native/include/bannon_rig.h` (`applyHit` uses it) · `unreal/Source/BannonCore/{Public,Private}/BannonRagdollComponent.{h,cpp}` (`ImpactBlendFromKinetic` / `ApplyJointHitFromKinetic`) · `native/tests/test_ragdoll_blend.cpp` | BUILT. Blend curve recorded in the test: damage 0 → motor 1.00, 2 → 0.74, 6 → 0.35 (the old flat constant, preserved as the reference point), 12 → 0.16, 30 → 0.05. Light taps barely loosen a limb; finisher-level impacts go near-limp. Old `ApplyJointHit` (0.35 default) kept for Blueprint compat. |
-| P8 | Crowd Momentum → performance | `NECKBREAKER_DEEP_DIVE.md` §4 | `native/include/bannon_crowd.h` · `unreal/Source/BannonCore/{Public,Private}/BannonCrowdCoupling.{h,cpp}` · `unreal/Source/BannonCore/{Public,Private}/BannonFighter.{h,cpp}` (`StaminaRegenMultiplier`) · `unreal/Source/BannonCore/{Public,Private}/BannonLaws.{h,cpp}` (`PinKickoutWithCrowd`) · `native/tests/test_crowd_coupling.cpp` · `Rules_bannon_crowd.cpp` | BUILT. Verified first: crowd state fed NOTHING into wrestler stats — the loop was open. Now closed: dead room = regen 0.80x / damage 0.95x / kickout +0.00; hot room = regen 1.40x / damage 1.10x / kickout +0.15. Stamina regen fully wired; kickouts wired at the law (`PinKickoutWithCrowd` — pin callers should use it instead of `PinKickout`); outgoing damage mult exposed, strike-resolution consumer named (one-line read, combat-lane follow-up). |
+| P1 | Shot Caller — live spot-calling | `ULTRAVIOLENCE_DEEP_DIVE.md` §7 | `native/include/bannon_shotcaller.h` · `unreal/Source/BannonCore/{Public,Private}/BannonShotCaller.{h,cpp}` · `native/tests/test_shotcaller.cpp` · `unreal/Source/BannonRules/Private/Rules/Rules_bannon_shotcaller.cpp` | BUILT + **WIRED (W5)**. Call a spot (≤6 steps, 20s window); execute in order for heat + multiplier (3-step spot: heat 57, mult 1.75x); off-script forfeits the bonus and raises chaos; AI booker picks spots by crowd heat/stamina; match record logged. Crowd feed: completion fires a new `SpotCompleted` crowd event (pop 8). Wiring: `UBannonCombatResolver` reports every resolved move (strike/grapple/weapon/dive/taunt/pin/whip/corner/turnbuckle/rope-run) with real zones from the arena; the component is attached to the match manager in C++. Move ids: AKI rows feed their AnimId; 2K rows pass -1 (kind/zone match) until the move-data lanes land row ids. GAS: real ability now — see below. |
+| P2 | Combo/rhythm scoring incl. taunts (BANNON_FLOW) | `ULTRAVIOLENCE_DEEP_DIVE.md` §4 | `native/include/bannon_flow.h` · `unreal/Source/BannonCore/{Public,Private}/BannonFlowScorer.{h,cpp}` · `native/tests/test_flow.cpp` · `Rules_bannon_flow.cpp` | BUILT + **WIRED (W5)**. Timing-window chaining (1.1s, taunts 1.6s); 5-chain scores 65 vs 50 unchained (+30%); mistimed input or silence breaks the chain; taunts link and pay crowd heat; score weighted by the hit's kinetic multiplier. Wiring: one scorer per fighter (created in `ABannonFighter`'s constructor); the resolver reports every resolved input with the hit's kinetic weight, and `ExecuteReversal` / `GrappleGrab` report reversals / grabs directly. |
+| P3 | Turnbuckle API + corner trap | `NECKBREAKER_DEEP_DIVE.md` §3 | `native/include/bannon_turnbuckle.h` · `unreal/Source/BannonCore/{Public,Private}/BannonTurnbuckleDeformationPhysics.{h,cpp}` (was an empty stub) · `.../BannonCornerTrappedStateMachine.{h,cpp}` (was an empty stub) · `native/tests/test_turnbuckle.cpp` · `Rules_bannon_turnbuckle.cpp` | BUILT + **WIRED (W5)**. Verified first: the doc-named `exposeTurnbuckle`/`trapInCorner`/`climbTurnbuckle` never existed in code. Real API now: `ExposePad` / `IsPadExposed` / `SmashInto` (padded 4.95 vs exposed 19.8 damage at 3 m/s / 100 kg — 4x), deformation accumulates until the pad knocks loose, bleed-risk hook; `TrapInCorner` / `AttemptEscape` (stamina-gated struggle) / `SmashTrappedVictim`. Wiring: the turnbuckle component is attached to the arena and the state machine per fighter in C++; the resolver's `ResolveWhipIntoCorner` traps and `ResolveTurnbuckleSmash` smashes AND applies the returned damage via `ApplyImpact`; fighter Tick runs `AttemptEscape` off the mash input. `climbTurnbuckle` is BUILT (W5) — see below. |
+| P4 | Impact-driven ragdoll blend | `NECKBREAKER_DEEP_DIVE.md` §1–2 | `native/include/bannon_ragdoll.h` (`motorBlendAfterImpact` / `ragdollWeightAfterImpact`) · `native/include/bannon_rig.h` (`applyHit` uses it) · `unreal/Source/BannonCore/{Public,Private}/BannonRagdollComponent.{h,cpp}` (`ImpactBlendFromKinetic` / `ApplyJointHitFromKinetic`) · `native/tests/test_ragdoll_blend.cpp` | BUILT + **WIRED (W5)**. Blend curve recorded in the test: damage 0 → motor 1.00, 2 → 0.74, 6 → 0.35 (the old flat constant, preserved as the reference point), 12 → 0.16, 30 → 0.05. Light taps barely loosen a limb; finisher-level impacts go near-limp. Old `ApplyJointHit` (0.35 default) kept for Blueprint compat. Wiring: the kinetic blend lives in `ABannonFighter::ApplyImpact` (the damage choke point — every path incl. Blueprint gets it); the two flat call sites switched to the kinetic variants with curve-pinned damage values (grab 30 → 0.95, dodge 1.6 → 0.20; pinned by `test_w5_wiring`). No `ApplyJointHit` call sites exist in C++ to switch. |
+| P8 | Crowd Momentum → performance | `NECKBREAKER_DEEP_DIVE.md` §4 | `native/include/bannon_crowd.h` · `unreal/Source/BannonCore/{Public,Private}/BannonCrowdCoupling.{h,cpp}` · `unreal/Source/BannonCore/{Public,Private}/BannonFighter.{h,cpp}` (`StaminaRegenMultiplier`) · `unreal/Source/BannonCore/{Public,Private}/BannonLaws.{h,cpp}` (`PinKickoutWithCrowd`) · `native/tests/test_crowd_coupling.cpp` · `Rules_bannon_crowd.cpp` | BUILT + **WIRED END-TO-END (W5)**. Verified first: crowd state fed NOTHING into wrestler stats — the loop was open. Now closed: dead room = regen 0.80x / damage 0.95x / kickout +0.00; hot room = regen 1.40x / damage 1.10x / kickout +0.15. Stamina regen fully wired AND called (fighter Tick calls `RegenStamina`); a `UBannonCrowd` is created in C++ on the match manager; the resolver reads `GetOutgoingDamageMult` on every hit and routes pins through `PinKickoutWithCrowd`; the resolver's Tick feeds the crowd per-frame (`FeedAction` — nothing in C++ called it before); `crowdFavor` has live readers (resolver `GetCrowdFavor` + KoC2 spec §3.1). |
 
 Supporting edits: `native/include/bannon_universe.h` (new `CE_SPOT_COMPLETED` crowd event,
 pop 8) · `unreal/Source/BannonCore/{Public,Private}/BannonCrowd.{h,cpp}` (matching enum
@@ -36,16 +48,100 @@ value + mapping) · `unreal/Source/BannonRules/{Public/BannonRules.h,Private/Ban
 
 ## Verification state (honest labels)
 
-- **Native laws: CTEST-VERIFIED.** 16/16 tests pass locally (11 pre-existing + 5 new),
-  run 2026-11-19 with cmake 3.28 / g++ 13.3. The P4 change did not move the existing rig
-  test (the reference hit still lands on 0.35 by construction).
+- **Native laws: CTEST-VERIFIED.** 20/20 tests pass locally (18 on main at the W5
+  base + `test_w5_wiring`, pinning the dodge/grab ragdoll-curve points, the
+  1.10 crowd-damage ceiling, and ShotCaller move-id matching + `test_w5_p5p9`,
+  pinning the light-tube shatter threshold, the Create-A-Weapon tradeoffs, rope
+  contact / ring layer, the dive height tiers, rope tangle + escape, pin
+  fatigue, and the submission struggle states), run 2026-11-19 with
+  cmake 3.28 / g++ 13.3. The P4 change did not move the existing rig test (the
+  reference hit still lands on 0.35 by construction).
 - **UE components: STRUCTURALLY_VERIFIED.** No UE toolchain exists in the sandbox, so no
   UE code was compiled here. Every component was written against the existing patterns it
   sits next to (BannonArena's native-header include, BannonCrowd's event mapping,
   BannonRagdollComponent's bridge comments, BannonLaws' forwarding style) and reviewed
   for include/UHT/delegate correctness — but the first real UE compile is still ahead,
   and it may find something. Do not call the UE side "verified" until it compiles.
+  (W5: every new cross-reference was hand-checked against the header it calls — the
+  resolver, the fighter/manager/arena attachments, the climb, and the GAS ability all
+  resolve to real signatures (93-check grep verification, all pass) and the P5–P7/P9
+  systems likewise (135-check verification, all pass) — but that is still structural,
+  not a compile.)
 - **Bannon CI is billing-blocked** (Actions minutes exhausted ~Nov 5) — local checks only.
+
+## W5 wiring (2026-11-19) — what the audit found missing, now built
+
+- **The hub:** `UBannonCombatResolver` (`unreal/Source/BannonCore/`) — the resolution
+  C++ never had. Typed entries for strike / grapple / weapon / dive / taunt /
+  reversal / rope-run / whip-into-corner / turnbuckle smash / pin, each fanning out
+  to Shot Caller + Flow + crowd + stamina + two-meter. All BlueprintCallable, so
+  the Blueprint combat that exists today calls these instead of doing ad-hoc damage.
+- **Attachments (C++ `CreateDefaultSubobject`):** match manager gets `UBannonCrowd` +
+  `UBannonShotCaller` + `UBannonCombatResolver` + `UAbilitySystemComponent`; each
+  fighter gets `UBannonFlowScorer` + `UBannonCrowdCoupling` +
+  `UBannonCornerTrappedStateMachine`; the arena gets
+  `UBannonTurnbuckleDeformationPhysics`. The components' BeginPlay auto-find scans
+  stay as the Blueprint fallback.
+- **`climbTurnbuckle` — BUILT.** `UBannonALSMovementComponent::ClimbTurnbuckle`
+  (corner 0..3, must start near the post; climbs to the perch at post top +
+  rope height, faces the ring centre, waits in `TopRope` state for the dive
+  system; `DismountTopRope` gets back down). `ABannonFighter::ClimbTurnbuckle`
+  forwards to it.
+- **Real GAS ability — BUILT.** `UBannonShotCallerAbility` (`UGameplayAbility`,
+  AbilityTag `Bannon.ShotCaller.SpotCompleted`): the match manager grants it and
+  the Shot Caller's `OnSpotCompleted` delegate activates it; it holds
+  `Bannon.ShotCaller.SpotBonus` on the ASC for 10 s and the resolver reads the tag
+  as its x1.10 damage window. `GameplayAbilities` (+ `GameplayTags`,
+  `GameplayTasks`) added to `BannonCore.Build.cs` (public dep — the ability's
+  public header includes GAS types); tags registered in
+  `unreal/Config/DefaultGameplayTags.ini`. The bonus rides as a loose tag because
+  Bannon has no attribute set yet for a GameplayEffect modifier to target — when
+  attributes land, this becomes a duration GE and the resolver's tag read stays.
+- **Move ids:** AKI rows feed their AnimId into spots today; 2K rows pass -1
+  (kind/zone match) until the move-data lanes land row ids.
+- **Blueprint caveat (from the audit, still true):** Blueprints are binary and
+  unauditable from source. If a Blueprint already called `ReportMove` /
+  `ReportInput` / `RegenStamina` or attached these components, the C++ wiring
+  here runs ALONGSIDE it — a Blueprint that also calls `RegenStamina` per tick
+  would double-regen stamina, and a Blueprint that also reports moves would
+  double-report. First UE-editor pass should check for that duplication.
+
+## W5 P5–P7/P9 (2026-11-19, stacked PR B) — the deferred systems, built + wired
+
+- **P5 light tubes:** native `lightTubeImpact` (60 N shatter threshold, cut damage
+  + bleed) + `BannonDynamicObjectShattering` built out (was a shell) with the
+  `OnObjectShattered` delegate; the resolver's `ResolveLightTubeHit` applies the
+  cut (or blunt damage when the tube holds). **Rope tangle:** native `ropeTangles`
+  + `ropeEscapeStep` + the `Tangled` state on the corner-trap machine (escape via
+  the fighter's per-tick `AttemptEscape` — no fighter change needed);
+  `ResolveRopeContact` tangles slow/gassed bodies.
+- **P6 Create-A-Ring:** native `RingSide`/`RingLayer` + `ropeContact`/
+  `ringLayerImpact`; the arena owns 4 ropes (one per side, configs applied in
+  `BeginPlay`) + the deck layer, and `MakeNativeArena` carries the same config
+  into the native arena. **Crowd-thrown weapons:** `ThrowWeapon` + `OnWeaponThrown`
+  on the handoff; the resolver's `ResolveCrowdWeaponHandoff` evaluates + throws
+  (weapon classes are Blueprint-populated — no weapon actor classes exist in C++
+  yet). **Announce tables:** `BannonDestructibleAnnounceTables` built out (was a
+  shell) over the existing `tableImpact` law at the 250 N announce threshold;
+  `ResolveTableSpot` applies the poise shock (spine damage is computed but has no
+  fighter-side pool yet — logged, not applied). **Dive tiers:** native `diveTier` +
+  `diveDamage` — the damage comes from the FALL (sqrt(2gh)), deliberately NOT
+  capped at MAX_BODY_VEL and NOT on the existing damage curve: the gap plan said
+  "on the existing damage curve", but the cap would make a balcony dive hit like
+  a top-rope splash, which defeats the tiers. `ResolveDive` floors damage on the
+  fall height; the catching slam applies it too.
+- **P7 Create-A-Weapon:** native `buildCustomWeapon` (mass/length/material/barbed
+  with real tradeoffs) + `UBannonCreateAWeaponLibrary` (BannonEngine) +
+  `FBannonMovesetState.CustomWeapons` persistence. Honest limit: the builder +
+  persistence are built, but no in-match weapon actor equips a custom weapon yet
+  (same gap as the handoff's class map — no weapon actor classes exist in C++).
+- **P9 overexertion extended:** the fighter's `UpdateSubmission` no longer
+  random-walks — the hold is a real joint driven by the native `submissionStep`
+  law (organic tap), with `submissionStruggleState` mirroring the lift model's
+  outcomes. Pin fatigue: every escaped pin adds 0.25 `PinFatigue`; the resolver
+  threads it through `pinKickoutFatigued` / `pinKickoutCrowdFatigued` (up to -35%
+  of the next pin's reserve). Rope-break escapes reuse the corner-escape shape
+  with wrap depth as the progress bar (see P5).
 
 ## The KoC2 connection (recorded per the parent's note)
 
@@ -57,14 +153,17 @@ currency. When the KoC2 crowd-psychology data lands, it should read `crowdFavor`
 `UBannonCrowdCoupling::GetCrowdFavor`) rather than inventing a second crowd score — one
 crowd, two directions.
 
-## Not built this lane — precise build plans
+## P5–P7/P9 — built this lane (W5, stacked PR B)
 
-| # | System | Reference | Build plan (home named) |
+All four deferred rows are built now; the table keeps the original build plans
+with the built status attached (see the "W5 P5–P7/P9" section above for the detail).
+
+| # | System | Reference | Build plan (home named) + status |
 |---|---|---|---|
-| P5 | Light tubes + rope tangle | UV §3, §5; NB §3 | (a) Light tubes: new `shatter` weapon instances with particle + bleed hooks — home is the weapon system (`native/include/bannon_weapon.h` + `BannonDynamicObjectShattering`); the shatter class already exists (49 refs). (b) Rope tangle: new grapple position on the rope kinematics — home is `BannonDynamicRope` + a `Tangled` state on the corner/grapple state machine, escape struggle reusing `cornerEscapeStep` from `bannon_turnbuckle.h`. Acceptance: light-tube strike shatters with debris + damage; a whipped opponent can end tangled with a working escape. |
-| P6 | Deathmatch logistics pack | UV §1, §3, §5; NB §3 | (a) Create-A-Ring: per-side rope config (normal / barbed / none / light-tube) + layered destruction (mat → boards → wire netting) — home is `ABannonArena` + `native/include/bannon_arena.h` (new `RingSide` config struct + `RingLayer` state). (b) Crowd-thrown weapons — home is `BannonCrowdWeaponHandoff` (already exists; needs the throw event + spawn wiring). (c) Table scaffolds — home is the table/ladder physics (`BannonDestructibleAnnounceTables` + `tableImpact` law). (d) Dive height tiers — dive height becomes a real parameter on the dive system (balcony 20ft / ladder 20ft / top-rope tiers on the existing damage curve). Acceptance per the gap plan. |
-| P7 | Create-A-Weapon authoring | UV §2 | Player-facing builder on the 34 classified weapons: pick base + modifications (barbed, electrified, taped fists…) with stat tradeoffs — home is the weapon system + creation suite (`BANNON_CAW_FRONT` / `BANNON_CREATION_SUITE`). The classification exists; the authoring UI does not. Acceptance: a built weapon appears in-match with its stats and persists in the moveset. |
-| P9 | Overexertion extended | NB §2 | Apply the `BANNON_LIFT_CHECK` struggle model (`native/include/bannon_grapple.h` lift sim) to rope-break escapes, kickouts, and submission escapes. Rope-break: reuse the `cornerEscapeStep` pattern with rope-distance as the progress bar. Kickout: the native `pinKickout` already takes stamina fraction — thread the struggle model's fatigue into it. Submission: `submissionStep` in `bannon_referee.h` already drains stamina — add the lift-style balance/fail states. Acceptance: a gassed wrestler fails a heavy kickout they would make fresh; the attempt still costs stamina. |
+| P5 | Light tubes + rope tangle | UV §3, §5; NB §3 | **BUILT + WIRED (W5).** (a) Light tubes: native `lightTubeImpact` + `BannonDynamicObjectShattering` built out; resolver `ResolveLightTubeHit`. (b) Rope tangle: `BannonDynamicRope` + `Tangled` state on the corner-trap machine, escape via `ropeEscapeStep` (the `cornerEscapeStep` shape, wrap depth as extra distance); resolver `ResolveRopeContact`. Acceptance met: light-tube strike shatters with damage (+ the `OnObjectShattered` delegate for debris); a whipped opponent can end tangled with a working escape. |
+| P6 | Deathmatch logistics pack | UV §1, §3, §5; NB §3 | **BUILT + WIRED (W5).** (a) Create-A-Ring: `RingSide`/`RingLayer` + `ropeContact`/`ringLayerImpact` in `bannon_arena.h`; `ABannonArena` owns 4 ropes + the layer config. (b) Crowd-thrown weapons: `ThrowWeapon` + `OnWeaponThrown` on `BannonCrowdWeaponHandoff`; resolver `ResolveCrowdWeaponHandoff`. (c) Table scaffolds: `BannonDestructibleAnnounceTables` built out over the `tableImpact` law (250 N); resolver `ResolveTableSpot`. (d) Dive height tiers: native `diveTier`/`diveDamage` — fall-velocity based, deliberately NOT on the existing (capped) damage curve; `ResolveDive` floors damage on the fall height. |
+| P7 | Create-A-Weapon authoring | UV §2 | **BUILT (W5) — in-match equipping still open.** Native `buildCustomWeapon` (mass/length/material/barbed tradeoffs) + `UBannonCreateAWeaponLibrary` + `FBannonMovesetState.CustomWeapons` persistence. The builder + persistence meet the acceptance; a built weapon appearing in-match waits on weapon actor classes (none exist in C++ yet — same gap as the handoff's class map). |
+| P9 | Overexertion extended | NB §2 | **BUILT + WIRED (W5).** Rope-break: `ropeEscapeStep` (corner-escape shape, wrap depth as the progress bar). Kickout: `pinKickoutFatigued` / `pinKickoutCrowdFatigued` threaded through the resolver (+0.25 fatigue per escaped pin, up to -35% reserve). Submission: `UpdateSubmission` rewired onto the native `submissionStep` law (no more random walk) + `submissionStruggleState` mirroring the lift model. Acceptance met: a gassed wrestler fails a heavy kickout they would make fresh (pinned by `test_w5_p5p9`); the attempt still costs stamina (the law drains it). |
 
 ## IP guardrails (from the gap plan — followed)
 
@@ -79,9 +178,9 @@ crowd, two directions.
 
 ## What still needs Mars's call
 
-- Nothing in this lane needs a decision to proceed — P1/P2/P3/P4/P8 are built and the
-  rest have plans. The open questions live elsewhere: the first real UE compile (needs
-  a machine with the UE toolchain), the GameplayAbilities module dep for a real GAS
-  ability, and whether to build P5–P7/P9 next or wire the arriving AKI/2K/VPW2/KoC2 move
-  data into Shot Caller spots first (the lane's recommendation: move data first — spots
-  get dramatically better the moment they can name real moves).
+- The GameplayAbilities module dep + real GAS ability and `climbTurnbuckle` are DONE
+  (W5, above), and P5–P7/P9 are built on the stacked `muse/w5-northstars-p5-p9`
+  branch (PR B). What is left is the first real UE compile (needs a machine with the UE
+  toolchain), and wiring the arriving AKI/2K/VPW2/KoC2 move data into Shot Caller spots
+  (spots get dramatically better the moment they can name real moves — move-data row
+  ids still wait on the move-data lanes).

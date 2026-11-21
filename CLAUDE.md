@@ -2535,3 +2535,24 @@ I first read the ~3 s PR failures as the --check step — that was an INFERENCE,
   IDLE Always-Free instances (7 days, p95 CPU/network/memory all < 20%). Kaggle/Colab = session-limited notebooks,
   not runners. Codespaces bills through the same GitHub account.
 - OWNER ORDER: research, don't guess — cite sources; label inferences; correct them in writing.
+
+## THE PHONE PLAYTEST (2026-11-21) — HOW TO TEST THIS GAME FROM NOW ON
+Owner: "play it like phone taps ... not console commands." `tools/harness/phone_play.cjs` is the gate for
+ANY gameplay claim: real CDP touches on the real controls; `--url <hosted game>` plays the build the owner
+actually plays (through `tools/harness/http_relay.cjs`, the CONNECT-only proxy); `--site <dir>` plays a
+deploy payload exactly as uploaded. Read its CENSUS (tris / skinned / textures / programs) — those carry
+over to a phone; swiftshader fps does not (measured: half pixel ratio and post OFF changed nothing here).
+- THE OWNER PLAYS http://132.145.194.139/bannon/ (Muse's Oracle VM), NOT GitHub Pages. The self-hosted
+  runner `oracle-bannon` runs ON that VM ("Machine name: bannon-oracle-vm"); `.github/workflows/deploy-vm.yml`
+  publishes every push to main there. Self-hosted jobs run through the billing block.
+- MEASURED ON HIS BUILD: 961k triangles / 246 skinned meshes, ~92% of it spectators (2K crowd 680k tris,
+  KayKit fans 223 skinned). Phone budget: < ~150k tris, skinned = wrestlers + ref, < ~60 programs.
+- THE SLOW-MOTION BUG: `dt = Math.min(dt, 0.05)` made every sub-20-fps device play the whole match in slow
+  motion; that is "can't move / attacks don't happen". Substeps fixed it (LOOP_SUBSTEP). Verify movement
+  PER FRAME — my first A/B "showed no effect" because walking right hit the ropes after one frame.
+- A differential stick probe is mandatory: the entrance walkout moves the body on its own; raw
+  displacement credited the stick with it and reported control at 4 s when there was none.
+- Pages shipped index.html only; anything loaded BY NAME at runtime (arena_props, Muse's new front-end
+  folders) is invisible to the wired-asset scan — the shipping gate's dir check is what catches it.
+- When folding a big parallel branch: if the DIST auto-merges and the SRC conflicts, regenerate the src
+  from the merged dist (dist minus the inlined module block) and prove it with `build_web.cjs --check`.

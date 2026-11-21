@@ -5,6 +5,8 @@
  *   node tools/mocap/ingest_dataset.cjs --src /path/to/dataset --name bandai2 --limit 400
  *   node tools/mocap/ingest_dataset.cjs --list                       # what is registered and its licence
  *   node tools/mocap/ingest_dataset.cjs --src ... --commercial-only  # refuse anything not ship-safe
+ *   node tools/mocap/ingest_dataset.cjs --src ... --name aistpp      # SMPL .npz via smpl_to_clip.py
+ *   node tools/mocap/ingest_dataset.cjs --src ... --clean            # denoise + foot-lock each clip
  *
  * WHY THIS EXISTS AND NOT A ONE-OFF SCRIPT PER DATASET: the owner's instruction was "pull in and
  * install all the data sets mentioned and more, don't just note and record them." The datasets do
@@ -40,6 +42,23 @@
  *                                                             mostly licensed per-source.
  *   FreeMoCap                              AGPL-3.0 (tool)    It is a CAPTURE tool, not a dataset —
  *                                                             motion you record with it is YOURS.
+ *   100STYLE (mocap kit 2026-11-19)        CC BY 4.0          SHIP-SAFE. 810 BVH, 22.1 h.
+ *   ACCAD Open Motion Project (2026-11-19) CC BY 3.0          SHIP-SAFE. 115 clips.
+ *   Ubisoft LAFAN1 (2026-11-19)            CC BY-NC-ND 4.0    NON-COMMERCIAL. Dev only.
+ *   AIST++ annotations (2026-11-19)        CC BY 4.0          SHIP-SAFE for the annotations (SMPL
+ *                                                             params); the source dance video is
+ *                                                             separately gated. The one shippable
+ *                                                             SMPL source — converted by the
+ *                                                             smpl_to_clip.py bridge, which never
+ *                                                             reads an SMPL model file.
+ *   KIT / BMLmovi / Eyes Japan             non-commercial     Research only, SMPL format, dev only.
+ *        (2026-11-19)                      research
+ *
+ * SMPL FORMAT (mocap kit 2026-11-19): sources with format:'smpl' are converted by
+ * tools/generative/retarget/smpl_to_clip.py (shell-out, one .npz at a time) — before the
+ * kit, 'combat' declared format:'smpl' but the walker only ever picked up .bvh, so no
+ * SMPL source could actually be ingested. --clean runs clean_clip.py on every converted
+ * clip (denoise + despike + foot-lock; world-space clips only for the foot-lock half).
  *
  * `--commercial-only` refuses any source whose row is not marked ship-safe, so it is impossible to
  * bake an NC dataset into a shipping build by accident. Without the flag a source is still ingested
@@ -48,6 +67,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
 
 const REPO = path.resolve(__dirname, '..', '..');
 const OUTDIR = path.join(REPO, 'assets', 'moves', 'datasets');
@@ -66,7 +86,22 @@ const SOURCES = {
   truebones:{ label:'Truebones Zoo (CC0 subset)',            licence:'CC0',                                commercial:true, format:'bvh',
               url:'https://truebones.gumroad.com/' },
   own:      { label:'Own capture (FreeMoCap / video_to_clip)', licence:'ours',                             commercial:true, format:'bvh',
-              url:'https://freemocap.org/' }
+              url:'https://freemocap.org/' },
+  // ── added by the mocap kit, 2026-11-19 (verify log in docs/handoff/web-upgrade-mocapkit.md) ──
+  '100style':{ label:'100STYLE (100 locomotion styles)',     licence:'CC BY 4.0',                          commercial:true, format:'bvh',
+              url:'https://zenodo.org/records/8127870' },
+  accad:    { label:'ACCAD Open Motion Project',             licence:'CC BY 3.0',                          commercial:true, format:'bvh',
+              url:'https://accad.osu.edu/research/motion-lab/system-data' },
+  lafan1:   { label:'Ubisoft LaFAN1',                        licence:'CC BY-NC-ND 4.0',                    commercial:false, format:'bvh',
+              url:'https://github.com/ubisoft/ubisoft-laforge-animation-dataset' },
+  aistpp:   { label:'AIST++ annotations (SMPL params)',      licence:'CC BY 4.0 (annotations only)',       commercial:true, format:'smpl',
+              url:'https://google.github.io/aistplusplus_dataset/' },
+  kit:      { label:'KIT Whole-Body Human Motion DB',        licence:'non-commercial scientific research', commercial:false, format:'smpl',
+              url:'https://motion-database.humanoids.kit.edu/' },
+  bmlmovi:  { label:'BMLmovi (BioMotionLab)',                licence:'non-commercial research',            commercial:false, format:'smpl',
+              url:'https://www.biomotionlab.ca/movi/' },
+  eyesjapan:{ label:'Eyes Japan mocap',                      licence:'non-commercial research',            commercial:false, format:'smpl',
+              url:'http://mocapdata.com/' }
 };
 
 const argv = process.argv.slice(2);
@@ -314,16 +349,18 @@ if (has('commercial-only') && !meta.commercial){
   console.log('note: ' + meta.label + ' is ' + meta.licence + ' — ingesting anyway.');
 }
 
-function walk(dir, out){
+function walk(dir, out, re){
   for (const e of fs.readdirSync(dir, { withFileTypes: true })){
     const p = path.join(dir, e.name);
-    if (e.isDirectory()) walk(p, out);
-    else if (/\.bvh$/i.test(e.name)) out.push(p);
+    if (e.isDirectory()) walk(p, out, re);
+    else if (re.test(e.name)) out.push(p);
   }
   return out;
 }
-const files = walk(SRC, []).slice(0, LIMIT);
-if (!files.length){ console.error('no .bvh under ' + SRC); process.exit(1); }
+// SMPL sources are .npz files converted by the Python bridge; everything else is .bvh.
+const IS_SMPL = meta.format === 'smpl';
+const files = walk(SRC, [], IS_SMPL ? /\.npz$/i : /\.bvh$/i).slice(0, LIMIT);
+if (!files.length){ console.error('no ' + (IS_SMPL ? '.npz' : '.bvh') + ' under ' + SRC); process.exit(1); }
 
 const prefix = '';   // one bank, all sources
 const dest = path.join(OUTDIR, prefix + NAME);
@@ -331,12 +368,28 @@ fs.mkdirSync(dest, { recursive: true });
 
 let ok = 0, fail = 0, keysTotal = 0;
 const index = [];
+const CLEAN = has('clean');
+const BRIDGE = path.join(REPO, 'tools', 'generative', 'retarget', 'smpl_to_clip.py');
+const CLEANER = path.join(__dirname, 'clean_clip.py');
+function convertSMPL(f, outPath){
+  // Shells out to the Python bridge; the bridge writes the clip JSON itself.
+  execFileSync('python3', [BRIDGE, '--npz', f, '--out', outPath, '--source', NAME,
+                           '--licence', meta.licence, '--keys', String(MAXKEYS)],
+               { stdio: ['ignore', 'pipe', 'pipe'] });
+  return { clip: JSON.parse(fs.readFileSync(outPath, 'utf8')) };
+}
 for (const f of files){
   const base = path.basename(f, path.extname(f));
+  const outPath = path.join(dest, base + '.json');
   let r;
-  try{ r = convert(f, NAME, MAXKEYS); }catch(e){ r = { err: e.message }; }
+  try{ r = IS_SMPL ? convertSMPL(f, outPath) : convert(f, NAME, MAXKEYS); }catch(e){ r = { err: e.message }; }
   if (r.err){ fail++; continue; }
-  fs.writeFileSync(path.join(dest, base + '.json'), JSON.stringify(r.clip));
+  if (!IS_SMPL) fs.writeFileSync(outPath, JSON.stringify(r.clip));
+  if (CLEAN){
+    try{ execFileSync('python3', [CLEANER, outPath, '--out', outPath], { stdio: ['ignore', 'pipe', 'pipe'] });
+      r = { clip: JSON.parse(fs.readFileSync(outPath, 'utf8')) };
+    }catch(e){ console.log('  clean failed for ' + base + ' (' + e.message + ') — keeping uncleaned clip'); }
+  }
   keysTotal += r.clip.keys.length;
   // the filename IS the label in every dataset worth using — bandai encodes
   // dataset-2_<action>_<style>_<take>.bvh, which is exactly the style tagging we want

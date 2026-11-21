@@ -1,0 +1,29 @@
+bricks ready: true
+rapier: {"REAL_PHYS":true,"hasWorld":false,"RP":{"enabled":true,"built":false,"ropes":0,"bodies":0,"stats":{"builds":0,"impulses":0,"pokes":0,"bodies":0},"inArena":true,"rapierLive":false,"source":"glb","ringStatus":"glb"}}
+2K status at menu: {"enabled":true,"nodes":9,"ropes":12,"rapierBuilt":false,"rapierBodies":0,"bowFrac":0,"reb":0.78,"rebBase":0.78,"maxBow":0,"imVisible":false,"oldImVisible":true,"stats":{"upgrades":0,"restores":0,"injects":0,"spikes":0,"frames":0}}
+select open: true
+camera: cam set
+2K setEnabled(false): step ok=true nodes=9 ropes=12 rapierBodies=108 oldImVisible=true imVisible=false
+before bow: maxBow=0.492 m
+SHOT menu_before_bow.png (canvas)
+2K setEnabled(true): step ok=true nodes=17 ropes=12 rapierBodies=204 oldImVisible=false imVisible=true
+wave batch 0: gameT 0.05s max 0.091 m argmax 3
+wave batch 1: gameT 0.10s max 0.131 m argmax 3
+wave batch 2: gameT 0.14s max 0.133 m argmax 4
+wave batch 3: gameT 0.19s max 0.130 m argmax 6
+wave batch 4: gameT 0.24s max 0.130 m argmax 7
+wave batch 5: gameT 0.29s max 0.128 m argmax 8
+wave batch 6: gameT 0.34s max 0.127 m argmax 10
+wave batch 7: gameT 0.38s max 0.127 m argmax 11
+wave batch 8: gameT 0.43s max 0.123 m argmax 12
+wave batch 9: gameT 0.48s max 0.109 m argmax 13
+menu wave trace: 10 samples, peak 0.133 m; argmax path: 3>3>4>6>7>8>10>11>12>13
+wave shot at batch 5 (gameT 0.29s)
+SHOT menu_after_wave.png (canvas)
+after bow: maxBow=0.383 m
+SHOT menu_after_bow.png (canvas)
+2K setEnabled(false): step ok=true nodes=9 ropes=12 rapierBodies=108 oldImVisible=true imVisible=false
+2K setEnabled(true): step ok=true nodes=17 ropes=12 rapierBodies=204 oldImVisible=false imVisible=true
+kill-switch: off nodes=9 oldIm=true | on nodes=17 oldIm=false reb=0.7799999226481368
+BROWSER DISCONNECTED
+DONE shots=menu_after_bow.png,menu_after_wave.png,menu_before_bow.png

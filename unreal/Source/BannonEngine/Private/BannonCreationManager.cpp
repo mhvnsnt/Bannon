@@ -11,6 +11,17 @@ void UBannonCreationManager::SaveProfile(const FCreationSaveProfile& Profile)
     UE_LOG(LogTemp, Log, TEXT("Saving creation profile: %s"), *Profile.ProfileID.ToString());
 }
 
+void UBannonCreationManager::InitValidMoveCategories()
+{
+    // The move library's seven PositionGroups (DT_BannonMoves_2K.json).
+    // A crafted move's category must be one of these, or it belongs nowhere.
+    ValidMoveCategories = {
+        FName(TEXT("Standing")), FName(TEXT("Ground")), FName(TEXT("TopRope")),
+        FName(TEXT("Running")), FName(TEXT("Corner")), FName(TEXT("Apron")),
+        FName(TEXT("Springboard"))
+    };
+}
+
 bool UBannonCreationManager::ValidateCraftedMove(const FCraftedMove& Move, FString& OutError) const
 {
     if (Move.MoveID.IsNone())
@@ -23,12 +34,12 @@ bool UBannonCreationManager::ValidateCraftedMove(const FCraftedMove& Move, FStri
         OutError = TEXT("Crafted move needs a category (position group).");
         return false;
     }
-    // The category must be a moveset slot the game actually has, or the move
+    // The category must be a position group the game actually has, or the move
     // could never be equipped. An empty ValidMoveCategories list means "no
     // categories configured yet" — fail open with a warning, not a silent pass.
     if (ValidMoveCategories.Num() > 0 && !ValidMoveCategories.Contains(Move.Category))
     {
-        OutError = FString::Printf(TEXT("Category %s is not a moveset slot."), *Move.Category.ToString());
+        OutError = FString::Printf(TEXT("Category %s is not a position group."), *Move.Category.ToString());
         return false;
     }
     // A from-scratch move (no base) needs parts to be a move at all.

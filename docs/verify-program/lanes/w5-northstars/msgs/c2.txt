@@ -1,0 +1,36 @@
+W5: wire Shot Caller, Flow, turnbuckle, crowd into combat (+ real GAS ability)
+
+The five north-star systems shipped complete with zero callers — no C++
+strike/whip/pin resolution existed to call them. This builds the caller:
+
+- NEW UBannonCombatResolver (match-manager component): typed resolution for
+  strike / grapple / weapon / dive / taunt / reversal / rope-run /
+  whip-into-corner / turnbuckle smash / pin. Every entry fans out to Shot
+  Caller (real zones from the arena, AKI AnimIds as move ids), Flow (kinetic
+  weight), the crowd (per-frame FeedAction + React moments), stamina costs,
+  and the two-meter feed. Damage reads GetOutgoingDamageMult (the consumer the
+  coupling header named) times the GAS spot-bonus window, through ApplyImpact.
+  Pins route through PinKickoutWithCrowd; near-falls (2.5+) are counted for
+  the KoC2 ranking; crowdFavor is exposed for KoC2 readers.
+- Attachments in C++: match manager gets UBannonCrowd + UBannonShotCaller +
+  UBannonCombatResolver + UAbilitySystemComponent; each fighter gets
+  UBannonFlowScorer + UBannonCrowdCoupling + UBannonCornerTrappedStateMachine;
+  the arena gets UBannonTurnbuckleDeformationPhysics.
+- ABannonFighter::Tick now CALLS RegenStamina (the "fully wired" stamina path
+  was dead — nothing in C++ called it) and runs AttemptEscape off the mash input.
+- Kinetic ragdoll: the blend lives in ApplyImpact (the damage choke point);
+  the two flat sites switch to the kinetic variants (grab 30, dodge 1.6 —
+  pinned by test_w5_wiring). GrappleGrab + ExecuteReversal report to the
+  resolver (Shot Caller Grapple / Flow Reversal).
+- Turnbuckle smash damage is now APPLIED via ApplyImpact (it was computed and
+  returned to nobody).
+- Real GAS ability: NEW UBannonShotCallerAbility (UGameplayAbility, AbilityTag
+  Bannon.ShotCaller.SpotCompleted) — the match manager grants it and binds
+  OnSpotCompleted to its activation; it holds Bannon.ShotCaller.SpotBonus for
+  10 s and the resolver reads the tag as its x1.10 damage window. The bonus
+  rides as a loose tag (no attribute set exists yet for a GameplayEffect
+  modifier to target). GameplayAbilities (+ GameplayTags, GameplayTasks) added
+  to BannonCore.Build.cs; tags registered in DefaultGameplayTags.ini.
+
+Verification: structural only (93-check grep verification, all cross-references
+resolve; no UE toolchain in sandbox). Native ctest 19/19. Zero deletions.

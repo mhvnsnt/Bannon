@@ -158,4 +158,63 @@ inline BotchResult botchRelease(BotchKind k, float facing, float th, float thd, 
     return r;
 }
 
+// ── LIGHT TUBES (P5) ─────────────────────────────────────────────────────────────────────────────
+// A fluorescent tube is glass: it shatters when impact force beats a low threshold (60 N — a firm
+// swing, not a tap). A shatter is CUT damage (local, bleeds) rather than blunt HP: the glass opens
+// skin. The UE shattering component drives particles/sound off the shattered flag.
+struct LightTubeImpact { bool shattered; float cutDamage; float bleedRisk; };
+inline LightTubeImpact lightTubeImpact(float impactVel, float massKg, float thresholdN = 60.f) {
+    LightTubeImpact r{};
+    float v = impactVel > MAX_BODY_VEL ? MAX_BODY_VEL : (impactVel < 0.f ? 0.f : impactVel);
+    float force = massKg * v;
+    r.shattered = force > thresholdN;
+    if (r.shattered) {
+        r.cutDamage = force * DMG_SCALE * 0.35f;   // glass cuts deep but the tube gives way
+        r.bleedRisk = 0.35f + v * 0.1f;            // faster swing = more glass in the skin
+        if (r.bleedRisk > 1.f) r.bleedRisk = 1.f;
+    }
+    return r;
+}
+
+// ── CREATE-A-WEAPON (P7) ─────────────────────────────────────────────────────────────────────────
+// A custom weapon is a spec with real tradeoffs — no free lunch:
+//   mass   — more damage, slower swing, more stamina per swing
+//   length — more reach and leverage (damage), slower to recover
+//   glass  — shatters on impact (cut damage + bleed) but breaks after one good hit
+//   barbed — bleed on every hit, but a whiff drags the wielder (barbs catch air/cloth)
+// The builder returns the Weapon the physics already understands (mass/reach/integrity) plus the
+// multipliers the swing code applies. Integrity is the shatter budget: glass one hit, wood bends.
+enum CawMaterial { CAW_WOOD = 0, CAW_STEEL, CAW_GLASS };
+struct CawWeaponSpec {
+    CawMaterial material = CAW_STEEL;
+    float massKg   = 3.5f;   // chair weight by default
+    float lengthM  = 0.9f;   // chair length by default
+    bool  barbed   = false;  // barbed-wire wrap (any material)
+};
+struct CawWeaponStats {
+    Weapon weapon;           // mass / reach / integrity for the existing weapon physics
+    float damageMult;        // applied to weaponImpact damage
+    float swingSpeedMult;    // applied to swing velocity (heavy = slow)
+    float staminaMult;       // applied to swingStaminaCost
+    float bleedRisk;         // per-hit bleed chance 0..1
+    float shatterThresholdN; // force that shatters it (glass low, steel ~never)
+};
+inline CawWeaponStats buildCustomWeapon(const CawWeaponSpec& s) {
+    CawWeaponStats r{};
+    float m = s.massKg < 0.5f ? 0.5f : (s.massKg > 25.f ? 25.f : s.massKg);
+    float l = s.lengthM < 0.3f ? 0.3f : (s.lengthM > 2.5f ? 2.5f : s.lengthM);
+    r.weapon.mass = m;
+    r.weapon.reach = l;
+    // integrity: glass is one-hit, wood bends over a few hits, steel lasts.
+    r.weapon.integrity = s.material == CAW_GLASS ? 15.f : (s.material == CAW_WOOD ? 60.f : 200.f);
+    // leverage: longer = more damage; mass: heavier = more damage but slower + gassier.
+    r.damageMult = (0.6f + m * 0.12f) * (0.7f + l * 0.35f);
+    r.swingSpeedMult = 1.0f / (1.0f + (m - 0.5f) * 0.06f);   // 3.5 kg chair ~0.85, 18 kg steps ~0.49
+    r.staminaMult = 0.7f + m * 0.12f;                         // 3.5 kg ~1.12, 18 kg ~2.86
+    if (s.barbed) r.staminaMult *= 1.15f;                     // barbs drag on the whiff
+    r.bleedRisk = s.barbed ? 0.45f : (s.material == CAW_GLASS ? 0.35f : 0.0f);
+    r.shatterThresholdN = s.material == CAW_GLASS ? 60.f : (s.material == CAW_WOOD ? 400.f : 1e6f);
+    return r;
+}
+
 } // namespace bannon

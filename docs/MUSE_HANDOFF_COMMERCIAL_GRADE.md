@@ -59,6 +59,100 @@ Signature: `runner_id: 0`, no steps, a 22-byte empty log archive, "failure" 2–
 
 **Fixes:** (1) GitHub → Settings → Billing and plans — fix the payment method / raise the Actions spending limit above $0. (2) Public repo — standard GitHub-hosted runners are free for public repos; the owner chose this on 2026-11-21 (agents can't do it: the session proxy blocks repo-settings writes — owner clicks Settings → General → Danger Zone → Change visibility). (3) For private mode afterwards: the self-hosted runner kit, `tools/ci/self-hosted-runner/` (install script + research + the one-variable `runs-on` switch now in every workflow).
 
+### 1.2 THE PHONE PLAYTEST — what was actually broken in the build Mars plays (Claude, 2026-11-21)
+Mars, verbatim: *"it's broken play the game test the game ... you got to play it like phone taps ...
+not console commands ... the animations aren't happening none of the attacks are happening ... we
+can't move your model nothing's working bro and it freezes up before you can do anything in the match."*
+
+**The instrument:** `tools/harness/phone_play.cjs`. Pixel-class touch emulation; every input is a CDP
+touch at the on-screen coordinates of the real element (QUICK FIGHT → START → the joystick → the face
+buttons), and before each tap it records `elementFromPoint` so a covered button reports as COVERED.
+Reading state = measuring; driving the game through functions is never done. Modes:
+`--url http://132.145.194.139/bannon/BANNON_v150.html` plays **the hosted build Mars plays**, through
+the agent proxy (`tools/harness/http_relay.cjs`, CONNECT-only proxy, TLS capped at 1.2);
+`--site <dir>` plays a built deploy payload exactly as uploaded; default plays the working tree.
+It reports START→first frame the stick genuinely moves the player (a DIFFERENTIAL probe — the
+entrance walkout moves the body on its own, so raw displacement lies), per-button state / HP /
+bone travel, GL draw calls per frame counted at the GL boundary, and a scene census.
+**Run it before you claim a gameplay fix. Muse's 56/56 play test passed on a build Mars calls unplayable.**
+
+**What it measured, hosted build (`muse/deploy-2026-11-20`, the one at the playable link):**
+
+| per frame, live match | hosted build (Mars's phone) | fixed build (bundled payload) |
+|---|---|---|
+| triangles | **960,817** | **88,510** |
+| skinned meshes | **246** | **2** (the two wrestlers) |
+| visible meshes | 889 | 507 |
+| textures | 175 | 68 |
+| shader programs | 75 | 61 |
+
+**Where the triangles were — all spectators:** `BANNON_CROWD_2K` (PR #177, `muse/web-upgrade-2kcrowd`,
+"2K crowd is the default") = **679,662 triangles** in 32 instanced batches (30–60k triangles EACH, full
+character meshes instanced hundreds of times). The KayKit fans = **223 skinned meshes / 208k triangles**
+(32 fans × 12–15 skinned parts on 41-bone rigs, 32 AnimationMixers ticking every frame). Together ~92% of
+everything drawn. **Phone budget, write it down and gate it:** whole scene < ~150k triangles, skinned
+characters ≤ the people actually wrestling (+ referee), < ~150 draw calls, < ~60 shader programs (each
+NEW program is a 50–300 ms compile hitch the first time it draws on a phone GPU — the "freeze"). A crowd
+is impostors/cards or ≤ ~300-triangle instanced bodies with LOD — that is how 2K and every console
+wrestling game ships thousands of fans. **#177 must not merge as-is.**
+
+**The KayKit fans were also visually broken:** the rigs are ~2.5 m tall at bind and were scaled UP by
+1.12 ("KayKit ~1.5m" was a guess), so 2.8 m big-headed cartoon skeletons stood at x = ±6.9 m between the
+broadcast camera and the ring and covered the ropes in every shot. Now opt-in
+(`window.KAYKIT_CROWD = true` / `localStorage bannon_kaykit_crowd=1`) and, when on, scaled to a
+MEASURED 1.70 m from each model's own bounds. Nothing deleted.
+
+**THE SLOW-MOTION MATCH — the "can't move, attacks don't happen" bug.** After the bell, holding the real
+stick moved the player **0.03 m/s** while his state read `walk`. The main loop clamped every frame to
+50 ms of game time, so under 20 fps the whole match ran slower in proportion (10 fps = half speed, 5 fps =
+a quarter). Fixed the industry way (Fiedler, "Fix Your Timestep!"; Unity max timestep; UE substeps): a
+long frame runs up to 2 steps of ≤ 50 ms each, so every spring/rope/ragdoll still sees the step size it
+was tuned at; render/HUD/arena anim once per frame; real time kept down to 10 fps, slower below that so
+it cannot spiral. ≥ 20 fps is byte-identical to before. Verified per frame by touch: **0.121 m/frame →
+0.243 m/frame** at ~6 fps. `window.LOOP_SUBSTEP = false` reverts.
+
+**THE WEB DEPLOY SHIPPED NO GAME.** `pages.yml` uploaded index.html + manifest + icons. Everything else
+falls back to raw.githubusercontent.com, which a private repo refuses → procedural bodies, no mocap.
+Measured with `--pages`: 400 page errors, `THREE is not defined` when the CDN is unreachable. Now runs the
+APK bundler (1,580 files, ~203 MB) and fails the deploy if three.js / GLTFLoader / the models are missing.
+The bundler also missed `assets/models/arena_props` (loaded BY NAME at runtime — 22 × 404 per match). Fixed.
+
+**THE HOSTED BUILD DRIFTS.** It changed only when an agent with the VM's SSH key ran
+`tools/hosting/deploy.sh`. The self-hosted runner `oracle-bannon` runs ON that VM (job log: *Machine name:
+'bannon-oracle-vm'*) and kept running through the billing block. New `.github/workflows/deploy-vm.yml`:
+every push to `main` builds the same tree as `build_deploy_tree.py`, rsyncs it into `/var/www/bannon/`
+locally, stamps `runtime-version.json` with the commit, and smoke-checks the served sha256. **Main is now
+literally the playable link.** Anything you want Mars to see goes through main.
+
+**Dormant hazard, not active:** "BRICK 123" (`window.renderer.render` chunk-culling) walks the whole scene
+every render and sets `node.visible = frustum.intersectsSphere(...)` on every mesh — it would UN-HIDE
+everything deliberately hidden (procedural bodies, pooled FX, other stipulations' props). It is inert only
+because it checks `window.renderer`, which the engine never assigns. Never assign `window.renderer`.
+
+**THE 2K CROWD STAYS THE DEFAULT (Mars, 2026-11-20) — IT IS NOW PHONE-SIZED, NOT REMOVED.** Folding
+`muse/claude-pickup-integration` into Claude's branch brought `BANNON_CROWD_2K` in. Its fans are
+procedural primitives, unlit, 6–40 m from camera, so the tessellation was cut to what that distance can
+show (torso 10→6 facets, head 7×5→6×4, hair 7×5→6×3, limbs 6→4: ~230 → ~110 triangles a fan) and the
+default quality follows the device: `(pointer: coarse)` / a mobile UA gets `'low'` (1,500 fans),
+desktop keeps `'medium'` (3,000). `BANNON_CROWD_2K.setQuality()` still overrides. If the 2K crowd
+grows (real 2K26 crowd geometry when the VM disk allows), it needs LOD/impostor cards for the far tiers
+— that is how 2K itself fields thousands of fans.
+
+**How the fold was resolved (for the record — Muse's note asked for "the one with the better evidence
+wins, and the merge commit says which and why"):** 4 conflicts. `BANNON_v150.src.html` — NOT hand-merged:
+the compiled `BANNON_v150.html` auto-merged cleanly, so the source was REGENERATED from it (dist minus the
+inlined module block, the build contract) and proven by `build_web.cjs --check` = byte-identical round
+trip. `assets/js/bannon_kaykit.js` — Muse's rework (deferred/progressive/amortized + crowd modes) kept
+whole; Claude's measured 1.70 m scaling applied on top (both of us had made KayKit opt-in).
+`roster_movesets.json`, `verify_shipping.cjs` — Muse's (same repair, plus the later roster additions).
+Then shipping gate #7 caught 11 new asset folders from the Nov 20–21 wave (shows, tattoos, clothing,
+portraits, God Within data, themes, creation, match types, modes — ~11 MB) that the phone bundle never
+copied; added to `bundle_apk_assets.cjs`.
+
+**Still open (named, not fixed):** the broadcast camera sits ~11 m back, so on a portrait phone the
+wrestlers fill ~20% of the screen height; the ropes render as thick glowing bands across the fighters;
+a table + banners fill the foreground. Boot to a tappable menu is 12–20 s in the harness.
+
 **Rule for every agent: a 2-second CI failure is not your code.** Read the annotation before diagnosing. (This handoff's first draft read the 3-second failures as the `--check` step — an inference, corrected here by the annotation.)
 
 ---

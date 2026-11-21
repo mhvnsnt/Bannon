@@ -1,4 +1,6 @@
 // src/data/schemas.ts
+import type { MovesetState } from './moveset2k';
+import type { AttireSlotData } from '../types/character';
 
 export enum ECreationCategory {
     Superstar_Body = 'Superstar_Body',
@@ -97,6 +99,32 @@ export interface UMovesetLibraryAsset {
     RequiredFacing?: EFacing;
     RequiredLocation?: ELocation;
     DirectionalVariant?: EDirectionalVariant;
+    // --- 2K moveset catalogue fields (filled by moveLibrary.ts from
+    // assets/moves/bannon_move_library.json; all optional so hand-built
+    // assets keep working) ---
+    /** The move's real name ("Deadlift German"). MoveID is the slug of this. */
+    DisplayName?: string;
+    /** How hard the move hits (0-100, from the catalogue). Null = not a damage move. */
+    Power?: number | null;
+    /** Which fighting styles favour this move. */
+    Styles?: string[];
+    /** The real engine key this move routes through (a GRAPPLE_POSITIONS /
+     * DIVE_TYPES / submission / pin / position key). */
+    EngineKey?: string;
+    /** Which engine system routes this move. */
+    EngineKind?: 'pos' | 'dive' | 'sub' | 'pin' | 'strike' | 'position' | 'taunt';
+    /** The raw catalogue `from` position (STANDING_FRONT, CORNER, TOP_ROPE...). */
+    FromPosition?: string;
+    /** Plain-language note from the catalogue, when it has one. */
+    Description?: string;
+    /** A rule-breaking move (low blow, eye rake) — the referee may catch you. */
+    bDirty?: boolean;
+    /** A flashy, crowd-pleasing move. */
+    bShowmanship?: boolean;
+    /** For taunts: who the taunt is aimed at. */
+    TauntKind?: 'crowd' | 'opponent' | 'wakeup' | 'favorite';
+    /** For submissions: which body part the hold attacks. */
+    Limb?: string;
 }
 
 export enum EPaybackEffect {
@@ -144,4 +172,38 @@ export interface FCreationSaveProfile {
     PoseID: string;
     SubTraits?: string[]; // Persistent personality / gameplay sub-traits
     Injuries?: InjuryPersistence; // Limb injury damage state
+    /**
+     * The full 2K moveset: every slot, the 30 combos, the 5+5 signatures and
+     * finishers, the Super Finisher, the 2 paybacks, and the per-slot AI
+     * settings. MovesetSlots mirrors the filled slots (slotId -> moveId) for
+     * anything that only reads the flat map.
+     */
+    Moveset?: MovesetState;
+    /**
+     * Extra attire slots 2-4 (Ring 2, Entrance 1, Entrance 2). Slot 1 (Ring
+     * Attire 1) stays in EquippedItems, as before.
+     */
+    ExtraAttires?: {
+        entrance1?: AttireSlotData;
+        ring2?: AttireSlotData;
+        entrance2?: AttireSlotData;
+    };
+    /** The wrestler's bio. */
+    Bio?: string;
+    /** Alternate personas: a different look and moveset under the same wrestler. */
+    Personas?: { id: string; name: string; attireLabel: string; movesetId: string }[];
+    /**
+     * Whole-model body per attire slot (frontend lane): attire slot id ->
+     * rigged imported GLB path, used as the whole body for that slot. Any
+     * roster character's model, any source game. Absent/null = the
+     * profile's own sculpted body.
+     */
+    AttireModels?: Record<string, string | null>;
+    /**
+     * Mixed parts across games (frontend lane): part slot -> part reference
+     * ("<glb>#<node>" or "<glb>" when the whole file is the part). Only
+     * Pantera's tail exists in-repo today; parts drop in as the full-pull
+     * lane delivers them.
+     */
+    MixedParts?: Record<string, string | null>;
 }

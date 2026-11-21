@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bannon Industry Pull — Live Demo</title>
+<style>
+  body { background:#0d0f14; color:#e8e8e8; font-family:system-ui, sans-serif; margin:0; padding:24px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  p.sub { color:#9aa3b2; margin:0 0 20px; font-size:13px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; max-width:1100px; }
+  .card { background:#161a22; border:1px solid #2a3040; border-radius:10px; padding:14px; }
+  .card h2 { font-size:14px; margin:0 0 6px; color:#ffd166; }
+  .card p { font-size:12px; color:#9aa3b2; margin:0 0 10px; line-height:1.5; }
+  canvas { width:100%; background:#0a0d12; border-radius:6px; display:block; }
+  .row { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+  button { background:#232a38; color:#e8e8e8; border:1px solid #3a4356; border-radius:6px; padding:6px 12px; cursor:pointer; font-size:12px; }
+  button:hover { background:#2e3748; }
+  button.on { background:#ffd166; color:#111; border-color:#ffd166; }
+  .stat { font-size:12px; color:#7fd08a; font-family:monospace; }
+  @media (max-width:800px){ .grid{ grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<h1>Bannon Industry Pull — what landed, running live</h1>
+<p class="sub">Native C++ systems from the industry-pull lane (branch muse/industry-pull), mirrored here in JS so you can see them work.
+The JS math is the same code as assets/vendor/bannon_fabrik.js — the parity harness proves the numbers match the native engine.</p>
+<div class="grid">
+
+<div class="card">
+  <h2>1 · FABRIK arm — move the mouse, the arm reaches</h2>
+  <p>Three-bone chain (shoulder → elbow → wrist → hand) solved by FABRIK with a pole vector.
+  The elbow always bends the right way — that's the pole. This is the solver that puts a hand on a grapple point.</p>
+  <canvas id="ik" width="500" height="300"></canvas>
+  <div class="row"><span class="stat" id="ikstat"></span></div>
+</div>
+
+<div class="card">
+  <h2>2 · Hit-stop — freeze frames per hit</h2>
+  <p>How long the world freezes when a hit lands. Jab: ~2 frames. Reference hit: ~4. Finisher KO: 12 (the cap).
+  Tap a button to feel the freeze on the bouncing ball.</p>
+  <canvas id="hs" width="500" height="300"></canvas>
+  <div class="row">
+    <button id="jab">Jab (2.4f)</button><button id="ref">Body blow (4.1f)</button><button id="fin">Finisher KO (12f)</button>
+    <span class="stat" id="hsstat"></span>
+  </div>
+</div>
+
+<div class="card">
+  <h2>3 · Trauma camera shake — amplitude is trauma²</h2>
+  <p>Shake amplitude = trauma squared: a half-trauma hit shakes ¼ as hard as a full one.
+  That's what makes a jab and a finisher feel different. Tap to add trauma.</p>
+  <canvas id="sh" width="500" height="300"></canvas>
+  <div class="row"><button id="shake1">Add 0.3 trauma</button><button id="shake2">Add 1.0 trauma (finisher)</button><span class="stat" id="shstat"></span></div>
+</div>
+
+<div class="card">
+  <h2>4 · Rivalry heat — grudges remember</h2>
+  <p>Nemesis-style memory: losses add more heat than wins, upsets add the most, a title loss burns hottest.
+  Cross 0.75 and it's a VENDETTA — the rematch gets title-shot stakes. Heat cools 0.05/week.</p>
+  <canvas id="rv" width="500" height="300"></canvas>
+  <div class="row">
+    <button id="win">Win vs rival</button><button id="loss">Lose vs rival</button><button id="upset">Lose (upset)</button><button id="title">Lose title</button><button id="week">+4 weeks</button>
+    <span class="stat" id="rvstat"></span>
+  </div>
+</div>
+
+</div>
+<script>
+'use strict';
+// ---- shared vec math (same as bannon_fabrik.js) ----
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]], add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],
+mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s], dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],
+len=a=>Math.sqrt(dot(a,a)), norm=a=>{const l=len(a);return l>1e-8?mul(a,1/l):[0,0,0];},
+clamp=(v,lo,hi)=>v<lo?lo:(v>hi?hi:v);
+function solveFabrik(pts,lengths,target,pole,maxIters,tol){
+  const nSegs=lengths.length, root=pts[0].slice();
+  let totalLen=0; for(let i=0;i<nSegs;i++) totalLen+=lengths[i];
+  if(len(sub(target,root))>=totalLen){
+    const dir=norm(sub(target,root));
+    for(let i=0;i<nSegs;i++) pts[i+1]=add(pts[i],mul(dir,lengths[i]));
+    return {iters:0,endErr:len(sub(pts[nSegs],target))};
+  }
+  let endErr=0,it=0;
+  for(;it<maxIters;it++){
+    if(pole){
+      const axisRaw=sub(pts[nSegs],pts[0]), al=len(axisRaw);
+      if(al>1e-6){
+        const axis=mul(axisRaw,1/al), ppRaw=sub(pole,mul(axis,dot(pole,axis)));
+        if(dot(ppRaw,ppRaw)>1e-8){
+          const pp=norm(ppRaw);
+          for(let i=1;i<nSegs;i++){
+            const rel=sub(pts[i],pts[0]), along=dot(rel,axis), off=sub(rel,mul(axis,along)), ol=len(off);
+            if(ol<1e-6) continue;
+            const offDir=mul(off,1/ol), c=clamp(dot(offDir,pp),-1,1), ang=Math.acos(c);
+            if(ang<1e-4) continue;
+            const kRaw=cross(offDir,pp);
+            if(dot(kRaw,kRaw)<1e-10) continue;
+            const k=norm(kRaw), s=Math.sin(ang), cc=Math.cos(ang);
+            const rot=add(add(mul(offDir,cc),mul(cross(k,offDir),s)),mul(k,dot(k,offDir)*(1-cc)));
+            pts[i]=add(add(pts[0],mul(axis,along)),mul(rot,ol));
+          }
+        }
+      }
+    }
+    pts[nSegs]=target.slice();
+    for(let i=nSegs-1;i>=0;i--){const d=sub(pts[i],pts[i+1]),l=len(d);pts[i]=l<1e-8?pts[i+1].slice():add(pts[i+1],mul(d,lengths[i]/l));}
+    pts[0]=root.slice();
+    for(let i=0;i<nSegs;i++){const d=sub(pts[i+1],pts[i]),l=len(d);pts[i+1]=l<1e-8?pts[i].slice():add(pts[i],mul(d,lengths[i]/l));}
+    endErr=len(sub(pts[nSegs],target));
+    if(endErr<=tol){it++;break;}
+  }
+  return {iters:it,endErr:len(sub(pts[nSegs],target))};
+}
+
+// ---- 1. FABRIK arm ----
+(function(){
+  const cv=document.getElementById('ik'), ctx=cv.getContext('2d'), stat=document.getElementById('ikstat');
+  const pts=[[0,0,0],[0,-1,0],[0,-2,0],[0,-3,0]], lens=[1,1,1], pole=[0,0,1];
+  let target=[1.5,1,0], mx=350, my=100;
+  cv.addEventListener('mousemove',e=>{const r=cv.getBoundingClientRect();mx=e.clientX-r.left;my=e.clientY-r.top;});
+  cv.addEventListener('touchmove',e=>{const r=cv.getBoundingClientRect();mx=e.touches[0].clientX-r.left;my=e.touches[0].clientY-r.top;e.preventDefault();},{passive:false});
+  function draw(){
+    // canvas (500x300) -> world: origin at (120, 250), 70px per metre, y flipped, z toward viewer
+    const ox=120, oy=250, s=70;
+    target=[(mx-ox)/s, (oy-my)/s, 0];
+    const r=solveFabrik(pts,lens,target,pole,20,1e-3);
+    ctx.clearRect(0,0,500,300);
+    ctx.strokeStyle='#2a3040'; ctx.beginPath(); ctx.moveTo(0,oy); ctx.lineTo(500,oy); ctx.stroke();
+    // target
+    ctx.fillStyle='#ff5d5d'; ctx.beginPath(); ctx.arc(mx,my,6,0,7); ctx.fill();
+    // chain (project z as a slight x offset so the pole bend is visible)
+    const P=p=>[ox+p[0]*s+p[2]*s*0.45, oy-p[1]*s-p[2]*s*0.25];
+    ctx.strokeStyle='#ffd166'; ctx.lineWidth=5; ctx.lineCap='round'; ctx.beginPath();
+    pts.forEach((p,i)=>{const q=P(p); i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);});
+    ctx.stroke();
+    pts.forEach((p,i)=>{const q=P(p);ctx.fillStyle=i===0?'#7fd08a':'#e8e8e8';ctx.beginPath();ctx.arc(q[0],q[1],i===3?7:5,0,7);ctx.fill();});
+    ctx.fillStyle='#9aa3b2'; ctx.font='11px sans-serif';
+    ctx.fillText('shoulder',P(pts[0])[0]+8,P(pts[0])[1]+4);
+    ctx.fillText('hand',P(pts[3])[0]+8,P(pts[3])[1]+4);
+    stat.textContent='iters='+r.iters+'  err='+r.endErr.toFixed(4)+'m  elbow z='+pts[1][2].toFixed(2)+' (pole +z)';
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ---- 2. Hit-stop ----
+(function(){
+  const cv=document.getElementById('hs'), ctx=cv.getContext('2d'), stat=document.getElementById('hsstat');
+  let x=40, vx=180, freeze=0, frozenFrames=0, totalFrames=0;
+  function frames(dmg,fin,ko){return Math.min(12, 2+dmg*0.35+(fin?4:0)+(ko?3:0));}
+  function hit(dmg,fin,ko,label){
+    const f=frames(dmg,fin,ko);
+    if(f/60>freeze){freeze=f/60; frozenFrames=f; stat.textContent=label+': freezing '+f.toFixed(1)+' frames';}
+  }
+  document.getElementById('jab').onclick=()=>hit(1,false,false,'Jab');
+  document.getElementById('ref').onclick=()=>hit(6,false,false,'Body blow');
+  document.getElementById('fin').onclick=()=>hit(20,true,true,'Finisher KO');
+  let last=performance.now();
+  function draw(now){
+    const dt=Math.min(0.05,(now-last)/1000); last=now;
+    if(freeze>0){freeze-=dt;} else {x+=vx*dt; if(x>470||x<30) vx*=-1;}
+    ctx.clearRect(0,0,500,300);
+    ctx.fillStyle=freeze>0?'#ff5d5d':'#ffd166';
+    ctx.beginPath(); ctx.arc(x,150,26,0,7); ctx.fill();
+    ctx.fillStyle='#9aa3b2'; ctx.font='12px sans-serif';
+    ctx.fillText(freeze>0?'FROZEN — '+Math.ceil(freeze*60)+' frames left':'ball moving — tap a hit to freeze it',20,280);
+    // frame bar: 12 frames scale
+    for(let i=0;i<12;i++){ctx.fillStyle=i<frozenFrames?'#ff5d5d':'#232a38';ctx.fillRect(20+i*38,240,32,14);}
+    ctx.fillStyle='#9aa3b2'; ctx.fillText('freeze frames (cap 12)',20,232);
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+})();
+
+// ---- 3. Trauma shake ----
+(function(){
+  const cv=document.getElementById('sh'), ctx=cv.getContext('2d'), stat=document.getElementById('shstat');
+  let trauma=0, t=0;
+  function hash(n){let h=(n*374761393+668265263)>>>0; h=Math.imul(h^(h>>>13),1274126177); h^=h>>>16; return (h&0x7fffffff)/2147483647;}
+  function noise(x){const i=Math.floor(x), f=x-i, u=f*f*(3-2*f); return hash(i)*(1-u)+hash(i+1)*u;}
+  document.getElementById('shake1').onclick=()=>{trauma=Math.min(1,trauma+0.3);};
+  document.getElementById('shake2').onclick=()=>{trauma=1;};
+  const hist=[];
+  let last=performance.now();
+  function draw(now){
+    const dt=Math.min(0.05,(now-last)/1000); last=now; t+=dt;
+    trauma=Math.max(0,trauma-dt*1.2);
+    const amp=trauma*trauma;
+    const ox=(noise(t*11)*2-1)*amp*30, oy=(noise(t*13+13.7)*2-1)*amp*30;
+    hist.push(amp); if(hist.length>240) hist.shift();
+    ctx.clearRect(0,0,500,300);
+    // the "camera view": a ring that shakes
+    ctx.save(); ctx.translate(250+ox,120+oy);
+    ctx.strokeStyle='#ffd166'; ctx.lineWidth=3; ctx.strokeRect(-90,-50,180,100);
+    ctx.fillStyle='#e8e8e8'; ctx.font='13px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('RING CAM',0,5); ctx.restore();
+    // amplitude history
+    ctx.strokeStyle='#7fd08a'; ctx.beginPath();
+    hist.forEach((v,i)=>{const y=290-v*60; i?ctx.lineTo(10+i*2,y):ctx.moveTo(10,y);});
+    ctx.stroke();
+    ctx.fillStyle='#9aa3b2'; ctx.font='12px sans-serif'; ctx.textAlign='left';
+    ctx.fillText('trauma='+trauma.toFixed(2)+'  amplitude=trauma²='+amp.toFixed(2),20,280);
+    stat.textContent='amplitude history below — note how 0.5 trauma shakes ¼ as hard as 1.0';
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+})();
+
+// ---- 4. Rivalry heat ----
+(function(){
+  const cv=document.getElementById('rv'), ctx=cv.getContext('2d'), stat=document.getElementById('rvstat');
+  let heat=0, streak=0, vendetta=false, lastLost='pin', wins=0, losses=0;
+  function gain(won,upset,title,q){
+    let g=won?0.10:0.22; if(upset)g+=0.18; if(title)g*=2; g+=0.10*q; return g;
+  }
+  function match(won,upset,title){
+    heat=Math.min(1,heat+gain(won,upset,title,0.5));
+    if(won){wins++; streak=streak>=0?streak+1:1;} else {losses++; streak=streak<=0?streak-1:-1; lastLost=title?'title':'pin';}
+    if(heat>=0.75) vendetta=true;
+  }
+  document.getElementById('win').onclick=()=>match(true,false,false);
+  document.getElementById('loss').onclick=()=>match(false,false,false);
+  document.getElementById('upset').onclick=()=>match(false,true,false);
+  document.getElementById('title').onclick=()=>match(false,false,true);
+  document.getElementById('week').onclick=()=>{heat=Math.max(0,heat-0.05*4); if(heat<0.375) vendetta=false;};
+  function draw(){
+    ctx.clearRect(0,0,500,300);
+    // heat bar
+    ctx.fillStyle='#232a38'; ctx.fillRect(20,60,460,40);
+    ctx.fillStyle=vendetta?'#ff5d5d':'#ffd166'; ctx.fillRect(20,60,460*heat,40);
+    ctx.fillStyle='#e8e8e8'; ctx.font='13px sans-serif';
+    ctx.fillText('HEAT '+heat.toFixed(2),26,85);
+    // vendetta line at 0.75
+    ctx.strokeStyle='#ff5d5d'; ctx.setLineDash([4,4]); ctx.beginPath();
+    ctx.moveTo(20+460*0.75,50); ctx.lineTo(20+460*0.75,110); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='#ff5d5d'; ctx.fillText('VENDETTA 0.75',20+460*0.75-40,40);
+    ctx.fillStyle='#9aa3b2';
+    ctx.fillText('record vs rival: '+wins+'W – '+losses+'L   streak: '+streak,20,140);
+    const stakes=vendetta?2:(heat>=0.5?1:0);
+    ctx.fillText('rematch stakes: '+['normal match','GRUDGE MATCH (no-DQ energy)','TITLE SHOT / BLOWOFF'][stakes],20,165);
+    const promo=vendetta?'VENDETTA — this is personal now':(lastLost==='title'&&streak<0?'TITLE GRUDGE':(streak<=-1?'REVENGE — wants it back':(streak>=3?'DOMINANT — showing off':'—')));
+    ctx.fillStyle='#7fd08a'; ctx.fillText('promo key: '+promo,20,190);
+    stat.textContent='aggression ×'+(1+0.25*heat).toFixed(2)+'  risk ×'+(1+(vendetta?0.30:0.10*heat)).toFixed(2)+'  target bias '+(0.5*heat).toFixed(2);
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+</script>
+</body>
+</html>
