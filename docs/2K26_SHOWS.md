@@ -102,7 +102,7 @@ editor mirrors them one-for-one:
 
 | 2K26 section | What it holds in 2K26 | What Bannon's editor does |
 |---|---|---|
-| Show Details | Show name, arena, theme song, graphics, etc. | Name, brand (RAW / SmackDown / NXT / WCW Nitro / ECW / Custom — 2K26's weekly-show list), day of week, arena (all 37 K26 + 4 2K19 + Bannon presets), theme song (JUKEBOX tracks), slogan, colours, graphics theme |
+| Show Details | Show name, arena, theme song, graphics, etc. | Name, brand (RAW / SmackDown / NXT / WCW Nitro / ECW / Custom — 2K26's weekly-show list; Bannon's own 16 promotion brands are added on top — see `docs/BANNON_SHOWS.md`), day of week, arena (all 37 K26 + 4 2K19 + Bannon presets), theme song (JUKEBOX tracks), slogan, colours, graphics theme |
 | General Manager | The person who represents the show in the draft | GM pick from the roster |
 | Participants | The superstars who compete on the show | Multi-select from `window.ROSTER_ALL()` |
 | Number of Matches | Matches per show | 1–8, drives card generation |
