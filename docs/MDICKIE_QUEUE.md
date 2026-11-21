@@ -23,9 +23,12 @@ Done session 1 (all committed + pushed to branch + main):
 3. **Hard Time III + Infinite Lives** — confirmed Unity (not .zf3d). `tools/mdickie_scraper/
    unity_extract.py` (UnityPy → GLB, `--go` = textured GameObject export). Catalogs in
    `assets/mdickie_extracted/{infinite_lives,hard_time_iii}_catalog.json`.
-   ⚠ NOTE: AI-Studio clobbered `unity_extract.py` with a mock stub in a main commit — the REAL tool
-   is at git rev `fb032eb:tools/mdickie_scraper/unity_extract.py` + the `--go` additions in a later
-   commit. Restore it before running: `git show <rev>:tools/mdickie_scraper/unity_extract.py`.
+   ✓ NOTE (corrected 2026-11-19, verify-and-complete): AI-Studio DID clobber
+   `unity_extract.py` once, but the real tool was restored 2026-07-20
+   (`1d9ad695`, "restore real unity_extract.py") with `--roots` added the
+   same day (`e31c2f20`). The main copy IS the real tool (503 lines,
+   UnityPy-based, `--go` + `--roots` present — verified live 2026-11-19).
+   No restore is needed; run it as-is.
 4. **Moves/mocap resolution fix** — mapped moves that play their clip went 5/140 → 140/140
    (casing alias + complete `assets/mocap/drive_manifest.json`, CDN fallback).
 5. **Proprietary per-promotion ring identity** — `PROMO_VIBES` (corrected owner mapping), generated
@@ -38,7 +41,8 @@ MDickie's look. NEVER real-wrestler names. Map parody/real-wrestler archetypes t
 Kane-type → Vain Abel, Jericho-type → Judas Messiah, Batista-type → El Toro, etc (see CLAUDE.md cast).
 Keep the BIG high-quality owner weapon GLBs AND the lean MDickie props — BOTH (owner wants options).
 Steps:
- - Restore the real `unity_extract.py` (see note above).
+ - ~~Restore the real `unity_extract.py`~~ — NOT NEEDED (done 2026-07-20;
+   the main copy is the real tool — see note above).
  - Character meshes: WR3D `costumes/models/*.zf3d` (9, use decode_zf3d.mjs) + Unity SkinnedMeshRenderers
    (54 each in HT3/IL — needs a SkinnedMesh export path added to unity_extract.py, currently mesh-only).
  - Rig via the UniRig batch, then bind as CHAR_ALTS attire slots (not new characters).
@@ -90,7 +94,8 @@ base-body meshes, costume atlas, roster/save data, clips; Fire Pro files (app
 now (`bannon-oracle-vm`, 132.145.194.139) — infra is no longer the blocker.
 
 **Queued (GitHub 429 hard stop, 2026-11-19):** Fire Pro decompile re-pull (95
-files) + cross-check of the CPU AI work; `unity_extract.py` restore from full
-SHA `e31c2f20ef044dbfa7b60ef96b4c9f1e71dda2dc` (or the full SHA of `fb032eb`
-once resolved); the push itself. Recovery steps in `docs/MDICKIE_UE_MAP.md`
-§6. **Do not ship a stub** for `unity_extract.py`.
+files) + cross-check of the CPU AI work; the push itself. Recovery steps in
+`docs/MDICKIE_UE_MAP.md` §6. **Do not ship a stub** for `unity_extract.py`.
+(Correction 2026-11-19: the `unity_extract.py` restore once queued here is
+NOT needed — the main copy is the real tool, restored 2026-07-20; see
+`docs/MDICKIE_UE_MAP.md` §6.4.)
