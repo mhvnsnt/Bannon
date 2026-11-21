@@ -16,7 +16,7 @@ Bannon (Marquis Deshaun Whitacre), the masked AWE World Champion known as "The A
 - **Silas ("The System")** — A "Data Wrestler" gimmick built around predictive analytics/algorithms. Moves: The Predictor's Takedown, The Hard Reset, The Beta Block, The Algorithm, The Optimization Drive.
 - **"Big Dawg" Titus** — Corporate guard/powerhouse enforcer figure within AWE/JPCW's corporate security apparatus.
 - **Cruz** — High-flying wrestler defeated by Bannon in Chapter 1.
-- **The Silver Blade** — "The Japanese Stoic," a JPCW talent whose freedom is wagered in a stakes match against Rey Fuego. Moves: The Code of Iron, The Samurai Chop, The Silver Strike, The Discipline Driver, The Anatomic Lock.
+- **The Silver Blade** — "The Japanese Stoic," a JPCW talent whose freedom is wagered in a stakes match against Rey Fuego. Moves: The Code of Iron, The Samurai Chop, The Silver Strike, The Discipline Driver, The Anatomic Lock. Numerology (from Jun Akiyama, b. October 9, 1969): LP 8, Exp 7, SU 6; Sun in Libra (birth time unknown).
 - **The Finance Demon** — "The Mercenary," a corporate-themed JPCW heel. Moves: The Performance Review, The Quarterly Report, The Liquidation, The Asset Freeze.
 - **Masato Iida ("The Silent Samurai")** — JPCW talent. Moves: The Bushido Code, The Iron Grip, The Rising Sun Driver, The Shogun's Submission.
 - **Hikaru Arashi ("The Storm")** — JPCW talent. Moves: The Lightning Flash, The Kamikaze Cutter, The Typhoon Driver, The Arashi Bomb.

@@ -37,12 +37,12 @@ Bannon's promotion **Core** launches and is challenged by **The Dynasty** (Kray-
 - **Astrid "The Ice Maiden"** — Police Faction "Warden," cold biomechanical striker targeting joints; submits to Maime's Rings of Saturn.
 - **The Vandal (NWC Leader)** and **Chainlink** — Returning NWC-affiliated allies; stage a literal jailbreak, crashing a stolen Dynasty supply truck through the prison fence to free Iida, Canuck, and other captives.
 - **Atlas Vance** — Returning Alliance veteran; appears among the War Games' Final Five before being knocked unconscious "taking a bullet" for Maime; largely a background/legacy cameo here.
-- **"Hardcore" Harry** — Indie survivor wrestler; eliminated early in the Turmoil — thrown off the roof by Titus, and separately submits instantly ("Cubist Stretch") to Vincent Jean.
+- **"Hardcore" Harry** — Indie survivor wrestler; eliminated early in the Turmoil — thrown off the roof by Titus, and separately submits instantly ("Cubist Stretch") to Vincent Jean. Numerology (from Yoshihito Sasaki, b. March 12, 1982): LP 8, Exp 8, SU 5; Sun in Pisces (birth time unknown).
 - **The Luchador Twins** — High-flying indie duo aligned with "Team Dynasty Assets" in the War Games; one is "home-run"-batted out of the cage by Jager.
 - **Shackle III "Air Jordan" and Shackle IV "Tank"** — Stick-Up's lobotomized "Hollow Point" zombie enforcers; fearless, feel no pain. Tank wanders Island events somewhat independently, eventually eliminated by Vincent Jean's "Double-Header" headbutt.
 - **The Shaolin Shadow and The Ghost of Lahore** — Returning JPCW-trained assassins, now lobotomized "Hollow Point" zombies working for the Cult; The Ghost of Lahore stabs Canuck; The Shaolin Shadow is effectively decapitated internally by Iida's neck-aimed Kinshasa.
 - **Spike and Hammer ("The Bash Brothers")** — Unfactioned biker brawlers in a side match against "Slick" Willy and Viper; brutally win, finishing by stuffing Willy into a dumpster.
-- **"Slick" Willy and Viper (The Scavenger)** — Indie technical wrestlers, lose the above side match; Willy's knee is shattered, Viper choked out.
+- **"Slick" Willy and Viper (The Scavenger)** — Indie technical wrestlers, lose the above side match; Willy's knee is shattered, Viper choked out. Numerology for Willy (from Wataru Inoue, b. July 27, 1973): LP 9, Exp 4, SU 1; Sun in Leo (birth time unknown).
 - **Solaris Justice** — Not a physical character but a recurring symbolic hologram/ideal: the "golden hero" persona Marquis originally aspired to be, used by Magdalena/Kali as a psychological weapon against Maime ("You are just a thug in paint. You built nothing.").
 
 ## World Rules / Lore
