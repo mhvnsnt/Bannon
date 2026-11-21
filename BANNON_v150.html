@@ -81046,7 +81046,7 @@ try{ console.log('%c[BANNON_SHOWS] live — ' + SHOWS.length + ' Bannon shows (s
 
 
 <script>
-// ===== BANNON · v2 playtest — GRAPPLE WATCHDOG BRICK =====
+// ===== BANNON · v2 playtest — GRAPPLE WATCHDOG + DOWNED-FIGHTER SAFETY BRICK =====
 // A hold with no input must never strand the match: the grabbed fighter's escape only
 // runs in stage 1, and a stage-2/3 hold waits forever for a deliver press. 6s of game
 // time in one stage is far beyond any deliberate hold/reposition: stage 2/3
@@ -81073,6 +81073,20 @@ try{ console.log('%c[BANNON_SHOWS] live — ' + SHOWS.length + ' Bannon shows (s
           else { var _gt=this.grabTarget; this.grappling=false; this.grappleStage=0; this.state='idle'; this.stateTime=0; this.grabTarget=null; if(_gt){ _gt.grabbedBy=null; if(_gt.state==='grabbed'){ _gt.state='idle'; _gt.stateTime=0; } } }
         }
       } else { this._gwT = 0; this._gwStage = undefined; }
+      // DOWNED-FIGHTER SAFETY (v2 playtest run 4): a fighter in state 'down' with hp left
+      // must ALWAYS get up — run 4 found P1 stuck 'down' for 170s+ (knocked down by a
+      // physics overlap while walking into the opponent; the normal getup never ran).
+      // 8s is beyond any normal getup (the ragdoll backstop is 2.6s + the rise), so this
+      // only fires when the normal path has genuinely stalled. KO'd fighters stay down.
+      if (this.state==='down' && (this.hp||0) > 0){
+        this._downT = (this._downT||0) + (dt||0);
+        if (this._downT > 8){
+          this._downT = 0;
+          try{ if (typeof this.exitRagdollToGetup==='function') this.exitRagdollToGetup();
+               else { this.ragdoll=false; this.state='getup'; this.stateTime=0; this.getupStage=0; this._groundT=0; } }
+          catch(e2){ try{ this.ragdoll=false; this.state='getup'; this.stateTime=0; this.getupStage=0; this._groundT=0; }catch(e3){} }
+        }
+      } else { this._downT = 0; }
     }catch(e){}
     return r;
   };
