@@ -345,9 +345,34 @@ Contact sheets: `diag/verify-sheets/verify_sheet_01.png` … `_05.png`
 textures; the 3 retro Ortons additionally against the mod's own in-archive
 screenshots, side-by-side). All 14 bearded models checked for beard color
 (face crops: `face_crops_01.png`, `face_crops_02.png`, `test_face.png`).
-The automated gate result is recorded below.
+
+### Automated gate — final run: 31/31 PASS, 0 FAIL
+
+`python3 -u verify_gate.py --render` (full Stage A + B, all 31 models,
+2026-11-21 ~03:10 UTC). Log: `verify_gate_final.log`. Report:
+`verify-gate-report.json` (31 entries, all checks true).
+
+The run before this one (27 PASS / 4 FAIL) failed 4 models on A2 only —
+a gate bug, not model bugs: the skin classifier required `r > 95`, which
+dark skin (Big E, IShowSpeed) never reaches. The classifier is now
+tone-agnostic (`r > 40 and r > g + 5 and g >= b - 5 and r - b > 10 and
+r < 250`). The 4 models now pass with margin (Big E: thigh 64% / chest
+100% / shin 100% / face 83%; Speed: 69% / 100% / 100% / 97%; Roman
+wm42: face 89%, was 58% marginal). The flipped-UV negative control still
+fails A2 decisively with the new classifier (thigh 29%, shin 69%).
 
 ## Landing
+
+**LANDED 2026-11-21 ~04:05 UTC as Bannon PR #198**
+(https://github.com/mhvnsnt/Bannon/pull/198) — branch
+`muse/joemashups-2k26` @ ef5c7f1e, vs `muse/web-upgrade`, open +
+mergeable, no merges (for Mars's review). 48 files, +6,359/−1,187:
+31 textured GLBs + 2 JSON + 5 docs + 6 converter/gate tools + merge
+script + the 3 wiring files (`model_sources.json` 34 → 53 characters,
+`BANNON_v150.html` + `.src.html` bricks regenerated). Gitleaks clean.
+Blob SHAs verified live via the API (retro Orton GLB, `mcd.py`, this
+report). Push note: the first push attempt 408'd on the 227 MB pack —
+fixed with `http.postBuffer 1G` + HTTP/1.1.
 
 Per `LANDING.md` (branch + PR vs muse/web-upgrade, no merges, gitleaks
 before push) — AFTER the renders verify. If the execution-risk flag fires

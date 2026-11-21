@@ -22,6 +22,57 @@ texture → gate (`verify_gate.py`) → render (Cycles) → eyes-on verify vs
 the mod's own textures/screenshots → update CANON_MAPPING.md (Grave →
 Gangrel) → land with the 31-batch PR or a follow-up PR per LANDING.md.
 
+**EXTRACTION DONE 2026-11-21 ~02:00 UTC — with a format surprise:**
+- `GANGREL.zip` = entrance media ONLY (6 files, `extracted/Gangrel_Entrance/GANGREL/`):
+  Apron/Banner/Barricade/Stage/Titantron `.bk2` (Bink video) + `Gangrel.aep`.
+  No character model. Keep for Gangrel's entrance in Bannon.
+- `Gangrel_By_JOEMASHUPS.rar` = ONE file: `ch70602.pac` (22,958,080 B,
+  dated 2021-10-06 — pre-2K22, so a **2K20-era mod**, NOT 2K26).
+  Extracted with a local 7zip build (`~/workspace/bin/7zip-local/`,
+  .deb-extracted because apt was lock-contended; the `7zip-rar` codec
+  package was needed — stock Ubuntu 7zip lists RAR5 but can't extract it).
+- **The .pac is EPK8/PACH, zlib-compressed — decoded locally:**
+  EPK8 header (offset 0) → EMD `00070602` (0x800) → PACH directory
+  (0x4000, 14 entries) → one big ZLIB stream (0x40c0–0x11f69a0,
+  decompresses to 20,572,120 B) + 12 small tail entries (carved to
+  `extracted/Gangrel/pac_entries/`).
+- **FORMAT SURPRISE — the model is JBOY, not .mcd/.mdl.** The ZLIB blob
+  decompresses to a `JBOY` container (Yuke's 3D Object variant — the
+  2K19/2K20 model format; mesh payload compressed + encrypted). A second,
+  smaller JBOY sits in tail entry 10005 (466,104 B). NO `.mcd`/`.mdl`/
+  `.dds` magics anywhere in the .pac — the textures are inside the JBOY
+  containers (or in an unidentified tail entry).
+- **So Gangrel needs a NEW converter (JBOY → GLB), not the fixed mcd2glb
+  pipeline.** Pre-made parts FOUND (2026-11-21 ~03:50 UTC — do NOT
+  hand-decode from scratch):
+  - **RRXX Tools** (Blender 2.79 YOBJ import/export script, blenderartists
+    thread 1466265, by a loverslab member from mariokart64n's Max script):
+    a full Python JBOY parser — magic `JBOY`, BIG-ENDIAN u32 header
+    (pof0Ofs + 8, meshCount/meshOfs, boneCount, texCount, boneOfs,
+    texNameOfs, objGroupNameOfs/Count), meshes + bones + weights + UVs.
+    The parser portion is pure `struct` unpacking — portable to a
+    JBOY→GLB converter without the Blender-2.79 UI parts. NOTE: RRXX is
+    Rumble Roses XX (360) — the 2K20 JBOY header layout differs in detail
+    (Gangrel's header: pof0Ofs 0x0139DE98+8 = near-EOF ✓, but the
+    mesh/bone/tex fields don't line up with RRXX's order — verify against
+    the 2K-specific spec).
+  - **l1145a1 on GitHub**: public Python YOBJ tools (POF0_YOBJ_Generator,
+    YOBJ_Batch_Import_Export_PSP) — PSP-era, same format family.
+  - **YOBJ 3ds Max Importer** (Xentax/Tekken57, via the PWM wiki) — the
+    2K-specific format spec (MaxScript, readable; needs 3ds Max to run,
+    but the parsing logic ports to Python).
+  - X-Rey is COMMERCIAL ($15) — do NOT buy without Mars's word.
+  **Mars's COMMUNITY-CRACKED RULE (~22:13 EST 2026-11-20, STANDING):
+  never hand-decode from scratch what the modding community has already
+  cracked — pull in the community's already-decomped/decrypted/extracted
+  work first.** The ARC Tool (dotGrx/ARC, MIT) is Windows-GUI only — not
+  usable here; the VM has no 2K tools (Wine prefix is repack tools only;
+  cak-foundry is 2K26 CAKs, rejects .pac). The VM disk was 100% full
+  (156K free) at check time — no VM work until space frees.
+- Inventory: `extracted/Gangrel/ch70602.pac` (original),
+  `extracted/Gangrel/gangrel_payload.bin` (20,572,120 B JBOY),
+  `extracted/Gangrel/pac_entries/entry_*.bin` (12 tail entries).
+
 Note: the restarted Gangrel browser hunt was told NOT to re-download
 these — it hunts for OTHER Gangrel mods (other eras/attires). If more
 land later, they queue behind the No Mercy work unless Mars says otherwise.
