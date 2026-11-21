@@ -1,0 +1,365 @@
+<!-- BANNON · 2K26 VICTORY — WWE 2K26 Create-A-Victory, wired from the real VictoryListData (2026-11-20, bolt-in stream 4)
+     APPEND-ONLY brick: 606 per-wrestler victory rows (VictoryListData.jsfb, Aurora 2K26 schema):
+     victoryFace / victoryHeel / titleFace / titleHeel / doubleTitle motion ids + nameString SDB ids.
+     Victory motions overlap the 80 decoded CaeAdvanced motions (19 face / 17 heel / 13 title in
+     the decoded set) — those play at their REAL durations; other victory motions play at an
+     estimated 15s, marked as estimated until their .adefs are decoded. Camera cuts are procedural
+     (4 cuts, marked) until .clips keyframes land. Pyro fires the winner's superstar FX group.
+     Generative composer: .compose(opts) builds NEW victory scenes from real parts.
+     Kill switch: BANNON_2K26_VICTORY.setEnabled(false) (localStorage 'bannon_2k26_victory').
+     Full data: assets/creation/wwe2k26-victory-registry.json. Status: BANNON_2K26_VICTORY.status(). -->
+<script>
+(function(){
+'use strict';
+var DATA = {"rows":[[1,6229,8701,8703,8712,504],[2,6270,8701,8701,8712,622],[3,6439,8701,8703,8712,638],[4,6302,8701,8703,8712,2082],[5,7000,8701,8703,8712,2091],[6,6486,8701,8703,8715,640],[7,6190,8701,8703,8715,2077],[8,6466,8701,8703,8715,617],[9,6470,8701,8703,8715,1301],[10,6405,8701,8703,8715,1312],[11,7200,8800,8801,null,641],[14,7501,7500,7501,null,641],[16,6820,7814,6820,null,641],[18,7806,7806,7806,null,641],[50,6439,8701,8703,8710,null],[51,6470,8701,8703,8715,502],[52,6477,8703,8703,8714,null],[53,6491,8750,8750,8715,null],[60,6729,9504,9504,null,2413],[61,6727,9505,9505,null,2413],[62,7302,8801,8803,null,null],[70,8018,8018,8018,null,1909],[71,8019,8019,8019,null,null],[80,6831,8800,8803,null,1607],[81,6211,8701,8703,8712,1664],[100,6100,9100,9100,8712,1946],[101,6101,9101,9101,8712,1443],[102,6102,9105,9105,8712,933],[103,6103,9103,9103,8712,2416],[105,6111,9111,9111,8712,2385],[107,6107,8701,8703,8712,2384],[108,6108,8701,8703,8712,885],[109,6630,9630,9630,9702,1088],[114,6114,8701,8703,8712,2376],[116,6113,8700,8703,8712,1215],[118,6156,9413,9413,8712,975],[119,6119,8701,8703,8712,1544],[120,6616,8701,8703,8712,1790],[121,6617,8701,8703,8712,1792],[123,6151,9412,9412,8712,2394],[124,6357,8750,8750,8715,1458],[126,6606,8750,8750,8715,2420],[139,6139,9139,9139,8712,2379],[144,6246,8701,8703,8712,1610],[145,6505,9145,9145,9701,2402],[146,6146,8701,8703,8710,1622],[147,6147,8750,8750,8715,2098],[157,6505,9145,9145,9701,2402],[159,6170,8701,8703,8712,1705],[161,6162,9161,9161,8712,2392],[176,6910,8701,8703,8712,2447],[177,6177,9177,9177,8712,2356],[180,6446,8701,8703,8712,146],[192,6101,9101,9101,8712,null],[193,6690,8701,8703,8712,1817],[209,6532,8700,8703,8710,2022],[210,6210,8701,8703,8712,1163],[212,6539,8701,8703,8712,1197],[218,6218,8701,8703,8712,2412],[232,6197,8700,8703,8712,149],[245,6249,8701,8703,8712,2359],[246,6246,8700,8703,8712,2232],[247,6247,8700,8703,8712,1575],[249,7003,8701,8703,8712,2355],[254,6254,9254,9254,8712,152],[264,7000,8701,8703,8712,2469],[269,6102,8703,8703,8712,1274],[271,6696,9630,9630,9702,1088],[272,6572,8701,8703,8712,17],[278,6278,9136,9136,8712,2368],[279,6279,8701,8703,8712,1911],[286,7003,8700,8703,8712,1688],[290,6289,8750,8750,8715,1960],[291,6309,8750,8703,8715,98],[312,6204,9204,9204,8712,2363],[313,6888,8703,8703,8712,2395],[314,6375,8703,8703,8712,938],[317,6887,8701,8703,8712,2271],[332,6185,8701,8703,8712,1592],[333,6185,8701,8703,8712,1591],[334,6334,8701,8703,8712,156],[335,6377,8701,8703,8712,157],[337,6337,8701,8703,8712,1222],[343,6343,9343,9343,8712,2357],[344,6344,9100,9100,8712,1639],[348,6911,8701,8703,8712,2383],[355,6310,8754,8756,8715,2338],[358,6102,8701,8703,8712,2418],[361,6361,9361,9361,8712,2276],[365,6144,9145,9145,9701,2402],[368,6368,9368,9368,8712,1909],[369,6372,9274,9274,8712,2401],[374,6459,8701,8703,8710,1944],[383,6924,8701,8703,8715,2345],[384,6264,8701,8703,8712,880],[387,6387,8701,8750,8715,2277],[395,6335,8701,8703,8710,166],[396,6378,8701,8703,8712,167],[398,6398,8708,8703,8712,1506],[400,6194,8705,8703,8710,2074],[402,6698,8701,8703,8712,1821],[404,6693,8700,8703,8712,1818],[405,6618,8700,8703,8712,2410],[406,6619,8708,8703,8712,1793],[411,6159,9159,9159,8710,2353],[415,6691,8701,8703,8712,1819],[418,6102,8701,8703,8712,933],[419,6166,9411,9411,8710,2252],[420,6897,8701,8703,8712,2448],[421,6635,8701,8707,8712,1798],[422,6637,8701,8703,8712,1799],[423,6626,8701,8703,8712,1801],[424,6905,8701,8703,8712,2398],[428,6623,8750,8750,8715,1797],[429,6320,8701,8703,8710,1512],[446,7002,8701,8701,8712,1462],[447,6222,8701,8701,8712,1064],[448,7002,8701,8701,8715,1272],[451,7008,8701,8701,8715,1059],[452,6403,8701,8701,8715,1066],[453,6515,8701,8701,8712,1060],[454,6494,8701,8701,8715,1061],[456,6888,8703,8703,8712,2395],[457,6144,9145,9145,9701,2402],[459,6425,8703,8703,8712,1238],[487,7002,8701,8701,8712,1520],[489,6310,8701,8701,8712,1522],[500,null,null,null,8712,null],[507,6492,8700,8707,8712,1707],[512,null,null,null,8712,null],[562,6846,8701,8703,8712,1963],[565,6147,8750,8750,8715,2406],[576,6439,9443,9443,8712,1371],[578,6443,9448,9448,8712,45],[581,6454,8701,8703,8712,47],[584,6420,8707,8751,8715,1947],[610,6105,8701,8703,8712,2346],[611,6346,9465,9465,8715,2354],[612,6298,9463,9463,8715,1566],[614,6167,8701,8703,8712,1899],[620,6460,9460,9460,8715,2348],[621,6461,9461,9461,8715,2352],[622,6456,9464,9467,8715,1912],[625,6550,8701,8703,8710,1340],[626,6506,9443,9443,8712,2103],[629,6470,8701,8703,8712,1812],[630,6321,8701,8703,8710,2342],[691,6349,8706,8709,8712,2380],[692,6285,9379,9379,8712,2417],[707,6333,8701,8703,8712,2431],[710,6286,8700,8703,8712,1618],[714,6340,8701,8703,8712,2347],[734,6323,9435,9435,8715,1607],[740,6188,8701,8703,8710,2437],[744,6189,8701,8703,8710,2438],[746,6192,8701,8703,8710,2433],[747,6168,9168,9168,8712,1906],[751,6164,8701,8703,8710,1646],[753,6291,8750,8750,8715,280],[754,6684,9466,9466,8715,2471],[762,6407,8708,8703,8715,2426],[763,6482,8701,8701,8712,800],[772,6575,8701,8701,8710,1271],[773,6127,9159,9159,8710,1277],[774,6634,8701,8701,8712,1280],[775,6629,8701,8701,8712,1273],[792,6512,8701,8701,8715,1279],[797,6510,8701,8701,8715,1276],[801,6521,8701,8703,8710,2456],[802,6523,8701,8703,8712,2455],[803,6348,8701,8703,8715,2360],[807,6153,8701,8703,8712,2436],[814,6628,8701,8703,8715,901],[815,6625,8750,8751,8715,2428],[816,6406,9228,9228,8715,1422],[819,6302,8701,8701,8712,801],[823,6236,8701,8701,8712,1065],[832,6513,8701,8701,8715,1063],[838,6228,8750,8703,8715,1411],[839,6624,8700,8751,8715,2024],[845,6466,8750,8703,8715,103],[853,6103,9103,9103,8712,2416],[864,6663,9140,9140,8712,1638],[865,7007,8704,8704,8715,609],[866,7006,8700,8705,8715,1301],[867,6127,8700,8705,8715,1310],[868,6115,8700,8706,8715,502],[869,6181,8707,8706,8715,506],[870,6512,8703,8750,8715,2077],[871,7000,8700,8706,8715,1299],[872,6510,8700,8705,8715,617],[873,6650,8700,8705,8715,612],[874,6581,8708,8750,8715,642],[875,6273,8700,8705,8715,638],[876,7008,8704,8704,8715,518],[877,6486,8704,8750,8715,620],[878,6581,8700,8751,8715,613],[879,6651,8707,8706,8715,607],[880,6497,8704,8750,8712,1298],[881,6479,8700,8705,8712,2076],[882,6515,8700,8706,8712,601],[883,7008,8700,8750,8712,647],[884,6475,8701,8750,8712,614],[885,6476,8708,8751,8712,2087],[886,7002,8700,8706,8712,1295],[887,6473,8700,8705,8712,1319],[888,6478,8700,8706,8712,2078],[889,6343,8709,8751,8712,630],[890,6127,8709,8751,8712,649],[891,6511,8700,8751,8712,515],[892,6451,8707,8706,8712,639],[893,6353,8700,8706,8712,624],[894,6511,8750,8750,8712,648],[895,6187,8703,8705,8712,641],[896,6143,8707,8705,8712,623],[897,6452,8700,8751,8712,625],[898,7007,8704,8706,8712,1300],[899,6657,8708,8752,8712,null],[900,6573,8700,8705,8712,1303],[901,6809,8708,8706,8712,635],[902,6127,8700,8750,8712,603],[903,6515,8708,8706,8712,2089],[904,7002,8700,8706,8712,2091],[909,6149,8700,8703,8712,2493],[911,6328,8701,8703,8712,2496],[912,6326,8701,8703,8712,2336],[917,6155,8701,8703,8712,2535],[922,6664,8700,9125,8712,2365],[923,6345,9229,9229,8712,1573],[927,6283,8750,8751,8715,2393],[928,6261,9133,9133,8712,1910],[929,6275,8701,8703,8712,1594],[930,6268,8701,8703,8712,1569],[937,6240,9239,9239,8712,1590],[938,6909,9441,8703,8715,2434],[939,6427,8700,8703,8712,1367],[940,6441,8700,8708,8714,1689],[941,6154,8701,8703,8712,1134],[944,7003,8750,7003,8712,null],[947,6674,8703,8703,8712,1563],[951,6107,8701,8703,8712,992],[955,6151,9412,9412,8712,2394],[957,6160,9413,9413,8712,2002],[958,6632,9414,9414,9702,1152],[960,6906,8701,8703,8712,2387],[961,6678,8700,8703,8715,1651],[962,6500,9103,9103,8712,1439],[965,6369,9274,9274,8712,2400],[966,6379,9346,8703,8712,2423],[967,6370,8701,8703,8712,1475],[969,6909,8750,8750,8715,2435],[970,6535,8705,8703,8712,1219],[971,6537,8701,8703,8712,1586],[973,6536,8701,8703,8712,1191],[974,6549,8750,8750,8715,2405],[975,6393,8701,8703,8712,1619],[976,6636,8702,8703,8712,2422],[978,6538,8702,8703,8712,1201],[981,6578,8701,8703,8712,1903],[983,6538,8702,8703,8712,1201],[986,6566,8702,8703,8712,1342],[991,6843,8750,8750,8715,1940],[992,7007,8751,8708,8712,1908],[994,6544,8750,8703,8715,2451],[996,6868,8750,8750,8715,2397],[1025,6502,9409,9409,8712,1358],[1026,6935,9148,9148,8712,1896],[1027,6672,8700,8703,8712,1902],[1028,6671,8700,8703,8712,1898],[1029,6675,8701,8703,8712,1583],[1031,6685,8750,8750,8715,1694],[1032,6677,8701,8703,8712,2404],[1034,6558,8750,8751,8715,1923],[1036,6603,8701,8751,8715,2432],[1037,6609,8702,8703,8712,1967],[1038,6608,8702,8703,8712,1962],[1039,7009,8701,8750,8712,2100],[1042,6699,8701,8703,8712,1577],[1043,6699,8701,8703,8712,1605],[1045,6551,8701,8703,8712,2144],[1046,6552,8700,8705,8712,1841],[1048,6554,8750,8750,8715,1918],[1051,6565,8750,8751,8715,1578],[1052,6569,8709,8709,8712,1648],[1054,6564,8701,8703,8712,1543],[1055,6568,8709,8709,8712,1615],[1059,6867,8708,8706,8715,1937],[1060,6300,8707,8706,8715,606],[1061,6491,8708,8706,8715,637],[1062,6651,8709,8706,8715,651],[1063,6510,8704,8750,8715,1316],[1064,6452,8704,8750,8715,508],[1065,6646,8708,8706,8715,1313],[1066,6650,8709,8751,8715,2086],[1067,6511,8709,8706,8715,1309],[1068,6340,8708,8706,8715,1312],[1069,6469,8707,8706,8715,2082],[1070,6483,8709,8706,8715,600],[1071,6650,8709,8750,8715,602],[1072,6430,8708,8750,8715,507],[1073,6479,8709,8751,8715,618],[1074,6303,8704,8750,8715,610],[1075,6389,8704,8706,8715,1308],[1076,6451,8704,8751,8715,1307],[1077,6650,8704,8750,8715,621],[1078,6214,8704,8751,8715,1314],[1079,6214,8709,8751,8715,658],[1080,6646,8704,8751,8712,1313],[1081,6273,8709,8750,8712,652],[1082,6476,8709,8751,8712,513],[1083,6128,8709,8750,8712,655],[1084,6306,8704,8706,8712,520],[1085,6478,8709,8751,8712,2075],[1086,6496,8707,8705,8712,514],[1087,6219,8704,8705,8712,643],[1088,7002,8707,8705,8712,1306],[1089,6219,8704,8750,8712,1318],[1090,6673,8707,8751,8712,1317],[1091,7002,8708,8705,8712,1302],[1092,6522,8707,8705,8712,609],[1093,6498,8702,8750,8712,604],[1094,6657,8709,8750,8712,636],[1095,6433,8704,8750,8712,504],[1096,7007,8701,8751,8712,657],[1097,6492,8702,8750,8712,2083],[1098,6479,8704,8706,8712,2090],[1099,6657,8701,8706,8712,1311],[1101,6904,8755,8757,8715,2452],[1102,6692,8700,8706,8712,2358],[1103,6601,8750,8751,8715,2373],[1104,6614,8700,8706,8712,2361],[1105,6580,8750,8751,8715,2411],[1110,6507,8700,8707,8712,1897],[1112,6583,8701,8707,8712,2381],[1113,6102,8701,8703,8712,1788],[1114,6598,9434,8750,8712,1811],[1115,6582,9227,8750,8712,1832],[1116,6686,8750,8707,8714,1813],[1117,6697,8701,8703,8710,1820],[1124,6599,8701,8707,8712,1541],[1127,6612,8701,8705,8712,1604],[1128,6865,8701,8703,8715,2408],[1129,6638,9412,8703,8712,1810],[1157,6344,9100,9100,8712,1639],[1168,6676,8701,8703,8712,2019],[1180,6345,9229,9229,8712,1573],[1205,6663,9140,9140,8712,1638],[1206,6545,8709,8705,8712,2142],[1207,6607,8707,8703,8712,1945],[1208,6837,8707,8703,8710,2449],[1209,6839,8707,8703,8710,1837],[1210,6844,8707,8703,8710,2391],[1211,6842,8750,8750,8710,1936],[1212,6866,8707,8703,8710,1935],[1213,7004,8707,8703,8710,2472],[1214,7007,8707,8703,8710,null],[1215,6882,8701,8703,8715,2262],[1216,6869,8707,8703,8710,1938],[1217,6852,8707,8703,8710,1919],[1218,6833,8750,8750,8710,2386],[1219,6871,8704,8703,8710,2111],[1220,6845,8707,8703,8710,2427],[1221,6845,8707,8703,8710,2442],[1229,6654,9410,8751,8710,2233],[1230,6901,8701,8703,8712,2443],[1231,6913,8750,8751,8715,2403],[1233,6870,8707,8703,8710,2374],[1234,6835,8707,8703,8710,1929],[1235,6838,8707,8703,8710,1844],[1236,6917,8701,8703,8712,2424],[1242,6915,8707,8703,8710,2389],[1245,6902,8701,8703,8712,2444],[1248,6651,8707,8751,8715,1948],[1249,6693,8704,8703,8712,1941],[1250,6343,8702,8703,8710,2113],[1251,7000,8702,8703,8715,2114],[1252,6575,8702,8703,8710,2115],[1253,null,null,null,null,null],[1254,6115,8702,8703,8715,2116],[1255,7006,8702,8703,8710,1270],[1256,6485,8702,8703,8715,2117],[1257,6181,8702,8703,8710,2118],[1258,6651,8702,8703,8710,2119],[1260,7008,8702,8703,8715,2120],[1270,6478,8707,8706,8715,519],[1271,6650,8707,8706,8715,634],[1272,6165,8707,8706,8715,1315],[1273,6196,8707,8706,8715,615],[1274,6581,8707,8706,8715,629],[1275,6491,8707,8706,8715,631],[1276,6273,8707,8706,8715,608],[1277,6581,8707,8706,8715,619],[1278,6510,8707,8706,8715,1294],[1279,6511,8707,8706,8715,616],[1280,6481,8704,8751,8712,640],[1281,6327,8704,8751,8712,633],[1282,6665,8704,8751,8712,500],[1283,6165,8704,8751,8712,605],[1284,6382,8704,8751,8712,1305],[1285,7006,8704,8751,8712,511],[1286,6241,8704,8751,8712,1296],[1287,6483,8704,8751,8712,1304],[1288,7008,8704,8751,8712,646],[1289,6219,8704,8751,8712,622],[1290,6834,8704,9455,8712,1838],[1291,6849,8704,8751,8712,1949],[1292,6849,8704,8751,8712,1968],[1294,7004,9104,9104,8712,1953],[1296,6873,8704,8751,8712,1970],[1297,6873,8704,8751,8712,1952],[1300,6853,8704,8751,8712,1965],[1301,6853,8704,8751,8712,1954],[1303,7004,8704,8751,8712,1964],[1321,6858,8704,8708,8712,2139],[1322,6713,8709,8705,8712,2140],[1323,6859,8750,8750,8715,2141],[1328,6889,8701,8703,8710,2270],[1329,6668,9202,9202,8715,2237],[1332,6179,9179,9179,8712,2275],[1338,6113,8701,8703,8712,2097],[1340,6185,8701,8703,8712,1591],[1342,6874,8701,8703,8710,2235],[1343,6875,8701,8703,8710,2236],[1347,6878,8701,8703,8712,2251],[1349,6884,8701,8703,8710,2260],[1350,6881,8704,9201,8710,2265],[1351,6885,8701,8703,8710,2261],[1352,6894,8701,8703,8710,2288],[1353,6895,8701,8703,8710,2504],[1354,6892,8701,8703,8710,2286],[1355,6891,8701,8703,8710,2287],[1356,6893,8701,8703,8710,2294],[1365,6460,9460,9460,8715,2348],[1366,6582,9227,8750,8712,1832],[1371,6930,9204,9204,8712,2364],[1374,6278,9136,9136,8712,2292],[1386,6502,9409,9409,8712,1358],[1389,6298,9463,9463,8715,1566],[1390,6291,8750,8750,8715,280],[1393,6896,8701,8703,8710,2369],[1399,6624,8700,8751,8715,2439],[1403,6372,9274,9274,8712,2401],[1404,6372,9274,9274,8712,2495],[1405,6204,9204,9204,8710,2364],[1406,6204,9204,9204,8710,2364],[1407,6204,9204,9204,8712,2362],[1408,6204,9204,9204,8712,2362],[1409,6204,9204,9204,8712,2362],[1410,6177,9177,9177,8710,2356],[1411,6162,9161,9161,8712,2392],[1412,6103,9103,9103,8712,2416],[1413,6100,9100,9100,8712,2415],[1415,6162,9161,9161,8712,2392],[1416,6139,9139,9139,8710,2379],[1417,6105,8701,8703,8712,2346],[1418,6111,9111,9111,8710,2385],[1422,6218,8700,8703,8712,2412],[1423,6343,9343,9343,8712,2357],[1424,6204,9204,9204,8710,2362],[1425,6929,8701,8703,8710,2407],[1427,6924,9112,9112,8715,2345],[1431,6896,8701,8703,8710,2267],[1438,6398,8708,8703,8712,1506],[1450,6908,8755,8757,8715,2425],[1451,6302,8701,8703,8710,2341],[1452,6903,8701,8703,8712,2334],[1453,6302,8701,8703,8710,2340],[1456,6914,8701,8703,8712,2377],[1457,6907,8701,8703,8712,2409],[1458,6525,8701,8703,8710,17],[1459,6204,9204,9204,8712,2344],[1460,6532,8701,8703,8710,2022],[1462,6859,8750,8750,8715,2141],[1463,6858,8704,8708,8712,2139],[1464,6439,8701,8703,8712,638],[1465,6302,8701,8703,8712,2463],[1466,6890,8701,8703,8710,2465],[1467,6470,8701,8703,8715,2464],[1468,6923,8701,8703,8715,2466],[1469,6923,8701,8703,8715,2466],[1470,6923,8701,8703,8715,2466],[1472,6185,8701,8703,8712,1591],[1473,6288,9148,9148,8710,1896],[1478,6302,8701,8703,8712,2332],[1479,6912,8701,8703,8715,2450],[1488,6663,9140,9140,8712,1638],[1489,6925,8701,8703,8715,2375],[1492,6927,8701,8703,8712,2494],[1493,6926,8701,8703,8710,2472],[1494,6358,8701,8703,8712,2506],[1495,6505,9145,9145,9701,2440],[1496,6147,9107,9107,8715,2505],[1497,6344,9100,9100,8710,2414],[1498,6940,8701,8703,8712,2457],[1499,6933,8701,8703,8712,1705],[1500,6932,8701,8703,8712,2378],[1503,6936,8701,8703,8714,2337],[1504,6937,8701,8703,8712,2333],[1505,6938,8701,8703,8714,2339],[1506,6939,8701,8703,8715,2335],[10000,6767,8802,8803,null,2421],[10001,6731,8800,8803,null,2404],[10003,7309,9504,9504,null,2413],[10006,6742,9511,9511,null,1988],[10007,7314,8800,8803,null,1984],[10012,6738,8800,8803,null,2367],[10018,6718,9516,9516,null,2496],[10024,7306,8803,8803,null,2273],[10035,7204,8805,8805,null,1669],[10036,6700,8805,8805,null,2366],[10037,6753,8800,8803,null,1259],[10039,6794,8805,8803,null,2349],[10042,6781,6780,6781,null,2412],[10044,6702,9510,9510,null,1251],[10048,7310,8800,8803,null,2436],[10049,7204,8801,8803,null,2382],[10052,6797,8800,8803,null,2350],[10059,6798,8801,8803,null,2095],[10062,6803,8800,8803,null,1660],[10063,7201,8800,8803,null,2402],[10064,6723,8801,8803,null,1980],[10065,6824,8800,8803,null,1658],[10069,6828,8800,8803,null,2144],[10070,6826,8800,9512,null,2373],[10071,7201,8800,8803,null,45],[10075,6725,9501,9501,null,1791],[10076,6827,8800,8803,null,1800],[10078,7304,8803,8803,null,1989],[10080,7303,8803,8803,null,1986],[10081,6848,8805,8803,null,1990],[10082,7206,9513,9513,null,1828],[10083,7204,8800,8803,null,1894],[10085,7204,8800,8803,null,2427],[10088,6742,9511,9511,null,1988],[10089,6728,8805,8803,null,null],[10092,6703,8805,8803,null,1834],[10093,7307,8800,8803,null,2371],[10096,7201,8805,8803,null,2350],[10097,7206,8805,8803,null,2370],[10099,6731,8800,8803,null,1909],[10100,7317,8800,8803,null,2234],[10101,7201,8800,8803,null,1566],[10102,7201,8800,8803,null,2462],[10103,7201,8800,8803,null,2453],[10104,7201,8800,8803,null,2454],[10105,7201,8800,8803,null,2399],[10106,7319,8800,8803,null,2345],[10107,7313,8800,8803,null,2372],[10108,7202,8800,8803,null,2390],[10110,7202,8800,8803,null,1810],[10113,7202,8800,8803,null,901],[11000,7500,null,8803,null,2421],[11001,6823,null,8803,null,2462],[11003,6808,7502,7502,null,2413],[11007,7500,null,null,null,1984],[11012,7500,null,null,null,2367],[11018,7506,7506,7506,null,2496],[11035,7500,7500,7500,null,1669],[11036,7500,7500,7500,null,2366],[11037,7500,null,null,null,1259],[11039,7500,null,null,null,2349],[11042,7500,null,null,null,2412],[11044,7500,7500,7500,null,1251],[11048,7500,null,null,null,2436],[11049,7500,null,null,null,2382],[11052,7500,null,null,null,1918],[11059,7500,null,null,null,2095],[11062,7500,null,null,null,1660],[11063,7500,null,null,null,2402],[11064,7508,null,null,null,1980],[11065,7517,7500,7500,null,1658],[11069,7500,null,null,null,2144],[11070,7500,null,null,null,2373],[11075,7500,null,null,null,1791],[11076,7500,null,null,null,1800],[11078,7500,null,null,null,1989],[11080,7500,null,null,null,1986],[11081,7500,null,null,null,1990],[11082,7512,null,null,null,1828],[11088,7502,null,null,null,1988],[11089,6808,9506,9506,null,null],[11092,7500,7502,7502,null,1834],[11093,7500,7502,7502,null,2371],[11096,7500,null,null,null,2350],[11097,7500,null,null,null,2370],[11099,6811,6811,null,null,1909],[11100,6811,null,null,null,2234],[11103,7527,null,null,null,1896],[11105,7524,null,null,null,2507],[11111,7523,null,null,null,2366],[12001,7816,7815,7816,null,2462],[12018,6819,6819,6819,null,2496],[12035,6822,6822,6822,null,1669],[12036,6822,6822,6822,null,2366],[12049,6820,6820,6820,null,2382],[12065,6820,7816,7816,null,1658],[12064,6820,7816,7816,null,1980],[12092,7814,7814,7814,null,1834],[12096,7802,7815,7815,null,2350],[12099,8009,8009,8009,null,1909],[12103,7814,7814,7814,null,1896],[13036,7804,7804,7804,null,2366],[13049,7803,null,null,null,2382],[13092,7520,null,null,null,1834],[13102,7806,null,null,null,2462],[13103,7807,null,null,null,1896]],"durations":[[6185,24.8],[6204,34.0],[6291,18.0],[6323,20.0],[6331,20.6],[6368,21.7],[6406,18.5],[6460,16.4],[6470,15.3],[6502,18.0],[6594,17.8],[6628,16.3],[6633,32.8],[6707,21.5],[6816,24.5],[7000,15.5],[7006,23.4],[7007,30.3],[7008,15.8],[7009,17.6],[7200,16.7],[7204,21.0],[7206,18.9],[7500,22.7],[7800,19.8],[7810,16.0],[8000,18.2],[8001,14.3],[8002,16.9],[8003,18.7],[8004,20.5],[8005,18.7],[8020,19.0],[8021,19.7],[8031,25.2],[8040,31.3],[8041,31.3],[8052,14.3],[8054,7.7],[8060,13.9],[8062,9.7],[8100,10.0],[8102,7.7],[8300,35.1],[8301,35.1],[8305,33.0],[8306,36.7],[8401,15.5],[8402,20.3],[8403,13.0],[8404,13.3],[8405,21.5],[8406,21.1],[8407,22.7],[8408,24.0],[8409,22.2],[8410,11.0],[8411,16.7],[8412,14.2],[8700,19.7],[8701,15.8],[8702,30.3],[8703,18.3],[8705,20.3],[8707,26.0],[8712,36.0],[8714,23.4],[8750,35.3],[8800,30.0],[8802,17.8],[8805,18.8],[8810,12.5],[9204,32.7],[9228,27.8],[9368,24.2],[9409,43.8],[9435,42.3],[9460,14.6],[9502,23.0],[9700,47.3]]};
+/* BANNON 2K26 entrance/victory COMPOSER core (UMD — browser + Node).
+ *
+ * Generates NEW entrances/victories from real 2K26 parts. Generated entries
+ * are NEW creations — they never replace a real 2K26 entrance/victory
+ * (procedural-last: real assets first, generated only where no real asset
+ * exists or the user asks for something new).
+ *
+ * Inputs (all optional except the part tables):
+ *   composeEntrance({ motionId, mood, titantron, chase, pyro, music,
+ *                     duration, seed, mocapClip })
+ *   composeVictory({ victoryFace, victoryHeel, title, crowd, pyro, seed })
+ * Moods: hero | monster | showman | dark | champion | mitb.
+ * Seed: any string — same seed + same inputs = same output (reproducible).
+ *
+ * Motion sources, in priority order:
+ *   1. Real 2K26 CaeAdvanced motions (the 80 decoded motions, by id).
+ *   2. Mocap-kit clips (assets/moves/fbx_move_map.json — user-ingested
+ *      .fbx/.bvh/.glb walk/pose/taunt clips; see tools/mocap/ingest.cjs).
+ *      A mocap clip is used only when its map entry exists; the composer
+ *      never invents a clip name.
+ *   3. Procedural staging (beats + camera + pyro timing) — always marked
+ *      `placement: 'procedural'` on every cue it creates.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.BANNON_2K26_COMPOSER_CORE = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  var SHOTS = ['Wide Shot', 'Close-Up', 'Low Angle', 'Crane Sweep',
+    'Ringside Cam', 'Hard Cam', 'Stage Cam', 'Crowd Cam'];
+  var MOODS = {
+    hero:     { shots: ['Wide Shot', 'Close-Up', 'Crane Sweep', 'Crowd Cam'], pyro: ['Fireworks', 'Confetti'], light: 'Sweep' },
+    monster:  { shots: ['Low Angle', 'Close-Up', 'Hard Cam', 'Stage Cam'], pyro: ['Fire Burst', 'Flame Jets', 'Smoke'], light: 'Strobe' },
+    showman:  { shots: ['Crane Sweep', 'Ringside Cam', 'Close-Up', 'Crowd Cam'], pyro: ['Sparks', 'Fireworks', 'CO2 Blast'], light: 'Pulse' },
+    dark:     { shots: ['Low Angle', 'Hard Cam', 'Close-Up', 'Stage Cam'], pyro: ['Smoke', 'Fire Burst'], light: 'Static' },
+    champion: { shots: ['Wide Shot', 'Crane Sweep', 'Close-Up', 'Hard Cam'], pyro: ['Fireworks', 'Fire Burst', 'Confetti'], light: 'Sweep' },
+    mitb:     { shots: ['Close-Up', 'Ringside Cam', 'Crane Sweep', 'Crowd Cam'], pyro: ['Sparks', 'Fireworks'], light: 'Pulse' },
+  };
+
+  function hashSeed(str) {
+    var h = 2166136261;
+    str = String(str == null ? 'bannon' : str);
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function rng(seed) {
+    var s = hashSeed(seed);
+    return function () { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+  }
+  function pick(rand, arr) { return arr[Math.floor(rand() * arr.length) % arr.length]; }
+
+  /* Procedural camera cuts: N cuts across `seconds`, first at 0.
+     Returns [{t, shot, placement:'procedural'}]. Used ONLY where no real
+     camera keyframes exist (which is everywhere until .clips are decoded). */
+  function cameraCuts(seconds, count, mood, seed) {
+    var rand = rng(seed + '|cam');
+    var shots = (MOODS[mood] || MOODS.hero).shots;
+    var cuts = [];
+    var n = Math.max(1, count | 0);
+    for (var i = 0; i < n; i++) {
+      var t = n === 1 ? 0 : +(seconds * i / n).toFixed(1);
+      cuts.push({ t: t, shot: shots[i % shots.length], placement: 'procedural' });
+    }
+    return cuts;
+  }
+
+  function beats(seconds) {
+    return [
+      { name: 'walkout', start: 0, end: +(seconds * 0.60).toFixed(1) },
+      { name: 'ringin', start: +(seconds * 0.60).toFixed(1), end: +(seconds * 0.85).toFixed(1) },
+      { name: 'pose', start: +(seconds * 0.85).toFixed(1), end: seconds },
+    ];
+  }
+
+  function pyroCues(seconds, count, mood, seed) {
+    var rand = rng(seed + '|pyro');
+    var effects = (MOODS[mood] || MOODS.hero).pyro;
+    var cues = [];
+    for (var i = 0; i < count; i++) {
+      cues.push({ t: +((seconds * (i + 0.5)) / count).toFixed(1),
+        effect: pick(rand, effects), placement: 'procedural' });
+    }
+    return cues;
+  }
+
+  /* Compose a NEW entrance. `parts` supplies the real tables:
+     { motions:[{id,seconds,body,named,camCuts,rEvents}], chases:[n],
+       pyroGroups:[charId], titantrons:{charId:{name}} } */
+  function composeEntrance(opts, parts) {
+    opts = opts || {};
+    parts = parts || {};
+    var rand = rng(opts.seed || 'entrance');
+    var mood = MOODS[opts.mood] ? opts.mood : 'hero';
+    var motion = null;
+    if (opts.motionId && parts.motions) {
+      for (var i = 0; i < parts.motions.length; i++) {
+        if (parts.motions[i].id === opts.motionId) { motion = parts.motions[i]; break; }
+      }
+    }
+    if (!motion && parts.motions && parts.motions.length) {
+      motion = parts.motions[Math.floor(rand() * parts.motions.length)];
+    }
+    var seconds = opts.duration || (motion ? motion.seconds : 20);
+    var mocap = null;
+    if (opts.mocapClip) mocap = { clip: opts.mocapClip, source: 'mocap-kit' };
+    var chase = opts.chase;
+    if (chase == null && parts.chases && parts.chases.length) {
+      chase = parts.chases[Math.floor(rand() * parts.chases.length)];
+    }
+    var pyroCount = motion ? Math.max(1, motion.rEvents || 2) : 3;
+    return {
+      kind: 'entrance', generated: true, generatedAt: Date.now(),
+      name: opts.name || ('Generated Entrance ' + (opts.seed || '')),
+      mood: mood,
+      motionId: motion ? motion.id : null,
+      motionNamed: motion ? (motion.named || null) : null,
+      bodyClip: motion ? motion.body : null,
+      mocap: mocap,
+      seconds: seconds,
+      beats: beats(seconds),
+      camera: cameraCuts(seconds, motion ? Math.max(1, motion.camCuts || 4) : 4, mood, opts.seed || 'entrance'),
+      pyro: pyroCues(seconds, pyroCount, mood, opts.seed || 'entrance'),
+      lighting: { chase: chase == null ? null : chase, pattern: (MOODS[mood] || MOODS.hero).light },
+      titantron: opts.titantron || null,
+      music: opts.music || null,
+      seed: opts.seed || null,
+    };
+  }
+
+  /* Compose a NEW victory scene. */
+  function composeVictory(opts, parts) {
+    opts = opts || {};
+    parts = parts || {};
+    var rand = rng(opts.seed || 'victory');
+    var mood = opts.title ? 'champion' : (MOODS[opts.mood] ? opts.mood : 'hero');
+    var seconds = opts.duration || 15;
+    return {
+      kind: 'victory', generated: true, generatedAt: Date.now(),
+      name: opts.name || ('Generated Victory ' + (opts.seed || '')),
+      mood: mood,
+      sceneType: opts.sceneType || 'singles',
+      victoryFace: opts.victoryFace || null,
+      victoryHeel: opts.victoryHeel || null,
+      title: !!opts.title,
+      crowd: opts.crowd || 'cheer',
+      crowdIntensity: opts.crowdIntensity == null ? 80 : opts.crowdIntensity,
+      seconds: seconds,
+      camera: cameraCuts(seconds, 4, mood, opts.seed || 'victory'),
+      pyro: opts.pyro === false ? [] : pyroCues(seconds, 3, mood, opts.seed || 'victory'),
+      music: opts.music || null,
+      seed: opts.seed || null,
+    };
+  }
+
+  return {
+    SHOTS: SHOTS, MOODS: Object.keys(MOODS),
+    cameraCuts: cameraCuts, beats: beats, pyroCues: pyroCues,
+    composeEntrance: composeEntrance, composeVictory: composeVictory,
+  };
+});
+
+var C = window.BANNON_2K26_COMPOSER_CORE;
+
+var LS_STORE = 'bannon_2k26_victory';
+var GEN_STORE = 'bannon_2k26_victory_generated';
+var enabled = true;
+try{ enabled = window.localStorage.getItem(LS_STORE) !== '0'; }catch(e){}
+
+/* rows: [wrestlerId, victoryFace, victoryHeel, titleFace, titleHeel, doubleTitle] */
+var VICT = {};
+DATA.rows.forEach(function(r){ VICT[r[0]] = { wrestlerId:r[0], face:r[1], heel:r[2], titleFace:r[3], titleHeel:r[4], doubleTitle:r[5] }; });
+/* decoded motion durations (the 80 CaeAdvanced motions): id -> seconds */
+var DUR = {};
+DATA.durations.forEach(function(d){ DUR[d[0]] = d[1]; });
+
+function loadJSON(k, dflt){ try{ var v = JSON.parse(window.localStorage.getItem(k) || 'null'); return v == null ? dflt : v; }catch(e){ return dflt; } }
+function saveJSON(k, v){ try{ window.localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function fighterKeys(f){
+  if(!f) return [];
+  if(typeof f === 'string') return [f];
+  var keys = [];
+  ['charId2k26','charId','wrestlerId','id','slug','name'].forEach(function(k){
+    if(f[k] !== undefined && f[k] !== null && keys.indexOf(f[k]) < 0) keys.push(f[k]);
+  });
+  return keys;
+}
+function victoryFor(f){
+  var ks = fighterKeys(f);
+  for(var i = 0; i < ks.length; i++){ if(VICT[ks[i]]) return VICT[ks[i]]; }
+  return null;
+}
+function motionFor(v, opts){
+  if(!v) return null;
+  opts = opts || {};
+  if(opts.title && opts.heel && v.titleHeel) return v.titleHeel;
+  if(opts.title && v.titleFace) return v.titleFace;
+  if(opts.heel && v.heel) return v.heel;
+  return v.face;
+}
+
+/* ---- player: runs a victory scene with a visible overlay ---- */
+var player = null;
+function ensureOverlay(){
+  var ov = document.getElementById('k26-victory-player');
+  if(ov) return ov;
+  ov = document.createElement('div');
+  ov.id = 'k26-victory-player';
+  ov.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9998;background:rgba(10,10,16,.92);color:#eee;font-family:system-ui,sans-serif;border-top:2px solid #c9a227;padding:10px 12px;';
+  ov.innerHTML =
+    '<div style="display:flex;justify-content:space-between;align-items:center"><b id="k26v-title" style="color:#ffd700">Victory</b>' +
+    '<button id="k26v-stop" style="padding:4px 12px;background:#333;color:#fff;border:0;border-radius:6px">Stop</button></div>' +
+    '<div id="k26v-progress" style="height:6px;background:#333;border-radius:3px;margin:8px 0"><div id="k26v-bar" style="height:6px;width:0%;background:#c9a227;border-radius:3px"></div></div>' +
+    '<div id="k26v-scene" style="font-size:13px"></div>' +
+    '<div id="k26v-cam" style="font-size:13px;color:#9fd8ff"></div>' +
+    '<div id="k26v-pyro" style="font-size:13px;color:#ffb347;min-height:18px"></div>' +
+    '<div id="k26v-crowd" style="font-size:13px;color:#b79cff"></div>';
+  document.body.appendChild(ov);
+  document.getElementById('k26v-stop').addEventListener('click', stopPlayer);
+  return ov;
+}
+function stopPlayer(){
+  if(player && player.timer) clearInterval(player.timer);
+  player = null;
+  var ov = document.getElementById('k26-victory-player');
+  if(ov) ov.remove();
+}
+function play(winner, opts){
+  opts = opts || {};
+  if(!enabled) return null;
+  stopPlayer();
+  var v = victoryFor(winner);
+  var motionId = opts.motionId || motionFor(v, opts);
+  var seconds = DUR[motionId];
+  var estimated = false;
+  if(seconds == null){ seconds = 15; estimated = true; }
+  var name = (winner && (winner.name || winner.slug)) || ('Wrestler ' + (v ? v.wrestlerId : '?'));
+  var crowd = opts.crowd || (opts.heel ? 'boo' : 'cheer');
+  var camera = C.cameraCuts(seconds, 4, opts.title ? 'champion' : 'hero', 'v' + (motionId || 0));
+  var pyro = (opts.pyro === false) ? [] : C.pyroCues(seconds, 3, opts.title ? 'champion' : 'hero', 'v' + (motionId || 0));
+  var ov = ensureOverlay();
+  document.getElementById('k26v-title').textContent = 'Victory — ' + name + (opts.title ? ' (Champion)' : '');
+  document.getElementById('k26v-crowd').textContent = 'Crowd: ' + crowd + ' · Music ID: ' + ((v && v.doubleTitle) || '—') + (estimated ? ' · Duration estimated 15s (motion ' + motionId + ' not decoded yet)' : ' · Real duration ' + seconds + 's (motion ' + motionId + ')');
+  try{
+    if(window.BANNON_JUKEBOX && typeof window.BANNON_JUKEBOX.playVictory === 'function') window.BANNON_JUKEBOX.playVictory(winner);
+    if(window.BANNON_TRON && typeof window.BANNON_TRON.victory === 'function') window.BANNON_TRON.victory(winner, { motionId: motionId });
+  }catch(e){}
+  var t0 = Date.now();
+  var camIdx = -1, pyroIdx = -1;
+  var st = { winner: name, motionId: motionId, seconds: seconds, estimated: estimated, t: 0, camera: '', pyroFired: 0, crowd: crowd, playing: true };
+  player = { state: st, timer: null, stop: stopPlayer };
+  function tick(){
+    var t = (Date.now() - t0) / 1000;
+    st.t = +t.toFixed(1);
+    if(t >= seconds){ document.getElementById('k26v-scene').textContent = 'Done — ' + seconds + 's'; st.playing = false; stopPlayer(); return; }
+    var ci = 0;
+    for(var j = 0; j < camera.length; j++){ if(t >= camera[j].t) ci = j; }
+    if(ci !== camIdx){
+      camIdx = ci; st.camera = camera[ci].shot;
+      document.getElementById('k26v-cam').textContent = 'Camera: ' + camera[ci].shot + ' (cut ' + (ci + 1) + '/' + camera.length + ', procedural placement)';
+      try{ if(window.BANNON_CAMERA && typeof window.BANNON_CAMERA.cut === 'function') window.BANNON_CAMERA.cut(camera[ci].shot); }catch(e){}
+    }
+    var pi = -1;
+    for(var k = 0; k < pyro.length; k++){ if(t >= pyro[k].t) pi = k; }
+    if(pi !== pyroIdx && pi >= 0){
+      pyroIdx = pi; st.pyroFired++;
+      var el = document.getElementById('k26v-pyro');
+      el.textContent = 'PYRO: ' + pyro[pi].effect + ' (cue ' + (pi + 1) + '/' + pyro.length + ', procedural placement)';
+      el.style.background = '#ffb347'; el.style.color = '#000';
+      setTimeout(function(){ el.style.background = ''; el.style.color = '#ffb347'; }, 700);
+      try{ if(window.BANNON_PYRO && typeof window.BANNON_PYRO.fire === 'function') window.BANNON_PYRO.fire(pyro[pi].effect, v ? v.wrestlerId : null); }catch(e){}
+    }
+    document.getElementById('k26v-scene').textContent = 'Scene: ' + (opts.sceneType || 'singles') + ' · Motion ' + motionId + ' · ' + st.t + 's / ' + seconds + 's';
+    document.getElementById('k26v-bar').style.width = Math.min(100, (t / seconds) * 100) + '%';
+  }
+  player.timer = setInterval(tick, 100);
+  tick();
+  return player;
+}
+
+function compose(opts){
+  var scene = C.composeVictory(opts || {}, {});
+  var gen = loadJSON(GEN_STORE, []);
+  gen.push(scene);
+  saveJSON(GEN_STORE, gen);
+  return scene;
+}
+function generated(){ return loadJSON(GEN_STORE, []); }
+
+function openEditor(winner){
+  if(!enabled) return null;
+  var existing = document.getElementById('k26-victory-editor');
+  if(existing) existing.remove();
+  var v = victoryFor(winner);
+  var panel = document.createElement('div');
+  panel.id = 'k26-victory-editor';
+  panel.style.cssText = 'position:fixed;inset:8% 6%;z-index:9999;background:#0d0d12;color:#eee;font-family:system-ui,sans-serif;border:2px solid #c9a227;border-radius:12px;padding:18px;overflow:auto;';
+  panel.innerHTML =
+    '<h2 style="margin:0 0 4px;color:#ffd700">Create-A-Victory — WWE 2K26</h2>' +
+    '<p style="margin:0 0 12px;color:#aaa;font-size:13px">606 real per-wrestler victory rows (VictoryListData.jsfb). ' +
+    (v ? ('Real victory: face ' + v.face + ' · heel ' + v.heel + ' · title face ' + v.titleFace + ' · title heel ' + v.titleHeel + '.') : 'No real victory row for this fighter — pick a motion.') +
+    ' Motions in the 80 decoded set play at real durations; others are estimated 15s until decoded.</p>' +
+    '<label style="display:block;margin:8px 0">Victory motion<br><input id="k26v-motion" type="number" value="' + (v ? v.face : 6229) + '" style="width:100%;padding:8px;background:#222;color:#fff"></label>' +
+    '<label style="display:block;margin:8px 0"><input id="k26v-title" type="checkbox"> Title victory (champion)</label>' +
+    '<label style="display:block;margin:8px 0"><input id="k26v-heel" type="checkbox"> Heel (crowd boos)</label>' +
+    '<button id="k26v-play" style="padding:10px 18px;background:#c9a227;color:#000;border:0;border-radius:8px;font-weight:700">Play victory</button> ' +
+    '<button id="k26v-gen" style="padding:10px 18px;background:#4a7c59;color:#fff;border:0;border-radius:8px;font-weight:700">Generate new victory</button> ' +
+    '<button id="k26v-close" style="padding:10px 18px;background:#333;color:#fff;border:0;border-radius:8px">Close</button>' +
+    '<div id="k26v-genout" style="margin:12px 0;font-size:13px;color:#9fd8ff"></div>';
+  document.body.appendChild(panel);
+  document.getElementById('k26v-close').addEventListener('click', function(){ panel.remove(); });
+  document.getElementById('k26v-play').addEventListener('click', function(){
+    var mid = +document.getElementById('k26v-motion').value;
+    var title = document.getElementById('k26v-title').checked;
+    var heel = document.getElementById('k26v-heel').checked;
+    panel.remove();
+    play(winner, { motionId: mid, title: title, heel: heel });
+  });
+  document.getElementById('k26v-gen').addEventListener('click', function(){
+    var scene = compose({ victoryFace: +document.getElementById('k26v-motion').value, title: document.getElementById('k26v-title').checked, seed: 'gen-' + Date.now() });
+    document.getElementById('k26v-genout').textContent = 'Generated: ' + scene.name + ' — ' + scene.seconds + 's, ' + scene.camera.length + ' camera cuts, ' + scene.pyro.length + ' pyro cues. Saved to your generated victories.';
+  });
+  return panel;
+}
+
+window.BANNON_2K26_VICTORY = {
+  version: '1.0.0',
+  rows: function(){ return DATA.rows.map(function(r){ return VICT[r[0]]; }); },
+  victoryFor: victoryFor,
+  motionFor: motionFor,
+  durationFor: function(motionId){ return DUR[motionId] == null ? null : DUR[motionId]; },
+  play: play,
+  stop: stopPlayer,
+  playerState: function(){ return player ? player.state : null; },
+  compose: compose,
+  generated: generated,
+  openEditor: openEditor,
+  isEnabled: function(){ return enabled; },
+  setEnabled: function(v){
+    enabled = !!v;
+    try{ window.localStorage.setItem(LS_STORE, enabled ? '1' : '0'); }catch(e){}
+    if(!enabled) stopPlayer();
+  },
+  status: function(){
+    return { version:'1.0.0', enabled:enabled, rows:DATA.rows.length,
+      decodedDurations:DATA.durations.length, generatedVictories:generated().length };
+  }
+};
+try{ console.log('%c[BANNON_2K26_VICTORY] live — 606 victory rows + generative composer', 'color:#ffd700'); }catch(e){}
+})();
+</script>

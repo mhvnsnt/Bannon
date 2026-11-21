@@ -78,6 +78,14 @@ const AKI_OVERRIDES={
   'Package Spinebuster':{clip:'AKI_SPINEBUSTER_P1',engine:'SPINEBUSTER',score:99,exact:true},
 };
 for(const k in AKI_OVERRIDES){ if(!out[k]) hit++; out[k]=AKI_OVERRIDES[k]; }
+// VARIANT OVERRIDES (variants lane 2026-11-19): variant moves are wired to
+// their own derived clips by tools/moves/build_move_variants.py, which
+// writes tools/mocap/variant_overrides.json from variant_families.json.
+// Loaded here so a regen keeps the variant bindings instead of re-scoring
+// "Chokeslam 2" onto the base clip. Same role as AKI_OVERRIDES, driven
+// from the spec instead of hand-edited. Absent file = no variants yet.
+try{ const vo=JSON.parse(fs.readFileSync(path.join(__dirname,'variant_overrides.json'),'utf8'));
+  for(const k in (vo.move_clip_map||{})){ if(!out[k]) hit++; out[k]=vo.move_clip_map[k]; } }catch(e){}
 // EASY-MOVE LANE (2026-11-20): the shipping overrides only (frame verdicts
 // 655606d2: 5 PASS + 2 BORDERLINE-ship). The 9 FAIL moves keep their
 // auto-maps — their AKI clips failed the frame check and are not wired

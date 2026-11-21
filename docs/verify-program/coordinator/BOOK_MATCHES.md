@@ -1,6 +1,6 @@
 # Book Matches — pulled-in wrestlers → Off the Top Rope book characters
 
-**STATUS (Mars, 2026-11-19 ~17:26): 53 of 55 matches APPROVED ("most of the others... they are good"). 2 REJECTED: #9 Taue → Titus (Titus is Titus O'Neil) and #15 Ka Shin → Sombra Negra (Sombra Negra is Damian Priest) — both need new matches. The approved matches are locked in; the two rejected wrestlers get new proposals.**
+**STATUS (Mars, 2026-11-19 ~17:26): 53 of 55 matches APPROVED ("most of the others... they are good"). 2 REJECTED: #9 Taue → Titus (Titus is Titus O'Neil) and #15 Ka Shin → Sombra Negra (Sombra Negra is Damian Priest) — both need new matches. The approved matches are locked in; the two rejected wrestlers get new proposals. WITHDRAWALS SINCE: 3 by the phase-2 filler audit (2026-11-20 ~18:21) — #22 Mil Mascaras → El Toro de Oro, #98 Andre → The Titan, #263 Micro Propolis → Lil Bill (all three book characters are based on a real person, not filler) — and 1 by the full book re-sweep (2026-11-20 ~23:57) — #140 Iron Blaster → Iron Tusk (the extended roster says Legion of Doom, not Iron Blaster). 49 approved matches stand. The 4 returning wrestlers keep their v2 fallback names: #22 "Rio Mascaro", #98 "Behemoth", #263 "Drone Hive", #140 "Ike Cannon".**
 
 **PROPOSALS ONLY. Nothing is final until Mars confirms or rejects each match.**
 Matching is identity assignment: a pulled-in wrestler BECOMES an existing book character.
@@ -34,18 +34,20 @@ thin filler characters (one-line gimmick, walk-on at most, or name-only Archive 
 There are only ~54–59 filler book characters (not based on real people) across all the books,
 versus 481 pulled-in wrestlers — and one wrestler per book character (except the two pairs).
 69 matches were proposed across the three sections; after resolving 13 cross-section conflicts
-(same book character, multiple wrestlers), this file has **53 primary matches** and 14
-alternates (noted in the Why lines — Mars picks the winner where two wrestlers fit one
-character). The other ~428 wrestlers keep their suggested canon names as fallbacks unless Mars
-assigns them to a book character another way. Skipped by rule: #2 Nevermore, #7 Colossus,
-#11 Mammoth, #12 The Hammer, #13 Emerald Ace, #23 Shadowblade, #214 Nobody "The Man From
-Nowhere" — wrestlers Mars already named; they do not need a book character.
+(same book character, multiple wrestlers), this file has **49 primary matches standing** (53
+approved by Mars 2026-11-19, minus 3 withdrawn by the phase-2 filler audit and 1 withdrawn by
+the 2026-11-20 full book re-sweep) and 14 alternates (noted in the Why lines — Mars picks the
+winner where two wrestlers fit one character). The other ~432 wrestlers keep their suggested
+canon names as fallbacks unless Mars assigns them to a book character another way. Skipped by
+rule: #2 Nevermore, #7 Colossus, #11 Mammoth, #12 The Hammer, #13 Emerald Ace, #23 Shadowblade,
+#214 Nobody "The Man From Nowhere" — wrestlers Mars already named; they do not need a book
+character.
 
 ## Proposed matches (55)
 
 ### 3. Atsushi Onita
 - **Proposed book character:** Chainmail ★
-- **Why:** Onita is the scarred deathmatch king (181 cm / 100 kg), his body marked by barbed-wire wars and his style pure rage-fueled hardcore; Chainmail is "The Scarred Vengeance," a rage-fueled AWE asset and Iron Directorate tank. Alternate: #181 ジム・スティール (KoC2) — "Steel" is Jim Steel's name and chainmail is steel armor, fitting the scarred, rage-fueled tank. (Alternate: #191 Steel James.)
+- **Why:** Onita is the scarred deathmatch king (181 cm / 100 kg), his body marked by barbed-wire wars and his style pure rage-fueled hardcore; Chainmail is "The Scarred Vengeance," a rage-fueled AWE asset and Iron Directorate tank. Alternate: #181 ジム・スティール (KoC2) — "Steel" is Jim Steel's name and chainmail is steel armor, fitting the scarred, rage-fueled tank. (Alternate: #191 Steel James.) Re-sweep (2026-11-20): Chainmail IS Chainlink — one character (Marchell Friday). Book 3 corrects "Chainmail is now correctly Chainlink," though Book 5 Pt 1 reverts to "Chainmail." The manifest uses "Chainlink." This match collides with #255 Saito → Chainlink — Mars picks the winner.
 
 ### 4. Jinsei Shinzaki
 - **Proposed book character:** Grixf ★
@@ -67,7 +69,7 @@ Nowhere" — wrestlers Mars already named; they do not need a book character.
 
 ### 10. Bruiser Brody
 - **Proposed book character:** The Yorkshire Grit
-- **Why:** Brody is a wild hardcore brawler (198 cm / 135 kg) famous for distrusting promoters and fighting on his own terms; the Grit is the hardcore independent who distrusts all structure and fights on principle. (Alternate: #34 スタン・ハンセン. Caveat: Brody is American, the Grit is Yorkshire — see notes.) Alternate: #192 スティーブ・コリノ (KoC2) — Corino is an ECW hardcore brawler; the Yorkshire Grit is the book's hardcore independent brawler. (Alternate: #175 The Gladiator.) Caveat: Brody is American, the Grit is Yorkshire (alternate #192 Corino has the same gap).
+- **Why:** Brody is a wild hardcore brawler (198 cm / 135 kg) famous for distrusting promoters and fighting on his own terms; the Grit is the hardcore independent who distrusts all structure and fights on principle. (Alternate: #34 スタン・ハンセン. Caveat: Brody is American, the Grit is Yorkshire — see notes.) Alternate: #192 スティーブ・コリノ (KoC2) — Corino is an ECW hardcore brawler; the Yorkshire Grit is the book's hardcore independent brawler. (Alternate: #175 The Gladiator.) Caveat: Brody is American, the Grit is Yorkshire (alternate #192 Corino has the same gap). Re-sweep (2026-11-20): Yorkshire Grit's Rodin form is The Thinker (Book 4 (1) line 2526: "New Name: The Thinker (Rodin / Brutalist Statue)") — a distinct form needing its own model (see Re-sweep finds).
 
 ### 15. Kendo Ka Shin
 - **Proposed book character:** NONE — no book match. Keeps v2 suggested canon name **Ronin Sato** as fallback (CANON_NAMES_SUGGESTIONS.md).
@@ -92,8 +94,9 @@ Nowhere" — wrestlers Mars already named; they do not need a book character.
 - **Why:** Hayabusa is a masked daredevil high-flyer (183 cm / 106 kg) famous for the Phoenix Splash off the top; Fuego is the masked lucha tecnico high-flyer whose finisher is the springboard 450 splash El Beso del Sol.
 
 ### 22. Mil Mascaras
-- **Proposed book character:** El Toro de Oro ★
-- **Why:** Mil Mascaras is a legendary masked luchador (180 cm / 105 kg) blending power with high-flying; El Toro is the masked lucha powerhouse whose running spear (El Cuerno Dorado) and sit-out powerbomb (El Grito de la Bestia) anchor the Alliance's lucha side. Alternate: #229 Big the Great Bull — the natural fit per the section-B agent; not proposed there because El Toro is a prominent original.
+- **Proposed book character:** NONE — no book match. Keeps v2 suggested canon name **Rio Mascaro** as fallback (CANON_NAMES_SUGGESTIONS.md).
+- **WITHDRAWN by the phase-2 filler audit (2026-11-20 ~18:21): El Toro de Oro IS Batista / Beast Mortos — based on a real person, NOT a filler character.** Re-sweep clarification (2026-11-20): El Toro de Oro and Pablo are SEPARATE characters (Book 5 Pt 2 Ch. 71) — El Toro returns as the true Corporate Enforcer (the Batista archetype); Pablo was "the last guy... he got weird" and becomes The Abstract.
+- **Why (original proposal, now void):** Mil Mascaras is a legendary masked luchador (180 cm / 105 kg) blending power with high-flying; El Toro is the masked lucha powerhouse whose running spear (El Cuerno Dorado) and sit-out powerbomb (El Grito de la Bestia) anchor the Alliance's lucha side. Alternate: #229 Big the Great Bull — the natural fit per the section-B agent; not proposed there because El Toro is a prominent original.
 
 ### 24. Shinjiro Ohtani
 - **Proposed book character:** Hikaru "The Storm" Arashi ★
@@ -124,16 +127,18 @@ Nowhere" — wrestlers Mars already named; they do not need a book character.
 - **Why:** The slot-20 AJPW gaijin (180 cm / 111 kg) is a British technical wrestler; Heath is the British technical-submission specialist whose finisher is the Anaconda Vise (Global Recession). Alternate: #185 ジョシュ・バーネット (KoC2) — Barnett is a catch-wrestling submission master; Heath is the book's technical-submission corporate technician. (Alternate: #172 Saxon Haruki.)
 
 ### 98. アンディ・ザ・ギガント (VPW2 slot 95)
-- **Proposed book character:** The Titan
-- **Why:** The slot-95 legend (223 cm / 255 kg) is the biggest man in the whole section by a wide margin — a literal giant; the Titan is the Archive Class giant. (Alternate: #31 ジャイアント馬場, 209 cm / 136 kg.) Alternate: #160 ギガンテス (KoC2) — Gigantes means giants; the Titan is the book's giant-named legacy wrestler.
+- **Proposed book character:** NONE — no book match. Keeps v2 suggested canon name **Behemoth** as fallback (CANON_NAMES_SUGGESTIONS.md).
+- **WITHDRAWN by the phase-2 filler audit (2026-11-20 ~18:21): The Titan IS Abyss / Great Khali — based on a real person, NOT a filler character.** (Re-home note: Andre's natural home may be The Giant — Mars's call.)
+- **Why (original proposal, now void):** The slot-95 legend (223 cm / 255 kg) is the biggest man in the whole section by a wide margin — a literal giant; the Titan is the Archive Class giant. (Alternate: #31 ジャイアント馬場, 209 cm / 136 kg.) Alternate: #160 ギガンテス (KoC2) — Gigantes means giants; the Titan is the book's giant-named legacy wrestler.
 
 ### 137. かっぱ (KoC2)
 - **Proposed book character:** The Kraken
 - **Why:** Kappa is a Japanese water creature; the Kraken is the book's sea monster — both are water monsters.
 
 ### 140. アイアン・ブラスター (KoC2)
-- **Proposed book character:** Iron Tusk
-- **Why:** Iron Blaster shares the "Iron" in Iron Tusk's name and the big-powerhouse build of the Layer 1 gatekeeper. (Alternate: #211 Night Blaster.)
+- **Proposed book character:** NONE — no book match. Keeps v2 suggested canon name **Ike Cannon** as fallback (CANON_NAMES_SUGGESTIONS.md).
+- **WITHDRAWN by the full book re-sweep (2026-11-20 ~23:57): the extended roster says Iron Tusk is a "Legion of Doom / Road Warrior Archetype" and Book 4 (1) line 3369 describes LOD-style spiked shoulder pads — Iron Tusk is LOD-based, not Iron Blaster-based.** Iron Tusk → Road Warrior Hawk is the inferred replacement (INFERRED, PENDING MARS'S CONFIRM — see Re-sweep finds).
+- **Why (original proposal, now void):** Iron Blaster shares the "Iron" in Iron Tusk's name and the big-powerhouse build of the Layer 1 gatekeeper. (Alternate: #211 Night Blaster.)
 
 ### 141. アステカ・ジュニア (KoC2)
 - **Proposed book character:** The Luchador
@@ -173,7 +178,7 @@ Nowhere" — wrestlers Mars already named; they do not need a book character.
 
 ### 205. ディー・ロウ・ブラウン (KoC2)
 - **Proposed book character:** Captain Unity
-- **Why:** D-Lo Brown's finisher is the Lo Down frog splash; Captain Unity's finisher is the Maple Leaf Missile frog splash — both flashy high-flyers.
+- **Why:** D-Lo Brown's finisher is the Lo Down frog splash; Captain Unity's finisher is the Maple Leaf Missile frog splash — both flashy high-flyers. Re-sweep (2026-11-20): Captain Unity's Warhol form is The Repetition (Book 4 (1) line 2524: "New Name: The Repetition (Andy Warhol / Pop Art Drone)") — a distinct form needing its own model (see Re-sweep finds).
 
 ### 211. ナイト・ブラスター (KoC2)
 - **Proposed book character:** Voltage
@@ -197,7 +202,7 @@ Nowhere" — wrestlers Mars already named; they do not need a book character.
 
 ### 255. マサ・サイトー (KoC2)
 - **Proposed book character:** Chainlink
-- **Why:** Saito is an Olympic amateur wrestler; Chainlink is the book's honor-driven amateur-takedown wrestler. Note: Chainlink's real name is Duwann per Book 1 but Marchell Friday per the manifest (Book 2 assigns Marchell Friday to Chainmail) — Mars may want to rule on whether Chainlink and Chainmail are one character or two; if one, this match collides with #3 Onita → Chainmail.
+- **Why:** Saito is an Olympic amateur wrestler; Chainlink is the book's honor-driven amateur-takedown wrestler. Re-sweep (2026-11-20): RESOLVED — Chainlink and Chainmail ARE one character (Marchell Friday). Book 3 corrects "Chainmail is now correctly Chainlink," though Book 5 Pt 1 reverts to "Chainmail." The manifest uses "Chainlink." (Chainlink's real name is Duwann per Book 1 but Marchell Friday per the manifest.) This match collides with #3 Onita → Chainmail — Mars picks the winner.
 
 ### 256. マスカラ・イーグル (KoC2)
 - **Proposed book character:** The Luchador Twins
@@ -216,8 +221,9 @@ Nowhere" — wrestlers Mars already named; they do not need a book character.
 - **Why:** A tiger; Unit TIGER is the book's robotic tiger enforcer — "Mad" fits a rogue machine. (Alternate: #234 Black Tiger.) Note: Unit TIGER is a robotic tiger enforcer (General Vance's mech, shut down by EMP) — a human wrestler becoming a mech is Mars's call.
 
 ### 263. ミクロ・プロポリス (KoC2)
-- **Proposed book character:** Lil Bill
-- **Why:** "Micro" means tiny and Lil Bill ("Project Baby") is the book's little one. (Alternate: #193 Small Stamina.) Note: Lil Bill is manifest-only ("Project Baby") with no description in any book summary — thin on the book side.
+- **Proposed book character:** NONE — no book match. Keeps v2 suggested canon name **Drone Hive** as fallback (CANON_NAMES_SUGGESTIONS.md).
+- **WITHDRAWN by the phase-2 filler audit (2026-11-20 ~18:21): Lil Bill IS Kodak Black — based on a real person, NOT a filler character (Book 5 Pt 2 line 3021 "Project Baby," wick-dreadlocks, gold fronts).**
+- **Why (original proposal, now void):** "Micro" means tiny and Lil Bill ("Project Baby") is the book's little one. (Alternate: #193 Small Stamina.) Note: Lil Bill is manifest-only ("Project Baby") with no description in any book summary — thin on the book side.
 
 ### 265. ミステリーマン (KoC2)
 - **Proposed book character:** The Silent Guard
@@ -274,10 +280,131 @@ fit them). Mars may assign a future wrestler (2K, Fire Pro, etc.) to one of them
 
 - **Agent Canuck** — VERIFIED FILLER (audit 2026-11-19; available for a future match)
 - **Astrid The Ice Maiden** — VERIFIED FILLER (audit 2026-11-19; female; available for a future match)
-- **Finn The Priest Mac** — UNCERTAIN, do not use pending Mars ruling (audit 2026-11-19: "Finn" + Irish echoes Finn Bálor; "The Priest" echoes Damian Priest)
+- **Finn The Priest Mac** — RESOLVED 2026-11-20 ~17:37: Mars ruled Finn Mac IS the Finn Bálor character (Book 4 Police Faction "Chaplain," nightstick "like a cross," finisher The Confession). No longer uncertain; out of this list.
 - **Lady Rhiannon** — VERIFIED FILLER (audit 2026-11-19; female; available for a future match)
 - **The Celtic Fury** — UNCERTAIN, do not use pending Mars ruling (audit 2026-11-19: "Celtic Fury" echoes Sheamus's "Celtic Warrior"; "Braveheart Bomb" finisher references William Wallace)
-- **Zenith** — UNCERTAIN, do not use pending Mars ruling (audit 2026-11-19: finisher is a Modified Emerald Flowsion — Misawa's signature move)
+- **Zenith** — UNCERTAIN, do not use pending Mars ruling (audit 2026-11-19: finisher is a Modified Emerald Flowsion — Misawa's signature move; re-sweep 2026-11-20: no new basis evidence — the Misawa link remains a finisher echo only, Book 1 line 2528)
+
+## Full book re-sweep corrections (2026-11-20)
+
+Source: the full book re-sweep (PR #202, docs/model-mapping/canon-sweep/RESWEEP_REPORT.md)
+— Books 1–7 read in full text (~40,000 lines) against the prior hunt lists. The re-sweep is
+exhaustive for explicit real-person bases. Full evidence, quotes, and line numbers live in the
+re-sweep report; this section records what changed in THIS file.
+
+### Newly found book characters based on real people, no model yet (4)
+
+- **The Repetition → Andy Warhol** (artist). Book 4 (1) line 2524: "New Name: 'The
+  Repetition' (Andy Warhol / Pop Art Drone)." Captain Unity transformed by Transmorphic Ink
+  (also lines 2615, 2977; extended roster: "Pop Art Drone / Andy Warhol"). Wrestles on-screen
+  — beat Agent Canuck. A distinct FORM of Captain Unity (D-Lo Brown, #205), but Warhol is a
+  new real person needing a model as a distinct form. Model source: Tripo3D / custom build
+  only — no game has Warhol. (Blocked on Mars's Tripo3D call.)
+- **The Thinker → Auguste Rodin** (artist). Book 4 (1) line 2526: "New Name: 'The Thinker'
+  (Rodin / Brutalist Statue)." Yorkshire Grit transformed (also lines 2623, 2977, 3568;
+  extended roster: "Brutalist Statue / Rodin"). Wrestles on-screen — beat Lion of Punjab.
+  Book 4 Pt 2: "Yorkshire Grit (The Thinker)" holding a sledgehammer. A distinct FORM of
+  Yorkshire Grit (Bruiser Brody, #10), but Rodin is a new real person needing a model as a
+  distinct form. Model source: Tripo3D / custom build only — no game has Rodin. (Blocked on
+  Mars's Tripo3D call.)
+- **Iron Tusk → Road Warrior Hawk** (wrestler) — INFERRED, PENDING MARS'S CONFIRM. Extended
+  roster: "Legion of Doom / Road Warrior Archetype." Book 4 (1) line 3369: "wearing spiked,
+  black-and-silver shoulder pads (Legion of Doom style)". Major Book 4–5 character (the Key
+  hidden in his gut; "Chief of the Underground" in Book 5 (1)). Road Warrior Animal is
+  already claimed by The Animal (HUNT_LIST #34), so Hawk is the inferred distinct counterpart
+  — Mars's call before any hunt. No Hawk/LOD model exists in any program source. Model source
+  when confirmed: WWE 2K modding communities (PWM first). (This replaces the withdrawn #140
+  Iron Blaster match — see above.)
+- **The Dad / Mr. Ford → John Cena Sr.** (John Cena's dad, wrestling promoter). Book 6 Pt 2
+  line 960: "The Medallion is held by 'The Dad' (A character based on John Cena's dad / a
+  goofy wrestling promoter type)." Phase 2 recorded him as role-only/off-screen — WRONG; he
+  appears on-screen with dialogue in Book 6 Pt 2 Ch. 17 (tied to a dining chair, talks to
+  Ford and Vane, mailed the medallion to JPCW). Model source: Tripo3D / custom build only —
+  no game has John Cena Sr. (Blocked on Mars's Tripo3D call.)
+
+### Corrections to existing matches (12)
+
+1. **Mangle → Terry Funk is WRONG (phase 1 #35, HUNT_LIST.md).** Book 6 Pt 2 Ch. 17: "Mangle
+   pulls off his jagged mask. Underneath is the scarred, rugged face of Jack Slade." Mangle
+   IS Jack Slade (Cactus Jack) in a mask — NOT a separate character. The Terry Funk hunt for
+   Mangle as a separate character is invalid; Funk is a Mangle ATTIRE for Slade, Mars's call
+   (the Funk model is still wanted — the hunt continues, the wiring changes).
+2. **Iron Tusk #140 (Iron Blaster) — WITHDRAWN** (see the #140 entry above).
+3. **Hall Nighter HBK vs Scott Hall — RESOLVED BY THE TEXT ITSELF.** Book 6 Pt 1 Ch. 3 intro
+   ("Hall Nighter = The Shawn Michaels (HBK) Archetype... Vato / The Bad Guy = The Scott Hall
+   (Razor Ramon) Archetype") and Ch. 5 intro ("Hall Nighter: The Shawn Michaels (HBK)
+   Archetype (The Showstopper)") both lock it in. The single contradicting line (Book 6 Pt 1
+   line 143) was a book error. No longer needs Mars's ruling.
+4. **Pablo / Minotaur basis is richer than recorded — CLARIFICATION.** Mars's own author note
+   (Book 4 (1) line 1794): the wrestler "will be a mix of goldust, velveteen dream type
+   gimmick and personality, with the natal chart of Pablo Picasso and Numerology of Pablo
+   Picasso but on the frame of a man like Vader or abyss." Plus Goldust-style throat thrust +
+   "Shattered Dreams!" (Book 5 Pt 1 Ch. 1), Goldust/Dalton Castle mannerisms (Book 5 (1)
+   Ch. 42). Pablo HAS a GLB — clarification only. (Dalton Castle is a mannerism reference for
+   Pablo, not a new character.)
+5. **"The Bastard" / PAC does NOT appear in the book texts.** Zero hits for "bastard" as a
+   character name (only two insults in Book 3); all "Pac" hits are X-Pac. The canon name rests
+   on Mars's word only, not the text.
+6. **Cain Elias is a New Jack/Undertaker HYBRID — CLARIFICATION.** Book 2 Ch. 28 intro: "The
+   New Champion: The Executioner (New Jack/Undertaker Hybrid)." Ch. 31 unmasking: "My name...
+   is Cain Elias." The existing Undertaker match is incomplete, not wrong. (Book 4 Pt 2 adds
+   Cain's "Phantom"/"Mortician" form.)
+7. **El Toro de Oro and Pablo are SEPARATE characters — CLARIFICATION.** Book 5 Pt 2 Ch. 71:
+   El Toro de Oro (Batista archetype) returns as the true Corporate Enforcer; Pablo was "the
+   last guy... he got weird" and becomes The Abstract.
+8. **The Great Oni = Kiko Tanaka — RESOLUTION.** The main manifest resolves it — Kiko's "Final
+   Form" / alternate ring name. Already covered by Kiko → Great Muta. Not a separate character.
+9. **TWO characters named "The Saint" — NAME COLLISION.** The Shooters' Saint → CM Punk (15
+   GLBs in hand). The Archive Saint — Book 5 (1) Ch. 23 roll call: "The Saint: Religious
+   gimmick (Stick-Up's rival)." A DISTINCT character with no CM Punk signals and no
+   real-person basis stated. Killed in the Great Purge. NEVER merge them.
+10. **Vincent deleted in the Book 5 (1) draft — FUSION ENDS (draft-continuity context).** Book
+    5 (1) Ch. 28: Shinobi separates Vincent from Jean — "Delete the critic. Keep the artist."
+    Does not change the phase-2 ruling (fusion, no separate hunt).
+11. **Elon Tusk → Devon Trust — BOOK CORRECTS ITSELF.** Book 5 Pt 2 Ch. 98: "My name is Devon
+    Trust. I am a distinct legal entity!" Canon name is Devon Trust → Elon Musk.
+12. **Chainmail / Chainlink spelling — BOOK INCONSISTENCY.** Book 3 corrects "Chainmail is now
+    correctly Chainlink," but Book 5 Pt 1 reverts to "Chainmail." Same character (Marchell
+    Friday). Manifest uses "Chainlink." (See the #3 and #255 entries — the collision is real;
+    Mars picks the winner.)
+
+### The 9 UNCERTAIN — re-sweep evidence (nothing promoted, all stay blocked)
+
+- **The Vandal / Hogan?** — Evidence STRENGTHENED and MIXED. Book 6 Pt 2 Ch. 16: "He sounds
+  like Hollywood Hogan in 1998, but darker" + Hogan dialogue ("Whatcha gonna do... when the
+  corruption runs wild on you?!"). Book 5 Pt 2 Ch. 72: black bandana, sunglasses, feather boa
+  of barbed wire, "Too sweet, too sour, too powerful." Finger Poke of Doom recreation
+  (Ch. 79). BUT he speaks street slang throughout Book 5 and runs a black-market hip-hop show.
+  Record BOTH registers for Mars's ruling.
+- **Celtic Fury / Sheamus?** — No new basis evidence.
+- **Zenith / Misawa?** — Finisher is the "Zenith Driver (Modified Emerald Flowsion)" (Book 1
+  line 2528) — the Emerald Flowsion is Mitsuharu Misawa's finisher; the link is a finisher
+  echo.
+- **The Butcher** — Third candidate: Curtis Bowe's "feral butcher gimmick" (Book 7).
+  Candidates: (a) Abdullah the Butcher, (b) Jack Slade himself ("Jack 'The Butcher' Slade"),
+  (c) Curtis Bowe.
+- **Petrenko** — Book 7: "Nikolai Petrenko, breathing his own air" (an ally saved from the
+  feral state). No new basis evidence.
+- **Drifter** — Full-text read confirms: pure brawler, NO guitar/musician signals anywhere.
+  Evidence leans filler, but stays blocked per Mars's rule.
+- **Shackle III** — Civilian name "Air" Jordan confirmed (Book 4 (1) Ch. 69: "'Air' Jordan (a
+  high flyer)"). Extended roster literally names the character "Air Jordan."
+- **Jester** — No new basis evidence.
+- **Kid Glide** — CORRECTION to phase 2: phase 2 said "Zero hits in any manuscript." WRONG —
+  Kid Glide appears on-screen in Book 4 (1) Ch. 66 (sent into a minefield as a human shield,
+  dies). No real-person basis evidence.
+- **Cubist** — NEW EVIDENCE (still blocked): Book 5 (1) shows The Cubist as a SEPARATE
+  character — "a new, blocky monster made of sewn-together jobbers" (Ch. 22), member of The
+  Masterpiece 2.0. Still no real-person basis stated (cubism is a style, not a person).
+
+### NEW UNCERTAIN — Finxsse → Eddie Guerrero + Brock Lesnar (STYLE basis)
+
+Multi-book evidence including self-identification ("I'm Eddie Guerrero and Brock Lesnar in one
+body, man!" — Book 1 line 1943), the F-5 finisher (The Getback Slam), Three Amigos suplexes,
+and Book 2 Ch. 24 rap ("I'm Eddie, I'm Brock, I'm bringing nothing but pain!"). Stronger than
+Zenith's finisher-only echo, but the basis is STYLE (look/gimmick is original: Narvin Jackson,
+"The Street Avenger"). Mars rules whether style-basis counts — if yes, Finxsse needs Lesnar +
+Guerrero attires; if no, he stays an original build.
 
 ## Notes for Mars
 
@@ -303,9 +430,18 @@ fit them). Mars may assign a future wrestler (2K, Fire Pro, etc.) to one of them
   the game manifest) — but Mars should confirm.
 - **The Vandal needs a ruling.** The manifest descriptor is "NWC Leader / Hollywood," which may
   signal a Hollywood Hogan basis, but no doc says so explicitly. NOT matched to anyone.
+  Re-sweep (2026-11-20) strengthened AND mixed the evidence: Book 6 Pt 2 Ch. 16 — "He sounds
+  like Hollywood Hogan in 1998, but darker" + Hogan dialogue ("Whatcha gonna do... when the
+  corruption runs wild on you?!"); Finger Poke of Doom recreation (Book 5 Pt 2 Ch. 79). BUT he
+  speaks street slang throughout Book 5 and runs a black-market hip-hop show. Record BOTH
+  registers for Mars's ruling (see Re-sweep finds).
+- **Hall Nighter is RESOLVED (HBK).** Re-sweep (2026-11-20): Book 6 Pt 1 Ch. 3 + Ch. 5 intros
+  both lock Hall Nighter = HBK and Vato = Scott Hall; the single contradicting line (Book 6
+  Pt 1 line 143) was a book error. No longer needs Mars's ruling.
 - **Uncertain identities, not used:** "Mars" and "Saturn" (manifest-only; "Mars" may be based on
   the owner), Tiffany Star (non-wrestler role), Edwin J. Kennedy (likely Vince McMahon analog),
-  Hawk/Maroon, Shackle III "Air Jordan" (name evokes Michael Jordan). The Guardian is non-canon.
+  Hawk/Maroon (Hawk: re-sweep 2026-11-20 infers Iron Tusk → Road Warrior Hawk — pending Mars's
+  confirm; see Re-sweep finds), Shackle III "Air Jordan" (name evokes Michael Jordan). The Guardian is non-canon.
 - **Nationality gaps** are flagged in the individual Why lines where a match is a style fit
   with a nationality mismatch (e.g. Nakajima → Shaolin Shadow, Nakanishi → Great White North,
   Brody → Yorkshire Grit). Mars decides if style outweighs nationality.

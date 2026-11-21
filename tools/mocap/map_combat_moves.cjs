@@ -256,6 +256,14 @@ const AKI_OVERRIDES = {
                        note: 'No Mercy has no Van Daminator — Back Spinning Heel Kick (0x835) is the documented substitute (MOVE-ANIM-MAP.md).' },
 };
 for (const k in AKI_OVERRIDES) { if (!out[k]) hit++; out[k] = AKI_OVERRIDES[k]; }
+// VARIANT OVERRIDES (variants lane 2026-11-19): variant moves are wired to
+// their own derived clips by tools/moves/build_move_variants.py, which
+// writes tools/mocap/variant_overrides.json from variant_families.json.
+// Loaded here so a regen keeps the variant bindings. Same role as
+// AKI_OVERRIDES, driven from the spec instead of hand-edited. Absent file
+// = no variants yet.
+try { const vo = JSON.parse(fs.readFileSync(path.join(__dirname, 'variant_overrides.json'), 'utf8'));
+  for (const k in (vo.combat_clip_map || {})) { if (!out[k]) hit++; out[k] = vo.combat_clip_map[k]; } } catch (e) {}
 // EASY-MOVE LANE (2026-11-20): the shipping punch families only (frame
 // verdicts 655606d2: hook PASS, jab + uppercut BORDERLINE-ship). Cross
 // entries are NOT wired — the Straight Punch clip failed the frame check

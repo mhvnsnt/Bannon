@@ -31,6 +31,10 @@
  *                      grapple reaches on the hot path. 27 clips, 7.6 MB.
  * WHAT KEEPS STREAMING: the other ~950 clips (257 MB), the tag captures (77 MB — a tag match can
  * afford to wait), environments, props. Those are opt-in content, not the first ten seconds.
+ * assets/characters also streams: 31 wired character folders, 69 GLBs, 1,300 MB (measured with
+ * git ls-tree -r -l HEAD -- assets/characters/, 2026-11-20) — too big for GitHub Pages or an APK.
+ * It is listed in the STREAMED set in scripts/verify_shipping.cjs gate 7 so the gate knows the
+ * choice is deliberate. Compressing those 1,300 MB is a follow-up; it is NOT done here.
  */
 const fs = require('fs');
 const path = require('path');
@@ -77,7 +81,12 @@ const add = rel => { const abs = R(rel);
 // touch (tools/harness/phone_play.cjs --site): 22 of them 404'd in every match. The KayKit CROWD
 // (assets/models/crowd, 6 MB) is deliberately NOT bundled — it is opt-in now (see bannon_kaykit.js).
 for (const dir of ['assets/vendor', 'assets/ring', 'assets/js', 'assets/models/props',
-                   'assets/models/mdickie_char', 'assets/mocap/open', 'assets/tron', 'assets/models/arena_props'])
+                   'assets/models/mdickie_char', 'assets/mocap/open', 'assets/tron', 'assets/models/arena_props',
+                   // Front-end data for the shows / creation suite / God Within / match-type and mode
+                   // screens (Muse's 2026-11-20/21 wave). All fetched at runtime, ~11 MB together;
+                   // shipping gate #7 named every one of them when they landed without being bundled.
+                   'assets/images', 'assets/portraits', 'assets/data/godwithin', 'assets/ui/themes',
+                   'assets/creation', 'assets/matchtypes', 'assets/modes', 'assets/shows'])
   for (const f of walkFiles(R(dir))) add(path.relative(ROOT, f));
 
 // ── EVERY JSON MANIFEST THE GAME NAMES OUT LOUD ───────────────────────────────────────────────
@@ -159,7 +168,8 @@ if (REPORT){
   console.log('  ---------------------------------------------');
   console.log('  TOTAL           ' + (picks.length + gzCount) + ' files            ' + MB(total + gzOut));
   console.log('\n  still streamed from the CDN: environments (200 MB), raw mocap FBX (1.2 GB),');
-  console.log('  reference art. Every ANIMATION now ships in the package.');
+  console.log('  reference art, characters (1,300 MB / 69 GLBs — too big to bundle).');
+  console.log('  Every ANIMATION now ships in the package.');
   process.exit(0);
 }
 
