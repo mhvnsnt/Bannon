@@ -1,0 +1,3065 @@
+{
+ "when": "2026-11-20T08:30:59.737Z",
+ "head": null,
+ "preamble": {
+  "ok": true,
+  "checks": [
+   {
+    "name": "src.html EXERT block byte-identical",
+    "pass": true,
+    "detail": {
+     "chars": 7031
+    }
+   },
+   {
+    "name": "src.html LIFTPHYS block byte-identical",
+    "pass": true,
+    "detail": {
+     "chars": 5752
+    }
+   },
+   {
+    "name": "K tables identical (EXERT vs LIFTPHYS)",
+    "pass": true,
+    "detail": {
+     "diff": []
+    }
+   },
+   {
+    "name": "shared fn identical: hillRate",
+    "pass": true,
+    "detail": {
+     "worst": 0
+    }
+   },
+   {
+    "name": "shared fn identical: targetLoad",
+    "pass": true,
+    "detail": {
+     "worst": 0
+    }
+   },
+   {
+    "name": "shared fn identical: resistance",
+    "pass": true,
+    "detail": {
+     "worst": 0
+    }
+   },
+   {
+    "name": "shared fn identical: fatigueStep",
+    "pass": true,
+    "detail": {
+     "worst": 0
+    }
+   },
+   {
+    "name": "shared fn identical: botchRelease",
+    "pass": true,
+    "detail": {
+     "worst": 0
+    }
+   },
+   {
+    "name": "model: fresh delivery clean + fast",
+    "pass": true,
+    "detail": {
+     "outcome": "clean",
+     "t": 0.33,
+     "progress": 1,
+     "maxL": 0.55,
+     "maxTeeter": 0.04,
+     "MF": 0.009
+    }
+   },
+   {
+    "name": "model: gassed delivery struggles (slower)",
+    "pass": true,
+    "detail": {
+     "outcome": "struggle",
+     "t": 1.11,
+     "progress": 1,
+     "maxL": 0.92,
+     "maxTeeter": 0.11,
+     "MF": 0.291
+    }
+   },
+   {
+    "name": "model: gassed delivery fails when overloaded",
+    "pass": true,
+    "detail": {
+     "outcome": "stall",
+     "t": 1.01,
+     "progress": 0,
+     "maxL": 1.21,
+     "maxTeeter": 0,
+     "MF": 0.382
+    }
+   },
+   {
+    "name": "model: fresh instant clean",
+    "pass": true,
+    "detail": {
+     "outcome": "clean",
+     "t": 0.33,
+     "progress": 1,
+     "maxL": 0.4,
+     "maxTeeter": 0.02,
+     "MF": 0.006
+    }
+   },
+   {
+    "name": "model: gassed instant struggles or fails",
+    "pass": true,
+    "detail": {
+     "outcome": "struggle",
+     "t": 1.11,
+     "progress": 1,
+     "maxL": 0.96,
+     "maxTeeter": 0.05,
+     "MF": 0.479
+    }
+   }
+  ]
+ },
+ "scenarios": {
+  "deliver_fresh": {
+   "deliverHpBefore": 14500,
+   "deliverHpAfter": 14316,
+   "fixture": {
+    "mA": 100,
+    "mV": 100,
+    "stam": 1,
+    "mf": 0,
+    "vPoise": 30,
+    "vStam": 1,
+    "drive": "lift",
+    "every": 40,
+    "deliverOnly": true
+   },
+   "read": {
+    "lifter": "STICK_UP",
+    "held": "GOLEM",
+    "str": 0.6,
+    "mA": 100.00000000000001,
+    "mV": 100.00000000000001,
+    "stam": 504,
+    "MF": 0,
+    "vhp": 14500,
+    "n0": 0,
+    "ne0": 0,
+    "nr0": 0,
+    "npl0": 0
+   },
+   "lockup": {
+    "gs": 1,
+    "g": true,
+    "st": "grab",
+    "t": 0.13
+   },
+   "log": [
+    {
+     "who": "STICK_UP",
+     "vic": "GOLEM",
+     "pos": "FALLAWAY_SLAM",
+     "outcome": "clean",
+     "why": "ended",
+     "t": 2.325,
+     "h": 1,
+     "maxL": 0.671,
+     "maxTeeter": 0.095,
+     "mf0": 0,
+     "mf1": 0.084,
+     "stam0": 503,
+     "stam1": 504,
+     "liftDur": 1,
+     "tReach": 1.108,
+     "inputs": {
+      "L": 0.671,
+      "resist": 0.18,
+      "sr": 1.09,
+      "stam": 0.999,
+      "mA": 100,
+      "mV": 100
+     }
+    }
+   ],
+   "elog": [
+    {
+     "who": "STICK_UP",
+     "vic": "GOLEM",
+     "family": "grapple",
+     "kind": "tieup",
+     "move": null,
+     "outcome": "clean",
+     "why": "lockup",
+     "t": 0.132,
+     "progress": 0,
+     "maxL": 0.166,
+     "maxTeeter": 0,
+     "mf0": 0,
+     "mf1": 0,
+     "stam0": 502,
+     "stam1": 503,
+     "dur": 0.55,
+     "carryQ": 1,
+     "forceF": null,
+     "profile": {
+      "load": 0.15,
+      "dur": 0.55,
+      "balance": 0.15,
+      "resist": 0.5
+     }
+    },
+    {
+     "who": "STICK_UP",
+     "vic": "GOLEM",
+     "family": "grapple",
+     "kind": "delivery",
+     "move": null,
+     "outcome": "struggle",
+     "why": "released",
+     "t": 0.392,
+     "progress": 0.898,
+     "maxL": 0.678,
+     "maxTeeter": 0.031,
+     "mf0": 0.084,
+     "mf1": 0.099,
+     "stam0": 503,
+     "stam1": 504,
+     "dur": 0.33,
+     "carryQ": 1,
+     "forceF": 0.901,
+     "profile": {
+      "load": 1,
+      "dur": null,
+      "balance": 0.8,
+      "resist": 0.9
+     }
+    }
+   ],
+   "reps": [],
+   "probeLog": [
+    {
+     "at": 57004,
+     "call": "playerAttack",
+     "kind": "grab",
+     "before": {
+      "state": "idle",
+      "gs": 0,
+      "g": false,
+      "st": 0,
+      "sp": false,
+      "slam": false,
+      "gt": false,
+      "gb": null,
+      "eff": null,
+      "stuck": 0
+     }
+    },
+    {
+     "at": 57018,
+     "call": "playerAttack:ret",
+     "kind": "grab",
+     "after": {
+      "state": "grab",
+      "gs": 1,
+      "g": true,
+      "st": 0,
+      "sp": false,
+      "slam": false,
+      "gt": true,
+      "gb": true,
+      "eff": null,
+      "stuck": 0
+     }
+    },
+    {
+     "at": 65328,
+     "call": "playerAttack",
+     "kind": "jab",
+     "before": {
+      "state": "grab",
+      "gs": 1,
+      "g": true,
+      "st": 0.176,
+      "sp": false,
+      "slam": false,
+      "gt": true,
+      "gb": true,
+      "eff": "tieup:t0.132:p0.00",
+      "stuck": 0
+     }
+    },
+    {
+     "at": 65329,
+     "call": "playerAttack:ret",
+     "kind": "jab",
+     "after": {
+      "state": "grab",
+      "gs": 2,
+      "g": true,
+      "st": 0,
+      "sp": false,
+      "slam": false,
+      "gt": true,
+      "gb": true,
+      "eff": "tieup:t0.132:p0.00",
+      "stuck": 0
+     }
+    },
+    {
+     "at": 146323,
+     "call": "playerAttack",
+     "kind": "jab",
+     "before": {
+      "state": "grab",
+      "gs": 2,
+      "g": true,
+      "st": 2.228,
+      "sp": false,
+      "slam": false,
+      "gt": true,
+      "gb": true,
+      "eff": null,
+      "stuck": 0
+     }
+    },
+    {
+     "at": 146323,
+     "call": "grappleDeliver",
+     "type": "toss",
+     "before": {
+      "state": "grab",
+      "gs": 3,
+      "g": true,
+      "st": 0,
+      "sp": false,
+      "slam": false,
+      "gt": true,
+      "gb": true,
+      "eff": null,
+      "stuck": 0
+     }
+    },
+    {
+     "at": 147107,
+     "call": "grappleDeliver:ret",
+     "type": "toss",
+     "after": {
+      "state": "deliver",
+      "gs": 4,
+      "g": false,
+      "st": 0,
+      "sp": true,
+      "slam": true,
+      "gt": true,
+      "gb": true,
+      "eff": "delivery:t0.000:p0.00",
+      "stuck": 0
+     }
+    },
+    {
+     "at": 147107,
+     "call": "playerAttack:ret",
+     "kind": "jab",
+     "after": {
+      "state": "deliver",
+      "gs": 4,
+      "g": false,
+      "st": 0,
+      "sp": true,
+      "slam": true,
+      "gt": true,
+      "gb": true,
+      "eff": "delivery:t0.000:p0.00",
+      "stuck": 0
+     }
+    },
+    {
+     "at": 161023,
+     "call": "_releaseSlam",
+     "before": {
+      "state": "deliver",
+      "gs": 4,
+      "g": false,
+      "st": 0.34,
+      "sp": true,
+      "slam": true,
+      "gt": true,
+      "gb": true,
+      "eff": "delivery:t0.392:p0.90",
+      "stuck": 0.5
+     }
+    },
+    {
+     "at": 161035,
+     "call": "_releaseSlam:ret",
+     "after": {
+      "state": "falling",
+      "gs": 4,
+      "g": false,
+      "st": 0,
+      "sp": false,
+      "slam": false,
+      "gt": false,
+      "gb": null,
+      "eff": null,
+      "stuck": 0.5
+     }
+    }
+   ],
+   "hpBefore": 14500,
+   "hpAfter": 14316,
+   "hpDelta": 184,
+   "series": [
+    {
+     "ms": 0,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.001,
+     "sim": {
+      "h": 0.079,
+      "L": 0.616,
+      "teeter": 0,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 0,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 40,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.008,
+     "sim": {
+      "h": 0.282,
+      "L": 0.62,
+      "teeter": 0.013,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 0,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 80,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.019,
+     "sim": {
+      "h": 0.526,
+      "L": 0.627,
+      "teeter": 0.05,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 0,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 120,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.03,
+     "sim": {
+      "h": 0.764,
+      "L": 0.634,
+      "teeter": 0.084,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 0,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 160,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.038,
+     "sim": {
+      "h": 0.953,
+      "L": 0.639,
+      "teeter": 0.095,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 0,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 200,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.049,
+     "sim": {
+      "h": 1,
+      "L": 0.646,
+      "teeter": 0.074,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 0,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 240,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.056,
+     "sim": {
+      "h": 1,
+      "L": 0.652,
+      "teeter": 0.077,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 0,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 280,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.066,
+     "sim": {
+      "h": 1,
+      "L": 0.658,
+      "teeter": 0.064,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 0,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 320,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.075,
+     "sim": {
+      "h": 1,
+      "L": 0.665,
+      "teeter": 0.022,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 0,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 0,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.087,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.194,
+      "L": 0.669,
+      "teeter": 0.001,
+      "outcome": "hoisting"
+     },
+     "nlog": 1,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 40,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.096,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.691,
+      "L": 0.675,
+      "teeter": 0.019,
+      "outcome": "hoisting"
+     },
+     "nlog": 1,
+     "nelog": 1,
+     "nrep": 0
+    },
+    {
+     "ms": 80,
+     "gs": 4,
+     "g": false,
+     "state": "falling",
+     "rag": true,
+     "vrag": true,
+     "stam": 504,
+     "hp": 9600,
+     "vhp": 14316,
+     "mf": 0.101,
+     "sim": null,
+     "eff": null,
+     "nlog": 1,
+     "nelog": 2,
+     "nrep": 0
+    }
+   ],
+   "frames": [
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_fresh_f00.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_fresh_f01.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_fresh_f02.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_fresh_f03.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_fresh_f04.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_fresh_f05.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_fresh_f06.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_fresh_f07.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_fresh_f08.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_fresh_f00.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_fresh_f01.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_fresh_f02.png"
+   ]
+  },
+  "deliver_gassed": {
+   "deliverHpBefore": 14500,
+   "deliverHpAfter": 14367,
+   "fixture": {
+    "mA": 100,
+    "mV": 100,
+    "stam": 0.55,
+    "mf": 0.15,
+    "vPoise": 30,
+    "vStam": 1,
+    "drive": "lift",
+    "every": 40,
+    "deliverOnly": true
+   },
+   "read": {
+    "lifter": "STICK_UP",
+    "held": "GOLEM",
+    "str": 0.6,
+    "mA": 100.00000000000001,
+    "mV": 100.00000000000001,
+    "stam": 379,
+    "MF": 0.15,
+    "vhp": 14500,
+    "n0": 1,
+    "ne0": 2,
+    "nr0": 0,
+    "npl0": 10
+   },
+   "lockup": {
+    "gs": 1,
+    "g": true,
+    "st": "grab",
+    "t": 0.22
+   },
+   "log": [
+    {
+     "who": "STICK_UP",
+     "vic": "GOLEM",
+     "pos": "FALLAWAY_SLAM",
+     "outcome": "struggle",
+     "why": "ended",
+     "t": 4.1,
+     "h": 1,
+     "maxL": 0.939,
+     "maxTeeter": 0.133,
+     "mf0": 0.151,
+     "mf1": 0.312,
+     "stam0": 386,
+     "stam1": 416,
+     "liftDur": 1,
+     "tReach": 2.892,
+     "inputs": {
+      "L": 0.939,
+      "resist": 0.18,
+      "sr": 1.09,
+      "stam": 0.824,
+      "mA": 100,
+      "mV": 100
+     }
+    }
+   ],
+   "elog": [
+    {
+     "who": "STICK_UP",
+     "vic": "GOLEM",
+     "family": "grapple",
+     "kind": "tieup",
+     "move": null,
+     "outcome": "clean",
+     "why": "lockup",
+     "t": 0.176,
+     "progress": 0,
+     "maxL": 0.196,
+     "maxTeeter": 0,
+     "mf0": 0.15,
+     "mf1": 0.151,
+     "stam0": 384,
+     "stam1": 386,
+     "dur": 0.55,
+     "carryQ": 1,
+     "forceF": null,
+     "profile": {
+      "load": 0.15,
+      "dur": 0.55,
+      "balance": 0.15,
+      "resist": 0.5
+     }
+    },
+    {
+     "who": "STICK_UP",
+     "vic": "GOLEM",
+     "family": "grapple",
+     "kind": "delivery",
+     "move": null,
+     "outcome": "struggle",
+     "why": "released",
+     "t": 0.967,
+     "progress": 0.879,
+     "maxL": 0.978,
+     "maxTeeter": 0.07,
+     "mf0": 0.312,
+     "mf1": 0.347,
+     "stam0": 415,
+     "stam1": 425,
+     "dur": 0.33,
+     "carryQ": 1,
+     "forceF": 0.653,
+     "profile": {
+      "load": 1,
+      "dur": null,
+      "balance": 0.8,
+      "resist": 0.9
+     }
+    }
+   ],
+   "reps": [],
+   "probeLog": [
+    {
+     "at": 176410,
+     "call": "playerAttack",
+     "kind": "grab",
+     "before": {
+      "state": "idle",
+      "gs": 0,
+      "g": false,
+      "st": 0.132,
+      "sp": false,
+      "slam": false,
+      "gt": false,
+      "gb": null,
+      "eff": null,
+      "stuck": 0
+     }
+    },
+    {
+     "at": 176410,
+     "call": "playerAttack:ret",
+     "kind": "grab",
+     "after": {
+      "state": "grab",
+      "gs": 1,
+      "g": true,
+      "st": 0,
+      "sp": false,
+      "slam": false,
+      "gt": true,
+      "gb": true,
+      "eff": null,
+      "stuck": 0
+     }
+    },
+    {
+     "at": 183018,
+     "call": "playerAttack",
+     "kind": "jab",
+     "before": {
+      "state": "grab",
+      "gs": 1,
+      "g": true,
+      "st": 0.22,
+      "sp": false,
+      "slam": false,
+      "gt": true,
+      "gb": true,
+      "eff": "tieup:t0.176:p0.00",
+      "stuck": 0
+     }
+    },
+    {
+     "at": 183021,
+     "call": "playerAttack:ret",
+     "kind": "jab",
+     "after": {
+      "state": "grab",
+      "gs": 2,
+      "g": true,
+      "st": 0,
+      "sp": false,
+      "slam": false,
+      "gt": true,
+      "gb": true,
+      "eff": "tieup:t0.176:p0.00",
+      "stuck": 0
+     }
+    },
+    {
+     "at": 316851,
+     "call": "playerAttack",
+     "kind": "jab",
+     "before": {
+      "state": "grab",
+      "gs": 2,
+      "g": true,
+      "st": 2.216,
+      "sp": false,
+      "slam": false,
+      "gt": true,
+      "gb": true,
+      "eff": null,
+      "stuck": 0
+     }
+    },
+    {
+     "at": 316851,
+     "call": "grappleDeliver",
+     "type": "toss",
+     "before": {
+      "state": "grab",
+      "gs": 3,
+      "g": true,
+      "st": 0,
+      "sp": false,
+      "slam": false,
+      "gt": true,
+      "gb": true,
+      "eff": null,
+      "stuck": 0
+     }
+    },
+    {
+     "at": 316923,
+     "call": "grappleDeliver:ret",
+     "type": "toss",
+     "after": {
+      "state": "deliver",
+      "gs": 4,
+      "g": false,
+      "st": 0,
+      "sp": true,
+      "slam": true,
+      "gt": true,
+      "gb": true,
+      "eff": "delivery:t0.000:p0.00",
+      "stuck": 0
+     }
+    },
+    {
+     "at": 316923,
+     "call": "playerAttack:ret",
+     "kind": "jab",
+     "after": {
+      "state": "deliver",
+      "gs": 4,
+      "g": false,
+      "st": 0,
+      "sp": true,
+      "slam": true,
+      "gt": true,
+      "gb": true,
+      "eff": "delivery:t0.000:p0.00",
+      "stuck": 0
+     }
+    },
+    {
+     "at": 351604,
+     "call": "_releaseSlam",
+     "before": {
+      "state": "deliver",
+      "gs": 4,
+      "g": false,
+      "st": 0.334,
+      "sp": true,
+      "slam": true,
+      "gt": true,
+      "gb": true,
+      "eff": "delivery:t0.967:p0.88",
+      "stuck": 1.15
+     }
+    },
+    {
+     "at": 351607,
+     "call": "_releaseSlam:ret",
+     "after": {
+      "state": "falling",
+      "gs": 4,
+      "g": false,
+      "st": 0,
+      "sp": false,
+      "slam": false,
+      "gt": false,
+      "gb": null,
+      "eff": null,
+      "stuck": 1.15
+     }
+    }
+   ],
+   "hpBefore": 14500,
+   "hpAfter": 14367,
+   "hpDelta": 133,
+   "series": [
+    {
+     "ms": 0,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 387,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.151,
+     "sim": {
+      "h": 0.039,
+      "L": 0.775,
+      "teeter": 0,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 40,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 389,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.16,
+     "sim": {
+      "h": 0.161,
+      "L": 0.782,
+      "teeter": 0.009,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 80,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 391,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.17,
+     "sim": {
+      "h": 0.256,
+      "L": 0.79,
+      "teeter": 0.028,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 120,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 392,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.179,
+     "sim": {
+      "h": 0.351,
+      "L": 0.798,
+      "teeter": 0.053,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 160,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 394,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.189,
+     "sim": {
+      "h": 0.447,
+      "L": 0.808,
+      "teeter": 0.072,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 200,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 395,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.201,
+     "sim": {
+      "h": 0.546,
+      "L": 0.818,
+      "teeter": 0.067,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 240,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 397,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.211,
+     "sim": {
+      "h": 0.633,
+      "L": 0.829,
+      "teeter": 0.08,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 280,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 399,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.222,
+     "sim": {
+      "h": 0.715,
+      "L": 0.839,
+      "teeter": 0.068,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 320,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 400,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.231,
+     "sim": {
+      "h": 0.78,
+      "L": 0.848,
+      "teeter": 0.03,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 360,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 402,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.242,
+     "sim": {
+      "h": 0.855,
+      "L": 0.86,
+      "teeter": 0.038,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 400,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 404,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.253,
+     "sim": {
+      "h": 0.919,
+      "L": 0.871,
+      "teeter": 0.082,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 440,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 405,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.264,
+     "sim": {
+      "h": 0.981,
+      "L": 0.883,
+      "teeter": 0.104,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 480,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 407,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.274,
+     "sim": {
+      "h": 1,
+      "L": 0.895,
+      "teeter": 0.083,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 520,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 409,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.284,
+     "sim": {
+      "h": 1,
+      "L": 0.906,
+      "teeter": 0.058,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 560,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 411,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.294,
+     "sim": {
+      "h": 1,
+      "L": 0.917,
+      "teeter": 0.07,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 600,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 414,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.304,
+     "sim": {
+      "h": 1,
+      "L": 0.93,
+      "teeter": 0.126,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 0,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 415,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.312,
+     "sim": {
+      "h": 1,
+      "L": 0.939,
+      "teeter": 0.131,
+      "reached": true
+     },
+     "eff": {
+      "kind": "delivery",
+      "progress": 0,
+      "L": 0,
+      "teeter": 0,
+      "outcome": "hoisting"
+     },
+     "nlog": 1,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 40,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 417,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.32,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.197,
+      "L": 0.942,
+      "teeter": 0.004,
+      "outcome": "hoisting"
+     },
+     "nlog": 2,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 80,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 419,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.33,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.439,
+      "L": 0.955,
+      "teeter": 0.028,
+      "outcome": "hoisting"
+     },
+     "nlog": 2,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 120,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 422,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.339,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.674,
+      "L": 0.967,
+      "teeter": 0.055,
+      "outcome": "hoisting"
+     },
+     "nlog": 2,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 160,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 424,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.347,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.879,
+      "L": 0.978,
+      "teeter": 0.07,
+      "outcome": "hoisting"
+     },
+     "nlog": 2,
+     "nelog": 3,
+     "nrep": 0
+    },
+    {
+     "ms": 200,
+     "gs": 4,
+     "g": false,
+     "state": "falling",
+     "rag": true,
+     "vrag": true,
+     "stam": 430,
+     "hp": 9600,
+     "vhp": 14367,
+     "mf": 0.351,
+     "sim": null,
+     "eff": null,
+     "nlog": 2,
+     "nelog": 4,
+     "nrep": 0
+    }
+   ],
+   "frames": [
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_gassed_f00.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_gassed_f01.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_gassed_f02.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_gassed_f03.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_gassed_f04.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_gassed_f05.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_gassed_f06.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_gassed_f07.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_gassed_f08.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_gassed_f09.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_gassed_f10.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_gassed_f11.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_gassed_f12.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_gassed_f13.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_gassed_f14.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_gassed_f15.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_gassed_f00.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_gassed_f01.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_gassed_f02.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_gassed_f03.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_gassed_f04.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/deliver_gassed_f05.png"
+   ]
+  },
+  "instant_gassed": {
+   "fixture": {
+    "mA": 100,
+    "mV": 100,
+    "stam": 0.3,
+    "mf": 0.45,
+    "vPoise": 30,
+    "vStam": 1,
+    "drive": "instant",
+    "move": {
+     "name": "Core Stunner",
+     "pos": "STUNNER",
+     "mode": "front",
+     "from": "STANDING_FRONT",
+     "style": [
+      "striker"
+     ],
+     "deliver": "drop",
+     "power": 86
+    },
+    "every": 40
+   },
+   "read": {
+    "lifter": "STICK_UP",
+    "held": "GOLEM",
+    "str": 0.6,
+    "mA": 100.00000000000001,
+    "mV": 100.00000000000001,
+    "stam": 310,
+    "MF": 0.45,
+    "vhp": 14500,
+    "n0": 2,
+    "ne0": 4,
+    "nr0": 0,
+    "npl0": 20
+   },
+   "lockup": {
+    "gs": 1,
+    "g": true,
+    "st": "grab",
+    "t": 0.18
+   },
+   "log": [],
+   "elog": [
+    {
+     "who": "STICK_UP",
+     "vic": "GOLEM",
+     "family": "grapple",
+     "kind": "tieup",
+     "move": null,
+     "outcome": "superseded",
+     "why": "superseded",
+     "t": 0.132,
+     "progress": 0,
+     "maxL": 0.302,
+     "maxTeeter": 0,
+     "mf0": 0.45,
+     "mf1": 0.45,
+     "stam0": 308,
+     "stam1": 309,
+     "dur": 0.55,
+     "carryQ": 1,
+     "forceF": null,
+     "profile": {
+      "load": 0.15,
+      "dur": 0.55,
+      "balance": 0.15,
+      "resist": 0.5
+     }
+    },
+    {
+     "who": "STICK_UP",
+     "vic": "GOLEM",
+     "family": "grapple",
+     "kind": "instant",
+     "move": "Core Stunner",
+     "outcome": "interrupted",
+     "why": "interrupted",
+     "t": 0.042,
+     "progress": 0,
+     "maxL": 1.035,
+     "maxTeeter": 0,
+     "mf0": 0.45,
+     "mf1": 0.45,
+     "stam0": 309,
+     "stam1": 311,
+     "dur": 0.3,
+     "carryQ": 1,
+     "forceF": null,
+     "profile": {
+      "load": 0.8512,
+      "dur": null,
+      "balance": 0.35,
+      "resist": 0.6
+     }
+    }
+   ],
+   "reps": [],
+   "probeLog": [
+    {
+     "at": 372602,
+     "call": "playerAttack",
+     "kind": "grab",
+     "before": {
+      "state": "idle",
+      "gs": 0,
+      "g": false,
+      "st": 0,
+      "sp": false,
+      "slam": false,
+      "gt": false,
+      "gb": null,
+      "eff": null,
+      "stuck": 1.15
+     }
+    },
+    {
+     "at": 372603,
+     "call": "playerAttack:ret",
+     "kind": "grab",
+     "after": {
+      "state": "grab",
+      "gs": 1,
+      "g": true,
+      "st": 0,
+      "sp": false,
+      "slam": false,
+      "gt": true,
+      "gb": true,
+      "eff": null,
+      "stuck": 1.15
+     }
+    },
+    {
+     "at": 379526,
+     "call": "grappleDeliver",
+     "type": "spike",
+     "before": {
+      "state": "grab",
+      "gs": 3,
+      "g": true,
+      "st": 0,
+      "sp": false,
+      "slam": false,
+      "gt": true,
+      "gb": true,
+      "eff": "instant:t0.000:p0.00",
+      "stuck": 1.15
+     }
+    },
+    {
+     "at": 379528,
+     "call": "grappleDeliver:ret",
+     "type": "spike",
+     "after": {
+      "state": "deliver",
+      "gs": 4,
+      "g": false,
+      "st": 0,
+      "sp": true,
+      "slam": true,
+      "gt": true,
+      "gb": true,
+      "eff": "instant:t0.000:p0.00",
+      "stuck": 1.15
+     }
+    }
+   ],
+   "hpBefore": 14500,
+   "hpAfter": 14500,
+   "hpDelta": 0,
+   "series": [
+    {
+     "ms": 0,
+     "gs": 3,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 309,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.45,
+     "sim": null,
+     "eff": {
+      "kind": "instant",
+      "progress": 0,
+      "L": 0,
+      "teeter": 0,
+      "outcome": "hoisting"
+     },
+     "nlog": 2,
+     "nelog": 5,
+     "nrep": 0
+    },
+    {
+     "ms": 40,
+     "gs": 4,
+     "g": false,
+     "state": "idle",
+     "rag": false,
+     "vrag": false,
+     "stam": 316,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.451,
+     "sim": null,
+     "eff": null,
+     "nlog": 2,
+     "nelog": 6,
+     "nrep": 0
+    }
+   ],
+   "frames": [
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/instant_gassed_f00.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/instant_gassed_f01.png"
+   ]
+  },
+  "lift_struggle": {
+   "deliverHpBefore": 14500,
+   "deliverHpAfter": 14327,
+   "fixture": {
+    "mA": 100,
+    "mV": 115,
+    "stam": 1,
+    "mf": 0,
+    "vPoise": 30,
+    "vStam": 1,
+    "drive": "lift",
+    "expectLift": "struggle"
+   },
+   "read": {
+    "lifter": "STICK_UP",
+    "held": "GOLEM",
+    "str": 0.6,
+    "mA": 100.00000000000001,
+    "mV": 115,
+    "stam": 504,
+    "MF": 0,
+    "vhp": 14500,
+    "n0": 2,
+    "ne0": 6,
+    "nr0": 0,
+    "npl0": 24
+   },
+   "lockup": {
+    "gs": 1,
+    "g": true,
+    "st": "grab",
+    "t": 0.22
+   },
+   "log": [
+    {
+     "who": "STICK_UP",
+     "vic": "GOLEM",
+     "pos": "FALLAWAY_SLAM",
+     "outcome": "struggle",
+     "why": "ended",
+     "t": 2.8,
+     "h": 1,
+     "maxL": 0.804,
+     "maxTeeter": 0.107,
+     "mf0": 0.001,
+     "mf1": 0.12,
+     "stam0": 503,
+     "stam1": 504,
+     "liftDur": 1,
+     "tReach": 1.742,
+     "inputs": {
+      "L": 0.803,
+      "resist": 0.18,
+      "sr": 0.948,
+      "stam": 0.999,
+      "mA": 100,
+      "mV": 115
+     }
+    }
+   ],
+   "elog": [
+    {
+     "who": "STICK_UP",
+     "vic": "GOLEM",
+     "family": "grapple",
+     "kind": "tieup",
+     "move": null,
+     "outcome": "clean",
+     "why": "lockup",
+     "t": 0.176,
+     "progress": 0,
+     "maxL": 0.166,
+     "maxTeeter": 0,
+     "mf0": 0,
+     "mf1": 0.001,
+     "stam0": 502,
+     "stam1": 503,
+     "dur": 0.55,
+     "carryQ": 1,
+     "forceF": null,
+     "profile": {
+      "load": 0.15,
+      "dur": 0.55,
+      "balance": 0.15,
+      "resist": 0.5
+     }
+    },
+    {
+     "who": "STICK_UP",
+     "vic": "GOLEM",
+     "family": "grapple",
+     "kind": "delivery",
+     "move": null,
+     "outcome": "struggle",
+     "why": "released",
+     "t": 0.7,
+     "progress": 0.798,
+     "maxL": 0.827,
+     "maxTeeter": 0.061,
+     "mf0": 0.12,
+     "mf1": 0.152,
+     "stam0": 503,
+     "stam1": 504,
+     "dur": 0.33,
+     "carryQ": 1,
+     "forceF": 0.848,
+     "profile": {
+      "load": 1,
+      "dur": null,
+      "balance": 0.8,
+      "resist": 0.9
+     }
+    }
+   ],
+   "reps": [],
+   "probeLog": [
+    {
+     "at": 394802,
+     "call": "playerAttack",
+     "kind": "grab",
+     "before": {
+      "state": "idle",
+      "gs": 0,
+      "g": false,
+      "st": 0.044,
+      "sp": true,
+      "slam": true,
+      "gt": false,
+      "gb": null,
+      "eff": null,
+      "stuck": 0
+     }
+    },
+    {
+     "at": 394802,
+     "call": "playerAttack:ret",
+     "kind": "grab",
+     "after": {
+      "state": "grab",
+      "gs": 1,
+      "g": true,
+      "st": 0,
+      "sp": true,
+      "slam": true,
+      "gt": true,
+      "gb": true,
+      "eff": null,
+      "stuck": 0
+     }
+    },
+    {
+     "at": 401513,
+     "call": "playerAttack",
+     "kind": "jab",
+     "before": {
+      "state": "grab",
+      "gs": 1,
+      "g": true,
+      "st": 0.22,
+      "sp": true,
+      "slam": true,
+      "gt": true,
+      "gb": true,
+      "eff": "tieup:t0.176:p0.00",
+      "stuck": 0
+     }
+    },
+    {
+     "at": 401514,
+     "call": "playerAttack:ret",
+     "kind": "jab",
+     "after": {
+      "state": "grab",
+      "gs": 2,
+      "g": true,
+      "st": 0,
+      "sp": true,
+      "slam": true,
+      "gt": true,
+      "gb": true,
+      "eff": "tieup:t0.176:p0.00",
+      "stuck": 0
+     }
+    },
+    {
+     "at": 473918,
+     "call": "playerAttack",
+     "kind": "jab",
+     "before": {
+      "state": "grab",
+      "gs": 2,
+      "g": true,
+      "st": 2.069,
+      "sp": true,
+      "slam": true,
+      "gt": true,
+      "gb": true,
+      "eff": null,
+      "stuck": 0
+     }
+    },
+    {
+     "at": 473918,
+     "call": "grappleDeliver",
+     "type": "toss",
+     "before": {
+      "state": "grab",
+      "gs": 3,
+      "g": true,
+      "st": 0,
+      "sp": true,
+      "slam": true,
+      "gt": true,
+      "gb": true,
+      "eff": null,
+      "stuck": 0
+     }
+    },
+    {
+     "at": 473934,
+     "call": "grappleDeliver:ret",
+     "type": "toss",
+     "after": {
+      "state": "deliver",
+      "gs": 4,
+      "g": false,
+      "st": 0,
+      "sp": true,
+      "slam": true,
+      "gt": true,
+      "gb": true,
+      "eff": "delivery:t0.000:p0.00",
+      "stuck": 0
+     }
+    },
+    {
+     "at": 473934,
+     "call": "playerAttack:ret",
+     "kind": "jab",
+     "after": {
+      "state": "deliver",
+      "gs": 4,
+      "g": false,
+      "st": 0,
+      "sp": true,
+      "slam": true,
+      "gt": true,
+      "gb": true,
+      "eff": "delivery:t0.000:p0.00",
+      "stuck": 0
+     }
+    },
+    {
+     "at": 491619,
+     "call": "_releaseSlam",
+     "before": {
+      "state": "deliver",
+      "gs": 4,
+      "g": false,
+      "st": 0.307,
+      "sp": true,
+      "slam": true,
+      "gt": true,
+      "gb": true,
+      "eff": "delivery:t0.700:p0.80",
+      "stuck": 0.85
+     }
+    },
+    {
+     "at": 491625,
+     "call": "_releaseSlam:ret",
+     "after": {
+      "state": "falling",
+      "gs": 4,
+      "g": false,
+      "st": 0,
+      "sp": false,
+      "slam": false,
+      "gt": false,
+      "gb": null,
+      "eff": null,
+      "stuck": 0.85
+     }
+    }
+   ],
+   "hpBefore": 14500,
+   "hpAfter": 14327,
+   "hpDelta": 173,
+   "series": [
+    {
+     "ms": 0,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 504,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.001,
+     "sim": {
+      "h": 0.054,
+      "L": 0.708,
+      "teeter": 0,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 7,
+     "nrep": 0
+    },
+    {
+     "ms": 60,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.009,
+     "sim": {
+      "h": 0.193,
+      "L": 0.714,
+      "teeter": 0.009,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 7,
+     "nrep": 0
+    },
+    {
+     "ms": 120,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.02,
+     "sim": {
+      "h": 0.332,
+      "L": 0.721,
+      "teeter": 0.035,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 7,
+     "nrep": 0
+    },
+    {
+     "ms": 180,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.03,
+     "sim": {
+      "h": 0.462,
+      "L": 0.729,
+      "teeter": 0.065,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 7,
+     "nrep": 0
+    },
+    {
+     "ms": 240,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.042,
+     "sim": {
+      "h": 0.615,
+      "L": 0.738,
+      "teeter": 0.09,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 7,
+     "nrep": 0
+    },
+    {
+     "ms": 300,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.055,
+     "sim": {
+      "h": 0.761,
+      "L": 0.748,
+      "teeter": 0.08,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 7,
+     "nrep": 0
+    },
+    {
+     "ms": 360,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.067,
+     "sim": {
+      "h": 0.896,
+      "L": 0.758,
+      "teeter": 0.088,
+      "reached": false
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 7,
+     "nrep": 0
+    },
+    {
+     "ms": 420,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.079,
+     "sim": {
+      "h": 1,
+      "L": 0.768,
+      "teeter": 0.075,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 7,
+     "nrep": 0
+    },
+    {
+     "ms": 480,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.09,
+     "sim": {
+      "h": 1,
+      "L": 0.777,
+      "teeter": 0.025,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 7,
+     "nrep": 0
+    },
+    {
+     "ms": 540,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.101,
+     "sim": {
+      "h": 1,
+      "L": 0.786,
+      "teeter": 0.043,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 7,
+     "nrep": 0
+    },
+    {
+     "ms": 600,
+     "gs": 2,
+     "g": true,
+     "state": "grab",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.111,
+     "sim": {
+      "h": 1,
+      "L": 0.795,
+      "teeter": 0.084,
+      "reached": true
+     },
+     "eff": null,
+     "nlog": 2,
+     "nelog": 7,
+     "nrep": 0
+    },
+    {
+     "ms": 0,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.124,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.103,
+      "L": 0.801,
+      "teeter": 0,
+      "outcome": "hoisting"
+     },
+     "nlog": 3,
+     "nelog": 7,
+     "nrep": 0
+    },
+    {
+     "ms": 60,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.133,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.36,
+      "L": 0.81,
+      "teeter": 0.013,
+      "outcome": "hoisting"
+     },
+     "nlog": 3,
+     "nelog": 7,
+     "nrep": 0
+    },
+    {
+     "ms": 120,
+     "gs": 4,
+     "g": false,
+     "state": "deliver",
+     "rag": false,
+     "vrag": false,
+     "stam": 503,
+     "hp": 9600,
+     "vhp": 14500,
+     "mf": 0.146,
+     "sim": null,
+     "eff": {
+      "kind": "delivery",
+      "progress": 0.658,
+      "L": 0.821,
+      "teeter": 0.046,
+      "outcome": "hoisting"
+     },
+     "nlog": 3,
+     "nelog": 7,
+     "nrep": 0
+    },
+    {
+     "ms": 180,
+     "gs": 4,
+     "g": false,
+     "state": "falling",
+     "rag": true,
+     "vrag": true,
+     "stam": 504,
+     "hp": 9600,
+     "vhp": 14327,
+     "mf": 0.154,
+     "sim": null,
+     "eff": null,
+     "nlog": 3,
+     "nelog": 8,
+     "nrep": 0
+    }
+   ],
+   "frames": [
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/lift_struggle_f00.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/lift_struggle_f01.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/lift_struggle_f02.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/lift_struggle_f03.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/lift_struggle_f04.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/lift_struggle_f05.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/lift_struggle_f06.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/lift_struggle_f07.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/lift_struggle_f08.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/lift_struggle_f09.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/lift_struggle_f10.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/lift_struggle_f00.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/lift_struggle_f01.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/lift_struggle_f02.png",
+    "/home/hatch/workspace/bannon-upgrade-exertion-a/dist/playtest/exertion_truth_visual/lift_struggle_f03.png"
+   ]
+  }
+ },
+ "gates": {
+  "c_lift_clean": {
+   "pass": false,
+   "got": null
+  },
+  "c_lift_struggle": {
+   "pass": true,
+   "got": "struggle"
+  },
+  "c_lift_botch": {
+   "pass": false,
+   "got": null
+  },
+  "c_lift_crash": {
+   "pass": false,
+   "got": null
+  },
+  "a_carry_harder": {
+   "pass": false,
+   "detail": null
+  },
+  "b_instant_costs": {
+   "pass": false,
+   "detail": null
+  },
+  "b_instant_gassed_worse": {
+   "pass": false,
+   "detail": {
+    "fresh": null,
+    "gassed": {
+     "outcome": "interrupted",
+     "forceF": null,
+     "hpDelta": 0
+    }
+   }
+  },
+  "plus_delivery_slower_weaker": {
+   "pass": true,
+   "detail": {
+    "fresh": {
+     "t": 0.392,
+     "forceF": 0.901,
+     "outcome": "struggle"
+    },
+    "gassed": {
+     "t": 0.967,
+     "forceF": 0.653,
+     "outcome": "struggle"
+    }
+   }
+  },
+  "d_reposition_costs": {
+   "pass": false,
+   "detail": null
+  },
+  "d_reposition_resisted": {
+   "pass": false,
+   "detail": null
+  }
+ },
+ "errors": [],
+ "menu": true,
+ "ready": true,
+ "liftphys": true,
+ "exert": true,
+ "start": "ok",
+ "fight": true,
+ "walkout": true,
+ "bell": true,
+ "who": [
+  {
+   "name": "STICK_UP",
+   "str": 0.6,
+   "massNative": 111,
+   "maxStamina": 504.00000000000006
+  },
+  {
+   "name": "GOLEM",
+   "str": 0.6,
+   "massNative": 158,
+   "maxStamina": 336.00000000000006
+  }
+ ],
+ "lastLog": [
+  {
+   "who": "STICK_UP",
+   "vic": "GOLEM",
+   "pos": "FALLAWAY_SLAM",
+   "outcome": "clean",
+   "why": "ended",
+   "t": 2.325,
+   "h": 1,
+   "maxL": 0.671,
+   "maxTeeter": 0.095,
+   "mf0": 0,
+   "mf1": 0.084,
+   "stam0": 503,
+   "stam1": 504,
+   "liftDur": 1,
+   "tReach": 1.108,
+   "inputs": {
+    "L": 0.671,
+    "resist": 0.18,
+    "sr": 1.09,
+    "stam": 0.999,
+    "mA": 100,
+    "mV": 100
+   }
+  },
+  {
+   "who": "STICK_UP",
+   "vic": "GOLEM",
+   "pos": "FALLAWAY_SLAM",
+   "outcome": "struggle",
+   "why": "ended",
+   "t": 4.1,
+   "h": 1,
+   "maxL": 0.939,
+   "maxTeeter": 0.133,
+   "mf0": 0.151,
+   "mf1": 0.312,
+   "stam0": 386,
+   "stam1": 416,
+   "liftDur": 1,
+   "tReach": 2.892,
+   "inputs": {
+    "L": 0.939,
+    "resist": 0.18,
+    "sr": 1.09,
+    "stam": 0.824,
+    "mA": 100,
+    "mV": 100
+   }
+  },
+  {
+   "who": "STICK_UP",
+   "vic": "GOLEM",
+   "pos": "FALLAWAY_SLAM",
+   "outcome": "struggle",
+   "why": "ended",
+   "t": 2.8,
+   "h": 1,
+   "maxL": 0.804,
+   "maxTeeter": 0.107,
+   "mf0": 0.001,
+   "mf1": 0.12,
+   "stam0": 503,
+   "stam1": 504,
+   "liftDur": 1,
+   "tReach": 1.742,
+   "inputs": {
+    "L": 0.803,
+    "resist": 0.18,
+    "sr": 0.948,
+    "stam": 0.999,
+    "mA": 100,
+    "mV": 115
+   }
+  }
+ ],
+ "lastELog": [
+  {
+   "who": "STICK_UP",
+   "vic": "GOLEM",
+   "family": "grapple",
+   "kind": "tieup",
+   "move": null,
+   "outcome": "clean",
+   "why": "lockup",
+   "t": 0.132,
+   "progress": 0,
+   "maxL": 0.166,
+   "maxTeeter": 0,
+   "mf0": 0,
+   "mf1": 0,
+   "stam0": 502,
+   "stam1": 503,
+   "dur": 0.55,
+   "carryQ": 1,
+   "forceF": null,
+   "profile": {
+    "load": 0.15,
+    "dur": 0.55,
+    "balance": 0.15,
+    "resist": 0.5
+   }
+  },
+  {
+   "who": "STICK_UP",
+   "vic": "GOLEM",
+   "family": "grapple",
+   "kind": "delivery",
+   "move": null,
+   "outcome": "struggle",
+   "why": "released",
+   "t": 0.392,
+   "progress": 0.898,
+   "maxL": 0.678,
+   "maxTeeter": 0.031,
+   "mf0": 0.084,
+   "mf1": 0.099,
+   "stam0": 503,
+   "stam1": 504,
+   "dur": 0.33,
+   "carryQ": 1,
+   "forceF": 0.901,
+   "profile": {
+    "load": 1,
+    "dur": null,
+    "balance": 0.8,
+    "resist": 0.9
+   }
+  },
+  {
+   "who": "STICK_UP",
+   "vic": "GOLEM",
+   "family": "grapple",
+   "kind": "tieup",
+   "move": null,
+   "outcome": "clean",
+   "why": "lockup",
+   "t": 0.176,
+   "progress": 0,
+   "maxL": 0.196,
+   "maxTeeter": 0,
+   "mf0": 0.15,
+   "mf1": 0.151,
+   "stam0": 384,
+   "stam1": 386,
+   "dur": 0.55,
+   "carryQ": 1,
+   "forceF": null,
+   "profile": {
+    "load": 0.15,
+    "dur": 0.55,
+    "balance": 0.15,
+    "resist": 0.5
+   }
+  },
+  {
+   "who": "STICK_UP",
+   "vic": "GOLEM",
+   "family": "grapple",
+   "kind": "delivery",
+   "move": null,
+   "outcome": "struggle",
+   "why": "released",
+   "t": 0.967,
+   "progress": 0.879,
+   "maxL": 0.978,
+   "maxTeeter": 0.07,
+   "mf0": 0.312,
+   "mf1": 0.347,
+   "stam0": 415,
+   "stam1": 425,
+   "dur": 0.33,
+   "carryQ": 1,
+   "forceF": 0.653,
+   "profile": {
+    "load": 1,
+    "dur": null,
+    "balance": 0.8,
+    "resist": 0.9
+   }
+  },
+  {
+   "who": "STICK_UP",
+   "vic": "GOLEM",
+   "family": "grapple",
+   "kind": "tieup",
+   "move": null,
+   "outcome": "superseded",
+   "why": "superseded",
+   "t": 0.132,
+   "progress": 0,
+   "maxL": 0.302,
+   "maxTeeter": 0,
+   "mf0": 0.45,
+   "mf1": 0.45,
+   "stam0": 308,
+   "stam1": 309,
+   "dur": 0.55,
+   "carryQ": 1,
+   "forceF": null,
+   "profile": {
+    "load": 0.15,
+    "dur": 0.55,
+    "balance": 0.15,
+    "resist": 0.5
+   }
+  },
+  {
+   "who": "STICK_UP",
+   "vic": "GOLEM",
+   "family": "grapple",
+   "kind": "instant",
+   "move": "Core Stunner",
+   "outcome": "interrupted",
+   "why": "interrupted",
+   "t": 0.042,
+   "progress": 0,
+   "maxL": 1.035,
+   "maxTeeter": 0,
+   "mf0": 0.45,
+   "mf1": 0.45,
+   "stam0": 309,
+   "stam1": 311,
+   "dur": 0.3,
+   "carryQ": 1,
+   "forceF": null,
+   "profile": {
+    "load": 0.8512,
+    "dur": null,
+    "balance": 0.35,
+    "resist": 0.6
+   }
+  },
+  {
+   "who": "STICK_UP",
+   "vic": "GOLEM",
+   "family": "grapple",
+   "kind": "tieup",
+   "move": null,
+   "outcome": "clean",
+   "why": "lockup",
+   "t": 0.176,
+   "progress": 0,
+   "maxL": 0.166,
+   "maxTeeter": 0,
+   "mf0": 0,
+   "mf1": 0.001,
+   "stam0": 502,
+   "stam1": 503,
+   "dur": 0.55,
+   "carryQ": 1,
+   "forceF": null,
+   "profile": {
+    "load": 0.15,
+    "dur": 0.55,
+    "balance": 0.15,
+    "resist": 0.5
+   }
+  },
+  {
+   "who": "STICK_UP",
+   "vic": "GOLEM",
+   "family": "grapple",
+   "kind": "delivery",
+   "move": null,
+   "outcome": "struggle",
+   "why": "released",
+   "t": 0.7,
+   "progress": 0.798,
+   "maxL": 0.827,
+   "maxTeeter": 0.061,
+   "mf0": 0.12,
+   "mf1": 0.152,
+   "stam0": 503,
+   "stam1": 504,
+   "dur": 0.33,
+   "carryQ": 1,
+   "forceF": 0.848,
+   "profile": {
+    "load": 1,
+    "dur": null,
+    "balance": 0.8,
+    "resist": 0.9
+   }
+  }
+ ],
+ "stats": {
+  "lifts": 3,
+  "clean": 1,
+  "struggle": 2,
+  "dropped": 0,
+  "collapse": 0,
+  "crash": 0,
+  "stall": 0,
+  "byFamily": {
+   "grapple": {
+    "lift": 3,
+    "delivery": 3,
+    "instant": 1,
+    "reposition": 0,
+    "tieup": 4
+   }
+  }
+ },
+ "exertStats": {
+  "efforts": 8,
+  "clean": 3,
+  "struggle": 3,
+  "botched": 0,
+  "dropped": 0,
+  "collapse": 0,
+  "crash": 0,
+  "stall": 0,
+  "interrupted": 1,
+  "byKind": {
+   "tieup": {
+    "efforts": 4,
+    "clean": 3,
+    "struggle": 0,
+    "botched": 0
+   },
+   "delivery": {
+    "efforts": 3,
+    "clean": 0,
+    "struggle": 3,
+    "botched": 0
+   },
+   "instant": {
+    "efforts": 1,
+    "clean": 0,
+    "struggle": 0,
+    "botched": 0
+   }
+  },
+  "byFamily": {
+   "grapple": {
+    "efforts": 8,
+    "clean": 3,
+    "struggle": 3,
+    "botched": 0
+   }
+  }
+ },
+ "exertReport": {
+  "lifts": {
+   "lifts": 3,
+   "clean": 1,
+   "struggle": 2,
+   "dropped": 0,
+   "collapse": 0,
+   "crash": 0,
+   "stall": 0,
+   "byFamily": {
+    "grapple": {
+     "lift": 3,
+     "delivery": 3,
+     "instant": 1,
+     "reposition": 0,
+     "tieup": 4
+    }
+   }
+  },
+  "exertion": {
+   "efforts": 8,
+   "clean": 3,
+   "struggle": 3,
+   "botched": 0,
+   "dropped": 0,
+   "collapse": 0,
+   "crash": 0,
+   "stall": 0,
+   "interrupted": 1,
+   "byKind": {
+    "tieup": {
+     "efforts": 4,
+     "clean": 3,
+     "struggle": 0,
+     "botched": 0
+    },
+    "delivery": {
+     "efforts": 3,
+     "clean": 0,
+     "struggle": 3,
+     "botched": 0
+    },
+    "instant": {
+     "efforts": 1,
+     "clean": 0,
+     "struggle": 0,
+     "botched": 0
+    }
+   },
+   "byFamily": {
+    "grapple": {
+     "efforts": 8,
+     "clean": 3,
+     "struggle": 3,
+     "botched": 0
+    }
+   }
+  },
+  "byFamily": {
+   "grapple": {
+    "lift": 3,
+    "delivery": 3,
+    "instant": 1,
+    "reposition": 0,
+    "tieup": 4
+   }
+  },
+  "log": [
+   {
+    "who": "STICK_UP",
+    "vic": "GOLEM",
+    "family": "grapple",
+    "kind": "tieup",
+    "move": null,
+    "outcome": "clean",
+    "why": "lockup",
+    "t": 0.132,
+    "progress": 0,
+    "maxL": 0.166,
+    "maxTeeter": 0,
+    "mf0": 0,
+    "mf1": 0,
+    "stam0": 502,
+    "stam1": 503,
+    "dur": 0.55,
+    "carryQ": 1,
+    "forceF": null,
+    "profile": {
+     "load": 0.15,
+     "dur": 0.55,
+     "balance": 0.15,
+     "resist": 0.5
+    }
+   },
+   {
+    "who": "STICK_UP",
+    "vic": "GOLEM",
+    "family": "grapple",
+    "kind": "delivery",
+    "move": null,
+    "outcome": "struggle",
+    "why": "released",
+    "t": 0.392,
+    "progress": 0.898,
+    "maxL": 0.678,
+    "maxTeeter": 0.031,
+    "mf0": 0.084,
+    "mf1": 0.099,
+    "stam0": 503,
+    "stam1": 504,
+    "dur": 0.33,
+    "carryQ": 1,
+    "forceF": 0.901,
+    "profile": {
+     "load": 1,
+     "dur": null,
+     "balance": 0.8,
+     "resist": 0.9
+    }
+   },
+   {
+    "who": "STICK_UP",
+    "vic": "GOLEM",
+    "family": "grapple",
+    "kind": "tieup",
+    "move": null,
+    "outcome": "clean",
+    "why": "lockup",
+    "t": 0.176,
+    "progress": 0,
+    "maxL": 0.196,
+    "maxTeeter": 0,
+    "mf0": 0.15,
+    "mf1": 0.151,
+    "stam0": 384,
+    "stam1": 386,
+    "dur": 0.55,
+    "carryQ": 1,
+    "forceF": null,
+    "profile": {
+     "load": 0.15,
+     "dur": 0.55,
+     "balance": 0.15,
+     "resist": 0.5
+    }
+   },
+   {
+    "who": "STICK_UP",
+    "vic": "GOLEM",
+    "family": "grapple",
+    "kind": "delivery",
+    "move": null,
+    "outcome": "struggle",
+    "why": "released",
+    "t": 0.967,
+    "progress": 0.879,
+    "maxL": 0.978,
+    "maxTeeter": 0.07,
+    "mf0": 0.312,
+    "mf1": 0.347,
+    "stam0": 415,
+    "stam1": 425,
+    "dur": 0.33,
+    "carryQ": 1,
+    "forceF": 0.653,
+    "profile": {
+     "load": 1,
+     "dur": null,
+     "balance": 0.8,
+     "resist": 0.9
+    }
+   },
+   {
+    "who": "STICK_UP",
+    "vic": "GOLEM",
+    "family": "grapple",
+    "kind": "tieup",
+    "move": null,
+    "outcome": "superseded",
+    "why": "superseded",
+    "t": 0.132,
+    "progress": 0,
+    "maxL": 0.302,
+    "maxTeeter": 0,
+    "mf0": 0.45,
+    "mf1": 0.45,
+    "stam0": 308,
+    "stam1": 309,
+    "dur": 0.55,
+    "carryQ": 1,
+    "forceF": null,
+    "profile": {
+     "load": 0.15,
+     "dur": 0.55,
+     "balance": 0.15,
+     "resist": 0.5
+    }
+   },
+   {
+    "who": "STICK_UP",
+    "vic": "GOLEM",
+    "family": "grapple",
+    "kind": "instant",
+    "move": "Core Stunner",
+    "outcome": "interrupted",
+    "why": "interrupted",
+    "t": 0.042,
+    "progress": 0,
+    "maxL": 1.035,
+    "maxTeeter": 0,
+    "mf0": 0.45,
+    "mf1": 0.45,
+    "stam0": 309,
+    "stam1": 311,
+    "dur": 0.3,
+    "carryQ": 1,
+    "forceF": null,
+    "profile": {
+     "load": 0.8512,
+     "dur": null,
+     "balance": 0.35,
+     "resist": 0.6
+    }
+   },
+   {
+    "who": "STICK_UP",
+    "vic": "GOLEM",
+    "family": "grapple",
+    "kind": "tieup",
+    "move": null,
+    "outcome": "clean",
+    "why": "lockup",
+    "t": 0.176,
+    "progress": 0,
+    "maxL": 0.166,
+    "maxTeeter": 0,
+    "mf0": 0,
+    "mf1": 0.001,
+    "stam0": 502,
+    "stam1": 503,
+    "dur": 0.55,
+    "carryQ": 1,
+    "forceF": null,
+    "profile": {
+     "load": 0.15,
+     "dur": 0.55,
+     "balance": 0.15,
+     "resist": 0.5
+    }
+   },
+   {
+    "who": "STICK_UP",
+    "vic": "GOLEM",
+    "family": "grapple",
+    "kind": "delivery",
+    "move": null,
+    "outcome": "struggle",
+    "why": "released",
+    "t": 0.7,
+    "progress": 0.798,
+    "maxL": 0.827,
+    "maxTeeter": 0.061,
+    "mf0": 0.12,
+    "mf1": 0.152,
+    "stam0": 503,
+    "stam1": 504,
+    "dur": 0.33,
+    "carryQ": 1,
+    "forceF": 0.848,
+    "profile": {
+     "load": 1,
+     "dur": null,
+     "balance": 0.8,
+     "resist": 0.9
+    }
+   }
+  ],
+  "repositions": []
+ },
+ "gatesPass": false,
+ "console": [
+  "%c[BANNON_IMPACT] kinetic impacts + lift overexertion (Neckbreaker/Ultraviolence north stars) color:#7CFC00",
+  "%c[BANNON_LIFTPHYS] struggle/botch lifts live — Xia/Frey-Law fatigue + Hill hoist + PD balance pendulum (native: bannon_grapple.h liftStep) color:#7CFC00",
+  "%c[BANNON_EXERT] exertion model live — every grapple under the muscle model: delivery / instant / reposition / tie-up (plan: LIFTPHYS-to-every-move Phase 0+1) color:#7CFC00"
+ ]
+}
