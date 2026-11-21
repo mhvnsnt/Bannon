@@ -1,0 +1,449 @@
+Start testing: Nov 19 14:36 UTC
+----------------------------------------------------------
+1/16 Testing: core
+1/16 Test: core
+Command: "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build/test_core"
+Directory: /home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build
+"core" start time: Nov 19 14:36 UTC
+Output:
+----------------------------------------------------------
+[ok] poise crumple: hp=8360 poise=0.0 crumpled=1
+[ok] vel cap: 3.800 <= 3.800
+[ok] PD track: err=0.0000
+[ok] bone clamp: len=0.400 -> rest 0.4
+[ok] quat rot: (1,0,0)->(0.00,0.00,-1.00) ~ (0,0,-1)
+
+ALL PASS
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"core" end time: Nov 19 14:36 UTC
+"core" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/16 Testing: rig
+2/16 Test: rig
+Command: "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build/test_rig"
+Directory: /home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build
+"rig" start time: Nov 19 14:36 UTC
+Output:
+----------------------------------------------------------
+[ok] 15-joint hold: maxErr=0.0000  maxBoneDrift=0.0000
+[ok] hit give+recover: peak=0.069 -> recovered=0.000  poise=100
+[ok] ring bound: x clamped to 3.00 (<=3), rebounded=1
+[ok] God Within open: x=20 free (no bound hit=0)
+
+ALL PASS
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"rig" end time: Nov 19 14:36 UTC
+"rig" time elapsed: 00:00:00
+----------------------------------------------------------
+
+3/16 Testing: combat
+3/16 Test: combat
+Command: "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build/test_combat"
+Directory: /home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build
+"combat" start time: Nov 19 14:36 UTC
+Output:
+----------------------------------------------------------
+[ok] strike->poise/hp: hp 10000->4528  poise 100->0  crumpled=1
+[ok] grapple hold: active=1  lockedHand->grip dist=0.231  tension=97
+[ok] grapple escape on mash: escaped=1  tension=-0
+[ok] clean lift: outcome=clean reach=0.70s (authored 0.70) maxL=0.41 teeter=0.08
+[ok] struggle lift: outcome=struggle reach=1.83s maxL=0.95 teeter=0.17 (clean 0.08)
+[ok] botch outcomes: giant=stall resisted=crash gassed=collapse tired=dropped
+[ok] exhaustion carry-over: MF after lift=0.120 after 5s rest=0.120  maxL first=0.77 second=0.90
+[ok] hill/load/resistance: v(0.3)=1.00 v(0.9)=0.18 v(1.0)=-0.00 v(1.2)=-0.32 KO resist=0.0
+[ok] botch release: |v|=3.80 (cap 3.8) fwdDir=1 backDir=-1 dropKnock=0.0
+
+ALL PASS
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"combat" end time: Nov 19 14:36 UTC
+"combat" time elapsed: 00:00:00
+----------------------------------------------------------
+
+4/16 Testing: solvers
+4/16 Test: solvers
+Command: "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build/test_solvers"
+Directory: /home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build
+"solvers" start time: Nov 19 14:36 UTC
+Output:
+----------------------------------------------------------
+[ok] shockwave-propagation(247) endForce=16.6  sh>el>wr forces (2.000>1.100>0.605)
+[ok] spinal-torsion-limiter(246) clamped angle=77.3deg (cap 80)
+[ok] zone-impact-scaling(298) head=1.50 chest=1.00 foot=0.70
+[ok] mass-ratio-throw(290) stab(no-mom)=0.00 stab(full)=0.25
+[ok] tension-recovery(250) blend after 1s=0.891 monotonic=1
+[ok] knee-buckling(270) freshHolds=1 wreckedBuckles=1
+[ok] kickout-breaker(425) strongKick=2.85 weakKick=0.00
+
+ALL PASS
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"solvers" end time: Nov 19 14:36 UTC
+"solvers" time elapsed: 00:00:00
+----------------------------------------------------------
+
+5/16 Testing: persona
+5/16 Test: persona
+Command: "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build/test_persona"
+Directory: /home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build
+"persona" start time: Nov 19 14:36 UTC
+Output:
+----------------------------------------------------------
+[ok] marquis-technical dmg 0.85 (< 1.20,1.45)  counter 1.00 (best)
+[ok] bannon-resilient stagger thr 3.4 (> 1.2,2.0)
+[ok] maime-feral dmg 1.45 (highest)  jitter 0.35 (only Maime)
+[ok] apply-persona-strike force marquis 5.10 < bannon 7.20 ; maime connect vel=3.80 (cap)
+[ok] stagger-gate impact 2.5 staggers marquis=1 bannon=0
+[ok] dash-jitter marquis dev=0.0000 (0) maime dev=0.3968 (>0)
+
+ALL PASS
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"persona" end time: Nov 19 14:36 UTC
+"persona" time elapsed: 00:00:00
+----------------------------------------------------------
+
+6/16 Testing: weapon
+6/16 Test: weapon
+Command: "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build/test_weapon"
+Directory: /home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build
+"weapon" start time: Nov 19 14:36 UTC
+Output:
+----------------------------------------------------------
+[ok] slam-down/drop-zero slam vy=-3.75 drop |v|=0.00
+[ok] throw-flat/toss-arc throw vx=3.69 vy=0.92 toss vy=2.85 ang=1.60
+[ok] toss-costs-most stamina ordering
+[ok] gassed-toss-botches botch gate
+[ok] velocity-capped MAX_BODY_VEL holds
+[ok] whiff-2.5x hit=12.1 whiff=30.2(×2.50) hurtArm=29.8
+[ok] injury-drag hit=12.1 whiff=30.2(×2.50) hurtArm=29.8
+[ok] heavy-costs-more steps >> chair
+[ok] wrecked-arm-caps-swing vel cap
+[ok] impact-dmg+deform+drop chair dmg=98 integ=95 weakGripDrops=1
+[ok] all-moves-tax base=10.8 miss=21.6 rev=17.3
+
+ALL PASS
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"weapon" end time: Nov 19 14:36 UTC
+"weapon" time elapsed: 00:00:00
+----------------------------------------------------------
+
+7/16 Testing: referee
+7/16 Test: referee
+Command: "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build/test_referee"
+Directory: /home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build
+"referee" start time: Nov 19 14:36 UTC
+Output:
+----------------------------------------------------------
+[ok] los-clear open lane counts
+[ok] los-occluded body in lane blocks the count
+[ok] los-occluder-off-line offset body doesn't block
+[ok] los-behind-ref pin behind the ref = no count
+[ok] avoid-fires-in-path esc=(0.00,0.00,1.62)
+[ok] avoid-is-lateral escape is perpendicular to travel, not backpedal
+[ok] avoid-capped refs jog
+[ok] avoid-idle-when-clear off the line = no reaction
+[ok] avoid-idle-slow-mover walkers aren't threats
+[ok] bump-floors-ref hp=962 poise=0.0 downFor=8.3s
+[ok] soft-contact-stays-up brush costs poise only
+[ok] kickout-tiers burst 1ct=3.42 2ct=2.39 2.9=1.54 struggle=0.10/0.45/1.10
+[ok] kickout-capped MAX_BODY_VEL holds
+[ok] spent-cant-kick no reserve = 3-count
+[ok] mass-delta-gravity underHeavy=0.74 underLight=1.90
+[ok] hold-cranks-to-tap tapped@4.7s rot=5.67/1.20 limbHp=0 stam=386
+[ok] resist-holds-neutral 2s full-resist: rot=0.00 tapped=0
+[ok] resisting-gasses fighting the hold costs stamina
+
+ALL PASS
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"referee" end time: Nov 19 14:36 UTC
+"referee" time elapsed: 00:00:00
+----------------------------------------------------------
+
+8/16 Testing: universe
+8/16 Test: universe
+Command: "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build/test_universe"
+Directory: /home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build
+"universe" start time: Nov 19 14:36 UTC
+Output:
+----------------------------------------------------------
+[ok] agile-heavy-bypass hw vel=0.82 agile=1.00(tax 2.5x) tech=0.84(+15 poise, tax 0.8x)
+[ok] agile-pays-in-gas 2.5x stamina tax
+[ok] agile-never-super-cruiser cap: never faster than a fresh cruiser
+[ok] mat-tech-trade hw vel=0.82 agile=1.00(tax 2.5x) tech=0.84(+15 poise, tax 0.8x)
+[ok] table-threshold big: shatter=1 poise=62 spine=378 | soft: shatter=0
+[ok] shatter-is-poise-bomb spine damage only on break
+[ok] ladder-close-facing climb binds
+[ok] ladder-too-far distance gate
+[ok] ladder-facing-away facing gate
+[ok] ladder-gassed no gas = no climb
+[ok] ironman-reset+wear after fall 1: hp=10000 stam=286
+[ok] ironman-compounds later falls hit harder, floor holds
+[ok] crowd-scales-on-velocity chair@3.5=9 throw@3.7=10 botch=-6 pin=5
+[ok] botch-draws-heat boos are negative
+[ok] booking-math tame=50($750000) carnage=85($1275000, morale -30)
+[ok] rating-capped cap 100
+[ok] script-break-escalates coop=20 heat=50 shoot=1 slow=1 mutiny=0.35
+[ok] scripted-stays-cool playing ball keeps peace
+[ok] consequence-scales minor=1mo(strip 0) brutal=9mo(strip 1) clean=0mo
+[ok] no-break-no-story clean matches leave no scars
+
+ALL PASS
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"universe" end time: Nov 19 14:36 UTC
+"universe" time elapsed: 00:00:00
+----------------------------------------------------------
+
+9/16 Testing: anim_bridge
+9/16 Test: anim_bridge
+Command: "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build/test_anim_bridge"
+Directory: /home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build
+"anim_bridge" start time: Nov 19 14:36 UTC
+Output:
+----------------------------------------------------------
+[ok] aim-hits-target aimed=(0.19,-0.94,-0.28) target=(0.19,-0.94,-0.28)
+[ok] aim-deterministic same in → same out
+[ok] aim-near-vertical-stable no flip on a straight-down limb
+[ok] thigh-is-leg thigh→1 hand→0 chest→2 (arm=0 leg=1 tor=2)
+[ok] hand-is-arm thigh→1 hand→0 chest→2 (arm=0 leg=1 tor=2)
+[ok] chest-is-torso thigh→1 hand→0 chest→2 (arm=0 leg=1 tor=2)
+[ok] cut-arm-leg sever the contact bridge
+[ok] keep-torso-links arm/leg↔torso stay
+[ok] seed-gate no cross-family seeds
+[ok] segdist point to segment = 1.0
+
+ALL PASS
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"anim_bridge" end time: Nov 19 14:36 UTC
+"anim_bridge" time elapsed: 00:00:00
+----------------------------------------------------------
+
+10/16 Testing: ue_ragdoll_bridge
+10/16 Test: ue_ragdoll_bridge
+Command: "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build/test_ue_ragdoll_bridge"
+Directory: /home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build
+"ue_ragdoll_bridge" start time: Nov 19 14:36 UTC
+Output:
+----------------------------------------------------------
+native constants used by the UE ragdoll:
+  PASS JOINT_COUNT == 15 (kDefaultBoneNames array size)
+  PASS MAX_BODY_VEL == 3.8 m/s
+  PASS MaxBodyVelCmPerSec() == 380 cm/s
+  PASS DMG_SCALE == 8.0 (untouched)
+joint enum names referenced in SetupPhysicsAssetFromNativeRig:
+  PASS J_PELVIS == 0 (RootBoneName default)
+  PASS J_CHEST / J_HEAD (spine limits)
+  PASS J_ELL / J_ELR (hinge elbows)
+  PASS J_KNL / J_KNR (hinge knees)
+PD gains pushed into Chaos physical animation:
+  PASS PDJoint::kp == 900 (OrientationStrength/PositionStrength)
+  PASS PDJoint::kd == 60 (AngularVelocityStrength/VelocityStrength)
+  PASS PDJoint::blend defaults to 1 (fully motored)
+joint hierarchy drives the constraint graph:
+  PASS pelvis is root (parent -1)
+  PASS elbow parents to shoulder
+  PASS knee parents to hip
+native velocity clamp agrees with the UE clamp:
+  PASS RigidBody::integrate caps at MAX_BODY_VEL
+
+ALL CHECKS PASSED (0 failures)
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"ue_ragdoll_bridge" end time: Nov 19 14:36 UTC
+"ue_ragdoll_bridge" time elapsed: 00:00:00
+----------------------------------------------------------
+
+11/16 Testing: ue_arena_crowd_ref
+11/16 Test: ue_arena_crowd_ref
+Command: "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build/test_ue_arena_crowd_ref"
+Directory: /home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build
+"ue_arena_crowd_ref" start time: Nov 19 14:36 UTC
+Output:
+----------------------------------------------------------
+arena containment (ABannonArena::Contain):
+  PASS 350 cm RingHalfExtent -> 3.5 m halfSize
+  PASS 120 cm RopeHeight -> 1.2 m ropeY
+  PASS body past the ropes reports a boundary hit
+  PASS body clamped back to the rope line
+  PASS velocity REVERSED (the rebound), not zeroed
+  PASS above ropeY a body clears the ropes instead of bouncing
+  PASS floor clamps and bounces upward
+  PASS OPEN stage lets a body travel 10 m untouched (no ring boundary)
+  PASS OPEN stage still walls at openHalf
+referee line of sight (ABannonReferee::HasLineOfSight):
+  PASS clear sightline to the shoulders counts
+  PASS a body between ref and shoulders BLOCKS the count
+  PASS a pin outside the view cone does not count
+referee bump pool is PER REFEREE and drains (the static-state bug):
+  PASS fresh referee starts at 40 poise
+  PASS a light bump does not floor him but DOES cost poise
+  PASS a second referee is untouched by the first (would fail with shared static state)
+  PASS a full-speed body floors a fresh referee
+  PASS down time lands in the 2.5..~9 s window the law specifies
+  PASS repeated bumps floor him — a pool that never resets would start match 2 here
+  PASS ResetForMatch() restores a full pool
+referee avoidance (ABannonReferee::AvoidanceVelocity):
+  PASS an incoming body produces an escape velocity
+  PASS escape is PERPENDICULAR to travel (step off the line, not backpedal down it)
+  PASS refs jog: capped at 0.7 * MAX_BODY_VEL
+  PASS a slow, non-threatening body produces no escape
+crowd reaction (UBannonCrowd::React / ReactAt):
+  PASS a full-speed high arc is a 10
+  PASS the same move done softly is a 2
+  PASS a botch draws heat, not a pop
+  PASS a hard weapon shot is a 9
+  PASS no event, no reaction
+  PASS impact velocity is clamped to MAX_BODY_VEL before it reaches the crowd
+
+ALL ARENA/CROWD/REFEREE LAWS VERIFIED — 0 failure(s)
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"ue_arena_crowd_ref" end time: Nov 19 14:36 UTC
+"ue_arena_crowd_ref" time elapsed: 00:00:00
+----------------------------------------------------------
+
+12/16 Testing: shotcaller
+12/16 Test: shotcaller
+Command: "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build/test_shotcaller"
+Directory: /home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build
+"shotcaller" start time: Nov 19 14:36 UTC
+Output:
+----------------------------------------------------------
+[ok] call spot accepted
+[ok] 3-step spot completes: heat=57.0 (vs 0 uncalled) mult=1.75
+[ok] same moves uncalled: heat=0 mult=1.0
+[ok] off-script breaks spot: chaos=0.25 heat forfeited
+[ok] window timeout breaks spot (25s > 20s window)
+[ok] named-move step rejects the wrong move id
+[ok] AI booker: cold crowd gets showboat (taunt), gassed gets short spot
+[ok] match record: 5 entries, called -> ... -> completed
+[ok] chaos decays: 0.25 -> 0.05 over 10s
+
+ALL PASS
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"shotcaller" end time: Nov 19 14:36 UTC
+"shotcaller" time elapsed: 00:00:00
+----------------------------------------------------------
+
+13/16 Testing: flow
+13/16 Test: flow
+Command: "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build/test_flow"
+Directory: /home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build
+"flow" start time: Nov 19 14:36 UTC
+Output:
+----------------------------------------------------------
+[ok] 5-chain scores 65 vs 50 unchained (+30%), mult 1.60
+[ok] mistimed input breaks chain (mult back to 1.0)
+[ok] decay breaks a hanging chain
+[ok] taunt links (chain 2) and pays heat 7.0
+[ok] impact weighting: hard chain 43.0 = 2x soft 21.5
+
+ALL PASS
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"flow" end time: Nov 19 14:36 UTC
+"flow" time elapsed: 00:00:00
+----------------------------------------------------------
+
+14/16 Testing: turnbuckle
+14/16 Test: turnbuckle
+Command: "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build/test_turnbuckle"
+Directory: /home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build
+"turnbuckle" start time: Nov 19 14:36 UTC
+Output:
+----------------------------------------------------------
+[ok] padded 4.95 vs exposed 19.80 (4x) at 3 m/s / 100 kg
+[ok] damage scales with velocity: 6.60 @1 m/s vs 19.80 @3 m/s
+[ok] 4 smashes: deform 0.96, pad loose, corner reads exposed
+[ok] expose + reset round-trips
+[ok] bleed risk only on exposed steel at speed
+[ok] escape in 0.8s of mashing: fresh out, gassed stuck
+
+ALL PASS
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"turnbuckle" end time: Nov 19 14:36 UTC
+"turnbuckle" time elapsed: 00:00:00
+----------------------------------------------------------
+
+15/16 Testing: crowd_coupling
+15/16 Test: crowd_coupling
+Command: "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build/test_crowd_coupling"
+Directory: /home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build
+"crowd_coupling" start time: Nov 19 14:36 UTC
+Output:
+----------------------------------------------------------
+[ok] dead room: regen 0.80x dmg 0.95x kick +0.00 | hot room: regen 1.40x dmg 1.10x kick +0.15
+[ok] mid crowd sits between the poles (regen 1.10x, dmg 1.02x)
+[ok] crowdFavor 0.0 / 0.5 / 1.0 across dead / mid / hot
+[ok] same pin, same wrestler: dead room stays down, hot room kicks out (burst 0.80 m/s)
+[ok] out-of-range crowd inputs clamp to the table
+
+ALL PASS
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"crowd_coupling" end time: Nov 19 14:36 UTC
+"crowd_coupling" time elapsed: 00:00:00
+----------------------------------------------------------
+
+16/16 Testing: ragdoll_blend
+16/16 Test: ragdoll_blend
+Command: "/home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build/test_ragdoll_blend"
+Directory: /home/hatch/workspace/grok-declined-items/lane-northstars/native-test/build
+"ragdoll_blend" start time: Nov 19 14:36 UTC
+Output:
+----------------------------------------------------------
+[info] blend curve: dmg 0->1.00  2->0.74  6->0.35  12->0.16  30->0.05
+[ok] blend curve: monotonic, reference hit (6) still 0.35, finisher (30) near-limp
+[ok] ragdoll weight is the exact inverse of motor blend
+[ok] applyHit blend: light hit 0.74 vs heavy hit 0.05
+[ok] both limbs recover to full motor control
+
+ALL PASS
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"ragdoll_blend" end time: Nov 19 14:36 UTC
+"ragdoll_blend" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Nov 19 14:36 UTC
