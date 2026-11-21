@@ -1,0 +1,2656 @@
+# SWEEP PLAN — verify program + canon + PAC toolchain → mhvnsnt/Bannon
+
+**Status: BLOCKED — awaiting Mars's go-ahead naming the method.**
+The runtime's execution-risk check flagged this sweep's workdirs during inventory.
+Per the flag and the parent's instruction, NO git commands were run inside the flagged
+content, NO files were copied into any repo, and NO push was attempted by any method
+(no clone push, no Git Data API push, no delegation around the flag).
+Everything below is inventory + live GitHub API verification + an exact plan ready to run
+the moment Mars approves the method.
+
+Generated 2026-11-20 ~10:15 EST, updated ~11:40 EST after delete-after-verify + arcade-overlap checks. Workdir: `~/workspace/sweep-verify-canon/`. Durable kit (plan + lists + manifests + SHA maps + scripts): `~/workspace/.sweep-staging/verify-canon/` — do NOT trust /tmp, it was wiped twice on 2026-11-20.
+Machine-readable lists in `work/` (mirrored to `.sweep-staging/verify-canon/`): `push-list.txt` (size, source, destination), `push-batches.txt` (≤3 MB batches), `wh-list.txt`, `curation-list.txt`, `stays-list.txt`, `never-list.txt`, `missing.txt`, `already.txt`, `local-repoable.txt`, `local-other.txt`, `pr-landed-paths.txt`, `paths-main.txt`, `paths-webup.txt`, `delete-manifest.txt`, `kept-unverified.txt`, `verify-report.txt`, `delete-result.txt`.
+
+## 1. What was verified (live GitHub API, 2026-11-20)
+
+- Bannon repo trees fetched: `main` 10,390 entries, `muse/web-upgrade` 12,886 entries (neither truncated).
+- File lists fetched for all 41 verify-program PRs (#108, #110–#149): 2,357 file entries, 2,176 unique paths.
+- Local inventory: 15,575 repo-able files (md/json/py/csv/png/jpg/txt/sh/html/js/ts/yaml/glb/log) across the 9 in-scope dirs, plus 390,121 other-extension files (24.4 GB, almost all game binaries — §6).
+- Basename diff vs repo (main + muse/web-upgrade + all 41 PR branches): 3,921 already there, 7,744 not in repo by basename. The 7,744 split into push / western-heart / curation / stays-local / never (§2).
+- **Basename matching is approximate**: a file counts as "already there" if any repo file shares its name. Before skipping any "already" file, the push lane MUST hash-compare content (git blob SHA or sha256) — see §7.
+
+### Already in the repo — verified, nothing to push
+
+| Item | Evidence |
+|---|---|
+| `canon/godwithin/numbered_roster.md` (bannon-canon-push) | byte-identical to `muse/web-upgrade` blob (sha256 match, 21,079 B); local dir removed by another lane's cleanup ~10:00–11:00 EST, no loss |
+| `docs/AKI-RETARGET-PLAN.md` + `docs/TOKI2-SEMANTICS.md` (bannon-retarget-plan-push) | byte-identical to `muse/web-upgrade` blobs (36,117 B + 1,324 B); local dir removed by another lane's cleanup, no loss |
+| `assets/moves/bannon_move_library.json` (bannon-movelib-push) | remote is NEWER: 41,422 B vs local 31,196 B — local copy is stale, nothing to push |
+| `STEAM_LIBRARY.md` | lives in mhvnsnt/steam-games-list (tree API: 2 entries incl. STEAM_LIBRARY.md) — do not duplicate into Bannon |
+| `bannon-ci-switch` clone (branch `docs/sourcing-rule`) | clean tree; local HEAD f17aabf == remote branch HEAD — nothing unpushed |
+| `bannon-d4b` clone (branch `muse/d4b-bios-b`, PR #133) | clean tree; remote is 1 commit AHEAD of local (96e96bf "Normalize Section B bios…") — local is stale, nothing unpushed |
+| `bannon-work/` | empty (0 files) |
+| `grok-declined-items/Bannon/` (241 MB) + `bannon-integration-clone/` (159 MB) | 0 files not in the repo by basename — pure copies of repo content |
+| `grok-declined-items/lane-jp-sourcing/stage-bannon/` (6 files) | landed via PR #110 (same paths under `docs/jp-sourcing/`) — hash-check at push time |
+| `grok-declined-items/lane-koc2/stage-bannon/` (7 files) | landed via PR #104 (KoC2 grappling + crowd specs, merged) — hash-check at push time |
+| `grok-declined-items/HANDOFF_MUSE_OWNER_SOURCE_INTEGRATION_PROGRESS.md` | landed via PR #110 at repo root — hash-check at push time |
+| Grok lane staging (lane-2k, lane-arena-suite, lane-mdickie, lane-multisource, lane-northstars) | landed via PRs #106/#107/#110/#111/#112 and main-tree files (e.g. `docs/MDICKIE_UE_MAP.md`, `docs/northstars/*`, `unreal/Content/Bannon/Data/DT_BannonMoves_2K.json`) — hash-check the basename matches at push time |
+| PAC toolchain core, 13 files (pac-toolchain scripts + docs + test GLB + summary) | in western-heart `main`, `tools/wwe/` — merged PR #1763 (2026-11-19). All 13 blob-SHA verified 2026-11-20; local copies DELETED after verification (§9). NOT pushed to Bannon — no duplicate |
+| VPW2 teardown, full (28,359 files) | in western-heart PR #1769 (open, mergeable, head `muse/jp-sourcing` 9b58da0b). All 3 local copies hash-verified (28,320/28,321 files each) and DELETED after verification (§9) |
+| KoC2 curated teardown (346 files) | in western-heart PR #1770 (open, mergeable, head `muse/koc2` 7cc24c58). Local `stage-wh` matches the branch subtree; deletion DEFERRED — a live sweep lane is working in `lane-koc2/` (see §9) |
+
+## 2. The push (planned — DO NOT RUN until Mars approves the method)
+
+- **Repo:** mhvnsnt/Bannon
+- **Branch:** `muse/sweep-verify-canon` (new, off `muse/web-upgrade`)
+- **Base:** `muse/web-upgrade`
+- **PR:** one PR, no merge (Mars reviews first). Title: `Sweep: verify-program records + canon docs + 2K19 PAC toolchain`.
+- **Method (proposed, needs Mars's go-ahead naming it): Git Data API** — create blobs → trees → commit → branch ref → PR, all via api.github.com with the PAT from `~/workspace/mpersona-scaffold/.env` (`GITHUB_PERSONAL_ACCESS_TOKEN`). No local clone: the Bannon repo is 5.87 GB and local disk quota trips intermittently (EDQUOT), so the API route avoids staging entirely. Alternative if Mars prefers: sparse-checkout clone (`git clone --filter=blob:none --sparse`, docs/ + tools/ only) per the brief — same file set, same branch.
+- **Commits (3, logical):** (1) verify-program records + visuals; (2) canon docs; (3) PAC toolchain remainder. One PR containing all three.
+- **BATCHING (hard constraint, arcade-sweep lesson 2026-11-20 ~11:27): MCP transport 413s above ~3.5 MB. Push in batches of ≤ ~3 MB each** — batch list in `work/push-batches.txt` (§2a). The Git Data API itself takes larger payloads, but the MCP route used by the push lane does not; stay under 3 MB per push call regardless of method. A single file over 3 MB (largest in this set is 9.5 MB, `yanm-catalog-moves.json`) must go via the raw Git Data API (curl), never via MCP.
+- **Pre-push gates (mandatory):**
+  1. Re-run the basename diff — lanes are still writing; the file set may have grown since this plan was generated.
+  2. Re-check overlaps with newer PRs (arcade sweep landed Bannon #166/#167 and WH #1783/#1784 on 2026-11-20 ~11:27 — checked clean for this set, see §2b — but later PRs may overlap).
+  3. Hash-verify every "already" file the plan skips (git blob SHA via API vs local sha256). If any differ, add the local version to the push set.
+  4. Secret scan the push set (gitleaks or equivalent) — one live token was already found and excluded (§5); do not trust that it was the only one.
+  5. Verify the final tree diff shows ONLY additions under `docs/verify-program/` and `tools/2k19-pac/` plus the README link (§4) — no modifications, no deletions (deletion-guard).
+  6. Largest single file in the push set is 9.5 MB — under GitHub's 100 MB blob limit; total push is 786 files, 119.7 MB (see §3).
+
+## 2a. Push batches (≤3 MB each)
+
+The push set splits into **44 batches** (greedy, in destination-path order; full list in `work/push-batches.txt`). Batches marked OVERSIZE contain a single file over 3 MB and must go via the raw Git Data API (curl), never via MCP.
+
+- Batch 1: 71 files, 2.72 MB — `docs/verify-program/canon/CANONIZATION_LIST.md` … `docs/verify-program/lanes/audit-arena/AUDIT_ARENA_MULTISOURCE.md`
+- Batch 2: 75 files, 2.93 MB — `docs/verify-program/lanes/audit-arena/spotcheck/costumes.json` … `docs/verify-program/lanes/jhips-root-motion/plots/apron_450.png`
+- Batch 3: 27 files, 2.17 MB — `docs/verify-program/lanes/jhips-root-motion/plots/german_suplex.png` … `docs/verify-program/lanes/model-upgrade-sourcing/catalog_caw.py`
+- Batch 4: 1 files, 2.07 MB — `docs/verify-program/lanes/model-upgrade-sourcing/downloads/ch10002_0000_rock.glb` … `docs/verify-program/lanes/model-upgrade-sourcing/downloads/ch10002_0000_rock.glb`
+- Batch 5: 4 files, 2.94 MB — `docs/verify-program/lanes/model-upgrade-sourcing/downloads/ch10102_0000_austin.glb` … `docs/verify-program/lanes/model-upgrade-sourcing/firepro_README.md`
+- Batch 6: 46 files, 2.13 MB — `docs/verify-program/lanes/model-upgrade-sourcing/k19_INDEX.csv` … `docs/verify-program/lanes/moves-k1/k1_validate.py`
+- Batch 7: 53 files, 2.18 MB — `docs/verify-program/lanes/moves-k1/verify/nm_fsg_special.json` … `docs/verify-program/lanes/moves-m2/work/link_report.json`
+- Batch 8: 6 files, 2.77 MB — `docs/verify-program/lanes/moves-m2/work/move-damage-nm.json` … `docs/verify-program/lanes/moves-m3/work/MOVE-ANIM-MAP.md`
+- Batch 9: 18 files, 1.33 MB — `docs/verify-program/lanes/moves-m3/work/NoMercy-FileTableDB.txt` … `docs/verify-program/lanes/moves-m3/work/hidden25.json`
+- Batch 10: 1 files, 2.22 MB — `docs/verify-program/lanes/moves-m3/work/mat-kings-move-database.json` … `docs/verify-program/lanes/moves-m3/work/mat-kings-move-database.json`
+- Batch 11: 3 files, 2.53 MB — `docs/verify-program/lanes/moves-m3/work/moves-enriched.json` … `docs/verify-program/lanes/moves-m3/work/moveset_sources_web-upgrade.json`
+- Batch 12: 4 files, 1.19 MB — `docs/verify-program/lanes/moves-m3/work/nm_anim_manifest.json` … `docs/verify-program/lanes/moves-m3/work/push_m3.py`
+- Batch 13: 30 files, 2.90 MB — `docs/verify-program/lanes/moves-m3/work/universe_assignments.json` … `docs/verify-program/lanes/naming-n1/verify_index.json`
+- Batch 14: 1 files, 0.13 MB — `docs/verify-program/lanes/naming-n1/verify_misawa.json` … `docs/verify-program/lanes/naming-n1/verify_misawa.json`
+- Batch 15: 1 files, 7.54 MB — OVERSIZE single file, raw API only
+- Batch 16: 42 files, 2.43 MB — `docs/verify-program/lanes/physics-s5/S5_PHYSICS_WIREUP.md` … `docs/verify-program/lanes/study-s1/work/dAWE04_interview.txt`
+- Batch 17: 7 files, 2.85 MB — `docs/verify-program/lanes/study-s1/work/debug_dec_sheet.png` … `docs/verify-program/lanes/study-s1/work/screenshots/ss06.jpg`
+- Batch 18: 4 files, 1.34 MB — `docs/verify-program/lanes/study-s1/work/screenshots/ss07.jpg` … `docs/verify-program/lanes/study-s1/work/sheet_dec.png`
+- Batch 19: 1 files, 2.27 MB — `docs/verify-program/lanes/study-s1/work/sheet_screenshots.png` … `docs/verify-program/lanes/study-s1/work/sheet_screenshots.png`
+- Batch 20: 1 files, 1.68 MB — `docs/verify-program/lanes/study-s1/work/sheet_spike.png` … `docs/verify-program/lanes/study-s1/work/sheet_spike.png`
+- Batch 21: 1 files, 1.54 MB — `docs/verify-program/lanes/study-s1/work/sheet_tr1.png` … `docs/verify-program/lanes/study-s1/work/sheet_tr1.png`
+- Batch 22: 1 files, 1.91 MB — `docs/verify-program/lanes/study-s1/work/sheet_tr2.png` … `docs/verify-program/lanes/study-s1/work/sheet_tr2.png`
+- Batch 23: 13 files, 2.15 MB — `docs/verify-program/lanes/study-s1/work/sheet_tr3.png` … `docs/verify-program/lanes/study-s4/evidence/probe8_out.txt`
+- Batch 24: 31 files, 1.14 MB — `docs/verify-program/lanes/study-s4/evidence/rva_map.txt` … `docs/verify-program/lanes/w2-jp-re/work/decoded_bodies.json`
+- Batch 25: 1 files, 7.47 MB — OVERSIZE single file, raw API only
+- Batch 26: 41 files, 2.96 MB — `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0001.json` … `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0302.json`
+- Batch 27: 41 files, 2.97 MB — `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0303.json` … `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0803.json`
+- Batch 28: 43 files, 1.11 MB — `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0804.json` … `docs/verify-program/lanes/w2-jp-re/work/koc2-file01999-survey.json`
+- Batch 29: 44 files, 2.98 MB — `docs/verify-program/lanes/w2-jp-re/work/koc2-file02010-records.json` … `docs/verify-program/lanes/w2-jp-re/work/vpw2_params_decode.py`
+- Batch 30: 23 files, 2.98 MB — `docs/verify-program/lanes/w2-jp-re/work/vpw2_sng2midi.py` … `docs/verify-program/lanes/w4-2k19/validation/ch10102-v1-check.png`
+- Batch 31: 10 files, 2.80 MB — `docs/verify-program/lanes/w4-2k19/validation/f0000.png` … `docs/verify-program/lanes/w4-2k19/validation/kick2-0055.png`
+- Batch 32: 56 files, 1.96 MB — `docs/verify-program/lanes/w4-2k19/validation/kick2-0109.png` … `docs/verify-program/lanes/w7-wmxix-followup/mpc-clips-manifest-calibrated.json`
+- Batch 33: 1 files, 1.79 MB — `docs/verify-program/lanes/w7-wmxix-followup/nav1_sheet.png` … `docs/verify-program/lanes/w7-wmxix-followup/nav1_sheet.png`
+- Batch 34: 3 files, 2.07 MB — `docs/verify-program/lanes/w7-wmxix-followup/nav2_sheet.png` … `docs/verify-program/lanes/w7-wmxix-followup/nav3_255.png`
+- Batch 35: 4 files, 2.95 MB — `docs/verify-program/lanes/w7-wmxix-followup/nav3_sheet.png` … `docs/verify-program/lanes/w7-wmxix-followup/nav4_err_zoom.png`
+- Batch 36: 1 files, 0.74 MB — `docs/verify-program/lanes/w7-wmxix-followup/nav4_sheet.png` … `docs/verify-program/lanes/w7-wmxix-followup/nav4_sheet.png`
+- Batch 37: 1 files, 3.56 MB — OVERSIZE single file, raw API only
+- Batch 38: 2 files, 1.27 MB — `docs/verify-program/lanes/w7-wmxix-followup/obs1_240.png` … `docs/verify-program/lanes/w7-wmxix-followup/obs1_240_zoom.png`
+- Batch 39: 1 files, 4.48 MB — OVERSIZE single file, raw API only
+- Batch 40: 16 files, 2.92 MB — `docs/verify-program/lanes/w7-wmxix-followup/rules_zoom.png` … `docs/verify-program/lanes/w7-wmxix-followup/w6-docs/WMXIX-MPC-ASSIGNMENT-DECODE-2026-10-21.md`
+- Batch 41: 43 files, 2.74 MB — `docs/verify-program/lanes/w7-wmxix-followup/w6-docs/WMXIX-MPC-INDEX.json` … `docs/verify-program/visuals/seq_frog-splash.png`
+- Batch 42: 11 files, 1.96 MB — `docs/verify-program/visuals/seq_german-suplex-pin.png` … `tools/2k19-pac/unpack-moves.log`
+- Batch 43: 1 files, 5.45 MB — OVERSIZE single file, raw API only
+- Batch 44: 1 files, 9.50 MB — OVERSIZE single file, raw API only
+
+## 2b. Overlap checks vs the arcade sweep (2026-11-20 ~11:36, live API)
+
+The arcade-side sweep landed Bannon PR #166 (arcade batch, 22 files) + #167 (research notes, 21 files), WH #1783 (Toukon lane 1, 21 files) + #1784 (VPW2 complete, 28,387 files), and KoC2 M2 tools on WH #1770. Checked against this plan's push destinations and WH list:
+
+- Bannon #166 / #167: ZERO overlap with this push set (exact path and basename). No action.
+- WH #1783 (Toukon): ZERO overlap with this WH list. No action (this lane has no Toukon content).
+- WH #1784 (VPW2 complete): ONE basename overlap — `FILE-TABLE-CATALOGUE.md`, the file this lane KEPT because the local copy differs from the WH #1769 blob. Do NOT push the local catalogue blindly: diff it against BOTH #1769 and #1784 branch versions first; the English-complete work may have changed the same file. No other overlap — this lane has no VPW2-English strings/screens content.
+- WH #1770 (KoC2 teardown, still 346 files after the M2 tools landing): 193 basename overlaps with this WH list — all `kc2fire000-file*.txt`, i.e. the KoC2 stage-wh files already verified on the branch (§1). No duplicate push; stage-wh deletion stays deferred until the live lane in `lane-koc2/` finishes (see §9).
+- Re-check overlaps at push time: the arcade sweep and running lanes keep landing PRs.
+
+## 3. Push file set
+
+**786 files, 119.7 MB** — full list in `work/push-list.txt` (size, source, destination).
+
+### 3a. Destination layout
+
+```
+docs/verify-program/
+  README.md                  # NEW — index of the program records (author at push time)
+  coordinator/               # BOOK_MATCHES.md, BOOK_MATCHES_ROUND2.md, CANON_NAMES_SUGGESTIONS.md,
+                             # GAP_AUDIT.md, SOURCING_RULES.md  (STEAM_LIBRARY.md excluded — lives in steam-games-list)
+  visuals/                   # all visuals/*.png + VISUALS_INDEX.md + _k1data/{cats,five_moves}.json + render_visuals.py
+  canon/                     # CANONIZATION_LIST.md, new-characters-2026-11-18.md
+  grok/                      # COORDINATOR.md, gen_canon_list.py, mktree_docs.py, mktree_root.py, mktree_vpw2.py
+  grok-lanes/<lane>/         # WORKLOGs, push-path manifests, BROWSER-QUEUEs, verification + audit leftovers
+  lanes/<lane>/              # lane reports (.md), scripts (.py/.sh), data + evidence (see §3b)
+tools/2k19-pac/              # PAC toolchain REMAINDER (core scripts already in WH main tools/wwe/, merged PR #1763):
+                             # push_tools.py, yanm-catalog-moves.json, yanm-catalog-entrance.json, 3 test PNGs,
+                             # 3 unpack logs, ooz/scripts/decompress.py + ooz/README.md
+```
+
+### 3b. Per-lane push notes (what is included and what was held back)
+
+| Lane / group | Push | Held back (see §5/§6/§7) |
+|---|---|---|
+| Coordinator docs | 5 docs | STEAM_LIBRARY.md (already in steam-games-list) |
+| visuals/ | all 15 PNGs + VISUALS_INDEX.md + 3 _k1data files | — (other _k1data files already in repo via PR #139) |
+| canon | CANONIZATION_LIST.md, new-characters-2026-11-18.md, gen_canon_list.py | numbered_roster / move library / retarget docs already in repo (§1) |
+| w1-fixes, w5, w6, audits (2k/arena/mdickie/northstars/vpw2), bios-*, bookmatch*, canon-a/b/c, canon-deep, canon-landing, roster-doc, bookchar-numbers, bios-numbers, model-coverage, physics-s5, sourcing-2k25-2k26, steam-alt, study-s2/s3/s4, moves-m1/m4/m5, moves-m2, moves-k1, arenas-a1, jhips-root-motion | reports + scripts + data + evidence plots | w6_push.sh (NEVER — token); audit-mdickie/api-fetch + bios-normalize/snapshots (duplicates); jhips wh-patch (WH); w4 wh-tools-wwe (WH); lane *.log scratch |
+| w2-jp-re | report + 52 scripts + 107 decoded-model JSONs (17 MB) + PNGs | rsync transfer log |
+| w3-mdickie | 14 reports + atlas_adj.json + w3_push_api.py | gre/ Fire Pro raw dumps (868 stubs + 51 CSVs) |
+| w3b-we-engine | 9 files (reports + scripts) | — |
+| w4-2k19 | report + 16 scripts + validation PNGs + ch10002-v2.glb | wh-tools-wwe (WH) |
+| w7-wmxix-followup | 12 reports + scripts + manifests + 16 nav-sheet PNGs (19 MB) | — |
+| moves-k2 | K2 report + 40 scripts + stick_check.png | work/*.json intermediates → curation |
+| moves-m3 | M3 report + 9 scripts + NoMercy-FileTableDB.txt | *.sibling.json → curation |
+| moves-m1/m2/m4/m5 | reports + scripts + link data | DT_BannonMoves_2K.new.json (superseded by PR #127) |
+| naming-n1 | N1 report + scripts + txts | askpass.py (NEVER); data/*.json → curation |
+| industry-pull | INDUSTRY_PULL.md + reports + jolt_drop_plot.png + push_pr.py | vendor_src + work/ (vendored upstream + build outputs) |
+| mod-content-hunt | MODELS_FOR_SIBLING.json + tools/*.py | api/ dumps + downloads/ (raw dumps + mod binaries) |
+| model-upgrade-sourcing | 4 reports + catalog_caw.py + k19_INDEX.csv + 2 Rock GLBs (evidence) | k19_*.json → curation; mf_cookies.txt (NEVER); mf_page.html |
+| side-by-side-viewer | report + 20 shot PNGs + scripts | _dbg.html scratch |
+| study-s1 | S1 deep-dive report + screenshots + transcripts + steam_page.html + script + contact sheets | extracted video frames (frames_dec/trailer/spike, 132 PNGs, ~95 MB) |
+| audit-koc2 | AUDIT_KOC2.md + wh-koc2-files.txt | top JSONs → curation; wh-live/ → WH |
+| library-picks | LIBRARY_PICKS_SOURCING.md + tools (csf_extract2.py, cak83_extract.js, chain22.sh) | bf0*-listing.json (36 MB) → curation |
+| grok lane-2k | WORKLOG + push1-6-paths + tools + verification/DT_BannonMoves_AKI_NoMercy.json | staging already landed (PRs #106/#127) |
+| grok lane-arena-suite | WORKLOG + BROWSER-QUEUE + push-paths + audit/bannon-main + audit/bannon-k2 + audit/laneA | audit/wh → WH; staging landed (PR #112) |
+| grok lane-mdickie | WORKLOG + PUSH_PLAN + dl.py + dl-list/log + fp-list + we-fields + push-paths | staging landed (PR #103/#119) |
+| grok lane-multisource | WORKLOG + push-paths + work/build_index.py + coverage-table.md | staging landed (PR #111) |
+| grok lane-northstars | WORKLOG.md | stage/ landed (PR #107); native-test/build artifacts |
+| grok lane-jp-sourcing | WORKLOG + BROWSER-QUEUE + 12 push-manifests | vpw2/ + stage-wh/ teardown copies DELETED after hash verification vs WH #1769 (§9); pulls/ (3rd-party clones); vpw2-rom (NEVER); stage-bannon already landed (PR #110) |
+| grok lane-koc2 | BROWSER-QUEUE.md + 6 paths-*.txt + sweep-push-wh-paths.txt (8 files) | WORKLOG/VERIFY-LOG/FAQs/ia-metadata + stage-wh/ + stage-bannon/ + sweep-push-wh/ DELETED by the sibling KoC2 sweep lane 2026-11-20 ~10:15–11:40 after its WH push — all verified safe (see §9); extract/ + iso/ (game binaries, arcade overlap) |
+| pac-toolchain | push_tools.py + yanm-catalog-moves.json + yanm-catalog-entrance.json + 3 test PNGs + 3 unpack logs + ooz/scripts/decompress.py + ooz/README.md | core 13 scripts/docs/GLB/summary already in WH main (merged #1763), local copies DELETED (§9); packs/ + unpack-*/ + test-out/flat/full (game binaries); ooz/simde + wrestleminus (3rd-party) |
+
+### 3c. Full push list (source → destination)
+
+- `bannon-canon-draft/new-characters-2026-11-18.md` (21,321 B) → `docs/verify-program/canon/new-characters-2026-11-18.md`
+- `bannon-verify-and-complete/BOOK_MATCHES.md` (28,280 B) → `docs/verify-program/coordinator/BOOK_MATCHES.md`
+- `bannon-verify-and-complete/BOOK_MATCHES_ROUND2.md` (11,347 B) → `docs/verify-program/coordinator/BOOK_MATCHES_ROUND2.md`
+- `bannon-verify-and-complete/CANON_NAMES_SUGGESTIONS.md` (92,835 B) → `docs/verify-program/coordinator/CANON_NAMES_SUGGESTIONS.md`
+- `bannon-verify-and-complete/GAP_AUDIT.md` (32,982 B) → `docs/verify-program/coordinator/GAP_AUDIT.md`
+- `bannon-verify-and-complete/SOURCING_RULES.md` (4,338 B) → `docs/verify-program/coordinator/SOURCING_RULES.md`
+- `bannon-verify-and-complete/lanes/arenas-a1/A1_2K19_ARENAS.md` (9,981 B) → `docs/verify-program/lanes/arenas-a1/A1_2K19_ARENAS.md`
+- `bannon-verify-and-complete/lanes/arenas-a1/api_push.py` (4,454 B) → `docs/verify-program/lanes/arenas-a1/api_push.py`
+- `bannon-verify-and-complete/lanes/arenas-a1/bannon-docs/main/venues_grand_arena.json` (308 B) → `docs/verify-program/lanes/arenas-a1/bannon-docs/main/venues_grand_arena.json`
+- `bannon-verify-and-complete/lanes/arenas-a1/gen_arena_index.py` (10,686 B) → `docs/verify-program/lanes/arenas-a1/gen_arena_index.py`
+- `bannon-verify-and-complete/lanes/arenas-a1/gen_arena_jsons.py` (10,839 B) → `docs/verify-program/lanes/arenas-a1/gen_arena_jsons.py`
+- `bannon-verify-and-complete/lanes/arenas-a1/gh_get.py` (909 B) → `docs/verify-program/lanes/arenas-a1/gh_get.py`
+- `bannon-verify-and-complete/lanes/arenas-a1/gh_tree.py` (886 B) → `docs/verify-program/lanes/arenas-a1/gh_tree.py`
+- `bannon-verify-and-complete/lanes/arenas-a1/index_arenas.py` (6,484 B) → `docs/verify-program/lanes/arenas-a1/index_arenas.py`
+- `bannon-verify-and-complete/lanes/arenas-a1/merge_yobj_glb.py` (9,656 B) → `docs/verify-program/lanes/arenas-a1/merge_yobj_glb.py`
+- `bannon-verify-and-complete/lanes/arenas-a1/out/glb-README.md` (3,302 B) → `docs/verify-program/lanes/arenas-a1/out/glb-README.md`
+- `bannon-verify-and-complete/lanes/arenas-a1/pr_body.txt` (2,783 B) → `docs/verify-program/lanes/arenas-a1/pr_body.txt`
+- `bannon-verify-and-complete/lanes/arenas-a1/push_cmd.json` (8,821 B) → `docs/verify-program/lanes/arenas-a1/push_cmd.json`
+- `bannon-verify-and-complete/lanes/arenas-a1/render_arena_glb.py` (3,306 B) → `docs/verify-program/lanes/arenas-a1/render_arena_glb.py`
+- `bannon-verify-and-complete/lanes/arenas-a1/validate_glb.py` (3,187 B) → `docs/verify-program/lanes/arenas-a1/validate_glb.py`
+- `bannon-verify-and-complete/lanes/arenas-a1/vm-arena-list.txt` (8,299 B) → `docs/verify-program/lanes/arenas-a1/vm-arena-list.txt`
+- `bannon-verify-and-complete/lanes/arenas-a1/yobj_fixed.py` (16,309 B) → `docs/verify-program/lanes/arenas-a1/yobj_fixed.py`
+- `bannon-verify-and-complete/lanes/audit-2k/AUDIT_2K.md` (32,775 B) → `docs/verify-program/lanes/audit-2k/AUDIT_2K.md`
+- `bannon-verify-and-complete/lanes/audit-arena/AUDIT_ARENA_MULTISOURCE.md` (34,055 B) → `docs/verify-program/lanes/audit-arena/AUDIT_ARENA_MULTISOURCE.md`
+- `bannon-verify-and-complete/lanes/audit-arena/spotcheck/costumes.json` (861,039 B) → `docs/verify-program/lanes/audit-arena/spotcheck/costumes.json`
+- `bannon-verify-and-complete/lanes/audit-arena/spotcheck/hidden25.json` (78,947 B) → `docs/verify-program/lanes/audit-arena/spotcheck/hidden25.json`
+- `bannon-verify-and-complete/lanes/audit-arena/spotcheck/params_moveset_manifest.json` (34,398 B) → `docs/verify-program/lanes/audit-arena/spotcheck/params_moveset_manifest.json`
+- `bannon-verify-and-complete/lanes/audit-arena/spotcheck/wrestler-movesets-params.json` (181,599 B) → `docs/verify-program/lanes/audit-arena/spotcheck/wrestler-movesets-params.json`
+- `bannon-verify-and-complete/lanes/audit-koc2/AUDIT_KOC2.md` (20,982 B) → `docs/verify-program/lanes/audit-koc2/AUDIT_KOC2.md`
+- `bannon-verify-and-complete/lanes/audit-koc2/wh-koc2-files.txt` (24,617 B) → `docs/verify-program/lanes/audit-koc2/wh-koc2-files.txt`
+- `bannon-verify-and-complete/lanes/audit-mdickie/AUDIT_MDICKIE.md` (28,104 B) → `docs/verify-program/lanes/audit-mdickie/AUDIT_MDICKIE.md`
+- `bannon-verify-and-complete/lanes/audit-northstars/AUDIT_NORTHSTARS.md` (29,254 B) → `docs/verify-program/lanes/audit-northstars/AUDIT_NORTHSTARS.md`
+- `bannon-verify-and-complete/lanes/audit-vpw2/AUDIT_VPW2.md` (19,430 B) → `docs/verify-program/lanes/audit-vpw2/AUDIT_VPW2.md`
+- `bannon-verify-and-complete/lanes/bios-d4a/D4A_BIOS.md` (7,163 B) → `docs/verify-program/lanes/bios-d4a/D4A_BIOS.md`
+- `bannon-verify-and-complete/lanes/bios-d4b/D4B_BIOS.md` (7,545 B) → `docs/verify-program/lanes/bios-d4b/D4B_BIOS.md`
+- `bannon-verify-and-complete/lanes/bios-d4b/birthplaces.json` (3,781 B) → `docs/verify-program/lanes/bios-d4b/birthplaces.json`
+- `bannon-verify-and-complete/lanes/bios-d4b/generate_bios.py` (19,508 B) → `docs/verify-program/lanes/bios-d4b/generate_bios.py`
+- `bannon-verify-and-complete/lanes/bios-d4b/identity_map.py` (65,011 B) → `docs/verify-program/lanes/bios-d4b/identity_map.py`
+- `bannon-verify-and-complete/lanes/bios-d4b/parsed_section_b.json` (139,672 B) → `docs/verify-program/lanes/bios-d4b/parsed_section_b.json`
+- `bannon-verify-and-complete/lanes/bios-d4b/review_list.txt` (52,276 B) → `docs/verify-program/lanes/bios-d4b/review_list.txt`
+- `bannon-verify-and-complete/lanes/bios-d4c/D4C_BIOS.md` (12,860 B) → `docs/verify-program/lanes/bios-d4c/D4C_BIOS.md`
+- `bannon-verify-and-complete/lanes/bios-d4c/birthplace_pass.py` (5,642 B) → `docs/verify-program/lanes/bios-d4c/birthplace_pass.py`
+- `bannon-verify-and-complete/lanes/bios-d4c/birthplaces.json` (4,062 B) → `docs/verify-program/lanes/bios-d4c/birthplaces.json`
+- `bannon-verify-and-complete/lanes/bios-d4c/build_readme.py` (15,641 B) → `docs/verify-program/lanes/bios-d4c/build_readme.py`
+- `bannon-verify-and-complete/lanes/bios-d4c/generate_bios.py` (25,479 B) → `docs/verify-program/lanes/bios-d4c/generate_bios.py`
+- `bannon-verify-and-complete/lanes/bios-d4c/identity_c3.py` (13,741 B) → `docs/verify-program/lanes/bios-d4c/identity_c3.py`
+- `bannon-verify-and-complete/lanes/bios-d4c/identity_c4.py` (12,906 B) → `docs/verify-program/lanes/bios-d4c/identity_c4.py`
+- `bannon-verify-and-complete/lanes/bios-d4c/identity_c5.py` (13,361 B) → `docs/verify-program/lanes/bios-d4c/identity_c5.py`
+- `bannon-verify-and-complete/lanes/bios-d4c/identity_c6.py` (9,258 B) → `docs/verify-program/lanes/bios-d4c/identity_c6.py`
+- `bannon-verify-and-complete/lanes/bios-d4c/identity_map.py` (74,963 B) → `docs/verify-program/lanes/bios-d4c/identity_map.py`
+- `bannon-verify-and-complete/lanes/bios-d4c/l1_computed_numbers.json` (198,250 B) → `docs/verify-program/lanes/bios-d4c/l1_computed_numbers.json`
+- `bannon-verify-and-complete/lanes/bios-d4c/parse_section_c.py` (8,414 B) → `docs/verify-program/lanes/bios-d4c/parse_section_c.py`
+- `bannon-verify-and-complete/lanes/bios-d4c/parsed_section_c.json` (100,104 B) → `docs/verify-program/lanes/bios-d4c/parsed_section_c.json`
+- `bannon-verify-and-complete/lanes/bios-d4c/push_pr.py` (6,730 B) → `docs/verify-program/lanes/bios-d4c/push_pr.py`
+- `bannon-verify-and-complete/lanes/bios-normalize/NORMALIZE_BIOS.md` (13,462 B) → `docs/verify-program/lanes/bios-normalize/NORMALIZE_BIOS.md`
+- `bannon-verify-and-complete/lanes/bios-normalize/fetch_snapshots.py` (3,534 B) → `docs/verify-program/lanes/bios-normalize/fetch_snapshots.py`
+- `bannon-verify-and-complete/lanes/bios-normalize/normalize.py` (15,078 B) → `docs/verify-program/lanes/bios-normalize/normalize.py`
+- `bannon-verify-and-complete/lanes/bios-normalize/normalize_report.json` (532 B) → `docs/verify-program/lanes/bios-normalize/normalize_report.json`
+- `bannon-verify-and-complete/lanes/bios-normalize/push_normalize.py` (6,579 B) → `docs/verify-program/lanes/bios-normalize/push_normalize.py`
+- `bannon-verify-and-complete/lanes/bios-normalize/push_results.json` (370 B) → `docs/verify-program/lanes/bios-normalize/push_results.json`
+- `bannon-verify-and-complete/lanes/bios-normalize/verify_normalize.py` (10,706 B) → `docs/verify-program/lanes/bios-normalize/verify_normalize.py`
+- `bannon-verify-and-complete/lanes/bios-numbers/bannon_numbers.py` (4,009 B) → `docs/verify-program/lanes/bios-numbers/bannon_numbers.py`
+- `bannon-verify-and-complete/lanes/bios-numbers/compute_driver.py` (5,523 B) → `docs/verify-program/lanes/bios-numbers/compute_driver.py`
+- `bannon-verify-and-complete/lanes/bios-numbers/generate_output.py` (20,221 B) → `docs/verify-program/lanes/bios-numbers/generate_output.py`
+- `bannon-verify-and-complete/lanes/bios-numbers/ident_map.md` (2,743 B) → `docs/verify-program/lanes/bios-numbers/ident_map.md`
+- `bannon-verify-and-complete/lanes/bookchar-numbers/BOOKCHAR_NUMBERS.md` (14,417 B) → `docs/verify-program/lanes/bookchar-numbers/BOOKCHAR_NUMBERS.md`
+- `bannon-verify-and-complete/lanes/bookchar-numbers/bannon_numbers.py` (4,225 B) → `docs/verify-program/lanes/bookchar-numbers/bannon_numbers.py`
+- `bannon-verify-and-complete/lanes/bookchar-numbers/cast_source.txt` (47,725 B) → `docs/verify-program/lanes/bookchar-numbers/cast_source.txt`
+- `bannon-verify-and-complete/lanes/bookchar-numbers/char_context.txt` (214,225 B) → `docs/verify-program/lanes/bookchar-numbers/char_context.txt`
+- `bannon-verify-and-complete/lanes/bookchar-numbers/pr_body.md` (4,340 B) → `docs/verify-program/lanes/bookchar-numbers/pr_body.md`
+- `bannon-verify-and-complete/lanes/bookchar-numbers/world_builder.txt` (20,187 B) → `docs/verify-program/lanes/bookchar-numbers/world_builder.txt`
+- `bannon-verify-and-complete/lanes/bookmatch-a/BOOK_MATCHES_001-132.md` (24,189 B) → `docs/verify-program/lanes/bookmatch-a/BOOK_MATCHES_001-132.md`
+- `bannon-verify-and-complete/lanes/bookmatch-audit/BOOKMATCH_AUDIT.md` (17,021 B) → `docs/verify-program/lanes/bookmatch-audit/BOOKMATCH_AUDIT.md`
+- `bannon-verify-and-complete/lanes/bookmatch-b/BOOK_MATCHES_133-307.md` (17,835 B) → `docs/verify-program/lanes/bookmatch-b/BOOK_MATCHES_133-307.md`
+- `bannon-verify-and-complete/lanes/bookmatch-c/BOOK_MATCHES_308-481.md` (6,927 B) → `docs/verify-program/lanes/bookmatch-c/BOOK_MATCHES_308-481.md`
+- `bannon-verify-and-complete/lanes/bookmatch-wiring/BOOKMATCH_WIRING.md` (2,692 B) → `docs/verify-program/lanes/bookmatch-wiring/BOOKMATCH_WIRING.md`
+- `bannon-verify-and-complete/lanes/bookmatch2-a/BOOK_MATCHES2_A.md` (10,861 B) → `docs/verify-program/lanes/bookmatch2-a/BOOK_MATCHES2_A.md`
+- `bannon-verify-and-complete/lanes/bookmatch2-b/BOOK_MATCHES2_B.md` (9,786 B) → `docs/verify-program/lanes/bookmatch2-b/BOOK_MATCHES2_B.md`
+- `bannon-verify-and-complete/lanes/bookmatch2-c/BOOK_MATCHES2_C.md` (7,787 B) → `docs/verify-program/lanes/bookmatch2-c/BOOK_MATCHES2_C.md`
+- `bannon-verify-and-complete/lanes/canon-a/SUGGESTIONS_001-132.md` (25,026 B) → `docs/verify-program/lanes/canon-a/SUGGESTIONS_001-132.md`
+- `bannon-verify-and-complete/lanes/canon-a/SUGGESTIONS_001-132_v2.md` (25,499 B) → `docs/verify-program/lanes/canon-a/SUGGESTIONS_001-132_v2.md`
+- `bannon-verify-and-complete/lanes/canon-b/SUGGESTIONS_133-307.md` (32,686 B) → `docs/verify-program/lanes/canon-b/SUGGESTIONS_133-307.md`
+- `bannon-verify-and-complete/lanes/canon-b/SUGGESTIONS_133-307_v2.md` (31,175 B) → `docs/verify-program/lanes/canon-b/SUGGESTIONS_133-307_v2.md`
+- `bannon-verify-and-complete/lanes/canon-c/SUGGESTIONS_308-481.md` (34,069 B) → `docs/verify-program/lanes/canon-c/SUGGESTIONS_308-481.md`
+- `bannon-verify-and-complete/lanes/canon-c/SUGGESTIONS_308-481_v2.md` (33,898 B) → `docs/verify-program/lanes/canon-c/SUGGESTIONS_308-481_v2.md`
+- `bannon-verify-and-complete/lanes/canon-deep/DEEP_SEARCH.md` (26,293 B) → `docs/verify-program/lanes/canon-deep/DEEP_SEARCH.md`
+- `bannon-verify-and-complete/lanes/canon-landing/L1_CANON_LANDING.md` (6,871 B) → `docs/verify-program/lanes/canon-landing/L1_CANON_LANDING.md`
+- `bannon-verify-and-complete/lanes/canon-landing/convert_bc.py` (17,744 B) → `docs/verify-program/lanes/canon-landing/convert_bc.py`
+- `bannon-verify-and-complete/lanes/industry-pull/INDUSTRY_PULL.md` (16,631 B) → `docs/verify-program/lanes/industry-pull/INDUSTRY_PULL.md`
+- `bannon-verify-and-complete/lanes/industry-pull/jolt_drop_plot.png` (68,788 B) → `docs/verify-program/lanes/industry-pull/jolt_drop_plot.png`
+- `bannon-verify-and-complete/lanes/industry-pull/push_pr.py` (9,856 B) → `docs/verify-program/lanes/industry-pull/push_pr.py`
+- `bannon-verify-and-complete/lanes/jhips-root-motion/J_HIPS_ROOT_MOTION.md` (12,025 B) → `docs/verify-program/lanes/jhips-root-motion/J_HIPS_ROOT_MOTION.md`
+- `bannon-verify-and-complete/lanes/jhips-root-motion/analyze_h1.py` (3,541 B) → `docs/verify-program/lanes/jhips-root-motion/analyze_h1.py`
+- `bannon-verify-and-complete/lanes/jhips-root-motion/apply_root_motion.py` (12,976 B) → `docs/verify-program/lanes/jhips-root-motion/apply_root_motion.py`
+- `bannon-verify-and-complete/lanes/jhips-root-motion/bannon-pr-spec.json` (31,735 B) → `docs/verify-program/lanes/jhips-root-motion/bannon-pr-spec.json`
+- `bannon-verify-and-complete/lanes/jhips-root-motion/bannon-pr-spec.json.state.json` (21,881 B) → `docs/verify-program/lanes/jhips-root-motion/bannon-pr-spec.json.state.json`
+- `bannon-verify-and-complete/lanes/jhips-root-motion/gh_api.py` (2,376 B) → `docs/verify-program/lanes/jhips-root-motion/gh_api.py`
+- `bannon-verify-and-complete/lanes/jhips-root-motion/plot_trajectories.py` (8,299 B) → `docs/verify-program/lanes/jhips-root-motion/plot_trajectories.py`
+- `bannon-verify-and-complete/lanes/jhips-root-motion/plots/apron_450.png` (94,999 B) → `docs/verify-program/lanes/jhips-root-motion/plots/apron_450.png`
+- `bannon-verify-and-complete/lanes/jhips-root-motion/plots/german_suplex.png` (178,142 B) → `docs/verify-program/lanes/jhips-root-motion/plots/german_suplex.png`
+- `bannon-verify-and-complete/lanes/jhips-root-motion/push_pr.py` (6,327 B) → `docs/verify-program/lanes/jhips-root-motion/push_pr.py`
+- `bannon-verify-and-complete/lanes/jhips-root-motion/test_h2_localframe.py` (4,670 B) → `docs/verify-program/lanes/jhips-root-motion/test_h2_localframe.py`
+- `bannon-verify-and-complete/lanes/jhips-root-motion/yanm_root.py` (12,552 B) → `docs/verify-program/lanes/jhips-root-motion/yanm_root.py`
+- `bannon-verify-and-complete/lanes/library-picks/LIBRARY_PICKS_SOURCING.md` (28,928 B) → `docs/verify-program/lanes/library-picks/LIBRARY_PICKS_SOURCING.md`
+- `bannon-verify-and-complete/lanes/library-picks/tools/cak83_extract.js` (14,893 B) → `docs/verify-program/lanes/library-picks/tools/cak83_extract.js`
+- `bannon-verify-and-complete/lanes/library-picks/tools/cak83_list.js` (14,834 B) → `docs/verify-program/lanes/library-picks/tools/cak83_list.js`
+- `bannon-verify-and-complete/lanes/library-picks/tools/chain22.sh` (4,222 B) → `docs/verify-program/lanes/library-picks/tools/chain22.sh`
+- `bannon-verify-and-complete/lanes/library-picks/tools/csf_extract2.py` (2,803 B) → `docs/verify-program/lanes/library-picks/tools/csf_extract2.py`
+- `bannon-verify-and-complete/lanes/library-picks/tools/subset22.py` (1,338 B) → `docs/verify-program/lanes/library-picks/tools/subset22.py`
+- `bannon-verify-and-complete/lanes/library-picks/tools/vpp_unpack.py` (6,377 B) → `docs/verify-program/lanes/library-picks/tools/vpp_unpack.py`
+- `bannon-verify-and-complete/lanes/mod-content-hunt/MODELS_FOR_SIBLING.json` (136,973 B) → `docs/verify-program/lanes/mod-content-hunt/MODELS_FOR_SIBLING.json`
+- `bannon-verify-and-complete/lanes/mod-content-hunt/pr_body.txt` (3,019 B) → `docs/verify-program/lanes/mod-content-hunt/pr_body.txt`
+- `bannon-verify-and-complete/lanes/mod-content-hunt/tools/finalize.py` (8,401 B) → `docs/verify-program/lanes/mod-content-hunt/tools/finalize.py`
+- `bannon-verify-and-complete/lanes/mod-content-hunt/tools/finalize_summary.json` (34,741 B) → `docs/verify-program/lanes/mod-content-hunt/tools/finalize_summary.json`
+- `bannon-verify-and-complete/lanes/mod-content-hunt/tools/items.json` (4,245 B) → `docs/verify-program/lanes/mod-content-hunt/tools/items.json`
+- `bannon-verify-and-complete/lanes/mod-content-hunt/tools/run_batch2.py` (7,084 B) → `docs/verify-program/lanes/mod-content-hunt/tools/run_batch2.py`
+- `bannon-verify-and-complete/lanes/mod-content-hunt/tools/state.json` (11,688 B) → `docs/verify-program/lanes/mod-content-hunt/tools/state.json`
+- `bannon-verify-and-complete/lanes/model-coverage/build_coverage.py` (54,354 B) → `docs/verify-program/lanes/model-coverage/build_coverage.py`
+- `bannon-verify-and-complete/lanes/model-coverage/work/default-costumes.json` (234,871 B) → `docs/verify-program/lanes/model-coverage/work/default-costumes.json`
+- `bannon-verify-and-complete/lanes/model-coverage/work/match_review.txt` (1,699 B) → `docs/verify-program/lanes/model-coverage/work/match_review.txt`
+- `bannon-verify-and-complete/lanes/model-coverage/work/nm_models_manifest.json` (771,831 B) → `docs/verify-program/lanes/model-coverage/work/nm_models_manifest.json`
+- `bannon-verify-and-complete/lanes/model-coverage/work/stage1.json` (20 B) → `docs/verify-program/lanes/model-coverage/work/stage1.json`
+- `bannon-verify-and-complete/lanes/model-coverage/work/stage1_full.json` (632,701 B) → `docs/verify-program/lanes/model-coverage/work/stage1_full.json`
+- `bannon-verify-and-complete/lanes/model-coverage/work/wrestler-defs.json` (90,059 B) → `docs/verify-program/lanes/model-coverage/work/wrestler-defs.json`
+- `bannon-verify-and-complete/lanes/model-coverage/work/wrestler-id-table.json` (2,934 B) → `docs/verify-program/lanes/model-coverage/work/wrestler-id-table.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/catalog_caw.py` (3,652 B) → `docs/verify-program/lanes/model-upgrade-sourcing/catalog_caw.py`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/downloads/ch10002_0000_rock.glb` (2,169,176 B) → `docs/verify-program/lanes/model-upgrade-sourcing/downloads/ch10002_0000_rock.glb`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/downloads/ch10102_0000_austin.glb` (2,413,048 B) → `docs/verify-program/lanes/model-upgrade-sourcing/downloads/ch10102_0000_austin.glb`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/downloads/mf_page.html` (334,672 B) → `docs/verify-program/lanes/model-upgrade-sourcing/downloads/mf_page.html`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/downloads/mf_page2.html` (334,675 B) → `docs/verify-program/lanes/model-upgrade-sourcing/downloads/mf_page2.html`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/firepro_README.md` (1,922 B) → `docs/verify-program/lanes/model-upgrade-sourcing/firepro_README.md`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/k19_INDEX.csv` (200,002 B) → `docs/verify-program/lanes/model-upgrade-sourcing/k19_INDEX.csv`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/k19_glb_README.md` (3,646 B) → `docs/verify-program/lanes/model-upgrade-sourcing/k19_glb_README.md`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/k22_README.md` (1,824 B) → `docs/verify-program/lanes/model-upgrade-sourcing/k22_README.md`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/pr121.json` (19,353 B) → `docs/verify-program/lanes/model-upgrade-sourcing/pr121.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/pr141.json` (20,491 B) → `docs/verify-program/lanes/model-upgrade-sourcing/pr141.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/vpw2_models_manifest.json` (528,693 B) → `docs/verify-program/lanes/model-upgrade-sourcing/vpw2_models_manifest.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_branches.json` (60,311 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_branches.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_branches2.json` (59,059 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_branches2.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_branches3.json` (59,135 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_branches3.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_branches4.json` (59,241 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_branches4.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_branches5.json` (60,095 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_branches5.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_branches6.json` (59,673 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_branches6.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_branches7.json` (59,583 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_branches7.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_branches8.json` (59,283 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_branches8.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_firepro.json` (982 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_firepro.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_jp_teardown.json` (68,165 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_jp_teardown.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_k22.json` (982 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_k22.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_koc2_data.json` (11,372 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_koc2_data.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_koc2_dir.json` (8,087 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_koc2_dir.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_koc2_teardown.json` (65,964 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_koc2_teardown.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_pr1772.json` (19,237 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_pr1772.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_pr1773.json` (19,093 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_pr1773.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_pr1774.json` (19,350 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_pr1774.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_pr1775.json` (19,940 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_pr1775.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_root_assets_tekken7-models.json` (7,108 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_root_assets_tekken7-models.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_root_muse_jp-sourcing.json` (35,295 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_root_muse_jp-sourcing.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_root_muse_koc2.json` (34,035 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_root_muse_koc2.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_root_w6_wmxix-caw-mesh.json` (35,475 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_root_w6_wmxix-caw-mesh.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_t7_dir.json` (3,935 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_t7_dir.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_t7_king.json` (83,810 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_t7_king.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_t7_models.json` (919 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_t7_models.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_t7_models2.json` (4,567 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_t7_models2.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_t7_teardown.json` (10,436 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_t7_teardown.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_vpw2_dir.json` (18,350 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_vpw2_dir.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_vpw2_models.json` (26,592 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_vpw2_models.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_wmxix_cawparts_main.json` (2,016 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_wmxix_cawparts_main.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_wmxix_main.json` (29,327 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_wmxix_main.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_wmxix_slot000.json` (8,359 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_wmxix_slot000.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wh_wmxix_wrestlers.json` (74,590 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wh_wmxix_wrestlers.json`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wmxix_caw_CATALOG.md` (2,144 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wmxix_caw_CATALOG.md`
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/wmxix_caw_mesh_manifest.json` (247,942 B) → `docs/verify-program/lanes/model-upgrade-sourcing/wmxix_caw_mesh_manifest.json`
+- `bannon-verify-and-complete/lanes/moves-k1/K1_AKI_IK.md` (21,127 B) → `docs/verify-program/lanes/moves-k1/K1_AKI_IK.md`
+- `bannon-verify-and-complete/lanes/moves-k1/k1_analyze.py` (9,437 B) → `docs/verify-program/lanes/moves-k1/k1_analyze.py`
+- `bannon-verify-and-complete/lanes/moves-k1/k1_assemble.py` (69,870 B) → `docs/verify-program/lanes/moves-k1/k1_assemble.py`
+- `bannon-verify-and-complete/lanes/moves-k1/k1_push.py` (12,099 B) → `docs/verify-program/lanes/moves-k1/k1_push.py`
+- `bannon-verify-and-complete/lanes/moves-k1/k1_validate.py` (8,973 B) → `docs/verify-program/lanes/moves-k1/k1_validate.py`
+- `bannon-verify-and-complete/lanes/moves-k1/verify/nm_fsg_special.json` (1,779,578 B) → `docs/verify-program/lanes/moves-k1/verify/nm_fsg_special.json`
+- `bannon-verify-and-complete/lanes/moves-k2/K2_2K_IK.md` (33,026 B) → `docs/verify-program/lanes/moves-k2/K2_2K_IK.md`
+- `bannon-verify-and-complete/lanes/moves-k2/work/build_clip_inventory.py` (3,007 B) → `docs/verify-program/lanes/moves-k2/work/build_clip_inventory.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/build_clip_inventory2.py` (1,875 B) → `docs/verify-program/lanes/moves-k2/work/build_clip_inventory2.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/build_clip_inventory3.py` (1,922 B) → `docs/verify-program/lanes/moves-k2/work/build_clip_inventory3.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/build_clip_inventory4.py` (2,456 B) → `docs/verify-program/lanes/moves-k2/work/build_clip_inventory4.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/build_motion_index.py` (3,402 B) → `docs/verify-program/lanes/moves-k2/work/build_motion_index.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/build_refs_naming.py` (4,645 B) → `docs/verify-program/lanes/moves-k2/work/build_refs_naming.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/dedupe_disambiguate.py` (2,715 B) → `docs/verify-program/lanes/moves-k2/work/dedupe_disambiguate.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/fifth_candidates.py` (6,862 B) → `docs/verify-program/lanes/moves-k2/work/fifth_candidates.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/fk_extract.py` (21,308 B) → `docs/verify-program/lanes/moves-k2/work/fk_extract.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/fk_extract_fifth.py` (4,494 B) → `docs/verify-program/lanes/moves-k2/work/fk_extract_fifth.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/fk_extract_fourth.py` (4,495 B) → `docs/verify-program/lanes/moves-k2/work/fk_extract_fourth.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/fourth_candidates.py` (11,395 B) → `docs/verify-program/lanes/moves-k2/work/fourth_candidates.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/fourth_pass.py` (3,285 B) → `docs/verify-program/lanes/moves-k2/work/fourth_pass.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/fuzzy_match.py` (2,142 B) → `docs/verify-program/lanes/moves-k2/work/fuzzy_match.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/gap_nearest.py` (1,877 B) → `docs/verify-program/lanes/moves-k2/work/gap_nearest.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/generate_files.py` (16,428 B) → `docs/verify-program/lanes/moves-k2/work/generate_files.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/join_match.py` (2,545 B) → `docs/verify-program/lanes/moves-k2/work/join_match.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/motion_match_v5.py` (3,557 B) → `docs/verify-program/lanes/moves-k2/work/motion_match_v5.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/pr_body.txt` (3,535 B) → `docs/verify-program/lanes/moves-k2/work/pr_body.txt`
+- `bannon-verify-and-complete/lanes/moves-k2/work/probe_2d.py` (1,500 B) → `docs/verify-program/lanes/moves-k2/work/probe_2d.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/probe_2d2.py` (1,334 B) → `docs/verify-program/lanes/moves-k2/work/probe_2d2.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/rebuild_motion_match.py` (3,106 B) → `docs/verify-program/lanes/moves-k2/work/rebuild_motion_match.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/scan_fifth_arcs.py` (1,349 B) → `docs/verify-program/lanes/moves-k2/work/scan_fifth_arcs.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/scan_fifth_frames.py` (1,775 B) → `docs/verify-program/lanes/moves-k2/work/scan_fifth_frames.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/scan_fourth_arcs.py` (1,671 B) → `docs/verify-program/lanes/moves-k2/work/scan_fourth_arcs.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/scan_fourth_frames.py` (1,777 B) → `docs/verify-program/lanes/moves-k2/work/scan_fourth_frames.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/scan_pair_frames.py` (1,427 B) → `docs/verify-program/lanes/moves-k2/work/scan_pair_frames.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/scan_variant_arcs.py` (1,446 B) → `docs/verify-program/lanes/moves-k2/work/scan_variant_arcs.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/second_pass.py` (3,563 B) → `docs/verify-program/lanes/moves-k2/work/second_pass.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/select_fifth.py` (7,408 B) → `docs/verify-program/lanes/moves-k2/work/select_fifth.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/select_fourth.py` (7,411 B) → `docs/verify-program/lanes/moves-k2/work/select_fourth.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/select_primaries.py` (6,680 B) → `docs/verify-program/lanes/moves-k2/work/select_primaries.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/select_primaries2.py` (6,453 B) → `docs/verify-program/lanes/moves-k2/work/select_primaries2.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/select_primaries3.py` (6,719 B) → `docs/verify-program/lanes/moves-k2/work/select_primaries3.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/select_primaries4.py` (7,370 B) → `docs/verify-program/lanes/moves-k2/work/select_primaries4.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/select_primaries5.py` (7,757 B) → `docs/verify-program/lanes/moves-k2/work/select_primaries5.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/stick_check.png` (118,423 B) → `docs/verify-program/lanes/moves-k2/work/stick_check.png`
+- `bannon-verify-and-complete/lanes/moves-k2/work/stick_check.py` (2,058 B) → `docs/verify-program/lanes/moves-k2/work/stick_check.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/third_pass.py` (2,877 B) → `docs/verify-program/lanes/moves-k2/work/third_pass.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/tools/yanm.py` (6,847 B) → `docs/verify-program/lanes/moves-k2/work/tools/yanm.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/tools/yanm_decode.py` (9,467 B) → `docs/verify-program/lanes/moves-k2/work/tools/yanm_decode.py`
+- `bannon-verify-and-complete/lanes/moves-k2/work/tools/yobj.py` (13,576 B) → `docs/verify-program/lanes/moves-k2/work/tools/yobj.py`
+- `bannon-verify-and-complete/lanes/moves-k3/K3_TEKken_WMXIX_KOC2_IK.md` (16,269 B) → `docs/verify-program/lanes/moves-k3/K3_TEKken_WMXIX_KOC2_IK.md`
+- `bannon-verify-and-complete/lanes/moves-m1/M1_VPW2_MOVESETS.md` (6,348 B) → `docs/verify-program/lanes/moves-m1/M1_VPW2_MOVESETS.md`
+- `bannon-verify-and-complete/lanes/moves-m2/M2_DATATABLE.md` (16,914 B) → `docs/verify-program/lanes/moves-m2/M2_DATATABLE.md`
+- `bannon-verify-and-complete/lanes/moves-m2/work/MOVE-ANIM-MAP.md` (25,652 B) → `docs/verify-program/lanes/moves-m2/work/MOVE-ANIM-MAP.md`
+- `bannon-verify-and-complete/lanes/moves-m2/work/build_links.py` (10,082 B) → `docs/verify-program/lanes/moves-m2/work/build_links.py`
+- `bannon-verify-and-complete/lanes/moves-m2/work/convert_moveset_to_ue.new.py` (51,633 B) → `docs/verify-program/lanes/moves-m2/work/convert_moveset_to_ue.new.py`
+- `bannon-verify-and-complete/lanes/moves-m2/work/converter_dicts.py` (7,125 B) → `docs/verify-program/lanes/moves-m2/work/converter_dicts.py`
+- `bannon-verify-and-complete/lanes/moves-m2/work/fetch.py` (1,331 B) → `docs/verify-program/lanes/moves-m2/work/fetch.py`
+- `bannon-verify-and-complete/lanes/moves-m2/work/link_report.json` (12,290 B) → `docs/verify-program/lanes/moves-m2/work/link_report.json`
+- `bannon-verify-and-complete/lanes/moves-m2/work/move-damage-nm.json` (1,624,516 B) → `docs/verify-program/lanes/moves-m2/work/move-damage-nm.json`
+- `bannon-verify-and-complete/lanes/moves-m2/work/moves-nm.json` (388,832 B) → `docs/verify-program/lanes/moves-m2/work/moves-nm.json`
+- `bannon-verify-and-complete/lanes/moves-m2/work/nm-anim-manifest.json` (853,917 B) → `docs/verify-program/lanes/moves-m2/work/nm-anim-manifest.json`
+- `bannon-verify-and-complete/lanes/moves-m3/M3_NOMERCY.md` (9,081 B) → `docs/verify-program/lanes/moves-m3/M3_NOMERCY.md`
+- `bannon-verify-and-complete/lanes/moves-m3/work/CHARACTER-DATA.md` (4,184 B) → `docs/verify-program/lanes/moves-m3/work/CHARACTER-DATA.md`
+- `bannon-verify-and-complete/lanes/moves-m3/work/MOVE-ANIM-MAP.md` (25,652 B) → `docs/verify-program/lanes/moves-m3/work/MOVE-ANIM-MAP.md`
+- `bannon-verify-and-complete/lanes/moves-m3/work/NoMercy-FileTableDB.txt` (871,078 B) → `docs/verify-program/lanes/moves-m3/work/NoMercy-FileTableDB.txt`
+- `bannon-verify-and-complete/lanes/moves-m3/work/aki_README.md` (4,279 B) → `docs/verify-program/lanes/moves-m3/work/aki_README.md`
+- `bannon-verify-and-complete/lanes/moves-m3/work/already_wired.json` (14,518 B) → `docs/verify-program/lanes/moves-m3/work/already_wired.json`
+- `bannon-verify-and-complete/lanes/moves-m3/work/batch_detail.json` (195,969 B) → `docs/verify-program/lanes/moves-m3/work/batch_detail.json`
+- `bannon-verify-and-complete/lanes/moves-m3/work/batch_manifest.json` (19,745 B) → `docs/verify-program/lanes/moves-m3/work/batch_manifest.json`
+- `bannon-verify-and-complete/lanes/moves-m3/work/blob_cache.json` (86,289 B) → `docs/verify-program/lanes/moves-m3/work/blob_cache.json`
+- `bannon-verify-and-complete/lanes/moves-m3/work/build_batch.py` (9,527 B) → `docs/verify-program/lanes/moves-m3/work/build_batch.py`
+- `bannon-verify-and-complete/lanes/moves-m3/work/build_registry.py` (31,679 B) → `docs/verify-program/lanes/moves-m3/work/build_registry.py`
+- `bannon-verify-and-complete/lanes/moves-m3/work/build_universe.py` (7,233 B) → `docs/verify-program/lanes/moves-m3/work/build_universe.py`
+- `bannon-verify-and-complete/lanes/moves-m3/work/build_verified.py` (11,305 B) → `docs/verify-program/lanes/moves-m3/work/build_verified.py`
+- `bannon-verify-and-complete/lanes/moves-m3/work/check_collisions.py` (5,069 B) → `docs/verify-program/lanes/moves-m3/work/check_collisions.py`
+- `bannon-verify-and-complete/lanes/moves-m3/work/collisions.json` (25,292 B) → `docs/verify-program/lanes/moves-m3/work/collisions.json`
+- `bannon-verify-and-complete/lanes/moves-m3/work/collisions/source_name_sets.json` (50,533 B) → `docs/verify-program/lanes/moves-m3/work/collisions/source_name_sets.json`
+- `bannon-verify-and-complete/lanes/moves-m3/work/g2_failures.json` (14,892 B) → `docs/verify-program/lanes/moves-m3/work/g2_failures.json`
+- `bannon-verify-and-complete/lanes/moves-m3/work/g2_validation.json` (21,426 B) → `docs/verify-program/lanes/moves-m3/work/g2_validation.json`
+- `bannon-verify-and-complete/lanes/moves-m3/work/game_data.py` (15,439 B) → `docs/verify-program/lanes/moves-m3/work/game_data.py`
+- `bannon-verify-and-complete/lanes/moves-m3/work/gh.py` (1,216 B) → `docs/verify-program/lanes/moves-m3/work/gh.py`
+- `bannon-verify-and-complete/lanes/moves-m3/work/hidden25.json` (5,952 B) → `docs/verify-program/lanes/moves-m3/work/hidden25.json`
+- `bannon-verify-and-complete/lanes/moves-m3/work/mat-kings-move-database.json` (2,328,042 B) → `docs/verify-program/lanes/moves-m3/work/mat-kings-move-database.json`
+- `bannon-verify-and-complete/lanes/moves-m3/work/moves-enriched.json` (2,034,689 B) → `docs/verify-program/lanes/moves-m3/work/moves-enriched.json`
+- `bannon-verify-and-complete/lanes/moves-m3/work/moveset_schema_main.json` (148,261 B) → `docs/verify-program/lanes/moves-m3/work/moveset_schema_main.json`
+- `bannon-verify-and-complete/lanes/moves-m3/work/moveset_sources_web-upgrade.json` (467,221 B) → `docs/verify-program/lanes/moves-m3/work/moveset_sources_web-upgrade.json`
+- `bannon-verify-and-complete/lanes/moves-m3/work/nm_anim_manifest.json` (853,917 B) → `docs/verify-program/lanes/moves-m3/work/nm_anim_manifest.json`
+- `bannon-verify-and-complete/lanes/moves-m3/work/nm_moves.json` (388,832 B) → `docs/verify-program/lanes/moves-m3/work/nm_moves.json`
+- `bannon-verify-and-complete/lanes/moves-m3/work/pr.json` (159 B) → `docs/verify-program/lanes/moves-m3/work/pr.json`
+- `bannon-verify-and-complete/lanes/moves-m3/work/push_m3.py` (8,210 B) → `docs/verify-program/lanes/moves-m3/work/push_m3.py`
+- `bannon-verify-and-complete/lanes/moves-m3/work/universe_assignments.json` (1,911,687 B) → `docs/verify-program/lanes/moves-m3/work/universe_assignments.json`
+- `bannon-verify-and-complete/lanes/moves-m3/work/validate_g2.py` (3,679 B) → `docs/verify-program/lanes/moves-m3/work/validate_g2.py`
+- `bannon-verify-and-complete/lanes/moves-m3/work/verified_map.json` (34,547 B) → `docs/verify-program/lanes/moves-m3/work/verified_map.json`
+- `bannon-verify-and-complete/lanes/moves-m3/work/wrestler-id-table.json` (2,934 B) → `docs/verify-program/lanes/moves-m3/work/wrestler-id-table.json`
+- `bannon-verify-and-complete/lanes/moves-m3/work/wrestler-movesets-params.json` (181,599 B) → `docs/verify-program/lanes/moves-m3/work/wrestler-movesets-params.json`
+- `bannon-verify-and-complete/lanes/moves-m4/M4_WMXIX.md` (7,862 B) → `docs/verify-program/lanes/moves-m4/M4_WMXIX.md`
+- `bannon-verify-and-complete/lanes/moves-m5/M5_PHYSICS_TOP.md` (9,292 B) → `docs/verify-program/lanes/moves-m5/M5_PHYSICS_TOP.md`
+- `bannon-verify-and-complete/lanes/moves-m5/fetch.py` (2,497 B) → `docs/verify-program/lanes/moves-m5/fetch.py`
+- `bannon-verify-and-complete/lanes/moves-m5/msgs/c1-native.txt` (836 B) → `docs/verify-program/lanes/moves-m5/msgs/c1-native.txt`
+- `bannon-verify-and-complete/lanes/moves-m5/msgs/c2-ue.txt` (1,191 B) → `docs/verify-program/lanes/moves-m5/msgs/c2-ue.txt`
+- `bannon-verify-and-complete/lanes/moves-m5/msgs/c3-docs.txt` (488 B) → `docs/verify-program/lanes/moves-m5/msgs/c3-docs.txt`
+- `bannon-verify-and-complete/lanes/moves-m5/msgs/pr-body.md` (3,048 B) → `docs/verify-program/lanes/moves-m5/msgs/pr-body.md`
+- `bannon-verify-and-complete/lanes/moves-m5/verify_m5_structural.py` (15,375 B) → `docs/verify-program/lanes/moves-m5/verify_m5_structural.py`
+- `bannon-verify-and-complete/lanes/naming-n1/N1_MOVE_NAMES.md` (17,407 B) → `docs/verify-program/lanes/naming-n1/N1_MOVE_NAMES.md`
+- `bannon-verify-and-complete/lanes/naming-n1/data/vpw2-filelist.txt` (3,828 B) → `docs/verify-program/lanes/naming-n1/data/vpw2-filelist.txt`
+- `bannon-verify-and-complete/lanes/naming-n1/data/vpw2-lstree.txt` (9,287 B) → `docs/verify-program/lanes/naming-n1/data/vpw2-lstree.txt`
+- `bannon-verify-and-complete/lanes/naming-n1/dl_one.sh` (342 B) → `docs/verify-program/lanes/naming-n1/dl_one.sh`
+- `bannon-verify-and-complete/lanes/naming-n1/gh.sh` (286 B) → `docs/verify-program/lanes/naming-n1/gh.sh`
+- `bannon-verify-and-complete/lanes/naming-n1/msg-m1.txt` (961 B) → `docs/verify-program/lanes/naming-n1/msg-m1.txt`
+- `bannon-verify-and-complete/lanes/naming-n1/msg-m2.txt` (852 B) → `docs/verify-program/lanes/naming-n1/msg-m2.txt`
+- `bannon-verify-and-complete/lanes/naming-n1/n1_analyze.py` (6,690 B) → `docs/verify-program/lanes/naming-n1/n1_analyze.py`
+- `bannon-verify-and-complete/lanes/naming-n1/n1_apply.py` (6,655 B) → `docs/verify-program/lanes/naming-n1/n1_apply.py`
+- `bannon-verify-and-complete/lanes/naming-n1/n1_collisions.py` (6,430 B) → `docs/verify-program/lanes/naming-n1/n1_collisions.py`
+- `bannon-verify-and-complete/lanes/naming-n1/n1_commit.sh` (4,033 B) → `docs/verify-program/lanes/naming-n1/n1_commit.sh`
+- `bannon-verify-and-complete/lanes/naming-n1/n1_commit_api.py` (7,480 B) → `docs/verify-program/lanes/naming-n1/n1_commit_api.py`
+- `bannon-verify-and-complete/lanes/naming-n1/n1_index.py` (13,699 B) → `docs/verify-program/lanes/naming-n1/n1_index.py`
+- `bannon-verify-and-complete/lanes/naming-n1/n1_verify.py` (9,276 B) → `docs/verify-program/lanes/naming-n1/n1_verify.py`
+- `bannon-verify-and-complete/lanes/naming-n1/new-heads.json` (143 B) → `docs/verify-program/lanes/naming-n1/new-heads.json`
+- `bannon-verify-and-complete/lanes/naming-n1/verify_dt.json` (210,104 B) → `docs/verify-program/lanes/naming-n1/verify_dt.json`
+- `bannon-verify-and-complete/lanes/naming-n1/verify_index.json` (566,457 B) → `docs/verify-program/lanes/naming-n1/verify_index.json`
+- `bannon-verify-and-complete/lanes/naming-n1/verify_misawa.json` (140,027 B) → `docs/verify-program/lanes/naming-n1/verify_misawa.json`
+- `bannon-verify-and-complete/lanes/naming-n1/verify_registry.json` (7,903,602 B) → `docs/verify-program/lanes/naming-n1/verify_registry.json`
+- `bannon-verify-and-complete/lanes/physics-s5/S5_PHYSICS_WIREUP.md` (17,469 B) → `docs/verify-program/lanes/physics-s5/S5_PHYSICS_WIREUP.md`
+- `bannon-verify-and-complete/lanes/physics-s5/make_diagrams.py` (9,900 B) → `docs/verify-program/lanes/physics-s5/make_diagrams.py`
+- `bannon-verify-and-complete/lanes/physics-s5/make_svgs.py` (13,763 B) → `docs/verify-program/lanes/physics-s5/make_svgs.py`
+- `bannon-verify-and-complete/lanes/physics-s5/s5_open_pr.py` (7,227 B) → `docs/verify-program/lanes/physics-s5/s5_open_pr.py`
+- `bannon-verify-and-complete/lanes/physics-s5/s5_push_api.py` (14,420 B) → `docs/verify-program/lanes/physics-s5/s5_push_api.py`
+- `bannon-verify-and-complete/lanes/physics-s5/verify_s5_structural.py` (22,712 B) → `docs/verify-program/lanes/physics-s5/verify_s5_structural.py`
+- `bannon-verify-and-complete/lanes/roster-doc/ROSTER_DOC.md` (3,764 B) → `docs/verify-program/lanes/roster-doc/ROSTER_DOC.md`
+- `bannon-verify-and-complete/lanes/roster-doc/generate_roster_doc.py` (12,148 B) → `docs/verify-program/lanes/roster-doc/generate_roster_doc.py`
+- `bannon-verify-and-complete/lanes/side-by-side-viewer/SIDE_BY_SIDE_VIEWER.md` (29,906 B) → `docs/verify-program/lanes/side-by-side-viewer/SIDE_BY_SIDE_VIEWER.md`
+- `bannon-verify-and-complete/lanes/side-by-side-viewer/work/ban_fk.json` (16,763 B) → `docs/verify-program/lanes/side-by-side-viewer/work/ban_fk.json`
+- `bannon-verify-and-complete/lanes/side-by-side-viewer/work/index.template.html` (32,223 B) → `docs/verify-program/lanes/side-by-side-viewer/work/index.template.html`
+- `bannon-verify-and-complete/lanes/side-by-side-viewer/work/push_pr.py` (8,268 B) → `docs/verify-program/lanes/side-by-side-viewer/work/push_pr.py`
+- `bannon-verify-and-complete/lanes/side-by-side-viewer/work/shot_viewer.py` (2,813 B) → `docs/verify-program/lanes/side-by-side-viewer/work/shot_viewer.py`
+- `bannon-verify-and-complete/lanes/side-by-side-viewer/work/shots/chokeslam_50_34_cv2k.png` (46,368 B) → `docs/verify-program/lanes/side-by-side-viewer/work/shots/chokeslam_50_34_cv2k.png`
+- `bannon-verify-and-complete/lanes/side-by-side-viewer/work/shots/deadlift_german_50_34_cv2k.png` (42,470 B) → `docs/verify-program/lanes/side-by-side-viewer/work/shots/deadlift_german_50_34_cv2k.png`
+- `bannon-verify-and-complete/lanes/side-by-side-viewer/work/shots/gore_0_34.png` (347,321 B) → `docs/verify-program/lanes/side-by-side-viewer/work/shots/gore_0_34.png`
+- `bannon-verify-and-complete/lanes/side-by-side-viewer/work/shots/gore_0_34_cv2k.png` (47,658 B) → `docs/verify-program/lanes/side-by-side-viewer/work/shots/gore_0_34_cv2k.png`
+- `bannon-verify-and-complete/lanes/side-by-side-viewer/work/shots/gore_0_34_cvban.png` (44,557 B) → `docs/verify-program/lanes/side-by-side-viewer/work/shots/gore_0_34_cvban.png`
+- `bannon-verify-and-complete/lanes/side-by-side-viewer/work/shots/gore_100_34_cv2k.png` (48,348 B) → `docs/verify-program/lanes/side-by-side-viewer/work/shots/gore_100_34_cv2k.png`
+- `bannon-verify-and-complete/lanes/side-by-side-viewer/work/shots/gore_100_34_cvban.png` (47,244 B) → `docs/verify-program/lanes/side-by-side-viewer/work/shots/gore_100_34_cvban.png`
+- `bannon-verify-and-complete/lanes/side-by-side-viewer/work/shots/gore_12_34.png` (341,049 B) → `docs/verify-program/lanes/side-by-side-viewer/work/shots/gore_12_34.png`
+- `bannon-verify-and-complete/lanes/side-by-side-viewer/work/shots/gore_12_34_cv2k.png` (35,570 B) → `docs/verify-program/lanes/side-by-side-viewer/work/shots/gore_12_34_cv2k.png`
+- `bannon-verify-and-complete/lanes/side-by-side-viewer/work/shots/gore_12_34_cvban.png` (45,947 B) → `docs/verify-program/lanes/side-by-side-viewer/work/shots/gore_12_34_cvban.png`
+- `bannon-verify-and-complete/lanes/side-by-side-viewer/work/shots/gore_12_side_cv2k.png` (33,327 B) → `docs/verify-program/lanes/side-by-side-viewer/work/shots/gore_12_side_cv2k.png`
+- `bannon-verify-and-complete/lanes/side-by-side-viewer/work/shots/gore_12_side_cvban.png` (41,379 B) → `docs/verify-program/lanes/side-by-side-viewer/work/shots/gore_12_side_cvban.png`
+- `bannon-verify-and-complete/lanes/side-by-side-viewer/work/shots/gore_26_34.png` (336,976 B) → `docs/verify-program/lanes/side-by-side-viewer/work/shots/gore_26_34.png`
+- `bannon-verify-and-complete/lanes/side-by-side-viewer/work/shots/gore_26_34_cv2k.png` (37,687 B) → `docs/verify-program/lanes/side-by-side-viewer/work/shots/gore_26_34_cv2k.png`
+- `bannon-verify-and-complete/lanes/side-by-side-viewer/work/shots/gore_26_34_cvban.png` (45,840 B) → `docs/verify-program/lanes/side-by-side-viewer/work/shots/gore_26_34_cvban.png`
+- `bannon-verify-and-complete/lanes/side-by-side-viewer/work/shots/gore_26_front_cv2k.png` (31,246 B) → `docs/verify-program/lanes/side-by-side-viewer/work/shots/gore_26_front_cv2k.png`
+- `bannon-verify-and-complete/lanes/side-by-side-viewer/work/shots/gore_26_front_cvban.png` (35,536 B) → `docs/verify-program/lanes/side-by-side-viewer/work/shots/gore_26_front_cvban.png`
+- `bannon-verify-and-complete/lanes/side-by-side-viewer/work/shots/gore_50_34_cv2k.png` (46,341 B) → `docs/verify-program/lanes/side-by-side-viewer/work/shots/gore_50_34_cv2k.png`
+- `bannon-verify-and-complete/lanes/side-by-side-viewer/work/shots/gore_50_34_cvban.png` (45,160 B) → `docs/verify-program/lanes/side-by-side-viewer/work/shots/gore_50_34_cvban.png`
+- `bannon-verify-and-complete/lanes/side-by-side-viewer/work/shots/gore_contact_sheet.png` (409,039 B) → `docs/verify-program/lanes/side-by-side-viewer/work/shots/gore_contact_sheet.png`
+- `bannon-verify-and-complete/lanes/side-by-side-viewer/work/test_viewer.js` (3,319 B) → `docs/verify-program/lanes/side-by-side-viewer/work/test_viewer.js`
+- `bannon-verify-and-complete/lanes/side-by-side-viewer/work/wired_refs.json` (815 B) → `docs/verify-program/lanes/side-by-side-viewer/work/wired_refs.json`
+- `bannon-verify-and-complete/lanes/sourcing-2k25-2k26/SOURCING_2K25_2K26.md` (50,700 B) → `docs/verify-program/lanes/sourcing-2k25-2k26/SOURCING_2K25_2K26.md`
+- `bannon-verify-and-complete/lanes/sourcing-2k25-2k26/fg-02-diagnostics-2026-11-20.md` (13,800 B) → `docs/verify-program/lanes/sourcing-2k25-2k26/fg-02-diagnostics-2026-11-20.md`
+- `bannon-verify-and-complete/lanes/sourcing-2k25-2k26/lzprobe3.py` (6,882 B) → `docs/verify-program/lanes/sourcing-2k25-2k26/lzprobe3.py`
+- `bannon-verify-and-complete/lanes/steam-alt/STEAM_ALT_SOURCING.md` (18,462 B) → `docs/verify-program/lanes/steam-alt/STEAM_ALT_SOURCING.md`
+- `bannon-verify-and-complete/lanes/study-s1/S1_NECKBREAKER_UVPW_DEEP.md` (85,737 B) → `docs/verify-program/lanes/study-s1/S1_NECKBREAKER_UVPW_DEEP.md`
+- `bannon-verify-and-complete/lanes/study-s1/work/crit52_transcript.txt` (57,405 B) → `docs/verify-program/lanes/study-s1/work/crit52_transcript.txt`
+- `bannon-verify-and-complete/lanes/study-s1/work/dAWE04_interview.txt` (8,565 B) → `docs/verify-program/lanes/study-s1/work/dAWE04_interview.txt`
+- `bannon-verify-and-complete/lanes/study-s1/work/debug_dec_sheet.png` (839,781 B) → `docs/verify-program/lanes/study-s1/work/debug_dec_sheet.png`
+- `bannon-verify-and-complete/lanes/study-s1/work/screenshots/ss01.jpg` (352,213 B) → `docs/verify-program/lanes/study-s1/work/screenshots/ss01.jpg`
+- `bannon-verify-and-complete/lanes/study-s1/work/screenshots/ss02.jpg` (320,353 B) → `docs/verify-program/lanes/study-s1/work/screenshots/ss02.jpg`
+- `bannon-verify-and-complete/lanes/study-s1/work/screenshots/ss03.jpg` (440,936 B) → `docs/verify-program/lanes/study-s1/work/screenshots/ss03.jpg`
+- `bannon-verify-and-complete/lanes/study-s1/work/screenshots/ss04.jpg` (264,249 B) → `docs/verify-program/lanes/study-s1/work/screenshots/ss04.jpg`
+- `bannon-verify-and-complete/lanes/study-s1/work/screenshots/ss05.jpg` (302,990 B) → `docs/verify-program/lanes/study-s1/work/screenshots/ss05.jpg`
+- `bannon-verify-and-complete/lanes/study-s1/work/screenshots/ss06.jpg` (467,606 B) → `docs/verify-program/lanes/study-s1/work/screenshots/ss06.jpg`
+- `bannon-verify-and-complete/lanes/study-s1/work/screenshots/ss07.jpg` (259,013 B) → `docs/verify-program/lanes/study-s1/work/screenshots/ss07.jpg`
+- `bannon-verify-and-complete/lanes/study-s1/work/screenshots/ss08.jpg` (306,637 B) → `docs/verify-program/lanes/study-s1/work/screenshots/ss08.jpg`
+- `bannon-verify-and-complete/lanes/study-s1/work/screenshots/ss09.jpg` (186,434 B) → `docs/verify-program/lanes/study-s1/work/screenshots/ss09.jpg`
+- `bannon-verify-and-complete/lanes/study-s1/work/sheet_dec.png` (652,346 B) → `docs/verify-program/lanes/study-s1/work/sheet_dec.png`
+- `bannon-verify-and-complete/lanes/study-s1/work/sheet_screenshots.png` (2,381,362 B) → `docs/verify-program/lanes/study-s1/work/sheet_screenshots.png`
+- `bannon-verify-and-complete/lanes/study-s1/work/sheet_spike.png` (1,760,262 B) → `docs/verify-program/lanes/study-s1/work/sheet_spike.png`
+- `bannon-verify-and-complete/lanes/study-s1/work/sheet_tr1.png` (1,618,063 B) → `docs/verify-program/lanes/study-s1/work/sheet_tr1.png`
+- `bannon-verify-and-complete/lanes/study-s1/work/sheet_tr2.png` (2,003,936 B) → `docs/verify-program/lanes/study-s1/work/sheet_tr2.png`
+- `bannon-verify-and-complete/lanes/study-s1/work/sheet_tr3.png` (1,701,519 B) → `docs/verify-program/lanes/study-s1/work/sheet_tr3.png`
+- `bannon-verify-and-complete/lanes/study-s1/work/steam_page.html` (97,849 B) → `docs/verify-program/lanes/study-s1/work/steam_page.html`
+- `bannon-verify-and-complete/lanes/study-s1/work/stevemasson_site.html` (87,050 B) → `docs/verify-program/lanes/study-s1/work/stevemasson_site.html`
+- `bannon-verify-and-complete/lanes/study-s1/work/transcribe_crit52.py` (1,774 B) → `docs/verify-program/lanes/study-s1/work/transcribe_crit52.py`
+- `bannon-verify-and-complete/lanes/study-s2/S2_CASUAL_PRO_WRESTLING.md` (68,319 B) → `docs/verify-program/lanes/study-s2/S2_CASUAL_PRO_WRESTLING.md`
+- `bannon-verify-and-complete/lanes/study-s3/S3_HUMAN_FALL_FLAT.md` (64,644 B) → `docs/verify-program/lanes/study-s3/S3_HUMAN_FALL_FLAT.md`
+- `bannon-verify-and-complete/lanes/study-s4/S4_GANG_BEASTS.md` (54,042 B) → `docs/verify-program/lanes/study-s4/S4_GANG_BEASTS.md`
+- `bannon-verify-and-complete/lanes/study-s4/evidence/beasts_dump.txt` (43,541 B) → `docs/verify-program/lanes/study-s4/evidence/beasts_dump.txt`
+- `bannon-verify-and-complete/lanes/study-s4/evidence/disasm_out.txt` (42,431 B) → `docs/verify-program/lanes/study-s4/evidence/disasm_out.txt`
+- `bannon-verify-and-complete/lanes/study-s4/evidence/drives_dump.txt` (19,225 B) → `docs/verify-program/lanes/study-s4/evidence/drives_dump.txt`
+- `bannon-verify-and-complete/lanes/study-s4/evidence/joints_dump.txt` (18,818 B) → `docs/verify-program/lanes/study-s4/evidence/joints_dump.txt`
+- `bannon-verify-and-complete/lanes/study-s4/evidence/probe7_out.txt` (4,343 B) → `docs/verify-program/lanes/study-s4/evidence/probe7_out.txt`
+- `bannon-verify-and-complete/lanes/study-s4/evidence/probe8_out.txt` (53,971 B) → `docs/verify-program/lanes/study-s4/evidence/probe8_out.txt`
+- `bannon-verify-and-complete/lanes/study-s4/evidence/rva_map.txt` (930,032 B) → `docs/verify-program/lanes/study-s4/evidence/rva_map.txt`
+- `bannon-verify-and-complete/lanes/w1-fixes/W1_FIXES.md` (17,883 B) → `docs/verify-program/lanes/w1-fixes/W1_FIXES.md`
+- `bannon-verify-and-complete/lanes/w1-fixes/evidence/handoff-0df8e2b5.md` (4,927 B) → `docs/verify-program/lanes/w1-fixes/evidence/handoff-0df8e2b5.md`
+- `bannon-verify-and-complete/lanes/w1-fixes/evidence/handoff-55758c12.md` (2,602 B) → `docs/verify-program/lanes/w1-fixes/evidence/handoff-55758c12.md`
+- `bannon-verify-and-complete/lanes/w1-fixes/evidence/handoff-e3f2d4b0.md` (2,927 B) → `docs/verify-program/lanes/w1-fixes/evidence/handoff-e3f2d4b0.md`
+- `bannon-verify-and-complete/lanes/w1-fixes/evidence/handoff-resolved.md` (5,252 B) → `docs/verify-program/lanes/w1-fixes/evidence/handoff-resolved.md`
+- `bannon-verify-and-complete/lanes/w1-fixes/evidence/wh/FILE-TABLE-CATALOGUE.md` (12,658 B) → `docs/verify-program/lanes/w1-fixes/evidence/wh/FILE-TABLE-CATALOGUE.md`
+- `bannon-verify-and-complete/lanes/w1-fixes/evidence/wireup/2k19-PULL.md` (1,004 B) → `docs/verify-program/lanes/w1-fixes/evidence/wireup/2k19-PULL.md`
+- `bannon-verify-and-complete/lanes/w1-fixes/evidence/wireup/2k19-WWE2K19-BLOCKED.md` (2,317 B) → `docs/verify-program/lanes/w1-fixes/evidence/wireup/2k19-WWE2K19-BLOCKED.md`
+- `bannon-verify-and-complete/lanes/w1-fixes/evidence/wireup/2k19-batch1.txt` (1,672 B) → `docs/verify-program/lanes/w1-fixes/evidence/wireup/2k19-batch1.txt`
+- `bannon-verify-and-complete/lanes/w1-fixes/evidence/wireup/README-2K19.md` (881 B) → `docs/verify-program/lanes/w1-fixes/evidence/wireup/README-2K19.md`
+- `bannon-verify-and-complete/lanes/w1-fixes/gen_vpw2_manifest.py` (3,474 B) → `docs/verify-program/lanes/w1-fixes/gen_vpw2_manifest.py`
+- `bannon-verify-and-complete/lanes/w1-fixes/mktree_replace.py` (2,965 B) → `docs/verify-program/lanes/w1-fixes/mktree_replace.py`
+- `bannon-verify-and-complete/lanes/w1-fixes/rebase_koc2.py` (2,940 B) → `docs/verify-program/lanes/w1-fixes/rebase_koc2.py`
+- `bannon-verify-and-complete/lanes/w1-fixes/validate_moveset.py` (3,752 B) → `docs/verify-program/lanes/w1-fixes/validate_moveset.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/W2_RE.md` (13,655 B) → `docs/verify-program/lanes/w2-jp-re/W2_RE.md`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/BODY-PARTS-FORMAT.md` (4,605 B) → `docs/verify-program/lanes/w2-jp-re/work/BODY-PARTS-FORMAT.md`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/FILE-02010-FORMAT.md` (8,513 B) → `docs/verify-program/lanes/w2-jp-re/work/FILE-02010-FORMAT.md`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/MOVE-ANIM-LABELS.md` (6,466 B) → `docs/verify-program/lanes/w2-jp-re/work/MOVE-ANIM-LABELS.md`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/MOVESET-FORMAT.md` (8,225 B) → `docs/verify-program/lanes/w2-jp-re/work/MOVESET-FORMAT.md`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/MVS-FORMAT.md` (3,017 B) → `docs/verify-program/lanes/w2-jp-re/work/MVS-FORMAT.md`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/SNG-MIDI.md` (2,697 B) → `docs/verify-program/lanes/w2-jp-re/work/SNG-MIDI.md`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/TEARDOWN-koc2-new.md` (21,098 B) → `docs/verify-program/lanes/w2-jp-re/work/TEARDOWN-koc2-new.md`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/analyze_models.py` (1,334 B) → `docs/verify-program/lanes/w2-jp-re/work/analyze_models.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/bitrw.txt` (11,430 B) → `docs/verify-program/lanes/w2-jp-re/work/bitrw.txt`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/corr_params.py` (2,017 B) → `docs/verify-program/lanes/w2-jp-re/work/corr_params.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/corr_params2.py` (1,802 B) → `docs/verify-program/lanes/w2-jp-re/work/corr_params2.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decode_all_bodies.py` (2,283 B) → `docs/verify-program/lanes/w2-jp-re/work/decode_all_bodies.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decode_all_movesets.py` (5,283 B) → `docs/verify-program/lanes/w2-jp-re/work/decode_all_movesets.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decode_all_params.py` (1,652 B) → `docs/verify-program/lanes/w2-jp-re/work/decode_all_params.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_bodies.json` (103,459 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_bodies.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets.json` (7,830,784 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0001.json` (77,595 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0001.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0002.json` (78,470 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0002.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0003.json` (78,152 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0003.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0004.json` (76,282 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0004.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0005.json` (79,555 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0005.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0006.json` (79,564 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0006.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0007.json` (79,569 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0007.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0008.json` (79,776 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0008.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0009.json` (77,068 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0009.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/000A.json` (78,699 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/000A.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/000B.json` (72,165 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/000B.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/000C.json` (75,266 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/000C.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/000D.json` (74,216 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/000D.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0101.json` (73,106 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0101.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0102.json` (78,149 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0102.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0103.json` (79,060 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0103.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0104.json` (79,177 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0104.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0105.json` (73,583 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0105.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0106.json` (76,821 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0106.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0107.json` (74,238 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0107.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0108.json` (79,017 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0108.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0109.json` (77,393 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0109.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/010A.json` (77,327 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/010A.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/010B.json` (77,410 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/010B.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/010C.json` (77,400 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/010C.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/010D.json` (79,632 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/010D.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0201.json` (79,724 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0201.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0202.json` (77,964 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0202.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0203.json` (76,847 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0203.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0204.json` (78,049 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0204.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0205.json` (77,932 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0205.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0206.json` (79,092 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0206.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0207.json` (77,395 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0207.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0208.json` (75,239 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0208.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0209.json` (72,078 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0209.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/020A.json` (47,787 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/020A.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/020B.json` (76,925 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/020B.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/020C.json` (75,172 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/020C.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/020D.json` (48,276 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/020D.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0301.json` (77,898 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0301.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0302.json` (78,525 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0302.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0303.json` (79,647 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0303.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0304.json` (77,953 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0304.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0305.json` (78,991 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0305.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0306.json` (77,377 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0306.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0307.json` (80,749 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0307.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0401.json` (82,282 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0401.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0402.json` (80,671 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0402.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0403.json` (78,509 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0403.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0404.json` (81,323 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0404.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0405.json` (76,906 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0405.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0406.json` (84,702 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0406.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0407.json` (78,500 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0407.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0408.json` (85,872 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0408.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0409.json` (82,894 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0409.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/040A.json` (85,589 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/040A.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0501.json` (82,969 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0501.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0502.json` (76,260 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0502.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0503.json` (77,858 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0503.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0504.json` (81,126 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0504.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0505.json` (78,987 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0505.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0506.json` (77,869 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0506.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0507.json` (82,252 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0507.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0508.json` (85,107 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0508.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0509.json` (78,444 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0509.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/050A.json` (75,852 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/050A.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0601.json` (84,023 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0601.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0602.json` (82,300 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0602.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0603.json` (79,572 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0603.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0604.json` (82,796 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0604.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0605.json` (86,689 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0605.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0606.json` (77,985 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0606.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0607.json` (47,882 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0607.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0701.json` (48,317 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0701.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0702.json` (48,310 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0702.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0703.json` (47,852 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0703.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0704.json` (48,821 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0704.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0705.json` (72,583 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0705.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0706.json` (70,401 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0706.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0801.json` (74,175 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0801.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0802.json` (76,386 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0802.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0803.json` (78,130 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0803.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0804.json` (81,394 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0804.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0805.json` (70,342 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0805.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0806.json` (48,378 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0806.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0901.json` (48,304 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0901.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0902.json` (47,740 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0902.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0903.json` (47,797 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0903.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0904.json` (48,336 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0904.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0905.json` (47,786 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0905.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0906.json` (47,775 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0906.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0A01.json` (48,910 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0A01.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0A02.json` (48,337 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0A02.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0A03.json` (47,847 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0A03.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0A04.json` (48,388 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0A04.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0B01.json` (71,968 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0B01.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0B02.json` (86,187 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0B02.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_movesets/0B03.json` (73,051 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_movesets/0B03.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/decoded_params.json` (98,276 B) → `docs/verify-program/lanes/w2-jp-re/work/decoded_params.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/disasm.py` (601 B) → `docs/verify-program/lanes/w2-jp-re/work/disasm.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/disasm10.py` (346 B) → `docs/verify-program/lanes/w2-jp-re/work/disasm10.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/disasm11.py` (602 B) → `docs/verify-program/lanes/w2-jp-re/work/disasm11.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/disasm12.py` (1,472 B) → `docs/verify-program/lanes/w2-jp-re/work/disasm12.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/disasm13.py` (404 B) → `docs/verify-program/lanes/w2-jp-re/work/disasm13.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/disasm14.py` (390 B) → `docs/verify-program/lanes/w2-jp-re/work/disasm14.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/disasm15.py` (1,452 B) → `docs/verify-program/lanes/w2-jp-re/work/disasm15.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/disasm16.py` (761 B) → `docs/verify-program/lanes/w2-jp-re/work/disasm16.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/disasm17.py` (341 B) → `docs/verify-program/lanes/w2-jp-re/work/disasm17.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/disasm18.py` (694 B) → `docs/verify-program/lanes/w2-jp-re/work/disasm18.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/disasm2.py` (664 B) → `docs/verify-program/lanes/w2-jp-re/work/disasm2.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/disasm3.py` (672 B) → `docs/verify-program/lanes/w2-jp-re/work/disasm3.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/disasm4.py` (508 B) → `docs/verify-program/lanes/w2-jp-re/work/disasm4.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/disasm5.py` (648 B) → `docs/verify-program/lanes/w2-jp-re/work/disasm5.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/disasm6.py` (709 B) → `docs/verify-program/lanes/w2-jp-re/work/disasm6.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/disasm7.py` (633 B) → `docs/verify-program/lanes/w2-jp-re/work/disasm7.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/disasm8.py` (776 B) → `docs/verify-program/lanes/w2-jp-re/work/disasm8.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/disasm9.py` (1,528 B) → `docs/verify-program/lanes/w2-jp-re/work/disasm9.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/disasm9b.py` (1,350 B) → `docs/verify-program/lanes/w2-jp-re/work/disasm9b.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/dump_modeltables.py` (529 B) → `docs/verify-program/lanes/w2-jp-re/work/dump_modeltables.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/dump_modeltables2.py` (533 B) → `docs/verify-program/lanes/w2-jp-re/work/dump_modeltables2.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/dump_modeltables3.py` (1,316 B) → `docs/verify-program/lanes/w2-jp-re/work/dump_modeltables3.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/dump_modeltables4.py` (485 B) → `docs/verify-program/lanes/w2-jp-re/work/dump_modeltables4.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/dump_ptrtable.py` (487 B) → `docs/verify-program/lanes/w2-jp-re/work/dump_ptrtable.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/find_jt.py` (846 B) → `docs/verify-program/lanes/w2-jp-re/work/find_jt.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/koc2-file01999-survey.json` (133,127 B) → `docs/verify-program/lanes/w2-jp-re/work/koc2-file01999-survey.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/koc2-file02010-records.json` (2,194,342 B) → `docs/verify-program/lanes/w2-jp-re/work/koc2-file02010-records.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/koc2-roster-fixed.json` (22,587 B) → `docs/verify-program/lanes/w2-jp-re/work/koc2-roster-fixed.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/koc2-roster-romanized.json` (65,757 B) → `docs/verify-program/lanes/w2-jp-re/work/koc2-roster-romanized.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/koc2_file01999.py` (4,089 B) → `docs/verify-program/lanes/w2-jp-re/work/koc2_file01999.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/koc2_file02010.py` (6,089 B) → `docs/verify-program/lanes/w2-jp-re/work/koc2_file02010.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/koc2_mdl_sections.py` (1,986 B) → `docs/verify-program/lanes/w2-jp-re/work/koc2_mdl_sections.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/koc2_mvs_survey.py` (2,460 B) → `docs/verify-program/lanes/w2-jp-re/work/koc2_mvs_survey.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/label_move_anims.py` (19,204 B) → `docs/verify-program/lanes/w2-jp-re/work/label_move_anims.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/main2.txt` (56,712 B) → `docs/verify-program/lanes/w2-jp-re/work/main2.txt`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/main_disasm.txt` (50,750 B) → `docs/verify-program/lanes/w2-jp-re/work/main_disasm.txt`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/model_bboxes.json` (70,128 B) → `docs/verify-program/lanes/w2-jp-re/work/model_bboxes.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/move_anim_labels.json` (223,538 B) → `docs/verify-program/lanes/w2-jp-re/work/move_anim_labels.json`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/params_disasm.txt` (22,644 B) → `docs/verify-program/lanes/w2-jp-re/work/params_disasm.txt`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/params_jt.txt` (5,313 B) → `docs/verify-program/lanes/w2-jp-re/work/params_jt.txt`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/push_wh.py` (4,921 B) → `docs/verify-program/lanes/w2-jp-re/work/push_wh.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/romanize_koc2.py` (27,844 B) → `docs/verify-program/lanes/w2-jp-re/work/romanize_koc2.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/romanize_report.txt` (10,379 B) → `docs/verify-program/lanes/w2-jp-re/work/romanize_report.txt`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/scan_modelcode.py` (802 B) → `docs/verify-program/lanes/w2-jp-re/work/scan_modelcode.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/scan_modelcode2.py` (961 B) → `docs/verify-program/lanes/w2-jp-re/work/scan_modelcode2.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/scan_ptrrefs.py` (1,400 B) → `docs/verify-program/lanes/w2-jp-re/work/scan_ptrrefs.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/scan_ptrrefs2.py` (1,268 B) → `docs/verify-program/lanes/w2-jp-re/work/scan_ptrrefs2.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/scan_refs.py` (2,542 B) → `docs/verify-program/lanes/w2-jp-re/work/scan_refs.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/scan_tables.py` (802 B) → `docs/verify-program/lanes/w2-jp-re/work/scan_tables.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/scan_tables2.py` (1,044 B) → `docs/verify-program/lanes/w2-jp-re/work/scan_tables2.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/seg3_disasm.txt` (34,302 B) → `docs/verify-program/lanes/w2-jp-re/work/seg3_disasm.txt`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/seg3b.txt` (56,293 B) → `docs/verify-program/lanes/w2-jp-re/work/seg3b.txt`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/test_unswizzle.py` (3,209 B) → `docs/verify-program/lanes/w2-jp-re/work/test_unswizzle.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/tim2-05160-identity.png` (54,917 B) → `docs/verify-program/lanes/w2-jp-re/work/tim2-05160-identity.png`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/tim2-05160-quadrant.png` (48,643 B) → `docs/verify-program/lanes/w2-jp-re/work/tim2-05160-quadrant.png`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/tim2-10853-identity.png` (14,749 B) → `docs/verify-program/lanes/w2-jp-re/work/tim2-10853-identity.png`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/tim2-10853-quadrant.png` (12,932 B) → `docs/verify-program/lanes/w2-jp-re/work/tim2-10853-quadrant.png`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/tim2-11898-identity.png` (19,811 B) → `docs/verify-program/lanes/w2-jp-re/work/tim2-11898-identity.png`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/tim2-11898-quadrant.png` (15,829 B) → `docs/verify-program/lanes/w2-jp-re/work/tim2-11898-quadrant.png`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/tim2-file06612-id.png` (854 B) → `docs/verify-program/lanes/w2-jp-re/work/tim2-file06612-id.png`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/tim2-file06677-id.png` (854 B) → `docs/verify-program/lanes/w2-jp-re/work/tim2-file06677-id.png`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/tim2-file06693-id.png` (854 B) → `docs/verify-program/lanes/w2-jp-re/work/tim2-file06693-id.png`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/tim2-file06845-id.png` (854 B) → `docs/verify-program/lanes/w2-jp-re/work/tim2-file06845-id.png`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/tim2-file07497-id.png` (854 B) → `docs/verify-program/lanes/w2-jp-re/work/tim2-file07497-id.png`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/tim2-file10047-id.png` (31,639 B) → `docs/verify-program/lanes/w2-jp-re/work/tim2-file10047-id.png`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/tim2_decode.py` (9,018 B) → `docs/verify-program/lanes/w2-jp-re/work/tim2_decode.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/vpw2_bodyparts.py` (5,434 B) → `docs/verify-program/lanes/w2-jp-re/work/vpw2_bodyparts.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/vpw2_moveset.py` (6,719 B) → `docs/verify-program/lanes/w2-jp-re/work/vpw2_moveset.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/vpw2_params.py` (4,515 B) → `docs/verify-program/lanes/w2-jp-re/work/vpw2_params.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/vpw2_params_decode.py` (3,152 B) → `docs/verify-program/lanes/w2-jp-re/work/vpw2_params_decode.py`
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/vpw2_sng2midi.py` (28,023 B) → `docs/verify-program/lanes/w2-jp-re/work/vpw2_sng2midi.py`
+- `bannon-verify-and-complete/lanes/w3-mdickie/W3_MDICKIE.md` (11,557 B) → `docs/verify-program/lanes/w3-mdickie/W3_MDICKIE.md`
+- `bannon-verify-and-complete/lanes/w3-mdickie/WORKLOG.md` (5,604 B) → `docs/verify-program/lanes/w3-mdickie/WORKLOG.md`
+- `bannon-verify-and-complete/lanes/w3-mdickie/atlas_adj.json` (2,151 B) → `docs/verify-program/lanes/w3-mdickie/atlas_adj.json`
+- `bannon-verify-and-complete/lanes/w3-mdickie/w3_push_api.py` (13,825 B) → `docs/verify-program/lanes/w3-mdickie/w3_push_api.py`
+- `bannon-verify-and-complete/lanes/w3b-we-engine/W3B_WE_ENGINE.md` (9,022 B) → `docs/verify-program/lanes/w3b-we-engine/W3B_WE_ENGINE.md`
+- `bannon-verify-and-complete/lanes/w3b-we-engine/WORKLOG.md` (4,813 B) → `docs/verify-program/lanes/w3b-we-engine/WORKLOG.md`
+- `bannon-verify-and-complete/lanes/w3b-we-engine/decompile/dfogo_logs.txt` (27,697 B) → `docs/verify-program/lanes/w3b-we-engine/decompile/dfogo_logs.txt`
+- `bannon-verify-and-complete/lanes/w3b-we-engine/decompile/dfogo_methods.txt` (20,396 B) → `docs/verify-program/lanes/w3b-we-engine/decompile/dfogo_methods.txt`
+- `bannon-verify-and-complete/lanes/w3b-we-engine/decompile/neg_logs.txt` (2,921 B) → `docs/verify-program/lanes/w3b-we-engine/decompile/neg_logs.txt`
+- `bannon-verify-and-complete/lanes/w3b-we-engine/decompile/neg_methods.txt` (3,167 B) → `docs/verify-program/lanes/w3b-we-engine/decompile/neg_methods.txt`
+- `bannon-verify-and-complete/lanes/w3b-we-engine/decompile/we_move_names.json` (9,426 B) → `docs/verify-program/lanes/w3b-we-engine/decompile/we_move_names.json`
+- `bannon-verify-and-complete/lanes/w3b-we-engine/decompile/we_move_ranges.json` (553 B) → `docs/verify-program/lanes/w3b-we-engine/decompile/we_move_ranges.json`
+- `bannon-verify-and-complete/lanes/w3b-we-engine/w3b_push_api.py` (10,256 B) → `docs/verify-program/lanes/w3b-we-engine/w3b_push_api.py`
+- `bannon-verify-and-complete/lanes/w4-2k19/W4_2K19.md` (17,053 B) → `docs/verify-program/lanes/w4-2k19/W4_2K19.md`
+- `bannon-verify-and-complete/lanes/w4-2k19/api_push.py` (4,454 B) → `docs/verify-program/lanes/w4-2k19/api_push.py`
+- `bannon-verify-and-complete/lanes/w4-2k19/bannon-blocked-updated.md` (4,076 B) → `docs/verify-program/lanes/w4-2k19/bannon-blocked-updated.md`
+- `bannon-verify-and-complete/lanes/w4-2k19/bannon-glb-readme.md` (3,646 B) → `docs/verify-program/lanes/w4-2k19/bannon-glb-readme.md`
+- `bannon-verify-and-complete/lanes/w4-2k19/validation/ch10002-v2-lit.png` (252,415 B) → `docs/verify-program/lanes/w4-2k19/validation/ch10002-v2-lit.png`
+- `bannon-verify-and-complete/lanes/w4-2k19/validation/ch10002-v2.glb` (2,136,648 B) → `docs/verify-program/lanes/w4-2k19/validation/ch10002-v2.glb`
+- `bannon-verify-and-complete/lanes/w4-2k19/validation/ch10002-v2.png` (275,110 B) → `docs/verify-program/lanes/w4-2k19/validation/ch10002-v2.png`
+- `bannon-verify-and-complete/lanes/w4-2k19/validation/ch10102-front.png` (0 B) → `docs/verify-program/lanes/w4-2k19/validation/ch10102-front.png`
+- `bannon-verify-and-complete/lanes/w4-2k19/validation/ch10102-v1-check.png` (277,817 B) → `docs/verify-program/lanes/w4-2k19/validation/ch10102-v1-check.png`
+- `bannon-verify-and-complete/lanes/w4-2k19/validation/f0000.png` (313,536 B) → `docs/verify-program/lanes/w4-2k19/validation/f0000.png`
+- `bannon-verify-and-complete/lanes/w4-2k19/validation/f0029.png` (314,503 B) → `docs/verify-program/lanes/w4-2k19/validation/f0029.png`
+- `bannon-verify-and-complete/lanes/w4-2k19/validation/f0058.png` (315,440 B) → `docs/verify-program/lanes/w4-2k19/validation/f0058.png`
+- `bannon-verify-and-complete/lanes/w4-2k19/validation/f0087.png` (314,083 B) → `docs/verify-program/lanes/w4-2k19/validation/f0087.png`
+- `bannon-verify-and-complete/lanes/w4-2k19/validation/f0116.png` (314,427 B) → `docs/verify-program/lanes/w4-2k19/validation/f0116.png`
+- `bannon-verify-and-complete/lanes/w4-2k19/validation/kick-0000.png` (273,418 B) → `docs/verify-program/lanes/w4-2k19/validation/kick-0000.png`
+- `bannon-verify-and-complete/lanes/w4-2k19/validation/kick-0055.png` (275,101 B) → `docs/verify-program/lanes/w4-2k19/validation/kick-0055.png`
+- `bannon-verify-and-complete/lanes/w4-2k19/validation/kick-0109.png` (275,101 B) → `docs/verify-program/lanes/w4-2k19/validation/kick-0109.png`
+- `bannon-verify-and-complete/lanes/w4-2k19/validation/kick2-0000.png` (270,567 B) → `docs/verify-program/lanes/w4-2k19/validation/kick2-0000.png`
+- `bannon-verify-and-complete/lanes/w4-2k19/validation/kick2-0055.png` (272,460 B) → `docs/verify-program/lanes/w4-2k19/validation/kick2-0055.png`
+- `bannon-verify-and-complete/lanes/w4-2k19/validation/kick2-0109.png` (267,028 B) → `docs/verify-program/lanes/w4-2k19/validation/kick2-0109.png`
+- `bannon-verify-and-complete/lanes/w4-2k19/validation/kick3-0000.png` (268,869 B) → `docs/verify-program/lanes/w4-2k19/validation/kick3-0000.png`
+- `bannon-verify-and-complete/lanes/w4-2k19/validation/kick3-0055.png` (270,582 B) → `docs/verify-program/lanes/w4-2k19/validation/kick3-0055.png`
+- `bannon-verify-and-complete/lanes/w4-2k19/validation/kick3-0109.png` (267,507 B) → `docs/verify-program/lanes/w4-2k19/validation/kick3-0109.png`
+- `bannon-verify-and-complete/lanes/w4-2k19/validation/stick-c1-f0.png` (51,070 B) → `docs/verify-program/lanes/w4-2k19/validation/stick-c1-f0.png`
+- `bannon-verify-and-complete/lanes/w4-2k19/validation/stick-c1-f55-orders.png` (72,459 B) → `docs/verify-program/lanes/w4-2k19/validation/stick-c1-f55-orders.png`
+- `bannon-verify-and-complete/lanes/w4-2k19/validation/stick-c1-f55.png` (53,288 B) → `docs/verify-program/lanes/w4-2k19/validation/stick-c1-f55.png`
+- `bannon-verify-and-complete/lanes/w4-2k19/validation/stick-clean-restanim.png` (92,252 B) → `docs/verify-program/lanes/w4-2k19/validation/stick-clean-restanim.png`
+- `bannon-verify-and-complete/lanes/w4-2k19/validation/stick-variants-f0.png` (76,135 B) → `docs/verify-program/lanes/w4-2k19/validation/stick-variants-f0.png`
+- `bannon-verify-and-complete/lanes/w4-2k19/yanm.py` (6,847 B) → `docs/verify-program/lanes/w4-2k19/yanm.py`
+- `bannon-verify-and-complete/lanes/w4-2k19/yanm_blender_check.py` (4,344 B) → `docs/verify-program/lanes/w4-2k19/yanm_blender_check.py`
+- `bannon-verify-and-complete/lanes/w4-2k19/yanm_decode.py` (9,467 B) → `docs/verify-program/lanes/w4-2k19/yanm_decode.py`
+- `bannon-verify-and-complete/lanes/w4-2k19/yanm_fk_test.py` (5,429 B) → `docs/verify-program/lanes/w4-2k19/yanm_fk_test.py`
+- `bannon-verify-and-complete/lanes/w4-2k19/yanm_stick.py` (2,499 B) → `docs/verify-program/lanes/w4-2k19/yanm_stick.py`
+- `bannon-verify-and-complete/lanes/w4-2k19/yanm_stick2.py` (2,549 B) → `docs/verify-program/lanes/w4-2k19/yanm_stick2.py`
+- `bannon-verify-and-complete/lanes/w5-northstars/W5_NORTHSTARS.md` (11,138 B) → `docs/verify-program/lanes/w5-northstars/W5_NORTHSTARS.md`
+- `bannon-verify-and-complete/lanes/w5-northstars/W5_PLAN.md` (3,388 B) → `docs/verify-program/lanes/w5-northstars/W5_PLAN.md`
+- `bannon-verify-and-complete/lanes/w5-northstars/git-credential-helper.sh` (406 B) → `docs/verify-program/lanes/w5-northstars/git-credential-helper.sh`
+- `bannon-verify-and-complete/lanes/w5-northstars/mktree_w5.py` (6,266 B) → `docs/verify-program/lanes/w5-northstars/mktree_w5.py`
+- `bannon-verify-and-complete/lanes/w5-northstars/msgs/b1.txt` (1,475 B) → `docs/verify-program/lanes/w5-northstars/msgs/b1.txt`
+- `bannon-verify-and-complete/lanes/w5-northstars/msgs/b2.txt` (1,215 B) → `docs/verify-program/lanes/w5-northstars/msgs/b2.txt`
+- `bannon-verify-and-complete/lanes/w5-northstars/msgs/b3.txt` (1,648 B) → `docs/verify-program/lanes/w5-northstars/msgs/b3.txt`
+- `bannon-verify-and-complete/lanes/w5-northstars/msgs/b4.txt` (1,108 B) → `docs/verify-program/lanes/w5-northstars/msgs/b4.txt`
+- `bannon-verify-and-complete/lanes/w5-northstars/msgs/b5.txt` (624 B) → `docs/verify-program/lanes/w5-northstars/msgs/b5.txt`
+- `bannon-verify-and-complete/lanes/w5-northstars/msgs/c1.txt` (592 B) → `docs/verify-program/lanes/w5-northstars/msgs/c1.txt`
+- `bannon-verify-and-complete/lanes/w5-northstars/msgs/c2.txt` (2,395 B) → `docs/verify-program/lanes/w5-northstars/msgs/c2.txt`
+- `bannon-verify-and-complete/lanes/w5-northstars/msgs/c3.txt` (497 B) → `docs/verify-program/lanes/w5-northstars/msgs/c3.txt`
+- `bannon-verify-and-complete/lanes/w5-northstars/msgs/c4.txt` (989 B) → `docs/verify-program/lanes/w5-northstars/msgs/c4.txt`
+- `bannon-verify-and-complete/lanes/w5-northstars/pr-a-body.md` (5,379 B) → `docs/verify-program/lanes/w5-northstars/pr-a-body.md`
+- `bannon-verify-and-complete/lanes/w5-northstars/pr-b-body.md` (5,577 B) → `docs/verify-program/lanes/w5-northstars/pr-b-body.md`
+- `bannon-verify-and-complete/lanes/w5-northstars/verify_w5_p5p9.py` (15,876 B) → `docs/verify-program/lanes/w5-northstars/verify_w5_p5p9.py`
+- `bannon-verify-and-complete/lanes/w5-northstars/verify_w5_structural.py` (11,927 B) → `docs/verify-program/lanes/w5-northstars/verify_w5_structural.py`
+- `bannon-verify-and-complete/lanes/w6-wmxix/TRIPLE-H-RETRIANGULATION.md` (2,526 B) → `docs/verify-program/lanes/w6-wmxix/TRIPLE-H-RETRIANGULATION.md`
+- `bannon-verify-and-complete/lanes/w6-wmxix/W6-EXTRACTION-2026-11-19.md` (6,316 B) → `docs/verify-program/lanes/w6-wmxix/W6-EXTRACTION-2026-11-19.md`
+- `bannon-verify-and-complete/lanes/w6-wmxix/W6_WMXIX.md` (9,866 B) → `docs/verify-program/lanes/w6-wmxix/W6_WMXIX.md`
+- `bannon-verify-and-complete/lanes/w6-wmxix/w6_arena.py` (6,736 B) → `docs/verify-program/lanes/w6-wmxix/w6_arena.py`
+- `bannon-verify-and-complete/lanes/w6-wmxix/w6_contact.py` (6,673 B) → `docs/verify-program/lanes/w6-wmxix/w6_contact.py`
+- `bannon-verify-and-complete/lanes/w6-wmxix/w6_decode2.py` (8,994 B) → `docs/verify-program/lanes/w6-wmxix/w6_decode2.py`
+- `bannon-verify-and-complete/lanes/w6-wmxix/w6_dolphin_boot.sh` (861 B) → `docs/verify-program/lanes/w6-wmxix/w6_dolphin_boot.sh`
+- `bannon-verify-and-complete/lanes/w6-wmxix/w6_dolphin_debug.sh` (739 B) → `docs/verify-program/lanes/w6-wmxix/w6_dolphin_debug.sh`
+- `bannon-verify-and-complete/lanes/w6-wmxix/w6_extract.py` (15,615 B) → `docs/verify-program/lanes/w6-wmxix/w6_extract.py`
+- `bannon-verify-and-complete/lanes/w6-wmxix/w6_hhh.py` (10,116 B) → `docs/verify-program/lanes/w6-wmxix/w6_hhh.py`
+- `bannon-verify-and-complete/lanes/w6-wmxix/w6_probe.py` (2,611 B) → `docs/verify-program/lanes/w6-wmxix/w6_probe.py`
+- `bannon-verify-and-complete/lanes/w6-wmxix/w6_probe_arena.py` (2,848 B) → `docs/verify-program/lanes/w6-wmxix/w6_probe_arena.py`
+- `bannon-verify-and-complete/lanes/w6-wmxix/w6_probe_hhh_arm.py` (2,214 B) → `docs/verify-program/lanes/w6-wmxix/w6_probe_hhh_arm.py`
+- `bannon-verify-and-complete/lanes/w6-wmxix/w6_probe_hhh_err.py` (1,467 B) → `docs/verify-program/lanes/w6-wmxix/w6_probe_hhh_err.py`
+- `bannon-verify-and-complete/lanes/w6-wmxix/w6_probe_nogeom.py` (2,231 B) → `docs/verify-program/lanes/w6-wmxix/w6_probe_nogeom.py`
+- `bannon-verify-and-complete/lanes/w6-wmxix/w6_probe_profile.py` (1,874 B) → `docs/verify-program/lanes/w6-wmxix/w6_probe_profile.py`
+- `bannon-verify-and-complete/lanes/w6-wmxix/w6_probe_skel.py` (2,268 B) → `docs/verify-program/lanes/w6-wmxix/w6_probe_skel.py`
+- `bannon-verify-and-complete/lanes/w6-wmxix/w6_probe_strips.py` (3,024 B) → `docs/verify-program/lanes/w6-wmxix/w6_probe_strips.py`
+- `bannon-verify-and-complete/lanes/w6-wmxix/w6_probe_tiny.py` (1,874 B) → `docs/verify-program/lanes/w6-wmxix/w6_probe_tiny.py`
+- `bannon-verify-and-complete/lanes/w6-wmxix/w6_runfind.py` (2,510 B) → `docs/verify-program/lanes/w6-wmxix/w6_runfind.py`
+- `bannon-verify-and-complete/lanes/w6-wmxix/w6_runfind2.py` (3,375 B) → `docs/verify-program/lanes/w6-wmxix/w6_runfind2.py`
+- `bannon-verify-and-complete/lanes/w6-wmxix/w6_runfind3.py` (2,080 B) → `docs/verify-program/lanes/w6-wmxix/w6_runfind3.py`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/W7_WMXIX_FOLLOWUP.md` (16,214 B) → `docs/verify-program/lanes/w7-wmxix-followup/W7_WMXIX_FOLLOWUP.md`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/mpc-clips-manifest-calibrated.json` (420,325 B) → `docs/verify-program/lanes/w7-wmxix-followup/mpc-clips-manifest-calibrated.json`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/nav1_sheet.png` (1,873,220 B) → `docs/verify-program/lanes/w7-wmxix-followup/nav1_sheet.png`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/nav2_sheet.png` (1,421,884 B) → `docs/verify-program/lanes/w7-wmxix-followup/nav2_sheet.png`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/nav3_240.png` (345,983 B) → `docs/verify-program/lanes/w7-wmxix-followup/nav3_240.png`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/nav3_255.png` (401,470 B) → `docs/verify-program/lanes/w7-wmxix-followup/nav3_255.png`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/nav3_sheet.png` (2,275,675 B) → `docs/verify-program/lanes/w7-wmxix-followup/nav3_sheet.png`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/nav3b_sheet.png` (154,037 B) → `docs/verify-program/lanes/w7-wmxix-followup/nav3b_sheet.png`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/nav3c_sheet.png` (548,319 B) → `docs/verify-program/lanes/w7-wmxix-followup/nav3c_sheet.png`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/nav4_err_zoom.png` (112,174 B) → `docs/verify-program/lanes/w7-wmxix-followup/nav4_err_zoom.png`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/nav4_sheet.png` (779,646 B) → `docs/verify-program/lanes/w7-wmxix-followup/nav4_sheet.png`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/nav4b_sheet.png` (3,731,637 B) → `docs/verify-program/lanes/w7-wmxix-followup/nav4b_sheet.png`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/obs1_240.png` (341,861 B) → `docs/verify-program/lanes/w7-wmxix-followup/obs1_240.png`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/obs1_240_zoom.png` (991,211 B) → `docs/verify-program/lanes/w7-wmxix-followup/obs1_240_zoom.png`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/obs1p_sheet.png` (4,696,689 B) → `docs/verify-program/lanes/w7-wmxix-followup/obs1p_sheet.png`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/rules_zoom.png` (936,069 B) → `docs/verify-program/lanes/w7-wmxix-followup/rules_zoom.png`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/select_zoom.png` (1,183,150 B) → `docs/verify-program/lanes/w7-wmxix-followup/select_zoom.png`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/triple-h-texture-binding.json` (5,873 B) → `docs/verify-program/lanes/w7-wmxix-followup/triple-h-texture-binding.json`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/triple-h-uv-candidates.json` (112,762 B) → `docs/verify-program/lanes/w7-wmxix-followup/triple-h-uv-candidates.json`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/vm-data/hhh-manifest.json` (4,789 B) → `docs/verify-program/lanes/w7-wmxix-followup/vm-data/hhh-manifest.json`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/vm-data/mpc-clips-manifest.json` (321,577 B) → `docs/verify-program/lanes/w7-wmxix-followup/vm-data/mpc-clips-manifest.json`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/vm-data/wprm-motion-names-A.json` (25,510 B) → `docs/verify-program/lanes/w7-wmxix-followup/vm-data/wprm-motion-names-A.json`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/vm-data/wrestler-tex-manifest.json` (395,452 B) → `docs/verify-program/lanes/w7-wmxix-followup/vm-data/wrestler-tex-manifest.json`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/vm-data/yobj_decode.py` (10,182 B) → `docs/verify-program/lanes/w7-wmxix-followup/vm-data/yobj_decode.py`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/vm-data/yobj_strips.py` (5,728 B) → `docs/verify-program/lanes/w7-wmxix-followup/vm-data/yobj_strips.py`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/w6-docs/ARENA-FORMAT.md` (2,452 B) → `docs/verify-program/lanes/w7-wmxix-followup/w6-docs/ARENA-FORMAT.md`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/w6-docs/CAW-EDIT-DATA-WMXIX.md` (2,276 B) → `docs/verify-program/lanes/w7-wmxix-followup/w6-docs/CAW-EDIT-DATA-WMXIX.md`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/w6-docs/WMXIX-ASSEMBLY-SOLUTION.md` (2,831 B) → `docs/verify-program/lanes/w7-wmxix-followup/w6-docs/WMXIX-ASSEMBLY-SOLUTION.md`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/w6-docs/WMXIX-GHIDRA-MOVESET-XREF-2026-10-21.md` (15,739 B) → `docs/verify-program/lanes/w7-wmxix-followup/w6-docs/WMXIX-GHIDRA-MOVESET-XREF-2026-10-21.md`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/w6-docs/WMXIX-MOVE-NAME-SURVEY-2026-10-21.md` (25,591 B) → `docs/verify-program/lanes/w7-wmxix-followup/w6-docs/WMXIX-MOVE-NAME-SURVEY-2026-10-21.md`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/w6-docs/WMXIX-MPC-ASSIGNMENT-DECODE-2026-10-21.md` (11,714 B) → `docs/verify-program/lanes/w7-wmxix-followup/w6-docs/WMXIX-MPC-ASSIGNMENT-DECODE-2026-10-21.md`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/w6-docs/WMXIX-MPC-INDEX.json` (254,274 B) → `docs/verify-program/lanes/w7-wmxix-followup/w6-docs/WMXIX-MPC-INDEX.json`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/w6-docs/WMXIX-WPRM-DECODE.json` (430,220 B) → `docs/verify-program/lanes/w7-wmxix-followup/w6-docs/WMXIX-WPRM-DECODE.json`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/w6-docs/WRESTLER-IDENTITY-MAP.md` (2,537 B) → `docs/verify-program/lanes/w7-wmxix-followup/w6-docs/WRESTLER-IDENTITY-MAP.md`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/w6-docs/WRESTLER-SKELETON.md` (6,127 B) → `docs/verify-program/lanes/w7-wmxix-followup/w6-docs/WRESTLER-SKELETON.md`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/w6-docs/YANM-FORMAT.md` (4,867 B) → `docs/verify-program/lanes/w7-wmxix-followup/w6-docs/YANM-FORMAT.md`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/w6-docs/YOBJ-BATCH-SEMANTICS.md` (4,315 B) → `docs/verify-program/lanes/w7-wmxix-followup/w6-docs/YOBJ-BATCH-SEMANTICS.md`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/w6-docs/YOBJ-SKINNING-SOLUTION.md` (2,332 B) → `docs/verify-program/lanes/w7-wmxix-followup/w6-docs/YOBJ-SKINNING-SOLUTION.md`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/w6-docs/wrestler-skeleton-000.json` (19,364 B) → `docs/verify-program/lanes/w7-wmxix-followup/w6-docs/wrestler-skeleton-000.json`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/w6-docs/yanm-track-joint-map.json` (40,881 B) → `docs/verify-program/lanes/w7-wmxix-followup/w6-docs/yanm-track-joint-map.json`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/w6-docs/ycg-group-mapping.json` (5,734 B) → `docs/verify-program/lanes/w7-wmxix-followup/w6-docs/ycg-group-mapping.json`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/w7-gdbB.png` (217,545 B) → `docs/verify-program/lanes/w7-wmxix-followup/w7-gdbB.png`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/w7_decode.py` (5,827 B) → `docs/verify-program/lanes/w7-wmxix-followup/w7_decode.py`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/w7_diag.sh` (1,119 B) → `docs/verify-program/lanes/w7-wmxix-followup/w7_diag.sh`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/w7_diag2.sh` (1,672 B) → `docs/verify-program/lanes/w7-wmxix-followup/w7_diag2.sh`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/w7_dtm.py` (7,111 B) → `docs/verify-program/lanes/w7-wmxix-followup/w7_dtm.py`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/w7_dump_match.py` (2,389 B) → `docs/verify-program/lanes/w7-wmxix-followup/w7_dump_match.py`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/w7_dump_match.sh` (1,923 B) → `docs/verify-program/lanes/w7-wmxix-followup/w7_dump_match.sh`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/w7_gdb2.sh` (866 B) → `docs/verify-program/lanes/w7-wmxix-followup/w7_gdb2.sh`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/w7_gdb_runA.sh` (655 B) → `docs/verify-program/lanes/w7-wmxix-followup/w7_gdb_runA.sh`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/w7_gdb_runB.sh` (1,181 B) → `docs/verify-program/lanes/w7-wmxix-followup/w7_gdb_runB.sh`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/w7_gdb_smoke.sh` (1,457 B) → `docs/verify-program/lanes/w7-wmxix-followup/w7_gdb_smoke.sh`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/w7_observe.sh` (2,950 B) → `docs/verify-program/lanes/w7-wmxix-followup/w7_observe.sh`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/w7_probe.sh` (2,697 B) → `docs/verify-program/lanes/w7-wmxix-followup/w7_probe.sh`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/w7_probe_bp.sh` (1,904 B) → `docs/verify-program/lanes/w7-wmxix-followup/w7_probe_bp.sh`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/w7_rsp.py` (11,487 B) → `docs/verify-program/lanes/w7-wmxix-followup/w7_rsp.py`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/w7_rsp_probe.py` (5,704 B) → `docs/verify-program/lanes/w7-wmxix-followup/w7_rsp_probe.py`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/wmxix-99-specials.json` (37,002 B) → `docs/verify-program/lanes/w7-wmxix-followup/wmxix-99-specials.json`
+- `bannon-verify-and-complete/lanes/w7-wmxix-followup/wprm-motion-names.json` (27,975 B) → `docs/verify-program/lanes/w7-wmxix-followup/wprm-motion-names.json`
+- `bannon-verify-and-complete/visuals/2k26-bins-caks-status.png` (261,388 B) → `docs/verify-program/visuals/2k26-bins-caks-status.png`
+- `bannon-verify-and-complete/visuals/VISUALS_INDEX.md` (13,432 B) → `docs/verify-program/visuals/VISUALS_INDEX.md`
+- `bannon-verify-and-complete/visuals/_k1data/cats.json` (159,183 B) → `docs/verify-program/visuals/_k1data/cats.json`
+- `bannon-verify-and-complete/visuals/_k1data/five_moves.json` (91,611 B) → `docs/verify-program/visuals/_k1data/five_moves.json`
+- `bannon-verify-and-complete/visuals/_k1data/render_visuals.py` (22,251 B) → `docs/verify-program/visuals/_k1data/render_visuals.py`
+- `bannon-verify-and-complete/visuals/bios-normalized.png` (42,252 B) → `docs/verify-program/visuals/bios-normalized.png`
+- `bannon-verify-and-complete/visuals/chart_bios.png` (54,078 B) → `docs/verify-program/visuals/chart_bios.png`
+- `bannon-verify-and-complete/visuals/chart_book-matches.png` (69,366 B) → `docs/verify-program/visuals/chart_book-matches.png`
+- `bannon-verify-and-complete/visuals/chart_k1-coverage.png` (113,029 B) → `docs/verify-program/visuals/chart_k1-coverage.png`
+- `bannon-verify-and-complete/visuals/chart_moves-wired.png` (117,514 B) → `docs/verify-program/visuals/chart_moves-wired.png`
+- `bannon-verify-and-complete/visuals/k1-coverage.png` (98,006 B) → `docs/verify-program/visuals/k1-coverage.png`
+- `bannon-verify-and-complete/visuals/k2-coverage.png` (59,586 B) → `docs/verify-program/visuals/k2-coverage.png`
+- `bannon-verify-and-complete/visuals/model-coverage.png` (53,381 B) → `docs/verify-program/visuals/model-coverage.png`
+- `bannon-verify-and-complete/visuals/seq_core-stunner.png` (319,248 B) → `docs/verify-program/visuals/seq_core-stunner.png`
+- `bannon-verify-and-complete/visuals/seq_frog-splash.png` (296,041 B) → `docs/verify-program/visuals/seq_frog-splash.png`
+- `bannon-verify-and-complete/visuals/seq_german-suplex-pin.png` (310,180 B) → `docs/verify-program/visuals/seq_german-suplex-pin.png`
+- `bannon-verify-and-complete/visuals/seq_rock-bottom.png` (313,120 B) → `docs/verify-program/visuals/seq_rock-bottom.png`
+- `bannon-verify-and-complete/visuals/seq_spear.png` (281,465 B) → `docs/verify-program/visuals/seq_spear.png`
+- `grok-declined-items/CANONIZATION_LIST.md` (268,001 B) → `docs/verify-program/canon/CANONIZATION_LIST.md`
+- `grok-declined-items/COORDINATOR.md` (12,696 B) → `docs/verify-program/grok/COORDINATOR.md`
+- `grok-declined-items/gen_canon_list.py` (11,523 B) → `docs/verify-program/grok/gen_canon_list.py`
+- `grok-declined-items/lane-2k/WORKLOG.md` (10,634 B) → `docs/verify-program/grok-lanes/lane-2k/WORKLOG.md`
+- `grok-declined-items/lane-2k/push1-paths.txt` (737 B) → `docs/verify-program/grok-lanes/lane-2k/push1-paths.txt`
+- `grok-declined-items/lane-2k/push2-paths.txt` (377 B) → `docs/verify-program/grok-lanes/lane-2k/push2-paths.txt`
+- `grok-declined-items/lane-2k/push3-paths.txt` (444 B) → `docs/verify-program/grok-lanes/lane-2k/push3-paths.txt`
+- `grok-declined-items/lane-2k/push4-paths.txt` (420 B) → `docs/verify-program/grok-lanes/lane-2k/push4-paths.txt`
+- `grok-declined-items/lane-2k/push5-paths.txt` (432 B) → `docs/verify-program/grok-lanes/lane-2k/push5-paths.txt`
+- `grok-declined-items/lane-2k/push6-paths.txt` (260 B) → `docs/verify-program/grok-lanes/lane-2k/push6-paths.txt`
+- `grok-declined-items/lane-2k/tools/default_moveset_cpp.txt` (10,363 B) → `docs/verify-program/grok-lanes/lane-2k/tools/default_moveset_cpp.txt`
+- `grok-declined-items/lane-2k/verification/DT_BannonMoves_AKI_NoMercy.json` (1,871,332 B) → `docs/verify-program/grok-lanes/lane-2k/verification/DT_BannonMoves_AKI_NoMercy.json`
+- `grok-declined-items/lane-arena-suite/BROWSER-QUEUE.md` (1,325 B) → `docs/verify-program/grok-lanes/lane-arena-suite/BROWSER-QUEUE.md`
+- `grok-declined-items/lane-arena-suite/WORKLOG.md` (7,470 B) → `docs/verify-program/grok-lanes/lane-arena-suite/WORKLOG.md`
+- `grok-declined-items/lane-arena-suite/audit/bannon-main/ArenaCustomizer-main.tsx` (33,362 B) → `docs/verify-program/grok-lanes/lane-arena-suite/audit/bannon-main/ArenaCustomizer-main.tsx`
+- `grok-declined-items/lane-arena-suite/audit/bannon-main/HANDOFF.md` (5,708 B) → `docs/verify-program/grok-lanes/lane-arena-suite/audit/bannon-main/HANDOFF.md`
+- `grok-declined-items/lane-arena-suite/audit/bannon-main/arenas-index.json` (866 B) → `docs/verify-program/grok-lanes/lane-arena-suite/audit/bannon-main/arenas-index.json`
+- `grok-declined-items/lane-arena-suite/push1-paths.txt` (142 B) → `docs/verify-program/grok-lanes/lane-arena-suite/push1-paths.txt`
+- `grok-declined-items/lane-arena-suite/push2-paths.txt` (112 B) → `docs/verify-program/grok-lanes/lane-arena-suite/push2-paths.txt`
+- `grok-declined-items/lane-jp-sourcing/BROWSER-QUEUE.md` (1,887 B) → `docs/verify-program/grok-lanes/lane-jp-sourcing/BROWSER-QUEUE.md`
+- `grok-declined-items/lane-jp-sourcing/WORKLOG.md` (7,138 B) → `docs/verify-program/grok-lanes/lane-jp-sourcing/WORKLOG.md`
+- `grok-declined-items/lane-koc2/BROWSER-QUEUE.md` (1,928 B) → `docs/verify-program/grok-lanes/lane-koc2/BROWSER-QUEUE.md`
+- `grok-declined-items/lane-koc2/paths-bannon.txt` (227 B) → `docs/verify-program/grok-lanes/lane-koc2/paths-bannon.txt`
+- `grok-declined-items/lane-koc2/paths-wh-1.txt` (18,696 B) → `docs/verify-program/grok-lanes/lane-koc2/paths-wh-1.txt`
+- `grok-declined-items/lane-koc2/paths-wh-2.txt` (303 B) → `docs/verify-program/grok-lanes/lane-koc2/paths-wh-2.txt`
+- `grok-declined-items/lane-koc2/paths-wh-2a.txt` (257 B) → `docs/verify-program/grok-lanes/lane-koc2/paths-wh-2a.txt`
+- `grok-declined-items/lane-koc2/paths-wh-2b.txt` (46 B) → `docs/verify-program/grok-lanes/lane-koc2/paths-wh-2b.txt`
+- `grok-declined-items/lane-koc2/paths-wh.txt` (18,999 B) → `docs/verify-program/grok-lanes/lane-koc2/paths-wh.txt`
+- `grok-declined-items/lane-koc2/sweep-push-wh-paths.txt` (145 B) → `docs/verify-program/grok-lanes/lane-koc2/sweep-push-wh-paths.txt`
+- `grok-declined-items/lane-mdickie/PUSH_PLAN.md` (4,447 B) → `docs/verify-program/grok-lanes/lane-mdickie/PUSH_PLAN.md`
+- `grok-declined-items/lane-mdickie/WORKLOG.md` (8,145 B) → `docs/verify-program/grok-lanes/lane-mdickie/WORKLOG.md`
+- `grok-declined-items/lane-mdickie/dl-list.txt` (9,071 B) → `docs/verify-program/grok-lanes/lane-mdickie/dl-list.txt`
+- `grok-declined-items/lane-mdickie/dl-log.txt` (18,066 B) → `docs/verify-program/grok-lanes/lane-mdickie/dl-log.txt`
+- `grok-declined-items/lane-mdickie/dl.py` (4,016 B) → `docs/verify-program/grok-lanes/lane-mdickie/dl.py`
+- `grok-declined-items/lane-mdickie/fp-list.txt` (80,468 B) → `docs/verify-program/grok-lanes/lane-mdickie/fp-list.txt`
+- `grok-declined-items/lane-mdickie/push1-paths.txt` (397 B) → `docs/verify-program/grok-lanes/lane-mdickie/push1-paths.txt`
+- `grok-declined-items/lane-mdickie/push2-paths.txt` (786 B) → `docs/verify-program/grok-lanes/lane-mdickie/push2-paths.txt`
+- `grok-declined-items/lane-mdickie/push3-paths.txt` (196 B) → `docs/verify-program/grok-lanes/lane-mdickie/push3-paths.txt`
+- `grok-declined-items/lane-mdickie/we-fields.txt` (12,835 B) → `docs/verify-program/grok-lanes/lane-mdickie/we-fields.txt`
+- `grok-declined-items/lane-multisource/WORKLOG.md` (6,467 B) → `docs/verify-program/grok-lanes/lane-multisource/WORKLOG.md`
+- `grok-declined-items/lane-multisource/push-paths.txt` (201 B) → `docs/verify-program/grok-lanes/lane-multisource/push-paths.txt`
+- `grok-declined-items/lane-multisource/work/build_index.py` (41,185 B) → `docs/verify-program/grok-lanes/lane-multisource/work/build_index.py`
+- `grok-declined-items/lane-multisource/work/coverage-table.md` (4,038 B) → `docs/verify-program/grok-lanes/lane-multisource/work/coverage-table.md`
+- `grok-declined-items/lane-northstars/WORKLOG.md` (6,424 B) → `docs/verify-program/grok-lanes/lane-northstars/WORKLOG.md`
+- `grok-declined-items/mktree_docs.py` (592 B) → `docs/verify-program/grok/mktree_docs.py`
+- `grok-declined-items/mktree_root.py` (986 B) → `docs/verify-program/grok/mktree_root.py`
+- `grok-declined-items/mktree_vpw2.py` (5,047 B) → `docs/verify-program/grok/mktree_vpw2.py`
+- `pac-toolchain/ooz/scripts/decompress.py` (1,525 B) → `tools/2k19-pac/ooz/scripts/decompress.py`
+- `pac-toolchain/push_tools.py` (7,498 B) → `tools/2k19-pac/push_tools.py`
+- `pac-toolchain/test-ch10002-ds.png` (312,204 B) → `tools/2k19-pac/test-ch10002-ds.png`
+- `pac-toolchain/test-ch10002-front.png` (305,749 B) → `tools/2k19-pac/test-ch10002-front.png`
+- `pac-toolchain/test-ch10002-lit.png` (263,125 B) → `tools/2k19-pac/test-ch10002-lit.png`
+- `pac-toolchain/unpack-entrance-final.log` (126,720 B) → `tools/2k19-pac/unpack-entrance-final.log`
+- `pac-toolchain/unpack-entrance.log` (129,729 B) → `tools/2k19-pac/unpack-entrance.log`
+- `pac-toolchain/unpack-moves.log` (8,408 B) → `tools/2k19-pac/unpack-moves.log`
+- `pac-toolchain/yanm-catalog-entrance.json` (5,709,847 B) → `tools/2k19-pac/yanm-catalog-entrance.json`
+- `pac-toolchain/yanm-catalog-moves.json` (9,960,641 B) → `tools/2k19-pac/yanm-catalog-moves.json`
+
+## 4. README / index wiring
+
+- Author `docs/verify-program/README.md` at push time: one paragraph on the verify program (41 PRs #110–#149, Nov 2026), a table of the lane dirs with one line each, and links to the coordinator docs, visuals, and canon docs.
+- Add a link to `docs/verify-program/` from the repo README's docs section (check what index the repo README has at push time — do not invent a section that does not exist).
+- `tools/2k19-pac/README.md` comes from the local pac-toolchain README.md as-is (it already documents the toolchain).
+
+## 5. NEVER in git
+
+- `bannon-verify-and-complete/lanes/model-upgrade-sourcing/downloads/mf_cookies.txt` — session cookies — credential material, never in git
+- `bannon-verify-and-complete/lanes/naming-n1/askpass.py` — credential helper — prints the PAT from local .env; footgun in a repo, exclude
+- `bannon-verify-and-complete/lanes/w6-wmxix/w6_push.sh` — embedded live GitHub token in PUSH_URL (line 8) — exclude; rotate the token
+
+Also never in git (from the other-extensions inventory, §6): all ROMs/ISOs/game binaries/Steam depots, the KoC2 ISO + extracted ISO, VPW2 ROM, 2K19 PAC packs + unpacked data, mod-download zips/rars, build artifacts, and any secret. The token found in `w6_push.sh` should be rotated if it is still live — the push lane must confirm with Mars whether that PAT is the same one in `mpersona-scaffold/.env`.
+
+## 6. Stays local (with reasons)
+
+Text-file stays-local set: **1573 files, 128.8 MB** — full list in `work/stays-list.txt`. Grouped:
+
+- 2K19 PAC packs (2.0 GB) — game binaries — 4 files
+- KoC2 ISO extraction (12 GB) — game binaries; arcade sweep owns the extraction remainder — 26 files
+- already in mhvnsnt/steam-games-list (verified via API) — do not duplicate — 1 files
+- debug scratch page — 1 files
+- downloaded mod files/covers/logs — third-party mod binaries + covers — 13 files
+- extracted video frames (trailer/spike/dec) — intermediate working material for the deep-dive study; curated evidence is the report + screenshots + contact sheets — 144 files
+- fetched copies of repo files (renamed) — duplicates of content already in the repo — 9 files
+- file-transfer log, not evidence — 1 files
+- lane working log — scratch, not a record — 22 files
+- raw Fire Pro extraction dumps (868 MonoBehaviour stubs + CSVs) — regenerable, uncurated — 932 files
+- raw mod-site API dumps — regenerable source data behind the catalog (PR #146 landed the catalog) — 49 files
+- snapshots of repo state — duplicates of content already in the repo — 3 files
+- superseded working copy — PR #127 landed the real DataTable — 1 files
+- third-party WrestleMINUS project — reference by URL, do not vendor — 35 files
+- third-party project clones (VPWStudio, vpw2-decomp) — reference by URL, do not vendor — 271 files
+- vendored Jolt upstream + build outputs — PR #149 landed the curated pull — 39 files
+- vendored Oodle/simde upstream (90 MB) — reference upstream, do not vendor — 22 files
+
+### 6a. Bulk non-repoable content (other extensions: 390,121 files, 24.4 GB)
+
+| Content | Size | Reason |
+|---|---|---|
+| `grok-declined-items/lane-koc2/extract/` (KoC2 ISO extraction: KC2FIRE.AFS 1.75 GB, HELLO.FOR / GOOD.BYE 1 GB each, 9,000 .adx audio, 82,418 .bin, 18,873 .npy) | 12 GB | extracted game binaries; arcade sweep owns the KoC2 extraction remainder |
+| `grok-declined-items/lane-koc2/iso/` (KoC2 ISO, 4.28 GB file) | 1.7–4.3 GB | game ISO, never in git |
+| `grok-declined-items/lane-jp-sourcing/vpw2-rom/` (VPW2 .z64 + zip) | — | game ROM, never in git |
+| `grok-declined-items/lane-jp-sourcing/pulls/` (VPWStudio + vpw2-decomp clones) | — | third-party projects — reference by URL, do not vendor |
+| `bannon-verify-and-complete/lanes/mod-content-hunt/downloads/` (PWM zips/rars incl. T-MAX_X-H 2.0 GB, EnzoAndCassPorts 1.0 GB) | ~5.7 GB | downloaded third-party mod binaries |
+| `bannon-verify-and-complete/lanes/industry-pull/` build outputs (libJolt.a, .gch, .o) | ~0.9 GB | build artifacts; curated Jolt pull landed in PR #149 |
+| `bannon-verify-and-complete/lanes/model-upgrade-sourcing/downloads/` (smackdown2 patch rar 135 MB, mf_page.html, mf_cookies.txt) | — | mod binaries / scraped page / session cookie (NEVER) |
+| `pac-toolchain/packs/` (1,172 .pac, 1.1 GB) + `unpack-entrance/` (1.6 GB) + `unpack-moves/` (932 MB) + test-out/flat/full (~112 MB) | ~3.7 GB | 2K19 game binaries + unpacked game data (207k .bin, 38k .yanm, 2k .dds) |
+| `pac-toolchain/ooz/` (simde vendored upstream) + `wrestleminus/` | 98 MB | third-party projects — reference upstream, do not vendor |
+| Full-repo clones: `bannon-ci-switch`, `bannon-d4b`, `grok-declined-items/Bannon`, `bannon-integration-clone` | 0 (deleted) | DELETED 2026-11-20 after full hash verification (§9) — were pure copies of repo content, nothing unpushed |
+| `grok-declined-items/wh-jp-clone/` | 107 MB (.git only) | working tree DELETED after hash verification vs WH #1769 (§9); .git + differing catalogue file kept |
+| Decompile outputs: 3,679 .cs + 2,821 .h + 2,237 .cpp + 417 .c (Fire Pro / Wrestling Empire decompiles) | ~92 MB | raw decompile intermediates — curated equivalents landed in PRs #119/#120; see curation note §7 |
+| Clip binaries: 1,966 .bytes + 18,873 .npy (AKI clip data) | ~99 MB | game-derived binary clip data — the wired JSON/NPY clips already landed via PRs #128/#137; these are working copies |
+| `.mp4` captures (39 files, 64 MB) + `.mcd` 2K models (24 files, 53 MB) | 117 MB | working captures / extracted game models — evidence already covered by the PNG/GLB push set; re-check at push time if any mp4 is a move-proof video worth keeping |
+
+### 6b. Text-file stays-local list
+
+- `bannon-verify-and-complete/STEAM_LIBRARY.md` (5,240 B)
+- `bannon-verify-and-complete/lanes/audit-mdickie/api-fetch/assets_models_mdickie_bases_MDICKIE_BASES.json` (3,178 B)
+- `bannon-verify-and-complete/lanes/audit-mdickie/api-fetch/assets_models_mdickie_bases_README.md` (1,374 B)
+- `bannon-verify-and-complete/lanes/audit-mdickie/api-fetch/docs_LYRA_EXPERIENCES_MDICKIE.md` (6,517 B)
+- `bannon-verify-and-complete/lanes/audit-mdickie/api-fetch/docs_MDICKIE_QUEUE.md` (6,845 B)
+- `bannon-verify-and-complete/lanes/audit-mdickie/api-fetch/docs_MDICKIE_STEAM_EXTRACTION.md` (4,724 B)
+- `bannon-verify-and-complete/lanes/audit-mdickie/api-fetch/docs_MDICKIE_UE_MAP.md` (14,896 B)
+- `bannon-verify-and-complete/lanes/audit-mdickie/api-fetch/docs_evidence_muse-merge-20261119_muse-owner-mdickie.txt` (2,095 B)
+- `bannon-verify-and-complete/lanes/audit-mdickie/api-fetch/native_CMakeLists.txt` (5,461 B)
+- `bannon-verify-and-complete/lanes/audit-mdickie/api-fetch/tools_mdickie_scraper_unity_extract.py` (26,375 B)
+- `bannon-verify-and-complete/lanes/bios-normalize/snapshots/section-a/HEAD.json` (5,686 B)
+- `bannon-verify-and-complete/lanes/bios-normalize/snapshots/section-b/HEAD.json` (6,862 B)
+- `bannon-verify-and-complete/lanes/bios-normalize/snapshots/section-c/HEAD.json` (8,191 B)
+- `bannon-verify-and-complete/lanes/industry-pull/vendor_src/JoltPhysics-5.7.0/.github/dependabot.yml` (286 B)
+- `bannon-verify-and-complete/lanes/industry-pull/vendor_src/JoltPhysics-5.7.0/.github/workflows/determinism_check.yml` (35,049 B)
+- `bannon-verify-and-complete/lanes/industry-pull/vendor_src/JoltPhysics-5.7.0/.github/workflows/doxygen.yml` (530 B)
+- `bannon-verify-and-complete/lanes/industry-pull/vendor_src/JoltPhysics-5.7.0/.github/workflows/sonar-cloud.yml` (2,618 B)
+- `bannon-verify-and-complete/lanes/industry-pull/vendor_src/JoltPhysics-5.7.0/Assets/Racetracks/Zandvoort.csv` (29,551 B)
+- `bannon-verify-and-complete/lanes/industry-pull/vendor_src/JoltPhysics-5.7.0/Assets/download_hair.sh` (273 B)
+- `bannon-verify-and-complete/lanes/industry-pull/vendor_src/JoltPhysics-5.7.0/Assets/export_face.py` (4,997 B)
+- `bannon-verify-and-complete/lanes/industry-pull/vendor_src/JoltPhysics-5.7.0/ContributorAgreement.md` (11,832 B)
+- `bannon-verify-and-complete/lanes/industry-pull/vendor_src/JoltPhysics-5.7.0/Docs/APIChanges.md` (29,453 B)
+- `bannon-verify-and-complete/lanes/industry-pull/vendor_src/JoltPhysics-5.7.0/Docs/Architecture.md` (111,037 B)
+- `bannon-verify-and-complete/lanes/industry-pull/vendor_src/JoltPhysics-5.7.0/Docs/Images/ActiveEdge.jpg` (15,391 B)
+- `bannon-verify-and-complete/lanes/industry-pull/vendor_src/JoltPhysics-5.7.0/Docs/Images/ActiveVsInactiveContactNormal.jpg` (16,028 B)
+- `bannon-verify-and-complete/lanes/industry-pull/vendor_src/JoltPhysics-5.7.0/Docs/Images/CollisionFlow.jpg` (106,734 B)
+- `bannon-verify-and-complete/lanes/industry-pull/vendor_src/JoltPhysics-5.7.0/Docs/Images/ConvexRadius.jpg` (11,149 B)
+- `bannon-verify-and-complete/lanes/industry-pull/vendor_src/JoltPhysics-5.7.0/Docs/Images/EllipsoidAABB.png` (158,978 B)
+- `bannon-verify-and-complete/lanes/industry-pull/vendor_src/JoltPhysics-5.7.0/Docs/Images/GhostCollision.jpg` (16,249 B)
+- `bannon-verify-and-complete/lanes/industry-pull/vendor_src/JoltPhysics-5.7.0/Docs/Images/LongAndThin.jpg` (13,674 B)
+- `bannon-verify-and-complete/lanes/industry-pull/vendor_src/JoltPhysics-5.7.0/Docs/Images/MotionQuality.jpg` (33,112 B)
+- `bannon-verify-and-complete/lanes/industry-pull/vendor_src/JoltPhysics-5.7.0/Docs/Images/MotorDamping.jpg` (96,716 B)
+- `bannon-verify-and-complete/lanes/industry-pull/vendor_src/JoltPhysics-5.7.0/Docs/Images/MotorFrequency.jpg` (101,436 B)
+- `bannon-verify-and-complete/lanes/industry-pull/vendor_src/JoltPhysics-5.7.0/Docs/Images/QuadTreeExample.png` (65,699 B)
+- `bannon-verify-and-complete/lanes/industry-pull/vendor_src/JoltPhysics-5.7.0/Docs/Images/ShapeCenterOfMass.jpg` (30,218 B)
+- `bannon-verify-and-complete/lanes/industry-pull/vendor_src/JoltPhysics-5.7.0/Docs/Images/SimulationIsland.jpg` (19,279 B)
+- `bannon-verify-and-complete/lanes/industry-pull/vendor_src/JoltPhysics-5.7.0/Docs/Images/SoftBodySkinnedConstraint.jpg` (27,634 B)
+- `bannon-verify-and-complete/lanes/industry-pull/vendor_src/JoltPhysics-5.7.0/Docs/Logo.png` (1,937,976 B)
+- `bannon-verify-and-complete/lanes/industry-pull/vendor_src/JoltPhysics-5.7.0/Docs/LogoDark.png` (2,478,107 B)
+- `bannon-verify-and-complete/lanes/industry-pull/vendor_src/JoltPhysics-5.7.0/Docs/LogoSmall.png` (14,038 B)
+- `bannon-verify-and-complete/lanes/industry-pull/vendor_src/JoltPhysics-5.7.0/Docs/PerformanceTest.md` (2,723 B)
+- `bannon-verify-and-complete/lanes/industry-pull/vendor_src/JoltPhysics-5.7.0/Docs/ProjectsUsingJolt.md` (4,959 B)
+- `bannon-verify-and-complete/lanes/industry-pull/vendor_src/JoltPhysics-5.7.0/Docs/ReleaseNotes.md` (52,203 B)
+- `bannon-verify-and-complete/lanes/industry-pull/vendor_src/JoltPhysics-5.7.0/Docs/Samples.md` (11,030 B)
+- `bannon-verify-and-complete/lanes/industry-pull/vendor_src/JoltPhysics-5.7.0/Docs/SwingTwistConstraint.png` (92,708 B)
+- `bannon-verify-and-complete/lanes/industry-pull/work/jolt_drop.csv` (9,754 B)
+- `bannon-verify-and-complete/lanes/industry-pull/work/tmp/cmake_jolt_build.log` (21,523 B)
+- `bannon-verify-and-complete/lanes/industry-pull/work/tmp/cmake_jolt_build2.log` (1,663 B)
+- `bannon-verify-and-complete/lanes/industry-pull/work/tmp/smoke_link.log` (18,442 B)
+- `bannon-verify-and-complete/lanes/industry-pull/work/tmp/test_jolt_stderr.log` (337 B)
+- `bannon-verify-and-complete/lanes/industry-pull/work/tmp/test_jolt_stderr2.log` (337 B)
+- `bannon-verify-and-complete/lanes/industry-pull/work/tmp/test_jolt_stderr3.log` (337 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/cat_all_arena.json` (141,156 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/cat_all_match.json` (103 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/cat_all_misc.json` (115,956 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/cat_all_move.json` (102 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/cat_all_sound.json` (97,794 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/cat_wwe_2k25_animation.json` (3,045 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/cat_wwe_2k25_arenas.json` (126 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/cat_wwe_2k25_gfx.json` (138,034 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/cat_wwe_2k25_moves.json` (3,246 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/cat_wwe_2k25_packs.json` (25,304 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/cat_wwe_2k25_tool.json` (5,318 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/cat_wwe_2k26_animation.json` (23,223 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/cat_wwe_2k26_arenas.json` (126 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/cat_wwe_2k26_gfx.json` (122,525 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/cat_wwe_2k26_moves.json` (1,325 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/cat_wwe_2k26_packs.json` (11,998 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/cat_wwe_2k26_tool.json` (11,594 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/full_animation_2k26.json` (23,209 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/full_arena_2k24.json` (90,596 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/full_arena_2k25.json` (84,775 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/full_arena_2k26.json` (50,659 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/full_champ_2k26.json` (24,425 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/full_matches_all.json` (27,459 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/full_moves_all.json` (18,216 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/full_pofo.json` (171,015 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/full_tool_all.json` (61,054 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/full_weapons_2k26.json` (14,587 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/kw_apron.json` (121,543 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/kw_arena.json` (149,284 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/kw_belt.json` (121,621 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/kw_cage.json` (129,981 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/kw_camera.json` (102,372 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/kw_championship.json` (124,073 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/kw_crowd.json` (107,617 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/kw_entrance.json` (128,723 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/kw_move_pack.json` (16,548 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/kw_moveset.json` (107,256 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/kw_physics.json` (22,152 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/kw_referee.json` (124,804 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/kw_ring.json` (140,424 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/kw_stage.json` (140,774 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/kw_titantron.json` (126,999 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/kw_trampoline.json` (101 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/kw_weapon.json` (107,539 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/pwm_6_sided.json` (49 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/pwm_Impact_Zone.json` (53 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/pwm_TNA.json` (104,360 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/pwm_hexagonal.json` (51 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/api/pwm_six_sided.json` (51 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/downloads/batch1.log` (3,664 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/downloads/drive_batch2.log` (1,828 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/downloads/mega_batch.log` (5,126 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/downloads/mega_batch2.log` (3,977 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/downloads/mega_batch2_rerun.log` (17,013 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/downloads/pwm_champs/Cover Image.png` (5,357,983 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/downloads/pwm_champs/READ ME.txt` (821 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/downloads/pwm_weapons/Logo/PROPS/README.txt` (74 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/downloads/pwm_weapons/Logo/PROPS/beige.png` (1,545,090 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/downloads/pwm_weapons/Logo/PROPS/blue.png` (1,643,309 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/downloads/pwm_weapons/Logo/PROPS/brighter blue.png` (2,058,189 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/downloads/pwm_weapons/Logo/PROPS/darker beige.png` (1,834,288 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/downloads/pwm_weapons/Logo/PROPS/grey white.png` (2,078,678 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/renders/blender_render2.log` (1,709 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/tools/driver_stdout.log` (14,109 B)
+- `bannon-verify-and-complete/lanes/mod-content-hunt/tools/gdown_ecw_retry.log` (18,610 B)
+- `bannon-verify-and-complete/lanes/moves-k1/k1_analyze.log` (812 B)
+- `bannon-verify-and-complete/lanes/moves-k1/k1_assemble.log` (970 B)
+- `bannon-verify-and-complete/lanes/moves-k1/k1_assemble2.log` (970 B)
+- `bannon-verify-and-complete/lanes/moves-k1/k1_push.log` (302 B)
+- `bannon-verify-and-complete/lanes/moves-m2/work/DT_BannonMoves_2K.new.json` (209,919 B)
+- `bannon-verify-and-complete/lanes/moves-m3/work/convert.log` (61,652 B)
+- `bannon-verify-and-complete/lanes/moves-m3/work/push.log` (428 B)
+- `bannon-verify-and-complete/lanes/side-by-side-viewer/work/_dbg.html` (700,607 B)
+- `bannon-verify-and-complete/lanes/side-by-side-viewer/work/shots_retry.log` (125 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/debug_dec/f001.png` (59,148 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/debug_dec/f002.png` (57,111 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/debug_dec/f003.png` (58,283 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/debug_dec/f004.png` (62,980 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/debug_dec/f005.png` (79,374 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/debug_dec/f006.png` (98,479 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/debug_dec/f007.png` (78,184 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/debug_dec/f008.png` (85,576 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/debug_dec/f009.png` (88,658 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/debug_dec/f010.png` (57,072 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/debug_dec/f011.png` (57,277 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/debug_dec/f012.png` (56,786 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_dec/f001.png` (345,365 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_dec/f002.png` (365,772 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_dec/f003.png` (378,696 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_dec/f004.png` (393,724 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_dec/f005.png` (386,823 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_dec/f006.png` (404,804 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_dec/f007.png` (391,210 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_dec/f008.png` (383,575 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_dec/f009.png` (365,917 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_dec/f010.png` (335,048 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_dec/f011.png` (378,009 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_dec/f012.png` (388,205 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_spike/f001.png` (315,117 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_spike/f002.png` (335,095 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_spike/f003.png` (335,689 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_spike/f004.png` (261,493 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_spike/f005.png` (371,020 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_spike/f006.png` (381,245 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_spike/f007.png` (436,838 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_spike/f008.png` (370,244 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_spike/f009.png` (365,034 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_spike/f010.png` (383,155 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_spike/f011.png` (376,831 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_spike/f012.png` (446,570 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_spike/f013.png` (440,395 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_spike/f014.png` (408,583 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_spike/f015.png` (438,089 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_spike/f016.png` (491,332 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_spike/f017.png` (419,481 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_spike/f018.png` (400,771 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_spike/f019.png` (391,063 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_spike/f020.png` (405,850 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_spike/f021.png` (413,641 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_spike/f022.png` (418,167 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_spike/f023.png` (400,432 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_spike/f024.png` (368,849 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_spike/f025.png` (364,206 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_spike/f026.png` (342,014 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_spike/f027.png` (388,066 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_spike/f028.png` (395,323 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_spike/f029.png` (403,361 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_spike/f030.png` (345,602 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f001.png` (14,515 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f002.png` (25,332 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f003.png` (127,810 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f004.png` (215,238 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f005.png` (317,459 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f006.png` (786,318 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f007.png` (810,644 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f008.png` (697,041 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f009.png` (846,551 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f010.png` (901,740 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f011.png` (949,899 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f012.png` (1,140,220 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f013.png` (569,343 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f014.png` (640,496 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f015.png` (23,595 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f016.png` (879,075 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f017.png` (854,603 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f018.png` (860,494 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f019.png` (1,074,856 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f020.png` (1,176,207 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f021.png` (1,058,640 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f022.png` (1,007,257 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f023.png` (916,513 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f024.png` (1,012,694 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f025.png` (924,495 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f026.png` (561,422 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f027.png` (584,730 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f028.png` (977,483 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f029.png` (820,839 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f030.png` (699,029 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f031.png` (889,053 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f032.png` (872,218 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f033.png` (876,243 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f034.png` (978,078 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f035.png` (917,515 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f036.png` (1,056,953 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f037.png` (1,063,407 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f038.png` (1,090,389 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f039.png` (1,238,271 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f040.png` (1,295,873 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f041.png` (1,215,009 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f042.png` (1,028,374 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f043.png` (1,015,093 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f044.png` (516,388 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f045.png` (574,473 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f046.png` (584,735 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f047.png` (634,022 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f048.png` (694,976 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f049.png` (406,961 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f050.png` (881,068 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f051.png` (665,583 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f052.png` (933,294 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f053.png` (924,996 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f054.png` (961,914 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f055.png` (1,000,526 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f056.png` (962,979 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f057.png` (626,498 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f058.png` (626,987 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f059.png` (1,293,964 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f060.png` (1,250,483 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f061.png` (1,206,873 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f062.png` (998,421 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f063.png` (1,051,948 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f064.png` (1,024,926 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f065.png` (1,095,798 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f066.png` (910,584 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f067.png` (926,680 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f068.png` (949,553 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f069.png` (941,838 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f070.png` (941,792 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f071.png` (890,719 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f072.png` (960,910 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f073.png` (836,150 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f074.png` (1,031,329 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f075.png` (587,070 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f076.png` (573,162 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f077.png` (835,637 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f078.png` (541,331 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f079.png` (872,234 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f080.png` (724,765 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f081.png` (661,122 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f082.png` (657,351 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f083.png` (647,000 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f084.png` (647,339 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f085.png` (643,793 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f086.png` (661,813 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f087.png` (654,911 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f088.png` (671,990 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f089.png` (626,901 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/frames_trailer/f090.png` (17,412 B)
+- `bannon-verify-and-complete/lanes/study-s1/work/transcribe_crit52.log` (267 B)
+- `bannon-verify-and-complete/lanes/w2-jp-re/work/rsync-koc2.log` (3,769,830 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/ARCHIVE-ORG-CATALOG-2026-11-06.md` (24,182 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/CHIMERA-BUILD.md` (5,266 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/PLAYBOOK.md` (3,840 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/PULL-LOG.md` (3,438 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/RENAME-MAP.md` (10,760 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/TEARDOWN-STATUS.md` (14,068 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/scvi-doa6-acquisition-2026-10-14.md` (4,161 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/WIRING.md` (9,264 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/79776_79776.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/79777_79777.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/79787_79787.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/79793_79793.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/79812_79812.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/79815_79815.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/79819_79819.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/79830_79830.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/79838_79838.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/79873_79873.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/79876_79876.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/79928_79928.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/79938_79938.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/79945_79945.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/79958_79958.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/79968_79968.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/79981_79981.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/79988_79988.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80013_80013.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80014_80014.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80015_80015.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80043_80043.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80066_80066.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80067_80067.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80086_80086.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80093_80093.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80098_80098.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80112_80112.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80113_80113.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80137_80137.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80138_80138.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80172_80172.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80180_80180.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80183_80183.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80198_80198.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80199_80199.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80209_80209.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80217_80217.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80242_80242.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80243_80243.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80244_80244.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80252_80252.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80257_80257.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80260_80260.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80265_80265.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80269_80269.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80275_80275.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80281_80281.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80309_80309.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80317_80317.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80334_80334.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80350_80350.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80351_80351.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80371_80371.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80375_80375.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80379_80379.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80422_80422.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80438_80438.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80440_80440.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80456_80456.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80457_80457.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80458_80458.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80469_80469.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80485_80485.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80486_80486.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80515_80515.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80516_80516.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80521_80521.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80526_80526.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80527_80527.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80534_80534.json` (126 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80551_80551.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80552_80552.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80553_80553.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80576_80576.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80590_80590.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80602_80602.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80632_80632.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80641_80641.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80674_80674.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80707_80707.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80710_80710.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80711_80711.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80720_80720.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80744_80744.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80779_80779.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80784_80784.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80863_80863.json` (126 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80875_80875.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80895_80895.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80904_80904.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80905_80905.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80906_80906.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80911_80911.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80914_80914.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80924_80924.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80963_80963.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80967_80967.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80969_80969.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80971_80971.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80974_80974.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80994_80994.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/80999_80999.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81001_81001.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81007_81007.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81008_81008.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81011_81011.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81012_81012.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81014_81014.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81015_81015.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81029_81029.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81039_81039.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81086_81086.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81089_81089.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81106_81106.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81117_81117.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81123_81123.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81124_81124.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81127_81127.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81161_81161.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81164_81164.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81170_81170.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81171_81171.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81194_81194.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81200_81200.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81203_81203.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81207_81207.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81234_81234.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81236_81236.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81240_81240.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81266_81266.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81282_81282.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81291_81291.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81315_81315.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81318_81318.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81331_81331.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81340_81340.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81387_81387.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81396_81396.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81411_81411.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81454_81454.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81505_81505.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81508_81508.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81521_81521.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81554_81554.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81561_81561.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81563_81563.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81574_81574.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81577_81577.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81589_81589.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81601_81601.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81603_81603.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81607_81607.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81615_81615.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81650_81650.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81667_81667.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81674_81674.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81678_81678.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81683_81683.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81690_81690.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81697_81697.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81700_81700.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81702_81702.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81708_81708.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81739_81739.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81747_81747.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81754_81754.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81776_81776.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81782_81782.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81797_81797.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81819_81819.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81856_81856.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81884_81884.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81934_81934.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81948_81948.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81957_81957.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/81998_81998.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82000_82000.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82034_82034.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82035_82035.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82043_82043.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82050_82050.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82070_82070.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82099_82099.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82122_82122.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82126_82126.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82127_82127.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82138_82138.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82146_82146.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82154_82154.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82155_82155.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82163_82163.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82188_82188.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82212_82212.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82217_82217.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82238_82238.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82258_82258.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82279_82279.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82291_82291.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82292_82292.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82294_82294.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82301_82301.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82353_82353.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82357_82357.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82378_82378.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82394_82394.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82414_82414.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82432_82432.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82437_82437.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82438_82438.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82439_82439.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82441_82441.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82486_82486.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82489_82489.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82492_82492.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82495_82495.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82498_82498.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82551_82551.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82555_82555.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82556_82556.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82559_82559.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82572_82572.json` (126 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82585_82585.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82593_82593.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82606_82606.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82610_82610.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82611_82611.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82622_82622.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82632_82632.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82652_82652.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82658_82658.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82662_82662.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82689_82689.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82696_82696.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82754_82754.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82775_82775.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82824_82824.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82855_82855.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82875_82875.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82877_82877.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82893_82893.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82900_82900.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82904_82904.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82908_82908.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82909_82909.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82910_82910.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82911_82911.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82931_82931.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82932_82932.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/82966_82966.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83058_83058.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83061_83061.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83064_83064.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83073_83073.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83080_83080.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83085_83085.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83096_83096.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83112_83112.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83119_83119.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83141_83141.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83219_83219.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83225_83225.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83258_83258.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83259_83259.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83260_83260.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83263_83263.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83271_83271.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83280_83280.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83281_83281.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83309_83309.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83317_83317.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83318_83318.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83343_83343.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83358_83358.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83359_83359.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83366_83366.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83378_83378.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83404_83404.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83406_83406.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83428_83428.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83436_83436.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83447_83447.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83449_83449.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83471_83471.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83472_83472.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83474_83474.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83481_83481.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83487_83487.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83500_83500.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83531_83531.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83565_83565.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83585_83585.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83593_83593.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83594_83594.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83595_83595.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83603_83603.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83606_83606.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83622_83622.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83634_83634.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83635_83635.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83639_83639.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83642_83642.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83651_83651.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83664_83664.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83676_83676.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83684_83684.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83703_83703.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83711_83711.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83715_83715.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83718_83718.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83726_83726.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83740_83740.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83742_83742.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83747_83747.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83757_83757.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83761_83761.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83784_83784.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83803_83803.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83805_83805.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83817_83817.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83836_83836.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83870_83870.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83872_83872.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83875_83875.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83876_83876.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83899_83899.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83900_83900.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83910_83910.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83912_83912.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83939_83939.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83950_83950.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83964_83964.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83977_83977.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/83990_83990.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84006_84006.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84050_84050.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84083_84083.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84088_84088.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84097_84097.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84098_84098.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84100_84100.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84101_84101.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84112_84112.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84141_84141.json` (126 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84144_84144.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84145_84145.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84158_84158.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84162_84162.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84163_84163.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84176_84176.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84198_84198.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84204_84204.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84235_84235.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84251_84251.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84252_84252.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84253_84253.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84263_84263.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84270_84270.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84278_84278.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84294_84294.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84328_84328.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84334_84334.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84338_84338.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84339_84339.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84355_84355.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84356_84356.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84379_84379.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84388_84388.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84389_84389.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84404_84404.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84416_84416.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84417_84417.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84418_84418.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84442_84442.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84443_84443.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84444_84444.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84454_84454.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84465_84465.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84466_84466.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84489_84489.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84498_84498.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84521_84521.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84524_84524.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84528_84528.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84531_84531.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84536_84536.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84537_84537.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84540_84540.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84571_84571.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84583_84583.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84594_84594.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84595_84595.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84596_84596.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84628_84628.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84629_84629.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84643_84643.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84645_84645.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84646_84646.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84659_84659.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84683_84683.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84687_84687.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84697_84697.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84703_84703.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84715_84715.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84717_84717.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84752_84752.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84753_84753.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84765_84765.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84767_84767.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84780_84780.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84787_84787.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84841_84841.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84853_84853.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84867_84867.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84873_84873.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84883_84883.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84884_84884.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84898_84898.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84904_84904.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84906_84906.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84919_84919.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84929_84929.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84935_84935.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84946_84946.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84963_84963.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84969_84969.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84977_84977.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/84987_84987.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85004_85004.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85008_85008.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85013_85013.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85016_85016.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85023_85023.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85030_85030.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85032_85032.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85035_85035.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85060_85060.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85084_85084.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85110_85110.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85181_85181.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85207_85207.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85216_85216.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85227_85227.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85231_85231.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85233_85233.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85239_85239.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85242_85242.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85259_85259.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85277_85277.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85282_85282.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85294_85294.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85295_85295.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85307_85307.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85327_85327.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85328_85328.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85367_85367.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85372_85372.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85374_85374.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85412_85412.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85423_85423.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85425_85425.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85426_85426.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85430_85430.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85436_85436.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85491_85491.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85500_85500.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85503_85503.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85504_85504.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85507_85507.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85508_85508.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85558_85558.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85559_85559.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85561_85561.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85566_85566.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85568_85568.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85608_85608.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85633_85633.json` (126 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85653_85653.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85666_85666.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85678_85678.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85731_85731.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85746_85746.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85778_85778.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85786_85786.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85805_85805.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85815_85815.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85838_85838.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85840_85840.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85842_85842.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85844_85844.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85845_85845.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85869_85869.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85870_85870.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85885_85885.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85890_85890.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85903_85903.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85920_85920.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85923_85923.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85927_85927.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85957_85957.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85980_85980.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85986_85986.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85988_85988.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/85996_85996.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86004_86004.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86011_86011.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86078_86078.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86132_86132.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86169_86169.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86174_86174.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86207_86207.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86209_86209.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86210_86210.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86237_86237.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86265_86265.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86266_86266.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86299_86299.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86322_86322.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86327_86327.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86329_86329.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86331_86331.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86335_86335.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86336_86336.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86365_86365.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86371_86371.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86380_86380.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86394_86394.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86398_86398.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86399_86399.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86407_86407.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86410_86410.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86435_86435.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86436_86436.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86437_86437.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86445_86445.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86460_86460.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86464_86464.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86477_86477.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86507_86507.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86513_86513.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86518_86518.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86523_86523.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86533_86533.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86535_86535.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86550_86550.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86551_86551.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86553_86553.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86555_86555.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86568_86568.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86569_86569.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86581_86581.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86591_86591.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86592_86592.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86595_86595.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86598_86598.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86600_86600.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86650_86650.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86661_86661.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86662_86662.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86665_86665.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86687_86687.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86688_86688.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86689_86689.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86690_86690.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86718_86718.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86720_86720.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86722_86722.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86724_86724.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86738_86738.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86741_86741.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86744_86744.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86747_86747.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86762_86762.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86768_86768.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86794_86794.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86799_86799.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86830_86830.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86836_86836.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86839_86839.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86860_86860.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86864_86864.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86880_86880.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86882_86882.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86909_86909.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86919_86919.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86930_86930.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86933_86933.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86954_86954.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86955_86955.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/86979_86979.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87018_87018.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87019_87019.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87022_87022.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87036_87036.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87050_87050.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87057_87057.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87078_87078.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87097_87097.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87100_87100.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87103_87103.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87122_87122.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87131_87131.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87144_87144.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87165_87165.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87166_87166.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87168_87168.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87174_87174.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87178_87178.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87185_87185.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87186_87186.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87188_87188.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87194_87194.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87237_87237.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87240_87240.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87250_87250.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87257_87257.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87263_87263.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87265_87265.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87276_87276.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87278_87278.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87295_87295.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87300_87300.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87315_87315.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87316_87316.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87347_87347.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87361_87361.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87369_87369.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87397_87397.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87399_87399.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87457_87457.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87463_87463.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87465_87465.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87521_87521.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87535_87535.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87553_87553.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87554_87554.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87577_87577.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87582_87582.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87604_87604.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87605_87605.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87621_87621.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87628_87628.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87661_87661.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87685_87685.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87701_87701.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87716_87716.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87733_87733.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87750_87750.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87758_87758.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87779_87779.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87794_87794.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87804_87804.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87811_87811.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87833_87833.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87840_87840.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87845_87845.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87863_87863.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87890_87890.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87896_87896.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87923_87923.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87931_87931.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87935_87935.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87949_87949.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87951_87951.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87960_87960.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87964_87964.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87970_87970.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87974_87974.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87987_87987.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/87991_87991.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88005_88005.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88022_88022.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88038_88038.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88065_88065.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88083_88083.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88095_88095.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88100_88100.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88112_88112.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88158_88158.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88170_88170.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88189_88189.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88206_88206.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88239_88239.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88259_88259.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88261_88261.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88299_88299.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88303_88303.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88315_88315.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88373_88373.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88447_88447.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88503_88503.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88510_88510.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88514_88514.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88527_88527.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88528_88528.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88549_88549.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88587_88587.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88614_88614.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88618_88618.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88620_88620.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88629_88629.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88642_88642.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88657_88657.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88688_88688.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88693_88693.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88695_88695.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88704_88704.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88738_88738.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88742_88742.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88747_88747.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88752_88752.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88763_88763.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88772_88772.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88781_88781.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88794_88794.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88795_88795.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88796_88796.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88802_88802.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88809_88809.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88817_88817.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88828_88828.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88858_88858.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88887_88887.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88892_88892.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88911_88911.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88915_88915.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88917_88917.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88925_88925.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88956_88956.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/88978_88978.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89003_89003.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89018_89018.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89049_89049.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89053_89053.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89065_89065.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89097_89097.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89103_89103.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89106_89106.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89142_89142.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89166_89166.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89176_89176.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89201_89201.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89202_89202.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89203_89203.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89205_89205.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89212_89212.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89243_89243.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89254_89254.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89257_89257.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89267_89267.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89273_89273.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89297_89297.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89299_89299.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89307_89307.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89327_89327.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89334_89334.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89338_89338.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89339_89339.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89390_89390.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89414_89414.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89459_89459.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89473_89473.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89524_89524.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89535_89535.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89537_89537.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89570_89570.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89614_89614.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89651_89651.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89665_89665.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89702_89702.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89704_89704.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89713_89713.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89727_89727.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89729_89729.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89742_89742.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89752_89752.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89767_89767.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89787_89787.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89788_89788.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89799_89799.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89815_89815.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89818_89818.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89842_89842.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89857_89857.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89870_89870.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89891_89891.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89906_89906.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89907_89907.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89922_89922.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89926_89926.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89943_89943.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89959_89959.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89965_89965.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89979_89979.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89984_89984.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/89988_89988.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90001_90001.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90036_90036.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90065_90065.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90111_90111.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90117_90117.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90118_90118.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90137_90137.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90146_90146.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90160_90160.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90183_90183.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90190_90190.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90203_90203.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90211_90211.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90232_90232.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90265_90265.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90274_90274.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90287_90287.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90300_90300.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90301_90301.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90315_90315.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90324_90324.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90329_90329.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90352_90352.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90372_90372.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90373_90373.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90391_90391.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90399_90399.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90417_90417.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90418_90418.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90419_90419.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90430_90430.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90434_90434.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90440_90440.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90473_90473.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90475_90475.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90490_90490.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90504_90504.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90535_90535.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90539_90539.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90549_90549.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90567_90567.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90581_90581.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90594_90594.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90597_90597.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90658_90658.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90661_90661.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90664_90664.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90692_90692.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90694_90694.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90701_90701.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90702_90702.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90716_90716.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90718_90718.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90719_90719.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90745_90745.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90761_90761.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90770_90770.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90774_90774.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90789_90789.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90820_90820.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90837_90837.json` (129 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90842_90842.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90844_90844.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90849_90849.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90852_90852.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90902_90902.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90911_90911.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90914_90914.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90921_90921.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90944_90944.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/MonoBehaviour/90979_90979.json` (128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/SHA256.txt` (286,774 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/BeltData_23177.csv` (2,587 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/BlockFormList_23148.csv` (218 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/COMLevel_21661.csv` (335 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/CRB_OrganizationData_21532.csv` (1,236 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/CRB_PresetWrestlerList_22006.csv` (4,731 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/CRB_StableData_22071.csv` (2,215 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/CountryList_21859.csv` (1,945 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/Cpu_PercentData_23200.csv` (504 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/CreditCRB_22785.csv` (2,880 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/Credit_22335.csv` (4,939 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/FP_PresetWrestlerList_23000.csv` (28,024 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/FP_ProbabilityTbl_22418.csv` (5,366 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/FP_PromoterData_22831.csv` (2,237 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/FP_StableData_21694.csv` (6,006 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/GroupData_23116.csv` (3,417 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/MatchEvaluationData_21993.csv` (57,086 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/MissionData_23013.csv` (74,772 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/OrganizationData_22939.csv` (1,360 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/PartsFilterList_23220.csv` (7,363 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/PartsInfoList_21520.csv` (1,747,143 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/PresetWrestlerList_21979.csv` (19,238 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/RefereeData_22588.csv` (2,234 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/RingData_22350.csv` (975 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/SampleCostumeList_22478.csv` (2,992 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/SkillInfo_22580.csv` (809,312 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/SkillParam_Reversal_22497.csv` (29,835 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/StaminaTable_22572.csv` (432 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/StoryBranchPts_Choice_1_23140.csv` (4,450 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/StoryBranchPts_Choice_2_22510.csv` (3,018 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/StoryBranchPts_Choice_3_22202.csv` (3,018 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/StoryBranchPts_Move_1_22730.csv` (860 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/StoryBranchPts_Move_2_22661.csv` (833 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/StoryBranchPts_Move_3_22033.csv` (976 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/StoryMatchSettings_1_22978.csv` (182,629 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/StoryMatchSettings_3_23227.csv` (91,128 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/StorySkillUnlock_23198.csv` (398,118 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/StoryTournamentLeagueSettings_1_23051.csv` (8,247 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/StoryTournamentLeagueSettings_2_22541.csv` (5,783 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/StoryTournamentLeagueSettings_3_23252.csv` (6,034 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/StoryTraEffect_22571.csv` (3,234 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/StoryTraGetCritical_21747.csv` (561 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/StoryTraGetSkill_22449.csv` (2,250 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/StoryTraParamExp_21593.csv` (1,793 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/StoryTraSkillExp_22090.csv` (1,539 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/TutorialScript1_21561.csv` (7,166 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/TutorialScript2_22041.csv` (4,981 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/TutorialScript3_22512.csv` (5,170 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/TutorialScript5_21824.csv` (5,867 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/TutorialScript6_22134.csv` (6,160 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/WrestlerVoiceList_22565.csv` (289,733 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/data/csv-utf8/scp_call_126a_21852.csv` (2,521 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/teardown/firepro/manifest_564231_815089626251854840.txt` (22,715 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/tekken-missing4-catalog.md` (2,680 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/tekken-model-catalog.md` (5,078 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/tekken-model-pull-all.md` (7,957 B)
+- `bannon-verify-and-complete/lanes/w3-mdickie/gre/western-heart-asset-catalog.md` (16,336 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/ArchiveFileDB/NoMercy.txt` (128 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/ArchiveFileDB/Revenge.txt` (6,124 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/ArchiveFileDB/VPW2.txt` (8,495 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/ArchiveFileDB/WM2K.txt` (7,760 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/FileTableDB/NoMercy.txt` (871,078 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/FileTableDB/NoMercy_Aug2000.txt` (5,774 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/FileTableDB/NoMercy_Jul2000.txt` (11,701 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/FileTableDB/NoMercy_June2000.txt` (180,412 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/FileTableDB/NoMercy_Sep2000.txt` (193,687 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/FileTableDB/Revenge.txt` (177,501 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/FileTableDB/VPW2.txt` (594,670 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/FileTableDB/VPW64.txt` (196,470 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/FileTableDB/WM2K-J.txt` (154,798 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/FileTableDB/WM2K.txt` (268,945 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/FileTableDB/WorldTour.txt` (120,702 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/LocationFiles/NA2J.txt` (4,328 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/LocationFiles/NVPJ.txt` (1,369 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/LocationFiles/NW2E.txt` (948 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/LocationFiles/NW2P.txt` (945 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/LocationFiles/NW4E-1.txt` (1,428 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/LocationFiles/NW4E.txt` (1,426 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/LocationFiles/NW4P-1.txt` (1,425 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/LocationFiles/NW4P.txt` (1,423 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/LocationFiles/NWNE-1.txt` (985 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/LocationFiles/NWNE.txt` (983 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/LocationFiles/NWNP.txt` (975 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/LocationFiles/NWXE.txt` (2,581 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/LocationFiles/NWXJ.txt` (2,321 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/LocationFiles/NWXP.txt` (2,578 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/LocationFiles/NoMercy_Aug2000.txt` (388 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/LocationFiles/NoMercy_Jul2000.txt` (390 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/LocationFiles/NoMercy_June2000.txt` (581 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/LocationFiles/NoMercy_Sep2000.txt` (703 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/appendix_b.html` (27,458 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/appendix_c.html` (17,384 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/akitext.png` (5,843 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/animtest.png` (26,897 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/ci4palette_editor.png` (10,172 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/ci8palette_editor.png` (10,660 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/dumpmem_pj64.png` (6,465 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/filetable-main.png` (50,473 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/filetable_entry_multiple.png` (26,264 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/filetable_entry_single-extra.png` (10,065 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/filetable_entry_single-main.png` (10,204 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/fontviewer.png` (7,844 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/hexviewer.png` (26,675 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/i4texture_preview.png` (5,182 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/main_interface.png` (8,005 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/modeltool.png` (26,804 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/modeltool2.png` (15,738 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/new_project.png` (4,818 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/project_properties-main.png` (9,943 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/project_properties-outputrom.png` (8,682 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/project_properties-projectfiles.png` (4,548 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/select_texture.png` (8,317 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/stable_editor-nomercy.png` (14,574 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/stable_editor-revenge.png` (15,312 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/stable_editor-swapwrestler.png` (6,655 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/stable_editor-switchgroup.png` (4,385 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/stable_editor-vpw2.png` (14,562 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/stable_editor-vpw64.png` (17,455 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/stable_editor-wm2k.png` (14,662 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/stable_editor-worldtour.png` (16,805 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/wrestler_editor-early.png` (21,524 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/wrestler_editor-nomercy.png` (27,814 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/wrestler_editor-revenge.png` (22,519 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/wrestler_editor-vpw2.png` (27,267 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/img/wrestler_editor-wm2k.png` (39,063 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/nomercy.html` (21,702 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/revenge.html` (43,873 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/vpw2.html` (19,312 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/vpw64.html` (38,916 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/wm2k.html` (15,688 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Manual/worldtour.html` (8,534 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/FileTypes/AkiAnimation.png` (185 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/FileTypes/AkiArchive.png` (184 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/FileTypes/AkiFontChars.png` (157 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/FileTypes/AkiLargeFont.png` (176 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/FileTypes/AkiModel.png` (203 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/FileTypes/AkiSmallFont.png` (166 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/FileTypes/AkiText.png` (189 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/FileTypes/AkiTexture.png` (194 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/FileTypes/Binary.png` (187 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/FileTypes/Ci4Palette.png` (225 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/FileTypes/Ci4Texture.png` (195 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/FileTypes/Ci8Palette.png` (232 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/FileTypes/Ci8Texture.png` (196 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/FileTypes/DoubleTex.png` (207 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/FileTypes/I4Texture.png` (189 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/FileTypes/I8Texture.png` (188 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/FileTypes/Ia4Texture.png` (196 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/FileTypes/Ia8Texture.png` (190 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/FileTypes/MenuBackground.png` (214 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/FileTypes/OneBppTexture.png` (160 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/FileTypes/RawCi4TexPal.png` (168 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/FileTypes/RawCi8Texture.png` (171 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/Flag_Japan.png` (129 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/Flag_PAL.png` (137 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/Flag_USA.png` (149 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/MainMenuBG/MainMenuBG_NoMercy.png` (4,489 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/MainMenuBG/MainMenuBG_Revenge.png` (3,655 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/MainMenuBG/MainMenuBG_VPW.png` (14,277 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/MainMenuBG/MainMenuBG_VPW2.png` (11,866 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/MainMenuBG/MainMenuBG_VPW64.png` (5,453 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/MainMenuBG/MainMenuBG_WCWvsWorld.png` (29,920 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/MainMenuBG/MainMenuBG_WM2K.png` (5,490 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/MainMenuBG/MainMenuBG_WorldTour.png` (5,796 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/about_banner.png` (14,673 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/arenas.png` (195 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/buildrom.png` (205 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/cancelbuild.png` (181 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/championship.png` (179 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/close.png` (165 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/costumes.png` (215 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/danger_zone.png` (424 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/exit.png` (138 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/extractrom.png` (205 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/filetable.png` (151 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/gameintro.png` (130 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/icon_16px.png` (771 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/menus.png` (126 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/modeltool.png` (167 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/new.png` (152 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/nomercy_16px.png` (172 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/open.png` (205 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/playrom.png` (162 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/programoptions.png` (204 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/projectproperties.png` (202 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/revenge_16px.png` (560 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/save.png` (221 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/saveas.png` (242 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/shark_16px.png` (339 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/sounds.png` (177 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/stables.png` (148 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/story_nomercy.png` (179 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/story_wm2k-vpw2.png` (150 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/textarchives.png` (212 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/vpw2_16px.png` (879 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/vpw64_16px.png` (885 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/vpw_16px.png` (587 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/wcwvsworld_16px.png` (642 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/weapons.png` (197 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/wm2000_16px.png` (157 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/worldtour_16px.png` (532 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/Resources/wrestlers.png` (170 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/WrestlerNames/NoMercy.txt` (3,062 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/WrestlerNames/Revenge.txt` (2,116 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/WrestlerNames/WM2K.txt` (1,990 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/VPWStudio/VPWStudio/WrestlerNames/WorldTour.txt` (1,130 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/about_banner-blank.png` (8,509 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/about_banner.png` (14,673 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/backgrounds/MainMenuBG_NoMercy.png` (4,489 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/backgrounds/MainMenuBG_Revenge.png` (3,655 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/backgrounds/MainMenuBG_VPW.png` (14,277 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/backgrounds/MainMenuBG_VPW2.png` (11,866 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/backgrounds/MainMenuBG_VPW64.png` (5,453 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/backgrounds/MainMenuBG_WCWvsWorld.png` (29,920 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/backgrounds/MainMenuBG_WM2K.png` (5,490 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/backgrounds/MainMenuBG_WorldTour.png` (5,796 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/dummy_head.png` (71,319 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/basegame/nomercy_16px.png` (172 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/basegame/revenge_16px.png` (560 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/basegame/vpw2_16px.png` (879 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/basegame/vpw64_16px.png` (885 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/basegame/vpw_16px.png` (587 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/basegame/wcwvsworld_16px.png` (642 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/basegame/wm2000_16px.png` (157 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/basegame/worldtour_16px.png` (532 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/flags/europe.png` (137 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/flags/japan.png` (129 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/flags/usa.png` (149 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/font/font_16px.png` (272 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/font/font_32px.png` (348 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/gameshark/ar_16px.png` (339 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/gameshark/ar_32px.png` (562 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/gameshark/ar_48px.png` (749 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/gameshark/ar_64px.png` (888 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/gameshark/shark_16px.png` (339 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/gameshark/shark_32px.png` (584 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/gameshark/shark_48px.png` (775 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/gameshark/shark_64px.png` (961 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/program/blueswirl.png` (945 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/program/newicon_16px.png` (771 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/program/newicon_wip.png` (644 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/program/newicon_wip2.png` (5,581 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/program/old/icon_16px.png` (460 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/program/old/icon_32px.png` (651 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/program/old/icon_48px.png` (784 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/program/old/icon_64px.png` (956 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/program/redswirl.png` (925 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/projfile/vpwsproj_128px-32.png` (4,531 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/projfile/vpwsproj_16px-32.png` (641 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/projfile/vpwsproj_256px-32.png` (6,396 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/projfile/vpwsproj_32px-32.png` (1,180 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/projfile/vpwsproj_48px-32.png` (1,859 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/icons/projfile/vpwsproj_64px-32.png` (2,029 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/arenas.png` (195 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/buildrom.png` (205 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/cancelbuild.png` (181 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/championship.png` (179 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/close.png` (165 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/costumes.png` (215 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/danger_zone.png` (424 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/exit.png` (138 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/extractrom.png` (205 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/filetable.png` (151 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/filetypes/AkiAnimation.png` (185 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/filetypes/AkiArchive.png` (184 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/filetypes/AkiFontChars.png` (157 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/filetypes/AkiLargeFont.png` (176 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/filetypes/AkiModel.png` (203 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/filetypes/AkiSmallFont.png` (166 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/filetypes/AkiText.png` (189 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/filetypes/AkiTexture.png` (194 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/filetypes/Binary.png` (187 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/filetypes/Ci4Palette.png` (225 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/filetypes/Ci4Texture.png` (195 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/filetypes/Ci8Palette.png` (232 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/filetypes/Ci8Texture.png` (196 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/filetypes/DoubleTex.png` (207 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/filetypes/I4Texture.png` (189 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/filetypes/I8Texture.png` (188 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/filetypes/Ia4Texture.png` (196 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/filetypes/Ia8Texture.png` (190 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/filetypes/MenuBackground.png` (214 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/filetypes/OneBppTexture.png` (160 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/filetypes/RawCi4TexPal.png` (168 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/filetypes/RawCi8Texture.png` (171 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/gameintro.png` (130 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/menus.png` (126 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/modeltool.png` (167 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/new.png` (152 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/open.png` (205 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/playrom.png` (162 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/programoptions.png` (204 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/projectproperties.png` (202 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/save.png` (221 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/saveas.png` (242 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/sounds.png` (177 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/stables.png` (148 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/story_nomercy.png` (179 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/story_wm2k-vpw2.png` (150 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/textarchives.png` (212 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/weapons.png` (197 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/menuimage/wrestlers.png` (170 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/assets/temp2.png` (477 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/changelog.txt` (51,295 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/docs/EULA.txt` (1,035 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/docs/code_structure.txt` (8,121 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/docs/excel.jpg` (1,097,215 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/docs/f3dex.txt` (4,685 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/docs/filetable.txt` (42,941 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/docs/locations.txt` (931 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/docs/miditool.txt` (26,732 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/docs/movedamage.txt` (2,313 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/docs/note.txt` (815 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/docs/offsetter.txt` (10,676 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/docs/pj64_js.txt` (11,605 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/docs/pj64cheats.txt` (1,151 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/docs/projectfile_versions.txt` (2,809 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/VPWStudio/docs/soundtool.txt` (1,923 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/vpw2-decomp/docs/filetable.txt` (2,060 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/vpw2-decomp/docs/notes.txt` (314 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/vpw2-decomp/docs/player_map_8015d970_seg003.md` (18,357 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/vpw2-decomp/docs/roadmap.txt` (3,576 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/vpw2-decomp/docs/structure.txt` (3,044 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/vpw2-decomp/extract_baserom.sh` (7,191 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/vpw2-decomp/tools/asmpreproc/asm-processor.py` (38,986 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/vpw2-decomp/tools/asmpreproc/compile.sh` (557 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/vpw2-decomp/undefined_syms.txt` (35,556 B)
+- `grok-declined-items/lane-jp-sourcing/pulls/vpw2-decomp/vpw2filetable.json` (867,116 B)
+- `grok-declined-items/lane-koc2/extract/7z-extract.log` (459 B)
+- `grok-declined-items/lane-koc2/extract/ISO-SHA256.txt` (107 B)
+- `grok-declined-items/lane-koc2/extract/MANIFEST-kc2fire000.txt` (616,558 B)
+- `grok-declined-items/lane-koc2/extract/MANIFEST-kc2fire001.txt` (1,313,394 B)
+- `grok-declined-items/lane-koc2/extract/MANIFEST-kc2fireafs.txt` (708,466 B)
+- `grok-declined-items/lane-koc2/extract/MANIFEST-kc2firemvs.txt` (1,366,120 B)
+- `grok-declined-items/lane-koc2/extract/MANIFEST-modules.txt` (1,230 B)
+- `grok-declined-items/lane-koc2/extract/color-quad-128.png` (73,668 B)
+- `grok-declined-items/lane-koc2/extract/color-stream0-64.png` (22,945 B)
+- `grok-declined-items/lane-koc2/extract/deint-64x256.png` (25,257 B)
+- `grok-declined-items/lane-koc2/extract/extract-000.log` (1,271 B)
+- `grok-declined-items/lane-koc2/extract/extract-001.log` (1,406 B)
+- `grok-declined-items/lane-koc2/extract/extract-afs-fixed.log` (166 B)
+- `grok-declined-items/lane-koc2/extract/extract-afs.log` (153 B)
+- `grok-declined-items/lane-koc2/extract/extract-all.log` (8 B)
+- `grok-declined-items/lane-koc2/extract/extract-modules.log` (97 B)
+- `grok-declined-items/lane-koc2/extract/extract-mvs.log` (248 B)
+- `grok-declined-items/lane-koc2/extract/gray-128x128.png` (27,215 B)
+- `grok-declined-items/lane-koc2/extract/gray-256x64.png` (18,445 B)
+- `grok-declined-items/lane-koc2/extract/iso-extract.log` (693 B)
+- `grok-declined-items/lane-koc2/extract/iso-listing.txt` (1,762 B)
+- `grok-declined-items/lane-koc2/extract/kc2fire000/index.csv` (363,851 B)
+- `grok-declined-items/lane-koc2/extract/kc2fire001/index.csv` (796,228 B)
+- `grok-declined-items/lane-koc2/extract/kc2fireafs/index.csv` (390,761 B)
+- `grok-declined-items/lane-koc2/extract/kc2firemvs/index.csv` (777,928 B)
+- `grok-declined-items/lane-koc2/extract/manifest.log` (15 B)
+- `grok-declined-items/lane-koc2/extract/modules/index.csv` (669 B)
+- `grok-declined-items/lane-koc2/extract/phase-128.png` (26,823 B)
+- `grok-declined-items/lane-koc2/extract/quad-128.png` (23,175 B)
+- `grok-declined-items/lane-koc2/extract/stream0-64x64.png` (6,292 B)
+- `grok-declined-items/lane-koc2/extract/stream1-64x64.png` (6,265 B)
+- `grok-declined-items/lane-koc2/extract/stream2-64x64.png` (6,268 B)
+- `grok-declined-items/lane-koc2/extract/stream3-64x64.png` (5,944 B)
+- `grok-declined-items/lane-koc2/extract/tim2-15974-256x64.png` (54,505 B)
+- `grok-declined-items/lane-koc2/extract/tim2-15974-deint.png` (54,482 B)
+- `grok-declined-items/lane-koc2/extract/tim2-15974.png` (56,884 B)
+- `grok-declined-items/lane-koc2/iso/download.log` (111,715 B)
+- `pac-toolchain/ooz/simde/.appveyor.yml` (1,555 B)
+- `pac-toolchain/ooz/simde/.azure-pipelines.yml` (3,164 B)
+- `pac-toolchain/ooz/simde/.cirrus.yml` (732 B)
+- `pac-toolchain/ooz/simde/.github/workflows/codeql-analysis.yml` (1,349 B)
+- `pac-toolchain/ooz/simde/.github/workflows/msvc-arm.yml` (700 B)
+- `pac-toolchain/ooz/simde/.github/workflows/ossar-analysis.yml` (1,354 B)
+- `pac-toolchain/ooz/simde/.semaphore/semaphore.yml` (2,231 B)
+- `pac-toolchain/ooz/simde/.travis.yml` (1,019 B)
+- `pac-toolchain/ooz/simde/amalgamate.py` (2,151 B)
+- `pac-toolchain/ooz/simde/codecov.yml` (34 B)
+- `pac-toolchain/ooz/simde/docker/bin/arch2gcc.sh` (945 B)
+- `pac-toolchain/ooz/simde/docker/bin/simde-check-all.sh` (252 B)
+- `pac-toolchain/ooz/simde/docker/bin/simde-reset-build.sh` (754 B)
+- `pac-toolchain/ooz/simde/docker/simde-dev.sh` (2,644 B)
+- `pac-toolchain/ooz/simde/meson_options.txt` (227 B)
+- `pac-toolchain/ooz/simde/test/arm64cl.txt` (365 B)
+- `pac-toolchain/ooz/simde/test/check-flags.sh` (1,137 B)
+- `pac-toolchain/ooz/simde/test/download-iig.sh` (392 B)
+- `pac-toolchain/ooz/simde/test/download-sde.sh` (338 B)
+- `pac-toolchain/ooz/simde/test/munit/.appveyor.yml` (647 B)
+- `pac-toolchain/ooz/simde/test/munit/.travis.yml` (3,798 B)
+- `pac-toolchain/ooz/simde/test/native-aliases.sh` (1,098 B)
+- `pac-toolchain/packs/entrance-full/INSTRUCTIONS.txt` (793 B)
+- `pac-toolchain/packs/entrance-full/mods/SuperString/pac/string/win/readme.txt` (518 B)
+- `pac-toolchain/packs/entrance/entrance-extracted/INSTRUCTIONS.txt` (793 B)
+- `pac-toolchain/packs/entrance/entrance-extracted/mods/SuperString/pac/string/win/readme.txt` (518 B)
+- `pac-toolchain/wrestleminus/.github/workflows/dotnetcore.yml` (302 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/Assets/2.png` (6,857 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/Assets/8.png` (7,226 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/Assets/A.png` (7,695 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/Assets/AT.png` (11,468 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/Assets/B.png` (5,361 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/Assets/C.png` (5,286 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/Assets/D.png` (6,138 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/Assets/E.png` (3,641 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/Assets/F.png` (3,585 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/Assets/G.png` (5,295 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/Assets/H.png` (3,568 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/Assets/K.png` (6,784 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/Assets/L.png` (5,011 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/Assets/M.png` (7,257 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/Assets/N.png` (6,315 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/Assets/NodeIcons.txt` (664 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/Assets/O.png` (4,987 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/Assets/P.png` (4,415 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/Assets/Qu.png` (5,630 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/Assets/R.png` (7,427 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/Assets/S.png` (6,079 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/Assets/T.png` (3,567 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/Assets/U.png` (4,369 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/Assets/V.png` (7,933 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/Assets/W.png` (9,775 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/Assets/Y.png` (6,586 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/Assets/Z.png` (4,785 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/Assets/thumb_Help_and_Support.png` (16,678 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/SubLicenses/Crunch_LICENSE.txt` (950 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/SubLicenses/DirectXTex_LICENSE.txt` (1,126 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/SubLicenses/FontAwesome.Sharp_LICENSE.txt` (11,323 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/SubLicenses/FrostyYukes_LICENSE.txt` (1,072 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/SubLicenses/Ionic.Zlib_LICENSE.txt` (2,671 B)
+- `pac-toolchain/wrestleminus/WrestleMINUS/SubLicenses/Newtonsoft.Json_LICENSE.txt` (1,060 B)
+
+## 7. Follow-ups (not in this PR)
+
+### 7a. Western-heart items (separate repo — status after 2026-11-20 verification)
+**61 files, 5.7 MB** still local — full list in `work/wh-list.txt`. NOTE: the VPW2 + KoC2 teardowns are NO LONGER a push job — they are already on WH PR branches (verified by hash, §1):
+- VPW2 teardown: ALREADY on WH PR #1769 (open, mergeable, 28,359 files). All 3 local copies hash-verified (28,320/28,321 files each) and DELETED 2026-11-20 (§9). Remaining: the local `FILE-TABLE-CATALOGUE.md` (differs from the branch blob in all 3 copies) — diff against #1769 AND #1784 (VPW2 complete touched the same file, §2b) before pushing any update.
+- KoC2 curated teardown: ALREADY on WH PR #1770 (open, mergeable, 346 files). Local `stage-wh` was DELETED by the sibling KoC2 sweep lane on 2026-11-20 (~10:15–11:40 EST) after its WH push (snapshot-sync record: commit 7cc24c58) — verified safe: the branch subtree holds all 346 files. The sibling also deleted `stage-bannon/` (all 7 paths verified present in Bannon `main`), top-level `WORKLOG.md`/`VERIFY-LOG.md`/`ia-metadata.json` (all present in #1770), and `sweep-push-wh/` (its 3 files are in #1770). The 2 FAQ files (`faq-koc2-jerrold.txt`, `faq-neoseeker.html`) were deleted from `lane-koc2/` without a repo copy — but copies survive in `~/workspace/koc2-english/docs/` (another lane's dir — do not touch; the follow-up runner may source them from there if the FAQs are wanted in the Bannon records).
+- KoC2 raw extraction (`lane-koc2/extract/`, 12 GB) + ISO: NOT in any repo. Stays local (game binaries; arcade sweep owns the extraction remainder).
+- WH push tooling + audit/patch copies still to route (not verified in WH yet): `vm-clone-wh.sh`, `vm-commit-push-wh.sh`, `wh-add-list.txt` (1.3 MB); `lane-arena-suite/audit/wh/`; `jhips-root-motion/wh-patch/` + `wh-pr-spec.json`; `w4-2k19/wh-tools-wwe/`; `audit-koc2/wh-live/`. These need their own WH PR once Mars approves — they are NOT part of the Bannon push.
+
+### 7b. Curation queue (Bannon — a lane decides keep/compress/drop)
+**69 files, 86.3 MB** — full list in `work/curation-list.txt`.
+
+- 2K22 .cak archive index (11-13 MB each, 36 MB total) — compress/summarize or drop — 3 files
+- K2 intermediate inventories (3 versions of clip inventory, ~16 MB) — keep deduped one or drop — 30 files
+- audit snapshot JSON (21 MB) — decide if evidence worth keeping — 12 files
+- naming working data (9 MB) — decide if final or intermediate — 10 files
+- per-wrestler 2K19 edit dumps (50 files) — merge into one manifest or drop — 13 files
+- sibling-handoff JSONs (21 files, 8.4 MB) — check if already consumed by side-by-side lane — 1 files
+
+- Decompile outputs (.cs/.h/.cpp, ~92 MB): if a lane wants the raw Fire Pro / WE decompile preserved, it belongs in western-heart or game-reverse-engineering as teardown source, not Bannon — decide there.
+
+### 7c. Hash-check queue (basename matches — verify content before declaring done)
+**1446 files** still local that matched the repo by basename only (`work/already.txt`, post-deletion state). 2,451 already-files were hash-verified and DELETED on 2026-11-20 (§9). What remains: 1,273 in live-lane dirs (never delete while lanes run), 185 whose content DIFFERS from every repo blob with that name (kept — genuinely different versions, e.g. audit-arena/pr110–pr112 snapshots), 8 in third-party clones (pulls/). The push lane must hash-compare these before treating them as landed.
+
+### 7d. Overlaps with other sweeps — do not double-push
+
+- Arcade-side sweep owns: the KoC2 extraction remainder (`lane-koc2/extract/`, `lane-koc2/iso/`), moveside data, cheats sources, research notes, and the 3 pending pushes (Bannon arcade batch, western-heart toukon, western-heart koc2 M2). This plan deliberately excludes the KoC2 extraction/ISO from the Bannon push.
+- `~/workspace/predecoded-rule-rollout/` — DO NOT TOUCH: another lane is live-pushing from it (parent instruction 2026-11-20 ~10:15). Not in this plan's scope.
+- Running lanes land when they finish (parent instruction) — this plan covers only the 9 finished dirs in scope.
+
+## 8. Scope + method notes
+
+- In scope: `bannon-verify-and-complete/` (8.5 GB), `grok-declined-items/` (14 GB), `bannon-canon-draft/`, `bannon-canon-push/`, `bannon-movelib-push/`, `bannon-retarget-plan-push/`, `bannon-work/` (empty), `bannon-ci-switch/`, `bannon-d4b/`, `pac-toolchain/` (4.6 GB).
+- Out of scope: everything else under `~/workspace/` (other lanes' workdirs, arcade-side sweep territory).
+- Disk quota trips intermittently (EDQUOT near ~103 GB usage despite ~49 GB free) — the Git Data API method needs no local staging; if the clone method is used instead, use `--filter=blob:none --sparse` (docs/ + tools/ only) and work in small batches.
+- No merges anywhere in this plan. All PRs stay open for Mars's review.
+
+## 9. Deletion record — delete-after-verify (executed 2026-11-20 ~11:30 EST)
+
+Mars's rule (2026-11-20): delete local copies once verified safe in the repos (PR open + mergeable + content verified). The push itself is still BLOCKED by the execution-risk flag, so only content ALREADY verified in a repo via API was deleted. Every deletion was hash-verified (git blob SHA vs API-fetched blob SHAs), never by basename alone.
+
+**Deleted: 87,428 files, 1,235.7 MB freed. Errors: 0. Skipped (changed after verification): 0.** Manifest: `work/delete-manifest.txt` (90,699 entries incl. files inside rmtree'd clones). Kept list: `work/kept-unverified.txt`. Scripts: `verify_delete.py` (dry-run + verify), `execute_delete.py` (manifest executor with size/mtime re-check). SHA maps: `.sweep-staging/verify-canon/bannon-basename-shas.json`, `wh-jp-teardown.json`, `wh-koc2-teardown.json`, `headtree-*.json`.
+
+| Group | Files | Bytes | Verification |
+|---|---|---|---|
+| VPW2 teardown × 3 copies (stage-wh, vpw2/, wh-jp-clone working tree) | 84,960 | 361.6 MB | blob-SHA vs WH PR #1769 branch subtree (28,359 blobs); 28,320/28,321 matched per copy |
+| Bannon already-set files (non-live lanes) | 2,451 | 179.9 MB | blob-SHA vs Bannon main + muse/web-upgrade + all 41 PR branch trees |
+| 4 Bannon clones wholesale (bannon-ci-switch, bannon-d4b, grok Bannon, bannon-integration-clone) | ~3,275 working files + .git | 685 MB | every present file matched HEAD tree; all branch refs + all 186 reflog SHAs exist on remote; no stashes |
+| PAC toolchain core (13 files) | 13 | 9.1 MB | blob-SHA vs WH main tools/wwe/ (merged PR #1763) |
+
+**Kept deliberately:**
+
+- `FILE-TABLE-CATALOGUE.md` (3 copies, one per VPW2 teardown location) — local content DIFFERS from the WH #1769 blob in all 3. Kept; follow-up: diff vs #1769 and #1784, then push the update to WH.
+- 3 `__pycache__/*.pyc` files in vpw2/tools/ — regenerable bytecode, not in any repo; left in place (tiny).
+- `wh-jp-clone/.git` (~107 MB) — kept because the 1 differing catalogue file means the clone is not 100% verified; the working tree is otherwise empty now.
+- 1,273 files in live-lane dirs (12 lanes + visuals + lane-koc2 — 6,204 files modified 2026-11-20) — never delete while a lane works there.
+- 185 basename-matches whose content DIFFERS from every repo blob (e.g. audit-arena/pr110–pr112 snapshots) — genuinely different versions, kept.
+- KoC2 `stage-wh` (304 files, verified on WH #1770) — deletion deferred: a live sweep lane is working in `lane-koc2/` right now. Re-verify the #1770 subtree, then delete once that lane finishes.
+- KoC2 `extract/` (12 GB) + ISO + VPW2 ROM — NOT in any repo; game binaries stay local, never in git, never deleted.
+- `bannon-movelib-push/bannon_move_library.json` (31 KB) — local copy is STALE (remote is newer, 41,422 B vs 31,196 B); not verified in repo as-is, so kept.
+- 4 already-files vanished between inventory and verification (another lane's work, presumably) — noted, not deleted by this lane.
+
+**Push-then-delete follow-up (after the Bannon push lands + Mars approves):** the 786-file push set (§3) gets deleted locally once PR `muse/sweep-verify-canon` is open + mergeable + content-verified; the curation queue (§7b) gets deleted once its lane decides keep/drop; the WH tooling/audit items (§7a) get deleted once their WH PR lands. Same rules: hash-verify first, never delete live-lane or ROM/ISO content.
+
+**Sibling-lane deletions in this lane's dirs (NOT by this lane — verified safe after the fact):** the KoC2 sweep lane deleted `lane-koc2/stage-wh/` (304 files), `lane-koc2/stage-bannon/` (7 files), `lane-koc2/sweep-push-wh/` (3 files), and top-level `WORKLOG.md`, `VERIFY-LOG.md`, `ia-metadata.json`, `faq-koc2-jerrold.txt`, `faq-neoseeker.html` between ~10:15 and ~11:40 EST on 2026-11-20, after pushing to WH #1770 (snapshot-sync JSON + `sweep-push-wh-paths.txt` remain as its records). Verified: all stage-wh + sweep-push-wh files are in the #1770 branch subtree (346 blobs); all 7 stage-bannon paths exist in Bannon `main`; WORKLOG/VERIFY-LOG/ia-metadata are in #1770. The 2 FAQ files have no repo copy, but copies survive in `~/workspace/koc2-english/docs/`. Separately, `bannon-canon-push/` + `bannon-retarget-plan-push/` (3 files) vanished between ~10:00 and ~11:00 EST — removed by another lane's cleanup before this lane's dry-run (they were absent when the dry-run checked). No loss: this lane had already sha256-verified all 3 as byte-identical to Bannon `muse/web-upgrade` blobs. Nothing was lost in either case.
