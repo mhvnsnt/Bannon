@@ -66254,4 +66254,605 @@ window.BANNON_PARTS = {
 // === BANNON_VARIANT_MOVES — END ===
 </script>
 
+<script>
+// ============================================================================================
+// BANNON_EXERT — THE EXERTION MODEL, EVERY GRAPPLE (Phase 0 + Phase 1 of the LIFTPHYS-to-every-move
+// plan, docs/LIFTPHYS-EVERY-MOVE-PLAN.md; owner 2026-11-19: the lift/struggle/exertion physics must
+// apply to EVERY move, "not just in the suplex but in every move").
+//
+// Phase 0 — the lift sim becomes an exertion sim. Every move is an effort with a profile
+// { load, dur, balance, resist } from a per-family table + the catalog's fields (power, from).
+// The muscle model (Xia/Frey-Law, f._exert, match-long) is the SAME state the lift uses —
+// everything feeds it now, and the stamina drain (drainPerSec x MA) applies to all efforts.
+// The generalized step (EXERT_MODEL.effortStep) is the lift's step with the hoist height
+// generalized to per-move progress: same Hill rate, same PD balance pendulum, same outcome
+// ladder (clean / struggle / dropped / collapse / crash / stall). The lift itself is
+// UNTOUCHED — BANNON_LIFTPHYS still owns stage 2/3 and MODEL.step still runs it, so the
+// lift truth harness is the no-regression gate for this brick. The shared muscle/balance
+// math is duplicated in EXERT_MODEL so the block stays self-contained for Node extraction
+// (same pattern as lift_model_parity.cjs); tools/harness/exertion_truth.cjs asserts the
+// two K tables and the shared functions agree, so a drift fails loudly instead of silently.
+//
+// Phase 1 — grapples. (1) Delivery under the model: the throw's drive window runs at the
+// Hill rate (a gassed suplex grinds over the top instead of snapping), the pendulum runs
+// through the throw arc (a teetering lifter can lose the throw mid-arc), and damage/impulse
+// at _releaseSlam scale with the delivery's achieved force. (2) Instant moves (Stunner /
+// Cutter / RKO / neckbreaker / bulldog / snapmare / reverse DDT) come under the model: the
+// move still fires fast (honest input — the input is never betrayed), but a gassed man's
+// snap costs exertion, grinds, hits weaker, and can botch. (3) Reposition flow: re-setting
+// a hold rides the lift sim already running (no double fatigue); the brick records it as
+// an exertion effort and derives a carry quality (DI-05) that modulates the delivery — a
+// well-set hold delivers clean, a loose hold slips. The tie-up (stage 1) is a cost-only
+// effort: the lockup costs a little, more when the victim fights it; it never fails the
+// lockup (the struggle story lives in the hoist and the throw).
+//
+// Design inputs (docs/physics-references/synthesis.md): DI-01 one combined condition read
+// (available(m)); DI-02 the pendulum's rest attractor is the brace (the equilibrium, not
+// noise); DI-03 botch impulses capped (botchRelease clamps to MAX_BODY_VEL); DI-04 the
+// model stays engine-agnostic (JS + native mirror deferred, see handoff); DI-05 carry
+// quality modulates the delivery; DI-06 the victim's resistance couples into the throw arc;
+// DI-07 aim stays live during the throw (this brick never touches aim); DI-08 the grab's
+// vulnerable moments are the windows (reversals stay on dodge per the owner veto); DI-26
+// the botch-frequency knob ships (EX.severity, default 1.0 = current lift tuning,
+// conservative); DI-27 outcomes are model-decided, never dice. P1: never tune the struggle
+// out — a gassed man must LOOK gassed. P3: honest input, physical outcome. P7: the
+// expectation test — a fresh heavyweight's throw devastates, a gassed dive... (Phase 4).
+// No timing minigame, no button reading (owner veto). No HUD numbers (the muscle model
+// stays invisible; the bodies tell it). Taunts rest slightly — Phase 7, not this brick.
+// Presentation: botch/struggle calls go through announce() -> BANNON_PRESENT (logged,
+// no on-screen text) per docs/presentation/BANNON_PRESENTATION_STANDARD.md.
+// Native twin: DEFERRED (explicit, plan-sanctioned) — the generalized effort sim has no
+// native mirror yet; the lift's native twin (bannon_grapple.h liftStep) is untouched.
+// == BANNON_EXERT_MODEL_BEGIN ==
+var EXERT_MODEL = (function(){
+  // SAME numbers as LIFTPHYS_MODEL.K — the shared muscle/balance math. If these ever drift
+  // from the lift's table, tools/harness/exertion_truth.cjs (Node preamble) fails loudly.
+  var K = { F:0.00970, R:0.00091, TC:6.0, LD:10, LR:10, LOAD_SCALE:0.62, HILL_K:0.25, L_REF:0.60, SINK:1.6,
+            G:9.81, FOOT_HALF:0.13, STANCE_HALF:0.17, KP:2.2, KD:1.4, DT:1/120, MAX_BODY_VEL:3.8, DMG_SCALE:8.0 };
+  var OUT = { HOISTING:0, CLEAN:1, STRUGGLE:2, DROPPED:3, COLLAPSE:4, CRASH:5, STALL:6 };
+  var NAMES = ['hoisting','clean','struggle','dropped','collapse','crash','stall'];
+  function cl(v,lo,hi){ return v<lo?lo:(v>hi?hi:v); }
+  function fatigue(){ return { MA:0, MR:1, MF:0 }; }
+  function fatigueStep(m, TL, dt){
+    TL = cl(TL,0,1); var C;
+    if (m.MA < TL) C = (m.MR > TL - m.MA) ? K.LD*(TL - m.MA) : K.LD*m.MR;
+    else C = K.LR*(TL - m.MA);
+    var F = K.F*K.TC, R = K.R*K.TC;
+    var dMA = C - F*m.MA, dMR = -C + R*m.MF, dMF = F*m.MA - R*m.MF;
+    m.MA = cl(m.MA + dMA*dt, 0, 1); m.MR = cl(m.MR + dMR*dt, 0, 1); m.MF = cl(m.MF + dMF*dt, 0, 1);
+    var s = m.MA + m.MR + m.MF; if (s > 1e-6){ m.MA/=s; m.MR/=s; m.MF/=s; }
+  }
+  function available(m){ return m.MA + m.MR; }
+  function targetLoad(sr, stam01, resist01){
+    sr = sr < 0.05 ? 0.05 : sr;
+    return K.LOAD_SCALE*(1 + 0.45*cl(resist01,0,1)) / (sr*(0.72 + 0.28*cl(stam01,0,1)));
+  }
+  function resistance(poise01, stam01, conscious, mash01){
+    if (!conscious) return 0;
+    return cl(0.6*cl(poise01,0,1)*(0.35 + 0.65*cl(stam01,0,1)) + 0.4*cl(mash01,0,1), 0, 1);
+  }
+  function hillRate(L){
+    if (L < 1){ var v=(1-L)/(1+L/K.HILL_K), vref=(1-K.L_REF)/(1+K.L_REF/K.HILL_K); return v/vref > 1 ? 1 : v/vref; }
+    var s = -K.SINK*(L-1); return s < -1.5 ? -1.5 : s;
+  }
+  function effort(){ return { progress:0, peak:0, th:0, thd:0, ph:0, phd:0, t:0, L:0, maxL:0, teeter:0, maxTeeter:0, hc:1, overT:0, reached:false, outcome:0 }; }
+  function failed(e){ return e.outcome >= OUT.DROPPED; }
+  // The generalized step: the lift's step with hoist height h -> per-move progress 0..1.
+  // in: { TL, massA, massV, resist01, dur, balance, severity, rateFloor, stallT }
+  //   TL        target load (fraction of max voluntary force — the brick computes it per kind)
+  //   balance   0..1: how much the PD pendulum matters (0 = planted, no teeter; 1 = full lift pendulum)
+  //   severity  botch-frequency knob (DI-26): scales the effective load in the FAILURE checks only.
+  //             1.0 = the lift's tuning. Higher = botches more often. Never touches the Hill rate.
+  //   rateFloor 0..1: a throw that CAN generate the force always goes over (slowly) — the floor caps
+  //             the grind so a move never hangs. 0 = the lift's exact behavior (no floor).
+  //   stallT    seconds over-load at low progress before the effort stalls (lift: 1.5).
+  function effortStep(e, m, inp, dt){
+    if (failed(e)) return false;
+    e.t += dt;
+    var TL = inp.TL;
+    var av = available(m) < 0.02 ? 0.02 : available(m);
+    e.L = TL/av; if (e.L > e.maxL) e.maxL = e.L;
+    fatigueStep(m, e.progress < 1 ? TL*1.15 : TL, dt);
+    var rate = hillRate(e.L);
+    if (rate > 0 && inp.rateFloor > 0 && rate < inp.rateFloor) rate = inp.rateFloor;
+    var T = inp.dur < 0.2 ? 0.2 : inp.dur;
+    if (e.progress < 1 || rate < 0) e.progress = cl(e.progress + rate*dt/T, 0, 1);
+    if (e.progress > e.peak) e.peak = e.progress;
+    var M = inp.massA + inp.massV;
+    e.hc = (inp.massA*0.95 + inp.massV*(1.05 + 0.85*e.progress))/M;
+    var w0sq = K.G/e.hc, w0 = Math.sqrt(w0sq);
+    var ths = K.FOOT_HALF/e.hc, phs = K.STANCE_HALF/e.hc;
+    var spare = cl((1 - e.L)/0.4, 0.35, 1);
+    var share = inp.massV/M;
+    var legs = cl(e.progress/0.3, 0, 1);
+    var bal = inp.balance!=null ? inp.balance : 1;
+    var A = ths*(0.10 + 0.85*cl(inp.resist01,0,1))*share*2*legs*bal;
+    var t = e.t;
+    var dth = A*(Math.sin(2.3*t) + 0.6*Math.sin(3.7*t+1.1) + 0.3*Math.sin(6.1*t+2.3))/1.9;
+    var dph = A*0.8*(Math.sin(1.7*t+0.4) + 0.5*Math.sin(4.3*t+2.0))/1.5;
+    var u = cl(K.KP*e.th + K.KD*e.thd/w0, -ths*spare, ths*spare);
+    e.thd += w0sq*(e.th - u + dth)*dt; e.th += e.thd*dt;
+    var v = cl(K.KP*e.ph + K.KD*e.phd/w0, -phs*spare, phs*spare);
+    e.phd += w0sq*(e.ph - v + dph)*dt; e.ph += e.phd*dt;
+    e.teeter = Math.max(Math.abs(e.th)/ths, Math.abs(e.ph)/phs);
+    if (e.teeter > e.maxTeeter) e.maxTeeter = e.teeter;
+    var sev = inp.severity!=null ? inp.severity : 1;
+    var Leff = e.L * sev;
+    if (Leff >= 1) e.overT += dt; else e.overT = Math.max(0, e.overT - 2*dt);
+    var stallT = inp.stallT!=null ? inp.stallT : 1.5;
+    if (e.teeter > 1)                                  { e.outcome = OUT.CRASH;    return false; }
+    if (e.progress >= 0.5 && (Leff >= 1.25 || e.overT > 0.6)) { e.outcome = OUT.COLLAPSE; return false; }
+    if (e.peak > 0.3 && e.progress < 0.12)             { e.outcome = OUT.DROPPED;  return false; }
+    if (e.peak <= 0.3 && e.overT > stallT)             { e.outcome = OUT.STALL;    return false; }
+    if (!e.reached && e.progress >= 1){ e.reached = true; e.outcome = (e.maxL > K.L_REF + 0.05 || e.maxTeeter > 0.35) ? OUT.STRUGGLE : OUT.CLEAN; }
+    return true;
+  }
+  var BOTCH = { DROPPED:0, COLLAPSE:1, CRASH:2 };
+  function clampLen(v, mx){ var l=Math.sqrt(v[0]*v[0]+v[1]*v[1]+v[2]*v[2]); if (l>mx && l>0){ var k=mx/l; return [v[0]*k,v[1]*k,v[2]*k]; } return v; }
+  // mirrors bannon_weapon.h botchRelease() (same as the lift's — DI-03: impulses capped at MAX_BODY_VEL)
+  function botchRelease(k, facing, th, thd, ph, phd, h, hc){
+    var f = facing < 0 ? -1 : 1, hh = cl(h,0,1), r = {};
+    if (k === BOTCH.DROPPED){
+      r.victimVel=[f*0.15, -0.25-0.5*hh, 0]; r.lifterKnock=0; r.lifterDir=f;
+      r.victimDmg=(20+60*hh)*K.DMG_SCALE*0.5; r.lifterDmg=0; r.staminaCost=14;
+    } else if (k === BOTCH.COLLAPSE){
+      r.victimVel=[f*0.25, -0.9-0.6*hh, ph*2.0]; r.lifterKnock=1.0; r.lifterDir=-f;
+      r.victimDmg=(40+90*hh)*K.DMG_SCALE*0.5; r.lifterDmg=45*K.DMG_SCALE*0.5; r.staminaCost=22;
+    } else {
+      var s = th < 0 ? -1 : 1, hcc = hc < 0.3 ? 0.3 : hc;
+      var ths = K.FOOT_HALF/hcc, phs = K.STANCE_HALF/hcc;
+      var lateral = Math.abs(ph)/phs > Math.abs(th)/ths;
+      var vt = Math.abs(lateral ? phd : thd)*hc + 0.8; if (vt < 1) vt = 1;
+      var sz = ph < 0 ? -1 : 1;
+      r.victimVel = lateral ? [f*s*0.3, -0.5-0.4*hh, sz*vt] : [f*s*vt, -0.5-0.4*hh, sz*Math.abs(phd)*hc*0.6];
+      var kn = 0.6*vt; r.lifterKnock = kn < 0.8 ? 0.8 : (kn > 2.2 ? 2.2 : kn); r.lifterDir = f*s;
+      r.victimDmg=(60+120*hh)*K.DMG_SCALE*0.5; r.lifterDmg=30*K.DMG_SCALE*0.5; r.staminaCost=26;
+    }
+    r.victimVel = clampLen(r.victimVel, K.MAX_BODY_VEL);
+    return r;
+  }
+  return { BOTCH:BOTCH, botchRelease:botchRelease, K:K, OUT:OUT, NAMES:NAMES, fatigue:fatigue, fatigueStep:fatigueStep, available:available, targetLoad:targetLoad,
+           resistance:resistance, hillRate:hillRate, effort:effort, effortStep:effortStep, failed:failed };
+})();
+// == BANNON_EXERT_MODEL_END ==
+(function(){
+  if (typeof window==='undefined') return;
+  var MODEL = EXERT_MODEL, K = MODEL.K, OUT = MODEL.OUT;
+  function cl(v,lo,hi){ return v<lo?lo:(v>hi?hi:v); }
+  var LP = window.BANNON_LIFTPHYS;
+  if (!LP || !LP.model){
+    // LIFTPHYS loads before this brick in both engine files; if it ever doesn't, wait for it
+    // rather than running a second muscle model. (The arm() below retries until it is there.)
+    if (typeof console!=='undefined') console.warn('[BANNON_EXERT] BANNON_LIFTPHYS not loaded yet — arming deferred');
+  }
+  var EX = window.BANNON_EXERT = { enabled:true, model:MODEL, severity:1.0, log:[], reps:[],
+    stats:{ efforts:0, clean:0, struggle:0, botched:0, dropped:0, collapse:0, crash:0, stall:0, interrupted:0,
+            byKind:{}, byFamily:{ grapple:{ efforts:0, clean:0, struggle:0, botched:0 } } } };
+
+  // ---- effort profiles: per-family table + catalog fields (Phase 0) ----------------------------------
+  // load    = multiplier on the computed target load (same TL units as the hoist)
+  // dur     = authored duration the Hill rate stretches (null = computed at engage from the move)
+  // balance = how much the PD pendulum matters (0 = planted, 1 = full lift pendulum)
+  // resist  = how much the victim's resistance couples in (0 = none, 1 = full)
+  // Only the grapple kinds have hooks in this brick. The other families are DECLARED here as Phase 0
+  // data for later lanes (B: strikes/running, C: dives, D: ground/subs/pins, E: taunts) — declaring a
+  // profile wires nothing; each lane adds its own hooks. Taunt load is negative = rest (Mars default,
+  // plan Q1; DI-24: both floppy-family games treat the taunt/comeback beat as recovery).
+  var FAMILY = {
+    grapple_lift:       { load:1.00, dur:0.70, balance:1.00, resist:1.00 },   // the lift itself — LIFTPHYS owns it; profile recorded for the report
+    grapple_tieup:      { load:0.15, dur:0.55, balance:0.15, resist:0.50 },   // cost-only (see stepEffort)
+    grapple_reposition: { load:0.85, dur:0.42, balance:0.60, resist:1.00 },   // rides the lift sim (see checkReposition)
+    grapple_delivery:   { load:1.00, dur:null, balance:0.80, resist:0.90 },   // dur = throw drive window (actDur/2)
+    grapple_instant:    { load:0.70, dur:null, balance:0.35, resist:0.60 },   // dur = snap + drive; bulldog-family gets +balance from `from`
+    strike:             { load:0.45, dur:0.30, balance:0.20, resist:0.00 },   // DECLARED, NOT WIRED (Lane B)
+    running:            { load:0.80, dur:0.60, balance:0.70, resist:0.70 },   // DECLARED, NOT WIRED (Lane B)
+    dive:               { load:0.75, dur:0.90, balance:1.00, resist:0.00 },   // DECLARED, NOT WIRED (Lane C)
+    ground:             { load:0.60, dur:1.00, balance:0.50, resist:0.80 },   // DECLARED, NOT WIRED (Lane D)
+    submission:         { load:0.65, dur:2.00, balance:0.30, resist:1.00 },   // DECLARED, NOT WIRED (Lane D)
+    pin:                { load:0.30, dur:1.50, balance:0.40, resist:1.00 },   // DECLARED, NOT WIRED (Lane D)
+    taunt:              { load:-0.10, dur:1.50, balance:0.00, resist:0.00 }    // DECLARED, NOT WIRED (Lane E)
+  };
+  // Delivery-type load factors: a full suplex arc is a whole-body throw; a lazy drop is barely a lift.
+  var DELIVER_LOAD = { toss:1.00, german:1.00, vsuplex:1.00, choke:0.95, choke2:0.95, slam:0.90, spike:0.85, thrust:0.70, drop:0.60 };
+  function profileFor(move, kind){
+    var base = FAMILY[kind] || FAMILY.grapple_delivery;
+    var p = { load:base.load, dur:base.dur, balance:base.balance, resist:base.resist };
+    if (move){
+      // catalog power (52..92 for grapples): a heavier-rated move taxes the muscles more
+      if (typeof move.power === 'number') p.load *= 0.7 + 0.6*cl(move.power/100, 0, 1);
+      // catalog position: elevation and the run make balance matter (bulldog-family, springboard)
+      var from = String(move.from||'').toUpperCase();
+      if (from.indexOf('TOP_ROPE')>=0 || from.indexOf('SPRINGBOARD')>=0) p.balance = cl(p.balance+0.30, 0, 1);
+      if (from.indexOf('RUNNING')>=0) p.balance = cl(p.balance+0.20, 0, 1);
+    }
+    return p;
+  }
+
+  // ---- the bodies' numbers (same lookups as BANNON_LIFTPHYS) -------------------------------------------
+  function strengthOf(f){ return LP.body.strengthOf(f); }
+  function massOf(f){ return LP.body.massOf(f); }
+  function stam01(f){ return LP.body.stam01(f); }
+  function exertOf(f){ return LP.body.exertOf(f); }   // THE SAME match-long state the lift uses
+  // victim resistance for an effort: poise + stamina + consciousness + grip-strain mash (same channel
+  // the engine's escape uses), coupled by the profile's resist factor (DI-06).
+  function resistFor(a, v, e){
+    if (!v) return 0;
+    var gs = (a._gripStrain||0), mash = 0;
+    if (e){ var dg = gs - (e._gs0||0); e._gs0 = gs; mash = cl(dg / Math.max(1e-3, e._dt||1/60) / 9, 0, 1); }
+    var conscious = !v.ragdoll && (v.hp==null || v.hp > 0) && !v._koTriggered;
+    return MODEL.resistance(cl((v.poise!=null?v.poise:100)/100,0,1), stam01(v), conscious, mash);
+  }
+  function targetLoadFor(a, v, e){
+    var mA = massOf(a), mV = massOf(v||a), str = strengthOf(a);
+    var sr = mA*(0.55+0.9*str)/Math.max(1,mV);
+    var resist = resistFor(a, v, e) * (e.profile.resist!=null ? e.profile.resist : 1);
+    var TL = MODEL.targetLoad(sr, stam01(a), resist) * e.profile.load;
+    if (e.carryQ!=null && e.carryQ < 1) TL *= 1 + (1 - e.carryQ)*0.3;   // a loose hold fights back (DI-05)
+    return { TL:TL, resist:resist, sr:sr, massA:mA, massV:mV };
+  }
+  // the throw's authored drive window: poseDeliver releases at ph 0.5, so the drive is actDur/2.
+  // actDur comes from the bound mocap clip (same 0.45..2.2 s clamp as poseDeliver) or 0.66 s.
+  function driveDur(f){
+    var aw = 0.66;
+    try{ var m0=(typeof GRAPPLE_POSITIONS!=='undefined' ? (GRAPPLE_POSITIONS[f.grapplePos]||{}).mocap : null);
+      var c0 = m0 && typeof STUDIO!=='undefined' && STUDIO.clips && STUDIO.clips[m0.DELIVER];
+      if (c0 && c0.dur>0.05 && window.CLIP_RATE!==false) aw = Math.max(0.45, Math.min(2.2, c0.dur)); }catch(e){}
+    return aw/2;
+  }
+
+  // ---- effort state machine: engage / step / end ---------------------------------------------------------
+  function newEffort(f, kind, family, move, victim, profile, dur){
+    var m = exertOf(f), s = MODEL.effort();
+    s.kind = kind; s.family = family; s.moveName = (move && move.name) || null;
+    s.profile = profile; s.dur = dur; s.victim = victim || null;
+    s.who = (f.who&&f.who())||f.specName||'?'; s.acc = 0;
+    s.mf0 = m.MF; s.stam0 = f.stamina; s.carryQ = 1; s.thN = 0; s.phN = 0;
+    s._gs0 = f._gripStrain||0;
+    return s;
+  }
+  function bumpStats(e, outcomeName){
+    EX.stats.efforts++;
+    var k = EX.stats.byKind[e.kind] || (EX.stats.byKind[e.kind] = { efforts:0, clean:0, struggle:0, botched:0 });
+    k.efforts++;
+    var fam = EX.stats.byFamily[e.family] || (EX.stats.byFamily[e.family] = { efforts:0, clean:0, struggle:0, botched:0 });
+    fam.efforts++;
+    var count = function(o){ EX.stats[o]++; k[o]++; fam[o]++; };
+    if (outcomeName==='clean' || outcomeName==='struggle') count(outcomeName);
+    else if (outcomeName==='dropped' || outcomeName==='collapse' || outcomeName==='crash' || outcomeName==='stall'){ EX.stats.botched++; k.botched++; fam.botched++; count(outcomeName); }
+    else if (outcomeName==='interrupted'){ EX.stats.interrupted++; }
+    // LP per-family split (plan §2.4): the lift's own counts stay in LP.stats; this brick's kinds land here.
+    try{ if (LP.stats.byFamily && LP.stats.byFamily.grapple){ LP.stats.byFamily.grapple.lift = LP.stats.lifts||0;
+      var kk = e.kind; if (LP.stats.byFamily.grapple[kk]!=null) LP.stats.byFamily.grapple[kk]++; } }catch(_){}
+  }
+  function record(f, e, why){
+    var m = exertOf(f);
+    var outcomeName = (e.outcome>0 && e.outcome<7) ? MODEL.NAMES[e.outcome] : (why||'ended');
+    var rec = { who:e.who, vic:(e.victim&&((e.victim.who&&e.victim.who())||e.victim.specName))||'?', family:e.family, kind:e.kind,
+      move:e.moveName, outcome:outcomeName, why:why||null, t:+e.t.toFixed(3), progress:+e.progress.toFixed(3),
+      maxL:+e.maxL.toFixed(3), maxTeeter:+e.maxTeeter.toFixed(3), mf0:+(e.mf0||0).toFixed(3), mf1:+m.MF.toFixed(3),
+      stam0:Math.round(e.stam0||0), stam1:Math.round(f.stamina||0), dur:e.dur,
+      carryQ:e.carryQ!=null?+e.carryQ.toFixed(3):null, forceF:e.forceF||null, profile:e.profile||null };
+    EX.log.push(rec); if (EX.log.length > 200) EX.log.shift();
+    bumpStats(e, outcomeName);
+    return rec;
+  }
+  function endEffort(f, why){
+    var e = f._exertEffort; if (!e) return null;
+    f._exertEffort = null; f._exertMove = null;
+    // a resolved effort (released / lockup done) gets its clean/struggle verdict from the effort itself
+    if ((why==='released' || why==='lockup') && e.outcome===OUT.HOISTING)
+      e.outcome = (e.maxL > K.L_REF + 0.05 || e.maxTeeter > 0.35) ? OUT.STRUGGLE : OUT.CLEAN;
+    return record(f, e, why);
+  }
+
+  // a botched delivery/instant: the throw dies mid-arc. Mirrors the lift botch (same botchRelease,
+  // same victim release, same announce-then-bodies pattern) with delivery/instant flavor.
+  function botchEffort(f, e){
+    var v = e.victim || f.grabTarget || (f._slam && f._slam.opp);
+    record(f, e, 'botch');
+    f._exertEffort = null; f._exertMove = null;
+    if (e.outcome === OUT.STALL){
+      // could not get him over: the victim slides back down to the tie-up (mirrors the lift stall)
+      try{ if (typeof announce==='function') announce('HE CAN\'T GET HIM OVER!', e.who); }catch(_){}
+      f._slamPending = false; f._slam = null;
+      if (v){ try{ v.grabbedBy = f; v.grappling = false; v.state = 'grabbed'; v.grappleStage = 0; }catch(_){} }
+      f.grabTarget = v; f.grappling = true; f.grappleStage = 1; f.state = 'grab'; f.stateTime = 0; f._liftMinT = 0; f.deliverType = null;
+      f.stamina = Math.max(0, (f.stamina||0) - 18);
+      try{ if (typeof camShake!=='undefined') camShake = Math.max(camShake||0, 0.30); }catch(_){}
+      return;
+    }
+    var kind = e.outcome === OUT.DROPPED ? MODEL.BOTCH.DROPPED : (e.outcome === OUT.COLLAPSE ? MODEL.BOTCH.COLLAPSE : MODEL.BOTCH.CRASH);
+    var R = MODEL.botchRelease(kind, f.dir||1, e.th, e.thd, e.ph, e.phd, e.progress, e.hc);
+    f._slamPending = false; f._slam = null;
+    f.grappling = false; f.grappleStage = 0; f.grabTarget = null; f._liftMinT = 0;
+    f.state = 'idle'; f.stateTime = 0; f.deliverType = null;
+    f.stamina = Math.max(0, (f.stamina||0) - R.staminaCost);
+    try{ if (window.PHYS_GRAPPLE && window.BPHYS) window.BPHYS.unlink(f, false); }catch(_){}
+    if (v){
+      try{
+        v.grabbedBy = null; v.grappling = false; v.state = 'grabbed'; v.grappleStage = 0;
+        v.hp = Math.max(0, (v.hp||0) - R.victimDmg);
+        if (!v.parts) v.parts = { head:0, ribL:0, ribR:0, armL:0, armR:0, legL:0, legR:0, spine:0 };
+        v.parts.spine = Math.min(100, (v.parts.spine||0) + R.victimDmg*0.5);
+        v.poise = 0; v.crumple = 0; v.vx = 0; v.lastHitBy = f;
+        if (v._zoneClamp) v._zoneClamp();
+        v.seedRagdoll();
+        var IMP = (typeof V2IMP!=='undefined') ? V2IMP : 1, vv = R.victimVel;
+        if (v.V){
+          if (v.V.head)   v.V.head.impulse(vv[0]*1.1*IMP, vv[1]*IMP, vv[2]*1.1*IMP);
+          if (v.V.chest)  v.V.chest.impulse(vv[0]*IMP, vv[1]*0.8*IMP, vv[2]*IMP);
+          if (v.V.pelvis) v.V.pelvis.impulse(vv[0]*0.6*IMP, vv[1]*0.5*IMP, vv[2]*0.6*IMP);
+        }
+        if (v.hp<=0 && !v._koTriggered && typeof declareWinner==='function'){ v._koTriggered = true; setTimeout(function(){ declareWinner(f); }, 1600); }
+      }catch(err){ window.__logErr && window.__logErr('exert:victim', err); }
+    }
+    if (R.lifterKnock > 0){
+      try{ f.hp = Math.max(0, (f.hp||0) - R.lifterDmg); f.triggerKnockdown(R.lifterDir, R.lifterKnock); }catch(err){ window.__logErr && window.__logErr('exert:lifter', err); }
+    } else {
+      try{ f.hitKick = { T:0.4, t:0.4, dx:-(f.dir||1), mag:0.09, reg:'b' }; }catch(_){}
+    }
+    var instant = (e.kind==='instant');
+    var label = e.outcome === OUT.DROPPED ? (instant ? 'BOTCH! HE SLIPS OFF' : 'BOTCH! HE DROPS HIM MID-THROW')
+      : e.outcome === OUT.COLLAPSE ? (instant ? 'BOTCH! HE LANDS WRONG' : 'BOTCH! THE LEGS GIVE OUT ON THE THROW')
+      : 'BOTCH! THEY BOTH GO DOWN';
+    try{ if (typeof announce==='function') announce(label, e.who); }catch(_){}
+    try{ if (window.addEvent) window.addEvent('Botched ' + (instant?'instant move':'delivery') + ': ' + MODEL.NAMES[e.outcome] + ' (load ' + e.L.toFixed(2) + ', teeter ' + e.teeter.toFixed(2) + ').','physics'); }catch(_){}
+    try{ if (typeof camShake!=='undefined') camShake = Math.max(camShake||0, e.outcome===OUT.DROPPED?0.35:0.6); }catch(_){}
+    try{ if (typeof triggerHitStop==='function') triggerHitStop(0.08); }catch(_){}
+    try{ if (typeof spawnMatDust==='function' && v) spawnMatDust(v.x, v.z, 0.8); }catch(_){}
+  }
+
+  // ---- step: one frame of a live effort ----------------------------------------------------------------------
+  function stepEffort(f, dt){
+    var e = f._exertEffort; if (!e) return;
+    var m = exertOf(f);
+    // --- tie-up: cost-only. The lockup costs a little; a fighting victim makes it cost more.
+    // It never fails the lockup — the struggle story lives in the hoist and the throw.
+    if (e.kind==='tieup'){
+      if (!f.grappling || f.grappleStage!==1 || !f.grabTarget){ endEffort(f, 'lockup'); return; }
+      var resistT = resistFor(f, f.grabTarget, e);
+      var TLt = 0.12 + 0.25*resistT;
+      var d = Math.min(dt||0, 0.1);
+      MODEL.fatigueStep(m, TLt, d);
+      f.stamina = Math.max(0, (f.stamina||0) - LP.drainPerSec * m.MA * d);
+      e.t += d; e.L = TLt / Math.max(0.02, MODEL.available(m)); if (e.L > e.maxL) e.maxL = e.L;
+      return;
+    }
+    // --- delivery / instant: the generalized effort sim at 1/120 substeps (same accumulator as stepLift).
+    // Live through the snap (instant, state 'grab' stage 3) and the drive (state 'deliver').
+    var snapping = (e.kind==='instant' && f.grappling && f.grappleStage===3 && f.state!=='deliver');
+    if (f.state!=='deliver' && !snapping){ endEffort(f, 'interrupted'); return; }
+    var v = e.victim || f.grabTarget;
+    e._dt = dt;
+    if (f.state==='deliver') e.dur = driveDur(f);   // the drive window, from the throw's own actDur
+    var inp = targetLoadFor(f, v, e);
+    var alive = true;
+    if (snapping){
+      // the snap is the wind-up, not the drive: it costs exertion but progress waits for the throw
+      var ds = Math.min(dt||0, 0.1);
+      MODEL.fatigueStep(m, inp.TL*1.15, ds);
+      f.stamina = Math.max(0, (f.stamina||0) - LP.drainPerSec * m.MA * ds);
+      e.t += ds; e.L = inp.TL / Math.max(0.02, MODEL.available(m)); if (e.L > e.maxL) e.maxL = e.L;
+      return;
+    }
+    e.acc += dt;
+    while (e.acc >= K.DT && alive){
+      e.acc -= K.DT;
+      alive = MODEL.effortStep(e, m, { TL:inp.TL, massA:inp.massA, massV:inp.massV, resist01:inp.resist,
+        dur:e.dur, balance:e.profile.balance, severity:EX.severity, rateFloor:0.30, stallT:1.0 }, K.DT);
+      // exertion drains the gas tank in proportion to how hard the muscles are working (MA)
+      f.stamina = Math.max(0, (f.stamina||0) - LP.drainPerSec * m.MA * K.DT);
+    }
+    var ths = K.FOOT_HALF/e.hc, phs = K.STANCE_HALF/e.hc;
+    e.thN = cl(e.th/ths, -1.2, 1.2); e.phN = cl(e.ph/phs, -1.2, 1.2);
+    if (!alive){ botchEffort(f, e); return; }
+    // the throw plays at the speed the muscles can drive it: authored intent, physics timing.
+    // poseDeliver releases at ph 0.5 (stateTime = actDur/2), so progress maps onto the drive window.
+    if (!e.reached) f.stateTime = e.progress * e.dur;
+  }
+
+  // ---- the delivery teeter, layered on top of the authored throw (same pattern as poseGrab's physics teeter)
+  function applyTeeter(f){
+    var e = f._exertEffort; if (!e || !f.J || f.state!=='deliver') return;
+    try{
+      var G = 0.30;   // same visual gain as the lift's physics teeter: 30 cm of head travel at the edge of the feet
+      var nf = e.thN||0, nl = e.phN||0;
+      f.J.pelvis.tgt.x += nf*G*0.35; f.J.chest.tgt.x += nf*G*0.75; f.J.head.tgt.x += nf*G;
+      f.J.pelvis.tgt.z += nl*G*0.35; f.J.chest.tgt.z += nl*G*0.75; f.J.head.tgt.z += nl*G;
+      var grind = cl(((e.L||0)-0.6)/0.4, 0, 1);
+      f.J.knL.tgt.y -= 0.06*grind; f.J.knR.tgt.y -= 0.06*grind; f.J.pelvis.tgt.y -= 0.05*grind; f.J.chest.tgt.y -= 0.04*grind;
+      if ((e.teeter||0)>0.7){ try{ if (typeof camShake!=='undefined') camShake = Math.max(camShake||0, 0.08+0.14*Math.min(1,(e.teeter-0.7)/0.3)); }catch(_){} }
+    }catch(_){}
+  }
+
+  // ---- carry quality (DI-05): a well-set hold delivers clean; a loose hold slips ------------------------------
+  // From the last lift's outcome (a struggle lift = a loose hold) and the reposition (below).
+  function carryQualityFor(f){
+    var q = 1;
+    if (f._carryQuality!=null){ q = Math.min(q, f._carryQuality); f._carryQuality = null; }   // consumed by the delivery
+    if (f._lastLiftOutcome==='struggle') q = Math.min(q, 0.8);
+    return q;
+  }
+  // Reposition resolution: the re-set rides the lift sim already running (the man is up the whole time),
+  // so there is no second sim and no double fatigue. This resolves the record when the stage-3 flip
+  // lands, and derives the carry quality from how hard the hold fought back during the re-set.
+  function checkReposition(f){
+    var rp = f._exertReposition; if (!rp) return;
+    var s = f._liftSim;
+    if (f.grappling && f.grappleStage===3){
+      var maxL = s ? s.maxL : 0, maxT = s ? s.maxTeeter : 0;
+      var q = cl(1 - Math.max(0, maxL-0.6)*0.8 - maxT*0.3, 0.4, 1);
+      f._carryQuality = q;
+      var m = exertOf(f);
+      var outcome = (maxL > K.L_REF + 0.05 || maxT > 0.35) ? 'struggle' : 'clean';
+      var rec = { who:(f.who&&f.who())||f.specName||'?', family:'grapple', kind:'reposition', move:rp.moveName,
+        from:rp.from, to:rp.to, outcome:outcome, t:+((Date.now()-rp.t0)/1000).toFixed(3),
+        maxL:+maxL.toFixed(3), maxTeeter:+maxT.toFixed(3), maxL0:+(rp.maxL0||0).toFixed(3),
+        mf0:+rp.mf0.toFixed(3), mf1:+m.MF.toFixed(3), stam0:Math.round(rp.stam0||0), stam1:Math.round(f.stamina||0),
+        carryQ:+q.toFixed(3) };
+      EX.reps.push(rec); if (EX.reps.length > 200) EX.reps.shift();
+      bumpStats({ kind:'reposition', family:'grapple' }, outcome);
+      f._exertReposition = null;
+    } else if (!f.grappling || f.grappleStage===1 || !s){
+      // the hold was lost mid-reposition (lift botch or release) — record what the sim says
+      var last = (LP.log && LP.log[LP.log.length-1]) || null;
+      var m2 = exertOf(f);
+      EX.reps.push({ who:(f.who&&f.who())||f.specName||'?', family:'grapple', kind:'reposition', move:rp.moveName,
+        from:rp.from, to:rp.to, outcome:(last && last.outcome) || 'lost', t:+((Date.now()-rp.t0)/1000).toFixed(3),
+        maxL:+(s?s.maxL:0).toFixed(3), maxTeeter:+(s?s.maxTeeter:0).toFixed(3),
+        mf0:+rp.mf0.toFixed(3), mf1:+m2.MF.toFixed(3), stam0:Math.round(rp.stam0||0), stam1:Math.round(f.stamina||0), carryQ:null });
+      if (EX.reps.length > 200) EX.reps.shift();
+      bumpStats({ kind:'reposition', family:'grapple' }, (last && last.outcome) || 'interrupted');
+      f._exertReposition = null;
+    }
+  }
+
+  // ---- hooks (additive wrappers; each falls straight through when disabled) -----------------------------------
+  function arm(tries){
+    if (!window.BANNON_LIFTPHYS || !window.BANNON_LIFTPHYS.model || typeof Fighter==='undefined' || !Fighter.prototype || !Fighter.prototype.update){
+      if ((tries||0) < 80) setTimeout(function(){ arm((tries||0)+1); }, 250); return;
+    }
+    LP = window.BANNON_LIFTPHYS;
+    if (LP.stats && !LP.stats.byFamily) LP.stats.byFamily = { grapple:{ lift:0, delivery:0, instant:0, reposition:0, tieup:0 } };
+    // the shared math must agree: this brick's model is a self-contained copy of the lift's numbers
+    try{
+      var LK = LP.model.K, bad = [];
+      for (var kk in K){ if (LK[kk]!==K[kk]) bad.push(kk); }
+      if (bad.length && typeof console!=='undefined') console.warn('[BANNON_EXERT] K drift vs LIFTPHYS_MODEL: ' + bad.join(','));
+    }catch(e){}
+
+    // --- Fighter.update: step the live effort, engage the tie-up, resolve repositions -------------------------
+    if (!Fighter.prototype.update.__exert){
+      var _up = Fighter.prototype.update;
+      Fighter.prototype.update = function(dt){
+        if (!EX.enabled) return _up.apply(this, arguments);
+        var hadEffort = !!this._exertEffort;
+        var hadLift = !!this._liftSim;
+        var stam0 = this.stamina, exSnap = null;
+        if (hadEffort && this._exert) exSnap = { MA:this._exert.MA, MR:this._exert.MR, MF:this._exert.MF };
+        var r = _up.apply(this, arguments);
+        try{
+          // the lift just ended (delivered, or botched): remember how it went — the delivery reads it (DI-05)
+          if (hadLift && !this._liftSim && LP.log && LP.log.length){
+            var lastLift = LP.log[LP.log.length-1];
+            if (lastLift && lastLift.who === ((this.who&&this.who())||this.specName||'?')) this._lastLiftOutcome = lastLift.outcome;
+          }
+          if (this._exertEffort){
+            // you do not get your wind back mid-effort: undo this frame's passive regen (stamina) and
+            // rest-recovery (fatigue — the LIFTPHYS wrapper recovers _exert whenever no lift sim is live)
+            if (this.stamina > stam0) this.stamina = stam0;
+            if (exSnap && this._exert){ this._exert.MA = exSnap.MA; this._exert.MR = exSnap.MR; this._exert.MF = exSnap.MF; }
+            stepEffort(this, dt);
+            applyTeeter(this);
+          } else {
+            // no effort live: the tie-up is ours (stage 1 — the lift sim never runs there)
+            if (this.grappling && this.grappleStage===1 && this.grabTarget && !this._liftSim){
+              var tp = profileFor(this._exertMove, 'grapple_tieup');
+              this._exertEffort = newEffort(this, 'tieup', 'grapple', this._exertMove, this.grabTarget, tp, 0.55);
+            }
+            if (this._exertReposition) checkReposition(this);
+          }
+        }catch(err){ window.__logErr && window.__logErr('exert:update', err); }
+        return r;
+      };
+      Fighter.prototype.update.__exert = true;
+    }
+
+    // --- grappleDeliver: engage the delivery effort (unless an instant effort is already live) -----------------
+    if (Fighter.prototype.grappleDeliver && !Fighter.prototype.grappleDeliver.__exert){
+      var _gd = Fighter.prototype.grappleDeliver;
+      Fighter.prototype.grappleDeliver = function(type, aim){
+        var r = _gd.apply(this, arguments);
+        try{
+          if (!EX.enabled) return r;
+          if (!this._slamPending || !this._slam) return r;   // no delivery started (no valid target)
+          if (this._exertEffort) return r;                    // instant effort already live — it IS the delivery effort
+          var move = this._exertMove || null;
+          var prof = profileFor(move, 'grapple_delivery');
+          prof.load *= (DELIVER_LOAD[type] || 0.8);
+          var e = newEffort(this, 'delivery', 'grapple', move, this._slam.opp, prof, driveDur(this));
+          e.carryQ = carryQualityFor(this);
+          this._exertEffort = e;
+        }catch(err){ window.__logErr && window.__logErr('exert:deliver', err); }
+        return r;
+      };
+      Fighter.prototype.grappleDeliver.__exert = true;
+    }
+
+    // --- _releaseSlam: scale damage/impulse by the delivery's achieved force, then resolve the effort ----------
+    if (Fighter.prototype._releaseSlam && !Fighter.prototype._releaseSlam.__exert){
+      var _rs = Fighter.prototype._releaseSlam;
+      Fighter.prototype._releaseSlam = function(){
+        var e = this._exertEffort;
+        try{
+          if (EX.enabled && e && this._slamPending && this._slam){
+            // achieved force: the muscle you have left, the hold's quality, the effort's verdict.
+            // Fresh = full catalog force. Gassed = an arm throw — less damage, less flight.
+            var avail = MODEL.available(exertOf(this));
+            var forceF = cl(avail, 0.35, 1.0) * (0.7 + 0.3*(e.carryQ!=null?e.carryQ:1));
+            if (e.outcome === OUT.STRUGGLE) forceF *= 0.9;
+            forceF = cl(forceF, 0.3, 1.0);
+            var s = this._slam;
+            s.dmg = Math.round(s.dmg * forceF);
+            s.vH *= forceF; s.vV *= forceF; s.downImp *= forceF;
+            e.forceF = +forceF.toFixed(3); e.availAtRelease = +avail.toFixed(3);
+          }
+        }catch(err){ window.__logErr && window.__logErr('exert:release', err); }
+        var r = _rs.apply(this, arguments);
+        try{ if (e) endEffort(this, 'released'); }catch(err){ window.__logErr && window.__logErr('exert:release2', err); }
+        return r;
+      };
+      Fighter.prototype._releaseSlam.__exert = true;
+    }
+
+    // --- execGrappleMove: thread the move through, engage instant efforts, mark repositions --------------------
+    if (typeof window.execGrappleMove==='function' && !window.execGrappleMove.__exert){
+      var _egm = window.execGrappleMove;
+      window.execGrappleMove = function(attacker, move, deliverFallback){
+        if (!EX.enabled || !attacker || !move) return _egm.apply(this, arguments);
+        var instant = false, posKey = 'STANDARD';
+        try{ instant = !!window.isInstantMove(move); }catch(e){}
+        try{ posKey = window.resolveGrapPos ? window.resolveGrapPos(move) : 'STANDARD'; }catch(e){}
+        var alreadyGrappling = !!(attacker.grappling && attacker.grabTarget);
+        var curPos = attacker.grapplePos;
+        attacker._exertMove = move;   // the catalog move, for the delivery profile at grappleDeliver
+        var r = _egm.apply(this, arguments);
+        try{
+          if (!r){ attacker._exertMove = null; return r; }   // lift check refused — no move launched
+          if (instant){
+            // the snap starts NOW: one effort covers the snap + the spike delivery. The move still
+            // fires fast (honest input); the muscles decide how it plays.
+            if (attacker._exertEffort) endEffort(attacker, 'superseded');
+            var prof = profileFor(move, 'grapple_instant');
+            attacker._exertEffort = newEffort(attacker, 'instant', 'grapple', move, attacker.grabTarget, prof, 0.46);
+          } else if (alreadyGrappling && curPos !== posKey){
+            // path (b): reposition — mark it. The lift sim already running IS the effort.
+            var ls = attacker._liftSim;
+            attacker._exertReposition = { from:curPos, to:posKey, moveName:move.name||null,
+              mf0:exertOf(attacker).MF, stam0:attacker.stamina, t0:Date.now(),
+              maxL0: ls ? ls.maxL : 0, maxTeeter0: ls ? ls.maxTeeter : 0 };
+          }
+        }catch(err){ window.__logErr && window.__logErr('exert:exec', err); }
+        return r;
+      };
+      window.execGrappleMove.__exert = true;
+    }
+
+    EX.profileFor = profileFor;
+    EX.FAMILY = FAMILY;
+    EX.state = function(f){ var m = exertOf(f), e = f._exertEffort, s = f._liftSim;
+      return { MA:+m.MA.toFixed(3), MR:+m.MR.toFixed(3), MF:+m.MF.toFixed(3), available:+MODEL.available(m).toFixed(3),
+        effort: e ? { kind:e.kind, move:e.moveName, progress:+e.progress.toFixed(3), L:+e.L.toFixed(3), teeter:+e.teeter.toFixed(3),
+          thN:+(e.thN||0).toFixed(3), phN:+(e.phN||0).toFixed(3), outcome:MODEL.NAMES[e.outcome], carryQ:e.carryQ, forceF:e.forceF||null } : null,
+        lift: s ? { h:+s.h.toFixed(3), L:+s.L.toFixed(3), teeter:+s.teeter.toFixed(3), outcome:MODEL.NAMES[s.outcome] } : null,
+        lastLiftOutcome:f._lastLiftOutcome||null, carryQuality:f._carryQuality!=null?+f._carryQuality.toFixed(3):null }; };
+    EX.report = function(){ return { lifts:LP.stats, exertion:EX.stats, byFamily:(LP.stats&&LP.stats.byFamily)||null,
+      log:EX.log.slice(-20), repositions:EX.reps.slice(-20) }; };
+    try{ console.log('%c[BANNON_EXERT] exertion model live — every grapple under the muscle model: delivery / instant / reposition / tie-up (plan: LIFTPHYS-to-every-move Phase 0+1)','color:#7CFC00'); }catch(e){}
+  }
+  arm(0);
+  try{ if (window.MANIFESTO) window.MANIFESTO.register({ key:'grapple.exert', kind:'gameplay', summary:'exertion physics on every grapple: effort profiles per move family, delivery/instant/reposition/tie-up under the Xia/Frey-Law muscle model + Hill rate + PD balance pendulum; damage scales with achieved force; carry quality modulates the delivery', call:'window.BANNON_EXERT' }); }catch(e){}
+})();
+</script>
+
 </html>
