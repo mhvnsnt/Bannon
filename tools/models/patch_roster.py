@@ -4,6 +4,9 @@ fields, from src/data/model_sources.json (canonical data).
 
 - The 7 entries that already exist (titan, cain_elias, stick_up + 4 Numbered):
   ADD model fields only; every existing field is left untouched.
+  Re-running after model_sources.json changes UPDATES the model fields from
+  the canonical JSON (theory lane 2026-11-19) — they are derived data, not
+  hand-maintained; non-model fields are still never touched.
 - The 27 missing entries (9 canon + 18 candidates): ADD full entries. Their
   stats are DERIVED, not invented, and the derivation is recorded in each
   entry's stats_source field:
@@ -31,12 +34,15 @@ ARCH = {
 
 # Engine CHAR_META colours for the canon cast (verbatim from BANNON_v150.html
 # _addChar lines; JAGER's first _addChar wins — _addChar only sets meta if absent).
+# ATLAS_VANCE uses the index.html _addChar (select screen), per the models
+# lane's CAIN_ELIAS precedent (coverage lane 2026-11-19).
 CANON_COLORS = {
     'EDWIN_KENNEDY': (0x1c1c24, 0x8899aa), 'TARZANIAN_DEVIL': (0xb8863b, 0xcc2200),
     'JAGER': (0x1b1b20, 0xe8c33a), 'KIKO_TANAKA': (0xe8e8ee, 0x1a1a1a),
     'BUFFALO_BILL': (0x0a0c14, 0xc8a028), 'PABLO': (0x2a1810, 0xc8a020),
     'MASTER_SENSEI': (0xd4af37, 0xff33cc), 'WRECK_PATTERSON': (0x2a1a3a, 0xc0c0c8),
     'VAIN_ABEL': (0x1a1a1a, 0x8b0000),
+    'ATLAS_VANCE': (0x24303c, 0x88a8c8),
 }
 
 STATS_SRC = ('engine _ARCH_STATS archetype table (hp=maxHp*100, '
@@ -100,13 +106,21 @@ def main():
         path = root + '/' + rel
         roster = json.load(open(path, encoding='utf-8'))
         by_id = {e['id']: e for e in roster}
-        updated, added = [], []
+        updated, added, changed = [], [], []
         for key, c in chars.items():
             rid = key.lower()
             if rid in by_id:
                 e = by_id[rid]
                 for k, v in model_fields(c).items():
-                    assert k not in e or e[k] == v, '%s: %s already set differently' % (rid, k)
+                    # Model fields are DERIVED from model_sources.json
+                    # (canonical); a re-run after the JSON changes updates
+                    # them (theory lane 2026-11-19: Theory gained a rigged
+                    # default; coverage lane: TITAN's legacy GLBs). A stale
+                    # derived value is overwritten from the canonical source
+                    # and logged — the old assert blocked/crashed the run.
+                    if k in e and e[k] != v:
+                        print('  %s: %s overwritten from canonical model_sources.json (was stale)' % (rid, k))
+                        changed.append('%s.%s' % (rid, k))
                     e[k] = v
                 if 'group' not in e:
                     e['group'] = c['faction']
@@ -116,8 +130,10 @@ def main():
                 added.append(rid)
         json.dump(roster, open(path, 'w', encoding='utf-8'), indent=2,
                   ensure_ascii=False)
-        print('%s: %d entries (updated %d, added %d)' % (rel, len(roster), len(updated), len(added)))
+        print('%s: %d entries (updated %d, added %d, model-fields changed %d)' % (rel, len(roster), len(updated), len(added), len(changed)))
         print('  added: %s' % ', '.join(added))
+        if changed:
+            print('  model-fields updated from canonical JSON: %s' % ', '.join(changed))
 
 
 if __name__ == '__main__':

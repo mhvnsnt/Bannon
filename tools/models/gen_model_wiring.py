@@ -5,9 +5,12 @@ BANNON_v150.src.html (identically, both files, every time).
 Reads src/data/model_sources.json (the canonical multi-source roster data) and
 applies:
   1. CHAR_MODEL_DEFAULTS rows — 9 changed canon defaults + 24 new defaults
-     (3 canon, 17 candidates, 4 Numbered). Theory gets NO default: all four of
-     her imported attires are unrigged statics, and a static default would
-     freeze her in-ring.
+     (3 canon, 17 candidates, 4 Numbered). Theory lane 2026-11-19: Theory now
+     HAS a default — her Attire 1 was CPU-rigged (22-joint Mixamo-style
+     rigid-part rig) — so apply_defaults also inserts a row for any character
+     with a default_model but no row yet (the models lane's insert ran once
+     and skipped on re-run), and drops the stale 'THEORY has no default'
+     comment.
   2. MODEL_LIBRARY rows — all 76 imported models (rigged + statics, statics
      labeled display-only). The charKey on each row is what the model-wiring
      audit accepts as a character registry entry for the new characters.
@@ -28,6 +31,14 @@ applies:
      try{} and cannot be called from a later brick.
 
 Idempotent: re-running skips edits whose marker is already present.
+Coverage lane (2026-11-19): the 9 original-cast characters (BANNON, VIPER,
+KAGE, BRUTUS, ZEPHYR, MORTUS, GOLEM, RONIN, ATLAS_VANCE — status 'original')
+plus TITAN's three legacy GLBs as back-of-line attires. The models lane's
+insertion guards were whole-block (skip if the MARK comment exists), so the
+coverage lane inserts PER KEY / PER ROW: a new default / library row / alt
+row lands only for keys/URLs not already present. The 9 originals already
+exist in the engine (CHAR_META / MOVESET_DB / ROSTER_SPEC), so the brick
+registers nothing for them — only their models + target heights land.
 Usage: python3 tools/models/gen_model_wiring.py [--check] [repo_root]
   --check: report what WOULD change, write nothing.
 """
@@ -36,11 +47,16 @@ import re
 import sys
 
 MARK = 'web-upgrade models lane, 2026-11-19'
+MARK_COV = 'web-upgrade coverage lane, 2026-11-19'
 
 CHANGED_CANON = ['CAIN_ELIAS', 'EDWIN_KENNEDY', 'JAGER', 'MASTER_SENSEI',
                  'PABLO', 'TARZANIAN_DEVIL', 'TITAN', 'WRECK_PATTERSON',
                  'STICK_UP']
 NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL']
+# Coverage lane: originals with no engine default row yet. BANNON / VIPER /
+# BRUTUS keep their existing defaults (already the right rows); TITAN and
+# CAIN_ELIAS were covered by the models lane.
+NEW_ORIGINALS = ['KAGE', 'ZEPHYR', 'MORTUS', 'GOLEM', 'RONIN', 'ATLAS_VANCE']
 
 ARCH_STATS_JS = """  // Archetype stats — verbatim copy of the _ARCH_STATS table the engine's
   // _addChar uses (that table is block-scoped inside a try{} and cannot be
@@ -152,6 +168,10 @@ def brick_js(data):
 //     not be selected or spawned. Canon members missing from MOVESET_DB get the
 //     archetype-template entry (+ ROSTER_SPEC, + CHAR_META from the model data
 //     with the engine's own neutral colors). Existing entries are untouched.
+//   * Originals (status 'original', coverage lane 2026-11-19): the 9 original
+//     cast members already exist in the engine (CHAR_META / MOVESET_DB /
+//     ROSTER_SPEC), so the brick registers nothing for them — only their
+//     models (above) and target heights land here.
 window.BANNON_MODEL_SOURCES = %s;
 window.CHAR_TARGET_HEIGHT = %s;
 window.__targetHeightFor = function(side){
@@ -258,14 +278,44 @@ def apply_defaults(text, chars, log):
                             if c['status'] in ('candidate', 'numbered')
                             and c.get('default_model')]
     if MARK in block and 'imported models' in block:
-        log.append('defaults: new rows already inserted')
+        log.append('defaults: models-lane rows already inserted')
     else:
-        rows = ['\n  // --- imported models (%s) — generated, see tools/models/gen_model_wiring.py ---' % MARK,
-                '  // THEORY has no default: all four imported attires are unrigged statics.']
+        rows = ['\n  // --- imported models (%s) — generated, see tools/models/gen_model_wiring.py ---' % MARK]
+        if not by_key.get('THEORY', {}).get('default_model'):
+            rows.append('  // THEORY has no default: all four imported attires are unrigged statics.')
         for key in new_keys:
             rows.append(default_row(by_key[key]))
         block = _ensure_trailing_comma(block).rstrip('\n') + '\n' + '\n'.join(rows) + '\n'
         log.append('defaults: inserted %d new rows' % len(new_keys))
+    # 1c. (theory lane 2026-11-19) the 1b insert ran once and skips on
+    # re-run, so a character who GAINS a default later (Theory, once her
+    # Attire 1 was rigged) never got a row. Insert rows for any char with a
+    # default_model but no row yet, and drop the stale THEORY comment now
+    # that she has one.
+    stale = "  // THEORY has no default: all four imported attires are unrigged statics.\n"
+    if by_key.get('THEORY', {}).get('default_model') and stale in block:
+        block = block.replace(stale, '')
+        log.append('defaults: removed stale THEORY-no-default comment')
+    missing = [k for k in new_keys
+               if not re.search(r"^[ \t]*%s[ \t]*:" % k, block, re.M)]
+    if missing:
+        rows = [default_row(by_key[k]) for k in missing]
+        block = _ensure_trailing_comma(block).rstrip('\n') + '\n' + '\n'.join(rows) + '\n'
+        log.append('defaults: inserted %d late rows (%s)' % (len(missing), ', '.join(missing)))
+    # 1c. coverage lane: per-key insertion for the 6 originals with no row yet
+    # (the models lane's whole-block guard above would skip them entirely).
+    missing = []
+    for key in NEW_ORIGINALS:
+        if not re.search(r"^[ \t]*%s[ \t]*:[ \t]*\{" % key, block, re.M):
+            missing.append(key)
+    if missing:
+        rows = ['\n  // --- original cast defaults (%s) — generated, see tools/models/gen_model_wiring.py ---' % MARK_COV]
+        for key in missing:
+            rows.append(default_row(by_key[key]))
+        block = _ensure_trailing_comma(block).rstrip('\n') + '\n' + '\n'.join(rows) + '\n'
+        log.append('defaults: inserted %d original rows (%s)' % (len(missing), ', '.join(missing)))
+    else:
+        log.append('defaults: original rows already inserted')
     return text[:start] + block + text[end:]
 
 
@@ -273,18 +323,26 @@ def apply_library(text, chars, log):
     start = text.index('const MODEL_LIBRARY = [')
     end = text.index('\n];', start)
     block = text[start:end]
-    if MARK in block:
-        log.append('library: rows already inserted')
-        return text
-    rows = ['\n  // --- imported models (%s) — generated, see tools/models/gen_model_wiring.py ---' % MARK,
-            '  // Static entries are display-only (they cannot articulate in-ring) and are labeled as such.']
-    n = 0
+    # Coverage lane: per-ROW insertion by URL (the models lane's whole-block
+    # guard would skip the 9 originals' + TITAN legacy rows entirely).
+    missing = []
     for c in chars:
         for m in c['model_sources']:
-            rows.append(library_row(c, m))
-            n += 1
+            if ("url:'%s'" % m['glb']) not in block:
+                missing.append((c, m))
+    if not missing:
+        log.append('library: all rows already inserted')
+        return text
+    if MARK in block:
+        # Models-lane block exists: append the coverage rows after it.
+        rows = ['\n  // --- original cast + TITAN legacy (%s) — generated, see tools/models/gen_model_wiring.py ---' % MARK_COV]
+    else:
+        rows = ['\n  // --- imported models (%s) — generated, see tools/models/gen_model_wiring.py ---' % MARK,
+                '  // Static entries are display-only (they cannot articulate in-ring) and are labeled as such.']
+    for c, m in missing:
+        rows.append(library_row(c, m))
     block = _ensure_trailing_comma(block).rstrip('\n') + '\n' + '\n'.join(rows) + '\n'
-    log.append('library: inserted %d rows' % n)
+    log.append('library: inserted %d rows' % len(missing))
     return text[:start] + block + text[end:]
 
 
@@ -310,12 +368,14 @@ def apply_alts(text, chars, log):
         else:
             new_rows.append('  %s: [ %s ],' % (key, ', '.join(entries)))
     if new_rows:
-        if MARK in block and 'imported attires' in block:
-            log.append('alts: new rows already inserted')
-        else:
-            ins = '\n  // --- imported attires (%s) — generated, see tools/models/gen_model_wiring.py ---' % MARK
-            block = _ensure_trailing_comma(block).rstrip('\n') + ins + '\n' + '\n'.join(new_rows) + '\n'
-            log.append('alts: inserted %d new rows' % len(new_rows))
+        # Coverage lane: the models lane's whole-block guard (skip when the
+        # MARK comment exists) would drop new rows for keys it never saw.
+        # Insert per key: add the coverage comment once, then the rows.
+        ins = ''
+        if MARK_COV not in block:
+            ins = '\n  // --- original cast attires (%s) — generated, see tools/models/gen_model_wiring.py ---' % MARK_COV
+        block = _ensure_trailing_comma(block).rstrip('\n') + ins + '\n' + '\n'.join(new_rows) + '\n'
+        log.append('alts: inserted %d new rows' % len(new_rows))
     return text[:start] + block + text[end:]
 
 
