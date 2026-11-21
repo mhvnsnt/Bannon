@@ -15,8 +15,10 @@
  *      so every update ever published was rejected. Nobody noticed because browsers do not care.
  *   2. MainActivity calls window.BANNON_OTA_NOTIFY(build). That function did not exist. The update
  *      downloaded and then told nobody, for as long as the feature has existed.
- *   3. roster_movesets.json equips 68 clip names with no file anywhere — 'jumping up' in 574 slots.
- *      Every one falls through to the procedural rig, forever, at any frame rate.
+ *   3. roster_movesets.json equipped clip names with no file anywhere — 'jumping up' in 574 slots.
+ *      Every one fell through to the procedural rig, forever, at any frame rate. Pin IDs (PN_*)
+ *      are not clips: they are checked against assets/moves/pin_moves.json instead, and only a
+ *      pin ID that is not a real pin in its own pin slot is counted.
  *   4. android.yml git-add'ed dist/BANNON-fresh.apk, which .gitignore blocks. `git add` on an
  *      ignored path exits 1, the step runs under bash -e, and thirty consecutive publishes died
  *      after building the APK and before committing it.
@@ -77,6 +79,14 @@ const html = fs.readFileSync(GAME, 'utf8');
   const key = n => String(n).toUpperCase().replace(/[^A-Z0-9]/g, '_');
   const haveKeys = new Set([...have].map(key));
   const exists = c => have.has(c) || haveKeys.has(key(c));
+  // PINS are their own catalogue, not clips (assets/moves/pin_moves.json): a pin ID is
+  // valid only when it names a real pin AND sits in the pin-loadout slot of the same
+  // name ("PN_LATERAL": "PN_LATERAL"). A fake pin ID fails both halves of that test,
+  // so it is still reported — as a phantom, like a fake clip.
+  const pinPath = R('assets/moves/pin_moves.json');
+  const pinIds = new Set(fs.existsSync(pinPath)
+    ? (JSON.parse(fs.readFileSync(pinPath, 'utf8')).pins || []).map(p => p.id) : []);
+  const isPin = (slot, c) => pinIds.has(c) && slot === c;
   const counts = {};
   const rmPath = R('assets/moves/roster_movesets.json');
   if (fs.existsSync(rmPath) && have.size){
@@ -84,7 +94,7 @@ const html = fs.readFileSync(GAME, 'utf8');
     for (const who of Object.keys(sets)){
       for (const [slot, v] of Object.entries(sets[who])){
         if (slot.startsWith('_')) continue;
-        for (const c of (Array.isArray(v) ? v : [v])) if (typeof c === 'string' && !exists(c)) counts[c] = (counts[c]||0)+1;
+        for (const c of (Array.isArray(v) ? v : [v])) if (typeof c === 'string' && !exists(c) && !isPin(slot, c)) counts[c] = (counts[c]||0)+1;
       }
     }
     const miss = Object.keys(counts).sort((a,b) => counts[b]-counts[a]);
