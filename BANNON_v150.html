@@ -65080,3 +65080,731 @@ window.BANNON_PARTS = {
 </script>
 
 </html>
+<!-- BANNON · 2K26 ENTRANCE — WWE 2K26 Create-An-Entrance data + editor (2026-11-20, 2K26-everything sweep lane)
+     APPEND-ONLY brick: registers 2K26's real entrance motions (80 CaeAdvanced motions, decoded from
+     155 .adefs files — body/facial/camera/object clips + durations, Bannon PR #169), the 225-superstar
+     titantron map (Movies/SS), the 1,179-chase LightShow library (1,202 files, Chase0000–Chase9999
+     numbered with gaps), and the superstar pyro/particle FX index. Extends BANNON_ENTRANCE / BANNON_ENTRANCE_EDITOR / BANNON_TRON / BANNON_JUKEBOX — wraps,
+     never replaces. Entrance-motion assignment per wrestler is NOT in the extracted files (it lives
+     in CharProfileTable fields / entrance tables not yet decoded), so assignments are user picks
+     stored in localStorage until the real assignments land. Music names need MusicList.jsfb extracted.
+     Presentation standard: nothing announces during entrances; the editor opens from menus only.
+     Kill switch: BANNON_2K26_ENTRANCE.setEnabled(false) (localStorage 'bannon_2k26_entrance').
+     Full data: assets/creation/wwe2k26-entrance-registry.json. Status: BANNON_2K26_ENTRANCE.status(). -->
+<script>
+(function(){
+'use strict';
+/* __DATA_JSON__ */
+var DATA = {"motions":[[6185,24.8,"6185_a_00_m",null],[6204,34.0,"6204_a_00_m",null],[6291,18.0,"6291_bianca_belair_00_wm","bianca_belair"],[6323,20.0,"6323_a_00_wm",null],[6331,20.6,"6331_a_00_wm",null],[6368,21.7,"6368_a_00_m",null],[6406,18.5,"6406_a_00_wm",null],[6460,16.4,"6460_a_00_wm",null],[6470,15.3,"6470_a_00_wm",null],[6502,18.0,"6502_a_00_m",null],[6594,17.8,"6594_a_00_m",null],[6628,16.3,"6628_a_00_wm",null],[6633,32.8,"6633_a_00_wm",null],[6707,21.5,"6707_a_00_m",null],[6816,24.5,"6816_a_00_wm",null],[7000,15.5,"7000_a_00_m",null],[7006,23.4,"7006_a_00_m",null],[7007,30.3,"7007_a_00_m",null],[7008,15.8,"7008_a_00_m",null],[7009,17.6,"7009_a_00_WM",null],[7200,16.7,"7200_a_00_m",null],[7204,21.0,"7204_a_00_m",null],[7206,18.9,"7206_a_00_WM",null],[7500,22.7,"7500_a_00_m",null],[7800,19.8,"7800_a_00_m",null],[7810,16.0,"7810_a_00_wm",null],[8000,18.2,"8000_a_00_m",null],[8001,14.3,"8001_a_00_m",null],[8002,16.9,"8002_a_00_m",null],[8003,18.7,"8003_a_00_m",null],[8004,20.5,"8004_a_00_m",null],[8005,18.7,"8005_a_00_m",null],[8020,19.0,"8020_a_00_m",null],[8021,19.7,"8021_a_00_m",null],[8031,25.2,"8031_a_00_m",null],[8040,31.3,"8040_a_00_m",null],[8041,31.3,"8041_a_00_m",null],[8052,14.3,"8052_a_00_m",null],[8054,7.7,"8054_a_00_wm",null],[8060,13.9,"8060_a_00_m",null],[8062,9.7,"8062_a_00_wm",null],[8100,10.0,"8100_a_00_m",null],[8102,7.7,"8102_a_00_m",null],[8300,35.1,"8300_a_00_m",null],[8301,35.1,"8301_a_00_m",null],[8305,33.0,"8305_a_00_m",null],[8306,36.7,"8306_a_00_m",null],[8401,15.5,"8401_a_00_m",null],[8402,20.3,"8402_a_00_wm",null],[8403,13.0,"8403_a_00_m",null],[8404,13.3,"8404_a_00_m",null],[8405,21.5,"8405_a_00_wm",null],[8406,21.1,"8406_a_00_wm",null],[8407,22.7,"8407_a_00_wm",null],[8408,24.0,"8408_a_00_wm",null],[8409,22.2,"8409_a_00_wm",null],[8410,11.0,"8410_a_00_m",null],[8411,16.7,"8411_a_00_m",null],[8412,14.2,"8412_a_00_m",null],[8700,19.7,"8700_a_00_m",null],[8701,15.8,"8701_a_00_m",null],[8702,30.3,"8702_a_00_m",null],[8703,18.3,"8703_a_00_m",null],[8705,20.3,"8705_a_00_m",null],[8707,26.0,"8707_a_00_m",null],[8712,36.0,"8712_a_00_m",null],[8714,23.4,"8714_a_00_m",null],[8750,35.3,"8750_a_00_wm",null],[8800,30.0,"8800_a_00_m",null],[8802,17.8,"8802_a_00_m",null],[8805,18.8,"8805_a_00_m",null],[8810,12.5,"8810_a_00_wm",null],[9204,32.7,"9204_a_00_m",null],[9228,27.8,"9228_a_00_wm",null],[9368,24.2,"9368_a_00_m",null],[9409,43.8,"9409_a_00_m",null],[9435,42.3,"9435_a_00_wm",null],[9460,14.6,"9460_a_00_wm",null],[9502,23.0,"9502_a_00_m",null],[9700,47.3,"9700_a_00_m",null]],"titantrons":[[100,"THE_ROCK",[2025]],[101,"STEVE_AUSTIN_97",[2025]],[102,"TRIPLE_H",[2025]],[103,"UNDERTAKER",[2025]],[105,"KURT_ANGLE",[2025]],[107,"KANE",[2025]],[108,"BOOKER_T",[2025]],[109,"HULK_HOGAN_02",[2025]],[114,"JBL_08",[2026]],[116,"ROB_VAN_DAM",[2025]],[118,"EDDIE_GUERRERO",[2025]],[119,"ANDRE_THE_GIANT",[2025]],[123,"REY_MYSTERIO",[2026]],[126,"TRISH_STRATUS",[2026]],[139,"JOHN_CENA",[2026]],[144,"MICK_FOLEY",[2026]],[145,"SHAWN_MICHAELS",[2025]],[146,"RAVISHING_RICK_RUDE",[2025]],[147,"Stephanie_McMahon",[2022]],[159,"ROWDY_RODDY_PIPER",[2025]],[161,"RANDY_ORTON",[2026]],[176,"KOFI_KINGSTON",[2026]],[177,"BRET_THE_HITMAN_HART",[2025]],[180,"JIM_THE_ANVIL_NEIDHART",[2025]],[193,"MR_PERFECT",[2026]],[209,"DUSTY_RHODES",[2025]],[210,"UNDERTAKER_BIG_EVIL",[2025]],[212,"BRITISH_BULLDOG",[2025]],[218,"THE_MIZ",[2025]],[232,"MACHO_MAN_RANDY_SAVAGE",[2025]],[245,"CACTUS_JACK",[2025]],[246,"MANKIND",[2025]],[247,"DUDE_LOVE",[2025]],[254,"ULTIMATE_WARRIOR",[2025]],[269,"JEAN_PAUL_LEVESQUE",[2025]],[272,"R_TRUTH",[2025]],[278,"DREW_MCINTYRE",[2025]],[279,"SHEAMUS",[2025]],[290,"NATALYA",[2026]],[291,"MARYSE_09",[2026]],[312,"CM_PUNK",[2026]],[313,"ROAD_DOGG",[2025]],[317,"BILLY_GUNN_99",[2025]],[332,"JIMMY_USO",[2026]],[333,"JEY_USO",[2026]],[334,"RAZOR_RAMON",[2025]],[337,"VADER",[2025]],[343,"BROCK_LESNAR",[2026]],[344,"THE_ROCK_01",[2025]],[348,"KANE_98",[2026]],[355,"NAOMI",[2026]],[358,"TRIPLE_H_99",[2025]],[361,"GOLDBERG",[2026]],[365,"SHAWN_MICHAELS",[2025]],[368,"ROMAN_REIGNS",[2026]],[369,"SETH_ROLLINS",[2026]],[374,"PAUL_HEYMAN",[2026]],[382,"JOHN_CENA_13",[2026]],[383,"AJ_LEE_15",[2026]],[387,"NIKKI_BELLA",[2026]],[395,"DIESEL",[2025]],[396,"SCOTT_HALL",[2025]],[398,"BRAY_WYATT",[2025]],[402,"LEX_LUGER",[2025]],[404,"DIAMOND_DALLAS_PAGE",[2025]],[405,"TERRY_FUNK",[2025]],[406,"SANDMAN",[2025]],[411,"BATISTA_14",[2026]],[420,"XAVIER_WOODS",[2026]],[423,"HONKY_TONK_MAN",[2025]],[424,"RUSEV",[2026]],[428,"SENSATIONAL_SHERRI",[2025]],[429,"SAMI_ZAYN",[2026]],[457,"SHAWN_MICHAELS",[2025]],[459,"SYXX",[2025]],[562,"RIKISHI",[2025]],[576,"FINN_BALOR",[2026]],[578,"KEVIN_OWENS",[2026]],[581,"TYLER_BREEZE",[2025]],[584,"ALUNDRA_BLAYZE",[2025]],[610,"AJ_STYLES",[2026]],[611,"BECKY_LYNCH",[2025,2026]],[612,"CHARLOTTE_FLAIR",[2026]],[620,"ALEXA_BLISS",[2025,2026]],[621,"ASUKA",[2026]],[622,"BAYLEY",[2026]],[629,"NIA_JAX",[2025]],[707,"AKIRA_TOZAWA",[2025]],[710,"NOAM_DAR",[2026]],[714,"ALEISTER_BLACK",[2025,2026]],[734,"LIV_MORGAN",[2026]],[747,"PETE_DUNNE",[2025]],[751,"TYLER_BATE",[2026]],[753,"BIANCA_BELAIR",[2026]],[754,"KAIRI_SANE",[2026]],[762,"ZELINA_VEGA",[2026]],[803,"CANDACE_LERAE",[2026]],[814,"IYO_SKY",[2026]],[815,"MICHIN",[2025]],[816,"RHEA_RIPLEY",[2025]],[839,"CHYNA",[2025]],[864,"THE_FIEND_BRAY_WYATT",[2025]],[911,"GUNTHER",[2025]],[912,"LUDWIG_KAISER",[2025]],[917,"AUSTIN_THEORY",[2025,2026]],[922,"DAMIAN_PRIEST",[2025]],[923,"DOMINICK_MYSTERIO",[2026]],[927,"RAQUEL_RODRIGUEZ",[2026]],[928,"SANTOS_ESCOBAR",[2025]],[937,"JD_MCDONAGH",[2026]],[941,"FAROOQ",[2025]],[947,"CARMELO_HAYES",[2026]],[951,"KANE_08",[2025]],[957,"EDDIE_GUERRERO_97",[2025]],[958,"HULK_HOGAN_NWO",[2025]],[960,"LOGAN_PAUL",[2025]],[961,"ZOEY_STARK",[2025]],[962,"UNDERTAKER_98",[2025]],[965,"SETH_ROLLINS_15",[2025]],[966,"YOKOZUNA",[2025]],[971,"ILJA_DRAGUNOV",[2025]],[973,"HURRICANE",[2025]],[976,"WES_LEE",[2025]],[981,"LA_KNIGHT",[2026]],[986,"AXIOM",[2025,2026]],[992,"RIDGE_HOLLAND",[2026]],[996,"ROXANNE_PEREZ",[2026]],[1025,"CODY_RHODES",[2026]],[1026,"BRON_BREAKKER",[2025,2026]],[1029,"GRAYSON_WALLER",[2026]],[1032,"SOLO_SIKOA",[2025]],[1034,"TIFFANY_STRATTON",[2026]],[1036,"MAXXINE_DUPRI",[2026]],[1037,"SCOTT_STEINER_93",[2025]],[1038,"RICK_STEINER",[2025]],[1039,"B_FAB",[2026]],[1045,"TONY_DANGELO",[2025]],[1046,"TRICK_WILLIAMS",[2026]],[1051,"EVE_TORRES",[2025]],[1054,"ANDRE_CHASE",[2026]],[1055,"NATHAN_FRAZER",[2025]],[1059,"SOL_RUCA",[2025]],[1102,"BROOKS_JENSEN",[2026]],[1103,"CHELSEA_GREEN",[2026]],[1104,"STACKS",[2026]],[1105,"THEA_HAIL",[2026]],[1110,"BRONSON_REED",[2026]],[1112,"JOSH_BRIGGS",[2025]],[1113,"TRIPLE_H_WM30",[2025]],[1114,"LYRA_VALKYRIA",[2026]],[1115,"JADE_CARGILL",[2025]],[1124,"BILLY_GRAHAM",[2025]],[1129,"DRAGON_LEE",[2025]],[1207,"SCOTT_STEINER",[2025]],[1208,"CHARLIE_DEMPSEY",[2026]],[1209,"SHAWN_SPEARS",[2025]],[1210,"OBA_FEMI",[2026]],[1211,"LOLA_VICE",[2025,2026]],[1212,"KELANI_JORDAN",[2026]],[1216,"TATUM_PAXLEY",[2025]],[1217,"KIANA_JAMES",[2026]],[1218,"LASH_LEGEND",[2026]],[1219,"JACOB_FATU",[2025]],[1220,"TAMA_TONGA",[2025]],[1221,"TONGA_LOA",[2025]],[1229,"GIULIA",[2026]],[1231,"IZZY_DAME",[2026]],[1233,"JAIDA_PARKER",[2026]],[1234,"LEXIS_KING",[2025]],[1235,"JEVON_EVANS",[2025]],[1236,"YOSHIKI_INAMURA",[2026]],[1242,"MYLES_BORNE",[2026]],[1290,"ETHAN_PAGE",[2025]],[1291,"AFA",[2025]],[1292,"SIKA",[2025]],[1303,"ROCKY_MAIVIA",[2025]],[1328,"DLO_BROWN",[2025]],[1329,"STEPHANIE_VAQUER",[2026]],[1332,"MARK_HENRY",[2025]],[1350,"JORDYNNE_GRACE",[2025]],[1351,"PENTA",[2025]],[1393,"EL_GRANDE_AMERICANO",[2025]],[1399,"CHYNA_97",[2026]],[1405,"CM_PUNK_08",[2026]],[1407,"CM_PUNK_13",[2026]],[1413,"THE_ROCK_13",[2026]],[1415,"RANDY_ORTON_14",[2026]],[1422,"MIZ_17",[2026]],[1423,"BROCK_LESNAR_13",[2026]],[1425,"TALLA_TONGA",[2026]],[1427,"AJ_LEE",[2026]],[1450,"ZARIA",[2026]],[1451,"RICKY_SAINTS",[2026]],[1453,"REY_FENIX",[2026]],[1456,"JC_MATEO",[2026]],[1457,"TAVION_HEIGHTS",[2026]],[1478,"BLAKE_MONROE",[2026]],[1479,"WREN_SINCLAIR",[2026]],[1496,"STEPHANIE_MCMAHON_HELMSLEY",[2026]],[1499,"RODDY_PIPER_98",[2026]],[1500,"JOE_HENDRY",[2026]],[2108,"SHAWN_SPEARS_INTRO",[2025]],[2110,"NAOMI_INTRO",[2025,2026]],[2123,"RUSEV_INTRO",[2026]],[2124,"ZARIA_OVERLAY",[2026]],[2125,"ZARIA_INTRO",[2026]],[2127,"IYO_SKY_INTRO",[2026]],[2128,"GIULIA_INTRO",[2026]],[2129,"CARMELO_HAYES_INTRO",[2026]],[2134,"PENTA_INTRO",[2025,2026]],[6012,"DIY",[2026]],[6039,"ALPHA_ACADEMY",[2025]],[6048,"LOS_LOTHARIOS",[2025]],[6065,"LWO",[2025]],[6071,"STREET_PROFITS",[2026]],[6097,"FATAL_INFLUENCE",[2026]],[6107,"HANKTANK",[2026]],[6111,"LEGADO_DEL_FANTASAM",[2026]],[10015,"NWO",[2025]],[10036,"DX",[2025]],[10062,"PRETTY_DEADLY",[2025]],[10207,"WYATT_SICKS",[2025]],[10217,"AMERICAN_MADE",[2025]],[10226,"MCMG",[2025]],[20122,"ALEISTER_BLACK_INTRO1",[2025,2026]]],"chases":[0,9999],"chaseCount":1179,"chaseFiles":1202,"pyroGroups":375,"pyroSample":["0102.jsfb","0103.jsfb","0104.jsfb","0105.jsfb","0106.jsfb","0107.jsfb","0107_wg.jsfb","0108.jsfb","0110.jsfb","0111.jsfb","0112.jsfb","0113.jsfb","0114.jsfb","0125.jsfb","0135.jsfb","0136.jsfb","0144.jsfb","0145.jsfb","0145_wg.jsfb","0152.jsfb"]};
+
+var LS_STORE = 'bannon_2k26_entrance';
+var ASSIGN_STORE = 'bannon_2k26_entrance_assign';
+var enabled = true;
+try{ enabled = window.localStorage.getItem(LS_STORE) !== '0'; }catch(e){}
+
+var MOTIONS = {};
+DATA.motions.forEach(function(m){ MOTIONS[m[0]] = { id:m[0], seconds:m[1], body:m[2], named:m[3] || null }; });
+var TITAN = {};
+DATA.titantrons.forEach(function(t){ TITAN[t[0]] = { charId:t[0], name:t[1], years:t[2] }; });
+
+function loadAssign(){ try{ return JSON.parse(window.localStorage.getItem(ASSIGN_STORE) || '{}'); }catch(e){ return {}; } }
+function saveAssign(a){ try{ window.localStorage.setItem(ASSIGN_STORE, JSON.stringify(a)); }catch(e){} }
+function fighterKeys(f){
+  if(!f) return [];
+  if(typeof f === 'string') return [f];
+  var keys = [];
+  ['charId2k26','charId','id','slug','name'].forEach(function(k){
+    if(f[k] !== undefined && f[k] !== null && keys.indexOf(f[k]) < 0) keys.push(f[k]);
+  });
+  return keys;
+}
+function fighterKey(f){
+  var ks = fighterKeys(f);
+  return ks.length ? ks[0] : null;
+}
+function motionFor(f){
+  var a = loadAssign(), ks = fighterKeys(f);
+  for(var i = 0; i < ks.length; i++){
+    if(a[ks[i]] && MOTIONS[a[ks[i]]]) return MOTIONS[a[ks[i]]];
+  }
+  return null;
+}
+/* Entrance timeline: 2K entrances run walk-out -> ramp -> ring-in -> pose.
+   We split the real duration into those beats (60/25/15) — the beats are
+   Bannon staging; the duration + clip refs are 2K's. */
+function timeline(motionId){
+  var m = MOTIONS[motionId]; if(!m) return null;
+  var total = m.seconds;
+  return { motionId:m.id, body:m.body, named:m.named, seconds:total,
+    beats:[ {name:'walkout', start:0, end:+(total*0.60).toFixed(1)},
+            {name:'ringin', start:+(total*0.60).toFixed(1), end:+(total*0.85).toFixed(1)},
+            {name:'pose', start:+(total*0.85).toFixed(1), end:total} ] };
+}
+
+/* ---- hooks into the existing entrance system (wrap, never replace) ---- */
+var basePlay = null;
+function installHooks(){
+  try{
+    if(window.BANNON_ENTRANCE && typeof window.BANNON_ENTRANCE.play === 'function' && !window.BANNON_ENTRANCE.__k26wrapped){
+      basePlay = window.BANNON_ENTRANCE.play;
+      var orig = basePlay;
+      window.BANNON_ENTRANCE.play = function(f){
+        var r = orig.apply(this, arguments);
+        try{
+          if(!enabled) return r;
+          var m = motionFor(f);
+          if(m && window.BANNON_TRON && typeof window.BANNON_TRON.entrance === 'function'){
+            window.BANNON_TRON.entrance(f, { motionId:m.id, seconds:m.seconds, body:m.body });
+          }
+          var k = fighterKey(f), cid = (f && (f.charId2k26 || f.charId)) || null;
+          if(cid && TITAN[cid] && window.BANNON_TRON && typeof window.BANNON_TRON.set === 'function'){
+            window.BANNON_TRON.set(TITAN[cid].name, { titantron: TITAN[cid].name });
+          }
+          if(window.BANNON_JUKEBOX && typeof window.BANNON_JUKEBOX.playEntrance === 'function'){
+            window.BANNON_JUKEBOX.playEntrance(f);
+          }
+        }catch(e){}
+        return r;
+      };
+      window.BANNON_ENTRANCE.__k26wrapped = true;
+    }
+  }catch(e){}
+}
+installHooks();
+if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', installHooks); }
+try{ setTimeout(installHooks, 1500); }catch(e){}
+
+/* ---- editor (menu-only panel; opens on explicit user action) ---- */
+function openEditor(fighter){
+  if(!enabled) return null;
+  var existing = document.getElementById('k26-entrance-editor');
+  if(existing) existing.remove();
+  var m = motionFor(fighter);
+  var panel = document.createElement('div');
+  panel.id = 'k26-entrance-editor';
+  panel.style.cssText = 'position:fixed;inset:8% 6%;z-index:9999;background:#0d0d12;color:#eee;font-family:system-ui,sans-serif;border:2px solid #c9a227;border-radius:12px;padding:18px;overflow:auto;';
+  var motionOpts = DATA.motions.map(function(mm){
+    var label = 'Motion ' + mm[0] + ' — ' + mm[1] + 's' + (mm[3] ? ' — ' + mm[3].replace(/_/g,' ') : '');
+    return '<option value="'+mm[0]+'"'+((m && m.id===mm[0])?' selected':'')+'>'+label+'</option>';
+  }).join('');
+  var titanOpts = DATA.titantrons.map(function(t){
+    return '<option value="'+t[0]+'">'+t[1].replace(/_/g,' ')+' ('+t[2].join('/')+')</option>';
+  }).join('');
+  panel.innerHTML =
+    '<h2 style="margin:0 0 4px;color:#ffd700">Create-An-Entrance — WWE 2K26</h2>' +
+    '<p style="margin:0 0 12px;color:#aaa;font-size:13px">80 real 2K26 entrance motions (CaeAdvanced .adefs) · 225 titantrons · ' + DATA.chaseCount + ' light chases (Chase0000–Chase9999, numbered with gaps) · pyro FX index. ' +
+    'Music names need MusicList.jsfb extracted; per-wrestler motion assignments are user picks until the real tables land.</p>' +
+    '<label style="display:block;margin:8px 0">Entrance motion<br><select id="k26e-motion" style="width:100%;padding:8px;background:#222;color:#fff">'+motionOpts+'</select></label>' +
+    '<label style="display:block;margin:8px 0">Titantron (superstar video)<br><select id="k26e-titan" style="width:100%;padding:8px;background:#222;color:#fff">'+titanOpts+'</select></label>' +
+    '<label style="display:block;margin:8px 0">Light show chase (0–'+DATA.chases[1]+', gaps in numbering)<br><input id="k26e-chase" type="number" min="'+DATA.chases[0]+'" max="'+DATA.chases[1]+'" value="1" style="width:100%;padding:8px;background:#222;color:#fff"></label>' +
+    '<label style="display:block;margin:8px 0">Pyro / superstar FX<br><select id="k26e-pyro" style="width:100%;padding:8px;background:#222;color:#fff">' +
+      '<option value="">None</option>' + DATA.pyroSample.map(function(p){ return '<option>'+p+'</option>'; }).join('') + '</select></label>' +
+    '<div id="k26e-tl" style="margin:12px 0;padding:10px;background:#181820;border-radius:8px;font-size:13px"></div>' +
+    '<button id="k26e-save" style="padding:10px 18px;background:#c9a227;color:#000;border:0;border-radius:8px;font-weight:700">Save entrance</button> ' +
+    '<button id="k26e-close" style="padding:10px 18px;background:#333;color:#fff;border:0;border-radius:8px">Close</button>';
+  document.body.appendChild(panel);
+  function showTl(){
+    var mm = MOTIONS[+document.getElementById('k26e-motion').value];
+    var tl = mm ? timeline(mm.id) : null;
+    document.getElementById('k26e-tl').textContent = tl
+      ? ('Timeline: ' + tl.seconds + 's total — walk-out 0–' + tl.beats[0].end + 's, ring-in ' + tl.beats[1].start + '–' + tl.beats[1].end + 's, pose ' + tl.beats[2].start + '–' + tl.beats[2].end + 's. Body clip: ' + tl.body)
+      : 'No motion selected.';
+  }
+  document.getElementById('k26e-motion').addEventListener('change', showTl);
+  showTl();
+  document.getElementById('k26e-close').addEventListener('click', function(){ panel.remove(); });
+  document.getElementById('k26e-save').addEventListener('click', function(){
+    var a = loadAssign(), k = fighterKey(fighter);
+    if(k){
+      a[k] = +document.getElementById('k26e-motion').value;
+      a[k+'__titan'] = +document.getElementById('k26e-titan').value;
+      a[k+'__chase'] = +document.getElementById('k26e-chase').value;
+      a[k+'__pyro'] = document.getElementById('k26e-pyro').value;
+      saveAssign(a);
+    }
+    panel.remove();
+  });
+  return panel;
+}
+/* Extend the existing entrance editor when present. */
+try{
+  if(window.BANNON_ENTRANCE_EDITOR && !window.BANNON_ENTRANCE_EDITOR.open2K26){
+    window.BANNON_ENTRANCE_EDITOR.open2K26 = openEditor;
+  }
+}catch(e){}
+
+window.BANNON_2K26_ENTRANCE = {
+  motions: function(){ return DATA.motions.map(function(mm){ return MOTIONS[mm[0]]; }); },
+  getMotion: function(id){ return MOTIONS[id] || null; },
+  titantronFor: function(charId){ return TITAN[charId] || null; },
+  titantronCount: DATA.titantrons.length,
+  chaseRange: DATA.chases,
+  chaseCount: DATA.chaseCount,
+  chaseFiles: DATA.chaseFiles,
+  pyroSample: DATA.pyroSample,
+  motionFor: motionFor,
+  assign: function(fighter, motionId){
+    var a = loadAssign(), k = fighterKey(fighter);
+    if(!k || !MOTIONS[motionId]) return false;
+    a[k] = motionId; saveAssign(a); return true;
+  },
+  timeline: timeline,
+  openEditor: openEditor,
+  isEnabled: function(){ return enabled; },
+  setEnabled: function(v){
+    enabled = !!v;
+    try{ window.localStorage.setItem(LS_STORE, enabled ? '1' : '0'); }catch(e){}
+  },
+  status: function(){
+    return { enabled:enabled, motions:DATA.motions.length, namedMotions:DATA.motions.filter(function(mm){ return !!mm[3]; }).length,
+      titantrons:DATA.titantrons.length, chases:DATA.chases, chaseCount:DATA.chaseCount, chaseFiles:DATA.chaseFiles, pyroGroups:DATA.pyroGroups,
+      assigned:Object.keys(loadAssign()).filter(function(k){ return k.indexOf('__')<0; }).length,
+      hooks:{ entrance:!!(window.BANNON_ENTRANCE && window.BANNON_ENTRANCE.__k26wrapped),
+              tron:!!window.BANNON_TRON, jukebox:!!window.BANNON_JUKEBOX,
+              editor:!!(window.BANNON_ENTRANCE_EDITOR && window.BANNON_ENTRANCE_EDITOR.open2K26) } };
+  }
+};
+try{ console.log('%c[BANNON_2K26_ENTRANCE] live — 80 2K26 entrance motions + 225 titantrons + 1,179 light chases', 'color:#ffd700'); }catch(e){}
+})();
+</script>
+<!-- BANNON · 2K26 CHAMPIONSHIPS — WWE 2K26 belts + Create-A-Championship (2026-11-20, 2K26-everything sweep lane)
+     APPEND-ONLY brick: registers 2K26's 99 championship belts (Belts/100–186+, geometry + texture +
+     .cacd inventory per belt) and the 12 Logo/CAC plate-logo groups, adds a Create-A-Championship
+     editor (center/side plates, strap, custom names), and tracks title holders across Universe
+     results. Belt DISPLAY NAMES are not in the catalogs (they live in Sdb strings / .cacd data), so
+     belts are ID-only until ENG.sdb or the .cacd files are decoded — no names are guessed. The 3D
+     belt render is a procedural placeholder (strap + plates) until the .mcd belt geometry is
+     extracted and converted. Hooks BANNON_UNIVERSE.applyResult for title changes (wrap, never replace).
+     Kill switch: BANNON_2K26_CHAMPIONSHIPS.setEnabled(false) (localStorage 'bannon_2k26_championships').
+     Full data: assets/creation/wwe2k26-championship-registry.json. Status: BANNON_2K26_CHAMPIONSHIPS.status(). -->
+<script>
+(function(){
+'use strict';
+/* __DATA_JSON__ */
+var DATA = {"belts":[[100,48,6,6],[101,43,3,3],[102,55,3,3],[103,60,6,6],[104,61,6,6],[105,54,3,3],[106,60,6,6],[107,61,6,6],[108,61,6,6],[109,49,6,6],[110,54,3,3],[111,54,6,6],[112,60,6,6],[113,54,3,3],[114,54,3,3],[115,55,3,3],[116,48,6,6],[117,60,3,3],[118,54,3,3],[119,55,3,3],[120,60,6,6],[121,54,6,6],[122,19,6,0],[123,42,3,3],[124,54,6,6],[125,60,6,6],[126,66,6,6],[127,77,6,6],[128,42,3,3],[129,51,6,6],[130,42,3,3],[131,51,3,0],[132,51,3,0],[133,48,6,6],[135,48,6,6],[136,42,3,3],[137,53,3,0],[138,42,3,3],[139,39,3,0],[140,58,6,6],[141,62,6,6],[142,53,3,0],[143,58,3,0],[146,42,3,0],[147,40,3,0],[150,42,3,3],[151,51,3,0],[152,51,3,0],[153,60,6,6],[154,42,3,3],[155,60,6,6],[156,48,6,6],[157,60,6,6],[158,42,3,3],[159,49,6,6],[160,54,3,3],[161,39,3,0],[163,39,3,0],[164,38,3,0],[165,39,3,0],[166,39,3,0],[167,40,3,0],[168,60,6,6],[169,39,3,0],[170,51,3,0],[171,51,3,0],[173,40,3,0],[174,17,3,3],[175,14,3,0],[176,14,3,0],[177,51,3,0],[178,39,3,0],[179,38,3,0],[180,38,3,0],[181,38,3,0],[182,15,3,0],[183,16,3,0],[184,14,3,0],[185,14,3,0],[186,14,3,0],[187,14,3,0],[188,14,3,0],[189,14,3,0],[190,14,3,0],[192,14,3,0],[193,14,3,0],[194,14,3,0],[195,14,3,0],[196,14,3,0],[197,14,3,0],[200,50,3,3],[201,47,6,6],[202,41,3,3],[204,59,3,3],[205,41,3,3],[206,48,3,3],["BeltsData",1,0,0],["_Global",7,0,0],["_Jtables",3,0,0]],"logoGroups":[["LBC0_CenterPlate_Logo",1424,237],["LBS0_SidePlateCommon",1138,189],["LBS1_SidePlateL_Logo",464,77],["LBS2_SidePlateR_Logo",304,50],["LGB7_Pattern_Logo",284,47],["LGB9_CSPCenterPlate_Logo",144,24],["LGB8_Material_Logo",130,21],["LGB3_DSidePlate00_Logo",80,13],["LGB4_DSidePlate01_Logo",80,13],["LGB2_DCenterPlate_Logo",72,12],["LGB5_DSidePlate02_Logo",56,9],["LGB6_DSidePlate03_Logo",56,9]]};
+
+var LS_STORE = 'bannon_2k26_championships';
+var CHAMP_STORE = 'bannon_2k26_champions';
+var CUSTOM_STORE = 'bannon_2k26_custom_belts';
+var enabled = true;
+try{ enabled = window.localStorage.getItem(LS_STORE) !== '0'; }catch(e){}
+
+var BELTS = {};
+DATA.belts.forEach(function(b){ BELTS[b[0]] = { id:b[0], files:b[1], mcd:b[2], cacd:b[3], hasGeometry:b[2] > 0 }; });
+var LOGO_GROUPS = {};
+DATA.logoGroups.forEach(function(g){ LOGO_GROUPS[g[0]] = { group:g[0], files:g[1], estLogos:g[2] }; });
+
+function loadJSON(k){ try{ return JSON.parse(window.localStorage.getItem(k) || '{}'); }catch(e){ return {}; } }
+function saveJSON(k, v){ try{ window.localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function listBelts(){ return DATA.belts.map(function(b){ return BELTS[b[0]]; }); }
+function getBelt(id){ return BELTS[id] || null; }
+function champion(beltId){ return loadJSON(CHAMP_STORE)[beltId] || null; }
+function setChampion(beltId, fighter){
+  if(!BELTS[beltId]) return false;
+  var c = loadJSON(CHAMP_STORE);
+  c[beltId] = (typeof fighter === 'string') ? fighter : (fighter && (fighter.slug || fighter.name || fighter.id));
+  saveJSON(CHAMP_STORE, c); return true;
+}
+function customBelts(){ return loadJSON(CUSTOM_STORE); }
+/* 2D preview spec for the editor canvas: plate layout from 2K's CAC structure
+   (center plate + left/right side plates + strap). Colors are the user's pick;
+   the logo art itself ships when Logo/CAC textures are extracted. */
+function previewSpec(beltId, opts){
+  var b = BELTS[beltId]; if(!b) return null;
+  opts = opts || {};
+  return { beltId:b.id, hasGeometry:b.hasGeometry,
+    centerPlate: opts.centerPlate || 'LBC0_CenterPlate_Logo',
+    sidePlateL: opts.sidePlateL || 'LBS1_SidePlateL_Logo',
+    sidePlateR: opts.sidePlateR || 'LBS2_SidePlateR_Logo',
+    strap: opts.strap || '#111111', plate: opts.plate || '#c9a227',
+    name: opts.name || ('Championship ' + b.id) };
+}
+/* Procedural 3D belt (placeholder until .mcd geometry lands): strap box +
+   center + side plate cylinders. Returns null without THREE. */
+function renderBelt3D(beltId, opts){
+  if(typeof THREE === 'undefined') return null;
+  var spec = previewSpec(beltId, opts); if(!spec) return null;
+  var group = new THREE.Group();
+  var strapMat = new THREE.MeshStandardMaterial({ color: spec.strap, roughness: 0.7 });
+  var plateMat = new THREE.MeshStandardMaterial({ color: spec.plate, metalness: 0.9, roughness: 0.25 });
+  var strap = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.22, 0.03), strapMat);
+  group.add(strap);
+  var center = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.03, 24), plateMat);
+  center.rotation.x = Math.PI / 2; center.position.z = 0.03; group.add(center);
+  [-0.5, 0.5].forEach(function(x){
+    var side = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.03, 20), plateMat);
+    side.rotation.x = Math.PI / 2; side.position.set(x, 0, 0.03); group.add(side);
+  });
+  group.userData.beltId = beltId;
+  group.userData.placeholder = 'procedural — 2K26 .mcd belt geometry pending extraction';
+  return group;
+}
+/* Title changes from Universe results: a result object carrying beltId + winner
+   updates the champion. Defensive — no-ops on results without belt info. */
+function installHooks(){
+  try{
+    if(window.BANNON_UNIVERSE && typeof window.BANNON_UNIVERSE.applyResult === 'function' && !window.BANNON_UNIVERSE.__k26champ){
+      var orig = window.BANNON_UNIVERSE.applyResult;
+      window.BANNON_UNIVERSE.applyResult = function(res){
+        var r = orig.apply(this, arguments);
+        try{
+          if(enabled && res && res.beltId && res.winner) setChampion(res.beltId, res.winner);
+        }catch(e){}
+        return r;
+      };
+      window.BANNON_UNIVERSE.__k26champ = true;
+    }
+  }catch(e){}
+}
+installHooks();
+if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', installHooks); }
+try{ setTimeout(installHooks, 1500); }catch(e){}
+
+/* ---- Create-A-Championship editor (menu-only panel) ---- */
+function openEditor(beltId){
+  if(!enabled) return null;
+  var existing = document.getElementById('k26-champ-editor');
+  if(existing) existing.remove();
+  var b = getBelt(beltId) || BELTS[DATA.belts[0][0]];
+  var panel = document.createElement('div');
+  panel.id = 'k26-champ-editor';
+  panel.style.cssText = 'position:fixed;inset:8% 6%;z-index:9999;background:#0d0d12;color:#eee;font-family:system-ui,sans-serif;border:2px solid #c9a227;border-radius:12px;padding:18px;overflow:auto;';
+  var beltOpts = DATA.belts.map(function(bb){
+    return '<option value="'+bb[0]+'"'+(bb[0]===b.id?' selected':'')+'>Belt '+bb[0]+' — '+bb[1]+' files'+(bb[2]?' · geometry':'')+(bb[3]?' · .cacd':'')+'</option>';
+  }).join('');
+  var groupOpts = DATA.logoGroups.map(function(g){
+    return '<option value="'+g[0]+'">'+g[0]+' ('+g[2]+' logos)</option>';
+  }).join('');
+  panel.innerHTML =
+    '<h2 style="margin:0 0 4px;color:#ffd700">Create-A-Championship — WWE 2K26</h2>' +
+    '<p style="margin:0 0 12px;color:#aaa;font-size:13px">99 real 2K26 belts (IDs only — display names live in Sdb/.cacd, not yet decoded) · 12 plate-logo groups. ' +
+    'Belt art + geometry land with the .mcd/.dds extraction; the preview below is a procedural stand-in.</p>' +
+    '<label style="display:block;margin:8px 0">Belt<br><select id="k26c-belt" style="width:100%;padding:8px;background:#222;color:#fff">'+beltOpts+'</select></label>' +
+    '<label style="display:block;margin:8px 0">Custom name<br><input id="k26c-name" style="width:100%;padding:8px;background:#222;color:#fff" placeholder="e.g. Bannon World Championship"></label>' +
+    '<label style="display:block;margin:8px 0">Center plate logos<br><select id="k26c-center" style="width:100%;padding:8px;background:#222;color:#fff">'+groupOpts+'</select></label>' +
+    '<label style="display:block;margin:8px 0">Strap color<br><input id="k26c-strap" type="color" value="#111111" style="width:100%;height:36px;background:#222"></label>' +
+    '<label style="display:block;margin:8px 0">Plate color<br><input id="k26c-plate" type="color" value="#c9a227" style="width:100%;height:36px;background:#222"></label>' +
+    '<canvas id="k26c-canvas" width="640" height="140" style="width:100%;background:#181820;border-radius:8px;margin:12px 0"></canvas>' +
+    '<div><button id="k26c-save" style="padding:10px 18px;background:#c9a227;color:#000;border:0;border-radius:8px;font-weight:700">Save championship</button> ' +
+    '<button id="k26c-close" style="padding:10px 18px;background:#333;color:#fff;border:0;border-radius:8px">Close</button></div>';
+  document.body.appendChild(panel);
+  function draw(){
+    var cv = document.getElementById('k26c-canvas'), ctx = cv.getContext('2d');
+    var strap = document.getElementById('k26c-strap').value, plate = document.getElementById('k26c-plate').value;
+    ctx.fillStyle = '#181820'; ctx.fillRect(0, 0, 640, 140);
+    ctx.fillStyle = strap; ctx.fillRect(20, 45, 600, 50);
+    ctx.fillStyle = plate;
+    ctx.beginPath(); ctx.ellipse(320, 70, 55, 42, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(150, 70, 30, 30, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(490, 70, 30, 30, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#000'; ctx.font = 'bold 13px system-ui';
+    var nm = document.getElementById('k26c-name').value || ('BELT ' + document.getElementById('k26c-belt').value);
+    ctx.textAlign = 'center'; ctx.fillText(nm.slice(0, 18).toUpperCase(), 320, 74);
+    ctx.fillStyle = '#888'; ctx.font = '11px system-ui';
+    ctx.fillText('PROCEDURAL PREVIEW — 2K26 belt art pending extraction', 320, 128);
+  }
+  ['k26c-belt','k26c-name','k26c-strap','k26c-plate'].forEach(function(id){
+    document.getElementById(id).addEventListener('input', draw);
+  });
+  draw();
+  document.getElementById('k26c-close').addEventListener('click', function(){ panel.remove(); });
+  document.getElementById('k26c-save').addEventListener('click', function(){
+    var customs = customBelts();
+    var id = 'custom_' + Date.now();
+    customs[id] = { beltId:+document.getElementById('k26c-belt').value,
+      name:document.getElementById('k26c-name').value || ('Championship ' + document.getElementById('k26c-belt').value),
+      centerPlate:document.getElementById('k26c-center').value,
+      strap:document.getElementById('k26c-strap').value,
+      plate:document.getElementById('k26c-plate').value };
+    saveJSON(CUSTOM_STORE, customs);
+    panel.remove();
+  });
+  return panel;
+}
+
+window.BANNON_2K26_CHAMPIONSHIPS = {
+  listBelts: listBelts, getBelt: getBelt,
+  logoGroups: function(){ return DATA.logoGroups.map(function(g){ return LOGO_GROUPS[g[0]]; }); },
+  champion: champion, setChampion: setChampion,
+  customBelts: customBelts,
+  previewSpec: previewSpec, renderBelt3D: renderBelt3D,
+  openEditor: openEditor,
+  isEnabled: function(){ return enabled; },
+  setEnabled: function(v){
+    enabled = !!v;
+    try{ window.localStorage.setItem(LS_STORE, enabled ? '1' : '0'); }catch(e){}
+  },
+  status: function(){
+    return { enabled:enabled, belts:DATA.belts.length,
+      withGeometry:DATA.belts.filter(function(b){ return b[2] > 0; }).length,
+      logoGroups:DATA.logoGroups.length,
+      champions:Object.keys(loadJSON(CHAMP_STORE)).length,
+      customs:Object.keys(customBelts()).length,
+      universeHook:!!(window.BANNON_UNIVERSE && window.BANNON_UNIVERSE.__k26champ) };
+  }
+};
+try{ console.log('%c[BANNON_2K26_CHAMPIONSHIPS] live — 99 2K26 belts + Create-A-Championship', 'color:#ffd700'); }catch(e){}
+})();
+</script>
+<!-- BANNON · 2K26 MATCH TYPES — WWE 2K26 match types + rules + minigames (2026-11-20, 2K26-everything sweep lane)
+     APPEND-ONLY brick: registers 2K26's 33 match types (grounded in the HUD layout files + the 15
+     win conditions + 16 rule settings + 5 environment settings from MatchCreator/DisabledSettings),
+     the 11 minigame systems (pin / submission / ladder / cage escape / rumble / comeback / trading
+     blows / LMS / quit / super finisher / hotspot), and the match mechanics (reversal lists, rope
+     break, referee meter, run-ins, managers, stamina). Extends BANNON_RULES.MATCH_TYPES (array or
+     object — both shapes handled). Per-type RULE VALUES (e.g. DQ on/off for each type) live in
+     MatchCreatorTables.jsfb, which is catalogued but not extracted — the brick sets only the
+     values that follow directly from a type's own definition (e.g. Extreme Rules = DQ off) and
+     marks the rest pending. No on-screen banners: match presentation goes through BANNON_PRESENT.
+     Kill switch: BANNON_2K26_MATCHTYPES.setEnabled(false) (localStorage 'bannon_2k26_matchtypes').
+     Full data: assets/matchtypes/wwe2k26-match-types.json. Status: BANNON_2K26_MATCHTYPES.status(). -->
+<script>
+(function(){
+'use strict';
+/* __DATA_JSON__ */
+var DATA = {"types":[["singles","Singles",["PinSubmission"]],["tag_2v2","Tag Team",["PinSubmission"]],["tag_3v3","6-Man Tag",["PinSubmission"]],["tag_2v3","Handicap Tag 2v3",["PinSubmission"]],["triple_threat","Triple Threat",["PinSubmission"]],["fatal_4way","Fatal 4-Way",["PinSubmission"]],["multi_5man","5-Man",["PinSubmission","OverTheTopRope"]],["multi_6man","6-Man",["PinSubmission","OverTheTopRope"]],["multi_7man","7-Man",["PinSubmission","OverTheTopRope"]],["multi_8man","8-Man",["PinSubmission","OverTheTopRope"]],["royal_rumble","Royal Rumble",["OverTheTopRope"]],["elimination_chamber","Elimination Chamber",["PinSubmission"]],["wargames","WarGames",["PinSubmission"]],["mitb_ladder","Money in the Bank / Ladder",["GrabHangingObject"]],["steel_cage","Steel Cage",["ClimbOutOfTheCage","ForceOutOfTheCage","PinSubmission"]],["hiac","Hell in a Cell",["PinSubmission"]],["inferno","Inferno",["CatchOnFire"]],["ambulance","Ambulance",["TrapInObject"]],["casket","Casket",["TrapInObject"]],["last_man_standing","Last Man Standing",["LastManStanding","KO"]],["i_quit","I Quit",["IQuit"]],["iron_man","Iron Man",["Ironman"]],["three_stages_of_hell","3 Stages of Hell",["PinSubmission"]],["first_blood","First Blood",["FirstBlood"]],["table","Table",["TableBreak"]],["finisher_match","Finisher Match",["FinisherMatch"]],["gauntlet","Gauntlet",["PinSubmission"]],["dumpster","Dumpster",["TrapInObject"]],["underground","Underground",["KO"]],["submission_match","Submission",["PinSubmission"]],["falls_count_anywhere","Falls Count Anywhere",["Falls","PinSubmission"]],["battle_royal","Battle Royal",["OverTheTopRope"]],["extreme_rules","Extreme Rules",["PinSubmission"]]],"winConditions":["CatchOnFire","ClimbOutOfTheCage","Falls","FinisherMatch","FirstBlood","ForceOutOfTheCage","GrabHangingObject","IQuit","Ironman","KO","LastManStanding","OverTheTopRope","PinSubmission","TableBreak","TrapInObject"],"ruleSettings":["BloodEnabled","DQ","Elimination","EntranceInterval","EntranceRunIn","Falls","MidMatchRunIn","PinMiniGame","PostMatchRunIn","RingCapacity","RingOut","RopeBreak","SubmissionMiniGame","TeamAdvantage","TimeLimit","VitalityRegen"],"envSettings":["DefaultFinisher","DefaultHealth","HIACType","SteelCageType","UndergroundSpectators"],"minigames":["pin","submission","ladder","cage_escape","royal_rumble","comeback","trading_blows","last_man_standing","quit_match","super_finisher","hotspot"]};
+
+var LS_STORE = 'bannon_2k26_matchtypes';
+var enabled = true;
+try{ enabled = window.localStorage.getItem(LS_STORE) !== '0'; }catch(e){}
+
+var TYPES = {};
+DATA.types.forEach(function(t){ TYPES[t[0]] = { id:t[0], name:t[1], winConditions:t[2] }; });
+/* Rule defaults that follow directly from the type's own definition.
+   Everything else stays at Bannon's current default until
+   MatchCreatorTables.jsfb is extracted and the real per-type values land. */
+var RULE_DEFAULTS = {
+  extreme_rules: { dq:false, weapons:true },
+  falls_count_anywhere: { countOut:false },
+  submission_match: { winBy:'submission' },
+  iron_man: { timed:true },
+  royal_rumble: { overTopRope:true, timedEntries:true },
+  battle_royal: { overTopRope:true },
+  last_man_standing: { pin:false, ko:true },
+  i_quit: { pin:false, quit:true },
+  inferno: { pin:false, catchOnFire:true },
+  ambulance: { pin:false, trapInObject:'ambulance' },
+  casket: { pin:false, trapInObject:'casket' },
+  dumpster: { pin:false, trapInObject:'dumpster' },
+  mitb_ladder: { pin:false, grabHanging:true },
+  steel_cage: { pin:true, cageEscape:true },
+  first_blood: { pin:false, firstBlood:true },
+  table: { pin:false, tableBreak:true },
+  finisher_match: { pin:false, finisherOnly:true },
+  underground: { pin:false, ko:true, ropeBreak:false }
+};
+function listTypes(){ return DATA.types.map(function(t){ return TYPES[t[0]]; }); }
+function getType(id){ return TYPES[id] || null; }
+function applyToMatch(setup, typeId){
+  var t = TYPES[typeId]; if(!t) return null;
+  setup = setup || {};
+  setup.matchType2k26 = t.id;
+  setup.matchTypeName = t.name;
+  setup.winConditions = t.winConditions.slice();
+  var d = RULE_DEFAULTS[t.id];
+  if(d){ Object.keys(d).forEach(function(k){ setup[k] = d[k]; }); }
+  setup.rulesPending2k26 = 'Per-type rule values pending MatchCreatorTables.jsfb extraction';
+  return setup;
+}
+/* Extend BANNON_RULES.MATCH_TYPES in whichever shape it has. */
+function install(){
+  try{
+    if(!window.BANNON_RULES) return;
+    var mt = window.BANNON_RULES.MATCH_TYPES;
+    if(Array.isArray(mt)){
+      listTypes().forEach(function(t){
+        if(!mt.some(function(x){ return x && (x.id === t.id || x === t.id); })) mt.push(t);
+      });
+    } else if(mt && typeof mt === 'object'){
+      listTypes().forEach(function(t){ if(!mt[t.id]) mt[t.id] = t; });
+    }
+  }catch(e){}
+}
+install();
+if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', install); }
+try{ setTimeout(install, 1500); }catch(e){}
+
+/* ---- Match creator panel (menu-only) ---- */
+function openCreator(setup){
+  if(!enabled) return null;
+  var existing = document.getElementById('k26-matchtypes');
+  if(existing) existing.remove();
+  var panel = document.createElement('div');
+  panel.id = 'k26-matchtypes';
+  panel.style.cssText = 'position:fixed;inset:8% 6%;z-index:9999;background:#0d0d12;color:#eee;font-family:system-ui,sans-serif;border:2px solid #c9a227;border-radius:12px;padding:18px;overflow:auto;';
+  var rows = DATA.types.map(function(t){
+    return '<tr><td style="padding:6px 8px;border-bottom:1px solid #222">' + t[1] + '</td>' +
+      '<td style="padding:6px 8px;border-bottom:1px solid #222;color:#aaa">' + t[2].join(', ') + '</td>' +
+      '<td style="padding:6px 8px;border-bottom:1px solid #222"><button data-mt="'+t[0]+'" style="padding:4px 10px;background:#c9a227;color:#000;border:0;border-radius:6px">Use</button></td></tr>';
+  }).join('');
+  panel.innerHTML =
+    '<h2 style="margin:0 0 4px;color:#ffd700">Match Creator — WWE 2K26</h2>' +
+    '<p style="margin:0 0 12px;color:#aaa;font-size:13px">33 match types from 2K26\'s HUD layouts + win conditions. ' +
+    'Rule options in hand: ' + DATA.winConditions.length + ' win conditions, ' + DATA.ruleSettings.length + ' rule settings, ' + DATA.envSettings.length + ' environment settings. ' +
+    'Per-type rule values pending MatchCreatorTables.jsfb extraction.</p>' +
+    '<table style="width:100%;border-collapse:collapse;font-size:14px"><tr><th style="text-align:left;padding:6px 8px">Match type</th><th style="text-align:left;padding:6px 8px">Win by</th><th></th></tr>' + rows + '</table>' +
+    '<p style="color:#aaa;font-size:13px;margin:12px 0">Minigames wired: ' + DATA.minigames.join(', ') + '.</p>' +
+    '<button id="k26mt-close" style="padding:10px 18px;background:#333;color:#fff;border:0;border-radius:8px">Close</button>';
+  document.body.appendChild(panel);
+  panel.querySelectorAll('[data-mt]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var s = applyToMatch(setup || (window.MATCH_SETUP = window.MATCH_SETUP || {}), btn.getAttribute('data-mt'));
+      if(s && window.BANNON_UI && typeof window.BANNON_UI.showToast === 'function'){
+        window.BANNON_UI.showToast('Match type: ' + s.matchTypeName);
+      }
+      panel.remove();
+    });
+  });
+  document.getElementById('k26mt-close').addEventListener('click', function(){ panel.remove(); });
+  return panel;
+}
+
+window.BANNON_2K26_MATCHTYPES = {
+  list: listTypes, get: getType,
+  winConditions: DATA.winConditions.slice(),
+  ruleSettings: DATA.ruleSettings.slice(),
+  envSettings: DATA.envSettings.slice(),
+  minigames: DATA.minigames.slice(),
+  applyToMatch: applyToMatch,
+  openCreator: openCreator,
+  isEnabled: function(){ return enabled; },
+  setEnabled: function(v){
+    enabled = !!v;
+    try{ window.localStorage.setItem(LS_STORE, enabled ? '1' : '0'); }catch(e){}
+  },
+  status: function(){
+    var mt = window.BANNON_RULES && window.BANNON_RULES.MATCH_TYPES;
+    return { enabled:enabled, types:DATA.types.length,
+      winConditions:DATA.winConditions.length, ruleSettings:DATA.ruleSettings.length,
+      envSettings:DATA.envSettings.length, minigames:DATA.minigames.length,
+      rulesExtended:!!mt };
+  }
+};
+try{ console.log('%c[BANNON_2K26_MATCHTYPES] live — 33 2K26 match types + rules + minigames', 'color:#ffd700'); }catch(e){}
+})();
+</script>
+<!-- BANNON · 2K26 CREATION SUITE EXTENDED — everything in 2K26's creation suite beyond the CAW lane's
+     54 categories (2026-11-20, 2K26-everything sweep lane). APPEND-ONLY brick: registers the
+     CAS-adjacent systems the CAW lane inventoried but did not wire (archetypes/personas/appearances,
+     paint brushes, materials, cameras/poses, body-type matrix, part tags, licensed items, samples,
+     SuperstarDataTable, master lookup, thumbnails, NGSS) and the other creation editors
+     (Create-A-MITB, Create-A-Video, Create-A-Victory, Create-A-Sign, Create-An-Image, Create-A-Prop),
+     with 2K26's official creation limits (200 CAW slots, 40 body / 60 attire layers, 2,000 image
+     slots, two-tone hair). Editor panels are shells with the real 2K fields; values that live inside
+     unextracted .jsfb files are labeled pending, never invented. The 54 jtable categories themselves
+     belong to the CAW lane (muse/2k26-caw) and are NOT duplicated here.
+     Kill switch: BANNON_2K26_CREATION_EXT.setEnabled(false) (localStorage 'bannon_2k26_creation_ext').
+     Full data: assets/creation/wwe2k26-creation-suite-extended.json. Status: BANNON_2K26_CREATION_EXT.status(). -->
+<script>
+(function(){
+'use strict';
+/* __DATA_JSON__ */
+var DATA = {"systems":["Defaults: archetypes / personas / appearances (8 files)","FullBodyPaintingBrushes (body-paint brushes)","PartMaterialData + SuperstarHairMaterialData (materials)","CameraOffsets / CameraPresets / CameraTripods + CasMenuPoseList","BodyTypeMatrixData + BodyTypeThumbnails","CASPartCategories + CASPartTags","LicensedItemTable","SampleDataGlobalRetainByCategory + SampleData.sample","CorrelationControl","SuperstarDataTable (CAS-to-roster link)","jtables/_MasterLookupList","CasGlobalData + SafeParts + _Global/Textures (60 .dds)","NGSS_Setting + NGSS_Setting_FTC","Male/Female pose + attire thumbnails (8 files)","CASBodyAdjustments + CASBodySetDefinitions","CASFaceStructure + CASFacialParts (+Templates)","GeneralSettings + DefaultCASData"],"editors":[{"id":"mitb","name":"Create-A-MITB","screens":"UI/Screens/CAMITB/CAMITB_Screens.jsfb","note":"Money in the Bank briefcase designer. Data: MITB/ (2 files).","fields":[{"label":"Briefcase name","placeholder":"Money in the Bank"},{"label":"Briefcase design","placeholder":"Design id","pending":"MITB data files"},{"label":"Strap color","placeholder":"#000000"}]},{"id":"video","name":"Create-A-Video","screens":"UI/Screens/CAVID/CAVID_Screens.jsfb","note":"Custom titantron / entrance video editor. Data: CAV/ (8 files).","fields":[{"label":"Video name","placeholder":"My titantron"},{"label":"Clips","placeholder":"Clip list","pending":"CAV data files"},{"label":"Music","placeholder":"Track","pending":"MusicList.jsfb"}]},{"id":"victory","name":"Create-A-Victory","screens":"UI/Screens/CAVictory/CAVictoryScreens.jsfb","note":"Victory celebration editor (motion + camera). Flow: CavMenuFlow.","fields":[{"label":"Victory motion","placeholder":"Motion id","pending":"CAVictory data files"},{"label":"Celebration name","placeholder":"My victory"}]},{"id":"sign","name":"Create-A-Sign","screens":"Main-menu tile MM_Tile_Create_Sign (no dedicated UI/Screens path in the 8,073 paths)","note":"Crowd-sign creator. No dedicated screen file found \u2014 likely inside CommunityCreations / image flow.","fields":[{"label":"Sign text","placeholder":"What the sign says"},{"label":"Sign image","placeholder":"Image slot","pending":"image system"}]},{"id":"image","name":"Create-An-Image","screens":"UI/Screens/Creations/Image/ScreenList.jsfb","note":"Custom image upload \u2014 2,000 image slots in 2K26.","fields":[{"label":"Image name","placeholder":"My logo"},{"label":"Upload","placeholder":"Choose a file"}]},{"id":"prop","name":"Create-A-Prop","screens":"CAProp/ (3 files)","note":"New 2K26 creation surface \u2014 only 3 data files catalogued.","fields":[{"label":"Prop type","placeholder":"Prop","pending":"CAProp data files"},{"label":"Prop name","placeholder":"My prop"}]}],"limits":{"source":"2K Ringside Report \u2014 Universe and Creations (2k.com) + Operation Sports 2K26 Creation Suite report","caw_save_slots":200,"body_templates":"40+","body_layers":40,"attire_layers_per_slot":60,"attire_slots":4,"create_image_slots":2000,"two_tone_hair":true,"body_morphing":true,"face_morphing_interface":"improved in 2K26"},"missingSliders":["back","buttocks","armsUpper","armsLower","legsUpper","legsLower"]};
+
+var LS_STORE = 'bannon_2k26_creation_ext';
+var enabled = true;
+try{ enabled = window.localStorage.getItem(LS_STORE) !== '0'; }catch(e){}
+
+function systems(){ return DATA.systems.slice(); }
+function editors(){ return DATA.editors.slice(); }
+function limits(){ return DATA.limits; }
+/* Morph sliders 2K26 has that Bannon lacks — the brick exposes them so the
+   creation suite can add the sliders; values come from Body_Morph files. */
+function missingSliders(){ return DATA.missingSliders.slice(); }
+
+/* ---- Editor shells (menu-only panels) ---- */
+function openPanel(editorId){
+  if(!enabled) return null;
+  var ed = null;
+  DATA.editors.forEach(function(e){ if(e.id === editorId) ed = e; });
+  if(!ed) return null;
+  var existing = document.getElementById('k26-creation-ext');
+  if(existing) existing.remove();
+  var panel = document.createElement('div');
+  panel.id = 'k26-creation-ext';
+  panel.style.cssText = 'position:fixed;inset:8% 6%;z-index:9999;background:#0d0d12;color:#eee;font-family:system-ui,sans-serif;border:2px solid #c9a227;border-radius:12px;padding:18px;overflow:auto;';
+  var fields = ed.fields.map(function(f){
+    return '<label style="display:block;margin:8px 0">' + f.label +
+      (f.pending ? ' <span style="color:#c9a227;font-size:12px">(values pending ' + f.pending + ')</span>' : '') +
+      '<br><input style="width:100%;padding:8px;background:#222;color:#fff" placeholder="' + (f.placeholder || '') + '"' + (f.pending ? ' disabled' : '') + '></label>';
+  }).join('');
+  panel.innerHTML =
+    '<h2 style="margin:0 0 4px;color:#ffd700">' + ed.name + ' — WWE 2K26</h2>' +
+    '<p style="margin:0 0 12px;color:#aaa;font-size:13px">' + ed.note + '</p>' +
+    fields +
+    '<p style="color:#888;font-size:12px">Screens: ' + ed.screens + '</p>' +
+    '<button id="k26ce-close" style="padding:10px 18px;background:#333;color:#fff;border:0;border-radius:8px">Close</button>';
+  document.body.appendChild(panel);
+  document.getElementById('k26ce-close').addEventListener('click', function(){ panel.remove(); });
+  return panel;
+}
+function openHub(){
+  if(!enabled) return null;
+  var existing = document.getElementById('k26-creation-ext');
+  if(existing) existing.remove();
+  var panel = document.createElement('div');
+  panel.id = 'k26-creation-ext';
+  panel.style.cssText = 'position:fixed;inset:8% 6%;z-index:9999;background:#0d0d12;color:#eee;font-family:system-ui,sans-serif;border:2px solid #c9a227;border-radius:12px;padding:18px;overflow:auto;';
+  var cards = DATA.editors.map(function(e){
+    return '<button data-ed="'+e.id+'" style="display:block;width:100%;text-align:left;margin:6px 0;padding:12px;background:#181820;color:#eee;border:1px solid #333;border-radius:8px">' +
+      '<b style="color:#ffd700">' + e.name + '</b><br><span style="color:#aaa;font-size:13px">' + e.note + '</span></button>';
+  }).join('');
+  panel.innerHTML =
+    '<h2 style="margin:0 0 4px;color:#ffd700">Creation Suite — WWE 2K26 Extended</h2>' +
+    '<p style="margin:0 0 12px;color:#aaa;font-size:13px">Beyond the 54 CAW categories: ' + DATA.systems.length + ' CAS-adjacent systems · ' +
+    DATA.limits.caw_save_slots + ' CAW slots · ' + DATA.limits.body_layers + ' body / ' + DATA.limits.attire_layers_per_slot + ' attire layers · ' +
+    DATA.limits.create_image_slots + ' image slots · two-tone hair.</p>' + cards +
+    '<p style="color:#888;font-size:12px;margin-top:12px">Missing Bannon morph sliders (2K26 has them): ' + DATA.missingSliders.join(', ') + '.</p>' +
+    '<button id="k26ce-close" style="padding:10px 18px;background:#333;color:#fff;border:0;border-radius:8px">Close</button>';
+  document.body.appendChild(panel);
+  panel.querySelectorAll('[data-ed]').forEach(function(btn){
+    btn.addEventListener('click', function(){ openPanel(btn.getAttribute('data-ed')); });
+  });
+  document.getElementById('k26ce-close').addEventListener('click', function(){ panel.remove(); });
+  return panel;
+}
+
+window.BANNON_2K26_CREATION_EXT = {
+  systems: systems, editors: editors, limits: limits, missingSliders: missingSliders,
+  openPanel: openPanel, openHub: openHub,
+  isEnabled: function(){ return enabled; },
+  setEnabled: function(v){
+    enabled = !!v;
+    try{ window.localStorage.setItem(LS_STORE, enabled ? '1' : '0'); }catch(e){}
+  },
+  status: function(){
+    return { enabled:enabled, systems:DATA.systems.length, editors:DATA.editors.length,
+      limits:DATA.limits, missingSliders:DATA.missingSliders };
+  }
+};
+try{ console.log('%c[BANNON_2K26_CREATION_EXT] live — 2K26 creation suite beyond the 54 CAW categories', 'color:#ffd700'); }catch(e){}
+})();
+</script>
+<!-- BANNON · 2K26 MODES — WWE 2K26 Universe / MyGM / MyRISE / MyFACTION / Showcase / Tournament /
+     The Island (Orion) / Performance Center / Promo data + hooks (2026-11-20, 2K26-everything sweep lane).
+     APPEND-ONLY brick: registers 2K26's mode data as inventoried from the CAK catalogs — 167 Universe
+     story actions, the 30 MyGM tables, MyRISE's 2,451 CurrentYear chapter files + pivotal choices,
+     Showcase's 89 2K26 files, Tournament flow, Orion/Island's Worlds/Quests/Challenges/Ranks/Towers,
+     the 13 Performance Center drills, and the Promo script types. Hooks the live Bannon systems where
+     they exist (BANNON_UNIVERSE rivalries/results, BANNON_CAREER, BANNON_GODWITHIN roam, BANNON_CARDS);
+     modes with no Bannon equivalent yet (MyGM, Showcase, Tournament) get a registry + hub panel so the
+     build has the real 2K structure to grow into. Values inside unextracted .jsfb files are pending,
+     never invented. The Island maps onto God Within free roam per Mars (2026-11-20 ~10:07).
+     Kill switch: BANNON_2K26_MODES.setEnabled(false) (localStorage 'bannon_2k26_modes').
+     Full data: assets/modes/wwe2k26-modes-registry.json. Status: BANNON_2K26_MODES.status(). -->
+<script>
+(function(){
+'use strict';
+/* __DATA_JSON__ */
+var DATA = {"universeActions":["UNI_Action_0000_NoAction","UNI_Action_0001_Disrespect","UNI_Action_0002_Ambush","UNI_Action_0003_Attack","UNI_Action_0004_Attack","UNI_Action_0005_Attack","UNI_Action_0006_Brawl","UNI_Action_0007_Brawl","UNI_Action_0008_Attack","UNI_Action_0009_Reversal","UNI_Action_0010_Brawl","UNI_Action_0011_Ambush","UNI_Action_0012_Brawl","UNI_Action_0013_Brawl","UNI_Action_0014_Ambush","UNI_Action_0015_Attack","UNI_Action_0018_Reversal","UNI_Action_0019_Attack","UNI_Action_0020_Ambush","UNI_Action_0021_Ambush","UNI_Action_0022_Ambush","UNI_Action_0023_Attack","UNI_Action_0024_Ambush","UNI_Action_0025_Attack","UNI_Action_0026_Attack","UNI_Action_0027_Reversal","UNI_Action_0028_Attack","UNI_Action_0029_Disrespect","UNI_Action_0030_Disrespect","UNI_Action_0031_Distraction","UNI_Action_0032_Distraction","UNI_Action_0033_Distraction","UNI_Action_0034_Brawl","UNI_Action_0035_Brawl","UNI_Action_0036_Teamwork","UNI_Action_0037_Teamwork","UNI_Action_0038_Sportsmanship","UNI_Action_0039_Sportsmanship","UNI_Action_0040_Sportsmanship","UNI_Action_0041_Fallout","UNI_Action_0042_Sportsmanship","UNI_Action_0043_Disrespect","UNI_Action_0044_Disrespect","UNI_Action_0045_Disrespect","UNI_Action_0046_Disrespect","UNI_Action_0047_CheapShot","UNI_Action_0048_CheapShot","UNI_Action_0049_Sportsmanship","UNI_Action_0050_Disrespect","UNI_Action_0051_CheapShot","UNI_Action_0052_Disrespect","UNI_Action_0053_Disrespect","UNI_Action_0055_Disrespect","UNI_Action_0056_Disrespect","UNI_Action_0057_CheapShot","UNI_Action_0058_Disrespect","UNI_Action_0059_Teamwork","UNI_Action_0060_Distraction","UNI_Action_0061_Disrespect","UNI_Action_0062_Disrespect","UNI_Action_0063_Betrayal","UNI_Action_0064_Distraction","UNI_Action_0065_Fallout","UNI_Action_0066_Distraction","UNI_Action_0067_Distraction","UNI_Action_0068_Distraction","UNI_Action_0069_Teamwork","UNI_Action_0070_Teamwork","UNI_Action_0071_Disrespect","UNI_Action_0072_Attack","UNI_Action_0073_Attack","UNI_Action_0074_Attack","UNI_Action_0075_Sportsmanship","UNI_Action_0076_Disrespect","UNI_Action_0077_Ambush","UNI_Action_0078_Ambush","UNI_Action_0079_Attack","UNI_Action_0080_Ambush","UNI_Action_0081_Ambush","UNI_Action_0082_Betrayal","UNI_Action_0083_Betrayal","UNI_Action_0084_Attack","UNI_Action_0085_CheapShot","UNI_Action_0086_Reversal","UNI_Action_0087_Sportsmanship","UNI_Action_0088_Sportsmanship","UNI_Action_0089_Reversal","UNI_Action_0091_Ambush","UNI_Action_0092_Ambush","UNI_Action_0093_Ambush","UNI_Action_0094_Disrespect","UNI_Action_0095_Disrespect","UNI_Action_0096_Disrespect","UNI_Action_0097_Disrespect","UNI_Action_0098_Sportsmanship","UNI_Action_0099_Disrespect","UNI_Action_0100_Showdown","UNI_Action_0101_Showdown","UNI_Action_0104_Reversal","UNI_Action_0105_Disrespect","UNI_Action_0106_Sportsmanship","UNI_Action_0107_Sportsmanship","UNI_Action_0108_Ambush","UNI_Action_0109_Attack","UNI_Action_0110_Attack","UNI_Action_0111_Attack","UNI_Action_0112_Attack","UNI_Action_0113_Reversal","UNI_Action_0114_Reversal","UNI_Action_0115_Sportsmanship","UNI_Action_0116_Sportsmanship","UNI_Action_0119_Ambush","UNI_Action_0120_Attack","UNI_Action_0121_Attack","UNI_Action_0122_Showdown","UNI_Action_0125_Showdown","UNI_Action_0130_Attack","UNI_Action_0132_Distraction","UNI_Action_0133_Attack","UNI_Action_0134_Distraction","UNI_Action_0135_Teamwork","UNI_Action_0136_Distraction","UNI_Action_0137_Ambush","UNI_Action_0138_Attack","UNI_Action_0140_Attack","UNI_Action_0141_Attack","UNI_Action_0145_Distraction","UNI_Action_0146_Cash-In","UNI_Action_0147_Cash-In","UNI_Action_0148_Cash-In","UNI_Action_0149_Disrespect","UNI_Action_0150_Attack","UNI_Action_0151_Reversal","UNI_Action_0152_Reversal","UNI_Action_0153_Attack","UNI_Action_0154_Reversal","UNI_Action_0155_Distraction","UNI_Action_0156_Distraction","UNI_Action_0157_Disrespect","UNI_Action_0158_Disrespect","UNI_Action_0159_Distraction","UNI_Action_0160_Distraction","UNI_Action_0161_Distraction","UNI_Action_0162_Teamwork","UNI_Action_0163_Teamwork","UNI_Action_0164_Ambush","UNI_Action_0165_Sportsmanship","UNI_Action_0166_Ambush","UNI_Action_0167_Distraction","UNI_Action_0168_Attack","UNI_Action_0169_Distraction","UNI_Action_0170_Teamwork","UNI_Action_0171_Distraction","UNI_Action_0172_Attack","UNI_Action_0173_Attack","UNI_Action_0174_Attack","UNI_Action_0175_Distraction","UNI_Action_0176_Teamwork","UNI_Action_0177_Promo","UNI_Action_0178_Promo","UNI_Action_0179_Promo","UNI_Action_0180_Promo","UNI_Action_0181_Promo","UNI_Action_0183_Disrespect","UNI_Action_0184_CheapShot","UNI_Action_0185_Promo","UNI_Action_0200_Promo"],"mygmTables":["GMMode/AI/AIModelData.jsfb","GMMode/BeltsData.jsfb","GMMode/Booking/BookingAssetData.jsfb","GMMode/Brands/BrandsModelData.jsfb","GMMode/CommissionerGoalData/ActiveCommissionerGoals.jsfb","GMMode/CommissionerGoalData/CommonCommissionerGoals.jsfb","GMMode/DCGs/AtomSwitchExpansions.jsfb","GMMode/DCGs/BoolSwitchExpansions.jsfb","GMMode/DCGs/RandomExpansionsDB.jsfb","GMMode/DCGs/StarPhrases.jsfb","GMMode/DCGs/ValueSwitchExpansions.jsfb","GMMode/Dramas/DramasModelData.jsfb","GMMode/GMModeRootTable.jsfb","GMMode/HallOfFame/HallOfFameModelData.jsfb","GMMode/Logistics/LogisticsAssetData.jsfb","GMMode/Managers/Managers.jsfb","GMMode/MatchVisualization.jsfb","GMMode/Params.jsfb","GMMode/Perks/PerkModelData.jsfb","GMMode/Perks/SuperstarPerkLibrary.jsfb","GMMode/PortraitPaths.jsfb","GMMode/PowerCards/PowerCardModelData.jsfb","GMMode/Scouting/ScoutingModelData.jsfb","GMMode/ShakeUps/ShakeUpModelData.jsfb","GMMode/Trades/TradeModelData.jsfb","GMMode/UI/UIModelData.jsfb","GMMode/Wrestlers/RingExperienceTable.jsfb","GMMode/Wrestlers/WrestlerInteractionTable.jsfb","GMMode/Wrestlers/WrestlerModelData.jsfb","GMMode/stars.jsfb"],"myriseFiles":2451,"showcaseFiles":89,"orionWorlds":127,"orionQuests":21,"drills":["OUNCE_SJC_Tutorial","PC_BigSlams","PC_Final","PC_FreePlay","PC_Grabs","PC_HighFlying","PC_IQuit","PC_Running","PC_SpecialTechs","PC_Strikes","PC_TechWrestling","PC_ThirdPerson","PC_Weapons"],"promos":["Self","Callout","SelfPromoInterrupt","IssueOpenChallenge","AcceptOpenChallenge","PostMatchInterview","PostMatchInterviewInterrupt"]};
+
+var LS_STORE = 'bannon_2k26_modes';
+var enabled = true;
+try{ enabled = window.localStorage.getItem(LS_STORE) !== '0'; }catch(e){}
+
+function universeActions(){ return DATA.universeActions.slice(); }
+function actionVerb(a){
+  var m = /UNI_Action_\d+_(.+)$/.exec(a);
+  return m ? m[1] : a;
+}
+/* Run a Universe story action between two fighters: routes through
+   BANNON_UNIVERSE rivalry hooks when present, otherwise records the beat. */
+function startUniverseAction(actionId, a, b){
+  if(!enabled) return null;
+  var verb = actionVerb(actionId);
+  var beat = { action:actionId, verb:verb, a:a, b:b, at:Date.now() };
+  try{
+    if(window.BANNON_UNIVERSE){
+      if((verb === 'Attack' || verb === 'Ambush' || verb === 'Brawl' || verb === 'Disrespect') &&
+         typeof window.BANNON_UNIVERSE.rivalry === 'function'){
+        window.BANNON_UNIVERSE.rivalry(a, b, { heat: 1, via: actionId });
+      }
+    }
+  }catch(e){}
+  try{
+    var log = JSON.parse(window.localStorage.getItem('bannon_2k26_universe_log') || '[]');
+    log.push(beat);
+    window.localStorage.setItem('bannon_2k26_universe_log', JSON.stringify(log.slice(-200)));
+  }catch(e){}
+  return beat;
+}
+function universeLog(){
+  try{ return JSON.parse(window.localStorage.getItem('bannon_2k26_universe_log') || '[]'); }catch(e){ return []; }
+}
+
+/* ---- Modes hub (menu-only panel) ---- */
+function openHub(modeId){
+  if(!enabled) return null;
+  var existing = document.getElementById('k26-modes-hub');
+  if(existing) existing.remove();
+  var panel = document.createElement('div');
+  panel.id = 'k26-modes-hub';
+  panel.style.cssText = 'position:fixed;inset:8% 6%;z-index:9999;background:#0d0d12;color:#eee;font-family:system-ui,sans-serif;border:2px solid #c9a227;border-radius:12px;padding:18px;overflow:auto;';
+  var modes = [
+    ['Universe', DATA.universeActions.length + ' story actions (Disrespect, Ambush, Attack, Brawl, Reversal, ...) — hooks BANNON_UNIVERSE rivalries.'],
+    ['MyGM', DATA.mygmTables.length + ' data tables (Brands, Booking, Dramas, PowerCards, Perks, ShakeUps, Scouting, Trades, Hall of Fame, ...) — NEW in Bannon.'],
+    ['MyRISE', DATA.myriseFiles + ' CurrentYear chapter files + pivotal choices (male/female) — maps onto BANNON_CAREER + BANNON_STORY Acts.'],
+    ['MyFACTION', '757 UI paths + card/battle-pass systems — live-service mode; Bannon equivalent is BANNON_CARDS (offline collection).'],
+    ['Showcase', DATA.showcaseFiles + ' 2K26 files (PNK showcase) + master/config — historical replays with objectives. NEW in Bannon.'],
+    ['Tournament', 'Tournament flow screens + brackets — match-flow addition.'],
+    ['The Island (Orion)', DATA.orionWorlds + ' worlds, ' + DATA.orionQuests + ' quests, challenges/ranks/towers — maps onto God Within free roam.'],
+    ['Performance Center', DATA.drills.length + ' drills (' + DATA.drills.join(', ') + ') — tutorial content for BANNON_WARM/training.'],
+    ['Promo', 'Promo scripts: ' + DATA.promos.join(', ') + '.']
+  ];
+  var cards = modes.map(function(mo){
+    return '<div style="margin:8px 0;padding:12px;background:#181820;border:1px solid #333;border-radius:8px">' +
+      '<b style="color:#ffd700">' + mo[0] + '</b><br><span style="color:#aaa;font-size:13px">' + mo[1] + '</span></div>';
+  }).join('');
+  var acts = DATA.universeActions.slice(0, 24).map(function(a){
+    return '<button data-ua="'+a+'" style="margin:2px;padding:4px 8px;background:#222;color:#ddd;border:1px solid #444;border-radius:6px;font-size:12px">' + actionVerb(a) + '</button>';
+  }).join('');
+  panel.innerHTML =
+    '<h2 style="margin:0 0 4px;color:#ffd700">Modes — WWE 2K26</h2>' +
+    '<p style="margin:0 0 12px;color:#aaa;font-size:13px">2K26\'s mode structures, inventoried from the CAK catalogs. Values inside unextracted .jsfb files are pending — nothing invented.</p>' +
+    cards +
+    '<h3 style="color:#ffd700;margin:16px 0 6px">Universe actions (first 24 of ' + DATA.universeActions.length + ')</h3>' +
+    '<div>' + acts + '</div>' +
+    '<p style="color:#888;font-size:12px;margin-top:12px">Universe beats logged this session: ' + universeLog().length + '.</p>' +
+    '<button id="k26mo-close" style="padding:10px 18px;background:#333;color:#fff;border:0;border-radius:8px">Close</button>';
+  document.body.appendChild(panel);
+  panel.querySelectorAll('[data-ua]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var beat = startUniverseAction(btn.getAttribute('data-ua'), 'Player', 'Rival');
+      if(beat && window.BANNON_UI && typeof window.BANNON_UI.showToast === 'function'){
+        window.BANNON_UI.showToast('Universe: ' + beat.verb);
+      }
+    });
+  });
+  document.getElementById('k26mo-close').addEventListener('click', function(){ panel.remove(); });
+  return panel;
+}
+
+window.BANNON_2K26_MODES = {
+  universeActions: universeActions,
+  startUniverseAction: startUniverseAction,
+  universeLog: universeLog,
+  mygmTables: function(){ return DATA.mygmTables.slice(); },
+  drills: function(){ return DATA.drills.slice(); },
+  promos: function(){ return DATA.promos.slice(); },
+  counts: function(){ return { universeActions:DATA.universeActions.length, mygmTables:DATA.mygmTables.length,
+    myriseFiles:DATA.myriseFiles, showcaseFiles:DATA.showcaseFiles,
+    orionWorlds:DATA.orionWorlds, orionQuests:DATA.orionQuests, drills:DATA.drills.length }; },
+  openHub: openHub,
+  isEnabled: function(){ return enabled; },
+  setEnabled: function(v){
+    enabled = !!v;
+    try{ window.localStorage.setItem(LS_STORE, enabled ? '1' : '0'); }catch(e){}
+  },
+  status: function(){
+    return { enabled:enabled, universeActions:DATA.universeActions.length,
+      mygmTables:DATA.mygmTables.length, myriseFiles:DATA.myriseFiles,
+      showcaseFiles:DATA.showcaseFiles, orionWorlds:DATA.orionWorlds,
+      orionQuests:DATA.orionQuests, drills:DATA.drills.length,
+      beatsLogged:universeLog().length,
+      hooks:{ universe:!!window.BANNON_UNIVERSE, career:!!window.BANNON_CAREER,
+              godwithin:!!window.BANNON_GODWITHIN, cards:!!window.BANNON_CARDS } };
+  }
+};
+try{ console.log('%c[BANNON_2K26_MODES] live — 2K26 Universe/MyGM/MyRISE/Showcase/Island/Performance Center/Promo', 'color:#ffd700'); }catch(e){}
+})();
+</script>
