@@ -392,12 +392,14 @@ function INSTR(){
     report.census = await evalSafe(() => {
       const scene = window.__PP.lex('scene'); if (!scene) return { err: 'no scene' };
       const visibleChain = o => { for (let n = o; n; n = n.parent){ if (!n.visible) return false; } return true; };
-      const groups = {}; let meshes = 0, skinned = 0, tris = 0, casters = 0, instanced = 0, points = 0;
+      const groups = {}; const heavy = []; let meshes = 0, skinned = 0, tris = 0, casters = 0, instanced = 0, points = 0;
       scene.traverse(o => {
         if (!(o.isMesh || o.isPoints || o.isLine)) return;
         if (!visibleChain(o)) return;
-        let top = o; while (top.parent && top.parent !== scene) top = top.parent;
-        const key = (top.name || top.type) + (top.userData && top.userData.kind ? ':' + top.userData.kind : '');
+        // group by the first TWO levels below the scene (everything lives under one arena Group)
+        const chain = []; for (let n = o; n && n !== scene; n = n.parent) chain.unshift(n);
+        const nm = n => n ? ((n.name || n.type) + (n.userData && n.userData.kind ? ':' + n.userData.kind : '')) : '';
+        const key = nm(chain[0]) + (chain.length > 2 ? ' > ' + nm(chain[1]) : '');
         const g = groups[key] || (groups[key] = { meshes: 0, skinned: 0, tris: 0, casters: 0, instanced: 0, mats: {} });
         const geo = o.geometry; let t = 0;
         if (geo){ const idx = geo.index; const cnt = idx ? idx.count : (geo.attributes.position ? geo.attributes.position.count : 0); t = o.isMesh ? cnt / 3 : 0; }
@@ -406,10 +408,12 @@ function INSTR(){
         if (o.isSkinnedMesh){ g.skinned++; skinned++; }
         if (o.castShadow){ g.casters++; casters++; }
         if (o.isPoints) points++;
+        heavy.push({ tris: Math.round(t), name: o.name || '', type: o.type, parent: o.parent ? (o.parent.name || o.parent.type) : '', skinned: !!o.isSkinnedMesh,
+                     mat: (Array.isArray(o.material) ? 'multi' : (o.material && o.material.type)) || '' });
         const mt = Array.isArray(o.material) ? 'multi' : (o.material && o.material.type);
         g.mats[mt] = (g.mats[mt] || 0) + 1;
       });
-      const top = Object.entries(groups).sort((a, b) => b[1].meshes - a[1].meshes).slice(0, 25)
+      const top = Object.entries(groups).sort((a, b) => b[1].tris - a[1].tris).slice(0, 25)
         .map(([k, v]) => ({ k, ...v, tris: Math.round(v.tris) }));
       const R = window.__PP.lex('renderer'); let rinfo = null;
       try{ rinfo = { pr: R.getPixelRatio(), size: [R.domElement.width, R.domElement.height], shadowMap: R.shadowMap && R.shadowMap.enabled, programs: R.info.programs ? R.info.programs.length : null, geometries: R.info.memory.geometries, textures: R.info.memory.textures }; }catch(e){}
@@ -419,7 +423,8 @@ function INSTR(){
       try{ fs = F.filter(Boolean).map(f => ({ name: f.name, x: +(f.x||0).toFixed(2), z: +(f.z||0).toFixed(2), st: f.state, zone: f.zone, model: !!f.model })); }catch(e){}
       const df = window.__PP.draws.frames.filter(x => x > 0);
       df.sort((a, b) => a - b);
-      return { meshes, skinned, instanced, points, tris: Math.round(tris), casters, groups: top, renderer: rinfo, camera: cam, fighters: fs,
+      heavy.sort((a, b) => b.tris - a.tris);
+      return { meshes, skinned, instanced, points, tris: Math.round(tris), casters, groups: top, heaviest: heavy.slice(0, 20), renderer: rinfo, camera: cam, fighters: fs,
                drawsPerFrame: df.length ? { median: df[df.length >> 1], p90: df[Math.floor(df.length * 0.9)], max: df[df.length - 1], n: df.length } : null };
     });
     const P = await evalSafe(() => ({ frames: window.__PP.frames, gaps: window.__PP.gaps, longtasks: window.__PP.longtasks,
@@ -448,7 +453,8 @@ function INSTR(){
     console.log('\n===== PHONE PLAYTEST SUMMARY =====');
     console.log(JSON.stringify(report.summary, null, 1));
     console.log('SCENE CENSUS:', JSON.stringify(report.census && { meshes: report.census.meshes, skinned: report.census.skinned, tris: report.census.tris, casters: report.census.casters, draws: report.census.drawsPerFrame, renderer: report.census.renderer, camera: report.census.camera, fighters: report.census.fighters }));
-    console.log('TOP DRAW GROUPS:'); ((report.census && report.census.groups) || []).slice(0, 15).forEach(g => console.log('  ', JSON.stringify(g)));
+    console.log('TOP DRAW GROUPS (by triangles):'); ((report.census && report.census.groups) || []).slice(0, 15).forEach(g => console.log('  ', JSON.stringify(g)));
+    console.log('HEAVIEST MESHES:'); ((report.census && report.census.heaviest) || []).slice(0, 12).forEach(g => console.log('  ', JSON.stringify(g)));
     console.log('aborted external hosts:', JSON.stringify(aborted));
     console.log('missing local files (first 25):', JSON.stringify(Object.keys(served.missing).slice(0, 25)));
     console.log('HTTP >= 400 (first 25):', JSON.stringify(Object.entries(httpErrors).slice(0, 25)));
