@@ -30,13 +30,28 @@ permissions:
   contents: read
 
 env:
-  MIN_FREE_GB: '9'
+  # The sparse checkout + its git objects peak at ~7.5 GB (3.7 GB tree, measured 2026-11-21) and the
+  # job deletes them when it ends. 12 GB free leaves >4 GB for everything else on the VM at peak.
+  MIN_FREE_GB: '12'
 
 jobs:
   deploy:
     runs-on: [self-hosted]
     timeout-minutes: 90
     steps:
+      # INCIDENT 2026-11-21: the first version kept its ~7 GB sparse checkout in the runner workspace
+      # after the job, and the VM ran out of disk ("No space left on device" — the runner could not
+      # even write its own log at Set up job). Never leave a checkout behind: wipe any leftover first,
+      # and delete this run's checkout at the end whatever happened.
+      - name: Remove any checkout a previous run left behind
+        shell: bash
+        run: |
+          set -uo pipefail
+          ws="${GITHUB_WORKSPACE:-}"
+          if [ -n "$ws" ] && [ -d "$ws" ]; then find "$ws" -mindepth 1 -maxdepth 1 -exec rm -rf {} + 2>/dev/null || true; fi
+          rm -rf "${RUNNER_TEMP:-/nonexistent}/bannon-site" 2>/dev/null || true
+          df -h "${ws:-/}" | tail -1
+
       - name: Disk guard — never fill the VM
         id: guard
         shell: bash
@@ -127,3 +142,13 @@ jobs:
             code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "http://127.0.0.1/bannon/$u"); echo "$code $u"; [ "$code" = 200 ]
           done
           echo "LIVE: http://132.145.194.139/bannon/ @ ${GITHUB_SHA}"
+
+      - name: Delete this run's checkout (always — the VM disk is shared)
+        if: always()
+        shell: bash
+        run: |
+          set -uo pipefail
+          ws="${GITHUB_WORKSPACE:-}"
+          rm -rf "${RUNNER_TEMP:-/nonexistent}/bannon-site" 2>/dev/null || true
+          if [ -n "$ws" ] && [ -d "$ws" ]; then find "$ws" -mindepth 1 -maxdepth 1 -exec rm -rf {} + 2>/dev/null || true; fi
+          df -h "${ws:-/}" | tail -1
