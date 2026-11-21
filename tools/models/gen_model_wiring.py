@@ -368,10 +368,10 @@ def apply_alts(text, chars, log):
                 continue
             # Replace-by-id + dedupe-by-URL: a promotion re-slots the old
             # attires, so the new entries reuse slot ids the old row already
-            # has under DIFFERENT urls (TITAN_entrance1 was attire02, now
-            # Khali) and repeat urls the old row already has under different
-            # ids (attire02 as both old TITAN_entrance1 and new
-            # TITAN_entrance2). Blind append would duplicate both. Drop the
+            # has under DIFFERENT urls (KIKO_entrance1 was attire01, now
+            # attire02) and repeat urls the old row already has under
+            # different ids (attire02 as both KIKO_entrance1 and
+            # KIKO_legacy). Blind append would duplicate both. Drop the
             # stale items first; hand-added items with unique ids/urls
             # (TITAN_unmasked, TITAN_white) survive untouched.
             new_items = _alt_items(', '.join(entries))

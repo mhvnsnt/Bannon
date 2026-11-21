@@ -3,6 +3,14 @@
 Branch: `muse/wave3b-huntbd` (vs `muse/web-upgrade`). Workdir:
 `~/workspace/joemashups-convert-wave3b/`. Date: 2026-11-21.
 
+> CORRECTION 2026-11-21 (Titan split, Mars's order ~17:25): the
+> original version of this report folded Abyss + Great Khali into
+> TITAN (Abyss as default, Khali as attire). Mars overruled that —
+> they are standalone characters (ABYSS, GREAT_KHALI; canon names
+> TBD, his call). TITAN keeps its pre-3b wiring. This report has
+> been updated throughout; the converter notes below (joint counts,
+> skinning fixes, Khali's old-converter GLB) still stand.
+
 Mars's wire-up order (~22:18 2026-11-20): get ALL of it done and wired up
 to the characters they need to go to AS THE MAIN ATTIRES.
 
@@ -13,8 +21,8 @@ to the characters they need to go to AS THE MAIN ATTIRES.
 | Chyna Summerslam 2000 | DivaDash | 2K26 | Melissa Kennedy (Chyna half) | 1 | PASS | PASS |
 | Pentagon Jr. | thirteen | 2K26 | The Matador | 2 (2K26 + 2K25) | PASS | PASS (both; same attire, two game versions) |
 | The Great Muta '05 | ThaGreatMuta | 2K25 | Kiko Tanaka | 1 | PASS | PASS |
-| Abyss | JJ2001 | 2K23 | The Titan | 1 | PASS | PASS |
-| The Great Khali | felipevaldebbnn | 2K24 | The Titan | 1 | PASS | PASS |
+| Abyss | JJ2001 | 2K23 | Abyss (own character; canon TBD) | 1 | PASS | PASS |
+| The Great Khali | felipevaldebbnn | 2K24 | The Great Khali (own character; canon TBD) | 1 | PASS | PASS |
 | Road Warrior Animal | tkn57 | 2K22 | The Animal | 1 | PASS | PASS |
 | Matt Hardy TNA '26 | Breezus | 2K26 | Mokk Gnarly | 1 | PASS | PASS |
 | Shane Attitude Era (5 attires) | Jeb | 2K26 | Sam Kennedy | 5 | PASS | PASS (all 5; distinct jerseys, text reads correctly) |
@@ -26,7 +34,7 @@ to the characters they need to go to AS THE MAIN ATTIRES.
 `assets/models/2k19/osprey/`). Roster meta:
 `assets/models/2k26/roster-meta-wave3b.json`.
 
-## Canon mappings (all confirmed — no proposals in this batch)
+## Canon mappings (eight confirmed; Abyss + Khali standalone, canon TBD)
 
 - Chyna → **Melissa Kennedy** (HUNT_LIST #18; Chyna/Stephanie dual).
   Summerslam 2000 is the Chyna half's PLACEHOLDER default until the
@@ -35,9 +43,13 @@ to the characters they need to go to AS THE MAIN ATTIRES.
 - Penta → **The Matador** (HUNT_LIST #30; 2010s Lucha Underground
   Pentagón Jr. = default — matches).
 - Muta → **Kiko Tanaka** (standing rule: Muta mods as attires).
-- Abyss + Khali → **The Titan** (HUNT_LIST_PHASE2 #3; "a monster from
-  the deep"; #98 Andre withdrawn). Oldest-first: Abyss (2K23) defaults,
-  Khali (2K24) second.
+- Abyss → **ABYSS** (standalone character; canon name TBD — Mars's
+  call). JJ2001's 2K23 mod is his default. NOT a Titan attire (split
+  2026-11-21 per Mars's order; HUNT_LIST_PHASE2 #3's "monster from
+  the deep" is Titan's archetype, not a mapping).
+- Khali → **GREAT_KHALI** (standalone character; canon name TBD —
+  Mars's call). felipevaldebbnn's 2K24 mod is his default. NOT a
+  Titan attire (same split).
 - Animal → **The Animal** (HUNT_LIST #34; 1983–90s LOD = default).
 - Matt Hardy → **Mokk Gnarly** (HUNT_LIST #12). TNA '26 is the
   PLACEHOLDER default until the 1999–2001 Team Xtreme Matt (true
@@ -54,17 +66,20 @@ to the characters they need to go to AS THE MAIN ATTIRES.
 
 ## Default promotions (Mars can overrule)
 
-Two existing characters got a new default — in both cases the old
-default was GENERIC, and Mars's quality hierarchy puts a community mod
-of the actual character above a generic:
+One existing character got a new default — the old default was
+GENERIC, and Mars's quality hierarchy puts a community mod of the
+actual character above a generic:
 
-- **TITAN**: Abyss promoted over the AshLanev2 model. Old default
-  preserved (legacy_default was already set to TITAN_v2.glb — not
-  overwritten; attire01/attire02 moved to ring2/entrance2). Slots now
-  Abyss / Khali / attire01 / attire02.
 - **KIKO_TANAKA**: Muta '05 promoted over the two Tripo models. Old
   default (attire02) moved to legacy_default + entrance1. Slots now
   Muta / attire02 / attire01.
+
+**TITAN's promotion was overruled** (Mars, 2026-11-21 ~17:25):
+Abyss was promoted over the AshLanev2 model in the original merge,
+but Mars ruled Abyss + Great Khali are standalone characters, not
+Titan attires. TITAN is back to its pre-3b wiring (AshLanev2
+attire01 default, TITAN_v2.glb legacy, attire02 entrance1); ABYSS
+and GREAT_KHALI are new characters with their own defaults.
 
 The merge script (`tools/models/merge_wave3b_models.py`) only promotes
 when the roster-meta sets `promote_default`, and REFUSES if the current
@@ -74,15 +89,19 @@ models are recomputed against the existing target height.
 
 ## Wiring (verified in the branch, both HTML files)
 
-- `model_sources.json`: 34 → 41 characters (7 new: CHYNA, PENTAGON_JR,
+- `model_sources.json`: 34 → 43 characters (9 new: CHYNA, PENTAGON_JR,
   ROAD_WARRIOR_ANIMAL, MATT_HARDY, SHANE_MCMAHON, DAMIAN_PRIEST,
-  RICOCHET). TITAN + KIKO_TANAKA appended + promoted.
-- `CHAR_MODEL_DEFAULTS`: 52 → 59 rows, 0 lost, only TITAN + KIKO_TANAKA
-  changed. All 9 wave-3b defaults verified present in BOTH
+  RICOCHET, ABYSS, GREAT_KHALI). KIKO_TANAKA appended + promoted;
+  TITAN reverted to its pre-3b block (Abyss/Khali split out).
+- `CHAR_MODEL_DEFAULTS`: 52 → 61 distinct rows (62 rows incl. a
+  pre-existing MAIME duplicate), 0 lost, only KIKO_TANAKA changed
+  (TITAN's default restored to attire01). All 10 wave-3b defaults
+  (9 new + KIKO's changed row) verified present in BOTH
   `BANNON_v150.html` and `BANNON_v150.src.html` (the PR #198 gap —
   models wired picker-only with no defaults row — does not repeat).
-- `MODEL_LIBRARY`: 94 generated rows. `CHAR_ALT_MODELS`: TITAN 6
-  entries (hand-added Unmasked/White preserved), KIKO 2, RICOCHET 3,
+- `MODEL_LIBRARY`: 94 generated rows. `CHAR_ALT_MODELS`: TITAN 4
+  entries (hand-added Unmasked/White preserved; Abyss/Khali alts
+  removed — they are standalone characters now), KIKO 2, RICOCHET 3,
   SHANE 3, PENTAGON_JR 1 — 0 duplicate ids, 0 duplicate urls.
 - Shane's 5th attire (Invasion) is library-only (4-slot schema cap —
   same as Scott Hall's 3 extras in wave 2).
@@ -247,8 +266,9 @@ covers mouth). After fix: 12 meshes, 8 textured / 4 flat.
   append duplicated TITAN_entrance1/TITAN_legacy). The legacy alt entry
   is skipped when its URL is already a slotted attire (KIKO's old
   default is both legacy AND entrance1).
-- **TITAN/KIKO promotions** (above) are Mars-overridable; the old
-  defaults are preserved, never deleted.
+- **KIKO promotion** (above) is Mars-overridable; the old default is
+  preserved, never deleted. (TITAN's promotion WAS overruled — see
+  the split note above.)
 
 ## Open items / owed follow-ups
 

@@ -17,23 +17,26 @@ Adapted from tools/models/merge_wave2_models.py. Differences (all deliberate):
     assets/models/2k26/assets/models/2k19/...).
   * GAME_BY_SOURCE / RIG_BY_SOURCE cover all ten wave-3b sources
     (2K26/2K25/2K24/2K23/2K22/2K19).
-  * PROMOTE (roster-meta promote_default): for TITAN and KIKO_TANAKA the
-    new community mod becomes the DEFAULT, because the existing defaults
-    are generic (AshLanev2 / Tripo) and Mars's quality hierarchy puts a
-    community mod of the actual character above a generic. The old default
-    moves to legacy_default (only if that slot is empty — TITAN already
-    has one, never overwritten) and to a later attire slot; nothing is
-    deleted. SAFETY: promotion REFUSES if the current default's game looks
-    like an official 2K26 model (the wave-2 never-demote rule stands for
-    official defaults) — it then falls back to a plain append.
+  * PROMOTE (roster-meta promote_default): for KIKO_TANAKA the new
+    community mod becomes the DEFAULT, because the existing default is
+    generic (Tripo) and Mars's quality hierarchy puts a community mod of
+    the actual character above a generic. The old default moves to
+    legacy_default (only if that slot is empty) and to a later attire
+    slot; nothing is deleted. SAFETY: promotion REFUSES if the current
+    default's game looks like an official 2K26 model (the wave-2
+    never-demote rule stands for official defaults) — it then falls back
+    to a plain append. NOTE (2026-11-21): TITAN was promoted the same way
+    in the original wave-3b merge (Abyss over AshLanev2); Mars overruled
+    it the same day — Abyss + Great Khali are standalone characters, not
+    Titan attires (Titan split; see roster-meta-wave3b.json).
   * SLOT-NORMALIZE (second pass): after all merges, every touched
     character's attire slots are re-derived as wave-3b models first (in
     the order this merge added them), then pre-existing models in their
-    original slot order. Without this, Abyss would promote to ring1 but
-    Khali (appended later, alphabetically) would land in entrance2 behind
-    the old attires; with it, TITAN slots read Abyss / Khali / attire01 /
-    attire02 and KIKO reads Muta / attire02 / attire01. model_sources is
-    reordered the same way so the library list matches the slots.
+    original slot order. E.g. KIKO reads Muta / attire02 / attire01.
+    (The original example cited TITAN reading Abyss / Khali / attire01 /
+    attire02 — superseded by the 2026-11-21 Titan split: Abyss + Khali
+    are standalone characters.) model_sources is reordered the same way
+    so the library list matches the slots.
   * Scales for models appended to an EXISTING character are recomputed
     against that character's target_height_m (the wave-2 builder scales
     against the new default's own height, which is right for new
@@ -238,8 +241,8 @@ def build_character(slug, entry, meta, log):
         heights[name] = height
         rig = rig_for(rec, joints)
         sources.append({
-            # Explicit index label wins (e.g. TITAN's two 'default'
-            # attires are 'Abyss' / 'Great Khali', not 'Default' twice).
+            # Explicit index label wins (e.g. ABYSS's 'default' attire
+            # is labeled 'Abyss' from the index, not 'Default').
             'attire': rec.get('label') or attire_label(name),
             'game': game_for(rec),
             'glb': glb,
