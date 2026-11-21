@@ -151,3 +151,13 @@ The shipping gate was red on main from ~2026-09-03 to 2026-11-21 because agents 
 6. **TRANSFORM AUTHORITY** — a Character moves through CharacterMovement, never `SetActorLocation`. Exemptions only for actors with no movement component, annotated `// AUTHORITY-OK: <reason>` (`tools/audit_locomotion_authority.cjs`).
 7. **A 2-SECOND FAILURE IS NOT YOUR CODE** — before diagnosing any CI failure, read GitHub's annotation: `gh api repos/mhvnsnt/Bannon/check-runs/<id>/annotations`. Since ~2026-10-23 every job has failed before its first step with "The job was not started because recent account payments have failed or your spending limit needs to be increased" (runner_id 0, empty logs). Nothing has deployed since 2026-10-14. Fixes and the self-hosted runner kit: `tools/ci/self-hosted-runner/README.md`; every workflow's `runs-on` reads `vars.BANNON_RUNNER` (APK: `vars.BANNON_RUNNER_X64`).
 8. **RESEARCH, DON'T GUESS (owner order, 2026-11-21: "figure out by research and not guessing... by actual industry standard and commercial standards")** — infrastructure and engine claims come from the source: API responses, annotations, official docs, real headers — cited with links. Where sources conflict, say so and name the guaranteed path. An inference is labelled as one, and corrected in writing when evidence arrives.
+
+## COMMUNITY-CRACKED RULE (owner 2026-11-20 ~22:13, extended 2026-11-21)
+
+> "Fully already-decomped/recomped/decrypted/extracted community work FIRST, always — pull it in and wire it up 100% instead of decoding from scratch."
+
+Before any decoding, decrypting, decompiling, or extracting from scratch, check what the community has already cracked — decompilations, recompilations, decrypted dumps, extracted files, fan tools and docs, modding-community releases. If the already-cracked version exists, pull it in and wire it up 100%. That is the work, not a shortcut.
+
+Extension (owner 2026-11-21):
+
+> "For ANY encrypted file, find where it is already decrypted and pull that in."
