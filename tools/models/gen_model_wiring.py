@@ -81,7 +81,8 @@ NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
              'TITUS_ONEIL',  # wave 3g (2026-11-21)
              'KEVIN_NASH', 'THE_ROCK', 'CHRIS_JERICHO', 'SCOTT_STEINER',
              'CACTUS_JACK',
-             'STING']  # wave 3a (2026-11-21)
+             'STING',  # wave 3a (2026-11-21)
+             'RONYE']  # GTA V (2026-11-21): Kanye West add-on ped -> Ronye
              # canon characters whose default is an imported model —
              # CHAR_MODEL_DEFAULTS is the engine's only default path,
              # so canon characters need explicit rows here or their
@@ -202,6 +203,12 @@ def brick_js(data):
     """The end brick: data literal + target heights + parts API + registration."""
     chars = data['characters']
     heights = {c['key']: c['target_height_m'] for c in chars}
+    # The registration count in the comment below is computed from the data,
+    # not hardcoded — a hardcoded count goes stale the next time a character
+    # lands (the wave-3c copy said 23/19 on every branch, including branches
+    # where the true count was 22/18).
+    n_cand = sum(1 for c in chars if c['status'] == 'candidate')
+    n_num = sum(1 for c in chars if c['status'] == 'numbered')
     lit = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
     lit = lit.replace('</script', '<\\/script')  # defensive: never close our own block
     hlit = json.dumps(heights, ensure_ascii=False, separators=(',', ':'))
@@ -218,7 +225,7 @@ def brick_js(data):
 //   * window.BANNON_PARTS — part slots for the creation suite (mix parts across
 //     games; select a whole model as an attire). Parts land from the full-pull
 //     lane; only Pantera's tail exists in-repo today.
-//   * Registers the 23 new characters (19 roster candidates + 4 Numbered) in
+//   * Registers the %d new characters (%d roster candidates + %d Numbered) in
 //     CHAR_META / CHAR_ATTIRE / CHAR_HAIR / CHAR_BODY / MOVESET_DB / ROSTER_SPEC,
 //     replicating _addChar (block-scoped, not callable from a later brick).
 //     Candidates carry faction 'Roster Candidate' and a bio that starts with
@@ -307,7 +314,7 @@ window.BANNON_PARTS = {
   try{ console.log('[models] BANNON_MODEL_SOURCES: '+list.length+' characters, '+added+' new on the roster'); }catch(e){}
 })();
 </script>
-""" % (MARK, lit, hlit, ARCH_STATS_JS)
+""" % (MARK, n_cand + n_num, n_cand, n_num, lit, hlit, ARCH_STATS_JS)
 
 
 def apply_defaults(text, chars, log):
