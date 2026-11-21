@@ -5053,6 +5053,16 @@ Fighter.prototype.update = function(dt){
   
   this.stateTime += dt * speedF;
   if (this._liftMinT > 0) this._liftMinT = Math.max(0, this._liftMinT - dt * speedF);
+  // GRAPPLE WATCHDOG (v2 playtest): a hold with no input must never strand the match — the
+  // grabbed fighter's escape only runs in stage 1, and a stage-2/3 hold waits forever for a
+  // deliver press. 6s of game time in one stage is far beyond any deliberate hold/reposition:
+  // stage 2/3 auto-delivers, stage 1 breaks apart.
+  if (this.state==='grab' && this.grappling && this.stateTime > 6){
+    try{
+      if (this.grappleStage >= 2 && typeof this.grappleDeliver==='function'){ this.grappleDeliver('slam', 0); }
+      else { var _gt=this.grabTarget; this.grappling=false; this.grappleStage=0; this.state='idle'; this.stateTime=0; this.grabTarget=null; if(_gt){ _gt.grabbedBy=null; if(_gt.state==='grabbed'){ _gt.state='idle'; _gt.stateTime=0; } } }
+    }catch(e){}
+  }
   this.invuln = Math.max(0, this.invuln - dt);
   this.flash = Math.max(0, this.flash - dt*3);
   this.comboWindow = Math.max(0, this.comboWindow - dt);
@@ -13560,7 +13570,7 @@ function buildScene(){
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;   // PCFSoft from init — sharper but AA'd edges
   renderer.outputEncoding      = THREE.sRGBEncoding;
   renderer.toneMapping         = THREE.ACESFilmicToneMapping;  // cinematic contrast vs LinearToneMapping
-  renderer.toneMappingExposure = 1.22;                // slightly hot — arena lights are bright
+  renderer.toneMappingExposure = 1.0;                // v2 playtest: was 1.22 (hot)
 
   initFX();
   buildArena();
@@ -13940,7 +13950,7 @@ function buildArena(){
   arenaGroup.add(hemi);
 
   // KEY LIGHT — strong overhead, hard PCFSoft shadow with tight radius for crisp edges
-  const key=new THREE.DirectionalLight(0xfff5e0, cold?1.85:2.20);
+  const key=new THREE.DirectionalLight(0xfff5e0, cold?1.0:1.2);   // v2 playtest: was 1.85/2.20 — part of the white washout
   key.position.set(2,10,4); key.castShadow=true;
   key.shadow.mapSize.set(2048,2048);
   key.shadow.camera.near=1; key.shadow.camera.far=32;
@@ -13951,7 +13961,7 @@ function buildArena(){
   arenaGroup.add(key);
 
   // RIM 1 — accent back light, cranked for WWE rope/shoulder/hair glow
-  const rim=new THREE.DirectionalLight(accentCol, cold?1.80:2.00);
+  const rim=new THREE.DirectionalLight(accentCol, cold?0.9:0.8);   // v2 playtest: was 1.80/2.00
   rim.position.set(-4,7,-5); arenaGroup.add(rim);
 
   // RIM 2 — counter-rim opposite side (gives 3D depth, second highlight on muscle)
@@ -13963,7 +13973,7 @@ function buildArena(){
   rim3.position.set(0,-1,-3); arenaGroup.add(rim3);
 
   // OVERHEAD SPOT — tight arena centre wash, slightly tighter angle for drama
-  const spot=new THREE.SpotLight(0xffffff, cold?1.4:2.0, 30, Math.PI/5.5, 0.25);
+  const spot=new THREE.SpotLight(0xffffff, cold?0.8:1.0, 30, Math.PI/5.5, 0.25);   // v2 playtest: was 1.4/2.0
   spot.position.set(0,14,0.5); spot.castShadow=false; arenaGroup.add(spot);
 
   // CAMERA-SIDE FILL — face reads cleanly from the default view angle, but low enough
@@ -13971,10 +13981,10 @@ function buildArena(){
   const fill=new THREE.PointLight(0xfff5ee, 0.45, 20); fill.position.set(0,3.5,7); arenaGroup.add(fill);
 
   // WARM FLOOR BOUNCE — accent colour catches under chin / on trunks / on canvas
-  const warm=new THREE.PointLight(accentCol, 0.75, 16); warm.position.set(0,1.2,-3); arenaGroup.add(warm);
+  const warm=new THREE.PointLight(accentCol, 0.4, 16); warm.position.set(0,1.2,-3); arenaGroup.add(warm);   // v2 playtest: was 0.75
 
   // UNDER-RING LED STRIP — apron accent bleed onto arena floor (looks like LED apron skirt)
-  const apronGlow=new THREE.PointLight(accentCol, 0.50, 8); apronGlow.position.set(0,-0.6,0); arenaGroup.add(apronGlow);
+  const apronGlow=new THREE.PointLight(accentCol, 0.3, 8); apronGlow.position.set(0,-0.6,0); arenaGroup.add(apronGlow);   // v2 playtest: was 0.50
 
   // CROWD LIGHT — dim wash so silhouettes aren't pure black (gives depth to the crowd layer)
   const crowdFill=new THREE.PointLight(cold?0x304060:0x402010, 0.25, 30);
@@ -14146,10 +14156,8 @@ function _makeApronCanvas(label, accentHex, mood, imgPath){
   const dark = (mood==='backyard'||mood==='glam') ? '#141008' : '#07070b';
   g.fillStyle=dark; g.fillRect(0,0,1024,128);
   g.fillStyle=acc; g.fillRect(0,0,1024,6); g.fillRect(0,122,1024,6);            // trim strips
-  g.font='bold 66px Arial Black, sans-serif'; g.textAlign='center'; g.textBaseline='middle';
-  g.fillStyle=acc; g.globalAlpha=0.92;
-  for(let i=0;i<4;i++){ g.fillText(label||'BANNON', 128+i*256, 66); }            // repeated brand
-  g.globalAlpha=1;
+  // v2 playtest: no canvas-drawn brand text on the apron — the show's apron image (paintOnto,
+  // below) is the branding, and without it the band stays plain. Preset labels are internal IDs.
   const t=new THREE.CanvasTexture(c); t.wrapS=THREE.RepeatWrapping; t.repeat.set(2,1); t.anisotropy=4;
   // Show apron image (assets/images/shows/<show>/apron.png): drawn over the procedural band.
   if(imgPath && window.BANNON_IMAGES) window.BANNON_IMAGES.paintOnto(c, t, imgPath);
@@ -14160,9 +14168,9 @@ function _makeTronCanvas(label, accentHex, tagline, imgPath){
   const acc='#'+('000000'+(accentHex>>>0).toString(16)).slice(-6);
   g.fillStyle='#05060a'; g.fillRect(0,0,512,256);
   const grd=g.createRadialGradient(256,128,20,256,128,300); grd.addColorStop(0,acc); grd.addColorStop(1,'#05060a'); g.globalAlpha=0.35; g.fillStyle=grd; g.fillRect(0,0,512,256); g.globalAlpha=1;
-  g.font='bold 108px Arial Black, sans-serif'; g.textAlign='center'; g.textBaseline='middle';
-  g.fillStyle=acc; g.shadowColor=acc; g.shadowBlur=40; g.fillText(label||'BANNON',256,108); g.shadowBlur=0;
-  if(tagline){ g.font='bold 30px Arial, sans-serif'; g.globalAlpha=0.85; g.fillStyle='#e8e8ee'; g.fillText(tagline,256,196); g.globalAlpha=1; }
+  // v2 playtest: no canvas-drawn label on the titantron — the show's titantron image (below)
+  // is the branding, and without it the screen stays dark with the accent glow. Preset labels
+  // are internal IDs. (The animated entrance name is drawn by BANNON_TRON.draw, not here.)
   const t=new THREE.CanvasTexture(c); t.anisotropy=4;
   // Show Titantron image (assets/images/shows/<show>/titantron.*): drawn over the procedural
   // fallback once loaded, and stashed for BANNON_TRON.draw so the animated tron keeps the image.
@@ -14218,7 +14226,7 @@ function buildArenaStage(group, accentCol, cold){
   window.__arenaMovingLights=[];
   const mlColors=[acc, 0xffffff, acc, 0x88aaff];
   for(let i=0;i<4;i++){ const col=mlColors[i%mlColors.length];
-    const sl=new THREE.SpotLight(col, 2.4, 34, Math.PI/9, 0.5, 1.2);
+    const sl=new THREE.SpotLight(col, 1.0, 34, Math.PI/9, 0.5, 1.2);   // v2 playtest: was 2.4
     const px=(i<2?-1:1)*5.5, pz=(i%2?-1:1)*5.5; sl.position.set(px,9.0,pz);
     sl.target.position.set(0,0,0); group.add(sl); group.add(sl.target);
     // visible beam housing
@@ -14262,7 +14270,7 @@ function buildArenaStage(group, accentCol, cold){
     makeSeg(scx+cornerR*Math.cos(a), scz+cornerR*Math.sin(a), a, (Math.PI/2)*cornerR/n*1.06, true); } }
   cornerArc( inner,  inner, 0); cornerArc(-inner,  inner, Math.PI/2); cornerArc(-inner, -inner, Math.PI); cornerArc( inner, -inner, -Math.PI/2);
   // stage key light
-  const sl0=new THREE.SpotLight(acc, 2.2, 26, Math.PI/6, 0.4); sl0.position.set(0,8,stageZ+2); sl0.target.position.set(0,0,0); group.add(sl0); group.add(sl0.target);
+  const sl0=new THREE.SpotLight(acc, 0.9, 26, Math.PI/6, 0.4); sl0.position.set(0,8,stageZ+2); sl0.target.position.set(0,0,0); group.add(sl0); group.add(sl0.target);   // v2 playtest: was 2.2
 
   // --- PROPRIETARY APRON SKIRT: the promotion name printed around the ring skirt (our generated art) ---
   try{
@@ -14570,9 +14578,9 @@ function updateCamera(dt){
 
   let ox, oz;
   let dist = clamp(4.8 + sep*0.5, 5.2, 9.5);
-  if (portrait) dist += 2.6;
+  if (portrait) dist += 0.5;   // v2 playtest: was +2.6 — pushed the phone camera deeper into the stands
   if (lowAction) dist += 0.5;
-  const tgtY = (lowAction ? 1.55 : 1.9) + RING.floorY + CAM_CFG.height;
+  const tgtY = (lowAction ? 3.0 : 3.6) + RING.floorY + CAM_CFG.height;   // v2 playtest: was 1.55/1.9 — the eye sat at crowd-head height and the near stands filled the phone screen
 
   if (CAM_CFG.mode !== 'action') {
     // WWE 2K AAA Broadcast Cam (Default)
@@ -16321,7 +16329,10 @@ function loop(now){
     if (_combat) readPlayerInput(dt);   // v117: read input on the REAL frame clock so controls stop lagging behind the slowed combat sim (SIM_PACE 0.85). AI + physics stay weighty on sdt; player intent/locomotion read crisp. Revert to sdt if you want input slowed to match.
     // v152: AI drives EVERY non-player fighter (was hardcoded fighters[1] — a CPU-controlled P1
     // stood idle forever, and multi-man needs N-fighter AI). isPlayer is the single source of truth.
-    for (const f of fighters){ if (_combat && f && !f.isPlayer && f.updateAI){
+    // v2 playtest: the CPU does not attack a fighter still walking in — the entrance is a
+    // ceremony, not an ambush. (The player can still start a brawl: any input skips it.)
+    var _anyEntering = fighters.some(function(_ef){ return _ef && _ef._entering; });
+    for (const f of fighters){ if (_combat && !_anyEntering && f && !f.isPlayer && f.updateAI){
       // ROAM MODE (God Within / Universe free-roam): NPCs stay PASSIVE — they do NOT attack, so you
       // actually WALK THE WORLD instead of being forced into a 1v1. They wake into combat only when
       // CHALLENGED (BANNON_GODWITHIN.challenge sets f._challenged). This is the roam fix.
@@ -20375,7 +20386,7 @@ init();
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
     renderer.outputEncoding      = THREE.sRGBEncoding;
     renderer.toneMapping         = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.18;
+    renderer.toneMappingExposure = 1.0;   // v2 playtest: was 1.18
     renderer.shadowMap.enabled   = true;
     renderer.shadowMap.type      = THREE.PCFSoftShadowMap;
     renderer.shadowMap.autoUpdate = true;
@@ -20456,7 +20467,7 @@ init();
       composer.setSize(window.innerWidth, window.innerHeight);
       composer.addPass(new THREE.RenderPass(scene, camera));
       // Bloom: tighter threshold (only true emissives — ropes, eyes, impact flashes), higher strength for the rope LED pop
-      const bloom=new THREE.UnrealBloomPass(new THREE.Vector2(window.innerWidth*pxRatio, window.innerHeight*pxRatio), 1.35, 0.52, 0.72);
+      const bloom=new THREE.UnrealBloomPass(new THREE.Vector2(window.innerWidth*pxRatio, window.innerHeight*pxRatio), 0.45, 0.52, 0.85);   // v2 playtest: was strength 1.35 / threshold 0.72 — the white/yellow washout
       composer.addPass(bloom);
       // ---- v153 BROADCAST GRADE (ported from the palmier shader suite: HighlightsShadows +
       // GradeCurves + Vignette + Grain collapsed into one cheap pass) — the WWE/UFC broadcast look:
