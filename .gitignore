@@ -1,5 +1,7 @@
 node_modules/
 dist/*
+# Hosting-lane deploy staging (3.4 GB build output of tools/hosting/build_deploy_tree.py — never commit).
+dist-bannon/
 !dist/BANNON.apk
 # The side-by-side "fresh id" APK — the one that installs when the normal package will not upgrade
 # over what is already on the phone. android.yml publishes it next to BANNON.apk, so it has to be
@@ -65,3 +67,6 @@ assets/mocap/segments/
 # playtest recordings — regenerate with tools/harness/play_and_record.cjs, don't bloat the repo
 dist/playtest/
 .cache/
+
+# scripts/build_web.cjs: sha256 of the last dist it wrote (lets edit-src->build loops through its clobber guard)
+.bannon_build_stamp

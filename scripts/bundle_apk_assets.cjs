@@ -31,6 +31,10 @@
  *                      grapple reaches on the hot path. 27 clips, 7.6 MB.
  * WHAT KEEPS STREAMING: the other ~950 clips (257 MB), the tag captures (77 MB — a tag match can
  * afford to wait), environments, props. Those are opt-in content, not the first ten seconds.
+ * assets/characters also streams: 31 wired character folders, 69 GLBs, 1,300 MB (measured with
+ * git ls-tree -r -l HEAD -- assets/characters/, 2026-11-20) — too big for GitHub Pages or an APK.
+ * It is listed in the STREAMED set in scripts/verify_shipping.cjs gate 7 so the gate knows the
+ * choice is deliberate. Compressing those 1,300 MB is a follow-up; it is NOT done here.
  */
 const fs = require('fs');
 const path = require('path');
@@ -154,7 +158,8 @@ if (REPORT){
   console.log('  ---------------------------------------------');
   console.log('  TOTAL           ' + (picks.length + gzCount) + ' files            ' + MB(total + gzOut));
   console.log('\n  still streamed from the CDN: environments (200 MB), raw mocap FBX (1.2 GB),');
-  console.log('  reference art. Every ANIMATION now ships in the package.');
+  console.log('  reference art, characters (1,300 MB / 69 GLBs — too big to bundle).');
+  console.log('  Every ANIMATION now ships in the package.');
   process.exit(0);
 }
 

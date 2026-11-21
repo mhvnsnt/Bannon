@@ -8,7 +8,7 @@
 // parts across games into a custom version or take a whole model as an attire.
 import data from './model_sources.json';
 
-export type RosterStatus = 'canon' | 'candidate' | 'numbered';
+export type RosterStatus = 'canon' | 'candidate' | 'numbered' | 'original';
 export type ModelStatus = 'rigged' | 'static-needs-rig';
 export type PartSlot =
   | 'head' | 'hair' | 'face' | 'torso' | 'arms' | 'legs'
@@ -131,6 +131,7 @@ export function gameLabel(game: string): string {
     tekken5_dw: 'Tekken 5 · Devil Within',
     tekken7: 'Tekken 7',
     tekken8: 'Tekken 8',
+    bannon: 'Bannon',
   };
   return labels[game] ?? game;
 }

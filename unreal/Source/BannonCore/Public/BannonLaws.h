@@ -37,4 +37,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Bannon|Combat")
 	static bool PinKickout(float HpFrac, float StamFrac, float KickTime, float MassDelta,
 	                       float& OutBurstVel, float& OutStruggleTime);
+
+	// ---- pin kickout with the crowd behind the pinned wrestler (P8) ----
+	// Same tiers as PinKickout, but the crowd's Excitement/Investment (UBannonCrowd) add
+	// reserve — a wrestler who stays down in a dead room can kick out when the arena is
+	// standing. Mirrors bannon_crowd.h pinKickoutCrowd.
+	UFUNCTION(BlueprintCallable, Category="Bannon|Combat")
+	static bool PinKickoutWithCrowd(float HpFrac, float StamFrac, float KickTime, float MassDelta,
+	                                float Excitement, float Investment,
+	                                float& OutBurstVel, float& OutStruggleTime);
 };

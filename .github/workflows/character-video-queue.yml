@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   run-one:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.BANNON_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4

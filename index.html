@@ -42897,6 +42897,17 @@ window.BANNON_PROMOTIONS = (function(){
 // Portrait-only model overrides: show a character's authored/assembled GLB on their card even when
 // it isn't (yet) their riggable in-match fighter. MDickie's assembled WR3D body is portrait-ready.
 window.CHAR_PORTRAIT_MODEL = window.CHAR_PORTRAIT_MODEL || { MDICKIE:'assets/models/mdickie_char/MDICKIE.glb' };
+// Baked Blender portraits for the 11 original cast (tools/models/render_portraits.py).
+// These show the REAL model instantly on the card - no egg-head bust flash, no GLB
+// download wait. The baked still is better-lit than the live GLB portrait render.
+window.CHAR_PORTRAIT_IMAGE = window.CHAR_PORTRAIT_IMAGE || {
+  BANNON:'assets/portraits/BANNON.png', VIPER:'assets/portraits/VIPER.png',
+  KAGE:'assets/portraits/KAGE.png', BRUTUS:'assets/portraits/BRUTUS.png',
+  ZEPHYR:'assets/portraits/ZEPHYR.png', MORTUS:'assets/portraits/MORTUS.png',
+  TITAN:'assets/portraits/TITAN.png', GOLEM:'assets/portraits/GOLEM.png',
+  RONIN:'assets/portraits/RONIN.png', CAIN_ELIAS:'assets/portraits/CAIN_ELIAS.png',
+  ATLAS_VANCE:'assets/portraits/ATLAS_VANCE.png'
+};
 window.BANNON_PORTRAITS = (function(){
   const cache={}; let R=null, scene=null, cam=null, lightsAdded=false;
   function init(){ if(R) return R; if(typeof THREE==='undefined') return null;
@@ -42907,7 +42918,8 @@ window.BANNON_PORTRAITS = (function(){
       cam=new THREE.PerspectiveCamera(30,150/180,0.1,50); cam.position.set(0,1.58,2.9); cam.lookAt(0,1.5,0);
       const l1=new THREE.DirectionalLight(0xffffff,1.15); l1.position.set(1.4,2.2,2.6); scene.add(l1);
       const l2=new THREE.DirectionalLight(0x88aaff,0.45); l2.position.set(-1.6,1.2,1); scene.add(l2);
-      scene.add(new THREE.AmbientLight(0x5a6474,0.75)); lightsAdded=true;
+      const l3=new THREE.DirectionalLight(0xffddaa,0.55); l3.position.set(-0.6,2.0,-2.2); scene.add(l3);
+      scene.add(new THREE.AmbientLight(0x5a6474,0.9)); lightsAdded=true;
     }catch(e){ R=null; }
     return R;
   }
@@ -42938,6 +42950,9 @@ window.BANNON_PORTRAITS = (function(){
   }
   function clearScene(){ for(let i=scene.children.length-1;i>=0;i--){ const c=scene.children[i]; if(!c.isLight){ scene.remove(c); c.traverse&&c.traverse(x=>{ if(x.geometry)x.geometry.dispose&&x.geometry.dispose(); if(x.material)x.material.dispose&&x.material.dispose(); }); } } }
   function get(name){ const key=String(name||'').toUpperCase().replace(/[^A-Z0-9_]/g,'_');
+    // Baked portrait beats everything: instant, better-lit, no bust flash, no GLB download.
+    const baked=(window.CHAR_PORTRAIT_IMAGE&&window.CHAR_PORTRAIT_IMAGE[key])||null;
+    if (baked) return baked;
     if(cache[key]===undefined){
       if(!init()){ cache[key]=null; }
       else { try{

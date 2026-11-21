@@ -1,0 +1,29 @@
+K2 lane: per-move IK / positioning / reaction data for the 175-move Bannon DataTable, derived from real WWE 2K19 motion clips (YANM keyframe decode, W4-validated math).
+
+## Coverage (against the 175-move DataTable)
+
+- **FULL 3** — solo taunts (attacker IK complete; positioning/reaction N/A, no receiver exists).
+- **PARTIAL 138** — attacker + receiver IK and receiver reaction present; attacker↔receiver relative positioning unavailable (J_Hips Part B root motion is undecoded — see below).
+- **GAP 34** — no defensible 2K19 mapping. No clip data was invented; each gap file records the specific reason, the nearest 2K19 motions, and a review candidate where one exists.
+
+141 of 175 moves (81%) now have real 2K19 clip data.
+
+## What's in the files
+
+`assets/moves/ik/2k/<move_id>.json` (175 files) + a README. Each file carries: move_id, display_name + base_name (original 2K19 names kept unrenamed; "(2K19)" parenthetical where the name also exists in VPW2/No Mercy — 23 files), source, DataTable ref, coverage + gap reason + flags, source-game clip refs (motion key/name/ID, variant, attacker + receiver yanm/yma/take/frames/param dir, pair summary, alternates), the Bannon-side clip ref for side-by-side review (wired 6 / mapped 143 / none 26), IK (lean 22-bone FK: joint-angle series, spine inclination, reach, sampled keyframes), positioning (unavailable + reason + what exists: facing, shared event frames, raw event tables), reaction (receiver sell/fall metrics), and mapping (method, engine key, ambiguity + tied candidates, variant override + reason, full candidate list).
+
+## Headline findings
+
+- **Most DT moves ARE standard moves under flavor names.** Name matching found 56; the engine-key pass found 61 more and a gap re-adjudication 25 more. The DT's Verdict/Judgment/Comet/Saturn/Reckoning names map to real moves via their engine keys (REAR_SUPLEX = german, VERTICAL_SUPLEX = Suplex, CROSS_POWERBOMB = crucifix powerbomb, SHOOTING_STAR = Shooting Star Press, PHOENIX = Phoenix Splash, SWANTON = Swanton Bomb, FOURFIFTY = 450 Splash, T_BONE = T-Bone Suplex).
+- **The positioning blocker:** attacker↔receiver relative translation is NOT recoverable from 2K19 clips — J_Hips Part B (root motion) is undecoded and the 0DAECC2D Part A values are tiny, not a position trajectory. Decoding J_Hips Part B is the single unlock that would move all 138 PARTIAL moves to FULL.
+- **Root-frame flip:** some clips store J_Hips Part A rotated 180° about the pitch axis. A start-state veto + scoring rule resolves it (139 of 279 clips flipped); 77 clips across 68 moves are flagged root-frame-ambiguous and need visual confirmation.
+- **2K22 contributes 0 moves:** bf00 `.anims` are undecoded MINA6 containers and the `.jsfb` tables are binary — a new RE job, not YANM.
+- **German Suplex family splits** into bridging (51-series) and releasing (50-series) clips; the pin/chained variants share the bridging clip and `reverse_suplex` uses the releasing one by override (flagged).
+
+## What needs Mars's side-by-side confirmation
+
+36 ambiguous primaries (tied candidates listed in each file), 10 low-confidence matches, 77 root-frame-ambiguous clips, and the flagged judgment calls (release-vs-bridge german, pin-unconfirmed spin-out powerbomb, name/key conflict on moonsault_verdict). The files flag them; they are not resolved by fiat.
+
+Full report: lane report `K2_2K_IK.md` (counts, explicit lists, selection rules R0–R5, findings, what bf01–bf07 + 2K20 are expected to add).
+
+No merge — Mars reviews first.

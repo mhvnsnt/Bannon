@@ -1,0 +1,56 @@
+## Modding-community content hunt (lane: mod-content-hunt)
+
+Hunted wrestling-game modding communities for everything EXCEPT wrestler models
+(sibling lane owns those). 2K26/2K25 first, then every other wrestling game.
+
+### The six-sided ring (named target)
+
+**No WWE 2K26 six-sided ring mod file exists anywhere public.** Searched Pro
+Wrestling Mods (9,355 mods, API), smacktalks, Nexus, GameBanana, ModDB, and the
+web — zero hits for "six sided / hexagon / hexagonal / Impact Zone". A true
+hexagonal ring needs custom geometry + Havok collision, which Create-an-Arena
+can't do and no modder has published.
+
+So Bannon's six-sided ring is **original geometry built by this lane** from the
+real TNA dimensions (18 ft corner-to-corner, 9 ft per side — TNA used an 18 ft
+ring vs WWE's 20 ft), wired as a Bannon arena following PR #141's pattern:
+
+- `assets/reference/modhunt/glb/rings/sixsided_ring.glb` — 6 meshes, 2,592
+  verts, 864 tris, Bannon orange ropes/pads; builder script alongside it
+- `assets/reference/modhunt/renders/sixsided_ring.png` — Blender EEVEE render
+- `unreal/Content/Data/Arenas/modhunt_six_sided_ring.json` — ring
+  `"shape": "SixSided"` (already in `EBannonRingShape`), `insideRopesCm` 548.64
+- `unreal/Content/Data/Arenas/venues/modhunt_six_sided_ring.json`
+
+The TNA iMPACT! PS2 ISO on the Oracle VM is the future reference pull for the
+authentic TNA ring geometry (extraction blocked by the VM disk freeze).
+
+### Catalog + manifest
+
+- `assets/reference/modhunt/catalog.json` — **1,241 items** from Pro Wrestling
+  Mods (deduped, non-character): arenas, moves, tools, GFX, matches,
+  championships, weapons — each with page URL, download URL/host, game,
+  category, author, downloads, status, and Bannon-usability notes.
+- `assets/reference/modhunt/manifest.json` — SHA-256 + size manifest for the
+  **27 files staged locally (~927 MB)**: 6 2K26 arenas (.cak), 10 tools
+  (Mod Injector, GFX Injector, GFX Converter Tools, BoothLab, AudienceLab,
+  AltBelts, First Person Camera, ToFromDDS, 2k26 Backporter...), Dexter's 2K26
+  move pack (.clip/.move/.json), Unlocked Moves+ 1.2, Punjabi Prison, Ultimate
+  X, belts, weapons.
+- `assets/reference/modhunt/MOD_CONTENT_HUNT.md` — full report: every
+  community surveyed (GENESIS, smacktalks, No Mercy/AKI, Fire Pro Workshop,
+  Wrestling Empire, rigmodels, Sketchfab, Nexus, ModDB...), format reference,
+  login-gated items (needs browser agent), paid items (needs Mars's word),
+  dead links, blocked items.
+- `assets/reference/modhunt/MODELS_FOR_SIBLING.md` — wrestler-model handoff
+  (165 PWM character items + rigmodels).
+
+### Not in this PR (by design)
+
+Downloaded mod binaries stay staged in the lane dir only — they are NOT
+committed (execution-risk rule). The manifest records exactly where each file
+lives. A second MEGA batch (Tribute 2K26 move packs, 426 + 317 MB, entrance
+ports, TNA GFX, belts) was still downloading at PR time; the manifest will get
+a follow-up commit when it lands.
+
+No merge — Mars reviews first.
