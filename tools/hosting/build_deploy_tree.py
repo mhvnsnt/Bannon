@@ -88,6 +88,13 @@ def main():
     ap.add_argument("--repo", default=".")
     ap.add_argument("--out", default=None,
                     help="deploy staging dir (default: <repo>/dist-bannon)")
+    # --list: print the sparse-checkout patterns this tree needs and exit (no file reads beyond the
+    #   engine HTML). Lets .github/workflows/deploy-vm.yml check out ONLY what ships — a full checkout
+    #   of this repo is ~8 GB and the VM has ~15 GB free (Claude, 2026-11-21).
+    # --link: hard-link repo files into the tree instead of copying (same filesystem), so staging the
+    #   ~3.4 GB tree costs no extra disk. Falls back to a copy per file when linking is not possible.
+    ap.add_argument("--list", action="store_true")
+    ap.add_argument("--link", action="store_true")
     args = ap.parse_args()
     repo = os.path.abspath(args.repo)
     out = os.path.abspath(args.out or os.path.join(repo, "dist-bannon"))
@@ -99,6 +106,14 @@ def main():
     with open(engine_path, encoding="utf-8", errors="replace") as f:
         html = f.read()
     refs = sorted(set(REF_RE.findall(html)))
+    if args.list:
+        pats = ["/" + ENGINE, "/tools/hosting/"]
+        pats += ["/" + r for r in refs]
+        pats += ["/assets/audio/" + t for t in AUDIO_TRACKS]
+        pats += ["/" + e for e in EXTRA_FILES]
+        pats += ["/" + d + "/" for d in WHOLE_DIRS + SMALL_DIRS]
+        print("\n".join(pats))
+        return 0
 
     files = set()
     missing = []
@@ -136,7 +151,13 @@ def main():
         src = os.path.join(repo, rel)
         dst = os.path.join(out, rel)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
-        shutil.copyfile(src, dst)
+        if args.link:
+            try:
+                os.link(src, dst)
+            except OSError:
+                shutil.copyfile(src, dst)
+        else:
+            shutil.copyfile(src, dst)
         size = os.path.getsize(dst)
         total += size
         manifest_files.append({"path": rel, "bytes": size})

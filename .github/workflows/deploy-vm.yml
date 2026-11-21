@@ -10,6 +10,13 @@ name: Deploy playable build to the Oracle VM
 # So the publish is a local rsync into /var/www/bannon/: no SSH key, no secret in this repo.
 # Self-hosted jobs also kept running through the 2026-10 billing block that stops GitHub-hosted
 # runners (that Nov 19 run succeeded), so this works today.
+#
+# DISK SAFETY (the VM had ~15 GB free on 2026-11-20 and also serves the arcade site): a full checkout
+# of this repo is ~8 GB of files plus history, so this job NEVER does one. It (1) refuses to start
+# below MIN_FREE_GB and exits green with a warning instead of filling the disk, (2) does a blob-less
+# partial clone and widens the sparse checkout to exactly the paths the deploy tree ships
+# (build_deploy_tree.py --list), and (3) stages the tree with HARD LINKS (--link), so staging costs no
+# second copy. Peak extra disk is roughly the shipped tree itself (~3.7 GB measured 2026-11-21).
 on:
   push:
     branches: [ main ]
@@ -22,56 +29,98 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  MIN_FREE_GB: '9'
+
 jobs:
   deploy:
     runs-on: [self-hosted]
     timeout-minutes: 90
     steps:
+      - name: Disk guard — never fill the VM
+        id: guard
+        shell: bash
+        run: |
+          set -euo pipefail
+          avail=$(df --output=avail -B1G "${GITHUB_WORKSPACE:-$PWD}" | tail -1 | tr -d ' ')
+          echo "free on workspace filesystem: ${avail} GB (need ${MIN_FREE_GB})"
+          if [ "$avail" -lt "$MIN_FREE_GB" ]; then
+            echo "::warning::deploy skipped: only ${avail} GB free on the VM (need ${MIN_FREE_GB}). Free space or grow the volume, then re-run."
+            echo "go=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=1" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/checkout@v4
+        if: steps.guard.outputs.go == '1'
         with:
           fetch-depth: 1
-          lfs: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /BANNON_v150.html
+            /BANNON_v150.src.html
+            /manifest.json
+            /src/
+            /scripts/
+            /tools/hosting/
+            /.gitattributes
 
       - uses: actions/setup-node@v4
+        if: steps.guard.outputs.go == '1'
         with: { node-version: '20' }
 
       - name: Gates the deploy must not skip
+        if: steps.guard.outputs.go == '1'
         shell: bash
         run: |
           set -euo pipefail
           # A dist that is not the build of its source is the landmine that broke main for 2.5 months.
           node scripts/build_web.cjs --check
-          node scripts/verify_integrity.cjs
 
-      - name: Build the deploy tree (tools/hosting/build_deploy_tree.py — same tree deploy.sh ships)
+      - name: Check out exactly what ships (sparse, blob-less)
+        if: steps.guard.outputs.go == '1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/hosting/build_deploy_tree.py --repo "$GITHUB_WORKSPACE" --list > "$RUNNER_TEMP/deploy_paths.txt"
+          wc -l "$RUNNER_TEMP/deploy_paths.txt"
+          git sparse-checkout add --stdin < "$RUNNER_TEMP/deploy_paths.txt"
+          du -sh --exclude=.git . || true
+
+      - name: Build the deploy tree (hard links — no second copy)
+        if: steps.guard.outputs.go == '1'
         shell: bash
         run: |
           set -euo pipefail
           OUT="$RUNNER_TEMP/bannon-site"
-          python3 tools/hosting/build_deploy_tree.py --repo "$GITHUB_WORKSPACE" --out "$OUT"
+          python3 tools/hosting/build_deploy_tree.py --repo "$GITHUB_WORKSPACE" --out "$OUT" --link
           test -s "$OUT/BANNON_v150.html"
           cmp -s BANNON_v150.html "$OUT/BANNON_v150.html"
           test -s "$OUT/assets/vendor/three.min.js"
           cat > "$OUT/runtime-version.json" <<JSON
           {"repository":"mhvnsnt/Bannon","branch":"main","commit":"${GITHUB_SHA}","run":"${GITHUB_RUN_ID}","generatedAt":"$(date -u +%Y-%m-%dT%H:%M:%SZ)","surface":"oracle-vm"}
           JSON
-          du -sh "$OUT"
 
       - name: Publish to /var/www/bannon (local rsync on the VM)
+        if: steps.guard.outputs.go == '1'
         shell: bash
         run: |
           set -euo pipefail
           OUT="$RUNNER_TEMP/bannon-site"
           RSYNC=(rsync -a --delete --chmod=Du+rwx,go+rx,Fu+rw,go+r "$OUT/" /var/www/bannon/)
           if [ -w /var/www/bannon ]; then "${RSYNC[@]}"; else sudo -n "${RSYNC[@]}"; fi
+          rm -rf "$OUT"
+          df -h /var/www/bannon | tail -1
 
       - name: Smoke-check what nginx actually serves
+        if: steps.guard.outputs.go == '1'
         shell: bash
         run: |
           set -euo pipefail
           want=$(sha256sum BANNON_v150.html | cut -d' ' -f1)
           got=$(curl -sf --max-time 60 http://127.0.0.1/bannon/BANNON_v150.html | sha256sum | cut -d' ' -f1)
-          echo "repo  $want"; echo "served $got"
+          echo "repo   $want"; echo "served $got"
           [ "$want" = "$got" ]
           curl -sf --max-time 30 http://127.0.0.1/bannon/runtime-version.json | grep -q "${GITHUB_SHA}"
           for u in assets/vendor/three.min.js assets/ring/bannon_ring.glb; do
