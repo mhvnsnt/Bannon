@@ -304,39 +304,88 @@ class MCD:
         lod_count = u32(d, content)
         self.lod_count = lod_count
         q = content + 4
-        for mi, m in enumerate(self.models):
-            if mi == 0:
-                mc = u32(d, q); q += 4
+        # Section-aware LOD walk. The LODs chunk is a sequence of per-LOD
+        # sections, each headed by a u32 model count, followed by that many
+        # model blocks (u16 model index + u32 index count + indices + a
+        # footer ending in ENDM + u32 0).
+        #   * CHARACTER files hold all models in ONE section with a ~26 B
+        #     footer (verified: Chad Gable baseModel — 7 models, section 0).
+        #   * CROWD files hold one section per LOD level (6 sections x 2
+        #     models for C_00) with footers up to ~10 KB.
+        # The old parser assumed a flat layout and scanned for ENDM within
+        # 64 bytes, so on crowd files it recovered only model 0's indices
+        # and exported the rest NON-INDEXED — and a non-indexed mesh whose
+        # vertex count is not divisible by 3 renders as triangle soup
+        # (the C_00 head: 953 verts, shattered face + long spikes).
+        # The walk is driven by MODELS REMAINING, not by lod_count:
+        # character files report lod_count=4 yet store all models in one
+        # section, with further LOD levels trailing unparsed — as before.
+        # Every model header is validated (index must match its position,
+        # index count divisible by 3 and in range) so a mis-parse fails
+        # loudly with lod_error instead of silently emitting soup.
+        nmodels = len(self.models)
+        mi = 0
+        first_section = True
+        ok = True
+        while mi < nmodels and ok:
+            if q + 4 > end:
+                break
+            mc = u32(d, q)
+            if mc == 0 or mc > nmodels - mi:
+                break
+            q += 4
+            if first_section:
                 self.lod_model_count = mc
-            if q + 6 > end: break
-            midx = u16(d, q)
-            nidx = u32(d, q+2)
-            q += 6
-            # Indices are u16, EXCEPT meshes with >65535 verts, which use u32
-            # (u16 cannot address them). Proven 2026-11-20 on JOEMASHUPS
-            # mods: Kendal Grey M_Outfit (69,607 verts) reads maxIdx=65535
-            # as u16 but maxIdx=69606 as u32, with all-sane triangle edges;
-            # Kelly Kelly M_Gems (151,221 verts) the same. Reading a u32
-            # mesh as u16 also under-advances q, breaking every LATER
-            # model's LOD entry in the file (they parse with idx=[] and the
-            # converter then emits them unindexed, which renders as
-            # shredded sequential triangles).
-            wide = m['verts'] > 65535
-            step = 4 if wide else 2
-            if nidx > 10_000_000 or q + step*nidx > end:
+                first_section = False
+            for _ in range(mc):
+                if mi >= nmodels or q + 6 > end:
+                    ok = False
+                    break
+                m = self.models[mi]
+                midx = u16(d, q)
+                nidx = u32(d, q+2)
+                q += 6
+                # Indices are u16, EXCEPT meshes with >65535 verts, which use u32
+                # (u16 cannot address them). Proven 2026-11-20 on JOEMASHUPS
+                # mods: Kendal Grey M_Outfit (69,607 verts) reads maxIdx=65535
+                # as u16 but maxIdx=69606 as u32, with all-sane triangle edges;
+                # Kelly Kelly M_Gems (151,221 verts) the same. Reading a u32
+                # mesh as u16 also under-advances q, breaking every LATER
+                # model's LOD entry in the file (they parse with idx=[] and the
+                # converter then emits them unindexed, which renders as
+                # shredded sequential triangles).
+                wide = m['verts'] > 65535
+                step = 4 if wide else 2
+                if midx != mi or nidx % 3 != 0 or nidx > 10_000_000 or q + step*nidx > end:
+                    m['indices'] = []
+                    m['lod_error'] = (f'bad LOD header midx={midx} '
+                                      f'nidx={nidx} for model {mi} '
+                                      f'at {hex(q)}')
+                    mi += 1
+                    ok = False
+                    break
+                fmt = f'<{nidx}I' if wide else f'<{nidx}H'
+                idx = list(struct.unpack_from(fmt, d, q))
+                m['indices'] = idx
+                m['index_count'] = nidx
+                q += step*nidx
+                # footer: scan for ENDM over the REST of the chunk.
+                # Character footers are ~26 B; crowd footers run to ~10 KB.
+                # The old 64-byte bound is what dropped every crowd model
+                # past model 0.
+                endm = d.find(b'ENDM', q, end)
+                if endm == -1:
+                    ok = False
+                    break
+                q = endm + 8
+                mi += 1
+        # Any model left without indices gets a recorded error, so the
+        # failure is visible (and the gate fails its GLB) instead of
+        # silent.
+        for m in self.models:
+            if m.get('indices') is None and 'lod_error' not in m:
                 m['indices'] = []
-                m['lod_error'] = f'bad idxCount {nidx} at {hex(q)}'
-                break
-            fmt = f'<{nidx}I' if wide else f'<{nidx}H'
-            idx = list(struct.unpack_from(fmt, d, q))
-            m['indices'] = idx
-            m['index_count'] = nidx
-            q += step*nidx
-            # footer: scan for ENDM within 64 bytes
-            endm = d.find(b'ENDM', q, min(q+64, end))
-            if endm == -1:
-                break
-            q = endm + 8
+                m['lod_error'] = 'LODs chunk ended before this model'
 
     # ---- attribute decoders ----
     def positions(self, m):

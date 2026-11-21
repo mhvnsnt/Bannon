@@ -10,6 +10,13 @@ This gate runs on EVERY converted model before it can be delivered. A model
 that fails ANY check stops here — it never reaches Mars, never reaches a PR.
 
 Checks (Stage A, fast — no Blender):
+  A0  INDICES: every mesh must be indexed. A non-indexed mesh is a
+      dropped index block, and when its vertex count is not divisible
+      by 3 it is triangle soup BY CONSTRUCTION (sequential triangles
+      over a vert count that isn't a multiple of 3 shred the mesh —
+      the C_00 head, 953 verts, rendered as a shattered face with long
+      spikes). Catches the sectioned-LODs defect class (crowd .mcd
+      files): the old _parse_lods recovered only model 0's indices.
   A1  GLB structure: joints in range, no zero-weight verts (validate_glbs).
   A2  UV ORIENTATION (the V-flip class — the bug that rejected all 31
       renders in the first batch): sample the body/head textures at the
@@ -162,6 +169,39 @@ REGIONS = {
 #   texture is near-symmetric top-to-bottom, so face does NOT discriminate
 #   flips; thigh + shin + chest catch them decisively).
 THRESHOLDS = {"thigh": 0.55, "chest": 0.85, "shin": 0.80, "face": 0.60}
+
+# ---------------------------------------------------------------- A0 indices
+def check_indices(js, binary, log):
+    """Every mesh must be indexed. A non-indexed mesh means the converter
+    dropped its index block — lost data — and when its vertex count is
+    not divisible by 3 it is triangle soup BY CONSTRUCTION (sequential
+    triangles over a vert count that isn't a multiple of 3 shred the
+    mesh: the C_00 head, 953 verts, rendered as a shattered face with
+    long spikes).
+
+    Defect class: the sectioned-LODs bug (crowd .mcd files) — the old
+    _parse_lods recovered only model 0's indices and exported the rest
+    unindexed. Proven negative control: the pre-fix C_00.glb fails this
+    check on 11 of 12 meshes; the fixed conversion passes 12/12.
+    """
+    problems = []
+    for mesh in js.get("meshes", []):
+        for prim in mesh["primitives"]:
+            if "indices" in prim:
+                continue
+            nv = js["accessors"][prim["attributes"]["POSITION"]]["count"]
+            if nv % 3 != 0:
+                problems.append(f"{mesh['name']}: NO INDICES, {nv} verts "
+                                f"({nv % 3} over a multiple of 3) — "
+                                f"triangle soup by construction")
+            else:
+                problems.append(f"{mesh['name']}: NO INDICES ({nv} verts) "
+                                f"— index block dropped in conversion")
+    if problems:
+        log.append(("A0-indices", False, "; ".join(problems)))
+    else:
+        log.append(("A0-indices", True,
+                    f"{len(js.get('meshes', []))} meshes, all indexed"))
 
 # ---------------------------------------------------------------- A1 struct
 def check_structure(js, binary, log):
@@ -348,6 +388,7 @@ def gate_one(slug, att, rec, glb_dir, do_render, report):
         return False
     js, binary = load_glb(glb_path)
     log = entry["checks"]
+    check_indices(js, binary, log)
     check_structure(js, binary, log)
     check_uv_orientation(js, binary, log)
     # texture files for the source comparison
@@ -502,6 +543,7 @@ def main():
             print(f"[FAIL] {key}")
             continue
         js, binary = load_glb(glb_path)
+        check_indices(js, binary, entry["checks"])
         check_structure(js, binary, entry["checks"])
         check_parts_complete(js, p["files"], entry["checks"])
         ok = all(c for _, c, _ in entry["checks"])

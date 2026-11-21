@@ -102,8 +102,12 @@ class GLBWriter:
         self.accessors.append(acc)
         return len(self.accessors) - 1
 
-def build_glb(mcds, out_path, name='character'):
-    """mcds: list of MCD objects (first = skeleton source, usually baseModel)."""
+def build_glb(mcds, out_path, name='character', lod0_only=False):
+    """mcds: list of MCD objects (first = skeleton source, usually baseModel).
+    lod0_only: crowd files carry 6 LOD levels (C0/L0-L4) that overlap in
+    space; a near-use GLB keeps LOD0 (C0_*) only. Applied PER FILE and
+    only when that file actually has C0_* models, so character files in
+    the same call are unaffected."""
     # ---- unified skeleton (see module docstring): base bones first, then each
     # file's extra bones by name; parents resolved by name. First-seen local
     # transform wins for shared bones (base body pose is canonical).
@@ -174,9 +178,16 @@ def build_glb(mcds, out_path, name='character'):
     # Skipped variants stay in the source .mcd for a later entrance-attire pass.
     all_parts = []
     seen = {}  # mesh name -> (file idx, position in all_parts); last file wins
+    # Per-file model lists (the --lod0 filter applies here, per file).
+    file_models = []
+    for mcd in mcds:
+        mods = mcd.models
+        if lod0_only and any(mo['name'].startswith('C0_') for mo in mods):
+            mods = [mo for mo in mods if mo['name'].startswith('C0_')]
+        file_models.append(mods)
     for mi, mcd in enumerate(mcds):
-        names = {mo['name'] for mo in mcd.models}
-        for mod in mcd.models:
+        names = {mo['name'] for mo in file_models[mi]}
+        for mod in file_models[mi]:
             nm = mod['name']
             if nm.startswith('S_') and ('M_' + nm[2:]) in names:
                 print(f"  skip proxy {nm} (M_ counterpart present)")
@@ -201,9 +212,16 @@ def build_glb(mcds, out_path, name='character'):
                 seen[nm] = (mi, len(all_parts))
                 all_parts.append((mi, mcd, mod))
     if not all_parts:
-        all_parts = [(mi, mcd, mod) for mi, mcd in enumerate(mcds) for mod in mcd.models]
+        all_parts = [(mi, mcd, mod) for mi, mcd in enumerate(mcds)
+                     for mod in file_models[mi]]
     for (mi, mcd, mod) in all_parts:
         nv = mod['verts']
+        if mod.get('lod_error'):
+            # The LOD parse dropped this model's indices — it is emitted
+            # unindexed, and the gate (A0) will fail the GLB. Warn loudly
+            # here so a broken conversion is never mistaken for a good one.
+            print(f"  WARNING {mod['name']}: {mod['lod_error']} "
+                  f"(emitted unindexed — the gate will fail this GLB)")
         remap = remaps[mi]
         pos = mcd.positions(mod)
         nrm = mcd.normals(mod)
@@ -358,8 +376,15 @@ def build_glb(mcds, out_path, name='character'):
 
 if __name__ == '__main__':
     import glob
-    # usage: mcd2glb.py <out.glb> <name> <mcd1> [mcd2...]
-    out, name = sys.argv[1], sys.argv[2]
-    mcds = [MCD(p) for p in sys.argv[3:]]
-    path, nm, nv, tris = build_glb(mcds, out, name)
+    # usage: mcd2glb.py [--lod0] <out.glb> <name> <mcd1> [mcd2...]
+    # --lod0 keeps LOD0 (C0_*) models only, for crowd files whose 6 LOD
+    # levels would otherwise overlap in one GLB.
+    argv = sys.argv[1:]
+    lod0_only = False
+    if '--lod0' in argv:
+        argv.remove('--lod0')
+        lod0_only = True
+    out, name = argv[0], argv[1]
+    mcds = [MCD(p) for p in argv[2:]]
+    path, nm, nv, tris = build_glb(mcds, out, name, lod0_only=lod0_only)
     print(f"{path}: {nm} meshes, {nv} verts, {tris} tris, {os.path.getsize(path)} bytes")

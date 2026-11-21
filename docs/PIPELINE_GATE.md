@@ -28,7 +28,7 @@ all of them.
 
 | Step | Tool | What it does |
 |------|------|--------------|
-| 1. Convert | `tools/mcd2glb/mcd.py` + `mcd2glb.py` | `.mcd` (2K26) / `.mdl` (2K15–2K24) → GLB. Raw V (no flip), u32 indices for >65k-vert meshes, unified skeleton by bone name, last-wins mesh dedup across input files, S_* proxy / entrance / belt variants skipped by design. |
+| 1. Convert | `tools/mcd2glb/mcd.py` + `mcd2glb.py` | `.mcd` (2K26) / `.mdl` (2K15–2K24) → GLB. Raw V (no flip), u32 indices for >65k-vert meshes, unified skeleton by bone name, last-wins mesh dedup across input files, S_* proxy / entrance / belt variants skipped by design. Section-aware LOD parsing (crowd `.mcd` files carry one section per LOD level with ~10 KB footers — the parser reads all sections, validates every model header, and records `lod_error` instead of silently dropping indices). `--lod0` keeps LOD0 (C0_*) models only, for crowd files whose 6 LOD levels would otherwise overlap in one GLB. |
 | 2. Texture | `tools/mcd2glb/texture_glbs.py` | Embeds the extracted `.DDS` colour textures. Hair parts (incl. `combinations` = the beard mesh) take the wrestler's hair colour; teeth/tongue/mouthbag take fixed flats. Never DEFAULT_FLAT grey. |
 | 3. GATE | `tools/mcd2glb/verify_gate.py` | This gate. Runs on every textured GLB. |
 | 4. Render | `tools/mcd2glb/render_fixed.py` | Cycles CPU front-view proofs (768×1024). EEVEE is broken on the VM; Cycles is the renderer. |
@@ -40,6 +40,7 @@ all of them.
 
 | Check | What it proves | How |
 |-------|---------------|-----|
+| A0 indices | Every mesh has its indices — nothing renders as triangle soup | Every mesh MUST be indexed. A non-indexed mesh means the converter dropped its index block, and when its vertex count is not divisible by 3 it is triangle soup BY CONSTRUCTION (sequential triangles over a vert count that isn't a multiple of 3 shred the mesh — the C_00 head, 953 verts, rendered as a shattered face with long spikes). Catches the sectioned-LODs defect class: the old `_parse_lods` recovered only model 0's indices on crowd `.mcd` files. |
 | A1 structure | The GLB is structurally sound | Joints in range, no zero-weight verts. |
 | A2 UV orientation | Textures are NOT flipped | Samples the body/head textures at the UVs of 3D-defined regions (thigh, chest, shin, face). Those regions MUST be skin-dominant. A V-flip puts thigh verts on the underwear rows (29% skin vs 67–70% fixed) and shin verts on wrong rows (60% vs 96–100%) — the gate catches it with numbers. Thresholds: thigh 55%, chest 85%, shin 80%, face 60% (face is a gross-error check only — the head texture is near-symmetric top-to-bottom). |
 | A3 texture assignment | The right texture is on the right mesh | Every mesh textured or intentionally flat; no mesh left on DEFAULT_FLAT grey (0.5,0.5,0.5); embedded body + head textures match the source DDS pixel-for-pixel (mean abs diff < 5). |
@@ -68,6 +69,13 @@ per-model report goes to `verify-gate-report.json`.
 Orton GLB with UVs flipped back to the bug) FAILS A2 decisively (thigh
 29%, shin 60%), while the fixed GLB passes (thigh 70%, shin 100%). See
 `diag/uv-variants/negcontrol_flipped.glb` + `RENDER_FIX_REPORT.md`.
+The A0 check is proven the same way: the pre-fix C_00 crowd conversion
+fails A0 on 11 of 12 meshes (10 triangle soup + 1 dropped index block),
+while the fixed conversion passes 12/12 — and all 31 render-fixed GLBs
+still pass A0 (regression: 31/31). Fixtures live in
+`tools/mcd2glb/tests/` (`C_00_prefixed.glb` = the broken output,
+`C_00_fixed.glb` = the fixed output). Full story:
+`docs/CONVERTER_SECTION_LODS_FIX.md`.
 
 ## Rules for future conversions
 
