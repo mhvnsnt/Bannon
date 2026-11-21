@@ -336,11 +336,33 @@ def check_skinning(js, binary, log):
 
 # ---------------------------------------------------------------- A1 struct
 def check_structure(js, binary, log):
-    """Joints in range, no zero-weight verts."""
+    """Joints in range, no zero-weight verts, single-parent node graph."""
     problems = []
     n_joints = 0
     for skin in js.get("skins", []):
         n_joints = max(n_joints, len(skin["joints"]))
+    # Node parentage: every node may appear in at most ONE children list
+    # (or once as a scene root). A merge that re-parents a shared joint
+    # under a new joint creates a double parent — invalid glTF, and
+    # Blender refuses the file outright (assert in init_vnodes). The
+    # first Ospreay merge had exactly this bug (3 m* nodes under both a
+    # main Hair_b* joint and gear1's Hair_b96_01) and A1 passed it.
+    parents = {}
+    for i, node in enumerate(js.get("nodes", [])):
+        for ch in node.get("children", []):
+            if ch in parents:
+                problems.append(
+                    f"node {ch} ({js['nodes'][ch].get('name')}) has two "
+                    f"parents: {parents[ch]} and {i}")
+            else:
+                parents[ch] = i
+    for scene in js.get("scenes", []):
+        for root in scene.get("nodes", []):
+            if root in parents:
+                problems.append(
+                    f"node {root} ({js['nodes'][root].get('name')}) is "
+                    f"both a scene root and a child of {parents[root]}")
+            parents[root] = "scene"
     for mesh in js.get("meshes", []):
         for prim in mesh["primitives"]:
             attrs = prim["attributes"]
