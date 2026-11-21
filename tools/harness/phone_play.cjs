@@ -6,6 +6,7 @@
  *   node tools/harness/phone_play.cjs --out <dir> --root <tree>   # play another checkout / worktree
  *   node tools/harness/phone_play.cjs --out <dir> --skip          # tap SKIP ENTRANCES like an impatient player
  *   node tools/harness/phone_play.cjs --out <dir> --seconds 60 --dsf 1
+ *   node tools/harness/phone_play.cjs --out <dir> --site <_site dir>  # play a BUILT deploy payload exactly as uploaded
  *
  * Owner, 2026-11-21: "you got to play it like phone taps and stuff not console commands ... press the
  * buttons ... like you're actually playing the game from a phone". Every earlier harness drove the
@@ -41,7 +42,8 @@ function has(n){ return process.argv.indexOf('--' + n) > 0; }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const REPO = path.dirname(path.dirname(__dirname));
-const ROOT = path.resolve(arg('root', REPO));
+const SITE = arg('site', null);              // --site <dir>: serve a built deploy payload (e.g. what pages.yml uploads) as-is
+const ROOT = path.resolve(SITE || arg('root', REPO));
 const OUT = path.resolve(arg('out', path.join(require('os').tmpdir(), 'bannon_phone_play')));
 const PAGES = has('pages');
 const SKIP = has('skip');
@@ -71,7 +73,7 @@ function serve(){
       if (!PAGES_FILES.has(p)){ served.missing[p] = (served.missing[p] || 0) + 1; res.writeHead(404); return res.end('not found'); }
       f = p === '/index.html' ? path.join(ROOT, 'BANNON_v150.html') : path.join(ROOT, p);
     } else {
-      f = p === '/index.html' ? path.join(ROOT, 'BANNON_v150.html') : path.join(ROOT, p);
+      f = (p === '/index.html' && !SITE) ? path.join(ROOT, 'BANNON_v150.html') : path.join(ROOT, p);
     }
     if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()){
       served.missing[p] = (served.missing[p] || 0) + 1; res.writeHead(404); return res.end('not found');
@@ -303,6 +305,29 @@ function INSTR(){
     else await sleep(400);
   }
   await snap('04_first_control');
+  // --profile N: sample the main thread for N seconds of the live match and rank self time by
+  // source line. This is what answers "where does the frame go" for the JS half; GPU work in the
+  // software rasteriser runs in the GPU process and shows up as main-thread IDLE, which is reported too.
+  if (has('profile')){
+    const secs = parseFloat(arg('profile', '12'));
+    await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 1000 });
+    await cdp.send('Profiler.start');
+    log(`profiling ${secs}s of the match`);
+    await sleep(secs * 1000);
+    const { profile } = await cdp.send('Profiler.stop');
+    const byId = new Map(profile.nodes.map(n => [n.id, n]));
+    const self = new Map(); let total = 0;
+    const dts = profile.timeDeltas || [];
+    profile.samples.forEach((id, i) => {
+      const n = byId.get(id); const dt = (dts[i] || 0) / 1000; total += dt;
+      const cf = n.callFrame; const key = (cf.functionName || '(anon)') + ' ' + (cf.url || '').split('/').pop() + ':' + (cf.lineNumber + 1);
+      self.set(key, (self.get(key) || 0) + dt);
+    });
+    const top = [...self.entries()].sort((a, b) => b[1] - a[1]).slice(0, 40).map(([k, ms]) => ({ fn: k, ms: Math.round(ms), pct: +(100 * ms / Math.max(1, total)).toFixed(1) }));
+    report.profile = { totalMs: Math.round(total), top };
+    console.log('PROFILE (self time, ' + Math.round(total) + ' ms sampled):');
+    top.forEach(r => console.log('   ' + String(r.pct).padStart(5) + '%  ' + String(r.ms).padStart(6) + ' ms  ' + r.fn));
+  }
   if (controlT === null){ log(`FAIL: the stick never moved the player within ${CONTROL_DEADLINE_S}s of START`); return finish(); }
 
   // ── 5. FIGHT: steer at the opponent with the stick, then tap the face buttons ───────────────
