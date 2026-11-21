@@ -463,6 +463,11 @@ window.BANNON_BUILD = (function(){ var s="__BANNON_BUILD__"; var n=parseInt(s,10
 <script src="assets/vendor/GLTFLoader.js"></script>
 <script>if(typeof THREE!=='undefined'&&!THREE.GLTFLoader){document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"><\/script>');}</script>
 <script>if(typeof THREE!=='undefined'&&!THREE.GLTFLoader){document.write('<script src="https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js"><\/script>');}</script>
+<!-- SkeletonUtils (three r128, MIT, vendored — same treatment as GLTFLoader) — the parse cache
+     clones skinned GLBs through it. Without it the cache stays off and loads behave as before. -->
+<script src="assets/vendor/SkeletonUtils.js"></script>
+<script>if(typeof THREE!=='undefined'&&!THREE.SkeletonUtils){document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"><\/script>');}</script>
+<script>if(typeof THREE!=='undefined'&&!THREE.SkeletonUtils){document.write('<script src="https://unpkg.com/three@0.128.0/examples/js/utils/SkeletonUtils.js"><\/script>');}</script>
 <!-- KAYKIT CROWD + ARENA PROPS (CC0 — convergence imports #1/#2, docs/SOURCE_REGISTRY.md) -->
 <script src="assets/js/bannon_kaykit.js"></script>
 <!-- MESHOPT DECODER (meshoptimizer, MIT, vendored — never a CDN, same reason as three.js).
@@ -541,6 +546,53 @@ window.BANNON_BUILD = (function(){ var s="__BANNON_BUILD__"; var n=parseInt(s,10
     }
   }catch(e){}
 })();
+</script>
+<script>
+// ============================================================================================
+// BANNON_LOAD_GATE, EARLY HALF — the parse cache (defined HERE, not in the end brick).
+//
+// init() runs MID-FILE and requests the menu pair's GLBs at boot. The end brick evaluates AFTER
+// the whole file parses — by which time the pair has already bound. If the cache helpers only
+// existed in the end brick, the boot parses would never be banked and the select screen would
+// re-parse them cold (measured 2026-11-20: menu pair bound, cache empty, requests 0). So the
+// store + put/clone + timing log live HERE, right after the vendor scripts, before any game code
+// can load a model. The end brick (BANNON_LOAD_GATE) reuses these same globals.
+//
+// Banks a PRISTINE SkeletonUtils.clone of each parsed GLB scene (before _bindFighterGltf mutates
+// it: re-parenting, auto-rig bones, recentering). Clones share geometries/materials with the
+// original, so the memory cost is Object3D nodes + skeletons only — not buffers.
+// disposeObject3D frees GPU buffers of shared geometries on fighter teardown; three.js re-uploads
+// them on next render, so a disposed cache entry costs an upload, never a re-parse.
+// Without THREE.SkeletonUtils the cache stays OFF and loads behave exactly as before (a plain
+// Object3D.clone would share ONE skeleton between two live fighters — their poses would fight).
+// ============================================================================================
+window.__MODEL_TIMING = window.__MODEL_TIMING || { requests: [], binds: [], cacheHits: 0,
+  cachePuts: 0, preloadDone: 0, preloadQueued: 0, preloadSkipped: 0 };
+window.__glbCacheStore = window.__glbCacheStore || {};
+window.__glbCacheCan = window.__glbCacheCan || function(){
+  return (typeof THREE !== 'undefined' && THREE.SkeletonUtils &&
+          typeof THREE.SkeletonUtils.clone === 'function');
+};
+window.__glbCachePut = window.__glbCachePut || function(url, gltf){
+  if (!url || !gltf || gltf.__fromCache || !window.__glbCacheCan()) return false;
+  var C = window.__glbCacheStore;
+  if (C[url]) return true;
+  try{
+    C[url] = { scene: THREE.SkeletonUtils.clone(gltf.scene),
+               at: (typeof performance !== 'undefined' ? performance.now() : Date.now()) };
+    window.__MODEL_TIMING.cachePuts++;
+    var keys = Object.keys(C);
+    if (keys.length > 64){ delete C[keys[0]]; }   // oldest out (insertion-ordered)
+    return true;
+  }catch(e){ try{ delete C[url]; }catch(_){} return false; }
+};
+window.__glbCacheClone = window.__glbCacheClone || function(url){
+  var ent = url && window.__glbCacheStore[url];
+  if (!ent || !window.__glbCacheCan()) return null;
+  try{ window.__MODEL_TIMING.cacheHits++; return THREE.SkeletonUtils.clone(ent.scene); }
+  catch(e){ return null; }
+};
+
 </script>
 <!-- FBXLoader + fflate — VENDORED LOCALLY so the offline APK (file://) can load mocap animation.
      This is THE reason combat looked marionette: FBXLoader was CDN-only and never loaded on the APK,
@@ -6628,7 +6680,7 @@ window.BBODY = (function(){
   }
   return {
     sync:function(f){
-      if(f.model){ hideAllProc(f); return; }   // imported GLB fully REPLACES the procedural body
+      if(f.model || (f._charModelRequested && !f._forceProc)){ hideAllProc(f); return; }   // LOAD GATE: a GLB that is COMING hides the smooth skin too — sync() re-showed _bmesh every frame while loading, which is the procedural body Mars was actually seeing (setProcVisible only ever hid the segmented segs)
       const on=!!window.SMOOTH_BODY;
       if(on && !f._bmesh) build(f);
       if(f._bmesh) f._bmesh.visible=on;
@@ -7196,7 +7248,7 @@ window.altsFor = function(name){
   // order: Default (main GLB) -> GLB alternate attires (attire 2,3,…) -> persona/recolor alts ->
   // MDickie Base -> Retro (procedural).
   const glbAttires = (window.CHAR_ALT_MODELS && window.CHAR_ALT_MODELS[k]) ? window.CHAR_ALT_MODELS[k].map(a=>({id:a.id,label:a.label,glb:true,url:a.url})) : [];
-  return [{ id:null, label:'Default (Attire 1)' }].concat(glbAttires, window.CHAR_ALTS[k]||[], [{ id:'MDICKIE', label:'MDickie Base' }, { id:'PROCEDURAL', label:'Retro (Procedural)' }]);
+  return [{ id:null, label:'Default (Attire 1)' }].concat(glbAttires, window.CHAR_ALTS[k]||[], [{ id:'MDICKIE', label:'MDickie Base' }, { id:'PROCEDURAL', label:'Procedural (legacy)' }]);
 };
 
 window.bodyCompFor = function(name){
@@ -16289,7 +16341,7 @@ function openCreator(){ renderFighterPicker(); renderMoveList(); show('creator')
 // FIGHTER 3D MODELS — visual library + load rigged .glb at runtime, bind to our rig
 // ============================================================================
 const MODEL_LIBRARY = [
-  { name:'Built-in', url:null, builtin:true },
+  { name:'Procedural (legacy)', url:null, builtin:true },
   // AAA authored bases — rigged GLBs whose blendshapes/bone-scale are driven by each character's
   // CAW/DNA via applyShapeMorphs (DNA_TO_MORPH contract). Opt-in per character/side; the procedural
   // body stays the default so attire/hair/face identity isn't lost until these carry textures.
@@ -16653,18 +16705,20 @@ function setModelStatus(side,t){ modelStatusText[side]=t; if(side===modelSel){ c
 // one more caller. There are many places that show a body and only ONE function that does the
 // showing. So the rule lives here and nothing above it can break it:
 //
-//   if a GLB has been REQUESTED for this fighter and has not FAILED, the procedural body stays
-//   hidden. Full stop. No timeout reveals it, no re-request flashes it, no wrapper overrides it.
+//   if a GLB has been REQUESTED for this fighter, the procedural body stays hidden. Full stop.
+//   No timeout reveals it, no re-request flashes it, no wrapper overrides it, no failure reveals
+//   it. Only a deliberate PROCEDURAL choice shows it.
 //
-// The only things that may show it: a fighter with no model requested at all, PROCEDURAL attire
-// chosen deliberately (_forceProc), or a load that genuinely failed (_modelFailed, set by the
-// error paths in loadFighterModel / _bindFighterGltf).
+// The only things that may show it: a fighter with no model requested at all, or PROCEDURAL attire
+// chosen deliberately (_forceProc). A load that fails does NOT show it any more (load-order lane,
+// 2026-11-19): _modelFailed stays as a diagnostic, and the loading indicator tells the player the
+// model is unavailable. Slow, stalled or failed — the body never comes back on its own.
 // window.PROC_FLASH=true restores the old behaviour for bisecting.
 // ================================================================================================
 function setProcVisible(f,vis){
   if (vis && window.PROC_FLASH !== true){
     try{
-      if (f && f._charModelRequested && !f._forceProc && !f._modelFailed){
+      if (f && f._charModelRequested && !f._forceProc){
         f.__procBlocked = (f.__procBlocked || 0) + 1;
         return;                       // his model is coming. He waits as himself, not as a tube.
       }
@@ -16695,8 +16749,8 @@ window.disposeObject3D = disposeObject3D;
 // on before the new GLB bound. Combined with the hide-on-bind timing that is exactly the sequence
 // the owner keeps reporting: procedural, then GLB, then procedural again, then GLB. Four identities
 // for one wrestler, none of them chosen.
-// The procedural body is now revealed on exactly two occasions: a deliberate clear (no replacement
-// coming), and a genuine load failure. Never in the gap between two models.
+// The procedural body is now revealed on exactly ONE occasion: a deliberate procedural choice
+// (_forceProc). Never in the gap between two models, never on a failure, never on a stall.
 function removeFighterModel(side, keepHidden){
   const f=fighterFor(side); if(!f) return;
   // a clear with no replacement coming also clears the in-flight dedupe marker, so a later
@@ -16704,15 +16758,13 @@ function removeFighterModel(side, keepHidden){
   if(!keepHidden){ try{ f._modelInFlight=null; f._modelInFlightAt=0; }catch(e){} }
   if(f.model){ try{scene.remove(f.model);}catch(e){} try{ disposeObject3D(f.model); }catch(e){} f.model=null; }
   f.modelUrl=null;
-  // A CLEAR WITH NO REPLACEMENT COMING IS THE FAILURE SIGNAL, and it is the ONLY thing that earns
-  // the procedural body its way back on screen now that setProcVisible refuses while a GLB is in
-  // flight. Every failure path in loadFighterModel / _bindFighterGltf routes through here without
-  // keepHidden, so a real 404 still gets a visible fighter instead of an invisible one — which is
-  // the failure mode the old 12-second watchdog existed to prevent, and it is now handled by the
-  // thing that actually knows the load failed rather than by a timer that only knows it is slow.
+  // A CLEAR WITH NO REPLACEMENT COMING IS THE FAILURE SIGNAL — it records _modelFailed (diagnostic;
+  // the models harness fails a case on it) but it NO LONGER reveals the procedural body (load-order
+  // lane, 2026-11-19). A real 404 gets a LOADING-indicator "MODEL UNAVAILABLE", not a tube body:
+  // the owner never sees the procedural body unless he deliberately chose it.
   if(!keepHidden){ try{ f._modelFailed = true; }catch(e){} }
   else { try{ f._modelFailed = false; }catch(e){} }
-  if(f.seg && !(keepHidden && window.PROC_FLASH!==true)) setProcVisible(f,true);
+  if(f.seg && f._forceProc) setProcVisible(f,true);   // LOAD GATE: only a DELIBERATE procedural choice earns the body back
 }
 function applyChosenModels(){ ['p1','p2'].forEach(function(sd){ var ch=CHOSEN_MODEL&&CHOSEN_MODEL[sd]; var f=fighterFor(sd); if(!f || f.model || !ch || !ch.url) return;
   // NEVER stomp an in-flight character-model load: bumping the ticket makes the stale-load guard
@@ -16900,11 +16952,13 @@ function applyCharModels(only){ (only ? [only] : ['p1','p2','p3','p4']).forEach(
   //
   // v3, what this does now:
   //   * hide the procedural body the moment we know a GLB is coming (v1's correct intent), and
-  //   * arm a WATCHDOG so "invisible forever" is impossible: if the model has not bound within
-  //     PROC_FALLBACK_MS the procedural body comes back and says so in the console, and
-  //   * _bindFighterGltf's failure path already restores it, so a real 404 is covered immediately.
-  // The fighter is therefore either their GLB, or — only after a genuine failure — the procedural
-  // body as a declared fallback. Never a flash of one on the way to the other.
+  //   * arm a WATCHDOG so a stuck load is VISIBLE: if the model has not bound, the loading
+  //     indicator says STILL LOADING — the watchdog never reveals the procedural body
+  //     (load-order lane, 2026-11-19: the old reveal fired on slow PARSES, not failures).
+  //   * _bindFighterGltf's failure path records _modelFailed (diagnostic) and the loading
+  //     indicator says MODEL UNAVAILABLE — a real 404 is covered without ever showing a tube.
+  // The fighter is therefore either their GLB, or — while it loads — invisible with a LOADING
+  // indicator. The procedural body appears only when deliberately chosen.
   // window.PROC_FLASH=true restores the old flashing behaviour if this ever needs bisecting.
   var _hideProc=function(){
     if(window.PROC_FLASH===true) return;
@@ -16933,7 +16987,8 @@ function applyCharModels(only){ (only ? [only] : ['p1','p2','p3','p4']).forEach(
     // A TIMER CANNOT TELL SLOW FROM FAILED — that part was right, and it is why the old 12s cutoff
     // fired on his phone. But PROGRESS can. GLTFLoader reports bytes as they arrive, so:
     //     bytes still arriving  -> slow. keep waiting, however long it takes.
-    //     no bytes for STALL_MS -> hung. show the body so the game is playable, and say so.
+    //     no bytes for STALL_MS -> hung. flag STALLED for the loading indicator and keep waiting —
+    //     never show the body (load-order lane, 2026-11-19).
     // The check re-arms instead of firing once, so a load that stalls at 30s is caught too, and a
     // model that arrives late still supersedes the fallback (binding hides the procedural body).
     var _stall = (window.PROC_STALL_MS!=null ? window.PROC_STALL_MS : 9000);
@@ -16941,7 +16996,7 @@ function applyCharModels(only){ (only ? [only] : ['p1','p2','p3','p4']).forEach(
     if(f._procWatchdog) clearInterval(f._procWatchdog);
     f._procWatchdog = setInterval(function(){
       try{
-        if(f.model){ f._modelFailed = false; clearInterval(f._procWatchdog); f._procWatchdog=null; return; }
+        if(f.model){ f._modelFailed = false; f._modelStalled = false; clearInterval(f._procWatchdog); f._procWatchdog=null; return; }
         var now = (typeof performance!=='undefined'?performance.now():Date.now());
         var P = f._modelProgress;
         // ── DOWNLOADED-AND-PARSING IS NOT STALLED ─────────────────────────────────────────────
@@ -16959,13 +17014,14 @@ function applyCharModels(only){ (only ? [only] : ['p1','p2','p3','p4']).forEach(
         var lastByte = (P && P.at) || f._procHiddenAt || now;
         var quiet = now - lastByte, total = now - (f._procHiddenAt||now);
         if(quiet < _stall && total < _ceiling) return;          // still downloading — slow is fine
-        clearInterval(f._procWatchdog); f._procWatchdog = null;
-        f._modelFailed = true;                                   // unblocks setProcVisible
-        try{ if(f.seg && typeof setProcVisible==='function') setProcVisible(f,true); }catch(e){}
-        console.warn('[BANNON] model for ' + ((f.opts&&f.opts.name)||'fighter') + ' STALLED — ' +
-                     Math.round(quiet) + 'ms with no bytes (' + Math.round(total) + 'ms total). ' +
-                     'Showing the built-in body so the match is playable. If the download finishes ' +
-                     'it will still take over.');
+        // LOAD GATE: a stall is NOT a failure and NEVER reveals the procedural body — the game
+        // waits, the loading indicator says STILL LOADING, and a late model still takes over.
+        // (The old code showed the tube here; at phone frame rates a slow PARSE looks exactly
+        // like a stall, so this fired on healthy loads.) Keep watching — do not clear.
+        if(!f._modelStalled){ f._modelStalled = true;
+          console.warn('[BANNON] model for ' + ((f.opts&&f.opts.name)||'fighter') + ' STALLED — ' +
+                       Math.round(quiet) + 'ms with no bytes (' + Math.round(total) + 'ms total). ' +
+                       'Still waiting — the loading indicator shows it.'); }
       }catch(e){}
     }, 3000);
   };
@@ -17026,11 +17082,16 @@ function assignCurrentModelToChar(side){ var f=fighterFor(side); if(!f) return; 
 window.assignCurrentModelToChar=assignCurrentModelToChar; window.CHAR_MODEL=CHAR_MODEL;
 function applyModelChoice(side, url, name){
   try{ CHOSEN_MODEL[side]= url?{url:url,name:name||''}:null; localStorage.setItem('bannonChosenModels',JSON.stringify(CHOSEN_MODEL)); }catch(e){}
-  if(!url){ removeFighterModel(side); setModelStatus(side,'Built-in body.'); return; }
+  if(!url){ var _f0=fighterFor(side); if(_f0) _f0._forceProc=true; removeFighterModel(side); setModelStatus(side,'Procedural (legacy) — chosen.'); return; }
+  var _f1=fighterFor(side); if(_f1) _f1._forceProc=false;   // LOAD GATE: a GLB pick is a deliberate GLB choice
   setModelStatus(side,'⏳ Tapped "'+(name||'model')+'" — downloading…');
   loadFighterModel(side, url, name);
 }
 function _bindFighterGltf(side, url, name, gltf, reqFighter, reqId){
+  // LOAD GATE — PARSE CACHE: bank a pristine clone BEFORE bind mutates this scene (bind re-parents
+  // meshes, adds auto-rig bones, recenters). Stale binds still bank — a dropped parse is never
+  // wasted, which is what makes rapid select taps cheap. Cache binds (__fromCache) skip re-banking.
+  try{ if(window.__glbCachePut) window.__glbCachePut(url, gltf); }catch(_e){}
   // PROC_HIDE_ON_BIND — hide the placeholder body only now that the real model exists. applyCharModels
   // used to hide it the instant the async load was KICKED; measured 64 s between that and the model
   // binding, so the fighter was invisible in the ring for a minute.
@@ -17194,7 +17255,7 @@ function _bindFighterGltf(side, url, name, gltf, reqFighter, reqId){
     try{ f._modelInFlight = null; f._modelInFlightAt = 0; }catch(e){}   // in-flight dedupe: this one landed
     try{ if(window.applyShapeMorphs) window.applyShapeMorphs(f); }catch(_){}   // sculpt the fresh mesh to the fighter's current CAW/DNA shape
     _rigSense(side, name, bones, mapped, container, s);
-  }catch(e){ setModelStatus(side,'⚠ Bind error. Built-in body kept.'); removeFighterModel(side); }
+  }catch(e){ setModelStatus(side,'⚠ Bind error. No model bound.'); removeFighterModel(side); }
 }
 function _rigSense(side, name, bones, mapped, container, s){
   try{
@@ -17229,12 +17290,23 @@ function loadFighterModel(side, url, name){
   }
   f._modelInFlight = url; f._modelInFlightAt = Date.now();
   // keepHidden: we are about to bind a replacement, so the procedural body must not be flashed back
-  // on in the gap. Every failure path below calls removeFighterModel(side) with NO flag, which does
-  // reveal it — which is correct, because at that point there is no model coming.
+  // on in the gap. Every failure path below calls removeFighterModel(side) with NO flag, which
+  // records _modelFailed but no longer reveals the body (load-order lane) — the loading indicator
+  // covers the failure instead.
   removeFighterModel(side, true);
   try{ if(f.seg && window.PROC_FLASH!==true) setProcVisible(f,false); }catch(e){}
   // stamp this request so a later load supersedes any still-in-flight one for this fighter (orphan-clone fix)
   const reqId = (f._modelReqId = (f._modelReqId||0) + 1);
+  // LOAD GATE — PARSE CACHE: a URL parsed once is never parsed again. The preview -> match rebuild
+  // used to re-parse every GLB (~12s at phone frame rates); a cached URL binds a fresh
+  // SkeletonUtils.clone in milliseconds. The clone goes through the normal bind (same stale-load
+  // guard, same sculpt), so a cache bind is indistinguishable from a fresh one — just fast.
+  try{
+    if(window.__glbCacheClone){
+      var _cached = window.__glbCacheClone(url);
+      if(_cached){ setModelStatus(side,'✓ "'+(name||'model')+'" (cached)'); setTimeout(function(){ _bindFighterGltf(side,url,name,{scene:_cached,__fromCache:true},f,reqId); },0); return; }
+    }
+  }catch(_e){}
   let loader; try{ loader=new THREE.GLTFLoader(); }catch(e){ setModelStatus(side,'⚠ Loader init failed.'); return; }
   // PERSISTENT device-imported model (IndexedDB blob) — no network
   if(url.indexOf('idb:')===0){ const nm=url.slice(4);
@@ -17265,10 +17337,10 @@ function loadFighterModel(side, url, name){
       if(!/^(https?:|idb:|embedded:|blob:|data:)/.test(url) && !url.startsWith(_cdn)){
         setModelStatus(side,'… local copy missing — streaming "'+(name||'model')+'" from the repo');
         loader.load(_cdn+url, (gltf)=>_bindFighterGltf(side,url,name,gltf,f,reqId), undefined,
-          (e2)=>{ setModelStatus(side,'⚠ "'+(name||'model')+'" unavailable (no local file, CDN unreachable). Built-in body kept.'); removeFighterModel(side); });
+          (e2)=>{ setModelStatus(side,'⚠ "'+(name||'model')+'" unavailable (no local file, CDN unreachable). No model bound.'); removeFighterModel(side); });
         return;
       }
-      setModelStatus(side,'⚠ "'+(name||'model')+'" failed to load. Built-in body kept.'); removeFighterModel(side); });
+      setModelStatus(side,'⚠ "'+(name||'model')+'" failed to load. No model bound.'); removeFighterModel(side); });
 }
 const _mUp=new THREE.Vector3(0,1,0), _mDir=new THREE.Vector3(), _mQ=new THREE.Quaternion(), _mPQ=new THREE.Quaternion();
 const _invP=new THREE.Quaternion(), _dl=new THREE.Vector3(), _rfl=new THREE.Vector3(), _qd=new THREE.Quaternion(), _qw=new THREE.Quaternion(), _idQ=new THREE.Quaternion();
@@ -17547,7 +17619,11 @@ function updateFighterModel(f){
 }
 function curModelName(side){
   const f=fighterFor(side); const url=f&&f.modelUrl;
-  if(!url) return 'Built-in body';
+  if(!url){   // LOAD GATE: unbound no longer means "built-in body" — say what is actually true
+    if(f && f._forceProc) return 'Procedural (legacy)';
+    if(f && f._charModelRequested) return f._modelFailed ? 'Model unavailable' : 'Loading model\u2026';
+    return 'No model';
+  }
   const lib=MODEL_LIBRARY.find(x=>x.url===url); return lib?lib.name:'Custom model';
 }
 function renderModelGallery(){
@@ -18515,6 +18591,7 @@ function setupInput(){
         const p2 = new Fighter(false, { col:opp.col, accent:opp.accent, skin:opp.skin, name:opp.name, style:opp.style });
         fighters = [p1, p2];
         
+        if (typeof applyCharModels==='function') applyCharModels();   // LOAD GATE: the resume path asked only for per-side chosen models — BANNON came back procedural. Character models first, as in startFight.
         if (typeof applyChosenModels==='function') applyChosenModels();
         comboCount = 0;
         updateCombo();
@@ -18777,6 +18854,13 @@ function init(){
     new Fighter(true, { col:0xcc3311, accent:0xffaa00, skin:0xd9a066, name:'BANNON' }),
     new Fighter(false, { col:OPPONENTS[0].col, accent:OPPONENTS[0].accent, skin:OPPONENTS[0].skin, name:OPPONENTS[0].name, style:OPPONENTS[0].style })
   ];
+  // LOAD GATE (2026-11-19): the menu pair are real wrestlers, not mannequins. Before this, init()
+  // NEVER asked for their GLBs, so the first thing on screen at boot was two procedural bodies —
+  // and the select screen's first request only started when the player opened it. Asking here makes
+  // the menu pair the boot preload: by the time the select screen opens, BANNON + VIPER are parsed
+  // and cached, and the preview binds from the cache in milliseconds.
+  try{ if(typeof applyCharModels==='function') applyCharModels(); }catch(e){}
+  try{ if(typeof applyChosenModels==='function') applyChosenModels(); }catch(e){}
   show('mainMenu');
   if (typeof restoreActiveFightState === 'function') {
     restoreActiveFightState();
@@ -42697,6 +42781,9 @@ window.BANNON_ENTRANCE_EDITOR = (function(){
           f.facing = isAlly ? 0 : Math.PI;
           f._faction = faction;
           fighters.push(f);
+          // LOAD GATE: tag partners used to spawn as procedural bodies — nothing ever asked for
+          // their GLB (the archetype fallback gives a real base body for a generic name).
+          try{ if(typeof requestCharModel==='function') requestCharModel(f); }catch(e){}
           // render their mesh seamlessly mid-match
           try{ if (typeof forgeBodyRebuild === 'function') forgeBodyRebuild(f); else if (f.forgeBody) f.forgeBody(); }catch(e){}
           try{ if (f._bmesh && arenaGroup) arenaGroup.add(f._bmesh); }catch(e){}
@@ -43900,6 +43987,7 @@ window.BANNON_PORTRAITS = (function(){
     const cdn=window.MODEL_CDN_BASE||'https://raw.githubusercontent.com/mhvnsnt/Bannon/main/';
     const done=()=>{ glbBusy=false; setTimeout(pumpGLB, 40); };
     const render=(gltf)=>{ try{
+      try{ if(window.__glbCachePut) window.__glbCachePut(url, gltf); }catch(_e){}   // LOAD GATE: a portrait parse warms the fighter cache too (banked BEFORE render mutates the scene)
       clearScene(); const obj=gltf.scene;
       const box=new THREE.Box3().setFromObject(obj), sz=new THREE.Vector3(); box.getSize(sz); const ctr=new THREE.Vector3(); box.getCenter(ctr);
       const h=sz.y||2; const s=1.8/h; obj.scale.setScalar(s);         // normalize height
@@ -43915,6 +44003,9 @@ window.BANNON_PORTRAITS = (function(){
       cam.position.set(0,1.58,2.9); cam.lookAt(0,1.5,0);
       if(uri&&uri.length>400){ glbCache[key]=uri; try{ window.dispatchEvent(new CustomEvent('bannonPortrait',{detail:{key,uri}})); }catch(e){} }
     }catch(e){} done(); };
+    // LOAD GATE — PARSE CACHE: the fighter's parse already banked this model — render the cached
+    // clone instead of fetching + parsing the same multi-megabyte GLB a second time.
+    try{ if(window.__glbCacheClone){ var _pc=window.__glbCacheClone(url); if(_pc){ render({scene:_pc}); return; } } }catch(_e){}
     L.load(url, render, undefined, ()=>{ L.load(cdn+url, render, undefined, done); });
   }
   return { get, prioritise, cache, glbCache,
@@ -46469,7 +46560,11 @@ console.log('%c[BANNON_CARDS] news/graphic cards + interactive office dialogue m
       if(f.model&&f.model.userData&&f.model.userData.boneOverrides){
         for(var k in MAP){ var b=MAP[k].bone; if(f.model.userData.boneOverrides[b]) delete f.model.userData.boneOverrides[b].sc; }
       }
-      try{ for(var k2 in MAP){ var s=MAP[k2].seg; if(f.seg&&f.seg[s]) f.seg[s].visible=true; } }catch(e){}
+      // LOAD GATE: the old loop set segs visible DIRECTLY, bypassing setProcVisible — a heal/new
+      // match flashed the procedural body back onto a fighter whose GLB was loading or bound.
+      // Route through the one gate: it stays hidden unless procedural was deliberately chosen.
+      try{ if(typeof setProcVisible==='function') setProcVisible(f,true);
+        else if(f.seg && !f.model && (!f._charModelRequested || f._forceProc)){ for(var k2 in MAP){ var s=MAP[k2].seg; if(f.seg&&f.seg[s]) f.seg[s].visible=true; } } }catch(e){}
       return true;
     }catch(e){ return false; }
   }
@@ -64580,7 +64675,7 @@ window.BANNON_PARTS = {
                    url:src.legacy_default.glb, rigged:true, legacy:true });
       }
     }
-    out.push({ id:'PROCEDURAL', label:'Retro (Procedural)', url:null, rigged:false,
+    out.push({ id:'PROCEDURAL', label:'Procedural (legacy)', url:null, rigged:false,
                legacy:true, procedural:true });
     return out;
   }
@@ -65414,4 +65509,286 @@ window.BANNON_PARTS = {
 // === BANNON_GAMEFEEL — END ===
 </script>
 
+<script>
+// ============================================================================================
+// BANNON_LOAD_GATE — the procedural body is NEVER what you see first, and the real models
+// load FAST. (Web-upgrade load-order lane, 2026-11-19. Owner, verbatim: "I don't want to see
+// procedural models unless that attire is selected" + "the GLBs take FOREVER to appear".)
+//
+// WHAT WAS WRONG (measured, not guessed):
+//   1. init() built the menu-backdrop fighters (BANNON + VIPER) and NEVER asked for their
+//      GLBs — the first thing on screen at boot was two procedural mannequins. Fixed at the
+//      source: init() now calls applyCharModels(), so the menu pair IS the boot preload.
+//   2. BBODY.sync() re-showed the smooth procedural skin (_bmesh) EVERY FRAME while a GLB
+//      loaded — setProcVisible only ever hid the segmented segs, so the gate everyone
+//      trusted never covered the body Mars was actually seeing. Fixed at the source: sync()
+//      now hides _bmesh while a model is requested.
+//   3. The stall watchdog revealed the procedural body after 9s with no bytes — and a slow
+//      PARSE looks exactly like a stall (no progress events while parsing), so it fired on
+//      healthy loads. It now flags STALLED for the loading indicator and keeps waiting.
+//   4. A load failure revealed the procedural body. It no longer does: _modelFailed stays
+//      as a diagnostic, and the loading indicator says MODEL UNAVAILABLE.
+//   5. Every startFight rebuild RE-PARSED every GLB (GLTFLoader.parse is the slow part —
+//      ~12s at phone frame rates; the fetch is under a second on local files). A parse
+//      cache now banks a pristine SkeletonUtils.clone per URL; preview -> match rebinds
+//      from the cache in milliseconds. The cache helpers live in the EARLY half
+//      (tools/loadorder/load_gate_early.js, right after the vendor scripts): init() runs
+//      mid-file and the boot pair binds before this end brick evaluates, so helpers
+//      defined only here would miss the boot parses entirely (measured 2026-11-20).
+//   6. Nothing told the player a model was coming — fighters were just invisible. A small
+//      LOADING chip now rides the select screen, and the in-match name plates carry a
+//      "· LOADING" suffix until the model binds. Both are edge/menu furniture, never
+//      centre-screen text (BANNON_PRESENTATION_STANDARD).
+//
+// THE RULE (one place, enforced by setProcVisible + BBODY.sync + removeFighterModel):
+//   the procedural body shows ONLY when deliberately chosen (_forceProc: the Procedural
+//   (legacy) attire, or the model lab's Built-in body). Never while loading, never on a
+//   stall, never on a failure, never as a default.
+// ============================================================================================
+(function(){
+  'use strict';
+  if (window.BANNON_LOAD_GATE) return;
+  // The timing log + parse cache live in the EARLY half (right after the vendor scripts — see
+  // tools/loadorder/load_gate_early.js): init() runs mid-file and the boot pair binds before this
+  // end brick evaluates, so helpers defined only here would miss the boot parses entirely.
+  var TIMING = window.__MODEL_TIMING || (window.__MODEL_TIMING = { requests: [], binds: [],
+    cacheHits: 0, cachePuts: 0, preloadDone: 0, preloadQueued: 0, preloadSkipped: 0 });
+  var CACHE = window.__glbCacheStore || (window.__glbCacheStore = {});
+  var now = function(){ return (typeof performance !== 'undefined' ? performance.now() : Date.now()); };
+
+  // ── PARSE CACHE (helpers are the early half's; this brick only reads the shared store) ─────
+  function canCache(){
+    if (typeof window.__glbCacheCan === 'function') return window.__glbCacheCan();
+    return (typeof THREE !== 'undefined' && THREE.SkeletonUtils &&
+            typeof THREE.SkeletonUtils.clone === 'function');
+  }
+
+  // ── TIMING (request -> bind per side, fetch vs parse split) ──────────────────────────────
+  var REQ = {};   // side -> { url, t }
+  function fetchTiming(url){
+    try{
+      var abs = (new URL(url, location.href)).href;
+      var es = performance.getEntriesByName(abs);
+      if (!es || !es.length) return null;
+      var r = es[es.length - 1];
+      return { fetchMs: Math.round(r.responseEnd - r.startTime),
+               fetchEnd: r.responseEnd,
+               transferKB: Math.round((r.transferSize || 0) / 1024) };
+    }catch(e){ return null; }
+  }
+  function armWrappers(n){
+    n = n || 0;
+    try{
+      if (typeof window.loadFighterModel === 'function' && !lfWrapped){
+        var lf = window.loadFighterModel;
+        var wrapped = function(side, url, name){
+          try{ REQ[side] = { url: url, t: now() };
+            TIMING.requests.push({ side: side, url: url, t: Math.round(now()) }); }catch(e){}
+          return lf.apply(this, arguments);
+        };
+        for (var k in lf){ try{ wrapped[k] = lf[k]; }catch(e){} }   // keep BANNON_LOADORDER's __lo flag
+        wrapped.__lg = true;
+        window.loadFighterModel = wrapped;
+        lfWrapped = true;
+      }
+      if (typeof window._bindFighterGltf === 'function' && !bfWrapped){
+        var bf = window._bindFighterGltf;
+        var wrappedB = function(side, url, name, gltf, reqFighter, reqId){
+          var tBind = now();
+          var fromCache = !!(gltf && gltf.__fromCache);
+          var r = bf.apply(this, arguments);
+          try{
+            var f = (typeof fighterFor === 'function') ? fighterFor(side) : null;
+            var bound = !!(f && f.model && f.modelUrl === url);
+            if (bound){
+              if (f.model.userData) f.model.userData.isGLB = true;   // the isGLB flag (no more guessing)
+              f._modelKind = 'glb';
+              f._modelStalled = false;
+            }
+            var rq = REQ[side];
+            var ft = fromCache ? null : fetchTiming(url);
+            TIMING.binds.push({ side: side, url: url, fromCache: fromCache, bound: bound,
+              msSinceRequest: (rq && rq.url === url) ? Math.round(tBind - rq.t) : null,
+              fetchMs: ft ? ft.fetchMs : null,
+              // parse ≈ bind-start minus fetch-end: the onLoad -> bind gap is ~0 (synchronous
+              // call), so this is parse-dominated. Includes bind traversal; approximate, honest.
+              parseMs: (ft && ft.fetchEnd != null) ? Math.round(tBind - ft.fetchEnd) : null,
+              transferKB: ft ? ft.transferKB : null });
+          }catch(e){}
+          return r;
+        };
+        for (var k2 in bf){ try{ wrappedB[k2] = bf[k2]; }catch(e){} }
+        wrappedB.__lg = true;
+        window._bindFighterGltf = wrappedB;
+        bfWrapped = true;
+      }
+    }catch(e){}
+    if (n < 100 && (!lfWrapped || !bfWrapped)){
+      setTimeout(function(){ armWrappers(n + 1); }, 200);
+    }
+  }
+  var lfWrapped = false, bfWrapped = false;   // closure flags, not function props: BANNON_LOADORDER
+  // wraps loadFighterModel too, and a later outer wrap would hide our __lg flag and double-wrap.
+  armWrappers(0);
+
+  // ── LOADING INDICATOR ────────────────────────────────────────────────────────────────────
+  // Select screen: one small chip under the plates (menu furniture, same absolute positioning
+  // the csMulti bar already uses — never centre-screen, never over the play area). In a match:
+  // a "· LOADING" suffix on the edge name plates, restored the moment the model binds.
+  function sideState(f){
+    if (!f) return null;
+    if (f._forceProc) return 'procedural';
+    if (f.model) return 'bound';
+    if (f._modelFailed) return 'failed';
+    if (f._modelStalled) return 'stalled';
+    if (f._charModelRequested) return 'loading';
+    return 'none';
+  }
+  function fighterName(f){
+    try{ return ((f.opts && f.opts.name) || '?').replace(/_/g, ' '); }catch(e){ return '?'; }
+  }
+  function ensureChip(){
+    try{
+      var root = document.getElementById('charSelect'); if (!root) return null;
+      var chip = document.getElementById('csModelStatus');
+      if (chip) return chip;
+      var top = document.getElementById('csTop') || root;
+      chip = document.createElement('div');
+      chip.id = 'csModelStatus';
+      chip.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);bottom:-52px;' +
+        'display:none;gap:8px;z-index:5;pointer-events:none;white-space:nowrap;' +
+        'font:bold 11px var(--f-ui, sans-serif);color:#ffd9a8;letter-spacing:1px;' +
+        'background:#140b07dd;border:1px solid #ff7a1a66;border-radius:6px;padding:4px 10px;';
+      top.appendChild(chip);
+      return chip;
+    }catch(e){ return null; }
+  }
+  var NAME_SUFFIX = ' · LOADING';
+  function updatePlates(){
+    try{
+      var gs = null; try{ gs = gameState; }catch(e){}   // top-level let, same global scope
+      var F = (typeof fighters !== 'undefined') ? fighters : [];
+      var inMatch = (gs === 'fight' || gs === 'pause');
+      for (var i = 0; i < 2; i++){
+        var el = document.getElementById(i === 0 ? 'p1-name' : 'p2-name');
+        if (!el) continue;
+        var cur = el.textContent || '';
+        var orig = el.getAttribute('data-loadgate-orig');
+        if (orig === null){ orig = cur; el.setAttribute('data-loadgate-orig', orig); }
+        // the game rewrites the plate on every new match — a stored name from the last match
+        // would clobber the new one on restore, so re-learn it whenever it changed externally.
+        else if (cur !== orig && cur !== orig + NAME_SUFFIX){
+          orig = cur; el.setAttribute('data-loadgate-orig', orig);
+        }
+        var f = F[i];
+        var loading = inMatch && f && sideState(f) === 'loading';
+        var stalled = inMatch && f && sideState(f) === 'stalled';
+        if (loading || stalled){
+          var want = orig + NAME_SUFFIX;
+          if (el.textContent !== want) el.textContent = want;
+        } else if (el.textContent !== orig){
+          el.textContent = orig;
+        }
+      }
+    }catch(e){}
+  }
+  function updateChip(){
+    try{
+      var chip = ensureChip(); if (!chip) return;
+      var root = document.getElementById('charSelect');
+      var open = !!(root && root.classList.contains('show'));
+      if (!open){ chip.style.display = 'none'; return; }
+      var F = (typeof fighters !== 'undefined') ? fighters : [];
+      var parts = [];
+      for (var i = 0; i < Math.min(4, F.length); i++){
+        var f = F[i]; if (!f) continue;
+        var st = sideState(f);
+        if (st === 'loading') parts.push('\u23F3 ' + fighterName(f) + ' \u2014 LOADING MODEL\u2026');
+        else if (st === 'stalled') parts.push('\u23F3 ' + fighterName(f) + ' \u2014 STILL LOADING\u2026');
+        else if (st === 'failed') parts.push('\u26A0 ' + fighterName(f) + ' \u2014 MODEL UNAVAILABLE');
+      }
+      if (parts.length){ chip.textContent = parts.join('   ·   '); chip.style.display = 'block'; }
+      else { chip.textContent = ''; chip.style.display = 'none'; }   // clear the text too — a hidden chip with stale LOADING text reads as "stuck" to any harness that samples textContent
+    }catch(e){}
+  }
+  setInterval(function(){ updateChip(); updatePlates(); }, 300);
+
+  // ── BACKGROUND ROSTER PRELOAD ────────────────────────────────────────────────────────────
+  // Parses the rest of the roster's default GLBs into the cache while the player idles on the
+  // MAIN MENU, one at a time, never while a fighter load is in flight and never during a match.
+  // The menu pair (BANNON + VIPER) is already covered by init()'s applyCharModels call; this is
+  // the rest of the roster, so browsing the select screen binds from cache. window.LOAD_GATE_PRELOAD=false disables.
+  function preloadOne(url){
+    return new Promise(function(resolve){
+      try{
+        fetch(url, { cache: 'force-cache' }).then(function(res){
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.arrayBuffer();
+        }).then(function(buf){
+          try{
+            var loader = new THREE.GLTFLoader();
+            loader.parse(buf, '', function(gltf){
+              try{ if (window.__glbCachePut) window.__glbCachePut(url, gltf); }catch(e){}
+              TIMING.preloadDone++;
+              resolve(true);
+            }, function(){ resolve(false); });
+          }catch(e){ resolve(false); }
+        }).catch(function(){ resolve(false); });
+      }catch(e){ resolve(false); }
+    });
+  }
+  function preloadRoster(){
+    if (window.LOAD_GATE_PRELOAD === false) return;
+    if (!canCache()) return;   // no SkeletonUtils, no cache — preloading would parse for nothing
+    try{
+      var seen = {}, queue = [];
+      var defs = (typeof CHAR_MODEL_DEFAULTS !== 'undefined') ? CHAR_MODEL_DEFAULTS : {};
+      for (var k in defs){
+        var u = defs[k] && defs[k].url;
+        if (u && !seen[u] && !CACHE[u]){ seen[u] = true; queue.push(u); }
+      }
+      TIMING.preloadQueued = queue.length;
+      var i = 0;
+      (function pump(){
+        if (window.LOAD_GATE_PRELOAD === false) return;
+        if (i >= queue.length) return;
+        // only on the main menu, only when no fighter load owns the machine
+        var gs = null;
+        try{ gs = gameState; }catch(e){}
+        var busy = false;
+        try{ busy = !!(window.BANNON_LOADORDER && window.BANNON_LOADORDER.busy()); }catch(e){}
+        if (gs !== 'menu' || busy){ setTimeout(pump, 5000); return; }
+        var url = queue[i++];
+        if (CACHE[url]){ TIMING.preloadSkipped++; setTimeout(pump, 50); return; }
+        preloadOne(url).then(function(){ setTimeout(pump, 500); });
+      })();
+    }catch(e){}
+  }
+  if (document.readyState === 'complete') setTimeout(preloadRoster, 3000);
+  else window.addEventListener('load', function(){ setTimeout(preloadRoster, 3000); });
+
+  window.BANNON_LOAD_GATE = {
+    stats: function(){ return { cached: Object.keys(CACHE).length, cacheHits: TIMING.cacheHits,
+      cachePuts: TIMING.cachePuts, preloadDone: TIMING.preloadDone,
+      preloadQueued: TIMING.preloadQueued, preloadSkipped: TIMING.preloadSkipped,
+      requests: TIMING.requests.length, binds: TIMING.binds.length,
+      skeletonUtils: canCache() }; },
+    status: function(){
+      try{
+        var F = (typeof fighters !== 'undefined') ? fighters : [];
+        return ['p1', 'p2', 'p3', 'p4'].map(function(sd, i){
+          var f = F[i]; if (!f) return { side: sd, state: 'none' };
+          return { side: sd, name: fighterName(f), state: sideState(f),
+            url: f.modelUrl || null,
+            waitingMs: (f._procHiddenAt != null && !f.model) ?
+              Math.round(now() - f._procHiddenAt) : 0 };
+        });
+      }catch(e){ return []; }
+    },
+    warm: function(url){ if (url && canCache()) preloadOne(url); }
+  };
+  console.log('%c[BANNON_LOAD_GATE] procedural is opt-in only; GLBs preload + cache (parse once, bind from cache)','color:#7CFC00');
+})();
+
+</script>
 </html>
