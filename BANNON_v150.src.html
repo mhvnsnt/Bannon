@@ -8247,7 +8247,13 @@ window.CHAR_ALT_MODELS = {
   // MUSCULAR build, so it stays the default. The floating mini-model + bust satellites Tripo baked
   // into the GLB were STRIPPED (tools/model_diag/strip_satellites.cjs keeps the largest welded
   // component, preserving the 16-bone skin + texture); this now loads the clean single body.
-  BANNON:          [ {id:'BANNON_HEAVYWEIGHT',label:'Heavyweight',url:'assets/models/BANNON_muscular_skinned.glb'}, {id:'BANNON_entrance1',label:'Muscular',url:'assets/models/BANNON_muscular_skinned.glb'}, {id:'BANNON_ring2',label:'Repaired',url:'assets/models/BANNON_repaired.glb'}, {id:'BANNON_entrance2',label:'Muscular Rig28',url:'assets/models/BANNON_muscular_rig28.glb'}],
+  // Procedural Bannon #2 (owner 2026-11-21): the generic BANNON rig body from the animation proof
+  // videos (BANNON_repaired.glb) as a legacy attire. It lives in this list so altModelUrl()
+  // resolves it at fight setup, but altsFor() holds it at the VERY BACK of BANNON's attire list
+  // (after the Retro procedural body) — never in the GLB-attire run. Same GLB as BANNON_ring2
+  // 'Repaired' (kept — owner LAW: never drop generated content); that one is the mid-list attire,
+  // this one is the deliberate last-slot legacy pick.
+  BANNON:          [ {id:'BANNON_HEAVYWEIGHT',label:'Heavyweight',url:'assets/models/BANNON_muscular_skinned.glb'}, {id:'BANNON_entrance1',label:'Muscular',url:'assets/models/BANNON_muscular_skinned.glb'}, {id:'BANNON_ring2',label:'Repaired',url:'assets/models/BANNON_repaired.glb'}, {id:'BANNON_entrance2',label:'Muscular Rig28',url:'assets/models/BANNON_muscular_rig28.glb'}, {id:'BANNON_PROCEDURAL_2',label:'Procedural Bannon #2',url:'assets/models/BANNON_repaired.glb'}],
   // JAGER — owner supplied the CLEAN-SHAVEN body as his DEFAULT after flagging that the first
   // model's beard was far thicker than his. The bearded one is kept as an attire rather than
   // deleted (owner LAW: never drop generated content), and it also measures worse: skinqa 0.1361
@@ -8294,15 +8300,23 @@ window.altModelUrl = function(charKey, altId){ const list=(window.CHAR_ALT_MODEL
 window.altsFor = function(name){
   const k=String(name||'').toUpperCase();
   // 'Default' = the character's AAA GLB model (never the procedural body). The procedural/Three.js body
-  // is relegated to the LAST option ('Retro') — an opt-in legacy/nostalgia attire, so it's never seen
-  // during normal play/testing unless deliberately picked.
+  // is relegated to the BACK of the list ('Retro') — an opt-in legacy/nostalgia attire, so it's never seen
+  // during normal play/testing unless deliberately picked. (BANNON has one more legacy slot after it —
+  // Procedural Bannon #2, the proof-video rig body; see below.)
   // Attire layers, in order: Default (AAA GLB) -> character alts -> MDickie Base (a shared low-poly
   // MDickie-style base body mapped to the character by archetype/real-wrestler inspiration — a rung
   // ABOVE the procedural body, for anyone who otherwise only has the legacy look) -> Retro (procedural).
   // order: Default (main GLB) -> GLB alternate attires (attire 2,3,…) -> persona/recolor alts ->
-  // MDickie Base -> Retro (procedural).
-  const glbAttires = (window.CHAR_ALT_MODELS && window.CHAR_ALT_MODELS[k]) ? window.CHAR_ALT_MODELS[k].map(a=>({id:a.id,label:a.label,glb:true,url:a.url})) : [];
-  return [{ id:null, label:'Default (Attire 1)' }].concat(glbAttires, window.CHAR_ALTS[k]||[], [{ id:'MDICKIE', label:'MDickie Base' }, { id:'PROCEDURAL', label:'Procedural (legacy)' }]);
+  // MDickie Base -> Retro (procedural) -> Procedural Bannon #2 (BANNON only).
+  // Procedural Bannon #2 is filtered OUT of the GLB-attire run and appended at the very back, so it
+  // only ever appears when the player deliberately cycles to the last slot.
+  const glbAttires = (window.CHAR_ALT_MODELS && window.CHAR_ALT_MODELS[k]) ? window.CHAR_ALT_MODELS[k].filter(a=>a.id!=='BANNON_PROCEDURAL_2').map(a=>({id:a.id,label:a.label,glb:true,url:a.url})) : [];
+  const tail = [{ id:'MDICKIE', label:'MDickie Base' }, { id:'PROCEDURAL', label:'Procedural (legacy)' }];
+  if (k==='BANNON' && window.CHAR_ALT_MODELS && window.CHAR_ALT_MODELS.BANNON) {
+    const p2 = window.CHAR_ALT_MODELS.BANNON.find(a=>a.id==='BANNON_PROCEDURAL_2');
+    if (p2) tail.push({ id:p2.id, label:p2.label, glb:true, url:p2.url });
+  }
+  return [{ id:null, label:'Default (Attire 1)' }].concat(glbAttires, window.CHAR_ALTS[k]||[], tail);
 };
 
 window.bodyCompFor = function(name){
