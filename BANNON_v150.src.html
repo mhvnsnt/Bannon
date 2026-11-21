@@ -603,10 +603,10 @@ window.__glbCacheClone = window.__glbCacheClone || function(url){
 // === BANNON_PLAYABILITY (early half) — START ===
 // BANNON PLAYABILITY, EARLY HALF — make the web game PLAYABLE on a phone.
 // (Mars's #1 priority, 2026-11-20; the five phone bugs are documented in the
-// late half, before </html>, and in DIAGNOSIS.md.)
+// late half, before the closing tag, and in DIAGNOSIS.md.)
 //
 // WHY TWO HALVES: the first version of this brick lived entirely at the end of
-// the file (before </html>) — and the verification run proved that DOES NOT
+// the file (before the closing tag) — and the verification run proved that DOES NOT
 // WORK. Under phone conditions (SwiftShader, CPU throttling) the 4MB file's
 // execution interleaves with GLB parses that block the main thread for 10-120s
 // EACH, so the parser took ~1100 SECONDS to reach the end brick. The menu was
@@ -616,7 +616,7 @@ window.__glbCacheClone = window.__glbCacheClone || function(url){
 //   This half sits right after the vendor scripts (~line 550, seconds into the
 // parse) and installs everything via POLLERS: each hook lands the moment its
 // target appears, instead of waiting for the whole file. The late half (before
-// </html>) only carries the Fighter.update guard, which MUST be outermost.
+// the closing tag) only carries the Fighter.update guard, which MUST be outermost.
 //   The startFight gate installs ONCE, the moment the base startFight is
 // defined (line ~15964) — the later bricks (multi-man spawn ~39661, PERF
 // prewarm ~59702) then wrap AROUND it, which is exactly right: they capture my
