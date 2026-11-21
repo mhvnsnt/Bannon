@@ -2,6 +2,8 @@
 
 **Lane:** a61c0f9a · **Workdir:** `~/workspace/bannon-wave3b-characters/` · **Branch (planned):** `muse/wave3b-characters` vs `muse/web-upgrade` · **Date:** 2026-11-21
 
+> CORRECTION 2026-11-21 (Titan split, Mars's order ~17:25): the original version of this treatment folded Abyss + Great Khali into The Titan (Abyss as default, Khali as attire). Mars overruled that — they are standalone characters with their own files (`abyss.md`, `great-khali.md`), their own models, and their own registry entries (`abyss`, `great_khali`); canon names TBD, his call. The Titan file now covers Titan alone.
+
 **STATUS: STAGED, NOT PUSHED.** An execution-risk flag fired during this lane (see STAGING-README.md). All work below is complete and staged in this workdir; the PR itself is blocked until the flag is cleared (Mars's go-ahead, per the established pattern).
 
 ## The ten — status table
@@ -11,8 +13,8 @@
 | Chyna | **None yet — MARS'S CALL** | 1 / 8 / 4 | Capricorn, Earth Rooster | Yes | 2K26 charId 839 (260) + 1399 '97 (261) |
 | Pentagon Jr. | The Matador ✓ | 3 / — / — (name not public) | Aquarius, Wood Rat | Yes | 2K26 charId 1351 (276) |
 | Great Muta | Kiko Tanaka ✓ | 8 / 5 / 5 | Capricorn, Water Tiger | Yes | 2K26 charId 1117 (257) |
-| Abyss | The Titan (default) ✓ | 7 / 6 / 5 | Libra, Water Ox | Yes | 2K26 charId 1347 (257) |
-| Great Khali | The Titan (attire) ✓ | 9 / 7 / 3 | Virgo, Water Rat | Yes | 2K26 charId 419 (252) |
+| Abyss | **None yet — MARS'S CALL** | 7 / 6 / 5 | Libra, Water Ox | Yes | 2K26 charId 1347 (257) |
+| Great Khali | **None yet — MARS'S CALL** | 9 / 7 / 3 | Virgo, Water Rat | Yes | 2K26 charId 419 (252) |
 | Road Warrior Animal | The Animal ✓ | 1 / 5 / 4 | Virgo, Metal Rat | Yes | **NONE — OWED** |
 | Matt Hardy | Mokk Gnarly ✓ | 8 / 5 / 6 | Libra, Wood Tiger | Yes | No Mercy 0x234 (109) + WM2K 0x404 (102); finishers owed |
 | Shane McMahon | Sam Kennedy ✓ | 6 / 11 / 2 | Capricorn, Earth Rooster | Yes | No Mercy 0x270 (101) + WM2K 0x41e (77); finishers owed |
@@ -23,8 +25,8 @@
 
 ## What was delivered (staged)
 
-- **9 character files** in `characters/` → PR home `docs/characters/wave3b/*.md`. Nine files cover all ten wrestlers: the Titan file covers Abyss + Khali (one character, two counterparts), the Aerialist file covers Ospreay + Ricochet (one dual character). Each file: canon + book evidence, real counterpart + sources, numbers with full working, astrology, bio, moveset, model notes, caveats.
-- **Moveset registry fragment** `moveset_sources_additions.json`: 8 wrestlers, 12 movesets, 217 moves — ready to merge into `assets/moves/moveset_sources.json` (see STAGING-README.md for the merge + the script extension it needs).
+- **11 character files** in `characters/` → PR home `docs/characters/wave3b/*.md`. Eleven files cover all ten wrestlers: the Titan file covers Titan alone (Abyss + Khali split into their own files 2026-11-21 per Mars's order — standalone characters, not Titan attires), the Aerialist file covers Ospreay + Ricochet (one dual character). Each file: canon + book evidence, real counterpart + sources, numbers with full working, astrology, bio, moveset, model notes, caveats.
+- **Moveset registry fragment** `moveset_sources_additions.json`: 9 wrestlers, 12 movesets, 217 moves — ready to merge into `assets/moves/moveset_sources.json` (see STAGING-README.md for the merge + the script extension it needs).
 - **Audit data:** `computed_numbers_wave3b.json` (all numerology with working), `key_moves.json` (every extracted move with provenance), `validate_numbers.py` + `compute_wave3b.py` + `extract_moves.py` + `write_characters.py` (the generators, so everything is reproducible).
 
 ## Key findings (verified, not assumed)
@@ -42,6 +44,7 @@
 ## What is still owed
 
 - **Chyna's canon name** — Mars's call.
+- **Abyss's + Great Khali's canon names** — Mars's call (split from Titan 2026-11-21; working labels ABYSS / GREAT_KHALI).
 - **The Animal's moveset** — needs a WWE 2K17/2K18/2K19 legend pull (data not yet held).
 - **Ospreay-half moveset** — needs an AEW-game pull or a later 2K pull (data not yet held).
 - **Matt Hardy + Shane McMahon finishers** — Twist of Fate / Leap of Faith / Coast to Coast need a 2K20/2K22-era pull (data not yet held). Their AKI move pools ARE in the registry.
