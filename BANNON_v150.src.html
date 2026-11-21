@@ -72656,4 +72656,1997 @@ window.BANNON_GODWITHIN_WE_DW = (function(){
 })();
 </script>
 
+
+<!-- BANNON · 2K ARENA — WWE 2K19 arena geometry as web arena presets (2026-11-20, 2K arena lane) -->
+<!-- APPEND-ONLY brick: wraps buildArena / buildArenaStage / setArenaPreset, touches NO engine code.
+     Loads the A1-lane 2K19 GLBs (assets/reference/wwe2k19/glb/arenas/) as the environment for four
+     new ARENA_PRESETS (RAW_2K / SMACKDOWN_2K / WRESTLEMANIA_2K / NXT_2K), applies the real 2K19
+     textures (assets/reference/wwe2k19/textures/, texmap.json) with a Bannon-branded PBR fallback
+     for unmapped meshes, hides the procedural stage/floor/trons while a 2K set is attached, and
+     thins the fog + extends the camera far plane so the 100m+ bowl reads. Kill switch:
+     BANNON_ARENA_2K.setEnabled(false) (persisted in localStorage 'bannon_2k_arena') — 2K presets
+     fall back to BUC. Status for the harness: BANNON_ARENA_2K.status(). DEFAULT (procedural-last
+     rule, Mars 2026-11-20): when enabled and the boot preset is not a 2K preset, the brick
+     switches the default arena to RAW_2K (real 2K19 MSG geometry) — procedural arenas stay as a
+     legacy opt-in, never the first thing the player sees. -->
+<script>
+(function(){
+'use strict';
+if (typeof THREE === 'undefined' || !THREE.GLTFLoader){ try{ console.warn('[BANNON_ARENA_2K] THREE/GLTFLoader missing — brick inert'); }catch(e){} return; }
+
+/* ---------- paths + constants ---------- */
+var BASE = 'assets/reference/wwe2k19/';
+var GLB_DIR = BASE + 'glb/arenas/';
+var TEX_DIR = BASE + 'textures/';
+var TEXMAP_URL = TEX_DIR + 'texmap.json';
+var FLOOR_DROP = 0.85;      // 2K arena floor is y=0; Bannon's arena floor is y=-DECK_H (-0.85)
+var FOG_PROC = 0.04;        // engine default FogExp2 density (buildArena)
+var FAR_PROC = 100;         // engine default camera far
+var FAR_2K = 400;           // WM bowl reaches ~140 m from the ring
+
+/* ---------- presets: GLB sets per arena (ring at origin in every GLB, metres, Y-up) ---------- */
+var PRESETS = {
+  RAW_2K:          { label:'RAW — 2K19',          glbs:['arstadium00029','arfloor00062'],                          accent:0xd21f2c, fog:0.008 },
+  SMACKDOWN_2K:    { label:'SMACKDOWN — 2K19',    glbs:['arstadium00022','arfloor00062'],                          accent:0x2b6cff, fog:0.008 },
+  WRESTLEMANIA_2K: { label:'WRESTLEMANIA — 2K19', glbs:['arstadium00011','arentrance00105','arceilinglight00007'], accent:0xffd24a, fog:0.006 },
+  NXT_2K:          { label:'NXT TAKEOVER — 2K19', glbs:['arentrance00018','arfloor00062'],                          accent:0xffd400, fog:0.010 }
+};
+
+/* ---------- register the presets with the engine's own tables (least invasive route) ---------- */
+try{
+  window.ARENA_PRESETS = window.ARENA_PRESETS || {};
+  var _add = function(k, v){ if (!window.ARENA_PRESETS[k]) window.ARENA_PRESETS[k] = v; };
+  _add('RAW_2K',          { name:'Raw (WWE 2K19)',         accent:0xd21f2c, tron:0xd21f2c, barricade:0x1a1a22, ramp:0x14100c, screen:null, label:'RAW 2K',         barricadeStyle:'broadcast', venue:'arena' });
+  _add('SMACKDOWN_2K',    { name:'SmackDown (WWE 2K19)',   accent:0x2b6cff, tron:0x2b6cff, barricade:0x1a1a22, ramp:0x14100c, screen:null, label:'SMACKDOWN 2K',   barricadeStyle:'broadcast', venue:'arena' });
+  _add('WRESTLEMANIA_2K', { name:'WrestleMania (WWE 2K19)',accent:0xffd24a, tron:0xffd24a, barricade:0x1a1a22, ramp:0x14100c, screen:null, label:'WRESTLEMANIA 2K', barricadeStyle:'broadcast', venue:'stadium' });
+  _add('NXT_2K',          { name:'NXT TakeOver (WWE 2K19)',accent:0xffd400, tron:0xffd400, barricade:0x1a1a22, ramp:0x14100c, screen:null, label:'NXT 2K',         barricadeStyle:'broadcast', venue:'arena' });
+  window.PROMO_VIBES = window.PROMO_VIBES || {};
+  var _vib = function(k, v){ if (!window.PROMO_VIBES[k]) window.PROMO_VIBES[k] = v; };
+  _vib('RAW_2K',          { tagline:'RED BRAND',    mood:'arena',    bg:0x0a0508 });
+  _vib('SMACKDOWN_2K',    { tagline:'BLUE BRAND',   mood:'arena',    bg:0x05080e });
+  _vib('WRESTLEMANIA_2K', { tagline:'THE SHOWCASE', mood:'festival', bg:0x0a0810 });
+  _vib('NXT_2K',          { tagline:'TAKEOVER',     mood:'arena',    bg:0x0a0a04 });
+}catch(e){}
+
+/* ---------- state ---------- */
+var enabled = true;
+try{ enabled = (window.localStorage.getItem('bannon_2k_arena') !== '0'); }catch(e){}
+var texmap = null, texmapLoading = false, texmapQueue = [];
+var glbCache = {};    // stem -> {state:'loading'|'ready'|'error', scene?, cbs[]}
+var texCache = {};    // png name -> THREE.Texture
+var screenTexCache = {};
+var currentKey = null, currentGroup = null, attachToken = 0;
+var pendingStageChildren = [], pendingFloor = null;
+
+/* ---------- texture map (sidecar JSON: mesh name -> {map, emissiveMap, normalMap} / procedural) ---------- */
+function ensureTexmap(cb){
+  if (texmap){ cb(); return; }
+  texmapQueue.push(cb);
+  if (texmapLoading) return;
+  texmapLoading = true;
+  var done = function(j){ texmap = j || {map:{}}; texmapLoading = false;
+    var q = texmapQueue; texmapQueue = []; q.forEach(function(f){ try{ f(); }catch(e){} }); };
+  try{
+    fetch(TEXMAP_URL).then(function(r){ return r.json(); }).then(done).catch(function(e){
+      try{ console.warn('[BANNON_ARENA_2K] texmap fetch failed — PBR fallback only', e); }catch(_){} done(null); });
+  }catch(e){ done(null); }
+}
+function loadTex(name, srgb){
+  if (texCache[name]) return texCache[name];
+  var t = new THREE.TextureLoader().load(TEX_DIR + name);
+  if (srgb && THREE.sRGBEncoding !== undefined) t.encoding = THREE.sRGBEncoding;
+  t.anisotropy = 4;
+  texCache[name] = t;
+  return t;
+}
+/* Bannon-branded screen for the 2K movie/LED surfaces (yModelMovie = video screens: no static
+   texture exists in the pack, so the loader draws our own — never a dead black panel). */
+function screenTexture(accent){
+  var key = 's' + (accent >>> 0).toString(16);
+  if (screenTexCache[key]) return screenTexCache[key];
+  var c = document.createElement('canvas'); c.width = 512; c.height = 256;
+  var g = c.getContext('2d');
+  var ac = '#' + ('000000' + (accent >>> 0).toString(16)).slice(-6);
+  g.fillStyle = '#04050a'; g.fillRect(0, 0, 512, 256);
+  var grd = g.createRadialGradient(256, 128, 20, 256, 128, 320);
+  grd.addColorStop(0, ac); grd.addColorStop(1, '#04050a');
+  g.globalAlpha = 0.4; g.fillStyle = grd; g.fillRect(0, 0, 512, 256); g.globalAlpha = 1;
+  g.strokeStyle = ac; g.lineWidth = 6; g.globalAlpha = 0.8; g.strokeRect(6, 6, 500, 244); g.globalAlpha = 1;
+  g.font = 'bold 84px Arial Black, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = ac; g.shadowColor = ac; g.shadowBlur = 30;
+  g.fillText('BANNON', 256, 118); g.shadowBlur = 0;
+  g.font = 'bold 26px Arial, sans-serif'; g.fillStyle = '#e8e8ee'; g.globalAlpha = 0.85;
+  g.fillText('2K ARENA', 256, 186); g.globalAlpha = 1;
+  var t = new THREE.CanvasTexture(c);
+  if (THREE.sRGBEncoding !== undefined) t.encoding = THREE.sRGBEncoding;
+  t.anisotropy = 4;
+  screenTexCache[key] = t;
+  return t;
+}
+/* PBR fallback for unmapped meshes (5.6% of tris: speakers, roof, sky, monitor frames).
+   Nothing renders flat gray: dark bowl metal/fabric + lit screens. */
+function fallbackMaterial(meshName, shader, accent){
+  var n = (meshName || '').toLowerCase();
+  var m = new THREE.MeshStandardMaterial({ side:THREE.DoubleSide, roughness:0.85, metalness:0.1 });
+  if (/screen|monita|movie|led|tron|score|display/.test(n)){
+    var st = screenTexture(accent);
+    m.map = st; m.emissive = new THREE.Color(0xffffff); m.emissiveMap = st; m.emissiveIntensity = 0.9;
+    m.roughness = 0.6; m.metalness = 0.0;
+  } else if (shader === 'yIllumination'){
+    m.color.setHex(0x0a0a0c); m.emissive.setHex(0xfff2cc); m.emissiveIntensity = 0.8;
+  } else if (/truss|speaker|pipe|tube|frame|rig/.test(n)){
+    m.color.setHex(0x17181c); m.metalness = 0.7; m.roughness = 0.5;
+  } else if (/seat|chair/.test(n)){
+    m.color.setHex(0x4a1218); m.roughness = 0.95;
+  } else if (/curtain/.test(n)){
+    m.color.setHex(0x141018); m.roughness = 1.0;
+  } else if (/sky/.test(n)){
+    m.color.setHex(0x05070e); m.roughness = 1.0; m.metalness = 0.0;
+  } else {
+    m.color.setHex(0x232028);
+  }
+  return m;
+}
+function applyMaterials(group, pac, accent){
+  var pm = (texmap && texmap.map && texmap.map[pac]) || {};
+  group.traverse(function(o){
+    if (!o.isMesh) return;
+    o.castShadow = false; o.receiveShadow = true;
+    var e = pm[o.name];
+    var shader = (o.name || '').split('_').pop() || '';
+    if (e && e.procedural === 'screen'){
+      var st = screenTexture(accent);
+      o.material = new THREE.MeshStandardMaterial({ map:st, emissive:0xffffff, emissiveMap:st,
+        emissiveIntensity:1.0, roughness:0.6, metalness:0.0, side:THREE.DoubleSide });
+      return;
+    }
+    if (e && (e.map || e.emissiveMap)){
+      var mat = new THREE.MeshStandardMaterial({ side:THREE.DoubleSide, roughness:0.85, metalness:0.05 });
+      if (e.map) mat.map = loadTex(e.map, true);
+      if (e.normalMap) mat.normalMap = loadTex(e.normalMap, false);
+      if (e.emissiveMap){
+        mat.emissiveMap = loadTex(e.emissiveMap, true);
+        mat.emissive = new THREE.Color(0xffffff); mat.emissiveIntensity = 1.1;
+      }
+      o.material = mat;
+      return;
+    }
+    o.material = fallbackMaterial(o.name, shader, accent);
+  });
+}
+
+/* ---------- GLB loading (cached per stem; the dressed scene is re-parented on rebuild) ---------- */
+function failGLB(stem){
+  var rec = glbCache[stem] || { cbs:[] };
+  glbCache[stem] = { state:'error' };
+  (rec.cbs || []).forEach(function(f){ try{ f(null); }catch(e){} });
+}
+function loadGLB(stem, cb){
+  var c = glbCache[stem];
+  if (c){
+    if (c.state === 'ready'){ cb(c.scene); return; }
+    if (c.state === 'error'){ cb(null); return; }
+    c.cbs.push(cb); return;
+  }
+  glbCache[stem] = { state:'loading', cbs:[cb] };
+  var loader;
+  try{ loader = new THREE.GLTFLoader(); }catch(e){ failGLB(stem); return; }
+  loader.load(GLB_DIR + stem + '.glb', function(gltf){
+    var rec = glbCache[stem];
+    glbCache[stem] = { state:'ready', scene:gltf.scene };
+    (rec.cbs || []).forEach(function(f){ try{ f(gltf.scene); }catch(e){} });
+  }, undefined, function(){
+    try{ console.warn('[BANNON_ARENA_2K] GLB failed to load: ' + stem); }catch(_){}
+    failGLB(stem);
+  });
+}
+
+/* ---------- fog + far plane (the bowl is 100m+ across; engine defaults hide it) ---------- */
+function setFogFar(on){
+  try{
+    if (typeof scene !== 'undefined' && scene && scene.fog && scene.fog.isFogExp2){
+      var P = PRESETS[window.ARENA_PRESET];
+      scene.fog.density = on ? ((P && P.fog) || 0.008) : FOG_PROC;
+    }
+  }catch(e){}
+  try{
+    if (typeof camera !== 'undefined' && camera){
+      camera.far = on ? FAR_2K : FAR_PROC;
+      camera.updateProjectionMatrix();
+    }
+  }catch(e){}
+}
+
+/* ---------- procedural-stage hiding (runs only once the 2K set is attached — no black gap) ---------- */
+function isStageVisual(o){
+  if (!o || o.isLight) return false;
+  if (o.isGroup){
+    // the stage Group is the only group holding the 11 x 1.1 x 4.2 stage deck
+    var found = false;
+    try{ o.traverse(function(c){
+      if (c.isMesh && c.geometry && c.geometry.parameters &&
+          c.geometry.parameters.width === 11 && c.geometry.parameters.height === 1.1 &&
+          c.geometry.parameters.depth === 4.2) found = true;
+    }); }catch(e){}
+    return found;
+  }
+  if (!o.isMesh || !o.geometry || !o.geometry.parameters) return false;
+  var p = o.geometry.parameters, t = o.geometry.type;
+  if (t === 'BoxGeometry' && p.width === 15 && p.height === 0.4 && p.depth === 0.4) return true; // truss bars
+  if (t === 'CylinderGeometry' && p.radiusTop === 0.18 && p.height === 0.5) return true;          // light cans
+  if (t === 'CylinderGeometry' && p.radiusTop === 0.03 && p.height === 2.4) return true;          // hung-tron cables
+  if (t === 'CylinderGeometry' && p.radiusTop === 0.16 && p.height === 0.55) return true;         // moving-light housings
+  return false;
+}
+function hideProcedural(){
+  pendingStageChildren.forEach(function(o){ try{ o.visible = false; }catch(e){} });
+  if (pendingFloor){ try{ pendingFloor.visible = false; }catch(e){} }
+  try{ if (window.__hungTron) window.__hungTron.visible = false; }catch(e){}
+  try{ (window.__arenaMovingLights || []).forEach(function(m){ if (m.housing) m.housing.visible = false; }); }catch(e){}
+}
+
+/* ---------- preset attach ---------- */
+function attachPreset(key){
+  var P = PRESETS[key];
+  if (!P) return;
+  var token = ++attachToken;
+  ensureTexmap(function(){
+    if (token !== attachToken || window.ARENA_PRESET !== key) return;
+    var group = new THREE.Group();
+    group.name = 'BANNON_2K_' + key;
+    group.position.y = -FLOOR_DROP;
+    var pending = P.glbs.length, failed = 0;
+    if (!pending){ finishAttach(key, group, token, 0); return; }
+    P.glbs.forEach(function(stem){
+      loadGLB(stem, function(scn){
+        if (token !== attachToken) return;
+        if (!scn){ failed++; }
+        else{
+          if (!scn.userData._bannon2kDressed){
+            applyMaterials(scn, stem, P.accent);
+            scn.userData._bannon2kDressed = true;
+          }
+          group.add(scn);
+        }
+        if (--pending === 0) finishAttach(key, group, token, failed);
+      });
+    });
+  });
+}
+function finishAttach(key, group, token, failed){
+  if (token !== attachToken || window.ARENA_PRESET !== key) return;
+  if (failed > 0){
+    try{ console.warn('[BANNON_ARENA_2K] ' + failed + ' GLB(s) failed for ' + key + ' — keeping procedural arena'); }catch(e){}
+    setFogFar(false);
+    return;
+  }
+  try{
+    if (typeof arenaGroup !== 'undefined' && arenaGroup){
+      hideProcedural();
+      arenaGroup.add(group);
+      currentKey = key; currentGroup = group;
+      // Hide collapsed light fixtures: the 2K19 converter emits the 2710/2711/
+      // 2712 fixture parts with local-space vertices and identity bone joints,
+      // so they render as a dark lump at the ring centre instead of up on the
+      // truss (18 in the WM ceiling light alone; every arena GLB carries them).
+      // Nothing legitimate in a 2K arena GLB sits at the ring centre at floor
+      // level — the ring itself is Bannon's, not part of the GLBs.
+      try{
+        group.updateMatrixWorld(true);
+        var _box = new THREE.Box3(), _c = new THREE.Vector3(), _s = new THREE.Vector3();
+        group.traverse(function(o){
+          if (!o.isSkinnedMesh) return;
+          _box.setFromObject(o);
+          if (_box.isEmpty()) return;
+          _box.getCenter(_c); _box.getSize(_s);
+          var small = Math.max(_s.x, _s.y, _s.z) < 3;
+          var atCentre = Math.abs(_c.x) < 2.5 && Math.abs(_c.z) < 2.5 && _box.min.y < 2;
+          if (small && atCentre) o.visible = false;
+        });
+      }catch(e){ try{ console.warn('[BANNON_ARENA_2K] collapsed-fixture cleanup', e); }catch(_){} }
+      setFogFar(true);
+      try{ console.log('%c[BANNON_ARENA_2K] ' + key + ' attached — ' + PRESETS[key].glbs.join(' + '), 'color:#ff7a1a'); }catch(e){}
+    }
+  }catch(e){ try{ console.warn('[BANNON_ARENA_2K] attach failed', e); }catch(_){} }
+}
+
+/* ---------- engine wraps (append-only: no engine code is edited) ---------- */
+if (typeof window.buildArenaStage === 'function'){
+  var _origStage = window.buildArenaStage;
+  window.buildArenaStage = function(group, accentCol, cold){
+    var before = 0;
+    try{ before = group.children.length; }catch(e){}
+    var r = _origStage.call(this, group, accentCol, cold);
+    try{
+      pendingStageChildren = [];
+      for (var i = before; i < group.children.length; i++){
+        if (isStageVisual(group.children[i])) pendingStageChildren.push(group.children[i]);
+      }
+    }catch(e){}
+    return r;
+  };
+}
+if (typeof window.buildArena === 'function'){
+  var _origBuildArena = window.buildArena;
+  window.buildArena = function(){
+    var r = _origBuildArena.apply(this, arguments);
+    try{
+      pendingFloor = null;
+      if (typeof arenaGroup !== 'undefined' && arenaGroup){
+        arenaGroup.children.forEach(function(o){
+          if (o.isMesh && o.geometry && o.geometry.type === 'PlaneGeometry' &&
+              o.geometry.parameters && o.geometry.parameters.width === 26 &&
+              o.geometry.parameters.height === 20){ pendingFloor = o; }
+        });
+      }
+      var key = window.ARENA_PRESET;
+      if (enabled && PRESETS[key]){ setFogFar(true); attachPreset(key); }
+      else { setFogFar(false); currentKey = null; currentGroup = null; }
+    }catch(e){ try{ console.warn('[BANNON_ARENA_2K] buildArena wrap', e); }catch(_){} }
+    return r;
+  };
+}
+if (typeof window.setArenaPreset === 'function'){
+  var _origSetPreset = window.setArenaPreset;
+  window.setArenaPreset = function(name){
+    if (!enabled && PRESETS[name]) name = 'BUC';   // kill switch: 2K presets fall back to BUC
+    var r = _origSetPreset.call(this, name);
+    // keep the menu's ARENA label in sync — the engine only updates it on the
+    // hub cycle button, so programmatic switches (default, editor, show) left
+    // it stale (it still said FIRE PIT after booting into RAW_2K).
+    try{ var an=document.getElementById('arenaName'); if(an) an.textContent='ARENA: '+window.ARENA_PRESET; }catch(e){}
+    return r;
+  };
+}
+
+/* ---------- public API ---------- */
+window.BANNON_ARENA_2K = {
+  PRESETS: PRESETS,
+  is2K: function(k){ return !!PRESETS[k || window.ARENA_PRESET]; },
+  isEnabled: function(){ return enabled; },
+  setEnabled: function(v){
+    enabled = !!v;
+    try{ window.localStorage.setItem('bannon_2k_arena', enabled ? '1' : '0'); }catch(e){}
+    if (!enabled && PRESETS[window.ARENA_PRESET]){ try{ window.setArenaPreset('BUC'); }catch(e){} }
+    else if (enabled && PRESETS[window.ARENA_PRESET]){ try{ window.setArenaPreset(window.ARENA_PRESET); }catch(e){} }
+  },
+  status: function(){
+    var key = window.ARENA_PRESET, P = PRESETS[key];
+    if (!P) return { preset:key, is2K:false, ready:false, enabled:enabled };
+    var states = {};
+    P.glbs.forEach(function(s){ states[s] = glbCache[s] ? glbCache[s].state : 'pending'; });
+    var ready = P.glbs.every(function(s){ return glbCache[s] && glbCache[s].state === 'ready'; }) &&
+      !!(currentGroup && currentKey === key);
+    return { preset:key, is2K:true, ready:ready, enabled:enabled,
+      attached:!!(currentGroup && currentKey === key), states:states, texmap:!!texmap };
+  }
+};
+try{ console.log('%c[BANNON_ARENA_2K] live — RAW_2K / SMACKDOWN_2K / WRESTLEMANIA_2K / NXT_2K (WWE 2K19 geometry + textures)', 'color:#ff7a1a'); }catch(e){}
+
+/* ---------- procedural-last default (Mars, 2026-11-20, standing rule) ----------
+   The engine boots on BUC (procedural). If 2K arenas are enabled and the current
+   preset is not a 2K preset, switch to RAW_2K — real 2K19 MSG geometry — so the
+   player never sees a procedural arena first. Procedural stays as a legacy
+   opt-in: pick any non-2K preset, or turn 2K arenas off (kill switch). */
+if (enabled && !PRESETS[window.ARENA_PRESET]){
+  try{ window.setArenaPreset('RAW_2K'); }catch(e){}
+}
+})();
+</script>
+
+<!-- BANNON · CREATE-A-ARENA 2K26 — WWE 2K26 arena profiles + Create-A-Arena system + six-sided ring (2026-11-20, 2K26 arenas lane; K2 reskin 2026-11-20, arena-show lane: 2K26 look, right-sheet editor so the arena previews live on the left — logic untouched) -->
+<!-- APPEND-ONLY brick: registers 2K26 arena presets from real .arenaprofile files, adds an in-engine
+     Create-A-Arena editor (2K's own fields: template / venue / show / announcer / logo / ring shape,
+     with .arenaprofile import + export), and wires in the six-sided ring from the Def Jam Vendetta
+     recomp (jcsix694/def-jam-vendetta-recomp, GPL-3.0 — arena.json parameters + vendetta_ring.cpp
+     geometry, fetched via raw.githubusercontent; model.arena + textures ship as reference under
+     assets/reference/defjam-vendetta-recomp/six-sided-ring/). Bannon's own TNA-dimension six-sided
+     ring (PR #146, mod-content-hunt lane) stays as the fallback/custom variant (SIXSIDED_BANNON);
+     the recomp's ring is the base because its 7.0 m across-flats already matches Bannon's deck
+     width, while the TNA ring needs heavier scaling to contain the 7x5 gameplay rect.
+     Wraps buildArena / setArenaPreset / coupleRopes / Fighter._ropeEdge / ropeHit / updateRopes;
+     touches NO engine code. Kill switch: BANNON_CREATE_ARENA_2K26.setEnabled(false) (persisted
+     localStorage 'bannon_2k26_arenas') — 2K26 presets fall back to BUC. Status for the harness:
+     BANNON_CREATE_ARENA_2K26.status(). Full profile catalog (37 arenas, decoded fields + raw):
+     assets/reference/wwe2k26/arenas/arenaprofiles-2k26.json. Parser: tools/wwe2k26/arenaprofile_parser.py. -->
+<script>
+(function(){
+'use strict';
+if (typeof THREE === 'undefined'){ try{ console.warn('[BANNON_CREATE_ARENA_2K26] THREE missing — brick inert'); }catch(e){} return; }
+
+/* ---------- 2K26 profiles: decoded from 37 real .arenaprofile files (5 mod packs) ---------- */
+var PROFILES_2K26 = [
+  [183,"ELIMINATION CHAMBER 2026","2K26 FREE PACK byRev","DEFAULT","PPV","NORMAL","ALICIA TAYLOR","NONE","NONE",12,0],
+  [188,"RAW 2026 MSG","2K26 FREE PACK byRev","DEFAULT","RAW","LARGE VENUE","ALICIA TAYLOR","NONE","NONE",12,0],
+  [186,"RAW 2026 NG","2K26 FREE PACK byRev","SMALL VENUE","RAW","NORMAL","ALICIA TAYLOR","NONE","NONE",12,0],
+  [181,"RAW 2026 RTW","2K26 FREE PACK byRev","SMALL VENUE","RAW","NORMAL","ALICIA TAYLOR","NONE","NONE",12,0],
+  [189,"SMACKDOWN 2026 MSG","2K26 FREE PACK byRev","DEFAULT","SMACKDOWN","LARGE VENUE","ALICIA TAYLOR","NONE","NONE",12,0],
+  [187,"SMACKDOWN 2026 NG","2K26 FREE PACK byRev","DEFAULT","SMACKDOWN","NORMAL","ALICIA TAYLOR","NONE","NONE",6,0],
+  [182,"SMACKDOWN 2026 RTW","2K26 FREE PACK byRev","NXT","SMACKDOWN","NORMAL","ALICIA TAYLOR","NONE","NONE",6,0],
+  [823,"BOSTON GARDEN 88","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [824,"COLLISION IN KOREA 95","ERAS 26 V4","GM METLIFE","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [813,"NWA ON TBS","ERAS 26 V4","NXT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [822,"RAW 93","ERAS 26 V4","NXT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [817,"WCW BASH AT THE BEACH 95","ERAS 26 V4","NXT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [819,"WCW HALLOWEEN HAVOC 98","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [820,"WCW HALLOWEEN HAVOC 99","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [816,"WCW MGM","ERAS 26 V4","NXT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [814,"WCW SATURDAY NIGHT 94","ERAS 26 V4","NXT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [815,"WCW SATURDAY NIGHT 95","ERAS 26 V4","NXT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [821,"WCW STARRCADE 93","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",1,0],
+  [818,"WCW WORLD WAR 3","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [810,"WRESTLEMANIA 10","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [811,"WRESTLEMANIA 11","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [812,"WRESTLEMANIA 12","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [801,"WRESTLEMANIA 1","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [802,"WRESTLEMANIA 2","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [803,"WRESTLEMANIA 3","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [804,"WRESTLEMANIA 4","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [805,"WRESTLEMANIA 5","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [806,"WRESTLEMANIA 6","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [807,"WRESTLEMANIA 7","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [808,"WRESTLEMANIA 8","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [809,"WRESTLEMANIA 9","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [null,"JCW LUNACY","T-MAX_X-H - JCW_Lunacy_2K26_arena_ShowAssets_and_weapons","SMALL VENUE","MAIN EVENT","NORMAL","DISABLED","NONE","NONE",12,0],
+  [990,"WRESTLEMANIA 42 SATURDAY AFTERNOON","WRESTLEMANIA_42_MF","GM METLIFE","WRESTLEMANIA","LARGE VENUE","ALICIA TAYLOR","CURRENT WWE LOGO","NONE",1,0],
+  [991,"WRESTLEMANIA 42 SATURDAY NIGHT","WRESTLEMANIA_42_MF","GM METLIFE","WRESTLEMANIA","LARGE VENUE","ALICIA TAYLOR","CURRENT WWE LOGO","NONE",1,990],
+  [993,"WRESTLEMANIA 42 SUNDAY AFTERNOON","WRESTLEMANIA_42_MF","GM METLIFE","WRESTLEMANIA","LARGE VENUE","ALICIA TAYLOR","CURRENT WWE LOGO","NONE",1,0],
+  [992,"WRESTLEMANIA 42 SUNDAY NIGHT","WRESTLEMANIA_42_MF","GM METLIFE","WRESTLEMANIA","LARGE VENUE","ALICIA TAYLOR","CURRENT WWE LOGO","NONE",1,993],
+  [null,"GM CONSTRUCT","gm_construct_2k26","SMALL VENUE",null,"NORMAL","MIKE ROME","CURRENT WWE LOGO",null,12,670]
+];
+// row: [slotId, displayName, pack, template, show, venueSize, announcer, logo, era, menuImage, variantOfSlot]
+
+/* ---------- preset derivation (2K profile fields -> Bannon preset + vibe) ---------- */
+var SHOW_ACCENT = { RAW:0xd21f2c, SMACKDOWN:0x2b6cff, WRESTLEMANIA:0xffd24a, PPV:0x9966ff, 'MAIN EVENT':0x22aa66 };
+var SHOW_TAGLINE = { RAW:'RED BRAND', SMACKDOWN:'BLUE BRAND', WRESTLEMANIA:'THE SHOWCASE', PPV:'PREMIUM LIVE EVENT', 'MAIN EVENT':'MAIN EVENT' };
+function rowObj(r){ return { slot:r[0], name:r[1], pack:r[2], template:r[3], show:r[4], venue:r[5],
+  announcer:r[6], logo:r[7], era:r[8], menuImage:r[9], variantOf:r[10] }; }
+function slugOf(name){ return String(name||'ARENA').toUpperCase().replace(/[^A-Z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,28); }
+function accentFor(p){
+  if (p.era === 'GOLDEN ERA') return 0xd9b84a;                       // ERAS classics: warm territory gold
+  if (/JCW/.test(p.name)) return 0xaa1111;                           // JCW Lunacy: juggalo red
+  if (/GM CONSTRUCT|CONSTRUCT/.test(p.name)) return 0x88aa88;        // gm_construct: flat gray-green
+  return SHOW_ACCENT[p.show] || 0xff7a1a;
+}
+function presetFor(p){
+  var acc = accentFor(p);
+  return { name: p.name + ' (WWE 2K26)', accent:acc, tron:acc, barricade:0x1a1a22, ramp:0x14100c,
+    screen:null, label: p.name.slice(0,18), barricadeStyle:'broadcast',
+    venue: (p.venue === 'LARGE VENUE') ? 'stadium' : 'arena',
+    _k26: { slot:p.slot, template:p.template, show:p.show, venueSize:p.venue,
+      announcer:p.announcer, logo:p.logo, era:p.era, menuImage:p.menuImage, variantOf:p.variantOf } };
+}
+function vibeFor(p){
+  return { tagline: SHOW_TAGLINE[p.show] || (p.era === 'GOLDEN ERA' ? 'GOLDEN ERA' : '2K26'),
+    mood: (p.era === 'GOLDEN ERA') ? 'smoky' : (p.venue === 'LARGE VENUE' ? 'festival' : 'arena'),
+    bg: (p.venue === 'LARGE VENUE') ? 0x0a0810 : 0x0c0a10 };
+}
+/* Featured set: the hub button cycles ARENA_PRESETS, so only 19 keys are pre-registered — the
+   full 37 are one tap away in the editor picker, which registers any profile on demand. */
+var FEATURED = ['ELIMINATION CHAMBER 2026','RAW 2026 MSG','RAW 2026 NG','RAW 2026 RTW',
+  'SMACKDOWN 2026 MSG','SMACKDOWN 2026 NG','SMACKDOWN 2026 RTW',
+  'WRESTLEMANIA 42 SATURDAY AFTERNOON','WRESTLEMANIA 42 SATURDAY NIGHT',
+  'WRESTLEMANIA 42 SUNDAY AFTERNOON','WRESTLEMANIA 42 SUNDAY NIGHT',
+  'WRESTLEMANIA 1','WRESTLEMANIA 3','WRESTLEMANIA 10','WCW HALLOWEEN HAVOC 98',
+  'WCW BASH AT THE BEACH 95','RAW 93','JCW LUNACY','GM CONSTRUCT'];
+var K26_KEYS = {};   // display name -> preset key
+try{
+  window.ARENA_PRESETS = window.ARENA_PRESETS || {};
+  window.PROMO_VIBES = window.PROMO_VIBES || {};
+  PROFILES_2K26.forEach(function(r){
+    var p = rowObj(r);
+    var key = 'K26_' + slugOf(p.name);
+    K26_KEYS[p.name] = key;
+    if (FEATURED.indexOf(p.name) >= 0){
+      if (!window.ARENA_PRESETS[key]) window.ARENA_PRESETS[key] = presetFor(p);
+      if (!window.PROMO_VIBES[key]) window.PROMO_VIBES[key] = vibeFor(p);
+    }
+  });
+  /* Six-sided ring presets. FACE_CLUB_6 is the Def Jam Vendetta recomp's ring (the pre-made
+     part — real arena.json parameters, see RING_SPECS). SIXSIDED_BANNON is Bannon's own
+     TNA-dimension ring (PR #146) as the fallback/custom variant. */
+  if (!window.ARENA_PRESETS.FACE_CLUB_6)
+    window.ARENA_PRESETS.FACE_CLUB_6 = { name:'The Face Club — Six Sides (Def Jam Vendetta)', accent:0xaa44ff,
+      tron:0xaa44ff, barricade:0x140a1e, ramp:0x100818, screen:null, label:'FACE CLUB 6',
+      barricadeStyle:'broadcast', venue:'arena', ringSides:6, ringSpec:'djv', matLight:true };
+  if (!window.PROMO_VIBES.FACE_CLUB_6)
+    window.PROMO_VIBES.FACE_CLUB_6 = { tagline:'SIX SIDES', mood:'club', bg:0x0a0612 };
+  if (!window.ARENA_PRESETS.SIXSIDED_BANNON)
+    window.ARENA_PRESETS.SIXSIDED_BANNON = { name:'Six-Sided Ring (Bannon Original — TNA dims)', accent:0xff7a1a,
+      tron:0xff7a1a, barricade:0x141210, ramp:0x0e0c08, screen:null, label:'SIX-SIDED',
+      barricadeStyle:'broadcast', venue:'arena', ringSides:6, ringSpec:'tna' };
+  if (!window.PROMO_VIBES.SIXSIDED_BANNON)
+    window.PROMO_VIBES.SIXSIDED_BANNON = { tagline:'SIX-SIDED RING — TNA-STYLE HEXAGON', mood:'arena', bg:0x0b0a06 };
+}catch(e){}
+
+/* ---------- six-sided ring geometry — ported from vendetta_ring.cpp (jcsix694, GPL-3.0) ----------
+   DJV convention: corner k sits at angle (90 - 60k) degrees, position (sin, cos) * toCorner;
+   toCorner = apothem / cos(PI/sides); side k runs corner k -> k+1 with outward normal at
+   angle (90 - 60*(k+0.5)). Units in arena.json are decimetres (verified: mat 10.5 -> 1.05 m,
+   top rope 24.1 -> 2.41 m above the floor = 1.36 m above the mat — real ring dimensions). */
+var DJV_SCALE = 1.20;   // hexagon must CONTAIN Bannon's 7x5 gameplay rect: rect corner (3.35, 2.35)
+var TNA_SCALE = 1.75;   // sits 4.076 m out on the nearest hex edge; DJV apothem 3.5 -> x1.20 (0.12 m clear),
+                        // TNA apothem 2.376 -> x1.75 (0.08 m clear) — margin so rect corners never touch the ropes
+var RING_SPECS = {
+  djv: { source:'Def Jam Vendetta recomp arena.json (THE FACE CLUB SIX SIDES)',
+    apothem:3.5*DJV_SCALE, matH:1.05, ropeH:[0.40,0.88,1.36],   // rope heights above the mat, bottom->top
+    apronOuter:4.3*DJV_SCALE, slump:3.1*DJV_SCALE, outsideWall:7.7*DJV_SCALE },
+  tna: { source:"Bannon-original TNA dims (PR #146, mod-content-hunt lane)",
+    apothem:2.376*TNA_SCALE, matH:1.016, ropeH:[0.508,0.965,1.422],
+    apronOuter:3.095*TNA_SCALE, slump:3.1*TNA_SCALE, outsideWall:7.7*TNA_SCALE }
+};
+function hexGeometry(spec){
+  var ap = spec.apothem, toCorner = ap / Math.cos(Math.PI/6);
+  var corners = [], normals = [];
+  for (var k = 0; k < 6; k++){
+    var a = (90 - 60*k) * Math.PI/180;
+    corners.push({ x: Math.sin(a)*toCorner, z: Math.cos(a)*toCorner });
+    var na = (90 - 60*(k+0.5)) * Math.PI/180;
+    normals.push({ x: Math.sin(na), z: Math.cos(na) });
+  }
+  return { spec:spec, apothem:ap, toCorner:toCorner, corners:corners, normals:normals,
+    deckR: spec.apronOuter / Math.cos(Math.PI/6),   // apron outer is apothem-style, like DJV's
+    bboxX: toCorner, bboxZ: ap };
+}
+/* Signed distance to the nearest hex edge (vendetta_ring.cpp sideOf/ropeHit, JS port):
+   d_k = dot(p, n_k) - apothem; nearest = max d_k (0 = on the ropes, negative = inside). */
+function hexNearest(hex, x, z){
+  var best = -1e30, bi = 0;
+  for (var k = 0; k < 6; k++){
+    var d = hex.normals[k].x*x + hex.normals[k].z*z - hex.apothem;
+    if (d > best){ best = d; bi = k; }
+  }
+  return { dist:best, side:bi, nx:hex.normals[bi].x, nz:hex.normals[bi].z };
+}
+function hexSideOf(hex, x, z){ return hexNearest(hex, x, z).side; }
+function hexRopeHit(hex, px, pz, wx, wz){   // how far a ray runs before it meets the ropes (0 = never)
+  var nearest = 0, hit = false;
+  for (var k = 0; k < 6; k++){
+    var nx = hex.normals[k].x, nz = hex.normals[k].z, toward = nx*wx + nz*wz;
+    if (toward <= 1e-4) continue;
+    var t = (hex.apothem - (nx*px + nz*pz)) / toward;
+    if (t >= 0 && (!hit || t < nearest)){ nearest = t; hit = true; }
+  }
+  return nearest;
+}
+
+/* ---------- state ---------- */
+var enabled = true;
+try{ enabled = (window.localStorage.getItem('bannon_2k26_arenas') !== '0'); }catch(e){}
+var hexActive = null;   // { key, spec, hex } while a six-sided preset is up, else null
+var customKey = 'K26_CUSTOM';
+var LS_CUSTOM = 'bannon_create_arena_2k26_custom';
+var LS_SAVED = 'bannon_create_arena_2k26_saved';
+function activePreset(){ try{ return window.ARENA_PRESETS[window.ARENA_PRESET] || null; }catch(e){ return null; } }
+function isK26Key(k){ return !!k && (k.indexOf('K26_') === 0 || k === 'FACE_CLUB_6' || k === 'SIXSIDED_BANNON'); }
+function isHexPreset(P){ return !!(P && P.ringSides === 6 && RING_SPECS[P.ringSpec || 'djv']); }
+
+/* ---------- hexagonal ring construction (runs after buildArena, only for six-sided presets) ---------- */
+function hexCanvasTexture(label, accentHex, kind, light){
+  var c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
+  var g = c.getContext('2d');
+  var ac = '#' + ('000000' + (accentHex>>>0).toString(16)).slice(-6);
+  var acR = (accentHex>>16)&0xff, acG = (accentHex>>8)&0xff, acB = accentHex&0xff;
+  if (kind === 'apron'){
+    g.fillStyle = '#0a0a0e'; g.fillRect(0,0,1024,1024);
+    for (var i = 0; i < 16; i++){   // vertical pleats like a real skirted apron
+      var x = i*64, grd = g.createLinearGradient(x,0,x+64,0);
+      grd.addColorStop(0,'rgba(0,0,0,0.35)'); grd.addColorStop(0.5,'rgba(255,255,255,0.04)'); grd.addColorStop(1,'rgba(0,0,0,0.35)');
+      g.fillStyle = grd; g.fillRect(x,0,64,1024);
+    }
+    g.strokeStyle = ac; g.lineWidth = 6; g.globalAlpha = 0.7; g.strokeRect(10,10,1004,1004); g.globalAlpha = 1;
+  } else {
+    /* light canvas for the Face Club (matches the DJV reference mat — light beige with the
+       club logo), dark muted canvas otherwise, like the rect mat */
+    g.fillStyle = light ? '#d8cfc0' : '#2c2420'; g.fillRect(0,0,1024,1024);
+    g.globalAlpha = 0.055;
+    for (var y2 = 0; y2 < 1024; y2 += 3){ g.fillStyle = 'rgba(0,0,0,0.05)'; g.fillRect(0,y2,1024,1.5); }
+    for (var x2 = 0; x2 < 1024; x2 += 3){ g.fillStyle = 'rgba(0,0,0,0.04)'; g.fillRect(x2,0,1.5,1024); }
+    g.globalAlpha = 1;
+    for (var n = 0; n < 3200; n++){   // coarse grain
+      g.fillStyle = Math.random() > 0.5 ? 'rgba(0,0,0,0.04)' : (light ? 'rgba(0,0,0,0.02)' : 'rgba(255,255,255,0.02)');
+      g.fillRect(Math.random()*1024, Math.random()*1024, 1.8, 1.8);
+    }
+    var hexPath = function(r){ g.beginPath();
+      for (var k = 0; k < 6; k++){ var a = (90 - 60*k) * Math.PI/180;
+        var px = 512 + Math.sin(a)*r, py = 512 - Math.cos(a)*r;   // canvas y is flipped vs world z
+        if (k === 0) g.moveTo(px,py); else g.lineTo(px,py); }
+      g.closePath(); };
+    g.strokeStyle = ac; g.lineWidth = 22; g.globalAlpha = 0.95; hexPath(470); g.stroke();   // heavy accent border
+    g.lineWidth = 5; g.globalAlpha = 0.7; hexPath(440); g.stroke(); g.globalAlpha = 1;
+    for (var k2 = 0; k2 < 6; k2++){   // corner pads at all 6 corners
+      var a2 = (90 - 60*k2) * Math.PI/180;
+      g.fillStyle = ac; g.globalAlpha = 0.5;
+      g.fillRect(512 + Math.sin(a2)*452 - 29, 512 - Math.cos(a2)*452 - 29, 58, 58); g.globalAlpha = 1;
+    }
+    g.save(); g.translate(512,512);   // center logo
+    g.beginPath(); g.arc(0,0,160,0,Math.PI*2);
+    g.fillStyle = 'rgba(' + acR + ',' + acG + ',' + acB + ',0.12)'; g.fill();
+    g.strokeStyle = ac; g.lineWidth = 8; g.beginPath(); g.arc(0,0,158,0,Math.PI*2); g.stroke();
+    g.lineWidth = 3; g.beginPath(); g.arc(0,0,130,0,Math.PI*2); g.stroke();
+    g.fillStyle = ac; g.font = 'bold 64px Arial Black, Arial, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.globalAlpha = 0.95;
+    g.fillText(label || 'BANNON', 0, 0); g.globalAlpha = 1; g.restore();
+    var rg = g.createRadialGradient(512,400,30,512,400,720);   // overhead spotlight falloff
+    rg.addColorStop(0,'rgba(255,255,255,0.14)'); rg.addColorStop(0.6,'rgba(255,255,255,0.02)'); rg.addColorStop(1,'rgba(0,0,0,0.22)');
+    g.fillStyle = rg; g.fillRect(0,0,1024,1024);
+  }
+  var t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t;
+}
+function hexPrism(radius, y0, y1, material){   // 6-sided prism, corners on +-X (DJV orientation)
+  var h = y1 - y0;
+  var m = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, h, 6, 1, false, Math.PI/6), material);
+  m.position.y = (y0 + y1)/2; m.receiveShadow = true; m.castShadow = true;
+  return m;
+}
+function hexMatMesh(hex, label, accentHex, light){
+  var shape = new THREE.Shape();
+  hex.corners.forEach(function(c, i){
+    if (i === 0) shape.moveTo(c.x, -c.z); else shape.lineTo(c.x, -c.z);   // shape y -> world -z after rotateX
+  });
+  shape.closePath();
+  var geo = new THREE.ShapeGeometry(shape);
+  var pos = geo.attributes.position, uv = geo.attributes.uv;   // planar UVs across the hexagon bbox
+  var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+  for (var i = 0; i < pos.count; i++){ minX = Math.min(minX, pos.getX(i)); maxX = Math.max(maxX, pos.getX(i));
+    minY = Math.min(minY, pos.getY(i)); maxY = Math.max(maxY, pos.getY(i)); }
+  for (var j = 0; j < pos.count; j++){ uv.setXY(j, (pos.getX(j)-minX)/(maxX-minX), (pos.getY(j)-minY)/(maxY-minY)); }
+  var mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: hexCanvasTexture(label, accentHex, 'mat', light),
+    roughness:0.88, metalness:0.0, envMapIntensity:0.25 }));
+  mesh.rotation.x = -Math.PI/2; mesh.position.y = 0.01; mesh.receiveShadow = true;
+  return mesh;
+}
+function cylinderBetween(a, b, r, mat){   // static cylinder from point a to point b (Y-up world)
+  var dir = new THREE.Vector3(b.x-a.x, b.y-a.y, b.z-a.z);
+  var len = dir.length() || 1e-6;
+  var mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8), mat);
+  mesh.position.set((a.x+b.x)/2, (a.y+b.y)/2, (a.z+b.z)/2);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), dir.normalize());
+  mesh.castShadow = true;
+  return mesh;
+}
+function buildHexRing(P){
+  var spec = RING_SPECS[P.ringSpec || 'djv'];
+  var hex = hexGeometry(spec);
+  var acc = (P.accent != null) ? P.accent : 0xff7a1a;
+  var group = new THREE.Group(); group.name = 'BANNON_HEXRING_' + (P.ringSpec || 'djv');
+  /* deck + apron skirt (top of the deck is y=0, like the rect ring; floor is y=-0.85) */
+  group.add(hexPrism(hex.deckR, -0.24, 0, new THREE.MeshStandardMaterial({ color:0x26262e, roughness:0.82, metalness:0.08, envMapIntensity:0.6 })));
+  group.add(hexPrism(hex.deckR, -0.85, -0.24, new THREE.MeshStandardMaterial({ map: hexCanvasTexture(P.label, acc, 'apron'),
+    emissive:acc, emissiveIntensity:0.05, roughness:0.85, metalness:0.05 })));
+  group.add(hexMatMesh(hex, P.label, acc, !!P.matLight));
+  /* hex outline on the mat */
+  var outlinePts = hex.corners.map(function(c){ return new THREE.Vector3(c.x, 0.03, c.z); });
+  outlinePts.push(outlinePts[0].clone());
+  group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(outlinePts),
+    new THREE.LineBasicMaterial({ color:acc })));
+  /* posts + bases + caps at the 6 corners, pads + connector rings at the 3 rope heights */
+  var postMat = new THREE.MeshStandardMaterial({ color:0x888894, roughness:0.12, metalness:0.95, envMapIntensity:1.8 });
+  var padMat = new THREE.MeshStandardMaterial({ color:acc, emissive:acc, emissiveIntensity:0.55, roughness:0.78, metalness:0.0 });
+  var padIM = new THREE.InstancedMesh(new THREE.BoxGeometry(0.30,0.36,0.30), padMat, 18);
+  var ringIM = new THREE.InstancedMesh(new THREE.TorusGeometry(0.04,0.015,8,12), postMat, 18);
+  padIM.castShadow = true; padIM.frustumCulled = false; ringIM.frustumCulled = false;
+  group.add(padIM); group.add(ringIM);
+  var M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(),
+      V = new THREE.Vector3(), S = new THREE.Vector3(1,1,1);
+  var pi = 0;
+  hex.corners.forEach(function(c){
+    var post = new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.090,2.20,14), postMat);
+    post.position.set(c.x, 1.10, c.z); post.castShadow = true; group.add(post);
+    var base = new THREE.Mesh(new THREE.CylinderGeometry(0.20,0.22,0.08,14), postMat);
+    base.position.set(c.x, -0.01, c.z); group.add(base);
+    var cap = new THREE.Mesh(new THREE.SphereGeometry(0.10,12,10), postMat);
+    cap.position.set(c.x, 2.21, c.z); group.add(cap);
+    var il = Math.hypot(c.x, c.z) || 1, ix = -c.x/il*0.10, iz = -c.z/il*0.10;   // pads hug toward center
+    spec.ropeH.forEach(function(ry){
+      E.set(0,0,0); Q.setFromEuler(E); V.set(c.x+ix, ry, c.z+iz); M.compose(V,Q,S); padIM.setMatrixAt(pi,M);
+      E.set(0, Math.atan2(iz,ix)+Math.PI/2, 0); Q.setFromEuler(E); V.set(c.x+ix*2.2, ry, c.z+iz*2.2); M.compose(V,Q,S); ringIM.setMatrixAt(pi,M);
+      pi++;
+    });
+  });
+  padIM.instanceMatrix.needsUpdate = true; ringIM.instanceMatrix.needsUpdate = true;
+  /* ropes: 18 Verlet chains (3 tiers x 6 sides) + a 144-instance rope mesh.
+     The engine's Verlet solver + Rapier builder read window.__ringRopes generically, so
+     hexagonal chains just work — same nodes, same rest positions, new endpoints. */
+  var ropeMat = new THREE.MeshStandardMaterial({ color:acc, emissive:acc, emissiveIntensity:1.4, roughness:0.38, metalness:0.15, envMapIntensity:0.9 });
+  var ropeIM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.055,0.055,1,8), ropeMat, 18*8);
+  ropeIM.castShadow = true; ropeIM.frustumCulled = false;
+  group.add(ropeIM);
+  var ROPE_N = 9, chains = [], segNext = 0;
+  spec.ropeH.forEach(function(ry){
+    for (var k = 0; k < 6; k++){
+      var a = hex.corners[k], b = hex.corners[(k+1)%6];
+      var nodes = [];
+      for (var i = 0; i < ROPE_N; i++){ var t = i/(ROPE_N-1);
+        var x = a.x + (b.x-a.x)*t, z = a.z + (b.z-a.z)*t;
+        nodes.push({ x:x, y:ry, z:z, ox:x, oy:ry, oz:z, pin:(i===0||i===ROPE_N-1), bx:x, by:ry, bz:z }); }
+      var segLen = Math.hypot(b.x-a.x, b.z-a.z)/(ROPE_N-1);
+      var mid = { x:(a.x+b.x)/2, y:ry, z:(a.z+b.z)/2 };
+      var rigid = cylinderBetween({ x:a.x, y:ry, z:a.z }, { x:b.x, y:ry, z:b.z }, 0.055, ropeMat);
+      rigid.visible = (window.ROPE_PHYS === false);   // rigid fallback hidden when rope physics on
+      group.add(rigid);
+      chains.push({ m:rigid, ax:'h', run:'h', ext:Math.hypot(b.x-a.x, b.z-a.z)/2,
+        rx:mid.x, ry:ry, rz:mid.z, d:0, v:0,
+        nx:hex.normals[k].x, nz:hex.normals[k].z,
+        ax0:a.x, az0:a.z, bx0:b.x, bz0:b.z,
+        chain:{ nodes:nodes, segBase:segNext, segCount:ROPE_N-1, segRest:segLen, run:'h', ext:0, ry:ry, fixedV:0 } });
+      segNext += (ROPE_N-1);
+    }
+  });
+  window.__ringRopes = chains;
+  window.__ropeIM = ropeIM; window.__ropeIMNext = segNext;
+  /* Move the rectangle-assuming systems out of the way: POSTS() reads these globals, so the
+     virtual posts sit at the hexagon's bounding box (outside the ring — no phantom post smashes).
+     coupleRopes + _ropeEdge are wrapped below and ignore the globals in hex mode. */
+  window.__ringRX = hex.bboxX; window.__ringRZ = hex.bboxZ;
+  return { group:group, hex:hex, spec:spec };
+}
+function swapToHexRing(P){
+  try{
+    if (typeof arenaGroup === 'undefined' || !arenaGroup) return false;
+    if (typeof ringProcGroup !== 'undefined' && ringProcGroup){
+      ringProcGroup.children.forEach(function(o){ try{ o.visible = false; }catch(e){} });  // hide the rect ring wholesale
+    }
+    var built = buildHexRing(P);
+    arenaGroup.add(built.group);
+    hexActive = { key:window.ARENA_PRESET, spec:built.spec, hex:built.hex };
+    try{ if (window.BANNON_ROPES_RAPIER && window.BANNON_ROPES_RAPIER.rebuild) window.BANNON_ROPES_RAPIER.rebuild(); }catch(e){}
+    try{ console.log('%c[BANNON_CREATE_ARENA_2K26] six-sided ring up — ' + built.spec.source, 'color:#aa44ff'); }catch(e){}
+    return true;
+  }catch(e){ try{ console.warn('[BANNON_CREATE_ARENA_2K26] hex swap failed', e); }catch(_){} return false; }
+}
+
+/* ---------- engine wraps (append-only) ---------- */
+if (typeof window.buildArena === 'function'){
+  var _origBuildArena = window.buildArena;
+  window.buildArena = function(){
+    hexActive = null;
+    var r = _origBuildArena.apply(this, arguments);
+    try{
+      var P = activePreset();
+      if (enabled && P && isHexPreset(P)) swapToHexRing(P);
+    }catch(e){ try{ console.warn('[BANNON_CREATE_ARENA_2K26] buildArena wrap', e); }catch(_){} }
+    return r;
+  };
+}
+if (typeof window.setArenaPreset === 'function'){
+  var _origSetPreset = window.setArenaPreset;
+  window.setArenaPreset = function(name){
+    if (!enabled && isK26Key(name)) name = 'BUC';   // kill switch: 2K26 presets fall back to BUC
+    return _origSetPreset.call(this, name);
+  };
+}
+/* Hexagon rope catch: same graduated push + Irish-whip rebound as the rect coupler, but measured
+   against the nearest hexagon edge (DJV sideOf math) instead of the rectangle. */
+if (typeof window.coupleRopes === 'function'){
+  var _origCouple = window.coupleRopes;
+  window.coupleRopes = function(f, dt){
+    if (!hexActive){ return _origCouple(f, dt); }
+    try{
+      if (!f || f.perchCorner || (f.airT||0) > 0) return;
+      if (f.zone && f.zone !== 'RING') return;
+      var hex = hexActive.hex, inset = 0.42, k = window.ROPE_CATCH;
+      if (f.ragdoll && f.V){ var PR = 0.085;   // post smash vs the 6 hex posts
+        hex.corners.forEach(function(c){
+          for (var kk in f.V){ var v = f.V[kk].pos, dx = v.x-c.x, dz = v.z-c.z, d2 = dx*dx+dz*dz;
+            if (d2 < PR*PR && d2 > 1e-6){ var d = Math.sqrt(d2), nx = dx/d, nz = dz/d, pen = PR-d;
+              v.x += nx*pen; v.z += nz*pen;
+              var vp = f.V[kk].prev;
+              if (vp){ var vx = v.x-vp.x, vz = v.z-vp.z, vn = vx*nx+vz*nz;
+                if (vn < 0){ vp.x += nx*vn*1.5; vp.z += nz*vn*1.5;
+                  if (vn < -0.045){ if (typeof camShake !== 'undefined') camShake = Math.max(camShake, 0.25);
+                    if (kk === 'head' && f.hp != null) f.hp = Math.max(1, f.hp-2); } } } } }
+        });
+      }
+      var near = hexNearest(hex, f.x, f.z);
+      var over = near.dist + inset;   // >0 once inside the buffer zone
+      if (over <= 0){ f._ropeLean = 0; return; }
+      var hmMul = (window.HAMMER_THROW !== false) ? (1 + ((window.HAMMER_THROW_MULT||1.7)-1) * Math.max((f.runCharge||0), (f._hammerWhip?1:0))) : 1;
+      var reb = (window.ROPE_REB || 0.55) * hmMul;
+      f._ropeLean = over;
+      var depthFrac = Math.min(1, over/inset), rampedK = k * (0.25 + 0.75*depthFrac*depthFrac);
+      var push = Math.min(over, 0.5) * rampedK * dt;
+      f.x -= near.nx*push; f.z -= near.nz*push;
+      var vOut = (f.vx||0)*near.nx + (f.vz||0)*near.nz;   // launched into the ropes -> shot back out
+      if (vOut > 0.8){ f.vx -= (1+reb)*vOut*near.nx; f.vz -= (1+reb)*vOut*near.nz; f.reboundT = 0.28; }
+      if (f.ragdoll && f.V){
+        ['pelvis','chest','head'].forEach(function(j){ var n = f.V[j]; if (!n) return;
+          var nn = hexNearest(hex, n.pos.x, n.pos.z);
+          if (nn.dist > -inset){ n.pos.x -= nn.nx*(nn.dist+inset); n.pos.z -= nn.nz*(nn.dist+inset);
+            n.old.x = n.pos.x + (n.pos.x-n.old.x)*0.4; n.old.z = n.pos.z + (n.pos.z-n.old.z)*0.4; } });
+      }
+      if (window.ropeHit) window.ropeHit(f.x, f.z, Math.min(2.4, 0.5 + over*3 + Math.abs(f.vx||0)*0.4 + Math.abs(f.vz||0)*0.4));
+    }catch(e){}
+  };
+}
+if (typeof Fighter !== 'undefined' && Fighter.prototype && typeof Fighter.prototype._ropeEdge === 'function'){
+  var _origRopeEdge = Fighter.prototype._ropeEdge;
+  Fighter.prototype._ropeEdge = function(){
+    if (!hexActive) return _origRopeEdge.call(this);
+    var near = hexNearest(hexActive.hex, this.x, this.z);
+    var dist = -near.dist;   // distance to the nearest rope line
+    if (dist > 0.55) return null;
+    return { axis:'h', sign:1, nx:near.nx, nz:near.nz };
+  };
+}
+/* ropeHit / updateRopes: the engine's versions only know axis runs ('x'/'z'); hex chains run 'h'. */
+if (typeof window.ropeHit === 'function'){
+  var _origRopeHit = window.ropeHit;
+  window.ropeHit = function(x, z, power){
+    _origRopeHit(x, z, power);
+    try{
+      if (!hexActive) return;
+      var RR = window.__ringRopes; if (!RR) return; power = power || 1;
+      for (var i = 0; i < RR.length; i++){ var r = RR[i]; if (r.run !== 'h') continue;
+        var dx = r.bx0-r.ax0, dz = r.bz0-r.az0, len2 = dx*dx+dz*dz || 1e-6;
+        var t = ((x-r.ax0)*dx + (z-r.az0)*dz)/len2; t = Math.max(0, Math.min(1, t));
+        var cx = r.ax0+dx*t, cz = r.az0+dz*t, d = Math.hypot(x-cx, z-cz);
+        if (d < 0.7){ var s = Math.sign((x-cx)*r.nx + (z-cz)*r.nz) || 1; r.v += s*power*0.7; } }
+    }catch(e){}
+  };
+}
+if (typeof window.updateRopes === 'function'){
+  var _origUpdateRopes = window.updateRopes;
+  window.updateRopes = function(dt){
+    _origUpdateRopes(dt);
+    try{
+      if (!hexActive) return;
+      var RR = window.__ringRopes; if (!RR) return;
+      dt = Math.min(dt || 0.016, 0.033);
+      for (var i = 0; i < RR.length; i++){ var r = RR[i]; if (r.run !== 'h') continue;
+        r.m.position.set(r.rx + r.nx*r.d, r.ry - Math.abs(r.d)*0.22, r.rz + r.nz*r.d); }
+    }catch(e){}
+  };
+}
+
+/* ---------- .arenaprofile CSV: import (parse) + export (write) ----------
+   Same field map as tools/wwe2k26/arenaprofile_parser.py (58 fields; the WM42
+   56-field variant omits the last two). Unknown/unset fields export as the
+   observed defaults; part hashes export empty unless the custom arena was
+   started from a real profile (hashes are opaque asset ids — the game side
+   owns them, Bannon does not invent them). */
+function parseArenaProfile(text){
+  var fields = String(text || '').trim().replace(/;$/, '').split(',');
+  if (fields.length !== 58 && fields.length !== 56) throw new Error('bad field count ' + fields.length);
+  if (fields[0] !== 'ProfileStart') throw new Error('bad magic ' + fields[0]);
+  var b = function(v){ return v === 'true'; };
+  return { slot: fields[1] ? +fields[1] : null, template: fields[2] || 'DEFAULT',
+    name: fields[3] || 'CUSTOM ARENA', nameIsId: /^\d+$/.test(fields[3] || ''),
+    menuImage: fields[26] ? +fields[26] : 12, announcer: fields[27] || 'MIKE ROME',
+    logo: fields[33] || 'NONE', show: fields[34] || '', venueSize: fields[35] || 'NORMAL',
+    era: fields[36] || 'NONE', logoPosition: fields[38] || 'NONE',
+    variantOf: fields[42] ? +fields[42] : 0,
+    flagsA: fields.slice(28,33).map(b), flagB: b(fields[37]), flagsC: fields.slice(39,42).map(b),
+    flagE: b(fields[47]), flagsF: fields.slice(49,56).map(b),
+    field56: fields.length > 56 ? (+fields[56] || 0) : null,
+    flagFinal: fields.length > 57 ? b(fields[57]) : null,
+    raw: fields };
+}
+function writeArenaProfile(p){
+  var f = new Array(58).fill('');
+  f[0] = 'ProfileStart'; f[1] = (p.slot != null) ? String(p.slot) : '';
+  f[2] = p.template || 'DEFAULT'; f[3] = p.name || 'CUSTOM ARENA';
+  f[26] = String(p.menuImage || 12); f[27] = p.announcer || 'MIKE ROME';
+  (p.flagsA || [true,false,false,false,false]).forEach(function(v,i){ f[28+i] = v ? 'true' : 'false'; });
+  f[33] = p.logo || 'NONE'; f[34] = p.show || ''; f[35] = p.venueSize || 'NORMAL';
+  f[36] = p.era || 'NONE'; f[37] = p.flagB ? 'true' : 'false'; f[38] = p.logoPosition || 'NONE';
+  (p.flagsC || [false,false,false]).forEach(function(v,i){ f[39+i] = v ? 'true' : 'false'; });
+  f[42] = String(p.variantOf || 0); f[44] = 'false'; f[45] = 'false';
+  f[47] = p.flagE ? 'true' : 'false';
+  (p.flagsF || [false,false,false,false,false,false,false]).forEach(function(v,i){ f[49+i] = v ? 'true' : 'false'; });
+  f[56] = String(p.field56 || 0); f[57] = p.flagFinal ? 'true' : 'false';
+  return f.join(',') + ';';
+}
+
+/* ---------- applying a profile / custom arena as a live preset ---------- */
+function applyProfileRow(r, key){
+  var p = rowObj(r);
+  var k = key || K26_KEYS[p.name] || ('K26_' + slugOf(p.name));
+  window.ARENA_PRESETS[k] = presetFor(p);
+  window.PROMO_VIBES[k] = vibeFor(p);
+  if (window.setArenaPreset) window.setArenaPreset(k);
+  return k;
+}
+function applyCustom(c){
+  var acc = c.accent;
+  var P = { name:(c.name || 'CUSTOM ARENA') + ' (Create-A-Arena)', accent:acc, tron:acc,
+    barricade:0x1a1a22, ramp:0x14100c, screen:null, label:(c.name || 'CUSTOM').slice(0,18),
+    barricadeStyle:'broadcast', venue:(c.venueSize === 'LARGE VENUE') ? 'stadium' : 'arena',
+    _k26:{ slot:c.slot, template:c.template, show:c.show, venueSize:c.venueSize,
+      announcer:c.announcer, logo:c.logo, era:c.era, menuImage:c.menuImage, variantOf:c.variantOf } };
+  if (c.ringShape === 'hex-djv'){ P.ringSides = 6; P.ringSpec = 'djv'; }
+  else if (c.ringShape === 'hex-tna'){ P.ringSides = 6; P.ringSpec = 'tna'; }
+  window.ARENA_PRESETS[customKey] = P;
+  window.PROMO_VIBES[customKey] = { tagline: SHOW_TAGLINE[c.show] || 'CUSTOM',
+    mood:(c.era === 'GOLDEN ERA') ? 'smoky' : 'arena', bg:0x0c0a10 };
+  if (window.setArenaPreset) window.setArenaPreset(customKey);
+  try{ window.localStorage.setItem(LS_CUSTOM, JSON.stringify(c)); }catch(e){}
+  return customKey;
+}
+function loadSaved(){ try{ return JSON.parse(window.localStorage.getItem(LS_SAVED) || '{}'); }catch(e){ return {}; } }
+function saveSaved(o){ try{ window.localStorage.setItem(LS_SAVED, JSON.stringify(o)); }catch(e){} }
+
+/* ---------- Create-A-Arena editor panel (follows the BANNON_ENTRANCE_EDITOR pattern) ---------- */
+var panel = null, edState = null;
+function defaultCustom(){
+  return { name:'MY ARENA', template:'DEFAULT', venueSize:'NORMAL', show:'RAW',
+    announcer:'MIKE ROME', logo:'CURRENT WWE LOGO', era:'NONE', logoPosition:'TOP RIGHT',
+    menuImage:12, ringShape:'rect', accent:0xff7a1a, slot:null, variantOf:0 };
+}
+function buildPanel(){
+  if (panel) return;
+  panel = document.createElement('div');
+  panel.style.cssText = 'position:fixed;top:0;right:0;bottom:0;width:700px;max-width:94vw;z-index:100000;' +
+    'background:linear-gradient(180deg,#14141f 0%,#0a0a0f 55%,#050508 100%);border-left:1px solid rgba(255,255,255,0.12);' +
+    'padding:16px 18px;color:#f5f5f7;font:13px sans-serif;overflow:auto;display:none;box-shadow:-10px 0 40px #000c;';
+  document.body.appendChild(panel);
+}
+function selRow(label, options, value, onChange){
+  var wrap = document.createElement('div');
+  wrap.style.cssText = 'display:flex;align-items:center;gap:8px;margin:5px 0;';
+  var lb = document.createElement('span'); lb.textContent = label; lb.style.cssText = 'width:110px;color:#9a9aa8;letter-spacing:1px;';
+  var s = document.createElement('select');
+  s.style.cssText = 'flex:1;background:#16161f;border:1px solid rgba(255,255,255,0.12);color:#f5f5f7;padding:6px;border-radius:6px;';
+  options.forEach(function(o){ var op = document.createElement('option'); op.value = o.v; op.textContent = o.t; s.appendChild(op); });
+  s.value = value; s.onchange = function(){ onChange(s.value); };
+  wrap.appendChild(lb); wrap.appendChild(s); return wrap;
+}
+function renderPanel(){
+  buildPanel(); panel.innerHTML = '';
+  if (!edState){ try{ edState = JSON.parse(window.localStorage.getItem(LS_CUSTOM) || 'null') || defaultCustom(); }catch(e){ edState = defaultCustom(); } }
+  var h = document.createElement('div');
+  h.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;';
+  h.innerHTML = '<div><div style="font-size:11px;font-weight:900;letter-spacing:2.5px;"><span style="color:#e31837;">BANNON</span> <span style="color:#f5f5f7;">CREATIONS</span> <span style="color:#6b6b78;">/ ARENA</span></div><div style="color:#f5f5f7;font-size:24px;font-weight:900;letter-spacing:1px;margin-top:4px;">CREATE-A-ARENA</div><div style="color:#9a9aa8;font-size:11px;letter-spacing:1px;margin-top:2px;">WWE 2K26 &middot; 37 REAL ARENAS</div></div>';
+  var x = document.createElement('button'); x.textContent = '✕';
+  x.style.cssText = 'background:none;border:none;color:#f5f5f7;font-size:20px;cursor:pointer';
+  x.onclick = closeEditor; h.appendChild(x); panel.appendChild(h);
+  var sub = document.createElement('div');
+  sub.style.cssText = 'opacity:.75;margin-bottom:10px;';
+  sub.textContent = '37 real 2K26 arenas from .arenaprofile files (ERAS, Free Pack, WM42, JCW, gm_construct) + the 2K Create-A-Arena fields. Pick one, or build your own and export it back to a real .arenaprofile.';
+  panel.appendChild(sub);
+  /* --- 2K26 arena picker --- */
+  var pk = document.createElement('div');
+  pk.style.cssText = 'background:#14141d;border:1px solid rgba(255,255,255,0.08);padding:10px;border-radius:8px;margin-bottom:10px;';
+  pk.innerHTML = '<b style="color:#f5f5f7;letter-spacing:1px;">2K26 ARENAS</b>';
+  var groups = {};
+  PROFILES_2K26.forEach(function(r){ var p = rowObj(r); (groups[p.pack] = groups[p.pack] || []).push(p); });
+  var sel = document.createElement('select');
+  sel.style.cssText = 'width:100%;background:#16161f;border:1px solid rgba(255,255,255,0.12);color:#f5f5f7;padding:8px;border-radius:6px;margin:8px 0;';
+  Object.keys(groups).sort().forEach(function(g){
+    var og = document.createElement('optgroup'); og.label = g;
+    groups[g].forEach(function(p){ var op = document.createElement('option'); op.value = p.name; op.textContent = p.name + '  ·  ' + (p.show || '—') + '  ·  ' + (p.venue || '—') + '  ·  ' + p.announcer; og.appendChild(op); });
+    sel.appendChild(og);
+  });
+  pk.appendChild(sel);
+  var applyBtn = document.createElement('button'); applyBtn.textContent = 'APPLY ARENA';
+  applyBtn.style.cssText = 'width:100%;background:linear-gradient(90deg,#c8102e 0%,#e31837 45%,#b3122c 100%);border:1px solid rgba(255,255,255,0.35);color:#fff;font:bold 13px sans-serif;padding:10px;border-radius:7px;cursor:pointer;box-shadow:0 0 18px rgba(227,24,55,0.45);';
+  applyBtn.onclick = function(){
+    var r = null; PROFILES_2K26.forEach(function(rr){ if (rowObj(rr).name === sel.value) r = rr; });
+    if (r){ applyProfileRow(r); if (window.toast) window.toast('Arena: ' + sel.value); } };
+  pk.appendChild(applyBtn);
+  var hexRow = document.createElement('div'); hexRow.style.cssText = 'display:flex;gap:8px;margin-top:8px;';
+  [['SIX SIDES · FACE CLUB (DEF JAM)', 'FACE_CLUB_6'], ['SIX-SIDED · BANNON (TNA DIMS)', 'SIXSIDED_BANNON']].forEach(function(pair){
+    var b = document.createElement('button'); b.textContent = pair[0];
+    b.style.cssText = 'flex:1;background:#2a1440;border:1px solid #aa44ff;color:#d9a8ff;padding:9px;border-radius:7px;cursor:pointer;font:bold 12px sans-serif;';
+    b.onclick = function(){ if (window.setArenaPreset) window.setArenaPreset(pair[1]); };
+    hexRow.appendChild(b);
+  });
+  pk.appendChild(hexRow);
+  panel.appendChild(pk);
+  /* --- create form (2K's own Create-A-Arena fields) --- */
+  var cf = document.createElement('div');
+  cf.style.cssText = 'background:#14141d;border:1px solid rgba(255,255,255,0.08);padding:10px;border-radius:8px;margin-bottom:10px;';
+  cf.innerHTML = '<b style="color:#f5f5f7;letter-spacing:1px;">CREATE YOUR OWN</b>';
+  var nm = document.createElement('input'); nm.value = edState.name; nm.placeholder = 'ARENA NAME';
+  nm.style.cssText = 'width:100%;background:#16161f;border:1px solid rgba(255,255,255,0.12);color:#f5f5f7;padding:8px;border-radius:6px;margin:8px 0;text-transform:uppercase;box-sizing:border-box;';
+  nm.oninput = function(){ edState.name = nm.value.toUpperCase(); };
+  cf.appendChild(nm);
+  cf.appendChild(selRow('TEMPLATE', [{v:'DEFAULT',t:'Default'},{v:'NXT',t:'NXT'},{v:'SMALL VENUE',t:'Small Venue'},{v:'GM METLIFE',t:'GM MetLife (stadium)'}], edState.template, function(v){ edState.template = v; }));
+  cf.appendChild(selRow('VENUE SIZE', [{v:'NORMAL',t:'Normal'},{v:'LARGE VENUE',t:'Large Venue'}], edState.venueSize, function(v){ edState.venueSize = v; }));
+  cf.appendChild(selRow('SHOW', [{v:'RAW',t:'Raw'},{v:'SMACKDOWN',t:'SmackDown'},{v:'WRESTLEMANIA',t:'WrestleMania'},{v:'PPV',t:'PPV / PLE'},{v:'MAIN EVENT',t:'Main Event'},{v:'',t:'(none)'}], edState.show, function(v){ edState.show = v; }));
+  cf.appendChild(selRow('ANNOUNCER', [{v:'MIKE ROME',t:'Mike Rome'},{v:'ALICIA TAYLOR',t:'Alicia Taylor'},{v:'DISABLED',t:'Disabled'}], edState.announcer, function(v){ edState.announcer = v; }));
+  cf.appendChild(selRow('LOGO', [{v:'NONE',t:'None'},{v:'CLASSIC WWE LOGO',t:'Classic WWE logo'},{v:'CURRENT WWE LOGO',t:'Current WWE logo'}], edState.logo, function(v){ edState.logo = v; }));
+  cf.appendChild(selRow('ERA', [{v:'NONE',t:'None'},{v:'GOLDEN ERA',t:'Golden Era'}], edState.era, function(v){ edState.era = v; }));
+  cf.appendChild(selRow('RING SHAPE', [{v:'rect',t:'4-sided (standard)'},{v:'hex-djv',t:'6-sided · Face Club (Def Jam Vendetta)'},{v:'hex-tna',t:'6-sided · Bannon (TNA dims)'}], edState.ringShape, function(v){ edState.ringShape = v; }));
+  var colRow = document.createElement('div'); colRow.style.cssText = 'display:flex;align-items:center;gap:8px;margin:5px 0;';
+  colRow.innerHTML = '<span style="width:110px;color:#9a9aa8;letter-spacing:1px;">ACCENT</span>';
+  var col = document.createElement('input'); col.type = 'color';
+  col.value = '#' + ('000000' + (edState.accent>>>0).toString(16)).slice(-6);
+  col.style.cssText = 'flex:1;height:30px;background:#16161f;border:1px solid rgba(255,255,255,0.12);border-radius:6px;cursor:pointer;';
+  col.oninput = function(){ edState.accent = parseInt(col.value.slice(1), 16); };
+  colRow.appendChild(col); cf.appendChild(colRow);
+  var foot = document.createElement('div'); foot.style.cssText = 'display:flex;gap:8px;margin-top:10px;';
+  var mk = function(t, c, fn){ var b = document.createElement('button'); b.textContent = t;
+    b.style.cssText = 'flex:1;background:' + c + ';border:none;color:#fff;font:bold 13px sans-serif;padding:10px;border-radius:7px;cursor:pointer;';
+    b.onclick = fn; return b; };
+  foot.appendChild(mk('APPLY TO RING', '#e31837', function(){ applyCustom(edState); if (window.toast) window.toast('Arena: ' + (edState.name || 'CUSTOM')); }));
+  foot.appendChild(mk('SAVE', '#3fae5a', function(){ var s = loadSaved(); s[edState.name || 'CUSTOM'] = edState; saveSaved(s); renderPanel(); }));
+  cf.appendChild(foot);
+  /* file row: export / import .arenaprofile */
+  var fr = document.createElement('div'); fr.style.cssText = 'display:flex;gap:8px;margin-top:8px;';
+  var exBtn = document.createElement('button'); exBtn.textContent = 'EXPORT .arenaprofile';
+  exBtn.style.cssText = 'flex:1;background:#0d0d14;border:1px solid #2e9bd6;color:#a8d8f0;padding:9px;border-radius:7px;cursor:pointer;font:bold 12px sans-serif;';
+  exBtn.onclick = function(){
+    var csv = writeArenaProfile(edState);
+    var blob = new Blob([csv + '\r\n'], { type:'text/plain' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = (edState.name || 'CUSTOM ARENA').replace(/[^A-Z0-9]+/gi, '_') + '.arenaprofile';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 5000); };
+  fr.appendChild(exBtn);
+  var imBtn = document.createElement('button'); imBtn.textContent = 'IMPORT .arenaprofile';
+  imBtn.style.cssText = 'flex:1;background:#0d0d14;border:1px solid #2e9bd6;color:#a8d8f0;padding:9px;border-radius:7px;cursor:pointer;font:bold 12px sans-serif;';
+  var fileInput = document.createElement('input'); fileInput.type = 'file'; fileInput.accept = '.arenaprofile,.txt'; fileInput.style.display = 'none';
+  fileInput.onchange = function(){
+    var f = fileInput.files && fileInput.files[0]; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function(){ try{
+      var p = parseArenaProfile(rd.result);
+      edState = { name: p.nameIsId ? f.name.replace(/\.arenaprofile$/i, '').replace(/_/g, ' ') : p.name,
+        template: p.template, venueSize: p.venueSize, show: p.show, announcer: p.announcer,
+        logo: p.logo, era: p.era, logoPosition: p.logoPosition, menuImage: p.menuImage,
+        ringShape: 'rect', accent: accentFor(p), slot: p.slot, variantOf: p.variantOf,
+        flagsA: p.flagsA, flagB: p.flagB, flagsC: p.flagsC, flagE: p.flagE, flagsF: p.flagsF,
+        field56: p.field56, flagFinal: p.flagFinal };
+      applyCustom(edState); renderPanel();
+      if (window.toast) window.toast('Imported: ' + edState.name);
+    }catch(err){ if (window.toast) window.toast('Import failed: ' + err.message); } };
+    rd.readAsText(f); fileInput.value = ''; };
+  imBtn.onclick = function(){ fileInput.click(); };
+  fr.appendChild(imBtn); fr.appendChild(fileInput); cf.appendChild(fr);
+  /* saved customs */
+  var saved = loadSaved(), names = Object.keys(saved);
+  if (names.length){
+    var sv = document.createElement('div'); sv.style.cssText = 'margin-top:10px;';
+    sv.innerHTML = '<b style="color:#f5f5f7;letter-spacing:1px;">SAVED ARENAS</b>';
+    names.forEach(function(n){
+      var row = document.createElement('div');
+      row.style.cssText = 'display:flex;gap:8px;align-items:center;margin:4px 0;background:#0d0d14;padding:6px;border-radius:6px;';
+      var lb = document.createElement('span'); lb.textContent = n; lb.style.cssText = 'flex:1;color:#f5f5f7;';
+      var ld = document.createElement('button'); ld.textContent = 'LOAD';
+      ld.style.cssText = 'background:#0d0d14;border:1px solid #3fae5a;color:#3fae5a;padding:4px 9px;border-radius:5px;cursor:pointer;font:bold 11px sans-serif;';
+      ld.onclick = function(){ edState = saved[n]; applyCustom(edState); renderPanel(); };
+      var del = document.createElement('button'); del.textContent = '✕';
+      del.style.cssText = 'background:none;border:none;color:#ff6a6a;cursor:pointer;font-size:16px;';
+      del.onclick = function(){ var s = loadSaved(); delete s[n]; saveSaved(s); renderPanel(); };
+      row.appendChild(lb); row.appendChild(ld); row.appendChild(del); sv.appendChild(row);
+    });
+    cf.appendChild(sv);
+  }
+  panel.appendChild(cf);
+  var note = document.createElement('div');
+  note.style.cssText = 'opacity:.6;font-size:11px;line-height:1.5;';
+  note.textContent = 'Six-sided ring: Face Club uses the Def Jam Vendetta recomp\'s real ring parameters (arena.json, GPL-3.0); Bannon uses the TNA-dimension ring from PR #146. Both are scaled to contain Bannon\'s 7×5 gameplay rect (×1.17 / ×1.72) — the ropes, posts and rope-catch physics follow the hexagon; corner climbs still use the rectangle (follow-up for the physics lane). .cak arena geometry is disk-blocked, so 2K26 arenas render through Bannon\'s procedural arena driven by the real profile fields.';
+  panel.appendChild(note);
+  var prompts = document.createElement('div');
+  prompts.style.cssText = 'display:flex;gap:16px;margin-top:14px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);font-size:11px;font-weight:700;letter-spacing:1px;color:#9a9aa8;';
+  [['A','#3fae5a','APPLY'],['Y','#f5c518','SAVE'],['B','#e31837','BACK']].forEach(function(pr){
+    var sp = document.createElement('span');
+    sp.innerHTML = '<span style="display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;background:' + pr[1] + ';color:#fff;margin-right:5px;">' + pr[0] + '</span>' + pr[2];
+    prompts.appendChild(sp);
+  });
+  panel.appendChild(prompts);
+  panel.style.display = 'block';
+}
+function openEditor(){ renderPanel(); }
+function closeEditor(){ if (panel) panel.style.display = 'none'; }
+
+/* ---------- floating entry button (append-only DOM; no engine HTML is edited) ---------- */
+try{
+  var fab = document.createElement('button');
+  fab.textContent = 'CREATE-A-ARENA';
+  fab.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:99999;background:#0a0a0ff0;border:1px solid #e31837;' +
+    'color:#f5f5f7;font:bold 12px sans-serif;letter-spacing:1px;padding:10px 14px;border-radius:8px;cursor:pointer;box-shadow:0 4px 16px #000a, 0 0 12px rgba(227,24,55,0.35);';
+  fab.onclick = function(){ if (panel && panel.style.display === 'block') closeEditor(); else openEditor(); };
+  document.body.appendChild(fab);
+}catch(e){}
+
+/* ---------- public API ---------- */
+window.BANNON_CREATE_ARENA_2K26 = {
+  PROFILES: PROFILES_2K26, rowObj: rowObj, RING_SPECS: RING_SPECS,
+  hexGeometry: hexGeometry, hexNearest: hexNearest, hexSideOf: hexSideOf, hexRopeHit: hexRopeHit,
+  parseArenaProfile: parseArenaProfile, writeArenaProfile: writeArenaProfile,
+  open: openEditor, close: closeEditor,
+  applyProfile: function(name){ var r = null;
+    PROFILES_2K26.forEach(function(rr){ if (rowObj(rr).name === name) r = rr; });
+    return r ? applyProfileRow(r) : null; },
+  applyCustom: applyCustom,
+  isK26: function(k){ return isK26Key(k || window.ARENA_PRESET); },
+  isHexActive: function(){ return !!hexActive; },
+  hexActive: function(){ return hexActive; },
+  isEnabled: function(){ return enabled; },
+  setEnabled: function(v){
+    enabled = !!v;
+    try{ window.localStorage.setItem('bannon_2k26_arenas', enabled ? '1' : '0'); }catch(e){}
+    if (!enabled && isK26Key(window.ARENA_PRESET)){ try{ window.setArenaPreset('BUC'); }catch(e){} }
+    else if (enabled && isK26Key(window.ARENA_PRESET)){ try{ window.setArenaPreset(window.ARENA_PRESET); }catch(e){} }
+  },
+  status: function(){
+    var key = window.ARENA_PRESET, P = activePreset();
+    return { preset:key, is2K26:isK26Key(key), ringSides:(P && P.ringSides) || 4,
+      ringSpec:(P && P.ringSpec) || null, hexActive:!!hexActive,
+      hexCorners:(hexActive ? hexActive.hex.corners : null),
+      enabled:enabled, profiles:PROFILES_2K26.length,
+      savedCustoms:Object.keys(loadSaved()).length };
+  }
+};
+try{ console.log('%c[BANNON_CREATE_ARENA_2K26] live — 37 WWE 2K26 arenas + Create-A-Arena + six-sided ring (Def Jam Vendetta recomp / Bannon TNA)', 'color:#aa44ff'); }catch(e){}
+})();
+</script>
+
+<!-- BANNON · CREATE-A-SHOW 2K26 — WWE 2K26 show creator + K26→2K19 arena composition (2026-11-20, arena-show lane) -->
+<!-- APPEND-ONLY brick: (1) maps the 37 real 2K26 arena profiles onto the 2K19 arena geometry
+     (BANNON_ARENA_2K GLB sets) by show/template, so a K26 arena renders through real 2K
+     geometry where a matching set exists — no duplicate GLB loading, the 2K19 brick does the
+     work, this brick only registers the mapping in its (publicly exposed) PRESETS table;
+     (2) the Create-A-Show editor in the 2K26 K2 look, built on the REAL 2K26 show structure
+     (TheGamer's 2K26 Universe guide, SEARCH-VERIFIED 2026-11-20): Show Details, General
+     Manager, Participants, Number of Matches, Match Table, Championships & MITB, Divisions,
+     Power Rankings, Day. No real 2K26 show data file was in hand locally (no .showprofile format exists in
+     the game or the mod community — shows live in 2K save data), so the .showprofile
+     export/import format here is BANNON-DEFINED, modelled on the decoded .arenaprofile CSV
+     (see docs/2K26_SHOWS.md). Wires into the engine's real systems: roster via
+     window.ROSTER_ALL(), theme songs via BANNON_JUKEBOX, titles via BANNON_UNIVERSE
+     (get/save/titles) + the Championship Creator's bannon_championship_v1, live matches via
+     BANNON_UNIVERSE.playMatch (MATCH_SETUP + startFight), sims via simMatch/applyResult.
+     Touches NO engine code. Kill switch: BANNON_CREATE_SHOW_2K26.setEnabled(false)
+     (localStorage 'bannon_2k26_shows') — hides the FAB + panel. Status:
+     BANNON_CREATE_SHOW_2K26.status(). -->
+<script>
+(function(){
+'use strict';
+if (typeof THREE === 'undefined'){ try{ console.warn('[BANNON_CREATE_SHOW_2K26] THREE missing — brick inert'); }catch(e){} return; }
+
+/* ---------- K2 look (same tokens as src/components/wwe2k/k2Theme.ts, PR #170) ---------- */
+var K2 = { red:'#e31837', redDark:'#a8122a', redGlow:'rgba(227,24,55,0.55)',
+  bg:'linear-gradient(180deg,#14141f 0%,#0a0a0f 55%,#050508 100%)',
+  panel:'#14141d', panelDark:'#0d0d14', border:'rgba(255,255,255,0.08)',
+  borderStrong:'rgba(255,255,255,0.12)', row:'#16161f', rowHover:'#1e1e2b',
+  text:'#f5f5f7', muted:'#9a9aa8', faint:'#6b6b78',
+  green:'#3fae5a', blue:'#2e9bd6', yellow:'#f5c518' };
+var SEL_ROW = 'background:linear-gradient(90deg,#c8102e 0%,#e31837 45%,#b3122c 100%);' +
+  'box-shadow:0 0 24px rgba(227,24,55,0.55), inset 0 1px 0 rgba(255,255,255,0.25), inset 0 -1px 0 rgba(0,0,0,0.35);' +
+  'border:1px solid rgba(255,255,255,0.35);';
+
+/* ---------- 1. K26 -> 2K19 GLB mapping ----------
+   The 2K19 brick exposes its PRESETS table by reference (BANNON_ARENA_2K.PRESETS), so
+   registering a K26 key there makes the 2K19 brick attach its GLB set + fog + far-plane
+   handling for that key — same code path as RAW_2K etc. Mapping rule (by the profile's
+   real fields): NXT template -> NXT set; show RAW -> RAW set; SMACKDOWN -> SD set;
+   WRESTLEMANIA or PPV -> WrestleMania set (the big-show staging); MAIN EVENT / no show
+   (JCW, GM Construct) -> no set, procedural arena fits them. Hex presets are never mapped. */
+var SETS_2K19 = {
+  RAW:  { glbs:['arstadium00029','arfloor00062'], accent:0xd21f2c, fog:0.008 },
+  SD:   { glbs:['arstadium00022','arfloor00062'], accent:0x2b6cff, fog:0.008 },
+  WM:   { glbs:['arstadium00011','arentrance00105','arceilinglight00007'], accent:0xffd24a, fog:0.006 },
+  NXT:  { glbs:['arentrance00018','arfloor00062'], accent:0xffd400, fog:0.010 }
+};
+var SHOW_ACCENT = { RAW:0xd21f2c, SMACKDOWN:0x2b6cff, WRESTLEMANIA:0xffd24a, PPV:0x9966ff, 'MAIN EVENT':0x22aa66 };
+function slugOf(name){ return String(name || 'ARENA').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 28); }
+function accentForProfile(p){
+  if (p.era === 'GOLDEN ERA') return 0xd9b84a;
+  if (/JCW/.test(p.name)) return 0xaa1111;
+  if (/GM CONSTRUCT|CONSTRUCT/.test(p.name)) return 0x88aa88;
+  return SHOW_ACCENT[p.show] || 0xff7a1a;
+}
+function setForProfile(p){
+  if (p.template === 'NXT') return 'NXT';
+  if (p.show === 'RAW') return 'RAW';
+  if (p.show === 'SMACKDOWN') return 'SD';
+  if (p.show === 'WRESTLEMANIA' || p.show === 'PPV') return 'WM';
+  return null;
+}
+var mapping = {};   // K26 preset key -> 2K19 set id (what got registered)
+function mapK26To2K19(){
+  try{
+    var A2K = window.BANNON_ARENA_2K, CA = window.BANNON_CREATE_ARENA_2K26;
+    if (!A2K || !A2K.PRESETS || !CA || !CA.PROFILES) return 0;
+    var n = 0;
+    CA.PROFILES.forEach(function(r){
+      var p = CA.rowObj(r), key = 'K26_' + slugOf(p.name);
+      var setId = setForProfile(p);
+      if (!setId) return;
+      var S = SETS_2K19[setId];
+      if (A2K.PRESETS[key]) return;   // already mapped (or a real 2K19 key — never clobber)
+      A2K.PRESETS[key] = { label: p.name + ' — 2K19 ' + setId + ' set',
+        glbs: S.glbs.slice(), accent: accentForProfile(p), fog: S.fog };
+      mapping[key] = setId; n++;
+    });
+    return n;
+  }catch(e){ return 0; }
+}
+var mappedCount = mapK26To2K19();
+if (!mappedCount){   // bricks load in file order, but be safe: one retry shortly after boot
+  setTimeout(function(){ mappedCount = mapK26To2K19();
+    try{ if (mappedCount) console.log('%c[BANNON_CREATE_SHOW_2K26] mapped ' + mappedCount + ' K26 arenas onto 2K19 geometry (late)', 'color:#e31837'); }catch(e){} }, 1500);
+}
+try{ if (mappedCount) console.log('%c[BANNON_CREATE_SHOW_2K26] mapped ' + mappedCount + ' K26 arenas onto 2K19 geometry', 'color:#e31837'); }catch(e){}
+
+/* ---------- 2. show model + storage ---------- */
+var LS_SHOWS = 'bannon_create_show_2k26_v1';
+var LS_ACTIVE = 'bannon_create_show_2k26_active';
+var LS_COMPAT = 'bannon_show_v1';   // React ShowCreator (PR #170) reads this — upsert a compat entry on save
+var enabled = true;
+try{ enabled = (window.localStorage.getItem('bannon_2k26_shows') !== '0'); }catch(e){}
+var BRANDS = ['RAW', 'SMACKDOWN', 'NXT', 'WCW NITRO', 'ECW', 'CUSTOM'];
+var DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
+var GRAPHICS = ['DEFAULT', 'RAW', 'SMACKDOWN', 'NXT', 'WRESTLEMANIA', 'MAIN EVENT', 'CUSTOM'];
+var MATCH_TYPES = ['Singles', 'Tag Team', 'Triple Threat', 'Fatal 4-Way', 'Elimination', 'Ladder', 'Cage', 'Last Man Standing', 'Royal Rumble'];
+var BUILTIN_TITLES = ['BANNON Underground Championship', 'JPCW World Championship',
+  'JPCW World Heavyweight Championship', 'JPCW Intercontinental Championship',
+  'JPCW TV Championship', 'JPCW Tag Team Championship'];
+function newId(){ return 'sh_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function blankShow(){
+  return { id: newId(), name: 'NEW SHOW', brand: 'CUSTOM', day: 'FRIDAY', arenaKey: 'BUC',
+    themeSong: 'bannon_theme', slogan: '', color1: '#e31837', color2: '#111111', graphics: 'DEFAULT',
+    gm: '', participants: [], matchCount: 5,
+    card: [], matchTable: { Singles: 3, 'Tag Team': 2, 'Triple Threat': 1, 'Fatal 4-Way': 1,
+      Elimination: 1, Ladder: 1, Cage: 1, 'Last Man Standing': 1, 'Royal Rumble': 0 },
+    titles: [], mitb: '', divisions: {}, powerRankings: [], updatedAt: Date.now() };
+}
+function loadShows(){ try{ var o = JSON.parse(window.localStorage.getItem(LS_SHOWS) || '{}'); return (o && typeof o === 'object') ? o : {}; }catch(e){ return {}; } }
+function saveShows(o){ try{ window.localStorage.setItem(LS_SHOWS, JSON.stringify(o)); }catch(e){} }
+function getActiveId(){ try{ return window.localStorage.getItem(LS_ACTIVE) || ''; }catch(e){ return ''; } }
+function setActiveId(id){ try{ window.localStorage.setItem(LS_ACTIVE, id || ''); }catch(e){} }
+function saveShow(s){
+  s.updatedAt = Date.now();
+  var all = loadShows(); all[s.id] = s; saveShows(all); setActiveId(s.id);
+  /* compat: the React ShowCreator lists shows from bannon_show_v1 — mirror the essentials */
+  try{
+    var list = JSON.parse(window.localStorage.getItem(LS_COMPAT) || '[]');
+    if (!Array.isArray(list)) list = [];
+    var cid = '2k26-' + s.id, ex = null;
+    list.forEach(function(x){ if (x && x.id === cid) ex = x; });
+    var arenaName = arenaLabel(s.arenaKey);
+    var entry = ex || { kind: 'show', id: cid };
+    entry.name = s.name; entry.creator = 'You'; entry.tags = ['2k26', 'arena-show'];
+    entry.updatedAt = s.updatedAt; entry.themeMusicId = s.themeSong;
+    entry.locations = [arenaName]; entry.bumperMovies = [];
+    entry.primaryColor = s.color1; entry.secondaryColor = s.color2;
+    entry.logoGroupId = 'none'; entry.slogan = s.slogan || '';
+    if (!ex) list.push(entry);
+    window.localStorage.setItem(LS_COMPAT, JSON.stringify(list));
+  }catch(e){}
+  return s;
+}
+function deleteShow(id){
+  var all = loadShows(); delete all[id]; saveShows(all);
+  if (getActiveId() === id) setActiveId('');
+  try{
+    var list = JSON.parse(window.localStorage.getItem(LS_COMPAT) || '[]');
+    if (Array.isArray(list)) window.localStorage.setItem(LS_COMPAT, JSON.stringify(list.filter(function(x){ return !x || x.id !== '2k26-' + id; })));
+  }catch(e){}
+}
+
+/* ---------- 3. data sources: roster, titles, tracks, arenas ---------- */
+var FALLBACK_ROSTER = ['BANNON', 'VIPER', 'STICK_UP', 'GOLEM', 'MAIME', 'FINXSSE'];
+function rosterNames(){
+  try{
+    if (typeof window.ROSTER_ALL === 'function'){
+      var rows = window.ROSTER_ALL() || [];
+      var names = rows.map(function(r){ return r.name || r.label; }).filter(Boolean);
+      if (names.length) return names;
+    }
+    if (window.BANNON_UNIVERSE && window.BANNON_UNIVERSE.get){
+      var u = window.BANNON_UNIVERSE.get();
+      if (u && u.fighters) return Object.keys(u.fighters);
+    }
+  }catch(e){}
+  return FALLBACK_ROSTER.slice();
+}
+function rosterLabel(name){
+  try{
+    if (typeof window.ROSTER_ALL === 'function'){
+      var rows = window.ROSTER_ALL() || [];
+      for (var i = 0; i < rows.length; i++) if (rows[i].name === name) return rows[i].label || name;
+    }
+  }catch(e){}
+  return name;
+}
+function titleList(){
+  var out = [], seen = {};
+  var add = function(t){ if (t && !seen[t]){ seen[t] = true; out.push(t); } };
+  BUILTIN_TITLES.forEach(add);
+  try{
+    if (window.BANNON_UNIVERSE && window.BANNON_UNIVERSE.get){
+      var u = window.BANNON_UNIVERSE.get();
+      if (u && u.titles) Object.keys(u.titles).forEach(add);
+    }
+  }catch(e){}
+  try{
+    var customs = JSON.parse(window.localStorage.getItem('bannon_championship_v1') || '[]');
+    if (Array.isArray(customs)) customs.forEach(function(c){ if (c && c.name) add(c.name); });
+  }catch(e){}
+  return out;
+}
+function trackList(){
+  try{
+    if (window.BANNON_JUKEBOX){
+      if (typeof window.BANNON_JUKEBOX.list === 'function'){
+        var l = window.BANNON_JUKEBOX.list();
+        if (l && l.length) return l.map(function(t){ return { id: t.id, name: t.name || t.id }; });
+      }
+      if (window.BANNON_JUKEBOX.DEFAULT_TRACKS)
+        return window.BANNON_JUKEBOX.DEFAULT_TRACKS.map(function(t){ return { id: t.id, name: t.name || t.id }; });
+    }
+  }catch(e){}
+  return [{ id: 'bannon_theme', name: 'BANNON Theme' }];
+}
+function arenaOptions(){
+  var groups = { 'WWE 2K26': [], 'WWE 2K19': [], 'BANNON': [] };
+  try{
+    var keys = Object.keys(window.ARENA_PRESETS || {});
+    keys.forEach(function(k){
+      var P = window.ARENA_PRESETS[k] || {};
+      var label = P.name || k;
+      if (k.indexOf('K26_') === 0 || k === 'FACE_CLUB_6' || k === 'SIXSIDED_BANNON') groups['WWE 2K26'].push({ key: k, label: label });
+      else if (/_2K$/.test(k)) groups['WWE 2K19'].push({ key: k, label: label });
+      else groups['BANNON'].push({ key: k, label: label });
+    });
+    /* 2K26 profiles not yet registered as presets (only 19 of 37 are pre-registered) */
+    var CA = window.BANNON_CREATE_ARENA_2K26;
+    if (CA && CA.PROFILES){
+      var have = {};
+      groups['WWE 2K26'].forEach(function(o){ have[o.key] = true; });
+      CA.PROFILES.forEach(function(r){
+        var p = CA.rowObj(r), key = 'K26_' + slugOf(p.name);
+        if (!have[key]) groups['WWE 2K26'].push({ key: key, label: p.name + ' (WWE 2K26)', profile: p.name });
+      });
+    }
+  }catch(e){}
+  Object.keys(groups).forEach(function(g){ groups[g].sort(function(a, b){ return a.label < b.label ? -1 : 1; }); });
+  return groups;
+}
+function arenaLabel(key){
+  try{
+    var P = (window.ARENA_PRESETS || {})[key];
+    if (P) return P.name || key;
+    var CA = window.BANNON_CREATE_ARENA_2K26;
+    if (CA && CA.PROFILES){
+      for (var i = 0; i < CA.PROFILES.length; i++){
+        var p = CA.rowObj(CA.PROFILES[i]);
+        if ('K26_' + slugOf(p.name) === key) return p.name + ' (WWE 2K26)';
+      }
+    }
+  }catch(e){}
+  return key || 'BUC';
+}
+function applyArenaKey(key){
+  /* an unregistered 2K26 profile must be registered on demand first */
+  try{
+    if (!window.ARENA_PRESETS[key]){
+      var CA = window.BANNON_CREATE_ARENA_2K26;
+      if (CA && CA.PROFILES){
+        for (var i = 0; i < CA.PROFILES.length; i++){
+          var p = CA.rowObj(CA.PROFILES[i]);
+          if ('K26_' + slugOf(p.name) === key){ CA.applyProfile(p.name); return key; }
+        }
+      }
+    }
+  }catch(e){}
+  try{ if (window.setArenaPreset) window.setArenaPreset(key); }catch(e){}
+  return key;
+}
+
+/* ---------- 4. .showprofile — BANNON-DEFINED format, modelled on .arenaprofile ----------
+   Single-line CSV, ';' terminator, CRLF on export. Fields:
+   [0] ShowProfileStart  [1] version  [2] name  [3] brand  [4] day  [5] arenaKey
+   [6] themeSong  [7] slogan  [8] color1  [9] color2  [10] graphics  [11] gm
+   [12] participants (|)  [13] card (| of type~a~b~title~main)  [14] titles (| of title=champion)
+   [15] mitb  [16] divisions (| of title:n1+n2)  [17] matchTable (| of type=weight)
+   [18] powerRankings (| of roster names, rank order — v1.1, 2026-11-20; older 18-field
+   files still parse, rankings default to participant order)
+   No real 2K .showprofile exists — 2K keeps shows in save data. This is Bannon's own
+   portable show file, same shape as the decoded .arenaprofile. */
+function escCSV(v){ return String(v == null ? '' : v).replace(/[,;|~=:+]/g, ' ').trim(); }
+function writeShowProfile(s){
+  var f = ['ShowProfileStart', '1', escCSV(s.name), escCSV(s.brand), escCSV(s.day),
+    escCSV(s.arenaKey), escCSV(s.themeSong), escCSV(s.slogan), escCSV(s.color1),
+    escCSV(s.color2), escCSV(s.graphics), escCSV(s.gm),
+    (s.participants || []).map(escCSV).join('|'),
+    (s.card || []).map(function(m){ return [escCSV(m.type), escCSV(m.a), escCSV(m.b), escCSV(m.title || ''), m.main ? '1' : '0'].join('~'); }).join('|'),
+    (s.titles || []).map(function(t){ return escCSV(t.name) + '=' + escCSV(t.champion || ''); }).join('|'),
+    escCSV(s.mitb || ''),
+    Object.keys(s.divisions || {}).map(function(t){ return escCSV(t) + ':' + (s.divisions[t] || []).map(escCSV).join('+'); }).join('|'),
+    Object.keys(s.matchTable || {}).map(function(t){ return escCSV(t) + '=' + (+s.matchTable[t] || 0); }).join('|'),
+    (s.powerRankings || []).map(escCSV).join('|')];
+  return f.join(',') + ';';
+}
+function parseShowProfile(text){
+  var fields = String(text || '').trim().replace(/;$/, '').split(',');
+  if (fields.length < 18) throw new Error('bad field count ' + fields.length + ' (need 18)');
+  if (fields[0] !== 'ShowProfileStart') throw new Error('bad magic ' + fields[0]);
+  var s = blankShow();
+  s.name = fields[2] || 'NEW SHOW'; s.brand = fields[3] || 'CUSTOM'; s.day = fields[4] || 'FRIDAY';
+  s.arenaKey = fields[5] || 'BUC'; s.themeSong = fields[6] || 'bannon_theme'; s.slogan = fields[7] || '';
+  s.color1 = fields[8] || '#e31837'; s.color2 = fields[9] || '#111111'; s.graphics = fields[10] || 'DEFAULT';
+  s.gm = fields[11] || '';
+  s.participants = fields[12] ? fields[12].split('|').filter(Boolean) : [];
+  s.card = fields[13] ? fields[13].split('|').filter(Boolean).map(function(m){
+    var p = m.split('~');
+    return { type: p[0] || 'Singles', a: p[1] || '', b: p[2] || '', title: p[3] || '', main: p[4] === '1' };
+  }) : [];
+  s.titles = fields[14] ? fields[14].split('|').filter(Boolean).map(function(t){
+    var p = t.split('='); return { name: p[0] || '', champion: p[1] || '' };
+  }) : [];
+  s.mitb = fields[15] || '';
+  s.divisions = {};
+  if (fields[16]) fields[16].split('|').filter(Boolean).forEach(function(d){
+    var p = d.split(':'); if (p[0]) s.divisions[p[0]] = p[1] ? p[1].split('+').filter(Boolean) : [];
+  });
+  if (fields[17]) fields[17].split('|').filter(Boolean).forEach(function(w){
+    var p = w.split('='); if (p[0]) s.matchTable[p[0]] = +p[1] || 0;
+  });
+  /* [18] powerRankings — absent in pre-v1.1 files; default to participant order */
+  s.powerRankings = fields[18] ? fields[18].split('|').filter(Boolean) : (s.participants || []).slice();
+  s.matchCount = Math.max(1, s.card.length || 5);
+  return s;
+}
+
+/* ---------- 5. run / sim — through the engine's real Universe + fight systems ---------- */
+function toast(t){ try{ (window.toast || function(x){ if (window.announce) window.announce(x, ''); })(t); }catch(e){} }
+function applyShow(s){
+  applyArenaKey(s.arenaKey);
+  setActiveId(s.id);
+  try{ window.BANNON_ACTIVE_SHOW = s; }catch(e){}
+  toast('Show: ' + s.name + ' — ' + arenaLabel(s.arenaKey));
+  return s;
+}
+function runMatch(m){
+  if (!m || !m.a || !m.b){ toast('Pick two wrestlers first.'); return false; }
+  try{
+    if (window.BANNON_UNIVERSE && window.BANNON_UNIVERSE.playMatch){
+      window.BANNON_UNIVERSE.playMatch({ a: m.a, b: m.b, title: m.title || null });
+      return true;
+    }
+    window.MATCH_SETUP = { p1Name: m.a, p2Name: m.b, p1Control: 'YOU', p2Control: 'CPU' };
+    if (typeof window.startFight === 'function'){ window.startFight(); return true; }
+  }catch(e){ toast('Could not start the match: ' + e.message); }
+  return false;
+}
+function runShow(s){
+  applyShow(s);
+  closePanel();
+  var m = (s.card || []).filter(function(x){ return x && x.a && x.b; })[0];
+  if (m) setTimeout(function(){ runMatch(m); }, 600);
+  else toast('No playable match on the card yet — add one in Match Card.');
+  return s;
+}
+function simShow(s){
+  var results = [];
+  try{
+    var U = window.BANNON_UNIVERSE, u = (U && U.get) ? U.get() : null;
+    (s.card || []).forEach(function(m){
+      if (!m || !m.a || !m.b) return;
+      var winner = null, loser = null;
+      if (u && u.fighters && u.fighters[m.a] && u.fighters[m.b] && U.simMatch){
+        var r = U.simMatch(u, { a: m.a, b: m.b, title: m.title || null });
+        if (r){ winner = r.winner; loser = r.loser; }
+      }
+      if (!winner){   // not in the universe (or no universe) — rank-weighted pick, still recorded
+        winner = pickByRank(s, m.a, m.b); loser = (winner === m.a) ? m.b : m.a;
+      }
+      results.push({ match: m, winner: winner, loser: loser });
+    });
+    if (U && u && U.save) U.save(u);
+  }catch(e){ toast('Sim failed: ' + e.message); }
+  return results;
+}
+function applyTitlesToUniverse(s){
+  try{
+    var U = window.BANNON_UNIVERSE;
+    if (!U || !U.get || !U.save){ toast('Universe system not found.'); return false; }
+    var u = U.get();
+    u.titles = u.titles || {};
+    (s.titles || []).forEach(function(t){
+      if (!t.name) return;
+      if (t.champion){ u.titles[t.name] = t.champion;
+        if (u.fighters && u.fighters[t.champion]) u.fighters[t.champion].title = t.name; }
+      else delete u.titles[t.name];
+    });
+    U.save(u);
+    toast('Titles applied to the Universe.');
+    return true;
+  }catch(e){ toast('Could not apply titles: ' + e.message); return false; }
+}
+function generateCard(s){
+  var pool = rankedPool(s);
+  if (pool.length < 2){ toast('Add at least 2 participants first.'); return s.card; }
+  var types = [];
+  Object.keys(s.matchTable || {}).forEach(function(t){
+    var w = +s.matchTable[t] || 0;
+    for (var i = 0; i < w; i++) types.push(t);
+  });
+  if (!types.length) types = ['Singles'];
+  var used = {}, card = [], n = Math.max(1, Math.min(8, +s.matchCount || 5));
+  var attempts = 0;
+  while (card.length < n && attempts++ < 200){
+    var a = pool[Math.floor(Math.random() * pool.length)], b = a, guard = 0;
+    while (b === a && guard++ < 10) b = pool[Math.floor(Math.random() * pool.length)];
+    if (b === a) continue;
+    var type = types[Math.floor(Math.random() * types.length)];
+    var key = [a, b].sort().join('|');
+    if (used[key]) continue;
+    used[key] = true;
+    card.push({ type: type, a: a, b: b, title: '', main: false });
+  }
+  /* last match on the card is the main event — and defends the top title if there is one */
+  if (card.length){
+    card[card.length - 1].main = true;
+    if (s.titles && s.titles.length) card[card.length - 1].title = s.titles[0].name;
+  }
+  s.card = card;
+  return card;
+}
+
+/* ---------- power rankings (2K26: top-ranked get an attribute boost) ----------
+   rankOf: 1-based rank, 0 = unranked. rankedPool weights card-generation picks
+   toward the top 3 (rank 1 = 4x, rank 2 = 3x, rank 3 = 2x). pickByRank weights
+   the sim the same way: the higher-ranked wrestler wins more often. */
+function rankOf(s, name){
+  var r = (s.powerRankings || []).indexOf(name);
+  return r >= 0 ? r + 1 : 0;
+}
+function rankedPool(s){
+  var ranks = s.powerRankings || [], out = [];
+  (s.participants || []).forEach(function(n){
+    var r = ranks.indexOf(n), copies = 1;
+    if (r === 0) copies = 4; else if (r === 1) copies = 3; else if (r === 2) copies = 2;
+    for (var i = 0; i < copies; i++) out.push(n);
+  });
+  return out.length ? out : (s.participants || []).slice();
+}
+function pickByRank(s, a, b){
+  var ra = rankOf(s, a), rb = rankOf(s, b);
+  var pA = 0.5;
+  if (ra && rb) pA = 0.5 + 0.08 * Math.max(-5, Math.min(5, rb - ra));
+  else if (ra) pA = 0.65;
+  else if (rb) pA = 0.35;
+  return (Math.random() < pA) ? a : b;
+}
+/* keep the ranking list in sync with the participant list: ranked names stay in
+   order, unranked participants append at the bottom, removed names drop out. */
+function syncRankings(s){
+  var parts = s.participants || [], ranks = (s.powerRankings || []).filter(function(n){ return parts.indexOf(n) >= 0; });
+  parts.forEach(function(n){ if (ranks.indexOf(n) < 0) ranks.push(n); });
+  s.powerRankings = ranks;
+  return ranks;
+}
+
+/* ---------- 6. the Create-A-Show panel (K2 look, right sheet — arena previews on the left) ---------- */
+var panel = null, draft = null, section = 'details', partFilter = '', simResults = null;
+var SECTIONS = [
+  { id: 'details', label: 'Show Details', sub: 'Name, brand, day, arena' },
+  { id: 'gm', label: 'General Manager', sub: 'Your GM' },
+  { id: 'participants', label: 'Participants', sub: 'Who wrestles here' },
+  { id: 'card', label: 'Match Card', sub: 'Book the show' },
+  { id: 'table', label: 'Match Table', sub: 'Match-type mix' },
+  { id: 'titles', label: 'Championships & MITB', sub: 'Titles on the line' },
+  { id: 'divisions', label: 'Divisions', sub: 'Who chases what' },
+  { id: 'rankings', label: 'Power Rankings', sub: 'Who\'s on top' },
+  { id: 'saved', label: 'Saved', sub: 'Your shows' }
+];
+function el(tag, css, text){
+  var d = document.createElement(tag);
+  if (css) d.style.cssText = css;
+  if (text != null) d.textContent = text;
+  return d;
+}
+function buildPanel(){
+  if (panel) return;
+  panel = document.createElement('div');
+  panel.style.cssText = 'position:fixed;top:0;right:0;bottom:0;width:720px;max-width:94vw;z-index:100001;' +
+    'background:' + K2.bg + ';border-left:1px solid ' + K2.borderStrong + ';' +
+    'padding:16px 18px;color:' + K2.text + ';font:13px sans-serif;overflow:auto;display:none;' +
+    'box-shadow:-10px 0 40px #000c;';
+  document.body.appendChild(panel);
+}
+function selRow(label, options, value, onChange){
+  var wrap = el('div', 'display:flex;align-items:center;gap:8px;margin:5px 0;');
+  wrap.appendChild(el('span', 'width:110px;color:' + K2.muted + ';letter-spacing:1px;flex:none;', label));
+  var s = el('select', 'flex:1;background:' + K2.row + ';border:1px solid ' + K2.borderStrong + ';color:' + K2.text + ';padding:6px;border-radius:6px;min-width:0;');
+  options.forEach(function(o){
+    var op = document.createElement('option'); op.value = o.v; op.textContent = o.t; s.appendChild(op);
+  });
+  s.value = value;
+  s.onchange = function(){ onChange(s.value); };
+  wrap.appendChild(s);
+  return wrap;
+}
+function textRow(label, value, onChange, placeholder){
+  var wrap = el('div', 'display:flex;align-items:center;gap:8px;margin:5px 0;');
+  wrap.appendChild(el('span', 'width:110px;color:' + K2.muted + ';letter-spacing:1px;flex:none;', label));
+  var inp = el('input', 'flex:1;background:' + K2.row + ';border:1px solid ' + K2.borderStrong + ';color:' + K2.text + ';padding:6px;border-radius:6px;min-width:0;');
+  inp.value = value || ''; inp.placeholder = placeholder || '';
+  inp.oninput = function(){ onChange(inp.value); };
+  wrap.appendChild(inp);
+  return wrap;
+}
+function btn(label, bg, fn, flex){
+  var b = el('button', 'background:' + bg + ';border:none;color:#fff;font:bold 12px sans-serif;padding:9px 12px;border-radius:7px;cursor:pointer;' + (flex ? 'flex:1;' : ''));
+  b.textContent = label; b.onclick = fn;
+  return b;
+}
+function sectionBox(title){
+  var box = el('div', 'background:' + K2.panel + ';border:1px solid ' + K2.border + ';padding:10px;border-radius:8px;margin-bottom:10px;');
+  box.appendChild(el('b', 'color:' + K2.text + ';letter-spacing:1px;', title));
+  return box;
+}
+function showCardPreview(){
+  var card = el('div', 'border-radius:8px;border:1px solid ' + K2.borderStrong + ';padding:12px;margin-bottom:10px;' +
+    'background:linear-gradient(135deg,' + (draft.color1 || '#e31837') + ' 0%,' + (draft.color2 || '#111111') + ' 100%);');
+  card.appendChild(el('div', 'font-size:10px;font-weight:700;letter-spacing:2px;color:rgba(255,255,255,0.7);', (draft.brand || 'CUSTOM') + ' · ' + (draft.day || 'FRIDAY')));
+  card.appendChild(el('div', 'font-size:20px;font-weight:900;color:#fff;margin-top:2px;', draft.name || 'UNTITLED SHOW'));
+  if (draft.slogan) card.appendChild(el('div', 'font-size:12px;font-style:italic;color:rgba(255,255,255,0.85);margin-top:2px;', '“' + draft.slogan + '”'));
+  var meta = el('div', 'font-size:12px;color:rgba(255,255,255,0.85);margin-top:8px;line-height:1.7;');
+  meta.appendChild(el('div', '', 'Arena: ' + arenaLabel(draft.arenaKey)));
+  meta.appendChild(el('div', '', 'GM: ' + (draft.gm ? rosterLabel(draft.gm) : 'None') + '  ·  ' + (draft.participants || []).length + ' participants  ·  ' + (draft.card || []).length + ' matches'));
+  card.appendChild(meta);
+  return card;
+}
+function renderPanel(){
+  buildPanel(); panel.innerHTML = '';
+  if (!draft){
+    var all = loadShows(), aid = getActiveId();
+    draft = (aid && all[aid]) ? all[aid] : blankShow();
+  }
+  /* top bar */
+  var h = el('div', 'display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;');
+  var titleBox = el('div');
+  titleBox.appendChild(el('div', 'font-size:11px;font-weight:900;letter-spacing:2.5px;', ''));
+  titleBox.firstChild.innerHTML = '<span style="color:' + K2.red + ';">BANNON</span> <span style="color:' + K2.text + ';">CREATIONS</span> <span style="color:' + K2.faint + ';">/ SHOW</span>';
+  titleBox.appendChild(el('div', 'color:' + K2.text + ';font-size:24px;font-weight:900;letter-spacing:1px;margin-top:4px;', 'CREATE-A-SHOW'));
+  titleBox.appendChild(el('div', 'color:' + K2.muted + ';font-size:11px;letter-spacing:1px;margin-top:2px;', 'WWE 2K26 · UNIVERSE SHOW BUILDER'));
+  h.appendChild(titleBox);
+  var x = el('button', 'background:none;border:none;color:' + K2.text + ';font-size:20px;cursor:pointer;', '✕');
+  x.onclick = closePanel; h.appendChild(x);
+  panel.appendChild(h);
+  panel.appendChild(showCardPreview());
+  /* body: category list left, content right */
+  var body = el('div', 'display:flex;gap:12px;align-items:flex-start;');
+  var list = el('div', 'width:168px;flex:none;');
+  SECTIONS.forEach(function(sec){
+    var row = el('div', 'padding:8px 10px;border-radius:6px;cursor:pointer;margin-bottom:4px;' +
+      (section === sec.id ? SEL_ROW : 'background:' + K2.row + ';border:1px solid ' + K2.border + ';'));
+    row.appendChild(el('div', 'font-weight:700;font-size:12px;', sec.label));
+    row.appendChild(el('div', 'font-size:11px;color:' + (section === sec.id ? 'rgba(255,255,255,0.8)' : K2.muted) + ';', sec.sub));
+    row.onclick = function(){ section = sec.id; renderPanel(); };
+    list.appendChild(row);
+  });
+  body.appendChild(list);
+  var content = el('div', 'flex:1;min-width:0;');
+  renderSection(content);
+  body.appendChild(content);
+  panel.appendChild(body);
+  /* prompt bar */
+  var prompts = el('div', 'display:flex;gap:16px;margin-top:14px;padding-top:10px;border-top:1px solid ' + K2.border + ';font-size:11px;font-weight:700;letter-spacing:1px;color:' + K2.muted + ';');
+  [['A', K2.green, 'SAVE SHOW'], ['Y', K2.yellow, 'NEW SHOW'], ['X', K2.blue, 'RUN SHOW'], ['B', K2.red, 'BACK']].forEach(function(pr){
+    var sp = el('span');
+    sp.innerHTML = '<span style="display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;background:' + pr[1] + ';color:#fff;margin-right:5px;">' + pr[0] + '</span>' + pr[2];
+    prompts.appendChild(sp);
+  });
+  panel.appendChild(prompts);
+  panel.style.display = 'block';
+}
+function renderSection(content){
+  var box, row, i;
+  if (section === 'details'){
+    box = sectionBox('SHOW DETAILS');
+    box.appendChild(textRow('SHOW NAME', draft.name, function(v){ draft.name = v.toUpperCase(); }, 'e.g. FRIDAY NIGHT BANNON'));
+    box.appendChild(selRow('BRAND', BRANDS.map(function(b){ return { v: b, t: b }; }), draft.brand, function(v){ draft.brand = v; }));
+    box.appendChild(selRow('DAY', DAYS.map(function(d){ return { v: d, t: d.charAt(0) + d.slice(1).toLowerCase() }; }), draft.day, function(v){ draft.day = v; }));
+    /* arena picker, grouped like the 2K26 arena list */
+    var aw = el('div', 'display:flex;align-items:center;gap:8px;margin:5px 0;');
+    aw.appendChild(el('span', 'width:110px;color:' + K2.muted + ';letter-spacing:1px;flex:none;', 'ARENA'));
+    var asel = el('select', 'flex:1;background:' + K2.row + ';border:1px solid ' + K2.borderStrong + ';color:' + K2.text + ';padding:6px;border-radius:6px;min-width:0;');
+    var groups = arenaOptions();
+    Object.keys(groups).forEach(function(g){
+      var og = document.createElement('optgroup'); og.label = g + ' (' + groups[g].length + ')';
+      groups[g].forEach(function(o){ var op = document.createElement('option'); op.value = o.key; op.textContent = o.label; og.appendChild(op); });
+      asel.appendChild(og);
+    });
+    asel.value = draft.arenaKey;
+    asel.onchange = function(){ draft.arenaKey = asel.value; applyArenaKey(draft.arenaKey); renderPanel(); };
+    aw.appendChild(asel);
+    box.appendChild(aw);
+    box.appendChild(selRow('THEME SONG', trackList().map(function(t){ return { v: t.id, t: t.name }; }), draft.themeSong, function(v){ draft.themeSong = v; }));
+    box.appendChild(textRow('SLOGAN', draft.slogan, function(v){ draft.slogan = v; }, 'The line under the name (optional)'));
+    box.appendChild(selRow('GRAPHICS', GRAPHICS.map(function(g){ return { v: g, t: g }; }), draft.graphics, function(v){ draft.graphics = v; }));
+    var c1 = el('div', 'display:flex;align-items:center;gap:8px;margin:5px 0;');
+    c1.appendChild(el('span', 'width:110px;color:' + K2.muted + ';letter-spacing:1px;flex:none;', 'COLORS'));
+    [ ['color1', draft.color1], ['color2', draft.color2] ].forEach(function(pair){
+      var ci = el('input', 'flex:1;height:30px;background:' + K2.row + ';border:1px solid ' + K2.borderStrong + ';border-radius:6px;cursor:pointer;');
+      ci.type = 'color'; ci.value = pair[1] || '#e31837';
+      ci.oninput = (function(k){ return function(){ draft[k] = ci.value; renderPanel(); }; })(pair[0]);
+      c1.appendChild(ci);
+    });
+    box.appendChild(c1);
+    row = el('div', 'display:flex;gap:8px;margin-top:10px;');
+    row.appendChild(btn('APPLY ARENA', K2.red, function(){ applyArenaKey(draft.arenaKey); toast('Arena: ' + arenaLabel(draft.arenaKey)); }, true));
+    row.appendChild(btn('SAVE SHOW', K2.green, function(){ saveShow(draft); toast('Saved "' + draft.name + '".'); renderPanel(); }, true));
+    box.appendChild(row);
+    content.appendChild(box);
+  } else if (section === 'gm'){
+    box = sectionBox('GENERAL MANAGER');
+    box.appendChild(el('p', 'color:' + K2.muted + ';margin:4px 0 10px;', 'The person who represents this show in the draft.'));
+    var roster = rosterNames();
+    var opts = [{ v: '', t: '(no GM)' }].concat(roster.map(function(n){ return { v: n, t: rosterLabel(n) }; }));
+    box.appendChild(selRow('GM', opts, draft.gm || '', function(v){ draft.gm = v; renderPanel(); }));
+    content.appendChild(box);
+  } else if (section === 'participants'){
+    box = sectionBox('PARTICIPANTS');
+    box.appendChild(el('p', 'color:' + K2.muted + ';margin:4px 0 10px;', 'The superstars who compete on this show. ' + (draft.participants || []).length + ' signed.'));
+    var filter = el('input', 'width:100%;background:' + K2.row + ';border:1px solid ' + K2.borderStrong + ';color:' + K2.text + ';padding:6px;border-radius:6px;margin-bottom:8px;box-sizing:border-box;');
+    filter.value = partFilter; filter.placeholder = 'Filter roster…';
+    filter.oninput = function(){ partFilter = filter.value; renderPanel(); };
+    box.appendChild(filter);
+    var listBox = el('div', 'max-height:320px;overflow:auto;');
+    var names = rosterNames().filter(function(n){
+      return !partFilter || rosterLabel(n).toLowerCase().indexOf(partFilter.toLowerCase()) >= 0;
+    });
+    names.forEach(function(n){
+      var on = (draft.participants || []).indexOf(n) >= 0;
+      var r = el('div', 'display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;cursor:pointer;margin-bottom:2px;' +
+        (on ? SEL_ROW : 'background:' + K2.row + ';border:1px solid ' + K2.border + ';'));
+      var cb = el('span', 'width:16px;height:16px;border-radius:3px;border:1px solid ' + (on ? '#fff' : K2.muted) + ';text-align:center;line-height:16px;font-size:12px;flex:none;', on ? '✓' : '');
+      r.appendChild(cb);
+      r.appendChild(el('span', 'flex:1;', rosterLabel(n)));
+      r.onclick = function(){
+        var ix = draft.participants.indexOf(n);
+        if (ix >= 0) draft.participants.splice(ix, 1); else draft.participants.push(n);
+        renderPanel();
+      };
+      listBox.appendChild(r);
+    });
+    if (!names.length) listBox.appendChild(el('p', 'color:' + K2.faint + ';', 'No wrestlers match that filter.'));
+    box.appendChild(listBox);
+    row = el('div', 'display:flex;gap:8px;margin-top:10px;');
+    row.appendChild(btn('CLEAR ALL', K2.panelDark, function(){ draft.participants = []; renderPanel(); }, true));
+    box.appendChild(row);
+    content.appendChild(box);
+  } else if (section === 'card'){
+    box = sectionBox('MATCH CARD');
+    box.appendChild(el('p', 'color:' + K2.muted + ';margin:4px 0 10px;', 'Book the show — ' + (draft.card || []).length + ' matches. The last match is the main event.'));
+    box.appendChild(selRow('MATCHES / SHOW', [1, 2, 3, 4, 5, 6, 7, 8].map(function(n){ return { v: String(n), t: String(n) + ' matches' }; }), String(draft.matchCount || 5), function(v){ draft.matchCount = +v; }));
+    row = el('div', 'display:flex;gap:8px;margin:8px 0;');
+    row.appendChild(btn('GENERATE CARD', K2.blue, function(){ generateCard(draft); renderPanel(); }, true));
+    row.appendChild(btn('ADD MATCH', K2.panelDark, function(){
+      draft.card.push({ type: 'Singles', a: (draft.participants[0] || ''), b: (draft.participants[1] || ''), title: '', main: false });
+      renderPanel();
+    }, true));
+    box.appendChild(row);
+    (draft.card || []).forEach(function(m, idx){
+      var mbox = el('div', 'background:' + K2.panelDark + ';border:1px solid ' + K2.border + ';border-radius:6px;padding:8px;margin-bottom:8px;' + (m.main ? 'border-color:' + K2.red + ';' : ''));
+      var mhead = el('div', 'display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;');
+      mhead.appendChild(el('b', 'letter-spacing:1px;', (m.main ? 'MAIN EVENT · ' : 'MATCH ' + (idx + 1) + ' · ') + (m.type || 'Singles')));
+      var del = el('button', 'background:none;border:none;color:#ff6a6a;cursor:pointer;font-size:16px;', '✕');
+      del.onclick = function(){ draft.card.splice(idx, 1); renderPanel(); };
+      mhead.appendChild(del);
+      mbox.appendChild(mhead);
+      mbox.appendChild(selRow('TYPE', MATCH_TYPES.map(function(t){ return { v: t, t: t }; }), m.type || 'Singles', function(v){ m.type = v; }));
+      var popts = [{ v: '', t: '(pick)' }].concat((draft.participants || []).map(function(n){ return { v: n, t: rosterLabel(n) }; }));
+      mbox.appendChild(selRow('WRESTLER 1', popts, m.a || '', function(v){ m.a = v; }));
+      mbox.appendChild(selRow('WRESTLER 2', popts, m.b || '', function(v){ m.b = v; }));
+      var topts = [{ v: '', t: '(no title)' }].concat((draft.titles || []).map(function(t){ return { v: t.name, t: t.name }; }));
+      mbox.appendChild(selRow('TITLE', topts, m.title || '', function(v){ m.title = v; }));
+      var mrow = el('div', 'display:flex;gap:8px;margin-top:8px;');
+      var mainBtn = btn(m.main ? 'MAIN EVENT ✓' : 'MAKE MAIN EVENT', m.main ? K2.red : K2.panelDark, function(){
+        draft.card.forEach(function(x){ x.main = false; }); m.main = true; renderPanel();
+      }, true);
+      mrow.appendChild(mainBtn);
+      mrow.appendChild(btn('PLAY MATCH', K2.green, function(){ closePanel(); runMatch(m); }, true));
+      mbox.appendChild(mrow);
+      box.appendChild(mbox);
+    });
+    if (!(draft.card || []).length) box.appendChild(el('p', 'color:' + K2.faint + ';', 'No matches yet — generate a card or add one.'));
+    row = el('div', 'display:flex;gap:8px;margin-top:10px;');
+    row.appendChild(btn('RUN SHOW', K2.red, function(){ runShow(draft); }, true));
+    row.appendChild(btn('SIM SHOW', K2.blue, function(){ simResults = simShow(draft); renderPanel(); }, true));
+    box.appendChild(row);
+    if (simResults && simResults.length){
+      var res = el('div', 'margin-top:10px;background:' + K2.panelDark + ';border:1px solid ' + K2.border + ';border-radius:6px;padding:8px;');
+      res.appendChild(el('b', 'letter-spacing:1px;', 'SIM RESULTS'));
+      simResults.forEach(function(r){
+        res.appendChild(el('div', 'margin-top:4px;color:' + K2.muted + ';', rosterLabel(r.winner) + ' beat ' + rosterLabel(r.loser) + (r.match.title ? ' — ' + r.match.title : '')));
+      });
+      box.appendChild(res);
+    }
+    content.appendChild(box);
+  } else if (section === 'table'){
+    box = sectionBox('MATCH TABLE');
+    box.appendChild(el('p', 'color:' + K2.muted + ';margin:4px 0 10px;', 'How often each match type shows up when a card is generated. 0 = never.'));
+    MATCH_TYPES.forEach(function(t){
+      var w = el('div', 'display:flex;align-items:center;gap:8px;margin:5px 0;');
+      w.appendChild(el('span', 'width:150px;color:' + K2.text + ';flex:none;', t));
+      [0, 1, 2, 3, 4, 5].forEach(function(n){
+        var b = el('button', 'width:28px;height:28px;border-radius:5px;border:1px solid ' + K2.borderStrong + ';cursor:pointer;font:bold 12px sans-serif;' +
+          ((+draft.matchTable[t] || 0) === n ? 'background:' + K2.red + ';color:#fff;' : 'background:' + K2.row + ';color:' + K2.muted + ';'), String(n));
+        b.onclick = function(){ draft.matchTable[t] = n; renderPanel(); };
+        w.appendChild(b);
+      });
+      box.appendChild(w);
+    });
+    content.appendChild(box);
+  } else if (section === 'titles'){
+    box = sectionBox('CHAMPIONSHIPS & MITB');
+    box.appendChild(el('p', 'color:' + K2.muted + ';margin:4px 0 10px;', 'The titles this show\'s roster competes for — and who holds them.'));
+    (draft.titles || []).forEach(function(t, idx){
+      var trow = el('div', 'display:flex;gap:8px;align-items:center;margin:5px 0;');
+      var tsel = el('select', 'flex:2;background:' + K2.row + ';border:1px solid ' + K2.borderStrong + ';color:' + K2.text + ';padding:6px;border-radius:6px;min-width:0;');
+      titleList().forEach(function(tn){ var op = document.createElement('option'); op.value = tn; op.textContent = tn; tsel.appendChild(op); });
+      if (t.name && titleList().indexOf(t.name) < 0){ var op0 = document.createElement('option'); op0.value = t.name; op0.textContent = t.name; tsel.appendChild(op0); }
+      tsel.value = t.name || '';
+      tsel.onchange = function(){ t.name = tsel.value; };
+      trow.appendChild(tsel);
+      var csel = el('select', 'flex:1;background:' + K2.row + ';border:1px solid ' + K2.borderStrong + ';color:' + K2.text + ';padding:6px;border-radius:6px;min-width:0;');
+      [{ v: '', t: '(vacant)' }].concat((draft.participants || []).map(function(n){ return { v: n, t: rosterLabel(n) }; })).forEach(function(o){
+        var op = document.createElement('option'); op.value = o.v; op.textContent = o.t; csel.appendChild(op);
+      });
+      csel.value = t.champion || '';
+      csel.onchange = function(){ t.champion = csel.value; };
+      trow.appendChild(csel);
+      var tdel = el('button', 'background:none;border:none;color:#ff6a6a;cursor:pointer;font-size:16px;flex:none;', '✕');
+      tdel.onclick = function(){ draft.titles.splice(idx, 1); renderPanel(); };
+      trow.appendChild(tdel);
+      box.appendChild(trow);
+    });
+    row = el('div', 'display:flex;gap:8px;margin:8px 0;');
+    row.appendChild(btn('ADD TITLE', K2.panelDark, function(){ draft.titles.push({ name: titleList()[0] || '', champion: '' }); renderPanel(); }, true));
+    row.appendChild(btn('APPLY TO UNIVERSE', K2.green, function(){ applyTitlesToUniverse(draft); }, true));
+    box.appendChild(row);
+    var mopts = [{ v: '', t: '(no MITB holder)' }].concat((draft.participants || []).map(function(n){ return { v: n, t: rosterLabel(n) }; }));
+    box.appendChild(selRow('MITB HOLDER', mopts, draft.mitb || '', function(v){ draft.mitb = v; }));
+    content.appendChild(box);
+  } else if (section === 'divisions'){
+    box = sectionBox('DIVISIONS');
+    box.appendChild(el('p', 'color:' + K2.muted + ';margin:4px 0 10px;', 'Each championship has its own division — pick which superstars chase which title.'));
+    if (!(draft.titles || []).length) box.appendChild(el('p', 'color:' + K2.faint + ';', 'Add a title in Championships & MITB first.'));
+    (draft.titles || []).forEach(function(t){
+      if (!t.name) return;
+      var dbox = el('div', 'background:' + K2.panelDark + ';border:1px solid ' + K2.border + ';border-radius:6px;padding:8px;margin-bottom:8px;');
+      dbox.appendChild(el('b', 'letter-spacing:1px;', t.name));
+      var members = draft.divisions[t.name] || [];
+      var chips = el('div', 'display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;');
+      (draft.participants || []).forEach(function(n){
+        var on = members.indexOf(n) >= 0;
+        var chip = el('span', 'padding:5px 9px;border-radius:12px;cursor:pointer;font-size:12px;' +
+          (on ? 'background:' + K2.red + ';color:#fff;' : 'background:' + K2.row + ';color:' + K2.muted + ';border:1px solid ' + K2.borderStrong + ';'), rosterLabel(n));
+        chip.onclick = function(){
+          var list = draft.divisions[t.name] || (draft.divisions[t.name] = []);
+          var ix = list.indexOf(n);
+          if (ix >= 0) list.splice(ix, 1); else list.push(n);
+          renderPanel();
+        };
+        chips.appendChild(chip);
+      });
+      if (!(draft.participants || []).length) chips.appendChild(el('span', 'color:' + K2.faint + ';font-size:12px;', 'No participants yet.'));
+      dbox.appendChild(chips);
+      box.appendChild(dbox);
+    });
+    content.appendChild(box);
+  } else if (section === 'rankings'){
+    box = sectionBox('POWER RANKINGS');
+    box.appendChild(el('p', 'color:' + K2.muted + ';margin:4px 0 10px;', 'How everyone is ranked on this show — the top 3 get a boost in sims and show up more on generated cards.'));
+    var ranks = syncRankings(draft);
+    if (!ranks.length) box.appendChild(el('p', 'color:' + K2.faint + ';', 'No participants yet — sign some first.'));
+    ranks.forEach(function(n, idx){
+      var rrow = el('div', 'display:flex;gap:8px;align-items:center;margin:4px 0;background:' + (idx < 3 ? K2.panelDark : K2.row) + ';padding:8px;border-radius:6px;' + (idx === 0 ? 'border:1px solid ' + K2.red + ';' : 'border:1px solid ' + K2.border + ';'));
+      rrow.appendChild(el('b', 'width:28px;text-align:center;color:' + (idx < 3 ? K2.red : K2.muted) + ';font-size:15px;flex:none;', '#' + (idx + 1)));
+      rrow.appendChild(el('span', 'flex:1;font-weight:' + (idx < 3 ? '700' : '400') + ';', rosterLabel(n)));
+      if (idx < 3) rrow.appendChild(el('span', 'font-size:11px;color:' + K2.yellow + ';', 'BOOST'));
+      var up = el('button', 'background:' + K2.row + ';border:1px solid ' + K2.borderStrong + ';color:' + K2.text + ';width:28px;height:28px;border-radius:5px;cursor:pointer;font-size:14px;', '▲');
+      up.disabled = idx === 0; up.style.opacity = idx === 0 ? '0.3' : '1';
+      up.onclick = function(){ var t = ranks[idx - 1]; ranks[idx - 1] = ranks[idx]; ranks[idx] = t; draft.powerRankings = ranks; renderPanel(); };
+      rrow.appendChild(up);
+      var dn = el('button', 'background:' + K2.row + ';border:1px solid ' + K2.borderStrong + ';color:' + K2.text + ';width:28px;height:28px;border-radius:5px;cursor:pointer;font-size:14px;', '▼');
+      dn.disabled = idx === ranks.length - 1; dn.style.opacity = idx === ranks.length - 1 ? '0.3' : '1';
+      dn.onclick = function(){ var t = ranks[idx + 1]; ranks[idx + 1] = ranks[idx]; ranks[idx] = t; draft.powerRankings = ranks; renderPanel(); };
+      rrow.appendChild(dn);
+      box.appendChild(rrow);
+    });
+    row = el('div', 'display:flex;gap:8px;margin-top:10px;');
+    row.appendChild(btn('RESET TO SIGNING ORDER', K2.panelDark, function(){ draft.powerRankings = (draft.participants || []).slice(); renderPanel(); }, true));
+    box.appendChild(row);
+    content.appendChild(box);
+  } else if (section === 'saved'){
+    box = sectionBox('SAVED SHOWS');
+    row = el('div', 'display:flex;gap:8px;margin:8px 0;');
+    row.appendChild(btn('SAVE THIS SHOW', K2.green, function(){ saveShow(draft); toast('Saved "' + draft.name + '".'); renderPanel(); }, true));
+    row.appendChild(btn('NEW SHOW', K2.yellow, function(){ draft = blankShow(); simResults = null; renderPanel(); }, true));
+    box.appendChild(row);
+    row = el('div', 'display:flex;gap:8px;margin:8px 0;');
+    var exBtn = btn('EXPORT .showprofile', K2.panelDark, function(){
+      var csv = writeShowProfile(draft);
+      var blob = new Blob([csv + '\r\n'], { type: 'text/plain' });
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+      a.download = (draft.name || 'SHOW').replace(/[^A-Z0-9]+/gi, '_') + '.showprofile';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 5000);
+    }, true);
+    exBtn.style.border = '1px solid ' + K2.blue; exBtn.style.color = '#a8d8f0';
+    row.appendChild(exBtn);
+    var imBtn = btn('IMPORT .showprofile', K2.panelDark, function(){ fileInput.click(); }, true);
+    imBtn.style.border = '1px solid ' + K2.blue; imBtn.style.color = '#a8d8f0';
+    row.appendChild(imBtn);
+    var fileInput = document.createElement('input'); fileInput.type = 'file'; fileInput.accept = '.showprofile,.txt'; fileInput.style.display = 'none';
+    fileInput.onchange = function(){
+      var f = fileInput.files && fileInput.files[0]; if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function(){ try{
+        draft = parseShowProfile(rd.result);
+        saveShow(draft); applyShow(draft); simResults = null; renderPanel();
+        toast('Imported: ' + draft.name);
+      }catch(err){ toast('Import failed: ' + err.message); } };
+      rd.readAsText(f); fileInput.value = '';
+    };
+    row.appendChild(fileInput);
+    box.appendChild(row);
+    var all = loadShows(), names = Object.keys(all);
+    names.sort(function(a, b){ return (all[b].updatedAt || 0) - (all[a].updatedAt || 0); });
+    if (!names.length) box.appendChild(el('p', 'color:' + K2.faint + ';margin-top:8px;', 'No saved shows yet — build one and save it here.'));
+    names.forEach(function(id){
+      var s = all[id];
+      var srow = el('div', 'display:flex;gap:8px;align-items:center;margin:4px 0;background:' + K2.panelDark + ';padding:8px;border-radius:6px;' + (id === getActiveId() ? 'border:1px solid ' + K2.red + ';' : ''));
+      var lbl = el('span', 'flex:1;min-width:0;', '');
+      lbl.appendChild(el('div', 'font-weight:700;', s.name || 'UNTITLED'));
+      lbl.appendChild(el('div', 'font-size:11px;color:' + K2.muted + ';', (s.brand || '') + ' · ' + arenaLabel(s.arenaKey) + ' · ' + (s.card || []).length + ' matches'));
+      srow.appendChild(lbl);
+      var ld = btn('LOAD', K2.panelDark, function(){ draft = JSON.parse(JSON.stringify(s)); simResults = null; section = 'details'; renderPanel(); });
+      ld.style.border = '1px solid ' + K2.green; ld.style.color = K2.green;
+      srow.appendChild(ld);
+      var rn = btn('RUN', K2.red, function(){ runShow(s); });
+      srow.appendChild(rn);
+      var dl = el('button', 'background:none;border:none;color:#ff6a6a;cursor:pointer;font-size:16px;', '✕');
+      dl.onclick = function(){ deleteShow(id); if (draft && draft.id === id) draft = blankShow(); renderPanel(); };
+      srow.appendChild(dl);
+      box.appendChild(srow);
+    });
+    content.appendChild(box);
+  }
+}
+function openPanel(){ if (!enabled) return; renderPanel(); }
+function closePanel(){ if (panel) panel.style.display = 'none'; }
+
+/* ---------- floating entry button ---------- */
+var fab = null;
+try{
+  fab = document.createElement('button');
+  fab.textContent = 'CREATE-A-SHOW';
+  fab.style.cssText = 'position:fixed;right:12px;bottom:64px;z-index:99999;background:#0a0a0ff0;border:1px solid #e31837;' +
+    'color:#f5f5f7;font:bold 12px sans-serif;letter-spacing:1px;padding:10px 14px;border-radius:8px;cursor:pointer;box-shadow:0 4px 16px #000a, 0 0 12px rgba(227,24,55,0.35);';
+  fab.onclick = function(){ if (panel && panel.style.display === 'block') closePanel(); else openPanel(); };
+  document.body.appendChild(fab);
+  if (!enabled) fab.style.display = 'none';
+}catch(e){}
+
+/* ---------- public API ---------- */
+window.BANNON_CREATE_SHOW_2K26 = {
+  SETS_2K19: SETS_2K19, mapping: mapping, mappedCount: function(){ return Object.keys(mapping).length; },
+  mapK26To2K19: mapK26To2K19, setForProfile: setForProfile,
+  blankShow: blankShow, loadShows: loadShows, saveShow: saveShow, deleteShow: deleteShow,
+  parseShowProfile: parseShowProfile, writeShowProfile: writeShowProfile,
+  rosterNames: rosterNames, titleList: titleList, trackList: trackList, arenaOptions: arenaOptions,
+  applyShow: applyShow, runShow: runShow, runMatch: runMatch, simShow: simShow,
+  generateCard: generateCard, applyTitlesToUniverse: applyTitlesToUniverse,
+  rankOf: rankOf, rankedPool: rankedPool, syncRankings: syncRankings, pickByRank: pickByRank,
+  open: openPanel, close: closePanel,
+  isEnabled: function(){ return enabled; },
+  setEnabled: function(v){
+    enabled = !!v;
+    try{ window.localStorage.setItem('bannon_2k26_shows', enabled ? '1' : '0'); }catch(e){}
+    try{ if (fab) fab.style.display = enabled ? '' : 'none'; }catch(e){}
+    if (!enabled) closePanel();
+  },
+  status: function(){
+    return { enabled: enabled, shows: Object.keys(loadShows()).length, active: getActiveId(),
+      mapped2K19: Object.keys(mapping).length, mapping: mapping,
+      arenaBrick: !!window.BANNON_CREATE_ARENA_2K26, arena2KBrick: !!window.BANNON_ARENA_2K,
+      roster: rosterNames().length, titles: titleList().length,
+      panelOpen: !!(panel && panel.style.display === 'block') };
+  }
+};
+try{ console.log('%c[BANNON_CREATE_SHOW_2K26] live — Create-A-Show (2K26 structure) + ' + Object.keys(mapping).length + ' K26 arenas on 2K19 geometry', 'color:#e31837'); }catch(e){}
+})();
+</script>
+
 </html>
