@@ -19726,6 +19726,10 @@ function setupInput(){
         }
         if (refCount >= countTo && !escaped) {
           victim.hp = 0;
+          // v2-playtest: a 3-count IS the finish — declare the winner like every other KO path.
+          // Before this the pin zeroed hp without ending the match (no per-frame KO check exists),
+          // so the pinned fighter just lay at 0hp and regenerated (run 6: P1 pinned 3x, match never ended).
+          if (!victim._koTriggered){ victim._koTriggered = true; setTimeout(function(){ try{ declareWinner(attacker); }catch(e){} }, 1600); }
           if (typeof announce === 'function') announce('referee: ' + (_WORD[countTo] || countTo) + ' PINNED!', attacker.opts && attacker.opts.name || 'BANNON');
           try{ if(window.BANNON_PINS) BANNON_PINS._fall(attacker, victim, PM); }catch(e){}
           endPin('down');
@@ -53298,7 +53302,7 @@ window.__deriveVariant = async function(key){
   // Available when the opponent is UP and momentarily vulnerable. Which one you get depends on which
   // side of them you are standing: behind = schoolboy / O'Connor / backslide, in front = cradle /
   // magistral / sunset flip. That is the whole front-and-back ask, resolved geometrically.
-  var VULNERABLE = /^(stagger|stun|groggy|walk|idle|running|rebound|dazed|winded)$/i;
+  var VULNERABLE = /^(stagger|stun|groggy|dazed|winded)$/i;  // v2-playtest: a roll-up needs a genuinely hurt opponent — 'idle'/'walk' let the CPU roll up a man just standing there (run 6: P1 flattened 3x for walking up to the CPU)
   function rollupAvailable(a, v){
     if (!a || !v) return null;
     if (!legal(a, v)) return null;
