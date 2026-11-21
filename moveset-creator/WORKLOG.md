@@ -404,3 +404,361 @@ verifying v2 screenshots at true 390px.
   the drop is NOT this deploy, which sent 21KB; other lanes' VM work).
 - Live-browser screenshot of the deployed URL still needs the parent's
   browser-task route (sandbox can't reach the VM IP).
+
+## v6 — visual gap (2026-11-20 ~21:00-22:30 EST)
+- Trigger: Mars looked at the v5 side-by-side (~16:21) and said there's
+  STILL a big difference vs the real 2K screen in every way — close the
+  gap, ours should look JUST LIKE the 2K screen. v5 layout stays (ring
+  band above menus, no overlay, ringside framing); this pass is the LOOK.
+- ARENA (app.js buildArena): procedural Three.js arena — tiered empty
+  dark seats (one InstancedMesh, ~1,180 seats, with per-seat brightness
+  jitter), solid risers, arena floor, back wall, dim light strips, a
+  faint red BANNON wall sign. No usable crowd/arena asset exists in the
+  workspace (Bannon-side 2K crowd work still in flight; workspace-wide
+  find found no crowd textures) — procedural is the route, and it is
+  faithful because 2K's editor arena shows EMPTY dark seats. Lighting
+  rebalanced for it: ambient 0.95 -> 0.5, new spotlight over the ring
+  (the arena sits in the dark, the ring stays bright).
+  - NO barricade: measured — at this ringside camera the sight line to
+    the apron passes exactly where a barricade rail would sit, so any
+    in-frame rail occludes the apron logo. Removed rather than faked.
+  - NO foreground seat-backs: at ringside distance they fall below the
+    frame. Removed.
+- RING (dressRing): white ropes + white turnbuckle pads, light-blue mat
+  (#8aa8c8), lightened posts, darkened deck edge (#17171a, kills the
+  brown cast under the warm rim light). Apron wordmark is a separate
+  PLANE (apronLogo, front + back), not a texture on the apron mesh:
+  stripe tests proved the GLB box's UVs map the apron face to a thin
+  ROTATED sliver of any texture (canvas rows -> face width, only rows
+  0-64 of 256 land on the face), so no readable wordmark can live on
+  the mesh. The plane sits just proud of the skirt face and spans the
+  platform face below the deck edge; black panel, white BANNON.
+- MENUS: header logo tile (red square, white B) replacing the big
+  BANNON text; crumb restyled (11px, fits without truncating);
+  nameplate initials tile restyled as a dark portrait-like square;
+  compact category rows (8px padding, 15px names, small dim fill
+  counts); sub-panel block for FRONT/REAR/CARRY/FOOT CATCH/LEVERAGE
+  PIN (2K's two-panel structure — STANDING opens by default, as in
+  2K); finisher selected cards get the full red-gradient background;
+  badges are small outline chips; slot cards tightened.
+- FOOTER (renderFooter): full 2K prompt sets per view with button
+  glyphs (A SELECT / B BACK / X RESET TO DEFAULT or PREVIEW /
+  Y SWAP MOVE / LS PRACTICE PLAY / RS CAMERA MOVE / RS CAMERA RESET).
+  Working buttons where an action exists; PREVIEW / SWAP MOVE /
+  PRACTICE PLAY / CAMERA MOVE are DIM LEGENDS — shown like 2K shows
+  them, honestly not wired, not faked as working.
+- NAMEPLATE / PORTRAITS: no usable headshots exist — the 12 full-body
+  renders don't crop into clean headshots (test crop showed a smeared
+  low-poly face, rejected). Initials tile kept in the header; the 12
+  renders (300x400 JPEG, portraits/, 133KB) show in the roster detail
+  panel instead (Chono, Taue, Tenryu, Tenzan, Akiyama, Izumida,
+  Yamazaki, Kobashi, Misawa, Hashimoto, Kawada, Vader).
+- Framing: CAM_HOME r 9.0, lookY 1.75 (was 9.5/1.95) so the apron
+  panel sits fully in frame. Ring-bar chip shortened to "MODEL COMING"
+  (the name is in the header + section already; the full name
+  ellipsized).
+- Bannon model loading state (NEW, honest): the model takes ~25s to
+  arrive under SwiftShader (heavy scene + GLB parse); the ring-bar now
+  says "LOADING BANNON..." until it lands, instead of claiming Bannon
+  is in the ring while the ring is visibly empty. NOT a v6 regression
+  — v5's lighter scene loaded it inside the shot wait; verified the
+  load completes (diag9: bannonModel=true at t+25s).
+- Screenshot pipeline notes (for the next lane): local server MUST be
+  threaded (python -c ThreadingHTTPServer) — the single-threaded
+  http.server wedges on keep-alive connections; use the FULL Chrome
+  binary, not headless-shell (no WebGL); never pipe server output to
+  head (SIGPIPE kills it after 5 requests); kill by PID, never pkill
+  with an unbracketed pattern (self-matches). THREE is only defined on
+  views that init the 3D band — loader tests on #v=roster silently
+  fail (ReferenceError inside evaluate, no exception event).
+- Verification (shot6.js + make_sbs6.py): v6-roster.png,
+  v6-roster-detail.png (Chono render in the detail panel),
+  v6-chono-moves.png, v6-chono-moves-scrolled.png, v6-chono-ground.png,
+  v6-chono-finishers.png, v6-chono-signatures.png, v6-chono-bannon.png
+  (close-up, model loaded). Side-by-sides vs the real 2K screens:
+  shots/sbs6-1-moves.png (2K25 category list vs v6 MOVES),
+  sbs6-2-slots.png, sbs6-3-finishers.png, sbs6-4-preview.png (2K26
+  Leaping Stomp browser vs Bannon close-up), sbs6-5-roster.png.
+- Honest gaps remaining (vs the real 2K screens): (1) layout geometry
+  — 2K's menus are narrow left panels with the ring visible beside
+  them; ours stacks ring-above-menu (v5 layout, kept by design — a
+  phone in portrait can't do side-by-side); (2) no move previews —
+  2K's finisher/browser screens show wrestlers PERFORMING the move;
+  ours shows the empty ring (retarget pipeline still missing);
+  (3) no wrestler model in the ring by default — "MODEL COMING"
+  (real models not pulled yet; SHOW BANNON is the one model we have);
+  (4) nameplate is initials, not a portrait photo (no usable headshots
+  exist); (5) our crowd is empty seats — 2K's editor arena is also
+  mostly-empty dark seats, so this one is close.
+- DEPLOYED 2026-11-20 ~22:40 EST to /var/www/arcade/moveset/ (rsync
+  --delete --checksum). Live tree SHA-256 MATCHES local exactly
+  (42303a90…); 231 files; all URLs curl 200 (index.html, app.js?v=6
+  62,777B, styles.css?v=6 19,112B, roster.json, portraits/chono,
+  both GLBs). Cache-bust ?v=6 added to the CSS/JS links so Mars's
+  phone can't serve stale v5 code. VM disk 7.8G free (unchanged).
+- NOTE — Bannon-side 2K crowd brick landed DURING this job (PR #177,
+  ~17:33: procedural seated humanoid fans on 2K19 bowl profiles,
+  55KB, 3,000 fans at medium). NOT pulled into v6: it lives in the
+  repo, not the workspace; it is not yet proven in-game (standalone
+  harness only); and 2K's editor arena shows EMPTY seats, which is
+  what v6 builds. Candidate for a future pass if Mars wants a
+  populated crowd in the editor.
+- Live-browser screenshot of the deployed URL still needs the parent's
+  browser-task route (sandbox can't reach the VM IP).
+
+## v7 — source-first full-screen rebuild (2026-11-20 ~17:54–19:45 EST)
+- Trigger: Mars rejected v6 OUTRIGHT (~17:53): the side-by-sides were
+  amateur hand-tooled imitations, not the real thing — menus too big,
+  text too big, preview too small, stacked ring-above-menu layout
+  nothing like 2K. Order: pull the menus/layout/ring from the REAL
+  2K26 code and wire it up, 100% like the real screens on EVERY view
+  (MOVES, GROUND slots, FINISHERS, preview, ROSTER) PLUS what we've
+  built on top (209 wrestlers, 55,410 slots, pooled moves, clip links).
+  Superstar Select (Custom Moveset → Normal Edit → Select Superstar)
+  explicitly in scope. General principle: the GAME is the focus, menus
+  and text stay small. Measured-from-screenshot is a FALLBACK only for
+  genuinely unrecoverable files, each named in the report.
+- SOURCE-FIRST TRACK (done before layout code):
+  - CAS_Screens.jsfb (159,872 B, sources/) parsed for strings — ZERO
+    "moveset" hits. It is the Create-A-Superstar screen file
+    (create_button_list, create_body_height_weight, create_paybacks,
+    2K23_CASFaceTextureSelect, MyPlayerWizard_heightweight, ...). NO
+    create_moveset layouts, NO usable positions for this editor.
+    Walk JSON + generic FlatBuffers walker in sources/ (jsfb_walk.py).
+  - The 13 real create_moveset layout files
+    (UI/Projects/2K21_CREATE/create_moveset/*.jsfb, catalogued in
+    ui_paths_all.txt) are CONFIRMED MISSING workspace-wide: a full
+    inventory of every *.jsfb in ~/workspace (2026-11-20 ~19:30,
+    200+ files) contains ZERO of the 13. Related moveset DATA files
+    exist (CAMMoveData, CharMoveSetDataTable, MoveSetComboLinkersTable,
+    MoveSetPatch, MovesStylelistTemplateDataTable, InvalidMovesetMoves,
+    CAMoveSet_Blocker) — data, not layouts, no positions. VM search:
+    no *moveset*.jsfb anywhere. They live in bakedfile01.cak, 12.7%
+    present (521 MB of 4.1 GB, sparse); the create_moveset spans are
+    holes. FitGirl repack stalled (99.7%, 327 MB left, 0 seeds/peers,
+    pausedDL); unpack needs ~115 GB free, VM has ~1.5 GB.
+  - Re-completion path (nothing started): (1) VM disk relief first
+    (TeraBox move, QR login waiting on Mars); (2) re-download the
+    missing ~87% of bakedfile01.cak (~3.6 GB) + extract with the
+    cak-reader, OR unpack FitGirl (needs seeders + 115 GB free);
+    (3) parse the 13 .jsfb (FlatBuffers, no schema) and replace the
+    measured numbers with real source values.
+  - Ring/arena inventory: NO real 2K ring geometry in hand
+    (bannon_ring.glb is Blender procedural — and the diag proved it is
+    RECTANGULAR, 7.0 × 4.32 m, not square). Real 2K19 arena geometry
+    in hand and WIRED in v7 (below). Real 2K26 arenas: none
+    (disk-blocked .cak). Real 2K crowd people: none in hand.
+- MEASURED GEOMETRY (MEASURED_GEOMETRY.md, 8 KB): all five real
+  screens measured with bounding boxes (0–1000 = % of screen). Shared
+  skeleton: menu panel(s) left at ~26% width, nameplate top-right,
+  footer at bottom, preview everywhere else. MOVES panel 26.3% ×
+  69.4%; slots panel 26.3% × 66.7%; finishers 25.8% × 58.2%; browser
+  list 26.4% × 78.3%, wrestler performing 29.7% × 67.1%; roster list
+  28.4% wide, model 35.4% × 96.2% (~70% image/preview, ~28% menu).
+  Portrait adaptation: panels keep roughly their fraction of screen
+  AREA (2K main panel ≈ 18% of screen area); a 26%-of-width panel on a
+  390px phone would be 101px wide — unreadable — so widths grow in %
+  terms while area and hierarchy are preserved.
+- REAL 2K19 ARENA WIRED (app/arena/, 17 MB): arstadium00029.glb
+  (7.9 MB, 216 meshes, 162,604 tris) + arfloor00062.glb (3.6 MB,
+  75 meshes, 78,380 tris) + 42 textures (5.6 MB) + texmap2k.json —
+  copied from the arena lane's staged payload
+  (~/workspace/bannon-2k-arena-web/repo-files/). Loader ported from
+  its BANNON_ARENA_2K.html brick (RAW preset, accent 0xd21f2c, group
+  drops 0.85 m). Texmap coverage: stadium 216/216 meshes, floor
+  69/75 (6 fallback). On success the procedural arena hides; on ANY
+  failure it stays (no black gap). 2K19, not 2K26 — named as such.
+  Ambient raised 0.5 → 0.7 so the real bowl reads instead of
+  rendering pure black; the wide-angle diag shot proves the textured
+  bowl + seats are really there (v7-arena-wide.png).
+- LAYOUT REBUILD (index.html 3,735 B, styles.css 21,440 B, app.js):
+  stacked layout KILLED. Full-screen 3D preview (#arena fixed inset
+  0, z 0); #content fixed inset 0, z 2, pointer-events none; panels
+  are SMALL floating windows (.fp, rgba(8,8,10,0.93), internal
+  scroll). Text scaled down across the board (row names 12.5px, meta
+  10px, footer prompts 10.5px, header 44px). Roster: list panel left
+  (50% wide), full-body render dominant right (68% tall, edge-masked
+  to blend), detail strip at bottom. Browser: floating list + compare
+  cards over the preview. Footer is a transparent gradient, no solid
+  bar. Cache-bust ?v=7.
+- PREVIEW MODEL: Bannon is the DEFAULT now (ringMode "bannon",
+  SHOW BANNON button removed). Camera: CAM_HOME = CAM_MODEL
+  { az 0.12, el 0.30, r 12.0, lookX -1.1, lookY 2.3 }, FOV 58
+  portrait / 28 landscape, far 400. Bannon stands toward the camera
+  side of the ring (z +1.0) so he reads larger in frame.
+- BUGS FOUND + FIXED during verification (each proven by screenshot):
+  (1) Bannon was SUNK 1.15 m into the floor — fitObject sets
+  position.y = -box.min.y (his crouch pose puts his feet 1.15 m below
+  the model origin) and the loader overwrote it with `= MAT_Y`.
+  Fixed with `+= MAT_Y`; diag confirmed feet at y -0.25 before,
+  on the mat after. Only his head/shoulders showed before the fix.
+  (2) Roster render cropped the wrestler out — object-position:
+  top right kept the image's empty right side; fixed to center top.
+  (3) Harness served STALE app.js (Chrome profile cache, same ?v=7
+  URL) — shot7.js now sets Network.setCacheDisabled.
+  (4) Sub-panel "LEVERAGE PIN" truncated by the "NO MOVES YET" meta —
+  meta now shows only when slots exist. (5) SAVE below the fold —
+  row padding 5px → 4px, fp-moves max-height 65%.
+  (6) Roster list overlapped the detail strip — fp-roster max-height
+  68% → 62%.
+  (7) Browser bleed-through: the move-browser panels were 0.93-alpha
+  over the slots view, so slot-card text ghosted through the list
+  (readable at ~7% bleed). ALL browser panels now fully opaque
+  (.br-head/.br-alpha/#br-search/#br-list/#br-compare). The .fp
+  panels keep 0.93 alpha — they sit over the dark 3D preview, where
+  bleed is invisible. (8) Footer bled through under the browser's
+  CONFIRM bar (v7's overlay is transparent, v6's was opaque) —
+  openBrowser/closeBrowser now hide/show #ftr. (9) On two-panel slots
+  views Bannon hid behind the panels (they cover the left 72%) —
+  Bannon now stands at x +0.5 (front-right quadrant), visible on
+  every view. (10) "LEVERAGE PIN" still truncated in the 24% subcat
+  column even with no counts — column widened to 28%, slots panel
+  narrowed to 40% (left 32%); panels still end at 72%, Bannon clear.
+  Ambient 0.5 → 0.7 (bowl reads instead of pure black).
+- Screenshot pipeline: shot7.js (CDP driver, 390×844, polls
+  threeReady / bannonModel / arena2k, up to 120 s each — the real
+  arena + Bannon take 25–95 s under SwiftShader); diag.js (scene
+  diagnostic: camera, bounding boxes, screen projection); arena_view.js
+  (long-settle + wide-angle arena check); make_sbs7.py (side-by-sides
+  with the measured panel boxes drawn on BOTH halves — red on the real
+  2K screen, green on ours).
+- Environment notes: TWO runtime restarts during this session killed
+  the local server + Chrome each time (restart both: threaded
+  HTTP server on 8931, full Playwright Chromium with
+  --remote-debugging-port=9222; the server/Chrome do NOT survive
+  restarts). A workspace find was SIGTERM'd by a restart at 6/13
+  files — re-ran as a single-pass *.jsfb inventory instead.
+- DEPLOYED 2026-11-21 ~01:45 EST to /var/www/arcade/moveset/ (rsync
+  --delete --checksum). Live tree SHA-256 MATCHES local exactly
+  (88fa5253…); 276 files, 24M (was 7.0M v6 — the 17M 2K19 arena
+  payload is in); all 10 URLs curl 200 (index.html 3,735B,
+  app.js?v=7 70,801B, styles.css?v=7 22,209B, roster.json, portrait,
+  both GLBs, both arena GLBs, texmap2k.json). Cache-bust ?v=7.
+  VM disk note: 8.9G free before the deploy, 2.9G free after — the
+  drop is NOT this deploy (17MB); other lanes' VM work refilled the
+  disk during the deploy window (99% full again). First rsync
+  attempt was interrupted by a service restart with unknown outcome
+  — verified the remote was still v6 (hash 42303a90…) before
+  re-running; the re-run landed cleanly. Host key had changed (VM
+  replaced again) — re-added with accept-new after verifying
+  hostname bannon-oracle-vm + /data/steam + /data/2k.
+- Live-browser screenshot of the deployed URL still needs the parent's
+  browser-task route (sandbox can't reach the VM IP).
+
+
+## 2026-11-21 — CREATOR 2K RING (real 2K26 ring, procedural -> legacy)
+- Mars's 2K ENVIRONMENT RULE (2026-11-21 ~06:42): ring/posts/ropes/
+  arenas/barricades/crowd come straight from the WWE 2K games; the
+  procedural 3JS ring becomes a LEGACY option, never the default.
+  Arcade side owns the creator ring; Bannon side owns in-game
+  environments (confirmed 2026-11-21 ~07:01).
+- PRE-MADE PARTS FIRST: the full 2K26 ring kit already existed as
+  converted GLBs in ~/workspace/bannon-2k26-models/converted/arena/
+  (39 files, mcd2glb from WWE 2K26 bakedfile01.cak, 119/119, 0
+  failures, 2026-11-20) — no new conversion needed. 2K19 route
+  checked and set aside: arfloor00062.glb has NO ring (its ten_rope
+  meshes are lighting-truss ropes at y 14-21); 2K26 preferred per
+  the brief and available.
+- Assembler: assemble_ring2k26.py (hand-rolled GLB reader/writer,
+  numpy; bakes placement transforms into vertices, strips
+  JOINTS/WEIGHTS/COLOR_0 — the skins are bind-pose-identity, verified,
+  so raw POSITIONs are final; keeps POSITION/NORMAL/TEXCOORD_0).
+  Outputs in app/arena/glb/: ring2k26_cloth.glb (45 meshes, 81,464
+  tris, 2.6MB), ring2k26_led.glb (49 meshes, 75,544 tris, 2.5MB),
+  barricade2k26.glb (46 meshes, 49,451 tris, 2.9MB — full LED
+  barricade + floor mattress). Ring is SQUARE 5.96x5.96m, mat top
+  1.07m (the old procedural ring was rectangular 7.0x4.32m).
+- Rope heights: no 2K26-specific values exist (arenaprofile stores
+  opaque part hashes). Chosen above-mat [0.45, 0.90, 1.35]m, the
+  midpoint of Def Jam Vendetta recomp [0.40, 0.88, 1.36] and TNA
+  [0.508, 0.965, 1.422]; floor heights [1.52, 1.97, 2.42], top rope
+  5cm below the 2.47m post top. To verify visually vs real 2K26.
+- No textures in ANY 2K26 GLB (1 shared white default material;
+  .mcd carries no textures — separate pass). Materials assigned by
+  mesh-name prefix at load (dressRing2k26): mat #8aa8c8, ropes white
+  #f5f5f5, posts chrome, pads RAW red #d21f2c, apron black. Checked
+  against a real 2K26 RAW ring screenshot
+  (refs/2k26ring/ref-raw-gamerant.jpg — GameRant Ringside Report #4):
+  white ropes, black apron, light mat, chrome posts.
+- Wiring (app.js, surgical edits only — the v8 layout lane edits the
+  same files concurrently; snapshots app.js.pre-ring2k26.bak +
+  index.html.pre-ring2k26.bak taken 2026-11-21 ~12:00 UTC):
+  loadRing() replaces the bannon_ring.glb load; NO fitObject on the
+  2K26 ring (real-scale metres); MAT_Y 0.9 -> matY() (1.07 for 2K26,
+  0.9 legacy); Bannon re-seats via bannonBaseY on switch; legacy
+  fallback if the 2K26 ring fails to load (session-only, not
+  persisted); RING button (#ring-style, next to RESET CAMERA) cycles
+  2K26 -> 2K26 LED -> LEGACY -> 2K26, persisted in localStorage
+  (default 2k26). Apron wordmark: BANNON planes on all 4 sides of
+  the cloth apron (panel face ±3.035, planes at ±3.06, 5.2x0.70m,
+  y centre 0.56); LED variant carries BANNON screen textures.
+- Verification: render_ring2k26.py (Blender 4.0.2, EEVEE, wrapper
+  ~/workspace/.blender-libs/bin/blender) — cloth-wide VERIFIED by
+  eye: square ring, light mat, black apron, 4 chrome posts, 3 white
+  ropes/side, red pads at all 3 heights/corner, LED barricade around
+  the ring. shot-ring.js (CDP driver) + make_sbs_ring.py (real 2K26
+  vs creator side-by-sides) for the creator proof.
+
+## v8 — layout tightening toward real 2K proportions (2026-11-21 ~06:49–07:45 EST)
+
+Mars's v7 verdict: "kind of better, but get the layout cleaner and
+more like the WWE games." v7 was ~60% of the way there — structure
+right, panels ~2x too wide, text ~2x too big, header a heavy band,
+preview squeezed. v8 is a layout/proportion pass only: no feature
+changes, all v7 data kept (209 wrestlers, 55,410 slots, clip links).
+
+- Panels narrowed toward the real ~26% width: MOVES 54%->34%,
+  sub 40%->32%, slots 40/54%->34% both, subcats 28%->26%,
+  finishers 56%->36%, browser list 56%->40%, roster 50%->40%.
+  Width ratios vs real 2K now 1.2-1.5x (was 1.6-2.2x).
+- Text densified instead of widening panels: rows ~44px->24px
+  (2.84%h, real ~2.6%h), row name 12.5->11.5px, meta 10->9px,
+  sec-titles 13/14->12/12.5px, footer 10.5->9.5px, glyphs 16->14px.
+  Roster rows visible 9->11.
+- Header slimmed: 44px->37px (4.4%h, real ~4%h), logo 26->20px,
+  nameplate gradient darkened, crumb 10->9px.
+- Preview gets more room on every screen: panels end at x64-70%,
+  ring + Bannon own the right third and everything below the
+  panels. Detail strip 19%->16.5% max-height (14.5% clipped EDIT).
+- Browser: list/head/alpha/search 56%->40%, compare cards 96%->76%
+  wide @ right 22%, confirm 14->12px. Count shows "1,559" when
+  unfiltered, "N / 1,559" only when filtered (fixes the clip).
+  Head buttons 24->20px. RESET CAMERA chip moved up (bottom
+  88->175px) so it clears the compare cards.
+- Render-only app.js edits: MOVES sec-sub shortened to slot count,
+  roster sec-sub "SLOTS FILLED"->"FILLED", empty-category meta
+  "NO MOVES YET"->"EMPTY", roster row sub-line promotion-only (the
+  finisher always truncated to "Finisher: ..." — it still shows in
+  the detail strip when a wrestler is selected).
+- Cache-bust ?v=7 -> ?v=8 (index.html, 2 places).
+- Verification: shot8.js (CDP, 390x844) full run 7 shots + 2
+  re-shoots; side-by-sides shots/sbs8-*.png via make_sbs8.py;
+  measured table MEASURED_GEOMETRY_V8.md. 5 bugs found + fixed in
+  verification: detail-strip clip, "MATCH TY..." truncation,
+  finisher-card wraps (name + role), browser head count
+  wrap-then-clip, RESET CAMERA chip clipped behind compare cards.
+  Plus the roster row-sub cleanup (promotion-only) found on the
+  sbs8-5 review, and a ring wait added to shot8.js after a moves
+  re-shoot caught the 2K26 ring mid-load (empty floor).
+  One transient "ARENA UNAVAILABLE — 3D DIDN'T LOAD" on a moves
+  re-shoot (arena GLB fetch under machine load; re-shot fine).
+- Portrait floor (documented in MEASURED_GEOMETRY_V8.md): panels
+  cannot hit real 26% width on a 390px phone without unreadable
+  text — MOVES floor is ~34% ("CROWD INTERACTION" + badge),
+  finishers ~33-36%, browser ~40%, roster ~40%. The remaining gap
+  closes only in LANDSCAPE (844px wide: real 26% = 219px, clears
+  every floor) — v9 step.
+- Truncation accepted: 53/209 roster names elide (full name in the
+  detail strip when selected); 53/65 visible browser rows elide
+  long names (full name in the ADD card when selected). Moves /
+  slots / finishers: 0 truncation.
+- NOT deployed (parent holds deploy until the ring lane lands).
+  NOT pushed yet: the ring lane edited the same three app files
+  concurrently (app.js / index.html / styles.css, 12:07-12:15 UTC)
+  — v8 edits verified intact in the merged tree (its backup was
+  taken from the v8 tree; diff shows ring-only changes). The v8 PR
+  must sequence after the ring lane's PR (or stack on it) — see the
+  handoff note in the v8 report.
+- Ring-lane note: re-shot frames show a magenta/pink floor area at
+  the bottom of the frame (below the BANNON apron) that was grey
+  in v7 — flagged for the ring lane, not verified, not a v8 issue.
