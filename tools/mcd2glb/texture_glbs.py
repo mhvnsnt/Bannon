@@ -59,6 +59,15 @@ HAIR_COLOR = {
     # same value as Sting's blond surfer). Titus O'Neil's bald fallback
     # is the wave-3a entry above (same value; goatee takes it too).
     "ric_flair": (0.78, 0.62, 0.35),
+    # Wave 3b (2026-11-21): Chyna (blonde, Summerslam 2000), Penta (masked,
+    # fallback only), Muta (black), Abyss (bald/masked, fallback only),
+    # Khali (black hair + beard), Animal (dark mohawk), Matt Hardy (dark
+    # brown, TNA '26), Shane (dark brown), Priest (black, long).
+    "chyna": (0.60, 0.47, 0.28), "penta": (0.05, 0.04, 0.035),
+    "muta": (0.05, 0.04, 0.035), "abyss": (0.05, 0.04, 0.035),
+    "khali": (0.05, 0.04, 0.035), "animal": (0.08, 0.05, 0.04),
+    "matt_hardy": (0.12, 0.09, 0.07), "shane": (0.15, 0.11, 0.08),
+    "priest": (0.05, 0.04, 0.035),
 }
 # Per-(slug, attire) hair overrides — same wrestler, different era, different
 # hair. Retro Orton (SES_HEAD 2K15 port, 2004-06) has short DARK brown hair;
@@ -67,6 +76,27 @@ HAIR_COLOR_ATTIRE = {
     ("randy_orton", "retro"): (0.09, 0.07, 0.05),
     ("randy_orton", "retro_tee"): (0.09, 0.07, 0.05),
     ("randy_orton", "retro_polo"): (0.09, 0.07, 0.05),
+}
+# Per-(slug, part) texture overrides, for meshes whose name does not match
+# any texture and whose correct texture was proven by UV sampling + a look
+# at the texture itself (not guessed):
+#   ("priest", "tops") -> "vest": Priest '25 has two Tops meshes (strapsDown
+#   + M_Tops, both sleeveless torso pieces) and no tops_color; vest_color is
+#   the black studded vest (look-checked), jacket_color is the sleeved
+#   "Terror Twins" entrance jacket — a different garment with no mesh here.
+TEXTURE_OVERRIDE = {
+    ("priest", "tops"): "vest",
+    # Wave 3i (2026-11-21): M_SubHide_22214 / M_SubDisp_22215 are the
+    # head+upper-torso substitute meshes shown under a hood/mask; no
+    # subhide/subdisp texture exists in any mod. UV sampling PROVES
+    # body_color is their texture: on Bray 2018, SubHide sampled on
+    # body_color gives mean RGB (0.52,0.36,0.29) std (0.29,0.20,0.16) —
+    # statistically identical to M_Body on body_color (0.54,0.37,0.30),
+    # while head_color gives (0.36,0.24,0.18). Same 22214/22215
+    # construct in the JOEMASHUPS 2K23 files (Bray 2018 pack, Fiend).
+    ("bray_wyatt", "subhide_22214"): "body",
+    ("bray_wyatt", "subdisp_22215"): "body",
+    ("fiend", "subhide_22214"): "body",
 }
 # Parts that carry the wrestler's hair colour (verified by mesh bounds):
 # joe = head-height hair piece (Orton Rated RKO, Test); object0 = Test's
@@ -79,7 +109,9 @@ HAIR_COLOR_ATTIRE = {
 # GREY beard — Mars's "wrong beard color" defect (Austin Theory's full grey
 # beard, 2026-11-20). Facial hair matches the head hair colour, so it takes
 # the wrestler's HAIR_COLOR like every other hair part.
-HAIR_PARTS = {"joe", "object0", "h_acce", "mesh", "combinations"}
+# husky (wave 3i): M_Husky is Husky Harris's long dark shaggy hair + beard
+# (flow/rai hair-shader maps), not a head shell — confirmed by eye.
+HAIR_PARTS = {"joe", "object0", "h_acce", "mesh", "combinations", "husky"}
 # Part name -> texture base name (before "_color"), where 2K's spelling
 # differs between the mesh and the texture file.
 TEXTURE_ALIASES = {"nail": "nails", "undwear": "underwear",
@@ -94,7 +126,19 @@ TEXTURE_ALIASES = {"nail": "nails", "undwear": "underwear",
     # its texture is eye_color.DDS. eye_overlay is the cornea shell over
     # the front of the eyeball (same UVs) — it takes the same texture, or
     # its opaque grey hides the iris entirely.
-    "eye_r": "eye", "eye_overlay": "eye"}
+    "eye_r": "eye", "eye_overlay": "eye",
+    # "bottoms" -> "tights": Muta '05's bottoms mesh IS the tights (spans the
+    # full legs, 84% coverage on tights_color vs 42% on underwear_color) and the
+    # mod ships no bottoms_color at all. The alias is only consulted when
+    # bottoms_color is missing, so mods with their own bottoms texture are
+    # unaffected.
+    "bottoms": "tights",
+    # Wave 3i (2026-11-21): Finn Demon '20's M_L/R_Wrist_CS
+    # are the same wrist cuffs as M_L/R_Wrist (the mod ships
+    # l/r_wrist_color, already used by the plain meshes);
+    # Harper bladez's M_L/R_Wrists (plural) are the same
+    # wrist tape as l/r_wrist_color.
+    "l_wrist_cs": "l_wrist", "r_wrist_cs": "r_wrist"}
 FLAT_COLOR = {
     "teeth": (0.95, 0.95, 0.92), "tongue": (0.45, 0.15, 0.18),
     "mouthbag": (0.25, 0.08, 0.10),
@@ -345,7 +389,13 @@ def texture_glb(slug, glb_rel, mcd_files, log):
     unresolved = []  # (mesh name, part)
     for mesh in js.get("meshes", []):
         part = norm_mesh(mesh["name"])
-        tex_path = find_color_texture(part, tex_files)
+        tex_path = None
+        # Per-model override first (proven texture for a name-mismatched mesh)
+        ov = TEXTURE_OVERRIDE.get((slug, part))
+        if ov and ov + "_color" in tex_files:
+            tex_path = tex_files[ov + "_color"]
+        if tex_path is None:
+            tex_path = find_color_texture(part, tex_files)
         if tex_path is not None:
             resolved[mesh["name"]] = ("tex", tex_path, part)
             used_tex.add(tex_path)
