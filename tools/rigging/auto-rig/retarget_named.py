@@ -58,6 +58,43 @@ for _f in ('Index', 'Middle', 'Ring', 'Pinky'):
     for _s in ('L', 'R'):
         for _i in ('0', '1', '2', '3'):
             DEFORMER_ALLOW.add(f'J_{_f}F{_i}_{_s}')
+
+# KoC2 semantic joint map (koc2-celeb lane, 2026-11-22). KoC2 GLBs carry
+# 55 joints named j<N>_<body> (e.g. j1_pelvis, j26_hip_R, j39_head) plus
+# face_s2..s17 (zero mass, morph-driven). The generic branches cannot
+# handle these: no name is in core175, none matches the m* position
+# pattern, and the ancestor walk finds no core ancestor — so WITHOUT
+# this map every KoC2 joint strips and the output is unskinned.
+# Finger numbering verified by joint world positions on Hashimoto
+# (2026-11-22): R1 sits back toward the wrist at max +Z (thumb),
+# R2..R5 fan +Z -> -Z (index -> pinky). Hand (palm) -> J_Wrist_*;
+# KoC2 has no J_Spine2/J_Clavicle equivalents (zero mass there -> N/A
+# in clip playback, not a defect). Face bones -> J_Head.
+KOC2_MAP = {
+    'j1_pelvis': 'J_Hips',
+    'j2_spine': 'J_Spine1',
+    'j11_chest': 'J_Chest',
+    'j12_neck': 'J_Neck',
+    'j39_head': 'J_Head',
+    'j26_hip_R': 'J_Leg_R', 'j27_knee_R': 'J_Knee_R',
+    'j28_ankle_R': 'J_Foot_R', 'j29_foot_R': 'J_Toe_R',
+    'j13_hip_L': 'J_Leg_L', 'j14_knee_L': 'J_Knee_L',
+    'j15_ankle_L': 'J_Foot_L', 'j16_foot_L': 'J_Toe_L',
+    'j7_shoulder_R': 'J_Shoulder_R', 'j8_elbow_R': 'J_Elbow_R',
+    'j9_wrist_R': 'J_Wrist_R', 'j10_hand_R': 'J_Wrist_R',
+    'j3_shoulder_L': 'J_Shoulder_L', 'j4_elbow_L': 'J_Elbow_L',
+    'j5_wrist_L': 'J_Wrist_L', 'j6_hand_L': 'J_Wrist_L',
+    'j30_finger_R1': 'J_ThumbF1_R',
+    'j31_finger_R2a': 'J_IndexF1_R', 'j32_finger_R2b': 'J_IndexF2_R',
+    'j33_finger_R3a': 'J_MiddleF1_R', 'j34_finger_R3b': 'J_MiddleF2_R',
+    'j35_finger_R4a': 'J_RingF1_R', 'j36_finger_R4b': 'J_RingF2_R',
+    'j37_finger_R5a': 'J_PinkyF1_R', 'finger_R5b': 'J_PinkyF2_R',
+    'j17_finger_L1': 'J_ThumbF1_L',
+    'j18_finger_L2a': 'J_IndexF1_L', 'j19_finger_L2b': 'J_IndexF2_L',
+    'j20_finger_L3a': 'J_MiddleF1_L', 'j21_finger_L3b': 'J_MiddleF2_L',
+    'j22_finger_L4a': 'J_RingF1_L', 'j23_finger_L4b': 'J_RingF2_L',
+    'j24_finger_L5a': 'J_PinkyF1_L', 'finger_L5b': 'J_PinkyF2_L',
+}
 for _s in ('L', 'R'):
     for _i in ('1', '2', '3'):
         DEFORMER_ALLOW.add(f'J_ThumbF{_i}_{_s}')
@@ -203,11 +240,20 @@ def main():
     # attempt "repaired" ~10% of .mdl mass to wrong joints). In .pac
     # GLBs both are upright. Gate ALL distance steps on this.
     src_upright = False
-    if 'J_Head' in src_names:
-        _hy = float(sworld[sskin['joints'][src_names.index('J_Head')]][1, 3])
-        src_upright = _hy > 1.5
-    print(f'source frame: J_Head y={_hy:.3f} -> '
-          f'{"upright (distance steps ON)" if src_upright else "INVERTED (distance steps OFF)"}')
+    _hy = None
+    _head_name = None
+    for _hn in ('J_Head', 'j39_head'):
+        if _hn in src_names:
+            _head_name = _hn
+            _hy = float(sworld[sskin['joints'][src_names.index(_hn)]][1, 3])
+            src_upright = _hy > 1.5
+            break
+    if _hy is not None:
+        print(f'source frame: {_head_name} y={_hy:.3f} -> '
+              f'{"upright (distance steps ON)" if src_upright else "INVERTED (distance steps OFF)"}')
+    else:
+        print('source frame: no head joint found -> frame unknown '
+              '(distance steps OFF)')
     # per-src-joint weighted vert centroid (for m* position remap)
     cents = {}
     masses = {}
@@ -244,11 +290,18 @@ def main():
 
     # --- build the joint map: src joint index -> core joint name (or None) ---
     jmap = {}          # src joint idx -> core name
-    jmap_kind = {}     # src joint idx -> identity | ancestor | position | strip
+    jmap_kind = {}     # src joint idx -> identity | ancestor | position | strip | koc2
+    is_koc2 = 'j39_head' in src_names
     for ji, name in enumerate(src_names):
         if name in core_set:
             jmap[ji] = name
             jmap_kind[ji] = 'identity'
+        elif is_koc2 and name in KOC2_MAP:
+            jmap[ji] = KOC2_MAP[name]
+            jmap_kind[ji] = 'koc2'
+        elif is_koc2 and name.startswith('face_'):
+            jmap[ji] = 'J_Head'
+            jmap_kind[ji] = 'koc2-face'
         elif name == 'vector':
             jmap[ji] = None
             jmap_kind[ji] = 'strip'
@@ -297,10 +350,11 @@ def main():
     n_ancestor = sum(1 for k in jmap_kind.values() if k.startswith('ancestor'))
     n_position = sum(1 for k in jmap_kind.values() if k.startswith('position'))
     n_strip = sum(1 for k in jmap_kind.values() if k.startswith('strip'))
+    n_koc2 = sum(1 for k in jmap_kind.values() if k.startswith('koc2'))
     strip_mass = sum(masses.get(ji, 0.0) for ji in jmap if jmap[ji] is None)
     total_mass = sum(masses.values())
     print(f'joint map: {n_identity} identity, {n_ancestor} ancestor, '
-          f'{n_position} position, {n_strip} strip; '
+          f'{n_position} position, {n_strip} strip, {n_koc2} koc2; '
           f'stripped mass {strip_mass:.1f} / {total_mass:.0f} '
           f'({100*strip_mass/max(total_mass,1):.2f}%)')
 
@@ -494,10 +548,14 @@ def main():
     ref_joint_nodes = rskin['joints']
     node_map = {}   # ref node idx -> out node idx
     out_nodes = []
-    # root node: copy src node 0 (name/children rebuilt below)
-    src_root = dict(sj['nodes'][0])
-    src_root.pop('children', None)
-    out_nodes.append(src_root)
+    # root node: IDENTITY transform, named after the source scene.
+    # (BUG 2026-11-22: copying src node 0 assumed it is the armature
+    # root. In KoC2 GLBs node 0 is joint j29_foot_R with translation
+    # +0.513 m Y, which became the parent transform of the whole Cody
+    # skeleton — J*IBM = T(0,0.513,0) for 174/175 joints, V7 failed on
+    # all 7 KoC2 files. 2K sources have an identity node 0, so this is
+    # behavior-preserving for them.)
+    out_nodes.append({'name': sj['scenes'][0].get('name', 'Scene')})
     for k, rni in enumerate(ref_joint_nodes):
         rn = dict(rj['nodes'][rni])
         node_map[rni] = len(out_nodes)
@@ -508,13 +566,20 @@ def main():
         if 'children' in rn:
             rn['children'] = [node_map[c] for c in rn['children']
                               if c in node_map]
-    # src mesh nodes (non-joint nodes except root)
+    # src mesh nodes (MESH nodes only — container/armature nodes must NOT
+    # be copied: their 'children' are SOURCE indices, which in the
+    # output point at Cody joints or the root and corrupt the hierarchy.
+    # KoC2 node 56 ('shinya-hashimoto_arm', children [55,54]) hijacked
+    # output joints 54/55 and broke J_RingF*_L J*IBM (err 1.449);
+    # chris_bey node 296 (children [..., 0, 273]) made a 0<->198 cycle
+    # that left J_Root unreachable and crashed V6/V7 + clip playback.)
     sjoint_set = set(sskin['joints'])
     mesh_node_map = {}
     for ni, n in enumerate(sj['nodes']):
-        if ni == 0 or ni in sjoint_set:
+        if ni == 0 or ni in sjoint_set or 'mesh' not in n:
             continue
         mn = dict(n)
+        mn.pop('children', None)
         mn['skin'] = 0
         mesh_node_map[ni] = len(out_nodes)
         out_nodes.append(mn)
@@ -607,7 +672,8 @@ def main():
         'source_joints': len(src_names),
         'core_joints': 175,
         'joint_map': {'identity': n_identity, 'ancestor': n_ancestor,
-                      'position': n_position, 'strip': n_strip},
+                      'position': n_position, 'strip': n_strip,
+                      'koc2': n_koc2},
         'stripped_mass': strip_mass,
         'total_mass': total_mass,
         'truncated_verts': trunc_verts,

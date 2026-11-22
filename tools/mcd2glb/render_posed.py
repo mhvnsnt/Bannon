@@ -1,43 +1,56 @@
-"""Render GLBs to POSED front + back PNG proofs (Cycles CPU, 32 samples,
-768x1024). Based on tools/mcd2glb/render_fixed.py (same lighting/framing),
-plus a relaxed-stance pose: arms lowered from the T-pose, elbows slightly
-bent, slight spine twist + head turn. Bind-pose renders alone are NOT
-enough (Mars's standing rule).
+#!/usr/bin/env python3
+"""render_posed.py — idle renders for GLBs (Cycles CPU, 64 samples,
+768x1024, FRONT + 3/4 views).
 
-Pose is mesh-space: shoulders rotate about the armature Y axis (arms
-lower ~45 deg), elbows bend forward ~20 deg about X, slight spine twist
-+ head turn about Z — each rotation conjugated about the bone's
-MESH-space joint position. MCD GLBs have a Z-mirrored skeleton (bone
-heads at z' = 2*hips_z - z_mesh, proven on bray_wyatt_2016), so the
-pivot is un-mirrored; YOBJ GLBs are not mirrored. Works on both MCD
-and merged YOBJ GLBs — both use J_ bone names. Bones that are missing
-are skipped, never fatal. Props (no armature) render unposed.
+REPLACED 2026-11-22 (idle-rig-fix lane): the old version applied a FAKE
+Euler pose — the wave-3g lineage used one shoulder X +0.6, one thigh
+X -0.5, one spine Z +0.3 (a ~17 deg sideways lean on a single spine
+joint, asymmetric: one arm up, one down), which tilted EVERY posed
+render. The wave-3h lineage was symmetric but still fake. This version
+applies a REAL WWE 2K26 animation frame instead: the idle pose JSON
+(idle_pose_2k26.json, next to this script — Entrance 8407 frame 1355,
+the final held standing frame of the entrance clip; NO idle clip exists
+in the 97-clip AnimIT bank, so the closest standing clip is used and
+stated plainly in the JSON's source field).
 
-Usage: blender -b --python render_posed.py [-- <glb_dir> <out_dir> [name ...]]
-Defaults: converted-textured/ -> renders/ next to this script's workdir.
-With names: only those GLB basenames (no extension).
+Pose application is the Toxin lane's proven direct method (pose bones
+in QUATERNION mode, q + loc per bone; validated to <1 cm vs independent
+Python FK). NO Euler rotations are applied to any bone — ever. If a
+future render tilts, the pose JSON is wrong, not this script.
 
-Run detached: nohup xvfb-run -a blender -b --python render_posed.py > render_posed.log 2>&1 &
+pose_model(arm_obj) is kept importable (diagnostic scripts import it):
+it now applies the idle pose instead of the fake Euler pose.
+
+Scene is the wave-3h scene (same lights/background/camera math as the
+old script) so idle renders are directly comparable to the old ones.
+
+Usage: blender -b --python render_posed.py
+           -- [glb_dir] [out_dir] [ONLY names...]
+Defaults: glb_dir = ./glbs, out_dir = ./renders (next to this script).
+Pose JSON: idle_pose_2k26.json next to this script, or BANNON_IDLE_POSE.
+Resumable: GLBs whose idle front+3/4 renders already exist are skipped.
 """
-import glob, math, os, sys
+import glob, json, math, os, sys
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Quaternion, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-# Defaults only — argv is parsed inside main(), NOT at import time.
-# (Module-level parsing + makedirs ran on import and created stray
-# directories named after diagnostic scripts' argv.)
-GLB_DIR = os.path.join(HERE, "converted-textured")
+GLB_DIR = os.path.join(HERE, "glbs")
 OUT_DIR = os.path.join(HERE, "renders")
-ONLY = None
+ONLY = set()
+POSE_JSON = os.environ.get("BANNON_IDLE_POSE",
+                           os.path.join(HERE, "idle_pose_2k26.json"))
+
+POSE = json.load(open(POSE_JSON))
+print(f"IDLE POSE: {POSE.get('move_name')} f={POSE.get('clip_frame')} "
+      f"({len(POSE['bones'])} bones)", flush=True)
 
 
 def clear_scene():
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
     for coll in (bpy.data.meshes, bpy.data.cameras, bpy.data.lights,
-                 bpy.data.materials, bpy.data.images, bpy.data.armatures,
-                 bpy.data.actions):
+                 bpy.data.materials, bpy.data.images):
         for block in list(coll):
             if block.users == 0:
                 coll.remove(block)
@@ -48,139 +61,77 @@ def look_at(obj, target):
     obj.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
 
 
-def _rot_about(p, quat):
-    """4x4 armature-space rotation about point p (Vector) by quat."""
-    R = quat.to_matrix().to_4x4()
-    T = Matrix.Translation(p)
-    return T @ R @ T.inverted()
+def pose_model(arm_obj=None):
+    """Apply the real 2K26 idle frame to the armature.
 
-
-def _mesh_pivot(arm_obj, bone_name, mirrored, hips_z):
-    """Joint position in MESH space.
-
-    MCD-converted GLBs carry a Z-mirrored skeleton: the bone heads sit
-    at z' = 2*hips_z - z_mesh (proven on bray_wyatt_2016: head bone at
-    z=0.40 while the head mesh is at z=1.58..1.95; the .mcd source data
-    itself stores skeleton and mesh in opposite vertical frames, and
-    the converter faithfully preserves both). YOBJ GLBs are NOT
-    mirrored (head bone inside the head mesh). Posing must rotate about
-    the mesh-space joint, NOT the mirrored bone head — rotating about
-    the mirrored pivot (~0.8 m off) is what stretched the arms into
-    ribbons in the first two attempts.
+    Kept importable for diagnostic scripts (old name, new behavior:
+    the fake Euler pose is gone). NO Euler rotations anywhere.
+    Returns the number of bones posed.
     """
-    h = arm_obj.data.bones[bone_name].head_local
-    if mirrored:
-        return Vector((h.x, h.y, 2.0 * hips_z - h.z))
-    return Vector(h)
-
-
-def apply_mesh_rotation(arm_obj, bone_name, quat, pivot):
-    """Rotate one pose bone by `quat` (armature space) about `pivot`
-    (armature-space mesh joint position). The bone's current posed
-    matrix already includes ancestor poses (pose in parent-first order
-    with a view-layer update between bones), so matrix_basis is the
-    conjugation of the pivot rotation by the CURRENT posed matrix.
-    Returns success."""
-    pb = arm_obj.pose.bones.get(bone_name)
-    if pb is None:
-        return False
+    arm = arm_obj
+    if arm is None:
+        arm = next((o for o in bpy.context.scene.objects
+                    if o.type == "ARMATURE"), None)
+    if arm is None:
+        print("  IDLE: no armature — bind pose render", flush=True)
+        return 0
+    pb = arm.pose.bones
+    for b in pb:
+        b.rotation_mode = "QUATERNION"
+    applied = 0
+    missing = []
+    for name, tr in POSE["bones"].items():
+        if name in pb:
+            q = tr["q"]
+            loc = tr["loc"]
+            pb[name].rotation_quaternion = Quaternion((q[0], q[1], q[2], q[3]))
+            pb[name].location = Vector((loc[0], loc[1], loc[2]))
+            applied += 1
+        else:
+            missing.append(name)
     bpy.context.view_layer.update()
-    m_cur = pb.matrix.copy()
-    g_prime = _rot_about(pivot, quat) @ m_cur
-    pb.matrix_basis = m_cur.inverted() @ g_prime
-    return True
+    print(f"  IDLE: applied {applied} bones"
+          + (f", missing {len(missing)}: {missing[:5]}" if missing else ""),
+          flush=True)
+    return applied
 
 
-def pose_model(arm_obj, shoulder_deg=45.0):
-    """Relaxed stance. Returns the list of bones posed.
-
-    Mesh-space rotations, parent-first order: shoulders rotate about
-    the armature Y axis (arms lower ~45 deg), elbows bend forward
-    ~20 deg about X, slight spine twist + head turn about Z. Pivots
-    are tracked through ancestor rotations (the elbow's pivot moves
-    with the shoulder rotation).
-    shoulder_deg: per-model override — long ribbon/tassel meshes (Demon
-    Finn's wrist strips) swing into X shapes at 45 deg but hang
-    naturally with the arms nearly straight down.
-    """
-    posed = []
-    arm = arm_obj.data
-    hips_z = None
-    mirrored = False
-    if "J_Hips" in arm.bones and "J_Head" in arm.bones:
-        hips_z = arm.bones["J_Hips"].head_local.z
-        mirrored = arm.bones["J_Head"].head_local.z < hips_z
-    # Shoulders then elbows, per side. YOBJ (2K19, unmirrored) bodies
-    # weight their shoulder-cap verts partly to the clavicles; leaving
-    # the clavicles at rest while the shoulders drop 45 deg leaves a
-    # flat shelf across the collarbone (proven on skip_90902: the slab
-    # survived hiding the torso mesh). Real shoulders rotate the
-    # clavicle ~1/3 of the arm angle (scapulohumeral rhythm), so rotate
-    # it too — YOBJ only (MCD bodies are one continuous mesh and the
-    # current MCD renders already pass). Clavicle is the shoulder's
-    # parent, so it rotates first and the shoulder pivot follows it.
-    for side, ang in (("L", math.radians(shoulder_deg)),
-                      ("R", math.radians(-shoulder_deg))):
-        sh = "J_Shoulder_" + side
-        el = "J_Elbow_" + side
-        cl = "J_Clavicle_" + side
-        sh_rot = None
-        cl_rot = None
-        if not mirrored and cl in arm.bones:
-            p_cl = _mesh_pivot(arm_obj, cl, mirrored, hips_z)
-            q = Matrix.Rotation(ang / 3.0, 4, 'Y').to_quaternion()
-            if apply_mesh_rotation(arm_obj, cl, q, p_cl):
-                posed.append(cl)
-                cl_rot = _rot_about(p_cl, q)
-        if sh in arm.bones:
-            p_sh = _mesh_pivot(arm_obj, sh, mirrored, hips_z)
-            if cl_rot is not None:
-                p_sh = cl_rot @ p_sh
-            q = Matrix.Rotation(ang, 4, 'Y').to_quaternion()
-            if apply_mesh_rotation(arm_obj, sh, q, p_sh):
-                posed.append(sh)
-                sh_rot = _rot_about(p_sh, q)
-        # Elbow: bend forearm forward ~20 deg (around armature X).
-        if el in arm.bones:
-            p_el = _mesh_pivot(arm_obj, el, mirrored, hips_z)
-            if cl_rot is not None:
-                p_el = cl_rot @ p_el
-            if sh_rot is not None:
-                p_el = sh_rot @ p_el
-            q = Matrix.Rotation(math.radians(-20), 4, 'X').to_quaternion()
-            if apply_mesh_rotation(arm_obj, el, q, p_el):
-                posed.append(el)
-    # Slight spine twist + head turn (around armature Z).
-    spine_rot = None
-    if "J_Spine1" in arm.bones:
-        p_sp = _mesh_pivot(arm_obj, "J_Spine1", mirrored, hips_z)
-        q = Matrix.Rotation(0.06, 4, 'Z').to_quaternion()
-        if apply_mesh_rotation(arm_obj, "J_Spine1", q, p_sp):
-            posed.append("J_Spine1")
-            spine_rot = _rot_about(p_sp, q)
-    if "J_Head" in arm.bones:
-        p_hd = _mesh_pivot(arm_obj, "J_Head", mirrored, hips_z)
-        if spine_rot is not None:
-            p_hd = spine_rot @ p_hd
-        q = Matrix.Rotation(0.12, 4, 'Z').to_quaternion()
-        if apply_mesh_rotation(arm_obj, "J_Head", q, p_hd):
-            posed.append("J_Head")
+def setup_scene(meshes):
     bpy.context.view_layer.update()
-    return posed
+    corners = []
+    for o in meshes:
+        for c in o.bound_box:
+            corners.append(o.matrix_world @ Vector(c))
+    xs = [c.x for c in corners]
+    ys = [c.y for c in corners]
+    zs = [c.z for c in corners]
+    center = Vector(((min(xs)+max(xs))/2, (min(ys)+max(ys))/2,
+                     (min(zs)+max(zs))/2))
+    size = Vector((max(xs)-min(xs), max(ys)-min(ys), max(zs)-min(zs)))
+    for o in bpy.context.scene.objects:
+        if o.parent is None:
+            o.location -= center
+    return size
 
 
-def setup_camera_lights(size):
-    cam_data = bpy.data.cameras.new("Camera")
+def add_camera(size, direction, name):
+    cam_data = bpy.data.cameras.new(name)
     cam_data.lens = 50
     cam_data.sensor_fit = "VERTICAL"
-    cam = bpy.data.objects.new("Camera", cam_data)
+    cam = bpy.data.objects.new(name, cam_data)
     bpy.context.scene.collection.objects.link(cam)
     bpy.context.scene.camera = cam
     fov_v = cam_data.angle
-    aspect = 768 / 1024
-    fov_h = 2 * math.atan(math.tan(fov_v / 2) * aspect)
-    dist = max((size.z / 2 * 1.12) / math.tan(fov_v / 2),
-               (max(size.x, size.y) / 2 * 1.12) / math.tan(fov_h / 2))
+    aspect = 768/1024
+    fov_h = 2*math.atan(math.tan(fov_v/2)*aspect)
+    dist = max((size.z/2*1.12)/math.tan(fov_v/2),
+               (max(size.x, size.y)/2*1.12)/math.tan(fov_h/2))
+    cam.location = direction.normalized()*dist
+    look_at(cam, Vector((0, 0, 0)))
+    return cam
+
+
+def add_lights():
     world = bpy.data.worlds["World"]
     world.use_nodes = True
     bg = world.node_tree.nodes["Background"]
@@ -196,81 +147,41 @@ def setup_camera_lights(size):
     fill = bpy.data.objects.new("Fill", fill_data)
     bpy.context.scene.collection.objects.link(fill)
     fill.rotation_euler = (math.radians(70), 0, math.radians(-120))
-    scene = bpy.context.scene
-    scene.render.engine = "CYCLES"
-    scene.cycles.device = "CPU"
-    scene.cycles.samples = 32
-    scene.cycles.use_denoising = True
-    scene.render.resolution_x = 768
-    scene.render.resolution_y = 1024
-    scene.render.image_settings.file_format = "PNG"
-    return cam, dist
 
 
 def render_one(name, glb_path):
     clear_scene()
     bpy.ops.import_scene.gltf(filepath=glb_path)
-    # Delete the importer's Icosphere artifact(s): Blender's glTF importer
-    # synthesizes a +-1 m sphere object ("Icosphere", "Icosphere.001", ...)
-    # that is NOT in the file. On the first import it is named exactly
-    # "Icosphere" (the bounds exclusion below caught it); on later imports
-    # in the same process it becomes "Icosphere.001" and the exact-match
-    # exclusion missed it — the +-1 m bounds made every batch render after
-    # the first small in frame with empty space below (wave 3i, 2026-11-21).
-    for o in list(bpy.context.scene.objects):
-        if o.type == "MESH" and o.name.startswith("Icosphere"):
-            bpy.data.objects.remove(o, do_unlink=True)
     meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
     if not meshes:
         print(f"{name}: NO MESHES after import", flush=True)
         return False
-    arms = [o for o in bpy.context.scene.objects if o.type == "ARMATURE"]
-    posed = []
-    if arms:
-        # Per-model shoulder override (see pose_model): Demon Finn's long
-        # wrist ribbons hang PERPENDICULAR to the forearm (rigid tassels),
-        # so they stick out sideways at any large arm angle (45 deg: up-out
-        # diagonals; 80 deg: horizontal star). At 20 deg they hang nearly
-        # straight down from the slightly-lowered arms. Verified by eye.
-        # YOBJ (2K19) bodies are separate torso/arm meshes with a hard seam
-        # at the shoulder: at 45 deg the deltoid caps shear into a flat
-        # shelf across the collarbone (proven on skip_90902 — the slab
-        # survived hiding the torso AND rotating the clavicles). At 20 deg
-        # the seam barely opens and the shelf stays hidden.
-        deg = 20.0 if name == "finn_balor_demon_20" else 45.0
-        if deg == 45.0 and "yobj" in glb_path:
-            deg = 20.0
-        posed = pose_model(arms[0], deg)
-        bpy.context.view_layer.update()
-    corners = []
-    for o in meshes:
-        # Backstop for the importer's Icosphere artifact (also deleted
-        # after import above): a +-1 m sphere that would otherwise
-        # dominate the framing once the arms come down. Prefix match —
-        # later imports in one process name it "Icosphere.001".
-        if o.name.startswith("Icosphere"):
-            continue
-        for c in o.bound_box:
-            corners.append(o.matrix_world @ Vector(c))
-    xs = [c.x for c in corners]
-    ys = [c.y for c in corners]
-    zs = [c.z for c in corners]
-    center = Vector(((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2,
-                     (min(zs) + max(zs)) / 2))
-    size = Vector((max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs)))
-    for o in bpy.context.scene.objects:
-        if o.parent is None:
-            o.location -= center
-    cam, dist = setup_camera_lights(size)
-    for view, direction in (("front", Vector((0.45, -1.0, 0.22))),
-                            ("back", Vector((0.45, 1.0, 0.22)))):
-        cam.location = direction.normalized() * dist
-        look_at(cam, Vector((0, 0, 0)))
-        out = os.path.join(OUT_DIR, f"{name}_{view}.png")
-        bpy.context.scene.render.filepath = out
-        bpy.ops.render.render(write_still=True)
-        print(f"rendered {name} {view} -> {out} (posed: {len(posed)} bones)",
-              flush=True)
+    pose_model()
+    size = setup_scene(meshes)
+    add_lights()
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = 64
+    # NOTE: the Blender 4.0.2 build on the lanes' VM has NO
+    # OpenImageDenoiser — use_denoising raises a fatal error. 64 samples
+    # (2x the old 32) compensates.
+    scene.cycles.use_denoising = False
+    scene.render.resolution_x = 768
+    scene.render.resolution_y = 1024
+    scene.render.image_settings.file_format = "PNG"
+    # front view
+    add_camera(size, Vector((0.0, -1.0, 0.15)), "CamFront")
+    scene.render.filepath = os.path.join(OUT_DIR, name + "_idle_front.png")
+    bpy.ops.render.render(write_still=True)
+    print(f"rendered {name} idle front", flush=True)
+    # 3/4 view (same direction as the old posed renders) — just add a
+    # second camera and switch to it; removing the first camera breaks
+    # the RNA reference to its data block.
+    add_camera(size, Vector((0.45, -1.0, 0.22)), "CamThreeQ")
+    scene.render.filepath = os.path.join(OUT_DIR, name + "_idle_threeq.png")
+    bpy.ops.render.render(write_still=True)
+    print(f"rendered {name} idle 3/4", flush=True)
     return True
 
 
@@ -288,16 +199,16 @@ def main():
     if ONLY:
         files = [f for f in files
                  if os.path.splitext(os.path.basename(f))[0] in ONLY]
-    print(f"posed batch render: {len(files)} GLBs", flush=True)
+    print(f"idle batch render: {len(files)} GLBs", flush=True)
     ok = fail = skipped = 0
     for glb in files:
         name = os.path.splitext(os.path.basename(glb))[0]
-        # Resumable: skip GLBs whose front+back renders already exist
+        # Resumable: skip GLBs whose idle renders already exist
         # (runtime restarts kill long batches; relaunch just continues).
-        front = os.path.join(OUT_DIR, f"{name}_front.png")
-        back = os.path.join(OUT_DIR, f"{name}_back.png")
+        front = os.path.join(OUT_DIR, f"{name}_idle_front.png")
+        threeq = os.path.join(OUT_DIR, f"{name}_idle_threeq.png")
         if (os.path.exists(front) and os.path.getsize(front) > 0
-                and os.path.exists(back) and os.path.getsize(back) > 0):
+                and os.path.exists(threeq) and os.path.getsize(threeq) > 0):
             print(f"{name}: SKIP (renders exist)", flush=True)
             skipped += 1
             continue
@@ -309,7 +220,7 @@ def main():
         except Exception as e:
             print(f"{name}: FAILED: {e}", flush=True)
             fail += 1
-    print(f"POSED BATCH RENDER DONE: {ok} ok, {fail} failed, "
+    print(f"IDLE BATCH RENDER DONE: {ok} ok, {fail} failed, "
           f"{skipped} skipped", flush=True)
 
 
