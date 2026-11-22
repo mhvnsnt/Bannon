@@ -29,6 +29,48 @@
       "baselineOutputSha256": "06fbcc0fcea11ec71c7d72edd2661a8c683e6300e87a02c23a5a6dcbd87ccad3"
     },
     {
+      "name": "BANNON_MOVEMENT",
+      "file": "BANNON_MOVEMENT.js",
+      "originalSpan": "NEW MODULE — physics reconciliation lane (2026-11-22): v1.2.0 = v1.0.11 tail brick minus impulseBalance/rootFeedforward/footPin/installStepARWrap (delegated to BANNON_ACTIVERAGDOLL). Spliced as a tail brick replacing the v1.0.11 span in BOTH BANNON_v150.html and BANNON_v150.src.html (the #303 splice pattern; no dist rebuild).",
+      "lines": 1222,
+      "dependsOn": [
+        "BANNON_ACTIVERAGDOLL"
+      ],
+      "dependents": [
+        "BANNON_ACTIVERAGDOLL"
+      ],
+      "extractionCommit": "n/a — new module, not an extraction (reconciled from the v1.0.11 tail brick + #273 v1.0.9)",
+      "states": {
+        "SOURCE_SAFE": "yes — a self-contained IIFE; read in full. Rebase + sweeper + clips proxy + load hook, stiffness revival + target-space balance, governor, ragdoll/rope clamps, recoil, gait/stride fix, AF schedule, solver iterations 8. Owns NO drive: BPHYS.stepAR is AR's (selfTest asserts AR ownership). CFG keys rootFF/footPin/balanceImpulse/straighten/lift/settleMs/supMaxDist are documented no-ops.",
+        "DEPENDENCY_SAFE": "yes — reads BPHYS/Rapier world, fighters, LIFTPHYS, AF schedule; every access typeof-guarded. AR is a SOFT runtime dep (isMatchLive is read by AR's isLive(); the movement brick works without AR installed, it just never claims stepAR).",
+        "BUILD_SAFE": "yes — spliced into both HTMLs by splice.py (old span byte-verified against canonical v1.0.11 first); bricks byte-identical between the two files; node --check green.",
+        "DELIVERY_SAFE": "yes — reassembled into the single file before APK bundling and OTA, so no new fetch exists on any path.",
+        "BEHAVIOR_VERIFIED": "RUN17 CLEAN (2026-11-22, mv v1.2.0 + AR v1.0.17, Playwright mobile 412x915 CPU 4x): all six verdicts true — get-up f0 bell-12uc f1 bell-225uc (both before the bell), 0 AR errors, jitter f0 0.0673 (ratio 1.36) f1 0.0885 (bar 0.10), max snaps 0.454/0.576 m, 0 NaN/0 page errors/0 Rapier errors, post-bell strike landed (f0 10000->9942), self-tests mv 27/27 ar 54/54 in-browser, gravity -9.81 world+binding.",
+        "DEVICE_VERIFIED": "no — needs a real device run (VM Playwright mobile emulation only)"
+      },
+      "moduleSourceSha256": "c9f94c51c9775d6a11fc8b75b19505fc3f57aa3ee55b202c2653106a604f59e7"
+    },
+    {
+      "name": "BANNON_ACTIVERAGDOLL",
+      "file": "BANNON_ACTIVERAGDOLL.js",
+      "originalSpan": "NEW MODULE — physics reconciliation lane (2026-11-22): v1.0.17 = #273 v1.0.0 + v1.0.1 integration fixes (ROPEFIX stuck-body re-anchor port, rebuild re-attach, gravity also sets the bare GRAVITY binding) + v1.0.2 live-verification fixes (body-based fall detection, body-based recovery, stand-up backstop, PD torque cap) + v1.0.3 (lean-sign correction — torso +Y points DOWN when standing — and chain-aware PD + gravity comp) + v1.0.4 (fall debounce: 10 consecutive frames before 'fallen' trips) + v1.0.5 (fallen root-force lift cap, twist damping, knee softening) + v1.0.6 (twist-damping stability fix: single-body inertia, accel-capped — v1.0.5's chain-inertia twist torque hung the renderer) + v1.0.7 (lift cap is airborne-only — v1.0.5's unconditional cap deadlocked get-up) + v1.0.8 (PD term on single-body inertia — v1.0.3's chain-inertia PD saturated into a bang-bang tumble; gravity comp keeps chain inertia; debounce 10 -> 5 frames; recovery lift boost when fallen and prone) + v1.0.9/v1.0.10 (diagnostics only: lastError/lastErrorStack export) + v1.0.11 (PD inertia blend 0.5 — v1.0.8's single-body PD could not extend the legs under load, bodies knelt at pelvis 0.40 m) + v1.0.12 (kneel assist: not-fallen + body pelvis < 0.60 m + ghost standing lifts the pelvis — closes the 0.40-0.55 dead zone; blend 0.5 -> 0.6) + v1.0.13 (lift-path fix: kneel assist fires in the 0.40-0.60 band regardless of fallen + airborne cap moved to 0.75 m — closes the fallen 0.40-0.60 trap; both boosts scale F.y only, not the whole force vector — stops horizontal overshoot toppling idle bodies) + v1.0.14 (root weight comp: the root force carries the whole body weight, not just the pelvis — without it the lift equilibrates at pelvis ~0.48 m for a ghost at 0.81) + v1.0.15 (additive boosts: the x4 multiplicative boosts + weight comp launched the body into a 0.49-1.50 m limit cycle — boosts now add 0.5 N faded by height) + v1.0.16 (core root force: the root PD was sized by the pelvis mass but moves the whole body — k = 0.42 N/m, zeta 0.32, so bodies floated ~0.3 m and walk-follow chases slid 1.4 m into ROPEFIX rebuilds; the PD is now sized by bodyMass, k = 2.7 N/m, zeta 0.80, and the force splits over the pelvis+torso core by supported mass so no body whips) + v1.0.17 (softer core: run16 proved the float fix but the full-bodyMass PD tipped the attacker into a fall/recover limit cycle — falls 33, govClamps 14041, f1 jitter 0.1822; the PD now uses bodyMass x 0.5, k = 1.35 N/m, zeta 0.57, weight comp still full). Spliced as a tail brick after BANNON_MOVEMENT in BOTH HTMLs. The startGrab/startGroundLift docking wraps (opponent() fix) are byte-identical to v1.0.0.",
+      "lines": 1855,
+      "dependsOn": [
+        "BANNON_MOVEMENT"
+      ],
+      "dependents": [],
+      "extractionCommit": "n/a — new module, not an extraction (reconciled from #273 v1.0.0)",
+      "states": {
+        "SOURCE_SAFE": "yes — a self-contained IIFE; read in full. Owns BPHYS.stepAR (ForceBased PD motors + native knee motors + SIMBICON balance FSM + Euphoria Balance), BPHYS.buildAR wrap, startGrab/startGroundLift docking wraps, gravity (-9.81, world + bare GRAVITY binding). Single gravity, single driver per body.",
+        "DEPENDENCY_SAFE": "yes — reads the movement brick's isMatchLive() + AF schedule (both typeof-guarded; falls back to window.__combatLive / gameState.inMatch). Reads BPHYS/Rapier world, fighters, LIFTPHYS; every access guarded. Degrades honestly without any of them (drive refuses while not live).",
+        "BUILD_SAFE": "yes — spliced into both HTMLs by splice.py (old span byte-verified against canonical v1.0.11 first); bricks byte-identical between the two files; node --check green; docking section byte-identical to v1.0.0 (SHA-256 prefix 2a2f2e21d1efc671).",
+        "DELIVERY_SAFE": "yes — reassembled into the single file before APK bundling and OTA, so no new fetch exists on any path.",
+        "BEHAVIOR_VERIFIED": "RUN17 CLEAN (2026-11-22, mv v1.2.0 + AR v1.0.17, Playwright mobile 412x915 CPU 4x): all six verdicts true — get-up f0 bell-12uc f1 bell-225uc (both before the bell), 0 AR errors, jitter f0 0.0673 (ratio 1.36) f1 0.0885 (bar 0.10), max snaps 0.454/0.576 m, 0 NaN/0 page errors/0 Rapier errors, post-bell strike landed (f0 10000->9942), self-tests mv 27/27 ar 54/54 in-browser, gravity -9.81 world+binding.",
+        "DEVICE_VERIFIED": "no — needs a real device run (VM Playwright mobile emulation only)"
+      },
+      "moduleSourceSha256": "49d601c5d316f49585ba8964e23c66f3a205bbc6acf43ea2b67cf6f3de94ddd9"
+    },
+    {
       "name": "BANNON_WEAPONS_2K",
       "file": "BANNON_WEAPONS_2K.js",
       "originalSpan": "NEW MODULE — no original span; written for the weapons-physics lane, spliced after BANNON_EDITOR",
