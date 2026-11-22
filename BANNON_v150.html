@@ -95510,16 +95510,28 @@ window.BANNON_ISLAND_CONTENT = (function(){
        ring_mat, apron01 (205 Live fabric), apron01_sd2024 (SmackDown
        2024 fabric), led_apron, corner_post, led_corner_post (all four
        LED posts), turnbuckle + turnbuckle_cover, rope (25-bone skinned
-       span), barricade_modern_led (+ Full_A/B variants), floor
-       (FleetCenter RAW 2024, 70x115 m), floor_mattress, titantron,
-       arena_chair + stadium_chair (shipped, NOT placed — placement
-       belongs to the crowd layout, which is jsfb-driven).
+       span), barricade_modern_led (structure) + Full_A/B screen strips
+       (they mount ON the structure — they are NOT standalone
+       barricades), stairs (0032 silver ring steps), floor (FleetCenter
+       RAW 2024, 70x115 m), floor_mattress, titantron, arena_chair +
+       stadium_chair (shipped, NOT placed — placement belongs to the
+       crowd layout, which is jsfb-driven).
 
      MEASURED NUMBERS (docs/2K26-SCALE.md, PR #178 — real 2K26 files):
        mat 5.959 x 5.959 m, mat top 1.067 m above the arena floor,
        apron 1.092 m tall, posts at +/-2.943 m, post top 1.398 m above
        the mat, rope span 4.992 m (turnbuckle to turnbuckle), rope
-       diameter 0.032 m, barricade 1.10 m tall.
+       diameter 0.032 m, barricade 1.10 m tall, barricade line
+       x +/-6.219 m, z +8.802/-8.559 m (measured from the barricade
+       GLB — the 6.2/8.6/-8.5 hand values were off by up to 20 cm),
+       apron plane 3.03 m (measured from the LED apron GLB — the
+       fabric apron hangs on the same plane), ring steps 0.89 m wide,
+       0.864 m tall, 1.52 m deep (measured from the stairs GLB).
+     ASSEMBLY TABLE: docs/2K26-RING-ASSEMBLY.md + the
+       BANNON_RING_ASSEMBLY brick hold the full measured slot table
+       (every part, every instance, provenance per value) — the
+       numbers here are the same values, kept in sync by
+       tools/harness/ring_assembly_truth.cjs.
      ROPE HEIGHTS 0.46 / 0.91 / 1.37 m are DERIVED from real WWE
        18"/36"/54" — the rope GLB carries NO placement of its own.
        Say so plainly: these three numbers are the only derived ones.
@@ -95555,10 +95567,11 @@ window.BANNON_ISLAND_CONTENT = (function(){
          text is ever drawn: Bannon arenas carry BANNON branding.
        - The fabric aprons keep their REAL 2K textures (205 Live /
          SmackDown, WWE logos included) as selectable variants; the
-         default apron is the brand-neutral LED apron. The turnbuckle
-         covers keep their real texture (small WWE logo) — Bannon
-         cover art is follow-up for the show-images lane; the real 2K
-         texture is NOT hand-edited.
+         default apron is the brand-neutral LED apron. Per-show Bannon
+         apron art + turnbuckle-cover art + rope colours are applied
+         on top by the BANNON_RING_ASSEMBLY brick (canvas textures on
+         the real meshes — the real 2K textures are NOT hand-edited
+         and stay available as variants).
        - ZONE_Y.FLOOR becomes -1.067 in 2K mode (fighters outside the
          ring stand ON the 2K arena floor, and the 1.10 m barricade is
          waist-high to them) and RING_DROP becomes 1.067 (so even the
@@ -95596,9 +95609,12 @@ var RING_HALF_2K = 2.943;            /* posts at +/-2.943 m */
    span along X at y=0. These three numbers are the only derived ones. */
 var ROPE_Y = [0.46, 0.91, 1.37];
 var ROPE_SPAN_HALF = 2.496;          /* turnbuckle to turnbuckle */
-var BAR_X_2K = 6.2;                  /* 2K barricade line, sides */
-var BAR_Z_FRONT_2K = 8.6;            /* 2K barricade line, front (+Z) */
-var BAR_Z_BACK_2K = -8.5;            /* 2K barricade line, back (-Z) */
+var BAR_X_2K = 6.219;                /* MEASURED: barricade GLB x +/-6.219 */
+var BAR_Z_FRONT_2K = 8.802;          /* MEASURED: barricade GLB z max +8.802 */
+var BAR_Z_BACK_2K = -8.559;          /* MEASURED: barricade GLB z min -8.559 */
+var APRON_PLANE = 3.03;              /* MEASURED: LED apron panel plane (x/z 3.03) — the fabric apron hangs on the same plane */
+var STAIRS_X = -1.5;                 /* ring steps: front side, left of centre (keeps the front-centre apron branding clear) */
+var STAIRS_Z = 3.46;                 /* ring steps: tall end (local -Z) lands flush at the apron face 3.10; low end runs out to 4.62 */
 var FLOOR_Y_2K = -1.067;             /* 2K arena floor in Bannon coords */
 var FLOOR_Y_PROC = -0.85;            /* engine default floor level */
 var GLB_DIR = 'assets/reference/wwe2k26/glb/arena/';
@@ -95612,8 +95628,9 @@ var GLBS = {
   turnbuckle_cover: 'turnbuckle_cover.glb',
   rope: 'rope.glb',
   barricade_modern_led: 'barricade_modern_led.glb',
-  barricade_full_a: 'barricade_full_a.glb',
-  barricade_full_b: 'barricade_full_b.glb',
+  barricade_full_a: 'barricade_full_a.glb',   /* screen strip — mounts ON modern_led, not standalone */
+  barricade_full_b: 'barricade_full_b.glb',   /* screen strip — mounts ON modern_led, not standalone */
+  stairs: 'stairs.glb',
   arena_chair: 'arena_chair.glb',
   stadium_chair: 'stadium_chair.glb',
   floor: 'floor.glb',
@@ -95832,6 +95849,7 @@ function applyScreenArt(scene3d){
 
 /* ── 6. Assembly ─────────────────────────────────────────────────── */
 var kitGroup = null, ropeGroup = null;
+var parts = null;                /* parts registry for the assembly brick */
 var apronGroup = null, postsGroup = null, barricadeGroup = null;
 var ropeInstances = [];              /* {group, side, run, hIndex, theta, mesh, bones[], pose} */
 var _boneWorldDone = false;
@@ -95863,11 +95881,19 @@ function buildKit(failed){
   buildPosts();
   buildBarricade();
   buildAprons();
+  buildStairs();
 
   ropeGroup = new THREE.Group();
   ropeGroup.name = 'BANNON_RING_2K_ROPES';
   buildTurnbuckles();
   buildRopes();
+
+  /* parts registry — the assembly brick (BANNON_RING_ASSEMBLY) brands
+     and colours the kit through these handles. */
+  parts = { kitGroup: kitGroup, ropeGroup: ropeGroup,
+    apronGroup: apronGroup, postsGroup: postsGroup, barricadeGroup: barricadeGroup,
+    mat: cache['ring_mat'], tron: cache['titantron'], stairs: cache['stairs'] || null,
+    ropeInstances: ropeInstances, screenMat: screenMat };
 
   ready = true;
   console.log('[RING_2K] kit ready (' + Object.keys(cache).length + ' GLBs)');
@@ -95896,23 +95922,29 @@ function buildPosts(){
   kitGroup.add(postsGroup);
 }
 
-/* Barricade: each variant GLB is the FULL barricade ring in one file. */
+/* Barricade: Modern_LED is the STRUCTURE — the full barricade ring in
+   one file. Full_A/B are SCREEN STRIPS (one _movie mesh each, front +
+   right + part of the back) that mount ON the structure. They are NOT
+   standalone barricades: showing a strip alone leaves most of the
+   barricade line bare and the strip floating. The strip's _movie mesh
+   gets Bannon screen art from the assembly brick. */
 function buildBarricade(){
   if (barricadeGroup && barricadeGroup.parent) barricadeGroup.parent.remove(barricadeGroup);
   barricadeGroup = new THREE.Group();
   barricadeGroup.name = 'RING2K_BARRICADE';
-  var stem = (barricadeVariant === 'full_a') ? 'barricade_full_a' :
-             (barricadeVariant === 'full_b') ? 'barricade_full_b' :
-             'barricade_modern_led';
-  if (!cache[stem]) stem = 'barricade_modern_led';   /* variant failed to load */
-  barricadeGroup.add(cache[stem]);
+  barricadeGroup.add(cache['barricade_modern_led']);
+  var screenStem = (barricadeVariant === 'full_a') ? 'barricade_full_a' :
+                   (barricadeVariant === 'full_b') ? 'barricade_full_b' : null;
+  if (screenStem && cache[screenStem]) barricadeGroup.add(cache[screenStem]);
   kitGroup.add(barricadeGroup);
 }
 
 /* Aprons: the fabric panel is ONE side panel (front, display faces +Z)
-   at z≈0 — 4 instances at (0,0,±2.97)/(±2.97,0,0) with 0/180/±90°
-   rotations. The LED panel is authored as the LEFT side (x≈-3.02,
-   display faces -X) — 4 rotations about the centre cover the sides. */
+   at z≈0 — 4 instances at (0,0,±APRON_PLANE)/(±APRON_PLANE,0,0) with
+   0/180/±90° rotations. The fabric panel hangs on the LED apron's
+   measured plane (3.03) — 2K's own apron plane. The LED panel is
+   authored as the LEFT side (x≈-3.03, display faces -X) — 4 rotations
+   about the centre cover the sides. */
 function buildAprons(){
   if (apronGroup && apronGroup.parent) apronGroup.parent.remove(apronGroup);
   apronGroup = new THREE.Group();
@@ -95928,10 +95960,10 @@ function buildAprons(){
     var stem = (apronVariant === 'fabric_sd' && cache['apron01_sd2024']) ?
       'apron01_sd2024' : 'apron01';
     var sides = [
-      { p: [0, 0, 2.97], r: 0 },              /* front */
-      { p: [0, 0, -2.97], r: Math.PI },       /* back */
-      { p: [2.97, 0, 0], r: Math.PI / 2 },    /* right (+X) */
-      { p: [-2.97, 0, 0], r: -Math.PI / 2 }   /* left (-X) */
+      { p: [0, 0, APRON_PLANE], r: 0 },              /* front */
+      { p: [0, 0, -APRON_PLANE], r: Math.PI },       /* back */
+      { p: [APRON_PLANE, 0, 0], r: Math.PI / 2 },    /* right (+X) */
+      { p: [-APRON_PLANE, 0, 0], r: -Math.PI / 2 }   /* left (-X) */
     ];
     for (var j = 0; j < 4; j++){
       var d = cloneSkinned(cache[stem]);
@@ -95943,8 +95975,24 @@ function buildAprons(){
   kitGroup.add(apronGroup);
 }
 
-/* Turnbuckles + covers: ONE corner bracket at (-2.903, 2.902), centred
-   at y=0 — 4 corners x 3 rope heights. */
+/* Ring steps: the real 2K26 silver stairs (0032_silver_stair_low,
+   converted by the weapons lane — same bytes as its 0032-silver-stair
+   weapon GLB). Props carry no ring placement of their own: the tall
+   end is at local -Z, so at z=STAIRS_Z the tall end sits flush
+   against the apron face (3.10) and the low end runs out toward the
+   barricade. x=STAIRS_X keeps the front-centre apron branding clear.
+   This placement is the one hand-set value in the kit — the PropsSet
+   .jsfb placement files (bf01, not extracted) may pin it later. */
+function buildStairs(){
+  if (!cache['stairs']) return;   /* non-essential: the ring works without steps */
+  var st = cache['stairs'];
+  st.position.set(STAIRS_X, 0, STAIRS_Z);
+  kitGroup.add(st);
+}
+
+/* Turnbuckles + covers: the turnbuckle BONES anchor at (-2.903, 2.902)
+   (bone01) — the bracket mesh extends inward from the bone to ~2.47.
+   4 corners x 3 rope heights, centred at y=0 + ROPE_Y. */
 function buildTurnbuckles(){
   for (var h = 0; h < 3; h++){
     for (var k = 0; k < 4; k++){
@@ -96505,8 +96553,14 @@ function addPicker(){
 window.BANNON_RING_2K = {
   setMode: setMode, setEnabled: setEnabled,
   setApron: setApron, setBarricade: setBarricade, setPosts: setPosts,
-  status: status,
-  ROPE_Y: ROPE_Y.slice(), MAT_TOP: MAT_TOP, RING_HALF_2K: RING_HALF_2K
+  status: status, updateScreenArt: updateScreenArt,
+  getParts: function(){ return parts; },
+  getKitGroup: function(){ return kitGroup; },
+  getRopeGroup: function(){ return ropeGroup; },
+  ROPE_Y: ROPE_Y.slice(), MAT_TOP: MAT_TOP, RING_HALF_2K: RING_HALF_2K,
+  ROPE_SPAN_HALF: ROPE_SPAN_HALF, APRON_PLANE: APRON_PLANE,
+  BAR_X_2K: BAR_X_2K, BAR_Z_FRONT_2K: BAR_Z_FRONT_2K, BAR_Z_BACK_2K: BAR_Z_BACK_2K,
+  STAIRS_X: STAIRS_X, STAIRS_Z: STAIRS_Z
 };
 
 try { addPicker(); } catch (e) {}
@@ -98482,6 +98536,727 @@ try{ console.log('%c[BANNON_ARENAS_2K26] live v3.1 — 18 Bannon arenas on 2K26 
   }
 })();
 // === BANNON_MOVEMENT — END ===
+</script>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     BANNON_RING_ASSEMBLY — the ring, assembled the way WWE 2K26
+     assembles it, with Bannon's own shows + colours on top
+     ─────────────────────────────────────────────────────────────────
+     THE 2K ASSEMBLY MODEL (found, not guessed):
+       2K26 does NOT store ring positions in a layout file. The
+       assembly is TWO things:
+         1. a SLOT TABLE — each arena picks a part per slot
+            (arenaInfo.json: RingMat, Apron, LED_Apron, CornerPost,
+            LED_CornerPost, Rope, Turnbuckle, Barricade, Stairs,
+            Floor, FloorMattress, Titantron — plus _CM colour-variant
+            fields: CornerPost_CM, Rope_CM, Apron_CM, Turnbuckle_CM,
+            RingMat_CM), and
+         2. parts AUTHORED IN RING SPACE — every ring part's vertices
+            sit at their final ring position (arena floor y=0, mat top
+            y=1.067, ring centre at the origin). The authored vertex
+            coordinates ARE the assembly data.
+       This brick holds that slot table for Bannon (RING_TABLE, §0):
+       every slot, every part, every instance, the measured bounding
+       box of the real GLB, and the provenance of every number.
+       tools/harness/ring_assembly_truth.cjs re-measures the GLBs
+       from disk and checks the table matches — the executable proof
+       that the ring is assembled from real data.
+
+     WHAT IS MEASURED (from the real 2K26 GLBs):
+       mat 5.959, mat top 1.067, posts ±2.943, post top 2.465,
+       turnbuckle bone anchor ±2.903, rope span ±2.496 (bones),
+       barricade line x ±6.219 / z +8.802/-8.559, apron plane 3.03,
+       stairs 0.89 x 0.864 x 1.52, tron 19.544 x 5.954 at z -32.975.
+     WHAT IS DERIVED (said plainly, each with its reason):
+       - ROPE HEIGHTS 0.46/0.91/1.37: real WWE 18"/36"/54". The rope
+         GLB carries no placement and the LED posts carry no eyelets
+         (verified: the post geometry is a smooth column + LED strips).
+       - FABRIC APRON PLANE 3.03: the fabric panel is authored at
+         z≈0 with no placement node, so it hangs on the LED apron's
+         measured plane — 2K's own apron plane.
+       - STAIRS PLACEMENT (-1.5, 0, 3.46): props carry no ring
+         placement. Tall end flush to the apron face (3.10), left of
+         centre so the front-centre apron branding stays clear.
+         The PropsSet .jsfb placement files (bf01, not extracted)
+         may pin it later.
+
+     BRANDING + COLOURS (Bannon on top of 2K, per show + promotion):
+       - SHOWS (§1): the 7 weekly shows from PR #214, names + colours
+         verbatim from Book 5. Each show gets its own apron art,
+         Titantron/LED-screen art, rope colour, turnbuckle-cover
+         colour, mat tint and LED-glow colour.
+       - PROMOTIONS: the arena presets (PR #218) carry each
+         promotion's accent/tron colours — AWE gold, JPCW cyan,
+         NWC green, and the rest. A promotion's colours apply when
+         no show is active (exhibition in that promotion's arena).
+       - RESOLUTION: explicit show (Universe mode / setShow) →
+         explicit promotion (setPromotion) → arena preset → its
+         show (via the show's arenaKey) → arena preset's promotion
+         colours → BANNON default.
+       - The _CM colour slots map to: Rope_CM → rope braid texture,
+         Turnbuckle_CM → cover art, CornerPost_CM → LED-post glow,
+         Apron_CM → apron + LED-apron art, RingMat_CM → mat tint.
+       - The real 2K textures are NEVER hand-edited: branding is a
+         canvas texture swapped onto the real mesh at runtime, and
+         setShow('none') restores the real 2K textures untouched.
+
+     LAYERING (Mars's standing rule): 2K26 underneath, Bannon on top.
+       This brick never modifies the 2K brick's placement or the GLBs
+       — it wraps buildArena outermost and brands/colours the kit the
+       2K brick built, after every arena build.
+     ═══════════════════════════════════════════════════════════════════ -->
+<script>
+(function(){
+'use strict';
+
+/* ── 0. The assembly table: slots, parts, measured values ──────────
+   Every number below was measured from the real 2K26 GLB (GLB vertex
+   bounding boxes, node transforms applied). The harness re-measures
+   them from disk on every run — if a value drifts from the file,
+   the harness fails. */
+var RING_TABLE = {
+  constants: {
+    MAT_TOP: 1.067, RING_HALF_2K: 2.943, ROPE_Y: [0.46, 0.91, 1.37],
+    ROPE_SPAN_HALF: 2.496, BAR_X_2K: 6.219, BAR_Z_FRONT_2K: 8.802,
+    BAR_Z_BACK_2K: -8.559, APRON_PLANE: 3.03, STAIRS_X: -1.5, STAIRS_Z: 3.46
+  },
+  /* the derived values, with the reason each one is derived — the
+     harness checks these keys exist and are documented, not guessed */
+  derived: {
+    ROPE_Y: 'real WWE 18"/36"/54" — the rope GLB carries no placement and the LED posts carry no eyelets (post geometry verified: smooth column + LED strips)',
+    APRON_PLANE: 'fabric panel authored at z≈0 with no placement node — hangs on the LED apron\'s measured plane (3.03), 2K\'s own apron plane',
+    STAIRS_X: 'props carry no ring placement — left of centre, front-centre apron branding stays clear',
+    STAIRS_Z: 'props carry no ring placement — tall end (local -Z) flush at the apron face 3.10; low end runs out to 4.62'
+  },
+  slots: [
+    { slot: 'RingMat', part: 'ring_mat', glb: 'ring_mat.glb', instances: 1,
+      placement: 'identity — authored in ring space',
+      measured: { center: [0, 0.966, 0], size: [5.959, 0.202, 5.959], min: [-2.98, 0.865, -2.98], max: [2.98, 1.067, 2.98] },
+      provenance: 'bakedfile01 Arena/Global/Ring_Mat — GLB bbox' },
+    { slot: 'Apron', part: 'apron01', glb: 'apron01.glb', variantGlb: 'apron01_sd2024.glb', instances: 4,
+      placement: '(0,0,±3.03)/(±3.03,0,0), rotations 0/180/±90° — hangs on the LED apron\'s measured plane',
+      measured: { center: [0, 0.556, -0.076], size: [5.774, 1.092, 0.172], min: [-2.887, 0.01, -0.162], max: [2.887, 1.102, 0.01] },
+      provenance: 'bakedfile01 Arena/Global/Apron (bf01) — GLB bbox; sd2024 twin is 5.862 long' },
+    { slot: 'LED_Apron', part: 'led_apron', glb: 'led_apron.glb', instances: 4,
+      placement: 'authored as the LEFT side (x≈-3.03, display faces -X) — 4 rotations 0/180/±90° cover the sides',
+      measured: { center: [-3.03, 0.528, 0], size: [0.144, 1.056, 5.56], min: [-3.102, 0, -2.78], max: [-2.958, 1.056, 2.78] },
+      provenance: 'bakedfile01 Arena/Commonness/LED_Apron — GLB bbox' },
+    { slot: 'CornerPost', part: 'corner_post', glb: 'corner_post.glb', instances: 4,
+      placement: 'classic variant only — ONE post authored at (-2.943, +2.943); 4 rotations about the centre cover the corners',
+      measured: { center: [-2.942, 1.22, 2.943], size: [0.246, 2.49, 0.246], min: [-3.066, -0.025, 2.82], max: [-2.82, 2.465, 3.066] },
+      provenance: 'bakedfile01 Arena/Global/Corner_Post — GLB bbox' },
+    { slot: 'LED_CornerPost', part: 'led_corner_post', glb: 'led_corner_post.glb', instances: 1,
+      placement: 'identity — the file holds ALL FOUR posts',
+      measured: { center: [0, 1.235, 0], size: [6.101, 2.469, 6.101], min: [-3.05, 0, -3.05], max: [3.05, 2.469, 3.05] },
+      provenance: 'bakedfile01 Arena/Global/LED_Corner_Post — GLB bbox' },
+    { slot: 'Turnbuckle', part: 'turnbuckle', glb: 'turnbuckle.glb', instances: 12,
+      placement: '4 corners x 3 rope heights — the BONES anchor at (-2.903, 2.902); the bracket mesh extends inward from the bone to ~2.47',
+      measured: { center: [-2.683, 0, 2.683], size: [0.427, 0.09, 0.427], min: [-2.896, -0.045, 2.47], max: [-2.469, 0.045, 2.896] },
+      provenance: 'bakedfile01 Arena/Global/Turnbuckle — GLB bbox (mesh) + bone01 position (anchor)' },
+    { slot: 'TurnbuckleCover', part: 'turnbuckle_cover', glb: 'turnbuckle_cover.glb', instances: 12,
+      placement: '4 corners x 3 rope heights — sits inside the bracket, ring-side',
+      measured: { center: [-2.432, -0.019, 2.429], size: [0.249, 0.231, 0.253], min: [-2.556, -0.135, 2.303], max: [-2.307, 0.097, 2.556] },
+      provenance: 'bakedfile01 Arena/Global/Turnbuckle — GLB bbox' },
+    { slot: 'Rope', part: 'rope', glb: 'rope.glb', instances: 12,
+      placement: '4 sides x 3 heights — ONE span along X, 25 bones at x -2.496…+2.496 (spacing ~0.208); the mesh extends 2 cm past the end bones into the brackets',
+      measured: { center: [0, 0, 0], size: [5.032, 0.032, 0.033], min: [-2.516, -0.016, -0.016], max: [2.516, 0.016, 0.016] },
+      provenance: 'bakedfile01 Arena/Global/Rope — GLB bbox (mesh) + bone49–bone73 positions (span)' },
+    { slot: 'Barricade', part: 'barricade_modern_led', glb: 'barricade_modern_led.glb', instances: 1,
+      placement: 'identity — the STRUCTURE, the full barricade ring in one file',
+      measured: { center: [0, 0.551, 0.122], size: [12.438, 1.101, 17.361], min: [-6.219, 0, -8.559], max: [6.219, 1.101, 8.802] },
+      provenance: 'bakedfile01 Arena/Commonness/Barricade — GLB bbox' },
+    { slot: 'BarricadeScreen', part: 'barricade_full_a', glb: 'barricade_full_a.glb', variantGlb: 'barricade_full_b.glb', instances: 1,
+      placement: 'identity OVERLAY on the Modern_LED structure — one _movie mesh covering the front + right + part of the back; NOT a standalone barricade',
+      measured: { center: [1.256, 0.532, 0.082], size: [9.583, 1.038, 17.128], min: [-3.535, 0.013, -8.482], max: [6.048, 1.051, 8.646] },
+      provenance: 'bakedfile01 Arena/Commonness/Barricade — GLB bbox (Full_A and Full_B share the geometry; they differ by texture only)' },
+    { slot: 'Stairs', part: 'stairs', glb: 'stairs.glb', instances: 1,
+      placement: '(-1.5, 0, 3.46) — tall end (local -Z) flush at the apron face 3.10; low end runs out to 4.62 (DERIVED placement — props carry no ring placement)',
+      measured: { center: [0, 0.432, 0.402], size: [0.89, 0.864, 1.52], min: [-0.445, 0, -0.358], max: [0.445, 0.864, 1.162] },
+      provenance: 'Props/0032_silver_stair/0032_silver_stair_low.mcd (bf01) — converted by the weapons lane, same bytes as its 0032-silver-stair weapon GLB; GLB bbox' },
+    { slot: 'Floor', part: 'floor', glb: 'floor.glb', instances: 1,
+      placement: 'identity — authored in ring space (FleetCenter RAW 2024)',
+      measured: { center: [0, 0.172, -0.039], size: [70.4, 0.404, 115.444], min: [-35.2, -0.03, -57.761], max: [35.2, 0.374, 57.682] },
+      provenance: 'bakedfile01 Arena/Commonness/Floor — GLB bbox' },
+    { slot: 'FloorMattress', part: 'floor_mattress', glb: 'floor_mattress.glb', instances: 1,
+      placement: 'identity — authored in ring space',
+      measured: { center: [0, -0.018, 0.261], size: [12.1, 0.057, 16.778], min: [-6.05, -0.046, -8.128], max: [6.05, 0.011, 8.65] },
+      provenance: 'bakedfile01 Arena/Commonness/Floor_Mattress — GLB bbox' },
+    { slot: 'Titantron', part: 'titantron', glb: 'titantron.glb', instances: 1,
+      placement: 'identity — authored in ring space, 33 m out on the stage side',
+      measured: { center: [0, 3.244, -32.975], size: [19.544, 5.954, 2.152], min: [-9.772, 0.267, -34.051], max: [9.772, 6.221, -31.898] },
+      provenance: 'bakedfile01 Arena/Commonness/Titantron — GLB bbox' }
+  ],
+  /* measured but NOT placed by this brick — arena dressing / crowd,
+     owned by other lanes. Listed so the audit is complete. */
+  notPlaced: [
+    { slot: 'Fence', part: 'fence', glb: 'fence.glb', why: 'ringside fence on the stage side (z -8.7…-19.7) — arena dressing, not a ring part' },
+    { slot: 'ArenaChair', part: 'arena_chair', glb: 'arena_chair.glb', why: 'single chair at the origin — crowd layout owns placement' },
+    { slot: 'StadiumChair', part: 'stadium_chair', glb: 'stadium_chair.glb', why: 'single chair at the origin — crowd layout owns placement' }
+  ]
+};
+
+/* ── 1. Shows (PR #214 — names + colours verbatim from Book 5) ──────
+   This table is a COPY of the shows brick's data so the ring brands
+   correctly even when the shows brick isn't loaded. At runtime the
+   live BANNON_SHOWS table wins when it exists (liveShows() below),
+   and the harness checks this copy matches the shows brick file. */
+var SHOWS = [
+  { id: 'bannon_nwc', name: 'MONDAY NIGHT NWC', brand: 'NWC', day: 'MONDAY', color1: '#7a3ad0', color2: '#22ff88', arenaKey: 'NWC_2K', slogan: 'They fight for honor. We fight for equity.' },
+  { id: 'bannon_slaughterhouse', name: 'WEDNESDAY NIGHT SLAUGHTERHOUSE', brand: 'STICKUP', day: 'WEDNESDAY', color1: '#ff2222', color2: '#1e1e1e', arenaKey: 'STICKUP_2K', slogan: 'Blood for the Martyr.' },
+  { id: 'bannon_jpcw', name: 'FRIDAY NIGHT JPCW', brand: 'JPCW', day: 'FRIDAY', color1: '#2c3e78', color2: '#33ccff', arenaKey: 'JPCW_2K', slogan: 'We are the bone-breakers. We are the architects of pain.' },
+  { id: 'bannon_level99', name: 'SATURDAY NIGHT LEVEL 99', brand: 'SHINOBI', day: 'SATURDAY', color1: '#39ff14', color2: '#0a0a0a', arenaKey: 'SHINOBI_2K', slogan: 'I am the meta. I am the frame rate.' },
+  { id: 'bannon_core', name: 'SUNDAY NIGHT CORE UNLOCKED', brand: 'BUC', day: 'SUNDAY', color1: '#ffcf33', color2: '#111111', arenaKey: 'BANNON_2K', slogan: 'You can\'t delete the root directory.' },
+  { id: 'bannon_iron', name: 'MONDAY NIGHT IRON', brand: 'IRONDOJO', day: 'MONDAY', color1: '#8895a5', color2: '#34495e', arenaKey: 'IRONDOJO_2K', slogan: 'We don\'t fight for ratings. We fight for rations.' },
+  { id: 'bannon_vogue', name: 'WEDNESDAY NIGHT VOGUE', brand: 'HOLLYWOOD', day: 'WEDNESDAY', color1: '#d4af37', color2: '#111111', arenaKey: 'HOLLYWOOD_2K', slogan: 'Tonight we don\'t wrestle. We perform.' }
+];
+
+/* Promotion colours (PR #218 arena presets — accent/tron/label/tagline).
+   The live ARENA_PRESETS table wins when it exists; this fallback
+   covers the ring's needs when it doesn't. */
+var PROMO_FALLBACK = {
+  AWE_2K:       { label: 'AWE',        accent: 0xffcc33, tron: 0xffcc33, tagline: 'GLOBAL SPECTACLE' },
+  JPCW_2K:      { label: 'JPCW',       accent: 0x33ccff, tron: 0x33ccff, tagline: 'STRONG STYLE' },
+  NWC_2K:       { label: 'NWC',        accent: 0x22ff88, tron: 0x22ff88, tagline: 'HOSTILE TAKEOVER' },
+  BANNON_2K:    { label: 'BANNON',     accent: 0xff7a1a, tron: 0xff7a1a, tagline: 'THE ARCHITECT' },
+  BUC_2K:       { label: 'BUC',        accent: 0xffcf33, tron: 0xffcf33, tagline: 'UNDERGROUND' },
+  STICKUP_2K:   { label: 'THE CULT',   accent: 0x2a2a2a, tron: 0xff2222, tagline: 'THE CONGREGATION' },
+  SHINOBI_2K:   { label: 'SHINOBI 99', accent: 0x39ff14, tron: 0x39ff14, tagline: 'LEVEL 99' },
+  IRONDOJO_2K:  { label: 'IRON DOJO',  accent: 0x8895a5, tron: 0x8895a5, tagline: 'SHOOT-STYLE' },
+  HOLLYWOOD_2K: { label: 'HOLLYWOOD',  accent: 0xd4af37, tron: 0xffe08a, tagline: 'BOX OFFICE' }
+};
+
+/* ── 2. Canvas texture generators ────────────────────────────────────
+   Pure functions: each draws one branding texture on a canvas. They
+   are exposed on the API so the harness + the render pipeline can
+   call them headlessly (the Blender proof renders use the SAME
+   drawing code as the game — no hand-made lookalikes). */
+function makeCanvas(w, h){
+  var c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return c;
+}
+function hexStr(n){ return '#' + (n >>> 0).toString(16).padStart(6, '0'); }
+function parseHex(h){
+  var s = String(h).replace('#', '');
+  if (s.length === 3) s = s[0] + s[0] + s[1] + s[1] + s[2] + s[2];
+  var n = parseInt(s, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+/* shade(hex, amt): lighten (amt > 0) / darken (amt < 0) a colour */
+function shade(hex, amt){
+  var c = parseHex(hex);
+  function f(v){ return Math.max(0, Math.min(255, Math.round(v * (1 + amt)))); }
+  return 'rgb(' + f(c[0]) + ',' + f(c[1]) + ',' + f(c[2]) + ')';
+}
+/* mix(hexA, hexB, t): blend two colours (t=0 -> A, t=1 -> B) */
+function mix(hexA, hexB, t){
+  var a = parseHex(hexA), b = parseHex(hexB);
+  function f(i){ return Math.max(0, Math.min(255, Math.round(a[i] + (b[i] - a[i]) * t))); }
+  return 'rgb(' + f(0) + ',' + f(1) + ',' + f(2) + ')';
+}
+/* fitFont: shrink the font until the text fits maxW (min 20px) */
+function fitFont(g, text, maxW, startPx, weight){
+  var px = startPx;
+  g.font = weight + ' ' + px + 'px "Arial Black", Arial, sans-serif';
+  while (px > 20 && g.measureText(text).width > maxW){
+    px -= 4;
+    g.font = weight + ' ' + px + 'px "Arial Black", Arial, sans-serif';
+  }
+  return px;
+}
+/* 'MONDAY NIGHT NWC' -> ['MONDAY NIGHT', 'NWC'] — the day + NIGHT
+   is always the first two words of a show name. */
+function splitShowName(name){
+  var parts = String(name).split(' ');
+  if (parts.length >= 3) return [parts[0] + ' ' + parts[1], parts.slice(2).join(' ')];
+  return ['', String(name)];
+}
+
+/* Titantron / big-screen art (1024x512): BANNON wordmark, the show's
+   two name lines, the slogan. White text + show-colour bars — the
+   bars carry the colour so dark show colours stay readable. */
+function drawShowScreen(canvas, ctx){
+  var g = canvas.getContext('2d');
+  var W = canvas.width, H = canvas.height;
+  var c1 = ctx.color1;
+  g.fillStyle = '#07070a'; g.fillRect(0, 0, W, H);
+  var rg = g.createRadialGradient(W / 2, H / 2, 60, W / 2, H / 2, 560);
+  rg.addColorStop(0, 'rgba(255,255,255,0.10)');
+  rg.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, W, H);
+  g.fillStyle = c1; g.fillRect(112, 54, 800, 6); g.fillRect(112, 452, 800, 6);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#ffffff';
+  g.font = '700 44px Arial, sans-serif';
+  g.fillText('B A N N O N', W / 2, 96);
+  var hasL1 = !!(ctx.lines && ctx.lines[0]);
+  if (hasL1){
+    fitFont(g, ctx.lines[0], 900, 84, '700');
+    g.fillText(ctx.lines[0], W / 2, 180);
+  }
+  if (ctx.lines && ctx.lines[1]){
+    fitFont(g, ctx.lines[1], 920, 150, '900');
+    g.fillText(ctx.lines[1], W / 2, hasL1 ? 300 : 250);
+    /* show-colour bar under the big line, as wide as the text */
+    var w = Math.min(920, g.measureText(ctx.lines[1]).width);
+    g.fillStyle = c1;
+    g.fillRect(W / 2 - w / 2, hasL1 ? 368 : 318, w, 6);
+  }
+  if (ctx.sub){
+    g.fillStyle = '#cccccc';
+    fitFont(g, ctx.sub, 900, 32, '400');
+    g.fillText(ctx.sub, W / 2, 414);
+  }
+}
+
+/* Apron art (2048x384 — the panel is 5.774 x 1.092, aspect 5.29):
+   the show colour as a deep gradient, the full show name on one
+   line, BANNON underneath. TWO canvases come out of this one
+   function: the LED apron screens take the FULL canvas (their UVs
+   are remapped planar 0..1, so the whole canvas shows), while the
+   fabric apron takes the BANDED canvas — the fabric mesh's outward
+   face only samples UV V 0.043..0.726 (measured from apron01.glb),
+   which is canvas rows 105..368 once flipY is accounted for, so
+   the design is drawn into that band and the bars sit at the
+   band's edges (the face's top and bottom edges). Drawn full-
+   canvas, the bars would land on the panel's top edge and inner
+   face — invisible from the crowd. */
+var APRON_FABRIC_BAND = [105, 368];
+function drawShowApron(canvas, ctx, band){
+  band = band || [0, canvas.height];
+  var y0 = band[0], y1 = band[1], bandH = y1 - y0;
+  /* the layout scales with the band: the fabric band (263 rows) is
+     68% of the full canvas, so the type shrinks to match and the
+     wordmark keeps its gap below the show name */
+  var scale = bandH / canvas.height;
+  var g = canvas.getContext('2d');
+  var W = canvas.width, H = canvas.height;
+  var grad = g.createLinearGradient(0, 0, W, 0);
+  grad.addColorStop(0, shade(ctx.color1, -0.45));
+  grad.addColorStop(0.5, ctx.color1);
+  grad.addColorStop(1, shade(ctx.color1, -0.45));
+  g.fillStyle = grad; g.fillRect(0, 0, W, H);
+  /* subtle diagonal weave so the fabric doesn't read flat */
+  g.fillStyle = 'rgba(255,255,255,0.04)';
+  for (var x = -H; x < W; x += 48){
+    g.beginPath(); g.moveTo(x, H); g.lineTo(x + H, 0);
+    g.lineTo(x + H + 12, 0); g.lineTo(x + 12, H); g.closePath(); g.fill();
+  }
+  g.fillStyle = ctx.color2;
+  g.fillRect(0, y0, W, 10); g.fillRect(0, y1 - 10, W, 10);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#ffffff';
+  fitFont(g, ctx.name, 1900, 150 * scale, '900');
+  g.fillText(ctx.name, W / 2, y0 + bandH * 0.42);
+  g.fillStyle = 'rgba(255,255,255,0.85)';
+  g.font = '700 ' + Math.round(52 * scale) + 'px Arial, sans-serif';
+  g.fillText('B A N N O N', W / 2, y0 + bandH * 0.82);
+}
+
+/* Rope braid (256x64, tiled 32x along the span): diagonal dark +
+   light strands in the show colour. The pattern tiles seamlessly:
+   256 px wide / 16 px period, and the 64 px height is a multiple
+   of the period too, so it wraps the rope's circumference cleanly. */
+function drawRopeBraid(canvas, color){
+  var g = canvas.getContext('2d');
+  var W = canvas.width, H = canvas.height;
+  g.fillStyle = color; g.fillRect(0, 0, W, H);
+  g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 7;
+  for (var x = -H; x < W + H; x += 16){
+    g.beginPath(); g.moveTo(x, H); g.lineTo(x + H, 0); g.stroke();
+  }
+  g.strokeStyle = 'rgba(255,255,255,0.28)'; g.lineWidth = 3;
+  for (var x2 = -H + 8; x2 < W + H; x2 += 16){
+    g.beginPath(); g.moveTo(x2, H); g.lineTo(x2 + H, 0); g.stroke();
+  }
+}
+
+/* Turnbuckle-cover art (512x512): the show colour + a white ring +
+   diamond. NO TEXT — the cover's UV orientation is unverified, and
+   text on an unknown orientation can read sideways or upside-down.
+   A rotation-invariant mark can't. The apron + tron carry the name;
+   the covers carry the colour. */
+function drawCoverArt(canvas, ctx){
+  var g = canvas.getContext('2d');
+  var W = canvas.width, H = canvas.height;
+  var c = W / 2;
+  g.fillStyle = ctx.color1; g.fillRect(0, 0, W, H);
+  var rg = g.createRadialGradient(c, c, 40, c, c, 360);
+  rg.addColorStop(0, 'rgba(255,255,255,0.25)');
+  rg.addColorStop(1, 'rgba(0,0,0,0.25)');
+  g.fillStyle = rg; g.fillRect(0, 0, W, H);
+  g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 18;
+  g.beginPath(); g.arc(c, c, 150, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,0.9)';
+  g.beginPath();
+  g.moveTo(c, c - 95); g.lineTo(c + 95, c);
+  g.lineTo(c, c + 95); g.lineTo(c - 95, c);
+  g.closePath(); g.fill();
+}
+
+/* Barricade-strip art (1024x128, tiles ~2.4x along the strip's
+   native UVs): the show brand twice per tile + show-colour bars.
+   The strip's UVs already tile horizontally (U -1.00…1.42), so no
+   remap — the art repeats around the barricade like a real LED
+   strip. */
+function drawBarricadeStrip(canvas, ctx){
+  var g = canvas.getContext('2d');
+  var W = canvas.width, H = canvas.height;
+  g.fillStyle = '#0a0a0c'; g.fillRect(0, 0, W, H);
+  g.fillStyle = ctx.color1; g.fillRect(0, 0, W, 8); g.fillRect(0, H - 8, W, 8);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#ffffff';
+  var label = ctx.stripLabel || ctx.name;
+  fitFont(g, label, 460, 64, '900');
+  g.fillText(label, 256, H / 2 + 2);
+  g.fillText(label, 768, H / 2 + 2);
+}
+
+/* ── 3. Context: which show / promotion is this ring? ─────────────── */
+var LS_SHOW = 'bannon_ring_show';
+var LS_PROMO = 'bannon_ring_promotion';
+var showId = 'auto';   /* 'auto' | a show id | 'none' (real 2K textures, no Bannon branding) */
+var promoKey = null;   /* an arena preset key, e.g. 'AWE_2K' */
+try {
+  var ss = localStorage.getItem(LS_SHOW);
+  if (ss) showId = ss;
+  var pp = localStorage.getItem(LS_PROMO);
+  if (pp) promoKey = pp;
+} catch (e) {}
+
+/* the live shows brick wins when it exists; else this brick's copy */
+function liveShows(){
+  try {
+    if (window.BANNON_SHOWS && Array.isArray(window.BANNON_SHOWS.SHOWS) && window.BANNON_SHOWS.SHOWS.length) return window.BANNON_SHOWS.SHOWS;
+    if (Array.isArray(window.BANNON_SHOWS) && window.BANNON_SHOWS.length) return window.BANNON_SHOWS;
+  } catch (e) {}
+  return SHOWS;
+}
+/* the live arena presets win when they exist; else the fallback */
+function livePreset(key){
+  try {
+    if (window.ARENA_PRESETS && window.ARENA_PRESETS[key]) return window.ARENA_PRESETS[key];
+  } catch (e) {}
+  return PROMO_FALLBACK[key] || null;
+}
+function showById(id){
+  var arr = liveShows();
+  for (var i = 0; i < arr.length; i++) if (arr[i].id === id) return arr[i];
+  return null;
+}
+function showByArenaKey(key){
+  var arr = liveShows();
+  for (var i = 0; i < arr.length; i++) if (arr[i].arenaKey === key) return arr[i];
+  return null;
+}
+function contextFromShow(s){
+  var lines = splitShowName(s.name);
+  /* the LED glow comes from the show's arena preset (its tron colour)
+     — the preset's glow and the show's primary are different jobs */
+  var p = livePreset(s.arenaKey);
+  var tron = (p && p.tron != null) ? p.tron :
+    parseInt(String(s.color1).replace('#', ''), 16);
+  return { kind: 'show', showId: s.id, name: s.name, label: s.name, brand: s.brand,
+    lines: lines, sub: s.slogan || '', stripLabel: lines[1] || s.name,
+    color1: s.color1, color2: s.color2,
+    accent: parseInt(String(s.color1).replace('#', ''), 16), tron: tron };
+}
+function contextFromPreset(key, p){
+  var label = p.label || key;
+  return { kind: 'promotion', promoKey: key, name: label, label: label,
+    lines: ['', label], sub: p.tagline || '', stripLabel: label,
+    color1: hexStr(p.accent != null ? p.accent : 0xff7a1a),
+    color2: '#111111',
+    accent: p.accent, tron: (p.tron != null ? p.tron : p.accent) };
+}
+/* resolution order — an explicit choice beats an implicit one:
+   show → promotion → arena's show → arena's promotion → default */
+function resolveContext(){
+  if (showId === 'none') return { kind: 'none' };
+  if (showId && showId !== 'auto'){
+    var s = showById(showId);
+    if (s) return contextFromShow(s);
+  }
+  if (promoKey){
+    var pk = livePreset(promoKey);
+    if (pk) return contextFromPreset(promoKey, pk);
+  }
+  var key = null;
+  try { key = window.ARENA_PRESET; } catch (e) {}
+  if (key){
+    var s2 = showByArenaKey(key);
+    if (s2) return contextFromShow(s2);
+    var p = livePreset(key);
+    if (p) return contextFromPreset(key, p);
+  }
+  return { kind: 'default', name: 'BANNON', label: 'BANNON', lines: ['', 'BANNON'],
+    sub: '', stripLabel: 'BANNON', color1: '#ff7a1a', color2: '#111111',
+    accent: 0xff7a1a, tron: 0xff7a1a };
+}
+
+function setShow(id){
+  if (id === null || id === undefined) id = 'auto';
+  if (id !== 'auto' && id !== 'none' && !showById(id)){
+    try { console.warn('[RING_ASSEMBLY] unknown show: ' + id); } catch (e) {}
+    return false;
+  }
+  showId = id;
+  try { localStorage.setItem(LS_SHOW, id); } catch (e) {}
+  try { apply(); } catch (e) {}
+  return true;
+}
+function setPromotion(key){
+  if (key === null || key === undefined) key = null;
+  if (key !== null && !livePreset(key)){
+    try { console.warn('[RING_ASSEMBLY] unknown promotion/arena: ' + key); } catch (e) {}
+    return false;
+  }
+  promoKey = key;
+  try {
+    if (key) localStorage.setItem(LS_PROMO, key);
+    else localStorage.removeItem(LS_PROMO);
+  } catch (e) {}
+  try { apply(); } catch (e) {}
+  return true;
+}
+
+/* ── 4. Apply branding + colours to the live kit ──────────────────── */
+/* MAT_TINT: the mat keeps the real 2K canvas — the tint is a 75%
+   blend toward the show colour, so the canvas stays readable while
+   the ring still reads as the show's. */
+var MAT_TINT = 0.75;
+var live = { textures: [], materials: [] };   /* disposed on re-apply */
+var appliedCtx = null;
+var lastCounts = null;
+
+function disposeLive(){
+  live.textures.forEach(function(t){ try { t.dispose(); } catch (e) {} });
+  live.materials.forEach(function(m){ try { m.dispose(); } catch (e) {} });
+  live.textures = []; live.materials = [];
+}
+function canvasTexture(canvas, repeatX){
+  var t = new THREE.CanvasTexture(canvas);
+  t.encoding = THREE.sRGBEncoding;
+  t.anisotropy = 4;
+  if (repeatX && repeatX !== 1){ t.wrapS = THREE.RepeatWrapping; t.repeat.x = repeatX; }
+  live.textures.push(t);
+  return t;
+}
+function stdMat(map, emissive){
+  var m = new THREE.MeshStandardMaterial({ map: map, roughness: 0.55, metalness: 0.0 });
+  if (emissive){
+    m.emissive = new THREE.Color(0xffffff);
+    m.emissiveMap = map;
+    m.emissiveIntensity = 1.0;
+  }
+  m.side = THREE.DoubleSide;
+  live.materials.push(m);
+  return m;
+}
+/* originals are saved on the MATERIAL (the shared unit) for map /
+   colour / emissive swaps, and on the MESH for whole-material swaps —
+   saving on the mesh for a shared material would capture an already
+   tinted value from a sibling mesh. */
+function saveMatOrig(m, key, value){
+  if (!m.userData) m.userData = {};
+  if (m.userData[key] === undefined) m.userData[key] = value;
+}
+function saveMeshOrig(o, key, value){
+  if (!o.userData) o.userData = {};
+  if (o.userData[key] === undefined) o.userData[key] = value;
+}
+function meshMats(o){
+  if (!o.material) return [];
+  return Array.isArray(o.material) ? o.material : [o.material];
+}
+
+function apply(){
+  var R2 = (typeof window !== 'undefined') ? window.BANNON_RING_2K : null;
+  if (!R2 || typeof THREE === 'undefined') return false;
+  var st = null;
+  try { st = R2.status(); } catch (e) {}
+  if (!st || !st.ready || !st.attached) return false;   /* kit not live yet — the buildArena wrap + retry cover it */
+  var P = null;
+  try { P = R2.getParts ? R2.getParts() : null; } catch (e) {}
+  var kit = P ? P.kitGroup : (R2.getKitGroup ? R2.getKitGroup() : null);
+  var ropes = P ? P.ropeGroup : (R2.getRopeGroup ? R2.getRopeGroup() : null);
+  if (!kit || !ropes) return false;
+  var ctx = resolveContext();
+  if (ctx.kind === 'none'){ restore(kit, ropes); appliedCtx = ctx; lastCounts = null; return true; }
+  disposeLive();
+  /* the show's textures + materials — the apron art comes in two
+     canvases: the full canvas for the LED screens (planar remap)
+     and the banded canvas for the fabric apron (native UV band) */
+  var screenC = makeCanvas(1024, 512); drawShowScreen(screenC, ctx);
+  var screenMat = stdMat(canvasTexture(screenC), true);
+  var apronC = makeCanvas(2048, 384); drawShowApron(apronC, ctx);
+  var apronTex = canvasTexture(apronC);
+  var apronScreenMat = stdMat(apronTex, true);
+  var apronFabricC = makeCanvas(2048, 384);
+  drawShowApron(apronFabricC, ctx, APRON_FABRIC_BAND);
+  var apronFabricTex = canvasTexture(apronFabricC);
+  var braidC = makeCanvas(256, 64); drawRopeBraid(braidC, ctx.color1);
+  var ropeMat = stdMat(canvasTexture(braidC, 32), false);
+  var coverC = makeCanvas(512, 512); drawCoverArt(coverC, ctx);
+  var coverMat = stdMat(canvasTexture(coverC), false);
+  var stripC = makeCanvas(1024, 128); drawBarricadeStrip(stripC, ctx);
+  var stripMat = stdMat(canvasTexture(stripC), true);
+  var matTint = mix('#ffffff', ctx.color1, MAT_TINT);
+  var counts = { apron: 0, screen: 0, rope: 0, cover: 0, mat: 0, strip: 0, bulb: 0 };
+  kit.traverse(function(o){
+    if (!o.isMesh) return;
+    var n = o.name || '';
+    if (n === 'M_apron_01'){
+      /* fabric apron: swap the MAP (banded canvas — the mesh's
+         native UV band), keep the real material */
+      meshMats(o).forEach(function(m){
+        saveMatOrig(m, '_origMap', m.map);
+        m.map = apronFabricTex; m.needsUpdate = true;
+      });
+      counts.apron++;
+    } else if (n === '_movie_823_Titan'){
+      saveMeshOrig(o, '_origMat', o.material);
+      o.material = screenMat;
+      counts.screen++;
+    } else if (n === '_movie_810' || n === '_movie_811'){
+      saveMeshOrig(o, '_origMat', o.material);
+      o.material = apronScreenMat;
+      counts.screen++;
+    } else if (n === '_movie_842_Barricade'){
+      saveMeshOrig(o, '_origMat', o.material);
+      o.material = stripMat;
+      counts.strip++;
+    } else if (n === '_ring_mat'){
+      meshMats(o).forEach(function(m){
+        if (m.color){
+          saveMatOrig(m, '_origColor', m.color.getHex());
+          m.color.set(matTint);
+        }
+      });
+      counts.mat++;
+    }
+    /* LED bulb glow — the corner-post strips + the LED apron dot grid
+       share the bulb material family; tint the emissive to the show's
+       tron colour. The material is the shared unit, so the original
+       is saved on it, not on the mesh. */
+    meshMats(o).forEach(function(m){
+      if (m.name === '2k26_LED_Bulb_01_color' && m.emissive){
+        saveMatOrig(m, '_origEmissive', m.emissive.getHex());
+        m.emissive.setHex(ctx.tron);
+        counts.bulb++;
+      }
+    });
+  });
+  ropes.traverse(function(o){
+    if (!o.isMesh) return;
+    var n = o.name || '';
+    if (/^rope_2k_/.test(n)){
+      saveMeshOrig(o, '_origMat', o.material);
+      o.material = ropeMat;
+      counts.rope++;
+    } else if (n === '_tb_cover'){
+      saveMeshOrig(o, '_origMat', o.material);
+      o.material = coverMat;
+      counts.cover++;
+    }
+  });
+  appliedCtx = ctx;
+  lastCounts = counts;
+  return true;
+}
+
+/* restore: put every real 2K texture / material / colour back */
+function restore(kit, ropes){
+  disposeLive();
+  function restoreMesh(o){
+    if (!o.isMesh) return;
+    var ud = o.userData || {};
+    if (ud._origMat !== undefined && o.material !== ud._origMat) o.material = ud._origMat;
+    meshMats(o).forEach(function(m){
+      var mu = m.userData || {};
+      if (mu._origMap !== undefined && m.map !== mu._origMap){ m.map = mu._origMap; m.needsUpdate = true; }
+      if (mu._origColor !== undefined && m.color) m.color.setHex(mu._origColor);
+      if (mu._origEmissive !== undefined && m.emissive) m.emissive.setHex(mu._origEmissive);
+    });
+  }
+  if (kit) kit.traverse(restoreMesh);
+  if (ropes) ropes.traverse(restoreMesh);
+}
+
+/* ── 5. Wiring ─────────────────────────────────────────────────────── */
+/* buildArena, outermost wrap — the 2K brick's wrap runs first (it
+   swapped the kit in), then this brands + colours it. This brick
+   loads AFTER the 2K brick, so its wrap is outermost by construction
+   (the harness checks the order in the engine files). */
+var _buildArena = (typeof buildArena === 'function') ? buildArena : null;
+if (typeof window !== 'undefined'){
+  window.buildArena = function(){
+    var r = _buildArena ? _buildArena.apply(this, arguments) : undefined;
+    try { apply(); } catch (e) {
+      if (window.console) console.warn('[RING_ASSEMBLY] buildArena wrap:', e);
+    }
+    return r;
+  };
+}
+/* re-apply after the 2K brick's setters rebuild groups */
+function wrapR2Setter(name){
+  try {
+    var R2 = window.BANNON_RING_2K;
+    if (!R2 || typeof R2[name] !== 'function' || R2[name].__assemblyWrapped) return;
+    var orig = R2[name];
+    var w = function(){
+      var r = orig.apply(this, arguments);
+      try { apply(); } catch (e) {}
+      return r;
+    };
+    w.__assemblyWrapped = true;
+    R2[name] = w;
+  } catch (e) {}
+}
+try { ['setApron', 'setBarricade', 'setPosts', 'setMode'].forEach(wrapR2Setter); } catch (e) {}
+/* first-load fallback: the kit's first attach happens in the 2K
+   brick's load-complete callback (not via buildArena), so retry
+   briefly until the kit is live, then stop. Self-clearing. */
+var _retryN = 0, _retryTimer = null;
+function retryApply(){
+  if (apply()){
+    if (_retryTimer){ clearInterval(_retryTimer); _retryTimer = null; }
+    return;
+  }
+  if (++_retryN > 20 && _retryTimer){ clearInterval(_retryTimer); _retryTimer = null; }
+}
+try { _retryTimer = setInterval(retryApply, 500); } catch (e) {}
+
+/* ── 6. Public API + init ──────────────────────────────────────────── */
+function status(){
+  var ctx = null;
+  try { ctx = resolveContext(); } catch (e) {}
+  return { show: showId, promotion: promoKey, context: ctx,
+    applied: appliedCtx ? appliedCtx.kind : null,
+    counts: lastCounts,
+    shows: liveShows().map(function(s){ return s.id; }),
+    tableSlots: RING_TABLE.slots.length };
+}
+
+if (typeof window !== 'undefined'){
+  window.BANNON_RING_ASSEMBLY = {
+    setShow: setShow, setPromotion: setPromotion,
+    applyBranding: apply, applyColors: apply, apply: apply,
+    resolveContext: resolveContext, status: status,
+    RING_TABLE: RING_TABLE, SHOWS: SHOWS, APRON_FABRIC_BAND: APRON_FABRIC_BAND,
+    generators: { makeCanvas: makeCanvas, drawShowScreen: drawShowScreen,
+      drawShowApron: drawShowApron, drawRopeBraid: drawRopeBraid,
+      drawCoverArt: drawCoverArt, drawBarricadeStrip: drawBarricadeStrip,
+      splitShowName: splitShowName, fitFont: fitFont, shade: shade, mix: mix }
+  };
+  try {
+    if (window.MANIFESTO) window.MANIFESTO.register({ key: 'ring.assembly', kind: 'gameplay',
+      summary: 'ring assembled the way 2K26 assembles it (slot table + parts authored in ring space, every value measured from the real GLBs); per-show + per-promotion branding (apron/tron/LED) and colours (ropes, turnbuckle covers, mat tint, LED glow)',
+      call: 'window.BANNON_RING_ASSEMBLY' });
+  } catch (e) {}
+  try { console.log('%c[BANNON_RING_ASSEMBLY] live — 2K26 assembly table + per-show branding (BANNON_RING_ASSEMBLY.setShow / setPromotion)', 'color:#7CFC00'); } catch (e) {}
+}
+})();
 </script>
 
 </html>
