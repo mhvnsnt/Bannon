@@ -41,6 +41,15 @@ Checks (Stage A, fast — no Blender):
       to the skeleton (JOINTS_0 + WEIGHTS_0). Catches the .mdl skin-
       palette bug (0xFFFF sentinel -> skin=None): Abyss passed the old
       gate with 368 joints and 0/12 meshes skinned — a statue.
+  A6  TORSO OUTWARD (JBOY only, when a torso mesh is named): >=90% of
+      its vertex normals must point away from the mesh centroid —
+      catches an inside-out mesh where A5 alone would pass.
+  A8  SKIN COMPLETE (PR #264; numbered A8 after merging with wave-3b's A7 SKINNING): every mesh in a skinned GLB HAS JOINTS_0/WEIGHTS_0.
+      A mesh without skin attributes freezes at bind pose while the body
+      moves (floating gloves, rigid jacket). Catches the pal>512 parser
+      guard class (AJ Styles attire, 525 bones, lost all 19 skins).
+      (Was A7 on PR #264 because A5/A6 are the JBOY normals checks above;
+      the 2k-skinning lane's original A5 is this check.)
 
 Stage B (slow — Blender render + image checks), with --render:
   B1  RENDER SANITY: render the model and check the image — skin regions
@@ -387,6 +396,41 @@ def check_structure(js, binary, log):
                     f"meshes, {n_joints} joints, 0 problems"))
 
 # ---------------------------------------------------------------- A2 UVs
+# ---------------------------------------------------------------- A7 skin complete
+def check_skin_complete(js, log):
+    """Every mesh in a skinned GLB must HAVE skin attributes. A mesh whose
+    node carries a skin but whose primitive lacks JOINTS_0/WEIGHTS_0 renders
+    at bind pose forever — it freezes while the body moves (floating gloves,
+    rigid jacket, tights that don't follow the legs).
+
+    Defect class: the pal>512 parser guard (mcd.py _parse_skin) — it
+    silently dropped the ENTIRE skin of any .mcd with a >512-bone
+    skeleton. AJ Styles' 2K25 attire (525 bones) lost all 19 meshes'
+    skins; the old gate passed it because A1 only checks meshes that
+    HAVE weights. Proven negative control: the pre-fix AJ GLB fails
+    this check on 12 of 19 meshes; the fixed conversion passes 19/19.
+    Only applies when the GLB has a skin (arena/prop GLBs without a
+    skeleton are legitimately unskinned).
+    """
+    if not js.get("skins"):
+        log.append(("A7-skin-complete", True,
+                    "no skin in GLB (static prop — unskinned is correct)"))
+        return
+    problems = []
+    n = 0
+    for mesh in js.get("meshes", []):
+        for prim in mesh["primitives"]:
+            n += 1
+            attrs = prim["attributes"]
+            if "JOINTS_0" not in attrs or "WEIGHTS_0" not in attrs:
+                problems.append(f"{mesh['name']}: NO JOINTS_0/WEIGHTS_0 "
+                                f"— mesh freezes at bind pose when animated")
+    if problems:
+        log.append(("A7-skin-complete", False, "; ".join(problems)))
+    else:
+        log.append(("A7-skin-complete", True,
+                    f"{n} primitives, all skinned"))
+
 def check_uv_orientation(js, binary, log):
     """Body/head UVs must sample skin in the right 3D regions."""
     # find the body + head meshes (names vary: M_Body/M_body, M_Head).
@@ -396,12 +440,14 @@ def check_uv_orientation(js, binary, log):
     # name the base meshes without the M_ prefix ("body", "head" — Karl
     # Anderson 2K23, PR #221); both spellings are the same meshes.
     names = [m["name"] for m in js.get("meshes", [])]
+    # 2K15-2K24 .mdl files name the base meshes without the M_ prefix
+    # ("body", "head" — Karl Anderson 2K23); 2K26 .mcd files use M_Body /
+    # M_Head. Both spellings are the same meshes, checked the same way.
     body_name = next((n for n in names
                       if n.lower() in ("m_body", "m_body2", "m_tights",
-                                       "body")),
+                                       "body")), None)
+    head_name = next((n for n in names if n.lower() in ("m_head", "head")),
                      None)
-    head_name = next((n for n in names
-                      if n.lower() in ("m_head", "head")), None)
     ok_all, details = True, []
     # body texture: material jm_body (or jm_body2 / jm_tights)
     if body_name:
@@ -617,6 +663,7 @@ def gate_one(slug, att, rec, glb_dir, do_render, report):
     check_structure(js, binary, log)
     check_normals_winding(js, binary, log)
     check_skinning(js, binary, log)
+    check_skin_complete(js, log)
     check_uv_orientation(js, binary, log)
     # texture files for the source comparison: only dirs named exactly
     # "Textures" (the texture step's own rule — a mod can ship sibling dirs

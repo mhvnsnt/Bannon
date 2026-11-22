@@ -59,6 +59,12 @@ HAIR_COLOR = {
     # same value as Sting's blond surfer). Titus O'Neil's bald fallback
     # is the wave-3a entry above (same value; goatee takes it too).
     "ric_flair": (0.78, 0.62, 0.35),
+    # Wave 3c (2026-11-21, 2k-skinning lane / PR #264): entries the wave-3c GLBs
+    # shipped with but the table never had (re-texture fell back to near-black).
+    # PR #264 measured ric_flair at (0.82, 0.66, 0.38) for the wave-3c attire; the
+    # wave-3g value above is kept because the 3g outputs were generated with it.
+    "aj_styles": (0.12, 0.09, 0.07),
+    "the_miz": (0.12, 0.09, 0.07), "karl_anderson": (0.09, 0.07, 0.05),
 }
 # Per-(slug, attire) hair overrides — same wrestler, different era, different
 # hair. Retro Orton (SES_HEAD 2K15 port, 2004-06) has short DARK brown hair;

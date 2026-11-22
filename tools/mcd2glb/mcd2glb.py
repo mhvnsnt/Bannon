@@ -4,15 +4,26 @@ into one rigged character GLB.
 Conventions (verified against real files):
 - Game units are cm, Y-down-ish (head at y~-195, feet at y~0), face toward -Z.
   glTF conversion: pos_gltf = (x, -y, -z) * 0.01  (180deg rotation about X + cm->m)
-- Bone local rotation euler (rx,ry,rz) -> glTF euler (rx,-ry,-rz), XYZ order.
-  NOTE: euler composition order is assumed Rx*Ry*Rz (column-vector). Inverse bind
-  matrices are computed with the SAME convention, so bind-pose skinning is exact
-  regardless; the convention only matters for future animation retargeting.
+- Bone local rotation euler (rx,ry,rz) -> glTF euler (rx,-ry,-rz), ZYX order
+  (R = Rz*Ry*Rx). The old XYZ reading built the skeleton upside-down
+  (head at 0.40m, feet at -2.07m) — bind skinning stayed exact because
+  the IBMs used the same wrong convention, but EVERY pose was broken:
+  Blender posing, the engine's _aimLocal retarget, and the scale
+  brick's bone-span estimate all read the inverted joint positions.
+  ZYX proven by FK vs the mesh 2026-11-21 (head 1.78m, wrist 2.3cm).
 - Indices: 2K stores triangles wound clockwise (D3D convention; stored normals
   verified outward-pointing, geometric face normals disagree 200/0) — each
   triangle's index order is reversed on export for glTF CCW front faces.
 - Skin: trailing block [u16 pal][u16 N][nv*N u16 idx][nv*N u8 weights][nv*4 u8 aux].
-  Top-4 influences by weight exported as JOINTS_0/WEIGHTS_0.
+  Top-4 influences by weight exported as JOINTS_0/WEIGHTS_0, with DROPPED weight
+  REDISTRIBUTED to the dropped bone's nearest kept ancestor (parent walk) instead
+  of renormalized away: 2K's helper bones (H_ twist/RBF/jiggle, up to 48% of a
+  mesh's skin weight) follow their J_ parent through the hierarchy, so the parent
+  is the best single-bone stand-in for the helper's motion. Only weight with no
+  kept ancestor renormalizes proportionally (the old behavior, now the fallback).
+  Measured on Cody/CM Punk: body mean dropped mass 2.3% (max 34%), jacket mean
+  7.7% (84% of verts) — all of it previously renormalized onto the wrong bones,
+  which is the skin-weight stretching Mars sees in-game.
 - Skeletons: an attire .mcd's skeleton is a SUPERSET of the baseModel skeleton
   by bone NAME (verified: 0 base bones missing in any attire; parents match by
   name; rotations identical; positions differ by <=4.6cm on a few bones), but
@@ -41,6 +52,26 @@ def euler_xyz_to_quat(rx, ry, rz):
                 aw*bw - ax*bx - ay*by - az*bz)
     qx = (sx, 0, 0, cx); qy = (0, sy, 0, cy); qz = (0, 0, sz, cz)
     return mul(mul(qx, qy), qz)
+
+def euler_zyx_to_quat(rx, ry, rz):
+    # R = Rz * Ry * Rx (column-vector) — the .mcd BONE rest-Euler order,
+    # proven by FK against the mesh (2026-11-21, 2k-skinning lane):
+    # ZYX puts the head at 1.78m / wrist within 2.3cm of the wrist mesh,
+    # while XYZ puts the head at 0.40m and the feet at -2.07m (the
+    # skeleton builds upside-down). NOTE: the .clips animation Eulers
+    # use YZX (ROTATION_FRAME.md) — rest Eulers and clip Eulers are
+    # different conventions; do not "unify" them.
+    cx, sx = math.cos(rx/2), math.sin(rx/2)
+    cy, sy = math.cos(ry/2), math.sin(ry/2)
+    cz, sz = math.cos(rz/2), math.sin(rz/2)
+    def mul(a, b):
+        ax, ay, az, aw = a; bx, by, bz, bw = b
+        return (aw*bx + ax*bw + ay*bz - az*by,
+                aw*by - ax*bz + ay*bw + az*bx,
+                aw*bz + ax*by - ay*bx + az*bw,
+                aw*bw - ax*bx - ay*by - az*bz)
+    qx = (sx, 0, 0, cx); qy = (0, sy, 0, cy); qz = (0, 0, sz, cz)
+    return mul(mul(qz, qy), qx)
 
 def mat4_from_trs(t, q):
     x, y, z, w = q
@@ -148,7 +179,11 @@ def build_glb(mcds, out_path, name='character', lod0_only=False):
     for b in bones:
         t = (b['pos'][0]*0.01, -b['pos'][1]*0.01, -b['pos'][2]*0.01)
         rx, ry, rz = b['rot']
-        q = euler_xyz_to_quat(rx, -ry, -rz)
+        # Bone rest Eulers are ZYX order (R = Rz*Ry*Rx), NOT XYZ — the
+        # XYZ reading built the skeleton upside-down (head at 0.40m,
+        # feet at -2.07m) and broke every pose. The X180 frame flip
+        # negates the Y/Z Euler components under either order.
+        q = euler_zyx_to_quat(rx, -ry, -rz)
         local_mats.append((t, q, mat4_from_trs(t, q)))
     global_mats = []
     for i, b in enumerate(bones):
@@ -272,14 +307,58 @@ def build_glb(mcds, out_path, name='character', lod0_only=False):
         # JOINTS_0 / WEIGHTS_0 (top 4) — only when a skeleton exists.
         # Skin indices are remapped through bone names into the unified
         # skeleton (attire files number shared bones differently).
+        # PARENT REDISTRIBUTION (2K skinning fix): the old code renormalized
+        # the top-4 sum, silently moving dropped helper weight onto unrelated
+        # kept bones (up to 34% of a vertex's weight on the body, 84% of
+        # jacket verts affected). Dropped weight now flows to the dropped
+        # bone's nearest KEPT ancestor — helpers follow their J_ parent, so
+        # the parent is the correct stand-in. Only weight with no kept
+        # ancestor falls back to proportional renormalization.
         if sidx and sw and nbones:
+            src_parents = [b['parent'] for b in mcd.bones]
             jdata = bytearray(); wdata = bytearray()
             wide = nbones > 256
+            redistributed = 0.0; unassigned = 0.0; total_w = 0.0
             for v in range(nv):
-                order = sorted(range(len(sidx[v])), key=lambda k: -sw[v][k])[:4]
-                tot = sum(sw[v][k] for k in order) or 1.0
-                joints = [remap[sidx[v][k]] if k < len(sidx[v]) and sidx[v][k] < len(remap) else 0 for k in order]
-                weights = [sw[v][k]/tot if k < len(sw[v]) else 0.0 for k in order]
+                # Merge duplicate source bones FIRST: the .mcd skin block can
+                # list the same bone twice for one vertex (288/731 kneepad
+                # verts list bone 0 twice). The old code exported both slots,
+                # wasting a top-4 slot on a duplicate. Merging first lets the
+                # 5th distinct influence in when a duplicate is in the top 4.
+                merged = {}
+                for k in range(len(sidx[v])):
+                    s = sidx[v][k]
+                    merged[s] = merged.get(s, 0.0) + sw[v][k]
+                order = sorted(merged, key=lambda s: -merged[s])
+                kept = order[:4]
+                kept_set = set(kept)
+                acc = {s: merged[s] for s in kept}
+                total_w += sum(merged.values())
+                for s in order[4:]:
+                    w_drop = merged[s]
+                    # walk up the parent chain to the nearest kept ancestor
+                    anc = s
+                    target = None
+                    seen_chain = set()
+                    while 0 <= anc < len(src_parents):
+                        p = src_parents[anc]
+                        if p < 0 or p in seen_chain:
+                            break
+                        seen_chain.add(p)
+                        if p in kept_set:
+                            target = p
+                            break
+                        anc = p
+                    if target is not None:
+                        acc[target] = acc.get(target, 0.0) + w_drop
+                        redistributed += w_drop
+                    else:
+                        unassigned += w_drop
+                tot = sum(acc.values()) or 1.0
+                # order slots by final (accumulated) weight, descending
+                final = sorted(acc.items(), key=lambda kv: -kv[1])[:4]
+                joints = [remap[s] if s < len(remap) else 0 for s, _ in final]
+                weights = [w / tot for _, w in final]
                 while len(joints) < 4:
                     joints.append(0); weights.append(0.0)
                 if sum(weights) == 0.0:
@@ -294,6 +373,10 @@ def build_glb(mcds, out_path, name='character', lod0_only=False):
                 else:
                     jdata += struct.pack('<4B', *joints)
                 wdata += struct.pack('<4f', *weights)
+            if total_w > 0 and (redistributed + unassigned) > 0:
+                print(f"  skin {mod['name']}: redistributed "
+                      f"{100*redistributed/total_w:.1f}% to kept ancestors, "
+                      f"{100*unassigned/total_w:.1f}% unassigned (renormalized)")
             bv = w.add_data(bytes(jdata), 34962)
             attrs['JOINTS_0'] = w.add_accessor(bv, 5123 if wide else 5121, nv, 'VEC4')
             bv = w.add_data(bytes(wdata), 34962)
