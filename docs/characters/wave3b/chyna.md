@@ -6,7 +6,7 @@
 
 - **Canon name:** *none yet — Mars's call.* Chyna is her own separate character. She gets her own canon character and name, which is Mars's decision alone. Do not invent one. Her real name is the working label until he rules.
 - **Status:** FLAGGED FOR MARS.
-- **The Melissa question — RESOLVED (Mars, 2026-11-21):** Melissa Kennedy is the Stephanie McMahon + Chyna blend — a mix of the two together, solved by body-morphing Stephanie toward Chyna using the 2K files' body morphs on the in-game model (a separate lane is hunting the body-morph unlock mod). Melissa is NOT a third character, and Chyna is NOT a Melissa attire. Chyna stands alone.
+- **The Melissa question — RESOLVED (Mars, 2026-11-21 ~19:01):** Melissa Kennedy IS Stephanie McMahon with a Chyna-type build via 2K26 body morphing (PR #268) — not the old 0.5 blend of the two together. Chyna is NOT a Melissa attire. Chyna stands alone, her own character.
 
 ## Real counterpart
 
@@ -35,7 +35,7 @@ Method: the D3 numerology method from the 416-bio program — Life Path reduces 
 
 Chyna — "The Ninth Wonder of the World" — was the most physically dominant woman in wrestling history, a bodybuilder who walked into the WWF in 1997 as Triple H's silent enforcer and became a founding member of D-Generation X. She broke barriers no woman had touched: the first woman to enter the Royal Rumble (1999), the first woman to win the Intercontinental Championship (1999, twice), and the Women's Champion in 2001. She wrestled men on equal terms and beat them, and the business never looked the same after her.
 
-In Bannon she stands alone, as Mars ruled — her own character, her own name still to come. The Chyna half of Melissa Kennedy lives in the body-morph blend; the woman herself is a separate force. Her numbers read like her career: Life Path 1, the Leader — the pioneer who goes first and alone, the one who breaks the ground nobody else will walk. Expression 8, the Powerhouse — authority, physical command, the executive presence that made her the most feared enforcer in the company. Soul Urge 4 — underneath the spectacle, a drive for order, structure, and something solid that lasts.
+In Bannon she stands alone, as Mars ruled — her own character, her own name still to come. Melissa Kennedy carries a Chyna-type build through the body morph; the woman herself is a separate force. Her numbers read like her career: Life Path 1, the Leader — the pioneer who goes first and alone, the one who breaks the ground nobody else will walk. Expression 8, the Powerhouse — authority, physical command, the executive presence that made her the most feared enforcer in the company. Soul Urge 4 — underneath the spectacle, a drive for order, structure, and something solid that lasts.
 
 ## Moveset
 
@@ -47,7 +47,7 @@ In Bannon she stands alone, as Mars ruled — her own character, her own name st
 
 ## Model
 
-- **PR #259:** Chyna SS2000 mod (2 GLBs). The PR mapped her to Melissa Kennedy; that mapping is SUPERSEDED by Mars's ruling — Chyna is her own character.
+- **PR #259:** Chyna SS2000 mod (2 GLBs). The PR originally mapped her to Melissa Kennedy; the wiring was corrected the same day per Mars's ruling — Chyna is her own character (canon null, name TBD).
 - **Placeholder:** her true default (97–98 DX) is still to hunt.
 
 ## Caveats / flags

@@ -84,7 +84,14 @@ NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
              'STING',  # wave 3a (2026-11-21)
              'RONYE',  # GTA V (2026-11-21): Kanye West add-on ped -> Ronye
              'PENTAGON_JR', 'ROAD_WARRIOR_ANIMAL', 'MATT_HARDY',  # wave 3b (2026-11-21)
-             'SHANE_MCMAHON', 'DAMIAN_PRIEST',  # wave 3b (2026-11-21)
+             'SHANE_MCMAHON', 'DAMIAN_PRIEST', 'OSPREAY',  # wave 3b (2026-11-21)
+             # NOTE: OSPREAY joined 2026-11-21 (Aerialist split, Mars
+             # ~19:00) — Ospreay IS The Aerialist, keyed OSPREAY; he is a
+             # canon character with an imported default, so he needs the
+             # explicit CHAR_MODEL_DEFAULTS row. RICOCHET stays in
+             # NEW_CANON above (his PWG default is imported too, and he
+             # is status canon, so the candidate branch below would not
+             # pick him up).
              'BRET_HART', 'GOLDBERG']  # wave 3f (2026-11-21)
              # canon characters whose default is an imported model —
              # CHAR_MODEL_DEFAULTS is the engine's only default path,
@@ -386,8 +393,12 @@ def apply_defaults(text, chars, log):
     if by_key.get('THEORY', {}).get('default_model') and stale in block:
         block = block.replace(stale, '')
         log.append('defaults: removed stale THEORY-no-default comment')
+    # A NEW_CANON key not in model_sources.json yet (its model PR
+    # hasn't merged — e.g. OSPREAY before the split lands) is skipped
+    # here too, matching 1b; without the guard this is a KeyError.
     missing = [k for k in new_keys
-               if not re.search(r"^[ \t]*%s[ \t]*:" % k, block, re.M)]
+               if k in by_key
+               and not re.search(r"^[ \t]*%s[ \t]*:" % k, block, re.M)]
     if missing:
         rows = [default_row(by_key[k]) for k in missing]
         block = _ensure_trailing_comma(block).rstrip('\n') + '\n' + '\n'.join(rows) + '\n'
@@ -443,6 +454,38 @@ def apply_alts(text, chars, log):
     start = text.index('window.CHAR_ALT_MODELS = {')
     end = text.index('\n};', start)
     block = text[start:end]
+    # Prune rows for characters with no alt entries left: a split (the
+    # 2026-11-21 Aerialist split — RICOCHET keeps only his PWG model)
+    # leaves a row of another character's models that the loop below
+    # never touches (it skips characters with no entries). Drop items
+    # whose URL is no longer among the character's own models; if the
+    # row empties, remove the row entirely.
+    for c in chars:
+        if alt_entries(c):
+            continue
+        key = c['key']
+        pat = re.compile(r"^([ \t]*%s:[ \t]*\[)([^\]]*)(\][ \t]*,?[ \t]*)$" % key, re.M)
+        m = pat.search(block)
+        if not m:
+            continue
+        own_urls = {mm['glb'] for mm in c['model_sources']}
+        items = _alt_items(m.group(2))
+        kept = [t for _i, u, t in items if u in own_urls]
+        if len(kept) == len(items):
+            continue
+        if kept:
+            block = (block[:m.start()] + m.group(1) + ' '
+                     + ', '.join(kept) + ' ' + m.group(3)
+                     + block[m.end():])
+            log.append('alts: %s dropped %d stale items'
+                       % (key, len(items) - len(kept)))
+        else:
+            end = m.end()
+            if end < len(block) and block[end] == '\n':
+                end += 1
+            block = block[:m.start()] + block[end:]
+            log.append('alts: removed empty row for %s (%d stale items)'
+                       % (key, len(items)))
     new_rows = []
     for c in chars:
         entries = alt_entries(c)
