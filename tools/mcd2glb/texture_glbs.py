@@ -97,11 +97,19 @@ HAIR_COLOR = {
     "chris_benoit": (0.09, 0.07, 0.05), "chris_benoit_2006": (0.09, 0.07, 0.05),
     "luke_gallows": (0.05, 0.04, 0.035), "farooq": (0.05, 0.04, 0.035),
     "bradshaw": (0.12, 0.09, 0.07),
+    # Batch A (2026-11-21/22): Vince McMahon '98 salt-and-pepper;
+    # Captain Unity / D'Lo Brown bald + black goatee; X-Kid / Syxx
+    # dark brown-black; Crux / Christian dark brown.
+    "vince_m": (0.30, 0.27, 0.24), "captain_unity": (0.04, 0.03, 0.03),
+    "x_kid": (0.09, 0.07, 0.05),
+    "crux": (0.12, 0.09, 0.07),
 }
 # Per-(slug, attire) hair overrides — same wrestler, different era, different
 # hair. Retro Orton (SES_HEAD 2K15 port, 2004-06) has short DARK brown hair;
 # the slug-level randy_orton colour is Rated RKO's lighter brown.
 HAIR_COLOR_ATTIRE = {
+    # Batch A: 1980s announcer Vince still dark brown (pre-grey).
+    ("vince_m", "1980s_announcer"): (0.12, 0.09, 0.07),
     ("randy_orton", "retro"): (0.09, 0.07, 0.05),
     ("randy_orton", "retro_tee"): (0.09, 0.07, 0.05),
     ("randy_orton", "retro_polo"): (0.09, 0.07, 0.05),

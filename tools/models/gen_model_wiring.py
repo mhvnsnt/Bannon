@@ -96,7 +96,13 @@ NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
              'BRET_HART', 'GOLDBERG',  # wave 3f (2026-11-21)
               'LOCOMOTIVE',  # locomotive-perfected (2026-11-21)
               'JEFF_HARDY', 'LITA', 'ROAD_DOGG', 'STEPHANIE_MCMAHON', 'TRIPLE_H',  # wave 3e (2026-11-21)
-              'BRADSHAW', 'CHRIS_BENOIT', 'FAROOQ', 'GORGON', 'LUKE_GALLOWS']  # wave 3d (2026-11-21)
+              'BRADSHAW', 'CHRIS_BENOIT', 'FAROOQ', 'GORGON', 'LUKE_GALLOWS',  # wave 3d (2026-11-21)
+             'CRUX', 'CAPTAIN_UNITY', 'X_KID', 'AGENT_CANUCK',
+             'MACHINE_TIGER', 'ASS_MAN_BILLY', 'COLD_FROST']  # Batch A (2026-11-22)
+             # NOTE: VINCE_M is deliberately NOT here — game-only manager,
+             # ZERO book hits, status candidate, so the candidate branch
+             # below picks his row up automatically. Adding him would emit
+             # his defaults row TWICE (the THE_MIZ precedent).
              # canon characters whose default is an imported model —
              # CHAR_MODEL_DEFAULTS is the engine's only default path,
              # so canon characters need explicit rows here or their
