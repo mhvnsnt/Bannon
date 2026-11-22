@@ -1,0 +1,64 @@
+{
+ "source": "koc2",
+ "generated": "2026-11-19",
+ "lane": "K3 (Bannon verify-and-complete)",
+ "coverage": {
+  "full": 0,
+  "partial": 0,
+  "gap": "all",
+  "note": "No KoC2 motion data is analyzable: the MVS motion bitstream is undeciphered and the 271 moveset slots have no move table. This directory holds the gap record only."
+ },
+ "moveset_slots": {
+  "count": 271,
+  "source": "Bannon main assets/moves/koc2-moveset-slots.json",
+  "status": "Slots exist; no move table maps slots to move names. File 01999 (WrestlerData) interior \u2014 stats, moveset slots, COM Logic inside the 2285-byte records \u2014 is still open (W2)."
+ },
+ "mvs_motion": {
+  "files": 16660,
+  "distinct_contents": 8205,
+  "max_copies_of_one_motion": 36,
+  "families_by_bytes_2_3": {
+   "A (0,2)": 15672,
+   "B (1,0)": 964,
+   "rare (2,0)/(3,0)": 24
+  },
+  "byte_1_frame_count": {
+   "correlation_with_size": 0.83,
+   "size_fit": "size ~= 596 + 16.1 * byte1",
+   "interpretation": "At ~16 B/frame the format is keyframed/sparse or delta-compressed, not dense per-frame joints."
+  },
+  "trailer": "All files end in 0x00 (bitstream padding).",
+  "status": "SURVEYED, not decoded (W2 lane, \u00a77).",
+  "survey_tool": "western-heart muse/koc2 branch (PR #1770): tools/koc2_mvs_survey.py, MVS-FORMAT.md"
+ },
+ "blocker": {
+  "id": "mvs_bitstream_undeciphered",
+  "statement": "The MVS motion bitstream is undeciphered. Byte 1 is very likely a frame count (r=0.83 with file size), but no joint data, keyframe layout, or quantization scheme is known. No KoC2 motion can be read, so no IK / positioning / reaction data can be derived \u2014 for any move."
+ },
+ "what_cracking_it_needs": [
+  {
+   "route": "A \u2014 ELF MotionBase loader (primary)",
+   "detail": "Disassemble the KoC2 ELF MotionBase loader (chunk-name xref at 0x1189B8, located by W2). The loader is the format's own decoder: it defines the bitstream layout, quantization, and joint mapping. PS2 ELF is MIPS64 \u2014 use capstone CS_MODE_MIPS64. Compiler quirk found by W2: hi+1 when the low half >= 0x8000 \u2014 scan xrefs with (T+0x8000)>>16."
+  },
+  {
+   "route": "B \u2014 known-plaintext attack",
+   "detail": "Find a motion whose joint content is known independently (e.g. a shared motion also present in a decoded game, or a trivial motion like a static idle) and use it to constrain the bitstream. Needs a candidate plaintext first \u2014 none identified yet."
+  },
+  {
+   "route": "C \u2014 moveset-slot join (after A or B)",
+   "detail": "Even with decoded motion, moves need names: crack the file 01999 interior (2285-byte wrestler records: moveset slots, stats, COM Logic) and join slots \u2192 MVS files \u2192 move names (FAQ movelists as cross-check). Without this, decoded motions are still unidentified clips."
+  }
+ ],
+ "related_open_items": [
+  "KoC2 .mdl geometry: surveyed, not decoded \u2014 needs a VIF unpack interpreter (community open problem since May 2026).",
+  "TIM2 colour mapping: surveyed, not settled \u2014 needs the ELF TIM2 loader or a reference implementation.",
+  "File 01999 interior: biggest remaining KoC2 job (see above)."
+ ],
+ "sources": {
+  "w2_report": "lanes/w2-jp-re/W2_RE.md (\u00a75, \u00a77, \"Still open\" table)",
+  "w2_branch": "western-heart muse/koc2 (PR #1770)",
+  "binaries": "Oracle VM bannon-oracle-vm (132.145.194.139) /data/koc2/ \u2014 49,208 files, 2,759,614,449 bytes, verified; whole-game ISO NOT copied",
+  "koc2_teardown": "western-heart TEARDOWN (\u00a71, \u00a75, \u00a79)"
+ },
+ "analyzable_motion": "none \u2014 no MVS file has been decoded to joints. Do not cite KoC2 motion data as existing."
+}

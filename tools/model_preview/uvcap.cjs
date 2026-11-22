@@ -10,7 +10,7 @@ fs.mkdirSync(outDir, { recursive: true });
 
 const TOOL = __dirname;
 const modelAbs = path.resolve(modelArg);
-const CHROME = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
+const CHROME = process.env.BANNON_CHROMIUM || (require('fs').existsSync('/opt/pw-browsers/chromium-1194/chrome-linux/chrome') ? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' : '/opt/pw-browsers/chromium');
 const MIME = { '.html':'text/html','.js':'text/javascript','.glb':'model/gltf-binary','.png':'image/png' };
 
 const srv = http.createServer((q, r) => {

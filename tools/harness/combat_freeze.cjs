@@ -135,7 +135,7 @@ function PROBE(){
   const port = 9100 + Math.floor(Math.random()*300);
   fs.mkdirSync(OUT, { recursive:true });
   const srv = await serve(port);
-  const browser = await chromium.launch({ executablePath:'/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
+  const browser = await chromium.launch({ executablePath: (process.env.BANNON_CHROMIUM || (require('fs').existsSync('/opt/pw-browsers/chromium-1194/chrome-linux/chrome') ? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' : undefined)),
     args:['--use-gl=swiftshader','--no-sandbox','--no-proxy-server','--proxy-bypass-list=<-loopback>'] });
   const page = await browser.newPage({ viewport:{ width:412, height:915 } });
   const errs = []; page.on('pageerror', e => errs.push(String(e.message).split('\n')[0].slice(0,160)));
