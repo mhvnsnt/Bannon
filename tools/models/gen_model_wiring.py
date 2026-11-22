@@ -107,7 +107,13 @@ NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
              'BRISK_CJ', 'BLUE_P6', 'CASSIAN_THORNE',  # hunt-72 batch C (2026-11-21)
              'KRUSHA_P', 'PRINCE', 'CLUB_GOD', 'SLIME',  # batch-b2 celeb stand-ins (2026-11-21)
              'THE_VANDAL', 'THE_CUBIST', 'KID_GLIDE',
-             'IRON_TUSK', 'AIR_JORDAN']  # hunt-72 unblocked-5 (2026-11-21)
+             'IRON_TUSK', 'AIR_JORDAN',  # hunt-72 unblocked-5 (2026-11-21)
+             'JOHN_FORD', 'AKON_WARRIOR', 'KENJI_SAITO',  # hunt-72 D1 (2026-11-22)
+             'HIKARU_ARASHI', 'HEATH_BROKER', 'GHOST_OF_LAHORE',
+             'GREAT_WHITE_NORTH', 'HARDCORE_HARRY', 'FINANCE_DEMON',
+             'ASTRID', 'AUDITOR_PRIME', 'AUDITOR_SECOND',
+             'CELTIC_FURY', 'CHIP', 'DICE', 'GENERAL_VANCE',
+             'LADY_RHIANNON', 'LION_OF_PUNJAB']
              # NOTE: VINCE_M is deliberately NOT here — game-only manager,
              # ZERO book hits, status candidate, so the candidate branch
              # below picks his row up automatically. Adding him would emit
