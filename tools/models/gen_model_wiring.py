@@ -84,7 +84,13 @@ NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
              'STING',  # wave 3a (2026-11-21)
              'RONYE',  # GTA V (2026-11-21): Kanye West add-on ped -> Ronye
              'PENTAGON_JR', 'ROAD_WARRIOR_ANIMAL', 'MATT_HARDY',  # wave 3b (2026-11-21)
-             'SHANE_MCMAHON', 'DAMIAN_PRIEST']  # wave 3b (2026-11-21)
+             'SHANE_MCMAHON', 'DAMIAN_PRIEST',  # wave 3b (2026-11-21)
+             'CRUX', 'CAPTAIN_UNITY', 'X_KID', 'AGENT_CANUCK',
+             'MACHINE_TIGER', 'ASS_MAN_BILLY', 'COLD_FROST']  # Batch A (2026-11-22)
+             # NOTE: VINCE_M is deliberately NOT here — game-only manager,
+             # ZERO book hits, status candidate, so the candidate branch
+             # below picks his row up automatically. Adding him would emit
+             # his defaults row TWICE (the THE_MIZ precedent).
              # canon characters whose default is an imported model —
              # CHAR_MODEL_DEFAULTS is the engine's only default path,
              # so canon characters need explicit rows here or their
@@ -502,6 +508,13 @@ def apply_bonemap(text, log):
     new = "[['mixamorigSpine2','Spine2','spine_03','Chest'], 'spineMid','chest'],  // 'Chest' added %s: Pantera's 22-joint WH rig names its chest bone 'Chest'" % MARK
     if new in text:
         log.append('bonemap: already applied')
+        return text
+    if re.search(r"\[\['mixamorigSpine2','Spine2','spine_03','Chest'", text):
+        # Post-#264 shape: #264 appended the 2K J_ names to the map rows
+        # (['...','Chest','J_Chest']), so neither `old` nor `new` matches
+        # verbatim — but 'Chest' is already in the row, which is all this
+        # edit ever did. Do not touch the #264 row.
+        log.append('bonemap: already applied (Chest present, post-#264 shape)')
         return text
     assert text.count(old) == 1, 'BONE_MAP_EXACT Spine2 row count != 1 (%d)' % text.count(old)
     log.append('bonemap: added Chest to Spine2 row')
