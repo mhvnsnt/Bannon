@@ -1,0 +1,435 @@
+
+<!-- BANNON · CROWD PLACEMENT FIX — audience seats only, ramp CLEAR (crowd + arena program, placement-fix lane, 2026-11-22) -->
+<!-- Mars's order 2026-11-22 ~05:47: crowd members are spawning ALL OVER THE RAMP in the live build.
+     They belong in the audience seats only. The ramp must be CLEAR.
+     DIAGNOSIS (verified in code + measured geometry — full write-up docs/crowd/CROWD_PLACEMENT_FIX.md):
+     The #266 crowd brick clears its entrance corridor along stageDir, which it derives from the
+     BOWL's stage side (bowl-local -X through the bowl matrix). In the default RAW_2K arena the
+     brick adopts the arena bowl's transform (rotation 0, scale 1), so stageDir becomes -X and the
+     corridor it clears is -X. But the RAMP the player sees is on -Z: the 2K19 floor GLB's entrance
+     set (arfloor00062: ramp walkway x ±2.0, z -25.4..-10.2; stage deck x ±9.0, z -38.9..-10.2;
+     tron screens z -31.4) is on -Z, the 2K26 measurements agree (titantron z ≈ -33, ringside fence
+     stage side z -8.7..-19.7), and Bannon's own procedural stage is -Z. The bowl SHELL's tier gap
+     genuinely is -X (measured: no lower tiers 135°..225° in arstadium00029) — so the bowl gap and
+     the entrance point DIFFERENT ways in 2K19's own data, and the crowd brick followed the wrong
+     one for the floor seats. Measured on the live seat code (Node, same generator): the adopted
+     transform puts 154/3000 fans (medium) and 78/1500 (low, phones) inside the -Z ramp volume —
+     floor fans standing at (0, 0, -5), dead centre on the ramp — while clearing -X perfectly
+     (0 violators there). The old procedural crowd and the KayKit front row are already guarded
+     (-Z guards in the engine + patchKaykitSlots); this brick re-sweeps them as a backstop.
+     THE FIX (append-only, no engine edits, no crowd-brick edits): after every crowd build, move
+     any fan whose seat falls inside the MEASURED ramp volume (below) sideways out of it, to the
+     nearest audience seat position — same z, same height, re-aimed at the ring. The per-frame bob
+     only writes instance-matrix Y (element 13), so an X/Z move + yaw recompose persists; arms
+     recompose from their stored shoulder pos + the fan's yaw, so those are updated too. Chairs
+     follow: the arena-systems brick (#317) places chairs at the fans' seats, so after moving fans
+     this brick forces its re-seat (setSeating(true)) and the chairs land at the corrected seats.
+     Works with all three crowd modes (2k procedural, 2k-real faced bodies, kaykit) and with the
+     old crowd — the fan-record shape (seat/hip/parts/armL/armR) is shared. Kill switch:
+     BANNON_CROWD_PLACEMENT.setEnabled(false) rebuilds the crowd to its original layout. -->
+<script>
+(function(){
+'use strict';
+if (typeof window !== 'undefined' && window.BANNON_CROWD_PLACEMENT){
+  try{ console.warn('[CROWD_PLACE] BANNON_CROWD_PLACEMENT already present — refusing to double-install'); }catch(e){}
+  return;
+}
+/* ==========================================================================
+   BANNON_CROWD_PLACEMENT — audience seats only, ramp CLEAR.
+   See the header comment + docs/crowd/CROWD_PLACEMENT_FIX.md for the diagnosis.
+   ========================================================================== */
+var VERSION = '1.0.0-crowd-placement-fix';
+
+/* --- the ramp volume, WORLD space, measured (not assumed) -------------------
+   CORRIDOR: the walkway the wrestler walks, -Z from the ring to the stage.
+     2K19 ramp walkway (arfloor00062 meshes 0011_*): x ±2.0, z -25.4..-10.2.
+     Bannon procedural ramp (buildArenaStage): x ±1.3, z -8.6..-1.1.
+     2.2 = the corridor half-width the crowd brick itself uses; z runs the
+     full -39..-1 so the walk from the ring apron to the stage deck is clear.
+   DECK: the stage platform.
+     2K19 stage deck (arfloor00062 meshes 0012/0028): x ±9.0, z -38.9..-10.2.
+     Bannon procedural deck: x ±5.5, z -12.8..-8.6. The union box covers both.
+   yMax 3.0: only seats a fan could stand on block the ramp — upper-bowl seats
+   above the ramp's ground projection do not (same rule as the crowd harness). */
+var RAMP = {
+  corridor: { xHalf: 2.2, zMin: -39, zMax: -1.0, yMax: 3.0, pushX: 2.6 },
+  deck:     { xHalf: 9.2, zMin: -39, zMax: -8.4, yMax: 3.0, pushX: 9.6 }
+};
+
+/* --- pure placement functions (extractable for the harness) ---------------- */
+function inRampVolume(x, y, z){
+  if (y === undefined || y === null) y = 0;
+  if (y >= 3.0) return null;
+  var c = RAMP.corridor;
+  if (Math.abs(x) <= c.xHalf && z >= c.zMin && z <= c.zMax) return 'corridor';
+  var d = RAMP.deck;
+  if (Math.abs(x) <= d.xHalf && z >= d.zMin && z <= d.zMax) return 'deck';
+  return null;
+}
+function relocateSeat(x, y, z){
+  /* Push out along +-X until clear of BOTH boxes — a corridor push can land
+     inside the deck box (deep on the ramp), so loop. Direction keeps the fan
+     on its own side of the ramp (x == 0 goes +X, deterministic). z and y
+     never change: the fan keeps its row and its height, it just steps aside. */
+  var dir = (x < 0) ? -1 : 1;
+  var nx = x;
+  for (var i = 0; i < 4; i++){
+    var zone = inRampVolume(nx, y, z);
+    if (!zone) break;
+    nx = dir * ((zone === 'corridor') ? RAMP.corridor.pushX : RAMP.deck.pushX);
+  }
+  return { x: nx, moved: (nx !== x) };
+}
+
+/* --- fan relocation (2K crowd: procedural + real share the record shape) --- */
+/* Reused THREE temps (module-level: no per-fan allocation in a 3000-fan sweep). */
+var _M = null, _P = null, _Q = null, _S = null, _QY = null, _E = null;
+function temps(){
+  if (!_M){
+    _M = new THREE.Matrix4(); _P = new THREE.Vector3(); _Q = new THREE.Quaternion();
+    _S = new THREE.Vector3(); _QY = new THREE.Quaternion(); _E = new THREE.Euler();
+  }
+  return true;
+}
+function rotYAbout(px, pz, hx, hz, cos, sin){
+  var rx = px - hx, rz = pz - hz;
+  return [hx + (rx*cos + rz*sin), hz + (-rx*sin + rz*cos)];
+}
+function moveFanToX(f, targetX){
+  /* Move one fan record sideways to targetX (same z, same height), re-aimed at
+     the ring. Every part matrix is rotated about the fan's hip axis by the yaw
+     delta and translated by dx — the per-frame bob only writes matrix element
+     13 (Y), so this persists. Arms recompose per frame from a.pos + f.qYaw, so
+     both are updated. Returns true if anything moved. */
+  if (!f || typeof THREE === 'undefined') return false;
+  var seat = f.seat || f;
+  if (seat.x === undefined || seat.z === undefined) return false;
+  var dx = targetX - seat.x;
+  if (dx === 0) return false;
+  var oldX = seat.x, z = seat.z;
+  var oldYaw = (typeof f.yaw === 'number') ? f.yaw : Math.atan2(-oldX, -z);
+  var newYaw = Math.atan2(-targetX, -z);
+  var dYaw = newYaw - oldYaw;
+  while (dYaw > Math.PI) dYaw -= 2*Math.PI;
+  while (dYaw < -Math.PI) dYaw += 2*Math.PI;
+  var cos = Math.cos(dYaw), sin = Math.sin(dYaw);
+  /* rotation pivot: the fan's hip (x = seat x, z = seat z) */
+  var hx = oldX, hz = z;
+  temps();
+  var touched = [];
+  function moveRec(rec){
+    if (!rec || !rec.im || !rec.im.instanceMatrix) return;
+    var arr = rec.im.instanceMatrix.array, o = rec.i*16;
+    _M.fromArray(arr, o);
+    _M.decompose(_P, _Q, _S);
+    var np = rotYAbout(_P.x, _P.z, hx, hz, cos, sin);
+    _P.set(np[0] + dx, _P.y, np[1]);
+    _QY.setFromEuler(_E.set(0, dYaw, 0));
+    _Q.premultiply(_QY);
+    _M.compose(_P, _Q, _S);
+    _M.toArray(arr, o);
+    if (touched.indexOf(rec.im) === -1) touched.push(rec.im);
+  }
+  var parts = f.parts || {};
+  for (var kind in parts){
+    var list = parts[kind];
+    for (var i = 0; i < list.length; i++) moveRec(list[i]);
+  }
+  /* arms: same matrix move, PLUS the stored shoulder pos (per-frame recompose
+     reads a.pos + f.qYaw, so a stale pos would snap the arm back on cheer). */
+  [f.armL, f.armR].forEach(function(a){
+    if (!a) return;
+    if (a.pos && a.pos.x !== undefined){
+      var np2 = rotYAbout(a.pos.x, a.pos.z, hx, hz, cos, sin);
+      a.pos.x = np2[0] + dx; a.pos.z = np2[1];
+    }
+    moveRec(a);
+  });
+  touched.forEach(function(im){ try{ im.instanceMatrix.needsUpdate = true; }catch(e){} });
+  /* shoulders are bake-only (update() never reads them) — kept consistent. */
+  [f.shoulderL, f.shoulderR].forEach(function(s){
+    if (!s || s.x === undefined) return;
+    var np3 = rotYAbout(s.x, s.z, hx, hz, cos, sin);
+    s.x = np3[0] + dx; s.z = np3[1];
+  });
+  /* fan record: seat (the arena-systems brick reads this for chairs), hip,
+     yaw + quaternion (arms + chairs), wave angle. */
+  seat.x = targetX;
+  if (f.hip) f.hip.x = targetX;
+  f.yaw = newYaw;
+  if (f.qYaw) { try{ f.qYaw.setFromEuler(_E.set(0, newYaw, 0)); }catch(e){} }
+  f.angle = Math.atan2(z, targetX);
+  return true;
+}
+function relocateFan(f){
+  var seat = f && (f.seat || f);
+  if (!seat || seat.x === undefined || seat.z === undefined) return false;
+  if (!inRampVolume(seat.x, seat.y || 0, seat.z)) return false;
+  var t = relocateSeat(seat.x, seat.y || 0, seat.z);
+  if (!t.moved) return false;
+  return moveFanToX(f, t.x);
+}
+
+/* --- state ----------------------------------------------------------------- */
+var enabled = true;
+try{
+  if (typeof window !== 'undefined' && window.localStorage &&
+      window.localStorage.getItem('bannon_crowd_place') === '0') enabled = false;
+}catch(e){}
+var lastFans = null;      /* fan array identity (rebuild detection) */
+var lastFinger = '';
+var lastRun = null;
+var totalMoved = 0;
+var lastPoll = 0;
+
+function log(m){ try{ console.log('[CROWD_PLACE] ' + m); }catch(e){} }
+function crowdFans(){
+  try{
+    var C = window.BANNON_CROWD_2K;
+    if (C && C._debug && C._debug.getFans) return C._debug.getFans() || [];
+  }catch(e){}
+  return [];
+}
+function crowdActive(){
+  try{
+    var C = window.BANNON_CROWD_2K;
+    if (C && C.status) return !!C.status().active2K;
+  }catch(e){}
+  return false;
+}
+function crowdFinger(){
+  try{
+    var C = window.BANNON_CROWD_2K;
+    var fans = crowdFans();
+    var st = (C && C.status) ? C.status() : {};
+    var s0 = fans.length ? (fans[0].seat || fans[0]) : { x: 0, y: 0, z: 0 };
+    return [fans.length, st.crowdMode, st.bowlSource, st.bowlScale,
+            s0.x, s0.y, s0.z].join('|');
+  }catch(e){ return ''; }
+}
+function countViolators(){
+  var n = 0;
+  var fans = crowdFans();
+  for (var i = 0; i < fans.length; i++){
+    var s = fans[i].seat || fans[i];
+    if (inRampVolume(s.x, s.y || 0, s.z)) n++;
+  }
+  return n;
+}
+
+/* --- backstop sweeps (the old crowd + KayKit already guard -Z; re-sweep) ---- */
+function fixOldCrowd(){
+  /* The old instanced crowd (window.__crowdMembers, parts [{im, i, baseY}]).
+     Its per-frame update writes element 13 only, so X translates persist.
+     No yaw recompose: the parts are axis-aligned boxes/spheres with a tiny
+     random yaw — a sideways step needs no re-aim. */
+  var moved = 0;
+  var members = null;
+  try{ members = window.__crowdMembers || []; }catch(e){ return 0; }
+  var touched = [];
+  for (var mi = 0; mi < members.length; mi++){
+    var m = members[mi];
+    if (!m || !m.parts || !m.parts.length) continue;
+    var p0 = m.parts[0];
+    if (!p0 || !p0.im || !p0.im.instanceMatrix) continue;
+    var arr = p0.im.instanceMatrix.array, o = p0.i*16;
+    var x = arr[o+12], z = arr[o+14];
+    var y = (p0.baseY !== undefined) ? p0.baseY : arr[o+13];
+    if (!inRampVolume(x, y, z)) continue;
+    var t = relocateSeat(x, y, z);
+    if (!t.moved) continue;
+    var dx = t.x - x;
+    for (var pi = 0; pi < m.parts.length; pi++){
+      var rec = m.parts[pi];
+      if (!rec || !rec.im || !rec.im.instanceMatrix) continue;
+      rec.im.instanceMatrix.array[rec.i*16+12] += dx;
+      if (touched.indexOf(rec.im) === -1) touched.push(rec.im);
+    }
+    moved++;
+  }
+  touched.forEach(function(im){ try{ im.instanceMatrix.needsUpdate = true; }catch(e){} });
+  return moved;
+}
+function fixKaykit(){
+  /* KayKit fantasy crowd (external script assets/js/bannon_kaykit.js):
+     members carry a .group Object3D. The crowd brick already patches the
+     ramp slots (patchKaykitSlots) — this moves any placed member that
+     slipped through (e.g. populated before the patch ran). */
+  var moved = 0;
+  var K = null;
+  try{ K = window.BANNON_KAYKIT; }catch(e){ return 0; }
+  if (!K || !K.members) return 0;
+  for (var i = 0; i < K.members.length; i++){
+    var g = K.members[i] && K.members[i].group;
+    if (!g || !g.position) continue;
+    var p = g.position;
+    if (!inRampVolume(p.x, p.y, p.z)) continue;
+    var t = relocateSeat(p.x, p.y, p.z);
+    if (!t.moved) continue;
+    p.x = t.x;
+    moved++;
+  }
+  return moved;
+}
+
+/* --- the sweep -------------------------------------------------------------- */
+function fixCrowd(){
+  if (!enabled) return lastRun;
+  var n2k = 0, nOld = 0, nK = 0;
+  try{
+    if (crowdActive()){
+      var fans = crowdFans();
+      for (var i = 0; i < fans.length; i++){ if (relocateFan(fans[i])) n2k++; }
+      lastFans = fans;
+    }
+  }catch(e){ try{ console.warn('[CROWD_PLACE] 2K sweep failed', e); }catch(_){} }
+  try{ nOld = fixOldCrowd(); }catch(e){}
+  try{ nK = fixKaykit(); }catch(e){}
+  /* Chairs follow the corrected seats: the arena-systems brick places chairs
+     at the fans' seats, so after moving fans force its re-seat — otherwise
+     the chairs stay on the ramp under the moved fans. Only when seating is on. */
+  if (n2k > 0){
+    try{
+      var A = window.BANNON_ARENA_SYSTEMS;
+      if (A && A.status && A.status().seating && typeof A.setSeating === 'function') A.setSeating(true);
+    }catch(e){}
+  }
+  lastFinger = crowdFinger();
+  var remaining = countViolators();
+  lastRun = { moved2k: n2k, movedOld: nOld, movedKaykit: nK, remaining: remaining };
+  totalMoved += n2k + nOld + nK;
+  if (n2k + nOld + nK > 0){
+    log('moved ' + (n2k + nOld + nK) + ' fan(s) off the ramp (2K ' + n2k +
+        ', old ' + nOld + ', kaykit ' + nK + ') — ' + remaining + ' remaining in the volume');
+  }
+  return lastRun;
+}
+
+/* --- hooks ------------------------------------------------------------------ */
+/* This brick appends AFTER the crowd (#266) and arena-systems (#317) bricks, so
+   its buildArena wrap is the OUTERMOST: by the time it runs, the crowd is built
+   AND the arena-systems brick has seated it (chairs on the buggy seats) — the
+   sweep moves the fans, then forces the re-seat so the chairs follow. The 1 s
+   poll catches rebuilds that never call buildArena (bowl adoption on the
+   crowd brick's own poll, setQuality/setDef/rebuild) via fan-array identity +
+   fingerprint. Either order converges: if arena-systems re-seats first, the
+   forced re-seat fixes the chairs; if this brick fixes first, its fingerprint
+   moves and arena-systems re-seats at the corrected seats. */
+function installHooks(){
+  try{
+    if (typeof window.buildArena === 'function' && !window.buildArena.__placeFix){
+      var _origBuild = window.buildArena;
+      var wrappedBuild = function(){
+        var r = _origBuild.apply(this, arguments);
+        try{ fixCrowd(); }catch(e){ try{ console.warn('[CROWD_PLACE] fixCrowd failed', e); }catch(_){} }
+        return r;
+      };
+      wrappedBuild.__placeFix = true;
+      window.buildArena = wrappedBuild;
+    }
+  }catch(e){}
+  var wrappedAnim = false;
+  try{
+    if (typeof window.updateArenaAnim === 'function' && !window.updateArenaAnim.__placeFix){
+      var _origAnim = window.updateArenaAnim;
+      var wAnim = function(t){
+        var r = _origAnim.apply(this, arguments);
+        try{ poll(); }catch(e){}
+        return r;
+      };
+      wAnim.__placeFix = true;
+      window.updateArenaAnim = wAnim;
+      wrappedAnim = true;
+    }
+  }catch(e){}
+  if (!wrappedAnim){
+    try{
+      (function rafLoop(){
+        try{ poll(); }catch(e){}
+        try{ requestAnimationFrame(rafLoop); }catch(_){}
+      })();
+    }catch(e){}
+  }
+  /* crowd rebuilds (manual rebuild / mode switch / onArenaBuilt) re-fix immediately */
+  try{
+    var C = window.BANNON_CROWD_2K;
+    if (C){
+      if (typeof C.rebuild === 'function' && !C.rebuild.__placeFix){
+        var _rb = C.rebuild;
+        var wRb = function(){ var r = _rb.apply(this, arguments); try{ fixCrowd(); }catch(e){} return r; };
+        wRb.__placeFix = true;
+        C.rebuild = wRb;
+      }
+      if (typeof C.onArenaBuilt === 'function' && !C.onArenaBuilt.__placeFix){
+        var _oab = C.onArenaBuilt;
+        var wOab = function(){ var r = _oab.apply(this, arguments); try{ fixCrowd(); }catch(e){} return r; };
+        wOab.__placeFix = true;
+        C.onArenaBuilt = wOab;
+      }
+    }
+  }catch(e){}
+}
+function poll(){
+  var now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+  if (now - lastPoll < 1000) return;
+  lastPoll = now;
+  if (!enabled || !crowdActive()) return;
+  var fans = crowdFans();
+  if (!fans.length) return;
+  /* A rebuild hands us a NEW fan array (same deterministic seats, fresh
+     instances) — identity is the signal, the fingerprint is the backstop. */
+  if (fans !== lastFans || crowdFinger() !== lastFinger) fixCrowd();
+}
+
+/* --- public API --------------------------------------------------------------- */
+function setEnabled(v){
+  enabled = !!v;
+  try{
+    if (window.localStorage){
+      if (!enabled) window.localStorage.setItem('bannon_crowd_place', '0');
+      else window.localStorage.removeItem('bannon_crowd_place');
+    }
+  }catch(e){}
+  if (!enabled){
+    /* Kill switch: rebuild the crowd to its original (unfixed) layout. */
+    try{
+      var C = window.BANNON_CROWD_2K;
+      if (C && C.status && C.status().active2K && typeof C.rebuild === 'function') C.rebuild();
+    }catch(e){}
+    lastFans = null; lastFinger = '';
+    log('DISABLED (kill switch) — crowd rebuilt to its original layout');
+  } else {
+    try{ fixCrowd(); }catch(e){}
+    log('enabled');
+  }
+  return enabled;
+}
+function status(){
+  return { version: VERSION, enabled: enabled, totalMoved: totalMoved,
+           lastRun: lastRun, remaining: countViolators(), ramp: RAMP };
+}
+window.BANNON_CROWD_PLACEMENT = {
+  version: VERSION,
+  setEnabled: setEnabled, fixCrowd: fixCrowd, status: status,
+  RAMP: RAMP,
+  /* exposed for the harness / tests (read-only intent) */
+  _debug: { inRampVolume: inRampVolume, relocateSeat: relocateSeat,
+            relocateFan: relocateFan, moveFanToX: moveFanToX,
+            countViolators: countViolators, fixOldCrowd: fixOldCrowd,
+            fixKaykit: fixKaykit }
+};
+
+try{ installHooks(); }catch(e){ try{ console.warn('[CROWD_PLACE] hook install failed', e); }catch(_){} }
+/* if an arena is already built (brick loaded late), fix immediately */
+try{
+  if (typeof arenaGroup !== 'undefined' && arenaGroup) fixCrowd();
+}catch(e){}
+try{
+  if (window.MANIFESTO) window.MANIFESTO.register({ key: 'crowd.placement.ramp-clear', kind: 'gameplay',
+    summary: 'Crowd placement fix: fans inside the measured -Z ramp volume (2K19 ramp + stage deck, 2K26 titantron/fence, procedural ramp) are moved sideways to audience seats; the ramp stays clear in every crowd mode.',
+    call: 'window.BANNON_CROWD_PLACEMENT' });
+}catch(e){}
+try{ console.log('%c[BANNON_CROWD_PLACEMENT] live v' + VERSION + ' — audience seats only, ramp CLEAR (BANNON_CROWD_PLACEMENT.setEnabled / fixCrowd / status)', 'color:#ff7a1a'); }catch(e){}
+})();
+</script>
+
