@@ -43,9 +43,21 @@ in `tools/jsfb/jsfb_dump.py`.
   bf01+bf03; 100 overlapping pairs differ, bf01 settings kept).
   4-byte fields decoded as f32; u8 triples are RGB colors.
 - `assets/data/wwe2k26-arena-definitions.json` (lane (f) #325, 32 defs)
-  extended to the full 197 via the same FNV-1a 64 join.
+  extended to the full 197 via the same FNV-1a 64 join (1,797 resolved
+  / 0 unresolved of 1,940 slots; the 143 slots without a part file are
+  the kind-7 crowd-set name slots + 4 variant-only slots, as in the
+  source).
 - `docs/2K26-ARENA-CROWD-HANDOFF.md` — the sibling lane's build guide
   (updated to the full-set numbers).
+
+## What landed (PR #2c-1 — bf03 PropsSets + Inferno)
+
+- `assets/reference/wwe2k26/arenas/wwe2k26-arena-propsets.json` — 88 ->
+  102 sets: the 14 bf03 sets (all NEW names) — 6 CAA announce-table
+  variants (single/double x plain/curved/emissive), 3 ClassicAT steel
+  barricade sets, 3 Orion, 2 Showcase. Per-set `cak` provenance.
+- `assets/reference/wwe2k26/arenas/wwe2k26-inferno-match.json` — Inferno
+  match def (bf03), compacted generically; field semantics unverified.
 
 ## What lands in PR #2c (bf01 Environment remainder — second pull queued)
 
