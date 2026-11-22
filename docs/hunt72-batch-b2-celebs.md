@@ -139,12 +139,12 @@ verts move >1cm under the shoulder/hip/spine pose).
 ## Wiring
 
 `merge_b2_models.py` (wave-3h pattern) adds 4 NEW entries to
-`src/data/model_sources.json` (96 → 100 characters, rebased onto 9678efb7 (after wave 3f #265 + movement #303 + crowd #266 merged)), each with the stand-in
+`src/data/model_sources.json` (97 → 101 characters, rebased onto f74d7506 (after wave 3f #265 + movement #303 + crowd #266 + body-morph #268 merged)), each with the stand-in
 labeled in the bio and `model_sources[].game` (e.g. "WWE 2K26 (thirteen
 mod)"). Proc values come from each character's own `_addChar` roster row.
 `gen_model_wiring.py` (web-upgrade copy + 4 keys in NEW_CANON) regenerated
 both HTMLs: 4 new CHAR_MODEL_DEFAULTS rows, 4 new MODEL_LIBRARY rows
-(239 → 243), brick 100 characters, target heights set. Diff verified: nothing
+(243 → 246), brick 101 characters, target heights set. Diff verified: nothing
 removed; the only other changes are the generator's own refresh (TITAN +2
 legacy alts, SCOTT_HALL 'Nwo'→'nWo' label fix, 6 original-cast default rows
 the current HTML was missing, library row reorder).
@@ -183,10 +183,19 @@ matched). It now skips when the row already contains 'Chest'.
 ## PR contents
 
 - 4 textured GLBs (see table above)
-- `src/data/model_sources.json` (96 → 100 characters, rebased onto 9678efb7 (after wave 3f #265 + movement #303 + crowd #266 merged))
+- `src/data/model_sources.json` (97 → 101 characters, rebased onto f74d7506 (after wave 3f #265 + movement #303 + crowd #266 + body-morph #268 merged))
 - `BANNON_v150.html` + `BANNON_v150.src.html` (regenerated wiring)
 - `tools/models/gen_model_wiring.py` (NEW_CANON +4, bonemap idempotency fix)
 - `docs/hunt72-batch-b2-celebs.md` (this report, repo copy)
+
+## Rebase note (2026-11-22 ~05:20 UTC)
+
+PR #268 (Melissa Kennedy body-morph) merged mid-push; this branch rebased onto
+`f74d7506`. The generator renames Melissa's three MODEL_LIBRARY rows from
+`MELISSA KENNEDY · ...` (hand-written by #268) to `STEPHANIE MCMAHON (CHYNA
+BUILD) · ...` (derived from her `name` in model_sources.json) — same URLs,
+same charKey, display name only. If the coordinator wants the MELISSA display
+name, the fix is her `name` field in model_sources.json, not this PR.
 
 ## Follow-ups for the coordinator / toolchain owner
 
