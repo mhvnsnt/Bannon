@@ -1,46 +1,90 @@
 # CROWD 2K-REAL — the real 2K26 Audience bodies in Bannon
 
-**Status:** v1.2.0 brick landed (PR vs `muse/web-upgrade`, branch
-`muse/web-upgrade-2kcrowd-real`). **SUPERSEDES PR #177** — do not merge
-both; this brick carries #177's crowd system verbatim plus the real-model
-fan factory. The coordinator folds this PR into the integration line IN
-PLACE OF #177.
+**Status:** v1.3.0 brick (crowd-upgrade lane, 2026-11-22) — **ALL 14
+bodies in hand, textured + faced, and `2k-real` is the DEFAULT crowd.**
+SUPERSEDES PR #177 — do not merge both; this brick carries #177's crowd
+system verbatim plus the real-model fan factory. v1.2.0 (PR #266) shipped
+the factory as an opt-in preview with 1 body (C_00); v1.3.0 lands the
+other 13 bodies + all 32 head variants and flips the default.
 
 ## What this is
 
 PR #177 put procedural humanoid fans on a 2K-measured bowl layout. Mars's
-order (2026-11-21 ~06:49): the crowd must come straight from the WWE 2K
-games — procedural fans move to the back as a legacy option. This brick
-does the first real step: it loads the actual 2K26 Audience body GLBs and
+order (2026-11-21 ~06:49, re-affirmed 2026-11-22 ~05:47): the crowd must
+come straight from the WWE 2K games — procedural fans move to the back as
+a legacy option. This brick loads the actual 2K26 Audience body GLBs and
 seats them on #177's bowl, with per-fan assignment from the decoded
 `Crowd00.jsfb` crowd definition (weights, heights, LOD thresholds).
 
-**Honest state: 1 of 14 bodies is in hand.** The other 13 sit in
-sparse-CAK holes (bakedfile01 12.6% present, torrent stalled). So the
-real-body crowd ships as an **OPT-IN PREVIEW mode (`2k-real`)**, not the
-default — a C_00-only crowd would be a crowd of children (C_00 is a child
-body, 110–130 cm). The default stays `2k` (procedural fans on the 2K
-layout) until the adult bodies land, and missing bodies are NEVER silently
-replaced by procedural fans in `2k-real` mode. The picker labels the mode
-"PREVIEW — 1 of 14 bodies".
+**Honest state: all 14 bodies are in hand, 32 head variants.** The
+other 13 bodies were recovered from 2K26 `bakedfile01.cak` (FitGirl
+fg-01, targeted single-CAK re-extract — the same proven route the
+crowd-faces lane used for the head textures). Every body is textured
+(real `_b0_color` body map) + faced (real `_h?_color` + `_h?_nrm`).
+The default is `2k-real`; `2k` (procedural fans on the 2K layout) is
+the legacy option, `kaykit` the fantasy opt-in. Missing bodies are
+NEVER silently replaced by procedural fans in `2k-real` mode — there
+are no missing bodies left.
 
 ## Modes
 
 | Mode | Fans | Default? |
 |---|---|---|
-| `2k` | #177 procedural humanoids on the 2K bowl layout | YES (default) |
+| `2k-real` | REAL 2K26 Audience bodies — all 14, 32 head variants | YES (default) |
+| `2k` | #177 procedural humanoids on the 2K bowl layout | legacy opt-in |
 | `kaykit` | KayKit fantasy front row | opt-in |
-| `2k-real` | REAL 2K26 Audience bodies (today: C_00 only) | opt-in PREVIEW |
 
 Mode wiring is #177's, untouched: `window.BANNON_CROWD_MODE`,
 localStorage `bannon_crowd_mode`, the crowd picker, the PR #171 hook
 (`BANNON_2K_CROWD.init`), the kill switch (`setEnabled(false)` restores
-the old crowd). `2k-real` was added to `normalizeMode` / `readMode` /
-`setCrowdMode` / the picker; nothing else in the mode system changed.
+the old crowd). v1.3.0 flips the default: `normalizeMode` falls back to
+`2k-real`, `readMode` falls back to `2k-real`, `applyArena` defaults to
+`2k-real`, and the playability API accepts `2k-real`. A stored explicit
+choice (`2k` / `kaykit` in localStorage) is still honoured — only the
+fresh/unstored default changed.
 
 ## What is in hand (verified)
 
-### C_00 — the one body
+### All 14 bodies — 32 GLBs
+
+- Source: `bakedfile01.cak` (FitGirl fg-01, targeted single-CAK
+  re-extract 2026-11-22, 70/70 files OK) — every body's `.mcd` +
+  `.mtls` + `textureRefs.jsfb` + `_b0_color` + `_b0_nrm`. Sources land
+  under `assets/reference/wwe2k26/audience/bodies/` (CAK tree mirrored).
+- Converted: `assets/reference/wwe2k26/glb/audience/` — 32 GLBs, one
+  per head variant: children `C_0?_textured.glb` (h0 only), women
+  `F_0?_textured.glb` + `F_0?_h1_textured.glb`, men
+  `M_0?_textured.glb` + `M_0?_h1_textured.glb` + `M_0?_h2_textured.glb`
+  (C_00's GLB shipped in PR #283, unchanged). Each GLB: 2 meshes
+  (`C0_<PRE>_b0` body + `C0_<PRE>_<hv>` head), ~2,100 verts, ~3,100
+  tris, 101-bone skeleton incl. facial rig + fingers, 0 animations.
+  LOD0 only (the .mcd carries 6 LOD levels — the lower LODs are a
+  converter-flag away, not yet exported).
+- **Head variants are separate head MESHES, not just textures.**
+  Each `.mcd` carries all its heads (men: b0 + h0 + h1 + h2; women:
+  b0 + h0 + h1; children: b0 + h0). Per-variant GLBs are converted
+  with `mcd2glb.py --lod0 --keep C0_<PRE>_b0,C0_<PRE>_<hv>` (the
+  `--keep` flag is a crowd-lane addition to the workdir converter
+  copy) so each GLB holds the body + ONE head mesh. The factory's
+  head detection matches `/_h[012]/` (v1.2.0 matched `_h0` only).
+- **Registry weights are SPLIT across variants** so the class mix
+  stays ~52/38/10: men 7.0/3 per variant, women 9.0/2, children 3.3.
+  The weights still sum to 94.9 (decoded Crowd00). Each variant entry
+  carries `base` (its base body); `presentBaseCount()` counts distinct
+  bases (14) for the status line.
+- Textures: every GLB embeds 3 PNGs — body `_b0_color` (BC1
+  1024×1024, the body's own default outfit), head `_h?_color` (BC1
+  512×512) + `_h?_nrm` (BC7 512×512, texconv-decoded, Z reconstructed
+  from X/Y with B discarded, G flipped for glTF). Applied with
+  `tools/crowd/texture_crowd_body.py` (generalizes #266's
+  `texture_glb.py` + #283's `apply_head_texture.py`). The `.mcd`
+  COLOR_0 channel is a region-ID tint, NOT colour — it is stripped.
+  Exception: C_00 keeps its shipped GLB, whose body map is the RAW
+  variant from the 2K25 shirt pack (PR #266's source — the base 2K26
+  `_b0` was not in hand then); the other 13 wear their base 2K26
+  outfits. Show-variant shirts (Modern_RAW1 etc.) are a follow-up.
+
+### C_00 — the first body (PR #266 + #283)
 
 - Source: `bakedfile01.cak`, `Audience/Child_00/C_00.mcd` + `C_00.mtls`
   (the only body in a downloaded CAK region).
@@ -70,10 +114,10 @@ the old crowd). `2k-real` was added to `normalizeMode` / `readMode` /
   re-extract, 64/64 files OK) and applied with
   `tools/crowd/apply_head_texture.py`. Geometry/skin/nodes untouched.
   All 64 head textures for the 14 bodies now live in
-  `assets/reference/wwe2k26/audience/heads/` — C_00 is applied; the
-  other 13 bodies' heads are in hand for when those bodies land.
-  The older renders below still show the flat head (they are the v1
-  evidence); the new renders at the end of the list show the face.
+  `assets/reference/wwe2k26/audience/heads/` — and as of v1.3.0 they
+  are ALL applied (32 variants across the 14 bodies). The older
+  renders below still show the flat head (they are the v1 evidence);
+  the v1.3.0 renders at the end of the list show every face.
 - **Crowd `_nrm` is BC7, not BC5** (proven 2026-11-21 — this tripped
   the lane once): the ring lane's BC5 proof is for ring normals only.
   Crowd head normals decode as pure noise under BC1/BC3/BC5; texconv
@@ -107,6 +151,24 @@ the old crowd). `2k-real` was added to `normalizeMode` / `readMode` /
 - `docs/crowd/evidence/C_00_head_seated_front.png` +
   `C_00_head_seated_side.png` — SEAT_POSE v1 with the face: the fan
   reads as a real person sitting in the crowd, not a mannequin.
+- v1.3.0 (crowd-upgrade lane): every body faced + seated in the real
+  `arena_chair`, front view (Blender Cycles, 768×1024, placement math
+  verbatim from the chair-render lane — 0.39 m seat, hip at
+  seat + 0.145×scale; men at 1.75 m, women 1.675 m, children 1.20 m):
+  `docs/crowd/evidence/<PRE>_seated_front.png` for all 14 h0 bodies,
+  plus `M_00_h1_seated_front.png` + `F_00_h1_seated_front.png`
+  (variant spot-checks — the h1 head meshes map correctly) and
+  `group_all14_seated_front.png` (all 14 in a row of chairs, 1600×900).
+  All eye-checked PASS: faces read, bodies sit ON the seats, adults'
+  feet reach the floor, children's dangle (~0.12 m — anatomically
+  correct for a 1.20 m child in a 0.39 m chair). Known v1-pose
+  artifact, NOT a conversion defect: F_03 wears a dress, and under
+  the static SEAT_POSE the dress front (weighted to the pelvis, no
+  cloth sim) hangs vertically between the horizontal thighs instead
+  of following the legs. The model, skin, and textures are all
+  correct — the drape is what the v1 static pose does to a dress.
+  The real `crowd.clips` (v2) will pose it properly; until then the
+  render is honest evidence of what the game shows.
 
 ### The decoded crowd system (from `Crowd00.jsfb`)
 
@@ -188,9 +250,9 @@ While verifying the seating pose, this lane proved the 2K26 converter
 
 ## What is still procedural, and why
 
-- The DEFAULT crowd (`2k` mode) is still #177's procedural humanoids.
-  Why: only 1 of 14 real bodies exists, and it is a child. Flipping the
-  default now would put a crowd of children in every arena.
+- The DEFAULT crowd is now real (`2k-real`). The procedural crowd
+  (`2k` mode, #177's humanoids) is the legacy option — kept, never
+  the default, never substituted for a real fan in `2k-real` mode.
 - `2k-real` mode has NO props (no signs, phones, foam hands, cameras).
   Why: all 8 prop models are missing (see below) — and a procedural
   sign on a real fan would pass procedural off as 2K. #177's procedural
@@ -198,30 +260,22 @@ While verifying the seating pose, this lane proved the 2K26 converter
 - `2k-real` fans do not wave/cheer with their arms (static bake). The
   bob/wave/heat system still works (whole-fan bounce). Arm animation
   needs the real `crowd.clips` (v2).
-- Shirt variety in `2k-real` is ONE shirt (the RAW `c_00_b0_color`).
-  The other 17 C_00 shirt variants in hand (other packs/shows) are a
-  texture-swap away (v2); per-show variants need the
+- Shirt variety in `2k-real` is 14 base outfits (one per body) +
+  C_00's RAW shirt. The other 17 C_00 shirt variants in hand (other
+  packs/shows) and the 2K26 show variants (Modern_RAW1 etc., 2048×2048
+  in bf01) are a texture-swap away (v2); per-show variants need the
   `AudienceTextureParameters` decode.
 
 ## Exact missing sources
 
-All in `bakedfile01.cak` (sparse holes; torrent stalled at 12.6%).
-Paths from `cak-known-paths.json` (393,431 entries).
+**The 13 bodies are NO LONGER missing** (v1.3.0, 2026-11-22):
+recovered from `bakedfile01.cak` via the targeted single-CAK
+re-extract and landed under
+`assets/reference/wwe2k26/audience/bodies/`. Remaining regional
+variants (`_jap` / `_mex` and `Man_00_hell` — 21 more body files in
+the CAK) are not in the registry; future variety.
 
-**13 bodies** (`.mcd` + `.mtls` each):
-
-```
-Audience/Man_00/M_00.mcd         Audience/Man_01/M_01.mcd
-Audience/Man_02/M_02.mcd         Audience/Man_03/M_03.mcd
-Audience/Man_04/M_04.mcd         Audience/Man_05/M_05.mcd
-Audience/Man_06/M_06.mcd
-Audience/Female_00/F_00.mcd      Audience/Female_01/F_01.mcd
-Audience/Female_02/F_02.mcd      Audience/Female_03/F_03.mcd
-Audience/Child_01/C_01.mcd       Audience/Child_02/C_02.mcd
-```
-
-(Plus regional variants `_jap` / `_mex` and `Man_00_hell` — 21 more
-body files in the CAK; not in the registry, future variety.)
+Paths below from `cak-known-paths.json` (393,431 entries).
 
 **8 prop models** (`.mcd` + `.mtls` each; the CAK holds 18 prop files
 incl. 13 FoamHand variants):
@@ -269,51 +323,68 @@ the signs have nothing to sit on. No procedural board was built.
 
 ## Verification
 
-- Harness `tools/harness/crowd_2k_real_truth.cjs`: **63/63 PASS**
+- Harness `tools/harness/crowd_2k_real_truth.cjs`: **568/568 PASS**
   (run: `node tools/harness/crowd_2k_real_truth.cjs`). Covers: #177
   structure kept (defs/profiles/corridor/modes/bowl-transform/kill
-  switch), registry (14 bodies, 1 present, weights sum 94.9), LOD
-  boundaries, mode normalization, ramp-clear (0 fans in the entrance
-  corridor — RAW + WrestleMania, medium + high, real mode), real-mode
-  caps, procedural caps unchanged, GLB gates (indexed, no triangle
-  soup, material split, COLOR_0 stripped), SEAT_POSE bones exist,
-  skeleton-anatomy gate, brick byte-identical in src + dist, ramp fix
+  switch), registry (32 entries, 14 bases, all present, weights sum
+  94.9, variant weights split equally), LOD boundaries, mode
+  normalization (default `2k-real`), assignBody class mix (~52/38/10
+  over 10,000 picks), ramp-clear (0 fans in the entrance corridor —
+  RAW + WrestleMania, medium + high, real mode), real-mode caps,
+  procedural caps unchanged, GLB gates on ALL 32 GLBs (indexed, no
+  triangle soup, material split, COLOR_0 stripped, 3 PNGs each, head
+  normal present, mesh→material by name), SEAT_POSE bones exist,
+  skeleton-anatomy gate per GLB, picker labels (real crowd first, no
+  fake WWE 2K labels), brick byte-identical in src + dist, ramp fix
   applied in both engine files.
-- `.mcd` gate (Python, fixed converter): 12 models, all indexed —
-  see "C_00" above.
-- Brick JS: `node --check` clean. Brick vs #177 base: +369/−18 lines
-  (23 surgical edits, all asserted-unique; the rest of #177's brick is
-  byte-identical — see `work/build_brick.py` in the lane workdir).
-- src/dist desync: UNCHANGED by this PR. The base pair is desynced
-  (dist has 2,688 lines src lacks — pre-existing); this PR adds the
-  identical brick + ramp fix to both files, and the src-vs-dist diff
-  is byte-identical before and after (+1400/−2 in each file).
-  A full reconcile is a separate job (reconcile script from main,
-  dry-run only — NOT applied here).
+- `.mcd` gate (Python, fixed converter): 12 models per body file, all
+  indexed — see "C_00" above. Every converted GLB re-gated locally
+  (`verify_glbs.py` in the lane workdir): 32/32 OK.
+- Brick JS: `node --check` clean. The v1.3.0 splice is 15 asserted-
+  unique replacements (13 brick + 2 engine-only) — see
+  `tools/crowd/apply_brick.py` in the lane workdir; the rest of the
+  brick is byte-identical.
+- src/dist desync: UNCHANGED by this PR (pre-existing ~2,920 lines —
+  the reconcile lane owns it). Note: `applyArena` exists ONLY in the
+  dist, so its default-crowd splice is dist-only; everything else is
+  byte-identical in both files.
 - **In-game screenshots: OWED to a v3 deploy.** This checkout is
   sparse (engine + tools + docs only) and cannot boot the game
   locally — the same wall the ring lane (PR #260) hit. The PR needs a
-  v3 deploy + a look-checked play test (switch to `2k-real` in the
-  crowd picker; confirm real C_00 fans seated on the bowl, ramp clear,
-  no pink/wrong textures) before Mars sees it.
+  v3 deploy + a look-checked play test (default crowd is real bodies;
+  confirm real fans seated on the bowl, ramp clear, no pink/wrong
+  textures) before Mars sees it.
 
 ## Files
 
 | File | What |
 |---|---|
-| `tools/crowd/BANNON_CROWD_2K_REAL.html` | The brick (1,397 lines) |
-| `tools/crowd/apply_brick.py` | Applier (brick + 2-line ramp fix, byte-identical in both engine files) |
-| `tools/crowd/texture_glb.py` | The texturing step (material split + DDS→embedded PNG, COLOR_0 strip) |
-| `tools/harness/crowd_2k_real_truth.cjs` | 63-check harness (no boot needed) |
-| `assets/reference/wwe2k26/glb/audience/C_00_textured.glb` | The one real body (textured, fixed skeleton) |
-| `BANNON_v150.html` / `BANNON_v150.src.html` | +1400/−2 each (brick + ramp fix) |
-| `docs/crowd/evidence/C_00_*.png` | Textured + seated renders |
+| `tools/crowd/BANNON_CROWD_2K_REAL.html` | The brick v1.3.0 (default `2k-real`, 32-entry registry) |
+| `tools/crowd/apply_brick.py` | Splicer (15 asserted-unique replacements, src+dist+standalone) |
+| `tools/crowd/texture_crowd_body.py` | The texturing step (per-body/per-variant: BC1 body+head, BC7 normal, COLOR_0 strip) |
+| `tools/crowd/apply_head_texture.py` | The #283 head-texture step (kept; texture_crowd_body.py generalizes it) |
+| `tools/crowd/bc_decode.py` / `dds_wrap.py` | BC1 decoder (vendored, ring lane) / DX10 header wrapper for texconv |
+| `tools/harness/crowd_2k_real_truth.cjs` | 568-check harness (no boot needed) |
+| `assets/reference/wwe2k26/glb/audience/*_textured.glb` | All 32 real bodies (textured + faced) |
+| `assets/reference/wwe2k26/audience/bodies/` | The 70 source files (.mcd/.mtls/textureRefs/_b0, CAK tree mirrored) |
+| `assets/reference/wwe2k26/audience/heads/` | The 64 head textures (PR #283) |
+| `BANNON_v150.html` / `BANNON_v150.src.html` | Spliced (brick + mode default + allowlist; applyArena dist-only) |
+| `docs/crowd/evidence/<PRE>_seated_front.png` | All 14 faced + seated in the real chair |
+| `docs/crowd/evidence/group_all14_seated_front.png` | All 14 in a row of chairs |
 
 ## Lane workdir
 
-`~/workspace/bannon-2k-arena-program/crowd/` — `work/` holds
+v1.2.0: `~/workspace/bannon-2k-arena-program/crowd/` — `work/` holds
 `build_brick.py` (the brick builder), `real_factory.js` (the inserted
 factory section), `texture_glb.py`, the patched converter
 (`mcd.py`/`mcd2glb.py` — Euler-order fix), the Blender scripts
 (`render_c00.py`, `pose_c00.py`, `pose_measure.py`), and `ref/` (the
 verbatim #177 brick + diff + reconcile script).
+
+v1.3.0: `~/workspace/bannon-crowd-arena-program/crowd-upgrade/` —
+`build_bodies.py` (convert + texture all 31 new GLBs),
+`texture_crowd_body.py`, `verify_glbs.py` (32-GLB gate),
+`apply_brick.py` (the splice), `render_body_seated.py` +
+`render_group.py` (Blender renders), `crowd-bodies-driver.sh` (the
+VM bf01 re-extract driver), `selection-bodies.json` (the 70-file
+extraction list).
