@@ -80,8 +80,15 @@ const add = rel => { const abs = R(rel);
 // wired-model scan above can never find them. Measured 2026-11-21 playing the bundled payload by
 // touch (tools/harness/phone_play.cjs --site): 22 of them 404'd in every match. The KayKit CROWD
 // (assets/models/crowd, 6 MB) is deliberately NOT bundled — it is opt-in now (see bannon_kaykit.js).
+// assets/reference/modhunt/glb/rings (~0.4 MB): the six/eight-sided ring GLBs
+// (sixsided_*.glb, eightsided_*.glb) load BY NAME at runtime
+// (BANNON_RING_NSIDED: RING_DIR + file), so the wired-model scan above can never find them
+// — same trap as the KayKit props. The 2K26 kit dir
+// (assets/reference/wwe2k26/glb/arena/) has the same by-name problem and is still NOT in
+// either list at this head — separate gap, see WIRING_PLAN.md §6.
 for (const dir of ['assets/vendor', 'assets/ring', 'assets/js', 'assets/models/props',
                    'assets/models/mdickie_char', 'assets/mocap/open', 'assets/tron', 'assets/models/arena_props',
+                   'assets/reference/modhunt/glb/rings',
                    // Front-end data for the shows / creation suite / God Within / match-type and mode
                    // screens (Muse's 2026-11-20/21 wave). All fetched at runtime, ~11 MB together;
                    // shipping gate #7 named every one of them when they landed without being bundled.

@@ -1,0 +1,696 @@
+<!-- ═══════════════════════════════════════════════════════════════════
+     BANNON_RING_NSIDED — six-sided and eight-sided ring GLBs
+     ─────────────────────────────────────────────────────────────────
+     DRAFT — not yet applied to the repo, not yet tested in a browser.
+     Research + patch draft, 2026-11-22 (branch muse/web-upgrade,
+     head eb352e4). Append after tools/ring/BANNON_RING_2K.html with
+     the same append-only pattern (tools/ring/apply_brick.py: insert
+     before the final </html>, byte-identical in BANNON_v150.html and
+     BANNON_v150.src.html, 0 deletions).
+
+     WHAT IT LOADS (one GLB per variant — the whole ring in one file,
+     built by ~/workspace/bannon-rings-6-8/build_rings.py, a
+     generalisation of the repo's
+     assets/reference/modhunt/glb/rings/build_sixsided_ring.py):
+
+       six_bannon  sixsided_bannon.glb   6 sides, Bannon orange, 864 tris
+       six_aaa     sixsided_aaa.glb      6 sides, AAA mod look (yellow mat,
+                                         turquoise ropes), 864 tris
+       six_impact  sixsided_impact.glb   6 sides, IMPACT mod look (dark mat,
+                                         blue ropes), 864 tris
+       eight_ring  eightsided_ring.glb   8 sides, roped, red, 1,140 tris
+       eight_cage  eightsided_cage.glb   8 sides, UFC-style fence, 660 tris
+
+     GEOMETRY (verified from the GLB bounds, metres, Y-up, origin):
+       6-sided: 18 ft (5.486 m) corner-to-corner inside the ropes,
+         2.7432 m/side; rope circumradius 2.7432, rope apothem 2.376;
+         apron outer radius 3.095, outer apothem 2.681; mat top 1.016.
+       8-sided: 30 ft (9.144 m) corner-to-corner, 3.499 m/side;
+         rope circumradius 4.572, rope apothem 4.224; apron outer
+         radius 4.902, outer apothem 4.529; mat top 1.067 (2K26 scale).
+       Both: flat-top orientation — corners at 0/60/… (6) and 0/45/…
+       (8) deg from +X in XZ, flat sides facing ±Z (stage/hardcam).
+       Same orientation as the procedural hex brick
+       (tools/wwe2k26/bricks/BANNON_CREATE_ARENA_2K26.html hexGeometry)
+       and the repo six-sided builder — no 30° mismatch.
+
+     HOW IT WORKS
+       - One variant at a time, exclusive with the 2K kit: selecting a
+         variant turns the 2K kit off (BANNON_RING_2K.setEnabled(false)
+         when present) and this brick swaps ONLY the ring — the
+         procedural stage / truss / barricades / floor stay, unlike
+         the 2K brick which swaps the whole kit. The N-sided GLBs
+         carry no floor, barricade, titantron or stage.
+       - The GLB is authored with the mat top at y = matTop (1.016 /
+         1.067), while the web game stands fighters at y = 0. The
+         group is offset y = -matTop on attach (same trick as the 2K
+         brick's kitGroup at y = -1.067), so the mat top lands at y=0.
+       - The GLB bakes ONE steel staircase on side 0 (midpoint at
+         30° for hex, 22.5° for oct, measured from +X toward +Z).
+         The group is yawed so the steps land on the STAGE side (-Z,
+         titantron side): -120° for hex (a symmetry of the hexagon,
+         flat sides stay facing ±Z), -112.5° for oct (which also
+         rotates the octagon 22.5° so its flat sides face the axes,
+         matching the UE octagon orientation in
+         BannonArenaBuilder.cpp BuildRing).
+       - Ropes: the GLB 'ropes' mesh is STATIC merged cylinders, so it
+         cannot bow. It is hidden while rope physics is on (the live
+         chains draw through the ropes brick's InstancedMesh, exactly
+         as the 2K brick hides __ropeIM in 2K mode and the
+         BANNON_RING_GLB brick shows GLB ropes only as a fallback)
+         and shown when ROPE_PHYS=false. The live chains are built in
+         the hex brick's 'h' format (run:'h', side midpoint + outward
+         normal + endpoints, 9 nodes/side, bx/by/bz rest positions),
+         which the Verlet solver and the Rapier builder already read
+         generically — N sides × 3 tiers: 18 chains (hex), 24 (oct).
+         The cage variant builds NO chains: the fence mesh owns
+         collision through the trimesh.
+       - Collision: BPHYS.buildRingModel bakes trimesh colliders from
+         every mesh in arenaGroup and does NOT check visibility, so
+         the procedural ring is REMOVED (not hidden) before attach,
+         and BPHYS.rebuildRing() runs after attach — the same rule
+         the 2K brick documents. The 'ropes' mesh name already
+         matches the ^rope trimesh skip; it is renamed 'rope_n_*'
+         anyway so the skip is explicit. 'cage_fence' does NOT match
+         ^rope, so it bakes as a solid wall — intended.
+       - Rope catch / rebound: coupleRopes, Fighter._ropeEdge,
+         ropeHit and updateRopes are wrapped with the N-gon
+         nearest-edge math (signed distance to the nearest side,
+         ported from vendetta_ring.cpp via the hex brick's
+         hexNearest/hexRopeHit, generalised from 6 to N sides).
+         Post smash runs against the N corners. Cage: same push,
+         rebound 0, no ropeHit.
+       - Floor state follows the PROCEDURAL values (ZONE_Y.FLOOR
+         -0.85, RING_DROP 0.25) because no 2K floor is loaded.
+       - Barricade TRIGGERS are remapped to B = deckHalf + 244 cm
+         (hex 5.49 m, oct 7.01 m — the UE BuildRingside formula).
+         The procedural barricade VISUALS still sit at the square
+         ring's line: moving them needs buildArena-level engine work
+         (BANNON_v150.html) and is NOT done here — same honest split
+         as the 2K brick's invisible barricade-break animation.
+
+     KNOWN GAPS — read before shipping (see WIRING_PLAN.md §7):
+       1. TRUE-SCALE HEX DOES NOT CONTAIN THE 7×5 m GAMEPLAY RECT.
+          Rect corner (3.5, 2.5) is 4.30 m out; hex rope apothem is
+          2.376 m. The procedural hex brick scales the hex ×1.75
+          (TNA_SCALE) so the rect fits. This brick does NOT scale by
+          default: variant.scaleXZ defaults to 1 (true 18 ft). Pick
+          one before shipping — (a) scale ×1.75 and accept a 31.5 ft
+          ring, (b) shrink the gameplay rect for hex matches
+          (__ringRX/__ringRZ = hex bbox), or (c) keep true scale and
+          let the rope catch do the work (fighters can reach the
+          ropes from inside only — the rect corners stick out past
+          the ropes, so the rect bound must still be shrunk or the
+          corners clip through). The octagon is fine at true scale:
+          rect corner clears the rope apothem to within 2 cm, inside
+          the 0.42 m rope-catch inset.
+       2. STEPS ARE BAKED BACKWARDS in all five GLBs (and in the repo
+          builder): the 0.30 m step is nearest the apron, the 0.90 m
+          step farthest — a staircase ascending AWAY from the ring.
+          The 2K stairs GLB has its tall end toward the ring centre.
+          Rebuild the GLBs with the step order reversed before
+          shipping; the brick cannot fix it (one merged mesh).
+          See patches/build_sixsided_ring-steps.patch.
+       3. NO UVs in these GLBs (POSITION/NORMAL/INDICES only), so no
+          canvas mat/apron art can be applied — rebrand is colour-only
+          until the builder writes planar UVs.
+       4. CAGE FENCE IS 2.40 m tall in the GLB vs 1.753 m in
+          octagon.json (UFC 5'8"). Rebuild or re-spec before shipping.
+       5. The live match camera lives in BANNON_v150.html (7.97 MB —
+          too large for the read tool, not indexed by code search),
+          so no live-camera change is drafted here. Capture presets
+          scale by bounding radius (see WIRING_PLAN.md §5).
+       6. This brick must be appended AFTER BANNON_RING_2K.html so
+          its buildArena/loadRing3D wraps run last. If the procedural
+          hex brick is also live, this brick stands down when a hex
+          preset is up and no variant was explicitly chosen (it
+          detects the BANNON_HEXRING_* group by name — hexActive is
+          a closure var in that brick and is not readable).
+
+     MODES / PERSISTENCE
+       window.BANNON_RING_NSIDED.variant: null (off) | variant key.
+       localStorage 'bannon_ring_variant', 'bannon_ring_scale_ft'
+       (hex only, 14–20). BANNON_RING_NSIDED.setVariant(key) is the
+       kill switch (null = back to the 2K kit / procedural ring).
+     ═══════════════════════════════════════════════════════════════════ -->
+<script>
+(function(){
+'use strict';
+
+/* ── 0. Constants: variant table ─────────────────────────────────── */
+/* yawDeg puts the baked side-0 staircase on the stage side (-Z).
+   Hex: -120 deg is a hexagon symmetry, flat sides stay at ±Z.
+   Oct: -112.5 deg also rotates flat sides onto the axes (UE octagon). */
+var RING_DIR = 'assets/reference/modhunt/glb/rings/';
+var VARIANTS = {
+  six_bannon: { file: 'sixsided_bannon.glb', sides: 6, sideM: 2.7432, matTop: 1.016,
+    ropeH: [0.508, 0.965, 1.422], cage: false, yawDeg: -120,
+    label: 'Six-sided — Bannon' },
+  six_aaa:    { file: 'sixsided_aaa.glb', sides: 6, sideM: 2.7432, matTop: 1.016,
+    ropeH: [0.508, 0.965, 1.422], cage: false, yawDeg: -120,
+    label: 'Six-sided — AAA (mod replica)' },
+  six_impact: { file: 'sixsided_impact.glb', sides: 6, sideM: 2.7432, matTop: 1.016,
+    ropeH: [0.508, 0.965, 1.422], cage: false, yawDeg: -120,
+    label: 'Six-sided — IMPACT (mod replica)' },
+  eight_ring: { file: 'eightsided_ring.glb', sides: 8, sideM: 3.499, matTop: 1.067,
+    ropeH: [0.508, 0.965, 1.422], cage: false, yawDeg: -112.5,
+    label: 'Eight-sided — roped' },
+  eight_cage: { file: 'eightsided_cage.glb', sides: 8, sideM: 3.499, matTop: 1.067,
+    ropeH: [], cage: true, yawDeg: -112.5,
+    label: 'Eight-sided — cage' }
+};
+/* Full literal paths: the deploy scanner (tools/hosting/
+   build_deploy_tree.py REF_RE) only ships assets/... paths it can
+   read literally in the HTML. GLB_DIR + file would be invisible to
+   it — same trap as the 2K kit. The dir is ALSO in WHOLE_DIRS (see
+   patches/deploy.patch); belt and braces, per the CLAUDE.md rule. */
+var LITERAL_PATHS = {};
+Object.keys(VARIANTS).forEach(function(k){ LITERAL_PATHS[k] = RING_DIR + VARIANTS[k].file; });
+/* Hex scale: true 18 ft at 1.0. 14–20 ft via XZ scale (mat/rope
+   heights unchanged — Y is never scaled). Octagon stays 30 ft. */
+var HEX_FT = 18, HEX_MIN_FT = 14, HEX_MAX_FT = 20;
+var ROPE_N = 9;                  /* nodes per rope chain (hex brick) */
+var ROPE_CATCH_INSET = 0.42;     /* hex brick coupleRopes inset (m) */
+var LS_VARIANT = 'bannon_ring_variant';
+var LS_SCALE_FT = 'bannon_ring_scale_ft';
+
+/* ── 1. Mode state ──────────────────────────────────────────────── */
+var variant = null;              /* null = off */
+var scaleFt = HEX_FT;
+var enabled = true;
+var ready = false;               /* active variant's GLB loaded */
+var attached = false;
+try {
+  var stored = localStorage.getItem(LS_VARIANT);
+  if (stored && VARIANTS[stored]) variant = stored;
+  var sf = parseFloat(localStorage.getItem(LS_SCALE_FT) || '');
+  if (sf >= HEX_MIN_FT && sf <= HEX_MAX_FT) scaleFt = sf;
+} catch (e) {}
+window.BANNON_RING_NSIDED_VARIANT = variant;
+
+/* ── 2. N-gon geometry (shared by the loader, the chains and the
+        rope-catch wraps — all from the same yawed corners) ─────── */
+function poly(variantKey, scale){
+  var V = VARIANTS[variantKey];
+  var n = V.sides;
+  var R = V.sideM / (2 * Math.sin(Math.PI / n)) * (scale || 1);
+  var yaw = V.yawDeg * Math.PI / 180;
+  var corners = [], normals = [];
+  for (var k = 0; k < n; k++){
+    var a = 2 * Math.PI * k / n;               /* corner, pre-yaw */
+    var x = R * Math.cos(a), z = R * Math.sin(a);
+    /* rotate about Y by yaw (three.js: x' = x cos + z sin, z' = -x sin + z cos) */
+    var cs = Math.cos(yaw), sn = Math.sin(yaw);
+    corners.push({ x: x * cs + z * sn, z: -x * sn + z * cs });
+    var na = a + Math.PI / n;                  /* outward normal of side k */
+    var nx = Math.cos(na), nz = Math.sin(na);
+    normals.push({ x: nx * cs + nz * sn, z: -nx * sn + nz * cs });
+  }
+  var ap = R * Math.cos(Math.PI / n);
+  return { corners: corners, normals: normals, apothem: ap, toCorner: R,
+    deckR: (R + 0.3048 / Math.cos(Math.PI / n)), bboxX: R, bboxZ: ap };
+}
+/* Signed distance to the nearest side (vendetta_ring.cpp sideOf, via
+   the hex brick's hexNearest, generalised to N sides). */
+function polyNearest(p, x, z){
+  var best = -1e30, bi = 0;
+  for (var k = 0; k < p.normals.length; k++){
+    var d = p.normals[k].x * x + p.normals[k].z * z - p.apothem;
+    if (d > best){ best = d; bi = k; }
+  }
+  return { dist: best, side: bi, nx: p.normals[bi].x, nz: p.normals[bi].z };
+}
+function hexScale(){ return (variant && VARIANTS[variant].sides === 6) ? scaleFt / HEX_FT : 1; }
+
+/* ── 3. GLB cache + loader (same shape as the 2K brick) ─────────── */
+var cache = {}, loading = {}, loadError = {};
+var _loading = false;
+var group = null;                /* the attached ring group */
+var ropesMesh = null;            /* GLB 'ropes' mesh (hidden when chains draw) */
+var ropeIM = null;               /* our rope InstancedMesh (chains draw here) */
+var activePoly = null;
+
+function loadGLB(key, cb){
+  if (cache[key]){ cb(null, cache[key]); return; }
+  if (loading[key]){ loading[key].push(cb); return; }
+  loading[key] = [cb];
+  var loader;
+  try { loader = new THREE.GLTFLoader(); }
+  catch (e){ var c0 = loading[key]; delete loading[key];
+    loadError[key] = 'no GLTFLoader'; c0.forEach(function(f){ f(new Error('no GLTFLoader')); }); return; }
+  loader.load(RING_DIR + VARIANTS[key].file,
+    function(gltf){
+      cache[key] = gltf.scene;
+      var cbs = loading[key]; delete loading[key];
+      cbs.forEach(function(f){ f(null, gltf.scene); });
+    },
+    undefined,
+    function(err){
+      loadError[key] = String((err && err.message) || err || 'load failed');
+      var cbs = loading[key]; delete loading[key];
+      cbs.forEach(function(f){ f(new Error(loadError[key])); });
+    });
+}
+
+/* Dress: rename 'ropes' so the ^rope trimesh skip is explicit, set
+   shadows + DoubleSide. The mat/skirt/posts/pads/fence bake. */
+function dress(scene3d){
+  scene3d.traverse(function(o){
+    if (!o.isMesh) return;
+    if (o.name === 'ropes') o.name = 'rope_n_static';
+    o.castShadow = true;
+    o.receiveShadow = true;
+    if (o.material){
+      var mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach(function(m){ m.side = THREE.DoubleSide; });
+    }
+  });
+  return scene3d;
+}
+
+/* ── 4. Rope chains in the hex brick's 'h' format ───────────────── */
+/* The Verlet solver + Rapier builder read window.__ringRopes
+   generically; hexagonal chains just work (hex brick, buildHexRing).
+   Chain j: tier-major order (chain index = tier*sides + side),
+   same loop order as the hex brick's buildHexRing. The 2K brick's matchChains only knows runs 'x'/'z' and must NOT
+   run while a variant is active — its poseRopes finds no instances
+   (ropeInstances is empty: no 2K rope meshes are attached), so it
+   no-ops. The ropes brick's own updateRopes draws these chains into
+   __ropeIM from segBase/segCount. */
+function buildChains(key){
+  var V = VARIANTS[key];
+  if (V.cage) return [];
+  var p = poly(key, hexScale());
+  var chains = [], segNext = 0;
+  V.ropeH.forEach(function(ry, tier){
+    for (var k = 0; k < V.sides; k++){
+      var a = p.corners[k], b = p.corners[(k + 1) % V.sides];
+      var nodes = [];
+      for (var i = 0; i < ROPE_N; i++){
+        var t = i / (ROPE_N - 1);
+        var x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t;
+        nodes.push({ x: x, y: ry, z: z, ox: x, oy: ry, oz: z,
+          pin: (i === 0 || i === ROPE_N - 1), bx: x, by: ry, bz: z });
+      }
+      var segLen = Math.hypot(b.x - a.x, b.z - a.z) / (ROPE_N - 1);
+      var mid = { x: (a.x + b.x) / 2, y: ry, z: (a.z + b.z) / 2 };
+      /* m is a stub: the hex brick's updateRopes wrap positions a
+         rigid fallback mesh per chain (r.m.position.set). Our
+         fallback is the whole GLB ropes mesh, not per-side, so
+         there is no per-chain mesh to move — the stub keeps that
+         wrap from throwing. The live visual is the InstancedMesh. */
+      var stub = { position: { set: function(){} } };
+      chains.push({ m: stub, ax: 'h', run: 'h',
+        ext: Math.hypot(b.x - a.x, b.z - a.z) / 2,
+        rx: mid.x, ry: ry, rz: mid.z, d: 0, v: 0,
+        nx: p.normals[k].x, nz: p.normals[k].z,
+        ax0: a.x, az0: a.z, bx0: b.x, bz0: b.z,
+        chain: { nodes: nodes, segBase: segNext, segCount: ROPE_N - 1,
+          segRest: segLen, run: 'h', ext: 0, ry: ry, fixedV: 0 } });
+      segNext += (ROPE_N - 1);
+    }
+  });
+  return { chains: chains, segNext: segNext };
+}
+
+function buildRopeIM(key, segNext){
+  var V = VARIANTS[key];
+  var acc = 0xff7a1a;
+  try {
+    var P = (window.ARENA_PRESETS && window.ARENA_PRESETS[window.ARENA_PRESET]) || {};
+    if (P.accent != null) acc = P.accent;
+  } catch (e) {}
+  var im = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(0.016, 0.016, 1, 6),
+    new THREE.MeshStandardMaterial({ color: acc, roughness: 0.6, metalness: 0.0 }),
+    Math.max(1, segNext));
+  im.castShadow = true; im.frustumCulled = false;
+  return im;
+}
+
+/* ── 5. Attach / detach ─────────────────────────────────────────── */
+function ensureVariant(){
+  if (!variant || ready || _loading) return;
+  if (typeof THREE === 'undefined' || !THREE.GLTFLoader) return;
+  _loading = true;
+  loadGLB(variant, function(err){
+    _loading = false;
+    if (err){ console.error('[RING_NSIDED] GLB failed: ' + variant + ' — ' + err.message); ready = false; return; }
+    ready = true;
+    console.log('[RING_NSIDED] GLB ready: ' + VARIANTS[variant].file);
+    try {
+      if (typeof arenaGroup !== 'undefined' && arenaGroup && arenaGroup.parent &&
+          variant && enabled) swapIn();
+    } catch (e) {}
+  });
+}
+
+function removeProceduralRing(){
+  /* REMOVE, never hide — BPHYS.buildRingModel bakes trimesh colliders
+     from every mesh and does not check visibility (2K brick §7). */
+  var removed = 0;
+  try {
+    if (typeof ringProcGroup !== 'undefined' && ringProcGroup && ringProcGroup.parent){
+      ringProcGroup.parent.remove(ringProcGroup); removed++;
+    }
+  } catch (e) {}
+  /* A procedural hex ring from the create-a-arena brick hides in the
+     same place: its group is named BANNON_HEXRING_*. Remove it too
+     when a variant was explicitly chosen (its hexActive closure var
+     is not readable from here; the group name is the signal). */
+  try {
+    if (typeof arenaGroup !== 'undefined' && arenaGroup){
+      var kill = [];
+      arenaGroup.traverse(function(o){
+        if (o.isGroup && /^BANNON_HEXRING_/.test(o.name || '')) kill.push(o);
+      });
+      kill.forEach(function(o){ if (o.parent){ o.parent.remove(o); removed++; } });
+    }
+  } catch (e) {}
+  return removed;
+}
+
+function swapIn(){
+  if (!variant || !enabled || !ready) return;
+  if (typeof arenaGroup === 'undefined' || !arenaGroup) return;
+  if (typeof arenaIdx !== 'undefined' && arenaIdx === 2) return; /* void theme: no ring */
+  /* Stand down if a hex preset is up and no variant was explicitly
+     chosen — the procedural hex brick owns that match. An explicit
+     variant always wins (setVariant records the choice). */
+  try {
+    if (!explicitChoice && typeof arenaGroup !== 'undefined' && arenaGroup){
+      var hexUp = false;
+      arenaGroup.traverse(function(o){ if (/^BANNON_HEXRING_/.test(o.name || '')) hexUp = true; });
+      if (hexUp) return;
+    }
+  } catch (e) {}
+  removeProceduralRing();
+  var V = VARIANTS[variant];
+  var scene = dress(cache[variant].clone(true));
+  group = new THREE.Group();
+  group.name = 'BANNON_RING_NSIDED_' + variant;
+  group.add(scene);
+  /* Mat top lands at y=0 (2K brick kitGroup pattern); yaw puts the
+     baked steps on the stage side; XZ scale handles 14–20 ft hex. */
+  group.position.y = -V.matTop;
+  group.rotation.y = V.yawDeg * Math.PI / 180;
+  var s = hexScale();
+  group.scale.set(s, 1, s);
+  arenaGroup.add(group);
+  group.updateMatrixWorld(true);
+  activePoly = poly(variant, s);
+  /* GLB ropes mesh: hidden while the chains draw, shown as a
+     fallback when rope physics is off (BANNON_RING_GLB pattern). */
+  ropesMesh = null;
+  scene.traverse(function(o){ if (o.isMesh && o.name === 'rope_n_static') ropesMesh = o; });
+  syncRopesMesh();
+  /* Live chains in the hex brick's 'h' format; the ropes brick draws
+     them into __ropeIM, the Rapier builder rebuilds from them. */
+  var built = buildChains(variant);
+  if (V.cage){
+    window.__ringRopes = [];
+    try { if (window.BANNON_ROPES_RAPIER && window.BANNON_ROPES_RAPIER.rebuild)
+      window.BANNON_ROPES_RAPIER.rebuild(); } catch (e) {}
+  } else {
+    ropeIM = buildRopeIM(variant, built.segNext);
+    group.add(ropeIM);
+    window.__ringRopes = built.chains;
+    window.__ropeIM = ropeIM;
+    window.__ropeIMNext = built.segNext;
+    try { if (window.BANNON_ROPES_RAPIER && window.BANNON_ROPES_RAPIER.rebuild)
+      window.BANNON_ROPES_RAPIER.rebuild(); } catch (e) {}
+  }
+  /* Rectangle-assuming systems read these globals (hex brick): the
+     virtual posts sit at the polygon bbox, outside the ring. */
+  window.__ringRX = activePoly.bboxX;
+  window.__ringRZ = activePoly.bboxZ;
+  remapBarricadeRecords();
+  applyProcState();
+  try { if (window.BPHYS && BPHYS.rebuildRing) BPHYS.rebuildRing(); } catch (e) {}
+  attached = true;
+}
+
+function swapOut(){
+  if (group && group.parent) group.parent.remove(group);
+  group = null; ropesMesh = null; ropeIM = null; activePoly = null;
+  attached = false;
+  try { if (window.__ropeIM) window.__ropeIM.visible = true; } catch (e) {}
+  applyProcState();
+}
+
+/* GLB ropes visible only as a fallback (ROPE_PHYS=false), like the
+   BANNON_RING_GLB brick. When the chains are live they draw. */
+function syncRopesMesh(){
+  if (!ropesMesh) return;
+  var physOn = true;
+  try { physOn = (window.ROPE_PHYS !== false); } catch (e) {}
+  ropesMesh.visible = !physOn;
+}
+
+/* Floor state follows the PROCEDURAL values — no 2K floor is loaded
+   with these rings (2K brick applyProcState). */
+function applyProcState(){
+  try { if (window.ZONE_Y) window.ZONE_Y.FLOOR = -0.85; } catch (e) {}
+  try { window.RING_DROP = 0.25; } catch (e) {}
+}
+
+/* Barricade break/tilt TRIGGERS read the __barricades records' x/z.
+   Remap them to B = deckHalf + 244 cm (UE BuildRingside formula,
+   deckHalf = InsideRopes/2 + ApronWidth: hex 274.32+30.48 = 304.8 cm,
+   oct 457.2+0 = 457.2 cm). NOTE: the GLB mat's outer corner sits
+   4.7 cm past deckHalf (outer R 309.5 cm) — the barricade still
+   clears it by 2.39 m, so the spec formula is used for web/UE parity.
+   The procedural barricade VISUALS still sit at the square ring's
+   line — moving them is buildArena-level engine work, not done here. */
+function remapBarricadeRecords(){
+  if (!window.__barricades || !variant) return;
+  var V = VARIANTS[variant];
+  var deckHalf = (V.sideM / (2 * Math.sin(Math.PI / V.sides))) * hexScale() + 0.3048;
+  var B = deckHalf + 2.44;
+  window.__barricades.forEach(function(b){
+    var nx = b.x, nz = b.z;
+    if (b.corner){
+      nx = Math.sign(b.x || 1) * B; nz = Math.sign(b.z || 1) * B;
+    } else if (Math.abs(b.dir - Math.PI / 2) < 0.2 || Math.abs(b.dir + Math.PI / 2) < 0.2){
+      nx = Math.sign(b.x || 1) * B;
+    } else {
+      nz = (b.z >= 0 ? B : -B);
+    }
+    b.x = nx; b.z = nz;
+    if (b.home){ b.home.x = nx; b.home.z = nz; }
+  });
+}
+
+/* ── 6. Rope-catch wraps (N-gon nearest-edge math) ─────────────── */
+/* Mirrors the hex brick's coupleRopes / _ropeEdge / ropeHit /
+   updateRopes wraps, generalised from 6 to N sides. Installed once,
+   guarded by __nsidedWrapped. Each wrap defers to the function it
+   wrapped whenever no variant is active, so square-ring matches are
+   byte-for-byte the old behaviour. */
+var explicitChoice = false;
+
+function installWraps(){
+  if (typeof window.coupleRopes === 'function' && !window.coupleRopes.__nsidedWrapped){
+    var _origCouple = window.coupleRopes;
+    var wrappedCouple = function(f, dt){
+      if (!variant || !attached || !activePoly) return _origCouple(f, dt);
+      try{
+        if (!f || f.perchCorner || (f.airT || 0) > 0) return;
+        if (f.zone && f.zone !== 'RING') return;
+        var p = activePoly, inset = ROPE_CATCH_INSET, k = window.ROPE_CATCH;
+        var V = VARIANTS[variant];
+        if (f.ragdoll && f.V){ var PR = 0.085;
+          p.corners.forEach(function(c){
+            for (var kk in f.V){ var v = f.V[kk].pos, dx = v.x - c.x, dz = v.z - c.z, d2 = dx * dx + dz * dz;
+              if (d2 < PR * PR && d2 > 1e-6){ var d = Math.sqrt(d2), nx = dx / d, nz = dz / d, pen = PR - d;
+                v.x += nx * pen; v.z += nz * pen;
+                var vp = f.V[kk].prev;
+                if (vp){ var vx = v.x - vp.x, vz = v.z - vp.z, vn = vx * nx + vz * nz;
+                  if (vn < 0){ vp.x += nx * vn * 1.5; vp.z += nz * vn * 1.5;
+                    if (vn < -0.045){ if (typeof camShake !== 'undefined') camShake = Math.max(camShake, 0.25);
+                      if (kk === 'head' && f.hp != null) f.hp = Math.max(1, f.hp - 2); } } } } }
+          });
+        }
+        var near = polyNearest(p, f.x, f.z);
+        var over = near.dist + inset;
+        if (over <= 0){ f._ropeLean = 0; return; }
+        var hmMul = (window.HAMMER_THROW !== false) ? (1 + ((window.HAMMER_THROW_MULT || 1.7) - 1) * Math.max((f.runCharge || 0), (f._hammerWhip ? 1 : 0))) : 1;
+        var reb = V.cage ? 0 : (window.ROPE_REB || 0.55) * hmMul;
+        f._ropeLean = over;
+        var depthFrac = Math.min(1, over / inset), rampedK = k * (0.25 + 0.75 * depthFrac * depthFrac);
+        var push = Math.min(over, 0.5) * rampedK * dt;
+        f.x -= near.nx * push; f.z -= near.nz * push;
+        var vOut = (f.vx || 0) * near.nx + (f.vz || 0) * near.nz;
+        if (vOut > 0.8){ f.vx -= (1 + reb) * vOut * near.nx; f.vz -= (1 + reb) * vOut * near.nz; f.reboundT = 0.28; }
+        if (f.ragdoll && f.V){
+          ['pelvis', 'chest', 'head'].forEach(function(j){ var n = f.V[j]; if (!n) return;
+            var nn = polyNearest(p, n.pos.x, n.pos.z);
+            if (nn.dist > -inset){ n.pos.x -= nn.nx * (nn.dist + inset); n.pos.z -= nn.nz * (nn.dist + inset);
+              n.old.x = n.pos.x + (n.pos.x - n.old.x) * 0.4; n.old.z = n.pos.z + (n.pos.z - n.old.z) * 0.4; } });
+        }
+        if (!V.cage && window.ropeHit) window.ropeHit(f.x, f.z, Math.min(2.4, 0.5 + over * 3 + Math.abs(f.vx || 0) * 0.4 + Math.abs(f.vz || 0) * 0.4));
+      }catch(e){}
+    };
+    wrappedCouple.__nsidedWrapped = true;
+    window.coupleRopes = wrappedCouple;
+  }
+  if (typeof Fighter !== 'undefined' && Fighter.prototype && typeof Fighter.prototype._ropeEdge === 'function'
+      && !Fighter.prototype._ropeEdge.__nsidedWrapped){
+    var _origEdge = Fighter.prototype._ropeEdge;
+    var wrappedEdge = function(){
+      if (!variant || !attached || !activePoly) return _origEdge.call(this);
+      var near = polyNearest(activePoly, this.x, this.z);
+      var dist = -near.dist;
+      if (dist > 0.55) return null;
+      return { axis: 'h', sign: 1, nx: near.nx, nz: near.nz };
+    };
+    wrappedEdge.__nsidedWrapped = true;
+    Fighter.prototype._ropeEdge = wrappedEdge;
+  }
+  if (typeof window.ropeHit === 'function' && !window.ropeHit.__nsidedWrapped){
+    var _origHit = window.ropeHit;
+    var wrappedHit = function(x, z, power){
+      _origHit(x, z, power);
+      try{
+        if (!variant || !attached) return;
+        var RR = window.__ringRopes; if (!RR) return; power = power || 1;
+        for (var i = 0; i < RR.length; i++){ var r = RR[i]; if (r.run !== 'h') continue;
+          var dx = r.bx0 - r.ax0, dz = r.bz0 - r.az0, len2 = dx * dx + dz * dz || 1e-6;
+          var t = ((x - r.ax0) * dx + (z - r.az0) * dz) / len2; t = Math.max(0, Math.min(1, t));
+          var cx = r.ax0 + dx * t, cz = r.az0 + dz * t, d = Math.hypot(x - cx, z - cz);
+          if (d < 0.7){ var s = Math.sign((x - cx) * r.nx + (z - cz) * r.nz) || 1; r.v += s * power * 0.7; } }
+      }catch(e){}
+    };
+    wrappedHit.__nsidedWrapped = true;
+    window.ropeHit = wrappedHit;
+  }
+  if (typeof window.updateRopes === 'function' && !window.updateRopes.__nsidedWrapped){
+    var _origUpdate = window.updateRopes;
+    var wrappedUpdate = function(dt){
+      _origUpdate(dt);
+      try{
+        if (!variant || !attached) return;
+        var RR = window.__ringRopes; if (!RR) return;
+        dt = Math.min(dt || 0.016, 0.033);
+        for (var i = 0; i < RR.length; i++){ var r = RR[i]; if (r.run !== 'h') continue;
+          r.m.position.set(r.rx + r.nx * r.d, r.ry - Math.abs(r.d) * 0.22, r.rz + r.nz * r.d); }
+      }catch(e){}
+    };
+    wrappedUpdate.__nsidedWrapped = true;
+    window.updateRopes = wrappedUpdate;
+  }
+}
+
+/* ── 7. Engine wraps (append-only, run last) ───────────────────── */
+/* loadRing3D: in N-sided mode run our loader and DON'T call through
+   (the RG wrapper would load assets/ring/bannon_ring.glb on top).
+   This wrap is installed after the 2K brick's, so it runs last. */
+var _loadRing3D = (typeof loadRing3D === 'function') ? loadRing3D : null;
+window.loadRing3D = function(){
+  if (variant && enabled){
+    if (typeof arenaIdx !== 'undefined' && arenaIdx === 2) return; /* void theme */
+    ensureVariant();
+    return;
+  }
+  if (_loadRing3D) return _loadRing3D.apply(this, arguments);
+};
+
+/* buildArena: after the rebuild, swap the variant in (or out). On
+   the first build the GLB may still be loading — the procedural ring
+   stays visible as a loading placeholder and the load-complete
+   callback swaps the variant in. */
+var _buildArena = (typeof buildArena === 'function') ? buildArena : null;
+window.buildArena = function(){
+  var r = _buildArena ? _buildArena.apply(this, arguments) : undefined;
+  try {
+    if (variant && enabled){
+      if (ready) swapIn();
+      else ensureVariant();
+    } else {
+      swapOut();
+    }
+  } catch (e) {
+    if (window.console) console.warn('[RING_NSIDED] buildArena wrap:', e);
+  }
+  return r;
+};
+
+/* Per-frame: keep the GLB ropes mesh hidden while the chains draw. */
+try {
+  if (window.BANNON_ROPES && typeof BANNON_ROPES.update === 'function' &&
+      !BANNON_ROPES.update.__nsidedWrapped){
+    var _ru = BANNON_ROPES.update;
+    var _wrappedRU = function(dt){
+      var r = _ru.call(this, dt);
+      try { if (variant && attached) syncRopesMesh(); } catch (e) {}
+      return r;
+    };
+    _wrappedRU.__nsidedWrapped = true;
+    BANNON_ROPES.update = _wrappedRU;
+  }
+} catch (e) {}
+
+/* ── 8. Mode switching + public API ─────────────────────────────── */
+function setVariant(key, opts){
+  opts = opts || {};
+  if (key !== null && !VARIANTS[key]) return false;
+  if (key === variant && !opts.force){ return true; }
+  swapOut();
+  variant = key;
+  explicitChoice = (key !== null);
+  window.BANNON_RING_NSIDED_VARIANT = variant;
+  try { localStorage.setItem(LS_VARIANT, key || ''); } catch (e) {}
+  if (opts.scaleFt != null){
+    var sf = Math.max(HEX_MIN_FT, Math.min(HEX_MAX_FT, +opts.scaleFt || HEX_FT));
+    scaleFt = sf;
+    try { localStorage.setItem(LS_SCALE_FT, String(sf)); } catch (e) {}
+  }
+  if (!variant){
+    ready = false;
+    /* back to the 2K kit / procedural ring: re-enable the 2K kit so
+       the game is not left ringless, then rebuild. */
+    try { if (window.BANNON_RING_2K) BANNON_RING_2K.setEnabled(true); } catch (e) {}
+    if (typeof buildArena === 'function'){ try { buildArena(); } catch (e) {} }
+    return true;
+  }
+  /* Exclusive with the 2K kit: it must be off while a variant is up. */
+  try { if (window.BANNON_RING_2K) BANNON_RING_2K.setEnabled(false); } catch (e) {}
+  ready = !!cache[variant];
+  if (typeof buildArena === 'function'){ try { buildArena(); } catch (e) {} }
+  else ensureVariant();
+  return true;
+}
+function setScaleFt(ft){
+  var sf = Math.max(HEX_MIN_FT, Math.min(HEX_MAX_FT, +ft || HEX_FT));
+  scaleFt = sf;
+  try { localStorage.setItem(LS_SCALE_FT, String(sf)); } catch (e) {}
+  if (variant && VARIANTS[variant].sides === 6) setVariant(variant, { force: true });
+  return scaleFt;
+}
+function status(){
+  var s = { variant: variant, enabled: enabled, ready: ready, attached: attached,
+    scaleFt: scaleFt, scaleXZ: hexScale(), glbs: {}, chains: 0 };
+  Object.keys(VARIANTS).forEach(function(k){
+    s.glbs[k] = cache[k] ? 'loaded' : (loading[k] ? 'loading' :
+      (loadError[k] ? 'error:' + loadError[k] : 'pending'));
+  });
+  try { s.chains = (window.__ringRopes || []).length; } catch (e) {}
+  if (activePoly) s.poly = { apothem: +activePoly.apothem.toFixed(3), toCorner: +activePoly.toCorner.toFixed(3) };
+  return s;
+}
+
+window.BANNON_RING_NSIDED = {
+  setVariant: setVariant, setScaleFt: setScaleFt, status: status,
+  VARIANTS: VARIANTS, RING_DIR: RING_DIR,
+  getGroup: function(){ return group; },
+  getPoly: function(){ return activePoly; }
+};
+
+try { installWraps(); } catch (e) {}
+if (variant && enabled) ensureVariant();
+try { if (window.MANIFESTO) window.MANIFESTO.register({ key: 'ring.nsided', kind: 'gameplay',
+  summary: 'six-sided and eight-sided ring GLBs (TNA 18 ft hex, UFC 30 ft octagon, roped + cage) as selectable ring variants; N-sided rope chains in the hex-brick h format, N-gon rope catch, procedural floor state',
+  call: 'window.BANNON_RING_NSIDED' }); } catch (e) {}
+try { console.log('%c[BANNON_RING_NSIDED] live — six/eight-sided rings (BANNON_RING_NSIDED.setVariant)', 'color:#7CFC00'); } catch (e) {}
+})();
+</script>

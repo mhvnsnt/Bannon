@@ -106,6 +106,10 @@ export interface ArenaSuite2KFields {
   ringSizeId?: string;
   /** Ring shape: 'FourSided' | 'SixSided' | 'Octagon' | 'None'. */
   ringShape?: string;
+  /** Ring GLB variant id from RING_VARIANTS ('six_bannon' | 'six_aaa' |
+   *  'six_impact' | 'eight_ring' | 'eight_cage'). Only applies when
+   *  ringShape is SixSided or Octagon. */
+  ringVariantId?: string;
   /** Rope type: 'TapedRope' | 'SteelCable' | 'BarbedWire' | 'Fence' | 'None'. Bannon-only — 2K has no rope type. */
   ropeType?: string;
   /** Rope diameter in cm (2.5–3.8). Bannon-only. */
@@ -159,6 +163,7 @@ export interface ArenaSuite2KFields {
 export const DEFAULT_2K_FIELDS: Required<ArenaSuite2KFields> = {
   ringSizeId: '20ft',
   ringShape: 'FourSided',
+  ringVariantId: '',
   ropeType: 'TapedRope',
   ropeDiameterCm: 3.2,
   ropeColorBySide: {},
@@ -349,6 +354,12 @@ export function arenaSettingsToSpec(
 
   const ringSize = RING_SIZES.find((r) => r.id === f.ringSizeId) ?? RING_SIZES[0];
   const isOctagon = f.ringShape === 'Octagon' || f.ringSizeId === 'octagon';
+  // The creator has no rope-type picker yet (UI flow §1.7 item 3 is
+  // unbuilt), so the GLB variant implies it: cage -> Fence, roped
+  // octagon -> TapedRope. Otherwise the caller's ropeType stands.
+  const effRopeType = f.ringVariantId === 'eight_cage' ? 'Fence'
+    : f.ringVariantId === 'eight_ring' ? 'TapedRope'
+    : f.ropeType;
   const venueDef = VENUE_DEFAULTS[f.venueSize] ?? VENUE_DEFAULTS.Arena;
   const tronScale = settings.titantronScale ?? 1;
   const led = f.ledModes;
@@ -380,6 +391,7 @@ export function arenaSettingsToSpec(
       r.targetBannonArenaName ?? '',
     ].join(' ');
   }
+  if (f.ringVariantId) legacyValues.ringVariantId = f.ringVariantId;
 
   // Stage parts -> props[]. Web x/y are 0-100 percent across/up the stage;
   // the stage front sits 2400 cm from the ring on -X, the deck is 1219 cm
@@ -551,7 +563,7 @@ export function arenaSettingsToSpec(
       matHeightCm: ringSize.matHeightCm,
       ropeHeightsCm: [...ringSize.ropeHeightsCm],
       ropeDiameterCm: f.ropeDiameterCm,
-      ropeType: f.ropeType,
+      ropeType: effRopeType,
       ropeColorBySide: ropeBySide,
       ropeColorByTier: ropeByTier,
       postDiameterCm: 15.2,
@@ -581,7 +593,11 @@ export function arenaSettingsToSpec(
         led: led.apron ?? 'Off',
       }),
       steelSteps: part('steps', { primaryColor: '#5a5f66' }),
-      fenceHeightCm: isOctagon ? (ringSize as { fenceHeightCm?: number }).fenceHeightCm ?? 175.3 : 0,
+      // Fence height only for the caged octagon (ropeType Fence). A roped
+      // octagon (octagon-rope size row) has ropeHeightsCm and no fence.
+      fenceHeightCm: isOctagon && effRopeType === 'Fence'
+        ? (ringSize as { fenceHeightCm?: number }).fenceHeightCm ?? 175.3
+        : 0,
     },
     ringside: {
       barricadeStyle: BARRICADE_MAP[settings.barricadeStyle ?? ''] ?? 'Guardrail',

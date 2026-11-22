@@ -176,6 +176,114 @@ void ABannonArenaBuilder::BuildRing(const FBannonArenaSpec& S)
 	const float MatZ = R.MatHeightCm;
 	const FString Accent = S.Branding.Accent;
 
+	// N-sided roped ring (SixSided, or Octagon with RopeType != Fence):
+	// N corners, N sides x N tiers of ropes, N x 3 turnbuckle pads, and
+	// steel steps on the two stage-side flat sides. Corners sit at
+	// 2*PI*k/N from +X — the same flat-top orientation as the web GLBs
+	// (build_sixsided_ring.py) and the procedural hex brick. The caged
+	// octagon keeps the fence branch below (it returns before this).
+	// The mat here is a circular placeholder (BasicShapes has no prism);
+	// the true N-gon mat comes from the ring GLB in props[].
+	if (R.Shape == EBannonRingShape::SixSided ||
+		(R.Shape == EBannonRingShape::Octagon && R.RopeType != EBannonRopeType::Fence))
+	{
+		const int32 N = (R.Shape == EBannonRingShape::SixSided) ? 6 : 8;
+		const float OuterR = Half + R.ApronWidthCm / FMath::Cos(PI / N);
+		const float SideLen = 2.f * Half * FMath::Sin(PI / N);
+		const float OuterSideLen = 2.f * OuterR * FMath::Sin(PI / N);
+		const float OuterAp = OuterR * FMath::Cos(PI / N);
+		const float SkirtH = MatZ - 10.f;
+		// mat: circular stand-in, top flush at MatZ
+		AddPiece(TEXT("RingMat"), &R.Mat, BannonArenaShapes::Cylinder, FVector(0, 0, MatZ - 5.f), FVector(2.f * OuterR, 2.f * OuterR, 10.f), FRotator::ZeroRotator, TEXT("#2c2420"));
+		// apron skirt: one thin panel per side (same pattern as the cage
+		// fence branch: box X = thickness, Y = length, yaw = side angle)
+		for (int32 i = 0; i < N; ++i)
+		{
+			const float A = (PI * 2.f / N) * (i + 0.5f);
+			const FVector Dir(FMath::Cos(A), FMath::Sin(A), 0);
+			// Map the side to the nearest of the four 2K side keys
+			// (Stage -X, Crowd +X, Hardcam +Y, Announce -Y).
+			const float CA = FMath::Cos(A), SA = FMath::Sin(A);
+			EBannonRingSide SideKey = EBannonRingSide::Crowd;
+			float BestDot = CA;
+			if (SA > BestDot) { BestDot = SA; SideKey = EBannonRingSide::Hardcam; }
+			if (-CA > BestDot) { BestDot = -CA; SideKey = EBannonRingSide::Stage; }
+			if (-SA > BestDot) { BestDot = -SA; SideKey = EBannonRingSide::Announce; }
+			const FBannonArenaPart* P = R.Aprons.Find(SideKey);
+			AddPiece(TEXT("Apron"), P, BannonArenaShapes::Cube, Dir * OuterAp + FVector(0, 0, SkirtH * 0.5f),
+				FVector(2.f, OuterSideLen, SkirtH), FRotator(0, FMath::RadiansToDegrees(A), 0), TEXT("#0a0a0e"));
+		}
+		// posts at the N corners, just outside the rope polygon
+		const float PostH = R.PostHeightAboveMatCm + MatZ;
+		const float PX = Half + R.PostDiameterCm * 0.5f;
+		for (int32 k = 0; k < N; ++k)
+		{
+			const float A = (PI * 2.f / N) * k;
+			const FVector C(FMath::Cos(A) * PX, FMath::Sin(A) * PX, 0);
+			AddPiece(TEXT("RingPost"), &R.Posts, BannonArenaShapes::Cylinder, C + FVector(0, 0, PostH * 0.5f), FVector(R.PostDiameterCm, R.PostDiameterCm, PostH), FRotator::ZeroRotator, TEXT("#888894"));
+			if (R.bSingleCornerPad && R.RopeHeightsCm.Num() > 0)
+			{
+				const float Z0 = R.RopeHeightsCm[0], Z1 = R.RopeHeightsCm.Last();
+				AddPiece(TEXT("CornerPad"), &R.TurnbucklePads, BannonArenaShapes::Cube, C * 0.97f + FVector(0, 0, MatZ + (Z0 + Z1) * 0.5f), FVector(22.f, 22.f, Z1 - Z0 + 25.f), FRotator(0, FMath::RadiansToDegrees(A) + 45.f, 0), Accent);
+			}
+			else
+			{
+				for (float Z : R.RopeHeightsCm)
+				{
+					AddPiece(TEXT("Turnbuckle"), &R.TurnbucklePads, BannonArenaShapes::Cube, C * 0.96f + FVector(0, 0, MatZ + Z), FVector(20.f, 20.f, 28.f), FRotator(0, FMath::RadiansToDegrees(A) + 45.f, 0), Accent);
+				}
+			}
+		}
+		// ropes: N sides x N tiers. Colour by tier overrides colour by side.
+		// Cylinder axis is Z; FRotator(90, yaw, 0) lays it along yaw in XY.
+		for (int32 k = 0; k < N; ++k)
+		{
+			const float A0 = (PI * 2.f / N) * k, A1 = (PI * 2.f / N) * (k + 1);
+			const FVector P0(FMath::Cos(A0) * Half, FMath::Sin(A0) * Half, 0);
+			const FVector P1(FMath::Cos(A1) * Half, FMath::Sin(A1) * Half, 0);
+			const FVector Mid = (P0 + P1) * 0.5f;
+			const float YawDeg = FMath::RadiansToDegrees(FMath::Atan2(P1.Y - P0.Y, P1.X - P0.X));
+			for (int32 t = 0; t < R.RopeHeightsCm.Num(); ++t)
+			{
+				FString Col = Accent;
+				// Rope colour by nearest cardinal side (see apron mapping above).
+				const float MA = (A0 + A1) * 0.5f;
+				const float MC = FMath::Cos(MA), MS = FMath::Sin(MA);
+				EBannonRingSide RopeSide = EBannonRingSide::Crowd;
+				float RBest = MC;
+				if (MS > RBest) { RBest = MS; RopeSide = EBannonRingSide::Hardcam; }
+				if (-MC > RBest) { RBest = -MC; RopeSide = EBannonRingSide::Stage; }
+				if (-MS > RBest) { RBest = -MS; RopeSide = EBannonRingSide::Announce; }
+				if (const FString* BySide = R.RopeColorBySide.Find(RopeSide)) { Col = *BySide; }
+				if (R.RopeColorByTier.IsValidIndex(t) && !R.RopeColorByTier[t].IsEmpty()) { Col = R.RopeColorByTier[t]; }
+				FBannonArenaPart RopePart; RopePart.PrimaryColor = Col; RopePart.Emissive = 0.f;
+				AddPiece(TEXT("Rope"), &RopePart, BannonArenaShapes::Cylinder, Mid + FVector(0, 0, MatZ + R.RopeHeightsCm[t]),
+					FVector(R.RopeDiameterCm, R.RopeDiameterCm, SideLen), FRotator(90.f, YawDeg, 0), Col);
+			}
+		}
+		// steel steps: one 3-tread set centred on each of the two flat
+		// sides flanking the stage corner (-X), tall end toward the ring.
+		// (The web GLBs bake a single centred stage-side set instead;
+		//  see BANNON_RING_NSIDED — the two-set square default is kept
+		//  here for the UE path.)
+		if (R.SteelSteps.bEnabled)
+		{
+			for (float Sy : { 1.f, -1.f })
+			{
+				const float A = PI + Sy * (PI / N);
+				const FVector Dir(FMath::Cos(A), FMath::Sin(A), 0);
+				for (int32 k = 0; k < 3; ++k)
+				{
+					const float H = MatZ * (k + 1) / 3.f;
+					const float Out = OuterAp + 15.f + (2 - k) * 30.f;
+					AddPiece(TEXT("SteelStep"), &R.SteelSteps, BannonArenaShapes::Cube,
+						Dir * Out + FVector(0, 0, H * 0.5f), FVector(30.f, 90.f, H), FRotator(0, FMath::RadiansToDegrees(A), 0), TEXT("#5a5f66"));
+				}
+			}
+		}
+		return;
+	}
+
 	// mat (canvas over foam over boards): 10cm slab, top flush at MatZ
 	AddPiece(TEXT("RingMat"), &R.Mat, BannonArenaShapes::Cube, FVector(0, 0, MatZ - 5.f), FVector(Deck, Deck, 10.f), FRotator::ZeroRotator, TEXT("#2c2420"));
 	// apron skirt: four hanging panels from the mat edge to the floor
@@ -202,6 +310,21 @@ void ABannonArenaBuilder::BuildRing(const FBannonArenaSpec& S)
 			const FVector Dir(FMath::Cos(A), FMath::Sin(A), 0);
 			AddPiece(TEXT("CageFence"), &R.Posts, BannonArenaShapes::Cube, Dir * Apothem + FVector(0, 0, MatZ + R.FenceHeightCm * 0.5f),
 				FVector(3.f, SideLen, R.FenceHeightCm), FRotator(0, FMath::RadiansToDegrees(A), 0), TEXT("#1a1d22"));
+		}
+		// steel steps: the cage branch used to return before the steps
+		// block below, so the octagon never got steps. Same two-set
+		// placement as the square ring (stage side, -X).
+		if (R.SteelSteps.bEnabled)
+		{
+			for (float Sy : { 1.f, -1.f })
+			{
+				for (int32 k = 0; k < 3; ++k)
+				{
+					const float H = MatZ * (k + 1) / 3.f;
+					AddPiece(TEXT("SteelStep"), &R.SteelSteps, BannonArenaShapes::Cube,
+						FVector(-(Deck * 0.5f + 45.f + (2 - k) * 30.f), Sy * (Half - 60.f), H * 0.5f), FVector(30.f, 90.f, H), FRotator::ZeroRotator, TEXT("#5a5f66"));
+				}
+			}
 		}
 		return;
 	}
