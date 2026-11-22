@@ -21,7 +21,7 @@ import json, os, re, struct, sys
 
 from PIL import Image
 
-WORK = os.path.expanduser("~/workspace/joemashups-convert-wave2")
+WORK = os.path.expanduser("~/workspace/joemashups-convert-wave3g")
 EXTRACTED = os.path.join(WORK, "extracted")
 CONVERTED = os.path.join(WORK, "converted")
 OUTDIR = os.path.join(WORK, "converted-textured")
@@ -46,6 +46,19 @@ HAIR_COLOR = {
     # Ricochet (black, PWG era).
     "scott_hall": (0.09, 0.07, 0.05), "boogeyman": (0.05, 0.04, 0.035),
     "ricochet": (0.05, 0.04, 0.035),
+    # Wave 3a (2026-11-21): Kevin Nash (silver-grey, 2003), The Rock
+    # (bald — fallback only), Chris Jericho (light brown, 2012),
+    # Scott Steiner (blonde, Big Poppa Pump), Cactus Jack (dark brown),
+    # Titus O'Neil (bald — fallback only), Sting (blonde surfer).
+    "kevin_nash": (0.50, 0.50, 0.52), "the_rock": (0.05, 0.04, 0.035),
+    "chris_jericho": (0.32, 0.24, 0.14),
+    "scott_steiner": (0.72, 0.58, 0.32),
+    "cactus_jack": (0.14, 0.10, 0.07), "titus_oneil": (0.04, 0.03, 0.03),
+    "sting": (0.78, 0.62, 0.35),
+    # Wave 3g (2026-11-21): Ric Flair (platinum blond, '87 Nature Boy —
+    # same value as Sting's blond surfer). Titus O'Neil's bald fallback
+    # is the wave-3a entry above (same value; goatee takes it too).
+    "ric_flair": (0.78, 0.62, 0.35),
 }
 # Per-(slug, attire) hair overrides — same wrestler, different era, different
 # hair. Retro Orton (SES_HEAD 2K15 port, 2004-06) has short DARK brown hair;
@@ -69,7 +82,19 @@ HAIR_COLOR_ATTIRE = {
 HAIR_PARTS = {"joe", "object0", "h_acce", "mesh", "combinations"}
 # Part name -> texture base name (before "_color"), where 2K's spelling
 # differs between the mesh and the texture file.
-TEXTURE_ALIASES = {"nail": "nails", "undwear": "underwear"}
+TEXTURE_ALIASES = {"nail": "nails", "undwear": "underwear",
+    # Wave 3a: SES_HEAD's Jericho meshes are l_wrists / r_wrists (plural)
+    # but the textures are l_wrist_color / r_wrist_color (singular).
+    "l_wrists": "l_wrist", "r_wrists": "r_wrist",
+    # Wave 3c (2026-11-21): AJ Styles' jacket is split into three meshes
+    # (M_Jacket / M_Jacket_noHood / M_HoodUp) that all use the ONE "jacket"
+    # material in the .mtls — jacket_color.DDS covers all three.
+    "jacket_nohood": "jacket", "hoodup": "jacket",
+    # Karl Anderson 2K23 .mdl: the eyeball mesh is "eye_r" (not M_EYE);
+    # its texture is eye_color.DDS. eye_overlay is the cornea shell over
+    # the front of the eyeball (same UVs) — it takes the same texture, or
+    # its opaque grey hides the iris entirely.
+    "eye_r": "eye", "eye_overlay": "eye"}
 FLAT_COLOR = {
     "teeth": (0.95, 0.95, 0.92), "tongue": (0.45, 0.15, 0.18),
     "mouthbag": (0.25, 0.08, 0.10),
@@ -78,6 +103,38 @@ FLAT_COLOR = {
     # mods (Ricochet PWG ships eyelash_color only) — dark makeup, not
     # unresolved. Was DEFAULT_FLAT grey, which the gate rightly fails.
     "eyeshadow": (0.10, 0.08, 0.08),
+    # ula_fala: The Rock's Samoan seed necklace (CryiNinja 2K25) ships no
+    # texture. The mod's own preview shows red-dominant seeds — dark red
+    # flat, not unresolved grey.
+    "ula_fala": (0.45, 0.08, 0.08),
+    # s_belt: Ric Flair's Clash '95 robe tie — a real mesh (69 verts, the
+    # vertical tie strip down the robe front) with NO texture in the source
+    # (no belt material in the .mtls, no belt_color.DDS). The robe is black
+    # (jacket_color dominant color) and the tie reads black in the render,
+    # so the belt takes the robe's near-black, not DEFAULT_FLAT grey.
+    "s_belt": (0.08, 0.08, 0.08),
+}
+# Per-(slug, attire) flat colours for textureless parts whose colour varies
+# by attire. Same shape as HAIR_COLOR_ATTIRE; checked before FLAT_COLOR.
+# Wave 3a: Sting's M_U_Acce is the jacket fringe (verified by mesh bounds:
+# y 1.15-1.53, x +/-0.69, behind the body). No u_acce texture exists in any
+# of the 7 RARs and the .mtls has no u_acce material; the fringe UVs sample
+# a mixed strip of the jacket texture (mostly dark + flecks), so a texture
+# mapping is wrong. Each attire's fringe matches its jacket accent — colours
+# sampled from the mod's own reference screenshots + jacket textures:
+# havoc89 bright green (Thunderdome.png shows green fringe), havoc93 same
+# green (green-accent jacket + neon green tights), iquit purple (jacket
+# texture mean), njpw_rude white/silver (white jacket, light fringe in
+# VsRickRudeNJPW.png), cotc_xv gold (jacket trim, sampled), poster
+# teal-green (jacket base, sampled), vs_rich91 pink (jacket trim, sampled).
+FLAT_COLOR_ATTIRE = {
+    ("sting", "havoc89"): {"u_acce": (0.49, 0.74, 0.23)},
+    ("sting", "havoc93"): {"u_acce": (0.49, 0.74, 0.23)},
+    ("sting", "iquit"): {"u_acce": (0.54, 0.29, 0.51)},
+    ("sting", "njpw_rude"): {"u_acce": (0.85, 0.85, 0.85)},
+    ("sting", "cotc_xv"): {"u_acce": (0.56, 0.52, 0.38)},
+    ("sting", "poster"): {"u_acce": (0.29, 0.40, 0.36)},
+    ("sting", "vs_rich91"): {"u_acce": (0.70, 0.36, 0.58)},
 }
 # NOTE: "combinations" was here at (0.16, 0.16, 0.17) grey — WRONG, it is
 # the facial-hair mesh. Moved to HAIR_PARTS 2026-11-20 (see above).
@@ -296,6 +353,10 @@ def texture_glb(slug, glb_rel, mcd_files, log):
             resolved[mesh["name"]] = (
                 "flat", HAIR_COLOR_ATTIRE.get((slug, log.get("attire")),
                         HAIR_COLOR.get(slug, (0.08, 0.06, 0.05))), part)
+        elif part in FLAT_COLOR_ATTIRE.get((slug, log.get("attire")), {}):
+            resolved[mesh["name"]] = (
+                "flat",
+                FLAT_COLOR_ATTIRE[(slug, log.get("attire"))][part], part)
         elif part in FLAT_COLOR:
             resolved[mesh["name"]] = ("flat", FLAT_COLOR[part], part)
         else:

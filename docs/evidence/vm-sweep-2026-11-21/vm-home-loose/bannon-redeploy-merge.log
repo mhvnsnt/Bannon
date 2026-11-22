@@ -1,0 +1,311 @@
+=== CLONE (blob:none, no-checkout) ===
+Cloning into 'bannon-redeploy'...
+=== TRUST CHECK: hooks + attributes (plain reads) ===
+applypatch-msg.sample
+commit-msg.sample
+fsmonitor-watchman.sample
+post-update.sample
+pre-applypatch.sample
+pre-commit.sample
+pre-merge-commit.sample
+pre-push.sample
+pre-rebase.sample
+pre-receive.sample
+prepare-commit-msg.sample
+push-to-checkout.sample
+sendemail-validate.sample
+update.sample
+no .gitattributes at root
+=== FETCH branches ===
+From https://github.com/mhvnsnt/Bannon
+ * branch            muse/web-upgrade -> FETCH_HEAD
+ * branch            muse/web-upgrade-theory-model -> FETCH_HEAD
+ * branch            muse/web-upgrade-physicspull -> FETCH_HEAD
+ * branch            muse/web-upgrade-retargetfix -> FETCH_HEAD
+ * branch            muse/web-upgrade-loadorder -> FETCH_HEAD
+ * branch            muse/web-upgrade-hosting -> FETCH_HEAD
+c84407a046dcfaaf7588b93e59741ca62dee5b0e
+6eec7cdeb8d7286bcc954e37f5f4657cf8e92946
+=== SPARSE CHECKOUT ===
+=== CHECKOUT c84407a0 on local-only branch ===
+Switched to a new branch 'muse/web-upgrade-redeploy-local'
+c84407a Docs: record load-order PR in HANDOFF_CURRENT_WORK.md
+a94d3e4 Docs: record retarget-fix PR in HANDOFF_CURRENT_WORK.md
+d91630c Docs: record physics-pull PR in HANDOFF_CURRENT_WORK.md
+=== MERGING origin/muse/web-upgrade-theory-model ===
+Merge made by the 'ort' strategy.
+ BANNON_v150.html                                   |   5 +-
+ BANNON_v150.src.html                               |   5 +-
+ .../characters/theory/theory_attire01_rigged.glb   | Bin 0 -> 31377772 bytes
+ docs/handoff/web-upgrade-theory-model.md           | 288 ++++++++++++++++
+ roster.json                                        |  19 +-
+ src/data/model_sources.json                        |  21 +-
+ src/data/roster.json                               |  19 +-
+ tools/harness/capture_spawn.cjs                    | 118 +++++++
+ tools/harness/models_verify.cjs                    |  24 +-
+ tools/model_diag/skinqa.cjs                        |  20 +-
+ tools/models/gen_model_wiring.py                   |  45 ++-
+ tools/models/patch_roster.py                       |  16 +-
+ tools/models/rig_theory.py                         | 372 +++++++++++++++++++++
+ 13 files changed, 924 insertions(+), 28 deletions(-)
+ create mode 100644 assets/characters/theory/theory_attire01_rigged.glb
+ create mode 100644 docs/handoff/web-upgrade-theory-model.md
+ create mode 100644 tools/harness/capture_spawn.cjs
+ create mode 100644 tools/models/rig_theory.py
+--- merged muse/web-upgrade-theory-model clean
+=== MERGING origin/muse/web-upgrade-physicspull ===
+Auto-merging BANNON_v150.html
+Auto-merging BANNON_v150.src.html
+Merge made by the 'ort' strategy.
+ BANNON_v150.html                            | 372 ++++++++++++++++++++-
+ BANNON_v150.src.html                        | 372 ++++++++++++++++++++-
+ docs/handoff/web-upgrade-physicspull.md     | 140 ++++++++
+ docs/physics-pullin/README.md               | 142 ++++++++
+ docs/physics-pullin/teardown-physx-havok.md | 121 +++++++
+ docs/physics-pullin/verify-log.md           | 367 +++++++++++++++++++++
+ tools/harness/gamefeel_calibrate.cjs        | 360 +++++++++++++++++++++
+ tools/harness/gamefeel_diag.cjs             | 134 ++++++++
+ tools/harness/gamefeel_diag2.cjs            |  73 +++++
+ tools/harness/gamefeel_diag3.cjs            |  59 ++++
+ tools/harness/gamefeel_gate.cjs             | 484 ++++++++++++++++++++++++++++
+ tools/harness/gamefeel_probe.cjs            |  74 +++++
+ tools/physics/bricks/BANNON_GAMEFEEL.js     | 350 ++++++++++++++++++++
+ tools/physics/gamefeel_smoke.cjs            | 226 +++++++++++++
+ tools/physics/inject_gamefeel.py            | 249 ++++++++++++++
+ 15 files changed, 3503 insertions(+), 20 deletions(-)
+ create mode 100644 docs/handoff/web-upgrade-physicspull.md
+ create mode 100644 docs/physics-pullin/README.md
+ create mode 100644 docs/physics-pullin/teardown-physx-havok.md
+ create mode 100644 docs/physics-pullin/verify-log.md
+ create mode 100644 tools/harness/gamefeel_calibrate.cjs
+ create mode 100644 tools/harness/gamefeel_diag.cjs
+ create mode 100644 tools/harness/gamefeel_diag2.cjs
+ create mode 100644 tools/harness/gamefeel_diag3.cjs
+ create mode 100644 tools/harness/gamefeel_gate.cjs
+ create mode 100644 tools/harness/gamefeel_probe.cjs
+ create mode 100644 tools/physics/bricks/BANNON_GAMEFEEL.js
+ create mode 100644 tools/physics/gamefeel_smoke.cjs
+ create mode 100644 tools/physics/inject_gamefeel.py
+--- merged muse/web-upgrade-physicspull clean
+=== MERGING origin/muse/web-upgrade-retargetfix ===
+Auto-merging BANNON_v150.html
+Auto-merging BANNON_v150.src.html
+Merge made by the 'ort' strategy.
+ BANNON_v150.html                                   |  42 ++-
+ BANNON_v150.src.html                               |  42 ++-
+ assets/moves/clips/AKI_ANGLE_SLAM_P1.json          |   2 +-
+ assets/moves/clips/AKI_ANGLE_SLAM_P1__RECV.json    |   2 +-
+ assets/moves/clips/AKI_ANKLE_LOCK_BREAKUP.json     |   2 +-
+ .../moves/clips/AKI_ANKLE_LOCK_BREAKUP__RECV.json  |   2 +-
+ assets/moves/clips/AKI_ANKLE_LOCK_P1.json          |   2 +-
+ assets/moves/clips/AKI_ANKLE_LOCK_P1__RECV.json    |   2 +-
+ assets/moves/clips/AKI_ANKLE_LOCK_RELEASE.json     |   2 +-
+ .../moves/clips/AKI_ANKLE_LOCK_RELEASE__RECV.json  |   2 +-
+ assets/moves/clips/AKI_ANKLE_LOCK_REPEAT.json      |   2 +-
+ .../moves/clips/AKI_ANKLE_LOCK_REPEAT__RECV.json   |   2 +-
+ assets/moves/clips/AKI_ANKLE_LOCK_WIN.json         |   2 +-
+ assets/moves/clips/AKI_ANKLE_LOCK_WIN__RECV.json   |   2 +-
+ assets/moves/clips/AKI_FROG_SPLASH_MISS_A.json     |   2 +-
+ assets/moves/clips/AKI_FROG_SPLASH_MISS_B.json     |   2 +-
+ assets/moves/clips/AKI_FROG_SPLASH_MISS_C.json     |   2 +-
+ assets/moves/clips/AKI_FROG_SPLASH_P1.json         |   2 +-
+ assets/moves/clips/AKI_FROG_SPLASH_P1__RECV.json   |   2 +-
+ .../moves/clips/AKI_GERMAN_SUPLEX_PIN_BREAKUP.json |   2 +-
+ .../clips/AKI_GERMAN_SUPLEX_PIN_BREAKUP__RECV.json |   2 +-
+ assets/moves/clips/AKI_GERMAN_SUPLEX_PIN_P1.json   |   2 +-
+ .../clips/AKI_GERMAN_SUPLEX_PIN_P1__RECV.json      |   2 +-
+ .../moves/clips/AKI_GERMAN_SUPLEX_PIN_RELEASE.json |   2 +-
+ .../clips/AKI_GERMAN_SUPLEX_PIN_RELEASE__RECV.json |   2 +-
+ .../moves/clips/AKI_GERMAN_SUPLEX_PIN_REPEAT.json  |   2 +-
+ .../clips/AKI_GERMAN_SUPLEX_PIN_REPEAT__RECV.json  |   2 +-
+ assets/moves/clips/AKI_GERMAN_SUPLEX_PIN_WIN.json  |   2 +-
+ .../clips/AKI_GERMAN_SUPLEX_PIN_WIN__RECV.json     |   2 +-
+ assets/moves/clips/AKI_LOU_THESZ_PRESS_P1.json     |   2 +-
+ .../moves/clips/AKI_LOU_THESZ_PRESS_P1__RECV.json  |   2 +-
+ assets/moves/clips/AKI_PILEDRIVER_P1.json          |   2 +-
+ assets/moves/clips/AKI_PILEDRIVER_P1__RECV.json    |   2 +-
+ assets/moves/clips/AKI_ROCK_BOTTOM_P1.json         |   2 +-
+ assets/moves/clips/AKI_ROCK_BOTTOM_P1__RECV.json   |   2 +-
+ assets/moves/clips/AKI_ROLLING_GERMANS_P1.json     |   2 +-
+ .../moves/clips/AKI_ROLLING_GERMANS_P1__RECV.json  |   2 +-
+ assets/moves/clips/AKI_ROLLING_GERMANS_REPEAT.json |   2 +-
+ .../clips/AKI_ROLLING_GERMANS_REPEAT__RECV.json    |   2 +-
+ assets/moves/clips/AKI_SENTON_SPLASH_P1.json       |   2 +-
+ assets/moves/clips/AKI_SPEAR_P1.json               |   2 +-
+ assets/moves/clips/AKI_SPEAR_P1__RECV.json         |   2 +-
+ assets/moves/clips/AKI_SPINEBUSTER_P1.json         |   2 +-
+ assets/moves/clips/AKI_SPINEBUSTER_P1__RECV.json   |   2 +-
+ assets/moves/clips/AKI_SPINNING_HEEL_KICK.json     |   2 +-
+ assets/moves/clips/AKI_STANCE.json                 |   2 +-
+ assets/moves/clips/AKI_STUNNER_P1.json             |   2 +-
+ assets/moves/clips/AKI_STUNNER_P1__RECV.json       |   2 +-
+ docs/handoff/web-upgrade-retargetfix.md            | 405 +++++++++++++++++++++
+ tools/aki/aki_to_bannon.py                         | 184 +++++++++-
+ tools/harness/capture_gore_retargetfix.cjs         | 305 ++++++++++++++++
+ 51 files changed, 1006 insertions(+), 64 deletions(-)
+ create mode 100644 docs/handoff/web-upgrade-retargetfix.md
+ create mode 100644 tools/harness/capture_gore_retargetfix.cjs
+--- merged muse/web-upgrade-retargetfix clean
+=== MERGING origin/muse/web-upgrade-loadorder ===
+Auto-merging BANNON_v150.html
+Auto-merging BANNON_v150.src.html
+Merge made by the 'ort' strategy.
+ BANNON_v150.html                          | 459 ++++++++++++++++++++++++---
+ BANNON_v150.src.html                      | 459 ++++++++++++++++++++++++---
+ assets/vendor/SkeletonUtils.js            | 504 ++++++++++++++++++++++++++++++
+ docs/handoff/web-upgrade-loadorder.md     | 320 +++++++++++++++++++
+ tools/harness/loadorder_match_shot.cjs    | 172 ++++++++++
+ tools/harness/loadorder_verify.cjs        | 251 +++++++++++++++
+ tools/loadorder/gen_load_gate.py          | 332 ++++++++++++++++++++
+ tools/loadorder/load_gate_brick.js        | 279 +++++++++++++++++
+ tools/loadorder/load_gate_early.js        |  44 +++
+ tools/loadorder/syntax_sweep.py           |  64 ++++
+ visuals/loadorder_after_match.png         | Bin 0 -> 576456 bytes
+ visuals/loadorder_after_select.png        | Bin 0 -> 326533 bytes
+ visuals/loadorder_after_select_early.png  | Bin 0 -> 324998 bytes
+ visuals/loadorder_before_select.png       | Bin 0 -> 307282 bytes
+ visuals/loadorder_before_select_early.png | Bin 0 -> 299657 bytes
+ visuals/loadorder_report_after.json       | 237 ++++++++++++++
+ visuals/loadorder_report_before.json      | 251 +++++++++++++++
+ visuals/loadorder_report_match.json       | 256 +++++++++++++++
+ visuals/models_verify_report_after.json   | 198 ++++++++++++
+ 19 files changed, 3744 insertions(+), 82 deletions(-)
+ create mode 100644 assets/vendor/SkeletonUtils.js
+ create mode 100644 docs/handoff/web-upgrade-loadorder.md
+ create mode 100644 tools/harness/loadorder_match_shot.cjs
+ create mode 100644 tools/harness/loadorder_verify.cjs
+ create mode 100644 tools/loadorder/gen_load_gate.py
+ create mode 100644 tools/loadorder/load_gate_brick.js
+ create mode 100644 tools/loadorder/load_gate_early.js
+ create mode 100644 tools/loadorder/syntax_sweep.py
+ create mode 100644 visuals/loadorder_after_match.png
+ create mode 100644 visuals/loadorder_after_select.png
+ create mode 100644 visuals/loadorder_after_select_early.png
+ create mode 100644 visuals/loadorder_before_select.png
+ create mode 100644 visuals/loadorder_before_select_early.png
+ create mode 100644 visuals/loadorder_report_after.json
+ create mode 100644 visuals/loadorder_report_before.json
+ create mode 100644 visuals/loadorder_report_match.json
+ create mode 100644 visuals/models_verify_report_after.json
+--- merged muse/web-upgrade-loadorder clean
+=== ALL MERGES CLEAN ===
+e070768 redeploy-local: merge muse/web-upgrade-loadorder
+148d089 redeploy-local: merge muse/web-upgrade-retargetfix
+db714f2 redeploy-local: merge muse/web-upgrade-physicspull
+378deec redeploy-local: merge muse/web-upgrade-theory-model
+c84407a Docs: record load-order PR in HANDOFF_CURRENT_WORK.md
+1c17f1b Load order: real GLBs first, procedural opt-in only (web-upgrade)
+a94d3e4 Docs: record retarget-fix PR in HANDOFF_CURRENT_WORK.md
+0f6ed99 Handoff: record PR #152
+c0ac085 Retarget fix: make the Gore (AKI spear) actually launch + sell
+d91630c Docs: record physics-pull PR in HANDOFF_CURRENT_WORK.md
+=== DIFF vs 6eec7cde (deployed base) ===
+ visuals/loadorder_report_after.json                | 237 ++++++
+ visuals/loadorder_report_before.json               | 251 ++++++
+ visuals/loadorder_report_match.json                | 256 ++++++
+ visuals/models_verify_report_after.json            | 198 +++++
+ 99 files changed, 10236 insertions(+), 194 deletions(-)
+99 /home/ubuntu/redeploy-diff.txt
+BANNON_v150.html
+BANNON_v150.src.html
+assets/characters/theory/theory_attire01_rigged.glb
+assets/moves/clips/AKI_ANGLE_SLAM_P1.json
+assets/moves/clips/AKI_ANGLE_SLAM_P1__RECV.json
+assets/moves/clips/AKI_ANKLE_LOCK_BREAKUP.json
+assets/moves/clips/AKI_ANKLE_LOCK_BREAKUP__RECV.json
+assets/moves/clips/AKI_ANKLE_LOCK_P1.json
+assets/moves/clips/AKI_ANKLE_LOCK_P1__RECV.json
+assets/moves/clips/AKI_ANKLE_LOCK_RELEASE.json
+assets/moves/clips/AKI_ANKLE_LOCK_RELEASE__RECV.json
+assets/moves/clips/AKI_ANKLE_LOCK_REPEAT.json
+assets/moves/clips/AKI_ANKLE_LOCK_REPEAT__RECV.json
+assets/moves/clips/AKI_ANKLE_LOCK_WIN.json
+assets/moves/clips/AKI_ANKLE_LOCK_WIN__RECV.json
+assets/moves/clips/AKI_FROG_SPLASH_MISS_A.json
+assets/moves/clips/AKI_FROG_SPLASH_MISS_B.json
+assets/moves/clips/AKI_FROG_SPLASH_MISS_C.json
+assets/moves/clips/AKI_FROG_SPLASH_P1.json
+assets/moves/clips/AKI_FROG_SPLASH_P1__RECV.json
+assets/moves/clips/AKI_GERMAN_SUPLEX_PIN_BREAKUP.json
+assets/moves/clips/AKI_GERMAN_SUPLEX_PIN_BREAKUP__RECV.json
+assets/moves/clips/AKI_GERMAN_SUPLEX_PIN_P1.json
+assets/moves/clips/AKI_GERMAN_SUPLEX_PIN_P1__RECV.json
+assets/moves/clips/AKI_GERMAN_SUPLEX_PIN_RELEASE.json
+assets/moves/clips/AKI_GERMAN_SUPLEX_PIN_RELEASE__RECV.json
+assets/moves/clips/AKI_GERMAN_SUPLEX_PIN_REPEAT.json
+assets/moves/clips/AKI_GERMAN_SUPLEX_PIN_REPEAT__RECV.json
+assets/moves/clips/AKI_GERMAN_SUPLEX_PIN_WIN.json
+assets/moves/clips/AKI_GERMAN_SUPLEX_PIN_WIN__RECV.json
+assets/moves/clips/AKI_LOU_THESZ_PRESS_P1.json
+assets/moves/clips/AKI_LOU_THESZ_PRESS_P1__RECV.json
+assets/moves/clips/AKI_PILEDRIVER_P1.json
+assets/moves/clips/AKI_PILEDRIVER_P1__RECV.json
+assets/moves/clips/AKI_ROCK_BOTTOM_P1.json
+assets/moves/clips/AKI_ROCK_BOTTOM_P1__RECV.json
+assets/moves/clips/AKI_ROLLING_GERMANS_P1.json
+assets/moves/clips/AKI_ROLLING_GERMANS_P1__RECV.json
+assets/moves/clips/AKI_ROLLING_GERMANS_REPEAT.json
+assets/moves/clips/AKI_ROLLING_GERMANS_REPEAT__RECV.json
+assets/moves/clips/AKI_SENTON_SPLASH_P1.json
+assets/moves/clips/AKI_SPEAR_P1.json
+assets/moves/clips/AKI_SPEAR_P1__RECV.json
+assets/moves/clips/AKI_SPINEBUSTER_P1.json
+assets/moves/clips/AKI_SPINEBUSTER_P1__RECV.json
+assets/moves/clips/AKI_SPINNING_HEEL_KICK.json
+assets/moves/clips/AKI_STANCE.json
+assets/moves/clips/AKI_STUNNER_P1.json
+assets/moves/clips/AKI_STUNNER_P1__RECV.json
+assets/vendor/SkeletonUtils.js
+docs/HANDOFF_CURRENT_WORK.md
+docs/handoff/web-upgrade-loadorder.md
+docs/handoff/web-upgrade-physics-study.md
+docs/handoff/web-upgrade-physicspull.md
+docs/handoff/web-upgrade-retargetfix.md
+docs/handoff/web-upgrade-theory-model.md
+docs/physics-pullin/README.md
+docs/physics-pullin/teardown-physx-havok.md
+docs/physics-pullin/verify-log.md
+docs/physics-references/casual-pro-wrestling.md
+docs/physics-references/gang-beasts.md
+docs/physics-references/human-fall-flat.md
+docs/physics-references/synthesis.md
+docs/physics-references/verify-log.md
+roster.json
+src/data/model_sources.json
+src/data/roster.json
+tools/aki/aki_to_bannon.py
+tools/harness/capture_gore_retargetfix.cjs
+tools/harness/capture_spawn.cjs
+tools/harness/gamefeel_calibrate.cjs
+tools/harness/gamefeel_diag.cjs
+tools/harness/gamefeel_diag2.cjs
+tools/harness/gamefeel_diag3.cjs
+tools/harness/gamefeel_gate.cjs
+tools/harness/gamefeel_probe.cjs
+tools/harness/loadorder_match_shot.cjs
+tools/harness/loadorder_verify.cjs
+tools/harness/models_verify.cjs
+tools/loadorder/gen_load_gate.py
+tools/loadorder/load_gate_brick.js
+tools/loadorder/load_gate_early.js
+tools/loadorder/syntax_sweep.py
+tools/model_diag/skinqa.cjs
+tools/models/gen_model_wiring.py
+tools/models/patch_roster.py
+tools/models/rig_theory.py
+tools/physics/bricks/BANNON_GAMEFEEL.js
+tools/physics/gamefeel_smoke.cjs
+tools/physics/inject_gamefeel.py
+visuals/loadorder_after_match.png
+visuals/loadorder_after_select.png
+visuals/loadorder_after_select_early.png
+visuals/loadorder_before_select.png
+visuals/loadorder_before_select_early.png
+visuals/loadorder_report_after.json
+visuals/loadorder_report_before.json
+visuals/loadorder_report_match.json
+visuals/models_verify_report_after.json
+=== DISK ===
+/dev/sda1       193G  190G  3.5G  99% /
+754M	/home/ubuntu/bannon-redeploy
+=== DONE ===

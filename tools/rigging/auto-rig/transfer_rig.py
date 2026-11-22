@@ -43,11 +43,36 @@ parts first, real files, never a substitute):
     No twin exists. The target gets the 2K26 UNIVERSAL RIG (175-joint core,
     Mars ~18:17: "2K has one perfect universal rig/skeleton that goes to
     every one of their models, and all our models should be rigged up to
-    it"). The universal skeleton is fit to the target mesh's proportions
-    and weights are transferred by nearest-surface from the reference mesh.
+    it"). IMPLEMENTED 2026-11-21 (Sting/Toxin lane) — design, verified
+    from the reference data before a line was written:
+      * The 2K skeleton is a TEMPLATE: Cody Rhodes' and Titus O'Neil's
+        joint world positions are IDENTICAL (all 175 core joints), and
+        J x IBM = identity for every joint of both files. Per-character
+        proportions live in the MESH, not the skeleton.
+      * So the skeleton + IBMs are copied VERBATIM from the reference
+        (Cody Rhodes default_attire.glb, male) — no S2S3 move, no IBM
+        re-expression. The 2K skeleton frame is Y-DOWN (180 deg about X
+        vs the mesh — ROTATION_FRAME.md); moving it upright would break
+        the FK convention every 2K clip relies on. The transfer only
+        supplies WEIGHTS, by nearest-surface from the reference mesh
+        (same KD-tree + normal-alignment matcher as twin mode, k=5).
+      * Precondition checked, not assumed: the reference's rest skin map
+        M = J x IBM must be identity for every joint (< 1e-3), else the
+        verbatim copy is invalid and the transfer aborts.
+      * Gates are looser than twin mode (different person, different
+        body): abort on median > 50 mm or p90 > 200 mm (wrong pose or
+        scale); warn on median > 25 mm, p90 > 100 mm, bad normals > 10%.
+        The real gates are downstream: validate_universal.py (V1-V11
+        donor-relative — absolute V10/V11 FAIL BY DESIGN on 2K files
+        because the Y-down joints sit far from their weighted centroids;
+        Cody himself measures 1.45 m on J_Head), the numpy pose test
+        (weights move the right regions, compared against the donor
+        under the identical pose), and look-checked renders.
     Canonical references: male = Cody Rhodes default_attire.glb, female =
-    Alexa Bliss default attire (strip Hair_b*/Ct_sim_* chains).
-    See ~/workspace/bannon-2k26-rig-mechanics/UNIVERSAL_RIG.md.
+    Alexa Bliss default attire (strip Hair_b*/Ct_sim_* chains — female
+    stripping is NOT implemented; universal raises for --sex female).
+    See ~/workspace/bannon-2k26-rig-mechanics/UNIVERSAL_RIG.md and
+    phase3/ROTATION_FRAME.md.
   Tier 3 — UniRig (NOT re-implemented — reuse tools/unirig/batch_rerig.py):
     No twin AND no usable reference. The hosted UniRig space predicts a
     28-joint skeleton + weights from the mesh alone (~20-25 min/model).
@@ -769,10 +794,288 @@ def twin_transfer(unrigged_plain, twin_plain, twin_orig, out_path):
 
 
 # ---------------------------------------------------------- universal mode
+_COMP_DTYPES = {5120: np.int8, 5121: np.uint8, 5122: np.int16,
+                5123: np.uint16, 5125: np.uint32, 5126: np.float32}
+_COMP_N = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
+
+
+def acc_typed(js, blob, acc_idx):
+    """Read an accessor with its OWN component type (no assumption)."""
+    acc = js['accessors'][acc_idx]
+    bv = js['bufferViews'][acc['bufferView']]
+    off = bv.get('byteOffset', 0) + acc.get('byteOffset', 0)
+    dt = _COMP_DTYPES[acc['componentType']]
+    n = acc['count'] * _COMP_N[acc['type']]
+    return np.frombuffer(blob, dtype=dt, count=n, offset=off).reshape(
+        -1, _COMP_N[acc['type']]).copy()
+
+
+def iter_prims(js):
+    """Yield (mesh_index, mesh_name, prim_index, primitive) for every primitive."""
+    for mi, m in enumerate(js.get('meshes', [])):
+        for pi, p in enumerate(m['primitives']):
+            yield mi, m.get('name', f'mesh{mi}'), pi, p
+
+
 def universal_transfer(unrigged_plain, reference_glb, out_path, sex='male'):
-    raise NotImplementedError(
-        'universal mode: implemented in phase 2 of this lane — see TOOL.md. '
-        'Reference rig spec: ~/workspace/bannon-2k26-rig-mechanics/UNIVERSAL_RIG.md')
+    """Tier-2 universal transfer (implemented 2026-11-21, Sting lane).
+
+    Design (verified from the reference data, see the module docstring):
+    the 2K skeleton is a template shared by every character (Cody ==
+    Titus joint worlds exactly; J x IBM = identity for every joint), so
+    the skeleton + IBMs copy VERBATIM from the reference and only the
+    WEIGHTS transfer, by nearest-surface (KD-tree + normal alignment,
+    k=5) from the reference mesh to the target mesh. Multi-mesh /
+    multi-primitive aware (unlike twin mode's single-primitive path).
+    The target's mesh data is untouched (same accessors/bufferViews).
+    """
+    if sex != 'male':
+        raise NotImplementedError(
+            'universal female: the Alexa Bliss reference carries Hair_b*/'
+            'Ct_sim_* chains that must be stripped (and their weights '
+            'reassigned) before the core can copy — not implemented. '
+            'Strip the reference to the 175-joint core first.')
+    ju, bu = read_glb(unrigged_plain)
+    jr, br = read_glb(reference_glb)
+    if ju.get('skins'):
+        raise ValueError(f'{unrigged_plain}: already has a skin — refusing '
+                         f'to re-rig a rigged file.')
+    if not jr.get('skins'):
+        raise ValueError(f'{reference_glb}: reference has no skin.')
+    ref_skin = jr['skins'][0]
+    ref_joints = list(ref_skin['joints'])
+    n_joints = len(ref_joints)
+    ref_names = [jr['nodes'][j].get('name') for j in ref_joints]
+    print(f'reference {reference_glb}: {n_joints} joints '
+          f'(first={ref_names[0]} last={ref_names[-1]})')
+
+    # ---- precondition: rest skin map M = J x IBM is IDENTITY for every
+    # joint. Only then is a verbatim skeleton+IBM copy valid (rest pose
+    # stays identity whatever the target mesh is). rest_skin_map also
+    # verifies M is identical across joints.
+    M = rest_skin_map(jr, br)
+    dev = float(np.abs(M - np.eye(4)).max())
+    print(f'reference rest skin map JxIBM: max |M - I| = {dev:.6f}')
+    if dev > 1e-3:
+        raise ValueError(
+            f'reference rest skin map is NOT identity (max dev {dev:.6f}) — '
+            f'the skeleton frame differs from the mesh frame, so a verbatim '
+            f'copy would be wrong. Universal mode only applies to 2K '
+            f'references whose JxIBM is identity; aborting, not guessing.')
+
+    # ---- gather the reference mesh (all primitives with skin data)
+    ref_pos, ref_nrm, ref_jts, ref_wts = [], [], [], []
+    for mi, mname, pi, p in iter_prims(jr):
+        at = p['attributes']
+        if 'JOINTS_0' not in at or 'WEIGHTS_0' not in at:
+            print(f'  reference prim {mname}: no skin data — skipped from the tree')
+            continue
+        ref_pos.append(acc_typed(jr, br, at['POSITION']).astype(np.float64))
+        ref_nrm.append(acc_typed(jr, br, at['NORMAL']).astype(np.float64)
+                       if 'NORMAL' in at else
+                       np.zeros((len(ref_pos[-1]), 3)))
+        ref_jts.append(acc_typed(jr, br, at['JOINTS_0']).astype(np.int64))
+        ref_wts.append(acc_typed(jr, br, at['WEIGHTS_0']).astype(np.float64))
+    ref_pos = np.concatenate(ref_pos)
+    ref_nrm = np.concatenate(ref_nrm)
+    ref_jts = np.concatenate(ref_jts)
+    ref_wts = np.concatenate(ref_wts)
+    # normalize reference normals (defensive — the matcher uses dot products)
+    nn = np.linalg.norm(ref_nrm, axis=1, keepdims=True)
+    ref_nrm = np.where(nn > 1e-9, ref_nrm / np.maximum(nn, 1e-9), 0.0)
+    wsum_ref = ref_wts.sum(1)
+    print(f'reference mesh: {len(ref_pos)} verts, weight row sums '
+          f'[{wsum_ref.min():.4f}, {wsum_ref.max():.4f}], '
+          f'max joint index {int(ref_jts.max())}')
+    if int(ref_jts.max()) >= n_joints:
+        raise ValueError('reference weights reference a joint outside the skin')
+
+    # ---- transfer weights, per target primitive
+    per_prim = []  # (mesh_name, n_verts, median_mm, p90_mm, max_mm, bad_normal)
+    new_skin_data = {}  # (mi, pi) -> (joints uint8 (n,4), weights float32 (n,4))
+    all_dist, all_ndot = [], []
+    for mi, mname, pi, p in iter_prims(ju):
+        at = p['attributes']
+        p_tgt = acc_typed(ju, bu, at['POSITION']).astype(np.float64)
+        if 'NORMAL' in at:
+            n_tgt = acc_typed(ju, bu, at['NORMAL']).astype(np.float64)
+            nn = np.linalg.norm(n_tgt, axis=1, keepdims=True)
+            n_tgt = np.where(nn > 1e-9, n_tgt / np.maximum(nn, 1e-9), 0.0)
+            k = 5
+        else:
+            n_tgt = np.zeros((len(p_tgt), 3))
+            k = 1
+        ref_idx, dist, ndot = match_nearest_surface(
+            p_tgt, n_tgt, ref_pos, ref_nrm, k=k)
+        nj = ref_jts[ref_idx].astype(np.uint8)
+        nw = ref_wts[ref_idx].astype(np.float32)
+        new_skin_data[(mi, pi)] = (nj, nw)
+        med, p90, mx = (float(np.median(dist)), float(np.percentile(dist, 90)),
+                        float(dist.max()))
+        bad = int((ndot < 0.5).sum()) if k > 1 else 0
+        per_prim.append((mname, len(p_tgt), med * 1000, p90 * 1000,
+                         mx * 1000, bad))
+        all_dist.append(dist)
+        all_ndot.append(ndot)
+        print(f'  {mname}: {len(p_tgt)} verts median={med * 1000:.2f} mm '
+              f'p90={p90 * 1000:.2f} mm max={mx * 1000:.2f} mm '
+              f'bad_normal={bad}')
+    all_dist = np.concatenate(all_dist)
+    all_ndot = np.concatenate(all_ndot)
+    gmed, gp90, gmax = (float(np.median(all_dist)),
+                        float(np.percentile(all_dist, 90)),
+                        float(all_dist.max()))
+    gbad = int((all_ndot < 0.5).sum())
+    gbad_frac = gbad / len(all_dist)
+    print(f'TRANSFER (all {len(all_dist)} verts): median={gmed * 1000:.2f} mm '
+          f'p90={gp90 * 1000:.2f} mm max={gmax * 1000:.2f} mm '
+          f'bad_normal={gbad} ({100 * gbad_frac:.2f}%)')
+    # gates: looser than twin mode (different person, different body) —
+    # abort only on gross failure (wrong pose/scale), warn otherwise.
+    if gmed > 0.05:
+        raise ValueError(
+            f'median nearest-surface distance {gmed * 1000:.1f} mm > 50 mm — '
+            f'the reference is NOT the same pose/scale as the target; aborting.')
+    if gp90 > 0.20:
+        raise ValueError(
+            f'p90 nearest-surface distance {gp90 * 1000:.1f} mm > 200 mm — '
+            f'the reference does not cover the target mesh; aborting.')
+    if gmed > 0.025:
+        print(f'WARNING: median {gmed * 1000:.1f} mm > 25 mm — check the '
+              f'pose-test render closely.')
+    if gp90 > 0.10:
+        print(f'WARNING: p90 {gp90 * 1000:.1f} mm > 100 mm — some regions '
+              f'differ from the reference; check the pose-test render closely.')
+    if gbad_frac > 0.10:
+        print(f'WARNING: bad-normal fraction {100 * gbad_frac:.1f}% > 10% — '
+              f'some verts matched across a gap; check the pose test.')
+    # weight sanity on the transferred data (donor sums are 1.0; the copy
+    # must preserve them)
+    for (mi, pi), (nj, nw) in new_skin_data.items():
+        ws = nw.astype(np.float64).sum(1)
+        if ws.min() < 0.99 or ws.max() > 1.01:
+            raise ValueError(
+                f'transferred weight row sums out of [0.99, 1.01] on '
+                f'prim {(mi, pi)}: [{ws.min():.4f}, {ws.max():.4f}]')
+        if int(nj.max()) >= n_joints:
+            raise ValueError('transferred joint index outside the skin')
+
+    # ---- build output: base = unrigged file, mesh data untouched
+    ibm_bytes = acc_bytes(jr, br, ref_skin['inverseBindMatrices'])
+    assert len(ibm_bytes) == n_joints * 64, (
+        f'IBM bytes {len(ibm_bytes)} != {n_joints} joints * 64')
+    blob = bytearray(bu)
+
+    def append(data):
+        nonlocal blob
+        while len(blob) % 4:
+            blob.append(0)
+        off = len(blob)
+        blob += data
+        return off
+
+    n_bv = len(ju['bufferViews'])
+    n_acc = len(ju['accessors'])
+    # one JOINTS_0 + WEIGHTS_0 accessor pair per target primitive, then IBM
+    acc_for_prim = {}
+    for mi, mname, pi, p in iter_prims(ju):
+        nj, nw = new_skin_data[(mi, pi)]
+        j_off = append(nj.tobytes())
+        w_off = append(nw.tobytes())
+        ju['bufferViews'] += [
+            {'buffer': 0, 'byteOffset': j_off,
+             'byteLength': int(nj.nbytes)},
+            {'buffer': 0, 'byteOffset': w_off,
+             'byteLength': int(nw.nbytes)},
+        ]
+        ju['accessors'] += [
+            {'bufferView': n_bv, 'componentType': 5121,
+             'count': int(len(nj)), 'type': 'VEC4'},
+            {'bufferView': n_bv + 1, 'componentType': 5126,
+             'count': int(len(nw)), 'type': 'VEC4'},
+        ]
+        acc_for_prim[(mi, pi)] = (n_acc, n_acc + 1)
+        n_bv += 2
+        n_acc += 2
+    ibm_off = append(ibm_bytes)
+    ju['bufferViews'].append(
+        {'buffer': 0, 'byteOffset': ibm_off, 'byteLength': len(ibm_bytes)})
+    ibm_acc = n_acc
+    ju['accessors'].append(
+        {'bufferView': n_bv, 'componentType': 5126, 'count': n_joints,
+         'type': 'MAT4'})
+    for mi, mname, pi, p in iter_prims(ju):
+        ja, wa = acc_for_prim[(mi, pi)]
+        p['attributes']['JOINTS_0'] = ja
+        p['attributes']['WEIGHTS_0'] = wa
+    ju['buffers'][0]['byteLength'] = len(blob)
+
+    # nodes: keep the target's nodes verbatim; append the reference's
+    # joint nodes verbatim (deep copy, children remapped); the scene
+    # root gains the joint subtree (vector + skeleton root) as children,
+    # mirroring the reference's root layout.
+    ref_joint_set = set(ref_joints)
+    for j in ref_joints:
+        for c in jr['nodes'][j].get('children', []):
+            if c not in ref_joint_set:
+                raise ValueError(
+                    f'reference joint {jr["nodes"][j].get("name")} has a '
+                    f'non-joint child (node {c}) — cannot copy verbatim.')
+    base_nodes = len(ju['nodes'])
+    remap = {old: base_nodes + k for k, old in enumerate(ref_joints)}
+    for i, n in enumerate(ju['nodes']):
+        if 'mesh' in n:
+            n['skin'] = 0
+    for old in ref_joints:
+        node = json.loads(json.dumps(jr['nodes'][old]))  # deep copy
+        if 'children' in node:
+            node['children'] = [remap[c] for c in node['children']]
+        ju['nodes'].append(node)
+    # the reference's skeleton root + its root-level joint siblings
+    # (e.g. 'vector') become children of the target's scene root
+    skel_ref = ref_skin.get('skeleton')
+    ref_root_children = []
+    for si in jr.get('scenes', []):
+        for rn in si.get('nodes', []):
+            ref_root_children += [c for c in jr['nodes'][rn].get('children', [])
+                                  if c in ref_joint_set]
+    if skel_ref is not None and skel_ref not in ref_root_children:
+        ref_root_children.append(skel_ref)
+    scene0 = ju['scenes'][ju.get('scene', 0)]
+    tgt_root = scene0['nodes'][0]
+    ju['nodes'][tgt_root]['children'] = (
+        [remap[c] for c in ref_root_children] +
+        ju['nodes'][tgt_root].get('children', []))
+    skin = {'inverseBindMatrices': ibm_acc,
+            'joints': [remap[j] for j in ref_joints]}
+    if skel_ref is not None:
+        skin['skeleton'] = remap[skel_ref]
+    if 'name' in ref_skin:
+        skin['name'] = ref_skin['name']
+    ju['skins'] = [skin]
+    ju.pop('animations', None)
+    write_glb(out_path, ju, bytes(blob))
+    print(f'WROTE {out_path} ({len(blob) / 1048576:.1f} MB): '
+          f'{len(ju["nodes"])} nodes, {n_joints} joints, '
+          f'{len(all_dist)} verts')
+    with open(out_path + '.map.json', 'w') as f:
+        json.dump({'method': 'universal-verbatim',
+                   'reference': reference_glb, 'sex': sex,
+                   'joints': n_joints,
+                   'rest_skin_map_max_dev': dev,
+                   'median_dist_mm': gmed * 1000,
+                   'p90_dist_mm': gp90 * 1000,
+                   'max_dist_mm': gmax * 1000,
+                   'bad_normal': gbad,
+                   'bad_normal_frac': gbad_frac,
+                   'per_prim': [{'mesh': m, 'verts': n, 'median_mm': a,
+                                 'p90_mm': b, 'max_mm': c, 'bad_normal': d}
+                                for (m, n, a, b, c, d) in per_prim]}, f, indent=1)
+    return {'verts': int(len(all_dist)), 'joints': n_joints,
+            'median_dist_mm': float(gmed * 1000),
+            'p90_dist_mm': float(gp90 * 1000),
+            'max_dist_mm': float(gmax * 1000), 'bad_normal': gbad,
+            'map_method': 'universal-verbatim'}
 
 
 def main():

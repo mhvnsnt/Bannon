@@ -48,7 +48,11 @@ class MCD:
         # Two wrappers, same guts: 2K26 .mcd = MCD! header + embedded MDL!
         # section; 2K15-2K24 .mdl = the MDL! section directly (no MCD!
         # wrapper, no trailer). Everything after the MDL! header — ATEXT
-        # string table, BONE, MTL!, MBfD, LODs — parses identically.
+        # string table, BONE, MTL!, MBfD, LODs — parses identically EXCEPT
+        # the BONE section and the skin palette (see _parse_bones /
+        # _parse_skin): .mdl puts the bone count at b+12 with 32B records
+        # [u16 idx][i16 parent][6f][u32 flags], and the skin palette field
+        # is the 0xFFFF sentinel (full skeleton), not a bone count.
         if d[:4] == b'MCD!':
             self.is_mdl = False
             self.version = u32(d,4)
@@ -134,6 +138,51 @@ class MCD:
         self.bone_off = b
         size = u32(d, b+4)
         bend = b + 8 + size
+        if self.is_mdl:
+            # 2K15-2K24 .mdl BONE section: count at b+12 (NOT b+16 — that
+            # field is 0), records 32B from b+20 as [u16 idx][i16 parent]
+            # [6f pos+rot][u32 flags] (flags at the END, no trailing u8).
+            # Proven on Karl Anderson 2K23 (base + attire): 199 bones,
+            # 12 + 199*32 == size on both files, idx 0..198 in sequence,
+            # flags 0xFFFFFFFF. The .mcd layout (count at b+16, 33B
+            # records) reads count 0 here and silently drops the whole
+            # skeleton — the pre-fix converter exported .mdl models
+            # UNRIGGED (0 joints).
+            n = u32(d, b+12)
+            bones = []
+            p = b + 20
+            for i in range(n):
+                if p + 32 > bend:
+                    bones.append({'idx': i, 'parent': -1, 'pos': [0,0,0], 'rot': [0,0,0], 'flags': 0, 'missing': True})
+                    continue
+                idx = u16(d, p)
+                if idx != i:
+                    # resync: search forward up to 96 bytes for a record with idx==i
+                    found = None
+                    for q in range(p+1, min(p+96, bend-32)):
+                        if u16(d, q) == i and (i16(d, q+2) < n or i16(d, q+2) == -1):
+                            try:
+                                fs = [f32(d, q+4+4*k) for k in range(6)]
+                                if all(abs(v) < 1e5 for v in fs):
+                                    found = q; break
+                            except Exception:
+                                pass
+                    if found is None:
+                        bones.append({'idx': i, 'parent': -1, 'pos': [0,0,0], 'rot': [0,0,0], 'flags': 0, 'missing': True})
+                        continue
+                    p = found
+                idx = u16(d, p)  # re-read after possible resync
+                flags = u32(d, p+28)
+                par = i16(d, p+2)
+                pos = [f32(d, p+4+4*k) for k in range(3)]
+                rot = [f32(d, p+16+4*k) for k in range(3)]
+                name = self.strs[idx] if idx < len(self.strs) else f'bone{idx}'
+                bones.append({'idx': idx, 'parent': par, 'pos': pos, 'rot': rot, 'flags': flags,
+                              'name': name, 'off': p})
+                p += 32
+            self.bone_end = bend
+            self.bone_count_hdr = n
+            return bones
         n = u32(d, b+16)
         bones = []
         # records: 33B [u32 flags][u16 idx][u16 parent][6f][u8], starting b+20
@@ -275,6 +324,14 @@ class MCD:
             pal = u16(d, t0); n = u16(d, t0+2)
         except Exception:
             return
+        if pal == 0xFFFF:
+            # 2K15-2K24 .mdl: the palette field is the 0xFFFF sentinel
+            # (full skeleton), not a bone count. The index/weight/aux
+            # blocks follow the .mcd layout exactly (proven on Karl
+            # Anderson 2K23 body: n=8, trailing_len - used == 8B footer).
+            # Record the bone count as the palette (informational only —
+            # mcd2glb.py remaps skin indices through bone names).
+            pal = len(self.bones)
         if n == 0 or n > 16 or pal == 0 or pal > 512:
             m['skin'] = None
             return
@@ -288,7 +345,25 @@ class MCD:
     def skin_data(self, m):
         """Return (indices, weights): per-vertex lists of N bone idx + N float weights."""
         s = m.get('skin')
-        if not s: return None, None
+        if not s:
+            # 2K22 .mdl: no trailing skin block — skinning lives in the
+            # vertex attributes (BLENDINDICES R16x4 + BLENDWEIGHTS R8x4).
+            # Proven on Road Warrior Animal 2K22 (base + attire): all 16
+            # models carry both attrs, max blend index < bone count
+            # (direct bone indices into the file's bone list, exactly what
+            # mcd2glb.py's remapper expects), weights sum to ~255/vert.
+            # Same shape as the trailing-block path. Only runs when no
+            # trailing skin block exists, so 2K23+ files are unaffected.
+            bi = m['attrs'].get('BLENDINDICES')
+            bw = m['attrs'].get('BLENDWEIGHTS')
+            if not bi or not bw or bi['elem'] != 8 or bw['elem'] != 4:
+                return None, None
+            d = self.d; nv = m['verts']
+            idx = [list(struct.unpack_from('<4H', d, bi['off']+8*i))
+                   for i in range(nv)]
+            w = [[b/255.0 for b in d[bw['off']+4*i:bw['off']+4*i+4]]
+                 for i in range(nv)]
+            return idx, w
         d = self.d; nv = m['verts']; n = s['influences']
         idx = [list(struct.unpack_from(f'<{n}H', d, s['idx_off']+2*n*i)) for i in range(nv)]
         w = [[b/255.0 for b in d[s['w_off']+n*i:s['w_off']+n*(i+1)]] for i in range(nv)]
