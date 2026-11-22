@@ -77,6 +77,11 @@ HAIR_COLOR = {
     # fallback only, no hair mesh expected), Shane McMahon (dark brown).
     "bret_hart": (0.09, 0.07, 0.05), "goldberg": (0.05, 0.04, 0.035),
     "shane_mcmahon": (0.10, 0.08, 0.06),
+    # Hunt-72 unblocked-5 (2026-11-21): The Vandal is Hollywood Hogan
+    # '98 (white-blond hair + mustache); The Cubist is Vader RAW '12
+    # (bald, dark mustache); Kid Glide is Adrian Neville NXT (dark hair).
+    "the_vandal": (0.85, 0.80, 0.65), "the_cubist": (0.09, 0.07, 0.05),
+    "kid_glide": (0.09, 0.07, 0.05),
 }
 # Per-(slug, attire) hair overrides — same wrestler, different era, different
 # hair. Retro Orton (SES_HEAD 2K15 port, 2004-06) has short DARK brown hair;
@@ -147,7 +152,13 @@ TEXTURE_ALIASES = {"nail": "nails", "undwear": "underwear",
     # l/r_wrist_color, already used by the plain meshes);
     # Harper bladez's M_L/R_Wrists (plural) are the same
     # wrist tape as l/r_wrist_color.
-    "l_wrist_cs": "l_wrist", "r_wrist_cs": "r_wrist"}
+    "l_wrist_cs": "l_wrist", "r_wrist_cs": "r_wrist",
+    # Hunt-72 unblocked-5: the pudabrown Hogan mod ships NO eye_color.dds
+    # (only eye_l_color.dds) — the M_EYE mesh would otherwise fall through
+    # to the substring match on eyelash_color (lashes on the eyeballs).
+    # Alias is only tried after the direct eye_color match fails, so mods
+    # that ship eye_color are unaffected.
+    "eye": "eye_l"}
 FLAT_COLOR = {
     "teeth": (0.95, 0.95, 0.92), "tongue": (0.45, 0.15, 0.18),
     "mouthbag": (0.25, 0.08, 0.10),

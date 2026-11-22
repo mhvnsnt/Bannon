@@ -92,7 +92,9 @@ NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
              # NEW_CANON above (his PWG default is imported too, and he
              # is status canon, so the candidate branch below would not
              # pick him up).
-             'BRET_HART', 'GOLDBERG']  # wave 3f (2026-11-21)
+             'BRET_HART', 'GOLDBERG',  # wave 3f (2026-11-21)
+             'THE_VANDAL', 'THE_CUBIST', 'KID_GLIDE',
+             'IRON_TUSK', 'AIR_JORDAN']  # hunt-72 unblocked-5 (2026-11-21)
              # canon characters whose default is an imported model —
              # CHAR_MODEL_DEFAULTS is the engine's only default path,
              # so canon characters need explicit rows here or their
@@ -546,6 +548,14 @@ def apply_bonemap(text, log):
     new = "[['mixamorigSpine2','Spine2','spine_03','Chest'], 'spineMid','chest'],  // 'Chest' added %s: Pantera's 22-joint WH rig names its chest bone 'Chest'" % MARK
     if new in text:
         log.append('bonemap: already applied')
+        return text
+    # #264 form: PR #264 merged the 2K bone map, so the Spine2 row
+    # already carries 'Chest' AND 'J_Chest' — the Chest addition is
+    # satisfied; do not re-add or assert. (Same guard as PR #302,
+    # Locomotive-perfected lane, 2026-11-21.)
+    new264 = "[['mixamorigSpine2','Spine2','spine_03','Chest','J_Chest'], 'spineMid','chest'],"
+    if new264 in text:
+        log.append('bonemap: already applied (#264 form)')
         return text
     assert text.count(old) == 1, 'BONE_MAP_EXACT Spine2 row count != 1 (%d)' % text.count(old)
     log.append('bonemap: added Chest to Spine2 row')
