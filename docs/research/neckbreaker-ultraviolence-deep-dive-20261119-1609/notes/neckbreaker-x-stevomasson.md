@@ -1,0 +1,11 @@
+# @StevoMasson on X — Neckbreaker dev (VERIFIED LIVE, 2026-11-19)
+- URL: https://x.com/StevoMasson
+- Steve Masson, United Kingdom. Bio: "I like to pretend I know what I'm doing. Sometimes I make games." linktr.ee/SteveMasson. Joined July 2020. 362 posts, 504 following, 3,664 followers. Banner is Neckbreaker gameplay (wrestler mid-air).
+- Timeline (logged-out view; X gates scrolling past ~5 posts — older posts not accessible):
+  - **Pinned — Aug 24, 2024**: ""Neckbreaker: Visceral Pro Wrestling", is a physics-driven, indie pro wrestling game. Available to wishlist now on Steam" + 43-second trailer video. 78 replies, 348 reposts, 2,619 likes, 172K views. (Video frames show grappling; "PRE-ALPHA GAMEPLAY FOOTAGE" watermark.)
+  - **Oct 10, 2026** (most recent post; no year shown = current year): "Regular updates are returning. For now, here's a glimpse at just how much Pac influenced my game." + 9-second video. 45 replies, 100 reposts, 977 likes, 35K views. Video frame (00:01) shows one wrestler holding another upside-down mid-air in the ring — aerial/high-flying move, PAC-inspired (PAC = wrestler known for the Black Arrow corkscrew shooting star press and springboard offense). **This is the latest public sign of life: ~5 weeks before this research.**
+  - **Sep 23, 2025**: "Here's a little recreation of a crazy spot from this past weekend" + 5-second video. 38 replies, 477 likes, 71K views.
+  - **Mar 22, 2025**: "I was expecting this to be harder to implement." + video. 36 replies, 102 reposts, 1,229 likes, 71K views. Thumbnail shows a wrestler in green boots standing on a dark spiky board-like object laid on the mat (appears to be a hazard/board object — exact nature unclear from thumbnail).
+  - **Dec 7, 2024**: "Not worked on anything flashy recently, so here's this." + 3-second video of two wrestlers grappling in-ring with a folding chair visible in the ring. 13 replies, 584 likes, 43K views.
+- Posting cadence: sparse — roughly one gameplay clip every few months (Dec 2024, Mar 2025, Sep 2025, Oct 2026). No release date or demo announcement in any visible post.
+- No posts visible between Oct 10, 2026 and today (Nov 19, 2026) — "regular updates are returning" has not yet produced a follow-up post in the visible timeline.
