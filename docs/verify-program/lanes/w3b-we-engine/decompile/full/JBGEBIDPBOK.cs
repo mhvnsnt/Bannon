@@ -1,0 +1,57 @@
+using UnityEngine;
+
+public class JBGEBIDPBOK
+{
+	public int PLFGKLGCOMD;
+
+	public GameObject GMBNIJFILBA;
+
+	public float[] EONCNOGEOFC = new float[5];
+
+	public float[] MKOCPPCIKEM = new float[5];
+
+	public float FKDIGLENDAF = 5f;
+
+	public float GAAMMLOLPEL = 20f;
+
+	public float AAPMLHAGBGF;
+
+	public int BPJFLJPKKJK;
+
+	public int JNNFMBCIDKP;
+
+	public float APJMFOCJLNJ()
+	{
+		return (EONCNOGEOFC[1] + EONCNOGEOFC[2] + EONCNOGEOFC[3] + EONCNOGEOFC[4]) / 4f;
+	}
+
+	public float OCPIPKGHABK()
+	{
+		return (MKOCPPCIKEM[1] + MKOCPPCIKEM[2] + MKOCPPCIKEM[3] + MKOCPPCIKEM[4]) / 4f;
+	}
+
+	public void EAJOONBPDFD(AudioSource GPGOFIFBCLP, float BKCOBKGNDAA, float JHCBBFEIKHL, float HCFCAFCHOKA)
+	{
+		if (GPGOFIFBCLP != null)
+		{
+			CHLPMKEGJBJ.BPLLANFDDDP(GPGOFIFBCLP, CHLPMKEGJBJ.ABFKJANFLIP[1], -0.1f);
+		}
+		else
+		{
+			CHLPMKEGJBJ.DNNPEAOCDOG(CHLPMKEGJBJ.ABFKJANFLIP[1], -0.1f, CHLPMKEGJBJ.DGNPEHAOGPD(new Vector3(BKCOBKGNDAA, JHCBBFEIKHL, HCFCAFCHOKA)));
+		}
+		ALIGLHEIAGO.BLJNNEDCMEI(111, new Color(0.8f, 0.85f, 0.9f), 10f, null, BKCOBKGNDAA, JHCBBFEIKHL, HCFCAFCHOKA);
+		GMBNIJFILBA.GetComponent<Renderer>().material = PFKAPGFJKHH.GEAANOJNFJD;
+		JNNFMBCIDKP = 1;
+	}
+
+	public int GBLDMIAPNEP(float MMBJPONJJGM, float EJOKLBHLEEJ, float FNFJENPGCHM, float GJGFOKOEANG = 0f)
+	{
+		int result = 0;
+		if (EJOKLBHLEEJ > FKDIGLENDAF && EJOKLBHLEEJ < GAAMMLOLPEL && MMBJPONJJGM > EONCNOGEOFC[4] - GJGFOKOEANG && MMBJPONJJGM < EONCNOGEOFC[1] + GJGFOKOEANG && FNFJENPGCHM > MKOCPPCIKEM[3] - GJGFOKOEANG && FNFJENPGCHM < MKOCPPCIKEM[1] + GJGFOKOEANG)
+		{
+			result = 1;
+		}
+		return result;
+	}
+}
