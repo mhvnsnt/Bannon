@@ -1,0 +1,136 @@
+{
+ "_meta": {
+  "source_game": "WWE 2K26 v1.06 (FitGirl)",
+  "decoder": "tools/jsfb/jsfb_dump.py (recursive FlatBuffers walker, no schema)",
+  "decoded_date": "2026-11-22",
+  "lane": "bannon-full-2k26-pull/data-code",
+  "source": "7 catalog JSONs (see per-CAK sources)",
+  "counts": {
+   "catalogued_caks": 7,
+   "catalogued_files": 52119,
+   "catalogued_expanded_bytes": 60706841120,
+   "v106_caks": 14,
+   "unmapped_caks": 7
+  }
+ },
+ "per_cak_sources": {
+  "bakedfile00": "bannon-2k26-boltin/coverage (TOC read, sparse copy)",
+  "bakedfile01": "bannon-fitgirl-unpack/catalogs (FitGirl re-extract, 2026-11-21)",
+  "bakedfile02": "bannon-fitgirl-unpack/catalogs (FitGirl re-extract, 2026-11-21)",
+  "bakedfile03": "bannon-verify-and-complete/lanes/sourcing-2k25-2k26 (FitGirl v1.06)",
+  "bakedfile50": "bannon-fitgirl-unpack/catalogs (FitGirl re-extract, 2026-11-21)",
+  "bakedfile52": "bannon-verify-and-complete/lanes/sourcing-2k25-2k26 (FitGirl v1.06)",
+  "bakedfile90": "bannon-2k26-boltin/coverage (TOC read, sparse copy)"
+ },
+ "cak_table_v106": [
+  {
+   "cak": "bakedfile00",
+   "stored_bytes": 249,
+   "status": "catalogued",
+   "files": 1,
+   "expanded_bytes": 590559426,
+   "contents": "streaming_install.pck external payload"
+  },
+  {
+   "cak": "bakedfile01",
+   "stored_bytes": 4316569388,
+   "status": "catalogued",
+   "files": 41298,
+   "expanded_bytes": 15901019272,
+   "contents": "UI, CAS, arena/prop/belt .mcds (1,237), tables"
+  },
+  {
+   "cak": "bakedfile02",
+   "stored_bytes": 5298173,
+   "status": "catalogued",
+   "files": 197,
+   "expanded_bytes": 27436104,
+   "contents": "data tables only (.jsfb): CAS, Roster, Arena, Movies, Logo, PropsSet"
+  },
+  {
+   "cak": "bakedfile03",
+   "stored_bytes": 2044979990,
+   "status": "catalogued",
+   "files": 7800,
+   "expanded_bytes": 4442313816,
+   "contents": "clips, SDB, Island/Features, ArenaDefs (32 extracted)"
+  },
+  {
+   "cak": "bakedfile50",
+   "stored_bytes": 6408,
+   "status": "catalogued",
+   "files": 89,
+   "expanded_bytes": 26767011578,
+   "contents": "sound manifest (89 .pck references)"
+  },
+  {
+   "cak": "bakedfile51",
+   "stored_bytes": 12886159034,
+   "status": "UNMAPPED (FitGirl corrupt as authored)",
+   "contents": "high-res textures (PortIT CakeSource.cs)"
+  },
+  {
+   "cak": "bakedfile52",
+   "stored_bytes": 2204629526,
+   "status": "catalogued",
+   "files": 2515,
+   "expanded_bytes": 7533405096,
+   "contents": "pure textures (2,514 .tex + 1 .tdb)"
+  },
+  {
+   "cak": "bakedfile56",
+   "stored_bytes": 12882660157,
+   "status": "UNMAPPED (fg-02, clean, queued post-expansion)"
+  },
+  {
+   "cak": "bakedfile57",
+   "stored_bytes": 12851758188,
+   "status": "UNMAPPED (fg-02, clean, queued post-expansion)"
+  },
+  {
+   "cak": "bakedfile60",
+   "stored_bytes": 12886739214,
+   "status": "UNMAPPED (fg-01, behind bf51 corruption)"
+  },
+  {
+   "cak": "bakedfile61",
+   "stored_bytes": 12991547947,
+   "status": "UNMAPPED (fg-01, behind bf51 corruption)",
+   "contents": "smaller textures; bf100 updates bf61 (PortIT)"
+  },
+  {
+   "cak": "bakedfile80",
+   "stored_bytes": 9752997791,
+   "status": "UNMAPPED (fg-01, behind bf51 corruption)",
+   "contents": "high-res textures (PortIT)"
+  },
+  {
+   "cak": "bakedfile90",
+   "stored_bytes": 5445182640,
+   "status": "catalogued",
+   "files": 219,
+   "expanded_bytes": 5445095828,
+   "contents": "video only (219 .bk2: 169 Movies/ + 50 UI/)"
+  },
+  {
+   "cak": "bakedfile100",
+   "stored_bytes": 22262508919,
+   "status": "UNMAPPED (fg-01, clean, extraction aborted on disk)",
+   "contents": "smaller textures; updates bf61 (PortIT)"
+  }
+ ],
+ "dedup_note": "CAKs overlay (higher number wins per path). Measured across the 7 known catalogs: 5,976 paths in >1 CAK; unique known content 56.78 GB (bannon-2k26-boltin/coverage/COVERAGE.md).",
+ "fifteenth_cak": {
+  "question": "Steam depot 3717071 lists 15 CAKs; v1.06 has 14. What is the 15th?",
+  "finding": "The 15th CAK arrived between the 26 Mar 2026 Steam manifest (14 CAKs / 103.41 GiB, build 22507719) and the 15 May 2026 manifest (15 CAKs / 107.40 GiB, build 23260913). Patch 1.10 released 14 May 2026, the day before the 15-CAK manifest \u2014 the 15th CAK is Patch 1.10 content, NOT Oct 28 content (the Oct 28 hypothesis is WRONG: the 15th CAK predates it by ~5.5 months).",
+  "size_estimate": "~4 GiB (Mar->May CAK total delta +3.99 GiB; some may be growth in existing CAKs)",
+  "likely_contents": "Patch 1.10 additions: new Island shop items/bundles, Tiffany Stratton new entrance, Demolition entrance updates, creation-suite data; +2 .pck sound banks (90->92)",
+  "number": "NOT publicly identified (SteamDB file lists are JS-rendered; no GitHub/community source names it; Aurora CAK Foundry v1.7.5 notes confirm 15 CAKs tested on original + v1.14 but do not number it; PortIT globs bakedfile*.cak)",
+  "caveat": "SteamDB has not processed a file list newer than the 25 Aug 2026 manifest (15 CAKs / 113.90 GiB); the current build (18 Nov 2026) file list is unprocessed, so a further CAK after Aug 2026 cannot be ruled out from SteamDB alone.",
+  "sources": [
+   "SteamDB depot 3717071 (manifests 26 Mar / 15 May / 25 Aug 2026)",
+   "WWE 2K26 Patch 1.10 notes (14 May 2026, insider-gaming / Operation Sports)",
+   "Aurora CAK Foundry v1.7.5 notes (Patreon: all 15 CAKs, original + v1.14)"
+  ]
+ }
+}
