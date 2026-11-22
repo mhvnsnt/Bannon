@@ -174,7 +174,7 @@ function PROBE(){
   const SEC = parseFloat(arg('sec', '20'));
   fs.mkdirSync(OUT, { recursive: true });
   const srv = await serve(port);
-  const browser = await chromium.launch({ executablePath: arg('chrome', '/opt/pw-browsers/chromium-1194/chrome-linux/chrome'),
+  const browser = await chromium.launch({ executablePath: arg('chrome', process.env.BANNON_CHROMIUM || (require('fs').existsSync('/opt/pw-browsers/chromium-1194/chrome-linux/chrome') ? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' : undefined)),
     args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox','--no-proxy-server','--proxy-bypass-list=<-loopback>'] });
   const page = await browser.newPage({ viewport:{ width:412, height:915 } });
   const errors = []; page.on('pageerror', e => errors.push(String(e.message).split('\n')[0].slice(0,160)));

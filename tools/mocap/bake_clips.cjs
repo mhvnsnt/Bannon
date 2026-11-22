@@ -256,7 +256,7 @@ function compactClip(clip, neutral) {
 
   const { chromium } = require(process.env.PW || '/opt/node22/lib/node_modules/playwright');
   const br = await chromium.launch({
-    executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
+    executablePath: (process.env.BANNON_CHROMIUM || (require('fs').existsSync('/opt/pw-browsers/chromium-1194/chrome-linux/chrome') ? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' : undefined)),
     args: ['--use-gl=swiftshader', '--no-sandbox', '--no-proxy-server', '--proxy-bypass-list=<-loopback>',
            '--js-flags=--max-old-space-size=4096'],
   });
