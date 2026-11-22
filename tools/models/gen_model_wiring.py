@@ -115,7 +115,8 @@ NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
              'CELTIC_FURY', 'CHIP', 'DICE', 'GENERAL_VANCE',
              'LADY_RHIANNON', 'LION_OF_PUNJAB',
              'VADER',  # era attires (2026-11-22): Vader/Mammoth, canon #11
-             'BLACK_TIGER']  # era attires (2026-11-22): Black Tiger/Onyx Stripe, canon #234
+             'BLACK_TIGER',  # era attires (2026-11-22): Black Tiger/Onyx Stripe, canon #234
+             'SHINSUKE_NAKAMURA']  # era attires (2026-11-22): Nakamura/Hamlet True, canon #297
              # NOTE: VINCE_M is deliberately NOT here — game-only manager,
              # ZERO book hits, status candidate, so the candidate branch
              # below picks his row up automatically. Adding him would emit
