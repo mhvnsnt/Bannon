@@ -139,7 +139,7 @@ verts move >1cm under the shoulder/hip/spine pose).
 ## Wiring
 
 `merge_b2_models.py` (wave-3h pattern) adds 4 NEW entries to
-`src/data/model_sources.json` (97 → 101 characters, rebased onto f74d7506 (after wave 3f #265 + movement #303 + crowd #266 + body-morph #268 merged)), each with the stand-in
+`src/data/model_sources.json` (97 → 101 characters, rebased onto bdbb03a2 (after wave 3f #265 + movement #303 + crowd #266 + body-morph #268 + Algorithm split #290 merged; forward-merged via merge commit b1569174 + regen)), each with the stand-in
 labeled in the bio and `model_sources[].game` (e.g. "WWE 2K26 (thirteen
 mod)"). Proc values come from each character's own `_addChar` roster row.
 `gen_model_wiring.py` (web-upgrade copy + 4 keys in NEW_CANON) regenerated
@@ -183,7 +183,7 @@ matched). It now skips when the row already contains 'Chest'.
 ## PR contents
 
 - 4 textured GLBs (see table above)
-- `src/data/model_sources.json` (97 → 101 characters, rebased onto f74d7506 (after wave 3f #265 + movement #303 + crowd #266 + body-morph #268 merged))
+- `src/data/model_sources.json` (97 → 101 characters, rebased onto bdbb03a2 (after wave 3f #265 + movement #303 + crowd #266 + body-morph #268 + Algorithm split #290 merged; forward-merged via merge commit b1569174 + regen))
 - `BANNON_v150.html` + `BANNON_v150.src.html` (regenerated wiring)
 - `tools/models/gen_model_wiring.py` (NEW_CANON +4, bonemap idempotency fix)
 - `docs/hunt72-batch-b2-celebs.md` (this report, repo copy)
