@@ -7,8 +7,10 @@
  *  2. the kill switch disables the blends;
  *  3. setBlend overrides win over the preset;
  *  4. a non-Melissa model gets no preset (baseline only);
- *  5. the authored GLB default (Body_* initial influence) is preserved.
+ *  5. the authored GLB default (Body_* initial influence) is preserved;
+ *  6. the Chyna-build preset writes Body_Chyna 0.7 into shapeMorphs.
  *
+ * 9 checks total (section 3 has 3, section 5 has 2).
  * Usage: node test_brick.cjs   (exit 0 = all pass)
  */
 'use strict';
@@ -121,6 +123,14 @@ console.log('5. Authored GLB default preserved (Body_* initial influence)');
     f.model.userData.shapeMorphs = {};
     windowStub.applyShapeMorphs(f);
     check('baseline survives influence wipe', f.model.userData.shapeMorphs['Body_Chyna'] === 0.3,
+        JSON.stringify(f.model.userData.shapeMorphs));
+}
+
+console.log('6. Chyna-build preset (URL match -> Body_Chyna 0.7)');
+{
+    const f = stubFighter('assets/models/2k26/melissa_kennedy/melissa_kennedy_chyna_build.glb');
+    windowStub.applyShapeMorphs(f);
+    check('shapeMorphs.Body_Chyna === 0.7', f.model.userData.shapeMorphs['Body_Chyna'] === 0.7,
         JSON.stringify(f.model.userData.shapeMorphs));
 }
 

@@ -11,7 +11,8 @@
 
   What it does:
   1. DONOR BLENDS — a model's body morphs toward a donor body (Melissa
-     Kennedy = Stephanie McMahon morphed toward Chyna, weight 0.5). The
+     Kennedy = Stephanie McMahon morphed toward Chyna — the 50/50 blend
+     at weight 0.5, and her Chyna-build default at weight 0.7). The
      blend GLB carries the morph target on the body AND on every body-worn
      mesh (outfit, pads, shoes, nails) so the outfit follows the body.
      The brick writes the preset weight into shapeMorphs; the per-frame
@@ -20,8 +21,11 @@
      wipe them to 0 on the first frame).
   2. 2K26 REGIONS — the 12 Body_Morph regions from the 2K26 files, mapped
      to the engine's DNA shape keys. REGISTERED ONLY for now: the region
-     files are pointer files, not geometry — per-region deltas need
-     CASBodyAdjustments.jsfb decoded (follow-up, see docs/2K26-BODY-MORPHS.md).
+     files are pointer files (10 asset hashes each), and the
+     CASBodyAdjustments.jsfb decode (2026-11-21) turned out to be a
+     weight-adjustment matrix, not geometry — the per-region morph
+     shapes live behind the region hashes, which do not resolve to any
+     extracted file yet. See docs/2K26-BODY-MORPHS-MELISSA.md.
   3. FULL EDIT — hair meshes are swappable between any two models at
      runtime (swapHair): the donor hair is fitted to the target head and
      its skin is remapped to the target skeleton BY JOINT NAME. Beards
@@ -41,12 +45,14 @@
 if (window.BANNON_BODY_MORPHS) return; // idempotent — never double-install
 var B = window.BANNON_BODY_MORPHS = {
   enabled: true, // KILL SWITCH
-  version: '1.0.0',
+  version: '1.1.0',
 
   // 2K26 Body_Morph regions (bakedfile01-CAS/Body_Morph/, 12 regions x
   // _00000/_10000 pointer files + BodyMorphTypes.jsfb). dnaKey is the
   // engine shape key the region maps to; liveGeometry is false until the
-  // per-region deltas are decoded from CASBodyAdjustments.jsfb.
+  // per-region morph geometry behind the region hashes is resolved
+  // (CASBodyAdjustments.jsfb decoded 2026-11-21: a weight matrix, not
+  // geometry — see docs/2K26-BODY-MORPHS-MELISSA.md).
   regions: {
     Arms:        { dnaKey: 'arms',      liveGeometry: false },
     Arms_Lower:  { dnaKey: 'forearms',  liveGeometry: false },
@@ -68,6 +74,10 @@ var B = window.BANNON_BODY_MORPHS = {
     'melissa_kennedy_blend': {
       targets: { 'Body_Chyna': 0.5 },
       note: 'Melissa Kennedy: Stephanie McMahon 2002 morphed toward Chyna. Weight 0 = pure Stephanie, 1 = full Chyna body, face stays Stephanie.'
+    },
+    'melissa_kennedy_chyna_build': {
+      targets: { 'Body_Chyna': 0.7 },
+      note: 'Melissa Kennedy NEW DEFAULT (Mars 2026-11-21): Stephanie McMahon 2002 with a Chyna-type build — broader shoulders, thicker arms/torso, 70% toward Chyna. Face stays Stephanie.'
     }
   },
 

@@ -50,9 +50,15 @@ models:
   are BYTE-IDENTICAL 112-byte FlatBuffer pointer files: hash references,
   not geometry. The region files say *which* morph, not *what shape*.
 - **CASBodyAdjustments.jsfb** (223,224 bytes, 8,850 records) is the
-  adjustment data — the most likely home of the per-region offsets. NOT yet
-  decoded into per-region deltas. That is the follow-up that turns the 12
-  registered regions into live sliders.
+  adjustment data — DECODED 2026-11-21 (see
+  `docs/2K26-BODY-MORPHS-MELISSA.md` + `assets/creation/casbodyadjustments_rows.json`):
+  it is a weight-adjustment matrix (885 body-type × morph-type pairs ×
+  10 steps, weights 0.21–1.0), NOT per-region geometry. It says *how
+  much* of a morph applies, never *what shape* it is. The per-region
+  morph shapes live behind the 64-bit asset hashes in the region files
+  (`assets/creation/body_morph_hashes.json`), which do not resolve to
+  any extracted file yet — that is the remaining follow-up before true
+  per-region sliders exist.
 - **In-game `.mcd` body meshes carry NO morph data.** Stephanie's M_Body
   has only a 28-byte footer after the geometry. Head meshes DO carry data
   (M_Head has ~2.9 MB trailing, first u32 = 375 — likely face morphs).
@@ -102,9 +108,7 @@ How it works, in three parts:
 
 The brick wraps `window.applyShapeMorphs` (the same wrapping the sculpt
 module already does) so blends re-apply at model load and on every slider
-or restyle. Unit test: `tools/body-morphs/test_brick.cjs` (8 checks:
-preset, kill switch, override, non-Melissa, default preservation) — all
-pass.
+or restyle. Unit test: `tools/body-morphs/test_brick.cjs` (9 checks: preset, kill switch, override, non-Melissa, default preservation, Chyna-build preset) — all pass.
 
 ## 4. The Melissa blend — method
 
@@ -145,7 +149,8 @@ transfer fixed it (see the render log).
   y < 0.77), hidden under the outfit and boots. Not visible in any render.
 - **The 1.0 end** is the extreme: Stephanie's outfit was never made for a
   full Chyna body. Small pinholes can show at the waist/hips at 1.0; the
-  shipped default (0.5) is clean.
+  shipped default is now the 0.7 Chyna build (clean — see
+  `docs/2K26-BODY-MORPHS-MELISSA.md`), and the 0.5 blend is an attire option.
 - **Body only:** height, face, and voice stay Stephanie's. A full Chyna
   read would need her face too — that is a head swap, not a body morph.
 - **Smoothing cost:** the 1.0 end reaches ~80% of the raw donor difference
@@ -237,6 +242,20 @@ blend v4 (outfit transfer + 2-pass delta smoothing + 4mm clearance).
 | `melissa_sidebyside.png` (0.0 / 0.5 / 1.0 / body-only composite) | PASS — the blend progression in one sheet |
 | `melissa_fulledit_sidebyside.png` (hair swap / hair+body / 80 logos) | PASS — the full-edit proof in one sheet |
 
+### Chyna-build renders (2026-11-21, Melissa's new default @ 0.7)
+
+Same Blender setup, straight front + side, FIXED camera (framing
+computed once from the 0.7 model, feet-aligned, so the three figures
+are at true relative scale). Full notes in
+`docs/2K26-BODY-MORPHS-MELISSA.md` §4.
+
+| Render | Verdict |
+| --- | --- |
+| `melissa_chyna_build_front.png` (Stephanie 0.0 / Melissa 0.7 / Chyna, front) | PASS — 0.7 reads as Stephanie with a Chyna-type build, clearly short of Chyna's full frame |
+| `melissa_chyna_build_side.png` (same three, side) | PASS — thicker chest/torso depth and thigh at 0.7, Stephanie's profile kept |
+| `melissa_chyna_build_050_vs_070.png` (50/50 vs 0.7, front) | PASS — 0.7 visibly broader/thicker than the 50/50; not the same render |
+| `melissa_chyna_build_070_front.png` / `_070_side.png` (solo 0.7) | PASS — outfit whole, no breakthrough, no speckles, no pinholes at 0.7 |
+
 History (why v4 exists): v1 put the target on the body only — at any
 weight above 0 the bigger body tore through the Stephanie-sized outfit
 (elbow pads, knee pads, one-piece all shredded). v2 added the outfit
@@ -257,8 +276,10 @@ glTF UVs; the script now uses y = v·H — see `make_layer_proof.py`).
   Melissa is Stephanie's height. (The engine's bone-scale path covers
   height separately via `applyShapeMorphs`.)
 - **Per-region sliders.** Chest-only, arms-only, and the other 2K26 region
-  sliders need CASBodyAdjustments.jsfb decoded. The regions are registered;
-  the geometry is a follow-up.
+  sliders need the per-region morph GEOMETRY, which lives behind the
+  region files' asset hashes (unresolved — see §2). CASBodyAdjustments.jsfb
+  is decoded, but it is a weight matrix, not geometry. The regions stay
+  registered, not faked.
 - **Beards.** See §5 — no mesh exists to swap.
 - **Hair physics.** Swapped hair moves rigidly with the head until the
   donor's hair-bone chain is transferred too.
@@ -271,7 +292,17 @@ glTF UVs; the script now uses y = v·H — see `make_layer_proof.py`).
 - `assets/creation/wwe2k26-body-morphs.json` — regions, presets, full-edit
   findings.
 - `assets/models/2k26/melissa_kennedy/melissa_kennedy_blend.glb` —
-  Melissa's default (Stephanie → Chyna, `Body_Chyna` @ 0.5).
+  Melissa's 50/50 blend (Stephanie → Chyna, `Body_Chyna` @ 0.5), now
+  her ring2 attire option.
+- `assets/models/2k26/melissa_kennedy/melissa_kennedy_chyna_build.glb` —
+  Melissa's NEW default (Stephanie → Chyna build, `Body_Chyna` @ 0.7).
+  See `docs/2K26-BODY-MORPHS-MELISSA.md`.
+- `assets/creation/casbodyadjustments_rows.json` — the decoded
+  CASBodyAdjustments.jsfb rows (8,850).
+- `assets/creation/body_morph_hashes.json` — the 12 regions × 10
+  asset hashes.
+- `docs/2k26-body-morphs/WIRING_NOTE.md` — the PR #262
+  STEPHANIE_MCMAHON follow-up (pending both merges).
 - `assets/models/2k26/melissa_kennedy/melissa_kennedy_hairswap.glb` —
   Melissa's entrance attire (blend + Chyna's hair).
 - `src/data/model_sources.json` — MELISSA_KENNEDY character entry.
@@ -282,7 +313,9 @@ glTF UVs; the script now uses y = v·H — see `make_layer_proof.py`).
 - `tools/body-morphs/swap_part.py` — the part-swap tool.
 - `tools/body-morphs/render_morph.py`, `render_full_edit.py`,
   `make_layer_proof.py` — the render + proof scripts.
-- `tools/body-morphs/test_brick.cjs` — brick unit test (8 checks, pass).
+- `tools/body-morphs/test_brick.cjs` — brick unit test (9 checks, pass).
+- `tools/body-morphs/render_chyna_build.py` — the Chyna-build render script.
+- `tools/body-morphs/decode_casbodyadjustments.py` — the CAS decode script.
 - `docs/2K26-BODY-MORPHS.md` — this file.
 - `docs/2k26-body-morphs/renders/*.png` — the proof renders + composites.
 
