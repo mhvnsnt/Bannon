@@ -1,0 +1,283 @@
+<!-- BANNON · CUSTOMIZER DELEGATE — the reconciliation seam between the old
+     7-item bannon_customizer.js suite (window.BANNON_CUSTOMIZER, live in
+     index.html) and the CUSTOMIZE engine (window.BANNON_CUSTOMIZE, v1.1.0,
+     not landed yet). Pull-in lane A, Phase 2.
+     Full audit: docs/CUSTOMIZATION-RECONCILIATION.md.
+
+     WHY THIS EXISTS: the old suite is NOT dead — index.html loads it and
+     its DNA capture + _bindFighterGltf hook auto-apply saved builds in
+     fights. Removing its load path would break index.html. So the old
+     suite DELEGATES instead of being deleted: this brick translates the
+     old build schema into CUSTOMIZE engine ops.
+
+     Old build schema (bannon_customizer.js):
+       { fighterId, attireId, eyeColor, morphs: { muscle, height, build,
+         jaw } (0..1 each), accessories: { hair, facialHair, mask, hood,
+         chain, gloves, wristbands, shoes } (manifest ids or null),
+         facePaint }
+     Delegation map (translate() documents each op as mapped/unmapped):
+       morphs.muscle  -> CUSTOMIZE.setBodySculpt muscularity (0..1, exact)
+       morphs.height  -> CUSTOMIZE.setBodySculpt height proportion 0.7..1.4
+                         (approximate: old height is a 0..1 dial, the
+                         engine's height prop key is a 0.7..1.4 factor)
+       morphs.build   -> CUSTOMIZE.setBodySculpt bodyFat (0..1, approximate:
+                         old "build" is bulk; bodyFat is the nearest key)
+       morphs.jaw     -> CUSTOMIZE.setFaceSculpt faceJawW 0.4..2.3
+                         (approximate: 0..1 dial onto the engine range)
+       accessories.*  -> CUSTOMIZE.setPart / setHair with the donor GLB
+                         resolved from assets/customizer/<slot>/manifest.json
+       facePaint      -> CUSTOMIZE.setFacePaint, ONLY when the paint id
+                         exists in the engine's paint registry; otherwise
+                         unmapped (the old suite's 12 patterns are its own)
+       eyeColor       -> UNMAPPED: the engine has no eye op (the old suite
+                         keeps eye color; a future engine eye op takes it)
+
+     SAFETY: this brick changes NO live behavior on load. applyViaCustomize
+     is an explicit API the EDIT screens call. installAuto() wraps
+     BANNON_CUSTOMIZER.applyBuildToRoot so saved builds route through the
+     engine when it exists — it is OPT-IN and stays off until the engine
+     lands and the mapping is playtested (auto:false default; the wrap
+     falls back to the original apply for every unmapped piece, so a
+     build never loses eye color or paint when delegated).
+     Kill switch: window.BANNON_CUSTOMIZER_DELEGATE.enabled = false.
+     Never-throws: every public method returns { ok, reason } on failure.
+-->
+<script>
+(function(){
+'use strict';
+if (window.BANNON_CUSTOMIZER_DELEGATE) return; // idempotent
+var D = window.BANNON_CUSTOMIZER_DELEGATE = {
+  enabled: true, // KILL SWITCH
+  auto: false,   // auto-delegate OFF until the engine lands + playtest
+  version: '1.0.0',
+  _installed: false,
+  _origApply: null,
+  _manifests: {}, // slot -> manifest JSON (lazy)
+
+  _fetchJson: function(url){
+    if (typeof fetch === 'undefined') return Promise.resolve(null);
+    return fetch(url).then(function(r){
+      if (!r || !r.ok) return null;
+      return r.json().catch(function(){ return null; });
+    }).catch(function(){ return null; });
+  },
+
+  _manifestFor: function(slot){
+    if (D._manifests[slot]) return Promise.resolve(D._manifests[slot]);
+    return D._fetchJson('assets/customizer/' + slot + '/manifest.json')
+      .then(function(m){ D._manifests[slot] = m || null; return D._manifests[slot]; });
+  },
+
+  // Resolve an old-suite accessory id to a donor GLB URL via its manifest.
+  // Manifest shapes vary (array of {id, glb|file|url} or id->entry map);
+  // every shape is tried, nothing is guessed.
+  _donorFor: function(slot, id){
+    return D._manifestFor(slot).then(function(m){
+      if (!m || !id) return null;
+      var entries = Array.isArray(m) ? m : (m.parts || m.items || null);
+      if (!entries && m && typeof m === 'object'){
+        var e = m[id];
+        if (e) entries = [e];
+      }
+      if (!entries) return null;
+      for (var i = 0; i < entries.length; i++){
+        var en = entries[i];
+        if (!en) continue;
+        if (en.id === id || en.name === id || en.key === id){
+          var url = en.glb || en.file || en.url || en.path || null;
+          if (url) return url.indexOf('assets/customizer/') === 0 ? url
+                 : 'assets/customizer/' + slot + '/' + url;
+        }
+      }
+      return null;
+    });
+  },
+
+  // Translate an old build into engine ops. Pure (no side effects):
+  // returns { ops: [...], unmapped: [...] }. Each op carries the engine
+  // call to make; each unmapped entry carries its reason.
+  translate: function(build){
+    var ops = [], unmapped = [];
+    try{
+      if (!build || typeof build !== 'object') return { ops: ops, unmapped: unmapped };
+      var morphs = build.morphs || {};
+      function num(v){ var n = +v; return isFinite(n) ? Math.max(0, Math.min(1, n)) : null; }
+      var m;
+      m = num(morphs.muscle);
+      if (m !== null) ops.push({ op: 'setBodySculpt', key: 'muscularity', value: m, from: 'morphs.muscle' });
+      m = num(morphs.height);
+      if (m !== null) ops.push({ op: 'setBodySculpt', key: 'height', value: 0.7 + 0.7 * m,
+                                 from: 'morphs.height', approximate: true });
+      m = num(morphs.build);
+      if (m !== null) ops.push({ op: 'setBodySculpt', key: 'bodyFat', value: m,
+                                 from: 'morphs.build', approximate: true });
+      m = num(morphs.jaw);
+      if (m !== null) ops.push({ op: 'setFaceSculpt', key: 'faceJawW', value: 0.4 + 1.9 * m,
+                                 from: 'morphs.jaw', approximate: true });
+      if (build.eyeColor && build.eyeColor !== 'natural'){
+        unmapped.push({ field: 'eyeColor', value: build.eyeColor,
+                        reason: 'engine-has-no-eye-op' });
+      }
+      if (build.facePaint){
+        var E = window.BANNON_CUSTOMIZE;
+        var known = false;
+        try{
+          if (E && typeof E.listPaintDesigns === 'function'){
+            var designs = E.listPaintDesigns();
+            for (var i = 0; i < designs.length; i++){
+              if (designs[i].id === build.facePaint) known = true;
+            }
+          }
+        }catch(e){}
+        if (known) ops.push({ op: 'setFacePaint', paintId: build.facePaint, from: 'facePaint' });
+        else unmapped.push({ field: 'facePaint', value: build.facePaint,
+                             reason: 'paint-id-not-in-engine-registry' });
+      }
+      var acc = build.accessories || {};
+      var slots = ['hair', 'facialHair', 'mask', 'hood', 'chain', 'gloves', 'wristbands', 'shoes'];
+      slots.forEach(function(slot){
+        if (acc[slot]) ops.push({ op: 'setPart', slot: slot, accessoryId: acc[slot],
+                                  from: 'accessories.' + slot, needsDonor: true });
+      });
+    }catch(e){}
+    return { ops: ops, unmapped: unmapped };
+  },
+
+  // Apply an old build through the engine where mapped. Unmapped pieces
+  // are reported, never silently dropped. Returns a Promise resolving to
+  // { ok, applied: [...], unmapped: [...], failed: [...] }.
+  applyViaCustomize: function(f, build){
+    return new Promise(function(resolve){
+      try{
+        if (!D.enabled){ resolve({ ok: false, reason: 'disabled' }); return; }
+        var E = window.BANNON_CUSTOMIZE;
+        if (!E){ resolve({ ok: false, reason: 'engine-not-loaded' }); return; }
+        if (!f || !build){ resolve({ ok: false, reason: 'bad-args' }); return; }
+        var t = D.translate(build);
+        var applied = [], failed = [];
+        var jobs = [];
+        t.ops.forEach(function(op){
+          if (op.op === 'setBodySculpt' || op.op === 'setFaceSculpt'){
+            try{
+              var r = E[op.op](f, op.key, op.value);
+              if (r && r.ok) applied.push(op.from);
+              else failed.push({ from: op.from, reason: (r && r.reason) || 'op-failed' });
+            }catch(e){ failed.push({ from: op.from, reason: 'op-threw' }); }
+          } else if (op.op === 'setFacePaint'){
+            jobs.push(E.setFacePaint(f, op.paintId).then(function(r){
+              if (r && r.ok) applied.push(op.from);
+              else failed.push({ from: op.from, reason: (r && r.reason) || 'paint-failed' });
+            }));
+          } else if (op.op === 'setPart'){
+            jobs.push(D._donorFor(op.slot === 'facialHair' ? 'facialhair' : op.slot,
+                                  op.accessoryId).then(function(glb){
+              if (!glb){
+                failed.push({ from: op.from, reason: 'donor-not-found' });
+                return null;
+              }
+              if (op.slot === 'hair' && typeof E.setHair === 'function'){
+                return E.setHair(f, glb).then(function(r){
+                  if (r && r.ok) applied.push(op.from);
+                  else failed.push({ from: op.from, reason: (r && r.reason) || 'hair-failed' });
+                });
+              }
+              // Accessory: load the donor, take its first skinned mesh
+              // name as the slot (setPart accepts mesh names).
+              return new Promise(function(done){
+                try{
+                  new THREE.GLTFLoader().load(glb, function(gltf){
+                    var mesh = null;
+                    gltf.scene.traverse(function(o){
+                      if (!mesh && o.isSkinnedMesh) mesh = o;
+                    });
+                    if (!mesh){ failed.push({ from: op.from, reason: 'donor-not-skinned' }); done(); return; }
+                    E.setPart(f, mesh.name, glb, mesh.name).then(function(r){
+                      if (r && r.ok) applied.push(op.from);
+                      else failed.push({ from: op.from, reason: (r && r.reason) || 'part-failed' });
+                      done();
+                    });
+                  }, undefined, function(){
+                    failed.push({ from: op.from, reason: 'donor-load-failed' }); done();
+                  });
+                }catch(e){ failed.push({ from: op.from, reason: 'donor-load-failed' }); done(); }
+              });
+            }));
+          }
+        });
+        Promise.all(jobs).then(function(){
+          resolve({ ok: true, applied: applied, unmapped: t.unmapped, failed: failed });
+        });
+      }catch(e){ resolve({ ok: false, reason: 'delegate-failed', error: String(e && e.message || e) }); }
+    });
+  },
+
+  // OPT-IN auto-delegate: wrap BANNON_CUSTOMIZER.applyBuildToRoot so a
+  // saved build routes through the engine when it exists, with the
+  // original apply as the fallback for unmapped pieces. Stays OFF until
+  // the engine lands and the mapping is playtested — call installAuto()
+  // explicitly to turn it on. installAuto() is a no-op (honest report)
+  // when either system is absent.
+  installAuto: function(){
+    try{
+      var C = window.BANNON_CUSTOMIZER;
+      var E = window.BANNON_CUSTOMIZE;
+      if (!C || typeof C.applyBuildToRoot !== 'function'){
+        return { ok: false, reason: 'customizer-not-loaded' };
+      }
+      if (!E) return { ok: false, reason: 'engine-not-loaded' };
+      if (D._installed) return { ok: true, already: true };
+      D._origApply = C.applyBuildToRoot;
+      C.applyBuildToRoot = function(root, build, fighterId, forFight){
+        // The engine path needs a fighter object, not just a root — the
+        // old apply owns the root path. Delegate at the fighter level
+        // only when a fighter can be resolved; otherwise original.
+        var fighter = null;
+        try{
+          if (typeof fighterFor === 'function'){
+            if (fighterFor('p1') && fighterFor('p1').model === root) fighter = fighterFor('p1');
+            else if (fighterFor('p2') && fighterFor('p2').model === root) fighter = fighterFor('p2');
+          }
+        }catch(e){}
+        if (!fighter || !D.enabled || !D.auto){
+          return D._origApply(root, build, fighterId, forFight);
+        }
+        // Delegated: engine ops first, then the original apply for the
+        // unmapped remainder (eye color, unmapped paint). The original
+        // apply re-runs the mapped pieces too — harmless (idempotent
+        // morph/accessory writes) and keeps one code path for visuals.
+        return D.applyViaCustomize(fighter, build).then(function(){
+          return D._origApply(root, build, fighterId, forFight);
+        });
+      };
+      D._installed = true;
+      D.auto = true;
+      return { ok: true, installed: true };
+    }catch(e){ return { ok: false, reason: 'install-failed' }; }
+  },
+
+  uninstallAuto: function(){
+    try{
+      var C = window.BANNON_CUSTOMIZER;
+      if (D._installed && C && D._origApply){
+        C.applyBuildToRoot = D._origApply;
+      }
+      D._installed = false;
+      D.auto = false;
+      D._origApply = null;
+      return { ok: true };
+    }catch(e){ return { ok: false, reason: 'uninstall-failed' }; }
+  },
+
+  status: function(){
+    return {
+      enabled: D.enabled, version: D.version, auto: D.auto,
+      installed: D._installed,
+      customizer: !!(window.BANNON_CUSTOMIZER && window.BANNON_CUSTOMIZER.loadBuildSync),
+      engine: !!(window.BANNON_CUSTOMIZE && window.BANNON_CUSTOMIZE.setPart),
+      note: 'auto-delegate stays off until the CUSTOMIZE engine lands and the mapping is playtested'
+    };
+  }
+};
+try{ console.log('[BANNON_CUSTOMIZER_DELEGATE] loaded v' + D.version + ' (auto-delegate OFF — installAuto() opts in)'); }catch(e){}
+})();
+</script>
