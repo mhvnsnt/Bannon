@@ -128347,3 +128347,830 @@ try{ console.log('%c[BANNON_CROWD_PLACEMENT] live v' + VERSION + ' — audience 
 })();
 </script>
 
+<!-- ═══════════════════════════════════════════════════════════════════
+     BANNON_BRANDING — Bannon-universe artwork on every arena surface
+     ─────────────────────────────────────────────────────────────────
+     Mars's order (2026-11-22): every commercial / advertisement mark
+     comes off every surface — aprons, LED boards, ring posts, announce
+     tables, barricades, Titantron — and Bannon-universe art goes on.
+     The arena still runs on the real 2K26 meshes underneath; what the
+     crowd sees is his game, with none of their company stuff.
+
+     THE COMMERCIAL-MARK AUDIT (measured from the real 2K26 GLBs,
+     2026-11-22 — the full list is docs/BANNON_BRANDING.md):
+       FOUND (legible, on visible surfaces):
+         - WWE logo + "205 LIVE" — apron01.glb / M_apron_01
+         - WWE scratch logo + "SMACKDOWN" — apron01_sd2024.glb / M_apron_01
+         - WWE scratch logo — turnbuckle_cover.glb / _tb_cover
+           (replaced by the assembly brick's cover art, PR #312)
+       NOT FOUND anywhere in the arena kit: no 2K logo texture, no
+       Snickers, no Minute Maid, no sponsor/ad texture at all — the
+       LED screens carry a generic bulb pattern, the barricade
+       structure is plain metal, the floor is black panels, the mat
+       is plain canvas. The audit checked every colour texture in
+       every arena GLB; the three WWE marks above are the whole list.
+     Under any Bannon show, all three marks are covered by canvas
+     art. The fabric aprons' real 205 Live / SmackDown textures stay
+     available ONLY under setShow('none') — the unbranded fallback.
+
+     HOW IT WORKS (layered on the assembly brick, PR #312 — this brick
+     never modifies it, it runs AFTER it):
+       - HERO ART (§0): 12 generated Bannon-universe images in
+         assets/branding/ — 3 promotion emblems (AWE eagle, JPCW
+         crossed katanas, NWC fist-through-chains), 7 per-show key
+         arts, 2 Bannon universe key arts. All text-free: the canvas
+         layer draws the names, so no generated text ever garbles.
+       - CANVAS GENERATORS (§2): the hero images are composed into
+         per-surface art — apron art (hero art behind the show name),
+         Titantron screen art, LED-board art, barricade-strip art
+         (brand repeated around the ring), ring-post art (LED strips
+         + classic post wrap), announce-table art. The generators
+         degrade gracefully: before a hero image loads, the canvas
+         is drawn without it (the assembly brick's own text/colour
+         layout), and every hero onload re-applies.
+       - SURFACES (§4): the same runtime-swap mechanism as the
+         assembly brick — canvas textures swapped onto the real
+         meshes, originals saved under the SAME userData keys with
+         first-save-wins, so whichever brick saves first captures the
+         real 2K value and both bricks' restores land on it. The real
+         2K textures are NEVER hand-edited. setShow('none') restores
+         every real 2K texture untouched and removes the announce
+         table (Bannon dressing — it has no 2K counterpart).
+       - CONTEXT (§3): the assembly brick's resolveContext — the same
+         resolution order (explicit show → promotion → arena preset
+         → its show → promotion colours → BANNON default). This brick
+         adds no new resolution rule.
+       - THE ANNOUNCE TABLE (§5): no announce table exists in the
+         engine at all — the game had no ringside table. This brick
+         builds one (Bannon dressing, not a 2K part) at ringside on
+         the hard-camera side, skirted with the show's table art.
+         Its placement is DERIVED (documented in TABLE): outside the
+         barricade line, off the ring-centre sightline, clear of the
+         hard camera. It gets a collider via BPHYS.rebuildRing, the
+         same call the 2K brick makes after kit changes.
+
+     LAYERING: 2K26 underneath, Bannon on top. This brick loads AFTER
+     the assembly brick (the harness checks the order) and wraps
+     buildArena outermost, so its hero art is the last thing applied.
+     ═══════════════════════════════════════════════════════════════════ -->
+<script>
+(function(){
+'use strict';
+
+/* ── 0. Hero art: the generated Bannon-universe images ─────────────
+   12 images in assets/branding/ — all text-free by design (the
+   canvas layer draws every word, so no generated text can garble):
+     emblems: AWE (golden eagle), JPCW (crossed katanas + rising
+       sun), NWC (green fist through purple chains)
+     show art: one key art per weekly show, in the show's colours
+     key art: the Bannon universe — the arena, the champion */
+var BRANDING_DIR = 'assets/branding/';
+var HERO_FILES = {
+  emblem_awe: 'emblem_awe.png',
+  emblem_jpcw: 'emblem_jpcw.png',
+  emblem_nwc: 'emblem_nwc.png',
+  show_bannon_nwc: 'show_bannon_nwc.png',
+  show_bannon_slaughterhouse: 'show_bannon_slaughterhouse.png',
+  show_bannon_jpcw: 'show_bannon_jpcw.png',
+  show_bannon_level99: 'show_bannon_level99.png',
+  show_bannon_core: 'show_bannon_core.png',
+  show_bannon_iron: 'show_bannon_iron.png',
+  show_bannon_vogue: 'show_bannon_vogue.png',
+  keyart_bannon_arena: 'keyart_bannon_arena.png',
+  keyart_bannon_champion: 'keyart_bannon_champion.png'
+};
+/* only the three promotions have emblems — the other shows carry
+   their show art + the show colours, no emblem */
+var EMBLEM_BY_BRAND = { NWC: 'emblem_nwc', JPCW: 'emblem_jpcw' };
+var EMBLEM_BY_ARENAKEY = { AWE_2K: 'emblem_awe', JPCW_2K: 'emblem_jpcw', NWC_2K: 'emblem_nwc' };
+
+var heroes = {};        /* key -> Image once loaded, else null */
+var heroState = {};     /* key -> 'pending' | 'loaded' | 'failed' | 'unavailable' */
+Object.keys(HERO_FILES).forEach(function(k){ heroes[k] = null; heroState[k] = 'pending'; });
+
+/* which hero art belongs to this context: the show's own key art
+   (+ its promotion's emblem when it has one); a promotion gets the
+   champion key art + the promotion emblem; the BANNON default gets
+   the arena key art. Either image may still be null while loading —
+   the generators draw without it. */
+function heroForContext(ctx){
+  var art = null, emblem = null;
+  if (!ctx) return { art: null, emblem: null };
+  if (ctx.kind === 'show' && ctx.showId){
+    art = heroes['show_' + ctx.showId] || null;
+    var eb = EMBLEM_BY_BRAND[ctx.brand];
+    if (eb) emblem = heroes[eb] || null;
+  } else if (ctx.kind === 'promotion' && ctx.promoKey){
+    art = heroes.keyart_bannon_champion || null;
+    var ep = EMBLEM_BY_ARENAKEY[ctx.promoKey];
+    if (ep) emblem = heroes[ep] || null;
+  } else if (ctx.kind === 'default'){
+    art = heroes.keyart_bannon_arena || null;
+  }
+  return { art: art, emblem: emblem };
+}
+
+function loadHeroes(){
+  if (typeof Image === 'undefined'){
+    Object.keys(HERO_FILES).forEach(function(k){ heroState[k] = 'unavailable'; });
+    return;
+  }
+  Object.keys(HERO_FILES).forEach(function(key){
+    if (heroState[key] !== 'pending') return;
+    var img = new Image();
+    img.onload = function(){
+      heroes[key] = img; heroState[key] = 'loaded';
+      /* a hero landing re-brands the live ring with it */
+      try { if (appliedCtx) apply(); } catch (e) {}
+    };
+    img.onerror = function(){ heroState[key] = 'failed'; };
+    img.src = BRANDING_DIR + HERO_FILES[key];
+  });
+}
+
+/* ── 1. Canvas helpers (self-contained copies of the assembly
+        brick's helpers — this brick must not break if the assembly
+        brick's generator API changes) ───────────────────────────── */
+function makeCanvas(w, h){
+  var c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return c;
+}
+function parseHex(h){
+  var s = String(h).replace('#', '');
+  if (s.length === 3) s = s[0] + s[0] + s[1] + s[1] + s[2] + s[2];
+  var n = parseInt(s, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function shade(hex, amt){
+  var c = parseHex(hex);
+  function f(v){ return Math.max(0, Math.min(255, Math.round(v * (1 + amt)))); }
+  return 'rgb(' + f(c[0]) + ',' + f(c[1]) + ',' + f(c[2]) + ')';
+}
+function fitFont(g, text, maxW, startPx, weight){
+  var px = startPx;
+  g.font = weight + ' ' + px + 'px "Arial Black", Arial, sans-serif';
+  while (px > 20 && g.measureText(text).width > maxW){
+    px -= 4;
+    g.font = weight + ' ' + px + 'px "Arial Black", Arial, sans-serif';
+  }
+  return px;
+}
+/* outlinedText: text over hero art washes out without an edge —
+   the show name must read at arena distance over ANY art, so every
+   name and wordmark is stroked dark before it is filled. Call after
+   setting font + fillStyle; px is the font size in pixels. */
+function outlinedText(g, text, x, y, px){
+  g.save();
+  g.strokeStyle = 'rgba(0,0,0,0.9)';
+  g.lineWidth = Math.max(2, Math.round(px / 9));
+  g.lineJoin = 'round';
+  g.strokeText(text, x, y);
+  g.restore();
+  g.fillText(text, x, y);
+}
+/* drawCoverFit: draw img covering (x,y,w,h) like CSS
+   background-size: cover (centre-cropped, no distortion) */
+function drawCoverFit(g, img, x, y, w, h){
+  if (!img || !img.width || !img.height) return false;
+  var scale = Math.max(w / img.width, h / img.height);
+  var sw = w / scale, sh = h / scale;
+  g.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, x, y, w, h);
+  return true;
+}
+/* drawContain: draw img fitted inside (x,y,w,h), centred */
+function drawContain(g, img, x, y, w, h){
+  if (!img || !img.width || !img.height) return false;
+  var s = Math.min(w / img.width, h / img.height);
+  var dw = img.width * s, dh = img.height * s;
+  g.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  return true;
+}
+
+/* ── 2. Canvas generators: hero art composed per surface ───────────
+   Pure functions (canvas, ctx, hero) — exposed on the API so the
+   harness + the render pipeline can call them headlessly, the same
+   way the assembly brick exposes its own. Every generator degrades
+   gracefully when its hero image hasn't loaded yet: the canvas is
+   still fully branded (show colours + name), just without the art.
+   NO generator ever draws a commercial mark: the only words drawn
+   are the show name / slogan / BANNON, all from the show data. */
+function fabricBand(){
+  try {
+    var RA = window.BANNON_RING_ASSEMBLY;
+    if (RA && RA.APRON_FABRIC_BAND) return RA.APRON_FABRIC_BAND;
+  } catch (e) {}
+  return [105, 368];   /* the measured fabric band (assembly brick §12) */
+}
+
+/* Apron art (2048x384): the show's key art cover-fit behind the
+   show colour, the emblem as a watermark behind the name, the full
+   show name + BANNON. Same band rule as the assembly brick: the
+   fabric apron takes the BANDED canvas (its outward face only
+   samples UV V 0.043..0.726), the LED screens take the full canvas. */
+function drawHeroApron(canvas, ctx, hero, band){
+  band = band || [0, canvas.height];
+  var y0 = band[0], y1 = band[1], bandH = y1 - y0;
+  var scale = bandH / canvas.height;
+  var g = canvas.getContext('2d');
+  var W = canvas.width, H = canvas.height;
+  var grad = g.createLinearGradient(0, 0, W, 0);
+  grad.addColorStop(0, shade(ctx.color1, -0.45));
+  grad.addColorStop(0.5, ctx.color1);
+  grad.addColorStop(1, shade(ctx.color1, -0.45));
+  g.fillStyle = grad; g.fillRect(0, 0, W, H);
+  if (hero && hero.art){
+    g.save(); g.globalAlpha = 0.55;
+    drawCoverFit(g, hero.art, 0, 0, W, H);
+    g.restore();
+    g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(0, 0, W, H);
+  } else {
+    /* hero art still loading: the diagonal weave keeps the fabric
+       from reading flat — the assembly brick's own fallback */
+    g.fillStyle = 'rgba(255,255,255,0.04)';
+    for (var x = -H; x < W; x += 48){
+      g.beginPath(); g.moveTo(x, H); g.lineTo(x + H, 0);
+      g.lineTo(x + H + 12, 0); g.lineTo(x + 12, H); g.closePath(); g.fill();
+    }
+  }
+  if (hero && hero.emblem){
+    g.save(); g.globalAlpha = 0.16;
+    var es = bandH * 0.8;
+    drawContain(g, hero.emblem, W / 2 - es / 2, y0 + bandH * 0.40 - es / 2, es, es);
+    g.restore();
+  }
+  /* dark plate behind the name: the show name must read at arena
+     distance over ANY art — the plate (not the outline alone) is
+     what guarantees it. It covers the name's band, not the whole
+     canvas, so the art still shows above and below. */
+  g.fillStyle = 'rgba(0,0,0,0.40)';
+  g.fillRect(0, y0 + bandH * 0.20, W, bandH * 0.52);
+  g.fillStyle = ctx.color2;
+  g.fillRect(0, y0, W, 10); g.fillRect(0, y1 - 10, W, 10);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#ffffff';
+  var npx = fitFont(g, ctx.name, 1900, 150 * scale, '900');
+  outlinedText(g, ctx.name, W / 2, y0 + bandH * 0.42, npx);
+  g.fillStyle = 'rgba(255,255,255,0.85)';
+  g.font = '700 ' + Math.round(52 * scale) + 'px Arial, sans-serif';
+  outlinedText(g, 'B A N N O N', W / 2, y0 + bandH * 0.82, Math.round(52 * scale));
+}
+
+/* Titantron / big-screen art (1024x512): the show's key art
+   cover-fit behind the name lines + slogan, the emblem as a
+   watermark behind the text. The text layout is the assembly
+   brick's own (BANNON, two name lines, slogan) — only the art
+   behind it is new. */
+function drawHeroScreen(canvas, ctx, hero){
+  var g = canvas.getContext('2d');
+  var W = canvas.width, H = canvas.height;
+  var c1 = ctx.color1;
+  g.fillStyle = '#07070a'; g.fillRect(0, 0, W, H);
+  if (hero && hero.art){
+    g.save(); g.globalAlpha = 0.85;
+    drawCoverFit(g, hero.art, 0, 0, W, H);
+    g.restore();
+    g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, 0, W, H);
+  }
+  var rg = g.createRadialGradient(W / 2, H / 2, 60, W / 2, H / 2, 560);
+  rg.addColorStop(0, 'rgba(255,255,255,0.10)');
+  rg.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, W, H);
+  if (hero && hero.emblem){
+    g.save(); g.globalAlpha = 0.16;
+    drawContain(g, hero.emblem, W / 2 - 190, H / 2 - 190, 380, 380);
+    g.restore();
+  }
+  /* dark plate behind the name lines — the same guarantee as the
+     apron: the show name reads over any art. */
+  g.fillStyle = 'rgba(0,0,0,0.35)';
+  g.fillRect(0, 140, W, 210);
+  g.fillStyle = c1; g.fillRect(112, 54, 800, 6); g.fillRect(112, 452, 800, 6);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#ffffff';
+  g.font = '700 44px Arial, sans-serif';
+  outlinedText(g, 'B A N N O N', W / 2, 96, 44);
+  var hasL1 = !!(ctx.lines && ctx.lines[0]);
+  if (hasL1){
+    var l1px = fitFont(g, ctx.lines[0], 900, 84, '700');
+    outlinedText(g, ctx.lines[0], W / 2, 180, l1px);
+  }
+  if (ctx.lines && ctx.lines[1]){
+    var l2px = fitFont(g, ctx.lines[1], 920, 150, '900');
+    outlinedText(g, ctx.lines[1], W / 2, hasL1 ? 300 : 250, l2px);
+    var w = Math.min(920, g.measureText(ctx.lines[1]).width);
+    g.fillStyle = c1;
+    g.fillRect(W / 2 - w / 2, hasL1 ? 368 : 318, w, 6);
+  }
+  if (ctx.sub){
+    g.fillStyle = '#cccccc';
+    var spx = fitFont(g, ctx.sub, 900, 32, '400');
+    outlinedText(g, ctx.sub, W / 2, 414, spx);
+  }
+}
+
+/* Barricade-strip art (1024x128, tiles ~2.4x along the strip's
+   native UVs): the show brand twice per tile + the emblem at the
+   tile ends when the show has one (labels shift inward) + the
+   show-colour bars. The emblem repeats around the barricade with
+   the tile, like a real LED strip. */
+function drawHeroStrip(canvas, ctx, hero){
+  var g = canvas.getContext('2d');
+  var W = canvas.width, H = canvas.height;
+  g.fillStyle = '#0a0a0c'; g.fillRect(0, 0, W, H);
+  g.fillStyle = ctx.color1; g.fillRect(0, 0, W, 8); g.fillRect(0, H - 8, W, 8);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#ffffff';
+  var label = ctx.stripLabel || ctx.name;
+  if (hero && hero.emblem){
+    drawContain(g, hero.emblem, 24, H / 2 - 44, 88, 88);
+    drawContain(g, hero.emblem, W - 112, H / 2 - 44, 88, 88);
+    fitFont(g, label, 380, 64, '900');
+    g.fillText(label, 320, H / 2 + 2);
+    g.fillText(label, 704, H / 2 + 2);
+  } else {
+    fitFont(g, label, 460, 64, '900');
+    g.fillText(label, 256, H / 2 + 2);
+    g.fillText(label, 768, H / 2 + 2);
+  }
+}
+
+/* LED post-strip art (128x256): the LED corner-post strips' UVs
+   tile (~2x in U, ~23x in V — measured from led_corner_post.glb),
+   so the canvas must be seamless on BOTH axes: a solid show colour
+   with fine horizontal LED lines on a tile-safe period (64 px of
+   256). No text, no emblem — the strip is centimetres wide; the
+   colour IS the branding. The assembly brick's tron-colour emissive
+   glow stays underneath on the shared bulb material. */
+function drawPostStrip(canvas, ctx){
+  var g = canvas.getContext('2d');
+  var W = canvas.width, H = canvas.height;
+  g.fillStyle = ctx.color1; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(255,255,255,0.20)';
+  for (var y = 0; y < H; y += 64) g.fillRect(0, y, W, 3);
+  g.fillStyle = 'rgba(0,0,0,0.25)';
+  for (var y2 = 32; y2 < H; y2 += 64) g.fillRect(0, y2, W, 2);
+}
+
+/* Classic post-wrap art (512x512): the classic post's UVs are an
+   ATLAS, not a perimeter wrap (measured from corner_post.glb: the
+   bulk of the verts sit at U 0.83..0.88), so no emblem and no text
+   — a horizontally uniform design is the only thing that maps
+   safely. V increases with Y (measured), so the vertical gradient
+   + ring bands land correctly up the post. */
+function drawPostWrap(canvas, ctx){
+  var g = canvas.getContext('2d');
+  var W = canvas.width, H = canvas.height;
+  var grad = g.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, shade(ctx.color1, 0.15));
+  grad.addColorStop(0.5, ctx.color1);
+  grad.addColorStop(1, shade(ctx.color1, -0.45));
+  g.fillStyle = grad; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(255,255,255,0.85)';
+  g.fillRect(0, 28, W, 10); g.fillRect(0, H - 38, W, 10);
+  g.fillStyle = ctx.color2;
+  g.fillRect(0, 44, W, 5); g.fillRect(0, H - 49, W, 5);
+}
+
+/* Announce-table art (1024x300 — the skirt is 2.4 x 0.7 m): the
+   show colour as a deep gradient, the show's key art dimmed behind
+   it, the emblem at the left when the show has one, the show name
+   + BANNON beside it. The skirt faces the hard camera — this is
+   the broadcast's ringside brand. */
+function drawTableArt(canvas, ctx, hero){
+  var g = canvas.getContext('2d');
+  var W = canvas.width, H = canvas.height;
+  var grad = g.createLinearGradient(0, 0, W, 0);
+  grad.addColorStop(0, shade(ctx.color1, -0.45));
+  grad.addColorStop(0.5, ctx.color1);
+  grad.addColorStop(1, shade(ctx.color1, -0.45));
+  g.fillStyle = grad; g.fillRect(0, 0, W, H);
+  if (hero && hero.art){
+    g.save(); g.globalAlpha = 0.35;
+    drawCoverFit(g, hero.art, 0, 0, W, H);
+    g.restore();
+    g.fillStyle = 'rgba(0,0,0,0.42)'; g.fillRect(0, 0, W, H);
+  }
+  g.fillStyle = ctx.color2;
+  g.fillRect(0, 0, W, 8); g.fillRect(0, H - 8, W, 8);
+  var hasEmblem = !!(hero && hero.emblem);
+  var tx0 = 0, txW = W;
+  if (hasEmblem){
+    drawContain(g, hero.emblem, 28, H / 2 - 105, 210, 210);
+    tx0 = 260; txW = W - 280;
+  }
+  /* dark plate behind the name (same guarantee as the apron). */
+  g.fillStyle = 'rgba(0,0,0,0.35)';
+  g.fillRect(tx0, H * 0.18, txW, H * 0.48);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#ffffff';
+  var tpx = fitFont(g, ctx.name || 'BANNON', txW - 40, 92, '900');
+  outlinedText(g, ctx.name || 'BANNON', tx0 + txW / 2, H * 0.42, tpx);
+  g.fillStyle = 'rgba(255,255,255,0.85)';
+  g.font = '700 34px Arial, sans-serif';
+  outlinedText(g, 'B A N N O N', tx0 + txW / 2, H * 0.78, 34);
+}
+
+/* ── 3. Context: the assembly brick's resolution, reused ───────────
+   Explicit show → explicit promotion → arena preset → its show →
+   promotion colours → BANNON default. This brick adds NO new
+   resolution rule — it brands whatever context the assembly brick
+   resolves. If the assembly brick is absent, the BANNON default
+   applies (and apply() still needs the 2K kit to be live). */
+function resolveContext(){
+  try {
+    var RA = (typeof window !== 'undefined') ? window.BANNON_RING_ASSEMBLY : null;
+    if (RA && typeof RA.resolveContext === 'function') return RA.resolveContext();
+  } catch (e) {}
+  return { kind: 'default', name: 'BANNON', label: 'BANNON', lines: ['', 'BANNON'],
+    sub: '', stripLabel: 'BANNON', color1: '#ff7a1a', color2: '#111111',
+    accent: 0xff7a1a, tron: 0xff7a1a };
+}
+
+/* ── 4. Surfaces + the commercial marks they replace ─────────────── */
+var SURFACES = [
+  { surface: 'apron-fabric', meshes: ['M_apron_01'], action: 'map' },
+  { surface: 'apron-led', meshes: ['_movie_810', '_movie_811'], action: 'material' },
+  { surface: 'titantron', meshes: ['_movie_823_Titan'], action: 'material' },
+  { surface: 'barricade-strip', meshes: ['_movie_842_Barricade'], action: 'material' },
+  { surface: 'post-led-strip', meshes: ['_movie_817', '_movie_818'], action: 'material' },
+  { surface: 'post-classic', meshes: ['_ar_post'], action: 'map' },
+  { surface: 'announce-table', meshes: ['BANNON_ANNOUNCE_TABLE'], action: 'built' }
+];
+/* the legible commercial marks found in the arena kit (the full
+   audit, including the surfaces with NO mark, is
+   docs/BANNON_BRANDING.md). The turnbuckle cover is replaced by the
+   assembly brick's cover art — it is listed here so the audit is
+   complete in one place, and the harness checks the assembly brick
+   still targets it. */
+var REPLACED_MARKS = [
+  { mark: 'WWE logo + 205 LIVE', mesh: 'M_apron_01', glb: 'apron01.glb', surface: 'apron-fabric' },
+  { mark: 'WWE scratch logo + SMACKDOWN', mesh: 'M_apron_01', glb: 'apron01_sd2024.glb', surface: 'apron-fabric' },
+  { mark: 'WWE scratch logo', mesh: '_tb_cover', glb: 'turnbuckle_cover.glb', surface: 'turnbuckle-cover (assembly brick)' }
+];
+
+/* ── 5. Apply branding to the live kit ───────────────────────────── */
+var live = { textures: [], materials: [] };   /* disposed on re-apply */
+var appliedCtx = null;
+var lastCounts = null;
+
+function disposeLive(){
+  live.textures.forEach(function(t){ try { t.dispose(); } catch (e) {} });
+  live.materials.forEach(function(m){ try { m.dispose(); } catch (e) {} });
+  live.textures = []; live.materials = [];
+}
+function canvasTexture(canvas){
+  var t = new THREE.CanvasTexture(canvas);
+  t.encoding = THREE.sRGBEncoding;
+  t.anisotropy = 4;
+  live.textures.push(t);
+  return t;
+}
+function stdMat(map, emissive, roughness){
+  var m = new THREE.MeshStandardMaterial({ map: map,
+    roughness: (roughness != null ? roughness : 0.55), metalness: 0.0 });
+  if (emissive){
+    m.emissive = new THREE.Color(0xffffff);
+    m.emissiveMap = map;
+    m.emissiveIntensity = 1.0;
+  }
+  m.side = THREE.DoubleSide;
+  live.materials.push(m);
+  return m;
+}
+/* originals use the SAME userData keys as the assembly brick, with
+   first-save-wins — whichever brick saves first captures the real
+   2K value, and both bricks' restores land on it. */
+function saveMatOrig(m, key, value){
+  if (!m.userData) m.userData = {};
+  if (m.userData[key] === undefined) m.userData[key] = value;
+}
+function saveMeshOrig(o, key, value){
+  if (!o.userData) o.userData = {};
+  if (o.userData[key] === undefined) o.userData[key] = value;
+}
+function meshMats(o){
+  if (!o.material) return [];
+  return Array.isArray(o.material) ? o.material : [o.material];
+}
+
+/* remapStripUV: the barricade strip's native UVs are per-segment
+   slices (measured from barricade_full_a.glb: the same height
+   carries v 1.00 on one segment and 0.50 on another; every segment
+   maps u 0..1 on its own) — text drawn on them smears into
+   horizontal streaks (proven in the render pass: three barricade
+   close-ups, all streaks, before the remap). Box-project the UVs
+   from the mesh's own bounds instead, the way the 2K brick's
+   remapMovieUV does for the tron/apron: the side section (X within
+   1 m of Xmax) takes u from Z, the front section takes u from X, v
+   from Y everywhere. One tile per 8.32 m of strip (the canvas is
+   8:1, the strip 1.04 m tall); the strip texture repeats along the
+   length. Idempotent — it reads positions, never the old UVs — so
+   re-applying is safe. (Like the 2K brick's remap, the UV change is
+   permanent on the geometry: setShow('none') restores the real 2K
+   bulb material, which still reads as an LED dot grid under the
+   planar UVs.) */
+var STRIP_TILE = 8.32;
+function remapStripUV(mesh){
+  var geo = mesh && mesh.geometry;
+  if (!geo || !geo.attributes || !geo.attributes.uv || !geo.attributes.position) return false;
+  var uv = geo.attributes.uv, pos = geo.attributes.position;
+  var n = uv.count;
+  if (!n || pos.count < 1) return false;
+  var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity,
+      minZ = Infinity, maxZ = -Infinity;
+  for (var i = 0; i < pos.count; i++){
+    var x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    if (x < minX) minX = x; if (x > maxX) maxX = x;
+    if (y < minY) minY = y; if (y > maxY) maxY = y;
+    if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+  }
+  var spanY = (maxY - minY) || 1;
+  for (var k = 0; k < n; k++){
+    var px = pos.getX(k), py = pos.getY(k), pz = pos.getZ(k);
+    var u = ((maxX - px) < 1.0) ? (pz - minZ) / STRIP_TILE : (px - minX) / STRIP_TILE;
+    var v = (py - minY) / spanY;
+    uv.setXY(k, u, Math.min(1, Math.max(0, v)));
+  }
+  uv.needsUpdate = true;
+  return true;
+}
+
+function apply(){
+  var R2 = (typeof window !== 'undefined') ? window.BANNON_RING_2K : null;
+  if (!R2 || typeof THREE === 'undefined') return false;
+  var st = null;
+  try { st = R2.status(); } catch (e) {}
+  if (!st || !st.ready || !st.attached) return false;   /* kit not live yet — the buildArena wrap + retry cover it */
+  var P = null;
+  try { P = R2.getParts ? R2.getParts() : null; } catch (e) {}
+  var kit = P ? P.kitGroup : (R2.getKitGroup ? R2.getKitGroup() : null);
+  if (!kit) return false;
+  var ctx = resolveContext();
+  if (ctx.kind === 'none'){ restore(kit); appliedCtx = ctx; lastCounts = null; return true; }
+  disposeLive();
+  var hero = heroForContext(ctx);
+  var band = fabricBand();
+  var screenC = makeCanvas(1024, 512); drawHeroScreen(screenC, ctx, hero);
+  var screenMat = stdMat(canvasTexture(screenC), true);
+  var apronC = makeCanvas(2048, 384); drawHeroApron(apronC, ctx, hero);
+  var apronScreenMat = stdMat(canvasTexture(apronC), true);
+  var apronFabricC = makeCanvas(2048, 384);
+  drawHeroApron(apronFabricC, ctx, hero, band);
+  var apronFabricTex = canvasTexture(apronFabricC);
+  var stripC = makeCanvas(1024, 128); drawHeroStrip(stripC, ctx, hero);
+  var stripTex = canvasTexture(stripC);
+  stripTex.wrapS = THREE.RepeatWrapping;   /* the remapped UVs tile along the strip */
+  stripTex.wrapT = THREE.RepeatWrapping;
+  var stripMat = stdMat(stripTex, true);
+  /* the post strips' UVs tile on both axes — the texture wraps */
+  var postStripC = makeCanvas(128, 256); drawPostStrip(postStripC, ctx);
+  var postStripTex = canvasTexture(postStripC);
+  postStripTex.wrapS = THREE.RepeatWrapping;
+  postStripTex.wrapT = THREE.RepeatWrapping;
+  var postStripMat = stdMat(postStripTex, true);
+  var postWrapC = makeCanvas(512, 512); drawPostWrap(postWrapC, ctx);
+  var postWrapTex = canvasTexture(postWrapC);
+  var tableC = makeCanvas(1024, 300); drawTableArt(tableC, ctx, hero);
+  var tableMat = stdMat(canvasTexture(tableC), false, 0.8);
+  var counts = { apronFabric: 0, apronLed: 0, tron: 0, strip: 0, postStrip: 0, postClassic: 0, table: 0 };
+  kit.traverse(function(o){
+    if (!o.isMesh) return;
+    var n = o.name || '';
+    if (n === 'M_apron_01'){
+      /* fabric apron: swap the MAP (banded hero canvas) — the real
+         205 Live / SmackDown texture is covered under any show */
+      meshMats(o).forEach(function(m){
+        saveMatOrig(m, '_origMap', m.map);
+        m.map = apronFabricTex; m.needsUpdate = true;
+      });
+      counts.apronFabric++;
+    } else if (n === '_movie_823_Titan'){
+      saveMeshOrig(o, '_origMat', o.material);
+      o.material = screenMat;
+      counts.tron++;
+    } else if (n === '_movie_810' || n === '_movie_811'){
+      saveMeshOrig(o, '_origMat', o.material);
+      o.material = apronScreenMat;
+      counts.apronLed++;
+    } else if (n === '_movie_842_Barricade'){
+      saveMeshOrig(o, '_origMat', o.material);
+      remapStripUV(o);   /* the native UVs are per-segment slices — see remapStripUV */
+      o.material = stripMat;
+      counts.strip++;
+    } else if (n === '_movie_817' || n === '_movie_818'){
+      saveMeshOrig(o, '_origMat', o.material);
+      o.material = postStripMat;
+      counts.postStrip++;
+    } else if (n === '_ar_post'){
+      /* classic post: swap the MAP (wrap canvas) — the faint
+         micro-text in the real texture is covered too */
+      meshMats(o).forEach(function(m){
+        saveMatOrig(m, '_origMap', m.map);
+        m.map = postWrapTex; m.needsUpdate = true;
+      });
+      counts.postClassic++;
+    }
+    /* ropes, covers, mat tint and LED glow stay the assembly
+       brick's job — this brick never touches them, so it can never
+       un-brand them. */
+  });
+  counts.table = ensureTable(kit, tableMat) ? 1 : 0;
+  appliedCtx = ctx;
+  lastCounts = counts;
+  return true;
+}
+
+/* restore: put every real 2K texture / material back, remove the
+   announce table. Only what this brick changed is restored here —
+   the assembly brick restores its own colours in its own restore. */
+function restore(kit){
+  disposeLive();
+  removeTable();
+  if (!kit) return;
+  kit.traverse(function(o){
+    if (!o.isMesh) return;
+    var ud = o.userData || {};
+    if (ud._origMat !== undefined && o.material !== ud._origMat) o.material = ud._origMat;
+    meshMats(o).forEach(function(m){
+      var mu = m.userData || {};
+      if (mu._origMap !== undefined && m.map !== mu._origMap){ m.map = mu._origMap; m.needsUpdate = true; }
+    });
+  });
+}
+
+/* ── 6. The announce table (Bannon dressing — no 2K counterpart) ───
+   DERIVED placement (the game has no announce table to measure):
+   ringside on the hard-camera side (+Z), OUTSIDE the barricade line
+   (front z 8.802, measured) and clear of the hard camera (z ~10.3,
+   measured at the live match) — z 9.3 puts the 0.7 m-deep table at
+   8.95..9.65. x -3.6 keeps the ring-centre sightline clear (the
+   table reads at the left of the broadcast frame, never over the
+   ring). The table is built ONCE and re-attached on every branded
+   apply; under 'none' it is removed, not hidden (a hidden table
+   would leave a phantom collider — BPHYS bakes from arenaGroup
+   regardless of visibility). Presence changes re-run
+   BPHYS.rebuildRing, the same call the 2K brick makes after kit
+   changes, so the table collides like real ringside furniture. */
+var TABLE = { x: -3.6, z: 9.3, w: 2.4, h: 0.78, d: 0.7 };
+var tableGroup = null;
+var tableSkirts = [];
+function buildTable(){
+  var g = new THREE.Group();
+  g.name = 'BANNON_ANNOUNCE_TABLE';
+  g.position.set(TABLE.x, 0, TABLE.z);
+  var dark = new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.85, metalness: 0.0 });
+  dark.side = THREE.DoubleSide;
+  var top = new THREE.Mesh(new THREE.BoxGeometry(TABLE.w, 0.07, TABLE.d), dark);
+  top.name = 'BANNON_TABLE_TOP';
+  top.position.y = TABLE.h - 0.035;
+  top.receiveShadow = true;
+  g.add(top);
+  var skirtH = TABLE.h - 0.08;
+  var skirtGeo = new THREE.PlaneGeometry(TABLE.w, skirtH);
+  var front = new THREE.Mesh(skirtGeo, dark);
+  front.name = 'BANNON_TABLE_SKIRT_FRONT';
+  front.position.set(0, skirtH / 2 + 0.01, TABLE.d / 2 + 0.001);
+  front.receiveShadow = true;
+  g.add(front);
+  var back = new THREE.Mesh(skirtGeo, dark);
+  back.name = 'BANNON_TABLE_SKIRT_BACK';
+  back.position.set(0, skirtH / 2 + 0.01, -TABLE.d / 2 - 0.001);
+  back.rotation.y = Math.PI;
+  back.receiveShadow = true;
+  g.add(back);
+  var endGeo = new THREE.PlaneGeometry(TABLE.d, skirtH);
+  var left = new THREE.Mesh(endGeo, dark);
+  left.name = 'BANNON_TABLE_END_L';
+  left.position.set(-TABLE.w / 2 - 0.001, skirtH / 2 + 0.01, 0);
+  left.rotation.y = -Math.PI / 2;
+  g.add(left);
+  var right = new THREE.Mesh(endGeo, dark);
+  right.name = 'BANNON_TABLE_END_R';
+  right.position.set(TABLE.w / 2 + 0.001, skirtH / 2 + 0.01, 0);
+  right.rotation.y = Math.PI / 2;
+  g.add(right);
+  tableSkirts = [front, back];
+  return g;
+}
+function rebuildRingPhysics(){
+  try { if (window.BPHYS && BPHYS.rebuildRing) BPHYS.rebuildRing(); } catch (e) {}
+}
+function ensureTable(kit, skirtMat){
+  if (!tableGroup) tableGroup = buildTable();
+  tableSkirts.forEach(function(m){ m.material = skirtMat; });
+  if (!tableGroup.parent){
+    kit.add(tableGroup);
+    rebuildRingPhysics();
+  }
+  return true;
+}
+function removeTable(){
+  if (tableGroup && tableGroup.parent){
+    tableGroup.parent.remove(tableGroup);
+    rebuildRingPhysics();
+    return true;
+  }
+  return false;
+}
+
+/* ── 7. Wiring ────────────────────────────────────────────────────── */
+/* buildArena, outermost wrap — this brick loads AFTER the assembly
+   brick, so its wrap is outermost by construction (the harness
+   checks the order in the engine files). The assembly brick brands
+   first (text/colour), then this re-brands with the hero art on
+   top — the last apply wins, and this one is last. */
+var _buildArena = (typeof buildArena === 'function') ? buildArena : null;
+if (typeof window !== 'undefined'){
+  window.buildArena = function(){
+    var r = _buildArena ? _buildArena.apply(this, arguments) : undefined;
+    try { apply(); } catch (e) {
+      if (window.console) console.warn('[BRANDING] buildArena wrap:', e);
+    }
+    return r;
+  };
+}
+function wrapObjMethod(obj, name, after){
+  try {
+    if (!obj || typeof obj[name] !== 'function' || obj[name].__brandingWrapped) return;
+    var orig = obj[name];
+    var w = function(){
+      var r = orig.apply(this, arguments);
+      try { after(); } catch (e) {}
+      return r;
+    };
+    w.__brandingWrapped = true;
+    obj[name] = w;
+  } catch (e) {}
+}
+try {
+  var RA0 = window.BANNON_RING_ASSEMBLY;
+  if (RA0){ wrapObjMethod(RA0, 'setShow', apply); wrapObjMethod(RA0, 'setPromotion', apply); }
+  var R20 = window.BANNON_RING_2K;
+  if (R20){ ['setApron', 'setBarricade', 'setPosts', 'setMode'].forEach(function(n){ wrapObjMethod(R20, n, apply); }); }
+} catch (e) {}
+/* first-load fallback: the kit's first attach happens in the 2K
+   brick's load-complete callback (not via buildArena), so retry
+   briefly until the kit is live, then stop. Self-clearing. */
+var _retryN = 0, _retryTimer = null;
+function retryApply(){
+  if (apply()){
+    if (_retryTimer){ clearInterval(_retryTimer); _retryTimer = null; }
+    return;
+  }
+  if (++_retryN > 20 && _retryTimer){ clearInterval(_retryTimer); _retryTimer = null; }
+}
+try { _retryTimer = setInterval(retryApply, 500); } catch (e) {}
+try { loadHeroes(); } catch (e) {}
+
+/* ── 8. Public API + init ─────────────────────────────────────────── */
+function status(){
+  var ctx = null;
+  try { ctx = resolveContext(); } catch (e) {}
+  var loaded = 0, missing = [];
+  Object.keys(HERO_FILES).forEach(function(k){
+    if (heroState[k] === 'loaded') loaded++;
+    else missing.push(k + ':' + heroState[k]);
+  });
+  return { applied: appliedCtx ? appliedCtx.kind : null,
+    context: ctx, counts: lastCounts,
+    heroes: { loaded: loaded, total: Object.keys(HERO_FILES).length, missing: missing },
+    table: !!(tableGroup && tableGroup.parent),
+    surfaces: SURFACES.map(function(s){ return s.surface; }) };
+}
+
+if (typeof window !== 'undefined'){
+  window.BANNON_BRANDING = {
+    apply: apply, applyBranding: apply, restore: restore,
+    resolveContext: resolveContext, heroForContext: heroForContext,
+    status: status,
+    HERO_FILES: HERO_FILES, SURFACES: SURFACES,
+    REPLACED_MARKS: REPLACED_MARKS, TABLE: TABLE,
+    fabricBand: fabricBand,
+    remapStripUV: remapStripUV,   /* exposed for the harness (it takes a
+      THREE.Mesh-like object: geometry.attributes.position/uv with
+      getX/getY/getZ/setXY — the harness fakes one) */
+    /* _injectHero is the headless seam: the harness + the render
+       pipeline inject decoded hero images here (the browser path
+       loads them from assets/branding/ via loadHeroes). */
+    _injectHero: function(key, img){
+      if (!HERO_FILES[key]) return false;
+      heroes[key] = img; heroState[key] = 'loaded';
+      return true;
+    },
+    generators: { makeCanvas: makeCanvas,
+      drawHeroApron: drawHeroApron, drawHeroScreen: drawHeroScreen,
+      drawHeroStrip: drawHeroStrip, drawPostStrip: drawPostStrip,
+      drawPostWrap: drawPostWrap, drawTableArt: drawTableArt,
+      drawCoverFit: drawCoverFit, drawContain: drawContain,
+      fitFont: fitFont, shade: shade, outlinedText: outlinedText }
+  };
+  try {
+    if (window.MANIFESTO) window.MANIFESTO.register({ key: 'branding.bannon', kind: 'gameplay',
+      summary: 'Bannon-universe artwork on every arena surface (generated hero art composed into canvas textures: aprons, Titantron, LED boards, barricade strip, ring posts, announce table); every commercial mark in the 2K26 arena kit is covered under any Bannon show',
+      call: 'window.BANNON_BRANDING' });
+  } catch (e) {}
+  try { console.log('%c[BANNON_BRANDING] live — Bannon art on every surface (BANNON_BRANDING.status)', 'color:#ffcf33'); } catch (e) {}
+}
+})();
+</script>
