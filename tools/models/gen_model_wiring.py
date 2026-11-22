@@ -82,7 +82,9 @@ NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
              'KEVIN_NASH', 'THE_ROCK', 'CHRIS_JERICHO', 'SCOTT_STEINER',
              'CACTUS_JACK',
              'STING',  # wave 3a (2026-11-21)
-             'RONYE']  # GTA V (2026-11-21): Kanye West add-on ped -> Ronye
+             'RONYE',  # GTA V (2026-11-21): Kanye West add-on ped -> Ronye
+             'PENTAGON_JR', 'ROAD_WARRIOR_ANIMAL', 'MATT_HARDY',  # wave 3b (2026-11-21)
+             'SHANE_MCMAHON', 'DAMIAN_PRIEST']  # wave 3b (2026-11-21)
              # canon characters whose default is an imported model —
              # CHAR_MODEL_DEFAULTS is the engine's only default path,
              # so canon characters need explicit rows here or their
@@ -92,6 +94,13 @@ NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
              # candidate now, so the candidate branch below picks his row
              # up automatically. Leaving him in NEW_CANON would emit his
              # defaults row TWICE.
+             # NOTE: CHYNA was in wave 3b's NEW_CANON,
+             # but Mars's 2026-11-21 Melissa ruling split
+             # her out as her own character (canon name
+             # TBD) — she is status candidate now, so the
+             # candidate branch below picks her row up
+             # automatically. Leaving her in NEW_CANON
+             # would emit her defaults row TWICE.
              # NOTE: STING was deliberately NOT here at wave-3a time — all
              # 7 attires were unrigged statics (the WTF .mdl files carry
              # no skeleton), and a static default would freeze him in-ring
@@ -187,13 +196,18 @@ def alt_entries(c):
     """Rigged non-default attires + legacy default, as CHAR_ALT_MODELS items."""
     out = []
     default = c.get('default_model')
+    seen_urls = set()
     for slot in ('ring1', 'entrance1', 'ring2', 'entrance2'):
         ref = (c.get('attires') or {}).get(slot)
         if ref and ref['glb'] != default:
             out.append("{id:'%s_%s',label:'%s',url:'%s'}" % (
                 c['key'], slot, esc(ref['label']), ref['glb']))
+            seen_urls.add(ref['glb'])
     leg = c.get('legacy_default')
-    if leg:
+    # The legacy is only a separate alt when it is NOT already a slotted
+    # attire (KIKO: the old default is both legacy AND entrance1 — listing
+    # it twice would put the same model in the picker twice).
+    if leg and leg['glb'] not in seen_urls:
         out.append("{id:'%s_legacy',label:'%s',url:'%s'}" % (
             c['key'], esc(leg['label']), leg['glb']))
     return out
@@ -415,6 +429,15 @@ def apply_library(text, chars, log):
     return text[:start] + block + text[end:]
 
 
+_ALT_ITEM = re.compile(r"\{id:'([^']*)',label:'([^']*)',url:'([^']*)'\}")
+
+
+def _alt_items(row_text):
+    """(id, url, full_text) triples for each {id,label,url} item in a row."""
+    return [(m.group(1), m.group(3), m.group(0))
+            for m in _ALT_ITEM.finditer(row_text)]
+
+
 def apply_alts(text, chars, log):
     start = text.index('window.CHAR_ALT_MODELS = {')
     end = text.index('\n};', start)
@@ -431,9 +454,27 @@ def apply_alts(text, chars, log):
             if entries[0] in m.group(2):
                 log.append('alts: %s already has new entries' % key)
                 continue
-            block = block[:m.start()] + m.group(1) + m.group(2).rstrip() + \
-                ', ' + ', '.join(entries) + m.group(3) + block[m.end():]
-            log.append('alts: %s += %d entries' % (key, len(entries)))
+            # Replace-by-id + dedupe-by-URL: a promotion re-slots the old
+            # attires, so the new entries reuse slot ids the old row already
+            # has under DIFFERENT urls (KIKO_entrance1 was attire01, now
+            # attire02) and repeat urls the old row already has under
+            # different ids (attire02 as both KIKO_entrance1 and
+            # KIKO_legacy). Blind append would duplicate both. Drop the
+            # stale items first; hand-added items with unique ids/urls
+            # (TITAN_unmasked, TITAN_white) survive untouched.
+            new_items = _alt_items(', '.join(entries))
+            new_ids = {i for i, _u, _t in new_items}
+            new_urls = {u for _i, u, _t in new_items}
+            kept = [t for i, u, t in _alt_items(m.group(2))
+                    if i not in new_ids and u not in new_urls]
+            kept_urls = {u for _i, u, _t in _alt_items(', '.join(kept))}
+            add = [t for _i, u, t in new_items if u not in kept_urls]
+            row = ', '.join(kept + add)
+            block = block[:m.start()] + m.group(1) + ' ' + row + ' ' + \
+                m.group(3) + block[m.end():]
+            log.append('alts: %s += %d entries (%d stale dropped)'
+                       % (key, len(add),
+                          len(_alt_items(m.group(2))) - len(kept)))
         else:
             new_rows.append('  %s: [ %s ],' % (key, ', '.join(entries)))
     if new_rows:

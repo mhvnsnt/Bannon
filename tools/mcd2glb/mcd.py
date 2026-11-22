@@ -345,7 +345,25 @@ class MCD:
     def skin_data(self, m):
         """Return (indices, weights): per-vertex lists of N bone idx + N float weights."""
         s = m.get('skin')
-        if not s: return None, None
+        if not s:
+            # 2K22 .mdl: no trailing skin block — skinning lives in the
+            # vertex attributes (BLENDINDICES R16x4 + BLENDWEIGHTS R8x4).
+            # Proven on Road Warrior Animal 2K22 (base + attire): all 16
+            # models carry both attrs, max blend index < bone count
+            # (direct bone indices into the file's bone list, exactly what
+            # mcd2glb.py's remapper expects), weights sum to ~255/vert.
+            # Same shape as the trailing-block path. Only runs when no
+            # trailing skin block exists, so 2K23+ files are unaffected.
+            bi = m['attrs'].get('BLENDINDICES')
+            bw = m['attrs'].get('BLENDWEIGHTS')
+            if not bi or not bw or bi['elem'] != 8 or bw['elem'] != 4:
+                return None, None
+            d = self.d; nv = m['verts']
+            idx = [list(struct.unpack_from('<4H', d, bi['off']+8*i))
+                   for i in range(nv)]
+            w = [[b/255.0 for b in d[bw['off']+4*i:bw['off']+4*i+4]]
+                 for i in range(nv)]
+            return idx, w
         d = self.d; nv = m['verts']; n = s['influences']
         idx = [list(struct.unpack_from(f'<{n}H', d, s['idx_off']+2*n*i)) for i in range(nv)]
         w = [[b/255.0 for b in d[s['w_off']+n*i:s['w_off']+n*(i+1)]] for i in range(nv)]

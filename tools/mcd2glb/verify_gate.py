@@ -30,13 +30,17 @@ Checks (Stage A, fast — no Blender):
       pixel-for-pixel (mean abs diff < 5).
   A4  PARTS COMPLETE: every mesh in the source .mcd/.mdl files is present
       in the GLB (no dropped accessories, hair pieces, props).
-  A5  NORMALS VS WINDING: vertex normals must agree with the geometric
-      normals (per-triangle dot > 0 for >=99% of non-degenerate
-      triangles). Catches the JBOY tangent-block normal bug and the
+  A5  NORMALS/WINDING (merged from PR #216, 2026-11-21): vertex normals
+      must agree with the geometric normals on >=99% of non-degenerate
+      triangles. Catches the tangent-block normal bug and the
       strip-parity winding bug, both invisible to A1-A4.
-  A6  TORSO OUTWARD (JBOY only, when a torso mesh is named): >=90% of
-      its vertex normals must point away from the mesh centroid —
-      catches an inside-out mesh where A5 alone would pass.
+  A6  TORSO-OUTWARD (merged from PR #216, 2026-11-21): JBOY-only — on a
+      separate torso mesh, >=90% of vertex normals must point away from
+      the centroid. Skipped for .mcd (M_Body is the whole body).
+  A7  SKINNING (added wave-3b, 2026-11-21): the body mesh MUST be skinned
+      to the skeleton (JOINTS_0 + WEIGHTS_0). Catches the .mdl skin-
+      palette bug (0xFFFF sentinel -> skin=None): Abyss passed the old
+      gate with 368 joints and 0/12 meshes skinned — a statue.
 
 Stage B (slow — Blender render + image checks), with --render:
   B1  RENDER SANITY: render the model and check the image — skin regions
@@ -152,12 +156,13 @@ def region_skin_fraction(pos, uv, tex, region):
         if not region(x, y, z):
             continue
         n += 1
-        # Wrap (REPEAT), don't clamp: JBOY gear UVs legitimately use
-        # V in [1,2] (a +1 page offset); clamping would sample the
-        # texture's bottom row (black) and falsely fail the gate.
-        # For UVs already in [0,1] this is a no-op.
-        sx = min(w - 1, max(0, int((u % 1.0) * w)))
-        sy = min(h - 1, max(0, int((v % 1.0) * h)))
+        # REPEAT wrap, matching the glTF sampler (wrapS/wrapT = REPEAT) and
+        # the JBOY gate. Some .mdl files store V on page +1 (Khali's whole
+        # body mesh is v in [1,2)); clamping sampled the texture's black
+        # bottom row for every such vert and falsely failed A2 (Khali chest
+        # 82% clamped vs 100% wrapped — the render was correct all along).
+        sx = int((u % 1.0) * w) % w
+        sy = int((v % 1.0) * h) % h
         r, g, b = px[sx, sy][:3]
         if is_skin(r, g, b):
             hit += 1
@@ -214,7 +219,6 @@ def check_indices(js, binary, log):
         log.append(("A0-indices", True,
                     f"{len(js.get('meshes', []))} meshes, all indexed"))
 
-
 # ---------------------------------------------------------------- A5/A6 normals + winding
 def check_normals_winding(js, binary, log, torso_names=()):
     """A5: vertex normals must agree with the geometric normals
@@ -229,7 +233,11 @@ def check_normals_winding(js, binary, log, torso_names=()):
     JBOY-only: JBOY has a separate torso mesh (sub01, 98.8%); the
     .mcd M_Body is the WHOLE body in one mesh (arms/legs included),
     so a centroid-outward test is meaningless there (67-70% on
-    known-good models) and A6 is skipped for .mcd."""
+    known-good models) and A6 is skipped for .mcd.
+
+    Merged into this gate from PR #216's verify_gate.py 2026-11-21
+    (wave-3b) — this gate now carries A0 + A5/A6 in one run.
+    """
     tot_agree = tot_tri = 0
     worst = None
     for mesh in js.get("meshes", []):
@@ -297,14 +305,64 @@ def check_normals_winding(js, binary, log, torso_names=()):
     log.append(("A6-torso-outward", frac6 >= 0.90,
                 f"torso normals outward {frac6:.1%} (n={n}, min 90%)"))
 
+# ---------------------------------------------------------------- A7 skinning
+def check_skinning(js, binary, log):
+    """Every mesh that should move must be skinned to the skeleton
+    (JOINTS_0 + WEIGHTS_0). A GLB can carry a full skeleton nobody
+    uses: the pre-fix .mdl skin-palette bug (0xFFFF sentinel read as
+    a bone count > 512 -> skin=None) left Abyss 0/12 meshes skinned
+    and Animal 0/15 — both PASSED the old gate with 368/207 joints
+    that moved nothing. The body mesh MUST be skinned; any other
+    unskinned mesh is listed (small rigid pieces are a warning, not
+    a fail — but the body is never rigid)."""
+    body_names = ("m_body", "m_body2", "m_tights", "body")
+    skinned, unskinned = [], []
+    body_ok = None
+    for mesh in js.get("meshes", []):
+        attrs = mesh["primitives"][0]["attributes"]
+        has = "JOINTS_0" in attrs and "WEIGHTS_0" in attrs
+        (skinned if has else unskinned).append(mesh["name"])
+        if mesh["name"].lower() in body_names:
+            body_ok = has
+    ok = body_ok is True
+    detail = (f"{len(skinned)}/{len(skinned) + len(unskinned)} meshes skinned"
+              + (f"; unskinned: {', '.join(unskinned)}" if unskinned else ""))
+    if body_ok is None:
+        detail += "; no body mesh found"
+        ok = False
+    elif not body_ok:
+        detail += "; BODY MESH NOT SKINNED"
+    log.append(("A7-skinning", ok, detail))
 
 # ---------------------------------------------------------------- A1 struct
 def check_structure(js, binary, log):
-    """Joints in range, no zero-weight verts."""
+    """Joints in range, no zero-weight verts, single-parent node graph."""
     problems = []
     n_joints = 0
     for skin in js.get("skins", []):
         n_joints = max(n_joints, len(skin["joints"]))
+    # Node parentage: every node may appear in at most ONE children list
+    # (or once as a scene root). A merge that re-parents a shared joint
+    # under a new joint creates a double parent — invalid glTF, and
+    # Blender refuses the file outright (assert in init_vnodes). The
+    # first Ospreay merge had exactly this bug (3 m* nodes under both a
+    # main Hair_b* joint and gear1's Hair_b96_01) and A1 passed it.
+    parents = {}
+    for i, node in enumerate(js.get("nodes", [])):
+        for ch in node.get("children", []):
+            if ch in parents:
+                problems.append(
+                    f"node {ch} ({js['nodes'][ch].get('name')}) has two "
+                    f"parents: {parents[ch]} and {i}")
+            else:
+                parents[ch] = i
+    for scene in js.get("scenes", []):
+        for root in scene.get("nodes", []):
+            if root in parents:
+                problems.append(
+                    f"node {root} ({js['nodes'][root].get('name')}) is "
+                    f"both a scene root and a child of {parents[root]}")
+            parents[root] = "scene"
     for mesh in js.get("meshes", []):
         for prim in mesh["primitives"]:
             attrs = prim["attributes"]
@@ -331,34 +389,50 @@ def check_structure(js, binary, log):
 # ---------------------------------------------------------------- A2 UVs
 def check_uv_orientation(js, binary, log):
     """Body/head UVs must sample skin in the right 3D regions."""
-    # find the body + head meshes (names vary: M_Body/M_body, M_Head)
+    # find the body + head meshes (names vary: M_Body/M_body, M_Head).
+    # Female full-tights models (Chyna Summerslam 2000) have NO M_Body —
+    # the body mesh IS M_Tights (12,699 verts, spans the whole body, skin
+    # texture). It is the body for this check. 2K15-2K24 .mdl files also
+    # name the base meshes without the M_ prefix ("body", "head" — Karl
+    # Anderson 2K23, PR #221); both spellings are the same meshes.
     names = [m["name"] for m in js.get("meshes", [])]
-    # 2K15-2K24 .mdl files name the base meshes without the M_ prefix
-    # ("body", "head" — Karl Anderson 2K23); 2K26 .mcd files use M_Body /
-    # M_Head. Both spellings are the same meshes, checked the same way.
     body_name = next((n for n in names
-                      if n.lower() in ("m_body", "m_body2", "body")), None)
-    head_name = next((n for n in names if n.lower() in ("m_head", "head")),
+                      if n.lower() in ("m_body", "m_body2", "m_tights",
+                                       "body")),
                      None)
+    head_name = next((n for n in names
+                      if n.lower() in ("m_head", "head")), None)
     ok_all, details = True, []
-    # body texture: material jm_body (or jm_body2)
+    # body texture: material jm_body (or jm_body2 / jm_tights)
     if body_name:
         tex = (embedded_image(js, binary, "jm_body")
-               or embedded_image(js, binary, "jm_body2"))
+               or embedded_image(js, binary, "jm_body2")
+               or embedded_image(js, binary, "jm_tights"))
         pos, uv = mesh_attrs(js, binary, body_name)
         if tex is None or pos is None or uv is None:
             log.append(("A2-uv-body", False, "no body texture/uvs"))
             return
+        any_region = False
         for region in ("thigh", "chest", "shin"):
             frac, n = region_skin_fraction(pos, uv, tex, REGIONS[region])
             if frac is None:
-                details.append(f"{region}: no verts")
-                ok_all = False
+                # The body mesh does not cover this region (Animal's M_Body
+                # is torso-only, Y[1.20,1.69] — the legs are the M_Bottoms
+                # tights mesh). The region is N/A, not a failure: the
+                # regions the mesh DOES cover still prove UV orientation,
+                # and a flip still fails them (verified by negative control
+                # on Animal: flipped chest 91% -> 52%, below the 85% min).
+                details.append(f"{region}: N/A (body mesh does not cover)")
                 continue
+            any_region = True
             ok = frac >= THRESHOLDS[region]
             ok_all = ok_all and ok
             details.append(f"{region} {frac:.0%} (n={n}, "
                            f"min {THRESHOLDS[region]:.0%})")
+        if not any_region:
+            log.append(("A2-uv-orientation", False,
+                        "no body region sampled"))
+            return
     else:
         log.append(("A2-uv-body", False, "no M_Body mesh"))
         return
@@ -425,14 +499,24 @@ def check_texture_assignment(js, binary, slug, att, log, tex_files):
                 problems.append(f"{mesh_name}: DEFAULT_FLAT grey "
                                 f"(unresolved texture)")
     details.append(f"{n_tex} textured, {n_flat} flat")
-    # body + head pixel-match vs source DDS
-    for part, mat_name in (("body", "jm_body"), ("head", "jm_head")):
-        src = None
-        for tf in tex_files:
-            if os.path.basename(tf).lower() == f"{part}_color.dds":
-                src = tf
-                break
-        if src is None:
+    # body + head pixel-match vs source DDS. The body part follows the body
+    # mesh: M_Body -> body_color.dds / jm_body, M_Tights -> tights_color.dds
+    # / jm_tights (female full-tights models have no M_Body mesh; a stray
+    # body_color.dds in such a mod is unused, not the body texture).
+    _names = [m["name"] for m in js.get("meshes", [])]
+    _body_is_tights = not any(n.lower() in ("m_body", "m_body2")
+                              for n in _names)
+    _body_part = ("tights", "jm_tights") if _body_is_tights else ("body", "jm_body")
+    for part, mat_name in ((_body_part), ("head", "jm_head")):
+        # A mod can ship the same part texture in two dirs (base + attire)
+        # with DIFFERENT images — Muta '05's attire head has the face paint,
+        # the base head is plain. The texture step embeds one of them
+        # (last-wins: attire over base); the check passes if the embedded
+        # texture matches ANY candidate, and reports which one matched.
+        # A flipped or foreign texture matches none of them.
+        cands = [tf for tf in tex_files
+                 if os.path.basename(tf).lower() == f"{part}_color.dds"]
+        if not cands:
             continue
         emb = embedded_image(js, binary, mat_name)
         if emb is None:
@@ -441,32 +525,43 @@ def check_texture_assignment(js, binary, slug, att, log, tex_files):
         try:
             # BC7 fallback: Pillow only handles DXT1/3/5; 2K26 mods ship BC7.
             from dds_load import load_dds_image
-            ref = load_dds_image(src).convert("RGB")
+            best = None
+            for src in cands:
+                ref = load_dds_image(src).convert("RGB")
+                if emb.size != ref.size:
+                    ref = ref.resize(emb.size, Image.LANCZOS)
+                import numpy as np
+                diff = np.abs(np.asarray(emb, dtype=int)
+                              - np.asarray(ref, dtype=int)).mean()
+                if best is None or diff < best[0]:
+                    best = (diff, src)
+            diff, src = best
         except Exception as e:
             problems.append(f"{part}: cannot read source DDS ({e})")
             continue
-        if emb.size != ref.size:
-            ref = ref.resize(emb.size, Image.LANCZOS)
-        import numpy as np
-        diff = np.abs(np.asarray(emb, dtype=int)
-                      - np.asarray(ref, dtype=int)).mean()
         if diff > 5.0:
             problems.append(f"{part}: embedded texture differs from "
                             f"source DDS (mean abs diff {diff:.1f} > 5)")
         else:
-            details.append(f"{part} texture matches source "
-                           f"(diff {diff:.1f})")
+            details.append(f"{part}: matches {os.path.basename(os.path.dirname(src))}/{os.path.basename(src)} (diff {diff:.1f})")
     log.append(("A3-texture-assignment", not problems,
                 "; ".join(details + problems)))
 
 # ---------------------------------------------------------------- A4 parts
-def check_parts_complete(js, source_files, log):
+def check_parts_complete(js, source_files, log, rename=None):
     """Every mesh in the source .mcd/.mdl files is present in the GLB.
 
     Mirrors the converter's documented skip rules (mcd2glb.py): S_* shadow
     proxies (when the M_* counterpart exists), *_Entrance* / *_withBelt
     variants, and M_HoodUp (when M_HoodDown exists) are INTENTIONALLY
     skipped — they must not count as missing. Anything else missing FAILS.
+
+    rename: optional {source_name: glb_name | [glb_names]} map from the
+    index (wave-3b: Khali's ObjectN meshes were renamed to semantic M_*
+    names, Chyna's generic "mesh" to M_Tights2, Abyss's second M_Mask to
+    M_Mask2 — all documented in converted/index.json). GLB names are
+    translated BACK to source names before comparing, so the check still
+    verifies the same parts are present, under their documented new names.
     """
     import mcd as mcdmod
     expected = set()
@@ -491,6 +586,14 @@ def check_parts_complete(js, source_files, log):
                 continue  # alternate hood state — converter keeps HoodDown
             expected.add(nm)
     have = {m["name"] for m in js.get("meshes", [])}
+    if rename:
+        reverse = {}
+        for src_name, glb_names in rename.items():
+            if isinstance(glb_names, str):
+                glb_names = [glb_names]
+            for g in glb_names:
+                reverse[g] = src_name
+        have = {reverse.get(n, n) for n in have}
     missing = expected - have
     if missing:
         log.append(("A4-parts", False,
@@ -513,17 +616,33 @@ def gate_one(slug, att, rec, glb_dir, do_render, report):
     check_indices(js, binary, log)
     check_structure(js, binary, log)
     check_normals_winding(js, binary, log)
+    check_skinning(js, binary, log)
     check_uv_orientation(js, binary, log)
-    # texture files for the source comparison
+    # texture files for the source comparison: only dirs named exactly
+    # "Textures" (the texture step's own rule — a mod can ship sibling dirs
+    # like Textures_922_Judgement_Day_23_Attire/ holding a DIFFERENT
+    # attire's textures, which must not be candidates for this attire's
+    # check). The .mcd's own Textures/ dir plus the mod-root fallback walk,
+    # mirroring texture_glbs.collect_textures.
     tex_files = []
-    for rel in rec["files"]:
-        d = os.path.join(EXT, os.path.dirname(rel))
-        for dirpath, _, files in os.walk(d):
+    _seen = set()
+    def _collect_tex(d0):
+        for dirpath, _, files in os.walk(d0):
+            if os.path.basename(dirpath) != "Textures":
+                continue
             for f in files:
                 if f.lower().endswith("_color.dds"):
-                    tex_files.append(os.path.join(dirpath, f))
+                    p = os.path.join(dirpath, f)
+                    if p not in _seen:
+                        _seen.add(p)
+                        tex_files.append(p)
+    _mcd_dirs = [os.path.join(EXT, os.path.dirname(rel)) for rel in rec["files"]]
+    for d in _mcd_dirs:
+        _collect_tex(d)
+    _mod_root = os.path.dirname(os.path.commonpath(_mcd_dirs))
+    _collect_tex(_mod_root)
     check_texture_assignment(js, binary, slug, att, log, tex_files)
-    check_parts_complete(js, rec["files"], log)
+    check_parts_complete(js, rec["files"], log, rec.get("mesh_rename"))
     if do_render:
         check_render(slug, att, rec, glb_path, log)
     return all(ok for _, ok, _ in log)
