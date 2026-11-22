@@ -1701,7 +1701,7 @@ says so.
 ### 328. 天山　広吉 (KoC2)
 
 - **Canon name (APPROVED by Mars 2026-11-21):** Anaconda
-- **Why:** 天山 reads "heavenly mountain" (02Ver); thin entry, so the name plays on the sky-high peak without reusing the ring name.
+- **Why:** 天山 reads "heavenly mountain" (02Ver); thin entry, so the name plays on his Anaconda Vice submission hold without reusing the ring name.
 
 ### 329. 天龍　源一郎 (KoC2)
 
