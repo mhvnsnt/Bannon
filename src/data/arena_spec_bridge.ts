@@ -106,8 +106,8 @@ export interface ArenaSuite2KFields {
   ringSizeId?: string;
   /** Ring shape: 'FourSided' | 'SixSided' | 'Octagon' | 'None'. */
   ringShape?: string;
-  /** Ring GLB variant id from RING_VARIANTS ('six_bannon' | 'six_bannon_play' |
-   *  'six_aaa' | 'six_impact' | 'eight_ring' | 'eight_cage'). Only applies when
+  /** Ring GLB variant id from RING_VARIANTS ('six_bannon' | 'six_aaa' |
+   *  'six_impact' | 'eight_ring' | 'eight_cage'). Only applies when
    *  ringShape is SixSided or Octagon. */
   ringVariantId?: string;
   /** Rope type: 'TapedRope' | 'SteelCable' | 'BarbedWire' | 'Fence' | 'None'. Bannon-only — 2K has no rope type. */

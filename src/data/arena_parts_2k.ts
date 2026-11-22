@@ -148,7 +148,6 @@ export const RING_SHAPES = [
  *  OCTAGON canon rings are rebrands of these files (see WIRING_PLAN.md). */
 export const RING_VARIANTS = [
   { id: 'six_bannon', shape: 'SixSided', sizeId: '18ft-hex', file: 'sixsided_bannon.glb', label: 'Six-sided — Bannon' },
-  { id: 'six_bannon_play', shape: 'SixSided', sizeId: '18ft-hex', file: 'sixsided_bannon.glb', label: 'Six-sided — Bannon, playable ×1.75 (31.5 ft)' },
   { id: 'six_aaa', shape: 'SixSided', sizeId: '18ft-hex', file: 'sixsided_aaa.glb', label: 'Six-sided — AAA (mod replica)' },
   { id: 'six_impact', shape: 'SixSided', sizeId: '18ft-hex', file: 'sixsided_impact.glb', label: 'Six-sided — IMPACT (mod replica)' },
   { id: 'eight_ring', shape: 'Octagon', sizeId: 'octagon-rope', file: 'eightsided_ring.glb', label: 'Eight-sided — roped' },

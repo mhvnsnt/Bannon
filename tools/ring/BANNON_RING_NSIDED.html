@@ -90,19 +90,15 @@
          as the 2K brick's invisible barricade-break animation.
 
      KNOWN GAPS — read before shipping (see WIRING_PLAN.md §7):
-       1. HEX SCALE — DECIDED 2026-11-22, ship two variants, no silent
-          compromise. True-scale 18 ft hex does not contain the 7×5 m
-          gameplay rect (corner 4.30 m vs apothem 2.376 m). So:
-          six_bannon = true 18 ft (authentic display / Face Club
-          scale), six_bannon_play = same GLB at ×1.75 (31.5 ft,
-          apothem 4.158 m; rect corner 0.12 m past the rope line but
-          inside the 0.42 m rope-catch inset, so the catch holds
-          fighters — same as the octagon's 2 cm). Default is true
-          scale; the playable variant is opt-in from the creator
-          picker. The 14–20 ft free slider still works on the
-          true-scale variants only. UE side: a 31.5 ft arena spec
-          (InsideRopesCm 960.1) is still open — the web brick handles
-          it, BuildRing does not yet.
+       1. HEX SCALE — OWNER DECISION 2026-11-22: scale it how actual
+          games do it — ×1.0 true scale, shrink the gameplay rect to
+          the hex bbox (5.486 × 4.752 m), do NOT inflate the ring to
+          31.5 ft. Implemented: on attach the brick sets
+          __ringRX/__ringRZ to the polygon bbox (bboxX = corner
+          radius 2.743 m, bboxZ = apothem 2.376 m), so hex matches
+          fight in the real 18 ft ring. The 14–20 ft slider still
+          works (validated 2K ring sizes); the ×1.75 playable variant
+          was proposed, then REMOVED per this owner decision.
        2. STEPS — FIXED 2026-11-22 in build_rings.py (tall end toward
           the ring: nearest tread 0.90 m, farthest 0.30 m) and in the
           repo builder via patches/build_sixsided_ring-steps.patch;
@@ -144,18 +140,6 @@ var VARIANTS = {
   six_bannon: { file: 'sixsided_bannon.glb', sides: 6, sideM: 2.7432, matTop: 1.016,
     ropeH: [0.508, 0.965, 1.422], cage: false, yawDeg: -120,
     label: 'Six-sided — Bannon (true scale, 18 ft)' },
-  /* Playable hex, 2026-11-22 decision (see WIRING_PLAN.md §7.1): ship
-     TWO hex variants, not one silent compromise. True-scale six_bannon
-     is the authentic 18 ft ring; six_bannon_play is the same GLB at
-     ×1.75 (31.5 ft, apothem 4.158 m). Honest numbers: the 7×5 m rect
-     corner (4.30 m out) still sits 0.12 m past the play rope line —
-     but inside the 0.42 m rope-catch inset, so the catch contains
-     fighters before they reach the rope (same as the octagon's 2 cm).
-     scaleFt is fixed per variant here — the 14–20 ft free slider
-     (setScaleFt) does not apply to it. */
-  six_bannon_play: { file: 'sixsided_bannon.glb', sides: 6, sideM: 2.7432, matTop: 1.016,
-    ropeH: [0.508, 0.965, 1.422], cage: false, yawDeg: -120, scaleFt: 31.5,
-    label: 'Six-sided — Bannon, playable ×1.75 (31.5 ft)' },
   six_aaa:    { file: 'sixsided_aaa.glb', sides: 6, sideM: 2.7432, matTop: 1.016,
     ropeH: [0.508, 0.965, 1.422], cage: false, yawDeg: -120,
     label: 'Six-sided — AAA (mod replica)' },
@@ -177,9 +161,7 @@ var VARIANTS = {
 var LITERAL_PATHS = {};
 Object.keys(VARIANTS).forEach(function(k){ LITERAL_PATHS[k] = RING_DIR + VARIANTS[k].file; });
 /* Hex scale: true 18 ft at 1.0. 14–20 ft via XZ scale (mat/rope
-   heights unchanged — Y is never scaled). Octagon stays 30 ft.
-   A variant may fix its own scaleFt (six_bannon_play = 31.5); the
-   free slider never overrides a fixed variant scale. */
+   heights unchanged — Y is never scaled). Octagon stays 30 ft. */
 var HEX_FT = 18, HEX_MIN_FT = 14, HEX_MAX_FT = 20;
 var ROPE_N = 9;                  /* nodes per rope chain (hex brick) */
 var ROPE_CATCH_INSET = 0.42;     /* hex brick coupleRopes inset (m) */
@@ -232,9 +214,7 @@ function polyNearest(p, x, z){
   }
   return { dist: best, side: bi, nx: p.normals[bi].x, nz: p.normals[bi].z };
 }
-function hexScale(){ if (!variant || VARIANTS[variant].sides !== 6) return 1;
-  var fixed = VARIANTS[variant].scaleFt;
-  return (fixed || scaleFt) / HEX_FT; }
+function hexScale(){ return (variant && VARIANTS[variant].sides === 6) ? scaleFt / HEX_FT : 1; }
 
 /* ── 3. GLB cache + loader (same shape as the 2K brick) ─────────── */
 var cache = {}, loading = {}, loadError = {};
