@@ -468,6 +468,12 @@ window.BANNON_BUILD = (function(){ var s="__BANNON_BUILD__"; var n=parseInt(s,10
 <script src="assets/vendor/SkeletonUtils.js"></script>
 <script>if(typeof THREE!=='undefined'&&!THREE.SkeletonUtils){document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"><\/script>');}</script>
 <script>if(typeof THREE!=='undefined'&&!THREE.SkeletonUtils){document.write('<script src="https://unpkg.com/three@0.128.0/examples/js/utils/SkeletonUtils.js"><\/script>');}</script>
+<!-- THREE-MESH-BVH 0.7.8 (MIT, vendored — other-games lane, C2 follow-up 2026-11-22).
+     BANNON_PPP_CONTACT reads window.MeshBVHLib for mesh-level contact truth; without
+     this include it reports three-mesh-bvh-missing. 0.7.8 is the PPP-verified build
+     (r147-verified subset; r128 check owed — the CONTACT module degrades honestly
+     if the UMD fails to load). File renamed .cjs -> .js so nginx serves a JS MIME type. -->
+<script src="assets/vendor/three-mesh-bvh/index.umd.js"></script>
 <!-- KAYKIT CROWD + ARENA PROPS (CC0 — convergence imports #1/#2, docs/SOURCE_REGISTRY.md) -->
 <script src="assets/js/bannon_kaykit.js"></script>
 <!-- MESHOPT DECODER (meshoptimizer, MIT, vendored — never a CDN, same reason as three.js).
