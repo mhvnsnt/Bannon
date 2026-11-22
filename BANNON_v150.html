@@ -56175,8 +56175,9 @@ if (!_enabled) {
    v2 (lane d2): crowd chant beds (layer in at high heat) + chant pops,
    commentary stingers (big moments, 8 s cooldown, beds duck under lines),
    superstar VO lines on entrances, ring bell on declareWinner, 5 more
-   entrance themes, huge pop tier. (Wave 2 / v3 adds more commentary +
-   themes from lines_2/music_5/lines_bs/lines_ts.)
+   entrance themes, huge pop tier.
+   v3 (lane d2, wave 2): 4 more commentary stingers (lines_2.pck) + 5 more
+   entrance themes (music_5.pck) — 20 commentary lines, 20 themes total.
    Everything is lazy/guarded: no engine system is required, a missing
    jukebox/hook/clip degrades to silence, never a boot failure. No visuals,
    no on-screen text (presentation standard). Clips stream from
@@ -56217,11 +56218,13 @@ window.BANNON_AUDIO_2K26 = (function(){
     chant_bed: [A + 'chant_bed_1.ogg', A + 'chant_bed_2.ogg', A + 'chant_bed_3.ogg'],
     chant_pop: [A + 'chant_pop_1.ogg', A + 'chant_pop_2.ogg'],
     // v2: commentary stingers (content-unlabeled — picked by duration/energy)
-    // comm_1..8 lines_1.pck, comm_9..12 lines_psms_1.pck, comm_13..16 lines_tsms.pck
+    // comm_1..8 lines_1.pck, comm_9..12 lines_psms_1.pck, comm_13..16 lines_tsms.pck,
+    // comm_17..20 lines_2.pck (v3)
     comm: [A + 'comm_1.ogg', A + 'comm_2.ogg', A + 'comm_3.ogg', A + 'comm_4.ogg',
            A + 'comm_5.ogg', A + 'comm_6.ogg', A + 'comm_7.ogg', A + 'comm_8.ogg',
            A + 'comm_9.ogg', A + 'comm_10.ogg', A + 'comm_11.ogg', A + 'comm_12.ogg',
-           A + 'comm_13.ogg', A + 'comm_14.ogg', A + 'comm_15.ogg', A + 'comm_16.ogg'],
+           A + 'comm_13.ogg', A + 'comm_14.ogg', A + 'comm_15.ogg', A + 'comm_16.ogg',
+           A + 'comm_17.ogg', A + 'comm_18.ogg', A + 'comm_19.ogg', A + 'comm_20.ogg'],
     // v2: superstar voice-over lines, played on entrances (ssvo_lines_1.pck)
     vo: [A + 'vo_1.ogg', A + 'vo_2.ogg', A + 'vo_3.ogg',
          A + 'vo_4.ogg', A + 'vo_5.ogg', A + 'vo_6.ogg'],
@@ -56249,6 +56252,11 @@ window.BANNON_AUDIO_2K26 = (function(){
     { id: '2k26_theme_13', name: '2K26 Entrance Theme 13 (wem 551606098)', url: A + 'theme_2k26_13.ogg', artist: 'WWE 2K26', assign: [] },
     { id: '2k26_theme_14', name: '2K26 Entrance Theme 14 (wem 339287613)', url: A + 'theme_2k26_14.ogg', artist: 'WWE 2K26', assign: [] },
     { id: '2k26_theme_15', name: '2K26 Entrance Theme 15 (wem 513277290)', url: A + 'theme_2k26_15.ogg', artist: 'WWE 2K26', assign: [] },
+    { id: '2k26_theme_16', name: '2K26 Entrance Theme 16 (wem 196348380)', url: A + 'theme_2k26_16.ogg', artist: 'WWE 2K26', assign: [] },
+    { id: '2k26_theme_17', name: '2K26 Entrance Theme 17 (wem 525917398)', url: A + 'theme_2k26_17.ogg', artist: 'WWE 2K26', assign: [] },
+    { id: '2k26_theme_18', name: '2K26 Entrance Theme 18 (wem 261428306)', url: A + 'theme_2k26_18.ogg', artist: 'WWE 2K26', assign: [] },
+    { id: '2k26_theme_19', name: '2K26 Entrance Theme 19 (wem 721518150)', url: A + 'theme_2k26_19.ogg', artist: 'WWE 2K26', assign: [] },
+    { id: '2k26_theme_20', name: '2K26 Entrance Theme 20 (wem 892417327)', url: A + 'theme_2k26_20.ogg', artist: 'WWE 2K26', assign: [] },
   ];
 
   /* ---------------- state ---------------- */
@@ -56605,7 +56613,7 @@ window.BANNON_AUDIO_2K26 = (function(){
   NS.playVO = playVO;                 // v2: manual VO trigger
   NS._clips = CLIPS;
   NS._themes = THEMES;
-  log('loaded (v2: 3 beds, 3 pops + huge, 7 hits, 3 chant beds, 2 chant pops, 16 comm, 6 VO, bell; 15 2K26 themes)');
+  log('loaded (v3: 3 beds, 3 pops + huge, 7 hits, 3 chant beds, 2 chant pops, 20 comm, 6 VO, bell; 20 2K26 themes)');
   return NS;
 })();
 
