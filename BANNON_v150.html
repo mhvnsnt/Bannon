@@ -14295,7 +14295,7 @@ function _makeTronCanvas(label, accentHex, tagline, imgPath){
   if(imgPath && typeof Image!=='undefined'){
     window.__arenaTronImage=null;
     const img=new Image();
-    img.onload=function(){ try{ window.__arenaTronImage=img; g.drawImage(img,0,0,512,256); t.needsUpdate=true; }catch(e){} };
+    img.onload=function(){ try{ window.__arenaTronImage=img; g.drawImage(img,0,0,512,256); t.needsUpdate=true; if(window.BANNON_RING_2K && window.BANNON_RING_2K.updateScreenArt){ window.BANNON_RING_2K.updateScreenArt(); } }catch(e){} };
     img.onerror=function(){ window.__arenaTronImage=null; };
     img.src=imgPath;
   } else { window.__arenaTronImage=null; }
@@ -96713,6 +96713,13 @@ function drawScreenArt(){
   g.fillText('BANNON', 512, 250);
   g.fillStyle = ac; g.font = '700 64px Arial, sans-serif';
   g.fillText(String(label).toUpperCase(), 512, 420);
+  /* P13 — the kit titantron is the only tron left (the procedural stage is
+     removed when the 2K kit assembles), so the arena PHOTO belongs here, not
+     the text art. The photo canvas already carries the show branding. */
+  try{
+    var _photo = window.__arenaTronImage || (window.__arenaTronTexObj && window.__arenaTronTexObj.image);
+    if (_photo && _photo.width > 0){ g.drawImage(_photo, 0, 0, 1024, 512); }
+  }catch(e){}
   if (screenTex) screenTex.needsUpdate = true;
 }
 function updateScreenArt(){ drawScreenArt(); }
