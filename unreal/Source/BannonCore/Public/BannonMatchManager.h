@@ -1,7 +1,23 @@
+// Copyright BANNON.
+// The match manager: the GameMode that owns the match-level systems. W5 attaches the
+// four north-star match systems here in C++ (they were BlueprintSpawnableComponent-only
+// with no C++ attachment, and no C++ ever created a UBannonCrowd at all):
+//   - UBannonCrowd — the crowd the whole match plays to (the coupling, the resolver,
+//     and the Shot Caller all read it; the old UBannonCrowdInstancer is a different
+//     component — the visual crowd — and stays as it is).
+//   - UBannonShotCaller — the live spot-calling layer, fed by the resolver.
+//   - UBannonCombatResolver — the resolution hub: every resolved move runs through it.
+//   - UAbilitySystemComponent — the GAS home: the Shot Caller ability is granted here
+//     and activated by the Shot Caller's OnSpotCompleted delegate.
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
 #include "BannonMatchManager.generated.h"
+
+class UBannonShotCaller;
+class UBannonCrowd;
+class UBannonCombatResolver;
+class UAbilitySystemComponent;
 
 UCLASS()
 class BANNONCORE_API ABannonMatchManager : public AGameModeBase {
@@ -9,7 +25,14 @@ class BANNONCORE_API ABannonMatchManager : public AGameModeBase {
 public:
     ABannonMatchManager();
 
+    UBannonShotCaller* GetShotCaller() const { return ShotCaller; }
+    UBannonCrowd* GetCrowd() const { return Crowd; }
+    UBannonCombatResolver* GetCombatResolver() const { return CombatResolver; }
+    UAbilitySystemComponent* GetAbilitySystem() const { return AbilitySystem; }
+
 protected:
+    virtual void BeginPlay() override;
+
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Bannon|Components")
     class UBannonMatchStateLogic* MatchStateLogic;
 
@@ -24,4 +47,23 @@ protected:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Bannon|Components")
     class UBannonVerletRopesComponent* RingRopes;
+
+    // W5: the match-level north-star systems, created in C++.
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Bannon|Components")
+    UBannonCrowd* Crowd;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Bannon|Components")
+    UBannonShotCaller* ShotCaller;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Bannon|Components")
+    UBannonCombatResolver* CombatResolver;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Bannon|Components")
+    UAbilitySystemComponent* AbilitySystem;
+
+private:
+    // GAS binding: a completed spot activates the Shot Caller ability (the 10 s
+    // spot-bonus window). Signature matches FBannonSpotCompletedDelegate.
+    UFUNCTION()
+    void OnSpotCompletedForGAS(float HeatGained, float Multiplier);
 };
