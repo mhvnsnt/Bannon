@@ -94,7 +94,8 @@ NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
              # pick him up).
              'BRET_HART', 'GOLDBERG',  # wave 3f (2026-11-21)
               'LOCOMOTIVE',  # locomotive-perfected (2026-11-21)
-              'JEFF_HARDY', 'LITA', 'ROAD_DOGG', 'STEPHANIE_MCMAHON', 'TRIPLE_H']  # wave 3e (2026-11-21)
+              'JEFF_HARDY', 'LITA', 'ROAD_DOGG', 'STEPHANIE_MCMAHON', 'TRIPLE_H',  # wave 3e (2026-11-21)
+              'BRADSHAW', 'CHRIS_BENOIT', 'FAROOQ', 'GORGON', 'LUKE_GALLOWS']  # wave 3d (2026-11-21)
              # canon characters whose default is an imported model —
              # CHAR_MODEL_DEFAULTS is the engine's only default path,
              # so canon characters need explicit rows here or their
@@ -365,9 +366,15 @@ def apply_defaults(text, chars, log):
         block = block[:m.start()] + new_row + block[m.end():]
         log.append('defaults: %s -> %s' % (key, c['default_model']))
     # 1b. insert the new defaults (3 canon + 17 candidates + 4 Numbered).
-    new_keys = NEW_CANON + [c['key'] for c in chars
-                            if c['status'] in ('candidate', 'numbered')
-                            and c.get('default_model')]
+    # Wave 3d (2026-11-21): dedupe — a character that is BOTH in NEW_CANON
+    # and a candidate used to get TWO identical rows, because new_keys was the
+    # plain concatenation. THE_MIZ + TERRY_FUNK are NOT in NEW_CANON (the
+    # candidate branch below emits their rows), but the dedupe guards the next
+    # overlap. dict.fromkeys preserves first-seen order.
+    new_keys = list(dict.fromkeys(
+        NEW_CANON + [c['key'] for c in chars
+                     if c['status'] in ('candidate', 'numbered')
+                     and c.get('default_model')]))
     block, had_old = _strip_generated(
         block, '  // --- imported models (%s)' % MARK)
     if had_old:

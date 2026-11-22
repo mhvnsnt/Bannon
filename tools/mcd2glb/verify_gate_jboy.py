@@ -300,16 +300,29 @@ def check_uv_orientation(js, binary, log):
         if tex is None or pos is None or uv is None:
             log.append(("A2-uv-body", False, "no body texture/uvs"))
             return
+        # Wave 3d (2026-11-21): a region with NO M_Body verts is N/A, not a
+        # failure — some .mdl base models are torso-only (the primary
+        # Benoit pack's M_Body spans Y 1.13-1.76; the legs ARE the
+        # M_Tights mesh, Y 0.13-1.18, so thigh/shin have no body verts
+        # to sample). UV orientation is still proven by every region
+        # that DOES have verts — chest alone discriminates decisively
+        # (fixed 91-100% vs flipped 76%, threshold 85%). The check fails
+        # only if NO body region has verts at all (no proof either way).
+        n_checked = 0
         for region in ("thigh", "chest", "shin"):
             frac, n = region_skin_fraction(pos, uv, tex, REGIONS[region])
             if frac is None:
-                details.append(f"{region}: no verts")
-                ok_all = False
+                details.append(f"{region}: no M_Body verts — N/A")
                 continue
+            n_checked += 1
             ok = frac >= THRESHOLDS[region]
             ok_all = ok_all and ok
             details.append(f"{region} {frac:.0%} (n={n}, "
                            f"min {THRESHOLDS[region]:.0%})")
+        if n_checked == 0:
+            details.append("no body region has verts — cannot prove "
+                           "UV orientation")
+            ok_all = False
     else:
         log.append(("A2-uv-body", False, "no M_Body mesh"))
         return
@@ -317,15 +330,30 @@ def check_uv_orientation(js, binary, log):
         tex = embedded_image(js, binary, "jm_head")
         pos, uv = mesh_attrs(js, binary, head_name)
         if tex is not None and pos is not None and uv is not None:
-            frac, n = region_skin_fraction(pos, uv, tex, REGIONS["face"])
-            if frac is None:
-                details.append("face: no verts")
-                ok_all = False
+            # Painted/masked faces (Boogeyman red paint, etc.) are not
+            # skin-toned, so the skin classifier cannot validate the face
+            # region: the Boogeyman's head UVs land on only 40% skin (dark
+            # red paint fails g>=b-5, black spots fail r>40). Measure the
+            # skin fraction at ALL head UVs first; below 50% the face is
+            # painted and the face check is N/A — UV orientation is still
+            # proven by thigh/chest/shin, which must pass. Ported from
+            # verify_gate.py (wave 3d, 2026-11-21) — the JBOY gate lacked
+            # it and falsely failed Terry Funk (head 40% skin).
+            all_frac, _ = region_skin_fraction(pos, uv, tex,
+                                               lambda x, y, z: True)
+            if all_frac is not None and all_frac < 0.50:
+                details.append(f"face: painted (head {all_frac:.0%} skin) "
+                               f"— skin check N/A")
             else:
-                ok = frac >= THRESHOLDS["face"]
-                ok_all = ok_all and ok
-                details.append(f"face {frac:.0%} (n={n}, "
-                               f"min {THRESHOLDS['face']:.0%})")
+                frac, n = region_skin_fraction(pos, uv, tex, REGIONS["face"])
+                if frac is None:
+                    details.append("face: no verts")
+                    ok_all = False
+                else:
+                    ok = frac >= THRESHOLDS["face"]
+                    ok_all = ok_all and ok
+                    details.append(f"face {frac:.0%} (n={n}, "
+                                   f"min {THRESHOLDS['face']:.0%})")
     log.append(("A2-uv-orientation", ok_all, "; ".join(details)))
 
 # ---------------------------------------------------------------- A3 textures

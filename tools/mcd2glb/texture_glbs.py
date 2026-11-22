@@ -89,6 +89,14 @@ HAIR_COLOR = {
     "road_dogg": (0.22, 0.14, 0.08),
     "stephanie_mcmahon": (0.14, 0.09, 0.06),
     "triple_h": (0.20, 0.13, 0.08),
+    # Wave 3d (2026-11-21): Gorgon (Viscera/Big Daddy V — short black hair
+    # + beard), Terry Funk (grey-blonde), Chris Benoit (dark brown/black,
+    # both packs), Luke Gallows (black hair + beard), Farooq (black),
+    # Bradshaw (dark brown + goatee).
+    "gorgon": (0.05, 0.04, 0.035), "terry_funk": (0.45, 0.40, 0.32),
+    "chris_benoit": (0.09, 0.07, 0.05), "chris_benoit_2006": (0.09, 0.07, 0.05),
+    "luke_gallows": (0.05, 0.04, 0.035), "farooq": (0.05, 0.04, 0.035),
+    "bradshaw": (0.12, 0.09, 0.07),
 }
 # Per-(slug, attire) hair overrides — same wrestler, different era, different
 # hair. Retro Orton (SES_HEAD 2K15 port, 2004-06) has short DARK brown hair;
@@ -139,6 +147,16 @@ TEXTURE_ALIASES = {"nail": "nails", "undwear": "underwear",
     # Wave 3a: SES_HEAD's Jericho meshes are l_wrists / r_wrists (plural)
     # but the textures are l_wrist_color / r_wrist_color (singular).
     "l_wrists": "l_wrist", "r_wrists": "r_wrist",
+    # Wave 3d (2026-11-21): Bradshaw '99 ships ONLY r_elbowpad_color.dds
+    # (right elbow pad) but the model has BOTH elbow-pad meshes — the pads
+    # are a matched pair, so the left pad takes the right pad's texture
+    # rather than DEFAULT_FLAT grey.
+    "l_elbowpad": "r_elbowpad",
+    # Wave 3d (2026-11-21): plural/singular mesh-vs-texture mismatches —
+    # Gallows' kneepad meshes are M_L_Kneepads/M_R_Kneepads (plural) but the
+    # textures are l_kneepad_color/r_kneepad_color (singular). Same class
+    # as the wave-3a Jericho wrist fix above.
+    "l_kneepads": "l_kneepad", "r_kneepads": "r_kneepad",
     # Wave 3c (2026-11-21): AJ Styles' jacket is split into three meshes
     # (M_Jacket / M_Jacket_noHood / M_HoodUp) that all use the ONE "jacket"
     # material in the .mtls — jacket_color.DDS covers all three.
