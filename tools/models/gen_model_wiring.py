@@ -84,7 +84,8 @@ NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
              'STING',  # wave 3a (2026-11-21)
              'RONYE',  # GTA V (2026-11-21): Kanye West add-on ped -> Ronye
              'PENTAGON_JR', 'ROAD_WARRIOR_ANIMAL', 'MATT_HARDY',  # wave 3b (2026-11-21)
-             'SHANE_MCMAHON', 'DAMIAN_PRIEST']  # wave 3b (2026-11-21)
+             'SHANE_MCMAHON', 'DAMIAN_PRIEST',  # wave 3b (2026-11-21)
+             'ZENITH', 'HAMMER']  # hunt-72 batch ZH (2026-11-21): KoC2 Misawa/Kobashi
              # canon characters whose default is an imported model —
              # CHAR_MODEL_DEFAULTS is the engine's only default path,
              # so canon characters need explicit rows here or their
