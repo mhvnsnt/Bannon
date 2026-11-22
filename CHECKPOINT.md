@@ -20,3 +20,11 @@
 2. Check what other agents are already doing before starting anything (never start a duplicate session).
 3. Resume from the stated next step above — never restart.
 4. Land work branch → PR → merge, add-only. Update this CHECKPOINT.md in the same PR when the state changes.
+
+## TNA Impact PS2 — landing in progress (2026-11-22)
+
+- **What:** TNA Impact (PS2) archive, same as Western Heart PR #1818 (open, branch `muse/vm-sweep-tna-2026-11-21`, tip `56c358a910aa`). Owner direction: it can be used in Western Heart, but it must be in Bannon too.
+- **Archive:** `teardown/tna-impact/tna-impact-ps2.rar`, 3,516,743,481 B, SHA-256 `edc27224e45e168969125c5644bfb42ef5b445cdc1294423a02644304dcdd9b7`, in 36 x 99,000,000 B pieces (`part000`–`part035`) + `MANIFEST.tsv` + `PIECES.sha256` + `README.md` + `reassemble.sh`.
+- **Status: TEXT FILES ONLY on branch `muse/tna-impact-ps2` — DO NOT MERGE until the 36 binary pieces are pushed.** All 36 pieces are downloaded and verified on disk (`~/workspace/bannon-tna-impact-ps2/staging/`, 36/36 piece hashes OK, reassembled RAR hash matches MANIFEST). The pieces could NOT be pushed from this sandbox: no git auth in shell, `gh` not logged in, and the GitHub MCP `push_files` snapshot is text-only, 16 MiB max — it cannot carry 99 MB binary pieces.
+- **To finish (on a machine with git auth, e.g. the Oracle VM):** run `teardown/tna-impact/push-batches.sh` from a `muse/tna-impact-ps2` checkout — it pushes the 36 pieces in 18 batched commits (2 per commit, mirroring WH #1818), verifying each batch on origin before the next. Then verify on origin (all 36 pieces + reassembled hash), then this PR may merge. **Do NOT delete the Western Heart source** (PR #1818 branch) until this PR is merged AND verified on origin.
+- **Method (repo precedent, no LFS):** split pieces ≤100 MB pushed via git from the VM, same as `docs/research/vm-sweep-2026-11-21/2k26-raw-push/` (2K26 raw, ~119 GB). Bannon has no LFS (`.gitattributes` has no LFS rules).
