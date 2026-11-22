@@ -83,6 +83,7 @@ NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
              'CACTUS_JACK',
              'STING',  # wave 3a (2026-11-21)
              'RONYE',  # GTA V (2026-11-21): Kanye West add-on ped -> Ronye
+             'KRAY_Z',  # GTA V (2026-11-21): Jay-Z head graft -> Kray-Z
              'PENTAGON_JR', 'ROAD_WARRIOR_ANIMAL', 'MATT_HARDY',  # wave 3b (2026-11-21)
              'SHANE_MCMAHON', 'DAMIAN_PRIEST', 'OSPREAY',  # wave 3b (2026-11-21)
              # NOTE: OSPREAY joined 2026-11-21 (Aerialist split, Mars
