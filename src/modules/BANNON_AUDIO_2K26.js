@@ -14,6 +14,8 @@
    entrance themes, huge pop tier.
    v3 (lane d2, wave 2): 4 more commentary stingers (lines_2.pck) + 5 more
    entrance themes (music_5.pck) — 20 commentary lines, 20 themes total.
+   v4 (lane d2, wave 3): 8 more commentary stingers (lines_bs.pck,
+   lines_ts.pck) — 28 commentary lines total.
    Everything is lazy/guarded: no engine system is required, a missing
    jukebox/hook/clip degrades to silence, never a boot failure. No visuals,
    no on-screen text (presentation standard). Clips stream from
@@ -55,12 +57,14 @@ window.BANNON_AUDIO_2K26 = (function(){
     chant_pop: [A + 'chant_pop_1.ogg', A + 'chant_pop_2.ogg'],
     // v2: commentary stingers (content-unlabeled — picked by duration/energy)
     // comm_1..8 lines_1.pck, comm_9..12 lines_psms_1.pck, comm_13..16 lines_tsms.pck,
-    // comm_17..20 lines_2.pck (v3)
+    // comm_17..20 lines_2.pck (v3), comm_21..24 lines_bs.pck, comm_25..28 lines_ts.pck (v4)
     comm: [A + 'comm_1.ogg', A + 'comm_2.ogg', A + 'comm_3.ogg', A + 'comm_4.ogg',
            A + 'comm_5.ogg', A + 'comm_6.ogg', A + 'comm_7.ogg', A + 'comm_8.ogg',
            A + 'comm_9.ogg', A + 'comm_10.ogg', A + 'comm_11.ogg', A + 'comm_12.ogg',
            A + 'comm_13.ogg', A + 'comm_14.ogg', A + 'comm_15.ogg', A + 'comm_16.ogg',
-           A + 'comm_17.ogg', A + 'comm_18.ogg', A + 'comm_19.ogg', A + 'comm_20.ogg'],
+           A + 'comm_17.ogg', A + 'comm_18.ogg', A + 'comm_19.ogg', A + 'comm_20.ogg',
+           A + 'comm_21.ogg', A + 'comm_22.ogg', A + 'comm_23.ogg', A + 'comm_24.ogg',
+           A + 'comm_25.ogg', A + 'comm_26.ogg', A + 'comm_27.ogg', A + 'comm_28.ogg'],
     // v2: superstar voice-over lines, played on entrances (ssvo_lines_1.pck)
     vo: [A + 'vo_1.ogg', A + 'vo_2.ogg', A + 'vo_3.ogg',
          A + 'vo_4.ogg', A + 'vo_5.ogg', A + 'vo_6.ogg'],
@@ -449,7 +453,7 @@ window.BANNON_AUDIO_2K26 = (function(){
   NS.playVO = playVO;                 // v2: manual VO trigger
   NS._clips = CLIPS;
   NS._themes = THEMES;
-  log('loaded (v3: 3 beds, 3 pops + huge, 7 hits, 3 chant beds, 2 chant pops, 20 comm, 6 VO, bell; 20 2K26 themes)');
+  log('loaded (v4: 3 beds, 3 pops + huge, 7 hits, 3 chant beds, 2 chant pops, 28 comm, 6 VO, bell; 20 2K26 themes)');
   return NS;
 })();
 
