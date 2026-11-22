@@ -85,7 +85,8 @@ NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
              'RONYE',  # GTA V (2026-11-21): Kanye West add-on ped -> Ronye
              'PENTAGON_JR', 'ROAD_WARRIOR_ANIMAL', 'MATT_HARDY',  # wave 3b (2026-11-21)
              'SHANE_MCMAHON', 'DAMIAN_PRIEST',  # wave 3b (2026-11-21)
-             'BRET_HART', 'GOLDBERG']  # wave 3f (2026-11-21)
+             'BRET_HART', 'GOLDBERG',  # wave 3f (2026-11-21)
+             'KRUSHA_P', 'PRINCE', 'CLUB_GOD', 'SLIME']  # batch-b2 celeb stand-ins (2026-11-21)
              # canon characters whose default is an imported model —
              # CHAR_MODEL_DEFAULTS is the engine's only default path,
              # so canon characters need explicit rows here or their
@@ -503,6 +504,13 @@ def apply_bonemap(text, log):
     new = "[['mixamorigSpine2','Spine2','spine_03','Chest'], 'spineMid','chest'],  // 'Chest' added %s: Pantera's 22-joint WH rig names its chest bone 'Chest'" % MARK
     if new in text:
         log.append('bonemap: already applied')
+        return text
+    # Batch-b2 (2026-11-21): a later lane extended the Spine2 row with
+    # 'J_Chest', so neither `old` nor `new` matches verbatim even though
+    # 'Chest' is already there. Skip whenever the row already has it.
+    m = re.search(r"\[\['mixamorigSpine2','Spine2','spine_03'[^]]*\], 'spineMid','chest'\],", text)
+    if m and "'Chest'" in m.group(0):
+        log.append('bonemap: already applied (row extended with extra bones)')
         return text
     assert text.count(old) == 1, 'BONE_MAP_EXACT Spine2 row count != 1 (%d)' % text.count(old)
     log.append('bonemap: added Chest to Spine2 row')
