@@ -43,14 +43,15 @@ Adapted from tools/models/merge_wave2_models.py. Differences (all deliberate):
     characters but wrong for appends).
   * derive_meta() passes attire_order + promote_default through (the
     wave-2 version dropped attire_order — dead code there).
-  * RICOCHET / The Aerialist MERGE-ORDER NOTE: wave 2 (PR #215) created
-    the RICOCHET entry with Ricochet's PWG attire as default. On THIS
-    branch's base (muse/web-upgrade, PR #215 unmerged) there is no
-    RICOCHET entry, so this merge creates it with Ospreay as default.
-    First-merged default stands; whoever merges second re-runs their
-    merge script on the merged tree, and this script then appends Ospreay
-    as free-slot attires WITHOUT demoting Ricochet (no promote flag on
-    osprey).
+  * OSPREAY / The Aerialist SPLIT NOTE (Mars 2026-11-21 ~19:00 — this
+    SUPERSEDES the old RICOCHET merge-order note): Ospreay IS The
+    Aerialist and is keyed OSPREAY (roster-meta key, not RICOCHET);
+    Ricochet is his own character (canon name TBD — Mars's call)
+    whose PWG model stays under RICOCHET on web-upgrade (PR #215).
+    PR #259 merged the fold first (Ospreay's models appended onto
+    RICOCHET as free-slot attires); the canon-splits retarget split
+    them out to OSPREAY the same day — do NOT append Ospreay's
+    models onto RICOCHET.
 
 MODEL-QUALITY HIERARCHY (Mars's standing rule): newest first for new-canon
 characters, oldest first for book characters. Never replace: this script only

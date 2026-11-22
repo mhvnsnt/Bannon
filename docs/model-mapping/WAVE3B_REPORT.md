@@ -11,6 +11,17 @@ Branch: `muse/wave3b-huntbd` (vs `muse/web-upgrade`). Workdir:
 > been updated throughout; the converter notes below (joint counts,
 > skinning fixes, Khali's old-converter GLB) still stand.
 
+> CORRECTION 2026-11-21 (Aerialist + Melissa splits, Mars's orders
+> ~19:00–19:01): the original version of this report folded Will
+> Ospreay + Ricochet into The Aerialist under one RICOCHET entry and
+> mapped Chyna to Melissa Kennedy as the "Chyna half". Mars ruled
+> Ospreay IS The Aerialist (Ricochet is his own character, canon
+> name TBD) and Chyna is her own character (canon name TBD);
+> Melissa Kennedy is Stephanie McMahon with a Chyna-type build via
+> 2K26 body morphing. The wiring now keys Ospreay as OSPREAY and
+> Chyna as her own entry (canon null). This report has been updated
+> throughout.
+
 Mars's wire-up order (~22:18 2026-11-20): get ALL of it done and wired up
 to the characters they need to go to AS THE MAIN ATTIRES.
 
@@ -18,7 +29,7 @@ to the characters they need to go to AS THE MAIN ATTIRES.
 
 | Mod | Creator | Game | Canon character | GLBs | Gate | Render |
 |---|---|---|---|---|---|---|
-| Chyna Summerslam 2000 | DivaDash | 2K26 | Melissa Kennedy (Chyna half) | 1 | PASS | PASS |
+| Chyna Summerslam 2000 | DivaDash | 2K26 | Chyna (own character; canon TBD) | 1 | PASS | PASS |
 | Pentagon Jr. | thirteen | 2K26 | The Matador | 2 (2K26 + 2K25) | PASS | PASS (both; same attire, two game versions) |
 | The Great Muta '05 | ThaGreatMuta | 2K25 | Kiko Tanaka | 1 | PASS | PASS |
 | Abyss | JJ2001 | 2K23 | Abyss (own character; canon TBD) | 1 | PASS | PASS |
@@ -27,19 +38,21 @@ to the characters they need to go to AS THE MAIN ATTIRES.
 | Matt Hardy TNA '26 | Breezus | 2K26 | Mokk Gnarly | 1 | PASS | PASS |
 | Shane Attitude Era (5 attires) | Jeb | 2K26 | Sam Kennedy | 5 | PASS | PASS (all 5; distinct jerseys, text reads correctly) |
 | Damian Priest '25 | Jebuscrisps | 2K25 | Sombra Negra | 1 | PASS | PASS (vest override proven right) |
-| Will Ospreay FKR | FKR | 2K19 | The Aerialist (Ospreay half) | 4 | PASS | PASS (see jacket quirk note below) |
+| Will Ospreay FKR | FKR | 2K19 | The Aerialist | 4 | PASS | PASS (see jacket quirk note below) |
 
 18 GLBs, 92,021,620 bytes. Index: `assets/models/2k26/wave3b-index.json`
 (the Ospreay entry is the only 2k19 one; its GLBs live under
 `assets/models/2k19/osprey/`). Roster meta:
 `assets/models/2k26/roster-meta-wave3b.json`.
 
-## Canon mappings (eight confirmed; Abyss + Khali standalone, canon TBD)
+## Canon mappings (seven confirmed; Abyss + Khali + Chyna standalone, canon TBD)
 
-- Chyna → **Melissa Kennedy** (HUNT_LIST #18; Chyna/Stephanie dual).
-  Summerslam 2000 is the Chyna half's PLACEHOLDER default until the
-  1997–98 DX Chyna (the hunt list's true default) lands. The Stephanie
-  half still needs its own mod.
+- Chyna → **CHYNA** (standalone character; canon name TBD — Mars's
+  call). Summerslam 2000 is the PLACEHOLDER default until the
+  1997–98 DX Chyna (the hunt list's true default, HUNT_LIST #18)
+  lands. NOT a Melissa Kennedy attire (split 2026-11-21 per Mars's
+  order ~19:01 — Melissa is Stephanie McMahon with a Chyna-type
+  build via 2K26 body morphing, PR #268).
 - Penta → **The Matador** (HUNT_LIST #30; 2010s Lucha Underground
   Pentagón Jr. = default — matches).
 - Muta → **Kiko Tanaka** (standing rule: Muta mods as attires).
@@ -61,8 +74,10 @@ to the characters they need to go to AS THE MAIN ATTIRES.
   Priest mod is the only 2K route — Priest has no .mcd in the 2K26 set).
   The un-wired SOMBRA_NEGRA.glb stays out until its likeness is verified.
 - Ospreay → **The Aerialist** (HUNT_LIST #32; Ospreay 2016–19 NJPW
-  junior = default for the Ospreay half). Red&black defaults, white&
-  purple second, both entrance jackets after.
+  junior = default — Ospreay IS The Aerialist, Mars 2026-11-21
+  ~19:00; Ricochet is his own character now, canon name TBD).
+  Red&black defaults, white&purple second, both entrance jackets
+  after.
 
 ## Default promotions (Mars can overrule)
 
@@ -91,7 +106,7 @@ models are recomputed against the existing target height.
 
 - `model_sources.json`: 34 → 43 characters (9 new: CHYNA, PENTAGON_JR,
   ROAD_WARRIOR_ANIMAL, MATT_HARDY, SHANE_MCMAHON, DAMIAN_PRIEST,
-  RICOCHET, ABYSS, GREAT_KHALI). KIKO_TANAKA appended + promoted;
+  OSPREAY, ABYSS, GREAT_KHALI). KIKO_TANAKA appended + promoted;
   TITAN reverted to its pre-3b block (Abyss/Khali split out).
 - `CHAR_MODEL_DEFAULTS`: 52 → 61 distinct rows (62 rows incl. a
   pre-existing MAIME duplicate), 0 lost, only KIKO_TANAKA changed
@@ -101,15 +116,16 @@ models are recomputed against the existing target height.
   models wired picker-only with no defaults row — does not repeat).
 - `MODEL_LIBRARY`: 94 generated rows. `CHAR_ALT_MODELS`: TITAN 4
   entries (hand-added Unmasked/White preserved; Abyss/Khali alts
-  removed — they are standalone characters now), KIKO 2, RICOCHET 3,
+  removed — they are standalone characters now), KIKO 2, OSPREAY 3,
   SHANE 3, PENTAGON_JR 1 — 0 duplicate ids, 0 duplicate urls.
 - Shane's 5th attire (Invasion) is library-only (4-slot schema cap —
   same as Scott Hall's 3 extras in wave 2).
 - The fixed (refreshing) `gen_model_wiring.py` lands, replacing the old
-  skipping version on this branch. NEW_CANON gains the 6 new canon keys
+  skipping version on this branch. NEW_CANON gains the 7 new canon keys
   (CHYNA, PENTAGON_JR, ROAD_WARRIOR_ANIMAL, MATT_HARDY, SHANE_MCMAHON,
-  DAMIAN_PRIEST); SCOTT_HALL/BOOGEYMAN/RICOCHET stay (union with PR
-  #215 — see merge notes).
+  DAMIAN_PRIEST, OSPREAY); SCOTT_HALL/BOOGEYMAN/RICOCHET stay (union
+  with PR #215 — RICOCHET is Ricochet's own entry on the merged
+  tree, see merge notes).
 
 ## Converter findings (all proven by byte inspection)
 
@@ -250,13 +266,14 @@ covers mouth). After fix: 12 meshes, 8 textured / 4 flat.
 
 ## Merge-order notes (for whoever merges second)
 
-- **RICOCHET / The Aerialist**: wave 2 (PR #215) created the RICOCHET
-  entry with Ricochet's PWG attire as default. On THIS branch's base
-  (PR #215 unmerged) there is no RICOCHET entry, so this merge creates
-  it with Ospreay as default. First-merged default stands; the second
-  merge re-runs its merge script on the merged tree to append WITHOUT
-  demoting (no promote flag on osprey — the script appends as free-slot
-  attires).
+- **OSPREAY / The Aerialist (split 2026-11-21, Mars ~19:00 —
+  SUPERSEDES the old RICOCHET merge-order note)**: Ospreay IS The
+  Aerialist and is keyed OSPREAY; Ricochet is his own character
+  (canon name TBD) whose PWG model stays under RICOCHET on
+  web-upgrade (PR #215). PR #259 merged the fold first (Ospreay's
+  models appended onto RICOCHET as free-slot attires); the
+  canon-splits retarget split them out to OSPREAY the same day —
+  do NOT append Ospreay's models onto RICOCHET.
 - **NEW_CANON must be the UNION** when #198 + #215 + #221 + #222 +
   this PR merge. This branch's generator skips NEW_CANON keys missing
   from the tree's model_sources.json (SCOTT_HALL/BOOGEYMAN are skipped
