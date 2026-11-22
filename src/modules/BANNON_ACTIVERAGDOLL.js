@@ -988,21 +988,51 @@ function dockReceiver(a, d){
   }catch(e){ noteErr(e); ST.dockFails++; return false; }
 }
 let _origStartGrab = null, _origStartGroundLift = null;
+// The engine's startGrab/startGroundLift take NO arguments — they resolve
+// the defender via this.opponent() internally. An earlier version of this
+// wrap assumed a defender parameter (function(d){...}), so `d` was ALWAYS
+// undefined at every call site (p.startGrab() / f.startGrab()) and
+// dockReceiver silently no-op'd (its !d guard) — the whole docking feature
+// was dead. Resolve the defender here with the same opponent() call, and
+// guard the dock with the range check so a FAILED grab (out of range, wrong
+// state) does not teleport the receiver for nothing.
+function _dockTarget(a, maxDist){
+  try{
+    if(!a || typeof a.opponent!=='function') return null;
+    if(a.grappling || a.ragdoll || a.state==='grab' || a.state==='deliver' || a.state==='getup') return null;
+    const d = a.opponent();
+    if(!d) return null;
+    if(typeof d.isDown==='function' && d.isDown()) return null;
+    if((d.invuln||0)>0 || d.state==='grabbed') return null;
+    if(Math.hypot((d.x||0)-(a.x||0), (d.z||0)-(a.z||0)) > maxDist) return null;
+    return d;
+  }catch(e){ return null; }
+}
 function wrapGrabs(){
   try{
     if(typeof Fighter==='undefined' || !Fighter.prototype) return false;
     if(Fighter.prototype.startGrab && !_origStartGrab){
       _origStartGrab = Fighter.prototype.startGrab;
-      Fighter.prototype.startGrab = function(d){
-        try{ dockReceiver(this, d); }catch(e){ noteErr(e); }
-        return _origStartGrab.call(this, d);
+      Fighter.prototype.startGrab = function(){
+        try{ const d = _dockTarget(this, 1.6); if(d) dockReceiver(this, d); }catch(e){ noteErr(e); }
+        return _origStartGrab.call(this);
       };
     }
     if(Fighter.prototype.startGroundLift && !_origStartGroundLift){
       _origStartGroundLift = Fighter.prototype.startGroundLift;
-      Fighter.prototype.startGroundLift = function(d){
-        try{ dockReceiver(this, d); }catch(e){ noteErr(e); }
-        return _origStartGroundLift.call(this, d);
+      Fighter.prototype.startGroundLift = function(){
+        // startGroundLift takes a DOWNED opponent (startGrab rejects them),
+        // so the dock target here is the downed opponent in lift range.
+        try{
+          let d = null;
+          if(typeof this.opponent==='function'){
+            const o = this.opponent();
+            if(o && typeof o.isDown==='function' && o.isDown() &&
+               Math.hypot((o.x||0)-(this.x||0), (o.z||0)-(this.z||0)) <= 1.9) d = o;
+          }
+          if(d) dockReceiver(this, d);
+        }catch(e){ noteErr(e); }
+        return _origStartGroundLift.call(this);
       };
     }
     return true;
@@ -1183,8 +1213,9 @@ function startWatchdog(){
       if(!_gravitySet) setEarthGravity();
       if(typeof Fighter!=='undefined' && _origStartGrab && Fighter.prototype.startGrab && Fighter.prototype.startGrab.toString().indexOf('dockReceiver')<0){
         // startGrab was replaced by something else — re-wrap around the current one
+        // (same no-arg signature: the defender comes from this.opponent(), not a parameter)
         const cur = Fighter.prototype.startGrab;
-        Fighter.prototype.startGrab = function(d){ try{ dockReceiver(this, d); }catch(e){} return cur.call(this, d); };
+        Fighter.prototype.startGrab = function(){ try{ const d = _dockTarget(this, 1.6); if(d) dockReceiver(this, d); }catch(e){} return cur.call(this); };
         log('watchdog re-wrapped startGrab');
       }
     }catch(e){ noteErr(e); }
