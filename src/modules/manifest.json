@@ -44,6 +44,92 @@
         "DEVICE_VERIFIED": "no — needs a real device run"
       },
       "moduleSourceSha256": "fb458054980ee19118417e0b4c4ac37f236f0446a31ccc466bdf6d72e2b7f16f"
+    },
+    {
+      "name": "BANNON_PERF_BOOT",
+      "file": "perf_boot.js",
+      "originalSpan": "NEW MODULE (showcase-match perf lane, 2026-11-21) \u2014 no pre-extraction span. Spliced at <!--@BANNON_MODULES@--> after BANNON_CANON_MODEL_ALIAS; holds the stock roster preload (window.LOAD_GATE_PRELOAD=false) and drives warming itself through the load gate's public warm() API, showcase pair (TOXIN, LOCOMOTIVE) first, paced by menu state, fighter-load busyness, and fps.",
+      "lines": 200,
+      "dependsOn": [],
+      "dependents": [],
+      "extractionCommit": "n/a \u2014 new module, not an extraction",
+      "states": {
+        "SOURCE_SAFE": "yes \u2014 a self-contained IIFE; read in full. All engine references lazy/guarded.",
+        "DEPENDENCY_SAFE": "yes \u2014 uses only public surface: window.LOAD_GATE_PRELOAD flag, BANNON_LOAD_GATE.warm, BANNON_LOADORDER.busy, BANNON_PERF.fps, __glbCacheStore, CHAR_MODEL_DEFAULTS, charModelFor. Every access guarded; missing dependency degrades to stock behaviour, never a boot failure.",
+        "BUILD_SAFE": "yes \u2014 hand-spliced at HEAD 7d845f0c, verified +200/-0, module bytes identical to this file. --check shows the same pre-existing 3-hunk src/dist delta as HEAD (TITAN 1-space at line 8266, marker blank, script blank), unchanged by this landing.",
+        "BEHAVIOR_VERIFIED": "partial \u2014 loads + API live on the v3 deploy (Playwright phone conditions, 2026-11-21: BANNON_PERF_BOOT.stats/warmNow/pause/resume present). The warm path ran (both showcase GLBs streamed in during the match). Perf effect unmeasured \u2014 the fight froze on the pre-existing Rapier defect, so no live fps comparison is possible yet.",
+        "DEVICE_VERIFIED": "no \u2014 needs a real device run"
+      },
+      "moduleSourceSha256": "da943cd5b21b2d7e755fa9773e6cb9d611250ad6224b288caa3c1820b5952389"
+    },
+    {
+      "name": "BANNON_PERF_MATCH",
+      "file": "perf_match.js",
+      "originalSpan": "NEW MODULE (showcase-match perf lane, 2026-11-21) \u2014 no pre-extraction span. Spliced at <!--@BANNON_MODULES@--> after BANNON_PERF_BOOT; fight-scoped render profile via the BANNON_PERF public API (target 60, match tier 2, restored on fight exit) + texture anisotropy clamp (<=2) + texture census. BANNON_PERF is defined AFTER the splice point (src ~L54545 vs marker ~L44755) so it is resolved lazily at call time.",
+      "lines": 219,
+      "dependsOn": [],
+      "dependents": [],
+      "extractionCommit": "n/a \u2014 new module, not an extraction",
+      "states": {
+        "SOURCE_SAFE": "yes \u2014 a self-contained IIFE; read in full. All engine references lazy/guarded.",
+        "DEPENDENCY_SAFE": "yes \u2014 uses only the BANNON_PERF public API (fps/tier/target/setTier), the global scene, and gameState. Every access guarded; missing BANNON_PERF degrades to clamp-only, never a boot failure.",
+        "BUILD_SAFE": "yes \u2014 hand-spliced at HEAD 7d845f0c, verified +219/-0, module bytes identical to this file. --check shows the same pre-existing 3-hunk src/dist delta as HEAD (TITAN 1-space at line 8266, marker blank, script blank), unchanged by this landing.",
+        "BEHAVIOR_VERIFIED": "partial \u2014 loads + API live on the v3 deploy (Playwright phone conditions, 2026-11-21: BANNON_PERF_MATCH.stats/clampAniso/enter/exit present). Fight rendered 50-55 fps on the rig \u2014 but the scene was frozen by the pre-existing Rapier defect, so that is render fps of a static scene, not gameplay fps; the tier/aniso effect is unmeasured.",
+        "DEVICE_VERIFIED": "no \u2014 needs a real device run"
+      },
+      "moduleSourceSha256": "95a42f94a751519242d5e167cefeb00cf5086384bd92207ac48a046076a0d35a"
+    },
+    {
+      "name": "BANNON_PERF_FRAME",
+      "file": "perf_frame.js",
+      "originalSpan": "NEW MODULE (showcase-match perf lane, 2026-11-21) \u2014 no pre-extraction span. Spliced at <!--@BANNON_MODULES@--> after BANNON_PERF_MATCH; per-frame CPU throttles only: updateHUD every 3rd frame (20Hz bars) + updateArenaAnim every 2nd frame while fighting below 30fps. Wrap order verified: the playability wrap (src L1583) sits inside this one, the 2K crowd wrap (src L71333) sits outside it; every layer delegates down the chain.",
+      "lines": 137,
+      "dependsOn": [],
+      "dependents": [],
+      "extractionCommit": "n/a \u2014 new module, not an extraction",
+      "states": {
+        "SOURCE_SAFE": "yes \u2014 a self-contained IIFE; read in full. All engine references lazy/guarded.",
+        "DEPENDENCY_SAFE": "yes \u2014 wraps only top-level globals (updateHUD src L15353, updateArenaAnim src L14390) by delegation; a missing target means that wrap never installs (reported in stats), never a boot failure.",
+        "BUILD_SAFE": "yes \u2014 hand-spliced at HEAD 7d845f0c, verified +137/-0, module bytes identical to this file. --check shows the same pre-existing 3-hunk src/dist delta as HEAD (TITAN 1-space at line 8266, marker blank, script blank), unchanged by this landing.",
+        "BEHAVIOR_VERIFIED": "partial \u2014 loads + API live on the v3 deploy (Playwright phone conditions, 2026-11-21: BANNON_PERF_FRAME.stats present). HUD/arena throttle code paths present; effect unmeasured \u2014 the fight froze on the pre-existing Rapier defect before any frame-pressure comparison was possible.",
+        "DEVICE_VERIFIED": "no \u2014 needs a real device run"
+      },
+      "moduleSourceSha256": "7472547a7ec647e9dd1b4a203ddce6dc3fc897be3911f2c03e3d7497f009d9b4"
+    },
+    {
+      "name": "BANNON_FACEPAINT",
+      "file": "facepaint.js",
+      "originalSpan": null,
+      "lines": 895,
+      "dependsOn": [],
+      "dependents": [],
+      "extractionCommit": "new module \u2014 written fresh 2026-11-21, no extraction; v2.0.0 contact-driven rework 2026-11-21 ~19:10 (Mars's ruling: wear driven by contact to the face/head, as in WWE 2K; v1 preserved as facepaint.v1-time-based.js)",
+      "states": {
+        "SOURCE_SAFE": "yes \u2014 fresh IIFE, read in full; no repo code copied",
+        "DEPENDENCY_SAFE": "yes \u2014 wraps window.applyDamage, Fighter.prototype.update, window.startFight (all defined before the module marker); every external guarded; no outbound dependency on other modules",
+        "BUILD_SAFE": "yes \u2014 hand-spliced at HEAD 7d845f0c, verified +895/-0, module bytes identical to this file. --check shows the same pre-existing 3-hunk src/dist delta as HEAD (TITAN 1-space at line 8266, marker blank, script blank), unchanged by this landing.",
+        "DELIVERY_SAFE": "yes \u2014 inlined into the single file before APK bundling and OTA, so no new fetch exists on any path",
+        "BEHAVIOR_VERIFIED": "yes \u2014 contact math verified LIVE in-game on the v3 deploy (Playwright, 2026-11-21): wear 0.074 -> 0.649 after 10 head hits, 0.0575/hit, exactly the designed increments; posed setWear(1) holds. Visual wear not eye-checked at match camera distance (the broadcast camera never frames the face). NOTE: setWear(f,1) is sticky \u2014 releasing the hold leaves wear at the held value; the contact path is unaffected.",
+        "DEVICE_VERIFIED": "no \u2014 needs a real device run"
+      },
+      "moduleSourceSha256": "d0218fd4735b0d4e72f18ed775e64f474aa6a3835e56aca6a5c3c69f61914c5a"
+    },
+    {
+      "name": "BANNON_SHOWCASE_MATCH",
+      "file": "bannon_showcase_match.js",
+      "originalSpan": "NEW MODULE (showcase match: TOXIN vs LOCOMOTIVE) \u2014 no pre-extraction span. Spliced at <!--@BANNON_MODULES@--> after BANNON_CANON_MODEL_ALIAS; defines window.BANNON_SHOWCASE_MATCH at load and wraps BANNON_PINS._fall / window._v77StartSubmission at play() time (both defined before/after the splice point respectively \u2014 the wraps install lazily so load order cannot break them).",
+      "lines": 705,
+      "dependsOn": [],
+      "dependents": [],
+      "extractionCommit": "n/a \u2014 new module, not an extraction",
+      "states": {
+        "SOURCE_SAFE": "yes \u2014 a self-contained IIFE; wraps 2 engine functions by delegation (original first) and reads gameState/fighters via the MATCHRULES new-Function pattern. No model rows moved or copied, no GLB paths, no invented move names, no on-screen text during play.",
+        "DEPENDENCY_SAFE": "yes \u2014 every engine access is guarded (typeof checks, try/catch). Missing ring/crowd/moveset parts degrade to engine defaults and are reported in status(); a missing model row refuses to start (fail closed). Hooks install at play() time, not load time.",
+        "BUILD_SAFE": "yes \u2014 hand-spliced at HEAD 7d845f0c, verified +705/-0, module bytes identical to this file. --check shows the same pre-existing 3-hunk src/dist delta as HEAD (TITAN 1-space at line 8266, marker blank, script blank), unchanged by this landing.",
+        "BEHAVIOR_VERIFIED": "partial \u2014 play/preflight/hooks/bell verified live on the v3 deploy (Playwright phone conditions, 2026-11-21). Pin declare verified via _fall (TOXIN def. LOCOMOTIVE by PIN); tapout declare verified live via the poll path (TOXIN def. LOCOMOTIVE by SUBMISSION, 'TOXIN WINS' winner screen confirmed). P2 entrance confirmed covered by the walkout (playP2Entrance stays off). NOT verified: the full pin flow (startPin -> 3-count) and the live submission tick \u2014 both blocked by the pre-existing Rapier freeze (physics lane owns: #273 / movement-fix). Back-to-back replay does NOT work (second play() books but never rings the bell \u2014 needs the engine rematch path or a reload).",
+        "DEVICE_VERIFIED": "no \u2014 needs a real device run"
+      },
+      "moduleSourceSha256": "f567964d8f8e48ca956aa3f031e29be46c43007a1d9dc0666741254505468444"
     }
   ]
 }
