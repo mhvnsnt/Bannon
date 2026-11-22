@@ -85,7 +85,10 @@ NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
              'RONYE',  # GTA V (2026-11-21): Kanye West add-on ped -> Ronye
              'PENTAGON_JR', 'ROAD_WARRIOR_ANIMAL', 'MATT_HARDY',  # wave 3b (2026-11-21)
              'SHANE_MCMAHON', 'DAMIAN_PRIEST',  # wave 3b (2026-11-21)
-             'BRET_HART', 'GOLDBERG']  # wave 3f (2026-11-21)
+             'BRET_HART', 'GOLDBERG',
+             'MARQUIS', 'KARMA', 'SOLARIS_JUSTICE', 'RED_CLOUD',
+             'MDICKIE_LEGEND', 'CIERRA', 'NEXUS_PRIME',
+             'BRISK_CJ', 'BLUE_P6', 'CASSIAN_THORNE']  # hunt-72 batch C (2026-11-21)
              # canon characters whose default is an imported model —
              # CHAR_MODEL_DEFAULTS is the engine's only default path,
              # so canon characters need explicit rows here or their
@@ -503,6 +506,13 @@ def apply_bonemap(text, log):
     new = "[['mixamorigSpine2','Spine2','spine_03','Chest'], 'spineMid','chest'],  // 'Chest' added %s: Pantera's 22-joint WH rig names its chest bone 'Chest'" % MARK
     if new in text:
         log.append('bonemap: already applied')
+        return text
+    # #264 form: PR #264 merged the 2K bone map, so the Spine2 row
+    # already carries 'Chest' AND 'J_Chest' — the Chest addition is
+    # satisfied; do not re-add or assert.
+    new264 = "[['mixamorigSpine2','Spine2','spine_03','Chest','J_Chest'], 'spineMid','chest'],"
+    if new264 in text:
+        log.append('bonemap: already applied (#264 form)')
         return text
     assert text.count(old) == 1, 'BONE_MAP_EXACT Spine2 row count != 1 (%d)' % text.count(old)
     log.append('bonemap: added Chest to Spine2 row')
