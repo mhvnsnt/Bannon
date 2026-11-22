@@ -305,3 +305,27 @@ Spend the work on the innovative parts, not re-doing what's already well-built. 
 - Verification: `tools/harness/crowd_2k_real_truth.cjs` 63/63 PASS (registry, LOD, mode, ramp-clear 0 fans in corridor on RAW + WrestleMania, caps, GLB gates, skeleton-anatomy gate, brick byte-identical in src+dist). Gitleaks clean on the staged changes (0 new findings). src/dist desync UNCHANGED (change byte-identical on both sides; pre-existing 2,688-line divergence stands — reconcile dry run: committed dist 66,481 lines vs fresh build 63,846; the history walk timed out, full reconcile is out of scope).
 - NOT verified — v3-deploy dependency (like #260): in-game boot blocked by the sandbox Chromium's Local Network Access policy (loopback navigation denied on 127.0.0.1 + localhost, with and without `--disable-features=LocalNetworkAccessChecks`; 3 bursts, same wall). In-game screenshots of the real crowd are owed to a v3 deploy. Older-2K Audience data is nowhere in the workspace (follow-up hunt; Mars owns 2K22 + 2K20 on Steam). Missing sources (all in `bakedfile01.cak`): 13 bodies, 8 prop models (18 `.mcd`), ALL `_nrm` (131) + ALL head textures (167), `crowd.clips` + CrowdAI (v2). The Discord ask is Mars's call, not done here.
 - Next: coordinator folds #266 in place of #177; converter lane fixes the Euler order in the canonical converter (and re-checks every converted GLB); the full-pull lane delivers the 13 adult bodies + props + textures; v3 deploy verifies the real crowd in-game.
+
+## Arena systems: 2K26 lighting + seated crowd + ring-surface physics (2026-11-22, NO MERGE)
+
+**What was done**
+- One brick, `tools/arena/BANNON_ARENA_SYSTEMS.html` (1,108 lines), appended byte-identical to
+  `BANNON_v150.html` + `BANNON_v150.src.html` (append-only, 0 deletions): real 2K26 ceiling rig
+  (`modern_ceiling_lighting`, filtered to the 2 lighting meshes) + 4x real `light_00` spot heads
+  hung inverted from the strobe bar aiming at the swept beam targets + light retune with ZERO new
+  real lights; real 2K26 chairs instanced at near seats (~940, sector-split) with fans shifted so
+  buttocks land ON seats (`dy = F + 0.39 - HIP_OFFSET`); mat dent/bounce + apron flex + rope
+  rebound physics on 2K26's own bone rigs. Kill switch + per-subsystem toggles + picker.
+- New GLBs: `assets/reference/wwe2k26/glb/arena/modern_ceiling_lighting.glb` (5.6 MB, untextured)
+  + `light_00.glb` (44 KB, untextured). Chairs, mat, apron already in the repo (PR #260).
+- Harness `tools/harness/arena_systems_truth.cjs`: 104/104 PASS. Design doc
+  `docs/arena/ARENA_SYSTEMS.md` + renders in `docs/arena/renders/` (C_00 seated front+side,
+  light_00 front+side, ceiling rig 3/4, mat dent oblique).
+- Depends on #260 (ring kit) + #266 (crowd brick) — BOTH MERGED before this PR opened.
+
+**State**
+- Harness- + render-verified, NOT play-verified. In-game verification owed (v3 deploy): the lit
+  arena, the seated crowd with a clear ramp in a real match, the ropes/mat/apron under a real fight.
+- Rig + fixture GLBs ship UNTEXTURED (no textures in hand); the brick assigns dark-metal +
+  emissive-lens materials. Real textures are a follow-up. v1 aims the WHOLE fixture (base swings
+  slightly off the rig at full tilt); head-bone-only aiming is the v2 follow-up.
