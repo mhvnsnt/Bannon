@@ -435,7 +435,7 @@ class MCD:
             # trailing skin block exists, so 2K23+ files are unaffected.
             bi = m['attrs'].get('BLENDINDICES')
             bw = m['attrs'].get('BLENDWEIGHTS')
-            if not bi or not bw or bw['elem'] != 4 \
+            if not bi or not bw or bw['elem'] not in (4, 8, 16) \
                     or bi['elem'] not in (4, 8):
                 return None, None
             d = self.d; nv = m['verts']
@@ -450,8 +450,22 @@ class MCD:
                 # out unskinned (wave 3i gate A7 failure).
                 idx = [list(d[bi['off']+4*i:bi['off']+4*i+4])
                        for i in range(nv)]
-            w = [[b/255.0 for b in d[bw['off']+4*i:bw['off']+4*i+4]]
-                 for i in range(nv)]
+            # Weights by element size: R8 (u8/255), R16 (u16/65535), R32
+            # (f32, already normalized). The old fallback required R8
+            # weights only — an R16/R32-weight file fell through and
+            # arrived unskinned (same defect class as Rhiannon's .mdl,
+            # which needed the inject_paige_skin.py workaround; bone-twist
+            # lane, 2026-11-22).
+            if bw['elem'] == 4:
+                w = [[b/255.0 for b in d[bw['off']+4*i:bw['off']+4*i+4]]
+                     for i in range(nv)]
+            elif bw['elem'] == 8:
+                w = [[v/65535.0 for v in
+                      struct.unpack_from('<4H', d, bw['off']+8*i)]
+                     for i in range(nv)]
+            else:
+                w = [list(struct.unpack_from('<4f', d, bw['off']+16*i))
+                     for i in range(nv)]
             return idx, w
         d = self.d; nv = m['verts']; n = s['influences']
         idx = [list(struct.unpack_from(f'<{n}H', d, s['idx_off']+2*n*i)) for i in range(nv)]

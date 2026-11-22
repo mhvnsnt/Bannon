@@ -7,7 +7,7 @@ a twitch, holding a crowbar."
 ## The graft (2026-11-21)
 
 The GTA V Jay-Z ped is head-only, so the head + teef were grafted onto a
-full body. **Deliverable:** `kray_z_default.glb` (4,057,396 B; 7 meshes;
+full body. **Deliverable:** `kray_z_default.glb` (4,057,292 B; 7 meshes;
 1 skin; 199 joints; 1.96 m tall) — Kray-Z's default model.
 
 **Body: the Titus O'Neil suit body** (wave 3g). The grey suit + blue tie
@@ -35,12 +35,16 @@ meshes present, head UVs 91% skin, weights sum to 1, IBM max error
 head close-up (lapel patch gone), posed (shoulder + thigh + spine; no
 head-bone rotation — see the J_Head note below).
 
-**Systemic note — J_Head pivot (NOT a graft defect, affects all 2K
-models):** the 2K skeleton's J_Head pivot sits at knee height, so an
-isolated head-bone rotation tears the head off — the SOURCE suit GLB
-does the same thing. Real 2K clips drive the full chain, so bind pose +
-chain-driven motion are correct. Owned by the converter/skin owners
-if isolated head rotation ever needs to work.
+**J_Head pivot — FIXED 2026-11-22 (bone-twist lane):** the graft was
+rebuilt on the Titus suit body re-converted with the fixed converter
+(PR #264 ZYX Euler fix), so the skeleton is upright now — J_Head at
+1.776 m, J_Hips at 1.087 m, exactly on the universal 2K26 rig (the old
+graft's J_Head sat at knee height, 0.398 m, because the source suit GLB
+was a pre-#264 conversion). The graft itself is unchanged: same head
+scale/translation, same neck band, same skinning counts (2,818
+J_Head-dominant / 1,305 J_Neck-dominant head verts, 0 unweighted; teef
+100% J_Head), mesh bboxes identical to <=3e-07. Isolated head rotation
+works now. Clip playback (Reach-Chop) PASS on the re-grafted GLB.
 
 ## The parts (from PR #239)
 

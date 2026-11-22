@@ -24,6 +24,13 @@ Conventions (verified against real files):
   Measured on Cody/CM Punk: body mean dropped mass 2.3% (max 34%), jacket mean
   7.7% (84% of verts) — all of it previously renormalized onto the wrong bones,
   which is the skin-weight stretching Mars sees in-game.
+- `vector` weight is STRIPPED at conversion (bone-twist lane, 2026-11-22):
+  `vector` is a static childless bone at the origin (skin joint 0) that
+  the source loads with shoe skin; verts weighted to it stay at rest
+  while the foot moves, so boots fold/explode on knee flex. Its weight
+  redistributes proportionally to the vertex's other influences;
+  vector-only verts take their nearest foot joint. The idle lane's
+  strip_vector_weights.py does the same repair on already-converted GLBs.
 - Skeletons: an attire .mcd's skeleton is a SUPERSET of the baseModel skeleton
   by bone NAME (verified: 0 base bones missing in any attire; parents match by
   name; rotations identical; positions differ by <=4.6cm on a few bones), but
@@ -316,9 +323,29 @@ def build_glb(mcds, out_path, name='character', lod0_only=False):
         # ancestor falls back to proportional renormalization.
         if sidx and sw and nbones:
             src_parents = [b['parent'] for b in mcd.bones]
+            # VECTOR STRIP (bone-twist lane, 2026-11-22): `vector` is a
+            # STATIC, childless bone at the origin (skin joint 0) that the
+            # source loads with shoe skin (Cody's M_Shoes: 76.7% of all
+            # shoe weight). Verts weighted to a static bone stay at rest
+            # while the foot moves, so boots fold/explode on every knee
+            # flex. Strip its weight at conversion and let the later
+            # tot-normalization redistribute it proportionally to the
+            # vertex's other influences. A vertex weighted ONLY to
+            # `vector` takes its nearest foot joint (J_Foot/J_Toe, by
+            # rest-pose distance in game coords) at full weight. This is
+            # the permanent in-converter form of the idle lane's
+            # strip_vector_weights.py (kept as a repair tool for
+            # already-converted GLBs); stripping BEFORE top-4 selection
+            # also lets a real 5th influence into the top 4.
+            vector_idx = next((i for i, b in enumerate(mcd.bones)
+                               if b['name'] == 'vector'), None)
+            foot_idx = [i for i, b in enumerate(mcd.bones)
+                        if b['name'] in ('J_Foot_L', 'J_Foot_R',
+                                         'J_Toe_L', 'J_Toe_R')]
             jdata = bytearray(); wdata = bytearray()
             wide = nbones > 256
             redistributed = 0.0; unassigned = 0.0; total_w = 0.0
+            stripped_vec = 0.0; vec_only = 0
             for v in range(nv):
                 # Merge duplicate source bones FIRST: the .mcd skin block can
                 # list the same bone twice for one vertex (288/731 kneepad
@@ -329,6 +356,26 @@ def build_glb(mcds, out_path, name='character', lod0_only=False):
                 for k in range(len(sidx[v])):
                     s = sidx[v][k]
                     merged[s] = merged.get(s, 0.0) + sw[v][k]
+                if vector_idx is not None and vector_idx in merged:
+                    vw = merged.pop(vector_idx)
+                    stripped_vec += vw
+                    if not merged:
+                        # vector-only vert: nearest foot joint, full weight
+                        pv = pos[v]
+                        if foot_idx:
+                            best = min(
+                                foot_idx,
+                                key=lambda fi: sum(
+                                    (pv[c] - mcd.bones[fi]['pos'][c]) ** 2
+                                    for c in range(3)))
+                            merged[best] = vw
+                        elif len(mcd.bones) > 1:
+                            # no foot joints in this file (non-character
+                            # skeleton): pin to bone 1, the skeleton root
+                            merged[1] = vw
+                        else:
+                            merged[vector_idx] = vw
+                        vec_only += 1
                 order = sorted(merged, key=lambda s: -merged[s])
                 kept = order[:4]
                 kept_set = set(kept)
@@ -373,10 +420,13 @@ def build_glb(mcds, out_path, name='character', lod0_only=False):
                 else:
                     jdata += struct.pack('<4B', *joints)
                 wdata += struct.pack('<4f', *weights)
-            if total_w > 0 and (redistributed + unassigned) > 0:
+            if total_w > 0 and (redistributed + unassigned + stripped_vec) > 0:
+                pre = total_w + stripped_vec
                 print(f"  skin {mod['name']}: redistributed "
-                      f"{100*redistributed/total_w:.1f}% to kept ancestors, "
-                      f"{100*unassigned/total_w:.1f}% unassigned (renormalized)")
+                      f"{100*redistributed/pre:.1f}% to kept ancestors, "
+                      f"{100*unassigned/pre:.1f}% unassigned (renormalized), "
+                      f"{100*stripped_vec/pre:.1f}% vector stripped "
+                      f"({vec_only} vector-only verts -> foot joints)")
             bv = w.add_data(bytes(jdata), 34962)
             attrs['JOINTS_0'] = w.add_accessor(bv, 5123 if wide else 5121, nv, 'VEC4')
             bv = w.add_data(bytes(wdata), 34962)
