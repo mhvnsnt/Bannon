@@ -33,10 +33,11 @@ Adapted from tools/models/merge_wave3c_models.py. Differences (all deliberate):
     canon. When appending to an existing entry, canon fields are filled
     ONLY where the existing entry has them null — never overwritten.
     Status only ever moves toward canon/numbered, never away.
-  * Stephanie McMahon + Chyna share ONE book character (Melissa Kennedy,
-    dual archetype) but keep SEPARATE roster entries when Chyna lands,
-    like Ricochet/Ospreay share The Aerialist — the dual lives in
-    canon_name + the bios, not in a merged entry.
+  * Stephanie McMahon IS Melissa Kennedy (Mars 2026-11-21 ~19:01) —
+    Melissa is Stephanie with a Chyna-type build via 2K26 body
+    morphing (PR #268), NOT the old Chyna/Stephanie dual archetype.
+    Chyna is her own character (canon name TBD — Mars's call) with
+    her own roster entry (landed on web-upgrade via PR #259).
   * Canon names that are still PROPOSALS stay null in canon_name; the
     proposal lives in the bio + docs/WAVE3E_CANON.md, never as canon.
     (Wave 3e has no proposals — all five names are confirmed book names.)

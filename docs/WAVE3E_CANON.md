@@ -44,20 +44,19 @@ corrected by PR #205.
 ## Stephanie McMahon → Melissa Kennedy (The Administration)
 
 - **Book character:** Melissa Kennedy. Faction: The Administration
-  (Books 5 Pt 1 + Pt 2, 6 Pt 2). Melissa is a MIX of Stephanie
-  McMahon and Chyna together (Mars, 2026-11-21 ~12:48) — solved by
-  body-morphing Stephanie with the 2K files' body morphs on the
-  in-game model, NOT by making a third character; that morph work is
-  the body-morph-unlock lane's, not this PR's. Chyna stays her OWN
-  separate character (name TBD — Mars's call). This PR wires the
-  Stephanie model as Melissa Kennedy.
+  (Books 5 Pt 1 + Pt 2, 6 Pt 2). Melissa IS Stephanie McMahon with
+  a Chyna-type build via 2K26 body morphing (Mars, 2026-11-21
+  ~19:01) — NOT the old 0.5 blend of the two together; that morph
+  work is the body-morph-unlock lane's, not this PR's. Chyna stays
+  her OWN separate character (name TBD — Mars's call). This PR wires
+  the Stephanie model as Melissa Kennedy.
 - **Mods:** legitboss11221's 2K25 "Stephanie McMahon RAW March 25,
   2002" (PWM free, slot 147) is the default — black top, black arm
   bands, knee pads and boots. AlcLegacy's 2K24 "Stephanie McMahon
   2018" (WM16 pack, .mdl, slot 147) is the later attire — maroon
   halter top, black flared pants.
 - **Default:** 2002 is the default (oldest Stephanie in hand). The hunt
-  list's true default for the Stephanie half is 1999–2001.
+  list's true default for Stephanie is 1999–2001.
 
 ## Triple H → Triple X / Lars Van Horn (The Administration / D-Generation Sex)
 
