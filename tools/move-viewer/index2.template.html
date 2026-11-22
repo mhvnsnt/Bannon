@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bannon Move Review — Side by Side (Rigged Bodies)</title>
+<style>
+  :root{ --bg:#0b0f16; --panel:#121826; --panel2:#0f1522; --line:#26324a;
+    --text:#e6ecf5; --muted:#8b98ad; --amber:#f59e0b; --sky:#38bdf8;
+    --green:#34d399; --red:#f87171; --violet:#a78bfa; --chip:#1b2540; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  a{color:var(--sky)}
+  header{padding:14px 18px 10px;border-bottom:1px solid var(--line)}
+  header h1{margin:0;font-size:21px}
+  header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+  .counts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .count{background:var(--chip);border:1px solid var(--line);border-radius:20px;padding:3px 11px;font-size:12.5px}
+  .count b{color:#fff}
+  .notice{margin:10px 0 0;background:#2a1f08;border:1px solid #6b4e12;border-radius:8px;padding:8px 12px;font-size:13px;color:#fcd34d}
+  .notice b{color:#fde68a}
+  #app{display:grid;grid-template-columns:300px 1fr;min-height:calc(100vh - 150px)}
+  aside{border-right:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:10px}
+  aside input[type=search], aside select{width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px}
+  #list{overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:4px;max-height:calc(100vh - 330px)}
+  .row{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;cursor:pointer;border:1px solid transparent;text-align:left;background:none;color:var(--text);font:inherit;width:100%}
+  .row:hover{background:var(--panel)}
+  .row.active{background:var(--chip);border-color:var(--line)}
+  .row .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .badge{font-size:10.5px;font-weight:700;border-radius:4px;padding:1px 6px;letter-spacing:.03em;flex:none}
+  .cov-full{background:#064e3b;color:#6ee7b7}.cov-partial{background:#1e3a5f;color:#7dd3fc}.cov-gap{background:#4c1d1d;color:#fca5a5}
+  .dot{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}
+  .dot.amb{background:var(--red)} .dot.rfa{background:var(--amber)} .dot.low{background:var(--violet)}
+  .dot.ok{color:var(--green);width:auto;height:auto;font-size:13px}
+  .ban{font-size:10.5px;color:var(--muted);flex:none}
+  .ban.wired{color:var(--green)} .ban.none{color:var(--red)}
+  main{padding:14px 18px 30px;min-width:0}
+  #movetitle{font-size:22px;margin:0 0 2px}
+  #movemeta{color:var(--muted);font-size:13px;margin:0 0 10px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+  button{cursor:pointer;background:var(--chip);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-size:14px}
+  button:hover{border-color:var(--sky)}
+  button.primary{background:#155e75;border-color:#0e7490}
+  button.good{background:#064e3b;border-color:#059669}
+  button.bad{background:#4c1d1d;border-color:#b91c1c}
+  button.on{outline:2px solid var(--sky)}
+  #confirmstate{font-size:13px;color:var(--muted)}
+  .flags{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:10px 14px;margin:10px 0}
+  .flags h3{margin:0 0 6px;font-size:14px;color:var(--amber)}
+  .flags ul{margin:0;padding-left:18px}
+  .flags li{margin:3px 0;font-size:14px}
+  .flags .ok{color:var(--green)}
+  .phases{border:1px solid #155e75;border-radius:10px;background:#0c1a22;padding:10px 14px;margin:10px 0}
+  .phases h3{margin:0 0 6px;font-size:14px;color:var(--sky)}
+  .phases table{border-collapse:collapse;width:100%;font-size:13.5px}
+  .phases td{padding:3px 8px 3px 0;vertical-align:top}
+  .phases td.f{color:var(--muted);white-space:nowrap}
+  .phases button{padding:2px 9px;font-size:12px}
+  .panels{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+  .panel h2{margin:0 0 2px;font-size:15px}
+  .panel h2 .src{color:var(--sky)} .panel h2 .ban2{color:var(--amber)}
+  .panel .sub{color:var(--muted);font-size:12.5px;margin:0 0 8px;min-height:34px}
+  canvas{width:100%;height:auto;display:block;background:#0a0e18;border-radius:8px}
+  .placeholder{border:1px dashed var(--line);border-radius:8px;padding:22px 16px;text-align:center;color:var(--muted);font-size:14px;min-height:200px;display:flex;flex-direction:column;justify-content:center;gap:8px}
+  .placeholder b{color:var(--text);font-size:16px}
+  .placeholder .warn{color:var(--amber)}
+  .refcard{margin-top:10px;font-size:13px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+  .refcard table{border-collapse:collapse;width:100%}
+  .refcard td{padding:2px 8px 2px 0;vertical-align:top}
+  .refcard td.k{color:var(--muted);white-space:nowrap}
+  .dropzone{margin-top:10px;border:1px dashed var(--line);border-radius:8px;padding:10px;text-align:center;color:var(--muted);font-size:13px;cursor:pointer}
+  .dropzone.over{border-color:var(--sky);color:var(--sky)}
+  .dropzone video{width:100%;border-radius:6px;display:block}
+  .transport{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+  .transport input[type=range]{flex:1;min-width:160px}
+  .stops{display:flex;flex-wrap:wrap;gap:6px}
+  .stop{font-size:12px;padding:2px 9px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);cursor:pointer}
+  .stop.on{background:var(--sky);color:#082f49;border-color:var(--sky);font-weight:700}
+  .readout{font-size:13px;color:var(--muted);width:100%}
+  details{margin-top:14px}
+  details summary{cursor:pointer;color:var(--sky);font-size:14px}
+  details p, details li{font-size:13.5px;color:var(--muted)}
+  #note{width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;font-size:13.5px;margin-top:8px}
+  #loadmsg{font-size:13px;color:var(--amber)}
+  @media (max-width:900px){
+    #app{grid-template-columns:1fr}
+    aside{border-right:none;border-bottom:1px solid var(--line)}
+    #list{max-height:220px}
+    .panels{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Bannon Move Review — Side by Side</h1>
+  <p>Every move, one by one, on <b>real rigged bodies</b>: the real <b>WWE 2K19</b> clip on the left, Bannon&rsquo;s current clip on the right. Orange = attacker, blue = receiver. Watch each move, then confirm it or flag what needs work. <span id="loadmsg">Loading rigged model…</span></p>
+  <div class="counts" id="counts"></div>
+  <div class="notice"><b>Read this first:</b> both sides animate <b>in place</b> — root motion (how the wrestlers travel across the ring) is not decoded yet (the J_Hips lane is working on it), so the bodies stay centered and you judge the <i>shapes and timing</i>, not the spacing. 2K19 knees read almost straight (knee data undecoded). Bannon-side clips are short <b>P1 phase fragments</b> from No Mercy, not full moves — durations are shown honestly. Playback is % synced; each side&rsquo;s true duration is shown below.</div>
+</header>
+<div id="app">
+  <aside>
+    <input type="search" id="search" placeholder="Search moves, engine keys, 2K19 motions…">
+    <select id="filter">
+      <option value="all">All moves (175)</option>
+      <option value="needs">Needs confirmation (flags)</option>
+      <option value="amb">Ambiguous primary (36)</option>
+      <option value="rfa">Root-frame ambiguous (68 moves)</option>
+      <option value="low">Low confidence (10)</option>
+      <option value="wired">Bannon wired (6)</option>
+      <option value="mapped">Bannon mapped — hint only (143)</option>
+      <option value="none">No Bannon clip (26)</option>
+      <option value="full">Coverage FULL (3)</option>
+      <option value="partial">Coverage PARTIAL (138)</option>
+      <option value="gap">Coverage GAP — no 2K19 clip (34)</option>
+      <option value="confirmed">Confirmed by you</option>
+      <option value="unconfirmed">Not yet reviewed</option>
+    </select>
+    <div id="list"></div>
+    <div style="font-size:12.5px;color:var(--muted)">
+      Dots: <span class="dot amb"></span> ambiguous primary &nbsp;<span class="dot rfa"></span> root-frame ambiguous &nbsp;<span class="dot low"></span> low confidence<br>
+      <span id="progress"></span> · <a href="#" id="export">Export review JSON</a>
+    </div>
+  </aside>
+  <main>
+    <h2 id="movetitle"></h2>
+    <p id="movemeta"></p>
+    <div class="toolbar">
+      <button id="prev">&larr; Prev move</button>
+      <button id="next">Next move &rarr;</button>
+      <button id="confirmOk" class="good">&#10003; Looks right</button>
+      <button id="confirmFix" class="bad">&#10007; Needs work</button>
+      <span id="confirmstate"></span>
+    </div>
+    <textarea id="note" rows="2" placeholder="Note on this move (saved with your review)…"></textarea>
+    <div class="flags" id="flags"></div>
+    <div class="phases" id="phases" style="display:none"></div>
+    <div class="panels">
+      <div class="panel">
+        <h2><span class="src">WWE 2K19</span> — source clip</h2>
+        <p class="sub" id="srcsub"></p>
+        <canvas id="cv2k" width="560" height="430"></canvas>
+        <div class="placeholder" id="srcnone" style="display:none"></div>
+        <div class="dropzone" id="drop2k">Drop source-game footage here (or click to browse) — video plays synced with the scrubber.<input type="file" accept="video/*" hidden></div>
+        <div class="refcard" id="srcref"></div>
+      </div>
+      <div class="panel">
+        <h2><span class="ban2">Bannon</span> — current clip</h2>
+        <p class="sub" id="bansub"></p>
+        <canvas id="cvban" width="560" height="430"></canvas>
+        <div class="placeholder" id="bannone" style="display:none"></div>
+        <div class="dropzone" id="dropban">Drop Bannon gameplay footage here (or click to browse) — video plays synced with the scrubber.<input type="file" accept="video/*" hidden></div>
+        <div class="refcard" id="banref"></div>
+      </div>
+    </div>
+    <div class="transport">
+      <button id="play">&#9654; Play</button>
+      <input type="range" id="slider" min="0" max="1000" value="0" step="1">
+      <div class="stops" id="stops"></div>
+      <div>
+        <button id="view34" class="on">&frac34; view</button>
+        <button id="viewFront">Front</button>
+        <button id="viewSide">Side</button>
+        <button id="viewTop">Top</button>
+      </div>
+      <div class="readout" id="readout"></div>
+    </div>
+    <details>
+      <summary>How to read this viewer (data notes &amp; limits)</summary>
+      <ul>
+        <li><b>Orange = attacker</b> (the one doing the move), <b>blue = receiver</b> (the one taking it). Each panel shows both, attacker on the left, receiver on the right.</li>
+        <li><b>Rigged bodies, not sticks:</b> each figure is the Bannon rigged wrestler model (<code>WILDEBEEST_rigged.glb</code>), posed by aiming its bones at the real clip joint positions with the engine&rsquo;s own retarget math (BONE_MAP_EXACT + roll-stable limb aim, from <code>BANNON_v150.html</code>). Same body both sides — you judge the MOTION, not the wrestler.</li>
+        <li><b>In place, not in the ring:</b> root motion is undecoded on the 2K19 side (J_Hips Part B — the J_Hips lane is decoding it now) and X/Z travel is dropped on the AKI side, so nobody travels — the figures stay centered and you judge the <i>shapes</i>, not the spacing. Attacker&harr;receiver spacing is the one thing this viewer cannot show yet. When J_Hips Part B lands, positioning gets re-verified with real root motion.</li>
+        <li><b>Timing:</b> 60 fps everywhere it matters — AKI at the N64 display rate (60 fps), 2K19 at 60 fps. Playback is % synced across both sides; each side&rsquo;s true duration is shown in the readout.</li>
+        <li><b>Timeline:</b> scrub is % of each clip. Stops mark the sampled keyframes (0/25/50/75/100% + FALL/MAX). The Gore plays its full 270 frames.</li>
+        <li><b>Root-frame ambiguous</b> means the clip may be stored upside-down and the numbers can&rsquo;t tell — if a figure looks inverted when it shouldn&rsquo;t be, that&rsquo;s the flag to confirm, not a rendering bug.</li>
+        <li><b>Knees</b> read nearly straight in every 2K19 clip (knee data undecoded) — ignore stiff legs on the 2K19 side; AKI knees are real.</li>
+        <li><b>Bannon wired clips</b> are No Mercy P1 phase fragments (0.1–1.3 s) — the impact phase, not the whole move. That&rsquo;s all that&rsquo;s wired today.</li>
+        <li><b>Bannon mapped clips</b> are guesses from <code>move_clip_map.json</code> (judged weak — 43 on WRESTLING_* FBX with known false friends, 33 on a &lsquo;Climbing A Rope&rsquo; placeholder). Shown as a hint with its score, never rendered as if it were the move.</li>
+        <li><b>Footage:</b> drop a video file on either panel (or serve this folder over http and put footage in <code>footage/&lt;move_id&gt;_2k19.mp4</code> / <code>footage/&lt;move_id&gt;_bannon.mp4</code> to auto-load). The video scrubs in sync with the 3D render by %.</li>
+        <li>Your confirmations save in this browser (localStorage). Use <b>Export review JSON</b> to take them with you.</li>
+      </ul>
+      <p>Sources: K2 per-move JSONs (<code>assets/moves/ik/2k/</code>, PR #142) for the 2K19 side; <code>assets/moves/clips/AKI_*.json</code> on branch <code>muse/web-upgrade</code> for the 5 renderable Bannon clips; rigged model <code>assets/models/WILDEBEEST_rigged.glb</code> (same branch). Full write-up: <code>tools/move-viewer/README.md</code>. The V1 stick-figure viewer is superseded — do not use it as move proof.</p>
+    </details>
+  </main>
+</div>
+
+<script>__THREE_JS__</script>
+<script>__GLTFLOADER_JS__</script>
+<script>
+"use strict";
+const DATA = __VIEWER_DATA_JSON__;
+const GLB_B64 = "__GLB_B64__";
+const GORE_VOCAB = DATA.gore_vocab || null;
+
+// ---------- state ----------
+const $ = id => document.getElementById(id);
+const review = JSON.parse(localStorage.getItem("bannon-move-review-v1") || "{}");
+function saveReview(){ localStorage.setItem("bannon-move-review-v1", JSON.stringify(review)); }
+let view = "34";
+let cur = null;
+let pct = 0;                    // scrub position, 0..100 (% of clip)
+let playing = false, rafId = null, lastTs = 0;
+let filtered = DATA.moves.slice();
+let modelReady = false;
+
+const FLAG_TEXT = {
+  ambiguous_primary: "Ambiguous primary — the source clip is a tie between several 2K19 motions. Watch and pick the right one.",
+  root_frame_ambiguous_attacker: "Attacker root-frame ambiguous — this clip may be stored upside-down; the numbers can't tell. Confirm the render looks right-side up.",
+  root_frame_ambiguous_receiver: "Receiver root-frame ambiguous — this clip may be stored upside-down; the numbers can't tell. Confirm the render looks right-side up.",
+  low_confidence: "Low-confidence match — the 2K19 motion may not be the right one for this move. Check it carefully.",
+  name_key_conflict: "Name/key conflict — the move's display name and its engine key point at different real moves.",
+  pin_unconfirmed: "Pin unconfirmed — the clip is the move but the pin was not confirmed in it.",
+  variant_override: "Variant override — the lowest clip variant was a phase fragment, so a later variant was picked instead.",
+  release_variant_override: "Release-variant override — a releasing (non-bridging) variant was picked deliberately.",
+  take_name_match: "Take-name match — the clip's take name matched the move.",
+  shared_source_motion: "Shared source motion — other Bannon moves use this same 2K19 clip.",
+  shared_engine_key: "Shared engine key — another move shares this engine key.",
+  flavor_name: "Flavor name — the Bannon name is original; the engine key names the real move.",
+  lift_phase_differs: "Lift phase differs — the clip's lift doesn't match the move's lift.",
+  apron_delivery_differs: "Apron delivery differs — the clip delivers from a different spot than the move.",
+  barricade_delivery_differs: "Barricade delivery differs — the clip delivers from a different spot than the move.",
+  rebound_setup_differs: "Rebound setup differs — the clip's rebound setup doesn't match the move.",
+  carry_drop_end: "Carry/drop end — the clip ends with a carry drop.",
+  clamp_is_hold: "Clamp is a hold — the 2K19 clip is the base hold form.",
+  chained_move: "Chained move — matched through the AKI/No Mercy chain.",
+  placeholder_finisher: "Placeholder finisher — the DataTable description is literally a placeholder; the engine key is the only evidence."
+};
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+// =====================================================================
+// RIGGED-BODY RETARGET — the engine's own math (BANNON_v150.html):
+// BONE_MAP_EXACT (GLB bone -> fromJoint/toJoint) + roll-stable limb aim
+// (_aimLocal) + rest-quaternion composition (qw = qd * restQuat).
+// =====================================================================
+const EJ = ['pelvis','spineLow','spineMid','chest','neck','head','shL','shR','elL','elR','haL','haR','hipL','hipR','knL','knR','ftL','ftR','toeL','toeR'];
+// K2 22-bone flat index -> engine joint (flat index i = bones[i], coords at i*3)
+const K2_TO_EJ = {0:'pelvis',1:'spineLow',2:'spineMid',3:'chest',4:'neck',5:'head',7:'shL',8:'elL',9:'haL',11:'shR',12:'elR',13:'haR',14:'hipL',15:'knL',16:'ftL',17:'toeL',18:'hipR',19:'knR',20:'ftR',21:'toeR'};
+// GLB bone -> [fromJoint, toJoint, isLimb]
+const BONE_MAP = {
+  Hips:['pelvis','spineLow',false], Spine:['pelvis','spineMid',false],
+  Spine1:['spineLow','chest',false], Spine2:['spineMid','chest',false],
+  Neck:['chest','head',false], Head:['neck','head',false],
+  LeftShoulder:['chest','shL',false], LeftArm:['shL','elL',true], LeftForeArm:['elL','haL',true],
+  RightShoulder:['chest','shR',false], RightArm:['shR','elR',true], RightForeArm:['elR','haR',true],
+  LeftUpLeg:['hipL','knL',true], LeftLeg:['knL','ftL',true], LeftFoot:['ftL','toeL',true],
+  RightUpLeg:['hipR','knR',true], RightLeg:['knR','ftR',true], RightFoot:['ftR','toeR',true]
+};
+const _v1=new THREE.Vector3(), _v2=new THREE.Vector3(), _v3=new THREE.Vector3();
+const _q1=new THREE.Quaternion(), _q2=new THREE.Quaternion(), _q3=new THREE.Quaternion();
+const _m1=new THREE.Matrix4(), _m2=new THREE.Matrix4();
+const _rbR=new THREE.Vector3(),_rbU=new THREE.Vector3(),_rbF=new THREE.Vector3(),
+      _tbR=new THREE.Vector3(),_tbU=new THREE.Vector3(),_tbF=new THREE.Vector3(),
+      _upH=new THREE.Vector3(), _rq0=new THREE.Quaternion(), _tq0=new THREE.Quaternion();
+function aimLocal(localFwd, targetDir, outQ){
+  _tbF.copy(targetDir); if(_tbF.lengthSq()<1e-9){ outQ.identity(); return outQ; } _tbF.normalize();
+  _rbF.copy(localFwd).normalize();
+  const ax=Math.abs(_tbF.x),ay=Math.abs(_tbF.y),az=Math.abs(_tbF.z);
+  if(ay<=ax&&ay<=az) _upH.set(0,1,0); else if(az<=ax&&az<=ay) _upH.set(0,0,1); else _upH.set(1,0,0);
+  _tbR.crossVectors(_upH,_tbF); if(_tbR.lengthSq()<1e-6){ _upH.set(1,0,0); _tbR.crossVectors(_upH,_tbF); } _tbR.normalize(); _tbU.crossVectors(_tbF,_tbR);
+  _rbR.crossVectors(_upH,_rbF); if(_rbR.lengthSq()<1e-6){ _upH.set(1,0,0); _rbR.crossVectors(_upH,_rbF); } _rbR.normalize(); _rbU.crossVectors(_rbF,_rbR);
+  _m1.makeBasis(_tbR,_tbU,_tbF); _m2.makeBasis(_rbR,_rbU,_rbF);
+  _tq0.setFromRotationMatrix(_m1); _rq0.setFromRotationMatrix(_m2);
+  outQ.copy(_tq0).multiply(_rq0.invert());
+  return outQ;
+}
+function clampQ(t, r, maxRad){
+  let d=t.x*r.x+t.y*r.y+t.z*r.z+t.w*r.w; if(d<0)d=-d; if(d>1)d=1;
+  const ang=2*Math.acos(d);
+  if(ang>maxRad && ang>1e-3) t.slerp(r, 1-maxRad/ang);
+}
+const LIM = 170*Math.PI/180;
+
+// ---- figure: one parsed GLB + bind data ----
+function bindFigure(gltf, tint, xOff){
+  const group = gltf.scene;
+  const bones = {};
+  let skinned = null;
+  group.traverse(o => {
+    if (o.isBone){ bones[o.name] = o; o.userData.restQuat = o.quaternion.clone(); }
+    if (o.isSkinnedMesh && !skinned) skinned = o;
+    if (o.isMesh && tint){
+      o.material = o.material.clone();
+      o.material.color = new THREE.Color(tint);
+    }
+  });
+  // scale to 1.78 m tall from the mesh bounding box
+  const box = new THREE.Box3().setFromObject(group);
+  const h = box.max.y - box.min.y;
+  const s = 1.78 / h;
+  group.scale.setScalar(s);
+  group.updateMatrixWorld(true);
+  const box2 = new THREE.Box3().setFromObject(group);
+  // rest pelvis height (Hips bone world Y at rest, after scale)
+  const hips = bones['Hips'];
+  const restPelvisY = hips ? hips.getWorldPosition(new THREE.Vector3()).y : 0.92;
+  // per-bone bind: rest quat + localFwd (first child bone position, normalized)
+  const mapped = [];
+  for (const name in BONE_MAP){
+    const b = bones[name];
+    if (!b) continue;
+    let fwd = null;
+    for (const c of b.children){ if (c.isBone){ fwd = c.position.clone(); break; } }
+    if (fwd && fwd.lengthSq() > 1e-12) fwd.normalize(); else fwd = null;
+    mapped.push({bone:b, from:BONE_MAP[name][0], to:BONE_MAP[name][1], limb:BONE_MAP[name][2], localFwd:fwd});
+  }
+  // hierarchy order: parents first (skin joint order already is, but sort by depth to be sure)
+  const depth = b => { let d=0, p=b.parent; while(p){ d++; p=p.parent; } return d; };
+  mapped.sort((a,b) => depth(a.bone) - depth(b.bone));
+  return {group, bones, mapped, restPelvisY, xOff, groundY: box2.min.y};
+}
+function poseFigure(fig, J, pelvisH){
+  if (!fig || !J) return;
+  const g = fig.group;
+  g.rotation.y = 0; // pose unrotated; yaw applied after
+  // Place the container from the data pelvis height first (the aims only
+  // use joint DIRECTIONS, so placement never affects the pose shape).
+  // Separation axis follows the camera: figures stand side-by-side along X
+  // normally, but along Z in the side view — otherwise the near figure
+  // hides the far one when the camera looks down the X axis.
+  const sx = (view === "side") ? 0 : fig.xOff;
+  const sz = (view === "side") ? fig.xOff : 0;
+  g.position.set(sx, pelvisH - fig.restPelvisY, sz);
+  g.updateMatrixWorld(true);
+  for (const name in fig.bones) fig.bones[name].quaternion.copy(fig.bones[name].userData.restQuat);
+  g.updateMatrixWorld(true);
+  for (const m of fig.mapped){
+    const a = J[m.from], b = J[m.to];
+    if (!a || !b) continue;
+    _v1.set(b[0]-a[0], b[1]-a[1], b[2]-a[2]);
+    if (_v1.lengthSq() < 1e-8) continue;
+    _v1.normalize();
+    const par = m.bone.parent;
+    if (par) par.updateMatrixWorld(true);
+    if (par){ par.getWorldQuaternion(_q1); _q1.invert(); _v2.copy(_v1).applyQuaternion(_q1); }
+    else _v2.copy(_v1);
+    if (!m.localFwd) continue;
+    const rlq = m.bone.userData.restQuat;
+    _v3.copy(m.localFwd).applyQuaternion(rlq);
+    if (m.limb) aimLocal(_v3, _v2, _q2);
+    else _q2.setFromUnitVectors(_v3, _v2);
+    _q3.copy(_q2).multiply(rlq);
+    clampQ(_q3, rlq, LIM);
+    m.bone.quaternion.copy(_q3);
+  }
+  g.updateMatrixWorld(true);
+  // GROUNDING (in-place rendering): without root motion the data pelvis
+  // height is meaningless (2K19: constant; the real hips drop as legs
+  // bend). So after posing, drop the figure until its lowest bone rests
+  // on the mat — standing figures plant their feet, downed figures lie
+  // ON the mat instead of floating above it.
+  let minY = Infinity;
+  for (const name in fig.bones){
+    fig.bones[name].getWorldPosition(_v1);
+    if (_v1.y < minY) minY = _v1.y;
+  }
+  if (isFinite(minY)) g.position.y -= (minY - 0.05);
+  g.rotation.y = fig.yaw || 0;
+  g.updateMatrixWorld(true);
+}
+
+// ---- joint conversion: FK data -> engine joints in metres, three coords ----
+function k2kfToJoints(flat){
+  const J = {};
+  for (const i in K2_TO_EJ){
+    const k = K2_TO_EJ[i];
+    J[k] = [flat[i*3]/100, -flat[i*3+1]/100, flat[i*3+2]/100];
+  }
+  return J;
+}
+function akikfToJoints(flat){
+  const J = {};
+  DATA.aki_bones.forEach((name, i) => { J[name] = [flat[i*3], flat[i*3+1], flat[i*3+2]]; });
+  return J;
+}
+function lerpJoints(A, B, f){
+  const J = {};
+  for (const k in A){
+    if (B[k]) J[k] = [A[k][0]+(B[k][0]-A[k][0])*f, A[k][1]+(B[k][1]-A[k][1])*f, A[k][2]+(B[k][2]-A[k][2])*f];
+    else J[k] = A[k].slice();
+  }
+  return J;
+}
+// pose keys: [{pct, J}] sorted by pct
+function buildKeys(perf, kind, fullFrames){
+  if (!perf && !fullFrames) return null;
+  const keys = [];
+  if (fullFrames){
+    fullFrames.kf.forEach(kf => {
+      const p = kind === 'k2' ? kf[0]/(fullFrames.frames-1)*100 : kf[0]/fullFrames.dur*100;
+      keys.push({pct:p, J: kind==='k2' ? k2kfToJoints(kf[1]) : akikfToJoints(kf[1])});
+    });
+  } else {
+    perf.kf.forEach(kf => {
+      const p = kind === 'k2' ? kf[0]/(perf.frames-1)*100 : kf[0]/perf.dur*100;
+      keys.push({pct:p, J: kind==='k2' ? k2kfToJoints(kf[4] !== undefined ? kf[4] : kf[1]) : akikfToJoints(kf[1])});
+    });
+  }
+  keys.sort((a,b) => a.pct-b.pct);
+  return keys;
+}
+function sampleKeys(keys, p){
+  if (!keys || !keys.length) return null;
+  if (p <= keys[0].pct) return keys[0].J;
+  if (p >= keys[keys.length-1].pct) return keys[keys.length-1].J;
+  for (let i=0;i<keys.length-1;i++){
+    if (p >= keys[i].pct && p <= keys[i+1].pct){
+      const f = (p-keys[i].pct)/Math.max(1e-6, keys[i+1].pct-keys[i].pct);
+      return lerpJoints(keys[i].J, keys[i+1].J, f);
+    }
+  }
+  return keys[keys.length-1].J;
+}
+
+// ---- scenes ----
+const CAMS = {
+  "34":  {pos:[2.3,1.4,4.2], tgt:[0,0.8,0]},
+  front:{pos:[0,1.0,5.2],   tgt:[0,0.85,0]},
+  side: {pos:[5.2,1.0,0],   tgt:[0,0.85,0]},
+  top:  {pos:[0,6.2,0.6],   tgt:[0,0.6,0]}
+};
+const panels = {}; // '2k' | 'ban' -> {renderer, scene, camera, att, recv}
+function makePanel(canvasId){
+  const canvas = $(canvasId);
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(560, 430, false);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0a0e18);
+  scene.fog = new THREE.Fog(0x0a0e18, 9, 16);
+  const camera = new THREE.PerspectiveCamera(40, 560/430, 0.1, 50);
+  const hemi = new THREE.HemisphereLight(0xdfe8ff, 0x1a2029, 0.9);
+  scene.add(hemi);
+  const key = new THREE.DirectionalLight(0xffffff, 1.1);
+  key.position.set(3, 6, 4);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.camera.left=-3; key.shadow.camera.right=3; key.shadow.camera.top=3; key.shadow.camera.bottom=-3;
+  scene.add(key);
+  const fill = new THREE.DirectionalLight(0xbfd4ff, 0.35);
+  fill.position.set(-4, 3, -2);
+  scene.add(fill);
+  const ground = new THREE.Mesh(
+    new THREE.CircleGeometry(3.4, 48),
+    new THREE.MeshStandardMaterial({color:0x182234, roughness:0.95, metalness:0}));
+  ground.rotation.x = -Math.PI/2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+  // center line between attacker and receiver
+  const line = new THREE.Mesh(
+    new THREE.BoxGeometry(0.02, 0.005, 5.2),
+    new THREE.MeshBasicMaterial({color:0x2c3a55}));
+  line.position.y = 0.003;
+  scene.add(line);
+  scene.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  return {renderer, scene, camera, att:null, recv:null};
+}
+function applyCam(p){
+  const c = CAMS[view];
+  p.camera.position.set(c.pos[0], c.pos[1], c.pos[2]);
+  p.camera.lookAt(c.tgt[0], c.tgt[1], c.tgt[2]);
+}
+function b64ToArrayBuffer(b64){
+  const bin = atob(b64);
+  const len = bin.length;
+  const bytes = new Uint8Array(len);
+  for (let i=0;i<len;i++) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer;
+}
+let glbBuf = null;
+function loadModelInto(panel, role, tint, xOff, yaw){
+  return new Promise((resolve, reject) => {
+    const loader = new THREE.GLTFLoader();
+    loader.parse(glbBuf.slice(0), '', gltf => {
+      const fig = bindFigure(gltf, tint, xOff);
+      fig.yaw = yaw;
+      fig.group.traverse(o => { if (o.isMesh){ o.castShadow = true; } });
+      panel.scene.add(fig.group);
+      panel[role] = fig;
+      resolve(fig);
+    }, err => reject(err));
+  });
+}
+async function initModels(){
+  try {
+    glbBuf = b64ToArrayBuffer(GLB_B64);
+    panels['2k'] = makePanel('cv2k');
+    panels['ban'] = makePanel('cvban');
+    applyCam(panels['2k']); applyCam(panels['ban']);
+    // K2 figures face -Z in data space -> yaw PI to face the camera (+Z).
+    // AKI figures face -X in the converted poses -> yaw +PI/2 to face the camera.
+    await Promise.all([
+      loadModelInto(panels['2k'], 'att', 0xffb36b, -1.05, Math.PI),
+      loadModelInto(panels['2k'], 'recv', 0x7cc7ff, 1.05, Math.PI),
+      loadModelInto(panels['ban'], 'att', 0xffb36b, -1.05, Math.PI/2),
+      loadModelInto(panels['ban'], 'recv', 0x7cc7ff, 1.05, Math.PI/2)
+    ]);
+    modelReady = true;
+    $("loadmsg").textContent = "Rigged model loaded (WILDEBEEST_rigged.glb, 22 bones).";
+    render3d();
+  } catch(e){
+    $("loadmsg").textContent = "Could not load the rigged model: " + e.message + " — the 3D panels cannot render.";
+  }
+}
+
+// ---- per-move pose-key caches ----
+let keys2k = {att:null, recv:null}, keysBan = {att:null, recv:null};
+let dur2k = 0, durBan = 0;
+function rebuildKeys(){
+  keys2k = {att:null, recv:null}; keysBan = {att:null, recv:null};
+  dur2k = 0; durBan = 0;
+  if (!cur) return;
+  const gf = (cur.id === 'gore' || cur.id === 'spear') ? DATA.gore_full : null;
+  if (cur.att) { keys2k.att = buildKeys(cur.att, 'k2', gf ? gf['2k19'].attacker : null); dur2k = cur.att.dur || 0; }
+  if (cur.recv) { keys2k.recv = buildKeys(cur.recv, 'k2', gf ? gf['2k19'].receiver : null); }
+  if (cur.ban_fk){
+    if (cur.ban_fk.att){ keysBan.att = buildKeys(cur.ban_fk.att, 'aki', (cur.id==='gore') ? gf.aki.attacker : null); durBan = cur.ban_fk.att.dur || 0; }
+    if (cur.ban_fk.recv){ keysBan.recv = buildKeys(cur.ban_fk.recv, 'aki', (cur.id==='gore') ? gf.aki.receiver : null); }
+  }
+}
+function render3d(){
+  if (!modelReady) return;
+  // 2K19 panel
+  const p2 = panels['2k'];
+  if (p2){
+    const Ja = sampleKeys(keys2k.att, pct), Jr = sampleKeys(keys2k.recv, pct);
+    if (p2.att) p2.att.group.visible = !!Ja;
+    if (p2.recv) p2.recv.group.visible = !!Jr;
+    if (Ja) poseFigure(p2.att, Ja, Ja.pelvis ? Ja.pelvis[1] : 1.09);
+    if (Jr) poseFigure(p2.recv, Jr, Jr.pelvis ? Jr.pelvis[1] : 1.09);
+    p2.renderer.render(p2.scene, p2.camera);
+  }
+  const pb = panels['ban'];
+  if (pb){
+    const Ja = sampleKeys(keysBan.att, pct), Jr = sampleKeys(keysBan.recv, pct);
+    if (pb.att) pb.att.group.visible = !!Ja;
+    if (pb.recv) pb.recv.group.visible = !!Jr;
+    if (Ja) poseFigure(pb.att, Ja, Ja.pelvis ? Ja.pelvis[1] : 0.9);
+    if (Jr) poseFigure(pb.recv, Jr, Jr.pelvis ? Jr.pelvis[1] : 0.9);
+    pb.renderer.render(pb.scene, pb.camera);
+  }
+  updateReadout();
+}
+function updateReadout(){
+  if (!cur) return;
+  const t2 = dur2k ? (pct/100*dur2k).toFixed(2) + "s / " + dur2k.toFixed(2) + "s" : "no clip";
+  const tb = durBan ? (pct/100*durBan).toFixed(2) + "s / " + durBan.toFixed(2) + "s" : "no skeleton";
+  $("readout").textContent = pct.toFixed(0) + "% of each clip — 2K19: " + t2 + " @60fps — Bannon: " + tb + " — " + view + " view";
+  syncVideos();
+}
+
+// ---- video drop-in ----
+const videos = { '2k': null, 'ban': null };
+function setupDropzone(elId, side){
+  const dz = $(elId);
+  const input = dz.querySelector('input[type=file]');
+  dz.addEventListener('click', e => { if (!e.target.closest('video')) input.click(); });
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault(); dz.classList.remove('over');
+    const f = e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) attachVideo(side, URL.createObjectURL(f), f.name);
+  });
+  input.addEventListener('change', () => {
+    const f = input.files && input.files[0];
+    if (f) attachVideo(side, URL.createObjectURL(f), f.name);
+  });
+}
+function attachVideo(side, url, name){
+  const dz = side === '2k' ? $('drop2k') : $('dropban');
+  let v = videos[side];
+  if (!v){
+    v = document.createElement('video');
+    v.controls = true; v.muted = true; v.playsInline = true; v.preload = 'auto';
+    dz.innerHTML = '';
+    dz.appendChild(v);
+    const rm = document.createElement('button');
+    rm.textContent = 'Remove footage';
+    rm.style.marginTop = '6px';
+    rm.onclick = ev => { ev.stopPropagation(); videos[side] = null; dz.innerHTML = side === '2k'
+      ? 'Drop source-game footage here (or click to browse) — video plays synced with the scrubber.<input type="file" accept="video/*" hidden>'
+      : 'Drop Bannon gameplay footage here (or click to browse) — video plays synced with the scrubber.<input type="file" accept="video/*" hidden>';
+      setupDropzone(side === '2k' ? 'drop2k' : 'dropban', side); };
+    dz.appendChild(rm);
+    videos[side] = v;
+  }
+  v.src = url;
+  v.dataset.name = name || '';
+}
+function syncVideos(){
+  for (const side in videos){
+    const v = videos[side];
+    if (v && v.duration && isFinite(v.duration)){
+      const t = pct/100 * v.duration;
+      if (Math.abs(v.currentTime - t) > 0.15) v.currentTime = t;
+      if (playing && v.paused) v.play().catch(()=>{});
+      if (!playing && !v.paused) v.pause();
+    }
+  }
+}
+function tryAutoFootage(){
+  if (location.protocol === 'file:') return; // fetch is blocked on file://
+  if (!cur) return;
+  [['2k', 'footage/' + cur.id + '_2k19.mp4'], ['ban', 'footage/' + cur.id + '_bannon.mp4']].forEach(([side, url]) => {
+    fetch(url, {method:'HEAD'}).then(r => { if (r.ok && !videos[side]) attachVideo(side, url, url); }).catch(()=>{});
+  });
+}
+
+// ---------- move list ----------
+function moveMatches(m, q, f){
+  if (q){
+    const hay = (m.name + " " + m.id + " " + (m.ek||"") + " " + ((m.src&&m.src.name)||"") + " " + (m.base||"")).toLowerCase();
+    if (!hay.includes(q)) return false;
+  }
+  const r = review[m.id];
+  switch(f){
+    case "all": return true;
+    case "needs": return m.amb || m.flags.includes("low_confidence") || (m.att&&m.att.rfa) || (m.recv&&m.recv.rfa);
+    case "amb": return m.amb;
+    case "rfa": return (m.att&&m.att.rfa) || (m.recv&&m.recv.rfa);
+    case "low": return m.flags.includes("low_confidence");
+    case "wired": return m.ban.status === "wired";
+    case "mapped": return m.ban.status === "mapped";
+    case "none": return m.ban.status === "none";
+    case "full": return m.cov === "full";
+    case "partial": return m.cov === "partial";
+    case "gap": return m.cov === "gap";
+    case "confirmed": return r && r.v === "ok";
+    case "unconfirmed": return !r;
+  }
+  return true;
+}
+function renderList(){
+  const q = $("search").value.trim().toLowerCase();
+  const f = $("filter").value;
+  filtered = DATA.moves.filter(m => moveMatches(m, q, f));
+  const el = $("list");
+  el.innerHTML = "";
+  filtered.forEach(m => {
+    const b = document.createElement("button");
+    b.className = "row" + (cur && cur.id === m.id ? " active" : "");
+    const r = review[m.id];
+    const dots = (m.amb ? '<span class="dot amb" title="ambiguous primary"></span>' : "")
+      + (((m.att&&m.att.rfa)||(m.recv&&m.recv.rfa)) ? '<span class="dot rfa" title="root-frame ambiguous"></span>' : "")
+      + (m.flags.includes("low_confidence") ? '<span class="dot low" title="low confidence"></span>' : "")
+      + (r ? (r.v === "ok" ? '<span class="dot ok">&#10003;</span>' : '<span class="dot ok" style="color:var(--red)">&#10007;</span>') : "");
+    b.innerHTML = '<span class="nm">' + esc(m.name) + '</span>' + dots
+      + '<span class="badge cov-' + m.cov + '">' + m.cov.toUpperCase() + '</span>'
+      + '<span class="ban ' + m.ban.status + '">' + m.ban.status + '</span>';
+    b.onclick = () => selectMove(m.id);
+    el.appendChild(b);
+  });
+  const done = Object.keys(review).length;
+  $("progress").textContent = done + " / " + DATA.moves.length + " reviewed (" + filtered.length + " shown)";
+}
+
+// ---------- move panel ----------
+function selectMove(id, keepPct){
+  stopPlay();
+  cur = DATA.moves.find(m => m.id === id);
+  if (!keepPct) pct = 0;
+  rebuildKeys();
+  $("movetitle").textContent = cur.name + (cur.id !== cur.name ? "  (" + cur.id + ")" : "")
+    + ((cur.id === 'gore' || cur.id === 'spear') ? "  ★ METHOD PROOF — spear family" : "");
+  $("movemeta").textContent = [cur.cls, cur.pos, cur.ek ? "engine key " + cur.ek : null, cur.desc].filter(Boolean).join(" · ");
+  const fl = $("flags");
+  const items = [];
+  cur.flags.forEach(f => items.push("<li>" + esc(FLAG_TEXT[f] || f) + "</li>"));
+  if (cur.amb && cur.tied.length)
+    items.push("<li><b>Tied candidates (" + cur.tied.length + "):</b> " + cur.tied.map(esc).join(", ") + " — no measured difference between them; Mars picks.</li>");
+  if (cur.note) items.push("<li><b>Mapping note:</b> " + esc(cur.note) + "</li>");
+  if (cur.shared.length) items.push("<li><b>Shares its 2K19 clip with:</b> " + cur.shared.map(esc).join(", ") + "</li>");
+  if (cur.collide.length) items.push("<li><b>Name collisions:</b> " + esc(JSON.stringify(cur.collide)) + "</li>");
+  if (cur.att && cur.att.flip) items.push("<li>Attacker clip was stored upside-down and flipped by the K2 rule — confirm it reads right-side up.</li>");
+  if (cur.recv && cur.recv.flip) items.push("<li>Receiver clip was stored upside-down and flipped by the K2 rule — confirm it reads right-side up.</li>");
+  fl.innerHTML = items.length
+    ? "<h3>&#9888; Needs your eyes — " + items.length + " flag(s)</h3><ul>" + items.join("") + "</ul>"
+    : '<h3 class="ok">&#10003; No flags on this move</h3><p style="margin:0;color:var(--muted);font-size:13.5px">Clean match, no ambiguity recorded. Still worth a watch before confirming.</p>';
+  // phases (Gore/Spear only)
+  const ph = $("phases");
+  if ((cur.id === 'gore' || cur.id === 'spear') && GORE_VOCAB){
+    let rows = "";
+    const order = ["1_run_up","2_shoulder_drop","3_impact","4_drive_and_flip","5_land","6_second_drive","7_down_sell"];
+    order.forEach(k => {
+      const P = GORE_VOCAB.phases_2k19[k];
+      const jumpPct = Math.round(P.frames[0]/269*100);
+      rows += "<tr><td class='f'>f" + P.frames[0] + "–" + P.frames[1] + " (" + P.s[0] + "–" + P.s[1] + "s)</td><td><b>" + esc(k.replace(/^\d_/,'').replace(/_/g,' ')) + "</b> — " + esc(P.desc) + "</td><td><button data-jump='" + jumpPct + "'>Jump</button></td></tr>";
+    });
+    ph.innerHTML = "<h3>&#9733; Spear-family phases (full 270-frame study — see report for the vocabulary)</h3><table>" + rows + "</table>"
+      + "<p style='font-size:13px;color:var(--muted);margin:8px 0 0'>Impact frame 32/33 (shared event frame + receiver fall onset). Arm wrap at f42–44 (wrist spread 99&rarr;25 cm). Gore and Spear share the identical 2K19 motion (42/A448 var 10) — one study covers both; only the Bannon side differs (Gore wired, Spear mapped to a wrong &lsquo;Drop Kick&rsquo; hint).</p>";
+    ph.style.display = "block";
+    ph.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { pct = +b.dataset.jump; render3d(); });
+  } else ph.style.display = "none";
+  // 2K19 panel
+  if (cur.src){
+    $("srcsub").textContent = cur.src.name + " · " + cur.src.motion + " · variant " + cur.src.var + (cur.src.solo ? " · SOLO taunt" : "")
+      + ((cur.id === 'gore' || cur.id === 'spear') ? " · FULL 270 frames" : "");
+    $("cv2k").style.display = "block"; $("srcnone").style.display = "none";
+    $("srcref").innerHTML = "<table><tr><td class='k'>Motion</td><td>" + esc(cur.src.name) + " (" + esc(cur.src.motion) + ", variant " + esc(cur.src.var) + ")</td></tr>"
+      + "<tr><td class='k'>Length</td><td>" + esc(cur.src.frames) + " frames · " + esc(cur.src.dur) + "s @ 60fps</td></tr>"
+      + (cur.src.take ? "<tr><td class='k'>Take</td><td>" + esc(cur.src.take) + "</td></tr>" : "")
+      + "<tr><td class='k'>Coverage</td><td>" + esc(cur.cov.toUpperCase()) + (cur.cov === "partial" ? " — IK + reaction present; positioning unavailable (no root motion)" : cur.cov === "full" ? " — complete for a solo taunt" : "") + "</td></tr></table>";
+  } else {
+    $("srcsub").textContent = "No 2K19 clip — GAP";
+    $("cv2k").style.display = "none";
+    const sn = $("srcnone"); sn.style.display = "flex";
+    sn.innerHTML = "<b>No 2K19 clip for this move</b><span>" + esc(cur.gap || "No defensible 2K19 mapping found.") + "</span>";
+    $("srcref").innerHTML = "<table><tr><td class='k'>Coverage</td><td>GAP — nothing invented; a later source (2K22, 2K20, AKI) may fill it.</td></tr></table>";
+  }
+  // Bannon panel
+  const b = cur.ban;
+  if (cur.ban_fk){
+    $("bansub").textContent = "Wired — AKI clips render below (No Mercy P1 phase)";
+    $("cvban").style.display = "block"; $("bannone").style.display = "none";
+  } else {
+    $("cvban").style.display = "none";
+    const bn = $("bannone"); bn.style.display = "flex";
+    if (b.status === "wired")
+      bn.innerHTML = "<b>Wired — but no clip file to render</b><span>The library entry names no clip file (clip: null), so there is no skeleton to drive. The sibling needs to wire a clip for this one.</span>";
+    else if (b.status === "mapped")
+      bn.innerHTML = "<b>No Bannon skeleton — mapped hint only</b><span class='warn'>The move_clip_map guess below is weak (known false friends + placeholder clips). It is shown as a hint, not rendered as the move.</span>";
+    else
+      bn.innerHTML = "<b>No Bannon clip yet</b><span>Nothing wired and nothing mapped. This move needs a clip before it can be reviewed side by side.</span>";
+    $("bansub").textContent = b.status === "wired" ? "Wired — clip file missing" : b.status === "mapped" ? "Mapped — hint only, not wired" : "No Bannon clip";
+  }
+  let br = "<table>";
+  br += "<tr><td class='k'>Status</td><td><b>" + esc(b.status.toUpperCase()) + "</b>" + (b.status === "mapped" ? " — hint only, do not trust as the move" : b.status === "none" ? " — needs a clip" : "") + "</td></tr>";
+  b.lib.forEach(r => {
+    br += "<tr><td class='k'>Library</td><td>" + esc(r.move) + " — " + esc(r.wrestler) + " / " + esc(r.moveset) + " / " + esc(r.slot) + " (" + esc(r.kind) + ")</td></tr>";
+    br += "<tr><td class='k'>Clips</td><td>" + esc(r.clip || "— none named —") + (r.recv ? " · recv " + esc(r.recv) : "") + "</td></tr>";
+  });
+  if (cur.ban_fk){
+    br += "<tr><td class='k'>AKI clips</td><td>" + esc(cur.ban_fk.att_clip) + " (0x" + esc(cur.ban_fk.att.file_id) + ", " + cur.ban_fk.att.dur.toFixed(2) + "s) · " + esc(cur.ban_fk.recv_clip || "") + " (" + (cur.ban_fk.recv ? cur.ban_fk.recv.dur.toFixed(2) : "?") + "s)</td></tr>";
+    br += "<tr><td class='k'>Note</td><td>P1 phase fragment only — the impact phase, not the full move. Pelvis height is real (OM-y); X/Z travel is dropped.</td></tr>";
+  }
+  if (b.map) br += "<tr><td class='k'>Map hint</td><td>clip “" + esc(b.map.clip) + "” · engine " + esc(b.map.engine) + " · score " + esc(b.map.score) + "</td></tr>";
+  br += "</table>";
+  $("banref").innerHTML = br;
+  // stops
+  const stopsEl = $("stops");
+  stopsEl.innerHTML = "";
+  [0, 25, 50, 75, 100].forEach(p => {
+    const s = document.createElement("button");
+    s.className = "stop"; s.textContent = p + "%";
+    s.onclick = () => { pct = p; render3d(); };
+    stopsEl.appendChild(s);
+  });
+  refreshConfirm();
+  renderList();
+  tryAutoFootage();
+  render3d();
+}
+function refreshConfirm(){
+  const r = review[cur.id];
+  $("confirmstate").textContent = r ? (r.v === "ok" ? "✓ You confirmed this looks right" : "✗ You flagged this as needing work") + (r.ts ? " · " + new Date(r.ts).toLocaleDateString() : "") : "Not reviewed yet";
+  $("note").value = (r && r.note) || "";
+  $("confirmOk").classList.toggle("on", !!(r && r.v === "ok"));
+  $("confirmFix").classList.toggle("on", !!(r && r.v === "fix"));
+}
+
+// ---------- transport ----------
+function stopPlay(){ playing = false; $("play").innerHTML = "&#9654; Play"; if (rafId){ cancelAnimationFrame(rafId); rafId = null; } syncVideos(); }
+function tick(ts){
+  if (!playing) return;
+  if (!lastTs) lastTs = ts;
+  const dt = (ts - lastTs)/1000; lastTs = ts;
+  const dur = dur2k || durBan || 2;
+  pct += dt/dur*100;
+  if (pct >= 100){ pct = 0; }
+  $("slider").value = Math.round(pct*10);
+  render3d();
+  rafId = requestAnimationFrame(tick);
+}
+$("play").onclick = () => {
+  if (playing){ stopPlay(); return; }
+  playing = true; lastTs = 0; $("play").innerHTML = "&#10074;&#10074; Pause";
+  rafId = requestAnimationFrame(tick);
+};
+$("slider").oninput = e => { pct = +e.target.value/10; render3d(); };
+function setView(v){
+  view = v;
+  ["view34","viewFront","viewSide","viewTop"].forEach(id => $(id).classList.remove("on"));
+  $("view" + (v === "34" ? "34" : v.charAt(0).toUpperCase()+v.slice(1))).classList.add("on");
+  if (panels['2k']) applyCam(panels['2k']);
+  if (panels['ban']) applyCam(panels['ban']);
+  render3d();
+}
+$("view34").onclick = () => setView("34");
+$("viewFront").onclick = () => setView("front");
+$("viewSide").onclick = () => setView("side");
+$("viewTop").onclick = () => setView("top");
+$("prev").onclick = () => stepMove(-1);
+$("next").onclick = () => stepMove(1);
+function stepMove(d){
+  const i = filtered.findIndex(m => m.id === cur.id);
+  const n = filtered[(i + d + filtered.length) % filtered.length];
+  if (n) selectMove(n.id);
+}
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT") return;
+  if (e.key === "ArrowRight"){ pct = Math.min(pct + 2, 100); $("slider").value = Math.round(pct*10); render3d(); }
+  if (e.key === "ArrowLeft"){ pct = Math.max(pct - 2, 0); $("slider").value = Math.round(pct*10); render3d(); }
+  if (e.key === "ArrowDown"){ e.preventDefault(); stepMove(1); }
+  if (e.key === "ArrowUp"){ e.preventDefault(); stepMove(-1); }
+  if (e.key === " "){ e.preventDefault(); $("play").click(); }
+});
+$("confirmOk").onclick = () => { review[cur.id] = {v: "ok", note: $("note").value, ts: Date.now()}; saveReview(); refreshConfirm(); renderList(); };
+$("confirmFix").onclick = () => { review[cur.id] = {v: "fix", note: $("note").value, ts: Date.now()}; saveReview(); refreshConfirm(); renderList(); };
+$("note").onchange = () => { if (review[cur.id]){ review[cur.id].note = $("note").value; saveReview(); } };
+$("export").onclick = e => {
+  e.preventDefault();
+  const blob = new Blob([JSON.stringify({exported: new Date().toISOString(), review}, null, 2)], {type: "application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "bannon-move-review.json"; a.click();
+};
+$("search").oninput = renderList;
+$("filter").onchange = renderList;
+
+// ---------- header counts ----------
+(function(){
+  const m = DATA.meta;
+  $("counts").innerHTML =
+    "<span class='count'><b>" + m.moves + "</b> moves</span>"
+    + "<span class='count'><b>" + m.coverage.full + "</b> FULL · <b>" + m.coverage.partial + "</b> PARTIAL · <b>" + m.coverage.gap + "</b> GAP</span>"
+    + "<span class='count'>Bannon: <b>" + m.bannon.wired + "</b> wired · <b>" + m.bannon.mapped + "</b> mapped (hint) · <b>" + m.bannon.none + "</b> none</span>"
+    + "<span class='count'><b>5</b> Bannon skeletons renderable</span>"
+    + "<span class='count'><b>36</b> ambiguous primaries · <b>77</b> root-frame flags · <b>10</b> low-confidence</span>";
+})();
+
+// ---------- go ----------
+setupDropzone('drop2k', '2k');
+setupDropzone('dropban', 'ban');
+renderList();
+const params = new URLSearchParams(location.search);
+const startMove = params.get('move') || 'gore';
+const startPct = params.get('pct');
+const startView = params.get('view');
+selectMove(DATA.moves.some(m => m.id === startMove) ? startMove : 'gore');
+if (startPct != null){ pct = Math.max(0, Math.min(100, +startPct)); $("slider").value = Math.round(pct*10); }
+if (startView && CAMS[startView]) setView(startView);
+initModels().then(() => { render3d(); });
+window.__viewer = { selectMove, setPct: p => { pct = p; render3d(); }, setView, DATA };
+</script>
+</body>
+</html>

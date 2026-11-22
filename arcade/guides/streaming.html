@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Streaming — play everything from your phone — Universal Console</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b0b10; color: #f2f2f5; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 20px 18px 40px; }
+  a { color: #93c5fd; }
+  .back { color: #a1a1aa; text-decoration: none; font-size: 15px; }
+  h1 { font-size: 24px; margin: 14px 0 6px; }
+  .sub { color: #a1a1aa; font-size: 15px; line-height: 1.5; margin: 0 0 20px; }
+  h2 { font-size: 19px; margin: 26px 0 8px; padding-top: 20px; border-top: 1px solid #26262e; }
+  p, li { color: #d4d4d8; font-size: 15px; line-height: 1.65; }
+  ol, ul { padding-left: 22px; }
+  li { margin-bottom: 8px; }
+  .note { background: #17171f; border: 1px solid #26262e; border-radius: 12px; padding: 12px 14px; font-size: 14px; color: #a1a1aa; line-height: 1.6; }
+  code { background: #27272a; border-radius: 6px; padding: 1px 6px; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../index.html">← Back to the console</a>
+  <h1>Streaming — play everything from your phone</h1>
+  <p class="sub">Your phone never runs the heavy games. Your PC runs them and streams the picture to your phone, and your phone sends the controller input back. This is how Xbox Cloud Gaming works — except the gaming PC is yours, so it costs nothing extra. Two ways to do it: Steam Link for Steam games, Sunshine + Moonlight for everything.</p>
+
+  <h2>First: turn your PC on</h2>
+  <p>Streaming needs the PC on and awake. Your PC is off right now — none of this works until it is on. Once it is set up, Wake-on-LAN (below) lets you wake it from your phone.</p>
+  <p>Your PC also needs a graphics card with a hardware encoder — any modern NVIDIA, AMD, or Intel card has one. Your PC runs The Witcher 3, WWE 2K22, and Borderlands 3, so it almost certainly qualifies. If a stream ever stutters badly, the graphics card is the first thing to check.</p>
+
+  <h2>Option 1 — Steam Link (Steam games, easiest)</h2>
+  <p>For all 88 Steam games. Nothing extra to install on the PC beyond Steam.</p>
+  <ol>
+    <li>On your PC, open Steam → Settings → Remote Play, and make sure <b>Enable Remote Play</b> is ticked.</li>
+    <li>On your phone, install <b>Steam Link</b> from the Google Play Store (free).</li>
+    <li>Open Steam Link on your phone. It should find your PC on the same Wi-Fi — tap it. A four-digit PIN appears; type it into the prompt on your PC.</li>
+    <li>Your Steam library shows up. Tap a game and play. Pair a Bluetooth controller to your phone first if you want a real controller.</li>
+  </ol>
+  <p class="note">Away from home: Steam Link works over the internet too (Remote Play Anywhere). Valve's servers relay the connection, so you don't touch your router. Your PC just has to stay on with Steam running.</p>
+
+  <h2>Option 2 — Sunshine + Moonlight (everything)</h2>
+  <p>For Steam games <b>and</b> emulators — PCSX2, Dolphin, Xenia, RPCS3, the whole desktop. Both apps are free and open source.</p>
+  <ol>
+    <li>On your PC, download <b>Sunshine</b> from <a href="https://github.com/LizardByte/Sunshine/releases" target="_blank" rel="noopener">github.com/LizardByte/Sunshine/releases</a> — grab the latest Windows installer (.exe) and run it.</li>
+    <li>Sunshine opens a setup page in your browser (https://localhost:47990). Pick a username and password — this is just for Sunshine's own settings page, not a new account anywhere.</li>
+    <li>On your phone, install <b>Moonlight Game Streaming</b> from the Google Play Store (free).</li>
+    <li>Open Moonlight. It should find your PC — tap it. Moonlight shows a PIN; type that PIN into Sunshine's web page on your PC.</li>
+    <li>Moonlight lists your games and your desktop. Tap one and play. For emulators, launch the desktop and open the emulator from there — or add the emulator as an app in Sunshine's web UI under Applications.</li>
+  </ol>
+  <p class="note">For the smoothest stream: plug your PC into the router with an Ethernet cable (not Wi-Fi), and keep your phone on 5 GHz Wi-Fi. 2.4 GHz Wi-Fi adds lag you can feel. Away from home, Sunshine can open the ports it needs through UPnP, or you can put both devices on a free ZeroTier VPN (install ZeroTier on the PC and the phone, join the same network).</p>
+
+  <h2>Wake your PC from your phone (Wake-on-LAN)</h2>
+  <p>So you don't have to walk to the PC every time:</p>
+  <ol>
+    <li>On your PC, restart into the BIOS/UEFI settings (usually Delete or F2 while booting) and turn on <b>Wake-on-LAN</b>. The exact menu name varies — look under Power or Advanced.</li>
+    <li>In Windows: Device Manager → Network adapters → your Ethernet adapter → Properties → Power Management → tick <b>Allow this device to wake the computer</b>.</li>
+    <li>Your PC must stay plugged into power and Ethernet (Wi-Fi wake is unreliable). Moonlight can send the wake signal from its settings — or use any free Wake-on-LAN app.</li>
+  </ol>
+
+  <h2>What plays through streaming</h2>
+  <ul>
+    <li>All 88 Steam games — they are already installed on your PC.</li>
+    <li>PS2, GameCube, Xbox 360, PS3 games — install the emulators on your PC first (see the <a href="desktop-emulators.html">desktop emulators guide</a>), then stream them the same way.</li>
+    <li>Anything else on your PC — the desktop stream shows your whole screen.</li>
+  </ul>
+
+  <h2>If the PC can't do it</h2>
+  <p>A rented GPU machine in the cloud (RunPod or Vast.ai, about 35–50 cents an hour for an RTX 4090) can run the emulators and stream them instead — a couple of dollars for an evening session. Nothing is bought yet; that needs your word first. The Oracle GPU (free trial credits) is still waiting on its quota request.</p>
+</div>
+</body>
+</html>

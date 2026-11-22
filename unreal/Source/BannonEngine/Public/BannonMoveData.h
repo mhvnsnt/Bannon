@@ -679,6 +679,54 @@ struct FBannonAISettings
 	EBannonAITiming Timing = EBannonAITiming::Anytime;
 };
 
+/** Create-A-Weapon material (W5, P7). Mirrors native CawMaterial. */
+UENUM(BlueprintType)
+enum class EBannonCawMaterial : uint8 { Wood, Steel, Glass };
+
+/** One custom weapon, as the creation suite authors it. The builder
+ * (UBannonCreateAWeaponLibrary) clamps mass to 0.5..25 kg and length to
+ * 0.3..2.5 m. Mirrors native CawWeaponSpec. */
+USTRUCT(BlueprintType)
+struct FBannonCustomWeapon
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|CreateAWeapon")
+	FName Name;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|CreateAWeapon")
+	EBannonCawMaterial Material = EBannonCawMaterial::Steel;
+
+	/** kg — chair ~3.5, steps ~18. Heavier hits harder AND swings slower. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|CreateAWeapon")
+	float MassKg = 3.5f;
+
+	/** m — chair ~0.9. Longer = more reach and leverage. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|CreateAWeapon")
+	float LengthM = 0.9f;
+
+	/** Barbed-wire wrap (any material): bleed on every hit, drag on the whiff. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|CreateAWeapon")
+	bool bBarbed = false;
+};
+
+/** The built stats for a custom weapon — what the swing code applies.
+ * Mirrors native CawWeaponStats. */
+USTRUCT(BlueprintType)
+struct FBannonCustomWeaponStats
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category="Bannon|CreateAWeapon") float MassKg = 3.5f;
+	UPROPERTY(BlueprintReadOnly, Category="Bannon|CreateAWeapon") float ReachM = 0.9f;
+	UPROPERTY(BlueprintReadOnly, Category="Bannon|CreateAWeapon") float Integrity = 200.0f;
+	UPROPERTY(BlueprintReadOnly, Category="Bannon|CreateAWeapon") float DamageMult = 1.0f;
+	UPROPERTY(BlueprintReadOnly, Category="Bannon|CreateAWeapon") float SwingSpeedMult = 1.0f;
+	UPROPERTY(BlueprintReadOnly, Category="Bannon|CreateAWeapon") float StaminaMult = 1.0f;
+	UPROPERTY(BlueprintReadOnly, Category="Bannon|CreateAWeapon") float BleedRisk = 0.0f;
+	UPROPERTY(BlueprintReadOnly, Category="Bannon|CreateAWeapon") float ShatterThresholdN = 1000000.0f;
+};
+
 /** The whole moveset for one wrestler: every slot, the 30 combos, the 5+5
  * signatures and finishers, the Super Finisher, the 2 paybacks, and the
  * per-slot AI settings. Mirrors the web MovesetState in src/data/moveset2k.ts
@@ -719,6 +767,12 @@ struct FBannonMovesetState
 	/** Per-slot AI settings. Slots not listed here use the defaults. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Moveset")
 	TMap<FName, FBannonAISettings> AISettings;
+
+	/** Custom weapons built in the creation suite (W5, P7). Persisted with the
+	 * moveset; UBannonCreateAWeaponLibrary::BuildCustomWeapon turns each spec
+	 * into the stats the swing code applies. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Moveset")
+	TArray<FBannonCustomWeapon> CustomWeapons;
 };
 
 /** The 2K26 slot model, as constants (mirrors moveset2k.ts). */

@@ -130,4 +130,23 @@ inline bool liftStep(LiftSim& s, LiftFatigue& m, const LiftInputs& in, float dt)
     return true;
 }
 
+// ── ROPE TANGLE + ROPE-BREAK ESCAPE (P6) ─────────────────────────────────────────────────────────
+// Running INTO the ropes slow (or gassed) doesn't rebound — you flop in and tangle. The tangle
+// threshold rises as stamina falls: a fresh wrestler bounces off anything above a walk, a gassed
+// one tangles at a jog. The escape reuses the cornerEscapeStep shape (bannon_turnbuckle.h): mash
+// AND stamina set the rate, but the rope wrap adds distance — a deep tangle needs more progress.
+inline bool ropeTangles(float approachVel, float stam01) {
+    float stam = stam01 < 0.f ? 0.f : (stam01 > 1.f ? 1.f : stam01);
+    float threshold = 1.0f + (1.0f - stam) * 1.5f;   // fresh 1.0 m/s, gassed 2.5 m/s
+    return approachVel < threshold;
+}
+inline bool ropeEscapeStep(float& progress, float mash01, float stam01, float dt, float wrapDepth01 = 0.5f) {
+    float mash = mash01 < 0.0f ? 0.0f : (mash01 > 1.0f ? 1.0f : mash01);
+    float stam = stam01 < 0.0f ? 0.0f : (stam01 > 1.0f ? 1.0f : stam01);
+    float wrap = wrapDepth01 < 0.0f ? 0.0f : (wrapDepth01 > 1.0f ? 1.0f : wrapDepth01);
+    float rate = (0.25f + mash * 1.2f) * (0.4f + 0.6f * stam);   // same shape as cornerEscapeStep
+    progress += rate * dt;
+    return progress >= 1.0f + wrap;                               // deeper wrap = more to work through
+}
+
 } // namespace bannon
