@@ -115,19 +115,32 @@ def main():
     hname = {n["name"]: i for i, n in enumerate(h["nodes"])}
 
     # --- which part joints do its vertices actually weight to? ---
+    # ALL influence sets (JOINTS_0 AND JOINTS_1): 2K uses 8-influence
+    # skinning, and a joint used ONLY in JOINTS_1 (influences 5-8) is
+    # still used. Wave 3h: the old code read JOINTS_0 only, so 5607's
+    # JOINTS_1-only joints were never appended AND JOINTS_1 was copied
+    # un-remapped — the merged Prince Albert GLBs carried local indices
+    # up to 535 in a 425-joint skeleton and Blender crashed on import
+    # (IndexError: index 465 out of bounds). Bernard's 001B (421
+    # joints) stayed in range by luck but was mis-skinned on
+    # influences 5-8.
     used_pos = set()  # part joint-list positions with weight > 0
     n_targets = 0
     for hm in h["meshes"]:
         for hp in hm["primitives"]:
             n_targets += len(hp.get("targets", []))
-            if "JOINTS_0" not in hp["attributes"]:
-                continue
-            joints = acc_values(h, hb, hp["attributes"]["JOINTS_0"])
-            weights = acc_values(h, hb, hp["attributes"]["WEIGHTS_0"])
-            for jrow, wrow in zip(joints, weights):
-                for j, w in zip(jrow, wrow):
-                    if w > 0:
-                        used_pos.add(j)
+            for attr in sorted(hp["attributes"]):
+                if not attr.startswith("JOINTS_"):
+                    continue
+                wattr = "WEIGHTS_" + attr.split("_", 1)[1]
+                if wattr not in hp["attributes"]:
+                    continue
+                joints = acc_values(h, hb, hp["attributes"][attr])
+                weights = acc_values(h, hb, hp["attributes"][wattr])
+                for jrow, wrow in zip(joints, weights):
+                    for j, w in zip(jrow, wrow):
+                        if w > 0:
+                            used_pos.add(j)
     print(f"{label}: part joints used by verts: {len(used_pos)} / "
           f"{len(hskin['joints'])}")
 
@@ -262,7 +275,7 @@ def main():
         m.setdefault("materials", []).append(nm)
         mat_map[hmi] = len(m["materials"]) - 1
 
-    # --- part meshes (remap JOINTS_0, USHORT; targets dropped) ---
+    # --- part meshes (remap ALL JOINTS_* sets, USHORT; targets dropped) ---
     if n_targets:
         print(f"{label}: NOTE dropping {n_targets} morph targets "
               f"(part emotes; body morphs live in main)")
@@ -274,9 +287,17 @@ def main():
             np = {"mode": hp.get("mode", 4), "attributes": {}}
             for attr, hai in hp["attributes"].items():
                 ha = h["accessors"][hai]
-                if attr == "JOINTS_0":
+                if attr.startswith("JOINTS_"):
                     vals = acc_values(h, hb, hai)
-                    remapped = [[joint_map[j] for j in row] for row in vals]
+                    # Every weight>0 index is in joint_map (asserted
+                    # above); weight-0 padding may reference unmapped
+                    # part-only joints — map those to joint 0 (root),
+                    # harmless at weight 0 and always in range
+                    # (Blender indexes joint_mats with every entry,
+                    # including weight-0 ones, so an out-of-range
+                    # padding index crashes the import).
+                    remapped = [[joint_map.get(j, 0) for j in row]
+                                for row in vals]
                     data = struct.pack(
                         "<" + "H" * (len(remapped) * 4),
                         *[v for row in remapped for v in row])

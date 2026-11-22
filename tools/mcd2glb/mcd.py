@@ -51,8 +51,11 @@ class MCD:
         # string table, BONE, MTL!, MBfD, LODs — parses identically EXCEPT
         # the BONE section and the skin palette (see _parse_bones /
         # _parse_skin): .mdl puts the bone count at b+12 with 32B records
-        # [u16 idx][i16 parent][6f][u32 flags], and the skin palette field
-        # is the 0xFFFF sentinel (full skeleton), not a bone count.
+        # [u16 idx][i16 parent][6f][u32 flags] — OR, in some 2K24 .mdl
+        # files (Breezus Tensai '12, wave 3h), the count at b+16 with
+        # 33B records in the .mcd layout; _parse_bones detects which by
+        # size arithmetic. The skin palette field is the 0xFFFF sentinel
+        # (full skeleton), not a bone count.
         if d[:4] == b'MCD!':
             self.is_mdl = False
             self.version = u32(d,4)
