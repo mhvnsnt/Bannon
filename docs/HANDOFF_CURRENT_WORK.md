@@ -465,3 +465,12 @@ PhysicsControl for the active ragdoll, ContextualAnimation for paired moves (the
 9. BUILT ON TOP (owner law): BANNON physics/mechanics, Ultraviolence Pro Wrestling, Neckbreaker visceral systems,
    MDickie systems — stacked ON the 2K26 base, never replacing it. Unreal (5.8, Lyra) is the long-term engine; the
    web build is what the phone plays today.
+
+### Wave 5 — LIVE RE-CHECK after the deploy (2026-11-22, phone_play on the VM, 412x915)
+- The real 2K26 ring kit now loads on the phone link: census 68,576 tris / 2 skinned -> 617,185 tris / 77 skinned,
+  ring-kit 404s gone, 0 page errors, stick control at 8.66 s, 4 tapped attacks hurt. SEEN: 2K26 ropes, LED apron, mat.
+- NEW TOP PRIORITY = PHONE SPEED: 617k tris and 77 skinned meshes is ~4x the phone budget (~150k tris, skinned =
+  wrestlers + ref). Sources: 2K26 ring kit 323k, 2K Raw arena 233k + 23 skinned pieces, crowd 198k. Work item 5.
+- STILL WRONG ON THE LIVE FRAME: the crowd sits right behind the far ropes (owner: "crowd too close to the ring");
+  barricades not visible in that frame; ring steps placement unverified. Place crowd + barricades + steps from the
+  2K26 arena profile (assets/reference/wwe2k26/arenas/arenaprofiles-2k26.json), not from the procedural crowd's radii.
