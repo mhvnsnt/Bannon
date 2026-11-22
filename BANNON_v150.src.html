@@ -15644,6 +15644,48 @@ window.BPHYS = (function(){
     const w = new RAPIER.World({x:0,y:g,z:0});
     window.__bpw = w; buildRing(w); return w;
   }
+  // ---- HEAL-Q: PHYSICS WORLD REBUILD (Rapier borrow-poison recovery) ----
+  // Rapier 0.14.0's wasm-bindgen borrow flag on the world's RigidBodySet can
+  // get stuck (the "recursive use of an object detected which would lead to
+  // unsafe aliasing in rust" error): once stuck, EVERY RigidBodySet call and
+  // every world.step throws, permanently, for the rest of the session — and
+  // HEAL quarantines Fighter.update forever because stepAR reads translations
+  // every frame (run 3: first step throw t=733.840, 8 stepAR throws by
+  // t=733.975, HEAL.restore re-quarantined in +2s). The poisoned set cannot
+  // be un-stuck from JS — but a NEW World has a fresh set. So: drop every
+  // fighter rig, discard the world, build a fresh one (new World + ring),
+  // and restore HEAL's update quarantine. The ropes brick already handles
+  // world recreation (ensureRopes rebuilds when RP._world!==__bpw);
+  // stepGrapple's alive-check drops dead grab links next tick; props are
+  // never-throws (they freeze, acceptable). One-move grapple glitch possible
+  // (a throw lands without physical coupling) — the alternative is a frozen
+  // match. Guarded: max 1 rebuild per 5s, max 3 per page load — past that,
+  // the quarantine stands (no worse than today).
+  var _rebuildCount = 0, _lastRebuildT = 0, _rebuilding = false;
+  function rebuildWorld(src){
+    if(_rebuilding) return false;
+    var _now = (typeof performance!=='undefined' ? performance.now() : Date.now());
+    if(_now - _lastRebuildT < 5000) return false;
+    if(_rebuildCount >= 3) return false;
+    _rebuilding = true;
+    try{
+      var old = window.__bpw;
+      try{ if(typeof fighters!=='undefined' && fighters) for(const f of fighters){ f._ar=null; f._rk=null; f._arStuckSince=0; } }catch(e){}
+      try{ _links.length = 0; }catch(e){}
+      window.__bpw = null; window.__ring = null;
+      try{ if(old && typeof old.free==='function') old.free(); }catch(e){}
+      var w = world();
+      if(!w) return false;
+      try{ var _mv = window.BANNON_MOVEMENT; if(_mv && _mv.cfg && _mv.cfg.solverIters>0 && w.integrationParameters) w.integrationParameters.numSolverIterations = _mv.cfg.solverIters; }catch(e){}
+      _rebuildCount++; _lastRebuildT = _now;
+      window.__rapierStepErrs = 0;
+      try{ console.warn('[BPHYS] physics world rebuilt after Rapier borrow poison ('+(src||'?')+'), rebuild #'+_rebuildCount); }catch(e){}
+      try{ if(window.__logErr) window.__logErr('BPHYS', 'physics world rebuilt ('+(src||'?')+') #'+_rebuildCount); }catch(e){}
+      try{ if(window.HEAL && typeof window.HEAL.restore==='function') window.HEAL.restore('update'); }catch(e){}
+      return true;
+    }catch(e){ try{ console.warn('[BPHYS] rebuildWorld failed', e); }catch(_){} return false; }
+    finally{ _rebuilding = false; }
+  }
   function buildKD(f){
     const w = world(); if(!w) return;
     dropKD(f);
@@ -15741,10 +15783,12 @@ window.BPHYS = (function(){
   function dropAR(f){ if(f && f._ar){ const w=window.__bpw; if(w){ for(const b of f._ar.bodies){ try{ w.removeRigidBody(b); }catch(e){} } } f._ar=null; } }
   function buildAR(f){
     const w=world(); if(!w) return; dropAR(f);
-    const pel=f.animJoint('pelvis'), baseY=pel.y; const byName={}, bodies=[];
+    const pel=f.animJoint('pelvis'), baseY=pel.y; if(!isFinite(pel.x+pel.y+pel.z)){ return; }   // HEAL-Q: never build a rig at a non-finite pelvis (NaN bodies corrupt the solver)
+    const byName={}, bodies=[];
     for(const seg of SEG){ const nm=seg[0], c=seg[1], h=seg[2];
       let _rq={x:0,y:0,z:0,w:1};
       if(_AR_PRE){ const _bt=BT[nm]; if(_bt && _bt[0]!==_bt[1]){ _rq=_qFromYto(_boneDir(f,_bt[0],_bt[1])); } }
+      if(!isFinite(_rq.x+_rq.y+_rq.z+_rq.w)) _rq={x:0,y:0,z:0,w:1};   // HEAL-Q: non-finite orientation -> identity (never setRotation(NaN))
       const b=w.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(pel.x+c[0], baseY+c[1], pel.z+c[2]).setRotation(_rq).setCcdEnabled(true).setLinearDamping(0.8).setAngularDamping(window.RK_ADAMP!=null?window.RK_ADAMP:5.0));
       w.createCollider(RAPIER.ColliderDesc.cuboid(h[0],h[1],h[2]).setDensity(1).setFriction(0.85).setRestitution(0.0), b);
       byName[nm]=b; bodies.push(b);
@@ -15816,7 +15860,9 @@ window.BPHYS = (function(){
     if(f._staggerT>0){ f._staggerT=Math.max(0,f._staggerT-1/60); k*=0.15; }   // STAGGER: a hit interrupts stabilization (visceral lean) before re-righting
     const RATE=30, CAP=22;   // v40: drive gain raised — 16/12 was too weak, body sagged & legs splayed under gravity
     for(const seg of SEG){ const nm=seg[0]; const b=f._ar.byName[nm]; const t=targetFor(f,nm);
+      if(!isFinite(t.x+t.y+t.z)) continue;   // HEAL-Q: never drive toward a non-finite target
       const p=b.translation(), v=b.linvel();
+      if(!isFinite(p.x+p.y+p.z+v.x+v.y+v.z)){ buildAR(f); return; }   // HEAL-Q: a non-finite body is corrupt — rebuild the rig instead of driving NaN into the solver
       var _perr=Math.hypot(t.x-p.x, t.y-p.y, t.z-p.z);
       var _ldz=(window.RK_LIN_DZ!=null?window.RK_LIN_DZ:0.018);                                                            // linear deadzone (m): at target -> stop re-driving velocity (kills grounded-limb contact chatter)
       if(_perr<=_ldz){ var _ls=(window.RK_LIN_SETTLE!=null?window.RK_LIN_SETTLE:0.6); b.setLinvel({x:v.x*_ls, y:v.y*_ls + (window.RK_GCOMP!=null?window.RK_GCOMP:0.16)*k, z:v.z*_ls}, true); }   // settle: bleed velocity, keep light gravity-comp so it doesn't sag
@@ -15886,7 +15932,7 @@ window.BPHYS = (function(){
         if(_od<_R){ const _ps=(_R-_od)/_od; _J.pos.x+=_ox*_ps; _J.pos.y+=_oy*_ps; _J.pos.z+=_oz*_ps; } } }
   }
   let _acc=0;
-  function step(dt){ const w=window.__bpw; if(!w) return; _acc+=dt; let n=0; while(_acc>1/120 && n<5){ try{ w.step(); }catch(e){ window.__rapierStepErrs=(window.__rapierStepErrs||0)+1; if(window.__rapierStepErrs<=3) console.warn('[BPHYS] world.step threw (caught, frame skipped):', e && e.message); _acc=0; break; } _acc-=1/120; n++; } }
+  function step(dt){ const w=window.__bpw; if(!w) return; _acc+=dt; let n=0; while(_acc>1/120 && n<5){ try{ w.step(); }catch(e){ window.__rapierStepErrs=(window.__rapierStepErrs||0)+1; if(window.__rapierStepErrs<=3) console.warn('[BPHYS] world.step threw (caught, frame skipped):', e && e.message); if(/recursive use|aliasing/i.test((e && e.message) || '')){ try{ rebuildWorld('step'); }catch(_){} } _acc=0; break; } _acc-=1/120; n++; } }
 
   // ===================== PHYSICS GRAPPLE — brick 1: real joint coupling between two fighters =====================
   // In RK_BODY mode both fighters already run as live active-ragdoll bodies in ONE shared world. A grab now ties
@@ -16366,7 +16412,7 @@ window.BPHYS = (function(){
     setTimeout(lbl,2500); setTimeout(lbl,5000);
   }catch(e){} }
   if(document.readyState!=='loading') mkPanel(); else window.addEventListener('DOMContentLoaded', mkPanel);
-  return { ready: ready, world: world, buildKD: buildKD, syncKD: syncKD, dropKD: dropKD, step: step, buildAR: buildAR, stepAR: stepAR, dropAR: dropAR, rebuildRing: rebuildRing, fitToRing: fitToRing, linkGrab: linkGrab, unlink: unlink, stepGrapple: stepGrapple, launchSlam: launchSlam, physStrike: physStrike, visceralImpact: visceralImpact };
+  return { ready: ready, world: world, buildKD: buildKD, syncKD: syncKD, dropKD: dropKD, step: step, buildAR: buildAR, stepAR: stepAR, dropAR: dropAR, rebuildRing: rebuildRing, fitToRing: fitToRing, linkGrab: linkGrab, unlink: unlink, stepGrapple: stepGrapple, launchSlam: launchSlam, physStrike: physStrike, visceralImpact: visceralImpact, rebuildWorld: rebuildWorld };
 })();
 
 // ── FIX YOUR TIMESTEP (2026-11-21) ─────────────────────────────────────────────────────────────
@@ -17416,7 +17462,7 @@ function startFight(){
        if(window.BANNON_FX && window.BANNON_FX.closeWindow) window.BANNON_FX.closeWindow(); }catch(e){}
   if (typeof clearActiveFightState==='function') clearActiveFightState();
   // (re)build fighters
-  for (const f of fighters){ scene.remove(f.root); scene.remove(f.shadow); if(f.model){ try{scene.remove(f.model);}catch(e){} f.model=null; } }
+  for (const f of fighters){ try{ if(window.BPHYS){ window.BPHYS.dropAR(f); window.BPHYS.dropKD(f); } }catch(e){} scene.remove(f.root); scene.remove(f.shadow); if(f.model){ try{scene.remove(f.model);}catch(e){} f.model=null; } }   // HEAL-Q: drop the old physics rigs — they leaked 22 bodies + 20 joints per match into the shared world
   fighters = [];
 
   // Pull names from the select screen if it set them; otherwise legacy default.
@@ -23958,7 +24004,7 @@ init();
       catch(e){
         const t=Date.now(); (HEAL.thr[name]=HEAL.thr[name]||[]).push(t);
         HEAL.thr[name]=HEAL.thr[name].filter(x=>t-x<2000);
-        if(HEAL.thr[name].length>=8 && !HEAL.q[name]){ HEAL.q[name]=true; record(name, e.message); }
+        if(HEAL.thr[name].length>=8 && !HEAL.q[name]){ HEAL.q[name]=true; record(name, e.message); if(name==='update' && /recursive use|aliasing/i.test(String(e.message||''))){ try{ if(window.BPHYS && window.BPHYS.rebuildWorld && window.BPHYS.rebuildWorld('heal')){ try{ const _hb=document.getElementById('healBanner'); if(_hb) _hb.textContent='\u2695 SELF-HEAL: physics world rebuilt after a Rapier fault \u2014 play resumed.'; }catch(_){} } }catch(_){} } }
       }
     };
     wrapped._healed=true; Fighter.prototype[name]=wrapped;
