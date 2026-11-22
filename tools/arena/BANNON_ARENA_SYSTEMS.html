@@ -1,0 +1,1110 @@
+<!-- BANNON · ARENA SYSTEMS (web-upgrade workstream — arena-systems lane, 2026-11-21) -->
+<!-- Mars's order (voice note 2026-11-21 ~17:03, replying to the RAW arena shot):
+     the arena still needs a lot upgraded. Three jobs, one brick:
+     (1) LIGHTING from WWE 2K26 — the real 2K26 ceiling rig + aimable fixtures,
+     the engine's lights retuned to the 2K look (bright ring pool, dark crowd).
+     (2) CROWD OFF THE RAMP, SEATED IN CHAIRS — the real 2K26 chairs placed at
+     the crowd brick's seats, the fans re-seated ON them, the ramp kept clear.
+     (3) RING-SURFACE PHYSICS from 2K26 — mat bounce + dent on the mat's own
+     bones, apron flex on the apron's own cloth bones, rope rebound for fighters.
+     BOUNDARY: ring-surface physics only. Weapons + body physics (Euphoria /
+     Endorphin) belong to the weapons/physics lane — this brick does not touch them.
+     Append-only brick: wraps buildArena / updateArenaAnim / BANNON_CROWD_2K —
+     it does NOT edit engine code and does NOT modify the ring (#260), crowd
+     (#266) or ropes (#225) bricks. It stacks ON them: the brick no-ops honestly
+     (with a status line saying so) when a dependency is absent. -->
+<!--
+     MEASURED vs TUNED — every number in this brick is one or the other, and the
+     code says which. MEASURED (from the real 2K26 GLBs / the engine source):
+       ceiling rig tubes y 10.469–11.835, strobe bar y 10.197–10.431, span ±10.345
+       (modern_ceiling_lighting.glb); light_00 fixture 0.403×0.503×0.343 m, yoke
+       pivot y=0.359, lens faces local +Z (render-verified); chairs seat 0.39 m,
+       face local +Z (both chairs, Y-histogram); arena floor y=-0.85 procedural /
+       -1.097 2K surface (zone -1.067); mat bones: centre + inner ring r=2.54 +
+       edge ring r≈3.0; apron bones: 13×5 cloth grid (0.481 × 0.244 m spacing);
+       rope heights 0.46/0.91/1.37 m, span half 2.496 m (ring brick, PR #178).
+     TUNED (no 2K26 source in hand — chosen to look/feel like 2K, labelled TUNED):
+       overhead spot angle, crowd-fill level, ambient cap, mat dent depth/spring,
+       mat bounce strength, apron flex depth/spring, rope rebound strength.
+     NOT measured anywhere in hand: 2K26's light colours/intensities (the GLBs
+     carry no photometrics; .arenaprofile is opaque u64 hashes; the decrypted
+     SDB/jtables hold no lighting data; the UE arena JSONs are hand-authored
+     templates, not measurements — used as a design reference only).
+     The ceiling rig + fixture GLBs ship UNTEXTURED (the conversions have no
+     textures in hand); the brick assigns dark-metal + emissive-lens materials.
+     Real textures are a follow-up, not a silent substitution. -->
+<script>
+(function(){
+'use strict';
+if (typeof window !== 'undefined' && window.BANNON_ARENA_SYSTEMS){
+  try{ console.warn('[ARENA_SYS] BANNON_ARENA_SYSTEMS already present — refusing to install twice.'); }catch(e){}
+  return;
+}
+/* ==========================================================================
+   BANNON_ARENA_SYSTEMS — 2K26 lighting + seated crowd + ring-surface physics.
+   v1.0.0. Kill switch: BANNON_ARENA_SYSTEMS.setEnabled(false) — removes the
+   rig/fixtures/chairs, restores the stock lights + crowd placement, zeroes
+   the physics. Per-subsystem toggles: setLighting / setSeating / setPhysics.
+   Light budget: ZERO new real lights. The 2K26 look comes from visible
+   fixture geometry (emissive — free) + retuning the engine's existing lights,
+   so the perf governor's brightest-first sort (MEDIUM keeps 5, LOW keeps 3)
+   still works exactly as designed.
+   ========================================================================== */
+var VERSION = '1.0.0-arenasys';
+
+/* ── 0. Constants ─────────────────────────────────────────────────────── */
+/* MEASURED */
+var MAT_TOP = 1.067;                 /* 2K mat top above the 2K floor (PR #178) */
+var FLOOR_Y_2K = -1.097;             /* 2K arena floor SURFACE (ground planes at -0.030 + kit -1.067) */
+var FLOOR_Y_PROC = -0.85;            /* procedural arena floor (26×20 plane; ring brick) */
+var CHAIR_SEAT = 0.39;               /* chair seat surface above the chair origin (both chairs) */
+var HIP_ABOVE_SEAT = 0.145;          /* hip-joint-to-buttocks, measured (crowd brick) */
+var PROC_HIP_ABOVE_SEAT = 0.42;      /* procedural fan hip height above the seat (crowd brick build()) */
+var RIG_TUBES_Y = 10.469;            /* ceiling rig tube bottom (2K coords) */
+var STROBE_Y = 10.197;               /* strobe bar bottom (2K coords) — the lowest rig element */
+var FIXTURE_PIVOT_Y = 0.359;         /* light_00 yoke pivot above the fixture origin */
+var ROPE_Y = [0.46, 0.91, 1.37];     /* rope heights (ring brick) */
+var ROPE_SPAN_HALF = 2.496;          /* rope span half-length (ring brick) */
+var CHAIR_R = 20;                    /* chairs only within this radius (m) of the ring — far fans are */
+                                     /* too small on screen for a chair to read; the tier hides it */
+var GLB_DIR = 'assets/reference/wwe2k26/glb/arena/';
+var GLBS = {
+  ceiling: 'modern_ceiling_lighting.glb',  /* 5.6 MB untextured; brick keeps tubes+strobe only */
+  fixture: 'light_00.glb',                 /* 44 KB untextured aimable spot head */
+  arena_chair: 'arena_chair.glb',          /* textured (PR #260); middle LOD instanced */
+  stadium_chair: 'stadium_chair.glb'       /* textured (PR #260); middle LOD instanced */
+};
+var RIG_KEEP = ['_tube00', '_strobe'];     /* lighting hardware only — scoreboards, */
+                                           /* speakers, banners are dressing (ring-assembly lane) */
+var CHAIR_MESH = { arena_chair: '_arena_chair_middle', stadium_chair: '_chair_Middle' };
+/* TUNED — labelled wherever used */
+var TUNE = {
+  spotAngle: Math.PI / 7,      /* overhead spot: tighter ring pool (was PI/5.5) */
+  spotY: 10.5,                 /* overhead spot height: at the rig (was 14) */
+  movingY: 9.13,               /* moving spots: at the strobe bar (was 9.0) */
+  crowdFill: 0.12,             /* crowd fill: darker crowd (was 0.25) */
+  ambientCap: 0.35,            /* ambient cap in 2K mode (mood sets 0.32–0.85) */
+  matDentMax: 0.08,            /* mat dent: max depth (m) at the impact point */
+  matSigma: 0.9,               /* mat dent: Gaussian falloff radius (m) */
+  matK: 90, matC: 12,          /* mat spring: stiffness / damping (settles ~0.5 s) */
+  bounceGain: 0.35,            /* mat bounce: upward speed = gain × impact speed */
+  bounceMax: 2.5,              /* mat bounce: cap (m/s) */
+  apronFlexMax: 0.12,          /* apron flex: max inward travel (m) */
+  apronSigma: 0.7,             /* apron flex: falloff along the panel (m) */
+  apronK: 60, apronC: 10,      /* apron spring (settles ~0.6 s) */
+  apronTopStiff: 0.15,         /* top row (mat edge) barely moves; bottom swings */
+  ropeRebound: 0.5,            /* rope rebound: inward speed = gain × outward speed */
+  ropeReboundMax: 3.0,         /* rope rebound: cap (m/s) */
+  ropeDeflect: 0.05            /* chain bow below this = the ropes brick isn't responding */
+};
+
+/* ── 1. State ─────────────────────────────────────────────────────────── */
+var enabled = true;
+var lightingOn = true, seatingOn = true, physicsOn = true;
+try{
+  if (typeof window !== 'undefined' && window.localStorage){
+    if (window.localStorage.getItem('bannon_arena_sys') === '0') enabled = false;
+  }
+}catch(e){}
+var cache = {}, loading = {}, loadError = {};
+var rigGroup = null, rigAttached = false, rigReady = false;
+var fixtureWrappers = [];              /* [{wrap, fixture, ml}] — one per moving light */
+var fixturesReady = false;
+var chairGroup = null, chairCount = 0, chairTris = 0;
+var crowdGroupApplied = null, crowdDyApplied = 0, crowdFinger = '';
+var matBones = [];                     /* [{bone, restY, x, z, depth, vel}] */
+var matMeshFound = false;
+var apronPanels = [];                  /* [{group, mesh, bones: [{bone, restZ, x, y, flex, vel}]}] */
+var apronVariantSeen = null;
+var fighterPrev = {};                  /* fighter index -> {x, y, z, vy, t} */
+var lastPoll = 0;
+var lightOrig = [];                    /* [{light, pos, angle, intensity, baseInt}] for restore */
+var _frame = 0;
+
+function log(m){ try{ console.log('[ARENA_SYS] ' + m); }catch(e){} }
+function clamp(v, a, b){ return v < a ? a : (v > b ? b : v); }
+function ringMode(){
+  try{
+    var R = window.BANNON_RING_2K;
+    if (R && R.status) return R.status().mode || '2k';
+    if (typeof window.BANNON_RING_MODE === 'string') return window.BANNON_RING_MODE;
+  }catch(e){}
+  return '2k';
+}
+function floorY(){
+  /* the arena floor SURFACE in Bannon coords, by ring mode */
+  return (ringMode() === '2k') ? FLOOR_Y_2K : FLOOR_Y_PROC;
+}
+function crowdStatus(){
+  try{
+    var C = window.BANNON_CROWD_2K;
+    if (C && C.status) return C.status();
+  }catch(e){}
+  return null;
+}
+function crowdFans(){
+  try{
+    var C = window.BANNON_CROWD_2K;
+    if (C && C._debug && C._debug.getFans) return C._debug.getFans() || [];
+  }catch(e){}
+  return [];
+}
+function crowdGroup(){
+  try{
+    var C = window.BANNON_CROWD_2K;
+    if (C && C._debug && C._debug.getGroup) return C._debug.getGroup() || null;
+  }catch(e){}
+  return null;
+}
+
+/* ── 2. GLB loading (ring-brick pattern) ──────────────────────────────── */
+function loadGLB(stem, cb){
+  if (cache[stem]){ cb(null, cache[stem]); return; }
+  if (loading[stem]){ loading[stem].push(cb); return; }
+  loading[stem] = [cb];
+  var loader;
+  try { loader = new THREE.GLTFLoader(); }
+  catch (e){ var c0 = loading[stem]; delete loading[stem];
+    loadError[stem] = 'no GLTFLoader'; c0.forEach(function(f){ f(new Error('no GLTFLoader')); }); return; }
+  loader.load(GLB_DIR + GLBS[stem],
+    function(gltf){
+      cache[stem] = gltf.scene;
+      var cbs = loading[stem]; delete loading[stem];
+      cbs.forEach(function(f){ f(null, gltf.scene); });
+    },
+    undefined,
+    function(err){
+      loadError[stem] = String((err && err.message) || err || 'load failed');
+      var cbs = loading[stem]; delete loading[stem];
+      cbs.forEach(function(f){ f(new Error(loadError[stem])); });
+    });
+}
+/* minimal SkeletonUtils.clone (r128 has no SkeletonUtils in the page) —
+   same inline as the ring brick: rebinds each skinned mesh's skeleton to
+   the cloned bones so clones deform independently. */
+function cloneSkinned(src){
+  var srcNodes = [], cloneNodes = [];
+  src.traverse(function(n){ srcNodes.push(n); });
+  var clone = src.clone(true);
+  clone.traverse(function(n){ cloneNodes.push(n); });
+  var map = new Map();
+  for (var i = 0; i < srcNodes.length; i++) map.set(srcNodes[i], cloneNodes[i]);
+  src.traverse(function(n){
+    if (n.isSkinnedMesh){
+      var c = map.get(n);
+      var bones = n.skeleton.bones.map(function(b){ return map.get(b); });
+      c.skeleton = new THREE.Skeleton(bones, n.skeleton.boneInverses);
+      c.bindMatrix.copy(n.bindMatrix);
+    }
+  });
+  return clone;
+}
+
+/* ── 3. LIGHTING: the real 2K26 rig + fixtures, retuned engine lights ─── */
+/* The ring brick REMOVES the procedural truss + cans in 2K mode and leaves
+   the SpotLights invisible. This section fills that void with the real
+   2K26 hardware: the ceiling truss tubes + strobe bar (measured geometry),
+   and real aimable spot heads on the four moving lights. ZERO new real
+   lights — the look comes from geometry + retune, inside the light budget. */
+function rigMaterials(){
+  if (typeof THREE === 'undefined') return null;
+  var metal = new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: 0.45, metalness: 0.8 });
+  /* the strobe bar is a LIGHT — emissive lens strip (TUNED colour: warm white,
+     the 2K arena wash; the GLB carries no photometrics) */
+  var lens = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.4, metalness: 0.1,
+    emissive: 0xfff5e0, emissiveIntensity: 2.2 });
+  return { metal: metal, lens: lens };
+}
+function buildRig(){
+  if (rigReady || typeof THREE === 'undefined') return;
+  if (!cache['ceiling']){ loadGLB('ceiling', function(){ buildRig(); attachRig(); }); return; }
+  var mats = rigMaterials();
+  rigGroup = new THREE.Group();
+  rigGroup.name = 'BANNON_ARENA_SYS_RIG';
+  /* the rig is authored in 2K coords (floor y=0) — same offset as the ring kit */
+  rigGroup.position.y = -MAT_TOP;
+  var kept = 0, keptTris = 0;
+  cache['ceiling'].traverse(function(o){
+    if (!o.isMesh) return;
+    if (RIG_KEEP.indexOf(o.name) < 0) return;   /* dressing stays out (ring-assembly lane) */
+    var m = o.clone();
+    m.material = (o.name === '_strobe') ? mats.lens : mats.metal;
+    m.castShadow = false; m.receiveShadow = false;
+    rigGroup.add(m);
+    kept++;
+    try{
+      var g = m.geometry;
+      keptTris += g.index ? g.index.count / 3 : g.attributes.position.count / 3;
+    }catch(e){}
+  });
+  rigGroup.userData.tris = Math.round(keptTris);
+  rigReady = true;
+  log('ceiling rig ready (' + kept + ' lighting meshes, ~' + Math.round(keptTris) + ' tris — tubes + strobe only)');
+}
+function attachRig(){
+  if (!rigReady || !rigGroup) return;
+  try{
+    var ag = (typeof arenaGroup !== 'undefined' && arenaGroup) ? arenaGroup : window.arenaGroup;
+    if (!ag) return;
+    var want = (enabled && lightingOn && ringMode() === '2k');
+    if (want && !rigAttached){ ag.add(rigGroup); rigAttached = true; }
+    else if (!want && rigAttached){ ag.remove(rigGroup); rigAttached = false; }
+  }catch(e){}
+}
+/* Fixtures: one real light_00 head per moving light, hung inverted from the
+   strobe bar (base clamped up into the rig, head hanging below — the pivot
+   sits at the wrapper origin). A 180° rotation about Z flips the base up
+   while the lens keeps facing local +Z, so wrapper.lookAt(target) aims the
+   lens exactly at the swept beam target. v1 aims the WHOLE fixture — the
+   base swings slightly off the rig at full tilt; aiming the head bone only
+   (bone01 pan / bone02 tilt) is the v2 follow-up. */
+function buildFixtures(){
+  if (fixturesReady || typeof THREE === 'undefined') return;
+  if (!cache['fixture']){ loadGLB('fixture', function(){ buildFixtures(); attachFixtures(); }); return; }
+  var ML = null;
+  try{ ML = window.__arenaMovingLights; }catch(e){}
+  if (!ML || !ML.length) return;   /* no moving lights (void theme?) — nothing to hang */
+  var mats = rigMaterials();
+  fixtureWrappers = [];
+  ML.forEach(function(m){
+    var wrap = new THREE.Group();
+    wrap.name = 'BANNON_ARENA_SYS_FIXTURE';
+    /* hang point: on the strobe bar (its underside in Bannon coords) */
+    var px = (m.light && m.light.position) ? m.light.position.x : 0;
+    var pz = (m.light && m.light.position) ? m.light.position.z : 0;
+    wrap.position.set(px, STROBE_Y - MAT_TOP, pz);
+    var fix = cloneSkinned(cache['fixture']);
+    fix.traverse(function(o){
+      if (o.isMesh){
+        o.material = mats.metal;
+        o.castShadow = false; o.receiveShadow = false;
+      }
+    });
+    /* pivot (local y=0.359) lands on the wrapper origin; Rz(PI) flips the
+       base up while the lens (+Z) keeps facing forward */
+    fix.position.set(0, FIXTURE_PIVOT_Y, 0);
+    fix.rotation.z = Math.PI;
+    wrap.add(fix);
+    fixtureWrappers.push({ wrap: wrap, fixture: fix, ml: m });
+  });
+  fixturesReady = true;
+  log('fixtures ready (' + fixtureWrappers.length + ' light_00 heads on the moving lights)');
+}
+function attachFixtures(){
+  if (!fixturesReady) return;
+  try{
+    var ag = (typeof arenaGroup !== 'undefined' && arenaGroup) ? arenaGroup : window.arenaGroup;
+    if (!ag) return;
+    var want = (enabled && lightingOn && ringMode() === '2k');
+    fixtureWrappers.forEach(function(f){
+      if (want && !f.wrap.parent) ag.add(f.wrap);
+      else if (!want && f.wrap.parent) ag.remove(f.wrap);
+    });
+  }catch(e){}
+}
+function aimFixtures(){
+  if (!fixturesReady || !enabled || !lightingOn) return;
+  if (ringMode() !== '2k') return;
+  for (var i = 0; i < fixtureWrappers.length; i++){
+    var f = fixtureWrappers[i];
+    try{
+      if (!f.wrap.parent || !f.ml.light || !f.ml.light.target) continue;
+      var t = f.ml.light.target.position;
+      /* the target is a child of arenaGroup (identity transform) — its
+         local position IS its world position; lookAt takes world coords */
+      f.wrap.lookAt(t.x, t.y, t.z);
+    }catch(e){}
+  }
+}
+/* Retune the ENGINE's lights (no new lights). Finds them by type + position
+   (the engine's buildArena constants) and stores the originals for restore.
+   Also updates __perfBaseInt so the governor restores the TUNED value. */
+function retuneLights(){
+  if (!enabled || !lightingOn) return;
+  try{
+    var ag = (typeof arenaGroup !== 'undefined' && arenaGroup) ? arenaGroup : window.arenaGroup;
+    if (!ag) return;
+    var is2k = (ringMode() === '2k');
+    var found = { spot: 0, crowd: 0, key: 0 };
+    ag.traverse(function(o){
+      if (!o.isLight) return;
+      if (o.userData.__arenaSysOrig === undefined){
+        o.userData.__arenaSysOrig = { px: o.position.x, py: o.position.y, pz: o.position.z,
+          angle: o.angle, intensity: o.intensity };
+      }
+      var orig = o.userData.__arenaSysOrig;
+      /* overhead spot: the SpotLight above y=12 (engine: (0,14,0.5)) */
+      if (o.isSpotLight && orig.py > 12){
+        o.position.y = TUNE.spotY; o.angle = TUNE.spotAngle;
+        if (o.userData.__perfBaseInt !== undefined) o.userData.__perfBaseInt = o.intensity;
+        found.spot++;
+      }
+      /* crowd fill: the PointLight behind the stage (engine: (0,4,-12)) */
+      else if (o.isPointLight && orig.pz < -8 && orig.py < 6){
+        if (is2k){ o.intensity = TUNE.crowdFill; o.userData.__perfBaseInt = TUNE.crowdFill; }
+        else { o.intensity = orig.intensity; o.userData.__perfBaseInt = orig.intensity; }
+        found.crowd++;
+      }
+    });
+    /* moving spots: at the strobe-bar head height (TUNED) */
+    try{
+      var ML = window.__arenaMovingLights || [];
+      ML.forEach(function(m){
+        if (m.light){
+          if (m.light.userData.__arenaSysOrig === undefined){
+            m.light.userData.__arenaSysOrig = { px: m.light.position.x, py: m.light.position.y,
+              pz: m.light.position.z, angle: m.light.angle, intensity: m.light.intensity };
+          }
+          m.light.position.y = TUNE.movingY;
+        }
+      });
+    }catch(e){}
+    /* ambient cap in 2K mode only (the mood system owns the procedural look) */
+    try{
+      var amb = window.__arenaAmbient;
+      if (amb){
+        if (amb.userData.__arenaSysOrig === undefined){
+          amb.userData.__arenaSysOrig = { intensity: amb.intensity };
+        }
+        if (is2k) amb.intensity = Math.min(amb.intensity, TUNE.ambientCap);
+        else amb.intensity = amb.userData.__arenaSysOrig.intensity;
+        if (amb.userData.__perfBaseInt !== undefined) amb.userData.__perfBaseInt = amb.intensity;
+      }
+    }catch(e){}
+    if (found.spot || found.crowd) log('lights retuned (spot ' + found.spot + ', crowd fill ' + found.crowd + ', 2K mode ' + is2k + ')');
+  }catch(e){}
+}
+function restoreLights(){
+  try{
+    var ag = (typeof arenaGroup !== 'undefined' && arenaGroup) ? arenaGroup : window.arenaGroup;
+    if (!ag) return;
+    ag.traverse(function(o){
+      if (!o.isLight) return;
+      var orig = o.userData.__arenaSysOrig;
+      if (!orig) return;
+      o.position.set(orig.px, orig.py, orig.pz);
+      if (o.angle !== undefined && orig.angle !== undefined) o.angle = orig.angle;
+      o.intensity = orig.intensity;
+      if (o.userData.__perfBaseInt !== undefined) o.userData.__perfBaseInt = orig.intensity;
+    });
+    var amb = window.__arenaAmbient;
+    if (amb && amb.userData.__arenaSysOrig) amb.intensity = amb.userData.__arenaSysOrig.intensity;
+  }catch(e){}
+}
+
+/* ── 4. SEATING: real chairs at the crowd's seats, fans re-seated on them ─ */
+/* The crowd brick seats fans on the bare tier (real fans' buttocks AT the
+   seat y; procedural fans 0.42 m above it, as if on an invisible chair) and
+   floats the whole crowd 0.85 m (procedural) / 1.10 m (2K) above the arena
+   floor — its seats assume a y=0 floor. This section fixes both: chairs
+   placed ON the real floor at every near seat, and the fans shifted so
+   their buttocks land ON the chair seats.
+     chair origin  = (seat.x, seat.y + F, seat.z), yaw = fan yaw (faces ring)
+     fan shift dy  = F + CHAIR_SEAT − HIP_OFFSET, HIP_OFFSET = 0 (real fans)
+     or 0.42 (procedural fans, already at chair height)
+     F = the floor surface (−0.85 proc / −1.097 2K) — but ONLY when the crowd
+     sits on the VIRTUAL bowl (bowlSource 'default'). When a real arena bowl
+     GLB is attached ('arena2k'/'manual'), the bowl's own transform defines
+     the floor and F = 0 — the bowl author owns the placement, not this brick.
+   Chairs inherit the crowd's ramp corridor automatically (they sit exactly
+   where the fans sit, and the crowd brick keeps the corridor clear). */
+function seatShift(st){
+  var bowlDefault = !st || st.bowlSource === 'default';
+  var F = bowlDefault ? floorY() : 0;
+  var real = !!(st && st.realMode);
+  var hipOff = real ? 0 : PROC_HIP_ABOVE_SEAT;
+  return { F: F, dy: F + CHAIR_SEAT - hipOff, real: real };
+}
+function chairMeshFor(tier){
+  /* floor seats get the freestanding arena chair; bowl seats get the
+     riser-mounted stadium chair. Both seat at 0.39 m, both face +Z. */
+  return (tier === 'floor') ? 'arena_chair' : 'stadium_chair';
+}
+function sectorOf(x, z){ return Math.min(3, Math.floor((Math.atan2(z, x) + Math.PI) / (Math.PI / 2))); }
+function buildChairs(fans, F){
+  if (typeof THREE === 'undefined') return false;
+  if (!cache['arena_chair'] || !cache['stadium_chair']){
+    var need = [];
+    if (!cache['arena_chair']) need.push('arena_chair');
+    if (!cache['stadium_chair']) need.push('stadium_chair');
+    var pending = need.length;
+    need.forEach(function(st){
+      loadGLB(st, function(){ if (--pending === 0) seatCrowd(true); });
+    });
+    return false;
+  }
+  /* find the middle-LOD mesh + material in each chair GLB */
+  function pickChair(stem){
+    var found = null;
+    cache[stem].traverse(function(o){
+      if (o.isMesh && o.name === CHAIR_MESH[stem]) found = o;
+    });
+    return found;
+  }
+  var meshes = { arena_chair: pickChair('arena_chair'), stadium_chair: pickChair('stadium_chair') };
+  if (!meshes.arena_chair || !meshes.stadium_chair){
+    log('chair LOD mesh not found (arena ' + !!meshes.arena_chair + ', stadium ' + !!meshes.stadium_chair + ') — seating skipped');
+    return false;
+  }
+  disposeChairs();
+  chairGroup = new THREE.Group();
+  chairGroup.name = 'BANNON_ARENA_SYS_CHAIRS';
+  var M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(),
+      P = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1);
+  /* sector-split InstancedMeshes (the crowd brick's culling pattern): the
+     chairs ring the arena, so one 360° bounding sphere would never cull. */
+  var buckets = {};   /* stem_sector -> [{pos, yaw}] */
+  var placed = 0;
+  fans.forEach(function(f){
+    var seat = f.seat || f;
+    var r = Math.hypot(seat.x, seat.z);
+    if (r > CHAIR_R) return;   /* far fans: no chair reads at that distance */
+    var stem = chairMeshFor(seat.tier);
+    var sec = sectorOf(seat.x, seat.z);
+    var key = stem + '_' + sec;
+    (buckets[key] = buckets[key] || []).push({
+      x: seat.x, y: seat.y + F, z: seat.z, yaw: (f.yaw != null ? f.yaw : Math.atan2(-seat.x, -seat.z)) });
+    placed++;
+  });
+  chairTris = 0;
+  for (var key in buckets){
+    var list = buckets[key];
+    var stem = key.split('_')[0] + '_' + key.split('_')[1];
+    var src = meshes[stem];
+    if (!src) continue;
+    var geo = src.geometry;
+    var im = new THREE.InstancedMesh(geo, src.material, list.length);
+    var cx = 0, cy = 0, cz = 0;
+    list.forEach(function(it, i){
+      Q.setFromEuler(E.set(0, it.yaw, 0));
+      P.set(it.x, it.y, it.z);
+      M.compose(P, Q, S);
+      im.setMatrixAt(i, M);
+      cx += it.x; cy += it.y; cz += it.z;
+    });
+    cx /= list.length; cy /= list.length; cz /= list.length;
+    var r2 = 0;
+    list.forEach(function(it){
+      var d2 = (it.x - cx) * (it.x - cx) + (it.y - cy) * (it.y - cy) + (it.z - cz) * (it.z - cz);
+      if (d2 > r2) r2 = d2;
+    });
+    var g2 = geo.clone();
+    im.geometry = g2;
+    g2.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, cy, cz), Math.sqrt(r2) + 1.0);
+    im.instanceMatrix.needsUpdate = true;
+    im.frustumCulled = true;
+    im.castShadow = false; im.receiveShadow = true;
+    chairGroup.add(im);
+    try{
+      var per = geo.index ? geo.index.count / 3 : geo.attributes.position.count / 3;
+      chairTris += Math.round(per) * list.length;
+    }catch(e){}
+  }
+  var ag = (typeof arenaGroup !== 'undefined' && arenaGroup) ? arenaGroup : window.arenaGroup;
+  if (!ag){ disposeChairs(); return false; }
+  ag.add(chairGroup);
+  chairCount = placed;
+  return true;
+}
+function disposeChairs(){
+  if (chairGroup && chairGroup.parent) chairGroup.parent.remove(chairGroup);
+  if (chairGroup){
+    chairGroup.traverse(function(o){
+      if (o.isInstancedMesh && o.geometry) { try{ o.geometry.dispose(); }catch(e){} }
+    });
+  }
+  chairGroup = null; chairCount = 0; chairTris = 0;
+}
+/* Re-seat the crowd: place chairs + shift the fan group so buttocks land on
+   the chair seats. Idempotent via a fingerprint (fan count + first seat +
+   mode + bowl source + ring mode) — re-runs only when something changed. */
+function seatCrowd(force){
+  if (!enabled || !seatingOn) return false;
+  var st = crowdStatus();
+  if (!st || !st.active2K) return false;   /* old crowd / KayKit: not ours to seat */
+  var fans = crowdFans();
+  if (!fans.length) return false;
+  var g = crowdGroup();
+  if (!g) return false;
+  var s0 = fans[0].seat || fans[0];
+  var finger = [fans.length, st.crowdMode, st.bowlSource, st.bowlScale,
+    ringMode(), s0.x.toFixed(2), s0.y.toFixed(2), s0.z.toFixed(2)].join('|');
+  if (!force && finger === crowdFinger && crowdGroupApplied === g) return true;
+  var sh = seatShift(st);
+  /* shift the whole fan group (uniform — every fan shares the mode). The
+     per-frame bob writes LOCAL instance Y, so the group offset composes. */
+  g.position.y = sh.dy;
+  crowdDyApplied = sh.dy;
+  crowdGroupApplied = g;
+  var ok = buildChairs(fans, sh.F);
+  if (ok){
+    crowdFinger = finger;
+    log('seated ' + fans.length + ' fans in ' + chairCount + ' chairs (dy ' +
+      sh.dy.toFixed(3) + ' m, floor ' + sh.F.toFixed(3) + ', ' +
+      (sh.real ? 'real' : 'procedural') + ' fans, ~' + chairTris + ' chair tris)');
+  }
+  return ok;
+}
+function unseatCrowd(){
+  disposeChairs();
+  try{
+    var g = crowdGroup();
+    if (g && crowdGroupApplied === g) g.position.y = 0;
+  }catch(e){}
+  crowdGroupApplied = null; crowdDyApplied = 0; crowdFinger = '';
+}
+
+/* ── 5. PHYSICS: mat dent + bounce, apron flex, rope rebound ──────────── */
+/* All three run on 2K26's OWN rigs: the mat's 17 deformation bones, the
+   apron's 65-bone cloth grid, the ropes brick's live chains. The spring
+   constants + strengths are TUNED (no 2K26 source in hand); the bones,
+   the grids and the geometry they deform are MEASURED. The collider is
+   the static trimesh baked at bind pose — the dent/flex are VISUAL plus
+   an impulse on the fighter (the mat's response), not a collider rebuild.
+   Max dent 0.08 m keeps the visual/collider gap inside the engine's own
+   downed-body settle height (RK_SETTLE 0.08). */
+function kitGroup(){
+  try{
+    var ag = (typeof arenaGroup !== 'undefined' && arenaGroup) ? arenaGroup : window.arenaGroup;
+    if (!ag) return null;
+    var found = null;
+    ag.traverse(function(o){ if (!found && o.name === 'BANNON_RING_2K_KIT') found = o; });
+    return found;
+  }catch(e){ return null; }
+}
+function findMatBones(){
+  matBones = []; matMeshFound = false;
+  var kit = kitGroup();
+  if (!kit) return false;
+  var mesh = null;
+  kit.traverse(function(o){
+    if (!mesh && o.isSkinnedMesh && o.name === '_ring_mat') mesh = o;
+  });
+  if (!mesh || !mesh.skeleton) return false;
+  matMeshFound = true;
+  /* bone world positions in KIT space (the mat's parent frame): the kit
+     group sits at y=-1.067, so kit-space y=1.067 is the mat top. Bone
+     positions are LOCAL to bone01 (at y=1.067) — rest local Y is 0 for the
+     centre/inner ring, -0.09 for the edge ring. Dent = local Y down. */
+  var bones = mesh.skeleton.bones;
+  var byName = {};
+  bones.forEach(function(b){ byName[b.name] = b; });
+  kit.updateMatrixWorld(true);
+  var kitInv = kit.matrixWorld.clone().invert();
+  var v = new THREE.Vector3();
+  bones.forEach(function(b){
+    if (b.name === '_root' || b.name === 'bone01') return;
+    b.getWorldPosition(v);
+    var kv = v.clone().applyMatrix4(kitInv);
+    matBones.push({ bone: b, restY: b.position.y, x: kv.x, z: kv.z, depth: 0, vel: 0 });
+  });
+  log('mat rig found (' + matBones.length + ' deformation bones)');
+  return matBones.length > 0;
+}
+function findApronBones(){
+  apronPanels = [];
+  var kit = kitGroup();
+  if (!kit) return false;
+  var st = null;
+  try{ var R = window.BANNON_RING_2K; if (R && R.status) st = R.status(); }catch(e){}
+  apronVariantSeen = st ? st.apron : null;
+  /* the LED apron is rigid (2 joints) — flex is a FABRIC property */
+  if (apronVariantSeen === 'led') return false;
+  var group = null;
+  kit.traverse(function(o){ if (!group && o.name === 'RING2K_APRONS') group = o; });
+  if (!group) return false;
+  group.children.forEach(function(panel){
+    var mesh = null;
+    panel.traverse(function(o){ if (!mesh && o.isSkinnedMesh && o.name === 'M_apron_01') mesh = o; });
+    if (!mesh || !mesh.skeleton) return;
+    var bones = [];
+    mesh.skeleton.bones.forEach(function(b){
+      if (b.name === 'root') return;
+      /* bones are flat children of root in the apron's local frame:
+         x = along the panel, y = height, z = outward. Flex = local -Z. */
+      bones.push({ bone: b, restZ: b.position.z,
+        x: b.position.x, y: b.position.y, flex: 0, vel: 0 });
+    });
+    if (bones.length) apronPanels.push({ group: panel, mesh: mesh, bones: bones });
+  });
+  if (apronPanels.length) log('apron rig found (' + apronPanels.length + ' fabric panels, ' +
+    apronPanels[0].bones.length + ' bones each)');
+  return apronPanels.length > 0;
+}
+/* Fighter state: pelvis position + vertical velocity, differenced across
+   frames. Reads the verlet joints first, worldJoint second, x/z last. */
+function fighterPelvis(f){
+  try{
+    if (f.V && f.V.pelvis && f.V.pelvis.pos){
+      var p = f.V.pelvis.pos;
+      return { x: p.x, y: p.y, z: p.z };
+    }
+    if (typeof f.worldJoint === 'function'){
+      var j = f.worldJoint('pelvis');
+      if (j) return { x: j.x, y: j.y, z: j.z };
+    }
+  }catch(e){}
+  return { x: f.x || 0, y: (f.y != null ? f.y : 1.0), z: f.z || 0 };
+}
+function fighterVel(f, i, now, p){
+  var prev = fighterPrev[i];
+  var dt = prev ? Math.max(1 / 120, Math.min(0.1, now - prev.t)) : 1 / 60;
+  var v = { x: 0, y: 0, z: 0 };
+  if (prev){
+    v.x = (p.x - prev.x) / dt; v.y = (p.y - prev.y) / dt; v.z = (p.z - prev.z) / dt;
+  }
+  fighterPrev[i] = { x: p.x, y: p.y, z: p.z, vy: v.y, t: now };
+  return v;
+}
+/* Add an upward velocity to a verlet fighter (old -= v*dt) and to a KD
+   ragdoll if one is live. The mat's bounce, not the body's — the surface
+   returns energy. */
+function bounceFighter(f, up){
+  if (!up || up <= 0) return;
+  var dt = 1 / 60;
+  try{
+    if (f.V){
+      for (var j in f.V){
+        var v = f.V[j];
+        if (v && v.old) v.old.y -= up * dt;
+      }
+    }
+  }catch(e){}
+  try{
+    if (f._rk && f._rk.byName){
+      var bn = f._rk.byName;
+      ['pelvis', 'torso', 'head'].forEach(function(nm){
+        var b = bn[nm];
+        if (b && b.linvel && b.setLinvel){
+          var lv = b.linvel();
+          b.setLinvel({ x: lv.x, y: lv.y + up, z: lv.z }, true);
+        }
+      });
+    }
+  }catch(e){}
+}
+function pushFighter(f, dx, dz, speed){
+  if (!speed || speed <= 0) return;
+  var dt = 1 / 60;
+  var len = Math.hypot(dx, dz) || 1;
+  var ux = dx / len * speed, uz = dz / len * speed;
+  try{
+    if (f.V){
+      for (var j in f.V){
+        var v = f.V[j];
+        if (v && v.old){ v.old.x -= ux * dt; v.old.z -= uz * dt; }
+      }
+    }
+  }catch(e){}
+}
+function dentMatAt(x, z, strength){
+  /* Gaussian dent over the mat bones (kit-space x/z — the kit is centred
+     on the ring, so world x/z == kit x/z). */
+  var s2 = 2 * TUNE.matSigma * TUNE.matSigma;
+  for (var i = 0; i < matBones.length; i++){
+    var b = matBones[i];
+    var d2 = (b.x - x) * (b.x - x) + (b.z - z) * (b.z - z);
+    var w = Math.exp(-d2 / s2);
+    if (w < 0.01) continue;
+    /* impulse: kick the spring's velocity POSITIVE (depth is positive-down),
+       don't set the depth — the spring integrates the dent in over a frame
+       or two, no pop. The factor (23) is CALIBRATED: the naive ω=√k estimate
+       ignores damping (ζ=0.63 eats ~60% of the peak), so the factor is set
+       so a full-strength hit (strength=1, w=1) peaks at ≈ max depth. */
+    b.vel += strength * TUNE.matDentMax * w * 23;
+  }
+}
+function flexApronAt(panel, lx, ly, strength){
+  var s2 = 2 * TUNE.apronSigma * TUNE.apronSigma;
+  for (var i = 0; i < panel.bones.length; i++){
+    var b = panel.bones[i];
+    var d2 = (b.x - lx) * (b.x - lx) + (b.y - ly) * (b.y - ly);
+    var w = Math.exp(-d2 / s2);
+    if (w < 0.01) continue;
+    /* the top row is sewn to the mat edge (stiff); the bottom swings */
+    var rowW = TUNE.apronTopStiff + (1 - TUNE.apronTopStiff) * (1 - b.y / 1.1);
+    b.vel += strength * TUNE.apronFlexMax * w * rowW * 19;  /* flex is positive-inward;
+       factor 19 calibrated like the mat's (damping eats the naive peak) */
+  }
+}
+function stepSprings(dt){
+  var i, b;
+  for (i = 0; i < matBones.length; i++){
+    b = matBones[i];
+    if (b.depth === 0 && Math.abs(b.vel) < 0.005) continue;
+    b.vel += (-TUNE.matK * b.depth - TUNE.matC * b.vel) * dt;
+    b.depth += b.vel * dt;
+    if (Math.abs(b.depth) < 0.0004 && Math.abs(b.vel) < 0.004){ b.depth = 0; b.vel = 0; }
+    b.depth = clamp(b.depth, 0, TUNE.matDentMax * 1.5);
+    b.bone.position.y = b.restY - b.depth;
+  }
+  for (var p = 0; p < apronPanels.length; p++){
+    var panel = apronPanels[p];
+    for (i = 0; i < panel.bones.length; i++){
+      b = panel.bones[i];
+      if (b.flex === 0 && Math.abs(b.vel) < 0.005) continue;
+      b.vel += (-TUNE.apronK * b.flex - TUNE.apronC * b.vel) * dt;
+      b.flex += b.vel * dt;
+      if (Math.abs(b.flex) < 0.0004 && Math.abs(b.vel) < 0.004){ b.flex = 0; b.vel = 0; }
+      b.flex = clamp(b.flex, -0.02, TUNE.apronFlexMax * 1.5);
+      b.bone.position.z = b.restZ - b.flex;
+    }
+  }
+}
+/* Rope rebound (gap-filling only): a VERLET fighter (no KD ragdoll) moving
+   outward into the ropes gets an inward impulse — but ONLY when the live
+   chain near them is undeflected, i.e. the ropes brick isn't already
+   answering. KD ragdolls collide with the ropes brick's Rapier chains
+   directly; this layer never double-applies to them. */
+function ropeRebound(f, p, v){
+  if (f._rk) return;   /* ragdoll: the ropes brick owns it */
+  var ax = Math.abs(p.x), az = Math.abs(p.z);
+  if (p.y > 1.6) return;
+  var out = 0, nx = 0, nz = 0;
+  if (ax > ROPE_SPAN_HALF - 0.4 && ax < ROPE_SPAN_HALF + 0.6 && az < ROPE_SPAN_HALF){
+    out = v.x * Math.sign(p.x); nx = -Math.sign(p.x);
+  } else if (az > ROPE_SPAN_HALF - 0.4 && az < ROPE_SPAN_HALF + 0.6 && ax < ROPE_SPAN_HALF){
+    out = v.z * Math.sign(p.z); nz = -Math.sign(p.z);
+  } else return;
+  if (out < 0.5) return;   /* not moving outward fast enough to matter */
+  /* is the chain already bowed here? (window.__ringRopes is engine state) */
+  try{
+    var ropes = window.__ringRopes;
+    if (ropes && ropes.length){
+      var best = 1e9, bow = 0;
+      for (var r = 0; r < ropes.length; r++){
+        var c = (ropes[r] && ropes[r].chain) || ropes[r];
+        /* the chain may be an object with .nodes or a bare node array */
+        var nodes = (c && c.nodes) || (Array.isArray(c) ? c : null);
+        if (!nodes) continue;
+        for (var n = 0; n < nodes.length; n++){
+          var nd = nodes[n];
+          var d = Math.hypot(nd.x - p.x, nd.z - p.z);
+          if (d < best){
+            best = d;
+            var bx = (nd.bx != null ? nd.bx : nd.x), bz = (nd.bz != null ? nd.bz : nd.z);
+            bow = Math.hypot(nd.x - bx, nd.z - bz);
+          }
+        }
+      }
+      if (best < 1.0 && bow > TUNE.ropeDeflect) return;   /* ropes brick is answering */
+    }
+  }catch(e){}
+  pushFighter(f, nx, nz, Math.min(TUNE.ropeReboundMax, TUNE.ropeRebound * out));
+}
+/* Per-frame physics: landings (mat dent + bounce), apron contact (flex),
+   rope zone (rebound). Reads fighters + the live chains; writes only the
+   mat/apron bones + fighter impulses. */
+var _physT = -1;
+function updatePhysics(t, dt){
+  if (!enabled || !physicsOn) return;
+  if (t === _physT) return;
+  _physT = t;
+  dt = (dt && dt > 0 && dt < 0.1) ? dt : 1 / 60;
+  var fighters = null;
+  try{ fighters = (typeof fighters !== 'undefined' && fighters) ? fighters : window.fighters; }catch(e){}
+  if (!fighters || !fighters.length){ stepSprings(dt); return; }
+  var now = t;
+  var inRing = false;
+  for (var i = 0; i < fighters.length; i++){
+    var f = fighters[i];
+    if (!f) continue;
+    var prevRec = fighterPrev[i];
+    var prevVy = prevRec ? prevRec.vy : 0;
+    var prevY = prevRec ? prevRec.y : 1e9;
+    var p = fighterPelvis(f);
+    var v = fighterVel(f, i, now, p);
+    /* --- mat landing: crossed into the mat zone while falling fast ---
+       (a crossing detector — fires exactly once per landing) */
+    var inMat = (Math.abs(p.x) < 3.0 && Math.abs(p.z) < 3.0);
+    if (inMat && matBones.length){
+      inRing = true;
+      if (prevY > 0.35 && p.y <= 0.35 && prevVy < -2.0){
+        var impact = Math.min(1, (-prevVy) / 8);
+        dentMatAt(p.x, p.z, impact);
+        bounceFighter(f, Math.min(TUNE.bounceMax, TUNE.bounceGain * (-prevVy)));
+      }
+    }
+    /* --- apron contact: near a panel plane, moving toward it --- */
+    if (apronPanels.length && p.y > -1.2 && p.y < 1.3){
+      for (var a = 0; a < apronPanels.length; a++){
+        var panel = apronPanels[a];
+        var local = null;
+        try{
+          panel.group.updateWorldMatrix(true, false);
+          var inv = panel.group.matrixWorld.clone().invert();
+          /* panel-local = the apron GLB frame (the kit offset is already
+             in matrixWorld): local y 0..1.1 up the skirt, local z +0.01
+             is the outer face. A fighter outside the ring is at z > 0. */
+          local = new THREE.Vector3(p.x, p.y, p.z).applyMatrix4(inv);
+        }catch(e){ local = null; }
+        if (!local) continue;
+        if (Math.abs(local.x) > 2.9 || local.y < -0.1 || local.y > 1.2) continue;
+        if (local.z < -0.6 || local.z > 0.5) continue;
+        /* local velocity in m/s (rotate only — no normalisation, so the
+           strength scales with the real impact speed) */
+        var vzLocal = 0;
+        try{
+          var q = new THREE.Quaternion();
+          panel.group.getWorldQuaternion(q).invert();
+          var lv = new THREE.Vector3(v.x, v.y, v.z).applyQuaternion(q);
+          vzLocal = lv.z;
+        }catch(e){}
+        if (vzLocal < -0.3){
+          flexApronAt(panel, local.x, clamp(local.y, 0, 1.1), Math.min(1, (-vzLocal) / 4));
+        }
+      }
+    }
+    /* --- rope rebound (verlet fighters only, gap-filling) --- */
+    ropeRebound(f, p, v);
+  }
+  stepSprings(dt);
+}
+
+/* ── 6. Wiring: buildArena + per-frame + crowd rebuild ─────────────────── */
+/* Order matters: this brick appends AFTER the ring (#260) and crowd (#266)
+   bricks, so its buildArena wrap is the OUTERMOST — by the time it runs,
+   the ring kit is swapped in and the crowd is built. */
+function onArenaBuilt(){
+  if (!enabled) return;
+  try{ retuneLights(); }catch(e){}
+  try{
+    if (lightingOn){
+      buildRig(); attachRig();
+      buildFixtures(); attachFixtures();
+    } else { attachRig(); attachFixtures(); }
+  }catch(e){}
+  try{
+    if (seatingOn) seatCrowd(false);
+    else unseatCrowd();
+  }catch(e){}
+  try{
+    if (physicsOn){ findMatBones(); findApronBones(); }
+  }catch(e){}
+}
+function tick(t, dt){
+  if (!enabled) return;
+  _frame++;
+  try{ aimFixtures(); }catch(e){}
+  try{ updatePhysics(t, dt); }catch(e){}
+  /* 1 s poll backstop: the crowd rebuilds on setQuality/setDef/rebuild
+     without a buildArena call — re-seat if the fingerprint moved. */
+  try{
+    var now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    if (now - lastPoll > 1000){
+      lastPoll = now;
+      if (seatingOn) seatCrowd(false);
+    }
+  }catch(e){}
+}
+function installHooks(){
+  try{
+    if (typeof window.buildArena === 'function' && !window.buildArena.__arenaSys){
+      var _origBuild = window.buildArena;
+      var wrappedBuild = function(){
+        var r = _origBuild.apply(this, arguments);
+        try{ onArenaBuilt(); }catch(e){
+          try{ console.warn('[ARENA_SYS] onArenaBuilt failed', e); }catch(_){}
+        }
+        return r;
+      };
+      wrappedBuild.__arenaSys = true;
+      window.buildArena = wrappedBuild;
+    }
+  }catch(e){}
+  var wrappedAnim = false;
+  try{
+    if (typeof window.updateArenaAnim === 'function' && !window.updateArenaAnim.__arenaSys){
+      var _origAnim = window.updateArenaAnim;
+      var _lastT = -1;
+      var wAnim = function(t){
+        var r = _origAnim.apply(this, arguments);
+        try{
+          var dt = (_lastT >= 0 && t > _lastT) ? (t - _lastT) : 1 / 60;
+          _lastT = t;
+          tick(t, dt);
+        }catch(e){}
+        return r;
+      };
+      wAnim.__arenaSys = true;
+      window.updateArenaAnim = wAnim;
+      wrappedAnim = true;
+    }
+  }catch(e){}
+  if (!wrappedAnim){
+    try{
+      var rafT0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      var _lastRaf = 0;
+      (function rafLoop(){
+        try{
+          var now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+          var t = (now - rafT0) / 1000;
+          tick(t, Math.min(0.1, t - _lastRaf || 1 / 60));
+          _lastRaf = t;
+        }catch(e){}
+        try{ requestAnimationFrame(rafLoop); }catch(_){}
+      })();
+    }catch(e){}
+  }
+  /* crowd rebuilds (manual rebuild / mode switch) re-seat immediately */
+  try{
+    var C = window.BANNON_CROWD_2K;
+    if (C){
+      if (typeof C.rebuild === 'function' && !C.rebuild.__arenaSys){
+        var _rb = C.rebuild;
+        var wRb = function(){ var r = _rb.apply(this, arguments); try{ seatCrowd(true); }catch(e){} return r; };
+        wRb.__arenaSys = true;
+        C.rebuild = wRb;
+      }
+      if (typeof C.onArenaBuilt === 'function' && !C.onArenaBuilt.__arenaSys){
+        var _oab = C.onArenaBuilt;
+        var wOab = function(){ var r = _oab.apply(this, arguments); try{ seatCrowd(false); }catch(e){} return r; };
+        wOab.__arenaSys = true;
+        C.onArenaBuilt = wOab;
+      }
+    }
+  }catch(e){}
+}
+
+/* ── 7. Picker UI (play menu + pause menu; no HUD text) ────────────────── */
+function refreshPickerLabels(){
+  var lbl = enabled ? '2K26' : 'OFF';
+  var a = document.getElementById('bannonArenaSysName');
+  if (a) a.textContent = lbl;
+  var c = document.getElementById('bannonArenaSysNamePause');
+  if (c) c.textContent = lbl;
+}
+function addPicker(){
+  try{
+    var diffBtn = document.getElementById('btnDiff');
+    if (diffBtn && !document.getElementById('bannonArenaSysBtn')){
+      var b = document.createElement('button');
+      b.className = 'menu-btn'; b.id = 'bannonArenaSysBtn';
+      b.style.gridColumn = '1 / -1';
+      b.innerHTML = 'ARENA SYSTEMS: <span id="bannonArenaSysName">2K26</span>';
+      b.onclick = function(){ setEnabled(!enabled); };
+      diffBtn.parentNode.insertBefore(b, diffBtn.nextSibling);
+    }
+    var freeBtn = document.getElementById('btnPauseFreecam');
+    if (freeBtn && !document.getElementById('bannonArenaSysBtnPause')){
+      var p = document.createElement('button');
+      p.className = 'menu-btn'; p.id = 'bannonArenaSysBtnPause';
+      p.innerHTML = 'ARENA SYSTEMS: <span id="bannonArenaSysNamePause">2K26</span>';
+      p.onclick = function(){ setEnabled(!enabled); };
+      freeBtn.parentNode.insertBefore(p, freeBtn.nextSibling);
+    }
+    refreshPickerLabels();
+  }catch(e){}
+}
+
+/* ── 8. Public API + init ─────────────────────────────────────────────── */
+function setEnabled(v){
+  enabled = !!v;
+  try{
+    if (window.localStorage){
+      if (!enabled) window.localStorage.setItem('bannon_arena_sys', '0');
+      else window.localStorage.removeItem('bannon_arena_sys');
+    }
+  }catch(e){}
+  refreshPickerLabels();
+  if (!enabled){
+    try{ attachRig(); attachFixtures(); }catch(e){}
+    try{ restoreLights(); }catch(e){}
+    try{ unseatCrowd(); }catch(e){}
+    try{
+      matBones.forEach(function(b){ b.depth = 0; b.vel = 0; b.bone.position.y = b.restY; });
+      apronPanels.forEach(function(pn){ pn.bones.forEach(function(b){
+        b.flex = 0; b.vel = 0; b.bone.position.z = b.restZ; }); });
+    }catch(e){}
+    log('DISABLED (kill switch) — stock lights + crowd + physics restored');
+  } else {
+    try{ onArenaBuilt(); }catch(e){}
+    log('enabled');
+  }
+  return enabled;
+}
+function setLighting(v){
+  lightingOn = !!v;
+  try{ attachRig(); attachFixtures(); }catch(e){}
+  if (!lightingOn){ try{ restoreLights(); }catch(e){} }
+  else { try{ retuneLights(); }catch(e){} }
+  return lightingOn;
+}
+function setSeating(v){
+  seatingOn = !!v;
+  if (!seatingOn){ try{ unseatCrowd(); }catch(e){} }
+  else { try{ seatCrowd(true); }catch(e){} }
+  return seatingOn;
+}
+function setPhysics(v){
+  physicsOn = !!v;
+  if (!physicsOn){
+    try{
+      matBones.forEach(function(b){ b.depth = 0; b.vel = 0; b.bone.position.y = b.restY; });
+      apronPanels.forEach(function(pn){ pn.bones.forEach(function(b){
+        b.flex = 0; b.vel = 0; b.bone.position.z = b.restZ; }); });
+    }catch(e){}
+  } else {
+    try{ findMatBones(); findApronBones(); }catch(e){}
+  }
+  return physicsOn;
+}
+function status(){
+  var st = crowdStatus();
+  var rigTris = 0;
+  try{ if (rigGroup) rigTris = rigGroup.userData.tris || 0; }catch(e){}
+  var maxDent = 0, maxFlex = 0;
+  matBones.forEach(function(b){ if (b.depth > maxDent) maxDent = b.depth; });
+  apronPanels.forEach(function(pn){ pn.bones.forEach(function(b){ if (b.flex > maxFlex) maxFlex = b.flex; }); });
+  return { version: VERSION, enabled: enabled,
+    lighting: lightingOn, seating: seatingOn, physics: physicsOn,
+    ringMode: ringMode(),
+    rig: { ready: rigReady, attached: rigAttached, tris: rigTris,
+      loadError: loadError['ceiling'] || null },
+    fixtures: { ready: fixturesReady, count: fixtureWrappers.length,
+      loadError: loadError['fixture'] || null },
+    seatingDetail: { chairs: chairCount, chairTris: chairTris,
+      fans: (st ? st.fans : null), crowdMode: (st ? st.crowdMode : null),
+      bowlSource: (st ? st.bowlSource : null), dy: +crowdDyApplied.toFixed(3),
+      loadError: (loadError['arena_chair'] || loadError['stadium_chair'] || null) },
+    physicsDetail: { matBones: matBones.length, matFound: matMeshFound,
+      apronPanels: apronPanels.length, apronVariant: apronVariantSeen,
+      maxDent: +maxDent.toFixed(3), maxFlex: +maxFlex.toFixed(3) },
+    glbs: (function(){
+      var o = {};
+      for (var k in GLBS) o[k] = cache[k] ? 'loaded' : (loading[k] ? 'loading' :
+        (loadError[k] ? 'error:' + loadError[k] : 'pending'));
+      return o;
+    })()
+  };
+}
+
+window.BANNON_ARENA_SYSTEMS = {
+  version: VERSION,
+  setEnabled: setEnabled,
+  setLighting: setLighting, setSeating: setSeating, setPhysics: setPhysics,
+  status: status,
+  /* exposed for the harness / tests (read-only intent) */
+  _debug: { seatShift: seatShift, chairMeshFor: chairMeshFor, sectorOf: sectorOf,
+    TUNE: TUNE, CHAIR_SEAT: CHAIR_SEAT, FLOOR_Y_2K: FLOOR_Y_2K, FLOOR_Y_PROC: FLOOR_Y_PROC,
+    HIP_ABOVE_SEAT: HIP_ABOVE_SEAT, PROC_HIP_ABOVE_SEAT: PROC_HIP_ABOVE_SEAT,
+    CHAIR_R: CHAIR_R, ROPE_Y: ROPE_Y.slice(), ROPE_SPAN_HALF: ROPE_SPAN_HALF,
+    matBones: function(){ return matBones; }, apronPanels: function(){ return apronPanels; },
+    dentMatAt: dentMatAt, flexApronAt: flexApronAt, stepSprings: stepSprings,
+    seatCrowd: seatCrowd, onArenaBuilt: onArenaBuilt }
+};
+
+try{ installHooks(); }catch(e){ try{ console.warn('[ARENA_SYS] hook install failed', e); }catch(_){} }
+try{ addPicker(); }catch(e){}
+/* if an arena is already built (brick loaded late), apply immediately */
+try{
+  if (typeof arenaGroup !== 'undefined' && arenaGroup) onArenaBuilt();
+}catch(e){}
+try{
+  if (window.MANIFESTO) window.MANIFESTO.register({ key: 'arena.systems.2k26', kind: 'gameplay',
+    summary: '2K26 arena systems: real ceiling rig + aimable fixtures, lights retuned (bright ring, dark crowd); real 2K26 chairs at the crowd seats with fans re-seated on them and the ramp clear; mat dent + bounce and apron flex on the 2K bone rigs, rope rebound for fighters',
+    call: 'window.BANNON_ARENA_SYSTEMS' });
+}catch(e){}
+try{ console.log('%c[BANNON_ARENA_SYSTEMS] live v' + VERSION + ' — 2K26 lighting + seated crowd + ring-surface physics (BANNON_ARENA_SYSTEMS.setEnabled / setLighting / setSeating / setPhysics)', 'color:#7CFC00'); }catch(e){}
+})();
+</script>
