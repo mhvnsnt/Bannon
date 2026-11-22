@@ -15760,7 +15760,25 @@ window.BPHYS = (function(){
         if(_od<_R){ const _ps=(_R-_od)/_od; _J.pos.x+=_ox*_ps; _J.pos.y+=_oy*_ps; _J.pos.z+=_oz*_ps; } } }
   }
   let _acc=0;
-  function step(dt){ const w=window.__bpw; if(!w) return; _acc+=dt; let n=0; while(_acc>1/120 && n<5){ w.step(); _acc-=1/120; n++; } }
+  function step(dt){ const w=window.__bpw; if(!w) return; _acc+=dt; let n=0;
+    try{ while(_acc>1/120 && n<5){ w.step(); _acc-=1/120; n++; } }
+    catch(e){ _worldDied(w, e); } }
+  // A DEAD RAPIER WORLD IS REPLACED, NEVER RE-USED (2026-11-22). Rapier is Rust compiled to wasm: when a
+  // call panics, the world stays mutably borrowed for ever and EVERY later call throws "recursive use of an
+  // object detected which would lead to unsafe aliasing in rust". Several call sites wrap Rapier calls in
+  // try{}catch(e){}, so the panic itself is swallowed and the first visible symptom is the next step().
+  // MEASURED in a Toxin vs Locomotive match: 489-792 of those a run, ~40 a second, each one aborting the
+  // game frame at the physics step — states and HP identical across 15 seconds of frames: a frozen match.
+  // The fix is the one wasm-bindgen leaves us: drop the dead world and every body that belonged to it;
+  // world() builds a fresh one on the next call and the ring, ropes and ragdolls rebuild against it.
+  function _worldDied(w, e){
+    window.__bpwDead = (window.__bpwDead||0) + 1;
+    try{ console.warn('[BPHYS] Rapier world failed (' + ((e&&e.message)||e) + ') — discarding it and rebuilding (' + window.__bpwDead + ')'); }catch(_e){}
+    if(window.__bpw === w){ window.__bpw = null; window.__ring = null; }
+    _acc = 0;
+    try{ (typeof fighters!=='undefined'?fighters:[]).forEach(function(f){ if(f){ f._rk=null; f._ar=null; } }); }catch(_e){}
+    try{ if(w && typeof w.free==='function') w.free(); }catch(_e){}
+  }
 
   // ===================== PHYSICS GRAPPLE — brick 1: real joint coupling between two fighters =====================
   // In RK_BODY mode both fighters already run as live active-ragdoll bodies in ONE shared world. A grab now ties
@@ -16329,7 +16347,7 @@ function _loopStep(now, dt, _render){
 
   // physics world steps only while live; otherwise hold its clock so nothing jumps when you resume
   if(window.BPHYS){
-    if(_live){ const _n=performance.now(); if(!window.__bpwT) window.__bpwT=_n; window.BPHYS.step(Math.min((window.__bpStepReal!=null?window.__bpStepReal:(_n-window.__bpwT)/1000),0.05)*_pace*(window.BANNON_GAMEFEEL&&window.BANNON_GAMEFEEL.slowMoT>0?0.08:1)); window.__bpwT=_n; if(window.BPHYS.stepGrapple) window.BPHYS.stepGrapple(); }
+    if(_live){ const _n=performance.now(); if(!window.__bpwT) window.__bpwT=_n; try{ window.BPHYS.step(Math.min((window.__bpStepReal!=null?window.__bpStepReal:(_n-window.__bpwT)/1000),0.05)*_pace*(window.BANNON_GAMEFEEL&&window.BANNON_GAMEFEEL.slowMoT>0?0.08:1)); if(window.BPHYS.stepGrapple) window.BPHYS.stepGrapple(); }catch(_pe){ /* physics must never abort the frame: BPHYS replaces a dead world itself */ } window.__bpwT=_n; }
     else { window.__bpwT=performance.now(); }
   }
   if(_live && window.updateRopes) window.updateRopes(sdt);   // ring ropes react to fighters

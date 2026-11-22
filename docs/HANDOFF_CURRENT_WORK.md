@@ -325,3 +325,27 @@ model plays every animation, the 2K26 ring/arena, Locomotive rigged, all landed 
   render_truth's severed-rig check false-flags 2K bodies (15 skinned part meshes on ONE skeleton is normal for 2K).
 - **DISK TRAP:** `muse/web-upgrade` at `12d19e1f` carries a ~20 GB pack (archived game sources). A plain fetch filled
   this container to 95%. Fetch `main` only, or use a blob-less partial clone.
+
+## 2026-11-22 (wave 2) — Claude: the 2K26 ring now actually loads; Rapier can no longer freeze a match
+- **THE 2K26 RING KIT NEVER LOADED.** `ring_mat.glb` held a second primitive (GI_Mat) with no JOINTS_0/WEIGHTS_0
+  inside a skinned mesh. three.js r128's GLTFLoader reads `attributes.skinWeight.normalized` on every primitive
+  of a skinned mesh, threw, and BANNON_RING_2K logged "essential GLB missing: ring_mat — staying procedural" in
+  EVERY match. New `tools/model_diag/fix_skin_complete.cjs` (PR #264's "A7 SKIN COMPLETE" class) gives each
+  weightless primitive the weights of the nearest vertex on a complete primitive of the same skin (Blender
+  Data Transfer, nearest vertex); no donor -> skin root joint. MEASURED after: status ready + attached, 17/17
+  GLBs loaded, ringSrc "model (420 meshes / 322,754 tris)". Same fix: ring_mat__bakedfile01, big_e_outfit,
+  bron_breakker_outfit (each previously failed to load entirely).
+- **NOT REPAIRABLE IN PLACE:** `cactus_jack/cactus_jack_default.glb` and `torrie_wilson/torrie_wilson_default.glb`
+  have an accessor that runs 2 bytes past the end of the BIN chunk — they fail in any loader. Re-convert.
+- **THE FREEZE: A PANICKED RAPIER WORLD.** Rapier is Rust->wasm; a panic leaves the world borrowed for ever and
+  every later call throws "recursive use of an object detected which would lead to unsafe aliasing in rust".
+  try{}catch(e){} around removeRigidBody etc. swallowed the panic, so the first visible error was the next
+  step() — 489-792 a run, ~40/s, each aborting the game frame: states + HP identical across 15 s of frames.
+  BPHYS now DISCARDS a world whose step() throws and builds a fresh one (ring, ropes and ragdolls rebuild
+  against it), and the loop can no longer be aborted by physics. PROVEN two ways: `rig2k_probe.cjs --poison`
+  (world forced to throw: dead 1, rebuilt true, 0 page errors) and a natural failure at 59.6 s in a live
+  Toxin vs Locomotive match (13 throws recorded, rebuilt, 0 page errors, the match kept going).
+- **STILL OPEN, VISIBLE IN THE FRAMES:** ringside crowd figures near the camera are giant blocky procedural
+  people (owner: procedural must go to the back as a legacy option); the 2K26 kit costs 323k tris (phone
+  budget is ~150k total) — needs LODs/decimation; Rapier still loads from esm.sh (not vendored, so it is OFF in
+  the APK / offline); native 2K26 clip playback still not built.
