@@ -8753,16 +8753,19 @@ Fighter.prototype.applyShape = function(){
   // bind fit scale — the retarget then aims the model's bones at targets its
   // own limbs cannot reach).
   const _ms=this._modelSeg;
-  if(_ms){
-    const _LK=[['chest','pelvis'],['head','chest'],['shL','chest'],['elL','shL'],['haL','elL'],
-      ['shR','chest'],['elR','shR'],['haR','elR'],['hipL','pelvis'],['knL','hipL'],['ftL','knL'],
-      ['hipR','pelvis'],['knR','hipR'],['ftR','knR']];
+  const _LK=[['chest','pelvis'],['head','chest'],['shL','chest'],['elL','shL'],['haL','elL'],
+    ['shR','chest'],['elR','shR'],['haR','elR'],['hipL','pelvis'],['knL','hipL'],['ftL','knL'],
+    ['hipR','pelvis'],['knR','hipR'],['ftR','knR']];
+  // Rescale every _cj segment to the bound model's own measured lengths, keeping the pose's
+  // DIRECTIONS. Run TWICE per frame (body-proportions fix): once here, once LAST after the
+  // effect blocks below — see the second call. No-op for procedural fighters (_ms null).
+  const _rescaleModel=function(){ if(!_ms) return;
     for(let _li=0;_li<_LK.length;_li++){ const _cj2=_LK[_li][0], _pj=_LK[_li][1], _len=_ms[_cj2];
       const _a=C[_pj], _b=C[_cj2]; if(!_a||!_b||!(_len>0)) continue;
       const _dx=_b.x-_a.x, _dy=_b.y-_a.y, _dz=_b.z-_a.z, _d=Math.hypot(_dx,_dy,_dz);
       if(_d<1e-6) continue; const _k=_len/_d;
-      _b.x=_a.x+_dx*_k; _b.y=_a.y+_dy*_k; _b.z=_a.z+_dz*_k; }
-  }
+      _b.x=_a.x+_dx*_k; _b.y=_a.y+_dy*_k; _b.z=_a.z+_dz*_k; } };
+  if(_ms){ _rescaleModel(); }
   if(!_ms){
   // ----- DEFAULT ANATOMY: wider shoulders & hips, athletic stance, longer legs (feet stay planted) -----
   { const SW=0.05, HW=0.058, ST=0.045, LEG=0.14;   // v149: LEG 0.10->0.14 — taller, longer-legged frame toward the 7-7.6 head target (feet stay planted)
@@ -8814,6 +8817,15 @@ Fighter.prototype.applyShape = function(){
   { const _ws=this._wSwayZ||0, _sd=this._stepDip||0;
     if (_ws||_sd){ p.z+=_ws; c.z+=_ws*0.55; h.z+=_ws*0.30; p.y-=_sd; c.y-=_sd*0.7; h.y-=_sd*0.5; }
     const _ml=this._mvLean||0; if (_ml){ p.x+=_ml*0.4; c.x+=_ml; h.x+=_ml*1.25; } }
+  // SECOND model-length pass (body-proportions fix): SPINAL TORQUE's weight transfer, HIT
+  // FOLLOW-THROUGH's differential shifts, and REAL WEIGHT's sway/dip all move C joints AFTER
+  // the first correction — measured FIGHT30 TOXIN haL=0.676 of model length. Re-applying the
+  // model's own lengths LAST restores exact segment lengths while keeping the effects'
+  // DIRECTIONS (lean/whip/torque intent survives; only the unintended stretch is removed).
+  // 2K26's clips are rotation-only, so its bone lengths never change under movement — this
+  // enforces the same invariant. Runs before the neck/intermediate interpolation so the
+  // intermediates ride corrected anchors. Toggle window.MODEL_SEG_LAST=false to skip.
+  if(window.MODEL_SEG_LAST!==false) _rescaleModel();
   if (C.neck){ C.neck.x=c.x+(h.x-c.x)*0.52; C.neck.y=c.y+(h.y-c.y)*0.52; C.neck.z=c.z+(h.z-c.z)*0.52; }   // cervical rides chest->head through whips, torque, everything
   // ALL intermediate anatomy joints ride their anchors in EVERY posed state — old keyframes never knew them
   { const D2=(j,a,b,t)=>{ const Ja=C[a],Jb=C[b],Jj=C[j]; if(!Ja||!Jb||!Jj) return;
@@ -19356,6 +19368,9 @@ function _clampQ(t, r, maxRad){ let d=t.x*r.x+t.y*r.y+t.z*r.z+t.w*r.w; if(d<0)d=
 // its target). Instead build FULL orthonormal frames for rest-fwd and target-dir sharing ONE up
 // reference (the world axis least parallel to the aim), so the roll is deterministic. Output is the
 // bone's LOCAL quaternion that points localFwd at targetLocalDir. Toggle window.STABLE_LIMB_AIM.
+// CORRECTION (body-proportions fix): deterministic is NOT continuous — the up snaps between axes
+// as the aim swings, and the output jumps 29-159 deg in one frame (measured). _aimLocalPT below
+// is the continuous replacement (default); _aimLocal stays as the PT_LIMB_AIM=false fallback.
 const _rbR=new THREE.Vector3(),_rbU=new THREE.Vector3(),_rbF=new THREE.Vector3(),
       _tbR=new THREE.Vector3(),_tbU=new THREE.Vector3(),_tbF=new THREE.Vector3(),
       _upH=new THREE.Vector3(),_rbM=new THREE.Matrix4(),_tbM=new THREE.Matrix4(),
@@ -19366,10 +19381,70 @@ function _aimLocal(localFwd, targetLocalDir, outQ){
   const ax=Math.abs(_tbF.x),ay=Math.abs(_tbF.y),az=Math.abs(_tbF.z);            // up = axis least parallel to the aim
   if(ay<=ax&&ay<=az) _upH.set(0,1,0); else if(az<=ax&&az<=ay) _upH.set(0,0,1); else _upH.set(1,0,0);
   _tbR.crossVectors(_upH,_tbF); if(_tbR.lengthSq()<1e-6){ _upH.set(1,0,0); _tbR.crossVectors(_upH,_tbF); } _tbR.normalize(); _tbU.crossVectors(_tbF,_tbR);
-  _rbR.crossVectors(_upH,_rbF); if(_rbR.lengthSq()<1e-6){ _upH.set(1,0,0); _rbR.crossVectors(_upH,_rbF); } _rbR.normalize(); _rbU.crossVectors(_rbF,_rbR);
+  _rbR.crossVectors(_upH,_rbF); if(_rbR.lengthSq()<1e-6){ var _fx=Math.abs(_rbF.x),_fy=Math.abs(_rbF.y),_fz=Math.abs(_rbF.z); if(_fy<=_fx&&_fy<=_fz) _upH.set(0,1,0); else if(_fz<=_fx&&_fz<=_fy) _upH.set(0,0,1); else _upH.set(1,0,0); _rbR.crossVectors(_upH,_rbF); } _rbR.normalize(); _rbU.crossVectors(_rbF,_rbR);  // body-proportions fix: blind (1,0,0) was degenerate for rest fwd near +-X
   _tbM.makeBasis(_tbR,_tbU,_tbF); _rbM.makeBasis(_rbR,_rbU,_rbF);
   _tq0.setFromRotationMatrix(_tbM); _rq0.setFromRotationMatrix(_rbM);
   outQ.copy(_tq0).multiply(_rq0.invert());
+  return outQ;
+}
+
+// PARALLEL-TRANSPORT AIM (body-proportions fix — supersedes _aimLocal's roll).
+// _aimLocal is DETERMINISTIC but NOT CONTINUOUS: its up is the world axis least
+// parallel to the aim, so as a limb swings the up snaps between axes and the
+// output quaternion jumps 29-159 deg in one frame (measured in simulation on
+// smooth 0.5 deg/step sweeps; a plain 0-90 deg arm raise flips 179.82 deg).
+// The per-frame slerp turns each jump into a visible ~60 deg bone snap — limbs
+// twist, the skinned mesh swings wide, and the body reads as "ballooning"
+// during movement. 2K26 drives poses as ROTATIONS on its universal skeleton
+// (AnimIT clips carry only t+q per bone, no scale; the skeleton is identical
+// across a 5'3" woman and a 6'6" man), so its pose drive is continuous by
+// construction. This aim is the same invariant: the TARGET frame's up is
+// CARRIED from the previous frame (parallel transport — projected
+// perpendicular to the new target dir), never chosen by a discrete switch,
+// while the REST frame uses a FIXED up (least parallel to the constant rest
+// fwd). Sharing one transported up between both frames was the first design —
+// it flipped 180 deg on a plain arm raise when the transported up aligned
+// with the rest fwd (verified on the shipped code). The fixed rest frame can
+// never degenerate mid-motion, so the output is continuous by construction.
+// Measured on the shipped code (harness/verify_aim_shipped.cjs): cone sweep
+// max single-step jump 0.28-0.36 deg (vs 8.28-120 deg for _aimLocal), arm
+// raise 0.5 deg (vs 0.5 deg — _aimLocal happens to be clean on that path;
+// the cone is where it breaks). State `st` is per mapped bone
+// ({up, init}), created once at the call site.
+// Toggle window.PT_LIMB_AIM=false restores _aimLocal.
+const _ptX=new THREE.Vector3(1,0,0), _ptY=new THREE.Vector3(0,1,0), _ptZ=new THREE.Vector3(0,0,1);
+function _aimLocalPT(localFwd, targetLocalDir, st, outQ){
+  _tbF.copy(targetLocalDir); if(_tbF.lengthSq()<1e-9){ outQ.identity(); return outQ; } _tbF.normalize();
+  _rbF.copy(localFwd).normalize();
+  if(!st.init){
+    // Seed: the world axis least parallel to the TARGET dir.
+    var _ax=[_ptX,_ptY,_ptZ];
+    var _bd=1e9, _bi=0;
+    for(var _i=0;_i<3;_i++){ var _d=Math.abs(_ax[_i].dot(_tbF)); if(_d<_bd){ _bd=_d; _bi=_i; } }
+    st.up.copy(_ax[_bi]);
+    st.init=true;
+  }
+  // TARGET frame: transported up, projected perpendicular to the target.
+  // Seed AND carried up go through the SAME projection, so frame 0 and frame 1
+  // use identical code paths (projecting only the carried up made frame 0 -> 1
+  // jump ~20 deg in the first design).
+  _upH.copy(st.up).addScaledVector(_tbF, -st.up.dot(_tbF));
+  if(_upH.lengthSq()<1e-6){ // up nearly parallel to target — reseed (rare, 1 frame)
+    var ax=Math.abs(_tbF.x),ay=Math.abs(_tbF.y),az=Math.abs(_tbF.z);
+    if(ay<=ax&&ay<=az) _upH.set(0,1,0); else if(az<=ax&&az<=ay) _upH.set(0,0,1); else _upH.set(1,0,0);
+  }
+  _upH.normalize();
+  _tbR.crossVectors(_upH,_tbF); _tbR.normalize(); _tbU.crossVectors(_tbF,_tbR);
+  // REST frame: FIXED up, least parallel to the REST fwd. The rest fwd is
+  // constant per bone, so this axis is constant too — the rest frame can never
+  // degenerate mid-motion. (The shared-up design degenerated exactly here.)
+  var _rx=Math.abs(_rbF.x),_ry=Math.abs(_rbF.y),_rz=Math.abs(_rbF.z);
+  if(_ry<=_rx&&_ry<=_rz) _rbU.set(0,1,0); else if(_rz<=_rx&&_rz<=_ry) _rbU.set(0,0,1); else _rbU.set(1,0,0);
+  _rbR.crossVectors(_rbU,_rbF); _rbR.normalize(); _rbU.crossVectors(_rbF,_rbR);
+  _tbM.makeBasis(_tbR,_tbU,_tbF); _rbM.makeBasis(_rbR,_rbU,_rbF);
+  _tq0.setFromRotationMatrix(_tbM); _rq0.setFromRotationMatrix(_rbM);
+  outQ.copy(_tq0).multiply(_rq0.invert());
+  st.up.copy(_tbU); // carry the TARGET frame's up forward
   return outQ;
 }
 function updateFighterModel(f){
@@ -19485,14 +19560,19 @@ function updateFighterModel(f){
           // Kills the old world-locked spine/neck 'owl twist' (both fighters wrenched to one world heading).
           if(par){ par.getWorldQuaternion(_mPQ); _invP.copy(_mPQ).invert(); _dl.copy(_mDir).applyQuaternion(_invP); } else { _dl.copy(_mDir); }
           const _rlq=mp.bone.userData.restQuat||_idQ;
-          if(mp.isLimb && window.STABLE_LIMB_AIM!==false){
-            // roll-stable aim: deterministic frame-to-frame roll -> no spiral-collapse. _dl is in
-            // parent space; localFwd is bone-local (== parent-space at rest for identity restQuat).
-            _rfl.copy(mp.localFwd).applyQuaternion(_rlq);
+          _rfl.copy(mp.localFwd).applyQuaternion(_rlq);
+          if(window.PT_LIMB_AIM!==false && window.STABLE_LIMB_AIM!==false){
+            // PARALLEL-TRANSPORT aim (body-proportions fix): continuous frame-to-frame roll for
+            // limbs AND spine — no up-snaps, no 29-159 deg jumps. _dl is in parent space;
+            // localFwd is bone-local (== parent-space at rest for identity restQuat).
+            if(!mp._pt) mp._pt={up:new THREE.Vector3(),init:false};
+            _aimLocalPT(_rfl, _dl, mp._pt, _qd);
+            _qw.copy(_qd).multiply(_rlq);
+          } else if(mp.isLimb && window.STABLE_LIMB_AIM!==false){
+            // fallback (PT_LIMB_AIM=false): the old discrete-up aim
             _aimLocal(_rfl, _dl, _qd);
             _qw.copy(_qd).multiply(_rlq);
           } else {
-            _rfl.copy(mp.localFwd).applyQuaternion(_rlq);
             _qd.setFromUnitVectors(_rfl, _dl);
             _qw.copy(_qd).multiply(_rlq);
           }
@@ -19602,7 +19682,14 @@ function updateFighterModel(f){
   // ===== AUTOMATIC SECONDARY MOTION — cloth / hair / soft-tissue bones lag behind body motion (damped angular spring).
   //  Auto-detected by name on first frame; driven by the parent bone's world-position delta; scaled by the SOFT TISSUE dial (DIRECTOR.soft).
   //  Fully gated: models with no such bones (King, Goro parts) build an empty list and pay zero cost.
-  if(m.userData.softBones===undefined){ var _sb=[]; var _SX=/cape|cloak|cloth|skirt|dress|hair|ponytail|braid|tail|robe|coat|frill|tassel|tassle|dangle|jiggle|soft|breast|bust|bosom|belly|gut|paunch|love|pec|pectoral|glute|booty|rump|jowl|wattle|squish|bounce|chain|scarf|fur|wing/; try{ m.traverse(function(o){ if(o.isBone){ var _nm=(o.name||'').toLowerCase(); if(_SX.test(_nm)){ _sb.push({b:o, rq:o.quaternion.clone(), ox:0,oz:0,vx:0,vz:0, pp:new THREE.Vector3(), init:false}); } } }); }catch(e){} m.userData.softBones=_sb; }
+  // 2K26 H_* HELPER BONES ARE NOT JIGGLE BONES (body-proportions fix): H_Pec/H_Gut match the
+  // soft regex, but they are RBF volume helpers — pose-driven in 2K26 (zero AnimIT clip tracks;
+  // the rig's J_Collar_RBF/H_Collar_RBF bones prove the RBF layer), never spring-driven. The
+  // damped spring invents +-28 deg rotations 2K26 never authored on bones carrying real skin
+  // weight (H_Pec_L_3 max 0.42 over ~850 verts), and the soft pass runs AFTER the clip block so
+  // it overwrites clip authority on them. Excluded helpers hold rest pose = authored volume.
+  // Toggle window.GLB_SOFT_HELPERS=true to spring-drive them (old behavior).
+  if(m.userData.softBones===undefined){ var _sb=[]; var _SX=/cape|cloak|cloth|skirt|dress|hair|ponytail|braid|tail|robe|coat|frill|tassel|tassle|dangle|jiggle|soft|breast|bust|bosom|belly|gut|paunch|love|pec|pectoral|glute|booty|rump|jowl|wattle|squish|bounce|chain|scarf|fur|wing/; try{ m.traverse(function(o){ if(o.isBone){ var _nm=(o.name||'').toLowerCase(); var _isHelper=/^h_/.test(_nm); if(_SX.test(_nm) && (!_isHelper || window.GLB_SOFT_HELPERS===true)){ _sb.push({b:o, rq:o.quaternion.clone(), ox:0,oz:0,vx:0,vz:0, pp:new THREE.Vector3(), init:false}); } } }); }catch(e){} m.userData.softBones=_sb; }
   var _soft=(typeof DIRECTOR!=='undefined'?(DIRECTOR.soft||0):0);
   if(_soft>0 && m.userData.softBones && m.userData.softBones.length){ var _SDT=0.016, _SWP=new THREE.Vector3(), _SE=new THREE.Euler(0,0,0,'XYZ'), _SQ=new THREE.Quaternion();
     for(var _si=0;_si<m.userData.softBones.length;_si++){ var _s=m.userData.softBones[_si]; if(!_s.b.parent)continue; _s.b.parent.getWorldPosition(_SWP);
