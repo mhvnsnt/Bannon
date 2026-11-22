@@ -52,7 +52,7 @@ arena floor y=0, mat top y=1.067, ring centre at the origin.
 | Rope | rope.glb | 12 | 4 sides × 3 heights; 25 bones at x −2.496…+2.496 | (0, 0, 0) / 5.032 × 0.032 × 0.033 (mesh extends 2 cm past the end bones) |
 | Barricade | barricade_modern_led.glb | 1 | identity — the full barricade ring | (0, 0.551, 0.122) / 12.438 × 1.101 × 17.361; x ±6.219, z −8.559…+8.802 |
 | BarricadeScreen | barricade_full_a.glb / barricade_full_b.glb | 0/1 | identity OVERLAY on the structure | (1.256, 0.532, 0.082) / 9.583 × 1.038 × 17.128 (both strips share the geometry) |
-| Stairs | stairs.glb | 1 | (−1.5, 0, 3.46) — DERIVED placement (see below) | (0, 0.432, 0.402) / 0.89 × 0.864 × 1.52 |
+| Stairs | stairs.glb | 2 | (+3.044, 0, +3.044) yaw 45° + (+3.044, 0, −3.044) yaw 135° — PropsSet standard pair, frame-mapped (see below) | (0, 0.432, 0.402) / 0.89 × 0.864 × 1.52 |
 | Floor | floor.glb | 1 | identity (FleetCenter RAW 2024) | (0, 0.172, −0.039) / 70.4 × 0.404 × 115.444 |
 | FloorMattress | floor_mattress.glb | 1 | identity | (0, −0.018, 0.261) / 12.1 × 0.057 × 16.778 |
 | Titantron | titantron.glb | 1 | identity, 33 m out on the stage side | (0, 3.244, −32.975) / 19.544 × 5.954 × 2.152 |
@@ -64,7 +64,7 @@ layout owns placement).
 
 ## What is derived (said plainly)
 
-Three things in the kit are not measurable from the GLBs. Each is
+Two things in the kit are not measurable from the GLBs. Each is
 documented with its reason in `RING_TABLE.derived`:
 
 - **Rope heights 0.46 / 0.91 / 1.37 m** — real WWE 18"/36"/54". The rope
@@ -74,13 +74,33 @@ documented with its reason in `RING_TABLE.derived`:
 - **Fabric apron plane 3.03 m** — the fabric panel is authored at z≈0
   with no placement node, so it hangs on the LED apron's measured plane:
   2K's own apron plane. The old 2.97 hand value is retired.
-- **Stairs placement (−1.5, 0, 3.46)** — props carry no ring placement.
-  The tall end is at local −Z (measured: max y 0.864 at z −0.36…−0.20,
-  low end 0.212 at z 1.0…1.17), so at z=3.46 the tall end sits flush
-  against the apron face (3.10) and the low end runs out toward the
-  barricade (4.62). x=−1.5 keeps the front-centre apron branding clear.
-  The `PropsSet_*Stairs*.jsfb` placement files exist in bf01 but were
-  not extracted — they may pin the exact spot later.
+
+## The stairs placement (source data, not derived)
+
+The stairs used to be the third derived value — a hand guess, one set
+at (−1.5, 0, 3.46), front-centre. That guess is retired: the PropsSet
+`.jsfb` placement files live in bf02 (not bf01, where the ring lane
+looked) and were decoded 2026-11-22
+(`assets/reference/wwe2k26/arenas/wwe2k26-arena-propsets.json`, 88 sets).
+Prop 32 is the stairs. The standard layout — 28 sets, including stock
+arenas 301/502/791 and RAW_2019 — places TWO:
+
+- propset (2K native, cm + yaw°): (+304.4, 0, −304.4) @ −45° and
+  (+304.4, 0, +304.4) @ 225°
+- frame map (mcd2glb: `pos_gltf = (x, -y, -z) * 0.01`, 180° about X):
+  `pos_ring = (x, -y, -z)/100`, `yaw_ring = -yaw_propset`
+- ring space: (+3.044, 0, +3.044) yaw 45° and (+3.044, 0, −3.044)
+  yaw 135° — one diagonally in each +x-side corner, tall end (GLB
+  local −Z) pointing at the ring centre.
+
+The frame map is the trap: copying the raw propset numbers unmapped
+lands the steps on the right corners but BACKWARDS (tall end out
+toward the barricade). The harness (§13) re-derives the pair from the
+PropsSet data on every run and checks the brick's table against it —
+positions, yaws, and the tall-end direction (re-measured from the GLB
+vertices). The old guess was 4.56 m from the nearest correct corner,
+on the wrong side of the ring — and it passed the old harness because
+the old harness only checked the two bricks against each other.
 
 ## Corrections this PR makes to PR #260
 
@@ -107,6 +127,16 @@ documented with its reason in `RING_TABLE.derived`:
    stairs (`0032_silver_stair_low.mcd`, bf01) are now wired in,
    converted by the weapons lane (same bytes as its `0032-silver-stair`
    weapon GLB, gate PASS).
+6. **The ring steps were then misplaced (fixed 2026-11-22).** #312
+   placed ONE set at a hand-derived (−1.5, 0, 3.46), front-centre —
+   the PropsSet files it claimed were "not extracted" live in bf02
+   and were decoded 2026-11-22. The standard pair (28 of 88 sets) is
+   TWO steps, one diagonally in each +x-side corner: (+3.044, 0,
+   +3.044) yaw 45° and (+3.044, 0, −3.044) yaw 135°, frame-mapped
+   from the raw propset values. The old guess was 4.56 m from the
+   nearest correct corner. The harness (§13) now checks the brick
+   against the PropsSet data itself, so a hand guess can never pass
+   again by agreeing with its own copy.
 
 ## Branding + colours (Bannon on top of 2K)
 
@@ -162,11 +192,15 @@ Universe mode sets the show explicitly.
   both engine files (verifies order: 2K first, assembly after).
 - `tools/ring/replace_brick.py` — replaces a brick's region in both
   engine files (used for the 2K-brick modifications).
-- `tools/harness/ring_assembly_truth.cjs` — the truth harness (304
-  checks: re-measured GLBs vs the table, table vs 2K brick, branding
+- `tools/harness/ring_assembly_truth.cjs` — the truth harness
+  (re-measured GLBs vs the table, table vs 2K brick, branding
   completeness, no WWE show names, Full_A/B structure, stairs gate,
-  engine-file regions + order, context resolution, shows-copy match,
-  fabric-apron UV band re-measured from the source GLB).
+  stairs PropsSet source-data check (§13), engine-file regions +
+  order, context resolution, shows-copy match, fabric-apron UV band
+  re-measured from the source GLB).
+- `assets/reference/wwe2k26/arenas/wwe2k26-arena-propsets.json` — the
+  decoded PropsSet files (88 sets), the source data for the stairs
+  placement (§13 re-derives the standard pair from this file).
 - `tools/harness/ring_2k_truth.cjs` — updated: measured barricade line
   + apron plane (68 checks).
 - `assets/reference/wwe2k26/glb/arena/stairs.glb` (+ `.gate.json`) —
@@ -176,7 +210,12 @@ Universe mode sets the show explicitly.
 
 ## Verification status (honest)
 
-- Harness: `ring_assembly_truth` 304/304, `ring_2k_truth` 68/68.
+- Harness: `ring_assembly_truth` 322/322 (was 304/304 — the stairs
+  PropsSet source-data section §13 adds 14 checks, §7 adds 5, §4
+  drops 1 retired derived key), `ring_2k_truth` 68/68. The pre-fix
+  files fail the new harness 10/320 — every failure is a stairs
+  check — which is the proof the old placement was wrong, not just
+  different.
 - Blender renders (in the lane workdir, not the repo): the full ring
   assembled per the table, plus a show-branded (NWC) apron/tron —
   look-checked by eye. The branded textures in the renders are drawn

@@ -11,7 +11,7 @@ in ring space; see `docs/2K26-RING-ASSEMBLY.md`). Where 2K26 stores
 no data, the value is derived from the real-world thing 2K26 models
 and labelled DERIVED, with its cross-checks — never silently guessed.
 
-The harness (`tools/harness/ring_assembly_truth.cjs`, 304 checks)
+The harness (`tools/harness/ring_assembly_truth.cjs`, 322 checks)
 re-measures the GLBs from disk every run and checks the table
 matches; the renders in `~/workspace/bannon-ring-assembly/renders/`
 are the visual proof per part. Both must pass before landing.
@@ -35,7 +35,7 @@ harness section + the render that shows the part.
 | Rope | `rope.glb` | Span ±2.496 (bones), mesh ±2.516, Ø 0.032, 25 bones | 4 sides x 3 heights (12) | Harness §2, `part_ropes.png` |
 | Barricade | `barricade_modern_led.glb` | 12.438 x 1.101 x 17.361, x ±6.219, z -8.559..+8.802 | Identity (1) | Harness §2, `part_barricade.png` |
 | BarricadeScreen | `barricade_full_a.glb` | One `_movie` strip, UV U -1.00..1.42 (tiles ~2.4x), V 0..1 | Identity, mounted on the structure (1) | Harness §2, `part_barricade.png` |
-| Stairs | `stairs.glb` (0032_silver_stair_low.mcd) | 0.89 x 0.864 x 1.52, tall end local -Z | 1, DERIVED (-1.5, 0, 3.46) | Harness §2 + §8, `part_stairs.png` |
+| Stairs | `stairs.glb` (0032_silver_stair_low.mcd) | 0.89 x 0.864 x 1.52, tall end local -Z | 2, PropsSet standard pair: (+3.044, 0, +3.044) yaw 45° + (+3.044, 0, -3.044) yaw 135° | Harness §2 + §8 + §13, `part_stairs.png` |
 | Floor | `floor.glb` | 70.4 x 0.404 x 115.4, y -0.030..0.374 | Identity (1) | Harness §2, wide renders |
 | FloorMattress | `floor_mattress.glb` | 12.1 x 0.057 x 16.778, y -0.046..0.011 | Identity (1) | Harness §2, wide renders |
 | Titantron | `titantron.glb` | (0, 3.244, -32.975), 19.544 x 5.954 x 2.152, y 0.267..6.221 | Identity (1) | Harness §2, `part_tron.png` |
@@ -51,10 +51,12 @@ chairs (crowd lane), light fixtures (arena-systems lane).
 
 ## Derived values and their cross-checks
 
-Three values are DERIVED — 2K26 stores them nowhere we can read
+Two values are DERIVED — 2K26 stores them nowhere we can read
 (arenaInfo has no positions, .arenaprofile has no ring fields, the
 part GLBs carry no placement nodes). Each is cross-checked against
-the measured parts:
+the measured parts. (A third used to be derived — the stairs
+placement — until the PropsSet files were decoded 2026-11-22; see
+item 2, kept here as the record of the correction.)
 
 1. **Rope heights 0.46 / 0.91 / 1.37** (real WWE 18" / 36" / 54").
    The LED corner posts carry no eyelet rings at any height
@@ -67,10 +69,19 @@ the measured parts:
    the rope ends (2.496) meet the turnbuckle's inner bone (2.490)
    within 6 mm; the turnbuckle anchor (2.903) sits 4 cm inside the
    post centre (2.943), exactly where a bracket bolts to a post.
-2. **Stairs (-1.5, 0, 3.46).** The tall end sits flush at the apron
-   face (3.10); left of centre so the front-centre apron branding
-   stays clear. Cross-check: the top step (0.864) is 20 cm below the
-   mat top (1.067) — a real step up, matching real ring steps.
+2. **Stairs — RETIRED as a derived value (2026-11-22).** The old
+   hand guess (-1.5, 0, 3.46, one set, front-centre) is replaced by
+   the PropsSet standard pair (prop 32, 28 of 88 sets): (+3.044, 0,
+   +3.044) yaw 45° and (+3.044, 0, -3.044) yaw 135°, frame-mapped
+   from (+304.4, 0, -304.4) @ -45 and (+304.4, 0, +304.4) @ 225
+   (pos=(x,-y,-z)/100, yaw=-yaw — mcd2glb's 180-deg-about-X frame).
+   Cross-checks: each tall end points at the ring centre (dot 1.0);
+   the tall face sits ~7 cm clear of the apron faces with a ~4 cm
+   graze on the corner post's inner corner — 2K's own geometry; the
+   top step (0.864) is 20 cm below the mat top (1.067), a real step
+   up. Harness §13 re-derives the pair from the decoded PropsSets on
+   every run. The old guess was 4.56 m from the nearest correct
+   corner, on the wrong side of the ring.
 3. **Barricade break/tilt trigger corners (5.869, 8.452).** Gameplay
    positions, not geometry; remapped from the measured barricade
    line (x ±6.219, front z 8.802).
