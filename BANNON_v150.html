@@ -45106,6 +45106,2162 @@ window.BANNON_EDITOR = (function(){
     applyHeightAlias();
   }
 })();
+/* ===== BANNON_PERF_BOOT — governed, prioritised roster warm-up =====
+ *
+ * WHAT IT FIXES (measured behaviour, not a guess):
+ *   The stock background preload (load gate, src ~L68031-68100) starts 3s
+ *   after window load and walks EVERY default in CHAR_MODEL_DEFAULTS (84
+ *   URLs in this build) one at a time, 500ms apart, parsing each GLB on the
+ *   main thread. A multi-megabyte GLB parse takes ~12s at phone frame rates
+ *   (src ~L18306-18312), so the preload competes with boot, with the menu
+ *   pair's own parse, and with the first seconds of a match for the one
+ *   thread the game has. It also warms in definition order — the two
+ *   fighters of the next match are no likelier to be warm than anyone else.
+ *
+ * WHAT THIS BRICK DOES:
+ *   1. Holds the stock preload off at eval time (window.LOAD_GATE_PRELOAD =
+ *      false). preloadRoster() checks that flag first and returns without
+ *      starting its pump (src ~L68056), so the stock walk never begins.
+ *   2. Drives warming itself through the load gate's PUBLIC warm() API
+ *      (BANNON_LOAD_GATE.warm(url) -> preloadOne: fetch + parse + cache put,
+ *      src ~L68036-68054 + the warm entry near L68100), one URL at a time,
+ *      in PRIORITY order: the showcase pair first (TOXIN, LOCOMOTIVE),
+ *      then the rest of CHAR_MODEL_DEFAULTS in definition order.
+ *   3. Paces itself: only on the main menu, only when no fighter load is in
+ *      flight (BANNON_LOADORDER.busy(), the same guard the stock pump uses,
+ *      src ~L68072), only when fps is healthy (BANNON_PERF.fps() >= 25 when
+ *      BANNON_PERF exists), at least 8s between warms, and it never starts
+ *      a second warm while the previous URL is un-cached and under 30s old.
+ *   4. Starts late: 15s after window load, so boot and the menu pair's parse
+ *      finish first. Warming is an optimisation, never on the critical path.
+ *
+ * WHAT IT DOES NOT DO:
+ *   - It never removes, replaces, or downgrades a model. Every URL warmed
+ *     is the engine's own default for that character, parsed by the
+ *     engine's own loader into the engine's own cache.
+ *   - It never touches the menu-pair preload (the playability poller calls
+ *     applyCharModels() directly, src ~L1065-1076) or the match-start gate.
+ *   - It adds no on-screen text of any kind.
+ *
+ * KILL SWITCH: set window.BANNON_PERF_BOOT_OFF = true BEFORE this module
+ * evaluates (e.g. in a query-param bootstrap or the console on a fresh
+ * load) and the brick returns immediately — the stock preload runs
+ * untouched. Flipping it live stops the warmer (the stock pump does NOT
+ * resume: preloadRoster() already returned — warming is best-effort, and
+ * a fighter load on demand still works exactly as before).
+ *
+ * API: window.BANNON_PERF_BOOT = { stats(), warmNow(url), pause(), resume() }
+ *
+ * DEPENDENCIES (all resolved lazily/guarded — nothing here throws at eval):
+ *   CHAR_MODEL_DEFAULTS (src L18059), charModelFor (src L16646),
+ *   window.BANNON_LOAD_GATE.warm, window.BANNON_LOADORDER.busy,
+ *   window.BANNON_PERF.fps, window.__glbCacheStore (parse cache, src ~L660).
+ */
+(function(){
+  'use strict';
+  if (typeof window === 'undefined') return;
+  if (window.__perfBootInstalled) return;
+  window.__perfBootInstalled = true;
+
+  if (window.BANNON_PERF_BOOT_OFF === true) return;   // kill switch: stock behaviour
+
+  var ST = {
+    queued: 0, warmed: 0, skippedCached: 0, failed: 0,
+    startedAt: 0, lastWarmAt: 0, lastWarmUrl: null, paused: false
+  };
+  var MIN_GAP_MS = 8000;      // at least 8s between warm starts
+  var WARM_TIMEOUT_MS = 30000; // a warm older than this without a cache entry is abandoned (queue moves on)
+  var START_DELAY_MS = 15000;  // wait for boot + the menu pair before warming anything
+  var MIN_FPS = 25;            // don't warm while the device is struggling
+  var SHOWCASE_KEYS = ['TOXIN', 'LOCOMOTIVE'];   // match pair first; resolved at runtime, skipped if absent
+
+  // Hold the stock preload off. preloadRoster() runs once, 3s after load, and
+  // returns immediately when this flag is false (src ~L68056) — so setting it
+  // here, at module-eval time (well before load+3s), prevents the stock walk.
+  try{ window.LOAD_GATE_PRELOAD = false; }catch(e){}
+
+  function isCached(url){
+    try{
+      var C = window.__glbCacheStore;
+      return !!(C && C[url]);
+    }catch(e){ return false; }
+  }
+
+  function defaultUrlFor(key){
+    try{
+      if (typeof charModelFor === 'function'){
+        var row = charModelFor(key);
+        if (row && row.url) return row.url;
+      }
+    }catch(e){}
+    try{
+      if (typeof CHAR_MODEL_DEFAULTS !== 'undefined'){
+        var d = CHAR_MODEL_DEFAULTS[key];
+        if (d && d.url) return d.url;
+      }
+    }catch(e){}
+    return null;
+  }
+
+  function buildQueue(){
+    var seen = {}, q = [];
+    function push(url){
+      if (!url || seen[url]) return;
+      seen[url] = true;
+      if (isCached(url)){ ST.skippedCached++; return; }
+      q.push(url);
+    }
+    // Showcase pair first.
+    for (var i = 0; i < SHOWCASE_KEYS.length; i++) push(defaultUrlFor(SHOWCASE_KEYS[i]));
+    // Then the rest of the roster in definition order.
+    try{
+      if (typeof CHAR_MODEL_DEFAULTS !== 'undefined'){
+        for (var k in CHAR_MODEL_DEFAULTS){
+          var d = CHAR_MODEL_DEFAULTS[k];
+          if (d && d.url) push(d.url);
+        }
+      }
+    }catch(e){}
+    ST.queued = q.length;
+    return q;
+  }
+
+  function gameStateOf(){
+    try{ return (typeof gameState !== 'undefined') ? gameState : null; }catch(e){ return null; }
+  }
+  function fighterLoadBusy(){
+    try{
+      return !!(window.BANNON_LOADORDER && window.BANNON_LOADORDER.busy && window.BANNON_LOADORDER.busy());
+    }catch(e){ return false; }
+  }
+  function fpsHealthy(){
+    try{
+      if (!window.BANNON_PERF || typeof window.BANNON_PERF.fps !== 'function') return true; // no meter yet: proceed
+      var f = window.BANNON_PERF.fps();
+      return !(f > 0 && f < MIN_FPS);
+    }catch(e){ return true; }
+  }
+  function warmOne(url){
+    try{
+      if (window.BANNON_LOAD_GATE && typeof window.BANNON_LOAD_GATE.warm === 'function'){
+        window.BANNON_LOAD_GATE.warm(url);
+        ST.lastWarmAt = Date.now();
+        ST.lastWarmUrl = url;
+        return true;
+      }
+    }catch(e){}
+    return false;
+  }
+
+  var queue = null, qi = 0, timer = null;
+
+  function pump(){
+    try{
+      if (window.BANNON_PERF_BOOT_OFF === true){ stop(); return; }  // live kill switch
+      if (ST.paused) return;
+      if (!queue) queue = buildQueue();
+      if (qi >= queue.length){ stop(); return; }
+      if (gameStateOf() !== 'menu') return;          // menu only, like the stock pump
+      if (fighterLoadBusy()) return;                 // a fighter load owns the machine
+      if (!fpsHealthy()) return;                     // device struggling: wait
+      var now = Date.now();
+      if (now - ST.lastWarmAt < MIN_GAP_MS) return;  // pace the parses
+      // Don't stack a second parse on top of one still running: the previous
+      // URL lands in __glbCacheStore when its parse completes.
+      if (ST.lastWarmUrl && !isCached(ST.lastWarmUrl) && (now - ST.lastWarmAt) < WARM_TIMEOUT_MS) return;
+      var url = queue[qi++];
+      if (isCached(url)){ ST.skippedCached++; return; }
+      if (warmOne(url)) ST.warmed++;
+      else ST.failed++;
+    }catch(e){}
+  }
+
+  function start(){
+    if (timer) return;
+    ST.startedAt = Date.now();
+    timer = setInterval(pump, 2500);
+    try{ pump(); }catch(e){}
+  }
+  function stop(){
+    if (timer){ clearInterval(timer); timer = null; }
+  }
+
+  // Start late: boot + the menu pair's parse finish first.
+  try{
+    if (document.readyState === 'complete') setTimeout(start, START_DELAY_MS);
+    else window.addEventListener('load', function(){ setTimeout(start, START_DELAY_MS); });
+  }catch(e){ setTimeout(start, START_DELAY_MS); }
+
+  window.BANNON_PERF_BOOT = {
+    stats: function(){
+      return { queued: ST.queued, warmed: ST.warmed, skippedCached: ST.skippedCached,
+               failed: ST.failed, done: qi, remaining: queue ? (queue.length - qi) : null,
+               lastWarmUrl: ST.lastWarmUrl, paused: ST.paused,
+               running: !!timer, stockPreloadHeld: (window.LOAD_GATE_PRELOAD === false) };
+    },
+    warmNow: function(url){ if (url && !isCached(url)) return warmOne(url); return false; },
+    pause: function(){ ST.paused = true; },
+    resume: function(){ ST.paused = false; }
+  };
+
+  try{ console.log('%c[BANNON_PERF_BOOT] governed warm-up armed — stock preload held, showcase pair first', 'color:#7CFC00'); }catch(e){}
+})();
+/* ===== BANNON_PERF_MATCH — match render profile + texture clamp =====
+ *
+ * TWO JOBS, BOTH FIGHT-SCOPED, BOTH REVERSIBLE:
+ *
+ * 1. MATCH RENDER PROFILE (via the BANNON_PERF public API only).
+ *    BANNON_PERF (src ~L54545-55060) already owns the levers — lights,
+ *    shadow lights, shadow casters, pixel ratio, cheap (Lambert)
+ *    materials, bloom — and phones already open at POTATO (tier 4,
+ *    guessTier, src ~L54940). But its target is 30fps (ST.target, src
+ *    L54583), and nothing ever asks for 60. This brick, when a fight
+ *    starts, raises the target to 60 and steps the tier to the match
+ *    tier (default MEDIUM, tier 2: 5 lights, 1 shadow light, fighters
+ *    cast, pr 1.5, full PBR, bloom off — the look-preserving tier: the
+ *    fighters stay full PBR at every tier, cheapMaterials never touches
+ *    skinned meshes, src ~L54677-54690). If the device cannot hold 60,
+ *    BANNON_PERF's own autoTier drops it within ~1.5s (3 sub-target
+ *    half-second samples, src ~L54926) — the brick never fights the
+ *    measurement, it just asks for the higher bar. When the fight ends,
+ *    target and tier are restored to what they were.
+ *    Tier changes reallocate the composer (the black-frame mechanism the
+ *    playability brick debounces, src ~L1118-1120), so the step happens
+ *    on the fight transition — while the match-start gate's loading
+ *    screen / the entrance still covers the frame. The measurement plan
+ *    must confirm no black frame leaks into the opening seconds.
+ *
+ * 2. TEXTURE ANISOTROPY CLAMP + CENSUS.
+ *    The engine sets anisotropy 4-8 on its canvas textures (mat L13714,
+ *    floor L13588, tron/apron L14153/L14166, hex L76169, others) and the
+ *    GLBs carry whatever their samplers say. Anisotropic filtering is a
+ *    per-sample GPU cost paid on every textured fragment; on a phone GPU
+ *    8x aniso on fullscreen surfaces is measurable, and the visual
+ *    difference between 8x and 2x at phone viewing distances is nil.
+ *    This brick walks the scene once per fight (and once at eval) and
+ *    clamps every texture's anisotropy to <= 2, and reports a texture
+ *    census (count + estimated RGBA bytes) so the real texture budget
+ *    is finally a number instead of a guess. It never resizes, drops,
+ *    or recompresses a texture — real 2K content stays byte-identical.
+ *
+ * WHAT IT DOES NOT DO:
+ *   - It never touches gameplay, physics, movesets, or models.
+ *   - It never disables the composer, the grade pass, or shadows
+ *     outright — it only moves the tier the engine itself designed.
+ *   - It adds no on-screen text of any kind.
+ *
+ * KILL SWITCHES:
+ *   window.BANNON_PERF_MATCH_OFF = true  — whole brick inert (checked at
+ *     eval and on every poll tick, so it works live too).
+ *   window.BANNON_MATCH_TIER = n         — match tier override (0-4;
+ *     default 2). Set before the fight starts.
+ *   window.BANNON_PERF_MATCH_ANISO = n   — anisotropy cap override
+ *     (default 2; set to 8 to effectively disable the clamp).
+ *
+ * API: window.BANNON_PERF_MATCH = { stats(), clampAniso(), enter(), exit() }
+ *
+ * DEPENDENCIES (all lazy/guarded — BANNON_PERF is defined AFTER the module
+ * splice point in the file (src ~L54545 vs marker ~L44755), so it MUST be
+ * resolved at call time, never at eval):
+ *   window.BANNON_PERF.{fps,tier,target,setTier} (public API, src ~L55013),
+ *   scene (global, built by init() before the splice point),
+ *   gameState (global let, src L3522).
+ */
+(function(){
+  'use strict';
+  if (typeof window === 'undefined') return;
+  if (window.__perfMatchInstalled) return;
+  window.__perfMatchInstalled = true;
+
+  if (window.BANNON_PERF_MATCH_OFF === true) return;   // kill switch
+
+  var ST = {
+    inFight: false, enteredAt: 0,
+    prevTier: null, prevTarget: null, appliedTier: null,
+    texSeen: 0, texClamped: 0, texBytesEst: 0, clampRuns: 0
+  };
+  var DEFAULT_MATCH_TIER = 2;   // MEDIUM: look-preserving, bloom off
+  var DEFAULT_TARGET = 30;      // engine default (ST.target, src L54583)
+  var MATCH_TARGET = 60;        // the showcase bar
+  var _seenTex = {};            // uuid -> true (avoids re-walking the same texture)
+
+  function perf(){
+    try{
+      return (window.BANNON_PERF && typeof window.BANNON_PERF.setTier === 'function')
+        ? window.BANNON_PERF : null;
+    }catch(e){ return null; }
+  }
+  function gameStateOf(){
+    try{ return (typeof gameState !== 'undefined') ? gameState : null; }catch(e){ return null; }
+  }
+  function matchTier(){
+    var t = window.BANNON_MATCH_TIER;
+    if (typeof t === 'number' && t >= 0 && t <= 4) return Math.floor(t);
+    return DEFAULT_MATCH_TIER;
+  }
+  function anisoCap(){
+    var a = window.BANNON_PERF_MATCH_ANISO;
+    if (typeof a === 'number' && a >= 1) return a;
+    return 2;
+  }
+
+  function enter(){
+    if (ST.inFight) return;
+    ST.inFight = true;
+    ST.enteredAt = Date.now();
+    var P = perf();
+    if (P){
+      try{
+        ST.prevTier = P.tier();
+        ST.prevTarget = P.target();
+        P.target(MATCH_TARGET);
+        var t = matchTier();
+        P.setTier(t);
+        ST.appliedTier = t;
+      }catch(e){}
+    }
+    try{ clampAniso(); }catch(e){}
+  }
+
+  function exit(){
+    if (!ST.inFight) return;
+    ST.inFight = false;
+    var P = perf();
+    if (P){
+      try{
+        if (ST.prevTarget != null) P.target(ST.prevTarget); else P.target(DEFAULT_TARGET);
+        // Restore the previous tier by NAME: setTier takes an index, and the
+        // tier() API returns the name. Map back through the known order.
+        var order = ['FULL', 'HIGH', 'MEDIUM', 'LOW', 'POTATO'];
+        var idx = (ST.prevTier != null) ? order.indexOf(ST.prevTier) : -1;
+        if (idx >= 0) P.setTier(idx);
+      }catch(e){}
+    }
+    ST.prevTier = null; ST.prevTarget = null; ST.appliedTier = null;
+  }
+
+  // Walk the scene once; clamp anisotropy on every texture found, and count
+  // estimated texture bytes (w*h*4 RGBA — an ESTIMATE: compressed/odd formats
+  // differ, and the census says so). Textures are tracked by uuid so a
+  // re-run only pays for textures that appeared since the last run.
+  function clampAniso(){
+    var cap = anisoCap();
+    var scene_ = null;
+    try{ scene_ = (typeof scene !== 'undefined') ? scene : null; }catch(e){}
+    if (!scene_ || typeof scene_.traverse !== 'function') return { seen: 0, clamped: 0, bytesEst: 0 };
+    var seen = 0, clamped = 0, bytes = 0;
+    var TEX_SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap',
+                     'aoMap', 'bumpMap', 'envMap', 'alphaMap', 'displacementMap'];
+    try{
+      scene_.traverse(function(n){
+        if (!n || !n.material) return;
+        var mats = Array.isArray(n.material) ? n.material : [n.material];
+        for (var mi = 0; mi < mats.length; mi++){
+          var m = mats[mi];
+          if (!m) continue;
+          for (var si = 0; si < TEX_SLOTS.length; si++){
+            var tex = m[TEX_SLOTS[si]];
+            if (!tex || !tex.isTexture) continue;
+            var id = tex.uuid || (tex.source && tex.source.uuid) || null;
+            if (id && _seenTex[id]) continue;
+            if (id) _seenTex[id] = true;
+            seen++;
+            try{
+              var img = tex.image;
+              if (img && img.width && img.height) bytes += img.width * img.height * 4;
+            }catch(e){}
+            try{
+              if (typeof tex.anisotropy === 'number' && tex.anisotropy > cap){
+                tex.anisotropy = cap;
+                tex.needsUpdate = true;   // anisotropy applies at upload
+                clamped++;
+              }
+            }catch(e){}
+          }
+        }
+      });
+    }catch(e){}
+    ST.texSeen += seen; ST.texClamped += clamped; ST.texBytesEst += bytes; ST.clampRuns++;
+    return { seen: seen, clamped: clamped, bytesEst: bytes };
+  }
+
+  // Fight transition poller (500ms — cheap, and transitions are rare).
+  // BANNON_PERF arms itself on its own poller after the splice point, so
+  // enter() re-resolves it every transition instead of caching the lookup.
+  setInterval(function(){
+    try{
+      if (window.BANNON_PERF_MATCH_OFF === true){ return; }   // live kill switch
+      var fighting = (gameStateOf() === 'fight');
+      if (fighting && !ST.inFight) enter();
+      else if (!fighting && ST.inFight) exit();
+      // Re-clamp periodically during a fight: arena rebuilds and newly bound
+      // fighter models bring new textures. The uuid set keeps it cheap.
+      else if (fighting && ST.inFight && (Date.now() - ST.enteredAt) > 20000
+               && ((Date.now() / 20000 | 0) !== (ST._lastClampBucket || -1))){
+        ST._lastClampBucket = (Date.now() / 20000 | 0);
+        clampAniso();
+      }
+    }catch(e){}
+  }, 500);
+
+  // First pass at eval: init() already ran (src L20338, before the splice
+  // point), so the scene, arena, and menu pair exist.
+  try{ clampAniso(); }catch(e){}
+
+  window.BANNON_PERF_MATCH = {
+    stats: function(){
+      var P = perf();
+      return { inFight: ST.inFight, appliedTier: ST.appliedTier,
+               prevTier: ST.prevTier, prevTarget: ST.prevTarget,
+               tierNow: P ? P.tier() : null, fpsNow: P ? P.fps() : null,
+               targetNow: P ? P.target() : null,
+               texSeen: ST.texSeen, texClamped: ST.texClamped,
+               texBytesEst: ST.texBytesEst, clampRuns: ST.clampRuns };
+    },
+    clampAniso: clampAniso,
+    enter: enter,
+    exit: exit
+  };
+
+  try{ console.log('%c[BANNON_PERF_MATCH] match profile armed — target 60, match tier ' + DEFAULT_MATCH_TIER + ', aniso cap ' + anisoCap(), 'color:#7CFC00'); }catch(e){}
+})();
+/* ===== BANNON_PERF_FRAME — per-frame CPU throttles (HUD + arena anim) =====
+ *
+ * TWO WRAPS, BOTH OUTSIDE THE ENGINE FUNCTIONS THEY THROTTLE, BOTH REVERSIBLE
+ * BY KILL SWITCH. Neither wrap changes what the wrapped function DOES — only
+ * how often it runs. No gameplay code is touched.
+ *
+ * 1. HUD THROTTLE — updateHUD (src L15353) runs EVERY frame from loop()
+ *    (src L16359): 6+ getElementById calls, 6+ style.width writes, two
+ *    body classList toggles, and a fresh setTimeout(50ms) allocated per
+ *    frame for the delayed HP bar. Health bars at 20Hz are
+ *    indistinguishable from 60Hz to a viewer. This wrap calls the original
+ *    at most every 3rd frame, plus forces a call if 500ms have passed
+ *    since the last one (so a menu->fight transition snaps the bars
+ *    immediately instead of waiting for the cadence). Expected effect:
+ *    ~2/3 fewer DOM writes + setTimeout allocations per second from the
+ *    HUD path. The grappling/airborne body classes and the crane label
+ *    update at the same 20Hz — still far faster than any player input.
+ *
+ * 2. ARENA-ANIM THROTTLE — updateArenaAnim (src L14390) runs EVERY frame
+ *    from loop() (src L16360 fight / L16376 menu): KayKit crowd update,
+ *    the instanced-crowd bob (per-part instanceMatrix writes + a full
+ *    instanceMatrix GPU re-upload per visible bank per frame via
+ *    needsUpdate), moving broadcast lights, the hung tron rotation,
+ *    BANNON_TRON.draw, BANNON_FX.step, and the barricade springs. The bob
+ *    is a time-based sine (t, not an accumulator), so skipping frames does
+ *    not distort the wave — it just samples it at 30Hz instead of 60Hz.
+ *    This wrap halves the call rate ONLY while gameState==='fight' AND
+ *    BANNON_PERF reports fps < 30 — on a healthy device it is a pure
+ *    pass-through with zero behaviour change. Known cost while throttled:
+ *    the barricade reset timer advances 0.016 per CALL (src L14439), so a
+ *    knocked rail takes ~2.4s to reset instead of ~1.2s; BANNON_FX.step()
+ *    cadence halves (its internal clock was not audited — the measurement
+ *    plan checks FX behaviour under throttle).
+ *    WRAP ORDER (verified by file position): the playability brick wraps
+ *    updateArenaAnim BEFORE the splice point (src L1583) and the 2K crowd
+ *    brick wraps it AFTER (src L71333). This module sits between them:
+ *    its wrapper delegates to the playability wrap, and the 2K crowd
+ *    wrapper delegates to this one. The throttle applies regardless of
+ *    order because every layer delegates down the chain.
+ *
+ * WHAT IT DOES NOT DO:
+ *   - It never throttles the render, the physics step, fighter updates,
+ *     input, or AI. Only HUD DOM writes and arena ambience.
+ *   - It adds no on-screen text of any kind.
+ *
+ * KILL SWITCHES (each wrap independent; checked at eval and on every call,
+ * so flipping one live restores full-rate calls immediately):
+ *   window.BANNON_PERF_HUD_OFF = true    — HUD wrap becomes pass-through.
+ *   window.BANNON_PERF_ARENA_OFF = true  — arena wrap becomes pass-through.
+ *
+ * API: window.BANNON_PERF_FRAME = { stats() }
+ *
+ * DEPENDENCIES (all guarded — if a target function is absent, that wrap
+ * simply never installs and the brick reports it in stats()):
+ *   updateHUD (src L15353, top-level global), updateArenaAnim (src L14390),
+ *   gameState (global let, src L3522), window.BANNON_PERF.fps (lazy).
+ */
+(function(){
+  'use strict';
+  if (typeof window === 'undefined') return;
+  if (window.__perfFrameInstalled) return;
+  window.__perfFrameInstalled = true;
+
+  var ST = {
+    hudInstalled: false, hudCalls: 0, hudSkipped: 0, hudLastAt: 0, hudN: 0,
+    arenaInstalled: false, arenaCalls: 0, arenaSkipped: 0, arenaN: 0
+  };
+  var HUD_EVERY = 3;        // run the HUD every 3rd frame (~20Hz at 60fps)
+  var HUD_MAX_GAP_MS = 500; // ...but never let it go stale longer than this
+  var ARENA_FPS_GATE = 30;  // throttle the arena only below this fps
+
+  function gameStateOf(){
+    try{ return (typeof gameState !== 'undefined') ? gameState : null; }catch(e){ return null; }
+  }
+  function fpsNow(){
+    try{
+      if (window.BANNON_PERF && typeof window.BANNON_PERF.fps === 'function') return window.BANNON_PERF.fps();
+    }catch(e){}
+    return null;
+  }
+
+  // ── 1. HUD throttle ──────────────────────────────────────────────────────────
+  try{
+    if (typeof updateHUD === 'function' && !updateHUD.__perfFrame){
+      var _origHUD = updateHUD;
+      var hudWrapped = function(){
+        ST.hudCalls++;
+        if (window.BANNON_PERF_HUD_OFF === true){ return _origHUD.apply(this, arguments); }
+        ST.hudN++;
+        var now = Date.now();
+        if (ST.hudN % HUD_EVERY === 1 || (now - ST.hudLastAt) >= HUD_MAX_GAP_MS){
+          ST.hudLastAt = now;
+          return _origHUD.apply(this, arguments);
+        }
+        ST.hudSkipped++;
+      };
+      hudWrapped.__perfFrame = true;
+      window.updateHUD = hudWrapped;
+      ST.hudInstalled = true;
+    }
+  }catch(e){}
+
+  // ── 2. Arena-anim throttle (fight + low fps only) ────────────────────────────
+  try{
+    if (typeof updateArenaAnim === 'function' && !updateArenaAnim.__perfFrame){
+      var _origArena = updateArenaAnim;
+      var arenaWrapped = function(){
+        ST.arenaCalls++;
+        if (window.BANNON_PERF_ARENA_OFF === true){ return _origArena.apply(this, arguments); }
+        var throttle = false;
+        try{
+          if (gameStateOf() === 'fight'){
+            var f = fpsNow();
+            if (f != null && f > 0 && f < ARENA_FPS_GATE) throttle = true;
+          }
+        }catch(e){}
+        if (!throttle) return _origArena.apply(this, arguments);
+        ST.arenaN++;
+        if (ST.arenaN % 2 === 1) return _origArena.apply(this, arguments);
+        ST.arenaSkipped++;
+      };
+      arenaWrapped.__perfFrame = true;
+      window.updateArenaAnim = arenaWrapped;
+      ST.arenaInstalled = true;
+    }
+  }catch(e){}
+
+  window.BANNON_PERF_FRAME = {
+    stats: function(){
+      return { hudInstalled: ST.hudInstalled, hudCalls: ST.hudCalls, hudSkipped: ST.hudSkipped,
+               arenaInstalled: ST.arenaInstalled, arenaCalls: ST.arenaCalls,
+               arenaSkipped: ST.arenaSkipped, fpsNow: fpsNow() };
+    }
+  };
+
+  try{ console.log('%c[BANNON_PERF_FRAME] throttles armed — HUD ' + (ST.hudInstalled ? '1/3' : 'NOT INSTALLED') + ', arena ' + (ST.arenaInstalled ? 'fps-gated 1/2' : 'NOT INSTALLED'), 'color:#7CFC00'); }catch(e){}
+})();
+/* =====================================================================================
+ * BANNON_FACEPAINT — face-paint wear-off during a match (WWE 2K26 behaviour)
+ * =====================================================================================
+ * STATUS: UNTESTED. Design-only phase. Written 2026-11-21 against
+ *   repo_BANNON_v150.src.html (web-upgrade as of 2026-11-21 ~15:18, 80,993 lines).
+ *   v2.0.0 (2026-11-21 ~19:10): reworked to Mars's contact-driven ruling —
+ *   wear now comes from discrete head/face contact events (see below).
+ *   Integrate + test only after Mars gives the go-ahead. Do NOT ship untested.
+ *
+ * OWNER ORDER (Mars, 2026-11-21 ~17:05): face paint must wear off during a match
+ * like WWE 2K26 does. Toxin (Sting, white/black paint) is the proof case; the
+ * system must work for ALL characters with paint. Models stay as they are — this
+ * changes paint WEAR at runtime, never the models.
+ *
+ * OWNER RULING (Mars, 2026-11-21 ~18:59 — v2.0.0 rework): "paint wears off
+ * based on CONTACT TO THE FACE/HEAD — however it works in WWE 2K is how it
+ * should work, then build on top." Wear is now CONTACT-DRIVEN: each head/face
+ * hit adds a wear increment scaled by that hit's severity. A fighter who never
+ * gets touched in the head keeps full paint no matter how long the match runs;
+ * a fighter whose head gets worked loses paint fast. Fatigue/sweat + match
+ * time stay as SMALL secondary contributors only (the "build on top" part) —
+ * capped so they can never strip paint on their own. v1 (time-weighted formula)
+ * is preserved as facepaint.v1-time-based.js.
+ *
+ * 2K BEHAVIOUR (see FACEPAINT_DESIGN.md §1 for sources): paint GRADUALLY fades
+ * over a match — never a binary swap. The drivers, in 2K's own words and in
+ * reviewers' observations: DAMAGE TAKEN is the primary driver — Visual Concepts'
+ * Lynell Jinks describes "chipping away at the face paint ... as he takes
+ * damage over the course of a match" (DualShockers, 2K24 preview); GamingBolt's
+ * 2K26 review has paint "peeling off in the ring through sweat and having his
+ * face pummeled"; the Smack Network 2K26 guide says Mr. Iguana's paint wears
+ * off "as he takes damage... revealing his underlying facial features". Sweat/
+ * fatigue and match length are secondary (SportsGamersOnline 2K24 review: CAS
+ * paint "degrades over time based on several match factors like fatigue and
+ * length"). It peels/smears PATCHILY, mostly gone by the end of a long match
+ * (CGMag: Warrior's make-up "mostly smeared off by the end of a match"), and it
+ * never recovers mid-match. 2K24 introduced it; 2K25 kept face-paint damage
+ * (Great Muta, Warrior, Umaga); 2K26 Patch 1.14 gave Jeff Hardy an updated
+ * face-paint damage system + a no-paint alt attire.
+ *
+ * HOW IT WORKS (one paragraph):
+ *   Every fighter gets a wear value 0->1, monotonic within a match, from
+ *   discrete HEAD/FACE CONTACT EVENTS: each head hit adds
+ *   (hitBase + hitSev*severity) * zoneMul [* finisherMul], where severity
+ *   comes from the move's power (fallback: raw damage). On top of that,
+ *   fatigue exposure (sweat) and official match time add at most fatigueCap +
+ *   timeCap combined — a smudge, never a strip. Wear maps to visuals through
+ *   a per-fighter seeded noise mask: paint survives where the mask's
+ *   keep-value beats the wear threshold, so loss is patchy — forehead and
+ *   cheekbones go first, eye sockets / hairline / jawline hold out longest,
+ *   and ~4% smudge always survives (2K never strips to a perfectly clean face
+ *   mid-match). The visual is a canvas composite: BASE face (the head texture
+ *   with paint-palette pixels replaced by sampled skin tone) underneath, PAINT
+ *   layer on top, masked by the wear threshold, with a faint downward
+ *   sweat-run smear. One CanvasTexture per painted fighter, redrawn at most
+ *   every 250 ms and only when wear moved >= 0.01.
+ *
+ * TWO PATHS (the engine has two bodies):
+ *   1. PROCEDURAL — dressFighter() gives facepaint looks (CHAR_FACEGEAR
+ *      facepaint:1 — MAIME + alts) a head shell whose material is f._paintMat
+ *      (a per-fighter clone) mapped with window.__maimePaintTex(), a SHARED
+ *      cached canvas texture. We draw FROM that texture into a per-fighter
+ *      canvas and swap f._paintMat.map to our worn CanvasTexture. We NEVER
+ *      write into the shared texture.
+ *   2. GLB (real models — Toxin/Sting) — the paint is BAKED into the head
+ *      mesh's map. We discover the head mesh (name match, else nearest the
+ *      head bone), clone its material (never mutate the shared original — the
+ *      GLB parse cache banks a pristine clone and SkeletonUtils clones share
+ *      materials), and swap the clone's map to our worn CanvasTexture. The
+ *      bare face is recovered by palette separation: paint-like pixels
+ *      (near-white / near-black, low saturation) inside the face zone are
+ *      replaced with skin tone sampled from the texture's unpainted margins;
+ *      eyes, brows, lips and shading are untouched. A registry + a
+ *      registerPaintLayer() hook let the customization engine hand over a
+ *      TRUE separate paint layer later (the 2K26 CAS way) — palette
+ *      separation is the fallback for baked paint, not the end state.
+ *
+ * HOOKS (all verified in repo_BANNON_v150.src.html; line numbers in the design doc):
+ *   - window.applyDamage wrap (brick-118 pattern, guard flag) — head damage.
+ *   - Fighter.prototype.update wrap — per-frame time + fatigue accumulation.
+ *   - window.startFight wrap — reset point (new match = fresh paint).
+ *   - Lazy discovery on the update tick — GLB binds are async; discovery runs
+ *     once per model bind and caches negative results per model.
+ *
+ * KILL SWITCH (LIFTPHYS pattern, line ~49280):
+ *   window.BANNON_FACEPAINT.enabled = false   -> full paint restored, hooks idle.
+ *   window.BANNON_FACEPAINT_OFF = true        -> set BEFORE load: module no-ops.
+ *
+ * PRESENTATION: visual only. No announce(), no DOM, no on-screen text.
+ * PERF: no material.needsUpdate ever (brick-118 lesson: version bumps stall the
+ * GPU driver); only texture.needsUpdate on redraw. No per-frame allocation in
+ * the tick path. Non-painted fighters cost one flag check per tick.
+ *
+ * MODULE CONTRACT: new file src/modules/facepaint.js, listed in
+ * src/modules/manifest.json AFTER editor.js (see MANIFEST_ENTRY.md). Inlined
+ * RAW at <!--@BANNON_MODULES@-->; shares the engine's lexical scope, so
+ * `fighters`, `clamp`, `gameState`, `THREE` are visible here. Every external
+ * is still guarded — the module must never throw on a build that lacks one.
+ * =================================================================================== */
+(function(){
+'use strict';
+if (typeof window === 'undefined') return;
+if (window.BANNON_FACEPAINT) return;                       // idempotent — never double-install
+
+/* ---- hard off (BANNON_SELECT_OPT_OFF pattern): set before load, module no-ops ---- */
+if (window.BANNON_FACEPAINT_OFF === true){
+  window.BANNON_FACEPAINT = { enabled:false, off:true, version:'2.0.0',
+    wearOf:function(){ return 0; }, setWear:function(){}, resetFighter:function(){},
+    restore:function(){}, registerPainted:function(){}, registerPaintLayer:function(){},
+    stateOf:function(){ return null; } };
+  return;
+}
+
+/* ============================== tuning (live-tunable) ============================== */
+var TUNE = {
+  /* --- contact driver (PRIMARY — Mars's ruling: contact to the face/head) --- */
+  hitBase: 0.03,        // base wear added by ANY head/face contact (a jab chips a little)
+  hitSev: 0.05,         // extra wear at full severity (a heavy head shot chips up to hitBase+hitSev)
+  sevPowerRef: 100,     // move.power that counts as full severity (sev = clamp(power/100, 0, 1))
+  sevDmgRef: 200,       // fallback severity ref when move.power is missing (sev = clamp(rawDmg/200, 0, 1))
+  highMul: 1.0,         // standing HIGH head shots (the default head contact)
+  groundHeadMul: 0.8,   // GROUND/HEAD-zone hits count slightly less than standing head shots
+  headbuttMul: 1.1,     // HEADBUTT-limb hits: direct face-to-face contact, chips a touch more
+  finisherMul: 1.5,     // finisher moves (via BANNON_GAMEFEEL.isFinisherMove, guarded) hit the face hardest
+  /* --- secondary drivers (SMALL, CAPPED — the "build on top" part) ---
+   * Sweat + time can NEVER strip paint on their own: combined they max out at
+   * fatigueCap + timeCap = 0.15 wear — just past the 0.08 deadband, i.e. a faint
+   * sweat smudge after a very long, gassed match, nothing more. A fighter who
+   * never gets touched in the head keeps (visually) full paint. */
+  fatigueCap: 0.10,     // max wear contribution from fatigue/sweat, ever
+  fatigueFull: 240,     // fatigue-exposure seconds (1.0 = a full minute spent fully gassed) for the cap
+  timeCap: 0.05,        // max wear contribution from match time alone, ever
+  timeFull: 900,        // official match seconds (15 min) for the cap
+  deadband: 0.08,       // wear below this shows NO visual change (no pop from the first jab)
+  smudgeKeep: 0.04,     // fraction of paint that always survives (deepest crevice values)
+  groundHeadMul: 0.8,   // GROUND/HEAD-zone hits count slightly less than standing head shots
+  redrawMs: 250,        // min ms between canvas redraws per fighter
+  redrawDw: 0.01,       // min wear delta that triggers a redraw
+  paintFracMin: 0.15,   // face-zone fraction of paint-like pixels to call a GLB head "painted"
+  maskW: 128, maskH: 64,// wear-mask resolution (8,192 px threshold loop per redraw — trivial)
+  texCap: 512,          // max canvas width for worn textures (GLB maps can be 1024+; cap for mobile upload cost)
+  smearPx: 2,           // sweat-run smear offset (px, at canvas scale) — paint streaks downward as it wears
+  smearAlpha: 0.10      // smear pass alpha at full wear
+};
+
+/* ============================== small utilities ============================== */
+function _clamp(v, lo, hi){ return v < lo ? lo : (v > hi ? hi : v); }
+function _smooth(a, b, x){ var t = _clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+function _mulberry32(seed){ var a = seed >>> 0; return function(){ a |= 0; a = (a + 0x6D2B79F5) | 0;
+  var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function _hashStr(s){ var h = 2166136261; for (var i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function _now(){ return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); }
+
+/* ============================== public registry ============================== */
+/* Characters KNOWN to wear paint (verified in-engine; auto-detect covers the rest).
+ * TOXIN = Sting (white/black paint, baked into the GLB head texture).
+ * MAIME + alts = procedural facepaint via CHAR_FACEGEAR. Do NOT add roster keys
+ * here without verifying them against the roster — unknown keys are harmless
+ * (auto-detect still runs) but a wrong key forces palette separation on a bare
+ * face. The customization engine owns the full paint registry long-term. */
+var PAINTED = { TOXIN:1, MAIME:1, MAIME_JACKET:1, MAIME_CASUAL:1, MAIME_TATTERED:1 };
+/* True separate paint layers, keyed by look key: { paint:<canvas|image>, base:<canvas|image> }.
+ * The customization engine (2K26 CAS paint layer) registers these; when present
+ * they REPLACE palette separation for that character. */
+var PAINT_LAYERS = {};
+
+function _lookKey(f){
+  try{
+    if (f._lookKey) return String(f._lookKey).toUpperCase();
+    if (f.opts && f.opts.name) return String(f.opts.name).toUpperCase();
+  }catch(e){}
+  return '';
+}
+
+/* ============================== per-fighter state ============================== */
+/* WeakMap keyed by fighter: startFight() builds FRESH Fighter objects every
+ * match, so state dies with the old fighters — no leak, no stale wear. A mirror
+ * on f._facepaint exists for console debugging only. */
+var STATES = (typeof WeakMap !== 'undefined') ? new WeakMap() : null;
+var STATE_FALLBACK = [];   // only if WeakMap is missing (never in practice)
+function _state(f, create){
+  if (!f) return null;
+  var st = null;
+  if (STATES){ st = STATES.get(f) || null; }
+  else { for (var i = 0; i < STATE_FALLBACK.length; i++){ if (STATE_FALLBACK[i].f === f){ st = STATE_FALLBACK[i].s; break; } } }
+  if (!st && create){
+    st = { wear:0, contactWear:0, headHits:0, cumHeadDmg:0, fatigueExposure:0, matchT:0,
+      discovered:false, hasPaint:false, kind:null, modelRef:null, procRef:null,
+      headMesh:null, wornMat:null, origMat:null, origMap:null,
+      paintCanvas:null, baseCanvas:null, wornCanvas:null, wornCtx:null, wornTexture:null,
+      mask:null, maskCanvas:null, maskCtx:null, maskImg:null,
+      skin:[202,162,126], paintFrac:0, lastWearDrawn:-1, lastRedrawAt:0,
+      discoverAt:0, debugHold:false, debugWear:null, restored:true };
+    if (STATES) STATES.set(f, st); else STATE_FALLBACK.push({ f:f, s:st });
+    try{ f._facepaint = st; }catch(e){}
+  }
+  return st;
+}
+function _dropState(f){
+  if (!f) return;
+  try{ if (STATES) STATES.delete(f); }catch(e){}
+  try{ if (f._facepaint) delete f._facepaint; }catch(e){}
+}
+
+/* ============================== wear mask ============================== */
+/* Per-fighter seeded value noise + a zone bias. keep in [0,1]: paint survives
+ * where keep > threshold(wear). Forehead/cheekbones (high-friction, most sweat)
+ * wear FIRST (low keep); eye sockets, hairline and jawline edges hold out
+ * (high keep) — that is the 2K read: paint goes patchy in the middle of the
+ * face and hangs on in the crevices. Canvas coords follow the Maime mapping:
+ * face centre u=0.5, forehead y/H ~0.24-0.34, eyes ~0.40-0.50, lips ~0.62. */
+function _buildMask(seed){
+  var W = TUNE.maskW, H = TUNE.maskH, data = new Uint8ClampedArray(W * H);
+  var rnd = _mulberry32(seed || 1);
+  /* coarse value-noise grid 16x8, bilinear-upsampled, + fine grain */
+  var gw = 16, gh = 8, grid = [];
+  for (var gy = 0; gy <= gh; gy++){ grid.push([]); for (var gx = 0; gx <= gw; gx++) grid[gy].push(rnd()); }
+  for (var y = 0; y < H; y++){
+    var v = y / (H - 1);                       // 0 = crown, 1 = chin/neck
+    var fy = v * gh, y0 = Math.min(gh - 1, Math.floor(fy)), ty = fy - y0;
+    for (var x = 0; x < W; x++){
+      var u = x / (W - 1);                     // 0..1 across the face, 0.5 = centre
+      var fx = u * gw, x0 = Math.min(gw - 1, Math.floor(fx)), tx = fx - x0;
+      var n00 = grid[y0][x0], n10 = grid[y0][x0+1], n01 = grid[y0+1][x0], n11 = grid[y0+1][x0+1];
+      var noise = (n00*(1-tx)+n10*tx)*(1-ty) + (n01*(1-tx)+n11*tx)*ty;
+      noise = _clamp(noise * 0.82 + rnd() * 0.18, 0, 1);   // grain breaks up the blobs
+      /* zone bias: centre-face wears first; edges / eye band / hairline last */
+      var edge = _clamp((Math.abs(u - 0.5) - 0.10) / 0.22, 0, 1);   // 0 centre -> 1 at face-zone edge
+      var eyeBand = Math.exp(-Math.pow((v - 0.45) / 0.09, 2));       // paint pools in the sockets
+      var hairline = _smooth(0.22, 0.08, v);                          // crown/hairline holds paint
+      var jaw = _smooth(0.78, 0.95, v);                               // jawline edge holds paint
+      var zone = _clamp(0.12 + 0.45*edge + 0.38*eyeBand + 0.30*hairline + 0.22*jaw, 0, 1);
+      var keep = _clamp(noise * 0.72 + zone * 0.28, 0, 1);
+      data[y * W + x] = Math.round(keep * 255);
+    }
+  }
+  return { w:W, h:H, data:data };
+}
+/* Threshold the mask at the current wear into an alpha image (soft ragged edge). */
+function _thresholdMask(st, threshold){
+  var m = st.mask, W = m.w, H = m.h, img = st.maskImg;
+  if (!img){ img = st.maskImg = st.maskCtx.createImageData(W, H); }
+  var d = img.data, src = m.data, soft = 0.06;
+  for (var i = 0; i < W * H; i++){
+    var keep = src[i] / 255;
+    var a = _smooth(threshold - soft, threshold + soft, keep);   // 1 = paint stays, 0 = gone
+    var o = i * 4;
+    d[o] = 255; d[o+1] = 255; d[o+2] = 255; d[o+3] = Math.round(a * 255);
+  }
+  st.maskCtx.putImageData(img, 0, 0);
+}
+
+/* ============================== paint detection + base recovery ============================== */
+/* Face zone in UV space (same convention as __maimePaintTex: painted zone =
+ * front of the head, u 0.28-0.72). Detection + base recovery only run inside
+ * this zone; the rest of the texture (neck, ears, back of head) is the skin
+ * sample source and is never touched. */
+var FACE_U0 = 0.28, FACE_U1 = 0.72, FACE_V0 = 0.12, FACE_V1 = 0.88;
+
+function _isPaintPixel(r, g, b){
+  var mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx - mn;
+  if (sat < 42 && mn > 185) return true;    // white paint (Sting white; warm whites included)
+  if (sat < 32 && mx < 64)  return true;    // black paint (Sting black around eyes/mouth)
+  return false;
+}
+/* Sample skin tone from the texture's unpainted margins (neck / sides / back of
+ * head). Median-of-samples so a stray hair or shadow pixel can't skew it. */
+function _sampleSkin(img, w, h){
+  var rs = [], gs = [], bs = [], d = img.data;
+  var n = 0;
+  for (var i = 0; i < 240; i++){
+    var u = (i % 2 === 0) ? (0.02 + 0.08 * ((i * 37 % 100) / 100)) : (0.90 + 0.08 * ((i * 53 % 100) / 100));
+    var v = 0.30 + 0.50 * ((i * 29 % 100) / 100);
+    var x = Math.floor(u * w), y = Math.floor(v * h), o = (y * w + x) * 4;
+    var r = d[o], g = d[o+1], b = d[o+2];
+    if (r < 40 && g < 40 && b < 40) continue;                    // skip near-black (hair/shadow)
+    if (d[o+3] < 200) continue;                                  // skip transparent texels
+    rs.push(r); gs.push(g); bs.push(b); n++;
+  }
+  if (!n) return [202, 162, 126];
+  function med(a){ a.sort(function(x, y){ return x - y; }); return a[Math.floor(a.length / 2)]; }
+  return [med(rs), med(gs), med(bs)];
+}
+function _paintFraction(img, w, h){
+  var d = img.data, x0 = Math.floor(FACE_U0 * w), x1 = Math.floor(FACE_U1 * w);
+  var y0 = Math.floor(FACE_V0 * h), y1 = Math.floor(FACE_V1 * h);
+  var paint = 0, total = 0;
+  for (var y = y0; y < y1; y += 2){ for (var x = x0; x < x1; x += 2){
+    var o = (y * w + x) * 4; total++;
+    if (_isPaintPixel(d[o], d[o+1], d[o+2])) paint++;
+  } }
+  return total ? paint / total : 0;
+}
+/* Build the BASE (bare face): copy of the paint texture with paint-like pixels
+ * inside the face zone replaced by sampled skin + slight variation, so the
+ * revealed skin reads as skin, not flat colour. Everything else — eyes, brows,
+ * lips, shading, ears, neck — is copied untouched. */
+function _buildBase(paintImg, w, h, skin){
+  var d = paintImg.data, base = new Uint8ClampedArray(d);
+  var x0 = Math.floor(FACE_U0 * w), x1 = Math.floor(FACE_U1 * w);
+  var y0 = Math.floor(FACE_V0 * h), y1 = Math.floor(FACE_V1 * h);
+  var rnd = _mulberry32(1234);
+  for (var y = y0; y < y1; y++){ for (var x = x0; x < x1; x++){
+    var o = (y * w + x) * 4;
+    if (_isPaintPixel(d[o], d[o+1], d[o+2])){
+      var v = (rnd() - 0.5) * 14;   // +/-7 per channel: skin is not flat
+      base[o]   = _clamp(skin[0] + v, 0, 255);
+      base[o+1] = _clamp(skin[1] + v, 0, 255);
+      base[o+2] = _clamp(skin[2] + v, 0, 255);
+    }
+  } }
+  return base;
+}
+
+/* ============================== canvas setup ============================== */
+/* Draw any image/canvas source into a fresh canvas, capped at texCap wide.
+ * Returns { canvas, ctx, w, h, img } or null. A tainted source (CORS failure)
+ * throws on getImageData — the caller treats that as "cannot wear this head". */
+function _toCanvas(src){
+  if (!src) return null;
+  var sw = src.width || src.videoWidth || 0, sh = src.height || src.videoHeight || 0;
+  if (!sw || !sh) return null;
+  var scale = Math.min(1, TUNE.texCap / sw);
+  var w = Math.max(2, Math.round(sw * scale)), h = Math.max(2, Math.round(sh * scale));
+  var c = document.createElement('canvas'); c.width = w; c.height = h;
+  var x = c.getContext('2d');
+  x.drawImage(src, 0, 0, w, h);
+  var img = x.getImageData(0, 0, w, h);   // throws if the source is tainted
+  return { canvas:c, ctx:x, w:w, h:h, img:img };
+}
+function _canvasFromImageData(data, w, h){
+  var c = document.createElement('canvas'); c.width = w; c.height = h;
+  var x = c.getContext('2d');
+  var img = x.createImageData(w, h); img.data.set(data); x.putImageData(img, 0, 0);
+  return { canvas:c, ctx:x };
+}
+
+/* Set up the worn-texture pipeline for one fighter from a source image (the
+ * head texture). origMap is the material's current map (for encoding/flipY).
+ * Returns true if this head carries paint and the pipeline is live. */
+function _setupFromImage(f, st, srcImg, origMap){
+  var key = _lookKey(f);
+  var layer = PAINT_LAYERS[key] || null;
+  var pc;
+  try{ pc = _toCanvas(srcImg); }catch(e){ return false; }   // tainted source: cannot read pixels
+  if (!pc) return false;
+  var frac = _paintFraction(pc.img, pc.w, pc.h);
+  var forced = !!PAINTED[key];
+  if (!layer && frac < TUNE.paintFracMin && !forced) return false;   // bare face: not our business
+  var baseData, skin = _sampleSkin(pc.img, pc.w, pc.h);
+  if (layer && layer.base){
+    /* True separate paint layer (customization engine): base comes from the layer. */
+    try{
+      var bc = _toCanvas(layer.base);
+      if (bc && bc.w === pc.w && bc.h === pc.h) baseData = bc.img.data;
+    }catch(e){ baseData = null; }
+    if (layer.paint){ try{ var lc = _toCanvas(layer.paint); if (lc && lc.w === pc.w && lc.h === pc.h) pc = lc; }catch(e){} }
+  }
+  if (!baseData) baseData = _buildBase(pc.img, pc.w, pc.h, skin);
+  var bc2 = _canvasFromImageData(baseData, pc.w, pc.h);
+  st.paintCanvas = pc.canvas; st.baseCanvas = bc2.canvas;
+  st.skin = skin; st.paintFrac = frac;
+  st.wornCanvas = document.createElement('canvas');
+  st.wornCanvas.width = pc.w; st.wornCanvas.height = pc.h;
+  st.wornCtx = st.wornCanvas.getContext('2d');
+  st._scratch = null; st._scratchCtx = null;   // rebuilt lazily at the new size on first redraw
+  st.mask = _buildMask(_hashStr(key || 'FIGHTER') ^ 0x9e3779b9);
+  st.maskCanvas = document.createElement('canvas');
+  st.maskCanvas.width = st.mask.w; st.maskCanvas.height = st.mask.h;
+  st.maskCtx = st.maskCanvas.getContext('2d');
+  st.maskImg = null;
+  /* The worn texture MUST match the original map's sampling or the face flips /
+   * shifts: glTF textures ship flipY=false, CanvasTexture defaults flipY=true. */
+  var tex = new THREE.CanvasTexture(st.wornCanvas);
+  if (origMap){
+    try{
+      tex.flipY = origMap.flipY;
+      tex.encoding = origMap.encoding;
+      tex.wrapS = origMap.wrapS; tex.wrapT = origMap.wrapT;
+      tex.anisotropy = Math.min(origMap.anisotropy || 1, 4);
+      if (origMap.minFilter) tex.minFilter = origMap.minFilter;
+      if (origMap.magFilter) tex.magFilter = origMap.magFilter;
+    }catch(e){}
+  }
+  st.wornTexture = tex;
+  st.hasPaint = true; st.restored = false; st.lastWearDrawn = -1;
+  _redraw(f, st, true);
+  return true;
+}
+
+/* ============================== the composite ============================== */
+/* worn = BASE + PAINT masked by the wear threshold + faint downward smear.
+ * Threshold is remapped so the top smudgeKeep of mask values ALWAYS survives:
+ * at full wear the face is bare except paint traces in the deepest crevices. */
+function _redraw(f, st, force){
+  if (!st || !st.hasPaint || !st.wornCtx) return;
+  var now = _now();
+  if (!force && (now - st.lastRedrawAt < TUNE.redrawMs)) return;
+  if (!force && Math.abs(st.wear - st.lastWearDrawn) < TUNE.redrawDw) return;
+  var vWear = _clamp((st.wear - TUNE.deadband) / (1 - TUNE.deadband), 0, 1);
+  var threshold = vWear * (1 - TUNE.smudgeKeep);
+  _thresholdMask(st, threshold);
+  var x = st.wornCtx, w = st.wornCanvas.width, h = st.wornCanvas.height;
+  x.globalCompositeOperation = 'source-over';
+  x.globalAlpha = 1;
+  x.drawImage(st.baseCanvas, 0, 0);
+  /* Paint through the thresholded mask: draw paint to a scratch canvas, punch
+   * the mask into its alpha with destination-in, then lay it over the base. */
+  if (!st._scratch){
+    st._scratch = document.createElement('canvas');
+    st._scratch.width = w; st._scratch.height = h;
+    st._scratchCtx = st._scratch.getContext('2d');
+  }
+  var sx = st._scratchCtx;
+  sx.globalCompositeOperation = 'source-over'; sx.globalAlpha = 1;
+  sx.clearRect(0, 0, w, h);
+  sx.drawImage(st.paintCanvas, 0, 0);
+  sx.globalCompositeOperation = 'destination-in';
+  sx.drawImage(st.maskCanvas, 0, 0, w, h);
+  x.drawImage(st._scratch, 0, 0);
+  /* Sweat-run smear: the surviving paint streaks downward as it wears. */
+  if (vWear > 0.05){
+    x.globalAlpha = TUNE.smearAlpha * vWear;
+    x.drawImage(st._scratch, 0, TUNE.smearPx);
+    x.globalAlpha = 1;
+  }
+  if (st.wornTexture) st.wornTexture.needsUpdate = true;   // texture upload only — never material.needsUpdate
+  st.lastWearDrawn = st.wear; st.lastRedrawAt = now;
+}
+
+/* Restore full paint (kill switch / match reset): redraw at wear 0, or swap
+ * the ORIGINAL material/map back in when tearing the pipeline down. */
+function _restoreFull(f, st){
+  if (!st || !st.hasPaint) return;
+  st.wear = 0; st.lastWearDrawn = -1;
+  _redraw(f, st, true);
+  st.restored = true;
+}
+function _teardown(f, st){
+  if (!st) return;
+  try{
+    if (st.kind === 'glb' && st.headMesh && st.origMat && st.headMesh.material === st.wornMat){
+      st.headMesh.material = st.origMat;
+    }
+    if (st.kind === 'procedural' && f._paintMat && st.origMap && f._paintMat.map === st.wornTexture){
+      f._paintMat.map = st.origMap;
+    }
+    if (st.wornMat && st.wornMat.dispose) st.wornMat.dispose();
+    if (st.wornTexture && st.wornTexture.dispose) st.wornTexture.dispose();
+  }catch(e){}
+  st.hasPaint = false; st.kind = null; st.headMesh = null;
+  st.wornMat = null; st.origMat = null; st.origMap = null; st.wornTexture = null;
+  st._scratch = null; st._scratchCtx = null;   // rebuilt at the next setup (sizes may differ)
+  st.discovered = false; st.restored = true;
+}
+
+/* ============================== discovery ============================== */
+/* Runs lazily on the update tick: GLB binds are async and dressFighter runs at
+ * startFight, both after this module installs. Discovery runs ONCE per model
+ * bind (modelRef) and caches negative results, so a bare-faced fighter costs
+ * one flag check per tick afterwards. Throttled to one attempt per 500 ms
+ * while a model is still loading. */
+function _discover(f, st){
+  if (!f || !st) return;
+  var now = _now();
+  if (now - st.discoverAt < 500) return;
+  st.discoverAt = now;
+  var model = f.model || null;
+  var procRef = (f.seg && f.seg.head && f._paintMat) ? f._paintMat : null;
+  /* --- GLB path first when a model is bound: the procedural body is HIDDEN
+   * under a bound GLB (setProcVisible(false) on bind), so the GLB head is the
+   * one the player sees. Wearing the hidden shell's paint instead would be
+   * invisible work. --- */
+  if (model){
+    if (st.modelRef === model && st.discovered) return;
+    if (st.hasPaint) _teardown(f, st);   // switching paths (or re-doing this one)
+    st.modelRef = model; st.procRef = null;
+    try{
+      var headMesh = _findHeadMesh(f, model);
+      if (!headMesh){ st.discovered = true; st.hasPaint = false; return; }   // no isolable head — see design doc
+      var mat = headMesh.material;
+      if (!mat || Array.isArray(mat) || !mat.map || !mat.map.image){
+        st.discovered = true; st.hasPaint = false; return;
+      }
+      st.origMat = mat; st.origMap = mat.map;
+      if (_setupFromImage(f, st, mat.map.image, mat.map)){
+        /* Clone the material; NEVER mutate the shared original (parse-cache +
+         * SkeletonUtils clones share materials — mutating would poison every
+         * future bind of this model). The clone keeps every other property. */
+        var worn = mat.clone();
+        worn.map = st.wornTexture;
+        st.wornMat = worn; st.headMesh = headMesh; st.kind = 'glb';
+        headMesh.material = worn;
+        st.discovered = true;
+        if (window.BANNON_FACEPAINT && window.BANNON_FACEPAINT.debug)
+          console.log('[facepaint] GLB paint live for ' + _lookKey(f) + ' on mesh "' + (headMesh.name || '?') + '" (paint frac ' + st.paintFrac.toFixed(2) + ')');
+        return;
+      }
+      st.discovered = true; st.hasPaint = false;   // bare face (or tainted texture) — leave alone
+    }catch(e){ st.discovered = true; st.hasPaint = false; }
+    return;
+  }
+  /* --- PROCEDURAL path: no model bound, so the proc body is visible and
+   * dressFighter's paint shell (if any) is the face the player sees. --- */
+  if (procRef && procRef.map && procRef.map.image){
+    if (st.procRef === procRef && st.discovered) return;
+    if (st.hasPaint && st.kind !== 'procedural') _teardown(f, st);
+    st.procRef = procRef; st.modelRef = null;
+    try{
+      st.origMap = procRef.map;
+      if (_setupFromImage(f, st, procRef.map.image, procRef.map)){
+        st.kind = 'procedural';
+        procRef.map = st.wornTexture;   // _paintMat is ALREADY a per-fighter clone — safe to retarget
+        st.discovered = true;
+        if (window.BANNON_FACEPAINT && window.BANNON_FACEPAINT.debug)
+          console.log('[facepaint] procedural paint live for ' + _lookKey(f) + ' (paint frac ' + st.paintFrac.toFixed(2) + ')');
+        return;
+      }
+    }catch(e){}
+    st.discovered = true; st.hasPaint = false;   // paint shell present but unreadable — leave alone
+    return;
+  }
+  st.discovered = false;   // nothing to discover yet (model still loading, no proc paint) — retry later
+}
+
+/* Find the head mesh of a bound GLB model. Scoring, best wins:
+ *   +10  name matches head|face|skull (and not hair/hat/mask/eye/brow/mouth)
+ *   +5..0 proximity of the mesh centre to the head bone's world position
+ *   +2   highest textured mesh centre (heads are on top)
+ * A mesh needs score >= 8 to qualify — a lone whole-body mesh (no separate
+ * head) must NOT qualify, or wear would smear the entire body texture.
+ * Requires the mesh to carry its own map; untextured head meshes can't wear. */
+function _findHeadMesh(f, model){
+  var headPos = null;
+  try{
+    var bones = (model.userData && model.userData.boneByName) || null;
+    if (bones){
+      var hb = null;
+      for (var k in bones){
+        var lk = String(k).toLowerCase();
+        if (lk === 'head' || lk === 'mixamorighead' || lk === 'rig_head' || lk.indexOf('head') !== -1){
+          if (!/forehead|headgear/.test(lk)){ hb = bones[k]; break; }
+        }
+      }
+      if (hb && hb.getWorldPosition){
+        headPos = hb.getWorldPosition(new THREE.Vector3());
+      }
+    }
+  }catch(e){ headPos = null; }
+  var best = null, bestScore = 0;
+  var tmpV = new THREE.Vector3();
+  try{
+    model.traverse(function(o){
+      if (!o.isMesh || !o.geometry) return;
+      var m = o.material;
+      if (!m || Array.isArray(m) || !m.map || !m.map.image) return;
+      var name = String(o.name || '');
+      var lname = name.toLowerCase();
+      if (/hair|hat|mask|eye|brow|mouth|teeth|tongue|earring|glasses/.test(lname)) return;
+      var score = 0;
+      if (/head|face|skull/.test(lname)) score += 10;
+      try{
+        if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+        var c = o.geometry.boundingBox.getCenter(new THREE.Vector3());
+        o.localToWorld(c);
+        if (headPos){
+          var d = c.distanceTo(headPos);
+          score += _clamp(5 - d * 8, 0, 5);   // within ~0.6 m of the head bone scores
+        }
+        tmpV.copy(c);   // highest-mesh bonus is relative; approximate via world Y vs model height
+        if (model.userData && model.userData.minY != null){
+          var relY = (c.y - (model.position.y || 0)) / 1.78;
+          if (relY > 0.78) score += 2;
+        }
+      }catch(e2){}
+      if (score > bestScore){ bestScore = score; best = o; }
+    });
+  }catch(e){ return null; }
+  return (bestScore >= 8) ? best : null;
+}
+
+/* ============================== wear model ============================== */
+/* CONTACT-DRIVEN (v2.0.0, Mars's ruling 2026-11-21 ~18:59): wear comes from
+ * discrete head/face contact events, each adding an increment scaled by the
+ * hit's severity. Fatigue/sweat + match time are SMALL CAPPED secondaries.
+ *
+ *   wear = contactWear + fatigueCap * (fatigueExposure / fatigueFull)
+ *                       + timeCap    * (matchT / timeFull), clamped 0..1,
+ *   monotonic within a match (paint never regrows — 2K never restores it
+ *   mid-match either; the no-paint look is a separate attire).
+ *
+ *   contactWear = SUM over head hits of (hitBase + hitSev * severity) * zoneMul [* finisherMul]
+ *     severity = clamp(move.power / sevPowerRef, 0, 1), falling back to
+ *                clamp(rawDmg / sevDmgRef, 0, 1) when the move has no power.
+ *                move.power is the severity signal because it is the move's
+ *                intrinsic stat — it does not move when the player retunes
+ *                DMG_SCALE or FIGHT_LEN, while raw dmg does.
+ *     zoneMul  = highMul (standing HIGH), groundHeadMul (GROUND/HEAD-zone),
+ *                headbuttMul (HEADBUTT-limb).
+ *
+ * Pacing (defaults; retune TUNE.* if live play disagrees):
+ *   a normal head strike (power ~55) adds ~0.03 + 0.05*0.55 ≈ 0.058 wear.
+ *   The first chips show after the 2nd head shot (deadband 0.08); ~10 clean
+ *   head shots ≈ 0.58; a sustained head beating strips most of it by late
+ *   match, as in 2K ("mostly smeared off by the end of a match"). A finisher
+ *   to the head (power 100+, x1.5) adds ~0.12 in one shot.
+ *   A fighter who never gets touched in the head tops out at 0.15 wear
+ *   (fatigueCap + timeCap) — a faint sweat smudge, never a strip.
+ *
+ * cumHeadDmg is KEPT as a calibration record only (it no longer drives wear).
+ * NOTE on the v1 normalizer: v1's headDmgFull=150 was miscalibrated — the wrap
+ * sees RAW damage (pre-FIGHT_LEN division), and one clean head strike is
+ * ~160-230 raw at DMG_SCALE 8, so 150 raw was ONE head shot, not 8-12. The
+ * per-hit model has no such trap: it counts CONTACTS, not damage points. */
+/* Wear increment for one head/face contact. dmg = raw damage as the wrap sees
+ * it (pre-FIGHT_LEN); mv = the move object (may be {}); zoneMul from the hit
+ * zone. Returns a wear increment in [0, ~0.12] at default tuning. */
+function _contactIncrement(dmg, mv, zoneMul){
+  var sev;
+  if (mv && typeof mv.power === 'number' && mv.power > 0)
+    sev = _clamp(mv.power / TUNE.sevPowerRef, 0, 1);
+  else
+    sev = _clamp((+dmg || 0) / TUNE.sevDmgRef, 0, 1);
+  var inc = (TUNE.hitBase + TUNE.hitSev * sev) * zoneMul;
+  /* Finisher moves hit the face hardest (2K: finishers are the big
+   * paint-strippers). isFinisherMove is a real engine API (BANNON_GAMEFEEL,
+   * defined ~line 67672 of the src); guarded — absent means no bonus. */
+  try{
+    if (mv && window.BANNON_GAMEFEEL && typeof window.BANNON_GAMEFEEL.isFinisherMove === 'function'
+        && window.BANNON_GAMEFEEL.isFinisherMove(mv)) inc *= TUNE.finisherMul;
+  }catch(e){}
+  return inc;
+}
+/* Apply one head/face contact to a fighter's state: accumulate the increment,
+ * count the hit, recompute wear, redraw (throttled). Called by the
+ * applyDamage wrap AND by the simulateHit debug API — one code path. */
+function _applyContact(f, st, dmg, mv, zoneMul){
+  if (!st) return 0;
+  var inc = _contactIncrement(dmg, mv, zoneMul);
+  st.contactWear = _clamp(st.contactWear + inc, 0, 1);
+  st.headHits += 1;
+  st.cumHeadDmg += (+dmg || 0) * zoneMul;   // calibration record only
+  var w = _computeWear(st);
+  if (w !== st.wear){
+    st.wear = w; st.restored = false;
+    if (st.hasPaint) _redraw(f, st, false);
+  }
+  if (window.BANNON_FACEPAINT && window.BANNON_FACEPAINT.debug)
+    console.log('[facepaint] head contact on ' + _lookKey(f) + ': +' + inc.toFixed(3) + ' wear (hits ' + st.headHits + ', wear ' + st.wear.toFixed(3) + ')');
+  return inc;
+}
+function _computeWear(st){
+  var fat = _clamp(st.fatigueExposure / TUNE.fatigueFull, 0, 1) * TUNE.fatigueCap;
+  var tim = _clamp(st.matchT / TUNE.timeFull, 0, 1) * TUNE.timeCap;
+  var w = st.contactWear + fat + tim;
+  return _clamp(Math.max(w, st.wear), 0, 1);   // monotonic: paint never regrows mid-match
+}
+function _matchLive(){
+  try{
+    if (typeof gameState !== 'undefined' && gameState !== 'fight') return false;
+    if (window.__officialMatch === false) return false;   // bell-gated: entrances / ramp brawls don't count
+    return true;
+  }catch(e){ return false; }
+}
+function _tick(f, dt){
+  if (!f || !dt || dt <= 0) return;
+  var api = window.BANNON_FACEPAINT;
+  var st = _state(f, true);
+  if (!st) return;
+  /* Discovery (cheap after the first pass: one flag check per tick). */
+  if (!st.discovered || st.modelRef !== (f.model || null)) _discover(f, st);
+  /* Kill switch: restore full paint once, then idle. While disabled NOTHING
+   * accumulates (the damage wrap skips contact too) — re-enabling mid-match
+   * resumes from the wear at the moment it was switched off. */
+  if (api && api.enabled === false){
+    if (st.hasPaint && !st.restored) _restoreFull(f, st);
+    return;
+  }
+  if (st.debugHold && st.debugWear != null){
+    if (st.wear !== st.debugWear){ st.wear = st.debugWear; _redraw(f, st, true); }
+    return;
+  }
+  if (!_matchLive()) return;
+  /* SECONDARY drivers (capped — they can never strip paint on their own):
+   * official match time + fatigue exposure (sweat). The PRIMARY driver is
+   * head contact, applied in the applyDamage wrap via _applyContact. */
+  st.matchT += dt;
+  /* Fatigue driver: exposure = time spent gassed. Stamina regenerates, so the
+   * INSTANT value flickers — the exposure integral is what sweat remembers.
+   * NOTE: uses maxStamina, not the /100 hardcode the sweat code uses. */
+  try{
+    var maxS = f.maxStamina || 100;
+    var s01 = _clamp((f.stamina != null ? f.stamina : maxS) / maxS, 0, 1);
+    st.fatigueExposure += dt * (1 - s01);
+  }catch(e){}
+  var w = _computeWear(st);
+  if (w !== st.wear){
+    st.wear = w; st.restored = false;
+    if (st.hasPaint) _redraw(f, st, false);
+  }
+  /* Re-assert our maps: dressFighter re-runs on attire changes and resets
+   * _paintMat.map to the shared texture; rebinds swap materials. Cheap ref
+   * checks, no work when nothing changed. */
+  try{
+    if (st.kind === 'procedural' && st.hasPaint && f._paintMat && f._paintMat.map !== st.wornTexture){
+      f._paintMat.map = st.wornTexture;
+      if (st.wornTexture) st.wornTexture.needsUpdate = true;
+    }
+    if (st.kind === 'glb' && st.hasPaint && st.headMesh && st.headMesh.material !== st.wornMat){
+      if (st.headMesh.material === st.origMat) st.headMesh.material = st.wornMat;
+      else _discover(f, st);   // something else replaced the material — re-discover
+    }
+  }catch(e){}
+}
+
+/* ============================== hooks ============================== */
+/* applyDamage wrap (brick-118 pattern): CONTACT-DRIVEN wear. Each head/face
+ * hit adds a per-hit increment via _applyContact — scaled by the hit's
+ * severity (move.power) and the hit zone. Verified signature (engine line
+ * 12420): applyDamage(opp, dmg, attacker, move, forceDown); the wrap sees RAW
+ * dmg (the core divides by FIGHT_LEN inside). move.height is HIGH/MID/LOW/
+ * GROUND; GROUND hits carry move._groundZone ('HEAD'/'FEET'/chest); headbutts
+ * arrive as move.limb === 'HEADBUTT' with NO height at all (engine line
+ * 55357) — that is why the limb check matters.
+ *   Head contact = HIGH height, OR GROUND with _groundZone 'HEAD', OR a limb
+ *   containing 'HEAD' (headbutts, headlocks — direct face contact).
+ *   Body damage contributes NOTHING: a fighter worked over in the ribs keeps
+ *   full paint, as in 2K (the driver is the face being pummeled, not HP lost).
+ * Two guards, both mirroring the core:
+ *   - the core early-returns on invulnerability (line ~12428: opp.invuln > 0
+ *     and not down and not forced down) — a hit the core ignores never landed,
+ *     so it chips no paint. We mirror that check so the wrap can't count
+ *     phantom contacts.
+ *   - contact only counts in the fight state (gameState 'fight'): entrances
+ *     can't chip paint. (Deliberately NOT bell-gated on __officialMatch — a
+ *     head shot that lands in the ring is contact, bell or no bell; the
+ *     time/fatigue secondaries keep the full bell gate in _tick.) */
+function _installDamageHook(){
+  try{
+    if (typeof window.applyDamage !== 'function') return false;
+    if (window.applyDamage._facepaint) return true;
+    var orig = window.applyDamage;
+    var wrapped = function(opp, dmg, attacker, move, forceDown){
+      try{
+        if (opp && dmg > 0){
+          var mv = move || {};
+          var zoneMul = 0;
+          if (mv.height === 'HIGH') zoneMul = TUNE.highMul;
+          else if (mv.height === 'GROUND' && mv._groundZone === 'HEAD') zoneMul = TUNE.groundHeadMul;
+          else if (mv.limb && String(mv.limb).indexOf('HEAD') !== -1)
+            zoneMul = (String(mv.limb) === 'HEADBUTT') ? TUNE.headbuttMul : TUNE.highMul;
+          if (zoneMul > 0){
+            /* Mirror the core's invulnerability early-return (engine ~12428):
+             * a hit the core ignores never landed. */
+            var blocked = false;
+            try{
+              if ((opp.invuln || 0) > 0 && !forceDown){
+                var down = (typeof opp.isDown === 'function') ? opp.isDown() : false;
+                if (!down) blocked = true;
+              }
+            }catch(e2){}
+            var inFight = true;
+            try{ if (typeof gameState !== 'undefined' && gameState !== 'fight') inFight = false; }catch(e3){}
+            if (!blocked && inFight){
+              var api = window.BANNON_FACEPAINT;
+              if (!api || api.enabled !== false){   // kill switch: hooks idle, no accumulation
+                var st = _state(opp, true);
+                if (st) _applyContact(opp, st, dmg, mv, zoneMul);
+              }
+            }
+          }
+        }
+      }catch(e){}
+      return orig.apply(this, arguments);
+    };
+    wrapped._facepaint = true;
+    window.applyDamage = wrapped;
+    return true;
+  }catch(e){ return false; }
+}
+/* Fighter.prototype.update wrap (same pattern as the bricks at ~22302/~24420):
+ * dt per fighter per frame — the time + fatigue drivers live here. */
+function _installUpdateHook(){
+  try{
+    if (typeof Fighter === 'undefined' || !Fighter.prototype.update) return false;
+    if (Fighter.prototype.update._facepaint) return true;
+    var orig = Fighter.prototype.update;
+    var wrapped = function(dt){
+      var r = orig.apply(this, arguments);
+      try{ _tick(this, dt); }catch(e){}
+      return r;
+    };
+    wrapped._facepaint = true;
+    Fighter.prototype.update = wrapped;
+    return true;
+  }catch(e){ return false; }
+}
+/* startFight wrap (same pattern as the bricks at ~49591/~49763): the reset
+ * point. New matches build fresh Fighter objects, so state resets itself —
+ * this wrap restores original materials on the outgoing fighters (so no worn
+ * clone outlives its match) and drops their state. */
+function _installStartHook(){
+  try{
+    if (typeof window.startFight !== 'function') return false;
+    if (window.startFight._facepaint) return true;
+    var orig = window.startFight;
+    var wrapped = function(){
+      try{
+        if (typeof fighters !== 'undefined' && fighters){
+          for (var i = 0; i < fighters.length; i++){
+            var f = fighters[i]; if (!f) continue;
+            var st = _state(f, false);
+            if (st) _teardown(f, st);
+            _dropState(f);
+          }
+        }
+      }catch(e){}
+      return orig.apply(this, arguments);
+    };
+    wrapped._facepaint = true;
+    window.startFight = wrapped;
+    return true;
+  }catch(e){ return false; }
+}
+
+/* ============================== public API ============================== */
+window.BANNON_FACEPAINT = {
+  enabled: true,
+  version: '2.0.0',
+  debug: false,
+  tune: TUNE,
+  painted: PAINTED,
+  /* Current wear 0..1 for a fighter (0 = full paint). */
+  wearOf: function(f){ var st = f ? _state(f, false) : null; return st ? st.wear : 0; },
+  /* Debug/verification: pin a fighter's wear (0..1) for posed renders.
+   * setWear(f, null) releases the hold. Hold survives ticks until released. */
+  setWear: function(f, v){
+    var st = f ? _state(f, true) : null; if (!st) return;
+    if (v == null){ st.debugHold = false; st.debugWear = null; return; }
+    st.debugHold = true; st.debugWear = _clamp(+v || 0, 0, 1);
+    st.wear = st.debugWear; st.restored = false;
+    if (!st.discovered) _discover(f, st);
+    if (st.hasPaint) _redraw(f, st, true);
+  },
+  resetFighter: function(f){
+    var st = f ? _state(f, false) : null; if (!st) return;
+    st.wear = 0; st.contactWear = 0; st.headHits = 0; st.cumHeadDmg = 0;
+    st.fatigueExposure = 0; st.matchT = 0;
+    st.debugHold = false; st.debugWear = null;
+    _restoreFull(f, st);
+  },
+  restore: function(f){
+    var st = f ? _state(f, false) : null; if (!st) return;
+    _teardown(f, st);
+  },
+  registerPainted: function(key){ if (key) PAINTED[String(key).toUpperCase()] = 1; },
+  /* True separate paint layer for one look key (customization engine):
+   * registerPaintLayer('TOXIN', paintCanvasOrImage, baseCanvasOrImage). */
+  registerPaintLayer: function(key, paint, base){
+    if (!key || !paint || !base) return;
+    PAINT_LAYERS[String(key).toUpperCase()] = { paint:paint, base:base };
+  },
+  /* Debug/calibration: simulate ONE head/face contact on a fighter WITHOUT
+   * going through applyDamage (no hp loss, no combo, no announcements).
+   * simulateHit(f, 180, { power:55, height:'HIGH' }) — same increment math as
+   * a real hit. dmg = raw damage (used only for severity fallback when the
+   * move has no power); move = { power, height, limb, _groundZone }.
+   * Returns the wear increment added. */
+  simulateHit: function(f, dmg, move){
+    var st = f ? _state(f, true) : null; if (!st) return 0;
+    var mv = move || {};
+    var zoneMul = 0;
+    if (mv.height === 'HIGH') zoneMul = TUNE.highMul;
+    else if (mv.height === 'GROUND' && mv._groundZone === 'HEAD') zoneMul = TUNE.groundHeadMul;
+    else if (mv.limb && String(mv.limb).indexOf('HEAD') !== -1)
+      zoneMul = (String(mv.limb) === 'HEADBUTT') ? TUNE.headbuttMul : TUNE.highMul;
+    else zoneMul = TUNE.highMul;   // simulateHit defaults to a standing head shot
+    if (!st.discovered) _discover(f, st);
+    return _applyContact(f, st, dmg || 0, mv, zoneMul);
+  },
+  stateOf: function(f){ return f ? _state(f, false) : null; },
+  /* Force re-discovery (e.g. after a mid-match attire/model swap). */
+  rediscover: function(f){
+    var st = f ? _state(f, false) : null; if (!st) return;
+    _teardown(f, st); st.discovered = false; st.modelRef = null; st.procRef = null; st.discoverAt = 0;
+    _discover(f, st);
+  }
+};
+
+_installDamageHook();
+_installUpdateHook();
+_installStartHook();
+try{ console.log('%c[BANNON · FACEPAINT v2] contact-driven paint wear online — kill switch: BANNON_FACEPAINT.enabled=false', 'color:#ff88cc;font-weight:bold;background:#14060f;padding:3px 8px'); }catch(e){}
+})();
+/* ===== BANNON_SHOWCASE_MATCH — TOXIN vs LOCOMOTIVE, the showcase match =====
+ *
+ * STATUS: UNTESTED — design-phase code. Written against the engine source
+ * read from muse/web-upgrade (BANNON_v150.src.html, web-upgrade ~15:18
+ * 2026-11-21, 80,993 lines; branch HEAD 87b5a42a verified via the GitHub
+ * API). NOT run in-game, NOT built, NOT deployed. Integration + testing
+ * happen after Mars gives the go-ahead (see INTEGRATION_NOTE.md).
+ *
+ * Mars's order (2026-11-21 ~17:05): the two perfected characters fight a
+ * full match that feels like WWE 2K26 — full 2K26 ring/arena/barricades/
+ * crowd reskinned to Bannon's stuff, Bannon's controls + physics on top.
+ * The match video IS authorized (overrides the showcase hold for this
+ * match only). MODELS STAY AS THEY ARE — no restyling.
+ *
+ * WHAT THIS BRICK IS: a match director, not a match engine. It sets up
+ * one booked singles match (TOXIN vs LOCOMOTIVE, via canon keys), arms
+ * the finish handling the engine is missing (see THE FINISH BUG below),
+ * dresses the room (arena preset, 2K ring mode, 2K crowd mode, broadcast
+ * camera, run-ins off), and gets out of the way. The fight itself runs
+ * on the engine's own combat, physics (LIFTPHYS), movement and AI.
+ *
+ * WHAT THIS BRICK NEVER DOES:
+ *   - No GLB paths. Fighters resolve through charModelFor() / the canon
+ *     alias (TOXIN -> STING is live; LOCOMOTIVE has direct rows on
+ *     PR #269) at startFight time, so the perfected models swap in
+ *     cleanly when their PRs merge. Verified in the merged #222 dist
+ *     (= current HEAD, parent 2026-11-21 ~18:20): STING is a
+ *     CHAR_MODEL_DEFAULTS key; TOXIN and LOCOMOTIVE are NOT — a bare
+ *     CHAR_MODEL_DEFAULTS['TOXIN'] lookup returns nothing, so the
+ *     alias is load-bearing for Toxin and Locomotive's default only
+ *     exists once #269 lands. This brick NEVER does a bare defaults
+ *     lookup; it calls charModelFor() only, and preflight guards +
+ *     logs a missing key. A missing model row REFUSES to
+ *     start (fail closed — a showcase must never open on a procedural
+ *     body), unless the parent passes {allowProcedural:true} for a test.
+ *   - No invented move names. Finishers come from FINISHER_MOVES
+ *     (THE OVERDOSE / THE DERAILMENT) and equipped slots; signatures
+ *     come from equipped slots / CHAR_FINISHERS.sig. Canon naming is
+ *     Mars's call — this brick authors none of it.
+ *   - No on-screen text during play. The only announces this brick
+ *     causes are the engine's own result announces (endRound/endMatch)
+ *     plus a log-only record. Preflight failures announce OUTSIDE a
+ *     match, where announce() is the small corner status line.
+ *   - No movement/physics internals. It uses the movement system and
+ *     LIFTPHYS as-is (the reconciled v1.0.9 lands via the coordinator;
+ *     this brick never touches either v1.0.9's code).
+ *   - No mid-match moveset switching (Mars's rule ~17:20). Movesets are
+ *     picked ONCE at play() time: a 2K26 source from the registry when
+ *     one exists for the fighter, else the engine's current resolution.
+ *
+ * THE FINISH BUG (verified in the src snapshot — this is WHY this brick
+ * has to exist):
+ *   - PIN: startPin's 3-count sets victim.hp = 0, announces
+ *     'referee: THREE!!! PINNED!', calls BANNON_PINS._fall (rating
+ *     credit only) and endPin('down'). NOTHING calls declareWinner.
+ *     Then BANNON_MATCHRULES (koWin:false by default) regenerates the
+ *     victim (4 s delay, 4.5%/s, 55% ceiling) and the match just...
+ *     continues. A pinfall does not end a match in this engine.
+ *   - SUBMISSION: _v77StartSubmission's tapout sets victim.hp = 0 in a
+ *     SUBMISSION-type match (hp - 120 otherwise) and announces
+ *     'TAP OUT'. NOTHING calls declareWinner. Same hang.
+ *   - KO wins are the only path that declares — and MATCHRULES REFUSES
+ *     them by default (koWin:false): the intercept blocks declareWinner
+ *     whenever the loser has _koTriggered set and hp <= 0. Pin/sub
+ *     finishes never set _koTriggered, so a declareWinner call for a
+ *     FALL passes straight through the intercept — but nobody makes it.
+ *   This brick makes it. Pin completions are caught by wrapping
+ *   BANNON_PINS._fall (called ONLY on a completed 3-count); tapouts
+ *   are caught by wrapping _v77StartSubmission (snapshot the victim's
+ *   hp at hold start) plus a 100 ms poll (a hold that ends with the
+ *   victim's hp down >= 50 IS a tapout — escape, rope break and
+ *   powered-out all leave hp untouched). Both funnel into ONE
+ *   declareFinish(), which clears _koTriggered (the win is a fall,
+ *   not a KO — clearing the flag is honest bookkeeping so the
+ *   intercept doesn't misread it), lifts the loser to hp 1 (so
+ *   endRound reads 'X TAKES IT' instead of 'X — K.O.' — the meter is
+ *   not the story, the fall is), fires the crowd, and calls
+ *   declareWinner(winner, loser) after a short beat (900 ms pin,
+ *   1200 ms submission — the fall needs a moment to read).
+ *
+ * PRESENTATION (binding standard, docs/presentation/):
+ *   - No full-screen / centre-screen text during play. Ever.
+ *   - A move name shows AT MOST ONCE, in ONE small broadcast
+ *     lower-third, ONLY for finishers / signatures / the result —
+ *     and the engine's BANNON_PRESENT already enforces that (4 s
+ *     dedupe, 2200 ms fade, 3200 ms for results). This brick adds no
+ *     lower-thirds of its own: the visible result is the engine's
+ *     two-beat 'X TAKES IT' -> 'X WINS'. The finish METHOD (pinfall /
+ *     submission) goes to the event log + the 'bannon:showcase-result'
+ *     event + status(), never to a third on-screen call.
+ *   - Crowd pops for finishers/signatures/near-falls ride the existing
+ *     crowdReaction() hook via the 'bannon:announce' event — bodies,
+ *     camera and crowd tell it; no new text.
+ *
+ * ENTRY POINTS:
+ *   BANNON_SHOWCASE_MATCH.play(opts) — start the showcase.
+ *     opts: { arena:'BUC', p1Alt:null, p2Alt:null, demo:false,
+ *             crowdMode:null, allowProcedural:false,
+ *             playP2Entrance:false }
+ *     demo:true = AI vs AI (both controls 'AI') for the video capture.
+ *   BANNON_SHOWCASE_MATCH.stop() — tear down the brick's watchers
+ *     (does NOT end a match in progress).
+ *   BANNON_SHOWCASE_MATCH.setEnabled(bool) — kill switch. False
+ *     removes the menu button, stops the poll, restores the wrapped
+ *     engine functions. True re-arms (hooks reinstall on next play).
+ *   BANNON_SHOWCASE_MATCH.status() — JSON-safe state snapshot.
+ *   Menu: a 'SHOWCASE · TOXIN vs LOCOMOTIVE' button is added to the
+ *   main menu (menu only — never over the play area).
+ *   URL: ?showcase=toxin-locomotive auto-plays after boot (hands-free
+ *   path for the video capture lane); add &demo=1 for AI vs AI.
+ *
+ * DEPENDENCIES (all optional at runtime — the brick degrades, see
+ * MATCH_DESIGN.md §9): perfected TOXIN/LOCOMOTIVE models + movesets
+ * (perfection lanes), 2K26 ring kit (PR #260) + ring assembly lane,
+ * 2K crowd (PR #266) + crowd-face lane, arena-systems lane, reconciled
+ * movement v1.0.9 (coordinator), 2K26-first moveset ordering
+ * (movesets lane). Nothing here is load-bearing except the two model
+ * rows (preflight) and the engine's own startFight/declareWinner.
+ */
+(function(){
+  'use strict';
+
+  // Guard: the hand-splice installs each module once, but a double-eval
+  // (dev reload, harness re-run) must not double-wrap engine functions.
+  if (window.__showcaseMatchInstalled) return;
+  window.__showcaseMatchInstalled = true;
+
+  var VERSION = '1.0.0-design-untested';
+  var P1_KEY = 'TOXIN';        // Sting — canon key, never a GLB path
+  var P2_KEY = 'LOCOMOTIVE';   // Matt Bloom / Albert 1999 — canon key
+  var DEFAULT_ARENA = 'BUC';   // flagship home arena; Mars can re-pick
+  var POLL_MS = 100;           // finish poll — cheap, match-time only
+  var PIN_BEAT_MS = 900;       // let the 3-count read before the declare
+  var SUB_BEAT_MS = 1200;      // let the tapout read before the declare
+  var SUB_WATCH_MAX_MS = 15000;// stale-watch guard (a hold never lasts this long)
+
+  var enabled = true;
+  var active = false;          // a showcase match is running
+  var finished = false;        // a finish has been declared
+  var finishInfo = null;       // {method, winner, loser, at}
+  var bellAt = null;
+  var pollTimer = null;
+  var subWatch = null;         // {attacker, victim, hp0, type, t0}
+  var savedRules = null;       // MATCH_RULES snapshot (restored on teardown)
+  var savedRunIn = null;       // BANNON_BROADCAST run-in chance (restored)
+  var origFall = null;         // BANNON_PINS._fall original
+  var origSub = null;          // window._v77StartSubmission original
+  var hooksInstalled = false;
+  var menuBtn = null;
+  var log = [];                // small ring log for status()
+
+  function note(msg){
+    try{
+      log.push({ t: Date.now(), m: String(msg) });
+      if (log.length > 40) log.splice(0, log.length - 40);
+    }catch(e){}
+  }
+
+  // ---- cross-scope readers (the MATCHRULES / MOVESET_SOURCES pattern:
+  // gameState / fighters / CAM_CFG are top-level let/const in earlier
+  // script blocks, so window.* does not see them — read via Function) --
+  function gs(){
+    try{
+      return (new Function('try{ return typeof gameState!=="undefined"?gameState:null; }catch(e){ return null; }'))();
+    }catch(e){ return null; }
+  }
+  function fighters_(){
+    try{
+      return (new Function('try{ return typeof fighters!=="undefined"?fighters:null; }catch(e){ return null; }'))() || [];
+    }catch(e){ return []; }
+  }
+  function fnameOf(f){
+    try{
+      if (f && f.opts && f.opts.name) return f.opts.name;
+      if (f && f.name) return f.name;
+    }catch(e){}
+    return '?';
+  }
+  function setBroadcastCam(){
+    // CAM_CFG.mode 'broadcast' is the engine default; assert it so a
+    // leftover 'action' mode from another session can't strand the
+    // showcase on the circling camera. Best-effort — failure is fine.
+    try{
+      return !!(new Function('try{ if(typeof CAM_CFG!=="undefined" && CAM_CFG){ CAM_CFG.mode="broadcast"; return true; } return false; }catch(e){ return false; }'))();
+    }catch(e){ return false; }
+  }
+  function crowdPop(intensity){
+    try{ if (typeof window.crowdReaction === 'function') window.crowdReaction(intensity); }catch(e){}
+  }
+
+  // ---- preflight: both fighters must have a REAL model row -----------
+  // Resolves through charModelFor (user binding > CHAR_MODEL_DEFAULTS >
+  // canon alias), exactly as startFight -> applyCharModels does. A
+  // missing row means the procedural body would show — fail closed.
+  function modelRowFor(key){
+    try{
+      if (typeof window.charModelFor === 'function') return window.charModelFor(key);
+      if (typeof charModelFor === 'function') return charModelFor(key);
+    }catch(e){}
+    return null;
+  }
+  function preflight(){
+    var p1 = modelRowFor(P1_KEY), p2 = modelRowFor(P2_KEY);
+    return {
+      p1: { key: P1_KEY, row: p1 ? { url: p1.url || null, name: p1.name || null } : null },
+      p2: { key: P2_KEY, row: p2 ? { url: p2.url || null, name: p2.name || null } : null },
+      ok: !!(p1 && p1.url && p2 && p2.url)
+    };
+  }
+
+  // ---- movesets: 2K26-first, picked ONCE, never mid-match ------------
+  // The movesets lane (a6167073) owns the registry + ordering. This only
+  // ACTIVATES a 2K26 source when the registry already has one for the
+  // fighter — it never invents a source id and never switches mid-match.
+  // Registry state at design time (web-upgrade @87b5a42a, verified):
+  // 6 wrestlers, neither TOXIN nor LOCOMOTIVE among them — so until the
+  // lane lands, both fighters run the engine's current resolution and
+  // the gap is reported in status(), not papered over.
+  function resolveMovesets(){
+    var out = {};
+    [P1_KEY, P2_KEY].forEach(function(key){
+      var rec = { key: key, source: null, note: 'engine-default' };
+      try{
+        var S = window.BANNON_MOVESET_SOURCES;
+        if (S && typeof S.sourcesFor === 'function'){
+          var srcs = S.sourcesFor(key) || [];
+          var pick = null;
+          for (var i = 0; i < srcs.length; i++){
+            if (/2k26/i.test(String(srcs[i]))){ pick = srcs[i]; break; }
+          }
+          if (pick){
+            if (typeof S.setActiveMoveset === 'function') S.setActiveMoveset(key, pick);
+            if (typeof S.warmMoveset === 'function'){ try{ S.warmMoveset(key); }catch(e){} }
+            rec.source = pick; rec.note = '2k26-first';
+          } else if (srcs.length){
+            rec.note = 'no-2k26-source; sources: ' + srcs.join(',');
+          } else {
+            rec.note = 'no-registry-entry';
+          }
+        } else {
+          rec.note = 'registry-unavailable';
+        }
+      }catch(e){ rec.note = 'resolve-error: ' + (e && e.message); }
+      out[key] = rec;
+    });
+    return out;
+  }
+
+  // ---- the room: arena, ring, crowd, camera, run-ins ------------------
+  function applyArena(arena, crowdMode){
+    var applied = { arena: null, ring: null, crowd: null, camera: null, runIns: null };
+    try{
+      if (window.ARENA_PRESETS && window.ARENA_PRESETS[arena] &&
+          typeof window.setArenaPreset === 'function'){
+        window.setArenaPreset(arena);
+        applied.arena = arena;
+      } else {
+        applied.arena = 'preset-missing:' + arena;
+      }
+    }catch(e){ applied.arena = 'error: ' + (e && e.message); }
+    try{
+      var R = window.BANNON_RING_2K;
+      if (R){
+        // 2K kit on; LED apron = the brand-neutral default whose _movie
+        // meshes carry the BANNON canvas texture. The fabric variants
+        // keep their real 2K textures (WWE logos) — never the default.
+        if (typeof R.setMode === 'function') R.setMode('2k');
+        if (typeof R.setApron === 'function') R.setApron('led');
+        applied.ring = '2k/led-apron';
+      } else {
+        applied.ring = 'ring-2k-absent: engine-default-ring';
+      }
+    }catch(e){ applied.ring = 'error: ' + (e && e.message); }
+    try{
+      var C = window.BANNON_CROWD_2K;
+      if (C && typeof C.setCrowdMode === 'function'){
+        // '2k' = procedural fans on the real 2K seat layout (the
+        // default). NEVER force '2k-real' here: with only the C_00
+        // child body in hand it would be a crowd of children. The
+        // parent may pass crowdMode:'2k-real' once adult bodies land.
+        var want = crowdMode || '2k';
+        C.setCrowdMode(want);
+        applied.crowd = want;
+      } else {
+        applied.crowd = 'crowd-2k-absent: engine-default-crowd';
+      }
+    }catch(e){ applied.crowd = 'error: ' + (e && e.message); }
+    applied.camera = setBroadcastCam() ? 'broadcast' : 'broadcast-assumed';
+    try{
+      // A clean showcase 1v1: no run-ins breaking up the finish.
+      // Restored on teardown.
+      var B = window.BANNON_BROADCAST;
+      if (B && typeof B.runInChance === 'function'){
+        savedRunIn = B.runInChance();
+        B.runInChance(0);
+        applied.runIns = 'off-for-showcase';
+      } else {
+        applied.runIns = 'broadcast-absent';
+      }
+    }catch(e){ applied.runIns = 'error: ' + (e && e.message); }
+    return applied;
+  }
+
+  // ---- finish hooks (installed at play() time — BANNON_PINS and the
+  // submission meter both exist by then; nothing is wrapped at load) ----
+  function installFinishHooks(){
+    if (hooksInstalled) return true;
+    var ok = { fall: false, sub: false };
+    try{
+      var P = window.BANNON_PINS;
+      if (P && typeof P._fall === 'function' && !P._fall.__showcase){
+        origFall = P._fall;
+        var wrappedFall = function(a, v){
+          var r;
+          try{ r = origFall.apply(this, arguments); }catch(e){}
+          // _fall fires ONLY on a completed 3-count. The pin already
+          // set victim.hp = 0; declareFinish makes it a real finish.
+          try{ if (active && !finished) declareFinish(a, v, 'PIN'); }catch(e){}
+          return r;
+        };
+        wrappedFall.__showcase = true;
+        for (var k in origFall){
+          if (Object.prototype.hasOwnProperty.call(origFall, k)) wrappedFall[k] = origFall[k];
+        }
+        P._fall = wrappedFall;
+        ok.fall = true;
+      } else if (P && P._fall && P._fall.__showcase){
+        ok.fall = true;
+      }
+    }catch(e){ note('fall-hook error: ' + (e && e.message)); }
+    try{
+      if (typeof window._v77StartSubmission === 'function' &&
+          !window._v77StartSubmission.__showcase){
+        origSub = window._v77StartSubmission;
+        var wrappedSub = function(attacker, victim, type){
+          // Snapshot the victim's hp BEFORE the hold runs: the poll
+          // decides tapout vs escape off the delta (see poll()).
+          try{
+            if (active && victim){
+              subWatch = { attacker: attacker, victim: victim,
+                           hp0: (victim.hp == null ? 0 : victim.hp),
+                           type: type, t0: Date.now() };
+            }
+          }catch(e){}
+          return origSub.apply(this, arguments);
+        };
+        wrappedSub.__showcase = true;
+        window._v77StartSubmission = wrappedSub;
+        ok.sub = true;
+      } else if (window._v77StartSubmission && window._v77StartSubmission.__showcase){
+        ok.sub = true;
+      }
+    }catch(e){ note('sub-hook error: ' + (e && e.message)); }
+    hooksInstalled = ok.fall || ok.sub;
+    return ok;
+  }
+  function removeFinishHooks(){
+    try{
+      var P = window.BANNON_PINS;
+      if (P && origFall && P._fall && P._fall.__showcase) P._fall = origFall;
+    }catch(e){}
+    try{
+      if (origSub && window._v77StartSubmission && window._v77StartSubmission.__showcase){
+        window._v77StartSubmission = origSub;
+      }
+    }catch(e){}
+    origFall = null; origSub = null; hooksInstalled = false;
+  }
+
+  // ---- the finish: ONE path for pins and submissions ------------------
+  function declareFinish(winner, loser, method){
+    if (!active || finished) return false;
+    if (!winner || !loser) return false;
+    var g = gs();
+    if (g !== 'fight' && g !== 'pause') return false;
+    finished = true;
+    finishInfo = { method: method, winner: fnameOf(winner), loser: fnameOf(loser), at: Date.now() };
+    note('finish: ' + finishInfo.winner + ' def. ' + finishInfo.loser + ' by ' + method);
+    // The win is a FALL, not a KO: clear the KO flag so the MATCHRULES
+    // intercept (koWin:false) doesn't misread this declare as a refused
+    // KO, and lift the loser to hp 1 so endRound reads 'X TAKES IT'
+    // instead of 'X — K.O.'. The fall is the finish; the meter is not.
+    try{ loser._koTriggered = false; }catch(e){}
+    try{ if (loser.hp != null && loser.hp <= 0) loser.hp = 1; }catch(e){}
+    crowdPop(1);
+    try{
+      var C = window.BANNON_CROWD_2K;
+      if (C && typeof C.cheer === 'function') C.cheer();
+    }catch(e){}
+    var beat = (method === 'PIN') ? PIN_BEAT_MS : SUB_BEAT_MS;
+    setTimeout(function(){
+      try{
+        if (typeof window.declareWinner === 'function'){
+          window.declareWinner(winner, loser);
+        } else if (typeof window.endRound === 'function'){
+          window.endRound(winner);
+        } else {
+          note('finish FAILED: no declareWinner/endRound');
+          return;
+        }
+      }catch(e){ note('declare error: ' + (e && e.message)); return; }
+      // Log-only record: the visible result stays the engine's own
+      // 'X TAKES IT' -> 'X WINS' two-beat. No third on-screen call.
+      try{
+        if (window.BANNON_PRESENT && window.BANNON_PRESENT.log){
+          window.BANNON_PRESENT.log(finishInfo.winner + ' WINS BY ' + method,
+            finishInfo.loser, { kind: 'result' });
+        }
+      }catch(e){}
+      try{ if (typeof window.addEvent === 'function')
+        window.addEvent(finishInfo.winner + ' def. ' + finishInfo.loser + ' by ' +
+          (method === 'PIN' ? 'pinfall' : 'submission') + ' (showcase).', 'match'); }catch(e){}
+      try{
+        window.dispatchEvent(new CustomEvent('bannon:showcase-result',
+          { detail: { method: method, winner: finishInfo.winner,
+                      loser: finishInfo.loser, at: finishInfo.at } }));
+      }catch(e){}
+    }, beat);
+    return true;
+  }
+
+  // ---- finish poll: tapout detection + match-end teardown -------------
+  function poll(){
+    if (!active) return;
+    var g = gs();
+    // The match ended by another path (or the player left): stand down.
+    if (g === 'roundend' || g === 'winner'){
+      if (!finished) note('match ended without a showcase finish (gs=' + g + ')');
+      teardown('match-over');
+      return;
+    }
+    if (g !== 'fight' && g !== 'pause'){
+      teardown('left-match');
+      return;
+    }
+    // Tapout detection. The submission tick's ONLY hp-reducing outcome
+    // is the tapout resolution (hp - 120, or hp = 0 in a SUBMISSION-type
+    // match). Escape, rope break and powered-out leave hp untouched, and
+    // nothing else can hurt a man mid-hold in a 1v1 with no interference
+    // — so a hold that ends with hp down >= 50 IS a tapout. The legacy
+    // 'PIN' path through _v77StartSubmission (hp - 180 on resolution)
+    // resolves the same way and is reported as a PIN.
+    if (subWatch){
+      var meter = null;
+      try{ meter = document.getElementById('subMeter'); }catch(e){}
+      var meterLive = !!(meter && meter._subActive);
+      var age = Date.now() - (subWatch.t0 || 0);
+      if (!meterLive){
+        var v = subWatch.victim, hpNow = (v && v.hp != null) ? v.hp : subWatch.hp0;
+        var dropped = subWatch.hp0 - hpNow;
+        var type = subWatch.type;
+        var a = subWatch.attacker;
+        subWatch = null;
+        // 'pause' counts: the hold's own tick keeps running while
+        // paused, so a resolution landing in that window is still a
+        // real tapout — declareFinish accepts both states.
+        if (dropped >= 50 && v && (g === 'fight' || g === 'pause')){
+          declareFinish(a, v, (type === 'PIN') ? 'PIN' : 'SUBMISSION');
+        }
+      } else if (age > SUB_WATCH_MAX_MS){
+        subWatch = null; // stale — never let a dead watch declare later
+      }
+    }
+  }
+  function startPoll(){
+    stopPoll();
+    pollTimer = setInterval(function(){ try{ poll(); }catch(e){} }, POLL_MS);
+  }
+  function stopPoll(){
+    if (pollTimer){ try{ clearInterval(pollTimer); }catch(e){} pollTimer = null; }
+  }
+
+  // ---- teardown: stand the brick down, restore what it borrowed -------
+  function teardown(reason){
+    stopPoll();
+    subWatch = null;
+    active = false;
+    try{
+      if (savedRunIn != null && window.BANNON_BROADCAST &&
+          typeof window.BANNON_BROADCAST.runInChance === 'function'){
+        window.BANNON_BROADCAST.runInChance(savedRunIn);
+      }
+    }catch(e){}
+    savedRunIn = null;
+    try{
+      if (savedRules && window.MATCH_RULES){
+        window.MATCH_RULES.time = savedRules.time;
+        window.MATCH_RULES.rounds = savedRules.rounds;
+        window.MATCH_RULES.koWin = savedRules.koWin;
+      }
+    }catch(e){}
+    savedRules = null;
+    note('teardown: ' + (reason || 'done'));
+  }
+
+  // ---- play: book + start TOXIN vs LOCOMOTIVE -------------------------
+  function play(opts){
+    opts = opts || {};
+    if (!enabled) return { ok: false, reason: 'disabled' };
+    if (active) return { ok: false, reason: 'already-active' };
+    var g = gs();
+    if (g === 'fight' || g === 'pause'){
+      return { ok: false, reason: 'match-running',
+               detail: 'leave the current match first (gs=' + g + ')' };
+    }
+    if (typeof window.startFight !== 'function'){
+      return { ok: false, reason: 'engine-not-ready',
+               detail: 'startFight is not defined yet — the engine is still loading' };
+    }
+    // 1. PREFLIGHT — both men need a real model row. Fail closed.
+    var pf = preflight();
+    if (!pf.ok && !opts.allowProcedural){
+      var missing = [];
+      if (!pf.p1.row) missing.push(P1_KEY);
+      if (!pf.p2.row) missing.push(P2_KEY);
+      var msg = 'SHOWCASE NOT READY — no real model for ' + missing.join(' + ') +
+        ' (perfection PRs not merged yet)';
+      note(msg);
+      try{ if (typeof window.announce === 'function') announce(msg, 'TOXIN vs LOCOMOTIVE'); }catch(e){}
+      try{ if (typeof console !== 'undefined') console.error('[BANNON_SHOWCASE_MATCH] ' + msg); }catch(e){}
+      return { ok: false, reason: 'no-model', detail: missing, preflight: pf };
+    }
+    // 2. THE ROOM — arena, 2K ring, 2K crowd, broadcast camera, no run-ins.
+    var arena = opts.arena || DEFAULT_ARENA;
+    var room = applyArena(arena, opts.crowdMode || null);
+    // 3. MOVESETS — 2K26 source when the registry has one, else engine
+    // default. Picked ONCE, never mid-match.
+    var movesets = resolveMovesets();
+    // 4. RULES — one fall, no time limit, KO off (falls/subs finish, not
+    // the meter). Snapshot the player's rules and restore on teardown.
+    try{
+      var MR = window.MATCH_RULES || (window.MATCH_RULES = {});
+      savedRules = { time: MR.time, rounds: MR.rounds, koWin: MR.koWin };
+      MR.time = 'INF'; MR.rounds = 'SINGLE'; MR.koWin = false;
+    }catch(e){}
+    // 5. FINISH HOOKS — the pin/sub declare the engine is missing.
+    var hooks = installFinishHooks();
+    // 6. BOOK IT — canon keys only. P1 is the player's man (Toxin);
+    // demo:true makes it AI vs AI for the video capture.
+    var demo = !!opts.demo;
+    try{
+      window.MATCH_SETUP = {
+        p1Name: P1_KEY, p2Name: P2_KEY,
+        p1Alt: opts.p1Alt || null, p2Alt: opts.p2Alt || null,
+        p1Control: demo ? 'AI' : 'YOU',
+        p2Control: demo ? 'AI' : 'CPU',
+        matchType: 'ONE_ON_ONE',
+        venue: arena
+      };
+    }catch(e){}
+    finished = false; finishInfo = null; bellAt = null; subWatch = null;
+    active = true;
+    startPoll();
+    try{
+      window.startFight();
+    }catch(e){
+      teardown('startFight-error');
+      return { ok: false, reason: 'startFight-error', detail: String(e && e.message) };
+    }
+    // 7. P2 ENTRANCE (opt-in, default off — integration check #1 is
+    // whether the walkout already covers P2; firing a second entrance
+    // on top of it would double the pyro/tron).
+    if (opts.playP2Entrance){
+      setTimeout(function(){
+        try{
+          var fs = fighters_();
+          if (active && fs[1] && window.BANNON_ENTRANCE &&
+              typeof window.BANNON_ENTRANCE.play === 'function'){
+            window.BANNON_ENTRANCE.play(fs[1]);
+          }
+        }catch(e){}
+      }, 1200);
+    }
+    note('showcase started: TOXIN vs LOCOMOTIVE @ ' + arena + (demo ? ' (AI vs AI)' : ''));
+    return { ok: true, arena: arena, demo: demo, room: room,
+             movesets: movesets, hooks: hooks, preflight: pf };
+  }
+
+  // ---- presentation listeners (additive only — no new on-screen text) -
+  // Finisher / signature / near-fall pops ride the existing crowd hook.
+  // BANNON_PRESENT already shows the lower-third; this only moves the crowd.
+  try{
+    window.addEventListener('bannon:announce', function(ev){
+      if (!active || !enabled) return;
+      try{
+        var d = (ev && ev.detail) || {};
+        if (d.kind === 'finisher' || d.kind === 'signature'){ crowdPop(0.9); return; }
+        if (typeof d.text === 'string' && /^referee: TWO/i.test(d.text)){ crowdPop(0.9); }
+      }catch(e){}
+    });
+  }catch(e){}
+  try{
+    window.addEventListener('bannon:bell', function(){
+      if (!active) return;
+      bellAt = Date.now();
+      note('bell');
+    });
+  }catch(e){}
+
+  // ---- menu button (menu only — never over the play area) -------------
+  function addMenuButton(){
+    if (menuBtn && menuBtn.isConnected) return true;
+    try{
+      var menu = document.getElementById('mainMenu');
+      if (!menu) return false;
+      var inner = menu.querySelector('.menu-inner') || menu;
+      var b = document.createElement('button');
+      b.id = 'showcaseMatchBtn';
+      b.textContent = 'SHOWCASE · TOXIN vs LOCOMOTIVE';
+      b.title = 'The showcase match — one fall, 2K26 ring + crowd';
+      b.style.cssText = 'display:block;margin:12px auto 0 auto;padding:12px 18px;' +
+        'background:#0d1a0d;border:1px solid #66ff00;color:#c8ffb0;' +
+        'font:bold 13px ui-monospace,Menlo,monospace;letter-spacing:2px;' +
+        'border-radius:8px;cursor:pointer;';
+      b.addEventListener('click', function(){
+        var r = play();
+        if (!r.ok && typeof window.announce === 'function'){
+          try{ announce('SHOWCASE NOT READY', r.reason); }catch(e){}
+        }
+      });
+      inner.appendChild(b);
+      menuBtn = b;
+      return true;
+    }catch(e){ return false; }
+  }
+  function removeMenuButton(){
+    try{ if (menuBtn && menuBtn.parentNode) menuBtn.parentNode.removeChild(menuBtn); }catch(e){}
+    menuBtn = null;
+  }
+  function armMenu(){
+    if (document.readyState === 'loading'){
+      document.addEventListener('DOMContentLoaded', function(){ try{ addMenuButton(); }catch(e){} });
+    } else {
+      addMenuButton();
+    }
+    // The menu DOM may be built late — one bounded retry.
+    setTimeout(function(){ try{ if (enabled) addMenuButton(); }catch(e){} }, 3000);
+  }
+
+  // ---- autostart (?showcase=toxin-locomotive[&demo=1]) ----------------
+  // Hands-free path for the video capture lane. Opt-in by exact query
+  // param only — opening the game normally never auto-starts a match.
+  function maybeAutostart(){
+    var q = '';
+    try{ q = String(window.location && window.location.search || ''); }catch(e){}
+    if (q.indexOf('showcase=toxin-locomotive') < 0) return;
+    var demo = q.indexOf('demo=1') >= 0;
+    var tries = 0;
+    (function tick(){
+      tries++;
+      if (!enabled) return;
+      if (typeof window.startFight === 'function' && gs() !== 'fight'){
+        var r = play({ demo: demo });
+        note('autostart: ' + (r.ok ? 'started' : 'blocked: ' + r.reason));
+        return;
+      }
+      if (tries < 120) setTimeout(tick, 500); // up to 60 s for a slow boot
+      else note('autostart: engine never became ready');
+    })();
+  }
+
+  // ---- public API -------------------------------------------------------
+  function status(){
+    return {
+      version: VERSION, enabled: enabled, active: active,
+      finished: finished, finish: finishInfo,
+      fighters: { p1: P1_KEY, p2: P2_KEY },
+      gameState: gs(), bellAt: bellAt,
+      hooksInstalled: hooksInstalled,
+      preflight: (function(){ try{ return preflight(); }catch(e){ return null; } })(),
+      log: log.slice(-10)
+    };
+  }
+  function setEnabled(v){
+    enabled = !!v;
+    if (!enabled){
+      teardown('disabled');
+      removeFinishHooks();
+      removeMenuButton();
+    } else {
+      addMenuButton();
+    }
+    return enabled;
+  }
+
+  window.BANNON_SHOWCASE_MATCH = {
+    version: VERSION,
+    P1: P1_KEY, P2: P2_KEY,
+    play: play,
+    stop: function(){ teardown('stopped'); return status(); },
+    setEnabled: setEnabled,
+    status: status,
+    preflight: preflight
+  };
+
+  try{ armMenu(); }catch(e){}
+  try{ maybeAutostart(); }catch(e){}
+  try{
+    if (window.MANIFESTO) window.MANIFESTO.register({
+      key: 'match.showcase-toxin-locomotive', kind: 'gameplay',
+      summary: 'showcase match: TOXIN vs LOCOMOTIVE, one fall, 2K26 ring/crowd, pin + submission finishes that actually declare (the engine pin/sub paths never call declareWinner)',
+      call: 'window.BANNON_SHOWCASE_MATCH' });
+  }catch(e){}
+  try{ console.log('%c[BANNON_SHOWCASE_MATCH] live (UNTESTED design build) — TOXIN vs LOCOMOTIVE via BANNON_SHOWCASE_MATCH.play() or the main-menu button','color:#66ff00'); }catch(e){}
+})();
 /* ===== AI-Studio module: BANNON_RULES (salvaged from rescue branch) ===== */
 window.BANNON_RULES = (function(){
   const MATCH_TYPES = {
