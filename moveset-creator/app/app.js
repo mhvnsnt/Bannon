@@ -17,6 +17,7 @@ var LIB_READY = false;
 var WRESTLERS = {};  // wrestler id -> {slots, unslotted} (per-wrestler file)
 var WRESTLER_LOADING = {};
 var NAME_TO_MOVE = {};
+var PRIORITY = null;  // {source_labels, characters} from data/moveset_priority_209.json (PR #278)
 var SLOT_TO_CAT = {};  // 2K slot -> v1 category id (for the picker's pool)
 var CAT_BY_ID = {};
 
@@ -58,15 +59,169 @@ var CATS_2K = [
   { id: "system", label: "SYSTEM", from: ["system"] },
 ];
 /* Full-body renders for the roster detail panel (2K shows the wrestler's
-   model beside the info). Only 12 of the 209 have one — VPW2 hidden-25
-   renders, resized to 300px in portraits/. Everyone else gets no image.
-   These are full-body shots, NOT headshots: they don't crop into clean
-   nameplate portraits, so the nameplate keeps the initials tile. */
+   model beside the info). All 209 have one now: VPW2 textured renders
+   for the 98 VPW2 wrestlers, KoC2 renders (flat gray — KoC2 textures
+   not extracted yet) for the 111 KoC2-only wrestlers. Headshots are
+   dedicated close-up renders in headshots/, not crops — the v6 lane
+   found full-body crops don't make clean headshots. */
 var PORTRAITS = {
-  "akira-taue": 1, "genichiro-tenryu": 1, "hiroyoshi-tenzan": 1,
-  "jun-akiyama": 1, "jun-izumida": 1, "kazuo-yamazaki": 1,
-  "kenta-kobashi": 1, "masahiro-chono": 1, "mitsuharu-misawa": 1,
-  "shinya-hashimoto": 1, "toshiaki-kawada": 1, "vader": 1,
+  "2-trainee": 1, "3-trainee": 1, "4-trainee": 1, "abdullah-the-butcher": 1,
+  "akira": 1, "akira-taue": 1, "akitoshi-saito": 1, "amigo-inamura": 1,
+  "andy-the-gigant": 1, "arashi": 1, "asuka-matsunaga": 1, "azteca-dragoon": 1,
+  "big-john-tenta": 1, "black-cat": 1, "black-tiger": 1, "blue-wolf": 1,
+  "bo-lassen": 1, "bomber-tsukamoto": 1, "buchanan": 1, "c-w-anderson": 1,
+  "caesar-masakado": 1, "cassandra-galilei": 1, "cassandra-onizuka": 1, "d-lo-brown": 1,
+  "daddy-fang-jr": 1, "daisuke-ikeda": 1, "dr-jr": 1, "eison-inoshita": 1,
+  "el-masquerade": 1, "el-samurai": 1, "fugo-2-yumeji": 1, "fuyuki-takahashi": 1,
+  "gary-albright": 1, "gedo": 1, "genichiro-tenryu": 1, "george-hines": 1,
+  "giant-baba": 1, "giant-kimala": 1, "gigantes": 1, "gordon-cry": 1,
+  "great-muta": 1, "gurjan-tamwell": 1, "haruka-eigen": 1, "harumichi-fubuki": 1,
+  "hashif-khan": 1, "hayate": 1, "hideki-hosaka": 1, "hiro-saito": 1,
+  "hirooki-goto": 1, "hiroshi-hase": 1, "hiroshi-nagao": 1, "hiroshi-tanahashi": 1,
+  "hirotaka-yokoi": 1, "hiroyoshi-tenzan": 1, "issei-shintani": 1, "jado": 1,
+  "jamal": 1, "johnny-ace": 1, "johnny-smith": 1, "joko-wada": 1,
+  "josh-barnett": 1, "jun-akiyama": 1, "jun-izumida": 1, "jun-kasai": 1,
+  "jushin-thunder-liger": 1, "kaiser": 1, "kantaro-hoshino": 1, "katsuhiko-nakajima": 1,
+  "katsushi-takemura": 1, "katsuyori-shibata": 1, "kaz-hayashi": 1, "kazuhiko-ogasa": 1,
+  "kazunari-murakami": 1, "kazunari-sasakiba": 1, "kazuo-yamazaki": 1, "kazushi-miyamoto": 1,
+  "keiji-mutoh": 1, "kendo-kashin": 1, "kengo-kimura": 1, "kensuke-sasaki": 1,
+  "kenta": 1, "kenta-kobashi": 1, "kentaro-shiga": 1, "king-adamo": 1,
+  "king-joe": 1, "king-kong-freddie": 1, "kiyoshi-tamura": 1, "kohei-sato": 1,
+  "koji-kanemoto": 1, "kokushi-muso": 1, "kotaro-suzuki": 1, "kotetsu-yamamoto": 1,
+  "kuniaki-kobayashi": 1, "kuroge-wagyuta": 1, "low-ki": 1, "makai-1": 1,
+  "makai-2": 1, "makoto-hashi": 1, "manabu-nakanishi": 1, "masa-saito": 1,
+  "masahiro-chono": 1, "masahito-kakihara": 1, "masakatsu-funaki": 1, "masanobu-fuchi": 1,
+  "masao-inoue": 1, "masashi-aoyagi": 1, "masato-tanaka": 1, "masayuki-kono": 1,
+  "masayuki-naruse": 1, "michi-takamoku": 1, "michiyoshi-ohara": 1, "mighty-inoue": 1,
+  "mike-barton": 1, "mike-cairns": 1, "mini-dragoon": 1, "minoru-suzuki": 1,
+  "minoru-tanaka": 1, "mitsu-hirai-jr": 1, "mitsuharu-misawa": 1, "mitsuo-momota": 1,
+  "mitsuya-nagai": 1, "mixer-kajiro": 1, "mohammed-yone": 1, "muran-nanba": 1,
+  "nakamichi-oyama": 1, "naofumi-yamamoto": 1, "naohiro-hoshikawa": 1, "naomichi-marufuji": 1,
+  "narumi-saito": 1, "ninja-tasuke": 1, "nixon-bracey": 1, "nobuhiro-takama": 1,
+  "nobutaka-araya": 1, "norio-honaga": 1, "osamu-kido": 1, "osamu-nishimura": 1,
+  "power-warrior": 1, "professor-kill": 1, "python-tokio": 1, "richard-slinger": 1,
+  "riki-choshu": 1, "rugger-mennai": 1, "rusher-kimura": 1, "ryoji-sai": 1,
+  "ryuji-hijikata": 1, "ryushi-yanagi": 1, "ryusuke-taguchi": 1, "satoru-asako": 1,
+  "satoshi-kojima": 1, "scorpio": 1, "scott-norton": 1, "seiji-sakaguchi": 1,
+  "seira-schmidt": 1, "shigeo-okumura": 1, "shinjiro-otani": 1, "shinsuke-nakamura": 1,
+  "shinya-hashimoto": 1, "shinya-makabe": 1, "shiro-koshinaka": 1, "shogun": 1,
+  "space-elwin": 1, "stan-hansen": 1, "steve-corino": 1, "super-strong-machine": 1,
+  "tadao-yasuda": 1, "taichi-ishikari": 1, "taiyo-kea": 1, "takao-omori": 1,
+  "takashi-iizuka": 1, "takashi-sugiura": 1, "takashi-uwano": 1, "takeshi-morishima": 1,
+  "takeshi-rikio": 1, "takuma-sano": 1, "tamon-honda": 1, "tatsuhito-takaiwa": 1,
+  "tatsumi-fujinami": 1, "tatsutoshi-goto": 1, "teddy-barry": 1, "teddy-fang": 1,
+  "terushige-kawabata": 1, "the-gladiator": 1, "the-jackal": 1, "the-predator": 1,
+  "tom-howard": 1, "tomoaki-honma": 1, "tomohiro-ishii": 1, "tomoki-spike": 1,
+  "toru-yano": 1, "toshiaki-kawada": 1, "trainee": 1, "tsunehiko-takanaka": 1,
+  "tsuyoshi-kikuchi": 1, "tsuyoshi-niota": 1, "vader": 1, "vansack-acid": 1,
+  "wataru-inoue": 1, "wataru-sakata": 1, "wolf-man": 1, "yamakasa-z-shinsuke": 1,
+  "yoshihiro-takayama": 1, "yoshihito-sasaki": 1, "yoshiki-takahashi": 1, "yoshinari-ogawa": 1,
+  "yoshinobu-kanemaru": 1, "yoshiyuki-tsujihara": 1, "yuji-nagata": 1, "yushi-ishizuka": 1,
+  "yutaka-yoshie": 1,
+};
+var HEADSHOTS = {
+  "2-trainee": 1, "3-trainee": 1, "4-trainee": 1, "abdullah-the-butcher": 1,
+  "akira": 1, "akira-taue": 1, "akitoshi-saito": 1, "amigo-inamura": 1,
+  "andy-the-gigant": 1, "arashi": 1, "asuka-matsunaga": 1, "azteca-dragoon": 1,
+  "big-john-tenta": 1, "black-cat": 1, "black-tiger": 1, "blue-wolf": 1,
+  "bo-lassen": 1, "bomber-tsukamoto": 1, "buchanan": 1, "c-w-anderson": 1,
+  "caesar-masakado": 1, "cassandra-galilei": 1, "cassandra-onizuka": 1, "d-lo-brown": 1,
+  "daddy-fang-jr": 1, "daisuke-ikeda": 1, "dr-jr": 1, "eison-inoshita": 1,
+  "el-masquerade": 1, "el-samurai": 1, "fugo-2-yumeji": 1, "fuyuki-takahashi": 1,
+  "gary-albright": 1, "gedo": 1, "genichiro-tenryu": 1, "george-hines": 1,
+  "giant-baba": 1, "giant-kimala": 1, "gigantes": 1, "gordon-cry": 1,
+  "great-muta": 1, "gurjan-tamwell": 1, "haruka-eigen": 1, "harumichi-fubuki": 1,
+  "hashif-khan": 1, "hayate": 1, "hideki-hosaka": 1, "hiro-saito": 1,
+  "hirooki-goto": 1, "hiroshi-hase": 1, "hiroshi-nagao": 1, "hiroshi-tanahashi": 1,
+  "hirotaka-yokoi": 1, "hiroyoshi-tenzan": 1, "issei-shintani": 1, "jado": 1,
+  "jamal": 1, "johnny-ace": 1, "johnny-smith": 1, "joko-wada": 1,
+  "josh-barnett": 1, "jun-akiyama": 1, "jun-izumida": 1, "jun-kasai": 1,
+  "jushin-thunder-liger": 1, "kaiser": 1, "kantaro-hoshino": 1, "katsuhiko-nakajima": 1,
+  "katsushi-takemura": 1, "katsuyori-shibata": 1, "kaz-hayashi": 1, "kazuhiko-ogasa": 1,
+  "kazunari-murakami": 1, "kazunari-sasakiba": 1, "kazuo-yamazaki": 1, "kazushi-miyamoto": 1,
+  "keiji-mutoh": 1, "kendo-kashin": 1, "kengo-kimura": 1, "kensuke-sasaki": 1,
+  "kenta": 1, "kenta-kobashi": 1, "kentaro-shiga": 1, "king-adamo": 1,
+  "king-joe": 1, "king-kong-freddie": 1, "kiyoshi-tamura": 1, "kohei-sato": 1,
+  "koji-kanemoto": 1, "kokushi-muso": 1, "kotaro-suzuki": 1, "kotetsu-yamamoto": 1,
+  "kuniaki-kobayashi": 1, "kuroge-wagyuta": 1, "low-ki": 1, "makai-1": 1,
+  "makai-2": 1, "makoto-hashi": 1, "manabu-nakanishi": 1, "masa-saito": 1,
+  "masahiro-chono": 1, "masahito-kakihara": 1, "masakatsu-funaki": 1, "masanobu-fuchi": 1,
+  "masao-inoue": 1, "masashi-aoyagi": 1, "masato-tanaka": 1, "masayuki-kono": 1,
+  "masayuki-naruse": 1, "michi-takamoku": 1, "michiyoshi-ohara": 1, "mighty-inoue": 1,
+  "mike-barton": 1, "mike-cairns": 1, "mini-dragoon": 1, "minoru-suzuki": 1,
+  "minoru-tanaka": 1, "mitsu-hirai-jr": 1, "mitsuharu-misawa": 1, "mitsuo-momota": 1,
+  "mitsuya-nagai": 1, "mixer-kajiro": 1, "mohammed-yone": 1, "muran-nanba": 1,
+  "nakamichi-oyama": 1, "naofumi-yamamoto": 1, "naohiro-hoshikawa": 1, "naomichi-marufuji": 1,
+  "narumi-saito": 1, "ninja-tasuke": 1, "nixon-bracey": 1, "nobuhiro-takama": 1,
+  "nobutaka-araya": 1, "norio-honaga": 1, "osamu-kido": 1, "osamu-nishimura": 1,
+  "power-warrior": 1, "professor-kill": 1, "python-tokio": 1, "richard-slinger": 1,
+  "riki-choshu": 1, "rugger-mennai": 1, "rusher-kimura": 1, "ryoji-sai": 1,
+  "ryuji-hijikata": 1, "ryushi-yanagi": 1, "ryusuke-taguchi": 1, "satoru-asako": 1,
+  "satoshi-kojima": 1, "scorpio": 1, "scott-norton": 1, "seiji-sakaguchi": 1,
+  "seira-schmidt": 1, "shigeo-okumura": 1, "shinjiro-otani": 1, "shinsuke-nakamura": 1,
+  "shinya-hashimoto": 1, "shinya-makabe": 1, "shiro-koshinaka": 1, "shogun": 1,
+  "space-elwin": 1, "stan-hansen": 1, "steve-corino": 1, "super-strong-machine": 1,
+  "tadao-yasuda": 1, "taichi-ishikari": 1, "taiyo-kea": 1, "takao-omori": 1,
+  "takashi-iizuka": 1, "takashi-sugiura": 1, "takashi-uwano": 1, "takeshi-morishima": 1,
+  "takeshi-rikio": 1, "takuma-sano": 1, "tamon-honda": 1, "tatsuhito-takaiwa": 1,
+  "tatsumi-fujinami": 1, "tatsutoshi-goto": 1, "teddy-barry": 1, "teddy-fang": 1,
+  "terushige-kawabata": 1, "the-gladiator": 1, "the-jackal": 1, "the-predator": 1,
+  "tom-howard": 1, "tomoaki-honma": 1, "tomohiro-ishii": 1, "tomoki-spike": 1,
+  "toru-yano": 1, "toshiaki-kawada": 1, "trainee": 1, "tsunehiko-takanaka": 1,
+  "tsuyoshi-kikuchi": 1, "tsuyoshi-niota": 1, "vader": 1, "vansack-acid": 1,
+  "wataru-inoue": 1, "wataru-sakata": 1, "wolf-man": 1, "yamakasa-z-shinsuke": 1,
+  "yoshihiro-takayama": 1, "yoshihito-sasaki": 1, "yoshiki-takahashi": 1, "yoshinari-ogawa": 1,
+  "yoshinobu-kanemaru": 1, "yoshiyuki-tsujihara": 1, "yuji-nagata": 1, "yushi-ishizuka": 1,
+  "yutaka-yoshie": 1,
+};
+/* Rigged KoC2 GLBs for the 3D preview (155 of 209 wrestlers — the
+   VPW2-only 54 have no KoC2 model). models/koc2/<id>.glb, 55-bone
+   armatures, Y-up meters, rest pose, feet at y~0. The KoC2 rig
+   (j1_pelvis, j2_spine, ...) does NOT match the Mixamo bone names
+   the preview clips drive, so a KoC2 model is the DISPLAY body
+   only: when a clip plays, the Bannon body swaps in (see
+   startPreview/stopPreview). Generated from glb/ filenames —
+   keep in sync with models/koc2/ on the server. */
+var KOC2_MODELS = {
+  "2-trainee": 1, "3-trainee": 1, "4-trainee": 1, "akira": 1,
+  "akira-taue": 1, "akitoshi-saito": 1, "arashi": 1, "big-john-tenta": 1,
+  "black-cat": 1, "black-tiger": 1, "blue-wolf": 1, "buchanan": 1,
+  "c-w-anderson": 1, "d-lo-brown": 1, "daisuke-ikeda": 1, "el-samurai": 1,
+  "fugo-2-yumeji": 1, "fuyuki-takahashi": 1, "gedo": 1, "genichiro-tenryu": 1,
+  "george-hines": 1, "gigantes": 1, "great-muta": 1, "haruka-eigen": 1,
+  "hashif-khan": 1, "hideki-hosaka": 1, "hiro-saito": 1, "hirooki-goto": 1,
+  "hiroshi-hase": 1, "hiroshi-nagao": 1, "hiroshi-tanahashi": 1, "hirotaka-yokoi": 1,
+  "hiroyoshi-tenzan": 1, "jado": 1, "jamal": 1, "joko-wada": 1,
+  "josh-barnett": 1, "jun-akiyama": 1, "jun-izumida": 1, "jun-kasai": 1,
+  "jushin-thunder-liger": 1, "kaiser": 1, "kantaro-hoshino": 1, "katsuhiko-nakajima": 1,
+  "katsushi-takemura": 1, "katsuyori-shibata": 1, "kaz-hayashi": 1, "kazuhiko-ogasa": 1,
+  "kazunari-murakami": 1, "kazuo-yamazaki": 1, "kazushi-miyamoto": 1, "keiji-mutoh": 1,
+  "kendo-kashin": 1, "kengo-kimura": 1, "kensuke-sasaki": 1, "kenta": 1,
+  "kenta-kobashi": 1, "kentaro-shiga": 1, "king-adamo": 1, "king-joe": 1,
+  "kiyoshi-tamura": 1, "kohei-sato": 1, "koji-kanemoto": 1, "kokushi-muso": 1,
+  "kotaro-suzuki": 1, "kotetsu-yamamoto": 1, "kuniaki-kobayashi": 1, "kuroge-wagyuta": 1,
+  "low-ki": 1, "makai-1": 1, "makai-2": 1, "makoto-hashi": 1,
+  "manabu-nakanishi": 1, "masa-saito": 1, "masahiro-chono": 1, "masahito-kakihara": 1,
+  "masanobu-fuchi": 1, "masao-inoue": 1, "masashi-aoyagi": 1, "masato-tanaka": 1,
+  "masayuki-kono": 1, "masayuki-naruse": 1, "michiyoshi-ohara": 1, "mighty-inoue": 1,
+  "mike-barton": 1, "minoru-tanaka": 1, "mitsu-hirai-jr": 1, "mitsuharu-misawa": 1,
+  "mitsuo-momota": 1, "mitsuya-nagai": 1, "mohammed-yone": 1, "naofumi-yamamoto": 1,
+  "naohiro-hoshikawa": 1, "naomichi-marufuji": 1, "nobutaka-araya": 1, "norio-honaga": 1,
+  "osamu-kido": 1, "osamu-nishimura": 1, "power-warrior": 1, "richard-slinger": 1,
+  "riki-choshu": 1, "rusher-kimura": 1, "ryoji-sai": 1, "ryuji-hijikata": 1,
+  "ryushi-yanagi": 1, "ryusuke-taguchi": 1, "satoru-asako": 1, "satoshi-kojima": 1,
+  "scorpio": 1, "scott-norton": 1, "seiji-sakaguchi": 1, "shigeo-okumura": 1,
+  "shinjiro-otani": 1, "shinsuke-nakamura": 1, "shinya-hashimoto": 1, "shinya-makabe": 1,
+  "shiro-koshinaka": 1, "shogun": 1, "steve-corino": 1, "super-strong-machine": 1,
+  "tadao-yasuda": 1, "taichi-ishikari": 1, "taiyo-kea": 1, "takao-omori": 1,
+  "takashi-iizuka": 1, "takashi-sugiura": 1, "takashi-uwano": 1, "takeshi-morishima": 1,
+  "takeshi-rikio": 1, "takuma-sano": 1, "tamon-honda": 1, "tatsuhito-takaiwa": 1,
+  "tatsumi-fujinami": 1, "tatsutoshi-goto": 1, "terushige-kawabata": 1, "the-gladiator": 1,
+  "the-predator": 1, "tom-howard": 1, "tomoaki-honma": 1, "tomohiro-ishii": 1,
+  "tomoki-spike": 1, "toru-yano": 1, "toshiaki-kawada": 1, "trainee": 1,
+  "tsuyoshi-kikuchi": 1, "vansack-acid": 1, "wataru-inoue": 1, "wataru-sakata": 1,
+  "yamakasa-z-shinsuke": 1, "yoshihiro-takayama": 1, "yoshihito-sasaki": 1, "yoshinari-ogawa": 1,
+  "yoshinobu-kanemaru": 1, "yuji-nagata": 1, "yutaka-yoshie": 1,
 };
 /* v9.1: every finisher shows RT + A — Mars's ruling (2026-11-21): the
    editor displays the GAMEPLAY input, not the 2K editor display (which
@@ -303,6 +458,8 @@ var state = {
   practiceMove: null,  // move id being tried in the practice session
   practiceMeter: "normal", // special meter: normal | full | finishers (2K Match Option)
   comboDir: null,      // selected combo direction (towards|neutral|away)
+  sourceSel: null,     // source key picked in the source view (switcher)
+  sourcePreview: null, // computed re-fill for sourceSel (refillPreview result)
 };
 var browser = null; // {kind:'slot'|'fin'|'sig'|'combo', slot, cat, sigIdx, finId, dir, sel, search, letter, shown, favOnly}
 /* v7: the wrestler stands in the ring BY DEFAULT (Mars: the preview
@@ -532,7 +689,7 @@ function parseHash() {
   if (p.get("w")) { state.wrestler = p.get("w"); state.rosterSel = p.get("w"); }
   var v = p.get("v");
   if (v === "moveset") v = "moves";
-  if (v && ["roster", "moves", "slots", "finishers", "signatures", "combos", "ai", "copyfrom", "practice-opts", "practice"].indexOf(v) >= 0) state.view = v;
+  if (v && ["roster", "moves", "slots", "finishers", "signatures", "combos", "ai", "copyfrom", "source", "practice-opts", "practice"].indexOf(v) >= 0) state.view = v;
   if (p.get("cat")) state.cat = p.get("cat");
   if (p.get("sub")) state.sub = p.get("sub");
   if (p.get("open")) state.openSlot = parseInt(p.get("open"), 10);
@@ -564,6 +721,7 @@ function renderHeader() {
   else if (state.view === "combos") sub = "MOVES / COMBOS";
   else if (state.view === "ai") sub = "AI SETTINGS";
   else if (state.view === "copyfrom") sub = "COPY FROM SUPERSTAR";
+  else if (state.view === "source") sub = "MOVESET SOURCE";
   else if (state.view === "practice-opts") sub = "PRACTICE PLAY";
   else if (state.view === "practice") sub = "PRACTICE PLAY";
   else if (state.view === "roster") sub = "SELECT SUPERSTAR";
@@ -572,7 +730,11 @@ function renderHeader() {
   if (state.wrestler && state.view !== "roster") {
     var w = baseWrestler(state.wrestler);
     $("np-name").textContent = w ? w.name.toUpperCase() : "";
-    $("np-init").textContent = w ? initials(w.name) : "";
+    if (w && HEADSHOTS[w.id]) {
+      $("np-init").innerHTML = '<img src="headshots/' + w.id + '.jpg" alt="" style="width:100%;height:100%;object-fit:cover;display:block" onerror="this.parentElement.textContent=\'' + initials(w.name) + '\'">';
+    } else {
+      $("np-init").textContent = w ? initials(w.name) : "";
+    }
     np.classList.remove("hidden");
   } else np.classList.add("hidden");
 }
@@ -616,6 +778,9 @@ function renderFooter() {
   } else if (state.view === "copyfrom") {
     h += '<button class="fprompt" data-action="copy-confirm">' + glyph("a", "A") + "SELECT</button>";
     h += '<button class="fprompt" data-action="foot-back">' + glyph("b", "B") + "BACK</button>";
+  } else if (state.view === "source") {
+    h += '<button class="fprompt" data-action="source-confirm">' + glyph("a", "A") + "SELECT</button>";
+    h += '<button class="fprompt" data-action="foot-back">' + glyph("b", "B") + "BACK</button>";
   } else if (state.view === "combos") {
     h += '<button class="fprompt" data-action="foot-select">' + glyph("a", "A") + "SELECT</button>";
     h += '<button class="fprompt" data-action="foot-back">' + glyph("b", "B") + "BACK</button>";
@@ -656,6 +821,7 @@ function render() {
   else if (state.view === "combos") h += renderCombos();
   else if (state.view === "ai") h += renderAI();
   else if (state.view === "copyfrom") h += renderCopyFrom();
+  else if (state.view === "source") h += renderSource();
   else if (state.view === "practice-opts") h += renderPracticeOpts();
   else if (state.view === "practice") h += renderPractice();
   c.innerHTML = h;
@@ -719,14 +885,14 @@ function rosterList() {
 /* Roster backdrop: the selected wrestler's full-body render, full-bleed
    on the right (2K's roster screen is mostly image — the list is the
    small thing). No render = a big typographic panel with their initials
-   and name. Only 12 of 209 have a render — the rest is a named gap. */
+   and name (fallback only — all 209 have renders now). */
 function renderRosterBg() {
   var bg = $("roster-bg");
   if (!bg || state.view !== "roster") return;
   var sel = state.rosterSel ? baseWrestler(state.rosterSel) : null;
   if (!sel) { bg.innerHTML = ""; return; }
   if (PORTRAITS[sel.id]) {
-    bg.innerHTML = '<img class="rb-render" src="portraits/' + sel.id + '.jpg" alt="">';
+    bg.innerHTML = '<img class="rb-render" src="portraits/' + sel.id + '.jpg" alt="" onerror="this.style.display=\'none\'">';
   } else {
     bg.innerHTML = '<div class="rb-mono"><div class="rb-init">' + esc(initials(sel.name)) +
       '</div><div class="rb-name">' + esc(sel.name) + "</div></div>";
@@ -776,7 +942,8 @@ function renderRoster() {
       '<div class="drow"><span class="dl">PROMOTION</span><span class="dv">' + esc(sel.promo || "—") + "</span></div>" +
       '<div class="drow"><span class="dl">STYLE</span><span class="dv">' + esc(sel.style || "—") + "</span></div>" +
       '<div class="drow"><span class="dl">FINISHER</span><span class="dv">' + esc(sel.fin ? dispFin(sel.fin) : "NO FINISHER FLAGGED YET") + "</span></div>" +
-      '<div class="drow"><span class="dl">MODEL</span><span class="dv">COMING — NO 3D MODEL PULLED YET</span></div>' +
+      '<div class="drow"><span class="dl">MODEL</span><span class="dv">' + (KOC2_MODELS[sel.id] ? "KOC2 3D MODEL" : "NO 3D MODEL YET") + "</span></div>" +
+      (PRIORITY ? '<div class="drow"><span class="dl">MOVESET</span><span class="dv">' + esc(sourceOrderText(sel.id)) + "</span></div>" : "") +
       "</div>" +
       '<button class="cta" data-action="roster-enter">EDIT MOVE-SET</button></div></div>';
   }
@@ -815,6 +982,15 @@ function renderMoves() {
   h += '<button class="k2-row wrap-name" data-action="copyfrom">' +
     '<span class="row-main"><span class="row-name">COPY FROM SUPERSTAR</span></span>' +
     '<span class="row-meta">CLONE</span></button>';
+  /* v9.2: MOVESET SOURCE — the 2K26-first switcher (PR #278). The row
+     shows the active source; unclassified characters get no row and
+     no switcher (never invent an order for them). */
+  var pr5 = prioFor(state.wrestler);
+  if (pr5 && pr5.class !== "unclassified") {
+    h += '<button class="k2-row wrap-name" data-action="source">' +
+      '<span class="row-main"><span class="row-name">MOVESET SOURCE</span></span>' +
+      '<span class="row-meta">' + esc(sourceShort(activeSource(state.wrestler))) + "</span></button>";
+  }
   h += "</div>";
   h += '<button class="save-bar" data-action="save"><span class="hamb">&#9776;</span>SAVE</button></div>';
   /* STANDING sub-panel: 2K's second panel, floating right of the main
@@ -1106,6 +1282,7 @@ function copyMovesetFrom(sourceId) {
     var e = ensureEdits(target);
     e.slots = Object.assign({}, src.slots);
     e.unslotted = (src.unslotted || []).slice();
+    delete e.source; /* a copied moveset is not a source switch */
     e.fin = src.fin;
     e.sig = (src.sig || []).slice();
     e.fins = Object.assign({}, src.fins);
@@ -1125,6 +1302,258 @@ function copyMovesetFrom(sourceId) {
       else toast("That moveset didn't load — try again.");
     })();
   }
+}
+
+/* ------------------------------------------------ moveset source switching
+   (Mars 2026-11-21 ~17:20, refined ~17:27; contract:
+   docs/moves/MOVESET_SWITCHING.md, PR #278). 2K26 moves first for
+   WWE/2K persons; characters from other games keep their own game's
+   movesets fully; other games' moves are switchable alternatives;
+   hand-tooled/procedural moves go LAST as Legacy. Switching is
+   allowed at character select, pre-match, and in the editor — never
+   mid-match by default (the creator IS the editor surface).
+   The priority file (data/moveset_priority_209.json, derived from
+   PR #278) decides which source wins per character; the creator's
+   per-wrestler slots + pooled library stay the base.
+   HONEST LIMIT: the real 2K26 movesets (the 66MB library) are NOT
+   in the creator yet, so a 2K26-first view shows the current fill
+   with a PENDING flag — the switcher never re-fills toward 2K26
+   from the pooled-library filler, which would fake a real 2K26
+   moveset. When the real movesets land (k26_landed flips true in
+   the priority file), 2K26 re-fills become real. */
+/* SWITCHER-CORE-START */
+function prioFor(id) {
+  return (PRIORITY && PRIORITY.characters && PRIORITY.characters[id]) || null;
+}
+function sourceLabel(key) {
+  return (PRIORITY && PRIORITY.source_labels && PRIORITY.source_labels[key]) || key;
+}
+/* Short labels for the detail strip + row meta (the chain has to fit
+   one line). Full labels live in the source view. */
+var SOURCE_SHORT = {
+  "2k26": "2K26", "no_mercy": "No Mercy", "wm2k": "WM2K",
+  "koc2": "KoC2", "vpw2": "VPW2", "vpw2_koc2": "VPW2+KoC2",
+  "tekken3": "Tekken 3", "tekken5_dw": "Tekken 5 DW", "tekken7": "Tekken 7",
+  "tekken8": "Tekken 8", "western_heart": "Western Heart", "bannon": "Bannon",
+  "mdickie": "Wrestling Empire", "fill": "Current Fill", "procedural": "LEGACY",
+};
+function sourceShort(key) { return SOURCE_SHORT[key] || key; }
+/* Move ids are source-prefixed (koc2_ / vpw2_ / 2k26_ / nm_ / kocred_ /
+   wk2_); the prefix IS the move's source. Returns null for an
+   unprefixed id (never a real move — defensive only). */
+function sourceOfMove(moveId) {
+  var p = String(moveId || "").split("_")[0];
+  return { "koc2": "koc2", "vpw2": "vpw2", "2k26": "2k26", "nm": "no_mercy",
+    "kocred": "kocred", "wk2": "wk2" }[p] || null;
+}
+/* Rank of a source inside an order array (lower = wins the slot).
+   vpw2_koc2 is one tier covering both VPW2 and KoC2 moves. "fill"
+   matches nothing (it means "keep the current fill"). Sources not in
+   the order at all (pooled-library filler from another game) rank
+   below every ordered source but above procedural — real-game moves
+   always beat hand-tooled ones. */
+function sourceRankIn(src, order) {
+  if (src === null || src === undefined) return 999;
+  for (var i = 0; i < order.length; i++) {
+    var k = order[i];
+    if (k === src) return i;
+    if (k === "vpw2_koc2" && (src === "vpw2" || src === "koc2")) return i;
+  }
+  if (src === "procedural") return 900;
+  return 500;
+}
+/* Switchable alternatives: everything after order[0] except
+   procedural (Legacy — never offered as a switch) and fill (not a
+   real source — it means "the current fill"). */
+function switchableAlts(pr) {
+  if (!pr || !pr.order) return [];
+  return pr.order.slice(1).filter(function (k) { return k !== "procedural" && k !== "fill"; });
+}
+/* What the player can switch TO right now: every source in the
+   order except procedural, fill, and the currently active source
+   (switching to the active source is a no-op — it is not offered). */
+function offeredSources(id) {
+  var pr = prioFor(id);
+  if (!pr || pr.class === "unclassified") return [];
+  var act = activeSource(id);
+  return pr.order.filter(function (k) {
+    return k !== "procedural" && k !== "fill" && k !== act;
+  });
+}
+/* The source this wrestler's moveset currently runs on: the player's
+   switch (stored in edits) if they switched, else the priority
+   file's primary. Null when there is no priority entry. */
+function activeSource(id) {
+  var pr = prioFor(id);
+  if (!pr) return null;
+  if (edits[id] && edits[id].source) return edits[id].source;
+  return pr.primary;
+}
+/* Legacy (procedural) moves in this wrestler's pool. Zero today —
+   no procedural moves exist in the library yet — but the count is
+   computed, never assumed, so it turns real if they ever land. */
+function legacyCount(id) {
+  var f = WRESTLERS[id];
+  if (!f) return 0;
+  var n = 0;
+  Object.keys(f.slots).forEach(function (s) {
+    if (sourceOfMove(f.slots[s]) === "procedural") n++;
+  });
+  (f.unslotted || []).forEach(function (m) {
+    if (sourceOfMove(m) === "procedural") n++;
+  });
+  return n;
+}
+/* Re-fill a wrestler's 358 slots from the priority order with
+   targetKey first (the contract's fill rule, run on the pool that
+   actually exists: the wrestler's own slotted + unslotted moves).
+   The PRISTINE file is always the base, so switches are repeatable
+   and never compound. Pure computation — nothing is written here.
+   Returns {slots, unslotted, changed, kept, changes[]} or null when
+   the switch cannot run (no file, no library, unclassified, or the
+   target is not in the character's order). Target 2K26 with the
+   real moveset not landed returns {restoreBase:true} — the
+   2K26-first view IS the base fill, and re-filling toward 2K26
+   from pooled filler would fake a real 2K26 moveset. */
+function refillPreview(id, targetKey) {
+  var pr = prioFor(id);
+  var f = WRESTLERS[id];
+  if (!pr || !f || !LIB_READY) return null;
+  if (pr.class === "unclassified") return null;
+  if (pr.order.indexOf(targetKey) < 0) return null;
+  if (targetKey === "2k26" && !pr.k26_landed) {
+    return { restoreBase: true, slots: Object.assign({}, f.slots),
+      unslotted: (f.unslotted || []).slice(),
+      changed: 0, kept: Object.keys(f.slots).length, changes: [] };
+  }
+  var order = [targetKey].concat(pr.order.filter(function (k) { return k !== targetKey; }));
+  var slots = Object.assign({}, f.slots);
+  var unslotted = (f.unslotted || []).slice();
+  var used = {};
+  var displaced = [];
+  var changes = [];
+  var slotNums = Object.keys(slots).map(function (s) { return parseInt(s, 10); })
+    .sort(function (a, b) { return a - b; });
+  slotNums.forEach(function (s) {
+    var cur = slots[String(s)];
+    var curRank = sourceRankIn(sourceOfMove(cur), order);
+    var cat = SLOT_TO_CAT[s];
+    if (cat === undefined) return; /* uncategorized slot: no candidate can match */
+    var best = null, bestRank = curRank;
+    for (var i = 0; i < unslotted.length; i++) {
+      var u = unslotted[i];
+      if (used[u]) continue;
+      var m = moveOf(u);
+      if (!m || m.cat !== cat) continue;
+      var r = sourceRankIn(sourceOfMove(u), order);
+      if (r < bestRank) { best = u; bestRank = r; if (r === 0) break; }
+    }
+    if (best) {
+      used[best] = true;
+      displaced.push(cur);
+      changes.push({ slot: s, from: cur, to: best });
+      slots[String(s)] = best;
+    }
+  });
+  var newUnslotted = unslotted.filter(function (u) { return !used[u]; }).concat(displaced);
+  return { slots: slots, unslotted: newUnslotted, changed: changes.length,
+    kept: slotNums.length - changes.length, changes: changes };
+}
+/* SWITCHER-CORE-END */
+/* One-line source order for the roster detail strip, e.g.
+   "2K26 ▸ KoC2 ▸ LEGACY". The 2K26-pending flag rides on the end
+   for the seven wrestlers with a verified 2K26 moveset whose real
+   moveset has not landed in the creator yet. */
+function sourceOrderText(id) {
+  var pr = prioFor(id);
+  if (!pr) return "—";
+  var t = pr.order.map(sourceShort).join(" ▸ ");
+  if (pr.primary === "2k26" && !pr.k26_landed) t += " · 2K26 PENDING";
+  return t;
+}
+/* ------------------------------------------------ source view (the switcher) */
+function renderSource() {
+  var w = getWrestler(state.wrestler);
+  var pr = prioFor(state.wrestler);
+  var act = activeSource(state.wrestler);
+  var offered = offeredSources(state.wrestler);
+  if (!LIB_READY) {
+    return '<div class="fp fp-copy"><div class="sec-title">Moveset Source</div>' +
+      '<div class="loading">LOADING MOVES&hellip;</div></div>';
+  }
+  var h = '<div class="fp fp-copy"><div class="sec-title">Moveset Source</div>' +
+    '<div class="sec-sub">CURRENT: ' + esc(sourceLabel(act).toUpperCase()) +
+    (act === "2k26" && pr && !pr.k26_landed ? " — REAL MOVESET PENDING" : "") + "</div>";
+  h += '<div class="k2-list">';
+  offered.forEach(function (k) {
+    h += '<button class="k2-row' + (state.sourceSel === k ? " sel" : "") +
+      '" data-action="source-pick" data-src="' + esc(k) + '">' +
+      '<span class="row-main"><span class="row-name">' + esc(sourceLabel(k)) + "</span>" +
+      '<span class="row-sub">SWITCH THE WHOLE MOVESET TO ' + esc(sourceLabel(k).toUpperCase()) + "</span></span>" +
+      '<span class="row-meta">SWITCH</span></button>';
+  });
+  if (!offered.length) {
+    h += '<div class="note">No other-game moveset to switch to — ' +
+      esc(sourceLabel(act)) + " is this wrestler&rsquo;s only sourced moveset.</div>";
+  }
+  h += "</div>";
+  /* Legacy section, clearly marked and never the default: procedural
+     moves sit last in every order and are never offered as a switch. */
+  h += '<div class="sec-title" style="margin-top:10px">Legacy</div>' +
+    '<div class="note">Hand-tooled / procedural moves — always last, never the ' +
+    "default, never mixed with real-game moves. " +
+    legacyCount(state.wrestler) + " legacy move" +
+    (legacyCount(state.wrestler) === 1 ? "" : "s") + " in this moveset.</div></div>";
+  /* Detail panel: what the selected switch does, then CONFIRM.
+     Same shape as copy-from's detail panel. */
+  var sel = state.sourceSel;
+  var pv = state.sourcePreview;
+  if (sel && offered.indexOf(sel) >= 0) {
+    h += '<div class="fp fp-copy-detail"><div class="detail">' +
+      '<div class="detail-name">' + esc(sourceLabel(sel)) + "</div>" +
+      '<div class="detail-rows">' +
+      '<div class="drow"><span class="dl">SOURCE</span><span class="dv">' +
+      esc(sourceLabel(act)) + " &rarr; " + esc(sourceLabel(sel)) + "</span></div>";
+    if (pv && pv.restoreBase) {
+      h += '<div class="drow"><span class="dl">MOVESET</span><span class="dv">RESTORES THE 2K26-FIRST VIEW</span></div>' +
+        '<div class="drow"><span class="dl">NOTE</span><span class="dv">THE REAL 2K26 MOVESET IS STILL PENDING — THIS SHOWS THE CURRENT FILL</span></div>';
+    } else if (pv) {
+      h += '<div class="drow"><span class="dl">CHANGED</span><span class="dv">' + pv.changed + " SLOTS FROM " +
+        esc(sourceLabel(sel).toUpperCase()) + "</span></div>" +
+        '<div class="drow"><span class="dl">KEPT</span><span class="dv">' + pv.kept +
+        " SLOTS (NO " + esc(sourceLabel(sel).toUpperCase()) + " MOVE FITS)</span></div>";
+    } else {
+      h += '<div class="drow"><span class="dl">MOVESET</span><span class="dv">LOADING&hellip;</span></div>';
+    }
+    h += "</div>" +
+      '<button class="cta" data-action="source-confirm">' +
+      (sel === "2k26" ? "BACK TO WWE 2K26" : "SWITCH TO " + esc(sourceLabel(sel).toUpperCase())) + "</button>" +
+      '<div class="note" style="margin-top:6px">Replaces ' + esc(w.name) +
+      "&rsquo;s current moveset with the " + esc(sourceLabel(sel)) +
+      " moveset — per-slot edits are replaced too. RESET TO DEFAULT in the editor restores the real one.</div></div></div>";
+  }
+  return h;
+}
+/* Apply a source switch: the re-filled slots become the working
+   moveset (stored in edits, like copy-from), the active source is
+   recorded, finishers / signatures / AI are untouched — switching
+   re-fills the 358 slots only. */
+function applySourceSwitch(targetKey) {
+  var id = state.wrestler;
+  if (!id || !targetKey) return;
+  var pv = refillPreview(id, targetKey);
+  if (!pv) { toast("That switch isn't available for this wrestler."); return; }
+  var e = ensureEdits(id);
+  e.slots = Object.assign({}, pv.slots);
+  e.unslotted = (pv.unslotted || []).slice();
+  e.source = targetKey;
+  saveEdits();
+  state.sourceSel = null;
+  state.sourcePreview = null;
+  toast(pv.restoreBase
+    ? "Back to the WWE 2K26 view (real moveset pending)"
+    : "Moveset switched to " + sourceLabel(targetKey));
+  go("moves", { cat: null, sub: null });
 }
 
 /* ------------------------------------------------ combos data ------------
@@ -1586,6 +2015,11 @@ function confirmBrowser() {
 var threeLoading = false, threeReady = false;
 var renderer = null, scene = null, camera = null;
 var ringGroup = null, modelGroup = null, bannonModel = null, bannonFailed = false, bannonLoading = false;
+/* KoC2 per-wrestler display models (see KOC2_MODELS): cached by id so
+   switching wrestlers never re-downloads; previewSwap tracks the
+   preview-playback body swap (startPreview/stopPreview). */
+var koc2Cache = {}, koc2Loading = {}, koc2Failed = {}, koc2BaseY = {};
+var previewSwap = false;
 var procArena = null;   // the procedural arena group — hidden once the real 2K arena attaches
 var arena2k = null;     // the real 2K arena group (2K26 FleetCenter, or 2K19 fallback)
 /* v7 framing: FULL-SCREEN portrait preview. The camera sits low and
@@ -1878,6 +2312,10 @@ function loadRing() {
   }
   /* Re-seat Bannon on the new mat height (no-op before he loads). */
   if (bannonModel && typeof bannonBaseY === "number") bannonModel.position.y = bannonBaseY + matY();
+  /* Same for any loaded KoC2 display model. */
+  Object.keys(koc2Cache).forEach(function (id) {
+    if (typeof koc2BaseY[id] === "number") koc2Cache[id].position.y = koc2BaseY[id] + matY();
+  });
   updateRingButton();
 }
 /* Materials for the real 2K26 ring, by mesh-name prefix. The source
@@ -2329,20 +2767,23 @@ function finish2KArena(group, failed) {
   if (camera) { camera.far = 400; camera.updateProjectionMatrix(); }
   if (procArena) procArena.visible = false;
 }
-function setRingModel(which) {
-  ringMode = which;
-  var chip = $("model-loading");
-  if (!modelGroup) return;
-  while (modelGroup.children.length) modelGroup.remove(modelGroup.children[0]);
-  if (which !== "bannon") { if (chip) chip.classList.add("hidden"); return; }
-  if (bannonModel) {
-    modelGroup.add(bannonModel);
-    if (chip) chip.classList.add("hidden");
-    return;
-  }
-  if (bannonFailed) { if (chip) chip.classList.add("hidden"); return; }
+/* Which KoC2 model (if any) should be on display right now: the
+   selected wrestler's, unless a preview clip owns the ring body
+   (previewSwap — clips drive Mixamo bone names, which the KoC2 rig
+   doesn't have) or practice is staging both Bannon bodies. */
+function displayKoc2Id() {
+  if (previewSwap) return null;
+  if (state.view === "practice") return null;
+  var id = state.wrestler;
+  return (id && KOC2_MODELS[id] && !koc2Failed[id]) ? id : null;
+}
+/* Load the Bannon body (no scene add): the preview player needs it even
+   while a KoC2 model is on display, and the display path needs it as
+   the fallback. Idempotent — the load callback seats it only if Bannon
+   is the current display body. */
+function ensureBannonModel() {
+  if (bannonModel || bannonFailed || bannonLoading) return;
   bannonLoading = true;
-  if (chip) chip.classList.remove("hidden");
   new THREE.GLTFLoader().load("models/BANNON_repaired.glb", function (gltf) {
     fitObject(gltf.scene, 2.3);
     /* fitObject already set position.y = -box.min.y (feet at y 0);
@@ -2361,10 +2802,64 @@ function setRingModel(which) {
     gltf.scene.position.x = 0.5;
     bannonModel = gltf.scene;
     bannonLoading = false;
+    var chip = $("model-loading");
     if (chip) chip.classList.add("hidden");
-    if (ringMode === "bannon") modelGroup.add(bannonModel);
+    if (ringMode === "bannon" && !displayKoc2Id()) modelGroup.add(bannonModel);
     render();
-  }, undefined, function () { bannonFailed = true; bannonLoading = false; if (chip) chip.classList.add("hidden"); render(); });
+  }, undefined, function () { bannonFailed = true; bannonLoading = false; var chip = $("model-loading"); if (chip) chip.classList.add("hidden"); render(); });
+}
+function setRingModel(which) {
+  ringMode = which;
+  var chip = $("model-loading");
+  if (!modelGroup) return;
+  while (modelGroup.children.length) modelGroup.remove(modelGroup.children[0]);
+  if (which !== "bannon") { if (chip) chip.classList.add("hidden"); return; }
+  var kid = displayKoc2Id();
+  if (kid) {
+    /* The selected wrestler's own KoC2 model is the display body.
+       Bannon still loads in the background — previews swap him in. */
+    ensureBannonModel();
+    if (koc2Cache[kid]) {
+      modelGroup.add(koc2Cache[kid]);
+      if (chip) chip.classList.add("hidden");
+      return;
+    }
+    if (koc2Loading[kid]) { if (chip) chip.classList.remove("hidden"); return; }
+    koc2Loading[kid] = true;
+    if (chip) chip.classList.remove("hidden");
+    new THREE.GLTFLoader().load("models/koc2/" + kid + ".glb", function (gltf) {
+      fitObject(gltf.scene, 2.3);
+      /* KoC2 GLBs are Y-up meters, rest pose, feet at y~0 — fitObject
+         seats them the same way as Bannon. They face +Z (measured
+         from the mesh: nose/toe box on +Z), i.e. straight at the
+         camera — no rotation needed, unlike Bannon (+X). */
+      koc2BaseY[kid] = gltf.scene.position.y;
+      gltf.scene.position.y = koc2BaseY[kid] + matY();
+      gltf.scene.position.z = 1.0;
+      gltf.scene.position.x = 0.5;
+      koc2Cache[kid] = gltf.scene;
+      koc2Loading[kid] = false;
+      if (chip) chip.classList.add("hidden");
+      /* Seat it only if it's still the wanted display model — the
+         user may have switched wrestlers or started a preview
+         while it loaded. */
+      if (ringMode === "bannon" && displayKoc2Id() === kid) modelGroup.add(koc2Cache[kid]);
+      render();
+    }, undefined, function () {
+      koc2Failed[kid] = true; koc2Loading[kid] = false;
+      if (chip) chip.classList.add("hidden");
+      render();  // re-evaluates: displayKoc2Id() is null now → Bannon
+    });
+    return;
+  }
+  if (bannonModel) {
+    modelGroup.add(bannonModel);
+    if (chip) chip.classList.add("hidden");
+    return;
+  }
+  if (bannonFailed) { if (chip) chip.classList.add("hidden"); return; }
+  if (chip) chip.classList.remove("hidden");
+  ensureBannonModel();
 }
 
 /* ------------------------------------------------ move preview player -----
@@ -2476,6 +2971,11 @@ function startPreview(moveId, opts) {
     function begin() {
       preview = { moveId: moveId, clip: clip, start: performance.now(), bones: bones, base: base };
       previewChip("PREVIEWING: " + name.toUpperCase(), true);
+      /* Clips drive Mixamo bone names — only the Bannon body can play
+         them. Swap the display body to Bannon for playback; the KoC2
+         model comes back when the preview stops. */
+      previewSwap = true;
+      setRingModel(ringMode);
     }
     if (needsReceiver) {
       ensureOpponentModel(function (opp) {
@@ -2497,12 +2997,19 @@ function startPreview(moveId, opts) {
     .catch(function () { previewCache[moveId] = false; play(null); });
 }
 function stopPreview() {
-  if (!preview) { previewChip(null); return; }
+  if (!preview) {
+    previewChip(null);
+    /* Defensive: if the swap flag outlived the preview, restore the display. */
+    if (previewSwap) { previewSwap = false; setRingModel(ringMode); }
+    return;
+  }
   restoreBase(preview.bones.attacker, preview.base.attacker);
   if (preview.bones.receiver && preview.base.receiver) restoreBase(preview.bones.receiver, preview.base.receiver);
   if (oppModel && !practiceStaged) oppModel.visible = false;
   preview = null;
   previewChip(null);
+  /* Playback done — restore the KoC2 display model, if there is one. */
+  if (previewSwap) { previewSwap = false; setRingModel(ringMode); }
 }
 /* Sample the playing clip into the skeletons. Called from the animate
    loop every frame. Quaternions are RELATIVE to bind pose (base * clip);
@@ -2661,7 +3168,7 @@ document.addEventListener("click", function (e) {
     if (state.view === "moves") go("roster");
     else if (state.view === "slots" || state.view === "finishers" || state.view === "signatures") go("moves", { cat: null, sub: null });
     else if (state.view === "ai") { aiDraft = null; go("slots"); }
-    else if (state.view === "copyfrom" || state.view === "combos" || state.view === "practice-opts") go("moves", { cat: null, sub: null });
+    else if (state.view === "copyfrom" || state.view === "source" || state.view === "combos" || state.view === "practice-opts") go("moves", { cat: null, sub: null });
     else if (state.view === "practice") go("practice-opts");
   } else if (a === "foot-reset") {
     if (!state.wrestler) return;
@@ -2796,6 +3303,24 @@ document.addEventListener("click", function (e) {
     render();
   } else if (a === "copy-confirm") {
     copyMovesetFrom(state.copySel);
+  } else if (a === "source") {
+    /* Enter the switcher: default-select the first offered
+       alternative and compute its preview (LIB-gated — the view
+       shows the loading note until the library is here). */
+    var off = offeredSources(state.wrestler);
+    state.sourceSel = off.length ? off[0] : null;
+    state.sourcePreview = state.sourceSel && LIB_READY
+      ? refillPreview(state.wrestler, state.sourceSel) : null;
+    go("source");
+  } else if (a === "source-pick") {
+    state.sourceSel = t.dataset.src;
+    state.sourcePreview = LIB_READY
+      ? refillPreview(state.wrestler, state.sourceSel) : null;
+    render();
+  } else if (a === "source-confirm") {
+    if (!state.sourceSel) { toast("Pick a source to switch to first."); return; }
+    if (!LIB_READY) { toast("Moves still loading — one moment."); return; }
+    applySourceSwitch(state.sourceSel);
   } else if (a === "practice-opp") {
     state.practiceOpp = t.dataset.id;
     render();
@@ -2963,6 +3488,19 @@ fetch("data/button-inputs.json")
     }
   })
   .catch(function () { /* interim map stands */ });
+
+/* v9.2: per-wrestler moveset source priority (PR #278, derived
+   209-subset). Non-fatal: if the file is missing, the switcher stays
+   hidden and the creator works exactly as before. */
+fetch("data/moveset_priority_209.json")
+  .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+  .then(function (d) {
+    if (d && d.characters) {
+      PRIORITY = d;
+      render();
+    }
+  })
+  .catch(function () { /* switcher stays hidden without the priority file */ });
 
 /* v9: combo presets load from data/combos.json (117 2K26 presets from
    MoveSetComboLinkersTable.jsfb). Non-fatal: if the file is missing,
