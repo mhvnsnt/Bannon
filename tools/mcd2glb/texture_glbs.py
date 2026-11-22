@@ -73,6 +73,10 @@ HAIR_COLOR = {
     "khali": (0.05, 0.04, 0.035), "animal": (0.08, 0.05, 0.04),
     "matt_hardy": (0.12, 0.09, 0.07), "shane": (0.15, 0.11, 0.08),
     "priest": (0.05, 0.04, 0.035),
+    # Wave 3f (2026-11-21): Bret Hart (long dark brown), Goldberg (bald —
+    # fallback only, no hair mesh expected), Shane McMahon (dark brown).
+    "bret_hart": (0.09, 0.07, 0.05), "goldberg": (0.05, 0.04, 0.035),
+    "shane_mcmahon": (0.10, 0.08, 0.06),
 }
 # Per-(slug, attire) hair overrides — same wrestler, different era, different
 # hair. Retro Orton (SES_HEAD 2K15 port, 2004-06) has short DARK brown hair;
