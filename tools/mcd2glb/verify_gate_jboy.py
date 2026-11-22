@@ -23,6 +23,14 @@ Checks (Stage A, fast — no Blender):
       pixel-for-pixel (mean abs diff < 5).
   A4  PARTS COMPLETE: every mesh in the source .mcd/.mdl files is present
       in the GLB (no dropped accessories, hair pieces, props).
+  A9  SKELETON UPRIGHT (added bone-twist lane, 2026-11-22): the 2K
+      skeleton must be right-side-up — J_Head world Y > 1.0 m and above
+      J_Hips. Catches the pre-#264 XYZ-Euler inversion class. Skipped
+      (pass) on GLBs with no J_Head — not a 2K rig.
+  A10 NO VECTOR WEIGHT (added bone-twist lane, 2026-11-22): no vertex
+      may carry weight on the joint named `vector` (static bone at the
+      origin; shoe skin on it folds/explodes boots on flex). Skipped
+      (pass) on GLBs with no `vector` joint.
 
 Stage B (slow — Blender render + image checks), with --render:
   B1  RENDER SANITY: render the model and check the image — skin regions
@@ -279,6 +287,125 @@ def check_normals_winding(js, binary, log, torso_names=()):
     log.append(("A6-torso-outward", frac6 >= 0.90,
                 f"torso normals outward {frac6:.1%} (n={n}, min 90%)"))
 
+# ---------------------------------------------------------------- A9/A10
+def _node_world_positions(js):
+    """World-space joint positions from node TRS (pure python FK).
+    Returns {node_index: (x, y, z)}. Handles TRS nodes and matrix nodes."""
+    nodes = js.get("nodes", [])
+    parent = {}
+    for i, node in enumerate(nodes):
+        for ch in node.get("children", []):
+            parent[ch] = i
+
+    def quat_mat(q):
+        x, y, z, w = q
+        return [[1 - 2 * (y * y + z * z), 2 * (x * y - z * w),
+                 2 * (x * z + y * w)],
+                [2 * (x * y + z * w), 1 - 2 * (x * x + z * z),
+                 2 * (y * z - x * w)],
+                [2 * (x * z - y * w), 2 * (y * z + x * w),
+                 1 - 2 * (x * x + y * y)]]
+
+    def local_mat(node):
+        if "matrix" in node:
+            m = node["matrix"]  # column-major
+            return [[m[0], m[4], m[8], m[12]],
+                    [m[1], m[5], m[9], m[13]],
+                    [m[2], m[6], m[10], m[14]],
+                    [0, 0, 0, 1]]
+        t = node.get("translation", [0, 0, 0])
+        r = quat_mat(node.get("rotation", [0, 0, 0, 1]))
+        s = node.get("scale", [1, 1, 1])
+        return [[r[0][0] * s[0], r[0][1] * s[1], r[0][2] * s[2], t[0]],
+                [r[1][0] * s[0], r[1][1] * s[1], r[1][2] * s[2], t[1]],
+                [r[2][0] * s[0], r[2][1] * s[1], r[2][2] * s[2], t[2]],
+                [0, 0, 0, 1]]
+
+    def mul(a, b):
+        return [[sum(a[i][k] * b[k][j] for k in range(4))
+                 for j in range(4)] for i in range(4)]
+
+    world = {}
+    for i in range(len(nodes)):
+        chain = []
+        cur = i
+        while cur is not None:
+            chain.append(cur)
+            cur = parent.get(cur)
+        m = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]
+        for c in reversed(chain):
+            m = mul(m, local_mat(nodes[c]))
+        world[i] = (m[0][3], m[1][3], m[2][3])
+    return world
+
+def check_skeleton_upright(js, binary, log):
+    """A9: the 2K skeleton must be right-side-up. The pre-#264 converter
+    read bone rest Eulers as XYZ instead of ZYX and built every skeleton
+    upside-down (J_Head at 0.40 m, feet at -2.07 m) — while bind skinning
+    stayed exact, so A0-A8 passed and every pose exploded. J_Head world
+    Y must clear 1.0 m and sit above J_Hips. Skipped on GLBs with no
+    J_Head (not a 2K rig — KoC2/VPW2 skeletons name joints differently)."""
+    nodes = js.get("nodes", [])
+    names = [n.get("name", "") for n in nodes]
+    if "J_Head" not in names:
+        log.append(("A9-skeleton-upright", True,
+                    "no J_Head — not a 2K rig, skipped"))
+        return
+    wpos = _node_world_positions(js)
+    head_y = wpos[names.index("J_Head")][1]
+    hips_y = wpos[names.index("J_Hips")][1] if "J_Hips" in names else None
+    ok = head_y > 1.0 and (hips_y is None or head_y > hips_y)
+    detail = f"J_Head y={head_y:.3f} m" + (
+        f", J_Hips y={hips_y:.3f} m" if hips_y is not None else "")
+    if not ok:
+        detail += " — SKELETON INVERTED (pre-#264 XYZ Euler class)"
+    log.append(("A9-skeleton-upright", ok, detail))
+
+def check_no_vector_weight(js, binary, log):
+    """A10: no vertex may carry weight on the joint named `vector`.
+    `vector` is a static childless bone at the origin (skin joint 0);
+    the source loads shoe skin onto it and verts weighted to it stay at
+    rest while the foot moves — boots fold/explode on knee flex. The
+    converter strips it (mcd2glb.py); this catches conversions that
+    predate or bypass the strip. Covers JOINTS_0 and JOINTS_1 (YOBJ
+    merged GLBs carry 8 influences). Skipped when no `vector` joint."""
+    if not js.get("skins"):
+        log.append(("A10-no-vector-weight", True, "no skin in GLB"))
+        return
+    nodes = js.get("nodes", [])
+    joints = js["skins"][0]["joints"]
+    jnames = [nodes[j].get("name", "") for j in joints]
+    if "vector" not in jnames:
+        log.append(("A10-no-vector-weight", True,
+                    "no `vector` joint in skeleton"))
+        return
+    vi = jnames.index("vector")
+    problems = []
+    total_bad = 0
+    for mesh in js.get("meshes", []):
+        for prim in mesh["primitives"]:
+            attrs = prim["attributes"]
+            for jattr in sorted(a for a in attrs
+                                if a.startswith("JOINTS_")):
+                wattr = "WEIGHTS_" + jattr.split("_", 1)[1]
+                if wattr not in attrs:
+                    continue
+                jrows = accessor_data(js, binary, attrs[jattr])
+                wrows = accessor_data(js, binary, attrs[wattr])
+                bad = sum(1 for j, w in zip(jrows, wrows)
+                          for jj, ww in zip(j, w)
+                          if jj == vi and ww > 0)
+                if bad:
+                    total_bad += bad
+                    problems.append(f"{mesh['name']}: {bad} verts "
+                                    f"weighted to `vector` ({jattr})")
+    if problems:
+        log.append(("A10-no-vector-weight", False, "; ".join(problems)))
+    else:
+        log.append(("A10-no-vector-weight", True,
+                    "0 verts on `vector`"))
+
+
 # ---------------------------------------------------------------- A2 UVs
 def check_uv_orientation(js, binary, log):
     """Body/head UVs must sample skin in the right 3D regions."""
@@ -494,6 +621,8 @@ def gate_one(slug, att, rec, glb_dir, do_render, report):
     log = entry["checks"]
     check_structure(js, binary, log)
     check_skinning(js, log)
+    check_skeleton_upright(js, binary, log)
+    check_no_vector_weight(js, binary, log)
     check_normals_winding(js, binary, log)
     check_uv_orientation(js, binary, log)
     # texture files for the source comparison
