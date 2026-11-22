@@ -42654,7 +42654,34 @@ window.BANNON_PROPS = (function(){
           m.scale.setScalar(REF_HEIGHT / h);
           bb.setFromObject(m);
           m.position.y -= bb.min.y;
-          m.traverse(function(o){ if (o.isMesh){ o.castShadow = true; } });
+          // the 2K26 ref GLB ships with NO textures (one flat white material) —
+          // colour it per mesh so it reads as a referee, not a white mannequin
+          // (the real 2K26 textures live in the CAKs; the full-pull lane owns them)
+          var _zebra = (function(){ var C=document.createElement('canvas'); C.width=64; C.height=64; var x=C.getContext('2d'); for(var i=0;i<8;i++){ x.fillStyle=(i%2)?'#111':'#eee'; x.fillRect(i*8,0,8,64); } return new THREE.CanvasTexture(C); })();
+          var _mats = {
+            body: new THREE.MeshStandardMaterial({ map:_zebra, roughness:0.85 }),
+            head: new THREE.MeshStandardMaterial({ color:0xd9a066, roughness:0.6 }),
+            hair: new THREE.MeshStandardMaterial({ color:0x1a1512, roughness:0.9 }),
+            dark: new THREE.MeshStandardMaterial({ color:0x14141a, roughness:0.9 }),
+            eye: new THREE.MeshStandardMaterial({ color:0x111111, roughness:0.4 }),
+            teeth: new THREE.MeshStandardMaterial({ color:0xf5f0e8, roughness:0.5 }),
+            mouth: new THREE.MeshStandardMaterial({ color:0x5a1a1a, roughness:0.8 }),
+            tongue: new THREE.MeshStandardMaterial({ color:0xc06060, roughness:0.7 })
+          };
+          m.traverse(function(o){
+            if (!o.isMesh) return;
+            o.castShadow = true;
+            var n = o.name || '';
+            if (n.indexOf('Body') !== -1) o.material = _mats.body;
+            else if (n.indexOf('Head') !== -1 && n.indexOf('Caruncle') === -1) o.material = _mats.head;
+            else if (n.indexOf('Hair') !== -1 || n.indexOf('eyelash') !== -1) o.material = _mats.hair;
+            else if (n.indexOf('EYE') !== -1) o.material = _mats.eye;
+            else if (n.indexOf('Teeth') !== -1) o.material = _mats.teeth;
+            else if (n.indexOf('Mouth') !== -1) o.material = _mats.mouth;
+            else if (n.indexOf('Tongue') !== -1) o.material = _mats.tongue;
+            else if (n.indexOf('Caruncle') !== -1) o.material = _mats.head;
+            else o.material = _mats.dark;   // accessories (shoes/belt)
+          });
           // swap: drop the procedural children, keep the group (update() drives its transform)
           while (R.g.children.length) R.g.remove(R.g.children[0]);
           R.g.add(m);
