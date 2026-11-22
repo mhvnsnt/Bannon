@@ -106329,3 +106329,1394 @@ if (typeof window !== 'undefined' && window.addEventListener){
 try{ console.log('[BANNON_HAIR_TEXTURE] loaded v' + HT.version + ' (kill switch: BANNON_HAIR_TEXTURE.enabled)'); }catch(e){}
 })();
 </script>
+
+<!-- BANNON · WH CREATION PROVIDERS — western-heart creation-suite systems wired
+     into BANNON_CUSTOMIZE as providers (pull-in lane A, Phase 2).
+     Source: mhvnsnt/western-heart main @ 9c3461db (2026-11-21), vendored at
+     assets/vendor/creation-suite/ (ESM package, verbatim) + data at
+     assets/creation/western-heart/ (templates, catalogs, parts).
+     Full provenance + counts: assets/creation/western-heart/PULL.md.
+     Reconciliation of the three customization systems + DNA v1/v2:
+     docs/CUSTOMIZATION-RECONCILIATION.md.
+
+     What this brick wires (all through window.BANNON_CUSTOMIZE when it
+     exists — see the no-engine contract below):
+     1. FACE provider — the 52 WH template face sliders (f_*, baked as
+        <id>+ / <id>- morph targets in the 9 template GLBs, 168 targets
+        total). On a template body the engine's built-in path drives them;
+        this provider lists them + drives the negative half the engine's
+        0..1 contract cannot reach, via setWhFaceSlider (-1..1).
+     2. BODY provider — WH DNA v2 body sliders (15) as procedural morphs.
+        THE gap-closer: 2K26 .mcd GLBs carry no morph targets, so the
+        engine's sculpt records state but moves nothing visible. WH's
+        prepareBody() generates procedural cs_<region> morph targets at
+        load (vertices inside a bone-anchored ellipsoid pushed along their
+        normal), so belly/chest/glutes/thighs/arms/neck/weight/muscle move
+        on ANY skinned model. Bone-scale frame sliders (height, armLen,
+        legLen, torsoLen, shoulders, headSize) scale bones + record
+        boneOverrides, the engine's own mechanism, so the per-frame apply
+        keeps them.
+     3. PARTS provider — the 1,537 catalog parts whose geometry is actually
+        in this repo (see geometry-status.json; everything else stays
+        catalog-only and pending). Skinned parts delegate to the engine's
+        setPart (joint remap + fit); unskinned parts attach WH-style to a
+        socket bone (attire.js attach: holder cancels socket world scale).
+     4. HAIR provider — the hair slice of the parts provider (T7 hair,
+        AshLane hair, CC0/toon hair), same attach paths.
+
+     WHY A PLAIN SCRIPT, NOT THE ESM PACKAGE: the live game runs three
+     r128 UMD (BANNON_v150.html); the WH package is ESM with peer
+     three >=0.160 and `import ... from 'three'`, which cannot load in the
+     game's script-tag world (no importmap, no ESM three build). So the
+     package is vendored verbatim for reference + future ESM use, and this
+     brick ports the runtime core (regions.js + body.js + dna.js sliders +
+     attire.js attach + slotmap.js readiness) to ES5-style plain script
+     against the global THREE. Every ported table cites its WH source file.
+     r128 notes: no fromBufferAttribute / getComponent (added r131) — this
+     brick uses getX/getY/getZ + direct array access only.
+
+     NO-ENGINE CONTRACT: the CUSTOMIZE engine (v1.1.0) is NOT landed yet
+     (no branch/PR at pull time). This brick registers its providers when
+     window.BANNON_CUSTOMIZE.registerProvider exists and no-ops honestly
+     when it doesn't: status() reports engine.present=false, register()
+     returns { ok:false, reason:'engine-not-loaded' }, and every apply
+     that needs the engine says so instead of throwing. Registration is
+     retried lazily (status() + loadData() re-attempt once each) so a
+     later engine load picks the providers up with no reload. The direct
+     API (setWhBodySlider, setWhFaceSlider, applyPart, listTemplates,
+     setTemplate) works standalone wherever it does not need the engine.
+     ENGINE GAP (honest): v1.1.0 consults providers only for 'face'
+     (listMorphs/setFaceMorph) and 'body' (setBodyBlend fallback when
+     BANNON_BODY_MORPHS is absent). 'parts'/'hair' providers register
+     fine but no v1.1.0 op consults them — the EDIT screens call this
+     brick's direct parts/hair API until the engine (or a v1.2) routes
+     part picks through providers.
+
+     Kill switch: window.BANNON_WH_CREATION.enabled = false blocks all ops.
+     Never-throws: every public method returns { ok, reason } on failure.
+-->
+<script>
+(function(){
+'use strict';
+if (window.BANNON_WH_CREATION) return; // idempotent — never double-install
+var W = window.BANNON_WH_CREATION = {
+  enabled: true, // KILL SWITCH
+  version: '1.0.0',
+  source: { repo: 'mhvnsnt/western-heart', sha: '9c3461db41ff00decc216391ef35fcd8c7e57280',
+            package: 'assets/vendor/creation-suite/',
+            data: 'assets/creation/western-heart/' },
+  _registered: {},   // kind -> true (engine accepted the provider)
+  _regAttempted: false,
+  _data: null,       // loaded JSONs (see loadData)
+  _dataPromise: null,
+  _applied: new WeakMap(), // fighter -> { body:{slider:value}, face:{slider:value} }
+  _parts: new WeakMap(),   // fighter -> { slot: [holder, ...] } (static attaches)
+  _reapplying: new WeakSet(),
+
+  _norm: function(s){ return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); },
+
+  // ================= DATA =================
+  _fetchJson: function(url){
+    if (typeof fetch === 'undefined') return Promise.resolve(null);
+    return fetch(url).then(function(r){
+      if (!r || !r.ok) return null;
+      return r.json().catch(function(){ return null; });
+    }).catch(function(){ return null; });
+  },
+
+  // Load the pulled JSONs. Each is optional: missing files degrade the
+  // brick (fewer listed parts/sliders) but never break the procedural
+  // core, which carries embedded fallback tables (see _SLIDERS_FALLBACK,
+  // _TEMPLATES_FALLBACK). Returns a Promise resolving to status().
+  loadData: function(){
+    W._tryRegister();
+    if (W._dataPromise) return W._dataPromise;
+    var base = W.source.data;
+    W._dataPromise = Promise.all([
+      W._fetchJson(base + 'geometry-status.json'),
+      W._fetchJson(base + 'templates/morph-sliders.json'),
+      W._fetchJson(base + 'templates/body-templates.json'),
+      W._fetchJson(base + 'templates/face-presets.json'),
+      W._fetchJson(base + 'templates/skin-tones.json')
+    ]).then(function(res){
+      W._data = { geo: res[0], sliders: res[1], templates: res[2],
+                  facePresets: res[3], skinTones: res[4] };
+      return W.status();
+    });
+    return W._dataPromise;
+  },
+
+  // ================= DNA v2 (port of creation-suite/src/dna.js) =================
+  // WH sliders are 0-centred deltas (0 = model as authored); Bannon DNA v1
+  // uses multipliers around 1.0. migrate() converts v1 -> v2 (v - 1).
+  SLIDERS: {
+    height:   { kind: 'bone',  range: [-0.25, 0.25], group: 'frame' },
+    armLen:   { kind: 'bone',  range: [-0.2, 0.2],   group: 'frame' },
+    legLen:   { kind: 'bone',  range: [-0.2, 0.2],   group: 'frame' },
+    torsoLen: { kind: 'bone',  range: [-0.2, 0.2],   group: 'frame' },
+    shoulders:{ kind: 'bone',  range: [-0.3, 0.4],   group: 'frame' },
+    headSize: { kind: 'bone',  range: [-0.2, 0.2],   group: 'frame' },
+    weight:   { kind: 'morph', range: [-0.5, 1.5],   group: 'mass' },
+    muscle:   { kind: 'morph', range: [-0.5, 1.0],   group: 'mass' },
+    belly:    { kind: 'morph', range: [-0.5, 2.0],   group: 'mass' },
+    chest:    { kind: 'morph', range: [-0.5, 2.0],   group: 'mass' },
+    glutes:   { kind: 'morph', range: [-0.5, 2.0],   group: 'mass' },
+    hips:     { kind: 'morph', range: [-0.5, 1.5],   group: 'mass' },
+    thighs:   { kind: 'morph', range: [-0.5, 2.0],   group: 'mass' },
+    arms:     { kind: 'morph', range: [-0.5, 1.5],   group: 'mass' },
+    neck:     { kind: 'morph', range: [-0.5, 1.5],   group: 'mass' }
+  },
+  BODY_TYPES: {
+    default:  {},
+    heavy:    { weight: 1.0, belly: 1.4, thighs: 0.8, arms: 0.6, neck: 0.8, chest: 0.6 },
+    muscular: { muscle: 0.9, shoulders: 0.25, arms: 0.5, chest: 0.5, neck: 0.5 },
+    female:   { chest: 1.2, hips: 0.9, glutes: 1.0, thighs: 0.6, shoulders: -0.15, neck: -0.3 },
+    femaleCurvy: { chest: 1.6, hips: 1.3, glutes: 1.6, thighs: 1.2, weight: 0.3 }
+  },
+  // WH slider -> Bannon DNA_TO_MORPH key (for the engine's sculpt path,
+  // which already covers these keys where the GLB carries targets).
+  BANNON_KEY: { muscle: 'muscularity', belly: 'bodyFat', chest: 'chest',
+    glutes: 'glutes', hips: 'hips', thighs: 'thighs', arms: 'arms',
+    neck: 'neck', weight: 'bodyFat', shoulders: 'shoulders',
+    headSize: 'head', height: 'height', armLen: 'armLen',
+    legLen: 'legLen', torsoLen: 'torsoLen' },
+
+  clampSlider: function(key, v){
+    var s = W.SLIDERS[key];
+    if (!s) return null;
+    v = +v;
+    if (!isFinite(v)) return null;
+    return Math.min(s.range[1], Math.max(s.range[0], v));
+  },
+
+  // Bannon DNA v1 -> WH DNA v2 (port of dna.js migrate()).
+  migrateDNA: function(dna){
+    try{
+      if (!dna || dna.v === 2) return dna;
+      if (dna.v !== 1) return { ok: false, reason: 'unsupported-dna-version', v: dna.v };
+      var sliders = {};
+      var all = {};
+      var k;
+      for (k in (dna.morphs || {})) all[k] = dna.morphs[k];
+      for (k in (dna.boneScale || {})) all[k] = dna.boneScale[k];
+      var alias = { bust: 'chest', muscularity: 'muscle', neckW: 'neck', waist: 'belly' };
+      for (k in all){
+        var key = alias[k] || k;
+        if (W.SLIDERS[key]) sliders[key] = W.clampSlider(key, all[k] - 1);
+      }
+      var attire = {};
+      if (dna.spec && dna.spec.mask) attire.face = { id: dna.spec.mask };
+      return { v: 2, name: dna.name, base: dna.base, sliders: sliders, attire: attire,
+               physics: { enabled: true } };
+    }catch(e){ return { ok: false, reason: 'migrate-failed', error: String(e && e.message || e) }; }
+  },
+
+  // ================= REGIONS (port of creation-suite/src/regions.js) =================
+  // Ellipsoids in bind space, anchored between canonical bones; radii in
+  // torso units (Hips->Head) so they fit any model scale. "front" regions
+  // take the whole front/back surface half (bodies vary in depth).
+  REGIONS: {
+    belly:  { a: 'Hips', b: 'Spine', t: 0.6, radius: [0.26, 0.22, 0.28], front: 1, slider: ['belly', 'weight'] },
+    chestL: { a: 'Chest', b: 'LeftShoulder', t: 0.35, drop: 0.1, radius: [0.14, 0.13, 0.2], front: 1, slider: ['chest', 'weight'] },
+    chestR: { a: 'Chest', b: 'RightShoulder', t: 0.35, drop: 0.1, radius: [0.14, 0.13, 0.2], front: 1, slider: ['chest', 'weight'] },
+    gluteL: { a: 'Hips', b: 'LeftUpLeg', t: 0.7, radius: [0.15, 0.15, 0.22], front: -1, slider: ['glutes', 'weight'] },
+    gluteR: { a: 'Hips', b: 'RightUpLeg', t: 0.7, radius: [0.15, 0.15, 0.22], front: -1, slider: ['glutes', 'weight'] },
+    thighL: { a: 'LeftUpLeg', b: 'LeftLeg', t: 0.4, radius: [0.22, 0.3, 0.22], slider: ['thighs', 'weight'] },
+    thighR: { a: 'RightUpLeg', b: 'RightLeg', t: 0.4, radius: [0.22, 0.3, 0.22], slider: ['thighs', 'weight'] },
+    hipL:   { a: 'Hips', b: 'LeftUpLeg', t: 1.0, radius: [0.11, 0.13, 0.16], side: true, slider: ['hips'] },
+    hipR:   { a: 'Hips', b: 'RightUpLeg', t: 1.0, radius: [0.11, 0.13, 0.16], side: true, slider: ['hips'] },
+    armL:   { a: 'LeftArm', b: 'LeftForeArm', t: 0.5, radius: [0.3, 0.2, 0.2], slider: ['arms', 'muscle', 'weight'] },
+    armR:   { a: 'RightArm', b: 'RightForeArm', t: 0.5, radius: [0.3, 0.2, 0.2], slider: ['arms', 'muscle', 'weight'] },
+    neck:   { a: 'Neck', b: 'Head', t: 0.3, radius: [0.18, 0.12, 0.18], slider: ['neck', 'muscle'] }
+  },
+
+  // WH BONE_ALIASES (body.js: Mixamo + MB-Lab template skeletons), plus
+  // 2K26 J_ names resolved by the prefix-stripping resolver below.
+  BONE_ALIASES: {
+    Hips: ['pelvis'], Spine: ['spine01'], Spine1: ['spine02'], Spine2: ['spine03'],
+    Chest: ['Spine2', 'spine03'], Neck: ['neck'], Head: ['head'],
+    LeftShoulder: ['clavicle_L'], RightShoulder: ['clavicle_R'],
+    LeftArm: ['upperarm_L'], RightArm: ['upperarm_R'],
+    LeftForeArm: ['lowerarm_L'], RightForeArm: ['lowerarm_R'],
+    LeftHand: ['hand_L'], RightHand: ['hand_R'],
+    LeftUpLeg: ['thigh_L'], RightUpLeg: ['thigh_R'],
+    LeftLeg: ['calf_L'], RightLeg: ['calf_R'],
+    LeftFoot: ['foot_L'], RightFoot: ['foot_R'],
+    LeftToeBase: ['toes_L'], RightToeBase: ['toes_R']
+  },
+
+  // Bone lookup across rigs: exact, then normalized (the engine's _norm),
+  // then with a leading J_ / mixamorig: / Bip01 prefix stripped (2K26
+  // J_Hips -> hips, mixamorig:Head -> head), then WH's alias table.
+  boneByName: function(skeleton, name){
+    if (!skeleton || !skeleton.bones) return null;
+    var bones = skeleton.bones;
+    var i, b;
+    var want = W._norm(name);
+    var wantNoJ = want.replace(/^j/, '');
+    for (i = 0; i < bones.length; i++){
+      b = bones[i];
+      if (b.name === name) return b;
+    }
+    for (i = 0; i < bones.length; i++){
+      b = bones[i];
+      var n = W._norm(b.name).replace(/^mixamorig/, '').replace(/^bip01/, '');
+      var nNoJ = n.replace(/^j/, '');
+      if (n === want || nNoJ === want || n === wantNoJ || nNoJ === wantNoJ) return b;
+    }
+    var aliases = W.BONE_ALIASES[name] || [];
+    for (var a = 0; a < aliases.length; a++){
+      var an = W._norm(aliases[a]);
+      for (i = 0; i < bones.length; i++){
+        if (W._norm(bones[i].name) === an) return bones[i];
+      }
+    }
+    return null;
+  },
+
+  _bindPos: function(skeleton, bone, out){
+    var i = skeleton.bones.indexOf(bone);
+    if (i < 0 || !skeleton.boneInverses || !skeleton.boneInverses[i]) return null;
+    var m = new THREE.Matrix4().copy(skeleton.boneInverses[i]).invert();
+    return out.setFromMatrixPosition(m);
+  },
+
+  _facing: function(skeleton){
+    var f = W.boneByName(skeleton, 'LeftFoot'), t = W.boneByName(skeleton, 'LeftToeBase');
+    if (!f || !t) return 1;
+    var pf = W._bindPos(skeleton, f, new THREE.Vector3());
+    var pt = W._bindPos(skeleton, t, new THREE.Vector3());
+    if (!pf || !pt) return 1;
+    var s = Math.sign(pt.z - pf.z);
+    return s || 1;
+  },
+
+  _regionFrame: function(skeleton, def){
+    var A = W.boneByName(skeleton, def.a), B = W.boneByName(skeleton, def.b);
+    if (!A || !B) return null;
+    var pa = W._bindPos(skeleton, A, new THREE.Vector3());
+    var pb = W._bindPos(skeleton, B, new THREE.Vector3());
+    if (!pa || !pb) return null;
+    var H = W.boneByName(skeleton, 'Hips'), Hd = W.boneByName(skeleton, 'Head');
+    var len = 0.1;
+    if (H && Hd){
+      var ph = W._bindPos(skeleton, H, new THREE.Vector3());
+      var pd = W._bindPos(skeleton, Hd, new THREE.Vector3());
+      if (ph && pd) len = ph.distanceTo(pd);
+    }
+    if (!(len > 0.05)) len = Math.max(0.1, pa.distanceTo(pb));
+    var c = pa.clone().lerp(pb, def.t);
+    if (def.drop) c.y -= def.drop * len;
+    var r = new THREE.Vector3(def.radius[0], def.radius[1], def.radius[2]).multiplyScalar(len);
+    var front = (def.front || 0) * W._facing(skeleton);
+    return { c: c, r: r, len: len, axis: c.clone(), front: front };
+  },
+
+  _falloff: function(px, py, pz, f, def){
+    var dx = (px - f.c.x) / f.r.x, dy = (py - f.c.y) / f.r.y;
+    var dz = f.front ? 0 : (pz - f.c.z) / f.r.z;
+    var d2 = dx * dx + dy * dy + dz * dz;
+    if (d2 >= 1) return 0;
+    if (f.front && Math.sign(pz - f.axis.z) !== f.front) return 0;
+    var s = 1 - d2;
+    return s * s;
+  },
+
+  _regionAmount: function(def, sliders){
+    var a = 0;
+    for (var i = 0; i < def.slider.length; i++){
+      var s = def.slider[i];
+      a += (sliders[s] || 0) * (s === 'weight' ? 0.5 : 1);
+    }
+    return a;
+  },
+
+  // Build procedural morph targets "cs_<region>" on every skinned mesh of
+  // the model (port of WH body.js prepareBody, r128-safe: getX/getY/getZ
+  // + direct array access, no fromBufferAttribute). Idempotent per mesh
+  // (mesh.userData.whPrepared). Regions that touch no vertex of a mesh
+  // are skipped for that mesh (WH generates them unconditionally — the
+  // skip keeps listMorphs honest and saves memory on multi-mesh models).
+  // Returns { ok, meshes, regions } or { ok:false, reason }.
+  prepareBody: function(model){
+    try{
+      if (typeof THREE === 'undefined') return { ok: false, reason: 'no-three' };
+      if (!model) return { ok: false, reason: 'bad-args' };
+      var meshes = [];
+      model.traverse(function(o){ if (o.isSkinnedMesh) meshes.push(o); });
+      if (!meshes.length) return { ok: false, reason: 'no-skinned-mesh' };
+      var made = [];
+      meshes.forEach(function(mesh){
+        if (mesh.userData.whPrepared) return;
+        var g = mesh.geometry;
+        if (!g.attributes.normal) g.computeVertexNormals();
+        var pos = g.attributes.position;
+        var nrm = g.attributes.normal;
+        var n = pos.count;
+        // Bind-space positions (position * bindMatrix).
+        var P = new Float32Array(n * 3);
+        var v = new THREE.Vector3();
+        for (var i = 0; i < n; i++){
+          v.set(pos.getX(i), pos.getY(i), pos.getZ(i)).applyMatrix4(mesh.bindMatrix);
+          P[i * 3] = v.x; P[i * 3 + 1] = v.y; P[i * 3 + 2] = v.z;
+        }
+        g.morphAttributes.position = g.morphAttributes.position || [];
+        var rest = new Map();
+        mesh.skeleton.bones.forEach(function(b){ rest.set(b, b.scale.clone()); });
+        for (var name in W.REGIONS){
+          var def = W.REGIONS[name];
+          var f = W._regionFrame(mesh.skeleton, def);
+          if (!f) continue;
+          var amp = Math.min(f.r.x, f.r.y, f.r.z) * 0.6;
+          var d = new Float32Array(n * 3);
+          var touched = false;
+          for (var vi = 0; vi < n; vi++){
+            var k = W._falloff(P[vi * 3], P[vi * 3 + 1], P[vi * 3 + 2], f, def);
+            if (!k) continue;
+            touched = true;
+            var nx = nrm.getX(vi), ny = nrm.getY(vi), nz = nrm.getZ(vi);
+            var nl = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+            d[vi * 3] = (nx / nl) * k * amp;
+            d[vi * 3 + 1] = (ny / nl) * k * amp * 0.5;
+            d[vi * 3 + 2] = (nz / nl) * k * amp;
+          }
+          if (!touched) continue;
+          var attr = new THREE.BufferAttribute(d, 3);
+          attr.name = 'cs_' + name;
+          g.morphAttributes.position.push(attr);
+          if (made.indexOf(name) < 0) made.push(name);
+        }
+        g.morphTargetsRelative = true;
+        mesh.updateMorphTargets();
+        mesh.userData.whPrepared = { rest: rest };
+      });
+      return { ok: true, meshes: meshes.length, regions: made };
+    }catch(e){ return { ok: false, reason: 'prepare-failed', error: String(e && e.message || e) }; }
+  },
+
+  _BONE_MAP: {
+    height: [['Hips', 'xyz']],
+    torsoLen: [['Spine', 'y'], ['Chest', 'y']],
+    armLen: [['LeftArm', 'xyz'], ['RightArm', 'xyz']],
+    legLen: [['LeftUpLeg', 'y'], ['RightUpLeg', 'y']],
+    shoulders: [['LeftShoulder', 'x'], ['RightShoulder', 'x']],
+    headSize: [['Head', 'xyz']]
+  },
+
+  // Drive WH sliders on a prepared model (port of WH body.js applySliders).
+  // Authored morphs named like a slider win over the procedural region
+  // (WH rule). Bone-scale sliders write boneOverrides too (the engine's
+  // own mechanism) so a per-frame apply keeps them. Morph influences are
+  // mirrored into model.userData.morphStore so a morphStore-driven
+  // per-frame apply re-applies them. Returns { ok, regions, bones }.
+  applySliders: function(model, sliders){
+    try{
+      if (!W.enabled) return { ok: false, reason: 'disabled' };
+      var prep = W.prepareBody(model);
+      if (!prep.ok) return prep;
+      sliders = sliders || {};
+      var regions = [], bones = [];
+      var ud = model.userData || {};
+      if (!ud.morphStore) ud.morphStore = {};
+      model.traverse(function(o){
+        if (!o.isSkinnedMesh) return;
+        var mesh = o;
+        var dict = mesh.morphTargetDictionary || {};
+        for (var name in W.REGIONS){
+          var def = W.REGIONS[name];
+          var authored = null;
+          for (var si = 0; si < def.slider.length; si++){
+            if (dict[def.slider[si]] !== undefined){ authored = def.slider[si]; break; }
+          }
+          var idx = dict['cs_' + name];
+          if (idx !== undefined){
+            var amt = authored ? 0 : W._regionAmount(def, sliders);
+            mesh.morphTargetInfluences[idx] = amt;
+            ud.morphStore['cs_' + name] = amt;
+            if (regions.indexOf(name) < 0) regions.push(name);
+          }
+        }
+        for (var s in W.SLIDERS){
+          var si2 = dict[s];
+          if (si2 !== undefined){
+            mesh.morphTargetInfluences[si2] = sliders[s] || 0;
+            ud.morphStore[s] = sliders[s] || 0;
+          }
+        }
+        // Bone scale, always from REST scale (never compounded).
+        var cs = mesh.userData.whPrepared;
+        if (cs && cs.rest){
+          cs.rest.forEach(function(rs, b){ b.scale.copy(rs); });
+        }
+        for (var key in W._BONE_MAP){
+          var v = sliders[key] || 0;
+          if (!v) continue;
+          W._BONE_MAP[key].forEach(function(spec){
+            var b = W.boneByName(mesh.skeleton, spec[0]);
+            if (!b) return;
+            var axes = spec[1];
+            for (var ai = 0; ai < axes.length; ai++){
+              var ax = axes[ai];
+              b.scale[ax] *= 1 + v;
+            }
+            if (!ud.boneOverrides) ud.boneOverrides = {};
+            ud.boneOverrides[W._norm(b.name)] = {
+              sx: b.scale.x / (cs && cs.rest.get(b) ? cs.rest.get(b).x : 1),
+              sy: b.scale.y / (cs && cs.rest.get(b) ? cs.rest.get(b).y : 1),
+              sz: b.scale.z / (cs && cs.rest.get(b) ? cs.rest.get(b).z : 1)
+            };
+            if (bones.indexOf(b.name) < 0) bones.push(b.name);
+          });
+        }
+      });
+      return { ok: true, regions: regions, bones: bones };
+    }catch(e){ return { ok: false, reason: 'sliders-failed', error: String(e && e.message || e) }; }
+  },
+
+  // ================= TEMPLATE SLIDERS (morph-sliders.json) =================
+  // Fallback copy of the 84 WH template sliders (32 body b_* + 52 face
+  // f_*), used when templates/morph-sliders.json fails to load. Each is
+  // baked into the 9 template GLBs as '<id>+' / '<id>-' morph targets.
+  // Source of truth is the JSON; this table is the same data, embedded
+  // the way the engine embeds _DNA_FALLBACK.
+  _SLIDERS_FALLBACK: {
+    body: [
+      ['b_weight','Weight'],['b_tone','Muscle Tone'],['b_head_size','Head Size'],
+      ['b_neck','Neck Thickness'],['b_traps','Trapezius'],
+      ['b_shoulder_w','Shoulder Width'],['b_shoulder','Shoulder Size'],['b_delts','Shoulder Muscle'],
+      ['b_chest','Chest Size'],['b_chest_w','Chest Width'],['b_chest_d','Chest Depth'],
+      ['b_pecs','Pectorals'],['b_lats','Back Width'],['b_vtaper','V-Taper'],
+      ['b_upperarm','Upper Arm Size'],['b_biceps','Upper Arm Muscle'],
+      ['b_forearm','Forearm Size'],['b_forearm_m','Forearm Muscle'],['b_hands','Hand Size'],
+      ['b_waist','Waist'],['b_belly','Belly'],['b_belly_fat','Belly Fat'],['b_abs','Abdominals'],
+      ['b_hips','Hips'],['b_hip_w','Hip Width'],['b_glutes','Glutes'],['b_glute_m','Glute Muscle'],
+      ['b_thigh','Thigh Size'],['b_quads','Thigh Muscle'],
+      ['b_calf','Calf Size'],['b_calf_m','Calf Muscle'],['b_feet','Foot Size']
+    ],
+    face: [
+      ['f_round','Round'],['f_square','Square'],['f_tri','Tapered'],
+      ['f_head_w','Head Width'],['f_head_h','Head Height'],
+      ['f_fh_height','Forehead Height'],['f_fh_slope','Forehead Slope'],['f_temples','Temples'],
+      ['f_brow_h','Brow Height'],['f_brow_a','Brow Angle'],['f_brow_ridge','Brow Ridge'],['f_brow_droop','Brow Droop'],
+      ['f_eye_size','Eye Size'],['f_eye_space','Eye Spacing'],['f_eye_h','Eye Height'],
+      ['f_eye_tilt','Eye Tilt'],['f_eye_open','Eye Opening'],['f_eye_almond','Almond Shape'],
+      ['f_lid_crease','Lid Crease'],['f_lid_angle','Lid Angle'],['f_eye_bags','Under-Eye'],
+      ['f_nose_w','Nose Width'],['f_nose_bridge','Bridge Width'],['f_nose_curve','Bridge Curve'],
+      ['f_nose_depth','Nose Depth'],['f_nose_h','Nose Height'],['f_nose_tip','Tip Size'],
+      ['f_nose_tip_h','Tip Angle'],['f_nostrils','Nostril Width'],
+      ['f_cheekbone','Cheekbones'],['f_cheekbone_h','Cheekbone Height'],
+      ['f_cheek_full','Cheek Fullness'],['f_cheek_hollow','Cheek Hollow'],
+      ['f_mouth_w','Mouth Width'],['f_mouth_h','Mouth Height'],['f_mouth_d','Mouth Depth'],
+      ['f_mouth_corner','Mouth Corners'],['f_lip_up','Upper Lip'],['f_lip_low','Lower Lip'],
+      ['f_jaw_w','Jaw Width'],['f_jaw_def','Jaw Definition'],['f_jaw_angle','Jaw Angle'],['f_jaw_fwd','Jaw Forward'],
+      ['f_chin_proj','Chin Projection'],['f_chin_w','Chin Width'],['f_chin_h','Chin Height'],['f_chin_cleft','Chin Cleft'],
+      ['f_ear_size','Ear Size'],['f_ear_w','Ear Width'],['f_ear_angle','Ear Angle'],
+      ['f_ear_h','Ear Height'],['f_ear_lobe','Earlobe']
+    ]
+  },
+
+  // Template sliders, from the loaded JSON when available, else fallback.
+  // Returns [{ id, label, group }] for group 'face' | 'body'.
+  listTemplateSliders: function(group){
+    var out = [];
+    try{
+      var data = W._data && W._data.sliders;
+      if (data && data.windows){
+        data.windows.forEach(function(win){
+          var g = (win.key === 'face-morph') ? 'face' : 'body';
+          if (group && g !== group) return;
+          (win.groups || []).forEach(function(gr){
+            (gr.sliders || []).forEach(function(s){
+              out.push({ id: s.id, label: s.label, group: g, subgroup: gr.key });
+            });
+          });
+        });
+        if (out.length) return out;
+      }
+    }catch(e){}
+    var fb = W._SLIDERS_FALLBACK;
+    (group === 'body' ? fb.body : group === 'face' ? fb.face : fb.body.concat(fb.face))
+      .forEach(function(pair){
+        out.push({ id: pair[0], label: pair[1],
+                   group: pair[0].charAt(0) === 'f' ? 'face' : 'body' });
+      });
+    return out;
+  },
+
+  // Drive one template slider (-1..1) on the loaded model. The template
+  // GLBs carry '<id>+' and '<id>-' targets; positive values drive '+',
+  // negative drive '-'. On a model without those targets this is an
+  // honest no-op ({ ok:false, reason:'no-such-morph-on-model' }).
+  // The value is recorded per fighter and re-applied after rebinds.
+  setWhFaceSlider: function(f, id, value){
+    return W._setTemplateSlider(f, 'face', id, value);
+  },
+  setWhBodySlider: function(f, id, value){
+    return W._setTemplateSlider(f, 'body', id, value);
+  },
+  _setTemplateSlider: function(f, group, id, value){
+    try{
+      if (!W.enabled) return { ok: false, reason: 'disabled' };
+      if (!f || !f.model || !id) return { ok: false, reason: 'bad-args' };
+      var v = Math.max(-1, Math.min(1, +value));
+      if (!isFinite(v)) return { ok: false, reason: 'bad-value', value: value };
+      var known = W.listTemplateSliders(group);
+      var ok = false;
+      for (var i = 0; i < known.length; i++){ if (known[i].id === id) ok = true; }
+      if (!ok) return { ok: false, reason: 'no-such-slider', id: id };
+      var plus = id + '+', minus = id + '-';
+      var hit = false;
+      f.model.traverse(function(o){
+        if (!o.isMesh || !o.morphTargetDictionary) return;
+        var dp = o.morphTargetDictionary[plus];
+        var dm = o.morphTargetDictionary[minus];
+        if (dp !== undefined){ o.morphTargetInfluences[dp] = v > 0 ? v : 0; hit = true; }
+        if (dm !== undefined){ o.morphTargetInfluences[dm] = v < 0 ? -v : 0; hit = true; }
+      });
+      if (!hit) return { ok: false, reason: 'no-such-morph-on-model', id: id };
+      var rec = W._applied.get(f) || { body: {}, face: {} };
+      rec[group][id] = v;
+      W._applied.set(f, rec);
+      var ud = f.model.userData || {};
+      if (!ud.morphStore) ud.morphStore = {};
+      ud.morphStore[plus] = v > 0 ? v : 0;
+      ud.morphStore[minus] = v < 0 ? -v : 0;
+      return { ok: true, id: id, value: v, group: group };
+    }catch(e){ return { ok: false, reason: 'slider-failed', error: String(e && e.message || e) }; }
+  },
+
+  // ================= WH BODY SLIDERS (direct API) =================
+  // Set one WH DNA v2 body slider on a fighter (procedural morphs +
+  // bone scale). Records the value per fighter for rebind re-apply.
+  setWhBodySliderValue: function(f, key, value){
+    try{
+      if (!W.enabled) return { ok: false, reason: 'disabled' };
+      if (!f || !f.model) return { ok: false, reason: 'bad-args' };
+      var v = W.clampSlider(key, value);
+      if (v === null) return { ok: false, reason: 'no-such-slider', key: key };
+      var rec = W._applied.get(f) || { body: {}, face: {} };
+      if (!rec.wh) rec.wh = {};
+      rec.wh[key] = v;
+      W._applied.set(f, rec);
+      var r = W.applySliders(f.model, rec.wh);
+      if (!r.ok) return r;
+      return { ok: true, key: key, value: v, regions: r.regions, bones: r.bones };
+    }catch(e){ return { ok: false, reason: 'slider-failed', error: String(e && e.message || e) }; }
+  },
+
+  // Apply a whole WH DNA v2 recipe (sliders + bodyType preset).
+  applyWhDNA: function(f, dna){
+    try{
+      if (!W.enabled) return { ok: false, reason: 'disabled' };
+      if (!f || !f.model || !dna) return { ok: false, reason: 'bad-args' };
+      var migrated = W.migrateDNA(dna);
+      if (migrated && migrated.ok === false) return migrated;
+      var sliders = {};
+      var bt = W.BODY_TYPES[migrated.bodyType || 'default'] || {};
+      var k;
+      for (k in bt) sliders[k] = bt[k];
+      for (k in (migrated.sliders || {})) sliders[k] = W.clampSlider(k, migrated.sliders[k]);
+      var rec = W._applied.get(f) || { body: {}, face: {} };
+      rec.wh = sliders;
+      W._applied.set(f, rec);
+      var r = W.applySliders(f.model, sliders);
+      if (!r.ok) return r;
+      return { ok: true, sliders: sliders, regions: r.regions, bones: r.bones };
+    }catch(e){ return { ok: false, reason: 'dna-failed', error: String(e && e.message || e) }; }
+  },
+
+  // ================= TEMPLATE BODIES =================
+  // Fallback copy of the 9 WH template bodies (source of truth:
+  // templates/body-templates.json). NOTE (license fact, not a block):
+  // the template GLBs are MB-Lab bakes — WH records them as AGPL-3.0
+  // (MB-Lab database); the MPFB2/CC0 re-bake is the clean path (see
+  // assets/creation/western-heart/PULL.md).
+  _TEMPLATES_FALLBACK: [
+    { id: 'super-heavyweight', name: 'Super Heavyweight', division: 'Heavyweight', gender: 'male',
+      glb: 'assets/creation/western-heart/templates/meshes/super-heavyweight.glb' },
+    { id: 'powerhouse', name: 'Powerhouse', division: 'Heavyweight', gender: 'male',
+      glb: 'assets/creation/western-heart/templates/meshes/powerhouse.glb' },
+    { id: 'powerhouse-w', name: 'Powerhouse', division: 'Heavyweight', gender: 'female',
+      glb: 'assets/creation/western-heart/templates/meshes/powerhouse-w.glb' },
+    { id: 'technician', name: 'Technician', division: 'Cruiserweight', gender: 'male',
+      glb: 'assets/creation/western-heart/templates/meshes/technician.glb' },
+    { id: 'highflyer', name: 'Highflyer', division: 'Cruiserweight', gender: 'male',
+      glb: 'assets/creation/western-heart/templates/meshes/highflyer.glb' },
+    { id: 'showman', name: 'Showman', division: 'Cruiserweight', gender: 'male',
+      glb: 'assets/creation/western-heart/templates/meshes/showman.glb' },
+    { id: 'luchador', name: 'Luchador', division: 'Cruiserweight', gender: 'male',
+      glb: 'assets/creation/western-heart/templates/meshes/luchador.glb' },
+    { id: 'athletic-w', name: 'Athletic', division: 'Cruiserweight', gender: 'female',
+      glb: 'assets/creation/western-heart/templates/meshes/athletic-w.glb' },
+    { id: 'striker-w', name: 'Striker', division: 'Cruiserweight', gender: 'female',
+      glb: 'assets/creation/western-heart/templates/meshes/striker-w.glb' }
+  ],
+
+  listTemplates: function(){
+    try{
+      var data = W._data && W._data.templates;
+      if (data && data.templates && data.templates.length){
+        return data.templates.map(function(t){
+          var glb = t.base_mesh || '';
+          if (glb.indexOf('customization/templates/') === 0){
+            glb = 'assets/creation/western-heart/templates/' +
+                  glb.slice('customization/templates/'.length);
+          }
+          return { id: t.id, name: t.name, division: t.division,
+                   gender: t.gender, desc: t.desc || null, glb: glb };
+        });
+      }
+    }catch(e){}
+    return W._TEMPLATES_FALLBACK.slice();
+  },
+
+  templateGlb: function(id){
+    var list = W.listTemplates();
+    for (var i = 0; i < list.length; i++){
+      if (list[i].id === id) return list[i].glb;
+    }
+    return null;
+  },
+
+  // Swap the fighter's model to a WH template body. Mechanically this is
+  // an attire load, so it delegates to the engine's setAttire when the
+  // engine exists; without the engine it returns the GLB URL honestly
+  // for the caller to load ({ ok:false, reason:'engine-not-loaded' }).
+  setTemplate: function(f, charKey, id){
+    try{
+      if (!W.enabled) return { ok: false, reason: 'disabled' };
+      var glb = W.templateGlb(id);
+      if (!glb) return { ok: false, reason: 'no-such-template', id: id };
+      var E = window.BANNON_CUSTOMIZE;
+      if (E && typeof E.setAttire === 'function'){
+        var r = E.setAttire(f, charKey, glb);
+        if (r && r.ok) return { ok: true, template: id, glb: glb, loaded: r.loaded };
+        return { ok: false, reason: 'attire-failed', template: id, glb: glb };
+      }
+      return { ok: false, reason: 'engine-not-loaded', template: id, glb: glb };
+    }catch(e){ return { ok: false, reason: 'template-failed', error: String(e && e.message || e) }; }
+  },
+
+  // ================= PARTS =================
+  // The provider index from geometry-status.json: only parts whose
+  // geometry is in this repo. Empty until loadData() resolves.
+  listParts: function(opts){
+    opts = opts || {};
+    var out = [];
+    try{
+      var idx = W._data && W._data.geo && W._data.geo.provider_index;
+      if (!idx) return out;
+      var slot = opts.slot || null;
+      var kind = opts.kind || null;
+      var q = W._norm(opts.search || '');
+      for (var i = 0; i < idx.length; i++){
+        var p = idx[i];
+        if (slot && p.slot !== slot) continue;
+        if (kind && p.kind !== kind) continue;
+        if (q && W._norm(p.label || '').indexOf(q) < 0 &&
+            W._norm(p.id || '').indexOf(q) < 0) continue;
+        out.push(p);
+      }
+      if (opts.limit) out = out.slice(opts.offset || 0, (opts.offset || 0) + opts.limit);
+    }catch(e){}
+    return out;
+  },
+
+  getPart: function(id){
+    try{
+      var idx = W._data && W._data.geo && W._data.geo.provider_index;
+      if (!idx || !id) return null;
+      for (var i = 0; i < idx.length; i++){
+        if (idx[i].id === id) return idx[i];
+      }
+    }catch(e){}
+    return null;
+  },
+
+  // Spine slot -> socket bone names (WH attire.js SOCKETS + 2K26 J_ names
+  // + MB-Lab names; resolved by boneByName's prefix-stripping match).
+  SOCKETS: {
+    face: ['Head', 'J_Head', 'head'],
+    head: ['Head', 'J_Head', 'head'],
+    hair: ['Head', 'J_Head', 'head'],
+    full_head: ['Head', 'J_Head', 'head'],
+    hair_acc: ['Head', 'J_Head', 'head'],
+    face_hair: ['Head', 'J_Head', 'head'],
+    eyes: ['Head', 'J_Head', 'head'],
+    gla: ['Head', 'J_Head', 'head'],
+    torso: ['Chest', 'Spine2', 'J_Chest', 'Spine'],
+    upper: ['Chest', 'Spine2', 'J_Chest', 'Spine'],
+    jacket: ['Chest', 'Spine2', 'J_Chest'],
+    full_body: ['Hips', 'J_Hips', 'pelvis'],
+    lower: ['Hips', 'J_Hips', 'pelvis'],
+    waist: ['Hips', 'J_Hips', 'pelvis'],
+    hands: ['RightHand', 'LeftHand'],
+    feet: ['RightFoot', 'LeftFoot'],
+    upper_acc: ['Chest', 'Neck'],
+    lower_acc: ['Hips', 'J_Hips'],
+    extra: ['Chest', 'Neck'],
+    accessory: ['Chest', 'Neck']
+  },
+
+  _findSocket: function(model, slot){
+    var names = W.SOCKETS[slot] || W.SOCKETS.extra;
+    var found = null;
+    try{
+      model.traverse(function(o){
+        if (found || !o.isBone) return;
+        for (var i = 0; i < names.length; i++){
+          if (W._norm(o.name) === W._norm(names[i]) ||
+              W._norm(o.name).replace(/^j/, '') === W._norm(names[i]).replace(/^j/, '')){
+            found = o;
+            return;
+          }
+        }
+      });
+    }catch(e){}
+    return found;
+  },
+
+  _loadGlb: function(url){
+    return new Promise(function(resolve){
+      try{
+        if (typeof THREE === 'undefined' || !THREE.GLTFLoader){ resolve(null); return; }
+        new THREE.GLTFLoader().load(url, function(g){ resolve(g); }, undefined,
+          function(){ resolve(null); });
+      }catch(e){ resolve(null); }
+    });
+  },
+
+  // WH-style static attach (port of attire.js attach): holder group on
+  // the socket bone, socket world scale cancelled so the piece is in
+  // metres, per-axis fit to the head/body reference like the engine's
+  // _fitTo. Used for unskinned part meshes (most No Mercy / T7 hair).
+  _staticAttach: function(f, slot, gltf, entry){
+    try{
+      var socket = W._findSocket(f.model, slot);
+      if (!socket) return { ok: false, reason: 'no-socket', slot: slot };
+      var piece = gltf.scene;
+      var holder = new THREE.Group();
+      holder.name = 'wh_part_' + slot;
+      holder.add(piece);
+      socket.updateWorldMatrix(true, false);
+      var ws = new THREE.Vector3();
+      socket.getWorldScale(ws);
+      holder.scale.set(1 / (ws.x || 1), 1 / (ws.y || 1), 1 / (ws.z || 1));
+      var q = new THREE.Quaternion();
+      socket.getWorldQuaternion(q);
+      holder.quaternion.copy(q.invert());
+      // Fit: scale the piece so its bounds match the target reference
+      // (head parts -> M_Head, body parts -> M_Body), like _fitTo.
+      try{
+        var headPart = /hair|head|face|eye|gla|mask/i.test(slot);
+        var refName = headPart ? 'M_Head' : 'M_Body';
+        var ref = null;
+        f.model.traverse(function(o){ if (!ref && o.isMesh && o.name === refName) ref = o; });
+        if (ref){
+          var pb = new THREE.Box3().setFromObject(piece);
+          var tb = new THREE.Box3().setFromObject(ref);
+          var ps = pb.getSize(new THREE.Vector3());
+          var ts = tb.getSize(new THREE.Vector3());
+          if (ps.x > 0 && ps.y > 0 && ps.z > 0 && ts.x > 0 && ts.y > 0 && ts.z > 0){
+            // Head parts fit by height only (a mask must not stretch
+            // wide to match a broad chest); body parts fit per-axis.
+            var k = ts.y / ps.y;
+            piece.scale.multiplyScalar(k);
+          }
+        }
+      }catch(e){}
+      // Entry placement (offset/rotation/scale from the catalog).
+      try{
+        if (entry){
+          if (entry.offset) piece.position.add(new THREE.Vector3(
+            entry.offset[0] || 0, entry.offset[1] || 0, entry.offset[2] || 0));
+          if (entry.rotation) piece.rotation.set(
+            (entry.rotation[0] || 0) * Math.PI / 180,
+            (entry.rotation[1] || 0) * Math.PI / 180,
+            (entry.rotation[2] || 0) * Math.PI / 180);
+          if (entry.scale && entry.scale !== 1) piece.scale.multiplyScalar(entry.scale);
+        }
+      }catch(e){}
+      socket.add(holder);
+      var rec = W._parts.get(f) || {};
+      (rec[slot] = rec[slot] || []).push(holder);
+      W._parts.set(f, rec);
+      return { ok: true, via: 'static-attach', slot: slot, id: entry ? entry.id : null };
+    }catch(e){ return { ok: false, reason: 'attach-failed', error: String(e && e.message || e) }; }
+  },
+
+  // Detach a statically attached part.
+  detachPart: function(f, slot){
+    try{
+      var rec = W._parts.get(f) || {};
+      var holders = rec[slot] || [];
+      var removed = 0;
+      holders.forEach(function(h){
+        if (h && h.parent){ h.parent.remove(h); removed++; }
+      });
+      delete rec[slot];
+      return removed ? { ok: true, removed: removed, slot: slot }
+                     : { ok: false, reason: 'no-such-part', slot: slot };
+    }catch(e){ return { ok: false, reason: 'detach-failed' }; }
+  },
+
+  // Apply a catalog part to a fighter. Returns a Promise resolving to
+  // { ok, ... } (GLB loads are async — the engine's sync provider path
+  // cannot await, so the EDIT screens call this directly; see the header
+  // note on the v1.1.0 engine gap). Skinned parts delegate to the
+  // engine's setPart; unskinned parts attach statically; texture parts
+  // (ink slot) become logo layers via the engine's addLogo.
+  applyPart: function(f, partId){
+    return new Promise(function(resolve){
+      try{
+        if (!W.enabled){ resolve({ ok: false, reason: 'disabled' }); return; }
+        if (!f || !f.model || !partId){ resolve({ ok: false, reason: 'bad-args' }); return; }
+        var entry = W.getPart(partId);
+        if (!entry){ resolve({ ok: false, reason: 'no-such-part', id: partId }); return; }
+        // Texture part (tattoo/decal): logo layer on the body.
+        if (entry.kind === 'ready-texture' && entry.texture){
+          var E = window.BANNON_CUSTOMIZE;
+          if (E && typeof E.addLogo === 'function'){
+            E.addLogo(f, 'M_Body', entry.texture, { u: 0.5, v: 0.6, w: 0.3, h: 0.3 })
+              .then(function(r){
+                resolve(r && r.ok ? { ok: true, via: 'logo', id: partId, layerId: r.layerId }
+                                  : { ok: false, reason: 'logo-failed', id: partId });
+              });
+          } else {
+            resolve({ ok: false, reason: 'engine-not-loaded', id: partId,
+                      texture: entry.texture });
+          }
+          return;
+        }
+        if (!entry.glb){ resolve({ ok: false, reason: 'no-geometry', id: partId }); return; }
+        W._loadGlb(entry.glb).then(function(gltf){
+          try{
+            if (!gltf){ resolve({ ok: false, reason: 'part-load-failed', id: partId }); return; }
+            var skinned = null;
+            gltf.scene.traverse(function(o){ if (!skinned && o.isSkinnedMesh) skinned = o; });
+            var E2 = window.BANNON_CUSTOMIZE;
+            if (skinned && E2 && typeof E2.setPart === 'function'){
+              // Skinned: the engine's joint remap + fit does it right.
+              E2.setPart(f, skinned.name, entry.glb, skinned.name).then(function(r){
+                resolve(r && r.ok ? { ok: true, via: 'setPart', id: partId, meshes: r.meshes }
+                                  : { ok: false, reason: (r && r.reason) || 'setPart-failed', id: partId });
+              });
+              return;
+            }
+            if (skinned && !E2){
+              resolve({ ok: false, reason: 'engine-not-loaded', id: partId,
+                        note: 'skinned part needs the engine setPart path' });
+              return;
+            }
+            // Unskinned: WH static attach (works without the engine).
+            W.detachPart(f, entry.slot);
+            resolve(W._staticAttach(f, entry.slot, gltf, entry));
+          }catch(e){ resolve({ ok: false, reason: 'apply-failed', error: String(e && e.message || e) }); }
+        });
+      }catch(e){ resolve({ ok: false, reason: 'apply-failed', error: String(e && e.message || e) }); }
+    });
+  },
+
+  // ================= PROVIDERS =================
+  // Provider objects for registerProvider(kind, provider):
+  // { name, list(f) -> [{ id, label, ... }], apply(f, id, value) -> result }.
+  // apply() is sync by the engine's contract; the parts/hair applies
+  // therefore only handle the already-loaded cases and return
+  // { ok:false, reason:'async-use-applyPart' } for GLB loads (the EDIT
+  // screens call applyPart directly — see the header engine-gap note).
+  _faceProvider: {
+    name: 'wh-templates-face',
+    list: function(f){
+      var out = [];
+      W.listTemplateSliders('face').forEach(function(s){
+        out.push({ id: 'wh-face:' + s.id, label: s.label + ' (WH template)',
+                   group: 'face', source: 'provider:wh-templates-face',
+                   requires: 'template-body' });
+      });
+      return out;
+    },
+    apply: function(f, id, value){
+      try{
+        if (!W.enabled) return { ok: false, reason: 'disabled' };
+        var m = /^wh-face:(f_[a-z0-9_]+)$/.exec(String(id || ''));
+        if (!m) return { ok: false };
+        // Engine values are 0..1; WH template sliders are -1..1 with
+        // +/- targets. 0..1 maps onto the '+' half; the '-' half is
+        // reachable via setWhFaceSlider directly.
+        var r = W.setWhFaceSlider(f, m[1], value);
+        return r.ok ? { ok: true, id: id, value: value, via: 'provider' }
+                    : { ok: false, reason: r.reason };
+      }catch(e){ return { ok: false, reason: 'provider-failed' }; }
+    }
+  },
+
+  _bodyProvider: {
+    name: 'wh-dna-body',
+    list: function(f){
+      var out = [];
+      for (var k in W.SLIDERS){
+        var s = W.SLIDERS[k];
+        out.push({ id: 'wh-body:' + k, label: k + ' (WH DNA v2)',
+                   group: 'body', kind: s.kind,
+                   min: s.range[0], max: s.range[1],
+                   source: 'provider:wh-dna-body' });
+      }
+      return out;
+    },
+    apply: function(f, id, value){
+      try{
+        if (!W.enabled) return { ok: false, reason: 'disabled' };
+        var m = /^wh-body:([a-zA-Z]+)$/.exec(String(id || ''));
+        if (!m || !W.SLIDERS[m[1]]) return { ok: false };
+        // Engine weight is 0..1; WH slider ranges are 0-centred
+        // (e.g. belly [-0.5, 2.0]). Map the weight across the range so
+        // 0 = the slim end, 1 = the full end, neutral in between.
+        var s = W.SLIDERS[m[1]];
+        var v = s.range[0] + (+value) * (s.range[1] - s.range[0]);
+        var r = W.setWhBodySliderValue(f, m[1], v);
+        return r.ok ? { ok: true, id: id, value: v, via: 'provider' }
+                    : { ok: false, reason: r.reason };
+      }catch(e){ return { ok: false, reason: 'provider-failed' }; }
+    }
+  },
+
+  _partsProvider: {
+    name: 'wh-parts',
+    list: function(f){
+      return W.listParts({}).map(function(p){
+        return { id: p.id, label: p.label, slot: p.slot, kind: p.kind,
+                 glb: p.glb || null, texture: p.texture || null,
+                 source: 'provider:wh-parts' };
+      });
+    },
+    apply: function(f, id, value){
+      return { ok: false, reason: 'async-use-applyPart',
+               note: 'part GLB loads are async; call BANNON_WH_CREATION.applyPart(f, id)' };
+    }
+  },
+
+  _hairProvider: {
+    name: 'wh-hair',
+    list: function(f){
+      return W.listParts({ slot: 'hair' }).concat(W.listParts({ slot: 'face_hair' }))
+        .map(function(p){
+          return { id: p.id, label: p.label, slot: p.slot, kind: p.kind,
+                   glb: p.glb || null, source: 'provider:wh-hair' };
+        });
+    },
+    apply: function(f, id, value){
+      return { ok: false, reason: 'async-use-applyPart',
+               note: 'hair GLB loads are async; call BANNON_WH_CREATION.applyPart(f, id)' };
+    }
+  },
+
+  // Register all four providers with the engine. Safe to call repeatedly
+  // (already-registered kinds are skipped). Returns { ok, registered }
+  // or { ok:false, reason:'engine-not-loaded' } — never throws.
+  register: function(){
+    return W._tryRegister();
+  },
+
+  _tryRegister: function(){
+    try{
+      var E = window.BANNON_CUSTOMIZE;
+      if (!E || typeof E.registerProvider !== 'function'){
+        return { ok: false, reason: 'engine-not-loaded' };
+      }
+      var kinds = { face: W._faceProvider, body: W._bodyProvider,
+                    parts: W._partsProvider, hair: W._hairProvider };
+      var done = [];
+      for (var kind in kinds){
+        if (W._registered[kind]){ done.push(kind); continue; }
+        try{
+          if (E.registerProvider(kind, kinds[k])){ W._registered[kind] = true; done.push(kind); }
+        }catch(e){}
+      }
+      W._regAttempted = true;
+      return { ok: true, registered: done, engineVersion: E.version || null };
+    }catch(e){ return { ok: false, reason: 'register-failed' }; }
+  },
+
+  // Re-apply a fighter's recorded WH state after a rebind (new model
+  // object loses procedural morphs + influences). Called from the
+  // applyShapeMorphs wrap below. Fire-and-forget, never throws.
+  _reapply: function(f){
+    try{
+      if (!W.enabled || !f || !f.model || W._reapplying.has(f)) return;
+      var rec = W._applied.get(f);
+      if (!rec) return;
+      var hasWork = (rec.wh && Object.keys(rec.wh).length) ||
+                    (rec.face && Object.keys(rec.face).length) ||
+                    (rec.body && Object.keys(rec.body).length);
+      if (!hasWork) return;
+      W._reapplying.add(f);
+      try{
+        if (rec.wh && Object.keys(rec.wh).length) W.applySliders(f.model, rec.wh);
+        var g, id;
+        for (g in { face: 1, body: 1 }){
+          var group = rec[g] || {};
+          for (id in group){
+            var v = group[id];
+            var plus = id + '+', minus = id + '-';
+            f.model.traverse(function(o){
+              if (!o.isMesh || !o.morphTargetDictionary) return;
+              var dp = o.morphTargetDictionary[plus];
+              var dm = o.morphTargetDictionary[minus];
+              if (dp !== undefined) o.morphTargetInfluences[dp] = v > 0 ? v : 0;
+              if (dm !== undefined) o.morphTargetInfluences[dm] = v < 0 ? -v : 0;
+            });
+          }
+        }
+      }finally{
+        W._reapplying.delete(f);
+      }
+    }catch(e){}
+  },
+
+  // ================= STATUS =================
+  status: function(){
+    W._tryRegister();
+    var E = window.BANNON_CUSTOMIZE;
+    var geo = W._data && W._data.geo;
+    var st = {
+      enabled: W.enabled, version: W.version, source: W.source,
+      engine: { present: !!(E && typeof E.registerProvider === 'function'),
+                version: (E && E.version) || null,
+                registered: Object.keys(W._registered) },
+      data: {
+        loaded: !!W._data,
+        templates: W.listTemplates().length,
+        faceSliders: W.listTemplateSliders('face').length,
+        bodySliders: W.listTemplateSliders('body').length,
+        dnaSliders: Object.keys(W.SLIDERS).length,
+        parts: geo && geo.provider_index ? geo.provider_index.length : 0,
+        partsPending: geo && geo.pending_summary ? geo.pending_summary : null
+      },
+      notes: [
+        'parts/hair providers register but no CUSTOMIZE v1.1.0 op consults them yet — use applyPart directly',
+        'face/body template sliders need a template body loaded (setTemplate) to move anything visible',
+        'procedural body morphs (cs_<region>) work on any skinned model, including 2K26 .mcd GLBs'
+      ]
+    };
+    return st;
+  }
+};
+
+// Register now if the engine is already loaded; otherwise the lazy
+// retry in status()/loadData() picks it up when the engine lands.
+try{ W._tryRegister(); }catch(e){}
+// Data load (fire-and-forget — the brick works from fallback tables
+// until the JSONs arrive).
+try{ W.loadData(); }catch(e){}
+// Rebind hook: re-apply recorded WH sliders after the engine (re)binds
+// a model. Same wrap pattern the engine + body-morphs bricks use —
+// preserves their markers.
+try{
+  if (typeof window.applyShapeMorphs === 'function' && !window.applyShapeMorphs.__whCreation){
+    var _origApplyShapeMorphs = window.applyShapeMorphs;
+    var _wrapped = function(f){ _origApplyShapeMorphs(f); W._reapply(f); };
+    _wrapped.__whCreation = true;
+    _wrapped.__customize = _origApplyShapeMorphs.__customize;
+    _wrapped.__sculpt = _origApplyShapeMorphs.__sculpt;
+    _wrapped.__bodyMorphs = _origApplyShapeMorphs.__bodyMorphs;
+    window.applyShapeMorphs = _wrapped;
+  }
+}catch(e){}
+try{ console.log('[BANNON_WH_CREATION] providers loaded v' + W.version + ' (kill switch: BANNON_WH_CREATION.enabled)'); }catch(e){}
+})();
+</script>
+
+<!-- BANNON · CUSTOMIZER DELEGATE — the reconciliation seam between the old
+     7-item bannon_customizer.js suite (window.BANNON_CUSTOMIZER, live in
+     index.html) and the CUSTOMIZE engine (window.BANNON_CUSTOMIZE, v1.1.0,
+     not landed yet). Pull-in lane A, Phase 2.
+     Full audit: docs/CUSTOMIZATION-RECONCILIATION.md.
+
+     WHY THIS EXISTS: the old suite is NOT dead — index.html loads it and
+     its DNA capture + _bindFighterGltf hook auto-apply saved builds in
+     fights. Removing its load path would break index.html. So the old
+     suite DELEGATES instead of being deleted: this brick translates the
+     old build schema into CUSTOMIZE engine ops.
+
+     Old build schema (bannon_customizer.js):
+       { fighterId, attireId, eyeColor, morphs: { muscle, height, build,
+         jaw } (0..1 each), accessories: { hair, facialHair, mask, hood,
+         chain, gloves, wristbands, shoes } (manifest ids or null),
+         facePaint }
+     Delegation map (translate() documents each op as mapped/unmapped):
+       morphs.muscle  -> CUSTOMIZE.setBodySculpt muscularity (0..1, exact)
+       morphs.height  -> CUSTOMIZE.setBodySculpt height proportion 0.7..1.4
+                         (approximate: old height is a 0..1 dial, the
+                         engine's height prop key is a 0.7..1.4 factor)
+       morphs.build   -> CUSTOMIZE.setBodySculpt bodyFat (0..1, approximate:
+                         old "build" is bulk; bodyFat is the nearest key)
+       morphs.jaw     -> CUSTOMIZE.setFaceSculpt faceJawW 0.4..2.3
+                         (approximate: 0..1 dial onto the engine range)
+       accessories.*  -> CUSTOMIZE.setPart / setHair with the donor GLB
+                         resolved from assets/customizer/<slot>/manifest.json
+       facePaint      -> CUSTOMIZE.setFacePaint, ONLY when the paint id
+                         exists in the engine's paint registry; otherwise
+                         unmapped (the old suite's 12 patterns are its own)
+       eyeColor       -> UNMAPPED: the engine has no eye op (the old suite
+                         keeps eye color; a future engine eye op takes it)
+
+     SAFETY: this brick changes NO live behavior on load. applyViaCustomize
+     is an explicit API the EDIT screens call. installAuto() wraps
+     BANNON_CUSTOMIZER.applyBuildToRoot so saved builds route through the
+     engine when it exists — it is OPT-IN and stays off until the engine
+     lands and the mapping is playtested (auto:false default; the wrap
+     falls back to the original apply for every unmapped piece, so a
+     build never loses eye color or paint when delegated).
+     Kill switch: window.BANNON_CUSTOMIZER_DELEGATE.enabled = false.
+     Never-throws: every public method returns { ok, reason } on failure.
+-->
+<script>
+(function(){
+'use strict';
+if (window.BANNON_CUSTOMIZER_DELEGATE) return; // idempotent
+var D = window.BANNON_CUSTOMIZER_DELEGATE = {
+  enabled: true, // KILL SWITCH
+  auto: false,   // auto-delegate OFF until the engine lands + playtest
+  version: '1.0.0',
+  _installed: false,
+  _origApply: null,
+  _manifests: {}, // slot -> manifest JSON (lazy)
+
+  _fetchJson: function(url){
+    if (typeof fetch === 'undefined') return Promise.resolve(null);
+    return fetch(url).then(function(r){
+      if (!r || !r.ok) return null;
+      return r.json().catch(function(){ return null; });
+    }).catch(function(){ return null; });
+  },
+
+  _manifestFor: function(slot){
+    if (D._manifests[slot]) return Promise.resolve(D._manifests[slot]);
+    return D._fetchJson('assets/customizer/' + slot + '/manifest.json')
+      .then(function(m){ D._manifests[slot] = m || null; return D._manifests[slot]; });
+  },
+
+  // Resolve an old-suite accessory id to a donor GLB URL via its manifest.
+  // Manifest shapes vary (array of {id, glb|file|url} or id->entry map);
+  // every shape is tried, nothing is guessed.
+  _donorFor: function(slot, id){
+    return D._manifestFor(slot).then(function(m){
+      if (!m || !id) return null;
+      var entries = Array.isArray(m) ? m : (m.parts || m.items || null);
+      if (!entries && m && typeof m === 'object'){
+        var e = m[id];
+        if (e) entries = [e];
+      }
+      if (!entries) return null;
+      for (var i = 0; i < entries.length; i++){
+        var en = entries[i];
+        if (!en) continue;
+        if (en.id === id || en.name === id || en.key === id){
+          var url = en.glb || en.file || en.url || en.path || null;
+          if (url) return url.indexOf('assets/customizer/') === 0 ? url
+                 : 'assets/customizer/' + slot + '/' + url;
+        }
+      }
+      return null;
+    });
+  },
+
+  // Translate an old build into engine ops. Pure (no side effects):
+  // returns { ops: [...], unmapped: [...] }. Each op carries the engine
+  // call to make; each unmapped entry carries its reason.
+  translate: function(build){
+    var ops = [], unmapped = [];
+    try{
+      if (!build || typeof build !== 'object') return { ops: ops, unmapped: unmapped };
+      var morphs = build.morphs || {};
+      function num(v){ var n = +v; return isFinite(n) ? Math.max(0, Math.min(1, n)) : null; }
+      var m;
+      m = num(morphs.muscle);
+      if (m !== null) ops.push({ op: 'setBodySculpt', key: 'muscularity', value: m, from: 'morphs.muscle' });
+      m = num(morphs.height);
+      if (m !== null) ops.push({ op: 'setBodySculpt', key: 'height', value: 0.7 + 0.7 * m,
+                                 from: 'morphs.height', approximate: true });
+      m = num(morphs.build);
+      if (m !== null) ops.push({ op: 'setBodySculpt', key: 'bodyFat', value: m,
+                                 from: 'morphs.build', approximate: true });
+      m = num(morphs.jaw);
+      if (m !== null) ops.push({ op: 'setFaceSculpt', key: 'faceJawW', value: 0.4 + 1.9 * m,
+                                 from: 'morphs.jaw', approximate: true });
+      if (build.eyeColor && build.eyeColor !== 'natural'){
+        unmapped.push({ field: 'eyeColor', value: build.eyeColor,
+                        reason: 'engine-has-no-eye-op' });
+      }
+      if (build.facePaint){
+        var E = window.BANNON_CUSTOMIZE;
+        var known = false;
+        try{
+          if (E && typeof E.listPaintDesigns === 'function'){
+            var designs = E.listPaintDesigns();
+            for (var i = 0; i < designs.length; i++){
+              if (designs[i].id === build.facePaint) known = true;
+            }
+          }
+        }catch(e){}
+        if (known) ops.push({ op: 'setFacePaint', paintId: build.facePaint, from: 'facePaint' });
+        else unmapped.push({ field: 'facePaint', value: build.facePaint,
+                             reason: 'paint-id-not-in-engine-registry' });
+      }
+      var acc = build.accessories || {};
+      var slots = ['hair', 'facialHair', 'mask', 'hood', 'chain', 'gloves', 'wristbands', 'shoes'];
+      slots.forEach(function(slot){
+        if (acc[slot]) ops.push({ op: 'setPart', slot: slot, accessoryId: acc[slot],
+                                  from: 'accessories.' + slot, needsDonor: true });
+      });
+    }catch(e){}
+    return { ops: ops, unmapped: unmapped };
+  },
+
+  // Apply an old build through the engine where mapped. Unmapped pieces
+  // are reported, never silently dropped. Returns a Promise resolving to
+  // { ok, applied: [...], unmapped: [...], failed: [...] }.
+  applyViaCustomize: function(f, build){
+    return new Promise(function(resolve){
+      try{
+        if (!D.enabled){ resolve({ ok: false, reason: 'disabled' }); return; }
+        var E = window.BANNON_CUSTOMIZE;
+        if (!E){ resolve({ ok: false, reason: 'engine-not-loaded' }); return; }
+        if (!f || !build){ resolve({ ok: false, reason: 'bad-args' }); return; }
+        var t = D.translate(build);
+        var applied = [], failed = [];
+        var jobs = [];
+        t.ops.forEach(function(op){
+          if (op.op === 'setBodySculpt' || op.op === 'setFaceSculpt'){
+            try{
+              var r = E[op.op](f, op.key, op.value);
+              if (r && r.ok) applied.push(op.from);
+              else failed.push({ from: op.from, reason: (r && r.reason) || 'op-failed' });
+            }catch(e){ failed.push({ from: op.from, reason: 'op-threw' }); }
+          } else if (op.op === 'setFacePaint'){
+            jobs.push(E.setFacePaint(f, op.paintId).then(function(r){
+              if (r && r.ok) applied.push(op.from);
+              else failed.push({ from: op.from, reason: (r && r.reason) || 'paint-failed' });
+            }));
+          } else if (op.op === 'setPart'){
+            jobs.push(D._donorFor(op.slot === 'facialHair' ? 'facialhair' : op.slot,
+                                  op.accessoryId).then(function(glb){
+              if (!glb){
+                failed.push({ from: op.from, reason: 'donor-not-found' });
+                return null;
+              }
+              if (op.slot === 'hair' && typeof E.setHair === 'function'){
+                return E.setHair(f, glb).then(function(r){
+                  if (r && r.ok) applied.push(op.from);
+                  else failed.push({ from: op.from, reason: (r && r.reason) || 'hair-failed' });
+                });
+              }
+              // Accessory: load the donor, take its first skinned mesh
+              // name as the slot (setPart accepts mesh names).
+              return new Promise(function(done){
+                try{
+                  new THREE.GLTFLoader().load(glb, function(gltf){
+                    var mesh = null;
+                    gltf.scene.traverse(function(o){
+                      if (!mesh && o.isSkinnedMesh) mesh = o;
+                    });
+                    if (!mesh){ failed.push({ from: op.from, reason: 'donor-not-skinned' }); done(); return; }
+                    E.setPart(f, mesh.name, glb, mesh.name).then(function(r){
+                      if (r && r.ok) applied.push(op.from);
+                      else failed.push({ from: op.from, reason: (r && r.reason) || 'part-failed' });
+                      done();
+                    });
+                  }, undefined, function(){
+                    failed.push({ from: op.from, reason: 'donor-load-failed' }); done();
+                  });
+                }catch(e){ failed.push({ from: op.from, reason: 'donor-load-failed' }); done(); }
+              });
+            }));
+          }
+        });
+        Promise.all(jobs).then(function(){
+          resolve({ ok: true, applied: applied, unmapped: t.unmapped, failed: failed });
+        });
+      }catch(e){ resolve({ ok: false, reason: 'delegate-failed', error: String(e && e.message || e) }); }
+    });
+  },
+
+  // OPT-IN auto-delegate: wrap BANNON_CUSTOMIZER.applyBuildToRoot so a
+  // saved build routes through the engine when it exists, with the
+  // original apply as the fallback for unmapped pieces. Stays OFF until
+  // the engine lands and the mapping is playtested — call installAuto()
+  // explicitly to turn it on. installAuto() is a no-op (honest report)
+  // when either system is absent.
+  installAuto: function(){
+    try{
+      var C = window.BANNON_CUSTOMIZER;
+      var E = window.BANNON_CUSTOMIZE;
+      if (!C || typeof C.applyBuildToRoot !== 'function'){
+        return { ok: false, reason: 'customizer-not-loaded' };
+      }
+      if (!E) return { ok: false, reason: 'engine-not-loaded' };
+      if (D._installed) return { ok: true, already: true };
+      D._origApply = C.applyBuildToRoot;
+      C.applyBuildToRoot = function(root, build, fighterId, forFight){
+        // The engine path needs a fighter object, not just a root — the
+        // old apply owns the root path. Delegate at the fighter level
+        // only when a fighter can be resolved; otherwise original.
+        var fighter = null;
+        try{
+          if (typeof fighterFor === 'function'){
+            if (fighterFor('p1') && fighterFor('p1').model === root) fighter = fighterFor('p1');
+            else if (fighterFor('p2') && fighterFor('p2').model === root) fighter = fighterFor('p2');
+          }
+        }catch(e){}
+        if (!fighter || !D.enabled || !D.auto){
+          return D._origApply(root, build, fighterId, forFight);
+        }
+        // Delegated: engine ops first, then the original apply for the
+        // unmapped remainder (eye color, unmapped paint). The original
+        // apply re-runs the mapped pieces too — harmless (idempotent
+        // morph/accessory writes) and keeps one code path for visuals.
+        return D.applyViaCustomize(fighter, build).then(function(){
+          return D._origApply(root, build, fighterId, forFight);
+        });
+      };
+      D._installed = true;
+      D.auto = true;
+      return { ok: true, installed: true };
+    }catch(e){ return { ok: false, reason: 'install-failed' }; }
+  },
+
+  uninstallAuto: function(){
+    try{
+      var C = window.BANNON_CUSTOMIZER;
+      if (D._installed && C && D._origApply){
+        C.applyBuildToRoot = D._origApply;
+      }
+      D._installed = false;
+      D.auto = false;
+      D._origApply = null;
+      return { ok: true };
+    }catch(e){ return { ok: false, reason: 'uninstall-failed' }; }
+  },
+
+  status: function(){
+    return {
+      enabled: D.enabled, version: D.version, auto: D.auto,
+      installed: D._installed,
+      customizer: !!(window.BANNON_CUSTOMIZER && window.BANNON_CUSTOMIZER.loadBuildSync),
+      engine: !!(window.BANNON_CUSTOMIZE && window.BANNON_CUSTOMIZE.setPart),
+      note: 'auto-delegate stays off until the CUSTOMIZE engine lands and the mapping is playtested'
+    };
+  }
+};
+try{ console.log('[BANNON_CUSTOMIZER_DELEGATE] loaded v' + D.version + ' (auto-delegate OFF — installAuto() opts in)'); }catch(e){}
+})();
+</script>
+
+<!-- BANNON_WH_CREATION auto-register (other-games lane, 2026-11-22): the brick
+     exposes register() but never calls it; the CUSTOMIZE engine is already
+     loaded at this point in the file, so register now + once on DOMContentLoaded. -->
+<script>
+(function(){ try{
+  function reg(){ try{ if (window.BANNON_WH_CREATION && window.BANNON_WH_CREATION.register) window.BANNON_WH_CREATION.register(); }catch(e){} }
+  reg();
+  if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('DOMContentLoaded', reg);
+}catch(e){} })();
+</script>
