@@ -17961,26 +17961,31 @@ window.__boneOf = function(model, name){
 // 0.00000 in every state. They were never wired to anything. A body whose hands, feet and head never
 // move while the limbs swing is the action-figure look, precisely.
 // Each row is [ [candidate names...], fromJoint, toJoint ]; the bone points from -> to.
+// 2K RIG (BANNON_2K_RIG_MAP): the converted WWE 2K26 models ride the 175-joint universal rig with
+// J_ names (J_Shoulder_L, J_Elbow_L, ...). Each entry's candidate list ends with its 2K bone, so the
+// same retarget drives 2K models and Mixamo models — before this, a 2K model matched ZERO bones and
+// held its bind pose as a frozen statue while the physics skeleton moved. The 2K spine maps
+// J_Spine1->Spine, J_Spine2->Spine1, J_Chest->Spine2 (PR #217's retarget map).
 const BONE_MAP_EXACT = [
-  [['mixamorigLeftShoulder','LeftShoulder','shoulder_l','clavicle_l','L_Clavicle'],   'chest','shL'],
-  [['mixamorigRightShoulder','RightShoulder','shoulder_r','clavicle_r','R_Clavicle'], 'chest','shR'],
-  [['mixamorigLeftArm','LeftArm','upperarm_l','UpperArm_L'],     'shL','elL'],
-  [['mixamorigRightArm','RightArm','upperarm_r','UpperArm_R'],   'shR','elR'],
-  [['mixamorigLeftForeArm','LeftForeArm','lowerarm_l','ForeArm_L'],   'elL','haL'],
-  [['mixamorigRightForeArm','RightForeArm','lowerarm_r','ForeArm_R'], 'elR','haR'],
-  [['mixamorigLeftHand','LeftHand','hand_l','Hand_L'],   'wrL','haL'],
-  [['mixamorigRightHand','RightHand','hand_r','Hand_R'], 'wrR','haR'],
-  [['mixamorigLeftUpLeg','LeftUpLeg','thigh_l','UpLeg_L'],   'hipL','knL'],
-  [['mixamorigRightUpLeg','RightUpLeg','thigh_r','UpLeg_R'], 'hipR','knR'],
-  [['mixamorigLeftLeg','LeftLeg','calf_l','Leg_L'],   'knL','ftL'],
-  [['mixamorigRightLeg','RightLeg','calf_r','Leg_R'], 'knR','ftR'],
-  [['mixamorigLeftFoot','LeftFoot','foot_l','Foot_L'],   'ankL','ftL'],
-  [['mixamorigRightFoot','RightFoot','foot_r','Foot_R'], 'ankR','ftR'],
-  [['mixamorigSpine','Spine','spine_01'],   'pelvis','spineMid'],
-  [['mixamorigSpine1','Spine1','spine_02'], 'spineLow','chest'],
-  [['mixamorigSpine2','Spine2','spine_03','Chest'], 'spineMid','chest'],  // 'Chest' added web-upgrade models lane, 2026-11-19: Pantera's 22-joint WH rig names its chest bone 'Chest'
-  [['mixamorigNeck','Neck','neck_01'],      'chest','head'],
-  [['mixamorigHead','Head','head_01'],      'neck','head']
+  [['J_Clavicle_L','mixamorigLeftShoulder','LeftShoulder','shoulder_l','clavicle_l','L_Clavicle'],   'chest','shL'],
+  [['J_Clavicle_R','mixamorigRightShoulder','RightShoulder','shoulder_r','clavicle_r','R_Clavicle'], 'chest','shR'],
+  [['mixamorigLeftArm','LeftArm','upperarm_l','UpperArm_L','J_Shoulder_L'],     'shL','elL'],
+  [['mixamorigRightArm','RightArm','upperarm_r','UpperArm_R','J_Shoulder_R'],   'shR','elR'],
+  [['mixamorigLeftForeArm','LeftForeArm','lowerarm_l','ForeArm_L','J_Elbow_L'],   'elL','haL'],
+  [['mixamorigRightForeArm','RightForeArm','lowerarm_r','ForeArm_R','J_Elbow_R'], 'elR','haR'],
+  [['mixamorigLeftHand','LeftHand','hand_l','Hand_L','J_Wrist_L'],   'wrL','haL'],
+  [['mixamorigRightHand','RightHand','hand_r','Hand_R','J_Wrist_R'], 'wrR','haR'],
+  [['mixamorigLeftUpLeg','LeftUpLeg','thigh_l','UpLeg_L','J_Leg_L'],   'hipL','knL'],
+  [['mixamorigRightUpLeg','RightUpLeg','thigh_r','UpLeg_R','J_Leg_R'], 'hipR','knR'],
+  [['mixamorigLeftLeg','LeftLeg','calf_l','Leg_L','J_Knee_L'],   'knL','ftL'],
+  [['mixamorigRightLeg','RightLeg','calf_r','Leg_R','J_Knee_R'], 'knR','ftR'],
+  [['mixamorigLeftFoot','LeftFoot','foot_l','Foot_L','J_Foot_L'],   'ankL','ftL'],
+  [['mixamorigRightFoot','RightFoot','foot_r','Foot_R','J_Foot_R'], 'ankR','ftR'],
+  [['mixamorigSpine','Spine','spine_01','J_Spine1'],   'pelvis','spineMid'],
+  [['mixamorigSpine1','Spine1','spine_02','J_Spine2'], 'spineLow','chest'],
+  [['mixamorigSpine2','Spine2','spine_03','Chest','J_Chest'], 'spineMid','chest'],  // 'Chest' added web-upgrade models lane, 2026-11-19: Pantera's 22-joint WH rig names its chest bone 'Chest'
+  [['mixamorigNeck','Neck','neck_01','J_Neck'],      'chest','head'],
+  [['mixamorigHead','Head','head_01','J_Head'],      'neck','head']
 ];
 const BONE_MAP = [
   ['leftarm','shL','elL'], ['leftforearm','elL','haL'],
@@ -18529,7 +18534,7 @@ function _bindFighterGltf(side, url, name, gltf, reqFighter, reqId){
     }
     // PASS 2 — the original substring table, filling anything pass 1 did not claim. Unchanged
     // behaviour for every non-Mixamo skeleton (MDickie J_*, Bip01, Tripo autorigs).
-    for(const [tok,fromJ,toJ] of useMap){ let b=null; for(const nm in bones){ if(nm.includes(tok) && !_taken.has(bones[nm])){ b=bones[nm]; break; } } if(b){ _taken.add(b); mapped.push({bone:b, fromJ, toJ}); } }
+    for(const [tok,fromJ,toJ] of useMap){ let b=null; for(const nm in bones){ if(nm.startsWith('h_')) continue; if(nm.includes(tok) && !_taken.has(bones[nm])){ b=bones[nm]; break; } } if(b){ _taken.add(b); mapped.push({bone:b, fromJ, toJ}); } }
     // robust size: union each mesh's geometry box (works for skinned meshes; setFromObject returns
     // a degenerate box for skinned meshes -> runaway scale -> the "giant" bug)
     obj.updateMatrixWorld(true);

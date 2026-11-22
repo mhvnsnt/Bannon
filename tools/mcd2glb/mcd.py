@@ -332,7 +332,14 @@ class MCD:
             # Record the bone count as the palette (informational only —
             # mcd2glb.py remaps skin indices through bone names).
             pal = len(self.bones)
-        if n == 0 or n > 16 or pal == 0 or pal > 512:
+        if n == 0 or n > 16 or pal == 0 or pal > len(self.bones):
+            # pal is the skin palette size: it can never exceed the file's
+            # own bone count. (Was: pal > 512 — that silently dropped the
+            # ENTIRE skin of any .mcd with a >512-bone skeleton. AJ Styles'
+            # 2K25 attire has 525 bones, so all 19 of its meshes exported
+            # UNSKINNED: jacket/tights/gloves/shoes froze at bind pose while
+            # the body moved — floating gloves, rigid jacket. Found 2026-11-21
+            # by the 2K skinning lane, posed-render comparison.)
             m['skin'] = None
             return
         idx_off = t0 + 4

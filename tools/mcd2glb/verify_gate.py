@@ -41,6 +41,12 @@ Checks (Stage A, fast — no Blender):
       to the skeleton (JOINTS_0 + WEIGHTS_0). Catches the .mdl skin-
       palette bug (0xFFFF sentinel -> skin=None): Abyss passed the old
       gate with 368 joints and 0/12 meshes skinned — a statue.
+  A8  SKIN COMPLETE (added 2k-skinning lane, 2026-11-21; was A7 on its
+      branch — renumbered at the #264 merge because wave-3b's A7 already
+      held the number): every mesh in a skinned GLB HAS JOINTS_0/WEIGHTS_0.
+      A mesh without skin attributes freezes at bind pose while the body
+      moves (floating gloves, rigid jacket). Catches the pal>512 parser
+      guard class (AJ Styles attire, 525 bones, lost all 19 skins).
 
 Stage B (slow — Blender render + image checks), with --render:
   B1  RENDER SANITY: render the model and check the image — skin regions
@@ -387,6 +393,41 @@ def check_structure(js, binary, log):
                     f"meshes, {n_joints} joints, 0 problems"))
 
 # ---------------------------------------------------------------- A2 UVs
+# ---------------------------------------------------------------- A8 skin complete
+def check_skin_complete(js, log):
+    """Every mesh in a skinned GLB must HAVE skin attributes. A mesh whose
+    node carries a skin but whose primitive lacks JOINTS_0/WEIGHTS_0 renders
+    at bind pose forever — it freezes while the body moves (floating gloves,
+    rigid jacket, tights that don't follow the legs).
+
+    Defect class: the pal>512 parser guard (mcd.py _parse_skin) — it
+    silently dropped the ENTIRE skin of any .mcd with a >512-bone
+    skeleton. AJ Styles' 2K25 attire (525 bones) lost all 19 meshes'
+    skins; the old gate passed it because A1 only checks meshes that
+    HAVE weights. Proven negative control: the pre-fix AJ GLB fails
+    this check on 12 of 19 meshes; the fixed conversion passes 19/19.
+    Only applies when the GLB has a skin (arena/prop GLBs without a
+    skeleton are legitimately unskinned).
+    """
+    if not js.get("skins"):
+        log.append(("A8-skin-complete", True,
+                    "no skin in GLB (static prop — unskinned is correct)"))
+        return
+    problems = []
+    n = 0
+    for mesh in js.get("meshes", []):
+        for prim in mesh["primitives"]:
+            n += 1
+            attrs = prim["attributes"]
+            if "JOINTS_0" not in attrs or "WEIGHTS_0" not in attrs:
+                problems.append(f"{mesh['name']}: NO JOINTS_0/WEIGHTS_0 "
+                                f"— mesh freezes at bind pose when animated")
+    if problems:
+        log.append(("A8-skin-complete", False, "; ".join(problems)))
+    else:
+        log.append(("A8-skin-complete", True,
+                    f"{n} primitives, all skinned"))
+
 def check_uv_orientation(js, binary, log):
     """Body/head UVs must sample skin in the right 3D regions."""
     # find the body + head meshes (names vary: M_Body/M_body, M_Head).
@@ -617,6 +658,7 @@ def gate_one(slug, att, rec, glb_dir, do_render, report):
     check_structure(js, binary, log)
     check_normals_winding(js, binary, log)
     check_skinning(js, binary, log)
+    check_skin_complete(js, log)
     check_uv_orientation(js, binary, log)
     # texture files for the source comparison: only dirs named exactly
     # "Textures" (the texture step's own rule — a mod can ship sibling dirs
