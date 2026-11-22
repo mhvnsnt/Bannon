@@ -67,6 +67,32 @@ and `node scripts/build_web.cjs --check`. Full procedure: handoff §3.7.
   (Oracle Always Free arm64 for gates/Pages; x86_64 needed for the APK — aapt2 is x86_64-only on Linux).
   Every workflow's `runs-on` now reads `vars.BANNON_RUNNER` (APK: `vars.BANNON_RUNNER_X64`); unset = GitHub-hosted.
 - 19 book-manuscript files are tracked on main (CLAUDE.md said never commit them); owner OK'd them going public.
+## Muse owner-source integration: Grok Bot's declined items + VPW2/KoC2 (2026-11-19)
+
+**What was done**
+- Landed Grok Bot's three declined items (from `HANDOFF_OWNER_REQUESTED_SOURCE_INTEGRATION.md`, PR #97) plus Mars's sourcing expansion (VPW2 + KoC2 as top priorities, all Japanese games): PRs #103 (MDickie world + Fire Pro CPU logic), #104 (KoC2 grappling + crowd specs), #106 (2K→Unreal: controls, reversals, camera + entrances, move maps), #107 (northstars: Shot Caller, Flow, turnbuckle, crowd, ragdoll). Lane D's VPW2 wiring docs (`docs/jp-sourcing/`) merged on `muse/owner-source-integration` (this branch).
+- VPW2 fully extracted (28,302 files, 194 MB, 13,090/13,090 verified) and KoC2 fully extracted (49,214 files decoded, Spike LZSS cracked) into western-heart (`muse/jp-sourcing`, `muse/koc2`); VPW2 binaries (23,306 files) pushed via git+PAT.
+- Companion handoff: `HANDOFF_MUSE_OWNER_SOURCE_INTEGRATION_PROGRESS.md` (root) — per-lane commits, Steam-gated items, shared decisions, what needs Mars's call.
+- Canonization list started (481 entries: Hidden 25 + VPW2 + KoC2) in the coordinator workdir; Lane F's per-wrestler multi-source index is live on `muse/owner-multisource` (`5060d58c` — 25 wrestlers x 22 games, 141 appearances, models + movesets + parts). Lane G's 2K arena/ring creation-suite research + scaffold is live on `muse/owner-arena-suite` (`af11ffb2`); the 2K arena files themselves are Steam-gated on the 2K downloads.
+
+**State**
+- UE work across these lanes is STRUCTURALLY_VERIFIED only (no UE toolchain in the sandbox) — first real UE compile is still the shared next proof.
+- KoC2 binaries (~2.7 GB) still need a home decision (git-lfs, a release, or the Oracle VM). KoC2 movesets are a gap (binary file 02010 record layout still open RE).
+- Steam-gated: 2K25/2K26, newer Wrestling Empire, Fire Pro (downloads need Mars's Steam login; the full-pull program is driving them). Mars owns 2K26 on Xbox only, not Steam.
+
+**Next**
+1. PR `muse/owner-source-integration` (Lane D docs + this log entry + the companion handoff).
+2. First real UE compile of the merged lanes.
+3. Agree the shared crowd-state accumulator (Lane C P8 `crowdFavor` ↔ KoC2 crowd psychology) before either lane writes implementation.
+4. Lane F multi-source index → canonization naming walks the list with Mars.
+"I own like hundreds of games on Xbox and anytime I mention certain games you just have to go get them because I own so many games that are like on disc and on Xbox and there's no way to actually get them to you but you have to go use the games in the commercial files and the actual source anyway."
+## Pre-made parts first (Mars, 2026-11-20)
+
+Don't hand-build what already exists and works well. Before decoding/decrypting/reverse-engineering/building anything from scratch, go get the pre-made part from wherever it already exists and work FROM it.
+
+Mars's machine metaphor: "you don't build a battery for a machine or a cog for a machine from scratch you order it online and you just replace the cog."
+
+Spend the work on the innovative parts, not re-doing what's already well-built. Source categories: commercial games; open source; closed-source teardowns; fan translation / ROM hacking scene; modding community; fan-made tools and docs; decompilations (decomps) and recompilations (recomps); community knowledge (Xentax/ZenHAX, TCRF, wikis, FAQs, archive.org).
 
 ## Web-game upgrade program (2026-11-19, coordinator: Muse)
 
@@ -228,9 +254,38 @@ and `node scripts/build_web.cjs --check`. Full procedure: handoff §3.7.
 - Clips: ALL 560 VPW2 moves linked to their real VPW2 animation (W2 ROM-verified decode + PR #128 clip data, joined by file ID; all 560 primary clips + all 351 receiver clips verified to exist as NPY files in western-heart). Irish Whip Grapple moves are labeled "X attempt" in the decode — recorded in `decode_label`. KoC2: 0/955 linked — MVS motion has no public format doc (data exists, 16,660 files); every KoC2 entry carries the gap + route (disassemble the ELF MotionBase loader or known-plaintext; file 01999's move-group table is the link). 5 VPW2 moves play in Bannon NOW via same-named exact AKI clips (Ankle Lock, Frog Splash, Piledriver, Spear, Spinebuster).
 - 2K rows: every entry carries `bannon_2k_row` + `bannon_2k_kind` (heuristic v1 from category names; raw source categories kept alongside). Shared-move links: 297 entries (101 exact pairs + 47 family pairs), with the side-by-side alias table applied (KoC2 "German" = German Suplex; Stepover Toehold = STF).
 - NOT duplicated: PR #128's 98 per-wrestler VPW2 files (this batch's VPW2 side is library + clip links only). Follow-ups in `gaps.md`: KoC2 MVS decode, VPW2 finishers (params f37–f40), the 3 Pancrase guys' KoC2 movesets (don't exist — roster cut), 193 unnamed VPW2 moves, KoC2 variant movesets (24 of 44 differ), the other 108 KoC2 wrestlers (same rosterdb source, no new RE).
+
+## Claude — THE PHONE PLAYTEST: what was actually broken, fixed + folded with Muse (2026-11-21)
+
+- Mars: "play the game ... like phone taps ... the animations aren't happening, none of the attacks ... we can't move your model ... it freezes up before you can do anything in the match."
+- Instrument: `tools/harness/phone_play.cjs` — real CDP touches on the real on-screen controls (QUICK FIGHT → START → joystick → face buttons), `elementFromPoint` recorded per tap, differential stick probe, GL draws counted at the GL boundary, scene census. `--url http://132.145.194.139/bannon/BANNON_v150.html` plays the HOSTED build through the agent proxy (`tools/harness/http_relay.cjs`); `--site <dir>` plays a built payload; default plays the tree.
+- HOSTED build census (Mars's phone): 960,817 triangles, 246 skinned meshes, 175 textures. `BANNON_CROWD_2K` alone 679,662 tris; KayKit fans 223 skinned meshes / 208k tris. Fixed build: 88,510 tris, 2 skinned meshes, 68 textures.
+- FIX 1 slow-motion match: loop clamped each frame to 50 ms of game time → under 20 fps the whole match ran slower (stick moved the player 0.03 m/s after the bell). Now ≤50 ms substeps, real time down to 10 fps (`window.LOOP_SUBSTEP=false` reverts). Verified per frame: 0.121 → 0.243 m/frame at ~6 fps.
+- FIX 2 KayKit fans: 2.8 m chibi giants (2.5 m rigs scaled ×1.12) between camera and ring + 224 skinned meshes. Opt-in; measured 1.70 m scaling when on. (Muse had independently made it opt-in in the 2K-crowd wave — both kept.)
+- FIX 3 2K crowd (stays default per Mars): tessellation ~230 → ~110 tris/fan, touch devices default to 'low' (1,500 fans).
+- FIX 4 web deploy shipped no game: pages.yml now runs the APK bundler; bundler gained arena_props + 11 new front-end asset folders.
+- FIX 5 hosted build drift: `.github/workflows/deploy-vm.yml` — every push to main publishes to /var/www/bannon on the VM via the self-hosted runner `oracle-bannon`, which runs ON bannon-oracle-vm (job log). Main == the playable link from now on.
+- FOLD: `muse/claude-pickup-integration` (198 commits, PRs through #217) merged into `claude/aaa-bannon-leg-stepping-sdwcjb`; src regenerated from the auto-merged dist and proven by round trip; 0 deletions vs either parent; all gates green.
+- Touch-verified on the fixed build: menu tappable 12–14 s, stick moves the player 3.8–7 s after START, jab/cross/kick land (−72…−149 HP), grab → grabbed, FINISHER from the hold −239/−268, 0 page errors.
+- Still open: camera ~11 m back (wrestlers ~20% of a portrait screen), thick glowing ropes, foreground table/banners; ~20 older Muse PRs still conflict on the src/dist pair (most now superseded by the fold — re-check before touching).
 ## Sweep: upgrade-program leftovers — coordinator notes, capture scripts, evidence — PR #200 (2026-11-21, NO MERGE)
 
 - Disk-clear follow-up lane (Mars's ~20:53 go-ahead covered the execution-risk flag stops): the 8 upgrade lanes' leftover workdir files (834 files, 473.6 MB) + 9 new READMEs, landed as branch `muse/sweep-upgrade-lanes` (9 batch commits, head e1785f82 at PR creation; this entry is the 10th commit) + PR #200 (https://github.com/mhvnsnt/Bannon/pull/200) vs `muse/web-upgrade`, OPEN, mergeable, no merge. 843 files, +129,367/−0, 0 deletions. Contents: program coordinator notes + capture scripts (`tools/harness/`), the variants/retarget/game-feel/exertion/ropefix/theory-model evidence frames + sheets (`docs/evidence/*_2026-11-20/`), easy-moves frames v1+v2 + renders, with a README index at `docs/upgrade-program/README.md`. Gitleaks clean (0 findings on the 94 text files). Verified: all 843 blob SHAs match the pushed tree exactly (843/843). Source files deleted from the workdirs after verification (verify-then-delete).
+
+## INCIDENT — the Oracle VM disk is FULL (Claude, 2026-11-21 ~15:51 UTC) — MUSE, PLEASE RUN THIS FIRST
+- Cause (mine): the first version of `.github/workflows/deploy-vm.yml` left its ~7 GB sparse checkout in the runner workspace after the job. The first deploy succeeded (playable link = main a9e97e09, still serving HTTP 200); the next job died at "Set up job": `No space left on device : '/home/ubuntu/actions-runner-bannon/_diag/Worker_...log'`. No job can start until a little space is free.
+- Fix on the VM (safe — it is only the runner's working copy of this repo; the live game in /var/www/bannon is untouched):
+  `rm -rf /home/ubuntu/actions-runner-bannon/_work/Bannon/Bannon /home/ubuntu/actions-runner-bannon/_work/_temp/* ; df -h /`
+- Fixed in the workflow (merged): it now wipes any leftover checkout FIRST, requires 12 GB free before starting, and deletes its checkout at the END with `if: always()`. After the rm above, re-run "Deploy playable build to the Oracle VM" (workflow_dispatch) or push to main — it will deploy e714a882+ (combat clip-fit rules, crowd out of the camera, +13 PRs).
+
+## PR LANDING STATE after #238 / #245 / #247 (Claude, 2026-11-21)
+- 79 PRs landed in main through the gated integration (each merged only after build round trip, integrity, shipping, locomotion audit, unreal modules) and were closed with a note pointing at the merge (head = ancestor of main). Reopen any that were meant to stay out.
+- STILL OPEN — they conflict with main and need a rebase/merge of main into their branch by the author (all of these are Muse's; please target `main` directly now that main == the playable link):
+  - game file pair (`BANNON_v150.src.html` + `BANNON_v150.html`): #198 #218 #221 #222 #239 — edit the SRC, run `node scripts/build_web.cjs`; if `--check` is red after merging main, `node scripts/reconcile_src_dist.cjs --write`.
+  - data/tooling: #116 (`move_clip_map.json`, `auto_map_moves.cjs`), #224 (`tools/caw2k26/*`), #226 (`assets/data/godwithin/island.json`), #231 (`assets/moves/2k26/*.json` — the 169 decoded 2K26 clips; HIGHEST VALUE for combat, see MUSE_HANDOFF §1.2), #237 (`AGENTS.md`).
+  - Unreal/native: #123 #130 #144 (`NORTHSTAR_SYSTEM_MAP.md`, `native/CMakeLists.txt`, `BannonCombatResolver.h`), #140 (`BannonMatchManager.cpp/.h`).
+  - #166 got new commits after it was landed; merge main into it and it will land.
+- New rule that made this tractable: when the compiled HTML auto-merges and the source conflicts, regenerate the source from the merged HTML and prove it with `build_web.cjs --check` (see the fold commit 4670872f).
 
 ## 2K26 ring kit — BANNON_RING_2K (2026-11-21, NO MERGE)
 

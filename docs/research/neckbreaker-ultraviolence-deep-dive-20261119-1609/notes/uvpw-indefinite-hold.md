@@ -1,0 +1,13 @@
+# Ultra Violence Pro Wrestling — indefinite hold / cancellation (May 2026) — VERIFIED LIVE
+- SmackTalks YouTube video: https://www.youtube.com/watch?v=qv5Q2SjpzP4 — "WWE 2K26: New Updates Teased!, Season 3 DLC, World Tour Updates & More!" — published **May 10, 2026** (confirmed live in browser: "50,957 views May 10, 2026"), 447K-subscriber channel.
+- Chapter at 07:07 titled "Ultra Violence Pro Wrestling Cancelled". Description: "we also have an update on the future of the independent game Ultra Violence Pro Wrestling, as the creator has shared an update on the game and plans to place it on an indefinite hold." Source cited: https://x.com/UVWPRO.
+- Transcript of 07:07–08:17 segment (listened live 2026-11-19; transcript auto-generated, some garbling):
+  - Indie deathmatch wrestling game, solo developer Gackdaw. Footage went viral in 2020 (clips of spots with tables etc.). Various updates/clips and animation previews since; "things went quiet over the last year" before the creator posted an update.
+  - Creator "made the decision to put the game on indefinite hold and to consider the game as now being cancelled."
+  - Per the official account: "a ton of work done and a good majority of the features had been built, but there was still so much work to do to make them as good as possible and to then build on top of that was going to be too much." Update ended thanking everyone for following the game for so long.
+  - SmackTalks: he's known the creator since the early days of modding the SmackDown series; sad to see it cancelled.
+- The segment's B-roll showed actual UVPW pre-alpha gameplay (verified live, screenshot at 7:07): RUCKUS vs JOBBER with health bars, "+100 PERFECT COUNTER" popup, "386 X 2 / TURNBUCKLE STANCE SWITCH + TAUNT [PARTIAL]" — confirms combo scoring with multiplier, taunt-linking, and a "Perfect Counter" mechanic. Footage watermarked "PRE-ALPHA GAMEPLAY FOOTAGE".
+- Comment by @shawnmichaelsfan568 (6 months ago, 45 likes, at 7:29): "The game had a lot of potential, It's sad that it got canceled. I remember being hyped for it when I..." (truncated).
+- Comment by @eddiew.4650 (173 likes): "Remember 6 years ago when about a dozen indie wrestling games were announced and only two of them ev..." (truncated).
+- TODO: read the original @UVWPRO post on X for exact wording/date (creator's update was shortly before May 10, 2026).
+- CRITICAL! podcast Ep 114 (Jun 07, 2026) also discussed "Ultra Violence Wrestling" — likely same news. Ep 100 (Dec 25, 2025) had Gackdaw guest segment at 7:37:14.
