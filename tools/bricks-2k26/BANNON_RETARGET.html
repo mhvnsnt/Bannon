@@ -1752,6 +1752,18 @@ var api = {
 };
 
 global.BANNON_RETARGET = api;
+
+// Auto-wire the CLIPS2K26 seam (other-games lane, live-smoke fix 2026-11-22):
+// the brick loaded but nothing ever called wireClips2K26(), so wired2k26
+// stayed false and the seam stub kept answering. Idempotent; the
+// DOMContentLoaded retry covers the case where the CLIPS2K26 brick
+// lands after this one.
+try {
+  var _autoWired = wireClips2K26();
+  if (!_autoWired.ok && typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('DOMContentLoaded', function () { try { wireClips2K26(); } catch (e) {} });
+  }
+} catch (e) {}
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 
 })(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this));
