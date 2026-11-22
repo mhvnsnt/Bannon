@@ -1,0 +1,49 @@
+[0.4s] throttling: CPU 4x, net 8/4 Mbps 100ms RTT
+[0.4s] goto overlay
+[41s] MENU at 41s  boot={"gs":"menu","bootGone":true,"mv":true,"mvV":"1.2.0","ar":true,"arV":"1.0.2"}
+[41s] recorder on
+[44.4s] SELECT at 44.4s
+[57.5s] FIGHT at 57.5s
+[59.2s] P2 freeze: p2-frozen
+[74.9s] BELL at 74.9s (fight+17.4s)
+[75.1s] bell capture: hp=[10000,9000] uc=339 rag=[false,false]
+[80.2s] together-stage: staged-1.2m
+[80.4s] P2 unfreeze: p2-live — AI combat starts
+[85.6s] bell+10.7 uc=519 (bell+180) | ? idle hp10000 ; ? attack hp9000
+[90.6s] bell+15.7 uc=611 (bell+272) | ? down hp0 ; ? idle hp9000
+[95.8s] bell+20.9 uc=707 (bell+368) | ? down hp1928 ; ? attack hp9000
+[101s] bell+26.1 uc=788 (bell+449) | ? stumble hp2939 ; ? attack hp8801
+[106s] bell+31.1 uc=866 (bell+527) | ? stumble hp2920 ; ? attack hp8801
+[109.1s] screenshot bell30
+[114.2s] bell+39.3 uc=1016 (bell+677) | ? idle hp5500 ; ? walk hp8803
+[119.4s] bell+44.5 uc=1100 (bell+761) | ? idle hp5502 ; ? walk hp8806
+[124.5s] bell+49.6 uc=1196 (bell+857) | ? idle hp5505 ; ? walk hp8808
+[129.5s] bell+54.6 uc=1288 (bell+949) | ? idle hp5507 ; ? walk hp8810
+[134.6s] bell+59.7 uc=1376 (bell+1037) | ? idle hp5509 ; ? walk hp8813
+[139.8s] bell+64.9 uc=1472 (bell+1133) | ? idle hp5512 ; ? walk hp8815
+[141.6s] screenshot bell60
+[146.8s] bell+71.9 uc=1596 (bell+1257) | ? idle hp5515 ; ? walk hp8818
+[152s] bell+77.1 uc=1692 (bell+1353) | ? idle hp5517 ; ? walk hp8821
+[157.2s] bell+82.3 uc=1788 (bell+1449) | ? idle hp5520 ; ? walk hp8823
+[162.3s] bell+87.4 uc=1876 (bell+1537) | ? idle hp5522 ; ? walk hp8825
+[167.4s] bell+92.5 uc=1968 (bell+1629) | ? idle hp5524 ; ? walk hp8828
+[172.4s] bell+97.5 uc=2064 (bell+1725) | ? idle hp5527 ; ? walk hp8830
+[177.7s] bell+102.8 uc=2164 (bell+1825) | ? idle hp5529 ; ? walk hp8832
+[182.8s] bell+107.9 uc=2260 (bell+1921) | ? idle hp5532 ; ? walk hp8835
+[188s] bell+113.1 uc=2356 (bell+2017) | ? idle hp5534 ; ? walk hp8837
+[193.2s] bell+118.3 uc=2452 (bell+2113) | ? idle hp5536 ; ? walk hp8840
+[195s] screenshot bell120
+[200.2s] bell+125.3 uc=2580 (bell+2241) | ? idle hp5540 ; ? walk hp8843
+[205.3s] bell+130.4 uc=2676 (bell+2337) | ? idle hp5542 ; ? walk hp8845
+[210.3s] bell+135.4 uc=2772 (bell+2433) | ? idle hp5545 ; ? walk hp8848
+[210.3s] observation stopped: uc-target uc=2772 (bell+2433)
+[212.2s] screenshot final
+[213s] recorder rows: 303
+VERIFY VERDICT: NOT-CLEAN {"V1_getup":false,"V2_oneDriver":true,"V3_noJitter":false,"V4_noNaN_noFreeze":true,"V5_combatSane":true,"V6_selfTests_gravity":true}
+getup vs bell: f0=nulls f1=nulls | uc: f0=null f1=null | stuckDownRows f0=212 f1=131
+maxSpeeds: {"f0":{"maxLin":160.07,"maxLinBody":"head","maxAng":291.76,"maxAngBody":"head"},"f1":{"maxLin":114.81,"maxLinBody":"head","maxAng":511.13,"maxAngBody":"head"}}
+stop: uc-target stage: staged-1.2m
+jitter: {"f0":{"n":301,"jitterIdx":0.0545,"maxD1":0.915,"maxSnap":11.652},"f1":{"n":301,"jitterIdx":0.0986,"maxD1":1.086,"maxSnap":6.259}}
+selfTests mvFails=[] arFails=[]
+video: /home/ubuntu/bannon-physics-reconcile/repro/run2/video/773b1f92252f74f61f2012e40eb7f308.webm
+VERIFY DONE at 213.4s -> /home/ubuntu/bannon-physics-reconcile/repro/run2
