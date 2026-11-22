@@ -1,7 +1,8 @@
 # Batch B2 — Celeb Stand-Ins (Hunt-72 follow-up)
 
 **Date:** 2026-11-21/22. **Branch:** `muse/hunt72-celebs2` vs `muse/web-upgrade`.
-**PR:** _(filled at push time)_.
+**PR:** [#311](https://github.com/mhvnsnt/Bannon/pull/311) — open, 7 commits, head `5413c716abed`.
+**PR:** [#311](https://github.com/mhvnsnt/Bannon/pull/311) — open, branch `muse/hunt72-celebs2`, 7 commits (head `5413c716abed`).
 **Workdir:** `~/workspace/bannon-hunt-72/batch-b2/`.
 
 ## What this batch is
@@ -139,7 +140,7 @@ verts move >1cm under the shoulder/hip/spine pose).
 ## Wiring
 
 `merge_b2_models.py` (wave-3h pattern) adds 4 NEW entries to
-`src/data/model_sources.json` (97 → 101 characters, rebased onto bdbb03a2 (after wave 3f #265 + movement #303 + crowd #266 + body-morph #268 + Algorithm split #290 merged; forward-merged via merge commit b1569174 + regen)), each with the stand-in
+`src/data/model_sources.json` (97 → 101 characters, rebased onto bdbb03a2 (after wave 3f #265 + movement #303 + crowd #266 + body-morph #268 + Algorithm split #290 merged; forward-merged via merge commits b1569174 + 5413c716)), each with the stand-in
 labeled in the bio and `model_sources[].game` (e.g. "WWE 2K26 (thirteen
 mod)"). Proc values come from each character's own `_addChar` roster row.
 `gen_model_wiring.py` (web-upgrade copy + 4 keys in NEW_CANON) regenerated
@@ -183,7 +184,7 @@ matched). It now skips when the row already contains 'Chest'.
 ## PR contents
 
 - 4 textured GLBs (see table above)
-- `src/data/model_sources.json` (97 → 101 characters, rebased onto bdbb03a2 (after wave 3f #265 + movement #303 + crowd #266 + body-morph #268 + Algorithm split #290 merged; forward-merged via merge commit b1569174 + regen))
+- `src/data/model_sources.json` (97 → 101 characters, rebased onto bdbb03a2 (after wave 3f #265 + movement #303 + crowd #266 + body-morph #268 + Algorithm split #290 merged; forward-merged via merge commits b1569174 + 5413c716))
 - `BANNON_v150.html` + `BANNON_v150.src.html` (regenerated wiring)
 - `tools/models/gen_model_wiring.py` (NEW_CANON +4, bonemap idempotency fix)
 - `docs/hunt72-batch-b2-celebs.md` (this report, repo copy)
@@ -217,3 +218,23 @@ underlying generator/`name` mismatch is the coordinator's call.
 5. **M_Jacket (Chris Bey)** is a knee/shin mesh carrying the graffiti jacket
    texture (flags 4224, likely hidden in-game); it renders hidden inside the
    boots here — left as-is, no action.
+
+## Merge status (2026-11-22 ~05:50 UTC)
+
+PR #311 is currently **dirty**: PR #292 (Aerialist split) merged after the
+last forward-merge and touched three of this PR's files (both HTMLs +8/-7,
+model_sources.json +54/-18, gen_model_wiring.py +45/-2). The coordinator's
+merge wave is landing every ~10 minutes, so chasing a clean state from this
+lane does not converge — the conflicts are mechanical and the resolution is:
+
+1. Take the b2 side for all 9 b2 files (the 101-character superset).
+2. Regenerate the BANNON_MODEL_SOURCES brick from the union JSON
+   (b2's 101 characters + #292's OSPREAY/Ricochet split edits) with
+   `tools/models/gen_model_wiring.py`.
+3. Union the NEW_CANON lists in gen_model_wiring.py (b2's 4 keys +
+   #292's additions) and keep the b2 bonemap idempotency fix.
+
+The lane's forward-merge script (`merge_upstream.py`) and rebase procedure
+(fetch base → `merge_b2_models.py` → `gen_model_wiring.py` → verify →
+push → merge commit) are documented above and in the workdir; re-running
+them once the wave pauses converges the PR.
