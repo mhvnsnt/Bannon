@@ -113,7 +113,8 @@ NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
              'GREAT_WHITE_NORTH', 'HARDCORE_HARRY', 'FINANCE_DEMON',
              'ASTRID', 'AUDITOR_PRIME', 'AUDITOR_SECOND',
              'CELTIC_FURY', 'CHIP', 'DICE', 'GENERAL_VANCE',
-             'LADY_RHIANNON', 'LION_OF_PUNJAB']
+             'LADY_RHIANNON', 'LION_OF_PUNJAB',
+             'VADER']  # era attires (2026-11-22): Vader/Mammoth, canon #11
              # NOTE: VINCE_M is deliberately NOT here — game-only manager,
              # ZERO book hits, status candidate, so the candidate branch
              # below picks his row up automatically. Adding him would emit
