@@ -39,12 +39,14 @@ ok(cornerSet.size === 4, '4 distinct corners', JSON.stringify(corners));
 ok(cornerSet.has('-2.943,2.943') && cornerSet.has('2.943,2.943') &&
    cornerSet.has('2.943,-2.943') && cornerSet.has('-2.943,-2.943'), 'corners are (±2.943, ±2.943)');
 
-/* ── 4. Fabric apron: display normals face outward on all 4 sides ── */
+/* ── 4. Fabric apron: display normals face outward on all 4 sides ──
+   The apron hangs on the LED apron's MEASURED plane (3.03) — 2K's own
+   apron plane (ring assembly: the 2.97 hand value is retired). */
 const apronSides = [
-  { p: [0, 0, 2.97], r: 0, n: [0, 0, 1] },
-  { p: [0, 0, -2.97], r: Math.PI, n: [0, 0, -1] },
-  { p: [2.97, 0, 0], r: Math.PI/2, n: [1, 0, 0] },
-  { p: [-2.97, 0, 0], r: -Math.PI/2, n: [-1, 0, 0] }
+  { p: [0, 0, 3.03], r: 0, n: [0, 0, 1] },
+  { p: [0, 0, -3.03], r: Math.PI, n: [0, 0, -1] },
+  { p: [3.03, 0, 0], r: Math.PI/2, n: [1, 0, 0] },
+  { p: [-3.03, 0, 0], r: -Math.PI/2, n: [-1, 0, 0] }
 ];
 apronSides.forEach((s, i) => {
   const d = rotY(0, 1, s.r); /* local +Z (display) under rotation */
@@ -124,27 +126,29 @@ ok(near(crSample([5, 5, 5, 5], 0.37), 5), 'CR constant stays 5');
 ok(near(crSample([0, 1, 2, 3], 0), 0) && near(crSample([0, 1, 2, 3], 1), 3), 'CR endpoints exact');
 ok(near(crSample([0, 0, 10, 10], 0.5), 5), 'CR step midpoint 5');
 
-/* ── 11. Barricade remap: proc records -> 2K line ── */
+/* ── 11. Barricade remap: proc records -> 2K line ──
+   The 2K line is MEASURED from the barricade GLB (x ±6.219, z +8.802 /
+   -8.559) — the 6.2/8.6/-8.5 hand values were off by up to 20 cm. */
 function remapBar(b){
   let nx = b.x, nz = b.z;
   if (b.corner){
-    nx = Math.sign(b.x || 1) * (6.2 - Math.max(0, 7.9 - Math.abs(b.x)) * 0.5);
-    nz = Math.sign(b.z || 1) * (8.6 - Math.max(0, 7.9 - Math.abs(b.z)) * 0.5);
+    nx = Math.sign(b.x || 1) * (6.219 - Math.max(0, 7.9 - Math.abs(b.x)) * 0.5);
+    nz = Math.sign(b.z || 1) * (8.802 - Math.max(0, 7.9 - Math.abs(b.z)) * 0.5);
   } else if (Math.abs(b.dir - Math.PI/2) < 0.2 || Math.abs(b.dir + Math.PI/2) < 0.2){
-    nx = Math.sign(b.x || 1) * 6.2;
+    nx = Math.sign(b.x || 1) * 6.219;
   } else {
-    nz = (b.z >= 0 ? 8.6 : -8.5);
+    nz = (b.z >= 0 ? 8.802 : -8.559);
   }
   return { x: nx, z: nz };
 }
 let r1 = remapBar({ x: 7.943, z: 1.5, dir: Math.PI/2, corner: false });
-ok(near(r1.x, 6.2) && near(r1.z, 1.5), 'side segment -> x=±6.2, z kept');
+ok(near(r1.x, 6.219) && near(r1.z, 1.5), 'side segment -> x=±6.219, z kept');
 let r2 = remapBar({ x: 1.5, z: 7.943, dir: 0, corner: false });
-ok(near(r2.z, 8.6) && near(r2.x, 1.5), 'front segment -> z=+8.6');
+ok(near(r2.z, 8.802) && near(r2.x, 1.5), 'front segment -> z=+8.802');
 let r3 = remapBar({ x: -3, z: -7.943, dir: 0, corner: false });
-ok(near(r3.z, -8.5), 'back segment -> z=-8.5');
+ok(near(r3.z, -8.559), 'back segment -> z=-8.559');
 let r4 = remapBar({ x: 7.2, z: 7.2, dir: 0.4, corner: true });
-ok(near(r4.x, 5.85) && near(r4.z, 8.25), 'corner record compresses toward the 2K corner', JSON.stringify(r4));
+ok(near(r4.x, 5.869) && near(r4.z, 8.452), 'corner record compresses toward the 2K corner', JSON.stringify(r4));
 
 /* ── 12. UV remap: planar 0..1 from mesh bounds ── */
 function remapUV(a, amin, amax, y, ymin, ymax, flip){
