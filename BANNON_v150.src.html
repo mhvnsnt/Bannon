@@ -82353,4 +82353,1028 @@ window.BANNON_ISLAND_CONTENT = (function(){
 // === BANNON_ISLAND_CONTENT — END ===
 </script>
 
+<!-- ═══════════════════════════════════════════════════════════════════
+     BANNON_RING_2K — the REAL WWE 2K26 ring kit as the default ring
+     ─────────────────────────────────────────────────────────────────
+     Loads the real 2K26 ring-kit GLBs (converted from bakedfile01.cak,
+     re-textured from the CAK's own .dds files) as the default ring in
+     every arena. The procedural 3JS ring/posts/ropes/barricades move to
+     a legacy picker option — never the default, never what the player
+     sees first.
+
+     WHAT IS REAL 2K GEOMETRY (all from bakedfile01.cak, metres, 1:1):
+       ring_mat, apron01 (205 Live fabric), apron01_sd2024 (SmackDown
+       2024 fabric), led_apron, corner_post, led_corner_post (all four
+       LED posts), turnbuckle + turnbuckle_cover, rope (25-bone skinned
+       span), barricade_modern_led (+ Full_A/B variants), floor
+       (FleetCenter RAW 2024, 70x115 m), floor_mattress, titantron,
+       arena_chair + stadium_chair (shipped, NOT placed — placement
+       belongs to the crowd layout, which is jsfb-driven).
+
+     MEASURED NUMBERS (docs/2K26-SCALE.md, PR #178 — real 2K26 files):
+       mat 5.959 x 5.959 m, mat top 1.067 m above the arena floor,
+       apron 1.092 m tall, posts at +/-2.943 m, post top 1.398 m above
+       the mat, rope span 4.992 m (turnbuckle to turnbuckle), rope
+       diameter 0.032 m, barricade 1.10 m tall.
+     ROPE HEIGHTS 0.46 / 0.91 / 1.37 m are DERIVED from real WWE
+       18"/36"/54" — the rope GLB carries NO placement of its own.
+       Say so plainly: these three numbers are the only derived ones.
+
+     HOW IT WORKS
+       - Two groups hang off arenaGroup: kitGroup at y=-1.067 (the
+         static kit: mat, aprons, posts, barricade, floor, mattress,
+         titantron — their authored 2K floor level lands at Bannon
+         -1.067 so the mat top lands at y=0, where the fighters stand)
+         and ropeGroup at y=0 (ropes + turnbuckles + covers, placed by
+         the Bannon rope heights above).
+       - The rope GLB is skinned (25 sibling bones under _root). Each
+         frame the bones are posed from the live rope chains
+         (BANNON_ROPES / BANNON_ROPES_2K): the bone takes the chain's
+         CURRENT position minus its REST position at the same point
+         along the span, plus the ropes brick's traveling-wave offsets
+         when that brick is present. Placement never trusts the chain's
+         ext/fixedV (SCALE_2K's sticky-flag bug can leave those stale
+         after an arena switch) — the span comes from the 2K constants.
+       - Procedural parts are REMOVED from arenaGroup in 2K mode, not
+         hidden: BPHYS.buildRingModel bakes trimesh colliders from
+         every mesh in arenaGroup and does NOT check visibility, so a
+         hidden procedural ring would leave phantom colliders.
+       - GI bake-proxy meshes (M_apron_GI_Bake, GI_Mat, GI_Proxy) and
+         the _caa_scroll overlay are REMOVED at load: they are 2K
+         light-bake / arena-creator data, not visible surfaces — left
+         in, the GI meshes z-fight or occlude the real surfaces and
+         _caa_scroll renders as an opaque white slab over the screens.
+       - The _movie meshes (titantron + LED apron screens) get their
+         UVs remapped to planar 0..1 (their 2K UVs tile for the LED
+         bulb pattern) and a BANNON canvas texture — the show's own
+         branding on the real 2K screen mesh. No "WWE 2K" / "2K ARENA"
+         text is ever drawn: Bannon arenas carry BANNON branding.
+       - The fabric aprons keep their REAL 2K textures (205 Live /
+         SmackDown, WWE logos included) as selectable variants; the
+         default apron is the brand-neutral LED apron. The turnbuckle
+         covers keep their real texture (small WWE logo) — Bannon
+         cover art is follow-up for the show-images lane; the real 2K
+         texture is NOT hand-edited.
+       - ZONE_Y.FLOOR becomes -1.067 in 2K mode (fighters outside the
+         ring stand ON the 2K arena floor, and the 1.10 m barricade is
+         waist-high to them) and RING_DROP becomes 1.067 (so even the
+         PROC collider path matches). The Rapier safety ground is
+         lowered to just under the 2K floor. Legacy mode restores
+         -0.85 / 0.25 / the default safety ground.
+       - Barricade break/tilt TRIGGERS are remapped to the 2K barricade
+         line (the __barricades records' x/z), so impacts still fire
+         at the visual barricade. The break/tilt ANIMATION still plays
+         on the (removed) procedural geometry, so it is invisible —
+         full 2K barricade break physics belongs to the weapons /
+         physics lane. Recorded honestly, not faked.
+
+     MODES
+       window.BANNON_RING_MODE: '2k' (default) | 'procedural' (legacy).
+       localStorage 'bannon_ring_mode'. Stays in sync with the
+       physics-panel RING MODEL button (BANNON_RING_GLB.source):
+       '2k' <-> 'glb', 'procedural' <-> 'procedural'.
+       BANNON_RING_2K.setEnabled(false) is the kill switch: restores
+       the old procedural path completely.
+
+     Works WITH the ropes brick (PR #225: 17-node chains + waves) or
+     WITHOUT it (base 9-node chains, no wave offsets — the bow still
+     follows the live chains). Works with or without SCALE_2K.
+     ═══════════════════════════════════════════════════════════════════ -->
+<script>
+(function(){
+'use strict';
+
+/* ── 0. Constants: 2K26 measured numbers (PR #178) ─────────────── */
+var MAT_TOP = 1.067;                 /* 2K26 mat top above arena floor */
+var RING_HALF_2K = 2.943;            /* posts at +/-2.943 m */
+/* ROPE HEIGHTS ARE DERIVED from real WWE 18"/36"/54" (0.46/0.91/1.37 m
+   above the mat). The rope GLB carries NO placement — it is one bare
+   span along X at y=0. These three numbers are the only derived ones. */
+var ROPE_Y = [0.46, 0.91, 1.37];
+var ROPE_SPAN_HALF = 2.496;          /* turnbuckle to turnbuckle */
+var BAR_X_2K = 6.2;                  /* 2K barricade line, sides */
+var BAR_Z_FRONT_2K = 8.6;            /* 2K barricade line, front (+Z) */
+var BAR_Z_BACK_2K = -8.5;            /* 2K barricade line, back (-Z) */
+var FLOOR_Y_2K = -1.067;             /* 2K arena floor in Bannon coords */
+var FLOOR_Y_PROC = -0.85;            /* engine default floor level */
+var GLB_DIR = 'assets/reference/wwe2k26/glb/arena/';
+var GLBS = {
+  ring_mat: 'ring_mat.glb',
+  apron01: 'apron01.glb',
+  apron01_sd2024: 'apron01_sd2024.glb',
+  corner_post: 'corner_post.glb',
+  led_corner_post: 'led_corner_post.glb',
+  turnbuckle: 'turnbuckle.glb',
+  turnbuckle_cover: 'turnbuckle_cover.glb',
+  rope: 'rope.glb',
+  barricade_modern_led: 'barricade_modern_led.glb',
+  barricade_full_a: 'barricade_full_a.glb',
+  barricade_full_b: 'barricade_full_b.glb',
+  arena_chair: 'arena_chair.glb',
+  stadium_chair: 'stadium_chair.glb',
+  floor: 'floor.glb',
+  floor_mattress: 'floor_mattress.glb',
+  titantron: 'titantron.glb',
+  led_apron: 'led_apron.glb'
+};
+var ESSENTIAL = ['ring_mat','apron01','led_apron','corner_post',
+  'led_corner_post','turnbuckle','turnbuckle_cover','rope',
+  'barricade_modern_led','floor','floor_mattress','titantron'];
+/* chairs ship but are NOT placed by this brick — crowd layout owns them */
+
+/* ── 1. Mode state ─────────────────────────────────────────────── */
+var LS_KEY = 'bannon_ring_mode';
+var mode = '2k';                     /* '2k' | 'procedural' */
+var enabled = true;                  /* kill switch */
+var apronVariant = 'led';            /* 'led' | 'fabric' | 'fabric_sd' */
+var barricadeVariant = 'modern';     /* 'modern' | 'full_a' | 'full_b' */
+var postsVariant = 'led';            /* 'led' | 'classic' */
+try {
+  var stored = localStorage.getItem(LS_KEY);
+  if (stored === '2k' || stored === 'procedural') mode = stored;
+  else {
+    /* no stored ring mode: honor an existing panel choice, if any */
+    var src = localStorage.getItem('bannon_ring_source');
+    if (src === 'procedural') mode = 'procedural';
+  }
+  var av = localStorage.getItem('bannon_ring_apron');
+  if (av === 'led' || av === 'fabric' || av === 'fabric_sd') apronVariant = av;
+  var bv = localStorage.getItem('bannon_ring_barricade');
+  if (bv === 'modern' || bv === 'full_a' || bv === 'full_b') barricadeVariant = bv;
+  var pv = localStorage.getItem('bannon_ring_posts');
+  if (pv === 'led' || pv === 'classic') postsVariant = pv;
+} catch (e) {}
+window.BANNON_RING_MODE = mode;
+
+/* ── 2. GLB cache + loader ─────────────────────────────────────── */
+var cache = {};                      /* stem -> THREE.Group (GLTF scene) */
+var loading = {};                    /* stem -> [callbacks] */
+var loadError = {};                  /* stem -> message */
+var ready = false;                   /* kit assembled */
+var _kitLoading = false;
+var attached = false;                /* kit groups in the live arenaGroup */
+
+function loadGLB(stem, cb){
+  if (cache[stem]){ cb(null, cache[stem]); return; }
+  if (loading[stem]){ loading[stem].push(cb); return; }
+  loading[stem] = [cb];
+  var loader;
+  try { loader = new THREE.GLTFLoader(); }
+  catch (e){ var c0 = loading[stem]; delete loading[stem];
+    loadError[stem] = 'no GLTFLoader'; c0.forEach(function(f){ f(new Error('no GLTFLoader')); }); return; }
+  loader.load(GLB_DIR + GLBS[stem],
+    function(gltf){
+      cache[stem] = gltf.scene;
+      var cbs = loading[stem]; delete loading[stem];
+      cbs.forEach(function(f){ f(null, gltf.scene); });
+    },
+    undefined,
+    function(err){
+      loadError[stem] = String((err && err.message) || err || 'load failed');
+      var cbs = loading[stem]; delete loading[stem];
+      cbs.forEach(function(f){ f(new Error(loadError[stem])); });
+    });
+}
+
+function ensureKit(){
+  if (ready || _kitLoading) return;
+  if (typeof THREE === 'undefined' || !THREE.GLTFLoader) return;
+  _kitLoading = true;
+  var stems = Object.keys(GLBS), done = 0, failed = [];
+  stems.forEach(function(st){
+    loadGLB(st, function(err){
+      if (err) failed.push(st + ': ' + err.message);
+      if (++done === stems.length){
+        _kitLoading = false;
+        buildKit(failed);
+      }
+    });
+  });
+}
+
+/* ── 3. Skinned clone (minimal SkeletonUtils.clone — r128 has no
+        SkeletonUtils in the page, so the brick inlines it) ───────── */
+function cloneSkinned(src){
+  var srcNodes = [], cloneNodes = [];
+  src.traverse(function(n){ srcNodes.push(n); });
+  var clone = src.clone(true);
+  clone.traverse(function(n){ cloneNodes.push(n); });
+  var map = new Map();
+  for (var i = 0; i < srcNodes.length; i++) map.set(srcNodes[i], cloneNodes[i]);
+  src.traverse(function(n){
+    if (n.isSkinnedMesh){
+      var c = map.get(n);
+      var bones = n.skeleton.bones.map(function(b){ return map.get(b); });
+      c.skeleton = new THREE.Skeleton(bones, n.skeleton.boneInverses);
+      c.bindMatrix.copy(n.bindMatrix);
+    }
+  });
+  return clone;
+}
+
+/* ── 4. Dressing: strip 2K bake/overlay data, name ropes for the
+        trimesh skip, set shadows + DoubleSide ───────────────────── */
+function dress(scene3d, stem){
+  var remove = [];
+  scene3d.traverse(function(o){
+    if (!o.isMesh) return;
+    var n = o.name || '';
+    /* GI bake proxies + the CAA scroll overlay are NOT visible surfaces
+       in 2K: left in, GI meshes z-fight/occlude the real surfaces and
+       _caa_scroll renders as an opaque white slab over the screens. */
+    if (/_GI_|^GI_/i.test(n) || n === '_caa_scroll' || /_low$/.test(n)){
+      remove.push(o); return;
+    }
+    /* BPHYS.buildRingModel skips meshes named ^rope — the Rapier rope
+       chains own rope collision, so the visual rope mesh must not bake. */
+    if (stem === 'rope' && !/^rope_2k_/.test(n)) o.name = 'rope_2k_' + n;
+    /* big arena pieces don't cast (arena-brick pattern); all receive */
+    o.castShadow = !(stem === 'floor' || stem === 'titantron' ||
+      stem === 'barricade_modern_led' || stem === 'barricade_full_a' ||
+      stem === 'barricade_full_b');
+    o.receiveShadow = true;
+    if (o.material){
+      var mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach(function(m){ m.side = THREE.DoubleSide; });
+    }
+  });
+  remove.forEach(function(o){ if (o.parent) o.parent.remove(o); });
+  return scene3d;
+}
+
+/* ── 5. Screen art: BANNON canvas on the real 2K _movie meshes ──── */
+var screenCanvas = null, screenTex = null, screenMat = null;
+
+function makeScreenTexture(){
+  screenCanvas = document.createElement('canvas');
+  screenCanvas.width = 1024; screenCanvas.height = 512;
+  screenTex = new THREE.CanvasTexture(screenCanvas);
+  screenTex.encoding = THREE.sRGBEncoding;
+  screenTex.anisotropy = 4;
+  screenMat = new THREE.MeshStandardMaterial({
+    map: screenTex, emissive: 0xffffff, emissiveMap: screenTex,
+    emissiveIntensity: 1.0, roughness: 0.45, metalness: 0.0
+  });
+  drawScreenArt();
+}
+
+function drawScreenArt(){
+  if (!screenCanvas) return;
+  var g = screenCanvas.getContext('2d');
+  var label = 'BANNON', acc = 0xff4500;
+  try {
+    var P = (window.ARENA_PRESETS && window.ARENA_PRESETS[window.ARENA_PRESET]) || {};
+    if (P.label) label = P.label;
+    if (P.accent != null) acc = P.accent;
+  } catch (e) {}
+  var ac = '#' + acc.toString(16).padStart(6, '0');
+  g.fillStyle = '#07070a'; g.fillRect(0, 0, 1024, 512);
+  var rg = g.createRadialGradient(512, 256, 60, 512, 256, 560);
+  rg.addColorStop(0, 'rgba(255,255,255,0.10)');
+  rg.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, 1024, 512);
+  g.fillStyle = ac; g.fillRect(112, 150, 800, 6); g.fillRect(112, 356, 800, 6);
+  g.fillStyle = '#ffffff';
+  g.font = '900 150px "Arial Black", Arial, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('BANNON', 512, 250);
+  g.fillStyle = ac; g.font = '700 64px Arial, sans-serif';
+  g.fillText(String(label).toUpperCase(), 512, 420);
+  if (screenTex) screenTex.needsUpdate = true;
+}
+function updateScreenArt(){ drawScreenArt(); }
+
+/* The 2K _movie UVs TILE (tron v spans -1.75..1.75, apron UVs 0..4) —
+   right for the tiling LED-bulb pattern, wrong for screen art. Remap
+   to planar 0..1 from the mesh's own bounds. The u direction is checked
+   against the original u at runtime (covariance sign), so a mirrored
+   source still reads correctly. */
+function remapMovieUV(mesh, kind){
+  var geo = mesh.geometry;
+  if (!geo || !geo.attributes || !geo.attributes.uv || !geo.attributes.position) return;
+  var uv = geo.attributes.uv, pos = geo.attributes.position;
+  geo.computeBoundingBox();
+  var bb = geo.boundingBox;
+  var n = uv.count;
+  var step = Math.max(1, Math.floor(n / 100));
+  var axis = function(i){ return kind === 'tron' ? pos.getX(i) : pos.getZ(i); };
+  var sumU = 0, sumA = 0, cnt = 0;
+  for (var i = 0; i < n; i += step){ sumU += uv.getX(i); sumA += axis(i); cnt++; }
+  var mU = sumU / cnt, mA = sumA / cnt, cov = 0;
+  for (var j = 0; j < n; j += step){ cov += (uv.getX(j) - mU) * (axis(j) - mA); }
+  var flipU = (cov < 0);
+  var minA = (kind === 'tron' ? bb.min.x : bb.min.z);
+  var spanU = ((kind === 'tron' ? bb.max.x : bb.max.z) - minA) || 1;
+  var spanV = (bb.max.y - bb.min.y) || 1;
+  for (var k = 0; k < n; k++){
+    var u = (axis(k) - minA) / spanU;
+    if (flipU) u = 1 - u;
+    var v = (pos.getY(k) - bb.min.y) / spanV;
+    uv.setXY(k, Math.min(1, Math.max(0, u)), Math.min(1, Math.max(0, v)));
+  }
+  uv.needsUpdate = true;
+}
+
+function applyScreenArt(scene3d){
+  if (!screenMat) makeScreenTexture();
+  scene3d.traverse(function(o){
+    if (!o.isMesh) return;
+    if (o.name === '_movie_823_Titan'){ remapMovieUV(o, 'tron'); o.material = screenMat; }
+    else if (o.name === '_movie_810' || o.name === '_movie_811'){ remapMovieUV(o, 'apron'); o.material = screenMat; }
+    /* the corner-post movie strips keep the real LED bulb texture —
+       too narrow for text. The _LED_Apron dot grid keeps its own. */
+  });
+}
+
+/* ── 6. Assembly ─────────────────────────────────────────────────── */
+var kitGroup = null, ropeGroup = null;
+var apronGroup = null, postsGroup = null, barricadeGroup = null;
+var ropeInstances = [];              /* {group, side, run, hIndex, theta, mesh, bones[], pose} */
+var _boneWorldDone = false;
+
+function buildKit(failed){
+  failed = failed || [];
+  for (var i = 0; i < ESSENTIAL.length; i++){
+    if (!cache[ESSENTIAL[i]]){
+      console.error('[RING_2K] essential GLB missing: ' + ESSENTIAL[i] +
+        ' — staying procedural (' + failed.join('; ') + ')');
+      ready = false;
+      return;
+    }
+  }
+  if (failed.length){
+    console.warn('[RING_2K] non-essential GLBs failed, continuing without them: ' + failed.join('; '));
+  }
+  for (var st in cache) dress(cache[st], st);
+  applyScreenArt(cache['titantron']);
+  applyScreenArt(cache['led_apron']);
+
+  kitGroup = new THREE.Group();
+  kitGroup.name = 'BANNON_RING_2K_KIT';
+  kitGroup.position.y = -MAT_TOP;    /* mat top lands at y=0 */
+  kitGroup.add(cache['ring_mat']);
+  kitGroup.add(cache['floor']);
+  kitGroup.add(cache['floor_mattress']);
+  kitGroup.add(cache['titantron']);
+  buildPosts();
+  buildBarricade();
+  buildAprons();
+
+  ropeGroup = new THREE.Group();
+  ropeGroup.name = 'BANNON_RING_2K_ROPES';
+  buildTurnbuckles();
+  buildRopes();
+
+  ready = true;
+  console.log('[RING_2K] kit ready (' + Object.keys(cache).length + ' GLBs)');
+  try {
+    if (typeof arenaGroup !== 'undefined' && arenaGroup && arenaGroup.parent &&
+        mode === '2k' && enabled) swapIn();
+  } catch (e) {}
+}
+
+/* Posts: the LED post GLB holds ALL FOUR posts; the classic post GLB
+   holds ONE post at corner (-2.943, +2.943) — 4 rotations about the
+   ring centre cover the corners. */
+function buildPosts(){
+  if (postsGroup && postsGroup.parent) postsGroup.parent.remove(postsGroup);
+  postsGroup = new THREE.Group();
+  postsGroup.name = 'RING2K_POSTS';
+  if (postsVariant === 'led'){
+    postsGroup.add(cache['led_corner_post']);
+  } else {
+    for (var k = 0; k < 4; k++){
+      var c = cloneSkinned(cache['corner_post']);
+      c.rotation.y = k * (Math.PI / 2);
+      postsGroup.add(c);
+    }
+  }
+  kitGroup.add(postsGroup);
+}
+
+/* Barricade: each variant GLB is the FULL barricade ring in one file. */
+function buildBarricade(){
+  if (barricadeGroup && barricadeGroup.parent) barricadeGroup.parent.remove(barricadeGroup);
+  barricadeGroup = new THREE.Group();
+  barricadeGroup.name = 'RING2K_BARRICADE';
+  var stem = (barricadeVariant === 'full_a') ? 'barricade_full_a' :
+             (barricadeVariant === 'full_b') ? 'barricade_full_b' :
+             'barricade_modern_led';
+  if (!cache[stem]) stem = 'barricade_modern_led';   /* variant failed to load */
+  barricadeGroup.add(cache[stem]);
+  kitGroup.add(barricadeGroup);
+}
+
+/* Aprons: the fabric panel is ONE side panel (front, display faces +Z)
+   at z≈0 — 4 instances at (0,0,±2.97)/(±2.97,0,0) with 0/180/±90°
+   rotations. The LED panel is authored as the LEFT side (x≈-3.02,
+   display faces -X) — 4 rotations about the centre cover the sides. */
+function buildAprons(){
+  if (apronGroup && apronGroup.parent) apronGroup.parent.remove(apronGroup);
+  apronGroup = new THREE.Group();
+  apronGroup.name = 'RING2K_APRONS';
+  if (apronVariant === 'led'){
+    var rots = [0, Math.PI, Math.PI / 2, -Math.PI / 2];   /* left, right, front, back */
+    for (var i = 0; i < 4; i++){
+      var c = cloneSkinned(cache['led_apron']);
+      c.rotation.y = rots[i];
+      apronGroup.add(c);
+    }
+  } else {
+    var stem = (apronVariant === 'fabric_sd' && cache['apron01_sd2024']) ?
+      'apron01_sd2024' : 'apron01';
+    var sides = [
+      { p: [0, 0, 2.97], r: 0 },              /* front */
+      { p: [0, 0, -2.97], r: Math.PI },       /* back */
+      { p: [2.97, 0, 0], r: Math.PI / 2 },    /* right (+X) */
+      { p: [-2.97, 0, 0], r: -Math.PI / 2 }   /* left (-X) */
+    ];
+    for (var j = 0; j < 4; j++){
+      var d = cloneSkinned(cache[stem]);
+      d.position.set(sides[j].p[0], sides[j].p[1], sides[j].p[2]);
+      d.rotation.y = sides[j].r;
+      apronGroup.add(d);
+    }
+  }
+  kitGroup.add(apronGroup);
+}
+
+/* Turnbuckles + covers: ONE corner bracket at (-2.903, 2.902), centred
+   at y=0 — 4 corners x 3 rope heights. */
+function buildTurnbuckles(){
+  for (var h = 0; h < 3; h++){
+    for (var k = 0; k < 4; k++){
+      var th = k * (Math.PI / 2);
+      var tb = cloneSkinned(cache['turnbuckle']);
+      tb.position.y = ROPE_Y[h]; tb.rotation.y = th;
+      ropeGroup.add(tb);
+      var tc = cloneSkinned(cache['turnbuckle_cover']);
+      tc.position.y = ROPE_Y[h]; tc.rotation.y = th;
+      ropeGroup.add(tc);
+    }
+  }
+}
+
+/* Ropes: ONE span along X (±2.496) at y=0 — 4 sides x 3 heights.
+   Placement comes from the 2K constants, never from the chains. */
+function buildRopes(){
+  ropeInstances = [];
+  var sides = [
+    { side: 'front', run: 'x', p: [0, 0, ROPE_SPAN_HALF], r: 0 },
+    { side: 'back',  run: 'x', p: [0, 0, -ROPE_SPAN_HALF], r: 0 },
+    { side: 'right', run: 'z', p: [ROPE_SPAN_HALF, 0, 0], r: Math.PI / 2 },
+    { side: 'left',  run: 'z', p: [-ROPE_SPAN_HALF, 0, 0], r: Math.PI / 2 }
+  ];
+  for (var h = 0; h < 3; h++){
+    for (var s = 0; s < 4; s++){
+      var c = cloneSkinned(cache['rope']);
+      c.position.set(sides[s].p[0], ROPE_Y[h], sides[s].p[2]);
+      c.rotation.y = sides[s].r;
+      ropeGroup.add(c);
+      var mesh = null;
+      c.traverse(function(o){ if (o.isSkinnedMesh && /^rope_2k_/.test(o.name || '')) mesh = o; });
+      var inst = { group: c, side: sides[s].side, run: sides[s].run,
+        hIndex: h, theta: sides[s].r, mesh: mesh, bones: [], pose: false };
+      if (mesh && mesh.skeleton && mesh.skeleton.bones.length){
+        var bones = mesh.skeleton.bones;
+        /* bone posing assumes _root is identity (true for these
+           converts). If it ever isn't, the rope stays static — the
+           honest fallback, not a wrong deformation. */
+        var parent = bones[0].parent;
+        var q = parent ? parent.quaternion : null;
+        var pp = parent ? parent.position : null;
+        var ident = q && pp &&
+          Math.abs(q.x) < 1e-4 && Math.abs(q.y) < 1e-4 &&
+          Math.abs(q.z) < 1e-4 && Math.abs(q.w - 1) < 1e-4 &&
+          pp.lengthSq() < 1e-8;
+        if (ident){
+          inst.pose = true;
+          for (var b = 0; b < bones.length; b++){
+            inst.bones.push({ bone: bones[b],
+              rest: bones[b].position.clone(),
+              restWorld: null, u: 0.5 });
+          }
+        } else {
+          console.warn('[RING_2K] rope _root is not identity — ' +
+            sides[s].side + ' h' + h + ' stays static');
+        }
+      }
+      ropeInstances.push(inst);
+    }
+  }
+}
+
+/* Bone rest-world positions (for the chain-u mapping) — computed once,
+   after the first attach, when the matrices are live. The rope groups
+   never move after attach, so these stay valid across rebuilds. */
+function computeBoneRestWorld(){
+  ropeInstances.forEach(function(inst){
+    if (!inst.pose) return;
+    inst.bones.forEach(function(b){
+      b.restWorld = new THREE.Vector3();
+      b.bone.getWorldPosition(b.restWorld);
+    });
+  });
+  _boneWorldDone = true;
+}
+
+/* ── 7. Procedural removal (REMOVE, never hide — the trimesh bake
+        ignores visibility) + barricade-trigger remap ────────────── */
+function removeProcedural(){
+  var removed = 0;
+  try {
+    if (typeof ringProcGroup !== 'undefined' && ringProcGroup && ringProcGroup.parent){
+      ringProcGroup.parent.remove(ringProcGroup); removed++;
+    }
+  } catch (e) {}
+  if (typeof arenaGroup === 'undefined' || !arenaGroup) return removed;
+  var toRemove = [];
+  arenaGroup.traverse(function(o){
+    if (o.isMesh && o.geometry){
+      var g = o.geometry, p = g.parameters || {};
+      /* arena floor plane (26x20 at y=-0.85) */
+      if (g.type === 'PlaneGeometry' && p.width === 26 && p.height === 20) toRemove.push(o);
+      /* proprietary apron-skirt planes (0.82 tall at y≈-0.30) */
+      else if (g.type === 'PlaneGeometry' && Math.abs(p.height - 0.82) < 0.01 &&
+               Math.abs(o.position.y - (-0.30)) < 0.05) toRemove.push(o);
+      /* lighting truss bars (15x0.4x0.4 / 0.4x0.4x15 at y 9.4) */
+      else if (g.type === 'BoxGeometry' &&
+               ((p.width === 15 && p.height === 0.4 && p.depth === 0.4) ||
+                (p.width === 0.4 && p.height === 0.4 && p.depth === 15))) toRemove.push(o);
+      /* truss light cans (0.18/0.28/0.5 at y 9.1) */
+      else if (g.type === 'CylinderGeometry' &&
+               Math.abs(p.radiusTop - 0.18) < 0.01 &&
+               Math.abs(p.radiusBottom - 0.28) < 0.01 &&
+               Math.abs(p.height - 0.5) < 0.01) toRemove.push(o);
+      /* hung-tron cables (0.03 r, 2.4 long) */
+      else if (g.type === 'CylinderGeometry' &&
+               Math.abs(p.radiusTop - 0.03) < 0.005 &&
+               Math.abs(p.height - 2.4) < 0.01) toRemove.push(o);
+    }
+    /* stage group: the Group holding the 11x1.1x4.2 deck (deck, ramp,
+       tron, mini-trons, portal pillars all live under it) */
+    if (o.isGroup && o !== arenaGroup && o !== kitGroup && o !== ropeGroup){
+      var isStage = false;
+      o.traverse(function(c){
+        if (c.isMesh && c.geometry && c.geometry.type === 'BoxGeometry'){
+          var q = c.geometry.parameters || {};
+          if (q.width === 11 && q.height === 1.1 && q.depth === 4.2) isStage = true;
+        }
+      });
+      if (isStage) toRemove.push(o);
+    }
+  });
+  try { if (window.__hungTron && window.__hungTron.parent) toRemove.push(window.__hungTron); } catch (e) {}
+  try {
+    if (window.__barricades) window.__barricades.forEach(function(b){
+      if (b.g && b.g.parent) toRemove.push(b.g);
+    });
+  } catch (e) {}
+  /* moving-light HOUSINGS go; the SpotLights stay (they light the
+     2K ring — updateArenaAnim moving a detached housing is harmless) */
+  try {
+    if (window.__arenaMovingLights) window.__arenaMovingLights.forEach(function(m){
+      if (m.housing && m.housing.parent) toRemove.push(m.housing);
+    });
+  } catch (e) {}
+  toRemove.forEach(function(o){ if (o.parent){ o.parent.remove(o); removed++; } });
+  return removed;
+}
+
+/* The barricade break/tilt triggers read the __barricades records'
+   x/z (not the group position), so the records are remapped to the
+   2K barricade line and the triggers still fire at the visual
+   barricade. The break/tilt ANIMATION plays on the removed geometry
+   and is invisible — full 2K barricade break physics is a follow-up
+   for the weapons/physics lane. */
+function remapBarricadeRecords(){
+  if (!window.__barricades) return;
+  window.__barricades.forEach(function(b){
+    var nx = b.x, nz = b.z;
+    if (b.corner){
+      nx = Math.sign(b.x || 1) * (BAR_X_2K - Math.max(0, (7.9 - Math.abs(b.x))) * 0.5);
+      nz = Math.sign(b.z || 1) * (BAR_Z_FRONT_2K - Math.max(0, (7.9 - Math.abs(b.z))) * 0.5);
+    } else if (Math.abs(b.dir - Math.PI / 2) < 0.2 || Math.abs(b.dir + Math.PI / 2) < 0.2){
+      nx = Math.sign(b.x || 1) * BAR_X_2K;              /* side segment */
+    } else {
+      nz = (b.z >= 0 ? BAR_Z_FRONT_2K : BAR_Z_BACK_2K); /* front/back */
+    }
+    b.x = nx; b.z = nz;
+    if (b.home){ b.home.x = nx; b.home.z = nz; }
+  });
+}
+
+/* ── 8. 2K vs procedural world state ─────────────────────────────── */
+function apply2KState(){
+  /* the titantron sits 34 m out — at the engine's default fog density
+     (0.04) it is 84% fogged out. Thin the fog like the arena brick. */
+  try { if (typeof scene !== 'undefined' && scene && scene.fog) scene.fog.density = 0.008; } catch (e) {}
+  /* fighters outside the ring stand ON the 2K arena floor (-1.067),
+     so the 1.10 m barricade is waist-high to them */
+  try { if (window.ZONE_Y) window.ZONE_Y.FLOOR = FLOOR_Y_2K; } catch (e) {}
+  /* even the PROC collider path matches the 2K floor then */
+  try { window.RING_DROP = MAT_TOP; } catch (e) {}
+}
+function applyProcState(){
+  try {
+    var arena2k = (window.BANNON_ARENA_2K && typeof BANNON_ARENA_2K.is2K === 'function' &&
+                   BANNON_ARENA_2K.is2K());
+    if (!arena2k && typeof scene !== 'undefined' && scene && scene.fog) scene.fog.density = 0.04;
+  } catch (e) {}
+  try { if (window.ZONE_Y) window.ZONE_Y.FLOOR = FLOOR_Y_PROC; } catch (e) {}
+  try { window.RING_DROP = 0.25; } catch (e) {}
+  restoreSafetyGround();
+}
+
+/* The Rapier safety ground is the LAST body in window.__ring (the
+   fixed cuboid just under the canvas, centre fy-0.55). In 2K mode it
+   drops to just under the 2K floor trimesh (-1.117 top), so a body
+   knocked outside the ring lands ON the floor instead of floating
+   a metre above it. Verified by its y before moving — if the shape
+   ever changes, this no-ops instead of moving the wrong body. */
+function safetyGroundBody(){
+  try {
+    if (!window.__ring || !window.__ring.length) return null;
+    if (typeof window.__ringSrc !== 'string' || window.__ringSrc.indexOf('model') !== 0) return null;
+    var fy = (typeof RING !== 'undefined' && RING.floorY != null) ? RING.floorY : 0;
+    var last = window.__ring[window.__ring.length - 1];
+    if (!last || typeof last.translation !== 'function') return null;
+    var t = last.translation();
+    if (Math.abs(t.y - (fy - 0.55)) < 0.05 || Math.abs(t.y - (-1.617)) < 0.05) return last;
+    return null;
+  } catch (e) { return null; }
+}
+function syncSafetyGround(){
+  var sg = safetyGroundBody();
+  if (sg && typeof sg.setTranslation === 'function'){
+    try { sg.setTranslation({ x: 0, y: -1.617, z: 0 }, true); } catch (e) {}
+  }
+}
+function restoreSafetyGround(){
+  var sg = safetyGroundBody();
+  if (sg && typeof sg.setTranslation === 'function'){
+    try {
+      var fy = (typeof RING !== 'undefined' && RING.floorY != null) ? RING.floorY : 0;
+      sg.setTranslation({ x: 0, y: fy - 0.55, z: 0 }, true);
+    } catch (e) {}
+  }
+}
+
+/* ── 9. Swap in / out ────────────────────────────────────────────── */
+function swapIn(){
+  if (mode !== '2k' || !enabled || !ready) return;
+  if (typeof arenaGroup === 'undefined' || !arenaGroup) return;
+  if (typeof arenaIdx !== 'undefined' && arenaIdx === 2) return; /* void theme: no ring */
+  arenaGroup.add(kitGroup);
+  arenaGroup.add(ropeGroup);
+  kitGroup.updateMatrixWorld(true);
+  ropeGroup.updateMatrixWorld(true);
+  if (!_boneWorldDone) computeBoneRestWorld();
+  removeProcedural();
+  remapBarricadeRecords();
+  apply2KState();
+  try { if (window.BPHYS && BPHYS.rebuildRing) BPHYS.rebuildRing(); } catch (e) {}
+  syncSafetyGround();
+  attached = true;
+}
+function swapOut(){
+  if (kitGroup && kitGroup.parent) kitGroup.parent.remove(kitGroup);
+  if (ropeGroup && ropeGroup.parent) ropeGroup.parent.remove(ropeGroup);
+  attached = false;
+  applyProcState();
+  /* hand the rope visuals back to the ropes brick */
+  try { var K2 = window.BANNON_ROPES_2K; if (K2 && K2._im) K2._im.count = 384; } catch (e) {}
+  try { if (window.__ropeIM) window.__ropeIM.visible = true; } catch (e) {}
+}
+
+/* ── 10. Rope bone posing (per frame, from the live chains) ──────── */
+/* Catmull-Rom over a node's coordinate arrays — the same curve the
+   ropes brick renders, so the mesh and the physics agree. */
+function crSample(vals, u){
+  var n = vals.length;
+  if (n === 0) return 0;
+  if (n === 1) return vals[0];
+  var f = u * (n - 1), i = Math.floor(f), t = f - i;
+  if (i >= n - 1){ i = n - 2; t = 1; }
+  if (i < 0){ i = 0; t = 0; }
+  var p0 = vals[Math.max(0, i - 1)], p1 = vals[i],
+      p2 = vals[i + 1], p3 = vals[Math.min(n - 1, i + 2)];
+  var t2 = t * t, t3 = t2 * t;
+  return 0.5 * ((2 * p1) + (-p0 + p2) * t +
+    (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
+}
+/* Sample a chain at u in [0,1]: current + rest positions. The bow
+   (current - rest) is what deforms the mesh — the mesh always rests
+   at the true 2K span, so a stale chain can never misplace it. */
+function sampleChain(chain, u, out){
+  var nodes = chain.nodes, n = nodes.length;
+  if (!out._cx){ out._cx = []; out._cy = []; out._cz = []; out._rx = []; out._ry = []; out._rz = []; }
+  var cx = out._cx, cy = out._cy, cz = out._cz, rx = out._rx, ry = out._ry, rz = out._rz;
+  cx.length = cy.length = cz.length = rx.length = ry.length = rz.length = 0;
+  for (var i = 0; i < n; i++){
+    var nd = nodes[i];
+    cx.push(nd.x); cy.push(nd.y); cz.push(nd.z);
+    rx.push(nd.bx != null ? nd.bx : nd.x);
+    ry.push(nd.by != null ? nd.by : nd.y);
+    rz.push(nd.bz != null ? nd.bz : nd.z);
+  }
+  out.curX = crSample(cx, u); out.curY = crSample(cy, u); out.curZ = crSample(cz, u);
+  out.restX = crSample(rx, u); out.restY = crSample(ry, u); out.restZ = crSample(rz, u);
+  return out;
+}
+function sampleWaveArr(arr, u){
+  var n = arr.length;
+  if (!n) return 0;
+  var f = u * (n - 1), i = Math.floor(f), t = f - i;
+  if (i >= n - 1) return arr[n - 1];
+  if (i < 0) return arr[0];
+  return arr[i] * (1 - t) + arr[i + 1] * t;
+}
+
+/* Match the 12 live chains to the 12 rope instances by (run, side,
+   height) — never by array order. Also (re)computes each bone's
+   chain-u from its rest world position and the chain's rest span. */
+var _chainRef = null, _chainExt0 = null, _chainMap = {};
+function matchChains(ropes){
+  var map = {};
+  for (var ri = 0; ri < ropes.length; ri++){
+    var r = ropes[ri], c = (r && r.chain) || r;
+    if (!c || !c.nodes || c.nodes.length < 2) continue;
+    var run = c.run, fv = (c.fixedV != null ? c.fixedV : 0);
+    var ry = (c.ry != null ? c.ry : 0);
+    var hi = 0, bd = 1e9;
+    for (var k = 0; k < ROPE_Y.length; k++){
+      var d = Math.abs(ry - ROPE_Y[k]);
+      if (d < bd){ bd = d; hi = k; }
+    }
+    var side = null;
+    if (run === 'x') side = (fv >= 0 ? 'front' : 'back');
+    else if (run === 'z') side = (fv >= 0 ? 'right' : 'left');
+    else continue;
+    for (var i = 0; i < ropeInstances.length; i++){
+      var inst = ropeInstances[i];
+      if (inst.hIndex === hi && inst.side === side){ map[i] = { chain: c, ri: ri }; break; }
+    }
+  }
+  /* per-bone chain-u from rest world position vs the chain rest span */
+  for (var key in map){
+    var entry = map[key], ch = entry.chain, nodes = ch.nodes;
+    var inst2 = ropeInstances[key];
+    if (!inst2 || !inst2.pose) continue;
+    var a0 = (ch.run === 'x' ? nodes[0].bx : nodes[0].bz);
+    var a1 = (ch.run === 'x' ? nodes[nodes.length - 1].bx : nodes[nodes.length - 1].bz);
+    if (a0 == null || a1 == null){
+      a0 = (ch.run === 'x' ? nodes[0].x : nodes[0].z);
+      a1 = (ch.run === 'x' ? nodes[nodes.length - 1].x : nodes[nodes.length - 1].z);
+    }
+    var lo = Math.min(a0, a1), span = (Math.max(a0, a1) - lo) || 1;
+    for (var b = 0; b < inst2.bones.length; b++){
+      var bone = inst2.bones[b];
+      if (!bone.restWorld) continue;
+      var s = (ch.run === 'x' ? bone.restWorld.x : bone.restWorld.z);
+      bone.u = Math.min(1, Math.max(0, (s - lo) / span));
+    }
+  }
+  return map;
+}
+
+var _sample = {};
+function poseRopes(){
+  var ropes = window.__ringRopes;
+  if (!ropes || !ropes.length) return;
+  /* rebuild the map when the chains are replaced OR rescaled in place
+     (SCALE_2K mutates ext without replacing the array) */
+  var ext0 = (ropes[0] && ropes[0].chain && ropes[0].chain.ext) || null;
+  if (ropes !== _chainRef || ext0 !== _chainExt0){
+    _chainRef = ropes; _chainExt0 = ext0;
+    _chainMap = matchChains(ropes);
+  }
+  var K2 = null;
+  try { K2 = window.BANNON_ROPES_2K; } catch (e) {}
+  for (var i = 0; i < ropeInstances.length; i++){
+    var inst = ropeInstances[i];
+    if (!inst.pose) continue;
+    var entry = _chainMap[i];
+    if (!entry) continue;
+    var chain = entry.chain;
+    var wave = null;
+    try { if (K2 && K2._wave && K2._wave[entry.ri]) wave = K2._wave[entry.ri]; } catch (e) {}
+    var cosT = Math.cos(inst.theta), sinT = Math.sin(inst.theta);
+    for (var j = 0; j < inst.bones.length; j++){
+      var b = inst.bones[j];
+      var s = sampleChain(chain, b.u, _sample);
+      var bowX = s.curX - s.restX, bowY = s.curY - s.restY, bowZ = s.curZ - s.restZ;
+      if (wave && wave.h && wave.v){
+        var wh = sampleWaveArr(wave.h, b.u), wv = sampleWaveArr(wave.v, b.u);
+        var nx = (wave.nx != null ? wave.nx : (chain.run === 'x' ? 0 : Math.sign(chain.fixedV || 1)));
+        var nz = (wave.nz != null ? wave.nz : (chain.run === 'x' ? Math.sign(chain.fixedV || 1) : 0));
+        bowX += nx * wh; bowY += wv; bowZ += nz * wh;
+      }
+      /* rotate the world-space bow into instance-local space (R_y(-θ)) */
+      var lx = bowX * cosT - bowZ * sinT;
+      var lz = bowX * sinT + bowZ * cosT;
+      b.bone.position.set(b.rest.x + lx, b.rest.y + bowY, b.rest.z + lz);
+    }
+  }
+}
+
+/* Per-frame hook (runs after the ropes brick's own draw, outermost
+   wrap): hide the procedural rope visuals and pose the real meshes. */
+function tick(){
+  if (mode !== '2k' || !enabled) return;
+  try { if (window.__ropeIM) window.__ropeIM.visible = false; } catch (e) {}
+  try { var K2 = window.BANNON_ROPES_2K; if (K2 && K2._im) K2._im.count = 0; } catch (e) {}
+  if (attached) poseRopes();
+}
+
+/* ── 11. Mode switching ──────────────────────────────────────────── */
+function setModeInternal(m){
+  mode = m;
+  window.BANNON_RING_MODE = m;
+  try { localStorage.setItem(LS_KEY, m); } catch (e) {}
+  /* sync the physics-panel RING MODEL button — set RG.source directly
+     (RG.setSource rebuilds the arena itself; the caller rebuilds) */
+  try {
+    var RG = window.BANNON_RING_GLB;
+    if (RG){
+      RG.source = (m === '2k' ? 'glb' : 'procedural');
+      localStorage.setItem('bannon_ring_source', RG.source);
+    }
+  } catch (e) {}
+  refreshPickerLabels();
+}
+function setMode(m){
+  if (m !== '2k' && m !== 'procedural') return;
+  if (m === '2k') enabled = true;
+  setModeInternal(m);
+  if (typeof arenaGroup !== 'undefined' && arenaGroup && arenaGroup.parent){
+    try { buildArena(); } catch (e) {}   /* rebuild applies the mode */
+  } else if (m === '2k'){
+    ensureKit();                          /* preload for the next match */
+  }
+}
+function setEnabled(v){
+  enabled = !!v;
+  setMode(enabled ? '2k' : 'procedural');
+}
+function setApron(v){
+  if (v !== 'led' && v !== 'fabric' && v !== 'fabric_sd') return;
+  apronVariant = v;
+  try { localStorage.setItem('bannon_ring_apron', v); } catch (e) {}
+  if (!ready) return;
+  buildAprons();
+  if (attached){
+    try { if (window.BPHYS && BPHYS.rebuildRing) BPHYS.rebuildRing(); } catch (e) {}
+    syncSafetyGround();
+  }
+}
+function setBarricade(v){
+  if (v !== 'modern' && v !== 'full_a' && v !== 'full_b') return;
+  barricadeVariant = v;
+  try { localStorage.setItem('bannon_ring_barricade', v); } catch (e) {}
+  if (!ready) return;
+  buildBarricade();
+  if (attached){
+    try { if (window.BPHYS && BPHYS.rebuildRing) BPHYS.rebuildRing(); } catch (e) {}
+    syncSafetyGround();
+  }
+}
+function setPosts(v){
+  if (v !== 'led' && v !== 'classic') return;
+  postsVariant = v;
+  try { localStorage.setItem('bannon_ring_posts', v); } catch (e) {}
+  if (!ready) return;
+  buildPosts();
+  if (attached){
+    try { if (window.BPHYS && BPHYS.rebuildRing) BPHYS.rebuildRing(); } catch (e) {}
+    syncSafetyGround();
+  }
+}
+function status(){
+  var s = { mode: mode, enabled: enabled, ready: ready, attached: attached,
+    apron: apronVariant, barricade: barricadeVariant, posts: postsVariant,
+    glbs: {}, ringSrc: (typeof window.__ringSrc !== 'undefined' ? window.__ringSrc : null),
+    ropes: { meshes: ropeInstances.length,
+      bones: (ropeInstances[0] ? ropeInstances[0].bones.length : 0),
+      posing: ropeInstances.filter(function(r){ return r.pose; }).length } };
+  for (var k in GLBS){
+    s.glbs[k] = cache[k] ? 'loaded' : (loading[k] ? 'loading' :
+      (loadError[k] ? 'error:' + loadError[k] : 'pending'));
+  }
+  return s;
+}
+
+/* ── 12. Wraps ───────────────────────────────────────────────────── */
+/* loadRing3D: in 2K mode run the kit loader and DON'T call through
+   (the RG wrapper would load assets/ring/bannon_ring.glb on top of
+   the 2K kit). In procedural mode call through to the RG wrapper.
+   Also reconciles the mode with the physics-panel button. */
+var _loadRing3D = (typeof loadRing3D === 'function') ? loadRing3D : null;
+window.loadRing3D = function(){
+  try {
+    var RG = window.BANNON_RING_GLB;
+    if (RG && RG.source){
+      if (RG.source === 'glb' && mode !== '2k') setModeInternal('2k');
+      else if (RG.source === 'procedural' && mode !== 'procedural') setModeInternal('procedural');
+    }
+  } catch (e) {}
+  if (mode === '2k' && enabled){
+    if (typeof arenaIdx !== 'undefined' && arenaIdx === 2) return; /* void theme */
+    ensureKit();
+    return;
+  }
+  if (_loadRing3D) return _loadRing3D.apply(this, arguments);
+};
+
+/* buildArena: after the rebuild, swap the kit in (or out). On the
+   first build the GLBs may still be loading — the procedural ring
+   stays visible as a loading placeholder and the load-complete
+   callback swaps the kit in. On later builds the kit is cached and
+   the swap is synchronous, before the next frame renders. */
+var _buildArena = (typeof buildArena === 'function') ? buildArena : null;
+window.buildArena = function(){
+  var r = _buildArena ? _buildArena.apply(this, arguments) : undefined;
+  try {
+    updateScreenArt();   /* the preset may have changed */
+    if (mode === '2k' && enabled){
+      if (ready) swapIn();
+      else ensureKit();
+    } else {
+      swapOut();
+    }
+  } catch (e) {
+    if (window.console) console.warn('[RING_2K] buildArena wrap:', e);
+  }
+  return r;
+};
+
+/* BANNON_ROPES.update: outermost wrap — the ropes brick's draw runs
+   first, then this tick hides the procedural rope visuals and poses
+   the real rope meshes. If the ropes brick is absent, this still
+   wraps the base/Rapier update and the bow follows the base chains. */
+try {
+  if (window.BANNON_ROPES && typeof BANNON_ROPES.update === 'function' &&
+      !BANNON_ROPES.update.__ring2kWrapped){
+    var _ru = BANNON_ROPES.update;
+    var _wrapped = function(dt){
+      var r = _ru.call(this, dt);
+      try { tick(); } catch (e) {}
+      return r;
+    };
+    _wrapped.__ring2kWrapped = true;
+    BANNON_ROPES.update = _wrapped;
+  }
+} catch (e) {}
+
+/* ── 13. Picker UI (play menu + pause menu; no HUD text) ─────────── */
+function refreshPickerLabels(){
+  var lbl = (mode === '2k' ? '2K26' : 'CLASSIC');
+  var a = document.getElementById('bannonRingModeName');
+  if (a) a.textContent = lbl;
+  var c = document.getElementById('bannonRingModeNamePause');
+  if (c) c.textContent = lbl;
+}
+function addPicker(){
+  try {
+    var diffBtn = document.getElementById('btnDiff');
+    if (diffBtn && !document.getElementById('bannonRingModeBtn')){
+      var b = document.createElement('button');
+      b.className = 'menu-btn'; b.id = 'bannonRingModeBtn';
+      b.style.gridColumn = '1 / -1';
+      b.innerHTML = 'RING: <span id="bannonRingModeName">2K26</span>';
+      b.onclick = function(){ setMode(mode === '2k' ? 'procedural' : '2k'); };
+      diffBtn.parentNode.insertBefore(b, diffBtn.nextSibling);
+    }
+    var freeBtn = document.getElementById('btnPauseFreecam');
+    if (freeBtn && !document.getElementById('bannonRingModeBtnPause')){
+      var p = document.createElement('button');
+      p.className = 'menu-btn'; p.id = 'bannonRingModeBtnPause';
+      p.innerHTML = 'RING: <span id="bannonRingModeNamePause">2K26</span>';
+      p.onclick = function(){ setMode(mode === '2k' ? 'procedural' : '2k'); };
+      freeBtn.parentNode.insertBefore(p, freeBtn.nextSibling);
+    }
+    refreshPickerLabels();
+  } catch (e) {}
+}
+
+/* ── 14. Public API + init ───────────────────────────────────────── */
+window.BANNON_RING_2K = {
+  setMode: setMode, setEnabled: setEnabled,
+  setApron: setApron, setBarricade: setBarricade, setPosts: setPosts,
+  status: status,
+  ROPE_Y: ROPE_Y.slice(), MAT_TOP: MAT_TOP, RING_HALF_2K: RING_HALF_2K
+};
+
+try { addPicker(); } catch (e) {}
+/* preload the kit at page load so the first match rarely waits */
+if (mode === '2k' && enabled) ensureKit();
+try {
+  if (window.MANIFESTO) window.MANIFESTO.register({ key: 'ring.2k26', kind: 'gameplay',
+    summary: 'default ring is the real WWE 2K26 ring kit (mat, aprons, posts, turnbuckles, skinned ropes driven by the live rope chains, barricades, floor, Titantron); procedural ring stays as the Classic legacy option',
+    call: 'window.BANNON_RING_2K' });
+} catch (e) {}
+try { console.log('%c[BANNON_RING_2K] live — real 2K26 ring kit (BANNON_RING_2K.setMode / setEnabled / setApron / setBarricade / setPosts)', 'color:#7CFC00'); } catch (e) {}
+})();
+</script>
+
 </html>
