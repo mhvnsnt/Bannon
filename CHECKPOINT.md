@@ -20,3 +20,10 @@
 2. Check what other agents are already doing before starting anything (never start a duplicate session).
 3. Resume from the stated next step above — never restart.
 4. Land work branch → PR → merge, add-only. Update this CHECKPOINT.md in the same PR when the state changes.
+
+## 2026-11-22 — hidden-props registry wired (PR: muse/hidden-props-registry-wired)
+- Owner: the 819-prop registry goes into the game; all hidden props get used, none stays hidden. Owner already approved the rings work — no re-review.
+- Registry `tools/hidden-assets/BANNON_HIDDEN_PROPS_REGISTRY.json` (819 props) + wired map `BANNON_HIDDEN_PROPS_WIRED.json` (arena 114 / weapon 111 / cage 32 / backstage 116 / crowd 19 / library-only 427; GLB: 12 converted in workspace, 797 need conversion, 10 collider-only) + picker brick `BANNON_HIDDEN_PROPS_PICKER.html` (reads registry, Props[128] placement, skips missing GLBs, never 404s) + default PropsSet `BANNON_PROPS_SET.json` (128 points, 20 pre-placed, steps at measured +304.4, 0, ±304.4 cm).
+- How 2K does it: Props/<id>_<name>/ (.mcd + .mtls + PropConfig.jsfb + .dds + .hkt) -> pick list -> 128 placement points (PropsSets) -> .arenaprofile part_slots/part_hashes. Bannon mirror: arena_parts_2k.ts -> ArenaCustomizer.tsx picker (cap 20 -> 128) -> Props[128] -> GLB dir assets/props/2k26/ in BOTH deploy lists.
+- Still VM-only: 797x .mcd -> GLB (no .mcd in workspace; bakedfile01 on Oracle VM), GLB/binary git pushes, deploy-list add for assets/props/2k26/, PR #391 append + phone_play census.
+- PR #391 rings: open, zero reviews, mergeable null / unstable at last check; merge attempted under owner instruction (already approved, no re-review) — see docs/HANDOFF_REGISTRY_WIRED_2026-11-22.md for outcome. Close #389 (near-duplicate, older base) once #391 lands.
