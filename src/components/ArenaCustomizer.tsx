@@ -945,7 +945,6 @@ export function ArenaCustomizer({ settings, onChange }: ArenaCustomizerProps) {
                             {(localSettings.ringShape === 'SixSided'
                               ? [
                                   { id: 'six_bannon', label: 'Six-sided — Bannon', desc: 'Bannon orange. True 18 ft. Default.' },
-                                  { id: 'six_bannon_play', label: 'Six-sided — Bannon, playable ×1.75', desc: 'Same GLB at 31.5 ft — rect corner inside the 0.42 m rope-catch inset.' },
                                   { id: 'six_aaa', label: 'Six-sided — AAA', desc: 'Yellow mat, turquoise ropes. Mod replica — rebrand pending.' },
                                   { id: 'six_impact', label: 'Six-sided — IMPACT', desc: 'Dark mat, blue ropes. Mod replica — rebrand pending.' },
                                 ]
@@ -975,7 +974,7 @@ export function ArenaCustomizer({ settings, onChange }: ArenaCustomizerProps) {
                           {localSettings.ringShape === 'SixSided' && (
                             <p className="text-[10px] text-neutral-500 leading-relaxed pt-2">
                               Hexagon scale 14–20 ft is set on the match setup screen (BANNON_RING_NSIDED.setScaleFt) — true 18 ft by default.
-                              Two hex variants ship: true 18 ft (authentic) and playable ×1.75 (31.5 ft, rect corner inside the rope-catch inset) — see WIRING_PLAN.md §7.1.
+                              Owner decision: true scale only — the gameplay rect shrinks to the hex bbox (5.486 × 4.752 m) for hex matches, no 31.5 ft inflation.
                             </p>
                           )}
                         </div>
