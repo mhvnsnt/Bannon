@@ -6,17 +6,18 @@
  * procedural body — and the select screen listed BOTH entries. Only Grave
  * (canon key == model key) was wired end to end.
  *
- * This brick is the single source of truth for canon->model: a 23-row alias
+ * This brick is the single source of truth for canon->model: a 26-row alias
  * table (source: the audit's MODEL-key -> canon mapping, taken from each
  * wave's model_sources canon_name). It does NOT move or copy any model rows —
  * it resolves at read time, so a wave that updates a model row is picked up
  * with no change here.
  *
- *   10 aliases are LIVE today (the canon key has a roster entry on
+ *   14 aliases are LIVE today (the canon key has a roster entry on
  *   muse/web-upgrade): VATO, DRAKE_VANE, THE_SAINT, FINN_MAC, JUDAS_MESSIAH,
- *   BIG_CASH, AARON_REINER, TOXIN, THE_BOULDER, RONALD_SLUMP_JR.
- *   13 are FORWARD: the canon key has no roster entry yet (GOLIATH, RAZOR,
- *   THE_MARINE, THE_BASTARD, THE_EXAM, PAPA_BONES, THE_AERIALIST, THE_PHENOM,
+ *   BIG_CASH, AARON_REINER, TOXIN, THE_BOULDER, RONALD_SLUMP_JR,
+ *   MOKK_GNARLY, SOMBRA_NEGRA, THE_MATADOR, JOHN_FORD.
+ *   12 are FORWARD: the canon key has no roster entry yet (GOLIATH, RAZOR,
+ *   THE_BASTARD, THE_EXAM, PAPA_BONES, THE_AERIALIST, THE_PHENOM,
  *   GUNNER, JACK_SLADE, BIG_DAWG_TITUS, THE_ALGORITHM, DONNY_JR). They fire
  *   the moment a roster entry lands — the dedup guard below keeps the model
  *   entry visible until then, so nothing disappears early.
@@ -83,7 +84,7 @@
     THE_BOULDER: 'THE_ROCK',
     GOLIATH: 'BIG_E',
     RAZOR: 'EDGE',
-    THE_MARINE: 'JOHN_CENA',
+    JOHN_FORD: 'JOHN_CENA',
     THE_BASTARD: 'PAC',
     THE_EXAM: 'TEST',
     PAPA_BONES: 'BOOGEYMAN',
@@ -94,7 +95,10 @@
     DONNY_JR: 'RIC_FLAIR',
     JACK_SLADE: 'CACTUS_JACK',
     BIG_DAWG_TITUS: 'TITUS_ONEIL',
-    THE_ALGORITHM: 'LOGAN_PAUL'
+    THE_ALGORITHM: 'LOGAN_PAUL',
+    MOKK_GNARLY: 'MATT_HARDY',
+    SOMBRA_NEGRA: 'DAMIAN_PRIEST',
+    THE_MATADOR: 'PENTAGON_JR'
   };
   window.CANON_MODEL_ALIAS = CANON_MODEL_ALIAS;
 

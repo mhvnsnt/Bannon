@@ -28,6 +28,11 @@ see tools/tekken/README.md for the fetch commands):
   The four's roster entries are read from src/data/numbered_roster.ts and
   VERIFIED against the hardcoded table below (the build fails if they drift).
 
+  Canon split (2026-11-21): the_algorithm + austin_theory live in the
+  CANON_SPLIT_ALGORITHM table below (final-shape entries, copied verbatim
+  into the registry by build_registry) and are SKIPPED by merge_roster —
+  they resolve from the registry at runtime, like the wave-3b entries.
+
 SLOT RULES (Tekken -> 2K slots, documented per move in `slot_rule`):
   throw=true          -> grapple_front_heavy (damage>=20) / grapple_front_light
                          (the packs do not mark front/back throws; front is
@@ -3147,6 +3152,510 @@ WAVE3B = {'chyna': {'name': 'Chyna',
                                                                  'Bannon clip linked yet',
                                                   'kind': 'key'}]}}}}
 
+
+# ── the Algorithm canon split (2026-11-21) ─────────────────────────────
+# Mars ruled 2026-11-21 ~19:00: Logan Paul IS The Algorithm; Austin
+# Theory is his own character (canon name TBD — Mars's call). The two
+# entries below are final-shape (name + movesets with
+# source_game/source_ref/note/coverage/moves) — build_registry copies
+# them in verbatim, like WAVE3B above. All moves are
+# data-only (clip: null + clip_status): 2K26 clips don't exist as
+# Bannon clips yet. The full 358-slot sets stay in the 2K26 moveset
+# library; the registry holds the defining moves.
+CANON_SPLIT_ALGORITHM = {'the_algorithm': {'name': 'The Algorithm',
+                   'movesets': {'2k26': {'source_game': 'WWE 2K26 v1.06 (FitGirl)',
+                                         'source_ref': 'bakedfile02/Roster/CharMoveSetDataTable.jsfb, '
+                                                       'charId 960 (Logan Paul); 270 of 358 slots '
+                                                       'assigned',
+                                         'note': 'Logan Paul IS The Algorithm (Mars, 2026-11-21): '
+                                                 'Austin Theory split out as his own character — '
+                                                 'his moveset is under austin_theory. This is '
+                                                 "Logan Paul's WWE 2K26 moveset (charId 960).",
+                                         'coverage': {'slots_total': 358,
+                                                      'slots_assigned': 270,
+                                                      'moves_in_registry': 22,
+                                                      'note': 'Finishers + signatures (slots '
+                                                              '38-47) + top-rope / springboard / '
+                                                              'outside dives + genuine submission '
+                                                              'holds. The full 358-slot set stays '
+                                                              'in the 2K26 moveset library; the '
+                                                              'registry holds the defining moves.'},
+                                         'moves': [{'slot': 'grapple_front_heavy',
+                                                    'move': 'Paul-Verizer',
+                                                    'move_id': 50634,
+                                                    'source_slots': [40, 45],
+                                                    'source_situation': 'signatures / finishers',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'finisher'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Frog Splash 9',
+                                                    'move_id': 45135,
+                                                    'source_slots': [41],
+                                                    'source_situation': 'signatures / finishers',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'finisher'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Frog Splash 10',
+                                                    'move_id': 45142,
+                                                    'source_slots': [42],
+                                                    'source_situation': 'signatures / finishers',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'finisher'},
+                                                   {'slot': 'grapple_front_heavy',
+                                                    'move': 'Right Cross',
+                                                    'move_id': 40046,
+                                                    'source_slots': [47],
+                                                    'source_situation': 'signatures / finishers',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'finisher'},
+                                                   {'slot': 'stand_heavy_neutral',
+                                                    'move': 'Titanium Punch',
+                                                    'move_id': 59008,
+                                                    'source_slots': [38],
+                                                    'source_situation': 'signatures / finishers',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'signature'},
+                                                   {'slot': 'hold_stand_sub_1',
+                                                    'move': 'Full Nelson Facebuster',
+                                                    'move_id': 51102,
+                                                    'source_slots': [30],
+                                                    'source_situation': 'rear grapples',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Diving Crossbody 1',
+                                                    'move_id': 45006,
+                                                    'source_slots': [144],
+                                                    'source_situation': 'diving (top rope)',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Blockbuster',
+                                                    'move_id': 45008,
+                                                    'source_slots': [145],
+                                                    'source_situation': 'diving (top rope)',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Diving Elbow Drop 1',
+                                                    'move_id': 45100,
+                                                    'source_slots': [147],
+                                                    'source_situation': 'diving (top rope)',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Swanton Bomb 3',
+                                                    'move_id': 45165,
+                                                    'source_slots': [148],
+                                                    'source_situation': 'diving (top rope)',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Springboard Crossbody 1',
+                                                    'move_id': 45513,
+                                                    'source_slots': [156],
+                                                    'source_situation': 'springboard / diving',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Springboard Moonsault 1',
+                                                    'move_id': 45300,
+                                                    'source_slots': [157, 158],
+                                                    'source_situation': 'springboard / diving',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Springboard Moonsault 5',
+                                                    'move_id': 45715,
+                                                    'source_slots': [159, 160],
+                                                    'source_situation': 'springboard / diving',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Slingshot Lariat 3',
+                                                    'move_id': 45351,
+                                                    'source_slots': [164],
+                                                    'source_situation': 'outside dives',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Vaulting Plancha 2',
+                                                    'move_id': 45608,
+                                                    'source_slots': [165],
+                                                    'source_situation': 'outside dives',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Springboard Moonsault 6',
+                                                    'move_id': 45550,
+                                                    'source_slots': [166],
+                                                    'source_situation': 'outside dives',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'hold_stand_sub_1',
+                                                    'move': 'Octopus Stretch',
+                                                    'move_id': 58013,
+                                                    'source_slots': [171],
+                                                    'source_situation': 'barricade / outside',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'hold_stand_sub_1',
+                                                    'move': 'Colossal Clutch',
+                                                    'move_id': 58250,
+                                                    'source_slots': [172],
+                                                    'source_situation': 'barricade / outside',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'hold_stand_sub_1',
+                                                    'move': 'Single Leg Camel Clutch',
+                                                    'move_id': 58304,
+                                                    'source_slots': [173],
+                                                    'source_situation': 'barricade / outside',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'hold_stand_sub_1',
+                                                    'move': 'Figure 4 Leglock 3',
+                                                    'move_id': 58225,
+                                                    'source_slots': [174],
+                                                    'source_situation': 'barricade / outside',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'hold_stand_sub_1',
+                                                    'move': 'Neck Crank 2',
+                                                    'move_id': 58405,
+                                                    'source_slots': [175],
+                                                    'source_situation': 'barricade / outside',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'hold_stand_sub_1',
+                                                    'move': 'Surfboard Stretch 2',
+                                                    'move_id': 58404,
+                                                    'source_slots': [176],
+                                                    'source_situation': 'barricade / outside',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'}]}}},
+ 'austin_theory': {'name': 'Austin Theory',
+                   'movesets': {'2k26': {'source_game': 'WWE 2K26 v1.06 (FitGirl)',
+                                         'source_ref': 'bakedfile02/Roster/CharMoveSetDataTable.jsfb, '
+                                                       'charId 917 (Austin Theory); 258 of 358 '
+                                                       'slots assigned',
+                                         'note': "Austin Theory's own moveset. Split from The "
+                                                 "Algorithm 2026-11-21 per Mars's ruling — Logan "
+                                                 'Paul IS The Algorithm; Theory is his own '
+                                                 "character. Do NOT merge with the roster 'theory' "
+                                                 'entry (identity unconfirmed).',
+                                         'coverage': {'slots_total': 358,
+                                                      'slots_assigned': 258,
+                                                      'moves_in_registry': 16,
+                                                      'note': 'Finishers + signatures (slots '
+                                                              '38-47) + top-rope / springboard / '
+                                                              'outside dives + genuine submission '
+                                                              'holds. The full 358-slot set stays '
+                                                              'in the 2K26 moveset library; the '
+                                                              'registry holds the defining moves.'},
+                                         'moves': [{'slot': 'grapple_front_heavy',
+                                                    'move': 'ATL',
+                                                    'move_id': 50193,
+                                                    'source_slots': [40, 45, 47],
+                                                    'source_situation': 'signatures / finishers',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 917)',
+                                                    'kind': 'finisher'},
+                                                   {'slot': 'grapple_front_heavy',
+                                                    'move': 'Ataxia',
+                                                    'move_id': 50035,
+                                                    'source_slots': [41, 46],
+                                                    'source_situation': 'signatures / finishers',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 917)',
+                                                    'kind': 'finisher'},
+                                                   {'slot': 'grapple_front_heavy',
+                                                    'move': 'Cross-Legged Patella Brainbuster',
+                                                    'move_id': 50195,
+                                                    'source_slots': [38],
+                                                    'source_situation': 'signatures / finishers',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 917)',
+                                                    'kind': 'signature'},
+                                                   {'slot': 'hold_ground_sub_1',
+                                                    'move': 'Neck Crank 1',
+                                                    'move_id': 18251,
+                                                    'source_slots': [61],
+                                                    'source_situation': 'ground strikes / grapples '
+                                                                        '/ submissions',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 917)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Diving Double Axe Handle 4',
+                                                    'move_id': 45038,
+                                                    'source_slots': [144],
+                                                    'source_situation': 'diving (top rope)',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 917)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Missile Dropkick 3',
+                                                    'move_id': 45090,
+                                                    'source_slots': [145],
+                                                    'source_situation': 'diving (top rope)',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 917)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Diving Elbow Drop 1',
+                                                    'move_id': 45100,
+                                                    'source_slots': [147],
+                                                    'source_situation': 'diving (top rope)',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 917)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Diving Body Splash 7',
+                                                    'move_id': 45158,
+                                                    'source_slots': [148],
+                                                    'source_situation': 'diving (top rope)',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 917)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Reversal - Slingshot Dropkick',
+                                                    'move_id': 45858,
+                                                    'source_slots': [156],
+                                                    'source_situation': 'springboard / diving',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 917)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Slingshot Splash',
+                                                    'move_id': 45803,
+                                                    'source_slots': [163],
+                                                    'source_situation': 'outside dives',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 917)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Slingshot Plancha',
+                                                    'move_id': 45362,
+                                                    'source_slots': [164],
+                                                    'source_situation': 'outside dives',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 917)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Suicide Dive 1',
+                                                    'move_id': 45600,
+                                                    'source_slots': [165],
+                                                    'source_situation': 'outside dives',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 917)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Springboard Moonsault 2',
+                                                    'move_id': 45567,
+                                                    'source_slots': [166],
+                                                    'source_situation': 'outside dives',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 917)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'hold_stand_sub_1',
+                                                    'move': 'Fujiwara Armbar 3',
+                                                    'move_id': 58112,
+                                                    'source_slots': [172],
+                                                    'source_situation': 'barricade / outside',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 917)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'hold_stand_sub_1',
+                                                    'move': 'Single Leg Camel Clutch',
+                                                    'move_id': 58304,
+                                                    'source_slots': [173],
+                                                    'source_situation': 'barricade / outside',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 917)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'hold_stand_sub_1',
+                                                    'move': 'Ankle Lock 5',
+                                                    'move_id': 58366,
+                                                    'source_slots': [174],
+                                                    'source_situation': 'barricade / outside',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 917)',
+                                                    'kind': 'key'}]}}}}
 # 2K slot -> HTML coarse slot (for the roster_movesets.json merge). Only slots
 # that carry clips are mapped; the merge assigns by the move's 2K slot.
 COARSE = {
@@ -3547,6 +4056,11 @@ def build_registry(wh, packs):
     for key, w in WAVE3B.items():
         wrestlers[key] = w
 
+    # Canon split — entries are final-shape; copy them in verbatim
+    # (see CANON_SPLIT_ALGORITHM).
+    for key, w in CANON_SPLIT_ALGORITHM.items():
+        wrestlers[key] = w
+
     return {
         "_note": "Per-wrestler movesets keyed by SOURCE GAME (Mars's rule: "
                  "multiple movesets per wrestler, one per source game; "
@@ -3610,9 +4124,9 @@ def merge_roster(registry, check=False):
 
     for key, w in registry["wrestlers"].items():
         if key not in meta:
-            # Wave-3b wrestlers resolve from the registry at runtime; their
-            # roster sets are the generic style sets / pending, and must not
-            # be overwritten with empty partials.
+            # Wave-3b / canon-split wrestlers resolve from the registry at
+            # runtime; their roster sets are the generic style sets /
+            # pending, and must not be overwritten with empty partials.
             continue
         style, arch = meta[key]
         entry = {
