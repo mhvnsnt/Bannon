@@ -503,6 +503,17 @@ def apply_bonemap(text, log):
     if new in text:
         log.append('bonemap: already applied')
         return text
+    # Tripo-wireup (2026-11-22): the row has since gained more aliases
+    # ('J_Chest' via PR #217's retarget map, landed with #264), so the exact
+    # `new` string no longer matches even though the fix is in place — the
+    # assert below then failed with count 0 and the generator could not run
+    # at all on current HEAD. If 'Chest' is already in the Spine2 alias
+    # list, the fix is applied; only fall through to the assert when the
+    # row still lacks it.
+    m = re.search(r"\[\['mixamorigSpine2','Spine2','spine_03'([^]]*)\], 'spineMid','chest'\],", text)
+    if m and "'Chest'" in m.group(1):
+        log.append('bonemap: already applied (Chest present in Spine2 row)')
+        return text
     assert text.count(old) == 1, 'BONE_MAP_EXACT Spine2 row count != 1 (%d)' % text.count(old)
     log.append('bonemap: added Chest to Spine2 row')
     return text.replace(old, new, 1)
