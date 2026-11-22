@@ -7798,9 +7798,60 @@ window.__SHAPE_MORPH_SYN = {
   faceJawW:['jaw'], faceSkullW:['skull','cranium'], faceCheek:['cheek','zygo'], faceChin:['chin'],
   faceBrow:['brow'], faceNose:['nose'], faceEye:['eye'], faceMouthW:['mouth'], faceLips:['lip']
 };
+// __refreshModelSeg(f) — MODEL-PROPORTIONED SKELETON (deform fix). Measure a
+// bound GLB's own segment lengths (world meters, at the bind fit scale) into
+// f._modelSeg, keyed by CHILD J joint. The retarget's own bone map
+// (userData.mapped) resolves the model bones, so this works for any rig the
+// mapper supports — no per-character numbers, no name guessing. Returns false
+// (and clears _modelSeg) when the model has no mappable skeleton or is an
+// auto-rig (which IS the REST body already, so the idealized blocks stay right
+// for it). Called from applyShapeMorphs (bind + slider edits) so it never
+// goes stale.
+window.__refreshModelSeg = function(f){
+  try{
+    const m=f&&f.model; if(!m||!m.userData||!Array.isArray(m.userData.mapped)||m.userData.autoRig){ if(f) f._modelSeg=null; return false; }
+    m.updateMatrixWorld(true);
+    const _v=new THREE.Vector3();
+    const _pos=function(b){ if(!b) return null; b.getWorldPosition(_v); return {x:_v.x,y:_v.y,z:_v.z}; };
+    const _byFrom={};
+    for(let i=0;i<m.userData.mapped.length;i++){ const mp=m.userData.mapped[i]; if(!mp||!mp.bone||!mp.fromJ) continue; if(!_byFrom[mp.fromJ]) _byFrom[mp.fromJ]=mp.bone; }
+    // chest: prefer the neck bone (spine-top) over the clavicles (sternum)
+    for(let i=0;i<m.userData.mapped.length;i++){ const mp=m.userData.mapped[i]; if(mp&&mp.fromJ==='chest'&&mp.toJ==='head'){ _byFrom.chest=mp.bone; break; } }
+    const J={};
+    J.chest=_pos(_byFrom.chest); J.head=_pos(_byFrom.neck);
+    J.shL=_pos(_byFrom.shL); J.elL=_pos(_byFrom.elL); J.haL=_pos(_byFrom.wrL);
+    J.shR=_pos(_byFrom.shR); J.elR=_pos(_byFrom.elR); J.haR=_pos(_byFrom.wrR);
+    J.hipL=_pos(_byFrom.hipL); J.knL=_pos(_byFrom.knL); J.ftL=_pos(_byFrom.ankL);
+    J.hipR=_pos(_byFrom.hipR); J.knR=_pos(_byFrom.knR); J.ftR=_pos(_byFrom.ankR);
+    // pelvis: the parent of the spine bone mapped from the pelvis
+    const _sp=_byFrom.pelvis;
+    J.pelvis=(_sp&&_sp.parent&&_sp.parent.isBone)?_pos(_sp.parent):null;
+    const _LK=[['chest','pelvis'],['head','chest'],['shL','chest'],['elL','shL'],['haL','elL'],
+      ['shR','chest'],['elR','shR'],['haR','elR'],['hipL','pelvis'],['knL','hipL'],['ftL','knL'],
+      ['hipR','pelvis'],['knR','hipR'],['ftR','knR']];
+    const seg={};
+    for(let i=0;i<_LK.length;i++){ const a=J[_LK[i][1]], b=J[_LK[i][0]];
+      if(!a||!b){ f._modelSeg=null; return false; }
+      const d=Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z);
+      if(!(d>0.05&&d<1.2)){ f._modelSeg=null; return false; }
+      seg[_LK[i][0]]=d; }
+    f._modelSeg=seg; return true;
+  }catch(e){ try{ if(f) f._modelSeg=null; }catch(_){} return false; }
+};
 window.applyShapeMorphs = function(f){
   try{
     const m=f&&f.model; if(!m||!m.userData) return;
+    // Refresh the model's measured segment lengths BEFORE any scaling, so the
+    // pose-target skeleton (_cj) follows the model's own proportions.
+    try{ if(window.__refreshModelSeg) window.__refreshModelSeg(f); }catch(_){}
+    // AUTO SHAPES DON'T SCULPT REAL MODELS (deform fix): a shape assigned
+    // automatically — archetype preset (ARCHE_SHAPE) or roster template — was
+    // authored for the normalized procedural body. A real GLB already IS the
+    // character's build; applying the preset on top double-applies the bulk
+    // (measured: powerhouse shoulders 1.50 -> chest vertices x2.17, spine
+    // bones x1.12 compounding to x1.57 down the chain). Only user-authored
+    // shapes (forged CAW, DNA, CREATE sliders) sculpt a GLB.
+    if(f._shapeAuto && !f._forgedLook){ m.userData.shapeMorphs={}; return; }
     const sh=f.shape||{}, SYN=window.__SHAPE_MORPH_SYN;
     // 1) BLENDSHAPES — name-match shape keys to the GLB's morph targets
     if(m.userData.morphMap){
@@ -7829,6 +7880,9 @@ window.applyShapeMorphs = function(f){
       if(LL!==1) setScale(/(upleg|thigh|calf|shin|lowerleg|knee)/, LL);
       if(TL!==1) setScale(/(spine|chest|torso)/, TL);
     }
+    // Re-measure after any bone scaling, so _modelSeg tracks user-authored
+    // proportion changes (forged/CAW heights) instead of going stale.
+    try{ if(window.__refreshModelSeg) window.__refreshModelSeg(f); }catch(_){}
   }catch(e){}
 };
 window.applyFighterSpec = function(f, spec){
@@ -7944,6 +7998,7 @@ window.BANNON_DNA = (function(){
     if(!f||!dna) return false;
     try{
       f.shape = Object.assign({}, dna.shape || Object.assign({}, dna.boneScale, dna.morphs));
+      f._shapeAuto=false;   // user-applied DNA is user-authored (deform fix)
       const sp = Object.assign({}, dna.spec||{}); if(dna.name && sp.name==null) sp.name=dna.name;
       if(window.applyFighterSpec) window.applyFighterSpec(f, sp); else f.spec=sp;
       // repaint hairstyle + two-tone gradient (applyFighterSpec owns colours, not the hair mesh)
@@ -8041,11 +8096,14 @@ window.applyForgeMorphs = function(f){
   }
   // 2) hand-authored roster template
   let tpl=null; try{ tpl=(window.BANNON_ROSTER||[]).find(r=>r.name===key); }catch(_){}
-  if(tpl){ window.applyTemplate(f, tpl); return; }
+  if(tpl){ window.applyTemplate(f, tpl); f._shapeAuto=true; return; }
   // 3) archetype-derived physique for the rest (new canon characters)
   const meta=(window.CHAR_META&&window.CHAR_META[key])||{};
   const a=window.ARCHE_SHAPE[meta.archetype||'freeAgent']||window.ARCHE_SHAPE.freeAgent;
   window.applyTemplate(f, Object.assign({}, a, { skin: meta.skin, trunk: meta.col, accent: meta.accent }));
+  // _shapeAuto (deform fix): this shape was assigned automatically, not authored
+  // for this model's mesh — the GLB sculpt + bone-scale paths skip it.
+  f._shapeAuto=true;
 };
 
 // ── ATTIRE SYSTEM ───────────────────────────────────────────────────────────
@@ -8476,7 +8534,7 @@ window.cycleRosterP2 = function(){
       const s=document.createElement('input'); s.type='range'; s.min=min; s.max=max; s.step=0.01; s.style.cssText='width:100%;accent-color:#ff7a1a;';
       const rd=()=>{ const f=F(); if(!f) return 1; if(isShape){ return (f.shape&&f.shape[key]!=null)?f.shape[key]:1; } return (f.spec&&f.spec.build!=null)?f.spec.build:1; };
       const upd=()=>{ s.value=rd(); val.textContent=(+s.value).toFixed(2); };
-      s.oninput=()=>{ const f=F(); if(f){ if(isShape){ if(!f.shape)f.shape={}; f.shape[key]=+s.value; } else { if(!f.spec)f.spec={}; f.spec.build=+s.value; } if(visual||!isShape) window.restyleFighter(f); } val.textContent=(+s.value).toFixed(2); };
+      s.oninput=()=>{ const f=F(); if(f){ if(isShape){ if(!f.shape)f.shape={}; f.shape[key]=+s.value; f._shapeAuto=false; } else { if(!f.spec)f.spec={}; f.spec.build=+s.value; } if(visual||!isShape) window.restyleFighter(f); } val.textContent=(+s.value).toFixed(2); };
       d.appendChild(l); d.appendChild(s); (cur||wrap).appendChild(d); syncers.push(upd);
     };
     const colorRow=(key,label)=>{
@@ -8672,6 +8730,26 @@ Fighter.prototype.applyShape = function(){
   const C={}; for(const k of JOINTS) C[k]=J[k].pos.clone();
   const p=C.pelvis,c=C.chest,h=C.head,shL=C.shL,shR=C.shR,elL=C.elL,elR=C.elR,haL=C.haL,haR=C.haR,
         hipL=C.hipL,hipR=C.hipR,knL=C.knL,knR=C.knR,ftL=C.ftL,ftR=C.ftR;
+  // ----- MODEL-PROPORTIONED SKELETON (deform fix): when a real GLB is bound,
+  // its own measured segment lengths (this._modelSeg, captured at bind) ARE the
+  // corrected skeleton — the pose keeps the J DIRECTIONS, the lengths come from
+  // the model. The idealized blocks below are skipped for model fighters: they
+  // reshape the skeleton toward a normalized body the model does not have
+  // (measured: shoulders +0.10 m, legs +0.14 m, height x1.12 on top of the
+  // bind fit scale — the retarget then aims the model's bones at targets its
+  // own limbs cannot reach).
+  const _ms=this._modelSeg;
+  if(_ms){
+    const _LK=[['chest','pelvis'],['head','chest'],['shL','chest'],['elL','shL'],['haL','elL'],
+      ['shR','chest'],['elR','shR'],['haR','elR'],['hipL','pelvis'],['knL','hipL'],['ftL','knL'],
+      ['hipR','pelvis'],['knR','hipR'],['ftR','knR']];
+    for(let _li=0;_li<_LK.length;_li++){ const _cj2=_LK[_li][0], _pj=_LK[_li][1], _len=_ms[_cj2];
+      const _a=C[_pj], _b=C[_cj2]; if(!_a||!_b||!(_len>0)) continue;
+      const _dx=_b.x-_a.x, _dy=_b.y-_a.y, _dz=_b.z-_a.z, _d=Math.hypot(_dx,_dy,_dz);
+      if(_d<1e-6) continue; const _k=_len/_d;
+      _b.x=_a.x+_dx*_k; _b.y=_a.y+_dy*_k; _b.z=_a.z+_dz*_k; }
+  }
+  if(!_ms){
   // ----- DEFAULT ANATOMY: wider shoulders & hips, athletic stance, longer legs (feet stay planted) -----
   { const SW=0.05, HW=0.058, ST=0.045, LEG=0.14;   // v149: LEG 0.10->0.14 — taller, longer-legged frame toward the 7-7.6 head target (feet stay planted)
     shL.z+=SW; shR.z-=SW; elL.z+=SW; elR.z-=SW; haL.z+=SW*0.9; haR.z-=SW*0.9;          // shoulders ~2 head-widths; arms ride out
@@ -8694,6 +8772,7 @@ Fighter.prototype.applyShape = function(){
       }
     }
   }
+  } // end if(!_ms) — model fighters keep their own proportions (deform fix)
   // ----- SPINAL TORQUE: the torso turns INTO a strike (pelvis -> chest -> fist kinetic transfer), peaking at contact -----
   if(this.state==='attack' && this.attackData){
     const ph=Math.min(1,Math.max(0,this.attackPhase||0)), env=Math.sin(ph*Math.PI);          // 0 -> peak mid-strike -> 0
@@ -65295,6 +65374,10 @@ window.__deriveVariant = async function(key){
   // ── APPLY ───────────────────────────────────────────────────────────────────────────────────
   function apply(f){
     var TH = T(); if (!TH || !f || !f.model) return false;
+    // AUTO SHAPES DON'T SCULPT REAL MODELS (deform fix): see applyShapeMorphs.
+    // An archetype/template shape was authored for the procedural body; the GLB
+    // already is the character's build. Only user-authored shapes sculpt.
+    if (f._shapeAuto && !f._forgedLook) return false;
     var S = prepare(f.model); if (!S){ ST.skipped++; return false; }
     var sh = f.shape || {};
     var t0 = performance.now();
