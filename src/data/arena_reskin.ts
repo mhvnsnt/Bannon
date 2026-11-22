@@ -102,6 +102,14 @@ export interface BannonArenaTarget {
   name: string;
   /** Which of Bannon's three ring themes it uses (or 'custom' for one-offs). */
   theme: 'fire' | 'cold' | 'void' | 'custom';
+  /** Canon tagline for the brand (from docs/arenas/ARENA_CATALOG.md). */
+  tagline?: string;
+  /** Brand accent colour — primary/accent for the reskin palette. */
+  accent?: string;
+  /** Ring size in feet (corner-to-corner). */
+  ringSizeFt?: number;
+  /** Where this target came from (source arena / mod pack). */
+  source?: string;
   notes: string;
 }
 
@@ -116,6 +124,14 @@ export const BANNON_ARENA_TARGETS: BannonArenaTarget[] = [
   { id: 'god_within', name: 'God Within open stage', theme: 'custom', notes: 'No ring — an open stage with a soft outer wall. Bannon-only; no WWE arena maps here.' },
   { id: 'backyard', name: 'Backyard / Hardcore', theme: 'custom', notes: 'Low-budget, environment-first rules. The extreme slot.' },
   { id: 'stickup', name: 'Stick Up entrance stage', theme: 'custom', notes: 'Entrance dressing (pink LED, tron, ramp) — stage pieces, not a full venue.' },
+  // Gap list item 5 — APPROVED 2026-11-22, free-only (see
+  // docs/ARENA_MAP_WWE.md "Approved rebrands"). Community-mod parallels
+  // rebranded to Bannon canon brands. Do NOT pay for any source: Nuketown's
+  // paid source ($10/mo Patreon, Prince) was NOT pulled — Sandlot is a
+  // free-only Bannon-original equivalent.
+  { id: 'netfed', name: 'NetFed', theme: 'custom', tagline: 'GONE VIRAL', accent: '#2980f0', ringSizeFt: 18, source: 'JCW Lunacy (T-MAX community 2K26 mod pack) — free community mod, not WWE, not from the books', notes: 'Internet-indies chaotic spot-fests. JCW Lunacy announcer DISABLED fits an indie show.' },
+  { id: 'proving', name: 'Proving Ground', theme: 'custom', tagline: 'PROVE IT', accent: '#7f8c8d', ringSizeFt: 20, source: 'GM Construct (community 2K26 mod pack) — construct/template arena, not a branded show arena', notes: 'Developmental drill — NXT/OVW parallel. GM Construct is a construct/template arena.' },
+  { id: 'sandlot', name: 'Sandlot', theme: 'custom', tagline: 'BACKYARD WARFARE', accent: '#b8862f', ringSizeFt: 16, source: 'Nuketown (Prince, Call of Duty map) — PAID source ($10/mo Patreon) NOT pulled; free-only Bannon-original equivalent', notes: 'Outdoor/backyard DIY brand. No paid pull — the Sandlot target is Bannon-original.' },
 ];
 
 /** Bannon's house palette — the default a reskin starts from (the Fire theme). */
