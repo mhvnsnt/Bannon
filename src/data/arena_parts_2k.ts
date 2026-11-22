@@ -102,6 +102,13 @@ export const RING_SIZES = [
     ropeHeightsCm: [40.8, 81.4, 122.0],
   },
   {
+    id: '18ft-hex',
+    label: '18ft six-sided ring (TNA hexagon, 9ft/side)',
+    insideRopesCm: 548.64,
+    matHeightCm: 101.6,
+    ropeHeightsCm: [50.8, 96.5, 142.2],
+  },
+  {
     id: '16ft',
     label: '16ft ring (WWE tent-tour / backyard)',
     insideRopesCm: 487.7,
@@ -112,10 +119,40 @@ export const RING_SIZES = [
     id: 'octagon',
     label: 'Octagon cage (30ft across)',
     insideRopesCm: 914.4,
-    matHeightCm: 91.4,
+    matHeightCm: 106.7,
     ropeHeightsCm: [] as number[],
     fenceHeightCm: 175.3,
   },
+  {
+    id: 'octagon-rope',
+    label: 'Octagon ring, roped (30ft across)',
+    insideRopesCm: 914.4,
+    matHeightCm: 106.7,
+    ropeHeightsCm: [50.8, 96.5, 142.2],
+  },
+] as const;
+
+/** Ring shapes (EBannonRingShape). FourSided is the default square ring. */
+export const RING_SHAPES = [
+  { id: 'FourSided', label: 'Four-sided (square)' },
+  { id: 'SixSided', label: 'Six-sided (hexagon, TNA 18ft)' },
+  { id: 'Octagon', label: 'Eight-sided (octagon, UFC 30ft)' },
+  { id: 'None', label: 'No ring' },
+] as const;
+
+/** Ring GLB variant per (shape, size): the file BANNON_RING_NSIDED loads.
+ *  Paths are repo-relative under assets/reference/modhunt/glb/rings/.
+ *  The AAA / IMPACT looks reproduce the ChucketCharls64 mod footage's
+ *  colours and are labelled mod replicas — per the rebrand direction
+ *  no AAA/IMPACT branding stays on a ring in Bannon; the LUCHA and
+ *  OCTAGON canon rings are rebrands of these files (see WIRING_PLAN.md). */
+export const RING_VARIANTS = [
+  { id: 'six_bannon', shape: 'SixSided', sizeId: '18ft-hex', file: 'sixsided_bannon.glb', label: 'Six-sided — Bannon' },
+  { id: 'six_bannon_play', shape: 'SixSided', sizeId: '18ft-hex', file: 'sixsided_bannon.glb', label: 'Six-sided — Bannon, playable ×1.75 (31.5 ft)' },
+  { id: 'six_aaa', shape: 'SixSided', sizeId: '18ft-hex', file: 'sixsided_aaa.glb', label: 'Six-sided — AAA (mod replica)' },
+  { id: 'six_impact', shape: 'SixSided', sizeId: '18ft-hex', file: 'sixsided_impact.glb', label: 'Six-sided — IMPACT (mod replica)' },
+  { id: 'eight_ring', shape: 'Octagon', sizeId: 'octagon-rope', file: 'eightsided_ring.glb', label: 'Eight-sided — roped' },
+  { id: 'eight_cage', shape: 'Octagon', sizeId: 'octagon', file: 'eightsided_cage.glb', label: 'Eight-sided — cage' },
 ] as const;
 
 /** Rope types. 2K has no rope type — this list is Bannon-only. */
