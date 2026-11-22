@@ -1,0 +1,40 @@
+PASS  module bytes in dist are identical to src/modules/canon_model_alias.js
+extracted: defaults 7800B, alts 7222B, heights 550B, 6 functions
+PASS  wave defaults rows found for all 34 model keys — 34/34
+PASS  wave height rows found for all 34 model keys — 34/34
+static roster keys in dist: 121
+PASS  all 10 LIVE canon keys are in the static roster
+PASS  all 13 FORWARD canon keys are absent from the static roster — forward keys must not exist yet: 
+sandbox roster: 121 static + 33 backfilled model keys
+PASS  BASELINE charModelFor(VATO) is null (canon shows procedural)
+PASS  BASELINE select lists BOTH VATO and SCOTT_HALL — roster size 154
+PASS  module installed (guard flag set)
+PASS  deferred height pass has NOT run yet (DOMContentLoaded pending)
+PASS  all 23 aliases resolve charModelFor to the model row (23/23)
+PASS  direct model-key lookup unchanged (SCOTT_HALL still resolves)
+PASS  un-aliased character unaffected (BANNON resolves to its own row)
+PASS  Grave unaffected (canon==model key, own row)
+PASS  all 23 aliases carry the model attire list, procedural last (23/23)
+PASS  altModelUrl falls back to the model key — SCOTT_HALL_entrance1
+PASS  dedup hides exactly the 10 live model-key duplicates (10/10) — roster 154 -> 144
+PASS  all 10 LIVE canon keys still listed
+PASS  forward model keys stay visible (canon entry absent) — 12/12 visible; also-live (correctly hidden): RIC_FLAIR
+PASS  un-aliased model key stays visible: THE_MIZ
+PASS  un-aliased model key stays visible: AUSTIN_THEORY
+PASS  un-aliased model key stays visible: BRON_BREAKKER
+PASS  un-aliased model key stays visible: EL_GRANDE_AMERICANO
+PASS  un-aliased model key stays visible: ISHOWSPEED
+PASS  un-aliased model key stays visible: KELLY_KELLY
+PASS  un-aliased model key stays visible: KENDAL_GREY
+PASS  un-aliased model key stays visible: NIC_NEMETH
+PASS  un-aliased model key stays visible: ROMAN_REIGNS
+PASS  un-aliased model key stays visible: RUSEV
+PASS  un-aliased model key stays visible: TORRIE_WILSON
+PASS  nothing else disappeared from the roster — SCOTT_HALL,RANDY_ORTON,CM_PUNK,FINN_BALOR,CHRIS_JERICHO,KEVIN_NASH,SCOTT_STEINER,STING,THE_ROCK,RIC_FLAIR
+PASS  height rows copied model->canon for all 23 aliases (23/23)
+PASS  __targetHeightFor(Vato) returns the Scott Hall target height — got 1.971, want 1.971
+PASS  __targetHeightFor(Ronald Slump Jr) returns the Ric Flair target height — got 1.976, want 1.976
+PASS  double-eval is a no-op (roster unchanged)
+PASS  double-eval is a no-op (resolution unchanged)
+
+ALL CHECKS PASSED
