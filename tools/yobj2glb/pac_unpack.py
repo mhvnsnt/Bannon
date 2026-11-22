@@ -138,7 +138,9 @@ def _looks_like_texlib(data):
         swapped = True
     if count == 0 or count > 64:
         return False
-    if data[0x20:0x23] not in (b"dds", b"tex", b"ymx", b"map", b"hkx",
+    # Type codes are case-insensitive: Gangrel's texlib writes lowercase
+    # "dds", Ospreay's writes uppercase "DDS" — both are TextureLibraries.
+    if data[0x20:0x23].lower() not in (b"dds", b"tex", b"ymx", b"map", b"hkx",
                                b"pac", b"txt", b"cvx", b"bin", b"tpl"):
         return False
     base = 0x10

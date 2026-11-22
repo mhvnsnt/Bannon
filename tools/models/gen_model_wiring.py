@@ -76,11 +76,40 @@ NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
              # branch merged #198 as it stood, so it carried the same
              # gap — no CHAR_MODEL_DEFAULTS rows for any of the 19.
              'AUSTIN_THEORY', 'BIG_E', 'CM_PUNK', 'EDGE', 'FINN_BALOR',
-             'JOHN_CENA', 'LOGAN_PAUL', 'RANDY_ORTON', 'TEST']
+             'JOHN_CENA', 'LOGAN_PAUL', 'RANDY_ORTON', 'TEST',
+             'AJ_STYLES', 'RIC_FLAIR', 'KARL_ANDERSON',  # wave 3c (2026-11-21)
+             'TITUS_ONEIL',  # wave 3g (2026-11-21)
+             'KEVIN_NASH', 'THE_ROCK', 'CHRIS_JERICHO', 'SCOTT_STEINER',
+             'CACTUS_JACK',
+             'STING',  # wave 3a (2026-11-21)
+             'RONYE',  # GTA V (2026-11-21): Kanye West add-on ped -> Ronye
+             'PENTAGON_JR', 'ROAD_WARRIOR_ANIMAL', 'MATT_HARDY',  # wave 3b (2026-11-21)
+             'SHANE_MCMAHON', 'DAMIAN_PRIEST',
+             'THE_MIZ',  # wave 3c (PR #221) — from PR #269's union list
+             'LOCOMOTIVE']  # wave 3h (2026-11-21): Locomotive (Matt Bloom)
              # canon characters whose default is an imported model —
              # CHAR_MODEL_DEFAULTS is the engine's only default path,
              # so canon characters need explicit rows here or their
              # imported models stay picker-only (PR #198's gap).
+             # NOTE: THE_MIZ was here until 2026-11-21, when Mars split him
+             # off Donny Jr. into a new (unnamed) character — he is status
+             # candidate now, so the candidate branch below picks his row
+             # up automatically. Leaving him in NEW_CANON would emit his
+             # defaults row TWICE.
+             # NOTE: CHYNA was in wave 3b's NEW_CANON,
+             # but Mars's 2026-11-21 Melissa ruling split
+             # her out as her own character (canon name
+             # TBD) — she is status candidate now, so the
+             # candidate branch below picks her row up
+             # automatically. Leaving her in NEW_CANON
+             # would emit her defaults row TWICE.
+             # NOTE: STING was deliberately NOT here at wave-3a time — all
+             # 7 attires were unrigged statics (the WTF .mdl files carry
+             # no skeleton), and a static default would freeze him in-ring
+             # (the THEORY precedent). The auto-rig follow-up has now
+             # rigged all 7 attires with the 175-joint 2K26 universal rig
+             # (Tier-2 universal transfer, Cody Rhodes donor), so he gets
+             # his CHAR_MODEL_DEFAULTS row.
 # Coverage lane: originals with no engine default row yet. BANNON / VIPER /
 # BRUTUS keep their existing defaults (already the right rows); TITAN and
 # CAIN_ELIAS were covered by the models lane.
@@ -169,13 +198,18 @@ def alt_entries(c):
     """Rigged non-default attires + legacy default, as CHAR_ALT_MODELS items."""
     out = []
     default = c.get('default_model')
+    seen_urls = set()
     for slot in ('ring1', 'entrance1', 'ring2', 'entrance2'):
         ref = (c.get('attires') or {}).get(slot)
         if ref and ref['glb'] != default:
             out.append("{id:'%s_%s',label:'%s',url:'%s'}" % (
                 c['key'], slot, esc(ref['label']), ref['glb']))
+            seen_urls.add(ref['glb'])
     leg = c.get('legacy_default')
-    if leg:
+    # The legacy is only a separate alt when it is NOT already a slotted
+    # attire (KIKO: the old default is both legacy AND entrance1 — listing
+    # it twice would put the same model in the picker twice).
+    if leg and leg['glb'] not in seen_urls:
         out.append("{id:'%s_legacy',label:'%s',url:'%s'}" % (
             c['key'], esc(leg['label']), leg['glb']))
     return out
@@ -185,6 +219,12 @@ def brick_js(data):
     """The end brick: data literal + target heights + parts API + registration."""
     chars = data['characters']
     heights = {c['key']: c['target_height_m'] for c in chars}
+    # The registration count in the comment below is computed from the data,
+    # not hardcoded — a hardcoded count goes stale the next time a character
+    # lands (the wave-3c copy said 23/19 on every branch, including branches
+    # where the true count was 22/18).
+    n_cand = sum(1 for c in chars if c['status'] == 'candidate')
+    n_num = sum(1 for c in chars if c['status'] == 'numbered')
     lit = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
     lit = lit.replace('</script', '<\\/script')  # defensive: never close our own block
     hlit = json.dumps(heights, ensure_ascii=False, separators=(',', ':'))
@@ -201,7 +241,7 @@ def brick_js(data):
 //   * window.BANNON_PARTS — part slots for the creation suite (mix parts across
 //     games; select a whole model as an attire). Parts land from the full-pull
 //     lane; only Pantera's tail exists in-repo today.
-//   * Registers the 22 new characters (18 roster candidates + 4 Numbered) in
+//   * Registers the %d new characters (%d roster candidates + %d Numbered) in
 //     CHAR_META / CHAR_ATTIRE / CHAR_HAIR / CHAR_BODY / MOVESET_DB / ROSTER_SPEC,
 //     replicating _addChar (block-scoped, not callable from a later brick).
 //     Candidates carry faction 'Roster Candidate' and a bio that starts with
@@ -290,7 +330,7 @@ window.BANNON_PARTS = {
   try{ console.log('[models] BANNON_MODEL_SOURCES: '+list.length+' characters, '+added+' new on the roster'); }catch(e){}
 })();
 </script>
-""" % (MARK, lit, hlit, ARCH_STATS_JS)
+""" % (MARK, n_cand + n_num, n_cand, n_num, lit, hlit, ARCH_STATS_JS)
 
 
 def apply_defaults(text, chars, log):
@@ -327,6 +367,13 @@ def apply_defaults(text, chars, log):
     rows = ['\n  // --- imported models (%s) — generated, see tools/models/gen_model_wiring.py ---' % MARK,
             '  // THEORY has no default: all four imported attires are unrigged statics.']
     for key in new_keys:
+        if key not in by_key:
+            # A NEW_CANON character whose model PR hasn't merged into this
+            # branch yet (e.g. wave 2's SCOTT_HALL on a branch cut before
+            # PR #215 merges) — skip it, don't crash the whole run. The
+            # row lands when that character's merge runs the generator.
+            log.append('defaults: %s not in model_sources.json (skipped)' % key)
+            continue
         rows.append(default_row(by_key[key]))
     block = _ensure_trailing_comma(block).rstrip('\n') + '\n' + '\n'.join(rows) + '\n'
     if not had_old:
@@ -341,7 +388,17 @@ def apply_defaults(text, chars, log):
         block = block.replace(stale, '')
         log.append('defaults: removed stale THEORY-no-default comment')
     missing = [k for k in new_keys
-               if not re.search(r"^[ \t]*%s[ \t]*:" % k, block, re.M)]
+               if k in by_key
+               and not re.search(r"^[ \t]*%s[ \t]*:" % k, block, re.M)]
+    skipped = [k for k in new_keys
+               if k not in by_key
+               and not re.search(r"^[ \t]*%s[ \t]*:" % k, block, re.M)]
+    if skipped:
+        # Same as the 1b guard: a NEW_CANON character whose model PR
+        # hasn't merged yet (wave 3c on a pre-#221 branch) -- skip,
+        # don't crash. The row lands when that merge runs this script.
+        log.append('defaults: %s not in model_sources.json (skipped)' %
+                   ', '.join(skipped))
     if missing:
         rows = [default_row(by_key[k]) for k in missing]
         block = _ensure_trailing_comma(block).rstrip('\n') + '\n' + '\n'.join(rows) + '\n'
@@ -384,6 +441,15 @@ def apply_library(text, chars, log):
     return text[:start] + block + text[end:]
 
 
+_ALT_ITEM = re.compile(r"\{id:'([^']*)',label:'([^']*)',url:'([^']*)'\}")
+
+
+def _alt_items(row_text):
+    """(id, url, full_text) triples for each {id,label,url} item in a row."""
+    return [(m.group(1), m.group(3), m.group(0))
+            for m in _ALT_ITEM.finditer(row_text)]
+
+
 def apply_alts(text, chars, log):
     start = text.index('window.CHAR_ALT_MODELS = {')
     end = text.index('\n};', start)
@@ -400,9 +466,27 @@ def apply_alts(text, chars, log):
             if entries[0] in m.group(2):
                 log.append('alts: %s already has new entries' % key)
                 continue
-            block = block[:m.start()] + m.group(1) + m.group(2).rstrip() + \
-                ', ' + ', '.join(entries) + m.group(3) + block[m.end():]
-            log.append('alts: %s += %d entries' % (key, len(entries)))
+            # Replace-by-id + dedupe-by-URL: a promotion re-slots the old
+            # attires, so the new entries reuse slot ids the old row already
+            # has under DIFFERENT urls (KIKO_entrance1 was attire01, now
+            # attire02) and repeat urls the old row already has under
+            # different ids (attire02 as both KIKO_entrance1 and
+            # KIKO_legacy). Blind append would duplicate both. Drop the
+            # stale items first; hand-added items with unique ids/urls
+            # (TITAN_unmasked, TITAN_white) survive untouched.
+            new_items = _alt_items(', '.join(entries))
+            new_ids = {i for i, _u, _t in new_items}
+            new_urls = {u for _i, u, _t in new_items}
+            kept = [t for i, u, t in _alt_items(m.group(2))
+                    if i not in new_ids and u not in new_urls]
+            kept_urls = {u for _i, u, _t in _alt_items(', '.join(kept))}
+            add = [t for _i, u, t in new_items if u not in kept_urls]
+            row = ', '.join(kept + add)
+            block = block[:m.start()] + m.group(1) + ' ' + row + ' ' + \
+                m.group(3) + block[m.end():]
+            log.append('alts: %s += %d entries (%d stale dropped)'
+                       % (key, len(add),
+                          len(_alt_items(m.group(2))) - len(kept)))
         else:
             new_rows.append('  %s: [ %s ],' % (key, ', '.join(entries)))
     if new_rows:
@@ -423,6 +507,13 @@ def apply_bonemap(text, log):
     new = "[['mixamorigSpine2','Spine2','spine_03','Chest'], 'spineMid','chest'],  // 'Chest' added %s: Pantera's 22-joint WH rig names its chest bone 'Chest'" % MARK
     if new in text:
         log.append('bonemap: already applied')
+        return text
+    # PR #264 (2K skinning fix) appended 'J_Chest' to this same row, so the
+    # exact-text check above no longer matches an already-applied row. The
+    # edit's purpose is 'Chest' in the Spine2 candidate list — if it is there,
+    # it is applied, whatever else the row now carries.
+    if "'Spine2','spine_03','Chest'" in text:
+        log.append('bonemap: already applied (row carries Chest, plus later additions)')
         return text
     assert text.count(old) == 1, 'BONE_MAP_EXACT Spine2 row count != 1 (%d)' % text.count(old)
     log.append('bonemap: added Chest to Spine2 row')
@@ -447,26 +538,22 @@ def apply_brick(text, data, log):
     if BRICK_START in text:
         s = text.index(BRICK_START)
         e = text.index('</script>', s) + len('</script>')
+        # Preserve the exact separator (newlines) that followed the old
+        # brick's </script>: brick_js ends with one newline, so splicing it
+        # in front of the original separator adds one blank line per run
+        # (2026-11-21: two runs added two blank lines before the FRONTEND
+        # brick). Strip the brick's trailing newline and reuse the original
+        # separator — re-runs are byte-identical.
+        m = re.match(r'\n*', text[e:])
+        sep = m.group(0)
+        rest = text[e + len(sep):]
         # The brick is the last thing before </html>; swallow the blank lines
         # between </script> and </html> so re-runs don't add one per run.
         h = text.find('</html>', e)
         if h != -1 and text[e:h].strip() == '':
-            e = h
-        else:
-            # Mid-file brick (e.g. followed by the FRONTEND brick): swallow
-            # the newlines right after </script>, then keep exactly one
-            # blank line before the next brick — matching the original
-            # spacing, so a re-run with unchanged JSON is a byte-level
-            # no-op. brick_js ends with exactly one \n; the extra \n
-            # below is the blank line. (Fixed 2026-11-21, PR #198 fix
-            # lane: the wave-2 version accumulated one blank line per
-            # run on mid-file bricks.)
-            while e < len(text) and text[e] == '\n':
-                e += 1
-            text = text[:s] + brick_js(data) + '\n' + text[e:]
-            log.append('brick: replaced BANNON_MODEL_SOURCES brick with current JSON')
-            return text
-        text = text[:s] + brick_js(data) + text[e:]
+            rest = text[h:]
+            sep = '\n'
+        text = text[:s] + brick_js(data).rstrip('\n') + sep + rest
         log.append('brick: replaced BANNON_MODEL_SOURCES brick with current JSON')
         return text
     if 'window.BANNON_MODEL_SOURCES' in text:
