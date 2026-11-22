@@ -164,6 +164,40 @@ the GLB carries, not just the ones the retarget rewrites.
 damage until proven otherwise — diagnose it (source vs output centroid
 for the same joint) before deciding whether to repair or leave it.
 
+### Stage 3b — Flip-bug symptom check (`tools/rigging/auto-rig/check_flip_symptoms.py`)
+
+```
+python3 tools/rigging/auto-rig/check_flip_symptoms.py [retargeted.glb ...]
+```
+
+Added 2026-11-22 after the perfect-rigs lane found `flip_2k26.py`'s
+endswith-only L/R test had missed 46 mid-name bones (`*_L_stub`,
+`H_*_L_*` helpers), leaving toe stubs on the wrong side (0.457 m from
+their own foot instead of 0.253 m) and 0.8 m boot spikes in clip
+poses. **This pipeline never runs `flip_2k26.py`** (the reference
+skeleton comes verbatim from the fixed converter's Cody; weights
+transfer by exact name match — no L/R inference anywhere), so there is
+nothing to re-flip — but the SYMPTOMS are worth checking directly on
+every retarget, because they are the same symptoms any L/R error would
+produce. The checker measures: (1) side — every L joint at +X / R at
+−X; (2) toe stubs nearer their own foot than the other (correct:
+0.253 m); (3) stub-joint weighted-vert centroids < 0.35 m; (4)
+hand→thigh weights — verts near a wrist top-weighted to a leg joint
+(Viper's defect: 39 verts → rods at rest); (5) face spread — triangles
+with max edge > 0.5 m (fingertips fused to the thigh in the source
+mesh → 0.3 m wires). Same frame gate as the retarget: on an INVERTED
+source skeleton, checks 1/3/4 are not applicable (the side check reads
+the inversion itself) — only the toe-stub (relative) and face-spread
+(geometry-only) checks mean anything there. The 0.26 m finger offset
+an earlier lane reported was a flip-bug symptom, NOT a real defect —
+do not chase it; the finger chain is anatomically correct when the
+skeleton is correctly sided.
+
+Locomotive: 7/7 outputs CLEAN (134/134 joints correctly sided; toe
+stubs exactly 0.253 m from their own foot; 0 hand→thigh verts; max
+triangle edge 0.131–0.216 m). All 7 sources CLEAN on the applicable
+checks too (`.mdl` inverted, `.pac` upright).
+
 ## Stage 4 — Pose test (`tools/rigging/auto-rig/pose_test_named.py`, numpy skinning)
 
 ```
