@@ -419,3 +419,49 @@ PhysicsControl for the active ragdoll, ContextualAnimation for paired moves (the
   approach), and drive the H_*_tw* twist helpers.
 - EVERY MODEL CLEAN, EVERY MOVE 2K-QUALITY: the three causes of stretching are written up in wave 3 above; the
   re-conversion wave for 16-influence weights is the biggest remaining one.
+
+## 2026-11-22 (wave 5) — Claude: why the LIVE site still showed the procedural ring + THE FULL OPEN-WORK LIST
+### FOUND ON THE LIVE VM BUILD (phone_play --url http://132.145.194.139/bannon/BANNON_v150.html)
+- The deploy tree (tools/hosting/build_deploy_tree.py) only ships assets the HTML names LITERALLY. The 2K26 ring kit
+  (GLB_DIR + name), the decoded 2K26 clips (BANNON_K26: DIR + hash + '.json'), the 2K19 arenas + textures, the 2K26
+  arena profiles and the six-sided ring are all loaded BY NAME, so none of them were on the VM — every ring piece
+  404'd and the game fell back to the procedural ring. Live census: 68,576 tris, 2 skinned meshes = no kit, no arena.
+  FIXED: all six dirs added to WHOLE_DIRS (deploy) and to scripts/bundle_apk_assets.cjs (APK), ~154 MB.
+  RULE FOR EVERY AGENT: a system that builds asset paths at runtime MUST add its directory to BOTH lists, or it
+  works locally (the harness serves the repo) and is silently absent on the phone.
+- Owner reports to re-check AFTER this deploy (they may all be this one cause): crowd too close to the ring,
+  barricades missing, ring steps in the wrong place, ring ropes not animated/rigged (the kit has 12 skinned rope
+  meshes driven by the live rope chains — they were 404'ing).
+### DECODE EVERY 2K26 STRIKE AND GRAPPLE — ready to run on the VM (do not start from scratch)
+- tools/2k26-clips-animit/selection-all-verified.json: 932 verified moves (774 named), 4,829 clip records in 26
+  MotionArea banks (bakedfile01 + bakedfile03), 4,779 not yet decoded. Run the existing pull-animit-*.sh with this
+  selection (AnimIT K26 decoder is vendored), land per-clip JSON in assets/moves/2k26/clips-animit/, refresh
+  clips-manifest.json. Each move's clips include attacker AND receiver variants; tell them apart by FK (receiver hips
+  lifted / inverted), never by name. Then BANNON_K26 plays them on every 2K body, and paired moves align through the
+  attacker clip's J_Opponent track.
+### THE FULL OPEN-WORK LIST (owner order: everything not finished goes here; Muse + Claude work it)
+1. EVERY MODEL ON THE 2K26 SKELETON, BODY SHAPE IN THE MESH, every character + every attire, so every model plays
+   every 2K26 clip: 2K-sourced GLBs are done (171 upright on the template). Non-2K (Mixamo/Tripo/Meshy, ~150): fit the
+   2K template to each mesh (move joints to the mesh landmarks, keep the 2K joint frames), transfer weights by
+   nearest surface (tools/rigging/auto-rig universal transfer is the starting point), gate with skinqa +
+   rig_continuity + k26_play_truth.
+2. DECODE the 4,779 clips above; idle/walk/run loops first, then strikes, grapples, slams, reversals.
+3. PAIRED MOVES: attacker + receiver clips aligned per frame by J_Opponent / J_Dock / J_anim_origin (2K's contract);
+   engine move timing from the clip's impact frame; then euphoria-style active ragdoll layered on top (physics follows
+   the animation with per-joint motor strength, blends to ragdoll on impact, back via get-up clips).
+4. CLEAN SKINNING: re-convert every 2K GLB with the fixed converter (16 influences, not 4); twist-helper driver for
+   H_*_tw* joints; spring-bone secondary motion for fringe/tassels/hair; re-convert cactus_jack_default +
+   torrie_wilson_default (BIN overrun).
+5. MOBILE FULL SPEED in the phone browser / PWA (owner plays in the browser now; app later). Measured costs: 2K26 ring
+   kit 323k tris (420 meshes), 2K Raw arena 233k tris + 23 skinned pieces, crowd 198k. Phone budget ~150k tris,
+   skinned = wrestlers + ref, <60 shader programs. Needed: meshopt simplification + LODs on the kit/arena
+   (tools/assets/optimize_gltf.cjs), arena skinned pieces baked static, crowd as impostors/instancing, texture
+   compression (KTX2/WebP), and the same gates (phone_play census) proving it.
+6. ARENA/RING/CROWD FROM THE 2K26 FILES, procedural only when chosen: real 2K26 crowd (Muse #266/#283) as default,
+   today's procedural crowd kept as an editable legacy preset; crowd distance / barricades / steps placed per 2K's
+   arena profile (assets/reference/wwe2k26/arenas/arenaprofiles-2k26.json); canon rebrand of every corporate image.
+7. ATTIRE: removable entrance gear / jackets mid-match (separate GLB meshes, e.g. Sting's M_U_Acce fringe jacket).
+8. 2K26-STYLE MENUS / UI LAYOUT around our modes and our touch inputs (task queued).
+9. BUILT ON TOP (owner law): BANNON physics/mechanics, Ultraviolence Pro Wrestling, Neckbreaker visceral systems,
+   MDickie systems — stacked ON the 2K26 base, never replacing it. Unreal (5.8, Lyra) is the long-term engine; the
+   web build is what the phone plays today.

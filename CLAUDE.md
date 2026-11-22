@@ -2571,3 +2571,10 @@ over to a phone; swiftshader fps does not (measured: half pixel ratio and post O
 - 2K26 clip -> GLB frame (FK-measured): quat (w,x,y,z) -> three (x,-y,-z,w); t -> rest + (x,-y,-z)/100.
 - Engine 2K RIG ADAPTER (window.RIG_2K): +X bone axis, no T-pose hold, ground contact on J_ feet. rig2k_probe.cjs.
 - DISK: muse/web-upgrade 12d19e1f has a ~20 GB pack; fetching it filled the container. Fetch main only.
+
+## RUNTIME-LOADED ASSETS MUST BE IN THE DEPLOY + APK LISTS (2026-11-22) — the live site showed the procedural ring
+tools/hosting/build_deploy_tree.py ships only paths the HTML names literally. Anything built at runtime (GLB_DIR+name,
+DIR+hash+'.json') is silently absent on the VM/APK while every local harness (which serves the repo) passes. Add the
+folder to WHOLE_DIRS there AND to scripts/bundle_apk_assets.cjs. Verify on the LIVE url with phone_play --url
+http://132.145.194.139/bannon/BANNON_v150.html (the bare /bannon/ is the arcade landing page) and read its census.
+Full open-work list + the 2K26 decode selection: docs/HANDOFF_CURRENT_WORK.md wave 5.

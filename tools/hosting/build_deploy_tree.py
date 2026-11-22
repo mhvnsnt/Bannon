@@ -71,7 +71,15 @@ AUDIO_TRACKS = [
     "mars_picadero.m4a", "mars_obscuro.m4a",
 ]
 # Whole directories deployed in full (dynamic by-name loads inside them).
-WHOLE_DIRS = ["assets/moves/clips", "assets/mocap"]
+WHOLE_DIRS = ["assets/moves/clips", "assets/mocap",
+              # LOADED BY NAME AT RUNTIME, so the literal-path scan below never sees them (Claude,
+              # 2026-11-22). MEASURED on the live VM build: the 2K26 ring kit 404'd and every match fell
+              # back to the procedural ring the owner keeps reporting; the 2K19 arenas and the decoded
+              # 2K26 clips (BANNON_K26: DIR + hash + '.json') were missing the same way.
+              "assets/reference/wwe2k26/glb/arena", "assets/reference/wwe2k26/arenas",
+              "assets/moves/2k26/clips-animit",
+              "assets/reference/wwe2k19/glb/arenas", "assets/reference/wwe2k19/textures",
+              "assets/reference/defjam-vendetta-recomp/six-sided-ring"]
 # Small whole dirs (every file in them is referenced or trivially small).
 SMALL_DIRS = ["assets/ring", "assets/vendor", "assets/dialogue",
               "assets/icons", "assets/js", "assets/tron",
