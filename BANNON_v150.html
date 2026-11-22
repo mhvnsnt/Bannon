@@ -104345,3 +104345,1987 @@ try{
 try{ console.log('[BANNON_MORPHS] providers loaded v' + M.version + ' (kill switch: BANNON_MORPHS.enabled)'); }catch(e){}
 })();
 </script>
+
+<!-- BANNON · CUSTOMIZE — hair / cloth / texture pull-in · Phase 2 lane E -->
+<!--
+  BANNON_HAIR_TEXTURE — the hair, cloth-physics and texture-editing
+  pull-in for the CUSTOMIZE engine (window.BANNON_CUSTOMIZE v1.1.0).
+  Appends to the engine; never replaces it. Loads before or after the
+  engine: it registers its providers when the engine exists and no-ops
+  honestly when it doesn't (call tryRegister() after the engine loads,
+  or dispatch a 'bannon-customize-ready' event).
+
+  SOURCES (all verified live 2026-11-21; license FACTS only):
+  1. mhvnsnt/texture-customizer (22 KB, master @ 2026-10-27, no license
+     file in repo — Mars's own repo) — GLB texture/layer editor PWA.
+     Ported here: GLB parse/rebuild, texture inventory, layer model
+     (move/scale/rotate/flip), 2D canvas compositing, touch gestures.
+     Wired into the engine's logo flow: layers push through
+     BANNON_CUSTOMIZE.addLogo (uncapped layer stack, re-composited
+     from the pristine texture on every change).
+  2. VRM + three-vrm (pixiv/three-vrm, MIT, npm @pixiv/three-vrm
+     3.5.5) — VRM is the open glTF-based avatar format; its spring
+     bones are the cheapest working hair/clothes physics for the web.
+     This brick implements the VRM spring-bone solver itself (verbatim
+     from the VRMC_springBone-1.0 reference pseudocode, fetched from
+     vrm-c/vrm-specification) so there is no npm dependency in the
+     brick; three-vrm can take over via delegateToThreeVRM() when the
+     arcade loads it. VRM 0.x secondaryAnimation boneGroups are also
+     read (best-effort). VRM as a one-file wrestler format: a .vrm is
+     a GLB, so VRM hair/avatars load through the same GLTFLoader path.
+  3. GroomLab (thekesslereffect/groomlab, Apache-2.0, dev branch) —
+     grooms bake to game hair cards exported as glTF 2.0 (Y-up meters,
+     <name>_cards / <name>_hero|_mid|_low LOD nodes, optional
+     <name>_scalpCap, TEXCOORD_0 atlas + TEXCOORD_1 root-to-tip,
+     _TINT per-card tint, alphaMode MASK cutoff 0.5, double-sided).
+     The bake itself is tool-side (Blender/Maya/GroomLab app) — this
+     brick carries the Bannon side: card material fix-up, LOD select,
+     head-bone attach, group-sway spring. Pipeline doc in the .md.
+  4. HairDeck (hyz317/HairDeck, Apache-2.0) — BLOCKED ON GPU. Image to
+     animatable hair cards (hair_*.glb + chains_*.json + .vrm) needs a
+     CUDA GPU (or Apple MPS / ROCm); this VM has none, so no inference
+     was attempted. The adapter (HT.hairdeck) accepts HairDeck outputs
+     produced elsewhere and attaches them with spring bones.
+
+  WHAT IT DOES:
+  1. TEXTURE EDITOR — parse/rebuild GLBs, list textures, layer stack
+     (move/scale/rotate/flip/opacity), canvas compositing, touch
+     editor UI (mountEditor), and pushLayer(s) bridging layers into
+     the engine's addLogo/logo flow. Live fighter textures stay owned
+     by the engine (its logo system re-composites from pristine);
+     direct canvas editing is for standalone GLB files.
+  2. SPRING BONES — a VRM-spec verlet solver (inertia + stiffness +
+     gravity, length constraint, sphere + capsule colliders) running
+     on any bone chain: VRM 1.0/0.x data, manual chains, HairDeck
+     chains, or a 1-joint group sway for card hair. Phone-cheap:
+     chain/joint caps, half-rate quality mode, rAF loop or manual
+     stepping. Kill switch: enabled = false.
+  3. HAIR PROVIDER — registerProvider('hair', ...) with list/apply:
+     2K26 donor hair (152 M_Hair donors, via the engine donor index),
+     GroomLab card packs, VRM hair, HairDeck outputs. NOTE (verified
+     in the v1.1.0 source): the engine only consults 'face'/'body'
+     providers today — registration is forward-compatible, and the
+     arcade EDIT screens should call HT.hair.listHair/applyHair
+     directly until the engine consults 'hair' providers.
+  4. HAIR CARDS — GroomLab/HairDeck card GLBs attach to the head bone
+     (the engine's setPart only takes SkinnedMesh donors; cards are
+     static meshes, so this brick has its own attach path), with
+     material fix-up and LOD select. Beards: 2K26 has NO beard mesh
+     (baked into the head texture — slot-map note, PR #268), so
+     setBeard routes to the face-texture pipeline or a beard card pack.
+  5. HAIR STATE — recorded on f._customize.hair (additive; the
+     engine's getCustomization/save/load round-trip it) and re-applied
+     through a guarded wrap on applyCustomization.
+
+  HONEST LIMITS:
+  - Swapped 2K26 hair is rigid (head-bone fallback): 2K26 hair has no
+    bone chain to drive. The full hair-bone chain transfer is a
+    follow-up (see .md). Card hair gets group sway, not per-strand.
+  - GroomLab _TINT is applied as a per-mesh average tint; per-vertex
+    tint needs a shader chunk (follow-up).
+  - VRM 'center' space is not implemented (rarely used for hair).
+  - No UI is shipped except the embeddable texture editor
+    (mountEditor); the arcade EDIT screens own the hair UI.
+
+  Contract: every public op returns { ok, reason? } and never throws.
+  Promise ops resolve to that shape and never reject.
+  Kill switch: window.BANNON_HAIR_TEXTURE.enabled = false blocks all ops.
+-->
+<script>
+(function(){
+'use strict';
+if (window.BANNON_HAIR_TEXTURE) return; // idempotent — never double-install
+var HT = window.BANNON_HAIR_TEXTURE = {
+  enabled: true, // KILL SWITCH
+  version: '1.0.0',
+
+  // ---- internal stores (runtime-only, never serialized) ----
+  _registered: false,
+  _chains: (typeof WeakMap !== 'undefined') ? new WeakMap() : null, // fighter -> [chain]
+  _attached: (typeof WeakMap !== 'undefined') ? new WeakMap() : null, // fighter -> {cardRoot, hidden, packId}
+  _cardPacks: {},   // id -> {id, name, url, lod, beard}
+  _vrmHair: {},     // id -> {id, name, url}
+  _hairdeck: {},    // id -> {id, name, glbUrl, chainsUrl, vrmUrl}
+  _loopId: 0,
+  _loopLast: 0,
+  _loopHalfTick: false,
+  _delegatedVrm: null,
+  _layerSeq: 0,
+
+  // ================= UTILS =================
+  _ok: function(extra){
+    var r = { ok: true };
+    if (extra) for (var k in extra) r[k] = extra[k];
+    return r;
+  },
+  _fail: function(reason, extra){
+    var r = { ok: false, reason: reason };
+    if (extra) for (var k in extra) r[k] = extra[k];
+    return r;
+  },
+  _guard: function(fn, reason){
+    try{ return fn(); }
+    catch(e){ return HT._fail(reason || 'failed', { error: String(e && e.message || e) }); }
+  },
+  _norm: function(s){ return String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9]/g, ''); },
+  _clamp: function(v, lo, hi){ v = +v; if (!isFinite(v)) return lo; return v < lo ? lo : (v > hi ? hi : v); },
+  _engine: function(){ return (typeof window !== 'undefined' && window.BANNON_CUSTOMIZE) || null; },
+  _three: function(){ return (typeof THREE !== 'undefined') ? THREE : null; },
+  _hasDom: function(){ return (typeof document !== 'undefined' && !!document.createElement); },
+
+  // ================= PURE VEC3 / QUAT MATH (arrays, no THREE) =================
+  // The spring solver core runs on plain [x,y,z] / [x,y,z,w] arrays so it
+  // is testable without THREE and allocation-light on phones.
+  V3: {
+    add: function(a, b){ return [a[0]+b[0], a[1]+b[1], a[2]+b[2]]; },
+    sub: function(a, b){ return [a[0]-b[0], a[1]-b[1], a[2]-b[2]]; },
+    scale: function(a, s){ return [a[0]*s, a[1]*s, a[2]*s]; },
+    dot: function(a, b){ return a[0]*b[0] + a[1]*b[1] + a[2]*b[2]; },
+    cross: function(a, b){ return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]; },
+    len: function(a){ return Math.sqrt(a[0]*a[0] + a[1]*a[1] + a[2]*a[2]); },
+    norm: function(a){
+      var l = Math.sqrt(a[0]*a[0] + a[1]*a[1] + a[2]*a[2]);
+      return (l > 1e-9) ? [a[0]/l, a[1]/l, a[2]/l] : [0, 0, 0];
+    },
+    copy: function(a){ return [a[0], a[1], a[2]]; }
+  },
+  QT: {
+    identity: function(){ return [0, 0, 0, 1]; },
+    mul: function(a, b){ // Hamilton product a*b
+      return [a[3]*b[0] + a[0]*b[3] + a[1]*b[2] - a[2]*b[1],
+              a[3]*b[1] - a[0]*b[2] + a[1]*b[3] + a[2]*b[0],
+              a[3]*b[2] + a[0]*b[1] - a[1]*b[0] + a[2]*b[3],
+              a[3]*b[3] - a[0]*b[0] - a[1]*b[1] - a[2]*b[2]];
+    },
+    inv: function(q){
+      var l = q[0]*q[0] + q[1]*q[1] + q[2]*q[2] + q[3]*q[3];
+      return (l > 1e-12) ? [-q[0]/l, -q[1]/l, -q[2]/l, q[3]/l] : [0, 0, 0, 1];
+    },
+    rotVec: function(q, v){ // q * v * q^-1, v' = v + 2*cross(u, cross(u,v) + s*v)
+      var u = [q[0], q[1], q[2]], s = q[3];
+      var c1 = HT.V3.cross(u, v);
+      var t = [c1[0] + s*v[0], c1[1] + s*v[1], c1[2] + s*v[2]];
+      var c2 = HT.V3.cross(u, t);
+      return [v[0] + 2*c2[0], v[1] + 2*c2[1], v[2] + 2*c2[2]];
+    },
+    fromUnitVectors: function(a, b){ // rotation taking unit a to unit b
+      var r = HT.V3.dot(a, b) + 1, q;
+      if (r < 1e-6){
+        var axis = (Math.abs(a[0]) > Math.abs(a[2])) ? [-a[1], a[0], 0] : [0, -a[2], a[1]];
+        axis = HT.V3.norm(axis);
+        q = [axis[0], axis[1], axis[2], 0];
+      } else {
+        var c = HT.V3.cross(a, b);
+        q = [c[0], c[1], c[2], r];
+        var l = Math.sqrt(q[0]*q[0] + q[1]*q[1] + q[2]*q[2] + q[3]*q[3]);
+        q = [q[0]/l, q[1]/l, q[2]/l, q[3]/l];
+      }
+      return q;
+    },
+    fromThree: function(tq){ return [tq.x, tq.y, tq.z, tq.w]; }
+  },
+
+  // THREE adapters (kept at the boundary so the solver core stays pure).
+  _v3Of: function(v){ return [v.x, v.y, v.z]; },
+  _worldPos: function(o, THREE){
+    var v = new THREE.Vector3();
+    o.getWorldPosition(v);
+    return [v.x, v.y, v.z];
+  },
+  _worldQuat: function(o, THREE){
+    var q = new THREE.Quaternion();
+    o.getWorldQuaternion(q);
+    return [q.x, q.y, q.z, q.w];
+  },
+  _setLocalQuat: function(bone, q){
+    if (bone.quaternion && typeof bone.quaternion.set === 'function') bone.quaternion.set(q[0], q[1], q[2], q[3]);
+    else if (bone.quaternion){ bone.quaternion.x = q[0]; bone.quaternion.y = q[1]; bone.quaternion.z = q[2]; bone.quaternion.w = q[3]; }
+  },
+  _findByName: function(root, name){
+    var found = null;
+    try{
+      root.traverse(function(o){ if (!found && o.name === name) found = o; });
+    }catch(e){}
+    return found;
+  },
+  _findHeadBone: function(f){
+    if (!f || !f.model) return null;
+    var head = null;
+    try{
+      f.model.traverse(function(o){
+        if (!head && (o.isBone || o.type === 'Bone') && /head/i.test(o.name)) head = o;
+      });
+      if (!head) f.model.traverse(function(o){
+        if (!head && o.isMesh && o.name === 'M_Head') head = o.parent;
+      });
+    }catch(e){}
+    return head;
+  }
+};
+
+// ================= TEXTURE EDITOR (texture-customizer pull) =================
+// Ported from mhvnsnt/texture-customizer app.js (19,654 bytes, master):
+// GLB parse/rebuild, texture inventory, layer model, 2D compositing,
+// touch gestures. Adapted to the brick contract: pure functions where
+// possible, {ok, reason} everywhere, never throws. The standalone PWA
+// UI stays in texture-customizer; mountEditor() is the embeddable
+// editor the arcade EDIT screens drop into a pane.
+HT.texture = {
+  // Parse a GLB ArrayBuffer into {json, bin, name}. Pure (no DOM).
+  parseGLB: function(buf, name){
+    return HT._guard(function(){
+      if (!buf || buf.byteLength < 20) return HT._fail('short-buffer');
+      var dv = new DataView(buf);
+      if (dv.getUint32(0, true) !== 0x46546C67) return HT._fail('not-a-glb');
+      var jlen = dv.getUint32(12, true);
+      if (20 + jlen > buf.byteLength) return HT._fail('bad-json-length');
+      var json;
+      try{
+        var jbytes = new Uint8Array(buf, 20, jlen);
+        // The JSON chunk length includes padding (spec: spaces, but be
+        // liberal — trim trailing NULs too, else JSON.parse chokes).
+        var jend = jlen;
+        while (jend > 0 && jbytes[jend - 1] === 0) jend--;
+        json = JSON.parse(new TextDecoder().decode(jbytes.subarray(0, jend)));
+      }
+      catch(e){ return HT._fail('bad-json', { error: String(e && e.message || e) }); }
+      var boff = 20 + jlen, blen = 0, bin = null;
+      if (boff + 8 <= buf.byteLength){
+        blen = dv.getUint32(boff, true);
+        bin = buf.slice(boff + 8, Math.min(boff + 8 + blen, buf.byteLength));
+      }
+      return HT._ok({ glb: { json: json, bin: bin, name: name || 'model.glb' } });
+    }, 'parse-failed');
+  },
+
+  // Texture inventory from a parsed GLB: [{index, source, name}].
+  // Names come from the material whose baseColorTexture uses it.
+  // Width/height are NOT known without decoding — omitted honestly.
+  listTextures: function(glb){
+    return HT._guard(function(){
+      if (!glb || !glb.json) return HT._fail('bad-args');
+      var json = glb.json, out = [];
+      (json.textures || []).forEach(function(t, ti){
+        var name = 'Texture ' + ti;
+        (json.materials || []).forEach(function(m){
+          var bt = m.pbrMetallicRoughness && m.pbrMetallicRoughness.baseColorTexture;
+          if (bt && bt.index === ti && m.name) name = m.name;
+        });
+        out.push({ index: ti, source: t.source, name: name });
+      });
+      return HT._ok({ textures: out });
+    }, 'list-failed');
+  },
+
+  // Decode one texture of a parsed GLB into a canvas. Needs DOM.
+  extractTextureCanvas: function(glb, textureIndex){
+    return new Promise(function(resolve){
+      try{
+        if (!HT.enabled){ resolve(HT._fail('disabled')); return; }
+        if (!HT._hasDom()){ resolve(HT._fail('no-dom')); return; }
+        if (!glb || !glb.json || !glb.json.textures || !glb.json.textures[textureIndex]){
+          resolve(HT._fail('no-such-texture', { texture: textureIndex })); return;
+        }
+        var json = glb.json, tex = json.textures[textureIndex];
+        var img = json.images && json.images[tex.source];
+        if (!img || img.bufferView == null){ resolve(HT._fail('external-image', { texture: textureIndex })); return; }
+        var bv = json.bufferViews[img.bufferView];
+        var bytes = glb.bin.slice(bv.byteOffset || 0, (bv.byteOffset || 0) + bv.byteLength);
+        var blob = new Blob([bytes], { type: img.mimeType || 'image/png' });
+        var done = function(bmp){
+          try{
+            var cv = document.createElement('canvas');
+            cv.width = bmp.width; cv.height = bmp.height;
+            cv.getContext('2d').drawImage(bmp, 0, 0);
+            resolve(HT._ok({ canvas: cv, width: bmp.width, height: bmp.height, texture: textureIndex }));
+          }catch(e){ resolve(HT._fail('decode-failed', { error: String(e && e.message || e) })); }
+        };
+        if (typeof createImageBitmap !== 'undefined'){
+          createImageBitmap(blob).then(done, function(){ resolve(HT._fail('decode-failed')); });
+        } else {
+          var im = new Image();
+          im.onload = function(){ done(im); };
+          im.onerror = function(){ resolve(HT._fail('decode-failed')); };
+          im.src = URL.createObjectURL(blob);
+        }
+      }catch(e){ resolve(HT._fail('extract-failed', { error: String(e && e.message || e) })); }
+    });
+  },
+
+  // ---- layers (texture-customizer model, canvas images) ----
+  // layer: {id, img, x, y, scale, rot, flipH, flipV, opacity}
+  // x/y are the layer CENTER in texture pixels; scale is uniform.
+  newLayer: function(img, opts){
+    opts = opts || {};
+    return HT._guard(function(){
+      if (!img) return HT._fail('bad-args');
+      var L = { id: 'TX' + (++HT._layerSeq), img: img,
+        x: (opts.x == null ? 0 : opts.x), y: (opts.y == null ? 0 : opts.y),
+        scale: (opts.scale == null ? 1 : opts.scale), rot: opts.rot || 0,
+        flipH: !!opts.flipH, flipV: !!opts.flipV,
+        opacity: (opts.opacity == null ? 1 : HT._clamp(opts.opacity, 0, 1)) };
+      return HT._ok({ layer: L });
+    }, 'layer-failed');
+  },
+  // Pixel size of a layer on the texture.
+  layerSize: function(layer){
+    return HT._guard(function(){
+      if (!layer || !layer.img) return HT._fail('bad-args');
+      var w = layer.img.width || 0, h = layer.img.height || 0;
+      return HT._ok({ w: w * (layer.scale || 1), h: h * (layer.scale || 1) });
+    }, 'layer-size-failed');
+  },
+  // Topmost layer hit at texture pixel (x, y), or -1. Ported hit test.
+  hitTest: function(layers, x, y){
+    try{
+      layers = layers || [];
+      for (var i = layers.length - 1; i >= 0; i--){
+        var L = layers[i];
+        if (!L || !L.img) continue;
+        var dx = x - L.x, dy = y - L.y;
+        var c = Math.cos(-L.rot), s = Math.sin(-L.rot);
+        var lx = (dx * c - dy * s) / (L.scale || 1), ly = (dx * s + dy * c) / (L.scale || 1);
+        if (Math.abs(lx) < L.img.width / 2 && Math.abs(ly) < L.img.height / 2) return i;
+      }
+      return -1;
+    }catch(e){ return -1; }
+  },
+  // Composite layers over a base canvas into a NEW canvas (base untouched).
+  composite: function(baseCanvas, layers){
+    return HT._guard(function(){
+      if (!HT.enabled) return HT._fail('disabled');
+      if (!HT._hasDom()) return HT._fail('no-dom');
+      if (!baseCanvas) return HT._fail('bad-args');
+      var cv = document.createElement('canvas');
+      cv.width = baseCanvas.width; cv.height = baseCanvas.height;
+      var ctx = cv.getContext('2d');
+      ctx.drawImage(baseCanvas, 0, 0);
+      (layers || []).forEach(function(L){
+        if (!L || !L.img) return;
+        ctx.save();
+        ctx.translate(L.x, L.y);
+        ctx.rotate(L.rot || 0);
+        ctx.scale((L.scale || 1) * (L.flipH ? -1 : 1), (L.scale || 1) * (L.flipV ? -1 : 1));
+        ctx.globalAlpha = (L.opacity == null ? 1 : L.opacity);
+        ctx.drawImage(L.img, -L.img.width / 2, -L.img.height / 2);
+        ctx.restore();
+      });
+      return HT._ok({ canvas: cv, width: cv.width, height: cv.height });
+    }, 'composite-failed');
+  },
+
+  // Rebuild a GLB with replaced images.
+  // replacements: [{textureIndex, canvas}] — canvas is PNG-encoded.
+  // Same algorithm as texture-customizer's rebuildGLB (new bufferViews
+  // appended, all views re-offset, JSON + BIN re-chunked). The replaced
+  // images' OLD bufferViews stay in the file as dead bytes, same as the
+  // source tool.
+  rebuildGLB: function(glb, replacements){
+    return HT._guard(function(){
+      if (!HT.enabled) return HT._fail('disabled');
+      if (!glb || !glb.json || !glb.bin) return HT._fail('bad-args');
+      if (typeof atob === 'undefined') return HT._fail('no-atob');
+      var json = JSON.parse(JSON.stringify(glb.json));
+      var chunks = [];
+      json.bufferViews.forEach(function(bv){
+        // NOTE: wrap in Uint8Array — ArrayBuffer.slice returns an
+        // ArrayBuffer, which has no .length, so the offset math below
+        // would go NaN (the source tool has this latent bug; the port
+        // fixes it).
+        chunks.push(new Uint8Array(glb.bin.slice(bv.byteOffset || 0, (bv.byteOffset || 0) + bv.byteLength)));
+      });
+      (replacements || []).forEach(function(r){
+        if (!r || !r.canvas) return;
+        var tex = json.textures && json.textures[r.textureIndex];
+        if (!tex) return;
+        var blob = HT.texture._dataURLToBytes(r.canvas.toDataURL('image/png'));
+        var bvi = json.bufferViews.length;
+        json.bufferViews.push({ buffer: 0, byteOffset: 0, byteLength: blob.length });
+        chunks.push(blob);
+        json.images[tex.source].bufferView = bvi;
+        json.images[tex.source].mimeType = 'image/png';
+      });
+      var total = 0;
+      var offsets = chunks.map(function(c){
+        var off = total;
+        total += c.length + ((4 - c.length % 4) % 4);
+        return off;
+      });
+      json.bufferViews.forEach(function(bv, i){ bv.byteOffset = offsets[i]; });
+      var bin = new Uint8Array(total);
+      chunks.forEach(function(c, i){ bin.set(c, offsets[i]); });
+      json.buffers[0].byteLength = total;
+      var jstr = new TextEncoder().encode(JSON.stringify(json));
+      var jpad = (4 - jstr.length % 4) % 4;
+      var out = new Uint8Array(12 + 8 + jstr.length + jpad + 8 + total);
+      var dv = new DataView(out.buffer);
+      dv.setUint32(0, 0x46546C67, true);
+      dv.setUint32(4, 2, true);
+      dv.setUint32(8, out.length, true);
+      dv.setUint32(12, jstr.length + jpad, true);
+      dv.setUint32(16, 0x4E4F534A, true);
+      out.set(jstr, 20);
+      dv.setUint32(20 + jstr.length + jpad, total, true);
+      dv.setUint32(24 + jstr.length + jpad, 0x004E4942, true);
+      out.set(bin, 28 + jstr.length + jpad);
+      return HT._ok({ buffer: out.buffer, bytes: out.length });
+    }, 'rebuild-failed');
+  },
+  _dataURLToBytes: function(url){
+    var b = atob(url.split(',')[1]);
+    var u = new Uint8Array(b.length);
+    for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+    return u;
+  },
+
+  // ---- engine bridge: push a texture-customizer layer into the ----
+  // engine's logo flow (addLogo). The engine re-composites from the
+  // pristine texture, so pushed layers stack with logos/paint and
+  // survive rebinds. Flips are baked into the layer image first (the
+  // engine's layer model has no flip). texSize {w,h} is the texture
+  // size in pixels; flipY is read from the live mesh map when found
+  // (GLTFLoader textures are flipY=false by default).
+  pushLayer: function(f, slot, layer, texSize){
+    return new Promise(function(resolve){
+      try{
+        if (!HT.enabled){ resolve(HT._fail('disabled')); return; }
+        var B = HT._engine();
+        if (!B){ resolve(HT._fail('no-engine')); return; }
+        if (!f || !slot || !layer || !layer.img || !texSize || !texSize.w || !texSize.h){
+          resolve(HT._fail('bad-args')); return;
+        }
+        if (!HT._hasDom()){ resolve(HT._fail('no-dom')); return; }
+        var flipY = false, flipYAssumed = true;
+        try{
+          var meshName = slot, spec = null;
+          if (typeof B.slotFor === 'function') spec = B.slotFor(slot);
+          if (spec && spec.meshes && spec.meshes.length) meshName = spec.meshes[0];
+          var mesh = null;
+          if (f.model) f.model.traverse(function(o){ if (!mesh && o.isMesh && o.name === meshName) mesh = o; });
+          if (mesh && mesh.material && mesh.material.map && typeof mesh.material.map.flipY === 'boolean'){
+            flipY = mesh.material.map.flipY;
+            flipYAssumed = false;
+          }
+        }catch(e){}
+        // Bake flips into an offscreen canvas, then a data URL.
+        var src = layer.img;
+        var cv = document.createElement('canvas');
+        cv.width = src.width; cv.height = src.height;
+        var g = cv.getContext('2d');
+        g.translate(cv.width / 2, cv.height / 2);
+        g.scale(layer.flipH ? -1 : 1, layer.flipV ? -1 : 1);
+        g.drawImage(src, -cv.width / 2, -cv.height / 2);
+        var url = cv.toDataURL('image/png');
+        var place = {
+          u: HT._clamp(layer.x / texSize.w, 0, 1),
+          v: flipY ? HT._clamp(1 - layer.y / texSize.h, 0, 1) : HT._clamp(layer.y / texSize.h, 0, 1),
+          w: HT._clamp((src.width * (layer.scale || 1)) / texSize.w, 0.01, 4),
+          h: HT._clamp((src.height * (layer.scale || 1)) / texSize.h, 0.01, 4),
+          rotation: layer.rot || 0,
+          opacity: (layer.opacity == null ? 1 : layer.opacity)
+        };
+        Promise.resolve(B.addLogo(f, slot, url, place)).then(function(r){
+          if (r && r.ok) resolve(HT._ok({ layerId: r.layerId, mesh: r.mesh, place: place, flipY: flipY, flipYAssumed: flipYAssumed }));
+          else resolve(HT._fail((r && r.reason) || 'engine-logo-failed', { place: place }));
+        }, function(e){ resolve(HT._fail('engine-logo-failed', { error: String(e && e.message || e) })); });
+      }catch(e){ resolve(HT._fail('push-failed', { error: String(e && e.message || e) })); }
+    });
+  },
+  // Push a whole layer stack, in order. Stops at the first failure.
+  pushLayers: function(f, slot, layers, texSize){
+    return new Promise(function(resolve){
+      var pushed = [];
+      var i = 0;
+      var next = function(){
+        if (i >= (layers || []).length){ resolve(HT._ok({ pushed: pushed })); return; }
+        HT.texture.pushLayer(f, slot, layers[i], texSize).then(function(r){
+          if (!r.ok){ resolve(HT._fail(r.reason || 'push-failed', { pushed: pushed, at: i })); return; }
+          pushed.push(r.layerId);
+          i++;
+          next();
+        });
+      };
+      next();
+    });
+  },
+
+  // ---- embeddable touch editor (texture-customizer gestures) ----
+  // mountEditor(el, opts) builds a compact editor into a DOM element:
+  // Load GLB (file or URL), texture picker, 2D canvas (drag to move,
+  // pinch to scale uniformly + twist to rotate), Add Image / Flip H /
+  // Flip V / Delete / Apply / Push-to-fighter / Export GLB.
+  // opts: {glbUrl, fighter, slot} — fighter+slot enable Push-to-fighter.
+  // Returns {ok, editor} — editor.destroy() removes the UI.
+  mountEditor: function(el, opts){
+    return HT._guard(function(){
+      if (!HT.enabled) return HT._fail('disabled');
+      if (!HT._hasDom()) return HT._fail('no-dom');
+      if (!el) return HT._fail('bad-args');
+      opts = opts || {};
+      var S = { glb: null, textures: [], activeTex: -1, layers: [], selLayer: -1, texCanvas: null };
+      el.innerHTML = '';
+      var box = document.createElement('div');
+      box.style.cssText = 'font-family:system-ui,sans-serif;background:#0b1220;color:#e5e7eb;border-radius:12px;padding:12px;max-width:560px';
+      box.innerHTML =
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">' +
+        '<button data-a="load" style="flex:1;padding:10px;border-radius:8px;border:1px solid #374151;background:#1f2937;color:#fff">Load GLB</button>' +
+        '<button data-a="export" disabled style="flex:1;padding:10px;border-radius:8px;border:1px solid #374151;background:#1f2937;color:#fff">Export GLB</button>' +
+        '<button data-a="push" disabled style="flex:1;padding:10px;border-radius:8px;border:1px solid #374151;background:#1f2937;color:#fff">Push to fighter</button>' +
+        '</div>' +
+        '<div data-a="texlist" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"></div>' +
+        '<div style="background:#111827;border-radius:8px;padding:6px;margin-bottom:10px;overflow:hidden">' +
+        '<canvas data-a="cv" width="512" height="512" style="width:100%;touch-action:none;display:block"></canvas></div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">' +
+        '<button data-a="addimg" disabled style="flex:1;padding:10px;border-radius:8px;border:1px solid #374151;background:#1f2937;color:#fff">Add image</button>' +
+        '<button data-a="fliph" disabled style="padding:10px 14px;border-radius:8px;border:1px solid #374151;background:#1f2937;color:#fff">Flip H</button>' +
+        '<button data-a="flipv" disabled style="padding:10px 14px;border-radius:8px;border:1px solid #374151;background:#1f2937;color:#fff">Flip V</button>' +
+        '<button data-a="del" disabled style="padding:10px 14px;border-radius:8px;border:1px solid #b91c1c;background:#7f1d1d;color:#fff">Delete</button>' +
+        '<button data-a="apply" disabled style="flex:1;padding:10px;border-radius:8px;border:1px solid #1d4ed8;background:#1e40af;color:#fff">Apply to texture</button>' +
+        '</div>' +
+        '<div data-a="status" style="font-size:12px;color:#9ca3af">Load a GLB to start. Drag to move a layer; pinch to scale, twist to rotate.</div>' +
+        '<input data-a="file-glb" type="file" accept=".glb" hidden>' +
+        '<input data-a="file-img" type="file" accept="image/*" hidden>';
+      el.appendChild(box);
+      var q = function(a){ return box.querySelector('[data-a="' + a + '"]'); };
+      var status = function(t){ q('status').textContent = t; };
+      var cv = q('cv'), ctx = cv.getContext('2d');
+      function draw(){
+        ctx.clearRect(0, 0, cv.width, cv.height);
+        if (!S.texCanvas) return;
+        cv.width = S.texCanvas.width; cv.height = S.texCanvas.height;
+        ctx = cv.getContext('2d');
+        ctx.drawImage(S.texCanvas, 0, 0);
+        S.layers.forEach(function(L, i){
+          ctx.save();
+          ctx.translate(L.x, L.y);
+          ctx.rotate(L.rot || 0);
+          ctx.scale((L.scale || 1) * (L.flipH ? -1 : 1), (L.scale || 1) * (L.flipV ? -1 : 1));
+          ctx.globalAlpha = 0.95;
+          ctx.drawImage(L.img, -L.img.width / 2, -L.img.height / 2);
+          ctx.restore();
+          if (i === S.selLayer){
+            ctx.save();
+            ctx.translate(L.x, L.y);
+            ctx.rotate(L.rot || 0);
+            var w = L.img.width * (L.scale || 1), h = L.img.height * (L.scale || 1);
+            ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 3;
+            ctx.strokeRect(-w / 2, -h / 2, w, h);
+            ctx.restore();
+          }
+        });
+      }
+      function refresh(){
+        q('addimg').disabled = S.activeTex < 0;
+        q('fliph').disabled = q('flipv').disabled = q('del').disabled = S.selLayer < 0;
+        q('apply').disabled = S.layers.length === 0 || S.activeTex < 0;
+        q('export').disabled = !S.glb;
+        q('push').disabled = !(opts.fighter && opts.slot && S.layers.length);
+      }
+      function canvasPos(ev){
+        var r = cv.getBoundingClientRect();
+        return { x: (ev.clientX - r.left) / r.width * cv.width,
+                 y: (ev.clientY - r.top) / r.height * cv.height };
+      }
+      var gesture = null;
+      cv.addEventListener('pointerdown', function(e){
+        try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+        if (!gesture) gesture = { pts: new Map(), startDist: 0, startAngle: 0, layerStart: null };
+        gesture.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (gesture.pts.size === 1){
+          var p = canvasPos(e);
+          S.selLayer = HT.texture.hitTest(S.layers, p.x, p.y);
+          if (S.selLayer >= 0){
+            var L = S.layers[S.selLayer];
+            gesture.layerStart = { x: L.x, y: L.y, scale: L.scale, rot: L.rot, px: p.x, py: p.y };
+          }
+          draw(); refresh();
+        } else if (gesture.pts.size === 2 && S.selLayer >= 0){
+          var pts = Array.from(gesture.pts.values());
+          gesture.startDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          gesture.startAngle = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
+          var L2 = S.layers[S.selLayer];
+          gesture.layerStart = { scale: L2.scale, rot: L2.rot };
+        }
+      });
+      cv.addEventListener('pointermove', function(e){
+        if (!gesture || !gesture.pts.has(e.pointerId) || S.selLayer < 0) return;
+        gesture.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        var L = S.layers[S.selLayer];
+        if (gesture.pts.size === 1 && gesture.layerStart){
+          var p = canvasPos(e);
+          L.x = gesture.layerStart.x + (p.x - gesture.layerStart.px);
+          L.y = gesture.layerStart.y + (p.y - gesture.layerStart.py);
+          draw();
+        } else if (gesture.pts.size === 2 && gesture.layerStart){
+          var pts = Array.from(gesture.pts.values());
+          var dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          var angle = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
+          L.scale = Math.max(0.05, gesture.layerStart.scale * (dist / gesture.startDist));
+          L.rot = gesture.layerStart.rot + (angle - gesture.startAngle);
+          draw();
+        }
+      });
+      var endGesture = function(e){
+        if (!gesture) return;
+        gesture.pts.delete(e.pointerId);
+        if (gesture.pts.size === 0) gesture = null;
+        else if (gesture.pts.size === 1 && S.selLayer >= 0){
+          var L = S.layers[S.selLayer];
+          gesture.layerStart = { x: L.x, y: L.y, scale: L.scale, rot: L.rot, px: L.x, py: L.y };
+        }
+        refresh();
+      };
+      cv.addEventListener('pointerup', endGesture);
+      cv.addEventListener('pointercancel', endGesture);
+      function selectTexture(ti){
+        S.activeTex = ti; S.layers = []; S.selLayer = -1;
+        HT.texture.extractTextureCanvas(S.glb, ti).then(function(r){
+          if (!r.ok){ status('Could not decode texture ' + ti + ' (' + r.reason + ')'); return; }
+          S.texCanvas = r.canvas;
+          draw(); refresh();
+          status('Texture ' + ti + ' (' + r.width + 'x' + r.height + ') — add an image to layer it.');
+        });
+      }
+      function loadGlb(buf, name){
+        var r = HT.texture.parseGLB(buf, name);
+        if (!r.ok){ status('Could not parse GLB (' + r.reason + ')'); return; }
+        S.glb = r.glb; S.textures = []; S.activeTex = -1; S.layers = []; S.selLayer = -1;
+        var lt = HT.texture.listTextures(S.glb);
+        var listEl = q('texlist');
+        listEl.innerHTML = '';
+        (lt.ok ? lt.textures : []).forEach(function(t){
+          var b = document.createElement('button');
+          b.textContent = t.name;
+          b.style.cssText = 'padding:8px 10px;border-radius:8px;border:1px solid #374151;background:#1f2937;color:#fff;font-size:12px';
+          b.onclick = function(){ selectTexture(t.index); };
+          listEl.appendChild(b);
+        });
+        status((lt.ok ? lt.textures.length : 0) + ' textures in ' + (name || 'model') + ' — pick one.');
+        if (lt.ok && lt.textures.length) selectTexture(lt.textures[0].index);
+        refresh();
+      }
+      q('load').onclick = function(){ q('file-glb').click(); };
+      q('file-glb').onchange = function(){
+        var file = q('file-glb').files[0];
+        if (!file) return;
+        file.arrayBuffer().then(function(buf){ loadGlb(buf, file.name); });
+        q('file-glb').value = '';
+      };
+      q('addimg').onclick = function(){ q('file-img').click(); };
+      q('file-img').onchange = function(){
+        var file = q('file-img').files[0];
+        if (!file || !S.texCanvas) return;
+        var reader = new FileReader();
+        reader.onload = function(){
+          var im = new Image();
+          im.onload = function(){
+            var startScale = Math.min(1, (S.texCanvas.width * 0.5) / im.width);
+            var lr = HT.texture.newLayer(im, { x: S.texCanvas.width / 2, y: S.texCanvas.height / 2, scale: startScale });
+            if (lr.ok){ S.layers.push(lr.layer); S.selLayer = S.layers.length - 1; }
+            draw(); refresh();
+          };
+          im.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+        q('file-img').value = '';
+      };
+      q('fliph').onclick = function(){ if (S.selLayer >= 0){ S.layers[S.selLayer].flipH = !S.layers[S.selLayer].flipH; draw(); } };
+      q('flipv').onclick = function(){ if (S.selLayer >= 0){ S.layers[S.selLayer].flipV = !S.layers[S.selLayer].flipV; draw(); } };
+      q('del').onclick = function(){ if (S.selLayer >= 0){ S.layers.splice(S.selLayer, 1); S.selLayer = -1; draw(); refresh(); } };
+      q('apply').onclick = function(){
+        var r = HT.texture.composite(S.texCanvas, S.layers);
+        if (!r.ok){ status('Apply failed (' + r.reason + ')'); return; }
+        S.texCanvas = r.canvas;
+        S.layers = []; S.selLayer = -1;
+        draw(); refresh();
+        status('Layers flattened into the texture. Export GLB to save, or keep layering.');
+      };
+      q('export').onclick = function(){
+        if (!S.glb) return;
+        var reps = (S.activeTex >= 0 && S.texCanvas) ? [{ textureIndex: S.activeTex, canvas: S.texCanvas }] : [];
+        var r = HT.texture.rebuildGLB(S.glb, reps);
+        if (!r.ok){ status('Export failed (' + r.reason + ')'); return; }
+        var blob = new Blob([r.buffer], { type: 'model/gltf-binary' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = (S.glb.name || 'model').replace(/\.glb$/i, '') + '_custom.glb';
+        a.click();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); }, 5000);
+        status('Exported ' + (r.bytes / 1024).toFixed(0) + ' KB GLB.');
+      };
+      q('push').onclick = function(){
+        if (!opts.fighter || !opts.slot || !S.texCanvas) return;
+        status('Pushing ' + S.layers.length + ' layer(s) to the fighter…');
+        HT.texture.pushLayers(opts.fighter, opts.slot, S.layers,
+          { w: S.texCanvas.width, h: S.texCanvas.height }).then(function(r){
+          status(r.ok ? ('Pushed ' + r.pushed.length + ' layer(s) into the logo stack.')
+                      : ('Push failed (' + r.reason + ') — ' + (r.pushed ? r.pushed.length : 0) + ' pushed.'));
+          if (r.ok){ S.layers = []; S.selLayer = -1; draw(); refresh(); }
+        });
+      };
+      if (opts.glbUrl){
+        status('Loading ' + opts.glbUrl + '…');
+        fetch(opts.glbUrl).then(function(res){
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.arrayBuffer();
+        }).then(function(buf){ loadGlb(buf, opts.glbUrl.split('/').pop()); })
+        .catch(function(e){ status('Could not load GLB (' + String(e && e.message || e) + ')'); });
+      }
+      refresh();
+      return HT._ok({ editor: {
+        element: box,
+        state: S,
+        selectTexture: selectTexture,
+        loadGlb: loadGlb,
+        destroy: function(){ try{ el.removeChild(box); }catch(e){} }
+      }});
+    }, 'mount-failed');
+  }
+};
+
+// ================= VRM SPRING BONES (three-vrm pull, no dependency) =================
+// A VRM-spec verlet spring-bone solver, implemented from the
+// VRMC_springBone-1.0 reference pseudocode (vrm-c/vrm-specification):
+// inertia + stiffness + gravity, length constraint, sphere + capsule
+// colliders, rotation via initialLocalRotation * fromTo(boneAxis, to).
+// No npm dependency: three-vrm (@pixiv/three-vrm 3.5.5, MIT) can take
+// over via delegateToThreeVRM() when the arcade loads it. VRM 0.x
+// secondaryAnimation boneGroups are also read (best-effort).
+// 'center' space is NOT implemented (rarely used for hair).
+HT.springs = {
+  config: { maxChains: 32, maxJointsPerChain: 16, quality: 'full' }, // quality: 'full' | 'half'
+  _chainList: [], // [{fighter, chain}] — WeakMap can't be iterated
+
+  // ---- VRM parsing (pure, no THREE) ----
+  // Returns {ok, version:'1.0'|'0.x', groups, colliders, colliderGroups}
+  // groups: [{name, joints:[{node, params}], colliderGroups:[idx]}]
+  //   params: {stiffness, gravityPower, gravityDir:[x,y,z], dragForce, hitRadius}
+  // colliders: [{node, shape:{type:'sphere', offset, radius} |
+  //                             {type:'capsule', offset, radius, tail}}]
+  parseVRM: function(glbJson){
+    return HT._guard(function(){
+      if (!glbJson || typeof glbJson !== 'object') return HT._fail('bad-args');
+      var ext = glbJson.extensions || {};
+      // --- VRM 1.0: extensions.VRMC_springBone ---
+      var sb1 = ext.VRMC_springBone;
+      if (sb1){
+        var joints = sb1.joints || [];
+        var colliders = (sb1.colliders || []).map(function(c){
+          var sh = c.shape || {};
+          if (sh.sphere) return { node: c.node, shape: { type: 'sphere', offset: sh.sphere.offset || [0, 0, 0], radius: sh.sphere.radius || 0 } };
+          if (sh.capsule) return { node: c.node, shape: { type: 'capsule', offset: sh.capsule.offset || [0, 0, 0], radius: sh.capsule.radius || 0, tail: sh.capsule.tail || [0, 0, 0] } };
+          return null;
+        }).filter(function(c){ return !!c; });
+        var groups = (sb1.springs || []).map(function(s, si){
+          return { name: s.name || ('spring' + si),
+            joints: (s.joints || []).map(function(ji){
+              var j = joints[ji] || {};
+              return { node: j.node, params: {
+                stiffness: (j.stiffness == null ? 1 : j.stiffness),
+                gravityPower: (j.gravityPower == null ? 1 : j.gravityPower),
+                gravityDir: j.gravityDir || [0, -1, 0],
+                dragForce: (j.dragForce == null ? 0.5 : j.dragForce),
+                hitRadius: (j.hitRadius == null ? 0 : j.hitRadius) } };
+            }),
+            colliderGroups: s.colliderGroups || [] };
+        });
+        return HT._ok({ version: '1.0', groups: groups, colliders: colliders,
+          colliderGroups: sb1.colliderGroups || [] });
+      }
+      // --- VRM 0.x: extensions.VRM.secondaryAnimation ---
+      var vrm0 = ext.VRM;
+      var sa = vrm0 && vrm0.secondaryAnimation;
+      if (sa){
+        var boneGroups = sa.boneGroups || sa.springBoneGroups || [];
+        var colliders0 = [];
+        var cg0 = (sa.colliderGroups || []).map(function(cg){
+          var idxs = [];
+          (cg.colliders || []).forEach(function(c){
+            idxs.push(colliders0.length);
+            colliders0.push({ node: cg.node, shape: { type: 'sphere',
+              offset: c.offset || [0, 0, 0], radius: c.radius || 0 } });
+          });
+          return { name: '', colliders: idxs };
+        });
+        var groups0 = boneGroups.map(function(g, gi){
+          var p = { stiffness: (g.stiffnessForce == null ? (g.stiffness == null ? 1 : g.stiffness) : g.stiffnessForce),
+            gravityPower: (g.gravityPower == null ? 1 : g.gravityPower),
+            gravityDir: g.gravityDir || [0, -1, 0],
+            dragForce: (g.dragForce == null ? 0.5 : g.dragForce),
+            hitRadius: (g.hitRadius == null ? 0 : g.hitRadius) };
+          return { name: g.comment || ('boneGroup' + gi),
+            joints: (g.bones || []).map(function(node){ return { node: node, params: p }; }),
+            colliderGroups: g.colliderGroups || [] };
+        });
+        if (groups0.length) return HT._ok({ version: '0.x', groups: groups0, colliders: colliders0, colliderGroups: cg0 });
+      }
+      return HT._fail('no-vrm-springbones');
+    }, 'parse-vrm-failed');
+  },
+
+  // ---- pure solver core (no THREE; unit-tested in node) ----
+  // One verlet step for one joint. j: {boneAxis, length, initialLocalQuat,
+  // initialLocalPos, currentTail, prevTail, params}. ctx: {worldPos,
+  // parentWorldPos, parentWorldQuat}. colliders: resolved world-space
+  // [{type:'sphere', center, radius} | {type:'capsule', head, tail, radius}].
+  // Mutates j.currentTail/prevTail. Returns {localQuat, nextTail}.
+  _stepJoint: function(j, dt, ctx, colliders){
+    var V3 = HT.V3, QT = HT.QT;
+    var p = j.params;
+    var drag = (p.dragForce == null ? 0.5 : p.dragForce);
+    var stiff = (p.stiffness == null ? 1 : p.stiffness);
+    var grav = (p.gravityPower == null ? 1 : p.gravityPower);
+    var gdir = p.gravityDir || [0, -1, 0];
+    // Inertia: (currentTail - prevTail) * (1 - dragForce)
+    var inertia = V3.scale(V3.sub(j.currentTail, j.prevTail), 1 - drag);
+    // Stiffness: dt * parentWorldQuat * initialLocalQuat * boneAxis * stiffness
+    var restQ = QT.mul(ctx.parentWorldQuat, j.initialLocalQuat);
+    var restAxis = QT.rotVec(restQ, j.boneAxis);
+    var stiffness = V3.scale(restAxis, dt * stiff);
+    // Gravity: dt * gravityDir * gravityPower
+    var external = V3.scale(gdir, dt * grav);
+    var nextTail = V3.add(V3.add(V3.add(j.currentTail, inertia), stiffness), external);
+    // Length constraint
+    var dir = V3.norm(V3.sub(nextTail, ctx.worldPos));
+    if (dir[0] === 0 && dir[1] === 0 && dir[2] === 0) dir = V3.norm(V3.sub(j.currentTail, ctx.worldPos));
+    nextTail = V3.add(ctx.worldPos, V3.scale(dir, j.length));
+    // Colliders (spec: push out, then re-constrain length). Three
+    // passes: the push-out and the length constraint fight each other,
+    // so one pass leaves a small re-penetration; the passes converge it
+    // geometrically (residual < 1mm on a 50mm radius after three).
+    var hitR = (p.hitRadius == null ? 0 : p.hitRadius);
+    for (var iter = 0; iter < 3; iter++){
+    (colliders || []).forEach(function(c){
+      var delta, dist, direction;
+      if (c.type === 'capsule'){
+        var o2t = V3.sub(c.tail, c.head);
+        var d0 = V3.sub(nextTail, c.head);
+        var dot = V3.dot(o2t, d0);
+        var sq = V3.dot(o2t, o2t);
+        if (dot <= 0) delta = d0;
+        else if (dot >= sq) delta = V3.sub(nextTail, c.tail);
+        else delta = V3.sub(d0, V3.scale(o2t, dot / sq));
+        dist = V3.len(delta) - c.radius - hitR;
+        direction = V3.norm(delta);
+      } else {
+        delta = V3.sub(nextTail, c.center);
+        dist = V3.len(delta) - c.radius - hitR;
+        direction = V3.norm(delta);
+      }
+      // Degenerate case: the tail sits exactly on the collider (centre
+      // or axis), so the push direction is undefined — fall back to the
+      // bone-to-tail direction, then +X. (The spec pseudocode has the
+      // same hole; without this the push is a no-op.)
+      if (direction[0] === 0 && direction[1] === 0 && direction[2] === 0){
+        direction = V3.norm(V3.sub(nextTail, ctx.worldPos));
+        if (direction[0] === 0 && direction[1] === 0 && direction[2] === 0) direction = [1, 0, 0];
+      }
+      if (dist < 0){
+        nextTail = V3.sub(nextTail, V3.scale(direction, dist));
+        var d2 = V3.norm(V3.sub(nextTail, ctx.worldPos));
+        if (!(d2[0] === 0 && d2[1] === 0 && d2[2] === 0)) nextTail = V3.add(ctx.worldPos, V3.scale(d2, j.length));
+      }
+    });
+    }
+    j.prevTail = j.currentTail;
+    j.currentTail = nextTail;
+    // Rotation: initialLocalRotation * fromTo(boneAxis, to), where to is
+    // the tail direction in the node's rest-local frame (spec formula).
+    var restPos = V3.add(ctx.parentWorldPos, QT.rotVec(ctx.parentWorldQuat, j.initialLocalPos));
+    var to = V3.norm(QT.rotVec(QT.inv(restQ), V3.sub(nextTail, restPos)));
+    var localQuat;
+    if (to[0] === 0 && to[1] === 0 && to[2] === 0) localQuat = j.initialLocalQuat.slice();
+    else localQuat = QT.mul(j.initialLocalQuat, QT.fromUnitVectors(j.boneAxis, to));
+    return { localQuat: localQuat, nextTail: nextTail };
+  },
+
+  // Build a chain from THREE bone objects (root -> tip order).
+  // params: one params object, or one per joint.
+  buildChain: function(bones, params, THREE){
+    return HT._guard(function(){
+      if (!bones || !bones.length) return HT._fail('bad-args');
+      if (!THREE) return HT._fail('no-three');
+      var cap = HT.springs.config.maxJointsPerChain;
+      var truncated = bones.length > cap;
+      bones = bones.slice(0, cap);
+      var joints = [];
+      var prevAxisW = null, prevLen = 0.1;
+      for (var i = 0; i < bones.length; i++){
+        var bone = bones[i];
+        var pos = HT._worldPos(bone, THREE);
+        var quat = HT._worldQuat(bone, THREE);
+        var child = bones[i + 1] || null;
+        var axisW, len;
+        if (child){
+          var cpos = HT._worldPos(child, THREE);
+          axisW = HT.V3.norm(HT.V3.sub(cpos, pos));
+          len = HT.V3.len(HT.V3.sub(cpos, pos)) || 0.1;
+        } else {
+          axisW = prevAxisW || [0, -1, 0]; // tip: continue the chain's direction (hair hangs down)
+          len = prevLen;
+        }
+        if (axisW[0] === 0 && axisW[1] === 0 && axisW[2] === 0) axisW = [0, -1, 0];
+        var axisLocal = HT.QT.rotVec(HT.QT.inv(quat), axisW);
+        var jp = Array.isArray(params) ? (params[i] || params[0] || {}) : (params || {});
+        joints.push({
+          bone: bone,
+          boneAxis: axisLocal,
+          length: len,
+          initialLocalQuat: HT.QT.fromThree(bone.quaternion),
+          initialLocalPos: HT._v3Of(bone.position),
+          currentTail: HT.V3.add(pos, HT.V3.scale(axisW, len)),
+          prevTail: HT.V3.add(pos, HT.V3.scale(axisW, len)),
+          params: {
+            stiffness: (jp.stiffness == null ? 1 : jp.stiffness),
+            gravityPower: (jp.gravityPower == null ? 1 : jp.gravityPower),
+            gravityDir: jp.gravityDir || [0, -1, 0],
+            dragForce: (jp.dragForce == null ? 0.5 : jp.dragForce),
+            hitRadius: (jp.hitRadius == null ? 0 : jp.hitRadius) }
+        });
+        prevAxisW = axisW; prevLen = len;
+      }
+      return HT._ok({ chain: { joints: joints, colliders: [], name: '' }, truncated: truncated });
+    }, 'build-chain-failed');
+  },
+
+  // Resolve a chain's colliders to world space for this frame.
+  _resolveColliders: function(chain, THREE){
+    var out = [];
+    (chain.colliders || []).forEach(function(c){
+      try{
+        var pos = HT._worldPos(c.object, THREE);
+        var quat = HT._worldQuat(c.object, THREE);
+        if (c.shape.type === 'capsule'){
+          out.push({ type: 'capsule',
+            head: HT.V3.add(pos, HT.QT.rotVec(quat, c.shape.offset)),
+            tail: HT.V3.add(pos, HT.QT.rotVec(quat, c.shape.tail)),
+            radius: c.shape.radius });
+        } else {
+          out.push({ type: 'sphere',
+            center: HT.V3.add(pos, HT.QT.rotVec(quat, c.shape.offset)),
+            radius: c.shape.radius });
+        }
+      }catch(e){}
+    });
+    return out;
+  },
+
+  // Attach spring bones to a fighter.
+  // opts.glbJson + opts.sceneRoot: parse VRM spring data from the GLB
+  //   JSON and resolve node indices by name against the loaded scene.
+  // opts.bones: manual chain (THREE objects, or names resolved on f.model).
+  // opts.params: spring params for manual chains.
+  // opts.colliders: [{object|name, shape}] manual colliders.
+  // Returns {ok, chains, physics:'spring'|'rigid'} — 'rigid' is the
+  // honest answer when no chain data exists (e.g. swapped 2K26 hair).
+  attach: function(f, opts){
+    return HT._guard(function(){
+      if (!HT.enabled) return HT._fail('disabled');
+      if (!f) return HT._fail('bad-args');
+      var THREE = HT._three();
+      if (!THREE) return HT._fail('no-three');
+      opts = opts || {};
+      var root = opts.sceneRoot || f.model;
+      if (!root) return HT._fail('no-model');
+      try{ root.updateMatrixWorld(true); }catch(e){}
+      var built = [];
+      var notes = [];
+      var addBuilt = function(chain, name){
+        chain.name = name || ('chain' + built.length);
+        built.push(chain);
+      };
+      if (opts.glbJson){
+        var parsed = HT.springs.parseVRM(opts.glbJson);
+        if (parsed.ok){
+          var nodes = opts.glbJson.nodes || [];
+          var nameOf = function(idx){ return (nodes[idx] && nodes[idx].name) || null; };
+          var objOf = function(idx){
+            var n = nameOf(idx);
+            return n ? HT._findByName(root, n) : null;
+          };
+          var colliderObjs = parsed.colliders.map(function(c){
+            return { object: objOf(c.node), shape: c.shape };
+          }).filter(function(c){ return !!c.object; });
+          parsed.groups.forEach(function(g){
+            var bones = [];
+            var params = [];
+            var missing = 0;
+            g.joints.forEach(function(j){
+              var o = objOf(j.node);
+              if (o){ bones.push(o); params.push(j.params); } else missing++;
+            });
+            if (missing) notes.push(g.name + ': ' + missing + ' joint node(s) not found in scene');
+            if (!bones.length) return;
+            var r = HT.springs.buildChain(bones, params, THREE);
+            if (r.ok){
+              (g.colliderGroups || []).forEach(function(cgi){
+                var cg = parsed.colliderGroups[cgi];
+                (cg && cg.colliders || []).forEach(function(ci){
+                  if (colliderObjs[ci]) r.chain.colliders.push(colliderObjs[ci]);
+                });
+              });
+              addBuilt(r.chain, g.name);
+              if (r.truncated) notes.push(g.name + ': truncated to ' + HT.springs.config.maxJointsPerChain + ' joints');
+            }
+          });
+        } else notes.push('no VRM spring data in GLB (' + parsed.reason + ')');
+      }
+      if (opts.bones && opts.bones.length){
+        var bones = opts.bones.map(function(b){
+          return (typeof b === 'string') ? HT._findByName(root, b) : b;
+        }).filter(function(b){ return !!b; });
+        if (bones.length){
+          var r2 = HT.springs.buildChain(bones, opts.params, THREE);
+          if (r2.ok){
+            (opts.colliders || []).forEach(function(c){
+              var o = (typeof c.object === 'string') ? HT._findByName(root, c.object) : c.object;
+              if (o && c.shape) r2.chain.colliders.push({ object: o, shape: c.shape });
+            });
+            addBuilt(r2.chain, opts.name || 'manual');
+            if (r2.truncated) notes.push('manual chain truncated to ' + HT.springs.config.maxJointsPerChain + ' joints');
+          }
+        } else notes.push('manual chain: no named bones found');
+      }
+      if (!built.length && !opts.glbJson && !opts.bones){
+        // Auto-scan: hair-named bone chains under the head.
+        var found = HT.springs._findHairChains(root);
+        found.forEach(function(bones){
+          var r3 = HT.springs.buildChain(bones, opts.params, THREE);
+          if (r3.ok) addBuilt(r3.chain, 'auto:' + (bones[0] && bones[0].name));
+        });
+        if (!found.length) notes.push('no hair bone chains found under the head');
+      }
+      var existing = (HT._chains && HT._chains.get(f)) || [];
+      if (existing.length + built.length > HT.springs.config.maxChains){
+        return HT._fail('chain-cap', { max: HT.springs.config.maxChains, have: existing.length, want: built.length });
+      }
+      built.forEach(function(c){
+        existing.push(c);
+        HT.springs._chainList.push({ fighter: f, chain: c });
+      });
+      if (HT._chains) HT._chains.set(f, existing);
+      if (!built.length) return HT._ok({ chains: [], physics: 'rigid', notes: notes });
+      return HT._ok({ chains: built.map(function(c){ return c.name; }),
+        physics: 'spring', joints: built.reduce(function(n, c){ return n + c.joints.length; }, 0),
+        notes: notes });
+    }, 'attach-failed');
+  },
+
+  // Manual chain from bone names (resolved on f.model) or objects.
+  addChain: function(f, bones, params, colliders){
+    return HT.springs.attach(f, { bones: bones, params: params, colliders: colliders });
+  },
+
+  // Find hair-named bone chains: every bone with 'hair' in its name that
+  // has no hair-named ancestor starts a chain; walk down first-child
+  // hair descendants. Returns [bones[]].
+  _findHairChains: function(root){
+    var out = [];
+    try{
+      var hairBones = [];
+      root.traverse(function(o){
+        if ((o.isBone || o.type === 'Bone') && /hair/i.test(o.name)) hairBones.push(o);
+      });
+      hairBones.forEach(function(b){
+        var p = b.parent, hasHairParent = false;
+        while (p && p !== root){ if (/hair/i.test(p.name || '')){ hasHairParent = true; break; } p = p.parent; }
+        if (hasHairParent) return;
+        var chain = [b], cur = b;
+        while (cur){
+          var next = null;
+          (cur.children || []).forEach(function(ch){
+            if (!next && (ch.isBone || ch.type === 'Bone') && /hair/i.test(ch.name)) next = ch;
+          });
+          if (next) chain.push(next);
+          cur = next;
+        }
+        if (chain.length) out.push(chain);
+      });
+    }catch(e){}
+    return out;
+  },
+
+  // Step every registered chain. dt in seconds (clamped to 0.05).
+  // The arcade calls this once per frame, or startLoop() does it.
+  update: function(dt){
+    return HT._guard(function(){
+      if (!HT.enabled) return HT._fail('disabled');
+      var THREE = HT._three();
+      if (!THREE) return HT._fail('no-three');
+      dt = HT._clamp(dt == null ? 0.016 : dt, 0, 0.05);
+      if (HT.springs.config.quality === 'half'){
+        HT._loopHalfTick = !HT._loopHalfTick;
+        if (!HT._loopHalfTick) return HT._ok({ stepped: 0, skipped: 'half-quality' });
+        dt = dt * 2;
+      }
+      var roots = [];
+      HT.springs._chainList.forEach(function(entry){
+        var chain = entry.chain, f = entry.fighter;
+        var root = (f && f.model) || null;
+        if (root && roots.indexOf(root) < 0){
+          roots.push(root);
+          try{ root.updateMatrixWorld(true); }catch(e){}
+        }
+        var colliders = HT.springs._resolveColliders(chain, THREE);
+        chain.joints.forEach(function(j){
+          try{
+            var bone = j.bone;
+            var worldPos = HT._worldPos(bone, THREE);
+            var parent = bone.parent;
+            var parentWorldPos = parent ? HT._worldPos(parent, THREE) : [0, 0, 0];
+            var parentWorldQuat = parent ? HT._worldQuat(parent, THREE) : [0, 0, 0, 1];
+            var r = HT.springs._stepJoint(j, dt,
+              { worldPos: worldPos, parentWorldPos: parentWorldPos, parentWorldQuat: parentWorldQuat },
+              colliders);
+            HT._setLocalQuat(bone, r.localQuat);
+            // The parent of the NEXT joint is this bone: its world
+            // transform changed, so refresh it before the next step.
+            try{ bone.updateMatrixWorld(true); }catch(e){}
+          }catch(e){}
+        });
+      });
+      return HT._ok({ stepped: HT.springs._chainList.length });
+    }, 'update-failed');
+  },
+
+  startLoop: function(){
+    return HT._guard(function(){
+      if (HT._loopId) return HT._ok({ running: true });
+      if (typeof requestAnimationFrame === 'undefined') return HT._fail('no-raf');
+      HT._loopLast = 0;
+      var tick = function(t){
+        HT._loopId = requestAnimationFrame(tick);
+        var dt = HT._loopLast ? (t - HT._loopLast) / 1000 : 0.016;
+        HT._loopLast = t;
+        HT.springs.update(dt);
+      };
+      HT._loopId = requestAnimationFrame(tick);
+      return HT._ok({ running: true });
+    }, 'loop-failed');
+  },
+  stopLoop: function(){
+    return HT._guard(function(){
+      if (HT._loopId && typeof cancelAnimationFrame !== 'undefined') cancelAnimationFrame(HT._loopId);
+      HT._loopId = 0;
+      return HT._ok({ running: false });
+    }, 'loop-stop-failed');
+  },
+
+  // Detach a fighter's chains and restore initial rotations.
+  detach: function(f){
+    return HT._guard(function(){
+      if (!f) return HT._fail('bad-args');
+      var list = (HT._chains && HT._chains.get(f)) || [];
+      list.forEach(function(chain){
+        chain.joints.forEach(function(j){
+          try{ HT._setLocalQuat(j.bone, j.initialLocalQuat); }catch(e){}
+        });
+      });
+      HT.springs._chainList = HT.springs._chainList.filter(function(e){ return e.fighter !== f; });
+      if (HT._chains) HT._chains.delete(f);
+      return HT._ok({ detached: list.length });
+    }, 'detach-failed');
+  },
+
+  // three-vrm delegation: when the arcade loads @pixiv/three-vrm, pass
+  // its VRM object here and the built-in solver stands down for VRM
+  // avatars (three-vrm drives their spring bones instead). The built-in
+  // solver still runs for non-VRM chains.
+  threeVrmAvailable: function(){
+    try{
+      return !!(window.VRM || window.VRMSpringBoneManager ||
+        (typeof THREE !== 'undefined' && THREE.VRMSpringBoneManager));
+    }catch(e){ return false; }
+  },
+  delegateToThreeVRM: function(vrm){
+    return HT._guard(function(){
+      if (!vrm) return HT._fail('bad-args');
+      HT._delegatedVrm = vrm;
+      return HT._ok({ delegated: true });
+    }, 'delegate-failed');
+  },
+  status: function(){
+    var n = 0, j = 0;
+    HT.springs._chainList.forEach(function(e){ n++; j += e.chain.joints.length; });
+    return { chains: n, joints: j, loopRunning: !!HT._loopId,
+      quality: HT.springs.config.quality, threeVrmDelegated: !!HT._delegatedVrm,
+      threeVrmAvailable: HT.springs.threeVrmAvailable() };
+  }
+};
+
+// Detach one chain by name (used when its hair is removed).
+HT.springs.detachChain = function(f, name){
+  return HT._guard(function(){
+    if (!f || !name) return HT._fail('bad-args');
+    var list = (HT._chains && HT._chains.get(f)) || [];
+    var removed = 0;
+    list = list.filter(function(chain){
+      if (chain.name !== name) return true;
+      chain.joints.forEach(function(j){ try{ HT._setLocalQuat(j.bone, j.initialLocalQuat); }catch(e){} });
+      removed++;
+      return false;
+    });
+    HT.springs._chainList = HT.springs._chainList.filter(function(e){
+      return !(e.fighter === f && e.chain.name === name);
+    });
+    if (HT._chains) HT._chains.set(f, list);
+    return HT._ok({ detached: removed });
+  }, 'detach-chain-failed');
+};
+
+// ================= HAIR CARDS (GroomLab pull) =================
+// GroomLab bakes grooms to game hair cards exported as glTF 2.0:
+// Y-up meters, <name>_cards / <name>_hero|_mid|_low LOD nodes, optional
+// <name>_scalpCap, TEXCOORD_0 atlas + TEXCOORD_1 root-to-tip, _TINT
+// per-card tint, alphaMode MASK cutoff 0.5, double-sided. The bake is
+// tool-side; this section is the Bannon runtime side.
+HT.cards = {
+  // A mesh is a hair-card mesh by GroomLab naming or extras marker.
+  isCardMesh: function(mesh){
+    try{
+      if (!mesh || !mesh.isMesh) return false;
+      if (/_(cards|hero|mid|low|scalpCap)$/.test(mesh.name || '')) return true;
+      var u = mesh.userData || {};
+      if (u.groomlab) return true;
+      var m = mesh.material;
+      if (m && m.userData && m.userData.groomlab) return true;
+      if (m && m.userData && m.userData.extras && m.userData.extras.groomlab) return true;
+      return false;
+    }catch(e){ return false; }
+  },
+  // Fix card materials for Three.js: double-sided, alpha-tested cutout
+  // (MASK 0.5, hard depth-correct edges, nothing to sort), depth write
+  // on. _TINT is applied as a per-mesh AVERAGE tint multiplied into
+  // material.color (per-vertex tint needs a shader chunk — follow-up).
+  fixup: function(root){
+    return HT._guard(function(){
+      if (!root) return HT._fail('bad-args');
+      var THREE = HT._three();
+      if (!THREE) return HT._fail('no-three');
+      var fixed = [], tinted = [], lodNodes = [];
+      root.traverse(function(o){
+        if (!o.isMesh) return;
+        if (/_(hero|mid|low|scalpCap|cards)$/.test(o.name || '')) lodNodes.push(o.name);
+        if (!HT.cards.isCardMesh(o)) return;
+        var mats = Array.isArray(o.material) ? o.material : [o.material];
+        mats.forEach(function(m){
+          if (!m) return;
+          m.side = THREE.DoubleSide;
+          m.alphaTest = 0.5;
+          m.transparent = false;
+          m.depthWrite = true;
+          m.needsUpdate = true;
+        });
+        fixed.push(o.name);
+        var tint = o.geometry && o.geometry.attributes && o.geometry.attributes._TINT;
+        if (tint){
+          var n = Math.min(tint.count, 256), r = 0, g = 0, b = 0;
+          for (var i = 0; i < n; i++){
+            var k = Math.floor(i * tint.count / n);
+            r += tint.getX(k); g += tint.getY(k); b += tint.getZ(k);
+          }
+          var avg = [r / n, g / n, b / n];
+          mats.forEach(function(m){
+            if (m && m.color){
+              m.color.setRGB(
+                HT._clamp(m.color.r * avg[0], 0, 1),
+                HT._clamp(m.color.g * avg[1], 0, 1),
+                HT._clamp(m.color.b * avg[2], 0, 1));
+            }
+          });
+          tinted.push({ mesh: o.name, tintAverage: avg, mode: 'average' });
+        }
+      });
+      return HT._ok({ fixed: fixed, tinted: tinted, lodNodes: lodNodes });
+    }, 'fixup-failed');
+  },
+  // Show one LOD ('hero'|'mid'|'low'|'cards'), hide the other LOD nodes.
+  // The scalp cap always stays visible.
+  selectLOD: function(root, lod){
+    return HT._guard(function(){
+      if (!root || !lod) return HT._fail('bad-args');
+      var want = '_' + lod, shown = [], hidden = [];
+      root.traverse(function(o){
+        if (!o.isMesh) return;
+        var m = /_(hero|mid|low|cards)$/.exec(o.name || '');
+        if (!m) return;
+        if (o.name.slice(-want.length) === want){ o.visible = true; shown.push(o.name); }
+        else { o.visible = false; hidden.push(o.name); }
+      });
+      if (!shown.length && !hidden.length) return HT._fail('no-lod-nodes');
+      return HT._ok({ shown: shown, hidden: hidden, lod: lod });
+    }, 'lod-failed');
+  },
+  registerCardPack: function(pack){
+    return HT._guard(function(){
+      if (!pack || !pack.id || !pack.url) return HT._fail('bad-args');
+      HT._cardPacks[pack.id] = { id: pack.id, name: pack.name || pack.id,
+        url: pack.url, lod: pack.lod || 'mid', beard: !!pack.beard };
+      return HT._ok({ id: pack.id });
+    }, 'register-pack-failed');
+  },
+  listCardPacks: function(){
+    var out = [];
+    for (var id in HT._cardPacks) out.push(HT._cardPacks[id]);
+    return out;
+  },
+  removeCardPack: function(id){
+    if (HT._cardPacks[id]){ delete HT._cardPacks[id]; return HT._ok({ removed: id }); }
+    return HT._fail('no-such-pack', { id: id });
+  },
+
+  // Attach a hair-card GLB to a fighter's head bone. Cards are STATIC
+  // meshes, so the engine's setPart (SkinnedMesh donors only) cannot
+  // take them — this is the brick's own attach path. The card group is
+  // parented to the head bone, fit by head-bounds scale, and (unless
+  // opts.sway === false) given a 1-joint group-sway spring: the whole
+  // hairstyle sways as one piece. Per-strand motion needs a bone chain
+  // (HairDeck chains, or a groom authored with one) — see hairdeck.
+  attachCardHair: function(f, packOrUrl, opts){
+    return new Promise(function(resolve){
+      try{
+        if (!HT.enabled){ resolve(HT._fail('disabled')); return; }
+        if (!f || !f.model || !packOrUrl){ resolve(HT._fail('bad-args')); return; }
+        var THREE = HT._three();
+        if (!THREE || !THREE.GLTFLoader){ resolve(HT._fail('no-loader')); return; }
+        var pack = (typeof packOrUrl === 'string' && HT._cardPacks[packOrUrl]) ?
+          HT._cardPacks[packOrUrl] : null;
+        var url = pack ? pack.url : (typeof packOrUrl === 'string' ? packOrUrl :
+          (packOrUrl.url || null));
+        if (!url){ resolve(HT._fail('no-such-pack', { pack: packOrUrl })); return; }
+        opts = opts || {};
+        var headBone = HT._findHeadBone(f);
+        if (!headBone){ resolve(HT._fail('no-head-bone')); return; }
+        // Idempotency: remove a previous card attach first.
+        HT.cards.removeCardHair(f);
+        new THREE.GLTFLoader().load(url, function(gltf){
+          try{
+            var cardRoot = gltf.scene;
+            var cardMeshes = [];
+            cardRoot.traverse(function(o){ if (o.isMesh && HT.cards.isCardMesh(o)) cardMeshes.push(o); });
+            var anyMeshes = [];
+            cardRoot.traverse(function(o){ if (o.isMesh) anyMeshes.push(o); });
+            if (!anyMeshes.length){ resolve(HT._fail('card-glb-has-no-meshes', { url: url })); return; }
+            // Fit: uniform scale from head bounds vs card bounds.
+            var headMesh = null;
+            f.model.traverse(function(o){ if (!headMesh && o.isMesh && o.name === 'M_Head') headMesh = o; });
+            var s = 1;
+            try{
+              var cb = new THREE.Box3().setFromObject(cardRoot);
+              var ch = cb.max.y - cb.min.y;
+              if (headMesh && ch > 0){
+                var hb = new THREE.Box3().setFromObject(headMesh);
+                var hh = hb.max.y - hb.min.y;
+                if (hh > 0) s = HT._clamp(hh / ch, 0.5, 2);
+              }
+            }catch(e){}
+            cardRoot.scale.setScalar(s);
+            headBone.add(cardRoot);
+            cardRoot.position.set(0, 0, 0);
+            // Centre the cards on the head.
+            try{
+              f.model.updateMatrixWorld(true);
+              if (headMesh){
+                var hb2 = new THREE.Box3().setFromObject(headMesh);
+                var cb2 = new THREE.Box3().setFromObject(cardRoot);
+                var hc = hb2.getCenter(new THREE.Vector3());
+                var cc = cb2.getCenter(new THREE.Vector3());
+                var localHc = headBone.worldToLocal(hc.clone());
+                var localCc = headBone.worldToLocal(cc.clone());
+                cardRoot.position.add(new THREE.Vector3().subVectors(localHc, localCc));
+              }
+            }catch(e){}
+            // Hide the fighter's own hair meshes.
+            var hidden = [];
+            f.model.traverse(function(o){
+              if (o.isMesh && (o.name === 'M_Hair' || o.name === 'M_Hair2') && o.visible !== false){
+                o.visible = false;
+                hidden.push(o.name);
+              }
+            });
+            var fix = HT.cards.fixup(cardRoot);
+            var lod = opts.lod || (pack && pack.lod) || 'mid';
+            var lodR = HT.cards.selectLOD(cardRoot, lod);
+            // Group sway: one spring joint on the card group itself.
+            var physics = 'rigid';
+            var chainNames = [];
+            if (opts.sway !== false){
+              var built = HT.springs.buildChain([cardRoot],
+                opts.swayParams || { stiffness: 0.6, gravityPower: 0.8, dragForce: 0.4, hitRadius: 0 }, THREE);
+              if (built.ok){
+                var j0 = built.chain.joints[0];
+                try{
+                  var cb3 = new THREE.Box3().setFromObject(cardRoot);
+                  var cardH = Math.max(cb3.max.y - cb3.min.y, 0.05);
+                  j0.length = cardH;
+                  var wp = HT._worldPos(cardRoot, THREE);
+                  var wq = HT._worldQuat(cardRoot, THREE);
+                  var axisW = HT.QT.rotVec(wq, j0.boneAxis);
+                  j0.currentTail = HT.V3.add(wp, HT.V3.scale(axisW, cardH));
+                  j0.prevTail = j0.currentTail.slice();
+                }catch(e){}
+                built.chain.name = 'sway:' + (pack ? pack.id : url);
+                var existing = (HT._chains && HT._chains.get(f)) || [];
+                existing.push(built.chain);
+                HT.springs._chainList.push({ fighter: f, chain: built.chain });
+                if (HT._chains) HT._chains.set(f, existing);
+                physics = 'group-sway';
+                chainNames.push(built.chain.name);
+              }
+            }
+            var st = HT.hair._hairState(f);
+            if (st) st.hair = { type: 'cards', packId: pack ? pack.id : null, url: url,
+              lod: lod, sway: (opts.sway !== false), hidden: hidden, physics: physics };
+            if (HT._attached) HT._attached.set(f, { cardRoot: cardRoot, hidden: hidden,
+              packId: pack ? pack.id : null, chainNames: chainNames });
+            resolve(HT._ok({ meshes: anyMeshes.map(function(m){ return m.name; }),
+              cardMeshes: cardMeshes.map(function(m){ return m.name; }),
+              hidden: hidden, physics: physics, lod: lod,
+              lodApplied: lodR.ok, fixup: fix.ok ? fix.fixed : [],
+              scale: s, note: cardMeshes.length ? undefined : 'no GroomLab-named card meshes; attached all meshes as-is' }));
+          }catch(e){ resolve(HT._fail('card-attach-failed', { error: String(e && e.message || e) })); }
+        }, undefined, function(err){
+          resolve(HT._fail('card-load-failed', { url: url,
+            error: String((err && (err.message || err.type)) || err || 'unknown') }));
+        });
+      }catch(e){ resolve(HT._fail('card-attach-failed', { error: String(e && e.message || e) })); }
+    });
+  },
+  // Remove an attached card hair: detach the group + sway chain, restore
+  // the fighter's own hair meshes. Never throws; no-op when none.
+  removeCardHair: function(f){
+    return HT._guard(function(){
+      if (!f) return HT._fail('bad-args');
+      var rec = HT._attached && HT._attached.get(f);
+      if (!rec) return HT._ok({ removed: false });
+      (rec.chainNames || []).forEach(function(n){ HT.springs.detachChain(f, n); });
+      if (rec.cardRoot && rec.cardRoot.parent) rec.cardRoot.parent.remove(rec.cardRoot);
+      var restored = [];
+      if (f.model) f.model.traverse(function(o){
+        if (o.isMesh && rec.hidden.indexOf(o.name) >= 0 && o.visible === false){
+          o.visible = true;
+          restored.push(o.name);
+        }
+      });
+      if (HT._attached) HT._attached.delete(f);
+      return HT._ok({ removed: true, restored: restored });
+    }, 'remove-card-failed');
+  }
+};
+
+// ================= HAIR PROVIDER =================
+// Registers as a BANNON_CUSTOMIZE 'hair' provider (kind 'hair') and
+// exposes the same list/apply directly (HT.hair.listHair/applyHair),
+// because the v1.1.0 engine only consults 'face'/'body' providers
+// today — registration is forward-compatible, the direct API works now.
+HT.hair = {
+  // The fighter's customization state, creating it if needed (via the
+  // engine's _state when present so the engine's own fields exist).
+  _hairState: function(f){
+    try{
+      if (!f) return null;
+      var B = HT._engine();
+      if (B && typeof B._state === 'function') return B._state(f);
+      if (!f._customize) f._customize = { parts: {}, colors: {}, logos: {}, facePaint: null,
+        attire: null, name: null, heightM: null, weightKg: null, weightBaseKg: null,
+        face: { sculpt: {}, morphs: {} }, body: { sculpt: {}, blend: null } };
+      return f._customize;
+    }catch(e){ return (f && f._customize) || null; }
+  },
+  // Detach everything this brick attached to a fighter (runtime objects
+  // only; state clearing is the caller's job).
+  _detachRuntime: function(f){
+    try{ HT.cards.removeCardHair(f); }catch(e){}
+    try{
+      var rec = HT._attached && HT._attached.get(f);
+      (rec && rec.chainNames || []).forEach(function(n){ HT.springs.detachChain(f, n); });
+    }catch(e){}
+  },
+  // Re-apply a recorded hair state (used by the applyCustomization wrap).
+  _reapply: function(f, hair){
+    try{
+      if (!hair || !hair.type) return;
+      if (hair.type === 'cards'){
+        HT.cards.attachCardHair(f, hair.packId || hair.url, { lod: hair.lod, sway: hair.sway });
+      } else if (hair.type === '2k26' && hair.glb){
+        var B = HT._engine();
+        if (B && typeof B.setHair === 'function'){
+          Promise.resolve(B.setHair(f, hair.glb)).then(function(){
+            HT.springs.attach(f, {});
+          });
+        }
+      } else if (hair.type === 'hairdeck' && hair.id){
+        HT.hairdeck.applyOutput(f, hair.id);
+      } else if (hair.type === 'vrm' && hair.id){
+        HT.hair.applyHair(f, 'vrm:' + hair.id);
+      }
+      if (hair.color) HT.hair.setHairColor(f, hair.color);
+    }catch(e){}
+  },
+
+  // List every hair option: 2K26 donor hair (real, applicable), card
+  // packs, VRM hair, HairDeck outputs, then 2K26 catalog parts
+  // (browse-only: a catalog part has no donor mapping until one is
+  // recorded — apply returns 'catalog-part-needs-donor').
+  listHair: function(f, opts){
+    return HT._guard(function(){
+      opts = opts || {};
+      var out = [];
+      var B = HT._engine();
+      if (B && typeof B.donorsFor === 'function'){
+        B.donorsFor('M_Hair').forEach(function(d){
+          out.push({ id: '2k26:' + d.character, name: d.character + ' — hair',
+            kind: '2k26', donorUrl: d.glb, character: d.character,
+            skinned: !!d.skinned, source: 'provider:bannon-hair-texture' });
+        });
+      }
+      HT.cards.listCardPacks().forEach(function(p){
+        if (!p.beard) out.push({ id: 'cards:' + p.id, name: p.name + ' — hair cards',
+          kind: 'cards', url: p.url, source: 'provider:bannon-hair-texture' });
+      });
+      for (var vid in HT._vrmHair){
+        var v = HT._vrmHair[vid];
+        out.push({ id: 'vrm:' + v.id, name: v.name + ' — VRM hair', kind: 'vrm',
+          url: v.url, source: 'provider:bannon-hair-texture' });
+      }
+      for (var hid in HT._hairdeck){
+        var h = HT._hairdeck[hid];
+        out.push({ id: 'hairdeck:' + h.id, name: h.name + ' — HairDeck', kind: 'hairdeck',
+          url: h.glbUrl, source: 'provider:bannon-hair-texture' });
+      }
+      if (B && typeof B.listParts === 'function' && B.catalog){
+        var lp = B.listParts('HAIR', { limit: opts.catalogLimit || 50, offset: 0 });
+        (lp.parts || []).forEach(function(p){
+          out.push({ id: 'catalog:' + (p.cas_id || p.name), name: p.name || p.cas_id,
+            kind: '2k26-catalog', casId: p.cas_id, browseOnly: true,
+            source: 'provider:bannon-hair-texture' });
+        });
+      }
+      var q = HT._norm(opts.search || '');
+      if (q) out = out.filter(function(it){ return HT._norm(it.name).indexOf(q) >= 0; });
+      var total = out.length;
+      var capped = total > 200;
+      if (capped) out = out.slice(0, 200);
+      return HT._ok({ items: out, total: total, capped: capped });
+    }, 'list-hair-failed');
+  },
+
+  // Apply a hair option by id (see listHair). Returns a Promise.
+  applyHair: function(f, id, value){
+    return new Promise(function(resolve){
+      try{
+        if (!HT.enabled){ resolve(HT._fail('disabled')); return; }
+        if (!f || !id){ resolve(HT._fail('bad-args')); return; }
+        var B = HT._engine();
+        if (String(id).indexOf('2k26:') === 0){
+          if (!B || typeof B.setHair !== 'function'){ resolve(HT._fail('no-engine')); return; }
+          var character = String(id).slice(5);
+          var donors = (typeof B.donorsFor === 'function') ? B.donorsFor('M_Hair') : [];
+          var d = null;
+          donors.forEach(function(x){ if (x.character === character) d = x; });
+          if (!d){ resolve(HT._fail('no-such-hair', { id: id })); return; }
+          Promise.resolve(B.setHair(f, d.glb)).then(function(r){
+            if (!r || !r.ok){ resolve(HT._fail((r && r.reason) || 'swap-failed')); return; }
+            // 2K26 hair carries no bone chain: the attach reports the
+            // honest rigid fallback unless a chain is actually found.
+            var att = HT.springs.attach(f, {});
+            var st = HT.hair._hairState(f);
+            if (st) st.hair = { type: '2k26', donor: character, glb: d.glb,
+              physics: (att.ok && att.physics) || 'rigid' };
+            resolve(HT._ok({ id: id, meshes: r.meshes, hidden: r.hidden,
+              physics: (att.ok && att.physics) || 'rigid',
+              physicsNotes: (att.ok && att.notes) || [] }));
+          }, function(e){ resolve(HT._fail('swap-failed', { error: String(e && e.message || e) })); });
+          return;
+        }
+        if (String(id).indexOf('cards:') === 0){
+          HT.cards.attachCardHair(f, String(id).slice(6), value || {}).then(resolve);
+          return;
+        }
+        if (String(id).indexOf('vrm:') === 0){
+          HT.hair._applyVrmHair(f, String(id).slice(4)).then(resolve);
+          return;
+        }
+        if (String(id).indexOf('hairdeck:') === 0){
+          HT.hairdeck.applyOutput(f, String(id).slice(9)).then(resolve);
+          return;
+        }
+        if (String(id).indexOf('catalog:') === 0){
+          resolve(HT._fail('catalog-part-needs-donor', { id: id,
+            detail: 'This catalog hair has no donor GLB mapping yet; pick a 2K26 donor hair instead.' }));
+          return;
+        }
+        resolve(HT._fail('no-such-hair', { id: id }));
+      }catch(e){ resolve(HT._fail('apply-hair-failed', { error: String(e && e.message || e) })); }
+    });
+  },
+
+  // VRM hair: a .vrm is a GLB, so it loads through GLTFLoader; the hair
+  // meshes attach to the head bone and the VRM spring data (if any)
+  // drives them. Best-effort: a VRM file whose hair meshes can't be
+  // identified by name attaches all its meshes (reported honestly).
+  _applyVrmHair: function(f, vrmId){
+    return new Promise(function(resolve){
+      try{
+        var item = HT._vrmHair[vrmId];
+        if (!item){ resolve(HT._fail('no-such-hair', { id: 'vrm:' + vrmId })); return; }
+        var THREE = HT._three();
+        if (!THREE || !THREE.GLTFLoader){ resolve(HT._fail('no-loader')); return; }
+        if (typeof fetch === 'undefined'){ resolve(HT._fail('no-fetch')); return; }
+        fetch(item.url).then(function(res){
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.arrayBuffer();
+        }).then(function(buf){
+          var parsed = HT.texture.parseGLB(buf, item.url.split('/').pop());
+          if (!parsed.ok){ resolve(HT._fail(parsed.reason || 'parse-failed')); return; }
+          new THREE.GLTFLoader().parse(buf, '', function(gltf){
+            try{
+              var scene = gltf.scene;
+              var hairMeshes = [];
+              scene.traverse(function(o){ if (o.isMesh && /hair/i.test(o.name || '')) hairMeshes.push(o); });
+              var named = hairMeshes.length > 0;
+              if (!named) scene.traverse(function(o){ if (o.isMesh) hairMeshes.push(o); });
+              if (!hairMeshes.length){ resolve(HT._fail('vrm-has-no-meshes', { url: item.url })); return; }
+              var headBone = HT._findHeadBone(f);
+              if (!headBone){ resolve(HT._fail('no-head-bone')); return; }
+              HT.cards.removeCardHair(f);
+              headBone.add(scene);
+              scene.position.set(0, 0, 0);
+              var att = HT.springs.attach(f, { glbJson: parsed.glb.json, sceneRoot: scene });
+              var st = HT.hair._hairState(f);
+              if (st) st.hair = { type: 'vrm', id: vrmId, url: item.url,
+                physics: (att.ok && att.physics) || 'rigid' };
+              if (HT._attached) HT._attached.set(f, { cardRoot: scene, hidden: [], packId: null,
+                chainNames: (att.ok && att.chains) || [] });
+              resolve(HT._ok({ id: 'vrm:' + vrmId,
+                meshes: hairMeshes.map(function(m){ return m.name; }),
+                physics: (att.ok && att.physics) || 'rigid',
+                physicsNotes: (att.ok && att.notes) || [],
+                note: named ? undefined : 'no hair-named meshes; attached all meshes as-is' }));
+            }catch(e){ resolve(HT._fail('vrm-attach-failed', { error: String(e && e.message || e) })); }
+          }, function(err){ resolve(HT._fail('vrm-load-failed', { url: item.url })); });
+        }, function(e){ resolve(HT._fail('vrm-load-failed', { url: item.url, error: String(e && e.message || e) })); });
+      }catch(e){ resolve(HT._fail('vrm-attach-failed', { error: String(e && e.message || e) })); }
+    });
+  },
+
+  // Remove the fighter's hair customization: card/VRM hair detached,
+  // donor hair removed via the engine, own hair meshes restored.
+  removeHair: function(f){
+    return HT._guard(function(){
+      if (!f) return HT._fail('bad-args');
+      var out = {};
+      out.cards = HT.cards.removeCardHair(f);
+      var B = HT._engine();
+      var st = f._customize;
+      if (B && st && st.parts && st.parts.HAIR) out.donor = B.removePart(f, 'HAIR');
+      if (st) st.hair = null;
+      return HT._ok(out);
+    }, 'remove-hair-failed');
+  },
+
+  // Tint the hair meshes. Engine path when present, direct material tint
+  // otherwise (clones shared materials first, like the engine does).
+  setHairColor: function(f, hex){
+    return HT._guard(function(){
+      if (!HT.enabled) return HT._fail('disabled');
+      if (!f) return HT._fail('bad-args');
+      var B = HT._engine();
+      if (B && typeof B.setColor === 'function'){
+        var r = B.setColor(f, 'HAIR', hex);
+        if (r && r.ok){
+          var st = HT.hair._hairState(f);
+          if (st){ st.hair = st.hair || { type: 'color-only' }; st.hair.color = r.color; }
+        }
+        return r;
+      }
+      var THREE = HT._three();
+      if (!THREE || !f.model) return HT._fail('no-engine');
+      var h = (typeof hex === 'number') ? (hex & 0xffffff) :
+        (/^[0-9a-fA-F]{6}$/.test(String(hex).replace(/^#/, '').replace(/^0x/i, '')) ?
+          parseInt(String(hex).replace(/^#/, '').replace(/^0x/i, ''), 16) : null);
+      if (h === null) return HT._fail('bad-color', { color: hex });
+      var changed = [];
+      f.model.traverse(function(o){
+        if (!o.isMesh || !/hair/i.test(o.name || '')) return;
+        if (!o.material) return;
+        if (!o.userData._hairTextureCloned){ o.material = o.material.clone(); o.userData._hairTextureCloned = true; }
+        o.material.color.setHex(h);
+        changed.push(o.name);
+      });
+      if (!changed.length) return HT._fail('no-hair-mesh');
+      var st2 = HT.hair._hairState(f);
+      if (st2){ st2.hair = st2.hair || { type: 'color-only' }; st2.hair.color = h; }
+      return HT._ok({ meshes: changed, color: h });
+    }, 'hair-color-failed');
+  },
+
+  // Beards. 2K26 has NO beard mesh (baked into the head texture — slot
+  // map note, PR #268), so a beard is either a beard card pack (GroomLab
+  // cards authored for the face) or artwork composited onto the head
+  // texture through the engine's logo flow. beardId null removes it.
+  setBeard: function(f, beardId, opts){
+    return new Promise(function(resolve){
+      try{
+        if (!HT.enabled){ resolve(HT._fail('disabled')); return; }
+        if (!f){ resolve(HT._fail('bad-args')); return; }
+        opts = opts || {};
+        var B = HT._engine();
+        var st = HT.hair._hairState(f);
+        if (beardId == null){
+          var removed = {};
+          if (st && st.hair && st.hair.beardLayerId && B && typeof B.removeLogo === 'function'){
+            removed.logo = B.removeLogo(f, 'M_Head', st.hair.beardLayerId);
+          }
+          if (st && st.hair && st.hair.beardPack){
+            HT.cards.removeCardHair(f);
+            removed.pack = st.hair.beardPack;
+          }
+          if (st && st.hair){ delete st.hair.beardLayerId; delete st.hair.beardPack; delete st.hair.beard; }
+          resolve(HT._ok({ removed: true, detail: removed }));
+          return;
+        }
+        var pack = HT._cardPacks[beardId];
+        if (pack && pack.beard){
+          HT.cards.attachCardHair(f, beardId, opts).then(function(r){
+            if (r.ok && st){
+              st.hair = st.hair || { type: 'cards' };
+              st.hair.beard = beardId; st.hair.beardPack = beardId;
+            }
+            resolve(r);
+          });
+          return;
+        }
+        var url = opts.url || (pack && pack.url);
+        if (url && B && typeof B.addLogo === 'function'){
+          var place = opts.place || { u: 0.5, v: 0.62, w: 0.5, h: 0.35 };
+          Promise.resolve(B.addLogo(f, 'M_Head', url, place)).then(function(r){
+            if (r && r.ok && st){
+              st.hair = st.hair || { type: 'texture-beard' };
+              st.hair.beard = beardId; st.hair.beardLayerId = r.layerId;
+            }
+            resolve(r && r.ok ? HT._ok({ beard: beardId, layerId: r.layerId, via: 'head-texture' })
+                              : HT._fail((r && r.reason) || 'beard-failed'));
+          }, function(e){ resolve(HT._fail('beard-failed', { error: String(e && e.message || e) })); });
+          return;
+        }
+        resolve(HT._fail('no-beard-source', { beard: beardId,
+          detail: 'No beard card pack and no beard artwork URL; register a beard pack or pass {url}.' }));
+      }catch(e){ resolve(HT._fail('beard-failed', { error: String(e && e.message || e) })); }
+    });
+  },
+
+  registerVrmHair: function(item){
+    return HT._guard(function(){
+      if (!item || !item.id || !item.url) return HT._fail('bad-args');
+      HT._vrmHair[item.id] = { id: item.id, name: item.name || item.id, url: item.url };
+      return HT._ok({ id: item.id });
+    }, 'register-vrm-failed');
+  },
+
+  // The provider object handed to BANNON_CUSTOMIZE.registerProvider.
+  // list() is sync; apply() may return a Promise (the arcade awaits
+  // HT.hair.applyHair directly; the engine's provider consult is sync).
+  provider: {
+    name: 'bannon-hair-texture',
+    list: function(f){
+      var r = HT.hair.listHair(f);
+      return r.ok ? r.items : [];
+    },
+    apply: function(f, id, value){
+      return HT.hair.applyHair(f, id, value);
+    }
+  }
+};
+
+// ================= HAIRDECK ADAPTER (blocked on GPU) =================
+// HairDeck (hyz317/HairDeck, Apache-2.0) turns one character image into
+// animatable hair cards: hair_<seed>.glb (head proxy + per-card UVs +
+// colors), hair_<seed>_nohead.glb, chains_<seed>.json (spring-bone
+// chains), avatar_<seed>.vrm. Inference needs a CUDA GPU (or Apple MPS
+// / ROCm); this VM has none, so NO inference is attempted here. This
+// adapter accepts outputs produced elsewhere and attaches them with
+// spring bones — the runtime side is ready the day a GPU lane lands.
+HT.hairdeck = {
+  status: function(){
+    return { ok: true, available: false, blocked: 'gpu',
+      detail: 'HairDeck inference needs a CUDA GPU (Linux/Windows, PyTorch 2.8 + CUDA 12.8), Apple silicon MPS, or ROCm. This VM has no GPU, so no generation was attempted.',
+      alternatives: ['Apple silicon Mac (MPS, docs/macos.md)', 'AMD ROCm container (docs/rocm.md)', 'Hosted demo: https://huggingface.co/spaces/hyz317/HairDeck'],
+      outputs: ['hair_<seed>.glb', 'hair_<seed>_nohead.glb', 'chains_<seed>.json', 'avatar_<seed>.vrm'],
+      adapter: 'ready — registerOutput() + applyOutput() attach GPU-produced files' };
+  },
+  registerOutput: function(item){
+    return HT._guard(function(){
+      if (!item || !item.id || (!item.glbUrl && !item.vrmUrl)) return HT._fail('bad-args');
+      HT._hairdeck[item.id] = { id: item.id, name: item.name || item.id,
+        glbUrl: item.glbUrl || null, chainsUrl: item.chainsUrl || null,
+        vrmUrl: item.vrmUrl || null };
+      return HT._ok({ id: item.id });
+    }, 'register-hairdeck-failed');
+  },
+  listOutputs: function(){
+    var out = [];
+    for (var id in HT._hairdeck) out.push(HT._hairdeck[id]);
+    return out;
+  },
+  // The chains JSON shapes applyOutput accepts (so the GPU lane can
+  // produce compatible files): HairDeck's own chains_<seed>.json plus
+  // VRM-1.0-style springs. Joints name bones by name (preferred) or by
+  // GLB node index.
+  chainsSchema: function(){
+    return { ok: true, shapes: [
+      '{ chains: [{ name, joints: [{ name?, node?, stiffness?, gravityPower?, gravityDir?, dragForce?, hitRadius? }] }] }',
+      '{ springs: [{ name, joints: [{ node, stiffness?, gravityPower?, gravityDir?, dragForce?, hitRadius? }] }] }',
+      '[{ joints: [...] }]  (bare array of chains)' ] };
+  },
+  // Attach a registered HairDeck output: the nohead GLB attaches to the
+  // head bone like card hair; the chains JSON (if any) builds spring
+  // chains on the hair's own bones.
+  applyOutput: function(f, id){
+    return new Promise(function(resolve){
+      try{
+        if (!HT.enabled){ resolve(HT._fail('disabled')); return; }
+        var item = HT._hairdeck[id];
+        if (!item){ resolve(HT._fail('no-such-hairdeck', { id: id })); return; }
+        if (!item.glbUrl){ resolve(HT._fail('hairdeck-needs-glb', { id: id,
+          detail: 'Register the hair_<seed>_nohead.glb URL as glbUrl (the .vrm alone cannot attach as hair).' })); return; }
+        HT.cards.attachCardHair(f, { url: item.glbUrl }, { sway: !item.chainsUrl }).then(function(r){
+          if (!r.ok){ resolve(r); return; }
+          var finish = function(physics, notes){
+            var st = HT.hair._hairState(f);
+            if (st) st.hair = { type: 'hairdeck', id: id, url: item.glbUrl,
+              chainsUrl: item.chainsUrl || null, physics: physics };
+            resolve(HT._ok({ id: 'hairdeck:' + id, meshes: r.meshes, hidden: r.hidden,
+              physics: physics, lod: r.lod, notes: notes }));
+          };
+          if (!item.chainsUrl || typeof fetch === 'undefined'){ finish(r.physics, ['no chains file; group sway only']); return; }
+          fetch(item.chainsUrl).then(function(res){
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+          }).then(function(data){
+            var chains = HT.hairdeck._normalizeChains(data);
+            if (!chains.length){ finish(r.physics, ['chains file had no usable chains; group sway only']); return; }
+            var rec = HT._attached && HT._attached.get(f);
+            var sceneRoot = rec && rec.cardRoot;
+            var attached = [], notes = [];
+            chains.forEach(function(ch){
+              var bones = [];
+              var params = [];
+              ch.joints.forEach(function(j){
+                var o = null;
+                if (sceneRoot){
+                  if (j.name) o = HT._findByName(sceneRoot, j.name);
+                  // Node indices need the GLB JSON node list; without it
+                  // they cannot be resolved — name lookup is the path.
+                  if (!o && j.node != null) notes.push('joint node ' + j.node + ' has no name; skipped (resolve by name)');
+                }
+                if (o){ bones.push(o); params.push(j); }
+              });
+              if (bones.length){
+                var ar = HT.springs.attach(f, { bones: bones, params: params, name: ch.name || ('hairdeck:' + id) });
+                if (ar.ok && ar.chains.length) attached.push.apply(attached, ar.chains);
+                else notes.push('chain ' + (ch.name || '') + ' failed: ' + (ar.reason || 'unknown'));
+              }
+            });
+            if (attached.length){
+              // Real chains beat group sway: drop the sway chain.
+              if (rec && rec.chainNames) rec.chainNames.forEach(function(n){ HT.springs.detachChain(f, n); });
+              finish('spring', notes.concat(['chains attached: ' + attached.join(', ')]));
+            } else finish(r.physics, notes);
+          }, function(e){ finish(r.physics, ['chains fetch failed: ' + String(e && e.message || e)]); });
+        });
+      }catch(e){ resolve(HT._fail('hairdeck-apply-failed', { error: String(e && e.message || e) })); }
+    });
+  },
+  // Normalize the accepted chains shapes into [{name, joints:[{...}]}].
+  _normalizeChains: function(data){
+    try{
+      if (!data) return [];
+      var raw = null;
+      if (Array.isArray(data)) raw = data;
+      else if (Array.isArray(data.chains)) raw = data.chains;
+      else if (Array.isArray(data.springs)) raw = data.springs;
+      if (!raw) return [];
+      return raw.map(function(c, i){
+        return { name: c.name || ('chain' + i),
+          joints: (c.joints || []).filter(function(j){ return j && (j.name != null || j.node != null); }) };
+      }).filter(function(c){ return c.joints.length > 0; });
+    }catch(e){ return []; }
+  }
+};
+
+// ================= REGISTRATION =================
+// Register the hair provider + the applyCustomization re-apply wrap.
+// Safe to call repeatedly; no-ops honestly when the engine is absent.
+HT.tryRegister = function(){
+  return HT._guard(function(){
+    if (!HT.enabled) return HT._fail('disabled');
+    var B = HT._engine();
+    if (!B) return HT._fail('no-engine', { registered: false,
+      detail: 'BANNON_CUSTOMIZE is not loaded yet; call tryRegister() again after it loads.' });
+    var providerRegistered = false;
+    if (typeof B.registerProvider === 'function'){
+      try{ providerRegistered = !!B.registerProvider('hair', HT.hair.provider); }catch(e){}
+    }
+    var applyWrapped = false;
+    if (typeof B.applyCustomization === 'function' && !B.applyCustomization.__hairTexture){
+      try{
+        var orig = B.applyCustomization;
+        B.applyCustomization = function(f, state){
+          return Promise.resolve(orig.call(B, f, state)).then(function(r){
+            try{
+              var st = (typeof B._state === 'function') ? B._state(f) : (f && f._customize);
+              if (st && state){
+                if ('hair' in state){
+                  st.hair = state.hair ? JSON.parse(JSON.stringify(state.hair)) : null;
+                  if (!state.hair) HT.hair._detachRuntime(f);
+                } else if (st.hair){
+                  // Incoming state is authoritative: absent hair clears.
+                  st.hair = null;
+                  HT.hair._detachRuntime(f);
+                }
+                if (st.hair) HT.hair._reapply(f, st.hair);
+              }
+            }catch(e){}
+            return r;
+          });
+        };
+        B.applyCustomization.__hairTexture = true;
+        applyWrapped = true;
+      }catch(e){}
+    }
+    HT._registered = true;
+    return HT._ok({ registered: true, providerRegistered: providerRegistered,
+      applyWrapped: applyWrapped || !!B.applyCustomization.__hairTexture,
+      engineVersion: B.version || null,
+      note: 'Engine v1.1.0 consults face/body providers only; the hair provider is registered for forward compatibility — call HT.hair.listHair/applyHair directly.' });
+  }, 'register-failed');
+};
+
+HT.status = function(){
+  var B = HT._engine();
+  return { ok: true, version: HT.version, enabled: HT.enabled,
+    engine: !!B, engineVersion: (B && B.version) || null,
+    registered: HT._registered,
+    three: !!HT._three(),
+    threeVrmAvailable: HT.springs.threeVrmAvailable(),
+    springs: HT.springs.status(),
+    cardPacks: HT.cards.listCardPacks().length,
+    vrmHair: Object.keys(HT._vrmHair).length,
+    hairdeck: { outputs: HT.hairdeck.listOutputs().length, blocked: 'gpu' },
+    texture: { editor: 'mountEditor', glb: 'parseGLB/rebuildGLB', bridge: 'pushLayer(s) -> addLogo' } };
+};
+
+// ---- auto-register attempts ----
+try{ HT.tryRegister(); }catch(e){}
+if (typeof window !== 'undefined' && window.addEventListener){
+  window.addEventListener('bannon-customize-ready', function(){ try{ HT.tryRegister(); }catch(e){} });
+  if (typeof document !== 'undefined'){
+    if (document.readyState === 'loading'){
+      document.addEventListener('DOMContentLoaded', function(){ try{ HT.tryRegister(); }catch(e){} });
+    }
+  }
+}
+try{ console.log('[BANNON_HAIR_TEXTURE] loaded v' + HT.version + ' (kill switch: BANNON_HAIR_TEXTURE.enabled)'); }catch(e){}
+})();
+</script>
