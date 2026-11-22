@@ -15770,7 +15770,7 @@ window.BPHYS = (function(){
         if(_od<_R){ const _ps=(_R-_od)/_od; _J.pos.x+=_ox*_ps; _J.pos.y+=_oy*_ps; _J.pos.z+=_oz*_ps; } } }
   }
   let _acc=0;
-  function step(dt){ const w=window.__bpw; if(!w) return; _acc+=dt; let n=0; while(_acc>1/120 && n<5){ w.step(); _acc-=1/120; n++; } }
+  function step(dt){ const w=window.__bpw; if(!w) return; _acc+=dt; let n=0; while(_acc>1/120 && n<5){ try{ w.step(); }catch(e){ window.__rapierStepErrs=(window.__rapierStepErrs||0)+1; if(window.__rapierStepErrs<=3) console.warn('[BPHYS] world.step threw (caught, frame skipped):', e && e.message); _acc=0; break; } _acc-=1/120; n++; } }
 
   // ===================== PHYSICS GRAPPLE — brick 1: real joint coupling between two fighters =====================
   // In RK_BODY mode both fighters already run as live active-ragdoll bodies in ONE shared world. A grab now ties
