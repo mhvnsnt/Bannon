@@ -29,6 +29,47 @@
       "baselineOutputSha256": "06fbcc0fcea11ec71c7d72edd2661a8c683e6300e87a02c23a5a6dcbd87ccad3"
     },
     {
+      "name": "BANNON_WEAPONS_2K",
+      "file": "BANNON_WEAPONS_2K.js",
+      "originalSpan": "NEW MODULE — no original span; written for the weapons-physics lane, spliced after BANNON_EDITOR",
+      "lines": 562,
+      "dependsOn": [
+        "BANNON_WEAPONS",
+        "BANNON_PROPS"
+      ],
+      "dependents": [],
+      "extractionCommit": "n/a — new module, not an extraction",
+      "states": {
+        "SOURCE_SAFE": "yes — a self-contained IIFE; read in full. Registers into live BANNON_WEAPONS.db / BANNON_PROPS; does not modify any engine function.",
+        "DEPENDENCY_SAFE": "yes — BANNON_WEAPONS and BANNON_PROPS are SOFT runtime deps: every access is guarded (WP()/PR() helpers), registerAll retries on the tick, spawnWeapon degrades to a data-only item without THREE/scene.",
+        "BUILD_SAFE": "yes — assembly build 2026-11-21: node scripts/build_web.cjs inlines all 5 modules, 68414 lines, dist SHA-256 e3cd766a2fe3122d9a6d03157d9b147a5af80a6f1c5bc4a66ca236dcb635da45, --check green; diff vs reconciled dist is exactly the 4 new bricks (3331 lines added, 0 removed).",
+        "DELIVERY_SAFE": "yes — reassembled into the single file before APK bundling and OTA, so no new fetch exists on any path. The 59 GLB URLs are engine-loaded assets; the APK bundle script bundles GLBs whose filename appears in the shipped HTML, and this brick inlines all 59 URLs.",
+        "BEHAVIOR_VERIFIED": "harness-level — payload/tools/weapons-2k26/harness.cjs (node vm, stubbed THREE/scene/fighters): loads 0 errors, registers 59 weapons, spawns, break-state transitions fire at thresholds, ladder registers climbable, thumbtack zone damages falling fighters. NOT an in-game playthrough — parent runs final assembled in-game verification.",
+        "DEVICE_VERIFIED": "no — needs a real device run"
+      },
+      "moduleSourceSha256": "4ce6f8b8921e77ebe3e04f6010ebce4c7706c1c9405b81f2880d86289d936461"
+    },
+    {
+      "name": "BANNON_LADDER_FINISHERS",
+      "file": "ladder_finishers.js",
+      "originalSpan": "NEW MODULE — no original span; WWE 2K25 ladder finishers pull-back (2K26 removed them), spliced after BANNON_WEAPONS_2K",
+      "lines": 436,
+      "dependsOn": [
+        "BANNON_PROPS"
+      ],
+      "dependents": [],
+      "extractionCommit": "new module — not extracted (WWE 2K25 ladder finishers pull-back, 2026-11-21)",
+      "states": {
+        "SOURCE_SAFE": "yes — a self-contained IIFE; read in full. Wraps window.playerAttack + Fighter.prototype.diveImpact/diveCrash/exitAerial, additive only, all hooks guarded with __ladderFinishers flags + an install-once flag.",
+        "DEPENDENCY_SAFE": "yes — reads BANNON_PROPS, DIVE_TYPES, FINISHER_MOVES/CHAR_FINISHERS, pickEquipped, playerAttack, keys/heldBtns; every one is defined before the module marker. All reads are typeof-guarded so a missing system degrades to 'no ladder finisher' instead of throwing.",
+        "BUILD_SAFE": "yes — verified in a workdir scratch build (build_web.cjs exits 0, module present at the marker) and in the assembly build: node scripts/build_web.cjs inlines all 5 modules, 68414 lines, dist SHA-256 e3cd766a2fe3122d9a6d03157d9b147a5af80a6f1c5bc4a66ca236dcb635da45, --check green; diff vs reconciled dist is exactly the 4 new bricks (3331 lines added, 0 removed).",
+        "DELIVERY_SAFE": "yes — reassembled into the single file before APK bundling and OTA, so no new fetch exists on any path.",
+        "BEHAVIOR_VERIFIED": "yes — Node harness (verify/harness.cjs in the lane workdir): gate + execution + hook tests pass. No live device run.",
+        "DEVICE_VERIFIED": "no — needs a real device run"
+      },
+      "moduleSourceSha256": "e0730e68e8c176636799630c842b99b069e7bb385d7934335b01bfb9da05a94b"
+    },
+    {
       "name": "BANNON_CANON_MODEL_ALIAS",
       "file": "canon_model_alias.js",
       "originalSpan": "NEW MODULE (PR #232 wiring-audit fix) — no pre-extraction span. Spliced at <!--@BANNON_MODULES@--> after BANNON_EDITOR; wraps charModelFor/altsFor/altModelUrl/ROSTER_ALL (all defined earlier in the src) and defers the CHAR_TARGET_HEIGHT pass to DOMContentLoaded (the model_sources brick that defines it runs later).",

@@ -45058,6 +45058,1004 @@ window.BANNON_EDITOR = (function(){
   };
 })();
 
+/* ===== BANNON_WEAPONS_2K — WWE 2K26 weapons + real break states ===== */
+/* Mars's order (2026-11-21): pull 2K26's weapon models + REAL break logic
+   from the game files and wire breakable weapons into the game.
+   - 59 weapons from WWE 2K26 v1.06 (bakedfile01 + bakedfile03 Props/),
+     identified by direct catalog join (prop id -> Props/<id>_<name>).
+     All 21 Island weapon props identified 21/21 (4 in bf01, 17 in bf03).
+   - Registers into the LIVE BANNON_WEAPONS.db (same schema + _2k/_cls) so
+     the existing pickup (G) / swing / throw (T) / TLC plumbing works with
+     2K26 models. Does NOT replace BANNON_WEAPONS. Does NOT refactor the
+     engine. Follows the MDickie weaponize pattern (BANNON_v150.src.html
+     ~line 45299).
+   - Ladders/tables also register in BANNON_PROPS so climb / reach /
+     objective (ladder-match win) work with 2K26 models.
+   - BREAK STATE MACHINE (the live system only has intact -> invisible):
+     intact -> dented/damaged -> broken -> shattered, per-weapon, driven by
+     the 2K26 havok break variants (_b broken, _bb badly broken, _d damaged,
+     _o original) that ship in the game files. Chairs bend, then break;
+     tables break on slam-through (350N law); ladders break by force.
+   - WHAT IS REAL vs PLACEHOLDER (see assets/data/weapons-2k26.json):
+     REAL: prop ids, names, file lists, havok break-variant EXISTENCE,
+       Island skin mappings, SDB weapon names.
+     PLACEHOLDER (labeled, replaceable): integrity numbers + break
+       thresholds + damage values. The real numbers live in each prop's
+       PropConfig.jsfb + MoveData/Havok/PropsData_BreakSettings.jsfb, which
+       decode once the VM extraction lands. The state MACHINE is final; the
+       THRESHOLDS are data and swap in without touching this code.
+   - The .mcd files carry ONE mesh per prop (the _b/_bb/_d .hkt files are
+     Havok physics shapes, not meshes), so dented/damaged visuals are a
+     runtime bend (group tilt + squash) — an approximation, documented. */
+window.BANNON_WEAPONS_2K = (function(){
+  'use strict';
+
+  // ---- WEAPONS (generated from assets/data/weapons-2k26.json — do not hand-edit;
+  // re-run scratch/build_weapons_json.py + scratch/gen_brick_table.py). ----
+  // Compact runtime fields only. Full provenance (files, havok variants,
+  // per-field sources) lives in the JSON. integrity/break thresholds are
+  // PLACEHOLDER until the PropConfig.jsfb / PropsData_BreakSettings.jsfb
+  // decode lands — see WEAPONS_2K_DURABILITY in REPORT.md.
+  var WEAPONS = {
+    K2K_RING_BELL: { propId:3, label:"RING BELL", glb:"assets/models/2k26/weapons/0003-ringbell.glb", cls:"blunt", mass:1.5, reach:0.6, integrity:22, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["broken",0.0]] },
+    K2K_STEEL_CHAIR: { propId:4, label:"STEEL CHAIR", glb:"assets/models/2k26/weapons/0004-dent-able-chair-black.glb", cls:"furniture", mass:3.5, reach:0.75, integrity:30, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["dented",0.66],["broken",0.33],["shattered",0.0]] },
+    K2K_TABLE: { propId:5, label:"TABLE", glb:"assets/models/2k26/weapons/0005-table.glb", cls:"furniture", mass:0, reach:0, integrity:null, bleed:false, prop:"table", skinOf:null, states:[["intact",null],["broken",350,"N"]] },
+    K2K_ANNOUNCE_TABLE: { propId:6, label:"ANNOUNCE TABLE", glb:"assets/models/2k26/weapons/0006-announcer-table.glb", cls:"furniture", mass:0, reach:0, integrity:null, bleed:false, prop:"table", skinOf:null, states:[["intact",null],["broken",350,"N"]] },
+    K2K_LADDER: { propId:11, label:"LADDER", glb:"assets/models/2k26/weapons/0011-ladder.glb", cls:"furniture", mass:0, reach:0, integrity:null, bleed:false, prop:"ladder", skinOf:null, states:[["intact",null],["broken",500,"N"]] },
+    K2K_SHOPPING_CART: { propId:13, label:"SHOPPING CART", glb:"assets/models/2k26/weapons/0013-cart.glb", cls:"furniture", mass:12.0, reach:0, integrity:null, bleed:false, prop:"cart", skinOf:null, states:[["intact",null],["special",null]] },
+    K2K_BAT: { propId:21, label:"BAT", glb:"assets/models/2k26/weapons/0021-bat.glb", cls:"blunt", mass:1.0, reach:0.85, integrity:8, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["broken",0.0]] },
+    K2K_STEEL_STEPS: { propId:32, label:"STEEL STEPS", glb:"assets/models/2k26/weapons/0032-silver-stair.glb", cls:"furniture", mass:6.0, reach:1.05, integrity:397, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["broken",0.0]] },
+    K2K_BRASS_KNUCKLES: { propId:72, label:"BRASS KNUCKLES", glb:"assets/models/2k26/weapons/0072-knuckle-duster.glb", cls:"blunt", mass:0.3, reach:0.4, integrity:999, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["broken",0.0]] },
+    K2K_SHINAI: { propId:88, label:"SHINAI", glb:"assets/models/2k26/weapons/0088-shinai.glb", cls:"blunt", mass:0.5, reach:0.9, integrity:3, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["broken",0.0]] },
+    K2K_SLEDGEHAMMER: { propId:102, label:"SLEDGEHAMMER", glb:"assets/models/2k26/weapons/0102-sledgehammer.glb", cls:"blunt", mass:4.0, reach:0.9, integrity:999, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["broken",0.0]] },
+    K2K_2X4: { propId:151, label:"2X4", glb:"assets/models/2k26/weapons/0151-2x4.glb", cls:"blunt", mass:1.2, reach:0.9, integrity:6, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["broken",0.0]] },
+    K2K_LADDER_12FT: { propId:161, label:"LADDER 12FT", glb:"assets/models/2k26/weapons/0161-ladder-12ft.glb", cls:"furniture", mass:0, reach:0, integrity:null, bleed:false, prop:"ladder", skinOf:null, states:[["intact",null],["broken",500,"N"]] },
+    K2K_TRASH_CAN: { propId:167, label:"TRASH CAN", glb:"assets/models/2k26/weapons/0167-trash-can.glb", cls:"furniture", mass:2.0, reach:0.7, integrity:12, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["dented",0.66],["broken",0.33],["shattered",0.0]] },
+    K2K_BOSS_MAN_NIGHTSTICK: { propId:2671, label:"BOSS MAN NIGHTSTICK", glb:"assets/models/2k26/weapons/2671-big-bossman-knight-stick.glb", cls:"blunt", mass:0.8, reach:0.8, integrity:8, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["broken",0.0]] },
+    K2K_SINGAPORE_CANE: { propId:2741, label:"SINGAPORE CANE", glb:"assets/models/2k26/weapons/2741-s-cane.glb", cls:"blunt", mass:0.6, reach:0.95, integrity:4, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["broken",0.0]] },
+    K2K_GUITAR: { propId:2953, label:"GUITAR", glb:"assets/models/2k26/weapons/2953-honkyt-guitar.glb", cls:"shatter", mass:3.0, reach:0.9, integrity:25, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["damaged",0.5],["broken",0.0]] },
+    K2K_BASEBALL_BAT: { propId:4029, label:"BASEBALL BAT", glb:"assets/models/2k26/weapons/4029-baseball-bat.glb", cls:"blunt", mass:1.1, reach:0.85, integrity:9, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["broken",0.0]] },
+    K2K_NIGHTSTICK: { propId:4038, label:"NIGHTSTICK", glb:"assets/models/2k26/weapons/4038-nightstick.glb", cls:"blunt", mass:0.8, reach:0.8, integrity:8, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["broken",0.0]] },
+    K2K_KENDO_STICK: { propId:4112, label:"KENDO STICK", glb:"assets/models/2k26/weapons/4112-kendo-stick.glb", cls:"blunt", mass:0.5, reach:0.95, integrity:2, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["damaged",0.5],["broken",0.0]] },
+    K2K_SHOVEL: { propId:4113, label:"SHOVEL", glb:"assets/models/2k26/weapons/4113-shovel.glb", cls:"blunt", mass:2.2, reach:1.0, integrity:21, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["broken",0.0]] },
+    K2K_HOCKEY_STICK: { propId:4114, label:"HOCKEY STICK", glb:"assets/models/2k26/weapons/4114-hockey-stick.glb", cls:"blunt", mass:0.7, reach:1.1, integrity:3, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["damaged",0.5],["broken",0.0]] },
+    K2K_CRUTCH: { propId:4115, label:"CRUTCH", glb:"assets/models/2k26/weapons/4115-crutch.glb", cls:"blunt", mass:1.0, reach:1.0, integrity:6, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["damaged",0.5],["broken",0.0]] },
+    K2K_LIGHT_TUBE: { propId:4116, label:"LIGHT TUBE", glb:"assets/models/2k26/weapons/4116-light-tube.glb", cls:"shatter", mass:0.5, reach:0.9, integrity:25, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["damaged",0.5],["broken",0.0]] },
+    K2K_BARBED_WIRE_BAT: { propId:4118, label:"BARBED WIRE BAT", glb:"assets/models/2k26/weapons/4118-barbed-wire-bat.glb", cls:"edged", mass:1.4, reach:0.85, integrity:6, bleed:true, prop:null, skinOf:null, states:[["intact",1.0],["broken",0.0]] },
+    K2K_STOP_SIGN: { propId:4322, label:"STOP SIGN", glb:"assets/models/2k26/weapons/4322-stop-sign.glb", cls:"blunt", mass:1.5, reach:0.9, integrity:14, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["damaged",0.5],["broken",0.0]] },
+    K2K_STEEL_CHAIR_MOCAP: { propId:4323, label:"STEEL CHAIR (MOCAP)", glb:"assets/models/2k26/weapons/4323-steel-chair-mocap.glb", cls:"furniture", mass:3.5, reach:0.75, integrity:30, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["dented",0.5,1],["broken",0.0]] },
+    K2K_TRASH_CAN_LID: { propId:4326, label:"TRASH CAN LID", glb:"assets/models/2k26/weapons/4326-trash-lid.glb", cls:"blunt", mass:1.2, reach:0.7, integrity:12, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["broken",0.0]] },
+    K2K_ROYAL_RUMBLE_CHAIR: { propId:4328, label:"ROYAL RUMBLE CHAIR", glb:"assets/models/2k26/weapons/4328-royal-rumble-chair.glb", cls:"furniture", mass:3.5, reach:0.75, integrity:30, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["dented",0.5,1],["broken",0.0]] },
+    K2K_CINDERBLOCK: { propId:4330, label:"CINDERBLOCK", glb:"assets/models/2k26/weapons/4330-cinderblock.glb", cls:"furniture", mass:8.0, reach:0.6, integrity:15, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["dented",0.5,1],["broken",0.0]] },
+    K2K_STACKABLE_TABLE: { propId:4410, label:"STACKABLE TABLE", glb:"assets/models/2k26/weapons/4410-stackable-table.glb", cls:"furniture", mass:0, reach:0, integrity:null, bleed:false, prop:"table", skinOf:null, states:[["intact",null],["broken",350,"N"]] },
+    K2K_BREAKABLE_DOOR: { propId:4412, label:"BREAKABLE DOOR", glb:"assets/models/2k26/weapons/4412-large-door-breakable.glb", cls:"furniture", mass:0, reach:0, integrity:null, bleed:false, prop:"door", skinOf:null, states:[["intact",null],["special",null]] },
+    K2K_DYNAMIC_TABLE: { propId:4418, label:"DYNAMIC TABLE", glb:"assets/models/2k26/weapons/4418-dynamic-table.glb", cls:"furniture", mass:0, reach:0, integrity:null, bleed:false, prop:"table", skinOf:null, states:[["intact",null],["broken",350,"N"]] },
+    K2K_CHAINSAW: { propId:6072, label:"CHAINSAW", glb:"assets/models/2k26/weapons/6072-chainsaw.glb", cls:"edged", mass:4.5, reach:1.0, integrity:999, bleed:true, prop:null, skinOf:null, states:[["intact",1.0],["broken",0.0]] },
+    K2K_CANE: { propId:6083, label:"CANE", glb:"assets/models/2k26/weapons/6083-cane.glb", cls:"blunt", mass:0.6, reach:0.95, integrity:4, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["broken",0.0]] },
+    K2K_GUITAR_ELIAS: { propId:6333, label:"GUITAR (ELIAS)", glb:"assets/models/2k26/weapons/6333-elias-samson-guitar.glb", cls:"shatter", mass:3.0, reach:0.9, integrity:25, bleed:false, prop:null, skinOf:null, states:[["intact",1.0],["damaged",0.5],["broken",0.0]] },
+    K2K_THUMBTACK: { propId:9426, label:"THUMBTACK", glb:"assets/models/2k26/weapons/9426-thumbtack.glb", cls:"misc", mass:0, reach:0, integrity:null, bleed:false, prop:"hazard", skinOf:null, states:[["intact",null],["special",null]] },
+    K2K_THUMBTACKS_POUCH: { propId:9431, label:"THUMBTACKS POUCH", glb:"assets/models/2k26/weapons/9431-thumbtacks-pouch.glb", cls:"misc", mass:0.5, reach:0.5, integrity:null, bleed:false, prop:"deployable", skinOf:null, states:[["intact",null],["special",null]] },
+    K2K_TRIBAL_SKULL_STAFF: { propId:4001, label:"TRIBAL SKULL STAFF", glb:"assets/models/2k26/weapons/4001-tribal-skull-staff.glb", cls:"blunt", mass:1.5, reach:1.1, integrity:11, bleed:false, prop:null, skinOf:"staff", states:[["intact",1.0],["broken",0.0]] },
+    K2K_JACK_O_LANTERN_STAFF: { propId:4002, label:"JACK-O-LANTERN STAFF", glb:"assets/models/2k26/weapons/4002-jacko-lantern-staff.glb", cls:"blunt", mass:1.5, reach:1.1, integrity:11, bleed:false, prop:null, skinOf:"staff", states:[["intact",1.0],["broken",0.0]] },
+    K2K_CRASH_DUMMY_BAT: { propId:4007, label:"CRASH DUMMY BAT", glb:"assets/models/2k26/weapons/4007-crash-dummy-bat.glb", cls:"blunt", mass:1.0, reach:0.85, integrity:8, bleed:false, prop:null, skinOf:"bat", states:[["intact",1.0],["broken",0.0]] },
+    K2K_AGGRO_BAT: { propId:4022, label:"AGGRO BAT", glb:"assets/models/2k26/weapons/4022-aggro-bat.glb", cls:"blunt", mass:1.0, reach:0.85, integrity:8, bleed:false, prop:null, skinOf:"bat", states:[["intact",1.0],["broken",0.0]] },
+    K2K_SHOCK_BAT: { propId:4033, label:"SHOCK BAT", glb:"assets/models/2k26/weapons/4033-shock-bat.glb", cls:"blunt", mass:1.0, reach:0.85, integrity:8, bleed:false, prop:null, skinOf:"bat", states:[["intact",1.0],["broken",0.0]] },
+    K2K_FISH_POLE_STICK: { propId:4108, label:"FISH POLE STICK", glb:"assets/models/2k26/weapons/4108-fish-pole-stick.glb", cls:"blunt", mass:0.5, reach:1.0, integrity:2, bleed:false, prop:null, skinOf:"stick", states:[["intact",1.0],["broken",0.0]] },
+    K2K_LIGHT_STICK: { propId:4109, label:"LIGHT STICK", glb:"assets/models/2k26/weapons/4109-light-stick.glb", cls:"blunt", mass:0.5, reach:1.0, integrity:2, bleed:false, prop:null, skinOf:"stick", states:[["intact",1.0],["broken",0.0]] },
+    K2K_BATTERY_STICK: { propId:4111, label:"BATTERY STICK", glb:"assets/models/2k26/weapons/4111-battery-stick.glb", cls:"blunt", mass:0.6, reach:1.0, integrity:3, bleed:false, prop:null, skinOf:"stick", states:[["intact",1.0],["broken",0.0]] },
+    K2K_JACKHAMMER: { propId:4210, label:"JACKHAMMER", glb:"assets/models/2k26/weapons/4210-jackhammer.glb", cls:"blunt", mass:4.0, reach:0.9, integrity:999, bleed:false, prop:null, skinOf:"sledgehammer", states:[["intact",1.0],["broken",0.0]] },
+    K2K_TRIBAL_HAMMER: { propId:4213, label:"TRIBAL HAMMER", glb:"assets/models/2k26/weapons/4213-tribal-hammer.glb", cls:"blunt", mass:3.0, reach:0.9, integrity:43, bleed:false, prop:null, skinOf:"hammer", states:[["intact",1.0],["broken",0.0]] },
+    K2K_DEBRIS_HAMMER: { propId:4217, label:"DEBRIS HAMMER", glb:"assets/models/2k26/weapons/4217-debris-hammer.glb", cls:"blunt", mass:3.0, reach:0.9, integrity:43, bleed:false, prop:null, skinOf:"hammer", states:[["intact",1.0],["broken",0.0]] },
+    K2K_ENGINE_HAMMER: { propId:4219, label:"ENGINE HAMMER", glb:"assets/models/2k26/weapons/4219-engine-hammer.glb", cls:"blunt", mass:3.5, reach:0.9, integrity:50, bleed:false, prop:null, skinOf:"hammer", states:[["intact",1.0],["broken",0.0]] },
+    K2K_BOOM_BOX_HAMMER: { propId:4220, label:"BOOM BOX HAMMER", glb:"assets/models/2k26/weapons/4220-boom-box-hammer.glb", cls:"blunt", mass:3.0, reach:0.9, integrity:43, bleed:false, prop:null, skinOf:"hammer", states:[["intact",1.0],["broken",0.0]] },
+    K2K_MOTORCYCLE_CHAIR: { propId:4313, label:"MOTORCYCLE CHAIR", glb:"assets/models/2k26/weapons/4313-motorcycle-chair.glb", cls:"furniture", mass:3.5, reach:0.75, integrity:30, bleed:false, prop:null, skinOf:"chair", states:[["intact",1.0],["dented",0.5,1],["broken",0.0]] },
+    K2K_CASSETTE_TAPE: { propId:4314, label:"CASSETTE TAPE", glb:"assets/models/2k26/weapons/4314-cassette-tape.glb", cls:"misc", mass:0.3, reach:0.4, integrity:1, bleed:false, prop:null, skinOf:"novelty", states:[["intact",1.0],["dented",0.5,1],["broken",0.0]] },
+    K2K_CYBER_CALCULATOR: { propId:9149, label:"CYBER CALCULATOR", glb:"assets/models/2k26/weapons/9149-cyber-calculator.glb", cls:"misc", mass:0.4, reach:0.4, integrity:1, bleed:false, prop:null, skinOf:"novelty", states:[["intact",1.0],["dented",0.5,1],["broken",0.0]] },
+    K2K_GAME_BOX: { propId:9150, label:"GAME BOX", glb:"assets/models/2k26/weapons/9150-game-box.glb", cls:"misc", mass:0.8, reach:0.5, integrity:4, bleed:false, prop:null, skinOf:"novelty", states:[["intact",1.0],["dented",0.5,1],["broken",0.0]] },
+    K2K_SLEDGEHAMMER_HHH: { propId:2989, label:"SLEDGEHAMMER (HHH)", glb:"assets/models/2k26/weapons/2989-hhh-sledgehammer.glb", cls:"blunt", mass:4.0, reach:0.9, integrity:999, bleed:false, prop:null, skinOf:"sledgehammer", states:[["intact",1.0],["broken",0.0]] },
+    K2K_CARNIVAL_HAMMER: { propId:4127, label:"CARNIVAL HAMMER", glb:"assets/models/2k26/weapons/4127-carnival-hammer.glb", cls:"blunt", mass:2.5, reach:0.9, integrity:30, bleed:false, prop:null, skinOf:"hammer", states:[["intact",1.0],["broken",0.0]] },
+    K2K_LADDER_ORANGE: { propId:9326, label:"LADDER (ORANGE)", glb:"assets/models/2k26/weapons/9326-ladder-orange.glb", cls:"furniture", mass:0, reach:0, integrity:null, bleed:false, prop:"ladder", skinOf:null, states:[["intact",null],["broken",500,"N"]] },
+    K2K_STEAM_PUNK_PIPE: { propId:9016, label:"STEAM PUNK PIPE", glb:"assets/models/2k26/weapons/9016-steam-punk-pipe.glb", cls:"blunt", mass:1.8, reach:0.9, integrity:17, bleed:false, prop:null, skinOf:"pipe", states:[["intact",1.0],["broken",0.0]] },
+  };
+
+  // ---- INTERIM models (real 2K26 geometry, used ONLY when the true
+  // weapon GLB is not in the repo yet — i.e. while VM extraction is
+  // pending. The real GLB is always tried first. When extraction lands
+  // and the real GLBs ship, these are never loaded. Never procedural:
+  // the interim chair is the real 2K26 Arena_Chair mesh with a flat
+  // steel material (its texture files were never pulled by the models
+  // lane). See assets/data/weapons-2k26.json interimGlb + REPORT.md. ----
+  var INTERIM = {
+    K2K_STEEL_CHAIR: 'assets/models/2k26/weapons/arena-chair-interim.glb'
+  };
+
+  // ---- default ringside spawns (offset from the live BANNON_WEAPONS spots
+  // so 2K26 models never stack on top of the owner's weapons) ----
+  var SPAWNS = [
+    ['K2K_STEEL_CHAIR', 3.8, 3.2], ['K2K_BASEBALL_BAT', -3.8, 3.2],
+    ['K2K_KENDO_STICK', -3.8, -3.2], ['K2K_SLEDGEHAMMER', 3.8, -3.2],
+    ['K2K_TABLE', 0, 4.6], ['K2K_LADDER', -6.0, 0.5],
+    ['K2K_TRASH_CAN', 5.8, -4.6], ['K2K_STOP_SIGN', -5.8, 4.6],
+    ['K2K_LIGHT_TUBE', 2.0, -4.8], ['K2K_CINDERBLOCK', -2.0, 4.8],
+    ['K2K_THUMBTACKS_POUCH', 0, -5.2], ['K2K_GUITAR', 6.2, 1.5]
+  ];
+
+  var W = { registered: false, spawned: false, items: [], zones: [],
+            breakListeners: [], nextId: 1, tickHandle: null };
+
+  function WP(){ try{ return window.BANNON_WEAPONS || null; }catch(e){ return null; } }
+  function PR(){ try{ return window.BANNON_PROPS || null; }catch(e){ return null; } }
+  function has3D(){ try{ return typeof THREE !== 'undefined' && THREE.GLTFLoader && typeof scene !== 'undefined' && !!scene; }catch(e){ return false; } }
+  // NOTE: this helper must NOT be named `fighters` — a function named
+  // fighters would shadow the engine's global `fighters` array inside
+  // itself and return the function instead of the array.
+  function getFighters(){
+    try{ if (typeof window !== 'undefined' && window.fighters) return window.fighters; }catch(e){}
+    try{ return (typeof fighters !== 'undefined') ? fighters : []; }catch(e){ return []; }
+  }
+
+  // Resolve a key, a label ('STEEL CHAIR'), or a 2K26 prop id (4) to a WEAPONS key.
+  function resolveKey(type){
+    if (type == null) return null;
+    if (WEAPONS[type]) return type;
+    if (typeof type === 'number'){
+      for (var k in WEAPONS) if (WEAPONS[k].propId === type) return k;
+      return null;
+    }
+    var t = String(type).toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '');
+    if (WEAPONS['K2K_' + t]) return 'K2K_' + t;
+    for (var k2 in WEAPONS) if (WEAPONS[k2].label === String(type).toUpperCase()) return k2;
+    return null;
+  }
+
+  // ---- 1. REGISTER into the live weapon system ----
+  function registerAll(){
+    var wp = WP(); if (!wp || !wp.db || W.registered) return 0;
+    var n = 0;
+    for (var k in WEAPONS){
+      if (wp.db[k]) continue;
+      var w = WEAPONS[k];
+      var spec = { url: w.glb, label: w.label, mass: w.mass, reach: w.reach,
+                   integrity: (w.integrity == null ? 100 : w.integrity),
+                   bleed: !!w.bleed, _2k: true, _cls: w.cls,
+                   _2kKey: k, _2kPropId: w.propId };
+      if (w.prop === 'table' || w.prop === 'ladder') spec.prop = w.prop;
+      wp.db[k] = spec; n++;
+    }
+    W.registered = true;
+    try{ console.log('%c[BANNON_WEAPONS_2K] ' + n + ' 2K26 weapons registered into BANNON_WEAPONS.db', 'color:#7CFC00'); }catch(e){}
+    return n;
+  }
+
+  // ---- 2. SPAWN ----
+  function makeItem(key, x, z){
+    var w = WEAPONS[key];
+    var wp = WP();
+    var spec = (wp && wp.db && wp.db[key]) || null;
+    var it = { id: W.nextId++, key: key, _2k: true, _2kKey: key, _2kData: w,
+               spec: spec, g: null, holder: null,
+               integrity: (w.integrity == null ? 100 : w.integrity),
+               maxIntegrity: (w.integrity == null ? 100 : w.integrity),
+               broken: false, breakState: 'intact', home: [x, z],
+               _2kProp: null, loaded: false, _nogl: false };
+    W.items.push(it);
+    return it;
+  }
+
+  function spawnWeapon(type, x, z, opts){
+    var key = resolveKey(type);
+    if (!key) return null;
+    var w = WEAPONS[key];
+    x = (x == null ? 0 : x); z = (z == null ? 0 : z);
+    opts = opts || {};
+    var it = makeItem(key, x, z);
+    // No 3D yet (harness / headless): a data-only item. The state machine
+    // still runs on it; the mesh loads when spawnWeapon is called in-game.
+    if (!has3D()){ it._nogl = true; return it; }
+    var wp = WP();
+    var put = function(gltf){
+      try{
+        var obj = gltf.scene;
+        obj.traverse(function(o){ if (o.isMesh) o.castShadow = true; });
+        var box = new THREE.Box3().setFromObject(obj), size = new THREE.Vector3();
+        box.getSize(size);
+        var span = Math.max(size.x, size.y, size.z) || 1;
+        // Same scale law as the live loadItem: tables 1.8, ladders 1.9,
+        // hand weapons reach+0.35. (Carts/doors use their real span.)
+        var target = w.prop === 'table' ? 1.8 : w.prop === 'ladder' ? 1.9 :
+                     w.prop ? Math.max(size.x, size.y, size.z) : (w.reach + 0.35);
+        var s = target / span; obj.scale.setScalar(s);
+        box.setFromObject(obj);
+        var ctr = new THREE.Vector3(); box.getCenter(ctr);
+        var g = new THREE.Group(); g.add(obj);
+        obj.position.set(-ctr.x, -box.min.y, -ctr.z);
+        g.position.set(x, -0.83, z);
+        scene.add(g);
+        it.g = g; it.loaded = true;
+        if (w.prop === 'table' || w.prop === 'ladder'){
+          box.setFromObject(g);
+          it.topY = box.max.y;
+          it.half = { x: (box.max.x - box.min.x) / 2, z: (box.max.z - box.min.z) / 2 };
+        }
+        if (wp && wp.items) wp.items.push(it);
+        // Ladders/tables/chairs join the prop-interaction framework so
+        // climb / reach / vault / dive-off resolve against the 2K26 model.
+        var pr = PR();
+        if (pr && (w.prop === 'ladder' || w.prop === 'table')){
+          try{ it._2kProp = pr.register(w.prop, x, z, { obj: g, state: w.prop === 'ladder' ? 'upright' : 'standing' }); }catch(e){}
+        }
+        if (opts.onLoad) try{ opts.onLoad(it); }catch(e){}
+      }catch(e){}
+    };
+    try{
+      var L = new THREE.GLTFLoader();
+      var tryCdn = function(){
+        var cdn = (typeof window !== 'undefined' && window.MODEL_CDN_BASE) ||
+                  'https://raw.githubusercontent.com/mhvnsnt/Bannon/main/';
+        try{ L.load(cdn + w.glb, put, undefined, function(){}); }catch(e){}
+      };
+      L.load(w.glb, put, undefined, function(){
+        // Real GLB missing (extraction pending): try the mapped interim
+        // real-geometry model, then the CDN copy of the real GLB.
+        var interim = INTERIM[key];
+        if (interim){
+          try{
+            L.load(interim, function(g){
+              try{ console.log('%c[BANNON_WEAPONS_2K] ' + w.label + ': real GLB not in repo yet — using interim ' + interim, 'color:#FFA500'); }catch(e){}
+              put(g);
+            }, undefined, tryCdn);
+            return;
+          }catch(e){}
+        }
+        tryCdn();
+      });
+    }catch(e){}
+    return it;
+  }
+
+  function spawnAll(){
+    if (W.spawned || !has3D()) return 0;
+    var wp = WP(); if (!wp || !wp.db) return 0;
+    W.spawned = true;
+    var n = 0;
+    SPAWNS.forEach(function(s){ if (spawnWeapon(s[0], s[1], s[2])) n++; });
+    return n;
+  }
+
+  // ---- 3. BREAK STATE MACHINE ----
+  // states: [[name, threshold], ...] ordered intact -> ... -> final.
+  // Integrity states: threshold = integrity fraction at/above which the
+  // state holds. Force states: [name, N, 'N'] (tables/ladders).
+  function stateOf(item){
+    var w = item._2kData || WEAPONS[item._2kKey];
+    if (!w) return item.breakState || 'intact';
+    if (item.broken){
+      var last = w.states[w.states.length - 1];
+      return last[0];
+    }
+    if (w.prop === 'table' || w.prop === 'ladder' || w.integrity == null)
+      return item.breakState || 'intact'; // force-driven; set by applyForce
+    var frac = item.maxIntegrity ? (item.integrity / item.maxIntegrity) : 0;
+    var cur = w.states[0][0];
+    for (var i = 0; i < w.states.length; i++){
+      var st = w.states[i];
+      if (st.length >= 3 && st[2] === 'N') continue;
+      if (st[1] == null) continue;
+      if (st[1] >= frac) cur = st[0];
+    }
+    return cur;
+  }
+
+  function fireBreak(item, from, to){
+    var ev = { id: item.id, key: item._2kKey, label: (item._2kData && item._2kData.label) || item.key,
+               from: from, to: to, at: (typeof performance !== 'undefined' ? performance.now() : Date.now()) };
+    W.breakListeners.forEach(function(fn){ try{ fn(ev); }catch(e){} });
+    try{ if (typeof announce === 'function') announce(ev.label + ' ' + to.toUpperCase(), ''); }catch(e){}
+  }
+
+  // Visual for a break state. The .mcd carries ONE mesh (the _b/_bb/_d .hkt
+  // files are physics shapes, not meshes), so dented/damaged is a runtime
+  // bend: group tilt + squash. Approximation, documented in the header.
+  function applyBreakVisual(item, state){
+    if (!item.g) return;
+    try{
+      var g = item.g;
+      if (state === 'dented' || state === 'damaged'){
+        g.rotation.z = 0.12; g.scale.y = 0.96;
+      } else if (state === 'broken'){
+        g.rotation.z = 0.30; g.scale.y = 0.90; g.position.y -= 0.05;
+      } else if (state === 'shattered'){
+        // The live system hides the mesh at integrity <= 0; if it hasn't
+        // run yet, hide here too. Debris = engine dust FX, not a model.
+        g.visible = false;
+        try{ if (typeof spawnMatDust === 'function') spawnMatDust(g.position.x, g.position.z, 3.5); }catch(e){}
+        try{ if (typeof spawnSpark === 'function') spawnSpark(g.position.x, g.position.y + 0.5, g.position.z); }catch(e){}
+      }
+    }catch(e){}
+  }
+
+  // Advance the state machine for one item; returns true on a transition.
+  // Only the FINAL state in a weapon's chain is terminal (broken=true,
+  // dropped from the holder). Intermediate states (a chair's 'dented' at
+  // 0.66, 'broken' at 0.33) are visual-only — the weapon stays usable
+  // until it reaches the final state. Visibility: the live system hides
+  // the mesh at integrity <= 0; this function never un-hides it.
+  function advance(item){
+    var to = stateOf(item);
+    var from = item.breakState || 'intact';
+    if (to === from) return false;
+    item.breakState = to;
+    var w = item._2kData;
+    var isFinal = !!(w && w.states && w.states[w.states.length - 1][0] === to);
+    applyBreakVisual(item, to);
+    if (isFinal){
+      item.broken = true;
+      if (item.holder && item.holder._weapon === item){
+        try{ item.holder._weapon = null; }catch(e){}
+        item.holder = null;
+      }
+      if (to === 'shattered' && item.g) try{ item.g.visible = false; }catch(e){}
+    }
+    fireBreak(item, from, to);
+    return true;
+  }
+
+  // Force a break (physics-lane API). opts.state picks the target state
+  // (default: the final state). opts.silent skips announce/callbacks.
+  function breakWeapon(id, opts){
+    opts = opts || {};
+    var it = null;
+    for (var i = 0; i < W.items.length; i++) if (W.items[i].id === id){ it = W.items[i]; break; }
+    if (!it || it.broken) return false;
+    var w = it._2kData;
+    var target = opts.state || (w && w.states[w.states.length - 1][0]) || 'broken';
+    it.integrity = 0;
+    it.broken = true;
+    var from = it.breakState || 'intact';
+    it.breakState = target;
+    if (it.holder && it.holder._weapon === it){ try{ it.holder._weapon = null; }catch(e){} it.holder = null; }
+    if (it._2kProp){ try{ PR().setState(it._2kProp, 'broken'); }catch(e){} }
+    applyBreakVisual(it, target);
+    if (it.g) try{ it.g.visible = false; }catch(e){}
+    if (!opts.silent) fireBreak(it, from, target);
+    return true;
+  }
+
+  // Force-based break for tables/ladders (physics-lane API). forceN is the
+  // impact force in newtons; the threshold comes from the weapon's data
+  // (placeholder 350N tables / 500N ladders until PropsData_BreakSettings
+  // decodes). Returns true if the impact broke the prop.
+  function applyForce(item, forceN){
+    if (!item || item.broken) return false;
+    var w = item._2kData || WEAPONS[item._2kKey];
+    if (!w) return false;
+    var thr = null;
+    for (var i = 0; i < w.states.length; i++)
+      if (w.states[i].length >= 3 && w.states[i][2] === 'N') thr = w.states[i][1];
+    if (thr == null) return false;
+    if (forceN <= thr) return false;
+    var from = item.breakState || 'intact';
+    item.broken = true; item.breakState = 'broken';
+    if (item.g) try{ item.g.rotation.z = 0.5; item.g.position.y -= 0.28; }catch(e){}
+    if (item._2kProp){ try{ PR().setState(item._2kProp, 'broken'); }catch(e){} }
+    try{ if (typeof spawnMatDust === 'function' && item.g) spawnMatDust(item.g.position.x, item.g.position.z, 3.5); }catch(e){}
+    fireBreak(item, from, 'broken');
+    return true;
+  }
+
+  // ---- 4. LADDER FORCE WATCH (mirrors the live tlc() table watch) ----
+  // A body falling onto a 2K26 ladder with enough force breaks it.
+  function ladderWatch(dt){
+    var fs = getFighters(); if (!fs.length) return;
+    for (var i = 0; i < W.items.length; i++){
+      var it = W.items[i];
+      if (!it._2k || !it._2kData || it._2kData.prop !== 'ladder' || it.broken || !it.g || !it.half) continue;
+      for (var j = 0; j < fs.length; j++){
+        var f = fs[j]; if (!f) continue;
+        var p; try{ p = f.worldJoint('pelvis'); }catch(e){ continue; }
+        var pv = f.__w2kLadPrev || p;
+        var vy = (p.y - pv.y) / Math.max(dt, 1e-3);
+        f.__w2kLadPrev = { x: p.x, y: p.y, z: p.z };
+        if (vy < -2.0 && Math.abs(p.x - it.g.position.x) < it.half.x &&
+            Math.abs(p.z - it.g.position.z) < it.half.z &&
+            p.y < it.topY + 0.35 && p.y > it.topY - 0.4){
+          var force = 100 * Math.min(3.8, -vy); // same law as the table watch
+          if (applyForce(it, force)){
+            try{ f.poise = Math.max(0, (f.poise || 100) - (-vy) * 8 * 2.2); f.hp = Math.max(0, f.hp - force * 0.9); }catch(e){}
+            try{ if (typeof announce === 'function') announce('THROUGH THE LADDER!', (f.opts && f.opts.name) || ''); }catch(e){}
+          }
+        }
+      }
+    }
+  }
+
+  // ---- 5. THUMBTACKS (2K26: pour the pouch, slams in the zone bleed) ----
+  function pourThumbtacks(x, z, opts){
+    opts = opts || {};
+    var zone = { id: W.nextId++, x: x, z: z, r: opts.r || 0.8, _tackZone: true };
+    W.zones.push(zone);
+    try{ if (typeof announce === 'function') announce('THUMBTACKS ON THE MAT!', ''); }catch(e){}
+    return zone;
+  }
+
+  function tackWatch(dt){
+    if (!W.zones.length) return;
+    var fs = getFighters();
+    for (var i = 0; i < fs.length; i++){
+      var f = fs[i]; if (!f) continue;
+      var p; try{ p = f.worldJoint('pelvis'); }catch(e){ continue; }
+      var pv = f.__w2kTackPrev || p;
+      var vy = (p.y - pv.y) / Math.max(dt, 1e-3);
+      f.__w2kTackPrev = { x: p.x, y: p.y, z: p.z };
+      if (vy > -1.5) continue; // must be FALLING into the tacks
+      if ((f.__w2kTackCd || 0) > 0){ f.__w2kTackCd -= dt; continue; }
+      for (var j = 0; j < W.zones.length; j++){
+        var zn = W.zones[j];
+        if (Math.hypot(p.x - zn.x, p.z - zn.z) > zn.r) continue;
+        f.__w2kTackCd = 1.5;
+        var done = false;
+        try{ if (typeof applyDamage === 'function'){
+          applyDamage(f, 18, null, { power: 55, height: 'MID', traj: 'STRAIGHT', limb: 'THUMBTACKS', name: 'THUMBTACKS' }, true);
+          done = true; } }catch(e){}
+        if (!done){ try{ f.hp = Math.max(0, (f.hp == null ? 100 : f.hp) - 18); }catch(e){} }
+        try{ if (window.__spawnBlood) window.__spawnBlood(p.x, p.y, p.z, 3, 0.9); }catch(e){}
+        try{ if (typeof announce === 'function') announce('INTO THE THUMBTACKS!', (f.opts && f.opts.name) || ''); }catch(e){}
+        break;
+      }
+    }
+  }
+
+  // ---- 6. STACKABLE TABLES (2K26: pile two, drive through both) ----
+  function stackTables(topId, bottomId){
+    var top = null, bottom = null;
+    for (var i = 0; i < W.items.length; i++){
+      if (W.items[i].id === topId) top = W.items[i];
+      if (W.items[i].id === bottomId) bottom = W.items[i];
+    }
+    if (!top || !bottom || !top.g || !bottom.g || top.broken || bottom.broken) return false;
+    if (top._2kData.prop !== 'table' || bottom._2kData.prop !== 'table') return false;
+    try{
+      top.g.position.x = bottom.g.position.x;
+      top.g.position.z = bottom.g.position.z;
+      top.g.position.y = (bottom.topY != null ? bottom.topY : 1.0) - 0.83;
+      top.topY = (top.topY || 1.0) + (bottom.topY || 1.0);
+      if (top._2kProp){ try{ PR().setState(top._2kProp, 'stacked'); }catch(e){} }
+      try{ if (typeof announce === 'function') announce('TABLES STACKED!', ''); }catch(e){}
+      return true;
+    }catch(e){ return false; }
+  }
+
+  // ---- 7. TICK ----
+  function tick(dt){
+    try{ registerAll(); }catch(e){}
+    try{ spawnAll(); }catch(e){}
+    dt = dt || 0.05;
+    try{
+      for (var i = 0; i < W.items.length; i++){
+        var it = W.items[i];
+        if (!it._2k || it.broken) continue;
+        // The live swing hook deducts integrity directly; the state machine
+        // reads it here. If the live system already flagged broken, the
+        // final transition fires once through advance().
+        if (it.integrity <= 0 && !it.broken){ it.broken = true; }
+        advance(it);
+      }
+    }catch(e){}
+    try{ ladderWatch(dt); }catch(e){}
+    try{ tackWatch(dt); }catch(e){}
+  }
+
+  function getWeapon(id){
+    for (var i = 0; i < W.items.length; i++) if (W.items[i].id === id) return W.items[i];
+    return null;
+  }
+  function listWeapons(){ return W.items.slice(); }
+  function onBreak(fn){ if (typeof fn === 'function') W.breakListeners.push(fn); }
+
+  // Pour key: P while holding the thumbtacks pouch. Additive; no engine
+  // key is remapped.
+  try{
+    if (typeof document !== 'undefined' && document.addEventListener){
+      document.addEventListener('keydown', function(e){
+        if (e.key !== 'p' && e.key !== 'P') return;
+        var t = e.target;
+        if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+        try{
+          var fs = getFighters();
+          var f = null;
+          for (var i = 0; i < fs.length; i++) if (fs[i] && fs[i].isPlayer){ f = fs[i]; break; }
+          f = f || fs[0];
+          if (!f || !f._weapon || f._weapon._2kKey !== 'K2K_THUMBTACKS_POUCH') return;
+          var p = f.worldJoint('pelvis');
+          pourThumbtacks(p.x, p.z);
+          // The pouch is spent: drop it (the live drop is engine-owned; we
+          // just release the hold and hide the pouch item).
+          var it = f._weapon; f._weapon = null; it.holder = null;
+          if (it.g) try{ it.g.visible = false; }catch(e){}
+          it.broken = true; it.breakState = 'spent';
+        }catch(e){}
+      });
+    }
+  }catch(e){}
+
+  // Per-frame tick, same 50ms cadence as BANNON_WEAPONS.
+  try{
+    if (typeof setInterval === 'function'){
+      var last = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+      W.tickHandle = setInterval(function(){
+        var n = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+        var dt = Math.min(0.08, (n - last) / 1000); last = n;
+        tick(dt);
+      }, 50);
+    }
+  }catch(e){}
+
+  try{ console.log('%c[BANNON_WEAPONS_2K] loaded — 59 2K26 weapons, break-state machine armed (integrity/thresholds: placeholder pending PropConfig decode)', 'color:#7CFC00'); }catch(e){}
+
+  return {
+    WEAPONS: WEAPONS,
+    SPAWNS: SPAWNS,
+    registerAll: registerAll,
+    spawnWeapon: spawnWeapon,
+    spawnAll: spawnAll,
+    breakWeapon: breakWeapon,
+    applyForce: applyForce,
+    getWeapon: getWeapon,
+    listWeapons: listWeapons,
+    pourThumbtacks: pourThumbtacks,
+    stackTables: stackTables,
+    onBreak: onBreak,
+    stateOf: stateOf,
+    resolveKey: resolveKey,
+    durabilityModel: {
+      formula: 'hits-to-break ~= integrity / (1.2 * massKg * classWear), swingVel ~3.0 (engine swing-wear math)',
+      classWear: { blunt: 1.0, edged: 0.6, shatter: 99.0, firearm: 2.2, sport: 0.4, furniture: 0.8, misc: 1.0 },
+      classPow: { blunt: 1.00, edged: 0.85, shatter: 1.45, firearm: 1.15, sport: 0.45, furniture: 1.20, misc: 1.00 },
+      tableBreakN: 350,
+      ladderBreakN: 500,
+      provenance: 'PLACEHOLDER — integrity numbers, break thresholds and damage values are stand-ins. The real numbers live in PropConfig.jsfb + MoveData/Havok/PropsData_BreakSettings.jsfb (decode pending VM extraction). Real: prop ids, names, file lists, havok break-variant existence, Island skin mappings.'
+    },
+    _state: W,
+    _tick: tick,
+    _stop: function(){ try{ if (W.tickHandle) clearInterval(W.tickHandle); }catch(e){} }
+  };
+})();
+/* ===== BANNON_LADDER_FINISHERS — WWE 2K25 ladder finishers, pulled back =====
+ *
+ * WHAT THIS IS. WWE 2K25 was the LAST WWE game with finishers off the ladder —
+ * "You can now perform Finishers and Signatures from the top of the Ladder
+ * like in the old games!" (The SmackDown Hotel, WWE 2K25 hub). WWE 2K26
+ * removed them: the full named 2K26 move catalogue (14,999 entries, from the
+ * real 2K26 v1.06 files) contains 26 ladder moves and ZERO ladder finishers,
+ * and the 358-slot 2K26 moveset model has no ladder-finisher slot. Full
+ * research + sources: docs/LADDER_FINISHERS.md.
+ *
+ * THE MECHANIC (2K25 rules, from GameRant's 2K25 ladder guide + SmackDown
+ * Hotel): climb the ladder (RB/R1), press RB/R1 again at the top to STAND
+ * ATOP it, then with a finisher stored press the finisher input (RT+A /
+ * R2+X). Two variants, both implemented here:
+ *
+ *   A. ON-LADDER FINISHER — the opponent climbs the opposite side; both are
+ *      at the top. Attacker hits their assigned ladder finisher (RKO,
+ *      Rock Bottom class — grapple-type snap, never a jump-required move)
+ *      and the opponent falls off the ladder.
+ *   B. DIVING FINISHER — attacker stands atop the ladder, opponent PRONE on
+ *      the mat below within dive range. Attacker performs their diving
+ *      finisher (Swanton / Frog Splash / Moonsault class) onto them.
+ *
+ * 2K25 also allowed SIGNATURES from the ladder top; those are wired the same
+ * way (MOD+jab, 50+ momentum, banks a finisher per the engine's signature
+ * rule) and marked as such below.
+ *
+ * REAL vs RECONSTRUCTED — read this before claiming anything. The 2K25
+ * ladder finisher is NOT a unique animation clip: it plays the wrestler's
+ * assigned finisher animation from the ladder-top position. No 2K25 clip
+ * bank is in hand (2K25 FitGirl v1.28 is staged, not downloaded — VM disk;
+ * AnimIT decodes 2K26/K26 clips only, no K25 decoder exists), so there is
+ * no 2K25 motion to decode. The delivery here is RECONSTRUCTED on Bannon's
+ * own real systems: variant A = finisher-grade damage + ragdoll knock-off
+ * the ladder (the grapple-hold system is deliberately bypassed — a hold
+ * cannot be established on ladder rungs, and the 2K ladder finisher is a
+ * snap, not a carry); variant B = the real startDive pipeline with the
+ * wrestler's diving finisher type + a finisher damage premium at impact.
+ * When the 2K25 files land, the motion layer can be swapped for a decoded
+ * clip without touching the gate (see docs/LADDER_FINISHERS.md §6).
+ *
+ * HOOKS (all additive, all guarded — nothing in the engine is edited):
+ *   - window.playerAttack: intercepted BEFORE the original. While the
+ *     fighter is on the ladder the original returns early anyway
+ *     (state==='climb' is its "busy" check), so without this hook the
+ *     finisher input on a ladder does literally nothing.
+ *   - Fighter.prototype.diveImpact: finisher top-up + presentation when
+ *     the dive is a ladder finisher (flag set at trigger).
+ *   - Fighter.prototype.diveCrash / exitAerial: clear the flag on a miss
+ *     or an aborted aerial so a later normal dive never inherits it.
+ *
+ * LADDER-PROP CONTRACT (what this brick expects — the weapons lane builds
+ * the climbable ladder): a BANNON_PROPS ladder prop with type 'ladder',
+ * state 'upright' (NOT 'leaned'), standHeight 2.4; the fighter carries
+ * _onProp (the prop) + _onTop (true once standing on top via standTop).
+ * The brick reads ONLY those fields; it never moves the ladder itself.
+ */
+window.BANNON_LADDER_FINISHERS = (function(){
+  if (window.__ladderFinishersInstalled) return window.BANNON_LADDER_FINISHERS;
+  window.__ladderFinishersInstalled = true;
+
+  // ---- tuning (2K25 behaviour, Bannon units) ----
+  var DIVE_RANGE = 2.5;    // max horizontal ladder-to-prone-opponent distance for variant B (metres)
+  var FIN_TOPUP = 0.5;     // variant B finisher premium: +50% of the dive's base damage at impact
+  var SIG_TOPUP = 0.25;    // variant B signature premium: +25%
+  var HEIGHT_MULT = 1.25;  // variant A premium: the victim falls 2.4 m off the ladder
+  var FIN_POW = 100;       // finisher power tier (matches the engine's finisher: power 100)
+  var SIG_POW = 85;        // signature power tier (matches the engine's signature: power 85)
+
+  // ---- assignment table ----
+  // 2K25's documented ladder-finisher examples (GameRant 2K23/2K25 guides):
+  // RKO — Randy Orton; Rock Bottom — The Rock. Mapped onto Bannon canon via
+  // the PR #252 canon→model alias (Drake Vane→Orton, Boulder→Rock).
+  // Everything else resolves from the fighter's own equipped finisher /
+  // CHAR_FINISHERS entry (see ladderFinisherName), so this table only pins
+  // the two sourced examples. assign() lets the moveset creator override.
+  var DEFAULTS = { DRAKE_VANE: 'RKO', BOULDER: 'ROCK BOTTOM' };
+  var assignments = {};
+
+  function assign(fighterKey, moveName){
+    if (!fighterKey) return false;
+    assignments[String(fighterKey).toUpperCase()] = String(moveName || '').toUpperCase();
+    return true;
+  }
+
+  // Same key derivation as the engine's finisher path (playerAttack).
+  function fighterKey(f){
+    try { return ((f.specName || (f.opts && f.opts.name) || '') + '')
+      .toUpperCase().replace(/[^A-Z0-9]+/g, '_'); }
+    catch (e) { return ''; }
+  }
+
+  function isDown(f){
+    if (!f) return true;
+    try { if (typeof f.isDown === 'function') return !!f.isDown(); } catch (e) {}
+    return !!(f.ragdoll || f.state === 'down' || f.state === 'pinnedDown');
+  }
+
+  function opponentOf(f){
+    try { if (typeof f.opponent === 'function') return f.opponent(); } catch (e) {}
+    try {
+      var fs = (typeof fighters !== 'undefined') ? fighters : window.fighters;
+      if (fs && fs.length >= 2) return (f === fs[0]) ? fs[1] : fs[0];
+    } catch (e) {}
+    return null;
+  }
+
+  function propsApi(){
+    try { return window.BANNON_PROPS || null; } catch (e) { return null; }
+  }
+
+  function powerModHeld(){
+    try {
+      var k = (typeof keys !== 'undefined') ? keys : {};
+      var hb = (typeof heldBtns !== 'undefined') ? heldBtns : (window.heldBtns || {});
+      return !!(k['shift'] || hb['block'] || hb['mod']);
+    } catch (e) { return false; }
+  }
+
+  // ---- the ladder-finisher name for a fighter ----
+  // Order: authored CHAR_FINISHERS.ladderFin → assign() override → the two
+  // sourced 2K25 defaults → equipped FINISHER grapple move → FINISHER_MOVES
+  // entry → generic. The NAME is presentation; the delivery is always the
+  // snap (variant A) — a carry hoist cannot happen on ladder rungs.
+  function ladderFinisherName(f){
+    var key = fighterKey(f);
+    try {
+      var CF = window.CHAR_FINISHERS || {};
+      if (CF[key] && CF[key].ladderFin) return String(CF[key].ladderFin).toUpperCase();
+    } catch (e) {}
+    if (assignments[key]) return assignments[key];
+    if (DEFAULTS[key]) return DEFAULTS[key];
+    try {
+      if (typeof pickEquipped === 'function') {
+        var eq = pickEquipped(f, 'FINISHER', true);
+        if (eq && eq.name) return String(eq.name).toUpperCase();
+      }
+    } catch (e) {}
+    try {
+      var FF = (window.FINISHER_MOVES || {})[key];
+      if (FF && FF.name) return String(FF.name).toUpperCase();
+    } catch (e) {}
+    return 'LADDER SLAM';
+  }
+
+  function signatureName(f){
+    var key = fighterKey(f);
+    try {
+      var CF = window.CHAR_FINISHERS || {};
+      if (CF[key] && CF[key].sig) return String(CF[key].sig).split('\u2014')[0].trim().toUpperCase();
+    } catch (e) {}
+    try {
+      if (typeof pickEquipped === 'function') {
+        var eq = pickEquipped(f, 'SIGNATURE', false);
+        if (eq && eq.name) return String(eq.name).toUpperCase();
+      }
+    } catch (e) {}
+    return 'SIGNATURE';
+  }
+
+  // ---- diving-finisher type for variant B ----
+  // Maps the wrestler's diving finisher NAME onto a DIVE_TYPES key. Falls
+  // back to the archetype default (high-flyers Swanton, everyone else the
+  // Frog Splash) — same fallback shape as the engine's DIVE_SLOTS.
+  var DIVE_NAME_MAP = [
+    [/SWANTON/, 'SWANTON'], [/SPIRAL TAP/, 'SPIRAL_TAP'], [/PHOENIX/, 'PHOENIX'],
+    [/SHOOTING STAR/, 'SHOOTING_STAR'], [/450/, 'CORKSCREW_450'],
+    [/MOONSAULT/, 'MOONSAULT'], [/SENTON/, 'SENTON'],
+    [/FROG SPLASH|SPLASH/, 'SPLASH'], [/TORNILLO/, 'TORNILLO'],
+    [/HEADBUTT/, 'DIVING_HEADBUTT'], [/LEG DROP|LEGDROP/, 'DIVING_LEGDROP'],
+    [/DOUBLE STOMP/, 'DOUBLE_STOMP'], [/STOMP/, 'DIVING_STOMP'],
+    [/ELBOW/, 'DIVING_ELBOW'], [/CROSSBODY|CROSS BODY/, 'CROSSBODY']
+  ];
+
+  function diveTypeForFinisher(f, signature){
+    var name = '';
+    try {
+      if (signature) { name = signatureName(f); }
+      else {
+        var key = fighterKey(f);
+        var CF = window.CHAR_FINISHERS || {};
+        if (CF[key] && (CF[key].fin || CF[key].finisher)) {
+          name = String(CF[key].fin || CF[key].finisher).toUpperCase();
+        } else if (typeof pickEquipped === 'function') {
+          var eq = pickEquipped(f, 'FINISHER', false);
+          if (eq && eq.name) name = String(eq.name).toUpperCase();
+        }
+      }
+    } catch (e) {}
+    var DT = null;
+    try { DT = (typeof DIVE_TYPES !== 'undefined') ? DIVE_TYPES : null; } catch (e) {}
+    for (var i = 0; i < DIVE_NAME_MAP.length; i++) {
+      if (DIVE_NAME_MAP[i][0].test(name)) {
+        var k = DIVE_NAME_MAP[i][1];
+        if (!DT || DT[k]) return k;
+      }
+    }
+    // No diving finisher by name: archetype default. A wrestler whose
+    // finisher is NOT a dive still gets the ladder-top dive — 2K25 lets any
+    // wrestler dive from the ladder top; the finisher premium is what makes
+    // it a finisher rather than a normal dive.
+    var arch = '';
+    try { arch = ((f.opts && f.opts.archetype) || f.archetype || '').toLowerCase(); } catch (e) {}
+    if (arch === 'highflyer' || arch === 'high-flyer' || arch === 'luchador') return 'SWANTON';
+    return 'SPLASH';
+  }
+
+  // ---- position checks ----
+  function onLadderTop(f){
+    if (!f || !f._onProp) return false;
+    var p = f._onProp;
+    if (p.type !== 'ladder') return false;
+    if (p.state === 'leaned') return false;   // a leaned ladder has no top to stand on
+    return !!f._onTop;                        // standTop() sets this; rungs alone are NOT the top
+  }
+
+  function hasFinisher(f){
+    return ((f._finBank || 0) > 0) || ((f.momentum || 0) >= 100);
+  }
+
+  function hasSignature(f){
+    return ((f.momentum || 0) >= 50);   // engine signature threshold (playerAttack)
+  }
+
+  // Spend exactly like the engine's finisher path: a banked finisher
+  // converts to full momentum first, then the finisher zeroes it.
+  function spendFinisher(f){
+    if ((f._finBank || 0) > 0 && (f.momentum || 0) < 100) { f._finBank--; f.momentum = 100; }
+    f.momentum = 0;
+  }
+
+  function spendSignature(f){
+    f.momentum = Math.max(0, (f.momentum || 0) - 50);
+    f._finBank = Math.min(3, (f._finBank || 0) + 1);   // engine rule: a signature BANKS a finisher
+  }
+
+  function finisherPresentation(f, name, kind){
+    try { if (typeof flashScreen === 'function') flashScreen(0.7); } catch (e) {}
+    try { if (typeof chromAb !== 'undefined') chromAb = 0.7; } catch (e) {}
+    try { if (typeof camShake !== 'undefined') camShake = Math.max(camShake, 0.5); } catch (e) {}
+    try {
+      if (typeof announce === 'function') {
+        var who = (typeof fname === 'function') ? fname(f) : '';
+        announce(name, who, { kind: kind || 'finisher' });
+      }
+    } catch (e) {}
+  }
+
+  function baseDmg(pow){
+    var diff = 1, ds = 8.0;
+    try { if (typeof difficulty !== 'undefined') diff = difficulty; } catch (e) {}
+    try { if (typeof DMG_SCALE !== 'undefined') ds = DMG_SCALE; } catch (e) {}
+    return pow * (0.6 + diff * 0.05) * ds / 2.0;   // diveImpact's formula, pow 100/85
+  }
+
+  // ---- the gate: returns {ok, variant, opp, reason} ----
+  // variant 'ON_LADDER' (A) wins over 'DIVE' (B): if the opponent is up on
+  // the ladder with you, the ladder finisher hits THEM, not the mat.
+  function gate(f, opts){
+    opts = opts || {};
+    var signature = !!opts.signature;
+    var fail = function(reason){ return { ok: false, variant: null, opp: null, reason: reason }; };
+    if (!f) return fail('NO_FIGHTER');
+    if (f.ragdoll || f.grappling || f.state === 'grabbed' || f.state === 'down' || f.state === 'dive')
+      return fail('ATTACKER_BUSY');
+    if (!f._onProp || f._onProp.type !== 'ladder') return fail('NOT_ON_LADDER');
+    if (f._onProp.state === 'leaned') return fail('LADDER_LEANED');
+    if (!f._onTop) return fail('NOT_ON_TOP');
+    if (signature ? !hasSignature(f) : !hasFinisher(f)) return fail(signature ? 'NO_SIGNATURE' : 'NO_FINISHER');
+    var opp = opponentOf(f);
+    if (!opp) return fail('NO_TARGET');
+    // Variant A: opponent on the SAME ladder prop. Bannon's ladder is a
+    // single perch point, so 2K's "opposite sides" collapses to "same
+    // ladder" — the opponent may be on the rungs or the top.
+    if (opp._onProp === f._onProp && !isDown(opp) && !opp.ragdoll)
+      return { ok: true, variant: 'ON_LADDER', opp: opp, reason: 'OK' };
+    // Variant B: opponent PRONE on the mat within dive range of the ladder.
+    // Standing opponents do NOT qualify: the 2K25 top-rope finisher rule is
+    // "against a grounded opponent", and the ladder top follows it.
+    if (isDown(opp)) {
+      var d = Math.hypot((opp.x || 0) - (f.x || 0), (opp.z || 0) - (f.z || 0));
+      if (d <= DIVE_RANGE) return { ok: true, variant: 'DIVE', opp: opp, reason: 'OK' };
+      return fail('TARGET_OUT_OF_RANGE');
+    }
+    return fail('NO_TARGET');
+  }
+
+  // ---- variant A: on-ladder snap finisher ----
+  function doOnLadder(f, opp, signature){
+    var name = signature ? signatureName(f) : ladderFinisherName(f);
+    var pow = signature ? SIG_POW : FIN_POW;
+    var dir = ((opp.x || 0) >= (f.x || 0)) ? 1 : -1;
+    // The victim leaves the ladder FIRST (clear the prop binding), then
+    // takes finisher damage + a ragdoll knockdown from 2.4 m. The attacker
+    // stays on top — same as 2K.
+    opp._onProp = null; opp._onTop = false;
+    try {
+      if (typeof applyDamage === 'function') {
+        applyDamage(opp, baseDmg(pow) * HEIGHT_MULT, f,
+          { power: pow, follow: 'KNOCKDOWN', height: 'HIGH', traj: 'THROW' }, true);
+      }
+    } catch (e) {}
+    try { if (typeof opp.triggerKnockdown === 'function') opp.triggerKnockdown(dir, 1.15); } catch (e) {}
+    try { if (typeof spawnDust === 'function') spawnDust(opp.x || 0, opp.z || 0, 2.2); } catch (e) {}
+    finisherPresentation(f, name, signature ? 'signature' : 'finisher');
+    return true;
+  }
+
+  // ---- variant B: diving finisher from the ladder top ----
+  function doDive(f, opp, signature){
+    var name = signature ? signatureName(f) : ladderFinisherName(f);
+    var type = diveTypeForFinisher(f, signature);
+    // Leave the ladder the way diveOff does, then run the REAL dive
+    // pipeline — startDive aims at the opponent and diveImpact lands it.
+    // The flag tells the diveImpact wrapper this is a finisher, not a
+    // normal dive (top-up damage + finisher presentation at impact).
+    f._ladderFinisher = { name: name, type: type, signature: !!signature };
+    f._onProp = null; f._onTop = false;
+    try {
+      if (typeof f.startDive === 'function') { f.startDive(type, false); }
+      else { f._ladderFinisher = null; return false; }
+    } catch (e) { f._ladderFinisher = null; return false; }
+    finisherPresentation(f, name, signature ? 'signature' : 'finisher');
+    return true;
+  }
+
+  // ---- public entry: fighter-agnostic, so the AI can call it too ----
+  function tryLadderFinisher(f, opts){
+    opts = opts || {};
+    var g = gate(f, opts);
+    if (!g.ok) return false;
+    if (opts.signature) spendSignature(f); else spendFinisher(f);
+    // A missed diving finisher still costs the stock — same as 2K.
+    if (g.variant === 'ON_LADDER') return doOnLadder(f, g.opp, !!opts.signature);
+    return doDive(f, g.opp, !!opts.signature);
+  }
+
+  // AI read: "should I even try?" — no spend, no side effects.
+  function aiShouldLadderFinisher(f){
+    try { return !!gate(f, {}).ok; } catch (e) { return false; }
+  }
+
+  // ---- hook 1: the finisher/signature input ----
+  // The original playerAttack returns early on state 'climb' (its "busy"
+  // check), so this MUST run before it — otherwise the finisher input on a
+  // ladder does nothing at all. Only MOD+special (finisher) and MOD+jab
+  // (signature) are intercepted, and only when the gate passes; everything
+  // else delegates to the original untouched.
+  try {
+    if (typeof window.playerAttack === 'function' && !window.playerAttack.__ladderFinishers) {
+      var _origPA = window.playerAttack;
+      var wrappedPA = function(kind){
+        try {
+          var fs = (typeof fighters !== 'undefined') ? fighters : window.fighters;
+          var p = fs && fs[0];
+          if (p && powerModHeld()) {
+            if (kind === 'special' && onLadderTop(p)) {
+              if (tryLadderFinisher(p, {})) return;
+            } else if (kind === 'jab' && onLadderTop(p)) {
+              if (tryLadderFinisher(p, { signature: true })) return;
+            }
+          }
+        } catch (e) {}
+        return _origPA.apply(this, arguments);
+      };
+      wrappedPA.__ladderFinishers = true;
+      window.playerAttack = wrappedPA;
+    }
+  } catch (e) {}
+
+  // ---- hook 2: the diving finisher lands ----
+  // The original diveImpact already applies the dive's damage; the wrapper
+  // adds the finisher premium + finisher-grade shake/flash when the dive
+  // was a ladder finisher. The flag is consumed here — exactly once.
+  try {
+    if (typeof Fighter !== 'undefined' && Fighter.prototype && typeof Fighter.prototype.diveImpact === 'function'
+        && !Fighter.prototype.diveImpact.__ladderFinishers) {
+      var _origDI = Fighter.prototype.diveImpact;
+      var wrappedDI = function(opp){
+        var flag = this._ladderFinisher;
+        this._ladderFinisher = null;
+        var r = _origDI.call(this, opp);
+        if (flag) {
+          try {
+            var realOpp = opp || opponentOf(this);
+            var d = null;
+            try { d = (typeof DIVE_TYPES !== 'undefined') ? DIVE_TYPES[flag.type || this.diveType] : null; } catch (e) {}
+            var topup = baseDmg((d && d.pow) || 100) * (flag.signature ? SIG_TOPUP : FIN_TOPUP);
+            if (realOpp && typeof applyDamage === 'function') {
+              applyDamage(realOpp, topup, this,
+                { power: flag.signature ? SIG_POW : FIN_POW, follow: 'KNOCKDOWN', height: 'HIGH', traj: 'DIVING' }, true);
+            }
+          } catch (e) {}
+          try { if (typeof camShake !== 'undefined') camShake = Math.max(camShake, 1.0); } catch (e) {}
+          try { if (typeof triggerHitStop === 'function') triggerHitStop(0.16); } catch (e) {}
+          try { if (typeof flashScreen === 'function') flashScreen(0.45); } catch (e) {}
+        }
+        return r;
+      };
+      wrappedDI.__ladderFinishers = true;
+      Fighter.prototype.diveImpact = wrappedDI;
+    }
+  } catch (e) {}
+
+  // ---- hook 3: a missed or aborted ladder dive must not poison the next dive ----
+  try {
+    if (typeof Fighter !== 'undefined' && Fighter.prototype) {
+      if (typeof Fighter.prototype.diveCrash === 'function' && !Fighter.prototype.diveCrash.__ladderFinishers) {
+        var _origDC = Fighter.prototype.diveCrash;
+        var wrappedDC = function(){ this._ladderFinisher = null; return _origDC.apply(this, arguments); };
+        wrappedDC.__ladderFinishers = true;
+        Fighter.prototype.diveCrash = wrappedDC;
+      }
+      if (typeof Fighter.prototype.exitAerial === 'function' && !Fighter.prototype.exitAerial.__ladderFinishers) {
+        var _origEA = Fighter.prototype.exitAerial;
+        var wrappedEA = function(){ this._ladderFinisher = null; return _origEA.apply(this, arguments); };
+        wrappedEA.__ladderFinishers = true;
+        Fighter.prototype.exitAerial = wrappedEA;
+      }
+    }
+  } catch (e) {}
+
+  return {
+    VERSION: '1.0.0',
+    SOURCE_GAME: 'WWE 2K25',
+    tryLadderFinisher: tryLadderFinisher,
+    canLadderFinisher: gate,
+    aiShouldLadderFinisher: aiShouldLadderFinisher,
+    assign: assign,
+    ladderFinisherName: ladderFinisherName,
+    diveTypeForFinisher: diveTypeForFinisher,
+    DEFAULTS: DEFAULTS,
+    TUNING: { DIVE_RANGE: DIVE_RANGE, FIN_TOPUP: FIN_TOPUP, SIG_TOPUP: SIG_TOPUP,
+              HEIGHT_MULT: HEIGHT_MULT, FIN_POW: FIN_POW, SIG_POW: SIG_POW }
+  };
+})();
 /* ===== BANNON_CANON_MODEL_ALIAS — canon character -> real-model wiring =====
  * Fixes the PR #232 wiring-audit critical finding: waves 2/3a/3c + #198/#215/
  * #216 wired 33 newly-modeled characters under their MODEL keys (SCOTT_HALL,
