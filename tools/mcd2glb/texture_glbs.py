@@ -103,6 +103,11 @@ HAIR_COLOR = {
     "vince_m": (0.30, 0.27, 0.24), "captain_unity": (0.04, 0.03, 0.03),
     "x_kid": (0.09, 0.07, 0.05),
     "crux": (0.12, 0.09, 0.07),
+    # Hunt-72 unblocked-5 (2026-11-21): The Vandal is Hollywood Hogan
+    # '98 (white-blond hair + mustache); The Cubist is Vader RAW '12
+    # (bald, dark mustache); Kid Glide is Adrian Neville NXT (dark hair).
+    "the_vandal": (0.85, 0.80, 0.65), "the_cubist": (0.09, 0.07, 0.05),
+    "kid_glide": (0.09, 0.07, 0.05),
 }
 # Per-(slug, attire) hair overrides — same wrestler, different era, different
 # hair. Retro Orton (SES_HEAD 2K15 port, 2004-06) has short DARK brown hair;
@@ -189,7 +194,13 @@ TEXTURE_ALIASES = {"nail": "nails", "undwear": "underwear",
     # Wave 3h (2026-11-21): Tensai '12 has no shoes texture — the boots
     # (Object1, feet+shins with toe, verified by bounds) live in the
     # outfit atlas; attire_color is the only unused colour texture.
-    "object1": "attire"}
+    "object1": "attire",
+    # Hunt-72 unblocked-5: the pudabrown Hogan mod ships NO eye_color.dds
+    # (only eye_l_color.dds) — the M_EYE mesh would otherwise fall through
+    # to the substring match on eyelash_color (lashes on the eyeballs).
+    # Alias is only tried after the direct eye_color match fails, so mods
+    # that ship eye_color are unaffected.
+    "eye": "eye_l"}
 FLAT_COLOR = {
     "teeth": (0.95, 0.95, 0.92), "tongue": (0.45, 0.15, 0.18),
     "mouthbag": (0.25, 0.08, 0.10),
