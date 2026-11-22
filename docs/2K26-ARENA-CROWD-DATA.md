@@ -32,28 +32,40 @@ in `tools/jsfb/jsfb_dump.py`.
 | `assets/reference/wwe2k26/entrances/wwe2k26-entrance-lists.json` | bf02 `Entrances/EntranceListData.jsfb` + `VictoryListData.jsfb` | Entrance groups (3× 2,080-row lists + 76/9/88/304/631) + 606 victory rows. |
 | `assets/creation/wwe2k26-cas-screens.json` | bf02 `UI/Screens/CAS/CAS_Screens.jsfb` | 199 CAS editor screens (named: `Arena_InfoBox`, `cas_info_pl...`) + 15 supporting tables. |
 
-## What landed (PR #2a, interim — bf03-only defs/PostProcess)
+## What landed (PR #2b — full bf01+bf03 set)
 
 - `assets/reference/wwe2k26/arenas/wwe2k26-arena-definitions-raw.json` —
-  32 ArenaDefinitions (bf03), raw hashes + refs. Extended to the full
-  197 in PR #2b.
+  ALL 197 ArenaDefinitions (bf01 189 + bf03 32, 24 overlap; bf03 wins
+  where they differ and the bf01 version is kept — all 24 overlapping
+  pairs differ), raw hashes + refs.
 - `assets/reference/wwe2k26/arenas/wwe2k26-arena-postprocess.json` —
-  per-arena lighting/grade settings, 116 files (109 numbered + 7 named,
-  bf03). Extended to 199 (192 numbered + 7 named, bf01+bf03) in PR #2b.
-- `docs/2K26-ARENA-CROWD-HANDOFF.md` — the sibling lane's build guide.
-
-## What lands in PR #2b (bf01 pull running on the Oracle VM)
-
-- The same two files regenerated with the bf01 set merged in (bf03
-  wins on overlap): defs-raw 32 -> 197, PostProcess 116 -> 199.
+  per-arena lighting/grade settings, 199 files (192 numbered + 7 named,
+  bf01+bf03; 100 overlapping pairs differ, bf01 settings kept).
+  4-byte fields decoded as f32; u8 triples are RGB colors.
 - `assets/data/wwe2k26-arena-definitions.json` (lane (f) #325, 32 defs)
   extended to the full 197 via the same FNV-1a 64 join.
-- Both docs updated to the full-set numbers.
+- `docs/2K26-ARENA-CROWD-HANDOFF.md` — the sibling lane's build guide
+  (updated to the full-set numbers).
 
-Pull status: the fg-01 re-extract (`pull-arena-bf01.sh`) is running on
-the VM; SSH to the VM has been down since ~10:14 EST 2026-11-22 (TCP
-connects, no SSH banner — VM wedged under load; the nohup'd pull keeps
-running). See BLOCKED.md in the lane workdir.
+## What lands in PR #2c (bf01 Environment remainder — second pull queued)
+
+- The remaining bf01 `Environment/` files (149): `CAA_ArenaDefs` (15
+  Create-A-Arena templates) + `Arena_Common` + `ColorOverrides` +
+  `GameAreaCollisions` (21) + `EnvironmentSetup` (2) + `ParticleSet`
+  (2) + `Match_Types/Inferno` (1) + `PropsSet` (106 — extends the
+  bf02 88-set file; bf03 already added 14 more sets in hand).
+- Second fg-01 re-extract (`pull-arena-bf01b.sh` + `sel-bf01-env-rest.json`,
+  already staged on the VM) — queued behind the audio lane's fg-03
+  unarc job (two unarc jobs must never run at once); relaunch with
+  nohup once `pgrep -f unarc_cmd.exe` is empty.
+
+Pull notes: the GameDrive `bakedfile01.cak` does NOT work with the CAK
+pipeline (key unrecovered, 0-byte decompress on every protected file);
+only the fg-01 re-extract via unarc/Wine produces a working CAK. The
+first pull's unarc hit the wine exit-hang (CAK complete + FDIR-valid
+after ~15 min, process idle for 70 min) — the script's size+FDIR check
+lets it continue past a killed/timed-out unarc. `cak-verify.js` clean
+on both selections (189 + 183); CAK deleted after (streaming pattern).
 
 ## Already in the repo — do not re-decode
 
