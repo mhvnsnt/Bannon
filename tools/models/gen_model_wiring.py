@@ -98,7 +98,9 @@ NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
               'JEFF_HARDY', 'LITA', 'ROAD_DOGG', 'STEPHANIE_MCMAHON', 'TRIPLE_H',  # wave 3e (2026-11-21)
               'BRADSHAW', 'CHRIS_BENOIT', 'FAROOQ', 'GORGON', 'LUKE_GALLOWS',  # wave 3d (2026-11-21)
              'CRUX', 'CAPTAIN_UNITY', 'X_KID', 'AGENT_CANUCK',
-             'MACHINE_TIGER', 'ASS_MAN_BILLY', 'COLD_FROST']  # Batch A (2026-11-22)
+             'MACHINE_TIGER', 'ASS_MAN_BILLY', 'COLD_FROST',  # Batch A (2026-11-22)
+             'RAJA_ASCENDANT', 'RYUJI_TATSU', 'SHAOLIN_SHADOW',
+             'SLICK_WILLY', 'MASATO_IIDA']  # hunt-72 batch D2 (2026-11-22): KoC2 defaults
              # NOTE: VINCE_M is deliberately NOT here — game-only manager,
              # ZERO book hits, status candidate, so the candidate branch
              # below picks his row up automatically. Adding him would emit
