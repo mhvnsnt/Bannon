@@ -197,6 +197,12 @@ BUILD) · ...` (derived from her `name` in model_sources.json) — same URLs,
 same charKey, display name only. If the coordinator wants the MELISSA display
 name, the fix is her `name` field in model_sources.json, not this PR.
 
+To keep this PR mergeable, the three MELISSA library rows in this branch's
+HTMLs were hand-set to #268's exact text (`MELISSA KENNEDY · ...`) — the
+generator would derive `STEPHANIE MCMAHON (CHYNA BUILD) · ...` from her
+`name` field, which conflicted with #268's addition at merge time. The
+underlying generator/`name` mismatch is the coordinator's call.
+
 ## Follow-ups for the coordinator / toolchain owner
 
 1. **PR #264 merged WITHOUT the wave-3h BONE-variant fix** — web-upgrade's
