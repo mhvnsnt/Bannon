@@ -369,6 +369,12 @@ class MCD:
             if s:
                 used = 4 + m['verts']*s['influences']*2 + m['verts']*s['influences'] + m['verts']*4
                 m['skin_remainder'] = m['trailing_len'] - used
+                if m['skin_remainder'] < 0:
+                    # Skin block overruns the model block — the header
+                    # was mis-parsed, not real skin. Drop it rather than
+                    # exporting garbage joint indices. (Wave 3e guard;
+                    # valid files measure remainder 8-108.)
+                    m['skin'] = None
             q = endm + 8  # ENDM + u32 0
             m['end'] = q
             models.append(m)

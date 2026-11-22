@@ -80,6 +80,15 @@ HAIR_COLOR = {
     # Wave 3h (2026-11-21): Locomotive / Matt Bloom in all forms —
     # bald with a black goatee (Albert '99/'00, Tensai '12, Kanetaru).
     "locomotive": (0.04, 0.03, 0.03),
+    # Wave 3e (2026-11-21): Jeff Hardy RAW '02 (PURPLE hair, verified from
+    # Preview1.png — long violet hair, dark roots; facial-hair mesh is
+    # face-height, so combinations takes purple too), Lita June 2001
+    # (bright red), Road Dogg DX '99 (medium brown), Stephanie McMahon
+    # (dark brown, both 2002 + 2018), Triple H NOC 2008 (medium brown).
+    "jeff_hardy": (0.38, 0.18, 0.55), "lita": (0.42, 0.09, 0.05),
+    "road_dogg": (0.22, 0.14, 0.08),
+    "stephanie_mcmahon": (0.14, 0.09, 0.06),
+    "triple_h": (0.20, 0.13, 0.08),
 }
 # Per-(slug, attire) hair overrides — same wrestler, different era, different
 # hair. Retro Orton (SES_HEAD 2K15 port, 2004-06) has short DARK brown hair;
@@ -281,6 +290,13 @@ def norm_mesh(name):
         n = n[7:]
     if n.endswith("_strapsdown"):
         n = n[: -len("_strapsdown")]
+    # Wave 3e (2026-11-21): 2K25 chunk names carry a ":skinned" qualifier
+    # (Stephanie 2002's meshes are literally "nails:skinned" /
+    # "outfit:skinned") — strip any ":xxx" suffix so the part matches its
+    # texture (nails_color / outfit_color). Without this the whole outfit
+    # rendered flat grey.
+    if ":" in n:
+        n = n.split(":", 1)[0]
     return n
 
 
@@ -299,6 +315,10 @@ def find_color_texture(part, tex_files):
         return tex_files[alias + "_color"]
     if part.endswith("_caruncle") and "head_color" in tex_files:
         return tex_files["head_color"]
+    # Wave 3e (2026-11-21): Jeff Hardy's head texture is head2_color (no
+    # head_color in his Textures/) — the caruncle fell through to grey.
+    if part.endswith("_caruncle") and "head2_color" in tex_files:
+        return tex_files["head2_color"]
     for name, path in tex_files.items():
         if name.endswith("_color") and part in name:
             return path
@@ -322,7 +342,10 @@ def collect_textures(mcd_files):
             return
         for fn in os.listdir(d):
             if fn.lower().endswith(".dds"):
-                k = fn.rsplit(".", 1)[0].lower()
+                # Wave 3e (2026-11-21): WM16 files ship "h_other_color..DDS"
+                # (double dot) — rsplit leaves a trailing dot on the key
+                # ("h_other_color.") and the direct match never fires.
+                k = fn.rsplit(".", 1)[0].lower().rstrip(".")
                 if last_wins:
                     target[k] = os.path.join(d, fn)
                 else:
@@ -426,7 +449,8 @@ def texture_glb(slug, glb_rel, mcd_files, log):
         if tex_path is not None:
             resolved[mesh["name"]] = ("tex", tex_path, part)
             used_tex.add(tex_path)
-        elif part.startswith("hair") or part in HAIR_PARTS:
+        elif part.startswith("hair") or part.startswith("combinations") \
+                or part in HAIR_PARTS:
             resolved[mesh["name"]] = (
                 "flat", HAIR_COLOR_ATTIRE.get((slug, log.get("attire")),
                         HAIR_COLOR.get(slug, (0.08, 0.06, 0.05))), part)

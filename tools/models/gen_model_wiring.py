@@ -93,7 +93,8 @@ NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
              # is status canon, so the candidate branch below would not
              # pick him up).
              'BRET_HART', 'GOLDBERG',  # wave 3f (2026-11-21)
-             'LOCOMOTIVE']  # locomotive-perfected (2026-11-21)
+              'LOCOMOTIVE',  # locomotive-perfected (2026-11-21)
+              'JEFF_HARDY', 'LITA', 'ROAD_DOGG', 'STEPHANIE_MCMAHON', 'TRIPLE_H']  # wave 3e (2026-11-21)
              # canon characters whose default is an imported model —
              # CHAR_MODEL_DEFAULTS is the engine's only default path,
              # so canon characters need explicit rows here or their
