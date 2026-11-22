@@ -56128,19 +56128,26 @@ if (!_enabled) {
 })();
 // === BANNON_WH_PHYSICS — END ===
 /* ===== BANNON_AUDIO_2K26 — real WWE 2K26 audio in the game ===== */
-/* Lane (d) AUDIO, full 2K26 pull, 2026-11-22. First real samples in the game:
+/* Lane (d)/(d2) AUDIO, full 2K26 pull, 2026-11-22. First real samples in the game:
    the engine had zero audio samples before this (only an oscillator synth +
    the jukebox's owner-music tracks). Clips decoded from the 2K26 FitGirl
-   repack fg-03 sound banks with vgmstream (Wwise Vorbis .wem -> .ogg).
-   - crowd beds: 3 heat tiers (quiet/med/loud), crossfaded by live match heat
-   - crowd pops: swell-and-fade reactions, fired from crowdReaction()
-   - hit sounds: tiered by move power/limb, fired from registerHit()
-   - entrance themes: real 2K26 themes registered into BANNON_JUKEBOX +
-     the missing playEntrance()/entranceFor() APIs the callers already use
+   repack fg-03 sound banks with vgmstream (Wwise Vorbis .wem -> .ogg) and
+   opusww2ogg.py (Wwise Opus .wem -> .ogg).
+   v1 (PR #336): crowd beds (3 heat tiers, crossfaded by live match heat),
+   crowd pops (crowdReaction wrap), tiered hit sounds (registerHit wrap,
+   fires only when hitConnected flips false->true), winner pop
+   (declareWinner wrap), 10 entrance themes registered into BANNON_JUKEBOX.
+   v2 (lane d2): crowd chant beds (layer in at high heat) + chant pops,
+   commentary stingers (big moments, 8 s cooldown, beds duck under lines),
+   superstar VO lines on entrances, ring bell on declareWinner, 5 more
+   entrance themes, huge pop tier. (Wave 2 / v3 adds more commentary +
+   themes from lines_2/music_5/lines_bs/lines_ts.)
    Everything is lazy/guarded: no engine system is required, a missing
    jukebox/hook/clip degrades to silence, never a boot failure. No visuals,
    no on-screen text (presentation standard). Clips stream from
-   assets/audio/2k26/ (same CDN pattern as the jukebox tracks). */
+   assets/audio/2k26/ (same CDN pattern as the jukebox tracks).
+   Commentary lines are content-unlabeled (Wwise banks carry hashed IDs, no
+   transcripts) — stingers are picked by duration/energy, not by meaning. */
 window.BANNON_AUDIO_2K26 = (function(){
   'use strict';
   var W = window;
@@ -56157,6 +56164,9 @@ window.BANNON_AUDIO_2K26 = (function(){
   }
   // v1 clip set (13 clips, 0.74 MB) — decoded from fg-03 sound/crowds_1.pck
   // and the sfx banks. Source wem ids + features: assets/audio/2k26/clips-manifest.json
+  // v2 additions (lane d2): chant beds/pops (crowdchants_lines_1.pck),
+  // commentary stingers (lines_1/lines_2/lines_psms_1/lines_tsms.pck),
+  // superstar VO (ssvo_lines_1.pck), ring bell + extra hits (game_mode_2.pck).
   var CLIPS = {
     bed_quiet: A + 'bed_quiet.ogg',   // crowd murmur, quiet (wem 1011416557)
     bed_med:   A + 'bed_med.ogg',     // crowd murmur, medium (wem 492814031)
@@ -56166,7 +56176,23 @@ window.BANNON_AUDIO_2K26 = (function(){
     pop_big:   A + 'pop_big.ogg',     // crowd swell, big (wem 293969023)
     hit_light: [A + 'hit_light_1.ogg', A + 'hit_light_2.ogg'],
     hit_med:   [A + 'hit_med_1.ogg', A + 'hit_med_2.ogg'],
-    hit_heavy: [A + 'hit_heavy_1.ogg', A + 'hit_heavy_2.ogg', A + 'hit_heavy_3.ogg']
+    hit_heavy: [A + 'hit_heavy_1.ogg', A + 'hit_heavy_2.ogg', A + 'hit_heavy_3.ogg'],
+    pop_huge:  A + 'pop_4.ogg',       // v2: huge pop tier (wem 1069160986, game_mode_2)
+    // v2: chant beds (looping, high-heat layer) + chant pops (one-shots)
+    chant_bed: [A + 'chant_bed_1.ogg', A + 'chant_bed_2.ogg', A + 'chant_bed_3.ogg'],
+    chant_pop: [A + 'chant_pop_1.ogg', A + 'chant_pop_2.ogg'],
+    // v2: commentary stingers (content-unlabeled — picked by duration/energy)
+    // comm_1..8 lines_1.pck, comm_9..12 lines_psms_1.pck, comm_13..16 lines_tsms.pck
+    comm: [A + 'comm_1.ogg', A + 'comm_2.ogg', A + 'comm_3.ogg', A + 'comm_4.ogg',
+           A + 'comm_5.ogg', A + 'comm_6.ogg', A + 'comm_7.ogg', A + 'comm_8.ogg',
+           A + 'comm_9.ogg', A + 'comm_10.ogg', A + 'comm_11.ogg', A + 'comm_12.ogg',
+           A + 'comm_13.ogg', A + 'comm_14.ogg', A + 'comm_15.ogg', A + 'comm_16.ogg'],
+    // v2: superstar voice-over lines, played on entrances (ssvo_lines_1.pck)
+    vo: [A + 'vo_1.ogg', A + 'vo_2.ogg', A + 'vo_3.ogg',
+         A + 'vo_4.ogg', A + 'vo_5.ogg', A + 'vo_6.ogg'],
+    // v2: ring bell (wem 78856878, game_mode_2 — best tonal candidate:
+    // flatness 0.135, centroid 1392 Hz, decay 0.48; lane (d) found no bell)
+    bell: A + 'bell_1.ogg'
   };
   // Entrance themes (2K26 music bank probe, batch 3). Each entry:
   // {id, name, url, artist, assign:[CHAR_KEY,...]} — assign maps the theme
@@ -56183,13 +56209,19 @@ window.BANNON_AUDIO_2K26 = (function(){
     { id: '2k26_theme_08', name: '2K26 Entrance Theme 08 (wem 838755165)', url: A + 'theme_2k26_08.ogg', artist: 'WWE 2K26', assign: [] },
     { id: '2k26_theme_09', name: '2K26 Entrance Theme 09 (wem 1021446560)', url: A + 'theme_2k26_09.ogg', artist: 'WWE 2K26', assign: [] },
     { id: '2k26_theme_10', name: '2K26 Entrance Theme 10 (wem 839200418)', url: A + 'theme_2k26_10.ogg', artist: 'WWE 2K26', assign: [] },
+    { id: '2k26_theme_11', name: '2K26 Entrance Theme 11 (wem 897465410)', url: A + 'theme_2k26_11.ogg', artist: 'WWE 2K26', assign: [] },
+    { id: '2k26_theme_12', name: '2K26 Entrance Theme 12 (wem 228803616)', url: A + 'theme_2k26_12.ogg', artist: 'WWE 2K26', assign: [] },
+    { id: '2k26_theme_13', name: '2K26 Entrance Theme 13 (wem 551606098)', url: A + 'theme_2k26_13.ogg', artist: 'WWE 2K26', assign: [] },
+    { id: '2k26_theme_14', name: '2K26 Entrance Theme 14 (wem 339287613)', url: A + 'theme_2k26_14.ogg', artist: 'WWE 2K26', assign: [] },
+    { id: '2k26_theme_15', name: '2K26 Entrance Theme 15 (wem 513277290)', url: A + 'theme_2k26_15.ogg', artist: 'WWE 2K26', assign: [] },
   ];
 
   /* ---------------- state ---------------- */
   var state = {
     enabled: true, unlocked: false, heat: 0, hitHeat: 0,
     entranceUntil: 0, lastTick: 0,
-    played: { hits: 0, pops: 0, beds: 0 },
+    played: { hits: 0, pops: 0, beds: 0, comm: 0, vo: 0, bell: 0, chants: 0 },
+    commUntil: 0, commDuckUntil: 0, chantIdx: 0,
     failed: [],            // urls that errored (404s etc) — browser verification reads this
     hooks: { registerHit: false, crowdReaction: false, declareWinner: false, jukebox: false },
     themesRegistered: 0
@@ -56219,13 +56251,32 @@ window.BANNON_AUDIO_2K26 = (function(){
     if (!beds.loud)  beds.loud  = makeEl(CLIPS.bed_loud, true);
     return beds;
   }
+  // v2: chant beds — one element cycling through the chant_bed clips,
+  // fading in only at high heat (a second crowd layer over the beds).
+  var chantEl = null, chantCur = -1;
+  function chantElement(){
+    if (!chantEl && CLIPS.chant_bed.length){
+      chantEl = makeEl(CLIPS.chant_bed[0], false);
+      chantCur = 0;
+    }
+    return chantEl;
+  }
+  function chantNext(){
+    if (!CLIPS.chant_bed.length) return;
+    state.chantIdx = (state.chantIdx + 1) % CLIPS.chant_bed.length;
+    var url = CLIPS.chant_bed[state.chantIdx];
+    try {
+      chantEl.src = resolveAudioUrl(url);
+      chantCur = state.chantIdx;
+    } catch (e) {}
+  }
   // one-shot pools (round-robin so overlaps never cut each other off)
   function makePool(urls, size){
     var els = [];
     for (var i = 0; i < size; i++) els.push(makeEl(urls[i % urls.length], false));
     return { els: els, i: 0, urls: urls };
   }
-  var hitPool = null, popPool = null;
+  var hitPool = null, popPool = null, commPool = null, voPool = null, bellPool = null;
   function playOne(pool, url, vol, rate){
     if (!pool) return false;
     var el = pool.els[pool.i % pool.els.length]; pool.i++;
@@ -56279,6 +56330,7 @@ window.BANNON_AUDIO_2K26 = (function(){
     var inEntrance = now < state.entranceUntil;
     var active = (gs === 'fight') || inEntrance;
     var duck = inEntrance && gs !== 'fight' ? 0.35 : 1; // duck beds under entrance themes
+    if (now < state.commDuckUntil) duck *= 0.3; // v2: duck beds under commentary lines
     var tg = bedTargets(state.heat);
     var b = bedEls();
     ['quiet', 'med', 'loud'].forEach(function(k){
@@ -56293,6 +56345,22 @@ window.BANNON_AUDIO_2K26 = (function(){
         else if (next <= 0.005 && !el.paused) el.pause();
       } catch (e) {}
     });
+    // v2: chant beds layer in at high heat (heat > 0.55), cycling clips
+    try {
+      var ce = chantElement();
+      if (ce){
+        var chantGoal = (active && state.heat > 0.55) ? smoothstep(0.55, 0.85, state.heat) * NS._vol * duck : 0;
+        var cCur = ce.volume;
+        var cStep = dt * 0.6;
+        var cNext = (chantGoal > cCur) ? Math.min(chantGoal, cCur + cStep) : Math.max(chantGoal, cCur - cStep);
+        ce.volume = cNext;
+        if (cNext > 0.005 && ce.paused){
+          if (ce.ended || ce.currentTime === 0) chantNext();
+          var cp = ce.play(); if (cp && cp.catch) cp.catch(function(){});
+          state.played.chants++;
+        } else if (cNext <= 0.005 && !ce.paused) ce.pause();
+      }
+    } catch (e) {}
   }
   setInterval(function(){ try { tick(); } catch (e) {} }, 150);
 
@@ -56319,6 +56387,11 @@ window.BANNON_AUDIO_2K26 = (function(){
     var vol = 0.55 + 0.45 * clamp01(power / 100);
     if (playOne(hitPool, pick(CLIPS[tier]), vol, jitter(1, 0.08))) state.played.hits++;
     state.hitHeat = Math.min(1, state.hitHeat + 0.18 + 0.2 * clamp01(power / 100));
+    // v2: finishers / heavy connects can trigger a commentary stinger
+    try {
+      var cat2 = move ? String(move.cat || '') : '';
+      if (cat2 === 'FINISHER' || (tier === 'hit_heavy' && Math.random() < 0.25)) playComm();
+    } catch (e) {}
   }
   try {
     if (typeof W.registerHit === 'function' && !W.registerHit.__audio2k){
@@ -56343,9 +56416,14 @@ window.BANNON_AUDIO_2K26 = (function(){
     if (!state.enabled || !state.unlocked || !AudioCtor) return;
     if (!popPool) popPool = makePool([CLIPS.pop_small, CLIPS.pop_med, CLIPS.pop_big], 2);
     var url = intensity < 0.5 ? CLIPS.pop_small : (intensity < 0.8 ? CLIPS.pop_med : CLIPS.pop_big);
+    if (intensity >= 0.9 && CLIPS.pop_huge) url = CLIPS.pop_huge; // v2: huge pop tier
+    // v2: huge pops sometimes come as a chant pop instead (crowd chanting)
+    if (intensity >= 0.8 && CLIPS.chant_pop.length && Math.random() < 0.3) url = pick(CLIPS.chant_pop);
     var vol = 0.45 + 0.55 * clamp01(intensity);
     if (playOne(popPool, url, vol, jitter(1, 0.05))) state.played.pops++;
     state.hitHeat = Math.min(1, state.hitHeat + 0.3 * clamp01(intensity));
+    // v2: huge pops can trigger a commentary stinger
+    try { if (intensity >= 0.8) playComm(); } catch (e) {}
   }
   try {
     if (typeof W.crowdReaction === 'function' && !W.crowdReaction.__audio2k){
@@ -56360,13 +56438,49 @@ window.BANNON_AUDIO_2K26 = (function(){
     }
   } catch (e) {}
 
+  /* ---------------- v2: commentary stingers ---------------- */
+  // Content-unlabeled lines (hashed Wwise IDs, no transcripts): fired on big
+  // moments with an 8 s cooldown so they stay rare. Beds duck while a line
+  // plays (commDuckUntil, read by tick()).
+  var COMM_COOLDOWN_MS = 8000, COMM_DUCK_MS = 4000;
+  function playComm(){
+    if (!state.enabled || !state.unlocked || !AudioCtor) return false;
+    if (!CLIPS.comm.length) return false;
+    var now = Date.now();
+    if (now < state.commUntil) return false;
+    if (!commPool) commPool = makePool(CLIPS.comm, 2);
+    if (playOne(commPool, pick(CLIPS.comm), 0.9, 1)){
+      state.played.comm++;
+      state.commUntil = now + COMM_COOLDOWN_MS;
+      state.commDuckUntil = now + COMM_DUCK_MS;
+      return true;
+    }
+    return false;
+  }
+  /* ---------------- v2: ring bell ---------------- */
+  function playBell(){
+    if (!state.enabled || !state.unlocked || !AudioCtor) return false;
+    if (!CLIPS.bell) return false;
+    if (!bellPool) bellPool = makePool([CLIPS.bell], 1);
+    if (playOne(bellPool, CLIPS.bell, 0.9, 1)){ state.played.bell++; return true; }
+    return false;
+  }
+  /* ---------------- v2: superstar VO (entrances) ---------------- */
+  function playVO(){
+    if (!state.enabled || !state.unlocked || !AudioCtor) return false;
+    if (!CLIPS.vo.length) return false;
+    if (!voPool) voPool = makePool(CLIPS.vo, 1);
+    if (playOne(voPool, pick(CLIPS.vo), 0.85, 1)){ state.played.vo++; return true; }
+    return false;
+  }
+
   /* ---------------- winner pop (declareWinner wrap) ---------------- */
   try {
     if (typeof W.declareWinner === 'function' && !W.declareWinner.__audio2k){
       var _dw = W.declareWinner;
       W.declareWinner = function(w){
         var r = _dw.apply(this, arguments);
-        try { state.hitHeat = 1; playPop(1); } catch (e) {}
+        try { state.hitHeat = 1; playBell(); playComm(); playPop(1); } catch (e) {}
         return r;
       };
       W.declareWinner.__audio2k = 1;
@@ -56416,6 +56530,7 @@ window.BANNON_AUDIO_2K26 = (function(){
         var _ent = jb.entrance;
         jb.entrance = function(k){
           state.entranceUntil = Date.now() + 30000;
+          try { playVO(); } catch (e) {} // v2: superstar VO line on entrances
           return _ent.apply(this, arguments);
         };
         jb.entrance.__audio2k = 1;
@@ -56439,7 +56554,7 @@ window.BANNON_AUDIO_2K26 = (function(){
   NS.setEnabled = function(on){
     state.enabled = !!on;
     try { localStorage.setItem('bannon_audio2k_enabled', state.enabled ? '1' : '0'); } catch (e) {}
-    if (!state.enabled){ ['quiet', 'med', 'loud'].forEach(function(k){ try { if (beds[k] && !beds[k].paused) beds[k].pause(); } catch (e) {} }); }
+    if (!state.enabled){ ['quiet', 'med', 'loud'].forEach(function(k){ try { if (beds[k] && !beds[k].paused) beds[k].pause(); } catch (e) {} }); try { if (chantEl && !chantEl.paused) chantEl.pause(); } catch (e) {} }
     return state.enabled;
   };
   NS.heat = function(){ return state.heat; };
@@ -56450,9 +56565,12 @@ window.BANNON_AUDIO_2K26 = (function(){
   };
   NS.playPop = playPop;               // manual trigger (verification)
   NS.playHit = function(tier){ onHitConnected({ power: tier === 'hit_heavy' ? 90 : tier === 'hit_med' ? 55 : 20, cat: '' }); };
+  NS.playComm = playComm;             // v2: manual commentary trigger
+  NS.playBell = playBell;             // v2: manual bell trigger
+  NS.playVO = playVO;                 // v2: manual VO trigger
   NS._clips = CLIPS;
   NS._themes = THEMES;
-  log('loaded (v1: 3 beds, 3 pops, 7 hits; 10 2K26 themes)');
+  log('loaded (v2: 3 beds, 3 pops + huge, 7 hits, 3 chant beds, 2 chant pops, 16 comm, 6 VO, bell; 15 2K26 themes)');
   return NS;
 })();
 
