@@ -21,7 +21,7 @@ import json, os, re, struct, sys
 
 from PIL import Image
 
-WORK = os.path.expanduser("~/workspace/joemashups-convert-wave3g")
+WORK = os.path.expanduser("~/workspace/joemashups-convert-wave3h")
 EXTRACTED = os.path.join(WORK, "extracted")
 CONVERTED = os.path.join(WORK, "converted")
 OUTDIR = os.path.join(WORK, "converted-textured")
@@ -65,6 +65,9 @@ HAIR_COLOR = {
     # wave-3g value above is kept because the 3g outputs were generated with it.
     "aj_styles": (0.12, 0.09, 0.07),
     "the_miz": (0.12, 0.09, 0.07), "karl_anderson": (0.09, 0.07, 0.05),
+    # Wave 3h (2026-11-21): Locomotive / Matt Bloom in all forms —
+    # bald with a black goatee (Albert '99/'00, Tensai '12, Kanetaru).
+    "locomotive": (0.04, 0.03, 0.03),
 }
 # Per-(slug, attire) hair overrides — same wrestler, different era, different
 # hair. Retro Orton (SES_HEAD 2K15 port, 2004-06) has short DARK brown hair;
@@ -100,7 +103,11 @@ TEXTURE_ALIASES = {"nail": "nails", "undwear": "underwear",
     # its texture is eye_color.DDS. eye_overlay is the cornea shell over
     # the front of the eyeball (same UVs) — it takes the same texture, or
     # its opaque grey hides the iris entirely.
-    "eye_r": "eye", "eye_overlay": "eye"}
+    "eye_r": "eye", "eye_overlay": "eye",
+    # Wave 3h (2026-11-21): Tensai '12 has no shoes texture — the boots
+    # (Object1, feet+shins with toe, verified by bounds) live in the
+    # outfit atlas; attire_color is the only unused colour texture.
+    "object1": "attire"}
 FLAT_COLOR = {
     "teeth": (0.95, 0.95, 0.92), "tongue": (0.45, 0.15, 0.18),
     "mouthbag": (0.25, 0.08, 0.10),
@@ -119,6 +126,17 @@ FLAT_COLOR = {
     # (jacket_color dominant color) and the tie reads black in the render,
     # so the belt takes the robe's near-black, not DEFAULT_FLAT grey.
     "s_belt": (0.08, 0.08, 0.08),
+    # Wave 3h (2026-11-21): Tensai '12 ships NO kneepad / wrist / pierce /
+    # underwear textures, and the Albert '99 + Kanetaru mods ship no wrist
+    # texture. Flat colours from the real looks (all verified by bounds):
+    # black kneepads + black wrist tape; silver lip ring + chest chain
+    # (M_N_Pierce is a thin band on the chest front, not a nose ring);
+    # dark underwear (hidden under the attire). Texture wins where one
+    # exists (the Alberts' kneepads stay textured).
+    "l_wrist": (0.05, 0.05, 0.05), "r_wrist": (0.05, 0.05, 0.05),
+    "l_kneepad": (0.05, 0.05, 0.05), "r_kneepad": (0.05, 0.05, 0.05),
+    "mouth_pierce": (0.65, 0.65, 0.67), "n_pierce": (0.65, 0.65, 0.67),
+    "underwear": (0.08, 0.08, 0.08),
 }
 # Per-(slug, attire) flat colours for textureless parts whose colour varies
 # by attire. Same shape as HAIR_COLOR_ATTIRE; checked before FLAT_COLOR.

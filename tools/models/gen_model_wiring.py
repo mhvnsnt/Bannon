@@ -84,7 +84,9 @@ NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
              'STING',  # wave 3a (2026-11-21)
              'RONYE',  # GTA V (2026-11-21): Kanye West add-on ped -> Ronye
              'PENTAGON_JR', 'ROAD_WARRIOR_ANIMAL', 'MATT_HARDY',  # wave 3b (2026-11-21)
-             'SHANE_MCMAHON', 'DAMIAN_PRIEST']  # wave 3b (2026-11-21)
+             'SHANE_MCMAHON', 'DAMIAN_PRIEST',
+             'THE_MIZ',  # wave 3c (PR #221) — from PR #269's union list
+             'LOCOMOTIVE']  # wave 3h (2026-11-21): Locomotive (Matt Bloom)
              # canon characters whose default is an imported model —
              # CHAR_MODEL_DEFAULTS is the engine's only default path,
              # so canon characters need explicit rows here or their
@@ -386,7 +388,17 @@ def apply_defaults(text, chars, log):
         block = block.replace(stale, '')
         log.append('defaults: removed stale THEORY-no-default comment')
     missing = [k for k in new_keys
-               if not re.search(r"^[ \t]*%s[ \t]*:" % k, block, re.M)]
+               if k in by_key
+               and not re.search(r"^[ \t]*%s[ \t]*:" % k, block, re.M)]
+    skipped = [k for k in new_keys
+               if k not in by_key
+               and not re.search(r"^[ \t]*%s[ \t]*:" % k, block, re.M)]
+    if skipped:
+        # Same as the 1b guard: a NEW_CANON character whose model PR
+        # hasn't merged yet (wave 3c on a pre-#221 branch) -- skip,
+        # don't crash. The row lands when that merge runs this script.
+        log.append('defaults: %s not in model_sources.json (skipped)' %
+                   ', '.join(skipped))
     if missing:
         rows = [default_row(by_key[k]) for k in missing]
         block = _ensure_trailing_comma(block).rstrip('\n') + '\n' + '\n'.join(rows) + '\n'
@@ -495,6 +507,13 @@ def apply_bonemap(text, log):
     new = "[['mixamorigSpine2','Spine2','spine_03','Chest'], 'spineMid','chest'],  // 'Chest' added %s: Pantera's 22-joint WH rig names its chest bone 'Chest'" % MARK
     if new in text:
         log.append('bonemap: already applied')
+        return text
+    # PR #264 (2K skinning fix) appended 'J_Chest' to this same row, so the
+    # exact-text check above no longer matches an already-applied row. The
+    # edit's purpose is 'Chest' in the Spine2 candidate list — if it is there,
+    # it is applied, whatever else the row now carries.
+    if "'Spine2','spine_03','Chest'" in text:
+        log.append('bonemap: already applied (row carries Chest, plus later additions)')
         return text
     assert text.count(old) == 1, 'BONE_MAP_EXACT Spine2 row count != 1 (%d)' % text.count(old)
     log.append('bonemap: added Chest to Spine2 row')
