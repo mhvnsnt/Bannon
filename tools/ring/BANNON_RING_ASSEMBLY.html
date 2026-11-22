@@ -27,6 +27,10 @@
        turnbuckle bone anchor ±2.903, rope span ±2.496 (bones),
        barricade line x ±6.219 / z +8.802/-8.559, apron plane 3.03,
        stairs 0.89 x 0.864 x 1.52, tron 19.544 x 5.954 at z -32.975.
+       Stairs placement is SOURCE DATA now, not derived: the PropsSet
+       standard pair (prop 32) at (+3.044, 0, +3.044) yaw 45° and
+       (+3.044, 0, -3.044) yaw 135°, frame-mapped from the raw .jsfb
+       values — see the Stairs slot + the harness §13.
      WHAT IS DERIVED (said plainly, each with its reason):
        - ROPE HEIGHTS 0.46/0.91/1.37: real WWE 18"/36"/54". The rope
          GLB carries no placement and the LED posts carry no eyelets
@@ -34,11 +38,10 @@
        - FABRIC APRON PLANE 3.03: the fabric panel is authored at
          z≈0 with no placement node, so it hangs on the LED apron's
          measured plane — 2K's own apron plane.
-       - STAIRS PLACEMENT (-1.5, 0, 3.46): props carry no ring
-         placement. Tall end flush to the apron face (3.10), left of
-         centre so the front-centre apron branding stays clear.
-         The PropsSet .jsfb placement files (bf01, not extracted)
-         may pin it later.
+       (The stairs placement used to be derived here — a hand guess,
+       (-1.5, 0, 3.46). It is NOT derived anymore: the PropsSet .jsfb
+       files (bf02, decoded 2026-11-22) pin both steps, and the
+       harness checks the brick against them. See the Stairs slot.)
 
      BRANDING + COLOURS (Bannon on top of 2K, per show + promotion):
        - SHOWS (§1): the 7 weekly shows from PR #214, names + colours
@@ -78,15 +81,16 @@ var RING_TABLE = {
   constants: {
     MAT_TOP: 1.067, RING_HALF_2K: 2.943, ROPE_Y: [0.46, 0.91, 1.37],
     ROPE_SPAN_HALF: 2.496, BAR_X_2K: 6.219, BAR_Z_FRONT_2K: 8.802,
-    BAR_Z_BACK_2K: -8.559, APRON_PLANE: 3.03, STAIRS_X: -1.5, STAIRS_Z: 3.46
+    BAR_Z_BACK_2K: -8.559, APRON_PLANE: 3.03,
+    STAIRS: [
+      { x: 3.044, z: 3.044, yaw: 45 },     /* propset (+304.4, 0, -304.4) @ -45 */
+      { x: 3.044, z: -3.044, yaw: 135 } ]  /* propset (+304.4, 0, +304.4) @ 225 */
   },
   /* the derived values, with the reason each one is derived — the
      harness checks these keys exist and are documented, not guessed */
   derived: {
     ROPE_Y: 'real WWE 18"/36"/54" — the rope GLB carries no placement and the LED posts carry no eyelets (post geometry verified: smooth column + LED strips)',
-    APRON_PLANE: 'fabric panel authored at z≈0 with no placement node — hangs on the LED apron\'s measured plane (3.03), 2K\'s own apron plane',
-    STAIRS_X: 'props carry no ring placement — left of centre, front-centre apron branding stays clear',
-    STAIRS_Z: 'props carry no ring placement — tall end (local -Z) flush at the apron face 3.10; low end runs out to 4.62'
+    APRON_PLANE: 'fabric panel authored at z≈0 with no placement node — hangs on the LED apron\'s measured plane (3.03), 2K\'s own apron plane'
   },
   slots: [
     { slot: 'RingMat', part: 'ring_mat', glb: 'ring_mat.glb', instances: 1,
@@ -129,10 +133,10 @@ var RING_TABLE = {
       placement: 'identity OVERLAY on the Modern_LED structure — one _movie mesh covering the front + right + part of the back; NOT a standalone barricade',
       measured: { center: [1.256, 0.532, 0.082], size: [9.583, 1.038, 17.128], min: [-3.535, 0.013, -8.482], max: [6.048, 1.051, 8.646] },
       provenance: 'bakedfile01 Arena/Commonness/Barricade — GLB bbox (Full_A and Full_B share the geometry; they differ by texture only)' },
-    { slot: 'Stairs', part: 'stairs', glb: 'stairs.glb', instances: 1,
-      placement: '(-1.5, 0, 3.46) — tall end (local -Z) flush at the apron face 3.10; low end runs out to 4.62 (DERIVED placement — props carry no ring placement)',
+    { slot: 'Stairs', part: 'stairs', glb: 'stairs.glb', instances: 2,
+      placement: 'TWO, diagonal in the +x-side corners — (+3.044, 0, +3.044) yaw 45° and (+3.044, 0, -3.044) yaw 135°; tall end (local -Z) points at the ring centre. Frame-mapped from the PropsSet standard pair (see provenance)',
       measured: { center: [0, 0.432, 0.402], size: [0.89, 0.864, 1.52], min: [-0.445, 0, -0.358], max: [0.445, 0.864, 1.162] },
-      provenance: 'Props/0032_silver_stair/0032_silver_stair_low.mcd (bf01) — converted by the weapons lane, same bytes as its 0032-silver-stair weapon GLB; GLB bbox' },
+      provenance: 'Props/0032_silver_stair/0032_silver_stair_low.mcd (bf01) — converted by the weapons lane, same bytes as its 0032-silver-stair weapon GLB; GLB bbox. PLACEMENT from bakedfile02 PropsSet prop 32 (wwe2k26-arena-propsets.json): standard pair (+304.4, 0, -304.4) @ -45 + (+304.4, 0, +304.4) @ 225, 28 of 88 sets; mapped pos=(x,-y,-z)/100, yaw=-yaw (mcd2glb 180-deg-about-X frame)' },
     { slot: 'Floor', part: 'floor', glb: 'floor.glb', instances: 1,
       placement: 'identity — authored in ring space (FleetCenter RAW 2024)',
       measured: { center: [0, 0.172, -0.039], size: [70.4, 0.404, 115.444], min: [-35.2, -0.03, -57.761], max: [35.2, 0.374, 57.682] },

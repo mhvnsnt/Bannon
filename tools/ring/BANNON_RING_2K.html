@@ -27,7 +27,10 @@
        GLB — the 6.2/8.6/-8.5 hand values were off by up to 20 cm),
        apron plane 3.03 m (measured from the LED apron GLB — the
        fabric apron hangs on the same plane), ring steps 0.89 m wide,
-       0.864 m tall, 1.52 m deep (measured from the stairs GLB).
+       0.864 m tall, 1.52 m deep (measured from the stairs GLB),
+       placed TWO per the 2K26 PropsSet standard pair at
+       (+3.044, 0, +3.044) yaw 45° and (+3.044, 0, -3.044) yaw 135°
+       (PropsSet prop 32, frame-mapped — see the STAIRS table).
      ASSEMBLY TABLE: docs/2K26-RING-ASSEMBLY.md + the
        BANNON_RING_ASSEMBLY brick hold the full measured slot table
        (every part, every instance, provenance per value) — the
@@ -114,8 +117,20 @@ var BAR_X_2K = 6.219;                /* MEASURED: barricade GLB x +/-6.219 */
 var BAR_Z_FRONT_2K = 8.802;          /* MEASURED: barricade GLB z max +8.802 */
 var BAR_Z_BACK_2K = -8.559;          /* MEASURED: barricade GLB z min -8.559 */
 var APRON_PLANE = 3.03;              /* MEASURED: LED apron panel plane (x/z 3.03) — the fabric apron hangs on the same plane */
-var STAIRS_X = -1.5;                 /* ring steps: front side, left of centre (keeps the front-centre apron branding clear) */
-var STAIRS_Z = 3.46;                 /* ring steps: tall end (local -Z) lands flush at the apron face 3.10; low end runs out to 4.62 */
+/* RING STEPS — 2K26 PropsSet standard pair (prop 32), frame-mapped to
+   ring space. Raw propset values (2K native coords, cm + yaw deg):
+   (+304.4, 0, -304.4) @ -45 and (+304.4, 0, +304.4) @ 225 — the layout
+   28 of 88 PropsSets use, incl. stock arenas 301/502/791 + RAW_2019.
+   The map is mcd2glb's: pos_gltf = (x, -y, -z) * 0.01 (180 deg about
+   X), so pos_ring = (x, -y, -z)/100 and yaw_ring = -yaw_propset.
+   Do NOT copy the raw numbers in unmapped: the steps land on the right
+   corners but BACKWARDS (tall end out toward the barricade). After the
+   map, each step's tall end (GLB local -Z) points at the ring centre.
+   Source: assets/reference/wwe2k26/arenas/wwe2k26-arena-propsets.json;
+   the harness re-derives this table from that file on every run. */
+var STAIRS = [
+  { x: 3.044, z: 3.044, yaw: 45 },    /* propset (+304.4, 0, -304.4) @ -45 — +x +z corner */
+  { x: 3.044, z: -3.044, yaw: 135 }]; /* propset (+304.4, 0, +304.4) @ 225 — +x -z corner */
 var FLOOR_Y_2K = -1.067;             /* 2K arena floor in Bannon coords */
 var FLOOR_Y_PROC = -0.85;            /* engine default floor level */
 var GLB_DIR = 'assets/reference/wwe2k26/glb/arena/';
@@ -350,6 +365,7 @@ function applyScreenArt(scene3d){
 
 /* ── 6. Assembly ─────────────────────────────────────────────────── */
 var kitGroup = null, ropeGroup = null;
+var stairsInstances = [];            /* the two placed ring steps (buildStairs) */
 var parts = null;                /* parts registry for the assembly brick */
 var apronGroup = null, postsGroup = null, barricadeGroup = null;
 var ropeInstances = [];              /* {group, side, run, hIndex, theta, mesh, bones[], pose} */
@@ -394,6 +410,7 @@ function buildKit(failed){
   parts = { kitGroup: kitGroup, ropeGroup: ropeGroup,
     apronGroup: apronGroup, postsGroup: postsGroup, barricadeGroup: barricadeGroup,
     mat: cache['ring_mat'], tron: cache['titantron'], stairs: cache['stairs'] || null,
+    stairsInstances: stairsInstances,
     ropeInstances: ropeInstances, screenMat: screenMat };
 
   ready = true;
@@ -478,17 +495,26 @@ function buildAprons(){
 
 /* Ring steps: the real 2K26 silver stairs (0032_silver_stair_low,
    converted by the weapons lane — same bytes as its 0032-silver-stair
-   weapon GLB). Props carry no ring placement of their own: the tall
-   end is at local -Z, so at z=STAIRS_Z the tall end sits flush
-   against the apron face (3.10) and the low end runs out toward the
-   barricade. x=STAIRS_X keeps the front-centre apron branding clear.
-   This placement is the one hand-set value in the kit — the PropsSet
-   .jsfb placement files (bf01, not extracted) may pin it later. */
+   weapon GLB), placed TWO per the PropsSet standard pair (STAIRS):
+   one diagonally in each +x-side corner, tall end (local -Z) pointing
+   at the ring centre. The old single front-centre placement
+   (-1.5, 0, 3.46) was a hand-derived guess — retired: the PropsSet
+   files it claimed were "not extracted" live in bf02 and were decoded
+   2026-11-22 (wwe2k26-arena-propsets.json). The stairs GLB is skinned
+   (vector + root bones), so the second instance is a cloneSkinned,
+   like the aprons and turnbuckles. */
 function buildStairs(){
   if (!cache['stairs']) return;   /* non-essential: the ring works without steps */
-  var st = cache['stairs'];
-  st.position.set(STAIRS_X, 0, STAIRS_Z);
-  kitGroup.add(st);
+  stairsInstances = [];
+  for (var i = 0; i < STAIRS.length; i++){
+    var s = STAIRS[i];
+    var st = (i === 0) ? cache['stairs'] : cloneSkinned(cache['stairs']);
+    st.position.set(s.x, 0, s.z);
+    st.rotation.y = s.yaw * Math.PI / 180;
+    st.name = 'BANNON_RING_2K_STAIRS_' + i;
+    kitGroup.add(st);
+    stairsInstances.push(st);
+  }
 }
 
 /* Turnbuckles + covers: the turnbuckle BONES anchor at (-2.903, 2.902)
@@ -1061,7 +1087,7 @@ window.BANNON_RING_2K = {
   ROPE_Y: ROPE_Y.slice(), MAT_TOP: MAT_TOP, RING_HALF_2K: RING_HALF_2K,
   ROPE_SPAN_HALF: ROPE_SPAN_HALF, APRON_PLANE: APRON_PLANE,
   BAR_X_2K: BAR_X_2K, BAR_Z_FRONT_2K: BAR_Z_FRONT_2K, BAR_Z_BACK_2K: BAR_Z_BACK_2K,
-  STAIRS_X: STAIRS_X, STAIRS_Z: STAIRS_Z
+  STAIRS: STAIRS.map(function(s){ return { x: s.x, z: s.z, yaw: s.yaw }; })
 };
 
 try { addPicker(); } catch (e) {}

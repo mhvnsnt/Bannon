@@ -201,7 +201,7 @@ ok(TABLE && Array.isArray(TABLE.slots), 'RING_TABLE has a slots array');
 ok(TABLE.slots.length === 14, '14 ring slots in the table', 'got ' + TABLE.slots.length);
 const EXPECTED_INSTANCES = { RingMat: 1, Apron: 4, LED_Apron: 4, CornerPost: 4,
   LED_CornerPost: 1, Turnbuckle: 12, TurnbuckleCover: 12, Rope: 12,
-  Barricade: 1, BarricadeScreen: 1, Stairs: 1, Floor: 1, FloorMattress: 1,
+  Barricade: 1, BarricadeScreen: 1, Stairs: 2, Floor: 1, FloorMattress: 1,
   Titantron: 1 };
 TABLE.slots.forEach(s => {
   ok(!!s.slot && !!s.part && !!s.glb && !!s.placement && !!s.measured && !!s.provenance,
@@ -268,18 +268,22 @@ ok(C.BAR_X_2K === R2.BAR_X_2K, 'BAR_X_2K matches the 2K brick (measured 6.219)')
 ok(C.BAR_Z_FRONT_2K === R2.BAR_Z_FRONT_2K, 'BAR_Z_FRONT_2K matches the 2K brick (measured 8.802)');
 ok(C.BAR_Z_BACK_2K === R2.BAR_Z_BACK_2K, 'BAR_Z_BACK_2K matches the 2K brick (measured -8.559)');
 ok(C.APRON_PLANE === R2.APRON_PLANE, 'APRON_PLANE matches the 2K brick (measured 3.03)');
-ok(C.STAIRS_X === R2.STAIRS_X && C.STAIRS_Z === R2.STAIRS_Z, 'STAIRS_X/Z match the 2K brick');
+ok(Array.isArray(C.STAIRS) && Array.isArray(R2.STAIRS) &&
+   JSON.stringify(C.STAIRS) === JSON.stringify(R2.STAIRS), 'STAIRS table matches the 2K brick');
 ok(C.BAR_X_2K === 6.219 && C.BAR_Z_FRONT_2K === 8.802 && C.BAR_Z_BACK_2K === -8.559,
   'barricade line is the MEASURED line, not the old 6.2/8.6/-8.5 hand values');
 ok(C.APRON_PLANE === 3.03, 'apron plane is the MEASURED LED plane, not the old 2.97 hand value');
 
 /* ── 4. Derived values are documented, not silent ── */
-['ROPE_Y', 'APRON_PLANE', 'STAIRS_X', 'STAIRS_Z'].forEach(k => {
+['ROPE_Y', 'APRON_PLANE'].forEach(k => {
   ok(typeof TABLE.derived[k] === 'string' && TABLE.derived[k].length > 20,
     'derived value ' + k + ' has a documented reason');
 });
 ok(!('MAT_TOP' in TABLE.derived) && !('BAR_X_2K' in TABLE.derived),
   'measured values are NOT listed as derived');
+ok(!('STAIRS_X' in TABLE.derived) && !('STAIRS_Z' in TABLE.derived) &&
+   !('STAIRS' in TABLE.derived),
+  'stairs placement is NOT listed as derived (it is PropsSet source data now — §13)');
 
 /* ── 5. Branding completeness: every show has everything ── */
 const SHOWS = ASM.SHOWS;
@@ -342,6 +346,17 @@ ok(ring2kSrc.indexOf('2.97') === -1, 'the old 2.97 hand value is gone from the 2
 /* stairs is in the kit, and non-essential (the ring works without it) */
 ok(/stairs:\s*'stairs\.glb'/.test(ring2kSrc), 'stairs is in the 2K brick GLBS map');
 ok(/function buildStairs\(\)/.test(ring2kSrc), 'buildStairs exists in the 2K brick');
+(function(){
+  const m = ring2kSrc.match(/function buildStairs\(\)\{[\s\S]*?\n\}/);
+  ok(!!m, 'buildStairs body found');
+  if (!m) return;
+  const body = m[0];
+  ok(body.indexOf('STAIRS.length') !== -1, 'buildStairs places one instance per STAIRS entry');
+  ok(/rotation\.y\s*=/.test(body), 'buildStairs yaws each step (rotation.y)');
+  ok(body.indexOf('cloneSkinned') !== -1, 'buildStairs clones the skinned GLB for the second step');
+  ok(body.indexOf('STAIRS_X') === -1 && body.indexOf('STAIRS_Z') === -1,
+    'the old STAIRS_X/Z constants are gone from buildStairs');
+})();
 (function(){
   const m = ring2kSrc.match(/var ESSENTIAL = \[[^\]]*\]/);
   ok(!!m, 'ESSENTIAL list found');
@@ -517,6 +532,113 @@ ok(/function buildStairs\(\)/.test(ring2kSrc), 'buildStairs exists in the 2K bri
   let cov = 0;
   xs.forEach((x, i) => { cov += (x - mx) * (us[i] - mu); });
   ok(cov > 0, 'fabric apron U increases with X (text reads correctly from outside)');
+})();
+
+/* ── 13. Stairs: the placement is PropsSet source data ────────────
+   The old placement (-1.5, 0, 3.46, one set, front-centre) was a hand
+   guess that passed the old harness because §3 only checked the two
+   bricks against EACH OTHER. This section checks the brick against the
+   GAME: it re-derives the standard stairs pair from the decoded
+   PropsSet files (assets/reference/wwe2k26/arenas/
+   wwe2k26-arena-propsets.json), applies the documented frame map, and
+   asserts the brick's STAIRS table equals the mapped source data —
+   positions AND yaws — and that each step's tall end (re-measured
+   from the GLB vertices) points at the ring centre. */
+(function(){
+  const PROPSETS = path.join(ROOT, 'assets', 'reference', 'wwe2k26', 'arenas',
+    'wwe2k26-arena-propsets.json');
+  ok(fs.existsSync(PROPSETS), 'the decoded PropsSet data is in the repo', PROPSETS);
+  if (!fs.existsSync(PROPSETS)) return;
+  let data = null;
+  try { data = JSON.parse(fs.readFileSync(PROPSETS, 'utf8')); }
+  catch (e){ ok(false, 'the PropsSet data parses', String(e)); return; }
+  const sets = data.sets || [];
+  ok(sets.length === 88, '88 PropsSets decoded', 'got ' + sets.length);
+  /* prop 32 is the stairs (0032_silver_stair_low.mcd) */
+  const layouts = {};
+  let setsWithStairs = 0;
+  sets.forEach(s => {
+    const stairs = (s.props || []).filter(p => p.prop === 32);
+    if (!stairs.length) return;
+    setsWithStairs++;
+    const key = JSON.stringify(stairs.map(p => [p.pos_cm, p.rot_deg])
+      .sort((a, b) => (a[0][0] - b[0][0]) || (a[0][2] - b[0][2])));
+    if (!layouts[key]) layouts[key] = { count: 0, stairs: stairs };
+    layouts[key].count++;
+  });
+  ok(setsWithStairs === 61, '61 PropsSets place stairs', 'got ' + setsWithStairs);
+  /* the standard layout = the most common TWO-stairs layout */
+  let best = null;
+  Object.keys(layouts).forEach(k => {
+    const l = layouts[k];
+    if (l.stairs.length === 2 && (!best || l.count > best.count)) best = l;
+  });
+  ok(!!best, 'a two-stairs standard layout exists in the PropsSets');
+  if (!best) return;
+  ok(best.count === 28, 'the standard pair is used by 28 sets', 'got ' + best.count);
+  /* the standard pair, in propset coords (cm + yaw deg), sorted */
+  const ps = best.stairs.map(p => ({ pos: p.pos_cm, yaw: p.rot_deg[1] }))
+    .sort((a, b) => (a.pos[0] - b.pos[0]) || (a.pos[2] - b.pos[2]));
+  ok(near(ps[0].pos[0], 304.4, 0.01) && near(ps[0].pos[2], -304.4, 0.01) &&
+     near(ps[0].yaw, -45, 0.01) &&
+     near(ps[1].pos[0], 304.4, 0.01) && near(ps[1].pos[2], 304.4, 0.01) &&
+     near(ps[1].yaw, 225, 0.01),
+    'the standard pair is (+304.4, 0, -304.4) @ -45 and (+304.4, 0, +304.4) @ 225',
+    JSON.stringify(ps));
+  /* frame map (mcd2glb: pos_gltf = (x, -y, -z) * 0.01 — 180 deg about
+     X): pos_ring = (x, -y, -z)/100, yaw_ring = -yaw_propset */
+  function normYaw(y){ return ((y % 360) + 360) % 360; }
+  const mapped = ps.map(p => ({ x: p.pos[0] / 100, z: -p.pos[2] / 100,
+    yaw: normYaw(-p.yaw) }))
+    .sort((a, b) => (a.x - b.x) || (a.z - b.z));
+  function sameTable(a, b){
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    const sa = a.slice().sort((p, q) => (p.x - q.x) || (p.z - q.z));
+    const sb = b.slice().sort((p, q) => (p.x - q.x) || (p.z - q.z));
+    return sa.every((p, i) => near(p.x, sb[i].x, 0.001) && near(p.z, sb[i].z, 0.001) &&
+      near(normYaw(p.yaw), normYaw(sb[i].yaw), 0.01));
+  }
+  ok(sameTable(R2.STAIRS, mapped),
+    'the 2K brick STAIRS table equals the frame-mapped PropsSet standard pair',
+    'brick ' + JSON.stringify(R2.STAIRS) + ' source ' + JSON.stringify(mapped));
+  ok(sameTable(C.STAIRS, mapped),
+    'the assembly table STAIRS equals the frame-mapped PropsSet standard pair',
+    'table ' + JSON.stringify(C.STAIRS) + ' source ' + JSON.stringify(mapped));
+  ok(Array.isArray(R2.STAIRS) && R2.STAIRS.length === 2,
+    'TWO steps are placed (not the old single set)', 'got ' + (R2.STAIRS || []).length);
+  ok(!Array.isArray(R2.STAIRS) || !R2.STAIRS.some(s => near(s.x, -1.5, 0.01) && near(s.z, 3.46, 0.01)),
+    'the retired hand guess (-1.5, 0, 3.46) is gone from the STAIRS table');
+  /* tall end: re-measured from the stairs GLB vertices (the top
+     platform y > 0.8 must sit toward local -Z, the bottom step
+     0 < y < 0.25 toward local +Z) — this grounds the direction check
+     in the file instead of assuming it */
+  const f = path.join(ARENA_DIR, 'stairs.glb');
+  if (!fs.existsSync(f)){ ok(false, 'stairs.glb present for the tall-end measurement'); return; }
+  const acc = glbAccessors(f);
+  const mesh = (acc.json.meshes || [])[0];
+  const prim = mesh && mesh.primitives[0];
+  const pos = acc.read(prim.attributes.POSITION);
+  const hi = pos.filter(p => p[1] > 0.8), lo = pos.filter(p => p[1] > 0 && p[1] < 0.25);
+  const meanZ = a => a.reduce((s, p) => s + p[2], 0) / a.length;
+  const tallZ = meanZ(hi), lowZ = meanZ(lo);
+  ok(hi.length > 100 && lo.length > 100, 'enough verts to measure the tall/low ends',
+    'hi ' + hi.length + ' lo ' + lo.length);
+  ok(tallZ < 0.1 && lowZ > 0.5 && (lowZ - tallZ) > 0.8,
+    'the stairs GLB tall end is at local -Z (top z ' + tallZ.toFixed(3) +
+    ', bottom z ' + lowZ.toFixed(3) + ')');
+  /* each placed step's tall end (local -Z rotated by its yaw) must
+     point AT the ring centre — a naive unmapped copy of the propset
+     numbers fails this (tall end out toward the barricade) */
+  (R2.STAIRS || []).forEach((s, i) => {
+    const r = s.yaw * Math.PI / 180;
+    /* R_y(yaw) applied to local -Z is (-sin yaw, -cos yaw) */
+    const tx = -Math.sin(r), tz = -Math.cos(r);
+    const dx = -s.x, dz = -s.z;
+    const dl = Math.hypot(dx, dz) || 1;
+    const dot = (tx * dx + tz * dz) / dl;
+    ok(dot > 0.99, 'step ' + i + ' tall end points at the ring centre',
+      'dot ' + dot.toFixed(3) + ' at (' + s.x + ', ' + s.z + ') yaw ' + s.yaw);
+  });
 })();
 
 /* ── summary ── */
