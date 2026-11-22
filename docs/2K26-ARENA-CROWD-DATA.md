@@ -59,17 +59,34 @@ in `tools/jsfb/jsfb_dump.py`.
 - `assets/reference/wwe2k26/arenas/wwe2k26-inferno-match.json` — Inferno
   match def (bf03), compacted generically; field semantics unverified.
 
-## What lands in PR #2c (bf01 Environment remainder — second pull queued)
+## What landed (PR #2c-2 — bf01 Environment remainder, 149 files)
 
-- The remaining bf01 `Environment/` files (149): `CAA_ArenaDefs` (15
-  Create-A-Arena templates) + `Arena_Common` + `ColorOverrides` +
-  `GameAreaCollisions` (21) + `EnvironmentSetup` (2) + `ParticleSet`
-  (2) + `Match_Types/Inferno` (1) + `PropsSet` (106 — extends the
-  bf02 88-set file; bf03 already added 14 more sets in hand).
-- Second fg-01 re-extract (`pull-arena-bf01b.sh` + `sel-bf01-env-rest.json`,
-  already staged on the VM) — queued behind the audio lane's fg-03
-  unarc job (two unarc jobs must never run at once); relaunch with
-  nohup once `pgrep -f unarc_cmd.exe` is empty.
+- `assets/reference/wwe2k26/arenas/wwe2k26-arena-propsets.json` — 102 ->
+  143 sets: the 106 bf01 sets — 41 NEW names (incl. `PropsSetEmpty`,
+  `PropsSet_505` + CNA Showcase, `PropsSet_63_StoolTest`, 2 more
+  deprecated Orion AOT sets) + 65 overlaps with bf02/bf03, of which 37
+  differ (bf01 version kept in `older_versions`) and 28 are identical.
+  3,220 props placed in total.
+- `assets/reference/wwe2k26/arenas/wwe2k26-caa-arena-templates.json` —
+  15 Create-A-Arena templates (CeilingLight, Crowd, CrowdPit, Entrance,
+  IBL, LED_Apron, LED_CornerPost, Match/ConstructionLightSettings,
+  MenuImage, RingsideLayout, Sign, Skydome, Spotlight, Stadium) +
+  `template_names` (39 preset names: CAA_Classic,
+  CAA_ECW_OneNightStand, CAA_Fleet_Center2017 - Day/Evening/Night, ...).
+- `assets/reference/wwe2k26/arenas/wwe2k26-game-area-collisions.json` —
+  21 per-arena gameplay-area collision volumes (Arena 00023..00983 +
+  Default).
+- `assets/reference/wwe2k26/arenas/wwe2k26-environment-setup.json` —
+  ArenaPlayerObjects + PropsPositions (5 placement vectors: 27/5/32/5/1
+  records).
+- `assets/reference/wwe2k26/arenas/wwe2k26-particle-sets.json` —
+  ParticleSet_322 + ParticleSet_950 (small files, 144 B each).
+- `assets/reference/wwe2k26/arenas/wwe2k26-arena-common.json` —
+  Arena_Common (nearly EMPTY in the shipped game: f0=72, f2=4, six
+  empty ref records) + ColorOverrides (3 vectors: 7/2/4 records).
+- `assets/reference/wwe2k26/arenas/wwe2k26-inferno-match.json` — the
+  bf01 Inferno copy (23,552 B) DIFFERS from the bf03 one (23,704 B);
+  kept as `bf01_version`.
 
 Pull notes: the GameDrive `bakedfile01.cak` does NOT work with the CAK
 pipeline (key unrecovered, 0-byte decompress on every protected file);
@@ -78,6 +95,9 @@ first pull's unarc hit the wine exit-hang (CAK complete + FDIR-valid
 after ~15 min, process idle for 70 min) — the script's size+FDIR check
 lets it continue past a killed/timed-out unarc. `cak-verify.js` clean
 on both selections (189 + 183); CAK deleted after (streaming pattern).
+The 2c-2 pull reused lane (k)'s already-extracted CAK in a shared
+window (its unarc done, its pull still running): `cak-verify.js` clean
+149/149 in 10 seconds, no second unarc, CAK left for lane (k).
 
 ## Already in the repo — do not re-decode
 
