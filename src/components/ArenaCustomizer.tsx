@@ -90,6 +90,19 @@ export interface ArenaSettings extends ReskinnableArenaSettings {
   ringPostColors?: [string, string, string, string];
   /** Which ring model the game loads: 'glb' (the real Bannon ring GLB, default) or 'procedural' (the legacy Classic procedural ring). Read by the game's BANNON_RING_GLB brick from localStorage 'customArena'. */
   ringModel?: 'glb' | 'procedural';
+  /** Ring shape: 'FourSided' (square, default) | 'SixSided' (hexagon) |
+   *  'Octagon' (eight-sided) | 'None'. Mirrors EBannonRingShape and the
+   *  bridge's ArenaSuite2KFields.ringShape. Read by BANNON_RING_NSIDED
+   *  from localStorage 'customArena'. */
+  ringShape?: 'FourSided' | 'SixSided' | 'Octagon' | 'None';
+  /** Ring size id from RING_SIZES ('20ft' | '18ft' | '18ft-hex' | '16ft' |
+   *  'octagon' | 'octagon-rope'). The size follows the shape: SixSided
+   *  forces '18ft-hex', Octagon forces 'octagon' / 'octagon-rope'. */
+  ringSizeId?: string;
+  /** Ring GLB variant id from RING_VARIANTS ('six_bannon' | 'six_aaa' |
+   *  'six_impact' | 'eight_ring' | 'eight_cage'). Only applies when
+   *  ringShape is SixSided or Octagon. */
+  ringVariantId?: string;
   /** Real rope physics (Rapier rope chains) on/off. Off falls back to the verlet ropes. Read by BANNON_ROPES_RAPIER from localStorage 'customArena'. */
   ropePhysics?: boolean;
   /** Announcer tables: covers and bases set separately. */
@@ -125,6 +138,9 @@ const DEFAULT_SETTINGS: ArenaSettings = {
   pyroLaunchers: true,
   ropeColor: '#4f46e5', // indigo
   ringModel: 'glb',
+  ringShape: 'FourSided',
+  ringSizeId: '20ft',
+  ringVariantId: '',
   ropePhysics: true,
   soundtrack: 'bannon_theme_v2',
   templateId: 'fire',
@@ -858,6 +874,111 @@ export function ArenaCustomizer({ settings, onChange }: ArenaCustomizerProps) {
                           </button>
                         ))}
                       </div>
+                    </div>
+
+                    {/* Ring size + shape — ARENA_SUITE_UI_FLOW.md §1.7.
+                        Size follows the shape: SixSided forces 18ft-hex,
+                        Octagon forces octagon / octagon-rope. The GLB
+                        variant row only shows for six/eight-sided rings.
+                        Scale 14–20 ft for the hexagon is the variant's
+                        scaleFt (BANNON_RING_NSIDED.setScaleFt); the
+                        octagon stays 30 ft. */}
+                    <div className="space-y-2 border-t border-neutral-900 pt-3">
+                      <label className="block text-xs font-bold text-neutral-400 uppercase">Ring Size</label>
+                      <div className="grid grid-cols-4 gap-2">
+                        {[
+                          { id: '20ft', label: '20ft' },
+                          { id: '18ft', label: '18ft' },
+                          { id: '16ft', label: '16ft' },
+                          { id: 'octagon', label: 'Octagon 30ft' },
+                        ].map(opt => (
+                          <button
+                            key={opt.id}
+                            onClick={() => {
+                              updateSetting('ringSizeId', opt.id);
+                              if (opt.id === 'octagon') updateSetting('ringShape', 'Octagon');
+                              else if ((localSettings.ringShape || 'FourSided') === 'Octagon') updateSetting('ringShape', 'FourSided');
+                            }}
+                            className={`p-2 rounded text-xs font-bold uppercase border transition-colors ${
+                              (localSettings.ringSizeId || '20ft') === opt.id
+                                ? 'bg-indigo-600 border-indigo-500 text-white'
+                                : 'bg-neutral-900 border-neutral-800 text-neutral-400 hover:border-neutral-700'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 border-t border-neutral-900 pt-3">
+                      <label className="block text-xs font-bold text-neutral-400 uppercase">Ring Shape</label>
+                      <div className="grid grid-cols-4 gap-2">
+                        {[
+                          { id: 'FourSided', label: 'Four-sided' },
+                          { id: 'SixSided', label: 'Six-sided' },
+                          { id: 'Octagon', label: 'Eight-sided' },
+                          { id: 'None', label: 'No ring' },
+                        ].map(opt => (
+                          <button
+                            key={opt.id}
+                            onClick={() => {
+                              updateSetting('ringShape', opt.id);
+                              if (opt.id === 'SixSided') { updateSetting('ringSizeId', '18ft-hex'); if (!localSettings.ringVariantId) updateSetting('ringVariantId', 'six_bannon'); }
+                              else if (opt.id === 'Octagon') { updateSetting('ringSizeId', 'octagon'); if (!localSettings.ringVariantId || (localSettings.ringVariantId as string).startsWith('six_')) updateSetting('ringVariantId', 'eight_cage'); }
+                              else if (opt.id === 'FourSided') updateSetting('ringSizeId', '20ft');
+                            }}
+                            className={`p-2 rounded text-xs font-bold uppercase border transition-colors ${
+                              (localSettings.ringShape || 'FourSided') === opt.id
+                                ? 'bg-indigo-600 border-indigo-500 text-white'
+                                : 'bg-neutral-900 border-neutral-800 text-neutral-400 hover:border-neutral-700'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                      {(localSettings.ringShape === 'SixSided' || localSettings.ringShape === 'Octagon') && (
+                        <div className="pt-2">
+                          <label className="block text-xs font-bold text-neutral-400 uppercase pb-2">Ring Look (GLB variant)</label>
+                          <div className="grid grid-cols-1 gap-2">
+                            {(localSettings.ringShape === 'SixSided'
+                              ? [
+                                  { id: 'six_bannon', label: 'Six-sided — Bannon', desc: 'Bannon orange. True 18 ft. Default.' },
+                                  { id: 'six_aaa', label: 'Six-sided — AAA', desc: 'Yellow mat, turquoise ropes. Mod replica — rebrand pending.' },
+                                  { id: 'six_impact', label: 'Six-sided — IMPACT', desc: 'Dark mat, blue ropes. Mod replica — rebrand pending.' },
+                                ]
+                              : [
+                                  { id: 'eight_ring', label: 'Eight-sided — roped', desc: 'Roped octagon, red ropes.' },
+                                  { id: 'eight_cage', label: 'Eight-sided — cage', desc: 'UFC-style fence cage. OCTAGON house form.' },
+                                ]
+                            ).map(opt => (
+                              <button
+                                key={opt.id}
+                                onClick={() => {
+                                  updateSetting('ringVariantId', opt.id);
+                                  if (opt.id === 'eight_ring') updateSetting('ringSizeId', 'octagon-rope');
+                                  else if (opt.id === 'eight_cage') updateSetting('ringSizeId', 'octagon');
+                                }}
+                                className={`w-full p-3 rounded-lg border text-left transition-all ${
+                                  (localSettings.ringVariantId || '') === opt.id
+                                    ? 'bg-indigo-600/10 border-indigo-500'
+                                    : 'bg-neutral-900 border-neutral-800 hover:border-neutral-700'
+                                }`}
+                              >
+                                <span className="block text-xs font-bold text-white uppercase">{opt.label}</span>
+                                <span className="block text-[10px] text-neutral-400 mt-1">{opt.desc}</span>
+                              </button>
+                            ))}
+                          </div>
+                          {localSettings.ringShape === 'SixSided' && (
+                            <p className="text-[10px] text-neutral-500 leading-relaxed pt-2">
+                              Hexagon scale 14–20 ft is set on the match setup screen (BANNON_RING_NSIDED.setScaleFt) — true 18 ft by default.
+                              Owner decision: true scale only — the gameplay rect shrinks to the hex bbox (5.486 × 4.752 m) for hex matches, no 31.5 ft inflation.
+                            </p>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     <div className="space-y-2 border-t border-neutral-900 pt-3">
