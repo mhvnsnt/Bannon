@@ -2266,6 +2266,9 @@ body:has(#bannonLowerThird.blt-on) #grappleHUD { opacity:0 !important; }
 #uniBody .cal .cw.now { background:var(--fire); color:#000; border-color:var(--gold); }
 .match-row { display:grid; grid-template-columns:1fr 1fr; gap:9px; max-width:420px; margin:10px auto 0; }
 @media (max-width:380px){ .hub-tile { min-height:72px; } }
+/* v3 playtest: on short screens (phones, 915px tall) the 4th hub row + the injected
+   creation-suite buttons fell below the fold — compact the tiles so the menu fits. */
+@media (max-height:940px){ .hub-tile { aspect-ratio:auto; min-height:72px; padding:6px 4px; } .hub-tile .hub-ico { font-size:22px; } .hub-grid { gap:8px; margin-top:12px; } }
 .menu-btn { font-family:'Bebas Neue'; font-size:clamp(18px, 3.4vw, 24px); letter-spacing:5px; padding:13px 18px; background:linear-gradient(90deg, rgba(40,0,0,0.6), rgba(60,20,0,0.4)); color:var(--white); border:1px solid var(--fire); cursor:pointer; transition:all 0.18s; position:relative; box-shadow:0 0 14px rgba(255,69,0,0.25); text-shadow:0 0 8px currentColor; }
 .menu-btn:active, .menu-btn:hover { background:linear-gradient(90deg, var(--blood), var(--fire)); color:var(--gold); transform:translateX(4px); box-shadow:0 0 22px var(--fire); }
 .menu-btn.gold { border-color:var(--gold); color:var(--gold); box-shadow:0 0 14px rgba(255,215,0,0.3); }
@@ -14315,12 +14318,15 @@ function buildArenaStage(group, accentCol, cold){
   try{ if(window.BANNON_TRON){ window.BANNON_TRON.set(P.label, acc); window.BANNON_TRON.bind(); } }catch(e){}
   const tronMat = new THREE.MeshBasicMaterial({ map:_arenaTronTex });
   const tron = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 4.2), tronMat);
-  tron.position.set(0, 5.6, stageZ - stageD/2 - 0.05); stage.add(tron);
+  // v3 playtest: the screen sat 5 cm in front of its frame's front face and the
+  // two z-fought on SwiftShader (thick gold bands across the tron — the "beams").
+  // 0.5 m of separation clears it (proven in probe 11); the frame stays put.
+  tron.position.set(0, 5.6, stageZ - stageD/2 + 0.45); stage.add(tron);
   // tron frame
   const frameMat=new THREE.MeshStandardMaterial({ color:0x0a0a0e, roughness:0.6, metalness:0.5, emissive:acc, emissiveIntensity:0.15 });
   const frame=new THREE.Mesh(new THREE.BoxGeometry(9.0,4.8,0.3), frameMat); frame.position.set(0,5.6,stageZ-stageD/2-0.25); stage.add(frame);
   // --- TWO MINI-TRONS flanking ---
-  [-6.2,6.2].forEach(x=>{ const mt=new THREE.Mesh(new THREE.PlaneGeometry(3.0,1.7), new THREE.MeshBasicMaterial({map:_arenaTronTex})); mt.position.set(x,3.6,stageZ-stageD/2-0.05); stage.add(mt);
+  [-6.2,6.2].forEach(x=>{ const mt=new THREE.Mesh(new THREE.PlaneGeometry(3.0,1.7), new THREE.MeshBasicMaterial({map:_arenaTronTex})); mt.position.set(x,3.6,stageZ-stageD/2+0.45); stage.add(mt);
     const mf=new THREE.Mesh(new THREE.BoxGeometry(3.3,2.0,0.25),frameMat); mf.position.set(x,3.6,stageZ-stageD/2-0.2); stage.add(mf); });
   // --- entrance portal (gap the wrestler walks out of) glowing pillars ---
   [-1.6,1.6].forEach(x=>{ const p=new THREE.Mesh(new THREE.BoxGeometry(0.35,3.2,0.35), ledMat); p.position.set(x,1.3,stageZ+stageD/2-0.1); stage.add(p); });
@@ -14684,10 +14690,13 @@ function updateCamera(dt){
   const lowAction = a.isDown()||b.isDown();
 
   let ox, oz;
-  let dist = clamp(4.8 + sep*0.5, 5.2, 9.5);
-  if (portrait) dist += 2.6;
+  // v3 camera reframe (2026-11-22, v3 playtest): the old frame put both fighters at the
+  // edges on portrait phones (half-width at the ring ~2.58 m < the 2.943 m ring half) —
+  // pull back, raise up, and track the midpoint fully so both fighters stay in frame.
+  let dist = clamp(5.5 + sep*0.55, 6.0, 10.5);
+  if (portrait) dist += 4.5;
   if (lowAction) dist += 0.5;
-  const tgtY = (lowAction ? 1.55 : 1.9) + RING.floorY + CAM_CFG.height;
+  const tgtY = (lowAction ? 3.8 : 4.5) + RING.floorY + CAM_CFG.height;
 
   if (CAM_CFG.mode !== 'action') {
     // WWE 2K AAA Broadcast Cam (Default)
@@ -14695,8 +14704,9 @@ function updateCamera(dt){
     const hardZ = 6.5 + dist*0.48;
     const time = ((typeof clock !== 'undefined' && clock) ? clock.getElapsedTime() : performance.now()/1000);
     
-    // Smooth, delayed panning tracking the action's center of mass
-    ox = midX * 0.85;
+    // Smooth, delayed panning tracking the action's center of mass (full midpoint
+    // tracking — the look target is already midX, so a 0.85 factor skewed the frame)
+    ox = midX;
     oz = hardZ;
     
     // Multi-layered cameraman breathing cycles (shoulder cam simulation)
@@ -16157,10 +16167,10 @@ window.BPHYS = (function(){
   // collapsible LEFT-edge control panel (golden rule — covers no existing UI)
   function mkPanel(){ try{ if(document.getElementById('bphysPanel')) return;
     const wrap=document.createElement('div'); wrap.id='bphysPanel';
-    wrap.style.cssText='position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:99998;display:flex;align-items:flex-start;font:11px var(--f-ui);';
+    wrap.style.cssText='position:fixed;left:8px;top:50%;transform:translateY(-50%);z-index:99998;display:flex;align-items:flex-start;font:11px var(--f-ui);';
     const tab=document.createElement('button'); tab.textContent='⚙';
-    tab.style.cssText='background:#1a0e08;color:#ff7a1a;border:1px solid #ff7a1a;border-left:none;border-radius:0 6px 6px 0;padding:10px 7px;cursor:pointer;font-size:14px;';
-    const body=document.createElement('div'); body.style.cssText='background:#140b07f2;border:1px solid #ff7a1a;border-left:none;border-radius:0 8px 8px 0;padding:10px 12px;color:#ffd9a8;display:none;min-width:170px;max-height:calc(100vh - 70px);overflow-y:auto;-webkit-overflow-scrolling:touch;box-shadow:0 6px 22px #000b;';
+    tab.style.cssText='background:#1a0e08;color:#ff7a1a;border:1px solid #ff7a1a;border-radius:6px;padding:10px 7px;cursor:pointer;font-size:14px;';
+    const body=document.createElement('div'); body.style.cssText='background:#140b07f2;border:1px solid #ff7a1a;border-radius:8px;padding:10px 12px;color:#ffd9a8;display:none;min-width:170px;max-height:calc(100vh - 70px);overflow-y:auto;-webkit-overflow-scrolling:touch;box-shadow:0 6px 22px #000b;';
     let open=false; tab.onclick=()=>{ open=!open; body.style.display=open?'block':'none'; };
     function row(label,get,set,min,max,st){ const d=document.createElement('div'); d.style.margin='7px 0';
       const l=document.createElement('div'); l.style.marginBottom='2px'; const val=document.createElement('b'); val.style.color='#ff7a1a';
@@ -20598,7 +20608,7 @@ function setupInput(){
       arenaIdx=(arenaIdx+1)%ARENAS.length; const an=document.getElementById('arenaName'); if(an)an.textContent=ARENAS[arenaIdx]; buildArena(); saveMatchState();
     }
   });
-  _wire('btnHubArenaEd',   ()=>{ try{ const names=Object.keys(window.ARENA_PRESETS||{BANNON:1}); const cur=names.indexOf(window.ARENA_PRESET); const nx=names[(cur+1)%names.length]; if(window.setArenaPreset) window.setArenaPreset(nx); (window.toast||function(m){})('Arena: '+nx); const an=document.getElementById('arenaName'); if(an)an.textContent='ARENA: '+nx; }catch(e){} });
+  _wire('btnHubArenaEd',   ()=>{ try{ const names=Object.keys(window.ARENA_PRESETS||{BANNON:1}); const cur=names.indexOf(window.ARENA_PRESET); const nx=names[(cur+1)%names.length]; if(window.setArenaPreset) window.setArenaPreset(nx); (window.toast||function(m){})('Arena: '+nx); const an=document.getElementById('arenaName'); if(an)an.textContent=nx; }catch(e){} });
   _wire('btnHubEntrance',  ()=>{ try{ if(window.BANNON_ENTRANCE_EDITOR) window.BANNON_ENTRANCE_EDITOR.open((window.MATCH_SETUP&&window.MATCH_SETUP.p1Name)||'BANNON'); }catch(e){} });
   // JUKEBOX controls (main menu music bar)
   _wire('btnMusicToggle',  ()=>{ const J=window.BANNON_JUKEBOX; if(!J) return; J.unlock(); const v=J.getVolume(); if(v>0){ J._mv=v; J.setVolume(0); const b=document.getElementById('btnMusicToggle'); if(b)b.textContent='♪ MUTED'; } else { J.setVolume(J._mv||0.55); J.menu(); const b=document.getElementById('btnMusicToggle'); if(b)b.textContent='♪ MUSIC'; } });
@@ -22501,7 +22511,7 @@ init();
 
   function buildUI(){if(document.getElementById('mcPanel'))return;
     const b=document.createElement('button');b.textContent='\ud83c\udfa5';b.title='MOCAP STUDIO v4 2K ANATOMY';b.id='mcStudioBtn';
-    b.style.cssText='position:fixed;left:0;top:300px;z-index:9000;background:#1a1228;color:#e9d5ff;border:1px solid #a855f7;border-radius:0 8px 8px 0;padding:10px 8px;font-size:16px;';
+    b.style.cssText='position:fixed;left:8px;top:300px;z-index:9000;background:#1a1228;color:#e9d5ff;border:1px solid #a855f7;border-radius:8px;padding:10px 8px;font-size:16px;';
     b.onclick=()=>{p.style.display=(p.style.display==='none'?'block':'none');if(p.style.display==='block')loadTF(async()=>{try{
       status('starting UFC pose engine\u2026');
       if(typeof tf==='undefined'){status('tf.js missing \u2014 check internet');return;}
@@ -27421,6 +27431,7 @@ ${sessionMemory || 'First session.'}`;
     autoConnect: true,           // ON by default — the daemon is meant to always be on
     lastStatus: null,
     _backoff: 2000,
+    _failStreak: 0,   // consecutive /health failures — autostart gives up after 3
 
     url: function(p){ return (this.base||'') + p; },
 
@@ -27482,10 +27493,16 @@ ${sessionMemory || 'First session.'}`;
       this.ping().then(function(ok){
         // mirror state onto the God Within nexus flag for the existing UI
         try { if (window.GOD_WITHIN && window.GOD_WITHIN.nexus) window.GOD_WITHIN.nexus.connected = ok; } catch(_){}
-        if (!ok && self.autoConnect){
-          self._backoff = Math.min(self._backoff*1.6, 60000);
-          setTimeout(function(){ self._autostart(); }, self._backoff);
+        if (ok){ self._failStreak = 0; return; }
+        if (!self.autoConnect) return;
+        self._failStreak = (self._failStreak || 0) + 1;
+        if (self._failStreak >= 3){
+          // no daemon on this host (static deploy): stop polling — manual ping() still works
+          try{ console.log('[BANNON DAEMON] no daemon on this host — autostart stopped after 3 failed /health checks'); }catch(_){}
+          return;
         }
+        self._backoff = Math.min(self._backoff*1.6, 60000);
+        setTimeout(function(){ self._autostart(); }, self._backoff);
       });
     }
   };
@@ -42603,6 +42620,43 @@ window.BANNON_PROPS = (function(){
     g.traverse(function(o){ if(o.isMesh){ o.castShadow=true; } });
     g.position.set(R.x,0,R.z);
     scene.add(g); R.g=g;
+    tryRefGLB();   // v3 playtest: swap the procedural placeholder for the real 2K26 referee GLB
+  }
+  // REAL REFEREE (2026-11-22, v3 playtest fix): the procedural ref (zebra canvas + sphere
+  // head) read as a white mannequin. Swap in the real 2K26 referee model (referee_00_2019)
+  // once it loads; the procedural build above stays as the instant fallback if it fails.
+  // The GLB is a raw mcd2glb export: face geometry on +Z, so rotation.y = 0 matches the
+  // group's yaw convention (the "neutral FRONT on -X" canon-rig note does NOT apply here).
+  var REF_GLB_URL = 'assets/models/2k26/referee_00_2019/base.glb';
+  var REF_HEIGHT = 1.80;   // billed ref height (BANNON_SCALE_2K HEIGHTS: all REFEREE_* = 1.80)
+  function tryRefGLB(){
+    if (R._glbTried || typeof THREE==='undefined' || !THREE.GLTFLoader) return;
+    R._glbTried = true;
+    try{
+      new THREE.GLTFLoader().load(REF_GLB_URL, function(gltf){
+        try{
+          if (!R.g) return;
+          var m = gltf.scene;
+          // scale to the billed 1.80 m by measured bbox height; feet to y=0
+          var bb = new THREE.Box3().setFromObject(m);
+          var h = Math.max(0.01, bb.max.y - bb.min.y);
+          m.scale.setScalar(REF_HEIGHT / h);
+          bb.setFromObject(m);
+          m.position.y -= bb.min.y;
+          m.traverse(function(o){ if (o.isMesh){ o.castShadow = true; } });
+          // swap: drop the procedural children, keep the group (update() drives its transform)
+          while (R.g.children.length) R.g.remove(R.g.children[0]);
+          R.g.add(m);
+          R.armR = null;   // the GLB has no procedural count arm; update() guards on R.armR
+          // the scale brick already x1.0811'd the procedural build — reset so the GLB
+          // isn't double-scaled, and mark it so the brick's 500 ms sweep skips it
+          R.g.scale.set(1, 1, 1);
+          R.g.userData._scale2kRef = 'glb';
+        }catch(e){ try{ console.log('[BANNON_REF] GLB swap failed, keeping procedural: ' + (e && e.message)); }catch(_){} }
+      }, undefined, function(err){
+        try{ console.log('[BANNON_REF] GLB load failed, keeping procedural: ' + (err && err.message || err)); }catch(_){}
+      });
+    }catch(e){}
   }
   function fpel(f){ try{ return f.worldJoint('pelvis'); }catch(e){ return null; } }
   function fchest(f){ try{ return f.worldJoint('chest'); }catch(e){ return null; } }
@@ -76875,7 +76929,7 @@ if (typeof window.setArenaPreset === 'function'){
     // keep the menu's ARENA label in sync — the engine only updates it on the
     // hub cycle button, so programmatic switches (default, editor, show) left
     // it stale (it still said FIRE PIT after booting into RAW_2K).
-    try{ var an=document.getElementById('arenaName'); if(an) an.textContent='ARENA: '+window.ARENA_PRESET; }catch(e){}
+    try{ var an=document.getElementById('arenaName'); if(an) an.textContent=window.ARENA_PRESET; }catch(e){}
     return r;
   };
 }
