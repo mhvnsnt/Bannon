@@ -92,7 +92,8 @@ NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
              # NEW_CANON above (his PWG default is imported too, and he
              # is status canon, so the candidate branch below would not
              # pick him up).
-             'BRET_HART', 'GOLDBERG']  # wave 3f (2026-11-21)
+             'BRET_HART', 'GOLDBERG',  # wave 3f (2026-11-21)
+             'LOCOMOTIVE']  # locomotive-perfected (2026-11-21)
              # canon characters whose default is an imported model —
              # CHAR_MODEL_DEFAULTS is the engine's only default path,
              # so canon characters need explicit rows here or their
@@ -399,6 +400,15 @@ def apply_defaults(text, chars, log):
     missing = [k for k in new_keys
                if k in by_key
                and not re.search(r"^[ \t]*%s[ \t]*:" % k, block, re.M)]
+    skipped = [k for k in new_keys
+               if k not in by_key
+               and not re.search(r"^[ \t]*%s[ \t]*:" % k, block, re.M)]
+    if skipped:
+        # Same as the 1b guard: a NEW_CANON character whose model PR
+        # hasn't merged yet (wave 3c on a pre-#221 branch) -- skip,
+        # don't crash. The row lands when that merge runs this script.
+        log.append('defaults: %s not in model_sources.json (skipped)' %
+                   ', '.join(skipped))
     if missing:
         rows = [default_row(by_key[k]) for k in missing]
         block = _ensure_trailing_comma(block).rstrip('\n') + '\n' + '\n'.join(rows) + '\n'
@@ -547,6 +557,13 @@ def apply_bonemap(text, log):
     if new in text:
         log.append('bonemap: already applied')
         return text
+    # #264 form: PR #264 merged the 2K bone map, so the Spine2 row
+    # already carries 'Chest' AND 'J_Chest' — the Chest addition is
+    # satisfied; do not re-add or assert.
+    new264 = "[['mixamorigSpine2','Spine2','spine_03','Chest','J_Chest'], 'spineMid','chest'],"
+    if new264 in text:
+        log.append('bonemap: already applied (#264 form)')
+        return text
     assert text.count(old) == 1, 'BONE_MAP_EXACT Spine2 row count != 1 (%d)' % text.count(old)
     log.append('bonemap: added Chest to Spine2 row')
     return text.replace(old, new, 1)
@@ -562,6 +579,37 @@ def apply_bindhook(text, log):
     log.append('bindhook: scale now uses per-character target height (1.78 default)')
     return text.replace(old, new, 1)
 
+
+
+# --- 2K bone map constants (PR #264, verbatim) ---
+BONEMAP_COMMENT = "// 2K RIG (BANNON_2K_RIG_MAP): the converted WWE 2K26 models ride the 175-joint universal rig with\n// J_ names (J_Shoulder_L, J_Elbow_L, ...). Each entry's candidate list ends with its 2K bone, so the\n// same retarget drives 2K models and Mixamo models — before this, a 2K model matched ZERO bones and\n// held its bind pose as a frozen statue while the physics skeleton moved. The 2K spine maps\n// J_Spine1->Spine, J_Spine2->Spine1, J_Chest->Spine2 (PR #217's retarget map).\n"
+OLD_EXACT_ROWS = "  [['mixamorigLeftShoulder','LeftShoulder','shoulder_l','clavicle_l','L_Clavicle'],   'chest','shL'],\n  [['mixamorigRightShoulder','RightShoulder','shoulder_r','clavicle_r','R_Clavicle'], 'chest','shR'],\n  [['mixamorigLeftArm','LeftArm','upperarm_l','UpperArm_L'],     'shL','elL'],\n  [['mixamorigRightArm','RightArm','upperarm_r','UpperArm_R'],   'shR','elR'],\n  [['mixamorigLeftForeArm','LeftForeArm','lowerarm_l','ForeArm_L'],   'elL','haL'],\n  [['mixamorigRightForeArm','RightForeArm','lowerarm_r','ForeArm_R'], 'elR','haR'],\n  [['mixamorigLeftHand','LeftHand','hand_l','Hand_L'],   'wrL','haL'],\n  [['mixamorigRightHand','RightHand','hand_r','Hand_R'], 'wrR','haR'],\n  [['mixamorigLeftUpLeg','LeftUpLeg','thigh_l','UpLeg_L'],   'hipL','knL'],\n  [['mixamorigRightUpLeg','RightUpLeg','thigh_r','UpLeg_R'], 'hipR','knR'],\n  [['mixamorigLeftLeg','LeftLeg','calf_l','Leg_L'],   'knL','ftL'],\n  [['mixamorigRightLeg','RightLeg','calf_r','Leg_R'], 'knR','ftR'],\n  [['mixamorigLeftFoot','LeftFoot','foot_l','Foot_L'],   'ankL','ftL'],\n  [['mixamorigRightFoot','RightFoot','foot_r','Foot_R'], 'ankR','ftR'],\n  [['mixamorigSpine','Spine','spine_01'],   'pelvis','spineMid'],\n  [['mixamorigSpine1','Spine1','spine_02'], 'spineLow','chest'],\n  [['mixamorigSpine2','Spine2','spine_03','Chest'], 'spineMid','chest'],  // 'Chest' added web-upgrade models lane, 2026-11-19: Pantera's 22-joint WH rig names its chest bone 'Chest'\n  [['mixamorigNeck','Neck','neck_01'],      'chest','head'],\n  [['mixamorigHead','Head','head_01'],      'neck','head']"
+NEW_EXACT_ROWS = "  [['J_Clavicle_L','mixamorigLeftShoulder','LeftShoulder','shoulder_l','clavicle_l','L_Clavicle'],   'chest','shL'],\n  [['J_Clavicle_R','mixamorigRightShoulder','RightShoulder','shoulder_r','clavicle_r','R_Clavicle'], 'chest','shR'],\n  [['mixamorigLeftArm','LeftArm','upperarm_l','UpperArm_L','J_Shoulder_L'],     'shL','elL'],\n  [['mixamorigRightArm','RightArm','upperarm_r','UpperArm_R','J_Shoulder_R'],   'shR','elR'],\n  [['mixamorigLeftForeArm','LeftForeArm','lowerarm_l','ForeArm_L','J_Elbow_L'],   'elL','haL'],\n  [['mixamorigRightForeArm','RightForeArm','lowerarm_r','ForeArm_R','J_Elbow_R'], 'elR','haR'],\n  [['mixamorigLeftHand','LeftHand','hand_l','Hand_L','J_Wrist_L'],   'wrL','haL'],\n  [['mixamorigRightHand','RightHand','hand_r','Hand_R','J_Wrist_R'], 'wrR','haR'],\n  [['mixamorigLeftUpLeg','LeftUpLeg','thigh_l','UpLeg_L','J_Leg_L'],   'hipL','knL'],\n  [['mixamorigRightUpLeg','RightUpLeg','thigh_r','UpLeg_R','J_Leg_R'], 'hipR','knR'],\n  [['mixamorigLeftLeg','LeftLeg','calf_l','Leg_L','J_Knee_L'],   'knL','ftL'],\n  [['mixamorigRightLeg','RightLeg','calf_r','Leg_R','J_Knee_R'], 'knR','ftR'],\n  [['mixamorigLeftFoot','LeftFoot','foot_l','Foot_L','J_Foot_L'],   'ankL','ftL'],\n  [['mixamorigRightFoot','RightFoot','foot_r','Foot_R','J_Foot_R'], 'ankR','ftR'],\n  [['mixamorigSpine','Spine','spine_01','J_Spine1'],   'pelvis','spineMid'],\n  [['mixamorigSpine1','Spine1','spine_02','J_Spine2'], 'spineLow','chest'],\n  [['mixamorigSpine2','Spine2','spine_03','Chest','J_Chest'], 'spineMid','chest'],  // 'Chest' added web-upgrade models lane, 2026-11-19: Pantera's 22-joint WH rig names its chest bone 'Chest'\n  [['mixamorigNeck','Neck','neck_01','J_Neck'],      'chest','head'],\n  [['mixamorigHead','Head','head_01','J_Head'],      'neck','head']"
+OLD_PASS2 = '    for(const [tok,fromJ,toJ] of useMap){ let b=null; for(const nm in bones){ if(nm.includes(tok) && !_taken.has(bones[nm])){ b=bones[nm]; break; } } if(b){ _taken.add(b); mapped.push({bone:b, fromJ, toJ}); } }'
+NEW_PASS2 = "    for(const [tok,fromJ,toJ] of useMap){ let b=null; for(const nm in bones){ if(nm.startsWith('h_')) continue; if(nm.includes(tok) && !_taken.has(bones[nm])){ b=bones[nm]; break; } } if(b){ _taken.add(b); mapped.push({bone:b, fromJ, toJ}); } }"
+
+def apply_2k_bonemap(text, log):
+    """2K RIG bone map (PR #264's engine fix, folded into the generator so
+    every wiring run carries it): the converted WWE 2K26 models ride the
+    175-joint universal rig with J_ names. Each BONE_MAP_EXACT row gains
+    its 2K bone (J_Clavicle FIRST on the shoulder rows; spine
+    J_Spine1->Spine, J_Spine2->Spine1, J_Chest->Spine2 per PR #217), and
+    the PASS 2 substring loop skips h_* helper bones so H_Elbow_* can't
+    hijack a token. Without this a 2K model matches ZERO bones and holds
+    its bind pose as a frozen statue while the physics skeleton moves.
+    Idempotent: skips when the 2K candidates are already present."""
+    if "'J_Shoulder_L'" in text and "'J_Clavicle_L'" in text:
+        log.append('2k-bonemap: already applied')
+        return text
+    anchor = "// Each row is [ [candidate names...], fromJoint, toJoint ]; the bone points from -> to.\n"
+    assert text.count(anchor) == 1, 'BONE_MAP_EXACT anchor count != 1'
+    assert OLD_EXACT_ROWS in text, 'BONE_MAP_EXACT rows not in expected form'
+    text = text.replace(anchor, anchor + BONEMAP_COMMENT, 1)
+    text = text.replace(OLD_EXACT_ROWS, NEW_EXACT_ROWS, 1)
+    assert text.count(OLD_PASS2) == 1, 'PASS 2 line count != 1'
+    text = text.replace(OLD_PASS2, NEW_PASS2, 1)
+    log.append('2k-bonemap: added 2K J_* candidates to BONE_MAP_EXACT + h_ guard in PASS 2')
+    return text
 
 BRICK_START = '<script>\n// BANNON_MODEL_SOURCES \u2014 multi-source roster data'
 
@@ -612,6 +660,7 @@ def main():
         text = apply_alts(text, chars, log)
         text = apply_bonemap(text, log)
         text = apply_bindhook(text, log)
+        text = apply_2k_bonemap(text, log)
         text = apply_brick(text, data, log)
         print('== %s ==' % fname)
         for line in log:
