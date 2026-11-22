@@ -42889,7 +42889,15 @@ window.BANNON_PROPS = (function(){
   function seatDefs(){
     try{
       var s = D.teams && D.teams.commentary && D.teams.commentary.seats;
-      if (s && s.length) return s;
+      // JSON seats use bannon_key/model_url/working_label/height_m; the
+      // module reads key/url/label/height — normalize here (i4c fix: the
+      // raw JSON seats left Cole/Graves with url undefined, so their GLBs
+      // never loaded and the seats stayed procedural).
+      if (s && s.length) return s.map(function(d){
+        return { seat:d.seat, role:d.role, key:d.bannon_key||d.key,
+                 label:d.working_label||d.label, url:d.model_url||d.url,
+                 height:d.height_m||d.height, x:d.x, yaw:d.yaw, switch:d.switch };
+      });
     }catch(e){}
     return FALLBACK_SEATS;
   }
