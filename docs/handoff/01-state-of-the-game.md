@@ -41,6 +41,11 @@ entry in showcase context; (8) 55 failed requests, none blocking (30 legacy clip
 404s pre-existing, 19 /health 404s); (9) harness fps 0.73–3.40 (SwiftShader) —
 real-phone fps UNKNOWN. Camera fix #335 has since merged and deployed; the camera
 lane is still verifying (ring_mat, ref mannequin, apron object, menu nits).
+Mars's ~10:11 reply to the deform-fix shots adds five in-game defects (working-game
+coordinator owns — fix the 2K26 way, show him again fixed): balloon stretch during
+movement (#333 covered static proportions only); T-pose instead of the real 2K26
+idle/movements; white blob floating between fighters + no collision; entrances not
+separate (both in the ring at once); winner menu + SKIP ENTRANCES coexisting (m22).
 
 **v3 link gate:** camera fix verified + redeploy at current head + re-playtest with
 screenshots the parent eye-checks. Then the link goes to Mars with an honest

@@ -208,6 +208,14 @@ Status key: **DONE** = merged to `muse/web-upgrade` (or otherwise complete).
   (see `01-state-of-the-game.md`). Workdir: `~/workspace/bannon-working-game/`
   (STATUS.md). **Mars's bar for "perfected" is side-by-side vs real 2K26 footage;
   video proof must include the side-by-side, never label anything "perfected."**
+- **In-game defects (Mars ~10:11, replying to the deform-fix shots) — working-game
+  coordinator owns, fix the 2K26 way, show Mars again fixed:** (1) models
+  stretch/expand like a balloon during movement (dynamic — #333 covered static
+  proportions only); (2) fighters stand in T-pose instead of the real 2K26
+  idle/movements; (3) a white blob floats between them (verified in m02/m21) and
+  fighters walk through each other (no collision); (4) entrances aren't separate —
+  both in the ring at once (verified in m20), 2K26 entrances are one at a time; (5)
+  m22: winner menu + SKIP ENTRANCES/TAP TO SKIP coexisting (UI state confusion).
 - **Full-2K26-pull coordinator** (agent caf340f3). Mars's order ~05:56: pull in ALL of
   2K26 and wire it up 100%. #329/#330 merged. Workstreams: PERSONA (2000s Matt Hardy
   for Mokk Gnarly, 2000s Jeff Hardy for Jett Gnarly; survey all 40 persona groups/102
@@ -226,12 +234,29 @@ Status key: **DONE** = merged to `muse/web-upgrade` (or otherwise complete).
   Builds on merged #266/#283/#312/#317. PRs open: #324 (book shows), #328 (crowd
   placement), #332 (all 14 crowd bodies). Workdir:
   `~/workspace/bannon-crowd-arena-program/`.
-- **Era-attires lane** (agent 85db9157). Build the three era looks on modern models
-  (NO mods exist): Nakamura young short-hair on 2K26 stock 630 (closest in hand: NOAH
-  2K23 + '15-19 pack 2K25); Vader 2004 gear on stock 337; Black Tiger (ALL versions)
-  on 2K26 Eddie Guerrero stock. Reference: Dimma "KENTA 2003" 2K19. PRs open: #331
-  (Vader), #339 (Black Tiger), #342 (Nakamura), #344 (pipeline doc). Workdir:
+- **Era-attires program — DONE 2026-11-22 ~10:11 (PRs open, in the merge sweep).**
+  The three era looks built on modern models (NO mods exist): Nakamura young
+  short-hair on 2K26 stock 630; Vader 2004 gear on stock 337; Black Tiger (ALL
+  versions) on 2K26 Eddie Guerrero stock. Reference: Dimma "KENTA 2003" 2K19. PRs
+  open: #331 (Vader), #339 (Black Tiger), #342 (Nakamura — includes the reusable
+  apply_era_look.py tool), #344 (pipeline doc). Workdir:
   `~/workspace/bannon-era-attires/` (STATUS.md).
+- **Raja / NOAH Nakamura swap (Mars ~10:11–10:13).** Raja Ascendant's default swaps
+  to the NOAH Nakamura (2K23 pack, most recent NOAH model) with the KoC2 look built
+  on top — hair + facial hair in the KoC2 color + silver pants/orange boots attire.
+  **Blue skin HELD:** blue is canon for Raja but NOT applied until Mars decides —
+  default is normal skin; the blue reskin is demoted to a later attire. **Source
+  clarified:** the current Raja/Nakamura model is KoC2 (~2004), NOT VPW2. Landing
+  lane converting NOAH first; follow-up lane applies the era look via
+  apply_era_look.py (PR #342's tool).
+- **John Ford face/hair fix lane** (spawned ~10:14). Mars ~10:11–10:14: the face
+  texture reads as a five o'clock shadow goatee (mustache shaved) + the hair came out
+  blonde — Mars LIKES both. He wants the cause explained, the FIXED version as
+  default, the messed-up version saved as a variant he can get back to, and the parts
+  (blonde hair, facial-hair face texture) as separate swappable creator parts in the
+  exact spot (manually placeable by him). Mars will do the customization edits himself
+  in the creator (or together later). Workdir:
+  `~/workspace/bannon-john-ford-fix/`.
 - **Model-gap lane** (agent fe7cdbe9). Every character still missing a model gets one,
   incl. the 25 one-scene Book 5 victims. Gap list from `~/workspace/bannon-book-count/`
   + hunt-72 remainder 15 + procedural-only roster chars. PR #341 open (The Dogg, Jett
