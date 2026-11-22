@@ -11,12 +11,13 @@
 // the row ids are owned by the AKI / 2K / VPW2 / King of Colosseum 2 move data, so real move
 // data slots straight into called spots. MoveId -1 means "any move of this kind".
 //
-// GAS ABILITY HOOKS: BannonCore does not depend on the GameplayAbilities module, so this
-// component does not send gameplay events itself. Instead every Shot Caller moment broadcasts
-// BOTH a Blueprint delegate (below) AND a gameplay-tag name via GetGameplayTagForEvent — a
-// GameplayAbility authored in Blueprint (or a future GameplayAbilities-dependent module) binds
-// to the delegates, or matches the tag names, 1:1. Adding the module dep to BannonCore.Build.cs
-// is a named follow-up, not done here because it cannot be compile-verified in the sandbox.
+// GAS ABILITY HOOKS: BannonCore now depends on the GameplayAbilities module (see
+// BannonCore.Build.cs — W5 added the dep), and UBannonShotCallerAbility is the real
+// UGameplayAbility on the other side of this seam: it carries AbilityTag
+// Bannon.ShotCaller.SpotCompleted, and the match manager binds OnSpotCompleted to its
+// activation (see ABannonMatchManager::BeginPlay). The tag names below are still the
+// 1:1 map (a Blueprint ability can bind the delegates or match the tags the same way).
+// Tags are registered in unreal/Config/DefaultGameplayTags.ini.
 #pragma once
 
 #include "CoreMinimal.h"

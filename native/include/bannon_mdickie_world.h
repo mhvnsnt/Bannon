@@ -164,7 +164,7 @@ enum MissionType {
     M_FED_AGE_UP = 28, M_FED_AGE_DOWN = 29, M_FED_MONEY = 30, M_ROSTER_GROW = 31,
     M_ROSTER_SHRINK = 32, M_SIGN_WRESTLER = 33, M_RELEASE_WRESTLER = 34,
     M_FACE_HEEL_UP = 35, M_FACE_HEEL_DOWN = 36, M_EMPLOY_WOMEN = 37,
-    M_SEIZE_TERRITORY = 38
+    M_SEIZE_TERRITORY = 38, M_EXPAND_TERRITORY = 39
 };
 struct Mission {
     int type = M_NONE;     // MissionType
@@ -221,6 +221,7 @@ inline void missionText(const Mission& m, char* out, int outSize,
         case M_FACE_HEEL_DOWN: snprintf(out, outSize, "reduce the ratio of Faces v Heels to 50%%"); break;
         case M_EMPLOY_WOMEN:   snprintf(out, outSize, "employ %d women", m.target); break;
         case M_SEIZE_TERRITORY: snprintf(out, outSize, "seize territory #%d", m.target); break;
+        case M_EXPAND_TERRITORY: snprintf(out, outSize, "expand their territory beyond %d%%", m.target); break;
         default: snprintf(out, outSize, "accomplish mission %d", m.type); break;
     }
 }
