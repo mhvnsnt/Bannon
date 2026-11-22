@@ -40,6 +40,10 @@ INTENTIONAL_FLAT = {
     "gangrel_full": {"sub15_yCS_skin": "cmm_mouth not in .pac"},
     "gangrel_gear_full": {"sub15_yCS_skin": "cmm_mouth not in .pac"},
 }
+# Intentionally REMOVED meshes (proven redundant by a hide-test render;
+# the mesh is dropped from the GLB, so A4 expects one fewer sub-object).
+# {model name: {mesh name: reason}}
+INTENTIONAL_REMOVED = {}
 
 MODELS = {
     "gangrel_full": {
@@ -278,9 +282,10 @@ def check_texture_assignment_jboy(js, binary, name, log):
                 "; ".join(details + problems)))
 
 
-def check_parts_complete_jboy(js, cfg, log):
+def check_parts_complete_jboy(js, cfg, log, name=None):
     """A4: every sub-object in the source .yobj files is present as a
-    mesh in the GLB (matched by subNN_ prefix + count)."""
+    mesh in the GLB (matched by subNN_ prefix + count), except meshes
+    listed in INTENTIONAL_REMOVED (proven redundant by a hide-test)."""
     expected = 0
     for src in cfg["sources"]:
         if not os.path.exists(src):
@@ -292,6 +297,8 @@ def check_parts_complete_jboy(js, cfg, log):
             log.append(("A4-parts", False, f"cannot parse {src}: {e}"))
             return
         expected += len(y.subobjects)
+    removed = INTENTIONAL_REMOVED.get(name, {}) if name else {}
+    expected -= len(removed)
     have = [m["name"] for m in js.get("meshes", [])]
     # mesh names are subNN_<shader>; the merged GLB has two sub00s
     # (body + hair) — count by prefix, not unique names.
@@ -301,8 +308,10 @@ def check_parts_complete_jboy(js, cfg, log):
                     f"expected {expected} sub-object meshes, "
                     f"found {n_sub}: {have}"))
     else:
+        note = (f" ({len(removed)} intentionally removed: "
+                f"{sorted(removed)})" if removed else "")
         log.append(("A4-parts", True,
-                    f"all {expected} source sub-objects present"))
+                    f"all {expected} source sub-objects present{note}"))
 
 
 def check_render_jboy(cfg, log):
@@ -346,7 +355,7 @@ def gate_one(name, cfg, do_render, report):
                           torso_names=("sub01_yCS_skin",))
     check_uv_orientation_jboy(js, binary, cfg, log)
     check_texture_assignment_jboy(js, binary, name, log)
-    check_parts_complete_jboy(js, cfg, log)
+    check_parts_complete_jboy(js, cfg, log, name)
     if do_render:
         check_render_jboy(cfg, log)
     return all(ok for _, ok, _ in log)

@@ -451,7 +451,14 @@ def apply_alts(text, chars, log):
         pat = re.compile(r"^([ \t]*%s:[ \t]*\[)(.*)(\][ \t]*,?[ \t]*)$" % key, re.M)
         m = pat.search(block)
         if m:
-            if entries[0] in m.group(2):
+            # Wave 3i (2026-11-21): the old check skipped the whole row
+            # when the FIRST entry was present — but appending a new alt
+            # to a character that already has one (Big E '12 alongside
+            # the existing outfit alt) leaves the first entry present
+            # and the new one missing. Skip only when ALL entries are
+            # present; otherwise fall through to the merge below, which
+            # dedupes by id + URL.
+            if all(e in m.group(2) for e in entries):
                 log.append('alts: %s already has new entries' % key)
                 continue
             # Replace-by-id + dedupe-by-URL: a promotion re-slots the old
