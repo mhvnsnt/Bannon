@@ -329,3 +329,24 @@ Spend the work on the innovative parts, not re-doing what's already well-built. 
 - Rig + fixture GLBs ship UNTEXTURED (no textures in hand); the brick assigns dark-metal +
   emissive-lens materials. Real textures are a follow-up. v1 aims the WHOLE fixture (base swings
   slightly off the rig at full tilt); head-bone-only aiming is the v2 follow-up.
+
+## Push / merge-all — hidden assets, Story Mode, missing arenas (2026-11-22)
+
+- PR #394 (`muse/push-merge-all-2026-11-22` → `muse/web-upgrade`, text-only).
+  Full handoff: `docs/HANDOFF_PUSH_MERGE_ALL_2026-11-22.md` in the same PR.
+- Landed in the PR: hidden-assets catalogues (819 props, 172 system rows,
+  arenas catalogue) + draft registry/brick, Story Mode plan + objectives
+  count + Showcase base, missing arenas (13, Dynasty's Labyrinth first) +
+  Labyrinth spec, Face Club → Shinobi Island, GM/JCW/Nuketown source trace,
+  match-engines / weapons / cages / MITB draft bricks.
+- Owner decisions 2026-11-22: Story Mode pick-a-character objectives;
+  Face Club → Shinobi Island YES; gap-5 rebrands APPROVED free-only
+  (JCW→NETFED, GM Construct→PROVING GROUND, Nuketown→SANDLOT);
+  Q2 correct to BANNON six-sided / OCTAGON eight-sided, BUC square.
+- NOT in the PR / still VM-only: GLB/binary pushes (7 ring GLBs PR #389,
+  13 weapon GLBs + WebPs, Face Club textured GLBs, TNA #382 pieces),
+  Batch A1 Tier 0 decodes, A3 append + phone_play census,
+  .cak extraction, web-upgrade → main sync. Exact commands in the handoff doc.
+- Merge queue: #391 (rings, unstable, no Mars review yet) → #392 (gap-5) →
+  #394 (this PR) → #387 → #389 → #388 (CONFLICTS) → #198 (CONFLICTS) →
+  seam #148 → #130 → #147. Do not merge #394 before Mars review.
