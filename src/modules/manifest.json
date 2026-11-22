@@ -439,6 +439,186 @@
         "DEVICE_VERIFIED": "no \u2014 needs a real device run",
         "SOURCE_SAFE": "yes \u2014 self-contained IIFE; every wrap is guarded, idempotent, removable; every public call returns {ok, reason} and never throws."
       }
+    },
+    {
+      "name": "BANNON_PPP_RIG",
+      "file": "BANNON_PPP_RIG.js",
+      "originalSpan": "NEW MODULE (pull-in lane C2, PPP + M-Hero physics pull, 2026-11-22) — no pre-extraction span. Spliced at <!--@BANNON_MODULES@--> after BANNON_SHOWCASE_MATCH. RigCore (semantic bone analysis + two-bone IK + FABRIK) + HumanoidCore (VRM humanoid bone set + resolver + expression presets), pulled from physics-playground-pwa lab/core/rig.js + humanoid.js. Pure math; no engine dependency.",
+      "lines": 426,
+      "dependsOn": [],
+      "dependents": [],
+      "extractionCommit": "n/a — new module, not an extraction",
+      "states": {
+        "SOURCE_SAFE": "yes — PPP cores are verbatim except the UMD root line (sandboxed into __pppRoot; SHA-256 recorded in tools/ppp-physics/SOURCES.md). M-Hero modules are hand-written TS->JS ports with the original logic preserved.",
+        "DEPENDENCY_SAFE": "yes — every cross-module dep resolves through a live getter or an opts channel; every op feature-detects its dependency and returns {ok:false, reason} when absent. No module replaces the movement core or double-drives a body.",
+        "BUILD_SAFE": "yes — node --check passes on all 10 modules; node harness (tools/ppp-physics/harness.cjs) runs every selfTest in a vm sandbox with stubbed THREE/Rapier/document: 123/123 checks pass.",
+        "DELIVERY_SAFE": "yes — reassembled into the single file by scripts/build_web.cjs before APK bundling and OTA, so no new fetch exists on any path. Data files (movesets/mocap/accessories) load on demand via fetch.",
+        "BEHAVIOR_VERIFIED": "partial — harness selfTests pass (pure cores fully exercised; Rapier/Jolt happy paths exercised against API-shape stubs; real-engine live verification still owed). See docs/physics/PPP-MHERO-PULLIN.md for the verification table.",
+        "DEVICE_VERIFIED": "no — needs a real device run"
+      }
+    },
+    {
+      "name": "BANNON_PPP_XPBD",
+      "file": "BANNON_PPP_XPBD.js",
+      "originalSpan": "NEW MODULE (pull-in lane C2, PPP + M-Hero physics pull, 2026-11-22) — no pre-extraction span. Spliced at <!--@BANNON_MODULES@--> after BANNON_SHOWCASE_MATCH. XPBD soft-body solver (Distance/Volume/ShapeMatch) + JiggleEngine Verlet bone chains, pulled from physics-playground-pwa lab/core/xpbd.js + jiggle-engine.js. Bone-only jiggle; never touches Rapier bodies.",
+      "lines": 524,
+      "dependsOn": [],
+      "dependents": [],
+      "extractionCommit": "n/a — new module, not an extraction",
+      "states": {
+        "SOURCE_SAFE": "yes — PPP cores are verbatim except the UMD root line (sandboxed into __pppRoot; SHA-256 recorded in tools/ppp-physics/SOURCES.md). M-Hero modules are hand-written TS->JS ports with the original logic preserved.",
+        "DEPENDENCY_SAFE": "yes — every cross-module dep resolves through a live getter or an opts channel; every op feature-detects its dependency and returns {ok:false, reason} when absent. No module replaces the movement core or double-drives a body.",
+        "BUILD_SAFE": "yes — node --check passes on all 10 modules; node harness (tools/ppp-physics/harness.cjs) runs every selfTest in a vm sandbox with stubbed THREE/Rapier/document: 123/123 checks pass.",
+        "DELIVERY_SAFE": "yes — reassembled into the single file by scripts/build_web.cjs before APK bundling and OTA, so no new fetch exists on any path. Data files (movesets/mocap/accessories) load on demand via fetch.",
+        "BEHAVIOR_VERIFIED": "partial — harness selfTests pass (pure cores fully exercised; Rapier/Jolt happy paths exercised against API-shape stubs; real-engine live verification still owed). See docs/physics/PPP-MHERO-PULLIN.md for the verification table.",
+        "DEVICE_VERIFIED": "no — needs a real device run"
+      }
+    },
+    {
+      "name": "BANNON_PPP_LOADERS",
+      "file": "BANNON_PPP_LOADERS.js",
+      "originalSpan": "NEW MODULE (pull-in lane C2, PPP + M-Hero physics pull, 2026-11-22) — no pre-extraction span. Spliced at <!--@BANNON_MODULES@--> after BANNON_SHOWCASE_MATCH. Jolt + Rapier lazy loaders, adapted from physics-playground-pwa lab/core/jolt-loader.js + rapier-loader.js. Vendor paths re-pointed to assets/vendor/; load() resolves immediately with the engine's already-loaded window.RAPIER/window.JOLT.",
+      "lines": 163,
+      "dependsOn": [],
+      "dependents": [],
+      "extractionCommit": "n/a — new module, not an extraction",
+      "states": {
+        "SOURCE_SAFE": "yes — PPP cores are verbatim except the UMD root line (sandboxed into __pppRoot; SHA-256 recorded in tools/ppp-physics/SOURCES.md). M-Hero modules are hand-written TS->JS ports with the original logic preserved.",
+        "DEPENDENCY_SAFE": "yes — every cross-module dep resolves through a live getter or an opts channel; every op feature-detects its dependency and returns {ok:false, reason} when absent. No module replaces the movement core or double-drives a body.",
+        "BUILD_SAFE": "yes — node --check passes on all 10 modules; node harness (tools/ppp-physics/harness.cjs) runs every selfTest in a vm sandbox with stubbed THREE/Rapier/document: 123/123 checks pass.",
+        "DELIVERY_SAFE": "yes — reassembled into the single file by scripts/build_web.cjs before APK bundling and OTA, so no new fetch exists on any path. Data files (movesets/mocap/accessories) load on demand via fetch.",
+        "BEHAVIOR_VERIFIED": "partial — harness selfTests pass (pure cores fully exercised; Rapier/Jolt happy paths exercised against API-shape stubs; real-engine live verification still owed). See docs/physics/PPP-MHERO-PULLIN.md for the verification table.",
+        "DEVICE_VERIFIED": "no — needs a real device run"
+      }
+    },
+    {
+      "name": "BANNON_PPP_CONTACT",
+      "file": "BANNON_PPP_CONTACT.js",
+      "originalSpan": "NEW MODULE (pull-in lane C2, PPP + M-Hero physics pull, 2026-11-22) — no pre-extraction span. Spliced at <!--@BANNON_MODULES@--> after BANNON_SHOWCASE_MATCH. ContactRig (Rapier capsule contact rig, bones drive kinematic bodies) + ContactBVH (three-mesh-bvh mesh-level truth), pulled from physics-playground-pwa lab/core/contact-rig.js + contact-bvh.js. MEASURE-ONLY: never writes a force into the match ragdoll. Probes the Rapier API surface (Bannon ships 0.14.0; PPP wrote against 0.21.0).",
+      "lines": 1419,
+      "dependsOn": [
+        "BANNON_PPP_RIG",
+        "BANNON_PPP_LOADERS"
+      ],
+      "dependents": [],
+      "extractionCommit": "n/a — new module, not an extraction",
+      "states": {
+        "SOURCE_SAFE": "yes — PPP cores are verbatim except the UMD root line (sandboxed into __pppRoot; SHA-256 recorded in tools/ppp-physics/SOURCES.md). M-Hero modules are hand-written TS->JS ports with the original logic preserved.",
+        "DEPENDENCY_SAFE": "yes — every cross-module dep resolves through a live getter or an opts channel; every op feature-detects its dependency and returns {ok:false, reason} when absent. No module replaces the movement core or double-drives a body.",
+        "BUILD_SAFE": "yes — node --check passes on all 10 modules; node harness (tools/ppp-physics/harness.cjs) runs every selfTest in a vm sandbox with stubbed THREE/Rapier/document: 123/123 checks pass.",
+        "DELIVERY_SAFE": "yes — reassembled into the single file by scripts/build_web.cjs before APK bundling and OTA, so no new fetch exists on any path. Data files (movesets/mocap/accessories) load on demand via fetch.",
+        "BEHAVIOR_VERIFIED": "partial — harness selfTests pass (pure cores fully exercised; Rapier/Jolt happy paths exercised against API-shape stubs; real-engine live verification still owed). See docs/physics/PPP-MHERO-PULLIN.md for the verification table.",
+        "DEVICE_VERIFIED": "no — needs a real device run"
+      }
+    },
+    {
+      "name": "BANNON_PPP_CONTACT_JOLT",
+      "file": "BANNON_PPP_CONTACT_JOLT.js",
+      "originalSpan": "NEW MODULE (pull-in lane C2, PPP + M-Hero physics pull, 2026-11-22) — no pre-extraction span. Spliced at <!--@BANNON_MODULES@--> after BANNON_SHOWCASE_MATCH. ContactRigJolt — the Jolt 1.1.1 twin of the contact rig, pulled from physics-playground-pwa lab/core/contact-rig-jolt.js. Reports 'jolt-missing' until the Jolt vendor file lands in assets/vendor/jolt/.",
+      "lines": 1130,
+      "dependsOn": [
+        "BANNON_PPP_RIG",
+        "BANNON_PPP_LOADERS"
+      ],
+      "dependents": [],
+      "extractionCommit": "n/a — new module, not an extraction",
+      "states": {
+        "SOURCE_SAFE": "yes — PPP cores are verbatim except the UMD root line (sandboxed into __pppRoot; SHA-256 recorded in tools/ppp-physics/SOURCES.md). M-Hero modules are hand-written TS->JS ports with the original logic preserved.",
+        "DEPENDENCY_SAFE": "yes — every cross-module dep resolves through a live getter or an opts channel; every op feature-detects its dependency and returns {ok:false, reason} when absent. No module replaces the movement core or double-drives a body.",
+        "BUILD_SAFE": "yes — node --check passes on all 10 modules; node harness (tools/ppp-physics/harness.cjs) runs every selfTest in a vm sandbox with stubbed THREE/Rapier/document: 123/123 checks pass.",
+        "DELIVERY_SAFE": "yes — reassembled into the single file by scripts/build_web.cjs before APK bundling and OTA, so no new fetch exists on any path. Data files (movesets/mocap/accessories) load on demand via fetch.",
+        "BEHAVIOR_VERIFIED": "partial — harness selfTests pass (pure cores fully exercised; Rapier/Jolt happy paths exercised against API-shape stubs; real-engine live verification still owed). See docs/physics/PPP-MHERO-PULLIN.md for the verification table.",
+        "DEVICE_VERIFIED": "no — needs a real device run"
+      }
+    },
+    {
+      "name": "BANNON_PPP_BODY",
+      "file": "BANNON_PPP_BODY.js",
+      "originalSpan": "NEW MODULE (pull-in lane C2, PPP + M-Hero physics pull, 2026-11-22) — no pre-extraction span. Spliced at <!--@BANNON_MODULES@--> after BANNON_SHOWCASE_MATCH. BodyPhysics always-on body layer + SquishyFX-native surface jiggle, pulled from physics-playground-pwa lab/core/body-physics.js + squishyfx.js. VISUAL-ONLY mesh deformation; FSMP (GPL port) NOT pulled — degrades honestly.",
+      "lines": 2117,
+      "dependsOn": [
+        "BANNON_PPP_XPBD"
+      ],
+      "dependents": [],
+      "extractionCommit": "n/a — new module, not an extraction",
+      "states": {
+        "SOURCE_SAFE": "yes — PPP cores are verbatim except the UMD root line (sandboxed into __pppRoot; SHA-256 recorded in tools/ppp-physics/SOURCES.md). M-Hero modules are hand-written TS->JS ports with the original logic preserved.",
+        "DEPENDENCY_SAFE": "yes — every cross-module dep resolves through a live getter or an opts channel; every op feature-detects its dependency and returns {ok:false, reason} when absent. No module replaces the movement core or double-drives a body.",
+        "BUILD_SAFE": "yes — node --check passes on all 10 modules; node harness (tools/ppp-physics/harness.cjs) runs every selfTest in a vm sandbox with stubbed THREE/Rapier/document: 123/123 checks pass.",
+        "DELIVERY_SAFE": "yes — reassembled into the single file by scripts/build_web.cjs before APK bundling and OTA, so no new fetch exists on any path. Data files (movesets/mocap/accessories) load on demand via fetch.",
+        "BEHAVIOR_VERIFIED": "partial — harness selfTests pass (pure cores fully exercised; Rapier/Jolt happy paths exercised against API-shape stubs; real-engine live verification still owed). See docs/physics/PPP-MHERO-PULLIN.md for the verification table.",
+        "DEVICE_VERIFIED": "no — needs a real device run"
+      }
+    },
+    {
+      "name": "BANNON_PPP_FIGHT",
+      "file": "BANNON_PPP_FIGHT.js",
+      "originalSpan": "NEW MODULE (pull-in lane C2, PPP + M-Hero physics pull, 2026-11-22) — no pre-extraction span. Spliced at <!--@BANNON_MODULES@--> after BANNON_SHOWCASE_MATCH. Moveset frame timelines + FightCore deterministic 1-D fight sim + utility AI, pulled from physics-playground-pwa lab/core/moveset.js + fight-ai.js. Data/sim only; never steps the live match.",
+      "lines": 353,
+      "dependsOn": [],
+      "dependents": [],
+      "extractionCommit": "n/a — new module, not an extraction",
+      "states": {
+        "SOURCE_SAFE": "yes — PPP cores are verbatim except the UMD root line (sandboxed into __pppRoot; SHA-256 recorded in tools/ppp-physics/SOURCES.md). M-Hero modules are hand-written TS->JS ports with the original logic preserved.",
+        "DEPENDENCY_SAFE": "yes — every cross-module dep resolves through a live getter or an opts channel; every op feature-detects its dependency and returns {ok:false, reason} when absent. No module replaces the movement core or double-drives a body.",
+        "BUILD_SAFE": "yes — node --check passes on all 10 modules; node harness (tools/ppp-physics/harness.cjs) runs every selfTest in a vm sandbox with stubbed THREE/Rapier/document: 123/123 checks pass.",
+        "DELIVERY_SAFE": "yes — reassembled into the single file by scripts/build_web.cjs before APK bundling and OTA, so no new fetch exists on any path. Data files (movesets/mocap/accessories) load on demand via fetch.",
+        "BEHAVIOR_VERIFIED": "partial — harness selfTests pass (pure cores fully exercised; Rapier/Jolt happy paths exercised against API-shape stubs; real-engine live verification still owed). See docs/physics/PPP-MHERO-PULLIN.md for the verification table.",
+        "DEVICE_VERIFIED": "no — needs a real device run"
+      }
+    },
+    {
+      "name": "BANNON_PPP_ANIM",
+      "file": "BANNON_PPP_ANIM.js",
+      "originalSpan": "NEW MODULE (pull-in lane C2, PPP + M-Hero physics pull, 2026-11-22) — no pre-extraction span. Spliced at <!--@BANNON_MODULES@--> after BANNON_SHOWCASE_MATCH. AnimStack layered animation + FaceCore ARKit-52 + ModelPrep + ModelRestore + Capture + ViewerCamera, pulled from physics-playground-pwa lab/core/anim-stack.js + face.js + model-prep.js + model-restore.js + capture.js + viewer-camera.js. Utilities, not drivers.",
+      "lines": 1181,
+      "dependsOn": [
+        "BANNON_PPP_RIG"
+      ],
+      "dependents": [],
+      "extractionCommit": "n/a — new module, not an extraction",
+      "states": {
+        "SOURCE_SAFE": "yes — PPP cores are verbatim except the UMD root line (sandboxed into __pppRoot; SHA-256 recorded in tools/ppp-physics/SOURCES.md). M-Hero modules are hand-written TS->JS ports with the original logic preserved.",
+        "DEPENDENCY_SAFE": "yes — every cross-module dep resolves through a live getter or an opts channel; every op feature-detects its dependency and returns {ok:false, reason} when absent. No module replaces the movement core or double-drives a body.",
+        "BUILD_SAFE": "yes — node --check passes on all 10 modules; node harness (tools/ppp-physics/harness.cjs) runs every selfTest in a vm sandbox with stubbed THREE/Rapier/document: 123/123 checks pass.",
+        "DELIVERY_SAFE": "yes — reassembled into the single file by scripts/build_web.cjs before APK bundling and OTA, so no new fetch exists on any path. Data files (movesets/mocap/accessories) load on demand via fetch.",
+        "BEHAVIOR_VERIFIED": "partial — harness selfTests pass (pure cores fully exercised; Rapier/Jolt happy paths exercised against API-shape stubs; real-engine live verification still owed). See docs/physics/PPP-MHERO-PULLIN.md for the verification table.",
+        "DEVICE_VERIFIED": "no — needs a real device run"
+      }
+    },
+    {
+      "name": "BANNON_MHERO_PHYSICS",
+      "file": "BANNON_MHERO_PHYSICS.js",
+      "originalSpan": "NEW MODULE (pull-in lane C2, PPP + M-Hero physics pull, 2026-11-22) — no pre-extraction span. Spliced at <!--@BANNON_MODULES@--> after BANNON_SHOWCASE_MATCH. M-Hero physics port (TS->JS): GrappleMatrix, FootPlantIK, JointMotors, FighterStyle, PoseTuneEngine, BalancePolish from mhvnsnt/M-Hero-Simulator- src/physics/. MEASURE-ONLY by default; drive refuses while BANNON_ACTIVERAGDOLL is installed.",
+      "lines": 469,
+      "dependsOn": [],
+      "dependents": [],
+      "extractionCommit": "n/a — new module, not an extraction",
+      "states": {
+        "SOURCE_SAFE": "yes — PPP cores are verbatim except the UMD root line (sandboxed into __pppRoot; SHA-256 recorded in tools/ppp-physics/SOURCES.md). M-Hero modules are hand-written TS->JS ports with the original logic preserved.",
+        "DEPENDENCY_SAFE": "yes — every cross-module dep resolves through a live getter or an opts channel; every op feature-detects its dependency and returns {ok:false, reason} when absent. No module replaces the movement core or double-drives a body.",
+        "BUILD_SAFE": "yes — node --check passes on all 10 modules; node harness (tools/ppp-physics/harness.cjs) runs every selfTest in a vm sandbox with stubbed THREE/Rapier/document: 123/123 checks pass.",
+        "DELIVERY_SAFE": "yes — reassembled into the single file by scripts/build_web.cjs before APK bundling and OTA, so no new fetch exists on any path. Data files (movesets/mocap/accessories) load on demand via fetch.",
+        "BEHAVIOR_VERIFIED": "partial — harness selfTests pass (pure cores fully exercised; Rapier/Jolt happy paths exercised against API-shape stubs; real-engine live verification still owed). See docs/physics/PPP-MHERO-PULLIN.md for the verification table.",
+        "DEVICE_VERIFIED": "no — needs a real device run"
+      }
+    },
+    {
+      "name": "BANNON_MHERO_CUSTOMIZE",
+      "file": "BANNON_MHERO_CUSTOMIZE.js",
+      "originalSpan": "NEW MODULE (pull-in lane C2, PPP + M-Hero physics pull, 2026-11-22) — no pre-extraction span. Spliced at <!--@BANNON_MODULES@--> after BANNON_SHOWCASE_MATCH. M-Hero customizer + facepaint port (TS->JS): 7-item suite (accessories 8 slots, eye palette, face paint, morph dials) + conforming-grid face-paint decal from mhvnsnt/M-Hero-Simulator- src/customization/. Registers BANNON_CUSTOMIZE providers when the engine exists; standalone until then. Face-paint pattern PNGs do not exist in M-Hero — painter reports 'pattern-missing' until authored.",
+      "lines": 1266,
+      "dependsOn": [],
+      "dependents": [],
+      "extractionCommit": "n/a — new module, not an extraction",
+      "states": {
+        "SOURCE_SAFE": "yes — PPP cores are verbatim except the UMD root line (sandboxed into __pppRoot; SHA-256 recorded in tools/ppp-physics/SOURCES.md). M-Hero modules are hand-written TS->JS ports with the original logic preserved.",
+        "DEPENDENCY_SAFE": "yes — every cross-module dep resolves through a live getter or an opts channel; every op feature-detects its dependency and returns {ok:false, reason} when absent. No module replaces the movement core or double-drives a body.",
+        "BUILD_SAFE": "yes — node --check passes on all 10 modules; node harness (tools/ppp-physics/harness.cjs) runs every selfTest in a vm sandbox with stubbed THREE/Rapier/document: 123/123 checks pass.",
+        "DELIVERY_SAFE": "yes — reassembled into the single file by scripts/build_web.cjs before APK bundling and OTA, so no new fetch exists on any path. Data files (movesets/mocap/accessories) load on demand via fetch.",
+        "BEHAVIOR_VERIFIED": "partial — harness selfTests pass (pure cores fully exercised; Rapier/Jolt happy paths exercised against API-shape stubs; real-engine live verification still owed). See docs/physics/PPP-MHERO-PULLIN.md for the verification table.",
+        "DEVICE_VERIFIED": "no — needs a real device run"
+      }
     }
   ]
 }
