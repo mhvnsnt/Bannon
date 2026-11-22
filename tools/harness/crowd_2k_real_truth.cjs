@@ -2,7 +2,8 @@
 /* crowd_2k_real_truth.cjs — deterministic checks for the 2K-REAL crowd brick
  * (BANNON_CROWD_2K_REAL). No boot, no browser: the seat-generation + registry
  * + LOD + mode code is extracted from the brick file and evaluated in Node
- * against a minimal THREE stub, and the C_00 GLB is gated on its JSON chunk.
+ * against a minimal THREE stub, and all 32 crowd GLBs are gated on their JSON
+ * chunks (meshes/materials/textures/skin/skeleton-anatomy).
  *
  * Usage: node tools/harness/crowd_2k_real_truth.cjs [repo-root]
  * Exit 0 = all checks pass. Every check prints PASS/FAIL with its evidence.
@@ -13,7 +14,7 @@ const path = require('path');
 
 const REPO = process.argv[2] || path.resolve(__dirname, '..', '..');
 const BRICK = path.join(REPO, 'tools', 'crowd', 'BANNON_CROWD_2K_REAL.html');
-const GLB = path.join(REPO, 'assets', 'reference', 'wwe2k26', 'glb', 'audience', 'C_00_textured.glb');
+const GLB_DIR = path.join(REPO, 'assets', 'reference', 'wwe2k26', 'glb', 'audience');
 const SRC = path.join(REPO, 'BANNON_v150.src.html');
 const DIST = path.join(REPO, 'BANNON_v150.html');
 
@@ -100,7 +101,7 @@ check('brick has exactly one <script> block', !!scriptMatch && (brick.match(/<sc
 const js = scriptMatch[1];
 
 // Static text checks (the structure #177 laid down must still be there).
-check('version is 1.2.0-2kcrowd-real', js.includes("var VERSION = '1.2.0-2kcrowd-real';"));
+check('version is 1.3.0-2kcrowd-real', js.includes("var VERSION = '1.3.0-2kcrowd-real';"));
 check('double-load guard present', js.includes('BANNON_CROWD_2K already present'));
 check('CROWD_DEFS kept (RAW/SMACKDOWN/WRESTLEMANIA/GENERIC_2K)',
   ['RAW:', 'SMACKDOWN:', 'WRESTLEMANIA:', 'GENERIC_2K:'].every(k => js.includes(k)));
@@ -114,11 +115,17 @@ check('kill switch kept (setEnabled)', js.includes('function setEnabled(v)'));
 check('mode wiring kept (MODE_KEY bannon_crowd_mode)', js.includes("var MODE_KEY = 'bannon_crowd_mode';"));
 check('PR #171 hook kept (BANNON_2K_CROWD.init)', js.includes('window.BANNON_2K_CROWD = {'));
 check('2k-real mode in normalizeMode/readMode/setCrowdMode',
-  js.includes("'2k-real' ? '2k-real'") && js.includes("m !== '2k-real'"));
-check('picker third card is honestly labelled',
-  js.includes("crowdCardHtml('2k-real', 'WWE 2K26 Real Crowd — PREVIEW'") && js.includes('Only 1 of 14 bodies is in hand'));
-check('default mode is still 2k (readMode falls back to 2k, never 2k-real)',
-  js.includes("return '2k';\n}\nvar crowdMode = readMode();"));
+  js.includes("(m === '2k' ? '2k' : '2k-real')") && js.includes("m !== '2k-real'"));
+check('picker first card is the real crowd, honestly labelled (all 14 in hand)',
+  js.includes("crowdCardHtml('2k-real', 'Real Crowd', 'Real 2K26 Audience models on the 2K bowl — all 14 bodies, textured and faced, 32 head variants. The default.')"));
+check('picker lists the real crowd FIRST (it is the default)',
+  js.indexOf("crowdCardHtml('2k-real'") < js.indexOf("crowdCardHtml('2k',"));
+check('picker 2k card is the legacy label, never the default',
+  js.includes("crowdCardHtml('2k', '2K Crowd (Procedural)'") && js.includes('Legacy option; the real crowd is the default.'));
+check('no fake WWE 2K labels in the picker (Bannon branding rule)',
+  !js.includes("'WWE 2K") && !js.includes('WWE 2K26 Real Crowd'));
+check('default mode is 2k-real (readMode falls back to 2k-real)',
+  js.includes("return '2k-real';\n}\nvar crowdMode = readMode();"));
 check('real factory present (buildReal + bakeRealBody + poseRealSkeleton)',
   js.includes('function buildReal()') && js.includes('function bakeRealBody') && js.includes('function poseRealSkeleton'));
 check('build() dispatches to buildReal() in real mode',
@@ -126,6 +133,10 @@ check('build() dispatches to buildReal() in real mode',
 check('currentKey includes crowdMode', js.includes("crowdMode].join('|')"));
 check('disposeCrowd spares shared real materials', js.includes('!im.material.userData.sharedReal'));
 check('GLB dir matches the landed path', js.includes("var REAL_GLB_DIR = 'assets/reference/wwe2k26/glb/audience/';"));
+check('bakeRealBody detects every head variant (_h0/_h1/_h2)',
+  js.includes("/_h[012]/.test(m.name)"));
+check('presentBaseCount helper present (32 entries, 14 bases)',
+  js.includes('function presentBaseCount()'));
 
 // Extract the evaluable fragment: everything from the bowl profiles through
 // the real-model factory (which sits between generateSeats and build()).
@@ -162,10 +173,20 @@ if (seatEvalOk) {
   // --- registry checks ---
   const reg = vm.runInContext('BODY_REGISTRY', sandbox);
   const ids = Object.keys(reg);
-  check('registry has all 14 bodies', ids.length === 14, ids.join(','));
+  check('registry has 32 entries (14 bodies + 18 head variants)', ids.length === 32, ids.join(','));
   const present = vm.runInContext('presentBodies()', sandbox);
-  check('registry: exactly 1 present (C_00), 13 missing',
-    present.length === 1 && present[0] === 'C_00', 'present=' + present.join(','));
+  const baseCount = vm.runInContext('presentBaseCount()', sandbox);
+  check('registry: all 32 present, all 14 base bodies present (0 missing)',
+    present.length === 32 && baseCount === 14, 'present=' + present.length + ', bases=' + baseCount);
+  check('registry: every entry names a _textured.glb file',
+    ids.every(id => typeof reg[id].glb === 'string' && reg[id].glb.endsWith('_textured.glb')));
+  check('registry: variant weights split equally within each body',
+    ['M_00','M_01','M_02','M_03','M_04','M_05','M_06'].every(m =>
+      reg[m].weight === reg[m + '_h1'].weight && reg[m].weight === reg[m + '_h2'].weight &&
+      Math.abs(reg[m].weight * 3 - 7.0) < 1e-9) &&
+    ['F_00','F_01','F_02','F_03'].every(f =>
+      reg[f].weight === reg[f + '_h1'].weight &&
+      Math.abs(reg[f].weight * 2 - 9.0) < 1e-9));
   const weightSum = ids.reduce((a, id) => a + reg[id].weight, 0);
   check('registry weights sum to 94.9 (decoded Crowd00)', Math.abs(weightSum - 94.9) < 1e-9, 'sum=' + weightSum);
   check('registry heights match the decoded defs',
@@ -179,8 +200,16 @@ if (seatEvalOk) {
   // --- assignBody: weighted pick over PRESENT bodies only ---
   const picks = vm.runInContext(
     '(function(){ var R = mulberry32(42); var c = {}; for (var i=0;i<10000;i++){ var b = assignBody(R); c[b] = (c[b]||0)+1; } return c; })()', sandbox);
-  check('assignBody picks only present bodies (100% C_00 today)',
-    Object.keys(picks).length === 1 && picks.C_00 === 10000, JSON.stringify(picks));
+  const pickedIds = Object.keys(picks);
+  const classMix = { man: 0, woman: 0, child: 0 };
+  pickedIds.forEach(id => { classMix[reg[id].cls] += picks[id]; });
+  check('assignBody picks only present bodies (all 32 in the mix)',
+    pickedIds.length === 32 && pickedIds.every(id => present.includes(id)),
+    pickedIds.length + ' ids picked');
+  check('assignBody class mix matches the decoded Crowd00 weights (~52/38/10)',
+    Math.abs(classMix.man / 100 - 51.6) < 3 && Math.abs(classMix.woman / 100 - 37.9) < 3 &&
+    Math.abs(classMix.child / 100 - 10.4) < 2,
+    JSON.stringify(classMix));
 
   // --- LOD thresholds ---
   const lodCases = [[0,0],[3.9,0],[4,1],[15.9,1],[16,2],[27.9,2],[28,3],[39.9,3],[40,4],[51.9,4],[52,5],[100,5]];
@@ -189,10 +218,10 @@ if (seatEvalOk) {
     lodCases.map(([d, w]) => d + '->' + w).join(' '));
 
   // --- mode normalization ---
-  const modeCases = [['2k','2k'],['kaykit','kaykit'],['2k-real','2k-real'],['auto','2k'],['bogus','2k'],['','2k']];
+  const modeCases = [['2k','2k'],['kaykit','kaykit'],['2k-real','2k-real'],['auto','2k-real'],['bogus','2k-real'],['','2k-real']];
   const modeOk = modeCases.every(([inp, want]) =>
     vm.runInContext(`normalizeMode(${JSON.stringify(inp)})`, sandbox) === want);
-  check('normalizeMode: 2k/kaykit/2k-real kept, anything else -> 2k', modeOk);
+  check('normalizeMode: 2k/kaykit/2k-real kept, anything else -> 2k-real (the default)', modeOk);
 
   // --- seat generation + ramp-clear (the #177 deterministic check) ---
   for (const [defId, quality] of [['RAW','medium'], ['WRESTLEMANIA','medium'], ['RAW','high']]) {
@@ -229,99 +258,141 @@ if (seatEvalOk) {
   var poseBones = pose.map(p => p[0]);
 }
 
-// ---------- C_00 GLB gate ----------
-check('C_00 GLB exists at the repo path', fs.existsSync(GLB), GLB);
-if (fs.existsSync(GLB)) {
-  const buf = fs.readFileSync(GLB);
+// ---------- all-32 GLB gate ----------
+// The registry is the source of truth for which GLBs must exist: every
+// present entry names its file. Each file is gated on its JSON chunk —
+// meshes, materials, textures, skin, skeleton anatomy (the Euler-order
+// regression gate, now per GLB). Falls back to the hardcoded list if the
+// seat fragment did not evaluate (so a brick failure does not silently
+// skip the GLB gates).
+var glbFiles = [];
+try {
+  glbFiles = vm.runInContext('presentBodies().map(function(id){ return BODY_REGISTRY[id].glb; })', sandbox);
+} catch (e) { glbFiles = []; }
+if (!glbFiles.length) {
+  glbFiles = ['C_00_textured.glb', 'C_01_textured.glb', 'C_02_textured.glb',
+    'F_00_textured.glb', 'F_00_h1_textured.glb', 'F_01_textured.glb', 'F_01_h1_textured.glb',
+    'F_02_textured.glb', 'F_02_h1_textured.glb', 'F_03_textured.glb', 'F_03_h1_textured.glb',
+    'M_00_textured.glb', 'M_00_h1_textured.glb', 'M_00_h2_textured.glb',
+    'M_01_textured.glb', 'M_01_h1_textured.glb', 'M_01_h2_textured.glb',
+    'M_02_textured.glb', 'M_02_h1_textured.glb', 'M_02_h2_textured.glb',
+    'M_03_textured.glb', 'M_03_h1_textured.glb', 'M_03_h2_textured.glb',
+    'M_04_textured.glb', 'M_04_h1_textured.glb', 'M_04_h2_textured.glb',
+    'M_05_textured.glb', 'M_05_h1_textured.glb', 'M_05_h2_textured.glb',
+    'M_06_textured.glb', 'M_06_h1_textured.glb', 'M_06_h2_textured.glb'];
+}
+check('registry names 32 GLB files', glbFiles.length === 32, glbFiles.length + ' files');
+// Joint world-Y from the node chain (shared by the anatomy gate).
+function jointWorldY(nodes) {
+  const q2m = (q) => {
+    const [x, y, z, w] = q;
+    return [[1-2*(y*y+z*z), 2*(x*y-z*w), 2*(x*z+y*w)],
+            [2*(x*y+z*w), 1-2*(x*x+z*z), 2*(y*z-x*w)],
+            [2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)]];
+  };
+  const mulM = (A, B) => A.map((row, i) => B[0].map((_, j) => row.reduce((s, v, k) => s + v * B[k][j], 0)));
+  const nodeMat = (n) => {
+    const R = q2m(n.rotation || [0, 0, 0, 1]);
+    const t = n.translation || [0, 0, 0];
+    return [[R[0][0], R[0][1], R[0][2], t[0]],
+            [R[1][0], R[1][1], R[1][2], t[1]],
+            [R[2][0], R[2][1], R[2][2], t[2]],
+            [0, 0, 0, 1]];
+  };
+  const parentOf = {};
+  nodes.forEach((n, i) => (n.children || []).forEach(c => { parentOf[c] = i; }));
+  const worldCache = {};
+  const worldMat = (i) => {
+    if (worldCache[i]) return worldCache[i];
+    let M = nodeMat(nodes[i]);
+    if (parentOf[i] !== undefined) M = mulM(worldMat(parentOf[i]), M);
+    worldCache[i] = M;
+    return M;
+  };
+  const out = {};
+  nodes.forEach((n, i) => { if (n.name) out[n.name] = worldMat(i)[1][3]; });
+  return out;
+}
+function gateGlb(file) {
+  const p = path.join(GLB_DIR, file);
+  const m = file.match(/^([CMF]_\d\d)(?:_(h[12]))?_textured\.glb$/);
+  if (!m) { check(file + ': filename parses as <PRE>[_h1|_h2]_textured.glb', false, file); return; }
+  const pre = m[1], hv = m[2] || 'h0', preL = pre.toLowerCase();
+  if (!check(file + ' exists at the repo path', fs.existsSync(p), p)) return;
+  const buf = fs.readFileSync(p);
   const magic = buf.toString('ascii', 0, 4);
   const jlen = buf.readUInt32LE(12);
   let glb = null;
   try { glb = JSON.parse(buf.toString('utf8', 20, 20 + jlen)); } catch (e) {}
-  check('GLB magic + JSON chunk parse', magic === 'glTF' && !!glb);
-  if (glb) {
-    check('GLB has 2 meshes (C0 body + C0 head)', (glb.meshes || []).length === 2,
-      (glb.meshes || []).map(m => m.name).join(', '));
-    const allIndexed = (glb.meshes || []).every(m => m.primitives.every(p => p.indices !== undefined));
-    check('GLB gate: every mesh indexed', allIndexed);
-    const vertsOk = (glb.meshes || []).every(m => m.primitives.every(p => {
-      const pos = glb.accessors[p.attributes.POSITION];
-      return p.indices !== undefined || pos.count % 3 === 0;
-    }));
-    check('GLB gate: verts % 3 == 0 OR indexed (no triangle soup)', vertsOk);
-    check('GLB has TEXCOORD_0 on both meshes',
-      (glb.meshes || []).every(m => m.primitives.every(p => p.attributes.TEXCOORD_0 !== undefined)));
-    check('GLB COLOR_0 stripped (region tints would corrupt the texture)',
-      (glb.meshes || []).every(m => m.primitives.every(p => p.attributes.COLOR_0 === undefined)));
-    check('GLB material split: c_00_b0 + c_00_h0 (matches the .mtls)',
-      (glb.materials || []).map(m => m.name).join(',') === 'c_00_b0,c_00_h0',
-      (glb.materials || []).map(m => m.name).join(', '));
-    const bodyMat = (glb.materials || [])[0];
-    const headMat = (glb.materials || [])[1];
-    check('body material carries the baseColorTexture',
-      !!(bodyMat && bodyMat.pbrMetallicRoughness && bodyMat.pbrMetallicRoughness.baseColorTexture));
-    check('head material is flat (no texture — none exists)',
-      !!(headMat && headMat.pbrMetallicRoughness && !headMat.pbrMetallicRoughness.baseColorTexture));
-    check('body mesh -> material 0, head mesh -> material 1',
-      glb.meshes[0].primitives[0].material === 0 && glb.meshes[1].primitives[0].material === 1);
-    check('GLB embeds exactly 1 image (the c_00_b0_color PNG)',
-      (glb.images || []).length === 1 && glb.images[0].mimeType === 'image/png',
-      (glb.images || []).map(i => i.name + ' ' + i.mimeType).join(', '));
-    check('GLB has 1 skin, 0 animations', (glb.skins || []).length === 1 && (glb.animations || []).length === 0);
-    const nodeNames = (glb.nodes || []).map(n => n.name);
-    if (typeof poseBones !== 'undefined') {
-      const missing = poseBones.filter(b => !nodeNames.includes(b));
-      check('every SEAT_POSE bone exists in the GLB skeleton', missing.length === 0,
-        missing.length ? 'missing: ' + missing.join(', ') : poseBones.length + ' bones');
-    }
-    check('GLB skeleton has the 101-bone rig', (glb.skins[0].joints || []).length === 101,
-      (glb.skins[0].joints || []).length + ' joints');
-    // Skeleton anatomy gate (REGRESSION test for the converter Euler-order
-    // bug, 2026-11-21: the old Rx*Ry*Rz composition scrambled the joints —
-    // spine below the hips, knees above the hips — while the bind pose still
-    // rendered fine, because the IBMs were self-consistent. Any bone rotation
-    // then deformed around wrong pivots. The fixed ZYX converter puts the
-    // joints where anatomy says. Compute joint world Y from the node chain
-    // and assert the ordering head > hips > knee > foot.)
-    const nodes = glb.nodes || [];
-    const q2m = (q) => {
-      const [x, y, z, w] = q;
-      return [[1-2*(y*y+z*z), 2*(x*y-z*w), 2*(x*z+y*w)],
-              [2*(x*y+z*w), 1-2*(x*x+z*z), 2*(y*z-x*w)],
-              [2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)]];
-    };
-    const mulM = (A, B) => A.map((row, i) => B[0].map((_, j) => row.reduce((s, v, k) => s + v * B[k][j], 0)));
-    const nodeMat = (n) => {
-      const R = q2m(n.rotation || [0, 0, 0, 1]);
-      const t = n.translation || [0, 0, 0];
-      return [[R[0][0], R[0][1], R[0][2], t[0]],
-              [R[1][0], R[1][1], R[1][2], t[1]],
-              [R[2][0], R[2][1], R[2][2], t[2]],
-              [0, 0, 0, 1]];
-    };
-    const parentOf = {};
-    nodes.forEach((n, i) => (n.children || []).forEach(c => { parentOf[c] = i; }));
-    const worldCache = {};
-    const worldMat = (i) => {
-      if (worldCache[i]) return worldCache[i];
-      let M = nodeMat(nodes[i]);
-      if (parentOf[i] !== undefined) M = mulM(worldMat(parentOf[i]), M);
-      worldCache[i] = M;
-      return M;
-    };
-    const jointY = {};
-    nodes.forEach((n, i) => { if (n.name) jointY[n.name] = worldMat(i)[1][3]; });
-    const anatOk =
-      jointY.J_Head > jointY.J_Neck && jointY.J_Neck > jointY.J_Chest &&
-      jointY.J_Chest > jointY.J_Hips &&
-      jointY.J_Hips > jointY.J_Knee_L && jointY.J_Knee_L > jointY.J_Foot_L &&
-      jointY.J_Hips > jointY.J_Knee_R && jointY.J_Knee_R > jointY.J_Foot_R &&
-      jointY.J_Shoulder_L > 1.4 && jointY.J_Shoulder_L < 1.7;
-    check('skeleton anatomy: spine goes UP, legs go DOWN (Euler-order gate)', anatOk,
-      'head=' + (jointY.J_Head || 0).toFixed(2) + ' hips=' + (jointY.J_Hips || 0).toFixed(2) +
-      ' kneeL=' + (jointY.J_Knee_L || 0).toFixed(2) + ' footL=' + (jointY.J_Foot_L || 0).toFixed(2) +
-      ' shoulderL=' + (jointY.J_Shoulder_L || 0).toFixed(2));
+  if (!check(file + ': GLB magic + JSON chunk parse', magic === 'glTF' && !!glb)) return;
+  const meshNames = (glb.meshes || []).map(x => x.name);
+  check(file + ': 2 meshes (C0 body + C0 ' + hv + ' head)',
+    meshNames.length === 2 && meshNames.includes('C0_' + pre + '_b0') && meshNames.includes('C0_' + pre + '_' + hv),
+    meshNames.join(', '));
+  const allIndexed = (glb.meshes || []).every(x => x.primitives.every(pr => pr.indices !== undefined));
+  check(file + ': every mesh indexed', allIndexed);
+  const vertsOk = (glb.meshes || []).every(x => x.primitives.every(pr => {
+    const pos = glb.accessors[pr.attributes.POSITION];
+    return pr.indices !== undefined || pos.count % 3 === 0;
+  }));
+  check(file + ': verts % 3 == 0 OR indexed (no triangle soup)', vertsOk);
+  check(file + ': TEXCOORD_0 on both meshes',
+    (glb.meshes || []).every(x => x.primitives.every(pr => pr.attributes.TEXCOORD_0 !== undefined)));
+  check(file + ': COLOR_0 stripped (region tints would corrupt the texture)',
+    (glb.meshes || []).every(x => x.primitives.every(pr => pr.attributes.COLOR_0 === undefined)));
+  const matNames = (glb.materials || []).map(x => x.name);
+  check(file + ': material split ' + preL + '_b0 + ' + preL + '_' + hv + ' (matches the .mtls)',
+    matNames.join(',') === preL + '_b0,' + preL + '_' + hv, matNames.join(', '));
+  const bodyMat = (glb.materials || []).find(x => x.name === preL + '_b0');
+  const headMat = (glb.materials || []).find(x => x.name === preL + '_' + hv);
+  check(file + ': body material carries the baseColorTexture',
+    !!(bodyMat && bodyMat.pbrMetallicRoughness && bodyMat.pbrMetallicRoughness.baseColorTexture));
+  check(file + ': head material carries baseColorTexture + normalTexture',
+    !!(headMat && headMat.pbrMetallicRoughness && headMat.pbrMetallicRoughness.baseColorTexture &&
+       headMat.normalTexture));
+  const imgNames = (glb.images || []).map(x => x.name);
+  check(file + ': embeds exactly 3 PNGs (body color + head color + head normal)',
+    imgNames.length === 3 && imgNames.join(',') === preL + '_b0_color,' + preL + '_' + hv + '_color,' + preL + '_' + hv + '_nrm' &&
+    (glb.images || []).every(x => x.mimeType === 'image/png'),
+    imgNames.join(', '));
+  check(file + ': 1 skin, 0 animations', (glb.skins || []).length === 1 && (glb.animations || []).length === 0);
+  check(file + ': skeleton has the 101-bone rig', (glb.skins[0].joints || []).length === 101,
+    (glb.skins[0].joints || []).length + ' joints');
+  // Mesh -> material assignment BY NAME (mesh order varies by .mcd).
+  const matByMesh = {};
+  (glb.meshes || []).forEach(x => {
+    matByMesh[x.name] = (glb.materials[x.primitives[0].material] || {}).name;
+  });
+  check(file + ': body mesh -> ' + preL + '_b0, head mesh -> ' + preL + '_' + hv,
+    matByMesh['C0_' + pre + '_b0'] === preL + '_b0' && matByMesh['C0_' + pre + '_' + hv] === preL + '_' + hv,
+    JSON.stringify(matByMesh));
+  const nodeNames = (glb.nodes || []).map(n => n.name);
+  if (typeof poseBones !== 'undefined') {
+    const missing = poseBones.filter(b => !nodeNames.includes(b));
+    check(file + ': every SEAT_POSE bone exists in the GLB skeleton', missing.length === 0,
+      missing.length ? 'missing: ' + missing.join(', ') : poseBones.length + ' bones');
   }
+  // Skeleton anatomy gate (REGRESSION test for the converter Euler-order
+  // bug, 2026-11-21: the old Rx*Ry*Rz composition scrambled the joints —
+  // spine below the hips, knees above the hips — while the bind pose still
+  // rendered fine, because the IBMs were self-consistent. Any bone rotation
+  // then deformed around wrong pivots. The fixed ZYX converter puts the
+  // joints where anatomy says. All 14 bodies share the 2.016 m rig, so the
+  // measured values are the same for every GLB (head 1.78, hips 1.09,
+  // shoulder 1.55, foot 0.10).)
+  const jointY = jointWorldY(glb.nodes || []);
+  const anatOk =
+    jointY.J_Head > jointY.J_Neck && jointY.J_Neck > jointY.J_Chest &&
+    jointY.J_Chest > jointY.J_Hips &&
+    jointY.J_Hips > jointY.J_Knee_L && jointY.J_Knee_L > jointY.J_Foot_L &&
+    jointY.J_Hips > jointY.J_Knee_R && jointY.J_Knee_R > jointY.J_Foot_R &&
+    jointY.J_Shoulder_L > 1.4 && jointY.J_Shoulder_L < 1.7;
+  check(file + ': skeleton anatomy: spine goes UP, legs go DOWN (Euler-order gate)', anatOk,
+    'head=' + (jointY.J_Head || 0).toFixed(2) + ' hips=' + (jointY.J_Hips || 0).toFixed(2) +
+    ' kneeL=' + (jointY.J_Knee_L || 0).toFixed(2) + ' footL=' + (jointY.J_Foot_L || 0).toFixed(2) +
+    ' shoulderL=' + (jointY.J_Shoulder_L || 0).toFixed(2));
 }
+glbFiles.forEach(gateGlb);
 
 // ---------- engine files (after the applier runs) ----------
 for (const [label, file] of [['src', SRC], ['dist', DIST]]) {
