@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>BANNON_CAGES — draft brick (not appended)</title></head>
+<body>
+<!--
+  BANNON_CAGES — draft brick, 2026-11-22.
+  Wires Hell in a Cell, Elimination Chamber, TLC and the classic steel cage
+  into Bannon as ARENA STRUCTURES (freely placeable arena parts, per the
+  ring-steps precedent — not ring-kit GLBs).
+
+  STATUS: DRAFT. Not appended to BANNON_v150.html. No cage/chamber/cell GLB
+  exists yet — all three geometries sit unextracted in .cak packs on disk
+  (see CAGES table). Until a GLB lands, each structure reports
+  status 'extract-pending' and the loader refuses it (warn, no 404).
+  Dimensions, panel counts, door positions and entry intervals are DERIVED
+  FROM THE EXTRACTED GLB / decoded MatchCreatorTables.jsfb AT LOAD TIME —
+  no dimension is hardcoded here, because none is published anywhere.
+
+  Already-built and wired elsewhere: the UFC-style octagon cage
+  (eightsided_cage.glb, 660 tris, verified this lane) and the six/eight-
+  sided rings live in BANNON_RING_NSIDED.html — this brick cross-references
+  them, it does not rebuild them.
+-->
+<script>
+(function(){
+'use strict';
+var GLB_DIR = 'assets/reference/wwe2k26/glb/cages/';
+var LS_ENABLED = 'bannon_cages_enabled';
+
+/* entranceInterval / cellVariants / cageVariants: null = pending the
+   MatchCreatorTables.jsfb (73,280 B, bf02 Tier 0) decode. The decode is
+   Batch A1 (VM). Do NOT fill these in by feel. */
+var CAGES = {
+  elimination_chamber: {
+    name:'Elimination Chamber', matchType:'elimination_chamber',
+    win:'PinSubmission', minPlayers:6,
+    source:{ pack:'arenas-free-pack-1-rev.zip', cak:'Rev_Free_Pack_2026.cak', cakBytes:532799912,
+      profile:{ file:'ELIMINATION CHAMBER 2026_byRev.arenaprofile', bytes:566, slot:183, announcer:'ALICIA TAYLOR' },
+      props:['2511_Elimination_Chamber','6312_Elimination_Chamber2017'] },
+    glb: GLB_DIR + 'elimination_chamber_2026.glb', status:'extract-pending',
+    rules:{ entranceInterval:null /* pending MatchCreatorTables decode */, podCount:4 /* 4 pods + 2 starters = 6; from the match definition, not a measurement */ },
+    interactions:['pod-doors','pod-breakout','timed-entry','enclosure-collider'],
+    reskin:'Bannon canon (no WWE branding) — reskin pipeline, after geometry lands'
+  },
+  hell_in_a_cell: {
+    name:'Hell in a Cell (2009)', matchType:'hiac',
+    win:'PinSubmission', minPlayers:2,
+    source:{ pack:'hell-in-a-cell-2009.zip', cak:'RedWolf_5_HIAC09.cak', cakBytes:75634723,
+      profile:{ file:'RedWolf_5_HIAC09.arenaprofile', bytes:509, slot:905, announcer:'MIKE ROME' } },
+    glb: GLB_DIR + 'hell_in_a_cell_2009.glb', status:'extract-pending',
+    rules:{ cellVariants:null /* HIACType values, pending MatchCreatorTables decode */ },
+    interactions:['enclosure-collider','climb-cell','fight-on-top','fall-through-roof','door'],
+    /* Registry note: HIAC has NO HUD/minigame file — win is plain pin/sub
+       inside the cell. Do not invent a HIAC minigame. */
+    reskin:'Bannon canon — 2009 Attitude Era scratch-logo arena re-skinned; brand assignment NOT owner-confirmed (do not assign to OCTAGON or any brand without the owner)'
+  },
+  tlc: {
+    name:'TLC 2009', matchType:'mitb_ladder',
+    win:'GrabHangingObject', minPlayers:2,
+    source:{ pack:'tlc-2009-ses.zip (RAR5)', cak:'TLC2009_SEs.cak', cakBytes:148970023,
+      profile:{ file:'TLC 2009_888.arenaprofile', bytes:550, slot:888 },
+      propsProfile:{ file:'TLC2009.propsprofile', bytes:2726,
+        note:'Placement rows cited from the prior lane; NOT re-read this lane — this sandbox has no unrar and 7z cannot extract this RAR5 (Unsupported Method). Re-verify rows on the VM with unrar before wiring placements.' } },
+    glb: GLB_DIR + 'tlc_2009.glb', status:'extract-pending',
+    rules:{ tableBreak:'TableBreak', ladderGrab:'GrabHangingObject' },
+    interactions:['ladder-climb','grab-hanging','table-break','enclosure-none'],
+    reskin:'Bannon canon'
+  },
+  steel_cage: {
+    name:'Steel Cage (classic)', matchType:'steel_cage',
+    win:'ClimbOutOfTheCage / ForceOutOfTheCage / PinSubmission', minPlayers:2,
+    source:{ note:'No separate cage .cak in hand. Stock cage lives in the bakedfiles (bf01/02/03) — extract there first. Fallback mod only if that fails: CLASSIC STEEL CAGE MOD V2 (PWM, not pulled). Do NOT build a cage before the bakedfile check.' },
+    glb:null, status:'extract-pending',
+    rules:{ cageVariants:null /* SteelCageType values, pending MatchCreatorTables decode */ },
+    interactions:['enclosure-collider','climb-out','force-out','cage-escape-minigame'],
+    reskin:'Bannon canon'
+  },
+  /* Already built — cross-reference only, owned by BANNON_RING_NSIDED. */
+  octagon_cage: {
+    name:'UFC-style Octagon Cage (Bannon-built)', matchType:null,
+    win:null, minPlayers:2,
+    source:{ note:'Built GLB, in hand — bannon-rings-6-8/glb/eightsided_cage.glb, 60,308 B cited / 76,932 B on disk this lane, 660 tris verified. Size differs from the wiring-plan citation: GLBs were rebuilt with UVs since (TEXCOORD_0 present now). Tris match exactly.' },
+    glb:'assets/reference/modhunt/glb/rings/eightsided_cage.glb', status:'built',
+    rules:{ fenceHeightCm:240 /* GLB fence panels are 2.40 m; octagon.json says 175.3 cm — owner call §7.4 of the rings wiring plan: rebuild GLB at 1.753 m or re-spec to 240 cm */ },
+    interactions:['enclosure-collider'],
+    reskin:'Bannon canon (OCTAGON house form)'
+  }
+};
+
+/* ------------------------------------------------------------------ */
+/* Collider + interaction spec. Colliders are built FROM THE LOADED    */
+/* GLB at attach time (Rapier trimesh for fence/roof, fixed cuboid     */
+/* walls from mesh bounds, door as a kinematic body). No dimension is   */
+/* hardcoded: the .hkt Havok files are reference for the shape class   */
+/* only — rebuild in Rapier, do not ship Havok.                       */
+/* ------------------------------------------------------------------ */
+var cache = {};
+var loadError = {};
+var enabled = false;
+try { enabled = localStorage.getItem(LS_ENABLED) !== '0'; } catch (e) {} 
+
+function loadCage(key, cb){
+  var c = CAGES[key];
+  if (!c) { if (cb) cb(new Error('unknown cage ' + key)); return; }
+  if (!c.glb || c.status !== 'built' && c.status !== 'extracted') {
+    var msg = 'no GLB yet (' + c.status + ')';
+    loadError[key] = msg;
+    if (typeof console !== 'undefined') console.warn('[BANNON_CAGES] ' + key + ': ' + msg);
+    if (cb) cb(new Error(msg)); return;
+  }
+  if (cache[key]) { if (cb) cb(null, cache[key]); return; }
+  var loader;
+  try { loader = new THREE.GLTFLoader(); }
+  catch (e) { loadError[key] = 'no GLTFLoader'; if (cb) cb(e); return; }
+  loader.load(c.glb, function(g){
+    var scene = g.scene || g;
+    scene.name = 'BANNON_CAGE_' + key;
+    cache[key] = scene;
+    if (cb) cb(null, scene);
+  }, undefined, function(err){
+    loadError[key] = String(err && err.message || err);
+    if (cb) cb(new Error(loadError[key]));
+  });
+}
+
+/* Chamber pod state machine — shape only. The interval is a parameter:
+   call with the decoded EntranceInterval value; calling without it is a
+   no-op that logs the blocker instead of inventing a 90-second default. */
+var chamberPods = { state:'idle', openPods:[], intervalSec:null };
+function chamberStart(entryIntervalSec){
+  if (entryIntervalSec == null) {
+    if (typeof console !== 'undefined') console.warn('[BANNON_CAGES] chamberStart blocked: EntranceInterval pending MatchCreatorTables decode (Batch A1).');
+    return false;
+  }
+  chamberPods = { state:'running', openPods:[], intervalSec:entryIntervalSec };
+  return true;
+}
+function chamberPodOpen(podIndex){
+  if (chamberPods.state !== 'running') return false;
+  chamberPods.openPods.push(podIndex);
+  return true;
+}
+
+/* Cage-escape / climb-out check — shape only. The live check needs the
+   extracted geometry (fence top height from the GLB) and live multi-man
+   (§6.1 of the match-types plan); until then it reports 'not-live'. */
+function cageEscapeCheck(){
+  return { live:false, reason:'needs extracted cage GLB + live multi-man engine' };
+}
+
+function status(){
+  var out = { enabled: enabled, total:0, built:0, extractPending:0, errors: loadError, chamberPods: chamberPods };
+  Object.keys(CAGES).forEach(function(k){
+    out.total++;
+    if (CAGES[k].status === 'built' || CAGES[k].status === 'extracted') out.built++;
+    else out.extractPending++;
+  });
+  return out;
+}
+function setEnabled(on){
+  enabled = !!on;
+  try { localStorage.setItem(LS_ENABLED, enabled ? '1' : '0'); } catch (e) {}
+  return enabled;
+}
+
+window.BANNON_CAGES = {
+  CAGES: CAGES, loadCage: loadCage,
+  chamberStart: chamberStart, chamberPodOpen: chamberPodOpen,
+  cageEscapeCheck: cageEscapeCheck,
+  setEnabled: setEnabled, status: status, GLB_DIR: GLB_DIR
+};
+})();
+</script>
+</body></html>
