@@ -57,13 +57,34 @@ the old crowd). `2k-real` was added to `normalizeMode` / `readMode` /
   exactly; 1024×1024 DXT1 decoded to embedded PNG). The converter
   collapsed both meshes onto one `2k26_default` material, so the
   material split was redone (`tools/crowd/texture_glb.py`): body
-  material `c_00_b0` (textured) + head material `c_00_h0` (flat).
+  material `c_00_b0` (textured) + head material `c_00_h0` (textured —
+  real 2K26 face, see "Head is TEXTURED" below).
   The `.mcd` COLOR_0 channel is a region-ID tint (orange shirt / green
   arms / blue pants / pink feet), NOT colour — it is stripped, or it
   would corrupt the texture.
-- **Head is FLAT** (no `c_00_h0_color` texture exists anywhere — zero
-  head textures in hand). **No normal detail** (zero `_nrm` files in
-  hand). The renders below show exactly that; it is not dressed up.
+- **Head is TEXTURED** (2026-11-21, crowd-faces lane — Mars's order
+  after the flat-headed seated render). The real `c_00_h0_color` face
+  (BC1 512x512, a young boy — dark curly hair, eyes/nose/mouth, ears,
+  neck, eye/teeth cards) + `c_00_h0_nrm` normal map were extracted
+  from 2K26 `bakedfile01.cak` (FitGirl fg-01, targeted single-CAK
+  re-extract, 64/64 files OK) and applied with
+  `tools/crowd/apply_head_texture.py`. Geometry/skin/nodes untouched.
+  All 64 head textures for the 14 bodies now live in
+  `assets/reference/wwe2k26/audience/heads/` — C_00 is applied; the
+  other 13 bodies' heads are in hand for when those bodies land.
+  The older renders below still show the flat head (they are the v1
+  evidence); the new renders at the end of the list show the face.
+- **Crowd `_nrm` is BC7, not BC5** (proven 2026-11-21 — this tripped
+  the lane once): the ring lane's BC5 proof is for ring normals only.
+  Crowd head normals decode as pure noise under BC1/BC3/BC5; texconv
+  (DirectXTex) with a BC7 header gives a coherent face normal map on
+  all 32 files. The first render with a BC5-decoded normal map
+  speckled the whole head — that was the wrong codec, not a bad file.
+  Decode path: `tools/crowd/dds_wrap.py` (DX10 BC7 header) + texconv
+  `-f R8G8B8A8_UNORM -ft png`, G flipped for glTF on embed. The BC7
+  stores X in R, Y in G, and a non-normal scalar in B — Z is
+  reconstructed from X/Y and B discarded (using B as Z blacks out
+  the face; measured B ~110 where a real Z would be ~255).
 
 ### Renders (Blender Cycles, 768×1024)
 
@@ -79,6 +100,13 @@ the old crowd). `2k-real` was added to `normalizeMode` / `readMode` /
   pose re-rendered from the FIXED-skeleton GLB: near-identical to the
   v1 front render (mesh bytes unchanged by the skeleton fix — only
   node rotations + IBMs changed).
+- `docs/crowd/evidence/C_00_head_closeup.png` — head close-up of the
+  re-textured GLB: the real 2K26 face reads (eyes, nose, mouth, hair).
+- `docs/crowd/evidence/C_00_head_front.png` — full-body front of the
+  re-textured GLB: face + shirt + body all real 2K26 textures.
+- `docs/crowd/evidence/C_00_head_seated_front.png` +
+  `C_00_head_seated_side.png` — SEAT_POSE v1 with the face: the fan
+  reads as a real person sitting in the crowd, not a mannequin.
 
 ### The decoded crowd system (from `Crowd00.jsfb`)
 
@@ -207,11 +235,16 @@ Audience/Prop/FoamHand/03..17/FoamHand[.mcd]  (13 variants)
 Audience/Prop/Mobile/00/Mobile.mcd
 ```
 
-**Textures**: 1,200 Audience `.dds` paths in the map; 296 in hand (ALL
-`*_b0_color` shirt maps only, covering 13 of 14 bodies — F_03 absent).
-Missing: ALL `_nrm` (131 paths), ALL head textures (`_h0/_h1/_h2`,
-167 paths), and the remaining body maps. The community shirt packs are
-the only public source and they are shirt-only by construction.
+**Textures**: 1,200 Audience `.dds` paths in the map; 360 in hand —
+296 `*_b0_color` shirt maps (covering 13 of 14 bodies — F_03 absent)
++ 64 head textures from 2K26 `bakedfile01.cak` (all 14 bodies' `_h0`,
+most `_h1`, Man `_h2`; color + normal files each — color is BC1,
+normal is BC7, both decode and C_00's are applied — see
+`assets/reference/wwe2k26/audience/heads/`). Missing: the remaining
+103 head paths (`_jap`/`_mex` regional variants + a few h1/h2 pairs,
+in other CAKs), most `_nrm`, and the remaining body maps. The
+community shirt packs are shirt-only by construction; the head
+textures came from the game files, not the community.
 
 **Animation/behaviour (v2)**:
 

@@ -107,3 +107,34 @@ lane did NOT redo them).
   (disk-blocked now).
 - In-Bannon capture (`tools/harness/crowd_2k_capture.cjs`) runs after the
   PR lands (coordinator-only step).
+
+## 2026-11-21 — crowd faces (crowd-faces lane, stacks on #266)
+
+Mars's order (voice note, replying to the C_00 seated render): the fan
+needs a texture on his face — the flat featureless head isn't good
+enough. Hunted real 2K head textures:
+
+- Community packs: EXHAUSTED — 296 .dds inventoried, ALL `_b0` shirt
+  maps, zero head textures. Workspace 2K24/2K25/2K19: none. PR #274
+  alt-sources (2K22): no Audience textures on origin (the 2K22
+  bf00 catalog lists 121 head textures, but the CAK was swept from
+  the VM — fallback only, needs a DepotDownloader pull).
+- Found: 2K26 `bakedfile01.cak` holds 64 head textures (all 14 bodies'
+  `_h0`, most `_h1`, Man `_h2`; color + normal). Targeted single-CAK
+  re-extract from fg-01.bin (4.3 GB transient, NOT the 115 GB unpack;
+  same proven script the FitGirl lane ran ~3 h earlier) → 64/64 OK
+  via AuroraCakHelper → CAK deleted from the VM after transfer.
+- C_00 applied: `C_00_h0_color` (BC1 512x512, eye-checked — a real
+  boy's face) + `C_00_h0_nrm` normal map (BC7, G flipped for glTF)
+  embedded in `C_00_textured.glb` via
+  `tools/crowd/apply_head_texture.py`. Geometry/skin/nodes untouched.
+  Renders: head close-up + front + seated in `docs/crowd/evidence/`
+  (C_00_head_*). Format note: crowd `_nrm` is BC7, NOT BC5 — the
+  ring lane's BC5 proof is ring-only. BC1/BC3/BC5 all give noise on
+  crowd `_nrm`; texconv BC7 decodes all 32 coherently (eye-checked
+  C_00 + M_00). The first render with a BC5-decoded normal map
+  speckled the whole head — wrong codec, not a bad file. Decode path:
+  `tools/crowd/dds_wrap.py` + texconv (see the heads README).
+- All 64 head .dds landed as reference under
+  `assets/reference/wwe2k26/audience/heads/` (headerless raw BC —
+  decode with `tools/crowd/bc_decode.py`, vendored from the ring lane).
