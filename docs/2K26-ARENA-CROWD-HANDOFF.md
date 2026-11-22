@@ -13,10 +13,12 @@ yours; this lane does not touch engine files. Full field reference:
 ## What landed, where, what format
 
 All JSON, all on `muse/web-upgrade`. PR #343 (merged b91f33bf) + PR #350
-(merged 2bc4c15c, interim bf03-only) + PR #2b (full bf01+bf03 set —
-this PR). PR #2c (bf01 Environment remainder: CAA templates,
-collisions, setups, PropsSet additions, Inferno) follows once the
-second VM pull runs.
+(merged 2bc4c15c, interim bf03-only) + PR #360 (merged ee4dbca1, full
+bf01+bf03 set) + PR #2c-1 (bf03 PropsSets + Inferno — this PR).
+PR #2c-2 (bf01 Environment remainder: CAA templates, collisions,
+setups, PropsSet additions, Inferno comparison) follows once the
+second VM pull runs (queued behind the audio lane's fg-03 unarc
+batches — script + selection staged on the VM).
 
 ### Arenas — start here
 
@@ -25,7 +27,8 @@ second VM pull runs.
 | `assets/data/wwe2k26-arena-definitions.json` | 197 arenas, RESOLVED: each arena's slots -> part-file paths (`Arena/Commonness/.../*.jsfb`) + variant | The arena assembly list: which part files make up arena N. Slot ids: 3 Preload, 4 Barricade, 7 crowd-set name, 8 Ceiling_Lighting, 10 Floor, 11 Fence, 12 Floor_Mattress, 15 Global_Illumination, 21 Skydome, 23 Stadium, 26 Ring. |
 | `assets/reference/wwe2k26/arenas/wwe2k26-arena-definitions-raw.json` | Same 197 defs, RAW: u64 part hashes + 6 refs pairs per def | Hash joins; bf01-vs-bf03 diffs (bf03 wins; `bf01_version` kept when they differ — all 24 overlapping pairs differ). |
 | `assets/reference/wwe2k26/arenas/wwe2k26-arena-data.json` | 198 stock arenas (game ids) + 17 default-displayed ids | Arena id <-> definition join (`id` = def number, except 92/93 which have NO def, and def 423 with no ArenaData row). f6 = variant/base id. |
-| `assets/reference/wwe2k26/arenas/wwe2k26-arena-propsets.json` | 88 prop sets, placed props | Positions are CENTIMETRES (divide by 100), rotations DEGREES. `PropsSet_CAA_N` = Create-A-Arena templates; `PropsSet_Gameplay_*` = announce-table / brawl / chamber variants; `PropsSet_Orion_*` = Island. **Ring steps + announce tables: place from THESE sets** (Mars's 2026-11-22 order: exact positions from the 2K26 files' own assembly data, both corners). bf03 adds 14 more sets + bf01 adds 106 (PR #2c). |
+| `assets/reference/wwe2k26/arenas/wwe2k26-arena-propsets.json` | 102 prop sets (88 bf02 + 14 bf03), placed props | Positions are CENTIMETRES (divide by 100), rotations DEGREES. `PropsSet_CAA_N` = Create-A-Arena templates; bf03 adds 6 CAA announce-table variants (single/double x plain/curved/emissive) + 3 ClassicAT steel-barricade sets; `PropsSet_Gameplay_*` = announce-table / brawl / chamber variants; `PropsSet_Orion_*` = Island. **Ring steps + announce tables: place from THESE sets** (Mars's 2026-11-22 order: exact positions from the 2K26 files' own assembly data, both corners). bf01 adds 106 more sets (PR #2c-2). |
+| `assets/reference/wwe2k26/arenas/wwe2k26-inferno-match.json` | Inferno match definition (bf03) | Fire-match def, compacted generically; field semantics UNVERIFIED. |
 | `assets/reference/wwe2k26/arenas/wwe2k26-arena-postprocess.json` | Per-arena lighting/grade settings (192 numbered + 7 named = 199 files, bf01+bf03) | Ambient/fog color = `settings.f10.f1` u8 triple (e.g. 00023 = [200,200,250], ORION = [21,31,58]). Everything else is raw f32 grade data — field meanings UNVERIFIED, map experimentally, do not guess. |
 
 ### Crowd
