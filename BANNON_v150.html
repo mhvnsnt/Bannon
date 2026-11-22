@@ -16242,12 +16242,39 @@ window.BPHYS = (function(){
   return { ready: ready, world: world, buildKD: buildKD, syncKD: syncKD, dropKD: dropKD, step: step, buildAR: buildAR, stepAR: stepAR, dropAR: dropAR, rebuildRing: rebuildRing, fitToRing: fitToRing, linkGrab: linkGrab, unlink: unlink, stepGrapple: stepGrapple, launchSlam: launchSlam, physStrike: physStrike, visceralImpact: visceralImpact };
 })();
 
+// ── FIX YOUR TIMESTEP (2026-11-21) ─────────────────────────────────────────────────────────────
+// MEASURED with tools/harness/phone_play.cjs, driving the real on-screen joystick by touch: after the
+// bell, holding the stick moved the player 0.03 m/s against a ~2 m/s walk. The game thought he was
+// walking (state 'walk') and he barely moved. Cause: this loop clamped every frame to 50 ms of game
+// time (`dt = Math.min(dt, 0.05)`), so on any device under 20 fps the WHOLE MATCH runs in slow motion
+// in proportion — at 10 fps half speed, at 5 fps a quarter, at 1 fps one twentieth. Entrances, the
+// walk, strikes, the AI and the bell all crawl, which is exactly what reads as "it freezes and nothing
+// works" on a phone. The industry answer (Glenn Fiedler, "Fix Your Timestep!"; Unity's Maximum Allowed
+// Timestep; Unreal's physics substepping) is to keep GAME time at real speed and split a long frame
+// into steps no larger than the one the simulation was tuned at. So: each step is still <= 50 ms —
+// every spring, rope and ragdoll sees exactly the step size it was verified with — and a slow frame
+// simply runs 2 of them. Real time is kept down to 10 fps; below that the game slows rather than
+// spiralling (each extra step costs CPU on a device that is already behind). At 20 fps and above
+// nSub is 1 and this is byte-for-byte the old behaviour. Rendering, the HUD and arena animation run
+// once per frame, on the last step. `window.LOOP_SUBSTEP = false` restores the old clamp.
+const LOOP_STEP_MAX  = 0.05;   // the largest step the simulation was tuned and verified at
+const LOOP_FRAME_MAX = 0.10;   // real time is kept down to 10 fps; below that, slow motion (spiral guard)
 function loop(now){
   requestAnimationFrame(loop);
   if (!lastT) lastT = now;
-  let dt = (now - lastT)/1000;
+  let frameDt = (now - lastT)/1000;
   lastT = now;
-  dt = Math.min(dt, 0.05);
+  if (window.LOOP_SUBSTEP === false) frameDt = Math.min(frameDt, LOOP_STEP_MAX);
+  frameDt = Math.min(frameDt, LOOP_FRAME_MAX);
+  const nSub = frameDt > LOOP_STEP_MAX ? Math.ceil(frameDt / LOOP_STEP_MAX - 1e-9) : 1;
+  const stepDt = frameDt / nSub;
+  window.__loopSubsteps = nSub;
+  for (let i = 0; i < nSub; i++){
+    window.__bpStepReal = stepDt;
+    _loopStep(now - (nSub - 1 - i) * stepDt * 1000, stepDt, i === nSub - 1);
+  }
+}
+function _loopStep(now, dt, _render){
   dt *= TUNE.timeScale;
   // BANNON_GAMEFEEL slow-mo (finisher-KO): the frame runs at 0.08x while slowMoT lasts (counted down by real dt).
   if (window.BANNON_GAMEFEEL && window.BANNON_GAMEFEEL.slowMoT > 0){ window.BANNON_GAMEFEEL.slowMoT = Math.max(0, window.BANNON_GAMEFEEL.slowMoT - dt); dt *= 0.08; }
@@ -16301,7 +16328,7 @@ function loop(now){
 
   // physics world steps only while live; otherwise hold its clock so nothing jumps when you resume
   if(window.BPHYS){
-    if(_live){ const _n=performance.now(); if(!window.__bpwT) window.__bpwT=_n; window.BPHYS.step(Math.min((_n-window.__bpwT)/1000,0.05)*_pace*(window.BANNON_GAMEFEEL&&window.BANNON_GAMEFEEL.slowMoT>0?0.08:1)); window.__bpwT=_n; if(window.BPHYS.stepGrapple) window.BPHYS.stepGrapple(); }
+    if(_live){ const _n=performance.now(); if(!window.__bpwT) window.__bpwT=_n; window.BPHYS.step(Math.min((window.__bpStepReal!=null?window.__bpStepReal:(_n-window.__bpwT)/1000),0.05)*_pace*(window.BANNON_GAMEFEEL&&window.BANNON_GAMEFEEL.slowMoT>0?0.08:1)); window.__bpwT=_n; if(window.BPHYS.stepGrapple) window.BPHYS.stepGrapple(); }
     else { window.__bpwT=performance.now(); }
   }
   if(_live && window.updateRopes) window.updateRopes(sdt);   // ring ropes react to fighters
@@ -16313,8 +16340,7 @@ function loop(now){
     hitStop -= dt;
     camShake = Math.max(camShake, 0.08);
     updateCamera(dt);
-    renderChrom();
-    renderer.render(scene, camera);
+    if (_render){ renderChrom(); renderer.render(scene, camera); }
     return;
   }
 
@@ -16363,8 +16389,7 @@ function loop(now){
     for (const f of fighters){ try{ f.update(sdt); }catch(e){ window.__logErr&&window.__logErr('update:'+(f.isPlayer?'P1':'P2')+':'+f.state, e); } }
     updateFX(sdt);
     updateDamageNumbers(dt);
-    updateHUD();
-    updateArenaAnim(t);
+    if (_render){ updateHUD(); updateArenaAnim(t); }
 
     if (window._activeSaveCounter === undefined) window._activeSaveCounter = 0;
     window._activeSaveCounter++;
@@ -16380,13 +16405,12 @@ function loop(now){
     const subj = _movePrev ? (((typeof fighterFor==='function')? fighterFor(modelSel): fighters[0])||fighters[0]) : null;
     for (const f of fighters){ try{ f.update(f===subj ? sdt : 0); }catch(e){ window.__logErr&&window.__logErr('updPrev:'+f.state, e); } }
     if (_movePrev){ try{ _previewMoveTick(sdt); }catch(e){} }
-    updateArenaAnim(t);
+    if (_render) updateArenaAnim(t);
   }
 
   if(typeof DIRECTOR!=='undefined'){try{DIRECTOR.update(dt);}catch(e){}}
   updateCamera(dt);
-  renderChrom();
-  renderer.render(scene, camera);
+  if (_render){ renderChrom(); renderer.render(scene, camera); }
 }
 
 // ============================================================================
@@ -56021,6 +56045,23 @@ window.__deriveVariant = async function(key){
     // nothing that is a fall, a getup, a walk cycle or a rig test is ever somebody's offence
     if (/^(locomotion|reaction|knockdown|getup|character_rig|defense|rope_transition|misc|weapon)$/.test(cat)) return false;
     var need = needOf(m);
+    // MEASURED, NOT LABELLED (Claude 2026-11-21, tools/harness/visual_defects.cjs): the defect scan's
+    // worst GROUND frame was a standing BODY RIP playing `ShoulderBag` — engine STRIKE_RUN, so it
+    // "fit" a punch — a 6-second running shoulder-tackle capture squeezed into a ~0.6 s strike: the
+    // body left the mat by 1.04 m. The auto-built roster movesets put that one capture into 691
+    // slots, ground-mount strikes included. Two rules from the data, not the name:
+    //   (a) a RUNNING-strike capture fits only a move thrown on the run;
+    //   (b) a capture whose own recorded length exceeds STRIKE_CAPTURE_MAX_S cannot stand in for a
+    //       strike at all (read off the resident clip; an unloaded clip is not blocked — no race).
+    if (need === 'PUNCH' || need === 'KICK'){
+      var running = /RUN/i.test(String(m.pos || '')) || !!m.running;
+      if (eng === 'STRIKE_RUN' && !running){ FIT.refusedRun = (FIT.refusedRun || 0) + 1; return false; }
+      try{
+        var rc = window.__studioClip ? window.__studioClip(clip) : null;
+        var maxS = (window.STRIKE_CAPTURE_MAX_S != null) ? window.STRIKE_CAPTURE_MAX_S : 3.0;
+        if (rc && rc.dur > maxS){ FIT.refusedLong = (FIT.refusedLong || 0) + 1; return false; }
+      }catch(e){}
+    }
     if (need === 'PUNCH')   return eng === 'STRIKE_PUNCH' || eng === 'STRIKE_RUN';
     if (need === 'KICK')    return eng === 'STRIKE_KICK'  || eng === 'STRIKE_RUN' || eng === 'DIVING_LEG_DROP';
     if (need === 'GRAPPLE') return cat === 'grapple' || GRAPPLE_ENGINES.test(eng);
@@ -56100,7 +56141,8 @@ window.__deriveVariant = async function(key){
     stats: function(){ return { rotated:ST.hits, noPool:ST.misses, slotsInUse:Object.keys(ST.rot).length,
       resolved:ST.chose||0, bySource:ST.bySrc||{},
       fitIndexed: FIT.byClip ? Object.keys(FIT.byClip).length : 0,
-      fitChecked:FIT.checked, fitRefused:FIT.refused, fitUnknown:FIT.allowedUnknown }; },
+      fitChecked:FIT.checked, fitRefused:FIT.refused, fitUnknown:FIT.allowedUnknown,
+      refusedRunningCaptureOnStandingStrike: FIT.refusedRun || 0, refusedOverlongCapture: FIT.refusedLong || 0 }; },
     reset: function(){ ST.rot = {}; ST.hits = 0; ST.misses = 0; ST.chose = 0; ST.bySrc = {}; }
   };
   console.log('%c[BANNON_CLIP_ROTATE] strikes rotate through each fighter\u2019s own equipped captures','color:#7CFC00');
@@ -71044,7 +71086,14 @@ function angDiff(a, b){ var d = a - b; while (d > Math.PI) d -= 2*Math.PI; while
 // --- state ---
 var enabled = true;
 try{ if (typeof window !== 'undefined' && window.localStorage && window.localStorage.getItem('bannon_crowd_2k') === '0') enabled = false; }catch(e){}
-var quality = 'medium';
+// Default quality follows the DEVICE: a touch phone gets 'low' (1,500 fans) — the frame budget on a
+// phone GPU is ~150k triangles for the whole scene, and this crowd alone was 680k at 'medium'.
+// Desktop keeps 'medium'. setQuality() still overrides either way.
+var quality = (function(){
+  try{ if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return 'low'; }catch(e){}
+  try{ if ((navigator.maxTouchPoints || 0) > 0 && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')) return 'low'; }catch(e){}
+  return 'medium';
+})();
 var defId = 'RAW';
 var bowlMatrix = null;      // THREE.Matrix4 bowl-local -> world
 var bowlSource = 'default'; // 'default' | 'arena2k' | 'manual'
@@ -71265,6 +71314,18 @@ function floorSeats(worldRMin, worldRMax, R){
       var along = x*stageDir.x + z*stageDir.z;
       var cross = -x*stageDir.z + z*stageDir.x;
       if (along > 3.0 && Math.abs(cross) < 2.2) continue;
+      // KEEP THE HARD-CAMERA SIDE CLEAR (Claude 2026-11-21). MEASURED: the broadcast camera stands
+      // ~10 m out on the side OPPOSITE the stage (+Z by default) and these floor rows run 5-15 m out
+      // all the way round, so seated fans and their BOO! / THIS IS AWESOME signs filled the lower
+      // half of every gameplay frame and hid the wrestlers (tools/harness/visual_defects.cjs evidence
+      // frames). A broadcast never puts fans between the hard camera and the ring — that side is the
+      // barricade and the announce table. Drop floor seats inside a +-50 deg wedge facing the camera.
+      // The wedge is anchored to the CAMERA's side, not "opposite the stage": with the 2K bowl attached
+      // stageDir follows the bowl's own entrance (-X), while the gameplay camera stays at +Z (measured
+      // at z = 10.3 in the live match) — the first version cleared +X and the fans stayed in shot.
+      var hc = window.BANNON_HARDCAM_DIR || { x: 0, z: 1 };
+      var camAlong = x*hc.x + z*hc.z, camCross = -x*hc.z + z*hc.x;
+      if (camAlong > 0 && Math.abs(Math.atan2(camCross, camAlong)) < 0.873) continue;
       if (R() < 0.03) continue;
       seats.push({ wx: x, wy: 0, wz: z, tier: 'floor', r: r });
     }
@@ -71347,12 +71408,16 @@ function build(){
   var signTex = makeSignAtlas();
   // geometries — one per part kind (cloned per sector for the bounding sphere)
   var geos = {
-    torso: new THREE.CylinderGeometry(0.16, 0.19, 0.55, 10),
-    head:  new THREE.SphereGeometry(0.11, 7, 5),
-    hair:  new THREE.SphereGeometry(0.118, 7, 5, 0, Math.PI*2, 0, 1.9),
-    thigh: new THREE.CylinderGeometry(0.065, 0.06, 0.42, 6),
-    shin:  new THREE.CylinderGeometry(0.055, 0.05, 0.42, 6),
-    arm:   new THREE.CylinderGeometry(0.045, 0.04, 1, 6),
+    // PHONE BUDGET (Claude 2026-11-21, measured with tools/harness/phone_play.cjs on the hosted build):
+    // this crowd drew 679,662 triangles — 71% of the whole frame — at 3,000 fans x ~230 triangles.
+    // Fans sit 6-40 m from the camera and are unlit (MeshBasicMaterial), so radial facets beyond 6
+    // are invisible at that distance. Same parts, same colours, same layout: ~110 triangles a fan.
+    torso: new THREE.CylinderGeometry(0.16, 0.19, 0.55, 6),
+    head:  new THREE.SphereGeometry(0.11, 6, 4),
+    hair:  new THREE.SphereGeometry(0.118, 6, 3, 0, Math.PI*2, 0, 1.9),
+    thigh: new THREE.CylinderGeometry(0.065, 0.06, 0.42, 4),
+    shin:  new THREE.CylinderGeometry(0.055, 0.05, 0.42, 4),
+    arm:   new THREE.CylinderGeometry(0.045, 0.04, 1, 4),
     sign:  new THREE.PlaneGeometry(1, 0.62),
     phone: new THREE.BoxGeometry(1, 1, 1)
   };
@@ -77875,6 +77940,41 @@ window.BANNON_CREATE_SHOW_2K26 = {
   }
 };
 try{ console.log('%c[BANNON_CREATE_SHOW_2K26] live — Create-A-Show (2K26 structure) + ' + Object.keys(mapping).length + ' K26 arenas on 2K19 geometry', 'color:#e31837'); }catch(e){}
+})();
+</script>
+<script>
+// ============================================================================================
+// MENU-ONLY CREATION BUTTONS (Claude 2026-11-21). MEASURED BY TOUCH (tools/harness/phone_play.cjs):
+// CREATE-A-ARENA (fixed right:12 bottom:12) and CREATE-A-SHOW (right:12 bottom:64), both z-index
+// 99999, sat over the character-select START button — `elementFromPoint` at START's centre returned
+// the CREATE-A-ARENA button, the tap opened the arena editor, and the match never started. They also
+// sit over the bottom-right of the in-match control cluster. An entry point to an editor belongs to
+// the menu it is reached from; it must never float over gameplay or a confirm button. Both buttons
+// keep working exactly as before — they are simply shown only while the MAIN MENU is up. Uses
+// `visibility`, not `display`, so CREATE-A-SHOW's own enabled/disabled `display` toggle is untouched.
+// ============================================================================================
+(function(){
+  function fabs(){
+    var out = [];
+    try{ document.querySelectorAll('body > button').forEach(function(b){
+      var t = (b.textContent || '').trim(); if (t === 'CREATE-A-ARENA' || t === 'CREATE-A-SHOW') out.push(b); }); }catch(e){}
+    return out;
+  }
+  function onMainMenu(){
+    try{
+      if (typeof gameState === 'undefined' || gameState !== 'menu') return false;
+      var m = document.getElementById('mainMenu');
+      if (!m) return false;
+      var cs = getComputedStyle(m);
+      return cs.display !== 'none' && cs.visibility !== 'hidden' && m.getBoundingClientRect().height > 0;
+    }catch(e){ return false; }
+  }
+  function tick(){
+    var show = onMainMenu(), want = show ? '' : 'hidden';
+    fabs().forEach(function(b){ if (b.style.visibility !== want){ b.style.visibility = want; b.style.pointerEvents = show ? '' : 'none'; } });
+  }
+  try{ setInterval(tick, 250); tick(); }catch(e){}
+  window.BANNON_MENU_FABS = { refresh: tick, onMainMenu: onMainMenu };
 })();
 </script>
 
