@@ -1,0 +1,453 @@
+#!/usr/bin/env python3
+"""Generate + apply the imported-model wiring into BANNON_v150.html and
+BANNON_v150.src.html (identically, both files, every time).
+
+Reads src/data/model_sources.json (the canonical multi-source roster data) and
+applies:
+  1. CHAR_MODEL_DEFAULTS rows — 9 changed canon defaults + 24 new defaults
+     (3 canon, 17 candidates, 4 Numbered). Theory gets NO default: all four of
+     her imported attires are unrigged statics, and a static default would
+     freeze her in-ring.
+  2. MODEL_LIBRARY rows — all 76 imported models (rigged + statics, statics
+     labeled display-only). The charKey on each row is what the model-wiring
+     audit accepts as a character registry entry for the new characters.
+  3. CHAR_ALT_MODELS additions — rigged non-default attires (by 2K slot) +
+     the 9 replaced legacy defaults, kept as selectable attires (never deleted).
+     Statics are NEVER added here: an alt is an in-ring selectable attire.
+  4. BONE_MAP_EXACT 'Chest' addition — Pantera's 22-joint WH rig names its
+     chest bone 'Chest'; without this the spine chain misses a joint.
+  5. Bind-height hook — one line: scale to the character's target height
+     (window.CHAR_TARGET_HEIGHT, set by the brick below), defaulting to 1.78 m
+     when no target is recorded. The physics skeleton stays fixed scale, so a
+     much taller/shorter visual body may show slight grip-position mismatch.
+  6. End brick before </html>: window.BANNON_MODEL_SOURCES (the full roster
+     data, generated from the JSON), window.CHAR_TARGET_HEIGHT,
+     window.__targetHeightFor(side), the window.BANNON_PARTS API (part slots
+     for creation-suite mixing across games), and runtime registration of the
+     22 new characters — replicating _addChar, which is block-scoped inside a
+     try{} and cannot be called from a later brick.
+
+Merged 2026-11-21 (wave 2): this is the models lane's REFRESHING
+version (re-running replaces the generated sections from the current
+JSON) plus the frontend lane's canon backfill from the web-upgrade
+copy (canon characters get MOVESET_DB + ROSTER_SPEC + CHAR_META
+entries so ROSTER_ALL lists them). The web-upgrade copy it replaces
+SKIPPED section updates when the marker was present, which is why
+PR #198's characters never got defaults/library/alt rows (only the
+brick refreshed). Do not revert to the skipping version.
+
+Idempotent AND refreshing: re-running REPLACES the generated sections
+(defaults rows, library rows, BANNON_MODEL_SOURCES brick) from the CURRENT
+model_sources.json, so characters added after the first run (e.g. the 2K26
+pull) appear. One-time line edits (bonemap, bind hook, canon default swaps)
+still skip when already applied. Nothing outside the marked generated sections
+is touched.
+Usage: python3 tools/models/gen_model_wiring.py [--check] [repo_root]
+  --check: report what WOULD change, write nothing.
+"""
+import json
+import re
+import sys
+
+MARK = 'web-upgrade models lane, 2026-11-19'
+
+CHANGED_CANON = ['CAIN_ELIAS', 'EDWIN_KENNEDY', 'JAGER', 'MASTER_SENSEI',
+                 'PABLO', 'TARZANIAN_DEVIL', 'TITAN', 'WRECK_PATTERSON',
+                 'STICK_UP']
+NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
+             'SCOTT_HALL', 'BOOGEYMAN', 'RICOCHET',  # wave 2 (2026-11-21)
+             'AJ_STYLES', 'RIC_FLAIR', 'THE_MIZ', 'KARL_ANDERSON',  # wave 3c (2026-11-21):
+             # canon characters whose default is an imported model —
+             # CHAR_MODEL_DEFAULTS is the engine's only default path,
+             # so canon characters need explicit rows here or their
+             # imported models stay picker-only (PR #198's gap).
+             'GORGON', 'TERRY_FUNK', 'CHRIS_BENOIT', 'LUKE_GALLOWS',
+             'FAROOQ', 'BRADSHAW']  # wave 3d (2026-11-21) — THE_MIZ already
+             # listed above (wave 3c re-wire); the 2006 Benoit pack shares
+             # the CHRIS_BENOIT key with the primary pack.
+
+ARCH_STATS_JS = """  // Archetype stats — verbatim copy of the _ARCH_STATS table the engine's
+  // _addChar uses (that table is block-scoped inside a try{} and cannot be
+  // read from this brick, so the values are copied here, not re-derived).
+  var ARCH = {
+    powerhouse:{maxHp:120,stamina:170,chin:112,speedMultiplier:0.86,powerMultiplier:1.26,style:'BRAWLER',moves:['SCORPIO HOOK','RIGHT RIP','BODY KNEE','SUPLEX']},
+    brawler:   {maxHp:110,stamina:190,chin:104,speedMultiplier:0.94,powerMultiplier:1.14,style:'BRAWLER',moves:['FIRE JAB','SCORPIO HOOK','BODY HOOK','STOMP']},
+    striker:   {maxHp:96, stamina:210,chin:94, speedMultiplier:1.14,powerMultiplier:1.0, style:'MUAY_THAI',moves:['HEAD KICK','SPINNING ELBOW','LOW KICK','BODY KICK']},
+    technician:{maxHp:104,stamina:200,chin:100,speedMultiplier:1.02,powerMultiplier:1.02,style:'TECHNICIAN',moves:['NECKBREAKER','SUPLEX','FIRE JAB','BODY KNEE']},
+    highFlyer: {maxHp:86, stamina:236,chin:86, speedMultiplier:1.24,powerMultiplier:0.86,style:'LUCHA',moves:['RAT SWEEP','SUPERMAN PUNCH','FLYING KNEE','HEAD KICK']},
+    freeAgent: {maxHp:100,stamina:200,chin:100,speedMultiplier:1.0, powerMultiplier:1.05,style:'ORTHODOX',moves:['FIRE JAB','LEO CROSS','SCORPIO HOOK','SUPLEX']}
+  };"""
+
+
+def _strip_generated(block, marker):
+    """Remove a previously generated section: from the marker comment line to
+    the end of the block. Returns (stripped_block, was_present). Generated
+    rows are always appended at the end of their block, so everything after
+    the marker belongs to the generator."""
+    idx = block.find(marker)
+    if idx == -1:
+        return block, False
+    # back up to the newline before the marker line (the insert starts with one)
+    start = block.rfind('\n', 0, idx)
+    if start == -1:
+        start = idx
+    return block[:start].rstrip('\n') + '\n', True
+
+
+def esc(s):
+    return s.replace("\\", "\\\\").replace("'", "\\'")
+
+
+def _ensure_trailing_comma(block):
+    """Ensure the last code line of a block ends with a comma, so appended rows
+    parse. Skips trailing blank + comment lines; a comma is inserted BEFORE a
+    trailing // comment, never after it. (CHAR_ALT_MODELS' last row has no
+    trailing comma — appending rows after it without this is a SyntaxError.)"""
+    lines = block.rstrip('\n').split('\n')
+    i = len(lines) - 1
+    while i >= 0 and (not lines[i].strip() or lines[i].lstrip().startswith('//')):
+        i -= 1
+    if i >= 0:
+        s = lines[i].rstrip()
+        m = re.search(r'\s//', s)
+        code = s[:m.start()].rstrip() if m else s
+        comment = s[m.start() + 1:] if m else ''
+        if code and not code.endswith((',', '{', '[')):
+            lines[i] = code + ',' + (' ' + comment if comment else '')
+    return '\n'.join(lines) + '\n'
+
+
+def display_name(c, glb):
+    """'CAIN ELIAS · Attire 1' — name + the label of the slot holding this GLB."""
+    label = None
+    for slot, ref in (c.get('attires') or {}).items():
+        if ref['glb'] == glb:
+            label = ref['label']
+            break
+    if not label:
+        for m in c['model_sources']:
+            if m['glb'] == glb:
+                label = m['attire']
+                break
+    return "%s · %s" % (c['name'].upper(), label or 'Attire')
+
+
+def default_row(c):
+    return "  %s:{url:'%s',name:'%s'}," % (
+        c['key'], c['default_model'], esc(display_name(c, c['default_model'])))
+
+
+def library_row(c, m):
+    name = "%s · %s" % (c['name'].upper(), m['attire'])
+    if not m['rigged']:
+        name += ' (static — display only)'
+    return "  { name:'%s', url:'%s', charKey:'%s' }," % (
+        esc(name), m['glb'], c['key'])
+
+
+def alt_entries(c):
+    """Rigged non-default attires + legacy default, as CHAR_ALT_MODELS items."""
+    out = []
+    default = c.get('default_model')
+    for slot in ('ring1', 'entrance1', 'ring2', 'entrance2'):
+        ref = (c.get('attires') or {}).get(slot)
+        if ref and ref['glb'] != default:
+            out.append("{id:'%s_%s',label:'%s',url:'%s'}" % (
+                c['key'], slot, esc(ref['label']), ref['glb']))
+    leg = c.get('legacy_default')
+    if leg:
+        out.append("{id:'%s_legacy',label:'%s',url:'%s'}" % (
+            c['key'], esc(leg['label']), leg['glb']))
+    return out
+
+
+def brick_js(data):
+    """The end brick: data literal + target heights + parts API + registration."""
+    chars = data['characters']
+    heights = {c['key']: c['target_height_m'] for c in chars}
+    lit = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
+    lit = lit.replace('</script', '<\\/script')  # defensive: never close our own block
+    hlit = json.dumps(heights, ensure_ascii=False, separators=(',', ':'))
+    return """<script>
+// BANNON_MODEL_SOURCES — multi-source roster data + imported-model wiring (%s).
+// GENERATED by tools/models/gen_model_wiring.py from src/data/model_sources.json —
+// do not hand-edit; change the JSON and re-run the generator.
+// What this brick does:
+//   * window.BANNON_MODEL_SOURCES — the full roster data: per wrestler, N models
+//     keyed by source game (No Mercy, VPW2, western-heart, ...), 4 attire slots,
+//     parts, canon identity (canon_name null until Mars approves one).
+//   * window.CHAR_TARGET_HEIGHT + window.__targetHeightFor(side) — the bind path
+//     scales each GLB to its character's target height (default 1.78 m).
+//   * window.BANNON_PARTS — part slots for the creation suite (mix parts across
+//     games; select a whole model as an attire). Parts land from the full-pull
+//     lane; only Pantera's tail exists in-repo today.
+//   * Registers the 22 new characters (18 roster candidates + 4 Numbered) in
+//     CHAR_META / CHAR_ATTIRE / CHAR_HAIR / CHAR_BODY / MOVESET_DB / ROSTER_SPEC,
+//     replicating _addChar (block-scoped, not callable from a later brick).
+//     Candidates carry faction 'Roster Candidate' and a bio that starts with
+//     PROPOSAL — nothing is canon until Mars approves it.
+//   * Canon backfill (frontend lane 2026-11-19): 9 of the 12 canon cast never
+//     had a MOVESET_DB entry, so ROSTER_ALL() never listed them and they could
+//     not be selected or spawned. Canon members missing from MOVESET_DB get the
+//     archetype-template entry (+ ROSTER_SPEC, + CHAR_META from the model data
+//     with the engine's own neutral colors). Existing entries are untouched.
+window.BANNON_MODEL_SOURCES = %s;
+window.CHAR_TARGET_HEIGHT = %s;
+window.__targetHeightFor = function(side){
+  try{
+    var f=(typeof fighterFor==='function')?fighterFor(side):null;
+    var k=f?(typeof charModelKey==='function'?charModelKey(f):null):null;
+    var t=k&&window.CHAR_TARGET_HEIGHT?window.CHAR_TARGET_HEIGHT[k]:0;
+    return (t&&isFinite(t)&&t>0)?t:0;
+  }catch(e){ return 0; }
+};
+window.BANNON_PARTS = {
+  slots:['head','hair','face','torso','arms','legs','hands','feet','attire_top','attire_bottom','accessory'],
+  partsFor:function(key){
+    var c=(window.BANNON_MODEL_SOURCES.characters||[]).find(function(x){return x.key===key;});
+    return c?c.parts||[]:[];
+  },
+  partsInSlot:function(key,slot){
+    return window.BANNON_PARTS.partsFor(key).filter(function(p){return p.slot===slot;});
+  },
+  allParts:function(){
+    var out=[];(window.BANNON_MODEL_SOURCES.characters||[]).forEach(function(c){
+      (c.parts||[]).forEach(function(p){out.push({key:c.key,part:p});});});
+    return out;
+  }
+};
+(function(){
+%s
+  var list=(window.BANNON_MODEL_SOURCES&&window.BANNON_MODEL_SOURCES.characters)||[];
+  var added=0;
+  list.forEach(function(c){
+    if(c.status==='canon'){
+      // Canon backfill (frontend lane 2026-11-19): 9 of the 12 canon cast
+      // never had a MOVESET_DB entry, so ROSTER_ALL() never listed them.
+      // Canon members carry no proc data (their look lives in the engine),
+      // so only the moveset + roster-spec + identity entries are
+      // backfilled — from the model data, with the engine's own neutral
+      // colors where the data has none. The canon flag honors
+      // engine_canon where the model data records one (it differs from
+      // status for Master Sensei and Wreck Patterson); existing entries
+      // are untouched either way.
+      if(window.CHAR_META&&!window.CHAR_META[c.key]){
+        window.CHAR_META[c.key]={label:c.label,col:0x888888,accent:0xffffff,skin:0xc8987a,
+          faction:c.faction,canon:(c.engine_canon!=null?c.engine_canon:true),bio:c.bio,archetype:c.archetype};
+      }
+      if(typeof MOVESET_DB!=='undefined'&&!MOVESET_DB[c.key]){
+        var a=ARCH[c.archetype]||ARCH.freeAgent;
+        MOVESET_DB[c.key]={maxHp:a.maxHp,stamina:a.stamina,chin:a.chin,speedMultiplier:a.speedMultiplier,
+          powerMultiplier:a.powerMultiplier,moves:a.moves.slice()};
+        if(typeof ROSTER_SPEC!=='undefined'&&!ROSTER_SPEC[c.key])
+          ROSTER_SPEC[c.key]={style:a.style,heightScale:1.0,reachScale:1.0};
+        added++;
+      }
+      return;
+    }
+    if(c.status!=='candidate'&&c.status!=='numbered') return;
+    if(!c.proc) return;
+    if(window.CHAR_META&&!window.CHAR_META[c.key]){
+      window.CHAR_META[c.key]={label:c.label,col:c.proc.col,accent:c.proc.accent,skin:c.proc.skin,
+        faction:c.faction,canon:false,bio:c.bio,archetype:c.archetype};
+    }
+    if(window.CHAR_ATTIRE) window.CHAR_ATTIRE[c.key]=window.CHAR_ATTIRE[c.key]||c.proc.attire;
+    if(window.CHAR_HAIR) window.CHAR_HAIR[c.key]=window.CHAR_HAIR[c.key]||c.proc.hair;
+    if(window.CHAR_BODY) window.CHAR_BODY[c.key]=window.CHAR_BODY[c.key]||c.proc.body;
+    if(typeof MOVESET_DB!=='undefined'&&!MOVESET_DB[c.key]){
+      var a=ARCH[c.archetype]||ARCH.freeAgent;
+      MOVESET_DB[c.key]={maxHp:a.maxHp,stamina:a.stamina,chin:a.chin,speedMultiplier:a.speedMultiplier,
+        powerMultiplier:a.powerMultiplier,moves:a.moves.slice()};
+      if(typeof ROSTER_SPEC!=='undefined'&&!ROSTER_SPEC[c.key])
+        ROSTER_SPEC[c.key]={style:a.style,heightScale:1.0,reachScale:1.0};
+      added++;
+    }
+  });
+  try{ console.log('[models] BANNON_MODEL_SOURCES: '+list.length+' characters, '+added+' new on the roster'); }catch(e){}
+})();
+</script>
+""" % (MARK, lit, hlit, ARCH_STATS_JS)
+
+
+def apply_defaults(text, chars, log):
+    by_key = {c['key']: c for c in chars}
+    start = text.index('const CHAR_MODEL_DEFAULTS = {')
+    end = text.index('\n};', start)
+    block = text[start:end]
+    # 1a. change the 9 canon defaults (replace the LAST row per key — the
+    # effective one; an earlier shadowed duplicate row, if any, is left alone).
+    for key in CHANGED_CANON:
+        c = by_key[key]
+        new_row = default_row(c)
+        if new_row.strip() in block:
+            log.append('defaults: %s already new' % key)
+            continue
+        # NOTE: [ \t]*, never \s*, around the row — \s* matches newlines, so a
+        # \s* after the row's closing brace would eat the blank line + the
+        # following comment line and the replacement would DELETE that comment.
+        pat = re.compile(r"^[ \t]*%s[ \t]*:[ \t]*\{[ \t]*url[ \t]*:[ \t]*'[^']*'[ \t]*,[ \t]*name[ \t]*:[ \t]*'[^']*'[ \t]*\}[ \t]*,?[ \t]*(//.*)?$" % key,
+                         re.M)
+        matches = list(pat.finditer(block))
+        assert matches, 'no CHAR_MODEL_DEFAULTS row for %s' % key
+        m = matches[-1]
+        block = block[:m.start()] + new_row + block[m.end():]
+        log.append('defaults: %s -> %s' % (key, c['default_model']))
+    # 1b. insert the new defaults (3 canon + 17 candidates + 4 Numbered).
+    # Wave 3d (2026-11-21): dedupe — a character that is BOTH in NEW_CANON
+    # and a candidate (THE_MIZ, TERRY_FUNK: canon_name null, status
+    # candidate) used to get TWO identical rows, because new_keys was the
+    # plain concatenation. Identical duplicate keys are harmless in JS
+    # (later wins, same value) but they bloat the generated block and hide
+    # real duplication bugs. dict.fromkeys preserves first-seen order.
+    new_keys = list(dict.fromkeys(
+        NEW_CANON + [c['key'] for c in chars
+                     if c['status'] in ('candidate', 'numbered')
+                     and c.get('default_model')]))
+    block, had_old = _strip_generated(
+        block, '  // --- imported models (%s)' % MARK)
+    if had_old:
+        log.append('defaults: replaced %d generated rows from current JSON' % len(new_keys))
+    rows = ['\n  // --- imported models (%s) — generated, see tools/models/gen_model_wiring.py ---' % MARK,
+            '  // THEORY has no default: all four imported attires are unrigged statics.']
+    for key in new_keys:
+        if key not in by_key:
+            # A NEW_CANON character whose model PR hasn't merged into this
+            # branch yet (e.g. wave 2's SCOTT_HALL on a branch cut before
+            # PR #215 merges) — skip it, don't crash the whole run. The
+            # row lands when that character's merge runs the generator.
+            log.append('defaults: %s not in model_sources.json (skipped)' % key)
+            continue
+        rows.append(default_row(by_key[key]))
+    block = _ensure_trailing_comma(block).rstrip('\n') + '\n' + '\n'.join(rows) + '\n'
+    if not had_old:
+        log.append('defaults: inserted %d new rows' % len(new_keys))
+    return text[:start] + block + text[end:]
+
+
+def apply_library(text, chars, log):
+    start = text.index('const MODEL_LIBRARY = [')
+    end = text.index('\n];', start)
+    block = text[start:end]
+    block, had_old = _strip_generated(
+        block, '  // --- imported models (%s)' % MARK)
+    rows = ['\n  // --- imported models (%s) — generated, see tools/models/gen_model_wiring.py ---' % MARK,
+            '  // Static entries are display-only (they cannot articulate in-ring) and are labeled as such.']
+    n = 0
+    for c in chars:
+        for m in c['model_sources']:
+            rows.append(library_row(c, m))
+            n += 1
+    block = _ensure_trailing_comma(block).rstrip('\n') + '\n' + '\n'.join(rows) + '\n'
+    if had_old:
+        log.append('library: replaced generated rows from current JSON (%d rows)' % n)
+    else:
+        log.append('library: inserted %d rows' % n)
+    return text[:start] + block + text[end:]
+
+
+def apply_alts(text, chars, log):
+    start = text.index('window.CHAR_ALT_MODELS = {')
+    end = text.index('\n};', start)
+    block = text[start:end]
+    new_rows = []
+    for c in chars:
+        entries = alt_entries(c)
+        if not entries:
+            continue
+        key = c['key']
+        pat = re.compile(r"^([ \t]*%s:[ \t]*\[)(.*)(\][ \t]*,?[ \t]*)$" % key, re.M)
+        m = pat.search(block)
+        if m:
+            if entries[0] in m.group(2):
+                log.append('alts: %s already has new entries' % key)
+                continue
+            block = block[:m.start()] + m.group(1) + m.group(2).rstrip() + \
+                ', ' + ', '.join(entries) + m.group(3) + block[m.end():]
+            log.append('alts: %s += %d entries' % (key, len(entries)))
+        else:
+            new_rows.append('  %s: [ %s ],' % (key, ', '.join(entries)))
+    if new_rows:
+        # Per-key dedup above already prevents double-insertion (a key present
+        # in the block takes the append-or-skip branch), so new key rows are
+        # ALWAYS inserted — never skipped on the MARK. Skipping here is what
+        # left the 2K26 characters without alt-attire rows on a re-run.
+        ins = ''
+        if not (MARK in block and 'imported attires' in block):
+            ins = '\n  // --- imported attires (%s) — generated, see tools/models/gen_model_wiring.py ---' % MARK
+        block = _ensure_trailing_comma(block).rstrip('\n') + ins + '\n' + '\n'.join(new_rows) + '\n'
+        log.append('alts: inserted %d new rows' % len(new_rows))
+    return text[:start] + block + text[end:]
+
+
+def apply_bonemap(text, log):
+    old = "[['mixamorigSpine2','Spine2','spine_03'], 'spineMid','chest'],"
+    new = "[['mixamorigSpine2','Spine2','spine_03','Chest'], 'spineMid','chest'],  // 'Chest' added %s: Pantera's 22-joint WH rig names its chest bone 'Chest'" % MARK
+    if new in text:
+        log.append('bonemap: already applied')
+        return text
+    assert text.count(old) == 1, 'BONE_MAP_EXACT Spine2 row count != 1 (%d)' % text.count(old)
+    log.append('bonemap: added Chest to Spine2 row')
+    return text.replace(old, new, 1)
+
+
+def apply_bindhook(text, log):
+    old = 'let s=1.78/hgt;'
+    new = 'let s=((window.__targetHeightFor?window.__targetHeightFor(side):0)||1.78)/hgt;'
+    if new in text:
+        log.append('bindhook: already applied')
+        return text
+    assert text.count(old) == 1, 'bind scale line count != 1 (%d)' % text.count(old)
+    log.append('bindhook: scale now uses per-character target height (1.78 default)')
+    return text.replace(old, new, 1)
+
+
+BRICK_START = '<script>\n// BANNON_MODEL_SOURCES \u2014 multi-source roster data'
+
+
+def apply_brick(text, data, log):
+    if BRICK_START in text:
+        s = text.index(BRICK_START)
+        e = text.index('</script>', s) + len('</script>')
+        # The brick is the last thing before </html>; swallow the blank lines
+        # between </script> and </html> so re-runs don't add one per run.
+        h = text.find('</html>', e)
+        if h != -1 and text[e:h].strip() == '':
+            e = h
+        text = text[:s] + brick_js(data) + text[e:]
+        log.append('brick: replaced BANNON_MODEL_SOURCES brick with current JSON')
+        return text
+    if 'window.BANNON_MODEL_SOURCES' in text:
+        # A brick exists but not in the expected shape — do not touch it.
+        log.append('brick: present but unrecognized shape, left alone')
+        return text
+    assert text.count('</html>') == 1, 'expected exactly one </html>'
+    log.append('brick: inserted BANNON_MODEL_SOURCES brick before </html>')
+    return text.replace('</html>', brick_js(data) + '\n</html>', 1)
+
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    check = '--check' in sys.argv
+    root = args[0] if args else '.'
+    data = json.load(open(root + '/src/data/model_sources.json', encoding='utf-8'))
+    chars = data['characters']
+    for fname in ('BANNON_v150.html', 'BANNON_v150.src.html'):
+        path = root + '/' + fname
+        text = open(path, encoding='utf-8').read()
+        log = []
+        text = apply_defaults(text, chars, log)
+        text = apply_library(text, chars, log)
+        text = apply_alts(text, chars, log)
+        text = apply_bonemap(text, log)
+        text = apply_bindhook(text, log)
+        text = apply_brick(text, data, log)
+        print('== %s ==' % fname)
+        for line in log:
+            print('  ' + line)
+        if not check:
+            open(path, 'w', encoding='utf-8').write(text)
+            print('  WROTE %s (%d bytes)' % (path, len(text.encode('utf-8'))))
+
+
+if __name__ == '__main__':
+    main()
