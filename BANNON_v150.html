@@ -88601,3 +88601,718 @@ try{
 try{ console.log('[BANNON_BODY_MORPHS] unlock loaded v' + B.version + ' (kill switch: BANNON_BODY_MORPHS.enabled)'); }catch(e){}
 })();
 </script>
+<!-- BANNON · CUSTOMIZE NM+2K19+WMXIX (pull-in providers, v1.0.0) -->
+<!--
+  BANNON_CUSTOMIZE_NM_2K19 — No Mercy + WWE 2K19 + WrestleMania XIX
+  creation data, wired into window.BANNON_CUSTOMIZE (pull-nm-2k19 lane).
+
+  WHAT IT PULLS IN (all verified absent from muse/web-upgrade first):
+  - No Mercy CAW: 243 menu options (15 categories) + 260 default-costume
+    recipes + the 3,570-entry NM mesh pool (already indexed in Bannon —
+    read in place, never copied).
+  - WrestleMania XIX CAW: 2,690 parts (16 categories) from the file
+    catalog Bannon already holds (wmxix-caw-catalog.tsv — referenced,
+    not copied) + 126 wrestler OBJs now in assets/models/wmxix/.
+  - WWE 2K19 CAW: 110 texture slots (CNCT tables, 5 characters) + the
+    10 raw CNPC/CNCT part-data files.
+  Total supplemental catalog: 3,043 parts in the CUSTOMIZE catalog shape.
+
+  HOW IT WIRES (brick pattern: append-only, kill switches, never-throws):
+  1. MERGE — the supplemental catalog appends into BANNON_CUSTOMIZE's
+     loaded catalog (dedupe by cas_id; never overwrites a 2K26 part) and
+     the supplemental slot map adds its 32 categories to B.slots (never
+     overwrites a 2K26 slot). This is the LIVE path: EDIT screens browse
+     the pulled parts through the engine's own listParts/searchParts.
+  2. PROVIDERS — registers 'parts' + 'hair' providers per the v1.1.0
+     contract (registerProvider). NOTE: v1.1.0 consults only 'face' and
+     'body' providers, so these are inert inside the engine today and
+     live for future engine versions; the merge above is what makes the
+     parts browsable now. No 'face' provider is registered: the pulled
+     face entries are PARTS, not morphs, and listing them as morphs
+     would corrupt setFaceMorph.
+  3. STANDALONE DATA API — listParts/searchParts/listCategories/
+     listCostumes work without the engine, so EDIT screens can browse
+     the pulled data before the engine lands.
+
+  HONEST NO-OP: if window.BANNON_CUSTOMIZE is absent (the engine is not
+  landed yet), the brick registers nothing and merges nothing — status()
+  reports engine:'not-landed' and the standalone API still works.
+
+  HONEST APPLY: NO pulled part is directly appliable by setPart today —
+  NM/WMXIX parts are unrigged OBJs or undecoded YMG, 2K19 slots are
+  texture names. apply() always returns {ok:false} with the specific
+  reason (geometry_status), never a faked swap. Apply becomes real when
+  the geometry conversions land (OBJ→GLB + rig, YMG decode); the tools
+  for those live in tools/nm-2k19/.
+
+  Kill switch: window.BANNON_CUSTOMIZE_NM_2K19_ENABLED = false (brick
+  loads but stays inert; status() still answers).
+-->
+<script>
+(function(){
+'use strict';
+if (window.BANNON_CUSTOMIZE_NM_2K19) return; // idempotent — never double-install
+var VERSION = '1.0.0';
+function enabled(){ return window.BANNON_CUSTOMIZE_NM_2K19_ENABLED !== false; }
+
+var PATHS = {
+  CATALOG: 'assets/creation/nm-2k19-caw-parts.json',
+  SLOTS: 'assets/creation/nm-2k19-slots.json',
+  MESH_POOL: 'assets/creation/nomercy-mesh-pool-index.json',
+  COSTUMES: 'assets/creation/nm-default-costumes.json'
+};
+var HAIR_CATS = { NM_HAIR: 1, NM_FRONT_HAIR: 1, NM_FACIAL_HAIR: 1, WMXIX_HAIR: 1 };
+var HAIR_SLOTS = { '_a_hairl0_n': 1, '_a_hairl1_n': 1, hairdye: 1, hairdyeo: 1,
+  goateedye: 1, goateedyeo: 1 };
+
+// Apply-failure reasons, one per geometry status (stable strings).
+var APPLY_REASONS = {
+  'menu-option-only': 'no-geometry',
+  'ymg-geometry-pending': 'ymg-decode-pending',
+  'texture-only': 'texture-only-no-mesh',
+  'placeholder-no-geometry': 'no-geometry',
+  'undecoded': 'undecoded',
+  'obj-referenced': 'obj-needs-glb-conversion'
+};
+
+var catalog = null;      // nm-2k19-caw-parts.json
+var slots = null;        // nm-2k19-slots.json
+var meshPool = null;     // nomercy-mesh-pool-index.json (already in Bannon)
+var costumes = null;     // nm-default-costumes.json (lazy)
+var _ensurePromise = null, _costumePromise = null;
+var _merged = false, _providersRegistered = false;
+var _partById = null;
+
+function fetchJson(url){
+  if (typeof fetch !== 'function') return Promise.resolve(null);
+  return fetch(url).then(function(r){
+    if (!r || !r.ok) return null;
+    return r.json().catch(function(){ return null; });
+  }).catch(function(){ return null; });
+}
+
+// Load the pulled data + merge into the engine when it is present.
+// Idempotent; safe to call before/after the engine lands.
+function ensure(){
+  if (!enabled()) return Promise.resolve(false);
+  if (_ensurePromise) return _ensurePromise;
+  _ensurePromise = Promise.all([
+    fetchJson(PATHS.CATALOG),
+    fetchJson(PATHS.SLOTS),
+    fetchJson(PATHS.MESH_POOL)
+  ]).then(function(res){
+    catalog = res[0]; slots = res[1]; meshPool = res[2];
+    _partById = null;
+    mergeIntoEngine();
+    registerProviders();
+    return true;
+  }).catch(function(){ return false; });
+  return _ensurePromise;
+}
+
+// Append-only merge into BANNON_CUSTOMIZE's loaded data. Never overwrites
+// a 2K26 part or slot. No-ops honestly when the engine is absent.
+function mergeIntoEngine(){
+  try{
+    if (!enabled() || _merged) return { ok: _merged, reason: _merged ? undefined : 'not-merged' };
+    var B = window.BANNON_CUSTOMIZE;
+    if (!B) return { ok: false, reason: 'engine-not-landed' };
+    if (!catalog || !catalog.parts) return { ok: false, reason: 'catalog-not-loaded' };
+    // The engine's loadData must have run (or run now) so B.catalog exists.
+    var doMerge = function(){
+      try{
+        if (!B.catalog) { B.catalog = { parts: [], _meta: { source: 'nm-2k19-pull' } }; B.catalogSource = 'nm-2k19'; }
+        if (!B.catalog.parts) B.catalog.parts = [];
+        var seen = {};
+        B.catalog.parts.forEach(function(p){ if (p && p.cas_id) seen[p.cas_id] = 1; });
+        var added = 0;
+        catalog.parts.forEach(function(p){
+          if (!p || !p.cas_id || seen[p.cas_id]) return;
+          seen[p.cas_id] = 1;
+          B.catalog.parts.push(p);
+          added++;
+        });
+        if (slots && slots.slots){
+          if (!B.slots) B.slots = { slots: {} };
+          if (!B.slots.slots) B.slots.slots = {};
+          var catsAdded = 0;
+          for (var c in slots.slots){
+            if (!B.slots.slots[c]){ B.slots.slots[c] = slots.slots[c]; catsAdded++; }
+          }
+          _merged = true;
+          return { ok: true, partsAdded: added, catsAdded: catsAdded };
+        }
+        _merged = true;
+        return { ok: true, partsAdded: added, catsAdded: 0 };
+      }catch(e){ return { ok: false, reason: 'merge-failed', error: String(e && e.message || e) }; }
+    };
+    if (typeof B.loadData === 'function'){
+      // loadData is cached on the engine; this resolves immediately when
+      // the data is already loaded, and waits for it otherwise.
+      B.loadData().then(function(){ doMerge(); }).catch(function(){ doMerge(); });
+      return { ok: true, reason: 'merge-pending' };
+    }
+    return doMerge();
+  }catch(e){ return { ok: false, reason: 'merge-failed', error: String(e && e.message || e) }; }
+}
+
+function partIndex(){
+  if (_partById) return _partById;
+  _partById = {};
+  if (catalog && catalog.parts){
+    catalog.parts.forEach(function(p){ if (p && p.cas_id) _partById[p.cas_id] = p; });
+  }
+  return _partById;
+}
+
+// Provider list items: FRESH objects every call (the engine mutates the
+// .source field on the items it receives — cached objects would leak).
+function providerItems(hairOnly){
+  var out = [];
+  try{
+    if (catalog && catalog.parts){
+      catalog.parts.forEach(function(p){
+        if (!p || !p.cas_id) return;
+        if (hairOnly && !HAIR_CATS[p.cat] && !(p.cat === 'K19_TEXTURE' && HAIR_SLOTS[p.name])) return;
+        out.push({ id: p.cas_id, label: p.name || p.cas_id, cat: p.cat,
+          source: p.source || 'nm-2k19-pull',
+          geometry_status: p.geometry_status || 'unknown',
+          source_file: p.source_file || null });
+      });
+    }
+    // NM mesh-pool entries ride the 'parts' provider (not 'hair': the pool
+    // has no hair/body split — most entries are unlabeled).
+    if (!hairOnly && meshPool && meshPool.models){
+      meshPool.models.forEach(function(m){
+        if (!m || !m.file_id) return;
+        out.push({ id: 'nm-mesh-' + String(m.file_id).replace(/^0x/i, ''),
+          label: (m.label && m.label.trim()) || m.file || m.file_id,
+          cat: 'NM_MESH_POOL', source: 'No Mercy (N64, AKI)',
+          geometry_status: 'obj-referenced',
+          source_file: 'assets/creation/nomercy-mesh-pool-index.json',
+          mesh_file: m.file, nverts: m.nverts, nfaces: m.nfaces });
+      });
+    }
+  }catch(e){}
+  return out;
+}
+
+function providerApply(id){
+  try{
+    var p = partIndex()[id];
+    if (p) return { ok: false, reason: APPLY_REASONS[p.geometry_status] || 'no-geometry', id: id,
+      geometry_status: p.geometry_status || 'unknown' };
+    if (id && String(id).indexOf('nm-mesh-') === 0)
+      return { ok: false, reason: 'obj-needs-glb-conversion', id: id };
+    return { ok: false, reason: 'no-such-part', id: id };
+  }catch(e){ return { ok: false, reason: 'apply-failed', id: id }; }
+}
+
+function registerProviders(){
+  try{
+    if (_providersRegistered) return true;
+    var B = window.BANNON_CUSTOMIZE;
+    if (!B || typeof B.registerProvider !== 'function') return false;
+    var partsProv = { name: 'nm-2k19-parts',
+      list: function(){ ensure(); return providerItems(false); },
+      apply: function(f, id){ return providerApply(id); } };
+    var hairProv = { name: 'nm-2k19-hair',
+      list: function(){ ensure(); return providerItems(true); },
+      apply: function(f, id){ return providerApply(id); } };
+    var okP = B.registerProvider('parts', partsProv);
+    var okH = B.registerProvider('hair', hairProv);
+    _providersRegistered = !!(okP && okH);
+    return _providersRegistered;
+  }catch(e){ return false; }
+}
+
+// ================= STANDALONE DATA API (works without the engine) =================
+function norm(s){ return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+
+function listCategories(){
+  ensure();
+  var out = [];
+  try{
+    if (slots && slots.slots){
+      for (var c in slots.slots){
+        out.push({ cat: c, kind: slots.slots[c].kind || 'unknown',
+          status: slots.slots[c].status || 'unknown',
+          partCount: slots.slots[c].partCount || 0 });
+      }
+    }
+    out.sort(function(a, b){ return a.cat < b.cat ? -1 : 1; });
+  }catch(e){}
+  return out;
+}
+
+function listParts(category, opts){
+  ensure();
+  opts = opts || {};
+  var out = { category: category, parts: [], total: 0,
+              offset: opts.offset || 0, limit: opts.limit || 50 };
+  try{
+    if (!catalog || !catalog.parts) return out;
+    var q = norm(opts.search || '');
+    var all = [];
+    catalog.parts.forEach(function(p){
+      if (p.cat !== category) return;
+      if (q && norm(p.name || '').indexOf(q) < 0 &&
+          norm(p.cas_id || '').indexOf(q) < 0) return;
+      all.push(p);
+    });
+    out.total = all.length;
+    out.parts = all.slice(out.offset, out.offset + out.limit);
+  }catch(e){}
+  return out;
+}
+
+function searchParts(q, limit){
+  ensure();
+  var out = [];
+  try{
+    if (!catalog || !catalog.parts || !q) return out;
+    var nq = norm(q);
+    for (var i = 0; i < catalog.parts.length; i++){
+      var p = catalog.parts[i];
+      if (norm(p.name || '').indexOf(nq) >= 0 ||
+          norm(p.cas_id || '').indexOf(nq) >= 0){
+        out.push(p);
+        if (out.length >= (limit || 50)) break;
+      }
+    }
+  }catch(e){}
+  return out;
+}
+
+function getPart(casId){
+  ensure();
+  try{ return partIndex()[casId] || null; }catch(e){ return null; }
+}
+
+function ensureCostumes(){
+  if (costumes) return Promise.resolve(costumes);
+  if (_costumePromise) return _costumePromise;
+  _costumePromise = fetchJson(PATHS.COSTUMES).then(function(c){
+    costumes = c; _costumePromise = null; return costumes;
+  });
+  return _costumePromise;
+}
+
+function listCostumes(){
+  // Sync view of the loaded recipes ([] until ensureCostumes resolves).
+  ensureCostumes();
+  try{ return costumes ? costumes.slice() : []; }catch(e){ return []; }
+}
+
+function costumeBySlot(slot){
+  ensureCostumes();
+  try{
+    if (!costumes) return [];
+    return costumes.filter(function(c){ return c && c.slot === slot; });
+  }catch(e){ return []; }
+}
+
+function applyCostume(){
+  // Recipes reference NM slots with no GLB geometry — applying one would
+  // be a faked swap. The EDIT screens show recipes as reference until
+  // the NM geometry conversions land.
+  return { ok: false, reason: 'costume-not-appliable',
+    detail: 'NM costume recipes name NM slots/parts with no donor GLB; see tools/nm-2k19/ for the conversion work.' };
+}
+
+function status(){
+  var B = null;
+  try{ B = window.BANNON_CUSTOMIZE || null; }catch(e){}
+  return {
+    version: VERSION, enabled: enabled(),
+    engine: !enabled() ? 'disabled' : (B ? 'landed' : 'not-landed'),
+    providersRegistered: _providersRegistered,
+    catalogMerged: _merged,
+    loaded: {
+      catalog: !!(catalog && catalog.parts),
+      slots: !!(slots && slots.slots),
+      meshPool: !!(meshPool && meshPool.models),
+      costumes: !!costumes
+    },
+    counts: {
+      catalogParts: (catalog && catalog.parts) ? catalog.parts.length : 0,
+      slotCategories: (slots && slots.slots) ? Object.keys(slots.slots).length : 0,
+      meshPoolEntries: (meshPool && meshPool.models) ? meshPool.models.length : 0,
+      costumes: costumes ? costumes.length : 0
+    }
+  };
+}
+
+// Warm the data on idle so the first EDIT-screen browse is fast; never
+// blocks boot. Every public method also calls ensure().
+try{
+  if (typeof requestIdleCallback === 'function')
+    requestIdleCallback(function(){ ensure(); }, { timeout: 5000 });
+  else if (typeof setTimeout === 'function')
+    setTimeout(function(){ ensure(); }, 0);
+}catch(e){}
+
+try{ if (window.console && window.console.log) console.log('%c[BANNON_CUSTOMIZE_NM_2K19] v' + VERSION + ' — NM + 2K19 + WMXIX creation data (lazy; .ensure())', 'color:#ffd23f'); }catch(e){}
+window.BANNON_CUSTOMIZE_NM_2K19 = {
+  VERSION: VERSION, enabled: enabled, PATHS: PATHS,
+  ensure: ensure, mergeIntoEngine: mergeIntoEngine,
+  registerProviders: registerProviders,
+  listCategories: listCategories, listParts: listParts,
+  searchParts: searchParts, getPart: getPart,
+  listCostumes: listCostumes, costumeBySlot: costumeBySlot,
+  applyCostume: applyCostume, ensureCostumes: ensureCostumes,
+  status: status
+};
+})();
+// === BANNON_CUSTOMIZE_NM_2K19 — END ===
+</script>
+<!-- BANNON · CLIPS NM+2K19+WMXIX (move-library lookup, v1.0.0) -->
+<!--
+  BANNON_CLIPS_NM_2K19 — runtime lookup over the No Mercy + WWE 2K19 +
+  WrestleMania XIX motion banks (pull-nm-2k19 lane). Mirrors the
+  BANNON_CLIPS2K26 contract (manifest-driven, lazy linkage, never-throws,
+  toBannonClip seam) for the three non-2K26 banks:
+
+  - NO MERCY: 5,787 AKI clips (4,434 move + 1,353 system), full-bank
+    manifest at assets/moves/nm/clips-manifest.json. 545 are converted
+    to Bannon clip JSONs (M3 lane: assets/moves/no-mercy/clips/NM_*;
+    sibling lane: assets/moves/clips/AKI_*) and PLAY today. The other
+    5,242 convert in follow-up batches from the same assignments file +
+    tools/aki/aki_to_bannon.py (M3's documented process). The raw .npy
+    pack (assets/moves/nm/clips.pack) is a follow-up: held by an
+    execution-risk flag on the bulk binary fetch — the manifest carries
+    per-clip WH source file + blob SHA so nothing is lost, and the pack
+    builder is tools/nm-2k19/build_nm_clip_pack.py.
+  - WMXIX: 170 ringmotion clips (indexed at assets/moves/wmxix-clip-
+    index.json — referenced, not copied, per the M4 convention) + 1,905
+    gameplay clips (assets/moves/wmxix/clips.json registry). 11 clips
+    are loadable in-repo (7 samples + 5 testbed, 1 overlap). Move names
+    for ringmotion clips are PROVISIONAL registry labels (WH's
+    WMXIX-MOVES.json) — never presented as canon names.
+  - 2K19: 1,000 motion .bins indexed at assets/moves/2k19/
+    motion-manifest.json (127 empty). YANM keyframe VALUES are not
+    decoded yet (yanm.py reads structure only) — every motion reports
+    yanm-keyframes-pending honestly; the .bin bytes stay in WH.
+
+  What this brick does NOT do: retarget clips onto Bannon's rig, or play
+  an unconverted clip. toBannonClip() returns {ok:true} ONLY for the
+  already-converted NM Bannon JSONs (same schema as assets/moves/clips/);
+  everything else returns {ok:false} with the specific reason. This
+  brick never touches loadClipFor or STUDIO.clips, so an unconverted or
+  unretargeted clip can never reach a match by accident.
+
+  Kill switch: window.BANNON_CLIPS_NM_2K19_ENABLED = false (brick loads
+  but stays inert). -->
+<script>
+window.BANNON_CLIPS_NM_2K19 = (function(){
+  'use strict';
+  var VERSION = '1.0.0';
+  function enabled(){ return window.BANNON_CLIPS_NM_2K19_ENABLED !== false; }
+
+  var PATHS = {
+    NM_MANIFEST: 'assets/moves/nm/clips-manifest.json',
+    WMXIX_RING_INDEX: 'assets/moves/wmxix-clip-index.json',
+    WMXIX_GAMEPLAY: 'assets/moves/wmxix/clips.json',
+    WMXIX_MOVES: 'assets/moves/wmxix/ringmotion-moves-provisional.json',
+    K19_MANIFEST: 'assets/moves/2k19/motion-manifest.json',
+    WMXIX_SAMPLES: 'assets/moves/wmxix-samples',
+    WMXIX_TESTBED: 'assets/moves/wmxix-samples/testbed'
+  };
+
+  // Ringmotion clips loadable in-repo (samples + testbed). Keyed by the
+  // ringmotion stem (a000_0a, b002_0a, ...); value is the repo file.
+  var WMXIX_LOADABLE = {
+    a000_0a: 'testbed/anim_idle.json',
+    a001_0a: 'a001_0a.json',
+    a002_0a: 'a002_0a.json',
+    b: 'testbed/anim_punch.json',
+    b001_0a: 'testbed/anim_kick.json',
+    b002_0a: 'testbed/anim_grapple.json',
+    c000_0a: 'c000_0a.json',
+    c138_0a: 'c138_0a.json',
+    c400_0a: 'c400_0a.json',
+    d000_0a: 'd000_0a.json',
+    d100_0a: 'd100_0a.json'
+  };
+
+  var nmManifest = null;      // nm clips-manifest.json
+  var nmById = null;          // NM_<FID> -> entry
+  var nmByAnimId = null;      // anim_id -> entries[]
+  var wmxixRing = null;       // wmxix-clip-index.json
+  var wmxixRingById = null;   // canon_id -> entry
+  var wmxixGameplay = null;   // wmxix/clips.json (lazy, 1.77 MB)
+  var wmxixGameplayById = null;
+  var wmxixMoves = null;      // provisional moves (lazy)
+  var k19Manifest = null;     // 2k19 motion-manifest.json
+  var k19ById = null;         // motion_id -> entry
+  var clipCache = {};         // load key -> validated record
+  var loadPromise = null, gameplayPromise = null, movesPromise = null;
+
+  function fetchJson(url){
+    if (typeof fetch !== 'function') return Promise.resolve(null);
+    return fetch(url).then(function(r){ if (!r || !r.ok) return null; return r.json(); })
+      .catch(function(){ return null; });
+  }
+  function normId(s){ return String(s || '').toUpperCase().replace(/^0X/, ''); }
+
+  /* Load the small manifests (NM 3.2 MB + WMXIX ring 78 KB + 2K19 520 KB). */
+  function ensure(){
+    if (!enabled()) return Promise.resolve(false);
+    if (nmManifest && wmxixRing && k19Manifest) return Promise.resolve(true);
+    if (loadPromise) return loadPromise;
+    loadPromise = Promise.all([
+      fetchJson(PATHS.NM_MANIFEST),
+      fetchJson(PATHS.WMXIX_RING_INDEX),
+      fetchJson(PATHS.K19_MANIFEST)
+    ]).then(function(rs){
+      var i, e;
+      if (rs[0] && rs[0].entries){
+        nmManifest = rs[0]; nmById = {}; nmByAnimId = {};
+        for (i = 0; i < nmManifest.entries.length; i++){
+          e = nmManifest.entries[i];
+          nmById[normId(e.clip_id)] = e;
+          if (e.anim_id != null){
+            var k = String(e.anim_id);
+            if (!nmByAnimId[k]) nmByAnimId[k] = [];
+            nmByAnimId[k].push(e);
+          }
+        }
+      }
+      if (rs[1] && rs[1].clips){
+        wmxixRing = rs[1]; wmxixRingById = {};
+        for (i = 0; i < wmxixRing.clips.length; i++){
+          e = wmxixRing.clips[i];
+          wmxixRingById[normId(e.canon_id)] = e;
+        }
+      }
+      if (rs[2] && rs[2].entries){
+        k19Manifest = rs[2]; k19ById = {};
+        for (i = 0; i < k19Manifest.entries.length; i++){
+          e = k19Manifest.entries[i];
+          k19ById[normId(e.motion_id)] = e;
+        }
+      }
+      loadPromise = null;
+      return !!(nmManifest && wmxixRing && k19Manifest);
+    });
+    return loadPromise;
+  }
+  /* Load the WMXIX gameplay registry (1.77 MB) + provisional moves (lazy). */
+  function ensureGameplay(){
+    if (!enabled()) return Promise.resolve(false);
+    if (wmxixGameplay) return Promise.resolve(true);
+    if (gameplayPromise) return gameplayPromise;
+    gameplayPromise = fetchJson(PATHS.WMXIX_GAMEPLAY).then(function(g){
+      if (g){
+        wmxixGameplay = g; wmxixGameplayById = {};
+        var list = g.clips || g.entries || g;
+        if (Array.isArray(list)){
+          for (var i = 0; i < list.length; i++){
+            var e = list[i];
+            if (e && e.clip_id) wmxixGameplayById[normId(e.clip_id)] = e;
+          }
+        }
+      }
+      gameplayPromise = null;
+      return !!wmxixGameplay;
+    });
+    return gameplayPromise;
+  }
+  function ensureMoves(){
+    if (!enabled()) return Promise.resolve(false);
+    if (wmxixMoves) return Promise.resolve(true);
+    if (movesPromise) return movesPromise;
+    movesPromise = fetchJson(PATHS.WMXIX_MOVES).then(function(m){
+      if (m) wmxixMoves = m;
+      movesPromise = null;
+      return !!wmxixMoves;
+    });
+    return movesPromise;
+  }
+
+  /* ---- No Mercy ---- */
+  function nmClips(){ return (nmManifest && nmManifest.entries) ? nmManifest.entries.slice() : []; }
+  function nmClipById(clipId){
+    if (!nmById) return null;
+    return nmById[normId(clipId)] || null;
+  }
+  function nmClipsForAnimId(animId){
+    if (!nmByAnimId) return [];
+    return (nmByAnimId[String(animId)] || []).slice();
+  }
+  // Moves (by name, case-insensitive substring) -> their clips.
+  function nmClipsForMove(name){
+    var out = [];
+    if (!nmManifest || !nmManifest.entries || !name) return out;
+    var q = String(name).toLowerCase();
+    for (var i = 0; i < nmManifest.entries.length; i++){
+      var e = nmManifest.entries[i];
+      var moves = e.moves || [];
+      for (var j = 0; j < moves.length; j++){
+        if (String(moves[j].name || '').toLowerCase().indexOf(q) >= 0){
+          out.push(e); break;
+        }
+      }
+    }
+    return out;
+  }
+  function nmConverted(){
+    if (!nmManifest || !nmManifest.entries) return [];
+    return nmManifest.entries.filter(function(e){ return !!e.converted; });
+  }
+  function nmUnconvertedCount(){
+    if (!nmManifest || !nmManifest._meta || !nmManifest._meta.counts) return 0;
+    return nmManifest._meta.counts.unconverted || 0;
+  }
+
+  /* ---- WMXIX ---- */
+  function wmxixRingClips(){ return (wmxixRing && wmxixRing.clips) ? wmxixRing.clips.slice() : []; }
+  function wmxixRingClipById(canonId){
+    if (!wmxixRingById) return null;
+    return wmxixRingById[normId(canonId)] || null;
+  }
+  function wmxixGameplayClipById(clipId){
+    return ensureGameplay().then(function(){
+      if (!wmxixGameplayById) return null;
+      return wmxixGameplayById[normId(clipId)] || null;
+    });
+  }
+  // Provisional ringmotion moves (names are registry labels, NOT canon).
+  function wmxixProvisionalMoves(){
+    return ensureMoves().then(function(){
+      if (!wmxixMoves) return null;
+      return { moves: wmxixMoves.moves || [],
+               provisional: true,
+               note: 'Move names are provisional registry labels (WH WMXIX-MOVES.json) — per-clip move identity is not yet decoded. Never present as canon names.' };
+    });
+  }
+  // Is this ringmotion stem loadable in-repo (sample/testbed)?
+  function wmxixLoadableFile(stem){
+    var f = WMXIX_LOADABLE[String(stem || '').toLowerCase()];
+    if (!f) return null;
+    return f.indexOf('testbed/') === 0
+      ? PATHS.WMXIX_TESTBED + '/' + f.slice(8)
+      : PATHS.WMXIX_SAMPLES + '/' + f;
+  }
+
+  /* ---- 2K19 ---- */
+  function k19Motions(){ return (k19Manifest && k19Manifest.entries) ? k19Manifest.entries.slice() : []; }
+  function k19MotionById(motionId){
+    if (!k19ById) return null;
+    return k19ById[normId(motionId)] || null;
+  }
+
+  /* Fetch + validate one loadable clip. Async. */
+  function loadClipAnim(id){
+    var key = normId(id);
+    if (clipCache[key]) return Promise.resolve(clipCache[key]);
+    return ensure().then(function(){
+      var rec = { ok: false, clip_id: key, source: null, clip: null,
+                  reason: null, manifest: null };
+      // 1. Converted NM clip (Bannon JSON, plays today).
+      var nm = nmClipById(key);
+      if (nm){
+        rec.manifest = nm; rec.source = 'no-mercy';
+        if (!nm.converted || !nm.converted_file){
+          rec.reason = nm.converted ? 'bad-converted-ref' : 'not-converted';
+          rec.detail = 'Follow-up batch conversion (tools/aki/aki_to_bannon.py + assets/moves/no-mercy/no-mercy-move-assignments.json). Raw .npy pack: ' +
+            ((nmManifest && nmManifest._meta && nmManifest._meta.pack_status) || 'pending') + '.';
+          clipCache[key] = rec; return rec;
+        }
+        return fetchJson(nm.converted_file).then(function(clip){
+          if (!clip){ rec.reason = 'fetch-failed'; clipCache[key] = rec; return rec; }
+          rec.ok = true; rec.clip = clip; rec.converted_clip = nm.converted_clip;
+          clipCache[key] = rec; return rec;
+        });
+      }
+      // 2. WMXIX ringmotion clip (by canon_id): loadable only as a sample/testbed file.
+      var ring = wmxixRingClipById(key);
+      if (ring){
+        rec.manifest = ring; rec.source = 'wmxix-ringmotion';
+        var stem = String(ring.source_file || '').split('/').pop().replace(/\.json$/i, '');
+        var file = wmxixLoadableFile(stem);
+        if (!file){
+          rec.reason = 'referenced-not-copied';
+          rec.detail = 'Ringmotion clip JSONs live in western-heart (teardown/wmxix/animations/) — referenced, not copied, per the M4 convention. 11 clips are loadable in-repo (samples + testbed).';
+          clipCache[key] = rec; return rec;
+        }
+        return fetchJson(file).then(function(clip){
+          if (!clip){ rec.reason = 'fetch-failed'; clipCache[key] = rec; return rec; }
+          rec.ok = true; rec.clip = clip; rec.sample_file = file;
+          clipCache[key] = rec; return rec;
+        });
+      }
+      // 3. WMXIX gameplay clip (by WMXIX_<motion>_<sub>): referenced only.
+      if (/^WMXIX_/i.test(key)){
+        rec.source = 'wmxix-gameplay';
+        return wmxixGameplayClipById(key).then(function(g){
+          rec.manifest = g;
+          rec.reason = 'referenced-not-copied';
+          rec.detail = 'Gameplay clip JSONs live in western-heart branch w6/wmxix-clips-arenas-hhh (PR #1774) — referenced, not copied.';
+          clipCache[key] = rec; return rec;
+        });
+      }
+      // 4. 2K19 motion (by C### id): YANM keyframes not decoded.
+      var k19 = k19MotionById(key);
+      if (k19){
+        rec.manifest = k19; rec.source = '2k19-motion';
+        rec.reason = k19.status === 'empty' ? 'empty-file' : 'yanm-keyframes-pending';
+        rec.detail = (k19.yanm && k19.yanm.reason) || null;
+        clipCache[key] = rec; return rec;
+      }
+      rec.reason = 'no-such-clip';
+      clipCache[key] = rec;
+      return rec;
+    });
+  }
+
+  /* SEAM — retarget a loaded clip into a Bannon clip. Converted NM clips
+     are ALREADY Bannon-schema JSONs (same schema as assets/moves/clips/),
+     so they pass through. Everything else needs work first. */
+  function toBannonClip(rec){
+    try{
+      if (!rec || !rec.ok || !rec.clip) return { ok: false, reason: 'no-clip' };
+      if (rec.source === 'no-mercy') return { ok: true, clip: rec.clip, clip_id: rec.clip_id };
+      if (rec.source === 'wmxix-ringmotion')
+        return { ok: false, reason: 'retarget-pending',
+          detail: 'YANM decoded tracks (29 hash-named tracks) need track->joint resolution + FK retarget onto Bannon\'s rig. Track map: assets/moves/wmxix-yanm-track-joint-map.json; skeleton: assets/moves/wmxix-samples/testbed/skeleton.json.' };
+      return { ok: false, reason: 'retarget-pending' };
+    }catch(e){ return { ok: false, reason: 'retarget-failed' }; }
+  }
+
+  function status(){
+    return {
+      version: VERSION, enabled: enabled(),
+      loaded: {
+        nmManifest: !!nmManifest, wmxixRing: !!wmxixRing,
+        wmxixGameplay: !!wmxixGameplay, wmxixMoves: !!wmxixMoves,
+        k19Manifest: !!k19Manifest
+      },
+      nm: nmManifest && nmManifest._meta ? nmManifest._meta.counts : null,
+      nmPackStatus: nmManifest && nmManifest._meta ? (nmManifest._meta.pack_status || null) : null,
+      wmxixRingClips: wmxixRing ? (wmxixRing.clips || []).length : 0,
+      wmxixGameplayClips: wmxixGameplay ? Object.keys(wmxixGameplayById || {}).length : 0,
+      wmxixLoadableSamples: Object.keys(WMXIX_LOADABLE).length,
+      k19Motions: k19Manifest ? (k19Manifest.entries || []).length : 0,
+      cachedClips: Object.keys(clipCache).length
+    };
+  }
+
+  try{ if (window.console && window.console.log) console.log('%c[BANNON_CLIPS_NM_2K19] v' + VERSION + ' — NM + 2K19 + WMXIX motion lookup (lazy; .ensure())', 'color:#ffd23f'); }catch(e){}
+  return {
+    VERSION: VERSION, enabled: enabled, PATHS: PATHS,
+    ensure: ensure, ensureGameplay: ensureGameplay, ensureMoves: ensureMoves,
+    nmClips: nmClips, nmClipById: nmClipById, nmClipsForAnimId: nmClipsForAnimId,
+    nmClipsForMove: nmClipsForMove, nmConverted: nmConverted,
+    nmUnconvertedCount: nmUnconvertedCount,
+    wmxixRingClips: wmxixRingClips, wmxixRingClipById: wmxixRingClipById,
+    wmxixGameplayClipById: wmxixGameplayClipById,
+    wmxixProvisionalMoves: wmxixProvisionalMoves,
+    wmxixLoadableFile: wmxixLoadableFile,
+    k19Motions: k19Motions, k19MotionById: k19MotionById,
+    loadClipAnim: loadClipAnim, toBannonClip: toBannonClip,
+    status: status
+  };
+})();
+// === BANNON_CLIPS_NM_2K19 — END ===
+</script>
