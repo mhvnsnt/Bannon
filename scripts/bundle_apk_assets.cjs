@@ -75,8 +75,18 @@ const add = rel => { const abs = R(rel);
 // assets/tron are the per-character entrance videos — baked silent and tron-sized, 0.38 MB for a
 // 21-second clip. They play at the exact moment an entrance starts, which is the worst possible
 // time to be waiting on a download.
+// assets/models/arena_props (0.9 MB): the KayKit walls/pillars/torches assets/js/bannon_kaykit.js
+// loads BY NAME at runtime ('wall' + '.gltf.glb'), so no filename is literal in the HTML and the
+// wired-model scan above can never find them. Measured 2026-11-21 playing the bundled payload by
+// touch (tools/harness/phone_play.cjs --site): 22 of them 404'd in every match. The KayKit CROWD
+// (assets/models/crowd, 6 MB) is deliberately NOT bundled — it is opt-in now (see bannon_kaykit.js).
 for (const dir of ['assets/vendor', 'assets/ring', 'assets/js', 'assets/models/props',
-                   'assets/models/mdickie_char', 'assets/mocap/open', 'assets/tron'])
+                   'assets/models/mdickie_char', 'assets/mocap/open', 'assets/tron', 'assets/models/arena_props',
+                   // Front-end data for the shows / creation suite / God Within / match-type and mode
+                   // screens (Muse's 2026-11-20/21 wave). All fetched at runtime, ~11 MB together;
+                   // shipping gate #7 named every one of them when they landed without being bundled.
+                   'assets/images', 'assets/portraits', 'assets/data/godwithin', 'assets/ui/themes',
+                   'assets/creation', 'assets/matchtypes', 'assets/modes', 'assets/shows'])
   for (const f of walkFiles(R(dir))) add(path.relative(ROOT, f));
 
 // ── EVERY JSON MANIFEST THE GAME NAMES OUT LOUD ───────────────────────────────────────────────

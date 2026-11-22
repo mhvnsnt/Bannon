@@ -12,6 +12,35 @@ ABannonFighterCharacter::ABannonFighterCharacter()
 	TorsoBruiseAlpha = 0.f;
 }
 
+void ABannonFighterCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+	if (!BaseLibrary)
+	{
+		BaseLibrary = NewObject<UBannonMDickieBaseLibrary>(this);
+	}
+	BaseBody = BaseLibrary->ResolveBaseForCharacter(CharacterID, Archetype, bIsFemale);
+	if (BaseBody == EMBannonBaseBody::None)
+	{
+		UE_LOG(LogTemp, Log, TEXT("Fighter %s: no base body resolved — procedural body stands in"),
+			*CharacterID.ToString());
+		return;
+	}
+	USkeletalMesh* BaseMesh = BaseLibrary->LoadBaseMesh(BaseBody);
+	if (BaseMesh && GetMesh())
+	{
+		GetMesh()->SetSkeletalMesh(BaseMesh);
+		UE_LOG(LogTemp, Log, TEXT("Fighter %s: base mesh loaded for base %d"),
+			*CharacterID.ToString(), (int32)BaseBody);
+	}
+	else
+	{
+		// The Steam extraction hasn't landed yet — the procedural body stays.
+		UE_LOG(LogTemp, Log, TEXT("Fighter %s: base mesh not available yet (base %d) — procedural body stands in"),
+			*CharacterID.ToString(), (int32)BaseBody);
+	}
+}
+
 void ABannonFighterCharacter::TriggerTaunt(FName TauntID)
 {
 	if (TauntManager)

@@ -25,9 +25,16 @@ public:
 
     // --- WazaCraft (move crafting) ---
     // Position groups a crafted move may belong to. A category outside this
-    // list cannot be equipped, so CraftMove rejects it.
+    // list cannot be equipped, so CraftMove rejects it. Populated by
+    // InitValidMoveCategories from the move library's seven PositionGroups.
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Craft")
     TArray<FName> ValidMoveCategories;
+
+    // Fill ValidMoveCategories with the move library's position groups
+    // (Standing, Ground, TopRope, Running, Corner, Apron, Springboard).
+    // Called by the WazaCraft screen on construct; safe to call again.
+    UFUNCTION(BlueprintCallable, Category="Bannon|Craft")
+    void InitValidMoveCategories();
 
     // Max total damage points (stamina+spirit+breath+body parts) one crafted
     // move may carry. The edit-point cost of a move IS its damage total.

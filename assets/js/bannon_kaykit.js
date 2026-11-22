@@ -316,7 +316,12 @@ K._placeOne = function(arenaGroup, gltf, slot, R){
   if (!group) return;
   group.position.set(slot.x, slot.gy, slot.z);
   group.rotation.y = Math.atan2(-slot.x, -slot.z) + (R()-0.5)*0.3;
-  var s = 1.12; group.scale.set(s,s,s); // KayKit ~1.5m -> ~1.68m presence
+  // MEASURED, not guessed (Claude 2026-11-21, tools/harness/phone_play.cjs): the KayKit rigs are
+  // ~2.5 m tall at bind, so the old `1.12` ("KayKit ~1.5m") made 2.8 m big-headed giants that stood
+  // between the broadcast camera and the ring. Scale each type to 1.70 m from its own bounds.
+  var h = gltf.__bannonH;
+  if (!h){ try{ var bb = new THREE.Box3().setFromObject(gltf.scene); h = bb.max.y - bb.min.y; }catch(e){} h = (h > 0.3 && h < 20) ? h : 1.5; gltf.__bannonH = h; }
+  var s = 1.70 / h; group.scale.set(s,s,s);
   arenaGroup.add(group);
   var mixer = new THREE.AnimationMixer(group);
   var idleClip = null, cheerClip = null;

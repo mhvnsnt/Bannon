@@ -37,6 +37,19 @@ struct FMoveCraftDamage
 
 // One building block of a crafted move: a lift, a throw, a strike, a hold, a
 // transition. Parts chain in order; the move plays them back to back.
+//
+// The state names follow Fire Pro Move Craft's part states (WrestlerAnmData_Craft):
+// StartState is where the wrestlers must be for the part to begin (NORMAL,
+// GET_BACK, LOSSBACK, GO_ROUT, GET_MOUNT, GET_GABURI, GET_BACKMT, GO_APRON,
+// GO_POST, USE_BREATH, CNG_GIVEUP, DOKUHIT, ...); EndState is where the part
+// leaves them (PIYO, DOWN, DOWN_CHK, CN_RUN, AUTORUN, ...). The player
+// (UBannonCraftedMovePlayer) does not enforce state chaining yet — the states
+// are recorded so the chain can be validated when the combat executor lands.
+// bIsImpact marks the part where the damage lands; HitTimeSec is when inside
+// the part (0 = the part's start); DamageSharePct is this part's share of the
+// move's damage (0-100, shares across a move should sum to ~100).
+// SourceMoveID names the stock move (DT_BannonMoves_2K) this part's animation
+// comes from — the base-move pool for parts is Bannon's own 175-move library.
 USTRUCT(BlueprintType)
 struct FMoveCraftPart
 {
@@ -45,12 +58,19 @@ struct FMoveCraftPart
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Craft") FName PartType;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Craft") TSoftObjectPtr<UAnimMontage> PartMontage;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Craft") float DurationSec = 0.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Craft") FName StartState;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Craft") FName EndState;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Craft") bool bIsImpact = false;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Craft") float HitTimeSec = 0.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Craft", meta=(ClampMin="0", ClampMax="100")) int32 DamageSharePct = 0;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Craft") FName SourceMoveID;
 };
 
 // A player-crafted move. BaseMoveID names the stock move this was tweaked from;
 // empty (None) means built from scratch. Category is the position group it
-// belongs to (FrontGrapple_SML, BackGrapple, GroundFaceUp, ...) and must match a
-// slot in the moveset library or the move cannot be equipped.
+// belongs to — one of the move library's seven PositionGroups (Standing,
+// Ground, TopRope, Running, Corner, Apron, Springboard); see
+// UBannonCreationManager::InitValidMoveCategories.
 USTRUCT(BlueprintType)
 struct FCraftedMove
 {

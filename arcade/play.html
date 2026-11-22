@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Play — Bannon Arcade</title>
+<title>Play — Universal Console</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -20,10 +20,17 @@
     flex: 0 0 auto;
   }
   .topbar a { color: #a1a1aa; text-decoration: none; font-size: 15px; white-space: nowrap; }
-  .topbar h1 { margin: 0; font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #stage { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+  .topbar h1 { margin: 0; font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 auto; }
+  .layout-top-btn {
+    border: 1px solid #3f3f46; background: #27272a; color: #e4e4e7;
+    border-radius: 999px; padding: 7px 14px; font-size: 14px; font-weight: 700; cursor: pointer;
+    white-space: nowrap; flex: 0 0 auto;
+  }
+  .layout-top-btn:active { opacity: .8; }
+  .layout-top-btn.on { background: #ff3b30; border-color: #ff3b30; color: #fff; }
+  #stage { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
   #game { flex: 1 1 auto; width: 100%; min-height: 0; }
-  .panel { padding: 28px 20px; text-align: center; max-width: 520px; margin: 0 auto; }
+  .panel { padding: 28px 20px; text-align: center; max-width: 560px; margin: 0 auto; }
   .panel h2 { margin: 0 0 6px; font-size: 24px; }
   .panel .sub { color: #a1a1aa; font-size: 14px; margin: 0 0 18px; }
   .panel p { color: #d4d4d8; font-size: 15px; line-height: 1.6; }
@@ -43,12 +50,46 @@
   .note { color: #71717a; font-size: 13px; line-height: 1.55; margin-top: 20px; }
   .error { color: #f87171; }
   #status { text-align: center; color: #a1a1aa; font-size: 14px; padding: 10px; flex: 0 0 auto; }
+  .section { text-align: left; margin: 22px 0 0; border-top: 1px solid #26262e; padding-top: 16px; }
+  .section h3 { margin: 0 0 8px; font-size: 15px; color: #e4e4e7; }
+  .section p, .section li { color: #a1a1aa; font-size: 14px; line-height: 1.6; }
+  .section ul { margin: 0; padding-left: 20px; }
+  .section li { margin-bottom: 6px; }
+  .section a { color: #93c5fd; }
+  .layout-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 10px 0 6px; }
+  .layout-btn {
+    border: 1px solid #3f3f46; background: #17171f; color: #e4e4e7;
+    border-radius: 999px; padding: 9px 16px; font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+  .layout-btn.selected { background: #ff3b30; border-color: #ff3b30; color: #fff; }
+  #layout-desc { color: #a1a1aa; font-size: 13px; line-height: 1.55; min-height: 40px; }
+  .kbd { display: inline-block; background: #27272a; border: 1px solid #3f3f46; border-radius: 6px; padding: 1px 7px; font-size: 13px; color: #e4e4e7; font-family: inherit; }
+  #layout-overlay {
+    position: fixed; inset: 0; z-index: 9999; display: none;
+    background: rgba(0,0,0,.72); align-items: center; justify-content: center; padding: 20px;
+  }
+  #layout-overlay.open { display: flex; }
+  .overlay-panel {
+    background: #17171f; border: 1px solid #3f3f46; border-radius: 16px;
+    max-width: 420px; width: 100%; padding: 22px 20px; text-align: center;
+  }
+  .overlay-panel h3 { margin: 0 0 4px; font-size: 18px; }
+  .overlay-panel .sub { color: #a1a1aa; font-size: 13px; margin: 0 0 14px; }
+  .overlay-panel .layout-row { margin-bottom: 12px; }
+  .overlay-panel .warn { color: #fbbf24; font-size: 13px; line-height: 1.55; margin: 0 0 14px; }
+  .overlay-close {
+    border: 1px solid #3f3f46; background: transparent; color: #e4e4e7;
+    border-radius: 999px; padding: 9px 22px; font-size: 14px; font-weight: 700; cursor: pointer;
+  }
 </style>
 </head>
 <body>
 <div class="topbar">
-  <a href="index.html">← Arcade</a>
+  <a href="index.html">← Console</a>
   <h1 id="title">Loading…</h1>
+  <button class="layout-top-btn" id="layout-btn" style="display:none">🎮 Layout</button>
+  <button class="layout-top-btn" id="ff-btn" style="display:none">⏩ FF</button>
+  <button class="layout-top-btn" id="slow-btn" style="display:none">🐢 Slow</button>
 </div>
 
 <div id="stage">
@@ -57,64 +98,547 @@
     <p class="sub" id="game-sub"></p>
     <p id="game-blurb"></p>
     <div id="actions"></div>
-    <p class="note">Turn your phone sideways for the full controller. Saves stay in this browser on this phone.</p>
+    <div class="section" id="layout-section" style="display:none">
+      <h3>Controller layout</h3>
+      <div class="layout-row" id="layout-row"></div>
+      <p id="layout-desc"></p>
+      <p class="note" style="margin-top:6px">Pick a layout, then tap START GAME. You can also switch mid-game with the 🎮 Layout button at the top of the screen. Your pick is remembered on this phone, per console.</p>
+      <p class="note" style="margin-top:6px">Cheats: every GameShark code for this game is pre-loaded — open the emulator menu (☰) during play, tap Cheats, and switch any code on or off. No typing needed.</p>
+      <p class="note" style="margin-top:6px">Speed: while playing, tap ⏩ FF in the top bar to lock fast forward on — tap it again to turn it off. Same for 🐢 Slow. Handy while games are still being brought up to full speed.</p>
+    </div>
+    <div class="section" id="controls-section" style="display:none">
+      <h3>Controls</h3>
+      <p>Turn your phone sideways — the on-screen controller is built for landscape. Got a real controller? Pair an Xbox or PlayStation controller over Bluetooth and the player picks it up. If a button feels wrong, remap it in the player's Control Settings (menu ☰ inside the game).</p>
+      <p id="kbd-n64" style="display:none">On a keyboard: move with <span class="kbd">T</span> <span class="kbd">F</span> <span class="kbd">G</span> <span class="kbd">H</span>, D-pad with the arrow keys, <span class="kbd">X</span> = A, <span class="kbd">S</span> = B, <span class="kbd">Tab</span> = Z, <span class="kbd">Q</span> = L, <span class="kbd">E</span> = R, <span class="kbd">Enter</span> = Start, C buttons with <span class="kbd">I</span> <span class="kbd">K</span> <span class="kbd">J</span> <span class="kbd">L</span>.</p>
+    </div>
+    <div class="section" id="speed-section" style="display:none">
+      <h3>Running slow?</h3>
+      <ul>
+        <li>Faster threaded mode is coming with the secure (https) upgrade — for now the player runs in standard mode.</li>
+        <li>Second load is faster: the game gets cached on your phone after the first play.</li>
+        <li>Still slow? Inside the game, tap the menu (☰) → Settings → Core Options, and try turning Frameskip on.</li>
+        <li>Close other apps and tabs. Emulation in a browser is heavy work for a phone.</li>
+      </ul>
+    </div>
+    <div class="section" id="guide-section" style="display:none">
+      <h3>Menus in Japanese?</h3>
+      <p id="guide-text"></p>
+    </div>
+    <p class="note">Saves stay in this browser on this phone. Same browser, same phone, your progress is there.</p>
   </div>
   <div id="game" style="display:none"></div>
 </div>
 <div id="status"></div>
+
+<div id="layout-overlay">
+  <div class="overlay-panel">
+    <h3>Controller layout</h3>
+    <p class="sub" id="overlay-sub"></p>
+    <div class="layout-row" id="overlay-row"></div>
+    <p id="overlay-desc" style="color:#a1a1aa;font-size:13px;line-height:1.55;min-height:40px"></p>
+    <p class="warn" id="overlay-warn">Switching restarts the game — save your progress first with the emulator's Save State (menu ☰ in the game). The game file is cached, so it comes straight back.</p>
+    <button class="overlay-close" id="overlay-close">Keep playing</button>
+  </div>
+</div>
 
 <script>
 (function () {
   var params = new URLSearchParams(location.search);
   var gameId = params.get('game');
   var romOverride = params.get('rom');
-  var CDN = 'https://cdn.emulatorjs.org/stable/data/';
+  var autostart = params.get('autostart') === '1';
+  /* EmulatorJS is self-hosted from the official release (v4.2.3, pulled
+     straight from github.com/EmulatorJS/EmulatorJS — see
+     emulatorjs/VERSION.md and tools/pull-emulatorjs.sh), not the CDN.
+     The CDN's "stable" channel serves this exact release (loader.js hash
+     verified identical), so behavior is unchanged — but the version is now
+     pinned and under our control. */
+  var CDN = 'emulatorjs/data/';
+  var currentGame = null;
+  var usedFilePicker = false;
+
+  /* Controller layouts, per console (core).
+     Input values follow EmulatorJS's RetroPad numbering (0=B, 1=Y,
+     2=Select, 3=Start, 4-7=D-pad, 8=A, 9=X, 10=L, 11=R, 12=L2, 13=R2,
+     16-19=left stick, 20-23=right stick) — EXCEPT the N64 core, where
+     EmulatorJS's own built-in pad uses A=0, B=1, Z=12 and the C buttons
+     on the right stick (20-23). Verified against EmulatorJS
+     data/src/frontend.js (2026-11-19). PS1 values verified against
+     psxcontrol.js (Lemon Web), which fixes the missing L1/L2/R1/R2 in
+     EmulatorJS's default PSX pad. PSP/GBA/Dreamcast values follow the
+     standard RetroPad mapping for those cores and need a live check
+     when those cores go live. */
+  var CORE_LAYOUTS = {
+    n64: {
+      label: 'Nintendo 64',
+      order: ['full', 'xbox', 'minimal', 'def'],
+      layouts: {
+        full: {
+          name: 'Full N64',
+          desc: 'Every button: stick, D-pad, A, B, all four C buttons, L, R, Z and Start. Best in landscape.',
+          settings: [
+            { type: 'zone', id: 'stick', location: 'left', left: '50%', top: '100%', joystickInput: true, inputValues: [16, 17, 18, 19] },
+            { type: 'zone', id: 'dpad', location: 'left', left: '50%', top: '0%', joystickInput: false, inputValues: [4, 5, 6, 7] },
+            { type: 'button', text: 'A', id: 'a', location: 'right', left: 40, top: 150, bold: true, input_value: 0 },
+            { type: 'button', text: 'B', id: 'b', location: 'right', left: -10, top: 95, bold: true, input_value: 1 },
+            { type: 'button', text: 'CU', id: 'cu', location: 'right', left: 25, top: -65, fontSize: 24, joystickInput: true, input_value: 23 },
+            { type: 'button', text: 'CD', id: 'cd', location: 'right', left: 25, top: 15, fontSize: 24, joystickInput: true, input_value: 22 },
+            { type: 'button', text: 'CL', id: 'cl', location: 'right', left: -15, top: -25, fontSize: 24, joystickInput: true, input_value: 21 },
+            { type: 'button', text: 'CR', id: 'cr', location: 'right', left: 65, top: -25, fontSize: 24, joystickInput: true, input_value: 20 },
+            { type: 'button', text: 'Start', id: 'start', location: 'center', left: 30, top: -10, fontSize: 15, block: true, input_value: 3 },
+            { type: 'button', text: 'L', id: 'l', location: 'top', left: 10, top: -40, bold: true, block: true, input_value: 10 },
+            { type: 'button', text: 'R', id: 'r', location: 'top', right: 10, top: -40, bold: true, block: true, input_value: 11 },
+            { type: 'button', text: 'Z', id: 'z', location: 'top', left: 10, bold: true, block: true, input_value: 12 },
+            { type: 'button', text: 'Fast', id: 'speed_fast', location: 'center', left: -35, top: 50, fontSize: 15, block: true, input_value: 27 },
+            { type: 'button', text: 'Slow', id: 'speed_slow', location: 'center', left: 95, top: 50, fontSize: 15, block: true, input_value: 29 }
+          ]
+        },
+        xbox: {
+          name: 'Xbox-style',
+          desc: 'Same N64 buttons, arranged like an Xbox controller — stick and D-pad on the left, A/B/X/Y diamond on the right. X and Y are the C buttons (left and up); CD and CR sit below the diamond.',
+          settings: [
+            { type: 'zone', id: 'stick', location: 'left', left: '50%', top: '0%', joystickInput: true, inputValues: [16, 17, 18, 19] },
+            { type: 'zone', id: 'dpad', location: 'left', left: '50%', top: '100%', joystickInput: false, inputValues: [4, 5, 6, 7] },
+            { type: 'button', text: 'Y', id: 'y', location: 'right', left: 40, top: 10, bold: true, joystickInput: true, input_value: 23 },
+            { type: 'button', text: 'X', id: 'x', location: 'right', left: -10, top: 60, bold: true, joystickInput: true, input_value: 21 },
+            { type: 'button', text: 'A', id: 'a', location: 'right', left: 40, top: 110, bold: true, input_value: 0 },
+            { type: 'button', text: 'B', id: 'b', location: 'right', left: 90, top: 60, bold: true, input_value: 1 },
+            { type: 'button', text: 'CD', id: 'cd', location: 'right', left: 10, top: 160, fontSize: 20, joystickInput: true, input_value: 22 },
+            { type: 'button', text: 'CR', id: 'cr', location: 'right', left: 70, top: 160, fontSize: 20, joystickInput: true, input_value: 20 },
+            { type: 'button', text: 'Start', id: 'start', location: 'center', left: 30, top: -10, fontSize: 15, block: true, input_value: 3 },
+            { type: 'button', text: 'LB', id: 'l', location: 'top', left: 10, top: -40, bold: true, block: true, input_value: 10 },
+            { type: 'button', text: 'RB', id: 'r', location: 'top', right: 10, top: -40, bold: true, block: true, input_value: 11 },
+            { type: 'button', text: 'LT', id: 'z', location: 'top', left: 10, bold: true, block: true, input_value: 12 },
+            { type: 'button', text: 'Fast', id: 'speed_fast', location: 'center', left: -35, top: 50, fontSize: 15, block: true, input_value: 27 },
+            { type: 'button', text: 'Slow', id: 'speed_slow', location: 'center', left: 95, top: 50, fontSize: 15, block: true, input_value: 29 }
+          ]
+        },
+        minimal: {
+          name: 'Minimal',
+          desc: 'Just stick, A, B, Start and Z. Nothing in the way.',
+          settings: [
+            { type: 'zone', id: 'stick', location: 'left', left: '50%', top: '100%', joystickInput: true, inputValues: [16, 17, 18, 19] },
+            { type: 'button', text: 'A', id: 'a', location: 'right', left: 40, top: 120, bold: true, input_value: 0 },
+            { type: 'button', text: 'B', id: 'b', location: 'right', left: -10, top: 60, bold: true, input_value: 1 },
+            { type: 'button', text: 'Start', id: 'start', location: 'center', left: 30, top: -10, fontSize: 15, block: true, input_value: 3 },
+            { type: 'button', text: 'Z', id: 'z', location: 'top', left: 10, bold: true, block: true, input_value: 12 },
+            { type: 'button', text: 'Fast', id: 'speed_fast', location: 'center', left: -35, top: 50, fontSize: 15, block: true, input_value: 27 }
+          ]
+        },
+        def: {
+          name: 'Default',
+          desc: "The emulator's own N64 pad, unchanged.",
+          settings: null
+        }
+      }
+    },
+    psx: {
+      label: 'PlayStation',
+      order: ['playstation', 'xbox', 'minimal', 'def'],
+      layouts: {
+        playstation: {
+          name: 'PlayStation',
+          desc: 'The full DualShock layout: △ ○ ✕ □ diamond, D-pad, all four shoulders (L1/L2/R1/R2 — the emulator\'s own pad is missing these), Start and Select.',
+          settings: [
+            { type: 'button', text: 'L1', id: 'l1', location: 'top', left: 12, top: -40, fontSize: 16, bold: true, block: true, input_value: 10 },
+            { type: 'button', text: 'L2', id: 'l2', location: 'top', left: 100, top: -40, fontSize: 16, bold: true, block: true, input_value: 12 },
+            { type: 'button', text: 'R1', id: 'r1', location: 'top', right: 100, top: -40, fontSize: 16, bold: true, block: true, input_value: 11 },
+            { type: 'button', text: 'R2', id: 'r2', location: 'top', right: 12, top: -40, fontSize: 16, bold: true, block: true, input_value: 13 },
+            { type: 'zone', id: 'dpad', location: 'left', left: '52%', top: '42%', joystickInput: false, inputValues: [4, 5, 6, 7] },
+            { type: 'button', text: '△', id: 'tri', location: 'right', left: 84, top: 34, fontSize: 28, bold: true, input_value: 9 },
+            { type: 'button', text: '○', id: 'cir', location: 'right', left: 132, top: 88, fontSize: 28, bold: true, input_value: 8 },
+            { type: 'button', text: '✕', id: 'cross', location: 'right', left: 84, top: 122, fontSize: 28, bold: true, input_value: 0 },
+            { type: 'button', text: '□', id: 'sq', location: 'right', left: 36, top: 88, fontSize: 28, bold: true, input_value: 1 },
+            { type: 'button', text: 'SELECT', id: 'select', location: 'center', left: -36, bottom: 2, fontSize: 12, bold: true, block: true, input_value: 2 },
+            { type: 'button', text: 'START', id: 'start', location: 'center', left: 64, bottom: 2, fontSize: 12, bold: true, block: true, input_value: 3 },
+            { type: 'button', text: 'Fast', id: 'speed_fast', location: 'center', left: -35, top: 50, fontSize: 15, block: true, input_value: 27 },
+            { type: 'button', text: 'Slow', id: 'speed_slow', location: 'center', left: 95, top: 50, fontSize: 15, block: true, input_value: 29 }
+          ]
+        },
+        xbox: {
+          name: 'Xbox-style',
+          desc: 'Same PlayStation buttons, arranged like an Xbox controller — analog stick and D-pad on the left, A/B/X/Y diamond on the right (A=✕, B=○, X=□, Y=△).',
+          settings: [
+            { type: 'zone', id: 'stick', location: 'left', left: '50%', top: '0%', joystickInput: true, inputValues: [16, 17, 18, 19] },
+            { type: 'zone', id: 'dpad', location: 'left', left: '50%', top: '100%', joystickInput: false, inputValues: [4, 5, 6, 7] },
+            { type: 'button', text: 'Y', id: 'y', location: 'right', left: 40, top: 10, bold: true, input_value: 9 },
+            { type: 'button', text: 'X', id: 'x', location: 'right', left: -10, top: 60, bold: true, input_value: 1 },
+            { type: 'button', text: 'A', id: 'a', location: 'right', left: 40, top: 110, bold: true, input_value: 0 },
+            { type: 'button', text: 'B', id: 'b', location: 'right', left: 90, top: 60, bold: true, input_value: 8 },
+            { type: 'button', text: 'LB', id: 'l1', location: 'top', left: 12, top: -40, fontSize: 16, bold: true, block: true, input_value: 10 },
+            { type: 'button', text: 'LT', id: 'l2', location: 'top', left: 100, top: -40, fontSize: 16, bold: true, block: true, input_value: 12 },
+            { type: 'button', text: 'RB', id: 'r1', location: 'top', right: 100, top: -40, fontSize: 16, bold: true, block: true, input_value: 11 },
+            { type: 'button', text: 'RT', id: 'r2', location: 'top', right: 12, top: -40, fontSize: 16, bold: true, block: true, input_value: 13 },
+            { type: 'button', text: 'Start', id: 'start', location: 'center', left: 30, top: -10, fontSize: 15, block: true, input_value: 3 },
+            { type: 'button', text: 'Back', id: 'select', location: 'center', left: -50, top: -10, fontSize: 15, block: true, input_value: 2 },
+            { type: 'button', text: 'Fast', id: 'speed_fast', location: 'center', left: -35, top: 50, fontSize: 15, block: true, input_value: 27 },
+            { type: 'button', text: 'Slow', id: 'speed_slow', location: 'center', left: 95, top: 50, fontSize: 15, block: true, input_value: 29 }
+          ]
+        },
+        minimal: {
+          name: 'Minimal',
+          desc: 'Just D-pad, ✕, ○ and Start. Nothing in the way.',
+          settings: [
+            { type: 'zone', id: 'dpad', location: 'left', left: '52%', top: '42%', joystickInput: false, inputValues: [4, 5, 6, 7] },
+            { type: 'button', text: '✕', id: 'cross', location: 'right', left: 84, top: 122, fontSize: 28, bold: true, input_value: 0 },
+            { type: 'button', text: '○', id: 'cir', location: 'right', left: 132, top: 88, fontSize: 28, bold: true, input_value: 8 },
+            { type: 'button', text: 'START', id: 'start', location: 'center', left: 64, bottom: 2, fontSize: 12, bold: true, block: true, input_value: 3 },
+            { type: 'button', text: 'Fast', id: 'speed_fast', location: 'center', left: -35, top: 50, fontSize: 15, block: true, input_value: 27 }
+          ]
+        },
+        def: {
+          name: 'Default',
+          desc: "The emulator's own PlayStation pad, unchanged. Note: it has no L1/L2/R1/R2 buttons.",
+          settings: null
+        }
+      }
+    },
+    psp: {
+      label: 'PSP',
+      order: ['psp', 'minimal', 'def'],
+      layouts: {
+        psp: {
+          name: 'PSP',
+          desc: 'The full PSP layout: analog nub, D-pad, △ ○ ✕ □ diamond, L/R shoulders, Start and Select.',
+          settings: [
+            { type: 'zone', id: 'nub', location: 'left', left: '50%', top: '100%', joystickInput: true, inputValues: [16, 17, 18, 19] },
+            { type: 'zone', id: 'dpad', location: 'left', left: '50%', top: '0%', joystickInput: false, inputValues: [4, 5, 6, 7] },
+            { type: 'button', text: '△', id: 'tri', location: 'right', left: 84, top: 34, fontSize: 28, bold: true, input_value: 9 },
+            { type: 'button', text: '○', id: 'cir', location: 'right', left: 132, top: 88, fontSize: 28, bold: true, input_value: 8 },
+            { type: 'button', text: '✕', id: 'cross', location: 'right', left: 84, top: 122, fontSize: 28, bold: true, input_value: 0 },
+            { type: 'button', text: '□', id: 'sq', location: 'right', left: 36, top: 88, fontSize: 28, bold: true, input_value: 1 },
+            { type: 'button', text: 'L', id: 'l', location: 'top', left: 10, top: -40, bold: true, block: true, input_value: 10 },
+            { type: 'button', text: 'R', id: 'r', location: 'top', right: 10, top: -40, bold: true, block: true, input_value: 11 },
+            { type: 'button', text: 'SELECT', id: 'select', location: 'center', left: -36, bottom: 2, fontSize: 12, bold: true, block: true, input_value: 2 },
+            { type: 'button', text: 'START', id: 'start', location: 'center', left: 64, bottom: 2, fontSize: 12, bold: true, block: true, input_value: 3 },
+            { type: 'button', text: 'Fast', id: 'speed_fast', location: 'center', left: -35, top: 50, fontSize: 15, block: true, input_value: 27 },
+            { type: 'button', text: 'Slow', id: 'speed_slow', location: 'center', left: 95, top: 50, fontSize: 15, block: true, input_value: 29 }
+          ]
+        },
+        minimal: {
+          name: 'Minimal',
+          desc: 'Just nub, ✕, ○ and Start. Nothing in the way.',
+          settings: [
+            { type: 'zone', id: 'nub', location: 'left', left: '50%', top: '100%', joystickInput: true, inputValues: [16, 17, 18, 19] },
+            { type: 'button', text: '✕', id: 'cross', location: 'right', left: 84, top: 122, fontSize: 28, bold: true, input_value: 0 },
+            { type: 'button', text: '○', id: 'cir', location: 'right', left: 132, top: 88, fontSize: 28, bold: true, input_value: 8 },
+            { type: 'button', text: 'START', id: 'start', location: 'center', left: 64, bottom: 2, fontSize: 12, bold: true, block: true, input_value: 3 },
+            { type: 'button', text: 'Fast', id: 'speed_fast', location: 'center', left: -35, top: 50, fontSize: 15, block: true, input_value: 27 }
+          ]
+        },
+        def: {
+          name: 'Default',
+          desc: "The emulator's own PSP pad, unchanged.",
+          settings: null
+        }
+      }
+    },
+    gba: {
+      label: 'Game Boy',
+      order: ['gameboy', 'minimal', 'def'],
+      layouts: {
+        gameboy: {
+          name: 'GameBoy',
+          desc: 'The full Game Boy Advance layout: D-pad, A and B, L/R shoulders, Start and Select.',
+          settings: [
+            { type: 'zone', id: 'dpad', location: 'left', left: '50%', top: '50%', joystickInput: false, inputValues: [4, 5, 6, 7] },
+            { type: 'button', text: 'A', id: 'a', location: 'right', left: 40, top: 110, bold: true, input_value: 8 },
+            { type: 'button', text: 'B', id: 'b', location: 'right', left: -10, top: 60, bold: true, input_value: 0 },
+            { type: 'button', text: 'L', id: 'l', location: 'top', left: 10, top: -40, bold: true, block: true, input_value: 10 },
+            { type: 'button', text: 'R', id: 'r', location: 'top', right: 10, top: -40, bold: true, block: true, input_value: 11 },
+            { type: 'button', text: 'Start', id: 'start', location: 'center', left: 30, top: -10, fontSize: 15, block: true, input_value: 3 },
+            { type: 'button', text: 'Select', id: 'select', location: 'center', left: -50, top: -10, fontSize: 15, block: true, input_value: 2 },
+            { type: 'button', text: 'Fast', id: 'speed_fast', location: 'center', left: -35, top: 50, fontSize: 15, block: true, input_value: 27 },
+            { type: 'button', text: 'Slow', id: 'speed_slow', location: 'center', left: 95, top: 50, fontSize: 15, block: true, input_value: 29 }
+          ]
+        },
+        minimal: {
+          name: 'Minimal',
+          desc: 'Just D-pad, A, B and Start. Nothing in the way.',
+          settings: [
+            { type: 'zone', id: 'dpad', location: 'left', left: '50%', top: '50%', joystickInput: false, inputValues: [4, 5, 6, 7] },
+            { type: 'button', text: 'A', id: 'a', location: 'right', left: 40, top: 110, bold: true, input_value: 8 },
+            { type: 'button', text: 'B', id: 'b', location: 'right', left: -10, top: 60, bold: true, input_value: 0 },
+            { type: 'button', text: 'Start', id: 'start', location: 'center', left: 30, top: -10, fontSize: 15, block: true, input_value: 3 },
+            { type: 'button', text: 'Fast', id: 'speed_fast', location: 'center', left: -35, top: 50, fontSize: 15, block: true, input_value: 27 }
+          ]
+        },
+        def: {
+          name: 'Default',
+          desc: "The emulator's own Game Boy pad, unchanged.",
+          settings: null
+        }
+      }
+    },
+    dreamcast: {
+      label: 'Dreamcast',
+      order: ['dreamcast', 'minimal', 'def'],
+      layouts: {
+        dreamcast: {
+          name: 'Dreamcast',
+          desc: 'The full Dreamcast layout: stick, D-pad, A/B/X/Y diamond, L/R triggers and Start.',
+          settings: [
+            { type: 'zone', id: 'stick', location: 'left', left: '50%', top: '0%', joystickInput: true, inputValues: [16, 17, 18, 19] },
+            { type: 'zone', id: 'dpad', location: 'left', left: '50%', top: '100%', joystickInput: false, inputValues: [4, 5, 6, 7] },
+            { type: 'button', text: 'Y', id: 'y', location: 'right', left: 40, top: 10, bold: true, input_value: 1 },
+            { type: 'button', text: 'X', id: 'x', location: 'right', left: -10, top: 60, bold: true, input_value: 9 },
+            { type: 'button', text: 'A', id: 'a', location: 'right', left: 40, top: 110, bold: true, input_value: 8 },
+            { type: 'button', text: 'B', id: 'b', location: 'right', left: 90, top: 60, bold: true, input_value: 0 },
+            { type: 'button', text: 'L', id: 'l', location: 'top', left: 10, top: -40, bold: true, block: true, input_value: 12 },
+            { type: 'button', text: 'R', id: 'r', location: 'top', right: 10, top: -40, bold: true, block: true, input_value: 13 },
+            { type: 'button', text: 'Start', id: 'start', location: 'center', left: 30, top: -10, fontSize: 15, block: true, input_value: 3 },
+            { type: 'button', text: 'Fast', id: 'speed_fast', location: 'center', left: -35, top: 50, fontSize: 15, block: true, input_value: 27 },
+            { type: 'button', text: 'Slow', id: 'speed_slow', location: 'center', left: 95, top: 50, fontSize: 15, block: true, input_value: 29 }
+          ]
+        },
+        minimal: {
+          name: 'Minimal',
+          desc: 'Just stick, A, B and Start. Nothing in the way.',
+          settings: [
+            { type: 'zone', id: 'stick', location: 'left', left: '50%', top: '50%', joystickInput: true, inputValues: [16, 17, 18, 19] },
+            { type: 'button', text: 'A', id: 'a', location: 'right', left: 40, top: 110, bold: true, input_value: 8 },
+            { type: 'button', text: 'B', id: 'b', location: 'right', left: 90, top: 60, bold: true, input_value: 0 },
+            { type: 'button', text: 'Start', id: 'start', location: 'center', left: 30, top: -10, fontSize: 15, block: true, input_value: 3 },
+            { type: 'button', text: 'Fast', id: 'speed_fast', location: 'center', left: -35, top: 50, fontSize: 15, block: true, input_value: 27 }
+          ]
+        },
+        def: {
+          name: 'Default',
+          desc: "The emulator's own Dreamcast pad, unchanged.",
+          settings: null
+        }
+      }
+    }
+  };
+
+  function layoutKey(core) { return 'bannon-arcade-layout-' + core; }
+
+  function getLayout(core) {
+    var set = CORE_LAYOUTS[core];
+    if (!set) return null;
+    try {
+      var saved = localStorage.getItem(layoutKey(core));
+      if (saved && set.layouts[saved]) return saved;
+      /* Back-compat: the old single key held the N64 layout. */
+      if (core === 'n64') {
+        var old = localStorage.getItem('bannon-arcade-layout');
+        if (old && set.layouts[old]) return old;
+      }
+    } catch (e) {}
+    return set.order[0];
+  }
+
+  function saveLayout(core, key) {
+    try { localStorage.setItem(layoutKey(core), key); } catch (e) {}
+  }
 
   function showError(msg) {
-    document.getElementById('title').textContent = 'Bannon Arcade';
+    document.getElementById('title').textContent = 'Universal Console';
     document.getElementById('panel').innerHTML =
       '<h2 class="error">Could not load this game</h2><p>' + msg + '</p>' +
-      '<p><a href="index.html" style="color:#93c5fd">Back to the arcade</a></p>';
+      '<p><a href="index.html" style="color:#93c5fd">Back to the console</a></p>';
+  }
+
+  /* Some games run on an alternate core for the same console (No Mercy
+     Plus V3 runs on parallel_n64 because its 68MB ROM overflows
+     mupen64plus_next's fixed 64MB cart-ROM buffer; parallel_n64
+     allocates the ROM buffer at the exact ROM size). Layouts and
+     cheats are per console, not per core, so map the core back to
+     its system for those. */
+  var CORE_SYSTEM = { 'parallel_n64': 'n64' };
+  function systemFor(core) { return CORE_SYSTEM[core] || core; }
+
+  /* Pre-loaded GameShark / Action Replay codes for every game, from the
+     libretro cheat database (arcade/cheats/<core>.json). They show up in
+     the emulator's own menu (☰ → Cheats) — tap to turn on, never type.
+     NOTE: EmulatorJS 4.2.3 does NOT support EJS_cheatPath (Dynamic
+     Cheats) — that only exists in the docs for a newer, unreleased
+     version; the 4.2.3 source has no cheatPath code at all, which is
+     why the cheats list was empty. 4.2.3 takes cheats as
+     window.EJS_cheats, an array of [description, code] pairs, so this
+     page loads the right game's codes from the JSON and hands them in
+     directly. If the fetch fails for any reason, the game still
+     starts — cheats never block a game from loading. */
+  function loadCheats(game) {
+    return fetch('cheats/' + systemFor(game.core) + '.json')
+      .then(function (r) { if (!r.ok) throw new Error('no cheats file'); return r.json(); })
+      .then(function (db) {
+        var list = db[game.title];
+        if (!list) {
+          /* Fallback: match ignoring case and punctuation. */
+          var norm = function (s) { return s.toLowerCase().replace(/[^a-z0-9]/g, ''); };
+          var want = norm(game.title);
+          Object.keys(db).forEach(function (k) { if (norm(k) === want) list = db[k]; });
+        }
+        if (!list) return [];
+        return list.filter(function (c) { return c.desc && c.code; })
+          .map(function (c) { return [c.desc, c.code]; });
+      })
+      .catch(function () { return []; });
   }
 
   function startEmulator(game, gameUrl, gameName) {
+    currentGame = game;
     document.getElementById('panel').style.display = 'none';
     document.getElementById('game').style.display = 'block';
+    document.getElementById('layout-btn').style.display = 'block';
+    document.getElementById('ff-btn').style.display = 'block';
+    document.getElementById('slow-btn').style.display = 'block';
     document.getElementById('status').textContent = 'Loading — first start downloads the game file, give it a few seconds.';
     window.EJS_player = '#game';
     window.EJS_core = game.core;
     window.EJS_gameName = gameName || game.title;
     window.EJS_gameUrl = gameUrl;
     window.EJS_pathtodata = CDN;
+    window.EJS_threads = false; // Threads need SharedArrayBuffer, which needs a secure (https) origin. The console is http-only until the TLS setup lands, so threads stay off or nothing boots. Flip back to true once the site is on https.
+    /* Each console gets its own layouts; cores without a layout set use
+       the emulator's own touch controls. */
+    var set = CORE_LAYOUTS[systemFor(game.core)];
+    if (set) {
+      var sel = set.layouts[getLayout(systemFor(game.core))];
+      if (sel && sel.settings) window.EJS_VirtualGamepadSettings = sel.settings;
+    }
     window.EJS_startOnLoaded = true;
     window.EJS_alignStartButton = 'center';
     window.EJS_onGameStart = function () {
       document.getElementById('status').textContent = '';
+      /* If Mars tapped a speed toggle before the core finished loading,
+         apply it now that the emulator is ready. */
+      if (speedPending) { var p = speedPending; speedPending = null; applySpeed(p.kind, p.on); }
     };
-    var s = document.createElement('script');
-    s.src = CDN + 'loader.js';
-    s.onerror = function () {
-      showError('The emulator files could not be reached. Check your connection and try again.');
-    };
-    document.body.appendChild(s);
+    /* Load this game's pre-loaded cheats, then start the emulator. */
+    loadCheats(game).then(function (pairs) {
+      if (pairs.length) window.EJS_cheats = pairs;
+      var s = document.createElement('script');
+      s.src = CDN + 'loader.js';
+      s.onerror = function () {
+        showError('The emulator files could not be reached. Check your connection and try again.');
+      };
+      document.body.appendChild(s);
+    });
   }
+
+  /* Fast forward / slow motion TOGGLES (Mars asked for these to latch):
+     tap once and it stays on until tapped again. This calls the same
+     functions the emulator's own Settings menu uses (emulator.js:
+     isFastForward + gameManager.toggleFastForward(1/0)), so it's the
+     emulator's own latching behavior — the on-screen Fast/Slow buttons
+     in the controller layouts stay momentary (hold to run) for quick
+     bursts. The two toggles are exclusive: turning one on turns the
+     other off. */
+  var speedState = { ff: false, slow: false };
+  var speedPending = null;
+  function speedBtn(kind) { return document.getElementById(kind === 'ff' ? 'ff-btn' : 'slow-btn'); }
+  function applySpeed(kind, on) {
+    var emu = window.EJS_emulator;
+    if (!emu || !emu.gameManager) { speedPending = { kind: kind, on: on }; return false; }
+    if (kind === 'ff') { emu.isFastForward = on; emu.gameManager.toggleFastForward(on ? 1 : 0); }
+    else { emu.isSlowMotion = on; emu.gameManager.toggleSlowMotion(on ? 1 : 0); }
+    return true;
+  }
+  function setSpeed(kind, on) {
+    if (on) {
+      var other = kind === 'ff' ? 'slow' : 'ff';
+      speedState[other] = false;
+      speedBtn(other).classList.remove('on');
+      applySpeed(other, false);
+    }
+    speedState[kind] = on;
+    speedBtn(kind).classList.toggle('on', on);
+    applySpeed(kind, on);
+  }
+  function toggleSpeed(kind) { setSpeed(kind, !speedState[kind]); }
+
+  function buildLayoutPicker(core) {
+    var set = CORE_LAYOUTS[core];
+    if (!set) return;
+    var row = document.getElementById('layout-row');
+    var desc = document.getElementById('layout-desc');
+    var current = getLayout(core);
+    row.innerHTML = '';
+    set.order.forEach(function (key) {
+      var b = document.createElement('button');
+      b.className = 'layout-btn' + (key === current ? ' selected' : '');
+      b.textContent = set.layouts[key].name;
+      b.onclick = function () {
+        saveLayout(core, key);
+        var btns = row.getElementsByClassName('layout-btn');
+        for (var i = 0; i < btns.length; i++) btns[i].classList.remove('selected');
+        b.classList.add('selected');
+        desc.textContent = set.layouts[key].desc;
+      };
+      row.appendChild(b);
+    });
+    desc.textContent = set.layouts[current].desc;
+    document.getElementById('layout-section').style.display = 'block';
+  }
+
+  /* In-game layout switcher: the 🎮 Layout button in the top bar opens
+     this menu over the game. Picking a layout saves it and restarts the
+     game with the new layout (the game file is cached, so the restart
+     is fast). The emulator reads the layout only when it starts, so a
+     restart is the only way to swap mid-game. */
+  function openLayoutMenu() {
+    if (!currentGame) return;
+    var core = currentGame.core;
+    var set = CORE_LAYOUTS[core];
+    if (!set) return;
+    var overlay = document.getElementById('layout-overlay');
+    var row = document.getElementById('overlay-row');
+    var desc = document.getElementById('overlay-desc');
+    var current = getLayout(core);
+    document.getElementById('overlay-sub').textContent =
+      set.label + ' · ' + currentGame.title;
+    if (usedFilePicker) {
+      document.getElementById('overlay-warn').textContent =
+        'Switching restarts the game, and this game was loaded from a file on your phone — you will need to pick the file again after the restart. Save your progress first with the emulator\'s Save State (menu ☰ in the game).';
+    }
+    row.innerHTML = '';
+    set.order.forEach(function (key) {
+      var b = document.createElement('button');
+      b.className = 'layout-btn' + (key === current ? ' selected' : '');
+      b.textContent = set.layouts[key].name;
+      b.onclick = function () {
+        if (key === current) { overlay.classList.remove('open'); return; }
+        saveLayout(core, key);
+        var url = 'play.html?game=' + encodeURIComponent(currentGame.id);
+        if (romOverride) url += '&rom=' + encodeURIComponent(romOverride);
+        if (!usedFilePicker) url += '&autostart=1';
+        location.href = url;
+      };
+      row.appendChild(b);
+    });
+    desc.textContent = set.layouts[current].desc;
+    overlay.classList.add('open');
+  }
+
+  document.getElementById('layout-btn').onclick = openLayoutMenu;
+  document.getElementById('ff-btn').onclick = function () { toggleSpeed('ff'); };
+  document.getElementById('slow-btn').onclick = function () { toggleSpeed('slow'); };
+  document.getElementById('overlay-close').onclick = function () {
+    document.getElementById('layout-overlay').classList.remove('open');
+  };
+  document.getElementById('layout-overlay').onclick = function (e) {
+    if (e.target === this) this.classList.remove('open');
+  };
 
   fetch('games.json')
     .then(function (r) { return r.json(); })
     .then(function (data) {
       var game = null;
       data.games.forEach(function (g) { if (g.id === gameId) game = g; });
-      if (!game) { showError('No game with that name in the arcade.'); return; }
+      if (!game) { showError('No game with that name in the console.'); return; }
       document.getElementById('title').textContent = game.title;
       document.getElementById('game-title').textContent = game.title;
       document.getElementById('game-sub').textContent = game.subtitle;
       document.getElementById('game-blurb').textContent = game.blurb;
-      document.title = game.title + ' — Bannon Arcade';
+      document.title = game.title + ' — Universal Console';
 
       var actions = document.getElementById('actions');
       if (game.status !== 'playable') {
         actions.innerHTML = '<p>This one is not playable in a phone browser yet — ' +
-          (game.desktopNote || 'desktop only for now.') + '</p>';
+          (game.desktopNote || 'desktop only for now.') + '</p>' +
+          (game.guide_url ? '<p><a href="' + game.guide_url + '" style="color:#93c5fd">How to play it on a PC →</a></p>' : '');
         return;
       }
 
@@ -136,14 +660,31 @@
       label.textContent = 'Load a game file from this phone';
       var input = document.createElement('input');
       input.type = 'file';
-      input.accept = '.z64,.n64,.v64,.zip,.7z';
+      input.accept = '.z64,.n64,.v64,.zip,.7z,.bin,.cue,.chd,.iso,.cso';
       input.onchange = function () {
         if (!input.files.length) return;
+        usedFilePicker = true;
         var file = input.files[0];
         startEmulator(game, URL.createObjectURL(file), file.name.replace(/\.[^.]+$/, ''));
       };
       label.appendChild(input);
       actions.appendChild(label);
+
+      if (CORE_LAYOUTS[systemFor(game.core)]) buildLayoutPicker(systemFor(game.core));
+      if (systemFor(game.core) === 'n64') {
+        document.getElementById('kbd-n64').style.display = 'block';
+      }
+      document.getElementById('controls-section').style.display = 'block';
+      document.getElementById('speed-section').style.display = 'block';
+      if (game.menuGuide) {
+        document.getElementById('guide-text').innerHTML =
+          'This game never came out in English. The <a href="' + game.menuGuide + '" target="_blank" rel="noopener">menu translation guide on GameFAQs</a> walks through every screen in order. Or play the English version instead — it is on the console home page.';
+        document.getElementById('guide-section').style.display = 'block';
+      }
+
+      /* Coming back from an in-game layout switch: start straight away
+         with the new layout instead of making Mars tap START again. */
+      if (autostart) startEmulator(game, romOverride || game.rom, game.title);
     })
     .catch(function () { showError('The game list could not be loaded. Check your connection and reload.'); });
 })();

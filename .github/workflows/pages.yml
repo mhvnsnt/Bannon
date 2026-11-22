@@ -23,6 +23,10 @@ jobs:
         with:
           fetch-depth: 1
 
+      # Node runs the asset bundler below. Required on a bare self-hosted runner; harmless on GitHub-hosted.
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+
       - name: Assemble PWA site
         shell: bash
         run: |
@@ -31,6 +35,11 @@ jobs:
           cp BANNON_v150.html _site/index.html
           cp manifest.json _site/manifest.json
           cp assets/icons/icon-192.png assets/icons/icon-512.png assets/icons/apple-touch-icon.png _site/assets/icons/ || true
+          # SHIP THE ASSETS WITH THE BUILD. The game requests assets/... same-origin FIRST and only falls back
+          # to raw.githubusercontent.com — which a PRIVATE repo refuses — so a site without them plays with
+          # procedural bodies and no mocap. Same bundler as the APK: engine vendor libs, ring art, every WIRED
+          # model, all captures gzipped (.jgz). Measured 2026-11-21: 1,107 files, ~194 MB (Pages limit 1 GB).
+          node scripts/bundle_apk_assets.cjs BANNON_v150.html _site
           printf 'User-agent: *\nAllow: /\n' > _site/robots.txt
           # Machine-readable provenance: the phone test surface identifies the exact main commit.
           cat > _site/runtime-version.json <<JSON
@@ -60,6 +69,10 @@ jobs:
           cmp -s BANNON_v150.html _site/index.html
           cmp -s manifest.json _site/manifest.json
           grep -q "${GITHUB_SHA}" _site/runtime-version.json
+          # A site without its engine or its models is a procedural game — fail the deploy instead.
+          test -s _site/assets/vendor/three.min.js
+          test -s _site/assets/vendor/GLTFLoader.js
+          N=$(ls _site/assets/models/*.glb 2>/dev/null | wc -l); echo "bundled models: $N"; [ "$N" -ge 20 ]
           echo "PWA_SYNC_OK ${GITHUB_SHA}"
 
       - uses: actions/upload-pages-artifact@v4

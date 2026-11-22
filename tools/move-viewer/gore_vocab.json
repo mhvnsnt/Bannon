@@ -1,0 +1,544 @@
+{
+ "move": "Gore (Bannon) = Spear (2K19 42/A448 var 10; No Mercy AKI_SPEAR_P1 0x3BBA)",
+ "grapple_type": "Running shoulder tackle / spear \u2014 attacker runs, drops the shoulder into the receiver's midsection, drives through, both go down.",
+ "sources": {
+  "2k19": {
+   "motion": "Spear 42/A448 var 10",
+   "frames": 270,
+   "dur_s": 4.5,
+   "take": "Spear 1 (Sync Motion)"
+  },
+  "aki": {
+   "clip": "AKI_SPEAR_P1 0x3BBA",
+   "frames": 26,
+   "dur_s": 0.4333,
+   "recv": "AKI_SPEAR_P1__RECV 0x3BB9"
+  }
+ },
+ "phases_2k19": {
+  "1_run_up": {
+   "frames": [
+    0,
+    15
+   ],
+   "s": [
+    0.0,
+    0.25
+   ],
+   "desc": "Attacker already running at clip start (incl 25->46 deg, high knees, feet alternating); receiver standing, bracing (incl 14->22 deg)."
+  },
+  "2_shoulder_drop": {
+   "frames": [
+    16,
+    32
+   ],
+   "s": [
+    0.27,
+    0.53
+   ],
+   "desc": "Attacker leans in (incl 46->67 deg, head 156->138 cm); receiver still upright (22->38 deg)."
+  },
+  "3_impact": {
+   "frames": [
+    32,
+    33
+   ],
+   "s": [
+    0.53,
+    0.55
+   ],
+   "desc": "Shared event frame 32 (0007.bin, code 10 on BOTH performers) = the impact marker; receiver fall onset f33 (incl crosses 45 deg)."
+  },
+  "4_drive_and_flip": {
+   "frames": [
+    33,
+    70
+   ],
+   "s": [
+    0.55,
+    1.17
+   ],
+   "desc": "Receiver launched: incl 48->120 deg (flips past horizontal, head 157->73 cm). Attacker drives through (incl 64->95 deg); arm wrap at f42-44 (wrist spread collapses 99->25 cm, wrists pulled to chest)."
+  },
+  "5_land": {
+   "frames": [
+    70,
+    90
+   ],
+   "s": [
+    1.17,
+    1.5
+   ],
+   "desc": "Receiver lands and settles flat (incl 120->92 deg). Attacker rebounds up off the impact (incl 95->59 deg at f90)."
+  },
+  "6_second_drive": {
+   "frames": [
+    90,
+    134
+   ],
+   "s": [
+    1.5,
+    2.23
+   ],
+   "desc": "Attacker drives DOWN again (incl 59->131 deg, head 147->67 cm) \u2014 lands on/into the downed receiver. Deepest attacker bend at f134 (131 deg)."
+  },
+  "7_down_sell": {
+   "frames": [
+    134,
+    269
+   ],
+   "s": [
+    2.23,
+    4.48
+   ],
+   "desc": "Both down and selling: attacker settles ~89 deg, receiver flat 92 deg; last ~40 frames are a static hold."
+  }
+ },
+ "contact": {
+  "impact_frame": 33,
+  "attacker_shoulder_height_cm_at_impact": 135.6,
+  "attacker_head_height_cm_at_impact": 139.3,
+  "attacker_incl_deg_at_impact": 64.4,
+  "receiver_shoulder_height_cm_at_impact": 144.3,
+  "receiver_head_height_cm_at_impact": 157.5
+ },
+ "arm_wrap": {
+  "attacker_wrist_spread_cm": {
+   "min": 25.1,
+   "max": 117.5,
+   "frame_of_max": 246,
+   "frame_of_min": 42,
+   "start": 99.0,
+   "end": 115.7
+  },
+  "attacker_wrist_to_chest_cm": {
+   "min": 43.3,
+   "max": 69.7,
+   "frame_of_max": 234,
+   "frame_of_min": 44,
+   "start": 55.5,
+   "end": 68.2
+  }
+ },
+ "receiver_sell": {
+  "fall_onset_frame": 33,
+  "fall_onset_s": 0.55,
+  "max_incl_deg": 119.6,
+  "max_incl_frame": 70,
+  "end_incl_deg": 92.1,
+  "end_state": "down",
+  "sell_duration_frames": 237,
+  "foot_lift_cm": {
+   "min": 19.8,
+   "max": 143.6,
+   "frame_of_max": 70,
+   "frame_of_min": 0,
+   "start": 19.8,
+   "end": 119.2
+  },
+  "toe_test_end": {
+   "raw_toe_dy_cm": 4.9,
+   "chosen_reading": "supine",
+   "confident": true
+  }
+ },
+ "aki_notes": [
+  "AKI P1 is the IMPACT PHASE ONLY (attacker 26f/0.43s, receiver 12f/0.20s) \u2014 no run-up in this clip; the run-up lives in the run/approach clips, not P1.",
+  "AKI OM travel reported in raw 10-bit units (masked + unwrapped, per the converter's G5 gate): attacker +700 units forward, receiver +~500 units. The x/z metre scale is UNCALIBRATED \u2014 the OM-y scale (0.021 m/unit) does NOT transfer to x/z (it would imply 34 m/s). Do not quote OM travel in metres.",
+  "AKI attacker pelvis height (OM-y): dips 42->16 units at f13 (the impact dip, pelvis 0.37m) then recovers to 44 \u2014 the crouch-drive-recover shape of the spear.",
+  "AKI receiver pelvis height falls monotonically 34->25 units (going down).",
+  "AKI PR rotations (unwrapped, degrees rel f0): attacker Pelvis +40, LowerAb +28, UpperBody +24, UpperRightArm +84, LowerRightArm -76 \u2014 the right arm swings big (the wrap arm); receiver Head -38, UpperBody -20 (whiplash + fold).",
+  "AKI converter drops OM-x/z travel from the clip JSON \u2014 travel is recovered here from the raw bank .npy OM channel.",
+  "Full 26 channels used: 19 PR rotations + OM + 6 MV. The 18-joint pose output covers every position-affecting joint; Hand/Foot/Fingers PRs are orientation-only endpoints (no downstream position joint) and MV channels are near-constant."
+ ],
+ "aki_full26": {
+  "attacker": {
+   "file_id": "0x3BBA",
+   "frames": 26,
+   "om": {
+    "x_range_units": [
+     0.0,
+     964.0
+    ],
+    "z_range_units": [
+     0.0,
+     19.0
+    ],
+    "total_path_units": 1237.4,
+    "per_frame_step_units": [
+     72.0,
+     68.0,
+     76.0,
+     116.0,
+     152.0,
+     116.0,
+     76.2,
+     72.0,
+     76.0,
+     80.0,
+     44.0,
+     16.3,
+     20.6,
+     28.1,
+     24.0,
+     40.0,
+     36.0,
+     20.0,
+     12.0,
+     5.0,
+     10.0,
+     5.0,
+     24.1,
+     20.1,
+     28.0
+    ]
+   },
+   "pr_deg": {
+    "Pelvis": {
+     "min_deg": -11.2,
+     "max_deg": 40.4,
+     "end_deg": 40.4,
+     "frame_of_max": 25,
+     "frame_of_min": 22
+    },
+    "LowerAb": {
+     "min_deg": -6.3,
+     "max_deg": 27.8,
+     "end_deg": 27.8,
+     "frame_of_max": 25,
+     "frame_of_min": 13
+    },
+    "UpperBody": {
+     "min_deg": -16.5,
+     "max_deg": 23.9,
+     "end_deg": 23.9,
+     "frame_of_max": 25,
+     "frame_of_min": 13
+    },
+    "Neck": {
+     "min_deg": -17.9,
+     "max_deg": 9.5,
+     "end_deg": 7.4,
+     "frame_of_max": 10,
+     "frame_of_min": 12
+    },
+    "Head": {
+     "min_deg": -25.0,
+     "max_deg": 22.1,
+     "end_deg": -3.2,
+     "frame_of_max": 22,
+     "frame_of_min": 12
+    },
+    "LowerLeftLeg": {
+     "min_deg": -39.0,
+     "max_deg": 13.4,
+     "end_deg": 13.4,
+     "frame_of_max": 25,
+     "frame_of_min": 13
+    },
+    "UpperLeftLeg": {
+     "min_deg": -16.2,
+     "max_deg": 24.3,
+     "end_deg": 6.7,
+     "frame_of_max": 17,
+     "frame_of_min": 5
+    },
+    "LeftFoot": {
+     "min_deg": -31.3,
+     "max_deg": 19.0,
+     "end_deg": 19.0,
+     "frame_of_max": 25,
+     "frame_of_min": 13
+    },
+    "LeftHand": {
+     "min_deg": -52.4,
+     "max_deg": 31.3,
+     "end_deg": -6.0,
+     "frame_of_max": 14,
+     "frame_of_min": 8
+    },
+    "LeftFingers": {
+     "min_deg": -52.0,
+     "max_deg": 31.6,
+     "end_deg": -5.6,
+     "frame_of_max": 14,
+     "frame_of_min": 8
+    },
+    "LowerLeftArm": {
+     "min_deg": -26.7,
+     "max_deg": 41.1,
+     "end_deg": -26.7,
+     "frame_of_max": 14,
+     "frame_of_min": 25
+    },
+    "UpperLeftArm": {
+     "min_deg": -48.5,
+     "max_deg": 11.6,
+     "end_deg": 1.8,
+     "frame_of_max": 22,
+     "frame_of_min": 19
+    },
+    "LowerRightLeg": {
+     "min_deg": -19.0,
+     "max_deg": 21.8,
+     "end_deg": 1.4,
+     "frame_of_max": 13,
+     "frame_of_min": 2
+    },
+    "UpperRightLeg": {
+     "min_deg": -35.9,
+     "max_deg": 0.0,
+     "end_deg": -1.4,
+     "frame_of_max": 0,
+     "frame_of_min": 19
+    },
+    "RightFoot": {
+     "min_deg": -46.8,
+     "max_deg": 0.0,
+     "end_deg": -30.2,
+     "frame_of_max": 0,
+     "frame_of_min": 2
+    },
+    "LowerRightArm": {
+     "min_deg": -76.3,
+     "max_deg": 0.0,
+     "end_deg": -13.7,
+     "frame_of_max": 0,
+     "frame_of_min": 10
+    },
+    "RightHand": {
+     "min_deg": -72.1,
+     "max_deg": 14.8,
+     "end_deg": -48.9,
+     "frame_of_max": 22,
+     "frame_of_min": 18
+    },
+    "RightFingers": {
+     "min_deg": -71.7,
+     "max_deg": 15.1,
+     "end_deg": -48.5,
+     "frame_of_max": 22,
+     "frame_of_min": 18
+    },
+    "UpperRightArm": {
+     "min_deg": 0.0,
+     "max_deg": 83.7,
+     "end_deg": 49.2,
+     "frame_of_max": 22,
+     "frame_of_min": 0
+    }
+   },
+   "om_y_units": [
+    42.0,
+    39.0,
+    38.0,
+    38.0,
+    36.0,
+    34.0,
+    37.0,
+    37.0,
+    39.0,
+    38.0,
+    28.0,
+    22.0,
+    17.0,
+    16.0,
+    21.0,
+    24.0,
+    24.0,
+    24.0,
+    24.0,
+    24.0,
+    26.0,
+    30.0,
+    34.0,
+    37.0,
+    41.0,
+    44.0
+   ]
+  },
+  "receiver": {
+   "file_id": "0x3BB9",
+   "frames": 12,
+   "om": {
+    "x_range_units": [
+     0.0,
+     496.0
+    ],
+    "z_range_units": [
+     -2.0,
+     0.0
+    ],
+    "total_path_units": 496.1,
+    "per_frame_step_units": [
+     16.0,
+     24.0,
+     44.0,
+     44.0,
+     44.0,
+     36.0,
+     48.0,
+     88.0,
+     68.0,
+     56.0,
+     28.0
+    ]
+   },
+   "pr_deg": {
+    "Pelvis": {
+     "min_deg": -11.6,
+     "max_deg": 0.0,
+     "end_deg": -11.6,
+     "frame_of_max": 0,
+     "frame_of_min": 11
+    },
+    "LowerAb": {
+     "min_deg": -17.6,
+     "max_deg": 0.0,
+     "end_deg": -17.6,
+     "frame_of_max": 0,
+     "frame_of_min": 11
+    },
+    "UpperBody": {
+     "min_deg": -20.4,
+     "max_deg": 0.0,
+     "end_deg": -20.4,
+     "frame_of_max": 0,
+     "frame_of_min": 11
+    },
+    "Neck": {
+     "min_deg": -12.3,
+     "max_deg": 0.0,
+     "end_deg": -6.0,
+     "frame_of_max": 0,
+     "frame_of_min": 9
+    },
+    "Head": {
+     "min_deg": -37.6,
+     "max_deg": 0.0,
+     "end_deg": -28.5,
+     "frame_of_max": 0,
+     "frame_of_min": 9
+    },
+    "LowerLeftLeg": {
+     "min_deg": 0.0,
+     "max_deg": 9.5,
+     "end_deg": 8.8,
+     "frame_of_max": 9,
+     "frame_of_min": 0
+    },
+    "UpperLeftLeg": {
+     "min_deg": -12.3,
+     "max_deg": 0.0,
+     "end_deg": -9.8,
+     "frame_of_max": 0,
+     "frame_of_min": 9
+    },
+    "LeftFoot": {
+     "min_deg": -1.4,
+     "max_deg": 4.9,
+     "end_deg": 4.9,
+     "frame_of_max": 11,
+     "frame_of_min": 5
+    },
+    "LeftHand": {
+     "min_deg": -12.7,
+     "max_deg": 28.5,
+     "end_deg": 28.5,
+     "frame_of_max": 11,
+     "frame_of_min": 5
+    },
+    "LeftFingers": {
+     "min_deg": -12.7,
+     "max_deg": 28.5,
+     "end_deg": 28.5,
+     "frame_of_max": 11,
+     "frame_of_min": 5
+    },
+    "LowerLeftArm": {
+     "min_deg": -12.7,
+     "max_deg": 24.3,
+     "end_deg": 24.3,
+     "frame_of_max": 11,
+     "frame_of_min": 5
+    },
+    "UpperLeftArm": {
+     "min_deg": -28.8,
+     "max_deg": 0.4,
+     "end_deg": -28.8,
+     "frame_of_max": 5,
+     "frame_of_min": 11
+    },
+    "LowerRightLeg": {
+     "min_deg": -17.6,
+     "max_deg": 0.0,
+     "end_deg": -17.6,
+     "frame_of_max": 0,
+     "frame_of_min": 11
+    },
+    "UpperRightLeg": {
+     "min_deg": -8.1,
+     "max_deg": 8.1,
+     "end_deg": -8.1,
+     "frame_of_max": 4,
+     "frame_of_min": 11
+    },
+    "RightFoot": {
+     "min_deg": 0.0,
+     "max_deg": 19.3,
+     "end_deg": 19.3,
+     "frame_of_max": 11,
+     "frame_of_min": 0
+    },
+    "LowerRightArm": {
+     "min_deg": 0.0,
+     "max_deg": 52.7,
+     "end_deg": 52.7,
+     "frame_of_max": 11,
+     "frame_of_min": 0
+    },
+    "RightHand": {
+     "min_deg": 0.0,
+     "max_deg": 42.2,
+     "end_deg": 42.2,
+     "frame_of_max": 10,
+     "frame_of_min": 0
+    },
+    "RightFingers": {
+     "min_deg": 0.0,
+     "max_deg": 42.5,
+     "end_deg": 42.5,
+     "frame_of_max": 10,
+     "frame_of_min": 0
+    },
+    "UpperRightArm": {
+     "min_deg": -53.4,
+     "max_deg": 0.0,
+     "end_deg": -33.8,
+     "frame_of_max": 0,
+     "frame_of_min": 5
+    }
+   },
+   "om_y_units": [
+    34.0,
+    35.0,
+    35.0,
+    35.0,
+    34.0,
+    33.0,
+    32.0,
+    30.0,
+    28.0,
+    27.0,
+    26.0,
+    25.0
+   ]
+  }
+ },
+ "skeleton_notes": {
+  "2k19": "22-bone lean skeleton IS the fullest the YANM data supports: the clips carry Part A tracks for exactly those 20 bones (+Spine2/Chest rest-only). The YOBJ has 421 bones but the other ~400 are face/finger/helper bones with no clip tracks.",
+  "aki": "26 channels = 19 PR + OM + 6 MV. Rendered pose uses all 18 position-affecting joints; study uses all 26 channels.",
+  "root_motion": "2K19: J_Hips Part B undecoded \u2014 no travel, hips height constant, attacker/receiver relative positioning unavailable. AKI: OM-y pelvis height is real; OM-x/z travel exists in the bank but the converter drops it (v1) and its metre scale is uncalibrated.",
+  "knees": "2K19 knee angles read ~straight (knee blocks undecoded) \u2014 legs will look stiff in playback; AKI knees are real rotations."
+ }
+}

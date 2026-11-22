@@ -1,8 +1,14 @@
 // Copyright BANNON.
 
 #include "BannonDynamicRope.h"
+#include "BannonFighter.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
+
+THIRD_PARTY_INCLUDES_START
+#include "bannon_arena.h"
+#include "bannon_grapple.h"
+THIRD_PARTY_INCLUDES_END
 
 UBannonDynamicRope::UBannonDynamicRope()
 {
@@ -129,4 +135,34 @@ void UBannonDynamicRope::ResolveVerletConstraints()
             if (!NodeB.bIsPinned) NodeB.CurrentPosition += Offset;
         }
     }
+}
+
+FBannonRopeContactResult UBannonDynamicRope::RopeContact(float ApproachVelCmPerSec, float MassKg)
+{
+    bannon::RingSide Side;
+    Side.kind = SideKind == EBannonRingSideKind::Barbed ? bannon::RING_SIDE_BARBED
+        : (SideKind == EBannonRingSideKind::None ? bannon::RING_SIDE_NONE
+        : (SideKind == EBannonRingSideKind::LightTube ? bannon::RING_SIDE_LIGHT_TUBE : bannon::RING_SIDE_NORMAL));
+    const bannon::RopeContact Hit = bannon::ropeContact(Side, ApproachVelCmPerSec / 100.0f, MassKg);
+    FBannonRopeContactResult Result;
+    Result.bRebounded = Hit.rebounded;
+    Result.Damage = Hit.damage;
+    Result.BleedRisk = Hit.bleedRisk;
+    Result.bFellOut = Hit.fellOut;
+    return Result;
+}
+
+bool UBannonDynamicRope::EvaluateTangle(ACharacter* InteractingCharacter)
+{
+    if (!InteractingCharacter)
+    {
+        return false;
+    }
+    float Stam01 = 1.0f;
+    if (const ABannonFighter* Fighter = Cast<ABannonFighter>(InteractingCharacter))
+    {
+        Stam01 = FMath::Clamp(Fighter->Stamina / bannon::MAX_STAMINA, 0.0f, 1.0f);
+    }
+    const float SpeedMs = InteractingCharacter->GetVelocity().Size() / 100.0f;
+    return bannon::ropeTangles(SpeedMs, Stam01);
 }
