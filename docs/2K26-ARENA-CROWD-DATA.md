@@ -32,17 +32,28 @@ in `tools/jsfb/jsfb_dump.py`.
 | `assets/reference/wwe2k26/entrances/wwe2k26-entrance-lists.json` | bf02 `Entrances/EntranceListData.jsfb` + `VictoryListData.jsfb` | Entrance groups (3× 2,080-row lists + 76/9/88/304/631) + 606 victory rows. |
 | `assets/creation/wwe2k26-cas-screens.json` | bf02 `UI/Screens/CAS/CAS_Screens.jsfb` | 199 CAS editor screens (named: `Arena_InfoBox`, `cas_info_pl...`) + 15 supporting tables. |
 
-## What lands in PR #2 (bf01 pull in progress)
+## What landed (PR #2a, interim — bf03-only defs/PostProcess)
 
 - `assets/reference/wwe2k26/arenas/wwe2k26-arena-definitions-raw.json` —
-  ALL 197 ArenaDefinitions (bf01 189 + bf03 32, 24 overlap; bf03 wins
-  where they differ), raw hashes + refs. The canonical RESOLVED file
-  `assets/data/wwe2k26-arena-definitions.json` (lane (f) #325, 32 defs)
-  is extended to the full 197 in the same PR.
+  32 ArenaDefinitions (bf03), raw hashes + refs. Extended to the full
+  197 in PR #2b.
 - `assets/reference/wwe2k26/arenas/wwe2k26-arena-postprocess.json` —
-  per-arena lighting/grade settings (192 numbered + 7 named files,
-  bf01+bf03). 4-byte fields decoded as f32; u8 triples are RGB colors.
+  per-arena lighting/grade settings, 116 files (109 numbered + 7 named,
+  bf03). Extended to 199 (192 numbered + 7 named, bf01+bf03) in PR #2b.
 - `docs/2K26-ARENA-CROWD-HANDOFF.md` — the sibling lane's build guide.
+
+## What lands in PR #2b (bf01 pull running on the Oracle VM)
+
+- The same two files regenerated with the bf01 set merged in (bf03
+  wins on overlap): defs-raw 32 -> 197, PostProcess 116 -> 199.
+- `assets/data/wwe2k26-arena-definitions.json` (lane (f) #325, 32 defs)
+  extended to the full 197 via the same FNV-1a 64 join.
+- Both docs updated to the full-set numbers.
+
+Pull status: the fg-01 re-extract (`pull-arena-bf01.sh`) is running on
+the VM; SSH to the VM has been down since ~10:14 EST 2026-11-22 (TCP
+connects, no SSH banner — VM wedged under load; the nohup'd pull keeps
+running). See BLOCKED.md in the lane workdir.
 
 ## Already in the repo — do not re-decode
 
