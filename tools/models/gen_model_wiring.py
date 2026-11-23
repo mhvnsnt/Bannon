@@ -128,6 +128,17 @@ NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
              'PYRO', 'VOLTAGE', 'AVIATOR', 'VORTEX',
              'BLITZ', 'PATRIOT', 'KRAKEN', 'WIDOWMAKER',
              'LUCHADOR', 'RED_DRAGON', 'SILENT_GUARD',
+             # central-wiring landing (2026-11-23): 39 canon keys
+             'ACID_TONGUE', 'ANACONDA', 'AXEL_HATCHETT', 'BIG_TOP_TANNER',
+             'BRICK_LUSTER', 'BUCKSHOT_BAKER', 'CEDAR', 'CENTER_FIELD',
+             'C_W_ASHFORD', 'DEACON_HOLT', 'EBB', 'EVER_FIELD',
+             'FIELD_ARROW', 'FLANK', 'FOREST_ISLE', 'GAGE_TALLIS',
+             'GIDEON_TALLMAN', 'GOLDEN_GRAIN', 'GOLD_CIRCLE', 'GOLD_ROOT',
+             'HANK_HEATER', 'JACK_HYDE', 'KENJI_BAMBOO', 'KINDLE',
+             'MARCO_DANGER', 'MORT_SWEENEY', 'NORTH_STERLING', 'ORANGE_BULLET',
+             'POCKET_BOONE', 'PORTAL', 'PYLON', 'REVOLT',
+             'SHIPWRIGHT', 'SKY_BRIDGE', 'SUMMER_BUTTERFLY', 'TREY_GROVE',
+             'WICKED_PATH', 'WISTERIA_VALE', 'WISTERIA_WAVE'
              ]  # era attires (2026-11-22): Black Tiger/Onyx Stripe, canon #234
              # NOTE: the separate Nakamura entry was here until
              # 2026-11-22, when Mars ruled Nakamura IS Raja — the
