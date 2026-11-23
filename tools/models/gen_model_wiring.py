@@ -116,7 +116,18 @@ NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
              'LADY_RHIANNON', 'LION_OF_PUNJAB',
              'VADER',  # era attires (2026-11-22): Vader/Mammoth, canon #11
              'BLACK_TIGER',
-             'THE_ANIMAL'  # LOD lane (2026-11-22): Animal joins his tag partner Iron Tusk
+             'THE_ANIMAL',  # LOD lane (2026-11-22): Animal joins his tag partner Iron Tusk
+             # Archive Class (2026-11-22, model-gap-archive lane): the 23
+             # converted Archive characters (status candidate — the candidate branch
+             # below also picks them up; the wave-3d dict.fromkeys dedupe guards
+             # the overlap, so no row is emitted twice). Hyde is alias-only
+             # (HYDE -> ABYSS) and is NOT here.
+             'CRIMSON_MASK', 'KING_MIDAS', 'BANSHEE', 'IRON_CLAD',
+             'NEON_NINJA', 'DRIFTER', 'SLEDGE', 'PROFESSOR',
+             'JACKAL', 'SCYTHE', 'AVALANCHE', 'GRIDLOCK',
+             'PYRO', 'VOLTAGE', 'AVIATOR', 'VORTEX',
+             'BLITZ', 'PATRIOT', 'KRAKEN', 'WIDOWMAKER',
+             'LUCHADOR', 'RED_DRAGON', 'SILENT_GUARD',
              ]  # era attires (2026-11-22): Black Tiger/Onyx Stripe, canon #234
              # NOTE: the separate Nakamura entry was here until
              # 2026-11-22, when Mars ruled Nakamura IS Raja — the

@@ -6,20 +6,21 @@
  * procedural body — and the select screen listed BOTH entries. Only Grave
  * (canon key == model key) was wired end to end.
  *
- * This brick is the single source of truth for canon->model: a 38-row alias
+ * This brick is the single source of truth for canon->model: a 39-row alias
  * table (source: the audit's MODEL-key -> canon mapping, taken from each
  * wave's model_sources canon_name). It does NOT move or copy any model rows —
  * it resolves at read time, so a wave that updates a model row is picked up
  * with no change here.
  *
- *   34 aliases are LIVE today (the canon key has a roster entry on
+ *   35 aliases are LIVE today (the canon key has a roster entry on
  *   muse/web-upgrade): VATO, DRAKE_VANE, THE_SAINT, FINN_MAC, JUDAS_MESSIAH,
  *   BIG_CASH, AARON_REINER, TOXIN, THE_BOULDER, RONALD_SLUMP_JR,
  *   MOKK_GNARLY, SOMBRA_NEGRA, THE_MATADOR, JOHN_FORD, RAZOR, THE_EXAM,
  *   PAPA_BONES, THE_AERIALIST, THE_PHENOM, GUNNER, JACK_SLADE,
  *   BIG_DAWG_TITUS, THE_ALGORITHM, SAM_KENNEDY, THE_ANIMAL, BIG_LG,
  *   SECRETARY_OF_DEFENSE, MAROON, JACK_CRIPPLER, THE_HITMAN, BILL_DOZER,
- *   THE_DOGG, JETT_GNARLY, LUNA_GNARLY.
+ *   THE_DOGG, JETT_GNARLY, LUNA_GNARLY,
+ *   HYDE.
  *   4 are FORWARD: the canon key has no roster entry yet (GOLIATH,
  *   THE_BASTARD, DONNY_JR, CHIEF_RED_CLOUD). They fire the moment a roster entry lands — the
  *   dedup guard below keeps the model entry visible until then, so nothing
@@ -116,7 +117,8 @@
     THE_DOGG: 'ROAD_DOGG',
     JETT_GNARLY: 'JEFF_HARDY',
     LUNA_GNARLY: 'LITA',
-    CHIEF_RED_CLOUD: 'RED_CLOUD'
+    CHIEF_RED_CLOUD: 'RED_CLOUD',
+    HYDE: 'ABYSS'
   };
   window.CANON_MODEL_ALIAS = CANON_MODEL_ALIAS;
 
