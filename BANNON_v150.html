@@ -43476,7 +43476,7 @@ window.BANNON_PROPS = (function(){
 // ============================================================================
 // BANNON_DESK — the commentary team at the announce table (2026-11-22, i4).
 // The desk seats the 3-person commentary team behind the MDickie announce
-// desk (BANNON_WEAPONS SPAWNS: 0,0,-5.4) during matches. Roles + models come
+// desk at the v1 spot (0,0,-5.4) during matches. Roles + models come
 // from assets/data/commentary_teams.json (the i4 role file — the roster lane
 // owns model_sources.json and the roster, NOT this); the FALLBACK below is
 // the same 3 seats so the desk still builds when the JSON is unreachable
@@ -43506,7 +43506,7 @@ window.BANNON_PROPS = (function(){
     { seat:3, role:'color', key:'COREY_GRAVES', label:'Corey Graves',
       url:'assets/models/2k26/corey_graves/default_attire.glb', height:1.85, x:-0.7, yaw:0 }
   ];
-  var DESK_POS = { x:0, z:-5.4 };      // BANNON_WEAPONS ANNOUNCE_DESK spawn
+  var DESK_POS = { x:0, z:-5.4 };      // v1 standing-team anchor (the ANNOUNCE_DESK weapon spawn moved to the real desk at +Z; #440 re-seats the team there)
   var SEAT_BEHIND = 0.75;              // seats stand this far behind the desk back edge
   var FLOOR_Y = -0.85;                 // ringside floor level (same as the props)
   var D = { teams:null, built:false, groups:[], seats:[], suit:'sober',
@@ -43752,9 +43752,14 @@ window.BANNON_PROPS = (function(){
     WOOD_CRATE  : { url:'assets/models/props/mdickie/crate.glb',        label:'WOODEN CRATE',     mass:2.4, reach:0.65, integrity:55 },
     CARDBOARD_BOX:{ url:'assets/models/props/mdickie/cardboard.glb',    label:'CARDBOARD BOX',    mass:0.6, reach:0.6,  integrity:20 }
   };
+  // ANNOUNCE_DESK at (0,0,5.45): in front of the real 2K26 desk (0006 front face
+  // z=6.044), centered in the 1.19 m slot between TABLE's back edge (4.85) and the
+  // desk — 8 cm clear each side. NOT at the desk's own (0,0,6.525): the MDickie
+  // desk (1.8 x 0.28 x 1.03 m) would sit inside the real table (2.489 x 0.778 x
+  // 1.155 m). The old (0,0,-5.4) was the v1 desk spot, on the wrong side. (i4k)
   var SPAWNS=[ ['STEEL_CHAIR',4.6,0,2.6], ['BASEBALL_BAT',-4.6,0,2.6], ['BARBWIRE_BAT',-4.6,0,-2.6], ['SHOVEL',4.6,0,-2.6],
                ['TABLE',0,0,3.9], ['LADDER',-5.4,0,0],
-               ['STEEL_STEPS',6.4,0,4.2], ['ANNOUNCE_DESK',0,0,-5.4], ['WOOD_CRATE',5.6,0,-4.2], ['CARDBOARD_BOX',-6.4,0,-4.4] ];
+               ['STEEL_STEPS',6.4,0,4.2], ['ANNOUNCE_DESK',0,0,5.45], ['WOOD_CRATE',5.6,0,-4.2], ['CARDBOARD_BOX',-6.4,0,-4.4] ];
   var W={ items:[], spawned:false, chip:null };
   var MAXSTAM=(typeof MAX_STAMINA!=='undefined')?MAX_STAMINA:440;
   // PER-ASSET BUDGET. Some banked props are absurdly heavy for what they are — table.glb is 27 MB and
@@ -132317,7 +132322,7 @@ if (typeof window !== 'undefined'){
      Kill switch: BANNON_ARENA_PARTS_2K.setEnabled(false) — removes the
      parts, restores the kit stairs + the procedural table.
      KNOWN FOLLOW-UP (lane i): BANNON_DESK still seats the commentary team
-     at the MDickie weapon desk (0,0,-5.4); the team needs re-seating behind
+     at the old v1 spot (0,0,-5.4); the team needs re-seating behind
      the real table (0,0,6.525) — the desk team is lane (i)'s scope.
      KNOWN FOLLOW-UP (lane h): the variant tables' textures carry WWE marks
      (visible on the 9404/9409 legs in the lineup render) — branding
