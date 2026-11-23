@@ -116,7 +116,6 @@ NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
              'LADY_RHIANNON', 'LION_OF_PUNJAB',
              'VADER',  # era attires (2026-11-22): Vader/Mammoth, canon #11
              'BLACK_TIGER',
-             'THE_ANIMAL',  # LOD lane (2026-11-22): Animal joins his tag partner Iron Tusk
              # Archive Class (2026-11-22, model-gap-archive lane): the 23
              # converted Archive characters (status candidate — the candidate branch
              # below also picks them up; the wave-3d dict.fromkeys dedupe guards
@@ -140,6 +139,13 @@ NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
              'SHIPWRIGHT', 'SKY_BRIDGE', 'SUMMER_BUTTERFLY', 'TREY_GROVE',
              'WICKED_PATH', 'WISTERIA_VALE', 'WISTERIA_WAVE'
              ]  # era attires (2026-11-22): Black Tiger/Onyx Stripe, canon #234
+             # NOTE: THE_ANIMAL was here until 2026-11-23, when Mars ruled
+             # the Animal fold (PR #498): same person = same character, so
+             # THE_ANIMAL folded into ROAD_WARRIOR_ANIMAL and the key left
+             # model_sources.json. ROAD_WARRIOR_ANIMAL is already in
+             # NEW_CANON above (wave 3b), so no replacement row is needed.
+             # Leaving the dead key here would only log a skip on every
+             # generator run.
              # NOTE: the separate Nakamura entry was here until
              # 2026-11-22, when Mars ruled Nakamura IS Raja — the
              # entry folded into RAJA_ASCENDANT (canon "Raja");
