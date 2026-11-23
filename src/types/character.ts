@@ -2,6 +2,7 @@
 import { FCreationSaveProfile, FEquippedItem, InjuryPersistence } from '../data/schemas';
 import { createDefaultMoveset, MovesetState } from '../data/moveset2k';
 import type { PartSlot } from '../data/model_sources';
+import type { Caw2k26ProfileBlock } from '../data/caw2k26';
 
 export interface BodySliders {
     headSize: number;
@@ -16,6 +17,15 @@ export interface BodySliders {
     muscleWeight: number; // bone-scale driven
     armLength?: number;
     legLength?: number;
+    // 2K26's split regions (PS-8): 2K26 morphs the back, buttocks, upper
+    // and lower arms and legs separately. Optional, default 50 — old
+    // profiles without them keep loading.
+    back?: number;
+    buttocks?: number;
+    armsUpper?: number;
+    armsLower?: number;
+    legsUpper?: number;
+    legsLower?: number;
 }
 
 export interface FaceCustomization {
@@ -85,6 +95,10 @@ export interface SuperstarProfile {
      * Pantera's tail exists in-repo today; parts drop in as the full-pull
      * lane delivers them. */
     mixedParts?: Partial<Record<PartSlot, string | null>>;
+    /** The 2K26 creation block (PS-8): body detail + body art + face/hair
+     * extras + per-part placement offsets. Optional — old profiles without
+     * it just have no 2K26 extras. */
+    caw2k26?: Caw2k26ProfileBlock;
 }
 
 export class SuperstarSerializer {
@@ -102,6 +116,12 @@ export class SuperstarSerializer {
             muscleWeight: profile.bodySliders.muscleWeight,
             armLength: profile.bodySliders.armLength || 0,
             legLength: profile.bodySliders.legLength || 0,
+            back: profile.bodySliders.back ?? 50,
+            buttocks: profile.bodySliders.buttocks ?? 50,
+            armsUpper: profile.bodySliders.armsUpper ?? 50,
+            armsLower: profile.bodySliders.armsLower ?? 50,
+            legsUpper: profile.bodySliders.legsUpper ?? 50,
+            legsLower: profile.bodySliders.legsLower ?? 50,
             eyeShape: profile.face.eyes.shape,
             eyeSize: profile.face.eyes.size,
             eyeSpacing: profile.face.eyes.spacing,
@@ -113,9 +133,30 @@ export class SuperstarSerializer {
             lipThickness: profile.face.mouth?.lipThickness || 0
         };
 
+        // Face details that live as plain strings on the profile (teeth,
+        // eyelashes, scars, blemishes) ride in EquippedItems as plain
+        // white items so they survive the round trip — the loader picks
+        // them back up by prefix below. The legacy values ('clean',
+        // 'standard') are not part ids and stay out. (Inline instead of
+        // layers.ts's makeItem: this module can't import it without
+        // a cycle — layers.ts imports this file's types.)
+        const asItem = (id: string): FEquippedItem => ({
+            ItemID: id,
+            LayerOrder: 1,
+            ColorOverride: { r: 1, g: 1, b: 1, a: 1 },
+            Opacity: 1,
+        });
+        const faceDetailItems: FEquippedItem[] = [
+            ...(profile.face.teeth?.startsWith('teeth_') ? [asItem(profile.face.teeth)] : []),
+            ...(profile.face.eyelashes?.startsWith('lash_') ? [asItem(profile.face.eyelashes)] : []),
+            ...(profile.face.scars ?? []).map(asItem),
+            ...(profile.face.blemishes ?? []).map(asItem),
+        ];
+
         const equippedItems: FEquippedItem[] = [
             ...(profile.face.makeupLayers || []),
             ...(profile.face.paintLayers || []),
+            ...faceDetailItems,
             profile.hair?.style,
             profile.hair?.facialHair,
             profile.torso?.base,
@@ -153,6 +194,8 @@ export class SuperstarSerializer {
             Personas: profile.personas,
             AttireModels: profile.attireModels,
             MixedParts: profile.mixedParts,
+            Caw2k26: profile.caw2k26,
+            EyeColor: profile.face.eyes.color,
         };
     }
 
@@ -175,7 +218,13 @@ export class SuperstarSerializer {
             height: getSlider('height', 185),
             muscleWeight: getSlider('muscleWeight', 80),
             armLength: getSlider('armLength', 0),
-            legLength: getSlider('legLength', 0)
+            legLength: getSlider('legLength', 0),
+            back: getSlider('back', 50),
+            buttocks: getSlider('buttocks', 50),
+            armsUpper: getSlider('armsUpper', 50),
+            armsLower: getSlider('armsLower', 50),
+            legsUpper: getSlider('legsUpper', 50),
+            legsLower: getSlider('legsLower', 50)
         };
 
         const items = save.EquippedItems || [];
@@ -205,15 +254,15 @@ export class SuperstarSerializer {
             pose: save.PoseID || 'pose_ready',
             face: {
                 headShape: { jawWidth: getSlider('jawWidth', 50), chinSize: getSlider('chinSize', 50) },
-                eyes: { shape: getSlider('eyeShape', 1), size: getSlider('eyeSize', 50), color: '#ff0000', spacing: getSlider('eyeSpacing', 50) },
+                eyes: { shape: getSlider('eyeShape', 1), size: getSlider('eyeSize', 50), color: save.EyeColor ?? '#ff0000', spacing: getSlider('eyeSpacing', 50) },
                 nose: { width: getSlider('noseWidth', 0), height: getSlider('noseHeight', 0) },
                 mouth: { width: getSlider('mouthWidth', 0), lipThickness: getSlider('lipThickness', 0) },
-                teeth: 'clean',
-                eyelashes: 'standard',
+                teeth: findItem('teeth_', { ItemID: 'clean' }).ItemID,
+                eyelashes: findItem('lash_', { ItemID: 'standard' }).ItemID,
                 makeupLayers: filterItems(['makeup_']),
                 paintLayers: filterItems(['paint_']),
-                scars: [],
-                blemishes: []
+                scars: filterItems(['scar_']).map((i) => i.ItemID),
+                blemishes: filterItems(['blemish_']).map((i) => i.ItemID)
             },
             hair: {
                 style: findItem('hair_', { ItemID: 'hair_short', LayerOrder: 0, ColorOverride: { r: 0.1, g: 0.1, b: 0.1, a: 1 }, Opacity: 1 }) as FEquippedItem,
@@ -226,9 +275,12 @@ export class SuperstarSerializer {
             masks: filterItems(['mask_']),
             clothing: {
                 headwear: filterItems(['headwear_', 'hat_']),
-                upperBody: filterItems(['upper_', 'jacket_', 'shirt_']),
+                // 'outfit_' (OUTFITS + COMBINATION) and 'socks_' (SOCKS)
+                // were missing here — 2K26 outfits and socks saved fine
+                // but were silently dropped on the next load (PS-8).
+                upperBody: filterItems(['upper_', 'jacket_', 'shirt_', 'outfit_']),
                 lowerBody: filterItems(['lower_', 'trunks_', 'pants_']),
-                footwear: filterItems(['footwear_', 'boots_', 'shoes_'])
+                footwear: filterItems(['footwear_', 'boots_', 'shoes_', 'socks_'])
             },
             accessories: filterItems(['acc_']),
             traits: save.SubTraits || [],
@@ -240,6 +292,7 @@ export class SuperstarSerializer {
             personas: save.Personas,
             attireModels: save.AttireModels as SuperstarProfile['attireModels'],
             mixedParts: save.MixedParts as SuperstarProfile['mixedParts'],
+            caw2k26: save.Caw2k26,
         };
     }
 }

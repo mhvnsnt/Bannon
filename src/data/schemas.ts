@@ -1,6 +1,7 @@
 // src/data/schemas.ts
 import type { MovesetState } from './moveset2k';
 import type { AttireSlotData } from '../types/character';
+import type { Caw2k26ProfileBlock } from './caw2k26';
 
 export enum ECreationCategory {
     Superstar_Body = 'Superstar_Body',
@@ -206,4 +207,13 @@ export interface FCreationSaveProfile {
      * lane delivers them.
      */
     MixedParts?: Record<string, string | null>;
+    /**
+     * The 2K26 creation block (PS-8): body detail + body art + face/hair
+     * extras + per-part placement offsets. Optional — old saves without
+     * it keep loading, and the profile just has no 2K26 extras.
+     */
+    Caw2k26?: Caw2k26ProfileBlock;
+    /** Eye colour (hex, e.g. '#3b82f6'). The face panel's colour picker
+     *  writes it; without this field the colour reset to red on load. */
+    EyeColor?: string;
 }
