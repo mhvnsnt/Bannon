@@ -1,0 +1,568 @@
+{
+ "_branding": "BRANDING (lane h, PR #397; (g6) PR #406): the default 0006 table is CLEAN (no WWE marks). The brick hangs two overlay skirt planes (2.40 x 0.70 m) on the LIVE table's front/back faces, drawn with BANNON_BRANDING.generators.drawTableArt \u2014 per-show Bannon art, not mark coverage. The skirt z-offsets come from the live table's Box3 at hang time (all five table variants work). The VARIANT tables 9404/9409 carry WWE scratch marks on their LEG textures ((g6) lineup render) \u2014 covering those is lane (h)'s follow-up, NOT this brick: the skirts cover the front/back faces but not the legs, and this brick no longer touches the variant tables. The brick detaches the branding brick's built table (BANNON_ANNOUNCE_TABLE) whenever the real desk is present. The 9404 UV finding stands (its UVs are tiled, u spans 0..1.96 on every face), which is why the art goes on overlay skirts instead of into any table's own texture.",
+ "_doc": "ANNOUNCE DESK \u2014 2K26 propset source data. v1.2.0: the desk FURNITURE is owned by lane (g6)'s BANNON_ARENA_PARTS_2K brick (PR #406) \u2014 the 0006 table + 4408 cover + 4409 monitors + 0075 lights + 0012 chairs at (0,0,6.525); this file remains the source of truth for the SEATING (chair positions, character measurements, feet-contact placement) and the propset evidence. Raw values from PropsSet_Gameplay_EmissiveAT_0 (the standard 2K26 gameplay announce-table propset, 22 props) in assets/data/wwe2k26-arena-propsets.json, mapped to Bannon ring space by the frame map proven by the ring-steps lane (DIAGNOSIS.md): pos_ring = (x_cm, -y_cm, -z_cm)/100, yaw_ring = -yaw_propset. The (g6) cluster coords (PropsSet_501 RAW / Deprecated_PropsSet_940) agree with EmissiveAT_0 to 3 decimals except the side monitors (see monitors.live_placements_g6). The announce-desk brick + harness read THIS file as the source of truth, so the harness checks the brick against the GAME, not against itself. Prop IDs verified against assets/data/wwe2k26-props.json AssetMap (index by propId, not list position).",
+ "_frame_map": {
+  "chair_yaw_note": "The 0012 chair GLB faces +Z (backrest at -Z, measured on the raw GLB: backrest verts y>0.85 have z-centroid -0.248; seat extends to +0.421). The propset yaws (20/0/-30) read naively through the frame map would face the chairs AWAY from the ring, so the desk uses yaw_ring = 180 - yaw_propset (base 180 to face the ring, tilt mapped). Verified by render (docs/announce-desk/evidence/). (g6)'s brick uses the UNCORRECTED yaws (-20/0/+30) \u2014 its live chairs face away from the ring; the announce-desk brick corrects them at runtime (conditional +pi when |yaw| < 90 deg, self-disabling if (g6) fixes their brick). Flagged to the coordinator.",
+  "pitch": "pitch about X is unchanged by the map (rotations about X commute with the R_x(180) frame flip)",
+  "position": "pos_ring_m = (x_cm, -y_cm, -z_cm) / 100",
+  "propset_units": "centimetres, propset frame (x right, y DOWN from floor, z toward stage)",
+  "ring_units": "metres, Bannon ring space (floor y=0, ring centre origin, +Z toward the hard-cam/front side, stage at -Z)",
+  "roll": "roll_ring_deg = -roll_propset_deg",
+  "yaw": "yaw_ring_deg = -yaw_propset_deg"
+ },
+ "_g6": "FURNITURE CONVERGENCE (coordinator steer 2026-11-22 ~20:11, lane (g6) PR #406): the desk furniture is the (g6) cluster \u2014 BANNON_ARENA_PARTS_2K builds the 0006 table + 4408 cover + 4409 monitors x3 + 0075 lights x3 + 0012 chairs x3 at (0,0,6.525) in 2K mode. The announce-desk brick DEFERS to it (builds no furniture when (g6) is attached) and seats the team behind (g6)'s table; its fallback builds the SAME 0006 cluster from (g6)'s repo GLB paths when (g6) is absent/disabled/not-attached. This PR lands NO furniture GLBs \u2014 all 29 arena GLBs are (g6)'s (PR #406). v1.1.0 built the 9404 table (propset census: 0006+0007 appear in exactly ONE propset, the Elimination Chamber double-desk, while 9404 is the table in EVERY standard broadcast set); that evidence stands, but v1.2.0 defers to (g6)'s 0006 default per the coordinator's steer, and 9404 remains a setTable('9404') variant. The 9404 measurements are preserved under variants below.",
+ "_pose_bake": "POSES ARE BAKED STATIC GLBs (v1.1.0, unchanged in v1.2.0). The 2K26 rigs cannot be posed live: their GLB node positions are non-anatomical (the leg chain spirals up to y=2.07, the arm pivots sit at knee height), so the crowd SEAT_POSE collapses them (feet at -0.42, knees above the hips). The desk_* GLBs are baked by forward kinematics with anatomical pivots measured from each mesh (bake_seated.py; Cody by the same baker in Mixamo mode \u2014 his rest pose is a twisted zombie, left arm forward/right arm back, so his arm rotations are asymmetric, and bone_10/17/19 carry wrong IBMs, which the FK baker never touches). The baked GLBs carry no skeleton and no JOINTS/WEIGHTS. Live posing returns when the universal-rig re-rig lands (#378).",
+ "_source": {
+  "asset_map": "assets/data/wwe2k26-props.json",
+  "g6_registry": "BANNON_ARENA_PARTS_2K.REGISTRY (PR #406) \u2014 PropsSet_501 RAW / Deprecated_PropsSet_940",
+  "propset": "PropsSet_Gameplay_EmissiveAT_0",
+  "propset_file": "assets/data/wwe2k26-arena-propsets.json",
+  "table_variant_note": "Double-table variants exist at x=+/-1.60 m (same z) in other propsets (the Elimination Chamber set: two 0006 + two 0007 covers, five chairs, no monitors); v1 uses the single-table layout at (0,0,6.525)."
+ },
+ "chairs": {
+  "glb": "assets/reference/wwe2k26/glb/arena/0012_commentators_chair.glb",
+  "measured": {
+   "faces": "+Z (backrest at -Z)",
+   "height_m": 1.112,
+   "seat_y_m": 0.45,
+   "tris": 5410
+  },
+  "name": "0012_Commentators_chair",
+  "note": "(g6) PR #406 file \u2014 this PR does NOT land it. Chair positions match (g6)'s to 3 decimals; the ring yaws below are the CORRECTED yaws (180-base). (g6) uses -20/0/+30; the brick corrects those at runtime.",
+  "propId": 12,
+  "seats": [
+   {
+    "label": "left",
+    "occupant": "COREY_GRAVES",
+    "propset_cm": [
+     -87.93,
+     0,
+     -755.3
+    ],
+    "propset_yaw_deg": 0,
+    "ring_m": [
+     -0.8793,
+     0,
+     7.553
+    ],
+    "ring_yaw_deg": 180,
+    "seat": 1
+   },
+   {
+    "label": "center",
+    "occupant": "MICHAEL_COLE",
+    "propset_cm": [
+     -4.48,
+     0,
+     -756.51
+    ],
+    "propset_yaw_deg": -30,
+    "ring_m": [
+     -0.0448,
+     0,
+     7.5651
+    ],
+    "ring_yaw_deg": 210,
+    "seat": 2
+   },
+   {
+    "label": "right",
+    "occupant": "CODY_CALLAHAN",
+    "propset_cm": [
+     81.07,
+     0,
+     -758.5
+    ],
+    "propset_yaw_deg": 20,
+    "ring_m": [
+     0.8107,
+     0,
+     7.585
+    ],
+    "ring_yaw_deg": 160,
+    "seat": 3
+   }
+  ],
+  "textures": {
+   "color": "ji_chair_color (JPEG embedded in the (g6) GLB)"
+  }
+ },
+ "characters": {
+  "alternates": [
+   {
+    "desk_glb": "assets/reference/wwe2k26/glb/arena/desk_booker_seated.glb",
+    "feet_y_model_m": 0.487,
+    "glb": "assets/models/2k26/booker_t_announcer/announcer_attire.glb",
+    "hip_above_seat_m": 0.164,
+    "key": "BOOKER_T",
+    "raw_height_m": 1.977,
+    "role": "color rotation",
+    "target_height_m": 1.91
+   },
+   {
+    "desk_glb": "assets/reference/wwe2k26/glb/arena/desk_wade_seated.glb",
+    "feet_y_model_m": 0.493,
+    "glb": "assets/models/2k26/wade_barrett_announcer/announcer_attire.glb",
+    "hip_above_seat_m": 0.166,
+    "key": "WADE_BARRETT",
+    "raw_height_m": 1.965,
+    "role": "color rotation",
+    "target_height_m": 2.01
+   }
+  ],
+  "placement": "PLACEMENT IS BY FEET CONTACT (v1.1.0, unchanged in v1.2.0): the brick places each baked model at group y = -feet_y * scale, so the feet land on the floor. hip_above_seat_m below is the REST-pose buttocks measurement (kept for reference); the seated hipAboveSeat is DERIVED: scale*(hip_y-feet_y)-0.45 (Cole 0.078, Graves 0.115, Booker 0.102, Wade 0.089, Cody 0.139).",
+  "seated": [
+   {
+    "desk_glb": "assets/reference/wwe2k26/glb/arena/desk_cole_seated.glb",
+    "feet_y_model_m": 0.49,
+    "glb": "assets/models/2k26/michael_cole/default_attire.glb",
+    "hip_above_seat_m": 0.171,
+    "hip_y_model_m": 1.087,
+    "key": "MICHAEL_COLE",
+    "raw_height_m": 1.978,
+    "rig": "2k26",
+    "seat": 2,
+    "target_height_m": 1.75
+   },
+   {
+    "desk_glb": "assets/reference/wwe2k26/glb/arena/desk_graves_seated.glb",
+    "feet_y_model_m": 0.486,
+    "glb": "assets/models/2k26/corey_graves/default_attire.glb",
+    "hip_above_seat_m": 0.166,
+    "hip_y_model_m": 1.087,
+    "key": "COREY_GRAVES",
+    "raw_height_m": 1.969,
+    "rig": "2k26",
+    "seat": 1,
+    "target_height_m": 1.85
+   },
+   {
+    "desk_glb_sober": "assets/reference/wwe2k26/glb/arena/desk_cody_sober_seated.glb",
+    "desk_glb_stressed": "assets/reference/wwe2k26/glb/arena/desk_cody_stressed_seated.glb",
+    "feet_y_sober_m": -0.424,
+    "feet_y_stressed_m": -0.424,
+    "glb_sober": "assets/models/CODY_sober_repaired.glb",
+    "glb_stressed": "assets/models/CODY_stressed_repaired.glb",
+    "hip_above_seat_m": 0.24,
+    "hip_y_model_m": 0.165,
+    "key": "CODY_CALLAHAN",
+    "note": "Scale 1.0 (real-scale Tripo GLB, 1.85 m). hip_above_seat (0.24) was the rest-pose estimate; placement is by feet contact (feet_y -0.424), giving a seated hipAboveSeat of 0.139. The FK bake uses ASYMMETRIC leg rotations for Cody (left thigh -85 deg, right thigh -107 deg, right shin +102 deg) because his twisted rest pose starts the right leg behind (RightUpLeg z -0.114 vs LeftUpLeg z +0.106) — a symmetric -85 deg left the right knee 0.18 low and the right foot 0.21 below the left, lifting the whole body (hip 0.319 above the seat). Both knees now sit at hip height (0.16); the right knee sits 0.20 behind the left (hidden behind the table from the front).",
+    "raw_height_sober_m": 1.847,
+    "raw_height_stressed_m": 1.841,
+    "rig": "mixamo",
+    "seat": 3,
+    "target_height_m": null
+   }
+  ],
+  "standing": [
+   {
+    "desk_glb": "assets/reference/wwe2k26/glb/arena/desk_rome_standing.glb",
+    "feet_y_model_m": -0.001,
+    "glb": "assets/models/2k26/mike_rome/default_attire.glb",
+    "key": "MIKE_ROME",
+    "note": "Waiting spot at the base of the front-right ring steps; in-ring intros are match logic, not the desk.",
+    "raw_height_m": 2.022,
+    "ring_m": [
+     4.2,
+     0,
+     4.2
+    ],
+    "ring_yaw_deg": -135,
+    "role": "ring announcer",
+    "target_height_m": 1.85
+   },
+   {
+    "desk_glb": "assets/reference/wwe2k26/glb/arena/desk_cone_standing.glb",
+    "feet_y_model_m": 0.001,
+    "glb": "assets/models/2k26/referee_john_cone/default_attire.glb",
+    "key": "REFEREE_JOHN_CONE",
+    "note": "Ringside standby between the desk and the timekeeper area; the in-ring ref is match logic.",
+    "raw_height_m": 1.97,
+    "ring_m": [
+     -3.4,
+     0,
+     7.6
+    ],
+    "ring_yaw_deg": 156,
+    "role": "referee (standby)",
+    "target_height_m": 1.8
+   }
+  ],
+  "texture_note": "All 2K26 character GLBs in-repo are TEXTURELESS (images: 0, single 2k26_default material) \u2014 the repo-wide white-mannequin issue. The desk brick assigns interim flat per-mesh materials (documented as interim); real character textures are the texture program's job. Cody's GLBs ARE textured (3 embedded images each)."
+ },
+ "cover": {
+  "glb": "assets/reference/wwe2k26/glb/arena/4408_at_cover_22.glb",
+  "measured": {
+   "depth_m": 0.597,
+   "height_m": 0.28,
+   "tris": 254,
+   "width_m": 2.465
+  },
+  "name": "4408_AT_Cover_22",
+  "note": "(g6) PR #406 file \u2014 this PR does NOT land it. Authored at floor level (min y 0), so it stacks at y 0.75 on the 0.778 table top; occupies y 0.75-1.03, z -0.484..+0.113 relative to the table centre. The branding skirts (y 0.01-0.71) do not overlap it.",
+  "propId": 4408,
+  "ring_m": [
+   0,
+   0.75,
+   6.525
+  ],
+  "ring_yaw_deg": 0,
+  "textures": {
+   "color": "ji_top_color + ji_top_bl_color (JPEG embedded in the (g6) GLB)"
+  }
+ },
+ "lights": {
+  "glb": "assets/reference/wwe2k26/glb/arena/0075_desk_light.glb",
+  "measured": {
+   "arm_extends": "+Z to 0.231",
+   "tris": 226
+  },
+  "name": "0075_Desk_Light",
+  "note": "(g6) PR #406 file \u2014 this PR does NOT land it.",
+  "placements": [
+   {
+    "propset_cm": [
+     -65,
+     -77,
+     -647.5
+    ],
+    "propset_rot_deg": [
+     0,
+     0,
+     0
+    ],
+    "ring_m": [
+     -0.65,
+     0.77,
+     6.475
+    ],
+    "ring_yaw_deg": 0
+   },
+   {
+    "propset_cm": [
+     18,
+     -77,
+     -647.5
+    ],
+    "propset_rot_deg": [
+     0,
+     0,
+     0
+    ],
+    "ring_m": [
+     0.18,
+     0.77,
+     6.475
+    ],
+    "ring_yaw_deg": 0
+   },
+   {
+    "propset_cm": [
+     65,
+     -77,
+     -647.5
+    ],
+    "propset_rot_deg": [
+     0,
+     0,
+     0
+    ],
+    "ring_m": [
+     0.65,
+     0.77,
+     6.475
+    ],
+    "ring_yaw_deg": 0
+   }
+  ],
+  "propId": 75,
+  "textures": {
+   "color": "Light_color (JPEG embedded in the (g6) GLB)"
+  }
+ },
+ "monitors": {
+  "glb": "assets/reference/wwe2k26/glb/arena/4409_at_monitor_22.glb",
+  "live_placements_g6": [
+   {
+    "note": "centre \u2014 same as EmissiveAT_0",
+    "ring_m": [
+     0,
+     0.756,
+     6.52
+    ],
+    "ring_rot_deg": [
+     -15,
+     0,
+     0
+    ]
+   },
+   {
+    "note": "left \u2014 (g6) PropsSet_501/940: further back + slightly inset vs EmissiveAT_0",
+    "ring_m": [
+     -0.835,
+     0.769,
+     6.644
+    ],
+    "ring_rot_deg": [
+     -15,
+     20,
+     0
+    ]
+   },
+   {
+    "note": "right \u2014 (g6) PropsSet_501/940",
+    "ring_m": [
+     0.843,
+     0.767,
+     6.622
+    ],
+    "ring_rot_deg": [
+     -15,
+     -20,
+     0
+    ]
+   }
+  ],
+  "measured": {
+   "screen_faces": "+Z",
+   "size_m": [
+    0.22,
+    0.14
+   ],
+   "tris": 828
+  },
+  "name": "4409_AT_Monitor_22",
+  "note": "(g6) PR #406 file \u2014 this PR does NOT land it. The brick's fallback uses the (g6) live placements; the EmissiveAT_0 placements below are the propset record (the two sources differ only on the side monitors).",
+  "placements": [
+   {
+    "propset_cm": [
+     -88,
+     -75.6,
+     -652
+    ],
+    "propset_rot_deg": [
+     -15,
+     -20,
+     0
+    ],
+    "ring_m": [
+     -0.88,
+     0.756,
+     6.52
+    ],
+    "ring_rot_deg": [
+     -15,
+     20,
+     0
+    ]
+   },
+   {
+    "propset_cm": [
+     0,
+     -75.6,
+     -652
+    ],
+    "propset_rot_deg": [
+     -15,
+     0,
+     0
+    ],
+    "ring_m": [
+     0,
+     0.756,
+     6.52
+    ],
+    "ring_rot_deg": [
+     -15,
+     0,
+     0
+    ]
+   },
+   {
+    "propset_cm": [
+     88,
+     -75.6,
+     -652
+    ],
+    "propset_rot_deg": [
+     -15,
+     20,
+     0
+    ],
+    "ring_m": [
+     0.88,
+     0.756,
+     6.52
+    ],
+    "ring_rot_deg": [
+     -15,
+     -20,
+     0
+    ]
+   }
+  ],
+  "propId": 4409,
+  "textures": {
+   "color": "ji_mon_color (JPEG embedded in the (g6) GLB)"
+  }
+ },
+ "skipped_v1": {
+  "bell_0003_cart_0013": {
+   "bell_ring_m": [
+    -5.3,
+    0.8,
+    8.25
+   ],
+   "bell_ring_yaw_deg": 90,
+   "cart_ring_m": [
+    -5.03,
+    0,
+    8.2
+   ],
+   "note": "UPDATE v1.2.0: (g6) LANDED the bell in PR #406 (0003_ringbell.glb at (-5.3, 0.8, 8.25) yaw 90) \u2014 the bell is (g6)'s now, still with no timekeeper table under it (their stated audit gap). The cart (0013) is still unconverted.",
+   "propId_bell": 3,
+   "propId_cart": 13,
+   "reason": "The bell sits ON the cart (bell y=+0.80 maps to the cart top); the cart is not converted, so a bell alone would float. Both wait for the cart."
+  },
+  "bottles_4041": {
+   "name": "Generic_Bottle",
+   "placements_ring_m": [
+    [
+     0.65,
+     0.9,
+     6.55
+    ],
+    [
+     -0.1,
+     0.9,
+     6.55
+    ],
+    [
+     -0.85,
+     0.9,
+     6.65
+    ]
+   ],
+   "propId": 4041,
+   "reason": "Dressing; no GLBs converted yet."
+  },
+  "contract_0094": {
+   "name": "Contract",
+   "propId": 94,
+   "reason": "Dressing; no GLB converted yet."
+  },
+  "cover_4417": {
+   "name": "AT_Cover_25",
+   "propId": 4417,
+   "propset_cm": [
+    0,
+    -75,
+    -652.5
+   ],
+   "reason": "No .mcd pulled anywhere; the live cover is the 4408 (see cover), so the 4417 is a future variant, not structure.",
+   "ring_m": [
+    0,
+    0.75,
+    6.525
+   ]
+  }
+ },
+ "table": {
+  "branding_note": "The default 0006 table is CLEAN (no WWE marks \u2014 (g6) lineup render). The brick's overlay skirts carry per-show Bannon art on the desk front; they are not mark coverage on this table.",
+  "glb": "assets/reference/wwe2k26/glb/arena/0006_announcer_table.glb",
+  "measured": {
+   "depth_m": 1.155,
+   "front_z_m": 0.674,
+   "rear_z_m": -0.481,
+   "top_y_m": 0.778,
+   "tris": 7197,
+   "width_m": 2.489
+  },
+  "name": "0006_Announcer_Table",
+  "note": "(g6) PR #406 file \u2014 this PR does NOT land it. The (g6) default table (setTable('26')). Propset source for the centred placement: PropsSet_Gameplay_EliminationChamber prop 6, centred variant of the (+/-1.6, 6.525) pair.",
+  "propId": 6,
+  "propset_cm": [
+   0,
+   0,
+   -652.5
+  ],
+  "propset_rot_deg": [
+   0,
+   0,
+   0
+  ],
+  "ring_m": [
+   0,
+   0,
+   6.525
+  ],
+  "ring_yaw_deg": 0,
+  "textures": {
+   "color": "ji_desk_color + ji_meta_color + ji_bl_color + ji_obj_color (JPEG embedded in the (g6) GLB)"
+  },
+  "variant": "2K26 standard (the (g6) default)"
+ },
+ "variants": {
+  "note": "Table variants on the (g6) brick (setTable) \u2014 all at the same slot (0,0,6.525). The announce-desk brick no longer touches them (v1.2.0); the skirts still cover the front/back faces of whichever variant is live, but the WWE leg marks on 9404/9409 are lane (h)'s follow-up.",
+  "tables": [
+   {
+    "glb": "assets/reference/wwe2k26/glb/arena/9404_announcer_table.glb",
+    "measured": {
+     "front_z_m": 0.705,
+     "rear_z_m": -0.492,
+     "top_y_m": 0.776,
+     "tris": 848,
+     "width_m": 2.718
+    },
+    "name": "9404_Announcer_Table",
+    "note": "EmissiveAT \u2014 the table in EVERY standard 2K26 gameplay broadcast propset (v1.1.0's table). UVs TILED (u spans 0..1.96 on every face \u2014 no clean front-panel UV rect). WWE scratch marks on the leg textures (lane (h) follow-up).",
+    "propId": 9404,
+    "textures": {
+     "color": "table_color (2048x2048 BC1)",
+     "emissive": "table_emissive (2048x2048 BC1)"
+    },
+    "variant_key": "9404"
+   },
+   {
+    "glb": "assets/reference/wwe2k26/glb/arena/9409_announcer_table.glb",
+    "measured": {
+     "front_z_m": 0.705,
+     "rear_z_m": -0.492,
+     "top_y_m": 0.776,
+     "tris": 848,
+     "width_m": 2.718
+    },
+    "name": "9409_Announcer_Table",
+    "note": "Same shell as 9404. WWE scratch marks on the leg textures (lane (h) follow-up).",
+    "propId": 9409,
+    "variant_key": "9409"
+   },
+   {
+    "glb": "assets/reference/wwe2k26/glb/arena/9422_announcer_table_wm41.glb",
+    "measured": {
+     "front_z_m": 0.655,
+     "rear_z_m": -0.494,
+     "top_y_m": 0.777,
+     "width_m": 2.851
+    },
+    "name": "9422_Announcer_Table_WM41",
+    "note": "CurvedAT (WrestleMania 41 desk).",
+    "propId": 9422,
+    "variant_key": "wm41"
+   },
+   {
+    "glb": "assets/reference/wwe2k26/glb/arena/4400_announcer_table_19.glb",
+    "measured": {
+     "front_z_m": 0.674,
+     "rear_z_m": -0.481,
+     "top_y_m": 0.759,
+     "width_m": 2.489
+    },
+    "name": "4400_Announcer_Table_19",
+    "note": "2K19 table, same shell as 0006.",
+    "propId": 4400,
+    "variant_key": "19"
+   }
+  ]
+ }
+}
