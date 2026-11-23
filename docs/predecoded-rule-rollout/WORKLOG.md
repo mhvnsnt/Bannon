@@ -1,0 +1,26 @@
+# PRE-DECODED FIRST rule rollout — WORKLOG
+
+Mars ordered 2026-11-20 ~08:38 EST: put the PRE-DECODED FIRST rule in ALL his repos so all his agents know it.
+His words: "there's no reason wasting all of my tokens doing work that someone already did and put out there that's pre done and then we can work from the pre done work."
+
+Rule text (verbatim, authorized for repo files):
+> PRE-DECODED FIRST (Mars, 2026-11-20): before decoding, decrypting, or reverse-engineering anything from scratch, go get the pre-decoded / pre-decompiled / already-done version from wherever it exists — modding communities, GitHub decomps, Xentax/ZenHAX, RHDN/Romhack Plaza, TCRF, FAQs, archive.org. Never waste tokens redoing work someone already did and put out there. Work FROM the pre-done work. Only decode from scratch what nobody has already decoded.
+
+Branch for all pushes: `muse/pre-decoded-first-rule`. Never touch main directly. Never commit ROMs/ISOs/binaries. No other rules added.
+
+## 2026-11-20 ~08:52 — pushing (non-game repos, priority order)
+- God-Molecule-Show-Studio: PUSHED (6a23c136e36f) but PR approval card TIMED OUT (~30 min, 2026-11-20 ~10:3x) — PR NOT opened, do NOT retry unless Mars asks. Recorded PUSHED-PR-PENDING.
+- Probe for mystery-coast-ghosted (next repo) never reached a card: the script crashed on the first read call — list_commits hung and hit the 180s subprocess timeout. Push NOT attempted, nothing landed. GitHub MCP reads are flaky right now (also the earlier connection-refused). STOPPED here: 22/39 done, 1 pushed-PR-pending, 16 remaining. Resume with: python3 push-batch.py mystery-coast-ghosted cape-jones johnny-test-parody God-molecule-production-stage animation-research-library CODEDUMMY CODEDUMMY- Funnel-and-rod-fully-interactive-physics-biomechanics-simulator- Physics-sandbox-playground- blend-physics-playground wizard-gang-voice-pipe BlairWitch Grok-Animation-Project barebody-sheets finish-gate torbox-range-runner (script is idempotent; God-Molecule-Show-Studio PR retry needs Mars's word first).
+- TRIPPEDD-Production-studios- PR #313, TRIPPEDD-Animation-Studio PR #10, Goodville-Show PR #2 — all DONE.
+- God-Mode-OS-D3MN-V2: push + PR #7 landed before a service restart cut the batch; recovered from remote state and recorded. Total DONE: 22/39 (incl. MPersona).
+The Bannon side is pushing the same rule into all 64 GAME repos as PRs. My scope is now NON-GAME repos ONLY. EXCLUDED: Bannon, western-heart, game-reverse-engineering, every teardown-<game> repo, and any other game/teardown repo. COVER ONLY clearly non-game repos (MPersona, money-machine-hq, ontology-mixer, chimera-emulator-hub, universal-emulator, physics-playground-pwa, steam-games-list, + other non-game repos found).
+**ZERO pushes made so far — nothing has been pushed to ANY repo, game or otherwise. No PRs opened. No coordination conflict.**
+- AGENTS.md check COMPLETE (170 checked incl. Lyra/UnrealEngine): 134 EXISTS, 35 MISSING, 1 ERROR. Lyra EXISTS (repo exists despite search missing it); UnrealEngine MISSING (no AGENTS.md — repo existence unconfirmed). Both are game repos → excluded from my scope now.
+The rule is now BIGGER than pre-decoded. New text (his words, his machine metaphor) — use this everywhere; branch name stays `muse/pre-decoded-first-rule`:
+> PRE-MADE PARTS FIRST (Mars, 2026-11-20): Don't hand-build what already exists and works well. Before decoding, decrypting, reverse-engineering, or building anything from scratch, go get the pre-made part from wherever it already exists and work FROM it. Sources: commercial games, open source, closed-source teardowns (study from public sources, rebuild equivalents), the fan translation / ROM hacking scene, the modding community, fan-made tools and docs, decompilations (decomps) and recompilations (recomps), community knowledge (Xentax/ZenHAX, TCRF, wikis, FAQs, archive.org). Like building a machine: you don't build a battery or a cog from scratch, you order the pre-made part and keep building. Spend the work on the innovative parts, not on re-doing what's already well-built. Only build from scratch what nobody has already built.
+Nothing had been pushed yet when the expansion arrived, so no retroactive updates needed.
+- GitHub user mhvnsnt: 168 repos (search_repositories, 2 pages; saved repos-all.tsv).
+- NOTE: Lyra and UnrealEngine do NOT appear in search results (parent context said they exist as mhvnsnt/Lyra and mhvnsnt/UnrealEngine) — to verify directly.
+- Code search for filename:AGENTS.md found only 3 repos (Bannon, TRIPPEDD-Production-studios-, physics-playground-pwa) — UNRELIABLE, it missed western-heart's AGENTS.md which was read 2026-11-20. Checking AGENTS.md existence directly per repo instead.
+- AGENTS.md check running (sequential; 8-way parallel broke the CLI with empty output). Interim at 113/170 checked: 100 EXISTS, 12 MISSING, 1 ERROR. EXISTS detection verified by hand (chimera-roms genuinely has an AGENTS.md — agents have seeded them widely).
+- SCOPE decision: in scope = (a) the definite 9, (b) every repo WITH an AGENTS.md except pure archives/backups/storage/mirrors/case-files/gigaleak-study repos, (c) teardown + active game repos WITHOUT an AGENTS.md (create it). Skip = pure data dumps, archives, backups, storage, mirrors, case files — noted per repo in the final report.
