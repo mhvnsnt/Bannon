@@ -237,8 +237,12 @@ class YOBJ:
                 for i in range(vc)]
 
     def read_uvs(self, sub):
+        # UVs are per-vertex: read verts pairs, NOT uv_count. The uv_count
+        # header field is STALE on some mods (Suicide 0000 sub6: uv_count=94
+        # but 606 sane per-vertex UVs at uv_off; the old read produced a
+        # 94-entry TEXCOORD_0 for a 606-vert mesh, which Blender rejects).
         d = self.data
-        vc = sub["uv_count"]
+        vc = sub["verts"]
         start = sub["uv_off"] + 8
         vals = struct.unpack_from(f">{vc * 2}f", d, start)
         return [(vals[i * 2], vals[i * 2 + 1]) for i in range(vc)]
