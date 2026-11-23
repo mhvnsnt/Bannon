@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>BANNON Modded Moves — Demo Viewer</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#141414;color:#eee;margin:0;padding:16px}
+h1{font-size:20px}
+#banner{padding:12px;margin:12px 0;font-weight:bold}
+#banner.no-clip{background:#4d1a1a}
+#banner.has-clip{background:#173d22}
+#view{width:100%;height:520px;background:#000;display:block}
+button{padding:6px 12px;margin:4px 4px 4px 0;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+small{color:#aaa}
+#log{white-space:pre-wrap;background:#222;padding:10px;min-height:60px}
+.move-row{padding:6px 10px;margin:4px 0;background:#222}
+#shotlabel{position:absolute;left:12px;bottom:10px;background:rgba(0,0,0,.72);color:#fff;
+  font:13px system-ui,sans-serif;padding:8px 10px;display:none;white-space:pre-line;max-width:90%}
+body.shot{margin:0;padding:0;background:#20242b;overflow:hidden}
+body.shot h1,body.shot p,body.shot h2,body.shot #moves,body.shot #log,body.shot pre{display:none}
+body.shot #banner{display:none}
+body.shot #view{width:100vw;height:100vh}
+body.shot #shotlabel{display:block}
+</style>
+<script src="vendor/three-r128/three.min.js"></script>
+<script src="vendor/three-r128/GLTFLoader.js"></script>
+</head>
+<body>
+<!--
+  BANNON MODDED MOVES — DEMO VIEWER, 2026-11-22 (v2: decoded clips live;
+  v3: applyDecoded intake + HEAD-verified Play buttons + pelvis-delta
+  `vector` pants fix; Kamigoye/Stinger rows corrected to Adef pairs).
+  Attacker: Finn Balor 2019 (best rig, 177 skin joints). Receiver: Big Cass
+  (next-best, 175 skin joints). GLBs: ../bannon-list3-work/glb/finn_balor_2019.glb
+  and big_cass.glb. Loader pattern: THREE + THREE.GLTFLoader r128, same as
+  BANNON_RING_2K.html. The r128 builds are vendored under vendor/three-r128/
+  (three.min.js sha256 9274bbce…2c1ce2, GLTFLoader.js sha256 5c15967b…3ec06a3e6)
+  because headless Chromium in this VM cannot reach the cdnjs/unpkg CDNs that
+  served them before (THREE was undefined in the headless run, 2026-11-22);
+  they are byte-identical to the CDN r128 files, not a different version.
+  CLIP PLAYBACK — LANDED DECODED FORMAT: decoded/<clip_hash>.json is
+  {clip_hash, motion_id, move_name, fps:60, frames, tracks,
+   bones:[{hash, t:[[x,y,z]...], q:[[w,x,y,z]...]}]} where hash is the FNV-1a-64
+  of the joint name and q is an ABSOLUTE LOCAL quaternion in 2K26 space
+  (+X left, -Y up, -Z forward, cm; t = offset from rest local translation).
+  This page maps hash -> joint name with an FNV-1a-64 (BigInt) over the 166
+  joint names in tools/skeleton_ref_26.json, then retargets to the GLB rig:
+    rotation: q_glb(x,y,z,w) = (q.x, -q.y, -q.z, q.w) — conjugation by C, the
+      180deg-about-X change of basis from 2K26 space to glTF space. VERIFIED
+      2026-11-22: for every tested joint, the GLB bind-pose quaternion equals
+      C * (2K26 rest quaternion) * C^-1, and GLB rest translations equal
+      (x, -y, -z)/100 of the skeleton-ref rest translations (cm -> m).
+    translation: bone.position = rest_position + (t.x, -t.y, -t.z)/100 (m).
+  Non-body tracks are SKIPPED, never retargeted: J_Dock, J_Opponent,
+  J_Cam*, J_FootIK_*, J_anim_origin, and one constant-identity track whose
+  hash (9A7CE19BAA54C278) matches no joint name. ONE EXCEPTION: `vector`.
+  Big Cass's M_Bottoms mesh has 1,372 verts whose DOMINANT skin joint is
+  `vector` (weight up to 1.0) — `vector` is a model-root-level skin joint,
+  NOT under J_Root, so leaving it at bind while J_Root carries the body
+  away stretches the pants into spikes (seen 2026-11-22, Cass f86/f134).
+  After each frame the `vector` node is posed as the pelvis delta
+  J_Root(clip) * H(hips posed) * H0(hips bind)^-1 (see applyClipFrame) —
+  the RELATIVE motion of the pelvis, which is what vector-weighted verts
+  need; root-follow and absolute-hips-follow both failed (see below).
+  The clip's own `vector` track is NOT used for this: it is
+  [0,0,0]/identity for most of every clip and only moves in the tail of
+  45139a000 (f231+), and applying it leaves the pants at the origin.
+  BIG CASS PANTS DEFECT (GLB, not clip data) — FIXED 2026-11-22 (render
+  lane): Big Cass's M_Bottoms mesh (4,079 verts, full-length pants, bind Y
+  0.10..1.19m) has 3,846 verts with SOME `vector` weight and 1,372 verts
+  DOMINANT-weighted to `vector` (weight up to 1.0) — a conversion fallback,
+  not a real skinning: `vector` is a model-root-level node, so those verts
+  never follow the hips/spine when the body leaves bind pose. The result
+  was a tall fin of stretched pants (measured in Python skinning sim: 331
+  M_Bottoms verts end up above 0.8m while Cass lies at ~0.1m). Root-follow
+  and absolute-hips-follow both failed (waistband at standing height; pants
+  smeared in a 1.19m disc, 1,115 verts below the floor) — but the PELVIS
+  DELTA does fix it: `vector` local = J_Root(clip) * H(hips posed) *
+  H0(hips bind)^-1, so vector-weighted verts move exactly as if weighted
+  to the pelvis. Verified eye-checked on Cass lying flat (Coup De Grace 2
+  f60/f150): pants intact, no fin. M_Bottoms is SHOWN again; the earlier
+  hide was the fallback. Finn has no `vector`-weighted verts and is
+  unaffected. The GLB file itself is untouched; re-hide with
+  BANNON_MOD_DEMO.hideMesh('receiver','M_Bottoms',true).
+  RECEIVER: a move's paired clip is its first 'b'-bracket clip (a = attacker,
+  b = receiver — e.g. Coup De Grace 2 primary 45139a000 + receiver 45000b050,
+  which falls and stays down). 9 moves have numeric-only brackets with no
+  a/b signal; for those the receiver holds BIND POSE and the banner says so.
+  Both clips play from frame 0 on the same 60fps clock and loop independently.
+  KNOWN MOD-CLIP LIMIT — READ BEFORE JUDGING A RENDER: the mod clips are
+  spliced composites whose segments do not share one origin. In Coup De Grace
+  2 (45139a000) the root sits at the origin for f0-~174, then jumps (single-
+  frame steps of 69cm @f174 and 95cm @f224), rises to 135cm (top rope), and
+  ends 4.2m away in -Z and 133cm BELOW the mat plane; J_anim_origin is
+  constant for the whole clip, so this is in the file, not a renderer bug.
+  The attacker and receiver clips likewise do not coincide in space. Exact
+  in-game paired placement needs the adef slot transforms, which are not
+  decoded here — so these renders show each figure's motion AS DECODED, and
+  the banner/label says exactly which clip + frame is playing on whom.
+  HONESTY RULE: the banner always says what is actually playing (clip hash,
+  frames, receiver clip or bind pose). Bind pose is never presented as a move.
+  Shot mode: ?shot=1&clip=<hash>&frame=<n>[&recv=<hash>&recvframe=<n>]
+  applies those exact frames, fits the camera to both figures, renders once,
+  sets window.__rendered=true. ?shot=1&bind=1 renders bind pose.
+-->
+<h1>BANNON Modded Moves — Demo Viewer</h1>
+<div id="banner" class="no-clip">Checking for decoded clips…</div>
+<p><small>Attacker: <b>Finn Balor 2019</b> — best rig (177 skin joints, 71,927 tris).
+Receiver: <b>Big Cass</b> — next-best rig (175 skin joints, 90,344 tris).
+Drag to orbit, wheel to zoom. Rigs render in bind pose until a decoded clip plays.
+Note: Big Cass's pants mesh (M_Bottoms) is shown — in the GLB 1,372 of its verts are
+fallback-weighted to the static <code>vector</code> joint, so this page poses
+<code>vector</code> as the pelvis delta each frame (verified on Cass lying flat, no fin).
+See the header comment in this file.</small></p>
+<canvas id="view" width="960" height="520"></canvas>
+<h2>Decoded moves — 27 with clips</h2>
+<div id="moves"></div>
+<p><small>Or load a decoded clip JSON directly: <input type="file" id="clipFile" accept=".json"></small></p>
+<h2>Clip JSON format (landed decode)</h2>
+<pre><small>{ "clip_hash": "3F4D42E950B75DE4", "motion_id": 54889, "move_name": "Coup De Grace 2",
+  "fps": 60, "frames": 346, "tracks": 73,
+  "bones": [ { "hash": "FNV-1a-64 of joint name",
+               "t": [[x,y,z], ...],        // cm offsets from rest local translation
+               "q": [[w,x,y,z], ...] } ] } // absolute local quaternions, 2K26 space
+</small></pre>
+<p><small>Hash → joint name via FNV-1a-64 over the 166 names in tools/skeleton_ref_26.json.
+Retarget: rotation (x,-y,-z,w), translation (x,-y,-z)/100 m added to the bind-pose
+position. Non-body tracks (cameras, J_Opponent, J_Dock, J_anim_origin, FootIK) are
+skipped, never retargeted. Files live at <code>decoded/&lt;clip_hash&gt;.json</code>;
+<code>decoded/clips-manifest.json</code> is the index this page reads.</small></p>
+<h2>Log</h2>
+<div id="log"></div>
+<div id="shotlabel"></div>
+<script>
+'use strict';
+/* ------------------------------------------------------------------ */
+/* 0. Rigs + decoded moves. MOVES generated 2026-11-22 from           */
+/*    decoded/clips-manifest.json + adef-clip-map.json (primary =      */
+/*    adef slot-0 clip; receiver = first 'b'-bracket clip, if any).    */
+/* ------------------------------------------------------------------ */
+var RIGS = {
+  attacker: { file:'../bannon-list3-work/glb/finn_balor_2019.glb', label:'Finn Balor 2019', joints:177, tris:71927, x:-1.1 },
+  receiver: { file:'../bannon-list3-work/glb/big_cass.glb', label:'Big Cass', joints:175, tris:90344, x:1.1 }
+};
+var MOVES = [{"move": "CX '02", "pack": "dexter", "motion_id": 54890, "primary": {"bracket": "50519a000", "hash": "CA07DA594AD891E8", "frames": 694, "tracks": 73}, "receiver": {"bracket": "50519b000", "hash": "7F991E71137A1CDB", "frames": 694, "tracks": 73}, "clips": 4}, {"move": "Chaos Theory Backbreaker", "pack": "golden-modders", "motion_id": 26357, "primary": {"bracket": "26357a000", "hash": "79BD9A012C630CD3", "frames": 516, "tracks": 26}, "receiver": {"bracket": "26357b000", "hash": "5AAC35E6531EBC20", "frames": 501, "tracks": 26}, "clips": 4}, {"move": "Chaotic Dragon Suplex", "pack": "dexter", "motion_id": 60213, "primary": {"bracket": "56066a000", "hash": "F20977B1BCCEDE93", "frames": 516, "tracks": 26}, "receiver": {"bracket": "33980b010", "hash": "1727E7BE8D6ED90D", "frames": 276, "tracks": 73}, "clips": 11}, {"move": "Coup De Grace 2", "pack": "dexter", "motion_id": 54889, "primary": {"bracket": "45139a000", "hash": "3F4D42E950B75DE4", "frames": 346, "tracks": 73}, "receiver": {"bracket": "45000b050", "hash": "44702D8ACFA6B6F9", "frames": 268, "tracks": 73}, "clips": 5}, {"move": "Gourdbuster + Knee Strike 2", "pack": "dexter", "motion_id": 55255, "primary": {"bracket": "50474a000", "hash": "E754BD598E00D16E", "frames": 351, "tracks": 26}, "receiver": {"bracket": "50474b000", "hash": "322AD1509ACB75DD", "frames": 339, "tracks": 26}, "clips": 4}, {"move": "Helluva Kick/Blue Thunder Bomb Combo", "pack": "dexter", "motion_id": 52259, "primary": {"bracket": "50653a001", "hash": "3500F4DA73BF6AA0", "frames": 114, "tracks": 73}, "receiver": {"bracket": "50653b001", "hash": "15EF92BF9A7B1D53", "frames": 114, "tracks": 73}, "clips": 7}, {"move": "Kyle Fletcher Scoop Slam", "pack": "dexter", "motion_id": 60217, "primary": {"bracket": "50592a000", "hash": "FBE583E116C07231", "frames": 296, "tracks": 73}, "receiver": {"bracket": "50592b000", "hash": "5BE56FE7959A7FE2", "frames": 296, "tracks": 73}, "clips": 4}, {"move": "Naomi's Extended Letter", "pack": "golden-modders", "motion_id": 26360, "primary": {"bracket": "10559502992107913049", "hash": "928AE40651443F59", "frames": 367, "tracks": 73}, "receiver": null, "clips": 5}, {"move": "Overwatch", "pack": "golden-modders", "motion_id": 40950, "primary": {"bracket": "2576158324039669324", "hash": "23C05A58BD8CD64C", "frames": 446, "tracks": 64}, "receiver": null, "clips": 4}, {"move": "Powerbomb H-Bomb 1", "pack": "dexter", "motion_id": 55251, "primary": {"bracket": "50881a000", "hash": "1145318C3C435AC2", "frames": 407, "tracks": 73}, "receiver": {"bracket": "50881b000", "hash": "5C87C5834969F791", "frames": 407, "tracks": 73}, "clips": 6}, {"move": "Powerbomb H-Bomb 2", "pack": "dexter", "motion_id": 55252, "primary": {"bracket": "50881a000", "hash": "1145318C3C435AC2", "frames": 407, "tracks": 73}, "receiver": {"bracket": "50881b000", "hash": "5C87C5834969F791", "frames": 407, "tracks": 73}, "clips": 6}, {"move": "Psychosurgery", "pack": "golden-modders", "motion_id": 40952, "primary": {"bracket": "2340308226914040390", "hash": "207A71EED222BA46", "frames": 549, "tracks": 73}, "receiver": null, "clips": 4}, {"move": "Rainmaker", "pack": "golden-modders", "motion_id": 40949, "primary": {"bracket": "11054288252685165470", "hash": "9968B8990212A39E", "frames": 338, "tracks": 73}, "receiver": null, "clips": 5}, {"move": "Rainmaker 2", "pack": "golden-modders", "motion_id": 40955, "primary": {"bracket": "40955a000", "hash": "63002296CDB25E1F", "frames": 450, "tracks": 26}, "receiver": {"bracket": "40955b000", "hash": "445B3E7BF4CA05CC", "frames": 450, "tracks": 26}, "clips": 4}, {"move": "Rainmaker 3", "pack": "golden-modders", "motion_id": 40957, "primary": {"bracket": "791571588423619353", "hash": "0AFC3A2A6E481319", "frames": 841, "tracks": 73}, "receiver": null, "clips": 5}, {"move": "Rainmaker 4", "pack": "golden-modders", "motion_id": 40958, "primary": {"bracket": "40958a000", "hash": "D30C01056FB529D4", "frames": 516, "tracks": 26}, "receiver": {"bracket": "40958b000", "hash": "DDC7C51FACB2DC27", "frames": 501, "tracks": 26}, "clips": 5}, {"move": "Rainmaker 5", "pack": "golden-modders", "motion_id": 26363, "primary": {"bracket": "26363a000", "hash": "9F6EBBB6FF708200", "frames": 175, "tracks": 73}, "receiver": {"bracket": "26363b001", "hash": "69C29ECF64B57B80", "frames": 547, "tracks": 73}, "clips": 6}, {"move": "Raintrigger", "pack": "golden-modders", "motion_id": 40956, "primary": {"bracket": "15827444701069545050", "hash": "DBA6611925638E5A", "frames": 450, "tracks": 26}, "receiver": null, "clips": 4}, {"move": "Raintrigger 2", "pack": "golden-modders", "motion_id": 26364, "primary": {"bracket": "26364a000", "hash": "EF29B2C70EA98225", "frames": 175, "tracks": 73}, "receiver": {"bracket": "26364b001", "hash": "8F917FCF653C48A9", "frames": 338, "tracks": 73}, "clips": 5}, {"move": "Remigiri", "pack": "golden-modders", "motion_id": 40953, "primary": {"bracket": "40953a000", "hash": "679B08EB2BAD55E5", "frames": 261, "tracks": 73}, "receiver": {"bracket": "40953b050", "hash": "07F862F38237047B", "frames": 227, "tracks": 73}, "clips": 3}, {"move": "Resident Evil", "pack": "golden-modders", "motion_id": 40945, "primary": {"bracket": "11756929498935508426", "hash": "A3290116A15CBDCA", "frames": 826, "tracks": 26}, "receiver": null, "clips": 4}, {"move": "Rope Walking Coup De Grace", "pack": "golden-modders", "motion_id": 40944, "primary": {"bracket": "40944a000", "hash": "D58758125E448C49", "frames": 491, "tracks": 73}, "receiver": {"bracket": "40944b030", "hash": "8AADDE1B517704B1", "frames": 238, "tracks": 64}, "clips": 6}, {"move": "Snap Snatch Northern Lights Bomb", "pack": "golden-modders", "motion_id": 26361, "primary": {"bracket": "6764709329172712346", "hash": "5DE1134B3E1C4B9A", "frames": 331, "tracks": 73}, "receiver": null, "clips": 6}, {"move": "Standing Shooting Star Press Kamigoye", "pack": "dexter", "motion_id": 55256, "primary": {"bracket": "55155a000", "hash": "E19FE150CC7A0B29", "frames": 411, "tracks": 64}, "receiver": {"bracket": "55155b000", "hash": "420C6D574BB0479A", "frames": 411, "tracks": 64}, "clips": 9}, {"move": "Stinger Splash + Butterfly Suplex", "pack": "dexter", "motion_id": 55257, "primary": {"bracket": "50200a000", "hash": "E0E6FC6D94613BC7", "frames": 410, "tracks": 64}, "receiver": {"bracket": "50200b000", "hash": "2AE93855CB63B874", "frames": 410, "tracks": 64}, "clips": 4}, {"move": "Threetrigger", "pack": "golden-modders", "motion_id": 26359, "primary": {"bracket": "8977647041164423289", "hash": "7C97026B17713079", "frames": 361, "tracks": 64}, "receiver": null, "clips": 3}, {"move": "Total Karnage", "pack": "golden-modders", "motion_id": 40959, "primary": {"bracket": "40959a000", "hash": "0822D1C08339EF73", "frames": 516, "tracks": 73}, "receiver": {"bracket": "40959b000", "hash": "3DCEEDA81DF4F440", "frames": 516, "tracks": 73}, "clips": 4}];
+var JOINT_NAMES = ["H_Bicep_L_1", "H_Bicep_R_1", "H_Collar_RBF_1", "H_Collar_RBF_2", "H_Collar_RBF_3", "H_Collar_RBF_4", "H_Collar_RBF_5", "H_Collar_RBF_6", "H_Collar_RBF_7", "H_Collar_RBF_8", "H_Delt_L_1", "H_Delt_L_2", "H_Delt_R_1", "H_Delt_R_2", "H_Ebw_Out_L", "H_Ebw_Out_R", "H_Elbow_L_tw01", "H_Elbow_L_tw02", "H_Elbow_R_tw01", "H_Elbow_R_tw02", "H_Foot_L", "H_Foot_R", "H_Gut_Jig_C", "H_Gut_Jig_L", "H_Gut_Jig_R", "H_Hip_L_OS1", "H_Hip_R_OS1", "H_Kn_L_OS01", "H_Kn_L_OS02", "H_Kn_R_OS01", "H_Kn_R_OS02", "H_Knee_Lower_L", "H_Knee_Lower_R", "H_Knee_Upper_L", "H_Knee_Upper_R", "H_Lat_Jig_L", "H_Lat_Jig_R", "H_Lat_L_1", "H_Lat_L_2", "H_Lat_L_3", "H_Lat_R_1", "H_Lat_R_2", "H_Lat_R_3", "H_Leg_Vol_B_L", "H_Leg_Vol_B_R", "H_Leg_Vol_C_L", "H_Leg_Vol_C_R", "H_Leg_Vol_F_L", "H_Leg_Vol_F_R", "H_Leg_Vol_S_L", "H_Leg_Vol_S_R", "H_Neck_L_1", "H_Neck_L_2", "H_Neck_R_1", "H_Neck_R_2", "H_Neck_tw", "H_Pec_Jig_L", "H_Pec_Jig_R", "H_Pec_L_1", "H_Pec_L_2", "H_Pec_L_3", "H_Pec_R_1", "H_Pec_R_2", "H_Pec_R_3", "H_Quad_Jig_L", "H_Quad_Jig_R", "H_Shld_Pad_L", "H_Shld_Pad_R", "H_Toe_L", "H_Toe_L_stub", "H_Toe_R", "H_Toe_R_stub", "H_Trap_L", "H_Trap_R", "J_Cam1", "J_Cam1_fov", "J_Cam2", "J_Cam2_fov", "J_Cam_Offset", "J_Chest", "J_Clavicle_L", "J_Clavicle_R", "J_Collar_RBF_1", "J_Collar_RBF_2", "J_Collar_RBF_3", "J_Collar_RBF_4", "J_Collar_RBF_5", "J_Collar_RBF_6", "J_Collar_RBF_7", "J_Collar_RBF_8", "J_Dock", "J_Elbow_L", "J_Elbow_R", "J_FootIK_L", "J_FootIK_R", "J_Foot_L", "J_Foot_R", "J_Head", "J_Hips", "J_IndexF0_L", "J_IndexF0_R", "J_IndexF1_L", "J_IndexF1_R", "J_IndexF2_L", "J_IndexF2_R", "J_IndexF3_L", "J_IndexF3_L_stub", "J_IndexF3_R", "J_IndexF3_R_stub", "J_Knee_L", "J_Knee_R", "J_Leg_L", "J_Leg_R", "J_MiddleF0_L", "J_MiddleF0_R", "J_MiddleF1_L", "J_MiddleF1_R", "J_MiddleF2_L", "J_MiddleF2_R", "J_MiddleF3_L", "J_MiddleF3_L_stub", "J_MiddleF3_R", "J_MiddleF3_R_stub", "J_Neck", "J_Opponent", "J_PinkyF0_L", "J_PinkyF0_R", "J_PinkyF1_L", "J_PinkyF1_R", "J_PinkyF2_L", "J_PinkyF2_R", "J_PinkyF3_L", "J_PinkyF3_L_stub", "J_PinkyF3_R", "J_PinkyF3_R_stub", "J_RingF0_L", "J_RingF0_R", "J_RingF1_L", "J_RingF1_R", "J_RingF2_L", "J_RingF2_R", "J_RingF3_L", "J_RingF3_L_stub", "J_RingF3_R", "J_RingF3_R_stub", "J_Root", "J_Shoulder_L", "J_Shoulder_R", "J_Spine1", "J_Spine2", "J_ThumbF1_L", "J_ThumbF1_R", "J_ThumbF2_L", "J_ThumbF2_R", "J_ThumbF3_L", "J_ThumbF3_L_stub", "J_ThumbF3_R", "J_ThumbF3_R_stub", "J_Toe_L", "J_Toe_L_stub", "J_Toe_R", "J_Toe_R_stub", "J_Wrist_L", "J_Wrist_R", "J_anim_origin", "vector"];
+var DECODED_DIR = 'decoded/';
+var logEl = document.getElementById('log');
+var bannerEl = document.getElementById('banner');
+function log(msg){ logEl.textContent += msg + '\n'; }
+function setBanner(text, hasClip){
+  bannerEl.textContent = text;
+  bannerEl.className = hasClip ? 'has-clip' : 'no-clip';
+}
+/* FNV-1a 64 (BigInt — exact, no float rounding). */
+function fnv1a64(str){
+  var h = 0xcbf29ce484222325n;
+  var p = 0x100000001b3n;
+  var m = 0xffffffffffffffffn;
+  for (var i = 0; i < str.length; i++){ h = ((h ^ BigInt(str.charCodeAt(i))) * p) & m; }
+  return h.toString(16).toUpperCase().padStart(16, '0');
+}
+var HASH_TO_NAME = {};
+JOINT_NAMES.forEach(function(n){ HASH_TO_NAME[fnv1a64(n)] = n; });
+/* Non-body tracks: markers/cameras/IK, never driven onto the rig. */
+var SKIP_JOINTS = { 'vector':1, 'J_Dock':1, 'J_Opponent':1, 'J_Cam1':1, 'J_Cam1_fov':1,
+  'J_Cam2':1, 'J_Cam2_fov':1, 'J_Cam_Offset':1, 'J_anim_origin':1,
+  'J_FootIK_L':1, 'J_FootIK_R':1 };
+/* ------------------------------------------------------------------ */
+/* 1. Three.js scene. Host-supplied THREE + GLTFLoader (r128, vendored */
+/*    locally — same builds the CDN served). Minimal drag-orbit.        */
+/* ------------------------------------------------------------------ */
+var renderer, scene, camera, modelRoot = {}, skeletons = {}, restPose = {};
+var rigState = { attacker:false, receiver:false };
+var params = new URLSearchParams(location.search);
+var SHOT = params.get('shot') === '1';
+if (SHOT) document.body.classList.add('shot');
+function initScene(){
+  var canvas = document.getElementById('view');
+  if (typeof THREE === 'undefined'){ setBanner('THREE.js failed to load — no 3D view.', false); log('THREE undefined'); return false; }
+  renderer = new THREE.WebGLRenderer({ canvas:canvas, antialias:true, preserveDrawingBuffer:true });
+  if (SHOT){ renderer.setSize(1280, 720, false); canvas.width = 1280; canvas.height = 720; }
+  else renderer.setSize(960, 520, false);
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x20242b);
+  camera = new THREE.PerspectiveCamera(45, (SHOT ? 1280/720 : 960/520), 0.1, 100);
+  camera.position.set(0, 1.6, 5.2);
+  camera.lookAt(0, 1.0, 0);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+  var dir = new THREE.DirectionalLight(0xffffff, 0.95); dir.position.set(3, 5, 4); scene.add(dir);
+  var fill = new THREE.DirectionalLight(0xffffff, 0.45); fill.position.set(-4, 3, -2); scene.add(fill);
+  var grid = new THREE.GridHelper(20, 20, 0x555555, 0x333333); scene.add(grid);
+  if (!SHOT){
+    var dragging = false, px = 0, py = 0, theta = 0, phi = 0.35, radius = 5.2;
+    canvas.addEventListener('pointerdown', function(e){ dragging = true; px = e.clientX; py = e.clientY; });
+    window.addEventListener('pointerup', function(){ dragging = false; });
+    window.addEventListener('pointermove', function(e){
+      if (!dragging) return;
+      theta -= (e.clientX - px) * 0.005; phi -= (e.clientY - py) * 0.005;
+      phi = Math.max(0.05, Math.min(1.4, phi)); px = e.clientX; py = e.clientY;
+      camera.position.set(radius * Math.sin(phi) * Math.sin(theta), 1.0 + radius * Math.cos(phi), radius * Math.sin(phi) * Math.cos(theta));
+      camera.lookAt(0, 1.0, 0);
+    });
+    canvas.addEventListener('wheel', function(e){ e.preventDefault(); radius = Math.max(2, Math.min(12, radius + e.deltaY * 0.005)); camera.position.setLength(radius); }, { passive:false });
+  }
+  return true;
+}
+function loadRig(key){
+  var rig = RIGS[key];
+  if (typeof THREE === 'undefined' || !THREE.GLTFLoader){ log('no GLTFLoader for ' + key); return; }
+  new THREE.GLTFLoader().load(rig.file, function(gltf){
+    gltf.scene.position.x = rig.x;
+    scene.add(gltf.scene);
+    modelRoot[key] = gltf.scene;
+    if (key === 'receiver'){
+      /* Big Cass M_Bottoms is SHOWN again (render-lane fix, 2026-11-22):
+         `vector` now follows the pelvis delta (see applyClipFrame), so the
+         pants track the body instead of stretching into a fin. Re-hide with
+         BANNON_MOD_DEMO.hideMesh('receiver','M_Bottoms',true) if needed. */
+      log('Big Cass M_Bottoms SHOWN — `vector` follows the pelvis delta (render-lane fix 2026-11-22, verified on Cass lying flat).');
+    }
+    var bones = {};
+    gltf.scene.traverse(function(o){
+      if (o.isBone || o.type === 'Bone') bones[o.name] = o;
+      if (o.isSkinnedMesh && o.skeleton) o.skeleton.bones.forEach(function(b){ bones[b.name] = b; });
+    });
+    skeletons[key] = bones;
+    var rest = {};
+    Object.keys(bones).forEach(function(n){
+      rest[n] = { q: bones[n].quaternion.clone(), p: bones[n].position.clone() };
+    });
+    restPose[key] = rest;
+    rigState[key] = true;
+    log(rig.label + ' loaded: ' + Object.keys(bones).length + ' bones found by name (' + rig.joints + ' skin joints in the GLB).');
+    if (rigState.attacker && rigState.receiver) onRigsReady();
+  }, undefined, function(err){
+    log('FAILED to load ' + rig.label + ' (' + rig.file + '): ' + (err && err.message ? err.message : err));
+    window.__status = 'error: GLB load failed ' + rig.label;
+  });
+}
+function resetToBind(key){
+  var bones = skeletons[key], rest = restPose[key];
+  if (!bones || !rest) return;
+  Object.keys(rest).forEach(function(n){
+    if (bones[n]){ bones[n].quaternion.copy(rest[n].q); bones[n].position.copy(rest[n].p); }
+  });
+}
+/* ------------------------------------------------------------------ */
+/* 2. Clip playback — landed decoded format. Hash -> joint name, then   */
+/*    retarget (rotation (x,-y,-z,w); translation (x,-y,-z)/100 m).     */
+/*    A frame naming a joint the rig lacks, or a skipped marker joint,  */
+/*    is counted, never silently retargeted onto a different joint.     */
+/* ------------------------------------------------------------------ */
+function prepClip(data){
+  /* Forward-fill null translations the way the FK checker does (keep the
+     last non-null sample; default to the first non-null, else zero). */
+  data.bones.forEach(function(b){
+    var last = null;
+    for (var i = 0; i < b.t.length; i++){ if (b.t[i]) last = b.t[i]; else b.t[i] = last; }
+    if (last === null) return;
+    for (var j = 0; j < b.t.length; j++){ if (!b.t[j]) b.t[j] = last; }
+  });
+  return data;
+}
+function applyClipFrame(clip, frameIdx, side){
+  if (!clip || !skeletons[side]) return { applied:0, missing:0, skipped:0 };
+  var applied = 0, missing = 0, skipped = 0;
+  var hipsT = null, hipsQ = null, rootT = null, rootQ = null;
+  clip.bones.forEach(function(b){
+    var name = HASH_TO_NAME[b.hash];
+    if (!name){ skipped++; return; }              /* unknown hash (constant-identity track) */
+    if (SKIP_JOINTS[name]){ skipped++; return; }  /* marker / camera / IK — never driven */
+    var bone = skeletons[side][name];
+    if (!bone){ missing++; return; }
+    var q = b.q[frameIdx], t = b.t[frameIdx];
+    if (name === 'J_Hips'){ hipsT = t; hipsQ = q; }
+    if (name === 'J_Root'){ rootT = t; rootQ = q; }
+    if (q && q.length === 4){
+      /* clip q is [w,x,y,z] in 2K26 space; GLB needs (x,-y,-z,w). */
+      bone.quaternion.set(q[1], -q[2], -q[3], q[0]);
+      applied++;
+    }
+    if (t && t.length === 3){
+      var rest = restPose[side][name];
+      if (rest) bone.position.set(rest.p.x + t[0]/100, rest.p.y - t[1]/100, rest.p.z - t[2]/100);
+    }
+  });
+  /* `vector` follows the PELVIS DELTA (render-lane fix, 2026-11-22): it is
+     a model-root-level skin joint that anchors Big Cass's pants
+     (M_Bottoms: 3,846 verts with some `vector` weight, up to 1.0). Its
+     local matrix becomes J_Root(clip) * H(hips posed) * H0(hips bind)^-1,
+     so vector-weighted verts move exactly as if weighted to the pelvis —
+     verified on Cass lying flat (Coup De Grace 2 f60/f150): pants intact,
+     no fin. The earlier root-follow did NOT fix it (the waistband stayed
+     at standing height); the absolute-hips variant smeared the pants.
+     Finn's meshes carry no `vector` weight, so this is a no-op for him. */
+  var vecBone = skeletons[side]['vector'];
+  var restH = restPose[side] && restPose[side]['J_Hips'];
+  var restR = restPose[side] && restPose[side]['J_Root'];
+  if (vecBone && restH && restR && hipsT && hipsQ && rootT && rootQ){
+    var one = new THREE.Vector3(1, 1, 1);
+    var H = new THREE.Matrix4().compose(
+      new THREE.Vector3(restH.p.x + hipsT[0]/100, restH.p.y - hipsT[1]/100, restH.p.z - hipsT[2]/100),
+      new THREE.Quaternion(hipsQ[1], -hipsQ[2], -hipsQ[3], hipsQ[0]), one);
+    var H0 = new THREE.Matrix4().compose(restH.p.clone(), restH.q.clone(), one);
+    var Mroot = new THREE.Matrix4().compose(
+      new THREE.Vector3(restR.p.x + rootT[0]/100, restR.p.y - rootT[1]/100, restR.p.z - rootT[2]/100),
+      new THREE.Quaternion(rootQ[1], -rootQ[2], -rootQ[3], rootQ[0]), one);
+    var delta = Mroot.multiply(H).multiply(H0.invert());
+    vecBone.position.setFromMatrixPosition(delta);
+    vecBone.quaternion.setFromRotationMatrix(delta);
+  }
+  return { applied:applied, missing:missing, skipped:skipped };
+}
+var clipA = null, clipB = null;      /* attacker / receiver decoded clips */
+var clipPlaying = false, frameA = 0, frameB = 0, clipAccum = 0;
+var currentMove = null;
+function describePlaying(){
+  var a = clipA ? ('clip ' + clipA.clip_hash + ' [' + (clipA.move_name || '') + ', ' + clipA.frames + 'f @ ' + (clipA.fps || 60) + 'fps, ' + clipA.tracks + ' tracks] on Finn Balor 2019') : 'no attacker clip';
+  var b = clipB ? ('clip ' + clipB.clip_hash + ' [' + clipB.frames + 'f, ' + clipB.tracks + ' tracks] on Big Cass') : 'NO paired receiver clip — Big Cass holds bind pose';
+  return 'PLAYING DECODED ' + (currentMove ? currentMove.move : '') + ' — ' + a + '; receiver: ' + b + '.';
+}
+function playClips(move){
+  currentMove = move;
+  clipPlaying = true; frameA = 0; frameB = 0; clipAccum = 0;
+  setBanner(describePlaying(), true);
+  log('Playing ' + move.move + ': attacker ' + (clipA && clipA.clip_hash) + ', receiver ' + (clipB ? clipB.clip_hash : 'bind pose') + '.');
+}
+function fetchClip(hash){
+  return fetch(DECODED_DIR + hash + '.json').then(function(r){
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }).then(function(data){ return prepClip(data); });
+}
+/* HEAD check: does the decoded JSON file actually exist? (Cheap — no body.) */
+function headExists(hash){
+  return fetch(DECODED_DIR + hash + '.json', { method:'HEAD' }).then(function(r){ return r.ok; }).catch(function(){ return false; });
+}
+function findMove(id){
+  if (typeof id === 'number') return MOVES.find(function(m){ return m.motion_id === id; }) || null;
+  var s = String(id).toLowerCase();
+  return MOVES.find(function(m){ return m.move.toLowerCase() === s; }) || null;
+}
+var decodedCache = {};   /* motion_id -> {a: attacker clip, b: receiver clip|null} */
+/* applyDecoded intake — the way newly decoded clips get wired in:
+   applyDecoded(moveId, primaryHash[, recvHash]) fetches + validates the
+   clip JSON(s), caches them so Play is instant, and enables the move's
+   Play button. moveId is a motion_id number or the move name. Either clip
+   argument may instead be a decoded-clip JSON object (e.g. from the file
+   picker / moveset creator). Returns a Promise<boolean>. */
+function applyDecoded(moveId, primaryArg, recvArg){
+  var m = findMove(moveId);
+  if (!m){ log('applyDecoded: no staged move matches ' + moveId); return Promise.resolve(false); }
+  function resolveClip(arg, fallbackHash){
+    if (arg && typeof arg === 'object') return Promise.resolve(prepClip(arg));
+    var h = (typeof arg === 'string' && arg) || fallbackHash;
+    if (!h) return Promise.resolve(null);
+    return fetchClip(h);
+  }
+  var pa = resolveClip(primaryArg, m.primary.hash);
+  var pb = (recvArg !== undefined) ? resolveClip(recvArg, m.receiver && m.receiver.hash)
+    : (m.receiver ? fetchClip(m.receiver.hash) : Promise.resolve(null));
+  return Promise.all([pa, pb]).then(function(res){
+    if (!res[0] || !res[0].bones || !res[0].frames){ log('applyDecoded: primary clip invalid for ' + m.move); return false; }
+    decodedCache[m.motion_id] = { a:res[0], b:res[1] };
+    var phash = res[0].clip_hash || '(picked file)';
+    if (typeof primaryArg === 'string' && primaryArg){
+      m.primary.hash = primaryArg.toUpperCase();
+      m.primary.frames = res[0].frames; m.primary.tracks = res[0].tracks;
+    }
+    if (res[1]){
+      if (!m.receiver) m.receiver = { bracket:'intake', hash:'', frames:0, tracks:0 };
+      if (typeof recvArg === 'string' && recvArg) m.receiver.hash = recvArg.toUpperCase();
+      m.receiver.frames = res[1].frames; m.receiver.tracks = res[1].tracks;
+    }
+    var btn = document.getElementById('play-' + m.motion_id);
+    var tag = document.getElementById('tag-' + m.motion_id);
+    if (btn) btn.disabled = false;
+    if (tag){ tag.textContent = 'decoded \u2713 (intake: ' + phash + ', ' + res[0].frames + 'f)'; tag.style.color = '#8e8'; }
+    log('applyDecoded: ' + m.move + ' intake OK \u2014 primary ' + phash + ' (' + res[0].frames + 'f)' + (res[1] ? ', receiver ' + (res[1].clip_hash || '?') + ' (' + res[1].frames + 'f)' : ', no receiver') + '. Play enabled.');
+    return true;
+  }).catch(function(err){
+    log('applyDecoded failed for ' + m.move + ': ' + err.message);
+    return false;
+  });
+}
+function loadMove(move){
+  var cached = decodedCache[move.motion_id];
+  var p = cached ? Promise.resolve(cached.a) : fetchClip(move.primary.hash);
+  var r = cached ? Promise.resolve(cached.b) : (move.receiver ? fetchClip(move.receiver.hash) : Promise.resolve(null));
+  return Promise.all([p, r]).then(function(res){
+    clipA = res[0]; clipB = res[1];
+    playClips(move);
+    return true;
+  }).catch(function(err){
+    log('Failed to load clip for ' + move.move + ': ' + err.message);
+    return false;
+  });
+}
+function fitCameraToFigures(){
+  var box = new THREE.Box3();
+  ['attacker', 'receiver'].forEach(function(key){
+    if (modelRoot[key]){
+      modelRoot[key].updateMatrixWorld(true);
+      box.expandByObject(modelRoot[key]);
+    }
+  });
+  if (box.isEmpty()) return;
+  var center = box.getCenter(new THREE.Vector3());
+  var size = box.getSize(new THREE.Vector3());
+  var maxDim = Math.max(size.x, size.y, size.z);
+  var dist = Math.max(2.2, maxDim * 1.55);
+  var dirv = new THREE.Vector3(0.62, 0.42, 1).normalize();
+  camera.position.copy(center).addScaledVector(dirv, dist);
+  camera.lookAt(center);
+  camera.updateProjectionMatrix();
+}
+/* ------------------------------------------------------------------ */
+/* 3. UI: move rows. Play enables only when the move's decoded JSON    */
+/*    file exists (HEAD-checked per move in checkManifest); the         */
+/*    manifest supplies the counts/labels. applyDecoded(moveId, hash   */
+/*    [, recvHash]) is the intake for newly decoded clips — it fetches */
+/*    + validates them, caches them, and enables that move's button.   */
+/* ------------------------------------------------------------------ */
+var manifestByMotion = {};
+function renderMoves(){
+  var box = document.getElementById('moves');
+  MOVES.forEach(function(m){
+    var div = document.createElement('div');
+    div.className = 'move-row';
+    var b = document.createElement('b'); b.textContent = m.move + ' ';
+    var small = document.createElement('small');
+    small.textContent = '(' + m.pack + ', motion #' + m.motion_id + ', ' + m.clips + ' decoded clips) — primary [' + m.primary.bracket + '] ' + m.primary.hash + ' (' + m.primary.frames + 'f, ' + m.primary.tracks + 'tr)' +
+      (m.receiver ? '; receiver [' + m.receiver.bracket + '] ' + m.receiver.hash + ' (' + m.receiver.frames + 'f, ' + m.receiver.tracks + 'tr)' : '; no paired receiver clip — receiver holds bind pose');
+    var btn = document.createElement('button');
+    btn.id = 'play-' + m.motion_id;
+    btn.textContent = 'Play decoded clip';
+    btn.disabled = true;
+    btn.onclick = function(){ loadMove(m); };
+    var tag = document.createElement('span');
+    tag.id = 'tag-' + m.motion_id;
+    tag.textContent = 'checking manifest…';
+    tag.style.color = '#cc9';
+    div.appendChild(b); div.appendChild(small); div.appendChild(document.createElement('br'));
+    div.appendChild(btn); div.appendChild(document.createTextNode(' ')); div.appendChild(tag);
+    box.appendChild(div);
+  });
+}
+function checkManifest(){
+  var manifestP = fetch(DECODED_DIR + 'clips-manifest.json').then(function(r){
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }).then(function(man){
+    var byMotion = {};
+    (man.entries || []).forEach(function(e){
+      byMotion[e.motion_id] = (byMotion[e.motion_id] || 0) + 1;
+    });
+    manifestByMotion = byMotion;
+    return man;
+  }).catch(function(err){
+    log('Could not read decoded/clips-manifest.json: ' + err.message + ' — enabling from per-file checks only.');
+    return null;
+  });
+  return manifestP.then(function(man){
+    /* A Play button enables only when the move's decoded JSON file(s)
+       actually exist (HEAD-checked per move), not just when the manifest
+       lists the move — the manifest supplies the counts/labels. */
+    var checks = MOVES.map(function(m){
+      return headExists(m.primary.hash).then(function(ok){
+        if (!ok) return { m:m, ok:false, recvOk:false };
+        if (!m.receiver) return { m:m, ok:true, recvOk:true };
+        return headExists(m.receiver.hash).then(function(rok){ return { m:m, ok:true, recvOk:rok }; });
+      });
+    });
+    return Promise.all(checks).then(function(results){
+      var enabled = 0;
+      results.forEach(function(res){
+        var m = res.m;
+        var btn = document.getElementById('play-' + m.motion_id);
+        var tag = document.getElementById('tag-' + m.motion_id);
+        var n = (manifestByMotion[m.motion_id] || 0);
+        if (res.ok){
+          if (btn){ btn.disabled = false; enabled++; }
+          if (tag){
+            if (!m.receiver || res.recvOk){
+              tag.textContent = 'decoded ✓ (' + (n > 0 ? n + ' clips in manifest' : 'file exists') + ')';
+            } else {
+              /* Primary exists but the paired receiver file does not: play
+                 the attacker with the receiver in bind pose, and say so. */
+              tag.textContent = 'decoded ✓ — receiver clip file MISSING, plays bind pose';
+              m.receiver = null;
+            }
+            tag.style.color = '#8e8';
+          }
+        } else if (tag){
+          tag.textContent = 'NOT decoded (no decoded JSON for ' + m.primary.bracket + ')';
+          tag.style.color = '#e88';
+        }
+      });
+      var total = man ? (man.rows || (man.entries || []).length) : '?';
+      var uniq = man ? (man.unique_files || '?') : '?';
+      log('Decoded check: manifest ' + total + ' rows, ' + uniq + ' unique files. ' + enabled + '/' + MOVES.length + ' moves enabled (primary JSON exists).');
+      setBanner(enabled + '/' + MOVES.length + ' moves decoded and playable (' + uniq + ' clip files in decoded/). Nothing playing yet — both rigs in BIND POSE. Pick a move below; the banner will say exactly which clip is playing on whom.', false);
+      return enabled;
+    });
+  });
+}
+document.getElementById('clipFile').addEventListener('change', function(e){
+  var f = e.target.files && e.target.files[0];
+  if (!f) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    try {
+      var data = JSON.parse(reader.result);
+      if (!data.bones || !data.frames){ log('Picked file is not a landed decoded clip (no bones/frames).'); return; }
+      clipA = prepClip(data); clipB = null;
+      currentMove = { move: data.move_name || f.name };
+      clipPlaying = true; frameA = 0; frameB = 0;
+      setBanner(describePlaying() + ' (from picked file ' + f.name + ')', true);
+    } catch (err){ log('Picked file is not valid clip JSON: ' + err.message); }
+  };
+  reader.readAsText(f);
+});
+/* ------------------------------------------------------------------ */
+/* 4. Main loop + shot mode. No clip = bind pose, rendered as-is.      */
+/* ------------------------------------------------------------------ */
+function tick(){
+  requestAnimationFrame(tick);
+  if (!renderer) return;
+  if (clipA && clipPlaying){
+    clipAccum += 1/60;
+    var step = 1/(clipA.fps || 60);
+    while (clipAccum >= step){
+      clipAccum -= step;
+      applyClipFrame(clipA, frameA, 'attacker');
+      if (clipB) applyClipFrame(clipB, frameB, 'receiver');
+      frameA = (frameA + 1) % clipA.frames;
+      if (clipB) frameB = (frameB + 1) % clipB.frames;
+    }
+  }
+  renderer.render(scene, camera);
+}
+function onRigsReady(){
+  log('Both rigs loaded. Bind pose shown — no motion until a decoded clip plays.');
+  if (!SHOT) return;
+  var label = document.getElementById('shotlabel');
+  function fail(msg){ window.__status = 'error: ' + msg; log(msg); }
+  if (params.get('bind') === '1'){
+    resetToBind('attacker'); resetToBind('receiver');
+    fitCameraToFigures();
+    renderer.render(scene, camera);
+    label.textContent = 'BIND POSE — Finn Balor 2019 + Big Cass. NOT any move.';
+    window.__status = 'ok bind pose';
+    window.__rendered = true;
+    return;
+  }
+  var hash = params.get('clip'), frame = parseInt(params.get('frame') || '0', 10);
+  var rhash = params.get('recv'), rframe = parseInt(params.get('recvframe') || '0', 10);
+  if (!hash){ fail('shot mode needs ?clip=<hash>&frame=<n>'); return; }
+  var jobs = [fetchClip(hash)];
+  if (rhash) jobs.push(fetchClip(rhash));
+  Promise.all(jobs).then(function(res){
+    clipA = res[0]; clipB = res[1] || null;
+    var fa = Math.max(0, Math.min(frame, clipA.frames - 1));
+    var ra = clipB ? Math.max(0, Math.min(rframe, clipB.frames - 1)) : 0;
+    resetToBind('attacker'); resetToBind('receiver');
+    var rA = applyClipFrame(clipA, fa, 'attacker');
+    var rB = clipB ? applyClipFrame(clipB, ra, 'receiver') : { applied:0, missing:0, skipped:0 };
+    fitCameraToFigures();
+    renderer.render(scene, camera);
+    var moveName = clipA.move_name || '';
+    label.textContent = moveName + ' — Finn Balor 2019: clip ' + clipA.clip_hash +
+      ' frame ' + fa + '/' + clipA.frames + ' (' + clipA.tracks + ' tracks)' +
+      (clipB ? '\nBig Cass: clip ' + clipB.clip_hash + ' frame ' + ra + '/' + clipB.frames + ' (' + clipB.tracks + ' tracks)'
+             : '\nBig Cass: BIND POSE (no paired receiver clip)') +
+      '\nBig Cass pants (M_Bottoms) shown — `vector` follows the pelvis delta (see demo.html header).' +
+      '\nRoot motion as decoded; mod-clip origins are spliced (see demo.html header).';
+    window.__status = 'ok shot ' + clipA.clip_hash + ' f' + fa + ' applied=' + rA.applied + ' missing=' + rA.missing + ' skipped=' + rA.skipped +
+      (clipB ? (' | recv ' + clipB.clip_hash + ' f' + ra + ' applied=' + rB.applied + ' missing=' + rB.missing + ' skipped=' + rB.skipped) : ' | recv bind');
+    window.__rendered = true;
+    log(window.__status);
+  }).catch(function(err){ fail('shot clip load failed: ' + err.message); });
+}
+if (initScene()){
+  loadRig('attacker');
+  loadRig('receiver');
+  renderMoves();
+  setBanner('Loading rigs and checking decoded/clips-manifest.json…', false);
+  checkManifest();
+  if (!SHOT) tick();
+} else {
+  renderMoves();
+}
+window.BANNON_MOD_DEMO = {
+  RIGS:RIGS, MOVES:MOVES, loadMove:loadMove, applyDecoded:applyDecoded, findMove:findMove, applyClipFrame:applyClipFrame,
+  getClips:function(){ return { attacker:clipA, receiver:clipB }; },
+  HASH_TO_NAME:HASH_TO_NAME,
+  dumpPose:function(side){
+    var out = {};
+    ['J_Root','J_Hips','J_Head','J_Foot_L','J_Foot_R','J_Shoulder_L','J_Wrist_L','J_Shoulder_R','J_Wrist_R','J_Knee_L','J_Elbow_L','vector'].forEach(function(n){
+      var b = skeletons[side] && skeletons[side][n];
+      if (!b) return;
+      var v = new THREE.Vector3();
+      b.getWorldPosition(v);
+      out[n] = [v.x, v.y, v.z].map(function(x){ return Math.round(x*1000)/1000; });
+    });
+    return out;
+  },
+  hideMesh:function(side, name, hide){
+    var root = modelRoot[side];
+    if (!root) return 'no model ' + side;
+    var found = 0;
+    root.traverse(function(o){
+      if (o.isMesh && o.name === name){ o.visible = !hide; found++; }
+    });
+    if (found && renderer){ scene.updateMatrixWorld(true); renderer.render(scene, camera); }
+    return 'mesh ' + name + ' x' + found + (hide ? ' hidden' : ' shown');
+  },
+  listMeshes:function(side){
+    var out = [];
+    var root = modelRoot[side];
+    if (root) root.traverse(function(o){ if (o.isMesh) out.push(o.name); });
+    return out;
+  }
+};
+</script>
+</body></html>
