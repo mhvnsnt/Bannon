@@ -17,6 +17,7 @@
    v4 (lane d2, wave 3): 8 more commentary stingers (lines_bs.pck,
    lines_ts.pck) — 28 commentary lines total.
    v5 (lane d5, fg-03 batches E+F: lines_3 + music_6 + music_4): 8 more commentary stingers (comm_29-36), 10 more entrance themes (21-30).
+   v7 (lane d8, wave J+K): 12 more commentary stingers (37-48) from lines_ps_1 + lines_tses.
    Everything is lazy/guarded: no engine system is required, a missing
    jukebox/hook/clip degrades to silence, never a boot failure. No visuals,
    no on-screen text (presentation standard). Clips stream from
@@ -68,7 +69,10 @@ window.BANNON_AUDIO_2K26 = (function(){
            A + 'comm_21.ogg', A + 'comm_22.ogg', A + 'comm_23.ogg', A + 'comm_24.ogg',
            A + 'comm_25.ogg', A + 'comm_26.ogg', A + 'comm_27.ogg', A + 'comm_28.ogg',
            A + 'comm_29.ogg', A + 'comm_30.ogg', A + 'comm_31.ogg', A + 'comm_32.ogg',
-           A + 'comm_33.ogg', A + 'comm_34.ogg', A + 'comm_35.ogg', A + 'comm_36.ogg'],
+           A + 'comm_33.ogg', A + 'comm_34.ogg', A + 'comm_35.ogg', A + 'comm_36.ogg',
+           A + 'comm_37.ogg', A + 'comm_38.ogg', A + 'comm_39.ogg', A + 'comm_40.ogg',
+           A + 'comm_41.ogg', A + 'comm_42.ogg', A + 'comm_43.ogg', A + 'comm_44.ogg',
+           A + 'comm_45.ogg', A + 'comm_46.ogg', A + 'comm_47.ogg', A + 'comm_48.ogg'],
     // v2: superstar voice-over lines, played on entrances (ssvo_lines_1.pck)
     vo: [A + 'vo_1.ogg', A + 'vo_2.ogg', A + 'vo_3.ogg',
          A + 'vo_4.ogg', A + 'vo_5.ogg', A + 'vo_6.ogg'],
@@ -467,7 +471,7 @@ window.BANNON_AUDIO_2K26 = (function(){
   NS.playVO = playVO;                 // v2: manual VO trigger
   NS._clips = CLIPS;
   NS._themes = THEMES;
-  log('loaded (v5: 3 beds, 3 pops + huge, 7 hits, 3 chant beds, 2 chant pops, 36 comm, 6 VO, bell; 30 2K26 themes)');
+  log('loaded (v7: 3 beds, 3 pops + huge, 7 hits, 3 chant beds, 2 chant pops, 48 comm, 6 VO, bell; 30 2K26 themes)');
   return NS;
 })();
 
