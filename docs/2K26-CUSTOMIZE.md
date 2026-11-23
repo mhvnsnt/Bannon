@@ -508,6 +508,106 @@ Findings from the proof (see PS3-SLOT-PROOF.md for the per-slot table):
   (shoulders/chest/arms up, muscularity 0.7) land on the sculpted
   body, because the fit reads positions and SCULPT writes positions.
 
+## PS-6 hair-chain copy + graft guard (2026-11-23, v1.4.0)
+
+The part-swap program's PS-6 lane closed the PR #268 follow-up:
+swapped hair no longer falls back to the head bone. When a swapped
+hair mesh weights a simulation chain (J_Hair / J_Hair_b / Hair_b* —
+the per-attire extras the universal rig appends after the 175-joint
+core, `universal-rig/PLAN.md` §1.1), the donor's chain is copied
+into the target skeleton BEFORE the remap, in both bricks
+(`BANNON_CUSTOMIZE.setPart` and `BANNON_BODY_MORPHS.swapPart`), so
+the hair binds to the copied chain and bends instead of riding the
+head rigidly. Chain-less hair (bob, buzz — 100% J_Head) keeps the
+J_Head fallback. Proof + renders:
+`docs/2k26-customize/PS6-HAIR-CHAIN-PROOF.md` and
+`docs/2k26-customize/renders/ps6-*.png`.
+
+Engine changes in v1.4.0 (all in this PR):
+
+- **Chain copy (`_copyHairChain`).** (1) Collect the donor bones the
+  hair mesh weights (> 0 in JOINTS_0). (2) Chain bones = weighted
+  bones NOT in the target (by name) whose name matches /hair/i, PLUS
+  ancestors walked up through donor parents while unmapped AND
+  hair-named — J_Hair/J_Hair_b carry ~zero direct weight but are the
+  chain anchors; an unmapped NON-hair ancestor means the chain is
+  unanchored and the copy falls back. (3) Frame check (see below).
+  (4) Copy in hierarchy order (parents first): new THREE.Bone, donor
+  local transform verbatim, parented to the copied parent or the
+  resolved target bone (last resort: target J_Head), appended to the
+  target skeleton's bones + boneInverses. (5) The bone texture is
+  disposed + nulled and `skeleton.init()` re-run (three r128 sizes
+  the bone texture at first render from the bone count). (6) Each
+  copied bone's inverse bind matrix is RECOMPUTED from its actual
+  world bind in the target skeleton (after updateMatrixWorld), so
+  IBM x worldBind is the identity at bind by construction — exact
+  for a full copy AND for a partial copy (see below). The existing
+  two-pass remap then runs unchanged (the Uint16 upgrade fires:
+  Albert 175 + ~190 chain ≈ 365 bones).
+- **Partial copy.** The copy is per-bone: a target that owns part of
+  the chain gets ONLY the bones it lacks. Melissa → Astrid copies 45
+  (Hair_b20..b24 + the deep _04.._10 segments Astrid's shorter
+  chains lack); the shared 142 bind to Astrid's OWN chain bones.
+  This is why the IBM is recomputed, not copied: an earlier revision
+  conjugated the donor IBM by the flip (IBM_t = IBM_d x F), which
+  assumed the whole ancestor chain was the donor's — on Astrid the
+  deep-segment locks rendered metres off the head (two long strips
+  flying straight up). The recompute fixed it exactly.
+- **Flipped-frame donors.** All three long-hair donors measured are
+  in the raw converter's FLIPPED frame (J_Head bind y~0.40: Melissa,
+  Bret, Animal) vs the canonical y~1.78 (Albert, Astrid, Tensai).
+  The flip is a 180° rotation about Z through the hips:
+  F(x,y,z) = (−x, C−y, z), C≈2.174, verified numerically to 0.1mm /
+  0.00° on J_Head+J_Neck+J_Hips (Animal's head sits 34mm high — a
+  real body difference, inside the 50mm tolerance). The frame check
+  derives C from the J_Head pair (the chain hangs from the head, so
+  the flip is anchored there) and VERIFIES it against J_Neck; a
+  donor in neither frame falls back (`non-canonical-donor`) and the
+  swap still succeeds with rigid hair. Local translations cannot
+  detect the flip (J_Head local ≈ 0.135 in both frames) — only world
+  bind positions can. The MESH is canonical even on flipped donors
+  (Bret's M_Hair verts y 1.38–1.97), which is why the PS-2 fit
+  worked; only the skeleton bind is flipped.
+- **Removal / idempotency.** One hair chain active at a time, tracked
+  on `f.model.userData._psHairChain` (meshName, bones, baseCount,
+  skeleton). Re-swap and `removePart` remove the previously copied
+  chain first — but ONLY when the tracked bones are exactly the
+  skeleton tail (by identity); on a tail mismatch the chain stays
+  (orphaned bones are harmless; truncating would corrupt live skin
+  indices) and the record is kept so a later removal can succeed.
+- **Result fields.** `setPart` resolves with `chainCopied` (names),
+  `chainFallback` (reason or null), `chainFrame`
+  (`'canonical'|'flipped'|null`). `swapHair` attaches the same info
+  to the attached mesh's `userData._psChain` (its resolve shape —
+  mesh or null — is unchanged). Fallback reasons: `no-chain`
+  (chain-less donor), `unanchored-chain`, `non-canonical-donor`,
+  `no-donor-skeleton`, `no-skin-index`, `no-head-bone`,
+  `no-bind-data`, `chain-copy-failed`. A fallback is never a
+  failure: the swap still succeeds, the hair just rides the head.
+- **Known limits.** (1) `_fitTo` scales the hair geometry to the
+  target head but the chain bones are NOT scaled (~5% scale
+  differences → ~1cm pivot slide under bend, negligible at proof
+  scale). (2) A taller CANONICAL donor (head > 5cm off, no flip)
+  falls back — safe, but the hair stays rigid. (3) Nothing in the
+  engine DRIVES the chain bones in-game yet (no hair sim found) —
+  the proof bends the chain by hand; a live chain driver
+  (spring/inertia sim or animation curves) is future work. (4) The
+  planned JOINTS_1 runtime guard is moot: all four donor hairs
+  measured are JOINTS_0-only, and three r128's GLTFLoader drops
+  JOINTS_1 anyway (the remap only ever sees JOINTS_0).
+- **Graft guard (`tools/customize/graft_hair.py`).** The offline hair
+  graft (previously a Pablo-only script with hardcoded paths, NOT in
+  the repo) is generalized and now refuses to append a second hair
+  mesh: it exits 2 and writes nothing when the target already
+  carries a scene-reachable hair mesh, naming the existing meshes
+  and telling the operator to use `--replace` (which strips the old
+  hair nodes first — detach from parents' children lists, no index
+  shifts; the orphaned node + mesh remain as valid glTF dead bytes).
+  Regression test `tools/customize/test_graft_hair_guard.py`: 27/27
+  pass, including the real Pablo v2 file. CLI: required `target` +
+  `hair`, `--out`, `--replace`, `--head-joint` (name or joints-list
+  index, default J_Head), `--hair-mesh`, `--backup`/`--no-backup`.
+
 ## Gaps / follow-ups (not done, not claimed)
 
 - **In-game verification** — owed after the v3 deploy: the engine has been
@@ -522,8 +622,12 @@ Findings from the proof (see PS3-SLOT-PROOF.md for the per-slot table):
   doesn't map cleanly for them.
 - **DNA save integration** — `BANNON_DNA.save` may not persist
   `userData`; the EDIT screens use `saveCustomization` for now.
-- **Hair-bone chain transfer** for swapped hair (follow-up from PR #268 —
-  swapped hair falls back to the head bone, i.e. rigid hair).
+- **Live hair-chain driver** — PS-6 copies the chain and rebinds the
+  hair to it, but nothing in the engine drives the chain bones
+  in-game yet (no hair sim found). A spring/inertia sim or animation
+  curves driving Hair_b* is future work; until then the hair bends
+  only when something rotates the chain bones (the proof bends them
+  by hand).
 - **Bret '96 (+ 3 other static GLBs)** need re-rigging or skin-ref
   removal (converter / wave-3f lane).
 - **Y-mirrored skeletons** (converter lane) — bone rotation deforms

@@ -123,17 +123,34 @@ slot meshes are hidden (restored by `removePart`).
   Known limit: on a much larger target, a donor singlet's chest panel
   can sit inside the target's chest (the push-out stops below the
   shoulders); the tights, waistband, and logos fit and show.
-- Returns `{ ok, meshes: [...], hidden: [...] }`.
+- Returns `{ ok, meshes: [...], hidden: [...], chainCopied, chainFallback, chainFrame }`.
+  For hair swaps (PS-6, v1.4.0): when the donor hair weights a
+  simulation chain (J_Hair / J_Hair_b / Hair_b*), the chain is copied
+  into the target skeleton before the remap and `chainCopied` lists
+  the copied bone names; `chainFrame` is `'canonical'` or `'flipped'`
+  (raw-converted donors carry a mirrored skeleton frame — see
+  `docs/2K26-CUSTOMIZE.md`). A partial copy is normal: a target that
+  owns part of the chain gets only the bones it lacks. `chainFallback`
+  is null on a copy, otherwise one of `no-chain` (chain-less donor —
+  the hair still swaps, rigid on J_Head), `unanchored-chain`,
+  `non-canonical-donor`, `no-donor-skeleton`, `no-skin-index`,
+  `no-head-bone`, `no-bind-data`, `chain-copy-failed`. A fallback is
+  never a failure: the swap still succeeds. Non-hair swaps return
+  `chainCopied: []`, `chainFallback: null`, `chainFrame: null`.
 - Failure reasons: `not-a-mesh-category` (use paint/logo ops for texture
   categories), `donor-load-failed`, `donor-has-no-such-mesh`,
   `donor-mesh-not-skinned`, `no-skeleton`, `no-loader`.
 
 `removePart(fighter, category)` → detaches the donor meshes and restores
-the fighter's own slot meshes. `{ ok, removed, restored }`.
+the fighter's own slot meshes. `{ ok, removed, restored }`. Removing HAIR
+also removes the copied hair chain (PS-6), if the tracked chain is still
+the skeleton tail.
 
 `setHair(fighter, donorUrl)` → convenience for `setPart(f, 'HAIR', donorUrl)`
 — the same operation PR #268's `swapHair` performs, routed through this
-engine's state so it persists across rebinds.
+engine's state so it persists across rebinds. `swapHair` (BODY_MORPHS)
+copies the chain the same way (PS-6) and attaches the result to the
+attached mesh's `userData._psChain` (`{ copied, fallback, frame }`).
 
 ### Colors — `setColor(fighter, slot, hex)` / `resetColor(fighter, slot)`
 
