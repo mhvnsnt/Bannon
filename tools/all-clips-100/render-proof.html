@@ -1,0 +1,236 @@
+<!doctype html><html><head><meta charset="utf-8"><title>BANNON mod-move proof renderer (lane 4)</title>
+<style>
+html,body{margin:0;background:#111;overflow:hidden}
+canvas{display:block}
+#cap{position:fixed;left:10px;top:8px;color:#fff;background:rgba(0,0,0,.55);
+  font:13px/1.5 system-ui,sans-serif;padding:6px 10px;border-radius:4px;white-space:pre}
+</style>
+<script src="/bannon-all-clips-100/vendor/three.min.js"></script>
+<script src="/bannon-all-clips-100/vendor/GLTFLoader.js"></script>
+</head><body><div id="cap">loading…</div><script>
+/* BANNON mod-move proof renderer — lane 4 of the all-clips-100% push.
+   Finn Balor 2019 vs Big Cass (or Finn solo), one landed clip frame.
+   Clip format: landed Bannon 2K26 JSON {bones:[{hash, t:[[x,y,z]..], q:[[w,x,y,z]..]}]},
+   60 fps, cm, 2K axes (+X left, -Y up, -Z forward).
+   2K -> glTF map, PROVEN against the GLB rest pose:
+   p_glb=(x,-y,-z)/100 m, q_glb=(x,-y,-z,w)  [D=diag(1,-1,-1), 180 deg about X].
+   Bone position = bind position + D @ t_offset / 100; rotation = clip q conjugated.
+   STAGING / RE-BASE (measured from clip 3F4D42E950B75DE4, not guessed):
+   - The clip is three segments spliced in different local spaces. Frames 0-173
+     stand on the turnbuckle (feet ~0.05-0.09 m above group origin); frames 225-345
+     stand on the mat, whose level in clip space is glTF y=-1.3332 (root y=-1.3332,
+     feet -1.23, hips -0.31..-0.39). So the figure group sits at rebase=+1.3332 m
+     above the mat: phase 1 stands on the top turnbuckle (1.33 m, the top rope),
+     phase 3 lands on the mat. The splice between f213 (feet +0.09) and f224
+     (feet -1.25) drops the figure 1.1 m in one frame — authored segment splice,
+     not a decode error (world pose stays continuous across it per FK).
+   - Cass's staging comes from the clip's own J_Opponent track: opponent at
+     clip-space (x=0.076 m, y=-1.33 m, z=3.029 m), i.e. 3.03 m along Finn's dive
+     (+Z clip space) on the mat. With Finn at the near-left corner (-2.9, 0.3)
+     yawed 51 deg to dive diagonally, Cass lands at (-0.52, 0, 2.17) yaw 51 deg.
+   - The receiver clip (44702D8ACFA6B6F9) has NO re-base (root y = 0.00 all
+     frames); Cass's group sits on the mat, y=0.
+   The ring is a PROCEDURAL stand-in (mat/posts/ropes), not 2K geometry.
+   The GLBs carry NO textures (0 images, 1 white material "2k26_default") —
+   the white look is the asset's real state (texturing is a separate
+   workstream), not a render bug. This proof is about pose/motion.
+   Query params:
+     clip=<attacker hash> frame=<n> recv=<receiver hash|none> recvframe=<n>
+     fig=both|att|recv  cam=wide|close|side
+     finnx,finny(rebase),finnz,finnyaw(deg)  cassx,cassy,cassz,cassyaw(deg)
+     label=<caption text override>
+*/
+(function(){
+'use strict';
+var q = new URLSearchParams(location.search);
+var CLIP = q.get('clip') || '3F4D42E950B75DE4';
+var FRAME = parseInt(q.get('frame') || '213', 10);
+var RECV = q.get('recv') || '44702D8ACFA6B6F9';
+var RECVFRAME = parseInt(q.get('recvframe') || String(FRAME), 10);
+var CAM = q.get('cam') || 'wide';
+var FIG = q.get('fig') || 'both';
+var REBASE = parseFloat(q.get('finny') || '1.3332');
+var FINN_POS = [parseFloat(q.get('finnx') || '-2.9'), REBASE, parseFloat(q.get('finnz') || '0.3')];
+var FINN_YAW = (parseFloat(q.get('finnyaw') || '51')) * Math.PI / 180;
+var CASS_POS = [parseFloat(q.get('cassx') || '-0.52'), parseFloat(q.get('cassy') || '0'), parseFloat(q.get('cassz') || '2.17')];
+var CASS_YAW = (parseFloat(q.get('cassyaw') || '51')) * Math.PI / 180;
+var LABEL = q.get('label') || null;
+
+var cap = document.getElementById('cap');
+window.__status = 'loading';
+window.__rendered = false;
+
+function fnv1a64(str){
+  var h = 0xcbf29ce484222325n;
+  var m = 0xffffffffffffffffn;
+  for (var i = 0; i < str.length; i++){ h ^= BigInt(str.charCodeAt(i)); h = (h * 0x100000001b3n) & m; }
+  return h.toString(16).toUpperCase().padStart(16, '0');
+}
+
+var renderer = new THREE.WebGLRenderer({ antialias:true, preserveDrawingBuffer:true });
+renderer.setSize(1280, 720); renderer.setPixelRatio(1);
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+var scene = new THREE.Scene();
+scene.background = new THREE.Color(0x141210);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x445066, 1.5));
+var sun = new THREE.DirectionalLight(0xffffff, 2.4);
+sun.position.set(6, 10, -2); sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -6; sun.shadow.camera.right = 6;
+sun.shadow.camera.top = 6; sun.shadow.camera.bottom = -6;
+scene.add(sun);
+var fill = new THREE.DirectionalLight(0xbfd4ff, 0.7); fill.position.set(-5, 4, 8); scene.add(fill);
+
+var camera = new THREE.PerspectiveCamera(50, 1280/720, 0.1, 200);
+if (CAM === 'side'){ camera.position.set(7.5, 2.0, 2.2); camera.lookAt(-1.2, 0.9, 1.8); }
+else if (CAM === 'close'){ camera.position.set(2.2, 1.6, 5.4); camera.lookAt(-0.9, 0.35, 1.9); }
+else if (CAM === 'cdg'){ camera.position.set(2.8, 2.0, 6.8); camera.lookAt(-1.6, 0.9, 1.3); }
+else if (CAM === 'center'){ camera.position.set(2.8, 2.0, 7.5); camera.lookAt(0, 1.0, 2.4); }
+if (q.get('camx') !== null){
+  camera.position.set(parseFloat(q.get('camx')), parseFloat(q.get('camy') || '2'), parseFloat(q.get('camz') || '5'));
+  camera.lookAt(parseFloat(q.get('lookx') || '0'), parseFloat(q.get('looky') || '1'), parseFloat(q.get('lookz') || '2.4'));
+}
+else { camera.position.set(0.5, 2.4, 9.0); camera.lookAt(-1.4, 0.8, 1.2); }
+
+/* procedural ring (stand-in): mat top y=0, centre (0,0,2.65), half 3.05 */
+var RING_C = new THREE.Vector3(0, 0, 2.65), RING_HALF = 3.05;
+(function buildRing(){
+  var g = new THREE.Group();
+  var floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40),
+    new THREE.MeshStandardMaterial({ color:0x0e0d0c, roughness:1 }));
+  floor.rotation.x = -Math.PI/2; floor.position.y = -0.92; floor.receiveShadow = true; g.add(floor);
+  var mat = new THREE.Mesh(new THREE.BoxGeometry(6.1, 0.9, 6.1),
+    new THREE.MeshStandardMaterial({ color:0x2a4d8f, roughness:0.95 }));
+  mat.position.set(RING_C.x, -0.45, RING_C.z); mat.receiveShadow = true; mat.castShadow = true; g.add(mat);
+  var apron = new THREE.Mesh(new THREE.BoxGeometry(6.3, 0.5, 6.3),
+    new THREE.MeshStandardMaterial({ color:0x111111, roughness:0.9 }));
+  apron.position.set(RING_C.x, -0.25, RING_C.z); g.add(apron);
+  var postMat = new THREE.MeshStandardMaterial({ color:0x888888, metalness:0.8, roughness:0.35 });
+  var ropeMat = new THREE.MeshStandardMaterial({ color:0xc02020, roughness:0.6 });
+  var padMat = new THREE.MeshStandardMaterial({ color:0x202020, roughness:0.8 });
+  var corners = [[-1,-1],[1,-1],[-1,1],[1,1]];
+  for (var ci = 0; ci < corners.length; ci++){
+    var sx = corners[ci][0], sz = corners[ci][1];
+    var px = RING_C.x + sx * RING_HALF, pz = RING_C.z + sz * RING_HALF;
+    var post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.5, 10), postMat);
+    post.position.set(px, 0.75, pz); post.castShadow = true; g.add(post);
+    var pad = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.42, 0.12), padMat);
+    pad.position.set(px - sx*0.08, 1.05, pz - sz*0.08); pad.rotation.y = Math.atan2(sx, sz); g.add(pad);
+  }
+  [0.46, 0.91, 1.37].forEach(function(y){
+    [[RING_C.x-RING_HALF, RING_C.z-RING_HALF, RING_C.x+RING_HALF, RING_C.z-RING_HALF],
+     [RING_C.x-RING_HALF, RING_C.z+RING_HALF, RING_C.x+RING_HALF, RING_C.z+RING_HALF],
+     [RING_C.x-RING_HALF, RING_C.z-RING_HALF, RING_C.x-RING_HALF, RING_C.z+RING_HALF],
+     [RING_C.x+RING_HALF, RING_C.z-RING_HALF, RING_C.x+RING_HALF, RING_C.z+RING_HALF]].forEach(function(e){
+      var a = new THREE.Vector3(e[0], y, e[1]), b = new THREE.Vector3(e[2], y, e[3]);
+      var d = new THREE.Vector3().subVectors(b, a), len = d.length();
+      var rope = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, len, 6), ropeMat);
+      rope.position.copy(a).addScaledVector(d, 0.5);
+      rope.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), d.normalize());
+      g.add(rope);
+    });
+  });
+  /* top-turnbuckle platform under Finn's feet at his start corner —
+     only when the clip is re-based (he starts on the ropes); a
+     mat-level clip gets no platform. */
+  if (REBASE > 0.1){
+    var plat = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.07, 0.55),
+      new THREE.MeshStandardMaterial({ color:0x303030, roughness:0.85 }));
+    plat.position.set(FINN_POS[0], REBASE, FINN_POS[2]); plat.castShadow = true; plat.receiveShadow = true;
+    g.add(plat);
+  }
+  scene.add(g);
+})();
+
+var loader = new THREE.GLTFLoader();
+var hashToName = null;
+
+function loadClip(hash){
+  return fetch('/bannon-modded-move-packs/decoded/' + hash + '.json').then(function(r){ return r.json(); });
+}
+function adaptClip(doc){
+  var out = {}, missing = 0;
+  doc.bones.forEach(function(b){
+    var name = hashToName[b.hash];
+    if (!name){ missing++; return; }
+    out[name] = {
+      t: b.t.map(function(v){ return [v[0]/100, -v[1]/100, -v[2]/100]; }),
+      q: b.q.map(function(v){ return [v[1], -v[2], -v[3], v[0]]; }) /* D-conjugation */
+    };
+  });
+  return { data: out, missing: missing, frames: doc.frames, move: doc.move_name };
+}
+function applyFrame(bones, rest, adapted, frame){
+  var applied = 0, skipped = 0;
+  Object.keys(bones).forEach(function(name){
+    var tr = adapted.data[name], bone = bones[name];
+    if (!tr){ skipped++; return; }
+    var f = Math.min(frame, tr.t.length - 1);
+    var tv = tr.t[f], qv = tr.q[f];
+    bone.position.set(rest[name].p[0] + tv[0], rest[name].p[1] + tv[1], rest[name].p[2] + tv[2]);
+    bone.quaternion.set(qv[0], qv[1], qv[2], qv[3]);
+    applied++;
+  });
+  return { applied: applied, skipped: skipped };
+}
+function loadRig(url){
+  return loader.loadAsync(url).then(function(gltf){
+    var bones = {}, rest = {};
+    gltf.scene.traverse(function(o){
+      if (o.isSkinnedMesh && o.skeleton) o.skeleton.bones.forEach(function(b){
+        bones[b.name] = b; rest[b.name] = { p:[b.position.x, b.position.y, b.position.z] };
+      });
+    });
+    gltf.scene.traverse(function(o){ if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; } });
+    return { scene: gltf.scene, bones: bones, rest: rest };
+  });
+}
+
+async function main(){
+  var skel = await fetch('/bannon-modded-move-packs/tools/skeleton_ref_26.json').then(function(r){ return r.json(); });
+  hashToName = {};
+  Object.keys(skel).forEach(function(name){ hashToName[fnv1a64(name)] = name; });
+  var attDoc = await loadClip(CLIP);
+  var att = adaptClip(attDoc);
+  var recvInfo = 'no receiver';
+  if (FIG !== 'recv'){
+    var finn = await loadRig('/bannon-list3-work/glb/finn_balor_2019.glb');
+    finn.scene.position.set(FINN_POS[0], FINN_POS[1], FINN_POS[2]);
+    finn.scene.rotation.y = FINN_YAW;
+    scene.add(finn.scene);
+    var rA = applyFrame(finn.bones, finn.rest, att, FRAME);
+    window.__att = { applied: rA.applied, skipped: rA.skipped, missingTracks: att.missing };
+  }
+  if (RECV && RECV !== 'none' && FIG !== 'att'){
+    var recvDoc = await loadClip(RECV);
+    var recv = adaptClip(recvDoc);
+    var cass = await loadRig('/bannon-list3-work/glb/big_cass.glb');
+    cass.scene.position.set(CASS_POS[0], CASS_POS[1], CASS_POS[2]);
+    cass.scene.rotation.y = CASS_YAW;
+    scene.add(cass.scene);
+    var rR = applyFrame(cass.bones, cass.rest, recv, RECVFRAME);
+    window.__recv = { applied: rR.applied, skipped: rR.skipped };
+    recvInfo = 'receiver ' + recvDoc.move_name + ' ' + RECV + ' f' + RECVFRAME + '/' + recv.frames +
+      ' (applied ' + rR.applied + ', skipped ' + rR.skipped + ')';
+  }
+  renderer.render(scene, camera);
+  window.__rendered = true;
+  var attBit = window.__att
+    ? 'attacker ' + att.move + ' ' + CLIP + ' f' + FRAME + '/' + att.frames +
+      ' applied=' + window.__att.applied + ' skipped=' + window.__att.skipped + ' missingTracks=' + window.__att.missingTracks
+    : 'attacker ' + att.move + ' ' + CLIP + ' f' + FRAME + '/' + att.frames + ' (not shown, fig=' + FIG + ')';
+  window.__status = 'ok ' + attBit + '; ' + recvInfo + '; rebase=' + REBASE + 'm cam=' + CAM;
+  cap.textContent = LABEL || (att.move + ' f' + FRAME + '/' + att.frames +
+    (window.__recv ? ' | receiver f' + RECVFRAME + '/' + (recv.frames || '?') : ' | no receiver') +
+    ' | rebase ' + REBASE + 'm | ' + CAM);
+}
+main().catch(function(e){
+  window.__status = 'error: ' + (e && e.message ? e.message : e);
+  cap.textContent = window.__status;
+});
+})();
+</script></body></html>

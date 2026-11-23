@@ -1,0 +1,38 @@
+--- a/scripts/bundle_apk_assets.cjs
++++ b/scripts/bundle_apk_assets.cjs
+@@ -83,9 +83,16 @@
+ // assets/reference/modhunt/glb/rings (~0.4 MB): the six/eight-sided ring GLBs
+ // (sixsided_*.glb, eightsided_*.glb) load BY NAME at runtime
+ // (BANNON_RING_NSIDED: RING_DIR + file), so the wired-model scan above can never find them
+-// — same trap as the KayKit props. The 2K26 kit dir
+-// (assets/reference/wwe2k26/glb/arena/) has the same by-name problem and is still NOT in
+-// either list at this head — separate gap, see WIRING_PLAN.md §6.
++// — same trap as the KayKit props.
++// PATCHED 2026-11-23 (show-mode wiring lane): the 2K26 kit dir
++// (assets/reference/wwe2k26/glb/arena/) and the 2K19 arena dirs had the same
++// by-name problem and were in NEITHER list — they are now listed, in BOTH
++// lists, in the same PR as the append. APK SIZE NOTE: these dirs ship whole;
++// the 2K19 arena sets are the biggest unknown here — if the APK size budget
++// breaks, switch the 2K19 dirs to wired-only (filenames literal in the HTML)
++// instead of dropping them silently. Same for clips-animit: it ships whole
++// here; the gzip-everything pass below only covers assets/moves/clips, so a
++// follow-up should extend it to clips-animit if size demands.
+ for (const dir of ['assets/vendor', 'assets/ring', 'assets/js', 'assets/models/props',
+                    'assets/models/mdickie_char', 'assets/mocap/open', 'assets/tron', 'assets/models/arena_props',
+                    'assets/reference/modhunt/glb/rings',
+@@ -93,7 +100,14 @@
+                    // screens (Muse's 2026-11-20/21 wave). All fetched at runtime, ~11 MB together;
+                    // shipping gate #7 named every one of them when they landed without being bundled.
+                    'assets/images', 'assets/portraits', 'assets/data/godwithin', 'assets/ui/themes',
+-                   'assets/creation', 'assets/matchtypes', 'assets/modes', 'assets/shows'])
++                   'assets/creation', 'assets/matchtypes', 'assets/modes', 'assets/shows',
++                   // PATCHED 2026-11-23 (show-mode wiring lane) — by-name loads, same PR
++                   // as the append; parity with tools/hosting/build_deploy_tree.py WHOLE_DIRS.
++                   'assets/moves/2k26/clips-animit',
++                   'assets/reference/wwe2k26/glb/arena', 'assets/reference/wwe2k26/arenas',
++                   'assets/reference/wwe2k19/glb/arenas', 'assets/reference/wwe2k19/textures',
++                   'assets/data/wwe2k26-sdb', 'assets/props/2k26',
++                   'assets/reference/wwe2k26/glb/props'])
+   for (const f of walkFiles(R(dir))) add(path.relative(ROOT, f));
+ 
+ // ── EVERY JSON MANIFEST THE GAME NAMES OUT LOUD ───────────────────────────────────────────────

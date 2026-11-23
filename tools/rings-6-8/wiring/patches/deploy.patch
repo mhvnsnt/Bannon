@@ -1,0 +1,54 @@
+--- a/tools/hosting/build_deploy_tree.py
++++ b/tools/hosting/build_deploy_tree.py
+@@ -44,8 +44,13 @@
+     in roam mode and 404 gracefully there; a follow-up sync can add them);
+   * assets/moves/{fbx,datasets,urban-reign,def-jam,sheets,wmxix-*} (source
+     data, zero runtime references);
+-  * assets/{stages,customizer,fonts,data,creation,reference,
++  * assets/{stages,customizer,fonts,data,creation,
+     voice_references,mdickie_extracted}/ (zero runtime references);
++    EXCEPT assets/reference/modhunt/glb/rings/ — the six/eight-sided
++    ring GLBs load by name at runtime (BANNON_RING_NSIDED), so the
++    whole dir ships via WHOLE_DIRS below. assets/reference/wwe2k26/
++    (the 2K26 kit) has the same by-name problem and is still NOT in
++    either list at this head — separate gap, see WIRING_PLAN.md §6.
+   * BANNON_v150.src.html (dev snapshot, not served), index.html (stale v116).
+ 
+ Usage: python3 tools/hosting/build_deploy_tree.py [--repo .] [--out DIR]
+--- a/tools/hosting/build_deploy_tree.py
++++ b/tools/hosting/build_deploy_tree.py
+@@ -71,7 +71,8 @@
+     "mars_picadero.m4a", "mars_obscuro.m4a",
+ ]
+ # Whole directories deployed in full (dynamic by-name loads inside them).
+-WHOLE_DIRS = ["assets/moves/clips", "assets/mocap"]
++WHOLE_DIRS = ["assets/moves/clips", "assets/mocap",
++              "assets/reference/modhunt/glb/rings"]
+ # Small whole dirs (every file in them is referenced or trivially small).
+ SMALL_DIRS = ["assets/ring", "assets/vendor", "assets/dialogue",
+               "assets/icons", "assets/js", "assets/tron",
+--- a/scripts/bundle_apk_assets.cjs
++++ b/scripts/bundle_apk_assets.cjs
+@@ -80,6 +80,12 @@
+ // wired-model scan above can never find them. Measured 2026-11-21 playing the bundled payload by
+ // touch (tools/harness/phone_play.cjs --site): 22 of them 404'd in every match. The KayKit CROWD
+ // (assets/models/crowd, 6 MB) is deliberately NOT bundled — it is opt-in now (see bannon_kaykit.js).
++// assets/reference/modhunt/glb/rings (~0.4 MB): the six/eight-sided ring GLBs
++// (sixsided_*.glb, eightsided_*.glb) load BY NAME at runtime
++// (BANNON_RING_NSIDED: RING_DIR + file), so the wired-model scan above can never find them
++// — same trap as the KayKit props. The 2K26 kit dir
++// (assets/reference/wwe2k26/glb/arena/) has the same by-name problem and is still NOT in
++// either list at this head — separate gap, see WIRING_PLAN.md §6.
+ for (const dir of ['assets/vendor', 'assets/ring', 'assets/js', 'assets/models/props',
+                    'assets/models/mdickie_char', 'assets/mocap/open', 'assets/tron', 'assets/models/arena_props',
+                    // Front-end data for the shows / creation suite / God Within / match-type and mode
+--- a/scripts/bundle_apk_assets.cjs
++++ b/scripts/bundle_apk_assets.cjs
+@@ -82,6 +82,7 @@
+ // (assets/models/crowd, 6 MB) is deliberately NOT bundled — it is opt-in now (see bannon_kaykit.js).
+ for (const dir of ['assets/vendor', 'assets/ring', 'assets/js', 'assets/models/props',
+                    'assets/models/mdickie_char', 'assets/mocap/open', 'assets/tron', 'assets/models/arena_props',
++                   'assets/reference/modhunt/glb/rings',
+                    // Front-end data for the shows / creation suite / God Within / match-type and mode
+                    // screens (Muse's 2026-11-20/21 wave). All fetched at runtime, ~11 MB together;
+                    // shipping gate #7 named every one of them when they landed without being bundled.

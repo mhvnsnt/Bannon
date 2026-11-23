@@ -1,137 +1,300 @@
-# Bannon — show / mode wiring: the 28 systems to 100%
+# Bannon — show / mode systems to 100%: consolidated record
 
-Date: 2026-11-22. Repo: `mhvnsnt/Bannon` (private). Companion: `bannon-2k26-show-universe-island.md`
-(§1.2 scores, §3 in-hand files, §6 plan) and `bannon-land-all/APPEND_FIX.patch`
-(marker fix + BRICKS additions — apply that first; nothing below is live until the append runs).
+Date: 2026-11-23 (lanes run 2026-11-22 evening – 2026-11-23 ~00:23 UTC).
+Repo: mhvnsnt/Bannon (private). Main head eb352e4 (PR #357); muse/web-upgrade head 2ce41ce0 (PR #390).
+This record synthesises three lanes run in parallel for this task:
+- Audit: bannon-show-mode-audit-28.md
+- Wiring: bannon-show-mode-wiring.md + bannon-show-mode-wiring/ (patches, bricks, tests, RUN_SHEET.md)
+- Play proof: bannon-show-mode-play.md + bannon-show-mode-play/ (harness.cjs, results.json, live build snapshot)
 
-## 0. Score now — read this before quoting a percent
+Note: an earlier file at this same path (written by a land-all lane) used the stale
+12/28 baseline and the stale "Sdb 0 decoded" claim. This version supersedes it.
 
-| Measure | Number | Method |
-|---|---|---|
-| Structure (registry/brick exists, values may still be missing) | **12/28 ≈ 43%** | §1.2 of the show/universe/island plan, 2026-11-22 |
-| Values decoded + wired + playable (score 2) | **0/28** | Same table; score 2 needs wiring + playability proof, not just a file in hand |
-| Content-surface, WWE 2K26 alone | **~10%** | `docs/coverage/COVERAGE_AUDIT.md` (2026-11-20, style/parity, zero data live at audit time) |
-| Appended / live on main | **A0 append DONE, rest 0** | Correction to older lanes: the 5 `append_bricks.py` bricks ARE live on main @ `eb352e4` (`BANNON_v150.html` 5,614,597 B, SHA `70752044…`, 223 `window.BANNON_*`), plus Create-Show, Create-Arena, Shows, GodWithin Island, Sdb brick (`bannon-missing-append-merge.md` §0, live grep 2026-11-22 ~22:17 EST). Still NOT appended: modes ×4, creation ×1, TIER0, and all 16 pack bricks — that is what APPEND_FIX.patch + this doc land. "0% appended" is stale; "0/28 at score 2" still stands until a fresh `phone_play` census proves playability. |
+## 0. Scoring rule
 
-Score key: **0** = missing / no source in hand. **1** = structure inventoried + registry/brick exists, values inside unextracted files still missing. **2** = values decoded + wired + playable in the hosted build. Live-service-only systems can never score 2 as 2K runs them; they score as "Bannon offline equivalent shipped" (BANNON_CARDS, localStorage saves) per the owner's closed-source direction.
+- Score 2 = values decoded + wired into the playable build + playability proof.
+  Decoding alone never scores 2. A brick merely existing as a file never scores 2.
+- Score 1 = structure inventoried + registry and/or brick exists. Values may be
+  decoded in the repo but not yet wired/playable — still 1, flagged "values in repo, not wired".
+- Score 0 = no structure in Bannon and/or no source in hand.
+- PLAY (play lane) = the system's live path executes end-to-end in a headless
+  Node vm harness against the verbatim live bricks. startFight is stubbed headless,
+  so rendered live play on a phone is NOT proven — that still needs phone_play.
+- SIM-ONLY = only the simulation/resolution path executes; no live path exists.
+- BLOCKED = cannot run: missing function or missing 2K26 value, named.
 
-## 1. Per-system wiring table (28 systems)
+## 1. Headline counts
 
-| # | System | Score | In-hand files | Brick / file that wires it | What plays vs what is blocked |
+Audit (structure/values):
+- Score 2: 1 of 28 — String DBs only
+- Score 1: 16 of 28
+- Score 0: 11 of 28
+- Structure (score >= 1): 17/28, about 61%
+
+Play (headless harness, 85 checks: 62 PLAY / 7 SIM-ONLY / 16 BLOCKED):
+- PLAY: 6 of 28
+- SIM-ONLY: 6 of 28
+- BLOCKED: 16 of 28
+
+Baseline correction: the old §1.2 table's own rows count to 15 at score 1 and
+13 at 0, not the labelled "12/28, about 43%". Correct old baseline was 15/28,
+about 54%. Every doc repeating "12/28" inherited the miscount.
+
+What changed since that corrected baseline:
+- String DBs 0 -> 2: decoded 2026-11-21, PR #227, 714,104 strings; brick
+  BANNON_SDB2K26 appended and live-served; ENG verified string-level from the host.
+- Stables 0 -> 1: TeamsTable.jsfb decoded 2026-11-20, 40 teams in repo.
+  Values in repo, not wired.
+- Values decoded in repo but not wired (still score 1): Universe (29 named shows),
+  Match types (156 configs), MyGM (479 stars + 63 phrases), Championships
+  (names now available via Sdb, hash join open), Island (dialogue strings now
+  available via Sdb; Story_*/ranks/towers still no source).
+
+"0% appended" is FALSE as an append claim. Two evening lanes verified by full
+download that the live build is main @ eb352e4, 5,614,597 B, containing all five
+append_bricks.py bricks plus Create-Show, Create-Arena, Shows, GodWithin Island,
+and Sdb. The play lane re-verified this run: BANNON_CREATE_SHOW_2K26 10x,
+BANNON_GODWITHIN_ISLAND 11x, BANNON_SDB2K26 8x in the live HTML.
+Still NOT appended: Tier 0 brick (in none of the three append scripts), the four
+modes bricks, BANNON_2K26_CREATION, BANNON_RING_NSIDED, BANNON_HIDDEN_ASSETS.
+
+Caveat on the audit lane's own live check: its two downloads of BANNON_v150.html
+truncated (2.38 MB / 139 KB vs expected 5.6 MB), so its marker greps were
+inconclusive; the append claim rests on the evening lanes' full downloads and
+the play lane's full snapshot (sha256 cb20104b…).
+
+## 2. Per-system table (all 28)
+
+| # | System | Audit score | Play verdict | Files in hand | What is missing / blocker |
 |---|---|---|---|---|---|
-| 1 | Create-A-Show (9 sections) | 1 | Editor mirrors all 9 sections one-for-one; `.showprofile` 19 fields (Bannon-defined — no 2K format exists); `CreateShow/` 42 files + `ShowPresentation.jsfb` catalogued, not extracted | `BANNON_CREATE_SHOW_2K26` (live) + React `ShowCreator.tsx` (PR #170, 6 sections) | RUN SHOW plays match 1 live through the real fight engine; SIM SHOW resolves through the Universe sim (records, momentum, title changes). Blocked: no real 2K26 show data file; the two show creators are unmerged (React 6 sections vs brick 9 sections). |
-| 2 | Universe (167 story actions) | 1 | 167 UNI_Action actions inventoried + registry; `UniverseData.jsfb` (238,456 B, bf02) **DECODED on main** — `assets/modes/wwe2k26-universe-data.json` (216,319 B): 29 shows all named, 36 sections, f5 = 391 charId↔charId pairs (391/391), f6 = 358 stat rows (358/358); `Subtitle_Universe.jsfb` 118 KB missing | `BANNON_UNIVERSE` + `BANNON_2K26_MODES` (live) | Rivalries, `simMatch`/`applyResult`, title changes, records/momentum play. Blocked: decoded Universe values not yet wired into `BANNON_UNIVERSE` (rivalries/divisions/power rankings as data); subtitles missing. First batch (§2). |
-| 3 | Universe Wizard | 0 | None in Bannon | Build Bannon-original on the 2K26 structure (no 2K code copied) | Blocked: pick weekly shows + PLEs, assign superstars + champions, choose start month — build only after UniverseData is wired (§2). |
-| 4 | WWE Draft | 0 | None in Bannon | Build Bannon-original on the 2K26 structure | Blocked: trade superstars between shows over a week, max 8 drafted per playthrough, rules/timeslot customisable or removable — build only after UniverseData is wired. |
-| 5 | Watch Show mode | 0 | None in Bannon | Build Bannon-original (pure sim watch) | Blocked: no watch-mode shell exists; needs the Universe sim as its engine. |
-| 6 | Promos (11 files) | 1 | Structure wired (Self, Callout, SelfPromoInterrupt, IssueOpenChallenge, AcceptOpenChallenge, PostMatchInterview + Talk screens); `Subtitle_Promo.jsfb` 329 KB missing | `BANNON_2K26_MODES` (live) | Promo structure + types play as data. Blocked: promo text/subtitles missing (biggest subtitle file). |
-| 7 | MyGM (30 tables) | 1 | 30 tables inventoried + registry; `stars.jsfb` decoded (`wwe2k26-mygm-stars.json` on main); Dramas table 358 KB + DCGs missing (bf02, Tier 0) | `BANNON_2K26_MODES` (live) | Tables + stars play as structure. Blocked: Dramas/DCGs values inside unextracted `.jsfb`; 50-week season, Power Cards, 3 new GMs (as Bannon promoters) unbuilt. First batch for stars/DCGs decode (§2). |
-| 8 | MyRISE (2,451 files) | 1 | Structure wired; chapter contents inside unextracted `.jsfb` missing; `Subtitle_Career.jsfb` 19 KB missing | `BANNON_CAREER` + `BANNON_STORY` Acts + `BANNON_2K26_MODES` (live) | Maps onto Career/Story Acts as structure. Blocked: chapter contents; 2 division-based storylines (heel/babyface decisions) unbuilt. |
-| 9 | Showcase: Punked (89 files) | 1 | Structure wired (56 distinct files); ShowcaseMaster/Config values missing; `Subtitle_Showcase.jsfb` 17 KB missing | `BANNON_2K26_MODES` (live) | Structure plays. Blocked: Master/Config values; Bannon canon subject is an owner pick (Punk footage/story is 2K's — structure is the pull, not the footage). |
-| 10 | MyFACTION (757 UI paths) | 1 | Structure wired (757 UI paths + MyFMode 9 files + BattlePass 6); card values in unextracted MyF files missing | `BANNON_CARDS` (offline equivalent) + `BANNON_2K26_MODES` (live) | Offline collection plays. Blocked: card values; server play, Quick Swap online, and purchases are live-service — Bannon equivalent is offline by design, never server replication. |
-| 11 | Tournament (16 files) | 1 | Structure wired (16 files + TournamentFlow screens + MatchOptions/Values) | `BANNON_2K26_MODES` (live) | Structure plays. Blocked: flow/values missing. |
-| 12 | The Island / Orion (808 files) | 1 | 808 files inventoried (127 worlds, 21 quests, 396 Features/Orion, 178 UI); **408 `.jsfb` decoded** (registries 12/12, OrionRewards 861 rows, 5 reward charIds 1465–1469 all named, CAS parts Available 1,617 / Purchasable 1,096 / Rewards 122 / DLC 2); quest `Story_*.jsfb` ×16 NO SOURCE; `Subtitle_Orion.jsfb` not found anywhere; ranks/towers/events/badges NO SOURCE; ENG_Orion.sdb encrypted | `BANNON_GODWITHIN_ISLAND` v1.0.0 (live; 30 walkable zones, 16 quests, harness BFS 127/127) + `assets/data/godwithin/island/` compact tables | Walkable hub plays: locker room → arena → parking lot → street → Main Hub → districts → rings → shops, factions, towers, shops, props. Blocked: no dialogue words anywhere (Sdb); quest story text (Story_*.jsfb); ranks/prestige/XP/towers/events/badges. The Island is NOT a separate mode — it folds into God Within. First batch (§2). |
-| 13 | Performance Center (13 drills) | 1 | List wired (13 drills, 26 files); drill contents missing | `BANNON_WARM` / training + `BANNON_2K26_MODES` (live) | Drill list plays. Blocked: drill contents. |
-| 14 | GhostWriter story system (22 files) | 0 | MISSING entirely (CameraPresets, CameraZooms, Cameras, Costumes, GlobalFlagOption, HubPresets, Locations, MatchIDs, StorySystemAnimations, Talk DataTables, MoveSlotPresets) | Extract + decode first; Bannon equivalent on documented structure only if extraction fails | Blocked: no source in hand. Highest value missing piece for God Within story work. |
-| 15 | Cutscene engine (12,728 files) | 1 | Refs wired (CutsceneAssembly 3,610 + Cdef/Csa databases + Lights 246 + Sequences 19 + ListData 35); assembly contents missing | Refs in `BANNON_2K26_MODES` (live) | Refs play. Blocked: assembly contents not extracted. |
-| 16 | Highlight Reel (189 files) | 1 | Refs wired; contents missing | Refs in `BANNON_2K26_MODES` (live) | Refs play. Blocked: reel contents not extracted. |
-| 17 | Jukebox / music | 1 | Engine has `BANNON_JUKEBOX`; 2K26 track list missing (`MusicList.jsfb` 64 KB) | `BANNON_JUKEBOX` + `BANNON_2K26_MODES` (live) | Jukebox engine plays. Blocked: 2K26 track list. |
-| 18 | Championships + MITB (99 belts) | 1 | Registry wired (99 belts, 12 logo groups); belt display names missing (Sdb); belt art/geometry missing (2.3 GB in bf01/02/03) | `BANNON_2K26_CHAMPIONSHIPS` (live) + `BANNON_MITB` (pack brick, APPEND_FIX.patch) | Belt registry + CAC editor + canvas preview play. Blocked: names (Sdb), art/geometry (extraction); MITB holder persistence + cash-in flow need the pack brick + Universe values. |
-| 19 | Match types (33) + rules | 1 | 33 types, 15 win conditions, 16 rule settings wired; `MatchCreatorTables.jsfb` (73 KB, bf02, Tier 0) decoded — **but it encodes presence-bitmasks, not scalar rule values** (all enabled slots read 0; config→match-type mapping NOT in file; definition hashes unresolved, 0/36 FNV-1a-32) | `BANNON_2K26_MATCHTYPES` (live) + `BANNON_MATCHTYPES_MODES` + `BANNON_MATCH_ENGINES` (pack bricks, APPEND_FIX.patch) | Card types exist and simulate via `simMatch`/`applyResult`; live play is 1v1 only (engine has `standard` + `hardcore`). Blocked: live multi-man engine (tag, triple threat, fatal 4-way, 5–8-man, Rumble, Chamber, WarGames); one live win check per win condition (ladder-grab + cage-escape first). First batch (§2). |
-| 20 | Stables / tag teams | 0 | `TeamsTable.jsfb` 14 KB (bf02, Tier 0 — extracted, decode owed); StableAnnounceStrings missing | `BANNON_2K26_MODES` (live) once decoded | Blocked: decode not run. Tier 0 batch (§2). |
-| 21 | MyStats | 0 | `MyStats_Database.db` 139 KB missing | None yet | Blocked: file not in hand. |
-| 22 | Director (camera) | 0 | `director2_wwe.iff` 1.78 MB missing | None yet | Blocked: file not in hand. |
-| 23 | Post effects / palettes | 0 | Missing (bf01: 8Bit, 16Bit, BadVHS, Sepia, Vignette, CrossLensFilter, …) | None yet | Blocked: files not in hand. |
-| 24 | Hide / culling | 0 | HideCtrlData 6.8 MB missing | None yet | Blocked: file not in hand. |
-| 25 | Tutorials / FTUE | 0 | `TutorialModes.jsfb` + FTUE subtitles missing | None yet | Blocked: files not in hand. |
-| 26 | Community Creations (27 files) | 0 | Category data reusable; upload/download is live-service, not replicable offline | Offline category/config tables only | Blocked by design: no server replication; Bannon equivalent is localStorage saves. |
-| 27 | Online (94 files) | 0 | Live-service; rule/lobby config tables reusable offline, not yet pulled | Offline rule/lobby tables only | Blocked by design: no server replication; local equivalents only. |
-| 28 | String DBs (Sdb, 12 + 6 Orion) | 0 | 12 extracted, 0 decoded — encrypted (whole-file outer layer). Unlocks: TBD move names (5,596 TBD + 887 unnamed records), belt names, all UI strings, entrance motion names, Island dialogue words. NOTE: a lane reports Sdb strings `714,104 strings (~57 MB .strings.json)` and PR #385 "SDB name join: 247 slots unmasked" — **both UNVERIFIED here** (join table vs partial crack not established); check before citing as Sdb progress. | `BANNON_SDB2K26` (live, 9 hits) | Nothing decoded plays. Blocked: encryption. First batch (§2): check the sibling SDB lane's result first; do NOT start a fresh crack from scratch. |
+| 1 | Create-A-Show (9 sections) | 1 | PLAY | Brick live (10 hits); editor mirrors all 9 sections; .showprofile Bannon-defined 19 fields; test_show_logic.cjs 48 checks; React ShowCreator.tsx 6 sections (PR #170 merged), unmerged second creator | CreateShow/ 42 files + ShowPresentation.jsfb + CreateShow screens catalogued, not extracted; no 2K .showprofile format exists; 0 of 7 weekly shows shipped |
+| 2 | Universe (167 actions) | 1 | PLAY | assets/modes/wwe2k26-universe-data.json, 216,041 chars, 29 named shows; registry 16.5 KB; modes brick live | Values not wired (Tier 0 brick not appended; JSONs 404 live); Subtitle_Universe.jsfb 118 KB (bf01) missing |
+| 3 | Universe Wizard | 0 | BLOCKED | None | Whole system missing; Bannon-original build on 2K26 structure, after UniverseData wired |
+| 4 | WWE Draft | 0 | BLOCKED | None | No draft/trade function anywhere; missing Draft rules/timeslot, max-8 rule, draft pool. Closest available is U.sign() free-agent re-signing (proven PROVING -> BUC) — a signing, not a Draft |
+| 5 | Watch Show mode | 0 | BLOCKED | None | No Watch Show code; Bannon-original pure-sim watch build |
+| 6 | Promos (11 files) | 1 | SIM-ONLY | Structure wired in modes brick; 11 files inventoried | Subtitle_Promo.jsfb 329 KB missing; Self-Promo / Call-Out / Interrupt types not built |
+| 7 | MyGM (30 tables) | 1 | BLOCKED | assets/modes/wwe2k26-mygm-stars.json, 479 stars + 63 phrases, live-served 200 | 30 tables listed, zero season-sim function; Dramas 358 KB + DCGs + 29 other tables missing; no Bannon GM system built |
+| 8 | MyRISE (2,451 files) | 1 | SIM-ONLY | Structure wired; maps onto BANNON_CAREER + BANNON_STORY Acts | Chapter contents in unextracted .jsfb; Subtitle_Career.jsfb 19 KB missing; tickWeek is Bannon's engine, not 2K26 chapters |
+| 9 | Showcase -> Story Mode | 1 | BLOCKED | Modes brick lists 89 files / 56 distinct; books in repo (see conflict note below) | No StoryMaster, StoryModeConfig, STY chapter files, objectives engine; ShowcaseMaster/Config values missing; Subtitle_Showcase.jsfb 17 KB missing; 2K22-25 Showcase files zero anywhere |
+| 10 | MyFACTION (757 UI paths) | 1 | BLOCKED | Structure wired; BANNON_CARDS offline collection only | BANNON_CARDS is display-only ({news, dialogue, moment, close}); card values in unextracted MyF files; no collection/pack play |
+| 11 | Tournament (16 files) | 1 | SIM-ONLY | Structure wired; 16 files + flow screens catalogued | Flow/values missing; bracket sims fully (8-man, 3 rounds, 7 matches, winner ATLAS_VANCE) but no live bracket play |
+| 12 | Island / Orion (808 files) | 1 | PLAY | assets/data/godwithin/island/ 637 KB from 408 .jsfb decoded; registries 12/12; OrionRewards 861 rows; 5 reward charIds 1465-1469 named; brick live (11 hits); 30 zones, 16 quests, BFS 127/127 | Quest Story_*.jsfb (16) NO SOURCE; QuestStoryLines, Ranks/Prestige/XP, TowerMode, Events, Badges/Boosts/ModsAndStips NO SOURCE; Subtitle_Orion.jsfb not found. Zones resolve 5 exact / 25 via fallback onto LIFE's 6 places; quest objectives are Bannon stand-ins |
+| 13 | Performance Center (13 drills) | 1 | PLAY | List wired (13 drills, 26 files); maps onto BANNON_WARM | Drill contents missing; the 4 Bannon training minigames that play are not the 13 2K26 drills |
+| 14 | GhostWriter (22 files) | 0 | BLOCKED | Documented table structure only | All 22 files missing entirely; highest-value missing piece for God Within story work |
+| 15 | Cutscene engine (12,728 files) | 1 | BLOCKED | Refs wired (Assembly 3,610 files + databases) | Assembly contents missing; no playback |
+| 16 | Highlight Reel (189 files) | 1 | BLOCKED | Refs wired; 189 files catalogued | Contents missing; no replay player (results screen is a #winnerMenu shell) |
+| 17 | Jukebox / music | 1 | PLAY | Engine BANNON_JUKEBOX; 19 UI paths; audio 75 entries / 35,637,111 B on web-upgrade only | MusicList.jsfb 64 KB missing — no 2K26 track list; lookup/assignment proven, no audio output verified headless |
+| 18 | Championships + MITB (99 belts) | 1 | SIM-ONLY | Registry 20 KB: 99 belts, 12 logo groups; brick live | Belt names available via Sdb but hash join open; belt art/geometry 2.3 GB in bf01/02/03 not extracted; no MITB cash-in flow; belt 3D is a procedural placeholder |
+| 19 | Match types (33) + rules | 1 | SIM-ONLY | assets/matchtypes/wwe2k26-match-creator-tables.json, 156 configs; registry 22 KB: 33 types, 15 win conditions, 16 rule settings; brick live | Values not wired (Tier 0 not appended); config->type mapping needs GameTypeData.jsfb (bf01, not extracted); definition hashes not FNV-1a-32 (0/36 tested); live play 1v1 only, other 32 types sim only |
+| 20 | Stables / tag teams | 1 | SIM-ONLY | assets/creation/wwe2k26-tier0-teams.json, 40 teams | Values not wired; StableAnnounceStrings missing; team-name hash join open; Bannon-original formTeam/seedTeams work, 2K26 values do not |
+| 21 | MyStats | 0 | BLOCKED | Catalogued only | MyStats_Database.db 139 KB missing, not extracted |
+| 22 | Director (camera) | 0 | BLOCKED | Catalogued only | director2_wwe.iff 1.78 MB missing, not extracted |
+| 23 | Post effects / palettes | 0 | BLOCKED | Catalogued only (8Bit, 16Bit, BadVHS, Sepia, Vignette, CrossLensFilter) | All missing (bf01) |
+| 24 | Hide / culling | 0 | BLOCKED | Catalogued only | HideCtrlData 6.8 MB missing, not extracted |
+| 25 | Tutorials / FTUE | 0 | BLOCKED | Catalogued only | TutorialModes.jsfb + FTUE subtitles missing |
+| 26 | Community Creations (27 files) | 0 | BLOCKED | Category data catalogued (27 files) | Upload/download live-service, not replicable offline by design; offline category pull not done; Bannon offline equivalent (localStorage saves) not built |
+| 27 | Online (94 files) | 0 | BLOCKED | 94 files catalogued; 9 online match-data files identified reusable | Live-service, not replicable offline by design; rule/lobby config tables not pulled |
+| 28 | String DBs (12 + 6 Orion) | 2 | PLAY | assets/data/wwe2k26-sdb/: 12 .strings.json + _manifest.json, 714,104 strings total; ENG 8,548,195 B / 112,310 keys, live-served 200, sha256 matches manifest; brick live (8-9 hits) | Remaining gaps are joins in other systems, not Sdb itself: numbered move names ("Spear 16", "F-5 1") NOT in Sdb; team/belt-name hash joins open |
 
-**Totals: 12 systems at 1, 0 at 2, 16 at 0. Structure 12/28 ≈ 43%. Values-decoded 0/28 at full marks.**
+## 3. The 7 weekly shows — RUN SHOW + SIM SHOW (all PLAY in harness)
 
-## 2. First batch — Tier 0 + Sdb + Universe + MatchCreator + Island-enable
+From the live build itself (BANNON_SHOWS): Book 5 verbatim names, full cards
+(5 matches each), titles, divisions, power rankings, logo slots. validate() clean,
+seed() seeds all 7 with 0 problems, .showprofile round-trips 7/7 (19 fields).
 
-Land in this order. Each item states its brick, its `node --check` status, and its exit test.
-`node --check` honesty note: the repo bricks in this batch (TIER0, MODES, CREATE_SHOW,
-GODWITHIN_ISLAND, SDB2K26) have **no copy in this workspace** — their `node --check`
-must run on the VM checkout. The 18 pack bricks WERE checked here: **18/18 HTML files
-PASS (19 script blocks), re-verified 2026-11-22** (see `bannon-land-all/`; the earlier
-"all node --check PASS" record stands and was re-run this session).
+- MONDAY NIGHT NWC (Mon / NWC / NWC_2K): VIPER vs KAGE, Singles, RUN SHOW live path + SIM SHOW 5/5
+- WEDNESDAY NIGHT SLAUGHTERHOUSE (Wed / STICKUP / STICKUP_2K): MORTUS vs VIPER, 5/5
+- FRIDAY NIGHT JPCW (Fri / JPCW / JPCW_2K): ZEPHYR vs KAGE, 5/5
+- SATURDAY NIGHT LEVEL 99 (Sat / SHINOBI / SHINOBI_2K): VIPER vs SOMBRA_NEGRA, 5/5
+- SUNDAY NIGHT CORE UNLOCKED (Sun / BUC / BANNON_2K): KARMA vs QUEEN_TYNESHIA, 5/5
+- MONDAY NIGHT IRON (Mon / IRONDOJO / IRONDOJO_2K): VIPER vs KAGE, 5/5
+- WEDNESDAY NIGHT VOGUE (Wed / HOLLYWOOD / HOLLYWOOD_2K): ZEPHYR vs FINXSSE, 5/5
 
-### 2.1 Tier 0 — the brick that unlocks the batch
-- **Brick:** `tools/bricks-2k26/BANNON_2K26_TIER0.html` (repo, not in the pack).
-- **Fix:** `APPEND_FIX.patch` hunks A + C — add it to `BRICKS` (last of the originals) and fix its first line to `<!-- BANNON · 2K26_TIER0 v1.0.0 — …` (marker fix hunk B makes the idempotency check see it; without the header fix every re-run would re-append it).
-- **Data it carries:** UniverseData (29 shows, 391 pairs, 358 stat rows), EntranceListData (375,016 B), SuperStarTronSetup (19,092 B), VictoryListData (30,736 B), MatchCreatorTables (73,280 B), TeamsTable (14,608 B), GMMode stars/DCGs, CharProfileTable.
-- **`node --check`:** VM checkout (brick not in workspace).
-- **Exit test:** `grep -c TIER0 BANNON_v150.html BANNON_v150.src.html` = 1 in each; Tier 0 JSONs stop 404ing on the hosted build; `BANNON_2K26_TIER0` `typeof === 'object'`.
+Full Universe week (7 shows + 1 PLE, THE CRASH, 3-match card incl. ladder match
+for the Admin Keys): 38/38 matches resolved, advanceWeek 1 -> 2. The week itself
+is SIM-ONLY — live play happens per-show via RUN SHOW, not for the week as a whole.
+Two Mondays + two Wednesdays is canon (Book 5), not a mistake.
 
-### 2.2 Sdb — verify before any crack attempt
-- **Brick:** `BANNON_SDB2K26` — already live (9 hits). No new brick in this batch.
-- **Steps:** (1) read the sibling SDB lane's result; (2) verify PR #385's "247 slots unmasked" (join table vs partial crack) and the reported 714,104-string `.strings.json`; (3) only then decide crack-the-outer-layer vs find-a-community-decrypted-copy, on the owner's own files.
-- **Exit test:** one named string resolved end-to-end (move name, belt name, or Island dialogue line) from a decoded Sdb — until then Sdb stays score 0 and no system may claim its names.
+## 4. Wiring built this task (workspace, NOT merged, NOT live)
 
-### 2.3 Universe — wire the decoded values (no new decode needed)
-- **Bricks:** `BANNON_2K26_MODES` + `BANNON_CREATE_SHOW_2K26` (both live) + `BANNON_UNIVERSE` (engine).
-- **Data in hand:** `assets/modes/wwe2k26-universe-data.json` (216,319 B, on main).
-- **Steps:** wire the 29 shows, 391 rivalry pairs, and 358 stat rows into `BANNON_UNIVERSE` as data (rivalries, divisions, power rankings); divisions + power rankings drive card generation and sim boosts (top 3 ranked get a sim boost + show up more on generated cards).
-- **Exit test:** a full Universe week (7 weekly shows + 1 PLE) sims on the hosted build; a rivalry pair from f5 appears in-game; power-ranking order changes a generated card.
+Location: bannon-show-mode-wiring/ (+ record bannon-show-mode-wiring.md).
+Sources for every patched file were fetched live from muse/web-upgrade via the
+GitHub connector, not reconstructed.
 
-### 2.4 MatchCreator — consume the bitmasks honestly, then build live play
-- **Bricks:** `BANNON_2K26_MATCHTYPES` (live) + `BANNON_MATCHTYPES_MODES` + `BANNON_MATCH_ENGINES` (pack bricks, APPEND_FIX.patch; `node --check` PASS here).
-- **Data in hand:** MatchCreatorTables decoded — presence-bitmasks, NOT scalar rule values. Do NOT invent scalar values from them; the config→match-type mapping is not in the file.
-- **Steps:** (1) wire the bitmasks as presence data (which slots a type enables); (2) build the live multi-man engine (tag → triple threat → fatal 4-way → 5–8-man → Rumble timed entries → Chamber pods → WarGames two-ring), one type at a time with a live proof each; (3) one live win check per win condition, ladder-grab + cage-escape first.
-- **Exit test:** a live (not simmed) triple-threat match completes with the correct win check; `BANNON_MATCH_ENGINES` `typeof === 'object'` on the hosted build.
+- Patched append scripts (patches/ apply cleanly, patch -p1 --dry-run verified):
+  - append_bricks.py — marker-bug fix (exact-marker table replacing
+    filename-derived markers), Tier 0 + Sdb added to BRICKS, guard aborts if a
+    marker is not inside its own brick file, --check dry-run.
+  - append_bricks_creation.py — SECOND bug found this lane: old marker
+    "<!-- BANNON · 2K26 CREATION" is a prefix of the already-appended
+    CREATION_EXT header, so the CREATION brick would be skipped forever;
+    fixed with the em-dash marker.
+  - append_bricks_modes.py — verified unchanged (already exact markers).
+  - append_bricks_showmode.py — NEW 4th script for the new bricks; ring +
+    hidden-assets conditional (skip-if-absent); ten standalone-doc drafts
+    listed as never-appended (need <script> extraction first).
+  - build_deploy_tree.py + bundle_apk_assets.cjs — 13 dirs added to BOTH
+    lists (clips-animit, wwe2k26 glb/arena + arenas, wwe2k19 glb/arenas +
+    textures, godwithin/creation/matchtypes/modes/shows, wwe2k26-sdb,
+    props/2k26, wwe2k26/glb/props).
+- Draft bricks: BANNON_SHOW_MODE_WIRING.html (42,566 B) — 7 Book-5 shows,
+  17 brands, 29-slot 2K26 PLE calendar, 167 Universe actions, 33 match types
+  + 15 win conditions + 16 rule settings + 5 env + 11 minigames, 30 MyGM
+  tables, 13 PC drills, 99 belts + 12 logo groups, Island fold-in hooks,
+  Bannon-original Wizard/Draft/Watch Show. Every embedded 2K26 value was
+  generated from the fetched registries, not hand-copied. Refuse contract:
+  team/belt names, config->match-type mapping, MyRISE chapters, Showcase
+  subject (owner decision), Island quest stories, Jukebox list, GhostWriter —
+  all return status 'MISSING', never invented. loadTier0() count-validates
+  the five Tier 0 JSONs and refuses on any 404 or mismatch.
+  Plus BANNON_HIDDEN_ASSETS.html as an append fragment.
+- Tests, all green in sandbox: test_show_mode_wiring.cjs 119/119;
+  test_append_simulation.py 15/15 (proves both bugs: original script
+  double-appends 5 bricks; original creation script skips forever).
 
-### 2.5 Island-enable — wire the decoded Island content into the live fold-in
-- **Brick:** `BANNON_GODWITHIN_ISLAND` v1.0.0 (live; 30 zones, 16 quests).
-- **Data in hand:** `assets/data/godwithin/island/` compact tables (408 `.jsfb` decoded, registries 12/12, OrionRewards 861 rows).
-- **Steps:** wire decoded content into the brick, replacing Bannon-assignment stand-ins (5-node towers, numeric faction assignment) with real values where the files earn them; keep the "Bannon assignment" label where they do not. Do NOT ship WWE quest text as Bannon canon — Island quest content is re-skinned to God Within beats. NO SOURCE items stay out: `Story_*.jsfb` ×16, `QuestStoryLines.jsfb`, Ranks/Prestige/XP, TowerMode, Events, Badges/Boosts/ModsAndStips, `Subtitle_Orion.jsfb` — pull those from the CAKs (disk relief first) before claiming more.
-- **Exit test:** Island harness BFS stays 127/127; walk the full 30-zone path on the hosted build; complete a Chapter 1 questline per faction; earn a reward unlock (Bobby Newton / Marshall Thompson / Odette Beaumont / Dahlia Hex / Delilah Hex) through play.
+Exact blocker for running it: no local Bannon checkout in this sandbox
+(gh not logged in, private repo not clonable). The GitHub connector reads but
+cannot run/push/deploy. A VM/git-authed lane must execute RUN_SHEET.md
+(checkout web-upgrade -> CHECKPOINT -> branch -> apply patches -> --check ->
+run 4 scripts in order -> grep verify -> harness gates -> PR vs web-upgrade ->
+main sync -> redeploy -> fresh phone_play census). The sheet includes the exact
+expected --check output and stop conditions.
 
-## 3. The 7 weekly shows (what the first batch serves)
+Open TBDs (flagged, not blocking the append PR):
+- RING_NSIDED marker TBD — brick only on PR #391's branch (0 hits in repo;
+  branch read failed with a GitHub 500). 7 ring GLBs still need the VM push
+  before #391 merges.
+- Hidden-assets glbDir conflict: registry says assets/props/2k26, brick says
+  assets/reference/wwe2k26/glb/props — both dirs listed until reconciled.
+- test_show_logic.cjs (48), test_brick_logic.cjs, Island BFS 127/127,
+  phone_play not run here — need the real checkout + hosted build.
 
-One `.showprofile` (19 fields) + one arena preset + one reskin plan per show; each proven by RUN SHOW (live match 1) + SIM SHOW. No WWE branding ships — every show is rebranded to Bannon canon via the reskin pipeline.
+## 5. Play proof built this task (harness, NOT phone proof)
 
-| Show | Day | Brand | Arena | Colours |
-|---|---|---|---|---|
-| MONDAY NIGHT NWC | Monday | NWC | NWC_2K | `#7a3ad0` / `#22ff88` |
-| WEDNESDAY NIGHT SLAUGHTERHOUSE | Wednesday | STICKUP | STICKUP_2K | `#ff2222` / `#1e1e1e` |
-| FRIDAY NIGHT JPCW | Friday | JPCW | JPCW_2K | `#2c3e78` / `#33ccff` |
-| SATURDAY NIGHT LEVEL 99 | Saturday | SHINOBI | SHINOBI_2K | `#39ff14` / `#0a0a0a` |
-| SUNDAY NIGHT CORE UNLOCKED | Sunday | BUC | BANNON_2K | `#ffcf33` / `#111111` |
-| MONDAY NIGHT IRON | Monday | IRONDOJO | IRONDOJO_2K | `#8895a5` / `#34495e` |
-| WEDNESDAY NIGHT VOGUE | Wednesday | HOLLYWOOD | HOLLYWOOD_2K | `#d4af37` / `#111111` |
+Location: bannon-show-mode-play/ (harness.cjs, extract_bricks.cjs, bricks/ 23
+live bricks extracted verbatim, BANNON_v150.live.html 5,614,597 B snapshot
+sha256 cb20104b…, results.json, live_build_census.json, harness_run4.log)
++ record bannon-show-mode-play.md.
+Method: downloaded the live build (host drops connections — needed 6 resumable
+attempts), extracted 23 script bricks verbatim, loaded them in a Node vm sandbox
+with DOM/THREE/Audio stubs, executed each system. 85 checks, 9.4 s, exit 0.
 
-Two Mondays + two Wednesdays is canon (Book 5), not a mistake. The other 10 brands' weekly show names do not exist in the repo — owner decision, do not guess. PLEs/supercards from the books (Life in Limbo, Ascension Tournament, Tower of Babel, THE CRASH, King of the Pit, The Last Bell & Kayfabe Protocol, …) are shows too — same structure, flagged as events. The Island is NOT a show.
+Refuse behaviour verified: SHOWS.validate()/seed() refuse bad shows with named
+problems; applyToMatch unknown type -> null, known type flags
+rulesPending2k26 = 'Per-type rule values pending MatchCreatorTables.jsfb
+extraction'; simMatch unknown fighter -> null; BANNON_2K26_TIER0 undefined in
+live build so nothing invents its values. One flagged non-refuse:
+CS.simShow falls back to rank-weighted pickByRank for non-Universe fighters
+(never needed in this run).
 
-## 4. Clips — the 135 decoded clips this wiring serves
+## 6. Stale claims corrected (do not re-use)
 
-The clips are **pointed at, not copied into**, the landing pack (213 MB — too large for a text push; they land via branch `muse/all-animations-mod-moves` → `muse/web-upgrade`, CHECKPOINT first).
+- Tier 0 "DO FIRST on the VM" and Sdb "0 decoded — encrypted" are both stale.
+  Tier 0 decoded 2026-11-20, Sdb decoded 2026-11-21 (PR #227). Do not re-run
+  those decodes; only Tier 0 wiring remains. The stale document is
+  docs/HANDOFF_2K26_100_PERCENT.md (PR #376, merged into web-upgrade, NOT on
+  main), which contains 0 mentions of docs/2K26-PULL-TIERS.md,
+  docs/2K26-SDB-DECODED.md, or "714,104". CHECKPOINT.md on web-upgrade repeats
+  the stale "Batch A1 — Tier 0 decodes" next step. Fix the handoff + CHECKPOINT.
+- "0% merged" is stale: 7+ show/mode PRs merged 2026-11-21, plus A2
+  (#352/#356/#369, merged 2026-11-22 19:51-19:59 UTC) and #358/#371/#372/
+  #374/#375/#376/#385. Web-upgrade is ~20 merges ahead of main.
+- "UniverseData / MatchCreatorTables / TeamsTable / stars MISSING" is stale
+  as "missing". All decoded and in the repo. Correct to "decoded, in repo, not wired".
+- "Showcase: 89 files in hand" is overstated: path registry only, no .jsfb
+  binary parsed; Features/Showcase/ does not exist in the repo.
+- "TXT books not found" is false per the audit lane: 18 OTTR .txt files in
+  the repo root on main, 136 matches verified by grep — see conflict note §7.
+- "Weekly show names for the 10 brands without one — owner decision" is
+  superseded per owner direction recorded 2026-11-22: weekly show names and
+  the 6 canon companies are in the books — search the book/TXT files, do not
+  ask the owner.
+- "GM Construct -> PROVING / JCW Lunacy -> NETFED / Nuketown -> SANDLOT"
+  owner notes conflict in the records (one note says drop them as meaningless,
+  another says gap item 5 APPROVED free-only). Do not treat either as settled
+  without owner reconciliation.
+- Cage matches do NOT belong to a brand's arena (owner): any brand can have
+  them, at any arena, at random or during PPVs. Exceptions: UFC-type show
+  always in the octagon; a Pride-style one that fights like Pride.
+- Six-sided: only LUCHA is owner-confirmed. Hex scale is x1.0 true scale,
+  shrink gameplay rect to hex bbox (5.486 x 4.752 m), do NOT inflate to 31.5 ft.
+  BANNON + SHINOBI six-sided and OCTAGON eight-sided remain proposals.
 
-| Bank | Count | State |
-|---|---|---|
-| Mod-pack clips, decoded 2026-11-22 | **135 unique clips, 137 rows, 135 passed, 0 failed** | `~/workspace/bannon-modded-move-packs/decoded/raw/` (135 clip JSONs + `clips-manifest.json` = 136 files, 213 MB); `verification-report.json`: worst quaternion-norm deviation 3.33e-16; manifest `decoded/clips-manifest.json`: 137 rows, 135 unique files, 146,488,116 B. Workspace-only, 0 playable. Landing: `assets/moves/2k26/clips-animit/` + manifest refresh + add dir to BOTH deploy lists (APPEND_FIX.patch hunk D already adds it). |
-| 2K26 AnimIT landed (PR #231) | 97 clips, 26 motions, 71.1 MB | In repo on web-upgrade; only chop 4662 plays live (PR #353). |
-| 2K26 baked STUDIO (PR #352) | 150 clips (`.jgz`, 9.20 MB; JSON 59.95 MB) | Merged 2026-11-22 19:51 UTC into web-upgrade; data half only — engine half is PR #130 (open, stacked on #117). |
-| Decoded / verified moves (bank) | 169 decoded / 932 verified moves / 4,829 clip records (older census); newer census: `animit-coverage.json` — 11,372 rows, 5,277 decoded/parsed, 5,890 bank-not-extracted, 97 landed | Do not quote the old 4,829/4,779 numbers as current without the re-audit. |
-| Live in a match | **1 clip: chop 4662** (stance = frame 0 of that chop) | Everything else is decoded-but-unwired. The moveset creator pack brick (`BANNON_MOVESET_CREATOR.html`, `node --check` PASS) + clip resolver (`BANNON_FILL_GAPS_WIRING.html`, 19/19 harness) are the wiring path: `applyDecoded()` enables the moves in the creator; first live proof owed is Finn Bálor doing Coup De Grace 2 on Big Cass, eye-checked. |
+## 7. CONFLICT flagged, not resolved: Story Mode match count
 
-## 5. What still needs a git-authed machine (not done here)
+- Audit lane (bannon-show-mode-audit-28.md §3 #9, citing bannon-missing-txt-showcase.md):
+  18 .txt files, 36,653 lines, 136 verified matches (Bk1 14, Bk2 15, Bk3 31,
+  Bk4 34, Bk5 21, Bk6 21, Bk7 0 matches / 1 boss encounter).
+- Play lane (bannon-show-mode-play.md): "the brief's '136 matches in books'
+  appears in no record — grep across the story-mode records finds no '136'.
+  The documented floor is 27 named entries / >=34 playable matches, true
+  total unknown until the TXT grep."
+- These two cannot both be right as stated. The TXT grep file
+  (bannon-missing-txt-showcase.md) is the primary source to re-check: re-grep
+  the 18 .txt files in ~/workspace/bannon-ottr-txt/ and count matches
+  directly before quoting 136 or 34 again. Story Mode stays score 1 / BLOCKED
+  either way — no StoryMaster, chapter files, or objectives engine exists.
 
-1. Clone `mhvnsnt/Bannon`, checkout `muse/web-upgrade` (head `2ce41ce0` or later), branch `muse/land-all-bannon-docs-bricks` / `muse/append-2k26-bricks` — no `gh` auth in this sandbox, private repo not clonable here.
-2. Apply `APPEND_FIX.patch` (check real `@@` line numbers first), copy the 16 pack bricks into `tools/bricks-2k26/`, run the three append scripts in order, grep-verify (every marker exactly 1 per engine file), run harness gates.
-3. Add the same asset dirs to `scripts/bundle_apk_assets.cjs` by hand (no verified old text for a diff hunk).
-4. Land the 135 mod clips (branch `muse/all-animations-mod-moves`), the 7 ring GLBs for PR #391, the 13 weapon GLBs, and the TNA batch — all VM git pushes, not text pushes.
-5. Merge queue (Mars review, 0 reviews on any queue PR as of 2026-11-22 ~22:15 EST): #387 → #392 → #393 → #391 (after GLB push; close #389 as duplicate) → #394 → #388/#198/#386 (rebase first) → #148 → #130 → #147 (blocked on base PRs #142/#117).
-6. Web-upgrade → main sync, redeploy the hosted build, fresh `phone_play` census + `report.json`, then re-score this table with the same method. No score-2 claim before that census.
-7. Owner decisions still open (do not guess): weekly show names for the 10 brands without one; BANNON + SHINOBI six-sided (proposed; LUCHA six-sided is owner-confirmed canon); hex scale; cage fence 2.40 m vs 1.753 m; Chamber → OCTAGON or BUC; Face Club → SHINOBI or keep; WM split AWE vs HOLLYWOOD; JCW → NETFED, GM → PROVING, Nuketown → SANDLOT (proposals); 6 canon companies' names/palettes; Showcase canon subject; MyTAG/Ranked/Ringside Pass online-vs-local; ragdoll dial A vs B; escape system — pick exactly one; repo public vs self-hosted runner (CI down, Pages frozen at run #213, 2026-10-14).
+## 8. Critical path to move scores (in order)
+
+1. Fix the append marker bug (exact space-separated headers) — otherwise the
+   next append double-appends five live bricks. Also fix the Creation
+   prefix-marker bug (would skip forever).
+2. Add BANNON_2K26_TIER0.html to the append list — in none of the three
+   scripts today; running Batch A3 as written would still not append it.
+3. Run the append (modes + creation + Tier 0 + new show/mode bricks) on a
+   muse/web-upgrade checkout, grep-verify (Tier 0 present, no duplicates),
+   deploy-tree check in BOTH lists for every JSON loaded by name.
+4. Sync web-upgrade -> main, redeploy the hosted build, fresh phone_play
+   census (node tools/harness/phone_play.cjs, save report.json). This is the
+   batch that moves live % for Tier 0 values for the first time.
+5. Wire Tier 0 values into their systems (Universe, match types, stables,
+   MyGM) and prove each with a live match/week — that moves systems 2, 7,
+   19, 20 from 1 to 2.
+6. Build the Bannon-original missing systems on the 2K26 structure: Wizard,
+   Draft, Watch Show, MyGM season engine, Story Mode chapters, MyFACTION
+   offline play, Tournament live play — each with its own play proof.
+7. Extract the genuinely missing files (VM, disk-gated): GhostWriter 22 files,
+   Subtitle_Universe (118 KB), Subtitle_Promo (329 KB), Subtitle_Career
+   (19 KB), Subtitle_Showcase (17 KB), GameTypeData.jsfb (bf01),
+   MusicList.jsfb (64 KB), MyStats_Database.db (139 KB),
+   director2_wwe.iff (1.78 MB), HideCtrlData (6.8 MB), TutorialModes.jsfb,
+   Story_*.jsfb (16), Ranks/Prestige/XP, TowerMode, Events, Badges/Boosts/
+   ModsAndStips, Subtitle_Orion.jsfb, belt art/geometry 2.3 GB, CutsceneAssembly
+   contents, Highlight Reel contents, MyRISE chapter contents, Performance
+   Center drill contents, MyF card values, Tournament flow values.
+8. Re-score with this same method after each phase. 100% is reached when every
+   one of the 28 systems scores 2 (values decoded + wired + playable in the
+   hosted build) for systems replicable offline; live-service-only systems
+   score as "Bannon offline equivalent shipped"; and every promotion has a
+   show (.showprofile + arena + reskin plan) that RUNs and SIMs on the hosted
+   build.
+
+## 9. What is still NOT done (plain summary)
+
+- Nothing from this task is merged or live. All wiring is workspace-prepared;
+  the single blocker for running it is no local Bannon checkout / no gh auth
+  in this sandbox — a VM/git-authed lane must execute RUN_SHEET.md.
+- No fresh phone_play census exists, so rendered live play on a phone is
+  unproven for every system, including the 6 that PLAY in the headless harness.
+- 16 of 28 systems are BLOCKED in the play harness, 6 more are SIM-ONLY.
+  Only String DBs scores 2.
+- Owner decisions still open (do not guess): weekly show names for the 10
+  brands without one (books are the source to search first); BANNON +
+  SHINOBI six-sided; Face Club -> SHINOBI or keep; WM split AWE vs
+  HOLLYWOOD; Chamber -> OCTAGON or BUC; JCW/GM/Nuketown mappings (conflicting
+  notes, see §6); 6 canon companies' names/palettes; Showcase/Story Mode
+  canon subject; MyTAG/Ranked/Ringside Pass online-vs-local; repo public vs
+  self-hosted runner (CI down, Pages frozen at run #213, 2026-10-14).
 
 ## Sources
 
-- `bannon-2k26-show-universe-island.md` (§1.2 scores, §3 in-hand files, §6 plan) — the 28-system inventory this doc wires.
-- `bannon-missing-append-merge.md` §0 (§0 live grep: 5 bricks live on main @ `eb352e4`, modes/creation/TIER0 not appended) + §4.1 (VM run sheet) + §6 (hidden-assets push spec).
-- `bannon-wired-append-a1.md` (§0 live re-baseline, §1 Item 1 append run sheet, §4 deploy-tree discrepancy, §5 census).
-- `bannon-list4-mcd-tier0-done.md` §3.2 (BRICKS list + TIER0 header fix) and `bannon-2k26-percent-to-100.md` §3/§37 (135 clips; marker bug).
-- `bannon-audit-lane-c-animations-audio-ui-island-story-mygm-universe.md` (UniverseData decoded on main; 135-clip verification; Tier 0 wiring gap).
-- `bannon-fill-all-gaps-live.md` §40 (MatchCreator presence-bitmask finding; 135-clip landing checklist).
+- bannon-show-mode-audit-28.md (this task, audit lane)
+- bannon-show-mode-wiring.md + bannon-show-mode-wiring/ (this task, wiring lane)
+- bannon-show-mode-play.md + bannon-show-mode-play/ (this task, play lane)
+- bannon-2k26-show-universe-island.md (§1.2 28-system table — baseline)
+- bannon-2k26-to-100-percent.md (re-baseline 2026-11-22)
+- bannon-wired-append-a1.md (append + A1/A2 lane record)
+- bannon-missing-tier0-sdb.md (Tier 0 + Sdb verification, live host)
+- bannon-missing-append-merge.md / bannon-missing-list-done.md (live-file append verification)
+- bannon-story-mode.md (Story Mode plan; 136-match basis per audit lane — see §7 conflict)

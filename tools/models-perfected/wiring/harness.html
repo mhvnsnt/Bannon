@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>BANNON Wiring Harness — ExecuteWiredMove (CDG2)</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#141414;color:#eee;margin:0;padding:16px}
+h1{font-size:20px;margin:0 0 8px}
+#banner{padding:12px;margin:12px 0;font-weight:bold}
+#banner.ok{background:#173d22}
+#banner.no{background:#4d1a1a}
+button{padding:6px 12px;margin:4px 4px 4px 0;cursor:pointer}
+#log,#results{white-space:pre-wrap;background:#222;padding:10px;min-height:60px}
+small{color:#aaa}
+</style></head>
+<body>
+<!--
+  BANNON WIRING HARNESS — workspace draft, 2026-11-22.
+  Runs ExecuteWiredMove for Coup De Grace 2 (motion 54889) against the REAL
+  decoded clip JSONs (fetch from ../bannon-modded-move-packs/decoded/raw/),
+  with a stub engine that records damage / procedural-aim attempts / release.
+  No three.js, no GLBs: this harness proves the seam logic (resolve -> slot
+  -> frame-synced paired play -> damage at the impact frame -> ledger release
+  -> wave-3 check). Visual playback lives in demo.html; the game loop that
+  paces these frames in real time is the engine's job, not the seam's.
+  Serve the workspace over HTTP (or open via file:// with fetch to file://
+  blocked — use a static server) and open this page. The same flow runs
+  headless in node via test-headless.mjs with a DOM stub.
+-->
+<h1>BANNON Wiring Harness — ExecuteWiredMove</h1>
+<p><small>Coup De Grace 2 (motion 54889), attacker 3F4D42E950B75DE4 (346f), receiver 44702D8ACFA6B6F9 (268f, cross-slot).
+Finisher slot starts EMPTY; assign the decoded finisher first or the seam refuses.</small></p>
+<div id="banner" class="no">Loading…</div>
+<p>
+  <button id="run">Run CDG2 (assign finisher, then execute)</button>
+  <button id="runEmpty">Run with EMPTY finisher slot (expect refusal)</button>
+  <button id="runNoReceiver">Run Rainmaker (no receiver clip — bind pose)</button>
+</p>
+<h2>Result</h2>
+<div id="results">(not run yet)</div>
+<h2>Log</h2>
+<div id="log"></div>
+<script type="module">
+import { resolveMove, resolverSummary } from './clip-resolver.mjs';
+import { executeWiredMove } from './move-execution-seam.mjs';
+
+const $ = (id) => document.getElementById(id);
+const logEl = $('log'), bannerEl = $('banner'), resultsEl = $('results');
+function log(m) { logEl.textContent += m + '\n'; }
+function setBanner(text, ok) { bannerEl.textContent = text; bannerEl.className = ok ? 'ok' : 'no'; }
+
+// clipStore over fetch (same layout as the repo's decoded/raw).
+const clipStore = {
+  async loadClip(hash) {
+    const url = '../bannon-modded-move-packs/decoded/raw/' + hash + '.json';
+    const r = await fetch(url);
+    if (!r.ok) { const e = new Error('HTTP ' + r.status + ' for ' + hash); e.code = 'clip-not-decoded'; throw e; }
+    return r.json();
+  },
+};
+
+// Stub engine: records what the seam asks it to do. The procedural aimer
+// deliberately tries to aim J_Hips / J_Foot_L / J_Foot_R every frame; the
+// ledger must block every one of those attempts while the clip plays.
+function stubEngine() {
+  return {
+    damageCalls: [], aimWrites: [], aimBlocked: 0,
+    applyDamage(d) { this.damageCalls.push(d); log(`DAMAGE ${d.move} at frame ${d.frame} (${d.timeS.toFixed(2)}s)`); },
+    tryProceduralAim(rig, bone, frame, ledger) {
+      if (ledger.requestAim(rig, bone, frame)) this.aimWrites.push({ rig, bone, frame });
+      else this.aimBlocked += 1;
+    },
+    onFrame({ frame, damageDue }) {
+      if (damageDue) log(`frame ${frame}: impact — damage due`);
+      return null; // no physics settle in this harness; the move ends at clip end
+    },
+    onRelease({ releasedAttackerBones, checks, ledger }) {
+      log(`released ${releasedAttackerBones.length} attacker bones; wave-3: ` +
+        checks.map((c) => `${c.name}=${c.status}`).join(', '));
+      // After release the procedural engine may aim again: prove it.
+      const okAim = ledger.requestAim('finn-2019', 'J_Hips', -1);
+      log(`post-release procedural aim J_Hips: ${okAim ? 'allowed' : 'STILL BLOCKED (bug)'}`);
+    },
+  };
+}
+
+export async function runFlow(moveId, slots) {
+  const engine = stubEngine();
+  const result = await executeWiredMove({ moveId, slots, clipStore, engine });
+  resultsEl.textContent = JSON.stringify(result, null, 1);
+  if (result.ok) {
+    setBanner(`OK — ${result.move}: damage at f${result.damageApplied ? result.damageApplied.frame : '—'} (impact f${result.impact.frame}), ` +
+      `end f${result.endFrame} (${result.endReason}), receiver ${result.receiverMode}, ` +
+      `blocked procedural aims ${result.ledger.blockedProceduralAims}, feet ${result.regression.measured.footL}/${result.regression.measured.footR} m, ` +
+      `hips ${result.regression.measured.hips} m`, true);
+    log(`DONE ${result.move}: ok, endReason=${result.endReason}`);
+  } else {
+    setBanner(`REFUSED (${result.code}) — ${result.reason}`, false);
+    log(`REFUSED ${moveId}: ${result.code} — ${result.reason}`);
+  }
+  return result;
+}
+
+// Exposed for the headless node test (which imports this module's logic via
+// the harness script, not the page).
+window.BANNON_WIRING_HARNESS = { runFlow, resolveMove, resolverSummary };
+
+$('run').onclick = () => runFlow('coup-de-grace-2', { finisher: 'coup-de-grace-2' });
+$('runEmpty').onclick = () => runFlow('coup-de-grace-2', { finisher: null });
+$('runNoReceiver').onclick = () => runFlow('rainmaker', { finisher: 'rainmaker' });
+setBanner(`Ready. Resolver: ${resolverSummary().resolved}/35 moves resolve to a decoded clip, ${resolverSummary().refused} refuse (defs-only).`, true);
+log('Harness ready. Pick a run above.');
+</script>
+</body></html>
