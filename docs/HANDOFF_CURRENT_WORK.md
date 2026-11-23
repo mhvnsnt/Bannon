@@ -287,6 +287,22 @@ Spend the work on the innovative parts, not re-doing what's already well-built. 
   - #166 got new commits after it was landed; merge main into it and it will land.
 - New rule that made this tractable: when the compiled HTML auto-merges and the source conflicts, regenerate the source from the merged HTML and prove it with `build_web.cjs --check` (see the fold commit 4670872f).
 
+<!-- ================================================================
+RECONCILED UNION — PR #424 (mhvnsnt/Bannon), built 2026-11-23
+Sources: docs/HANDOFF_CURRENT_WORK.md @ main (blob ba46564e, 101,414 chars)
+         docs/HANDOFF_CURRENT_WORK.md @ muse/web-upgrade (blob c1741242, 115,919 chars)
+Method: first 288 lines are byte-identical on both branches and kept once.
+Below that, BOTH tails are kept. Sections present on both branches appear
+once, marked SHARED. Sections only on muse/web-upgrade are marked WEB-ONLY
+and kept in full. NOTHING unique to either side was dropped: the main tail
+is a strict subsequence of the web tail (188/188 main-tail lines present in
+web order), and the 74 web-only lines are all preserved below.
+Do NOT blind-overwrite this file with either branch version.
+================================================================ -->
+
+<!-- TAIL SECTION — WEB-ONLY: present ONLY on muse/web-upgrade, kept in full -->
+
+<!-- TAIL SECTION — SHARED: present on BOTH main and muse/web-upgrade (de-duplicated, kept once) -->
 ## 2K26 ring kit — BANNON_RING_2K (2026-11-21, NO MERGE)
 
 - Mars's order (2026-11-21 ~06:49): the ring, ring posts, ropes, arenas, barricades and crowd layout ALL straight from the WWE 2K games + the 2K arena creator; procedural 3JS versions move to the back end as legacy options. This lane did ring/ropes/barricades. Delivered as branch `muse/web-upgrade-2kring` (PR TBD) vs `muse/web-upgrade`, no merge.
@@ -294,6 +310,7 @@ Spend the work on the innovative parts, not re-doing what's already well-built. 
 - The brick `tools/ring/BANNON_RING_2K.html` (appended byte-identical to both engine files by `tools/ring/apply_brick.py`, +1024/−0 each) loads the kit as the DEFAULT ring in every arena, placed per PR #178's measured numbers (mat 5.959×5.959 m, mat top 1.067 m, posts ±2.943 m, rope span 4.992 m, rope Ø 0.032 m; rope heights 0.46/0.91/1.37 m are DERIVED from real WWE 18"/36"/54" — the rope GLB carries no placement). The 12 rope instances are the real skinned mesh, bone-posed every frame from the live rope chains (bow = current − rest, plus the ropes brick's wave offsets when PR #225 is present). Procedural ring/posts/ropes/barricades move to a legacy picker (`window.BANNON_RING_MODE`, localStorage `bannon_ring_mode`, default `'2k'`) + kill switch `setEnabled(false)`. Colliders follow the real ring (`BPHYS.rebuildRing()` after attach; `ZONE_Y.FLOOR` −1.067, `RING_DROP` 1.067, safety ground lowered). GI bake-proxy meshes and `_caa_scroll` are removed at load (they z-fight / render as a white slab — proven by look-checked Blender renders). The `_movie` screens get a planar UV remap + BANNON canvas (no fake "WWE 2K" text). Harness `tools/harness/ring_2k_truth.cjs`: 68/68. Detail: `docs/2K26-RING.md`. Texture gate record + look-checked renders: `~/workspace/bannon-2k-arena-program/ring/TEXTURE_GATE_A2.md` + `renders2/`.
 - Known gaps (all in `docs/2K26-RING.md`): barricade break/tilt animation is invisible in 2K mode (triggers remapped, animation plays on removed geometry — weapons/physics lane follow-up); first paint can briefly show the procedural ring while the ~30 MB kit loads; SCALE_2K sticky-flag bug (`stats.ringScaled` never resets, so arena switches don't re-rescale the chains — the ring visuals don't trust the chains, so they stay correct, but the chain positions go stale until a page reload; scale lane's to fix).
 - Sibling work this lane did first: ropes PR #225 (`muse/web-upgrade-2kropes` → `muse/web-upgrade`, 17-node chains + Catmull-Rom + FTCS waves, harness 33/33) — opened, no code changes.
+<!-- TAIL SECTION — WEB-ONLY: present ONLY on muse/web-upgrade, kept in full -->
 
 ## 2K arena program: crowd — real-model factory (C_00) as opt-in '2k-real' preview — PR #266 (2026-11-21, NO MERGE)
 
@@ -367,6 +384,7 @@ Spend the work on the innovative parts, not re-doing what's already well-built. 
 **Next, in order:** merge PR #395, then #387→#392→#393→#394→#388/#198/#386. Fix BOTH append marker bugs → add Tier 0 → run append on web-upgrade → sync main → redeploy → fresh phone census → wire Tier 0 values into Universe/match types/Stables/MyGM, prove each live (1→2). Land the in-flight lanes as they report, big batches. Shinobi §6–§7 wiring + phone proof. Branding resume in batches of 4 (STICKUP first). Story Mode: fill gaps with owner after the full combat inventory lands; Book 1 cutscene MP4s + voiceovers in parallel (not gated on clips). Re-score the 2K26 percent table after each batch, measure attached. A batch counts as done only when merged AND appended AND phone-verified.
 
 **Research/study sweep (where every part comes from):** 2K26 — owner's own files, CAK extraction via Aurora (no public 2K26 decomp exists). 2K14 — recomp BSD-3 + ReXGlue SDK BSD-3. Tekken — Tekken 3 recomp PolyForm-NC, Dark Resurrection MIT, Tekken 6 recomp no licence (reference only). VPW2/KoC2 — VPW2Recomp GPL-3.0, VPWStudio MIT, No Mercy/HCTP reomps GPL-3.0, N64/PS2Recomp, RT64 MIT; vpw2-decomp no licence (reference only, do not copy); KoC2 MVS uncracked, longest pole. Def Jam — Vendetta recomp GPL-3.0. Physics — Euphoria/Endorphin closed → UE5 Physical Animation + Rapier 0.14.0 pinned + Jolt 5.7.0 + UE Chaos + Cascadeur free tier; do not buy Havok. Cutscenes — 2K26 uses Bink 2.bk2, Bannon ships MP4/WebM; voice Kokoro-82M Apache-2.0 first, Qwen3-TTS second; music ACE-Step 1.5 MIT + Stable Audio 3.0; Piper is GPL, do NOT treat as MIT. Unreleased games — study design/systems only, do NOT copy code/assets (CPW $14.99 Steam, NOT free; Neckbreaker TBA; Ultra Violence dormant; UPW Kickstarter, no game). PSXRecomp — PolyForm Noncommercial 1.0.0, build-machine use only. Engine — Unreal 5.8 long-term, web build is what the phone plays today; UE5 not downloaded here (needs Epic account; VM below minimum RAM).
+<!-- TAIL SECTION — SHARED: present on BOTH main and muse/web-upgrade (de-duplicated, kept once) -->
 
 ## 2026-11-22 — Claude: 2K26 integration landed on main (Toxin, Locomotive, 2K ring kit, 2K26 clips, 158 skeleton repairs)
 Owner asks this pass: Toxin (= Sting, canon alias) on the real 2K26 rig, every model on the 2K26 skeleton so every
@@ -548,3 +566,70 @@ PhysicsControl for the active ragdoll, ContextualAnimation for paired moves (the
 - STILL WRONG ON THE LIVE FRAME: the crowd sits right behind the far ropes (owner: "crowd too close to the ring");
   barricades not visible in that frame; ring steps placement unverified. Place crowd + barricades + steps from the
   2K26 arena profile (assets/reference/wwe2k26/arenas/arenaprofiles-2k26.json), not from the procedural crowd's radii.
+
+## Owner rules — 2026-11-23 (Bannon chat, recorded so no lane re-asks them)
+- Everything merges cleanly into main. Always. Main is the real game; a side branch is only a workbench. Never ask whether something should go to main. Merge little and often.
+- DONE means the owner can open the live game link and SEE it (http://132.145.194.139/bannon/BANNON_v150.html). Never report workspace-only work as done. Show renders, video, the playable link — do not describe files he cannot see.
+- Never ask the owner to decide things he cannot see or does not have words for. Explain WHY in plain words, decide from his standing rules where possible, show him the thing.
+- Do not redo work from scratch. Fix what is actually broken, keep what is already right, prove small first, never send a broken cut. Every remake that repeats a known mistake wastes his time and tokens.
+- All Bannon decisions happen in the Bannon chat, not the main chat.
+
+---
+
+# Direction addendum — 2026-11-23 (Bannon chat)
+
+Plain-words record of what the owner said on 2026-11-23, what we agreed, and where the game is heading. Written so any lane, now or later, can read this and know the direction without re-asking the owner. Everything below is the owner's word or a direct consequence of it — nothing invented.
+
+## 1. The owner played the live game — it is unplayable (owner, 2026-11-23 ~07:49 EST)
+
+He played the live build on his phone (http://132.145.194.139/bannon/BANNON_v150.html) and reported, in his own words:
+
+- It loads really slow — about five minutes before he can move his character at all.
+- Once it runs, it is under 2 frames a second, often under 1, hitting zero. That is unacceptable.
+- The characters move like ragdoll puppets held up by strings (his comparison: Human Fall Flat) — no weight, no stepping like WWE 2K26, not walking like real wrestlers.
+- The fight does not work: he can start a grapple (a spine buster) and lift the other wrestler, but he cannot deliver or finish any move. Strikes do not work. The fight buttons do not answer when he taps them. He got stuck holding the other wrestler in a spine buster and all he could do was move him around.
+- The one thing that DOES work is his own carry mechanic — the "forklift stick": while holding a wrestler, he can carry and move him around. That stays exactly as it is. The finish has to work WITH it, not replace it.
+
+What this means for the work: the game must get fast enough to play on a phone, the characters must walk and move with weight like 2K26, and every move must start AND finish. "It loads and you can see a ring" is not done. Done is: he opens the link, it loads fast, it runs smooth, and he can fight a full match.
+
+## 2. The architecture rule — the rule for everything (owner, 2026-11-23)
+
+Get ALL the 2K26 stuff working FIRST, the way 2K26 does it — the real, original 2K26 animation for every move (spine buster, chokeslam, powerbomb, all of it). Only then do the owner's own physics and mechanics layer on top of it, hand in hand.
+
+- Never replace the base 2K26 animation with a stand-in. Never skip the base layer.
+- 2K26 animation is the base layer. Bannon physics, ragdoll, and the owner's mechanics sit on top.
+- Why this order matters (owner's words): without the working commercial standard, his hand-tooled stuff feels like a prototype. And without his innovations working, the old stuff stays boring. The two have to come together to feel like something new and different.
+- His game has specific mechanics and physics no other wrestling game has. Those are what make it his — but they only work if the standard base underneath them works first.
+
+This rule settles arguments. If a lane has to choose between "get the 2K26 move working" and "build the owner's twist on it," the 2K26 move comes first, every time.
+
+## 3. Standing rules (owner, 2026-11-23 — already recorded in the handoff, repeated here so this addendum stands alone)
+
+- Everything merges cleanly into main. Always. Main is the real game; a side branch is only a workbench. Never ask the owner whether something should go to main — it all goes to main. Merge little and often so branches never drift apart for weeks.
+- Done means the owner can open the live game link and SEE it. Never report workspace-only work as done. Show renders, video, the playable link — do not describe files he cannot see.
+- Never ask the owner to decide things he cannot see or does not have words for. Explain WHY a question matters in plain words, decide from his standing rules where possible, and SHOW him the thing instead of asking him to pick from a description.
+- Do not redo work from scratch. Do not delete, revert, or rebuild when a small correction fixes it. Fix what is actually broken, keep what is already right, prove small first, and never send a broken cut.
+- All Bannon decisions happen in the Bannon chat, not the main chat. Main chat is only where approval cards show up.
+
+## 4. The referee — keep the big file, just make it all work (owner, 2026-11-23 ~07:45 and 07:54 EST)
+
+The owner was shown the referee side by side: the big web copy of referee_f_10 next to the small main copy and a sibling referee. He confirmed: keep her file, just make it all work.
+
+- The big file (4,883,812 bytes) is the correct model. The merge keeps it. The small copy is the same woman with no pictures at all; the sibling is a different person (a bald man).
+- Why it is bigger, measured from the actual file: it is not a bigger body. Same body, same 16,169 triangles, same 10 parts, same 188 joints. The whole extra size is pictures inside the file: hair picture 2,824,891 bytes (her hair in a bun — the bald refs do not carry one), body picture 1,258,062 bytes (striped shirt and pants, skin, face, and a small WWE badge), eye 1,115 bytes, pink corner of the eye 25,047 bytes.
+- The textures on the render were WRONG and are being fixed before they are shown again: one leg brown while the other is striped, a grey square on the chest, and thin noisy stripes instead of clean bold ones. Same defects on the sibling. Fix the texture assignments, then show all three again. Do not re-render the same broken textures.
+- The hair picture alone is 2.82 MB and heavy for a phone — worth shrinking later for phone weight, after the merge. Do not shrink it by deleting her hair.
+
+## 5. Work running now (2026-11-23, after the playtest)
+
+- Performance lane: find exactly why the game loads in ~5 minutes and runs under 1 frame a second on the phone, and fix it — fastest look that still moves fast, cleaned up and optimized for the PWA and phone.
+- Playability lane: trace why a grapple has no finish, why strikes do not fire, why the fight buttons do not answer on touch, and why nobody walks with weight — and wire the real 2K26 animations to the moves so a spine buster delivers, keeping the forklift-stick carry working.
+- Referee texture-fix lane: correct the texture assignments on the referee models (see section 4) and re-render.
+- North Star research lane: reading the North Star files and the important repo documents, listing what they are called and what they say in plain words, and inventorying the owner's own mechanics against the industry-standard base they sit on. Its findings go into this same direction record when they arrive — see section 6.
+- The merge: PR #424 is still open. The game server does the merge itself through its helper (self-hosted runner oracle-bannon on the VM). Buckets A/B/C carry the reconciled handoff and checkpoint, the authored text merges, the animation-live kit, and the file pick lists; the merge job file goes last because its arrival starts the job. The Integrity check cannot run right now because of a GitHub billing / spending-limit block — the owner has not yet decided whether to fix the billing or move that check onto the runner. Do not add a payment method without the owner.
+
+## 6. Still open — to be folded in here when it lands
+
+- North Star findings (lane running 2026-11-23): the named list of the North Star documents, what each one says, the inventory of the owner's mechanics, and how each one sits on its industry-standard base. When that lane reports, append its summary to this addendum — do not leave it in a side record only.
+- The GitHub billing / spending-limit decision (owner, asked 2026-11-23): fix the billing, or move the Integrity check onto the self-hosted runner.
+- TerraBox sign-in: the owner was asked for a one-time Google code (2026-11-23) and has not sent it. Backup transfer route only — the GitHub/runner route is the way the merge lands.
