@@ -1044,6 +1044,14 @@ window.__glbCacheClone = window.__glbCacheClone || function(url){
       _origStartFight = window.startFight;
       var wrapped = function(){
         if (_passThrough) return _origStartFight.apply(this, arguments);
+        // (g2) MATCH GENERATION: a new match attempt invalidates the previous match's
+        // pending timers (endRound's 2200ms endMatch, the winner-menu show). Bump BEFORE
+        // the gate: the gate may park on the failure UI and never reach the base
+        // startFight, so a base-only bump would not fire (measured 2026-11-22: match 2's
+        // startFight never reached roundStart, and the stale endMatch then fired
+        // mid-entrance and put the winner menu over match 2). Previews do not start
+        // matches, so they do not bump.
+        try{ if (!window.__PREVIEW_BUILD) window.__BANNON_MATCH_GEN = (window.__BANNON_MATCH_GEN || 0) + 1; }catch(e){}
         if (!shouldGate()) return _origStartFight.apply(this, arguments);
         gateStartFight();
       };
@@ -16772,6 +16780,11 @@ function endRound(winner){
   // (you're exploring, not in a booked match). The match flow resumes once you CHALLENGE someone.
   if (window.__godWithinRoam){ return; }
   if (roundEnding || gameState==='winner') return;
+  // (g2) STALE-WINNER GUARD: a KO/pin callback from a PREVIOUS match (its timer fired
+  // minutes late under load) must not end THIS match. The winner must be a current
+  // fighter. This runs BEFORE roundEnding=true, so a rejected stale call does not arm
+  // the re-entry guard and block the real endRound.
+  try{ if (!winner || fighters.indexOf(winner) === -1) return; }catch(e){}
   roundEnding = true;
   if (roundTimerInterval) clearInterval(roundTimerInterval);
   if (winner.isPlayer) p1Rounds++; else p2Rounds++;
@@ -16782,10 +16795,15 @@ function endRound(winner){
   announce(nm+(decisive?' — K.O.':' TAKES IT'), 'ROUND '+currentRound);
   if (typeof saveMatchState==='function') saveMatchState();  // persist round scores immediately
   const matchOver = p1Rounds>=ROUNDS_TO_WIN || p2Rounds>=ROUNDS_TO_WIN;
+  // (g2) GENERATION-GUARDED TIMERS: under load these fire minutes late, after a new
+  // match has already started (measured: the 2200ms endMatch fired 136s late, during
+  // match 2's entrances). The generation (bumped by every real startFight) invalidates
+  // them — a stale timer simply does nothing.
+  var _g2gen = window.__BANNON_MATCH_GEN || 0;
   if (matchOver){
-    setTimeout(()=>endMatch(winner), 2200);
+    setTimeout(()=>{ try{ if ((window.__BANNON_MATCH_GEN || 0) !== _g2gen) return; endMatch(winner); }catch(e){} }, 2200);
   } else {
-    setTimeout(()=>nextRound(), 2600);
+    setTimeout(()=>{ try{ if ((window.__BANNON_MATCH_GEN || 0) !== _g2gen) return; nextRound(); }catch(e){} }, 2600);
   }
 }
 function nextRound(){
@@ -16803,14 +16821,30 @@ function nextRound(){
   startRound();
 }
 function endMatch(winner){
+  // (g2) STALE-MATCH GUARD: endMatch must not fire for a match that already ended and was
+  // replaced (the endRound timer is generation-guarded, but endMatch is also reachable from
+  // other paths — this is the last line). The winner must be a current fighter, and the
+  // game must not already be showing a winner.
+  try{ if (!winner || fighters.indexOf(winner) === -1) return; }catch(e){}
+  if (gameState === 'winner') return;
   gameState='winner';
+  // (g2) THE WINNER MENU IS EXCLUSIVE: a match ending dismisses every entrance remnant —
+  // the sequence, both skip chips — so the winner menu never shares the screen with them
+  // (measured: SKIP ENTRANCES + TAP TO SKIP coexisted with TOXIN WINS in m22).
+  try{ if (window.BANNON_ENTRANCE_SEQ && window.BANNON_ENTRANCE_SEQ.stop) window.BANNON_ENTRANCE_SEQ.stop('match-end'); }catch(e){}
+  try{ if (window.BANNON_WALKOUT && window.BANNON_WALKOUT.stop) window.BANNON_WALKOUT.stop(); }catch(e){}
+  // the sequence stop releases the walkers to idle; the winner keeps his victory beat.
+  try{ if (winner){ winner.state = 'taunt'; winner._entering = false; } }catch(e){}
   try{ if(window.BANNON_ENTRANCE) window.BANNON_ENTRANCE.victory(winner); }catch(e){}   // outro pyro fires HERE — once, at the true match end
   if (roundTimerInterval) clearInterval(roundTimerInterval);
   if (typeof clearActiveFightState==='function') clearActiveFightState();
   const nm = fname(winner);
   document.getElementById('winnerName').textContent = nm;
   announce(nm+' WINS', p1Rounds+' — '+p2Rounds);
-  setTimeout(()=>{ show('winnerMenu'); }, 1500);
+  // (g2) the show timer is tracked so a new match's startFight can clear it — otherwise
+  // the menu re-appears over the new match 1500ms after it was hidden.
+  try{ if (window.__BANNON_WINNER_MENU_TIMER) clearTimeout(window.__BANNON_WINNER_MENU_TIMER); }catch(e){}
+  window.__BANNON_WINNER_MENU_TIMER = setTimeout(()=>{ try{ window.__BANNON_WINNER_MENU_TIMER = null; show('winnerMenu'); }catch(e){} }, 1500);
 }
 // back-compat: any leftover KO callbacks route to endRound
 // victory pyro moved INTO endMatch: declareWinner fired it BEFORE endRound's re-entry guard, so every
@@ -17476,6 +17510,18 @@ function startFight(){
   try{ window.__ceremonyUntil = 0;
        if(window.BANNON_FX && window.BANNON_FX.closeWindow) window.BANNON_FX.closeWindow(); }catch(e){}
   if (typeof clearActiveFightState==='function') clearActiveFightState();
+  // (g2) NEW MATCH, CLEAN SLATE — the previous match's leftovers must not leak into this
+  // one. Measured 2026-11-22: a stale endMatch timer (2200ms nominal, fired 136s late
+  // under load) set gameState='winner' + the winner menu DURING match 2's entrances,
+  // while the SKIP ENTRANCES / TAP TO SKIP chips were still up. Previews do not start
+  // matches: they skip all of this (a preview must not kill a live match's state).
+  if (!window.__PREVIEW_BUILD){
+    try{ window.__BANNON_MATCH_GEN = (window.__BANNON_MATCH_GEN || 0) + 1; }catch(e){}   // backstop: the gate wrapper bumps first; this covers paths that bypass it
+    try{ if (window.__BANNON_WINNER_MENU_TIMER){ clearTimeout(window.__BANNON_WINNER_MENU_TIMER); window.__BANNON_WINNER_MENU_TIMER = null; } }catch(e){}
+    try{ if (window.BANNON_ENTRANCE_SEQ && window.BANNON_ENTRANCE_SEQ.stop) window.BANNON_ENTRANCE_SEQ.stop('new-match'); }catch(e){}
+    try{ if (window.BANNON_WALKOUT && window.BANNON_WALKOUT.stop) window.BANNON_WALKOUT.stop(); }catch(e){}
+    try{ window.__BANNON_ENTRANCE_TRIGGERED = false; }catch(e){}
+  }
   // (re)build fighters
   for (const f of fighters){ try{ if(window.BPHYS){ window.BPHYS.dropAR(f); window.BPHYS.dropKD(f); } }catch(e){} scene.remove(f.root); scene.remove(f.shadow); if(f.model){ try{scene.remove(f.model);}catch(e){} f.model=null; } }   // HEAL-Q: drop the old physics rigs — they leaked 22 bodies + 20 joints per match into the shared world
   fighters = [];
@@ -17543,7 +17589,14 @@ function startFight(){
   // first one thrown away), and the models loading slowly (every build re-requests them).
   // __PREVIEW_BUILD is set by spawnPreview around its call. A preview builds bodies and nothing else.
   if (!window.__PREVIEW_BUILD){
-    try{ if(window.BANNON_ENTRANCE) setTimeout(()=>{ if(!window.__PREVIEW_BUILD) window.BANNON_ENTRANCE.play(p1); }, 400); }catch(e){}   // Phase D: entrance pyro + tron name
+    // (g2) ENTRANCE-TRIGGER MARKER: the callback sets __BANNON_ENTRANCE_TRIGGERED the moment
+    // it fires, so BANNON_PHASE can tell "the trigger has not had its turn yet" (wait) from
+    // "the trigger fired and no entrance started" (ring). Without it, a starved trigger and
+    // the 3s ARM window race, and the bell rings before the entrances (measured: bell at
+    // t=298.6s with 'no entrance started' while the trigger was still pending). The
+    // gameState guard stops a trigger that arrives after the match already ended (a late
+    // trigger must not start entrances over the winner screen).
+    try{ if(window.BANNON_ENTRANCE) setTimeout(()=>{ try{ window.__BANNON_ENTRANCE_TRIGGERED = true; }catch(e){} try{ if(window.__PREVIEW_BUILD) return; if (typeof gameState !== 'undefined' && (gameState==='winner' || gameState==='roundend')) return; window.BANNON_ENTRANCE.play(p1); }catch(e){} }, 400); }catch(e){}   // Phase D: entrance pyro + tron name
   }
   document.getElementById('p2-name').textContent = o2.name.replace(/_/g,' ');
   document.getElementById('p2-style').textContent = (window.CHAR_META[o2.name] && window.CHAR_META[o2.name].label) || o2.style;
@@ -81672,6 +81725,22 @@ window.__deriveVariant = async function(key){
     // director says it after the last entrance.
     if (!A.quiet){ try{ if (typeof announce === 'function') announce('RING THE BELL', ''); }catch(e){} }
   }
+  // (g2) SILENT TEARDOWN: clear the walk slot + the TAP TO SKIP chip WITHOUT releasing the
+  // fighters, WITHOUT calling onDone, WITHOUT announcing. startFight / endMatch call this
+  // when the match itself is being torn down — the fighters are about to be rebuilt (or the
+  // match is over), so finish()'s release + 'RING THE BELL' would be wrong here. ORDERING:
+  // callers stop the SEQ first (its stop() uses skip(), which resolves its walkOne via
+  // onDone); this is for the fallback walk, which has no director waiting on it.
+  function stop(){
+    if (!active){
+      try{ var _b0 = document.getElementById('bannonEntranceSkip'); if (_b0) _b0.remove(); }catch(e){}
+      return false;
+    }
+    active = null;
+    try{ document.removeEventListener('pointerdown', onSkip, true); }catch(e){}
+    try{ var _b = document.getElementById('bannonEntranceSkip'); if (_b) _b.remove(); }catch(e){}
+    return true;
+  }
   function onSkip(){ finish('skip'); }
 
   function skipChip(){
@@ -81761,7 +81830,12 @@ window.__deriveVariant = async function(key){
         var r = orig.apply(this, arguments);
         // __PREVIEW_BUILD is only true DURING the call, so read it now, not in 500ms.
         var _pv = !!window.__PREVIEW_BUILD;
+        // (g2) the fallback walk is an entrance trigger too: mark it pending so PHASE waits
+        // for it, and mark it fired when it runs (the +400ms trigger may have returned
+        // false because the SEQ was not armed yet — this walk is then the only entrance).
+        if (!_pv){ try{ window.__BANNON_WALKOUT_PENDING = true; }catch(e){} }
         setTimeout(function(){ try{
+          try{ window.__BANNON_WALKOUT_PENDING = false; window.__BANNON_ENTRANCE_TRIGGERED = true; }catch(e){}
           if (!_pv && window.BANNON_ENTRANCE_SEQ && window.BANNON_ENTRANCE_SEQ.stats
               && window.BANNON_ENTRANCE_SEQ.stats().running) return;   // the director owns the real match
           run(null, _pv ? { preview:true } : null);
@@ -81776,6 +81850,9 @@ window.__deriveVariant = async function(key){
     if (typeof window.endMatch === 'function' && !window.endMatch.__walkout){
       var om = window.endMatch;
       var wm = function(winner){
+        // (g2) STALE-MATCH GUARD: a late endMatch for a previous match must not play the
+        // victory beat over the new match. The winner must be a current fighter.
+        try{ if (!winner || fighters_().indexOf(winner) === -1) return; }catch(e){}
         try{
           ST.victories++;
           var nm = winner ? nameOf(winner) : '';
@@ -81812,6 +81889,7 @@ window.__deriveVariant = async function(key){
       return out;
     },
     skip: function(){ finish('skip'); return true; },
+    stop: stop,   // (g2) silent teardown: clear the slot + chip, no release, no onDone, no announce
     active: function(){ return !!active; },
     stageZ: stageZ,
     stats: function(){
@@ -84762,10 +84840,32 @@ window.__deriveVariant = async function(key){
   }
 
   var running = false;
+  var _stopping = false;
+  // (g2) STOP A RUNNING SEQUENCE (new match starting, or the match ending): skip the
+  // current walk so its walkOne resolves, set __SEQ_SKIP_ALL so the loop breaks at the
+  // next iteration, drop the chip NOW (the winner menu must not share the screen with
+  // it). The play() finally clears the running flag and, because _stopping is set, skips the
+  // 'RING THE BELL' announce (there is no bell to ring at a teardown).
+  function stop(why){
+    dropChip();
+    if (!running) return false;
+    _stopping = true;
+    try{ window.__SEQ_SKIP_ALL = true; }catch(e){}
+    try{ if (window.BANNON_WALKOUT && window.BANNON_WALKOUT.skip) window.BANNON_WALKOUT.skip(); }catch(e){}
+    return true;
+  }
   async function play(order){
     if (running) return false;
     if (window.__PREVIEW_BUILD) return false;             // a preview is not a show
     if (window.ENTRANCES === false) return false;
+    // (g2) a trigger that arrives after the match already ended must not start entrances
+    // over the winner screen (a starved trigger can arrive minutes late).
+    try{ var _gs = new Function('return typeof gameState!=="undefined"?gameState:null')();
+      if (_gs === 'winner' || _gs === 'roundend') return false; }catch(e){}
+    // (g2) no NEW sequence after the bell: the match has started, and a sequence that
+    // arrives now would walk men during the fight. A sequence that started BEFORE the
+    // bell is unaffected (this only gates new starts).
+    try{ if (window.BANNON_PHASE && window.BANNON_PHASE.officialMatch && window.BANNON_PHASE.officialMatch()) return false; }catch(e){}
     var F = fighters_().filter(function(f){ return f && !f._interferer; }).slice(0, 2);
     if (F.length < 1) return false;
 
@@ -84790,7 +84890,8 @@ window.__deriveVariant = async function(key){
       dropChip();
       window.__SEQ_SKIP_ALL = false;
       running = false; ST.running = false;
-      try{ if (typeof announce === 'function') announce('RING THE BELL', ''); }catch(e){}
+      var _wasStopping = _stopping; _stopping = false;
+      if (!_wasStopping){ try{ if (typeof announce === 'function') announce('RING THE BELL', ''); }catch(e){} }
     }
     return true;
   }
@@ -84832,7 +84933,7 @@ window.__deriveVariant = async function(key){
   arm(0);
 
   window.BANNON_ENTRANCE_SEQ = {
-    play: play, kitFor: kitFor, setKit: setKit, kits: kits, DEFAULT_KIT: DEFAULT_KIT,
+    play: play, stop: stop, kitFor: kitFor, setKit: setKit, kits: kits, DEFAULT_KIT: DEFAULT_KIT,
     options: {
       titantron: ['AUTO', 'VIDEO', 'NAME', 'NONE'],
       lighting:  ['ARENA', 'DARK', 'SPOT', 'STROBE', 'COLOUR'],
@@ -87031,6 +87132,14 @@ window.__deriveVariant = async function(key){
   var ARM_MS  = 3000;    // nothing started an entrance by now -> there is no entrance to wait for
   var CEIL_MS = 60000;   // a bell that never rings is unrecoverable
   var ANN_MS  = 1500;    // the ring-announcer beat between the presentation and the bell
+  // (g2) ABS_CEIL_MS — the last-resort bell when an entrance trigger is still pending. The ARM
+  // check must not fire while the trigger has not had its turn (a starved trigger arrives
+  // minutes late, and the bell rang 'no entrance started' at t=298.6s while it was pending).
+  // 600s covers the worst measured starvation (~300s, probe 1 under load 29) with 2x margin;
+  // the trigger is a scheduled timer, so it cannot be lost — only delayed — and the ceiling
+  // fires only in pathological starvation. (180s was tried first: the trigger was starved
+  // 185s in the verification run and the ceiling fired just as the sequence started.)
+  var ABS_CEIL_MS = 600000;
 
   var S = { match:'IDLE', pres:'NONE', combat:'NONE' };
   var t0 = 0, presEnd = 0, sawEntrance = false, held = null, bellAt = 0, breakouts = 0;
@@ -87047,6 +87156,21 @@ window.__deriveVariant = async function(key){
   function F(){ try{ return new Function('return typeof fighters!=="undefined"?fighters:null')() || []; }catch(e){ return []; } }
   function seqRunning(){
     try{ return !!(window.BANNON_ENTRANCE_SEQ && window.BANNON_ENTRANCE_SEQ.stats().running); }catch(e){ return false; }
+  }
+  // (g2) the WALKOUT fallback walk is an entrance too: when the SEQ never started (not armed
+  // yet, or its play() refused), the +500ms timer walks a man on its own, and the bell must
+  // wait for him as well — the poll used to watch the SEQ only, so the bell rang mid-walk.
+  function walkRunning(){
+    try{ return !!(window.BANNON_WALKOUT && window.BANNON_WALKOUT.stats().running); }catch(e){ return false; }
+  }
+  // (g2) has the entrance trigger had its turn? The +400ms trigger (startFight) and the +500ms
+  // fallback (WALKOUT) both set __BANNON_ENTRANCE_TRIGGERED when they fire; startFight resets
+  // it. While it is false the trigger is still pending and 'no entrance started' is a lie.
+  function triggerFired(){
+    try{ return !!window.__BANNON_ENTRANCE_TRIGGERED; }catch(e){ return true; }
+  }
+  function walkoutPending(){
+    try{ return !!window.__BANNON_WALKOUT_PENDING; }catch(e){ return false; }
   }
 
   // ── READINESS IS A CONDITION, NOT A CLOCK ───────────────────────────────────────────────────
@@ -87124,7 +87248,7 @@ window.__deriveVariant = async function(key){
       if (S.combat === 'PAUSED' && g === 'fight'){ S.combat = 'OFFICIAL'; log('resumed'); return; }
       if (S.combat === 'OFFICIAL' || S.combat === 'PAUSED' || S.match !== 'ACTIVE') return;
 
-      var running = seqRunning();
+      var running = seqRunning() || walkRunning();
       if (running) sawEntrance = true;
 
       // A pre-bell brawl waits for the RING, not for the entrance — the entrance is already over as
@@ -87138,7 +87262,9 @@ window.__deriveVariant = async function(key){
         return;
       }
 
-      if (running){ presEnd = 0; return; }               // a normal entrance is on screen: wait
+      // a normal entrance is on screen: wait — but never past the absolute ceiling (a walk
+      // whose own ceilings were starved must not hold the bell forever).
+      if (running){ if (t0 && now() - t0 >= ABS_CEIL_MS) ring('ceiling'); presEnd = 0; return; }
 
       if (sawEntrance){
         if (!presEnd){ presEnd = now(); S.pres = 'ANNOUNCEMENT'; log('entrances done'); return; }
@@ -87148,8 +87274,11 @@ window.__deriveVariant = async function(key){
         }
         return;
       }
-      if (t0 && now() - t0 >= ARM_MS)  ring('no entrance started');
-      if (t0 && now() - t0 >= CEIL_MS) ring('ceiling');
+      // (g2) 'no entrance started' is only true AFTER the trigger fired and nothing started.
+      // While the trigger is pending (or the fallback walk is still to come), wait — the
+      // absolute ceiling is the only clock that can overrule a pending trigger.
+      if (t0 && now() - t0 >= ARM_MS && triggerFired() && !walkoutPending()) ring('no entrance started');
+      if (t0 && now() - t0 >= ABS_CEIL_MS) ring('ceiling');
     }catch(e){
       try{ ring('poll error'); }catch(_){}   // an exception here must never prevent a bell
     }
