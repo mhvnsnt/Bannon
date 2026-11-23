@@ -48,9 +48,9 @@ Deliberately NOT deployed (not fetched by the match path):
     voice_references,mdickie_extracted}/ (zero runtime references);
     EXCEPT assets/reference/modhunt/glb/rings/ — the six/eight-sided
     ring GLBs load by name at runtime (BANNON_RING_NSIDED), so the
-    whole dir ships via WHOLE_DIRS below. assets/reference/wwe2k26/
-    (the 2K26 kit) has the same by-name problem and is still NOT in
-    either list at this head — separate gap, see WIRING_PLAN.md §6.
+    (the 2K26 kit) had the same by-name problem; ported from main #355 (2026-11-22),
+    the five runtime-loaded folders below are now in BOTH lists (see also
+    scripts/bundle_apk_assets.cjs). WIRING_PLAN.md §6 gap closed.
   * BANNON_v150.src.html (dev snapshot, not served), index.html (stale v116).
 
 Usage: python3 tools/hosting/build_deploy_tree.py [--repo .] [--out DIR]
@@ -78,7 +78,10 @@ AUDIO_TRACKS = [
 # Whole directories deployed in full (dynamic by-name loads inside them).
 WHOLE_DIRS = ["assets/moves/clips", "assets/mocap",
               "assets/moves/2k26/clips-animit",
-              "assets/reference/modhunt/glb/rings"]
+              "assets/reference/modhunt/glb/rings",
+              "assets/reference/wwe2k26/glb/arena", "assets/reference/wwe2k26/arenas",
+              "assets/reference/wwe2k19/glb/arenas", "assets/reference/wwe2k19/textures",
+              "assets/reference/defjam-vendetta-recomp/six-sided-ring"]
 # Small whole dirs (every file in them is referenced or trivially small).
 SMALL_DIRS = ["assets/ring", "assets/vendor", "assets/dialogue",
               "assets/icons", "assets/js", "assets/tron",
