@@ -87,8 +87,8 @@ const add = rel => { const abs = R(rel);
 // (sixsided_*.glb, eightsided_*.glb) load BY NAME at runtime
 // (BANNON_RING_NSIDED: RING_DIR + file), so the wired-model scan above can never find them
 // — same trap as the KayKit props. The 2K26 kit dir
-// (assets/reference/wwe2k26/glb/arena/) has the same by-name problem and is still NOT in
-// either list at this head — separate gap, see WIRING_PLAN.md §6.
+// (assets/reference/wwe2k26/glb/arena/) had the same by-name problem; ported from
+// main #355 (2026-11-22), the five runtime-loaded folders are now in BOTH lists.
 // assets/props/2k26 (append-wire-all, 2026-11-23): the choosable catalogs
 // brick names 19 prop GLBs (ring bell, chairs, tables, ladders, MITB case,
 // bats, stairs, cone, shinai, sledgehammer) as picker entries. They are
@@ -104,7 +104,12 @@ for (const dir of ['assets/vendor', 'assets/ring', 'assets/js', 'assets/models/p
                    // screens (Muse's 2026-11-20/21 wave). All fetched at runtime, ~11 MB together;
                    // shipping gate #7 named every one of them when they landed without being bundled.
                    'assets/images', 'assets/portraits', 'assets/data/godwithin', 'assets/ui/themes',
-                   'assets/creation', 'assets/matchtypes', 'assets/modes', 'assets/shows'])
+                   'assets/creation', 'assets/matchtypes', 'assets/modes', 'assets/shows',
+                   // Loaded BY NAME at runtime (no literal filename in the HTML): the real 2K26 ring kit,
+                   // the 2K26 arena profiles, the 2K19 arenas + textures, the six-sided ring.
+                   'assets/reference/wwe2k26/glb/arena', 'assets/reference/wwe2k26/arenas',
+                   'assets/reference/wwe2k19/glb/arenas', 'assets/reference/wwe2k19/textures',
+                   'assets/reference/defjam-vendetta-recomp/six-sided-ring'])
   for (const f of walkFiles(R(dir))) add(path.relative(ROOT, f));
 
 // ── EVERY JSON MANIFEST THE GAME NAMES OUT LOUD ───────────────────────────────────────────────

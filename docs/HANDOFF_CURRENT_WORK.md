@@ -399,3 +399,152 @@ model plays every animation, the 2K26 ring/arena, Locomotive rigged, all landed 
   render_truth's severed-rig check false-flags 2K bodies (15 skinned part meshes on ONE skeleton is normal for 2K).
 - **DISK TRAP:** `muse/web-upgrade` at `12d19e1f` carries a ~20 GB pack (archived game sources). A plain fetch filled
   this container to 95%. Fetch `main` only, or use a blob-less partial clone.
+
+## 2026-11-22 (wave 2) — Claude: the 2K26 ring now actually loads; Rapier can no longer freeze a match
+- **THE 2K26 RING KIT NEVER LOADED.** `ring_mat.glb` held a second primitive (GI_Mat) with no JOINTS_0/WEIGHTS_0
+  inside a skinned mesh. three.js r128's GLTFLoader reads `attributes.skinWeight.normalized` on every primitive
+  of a skinned mesh, threw, and BANNON_RING_2K logged "essential GLB missing: ring_mat — staying procedural" in
+  EVERY match. New `tools/model_diag/fix_skin_complete.cjs` (PR #264's "A7 SKIN COMPLETE" class) gives each
+  weightless primitive the weights of the nearest vertex on a complete primitive of the same skin (Blender
+  Data Transfer, nearest vertex); no donor -> skin root joint. MEASURED after: status ready + attached, 17/17
+  GLBs loaded, ringSrc "model (420 meshes / 322,754 tris)". Same fix: ring_mat__bakedfile01, big_e_outfit,
+  bron_breakker_outfit (each previously failed to load entirely).
+- **NOT REPAIRABLE IN PLACE:** `cactus_jack/cactus_jack_default.glb` and `torrie_wilson/torrie_wilson_default.glb`
+  have an accessor that runs 2 bytes past the end of the BIN chunk — they fail in any loader. Re-convert.
+- **THE FREEZE: A PANICKED RAPIER WORLD.** Rapier is Rust->wasm; a panic leaves the world borrowed for ever and
+  every later call throws "recursive use of an object detected which would lead to unsafe aliasing in rust".
+  try{}catch(e){} around removeRigidBody etc. swallowed the panic, so the first visible error was the next
+  step() — 489-792 a run, ~40/s, each aborting the game frame: states + HP identical across 15 s of frames.
+  BPHYS now DISCARDS a world whose step() throws and builds a fresh one (ring, ropes and ragdolls rebuild
+  against it), and the loop can no longer be aborted by physics. PROVEN two ways: `rig2k_probe.cjs --poison`
+  (world forced to throw: dead 1, rebuilt true, 0 page errors) and a natural failure at 59.6 s in a live
+  Toxin vs Locomotive match (13 throws recorded, rebuilt, 0 page errors, the match kept going).
+- **STILL OPEN, VISIBLE IN THE FRAMES:** ringside crowd figures near the camera are giant blocky procedural
+  people (owner: procedural must go to the back as a legacy option); the 2K26 kit costs 323k tris (phone
+  budget is ~150k total) — needs LODs/decimation; Rapier still loads from esm.sh (not vendored, so it is OFF in
+  the APK / offline); native 2K26 clip playback still not built.
+
+## 2026-11-22 (wave 3) — Claude: WHY THE BODIES LOOK CRUSHED, and native 2K26 animation on 2K bodies
+Owner: "the models still look like they're being crushed and distorted ... their bodies don't do that in WWE 2K26"
+and "a whole bunch of stretching and weight painting and skin weighting issues".
+### THE DIAGNOSIS — three separate causes, measured, in order of size
+1. **THE PROCEDURAL PUPPET RETARGET.** updateFighterModel aims every mapped bone at the procedural rig's joints and
+   slerps 30-40% a frame (pose ledger: the visible bone sits ~45 deg from its own target; two writers per bone).
+   MEASURED on Toxin: while a 2K26 clip owned the body J_Root sat on the mat (0.000), hips 0.91-0.96, feet
+   0.06-0.17 m; the instant the clip ended and the retarget took the bones back the left foot rose to 0.52-0.70 m
+   and the hips to 1.18 m. That is the crushed/folded body. FIX (2K bodies): BANNON_K26 below — 2K animation owns
+   a 2K body. FIX (non-2K bodies): same principle — clip authority over procedural aim; owed.
+2. **TRUNCATED SKIN WEIGHTS IN THE 2K GLBs.** PR #264: the old converter kept 4 of up to 16 influences per vertex
+   and dropped the rest (body mean 2.3%, jacket mean 7.7%, max 34%) — real stretching at elbows/shoulders/jackets.
+   Only Cody, Punk, AJ and Flair were re-converted with the fix. MUSE: the re-conversion wave (fixed converter,
+   source .mcd on the VM) is owed for every other 2K GLB; then run fix_2k_euler.cjs --sweep (it leaves upright
+   files alone) and fix_skin_complete.cjs --sweep.
+3. **UNDRIVEN TWIST/HELPER JOINTS.** 2K rigs carry H_ helper joints (H_Elbow_L_tw01/tw02 at 1/3 and 2/3 of the
+   forearm, H_Bicep, H_Delt, H_Quad_Jig...). 2K's runtime drives them (twist distribution / jiggle); we leave them at
+   rest, so a twisted wrist candy-wraps the forearm. OWED: a twist-distribution driver (UE's TwistCorrective /
+   RBF pose-driver pattern) for H_*_tw* joints.
+### BANNON_K26 — native 2K26 clip playback (BANNON_v150.src.html, end bricks)
+- `BANNON_K26.play(fighter, clipHash, {loop, speed, start})` on any rig2k body. Frame conversion measured by FK:
+  q -> (x,-y,-z,w), t -> rest + (x,-y,-z)/100. J_Opponent/J_Dock/J_anim_origin/J_Cam* skipped (2K alignment tracks).
+  J_Root stays on the mat (2K's own placement); J_Root horizontal travel stays with the fighter.
+- AUTO (window.K26_AUTO): calm/locomotion = the 2K26 stance (frame 0 of 'Reach - Chop', measured fighting stance);
+  attack = the 2K26 chop. Physics states and grapples stay with the engine. MEASURED in a live Toxin vs Locomotive
+  match: both J_Root on the mat, hips 0.89/1.01, heads 1.50/1.67, feet 0.07-0.22 m, 0 page errors, damage lands.
+- `tools/harness/k26_play_truth.cjs` (clip in-engine vs offline FK) and `rig2k_probe.cjs` measure it.
+- OWED: (a) more decoded 2K26 clips — idle/walk/run loops and a strike/slam library (only 97 landed; one standalone
+  standing strike); (b) PAIRED moves — attacker + receiver clips aligned per frame by the attacker's J_Opponent track
+  (that is 2K's grapple contract, it is in the data); (c) engine attack timing driven by the clip (impact frame),
+  "the move ends when the clip/physics says it ends".
+### OWNER DIRECTION FOR MUSE (2026-11-22, verbatim intent)
+"we need the engine to work more like the WWE 2K26 engine but with all our engine stuff built in ... top industry
+standard ... Unreal Engine ... euphoria type stuff and endorphin type stuff ... real endorphin type falls and rag
+dolls ... all really working and wired in on top of the WWE 2K26 stuff". In the web build that means: 2K26 animation
+as the base layer (above), BANNON active ragdoll (euphoria-style: physics follows the animation with per-joint motor
+strength, blends to full ragdoll on impact and back via get-up clips) as the layer on top, Rapier as the physics
+world (now self-healing — see wave 2). In UE: PoseSearch/Chooser over the 2K26 clip library on the 2K skeleton,
+PhysicsControl for the active ragdoll, ContextualAnimation for paired moves (the J_Opponent data maps onto it).
+
+## 2026-11-22 (wave 4) — Claude: the BALLOON was BANNON_SCULPT; the source model is the shape now
+- Owner: "Locomotive's body is still getting bloated and balloons in his torso ... nothing should bloat a model
+  unless we edit it in create mode." MEASURED against the untouched GLB in a live match: M_Body vertices moved up to
+  0.28 m (mean 4.9 cm), M_Outfit mean 10.5 cm (max 26 cm), M_Head up to 12 cm. Cause: BANNON_SCULPT, fired AT MODEL
+  BIND through applyShapeMorphs, pushing every fighter's vertices along their normals from roster/archetype numbers.
+- FIX: BANNON_SCULPT.request() only sculpts inside the CREATE editor states (creator/caw/studio/lab/models); in a
+  match it resets any earlier sculpt and returns. AFTER: Locomotive's live mesh == the file, 0 vertices moved.
+  window.SCULPT_ALWAYS = true restores the old behaviour.
+- COST, STATED: a CAW body edited with the sculpt sliders now shows that shape in the editor only, not in a match.
+  The 2K way is ARTIST MORPH TARGETS — Muse's PR #268 (2K body-morph unlock + Melissa Kennedy blend) is the path:
+  body shape = morph-target weights stored with the CAW and applied in matches; no vertex pushing.
+- CROWD: the giant blocky figures in the frame were BANNON_CROWD_2K floor-seat instances 7-14 m from the lens (raycast).
+  The camera half of the floor is now clear (2K's hard-cam side has no fans); window.CROWD_CAMSIDE_WEDGE = true for
+  the old wedge. Nearest crowd figure 7.4 m -> 11.5 m.
+### OWNER ASKS THIS WAVE — owed, for Muse and Claude
+- REAL 2K26 CROWD from the files (Muse PRs #266 '2k-real' C_00 factory + #283 2K26 crowd head textures) as the
+  default; keep today's procedural crowd as a selectable LEGACY crowd preset that can be edited and built on.
+- REBRAND every corporate image (crowd signs, clothing, logos, arena art) to the owner's Off The Top Rope canon and
+  game characters; logos inside the character-creation suite may stay; add generated art that fits the canon.
+- PROCEDURAL THREE.JS ONLY WHEN CHOSEN: arena, ring, crowd, bodies default to the 2K26 / commercial-source assets;
+  procedural versions are a legacy option or a fallback, never the default view.
+- REMOVABLE ATTIRE like 2K26: entrance gear / jackets come off during the entrance or the match (e.g. Toxin's
+  jacket). 2K stores those as separate attire parts; ours are separate meshes in the GLB (M_U_Acce = Sting's fringe
+  jacket) — hide/drop the part, spawn it as a prop.
+- RIG THE TASSELS / FRINGE / HAIR like 2K26: secondary motion on dangling parts (spring-bone chains — the 2K rigs
+  ship Hair_b* / fringe helper joints; drive them with a damped spring per joint, the industry standard dynamic-bone
+  approach), and drive the H_*_tw* twist helpers.
+- EVERY MODEL CLEAN, EVERY MOVE 2K-QUALITY: the three causes of stretching are written up in wave 3 above; the
+  re-conversion wave for 16-influence weights is the biggest remaining one.
+
+## 2026-11-22 (wave 5) — Claude: why the LIVE site still showed the procedural ring + THE FULL OPEN-WORK LIST
+### FOUND ON THE LIVE VM BUILD (phone_play --url http://132.145.194.139/bannon/BANNON_v150.html)
+- The deploy tree (tools/hosting/build_deploy_tree.py) only ships assets the HTML names LITERALLY. The 2K26 ring kit
+  (GLB_DIR + name), the decoded 2K26 clips (BANNON_K26: DIR + hash + '.json'), the 2K19 arenas + textures, the 2K26
+  arena profiles and the six-sided ring are all loaded BY NAME, so none of them were on the VM — every ring piece
+  404'd and the game fell back to the procedural ring. Live census: 68,576 tris, 2 skinned meshes = no kit, no arena.
+  FIXED: all six dirs added to WHOLE_DIRS (deploy) and to scripts/bundle_apk_assets.cjs (APK), ~154 MB.
+  RULE FOR EVERY AGENT: a system that builds asset paths at runtime MUST add its directory to BOTH lists, or it
+  works locally (the harness serves the repo) and is silently absent on the phone.
+- Owner reports to re-check AFTER this deploy (they may all be this one cause): crowd too close to the ring,
+  barricades missing, ring steps in the wrong place, ring ropes not animated/rigged (the kit has 12 skinned rope
+  meshes driven by the live rope chains — they were 404'ing).
+### DECODE EVERY 2K26 STRIKE AND GRAPPLE — ready to run on the VM (do not start from scratch)
+- tools/2k26-clips-animit/selection-all-verified.json: 932 verified moves (774 named), 4,829 clip records in 26
+  MotionArea banks (bakedfile01 + bakedfile03), 4,779 not yet decoded. Run the existing pull-animit-*.sh with this
+  selection (AnimIT K26 decoder is vendored), land per-clip JSON in assets/moves/2k26/clips-animit/, refresh
+  clips-manifest.json. Each move's clips include attacker AND receiver variants; tell them apart by FK (receiver hips
+  lifted / inverted), never by name. Then BANNON_K26 plays them on every 2K body, and paired moves align through the
+  attacker clip's J_Opponent track.
+### THE FULL OPEN-WORK LIST (owner order: everything not finished goes here; Muse + Claude work it)
+1. EVERY MODEL ON THE 2K26 SKELETON, BODY SHAPE IN THE MESH, every character + every attire, so every model plays
+   every 2K26 clip: 2K-sourced GLBs are done (171 upright on the template). Non-2K (Mixamo/Tripo/Meshy, ~150): fit the
+   2K template to each mesh (move joints to the mesh landmarks, keep the 2K joint frames), transfer weights by
+   nearest surface (tools/rigging/auto-rig universal transfer is the starting point), gate with skinqa +
+   rig_continuity + k26_play_truth.
+2. DECODE the 4,779 clips above; idle/walk/run loops first, then strikes, grapples, slams, reversals.
+3. PAIRED MOVES: attacker + receiver clips aligned per frame by J_Opponent / J_Dock / J_anim_origin (2K's contract);
+   engine move timing from the clip's impact frame; then euphoria-style active ragdoll layered on top (physics follows
+   the animation with per-joint motor strength, blends to ragdoll on impact, back via get-up clips).
+4. CLEAN SKINNING: re-convert every 2K GLB with the fixed converter (16 influences, not 4); twist-helper driver for
+   H_*_tw* joints; spring-bone secondary motion for fringe/tassels/hair; re-convert cactus_jack_default +
+   torrie_wilson_default (BIN overrun).
+5. MOBILE FULL SPEED in the phone browser / PWA (owner plays in the browser now; app later). Measured costs: 2K26 ring
+   kit 323k tris (420 meshes), 2K Raw arena 233k tris + 23 skinned pieces, crowd 198k. Phone budget ~150k tris,
+   skinned = wrestlers + ref, <60 shader programs. Needed: meshopt simplification + LODs on the kit/arena
+   (tools/assets/optimize_gltf.cjs), arena skinned pieces baked static, crowd as impostors/instancing, texture
+   compression (KTX2/WebP), and the same gates (phone_play census) proving it.
+6. ARENA/RING/CROWD FROM THE 2K26 FILES, procedural only when chosen: real 2K26 crowd (Muse #266/#283) as default,
+   today's procedural crowd kept as an editable legacy preset; crowd distance / barricades / steps placed per 2K's
+   arena profile (assets/reference/wwe2k26/arenas/arenaprofiles-2k26.json); canon rebrand of every corporate image.
+7. ATTIRE: removable entrance gear / jackets mid-match (separate GLB meshes, e.g. Sting's M_U_Acce fringe jacket).
+8. 2K26-STYLE MENUS / UI LAYOUT around our modes and our touch inputs (task queued).
+9. BUILT ON TOP (owner law): BANNON physics/mechanics, Ultraviolence Pro Wrestling, Neckbreaker visceral systems,
+   MDickie systems — stacked ON the 2K26 base, never replacing it. Unreal (5.8, Lyra) is the long-term engine; the
+   web build is what the phone plays today.
+
+### Wave 5 — LIVE RE-CHECK after the deploy (2026-11-22, phone_play on the VM, 412x915)
+- The real 2K26 ring kit now loads on the phone link: census 68,576 tris / 2 skinned -> 617,185 tris / 77 skinned,
+  ring-kit 404s gone, 0 page errors, stick control at 8.66 s, 4 tapped attacks hurt. SEEN: 2K26 ropes, LED apron, mat.
+- NEW TOP PRIORITY = PHONE SPEED: 617k tris and 77 skinned meshes is ~4x the phone budget (~150k tris, skinned =
+  wrestlers + ref). Sources: 2K26 ring kit 323k, 2K Raw arena 233k + 23 skinned pieces, crowd 198k. Work item 5.
+- STILL WRONG ON THE LIVE FRAME: the crowd sits right behind the far ropes (owner: "crowd too close to the ring");
+  barricades not visible in that frame; ring steps placement unverified. Place crowd + barricades + steps from the
+  2K26 arena profile (assets/reference/wwe2k26/arenas/arenaprofiles-2k26.json), not from the procedural crowd's radii.
