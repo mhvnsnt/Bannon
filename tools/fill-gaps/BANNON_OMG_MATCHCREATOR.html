@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>BANNON_OMG_MATCHCREATOR — draft brick (not appended)</title></head>
+<body>
+<!--
+  BANNON_OMG_MATCHCREATOR — draft brick, 2026-11-22.
+  Lane: bannon-fill-gaps / precracked-removed.
+
+  Build-only brick (no clip dependency). Two systems that the removed-
+  features lanes kept pointing at but never built as their own brick:
+
+  1. THE OMG GATING LAYER (diving-caveats #3). Rebuilds the *system*,
+     not the moves one by one: per-superstar Skills/Abilities
+     assignment, finisher-cost gate, spot/situation triggers. Every OMG
+     spot (diving ladder finisher, Break-Out, backstage spots, Ring
+     Breaker, Pod People) registers its cost + trigger HERE instead of
+     hard-coding a gate per move. The 2K16 PC recomp in hand is a
+     toolchain + launcher (no game data, owner's ISO required); the
+     Skills-era gating logic is therefore rebuilt from the documented
+     rules (2K20 manual: assignment screen, cost gate), not extracted.
+  2. THE MATCH CREATOR BUILDER (diving-caveats #30). Full custom-rules
+     builder: 33-type registry + rule toggles + custom win-condition
+     picker. Rule VALUES live in the undecoded MatchCreatorTables.jsfb
+     (73,280 B, Tier 0, Batch A1) — this brick REFUSES when they are
+     null and never invents them.
+
+  Also in this brick (all build-only, no clips needed):
+  3. Body-part damage HUD data model (caveats #9, SvR 2009 form):
+     per-limb accumulators + colour thresholds. UI rendering is not
+     in this brick; the data model is.
+  4. 2K Towers format (caveats #25): endurance tower runs on the
+     2K26 MyFaction Towers lists. Bannon-original format.
+  5. Offline Community Creations manifest schema (caveats #32):
+     local share/import, no live service. Servers are dead; nothing
+     to pull.
+  6. Championship Scramble + Slobber Knocker rules (caveats #15, #18):
+     timer/survival formats on the Iron Man / Gauntlet skeletons.
+     Scramble's exact WWE '13 rule VALUES are not in hand (no WWE '13
+     files) — they are required parameters, refused when null.
+
+  STATUS: DRAFT. Not appended to BANNON_v150.html. Pure logic, no DOM /
+  no THREE / no Rapier. Dependency injection like the diving brick:
+  createOmgLayer() takes no engine (it is pure assignment/cost state);
+  createMatchCreator() takes the type registry + rule values and
+  REFUSES when the values are null.
+
+  DOES NOT DUPLICATE: the comebacks/multi-man bricks
+  (BANNON_GAMEPLAY_SYSTEMS.html already wires reversal stocks, chain
+  grapple, limb targeting, buffs, crawl-to-ropes, minigames, dirty
+  pins, weight, carry/drag, interference, blood, injury as options;
+  BANNON_MATCHTYPES_MODES.html already designs Buried Alive, First
+  Blood, Lumberjack, RTWM, Story Designer, Create-A-Finisher, GM,
+  MyCareer, Towers, Universe depth, Titantron, music, commentary,
+  Match Creator, Highlight Reel, Community Creations). This brick is
+  the *engine* underneath two of those designs (OMG cost gate +
+  Match Creator rule composition) plus the three data models
+  (body HUD, Towers, offline creations) those designs call for.
+  Where a design already exists there, this brick is its dependency,
+  not a second copy.
+-->
+<script>
+'use strict';
+/* global window */
+var BANNON_OMG_MATCHCREATOR = (function () {
+
+  function fail(reason, extra) {
+    var r = { ok: false, reason: reason };
+    if (extra) r.detail = extra;
+    return r;
+  }
+
+  // ------------------------------------------------------------------
+  // 1. OMG gating layer.
+  //    Assignment: which Skills/Abilities a superstar has (data in,
+  //    from the moveset pipeline / creator — never invented here).
+  //    Cost gate: a spot costs N stored finishers (OMG era: 1 default,
+  //    2 Break-Out, 3 Ring Breaker). Trigger: the spot situation.
+  // ------------------------------------------------------------------
+  var OMG_COSTS = { 'dive-finisher': 1, 'break-out': 2, 'ring-breaker': 3, 'backstage-omg': 1, 'pod-people': 1, 'ladder-finisher': 1, 'table-finisher': 1, 'cell-breaker': 1, 'cage-superplex': 1 };
+  var OMG_SPOT_KINDS = Object.keys(OMG_COSTS);
+
+  function createOmgLayer() {
+    var assignments = {}; // fighterId -> { skills: [], abilities: [] }
+    var spots = {}; // spotId -> { kind, cost, trigger, moves }
+    return {
+      costs: function () { return JSON.parse(JSON.stringify(OMG_COSTS)); },
+      spotKinds: function () { return OMG_SPOT_KINDS.slice(); },
+      assign: function (fighterId, skills, abilities) {
+        if (typeof fighterId !== 'string' || !fighterId) return fail('bad-fighter-id');
+        if (!Array.isArray(skills) || !Array.isArray(abilities)) return fail('bad-assignment', 'skills and abilities must be arrays (data in from the moveset pipeline).');
+        assignments[fighterId] = { skills: skills.slice(), abilities: abilities.slice() };
+        return { ok: true, fighterId: fighterId };
+      },
+      assignment: function (fighterId) {
+        return assignments[fighterId] ? JSON.parse(JSON.stringify(assignments[fighterId])) : null;
+      },
+      registerSpot: function (spot) {
+        if (!spot || typeof spot.id !== 'string') return fail('bad-spot-id');
+        if (OMG_SPOT_KINDS.indexOf(spot.kind) === -1) return fail('bad-spot-kind', spot.kind);
+        if (typeof spot.trigger !== 'string' || !spot.trigger) return fail('bad-trigger', 'every OMG spot needs a named situation trigger.');
+        var cost = (typeof spot.cost === 'number') ? spot.cost : OMG_COSTS[spot.kind];
+        spots[spot.id] = { id: spot.id, kind: spot.kind, cost: cost, trigger: spot.trigger, moves: Array.isArray(spot.moves) ? spot.moves.slice() : [] };
+        return { ok: true, id: spot.id, cost: cost };
+      },
+      spot: function (id) { return spots[id] ? JSON.parse(JSON.stringify(spots[id])) : null; },
+      spots: function () { return Object.keys(spots).map(function (k) { return JSON.parse(JSON.stringify(spots[k])); }); },
+      // The cost gate every spot calls. Returns { ok } or a refusal.
+      // fighter.finishersStored is read, never mutated here — spending
+      // is the engine's job (so the gate stays a pure check).
+      costGate: function (fighter, spotKind, costOverride) {
+        if (!fighter || typeof fighter.finishersStored !== 'number') return fail('no-fighter');
+        if (OMG_SPOT_KINDS.indexOf(spotKind) === -1) return fail('bad-spot-kind', spotKind);
+        var cost = (typeof costOverride === 'number') ? costOverride : OMG_COSTS[spotKind];
+        if (fighter.finishersStored < cost) return fail('no-finisher-stored', { need: cost, have: fighter.finishersStored, kind: spotKind });
+        return { ok: true, kind: spotKind, cost: cost };
+      },
+      // Skill check: does this fighter have the named Skill/Ability
+      // assigned? (2K15–2K20 Skills screen, rebuilt as data.)
+      hasSkill: function (fighterId, skill) {
+        var a = assignments[fighterId];
+        if (!a) return fail('no-assignment', fighterId);
+        return { ok: true, has: a.skills.indexOf(skill) !== -1 || a.abilities.indexOf(skill) !== -1 };
+      }
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // 2. Match Creator builder.
+  //    Input: typeRegistry (the 33-type registry — data in, from the
+  //    2K26 match-types brick) + ruleValues (decoded
+  //    MatchCreatorTables.jsfb values — REQUIRED, refused when null).
+  //    Output: a composed custom match definition. No rule value is
+  //    invented: a toggle whose value is missing refuses the build.
+  // ------------------------------------------------------------------
+  var RULE_TOGGLES = ['dq', 'countOut', 'ropeBreak', 'fallsCountAnywhere', 'interference', 'blood', 'weightDetection'];
+  var WIN_CONDITIONS = ['pin', 'submission', 'ko', 'first-blood', 'escape-cage', 'ladder-grab', 'burial', 'elimination', 'most-falls', 'last-fall-scorer', 'survival'];
+
+  function createMatchCreator(typeRegistry, ruleValues) {
+    if (!typeRegistry || typeof typeRegistry !== 'object') return fail('null-type-registry', 'the 33-type registry (2K26 match-types brick) is required.');
+    if (!ruleValues || typeof ruleValues !== 'object') return fail('null-rule-values', 'MatchCreatorTables.jsfb is undecoded (73,280 B, Tier 0, Batch A1). Decode it first; no rule value is invented here.');
+    var missing = [];
+    ['countOutLimit', 'timeLimitDefault', 'ropeBreakEnabled'].forEach(function (k) {
+      if (typeof ruleValues[k] === 'undefined' || ruleValues[k] === null) missing.push(k);
+    });
+    if (missing.length > 0) return fail('missing-rule-values', missing);
+
+    function build(spec) {
+      if (!spec || typeof spec.baseType !== 'string') return fail('bad-base-type');
+      if (!typeRegistry[spec.baseType]) return fail('unknown-base-type', spec.baseType);
+      if (typeof spec.participants !== 'number' || spec.participants < 2) return fail('bad-participants');
+      if (WIN_CONDITIONS.indexOf(spec.winCondition) === -1) return fail('bad-win-condition', spec.winCondition);
+      // Cage scoping (2K14 builder rule, kept verbatim): cage-scoped
+      // win conditions only on cage base types.
+      var cageWins = ['escape-cage', 'burial'];
+      if (cageWins.indexOf(spec.winCondition) !== -1 && spec.baseType.indexOf('cage') === -1 && spec.baseType.indexOf('cell') === -1 && spec.baseType !== 'buried-alive') {
+        return fail('cage-scoping', spec.winCondition + ' needs a cage/cell base type.');
+      }
+      var toggles = {};
+      RULE_TOGGLES.forEach(function (t) {
+        if (typeof spec.toggles !== 'object' || typeof spec.toggles[t] === 'undefined') {
+          toggles[t] = ruleValues[t];
+          if (typeof toggles[t] === 'undefined') throw new Error('missing toggle default: ' + t);
+        } else {
+          toggles[t] = !!spec.toggles[t];
+        }
+      });
+      var timeLimit = (typeof spec.timeLimitMinutes === 'number') ? spec.timeLimitMinutes : ruleValues.timeLimitDefault;
+      if (typeof timeLimit !== 'number' || timeLimit <= 0) return fail('bad-time-limit');
+      return {
+        ok: true,
+        match: {
+          baseType: spec.baseType, participants: spec.participants,
+          winCondition: spec.winCondition, toggles: toggles,
+          timeLimitMinutes: timeLimit, falls: spec.falls || 1,
+          name: spec.name || ('Custom ' + spec.baseType)
+        }
+      };
+    }
+    return { ok: true, build: build, toggles: RULE_TOGGLES.slice(), winConditions: WIN_CONDITIONS.slice() };
+  }
+
+  // ------------------------------------------------------------------
+  // 3. Body-part damage HUD data model (SvR 2009 form).
+  //    4 parts, white/yellow/orange/red. Pure accumulators + colour
+  //    thresholds; rendering is the HUD layer's job, not this brick's.
+  //    Thresholds are the SvR 2009 documented bands (minimal /
+  //    moderate / maximum), labelled as such.
+  // ------------------------------------------------------------------
+  var BODY_PARTS = ['head', 'body', 'arms', 'legs'];
+  var HUD_BANDS = [
+    { max: 33, colour: 'white', label: 'minimal' },
+    { max: 66, colour: 'yellow', label: 'moderate' },
+    { max: 90, colour: 'orange', label: 'heavy' },
+    { max: 100, colour: 'red', label: 'maximum' }
+  ];
+  function createBodyHud() {
+    var damage = { head: 0, body: 0, arms: 0, legs: 0 };
+    function band(value) {
+      for (var i = 0; i < HUD_BANDS.length; i++) {
+        if (value <= HUD_BANDS[i].max) return HUD_BANDS[i];
+      }
+      return HUD_BANDS[HUD_BANDS.length - 1];
+    }
+    return {
+      parts: function () { return BODY_PARTS.slice(); },
+      addDamage: function (part, amount) {
+        if (BODY_PARTS.indexOf(part) === -1) return fail('bad-part', part);
+        if (typeof amount !== 'number' || amount < 0) return fail('bad-amount');
+        damage[part] = Math.min(100, damage[part] + amount);
+        var b = band(damage[part]);
+        return { ok: true, part: part, value: damage[part], colour: b.colour, label: b.label };
+      },
+      state: function () {
+        var out = {};
+        BODY_PARTS.forEach(function (p) {
+          var b = band(damage[p]);
+          out[p] = { value: damage[p], colour: b.colour, label: b.label };
+        });
+        return out;
+      },
+      // Submission ease: more damage to a part = easier submission on
+      // that part (SvR 2009 documented behaviour, rebuilt as a factor).
+      submissionFactor: function (part) {
+        if (BODY_PARTS.indexOf(part) === -1) return fail('bad-part', part);
+        return { ok: true, part: part, factor: 1 + damage[part] / 100 };
+      },
+      reset: function () {
+        BODY_PARTS.forEach(function (p) { damage[p] = 0; });
+        return { ok: true };
+      }
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // 4. 2K Towers format. Bannon-original format on the 2K26
+  //    MyFaction Towers lists (World Tour / Weekly Towers). A tower
+  //    is an endurance run: stipulations + modifiers + unlocks,
+  //    refreshed regularly. Gauntlet reset rule kept: one session
+  //    loss resets the run to zero.
+  // ------------------------------------------------------------------
+  function createTowerRun(tower, fighterId) {
+    if (!tower || typeof tower.id !== 'string') return fail('bad-tower-id');
+    if (!Array.isArray(tower.rungs) || tower.rungs.length === 0) return fail('bad-tower-rungs', 'a tower needs at least one rung (opponent + stipulation).');
+    if (typeof fighterId !== 'string' || !fighterId) return fail('bad-fighter-id');
+    var idx = 0;
+    var state = { towerId: tower.id, fighterId: fighterId, rung: 0, complete: false, failed: false };
+    return {
+      state: function () { return JSON.parse(JSON.stringify(state)); },
+      currentRung: function () {
+        if (state.complete || state.failed) return null;
+        return tower.rungs[idx];
+      },
+      winRung: function () {
+        if (state.complete || state.failed) return fail('tower-over');
+        idx += 1; state.rung = idx;
+        if (idx >= tower.rungs.length) state.complete = true;
+        return { ok: true, rung: state.rung, complete: state.complete };
+      },
+      // Gauntlet reset rule: one loss resets the run to zero.
+      loseRung: function () {
+        if (state.complete || state.failed) return fail('tower-over');
+        state.failed = true; state.rung = 0;
+        return { ok: true, failed: true, resetTo: 0 };
+      }
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // 5. Offline Community Creations manifest schema. Local file
+  //    share + in-repo creation library. No live service, no server.
+  //    A manifest describes one creation; import validates it and
+  //    refuses unknown kinds or missing payloads — never invents them.
+  // ------------------------------------------------------------------
+  var CREATION_KINDS = ['superstar', 'arena', 'moveset', 'story', 'finisher', 'championship', 'show'];
+  function validateCreationManifest(manifest) {
+    if (!manifest || typeof manifest !== 'object') return fail('bad-manifest');
+    if (CREATION_KINDS.indexOf(manifest.kind) === -1) return fail('bad-kind', manifest.kind);
+    if (typeof manifest.id !== 'string' || !manifest.id) return fail('bad-id');
+    if (typeof manifest.name !== 'string' || !manifest.name) return fail('bad-name');
+    if (typeof manifest.payloadRef !== 'string' || !manifest.payloadRef) return fail('bad-payload-ref', 'payloadRef must point at a local file already in the library.');
+    if (typeof manifest.version !== 'number') return fail('bad-version');
+    return { ok: true, kind: manifest.kind, id: manifest.id };
+  }
+
+  // ------------------------------------------------------------------
+  // 6. Championship Scramble + Slobber Knocker rules.
+  //    Scramble (WWE '13): 5 wrestlers, 2 start +1 at intervals,
+  //    pin/sub makes the scorer interim champion; the winner is the
+  //    LAST fall scorer, not the most falls. Exact WWE '13 interval /
+  //    duration values are NOT in hand (no WWE '13 files) — required
+  //    parameters, refused when null. The Iron Man timer + falls
+  //    tracking skeleton is the engine hook.
+  //    Slobber Knocker (2K14 recomp in hand as toolchain): one
+  //    wrestler, ONE health bar, endless queue; score = defeated.
+  // ------------------------------------------------------------------
+  function createScramble(params) {
+    if (!params || typeof params !== 'object') return fail('null-params');
+    if (typeof params.durationMinutes !== 'number' || params.durationMinutes <= 0) return fail('null-duration', "WWE '13 Scramble duration is not in hand — supply it (owner's WWE '13 copy).");
+    if (typeof params.entryIntervalMinutes !== 'number' || params.entryIntervalMinutes <= 0) return fail('null-entry-interval', "WWE '13 Scramble entry interval is not in hand — supply it.");
+    if (typeof params.totalWrestlers !== 'number' || params.totalWrestlers < 3) return fail('bad-total');
+    var interim = null;
+    var falls = [];
+    return {
+      recordFall: function (scorerId, atMinute) {
+        if (typeof scorerId !== 'string' || !scorerId) return fail('bad-scorer');
+        if (typeof atMinute !== 'number' || atMinute < 0 || atMinute > params.durationMinutes) return fail('bad-time');
+        interim = scorerId;
+        falls.push({ scorer: scorerId, atMinute: atMinute });
+        return { ok: true, interimChampion: interim };
+      },
+      winner: function () {
+        if (falls.length === 0) return fail('no-falls', 'no fall was scored; there is no interim champion.');
+        return { ok: true, winner: interim, falls: falls.length, rule: 'last-fall-scorer' };
+      },
+      falls: function () { return falls.slice(); }
+    };
+  }
+
+  function createSlobberKnocker(healthMax) {
+    if (typeof healthMax !== 'number' || healthMax <= 0) return fail('null-health-max', 'one-health-bar max is a required parameter (Gauntlet skeleton).');
+    var health = healthMax;
+    var defeated = 0;
+    var over = false;
+    return {
+      state: function () { return { health: health, defeated: defeated, over: over }; },
+      defeatOpponent: function () {
+        if (over) return fail('knocker-over');
+        defeated += 1;
+        return { ok: true, defeated: defeated };
+      },
+      takeDamage: function (amount) {
+        if (over) return fail('knocker-over');
+        if (typeof amount !== 'number' || amount < 0) return fail('bad-amount');
+        health = Math.max(0, health - amount);
+        if (health <= 0) over = true;
+        return { ok: true, health: health, over: over };
+      }
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // Headless self-test. Runs only when invoked; never on load.
+  // ------------------------------------------------------------------
+  function selfTest() {
+    var results = [];
+    function check(name, cond) { results.push({ name: name, pass: !!cond }); }
+    var omg = createOmgLayer();
+    check('omg costs known', omg.costs()['break-out'] === 2 && omg.costs()['ring-breaker'] === 3);
+    check('assign + hasSkill', (function () {
+      omg.assign('king', ['comeback', 'ladder-daredevil'], ['adrenaline']);
+      return omg.hasSkill('king', 'comeback').has && !omg.hasSkill('king', 'nope').has;
+    })());
+    check('hasSkill refuses unknown fighter', !omg.hasSkill('ghost', 'comeback').ok);
+    check('register spot', omg.registerSpot({ id: 's1', kind: 'dive-finisher', trigger: 'atop-ladder-opponent-below' }).ok);
+    check('register spot rejects bad kind', !omg.registerSpot({ id: 's2', kind: 'moon', trigger: 'x' }).ok);
+    check('register spot needs trigger', !omg.registerSpot({ id: 's3', kind: 'dive-finisher' }).ok);
+    check('cost gate passes with 1', omg.costGate({ finishersStored: 1 }, 'dive-finisher').ok);
+    check('cost gate refuses break-out with 1', !omg.costGate({ finishersStored: 1 }, 'break-out').ok);
+    check('cost gate passes break-out with 2', omg.costGate({ finishersStored: 2 }, 'break-out').ok);
+    check('cost gate refuses unknown kind', !omg.costGate({ finishersStored: 5 }, 'moon').ok);
+    var mcNull = createMatchCreator({ singles: {} }, null);
+    check('match creator refuses null rule values', mcNull && mcNull.ok === false && mcNull.reason === 'null-rule-values');
+    var mcMissing = createMatchCreator({ singles: {} }, { countOutLimit: 10 });
+    check('match creator refuses missing values', mcMissing && mcMissing.ok === false && mcMissing.reason === 'missing-rule-values');
+    var mc = createMatchCreator(
+      { singles: {}, 'steel-cage': {} },
+      { countOutLimit: 10, timeLimitDefault: 20, ropeBreakEnabled: true, dq: true, countOut: true, ropeBreak: true, fallsCountAnywhere: false, interference: false, blood: true, weightDetection: true });
+    check('match creator builds', mc.ok);
+    var built = mc.build({ baseType: 'singles', participants: 2, winCondition: 'pin', toggles: { dq: false } });
+    check('custom match builds with toggles', built.ok && built.match.toggles.dq === false && built.match.timeLimitMinutes === 20);
+    check('cage scoping refuses escape-cage on singles', !mc.build({ baseType: 'singles', participants: 2, winCondition: 'escape-cage' }).ok);
+    check('cage scoping allows escape-cage on cage', mc.build({ baseType: 'steel-cage', participants: 2, winCondition: 'escape-cage' }).ok);
+    check('bad win condition refused', !mc.build({ baseType: 'singles', participants: 2, winCondition: 'moon' }).ok);
+    var hud = createBodyHud();
+    check('hud starts white', hud.state().head.colour === 'white');
+    check('hud yellow band', hud.addDamage('head', 40).colour === 'yellow');
+    check('hud red band', hud.addDamage('head', 60).colour === 'red');
+    check('hud caps at 100', hud.addDamage('head', 50).value === 100);
+    check('hud submission factor scales', hud.submissionFactor('head').factor === 2);
+    check('hud refuses bad part', !hud.addDamage('tail', 10).ok);
+    var tower = createTowerRun({ id: 't1', rungs: [{ opp: 'a' }, { opp: 'b' }] }, 'king');
+    check('tower rung 1', tower.currentRung().opp === 'a');
+    check('tower win rung advances', tower.winRung().rung === 1);
+    check('tower completes', tower.winRung().complete === true);
+    var tower2 = createTowerRun({ id: 't1', rungs: [{ opp: 'a' }, { opp: 'b' }] }, 'king');
+    check('tower loss resets to zero', tower2.loseRung().resetTo === 0 && tower2.state().failed === true);
+    check('tower refuses no rungs', !createTowerRun({ id: 't', rungs: [] }, 'king').ok);
+    check('creation manifest validates', validateCreationManifest({ kind: 'moveset', id: 'm1', name: 'King', payloadRef: 'local/m1.json', version: 1 }).ok);
+    check('creation manifest refuses bad kind', !validateCreationManifest({ kind: 'moon', id: 'm1', name: 'x', payloadRef: 'p', version: 1 }).ok);
+    check('creation manifest refuses missing payload', !validateCreationManifest({ kind: 'moveset', id: 'm1', name: 'x', version: 1 }).ok);
+    var sc = createScramble({ durationMinutes: 20, entryIntervalMinutes: 5, totalWrestlers: 5 });
+    check('scramble refuses null duration', !createScramble({ entryIntervalMinutes: 5, totalWrestlers: 5 }).ok);
+    check('scramble last fall wins', (function () {
+      sc.recordFall('a', 5); sc.recordFall('b', 12);
+      return sc.winner().winner === 'b' && sc.winner().rule === 'last-fall-scorer';
+    })());
+    check('scramble no falls no winner', !createScramble({ durationMinutes: 20, entryIntervalMinutes: 5, totalWrestlers: 5 }).winner().ok);
+    var sk = createSlobberKnocker(100);
+    check('slobber knocker counts defeats', sk.defeatOpponent().defeated === 1 && sk.defeatOpponent().defeated === 2);
+    check('slobber knocker one health bar ends run', sk.takeDamage(100).over === true && !sk.defeatOpponent().ok);
+    check('slobber knocker refuses null health', !createSlobberKnocker(null).ok);
+    var passed = results.filter(function (r) { return r.pass; }).length;
+    return { total: results.length, passed: passed, failed: results.filter(function (r) { return !r.pass; }), results: results };
+  }
+
+  var api = {
+    createOmgLayer: createOmgLayer,
+    createMatchCreator: createMatchCreator,
+    createBodyHud: createBodyHud,
+    createTowerRun: createTowerRun,
+    validateCreationManifest: validateCreationManifest,
+    createScramble: createScramble,
+    createSlobberKnocker: createSlobberKnocker,
+    OMG_COSTS: OMG_COSTS,
+    OMG_SPOT_KINDS: OMG_SPOT_KINDS,
+    RULE_TOGGLES: RULE_TOGGLES,
+    WIN_CONDITIONS: WIN_CONDITIONS,
+    BODY_PARTS: BODY_PARTS,
+    CREATION_KINDS: CREATION_KINDS,
+    selfTest: selfTest
+  };
+  if (typeof window !== 'undefined') window.BANNON_OMG_MATCHCREATOR = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  return api;
+})();
+</script>
+</body>
+</html>

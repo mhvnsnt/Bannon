@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>BANNON Modded Moves — Demo Viewer</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#141414;color:#eee;margin:0;padding:16px}
+h1{font-size:20px}
+#banner{padding:12px;margin:12px 0;font-weight:bold}
+#banner.no-clip{background:#4d1a1a}
+#banner.has-clip{background:#173d22}
+#view{width:100%;height:520px;background:#000;display:block}
+button{padding:6px 12px;margin:4px 4px 4px 0;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+small{color:#aaa}
+#log{white-space:pre-wrap;background:#222;padding:10px;min-height:60px}
+.move-row{padding:6px 10px;margin:4px 0;background:#222}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+</head>
+<body>
+<!--
+  BANNON MODDED MOVES — DEMO VIEWER, 2026-11-22.
+  Attacker: Finn Balor 2019 (best rig, 177 skin joints, measured — see
+  RIGS_AND_MOVESET.md). Receiver: Big Cass (next-best, 175 skin joints).
+  GLBs: ../bannon-list3-work/glb/finn_balor_2019.glb and big_cass.glb.
+  Loader pattern: same as BANNON_RING_2K.html — the host page supplies
+  THREE + THREE.GLTFLoader (r128), this brick calls new THREE.GLTFLoader().
+  The wh-mocap-viewer (mhvnsnt/wh-mocap-viewer) is a GitHub repo, not a file
+  in this workspace, so its clip-playback code could not be copied here;
+  this viewer follows the same approach it is described as using — two
+  figures on screen, a decoded clip JSON applied to the skeletons by
+  JOINT NAME — reconstructed from that description, not copied.
+  HONESTY RULE: if no decoded clip JSON is found, this page shows the two
+  rigs in BIND POSE and says so in the banner. It does NOT play a fake
+  Coup De Grace, and it does NOT fake the chop: the chop (4662, PR #353)
+  is live only inside the Bannon engine — its frame data is not a JSON
+  file in this workspace, so there is no chop JSON for this page to load.
+  When the decode lane drops a clip JSON into decoded/<clipId>.json next
+  to this page (or the user picks one with the file input), the matching
+  move's Play button enables and the clip plays for real.
+-->
+<h1>BANNON Modded Moves — Demo Viewer</h1>
+<div id="banner" class="no-clip">Checking for decoded clips…</div>
+<p><small>Attacker: <b>Finn Balor 2019</b> — best rig (177 skin joints, 71,927 tris).
+Receiver: <b>Big Cass</b> — next-best rig (175 skin joints, 90,344 tris).
+Drag to orbit, wheel to zoom. Rigs render in bind pose until a decoded clip plays.</small></p>
+<canvas id="view" width="960" height="520"></canvas>
+<h2>Staged moves — first decode batch</h2>
+<div id="moves"></div>
+<p><small>Or load a decoded clip JSON directly: <input type="file" id="clipFile" accept=".json"></small></p>
+<h2>Clip JSON format (what the decode lane must produce)</h2>
+<pre><small>{
+  "clip_id": "54889",
+  "move": "Coup De Grace 2",
+  "fps": 30,
+  "frames": [
+    { "attacker": { "J_Hips": [x, y, z, w], "J_Spine": [...] },
+      "receiver": { "J_Hips": [x, y, z, w] } },
+    ...
+  ]
+}</small></pre>
+<p><small>Each frame maps JOINT NAME → quaternion [x, y, z, w] (rotation only;
+positions stay at bind). "attacker" is required; "receiver" is optional —
+without it the receiver holds bind pose and is labelled as having no paired
+data. J_Opponent in the GLB is the paired-opponent root, not a clip actor.
+Drop the file at <code>decoded/&lt;clipId&gt;.json</code> next to this page.</small></p>
+<h2>Log</h2>
+<div id="log"></div>
+<script>
+'use strict';
+/* ------------------------------------------------------------------ */
+/* 0. Rigs + staged moves. Measured numbers from the GLB parse,       */
+/*    2026-11-22 (see RIGS_AND_MOVESET.md). No joint count invented.  */
+/* ------------------------------------------------------------------ */
+var RIGS = {
+  attacker: { file:'../bannon-list3-work/glb/finn_balor_2019.glb', label:'Finn Balor 2019', joints:177, tris:71927, x:-1.1 },
+  receiver: { file:'../bannon-list3-work/glb/big_cass.glb', label:'Big Cass', joints:175, tris:90344, x:1.1 }
+};
+var STAGED = [
+  { clipId:'54889', move:'Coup De Grace 2', pack:'dexter' },
+  { clipId:'40944', move:'Rope Walking Coup De Grace', pack:'golden-modders' },
+  { clipId:'55256', move:'Standing Shooting Star Press Kamigoye', pack:'dexter' },
+  { clipId:'55257', move:'Stinger Splash + Butterfly Suplex', pack:'dexter' }
+];
+var DECODED_DIR = 'decoded/';
+var logEl = document.getElementById('log');
+var bannerEl = document.getElementById('banner');
+function log(msg){ logEl.textContent += msg + '\n'; }
+function setBanner(text, hasClip){
+  bannerEl.textContent = text;
+  bannerEl.className = hasClip ? 'has-clip' : 'no-clip';
+}
+function setNoClipBanner(found){
+  setBanner('NO DECODED CLIP IN HAND — showing both rigs in BIND POSE ONLY. ' +
+    'This is NOT a Coup De Grace, NOT a Shooting Star, NOT any staged move. ' +
+    'The only 2K26 clip live in a match today is the chop (4662, PR #353), and its frame data ' +
+    'is not a JSON file in this workspace, so this page cannot play it either — it will not fake it. ' +
+    'Pipeline proof so far: both GLBs load and render. ' +
+    'When the decode lane drops a clip JSON into ' + DECODED_DIR + '<clipId>.json, its Play button enables.',
+    false);
+}
+/* ------------------------------------------------------------------ */
+/* 1. Three.js scene. Same host-supplied THREE + GLTFLoader pattern   */
+/*    as BANNON_RING_2K.html (r128). Minimal drag-orbit, no extra     */
+/*    CDN dependency.                                                  */
+/* ------------------------------------------------------------------ */
+var renderer, scene, camera, skeletons = {}, clock = { t:0 };
+var clip = null;          /* { clip_id, move, fps, frames } once loaded */
+var clipPlaying = false, clipFrame = 0, clipAccum = 0;
+var rigState = { attacker:false, receiver:false };
+function initScene(){
+  var canvas = document.getElementById('view');
+  if (typeof THREE === 'undefined'){ setBanner('THREE.js failed to load from CDN — no 3D view. The clip status below still stands: no decoded clip in hand.', false); log('THREE undefined (CDN unreachable?)'); return false; }
+  renderer = new THREE.WebGLRenderer({ canvas:canvas, antialias:true });
+  renderer.setSize(960, 520, false);
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0a0a0a);
+  camera = new THREE.PerspectiveCamera(45, 960/520, 0.1, 100);
+  camera.position.set(0, 1.6, 5.2);
+  camera.lookAt(0, 1.0, 0);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+  var dir = new THREE.DirectionalLight(0xffffff, 0.9); dir.position.set(3, 5, 4); scene.add(dir);
+  var grid = new THREE.GridHelper(8, 8, 0x444444, 0x222222); scene.add(grid);
+  /* drag to orbit, wheel to zoom */
+  var dragging = false, px = 0, py = 0, theta = 0, phi = 0.35, radius = 5.2;
+  canvas.addEventListener('pointerdown', function(e){ dragging = true; px = e.clientX; py = e.clientY; });
+  window.addEventListener('pointerup', function(){ dragging = false; });
+  window.addEventListener('pointermove', function(e){
+    if (!dragging) return;
+    theta -= (e.clientX - px) * 0.005; phi -= (e.clientY - py) * 0.005;
+    phi = Math.max(0.05, Math.min(1.4, phi)); px = e.clientX; py = e.clientY;
+    camera.position.set(radius * Math.sin(phi) * Math.sin(theta), 1.0 + radius * Math.cos(phi), radius * Math.sin(phi) * Math.cos(theta));
+    camera.lookAt(0, 1.0, 0);
+  });
+  canvas.addEventListener('wheel', function(e){ e.preventDefault(); radius = Math.max(2, Math.min(12, radius + e.deltaY * 0.005)); camera.position.setLength(radius); }, { passive:false });
+  return true;
+}
+function loadRig(key){
+  var rig = RIGS[key];
+  if (typeof THREE === 'undefined' || !THREE.GLTFLoader){ log('no GLTFLoader for ' + key); return; }
+  new THREE.GLTFLoader().load(rig.file, function(gltf){
+    gltf.scene.position.x = rig.x;
+    scene.add(gltf.scene);
+    var bones = {};
+    gltf.scene.traverse(function(o){ if (o.isBone || o.type === 'Bone') bones[o.name] = o; });
+    /* SkinnedMesh skeletons also expose bones; collect from them too. */
+    gltf.scene.traverse(function(o){
+      if (o.isSkinnedMesh && o.skeleton) o.skeleton.bones.forEach(function(b){ bones[b.name] = b; });
+    });
+    skeletons[key] = bones;
+    rigState[key] = true;
+    log(rig.label + ' loaded: ' + Object.keys(bones).length + ' bones found by name (' + rig.joints + ' skin joints in the GLB).');
+    if (rigState.attacker && rigState.receiver) log('Both rigs loaded. Bind pose shown — no motion until a decoded clip plays.');
+  }, undefined, function(err){
+    log('FAILED to load ' + rig.label + ' (' + rig.file + '): ' + (err && err.message ? err.message : err));
+  });
+}
+/* ------------------------------------------------------------------ */
+/* 2. Clip playback. Joint-name mapped, rotation only. A frame that   */
+/*    names a joint the rig does not have is skipped and counted,     */
+/*    never silently retargeted onto a different joint.                */
+/* ------------------------------------------------------------------ */
+function applyFrame(frame){
+  if (!frame) return { applied:0, missing:0 };
+  var applied = 0, missing = 0;
+  [['attacker', 'attacker'], ['receiver', 'receiver']].forEach(function(pair){
+    var side = pair[0], key = pair[1];
+    var joints = frame[side];
+    if (!joints || !skeletons[key]) return;
+    Object.keys(joints).forEach(function(name){
+      var bone = skeletons[key][name];
+      if (!bone){ missing++; return; }
+      var q = joints[name];
+      if (q && q.length === 4){ bone.quaternion.set(q[0], q[1], q[2], q[3]); applied++; }
+    });
+  });
+  return { applied:applied, missing:missing };
+}
+function loadClipData(data, sourceLabel){
+  if (!data || !data.frames || !data.frames.length){
+    log('Rejected clip JSON from ' + sourceLabel + ': no frames array.');
+    return false;
+  }
+  clip = data;
+  clipPlaying = true; clipFrame = 0; clipAccum = 0;
+  var hasReceiver = data.frames.some(function(f){ return f.receiver && Object.keys(f.receiver).length; });
+  setBanner('PLAYING DECODED CLIP ' + (data.clip_id || '?') + ' — ' + (data.move || 'unnamed move') +
+    ' (' + data.frames.length + ' frames @ ' + (data.fps || 30) + 'fps, from ' + sourceLabel + '). ' +
+    (hasReceiver ? 'Paired receiver data present.' : 'NO paired receiver data — receiver holds bind pose.'),
+    true);
+  log('Loaded clip ' + (data.clip_id || '?') + ' (' + (data.move || '') + '): ' + data.frames.length + ' frames from ' + sourceLabel + '.');
+  return true;
+}
+function tryLoadDecodedClip(clipId, moveName){
+  var url = DECODED_DIR + clipId + '.json';
+  return fetch(url).then(function(r){
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }).then(function(data){
+    if (loadClipData(data, url)) enablePlayButton(clipId, true);
+    return true;
+  }).catch(function(){
+    log('No decoded clip yet at ' + url + ' (' + moveName + ' — needs decode).');
+    return false;
+  });
+}
+/* ------------------------------------------------------------------ */
+/* 3. UI: staged-move rows. Play is DISABLED until a decoded clip    */
+/*    JSON actually exists. 'Needs decode' is shown, never hidden.    */
+/* ------------------------------------------------------------------ */
+function enablePlayButton(clipId, on){
+  var btn = document.getElementById('play-' + clipId);
+  if (btn) btn.disabled = !on;
+}
+function renderMoves(){
+  var box = document.getElementById('moves');
+  STAGED.forEach(function(m){
+    var div = document.createElement('div');
+    div.className = 'move-row';
+    var b = document.createElement('b'); b.textContent = m.move + ' ';
+    var small = document.createElement('small');
+    small.textContent = '(' + m.pack + ', clip #' + m.clipId + ') — staged, NOT decoded — ';
+    var btn = document.createElement('button');
+    btn.id = 'play-' + m.clipId;
+    btn.textContent = 'Play decoded clip';
+    btn.disabled = true;
+    btn.onclick = function(){
+      if (!clip || String(clip.clip_id) !== m.clipId){ tryLoadDecodedClip(m.clipId, m.move); return; }
+      clipPlaying = true; clipFrame = 0;
+    };
+    var tag = document.createElement('span');
+    tag.textContent = 'needs decode';
+    tag.style.color = '#e88';
+    div.appendChild(b); div.appendChild(small); div.appendChild(btn); div.appendChild(document.createTextNode(' ')); div.appendChild(tag);
+    box.appendChild(div);
+  });
+}
+document.getElementById('clipFile').addEventListener('change', function(e){
+  var f = e.target.files && e.target.files[0];
+  if (!f) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    try { loadClipData(JSON.parse(reader.result), 'picked file ' + f.name); }
+    catch (err){ log('Picked file is not valid clip JSON: ' + err.message); }
+  };
+  reader.readAsText(f);
+});
+/* ------------------------------------------------------------------ */
+/* 4. Main loop. No clip = bind pose, rendered as-is, labelled so.    */
+/* ------------------------------------------------------------------ */
+function tick(){
+  requestAnimationFrame(tick);
+  if (!renderer) return;
+  if (clip && clipPlaying){
+    var fps = clip.fps || 30;
+    clipAccum += 1/60;
+    var step = 1/fps;
+    while (clipAccum >= step){
+      clipAccum -= step;
+      var r = applyFrame(clip.frames[clipFrame]);
+      if (clipFrame === 0 && r.missing) log('Clip frame 0: ' + r.missing + ' joint name(s) not found on the rig(s) — skipped, not retargeted.');
+      clipFrame++;
+      if (clipFrame >= clip.frames.length){ clipFrame = 0; }
+    }
+  }
+  renderer.render(scene, camera);
+}
+if (initScene()){
+  loadRig('attacker');
+  loadRig('receiver');
+  renderMoves();
+  setNoClipBanner();
+  Promise.all(STAGED.map(function(m){ return tryLoadDecodedClip(m.clipId, m.move); })).then(function(results){
+    if (!results.some(Boolean)) log('No decoded clip JSON found in ' + DECODED_DIR + ' — bind pose only, as labelled above.');
+  });
+  tick();
+} else {
+  renderMoves();
+}
+window.BANNON_MOD_DEMO = {
+  RIGS:RIGS, STAGED:STAGED, loadClipData:loadClipData,
+  tryLoadDecodedClip:tryLoadDecodedClip, applyFrame:applyFrame,
+  getClip:function(){ return clip; }
+};
+</script>
+</body></html>
