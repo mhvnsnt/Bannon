@@ -5,6 +5,13 @@
 NWC files stay in this directory as the saved alternate colorway — see the
 NWC note in the Canon section.
 
+**2026-11-23 update 2 (same day, ~09:38):** Mars approved the revised
+arena image `nwc-arena-boombox.png` ("that's perfect") as the NWC DEFAULT
+arena — a giant boombox made of lights at the top of the stage with NWC in
+lights, and a varied-motif apron (no NWC text on the apron). It replaces
+`nwc-arena-bw.png` as the default; the B&W arena stays as the earlier pass.
+Full design spec: `docs/nwc-arena-spec.md` (nWo Souled Out study).
+
 Assets landed in `assets/branding/` (the established hero-art home, documented
 in `docs/BANNON_BRANDING.md`, consumed by the branding brick
 `tools/branding/BANNON_BRANDING.html`). Game-code wiring is Bannon-side;
@@ -21,7 +28,8 @@ this doc is the spec for where each asset goes.
 | `awe-arena.png` | 1920×1280 | AWE arena at showtime — packed gold-lit stadium, pyro, giant AWE titantron, AWE apron, GLOBAL SPECTACLE barricade |
 | `jpcw-arena.png` | 2352×1008 | JPCW arena at showtime — ice-blue spotlights and haze, JPCW titantron/apron, STRONG STYLE barricades |
 | `nwc-arena.png` | 2352×1008 | NWC arena at showtime — gritty industrial warehouse, green strobes and smoke, glitching NWC titantron, HOSTILE TAKEOVER banner. **Saved ALTERNATE colorway** (see NWC note below) |
-| `nwc-arena-bw.png` | 1920×1280 | **NWC DEFAULT arena** at showtime — black-and-white urban warehouse arena, graffiti walls, city skyline through haze, spotlights and smoke, NWC titantron. Mars-approved default NWC arena look (2026-11-23) |
+| `nwc-arena-bw.png` | 1920×1280 | NWC arena at showtime — black-and-white urban warehouse arena, graffiti walls, city skyline through haze, spotlights and smoke, NWC titantron. **Earlier pass, kept** — superseded as the default by `nwc-arena-boombox.png` (see below). Mars-approved 2026-11-23 |
+| `nwc-arena-boombox.png` | 1920×1280 | **NWC DEFAULT arena** at showtime — the approved arena design: black-and-white urban arena, lighted grand staircase, TV wall of NWC screens, titantron NWC + HOSTILE TAKEOVER, spray-paint NWC on the mat, and a **giant boombox made of lights at the top of the stage with NWC in lights**; the apron carries varied black-and-white street motifs (lightning bolt, city skyline, boombox, stars, tags) with no NWC text. Mars-approved default ("that's perfect", 2026-11-23 ~09:38) |
 | `bannon-key-art.png` | 1920×1280 | Bannon game key art — two fictional wrestlers facing off, one hoisting a gold belt, huge metallic BANNON title across the top |
 | `awe-ppv-poster.png` | 1120×2240 (portrait) | PPV poster for AWE's flagship event GLOBAL SPECTACLE — gold stadium, fireworks, two silhouetted wrestlers in the ring |
 
@@ -33,7 +41,7 @@ same directory (landed with the images).
 | Asset | Game surface |
 |---|---|
 | `awe-logo.png`, `jpcw-logo.png`, `nwc-logo-bw.png` | **Show select** — the show card / show-picker logo for each promotion's show (AWE flagship, FRIDAY NIGHT JPCW, MONDAY NIGHT NWC). NWC's default is the black-and-white logo; `nwc-logo.png` (green) is the saved alternate colorway. Also usable as a full-frame **titantron still** (see the text note below). |
-| `awe-arena.png`, `jpcw-arena.png`, `nwc-arena-bw.png` | **Arena select** — the backdrop/card image for each promotion's arena. NWC's default is the black-and-white arena; `nwc-arena.png` (green) is the saved alternate colorway. Also usable as the **show hub** background for that promotion's show. |
+| `awe-arena.png`, `jpcw-arena.png`, `nwc-arena-boombox.png` | **Arena select** — the backdrop/card image for each promotion's arena. NWC's default is the boombox arena (`nwc-arena-boombox.png`); `nwc-arena-bw.png` is the earlier pass and `nwc-arena.png` (green) is the saved alternate colorway. Also usable as the **show hub** background for that promotion's show. |
 | `bannon-key-art.png` | **Title screen / main menu** — the game's key art. Sits alongside the existing `keyart_bannon_arena.png` / `keyart_bannon_champion.png`; this one carries the BANNON title baked in. |
 | `awe-ppv-poster.png` | **Show hub** — the PPV/event poster for AWE's flagship event. Portrait format; do not crop to landscape. |
 
@@ -42,7 +50,7 @@ same directory (landed with the images).
 The 12 existing files in this directory (`emblem_*`, `show_bannon_*`,
 `keyart_bannon_*`) are **text-free by design**: the branding brick's canvas
 generators draw every word (show name, BANNON, slogan) on top of the art, so
-no generated text can garble. These 10 images are the opposite — the
+no generated text can garble. These 11 images are the opposite — the
 **wordmarks and taglines are baked into the pixels**. That decides where
 they can and cannot go:
 
@@ -69,6 +77,11 @@ they can and cannot go:
   the NWC Warehouse / Iron Directorate HQ (hence the warehouse arena).
   The green accent `#22ff88` + lightning-bolt mark is the SAVED ALTERNATE
   colorway (`nwc-logo.png`, `nwc-arena.png`) — keep it, do not delete it.
+  **Color-theme clarification (Mars 2026-11-23 ~09:38): black-and-white is
+  NWC's MAIN COLOR THEME — not black-and-white-only lighting and NOT a
+  black-and-white screen overlay/filter.** The game renders in full color;
+  NWC's show design is black-and-white as its identity. Default arena
+  design: `nwc-arena-boombox.png`, full spec in `docs/nwc-arena-spec.md`.
 - BANNON show branding only — no WWE / WWE 2K / RAW / SmackDown or any real
   WWE/2K branding anywhere in these images (Mars's firm 2026-11-21 rule).
 
@@ -90,7 +103,9 @@ they can and cannot go:
   name. The turnbuckle pads also carry small "W" marks (the generator
   pulled WWE visual language) — that clashes with the no-WWE-branding
   rule; regenerate or crop if it shows. Both flagged to Mars when the art
-  was approved (2026-11-23).
+  was approved (2026-11-23). Both issues are FIXED in the default
+  `nwc-arena-boombox.png` (no event line on the titantron; plain black
+  turnbuckle pads).
 - **Logo backgrounds are near-black, not transparent** — these are show-logo
   lockups for dark backgrounds, not cut-out PNGs. The existing SVG vector
   logos (`bannon-arenas-shows/logos/src/`, show-logos lane, PR #208) remain
