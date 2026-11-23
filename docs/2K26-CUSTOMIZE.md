@@ -353,6 +353,61 @@ tights' waistband; the face paint sits under the beard mesh (a separate
 mesh, so it overlays the paint); sculpt changes nothing visible on 2K26
 models (no morph targets — see Findings).
 
+## PS-2 slot proof (2026-11-23, v1.2.0)
+
+The part-swap program's PS-2 lane proved the remaining 24 mesh slots the
+way HAIR was proven — swap → render (bind + posed) → eye-check — on
+canonical-skeleton targets (Locomotive Albert 1999, 175 joints; Astrid
+for BRASSIERE; Kelly Kelly for the Uint16 case). Per-slot report +
+renders: `docs/2k26-customize/PS2-SLOT-PROOF.md` and
+`docs/2k26-customize/renders/ps2-*.png`.
+
+Engine changes in v1.2.0 (all in this PR):
+
+- **Slot-map `fit` field.** `setPart`'s head/body fit target now comes
+  from the slot map (`fit:'head'` for hair, eyes, lashes, teeth,
+  makeup, glasses, mask, cap, pierce; `fit:'body'` for the rest). The
+  old category-name regex mis-fitted MASK / MAKE_UP / CAP_HATS /
+  PIERCE as body parts — and `_fitTo` recentres on the reference mesh,
+  so a mask fitted to the body lands on the torso. Mesh-name calls keep
+  the regex, extended to the head-part names.
+- **Small head parts skip the band push-out.** The push-out is a
+  garment-clearance mechanism whose elliptical profile is built from
+  the head's cross-section INCLUDING the nose, so a surface detail
+  (lash, eyeshadow, teeth, eyeball) sitting on the face plane reads as
+  deep inside the ellipse and gets shoved centimetres outward — a 2-4x
+  distortion on a 1cm part (PS-2 diag: lash x ±0.053 → ±0.098, eyes
+  ±0.047 → ±0.112, with the step-1 scale ~1.0 and the skinning
+  identity — the push-out is the only remaining transform). Parts
+  smaller than 40% of the head's largest dimension skip it; hair/mask/
+  cap are large and keep it. Without this fix EYE / EYELASHE / MAKE_UP
+  / TEETH are unprovable.
+- **Uint16 upgrade ordering (bug, also in v1.1.0).** The upgrade ran
+  AFTER the remap wrote into the Uint8 array, so values ≥ 256 were
+  already wrapped (276 → 20) before the upgrade copied them. Both
+  bricks now remap in two passes (find maxTi without writing; upgrade;
+  write). Real case: Animal's hair (Uint8) onto Kelly Kelly (509
+  joints) remaps 706 entries to indices ≥ 256 — proven live in the
+  browser on both the `setPart` and `swapHair` paths. The same fix was
+  folded into `BANNON_BODY_MORPHS.swapPart` (v1.2.0), which also
+  dropped the r128-missing `getComponent`/`setComponent` calls for
+  direct array access.
+
+Findings from the proof (see PS2-SLOT-PROOF.md for the per-slot table):
+
+- The push-out targets the BODY surface, not overlying garments: a
+  belt/top/jacket chest swapped onto a singlet-wearing target is
+  buried under the singlet (BELT re-proved on bare-midriff Astrid;
+  TOPS/JACKETS/UNDERWEAR/SOCKS re-proved with the covering garment
+  hidden — the creator lets the user remove garments).
+- The per-axis fit centres on the BODY's centre, which misplaces
+  off-centre parts in Z: the elbow pad sits ~2cm too far back and
+  hides inside the arm (bind bounds correct, only its edge peeks
+  out). Limb-aware centring is a PS-3 fit improvement, not a PS-2 fix.
+- `swapHair` hides only the same-named mesh: on a target with
+  multi-mesh hair (Kelly Kelly's M_Hair + M_Hair2), the second mesh
+  stays visible. `setPart('HAIR')` hides all of the slot's meshes.
+
 ## Gaps / follow-ups (not done, not claimed)
 
 - **In-game verification** — owed after the v3 deploy: the engine has been

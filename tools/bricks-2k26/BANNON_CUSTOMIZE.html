@@ -17,7 +17,11 @@
      fit for body parts). The part keeps its own vertices, UVs, weights
      and material. Donors come from the part-donor index
      (assets/creation/wwe2k26-part-donors.json), built from a real GLB
-     survey — never invented.
+     survey — never invented. PS-2 (2026-11-23): the head/body fit target
+     now comes from the slot map's fit field per slot (MASK / MAKE_UP /
+     CAP_HATS / PIERCE are head parts — the old category-name regex
+     fitted them to the body, which lands a mask on the torso because
+     _fitTo recentres on the reference mesh).
   2. COLORS — recolor any slot's meshes (material tint, the same mechanism
      applyFighterSpec already uses for the procedural body).
   3. LOGOS — composite images from the BANNON_IMAGES registry (2,000 slots)
@@ -88,7 +92,7 @@
 if (window.BANNON_CUSTOMIZE) return; // idempotent — never double-install
 var B = window.BANNON_CUSTOMIZE = {
   enabled: true, // KILL SWITCH
-  version: '1.1.0',
+  version: '1.2.0',
 
   // ---- loaded data (see loadData) ----
   catalog: null,        // { parts:[...], _meta:{...} } or null
@@ -410,7 +414,16 @@ var B = window.BANNON_CUSTOMIZE = {
         // Fallback joint for donor bones with no same-named target bone:
         // head parts fall back to the head bone, body parts to the hips/
         // root (a body part falling back to the head would be wrong).
-        var headPart = /hair|head|face|eye|teeth|glass/i.test(String(category));
+        // Head vs body comes from the SLOT MAP's fit field (fit:'head'
+        // for hair, eyes, lashes, teeth, makeup, glasses, mask, cap,
+        // pierce; fit:'body' for everything else). The category-name
+        // regex alone mis-fits MASK / MAKE_UP / CAP_HATS / PIERCE as
+        // body parts — and _fitTo recentres on the reference mesh, so a
+        // mask fitted to the body lands on the torso. Mesh-name calls
+        // (no slot spec) keep the regex, extended to the head-part
+        // names (PS-2, 2026-11-23).
+        var headPart = (spec && spec.fit) ? (spec.fit === 'head')
+          : /hair|head|face|eye|teeth|glass|mask|cap|make|shadow|pierce|lash/i.test(String(category));
         var fallbackIdx = 0;
         (function(){
           var want = headPart ? [/head/] : [/hips|pelvis/, /root|spine/];
@@ -467,17 +480,23 @@ var B = window.BANNON_CUSTOMIZE = {
                 // #268's swapPart uses them too — it only works on newer
                 // three.) Array access works on every version.
                 var arr = skinIndex.array;
+                // TWO PASSES, in this order: the first pass finds the
+                // highest remapped target index WITHOUT writing, so the
+                // Uint16 upgrade below happens BEFORE any write —
+                // writing 276 into a Uint8 array wraps it to 20 at
+                // write time, and upgrading afterwards only copies the
+                // wrapped values (caught by the PS-2 Uint16 test
+                // 2026-11-23: the original ordering upgraded after the
+                // write, so it never actually saved a wrapped index).
                 var maxTi = 0;
                 for (var vi = 0; vi < skinIndex.count; vi++){
                   for (var k = 0; k < 4; k++){
-                    var di = arr[vi * 4 + k];
-                    var dn = donorBones[di] ? B._norm(donorBones[di].name) : '';
-                    var ti = (dn in targetBoneByNorm) ? targetBoneByNorm[dn] : fallbackIdx;
-                    arr[vi * 4 + k] = ti;
-                    if (ti > maxTi) maxTi = ti;
+                    var di0 = arr[vi * 4 + k];
+                    var dn0 = donorBones[di0] ? B._norm(donorBones[di0].name) : '';
+                    var ti0 = (dn0 in targetBoneByNorm) ? targetBoneByNorm[dn0] : fallbackIdx;
+                    if (ti0 > maxTi) maxTi = ti0;
                   }
                 }
-                skinIndex.needsUpdate = true;
                 // A Uint8 JOINTS_0 array can't hold a target joint index
                 // >= 256 — it would wrap. Upgrade the attribute to
                 // Uint16 when the remap needs it.
@@ -486,7 +505,17 @@ var B = window.BANNON_CUSTOMIZE = {
                   for (var wi = 0; wi < arr.length; wi++) wide[wi] = arr[wi];
                   donorMesh.geometry.setAttribute('skinIndex',
                     new THREE.BufferAttribute(wide, 4));
+                  skinIndex = donorMesh.geometry.attributes.skinIndex;
+                  arr = skinIndex.array;
                 }
+                for (var vi2 = 0; vi2 < skinIndex.count; vi2++){
+                  for (var k2 = 0; k2 < 4; k2++){
+                    var di = arr[vi2 * 4 + k2];
+                    var dn = donorBones[di] ? B._norm(donorBones[di].name) : '';
+                    arr[vi2 * 4 + k2] = (dn in targetBoneByNorm) ? targetBoneByNorm[dn] : fallbackIdx;
+                  }
+                }
+                skinIndex.needsUpdate = true;
               }
               donorMesh.skeleton = targetSkeleton;
               donorMesh.bindMatrix.copy(targetSkinned.bindMatrix);
@@ -575,7 +604,32 @@ var B = window.BANNON_CUSTOMIZE = {
       }
       pos.needsUpdate = true;
       donorMesh.geometry.computeBoundingSphere();
-      B._pushOutOfBody(donorMesh, targetRef, isHead);
+      // Push-out skip for SMALL head parts (PS-2, 2026-11-23): the band
+      // push-out is a garment-clearance mechanism, and its elliptical
+      // profile is built from the head's cross-section INCLUDING the
+      // nose — so a surface detail (lash, eyeshadow, teeth, eyeball)
+      // sitting on the face plane reads as deep inside the ellipse and
+      // gets shoved centimetres outward: a 2-4x distortion on a 1cm
+      // part (PS-2 diag: lash x +-0.053 -> +-0.098, eyes +-0.047 ->
+      // +-0.112, with the step-1 scale ~1.0 and the skinning identity —
+      // the push-out is the only remaining transform). Parts smaller
+      // than 40% of the head's largest dimension skip the push-out;
+      // the step-1 fit already places them on the surface. Hair, mask
+      // and cap are large and keep the push-out (ratios 0.76-1.0+;
+      // face details are 0.20-0.38, so 0.4 sits in a wide gap). Body
+      // parts are unaffected (all garment-scale, and the belt NEEDS
+      // the push-out to clear the gut).
+      var skipPush = false;
+      if (isHead){
+        donorMesh.geometry.computeBoundingBox();
+        var pb = donorMesh.geometry.boundingBox;
+        var ps = new THREE.Vector3();
+        pb.getSize(ps);
+        var pMax = Math.max(ps.x, ps.y, ps.z);
+        var tMax = Math.max(ts.x, ts.y, ts.z);
+        if (tMax > 0 && pMax / tMax < 0.4) skipPush = true;
+      }
+      if (!skipPush) B._pushOutOfBody(donorMesh, targetRef, isHead);
     }catch(e){}
   },
 

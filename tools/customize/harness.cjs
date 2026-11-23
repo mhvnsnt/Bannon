@@ -115,6 +115,106 @@ function fakeFighterFull(meshNames, boneNames, morphDict) {
   return f;
 }
 
+// ---- PS-2 stubs: synthetic skinned meshes for setPart fit checks ----
+// Position attribute stub (getX/getY/getZ/setXYZ/count), enough for the
+// brick's Box3/_fitTo/_pushOutOfBody math.
+function fakePosAttr(pts) {
+  const arr = pts.slice();
+  return {
+    count: arr.length / 3, needsUpdate: false,
+    getX(i) { return arr[i * 3]; },
+    getY(i) { return arr[i * 3 + 1]; },
+    getZ(i) { return arr[i * 3 + 2]; },
+    setXYZ(i, x, y, z) { arr[i * 3] = x; arr[i * 3 + 1] = y; arr[i * 3 + 2] = z; },
+    _arr: arr,
+  };
+}
+// Box corners around a centre (for head/body reference meshes).
+function boxPts(cx, cy, cz, sx, sy, sz) {
+  const out = [];
+  for (const dx of [-1, 1]) for (const dy of [-1, 1]) for (const dz of [-1, 1])
+    out.push(cx + dx * sx / 2, cy + dy * sy / 2, cz + dz * sz / 2);
+  return out;
+}
+function fakeSkinnedMesh(name, pts, boneNames, skinValues) {
+  const geo = {
+    attributes: {
+      position: fakePosAttr(pts),
+      skinIndex: { array: new Uint8Array(skinValues), count: skinValues.length / 4, needsUpdate: false },
+    },
+    setAttribute(n, a) { this.attributes[n] = a; },
+    computeBoundingSphere() {},
+  };
+  return { name, isMesh: true, isSkinnedMesh: true, visible: true,
+    geometry: geo, skeleton: { bones: boneNames.map((n) => ({ name: n })) },
+    bindMatrix: { copy() {} }, bindMatrixInverse: { copy() {} },
+    castShadow: false, receiveShadow: false };
+}
+// The last donor mesh served by the stub GLTFLoader (for inspection).
+let ps2Served = null;
+// Synthetic donor scenes for the PS-2 fit/Uint16 checks. Donor head
+// centre y=1.765, donor body centre y=0.845.
+function ps2DonorScene(url) {
+  const donorBones = ['J_Head', 'Hair_b11', 'J_Hips'];
+  const head = fakeSkinnedMesh('M_Head', boxPts(0, 1.765, 0.02, 0.28, 0.39, 0.24),
+    donorBones, [0, 0, 0, 0]);
+  const body = fakeSkinnedMesh('M_Body', boxPts(0, 0.845, 0.02, 1.72, 1.69, 0.37),
+    donorBones, [2, 2, 2, 2]);
+  let part = null;
+  if (url.indexOf('donor-mask') >= 0) {
+    part = fakeSkinnedMesh('M_Mask', [0, 1.75, 0.10, -0.08, 1.85, 0.05, 0.08, 1.85, 0.05, 0, 1.95, 0.0],
+      donorBones, [0, 0, 0, 0]);
+  } else if (url.indexOf('donor-tights') >= 0) {
+    part = fakeSkinnedMesh('M_Tights', [-0.1, 0.9, 0.1, 0.1, 0.9, 0.1, -0.1, 1.1, 0.05, 0.1, 1.1, 0.05],
+      donorBones, [2, 2, 2, 2]);
+  } else if (url.indexOf('donor-hair-u16') >= 0) {
+    // Hair weighted to donor bone 1 (Hair_b11) — the target carries
+    // Hair_b11 at index 276, so the remap must upgrade to Uint16.
+    part = fakeSkinnedMesh('M_Hair', [0, 1.8, 0.0, 0, 1.9, 0.0],
+      donorBones, [1, 0, 0, 0, 1, 1, 0, 0]);
+  } else if (url.indexOf('donor-lash') >= 0) {
+    // Small head part (lash-like): ~0.1m across vs the 0.4m head —
+    // ratio < 0.4, so _fitTo must SKIP the push-out (which would
+    // otherwise shove it centimetres outward, 2x its own size).
+    part = fakeSkinnedMesh('M_transB_eyelash',
+      [-0.05, 1.83, 0.13, 0.05, 1.83, 0.13, -0.04, 1.84, 0.14, 0.04, 1.84, 0.14],
+      donorBones, [0, 0, 0, 0]);
+  } else return null;
+  ps2Served = part;
+  const meshes = [head, body, part];
+  return { scene: { traverse(fn) { meshes.forEach(fn); } } };
+}
+// Target fighter with head/body reference meshes (head centre y=1.80,
+// body centre y=0.90 — deliberately offset from the donor's, so the fit
+// visibly moves the part) and a skeleton with the named bones.
+function ps2TargetFighter(boneNames) {
+  const head = fakeSkinnedMesh('M_Head', boxPts(0, 1.80, 0.02, 0.30, 0.40, 0.25),
+    boneNames, [0, 0, 0, 0]);
+  const body = fakeSkinnedMesh('M_Body', boxPts(0, 0.90, 0.02, 1.80, 1.70, 0.40),
+    boneNames, [0, 0, 0, 0]);
+  const bones = boneNames.map((n) => ({ name: n, isBone: true }));
+  const all = [head, body].concat(bones);
+  const f = {
+    name: 'PS2 Target',
+    model: {
+      traverse(cb) { all.forEach(cb); },
+      _meshes: [head, body],
+      scale: fakeScale(),
+      userData: {},
+      add(o) { o.parent = f.model; f.model._meshes.push(o); all.push(o); },
+      remove(o) { const i = f.model._meshes.indexOf(o); if (i >= 0) f.model._meshes.splice(i, 1); },
+    },
+    modelUrl: 'fake://ps2-target.glb',
+  };
+  return f;
+}
+function meshCentreY(mesh) {
+  const p = mesh.geometry.attributes.position;
+  let s = 0;
+  for (let i = 0; i < p.count; i++) s += p.getY(i);
+  return s / p.count;
+}
+
 // ---- sandbox ----
 const sandbox = {
   console,
@@ -154,7 +254,7 @@ function check(name, cond, extra) {
 (async () => {
   console.log('== brick loads ==');
   check('brick registered', !!B);
-  check('version set', B && B.version === '1.1.0', B && B.version);
+  check('version set', B && B.version === '1.2.0', B && B.version);
   check('enabled by default', B && B.enabled === true);
   check('kill switch blocks setColor', (() => {
     B.enabled = false;
@@ -356,6 +456,7 @@ function check(name, cond, extra) {
   // applyShapeMorphs, __targetHeightFor + fighterFor, BANNON_BODY_MORPHS.
   const sb3 = {
     console, setTimeout, clearTimeout, Promise, JSON, WeakMap, WeakSet, Map, Set,
+    Uint8Array, Uint16Array, // the brick's instanceof/new use these (same realm as the stubs)
     fetch: fakeFetch, Image: FakeImage,
     document: sandbox.document,
     window: null,
@@ -412,11 +513,19 @@ function check(name, cond, extra) {
         constructor(origin, direction) { this.origin = origin; this.direction = direction; this.far = Infinity; }
         intersectObject(mesh) { return mesh.__rayHits || []; }
       },
+      BufferAttribute: class {
+        constructor(array, itemSize) {
+          this.array = array; this.itemSize = itemSize;
+          this.count = array.length / itemSize; this.needsUpdate = false;
+        }
+      },
       GLTFLoader: class {
         load(url, onLoad, onProgress, onError) {
           // 'empty' URLs load an empty scene (donor-has-no-such-mesh);
+          // PS-2 donor URLs load synthetic donor scenes (fit checks);
           // everything else fails to load (donor-load-failed).
           if (String(url).indexOf('empty') >= 0) onLoad({ scene: { traverse() {} } });
+          else if (String(url).indexOf('donor-') >= 0) onLoad(ps2DonorScene(String(url)));
           else if (onError) onError(new Error('stub load failed'));
         }
       },
@@ -735,6 +844,83 @@ function check(name, cond, extra) {
       st.weightKg === null && !fR.shape.faceJawW && !fR.shape.chest &&
       fR.model._bones[1].scale.x === 1;
   })());
+
+  console.log('== PS-2 slot fit + Uint16 (setPart) ==');
+  // The sb3 brick hasn't loaded data yet — load it (slots + donors).
+  await B3.loadData();
+  // The slot map carries fit per slot; every mesh slot must have one.
+  {
+    const slots = B3.slots && B3.slots.slots;
+    const meshSlots = Object.keys(slots || {}).filter((k) => slots[k].kind === 'mesh');
+    const missingFit = meshSlots.filter((k) => slots[k].fit !== 'head' && slots[k].fit !== 'body');
+    check('all 25 mesh slots carry a fit field', meshSlots.length === 25 && missingFit.length === 0,
+      'mesh=' + meshSlots.length + ' missing=' + JSON.stringify(missingFit));
+    check('MASK/MAKE_UP/CAP_HATS/PIERCE fit head',
+      ['MASK', 'MAKE_UP', 'CAP_HATS', 'PIERCE'].every((k) => slots[k].fit === 'head'));
+    check('TIGHTS/TOPS/SHOES fit body',
+      ['TIGHTS', 'TOPS', 'SHOES'].every((k) => slots[k].fit === 'body'));
+  }
+  // MASK (head slot) fits to the head ref: the donor mask's centre Y
+  // lands in the head region (~1.80), not the body region (~0.90).
+  {
+    const f = ps2TargetFighter(['J_Root', 'J_Hips', 'J_Head']);
+    const r = await B3.setPart(f, 'MASK', 'fake://donor-mask.glb');
+    const cy = ps2Served ? meshCentreY(ps2Served) : -1;
+    check('setPart MASK ok', r.ok === true, r);
+    check('MASK fits to the head (centre Y ~1.80, not ~0.90)',
+      cy > 1.5 && cy < 2.1, 'centreY=' + cy.toFixed(3));
+  }
+  // TIGHTS (body slot) fits to the body ref.
+  {
+    const f = ps2TargetFighter(['J_Root', 'J_Hips', 'J_Head']);
+    const r = await B3.setPart(f, 'TIGHTS', 'fake://donor-tights.glb');
+    const cy = ps2Served ? meshCentreY(ps2Served) : -1;
+    check('setPart TIGHTS ok', r.ok === true, r);
+    check('TIGHTS fits to the body (centre Y ~0.95, not ~1.80)',
+      cy > 0.5 && cy < 1.2, 'centreY=' + cy.toFixed(3));
+  }
+  // Mesh-name call (no slot spec) falls back to the extended regex.
+  {
+    const f = ps2TargetFighter(['J_Root', 'J_Hips', 'J_Head']);
+    const r = await B3.setPart(f, 'M_Mask', 'fake://donor-mask.glb');
+    const cy = ps2Served ? meshCentreY(ps2Served) : -1;
+    check('setPart M_Mask (mesh name) fits to the head',
+      r.ok === true && cy > 1.5 && cy < 2.1, 'centreY=' + cy.toFixed(3));
+  }
+  // Small head parts skip the push-out (PS-2 fix): a lash-sized part
+  // keeps its fitted x-range instead of being shoved ~2x wider.
+  {
+    const f = ps2TargetFighter(['J_Root', 'J_Hips', 'J_Head']);
+    const r = await B3.setPart(f, 'EYELASHE', 'fake://donor-lash.glb');
+    let xr = -1;
+    if (ps2Served) {
+      const p = ps2Served.geometry.attributes.position;
+      let mn = 1e9, mx = -1e9;
+      for (let i = 0; i < p.count; i++) { mn = Math.min(mn, p.getX(i)); mx = Math.max(mx, p.getX(i)); }
+      xr = mx - mn;
+    }
+    check('small head part skips the push-out (lash x-range stays ~0.11)',
+      r.ok === true && xr > 0.08 && xr < 0.16, 'xRange=' + xr.toFixed(3));
+  }
+  // setPart Uint16: donor hair (Uint8) weighted to Hair_b11 remaps onto
+  // a 300-bone target where Hair_b11 sits at index 276 — the upgrade
+  // must happen BEFORE the write, or 276 wraps to 20 (PS-2 finding).
+  {
+    const bones = [];
+    for (let i = 0; i < 300; i++) bones.push('J_Bone_' + i);
+    bones[0] = 'J_Root'; bones[5] = 'J_Head'; bones[276] = 'Hair_b11';
+    const f = ps2TargetFighter(bones);
+    const r = await B3.setPart(f, 'HAIR', 'fake://donor-hair-u16.glb');
+    check('setPart HAIR (Uint16 case) ok', r.ok === true, r);
+    if (ps2Served) {
+      const arr = ps2Served.geometry.attributes.skinIndex.array;
+      check('skinIndex upgraded to Uint16Array', arr instanceof Uint16Array,
+        arr && arr.constructor.name);
+      check('Hair_b11 remaps to 276 (not wrapped to 20)', arr[0] === 276, 'got ' + arr[0]);
+    } else {
+      check('donor mesh served', false);
+    }
+  }
 
   console.log('== status ==');
   const s = B.status();

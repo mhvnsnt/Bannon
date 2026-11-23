@@ -103,8 +103,11 @@ slot meshes are hidden (restored by `removePart`).
   from the two reference bounds, then a per-height-band push-out that
   keeps the donor outside the target body's surface (waist/hips/lower
   torso; thighs/calves and shoulders/neck are left to the scale — see
-  `docs/2K26-CUSTOMIZE.md`). Joints remap by name; unmapped donor joints
-  fall back to the head bone (head parts) or hips/root (body parts).
+  `docs/2K26-CUSTOMIZE.md`). Which reference a slot uses comes from the
+  slot map's `fit` field (`'head'` for hair, eyes, lashes, teeth, makeup,
+  glasses, mask, cap, pierce; `'body'` for everything else). Joints remap
+  by name; unmapped donor joints fall back to the head bone (head parts)
+  or hips/root (body parts).
   Known limit: on a much larger target, a donor singlet's chest panel
   can sit inside the target's chest (the push-out stops below the
   shoulders); the tights, waistband, and logos fit and show.
