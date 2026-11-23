@@ -463,3 +463,33 @@ as the base layer (above), BANNON active ragdoll (euphoria-style: physics follow
 strength, blends to full ragdoll on impact and back via get-up clips) as the layer on top, Rapier as the physics
 world (now self-healing — see wave 2). In UE: PoseSearch/Chooser over the 2K26 clip library on the 2K skeleton,
 PhysicsControl for the active ragdoll, ContextualAnimation for paired moves (the J_Opponent data maps onto it).
+
+## 2026-11-22 (wave 4) — Claude: the BALLOON was BANNON_SCULPT; the source model is the shape now
+- Owner: "Locomotive's body is still getting bloated and balloons in his torso ... nothing should bloat a model
+  unless we edit it in create mode." MEASURED against the untouched GLB in a live match: M_Body vertices moved up to
+  0.28 m (mean 4.9 cm), M_Outfit mean 10.5 cm (max 26 cm), M_Head up to 12 cm. Cause: BANNON_SCULPT, fired AT MODEL
+  BIND through applyShapeMorphs, pushing every fighter's vertices along their normals from roster/archetype numbers.
+- FIX: BANNON_SCULPT.request() only sculpts inside the CREATE editor states (creator/caw/studio/lab/models); in a
+  match it resets any earlier sculpt and returns. AFTER: Locomotive's live mesh == the file, 0 vertices moved.
+  window.SCULPT_ALWAYS = true restores the old behaviour.
+- COST, STATED: a CAW body edited with the sculpt sliders now shows that shape in the editor only, not in a match.
+  The 2K way is ARTIST MORPH TARGETS — Muse's PR #268 (2K body-morph unlock + Melissa Kennedy blend) is the path:
+  body shape = morph-target weights stored with the CAW and applied in matches; no vertex pushing.
+- CROWD: the giant blocky figures in the frame were BANNON_CROWD_2K floor-seat instances 7-14 m from the lens (raycast).
+  The camera half of the floor is now clear (2K's hard-cam side has no fans); window.CROWD_CAMSIDE_WEDGE = true for
+  the old wedge. Nearest crowd figure 7.4 m -> 11.5 m.
+### OWNER ASKS THIS WAVE — owed, for Muse and Claude
+- REAL 2K26 CROWD from the files (Muse PRs #266 '2k-real' C_00 factory + #283 2K26 crowd head textures) as the
+  default; keep today's procedural crowd as a selectable LEGACY crowd preset that can be edited and built on.
+- REBRAND every corporate image (crowd signs, clothing, logos, arena art) to the owner's Off The Top Rope canon and
+  game characters; logos inside the character-creation suite may stay; add generated art that fits the canon.
+- PROCEDURAL THREE.JS ONLY WHEN CHOSEN: arena, ring, crowd, bodies default to the 2K26 / commercial-source assets;
+  procedural versions are a legacy option or a fallback, never the default view.
+- REMOVABLE ATTIRE like 2K26: entrance gear / jackets come off during the entrance or the match (e.g. Toxin's
+  jacket). 2K stores those as separate attire parts; ours are separate meshes in the GLB (M_U_Acce = Sting's fringe
+  jacket) — hide/drop the part, spawn it as a prop.
+- RIG THE TASSELS / FRINGE / HAIR like 2K26: secondary motion on dangling parts (spring-bone chains — the 2K rigs
+  ship Hair_b* / fringe helper joints; drive them with a damped spring per joint, the industry standard dynamic-bone
+  approach), and drive the H_*_tw* twist helpers.
+- EVERY MODEL CLEAN, EVERY MOVE 2K-QUALITY: the three causes of stretching are written up in wave 3 above; the
+  re-conversion wave for 16-influence weights is the biggest remaining one.

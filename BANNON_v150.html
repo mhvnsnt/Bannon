@@ -86280,6 +86280,21 @@ window.__deriveVariant = async function(key){
   // the owner would read as the freeze. Coalesce to the next frame.
   var pending = null, raf = 0;
   function request(f){
+    // THE SOURCE MODEL IS THE SHAPE (2026-11-22). Owner: "Locomotive's body is still getting bloated and
+    // balloons in his torso". MEASURED in a live match against the untouched GLB: his M_Body vertices had
+    // moved up to 0.28 m (mean 4.9 cm), M_Outfit mean 10.5 cm (max 26 cm), M_Head up to 12 cm — this pass,
+    // fired at MODEL BIND through applyShapeMorphs, pushing every fighter's vertices along their normals from
+    // roster/archetype numbers. A 2K body's shape is authored in the file; 2K changes body shape with ARTIST
+    // MORPH TARGETS (PR #268's body-morph unlock), never by pushing vertices. So outside the CREATE editor
+    // nothing is sculpted. window.SCULPT_ALWAYS = true restores the old behaviour.
+    if (window.SCULPT_ALWAYS !== true){
+      var _gs = ''; try{ _gs = String(new Function('return typeof gameState!=="undefined"?gameState:""')() || ''); }catch(e){}
+      if (!/creator|caw|studio|lab|models/.test(_gs)){
+        ST.skipped = (ST.skipped || 0) + 1;
+        try{ if (f && f.model && f.model.userData.__sculpt) BANNON_SCULPT.reset(f); }catch(e){}
+        return;
+      }
+    }
     pending = f;
     if (raf) return;
     raf = requestAnimationFrame(function(){ raf = 0; var g = pending; pending = null;
@@ -92402,7 +92417,12 @@ function floorSeats(worldRMin, worldRMax, R){
       // at z = 10.3 in the live match) — the first version cleared +X and the fans stayed in shot.
       var hc = window.BANNON_HARDCAM_DIR || { x: 0, z: 1 };
       var camAlong = x*hc.x + z*hc.z, camCross = -x*hc.z + z*hc.x;
-      if (camAlong > 0 && Math.abs(Math.atan2(camCross, camAlong)) < 0.873) continue;
+      // WIDENED 2026-11-22 (owner: the procedural people must go to the back). MEASURED by raycast in a live
+      // match: the giant blocky figures filling the left of the frame are these floor-seat instances 7-14 m
+      // from the lens, OUTSIDE the old +-50 deg wedge (a seat at x=-6, z=3 sits at 63 deg). WWE 2K's hard-cam
+      // side is the camera platform: no fans there at all. Clear the whole camera half of the floor; the
+      // stands behind still read as a full house. window.CROWD_CAMSIDE_WEDGE = true restores the old wedge.
+      if (window.CROWD_CAMSIDE_WEDGE === true ? (camAlong > 0 && Math.abs(Math.atan2(camCross, camAlong)) < 0.873) : (camAlong > -0.5)) continue;
       if (R() < 0.03) continue;
       seats.push({ wx: x, wy: 0, wz: z, tier: 'floor', r: r });
     }
