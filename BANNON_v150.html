@@ -129287,3 +129287,770 @@ if (typeof window !== 'undefined'){
 }
 })();
 </script>
+
+<!--
+     BANNON_ARENA_PARTS_2K — every arena part from the real WWE 2K26 files.
+     The announce desk (5 table variants, 2 covers, 3 monitor sets, chairs,
+     desk lights), both ringbells, the title-belt pedestal, the entrance set
+     (curtain / BW ivy door / Hollywood star door + lift), the lighting rig
+     (rig + rig light + stands + production light + searchlight + glass),
+     the chain-link fence run, and the ring-step TYPES (0032 silver is the
+     ring kit's stairs.glb already — 0033 upper + 0034 lower-berth are the
+     new variants; 9286 is a 9.2 m arena stair run, registry-only: no ring
+     placement exists for it). 30 parts, 29 new GLBs (0032 skipped: the kit
+     already ships it as stairs.glb — same source model, textured + skinned).
+
+     MEASURED vs DERIVED — every placement says which. MEASURED: the desk
+     cluster (PropsSet_501 RAW / Deprecated_PropsSet_940: table (0,0,6.525),
+     cover y 0.75, monitors pitch -15 yaw 0/±20, chairs, desk lights),
+     ringbell (-5.30, 0.80, 8.25) yaw +90 (52 of 55 PropsSet hits), pedestal
+     (-2.984, 0, 6.180), fence run x +18.249 z 6.512/8.500/10.48 yaw -90,
+     light stand (4.328, -22.658) yaw -20, production light (7.557, -19.579)
+     yaw +146, searchlight (9.0, -1.079) yaw +90 — all frame-mapped
+     pos=(x,-y,-z)/100, yaw=-yaw (mcd2glb 180-deg-about-X frame), the same
+     map the ring brick's STAIRS table uses. DERIVED: the entrance set
+     (no PropsSet placements in hand — centred on the tron face at z≈-32,
+     curtain at -30, lift at -27.5, rig at -25), the light-stand y (the
+     PropsSet 0.815 is the source arena's stage-deck height; Bannon's 2K
+     arena has no stage deck, so the stands sit on the floor), the 0033 /
+     0034 y-offsets (+0.165/+0.156: their origins sit below their base).
+     The 9286 long stairs have NO placement in hand and are NOT placed.
+
+     The parts live ONLY in 2K mode (they follow BANNON_RING_2K's mode) and
+     replace the branding brick's procedural announce table (buildTable —
+     its comment claimed "no 2K counterpart"; this brick is the counterpart).
+     Kill switch: BANNON_ARENA_PARTS_2K.setEnabled(false) — removes the
+     parts, restores the kit stairs + the procedural table.
+     KNOWN FOLLOW-UP (lane i): BANNON_DESK still seats the commentary team
+     at the MDickie weapon desk (0,0,-5.4); the team needs re-seating behind
+     the real table (0,0,6.525) — the desk team is lane (i)'s scope.
+     KNOWN FOLLOW-UP (lane h): the variant tables' textures carry WWE marks
+     (visible on the 9404/9409 legs in the lineup render) — branding
+     coverage for the new parts is lane (h)'s artwork scope. The 2K textures
+     are never hand-edited (standing rule).
+     Tri budget: the live default set is ~82k tris (searchlight 15.6k is the
+     biggest single part); variants lazy-load on first selection.
+-->
+<script>
+(function(){
+'use strict';
+if (typeof window !== 'undefined' && window.BANNON_ARENA_PARTS_2K){
+  try{ console.warn('[ARENA_PARTS] BANNON_ARENA_PARTS_2K already present — refusing to install twice.'); }catch(e){}
+  return;
+}
+/* ==========================================================================
+   BANNON_ARENA_PARTS_2K — real 2K26 arena parts in the live arena.
+   v1.0.0. Kill switch: BANNON_ARENA_PARTS_2K.setEnabled(false).
+   Variants: setTable / setCover / setMonitor / setSteps / setEntrance /
+   setBell (each persists to localStorage, like the ring kit's pickers).
+   ========================================================================== */
+var VERSION = '1.0.0-arenaparts';
+var MAT_TOP = 1.067;                 /* 2K mat top above arena floor (PR #178) */
+var GLB_DIR = 'assets/reference/wwe2k26/glb/arena/';
+var GLBS = {
+  ringbell: '0003_ringbell.glb',
+  ringbell_bb: '9325_ringbell_black_blue.glb',
+  table_26: '0006_announcer_table.glb',
+  table_19: '4400_announcer_table_19.glb',
+  table_9404: '9404_announcer_table.glb',
+  table_9409: '9409_announcer_table.glb',
+  table_wm41: '9422_announcer_table_wm41.glb',
+  cover_std: '0007_announcer_table_cover.glb',
+  cover_22: '4408_at_cover_22.glb',
+  monitor_22: '4409_at_monitor_22.glb',
+  monitor_19: '4402_at_monitor_19.glb',
+  monitor_classic: '4405_at_monitor_classic.glb',
+  chair: '0012_commentators_chair.glb',
+  desk_light: '0075_desk_light.glb',
+  stair_upper: '0033_silver_upper_stair_low.glb',
+  stair_berth: '0034_silver_lower_berth_stair_low.glb',
+  stairs_long: '9286_stairs.glb',
+  curtain: '2722_ca_curtain.glb',
+  entrance_bw: '2910_bw_entrance.glb',
+  entrance_lift: '2925_sm_entrance_lift.glb',
+  entrance_hollywood: '9318_hollywood_star_entrance_door.glb',
+  light_stand: '9250_light_stand.glb',
+  prod_light: '9251_production_light.glb',
+  light_rig: '9271_light_rig.glb',
+  light_rig_light: '9289_light_rig_light.glb',
+  search_light: '9282_search_light.glb',
+  search_glass: '9292_search_light_glass.glb',
+  fence: '9383_chain_link_fence.glb',
+  pedestal: '9438_title_belt_pedestal.glb'
+};
+/* 0032_silver_stair is NOT in GLBS: the ring kit already ships it as
+   stairs.glb (same source model, textured + skinned). The registry
+   references the kit file for the 0032 slot; setSteps swaps the kit's
+   placed instances for the variant GLBs at the same STAIRS positions. */
+var ESSENTIAL = ['ringbell', 'table_26', 'cover_22', 'monitor_22', 'chair',
+  'desk_light', 'curtain', 'entrance_lift', 'light_stand', 'prod_light',
+  'light_rig', 'light_rig_light', 'search_light', 'search_glass', 'fence',
+  'pedestal'];
+/* Variants lazy-load on first selection (phone download: essential ~9.2 MB,
+   all variants ~4.6 MB more). stairs_long never loads into the live scene:
+   registry-only, no placement in hand. */
+var TABLE_VARIANTS = { '26': 'table_26', '19': 'table_19', '9404': 'table_9404',
+  '9409': 'table_9409', 'wm41': 'table_wm41' };
+var COVER_VARIANTS = { '22': 'cover_22', 'std': 'cover_std' };
+var COVER_Y = { 'cover_22': 0.75, 'cover_std': 0 };
+/* 4408 is authored at floor level (min y 0) so it stacks at +0.75 on the
+   0.778 table top; 0007 is authored FOR the table (min y 0.681) and sits
+   at identity. Both measured from the GLB bboxes. */
+var MONITOR_VARIANTS = { '22': 'monitor_22', '19': 'monitor_19',
+  'classic': 'monitor_classic' };
+var STEP_VARIANTS = { 'silver': null, 'upper': 'stair_upper',
+  'berth': 'stair_berth' };
+var STEP_Y = { 'stair_upper': 0.165, 'stair_berth': 0.156 };
+/* 0033/0034 origins sit below their base (min y -0.165/-0.156, measured);
+   the offset lands the base on the floor. */
+var ENTRANCE_VARIANTS = { 'curtain': 'curtain', 'bw': 'entrance_bw',
+  'hollywood': 'entrance_hollywood' };
+var BELL_VARIANTS = { 'std': 'ringbell', 'blackblue': 'ringbell_bb' };
+
+/* ── 0. Registry: every arena slot → its real 2K26 part ─────────────── */
+/* Written as strict JSON (double quotes, no trailing commas) so the
+   harness can extract + parse it. measured = GLB bbox (bind pose). */
+var REGISTRY = [
+  { "slot": "AnnounceTable", "part": "table_26", "glb": "0006_announcer_table.glb", "instances": 1,
+    "placement": "(0, 0, 6.525) yaw 0 — PropsSet prop 6, centered variant of the (±1.6, 6.525) pair",
+    "measured": { "center": [0.002, 0.389, 0.096], "size": [2.489, 0.778, 1.155], "min": [-1.243, 0, -0.481], "max": [1.246, 0.778, 0.674] },
+    "provenance": "Props/0006_Announcer_Table/0006_Announcer_Table.mcd — GLB bbox; placement PropsSet_Gameplay_EliminationChamber prop 6" },
+  { "slot": "AnnounceTable19", "part": "table_19", "glb": "4400_announcer_table_19.glb", "instances": 0,
+    "placement": "variant of AnnounceTable — same slot (0, 0, 6.525), setTable('19')",
+    "measured": { "center": [0.002, 0.379, 0.096], "size": [2.489, 0.759, 1.155], "min": [-1.243, 0, -0.481], "max": [1.246, 0.759, 0.674] },
+    "provenance": "Props/4400_Announcer_Table_19/4400_Announcer_Table_19.mcd — GLB bbox" },
+  { "slot": "AnnounceTable9404", "part": "table_9404", "glb": "9404_announcer_table.glb", "instances": 0,
+    "placement": "variant of AnnounceTable — same slot (0, 0, 6.525), setTable('9404'); PropsSet prop 9404 (0, 6.5) x7",
+    "measured": { "center": [0, 0.388, 0.106], "size": [2.718, 0.776, 1.197], "min": [-1.359, 0, -0.492], "max": [1.359, 0.776, 0.705] },
+    "provenance": "Props/9404_Announcer_Table/9404_Announcer_Table.mcd — GLB bbox" },
+  { "slot": "AnnounceTable9409", "part": "table_9409", "glb": "9409_announcer_table.glb", "instances": 0,
+    "placement": "variant of AnnounceTable — same slot (0, 0, 6.525), setTable('9409')",
+    "measured": { "center": [0, 0.388, 0.106], "size": [2.718, 0.776, 1.197], "min": [-1.359, 0, -0.492], "max": [1.359, 0.776, 0.705] },
+    "provenance": "Props/9409_Announcer_Table/9409_Announcer_Table.mcd — GLB bbox" },
+  { "slot": "AnnounceTableWM41", "part": "table_wm41", "glb": "9422_announcer_table_wm41.glb", "instances": 0,
+    "placement": "variant of AnnounceTable — same slot (0, 0, 6.525), setTable('wm41'); PropsSet prop 9422 (0, 6.5) x4",
+    "measured": { "center": [0, 0.389, 0.08], "size": [2.851, 0.777, 1.149], "min": [-1.426, 0, -0.494], "max": [1.426, 0.777, 0.655] },
+    "provenance": "Props/9422_Announcer_Table_WM41/9422_Announcer_Table_WM41.mcd — GLB bbox" },
+  { "slot": "TableCover22", "part": "cover_22", "glb": "4408_at_cover_22.glb", "instances": 1,
+    "placement": "(0, 0.75, 6.525) — PropsSet prop 4408 (0, 0.75, 6.5) x16; authored at floor level, stacks on the 0.778 table top",
+    "measured": { "center": [0, 0.14, -0.186], "size": [2.465, 0.28, 0.597], "min": [-1.233, 0, -0.484], "max": [1.233, 0.28, 0.113] },
+    "provenance": "Props/4408_AT_Cover_22/4408_AT_Cover_22.mcd — GLB bbox" },
+  { "slot": "TableCoverStd", "part": "cover_std", "glb": "0007_announcer_table_cover.glb", "instances": 0,
+    "placement": "variant of TableCover22 — identity (0, 0, 6.525), setCover('std'); authored FOR the table (min y 0.681)",
+    "measured": { "center": [0, 0.864, -0.186], "size": [2.465, 0.366, 0.597], "min": [-1.233, 0.681, -0.484], "max": [1.233, 1.047, 0.113] },
+    "provenance": "Props/0007_Announcer_Table_Cover/0007_Announcer_Table_Cover.mcd — GLB bbox" },
+  { "slot": "DeskMonitor22", "part": "monitor_22", "glb": "4409_at_monitor_22.glb", "instances": 3,
+    "placement": "centre (0, 0.756, 6.52) pitch -15 yaw 0; left (-0.835, 0.769, 6.644) pitch -15 yaw +20; right (0.843, 0.767, 6.622) pitch -15 yaw -20 — PropsSet prop 4409 (186 hits)",
+    "measured": { "center": [0, 0.069, -0.027], "size": [0.222, 0.147, 0.15], "min": [-0.111, -0.004, -0.102], "max": [0.111, 0.143, 0.048] },
+    "provenance": "Props/4409_AT_Monitor_22/4409_AT_Monitor_22.mcd — GLB bbox" },
+  { "slot": "DeskMonitor19", "part": "monitor_19", "glb": "4402_at_monitor_19.glb", "instances": 0,
+    "placement": "variant of DeskMonitor22 — same 3 slots, setMonitor('19'); pitch -15 carried over from the '22 set (no PropsSet rot in hand for 4402)",
+    "measured": { "center": [0, 0.096, -0.001], "size": [0.243, 0.192, 0.319], "min": [-0.122, 0, -0.16], "max": [0.122, 0.192, 0.159] },
+    "provenance": "Props/4402_AT_Monitor_19/4402_AT_Monitor_19.mcd — GLB bbox" },
+  { "slot": "DeskMonitorClassic", "part": "monitor_classic", "glb": "4405_at_monitor_classic.glb", "instances": 0,
+    "placement": "variant of DeskMonitor22 — same 3 slots, setMonitor('classic'); pitch -15 carried over from the '22 set",
+    "measured": { "center": [0, 0.096, -0.001], "size": [0.243, 0.192, 0.319], "min": [-0.122, 0, -0.16], "max": [0.122, 0.192, 0.159] },
+    "provenance": "Props/4405_AT_Monitor_Classic/4405_AT_Monitor_Classic.mcd — GLB bbox" },
+  { "slot": "CommentatorChair", "part": "chair", "glb": "0012_commentators_chair.glb", "instances": 3,
+    "placement": "(0.811, 0, 7.585) yaw -20; (-0.879, 0, 7.553) yaw 0; (-0.045, 0, 7.565) yaw +30 — PropsSet prop 12 (194 hits; yaws frame-mapped)",
+    "measured": { "center": [0, 0.556, 0.046], "size": [0.658, 1.112, 0.75], "min": [-0.329, 0, -0.329], "max": [0.329, 1.112, 0.421] },
+    "provenance": "Props/0012_Commentators_chair/0012_Commentators_chair.mcd — GLB bbox" },
+  { "slot": "DeskLight", "part": "desk_light", "glb": "0075_desk_light.glb", "instances": 3,
+    "placement": "(0.18/0.65/-0.65, 0.77, 6.475) — PropsSet prop 75 (213 hits; the 3 modal x clusters)",
+    "measured": { "center": [0, 0.089, 0.097], "size": [0.029, 0.179, 0.268], "min": [-0.014, 0, -0.037], "max": [0.014, 0.179, 0.231] },
+    "provenance": "Props/0075_Desk_Light/0075_Desk_Light.mcd — GLB bbox" },
+  { "slot": "Ringbell", "part": "ringbell", "glb": "0003_ringbell.glb", "instances": 1,
+    "placement": "(-5.30, 0.80, 8.25) yaw +90 — PropsSet prop 3 (52 of 55 hits at this spot). The timekeeper table under it has no 2K26 source in hand (audit gap, stated not hidden).",
+    "measured": { "center": [0, 0.031, 0.172], "size": [0.23, 0.109, 0.4], "min": [-0.115, -0.023, -0.028], "max": [0.115, 0.086, 0.372] },
+    "provenance": "Props/0003_Ringbell/0003_Ringbell.mcd — GLB bbox" },
+  { "slot": "RingbellBlackBlue", "part": "ringbell_bb", "glb": "9325_ringbell_black_blue.glb", "instances": 0,
+    "placement": "variant of Ringbell — same slot, setBell('blackblue')",
+    "measured": { "center": [0, 0.031, 0.172], "size": [0.23, 0.109, 0.4], "min": [-0.115, -0.023, -0.028], "max": [0.115, 0.086, 0.372] },
+    "provenance": "Props/9325_Ringbell_Black_Blue/9325_Ringbell_Black_Blue.mcd — GLB bbox" },
+  { "slot": "TitlePedestal", "part": "pedestal", "glb": "9438_title_belt_pedestal.glb", "instances": 1,
+    "placement": "(-2.984, 0, 6.180) yaw 0 — PropsSet prop 9438 modal cluster (Deprecated_PropsSet_940)",
+    "measured": { "center": [0, 0.551, 0], "size": [1.048, 1.103, 1.047], "min": [-0.524, 0, -0.524], "max": [0.524, 1.103, 0.524] },
+    "provenance": "Props/9438_Title_Belt_Pedestal/9438_Title_Belt_Pedestal.mcd — GLB bbox" },
+  { "slot": "StairsSilver", "part": "stairs", "glb": "stairs.glb", "instances": 2,
+    "placement": "TWO at the ring kit's STAIRS positions (lane (f) placement, untouched): (3.044, 0, ±3.044) yaw 45/135 — PropsSet standard pair",
+    "measured": { "center": [0, 0.432, 0.402], "size": [0.891, 0.864, 1.52], "min": [-0.445, 0, -0.358], "max": [0.445, 0.864, 1.162] },
+    "provenance": "Props/0032_silver_stair/0032_silver_stair_low.mcd (bf01) — shipped by the ring kit as stairs.glb; NOT re-landed by this brick (dedup: same source model, textured + skinned)" },
+  { "slot": "StairsUpper", "part": "stair_upper", "glb": "0033_silver_upper_stair_low.glb", "instances": 0,
+    "placement": "variant of StairsSilver — same 2 STAIRS positions + y 0.165 (origin below base), setSteps('upper')",
+    "measured": { "center": [0, 0.051, 0.098], "size": [0.889, 0.432, 0.907], "min": [-0.445, -0.165, -0.355], "max": [0.445, 0.267, 0.552] },
+    "provenance": "Props/0033_silver_upper_stair/0033_silver_upper_stair_low.mcd — GLB bbox" },
+  { "slot": "StairsBerth", "part": "stair_berth", "glb": "0034_silver_lower_berth_stair_low.glb", "instances": 0,
+    "placement": "variant of StairsSilver — same 2 STAIRS positions + y 0.156 (origin below base), setSteps('berth')",
+    "measured": { "center": [0, 0.06, 0.402], "size": [0.891, 0.432, 1.52], "min": [-0.445, -0.156, -0.358], "max": [0.445, 0.276, 1.162] },
+    "provenance": "Props/0034_silver_lower_berth_stair/0034_silver_lower_berth_stair_low.mcd — GLB bbox" },
+  { "slot": "StairsLong", "part": "stairs_long", "glb": "9286_stairs.glb", "instances": 0,
+    "placement": "NOT PLACED — a 9.2 m arena stair run, not a ring step; zero PropsSet placements in hand. Registry-only + render proof (lineup shot). Do NOT place at the ring-steps slot.",
+    "measured": { "center": [0, 1.297, 0], "size": [1.883, 2.595, 9.232], "min": [-0.942, 0, -4.616], "max": [0.942, 2.595, 4.616] },
+    "provenance": "Props/9286_Stairs/9286_Stairs.mcd — GLB bbox" },
+  { "slot": "EntranceCurtain", "part": "curtain", "glb": "2722_ca_curtain.glb", "instances": 1,
+    "placement": "(0, 0, -30) yaw 0 — DERIVED (no PropsSet placements in hand): centred on the tron face (z≈-32), 2 m in front of it",
+    "measured": { "center": [0, 1.693, 0.083], "size": [5.835, 3.295, 0.128], "min": [-2.918, 0.046, 0.019], "max": [2.918, 3.341, 0.147] },
+    "provenance": "Props/2722_CA_Curtain/2722_CA_Curtain.mcd — GLB bbox" },
+  { "slot": "EntranceBW", "part": "entrance_bw", "glb": "2910_bw_entrance.glb", "instances": 0,
+    "placement": "variant of EntranceCurtain — same slot (0, 0, -30), setEntrance('bw'). Ivy foliage shares the Door_color atlas (v 0.567-0.996); GLB patched alphaMode MASK / cutoff 0.5 / doubleSided.",
+    "measured": { "center": [-0.01, 1.469, 0], "size": [2.948, 2.938, 0.118], "min": [-1.484, 0, -0.059], "max": [1.464, 2.938, 0.059] },
+    "provenance": "Props/2910_BW_Entrance/2910_BW_Entrance.mcd — GLB bbox" },
+  { "slot": "EntranceHollywood", "part": "entrance_hollywood", "glb": "9318_hollywood_star_entrance_door.glb", "instances": 0,
+    "placement": "variant of EntranceCurtain — same slot (0, 0, -30), setEntrance('hollywood')",
+    "measured": { "center": [0, 1.112, 0.001], "size": [1.364, 2.225, 0.219], "min": [-0.682, 0, -0.109], "max": [0.682, 2.225, 0.11] },
+    "provenance": "Props/9318_Hollywood_Star_Entrance_Door/9318_Hollywood_Star_Entrance_Door.mcd — GLB bbox" },
+  { "slot": "EntranceLift", "part": "entrance_lift", "glb": "2925_sm_entrance_lift.glb", "instances": 1,
+    "placement": "(0, 0, -27.5) yaw 0 — DERIVED (no PropsSet placements in hand): in front of the entrance door, on the ramp line; an 8 m lift tower",
+    "measured": { "center": [0, 4.011, 0], "size": [1.415, 8.023, 1.415], "min": [-0.708, 0, -0.708], "max": [0.708, 8.023, 0.708] },
+    "provenance": "Props/2925_SM_Entrance_Lift/2925_SM_Entrance_Lift.mcd — GLB bbox" },
+  { "slot": "LightRig", "part": "light_rig", "glb": "9271_light_rig.glb", "instances": 1,
+    "placement": "(-7.5, 0, -25) yaw 0 — DERIVED (no PropsSet placements in hand): stage-side rig tower, left of the entrance",
+    "measured": { "center": [-0.006, 1.515, 0.147], "size": [0.595, 3.029, 0.725], "min": [-0.304, 0, -0.216], "max": [0.291, 3.029, 0.509] },
+    "provenance": "Props/9271_Light_Rig/9271_Light_Rig.mcd — GLB bbox" },
+  { "slot": "LightRigLight", "part": "light_rig_light", "glb": "9289_light_rig_light.glb", "instances": 1,
+    "placement": "(-7.5, 3.0, -25) yaw 0 — DERIVED: the head on top of the LightRig tower (rig is 3.029 tall)",
+    "measured": { "center": [-0.014, 0.134, 0.067], "size": [0.41, 0.272, 0.41], "min": [-0.219, -0.002, -0.138], "max": [0.191, 0.27, 0.272] },
+    "provenance": "Props/9289_Light_Rig_Light/9289_Light_Rig_Light.mcd — GLB bbox" },
+  { "slot": "LightStand", "part": "light_stand", "glb": "9250_light_stand.glb", "instances": 1,
+    "placement": "(4.328, 0, -22.658) yaw -20 — PropsSet prop 9250 (x, z, yaw); y DERIVED 0: the PropsSet 0.815 is the source arena's stage-deck height and Bannon's 2K arena has no stage deck",
+    "measured": { "center": [-0.108, 0.938, 0], "size": [0.713, 1.881, 0.808], "min": [-0.464, -0.003, -0.404], "max": [0.249, 1.878, 0.404] },
+    "provenance": "Props/9250_Light_Stand/9250_Light_Stand.mcd — GLB bbox; placement PropsSet_322 prop 9250" },
+  { "slot": "ProductionLight", "part": "prod_light", "glb": "9251_production_light.glb", "instances": 1,
+    "placement": "(7.557, 0, -19.579) yaw +146 — PropsSet prop 9251 (x, z, yaw); y DERIVED 0 (same stage-deck note as LightStand)",
+    "measured": { "center": [-0.104, 1.214, 0.004], "size": [1.132, 2.426, 1.166], "min": [-0.67, 0.001, -0.579], "max": [0.462, 2.427, 0.587] },
+    "provenance": "Props/9251_Production_Light/9251_Production_Light.mcd — GLB bbox; placement PropsSet_322 prop 9251" },
+  { "slot": "SearchLight", "part": "search_light", "glb": "9282_search_light.glb", "instances": 1,
+    "placement": "(9.0, -0.023, -1.079) yaw +90 — PropsSet prop 9282 (PropsSet_322_Exhibition_NoRedCar, 4 identical hits)",
+    "measured": { "center": [-0.095, 1.193, 0.43], "size": [1.771, 2.395, 3.188], "min": [-0.981, -0.005, -1.164], "max": [0.79, 2.39, 2.024] },
+    "provenance": "Props/9282_Search_Light/9282_Search_Light.mcd — GLB bbox" },
+  { "slot": "SearchLightGlass", "part": "search_glass", "glb": "9292_search_light_glass.glb", "instances": 1,
+    "placement": "same as SearchLight — the glass is the lamp's own lens, co-placed by PropsSet prop 9292 (identical placement to 9282)",
+    "measured": { "center": [0.209, 1.808, -0.061], "size": [1.12, 1.12, 1.583], "min": [-0.351, 1.248, -0.853], "max": [0.769, 2.368, 0.73] },
+    "provenance": "Props/9292_Search_Light_Glass/9292_Search_Light_Glass.mcd — GLB bbox" },
+  { "slot": "ChainLinkFence", "part": "fence", "glb": "9383_chain_link_fence.glb", "instances": 3,
+    "placement": "(18.249, 0, 6.512/8.500/10.48) yaw -90 — PropsSet prop 9383 (PropsSet_950, 3-panel run along Z)",
+    "measured": { "center": [0, 1.397, 0.017], "size": [2.037, 2.794, 0.05], "min": [-1.019, 0, -0.008], "max": [1.019, 2.794, 0.042] },
+    "provenance": "Props/9383_Chain_Link_Fence/9383_Chain_Link_Fence.mcd — GLB bbox" }
+];
+
+/* ── 1. Mode state ─────────────────────────────────────────────────── */
+var LS = 'bannon_parts_';
+var enabled = true;                  /* kill switch */
+var tableVariant = '26';
+var coverVariant = '22';
+var monitorVariant = '22';
+var stepVariant = 'silver';
+var entranceVariant = 'curtain';
+var bellVariant = 'std';
+try {
+  var _e = localStorage.getItem(LS + 'enabled');
+  if (_e === '0') enabled = false;
+  var _t = localStorage.getItem(LS + 'table');
+  if (_t && TABLE_VARIANTS[_t]) tableVariant = _t;
+  var _c = localStorage.getItem(LS + 'cover');
+  if (_c && COVER_VARIANTS[_c]) coverVariant = _c;
+  var _m = localStorage.getItem(LS + 'monitor');
+  if (_m && MONITOR_VARIANTS[_m]) monitorVariant = _m;
+  var _s = localStorage.getItem(LS + 'steps');
+  if (_s && STEP_VARIANTS[_s] !== undefined) stepVariant = _s;
+  var _n = localStorage.getItem(LS + 'entrance');
+  if (_n && ENTRANCE_VARIANTS[_n]) entranceVariant = _n;
+  var _b = localStorage.getItem(LS + 'bell');
+  if (_b && BELL_VARIANTS[_b]) bellVariant = _b;
+} catch (e) {}
+function save(k, v){ try { localStorage.setItem(LS + k, v); } catch (e) {} }
+
+/* Live only in 2K mode (follows the ring kit) and never in the void theme.
+   If the ring brick is absent entirely, the parts stay out: without the
+   kit's removeProcedural the procedural stage/truss would still be up and
+   the parts would overlap it. No-op honestly, like the arena-systems brick. */
+function ringMode(){
+  try {
+    if (typeof window.BANNON_RING_MODE === 'string') return window.BANNON_RING_MODE;
+    var R2 = window.BANNON_RING_2K;
+    if (R2 && typeof R2.status === 'function'){
+      var st = R2.status();
+      if (st && st.mode) return st.mode;
+    }
+  } catch (e) {}
+  return null;
+}
+function wantLive(){
+  if (!enabled) return false;
+  if (typeof arenaIdx !== 'undefined' && arenaIdx === 2) return false;
+  return ringMode() === '2k';
+}
+
+/* ── 2. GLB cache + loader (same shape as the ring kit) ────────────── */
+var cache = {};
+var loading = {};
+var loadError = {};
+var ready = false;
+var _loading = false;
+var _loadSet = [];
+var attached = false;
+var partsGroup = null;
+var deskGroup = null, entranceGroup = null, lightGroup = null,
+    fenceGroup = null, bellGroup = null, pedGroup = null, stepsGroup = null;
+var procTableRemoved = false;
+var kitStairsParked = null;          /* kit stairs instances, while a variant is live */
+
+function loadGLB(stem, cb){
+  if (cache[stem]){ cb(null, cache[stem]); return; }
+  if (loading[stem]){ loading[stem].push(cb); return; }
+  loading[stem] = [cb];
+  var loader;
+  try { loader = new THREE.GLTFLoader(); }
+  catch (e){ var c0 = loading[stem]; delete loading[stem];
+    loadError[stem] = 'no GLTFLoader'; c0.forEach(function(f){ f(new Error('no GLTFLoader')); }); return; }
+  loader.load(GLB_DIR + GLBS[stem],
+    function(gltf){
+      dress(gltf.scene, stem);
+      cache[stem] = gltf.scene;
+      var cbs = loading[stem]; delete loading[stem];
+      cbs.forEach(function(f){ f(null, gltf.scene); });
+    },
+    undefined,
+    function(err){
+      loadError[stem] = String((err && err.message) || err || 'load failed');
+      var cbs = loading[stem]; delete loading[stem];
+      cbs.forEach(function(f){ f(new Error(loadError[stem])); });
+    });
+}
+function ensureParts(){
+  if (ready || _loading) return;
+  if (typeof THREE === 'undefined' || !THREE.GLTFLoader) return;
+  _loading = true;
+  /* the load set is ESSENTIAL + the SELECTED variants (a stored
+     non-default variant from a previous session must load now, or
+     buildParts would build with a missing stem and the variant
+     would never apply) */
+  var stems = ESSENTIAL.slice();
+  [TABLE_VARIANTS[tableVariant], COVER_VARIANTS[coverVariant],
+   MONITOR_VARIANTS[monitorVariant], STEP_VARIANTS[stepVariant],
+   ENTRANCE_VARIANTS[entranceVariant], BELL_VARIANTS[bellVariant]].forEach(function(s){
+    if (s && stems.indexOf(s) < 0) stems.push(s);
+  });
+  _loadSet = stems.slice();
+  var done = 0, failed = [];
+  stems.forEach(function(st){
+    loadGLB(st, function(err){
+      if (err) failed.push(st + ': ' + err.message);
+      if (++done === stems.length){
+        _loading = false;
+        buildParts(failed);
+      }
+    });
+  });
+}
+/* Variant stems load on demand; the callback rebuilds the affected cluster. */
+function ensureStem(stem, cb){
+  if (cache[stem] || loadError[stem]){ cb(cache[stem] ? null : new Error(loadError[stem])); return; }
+  loadGLB(stem, cb);
+}
+
+/* ── 3. Skinned clone (minimal SkeletonUtils.clone — same as the kit) ── */
+function cloneSkinned(src){
+  var srcNodes = [], cloneNodes = [];
+  src.traverse(function(n){ srcNodes.push(n); });
+  var clone = src.clone(true);
+  clone.traverse(function(n){ cloneNodes.push(n); });
+  var map = new Map();
+  for (var i = 0; i < srcNodes.length; i++) map.set(srcNodes[i], cloneNodes[i]);
+  src.traverse(function(n){
+    if (n.isSkinnedMesh){
+      var c = map.get(n);
+      var bones = n.skeleton.bones.map(function(b){ return map.get(b); });
+      c.skeleton = new THREE.Skeleton(bones, n.skeleton.boneInverses);
+      c.bindMatrix.copy(n.bindMatrix);
+    }
+  });
+  return clone;
+}
+
+/* ── 4. Dressing: strip 2K bake/overlay data, shadows + DoubleSide ─── */
+function dress(scene3d, stem){
+  var remove = [];
+  scene3d.traverse(function(o){
+    if (!o.isMesh) return;
+    var n = o.name || '';
+    if (/_GI_|^GI_/i.test(n) || n === '_caa_scroll' || /_low$/.test(n)){
+      remove.push(o); return;
+    }
+    o.castShadow = true;             /* furniture casts; only the kit's big
+      floor/triron/barricade pieces skip it (arena-brick pattern) */
+    o.receiveShadow = true;
+    if (o.material){
+      var mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach(function(m){ m.side = THREE.DoubleSide; });
+    }
+  });
+  remove.forEach(function(o){ if (o.parent) o.parent.remove(o); });
+  return scene3d;
+}
+
+/* ── 5. Placement (2K ring coords — partsGroup sits at y=-MAT_TOP, like
+        the kit group, so the mat top lands at Bannon y=0) ───────────── */
+function D2R(d){ return d * Math.PI / 180; }
+function placeIn(group, stem, x, y, z, yawDeg, pitchDeg, name){
+  var src = cache[stem];
+  if (!src) return null;
+  var o = cloneSkinned(src);
+  o.position.set(x, y, z);
+  o.rotation.set(D2R(pitchDeg || 0), D2R(yawDeg || 0), 0);
+  if (name) o.name = name;
+  group.add(o);
+  return o;
+}
+/* First instance uses the cached scene directly (no clone cost); the
+   rest clone it. Callers pass the instance index. */
+function placeN(group, stem, i, x, y, z, yawDeg, pitchDeg, name){
+  var src = cache[stem];
+  if (!src) return null;
+  var o = (i === 0) ? src : cloneSkinned(src);
+  o.position.set(x, y, z);
+  o.rotation.set(D2R(pitchDeg || 0), D2R(yawDeg || 0), 0);
+  if (name) o.name = name;
+  group.add(o);
+  return o;
+}
+function freshGroup(name){
+  var g = new THREE.Group();
+  g.name = name;
+  return g;
+}
+function rebuildInto(parent, oldGroup, name){
+  if (oldGroup && oldGroup.parent) oldGroup.parent.remove(oldGroup);
+  var g = freshGroup(name);
+  parent.add(g);
+  return g;
+}
+
+function buildDesk(){
+  deskGroup = rebuildInto(partsGroup, deskGroup, 'BANNON_PARTS_DESK');
+  var tStem = TABLE_VARIANTS[tableVariant];
+  var cStem = COVER_VARIANTS[coverVariant];
+  var mStem = MONITOR_VARIANTS[monitorVariant];
+  placeN(deskGroup, tStem, 0, 0, 0, 6.525, 0, 0, 'BANNON_PARTS_TABLE');
+  placeN(deskGroup, cStem, 0, 0, COVER_Y[cStem], 6.525, 0, 0, 'BANNON_PARTS_COVER');
+  var mons = [
+    { x: 0, y: 0.756, z: 6.52, yaw: 0, pitch: -15 },
+    { x: -0.835, y: 0.769, z: 6.644, yaw: 20, pitch: -15 },
+    { x: 0.843, y: 0.767, z: 6.622, yaw: -20, pitch: -15 }
+  ];
+  for (var i = 0; i < 3; i++){
+    var m = mons[i];
+    placeN(deskGroup, mStem, i, m.x, m.y, m.z, m.yaw, m.pitch, 'BANNON_PARTS_MONITOR_' + i);
+  }
+  var lights = [0.18, 0.65, -0.65];
+  for (var j = 0; j < 3; j++){
+    placeN(deskGroup, 'desk_light', j, lights[j], 0.77, 6.475, 0, 0, 'BANNON_PARTS_DESKLIGHT_' + j);
+  }
+  var chairs = [
+    { x: 0.811, z: 7.585, yaw: -20 },
+    { x: -0.879, z: 7.553, yaw: 0 },
+    { x: -0.045, z: 7.565, yaw: 30 }
+  ];
+  for (var k = 0; k < 3; k++){
+    var c = chairs[k];
+    placeN(deskGroup, 'chair', k, c.x, 0, c.z, c.yaw, 0, 'BANNON_PARTS_CHAIR_' + k);
+  }
+}
+function buildEntrance(){
+  entranceGroup = rebuildInto(partsGroup, entranceGroup, 'BANNON_PARTS_ENTRANCE');
+  var dStem = ENTRANCE_VARIANTS[entranceVariant];
+  placeN(entranceGroup, dStem, 0, 0, 0, -30, 0, 0, 'BANNON_PARTS_ENTRANCE_DOOR');
+  placeN(entranceGroup, 'entrance_lift', 0, 0, 0, -27.5, 0, 0, 'BANNON_PARTS_LIFT');
+}
+function buildLighting(){
+  lightGroup = rebuildInto(partsGroup, lightGroup, 'BANNON_PARTS_LIGHTING');
+  placeN(lightGroup, 'light_rig', 0, -7.5, 0, -25, 0, 0, 'BANNON_PARTS_RIG');
+  placeN(lightGroup, 'light_rig_light', 0, -7.5, 3.0, -25, 0, 0, 'BANNON_PARTS_RIGLIGHT');
+  placeN(lightGroup, 'light_stand', 0, 4.328, 0, -22.658, -20, 0, 'BANNON_PARTS_LIGHTSTAND');
+  placeN(lightGroup, 'prod_light', 0, 7.557, 0, -19.579, 146, 0, 'BANNON_PARTS_PRODLIGHT');
+  placeN(lightGroup, 'search_light', 0, 9.0, -0.023, -1.079, 90, 0, 'BANNON_PARTS_SEARCHLIGHT');
+  placeN(lightGroup, 'search_glass', 0, 9.0, -0.023, -1.079, 90, 0, 'BANNON_PARTS_SEARCHGLASS');
+}
+function buildFence(){
+  fenceGroup = rebuildInto(partsGroup, fenceGroup, 'BANNON_PARTS_FENCE');
+  var zs = [6.512, 8.5, 10.48];
+  for (var i = 0; i < 3; i++){
+    placeN(fenceGroup, 'fence', i, 18.249, 0, zs[i], -90, 0, 'BANNON_PARTS_FENCE_' + i);
+  }
+}
+function buildBell(){
+  bellGroup = rebuildInto(partsGroup, bellGroup, 'BANNON_PARTS_BELL');
+  placeN(bellGroup, BELL_VARIANTS[bellVariant], 0, -5.3, 0.8, 8.25, 90, 0, 'BANNON_PARTS_BELL');
+}
+function buildPedestal(){
+  pedGroup = rebuildInto(partsGroup, pedGroup, 'BANNON_PARTS_PEDESTAL');
+  placeN(pedGroup, 'pedestal', 0, -2.984, 0, 6.18, 0, 0, 'BANNON_PARTS_PEDESTAL');
+}
+
+/* Steps: the kit owns the PLACEMENT (lane (f)'s STAIRS table — this brick
+   reads it, never edits it). A non-silver variant parks the kit's two
+   placed instances and puts the variant at the same positions; 'silver'
+   restores the kit instances. No-ops until the kit is ready (its default
+   IS silver, so there is nothing to restore before then). */
+function kitStairs(){
+  try {
+    var R2 = window.BANNON_RING_2K;
+    if (!R2 || typeof R2.getParts !== 'function') return null;
+    var p = R2.getParts();
+    if (!p || !p.stairsInstances || p.stairsInstances.length < 2) return null;
+    var kg = (typeof R2.getKitGroup === 'function') ? R2.getKitGroup() : null;
+    return { parts: p, kitGroup: kg, list: p.stairsInstances };
+  } catch (e) { return null; }
+}
+function applySteps(){
+  var ks = kitStairs();
+  var vStem = STEP_VARIANTS[stepVariant];
+  if (stepsGroup && stepsGroup.parent) stepsGroup.parent.remove(stepsGroup);
+  stepsGroup = null;
+  if (!vStem){
+    /* silver: restore the kit instances (if parked) */
+    if (kitStairsParked && kitStairsParked.kg){
+      kitStairsParked.list.forEach(function(st){
+        if (!st.parent) kitStairsParked.kg.add(st);
+      });
+    }
+    kitStairsParked = null;
+    return;
+  }
+  if (!ks || !cache[vStem]) return;   /* kit not ready, or variant not loaded */
+  /* park the kit instances (keep their transforms; they re-attach verbatim) */
+  kitStairsParked = { kg: ks.kitGroup, list: ks.list.slice() };
+  ks.list.forEach(function(st){ if (st.parent) st.parent.remove(st); });
+  stepsGroup = freshGroup('BANNON_PARTS_STEPS');
+  partsGroup.add(stepsGroup);
+  var yOff = STEP_Y[vStem] || 0;
+  var R2 = window.BANNON_RING_2K;
+  var st = (R2 && R2.STAIRS) ? R2.STAIRS : [
+    { x: 3.044, z: 3.044, yaw: 45 }, { x: 3.044, z: -3.044, yaw: 135 }];
+  for (var i = 0; i < 2; i++){
+    placeN(stepsGroup, vStem, i, st[i].x, yOff, st[i].z, st[i].yaw, 0,
+      'BANNON_PARTS_STEP_' + i);
+  }
+}
+
+function buildParts(failed){
+  failed = failed || [];
+  var missing = [];
+  var need = _loadSet.length ? _loadSet : ESSENTIAL;
+  for (var i = 0; i < need.length; i++){
+    if (!cache[need[i]]) missing.push(need[i]);
+  }
+  if (missing.length){
+    console.error('[ARENA_PARTS] essential GLBs missing: ' + missing.join(', ') +
+      ' — parts stay out (' + failed.join('; ') + ')');
+    ready = false;
+    return;
+  }
+  if (failed.length){
+    console.warn('[ARENA_PARTS] non-essential GLBs failed, continuing without them: ' + failed.join('; '));
+  }
+  partsGroup = freshGroup('BANNON_ARENA_PARTS_2K');
+  partsGroup.position.y = -MAT_TOP;   /* 2K ring coords → Bannon world */
+  buildDesk();
+  buildEntrance();
+  buildLighting();
+  buildFence();
+  buildBell();
+  buildPedestal();
+  ready = true;
+  console.log('[ARENA_PARTS] parts ready (' + Object.keys(cache).length + ' GLBs)');
+  try {
+    if (wantLive()) swapIn();
+  } catch (e) {}
+}
+
+/* ── 6. Swap in / out ────────────────────────────────────────────── */
+/* The branding brick's procedural announce table (BANNON_ANNOUNCE_TABLE)
+   is the last procedural arena mesh in the live path — this brick
+   removes it when the real parts go live and restores it (via the
+   branding brick's own apply()) when they go out. The table is REMOVED,
+   not hidden: a hidden table would leave a phantom collider (BPHYS
+   bakes from arenaGroup regardless of visibility) — the branding
+   brick's own rule. */
+function removeProcTable(){
+  if (procTableRemoved) return;
+  try {
+    var ag = (typeof arenaGroup !== 'undefined' && arenaGroup) ? arenaGroup : null;
+    var roots = [];
+    if (ag) roots.push(ag);
+    if (typeof scene !== 'undefined' && scene) roots.push(scene);
+    for (var r = 0; r < roots.length; r++){
+      var found = null;
+      roots[r].traverse(function(o){ if (o.name === 'BANNON_ANNOUNCE_TABLE') found = o; });
+      if (found && found.parent){ found.parent.remove(found); procTableRemoved = true; }
+    }
+  } catch (e) {}
+}
+function restoreProcTable(){
+  if (!procTableRemoved) return;
+  procTableRemoved = false;
+  try {
+    if (window.BANNON_BRANDING && typeof window.BANNON_BRANDING.apply === 'function'){
+      window.BANNON_BRANDING.apply();
+    }
+  } catch (e) {}
+}
+function rebuildPhysics(){
+  try { if (window.BPHYS && BPHYS.rebuildRing) BPHYS.rebuildRing(); } catch (e) {}
+}
+function swapIn(){
+  if (!wantLive() || !ready) return;
+  if (typeof arenaGroup === 'undefined' || !arenaGroup) return;
+  arenaGroup.add(partsGroup);
+  partsGroup.updateMatrixWorld(true);
+  removeProcTable();
+  applySteps();
+  rebuildPhysics();
+  attached = true;
+}
+function swapOut(){
+  if (partsGroup && partsGroup.parent) partsGroup.parent.remove(partsGroup);
+  attached = false;
+  /* silver steps back first (the kit instances re-attach to kitGroup),
+     then the procedural table returns via the branding brick. */
+  try {
+    var keep = stepVariant;
+    stepVariant = 'silver';
+    applySteps();
+    stepVariant = keep;
+  } catch (e) {}
+  restoreProcTable();
+  rebuildPhysics();
+}
+
+/* ── 7. Variant setters ──────────────────────────────────────────── */
+function setTable(v){
+  if (!TABLE_VARIANTS[v]) return;
+  tableVariant = v; save('table', v);
+  ensureStem(TABLE_VARIANTS[v], function(err){
+    if (err || !ready) return;
+    buildDesk();
+    if (attached) rebuildPhysics();
+  });
+}
+function setCover(v){
+  if (!COVER_VARIANTS[v]) return;
+  coverVariant = v; save('cover', v);
+  ensureStem(COVER_VARIANTS[v], function(err){
+    if (err || !ready) return;
+    buildDesk();
+    if (attached) rebuildPhysics();
+  });
+}
+function setMonitor(v){
+  if (!MONITOR_VARIANTS[v]) return;
+  monitorVariant = v; save('monitor', v);
+  ensureStem(MONITOR_VARIANTS[v], function(err){
+    if (err || !ready) return;
+    buildDesk();
+    if (attached) rebuildPhysics();
+  });
+}
+function setSteps(v){
+  if (STEP_VARIANTS[v] === undefined) return;
+  stepVariant = v; save('steps', v);
+  var stem = STEP_VARIANTS[v];
+  if (!stem){ applySteps(); if (attached) rebuildPhysics(); return; }
+  ensureStem(stem, function(err){
+    if (err || !ready) return;
+    applySteps();
+    if (attached) rebuildPhysics();
+  });
+}
+function setEntrance(v){
+  if (!ENTRANCE_VARIANTS[v]) return;
+  entranceVariant = v; save('entrance', v);
+  ensureStem(ENTRANCE_VARIANTS[v], function(err){
+    if (err || !ready) return;
+    buildEntrance();
+    if (attached) rebuildPhysics();
+  });
+}
+function setBell(v){
+  if (!BELL_VARIANTS[v]) return;
+  bellVariant = v; save('bell', v);
+  ensureStem(BELL_VARIANTS[v], function(err){
+    if (err || !ready) return;
+    buildBell();
+    if (attached) rebuildPhysics();
+  });
+}
+function setEnabled(v){
+  enabled = !!v;
+  save('enabled', enabled ? '1' : '0');
+  if (enabled){
+    if (typeof arenaGroup !== 'undefined' && arenaGroup && arenaGroup.parent){
+      try { buildArena(); } catch (e) {}   /* rebuild applies the mode */
+    } else {
+      ensureParts();
+    }
+  } else {
+    swapOut();
+  }
+}
+function status(){
+  var s = { version: VERSION, enabled: enabled, ready: ready,
+    attached: attached, ringMode: ringMode(), wantLive: wantLive(),
+    table: tableVariant, cover: coverVariant, monitor: monitorVariant,
+    steps: stepVariant, entrance: entranceVariant, bell: bellVariant,
+    procTableRemoved: procTableRemoved, glbs: {} };
+  for (var k in GLBS){
+    s.glbs[k] = cache[k] ? 'loaded' : (loading[k] ? 'loading' :
+      (loadError[k] ? 'error:' + loadError[k] : 'pending'));
+  }
+  return s;
+}
+
+/* ── 8. Wiring ───────────────────────────────────────────────────── */
+/* buildArena, outermost wrap — this brick loads AFTER the branding
+   brick, so its wrap is outermost by construction (the harness checks
+   the order in the engine files). The kit swaps in first, the branding
+   brick applies (re-adding its procedural table), then this brick
+   swaps the real parts in and removes that table. */
+var _buildArena = (typeof buildArena === 'function') ? buildArena : null;
+if (typeof window !== 'undefined'){
+  window.buildArena = function(){
+    var r = _buildArena ? _buildArena.apply(this, arguments) : undefined;
+    try {
+      if (wantLive()){
+        if (ready) swapIn();
+        else ensureParts();
+      } else {
+        swapOut();
+      }
+    } catch (e) {
+      if (window.console) console.warn('[ARENA_PARTS] buildArena wrap:', e);
+    }
+    return r;
+  };
+}
+
+/* ── 9. Public API + init ────────────────────────────────────────── */
+if (typeof window !== 'undefined'){
+  window.BANNON_ARENA_PARTS_2K = {
+    setEnabled: setEnabled,
+    setTable: setTable, setCover: setCover, setMonitor: setMonitor,
+    setSteps: setSteps, setEntrance: setEntrance, setBell: setBell,
+    status: status,
+    REGISTRY: REGISTRY,
+    GLBS: GLBS,
+    TABLE_VARIANTS: TABLE_VARIANTS, COVER_VARIANTS: COVER_VARIANTS,
+    MONITOR_VARIANTS: MONITOR_VARIANTS, STEP_VARIANTS: STEP_VARIANTS,
+    ENTRANCE_VARIANTS: ENTRANCE_VARIANTS, BELL_VARIANTS: BELL_VARIANTS
+  };
+  try {
+    if (window.MANIFESTO) window.MANIFESTO.register({ key: 'arena.parts.2k26', kind: 'gameplay',
+      summary: 'Real 2K26 arena parts (announce desk, bells, pedestal, entrance, lighting, fence, step types); replaces the procedural announce table in 2K mode',
+      call: 'window.BANNON_ARENA_PARTS_2K' });
+  } catch (e) {}
+  try { console.log('%c[BANNON_ARENA_PARTS] live — real 2K26 arena parts (BANNON_ARENA_PARTS_2K.status)', 'color:#7CFC00'); } catch (e) {}
+}
+/* preload the parts at page load so the first match rarely waits */
+if (wantLive()) ensureParts();
+})();
+</script>
