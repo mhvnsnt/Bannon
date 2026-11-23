@@ -33,7 +33,12 @@
      face data — verified: 0 beard meshes across all converted GLBs, 0
      facial-hair parts in the 14,440-part CAS catalog), so beard changes
      go through the head/face system, not a mesh swap. Documented in
-     docs/2K26-BODY-MORPHS.md.
+     docs/2K26-BODY-MORPHS.md. PS-2 (2026-11-23): swapPart's skin remap
+     now uses direct array access + a Uint16 upgrade (folded in from
+     BANNON_CUSTOMIZE.setPart) — the old getComponent/setComponent calls
+     don't exist in three r128, and a Uint8 JOINTS_0 array wraps target
+     joint indices >= 256 (Animal's hair onto Kelly Kelly remaps 706
+     entries to indices >= 256).
 
   Kill switch: window.BANNON_BODY_MORPHS.enabled = false disables the
   whole unlock (blends stop applying; the models fall back to weight 0).
@@ -45,7 +50,7 @@
 if (window.BANNON_BODY_MORPHS) return; // idempotent — never double-install
 var B = window.BANNON_BODY_MORPHS = {
   enabled: true, // KILL SWITCH
-  version: '1.1.0',
+  version: '1.2.0',
 
   // 2K26 Body_Morph regions (bakedfile01-CAS/Body_Morph/, 12 regions x
   // _00000/_10000 pointer files + BodyMorphTypes.jsfb). dnaKey is the
@@ -222,12 +227,48 @@ var B = window.BANNON_BODY_MORPHS = {
             var donorBones = (donorMesh.skeleton && donorMesh.skeleton.bones) || [];
             var skinIndex = donorMesh.geometry.attributes.skinIndex;
             if (skinIndex){
+              // Direct array access, NOT getComponent/setComponent:
+              // those BufferAttribute methods don't exist in three r128
+              // (added in r131) — the old code crashed the swap on the
+              // engine's three version. Array access works on every
+              // version (same fix as BANNON_CUSTOMIZE.setPart, PR #306).
+              // TWO PASSES, in this order: the first pass finds the
+              // highest remapped target index WITHOUT writing, so the
+              // Uint16 upgrade below happens BEFORE any write — writing
+              // 276 into a Uint8 array wraps it to 20 at write time,
+              // and upgrading afterwards only copies the wrapped values
+              // (caught by the PS-2 Uint16 test: the PR #306 ordering
+              // upgraded after the write, so it never actually saved a
+              // wrapped index).
+              var arr = skinIndex.array;
+              var maxTi = 0;
               for (var vi = 0; vi < skinIndex.count; vi++){
                 for (var k = 0; k < 4; k++){
-                  var di = skinIndex.getComponent(vi, k);
+                  var di0 = arr[vi * 4 + k];
+                  var dn0 = donorBones[di0] ? B._norm(donorBones[di0].name) : '';
+                  var ti0 = (dn0 in targetBoneByNorm) ? targetBoneByNorm[dn0] : headIdx;
+                  if (ti0 > maxTi) maxTi = ti0;
+                }
+              }
+              // A Uint8 JOINTS_0 array can't hold a target joint index
+              // >= 256 — it would wrap (e.g. 276 -> 20). Upgrade the
+              // attribute to Uint16 when the remap needs it (same as
+              // BANNON_CUSTOMIZE.setPart). Real case: Animal's hair
+              // (Uint8) onto Kelly Kelly (509 joints) remaps 706
+              // entries to indices >= 256 (PS-2, 2026-11-23).
+              if (maxTi > 255 && arr instanceof Uint8Array){
+                var wide = new Uint16Array(arr.length);
+                for (var wi = 0; wi < arr.length; wi++) wide[wi] = arr[wi];
+                donorMesh.geometry.setAttribute('skinIndex',
+                  new THREE.BufferAttribute(wide, 4));
+                skinIndex = donorMesh.geometry.attributes.skinIndex;
+                arr = skinIndex.array;
+              }
+              for (var vi2 = 0; vi2 < skinIndex.count; vi2++){
+                for (var k2 = 0; k2 < 4; k2++){
+                  var di = arr[vi2 * 4 + k2];
                   var dn = donorBones[di] ? B._norm(donorBones[di].name) : '';
-                  var ti = (dn in targetBoneByNorm) ? targetBoneByNorm[dn] : headIdx;
-                  skinIndex.setComponent(vi, k, ti);
+                  arr[vi2 * 4 + k2] = (dn in targetBoneByNorm) ? targetBoneByNorm[dn] : headIdx;
                 }
               }
               skinIndex.needsUpdate = true;

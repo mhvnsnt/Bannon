@@ -63,6 +63,10 @@ export interface SlotSpec {
   t: string | null;
   kind: 'mesh' | 'texture' | 'unmapped';
   status: 'proven' | 'mechanism' | 'unmapped';
+  /** Mesh slots only (PS-2): which reference mesh setPart fits the part
+   * to — 'head' (hair, eyes, lashes, teeth, makeup, glasses, mask, cap,
+   * pierce) or 'body' (everything else). */
+  fit?: 'head' | 'body';
   meshes?: string[];
   uv_region?: string;
   region?: string;
