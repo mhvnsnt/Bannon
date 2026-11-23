@@ -1,7 +1,7 @@
 # HANDOFF — Bannon
 
-**Last updated: 2026-11-22 (America/New_York).**
-**Repo:** `mhvnsnt/Bannon` (PRIVATE), default branch `main`, main tip e3f2d4b (2026-11-19).
+**Last updated: 2026-11-23 (America/New_York).**
+**Repo:** `mhvnsnt/Bannon` (PRIVATE), default branch `main`, main tip 4f02c16 (#427, 2026-11-23).
 **Purpose of this file:** any agent that picks up work here reads this FIRST, then the linked docs. It states what we've done, where we're at, and what we're working toward — so the owner can say "go to this repo, pick up the work" and you just know. Update this file in the same PR whenever the state changes (add, don't delete).
 
 **Repo note:** Bannon is Claude Code's repo and the main chat is Western Heart — do not mix them. Work here follows Bannon's own lanes and docs.
@@ -18,6 +18,9 @@ Stick-Up is a core piece: GMG JackBoy is the real-world inspiration for Bannon's
 
 ### DONE
 - **2K26 integration (2026-11-22, PR #347 merged, 74aee38).** Toxin on the real 2K26 rig; 2K rig adapter in the engine + rig2k_probe harness + handoff docs.
+- **Mocap kit follow-up landed on main (2026-11-23, PR #427 merged, 4f02c16 — main tip).** Licence queue resolved + first live video capture.
+- **#309 / #310 / #311 MERGED 2026-11-22 — the "dirty with conflicts, cannot merge as-is" line that was in this file is WRONG now.** #309 Retro AJ Styles pack (9eaca42, 08:15:44Z) · #310 Hunt-72 Batch C (bb330b5, 08:44:25Z) · #311 Batch B2 celeb stand-ins (2c88154, 08:50:53Z). All three are on main. Do not re-open them as conflict work.
+- **Fold lane — landings on `muse/web-upgrade` (NOT on main yet; branch tip e094389, verified 2026-11-23).** #447 Hidden 2K26 wire-up 100% + all 737 characters on the roster (b0a9894) · #451 Default upgrades batch 1 (0b0178c) · #454 Legion of Doom: THE_ANIMAL + Hawk 2K23 attire (09eb8c9) · #455 Sweep 4 dupe fix-up (1b78c58) · #456 Phone speed: arena + crowd LODs + ringside scale fix (e094389) · #457 Crush regression permanent pipeline fix (2509b03). These live on the web-upgrade branch; they reach main only through the sync PR #424 (see below). **This chat is Western Heart — Bannon is worked in Claude Code separately; this handoff records the fold state, it does not do Bannon main-merge work.** Queue: **65 open PRs** as of 2026-11-23 (67 at the 15:44Z pipeline run; #456/#457 landed on web-upgrade after it).
 - **Repair 158 inverted 2K skeletons (2026-11-22, 9708fff).** XYZ → ZYX rest Euler fix, tools/model fixes.
 - **Locomotive wave 3h merged into the 2K26 integration (2026-11-22, b7847b3, PR #269).**
 - **STICK-UP HQ model — PR #78 MERGED 2026-11-19T14:16Z despite the do-not-merge exclusion.** Stays-or-reverted is STILL the owner's call (see §6). Do not re-litigate it in a lane.
@@ -33,13 +36,14 @@ Stick-Up is a core piece: GMG JackBoy is the real-world inspiration for Bannon's
 - **THE FULL OPEN-WORK LIST (9 items, owner-ordered) is in docs/HANDOFF_CURRENT_WORK.md wave 5** — every model on the 2K26 skeleton, decode, paired moves + active ragdoll, clean skinning, mobile full speed, arena/crowd from 2K26 files, removable attire, 2K26-style menus, BANNON/UVPW/Neckbreaker/MDickie built on top.
 
 ### IN PROGRESS
+- **Fold lane (active on `muse/web-upgrade`, tip e094389).** See DONE for the Nov 23 landings on the branch. **Sync PR #424 — "Sync web-upgrade to main" — is OPEN, head e094389 == web-upgrade tip, mergeability UNKNOWN (CONFLICTING per the merge queue, 2026-11-23).** The fold lane owns it; do not force it, do not merge it from this chat. New fold-lane PRs keep opening (#475–#487, incl. #487 C2 lateral crush fix, head 9da0f0b, UNSTABLE) — all fold-lane owned, all base `muse/web-upgrade`.
 - **Many open work PRs (10+).** The live queue, oldest first: #116 W1 fixes (2K19 app ID 846350 → 817130; move_clip_map count 249 → 235) · #118 W5 PR B (P5–P7/P9: light tubes, rope tangle, Create-A-Ring, crowd throws, tables, dive tiers, Create-A-Weapon, overexertion) · #120 W3 UE wiring (BookMatch, Atlas, AI controller, WazaCraft — structural) · #121 wwe2k19 converted GLBs + unblocked status (W4 lane) · #123 UVPW reverse-engineering wire-up (design doc, deep-dive corrections, 9 native laws + 3 tests) · #130 M5 move-execution seam (wired moves play with Bannon physics) · #140 W3b Wrestling Empire match engine (decompile + wiring, stacked on #120) · #144 S5 physics wire-up (four studies, one coherent package, native + UE) · #147 side-by-side move viewer (rigged bodies) + Gore method proof · #148 ik/2k: J_Hips root motion decoded — 138 PARTIAL moves to FULL.
 - **Owed after wave 3 (Claude, 2026-11-22):** 2K GLB re-conversion wave (16-influence weights; only 4 re-converted), twist-helper driver for H_*_tw* joints, decode 2K26 idle/walk/run + strike/slam clips, paired moves aligned by J_Opponent, engine attack timing from the clip, euphoria-style active ragdoll on top of the 2K26 base layer, cactus_jack_default + torrie_wilson_default re-convert (BIN overrun), ringside crowd figures are oversized procedural people, 2K26 ring kit costs 323k tris.
 - **Owner asks queued (2026-11-22):** real 2K26 crowd default + procedural crowd kept as an editable legacy preset; rebrand all corporate imagery to the Off The Top Rope canon; procedural Three.js only when chosen; removable attire mid-match (Toxin's jacket); spring-bone tassels/fringe/hair + twist-helper driver; every model clean (16-influence re-conversion wave). Details in docs/HANDOFF_CURRENT_WORK.md wave 4.
-- **Merge queue is dirty in places:** Bannon #309, #310, #311 are dirty with conflicts on the web-upgrade branch and cannot merge as-is (per the 2026-11-22 overnight check). Those need conflict resolution, not force.
+- **Merge queue is dirty in places:** Bannon #309, #310, #311 were dirty with conflicts on the web-upgrade branch — **they MERGED 2026-11-22 (see DONE), so that conflict is closed.** The live sync question is now **#424 (web-upgrade → main), head e094389, mergeability UNKNOWN / CONFLICTING per the queue** — fold lane owns it.
 
 ### BLOCKED
-- **#309 / #310 / #311 — merge conflicts on the web-upgrade branch.** Cannot merge as-is. Next step: resolve the conflicts on the branch, re-verify, then merge. Do not force anything.
+- **#424 — sync web-upgrade to main.** Head e094389 == web-upgrade tip; mergeability UNKNOWN (CONFLICTING per the merge queue). Cannot merge as-is. Next step: the fold lane resolves the conflicts on the branch, re-verifies, then merges. Do not force anything. Do not merge from this chat.
 - **#78 stay-or-revert — owner call, still open.** See §6.
 
 ## 3. What we're working toward
@@ -69,7 +73,7 @@ Stick-Up is a core piece: GMG JackBoy is the real-world inspiration for Bannon's
 | Stick-Up HQ model | PR #78 (merged 2026-11-19 — owner call on stay/revert) |
 | Releases | `wrestling-moves-local-20261023`, `stickup-entrance-v2`, `stickup-entrance-v1` |
 | Open PR queue | #116, #118, #120, #121, #123, #130, #140, #144, #147, #148 (see §2) |
-| Conflicted PRs | #309, #310, #311 (web-upgrade branch — resolve, don't force) |
+| Conflicted PRs | #424 (web-upgrade → main sync, head e094389, mergeability UNKNOWN — fold lane owns) |
 
 ## 6. Open decisions needing the owner
 
