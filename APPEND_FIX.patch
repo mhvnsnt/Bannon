@@ -1,0 +1,215 @@
+BANNON — append fix (APPEND_FIX.patch)
+======================================
+Date: 2026-11-22. Repo: mhvnsnt/Bannon (private). Branch for the VM lane:
+muse/append-2k26-bricks (from muse/web-upgrade, head 2ce41ce0 or later),
+CHECKPOINT.md first, no force, never main directly, PR vs muse/web-upgrade.
+
+WHAT THIS PATCH DOES
+  1. Fixes the marker bug in tools/bricks-2k26/append_bricks.py: marker()
+     derived "<!-- BANNON · 2K26_MODES" from the FILENAME, but the bricks'
+     headers use SPACES ("<!-- BANNON · 2K26 MODES"). The filename markers
+     match NOTHING in the live engine, so running the script unpatched
+     would DOUBLE-APPEND the 5 bricks already live on main. The fix uses
+     an EXACT_MARKERS table of strings proven present in the live engine.
+  2. Adds BANNON_2K26_TIER0 + the 16 new pack bricks to BRICKS (22 total).
+  3. Fixes the TIER0 brick's first line so its marker can ever match.
+  4. Adds the new asset dirs to build_deploy_tree.py WHOLE_DIRS
+     (one list only = phone 404; the APK list needs the same dirs by hand).
+
+WHAT IS VERIFIED vs RECONSTRUCTED — READ BEFORE APPLYING
+  - VERIFIED (apply cleanly against the quoted repo text): hunk A (BRICKS
+    list, quoted verbatim in bannon-list4-mcd-tier0-done.md §3.2 from
+    append_bricks.py SHA c85dbac5…), hunk D (WHOLE_DIRS line, quoted in
+    bannon-wired-append-a1.md §0 from web-upgrade head 3e65f2ab).
+  - RECONSTRUCTED: hunk B old text, and all @@ start lines. No copy of
+    append_bricks.py exists in this workspace, so the old marker() body
+    is written from its documented behaviour (filename-derived marker)
+    and the @@ line numbers assume the reconstruction layout (imports,
+    blank line, BRICKS at line 3, marker() at line 12). PROVEN IN
+    TESTING (2026-11-22): `git apply` and `patch` in this environment do
+    NOT offset-search — a hunk headed -1,7 fails on a file whose BRICKS
+    is at line 3, while the same hunk headed -3,7 applies cleanly. So
+    the VM lane MUST check the real line numbers first:
+      grep -n "BRICKS = \[" tools/bricks-2k26/append_bricks.py
+      grep -n "def marker" tools/bricks-2k26/append_bricks.py
+      grep -n "WHOLE_DIRS" tools/hosting/build_deploy_tree.py
+    and adjust the @@ start numbers to match (only the start numbers;
+    the old/new text is exact). If a hunk still rejects, apply that
+    hunk's edit by hand from the text in this file — the edits are short.
+    Do NOT run the script until hunk B (or its manual equivalent) is in.
+  - Hunk C old text: the TIER0 first line is quoted as
+    `<!-- BANNON_2K26_TIER0 v1.0.0 — ...` where "..." is the source doc's
+    ellipsis, NOT literal text. Preserve the brick's actual remainder
+    after the em-dash. If hunk C rejects, run instead:
+      sed -i '1s/^<!-- BANNON_2K26_TIER0/<!-- BANNON · 2K26_TIER0/' \
+        tools/bricks-2k26/BANNON_2K26_TIER0.html
+    and verify with: head -1 tools/bricks-2k26/BANNON_2K26_TIER0.html
+
+MODES x4 + CREATION — NO DIFF HERE (already listed, verify only)
+  append_bricks_modes.py already lists RENAMES / MODE_SCREENS / SETTINGS /
+  HUDS and append_bricks_creation.py already lists BANNON_2K26_CREATION,
+  both with exact markers (bannon-missing-append-merge.md §0, §4.1).
+  They are NOT appended yet (0 hits in the live file) — run those two
+  scripts AFTER this patch, do NOT re-add their bricks to append_bricks.py.
+  Verify on the VM before running:
+    grep -c "BANNON_2K26_RENAMES\|BANNON_2K26_MODE_SCREENS" \
+      tools/bricks-2k26/append_bricks_modes.py
+    grep -c "BANNON_2K26_CREATION" tools/bricks-2k26/append_bricks_creation.py
+
+PACK BRICKS — COPY STEP (do this before running the script)
+  Copy the 16 pack bricks from bannon-land-all/tools/ into
+  tools/bricks-2k26/ (same filenames). demo.html is a demo viewer, NOT a
+  brick — do not copy it, do not list it.
+  DANGER: two BANNON_DIVING_FINISHERS.html variants exist in the pack
+  (tools/diving-finishers/ 49,426 B lane brick, tools/fill-gaps/ 25,882 B
+  precracked-removed variant). Copy ONLY tools/diving-finishers/
+  BANNON_DIVING_FINISHERS.html. Never list both — they would double-define
+  window.BANNON_DIVING_FINISHERS.
+  Append order in the new BRICKS list is dependency order: MATCH_ENGINES
+  first (comebacks / matchtypes / diving / fill-gaps all depend on it),
+  DIVING + COMEBACKS before FILL_GAPS_WIRING, MATCHTYPES_MODES before
+  CREATE_A_STORY (hard dependency), MOVESET_CREATOR last (needs clips).
+
+APK LIST — MANUAL EDIT (no verified old text, so no diff hunk)
+  In scripts/bundle_apk_assets.cjs add the SAME dirs as hunk D to its
+  whole-dir list. If PR #389/#391 already landed
+  assets/reference/modhunt/glb/rings there, do NOT double-add it.
+
+PROOF (run in this workspace, no checkout needed)
+  python3 APPEND_FIX_TEST.py   -> all checks PASS, exit 0 (2026-11-22):
+  old marker misses 5/5 live bricks (bug reproduced); new marker finds
+  5/5 (no double-append); TIER0 old header missed by both markers,
+  fixed header found; 16 new-brick markers verified in the pack files
+  (1 known 2-variant exception: DIVING_FINISHERS); append-once /
+  skip-on-rerun proven for all 17 newly appended bricks.
+  Pack bricks node --check: 18/18 HTML files PASS (19 script blocks).
+
+VM RUN SHEET (after applying)
+  0. Check the real line numbers first (see "RECONSTRUCTED" above) and
+     adjust the @@ start numbers if they differ from the reconstruction.
+  1. git apply --check APPEND_FIX.patch && git apply APPEND_FIX.patch
+     Expect hunks A, B, D to apply; hunk C (TIER0 first line) will reject
+     because its old text carries the source doc's "..." ellipsis — apply
+     the sed fallback for it (preamble, hunk C note) instead.
+     If any of A/B/D rejects, do NOT force it: stop, record the rejecting
+     hunk, and apply that hunk's edit by hand from the text in this file.
+  2. python3 APPEND_FIX_TEST.py          (same test, from the patch dir —
+     check (d) needs the pack's tools/ dir beside the test: run it from
+     bannon-land-all/, or copy tools/ from the pack next to the test)
+  3. python3 tools/bricks-2k26/append_bricks.py
+     python3 tools/bricks-2k26/append_bricks_modes.py
+     python3 tools/bricks-2k26/append_bricks_creation.py
+  4. grep -c per brick in BANNON_v150.html AND BANNON_v150.src.html:
+     every new marker must be exactly 1 in each file; every live-brick
+     marker must still be exactly 1 (2 = double-append: STOP, do not commit).
+  5. Harness gates: test_show_logic.cjs (48 checks green),
+     test_brick_logic.cjs, Island harness BFS 127/127.
+  6. Commit + PR vs muse/web-upgrade (CHECKPOINT first, Mars review),
+     then web-upgrade -> main sync, redeploy, fresh phone_play census.
+
+=== END OF PREAMBLE (diff hunks follow) ===
+diff --git a/tools/bricks-2k26/append_bricks.py b/tools/bricks-2k26/append_bricks.py
+--- a/tools/bricks-2k26/append_bricks.py
++++ b/tools/bricks-2k26/append_bricks.py
+@@ -3,7 +3,24 @@
+ BRICKS = [
+     "tools/bricks-2k26/BANNON_2K26_ENTRANCE.html",
+     "tools/bricks-2k26/BANNON_2K26_CHAMPIONSHIPS.html",
+     "tools/bricks-2k26/BANNON_2K26_MATCHTYPES.html",
+     "tools/bricks-2k26/BANNON_2K26_CREATION_EXT.html",
+     "tools/bricks-2k26/BANNON_2K26_MODES.html",
++    "tools/bricks-2k26/BANNON_2K26_TIER0.html",
++    "tools/bricks-2k26/BANNON_MATCH_ENGINES.html",
++    "tools/bricks-2k26/BANNON_WEAPONS_2K26.html",
++    "tools/bricks-2k26/BANNON_CAGES.html",
++    "tools/bricks-2k26/BANNON_MITB.html",
++    "tools/bricks-2k26/BANNON_DIVING_FINISHERS.html",
++    "tools/bricks-2k26/BANNON_COMEBACKS_MULTIMAN.html",
++    "tools/bricks-2k26/BANNON_GAMEPLAY_SYSTEMS.html",
++    "tools/bricks-2k26/BANNON_MATCHTYPES_MODES.html",
++    "tools/bricks-2k26/BANNON_FILL_GAPS_WIRING.html",
++    "tools/bricks-2k26/BANNON_OMG_MATCHCREATOR.html",
++    "tools/bricks-2k26/BANNON_INTERGENDER_BLOOD.html",
++    "tools/bricks-2k26/BANNON_CREATE_A_STORY.html",
++    "tools/bricks-2k26/BANNON_HIDDEN_ASSETS.html",
++    "tools/bricks-2k26/BANNON_HIDDEN_PROPS_PICKER.html",
++    "tools/bricks-2k26/BANNON_RING_NSIDED.html",
++    "tools/bricks-2k26/BANNON_MOVESET_CREATOR.html",
+ ]
+diff --git a/tools/bricks-2k26/append_bricks.py b/tools/bricks-2k26/append_bricks.py
+--- a/tools/bricks-2k26/append_bricks.py
++++ b/tools/bricks-2k26/append_bricks.py
+@@ -12,3 +12,44 @@
+-def marker(path):
+-    name = os.path.splitext(os.path.basename(path))[0]
+-    return "<!-- BANNON · " + name
++# RECONSTRUCTED old text (see preamble): filename-derived marker, e.g.
++# "<!-- BANNON · 2K26_MODES" — matches NOTHING in the live engine, because
++# the bricks' headers use spaces ("<!-- BANNON · 2K26 MODES"). If this
++# hunk rejects, replace marker() by hand with the code below.
++#
++# Exact header strings as they appear in each brick file / live engine.
++# MATCHTYPES / CREATION_EXT use the object name on purpose: their
++# "<!-- BANNON · 2K26 MATCHTYPES" / "CREATION EXT" headers are ABSENT
++# from the live file (0 hits, bannon-missing-append-merge.md §0) though
++# the brick code is present — a header marker would double-append them.
++# Pack bricks use their exact header-comment line, which is unique per
++# brick (verified by APPEND_FIX_TEST.py check (d) against the pack).
++EXACT_MARKERS = {
++    "BANNON_2K26_ENTRANCE.html": "<!-- BANNON · 2K26 ENTRANCE",
++    "BANNON_2K26_CHAMPIONSHIPS.html": "<!-- BANNON · 2K26 CHAMPIONSHIPS",
++    "BANNON_2K26_MATCHTYPES.html": "BANNON_2K26_MATCHTYPES",
++    "BANNON_2K26_CREATION_EXT.html": "BANNON_2K26_CREATION_EXT",
++    "BANNON_2K26_MODES.html": "<!-- BANNON · 2K26 MODES",
++    "BANNON_2K26_TIER0.html": "<!-- BANNON · 2K26_TIER0",
++    "BANNON_MATCH_ENGINES.html": "BANNON_MATCH_ENGINES — draft brick",
++    "BANNON_WEAPONS_2K26.html": "BANNON_WEAPONS_2K26 — draft brick",
++    "BANNON_CAGES.html": "BANNON_CAGES — draft brick",
++    "BANNON_MITB.html": "BANNON_MITB — draft brick",
++    "BANNON_DIVING_FINISHERS.html": "BANNON_DIVING_FINISHERS — draft brick",
++    "BANNON_COMEBACKS_MULTIMAN.html": "BANNON_COMEBACKS_MULTIMAN — draft brick",
++    "BANNON_GAMEPLAY_SYSTEMS.html": "BANNON_GAMEPLAY_SYSTEMS — draft brick",
++    "BANNON_MATCHTYPES_MODES.html": "BANNON_MATCHTYPES_MODES — draft brick",
++    "BANNON_FILL_GAPS_WIRING.html": "BANNON_FILL_GAPS_WIRING — draft brick",
++    "BANNON_OMG_MATCHCREATOR.html": "BANNON_OMG_MATCHCREATOR — draft brick",
++    "BANNON_INTERGENDER_BLOOD.html": "BANNON_INTERGENDER_BLOOD — draft brick",
++    "BANNON_CREATE_A_STORY.html": "BANNON_CREATE_A_STORY — draft brick",
++    "BANNON_HIDDEN_ASSETS.html": "<!-- BANNON_HIDDEN_ASSETS.html — DRAFT brick",
++    "BANNON_HIDDEN_PROPS_PICKER.html": "<!-- BANNON_HIDDEN_PROPS_PICKER.html — the picker",
++    "BANNON_RING_NSIDED.html": "BANNON_RING_NSIDED — six-sided and eight-sided ring GLBs",
++    "BANNON_MOVESET_CREATOR.html": "BANNON_MOVESET_CREATOR — moveset-creator wiring",
++}
++
++
++def marker(path):
++    name = os.path.basename(path)
++    if name in EXACT_MARKERS:
++        return EXACT_MARKERS[name]
++    stem = os.path.splitext(name)[0]
++    return "<!-- BANNON · " + stem.replace("_", " ")
+diff --git a/tools/bricks-2k26/BANNON_2K26_TIER0.html b/tools/bricks-2k26/BANNON_2K26_TIER0.html
+--- a/tools/bricks-2k26/BANNON_2K26_TIER0.html
++++ b/tools/bricks-2k26/BANNON_2K26_TIER0.html
+@@ -1,1 +1,1 @@
+-<!-- BANNON_2K26_TIER0 v1.0.0 — ...
++<!-- BANNON · 2K26_TIER0 v1.0.0 — ...
+diff --git a/tools/hosting/build_deploy_tree.py b/tools/hosting/build_deploy_tree.py
+--- a/tools/hosting/build_deploy_tree.py
++++ b/tools/hosting/build_deploy_tree.py
+@@ -1,1 +1,15 @@
+-WHOLE_DIRS = ["assets/moves/clips", "assets/mocap"]
++WHOLE_DIRS = [
++    "assets/moves/clips",
++    "assets/mocap",
++    "assets/moves/2k26/clips-animit",
++    "assets/reference/wwe2k26/glb/arena",
++    "assets/reference/wwe2k26/arenas",
++    "assets/reference/wwe2k19/glb/arenas",
++    "assets/reference/wwe2k19/textures",
++    "assets/data/godwithin",
++    "assets/creation",
++    "assets/matchtypes",
++    "assets/modes",
++    "assets/shows",
++    "assets/props/2k26",
++]

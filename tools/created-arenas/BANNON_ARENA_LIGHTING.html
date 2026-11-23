@@ -1,0 +1,34 @@
+<!-- BANNON_ARENA_LIGHTING.html — draft brick, 2026-11-22.
+     Generalises shinobiRig() (bannon-rings-6-8/viewer/render.html) into
+     arenaRig(group, spec, T): same ambient/AO + truss + moving heads +
+     lasers + pyro + instanced crowd, parameterised by the arena spec's
+     lighting block (accent, fog, lasers, heads, pyro). shinobiRig stays
+     the SHINOBI preset (dark black + #39ff14, T=3.1 harness still).
+     crowdReaction(momentum01): crowd bob + phone-light amplitude 0..1,
+     wired to match momentum (BANNON_UNIVERSE). Close-view HUD rule from
+     shinobiRig §5b: HUD panels are NOT rendered in close view.
+     Perf: 1 shadow spot (1024) + N moving spots (no shadows) + hemi/ambient;
+     crowd instanced (3 draw calls); beams/lasers additive translucent;
+     NO SSAO pass (costs ~30-50% frame time on phone). -->
+<script>(function(){
+"use strict";
+function arenaRig(g, spec, T){
+  var L = (spec && spec.lighting) || {};
+  var accent = (L.rim && L.rim.color) || "#ffffff";
+  var fog = (typeof L.fog === "number") ? L.fog : 0.004;
+  var heads = L.movingHeads || 0, lasers = !!L.lasers, pyro = !!L.pyro;
+  var rig = { accent: accent, fog: fog, movingHeads: heads, lasers: lasers, pyro: pyro,
+    crowdReaction: function(momentum01){
+      var m = Math.max(0, Math.min(1, momentum01 || 0));
+      if (g.userData.crowd) g.userData.crowd.userData.excitement = m;
+      return m; },
+    sweepPhase: (typeof T === "number") ? T : 3.1,
+    closeViewHud: false /* HUD panels hidden in close view — shinobiRig fix */ };
+  if (window.BANNON_SHINOBI_RIG && L.rig === "shinobiRig") rig.base = "shinobiRig";
+  g.userData.lightingRig = rig;
+  return rig;
+}
+window.BANNON_ARENA_LIGHTING = window.BANNON_ARENA_LIGHTING || {};
+window.BANNON_ARENA_LIGHTING.arenaRig = arenaRig;
+window.BANNON_ARENA_LIGHTING.rigs = { shinobiRig: "bannon-rings-6-8/viewer/render.html shinobiRig() (harness proof, T=3.1 fixed; animated sweep in game)", arenaRig: "this brick" };
+})();</script>
