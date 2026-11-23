@@ -610,6 +610,13 @@ def apply_bonemap(text, log):
     if new264 in text:
         log.append('bonemap: already applied (#264 form)')
         return text
+    # PR #264 (2K skinning fix) appended 'J_Chest' to this same row, so the
+    # exact-text check above no longer matches an already-applied row. The
+    # edit's purpose is 'Chest' in the Spine2 candidate list — if it is there,
+    # it is applied, whatever else the row now carries.
+    if "'Spine2','spine_03','Chest'" in text:
+        log.append('bonemap: already applied (row carries Chest, plus later additions)')
+        return text
     assert text.count(old) == 1, 'BONE_MAP_EXACT Spine2 row count != 1 (%d)' % text.count(old)
     log.append('bonemap: added Chest to Spine2 row')
     return text.replace(old, new, 1)

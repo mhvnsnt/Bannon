@@ -106,10 +106,11 @@ for (const dir of ['assets/vendor', 'assets/ring', 'assets/js', 'assets/models/p
                    'assets/images', 'assets/portraits', 'assets/data/godwithin', 'assets/ui/themes',
                    'assets/creation', 'assets/matchtypes', 'assets/modes', 'assets/shows',
                    // Loaded BY NAME at runtime (no literal filename in the HTML): the real 2K26 ring kit,
-                   // the 2K26 arena profiles, the 2K19 arenas + textures, the six-sided ring.
-                   'assets/reference/wwe2k26/glb/arena', 'assets/reference/wwe2k26/glb/audience', 'assets/reference/wwe2k26/arenas',
-                   'assets/reference/wwe2k19/glb/arenas', 'assets/reference/wwe2k19/textures',
-                   'assets/reference/defjam-vendetta-recomp/six-sided-ring'])
+                   // the 2K26 arena profiles, the decoded 2K26 clips BANNON_K26 plays, the 2K19 arenas +
+                   // textures, the six-sided ring. Missing on the live VM build 2026-11-22 = procedural ring.
+                   'assets/reference/wwe2k26/glb/arena', 'assets/reference/wwe2k26/arenas',
+                   'assets/moves/2k26/clips-animit', 'assets/reference/wwe2k19/glb/arenas',
+                   'assets/reference/wwe2k19/textures', 'assets/reference/defjam-vendetta-recomp/six-sided-ring'])
   for (const f of walkFiles(R(dir))) add(path.relative(ROOT, f));
 
 // ── EVERY JSON MANIFEST THE GAME NAMES OUT LOUD ───────────────────────────────────────────────

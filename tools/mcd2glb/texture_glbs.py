@@ -21,7 +21,7 @@ import json, os, re, struct, sys
 
 from PIL import Image
 
-WORK = os.path.expanduser("~/workspace/joemashups-convert-wave3g")
+WORK = os.path.expanduser("~/workspace/joemashups-convert-wave3h")
 EXTRACTED = os.path.join(WORK, "extracted")
 CONVERTED = os.path.join(WORK, "converted")
 OUTDIR = os.path.join(WORK, "converted-textured")
@@ -62,6 +62,9 @@ HAIR_COLOR = {
     # Wave 3c (2026-11-21, 2k-skinning lane): AJ/Miz/Anderson
     # colours — their GLBs shipped with these but the table never
     # had the entries (ric_flair keeps the wave-3g value above).
+    # PR #264 measured ric_flair at (0.82, 0.66, 0.38) for the wave-3c
+    # attire; the wave-3g value above is kept because the 3g outputs
+    # were generated with it.
     "aj_styles": (0.12, 0.09, 0.07),
     "the_miz": (0.12, 0.09, 0.07), "karl_anderson": (0.09, 0.07, 0.05),
     # Wave 3b (2026-11-21): Chyna (blonde, Summerslam 2000), Penta (masked,

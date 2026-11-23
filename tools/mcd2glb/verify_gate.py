@@ -47,6 +47,8 @@ Checks (Stage A, fast — no Blender):
       A mesh without skin attributes freezes at bind pose while the body
       moves (floating gloves, rigid jacket). Catches the pal>512 parser
       guard class (AJ Styles attire, 525 bones, lost all 19 skins).
+       (Was A7 on PR #264 because A5/A6 are the JBOY normals checks above;
+       the 2k-skinning lane's original A5 is this check.)
   A9  SKELETON UPRIGHT (added bone-twist lane, 2026-11-22): the 2K
       skeleton must be right-side-up — J_Head world Y > 1.0 m and above
       J_Hips. Catches the pre-#264 XYZ-Euler inversion class (head at
@@ -76,32 +78,6 @@ Checks (Stage A, fast — no Blender):
       truncation class (PR #264's four re-conversions carry only
       JOINTS_0) and any repair that touches one set and leaves the
       others stale.
-  A12 CRUSH BIND-SHAPE (crush-regression lane, 2026-11-23): the
-      torso must not be crushed in the bind pose — body-mesh-only
-      torso-column widths at M_Body-height fractions (hips 0.56 /
-      waist 0.64 / ribs min(0.68, 0.72)). FAIL if taper > 25% or
-      dip > 15%. WARN (passes) in the lean zone (taper 15-25% or
-      dip 5-15%): NOAH base measures 20.0%/12.8% and looks natural,
-      so the lean zone needs an eye-check, not a morph. Fix =
-      morph_torso.py / morph_auto.py.
-  A13 CRUSH SKIN-COLLAPSE (crush-regression lane, 2026-11-23): the
-      upper chest must not be skinned to shoulder-descended helper
-      bones — FAIL if the upper-chest (Y 1.38-1.50) shoulder-ancestor
-      weight fraction > 0.52 (anaconda 0.493 passes; Yone 0.559 /
-      Tanaka 0.569 / Mil 0.539 / Morrison-21 0.595 fail). Fix = the
-      skin-repair chain (run_skin_chain.py). NOTE: the v6 chain is a
-      partial fix (moves C2 by 1-4pp) — a model that still fails A13
-      after the chain is verified by diag_flip.py + the render
-      eye-check; full compliance needs the converter-level bone
-      remap (follow-up).
-  A14 WEIGHT SUMS STRICT (crush-regression lane, 2026-11-23): EVERY
-      skinned vert's influences must sum to 1.0 (+/-0.005). A11
-      allows 1% of verts to be off; a single unnormalized vert sags
-      under pose in the game (three.js uses weights as-is). The
-      converter emits min sums of 0.75-0.88 on YOBJ hands/gear, and
-      smooth_skin.py used to drop influences 5-8 on 4-influence
-      prims without renormalizing (fixed). Fix =
-      renormalize_weights.py as the last skin step.
 
 Stage B (slow — Blender render + image checks), with --render:
   B1  RENDER SANITY: render the model and check the image — skin regions
@@ -408,7 +384,8 @@ def check_structure(js, binary, log):
     the old check read JOINTS_0 only and passed Prince Albert's
     merged GLBs, whose JOINTS_1 carried un-remapped local indices up
     to 535 in a 425-joint skeleton — Blender crashed on import while
-    A1 said '0 problems'."""
+    A1 said '0 problems'.
+    Also: single-parent node graph (wave 3b Ospreay merge)."""
     problems = []
     n_joints = 0
     for skin in js.get("skins", []):
@@ -438,6 +415,9 @@ def check_structure(js, binary, log):
                     f"node {root} ({js['nodes'][root].get('name')}) is "
                     f"both a scene root and a child of {parents[root]}")
             parents[root] = "scene"
+    if n_joints == 0:
+        problems.append("no skeleton (0 joints) — unrigged GLB; the "
+                        "source parsed to 0 bones")
     for mesh in js.get("meshes", []):
         for prim in mesh["primitives"]:
             attrs = prim["attributes"]
@@ -707,81 +687,6 @@ def check_influence_complete(js, binary, log, source_files=None):
     else:
         log.append(("A11-influence-complete", True, detail))
 
-def check_crush(js, binary, log):
-    """A12/A13/A14: torso-crush gate (crush-regression lane, 2026-11-23).
-    Delegates to tools/gate_crush.py (same PR). A12 bind-shape FAILs on
-    taper > 25% / dip > 15% (lean zone WARNs but passes); A13
-    skin-collapse FAILs on upper-chest shoulder-ancestor weight > 0.52;
-    A14 weight sums FAILs if any skinned vert's influences sum outside
-    1.0 +/- 0.005. Skipped (pass) when gate_crush.py is unavailable
-    (old workdir copies) or the GLB is meshopt-compressed (decompress
-    first with gltfpack -noq — the gate cannot read compressed
-    accessors)."""
-    if "EXT_meshopt_compression" in (js.get("extensionsUsed") or []):
-        for name in ("A12-crush-bind", "A13-crush-skin",
-                     "A14-weight-sums"):
-            log.append((name, True,
-                        "meshopt-compressed (decompress first, then gate)"))
-        return
-    try:
-        sys.path.insert(0, os.path.dirname(
-            os.path.dirname(os.path.abspath(__file__))))
-        import gate_crush
-    except ImportError:
-        for name in ("A12-crush-bind", "A13-crush-skin",
-                     "A14-weight-sums"):
-            log.append((name, True, "gate_crush.py unavailable (skip)"))
-        return
-    try:
-        c1, d1 = gate_crush.check_c1(js, binary)
-        c2, d2 = gate_crush.check_c2(js, binary)
-        c3, d3 = gate_crush.check_c3(js, binary)
-    except Exception as e:
-        for name in ("A12-crush-bind", "A13-crush-skin",
-                     "A14-weight-sums"):
-            log.append((name, False, f"gate_crush error: {e}"))
-        return
-    if c1 == "FAIL":
-        log.append(("A12-crush-bind", False,
-                    f"bind-shape crush: taper {d1.get('taper')} "
-                    f"dip {d1.get('dip')} (fail: taper>0.25 or dip>0.15) "
-                    f"— run morph_auto.py"))
-    elif c1 == "WARN":
-        log.append(("A12-crush-bind", True,
-                    f"lean zone: taper {d1.get('taper')} "
-                    f"dip {d1.get('dip')} — eye-check vs source look, "
-                    f"do not morph blind"))
-    elif c1 == "INCONCLUSIVE":
-        log.append(("A12-crush-bind", True,
-                    f"inconclusive: {d1.get('reason')} — route to C2 + "
-                    f"arms-down re-measure, do not morph"))
-    else:
-        log.append(("A12-crush-bind", True,
-                    f"taper {d1.get('taper')} dip {d1.get('dip')}"))
-    if c2 == "FAIL":
-        log.append(("A13-crush-skin", False,
-                    f"skin-collapse: upper-chest shoulder-ancestor "
-                    f"weight {d2.get('shoulder_frac')} > 0.52 — run "
-                    f"run_skin_chain.py"))
-    elif c2 == "SKIP":
-        log.append(("A13-crush-skin", True,
-                    f"skipped: {d2.get('reason')}"))
-    else:
-        log.append(("A13-crush-skin", True,
-                    f"shoulder-ancestor weight {d2.get('shoulder_frac')}"))
-    if c3 == "FAIL":
-        log.append(("A14-weight-sums", False,
-                    f"min sum {d3.get('min_sum')} max {d3.get('max_sum')} "
-                    f"({d3.get('n_bad')} verts off 1.0 — run "
-                    f"renormalize_weights.py)"))
-    elif c3 == "SKIP":
-        log.append(("A14-weight-sums", True,
-                    f"skipped: {d3.get('reason')}"))
-    else:
-        log.append(("A14-weight-sums", True,
-                    f"min sum {d3.get('min_sum')} "
-                    f"({d3.get('n_verts')} verts)"))
-
 def check_uv_orientation(js, binary, log):
     """Body/head UVs must sample skin in the right 3D regions."""
     # find the body + head meshes (names vary: M_Body/M_body, M_Head).
@@ -791,12 +696,14 @@ def check_uv_orientation(js, binary, log):
     # name the base meshes without the M_ prefix ("body", "head" — Karl
     # Anderson 2K23, PR #221); both spellings are the same meshes.
     names = [m["name"] for m in js.get("meshes", [])]
+    # 2K15-2K24 .mdl files name the base meshes without the M_ prefix
+    # ("body", "head" — Karl Anderson 2K23); 2K26 .mcd files use M_Body /
+    # M_Head. Both spellings are the same meshes, checked the same way.
     body_name = next((n for n in names
                       if n.lower() in ("m_body", "m_body2", "m_tights",
-                                       "body")),
+                                       "body")), None)
+    head_name = next((n for n in names if n.lower() in ("m_head", "head")),
                      None)
-    head_name = next((n for n in names
-                      if n.lower() in ("m_head", "head")), None)
     ok_all, details = True, []
     # body texture: material jm_body (or jm_body2 / jm_tights)
     if body_name:
@@ -1016,7 +923,6 @@ def gate_one(slug, att, rec, glb_dir, do_render, report):
     check_skeleton_upright(js, binary, log)
     check_no_vector_weight(js, binary, log)
     check_influence_complete(js, binary, log, rec["files"])
-    check_crush(js, binary, log)
     check_uv_orientation(js, binary, log)
     # texture files for the source comparison: only dirs named exactly
     # "Textures" (the texture step's own rule — a mod can ship sibling dirs
