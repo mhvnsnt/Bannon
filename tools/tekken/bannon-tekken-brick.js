@@ -1,4 +1,7 @@
-/* Bannon — Tekken already-decoded wiring brick (DRAFT, not landed)
+/* Bannon — Tekken already-decoded wiring brick
+ * Landed via PR #425 (branch lane/tekken-precracked-brick); NOT yet
+ * appended to the engine and NOT proven in a live match (seam PR #130
+ * still open). Headless-validated + render-proven on Finn/Cass only.
  *
  * Source: the 383 already-decoded Tekken clips in the Bannon repo,
  *   assets/moves/ik/tekken/ (383 IK/positioning JSONs + manifest.json +
