@@ -687,7 +687,7 @@
       "name": "BANNON_AUDIO_2K26",
       "file": "BANNON_AUDIO_2K26.js",
       "originalSpan": "NEW MODULE (lane (d) AUDIO, full 2K26 pull, 2026-11-22) — no pre-extraction span. Spliced at <!--@BANNON_MODULES@--> after BANNON_WH_PHYSICS (last inlined module in the dist). First real audio samples in the game: crowd beds (3 heat tiers, crossfaded by live match heat), crowd pops (crowdReaction wrap), tiered hit sounds (registerHit wrap, fires only when hitConnected flips false->true), winner pop (declareWinner wrap), and 2K26 entrance themes registered into BANNON_JUKEBOX + the missing playEntrance()/entranceFor() APIs the Universe shell already calls (they silently never played). Clips decoded from the 2K26 fg-03 sound banks with vgmstream (Wwise Vorbis .wem -> normalized .ogg, assets/audio/2k26/). Jukebox attach is deferred (the jukebox IIFE runs after the marker).",
-      "lines": 477,
+      "lines": 489,
       "dependsOn": [],
       "dependents": [],
       "extractionCommit": "n/a — new module, not an extraction",
@@ -698,7 +698,7 @@
         "BEHAVIOR_VERIFIED": "yes — node harness (audio/harness-audio2k.cjs) runs the module in a vm sandbox with stubbed engine + stub Audio: 29/29 checks pass (hooks install + chain, heavy/light hits fire only on connects, whiffs silent, pops fire by intensity with a 0.3 threshold, winner pop + heat pin, beds start in fight state and crossfade quiet->loud as heat rises, jukebox playEntrance/entranceFor added and working, volume/enable persist). No live in-game check yet — queued for the v3 deploy (parent arranges the browser run; this lane is a subagent without browser access).",
         "DEVICE_VERIFIED": "no — needs a real device run"
       },
-      "moduleSourceSha256": "4edc6e999f315182aa7390c0cf16ac45b31ad08acb4ce623380afca883e974e8"
+      "moduleSourceSha256": "c48ee285f94affa77d5e4efd3f9b09430832f854a552a92ec7acd92d45512022"
     }
   ]
 }
