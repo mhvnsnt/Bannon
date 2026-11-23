@@ -1,0 +1,69 @@
+--- a/tools/hosting/build_deploy_tree.py
++++ b/tools/hosting/build_deploy_tree.py
+@@ -48,9 +48,16 @@
+     voice_references,mdickie_extracted}/ (zero runtime references);
+     EXCEPT assets/reference/modhunt/glb/rings/ — the six/eight-sided
+     ring GLBs load by name at runtime (BANNON_RING_NSIDED), so the
+-    whole dir ships via WHOLE_DIRS below. assets/reference/wwe2k26/
+-    (the 2K26 kit) has the same by-name problem and is still NOT in
+-    either list at this head — separate gap, see WIRING_PLAN.md §6.
++    whole dir ships via WHOLE_DIRS below.
++  * PATCHED 2026-11-23 (show-mode wiring lane): the by-name loads below
++    are now ALSO whole dirs, because the literal REF_RE scan cannot see
++    paths built at runtime from a name (clip hashes, arena profile
++    lookups, Tier 0 JSON fetches by name). One list only = phone 404
++    (the Wave 5 regression, twice). The 2K26 kit dirs
++    (assets/reference/wwe2k26/...) and the 2K19 arena dirs were in
++    NEITHER list at the old head — that gap is closed here, in BOTH
++    lists, in the same PR as the append (see WIRING_PLAN.md §6, now
++    resolved by this patch).
+   * BANNON_v150.src.html (dev snapshot, not served), index.html (stale v116).
+ 
+ Usage: python3 tools/hosting/build_deploy_tree.py [--repo .] [--out DIR]
+@@ -76,8 +83,45 @@
+     "mars_picadero.m4a", "mars_obscuro.m4a",
+ ]
+ # Whole directories deployed in full (dynamic by-name loads inside them).
++# PATCHED 2026-11-23 (show-mode wiring lane): added every dir a brick or
++# loader reads BY NAME at runtime — the literal REF_RE scan cannot see
++# those paths, so without a whole-dir listing they 404 on the phone even
++# though the files are in the repo. Added in the same PR as the append.
++#   assets/moves/2k26/clips-animit — 97 landed + 150 baked clips, loaded
++#     by clip hash at runtime (BANNON_K26 / K26_AUTO).
++#   assets/reference/wwe2k26/glb/arena — 17 ring-kit GLBs, live via
++#     BANNON_RING_2K (by-name loads).
++#   assets/reference/wwe2k26/arenas — 37 arena profiles + 88 PropsSets.
++#   assets/reference/wwe2k19/glb/arenas + assets/reference/wwe2k19/textures
++#     — 2K19 arena sets the 2K26 profiles map onto.
++#   assets/data/godwithin, assets/creation, assets/matchtypes, assets/modes,
++#   assets/shows — Tier 0 JSONs + registries, fetched by name by the
++#     Tier 0 / show-mode wiring bricks (parity with the APK list, which
++#     already had these five).
++#   assets/data/wwe2k26-sdb — decoded string tables (714,104 strings).
++#     ENG is already covered by the SDB brick's literal ref; the whole dir
++#     covers the other 5 languages' by-name loads.
++#   assets/props/2k26 — per-prop GLB target dir of the hidden-assets
++#     registry (BANNON_HIDDEN_PROPS_REGISTRY.json, 819 props).
++#   assets/reference/wwe2k26/glb/props — the hidden-assets draft brick's
++#     glbDir. CONFLICT TO RESOLVE on the VM: the registry says
++#     assets/props/2k26, the brick says assets/reference/wwe2k26/glb/props.
++#     Both dirs are listed until the lane reconciles them; listing a dir
++#     that does not exist yet is harmless (recorded as missing, build
++#     still exits 0).
+ WHOLE_DIRS = ["assets/moves/clips", "assets/mocap",
+-              "assets/reference/modhunt/glb/rings"]
++              "assets/reference/modhunt/glb/rings",
++              "assets/moves/2k26/clips-animit",
++              "assets/reference/wwe2k26/glb/arena",
++              "assets/reference/wwe2k26/arenas",
++              "assets/reference/wwe2k19/glb/arenas",
++              "assets/reference/wwe2k19/textures",
++              "assets/data/godwithin",
++              "assets/creation", "assets/matchtypes", "assets/modes",
++              "assets/shows",
++              "assets/data/wwe2k26-sdb",
++              "assets/props/2k26",
++              "assets/reference/wwe2k26/glb/props"]
+ # Small whole dirs (every file in them is referenced or trivially small).
+ SMALL_DIRS = ["assets/ring", "assets/vendor", "assets/dialogue",
+               "assets/icons", "assets/js", "assets/tron",
