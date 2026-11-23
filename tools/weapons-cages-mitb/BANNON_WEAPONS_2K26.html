@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>BANNON_WEAPONS_2K26 — draft brick (not appended)</title></head>
+<body>
+<!--
+  BANNON_WEAPONS_2K26 — draft brick, 2026-11-22.
+  Wires the 13 distinct 2K26-format .mcd weapon/prop meshes already in hand
+  (~/workspace/bannon-mods/, verified by unzip -l this lane) plus the 12 stock
+  2K26 weapon slots (extraction pending) into Bannon's BANNON_WEAPONS system.
+
+  STATUS: DRAFT. Not appended to BANNON_v150.html. ALL 13 GLBs now exist
+  and are VERIFIED (2026-11-22, ~/workspace/bannon-weapons-glb/):
+  glTF magic + declared length == actual length, verts/tris match the
+  mcd.py parse totals exactly (INVENTORY.md). Each entry below is
+  flipped to status 'mesh-ready' by MEASURED_2K26 at load; the loader
+  still skips any entry whose GLB is missing (warn, no 404, no crash).
+  Textures: 64 .dds -> WebP in bannon-weapons-glb/webp/ (manifest.json):
+  colour q90, normal lossless, 151,271,892 B -> 35,655,744 B, 47 unique
+  of 64 (15 duplicate groups — dedupe by md5, deduped 24,524,658 B).
+  Colliders: AABB per GLB measured from POSITION accessors (metres,
+  file frame) in MEASURED_2K26 — Rapier cuboid from these bounds for
+  held weapons, trimesh for breakable/arena; .hkt Havok files are
+  reference only, never shipped. Casket GLB carries 10 *_Col collision
+  boxes + Casket_b_dup2 (repo tool dedup fix, see INVENTORY.md) —
+  loader must skip *_Col meshes for rendering or use them as colliders.
+  Decimation owed before phone wiring: 0046 (142,433 tris) and 4412
+  (146,073 tris) are each ~23% of the 617k live-build tri budget.
+  Tuning (damage / stamina tax / break) is INHERITED from the existing
+  BANNON_WEAPONS entry where one exists (tuningFrom) and is otherwise
+  explicitly null — no damage numbers are invented here.
+
+  Pattern: modelled on BANNON_RING_2K.html / BANNON_RING_NSIDED.html
+  (constants -> GLB cache/loader -> attach -> public API, defers to the
+  existing system whenever this brick is inactive).
+  Target GLB dir: assets/reference/wwe2k26/glb/weapons/ — add to BOTH deploy
+  lists (tools/hosting/build_deploy_tree.py WHOLE_DIRS and
+  scripts/bundle_apk_assets.cjs) in the landing PR, or the GLBs 404 on
+  phone/APK while passing locally (same trap as the 2K26 ring kit).
+-->
+<script>
+(function(){
+'use strict';
+/* ------------------------------------------------------------------ */
+/* 1. Tables. mcdBytes verified by unzip -l 2026-11-22 in this lane.   */
+/*    Primary pick per prop id; alternates listed, not converted.      */
+/* ------------------------------------------------------------------ */
+var GLB_DIR = 'assets/reference/wwe2k26/glb/weapons/';
+var LS_ENABLED = 'bannon_weapons_2k26_enabled';
+
+/* shape: 'held' (one/two-hand swing) | 'breakable' (table/door/casket) |
+   'hazard' (floor scatter) | 'arena' (trampoline: placed prop)          */
+var WEAPONS_2K26 = {
+  /* --- 13 converted .mcd meshes (primary pick) --- */
+  table_lighttube:   { propId:'0005', name:'Light-Tube Table', shape:'breakable',
+    slot:'table', tuningFrom:'table',
+    mcd:{ pack:'jumbo-deathmatch-starter-pack-vol1.zip', file:'0005_table.mcd', bytes:8871252 },
+    alternates:[
+      { pack:'golden-modders-move-weapon-pack.zip', variant:'chair bundle with Legos', bytes:10977216 },
+      { pack:'golden-modders-move-weapon-pack.zip', variant:'chair bundle without Legos', bytes:2281792 } ],
+    glb: GLB_DIR + '0005_table_lighttube.glb', status:'mesh-pending' },
+  trampoline_barbwire:{ propId:'0046', name:'Barbed-Wire Trampoline (safety cone)', shape:'arena',
+    slot:null, tuningFrom:null,
+    mcd:{ pack:'golden-modders-move-weapon-pack.zip', file:'0046_Safety_Cone.mcd', bytes:7271812 },
+    glb: GLB_DIR + '0046_safety_cone_trampoline.glb', status:'mesh-pending' },
+  kendo:            { propId:'4112', name:'Kendo Stick / Bamboo Sword', shape:'held',
+    slot:'kendo', tuningFrom:null, /* kendo is a MatchCreator under-ring slot, not a BANNON_WEAPONS entry */
+    mcd:{ pack:'icepick-rulz-weapons-pack.zip', file:'4112_Kendo_Stick.mcd', bytes:257392, variant:'v1 lighter' },
+    alternates:[ { pack:'icepick-rulz-weapons-pack.zip', variant:'v2 darker', bytes:257392 } ],
+    glb: GLB_DIR + '4112_kendo_stick.glb', status:'mesh-pending' },
+  icepick:          { propId:'4124', name:'Icepick (clown horn prop)', shape:'held',
+    slot:null, tuningFrom:null,
+    mcd:{ pack:'icepick-rulz-weapons-pack.zip', file:'4124_Clown_Horn.mcd', bytes:52656 },
+    glb: GLB_DIR + '4124_icepick.glb', status:'mesh-pending' },
+  clown_shoe:       { propId:'4125', name:'Clown Shoe', shape:'held',
+    slot:null, tuningFrom:null,
+    mcd:{ pack:'running-with-scissors-weapons-pack.zip', file:'4125_Clown_Shoe.mcd', bytes:188000 },
+    glb: GLB_DIR + '4125_clown_shoe.glb', status:'mesh-pending' },
+  crowbar:          { propId:'4128', name:'Crowbar (juggling pin prop)', shape:'held',
+    slot:null, tuningFrom:null,
+    mcd:{ pack:'icepick-rulz-weapons-pack.zip', file:'4128_Juggling_Pin.mcd', bytes:16848 },
+    alternates:[ { pack:'icepick-rulz-weapons-pack.zip', variant:'Copy', bytes:21936 } ],
+    glb: GLB_DIR + '4128_crowbar.glb', status:'mesh-pending' },
+  chair_royal_rumble:{ propId:'4328', name:'Royal Rumble Chair', shape:'held',
+    slot:'chair', tuningFrom:'chair',
+    mcd:{ pack:'jumbo-deathmatch-starter-pack-vol1.zip', file:'4328_Royal_Rumble_Chair.mcd', bytes:710540, variant:'black' },
+    alternates:[ { variant:'blue', bytes:710540 }, { variant:'brown', bytes:710540 } ],
+    glb: GLB_DIR + '4328_royal_rumble_chair.glb', status:'mesh-pending' },
+  door_large:       { propId:'4412', name:'Large Door (breakable)', shape:'breakable',
+    slot:null, tuningFrom:'table', /* breakable prop: break tuning follows the table until a door tuning exists */
+    mcd:{ pack:'jumbo-deathmatch-starter-pack-vol1.zip', file:'4412_Large_Door_Breakable.mcd', bytes:6055340 },
+    alternates:[
+      { pack:'running-with-scissors-weapons-pack.zip', bytes:9219980 },
+      { pack:'golden-modders-move-weapon-pack.zip', variant:'board with tubes and wires', bytes:7969712 },
+      { pack:'halloween-pumpkin-weapon-prop.zip', variant:'pumpkin prop', bytes:1652808 } ],
+    glb: GLB_DIR + '4412_large_door.glb', status:'mesh-pending' },
+  guitar_elias:     { propId:'6333', name:'Elias Guitar / Light-Tube Crutch', shape:'held',
+    slot:null, tuningFrom:null,
+    mcd:{ pack:'jumbo-deathmatch-starter-pack-vol1.zip', file:'6333_Elias_Samson_Guitar.mcd', bytes:1152172 },
+    alternates:[ { pack:'golden-modders-move-weapon-pack.zip', bytes:3042568 } ],
+    glb: GLB_DIR + '6333_elias_guitar.glb', status:'mesh-pending' },
+  casket_barbwire:  { propId:'9299', name:'Barbed-Wire Casket', shape:'breakable',
+    slot:null, tuningFrom:null, /* casket-match prop: TrapInObject target, see BANNON_CAGES */
+    mcd:{ pack:'golden-modders-move-weapon-pack.zip', file:'9299_Casket.mcd', bytes:3898008 },
+    glb: GLB_DIR + '9299_casket.glb', status:'mesh-pending' },
+  thumbtack:        { propId:'9426', name:'Thumbtack (single)', shape:'hazard',
+    slot:null, tuningFrom:null,
+    mcd:{ pack:'irl-bakeme-folder.zip', file:'9426_Thumbtack.mcd', bytes:12984 },
+    glb: GLB_DIR + '9426_thumbtack.glb', status:'mesh-pending' },
+  thumbtacks_pouch:{ propId:'9431', name:'Thumbtacks Pouch', shape:'hazard',
+    slot:null, tuningFrom:null,
+    mcd:{ pack:'irl-bakeme-folder.zip', file:'9431_Thumbtacks_Pouch.mcd', bytes:64856 },
+    glb: GLB_DIR + '9431_thumbtacks_pouch.glb', status:'mesh-pending' },
+  microphone:       { propId:'7962', name:'Microphone (Enzo & Cass prop)', shape:'held',
+    slot:null, tuningFrom:null,
+    mcd:{ pack:'EnzoAndCassPorts.zip', file:'7962_Enzo_Cass_Microphone.mcd', bytes:26632 },
+    glb: GLB_DIR + '7962_microphone.glb', status:'mesh-pending' },
+
+  /* --- 12 stock 2K26 slots: in the bakedfiles, extraction pending. --- */
+  /* Do NOT remodel these. GLB path is null until the bakedfile/CAK lane */
+  /* lands one; the loader skips null-glb entries.                       */
+  chair_stock:      { propId:null, name:'Steel Chair (stock)', shape:'held',
+    slot:'chair', tuningFrom:'chair', source:'bakedfiles bf01/02/03 + TLC2009_SEs.cak',
+    glb:null, status:'extract-pending' },
+  table_stock:      { propId:null, name:'Table (stock)', shape:'breakable',
+    slot:'table', tuningFrom:'table', source:'bakedfiles bf01/02/03 + TLC2009_SEs.cak',
+    glb:null, status:'extract-pending' },
+  ladder_stock:     { propId:null, name:'Ladder (stock)', shape:'held',
+    slot:'ladder', tuningFrom:'ladder', source:'bakedfiles bf01/02/03 + TLC2009_SEs.cak',
+    glb:null, status:'extract-pending' },
+  kendo_stock:      { propId:null, name:'Kendo Stick (stock)', shape:'held',
+    slot:'kendo', tuningFrom:null, source:'bakedfiles bf01/02/03',
+    glb:null, status:'extract-pending' },
+  sledgehammer_stock:{ propId:null, name:'Sledgehammer (stock)', shape:'held',
+    slot:'sledgehammer', tuningFrom:null, source:'bakedfiles bf01/02/03',
+    glb:null, status:'extract-pending' },
+  bat_stock:        { propId:null, name:'Baseball Bat (stock)', shape:'held',
+    slot:'bat', tuningFrom:'bat', source:'bakedfiles bf01/02/03',
+    glb:null, status:'extract-pending' },
+  bat_barbwire_stock:{ propId:null, name:'Barbwire Bat (stock)', shape:'held',
+    slot:'barbwire bat', tuningFrom:'barbwire bat', source:'bakedfiles bf01/02/03',
+    glb:null, status:'extract-pending' },
+  shovel_stock:     { propId:null, name:'Shovel (stock)', shape:'held',
+    slot:'shovel', tuningFrom:'shovel', source:'bakedfiles bf01/02/03',
+    glb:null, status:'extract-pending' },
+  steps_stock:      { propId:null, name:'Steel Steps (stock, weapon + arena part)', shape:'held',
+    slot:'steel steps', tuningFrom:'steel steps',
+    source:'PropsSets (28/88 place two stairs at +304.4,0,+-304.4 cm) + bakedfiles',
+    glb:null, status:'extract-pending' },
+  announce_desk_stock:{ propId:null, name:'Announce Desk (stock)', shape:'breakable',
+    slot:'announce desk', tuningFrom:'announce desk', source:'bakedfiles bf01/02/03',
+    glb:null, status:'extract-pending' },
+  crate_stock:      { propId:null, name:'Wood Crate (stock)', shape:'breakable',
+    slot:'wood crate', tuningFrom:'wood crate', source:'bakedfiles bf01/02/03',
+    glb:null, status:'extract-pending' },
+  box_stock:        { propId:null, name:'Cardboard Box (stock)', shape:'breakable',
+    slot:'cardboard box', tuningFrom:'cardboard box', source:'bakedfiles bf01/02/03',
+    glb:null, status:'extract-pending' }
+};
+/* Already extracted — do not re-extract, wire as the usable guardrail: */
+var EXTRACTED_DONE = {
+  barricade_modern_led: { glb:'assets/reference/wwe2k26/glb/arena/barricade_modern_led.glb',
+    bytes:10537400, tris:48448, source:'bakedfile01.cak', status:'extracted' }
+};
+
+/* ------------------------------------------------------------------ */
+/* 1b. MEASURED_2K26 — verified 2026-11-22 in this lane from the      */
+/*     converted GLBs in ~/workspace/bannon-weapons-glb/glb/ (repo    */
+/*     tools/mcd2glb/mcd.py + mcd2glb.py @ 3e65f2ab; casket rebuilt    */
+/*     with the local dup fix). glbFile = workspace filename; the     */
+/*     brick glb path above is the landing target name. aabb =        */
+/*     [min, max] metres in the GLB file frame, from POSITION         */
+/*     accessor min/max. texDir = webp/ subdir (manifest.json).       */
+/*     propConfig: decoded .json in hand (5) / .jsfb only (5) / none  */
+/*     (3: 9426, 9431, 7962). PropConfig dimensions {x:80,y:71,z:240}  */
+/*     for 0005/4412 are FILE values (units unstated, plausibly cm) —  */
+/*     recorded, not converted. propName = 2K prop-type name from     */
+/*     the config (Table / Chair / Wrench), which drives break        */
+/*     behaviour, not the mesh name.                                  */
+/* ------------------------------------------------------------------ */
+var MEASURED_2K26 = {
+  table_lighttube:   { glbFile:'0005_table.glb', glbBytes:2167232, verts:29913, tris:40989, meshes:['M_Table_01','M_Table_02','M_Chair'], aabb:[[-0.255,-0.628,-1.017],[0.251,0.731,1.108]], texDir:'0005', propConfig:'json', propName:'Table', configDimensions:{x:80,y:71,z:240} },
+  trampoline_barbwire:{ glbFile:'0046_safety_cone.glb', glbBytes:6874460, verts:99288, tris:142433, meshes:['_0046'], aabb:[[-0.544,-0.147,-0.421],[0.545,0.264,0.663]], texDir:'0046', propConfig:'json', propName:null },
+  kendo:            { glbFile:'4112_kendo_stick.glb', glbBytes:263172, verts:3623, tris:3728, meshes:['M_Kendo_Stick','M_Kendo_Stick_b','M_Kendo_Stick_d'], aabb:[[-0.044,-0.046,-0.22],[0.051,0.045,1.055]], texDir:'4112', propConfig:'jsfb-only', propName:null },
+  icepick:          { glbFile:'4124_icepick.glb', glbBytes:50920, verts:786, tris:1312, meshes:['Horn'], aabb:[[-0.332,-0.031,-0.035],[0.098,0.023,0.017]], texDir:'4124', propConfig:'jsfb-only', propName:null },
+  clown_shoe:       { glbFile:'4125_clown_shoe.glb', glbBytes:200364, verts:2707, tris:4126, meshes:['M_Shoe'], aabb:[[-0.276,-0.023,-0.066],[0.067,0.004,0.047]], texDir:'4125', propConfig:'jsfb-only', propName:null },
+  crowbar:          { glbFile:'4128_crowbar.glb', glbBytes:17236, verts:258, tris:272, meshes:['M_Juggling_Pin'], aabb:[[-0.117,-0.017,-0.199],[0.032,0.017,0.455]], texDir:'4128', propConfig:'json', propName:'Wrench' },
+  chair_royal_rumble:{ glbFile:'4328_rr_chair.glb', glbBytes:726144, verts:9920, tris:13922, meshes:['M_Chair','M_Chair_b','M_Chair_o'], aabb:[[-0.256,-0.045,-0.473],[0.251,0.776,0.453]], texDir:'4328', propConfig:'jsfb-only', propName:null },
+  door_large:       { glbFile:'4412_large_door.glb', glbBytes:6854496, verts:93306, tris:146073, meshes:['M_Table_01','M_Table_02','M_Table_03'], aabb:[[-0.332,-0.204,-1.108],[0.399,0.304,1.231]], texDir:'4412', propConfig:'json', propName:'Table', configDimensions:{x:80,y:71,z:240} },
+  guitar_elias:     { glbFile:'6333_guitar.glb', glbBytes:3223056, verts:43601, tris:70703, meshes:['M_Elias_Samson_Guitar','M_Elias_Samson_Guitar_d','M_Elias_Samson_Guitar_b'], aabb:[[-0.265,-0.077,-0.473],[0.255,0.096,0.74]], texDir:'6333', propConfig:'json', propName:'Chair' },
+  casket_barbwire:  { glbFile:'9299_casket.glb', glbBytes:3652492, verts:64600, tris:46054, meshes:['bone01_Col','bone01_Col_01','bone01_Col_02','bone01_Col_03','bone01_Col_04','root_Col','root_Col_01','root_Col_02','root_Col_03','root_Col_04','Casket_b','Casket_b_dup2'], aabb:[[-1.536,-0.001,-0.72],[1.763,1.378,0.723]], texDir:'9299', propConfig:'jsfb-only', propName:null, note:'AABB includes the 10 *_Col boxes; render mesh is Casket_b + Casket_b_dup2 only' },
+  thumbtack:        { glbFile:'9426_thumbtack.glb', glbBytes:9228, verts:123, tris:109, meshes:['M_Thumbtack'], aabb:[[-0.008,0,-0.006],[0.007,0,0.006]], texDir:'9426', propConfig:'none', propName:null, note:'Y extent measures 0.000 in the file frame (flat) — verify orientation at load, do not assume up-axis' },
+  thumbtacks_pouch:{ glbFile:'9431_thumbtacks_pouch.glb', glbBytes:42336, verts:632, tris:596, meshes:['M_bag_01','M_bag_02'], aabb:[[-0.266,-0.013,-0.273],[0.018,0.377,0.076]], texDir:'9431', propConfig:'none', propName:null },
+  microphone:       { glbFile:'7962_microphone.glb', glbBytes:26588, verts:419, tris:412, meshes:['Microphone:skinned'], aabb:[[-0.167,-0.054,-0.064],[0.191,0.04,0.012]], texDir:'7962', propConfig:'none', propName:null, note:'mesh is SKINNED (1 joint) — loader must carry JOINTS_0/WEIGHTS_0 through, as with the 2K26 ring kit' }
+};
+/* Total verified: 13 GLBs, 24,107,724 B, 470,729 tris (recomputed from
+   per-file bytes this lane — INVENTORY.md's "20,543,216 B" total is
+   wrong by 3,564,508 B; per-file rows in that file are correct). Flip statuses. */
+Object.keys(MEASURED_2K26).forEach(function(k){
+  if (WEAPONS_2K26[k]) {
+    WEAPONS_2K26[k].status = 'mesh-ready';
+    WEAPONS_2K26[k].measured = MEASURED_2K26[k];
+  }
+});
+
+/* ------------------------------------------------------------------ */
+/* 2. Loader. GLB paths are literal strings per entry (deploy scanner  */
+/*    can see them — the GLB_DIR + name trap that 404'd the 2K kit).    */
+/*    Collider: Rapier trimesh for breakable/arena, cuboid from GLB     */
+/*    bounds for held weapons (computed at load, never hardcoded);      */
+/*    .hkt Havok files are reference only — never shipped.              */
+/* ------------------------------------------------------------------ */
+var cache = {};      /* key -> THREE.Group (loaded GLB scene) */
+var loadError = {};  /* key -> message */
+var enabled = false;
+try { enabled = localStorage.getItem(LS_ENABLED) !== '0'; } catch (e) {}
+
+function glbFor(key){ var w = WEAPONS_2K26[key]; return w ? w.glb : null; }
+
+function loadWeapon(key, cb){
+  var w = WEAPONS_2K26[key];
+  if (!w) { if (cb) cb(new Error('unknown weapon ' + key)); return; }
+  if (!w.glb) { /* mesh-pending / extract-pending: skip, do not 404 */
+    var msg = 'no GLB yet (' + w.status + ')';
+    loadError[key] = msg;
+    if (typeof console !== 'undefined') console.warn('[BANNON_WEAPONS_2K26] ' + key + ': ' + msg);
+    if (cb) cb(new Error(msg)); return;
+  }
+  if (cache[key]) { if (cb) cb(null, cache[key]); return; }
+  var loader;
+  try { loader = new THREE.GLTFLoader(); }
+  catch (e) { loadError[key] = 'no GLTFLoader'; if (cb) cb(e); return; }
+  loader.load(w.glb, function(g){
+    var scene = g.scene || g;
+    scene.name = 'BANNON_WEAPON_2K26_' + key;
+    cache[key] = scene;
+    if (cb) cb(null, scene);
+  }, undefined, function(err){
+    loadError[key] = String(err && err.message || err);
+    if (cb) cb(new Error(loadError[key]));
+  });
+}
+
+/* Thumbtack scatter: one GLB, instanced N times on the mat. N and the
+   scatter area come from the match setup at call time — no count is
+   hardcoded here (no decoded 2K26 scatter count exists). */
+function scatterThumbtacks(scene, count){
+  var w = WEAPONS_2K26.thumbtack;
+  if (!w.glb) return 0;
+  loadWeapon('thumbtack', function(err, mesh){
+    if (err || !scene) return;
+    for (var i = 0; i < (count || 0); i++) {
+      var inst = mesh.clone();
+      inst.name = 'thumbtack_' + i;
+      /* placement is the caller's job (mat bounds from the live ring);
+         this brick only supplies the mesh. */
+      scene.add(inst);
+    }
+  });
+  return count || 0;
+}
+
+function status(){
+  var out = { enabled: enabled, total: 0, meshReady: 0, meshPending: 0, extractPending: 0, errors: loadError };
+  Object.keys(WEAPONS_2K26).forEach(function(k){
+    out.total++;
+    var w = WEAPONS_2K26[k];
+    if (cache[k]) out.meshReady++;
+    else if (w.status === 'mesh-pending') out.meshPending++;
+    else if (w.status === 'extract-pending') out.extractPending++;
+  });
+  out.extractedDone = EXTRACTED_DONE;
+  return out;
+}
+
+function setEnabled(on){
+  enabled = !!on;
+  try { localStorage.setItem(LS_ENABLED, enabled ? '1' : '0'); } catch (e) {}
+  return enabled;
+}
+
+/* Hand the table to the existing system without replacing it: entries
+   whose GLB is loaded get a real mesh; everything else keeps the
+   procedural BANNON_WEAPONS mesh it already had. */
+function meshFor(key){
+  if (cache[key]) return cache[key];
+  if (typeof window !== 'undefined' && window.BANNON_WEAPONS && WEAPONS_2K26[key] && WEAPONS_2K26[key].slot) {
+    var slot = WEAPONS_2K26[key].slot;
+    var base = window.BANNON_WEAPONS[slot] || window.BANNON_WEAPONS;
+    return (base && base.mesh) || null;
+  }
+  return null;
+}
+
+window.BANNON_WEAPONS_2K26 = {
+  WEAPONS_2K26: WEAPONS_2K26, EXTRACTED_DONE: EXTRACTED_DONE,
+  loadWeapon: loadWeapon, meshFor: meshFor, scatterThumbtacks: scatterThumbtacks,
+  setEnabled: setEnabled, status: status, GLB_DIR: GLB_DIR
+};
+})();
+</script>
+</body></html>

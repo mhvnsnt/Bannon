@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>BANNON_CREATE_A_STORY — draft brick (not appended)</title></head>
+<body>
+<!--
+  BANNON_CREATE_A_STORY — draft brick, 2026-11-22.
+  Create-A-Story / Story Designer for Bannon (mhvnsnt/Bannon), built on
+  the 167 UNI_Action story actions already in the repo.
+  Lane record: ~/workspace/bannon-fill-gaps/intergender-blood-story.md
+
+  STATUS: DRAFT — STRUCTURE ONLY. Not appended to BANNON_v150.html.
+  Not merged, not live. Pure logic, no DOM / no THREE / no Rapier
+  dependency: it takes plain objects and returns state + {ok} results,
+  so it can be unit-tested with node --check + a headless harness
+  before any live wiring.
+
+  WHAT THIS IS (verified, see lane record §2):
+  - Story Designer last in WWE 2K14 (introduced SvR 2010, removed
+    2K15): build storylines scene-by-scene on a show calendar
+    (cutscenes, dialogue, match stipulations, branching), play them in
+    Universe, share via Community Creations. #2 most-requested 2K26
+    feature (GameDaily). Owner direction 2026-11-22: pull it in.
+  - 16 scene kinds, verified from the 2K14 GameFAQs walkthrough §5:
+    Animation, Attack, Branching, Commentary, Diva moments, Encounter,
+    Entrance, GM scenes, Interview, Mid-match, Post-match, Pre-match,
+    Promo, Prop scenes, Show intro, Union formation. Those kinds live
+    in BANNON_MATCHTYPES_MODES (STORY_SCENE_KINDS) — this brick does
+    NOT redefine them; it requires that brick and extends it.
+  - Share cap: 15 CAWs (2K14, GameFAQs forum; second-attire edge
+    unverified, flagged). Enforced on export by the MODES brick's
+    validateStory(), reused here.
+  - Action vocabulary: the 2K26 Universe registry — 167 distinct
+    UNI_Action story actions inventoried in the repo
+    (bannon-2k26-show-universe-island.md §2; 558 Universe files).
+
+  THE HONEST REGISTRY GAP — read before claiming 167 actions:
+  - Only the COUNT (167) is verified in hand. Only FIVE action names
+    are verified anywhere in the workspace: Disrespect, Ambush, Attack,
+    Brawl, Reversal (bannon-2k26-show-universe-island.md §2, "…").
+    The other 162 names are NOT in hand: UniverseData.jsfb
+    (238,456 B, bf02, Tier 0) is MISSING from the repo, and
+    Subtitle_Universe.jsfb (118 KB, bf01) is missing too.
+  - This brick therefore NEVER invents an action name. The registry is
+    caller-supplied: createActionRegistry(callerActions) takes the list
+    from the decoded UniverseData.jsfb (Batch A1) or any caller list,
+    seeds the 5 verified names, and reports complete:false until 167
+    are supplied. Every scene binding to an unknown actionId REFUSES.
+    A story built on the 5-name seed is structure-valid but action-poor
+    — the gap is visible, not hidden.
+
+  WHAT THIS BRICK ADDS on top of BANNON_MATCHTYPES_MODES §6
+  (createStory / addScene / addMatch / storyBranch / validateStory):
+  - The action registry (§1) + validated scene→action binding (§2).
+  - Calendar placement: show + week (§3) — structure only, no UI.
+  - Full validation: dead-end scenes, unplaced nodes report (§4).
+  - Offline export / import as a file (§5) — the offline Community
+    Creations equivalent; there is no live service to call.
+  - Story Mode bridge (§6): the same build powers Bannon Story Mode
+    tooling (OTTR books supply Bannon content, not 2K13/2K14 files).
+
+  WHAT IT DOES NOT DO (structure only):
+  - No dialogue lines, no cutscene renderer, no subtitles (missing),
+    no calendar UI, no voice, no staging against arena geometry.
+    A scene's `text` field is caller-supplied content, never invented
+    here. No 2K14 Story Designer files are in hand.
+
+  DEPENDENCY (hard): window.BANNON_MATCHTYPES_MODES. Every function
+  that touches a story refuses without it, with the reason named.
+  Load order: BANNON_MATCHTYPES_MODES, then this brick.
+-->
+<script>
+(function(){
+'use strict';
+
+/* ------------------------------------------------------------------ */
+/* 0. Guards. A refused call is a result, not a crash.                 */
+/* ------------------------------------------------------------------ */
+function refuse(reason){ return { ok:false, live:false, reason:reason }; }
+function modes(){
+  return (typeof window !== 'undefined' && window.BANNON_MATCHTYPES_MODES)
+    ? window.BANNON_MATCHTYPES_MODES : null;
+}
+function needModes(){
+  if (!modes())
+    return 'BANNON_MATCHTYPES_MODES not loaded — load it before BANNON_CREATE_A_STORY (it owns createStory / STORY_SCENE_KINDS)';
+  return null;
+}
+
+/* ------------------------------------------------------------------ */
+/* 1. UNI_Action registry — count verified (167), names mostly not.    */
+/*    KNOWN_UNI_ACTIONS is the complete list of names verified in      */
+/*    hand. Everything else comes from the caller, never invented.     */
+/* ------------------------------------------------------------------ */
+var UNI_ACTION_COUNT = 167; /* verified count, 2K26 Universe registry */
+var KNOWN_UNI_ACTIONS = ['Disrespect', 'Ambush', 'Attack', 'Brawl', 'Reversal'];
+/* The only 5 UNI_Action names verified anywhere in the workspace
+   (bannon-2k26-show-universe-island.md §2: "Disrespect, Ambush,
+   Attack, Brawl, Reversal, …"). The "…" is not a name. */
+function createActionRegistry(callerActions){
+  if (!callerActions || !callerActions.length)
+    return refuse('no UNI_Action list supplied — UniverseData.jsfb (238,456 B, bf02) ' +
+      'is MISSING from the repo; only 5 action names are verified in hand (' +
+      KNOWN_UNI_ACTIONS.join(', ') + '). Supply the registry from the decoded file ' +
+      'or a caller list; no names invented');
+  var seen = {}, actions = [];
+  callerActions.forEach(function(a){
+    var id = (typeof a === 'string') ? a : (a && a.id);
+    if (id && !seen[id]){ seen[id] = true; actions.push(id); }
+  });
+  if (!actions.length)
+    return refuse('caller action list contained no usable ids');
+  var verifiedPresent = KNOWN_UNI_ACTIONS.filter(function(a){ return seen[a]; });
+  return { ok:true, live:false, sim:true, registry:{
+    actions: actions, count: actions.length,
+    expectedCount: UNI_ACTION_COUNT,
+    complete: actions.length === UNI_ACTION_COUNT,
+    verifiedNamesPresent: verifiedPresent,
+    verifiedNamesMissing: KNOWN_UNI_ACTIONS.filter(function(a){ return !seen[a]; }),
+    source: actions.length === UNI_ACTION_COUNT
+      ? 'caller-supplied full registry (count matches the verified 167)'
+      : 'caller-supplied PARTIAL registry — ' + (UNI_ACTION_COUNT - actions.length) +
+        ' action(s) still missing until UniverseData.jsfb is decoded (Batch A1)'
+  }};
+}
+function lookupAction(registry, actionId){
+  if (!registry || !registry.actions)
+    return refuse('no action registry supplied — call createActionRegistry first');
+  if (!actionId) return refuse('lookupAction needs an action id');
+  if (registry.actions.indexOf(actionId) < 0)
+    return refuse('unknown UNI_Action "' + actionId + '" — not in the supplied registry ' +
+      '(' + registry.actions.length + '/' + UNI_ACTION_COUNT + ' actions). ' +
+      'UniverseData.jsfb is missing; do not guess the name, add it to the registry from the decoded file');
+  return { ok:true, actionId:actionId,
+    verifiedName: KNOWN_UNI_ACTIONS.indexOf(actionId) >= 0 };
+}
+
+/* ------------------------------------------------------------------ */
+/* 2. Story + validated scene→action binding. Delegates story shape   */
+/*    to the MODES brick; this layer only adds the registry check.     */
+/* ------------------------------------------------------------------ */
+function createStoryWithActions(title, showId, registry, opts){
+  var m = needModes(); if (m) return refuse(m);
+  opts = opts || {};
+  if (!registry || !registry.actions)
+    return refuse('story needs an action registry — call createActionRegistry first ' +
+      '(a story with no action vocabulary cannot bind scenes)');
+  var r = modes().createStory(title, showId, opts);
+  if (!r.ok) return r;
+  r.story._actionRegistry = registry;
+  r.story._actionRegistryComplete = !!registry.complete;
+  r.registryComplete = !!registry.complete;
+  r.registryCount = registry.count;
+  return r;
+}
+function addStoryScene(story, scene, registry){
+  var m = needModes(); if (m) return refuse(m);
+  if (!story) return refuse('addStoryScene needs a story');
+  var reg = registry || story._actionRegistry;
+  if (scene && scene.actionId){
+    if (!reg) return refuse('scene binds action "' + scene.actionId +
+      '" but no action registry is attached to this story');
+    var lk = lookupAction(reg, scene.actionId);
+    if (!lk.ok) return lk;
+  }
+  var kinds = modes().STORY_SCENE_KINDS || [];
+  if (!scene || kinds.indexOf(scene.kind) < 0)
+    return refuse('unknown scene kind "' + (scene && scene.kind) +
+      '" — use one of the 16 verified 2K14 kinds: ' + kinds.join(', '));
+  return modes().addScene(story, scene);
+}
+function addStoryMatch(story, match){
+  var m = needModes(); if (m) return refuse(m);
+  if (!story) return refuse('addStoryMatch needs a story');
+  return modes().addMatch(story, match);
+}
+function storyBranch(story, nodeId, outcome){
+  var m = needModes(); if (m) return refuse(m);
+  return modes().storyBranch(story, nodeId, outcome);
+}
+
+/* ------------------------------------------------------------------ */
+/* 3. Calendar placement — structure only, no UI. A node placed on a  */
+/*    show/week is a scheduling fact; the calendar UI is not built.    */
+/* ------------------------------------------------------------------ */
+function placeOnCalendar(story, nodeId, placement){
+  if (!story) return refuse('placeOnCalendar needs a story');
+  if (!placement || !placement.showId)
+    return refuse('calendar placement needs a showId');
+  if (placement.weekNo == null || placement.weekNo < 1 ||
+      Math.floor(placement.weekNo) !== placement.weekNo)
+    return refuse('calendar placement needs a weekNo >= 1 (integer), got ' +
+      placement.weekNo);
+  var node = null;
+  story.nodes.forEach(function(n){ if (n.id === nodeId) node = n; });
+  if (!node) return refuse('unknown story node ' + nodeId);
+  node.calendar = { showId: placement.showId, weekNo: placement.weekNo,
+    date: placement.date || null };
+  return { ok:true, nodeId: nodeId, calendar: node.calendar };
+}
+
+/* ------------------------------------------------------------------ */
+/* 4. Full validation — MODES validateStory() + registry + dead ends.  */
+/*    A scene with no next and no branch is a dead end unless it is    */
+/*    flagged isFinale. Unplaced nodes are reported, not failed:       */
+/*    placement is scheduling, not story validity.                     */
+/* ------------------------------------------------------------------ */
+function validateStoryFull(story, registry){
+  var m = needModes(); if (m) return refuse(m);
+  if (!story) return refuse('validateStoryFull needs a story');
+  var base = modes().validateStory(story);
+  if (!base.ok) return base;
+  var reg = registry || story._actionRegistry;
+  if (reg){
+    for (var i = 0; i < story.nodes.length; i++){
+      var n = story.nodes[i];
+      if (n.actionId){
+        var lk = lookupAction(reg, n.actionId);
+        if (!lk.ok) return lk;
+      }
+    }
+  }
+  var deadEnds = story.nodes.filter(function(n){
+    return !n.isFinale && !n.next && !n.branchOnWinner &&
+      !(n.kind === 'scene' && n.sceneKind === 'branching');
+  });
+  /* Branching scenes resolve via storyBranch choice, not a `next`
+     field — they are exempt above only when kind is branching; every
+     other node without an onward link dead-ends the story. */
+  if (deadEnds.length)
+    return { ok:false, reason:'dead-end node(s) with no next/branch (mark the finale isFinale): ' +
+      deadEnds.map(function(n){ return n.id; }).join(', ') };
+  var unplaced = story.nodes.filter(function(n){ return !n.calendar; }).length;
+  return { ok:true, nodes: story.nodes.length, caws: base.caws,
+    shareable: base.shareable,
+    registryComplete: reg ? !!reg.complete : null,
+    registryCount: reg ? reg.count : 0,
+    unplacedNodes: unplaced,
+    note: unplaced > 0
+      ? unplaced + ' node(s) have no calendar placement yet — schedule them with placeOnCalendar()'
+      : 'every node is placed on the calendar' };
+}
+
+/* ------------------------------------------------------------------ */
+/* 5. Offline export / import — the offline Community Creations       */
+/*    equivalent. A story is shared as a file; there is no live       */
+/*    service to call (2K24 servers sunset 31 Mar 2026). Export       */
+/*    enforces the 15-CAW share cap via validateStoryFull().           */
+/* ------------------------------------------------------------------ */
+function exportStory(story, registry){
+  var v = validateStoryFull(story, registry);
+  if (!v.ok) return v;
+  var clean = { type:'bannon-create-a-story', version:1,
+    title: story.title, showId: story.showId,
+    nodes: story.nodes, caws: v.caws,
+    registryCount: v.registryCount, registryComplete: v.registryComplete };
+  /* _actionRegistry is a live object, not story content — strip it. */
+  var json = JSON.stringify(clean);
+  return { ok:true, json: json, bytes: json.length,
+    nodes: v.nodes, caws: v.caws, shareable: true,
+    registryComplete: v.registryComplete,
+    note:'offline share file — import with importStory(); no live service involved' };
+}
+function importStory(json, registry){
+  var m = needModes(); if (m) return refuse(m);
+  var data;
+  try { data = JSON.parse(json); }
+  catch (e){ return refuse('importStory: not valid JSON (' + e.message + ')'); }
+  if (!data || data.type !== 'bannon-create-a-story')
+    return refuse('importStory: not a Bannon Create-A-Story file (type must be bannon-create-a-story)');
+  if (!data.title || !data.nodes)
+    return refuse('importStory: file is missing title/nodes');
+  var r = modes().createStory(data.title, data.showId || null);
+  if (!r.ok) return r;
+  var story = r.story;
+  story.nodes = data.nodes;
+  if (data.nodes.length) story.startNodeId = data.nodes[0].id;
+  if (registry) story._actionRegistry = registry;
+  var v = validateStoryFull(story, registry);
+  if (!v.ok) return v;
+  return { ok:true, story: story, nodes: v.nodes, caws: v.caws,
+    registryComplete: v.registryComplete };
+}
+
+/* ------------------------------------------------------------------ */
+/* 6. Story Mode bridge — the same build powers Bannon Story Mode     */
+/*    tooling. Content comes from the OTTR books (owner direction),    */
+/*    not from 2K13/2K14 files. Structure only: no scenes are         */
+/*    authored here.                                                   */
+/* ------------------------------------------------------------------ */
+function toStoryModeArc(story){
+  if (!story) return refuse('toStoryModeArc needs a story');
+  var v = validateStoryFull(story);
+  if (!v.ok) return v;
+  return { ok:true, storyMode:{
+    sourceStory: story.title, showId: story.showId || null,
+    nodes: v.nodes, caws: v.caws,
+    contentSource: 'OTTR books (Bannon canon) — Story Designer is the tooling, the books are the content',
+    note:'arc is structure-valid and ready for Story Mode authoring; scenes still need dialogue/cutscene content (none invented here)' } };
+}
+
+if (typeof window !== 'undefined') window.BANNON_CREATE_A_STORY = {
+  UNI_ACTION_COUNT: UNI_ACTION_COUNT,
+  KNOWN_UNI_ACTIONS: KNOWN_UNI_ACTIONS,
+  createActionRegistry: createActionRegistry,
+  lookupAction: lookupAction,
+  createStoryWithActions: createStoryWithActions,
+  addStoryScene: addStoryScene,
+  addStoryMatch: addStoryMatch,
+  storyBranch: storyBranch,
+  placeOnCalendar: placeOnCalendar,
+  validateStoryFull: validateStoryFull,
+  exportStory: exportStory,
+  importStory: importStory,
+  toStoryModeArc: toStoryModeArc
+};
+})();
+</script>
+</body></html>

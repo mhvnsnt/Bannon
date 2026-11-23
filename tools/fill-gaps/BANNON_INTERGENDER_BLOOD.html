@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>BANNON_INTERGENDER_BLOOD — draft brick (not appended)</title></head>
+<body>
+<!--
+  BANNON_INTERGENDER_BLOOD — draft brick, 2026-11-22.
+  Intergender full parity + blood ungated, for Bannon (mhvnsnt/Bannon).
+  Lane record: ~/workspace/bannon-fill-gaps/intergender-blood-story.md
+
+  STATUS: DRAFT. Not appended to BANNON_v150.html. Not merged, not live.
+  Pure logic, no DOM / no THREE / no Rapier dependency: it takes plain
+  objects and returns state + {ok} results, so it can be unit-tested
+  with node --check + a headless harness before any live wiring.
+
+  WHAT CHANGED vs 2K (verified, see lane record §1):
+  - Intergender returned in 2K25 after 16 years (absent since SvR 2009)
+    and is in 2K26 (MyGM, MyFACTION, Universe shows). Bannon takes the
+    2K25/2K26 return and deletes every remaining gate.
+  - Blood in 2K25/2K26 is gated by gender pairing: women bleed in
+    women-vs-women only; blood is OFF in intergender (Fightful / Jinks
+    interview). Bannon deletes that gate: the same blood / bruise /
+    busted-open rules apply to every body, in every pairing.
+  - Owner direction 2026-11-22: intergender matches and everybody being
+    able to bleed are already back in 2K25/2K26, so this is the easy one.
+    Honest correction: the MATCHES are back; blood in intergender was
+    NOT back — it was explicitly off. This brick is the ungating, not a
+    restoration of something 2K already shipped ungated.
+
+  SUPERSEDES (do not use for Bannon matches):
+  - BANNON_GAMEPLAY_SYSTEMS.bloodEvent() (§G17) enforces the 2K25 gate:
+    `if (opts.intergender) return {ignored:'2K25 rule: no blood in
+    intergender matches'}`. That function stays as the 2K25-form record.
+    Bannon matches MUST use bloodEventParity() in this brick instead.
+    There is no gender field anywhere in this brick's blood state — the
+    parity is structural, not a flag that can be forgotten.
+
+  SETTINGS CONSUMER (the K26_SETTINGS_SCHEMA wire):
+  - The 2K26 Options schema row `blood` is stored-only in the repo
+    (PR #170, src/components/wwe2k/K2Options.tsx): wired rows are
+    difficulty, musicVolume, matchMusic, lowerThird/subtitles; stored-only
+    rows are blood, cameraShake, hardcore, graphicsQuality. This brick is
+    the first real consumer of the `blood` row.
+  - The stored row's actual enum / value type was NEVER decoded in the
+    workspace: no file in hand lists what the row stores. This brick
+    therefore accepts ONLY Bannon-defined values ('on' | 'off', or a
+    boolean) and REFUSES any other value, instead of guessing the 2K26
+    stored enum. resolveBloodSetting() is the adapter: the VM landing
+    agent wires the real K26 row through it and the refusal tells them
+    exactly what to map. A Bannon match that wants blood on uses
+    createBannonBloodSettings() (Bannon choice, labelled) without
+    pretending it is a 2K26 value.
+
+  RULES (same as the other bricks):
+  - No 2K26 rule value is invented. Values 2K never published are
+    REQUIRED PARAMETERS or labelled BANNON DEFAULTs, never presented
+    as 2K values. Functions REFUSE (return {ok:false, reason}) when a
+    required value is missing.
+  - This brick does NOT build a blood renderer. It tracks busted-open
+    state + bruising so the engine's __spawnBlood attribution and the
+    First Blood win-check have a consumer. The engine's __spawnBlood
+    attribution stays the blood event source.
+  - Intergender must NOT bypass weight detection: canLiftIntergender()
+    delegates to BANNON_GAMEPLAY_SYSTEMS.canLift() (Simulation rule +
+    the sig/finisher bypass fix) and REFUSES when that brick is not
+    loaded, rather than letting a mixed pairing lift anything.
+
+  DEPENDENCIES (soft, by feature):
+  - firstBloodCheck: BANNON_MATCH_ENGINES when present, else local
+    logic with identical semantics (attributed bleed wins First Blood).
+  - canLiftIntergender: BANNON_GAMEPLAY_SYSTEMS (hard — refuses without
+    it). Load order: MATCH_ENGINES, GAMEPLAY_SYSTEMS, then this brick.
+-->
+<script>
+(function(){
+'use strict';
+
+/* ------------------------------------------------------------------ */
+/* 0. Guards. A refused call is a result, not a crash.                 */
+/* ------------------------------------------------------------------ */
+function refuse(reason){ return { ok:false, live:false, reason:reason }; }
+function need(value, name){
+  if (value === null || value === undefined)
+    return 'blocked: ' + name + ' — no value invented';
+  return null;
+}
+function clamp(v, lo, hi){ return v < lo ? lo : (v > hi ? hi : v); }
+function engines(){
+  return (typeof window !== 'undefined' && window.BANNON_MATCH_ENGINES)
+    ? window.BANNON_MATCH_ENGINES : null;
+}
+function gameplay(){
+  return (typeof window !== 'undefined' && window.BANNON_GAMEPLAY_SYSTEMS)
+    ? window.BANNON_GAMEPLAY_SYSTEMS : null;
+}
+
+/* ------------------------------------------------------------------ */
+/* 1. Intergender eligibility — there is no gate to check.             */
+/*    Gender is never read for eligibility. A participant record may   */
+/*    carry a gender field or not; either way they can fight anyone,   */
+/*    in any match type, in any team shape. The only refusals are      */
+/*    structural (too few participants, duplicate ids).                */
+/* ------------------------------------------------------------------ */
+function checkMatchEligibility(participants, matchType){
+  if (!participants || participants.length < 2)
+    return refuse('a match needs at least 2 participants, got ' +
+      (participants ? participants.length : 0));
+  var ids = {}, genders = {}, missingGender = 0;
+  for (var i = 0; i < participants.length; i++){
+    var p = participants[i];
+    if (!p || !p.id) return refuse('every participant needs an id');
+    if (ids[p.id]) return refuse('duplicate participant id ' + p.id);
+    ids[p.id] = true;
+    if (p.gender == null) missingGender++;
+    else genders[String(p.gender).toLowerCase()] = true;
+  }
+  var genderKeys = Object.keys(genders);
+  return { ok:true, live:false, sim:true, eligible:true,
+    matchType: matchType || 'singles',
+    intergender: genderKeys.length > 1,
+    gendersPresent: genderKeys,
+    genderNotSuppliedFor: missingGender,
+    parity:true,
+    note: missingGender > 0
+      ? 'gender not supplied for ' + missingGender + ' participant(s) — eligibility unaffected, there is no gender gate'
+      : 'any gender pairing is eligible in this match type — no intergender gate in Bannon' };
+}
+function checkTeamEligibility(teams){
+  /* teams: [{id, members:[participant,...]}, ...]. Mixed tags, mixed
+     Rumbles, mixed stables: any composition, no restriction. */
+  if (!teams || teams.length < 2)
+    return refuse('team eligibility needs at least 2 teams, got ' +
+      (teams ? teams.length : 0));
+  for (var t = 0; t < teams.length; t++){
+    var team = teams[t];
+    if (!team.members || team.members.length < 1)
+      return refuse('team ' + (team.id || t) + ' has no members');
+    var r = checkMatchEligibility(
+      team.members.concat([{ id:'__opponent_probe__' }]), 'tag');
+    if (!r.ok) return r; /* duplicate-id / missing-id check only */
+  }
+  var all = [];
+  teams.forEach(function(team){ team.members.forEach(function(m){ all.push(m); }); });
+  var flat = checkMatchEligibility(all, 'tag');
+  return { ok:true, live:false, sim:true, eligible:true,
+    teams: teams.length, mixedTeamsAllowed:true,
+    intergender: flat.intergender, parity:true,
+    note:'teams may be any gender composition, including mixed — no division gate' };
+}
+function checkTitleEligibility(title, participants){
+  /* title: {id, allowedGenders: ['men','women',...] | null}.
+     allowedGenders null = BANNON DEFAULT: the title is open to all
+     genders (owner direction: full parity). A caller-supplied list is
+     honoured as that title's own rule — e.g. a women's title. 2K26's
+     per-title division values are NOT in hand (undecoded tables), so
+     this brick never claims a 2K26 title rule; null means Bannon-open. */
+  var missing = need(participants, 'participants for title eligibility');
+  if (missing) return refuse(missing);
+  if (!title || !title.id) return refuse('title eligibility needs a title id');
+  var r = checkMatchEligibility(participants, 'title');
+  if (!r.ok) return r;
+  if (title.allowedGenders == null)
+    return { ok:true, live:false, sim:true, eligible:true, titleId:title.id,
+      rule:'bannon-open (BANNON DEFAULT — no 2K26 per-title division value in hand)',
+      note:'title is open to every gender unless the caller supplies an allowedGenders list' };
+  var bad = [];
+  participants.forEach(function(p){
+    if (p.gender == null || title.allowedGenders.indexOf(String(p.gender).toLowerCase()) < 0)
+      bad.push(p.id);
+  });
+  if (bad.length)
+    return { ok:true, live:false, sim:true, eligible:false, titleId:title.id,
+      ineligible: bad, rule:'caller-supplied allowedGenders',
+      note:'ineligible under this title\'s own rule, not under any Bannon gender gate' };
+  return { ok:true, live:false, sim:true, eligible:true, titleId:title.id,
+    rule:'caller-supplied allowedGenders' };
+}
+
+/* ------------------------------------------------------------------ */
+/* 2. Blood settings consumer — the K26_SETTINGS_SCHEMA `blood` row.  */
+/*    Bannon-defined values only: 'on' | 'off' | boolean. Anything     */
+/*    else REFUSES: the K26 stored enum was never decoded, and this    */
+/*    brick will not guess it.                                         */
+/* ------------------------------------------------------------------ */
+var BLOOD_SETTING_VALUES = ['on', 'off']; /* BANNON-DEFINED values */
+function resolveBloodSetting(row){
+  if (row === null || row === undefined)
+    return refuse('blood row missing — supply the K26_SETTINGS_SCHEMA blood row ' +
+      '(PR #170, src/components/wwe2k/K2Options.tsx, stored-only in repo); no value invented');
+  if (typeof row === 'boolean')
+    return { ok:true, enabled:row, source:'k26-row (boolean)' };
+  if (typeof row === 'string'){
+    var v = row.toLowerCase();
+    if (v === 'on' || v === 'true') return { ok:true, enabled:true, source:'k26-row' };
+    if (v === 'off' || v === 'false') return { ok:true, enabled:false, source:'k26-row' };
+    return refuse('unknown blood row value "' + row + '" — K26 stored enum not decoded; ' +
+      'map it to Bannon values ' + BLOOD_SETTING_VALUES.join('/') + ' or boolean in the adapter');
+  }
+  if (typeof row === 'object'){
+    if (row.blood !== undefined) return resolveBloodSetting(row.blood);
+    if (row.value !== undefined) return resolveBloodSetting(row.value);
+    if (row.enabled !== undefined) return resolveBloodSetting(row.enabled);
+    return refuse('blood row object has no blood/value/enabled field — ' +
+      'supply the K26 row value, do not guess its shape');
+  }
+  return refuse('unknown blood row type ' + typeof row +
+    ' — K26 stored enum not decoded; map it to ' +
+    BLOOD_SETTING_VALUES.join('/') + ' or boolean in the adapter');
+}
+function createBloodSettings(row){
+  /* The wired consumer: a real K26 row in, a blood setting out. */
+  var r = resolveBloodSetting(row);
+  if (!r.ok) return r;
+  return { ok:true, live:false, sim:true, enabled:r.enabled,
+    ungated:true, source:r.source,
+    note:'blood is ungated in Bannon — the same setting applies to every gender pairing' };
+}
+function createBannonBloodSettings(){
+  /* Bannon's own choice for a Bannon match (labelled, NOT a 2K26
+     value): blood ON, ungated. Used when no K26 row is being wired —
+     e.g. a Bannon-original match that never had a 2K26 options row. */
+  return { ok:true, live:false, sim:true, enabled:true, ungated:true,
+    source:'bannon-default (BANNON choice — blood on, ungated)',
+    note:'owner direction 2026-11-22: everybody can bleed' };
+}
+
+/* ------------------------------------------------------------------ */
+/* 3. Blood state + events — parity version. No gender field exists    */
+/*    on this state on purpose. Severity scale is BANNON-DEFINED       */
+/*    ('scrape' | 'laceration' | 'busted-open'): 2K never published   */
+/*    a busted-open trigger or a bruise rate, so both are Bannon      */
+/*    defaults / required params below, never presented as 2K values. */
+/* ------------------------------------------------------------------ */
+var BLOOD_SEVERITIES = ['scrape', 'laceration', 'busted-open'];
+var BRUISE_AMOUNT_DEFAULT = 0.2; /* BANNON DEFAULT — 2K25 bruise rate unpublished */
+var FIRST_BLOOD_THRESHOLD_DEFAULT = 'laceration';
+/* BANNON DEFAULT — prior lane §7 item 5: the First Blood severity
+   threshold is an OWNER DECISION owed. 'laceration' follows the lane
+   rule "a scrape doesn't count — a good laceration required". Owner
+   can change it to 'scrape' (any bleed wins) or 'busted-open'. */
+function createBloodState(settings){
+  if (!settings || settings.enabled == null)
+    return refuse('blood state needs resolved settings — call resolveBloodSetting/createBloodSettings first');
+  return { ok:true, live:false, sim:true, blood:{
+    enabled: !!settings.enabled, ungated:true,
+    bustedOpen: {}, /* fighterId -> true */
+    bruising: {},   /* fighterId -> 0..1 */
+    bloodEvents: [] /* {fighterId, severity, attributed, atSec} */
+  }};
+}
+function bloodEventParity(state, fighterId, opts){
+  opts = opts || {};
+  if (!state) return refuse('blood state is required');
+  if (!fighterId) return refuse('blood event needs a fighter id');
+  if (!state.enabled)
+    return { ok:true, win:null, ignored:'blood option off' };
+  var severity = opts.severity || 'busted-open';
+  if (BLOOD_SEVERITIES.indexOf(severity) < 0)
+    return refuse('unknown blood severity "' + severity + '" — use one of: ' +
+      BLOOD_SEVERITIES.join(', ') + ' (BANNON-DEFINED scale)');
+  /* NOTE: no gender check here, ever. That is the whole point. The
+     2K25 gate (no blood in intergender) is deleted, not moved. */
+  var bruiseAmount = (opts.bruiseAmount != null) ? opts.bruiseAmount : BRUISE_AMOUNT_DEFAULT;
+  state.bruising[fighterId] = clamp((state.bruising[fighterId] || 0) + bruiseAmount, 0, 1);
+  if (severity === 'laceration' || severity === 'busted-open')
+    state.bustedOpen[fighterId] = true;
+  state.bloodEvents.push({ fighterId:fighterId, severity:severity,
+    attributed: !!opts.attributed, atSec: opts.atSec != null ? opts.atSec : null });
+  if (opts.matchType === 'FirstBlood' && opts.attributed){
+    var threshold = opts.severityThreshold || FIRST_BLOOD_THRESHOLD_DEFAULT;
+    if (BLOOD_SEVERITIES.indexOf(severity) < BLOOD_SEVERITIES.indexOf(threshold))
+      return { ok:true, win:null, bustedOpen: !!state.bustedOpen[fighterId],
+        bruising: state.bruising[fighterId],
+        note:'scrape does not win First Blood — threshold is "' + threshold +
+          '" (BANNON DEFAULT, owner decision owed — see lane record §7)' };
+    var e = engines();
+    if (e && e.firstBloodCheck)
+      return e.firstBloodCheck({ fighterId:fighterId, attributed:true });
+    return { ok:true, win:fighterId, winCondition:'FirstBlood',
+      bustedOpen:true, note:'First Blood — attributed bleed at/above threshold (local check; MATCH_ENGINES not loaded)' };
+  }
+  return { ok:true, win:null, bustedOpen: !!state.bustedOpen[fighterId],
+    bruising: state.bruising[fighterId] };
+}
+function bloodStateFor(state, fighterId){
+  if (!state) return refuse('blood state is required');
+  return { ok:true, fighterId:fighterId,
+    enabled: state.enabled, ungated:true,
+    bustedOpen: !!state.bustedOpen[fighterId],
+    bruising: state.bruising[fighterId] || 0,
+    events: state.bloodEvents.filter(function(ev){ return ev.fighterId === fighterId; }).length };
+}
+
+/* ------------------------------------------------------------------ */
+/* 4. Intergender lifting — parity must not bypass weight detection.  */
+/*    Delegates to BANNON_GAMEPLAY_SYSTEMS.canLift() (Simulation rule  */
+/*    + sig/finisher bypass fix). REFUSES when that brick is absent    */
+/*    instead of letting a mixed pairing lift anything.                */
+/* ------------------------------------------------------------------ */
+function canLiftIntergender(lifter, target, opts){
+  var g = gameplay();
+  if (!g || !g.canLift)
+    return refuse('weight resolver not loaded — load BANNON_GAMEPLAY_SYSTEMS first; ' +
+      'intergender must not bypass weight detection (no resolver = no lift check)');
+  var r = g.canLift(lifter, target, opts);
+  if (r && r.ok) r.parity = 'intergender pairing does not change the weight gate';
+  return r;
+}
+
+/* ------------------------------------------------------------------ */
+/* 5. Paired-move coverage check — clip gaps stay visible. Takes a    */
+/*    caller-supplied clip index (the 2K26 banks); refuses without    */
+/*    one. No clip names are invented here.                            */
+/* ------------------------------------------------------------------ */
+function pairedMoveCoverageCheck(clipIndex, pairing){
+  if (!clipIndex || !clipIndex.clips)
+    return refuse('paired-move coverage needs a caller-supplied clip index ' +
+      '(search the 2K26 banks for paired clips; no clip names invented here)');
+  var hits = clipIndex.clips.filter(function(c){
+    return c && c.paired && (!pairing || !pairing.sizeClass ||
+      c.sizeClass === pairing.sizeClass);
+  });
+  return { ok:true, live:false, sim:true,
+    pairing: pairing || null, pairedClipsFound: hits.length,
+    gap: hits.length === 0
+      ? 'no paired clips in the supplied index for this pairing — clip-name search in the 2K26 banks still owed'
+      : null };
+}
+
+if (typeof window !== 'undefined') window.BANNON_INTERGENDER_BLOOD = {
+  checkMatchEligibility: checkMatchEligibility,
+  checkTeamEligibility: checkTeamEligibility,
+  checkTitleEligibility: checkTitleEligibility,
+  BLOOD_SETTING_VALUES: BLOOD_SETTING_VALUES,
+  resolveBloodSetting: resolveBloodSetting,
+  createBloodSettings: createBloodSettings,
+  createBannonBloodSettings: createBannonBloodSettings,
+  BLOOD_SEVERITIES: BLOOD_SEVERITIES,
+  BRUISE_AMOUNT_DEFAULT: BRUISE_AMOUNT_DEFAULT,
+  FIRST_BLOOD_THRESHOLD_DEFAULT: FIRST_BLOOD_THRESHOLD_DEFAULT,
+  createBloodState: createBloodState,
+  bloodEventParity: bloodEventParity,
+  bloodStateFor: bloodStateFor,
+  canLiftIntergender: canLiftIntergender,
+  pairedMoveCoverageCheck: pairedMoveCoverageCheck
+};
+})();
+</script>
+</body></html>
