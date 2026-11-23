@@ -37,3 +37,28 @@
 - How 2K does it: Props/<id>_<name>/ (.mcd + .mtls + PropConfig.jsfb + .dds + .hkt) -> pick list -> 128 placement points (PropsSets) -> .arenaprofile part_slots/part_hashes. Bannon mirror: arena_parts_2k.ts -> ArenaCustomizer.tsx picker (cap 20 -> 128) -> Props[128] -> GLB dir assets/props/2k26/ in BOTH deploy lists.
 - Still VM-only: 797x .mcd -> GLB (no .mcd in workspace; bakedfile01 on Oracle VM), GLB/binary git pushes, deploy-list add for assets/props/2k26/, PR #391 append + phone_play census.
 - PR #391 rings: open, zero reviews, mergeable null / unstable at last check; merge attempted under owner instruction (already approved, no re-review) — see docs/HANDOFF_REGISTRY_WIRED_2026-11-22.md for outcome. Close #389 (near-duplicate, older base) once #391 lands.
+
+## 2026-11-22 — All-animations wiring, mod-move decode batch landed (135 clips)
+- Branch `muse/all-animations-mod-moves` -> `muse/web-upgrade`. PR (open): mod-move
+  decode batch — 135 decoded AnimIT K26 clip JSONs + merged `clips-manifest.json`
+  (234 rows / 232 files, 207.5 MiB) under `assets/moves/2k26/clips-animit/`,
+  alongside the 97 stock clips (PR #231). Registry
+  `tools/2k26-clips-animit/MOD_MOVES_REGISTRY.json` (35 moves / 137 clips,
+  Dexter + Golden Modders). Decoded + verified in workspace
+  (`verification-report.json` 135/135 PASS, FK-checked); all four named moves
+  are MODS, not stock 2K26 files.
+- Coup De Grace 2 (motion 54889, source clip [45139a000]) = decoded file
+  `3F4D42E950B75DE4.json` (346f / 73 tracks / 5.767s). It is resolvable NOW via
+  the clips brick (`clipsForMotion(54889)` / `clipByHash(3F4D42E950B75DE4)`)
+  once the manifest ships; it is NOT playable yet — `toBannonClip()` still
+  returns `retarget-pending`, and the move-execution seam (PR #130, open,
+  stacked on #117) has no code on this branch. `BANNON_DIVING_FINISHERS`
+  exists only in workspace spec/demo, not in the repo — do not claim the
+  finisher is wired through the seam until that code lands.
+- Deploy: `assets/moves/2k26/clips-animit` added to `WHOLE_DIRS` in
+  `tools/hosting/build_deploy_tree.py` (web) and gzipped (.jgz) in
+  `scripts/bundle_apk_assets.cjs` (APK). Clips-brick header updated 97 -> 234.
+- NOT in this PR: splicing `BANNON_CLIPS2K26` into `BANNON_v150.html`
+  (8.0 MB — too large for the connector; needs a real checkout / VM lane),
+  retarget onto Bannon's rig, any model shown doing these moves.
+- Live state unchanged: ring kit (PR #351) + chop 4662 (PR #353) only.

@@ -77,6 +77,7 @@ AUDIO_TRACKS = [
 ]
 # Whole directories deployed in full (dynamic by-name loads inside them).
 WHOLE_DIRS = ["assets/moves/clips", "assets/mocap",
+              "assets/moves/2k26/clips-animit",
               "assets/reference/modhunt/glb/rings"]
 # Small whole dirs (every file in them is referenced or trivially small).
 SMALL_DIRS = ["assets/ring", "assets/vendor", "assets/dialogue",
