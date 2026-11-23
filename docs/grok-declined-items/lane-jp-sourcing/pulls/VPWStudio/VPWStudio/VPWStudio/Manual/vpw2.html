@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Virtual Pro-Wrestling 2 Notes - VPW Studio Manual</title>
+<link rel="stylesheet" href="./manual.css">
+</head>
+
+<body>
+<div id="header">
+<h1>VPW Studio &ndash; Virtual Pro-Wrestling 2 Notes</h1>
+<p><a href="./index.html">Return to Manual</a></p>
+</div>
+
+<hr />
+<h2>Table of Contents</h2>
+<ol type="1">
+<li><a href="#RomInfo">Supported Versions/ROMs</a></li>
+<li><a href="#GeneralNotes">General Notes</a></li>
+<li><a href="#FileTypes">Notable File Types</a></li>
+<li><a href="#GlobalText">Global Text</a></li>
+<li><a href="#WrestlerID">Default Wrestler IDs</a></li>
+<li><a href="#WrestlerData">Wrestler Data</a>
+<ol>
+<li><a href="#WrestlerProfile">Profile</a></li>
+<li><a href="#WrestlerMoves">Moves and Parameters</a></li>
+<li><a href="#WrestlerCostumes">Default Costumes</a></li>
+</ol></li>
+<li><a href="#StableData">Stable Data</a></li>
+<li><a href="#CostumeData">Costume Data</a></li>
+<li><a href="#ArenaData">Arena Data</a></li>
+</ol>
+
+<hr />
+
+<p>VPW2 docs archive: <a href="https://vpw.ajworld.net/vpw2/">https://vpw.ajworld.net/vpw2/</a></p>
+
+<h2><a name="RomInfo">Supported Versions/ROMs</a></h2>
+<p>All data is for Z64 format ROMs only.</p>
+
+<table>
+<thead>
+<tr>
+<th>Friendly Name</th>
+<th>Product Code</th>
+<th>Region</th>
+<th>Revision</th>
+<th>MD5</th>
+<th>SHA-1</th>
+<th>Internal Checksums</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Virtual-Pro Wrestling 2 - Ōdō Keishō<br/>バーチャル・プロレス2 〜王道継承〜</td>
+<td>NA2J</td>
+<td>NTSC-J (Japan)</td>
+<td>0</td>
+<td><code>90002501777e3237739f5ed9b0e349e2</code></td>
+<td><code>82dd25a044689eab57ab362fe10c0da6388c217a</code></td>
+<td><code>CD094235</code><br/><code>88074B62</code></td>
+</tr>
+</tbody>
+</table>
+
+<hr />
+
+<h2><a name="GeneralNotes">General Notes</a></h2>
+<p>Work on Virtual Pro-Wrestling 2 appears to have started around the time
+WCW/nWo Revenge was completed, as preview screenshots on AKI's website showed
+AKI man and Executioner fighting in Nippon Budokan, as well as a daytime version
+of the stadium.</p>
+
+<p>Virtual Pro-Wrestling 2 is probably the most supported game in VPW Studio,
+as a significant portion of its development is tied to the development of the
+<a href="https://vpw.ajworld.net/vpw2freem/">VPW2 freem Edition</a> hack.</p>
+
+<p>Most text is in Shift-JIS encoding. A few items <em>require</em> the use of
+fullwidth alphanumeric characters:</p>
+<ul>
+<li>Wrestler names</li>
+<li>Arena names</li>
+<li>Stable names</li>
+<li>Mic Appeal strings</li>
+</ul>
+
+<p>Certain characters (e.g. the Roman numeral 2) do not get converted properly
+in <code>AkiText</code> archives. This is a VPW Studio-specific problem.</p>
+
+<hr />
+
+<h2><a name="FileTypes">Notable File Types</a></h2>
+<p>todo</p>
+
+<h3><code>MenuBackground</code></h3>
+<p>In Virtual Pro-Wrestling 2, <code>MenuBackground</code> objects consist of
+multiple 64x30 chunks of an image, with a total of 5 columns and 8 rows.</p>
+
+<hr />
+
+<h2><a name="GlobalText">Global Text</a></h2>
+<p>Z64 ROM address: <code>0x69650</code> (start of strings); <code>0x6A4E0</code> (start of pointers)</p>
+<p>While most of the strings are available in various AkiText archives, there
+are a few that are hardcoded in the ROM. freem calls this section "Global Text".
+Strings end with an <code>0x00</code> byte, though there may be extra
+padding for alignment purposes.</p>
+
+<p>Global text strings are accessed via a pointer table found directly after
+the strings. (The truth is a bit more complicated than this; ignore it for now.)
+Making strings longer requires re-pointing the table, which is a very arduous task
+to take on manually. The recommended method is to use an assembler; information
+on this is beyond the scope of this manual.</p>
+
+<p>In Virtual Pro-Wrestling 2, most of the global strings are Shift-JIS encoded.
+<a href="./index.html#TextControlCodes">Text control codes</a> are supported,
+though some are of limited use.</p>
+
+<hr />
+
+<h2><a name="WrestlerID">Default Wrestler IDs</a></h2>
+<p>Internal wrestler ordering generally matches the stables, though exceptions
+are made for unlocked characters (and some other oddities). There are no obvious
+gaps in ordering, unlike previous games.</p>
+
+<table>
+<thead>
+<tr>
+<th>Wrestler</th>
+<th>ID2</th>
+<th>ID4</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>三沢光晴<br/>Mitsuharu Misawa</td>
+<td>01</td>
+<td>0001</td>
+</tr>
+<tr>
+<td>小川良成<br/>Yoshinari Ogawa</td>
+<td>02</td>
+<td>0002</td>
+</tr>
+<tr>
+<td>川田利明<br/>Toshiaki Kawada</td>
+<td>03</td>
+<td>0003</td>
+</tr>
+<tr>
+<td>田上　明<br/>Akira Taue</td>
+<td>04</td>
+<td>0004</td>
+</tr>
+<tr>
+<td>小橋健太<br/>Kenta Kobashi</td>
+<td>05</td>
+<td>0005</td>
+</tr>
+<tr>
+<td>秋山　準<br/>Jun Akiyama</td>
+<td>06</td>
+<td>0006</td>
+</tr>
+<tr>
+<td>馳　浩<br/>Hiroshi Hase</td>
+<td>07</td>
+<td>0007</td>
+</tr>
+<tr>
+<td>マウナケア・モスマン<br/>Maunakea Mossman</td>
+<td>08</td>
+<td>0008</td>
+</tr>
+<tr>
+<td>高山善廣<br/>Yoshihiro Takayama</td>
+<td>09</td>
+<td>0009</td>
+</tr>
+<tr>
+<td>垣原賢人<br/>Masahito Kakihara</td>
+<td>0A</td>
+<td>000A</td>
+</tr>
+<tr>
+<td>ジャイアント馬場<br/>Giant Baba</td>
+<td>0B</td>
+<td>000B</td>
+</tr>
+<tr>
+<td>ボンバー塚本<br/>Bomber Tsukamoto<br/><small>(Jumbo Tsuruta)</small></td>
+<td>0C</td>
+<td>000C</td>
+</tr>
+<tr>
+<td>ダディ・ファング・Ｊｒ<br/>Daddy Fang Jr.<br/><small>(Dory Funk Jr.)</small></td>
+<td>0D</td>
+<td>000D</td>
+</tr>
+<tr>
+<td>スタン・ハンセン<br/>Stan Hansen</td>
+<td>0E</td>
+<td>0101</td>
+</tr>
+<tr>
+<td>べイダー<br/>Vader</td>
+<td>0F</td>
+<td>0102</td>
+</tr>
+<tr>
+<td>ジョニー・エース<br/>Johnny Ace</td>
+<td>10</td>
+<td>0103</td>
+</tr>
+<tr>
+<td>マイク・バートン<br/>Mike Barton</td>
+<td>11</td>
+<td>0104</td>
+</tr>
+<tr>
+<td>ジャイアント・キマラ<br/>Giant Kimala</td>
+<td>12</td>
+<td>0105</td>
+</tr>
+<tr>
+<td>泉田　純</td>
+<td>13</td>
+<td>0106</td>
+</tr>
+<tr>
+<td>ゲーリー・オブライト<br/>Gary Albright</td>
+<td>14</td>
+<td>0107</td>
+</tr>
+<tr>
+<td>ジョニー・スミス<br/>Johnny Smith</td>
+<td>15</td>
+<td>0108</td>
+</tr>
+<tr>
+<td>キングコング・フレディ<br/>King Kong Freddy<br/><small>(Bruiser Brody)</small></td>
+<td>16</td>
+<td>0109</td>
+</tr>
+<tr>
+<td>テディ・バリー</td>
+<td>17</td>
+<td>010A</td>
+</tr>
+<tr>
+<td>プロフェッサー・キル<br/>Professor Kill<br/><small>(Steve Williams)</small></td>
+<td>18</td>
+<td>010B</td>
+</tr>
+<tr>
+<td>大森隆男<br/>Takao Omori</td>
+<td>19</td>
+<td>010C</td>
+</tr>
+<tr>
+<td>志賀賢太郎<br/>Kentaro Shiga</td>
+<td>1A</td>
+<td>010D</td>
+</tr>
+<tr>
+<td>林　静夫</td>
+<td>1B</td>
+<td>0201</td>
+</tr>
+<tr>
+<td>舟越拓郎</td>
+<td>1C</td>
+<td>0202</td>
+</tr>
+<tr>
+<td>佐久間慶太</td>
+<td>1D</td>
+<td>0203</td>
+</tr>
+<tr>
+<td>矢島貫太郎</td>
+<td>1E</td>
+<td>0204</td>
+</tr>
+<tr>
+<td>源流成一郎</td>
+<td>1F</td>
+<td>0205</td>
+</tr>
+<tr>
+<td>小堀茂三</td>
+<td>20</td>
+<td>0206</td>
+</tr>
+<tr>
+<td>仲本勇太</td>
+<td>21</td>
+<td>0207</td>
+</tr>
+<tr>
+<td>長瀬正雄</td>
+<td>22</td>
+<td>0208</td>
+</tr>
+<tr>
+<td>山田貴史</td>
+<td>23</td>
+<td>0209</td>
+</tr>
+<tr>
+<td>大山仲道</td>
+<td>24</td>
+<td>020A</td>
+</tr>
+<tr>
+<td>アミーゴ稲村</td>
+<td>25</td>
+<td>020B</td>
+</tr>
+<tr>
+<td>千葉倫太郎</td>
+<td>26</td>
+<td>020C</td>
+</tr>
+<tr>
+<td>ゴードン・クライ</td>
+<td>27</td>
+<td>020D</td>
+</tr>
+<tr>
+<td>千倉真樹夫</td>
+<td>28</td>
+<td>0301</td>
+</tr>
+<tr>
+<td>寺田久雄</td>
+<td>29</td>
+<td>0302</td>
+</tr>
+<tr>
+<td>村田健一</td>
+<td>2A</td>
+<td>0303</td>
+</tr>
+<tr>
+<td>古坂　悟</td>
+<td>2B</td>
+<td>0304</td>
+</tr>
+<tr>
+<td>ゴロー斉木</td>
+<td>2C</td>
+<td>0305</td>
+</tr>
+<tr>
+<td>スコッチ・バーボン<br/>Scotch Bourbon<br/><small>(Scott Norton)</small></td>
+<td>2D</td>
+<td>0306</td>
+</tr>
+<tr>
+<td>クレイジー・ジョーカー<br/>Crazy Joker<br/><small>(Great Muta)</small></td>
+<td>2E</td>
+<td>0307</td>
+</tr>
+<tr>
+<td>マスク・ド・デンジャー</td>
+<td>2F</td>
+<td>0401</td>
+</tr>
+<tr>
+<td>ザ・デスグリーン</td>
+<td>30</td>
+<td>0402</td>
+</tr>
+<tr>
+<td>メンドー・コテ・メン</td>
+<td>31</td>
+<td>0403</td>
+</tr>
+<tr>
+<td>大河原忍</td>
+<td>32</td>
+<td>0404</td>
+</tr>
+<tr>
+<td>谷口龍彦</td>
+<td>33</td>
+<td>0405</td>
+</tr>
+<tr>
+<td>梶田小次郎</td>
+<td>34</td>
+<td>0406</td>
+</tr>
+<tr>
+<td>ドクターＪｒ．<br/>Doctor Jr.</td>
+<td>35</td>
+<td>0407</td>
+</tr>
+<tr>
+<td>ザ・ジャッカル<br/>The Jackal<br/><small>(Tiger Mask)</small></td>
+<td>36</td>
+<td>0408</td>
+</tr>
+<tr>
+<td>パイソンＴＯＫＩＯ<br>Python TOKIO<br/><small>(Magnum TOKYO)</small></td>
+<td>37</td>
+<td>0409</td>
+</tr>
+<tr>
+<td>シーザー・マサカド</td>
+<td>38</td>
+<td>040A</td>
+</tr>
+<tr>
+<td>ハヤテ<br/>Hayate<br/><small>(Hayabusa)</small></td>
+<td>39</td>
+<td>0501</td>
+</tr>
+<tr>
+<td>風吹春道</td>
+<td>3A</td>
+<td>0502</td>
+</tr>
+<tr>
+<td>我狼</td>
+<td>3B</td>
+<td>0503</td>
+</tr>
+<tr>
+<td>下狼</td>
+<td>3C</td>
+<td>0504</td>
+</tr>
+<tr>
+<td>ミキサー鍛冶郎</td>
+<td>3D</td>
+<td>0505</td>
+</tr>
+<tr>
+<td>竹中雅史</td>
+<td>3E</td>
+<td>0506</td>
+</tr>
+<tr>
+<td>ザ・ラジエター<br/>The Radiator<br/><small>(The Gladiator)</small></td>
+<td>3F</td>
+<td>0507</td>
+</tr>
+<tr>
+<td>ミニ・ドラグーン<br/>Mini Dragon<br/><small>(Dragon Kid)</small></td>
+<td>40</td>
+<td>0508</td>
+</tr>
+<tr>
+<td>仁王田剛</td>
+<td>41</td>
+<td>0509</td>
+</tr>
+<tr>
+<td>テディ・ファング<br/>Teddy Fang<br/><small>(Terry Funk)</small></td>
+<td>42</td>
+<td>050A</td>
+</tr>
+<tr>
+<td>忍者タスケ<br/>Ninja Tasuke<br/><small>(Great Sasuke)</small></td>
+<td>43</td>
+<td>0601</td>
+</tr>
+<tr>
+<td>薪谷一世</td>
+<td>44</td>
+<td>0602</td>
+</tr>
+<tr>
+<td>スペース・エルウィン<br/>Space Elwin<br/><small>(Super Delfin)</small></td>
+<td>45</td>
+<td>0603</td>
+</tr>
+<tr>
+<td>無乱難波</td>
+<td>46</td>
+<td>0604</td>
+</tr>
+<tr>
+<td>ＭＩＣＨＩたかもく</td>
+<td>47</td>
+<td>0605</td>
+</tr>
+<tr>
+<td>エル・マスカレード</td>
+<td>48</td>
+<td>0606</td>
+</tr>
+<tr>
+<td>エイソン猪下</td>
+<td>49</td>
+<td>0607</td>
+</tr>
+<tr>
+<td>納村仁志</td>
+<td>4A</td>
+<td>0701</td>
+</tr>
+<tr>
+<td>高中恒彦</td>
+<td>4B</td>
+<td>0702</td>
+</tr>
+<tr>
+<td>グルジャン・タムウェル</td>
+<td>4C</td>
+<td>0703</td>
+</tr>
+<tr>
+<td>ウォルフ・マン<br/>Wolf Man<br/><small>(Volk Han)</small></td>
+<td>4D</td>
+<td>0704</td>
+</tr>
+<tr>
+<td>松長飛鳥</td>
+<td>4E</td>
+<td>0705</td>
+</tr>
+<tr>
+<td>カサンドラ・ガリレイ</td>
+<td>4F</td>
+<td>0706</td>
+</tr>
+<tr>
+<td>石塚有司</td>
+<td>50</td>
+<td>0801</td>
+</tr>
+<tr>
+<td>カサンドラ鬼塚</td>
+<td>51</td>
+<td>0802</td>
+</tr>
+<tr>
+<td>池波大吾</td>
+<td>52</td>
+<td>0803</td>
+</tr>
+<tr>
+<td>竹中　充</td>
+<td>53</td>
+<td>0804</td>
+</tr>
+<tr>
+<td>辻原嘉幸</td>
+<td>54</td>
+<td>0805</td>
+</tr>
+<tr>
+<td>斎藤ナルミ</td>
+<td>55</td>
+<td>0806</td>
+</tr>
+<tr>
+<td>浦木利克</td>
+<td>56</td>
+<td>0901</td>
+</tr>
+<tr>
+<td>滝橋芳信</td>
+<td>57</td>
+<td>0902</td>
+</tr>
+<tr>
+<td>須崎ひかる</td>
+<td>58</td>
+<td>0903</td>
+</tr>
+<tr>
+<td>ラガー綿内</td>
+<td>59</td>
+<td>0904</td>
+</tr>
+<tr>
+<td>ボウ・ラッセン<br/>Bo Rassen<br/><small>(Bas Rutten)</small></td>
+<td>5A</td>
+<td>0905</td>
+</tr>
+<tr>
+<td>セイラ・シュミット</td>
+<td>5B</td>
+<td>0906</td>
+</tr>
+<tr>
+<td>高間宣弘</td>
+<td>5C</td>
+<td>0A01</td>
+</tr>
+<tr>
+<td>笹木場一成</td>
+<td>5D</td>
+<td>0A02</td>
+</tr>
+<tr>
+<td>マイク・ケアンズ</td>
+<td>5E</td>
+<td>0A03</td>
+</tr>
+<tr>
+<td>ニクソン・ブレイシー</td>
+<td>5F</td>
+<td>0A04</td>
+</tr>
+<tr>
+<td>アンディ・ザ・ギガント</td>
+<td>60</td>
+<td>0B01</td>
+</tr>
+<tr>
+<td>アステカ・ドラグーン<br/>Azteca Dragon<br/><small>(Ultimo Dragon)</small></td>
+<td>61</td>
+<td>0B02</td>
+</tr>
+<tr>
+<td>アブダラ・ザ・ボッチャー</td>
+<td>62</td>
+<td>0B03</td>
+</tr>
+<tr>
+<td class="editwrestler">オリジナルＡ<br/>Original A</td>
+<td class="editwrestler">63</td>
+<td class="editwrestler">0C01</td>
+</tr>
+<tr><td colspan=3 class="center">...</td></tr>
+<tr>
+<td class="editwrestler">オリジナルＰ<br/>Original P</td>
+<td class="editwrestler">72</td>
+<td class="editwrestler">0C10</td>
+</tr>
+<tr>
+<td class="editwrestler">Controller Pak Original A</td>
+<td class="editwrestler">73</td>
+<td class="editwrestler">0D01</td>
+</tr>
+<tr><td colspan=3 class="center">...</td></tr>
+<tr>
+<td class="editwrestler">Controller Pak Original P</td>
+<td class="editwrestler">82</td>
+<td class="editwrestler">0D10</td>
+</tr>
+</tbody>
+</table>
+
+<p>The Controller Pak edit wrestler slots are not normally available for use in matches.
+By default, they are only loaded when visiting the Wrestler section of the Data
+menu in the Options.</p>
+
+<p>Nobody's particularly sure why Enson Inoue is hanging out with the Michinoku Pro
+dudes (at ID4 0607), but given that Mil Mascaras is right before him in ID4 ordering
+(0606), his slot probably originally belonged to Dos Caras.</p>
+
+<p>As for identities of people who <em>could have</em> been in the game, that's
+a lot less obvious. All we have to go by is how AKI supposedly named the files
+for moveset/parameters, as those seem to get added to the file table in alphabetical
+order.</p>
+
+<ul>
+<li>0A03 &ndash; Belongs to Mark Kerr in the final game, but appears near the top of the file list. The most likely candidate is Andy Hug, as this appears after Andre the Giant, but before Giant Baba.</li>
+<li>0409 &ndash; Belongs to Magnum TOKYO in the final game. Appears after Giant Baba, filename likely starts with a "b".</li>
+<li>0806 &ndash; Belongs to Rumina Sato in the final game. Appears right after ID4 0409, filename likely starts with a "b" as well.</li>
+<li>0607 &ndash; Belongs to Enson Inoue, as mentioned above. Appears right between the end of D and the start of F.</li>
+<li>0508 &ndash; Belongs to Dragon Kid in the final game. Appears between Hansen and Hase, so filename likely starts with "ha".</li>
+<li>0605 &ndash; Belongs to TAKA Michinoku in the final game. Appears between Hiro Saito and Daisuke Ikeda, so filename could start with either "h" or "i".</li>
+<li>040A &ndash; Belongs to CIMA in the final game. Appears between Shinjiro Otani and Rickson Gracie. Starting letter can be anywhere from "o" to "r".</li>
+<li>0B02 &ndash; Belongs to Ultimo Dragon in the final game. Appears between Minoru Suzuki and Nobuhiko Takada. Could start with "s" or "t".</li>
+<li>010D &ndash; Belongs to Kentaro Shiga in the final game. Appears between Yoshihiro Takayama and Kiyoshi Tamura. Likely starts with "ta".</li>
+</ul>
+
+<hr />
+
+<h2><a name="WrestlerData">Wrestler Data</a></h2>
+<p>Z64 ROM address: <code>0x3FBE4</code></p>
+
+<h3><a name="WrestlerProfile">Profile</a></h3>
+<p>Most Profile data is stored in the ROM, but wrestler names are stored in the
+FileTable as an <code>AkiText</code> archive (file ID <code>006C</code>).</p>
+
+<p>All names are using Shift-JIS encoding, so full-width characters will need
+to be used when renaming characters. Japanese IME support is recommended, but
+you can also look for the relevant characters using the Character Map program
+provided with Windows. Search for "fullwidth" to find the correct characters.</p>
+
+<ul>
+<li>Long Name (max length 12 characters)</li>
+<li>Short Name (max length 7 characters)</li>
+</ul>
+
+<h3><a name="WrestlerMoves">Moves and Parameters</a></h3>
+<p>Moves and Parameters are found in the FileTable, and are mapped to wrestlers
+via data in the ROM ("Moveset Index" and "Params Index" in the Wrestlers dialog).
+The data formats are not fully understood, but you can make a wrestler in Edit
+Mode and export the Moves and Parameters in the formats required.</p>
+
+<h3><a name="WrestlerCostumes">Default Costumes</a></h3>
+<p>Default costume data is also stored in the FileTable (file ID <code>006B</code>),
+and can be edited via the Wrestlers dialog. The "Appearance Index" in the Wrestler
+dialog maps to the entries in the default costume data.</p>
+
+<h4>Data Format</h4>
+<ul>
+<li>Offset 0x00: Body Type</li>
+<li>Offset 0x01: Skin Color</li>
+<li>Offset 0x02: Ring Attire</li>
+<li>Offset 0x03: Ring Attire Color 1</li>
+<li>Offset 0x04: Ring Attire Color 2</li>
+<li>Offset 0x05: Upper Attire</li>
+<li>Offset 0x06: Upper Attire Color 1</li>
+<li>Offset 0x07: Upper Attire Color 2</li>
+<li>Offset 0x08: Entrance Attire</li>
+<li>Offset 0x09: Entrance Attire Color 1</li>
+<li>Offset 0x0A: Entrance Attire Color 2</li>
+<li>Offset 0x0B: Entrance Weapon</li>
+<li>Offset 0x0C: Gloves</li>
+<li>Offset 0x0D: Gloves Color 1</li>
+<li>Offset 0x0E: Gloves Color 2</li>
+<li>Offset 0x0F: Tattoo</li>
+<li>Offset 0x10: Wristband</li>
+<li>Offset 0x11: Wristband Color</li>
+<li>Offset 0x12: Left Elbow Pad</li>
+<li>Offset 0x13: Left Elbow PadColor</li>
+<li>Offset 0x14: Right Elbow Pad</li>
+<li>Offset 0x15: Right Elbow PadColor</li>
+<li>Offset 0x16: Left Knee Pad</li>
+<li>Offset 0x17: Left Knee Pad Color</li>
+<li>Offset 0x18: Right Knee Pad</li>
+<li>Offset 0x19: Right Knee Pad Color</li>
+<li>Offset 0x1A: Boots</li>
+<li>Offset 0x1B: Boots Color 1</li>
+<li>Offset 0x1C: Boots Color 2</li>
+<li>Offset 0x1D: Mask</li>
+<li>Offset 0x1E: Head Shape</li>
+<li>Offset 0x1F: Unknown 1</li>
+<li>Offset 0x20: Face Number</li>
+<li>Offset 0x21: Hair Type</li>
+<li>Offset 0x22: Hair Color</li>
+<li>Offset 0x23: Front Hair</li>
+<li>Offset 0x24: Unknown 2</li>
+<li>Offset 0x25: Facial Hair</li>
+<li>Offset 0x26: Facepaint</li>
+<li>Offset 0x27: Accessory</li>
+<li>Offset 0x28: Mask Head Shape</li>
+<li>Offset 0x29: Mask Number</li>
+<li>Offset 0x2A: Mask Color 1</li>
+<li>Offset 0x2B: Mask Color 2</li>
+<li>Offset 0x2C: Mask Color 3</li>
+<li>Offset 0x2D: Mask Color 4</li>
+<li>Offset 0x2E: Mask Hair Type</li>
+<li>Offset 0x2F: Mask Accessory 1</li>
+<li>Offset 0x30: Mask Accessory 2</li>
+</ul>
+
+<p>(todo: Copy/Paste uses format from offsets <code>8024DE80</code> and <code>8024DEBE</code>
+(Edit Mode); clipboard data can be pasted at the latter address)</p>
+
+<p>The costume editor currently expects 0x3A bytes, or 116 characters (with all whitespace and linebreaks removed).
+That would be a selection from <code>8024DE80</code> to <code>8024DEB9</code> inclusive.</p>
+
+<hr />
+
+<h2><a name="StableData">Stable Data</a></h2>
+<p>Z64 ROM address: <code>0x408BC</code></p>
+
+<p>Stables in Virtual Pro-Wrestling 2 hold up to 8 wrestlers maximum. If all
+eight slots are used, a terminating value (four bytes of 0x00) must be written
+to separate the stables. VPW Studio does not always handle this case correctly.</p>
+
+<hr />
+
+<h2><a name="CostumeData">Costume Data</a></h2>
+<p>This section describes the data for the available costume <em>parts</em>. If
+you are looking to edit the <em>default</em> wrestler costumes, please see the
+"<a href="#WrestlerCostumes">Default Costumes</a>" section.</p>
+
+<h3>Costume Colors</h3>
+<p>Costume colors in Edit Mode are defined in file ID <code>0E50</code>.</p>
+
+<hr />
+
+<h2><a name="ArenaData">Arena Data</a></h2>
+
+<hr class="chapterSplit" />
+<div id="footer">This tool is not endorsed by AKI Corporation/syn sophia, Nintendo,
+Asmik Ace, whatever remains of THQ, or any other related or unrelated companies.
+All trademarks are property of their respective owners, and are used for
+identification and informational purposes only.</div>
+
+</body>
+</html>

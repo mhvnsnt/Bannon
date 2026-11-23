@@ -28,6 +28,11 @@ see tools/tekken/README.md for the fetch commands):
   The four's roster entries are read from src/data/numbered_roster.ts and
   VERIFIED against the hardcoded table below (the build fails if they drift).
 
+  Canon split (2026-11-21): the_algorithm + austin_theory live in the
+  CANON_SPLIT_ALGORITHM table below (final-shape entries, copied verbatim
+  into the registry by build_registry) and are SKIPPED by merge_roster —
+  they resolve from the registry at runtime, like the wave-3b entries.
+
 SLOT RULES (Tekken -> 2K slots, documented per move in `slot_rule`):
   throw=true          -> grapple_front_heavy (damage>=20) / grapple_front_light
                          (the packs do not mark front/back throws; front is
@@ -174,21 +179,26 @@ FOUR = {
 }
 
 # ── wave 3b's movesets ─────────────────────────────────────────────────────────────────────────────────────────────────
-# The eight wave-3b wrestlers' registry entries, exactly as merged into
+# The ten wave-3b wrestlers' registry entries, exactly as merged into
 # assets/moves/moveset_sources.json on 2026-11-21 (docs/characters/wave3b/).
 # Unlike FOUR, these entries already hold their final registry shape (name +
 # movesets with source_game/source_ref/coverage/moves) — build_registry
 # copies them in verbatim. All 217 moves are data-only (clip: null +
 # clip_status): 2K26/AKI clips don't exist as Bannon clips yet. The Animal
 # has no moveset anywhere (no source data) and is NOT here.
+# Splits (Mars, 2026-11-21): the_titan was replaced by abyss + great_khali
+# (~17:25, Titan split); the_aerialist was split into ricochet (Ricochet's
+# own 2K26 moveset, charId 822) + the_aerialist (Ospreay IS The Aerialist,
+# moveset owed — 0 moves, nothing invented) (~19:00, Aerialist split).
 WAVE3B = {'chyna': {'name': 'Chyna',
            'movesets': {'2k26': {'source_game': 'WWE 2K26 v1.06 (FitGirl)',
                                  'source_ref': 'bakedfile02/Roster/CharMoveSetDataTable.jsfb, '
                                                'charId 839 (Chyna); 260 of 358 slots assigned',
                                  'note': "Chyna's own moveset. Chyna is her OWN character (Mars, "
                                          '2026-11-21); she is not a Melissa Kennedy attire. '
-                                         'Melissa is the Stephanie + Chyna body-morph blend, a '
-                                         'separate matter.',
+                                         'Melissa is Stephanie McMahon with a Chyna-type build via '
+                                         '2K26 body morphing (Mars, 2026-11-21 ~19:01) — a '
+                                         'separate character, not the old 0.5 blend.',
                                  'coverage': {'slots_total': 358,
                                               'slots_assigned': 260,
                                               'moves_in_registry': 13,
@@ -1798,364 +1808,381 @@ WAVE3B = {'chyna': {'name': 'Chyna',
                                                                  'CharMoveSetDataTable.jsfb, '
                                                                  'charId 1117)',
                                                   'kind': 'key'}]}}},
+ 'ricochet': {'name': 'Ricochet',
+              'movesets': {'2k26': {'source_game': 'WWE 2K26 v1.06 (FitGirl)',
+                                    'source_ref': 'bakedfile02/Roster/CharMoveSetDataTable.jsfb, '
+                                                  'charId 822 (Ricochet); 221 of 358 slots '
+                                                  'assigned',
+                                    'note': "Ricochet's WWE 2K26 moveset (charId 822, proven by "
+                                            'the moveset fingerprint: 630 Senton + Vertigo + Puma '
+                                            'Comeback + One & Only Feint + Gun Stun). Ricochet is '
+                                            'his OWN character (Mars, 2026-11-21 ~19:00) — split '
+                                            'from The Aerialist; Will Ospreay IS The Aerialist now '
+                                            '(see the_aerialist, moveset owed). Canon name TBD — '
+                                            "Mars's call.",
+                                    'coverage': {'slots_total': 358,
+                                                 'slots_assigned': 221,
+                                                 'moves_in_registry': 28,
+                                                 'note': 'Finishers + signatures (slots 38-47) + '
+                                                         'top-rope / springboard / outside dives + '
+                                                         'genuine submission holds. The full '
+                                                         '358-slot set stays in the 2K26 moveset '
+                                                         'library; the registry holds the defining '
+                                                         'moves.'},
+                                    'moves': [{'slot': 'dive_top_grounded',
+                                               'move': '630 Senton',
+                                               'move_id': 45145,
+                                               'source_slots': [40],
+                                               'source_situation': 'signatures / finishers',
+                                               'library_move': None,
+                                               'clip': None,
+                                               'clip_status': '2k26-data-only — no Bannon clip yet '
+                                                              '(WWE 2K26 '
+                                                              'CharMoveSetDataTable.jsfb, charId '
+                                                              '822)',
+                                               'kind': 'finisher'},
+                                              {'slot': 'dive_top_grounded',
+                                               'move': 'Middle Rope 630 Senton',
+                                               'move_id': 45223,
+                                               'source_slots': [41],
+                                               'source_situation': 'signatures / finishers',
+                                               'library_move': None,
+                                               'clip': None,
+                                               'clip_status': '2k26-data-only — no Bannon clip yet '
+                                                              '(WWE 2K26 '
+                                                              'CharMoveSetDataTable.jsfb, charId '
+                                                              '822)',
+                                               'kind': 'finisher'},
+                                              {'slot': 'grapple_front_heavy',
+                                               'move': 'Pumphandle Half Nelson Driver',
+                                               'move_id': 50779,
+                                               'source_slots': [45, 47],
+                                               'source_situation': 'signatures / finishers',
+                                               'library_move': None,
+                                               'clip': None,
+                                               'clip_status': '2k26-data-only — no Bannon clip yet '
+                                                              '(WWE 2K26 '
+                                                              'CharMoveSetDataTable.jsfb, charId '
+                                                              '822)',
+                                               'kind': 'finisher'},
+                                              {'slot': 'grapple_front_heavy',
+                                               'move': 'Gory Bomb 1',
+                                               'move_id': 50339,
+                                               'source_slots': [46],
+                                               'source_situation': 'signatures / finishers',
+                                               'library_move': None,
+                                               'clip': None,
+                                               'clip_status': '2k26-data-only — no Bannon clip yet '
+                                                              '(WWE 2K26 '
+                                                              'CharMoveSetDataTable.jsfb, charId '
+                                                              '822)',
+                                               'kind': 'finisher'},
+                                              {'slot': 'grapple_front_heavy',
+                                               'move': 'Downward Spiral',
+                                               'move_id': 50383,
+                                               'source_slots': [38],
+                                               'source_situation': 'signatures / finishers',
+                                               'library_move': None,
+                                               'clip': None,
+                                               'clip_status': '2k26-data-only — no Bannon clip yet '
+                                                              '(WWE 2K26 '
+                                                              'CharMoveSetDataTable.jsfb, charId '
+                                                              '822)',
+                                               'kind': 'signature'},
+                                              {'slot': 'stand_heavy_neutral',
+                                               'move': "Fireman's Carry Roundhouse Kick",
+                                               'move_id': 50774,
+                                               'source_slots': [39],
+                                               'source_situation': 'signatures / finishers',
+                                               'library_move': None,
+                                               'clip': None,
+                                               'clip_status': '2k26-data-only — no Bannon clip yet '
+                                                              '(WWE 2K26 '
+                                                              'CharMoveSetDataTable.jsfb, charId '
+                                                              '822)',
+                                               'kind': 'signature'},
+                                              {'slot': 'dive_top_grounded',
+                                               'move': 'Dragonrana',
+                                               'move_id': 45002,
+                                               'source_slots': [144],
+                                               'source_situation': 'diving (top rope)',
+                                               'library_move': None,
+                                               'clip': None,
+                                               'clip_status': '2k26-data-only — no Bannon clip yet '
+                                                              '(WWE 2K26 '
+                                                              'CharMoveSetDataTable.jsfb, charId '
+                                                              '822)',
+                                               'kind': 'key'},
+                                              {'slot': 'dive_top_grounded',
+                                               'move': 'Diving Heel Kick',
+                                               'move_id': 45014,
+                                               'source_slots': [145],
+                                               'source_situation': 'diving (top rope)',
+                                               'library_move': None,
+                                               'clip': None,
+                                               'clip_status': '2k26-data-only — no Bannon clip yet '
+                                                              '(WWE 2K26 '
+                                                              'CharMoveSetDataTable.jsfb, charId '
+                                                              '822)',
+                                               'kind': 'key'},
+                                              {'slot': 'dive_top_grounded',
+                                               'move': 'Phoenix Splash',
+                                               'move_id': 45261,
+                                               'source_slots': [148],
+                                               'source_situation': 'diving (top rope)',
+                                               'library_move': None,
+                                               'clip': None,
+                                               'clip_status': '2k26-data-only — no Bannon clip yet '
+                                                              '(WWE 2K26 '
+                                                              'CharMoveSetDataTable.jsfb, charId '
+                                                              '822)',
+                                               'kind': 'key'},
+                                              {'slot': 'dive_top_grounded',
+                                               'move': 'Running Springboard Roundhouse 1',
+                                               'move_id': 45314,
+                                               'source_slots': [150],
+                                               'source_situation': 'springboard',
+                                               'library_move': None,
+                                               'clip': None,
+                                               'clip_status': '2k26-data-only — no Bannon clip yet '
+                                                              '(WWE 2K26 '
+                                                              'CharMoveSetDataTable.jsfb, charId '
+                                                              '822)',
+                                               'kind': 'key'},
+                                              {'slot': 'dive_top_grounded',
+                                               'move': 'Springboard Cutter 2',
+                                               'move_id': 45325,
+                                               'source_slots': [151],
+                                               'source_situation': 'springboard',
+                                               'library_move': None,
+                                               'clip': None,
+                                               'clip_status': '2k26-data-only — no Bannon clip yet '
+                                                              '(WWE 2K26 '
+                                                              'CharMoveSetDataTable.jsfb, charId '
+                                                              '822)',
+                                               'kind': 'key'},
+                                              {'slot': 'dive_top_grounded',
+                                               'move': 'Running Tornado DDT 3',
+                                               'move_id': 45711,
+                                               'source_slots': [152],
+                                               'source_situation': 'springboard',
+                                               'library_move': None,
+                                               'clip': None,
+                                               'clip_status': '2k26-data-only — no Bannon clip yet '
+                                                              '(WWE 2K26 '
+                                                              'CharMoveSetDataTable.jsfb, charId '
+                                                              '822)',
+                                               'kind': 'key'},
+                                              {'slot': 'dive_top_grounded',
+                                               'move': 'Springboard European Uppercut',
+                                               'move_id': 45811,
+                                               'source_slots': [156],
+                                               'source_situation': 'springboard / diving',
+                                               'library_move': None,
+                                               'clip': None,
+                                               'clip_status': '2k26-data-only — no Bannon clip yet '
+                                                              '(WWE 2K26 '
+                                                              'CharMoveSetDataTable.jsfb, charId '
+                                                              '822)',
+                                               'kind': 'key'},
+                                              {'slot': 'dive_top_grounded',
+                                               'move': 'Springboard Moonsault 1',
+                                               'move_id': 45300,
+                                               'source_slots': [157],
+                                               'source_situation': 'springboard / diving',
+                                               'library_move': None,
+                                               'clip': None,
+                                               'clip_status': '2k26-data-only — no Bannon clip yet '
+                                                              '(WWE 2K26 '
+                                                              'CharMoveSetDataTable.jsfb, charId '
+                                                              '822)',
+                                               'kind': 'key'},
+                                              {'slot': 'dive_top_grounded',
+                                               'move': 'Running Springboard Phoenix Splash 1',
+                                               'move_id': 45308,
+                                               'source_slots': [158],
+                                               'source_situation': 'springboard / diving',
+                                               'library_move': None,
+                                               'clip': None,
+                                               'clip_status': '2k26-data-only — no Bannon clip yet '
+                                                              '(WWE 2K26 '
+                                                              'CharMoveSetDataTable.jsfb, charId '
+                                                              '822)',
+                                               'kind': 'key'},
+                                              {'slot': 'dive_top_grounded',
+                                               'move': 'Springboard Moonsault 5',
+                                               'move_id': 45715,
+                                               'source_slots': [159],
+                                               'source_situation': 'springboard / diving',
+                                               'library_move': None,
+                                               'clip': None,
+                                               'clip_status': '2k26-data-only — no Bannon clip yet '
+                                                              '(WWE 2K26 '
+                                                              'CharMoveSetDataTable.jsfb, charId '
+                                                              '822)',
+                                               'kind': 'key'},
+                                              {'slot': 'dive_top_grounded',
+                                               'move': 'Springboard 450 1',
+                                               'move_id': 45543,
+                                               'source_slots': [163],
+                                               'source_situation': 'outside dives',
+                                               'library_move': None,
+                                               'clip': None,
+                                               'clip_status': '2k26-data-only — no Bannon clip yet '
+                                                              '(WWE 2K26 '
+                                                              'CharMoveSetDataTable.jsfb, charId '
+                                                              '822)',
+                                               'kind': 'key'},
+                                              {'slot': 'dive_top_grounded',
+                                               'move': 'Slingshot Corkscrew Plancha',
+                                               'move_id': 45350,
+                                               'source_slots': [164],
+                                               'source_situation': 'outside dives',
+                                               'library_move': None,
+                                               'clip': None,
+                                               'clip_status': '2k26-data-only — no Bannon clip yet '
+                                                              '(WWE 2K26 '
+                                                              'CharMoveSetDataTable.jsfb, charId '
+                                                              '822)',
+                                               'kind': 'key'},
+                                              {'slot': 'dive_top_grounded',
+                                               'move': 'Rope Step Corkscrew Plancha',
+                                               'move_id': 45617,
+                                               'source_slots': [165],
+                                               'source_situation': 'outside dives',
+                                               'library_move': None,
+                                               'clip': None,
+                                               'clip_status': '2k26-data-only — no Bannon clip yet '
+                                                              '(WWE 2K26 '
+                                                              'CharMoveSetDataTable.jsfb, charId '
+                                                              '822)',
+                                               'kind': 'key'},
+                                              {'slot': 'dive_top_grounded',
+                                               'move': 'Imploding Plancha',
+                                               'move_id': 45552,
+                                               'source_slots': [166],
+                                               'source_situation': 'outside dives',
+                                               'library_move': None,
+                                               'clip': None,
+                                               'clip_status': '2k26-data-only — no Bannon clip yet '
+                                                              '(WWE 2K26 '
+                                                              'CharMoveSetDataTable.jsfb, charId '
+                                                              '822)',
+                                               'kind': 'key'},
+                                              {'slot': 'dive_top_grounded',
+                                               'move': 'Springboard Shooting Star 2',
+                                               'move_id': 45354,
+                                               'source_slots': [167],
+                                               'source_situation': 'outside dives',
+                                               'library_move': None,
+                                               'clip': None,
+                                               'clip_status': '2k26-data-only — no Bannon clip yet '
+                                                              '(WWE 2K26 '
+                                                              'CharMoveSetDataTable.jsfb, charId '
+                                                              '822)',
+                                               'kind': 'key'},
+                                              {'slot': 'dive_top_grounded',
+                                               'move': 'One & Only Feint',
+                                               'move_id': 45619,
+                                               'source_slots': [168],
+                                               'source_situation': 'outside dives',
+                                               'library_move': None,
+                                               'clip': None,
+                                               'clip_status': '2k26-data-only — no Bannon clip yet '
+                                                              '(WWE 2K26 '
+                                                              'CharMoveSetDataTable.jsfb, charId '
+                                                              '822)',
+                                               'kind': 'key'},
+                                              {'slot': 'dive_top_grounded',
+                                               'move': 'Diving Moonsault 2',
+                                               'move_id': 45566,
+                                               'source_slots': [169],
+                                               'source_situation': 'outside dives',
+                                               'library_move': None,
+                                               'clip': None,
+                                               'clip_status': '2k26-data-only — no Bannon clip yet '
+                                                              '(WWE 2K26 '
+                                                              'CharMoveSetDataTable.jsfb, charId '
+                                                              '822)',
+                                               'kind': 'key'},
+                                              {'slot': 'hold_stand_sub_1',
+                                               'move': 'Tequila Sunrise 1',
+                                               'move_id': 58035,
+                                               'source_slots': [171],
+                                               'source_situation': 'barricade / outside',
+                                               'library_move': None,
+                                               'clip': None,
+                                               'clip_status': '2k26-data-only — no Bannon clip yet '
+                                                              '(WWE 2K26 '
+                                                              'CharMoveSetDataTable.jsfb, charId '
+                                                              '822)',
+                                               'kind': 'key'},
+                                              {'slot': 'hold_stand_sub_1',
+                                               'move': 'Fujiwara Armbar 3',
+                                               'move_id': 58112,
+                                               'source_slots': [172],
+                                               'source_situation': 'barricade / outside',
+                                               'library_move': None,
+                                               'clip': None,
+                                               'clip_status': '2k26-data-only — no Bannon clip yet '
+                                                              '(WWE 2K26 '
+                                                              'CharMoveSetDataTable.jsfb, charId '
+                                                              '822)',
+                                               'kind': 'key'},
+                                              {'slot': 'hold_stand_sub_1',
+                                               'move': 'Elevated Boston Crab',
+                                               'move_id': 58213,
+                                               'source_slots': [174],
+                                               'source_situation': 'barricade / outside',
+                                               'library_move': None,
+                                               'clip': None,
+                                               'clip_status': '2k26-data-only — no Bannon clip yet '
+                                                              '(WWE 2K26 '
+                                                              'CharMoveSetDataTable.jsfb, charId '
+                                                              '822)',
+                                               'kind': 'key'},
+                                              {'slot': 'hold_stand_sub_1',
+                                               'move': 'Chin Lock 1',
+                                               'move_id': 58400,
+                                               'source_slots': [175],
+                                               'source_situation': 'barricade / outside',
+                                               'library_move': None,
+                                               'clip': None,
+                                               'clip_status': '2k26-data-only — no Bannon clip yet '
+                                                              '(WWE 2K26 '
+                                                              'CharMoveSetDataTable.jsfb, charId '
+                                                              '822)',
+                                               'kind': 'key'},
+                                              {'slot': 'hold_stand_sub_1',
+                                               'move': 'Seated Abdominal Stretch',
+                                               'move_id': 58406,
+                                               'source_slots': [176],
+                                               'source_situation': 'barricade / outside',
+                                               'library_move': None,
+                                               'clip': None,
+                                               'clip_status': '2k26-data-only — no Bannon clip yet '
+                                                              '(WWE 2K26 '
+                                                              'CharMoveSetDataTable.jsfb, charId '
+                                                              '822)',
+                                               'kind': 'key'}]}}},
  'the_aerialist': {'name': 'The Aerialist',
-                   'movesets': {'2k26': {'source_game': 'WWE 2K26 v1.06 (FitGirl)',
-                                         'source_ref': 'bakedfile02/Roster/CharMoveSetDataTable.jsfb, '
-                                                       'charId 822 (Ricochet); 221 of 358 slots '
-                                                       'assigned',
-                                         'note': 'THE RICOCHET HALF ONLY. The Aerialist is the '
-                                                 'dual Ospreay/Ricochet archetype; this is '
-                                                 "Ricochet's WWE 2K26 moveset (charId 822, proven "
-                                                 'by the moveset fingerprint: 630 Senton + Vertigo '
-                                                 '+ Puma Comeback + One & Only Feint + Gun Stun). '
-                                                 'Will Ospreay has NO moveset in any held game — '
-                                                 'the Ospreay half is owed, flagged in '
-                                                 'docs/characters/wave3b/the-aerialist.md.',
+                   'movesets': {'owed': {'source_game': 'None — no moveset in any held game',
+                                         'source_ref': 'No source data held.',
+                                         'note': 'Will Ospreay IS The Aerialist (Mars, 2026-11-21 '
+                                                 '~19:00 — split from Ricochet, who has his own '
+                                                 'entry under ricochet). Ospreay has NO moveset in '
+                                                 'any held game: he is AEW, not WWE — not in 2K26 '
+                                                 '(confirmed by the stock audit), in none of the '
+                                                 'AKI N64 games (too young for them). His moveset '
+                                                 'needs an AEW-game pull or a later 2K pull if he '
+                                                 'ever appears in one. 0 moves recorded — nothing '
+                                                 'invented.',
                                          'coverage': {'slots_total': 358,
-                                                      'slots_assigned': 221,
-                                                      'moves_in_registry': 28,
-                                                      'note': 'Finishers + signatures (slots '
-                                                              '38-47) + top-rope / springboard / '
-                                                              'outside dives + genuine submission '
-                                                              'holds. The full 358-slot set stays '
-                                                              'in the 2K26 moveset library; the '
-                                                              'registry holds the defining moves.'},
-                                         'moves': [{'slot': 'dive_top_grounded',
-                                                    'move': '630 Senton',
-                                                    'move_id': 45145,
-                                                    'source_slots': [40],
-                                                    'source_situation': 'signatures / finishers',
-                                                    'library_move': None,
-                                                    'clip': None,
-                                                    'clip_status': '2k26-data-only — no Bannon '
-                                                                   'clip yet (WWE 2K26 '
-                                                                   'CharMoveSetDataTable.jsfb, '
-                                                                   'charId 822)',
-                                                    'kind': 'finisher'},
-                                                   {'slot': 'dive_top_grounded',
-                                                    'move': 'Middle Rope 630 Senton',
-                                                    'move_id': 45223,
-                                                    'source_slots': [41],
-                                                    'source_situation': 'signatures / finishers',
-                                                    'library_move': None,
-                                                    'clip': None,
-                                                    'clip_status': '2k26-data-only — no Bannon '
-                                                                   'clip yet (WWE 2K26 '
-                                                                   'CharMoveSetDataTable.jsfb, '
-                                                                   'charId 822)',
-                                                    'kind': 'finisher'},
-                                                   {'slot': 'grapple_front_heavy',
-                                                    'move': 'Pumphandle Half Nelson Driver',
-                                                    'move_id': 50779,
-                                                    'source_slots': [45, 47],
-                                                    'source_situation': 'signatures / finishers',
-                                                    'library_move': None,
-                                                    'clip': None,
-                                                    'clip_status': '2k26-data-only — no Bannon '
-                                                                   'clip yet (WWE 2K26 '
-                                                                   'CharMoveSetDataTable.jsfb, '
-                                                                   'charId 822)',
-                                                    'kind': 'finisher'},
-                                                   {'slot': 'grapple_front_heavy',
-                                                    'move': 'Gory Bomb 1',
-                                                    'move_id': 50339,
-                                                    'source_slots': [46],
-                                                    'source_situation': 'signatures / finishers',
-                                                    'library_move': None,
-                                                    'clip': None,
-                                                    'clip_status': '2k26-data-only — no Bannon '
-                                                                   'clip yet (WWE 2K26 '
-                                                                   'CharMoveSetDataTable.jsfb, '
-                                                                   'charId 822)',
-                                                    'kind': 'finisher'},
-                                                   {'slot': 'grapple_front_heavy',
-                                                    'move': 'Downward Spiral',
-                                                    'move_id': 50383,
-                                                    'source_slots': [38],
-                                                    'source_situation': 'signatures / finishers',
-                                                    'library_move': None,
-                                                    'clip': None,
-                                                    'clip_status': '2k26-data-only — no Bannon '
-                                                                   'clip yet (WWE 2K26 '
-                                                                   'CharMoveSetDataTable.jsfb, '
-                                                                   'charId 822)',
-                                                    'kind': 'signature'},
-                                                   {'slot': 'stand_heavy_neutral',
-                                                    'move': "Fireman's Carry Roundhouse Kick",
-                                                    'move_id': 50774,
-                                                    'source_slots': [39],
-                                                    'source_situation': 'signatures / finishers',
-                                                    'library_move': None,
-                                                    'clip': None,
-                                                    'clip_status': '2k26-data-only — no Bannon '
-                                                                   'clip yet (WWE 2K26 '
-                                                                   'CharMoveSetDataTable.jsfb, '
-                                                                   'charId 822)',
-                                                    'kind': 'signature'},
-                                                   {'slot': 'dive_top_grounded',
-                                                    'move': 'Dragonrana',
-                                                    'move_id': 45002,
-                                                    'source_slots': [144],
-                                                    'source_situation': 'diving (top rope)',
-                                                    'library_move': None,
-                                                    'clip': None,
-                                                    'clip_status': '2k26-data-only — no Bannon '
-                                                                   'clip yet (WWE 2K26 '
-                                                                   'CharMoveSetDataTable.jsfb, '
-                                                                   'charId 822)',
-                                                    'kind': 'key'},
-                                                   {'slot': 'dive_top_grounded',
-                                                    'move': 'Diving Heel Kick',
-                                                    'move_id': 45014,
-                                                    'source_slots': [145],
-                                                    'source_situation': 'diving (top rope)',
-                                                    'library_move': None,
-                                                    'clip': None,
-                                                    'clip_status': '2k26-data-only — no Bannon '
-                                                                   'clip yet (WWE 2K26 '
-                                                                   'CharMoveSetDataTable.jsfb, '
-                                                                   'charId 822)',
-                                                    'kind': 'key'},
-                                                   {'slot': 'dive_top_grounded',
-                                                    'move': 'Phoenix Splash',
-                                                    'move_id': 45261,
-                                                    'source_slots': [148],
-                                                    'source_situation': 'diving (top rope)',
-                                                    'library_move': None,
-                                                    'clip': None,
-                                                    'clip_status': '2k26-data-only — no Bannon '
-                                                                   'clip yet (WWE 2K26 '
-                                                                   'CharMoveSetDataTable.jsfb, '
-                                                                   'charId 822)',
-                                                    'kind': 'key'},
-                                                   {'slot': 'dive_top_grounded',
-                                                    'move': 'Running Springboard Roundhouse 1',
-                                                    'move_id': 45314,
-                                                    'source_slots': [150],
-                                                    'source_situation': 'springboard',
-                                                    'library_move': None,
-                                                    'clip': None,
-                                                    'clip_status': '2k26-data-only — no Bannon '
-                                                                   'clip yet (WWE 2K26 '
-                                                                   'CharMoveSetDataTable.jsfb, '
-                                                                   'charId 822)',
-                                                    'kind': 'key'},
-                                                   {'slot': 'dive_top_grounded',
-                                                    'move': 'Springboard Cutter 2',
-                                                    'move_id': 45325,
-                                                    'source_slots': [151],
-                                                    'source_situation': 'springboard',
-                                                    'library_move': None,
-                                                    'clip': None,
-                                                    'clip_status': '2k26-data-only — no Bannon '
-                                                                   'clip yet (WWE 2K26 '
-                                                                   'CharMoveSetDataTable.jsfb, '
-                                                                   'charId 822)',
-                                                    'kind': 'key'},
-                                                   {'slot': 'dive_top_grounded',
-                                                    'move': 'Running Tornado DDT 3',
-                                                    'move_id': 45711,
-                                                    'source_slots': [152],
-                                                    'source_situation': 'springboard',
-                                                    'library_move': None,
-                                                    'clip': None,
-                                                    'clip_status': '2k26-data-only — no Bannon '
-                                                                   'clip yet (WWE 2K26 '
-                                                                   'CharMoveSetDataTable.jsfb, '
-                                                                   'charId 822)',
-                                                    'kind': 'key'},
-                                                   {'slot': 'dive_top_grounded',
-                                                    'move': 'Springboard European Uppercut',
-                                                    'move_id': 45811,
-                                                    'source_slots': [156],
-                                                    'source_situation': 'springboard / diving',
-                                                    'library_move': None,
-                                                    'clip': None,
-                                                    'clip_status': '2k26-data-only — no Bannon '
-                                                                   'clip yet (WWE 2K26 '
-                                                                   'CharMoveSetDataTable.jsfb, '
-                                                                   'charId 822)',
-                                                    'kind': 'key'},
-                                                   {'slot': 'dive_top_grounded',
-                                                    'move': 'Springboard Moonsault 1',
-                                                    'move_id': 45300,
-                                                    'source_slots': [157],
-                                                    'source_situation': 'springboard / diving',
-                                                    'library_move': None,
-                                                    'clip': None,
-                                                    'clip_status': '2k26-data-only — no Bannon '
-                                                                   'clip yet (WWE 2K26 '
-                                                                   'CharMoveSetDataTable.jsfb, '
-                                                                   'charId 822)',
-                                                    'kind': 'key'},
-                                                   {'slot': 'dive_top_grounded',
-                                                    'move': 'Running Springboard Phoenix Splash 1',
-                                                    'move_id': 45308,
-                                                    'source_slots': [158],
-                                                    'source_situation': 'springboard / diving',
-                                                    'library_move': None,
-                                                    'clip': None,
-                                                    'clip_status': '2k26-data-only — no Bannon '
-                                                                   'clip yet (WWE 2K26 '
-                                                                   'CharMoveSetDataTable.jsfb, '
-                                                                   'charId 822)',
-                                                    'kind': 'key'},
-                                                   {'slot': 'dive_top_grounded',
-                                                    'move': 'Springboard Moonsault 5',
-                                                    'move_id': 45715,
-                                                    'source_slots': [159],
-                                                    'source_situation': 'springboard / diving',
-                                                    'library_move': None,
-                                                    'clip': None,
-                                                    'clip_status': '2k26-data-only — no Bannon '
-                                                                   'clip yet (WWE 2K26 '
-                                                                   'CharMoveSetDataTable.jsfb, '
-                                                                   'charId 822)',
-                                                    'kind': 'key'},
-                                                   {'slot': 'dive_top_grounded',
-                                                    'move': 'Springboard 450 1',
-                                                    'move_id': 45543,
-                                                    'source_slots': [163],
-                                                    'source_situation': 'outside dives',
-                                                    'library_move': None,
-                                                    'clip': None,
-                                                    'clip_status': '2k26-data-only — no Bannon '
-                                                                   'clip yet (WWE 2K26 '
-                                                                   'CharMoveSetDataTable.jsfb, '
-                                                                   'charId 822)',
-                                                    'kind': 'key'},
-                                                   {'slot': 'dive_top_grounded',
-                                                    'move': 'Slingshot Corkscrew Plancha',
-                                                    'move_id': 45350,
-                                                    'source_slots': [164],
-                                                    'source_situation': 'outside dives',
-                                                    'library_move': None,
-                                                    'clip': None,
-                                                    'clip_status': '2k26-data-only — no Bannon '
-                                                                   'clip yet (WWE 2K26 '
-                                                                   'CharMoveSetDataTable.jsfb, '
-                                                                   'charId 822)',
-                                                    'kind': 'key'},
-                                                   {'slot': 'dive_top_grounded',
-                                                    'move': 'Rope Step Corkscrew Plancha',
-                                                    'move_id': 45617,
-                                                    'source_slots': [165],
-                                                    'source_situation': 'outside dives',
-                                                    'library_move': None,
-                                                    'clip': None,
-                                                    'clip_status': '2k26-data-only — no Bannon '
-                                                                   'clip yet (WWE 2K26 '
-                                                                   'CharMoveSetDataTable.jsfb, '
-                                                                   'charId 822)',
-                                                    'kind': 'key'},
-                                                   {'slot': 'dive_top_grounded',
-                                                    'move': 'Imploding Plancha',
-                                                    'move_id': 45552,
-                                                    'source_slots': [166],
-                                                    'source_situation': 'outside dives',
-                                                    'library_move': None,
-                                                    'clip': None,
-                                                    'clip_status': '2k26-data-only — no Bannon '
-                                                                   'clip yet (WWE 2K26 '
-                                                                   'CharMoveSetDataTable.jsfb, '
-                                                                   'charId 822)',
-                                                    'kind': 'key'},
-                                                   {'slot': 'dive_top_grounded',
-                                                    'move': 'Springboard Shooting Star 2',
-                                                    'move_id': 45354,
-                                                    'source_slots': [167],
-                                                    'source_situation': 'outside dives',
-                                                    'library_move': None,
-                                                    'clip': None,
-                                                    'clip_status': '2k26-data-only — no Bannon '
-                                                                   'clip yet (WWE 2K26 '
-                                                                   'CharMoveSetDataTable.jsfb, '
-                                                                   'charId 822)',
-                                                    'kind': 'key'},
-                                                   {'slot': 'dive_top_grounded',
-                                                    'move': 'One & Only Feint',
-                                                    'move_id': 45619,
-                                                    'source_slots': [168],
-                                                    'source_situation': 'outside dives',
-                                                    'library_move': None,
-                                                    'clip': None,
-                                                    'clip_status': '2k26-data-only — no Bannon '
-                                                                   'clip yet (WWE 2K26 '
-                                                                   'CharMoveSetDataTable.jsfb, '
-                                                                   'charId 822)',
-                                                    'kind': 'key'},
-                                                   {'slot': 'dive_top_grounded',
-                                                    'move': 'Diving Moonsault 2',
-                                                    'move_id': 45566,
-                                                    'source_slots': [169],
-                                                    'source_situation': 'outside dives',
-                                                    'library_move': None,
-                                                    'clip': None,
-                                                    'clip_status': '2k26-data-only — no Bannon '
-                                                                   'clip yet (WWE 2K26 '
-                                                                   'CharMoveSetDataTable.jsfb, '
-                                                                   'charId 822)',
-                                                    'kind': 'key'},
-                                                   {'slot': 'hold_stand_sub_1',
-                                                    'move': 'Tequila Sunrise 1',
-                                                    'move_id': 58035,
-                                                    'source_slots': [171],
-                                                    'source_situation': 'barricade / outside',
-                                                    'library_move': None,
-                                                    'clip': None,
-                                                    'clip_status': '2k26-data-only — no Bannon '
-                                                                   'clip yet (WWE 2K26 '
-                                                                   'CharMoveSetDataTable.jsfb, '
-                                                                   'charId 822)',
-                                                    'kind': 'key'},
-                                                   {'slot': 'hold_stand_sub_1',
-                                                    'move': 'Fujiwara Armbar 3',
-                                                    'move_id': 58112,
-                                                    'source_slots': [172],
-                                                    'source_situation': 'barricade / outside',
-                                                    'library_move': None,
-                                                    'clip': None,
-                                                    'clip_status': '2k26-data-only — no Bannon '
-                                                                   'clip yet (WWE 2K26 '
-                                                                   'CharMoveSetDataTable.jsfb, '
-                                                                   'charId 822)',
-                                                    'kind': 'key'},
-                                                   {'slot': 'hold_stand_sub_1',
-                                                    'move': 'Elevated Boston Crab',
-                                                    'move_id': 58213,
-                                                    'source_slots': [174],
-                                                    'source_situation': 'barricade / outside',
-                                                    'library_move': None,
-                                                    'clip': None,
-                                                    'clip_status': '2k26-data-only — no Bannon '
-                                                                   'clip yet (WWE 2K26 '
-                                                                   'CharMoveSetDataTable.jsfb, '
-                                                                   'charId 822)',
-                                                    'kind': 'key'},
-                                                   {'slot': 'hold_stand_sub_1',
-                                                    'move': 'Chin Lock 1',
-                                                    'move_id': 58400,
-                                                    'source_slots': [175],
-                                                    'source_situation': 'barricade / outside',
-                                                    'library_move': None,
-                                                    'clip': None,
-                                                    'clip_status': '2k26-data-only — no Bannon '
-                                                                   'clip yet (WWE 2K26 '
-                                                                   'CharMoveSetDataTable.jsfb, '
-                                                                   'charId 822)',
-                                                    'kind': 'key'},
-                                                   {'slot': 'hold_stand_sub_1',
-                                                    'move': 'Seated Abdominal Stretch',
-                                                    'move_id': 58406,
-                                                    'source_slots': [176],
-                                                    'source_situation': 'barricade / outside',
-                                                    'library_move': None,
-                                                    'clip': None,
-                                                    'clip_status': '2k26-data-only — no Bannon '
-                                                                   'clip yet (WWE 2K26 '
-                                                                   'CharMoveSetDataTable.jsfb, '
-                                                                   'charId 822)',
-                                                    'kind': 'key'}]}}},
+                                                      'slots_assigned': 0,
+                                                      'moves_in_registry': 0,
+                                                      'note': 'No moveset data held — the 358-slot '
+                                                              'set is owed, not empty by design.'},
+                                         'moves': []}}},
  'mokk_gnarly': {'name': 'Mokk Gnarly',
                  'movesets': {'no_mercy': {'source_game': 'WWF No Mercy (N64, 2000)',
                                            'source_ref': 'WWF No Mercy (N64, 2000) ROM moveset '
@@ -3145,8 +3172,1311 @@ WAVE3B = {'chyna': {'name': 'Chyna',
                                                                  'file 0x41e, anim 2263 (AKI '
                                                                  'library clip_status: gap); no '
                                                                  'Bannon clip linked yet',
-                                                  'kind': 'key'}]}}}}
+                                                  'kind': 'key'}]}}},
+           # Locomotive appended 2026-11-22 (v3 camera-fix lane): the
+           # full generator cannot run without western-heart inputs,
+           # so this entry is hand-built from locomotive_SOURCES.md +
+           # _nm_resolved.json and kept in sync with the JSON by
+           # build_locomotive_registry.py (same dict, two forms).
+           'locomotive': {'name': 'Locomotive',
+            'movesets': {'no_mercy': {'source_game': 'WWF No Mercy (N64, 2000)',
+                                      'source_ref': 'WWF No Mercy (N64, 2000) ROM moveset file 0x246 (Albert); 98 '
+                                                    'distinct moves / 119 slots',
+                                      'coverage': {'moves_distinct': 98,
+                                                   'moves_slots': 119,
+                                                   'moves_in_registry': 61,
+                                                   'note': 'Curated-109 filled slots (65 total: 61 No Mercy + 4 2K26 '
+                                                           'file-known gap-fillers). Finishers/signatures ARE mapped '
+                                                           'here (hand-built from ROM 0x246, unlike the Tier 0 batch). '
+                                                           'The full 98-move set stays in roster_movesets.json.'},
+                                      'moves': [{'slot': 'apron_drag',
+                                                 'move': 'No Mercy Club to Chest',
+                                                 'aki_anim_file_id': '41BB',
+                                                 'aki_anim_id': 3737,
+                                                 'aki_categories': ['(ringside) Grapple To Apron Weak/strong/special'],
+                                                 'aki_damage': 10,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 41BB (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'apron_strike_out',
+                                                 'move': 'No Mercy Middle Kick',
+                                                 'aki_anim_file_id': '41DD',
+                                                 'aki_anim_id': 3771,
+                                                 'aki_categories': ['(apron) Apron Attack To Inside'],
+                                                 'aki_damage': 3,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 41DD (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'corner_grapple_heavy',
+                                                 'move': 'No Mercy Mudhole Stomping',
+                                                 'aki_anim_file_id': '3CC6',
+                                                 'aki_anim_id': 2468,
+                                                 'aki_categories': ['Front Turnbuckle Grapple Strong'],
+                                                 'aki_damage': 12,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 3CC6 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'corner_grapple_light',
+                                                 'move': 'Multiple Chops',
+                                                 'aki_anim_file_id': '3C8A',
+                                                 'aki_anim_id': 2408,
+                                                 'aki_categories': ['Front Turnbuckle Grapple Weak'],
+                                                 'aki_damage': 5,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 3C8A (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'corner_running',
+                                                 'move': 'No Mercy Body Attack',
+                                                 'aki_anim_file_id': '3BA5',
+                                                 'aki_anim_id': 2179,
+                                                 'aki_categories': ['Running Attack (opp Standing)'],
+                                                 'aki_damage': 10,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 3BA5 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'corner_strike',
+                                                 'move': 'No Mercy Multiple Clothesline',
+                                                 'aki_anim_file_id': '3C80',
+                                                 'aki_anim_id': 2398,
+                                                 'aki_categories': ['Front Turnbuckle Grapple Weak'],
+                                                 'aki_damage': 3,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 3C80 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'dive_outside',
+                                                 'move': 'No Mercy Asai Moonsault',
+                                                 'aki_anim_file_id': '41B2',
+                                                 'aki_anim_id': 3728,
+                                                 'aki_categories': ['Flying Attack From Apron'],
+                                                 'aki_damage': 20,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 41B2 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'dive_top_grounded',
+                                                 'move': 'No Mercy Diving Elbow 3',
+                                                 'aki_anim_file_id': '41B1',
+                                                 'aki_anim_id': 3727,
+                                                 'aki_categories': ['Turnbuckle Inside Attack'],
+                                                 'aki_damage': 15,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 41B1 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'dive_top_standing',
+                                                 'move': 'No Mercy Diving Moonsault',
+                                                 'aki_anim_file_id': '40C3',
+                                                 'aki_anim_id': 3489,
+                                                 'aki_categories': ['Flying Attack Standing Opponent'],
+                                                 'aki_damage': 30,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 40C3 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'fin_2',
+                                                 'move': "Tiger Suplex '85 Pin",
+                                                 'aki_anim_file_id': '397E',
+                                                 'aki_anim_id': 1628,
+                                                 'aki_categories': ['Back Special Grapple'],
+                                                 'aki_damage': 40,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 397E (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'finisher'},
+                                                {'slot': 'fin_3',
+                                                 'move': 'No Mercy Diving Moonsault',
+                                                 'aki_anim_file_id': '40C3',
+                                                 'aki_anim_id': 3489,
+                                                 'aki_categories': ['Flying Attack Standing Opponent'],
+                                                 'aki_damage': 30,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 40C3 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'finisher'},
+                                                {'slot': 'grapple_back_heavy',
+                                                 'move': 'No Mercy Sideslam',
+                                                 'aki_anim_file_id': '3862',
+                                                 'aki_anim_id': 1344,
+                                                 'aki_categories': ['Back Weak Grapple'],
+                                                 'aki_damage': 20,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 3862 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'grapple_back_light',
+                                                 'move': 'No Mercy Back Rake',
+                                                 'aki_anim_file_id': '386E',
+                                                 'aki_anim_id': 1356,
+                                                 'aki_categories': ['Back Weak Grapple'],
+                                                 'aki_damage': 15,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 386E (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'grapple_front_heavy',
+                                                 'move': 'No Mercy Michinoku Driver',
+                                                 'aki_anim_file_id': '3589',
+                                                 'aki_anim_id': 615,
+                                                 'aki_categories': ['Front Strong Grapple'],
+                                                 'aki_damage': 25,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 3589 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'grapple_front_light',
+                                                 'move': 'No Mercy Scoop Slam',
+                                                 'aki_anim_file_id': '339F',
+                                                 'aki_anim_id': 125,
+                                                 'aki_categories': ['Front Weak Grapple A'],
+                                                 'aki_damage': 10,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 339F (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'ground_down_grapple_light',
+                                                 'move': 'No Mercy Rear Naked Choke /Delay',
+                                                 'aki_anim_file_id': '3E7B',
+                                                 'aki_anim_id': 2905,
+                                                 'aki_categories': ['Upper Body Facing Down Ground Grapple'],
+                                                 'aki_damage': 5,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 3E7B (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'ground_down_strike',
+                                                 'move': 'No Mercy Elbow Drop 06',
+                                                 'aki_anim_file_id': '4088',
+                                                 'aki_anim_id': 3430,
+                                                 'aki_categories': ['Standing Ground Attack'],
+                                                 'aki_damage': 4,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 4088 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'ground_down_submission',
+                                                 'move': 'No Mercy Reverse Achilles Lock',
+                                                 'aki_anim_file_id': '4038',
+                                                 'aki_anim_id': 3350,
+                                                 'aki_categories': ['Lower Body Facing Down Ground Grapple'],
+                                                 'aki_damage': 5,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 4038 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'ground_seated_grapple',
+                                                 'move': 'No Mercy Camel Clutch 2',
+                                                 'aki_anim_file_id': '3F0F',
+                                                 'aki_anim_id': 3053,
+                                                 'aki_categories': ['Upper Body Sitting Down Ground Grapple'],
+                                                 'aki_damage': 5,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 3F0F (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'ground_seated_strike',
+                                                 'move': 'No Mercy Double Axe Handle 2',
+                                                 'aki_anim_file_id': '3F56',
+                                                 'aki_anim_id': 3124,
+                                                 'aki_categories': ['Sitting Ground Attack'],
+                                                 'aki_damage': 5,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 3F56 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'ground_up_grapple_light',
+                                                 'move': 'No Mercy Choke Hold',
+                                                 'aki_anim_file_id': '3DF3',
+                                                 'aki_anim_id': 2769,
+                                                 'aki_categories': ['Upper Body Facing Up Ground Grapple'],
+                                                 'aki_damage': 5,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 3DF3 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'ground_up_strike',
+                                                 'move': 'Stomp 01 2',
+                                                 'aki_anim_file_id': '408A',
+                                                 'aki_anim_id': 3432,
+                                                 'aki_categories': ['Standing Ground Attack'],
+                                                 'aki_damage': 2,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 408A (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'ground_up_submission',
+                                                 'move': 'No Mercy Figure 4 Leg Lock',
+                                                 'aki_anim_file_id': '3FFC',
+                                                 'aki_anim_id': 3290,
+                                                 'aki_categories': ['Lower Body Facing Up Ground Grapple'],
+                                                 'aki_damage': 5,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 3FFC (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'hold_ground_sub_1',
+                                                 'move': 'No Mercy Sleeper Hold 3',
+                                                 'aki_anim_file_id': '3EB5',
+                                                 'aki_anim_id': 2963,
+                                                 'aki_categories': ['Upper Body Sitting Up Ground Grapple'],
+                                                 'aki_damage': 8,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 3EB5 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'hold_ground_sub_2',
+                                                 'move': 'No Mercy Rear Naked Choke /Delay',
+                                                 'aki_anim_file_id': '3E7B',
+                                                 'aki_anim_id': 2905,
+                                                 'aki_categories': ['Upper Body Facing Down Ground Grapple'],
+                                                 'aki_damage': 5,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 3E7B (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'hold_limb_arm',
+                                                 'move': 'No Mercy Arm Breaker',
+                                                 'aki_anim_file_id': '41C9',
+                                                 'aki_anim_id': 3751,
+                                                 'aki_categories': ['(apron) Strong Grapple From Apron'],
+                                                 'aki_damage': 10,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 41C9 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'hold_limb_leg',
+                                                 'move': 'No Mercy Reverse Achilles Lock',
+                                                 'aki_anim_file_id': '4038',
+                                                 'aki_anim_id': 3350,
+                                                 'aki_categories': ['Lower Body Facing Down Ground Grapple'],
+                                                 'aki_damage': 5,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 4038 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'hold_stand_sub_1',
+                                                 'move': 'No Mercy Guillotine Choke',
+                                                 'aki_anim_file_id': '3659',
+                                                 'aki_anim_id': 823,
+                                                 'aki_categories': ['Front Strong Grapple'],
+                                                 'aki_damage': 10,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 3659 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'hold_working_1',
+                                                 'move': 'No Mercy Choke Hold',
+                                                 'aki_anim_file_id': '3DF3',
+                                                 'aki_anim_id': 2769,
+                                                 'aki_categories': ['Upper Body Facing Up Ground Grapple'],
+                                                 'aki_damage': 5,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 3DF3 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'other_comeback',
+                                                 'move': 'No Mercy Jumping Side Hook Kick',
+                                                 'aki_anim_file_id': '3D76',
+                                                 'aki_anim_id': 2644,
+                                                 'aki_categories': ['Recovering Attack'],
+                                                 'aki_damage': 5,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 3D76 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'other_dirty_1',
+                                                 'move': 'No Mercy Back Rake',
+                                                 'aki_anim_file_id': '386E',
+                                                 'aki_anim_id': 1356,
+                                                 'aki_categories': ['Back Weak Grapple'],
+                                                 'aki_damage': 15,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 386E (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'other_drag_attack',
+                                                 'move': 'No Mercy Stomp 3',
+                                                 'aki_anim_file_id': '41E4',
+                                                 'aki_anim_id': 3778,
+                                                 'aki_categories': ['(sliding Attack, Stomp?)'],
+                                                 'aki_damage': 2,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 41E4 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'other_run_grapple',
+                                                 'move': 'No Mercy Bulldog 2',
+                                                 'aki_anim_file_id': '4172',
+                                                 'aki_anim_id': 3664,
+                                                 'aki_categories': ['Running Back Grapple'],
+                                                 'aki_damage': 15,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 4172 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'other_run_strike',
+                                                 'move': 'Front Round Dropkick',
+                                                 'aki_anim_file_id': '3BD2',
+                                                 'aki_anim_id': 2224,
+                                                 'aki_categories': ['Running Attack (opp Standing)'],
+                                                 'aki_damage': 11,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 3BD2 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'other_show_1',
+                                                 'move': 'Pimp Lariat',
+                                                 'aki_anim_file_id': '3B5B',
+                                                 'aki_anim_id': 2105,
+                                                 'aki_categories': ['Strong Striking'],
+                                                 'aki_damage': 6,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 3B5B (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'pre_pose',
+                                                 'move': 'Taunt 091',
+                                                 'aki_anim_file_id': '42CF',
+                                                 'aki_anim_id': 4013,
+                                                 'aki_categories': ['Waiting Stance'],
+                                                 'aki_damage': 0,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 42CF (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'pre_taunt',
+                                                 'move': 'No Mercy Taunt 001 3',
+                                                 'aki_anim_file_id': '42FF',
+                                                 'aki_anim_id': 4061,
+                                                 'aki_categories': ['Waiting Stance'],
+                                                 'aki_damage': 0,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 42FF (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'rope_rebound_grapple',
+                                                 'move': 'Rock Spinebuster',
+                                                 'aki_anim_file_id': '3A7F',
+                                                 'aki_anim_id': 1885,
+                                                 'aki_categories': ['Special Irish Whip Grapple'],
+                                                 'aki_damage': 0,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 3A7F (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'rope_rebound_strike',
+                                                 'move': 'No Mercy Running Headbutt',
+                                                 'aki_anim_file_id': '3BCE',
+                                                 'aki_anim_id': 2220,
+                                                 'aki_categories': ['Running Attack (opp Standing)'],
+                                                 'aki_damage': 9,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 3BCE (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'run_grapple',
+                                                 'move': 'No Mercy Swinging Neck Breaker',
+                                                 'aki_anim_file_id': '4154',
+                                                 'aki_anim_id': 3634,
+                                                 'aki_categories': ['Running Front Grapple'],
+                                                 'aki_damage': 15,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 4154 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'run_strike',
+                                                 'move': 'No Mercy Clothesline L 02',
+                                                 'aki_anim_file_id': '3B75',
+                                                 'aki_anim_id': 2131,
+                                                 'aki_categories': ['Running Attack (opp Standing)'],
+                                                 'aki_damage': 11,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 3B75 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'sig_1',
+                                                 'move': 'No Mercy Michinoku Driver',
+                                                 'aki_anim_file_id': '3589',
+                                                 'aki_anim_id': 615,
+                                                 'aki_categories': ['Front Strong Grapple'],
+                                                 'aki_damage': 25,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 3589 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'signature'},
+                                                {'slot': 'sig_2',
+                                                 'move': 'No Mercy Double Arm DDT',
+                                                 'aki_anim_file_id': '34D7',
+                                                 'aki_anim_id': 437,
+                                                 'aki_categories': ['Front Strong Grapple'],
+                                                 'aki_damage': 25,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 34D7 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'signature'},
+                                                {'slot': 'sig_3',
+                                                 'move': 'No Mercy Knee Smash',
+                                                 'aki_anim_file_id': '366F',
+                                                 'aki_anim_id': 845,
+                                                 'aki_categories': ['Front Strong Grapple'],
+                                                 'aki_damage': 25,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 366F (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'signature'},
+                                                {'slot': 'sig_4',
+                                                 'move': 'No Mercy Front Face Pancake',
+                                                 'aki_anim_file_id': '3625',
+                                                 'aki_anim_id': 771,
+                                                 'aki_categories': ['Front Strong Grapple'],
+                                                 'aki_damage': 22,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 3625 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'signature'},
+                                                {'slot': 'sig_5',
+                                                 'move': 'Rock Spinebuster',
+                                                 'aki_anim_file_id': '3A7F',
+                                                 'aki_anim_id': 1885,
+                                                 'aki_categories': ['Special Irish Whip Grapple'],
+                                                 'aki_damage': 0,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 3A7F (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'signature'},
+                                                {'slot': 'stand_heavy_down',
+                                                 'move': 'Spinning Wheel Kick 02',
+                                                 'aki_anim_file_id': '3B3C',
+                                                 'aki_anim_id': 2074,
+                                                 'aki_categories': ['Strong Striking'],
+                                                 'aki_damage': 7,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 3B3C (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'stand_heavy_left',
+                                                 'move': 'No Mercy Jumping Front Dropkick',
+                                                 'aki_anim_file_id': '3AD3',
+                                                 'aki_anim_id': 1969,
+                                                 'aki_categories': ['Strong Striking'],
+                                                 'aki_damage': 5,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 3AD3 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'stand_heavy_neutral',
+                                                 'move': 'Pimp Lariat',
+                                                 'aki_anim_file_id': '3B5B',
+                                                 'aki_anim_id': 2105,
+                                                 'aki_categories': ['Strong Striking'],
+                                                 'aki_damage': 6,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 3B5B (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'stand_heavy_right',
+                                                 'move': 'No Mercy Throat Thrust 01',
+                                                 'aki_anim_file_id': '3AB9',
+                                                 'aki_anim_id': 1943,
+                                                 'aki_categories': ['Strong Striking'],
+                                                 'aki_damage': 5,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 3AB9 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'stand_heavy_up',
+                                                 'move': 'Backhand Blow 02',
+                                                 'aki_anim_file_id': '3B16',
+                                                 'aki_anim_id': 2036,
+                                                 'aki_categories': ['Strong Striking'],
+                                                 'aki_damage': 6,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 3B16 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'stand_light_down',
+                                                 'move': 'No Mercy Front Kick 01',
+                                                 'aki_anim_file_id': '333C',
+                                                 'aki_anim_id': 26,
+                                                 'aki_categories': ['(standing) Weak Leg Striking'],
+                                                 'aki_damage': 3,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 333C (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'stand_light_left',
+                                                 'move': 'No Mercy Front Kick 05',
+                                                 'aki_anim_file_id': '3340',
+                                                 'aki_anim_id': 30,
+                                                 'aki_categories': ['(standing) Weak Leg Striking'],
+                                                 'aki_damage': 3,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 3340 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'stand_light_neutral',
+                                                 'move': 'Chop 03',
+                                                 'aki_anim_file_id': '332A',
+                                                 'aki_anim_id': 8,
+                                                 'aki_categories': ['(standing) Weak Arm Striking'],
+                                                 'aki_damage': 2,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 332A (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'stand_light_right',
+                                                 'move': 'No Mercy Stomp 2',
+                                                 'aki_anim_file_id': '41E2',
+                                                 'aki_anim_id': 3776,
+                                                 'aki_categories': ['(kick, Stomp?)'],
+                                                 'aki_damage': 2,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 41E2 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'stand_light_up',
+                                                 'move': 'No Mercy Elbow Strike',
+                                                 'aki_anim_file_id': '3325',
+                                                 'aki_anim_id': 3,
+                                                 'aki_categories': ['(standing) Weak Arm Striking'],
+                                                 'aki_damage': 2,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 3325 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'taunt_crowd',
+                                                 'move': 'No Mercy Taunt 001 4',
+                                                 'aki_anim_file_id': '4301',
+                                                 'aki_anim_id': 4063,
+                                                 'aki_categories': ['Waiting Stance'],
+                                                 'aki_damage': 0,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 4301 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'taunt_favorite',
+                                                 'move': 'No Mercy Taunt 019',
+                                                 'aki_anim_file_id': '443D',
+                                                 'aki_anim_id': 4379,
+                                                 'aki_categories': ['Waiting Stance'],
+                                                 'aki_damage': 0,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 443D (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'taunt_opponent',
+                                                 'move': 'No Mercy Taunt 001 6',
+                                                 'aki_anim_file_id': '43D6',
+                                                 'aki_anim_id': 4276,
+                                                 'aki_categories': ['Waiting Stance'],
+                                                 'aki_damage': 0,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 43D6 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'taunt_wakeup',
+                                                 'move': 'No Mercy Taunt 008',
+                                                 'aki_anim_file_id': '42F4',
+                                                 'aki_anim_id': 4050,
+                                                 'aki_categories': ['Waiting Stance'],
+                                                 'aki_damage': 0,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 42F4 (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'},
+                                                {'slot': 'whip_rebound_attack',
+                                                 'move': 'Powerslam 01',
+                                                 'aki_anim_file_id': '3A2D',
+                                                 'aki_anim_id': 1803,
+                                                 'aki_categories': ['Irish Whip Grapple'],
+                                                 'aki_damage': 0,
+                                                 'library_move': None,
+                                                 'clip': None,
+                                                 'clip_status': 'aki-data-only — WWF No Mercy (N64, 2000) ROM moveset '
+                                                                'file 0x246, anim 3A2D (AKI library clip_status: '
+                                                                'linked); no Bannon clip linked yet',
+                                                 'kind': 'key'}]},
+                         '2k26_library': {'source_game': 'WWE 2K26 v1.06 (FitGirl) - pooled-library gap-fillers (NOT a '
+                                                         'native moveset)',
+                                          'source_ref': 'Move-clip linkage catalogs (move-clip-linkage.json); 4 '
+                                                        'gap-filler moves (finisher + leverage pins). Matt Bloom has NO '
+                                                        '2K26 charId — no native 2K26 moveset.',
+                                          'coverage': {'moves_distinct': 4,
+                                                       'moves_slots': 4,
+                                                       'moves_in_registry': 4,
+                                                       'note': 'Gap-fillers for curated slots No Mercy cannot fill '
+                                                               '(fin_1 + leverage pins). File-known only: clip files '
+                                                               'proven in the CAK catalogs, not extracted yet.'},
+                                          'moves': [{'slot': 'fin_1',
+                                                     'move': 'Sit-Out Powerbomb 1',
+                                                     'library_move': '2k26_sit_out_powerbomb_1',
+                                                     'clip': None,
+                                                     'clip_status': '2k26 file-known — clip file proven in CAK catalogs '
+                                                                    '(move-clip-linkage.json), not extracted yet',
+                                                     'source': {'game': 'WWE 2K26 v1.06 (FitGirl)',
+                                                                'move_id': 50488,
+                                                                'library_id': '2k26_sit_out_powerbomb_1'},
+                                                     'kind': 'finisher'},
+                                                    {'slot': 'leverage_pin_1',
+                                                     'move': 'School Boy 1',
+                                                     'library_move': '2k26_school_boy_1',
+                                                     'clip': None,
+                                                     'clip_status': '2k26 file-known — clip file proven in CAK catalogs '
+                                                                    '(move-clip-linkage.json), not extracted yet',
+                                                     'source': {'game': 'WWE 2K26 v1.06 (FitGirl)',
+                                                                'move_id': 50480,
+                                                                'library_id': '2k26_school_boy_1'},
+                                                     'kind': 'key'},
+                                                    {'slot': 'leverage_pin_2',
+                                                     'move': 'School Boy 3',
+                                                     'library_move': '2k26_school_boy_3',
+                                                     'clip': None,
+                                                     'clip_status': '2k26 file-known — clip file proven in CAK catalogs '
+                                                                    '(move-clip-linkage.json), not extracted yet',
+                                                     'source': {'game': 'WWE 2K26 v1.06 (FitGirl)',
+                                                                'move_id': 50994,
+                                                                'library_id': '2k26_school_boy_3'},
+                                                     'kind': 'key'},
+                                                    {'slot': 'leverage_pin_3',
+                                                     'move': '2K26 Small Package Hold',
+                                                     'library_move': '2k26_2k26_small_package_hold',
+                                                     'clip': None,
+                                                     'clip_status': '2k26 file-known — clip file proven in CAK catalogs '
+                                                                    '(move-clip-linkage.json), not extracted yet',
+                                                     'source': {'game': 'WWE 2K26 v1.06 (FitGirl)',
+                                                                'move_id': 50369,
+                                                                'library_id': '2k26_2k26_small_package_hold'},
+                                                     'kind': 'key'}]}}}}
 
+
+# ── the Algorithm canon split (2026-11-21) ─────────────────────────────
+# Mars ruled 2026-11-21 ~19:00: Logan Paul IS The Algorithm; Austin
+# Theory is his own character (canon name TBD — Mars's call). The two
+# entries below are final-shape (name + movesets with
+# source_game/source_ref/note/coverage/moves) — build_registry copies
+# them in verbatim, like WAVE3B above. All moves are
+# data-only (clip: null + clip_status): 2K26 clips don't exist as
+# Bannon clips yet. The full 358-slot sets stay in the 2K26 moveset
+# library; the registry holds the defining moves.
+CANON_SPLIT_ALGORITHM = {'the_algorithm': {'name': 'The Algorithm',
+                   'movesets': {'2k26': {'source_game': 'WWE 2K26 v1.06 (FitGirl)',
+                                         'source_ref': 'bakedfile02/Roster/CharMoveSetDataTable.jsfb, '
+                                                       'charId 960 (Logan Paul); 270 of 358 slots '
+                                                       'assigned',
+                                         'note': 'Logan Paul IS The Algorithm (Mars, 2026-11-21): '
+                                                 'Austin Theory split out as his own character — '
+                                                 'his moveset is under austin_theory. This is '
+                                                 "Logan Paul's WWE 2K26 moveset (charId 960).",
+                                         'coverage': {'slots_total': 358,
+                                                      'slots_assigned': 270,
+                                                      'moves_in_registry': 22,
+                                                      'note': 'Finishers + signatures (slots '
+                                                              '38-47) + top-rope / springboard / '
+                                                              'outside dives + genuine submission '
+                                                              'holds. The full 358-slot set stays '
+                                                              'in the 2K26 moveset library; the '
+                                                              'registry holds the defining moves.'},
+                                         'moves': [{'slot': 'grapple_front_heavy',
+                                                    'move': 'Paul-Verizer',
+                                                    'move_id': 50634,
+                                                    'source_slots': [40, 45],
+                                                    'source_situation': 'signatures / finishers',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'finisher'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Frog Splash 9',
+                                                    'move_id': 45135,
+                                                    'source_slots': [41],
+                                                    'source_situation': 'signatures / finishers',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'finisher'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Frog Splash 10',
+                                                    'move_id': 45142,
+                                                    'source_slots': [42],
+                                                    'source_situation': 'signatures / finishers',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'finisher'},
+                                                   {'slot': 'grapple_front_heavy',
+                                                    'move': 'Right Cross',
+                                                    'move_id': 40046,
+                                                    'source_slots': [47],
+                                                    'source_situation': 'signatures / finishers',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'finisher'},
+                                                   {'slot': 'stand_heavy_neutral',
+                                                    'move': 'Titanium Punch',
+                                                    'move_id': 59008,
+                                                    'source_slots': [38],
+                                                    'source_situation': 'signatures / finishers',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'signature'},
+                                                   {'slot': 'hold_stand_sub_1',
+                                                    'move': 'Full Nelson Facebuster',
+                                                    'move_id': 51102,
+                                                    'source_slots': [30],
+                                                    'source_situation': 'rear grapples',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Diving Crossbody 1',
+                                                    'move_id': 45006,
+                                                    'source_slots': [144],
+                                                    'source_situation': 'diving (top rope)',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Blockbuster',
+                                                    'move_id': 45008,
+                                                    'source_slots': [145],
+                                                    'source_situation': 'diving (top rope)',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Diving Elbow Drop 1',
+                                                    'move_id': 45100,
+                                                    'source_slots': [147],
+                                                    'source_situation': 'diving (top rope)',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Swanton Bomb 3',
+                                                    'move_id': 45165,
+                                                    'source_slots': [148],
+                                                    'source_situation': 'diving (top rope)',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Springboard Crossbody 1',
+                                                    'move_id': 45513,
+                                                    'source_slots': [156],
+                                                    'source_situation': 'springboard / diving',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Springboard Moonsault 1',
+                                                    'move_id': 45300,
+                                                    'source_slots': [157, 158],
+                                                    'source_situation': 'springboard / diving',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Springboard Moonsault 5',
+                                                    'move_id': 45715,
+                                                    'source_slots': [159, 160],
+                                                    'source_situation': 'springboard / diving',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Slingshot Lariat 3',
+                                                    'move_id': 45351,
+                                                    'source_slots': [164],
+                                                    'source_situation': 'outside dives',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Vaulting Plancha 2',
+                                                    'move_id': 45608,
+                                                    'source_slots': [165],
+                                                    'source_situation': 'outside dives',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Springboard Moonsault 6',
+                                                    'move_id': 45550,
+                                                    'source_slots': [166],
+                                                    'source_situation': 'outside dives',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'hold_stand_sub_1',
+                                                    'move': 'Octopus Stretch',
+                                                    'move_id': 58013,
+                                                    'source_slots': [171],
+                                                    'source_situation': 'barricade / outside',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'hold_stand_sub_1',
+                                                    'move': 'Colossal Clutch',
+                                                    'move_id': 58250,
+                                                    'source_slots': [172],
+                                                    'source_situation': 'barricade / outside',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'hold_stand_sub_1',
+                                                    'move': 'Single Leg Camel Clutch',
+                                                    'move_id': 58304,
+                                                    'source_slots': [173],
+                                                    'source_situation': 'barricade / outside',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'hold_stand_sub_1',
+                                                    'move': 'Figure 4 Leglock 3',
+                                                    'move_id': 58225,
+                                                    'source_slots': [174],
+                                                    'source_situation': 'barricade / outside',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'hold_stand_sub_1',
+                                                    'move': 'Neck Crank 2',
+                                                    'move_id': 58405,
+                                                    'source_slots': [175],
+                                                    'source_situation': 'barricade / outside',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'hold_stand_sub_1',
+                                                    'move': 'Surfboard Stretch 2',
+                                                    'move_id': 58404,
+                                                    'source_slots': [176],
+                                                    'source_situation': 'barricade / outside',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 960)',
+                                                    'kind': 'key'}]}}},
+ 'austin_theory': {'name': 'Austin Theory',
+                   'movesets': {'2k26': {'source_game': 'WWE 2K26 v1.06 (FitGirl)',
+                                         'source_ref': 'bakedfile02/Roster/CharMoveSetDataTable.jsfb, '
+                                                       'charId 917 (Austin Theory); 258 of 358 '
+                                                       'slots assigned',
+                                         'note': "Austin Theory's own moveset. Split from The "
+                                                 "Algorithm 2026-11-21 per Mars's ruling — Logan "
+                                                 'Paul IS The Algorithm; Theory is his own '
+                                                 "character. Do NOT merge with the roster 'theory' "
+                                                 'entry (identity unconfirmed).',
+                                         'coverage': {'slots_total': 358,
+                                                      'slots_assigned': 258,
+                                                      'moves_in_registry': 16,
+                                                      'note': 'Finishers + signatures (slots '
+                                                              '38-47) + top-rope / springboard / '
+                                                              'outside dives + genuine submission '
+                                                              'holds. The full 358-slot set stays '
+                                                              'in the 2K26 moveset library; the '
+                                                              'registry holds the defining moves.'},
+                                         'moves': [{'slot': 'grapple_front_heavy',
+                                                    'move': 'ATL',
+                                                    'move_id': 50193,
+                                                    'source_slots': [40, 45, 47],
+                                                    'source_situation': 'signatures / finishers',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 917)',
+                                                    'kind': 'finisher'},
+                                                   {'slot': 'grapple_front_heavy',
+                                                    'move': 'Ataxia',
+                                                    'move_id': 50035,
+                                                    'source_slots': [41, 46],
+                                                    'source_situation': 'signatures / finishers',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 917)',
+                                                    'kind': 'finisher'},
+                                                   {'slot': 'grapple_front_heavy',
+                                                    'move': 'Cross-Legged Patella Brainbuster',
+                                                    'move_id': 50195,
+                                                    'source_slots': [38],
+                                                    'source_situation': 'signatures / finishers',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 917)',
+                                                    'kind': 'signature'},
+                                                   {'slot': 'hold_ground_sub_1',
+                                                    'move': 'Neck Crank 1',
+                                                    'move_id': 18251,
+                                                    'source_slots': [61],
+                                                    'source_situation': 'ground strikes / grapples '
+                                                                        '/ submissions',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 917)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Diving Double Axe Handle 4',
+                                                    'move_id': 45038,
+                                                    'source_slots': [144],
+                                                    'source_situation': 'diving (top rope)',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 917)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Missile Dropkick 3',
+                                                    'move_id': 45090,
+                                                    'source_slots': [145],
+                                                    'source_situation': 'diving (top rope)',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 917)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Diving Elbow Drop 1',
+                                                    'move_id': 45100,
+                                                    'source_slots': [147],
+                                                    'source_situation': 'diving (top rope)',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 917)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Diving Body Splash 7',
+                                                    'move_id': 45158,
+                                                    'source_slots': [148],
+                                                    'source_situation': 'diving (top rope)',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 917)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Reversal - Slingshot Dropkick',
+                                                    'move_id': 45858,
+                                                    'source_slots': [156],
+                                                    'source_situation': 'springboard / diving',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 917)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Slingshot Splash',
+                                                    'move_id': 45803,
+                                                    'source_slots': [163],
+                                                    'source_situation': 'outside dives',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 917)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Slingshot Plancha',
+                                                    'move_id': 45362,
+                                                    'source_slots': [164],
+                                                    'source_situation': 'outside dives',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 917)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Suicide Dive 1',
+                                                    'move_id': 45600,
+                                                    'source_slots': [165],
+                                                    'source_situation': 'outside dives',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 917)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'dive_top_grounded',
+                                                    'move': 'Springboard Moonsault 2',
+                                                    'move_id': 45567,
+                                                    'source_slots': [166],
+                                                    'source_situation': 'outside dives',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 917)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'hold_stand_sub_1',
+                                                    'move': 'Fujiwara Armbar 3',
+                                                    'move_id': 58112,
+                                                    'source_slots': [172],
+                                                    'source_situation': 'barricade / outside',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 917)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'hold_stand_sub_1',
+                                                    'move': 'Single Leg Camel Clutch',
+                                                    'move_id': 58304,
+                                                    'source_slots': [173],
+                                                    'source_situation': 'barricade / outside',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 917)',
+                                                    'kind': 'key'},
+                                                   {'slot': 'hold_stand_sub_1',
+                                                    'move': 'Ankle Lock 5',
+                                                    'move_id': 58366,
+                                                    'source_slots': [174],
+                                                    'source_situation': 'barricade / outside',
+                                                    'library_move': None,
+                                                    'clip': None,
+                                                    'clip_status': '2k26-data-only — no Bannon '
+                                                                   'clip yet (WWE 2K26 '
+                                                                   'CharMoveSetDataTable.jsfb, '
+                                                                   'charId 917)',
+                                                    'kind': 'key'}]}}}}
 # 2K slot -> HTML coarse slot (for the roster_movesets.json merge). Only slots
 # that carry clips are mapped; the merge assigns by the move's 2K slot.
 COARSE = {
@@ -3547,6 +4877,11 @@ def build_registry(wh, packs):
     for key, w in WAVE3B.items():
         wrestlers[key] = w
 
+    # Canon split — entries are final-shape; copy them in verbatim
+    # (see CANON_SPLIT_ALGORITHM).
+    for key, w in CANON_SPLIT_ALGORITHM.items():
+        wrestlers[key] = w
+
     return {
         "_note": "Per-wrestler movesets keyed by SOURCE GAME (Mars's rule: "
                  "multiple movesets per wrestler, one per source game; "
@@ -3610,9 +4945,9 @@ def merge_roster(registry, check=False):
 
     for key, w in registry["wrestlers"].items():
         if key not in meta:
-            # Wave-3b wrestlers resolve from the registry at runtime; their
-            # roster sets are the generic style sets / pending, and must not
-            # be overwritten with empty partials.
+            # Wave-3b / canon-split wrestlers resolve from the registry at
+            # runtime; their roster sets are the generic style sets /
+            # pending, and must not be overwritten with empty partials.
             continue
         style, arch = meta[key]
         entry = {

@@ -1,0 +1,1424 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{B1B0AFF3-6049-422F-BC54-6F5DB8D37337}</ProjectGuid>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>VPWStudio</RootNamespace>
+    <AssemblyName>VPWStudio</AssemblyName>
+    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <IsWebBootstrapper>false</IsWebBootstrapper>
+    <TargetFrameworkProfile />
+    <PublishUrl>publish\</PublishUrl>
+    <Install>true</Install>
+    <InstallFrom>Disk</InstallFrom>
+    <UpdateEnabled>false</UpdateEnabled>
+    <UpdateMode>Foreground</UpdateMode>
+    <UpdateInterval>7</UpdateInterval>
+    <UpdateIntervalUnits>Days</UpdateIntervalUnits>
+    <UpdatePeriodically>false</UpdatePeriodically>
+    <UpdateRequired>false</UpdateRequired>
+    <MapFileExtensions>true</MapFileExtensions>
+    <ApplicationRevision>0</ApplicationRevision>
+    <ApplicationVersion>1.0.0.%2a</ApplicationVersion>
+    <UseApplicationTrust>false</UseApplicationTrust>
+    <BootstrapperEnabled>true</BootstrapperEnabled>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup>
+    <ApplicationIcon>VPWStudio.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Be.Windows.Forms.HexBox, Version=1.6.1.0, Culture=neutral, processorArchitecture=MSIL">
+      <HintPath>..\packages\Be.Windows.Forms.HexBox.1.6.1\lib\net40\Be.Windows.Forms.HexBox.dll</HintPath>
+    </Reference>
+    <Reference Include="OpenTK, Version=3.3.2.0, Culture=neutral, PublicKeyToken=bad199fe84eb3df4, processorArchitecture=MSIL">
+      <HintPath>..\packages\OpenTK.3.3.2\lib\net20\OpenTK.dll</HintPath>
+    </Reference>
+    <Reference Include="OpenTK.GLControl">
+      <HintPath>..\packages\OpenTK.GLControl.3.1.0\lib\net20\OpenTK.GLControl.dll</HintPath>
+    </Reference>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Design" />
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="System.Data.DataSetExtensions" />
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Deployment" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Xml" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Controls\CostumeColorControl.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Controls\CostumeColorControl.Designer.cs">
+      <DependentUpon>CostumeColorControl.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Controls\CostumeEditor_VPW2.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Controls\CostumeEditor_VPW2.Designer.cs">
+      <DependentUpon>CostumeEditor_VPW2.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Controls\OptionsControl_Emulator.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Controls\OptionsControl_Emulator.Designer.cs">
+      <DependentUpon>OptionsControl_Emulator.cs</DependentUpon>
+    </Compile>
+    <Compile Include="DataStructures\AKI\AkiAnimation.cs" />
+    <Compile Include="DataStructures\AKI\AkiFont.cs" />
+    <Compile Include="DataStructures\AKI\AkiModel.cs" />
+    <Compile Include="DataStructures\AKI\AkiText.cs" />
+    <Compile Include="DataStructures\AKI\AkiTexture.cs" />
+    <Compile Include="DataStructures\AKI\FileTable.cs" />
+    <Compile Include="DataStructures\AKI\SplitModel.cs" />
+    <Compile Include="DataStructures\N64\CodeSegDef.cs" />
+    <Compile Include="DataStructures\N64\MusicSequence.cs" />
+    <Compile Include="DataStructures\PS1\ClutData.cs" />
+    <Compile Include="DataStructures\PS1\TimFile.cs" />
+    <Compile Include="DataStructures\PS1\TmdFile.cs" />
+    <Compile Include="Dialogs\AkiTextEditor_GoToDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\AkiTextEditor_GoToDialog.Designer.cs">
+      <DependentUpon>AkiTextEditor_GoToDialog.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Dialogs\DangerZone\ClientTest_PortNumber.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\DangerZone\ClientTest_PortNumber.Designer.cs">
+      <DependentUpon>ClientTest_PortNumber.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Dialogs\DangerZone\MoveAnimProp_SearchDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\DangerZone\MoveAnimProp_SearchDialog.Designer.cs">
+      <DependentUpon>MoveAnimProp_SearchDialog.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Dialogs\DangerZone\TestScene3D_AddEditDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\DangerZone\TestScene3D_AddEditDialog.Designer.cs">
+      <DependentUpon>TestScene3D_AddEditDialog.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Dialogs\FileTable\FileTable_SearchFileTypeDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\FileTable\FileTable_SearchFileTypeDialog.Designer.cs">
+      <DependentUpon>FileTable_SearchFileTypeDialog.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Dialogs\GoToDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\GoToDialog.Designer.cs">
+      <DependentUpon>GoToDialog.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Dialogs\SelectFileTableIdDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\SelectFileTableIdDialog.Designer.cs">
+      <DependentUpon>SelectFileTableIdDialog.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Dialogs\SelectTextureDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\SelectTextureDialog.Designer.cs">
+      <DependentUpon>SelectTextureDialog.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Dialogs\SelectWrestlerDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\SelectWrestlerDialog.Designer.cs">
+      <DependentUpon>SelectWrestlerDialog.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Dialogs\StableDef\SwapWrestler_Revenge.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\StableDef\SwapWrestler_Revenge.designer.cs">
+      <DependentUpon>SwapWrestler_Revenge.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Dialogs\StableDef\SwitchGroup_Revenge.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\StableDef\SwitchGroup_Revenge.designer.cs">
+      <DependentUpon>SwitchGroup_Revenge.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\ChampionshipDefs_Early.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\ChampionshipDefs_Early.Designer.cs">
+      <DependentUpon>ChampionshipDefs_Early.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\GameIntroEditor_Later.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\GameIntroEditor_Later.Designer.cs">
+      <DependentUpon>GameIntroEditor_Later.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\GlobalTextEditor.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\GlobalTextEditor.Designer.cs">
+      <DependentUpon>GlobalTextEditor.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\NoMercy\DemoMatch_NoMercy.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\NoMercy\DemoMatch_NoMercy.Designer.cs">
+      <DependentUpon>DemoMatch_NoMercy.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\NoMercy\MenuItemsMoves_NoMercy.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\NoMercy\MenuItemsMoves_NoMercy.Designer.cs">
+      <DependentUpon>MenuItemsMoves_NoMercy.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\NoMercy\MenuItemsNoGroup_NoMercy.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\NoMercy\MenuItemsNoGroup_NoMercy.Designer.cs">
+      <DependentUpon>MenuItemsNoGroup_NoMercy.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\NoMercy\MenuItemsShop_NoMercy.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\NoMercy\MenuItemsShop_NoMercy.Designer.cs">
+      <DependentUpon>MenuItemsShop_NoMercy.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\NoMercy\Ruleset_NoMercy.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\NoMercy\Ruleset_NoMercy.Designer.cs">
+      <DependentUpon>Ruleset_NoMercy.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\NoMercy\StoryMode_NoMercy.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\NoMercy\StoryMode_NoMercy.Designer.cs">
+      <DependentUpon>StoryMode_NoMercy.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\Revenge\CostumeDefs_Revenge.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\Revenge\CostumeDefs_Revenge.designer.cs">
+      <DependentUpon>CostumeDefs_Revenge.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\Revenge\DefaultCostume_Revenge.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\Revenge\DefaultCostume_Revenge.Designer.cs">
+      <DependentUpon>DefaultCostume_Revenge.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\StableDefs_Early.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\StableDefs_Early.Designer.cs">
+      <DependentUpon>StableDefs_Early.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\VPW2\Ruleset_VPW2.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\VPW2\Ruleset_VPW2.Designer.cs">
+      <DependentUpon>Ruleset_VPW2.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\VPW64\DefaultCostume_VPW64.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\VPW64\DefaultCostume_VPW64.Designer.cs">
+      <DependentUpon>DefaultCostume_VPW64.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\VPW64\GameIntroEditor_VPW64.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\VPW64\GameIntroEditor_VPW64.Designer.cs">
+      <DependentUpon>GameIntroEditor_VPW64.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\WM2K\Ruleset_WM2K.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\WM2K\Ruleset_WM2K.designer.cs">
+      <DependentUpon>Ruleset_WM2K.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\WM2K\TagTeams_WM2K.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\WM2K\TagTeams_WM2K.Designer.cs">
+      <DependentUpon>TagTeams_WM2K.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\WrestlerMain_Early.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\WrestlerMain_Early.Designer.cs">
+      <DependentUpon>WrestlerMain_Early.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\WM2K\DefaultCostume_WM2K.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\WM2K\DefaultCostume_WM2K.Designer.cs">
+      <DependentUpon>DefaultCostume_WM2K.cs</DependentUpon>
+    </Compile>
+    <Compile Include="GameSpecific\CameraDef.cs" />
+    <Compile Include="GameSpecific\CameraValuePair.cs" />
+    <Compile Include="GameSpecific\IntroSequence_Later.cs" />
+    <Compile Include="DataStructures\AKI\MenuBackground.cs" />
+    <Compile Include="DataStructures\AKI\AkiArchive.cs" />
+    <Compile Include="DataStructures\N64\Ci4Texture.cs" />
+    <Compile Include="DataStructures\N64\Ci4Palette.cs" />
+    <Compile Include="DataStructures\N64\Ci8Texture.cs" />
+    <Compile Include="DataStructures\N64\Ci8Palette.cs" />
+    <Compile Include="DataStructures\N64\I4Texture.cs" />
+    <Compile Include="Dialogs\FileTable\FileTable_CiTexturePreviewDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\FileTable\FileTable_CiTexturePreviewDialog.Designer.cs">
+      <DependentUpon>FileTable_CiTexturePreviewDialog.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Dialogs\FileTable\FileTable_EditEntryInfoDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\FileTable\FileTable_EditEntryInfoDialog.Designer.cs">
+      <DependentUpon>FileTable_EditEntryInfoDialog.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Dialogs\FileTable\FileTable_EditMultiEntryInfoDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\FileTable\FileTable_EditMultiEntryInfoDialog.Designer.cs">
+      <DependentUpon>FileTable_EditMultiEntryInfoDialog.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Dialogs\FileTable\FileTable_ExtractFilesDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\FileTable\FileTable_ExtractFilesDialog.Designer.cs">
+      <DependentUpon>FileTable_ExtractFilesDialog.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Dialogs\FileTable\FileTable_GoToDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\FileTable\FileTable_GoToDialog.Designer.cs">
+      <DependentUpon>FileTable_GoToDialog.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Dialogs\FileTable\FileTable_SearchDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\FileTable\FileTable_SearchDialog.Designer.cs">
+      <DependentUpon>FileTable_SearchDialog.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Dialogs\ITexturePreviewDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\ITexturePreviewDialog.Designer.cs">
+      <DependentUpon>ITexturePreviewDialog.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Dialogs\FileTable\FileTable_MenuBackgroundPreviewDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\FileTable\FileTable_MenuBackgroundPreviewDialog.Designer.cs">
+      <DependentUpon>FileTable_MenuBackgroundPreviewDialog.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Dialogs\FileTable\FileTable_SelectFontCharsDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\FileTable\FileTable_SelectFontCharsDialog.Designer.cs">
+      <DependentUpon>FileTable_SelectFontCharsDialog.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Dialogs\TexPreviewDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\TexPreviewDialog.Designer.cs">
+      <DependentUpon>TexPreviewDialog.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Dialogs\Program\AboutBox.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\Program\AboutBox.Designer.cs">
+      <DependentUpon>AboutBox.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Dialogs\Program\ProgramOptionsDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\Program\ProgramOptionsDialog.Designer.cs">
+      <DependentUpon>ProgramOptionsDialog.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Dialogs\Project\BuildLogDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\Project\BuildLogDialog.Designer.cs">
+      <DependentUpon>BuildLogDialog.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Dialogs\Project\ProjectPropertiesDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\Project\ProjectPropertiesDialog.Designer.cs">
+      <DependentUpon>ProjectPropertiesDialog.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Dialogs\StableDef\SwapWrestler_NoMercy.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\StableDef\SwapWrestler_NoMercy.designer.cs">
+      <DependentUpon>SwapWrestler_NoMercy.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Dialogs\StableDef\SwapWrestler_VPW2.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\StableDef\SwapWrestler_VPW2.Designer.cs">
+      <DependentUpon>SwapWrestler_VPW2.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Dialogs\StableDef\SwapWrestler_WM2K.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\StableDef\SwapWrestler_WM2K.designer.cs">
+      <DependentUpon>SwapWrestler_WM2K.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Dialogs\StableDef\SwitchGroup_NoMercy.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\StableDef\SwitchGroup_NoMercy.designer.cs">
+      <DependentUpon>SwitchGroup_NoMercy.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Dialogs\StableDef\SwitchGroup_VPW2.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\StableDef\SwitchGroup_VPW2.Designer.cs">
+      <DependentUpon>SwitchGroup_VPW2.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Dialogs\StableDef\SwitchGroup_WM2K.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\StableDef\SwitchGroup_WM2K.designer.cs">
+      <DependentUpon>SwitchGroup_WM2K.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\AkiArchiveTool.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\AkiArchiveTool.Designer.cs">
+      <DependentUpon>AkiArchiveTool.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\AkiTextEditor.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\AkiTextEditor.Designer.cs">
+      <DependentUpon>AkiTextEditor.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\CiPaletteEditor.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\CiPaletteEditor.Designer.cs">
+      <DependentUpon>CiPaletteEditor.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\FileTableDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\FileTableDialog.Designer.cs">
+      <DependentUpon>FileTableDialog.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\FontDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\FontDialog.Designer.cs">
+      <DependentUpon>FontDialog.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\NoMercy\DefaultCostume_NoMercy.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\NoMercy\DefaultCostume_NoMercy.Designer.cs">
+      <DependentUpon>DefaultCostume_NoMercy.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\NoMercy\StableDefs_NoMercy.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\NoMercy\StableDefs_NoMercy.designer.cs">
+      <DependentUpon>StableDefs_NoMercy.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\NoMercy\WrestlerMain_NoMercy.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\NoMercy\WrestlerMain_NoMercy.Designer.cs">
+      <DependentUpon>WrestlerMain_NoMercy.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\CostumeDefs_Early.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\CostumeDefs_Early.Designer.cs">
+      <DependentUpon>CostumeDefs_Early.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\Revenge\ChampionshipDefs_Revenge.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\Revenge\ChampionshipDefs_Revenge.Designer.cs">
+      <DependentUpon>ChampionshipDefs_Revenge.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\Revenge\StableDefs_Revenge.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\Revenge\StableDefs_Revenge.Designer.cs">
+      <DependentUpon>StableDefs_Revenge.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\Revenge\WrestlerMain_Revenge.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\Revenge\WrestlerMain_Revenge.designer.cs">
+      <DependentUpon>WrestlerMain_Revenge.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\VPW2\CostumeDefs_VPW2.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\VPW2\CostumeDefs_VPW2.Designer.cs">
+      <DependentUpon>CostumeDefs_VPW2.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\VPW2\DefaultCostume_VPW2.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\VPW2\DefaultCostume_VPW2.Designer.cs">
+      <DependentUpon>DefaultCostume_VPW2.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\VPW2\StableDefs_VPW2.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\VPW2\StableDefs_VPW2.Designer.cs">
+      <DependentUpon>StableDefs_VPW2.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\VPW2\StoryMode_VPW2.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\VPW2\StoryMode_VPW2.Designer.cs">
+      <DependentUpon>StoryMode_VPW2.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\VPW2\WrestlerMain_VPW2.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\VPW2\WrestlerMain_VPW2.Designer.cs">
+      <DependentUpon>WrestlerMain_VPW2.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\WM2K\Entrance_WM2K.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\WM2K\Entrance_WM2K.Designer.cs">
+      <DependentUpon>Entrance_WM2K.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\WM2K\StableDefs_WM2K.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\WM2K\StableDefs_WM2K.Designer.cs">
+      <DependentUpon>StableDefs_WM2K.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\WM2K\WrestlerMain_WM2K.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\WM2K\WrestlerMain_WM2K.Designer.cs">
+      <DependentUpon>WrestlerMain_WM2K.cs</DependentUpon>
+    </Compile>
+    <Compile Include="GameSpecific\BodyModelDef_Early.cs" />
+    <Compile Include="GameSpecific\ChampionshipDef_Early.cs" />
+    <Compile Include="GameSpecific\CostumeDef_Early.cs" />
+    <Compile Include="GameSpecific\MaskDef_Early.cs" />
+    <Compile Include="GameSpecific\NoMercy\CostumeTextures.cs" />
+    <Compile Include="GameSpecific\NoMercy\DefaultCostumeData.cs" />
+    <Compile Include="GameSpecific\NoMercy\MatchRuleset.cs" />
+    <Compile Include="GameSpecific\NoMercy\MenuItems_Costume.cs" />
+    <Compile Include="GameSpecific\NoMercy\MenuItems_Moves.cs" />
+    <Compile Include="GameSpecific\NoMercy\MenuItems_NoGroup.cs" />
+    <Compile Include="GameSpecific\NoMercy\MenuItems_Shop.cs" />
+    <Compile Include="GameSpecific\NoMercy\StableDefinition.cs" />
+    <Compile Include="GameSpecific\NoMercy\WrestlerDefinition.cs" />
+    <Compile Include="GameSpecific\Revenge\ChampionshipDefinition.cs" />
+    <Compile Include="GameSpecific\Revenge\CostumeDef.cs" />
+    <Compile Include="GameSpecific\Revenge\DefaultCostumeData.cs" />
+    <Compile Include="GameSpecific\Revenge\DoubleTex.cs" />
+    <Compile Include="GameSpecific\Revenge\StableDefinition.cs" />
+    <Compile Include="GameSpecific\Revenge\WrestlerBodyDef.cs" />
+    <Compile Include="GameSpecific\Revenge\WrestlerDefinition.cs" />
+    <Compile Include="GameSpecific\Revenge\WrestlerParams.cs" />
+    <Compile Include="GameSpecific\StableDef_Early.cs" />
+    <Compile Include="Editors\VPW2\DemoMatch_VPW2.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\VPW2\DemoMatch_VPW2.Designer.cs">
+      <DependentUpon>DemoMatch_VPW2.cs</DependentUpon>
+    </Compile>
+    <Compile Include="GameSpecific\VPW2\MatchRuleset.cs" />
+    <Compile Include="GameSpecific\VPW2\StoryModeBookingInstruction.cs" />
+    <Compile Include="GameSpecific\VPW2\StoryModeEvent.cs" />
+    <Compile Include="GameSpecific\VPW2\StoryModeSingleEntry.cs" />
+    <Compile Include="GameSpecific\VPW2\StoryModeTeamEntry.cs" />
+    <Compile Include="GameSpecific\TitantronFrame.cs" />
+    <Compile Include="GameSpecific\TitantronSequence.cs" />
+    <Compile Include="GameSpecific\VPW2\CostumeTextures.cs" />
+    <Compile Include="GameSpecific\VPW2\DefaultCostumeData.cs" />
+    <Compile Include="GameSpecific\VPW2\StableDefinition.cs" />
+    <Compile Include="GameSpecific\VPW2\WrestlerDefinition.cs" />
+    <Compile Include="GameSpecific\VPW64\DefaultCostumeData.cs" />
+    <Compile Include="GameSpecific\VPW64\IntroSequence.cs" />
+    <Compile Include="GameSpecific\WM2K\MatchRuleset.cs" />
+    <Compile Include="GameSpecific\WM2K\TagTeamDefinition.cs" />
+    <Compile Include="GameSpecific\WrestlerDefinition_Early.cs" />
+    <Compile Include="GameSpecific\VPW64\WrestlerParams.cs" />
+    <Compile Include="GameSpecific\WM2K\DefaultCostumeData.cs" />
+    <Compile Include="GameSpecific\WM2K\StableDefinition.cs" />
+    <Compile Include="GameSpecific\WM2K\EntranceDef.cs" />
+    <Compile Include="GameSpecific\WM2K\WrestlerDefinition.cs" />
+    <Compile Include="GameSpecific\WorldTour\WrestlerParams.cs" />
+    <Compile Include="Helpers\AsmikLzss.cs" />
+    <Compile Include="Helpers\BuildLogEvents.cs" />
+    <Compile Include="Helpers\BuildWarnErr.cs" />
+    <Compile Include="Helpers\Crc32.cs" />
+    <Compile Include="Helpers\N64Colors.cs" />
+    <Compile Include="Helpers\NameHandler.cs" />
+    <Compile Include="Helpers\PackedBitsHandler.cs" />
+    <Compile Include="Helpers\StringParser.cs" />
+    <Compile Include="ProgStructures\3D\Camera3D.cs" />
+    <Compile Include="ProgStructures\3D\RenderableN64.cs" />
+    <Compile Include="ProgStructures\ArchiveFileDB.cs" />
+    <Compile Include="ProgStructures\DefaultGameData.cs" />
+    <Compile Include="ProgStructures\FileTableDB.cs" />
+    <Compile Include="ProgStructures\GameDefinition.cs" />
+    <Compile Include="ProgStructures\FileTypes.cs" />
+    <Compile Include="ProgStructures\GameIntroDefFile.cs" />
+    <Compile Include="ProgStructures\GameRegion.cs" />
+    <Compile Include="ProgStructures\Net\NetCommands.cs" />
+    <Compile Include="ProgStructures\UiManagers\AkiTextEditorManager.cs" />
+    <Compile Include="ProgStructures\UiManagers\HexViewerManager.cs" />
+    <Compile Include="ProgStructures\LocationFile.cs" />
+    <Compile Include="ProgStructures\Project\ProjectFile.cs" />
+    <Compile Include="Dialogs\Project\NewProjectDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\Project\NewProjectDialog.Designer.cs">
+      <DependentUpon>NewProjectDialog.cs</DependentUpon>
+    </Compile>
+    <Compile Include="MainForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="MainForm.Designer.cs">
+      <DependentUpon>MainForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Program.cs" />
+    <Compile Include="ProgStructures\Project\ProjectSettings.cs" />
+    <Compile Include="ProgStructures\StableDefFile.cs" />
+    <Compile Include="ProgStructures\WrestlerDefFile.cs" />
+    <Compile Include="ProgStructures\WrestlerNameFile.cs" />
+    <Compile Include="ProgStructures\Z64Rom.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Properties\Resources.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>Resources.resx</DependentUpon>
+    </Compile>
+    <Compile Include="SharedStrings.cs" />
+    <Compile Include="Tools\AnimTest.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Tools\AnimTest.Designer.cs">
+      <DependentUpon>AnimTest.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Tools\ClientTest.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Tools\ClientTest.Designer.cs">
+      <DependentUpon>ClientTest.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Tools\CodeSegTest.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Tools\CodeSegTest.Designer.cs">
+      <DependentUpon>CodeSegTest.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Tools\ConvertToAkiTexture.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Tools\ConvertToAkiTexture.Designer.cs">
+      <DependentUpon>ConvertToAkiTexture.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Tools\FaceTester.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Tools\FaceTester.Designer.cs">
+      <DependentUpon>FaceTester.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Tools\HexViewer.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Tools\HexViewer.Designer.cs">
+      <DependentUpon>HexViewer.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Tools\MenuBackgroundConverter.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Tools\MenuBackgroundConverter.Designer.cs">
+      <DependentUpon>MenuBackgroundConverter.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Tools\ModelTool2.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Tools\ModelTool2.Designer.cs">
+      <DependentUpon>ModelTool2.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Tools\MoveAnimPropTestDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Tools\MoveAnimPropTestDialog.Designer.cs">
+      <DependentUpon>MoveAnimPropTestDialog.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Tools\MoveDamageTestDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Tools\MoveDamageTestDialog.Designer.cs">
+      <DependentUpon>MoveDamageTestDialog.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Tools\NameEncodeDecodeTool.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Tools\NameEncodeDecodeTool.Designer.cs">
+      <DependentUpon>NameEncodeDecodeTool.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Tools\PackedFileTool.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Tools\PackedFileTool.Designer.cs">
+      <DependentUpon>PackedFileTool.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Tools\ModelTool.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Tools\ModelTool.Designer.cs">
+      <DependentUpon>ModelTool.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Tools\ParamDecodeTest.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Tools\ParamDecodeTest.Designer.cs">
+      <DependentUpon>ParamDecodeTest.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Tools\RomSliceDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Tools\RomSliceDialog.Designer.cs">
+      <DependentUpon>RomSliceDialog.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Tools\SplitModelTest.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Tools\SplitModelTest.Designer.cs">
+      <DependentUpon>SplitModelTest.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Tools\StableDefParseTest.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Tools\StableDefParseTest.Designer.cs">
+      <DependentUpon>StableDefParseTest.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Tools\StringRenderTest.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Tools\StringRenderTest.Designer.cs">
+      <DependentUpon>StringRenderTest.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Tools\TestScene3D.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Tools\TestScene3D.Designer.cs">
+      <DependentUpon>TestScene3D.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Tools\TextIndexTool.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Tools\TextIndexTool.Designer.cs">
+      <DependentUpon>TextIndexTool.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Tools\TimEditor.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Tools\TimEditor.Designer.cs">
+      <DependentUpon>TimEditor.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Tools\TimTester.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Tools\TimTester.Designer.cs">
+      <DependentUpon>TimTester.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Tools\Toki1TestDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Tools\Toki1TestDialog.Designer.cs">
+      <DependentUpon>Toki1TestDialog.cs</DependentUpon>
+    </Compile>
+    <EmbeddedResource Include="Controls\CostumeColorControl.resx">
+      <DependentUpon>CostumeColorControl.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Controls\CostumeEditor_VPW2.resx">
+      <DependentUpon>CostumeEditor_VPW2.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Controls\OptionsControl_Emulator.resx">
+      <DependentUpon>OptionsControl_Emulator.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Dialogs\AkiTextEditor_GoToDialog.resx">
+      <DependentUpon>AkiTextEditor_GoToDialog.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Dialogs\DangerZone\ClientTest_PortNumber.resx">
+      <DependentUpon>ClientTest_PortNumber.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Dialogs\DangerZone\MoveAnimProp_SearchDialog.resx">
+      <DependentUpon>MoveAnimProp_SearchDialog.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Dialogs\DangerZone\TestScene3D_AddEditDialog.resx">
+      <DependentUpon>TestScene3D_AddEditDialog.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Dialogs\FileTable\FileTable_CiTexturePreviewDialog.resx">
+      <DependentUpon>FileTable_CiTexturePreviewDialog.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Dialogs\FileTable\FileTable_EditEntryInfoDialog.resx">
+      <DependentUpon>FileTable_EditEntryInfoDialog.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Dialogs\FileTable\FileTable_EditMultiEntryInfoDialog.resx">
+      <DependentUpon>FileTable_EditMultiEntryInfoDialog.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Dialogs\FileTable\FileTable_ExtractFilesDialog.resx">
+      <DependentUpon>FileTable_ExtractFilesDialog.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Dialogs\FileTable\FileTable_GoToDialog.resx">
+      <DependentUpon>FileTable_GoToDialog.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Dialogs\FileTable\FileTable_SearchDialog.resx">
+      <DependentUpon>FileTable_SearchDialog.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Dialogs\FileTable\FileTable_SearchFileTypeDialog.resx">
+      <DependentUpon>FileTable_SearchFileTypeDialog.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Dialogs\GoToDialog.resx">
+      <DependentUpon>GoToDialog.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Dialogs\ITexturePreviewDialog.resx">
+      <DependentUpon>ITexturePreviewDialog.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Dialogs\FileTable\FileTable_MenuBackgroundPreviewDialog.resx">
+      <DependentUpon>FileTable_MenuBackgroundPreviewDialog.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Dialogs\FileTable\FileTable_SelectFontCharsDialog.resx">
+      <DependentUpon>FileTable_SelectFontCharsDialog.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Dialogs\SelectFileTableIdDialog.resx">
+      <DependentUpon>SelectFileTableIdDialog.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Dialogs\SelectTextureDialog.resx">
+      <DependentUpon>SelectTextureDialog.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Dialogs\SelectWrestlerDialog.resx">
+      <DependentUpon>SelectWrestlerDialog.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Dialogs\StableDef\SwapWrestler_Revenge.resx">
+      <DependentUpon>SwapWrestler_Revenge.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Dialogs\StableDef\SwitchGroup_Revenge.resx">
+      <DependentUpon>SwitchGroup_Revenge.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Dialogs\TexPreviewDialog.resx">
+      <DependentUpon>TexPreviewDialog.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Dialogs\Program\AboutBox.resx">
+      <DependentUpon>AboutBox.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Dialogs\Project\BuildLogDialog.resx">
+      <DependentUpon>BuildLogDialog.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Dialogs\Project\NewProjectDialog.resx">
+      <DependentUpon>NewProjectDialog.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Dialogs\Program\ProgramOptionsDialog.resx">
+      <DependentUpon>ProgramOptionsDialog.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Dialogs\Project\ProjectPropertiesDialog.resx">
+      <DependentUpon>ProjectPropertiesDialog.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Dialogs\StableDef\SwapWrestler_NoMercy.resx">
+      <DependentUpon>SwapWrestler_NoMercy.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Dialogs\StableDef\SwapWrestler_VPW2.resx">
+      <DependentUpon>SwapWrestler_VPW2.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Dialogs\StableDef\SwapWrestler_WM2K.resx">
+      <DependentUpon>SwapWrestler_WM2K.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Dialogs\StableDef\SwitchGroup_NoMercy.resx">
+      <DependentUpon>SwitchGroup_NoMercy.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Dialogs\StableDef\SwitchGroup_VPW2.resx">
+      <DependentUpon>SwitchGroup_VPW2.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Dialogs\StableDef\SwitchGroup_WM2K.resx">
+      <DependentUpon>SwitchGroup_WM2K.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\AkiArchiveTool.resx">
+      <DependentUpon>AkiArchiveTool.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\AkiTextEditor.resx">
+      <DependentUpon>AkiTextEditor.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\ChampionshipDefs_Early.resx">
+      <DependentUpon>ChampionshipDefs_Early.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\CiPaletteEditor.resx">
+      <DependentUpon>CiPaletteEditor.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\FileTableDialog.resx">
+      <DependentUpon>FileTableDialog.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\FontDialog.resx">
+      <DependentUpon>FontDialog.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\GameIntroEditor_Later.resx">
+      <DependentUpon>GameIntroEditor_Later.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\GlobalTextEditor.resx">
+      <DependentUpon>GlobalTextEditor.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\NoMercy\DefaultCostume_NoMercy.resx">
+      <DependentUpon>DefaultCostume_NoMercy.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\NoMercy\DemoMatch_NoMercy.resx">
+      <DependentUpon>DemoMatch_NoMercy.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\NoMercy\MenuItemsMoves_NoMercy.resx">
+      <DependentUpon>MenuItemsMoves_NoMercy.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\NoMercy\MenuItemsNoGroup_NoMercy.resx">
+      <DependentUpon>MenuItemsNoGroup_NoMercy.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\NoMercy\MenuItemsShop_NoMercy.resx">
+      <DependentUpon>MenuItemsShop_NoMercy.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\NoMercy\Ruleset_NoMercy.resx">
+      <DependentUpon>Ruleset_NoMercy.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\NoMercy\StableDefs_NoMercy.resx">
+      <DependentUpon>StableDefs_NoMercy.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\NoMercy\StoryMode_NoMercy.resx">
+      <DependentUpon>StoryMode_NoMercy.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\NoMercy\WrestlerMain_NoMercy.resx">
+      <DependentUpon>WrestlerMain_NoMercy.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\CostumeDefs_Early.resx">
+      <DependentUpon>CostumeDefs_Early.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\Revenge\ChampionshipDefs_Revenge.resx">
+      <DependentUpon>ChampionshipDefs_Revenge.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\Revenge\CostumeDefs_Revenge.resx">
+      <DependentUpon>CostumeDefs_Revenge.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\Revenge\DefaultCostume_Revenge.resx">
+      <DependentUpon>DefaultCostume_Revenge.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\Revenge\StableDefs_Revenge.resx">
+      <DependentUpon>StableDefs_Revenge.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\Revenge\WrestlerMain_Revenge.resx">
+      <DependentUpon>WrestlerMain_Revenge.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\VPW2\CostumeDefs_VPW2.resx">
+      <DependentUpon>CostumeDefs_VPW2.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\VPW2\DefaultCostume_VPW2.resx">
+      <DependentUpon>DefaultCostume_VPW2.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\VPW2\Ruleset_VPW2.resx">
+      <DependentUpon>Ruleset_VPW2.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\VPW2\StableDefs_VPW2.resx">
+      <DependentUpon>StableDefs_VPW2.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\VPW2\StoryMode_VPW2.resx">
+      <DependentUpon>StoryMode_VPW2.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\VPW2\WrestlerMain_VPW2.resx">
+      <DependentUpon>WrestlerMain_VPW2.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\StableDefs_Early.resx">
+      <DependentUpon>StableDefs_Early.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\VPW64\DefaultCostume_VPW64.resx">
+      <DependentUpon>DefaultCostume_VPW64.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\VPW64\GameIntroEditor_VPW64.resx">
+      <DependentUpon>GameIntroEditor_VPW64.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\WM2K\Ruleset_WM2K.resx">
+      <DependentUpon>Ruleset_WM2K.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\WM2K\TagTeams_WM2K.resx">
+      <DependentUpon>TagTeams_WM2K.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\WrestlerMain_Early.resx">
+      <DependentUpon>WrestlerMain_Early.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\WM2K\DefaultCostume_WM2K.resx">
+      <DependentUpon>DefaultCostume_WM2K.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\WM2K\Entrance_WM2K.resx">
+      <DependentUpon>Entrance_WM2K.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\WM2K\StableDefs_WM2K.resx">
+      <DependentUpon>StableDefs_WM2K.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\WM2K\WrestlerMain_WM2K.resx">
+      <DependentUpon>WrestlerMain_WM2K.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editors\VPW2\DemoMatch_VPW2.resx">
+      <DependentUpon>DemoMatch_VPW2.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="MainForm.resx">
+      <DependentUpon>MainForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Properties\Resources.ja-JP.resx" />
+    <EmbeddedResource Include="Properties\Resources.resx">
+      <Generator>ResXFileCodeGenerator</Generator>
+      <SubType>Designer</SubType>
+      <LastGenOutput>Resources.Designer.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Tools\AnimTest.resx">
+      <DependentUpon>AnimTest.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Tools\ClientTest.resx">
+      <DependentUpon>ClientTest.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Tools\CodeSegTest.resx">
+      <DependentUpon>CodeSegTest.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Tools\ConvertToAkiTexture.resx">
+      <DependentUpon>ConvertToAkiTexture.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Tools\FaceTester.resx">
+      <DependentUpon>FaceTester.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Tools\HexViewer.resx">
+      <DependentUpon>HexViewer.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Tools\MenuBackgroundConverter.resx">
+      <DependentUpon>MenuBackgroundConverter.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Tools\ModelTool2.resx">
+      <DependentUpon>ModelTool2.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Tools\MoveAnimPropTestDialog.resx">
+      <DependentUpon>MoveAnimPropTestDialog.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Tools\MoveDamageTestDialog.resx">
+      <DependentUpon>MoveDamageTestDialog.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Tools\NameEncodeDecodeTool.resx">
+      <DependentUpon>NameEncodeDecodeTool.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Tools\PackedFileTool.resx">
+      <DependentUpon>PackedFileTool.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Tools\ModelTool.resx">
+      <DependentUpon>ModelTool.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Tools\ParamDecodeTest.resx">
+      <DependentUpon>ParamDecodeTest.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Tools\RomSliceDialog.resx">
+      <DependentUpon>RomSliceDialog.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Tools\SplitModelTest.resx">
+      <DependentUpon>SplitModelTest.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Tools\StableDefParseTest.resx">
+      <DependentUpon>StableDefParseTest.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Tools\StringRenderTest.resx">
+      <DependentUpon>StringRenderTest.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Tools\TestScene3D.resx">
+      <DependentUpon>TestScene3D.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Tools\TextIndexTool.resx">
+      <DependentUpon>TextIndexTool.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Tools\TimEditor.resx">
+      <DependentUpon>TimEditor.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Tools\TimTester.resx">
+      <DependentUpon>TimTester.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Tools\Toki1TestDialog.resx">
+      <DependentUpon>Toki1TestDialog.cs</DependentUpon>
+    </EmbeddedResource>
+    <None Include="..\.editorconfig">
+      <Link>.editorconfig</Link>
+    </None>
+    <None Include="OpenTK.dll.config" />
+    <None Include="packages.config" />
+    <None Include="Properties\Settings.settings">
+      <Generator>SettingsSingleFileGenerator</Generator>
+      <LastGenOutput>Settings.Designer.cs</LastGenOutput>
+    </None>
+    <Compile Include="Properties\Settings.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Settings.settings</DependentUpon>
+      <DesignTimeSharedInput>True</DesignTimeSharedInput>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="App.config" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="builddate.txt" />
+    <None Include="Resources\cancelbuild.png" />
+    <Content Include="ArchiveFileDB\NoMercy.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="ArchiveFileDB\Revenge.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="ArchiveFileDB\VPW2.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="ArchiveFileDB\WM2K.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="FileTableDB\NoMercy.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="FileTableDB\NoMercy_Aug2000.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="FileTableDB\NoMercy_Jul2000.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="FileTableDB\NoMercy_June2000.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="FileTableDB\NoMercy_Sep2000.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="FileTableDB\Revenge.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="FileTableDB\VPW2.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="FileTableDB\VPW64.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="FileTableDB\WM2K-J.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="FileTableDB\WM2K.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="FileTableDB\WorldTour.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="GameShark.ico" />
+    <EmbeddedResource Include="githash.txt" />
+    <Content Include="LocationFiles\NA2J.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="LocationFiles\NoMercy_Aug2000.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="LocationFiles\NoMercy_Jul2000.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="LocationFiles\NoMercy_June2000.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="LocationFiles\NoMercy_Sep2000.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="LocationFiles\NVPJ.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="LocationFiles\NW2E.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="LocationFiles\NW2P.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="LocationFiles\NW4E-1.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="LocationFiles\NW4E.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="LocationFiles\NW4P-1.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="LocationFiles\NW4P.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="LocationFiles\NWNE-1.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="LocationFiles\NWNE.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="LocationFiles\NWNP.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="LocationFiles\NWXE.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="LocationFiles\NWXJ.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="LocationFiles\NWXP.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <EmbeddedResource Include="Resources\DefaultShader.frag" />
+    <EmbeddedResource Include="Resources\DefaultShader.vert" />
+    <EmbeddedResource Include="Resources\NoVertexColors.frag" />
+    <None Include="Resources\vpw64_16px.png" />
+    <None Include="Resources\wm2000_16px.png" />
+    <None Include="Resources\worldtour_16px.png" />
+    <None Include="Resources\nomercy_16px.png" />
+    <None Include="Resources\revenge_16px.png" />
+    <None Include="Resources\vpw2_16px.png" />
+    <None Include="Resources\Flag_Japan.png" />
+    <None Include="Resources\Flag_USA.png" />
+    <None Include="Resources\Flag_PAL.png" />
+    <None Include="Resources\icon_16px.png" />
+    <None Include="Resources\shark_16px.png" />
+    <None Include="Resources\buildrom.png" />
+    <None Include="Resources\costumes.png" />
+    <None Include="Resources\extractrom.png" />
+    <None Include="Resources\filetable.png" />
+    <None Include="Resources\new.png" />
+    <None Include="Resources\open.png" />
+    <None Include="Resources\playrom.png" />
+    <None Include="Resources\programoptions.png" />
+    <None Include="Resources\save.png" />
+    <None Include="Resources\saveas.png" />
+    <None Include="Resources\stables.png" />
+    <None Include="Resources\projectproperties.png" />
+    <None Include="Resources\exit.png" />
+    <None Include="Resources\modeltool.png" />
+    <None Include="Resources\wrestlers.png" />
+    <None Include="Resources\championship.png" />
+    <None Include="Resources\about_banner.png" />
+    <None Include="Resources\danger_zone.png" />
+    <None Include="Resources\story_nomercy.png" />
+    <None Include="Resources\story_wm2k-vpw2.png" />
+    <None Include="Resources\menus.png" />
+    <None Include="Resources\close.png" />
+    <None Include="Resources\textarchives.png" />
+    <Content Include="Manual\appendix_b.html">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\appendix_c.html">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\akitext.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\animtest.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\ci4palette_editor.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\ci8palette_editor.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\dumpmem_pj64.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\filetable-main.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\filetable_entry_multiple.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\filetable_entry_single-extra.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\filetable_entry_single-main.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\fontviewer.png" />
+    <Content Include="Manual\img\hexviewer.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\i4texture_preview.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\logo.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\main_interface.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\modeltool.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\modeltool2.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\new_project.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\project_properties-main.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\project_properties-outputrom.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\project_properties-projectfiles.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\select_texture.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\stable_editor-nomercy.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\stable_editor-revenge.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\stable_editor-swapwrestler.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\stable_editor-switchgroup.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\stable_editor-vpw2.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\stable_editor-vpw64.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\stable_editor-wm2k.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\stable_editor-worldtour.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\wrestler_editor-early.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\wrestler_editor-nomercy.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\wrestler_editor-revenge.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\wrestler_editor-vpw2.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\img\wrestler_editor-wm2k.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\index.html">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\manual.css">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <None Include="Resources\font.ico" />
+    <Content Include="Manual\nomercy.html">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\revenge.html">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\vpw2.html">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\vpw64.html">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\wm2k.html">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Manual\worldtour.html">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resources\arenas.png" />
+    <Content Include="Resources\FileTypes\AkiAnimation.png" />
+    <Content Include="Resources\FileTypes\AkiArchive.png" />
+    <Content Include="Resources\FileTypes\AkiFontChars.png" />
+    <Content Include="Resources\FileTypes\AkiLargeFont.png" />
+    <Content Include="Resources\FileTypes\AkiModel.png" />
+    <Content Include="Resources\FileTypes\AkiSmallFont.png" />
+    <Content Include="Resources\FileTypes\AkiText.png" />
+    <Content Include="Resources\FileTypes\AkiTexture.png" />
+    <Content Include="Resources\FileTypes\Binary.png" />
+    <Content Include="Resources\FileTypes\Ci4Palette.png" />
+    <Content Include="Resources\FileTypes\Ci4Texture.png" />
+    <Content Include="Resources\FileTypes\Ci8Palette.png" />
+    <Content Include="Resources\FileTypes\Ci8Texture.png" />
+    <Content Include="Resources\FileTypes\DoubleTex.png" />
+    <Content Include="Resources\FileTypes\I4Texture.png" />
+    <Content Include="Resources\FileTypes\I8Texture.png" />
+    <Content Include="Resources\FileTypes\Ia4Texture.png" />
+    <Content Include="Resources\FileTypes\Ia8Texture.png" />
+    <Content Include="Resources\FileTypes\MenuBackground.png" />
+    <Content Include="Resources\FileTypes\OneBppTexture.png" />
+    <Content Include="Resources\FileTypes\RawCi4TexPal.png" />
+    <Content Include="Resources\FileTypes\RawCi8Texture.png" />
+    <Content Include="Resources\gameintro.png" />
+    <Content Include="Resources\MainMenuBG\MainMenuBG_NoMercy.png" />
+    <Content Include="Resources\MainMenuBG\MainMenuBG_Revenge.png" />
+    <Content Include="Resources\MainMenuBG\MainMenuBG_VPW.png" />
+    <Content Include="Resources\MainMenuBG\MainMenuBG_VPW2.png" />
+    <None Include="Resources\MainMenuBG\MainMenuBG_VPW64.png" />
+    <Content Include="Resources\MainMenuBG\MainMenuBG_WCWvsWorld.png" />
+    <Content Include="Resources\MainMenuBG\MainMenuBG_WM2K.png" />
+    <Content Include="Resources\MainMenuBG\MainMenuBG_WorldTour.png" />
+    <None Include="Resources\sounds.png" />
+    <None Include="Resources\weapons.png" />
+    <Resource Include="Resources\VPWSProjFileIcon.ico" />
+    <Content Include="Resources\vpw_16px.png" />
+    <Content Include="Resources\wcwvsworld_16px.png" />
+    <Content Include="VPWStudio.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="Editors\WorldTour\" />
+  </ItemGroup>
+  <ItemGroup>
+    <BootstrapperPackage Include=".NETFramework,Version=v4.6.1">
+      <Visible>False</Visible>
+      <ProductName>Microsoft .NET Framework 4.6.1 %28x86 and x64%29</ProductName>
+      <Install>true</Install>
+    </BootstrapperPackage>
+    <BootstrapperPackage Include="Microsoft.Net.Framework.3.5.SP1">
+      <Visible>False</Visible>
+      <ProductName>.NET Framework 3.5 SP1</ProductName>
+      <Install>false</Install>
+    </BootstrapperPackage>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <PropertyGroup>
+    <PreBuildEvent>echo %25date%25 %25time%25 &gt; "$(ProjectDir)\builddate.txt"
+git rev-parse --short HEAD &gt; "$(ProjectDir)\githash.txt"</PreBuildEvent>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,162 @@
+<!-- BANNON · 2K26 ASSEMBLY DATA -->
+<script>
+/* BANNON_ASSEMBLY2K26 v1.0.0 — runtime lookups over the decoded WWE 2K26
+   assembly tables (data-code lane, full 2K26 pull, 2026-11-22).
+
+   Sources (all decoded from v1.06 FitGirl .jsfb tables; path hashes are
+   FNV-1a 64 of the lowercased catalog path — see docs/2K26-CAK-CATALOG.md):
+     assets/data/wwe2k26-character-assembly.json — 567 chars, 796 attires
+     assets/data/wwe2k26-arena-definitions.json  — 32 arena slot tables
+     assets/data/wwe2k26-props.json              — 859 props
+     assets/data/wwe2k26-costumes.json           — 1,846 costume rows
+     assets/data/wwe2k26-movies.json             — 3,582 movies + 524 tron packages
+     assets/data/wwe2k26-logos.json              — 4 logo tables, 472 superstar names
+
+   Loads are lazy + best-effort: a missing file is a clean false, never a
+   throw (same contract as the SDB/CAW bricks). All lookups are sync once
+   loaded; call ensureAll() first for async code.
+   Kill switch: window.BANNON_ASSEMBLY2K26_ENABLED = false (brick loads but
+   stays inert). */
+window.BANNON_ASSEMBLY2K26 = (function(){
+  'use strict';
+  var VERSION = '1.0.0';
+  function enabled(){ return window.BANNON_ASSEMBLY2K26_ENABLED !== false; }
+  var FILES = {
+    characters: 'assets/data/wwe2k26-character-assembly.json',
+    arenas: 'assets/data/wwe2k26-arena-definitions.json',
+    props: 'assets/data/wwe2k26-props.json',
+    costumes: 'assets/data/wwe2k26-costumes.json',
+    movies: 'assets/data/wwe2k26-movies.json',
+    logos: 'assets/data/wwe2k26-logos.json'
+  };
+  var cache = {};      // key -> parsed JSON (or false = failed)
+  var inflight = {};   // key -> Promise
+  var byCharId = null; // charId -> character object
+  var byArena = null;  // arenaNumber -> definition object
+  var byPropId = null; // propId -> prop object
+  var byMovieId = null;// movieId -> movie object
+  var byCostumeUid = null; // costumeUid -> costume row
+
+  function fetchJson(url){
+    if (typeof fetch !== 'function') return Promise.resolve(false);
+    return fetch(url, {credentials: 'same-origin'}).then(function(r){
+      if (!r || !r.ok) return false;
+      return r.json().catch(function(){ return false; });
+    }).catch(function(){ return false; });
+  }
+  function load(key){
+    if (key in cache) return Promise.resolve(cache[key]);
+    if (inflight[key]) return inflight[key];
+    inflight[key] = fetchJson(FILES[key]).then(function(j){
+      cache[key] = j || false;
+      delete inflight[key];
+      if (j) index(key, j);
+      return cache[key];
+    });
+    return inflight[key];
+  }
+  function index(key, j){
+    try{
+      if (key === 'characters' && Array.isArray(j.characters)){
+        byCharId = {};
+        j.characters.forEach(function(c){ byCharId[c.charId] = c; });
+      } else if (key === 'arenas' && Array.isArray(j.arenas)){
+        byArena = {};
+        j.arenas.forEach(function(a){ byArena[a.arenaNumber] = a; });
+      } else if (key === 'props' && Array.isArray(j.props)){
+        byPropId = {};
+        j.props.forEach(function(p){ byPropId[p.propId] = p; });
+      } else if (key === 'movies' && Array.isArray(j.movies)){
+        byMovieId = {};
+        j.movies.forEach(function(m){ byMovieId[m.movieId] = m; });
+      } else if (key === 'costumes' && Array.isArray(j.costumes)){
+        byCostumeUid = {};
+        j.costumes.forEach(function(c){ if (c.costumeUid != null) byCostumeUid[c.costumeUid] = c; });
+      }
+    }catch(e){}
+  }
+
+  var M = {
+    version: VERSION,
+    files: FILES,
+    enabled: enabled,
+    ensureAll: function(){
+      if (!enabled()) return Promise.resolve(false);
+      return Promise.all(Object.keys(FILES).map(load)).then(function(){ return true; });
+    },
+    loaded: function(key){ return !!cache[key]; },
+    /* ---- characters ---- */
+    getCharacter: function(charId){
+      if (!enabled()) return null;
+      return byCharId ? (byCharId[charId] || null) : null;
+    },
+    getAttire: function(charId, index){
+      var c = M.getCharacter(charId);
+      if (!c || !Array.isArray(c.attires)) return null;
+      index = (index == null) ? 0 : index;
+      for (var i = 0; i < c.attires.length; i++){
+        if (c.attires[i].attire === index) return c.attires[i];
+      }
+      return c.attires[index] || null;
+    },
+    getAttireCount: function(charId){
+      var c = M.getCharacter(charId);
+      return (c && Array.isArray(c.attires)) ? c.attires.length : 0;
+    },
+    getCharacterName: function(charId){
+      var c = M.getCharacter(charId);
+      return c ? (c.name || null) : null;
+    },
+    /* GLB candidate path: the converter lane (b) owns .mcd -> GLB and
+       lands GLBs under assets/models/2k26/ keyed by the .mcd basename.
+       This returns the CONVENTIONAL path for that basename — the caller
+       must verify the file exists (fetch HEAD / manifest) before using
+       it, because most stock .mcds are still unconverted (Tier 4 CAKs). */
+    glbCandidatePath: function(attire){
+      if (!attire || !attire.baseModelMcd) return null;
+      var mcd = attire.baseModelMcd;
+      var base = mcd.split('/').pop().replace(/\.mcd$/i, '');
+      return 'assets/models/2k26/' + base + '.glb';
+    },
+    /* ---- arenas ---- */
+    getArenaDefinition: function(arenaNumber){
+      if (!enabled()) return null;
+      return byArena ? (byArena[arenaNumber] || null) : null;
+    },
+    getArenaSlots: function(arenaNumber){
+      var d = M.getArenaDefinition(arenaNumber);
+      return d ? (d.slots || []) : [];
+    },
+    /* ---- props ---- */
+    getProp: function(propId){
+      if (!enabled()) return null;
+      return byPropId ? (byPropId[propId] || null) : null;
+    },
+    getPropName: function(propId){
+      var p = M.getProp(propId);
+      return p ? (p.name || null) : null;
+    },
+    /* ---- movies / tron ---- */
+    getMovie: function(movieId){
+      if (!enabled()) return null;
+      return byMovieId ? (byMovieId[movieId] || null) : null;
+    },
+    getTronPackage: function(packageId){
+      if (!enabled() || !cache.movies || !Array.isArray(cache.movies.tronPackages)) return null;
+      var pkgs = cache.movies.tronPackages;
+      for (var i = 0; i < pkgs.length; i++){
+        if (pkgs[i].packageId === packageId) return pkgs[i];
+      }
+      return null;
+    },
+    /* ---- costumes ---- */
+    getCostume: function(costumeUid){
+      if (!enabled()) return null;
+      return byCostumeUid ? (byCostumeUid[costumeUid] || null) : null;
+    }
+  };
+  try{ if(window.console && window.console.log) console.log('%c[BANNON_ASSEMBLY2K26] v' + VERSION + ' — 2K26 assembly tables (lazy; BANNON_ASSEMBLY2K26.ensureAll())', 'color:#ffd23f'); }catch(e){}
+  return M;
+})();
+// === BANNON_ASSEMBLY2K26 — END ===
+</script>

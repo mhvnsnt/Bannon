@@ -142,112 +142,115 @@ class MCD:
         size = u32(d, b+4)
         bend = b + 8 + size
         if self.is_mdl:
-            # .mdl BONE section comes in TWO layouts (wave 3h, 2026-11-21):
-            #  2K23 (Karl Anderson, Albert): count at b+12, 32B records
-            #      from b+20 [u16 idx][i16 parent][6f][u32 flags];
-            #      12 + n*32 == size exactly.
-            #  2K24 (Breezus Tensai '12): count at b+16, 33B records from
-            #      b+20 [u32 flags][u16 idx][u16 parent][6f][u8] — the
-            #      .mcd record format; 12 + n*33 + 7 == size (7B trailer).
-            # The layout varies by FILE (exporting tool), not strictly by
-            # game year — wave 3d's 2K24 files use the 2K23 layout — so
-            # detect by size arithmetic, not by year. The pre-fix parser
-            # read count from b+12 only, so 2K24-layout .mdl files parsed
-            # to 0 bones and exported UNRIGGED (Tensai: 0 joints, caught
-            # by the gate's joint count, not by A1 — A1 passed it).
-            # NOTE: only the BONE section uses the .mcd format here — the
-            # MBfD/LOD sections are still .mdl, so is_mdl stays True and
-            # the 33B loop below is a local copy of the .mcd branch.
-            n23 = u32(d, b+12)
-            n24 = u32(d, b+16)
-            if not (n23 > 0 and 12 + n23*32 == size) \
-                    and n24 > 0 and 12 + n24*33 <= size < 12 + (n24+1)*33:
-                n = n24
-                bones = []
-                p = b + 20
-                for i in range(n):
-                    if p + 33 > bend:
-                        bones.append({'idx': i, 'parent': -1, 'pos': [0,0,0], 'rot': [0,0,0], 'flags': 0, 'missing': True})
-                        continue
-                    idx = u16(d, p+4)
-                    if idx != i:
-                        found = None
-                        for q in range(p+1, min(p+96, bend-33)):
-                            if u16(d, q+4) == i and (u16(d, q+6) < n or u16(d, q+6) == 0xFFFF):
-                                try:
-                                    fs = [f32(d, q+8+4*k) for k in range(6)]
-                                    if all(abs(v) < 1e5 for v in fs):
-                                        found = q; break
-                                except Exception:
-                                    pass
-                        if found is None:
-                            bones.append({'idx': i, 'parent': -1, 'pos': [0,0,0], 'rot': [0,0,0], 'flags': 0, 'missing': True})
-                            continue
-                        p = found
-                    idx = u16(d, p+4)
-                    flags = u32(d, p)
-                    par = i16(d, p+6)
-                    pos = [f32(d, p+8+4*k) for k in range(3)]
-                    rot = [f32(d, p+20+4*k) for k in range(3)]
-                    name = self.strs[idx] if idx < len(self.strs) else f'bone{idx}'
-                    bones.append({'idx': idx, 'parent': par, 'pos': pos, 'rot': rot, 'flags': flags,
-                                  'name': name, 'off': p})
-                    p += 33
-                self.bone_end = bend
-                self.bone_count_hdr = n
-                return bones
-            # 2K15-2K24 .mdl BONE section: count at b+12 (NOT b+16 — that
-            # field is 0), records 32B from b+20 as [u16 idx][i16 parent]
-            # [6f pos+rot][u32 flags] (flags at the END, no trailing u8).
-            # Proven on Karl Anderson 2K23 (base + attire): 199 bones,
-            # 12 + 199*32 == size on both files, idx 0..198 in sequence,
-            # flags 0xFFFFFFFF. The .mcd layout (count at b+16, 33B
-            # records) reads count 0 here and silently drops the whole
-            # skeleton — the pre-fix converter exported .mdl models
-            # UNRIGGED (0 joints).
-            n = u32(d, b+12)
+            # .mdl BONE section has THREE variants (proven on wave-3i files,
+            # 2026-11-21 — this is the BONE-variant detection follow-up from
+            # wave 3b / PR #259):
+            #  2K22: count at b+8, 28B records from b+12 [u16 idx][i16 parent]
+            #        [6f pos+rot], NO flags field. 4 + n*28 == size exactly.
+            #        (Harper 2K22, Bray '23 2K22, Fiend-Joe 2K22.)
+            #  2K23: count at b+12, 32B records from b+20 [u16 idx][i16 parent]
+            #        [6f pos+rot][u32 flags]. 12 + n*32 == size exactly.
+            #        (Karl Anderson 2K23, JOEMASHUPS pack.)
+            #  2K24: count at b+16, 33B records from b+20 [u32 flags][u16 idx]
+            #        [u16 parent][6f pos+rot][u8] — same as .mcd.
+            #        12 + n*33 <= size (size is 4-byte aligned, pad).
+            #        (Trevor Lee 2K24, Bray '13 2K24.)
+            #  2K23+X: like 2K23 but b+16 holds a SMALL count of
+            #        PSEUDO-records interleaved with the real ones
+            #        (flags small, idx 0, pos [0, 0.8, X] — same
+            #        pseudo shape as the Big E v24x file). Five
+            #        JOEMASHUPS base models have b+12=199, b+16=9:
+            #        199 REAL bones + 9 pseudos = 208 slots,
+            #        12 + 208*32 == size. The loop count is n12 (199);
+            #        the resync walk skips the pseudos. (An earlier
+            #        version of this fix set n = n12+n16 = 208 and
+            #        crashed: idx 199..207 do not exist.)
+            #  2K24x (Big E base): v24 records with pseudo-records
+            #        (flags 3, 4, ...; idx 0) + 32B blocks interleaved
+            #        between real records — 14 bones' records sit inside
+            #        those blocks in a compact form the resync walk
+            #        cannot see, so they parse as 'missing' placeholders
+            #        (indices stay aligned; the gate reports the count).
+            #        Size exceeds 12 + n*33 by up to ~n*65.
+            # The old code always read b+12: on 2K22 that's the first
+            # record's idx/parent (0xFFFF0000 = 4,294,901,760) -> a 4.3B
+            # -iteration loop appending dicts -> OOM kill (no stderr).
+            # On 2K24 b+12 is 0 -> 0 joints (silent unrigged export).
+            # Detection is by exact size arithmetic, not by game version,
+            # so a mislabeled file still parses. An unrecognized layout
+            # RAISES instead of looping on an untrusted count.
+            n8, n12, n16 = u32(d, b+8), u32(d, b+12), u32(d, b+16)
+            def _plausible(n):
+                return 0 < n <= 2000
+            if _plausible(n8) and 4 + n8 * 28 == size:
+                variant, n, rec, start = 'v22', n8, 28, b + 12
+            elif (_plausible(n12) and 0 <= n16 <= 64
+                    and 12 + (n12 + n16) * 32 == size):
+                # n = n12: b+16 counts PSEUDO-records, not bones
+                variant, n, rec, start = 'v23', n12, 32, b + 20
+            elif (_plausible(n16) and 12 + n16 * 33 <= size
+                    and size - (12 + n16 * 33) < n16 * 65 + 8
+                    and u16(d, b + 24) == 0 and i16(d, b + 26) == -1):
+                variant, n, rec, start = 'v24', n16, 33, b + 20
+            else:
+                raise ValueError(
+                    f"unrecognized .mdl BONE layout in {self.path}: "
+                    f"b+8={n8} b+12={n12} b+16={n16} size={size}")
+            self.bone_variant = variant
+            # per-variant field offsets within a record
+            if variant == 'v22':
+                o_idx, o_par, o_pos, o_rot, o_flags = 0, 2, 4, 16, None
+            elif variant == 'v23':
+                o_idx, o_par, o_pos, o_rot, o_flags = 0, 2, 4, 16, 28
+            else:  # v24 == .mcd layout
+                o_idx, o_par, o_pos, o_rot, o_flags = 4, 6, 8, 20, 0
             bones = []
-            p = b + 20
+            p = start
             for i in range(n):
-                if p + 32 > bend:
-                    bones.append({'idx': i, 'parent': -1, 'pos': [0,0,0], 'rot': [0,0,0], 'flags': 0, 'missing': True})
+                if p + rec > bend:
+                    bones.append({'idx': i, 'parent': -1, 'pos': [0,0,0], 'rot': [0,0,0], 'flags': 0, 'missing': True, 'name': 'bone%d_missing' % i})
                     continue
-                idx = u16(d, p)
+                idx = u16(d, p + o_idx)
                 if idx != i:
                     # resync: search forward up to 96 bytes for a record with idx==i
                     found = None
-                    for q in range(p+1, min(p+96, bend-32)):
-                        if u16(d, q) == i and (i16(d, q+2) < n or i16(d, q+2) == -1):
+                    for q in range(p+1, min(p+96, bend-rec)):
+                        if u16(d, q + o_idx) == i and (i16(d, q + o_par) < n or i16(d, q + o_par) == -1):
                             try:
-                                fs = [f32(d, q+4+4*k) for k in range(6)]
+                                fs = [f32(d, q+o_pos+4*k) for k in range(6)]
                                 if all(abs(v) < 1e5 for v in fs):
                                     found = q; break
                             except Exception:
                                 pass
                     if found is None:
-                        bones.append({'idx': i, 'parent': -1, 'pos': [0,0,0], 'rot': [0,0,0], 'flags': 0, 'missing': True})
+                        bones.append({'idx': i, 'parent': -1, 'pos': [0,0,0], 'rot': [0,0,0], 'flags': 0, 'missing': True, 'name': 'bone%d_missing' % i})
                         continue
                     p = found
-                idx = u16(d, p)  # re-read after possible resync
-                flags = u32(d, p+28)
-                par = i16(d, p+2)
-                pos = [f32(d, p+4+4*k) for k in range(3)]
-                rot = [f32(d, p+16+4*k) for k in range(3)]
+                idx = u16(d, p + o_idx)  # re-read after possible resync
+                flags = u32(d, p + o_flags) if o_flags is not None else 0xFFFFFFFF
+                par = i16(d, p + o_par)
+                pos = [f32(d, p+o_pos+4*k) for k in range(3)]
+                rot = [f32(d, p+o_rot+4*k) for k in range(3)]
                 name = self.strs[idx] if idx < len(self.strs) else f'bone{idx}'
                 bones.append({'idx': idx, 'parent': par, 'pos': pos, 'rot': rot, 'flags': flags,
                               'name': name, 'off': p})
-                p += 32
+                p += rec
             self.bone_end = bend
             self.bone_count_hdr = n
             return bones
         n = u32(d, b+16)
+        if not 0 < n <= 2000:
+            # sanity cap: a bogus count here used to loop billions of times
+            # appending dicts until the OOM killer fired (see .mdl v22 note).
+            raise ValueError(
+                f"implausible .mcd BONE count {n} in {self.path}")
         bones = []
         # records: 33B [u32 flags][u16 idx][u16 parent][6f][u8], starting b+20
         # resync walk: if idx mismatches, scan forward for expected idx
         p = b + 20
         for i in range(n):
             if p + 33 > bend:
-                bones.append({'idx': i, 'parent': -1, 'pos': [0,0,0], 'rot': [0,0,0], 'flags': 0, 'missing': True})
+                bones.append({'idx': i, 'parent': -1, 'pos': [0,0,0], 'rot': [0,0,0], 'flags': 0, 'missing': True, 'name': 'bone%d_missing' % i})
                 continue
             idx = u16(d, p+4)
             if idx != i:
@@ -263,7 +266,7 @@ class MCD:
                         except Exception:
                             pass
                 if found is None:
-                    bones.append({'idx': i, 'parent': -1, 'pos': [0,0,0], 'rot': [0,0,0], 'flags': 0, 'missing': True})
+                    bones.append({'idx': i, 'parent': -1, 'pos': [0,0,0], 'rot': [0,0,0], 'flags': 0, 'missing': True, 'name': 'bone%d_missing' % i})
                     continue
                 p = found
             idx = u16(d, p+4)  # re-read after possible resync
@@ -366,6 +369,12 @@ class MCD:
             if s:
                 used = 4 + m['verts']*s['influences']*2 + m['verts']*s['influences'] + m['verts']*4
                 m['skin_remainder'] = m['trailing_len'] - used
+                if m['skin_remainder'] < 0:
+                    # Skin block overruns the model block — the header
+                    # was mis-parsed, not real skin. Drop it rather than
+                    # exporting garbage joint indices. (Wave 3e guard;
+                    # valid files measure remainder 8-108.)
+                    m['skin'] = None
             q = endm + 8  # ENDM + u32 0
             m['end'] = q
             models.append(m)
@@ -396,7 +405,13 @@ class MCD:
             # 2K25 attire has 525 bones, so all 19 of its meshes exported
             # UNSKINNED: jacket/tights/gloves/shoes froze at bind pose while
             # the body moved — floating gloves, rigid jacket. Found 2026-11-21
-            # by the 2K skinning lane, posed-render comparison.)
+            # by the 2K skinning lane, posed-render comparison. Same class
+            # hit the JOEMASHUPS 2K23 pack (535 bones): all 8 attire meshes
+            # of Bray Joe 2013 came out unskinned, and the gate still passed
+            # A7 because the body was skinned — the posed render exposed it
+            # as a floating arm accessory. Wave 3i, 2026-11-21. The 3i lane
+            # raised the cap to 2000; len(self.bones) subsumes it — a palette
+            # can never legitimately exceed the file's own bone count.)
             m['skin'] = None
             return
         idx_off = t0 + 4
@@ -420,13 +435,37 @@ class MCD:
             # trailing skin block exists, so 2K23+ files are unaffected.
             bi = m['attrs'].get('BLENDINDICES')
             bw = m['attrs'].get('BLENDWEIGHTS')
-            if not bi or not bw or bi['elem'] != 8 or bw['elem'] != 4:
+            if not bi or not bw or bw['elem'] not in (4, 8, 16) \
+                    or bi['elem'] not in (4, 8):
                 return None, None
             d = self.d; nv = m['verts']
-            idx = [list(struct.unpack_from('<4H', d, bi['off']+8*i))
-                   for i in range(nv)]
-            w = [[b/255.0 for b in d[bw['off']+4*i:bw['off']+4*i+4]]
-                 for i in range(nv)]
+            if bi['elem'] == 8:
+                idx = [list(struct.unpack_from('<4H', d, bi['off']+8*i))
+                       for i in range(nv)]
+            else:
+                # R8_G8_B8_A8: u8 indices (2K22 .mdl variant — Fiend Joe
+                # 2K23 baseModel: all 9 models, max index 129 < 130 bones,
+                # weights sum exactly 255/vert; direct bone indices like
+                # the R16 variant). Without this the whole base body came
+                # out unskinned (wave 3i gate A7 failure).
+                idx = [list(d[bi['off']+4*i:bi['off']+4*i+4])
+                       for i in range(nv)]
+            # Weights by element size: R8 (u8/255), R16 (u16/65535), R32
+            # (f32, already normalized). The old fallback required R8
+            # weights only — an R16/R32-weight file fell through and
+            # arrived unskinned (same defect class as Rhiannon's .mdl,
+            # which needed the inject_paige_skin.py workaround; bone-twist
+            # lane, 2026-11-22).
+            if bw['elem'] == 4:
+                w = [[b/255.0 for b in d[bw['off']+4*i:bw['off']+4*i+4]]
+                     for i in range(nv)]
+            elif bw['elem'] == 8:
+                w = [[v/65535.0 for v in
+                      struct.unpack_from('<4H', d, bw['off']+8*i)]
+                     for i in range(nv)]
+            else:
+                w = [list(struct.unpack_from('<4f', d, bw['off']+16*i))
+                     for i in range(nv)]
             return idx, w
         d = self.d; nv = m['verts']; n = s['influences']
         idx = [list(struct.unpack_from(f'<{n}H', d, s['idx_off']+2*n*i)) for i in range(nv)]

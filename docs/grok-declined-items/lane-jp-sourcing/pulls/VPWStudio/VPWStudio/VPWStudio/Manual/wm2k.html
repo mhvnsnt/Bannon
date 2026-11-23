@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>WWF WrestleMania 2000 Notes - VPW Studio Manual</title>
+<link rel="stylesheet" href="./manual.css">
+</head>
+
+<body>
+<div id="header">
+<h1>VPW Studio &ndash; WWF WrestleMania 2000 Notes</h1>
+<p><a href="./index.html">Return to Manual</a></p>
+</div>
+
+<hr />
+<h2>Table of Contents</h2>
+<ol type="1">
+<li><a href="#RomInfo">Supported Versions/ROMs</a></li>
+<li><a href="#GeneralNotes">General Notes</a></li>
+<li><a href="#FileTypes">Notable File Types</a></li>
+<li><a href="#GlobalText">Global Text</a></li>
+<li><a href="#WrestlerID">Default Wrestler IDs</a></li>
+<li><a href="#WrestlerData">Wrestler Data</a>
+<ol>
+<li><a href="#WrestlerProfile">Profile</a></li>
+<li><a href="#WrestlerMoves">Moves and Parameters</a></li>
+<li><a href="#WrestlerCostumes">Default Costumes</a></li>
+</ol></li>
+<li><a href="#StableData">Stable Data</a></li>
+<li><a href="#CostumeData">Costume Data</a></li>
+<li><a href="#ArenaData">Arena Data</a></li>
+</ol>
+
+<hr />
+
+<p>WM2K docs archive: <a href="https://vpw.ajworld.net/wm2k/">https://vpw.ajworld.net/wm2k/</a></p>
+
+<h2><a name="RomInfo">Supported Versions/ROMs</a></h2>
+<p>All data is for Z64 format ROMs only.</p>
+
+<table>
+<thead>
+<tr>
+<th>Friendly Name</th>
+<th>Product Code</th>
+<th>Region</th>
+<th>Revision</th>
+<th>MD5</th>
+<th>SHA-1</th>
+<th>Internal Checksums</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WWF WrestleMania 2000 (U)</td>
+<td>NWXE</td>
+<td>NTSC-U (North America)</td>
+<td>0</td>
+<td><code>d9030ca30e4d1af805acce1bfed988cc</code></td>
+<td><code>442d417a52ed672ca1a47e7261a5414debb1e27a</code></td>
+<td><code>90A59003</code><br/><code>31089864</code></td>
+</tr>
+<tr>
+<td>WWF WrestleMania 2000 (E)</td>
+<td>NWXP</td>
+<td>PAL (Europe, Australia)</td>
+<td>0</td>
+<td><code>b75149f87cc5f3a508643ac377f2fcc9</code></td>
+<td><code>d37c4100d967cb8b71852993b947619467ffcaf7</code></td>
+<td><code>C71353BE</code><br /><code>AA09A6EE</code></td>
+</tr>
+<tr>
+<td>WWF WrestleMania 2000 (J)</td>
+<td>NWXJ</td>
+<td>NTSC-J (Japan)</td>
+<td>0</td>
+<td><code>11eee2f34bf8da05a1b8f4fb9fe9f74c</code></td>
+<td><code>e020c26dede0c349181cf08a3541816dc47f63a8</code></td>
+<td><code>12737DA5</code><br/><code>23969159</code></td>
+</tr>
+</tbody>
+</table>
+
+<p>The Japanese version of WrestleMania 2000 is slightly different from the
+NTSC-U and PAL releases. All wrestlers are unlocked at the start, and a few
+system messages have been translated into Japanese (using textures instead
+of adding proper Japanese text support). The NTSC-J release also appears to
+have been a test-bed for some internal code updates, though this is not really
+visible to players.</p>
+
+<hr />
+
+<h2><a name="GeneralNotes">General Notes</a></h2>
+<p>WrestleMania 2000 is based on an earlier version of Virtual Pro-Wrestling 2.
+This is supported by GameShark codes that enable the use of a few VPW2 features:
+an incomplete version of the shootfighting style, and the Computer Intelligence
+menu in Edit Mode. Furthermore, older VPW2 graphics exist in the WM2K game data,
+including a set of numbers that match the graphical style seen in an old VPW2
+preview video.</p>
+
+<p>The FileTable database for the NTSC-J version of WrestleMania 2000 is not
+considered a priority at this time, as it is likely similar to the NTSC-U
+FileTable (minus some shifting for the additional Japanese messages).</p>
+
+<p>This is the last game to use the special formatting for handling Short
+and Long Wrestler Names. Future games store wrestler names in an <code>AkiText</code>
+archive.</p>
+
+<hr />
+
+<h2><a name="FileTypes">Notable File Types</a></h2>
+<p>todo</p>
+
+<h3><code>MenuBackground</code></h3>
+<p>In WrestleMania 2000, <code>MenuBackground</code> objects consist of multiple
+320x24 slices of an image, making up 10 rows in total.</p>
+
+<hr />
+
+<h2><a name="GlobalText">Global Text</a></h2>
+<table>
+<thead>
+<tr>
+<th>Game Variant &rarr;</th>
+<th>NTSC-U</th>
+<th>NTSC-J</th>
+<th>PAL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>Z64 ROM address</th>
+<td><code>0x69554</code> (strings)<br/><code>0x6A158</code> (pointer table)</td>
+<td><code>0x63CA4</code> (strings)<br/><code>0x64898</code> (pointer table)</td>
+<td><code>0x69574</code> (strings)<br/><code>0x6A178</code> (pointer table)</td>
+</tr>
+</tbody>
+</table>
+
+<p>While most of the strings are available in various AkiText archives, there
+are a few that are hardcoded in the ROM. freem calls this section "Global Text".
+Strings end with an <code>0x00</code> byte, though there may be extra
+padding for alignment purposes.</p>
+
+<p>Global text strings are accessed via a pointer table found directly after
+the strings. (The truth is a bit more complicated than this; ignore it for now.)
+Making strings longer requires re-pointing the table, which is a very arduous task
+to take on manually. The recommended method is to use an assembler; information
+on this is beyond the scope of this manual.</p>
+
+<p>In WrestleMania 2000, most of the global strings are ASCII encoded. There
+are a few unused Shift-JIS strings that you can safely ignore or re-purpose.
+<a href="./index.html#TextControlCodes">Text control codes</a> are supported,
+though some are of limited use.</p>
+
+<hr />
+
+<h2><a name="WrestlerID">Default Wrestler IDs</a></h2>
+<table>
+<thead>
+<tr>
+<th>Wrestler</th>
+<th>ID2</th>
+<th>ID4</th>
+</tr>
+</thead>
+<tr>
+<td>Steve Austin</td>
+<td>01</td>
+<td>0001</td>
+</tr>
+<tr>
+<td>The Rock</td>
+<td>02</td>
+<td>0002</td>
+</tr>
+<tr>
+<td>Shawn Michaels</td>
+<td>03</td>
+<td>0003</td>
+</tr>
+<tr>
+<td>Dude Love</td>
+<td>04</td>
+<td>0004</td>
+</tr>
+<tr>
+<td>Cactus Jack</td>
+<td>05</td>
+<td>0005</td>
+</tr>
+<tr>
+<td>Undertaker</td>
+<td>06</td>
+<td>0101</td>
+</tr>
+<tr>
+<td>Triple H</td>
+<td>07</td>
+<td>0102</td>
+</tr>
+<tr>
+<td>Vince McMahon</td>
+<td>08</td>
+<td>0103</td>
+</tr>
+<tr>
+<td>Shane McMahon</td>
+<td>09</td>
+<td>0104</td>
+</tr>
+<tr>
+<td>Faarooq</td>
+<td>0A</td>
+<td>0105</td>
+</tr>
+<tr>
+<td>Bradshaw</td>
+<td>0B</td>
+<td>0106</td>
+</tr>
+<tr>
+<td>Big Boss Man</td>
+<td>0C</td>
+<td>0107</td>
+</tr>
+<tr>
+<td>Viscera</td>
+<td>0D</td>
+<td>0108</td>
+</tr>
+<tr>
+<td>Mideon</td>
+<td>0E</td>
+<td>0109</td>
+</tr>
+<tr>
+<td>Paul Bearer</td>
+<td>0F</td>
+<td>010B</td>
+</tr>
+<tr>
+<td>Big Show</td>
+<td>10</td>
+<td>0201</td>
+</tr>
+<tr>
+<td>Mankind</td>
+<td>11</td>
+<td>0202</td>
+</tr>
+<tr>
+<td>Ken Shamrock</td>
+<td>12</td>
+<td>0203</td>
+</tr>
+<tr>
+<td>Test</td>
+<td>13</td>
+<td>0204</td>
+</tr>
+<tr>
+<td>Road Dogg</td>
+<td>14</td>
+<td>0301</td>
+</tr>
+<tr>
+<td>Billy Gunn</td>
+<td>15</td>
+<td>0302</td>
+</tr>
+<tr>
+<td>X-Pac</td>
+<td>16</td>
+<td>0303</td>
+</tr>
+<tr>
+<td>Kane</td>
+<td>17</td>
+<td>0304</td>
+</tr>
+<tr>
+<td>Val Venis</td>
+<td>18</td>
+<td>0401</td>
+</tr>
+<tr>
+<td>Godfather</td>
+<td>19</td>
+<td>0402</td>
+</tr>
+<tr>
+<td>Chris Jericho</td>
+<td>1A</td>
+<td>0403</td>
+</tr>
+<tr>
+<td>Mark Henry</td>
+<td>1B</td>
+<td>0404</td>
+</tr>
+<tr>
+<td>D'Lo Brown</td>
+<td>1C</td>
+<td>0405</td>
+</tr>
+<tr>
+<td>Jeff Jarrett</td>
+<td>1D</td>
+<td>0406</td>
+</tr>
+<tr>
+<td>Steve Blackman</td>
+<td>1E</td>
+<td>0502</td>
+</tr>
+<tr>
+<td>Droz</td>
+<td>1F</td>
+<td>0503</td>
+</tr>
+<tr>
+<td>Albert</td>
+<td>20</td>
+<td>0504</td>
+</tr>
+<tr>
+<td>Meat</td>
+<td>21</td>
+<td>0505</td>
+</tr>
+<tr>
+<td>Thrasher</td>
+<td>22</td>
+<td>0506</td>
+</tr>
+<tr>
+<td>Chaz</td>
+<td>23</td>
+<td>0507</td>
+</tr>
+<tr>
+<td>Edge</td>
+<td>24</td>
+<td>0601</td>
+</tr>
+<tr>
+<td>Gangrel</td>
+<td>25</td>
+<td>0602</td>
+</tr>
+<tr>
+<td>Christian</td>
+<td>26</td>
+<td>0603</td>
+</tr>
+<tr>
+<td>Al Snow</td>
+<td>27</td>
+<td>0701</td>
+</tr>
+<tr>
+<td>Hardcore Holly</td>
+<td>28</td>
+<td>0702</td>
+</tr>
+<tr>
+<td>The Blue Meanie</td>
+<td>29</td>
+<td>0704</td>
+</tr>
+<tr>
+<td>Brian Christopher</td>
+<td>2A</td>
+<td>0801</td>
+</tr>
+<tr>
+<td>Scott Taylor</td>
+<td>2B</td>
+<td>0802</td>
+</tr>
+<tr>
+<td>Jeff Hardy</td>
+<td>2C</td>
+<td>0803</td>
+</tr>
+<tr>
+<td>Matt Hardy</td>
+<td>2D</td>
+<td>0804</td>
+</tr>
+<tr>
+<td>Pat Patterson</td>
+<td>2E</td>
+<td>0901</td>
+</tr>
+<tr>
+<td>Gerald Brisco</td>
+<td>2F</td>
+<td>0902</td>
+</tr>
+<tr>
+<td>Michael Hayes</td>
+<td>30</td>
+<td>0903</td>
+</tr>
+<tr>
+<td>Jerry Lawler</td>
+<td>31</td>
+<td>0904</td>
+</tr>
+<tr>
+<td>Jim Ross</td>
+<td>32</td>
+<td>0905</td>
+</tr>
+<tr>
+<td class="editwrestler">Original A</td>
+<td class="editwrestler">33</td>
+<td class="editwrestler">0C01</td>
+</tr>
+<tr><td colspan=3 class="center">...</td></tr>
+<tr>
+<td class="editwrestler">Original P</td>
+<td class="editwrestler">42</td>
+<td class="editwrestler">0C10</td>
+</tr>
+<tr>
+<td class="specialwrestler">Hos</td>
+<td class="specialwrestler">43</td>
+<td class="specialwrestler">0A01</td>
+</tr>
+<tr>
+<td class="specialwrestler">Terri Runnels</td>
+<td class="specialwrestler">44</td>
+<td class="specialwrestler">0A02</td>
+</tr>
+<tr>
+<td class="specialwrestler">Jacqueline</td>
+<td class="specialwrestler">45</td>
+<td class="specialwrestler">0A03</td>
+</tr>
+<tr>
+<td class="specialwrestler">Ivory</td>
+<td class="specialwrestler">46</td>
+<td class="specialwrestler">0A04</td>
+</tr>
+<tr>
+<td class="specialwrestler">Debra</td>
+<td class="specialwrestler">47</td>
+<td class="specialwrestler">0A05</td>
+</tr>
+<tr>
+<td class="specialwrestler">Tori</td>
+<td class="specialwrestler">48</td>
+<td class="specialwrestler">0A06</td>
+</tr>
+<tr>
+<td class="specialwrestler">Chyna</td>
+<td class="specialwrestler">49</td>
+<td class="specialwrestler">0A07</td>
+</tr>
+<tr>
+<td class="specialwrestler">Stephanie McMahon</td>
+<td class="specialwrestler">4A</td>
+<td class="specialwrestler">0A08</td>
+</tr>
+<tr>
+<td class="specialwrestler">Dummy</td>
+<td class="specialwrestler">4B</td>
+<td class="specialwrestler">0A09</td>
+</tr>
+<tbody>
+</tbody>
+</table>
+
+<p>Entries with ID2 values from 43-4B are different from the other wrestlers.
+(todo: explain further)</p>
+
+<p>"Dummy" is not normally playable, and represents the character used for
+move previews in Edit/Create-a-Wrestler Mode.</p>
+
+<p>ID4 gaps can be partially explained through older text found in file ID 0097:</p>
+<ul>
+<li>010A &ndash; Chyna (entry #502) appears between Mideon and Paul Bearer.</li>
+<li>0403 &ndash; Goldust (entry #514) appears between Godfather and Mark Henry. This ID4 would be re-assigned to Chris Jericho.</li>
+<li>0407? &ndash; "Excalibar" (entry #518) appears between Jarrett and Ali Singh. (See below discussion)</li>
+<li>0501 &ndash; (Tiger) "Ali Singh" (entry #519) appears after "Excalibar", but before Steve Blackman.</li>
+<li>0703 &ndash; Gillberg (entry #531) appears between Hardcore Holly and Blue Meanie.</li>
+<li>0A01 &ndash; Sable (entry #542) appears between Jim Ross and Terri. This ID4 would be re-assigned to the Hos.</li>
+<li>0A07 &ndash; Nicole Bass (entry #548) appears between Tori and Stephanie. This ID4 would be re-assigned to Chyna.</li>
+<li>0A09 &ndash; "Ryan" (Shamrock) appears after Stephanie, and is the last in the list. This ID4 would be re-assigned to the Dummy.</li>
+</ul>
+
+<p>The identity of "Excalibar" is unknown, but a few theories have been considered:</p>
+<ol>
+<li>It could be a code name for Chris Jericho, who had yet to debut when the game
+was in development. It's not out of the question to use a codename to prevent leaks.
+However, Chris Jericho would be re-located to ID4 0403 in the final game, replacing
+Goldust.</li>
+<li>It could represent Owen Hart, whose name also appears in file ID 0097, but not
+within the two lists of wrestlers the other possible ID4s were sourced from.
+An "Owen Hart 01" move (entry #674, likely representing a taunt) is found after
+"Val Venis 01" and before "Chyna 01", suggesting that Owen Hart was still in the
+game when Chyna was moved to the 0A00 region. (The same list has "Sable 01" (#679) and
+"Goldust 01" (#685) entries as well.)</li>
+</ol>
+
+<hr />
+
+<h2><a name="WrestlerData">Wrestler Data</a></h2>
+<table>
+<thead>
+<tr>
+<th>Game Variant &rarr;</th>
+<th>NTSC-U</th>
+<th>NTSC-J</th>
+<th>PAL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>Z64 ROM address</th>
+<td><code>0x41DB0</code></td>
+<td><code>0x3F850</code></td>
+<td><code>0x41DB0</code></td>
+</tr>
+</tbody>
+</table>
+
+<h3><a name="WrestlerProfile">Profile</a></h3>
+<p>Profile data is stored in the ROM. This includes wrestler names, height/weight,
+music, and theme song values.</p>
+
+<ul>
+<li>Long Name (max length 28 characters)</li>
+<li>Short Name (max length 10 characters)</li>
+</ul>
+
+<p>VPW Studio does not currently allow you to edit wrestler names, since
+WrestleMania 2000 stores them in a way that is not easy to work with.</p>
+
+<h3><a name="WrestlerMoves">Moves and Parameters</a></h3>
+<p>Moves and Parameters are found in the FileTable, and are mapped to wrestlers
+via data in the ROM ("Moveset Index" and "Params Index" in the Wrestlers dialog).
+The data formats are not fully understood, but you can make a wrestler in Edit
+Mode and export the Moves and Parameters in the formats required.</p>
+
+<h3><a name="WrestlerCostumes">Default Costumes</a></h3>
+<p>Default costume data exists in the ROM, and each wrestler's definition
+contains four pointers to their default costumes. Each default costume is 36
+(decimal) bytes long, and all values are bytes.</p>
+
+<h4>Data Format</h4>
+<ul>
+<li>Offset 0x00: Head Shape</li>
+<li>Offset 0x01: Hair Color</li>
+<li>Offset 0x02: Unknown 1</li>
+<li>Offset 0x03: Face Number</li>
+<li>Offset 0x04: Hair 1</li>
+<li>Offset 0x05: Hair 2</li>
+<li>Offset 0x06: Facial Hair</li>
+<li>Offset 0x07: Masks Etc</li>
+<li>Offset 0x08: Body Size</li>
+<li>Offset 0x09: Skin Color</li>
+<li>Offset 0x0A: Ring Attire</li>
+<li>Offset 0x0B: Ring Attire Color 1</li>
+<li>Offset 0x0C: Ring Attire Color 2</li>
+<li>Offset 0x0D: Upper Attire</li>
+<li>Offset 0x0E: Upper Attire Color 1</li>
+<li>Offset 0x0F: Upper Attire Color 2</li>
+<li>Offset 0x10: Gloves</li>
+<li>Offset 0x11: Gloves Color 1</li>
+<li>Offset 0x12: Gloves Color 2</li>
+<li>Offset 0x13: Tattoo</li>
+<li>Offset 0x14: Unknown 2</li>
+<li>Offset 0x15: Wristband</li>
+<li>Offset 0x16: Wristband Color</li>
+<li>Offset 0x17: Left Elbow Pad</li>
+<li>Offset 0x18: Left Elbow Pad Color</li>
+<li>Offset 0x19: Right Elbow Pad</li>
+<li>Offset 0x1A: Right Elbow Pad Color</li>
+<li>Offset 0x1B: Left Knee Pad</li>
+<li>Offset 0x1C: Left Knee Pad Color</li>
+<li>Offset 0x1D: Right Knee Pad</li>
+<li>Offset 0x1E: Right Knee Pad Color</li>
+<li>Offset 0x1F: Boots</li>
+<li>Offset 0x20: Boots Color 1</li>
+<li>Offset 0x21: Boots Color 2</li>
+<li>Offset 0x22: Entrance Attire</li>
+<li>Offset 0x23: Entrance Weapon</li>
+</ul>
+
+<hr />
+
+<h2><a name="StableData">Stable Data</a></h2>
+<table>
+<thead>
+<tr>
+<th>Game Variant &rarr;</th>
+<th>NTSC-U</th>
+<th>NTSC-J</th>
+<th>PAL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>Z64 ROM address</th>
+<td><code>0x41EE0</code></td>
+<td><code>0x3F980</code></td>
+<td><code>0x41EE0</code></td>
+</tr>
+</tbody>
+</table>
+
+<p>Stables in WWF WrestleMania 2000 hold up to 8 wrestlers maximum. If all
+eight slots are used, a terminating value (four bytes of 0x00) must be written
+to separate the stables. VPW Studio does not always handle this case correctly.</p>
+
+<hr />
+
+<h2><a name="CostumeData">Costume Data</a></h2>
+<p>This section describes the data for the available costume <em>parts</em>. If
+you are looking to edit the <em>default</em> wrestler costumes, please see the
+"<a href="#WrestlerCostumes">Default Costumes</a>" section.</p>
+
+<h3>Costume Colors</h3>
+<p>Costume colors in Edit Mode are defined in file ID <code>0A63</code> (NTSC-U/PAL)
+or <code>0A9D</code> (NTSC-J).</p>
+
+<hr />
+
+<h2><a name="ArenaData">Arena Data</a></h2>
+
+<hr class="chapterSplit" />
+<div id="footer">This tool is not endorsed by AKI Corporation/syn sophia, Nintendo,
+Asmik Ace, whatever remains of THQ, or any other related or unrelated companies.
+All trademarks are property of their respective owners, and are used for
+identification and informational purposes only.</div>
+
+</body>
+</html>

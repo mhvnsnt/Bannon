@@ -6,20 +6,25 @@
  * procedural body — and the select screen listed BOTH entries. Only Grave
  * (canon key == model key) was wired end to end.
  *
- * This brick is the single source of truth for canon->model: a 23-row alias
+ * This brick is the single source of truth for canon->model: a 39-row alias
  * table (source: the audit's MODEL-key -> canon mapping, taken from each
  * wave's model_sources canon_name). It does NOT move or copy any model rows —
  * it resolves at read time, so a wave that updates a model row is picked up
  * with no change here.
  *
- *   10 aliases are LIVE today (the canon key has a roster entry on
+ *   35 aliases are LIVE today (the canon key has a roster entry on
  *   muse/web-upgrade): VATO, DRAKE_VANE, THE_SAINT, FINN_MAC, JUDAS_MESSIAH,
- *   BIG_CASH, AARON_REINER, TOXIN, THE_BOULDER, RONALD_SLUMP_JR.
- *   13 are FORWARD: the canon key has no roster entry yet (GOLIATH, RAZOR,
- *   THE_MARINE, THE_BASTARD, THE_EXAM, PAPA_BONES, THE_AERIALIST, THE_PHENOM,
- *   GUNNER, JACK_SLADE, BIG_DAWG_TITUS, THE_ALGORITHM, DONNY_JR). They fire
- *   the moment a roster entry lands — the dedup guard below keeps the model
- *   entry visible until then, so nothing disappears early.
+ *   BIG_CASH, AARON_REINER, TOXIN, THE_BOULDER, RONALD_SLUMP_JR,
+ *   MOKK_GNARLY, SOMBRA_NEGRA, THE_MATADOR, JOHN_FORD, RAZOR, THE_EXAM,
+ *   PAPA_BONES, THE_AERIALIST, THE_PHENOM, GUNNER, JACK_SLADE,
+ *   BIG_DAWG_TITUS, THE_ALGORITHM, SAM_KENNEDY, THE_ANIMAL, BIG_LG,
+ *   SECRETARY_OF_DEFENSE, MAROON, JACK_CRIPPLER, THE_HITMAN, BILL_DOZER,
+ *   THE_DOGG, JETT_GNARLY, LUNA_GNARLY,
+ *   HYDE.
+ *   4 are FORWARD: the canon key has no roster entry yet (GOLIATH,
+ *   THE_BASTARD, DONNY_JR, CHIEF_RED_CLOUD). They fire the moment a roster entry lands — the
+ *   dedup guard below keeps the model entry visible until then, so nothing
+ *   disappears early.
  *
  * Wraps (all delegate to the original first — an explicit row under the canon
  * key, or a user-saved binding, always wins over the alias):
@@ -57,11 +62,14 @@
  * DONNY_JR -> RIC_FLAIR is a defensive forward alias for the model_sources
  * canon key. Whether the roster character itself should be RENAMED to Donny
  * Jr. is Mars's naming call, not a wiring fix.
- * THE ALGORITHM NOTE: two models map here (LOGAN_PAUL + AUSTIN_THEORY).
- * Book 6 lists Logan Paul first ("The Algorithm (Logan Paul / Austin Theory
- * Archetype)") and the character's voice is the streamer ("What's up, chat?!
- * ... like and subscribe!"), so LOGAN_PAUL is the primary; AUSTIN_THEORY
- * stays as its own pickable model entry.
+ * THE ALGORITHM NOTE: LOGAN_PAUL is the primary (Book 6 lists Logan Paul
+ * first, and the character's voice is the streamer). AUSTIN_THEORY is his
+ * own character now (Mars's 2026-11-21 split ruling), not a second half of
+ * the Algorithm — he stays as his own pickable model entry.
+ * THE AERIALIST NOTE: THE_AERIALIST -> OSPREAY per Mars's 2026-11-21 split
+ * ruling (Ospreay IS the Aerialist; the Ricochet mapping was pre-split).
+ * RICOCHET is his own character now, canon name TBD — his moveset stays
+ * under his own key and is NOT attached to the Aerialist.
  */
 (function(){
   'use strict';
@@ -83,18 +91,34 @@
     THE_BOULDER: 'THE_ROCK',
     GOLIATH: 'BIG_E',
     RAZOR: 'EDGE',
-    THE_MARINE: 'JOHN_CENA',
+    JOHN_FORD: 'JOHN_CENA',
     THE_BASTARD: 'PAC',
     THE_EXAM: 'TEST',
     PAPA_BONES: 'BOOGEYMAN',
-    THE_AERIALIST: 'RICOCHET',
+    THE_AERIALIST: 'OSPREAY',
     THE_PHENOM: 'AJ_STYLES',
     GUNNER: 'KARL_ANDERSON',
     RONALD_SLUMP_JR: 'RIC_FLAIR',
     DONNY_JR: 'RIC_FLAIR',
     JACK_SLADE: 'CACTUS_JACK',
     BIG_DAWG_TITUS: 'TITUS_ONEIL',
-    THE_ALGORITHM: 'LOGAN_PAUL'
+    THE_ALGORITHM: 'LOGAN_PAUL',
+    MOKK_GNARLY: 'MATT_HARDY',
+    SOMBRA_NEGRA: 'DAMIAN_PRIEST',
+    THE_MATADOR: 'PENTAGON_JR',
+    SAM_KENNEDY: 'SHANE_MCMAHON',
+    THE_ANIMAL: 'ROAD_WARRIOR_ANIMAL',
+    BIG_LG: 'LUKE_GALLOWS',
+    SECRETARY_OF_DEFENSE: 'BRADSHAW',
+    MAROON: 'FAROOQ',
+    JACK_CRIPPLER: 'CHRIS_BENOIT',
+    THE_HITMAN: 'BRET_HART',
+    BILL_DOZER: 'GOLDBERG',
+    THE_DOGG: 'ROAD_DOGG',
+    JETT_GNARLY: 'JEFF_HARDY',
+    LUNA_GNARLY: 'LITA',
+    CHIEF_RED_CLOUD: 'RED_CLOUD',
+    HYDE: 'ABYSS'
   };
   window.CANON_MODEL_ALIAS = CANON_MODEL_ALIAS;
 

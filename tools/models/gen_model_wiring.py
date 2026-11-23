@@ -83,10 +83,80 @@ NEW_CANON = ['KIKO_TANAKA', 'VAIN_ABEL', 'BUFFALO_BILL',
              'CACTUS_JACK',
              'STING',  # wave 3a (2026-11-21)
              'RONYE',  # GTA V (2026-11-21): Kanye West add-on ped -> Ronye
+             'KRAY_Z',  # GTA V (2026-11-21): Jay-Z head graft -> Kray-Z
              'PENTAGON_JR', 'ROAD_WARRIOR_ANIMAL', 'MATT_HARDY',  # wave 3b (2026-11-21)
-             'SHANE_MCMAHON', 'DAMIAN_PRIEST',
-             'THE_MIZ',  # wave 3c (PR #221) — from PR #269's union list
-             'LOCOMOTIVE']  # wave 3h (2026-11-21): Locomotive (Matt Bloom)
+             'SHANE_MCMAHON', 'DAMIAN_PRIEST', 'OSPREAY',  # wave 3b (2026-11-21)
+             # NOTE: OSPREAY joined 2026-11-21 (Aerialist split, Mars
+             # ~19:00) — Ospreay IS The Aerialist, keyed OSPREAY; he is a
+             # canon character with an imported default, so he needs the
+             # explicit CHAR_MODEL_DEFAULTS row. RICOCHET stays in
+             # NEW_CANON above (his PWG default is imported too, and he
+             # is status canon, so the candidate branch below would not
+             # pick him up).
+             'BRET_HART', 'GOLDBERG',  # wave 3f (2026-11-21)
+              'LOCOMOTIVE',  # locomotive-perfected (2026-11-21)
+              'JEFF_HARDY', 'LITA', 'ROAD_DOGG', 'STEPHANIE_MCMAHON', 'TRIPLE_H',  # wave 3e (2026-11-21)
+              'BRADSHAW', 'CHRIS_BENOIT', 'FAROOQ', 'GORGON', 'LUKE_GALLOWS',  # wave 3d (2026-11-21)
+             'CRUX', 'CAPTAIN_UNITY', 'X_KID', 'AGENT_CANUCK',
+             'MACHINE_TIGER', 'ASS_MAN_BILLY', 'COLD_FROST',  # Batch A (2026-11-22)
+             'RAJA_ASCENDANT', 'RYUJI_TATSU', 'SHAOLIN_SHADOW',
+             'SLICK_WILLY', 'MASATO_IIDA',  # hunt-72 batch D2 (2026-11-22): KoC2 defaults
+             'ZENITH', 'HAMMER',  # hunt-72 batch ZH (2026-11-21): KoC2 Misawa/Kobashi
+             'MARQUIS', 'KARMA', 'SOLARIS_JUSTICE', 'RED_CLOUD',
+             'MDICKIE_LEGEND', 'CIERRA', 'NEXUS_PRIME',
+             'BRISK_CJ', 'BLUE_P6', 'CASSIAN_THORNE',  # hunt-72 batch C (2026-11-21)
+             'KRUSHA_P', 'PRINCE', 'CLUB_GOD', 'SLIME',  # batch-b2 celeb stand-ins (2026-11-21)
+             'THE_VANDAL', 'THE_CUBIST', 'KID_GLIDE',
+             'IRON_TUSK', 'AIR_JORDAN',  # hunt-72 unblocked-5 (2026-11-21)
+             'JOHN_FORD', 'AKON_WARRIOR', 'KENJI_SAITO',  # hunt-72 D1 (2026-11-22)
+             'HIKARU_ARASHI', 'HEATH_BROKER', 'GHOST_OF_LAHORE',
+             'GREAT_WHITE_NORTH', 'HARDCORE_HARRY', 'FINANCE_DEMON',
+             'ASTRID', 'AUDITOR_PRIME', 'AUDITOR_SECOND',
+             'CELTIC_FURY', 'CHIP', 'DICE', 'GENERAL_VANCE',
+             'LADY_RHIANNON', 'LION_OF_PUNJAB',
+             'VADER',  # era attires (2026-11-22): Vader/Mammoth, canon #11
+             'BLACK_TIGER',
+             # Archive Class (2026-11-22, model-gap-archive lane): the 23
+             # converted Archive characters (status candidate — the candidate branch
+             # below also picks them up; the wave-3d dict.fromkeys dedupe guards
+             # the overlap, so no row is emitted twice). Hyde is alias-only
+             # (HYDE -> ABYSS) and is NOT here.
+             'CRIMSON_MASK', 'KING_MIDAS', 'BANSHEE', 'IRON_CLAD',
+             'NEON_NINJA', 'DRIFTER', 'SLEDGE', 'PROFESSOR',
+             'JACKAL', 'SCYTHE', 'AVALANCHE', 'GRIDLOCK',
+             'PYRO', 'VOLTAGE', 'AVIATOR', 'VORTEX',
+             'BLITZ', 'PATRIOT', 'KRAKEN', 'WIDOWMAKER',
+             'LUCHADOR', 'RED_DRAGON', 'SILENT_GUARD',
+             # central-wiring landing (2026-11-23): 39 canon keys
+             'ACID_TONGUE', 'ANACONDA', 'AXEL_HATCHETT', 'BIG_TOP_TANNER',
+             'BRICK_LUSTER', 'BUCKSHOT_BAKER', 'CEDAR', 'CENTER_FIELD',
+             'C_W_ASHFORD', 'DEACON_HOLT', 'EBB', 'EVER_FIELD',
+             'FIELD_ARROW', 'FLANK', 'FOREST_ISLE', 'GAGE_TALLIS',
+             'GIDEON_TALLMAN', 'GOLDEN_GRAIN', 'GOLD_CIRCLE', 'GOLD_ROOT',
+             'HANK_HEATER', 'JACK_HYDE', 'KENJI_BAMBOO', 'KINDLE',
+             'MARCO_DANGER', 'MORT_SWEENEY', 'NORTH_STERLING', 'ORANGE_BULLET',
+             'POCKET_BOONE', 'PORTAL', 'PYLON', 'REVOLT',
+             'SHIPWRIGHT', 'SKY_BRIDGE', 'SUMMER_BUTTERFLY', 'TREY_GROVE',
+             'WICKED_PATH', 'WISTERIA_VALE', 'WISTERIA_WAVE'
+             ]  # era attires (2026-11-22): Black Tiger/Onyx Stripe, canon #234
+             # NOTE: THE_ANIMAL was here until 2026-11-23, when Mars ruled
+             # the Animal fold (PR #498): same person = same character, so
+             # THE_ANIMAL folded into ROAD_WARRIOR_ANIMAL and the key left
+             # model_sources.json. ROAD_WARRIOR_ANIMAL is already in
+             # NEW_CANON above (wave 3b), so no replacement row is needed.
+             # Leaving the dead key here would only log a skip on every
+             # generator run.
+             # NOTE: the separate Nakamura entry was here until
+             # 2026-11-22, when Mars ruled Nakamura IS Raja — the
+             # entry folded into RAJA_ASCENDANT (canon "Raja");
+             # the old canon name was a lane suggestion, never
+             # approved. RAJA_ASCENDANT is already in NEW_CANON
+             # above (hunt-72 batch D2), so no replacement row
+             # is needed.
+             # NOTE: VINCE_M is deliberately NOT here — game-only manager,
+             # ZERO book hits, status candidate, so the candidate branch
+             # below picks his row up automatically. Adding him would emit
+             # his defaults row TWICE (the THE_MIZ precedent).
              # canon characters whose default is an imported model —
              # CHAR_MODEL_DEFAULTS is the engine's only default path,
              # so canon characters need explicit rows here or their
@@ -199,7 +269,12 @@ def alt_entries(c):
     out = []
     default = c.get('default_model')
     seen_urls = set()
-    for slot in ('ring1', 'entrance1', 'ring2', 'entrance2'):
+    # ring3/ring4/ring5: Black Tiger I+III era-attires lane
+    # (2026-11-22) + era-fix follow-up (red alternate).
+    # BLACK_TIGER is the only character with ring3+ attires,
+    # so this changes generator output only for it.
+    for slot in ('ring1', 'entrance1', 'ring2', 'entrance2',
+                 'ring3', 'ring4', 'ring5'):
         ref = (c.get('attires') or {}).get(slot)
         if ref and ref['glb'] != default:
             out.append("{id:'%s_%s',label:'%s',url:'%s'}" % (
@@ -357,9 +432,15 @@ def apply_defaults(text, chars, log):
         block = block[:m.start()] + new_row + block[m.end():]
         log.append('defaults: %s -> %s' % (key, c['default_model']))
     # 1b. insert the new defaults (3 canon + 17 candidates + 4 Numbered).
-    new_keys = NEW_CANON + [c['key'] for c in chars
-                            if c['status'] in ('candidate', 'numbered')
-                            and c.get('default_model')]
+    # Wave 3d (2026-11-21): dedupe — a character that is BOTH in NEW_CANON
+    # and a candidate used to get TWO identical rows, because new_keys was the
+    # plain concatenation. THE_MIZ + TERRY_FUNK are NOT in NEW_CANON (the
+    # candidate branch below emits their rows), but the dedupe guards the next
+    # overlap. dict.fromkeys preserves first-seen order.
+    new_keys = list(dict.fromkeys(
+        NEW_CANON + [c['key'] for c in chars
+                     if c['status'] in ('candidate', 'numbered')
+                     and c.get('default_model')]))
     block, had_old = _strip_generated(
         block, '  // --- imported models (%s)' % MARK)
     if had_old:
@@ -387,6 +468,9 @@ def apply_defaults(text, chars, log):
     if by_key.get('THEORY', {}).get('default_model') and stale in block:
         block = block.replace(stale, '')
         log.append('defaults: removed stale THEORY-no-default comment')
+    # A NEW_CANON key not in model_sources.json yet (its model PR
+    # hasn't merged — e.g. OSPREAY before the split lands) is skipped
+    # here too, matching 1b; without the guard this is a KeyError.
     missing = [k for k in new_keys
                if k in by_key
                and not re.search(r"^[ \t]*%s[ \t]*:" % k, block, re.M)]
@@ -454,6 +538,38 @@ def apply_alts(text, chars, log):
     start = text.index('window.CHAR_ALT_MODELS = {')
     end = text.index('\n};', start)
     block = text[start:end]
+    # Prune rows for characters with no alt entries left: a split (the
+    # 2026-11-21 Aerialist split — RICOCHET keeps only his PWG model)
+    # leaves a row of another character's models that the loop below
+    # never touches (it skips characters with no entries). Drop items
+    # whose URL is no longer among the character's own models; if the
+    # row empties, remove the row entirely.
+    for c in chars:
+        if alt_entries(c):
+            continue
+        key = c['key']
+        pat = re.compile(r"^([ \t]*%s:[ \t]*\[)([^\]]*)(\][ \t]*,?[ \t]*)$" % key, re.M)
+        m = pat.search(block)
+        if not m:
+            continue
+        own_urls = {mm['glb'] for mm in c['model_sources']}
+        items = _alt_items(m.group(2))
+        kept = [t for _i, u, t in items if u in own_urls]
+        if len(kept) == len(items):
+            continue
+        if kept:
+            block = (block[:m.start()] + m.group(1) + ' '
+                     + ', '.join(kept) + ' ' + m.group(3)
+                     + block[m.end():])
+            log.append('alts: %s dropped %d stale items'
+                       % (key, len(items) - len(kept)))
+        else:
+            end = m.end()
+            if end < len(block) and block[end] == '\n':
+                end += 1
+            block = block[:m.start()] + block[end:]
+            log.append('alts: removed empty row for %s (%d stale items)'
+                       % (key, len(items)))
     new_rows = []
     for c in chars:
         entries = alt_entries(c)
@@ -463,7 +579,14 @@ def apply_alts(text, chars, log):
         pat = re.compile(r"^([ \t]*%s:[ \t]*\[)(.*)(\][ \t]*,?[ \t]*)$" % key, re.M)
         m = pat.search(block)
         if m:
-            if entries[0] in m.group(2):
+            # Wave 3i (2026-11-21): the old check skipped the whole row
+            # when the FIRST entry was present — but appending a new alt
+            # to a character that already has one (Big E '12 alongside
+            # the existing outfit alt) leaves the first entry present
+            # and the new one missing. Skip only when ALL entries are
+            # present; otherwise fall through to the merge below, which
+            # dedupes by id + URL.
+            if all(e in m.group(2) for e in entries):
                 log.append('alts: %s already has new entries' % key)
                 continue
             # Replace-by-id + dedupe-by-URL: a promotion re-slots the old
@@ -508,6 +631,13 @@ def apply_bonemap(text, log):
     if new in text:
         log.append('bonemap: already applied')
         return text
+    # #264 form: PR #264 merged the 2K bone map, so the Spine2 row
+    # already carries 'Chest' AND 'J_Chest' — the Chest addition is
+    # satisfied; do not re-add or assert.
+    new264 = "[['mixamorigSpine2','Spine2','spine_03','Chest','J_Chest'], 'spineMid','chest'],"
+    if new264 in text:
+        log.append('bonemap: already applied (#264 form)')
+        return text
     # PR #264 (2K skinning fix) appended 'J_Chest' to this same row, so the
     # exact-text check above no longer matches an already-applied row. The
     # edit's purpose is 'Chest' in the Spine2 candidate list — if it is there,
@@ -530,6 +660,37 @@ def apply_bindhook(text, log):
     log.append('bindhook: scale now uses per-character target height (1.78 default)')
     return text.replace(old, new, 1)
 
+
+
+# --- 2K bone map constants (PR #264, verbatim) ---
+BONEMAP_COMMENT = "// 2K RIG (BANNON_2K_RIG_MAP): the converted WWE 2K26 models ride the 175-joint universal rig with\n// J_ names (J_Shoulder_L, J_Elbow_L, ...). Each entry's candidate list ends with its 2K bone, so the\n// same retarget drives 2K models and Mixamo models — before this, a 2K model matched ZERO bones and\n// held its bind pose as a frozen statue while the physics skeleton moved. The 2K spine maps\n// J_Spine1->Spine, J_Spine2->Spine1, J_Chest->Spine2 (PR #217's retarget map).\n"
+OLD_EXACT_ROWS = "  [['mixamorigLeftShoulder','LeftShoulder','shoulder_l','clavicle_l','L_Clavicle'],   'chest','shL'],\n  [['mixamorigRightShoulder','RightShoulder','shoulder_r','clavicle_r','R_Clavicle'], 'chest','shR'],\n  [['mixamorigLeftArm','LeftArm','upperarm_l','UpperArm_L'],     'shL','elL'],\n  [['mixamorigRightArm','RightArm','upperarm_r','UpperArm_R'],   'shR','elR'],\n  [['mixamorigLeftForeArm','LeftForeArm','lowerarm_l','ForeArm_L'],   'elL','haL'],\n  [['mixamorigRightForeArm','RightForeArm','lowerarm_r','ForeArm_R'], 'elR','haR'],\n  [['mixamorigLeftHand','LeftHand','hand_l','Hand_L'],   'wrL','haL'],\n  [['mixamorigRightHand','RightHand','hand_r','Hand_R'], 'wrR','haR'],\n  [['mixamorigLeftUpLeg','LeftUpLeg','thigh_l','UpLeg_L'],   'hipL','knL'],\n  [['mixamorigRightUpLeg','RightUpLeg','thigh_r','UpLeg_R'], 'hipR','knR'],\n  [['mixamorigLeftLeg','LeftLeg','calf_l','Leg_L'],   'knL','ftL'],\n  [['mixamorigRightLeg','RightLeg','calf_r','Leg_R'], 'knR','ftR'],\n  [['mixamorigLeftFoot','LeftFoot','foot_l','Foot_L'],   'ankL','ftL'],\n  [['mixamorigRightFoot','RightFoot','foot_r','Foot_R'], 'ankR','ftR'],\n  [['mixamorigSpine','Spine','spine_01'],   'pelvis','spineMid'],\n  [['mixamorigSpine1','Spine1','spine_02'], 'spineLow','chest'],\n  [['mixamorigSpine2','Spine2','spine_03','Chest'], 'spineMid','chest'],  // 'Chest' added web-upgrade models lane, 2026-11-19: Pantera's 22-joint WH rig names its chest bone 'Chest'\n  [['mixamorigNeck','Neck','neck_01'],      'chest','head'],\n  [['mixamorigHead','Head','head_01'],      'neck','head']"
+NEW_EXACT_ROWS = "  [['J_Clavicle_L','mixamorigLeftShoulder','LeftShoulder','shoulder_l','clavicle_l','L_Clavicle'],   'chest','shL'],\n  [['J_Clavicle_R','mixamorigRightShoulder','RightShoulder','shoulder_r','clavicle_r','R_Clavicle'], 'chest','shR'],\n  [['mixamorigLeftArm','LeftArm','upperarm_l','UpperArm_L','J_Shoulder_L'],     'shL','elL'],\n  [['mixamorigRightArm','RightArm','upperarm_r','UpperArm_R','J_Shoulder_R'],   'shR','elR'],\n  [['mixamorigLeftForeArm','LeftForeArm','lowerarm_l','ForeArm_L','J_Elbow_L'],   'elL','haL'],\n  [['mixamorigRightForeArm','RightForeArm','lowerarm_r','ForeArm_R','J_Elbow_R'], 'elR','haR'],\n  [['mixamorigLeftHand','LeftHand','hand_l','Hand_L','J_Wrist_L'],   'wrL','haL'],\n  [['mixamorigRightHand','RightHand','hand_r','Hand_R','J_Wrist_R'], 'wrR','haR'],\n  [['mixamorigLeftUpLeg','LeftUpLeg','thigh_l','UpLeg_L','J_Leg_L'],   'hipL','knL'],\n  [['mixamorigRightUpLeg','RightUpLeg','thigh_r','UpLeg_R','J_Leg_R'], 'hipR','knR'],\n  [['mixamorigLeftLeg','LeftLeg','calf_l','Leg_L','J_Knee_L'],   'knL','ftL'],\n  [['mixamorigRightLeg','RightLeg','calf_r','Leg_R','J_Knee_R'], 'knR','ftR'],\n  [['mixamorigLeftFoot','LeftFoot','foot_l','Foot_L','J_Foot_L'],   'ankL','ftL'],\n  [['mixamorigRightFoot','RightFoot','foot_r','Foot_R','J_Foot_R'], 'ankR','ftR'],\n  [['mixamorigSpine','Spine','spine_01','J_Spine1'],   'pelvis','spineMid'],\n  [['mixamorigSpine1','Spine1','spine_02','J_Spine2'], 'spineLow','chest'],\n  [['mixamorigSpine2','Spine2','spine_03','Chest','J_Chest'], 'spineMid','chest'],  // 'Chest' added web-upgrade models lane, 2026-11-19: Pantera's 22-joint WH rig names its chest bone 'Chest'\n  [['mixamorigNeck','Neck','neck_01','J_Neck'],      'chest','head'],\n  [['mixamorigHead','Head','head_01','J_Head'],      'neck','head']"
+OLD_PASS2 = '    for(const [tok,fromJ,toJ] of useMap){ let b=null; for(const nm in bones){ if(nm.includes(tok) && !_taken.has(bones[nm])){ b=bones[nm]; break; } } if(b){ _taken.add(b); mapped.push({bone:b, fromJ, toJ}); } }'
+NEW_PASS2 = "    for(const [tok,fromJ,toJ] of useMap){ let b=null; for(const nm in bones){ if(nm.startsWith('h_')) continue; if(nm.includes(tok) && !_taken.has(bones[nm])){ b=bones[nm]; break; } } if(b){ _taken.add(b); mapped.push({bone:b, fromJ, toJ}); } }"
+
+def apply_2k_bonemap(text, log):
+    """2K RIG bone map (PR #264's engine fix, folded into the generator so
+    every wiring run carries it): the converted WWE 2K26 models ride the
+    175-joint universal rig with J_ names. Each BONE_MAP_EXACT row gains
+    its 2K bone (J_Clavicle FIRST on the shoulder rows; spine
+    J_Spine1->Spine, J_Spine2->Spine1, J_Chest->Spine2 per PR #217), and
+    the PASS 2 substring loop skips h_* helper bones so H_Elbow_* can't
+    hijack a token. Without this a 2K model matches ZERO bones and holds
+    its bind pose as a frozen statue while the physics skeleton moves.
+    Idempotent: skips when the 2K candidates are already present."""
+    if "'J_Shoulder_L'" in text and "'J_Clavicle_L'" in text:
+        log.append('2k-bonemap: already applied')
+        return text
+    anchor = "// Each row is [ [candidate names...], fromJoint, toJoint ]; the bone points from -> to.\n"
+    assert text.count(anchor) == 1, 'BONE_MAP_EXACT anchor count != 1'
+    assert OLD_EXACT_ROWS in text, 'BONE_MAP_EXACT rows not in expected form'
+    text = text.replace(anchor, anchor + BONEMAP_COMMENT, 1)
+    text = text.replace(OLD_EXACT_ROWS, NEW_EXACT_ROWS, 1)
+    assert text.count(OLD_PASS2) == 1, 'PASS 2 line count != 1'
+    text = text.replace(OLD_PASS2, NEW_PASS2, 1)
+    log.append('2k-bonemap: added 2K J_* candidates to BONE_MAP_EXACT + h_ guard in PASS 2')
+    return text
 
 BRICK_START = '<script>\n// BANNON_MODEL_SOURCES \u2014 multi-source roster data'
 
@@ -580,6 +741,7 @@ def main():
         text = apply_alts(text, chars, log)
         text = apply_bonemap(text, log)
         text = apply_bindhook(text, log)
+        text = apply_2k_bonemap(text, log)
         text = apply_brick(text, data, log)
         print('== %s ==' % fname)
         for line in log:

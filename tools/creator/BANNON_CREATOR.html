@@ -1,0 +1,1673 @@
+<!-- BANNON · CREATOR — Create-A-Show + Create-An-Arena, part-level (2026-11-22, crowd+arena program, creator-build lane) -->
+<!-- APPEND-ONLY brick: the part-level arena + show builder — the piece 2K26's creator does that
+     Bannon's profile-level editors don't. BANNON_CREATE_ARENA_2K26 picks a 2K26 profile (template /
+     venue / show / announcer / logo / ring shape); BANNON_CREATE_SHOW_2K26 books a show (GM /
+     participants / card / titles / rankings). This brick builds the ARENA itself, part by part,
+     from the real 2K26 ring kit + 2K19 sets, and binds it to a show:
+       RING — apron (LED / 205 Live fabric / SmackDown 2024 fabric), posts (LED / classic),
+         barricade (modern LED / Full_A / Full_B strip), ring steps, 2K26 titantron, ring shape
+         (4-sided kit / 6-sided Face Club / 6-sided Bannon TNA), per-slot _CM colour overrides
+         (Rope_CM / Turnbuckle_CM / RingMat_CM / CornerPost_CM — null = follow the show).
+       STAGE — 2K19 GLB set (RAW / SD / WM / NXT / procedural), ramp colour, tron art
+         (show canvas / show titantron image), opening pyro (NONE / STAGE / RINGPOST / FULL),
+         lightshow chase seed (a real 2K26 chase number — the sweep pattern is seeded FROM it;
+         2K's own chase timing values live in unextracted .jsfb, said plainly in the UI).
+       LIGHTING — rig (real 2K26 ceiling rig via BANNON_ARENA_SYSTEMS / 2K19 ceiling rig /
+         procedural truss), mood.
+       CROWD — def (bowl + palette + signs), mode (2K / 2K-real / auto — KayKit fantasy crowd
+         is NOT a creator value; it stays an opt-in in the crowd picker), quality, heat, bowl scale.
+       ANNOUNCE — ringside announce table(s). PROCEDURAL: no 2K26 announce-table GLB exists in
+         hand, so the desk + branded cloth are built here and labelled as such. Visual only in v1.
+       SHOW + BRANDING — the show itself (name/brand/day/slogan/colours/theme/GM/participants/
+         card/titles/rankings — the CREATE_SHOW model) and its image slots (logo/apron/titantron/
+         floor/wall from the PR #208 registry).
+     The show+arena definition format is bannon.show-arena.v1 — see
+     ~/workspace/bannon-crowd-arena-program/SHOW_ARENA_FORMAT.md (shared with the book-shows
+     lane) and docs/2K26-CREATOR.md. One JSON file per show+arena under data/show-arena/.
+     Layering: this brick drives the existing bricks (RING_2K setters, RING_ASSEMBLY setShow +
+     generators, CREATE_ARENA hex presets, CREATE_SHOW show model, CROWD_2K setters, ARENA_SYSTEMS
+     lighting, ARENA_2K set mapping, IMAGES registry, BANNON_FX pyro) and never edits engine code.
+     It wraps buildArena (outermost — loads last, so its post-steps run after the assembly's
+     branding), BANNON_RING_ASSEMBLY.setShow (re-apply _CM overrides after an external show
+     switch) and startFight (opening pyro). Kill switch: BANNON_CREATOR.setEnabled(false)
+     (localStorage 'bannon_creator') — closes the panel, removes the tables, clears the
+     overrides, stops the poll. Status: BANNON_CREATOR.status(). -->
+<script>
+(function(){
+'use strict';
+if (typeof THREE === 'undefined'){ try{ console.warn('[BANNON_CREATOR] THREE missing — brick inert'); }catch(e){} return; }
+
+/* ---------- K2 look (same tokens as the CREATE_SHOW brick) ---------- */
+var K2 = { red:'#e31837', redDark:'#a8122a', redGlow:'rgba(227,24,55,0.55)',
+  bg:'linear-gradient(180deg,#14141f 0%,#0a0a0f 55%,#050508 100%)',
+  panel:'#14141d', panelDark:'#0d0d14', border:'rgba(255,255,255,0.08)',
+  borderStrong:'rgba(255,255,255,0.12)', row:'#16161f', rowHover:'#1e1e2b',
+  text:'#f5f5f7', muted:'#9a9aa8', faint:'#6b6b78',
+  green:'#3fae5a', blue:'#2e9bd6', yellow:'#f5c518' };
+var SEL_ROW = 'background:linear-gradient(90deg,#c8102e 0%,#e31837 45%,#b3122c 100%);' +
+  'box-shadow:0 0 24px rgba(227,24,55,0.55), inset 0 1px 0 rgba(255,255,255,0.25), inset 0 -1px 0 rgba(0,0,0,0.35);' +
+  'border:1px solid rgba(255,255,255,0.35);';
+
+/* ── 0. Format + catalogs ─────────────────────────────────────────────
+   Every value below names a real part, a real brick API, or a real data
+   file. Nothing here is invented: part names + GLBs are the ring kit
+   (docs/2K26-RING-ASSEMBLY.md), sets are PR #218's 2K19 mapping, crowd
+   defs are BANNON_CROWD_2K's CROWD_DEFS, chases are
+   assets/creation/wwe2k26-lightshow-chases.json (1,179 real chase
+   numbers in 0–9999 — gaps are real). */
+var FORMAT = 'bannon.show-arena.v1';
+var VERSION = '1.0.0';
+var SETS_2K19 = {
+  RAW: { glbs:['arstadium00029','arfloor00062'], fog:0.008 },
+  SD:  { glbs:['arstadium00022','arfloor00062'], fog:0.008 },
+  WM:  { glbs:['arstadium00011','arentrance00105','arceilinglight00007'], fog:0.006 },
+  NXT: { glbs:['arentrance00018','arfloor00062'], fog:0.010 }
+};
+var CEILING_GLB = 'arceilinglight00007';
+/* the slot table the creator offers, with provenance per choice — the UI
+   shows the source line under each option so the player sees real vs
+   procedural at a glance. FIXED parts have exactly one real part in hand
+   and are listed as "in the kit", never offered as a fake choice. */
+var PART_CATALOG = {
+  apron: [
+    { v:'led',       t:'LED Apron (show art)',      src:'led_apron.glb · 2K26 · 4 screens' },
+    { v:'fabric',    t:'Fabric Apron — 205 Live',   src:'apron01.glb · 2K26 · show art on the band' },
+    { v:'fabric_sd', t:'Fabric Apron — SmackDown 2024', src:'apron01_sd2024.glb · 2K26' }
+  ],
+  posts: [
+    { v:'led',     t:'LED Corner Posts',  src:'led_corner_post.glb · 2K26 · all four posts, glow = show tron' },
+    { v:'classic', t:'Classic Posts',     src:'corner_post.glb · 2K26 · one post, 4 rotations' }
+  ],
+  barricade: [
+    { v:'modern', t:'Modern LED Barricade', src:'barricade_modern_led.glb · 2K26 · full structure' },
+    { v:'full_a', t:'Modern + Strip A',     src:'barricade_full_a.glb · 2K26 · screen strip overlay' },
+    { v:'full_b', t:'Modern + Strip B',     src:'barricade_full_b.glb · 2K26 · screen strip overlay' }
+  ],
+  fixed: [
+    { slot:'RingMat',         part:'ring_mat.glb',          note:'5.959 m mat, top 1.067 m — tint via RingMat_CM' },
+    { slot:'Rope',            part:'rope.glb',              note:'12 spans, 25 bones each — colour via Rope_CM' },
+    { slot:'Turnbuckle',      part:'turnbuckle.glb',        note:'12 brackets, 4 corners × 3 heights' },
+    { slot:'TurnbuckleCover', part:'turnbuckle_cover.glb',  note:'12 covers — colour via Turnbuckle_CM' },
+    { slot:'Floor',           part:'floor.glb',             note:'FleetCenter RAW 2024, 70 × 115 m — ships with the kit' },
+    { slot:'FloorMattress',   part:'floor_mattress.glb',    note:'ringside mats — ships with the kit' }
+  ]
+};
+var TEMPLATES = ['DEFAULT','NXT','SMALL VENUE','GM METLIFE'];
+var VENUE_SIZES = ['NORMAL','LARGE VENUE'];
+var VENUES = ['underground','arena','stadium','hall','dojo','backyard','cage','gym','warehouse','neon'];
+var RING_SHAPES = ['rect','hex-djv','hex-tna'];
+var STAGE_SETS = ['RAW','SD','WM','NXT','none'];
+var TRON_ARTS = ['show','image'];
+var PYRO_LEVELS = ['NONE','STAGE','RINGPOST','FULL'];
+var RIGS = ['2k26','2k19','procedural'];
+var MOODS = ['underground','arena','broadcast','strongstyle','hijacked','festival','cold','shoot',
+  'backyard','mma','smoky','indie','developmental','cathedral','glam','neon','club'];
+var CROWD_DEFS = ['RAW','SMACKDOWN','WRESTLEMANIA','GENERIC_2K'];
+var CROWD_MODES = ['2k','2k-real','auto'];
+var QUALITIES = ['low','medium','high'];
+var TABLE_PLACEMENTS = ['none','front','front-left','front-right','double'];
+var DAYS = ['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY','SUNDAY'];
+var GRAPHICS = ['DEFAULT','RAW','SMACKDOWN','NXT','WRESTLEMANIA','MAIN EVENT','CUSTOM','BANNON'];
+var BRANDS = ['BUC','AWE','JPCW','NWC','LUCHA','RISING','MAPLE','IRONDOJO','SANDLOT','OCTAGON',
+  'LEGACY','NETFED','PROVING','STICKUP','HOLLYWOOD','SHINOBI','CUSTOM'];
+var LIGHTSHOW_MIN = 0, LIGHTSHOW_MAX = 9999;
+var BOOK_SHOWS = ['bannon_nwc','bannon_slaughterhouse','bannon_jpcw','bannon_level99',
+  'bannon_core','bannon_iron','bannon_vogue'];
+/* floor surface heights — the arena-systems brick's measured values when
+   it is present, else the same constants (docs, ARENA_SYSTEMS.md). */
+function floorY(){
+  try{
+    var S = window.BANNON_ARENA_SYSTEMS;
+    if (S && S._debug){
+      var m = ringMode();
+      if (m === '2k' && S._debug.FLOOR_Y_2K != null) return S._debug.FLOOR_Y_2K;
+      if (m !== '2k' && S._debug.FLOOR_Y_PROC != null) return S._debug.FLOOR_Y_PROC;
+    }
+  }catch(e){}
+  return ringMode() === '2k' ? -1.097 : -0.85;
+}
+function ringMode(){
+  try{
+    var R2 = window.BANNON_RING_2K;
+    if (R2 && R2.status) return R2.status().mode || '2k';
+  }catch(e){}
+  return '2k';
+}
+
+/* ── 1. State + storage ────────────────────────────────────────────── */
+var LS_SAVED = 'bannon_creator_v1';
+var LS_DRAFT = 'bannon_creator_draft';
+var LS_ACTIVE = 'bannon_creator_active';
+var LS_ENABLED = 'bannon_creator';
+var enabled = true;
+try{ enabled = (window.localStorage.getItem(LS_ENABLED) !== '0'); }catch(e){}
+var activeDefId = null;
+try{ activeDefId = window.localStorage.getItem(LS_ACTIVE) || null; }catch(e){}
+var activeDef = null;      /* the applied def (deep copy) */
+var draft = null;          /* the def being edited in the panel */
+var section = 'show';
+var pollTimer = null;
+var overrideLive = { textures: [], materials: [] };  /* _CM override assets — disposed on re-apply */
+var overridesOn = false;
+var announceGroup = null;  /* persistent table group, re-attached per buildArena */
+var announceBuiltFor = null;
+
+function loadSaved(){ try{ var o = JSON.parse(window.localStorage.getItem(LS_SAVED) || '{}'); return (o && typeof o === 'object') ? o : {}; }catch(e){ return {}; } }
+function saveSaved(o){ try{ window.localStorage.setItem(LS_SAVED, JSON.stringify(o)); }catch(e){} }
+function saveDef(def){ var v = validate(def); if (!v.ok) return { ok:false, errors:v.errors }; var all = loadSaved(); all[def.id] = clone(def); saveSaved(all); return { ok:true }; }
+function loadDef(id){ var all = loadSaved(); return all[id] ? clone(all[id]) : null; }
+function deleteDef(id){ var all = loadSaved(); delete all[id]; saveSaved(all); }
+function listDefs(){ return Object.keys(loadSaved()); }
+function loadDraft(){ try{ var d = JSON.parse(window.localStorage.getItem(LS_DRAFT) || 'null'); return d; }catch(e){ return null; } }
+function saveDraft(){ try{ if (draft) window.localStorage.setItem(LS_DRAFT, JSON.stringify(draft)); }catch(e){} }
+function setActiveId(id){
+  activeDefId = id || null;
+  try{
+    if (id) window.localStorage.setItem(LS_ACTIVE, id);
+    else window.localStorage.removeItem(LS_ACTIVE);
+  }catch(e){}
+}
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+function toast(t){ try{ (window.toast || function(x){ if (window.announce) window.announce(x, ''); })(t); }catch(e){} }
+function hexNum(h){ var n = parseInt(String(h || '').replace('#',''), 16); return isNaN(n) ? 0xff7a1a : n; }
+function hexStr(n){ return '#' + (n >>> 0).toString(16).padStart(6, '0'); }
+function slugOf(name){ return String(name || 'ARENA').toUpperCase().replace(/[^A-Z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,24); }
+function isHex(s){ return typeof s === 'string' && /^#[0-9a-fA-F]{6}$/.test(s); }
+
+/* ── 2. Validation + blank defs ────────────────────────────────────── */
+function blankShow(){
+  return { id:'', name:'NEW SHOW', brand:'CUSTOM', day:'FRIDAY', arenaKey:'',
+    themeSong:'bannon_theme', slogan:'', color1:'#e31837', color2:'#111111', graphics:'BANNON',
+    gm:'', participants:[], matchCount:5, card:[],
+    matchTable:{ Singles:3, 'Tag Team':2, 'Triple Threat':1, 'Fatal 4-Way':1, Elimination:1,
+      Ladder:1, Cage:1, 'Last Man Standing':1, 'Royal Rumble':0 },
+    titles:[], mitb:'', divisions:{}, powerRankings:[] };
+}
+function blankArena(){
+  return { key:'', name:'MY ARENA', base:'BUC', template:'DEFAULT', venueSize:'NORMAL',
+    venue:'arena', ringShape:'rect',
+    parts:{ apron:'led', posts:'led', barricade:'modern', stairs:true, titantron:'2k26' },
+    colors:{ accent:'#ff7a1a', tron:'#ff7a1a', barricade:'#1a1a22', ramp:'#14100c',
+      rope:null, turnbuckle:null, mat:null, postGlow:null },
+    stage:{ set:'RAW', rampColor:'#14100c', tronArt:'show', pyro:'NONE', lightshow:null },
+    lighting:{ rig:'2k26', mood:'arena' },
+    crowd:{ def:'RAW', mode:'2k', quality:'medium', heat:0.7, bowlScale:0.65 },
+    announce:{ tables:'front' },
+    branding:{ logo:null, apron:null, titantron:null, floor:null, wall:null } };
+}
+function blankDef(){
+  /* a fresh def validates out of the box: 'creator_new' is the sentinel
+     for an unsaved new show (the UI re-derives the id from the show name
+     the moment the user renames it), and the arena key is a CRT_ custom. */
+  var d = { format:FORMAT, id:'creator_new', show:blankShow(), arena:blankArena() };
+  d.show.id = 'creator_new';
+  d.arena.key = newCustomKey('MY ARENA');
+  d.arena.name = 'MY ARENA';
+  d.show.arenaKey = d.arena.key;
+  return d;
+}
+function newCustomKey(name){
+  return 'CRT_' + slugOf(name || 'CUSTOM');
+}
+function validate(def){
+  var errs = [];
+  function bad(m){ errs.push(m); }
+  if (!def || typeof def !== 'object'){ return { ok:false, errors:['def is not an object'] }; }
+  if (def.format !== FORMAT) bad('format must be ' + FORMAT);
+  if (!def.id || typeof def.id !== 'string') bad('id is required');
+  if (!def.show || typeof def.show !== 'object') bad('show is required');
+  if (!def.arena || typeof def.arena !== 'object') bad('arena is required');
+  if (errs.length) return { ok:false, errors:errs };
+  var s = def.show, a = def.arena;
+  if (def.id !== s.id) bad('id must equal show.id');
+  if (!s.name) bad('show.name is required');
+  if (BRANDS.indexOf(s.brand) < 0) bad('show.brand must be a Bannon brand key');
+  if (DAYS.indexOf(s.day) < 0) bad('show.day must be a weekday');
+  if (s.arenaKey !== a.key) bad('show.arenaKey must equal arena.key');
+  if (!isHex(s.color1)) bad('show.color1 must be #rrggbb');
+  if (!isHex(s.color2)) bad('show.color2 must be #rrggbb');
+  if (GRAPHICS.indexOf(s.graphics) < 0) bad('show.graphics is not a known value');
+  if (s.matchCount != null && (!Number.isInteger(s.matchCount) || s.matchCount < 1 || s.matchCount > 8)) bad('show.matchCount must be an integer 1-8');
+  if (!a.key) bad('arena.key is required');
+  if (TEMPLATES.indexOf(a.template) < 0) bad('arena.template is not a known value');
+  if (VENUE_SIZES.indexOf(a.venueSize) < 0) bad('arena.venueSize is not a known value');
+  if (VENUES.indexOf(a.venue) < 0) bad('arena.venue is not a known value');
+  if (RING_SHAPES.indexOf(a.ringShape) < 0) bad('arena.ringShape is not a known value');
+  var p = a.parts || {};
+  if (['led','fabric','fabric_sd'].indexOf(p.apron) < 0) bad('arena.parts.apron is not a known value');
+  if (['led','classic'].indexOf(p.posts) < 0) bad('arena.parts.posts is not a known value');
+  if (['modern','full_a','full_b'].indexOf(p.barricade) < 0) bad('arena.parts.barricade is not a known value');
+  if (typeof p.stairs !== 'boolean') bad('arena.parts.stairs must be true/false');
+  if (['2k26','hidden'].indexOf(p.titantron) < 0) bad('arena.parts.titantron is not a known value');
+  var c = a.colors || {};
+  ['accent','tron','barricade','ramp'].forEach(function(k){ if (!isHex(c[k])) bad('arena.colors.' + k + ' must be #rrggbb'); });
+  ['rope','turnbuckle','mat','postGlow'].forEach(function(k){
+    if (c[k] !== null && c[k] !== undefined && !isHex(c[k])) bad('arena.colors.' + k + ' must be #rrggbb or null'); });
+  var st = a.stage || {};
+  if (STAGE_SETS.indexOf(st.set) < 0) bad('arena.stage.set is not a known value');
+  if (!isHex(st.rampColor)) bad('arena.stage.rampColor must be #rrggbb');
+  if (TRON_ARTS.indexOf(st.tronArt) < 0) bad('arena.stage.tronArt is not a known value');
+  if (PYRO_LEVELS.indexOf(st.pyro) < 0) bad('arena.stage.pyro is not a known value');
+  if (st.lightshow !== null && st.lightshow !== undefined &&
+      (!Number.isInteger(st.lightshow) || st.lightshow < LIGHTSHOW_MIN || st.lightshow > LIGHTSHOW_MAX))
+    bad('arena.stage.lightshow must be null or an integer ' + LIGHTSHOW_MIN + '–' + LIGHTSHOW_MAX);
+  var l = a.lighting || {};
+  if (RIGS.indexOf(l.rig) < 0) bad('arena.lighting.rig is not a known value');
+  if (MOODS.indexOf(l.mood) < 0) bad('arena.lighting.mood is not a known value');
+  var cr = a.crowd || {};
+  if (CROWD_DEFS.indexOf(cr.def) < 0) bad('arena.crowd.def is not a known value');
+  if (CROWD_MODES.indexOf(cr.mode) < 0) bad('arena.crowd.mode is not a known value');
+  if (QUALITIES.indexOf(cr.quality) < 0) bad('arena.crowd.quality is not a known value');
+  if (typeof cr.heat !== 'number' || cr.heat < 0 || cr.heat > 1) bad('arena.crowd.heat must be 0–1');
+  if (typeof cr.bowlScale !== 'number' || cr.bowlScale <= 0) bad('arena.crowd.bowlScale must be > 0');
+  var an = a.announce || {};
+  if (TABLE_PLACEMENTS.indexOf(an.tables) < 0) bad('arena.announce.tables is not a known value');
+  var b = a.branding || {};
+  ['logo','apron','titantron','floor','wall'].forEach(function(k){
+    if (b[k] !== null && b[k] !== undefined && typeof b[k] !== 'string') bad('arena.branding.' + k + ' must be a path or null'); });
+  return { ok:errs.length === 0, errors:errs };
+}
+
+/* ── 3. Show registration ────────────────────────────────────────────
+   A custom show must exist in TWO places before the ring will brand for
+   it: BANNON_SHOWS.SHOWS (the ring assembly's liveShows() reads it, so
+   setShow(id) accepts the id) and the CREATE_SHOW store (persistence +
+   the full show editor). The assembly only reads id/name/brand/day/
+   color1/color2/arenaKey/slogan, so the full CREATE_SHOW object (with
+   card/titles/rankings) passes through untouched. */
+function registerShow(show){
+  var out = { showsBrick:false, createShow:false };
+  try{
+    if (window.BANNON_SHOWS && Array.isArray(window.BANNON_SHOWS.SHOWS)){
+      var arr = window.BANNON_SHOWS.SHOWS, found = -1;
+      for (var i = 0; i < arr.length; i++) if (arr[i] && arr[i].id === show.id) found = i;
+      if (found >= 0) arr[found] = show;
+      else arr.push(show);
+      out.showsBrick = true;
+    }
+  }catch(e){}
+  try{
+    var CS = window.BANNON_CREATE_SHOW_2K26;
+    if (CS && CS.saveShow){ CS.saveShow(clone(show)); out.createShow = true; }
+  }catch(e){}
+  try{ window.BANNON_ACTIVE_SHOW = show; }catch(e){}
+  return out;
+}
+function bookShowById(id){
+  try{
+    if (window.BANNON_SHOWS && Array.isArray(window.BANNON_SHOWS.SHOWS)){
+      var arr = window.BANNON_SHOWS.SHOWS;
+      for (var i = 0; i < arr.length; i++) if (arr[i] && arr[i].id === id) return arr[i];
+    }
+    var RA = window.BANNON_RING_ASSEMBLY;
+    if (RA && Array.isArray(RA.SHOWS)){
+      for (var j = 0; j < RA.SHOWS.length; j++) if (RA.SHOWS[j].id === id) return RA.SHOWS[j];
+    }
+  }catch(e){}
+  return null;
+}
+function savedShows(){
+  var out = {};
+  try{
+    var CS = window.BANNON_CREATE_SHOW_2K26;
+    if (CS && CS.loadShows) out = CS.loadShows() || {};
+  }catch(e){}
+  return out;
+}
+
+/* ── 4. Preset registration ──────────────────────────────────────────
+   The def becomes a real ARENA_PRESETS entry (the engine's own table)
+   plus a PROMO_VIBES entry and, when a 2K19 set is wanted, a
+   BANNON_ARENA_2K.PRESETS entry (the same by-reference mapping the
+   ARENAS + CREATE_SHOW bricks use). Book-show keys (NWC_2K etc.) already
+   exist — overlay the def's fields onto the existing preset, never
+   clobber it. Custom keys (CRT_*) are created fresh from the base. */
+function registerPreset(def){
+  var a = def.arena, s = def.show;
+  var key = a.key;
+  try{ window.ARENA_PRESETS = window.ARENA_PRESETS || {}; }catch(e){ return null; }
+  try{ window.PROMO_VIBES = window.PROMO_VIBES || {}; }catch(e){}
+  var base = null;
+  try{ base = window.ARENA_PRESETS[a.base] || window.ARENA_PRESETS.BUC || null; }catch(e){}
+  var P = window.ARENA_PRESETS[key];
+  var isNew = !P;
+  if (isNew){
+    P = {
+      name: (a.name || key) + (key.indexOf('CRT_') === 0 ? ' (Creator)' : ' (Bannon 2K26)'),
+      accent: hexNum(a.colors.accent), tron: hexNum(a.colors.tron),
+      barricade: hexNum(a.colors.barricade), ramp: hexNum(a.colors.ramp),
+      screen: null, label: (a.name || key).slice(0, 18),
+      barricadeStyle: (base && base.barricadeStyle) || 'broadcast',
+      venue: a.venue,
+      logo: a.branding.logo, apron: a.branding.apron, titantron: null,
+      floor: a.branding.floor, wall: a.branding.wall,
+      _k26: { name: a.name, slot: null, key: key, template: a.template,
+        show: s.brand, venueSize: a.venueSize, era: null }
+    };
+    window.ARENA_PRESETS[key] = P;
+  } else {
+    /* overlay: the def wins on the fields it owns; the preset keeps the
+       rest (its reskin data, its _k26 profile, its _bannon metadata). */
+    P.accent = hexNum(a.colors.accent);
+    P.tron = hexNum(a.colors.tron);
+    P.barricade = hexNum(a.colors.barricade);
+    P.ramp = hexNum(a.colors.ramp);
+    P.venue = a.venue;
+    if (a.branding.logo) P.logo = a.branding.logo;
+    if (a.branding.apron) P.apron = a.branding.apron;
+    if (a.branding.floor) P.floor = a.branding.floor;
+    if (a.branding.wall) P.wall = a.branding.wall;
+  }
+  /* tron art: 'image' paints the show's titantron image on the procedural
+     stage tron (via the preset field _makeTronCanvas reads); 'show' leaves
+     the canvas art. The 2K26 kit tron always shows the show art (assembly). */
+  P.titantron = (a.stage.tronArt === 'image') ? (a.branding.titantron || null) : null;
+  /* ring shape: hex presets render the six-sided ring (CREATE_ARENA
+     machinery); rect renders the real 2K26 kit. */
+  if (a.ringShape === 'hex-djv'){ P.ringSides = 6; P.ringSpec = 'djv'; }
+  else if (a.ringShape === 'hex-tna'){ P.ringSides = 6; P.ringSpec = 'tna'; }
+  else { delete P.ringSides; delete P.ringSpec; }
+  if (a.venueSize === 'LARGE VENUE') P.venue = 'stadium';
+  P._creator = { defId: def.id, format: FORMAT, set: a.stage.set, rig: a.lighting.rig };
+  /* vibe: the mood drives fog/ambient; the tagline is the show's brand. */
+  var baseVibe = null;
+  try{ baseVibe = window.PROMO_VIBES[a.base] || window.PROMO_VIBES.BUC || null; }catch(e){}
+  window.PROMO_VIBES[key] = {
+    tagline: (s.brand && s.brand !== 'CUSTOM') ? s.brand : (a.name || key),
+    mood: a.lighting.mood,
+    bg: (baseVibe && baseVibe.bg != null) ? baseVibe.bg : 0x0c0a10
+  };
+  /* 2K19 set mapping (by reference into the 2K19 brick's table). The
+     ceiling rig rides with the WM set; lighting.rig '2k19' adds it to
+     any other set; 'none' + non-2k19 rig removes the mapping so a
+     re-apply drops the GLBs. */
+  try{
+    var A2K = window.BANNON_ARENA_2K;
+    if (A2K && A2K.PRESETS){
+      var glbs = null, fog = 0.008;
+      if (a.stage.set && a.stage.set !== 'none' && SETS_2K19[a.stage.set]){
+        glbs = SETS_2K19[a.stage.set].glbs.slice();
+        fog = SETS_2K19[a.stage.set].fog;
+      }
+      if (a.lighting.rig === '2k19'){
+        glbs = glbs || [];
+        if (glbs.indexOf(CEILING_GLB) < 0) glbs.push(CEILING_GLB);
+      }
+      if (glbs && glbs.length){
+        A2K.PRESETS[key] = { label: (a.name || key) + ' — 2K19 ' + (a.stage.set || 'ceiling') + ' set (Creator)',
+          glbs: glbs, accent: hexNum(a.colors.tron), fog: fog };
+      } else if (A2K.PRESETS[key] && A2K.PRESETS[key]._creatorMapped){
+        delete A2K.PRESETS[key];
+      }
+      if (A2K.PRESETS[key]) A2K.PRESETS[key]._creatorMapped = true;
+    }
+  }catch(e){}
+  return { key:key, isNew:isNew, preset:P };
+}
+
+/* ── 5. Apply ────────────────────────────────────────────────────────
+   The pipeline from the format doc, in order. Steps that need the live
+   kit (stairs/tron visibility, _CM overrides) run in applyPost(), which
+   the buildArena wrap + the 1 s poll re-run until the kit is ready —
+   the same retry pattern the assembly brick uses for the same reason
+   (the kit's first attach happens in a load callback, not buildArena). */
+function kitParts(){
+  try{
+    var R2 = window.BANNON_RING_2K;
+    if (!R2 || !R2.getParts) return null;
+    return R2.getParts();
+  }catch(e){ return null; }
+}
+function kitReady(){
+  try{
+    var R2 = window.BANNON_RING_2K;
+    if (!R2 || !R2.status) return false;
+    var st = R2.status();
+    return !!(st && st.ready && st.attached);
+  }catch(e){ return false; }
+}
+function applyDef(def, opts){
+  opts = opts || {};
+  var v = validate(def);
+  if (!v.ok) return { ok:false, errors:v.errors };
+  def = clone(def);
+  var steps = {};
+  /* 1. show */
+  steps.show = registerShow(def.show);
+  /* 2. preset (+ vibe + 2K19 set) */
+  var reg = registerPreset(def);
+  steps.preset = reg ? reg.key : null;
+  if (!reg) return { ok:false, errors:['could not register the preset'] };
+  activeDef = def;
+  setActiveId(def.id);
+  /* 3. switch arena (rebuilds; the ring kit + crowd + assembly wraps run) */
+  try{
+    if (window.setArenaPreset) window.setArenaPreset(def.arena.key);
+    else if (typeof buildArena === 'function') buildArena();
+    steps.arena = def.arena.key;
+  }catch(e){ steps.arenaError = String(e); }
+  /* 4. ring parts (each setter re-applies assembly branding via its wrap) */
+  try{
+    var R2 = window.BANNON_RING_2K;
+    if (R2){
+      if (R2.setApron) R2.setApron(def.arena.parts.apron);
+      if (R2.setPosts) R2.setPosts(def.arena.parts.posts);
+      if (R2.setBarricade) R2.setBarricade(def.arena.parts.barricade);
+      if (R2.setMode && def.arena.ringShape === 'rect') R2.setMode('2k');
+      steps.ring = { apron:def.arena.parts.apron, posts:def.arena.parts.posts,
+        barricade:def.arena.parts.barricade };
+    }
+  }catch(e){ steps.ringError = String(e); }
+  /* 5. show branding (assembly: apron/tron/LED art + _CM colours) */
+  try{
+    var RA = window.BANNON_RING_ASSEMBLY;
+    if (RA && RA.setShow) steps.showApplied = RA.setShow(def.show.id);
+  }catch(e){ steps.showError = String(e); }
+  /* 6. crowd */
+  try{
+    var C2 = window.BANNON_CROWD_2K;
+    if (C2){
+      if (C2.setDef) C2.setDef(def.arena.crowd.def);
+      if (C2.setCrowdMode) C2.setCrowdMode(def.arena.crowd.mode);
+      if (C2.setQuality) C2.setQuality(def.arena.crowd.quality);
+      if (C2.setHeat) C2.setHeat(def.arena.crowd.heat);
+      if (C2.setBowlTransform) C2.setBowlTransform({ scale: def.arena.crowd.bowlScale });
+      steps.crowd = def.arena.crowd.def;
+    }
+  }catch(e){ steps.crowdError = String(e); }
+  /* 7. lighting rig */
+  steps.rig = applyRig(def.arena.lighting.rig);
+  /* 8. post-steps (kit-dependent; retried by the wrap + poll) */
+  applyPost();
+  saveDraft();
+  return { ok:true, steps:steps, def:def };
+}
+function applyRig(rig){
+  /* 2k26 = the real ceiling rig + fixtures (arena systems); 2k19 =
+     the 2K19 ceiling GLB (mapped in registerPreset); procedural =
+     neither — the engine's own truss + cans. When arena systems is
+     absent, 2k26 falls back to 2k19 and says so in the status. */
+  var S = null;
+  try{ S = window.BANNON_ARENA_SYSTEMS; }catch(e){}
+  if (rig === '2k26' && S && S.setLighting){
+    try{ S.setLighting(true); return '2k26'; }catch(e){ return '2k26-error'; }
+  }
+  if (S && S.setLighting){ try{ S.setLighting(false); }catch(e){} }
+  if (rig === '2k26') return '2k19-fallback';
+  return rig;
+}
+function applyPost(){
+  if (!activeDef) return false;
+  /* stairs + titantron visibility (kit-dependent) */
+  var P = kitParts();
+  if (P){
+    try{
+      if (P.stairs) P.stairs.visible = !!activeDef.arena.parts.stairs;
+      if (P.tron) P.tron.visible = (activeDef.arena.parts.titantron === '2k26');
+    }catch(e){}
+  }
+  /* _CM overrides (kit-dependent; no-op when the def has none) */
+  applyOverrides();
+  /* announce tables (arena-dependent; re-attached per buildArena) */
+  attachAnnounceTables();
+  /* lightshow seed (moving-lights-dependent) */
+  seedLightshow();
+  return true;
+}
+/* _CM overrides: after the assembly brands the kit from the show, re-apply
+   the individual slots the def overrides, using the assembly's OWN
+   generators (same canvases, different colours). Originals are saved
+   under _creator* keys — never clobber the assembly's _orig* keys, or
+   setShow('none') could never restore the real 2K textures. Clearing
+   the overrides = re-running the assembly's apply, which restores its
+   own materials. */
+function disposeOverrides(){
+  overrideLive.textures.forEach(function(t){ try{ t.dispose(); }catch(e){} });
+  overrideLive.materials.forEach(function(m){ try{ m.dispose(); }catch(e){} });
+  overrideLive = { textures: [], materials: [] };
+}
+function overrideCanvasTexture(canvas, repeatX){
+  var t = new THREE.CanvasTexture(canvas);
+  t.encoding = THREE.sRGBEncoding;
+  t.anisotropy = 4;
+  if (repeatX && repeatX !== 1){ t.wrapS = THREE.RepeatWrapping; t.repeat.x = repeatX; }
+  overrideLive.textures.push(t);
+  return t;
+}
+function overrideStdMat(map){
+  var m = new THREE.MeshStandardMaterial({ map: map, roughness: 0.55, metalness: 0.0 });
+  m.side = THREE.DoubleSide;
+  overrideLive.materials.push(m);
+  return m;
+}
+function hasOverrides(){
+  if (!activeDef) return false;
+  var c = activeDef.arena.colors || {};
+  return !!(c.rope || c.turnbuckle || c.mat || c.postGlow);
+}
+function applyOverrides(){
+  if (!activeDef) return false;
+  var c = activeDef.arena.colors || {};
+  if (!hasOverrides()){
+    if (overridesOn){ clearOverrides(); }
+    return false;
+  }
+  if (!kitReady()) return false;
+  var P = kitParts();
+  if (!P || !P.kitGroup || !P.ropeGroup) return false;
+  var RA = window.BANNON_RING_ASSEMBLY;
+  if (!RA || !RA.generators) return false;
+  var G = RA.generators;
+  disposeOverrides();
+  var ropeMat = null, coverMat = null;
+  if (c.rope){
+    var rc = G.makeCanvas(256, 64); G.drawRopeBraid(rc, c.rope);
+    ropeMat = overrideStdMat(overrideCanvasTexture(rc, 32));
+  }
+  if (c.turnbuckle){
+    var cc = G.makeCanvas(512, 512); G.drawCoverArt(cc, { color1: c.turnbuckle });
+    coverMat = overrideStdMat(overrideCanvasTexture(cc));
+  }
+  var matTint = c.mat ? G.mix('#ffffff', c.mat, 0.75) : null;
+  function saveOrig(o, key, value){
+    if (!o.userData) o.userData = {};
+    if (o.userData[key] === undefined) o.userData[key] = value;
+  }
+  function meshMats(o){
+    if (!o.material) return [];
+    return Array.isArray(o.material) ? o.material : [o.material];
+  }
+  var counts = { rope:0, cover:0, mat:0, bulb:0 };
+  P.kitGroup.traverse(function(o){
+    if (!o.isMesh) return;
+    var n = o.name || '';
+    if (n === '_ring_mat' && matTint){
+      meshMats(o).forEach(function(m){
+        if (m.color){ saveOrig(m, '_creatorOrigColor', m.color.getHex()); m.color.set(matTint); }
+      });
+      counts.mat++;
+    }
+    if (c.postGlow){
+      meshMats(o).forEach(function(m){
+        if (m.name === '2k26_LED_Bulb_01_color' && m.emissive){
+          saveOrig(m, '_creatorOrigEmissive', m.emissive.getHex());
+          m.emissive.setHex(hexNum(c.postGlow));
+          counts.bulb++;
+        }
+      });
+    }
+  });
+  P.ropeGroup.traverse(function(o){
+    if (!o.isMesh) return;
+    var n = o.name || '';
+    if (/^rope_2k_/.test(n) && ropeMat){
+      saveOrig(o, '_creatorOrigMat', o.material);
+      o.material = ropeMat;
+      counts.rope++;
+    } else if (n === '_tb_cover' && coverMat){
+      saveOrig(o, '_creatorOrigMat', o.material);
+      o.material = coverMat;
+      counts.cover++;
+    }
+  });
+  overridesOn = true;
+  applyOverrides._last = counts;
+  return true;
+}
+function clearOverrides(){
+  disposeOverrides();
+  overridesOn = false;
+  /* re-run the assembly's apply: it restores its own materials (its
+     _orig* keys still hold the real 2K values — we never touched them). */
+  try{
+    var RA = window.BANNON_RING_ASSEMBLY;
+    if (RA && RA.apply) RA.apply();
+  }catch(e){}
+  return true;
+}
+/* lightshow: re-seed the engine's moving-light sweep from the chase
+   number (deterministic — the same chase always sweeps the same way).
+   2K's own chase colour/timing values aren't extracted, so this seeds
+   the PATTERN from the number; it does not claim to be 2K's chase. */
+function seedLightshow(){
+  if (!activeDef) return false;
+  var n = activeDef.arena.stage.lightshow;
+  if (n === null || n === undefined) return false;
+  var ML = null;
+  try{ ML = window.__arenaMovingLights; }catch(e){}
+  if (!ML || !ML.length) return false;
+  for (var i = 0; i < ML.length; i++){
+    var m = ML[i];
+    var s1 = (n * 2654435761 + i * 40503) >>> 0;
+    var s2 = (n * 40503 + i * 2654435761) >>> 0;
+    m.ph = ((s1 % 628) / 100);
+    m.sp = 0.3 + ((s2 % 90) / 100);
+    m.rx = 2.2 + ((s1 >> 8) % 20) / 10;
+    m.rz = 1.6 + ((s2 >> 8) % 16) / 10;
+  }
+  return true;
+}
+
+/* ── Announce tables ─────────────────────────────────────────────────
+   PROCEDURAL — no 2K26 announce-table GLB exists in hand (the ring kit
+   has no table; the 2K19 sets have none either). A desk + branded cloth
+   built from boxes, labelled procedural in the UI. Visual only in v1
+   (no collider — fighters pass through, like the procedural stage
+   props). Placed ringside on the camera side (+Z), inside the barricade
+   line (front 8.80 m), clear of the ramp (the ramp runs -Z). The cloth
+   faces the camera (+Z); the announcers' side faces the ring. */
+var TABLE_SPOTS = {
+  'front': [[0, 6.9]],
+  'front-left': [[-3.4, 6.9]],
+  'front-right': [[3.4, 6.9]],
+  'double': [[-3.4, 6.9], [3.4, 6.9]]
+};
+function drawAnnounceCloth(canvas, show){
+  var g = canvas.getContext('2d');
+  var W = canvas.width, H = canvas.height;
+  var RA = window.BANNON_RING_ASSEMBLY;
+  var G = (RA && RA.generators) || null;
+  var c1 = show.color1 || '#ff7a1a', c2 = show.color2 || '#111111';
+  var grad = g.createLinearGradient(0, 0, W, 0);
+  if (G){
+    grad.addColorStop(0, G.shade(c1, -0.45));
+    grad.addColorStop(0.5, c1);
+    grad.addColorStop(1, G.shade(c1, -0.45));
+  } else {
+    grad.addColorStop(0, '#111111'); grad.addColorStop(0.5, c1); grad.addColorStop(1, '#111111');
+  }
+  g.fillStyle = grad; g.fillRect(0, 0, W, H);
+  g.fillStyle = c2; g.fillRect(0, 0, W, 10); g.fillRect(0, H - 10, W, 10);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#ffffff';
+  var lines = G ? G.splitShowName(show.name || 'BANNON') : ['', show.name || 'BANNON'];
+  var big = lines[1] || lines[0] || 'BANNON';
+  if (G) G.fitFont(g, big, 940, 110, '900');
+  else g.font = '900 110px "Arial Black", Arial, sans-serif';
+  g.fillText(big, W / 2, H * 0.42);
+  g.fillStyle = 'rgba(255,255,255,0.85)';
+  g.font = '700 34px Arial, sans-serif';
+  g.fillText('B A N N O N', W / 2, H * 0.82);
+}
+function buildAnnounceTables(def){
+  removeAnnounceTables();
+  var placement = def.arena.announce.tables;
+  if (!placement || placement === 'none') return null;
+  var spots = TABLE_SPOTS[placement];
+  if (!spots) return null;
+  var show = def.show;
+  var group = new THREE.Group();
+  group.name = 'BANNON_CREATOR_ANNOUNCE';
+  var F = floorY();
+  var clothCanvas = document.createElement('canvas');
+  clothCanvas.width = 1024; clothCanvas.height = 256;
+  drawAnnounceCloth(clothCanvas, show);
+  var clothTex = new THREE.CanvasTexture(clothCanvas);
+  clothTex.encoding = THREE.sRGBEncoding;
+  clothTex.anisotropy = 4;
+  var topMat = new THREE.MeshStandardMaterial({ color:0x1a1a20, roughness:0.6, metalness:0.2 });
+  var legMat = new THREE.MeshStandardMaterial({ color:0x0c0c10, roughness:0.7, metalness:0.3 });
+  var clothMat = new THREE.MeshStandardMaterial({ map:clothTex, roughness:0.9, metalness:0.0 });
+  var trimMat = new THREE.MeshStandardMaterial({ color:hexNum(show.color1 || '#ff7a1a'),
+    emissive:hexNum(show.color1 || '#ff7a1a'), emissiveIntensity:0.5, roughness:0.4 });
+  spots.forEach(function(sp){
+    var desk = new THREE.Group();
+    /* desktop 2.4 × 0.75, top at 0.78 above the floor */
+    var top = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 0.75), topMat);
+    top.position.y = 0.78; top.castShadow = true; top.receiveShadow = true; desk.add(top);
+    /* legs */
+    [-1.05, 1.05].forEach(function(x){
+      var leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.74, 0.6), legMat);
+      leg.position.set(x, 0.37, 0); desk.add(leg);
+    });
+    /* branded cloth on the camera side (+Z face) */
+    var cloth = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.68), clothMat);
+    cloth.position.set(0, 0.38, 0.385); desk.add(cloth);
+    /* LED trim strip along the desktop edge */
+    var trim = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.04, 0.04), trimMat);
+    trim.position.set(0, 0.82, 0.37); desk.add(trim);
+    /* three chairs behind the desk (announcers' side, -Z) */
+    [-0.7, 0, 0.7].forEach(function(x){
+      var seat = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.06, 0.45), legMat);
+      seat.position.set(x, 0.45, -0.62); desk.add(seat);
+      var back = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.5, 0.06), legMat);
+      back.position.set(x, 0.72, -0.83); desk.add(back);
+    });
+    desk.position.set(sp[0], F, sp[1]);
+    group.add(desk);
+  });
+  announceGroup = group;
+  announceBuiltFor = def.id + '|' + placement + '|' + (show.color1 || '') + '|' + (show.name || '');
+  return group;
+}
+function attachAnnounceTables(){
+  if (!activeDef) return false;
+  var placement = activeDef.arena.announce.tables;
+  var ag = null;
+  try{ ag = window.arenaGroup; }catch(e){}
+  if (!ag) return false;
+  if (!placement || placement === 'none'){
+    removeAnnounceTables();
+    return true;
+  }
+  var sig = activeDef.id + '|' + placement + '|' + (activeDef.show.color1 || '') + '|' + (activeDef.show.name || '');
+  if (!announceGroup || announceBuiltFor !== sig) buildAnnounceTables(activeDef);
+  if (announceGroup && announceGroup.parent !== ag){
+    try{ ag.add(announceGroup); }catch(e){ return false; }
+  }
+  return true;
+}
+function removeAnnounceTables(){
+  if (announceGroup && announceGroup.parent){
+    try{ announceGroup.parent.remove(announceGroup); }catch(e){}
+  }
+  announceGroup = null;
+  announceBuiltFor = null;
+}
+
+/* ── Opening pyro ────────────────────────────────────────────────────
+   The arena's pyro level fires when a fight starts here (same vocabulary
+   as the entrance kit: NONE / STAGE / RINGPOST / FULL). Fired through
+   BANNON_FX inside a ceremony window — the engine's own pyro gate. */
+function firePyro(level, colorHex){
+  var FX = null;
+  try{ FX = window.BANNON_FX; }catch(e){}
+  if (!FX || !FX.ceremony) return false;
+  level = level || 'NONE';
+  if (level === 'NONE') return false;
+  var col = hexNum(colorHex || '#ffaa22');
+  try{ FX.ceremony(6); }catch(e){}
+  try{
+    if ((level === 'STAGE' || level === 'FULL') && FX.stagePyro) FX.stagePyro();
+    if ((level === 'RINGPOST' || level === 'FULL') && FX.pyroBurst){
+      /* the four corner posts (2K ring: ±2.943) */
+      FX.pyroBurst(-2.943, -2.943, col, 80);
+      FX.pyroBurst(2.943, -2.943, col, 80);
+      FX.pyroBurst(-2.943, 2.943, col, 80);
+      FX.pyroBurst(2.943, 2.943, col, 80);
+    }
+    if (level === 'FULL' && FX.pyroBurst){
+      FX.pyroBurst(0, -6, col, 90);
+      FX.pyroBurst(0, 6, col, 90);
+    }
+  }catch(e){ return false; }
+  return true;
+}
+function testPyro(){
+  var def = draft || activeDef;
+  if (!def) return false;
+  var level = (def.arena && def.arena.stage && def.arena.stage.pyro) || 'NONE';
+  return firePyro(level, def.show.color1);
+}
+
+/* ── 6. Wraps + poll ───────────────────────────────────────────────── */
+if (typeof buildArena === 'function'){
+  var _origBuildArena = (typeof window !== 'undefined' && window.buildArena) ? window.buildArena : buildArena;
+  window.buildArena = function(){
+    var r = _origBuildArena.apply(this, arguments);
+    /* the assembly's branding ran inside (it wraps buildArena too, and
+       loads before this brick, so its wrap is inner). Post-steps last. */
+    try{ applyPost(); }catch(e){
+      try{ console.warn('[BANNON_CREATOR] buildArena wrap:', e); }catch(_){}
+    }
+    return r;
+  };
+}
+/* an external setShow (Universe mode, the shows brick) re-brands the kit
+   from the show — re-apply the _CM overrides right after, or a show
+   switch silently drops them. */
+try{
+  var _RA = window.BANNON_RING_ASSEMBLY;
+  if (_RA && typeof _RA.setShow === 'function' && !_RA.setShow.__creatorWrapped){
+    var _origSetShow = _RA.setShow;
+    var _wrappedSetShow = function(id){
+      var r = _origSetShow.apply(this, arguments);
+      try{ applyOverrides(); }catch(e){}
+      return r;
+    };
+    _wrappedSetShow.__creatorWrapped = true;
+    _RA.setShow = _wrappedSetShow;
+  }
+}catch(e){}
+/* opening pyro on fight start */
+try{
+  if (typeof window.startFight === 'function' && !window.startFight.__creatorWrapped){
+    var _origStartFight = window.startFight;
+    var _wrappedStartFight = function(){
+      var r = _origStartFight.apply(this, arguments);
+      try{
+        if (activeDef && activeDef.arena && activeDef.arena.stage &&
+            activeDef.arena.stage.pyro && activeDef.arena.stage.pyro !== 'NONE'){
+          var self = this;
+          setTimeout(function(){
+            try{ firePyro(activeDef.arena.stage.pyro, activeDef.show.color1); }catch(e){}
+          }, 900);
+        }
+      }catch(e){}
+      return r;
+    };
+    _wrappedStartFight.__creatorWrapped = true;
+    /* keep the other wrappers' flags so later bricks don't double-wrap */
+    for (var _k in _origStartFight){ try{ _wrappedStartFight[_k] = _origStartFight[_k]; }catch(e){} }
+    window.startFight = _wrappedStartFight;
+  }
+}catch(e){}
+/* 1 s poll backstop (same pattern as the arena-systems seating poll):
+   the kit's first attach + the assembly's retry can both land AFTER
+   applyPost runs — re-apply the post-steps until they stick, then idle.
+   Cheap when idle: one kitReady() check + one material-identity check. */
+function pollTick(){
+  if (!enabled || !activeDef) return;
+  try{
+    if (!kitReady()) return;
+    /* overrides: if configured but not on the ropes, re-apply */
+    if (hasOverrides() && !overridesOn) applyPost();
+    else {
+      /* verify the rope override is still the live material — the
+         assembly's retry can re-brand after us and clobber it */
+      if (hasOverrides() && overridesOn && activeDef.arena.colors.rope){
+        var P = kitParts();
+        var found = false, mine = false;
+        if (P && P.ropeGroup){
+          P.ropeGroup.traverse(function(o){
+            if (!o.isMesh || found) return;
+            if (/^rope_2k_/.test(o.name || '')){
+              found = true;
+              mine = (overrideLive.materials.indexOf(o.material) >= 0);
+            }
+          });
+        }
+        if (found && !mine) applyPost();
+      }
+      /* tables + stairs + tron + lightshow re-attach cheaply */
+      attachAnnounceTables();
+      var P2 = kitParts();
+      if (P2){
+        if (P2.stairs) P2.stairs.visible = !!activeDef.arena.parts.stairs;
+        if (P2.tron) P2.tron.visible = (activeDef.arena.parts.titantron === '2k26');
+      }
+    }
+  }catch(e){}
+}
+try{ pollTimer = setInterval(pollTick, 1000); }catch(e){}
+
+/* ── 7. Play ─────────────────────────────────────────────────────────
+   PLAY IN THIS ARENA: apply the draft, close the panel, start a match.
+   A card match (the show's first playable match) goes through the
+   Universe's playMatch, like the CREATE_SHOW runner; otherwise the
+   menu's match setup (or BANNON vs the selected opponent) starts. */
+function play(){
+  if (!draft) return { ok:false, errors:['nothing to play — open the creator first'] };
+  var res = applyDef(draft);
+  if (!res.ok) return res;
+  saveShowDraft();
+  closePanel();
+  var m = null;
+  try{
+    var card = (draft.show.card || []).filter(function(x){ return x && x.a && x.b; });
+    if (card.length) m = card[0];
+  }catch(e){}
+  try{
+    var CS = window.BANNON_CREATE_SHOW_2K26;
+    if (m && CS && CS.runMatch){ setTimeout(function(){ try{ CS.runMatch(m); }catch(e){} }, 600); return { ok:true, match:m }; }
+  }catch(e){}
+  try{
+    var p2 = 'VIPER';
+    try{
+      var on = document.getElementById('oppName');
+      if (on && on.textContent) p2 = on.textContent.trim();
+    }catch(e){}
+    window.MATCH_SETUP = { p1Name:'BANNON', p2Name:p2, p1Control:'YOU', p2Control:'CPU' };
+    if (typeof window.startFight === 'function'){
+      setTimeout(function(){ try{ window.startFight(); }catch(e){} }, 600);
+      return { ok:true, match:{ a:'BANNON', b:p2 } };
+    }
+  }catch(e){ return { ok:false, errors:[String(e)] }; }
+  return { ok:false, errors:['could not start the match'] };
+}
+function saveShowDraft(){
+  if (!draft) return;
+  var all = loadSaved();
+  all[draft.id] = clone(draft);
+  saveSaved(all);
+}
+
+/* ── 8. Import / export ────────────────────────────────────────────── */
+function download(filename, text){
+  var blob = new Blob([text], { type:'text/plain' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 5000);
+}
+function exportJSON(){
+  if (!draft) return false;
+  var v = validate(draft);
+  if (!v.ok){ toast('Cannot export: ' + v.errors[0]); return false; }
+  download((draft.id || 'show-arena') + '.showarena.json', JSON.stringify(draft, null, 2));
+  return true;
+}
+function importJSONText(text){
+  var def = null;
+  try{ def = JSON.parse(text); }catch(e){ return { ok:false, errors:['not valid JSON: ' + e.message] }; }
+  var v = validate(def);
+  if (!v.ok) return { ok:false, errors:v.errors };
+  draft = def;
+  saveDraft();
+  renderPanel();
+  return { ok:true, def:def };
+}
+function exportShowProfile(){
+  if (!draft) return false;
+  try{
+    var CS = window.BANNON_CREATE_SHOW_2K26;
+    if (!CS || !CS.writeShowProfile){ toast('Create-A-Show brick not loaded.'); return false; }
+    var csv = CS.writeShowProfile(draft.show);
+    download((draft.show.name || 'SHOW').replace(/[^A-Z0-9]+/gi, '_') + '.showprofile', csv + '\r\n');
+    return true;
+  }catch(e){ toast('Export failed: ' + e.message); return false; }
+}
+function exportArenaProfile(){
+  if (!draft) return false;
+  try{
+    var CA = window.BANNON_CREATE_ARENA_2K26;
+    if (!CA || !CA.writeArenaProfile){ toast('Create-A-Arena brick not loaded.'); return false; }
+    /* LOSSY by design: the .arenaprofile format has no part slots — it
+       carries the profile fields only. The .showarena.json is the full
+       fidelity export; the UI says so next to the button. */
+    var csv = CA.writeArenaProfile({
+      slot: null, name: draft.arena.name, template: draft.arena.template,
+      venueSize: draft.arena.venueSize, show: '', announcer: 'MIKE ROME',
+      logo: 'NONE', era: 'NONE', logoPosition: 'TOP RIGHT', menuImage: 12,
+      variantOf: 0, accent: hexNum(draft.arena.colors.accent)
+    });
+    download((draft.arena.name || 'ARENA').replace(/[^A-Z0-9]+/gi, '_') + '.arenaprofile', csv + '\r\n');
+    return true;
+  }catch(e){ toast('Export failed: ' + e.message); return false; }
+}
+
+/* ── 9. The creator panel (K2 look, right sheet — the arena previews live on the left) ── */
+var panel = null;
+var SECTIONS = [
+  { id:'show',     label:'Show',      sub:'Name, brand, colours' },
+  { id:'ring',     label:'Ring',      sub:'Parts, shape, _CM colours' },
+  { id:'stage',    label:'Stage',     sub:'Set, ramp, tron, pyro' },
+  { id:'lighting', label:'Lighting',  sub:'Rig + mood' },
+  { id:'crowd',    label:'Crowd',     sub:'Bowl, mode, heat' },
+  { id:'branding', label:'Branding',  sub:'Logo, apron, tron images' },
+  { id:'saved',    label:'Saved',     sub:'Your shows + arenas' }
+];
+function el(tag, css, text){
+  var d = document.createElement(tag);
+  if (css) d.style.cssText = css;
+  if (text != null) d.textContent = text;
+  return d;
+}
+function buildPanel(){
+  if (panel) return;
+  panel = document.createElement('div');
+  panel.id = 'bannon-creator-panel';
+  panel.style.cssText = 'position:fixed;top:0;right:0;bottom:0;width:740px;max-width:96vw;z-index:100002;' +
+    'background:' + K2.bg + ';border-left:1px solid ' + K2.borderStrong + ';' +
+    'padding:16px 18px;color:' + K2.text + ';font:13px sans-serif;overflow:auto;display:none;' +
+    'box-shadow:-10px 0 40px #000c;';
+  document.body.appendChild(panel);
+}
+function selRow(label, options, value, onChange){
+  var wrap = el('div', 'display:flex;align-items:center;gap:8px;margin:5px 0;');
+  wrap.appendChild(el('span', 'width:110px;color:' + K2.muted + ';letter-spacing:1px;flex:none;', label));
+  var s = el('select', 'flex:1;background:' + K2.row + ';border:1px solid ' + K2.borderStrong + ';color:' + K2.text + ';padding:6px;border-radius:6px;min-width:0;');
+  options.forEach(function(o){
+    var op = document.createElement('option'); op.value = o.v; op.textContent = o.t; s.appendChild(op);
+  });
+  s.value = value;
+  s.onchange = function(){ onChange(s.value); };
+  wrap.appendChild(s);
+  return wrap;
+}
+function textRow(label, value, onChange, placeholder){
+  var wrap = el('div', 'display:flex;align-items:center;gap:8px;margin:5px 0;');
+  wrap.appendChild(el('span', 'width:110px;color:' + K2.muted + ';letter-spacing:1px;flex:none;', label));
+  var inp = el('input', 'flex:1;background:' + K2.row + ';border:1px solid ' + K2.borderStrong + ';color:' + K2.text + ';padding:6px;border-radius:6px;min-width:0;');
+  inp.value = value || ''; inp.placeholder = placeholder || '';
+  inp.oninput = function(){ onChange(inp.value); };
+  wrap.appendChild(inp);
+  return wrap;
+}
+function colorRow(label, value, onChange){
+  var wrap = el('div', 'display:flex;align-items:center;gap:8px;margin:5px 0;');
+  wrap.appendChild(el('span', 'width:110px;color:' + K2.muted + ';letter-spacing:1px;flex:none;', label));
+  var ci = el('input', 'flex:1;height:30px;background:' + K2.row + ';border:1px solid ' + K2.borderStrong + ';border-radius:6px;cursor:pointer;');
+  ci.type = 'color'; ci.value = value || '#e31837';
+  ci.onchange = function(){ onChange(ci.value); };
+  wrap.appendChild(ci);
+  var sw = el('span', 'width:64px;color:' + K2.muted + ';font:11px monospace;', value || '');
+  wrap.appendChild(sw);
+  return wrap;
+}
+function btn(label, bg, fn, flex){
+  var b = el('button', 'background:' + bg + ';border:none;color:#fff;font:bold 12px sans-serif;padding:9px 12px;border-radius:7px;cursor:pointer;' + (flex ? 'flex:1;' : ''));
+  b.textContent = label; b.onclick = fn;
+  return b;
+}
+function sectionBox(title){
+  var box = el('div', 'background:' + K2.panel + ';border:1px solid ' + K2.border + ';padding:10px;border-radius:8px;margin-bottom:10px;');
+  box.appendChild(el('b', 'color:' + K2.text + ';letter-spacing:1px;', title));
+  return box;
+}
+function note(text){
+  return el('p', 'color:' + K2.muted + ';margin:4px 0 10px;font-size:12px;line-height:1.5;', text);
+}
+function radioRows(options, value, onPick){
+  var box = el('div');
+  options.forEach(function(o){
+    var on = (o.v === value);
+    var r = el('div', 'padding:8px 10px;border-radius:6px;cursor:pointer;margin-bottom:4px;' +
+      (on ? SEL_ROW : 'background:' + K2.row + ';border:1px solid ' + K2.border + ';'));
+    r.appendChild(el('div', 'font-weight:700;font-size:12px;', o.t));
+    if (o.src) r.appendChild(el('div', 'font-size:11px;color:' + (on ? 'rgba(255,255,255,0.8)' : K2.muted) + ';', o.src));
+    r.onclick = function(){ onPick(o.v); };
+    box.appendChild(r);
+  });
+  return box;
+}
+function rosterNames(){
+  try{
+    var CS = window.BANNON_CREATE_SHOW_2K26;
+    if (CS && CS.rosterNames) return CS.rosterNames();
+    if (typeof window.ROSTER_ALL === 'function'){
+      var rows = window.ROSTER_ALL() || [];
+      var names = rows.map(function(r){ return r.name || r.label; }).filter(Boolean);
+      if (names.length) return names;
+    }
+  }catch(e){}
+  return ['BANNON','VIPER','STICK_UP','GOLEM','MAIME','FINXSSE'];
+}
+function trackOptions(){
+  try{
+    var CS = window.BANNON_CREATE_SHOW_2K26;
+    if (CS && CS.trackList) return CS.trackList().map(function(t){ return { v:t.id, t:t.name || t.id }; });
+  }catch(e){}
+  return [{ v:'bannon_theme', t:'BANNON Theme' }];
+}
+function presetOptions(){
+  var groups = { 'BANNON 2K': [], 'WWE 2K26': [], 'BANNON': [], 'CREATOR': [] };
+  try{
+    var keys = Object.keys(window.ARENA_PRESETS || {});
+    keys.forEach(function(k){
+      var P = window.ARENA_PRESETS[k] || {};
+      var label = P.name || k;
+      if (k.indexOf('CRT_') === 0) groups['CREATOR'].push({ key:k, label:label });
+      else if (/_2K$/.test(k)) groups['BANNON 2K'].push({ key:k, label:label });
+      else if (k.indexOf('K26_') === 0 || k === 'FACE_CLUB_6' || k === 'SIXSIDED_BANNON') groups['WWE 2K26'].push({ key:k, label:label });
+      else groups['BANNON'].push({ key:k, label:label });
+    });
+  }catch(e){}
+  Object.keys(groups).forEach(function(g){ groups[g].sort(function(a,b){ return a.label < b.label ? -1 : 1; }); });
+  return groups;
+}
+function imageOptions(surface){
+  var out = [{ v:'', t:'(none — canvas fallback)' }];
+  try{
+    var IM = window.BANNON_IMAGES;
+    if (IM && IM.list){
+      IM.list(surface).forEach(function(s){
+        out.push({ v:s.path, t:s.show + ' · ' + s.name + ' (' + s.slot + ')' });
+      });
+    }
+  }catch(e){}
+  return out;
+}
+function showCardPreview(){
+  var s = draft.show, a = draft.arena;
+  var card = el('div', 'border-radius:8px;border:1px solid ' + K2.borderStrong + ';padding:12px;margin-bottom:10px;' +
+    'background:linear-gradient(135deg,' + (s.color1 || '#e31837') + ' 0%,' + (s.color2 || '#111111') + ' 100%);');
+  card.appendChild(el('div', 'font-size:10px;font-weight:700;letter-spacing:2px;color:rgba(255,255,255,0.7);', (s.brand || 'CUSTOM') + ' · ' + (s.day || 'FRIDAY')));
+  card.appendChild(el('div', 'font-size:20px;font-weight:900;color:#fff;margin-top:2px;', s.name || 'UNTITLED SHOW'));
+  if (s.slogan) card.appendChild(el('div', 'font-size:12px;font-style:italic;color:rgba(255,255,255,0.85);margin-top:2px;', '“' + s.slogan + '”'));
+  var meta = el('div', 'font-size:12px;color:rgba(255,255,255,0.85);margin-top:8px;line-height:1.7;');
+  meta.appendChild(el('div', '', 'Arena: ' + (a.name || a.key) + '  ·  ' + a.parts.apron + ' apron  ·  ' + a.parts.posts + ' posts  ·  ' + a.parts.barricade + ' barricade'));
+  meta.appendChild(el('div', '', 'Stage: ' + a.stage.set + ' set  ·  Rig: ' + a.lighting.rig + '  ·  Crowd: ' + a.crowd.def + ' / ' + a.crowd.mode + '  ·  Tables: ' + a.announce.tables));
+  card.appendChild(meta);
+  return card;
+}
+function applyDraft(){
+  if (!draft) return;
+  /* keep the ids in sync: the arena key follows the show for book shows,
+     and stays a CRT_ key for customs. */
+  var res = applyDef(draft);
+  if (!res.ok) toast('Apply failed: ' + res.errors[0]);
+  return res;
+}
+function renderPanel(){
+  buildPanel(); panel.innerHTML = '';
+  if (!draft){
+    draft = loadDraft();
+    if (!draft){ draft = blankDef(); draft.id = 'creator_new'; draft.show.id = 'creator_new';
+      draft.arena.key = newCustomKey('MY ARENA'); draft.arena.name = 'MY ARENA';
+      draft.show.arenaKey = draft.arena.key; }
+  }
+  var h = el('div', 'display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;');
+  var titleBox = el('div');
+  var tb = el('div', 'font-size:11px;font-weight:900;letter-spacing:2.5px;', '');
+  tb.innerHTML = '<span style="color:' + K2.red + ';">BANNON</span> <span style="color:' + K2.text + ';">CREATIONS</span> <span style="color:' + K2.faint + ';">/ SHOW + ARENA</span>';
+  titleBox.appendChild(tb);
+  titleBox.appendChild(el('div', 'color:' + K2.text + ';font-size:24px;font-weight:900;letter-spacing:1px;margin-top:4px;', 'CREATE-A-SHOW + ARENA'));
+  titleBox.appendChild(el('div', 'color:' + K2.muted + ';font-size:11px;letter-spacing:1px;margin-top:2px;', 'WWE 2K26 PARTS · BANNON SHOWS · PLAYABLE ARENA'));
+  h.appendChild(titleBox);
+  var x = el('button', 'background:none;border:none;color:' + K2.text + ';font-size:20px;cursor:pointer;', '✕');
+  x.onclick = closePanel; h.appendChild(x);
+  panel.appendChild(h);
+  panel.appendChild(showCardPreview());
+  var body = el('div', 'display:flex;gap:12px;align-items:flex-start;');
+  var list = el('div', 'width:150px;flex:none;');
+  SECTIONS.forEach(function(sec){
+    var row = el('div', 'padding:8px 10px;border-radius:6px;cursor:pointer;margin-bottom:4px;' +
+      (section === sec.id ? SEL_ROW : 'background:' + K2.row + ';border:1px solid ' + K2.border + ';'));
+    row.appendChild(el('div', 'font-weight:700;font-size:12px;', sec.label));
+    row.appendChild(el('div', 'font-size:11px;color:' + (section === sec.id ? 'rgba(255,255,255,0.8)' : K2.muted) + ';', sec.sub));
+    row.onclick = function(){ section = sec.id; renderPanel(); };
+    list.appendChild(row);
+  });
+  body.appendChild(list);
+  var content = el('div', 'flex:1;min-width:0;');
+  renderSection(content);
+  body.appendChild(content);
+  panel.appendChild(body);
+  /* action bar — always visible */
+  var bar = el('div', 'display:flex;gap:8px;margin-top:14px;padding-top:10px;border-top:1px solid ' + K2.border + ';');
+  bar.appendChild(btn('APPLY', K2.red, function(){ applyDraft(); toast('Arena applied: ' + draft.arena.name); }, true));
+  bar.appendChild(btn('▶ PLAY IN THIS ARENA', K2.green, function(){ play(); }, true));
+  bar.appendChild(btn('TEST PYRO', K2.panelDark, function(){ if (!testPyro()) toast('Pyro is NONE for this arena — set it in Stage.'); }, false));
+  panel.appendChild(bar);
+  var prompts = el('div', 'display:flex;gap:16px;margin-top:10px;font-size:11px;font-weight:700;letter-spacing:1px;color:' + K2.muted + ';');
+  [['A', K2.green, 'APPLY'], ['X', K2.blue, 'PLAY'], ['B', K2.red, 'BACK']].forEach(function(pr){
+    var sp = el('span');
+    sp.innerHTML = '<span style="display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;background:' + pr[1] + ';color:#fff;margin-right:5px;">' + pr[0] + '</span>' + pr[2];
+    prompts.appendChild(sp);
+  });
+  panel.appendChild(prompts);
+  panel.style.display = 'block';
+}
+function renderSection(content){
+  var box, row;
+  if (section === 'show'){
+    box = sectionBox('SHOW');
+    box.appendChild(note('The show this arena belongs to. Pick a book show to build its arena, or start a new one. The full card / titles / rankings editor lives in Create-A-Show — this section covers the show\'s identity + colours, which is what the arena wears.'));
+    /* show picker: book shows + saved customs + new */
+    var showOpts = [{ v:'__new__', t:'+ NEW SHOW' }];
+    BOOK_SHOWS.forEach(function(id){
+      var b = bookShowById(id);
+      if (b) showOpts.push({ v:id, t:b.name + ' (' + b.brand + ')' });
+    });
+    var saved = savedShows();
+    Object.keys(saved).forEach(function(id){
+      var sv = saved[id];
+      if (BOOK_SHOWS.indexOf(id) < 0) showOpts.push({ v:'saved:' + id, t:(sv.name || id) + ' (saved)' });
+    });
+    var curShow = (draft.id === 'creator_new') ? '__new__' : draft.id;
+    /* a renamed-but-unsaved draft is neither a book show nor saved yet —
+       list it as the current show so the picker never shows a blank row */
+    if (curShow !== '__new__' && BOOK_SHOWS.indexOf(curShow) < 0 && !saved[curShow])
+      showOpts.push({ v:curShow, t:(draft.show.name || draft.id) + ' (current)' });
+    box.appendChild(selRow('SHOW', showOpts, curShow, function(v){
+      if (v === '__new__'){
+        var keep = draft.arena;
+        draft = blankDef();
+        draft.id = 'creator_new'; draft.show.id = 'creator_new';
+        draft.arena = keep;
+        draft.arena.key = newCustomKey(draft.arena.name || 'MY ARENA');
+        draft.show.arenaKey = draft.arena.key;
+      } else if (v.indexOf('saved:') === 0){
+        var sv2 = saved[v.slice(6)];
+        if (sv2){ draft.show = clone(sv2); draft.id = sv2.id; draft.show.arenaKey = draft.arena.key; }
+      } else {
+        var b2 = bookShowById(v);
+        if (b2){
+          draft.id = b2.id;
+          draft.show = clone(b2);
+          /* the book show's arena is its home preset; the def's arena
+             starts from that preset so the parts match the show */
+          draft.arena.key = b2.arenaKey;
+          draft.arena.name = b2.arenaKey.replace(/_2K$/, '');
+          draft.arena.base = b2.arenaKey;
+          draft.show.arenaKey = b2.arenaKey;
+          draft.arena.colors.accent = b2.color1;
+          draft.arena.colors.tron = b2.color1;
+        }
+      }
+      saveDraft(); renderPanel();
+    }));
+    box.appendChild(textRow('SHOW NAME', draft.show.name, function(v){ draft.show.name = v.toUpperCase();
+      /* still the unsaved default? the id follows the name (lowercase, like
+         the book-show ids) so two customs never collide on 'creator_new' */
+      if (draft.id === 'creator_new'){ var s = slugOf(v).toLowerCase() || 'creator_new'; draft.id = s; draft.show.id = s; }
+      saveDraft(); }, 'e.g. FRIDAY NIGHT BANNON'));
+    box.appendChild(selRow('BRAND', BRANDS.map(function(b){ return { v:b, t:b }; }), draft.show.brand, function(v){ draft.show.brand = v; saveDraft(); }));
+    box.appendChild(selRow('DAY', DAYS.map(function(d){ return { v:d, t:d.charAt(0) + d.slice(1).toLowerCase() }; }), draft.show.day, function(v){ draft.show.day = v; saveDraft(); }));
+    box.appendChild(textRow('SLOGAN', draft.show.slogan, function(v){ draft.show.slogan = v; saveDraft(); }, 'The line under the name (optional)'));
+    box.appendChild(selRow('THEME SONG', trackOptions(), draft.show.themeSong, function(v){ draft.show.themeSong = v; saveDraft(); }));
+    box.appendChild(selRow('GRAPHICS', GRAPHICS.map(function(g){ return { v:g, t:g }; }), draft.show.graphics, function(v){ draft.show.graphics = v; saveDraft(); }));
+    box.appendChild(colorRow('COLOUR 1', draft.show.color1, function(v){ draft.show.color1 = v; draft.arena.colors.accent = v; draft.arena.colors.tron = v; saveDraft(); applyDraft(); renderPanel(); }));
+    box.appendChild(colorRow('COLOUR 2', draft.show.color2, function(v){ draft.show.color2 = v; saveDraft(); applyDraft(); renderPanel(); }));
+    var roster = rosterNames();
+    var gmOpts = [{ v:'', t:'(no GM)' }].concat(roster.map(function(n){ return { v:n, t:n }; }));
+    box.appendChild(selRow('GM', gmOpts, draft.show.gm || '', function(v){ draft.show.gm = v; saveDraft(); }));
+    box.appendChild(el('p', 'color:' + K2.muted + ';margin:10px 0 4px;', 'Participants: ' + (draft.show.participants || []).length + ' signed — tap to toggle.'));
+    var plist = el('div', 'max-height:180px;overflow:auto;');
+    roster.forEach(function(n){
+      var on = (draft.show.participants || []).indexOf(n) >= 0;
+      var r = el('div', 'display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:6px;cursor:pointer;margin-bottom:2px;' +
+        (on ? SEL_ROW : 'background:' + K2.row + ';border:1px solid ' + K2.border + ';'));
+      r.appendChild(el('span', 'width:16px;height:16px;border-radius:3px;border:1px solid ' + (on ? '#fff' : K2.muted) + ';text-align:center;line-height:16px;font-size:12px;flex:none;', on ? '✓' : ''));
+      r.appendChild(el('span', 'flex:1;', n));
+      r.onclick = function(){
+        var ix = draft.show.participants.indexOf(n);
+        if (ix >= 0) draft.show.participants.splice(ix, 1); else draft.show.participants.push(n);
+        saveDraft(); renderPanel();
+      };
+      plist.appendChild(r);
+    });
+    box.appendChild(plist);
+    row = el('div', 'display:flex;gap:8px;margin-top:10px;');
+    row.appendChild(btn('OPEN FULL SHOW EDITOR →', K2.panelDark, function(){
+      closePanel();
+      try{ var CS = window.BANNON_CREATE_SHOW_2K26; if (CS && CS.open) CS.open(); }catch(e){}
+    }, true));
+    box.appendChild(row);
+    content.appendChild(box);
+  } else if (section === 'ring'){
+    box = sectionBox('RING — REAL 2K26 PARTS');
+    box.appendChild(note('The ring is assembled the way 2K26 assembles it: a slot table + parts authored in ring space (docs/2K26-RING-ASSEMBLY.md). Every choice below is a real 2K26 part. The _CM colour slots follow the show by default — set an override to paint one slot its own colour.'));
+    box.appendChild(textRow('ARENA NAME', draft.arena.name, function(v){ draft.arena.name = v.toUpperCase();
+      /* still the default key? it follows the arena name (book-show *_2K
+         keys are never re-derived) */
+      if (draft.arena.key === newCustomKey('MY ARENA')){ draft.arena.key = newCustomKey(v); draft.show.arenaKey = draft.arena.key; }
+      saveDraft(); }, 'MY ARENA'));
+    /* base preset picker */
+    var groups = presetOptions();
+    var bw = el('div', 'display:flex;align-items:center;gap:8px;margin:5px 0;');
+    bw.appendChild(el('span', 'width:110px;color:' + K2.muted + ';letter-spacing:1px;flex:none;', 'BASE PRESET'));
+    var bsel = el('select', 'flex:1;background:' + K2.row + ';border:1px solid ' + K2.borderStrong + ';color:' + K2.text + ';padding:6px;border-radius:6px;min-width:0;');
+    Object.keys(groups).forEach(function(g){
+      if (!groups[g].length) return;
+      var og = document.createElement('optgroup'); og.label = g + ' (' + groups[g].length + ')';
+      groups[g].forEach(function(o){ var op = document.createElement('option'); op.value = o.key; op.textContent = o.label; og.appendChild(op); });
+      bsel.appendChild(og);
+    });
+    bsel.value = draft.arena.base || 'BUC';
+    bsel.onchange = function(){ draft.arena.base = bsel.value; saveDraft(); applyDraft(); renderPanel(); };
+    bw.appendChild(bsel);
+    box.appendChild(bw);
+    box.appendChild(selRow('RING SHAPE', [
+      { v:'rect', t:'4-sided — the real 2K26 kit' },
+      { v:'hex-djv', t:'6-sided · Face Club (Def Jam Vendetta)' },
+      { v:'hex-tna', t:'6-sided · Bannon (TNA dims)' }
+    ], draft.arena.ringShape, function(v){ draft.arena.ringShape = v; saveDraft(); applyDraft(); renderPanel(); }));
+    box.appendChild(el('b', 'color:' + K2.text + ';letter-spacing:1px;', 'APRON'));
+    box.appendChild(radioRows(PART_CATALOG.apron, draft.arena.parts.apron, function(v){ draft.arena.parts.apron = v; saveDraft(); applyDraft(); renderPanel(); }));
+    box.appendChild(el('b', 'color:' + K2.text + ';letter-spacing:1px;', 'CORNER POSTS'));
+    box.appendChild(radioRows(PART_CATALOG.posts, draft.arena.parts.posts, function(v){ draft.arena.parts.posts = v; saveDraft(); applyDraft(); renderPanel(); }));
+    box.appendChild(el('b', 'color:' + K2.text + ';letter-spacing:1px;', 'BARRICADE'));
+    box.appendChild(radioRows(PART_CATALOG.barricade, draft.arena.parts.barricade, function(v){ draft.arena.parts.barricade = v; saveDraft(); applyDraft(); renderPanel(); }));
+    box.appendChild(el('b', 'color:' + K2.text + ';letter-spacing:1px;', 'RING STEPS + TITANTRON'));
+    box.appendChild(radioRows([
+      { v:'stairs-on', t:'Ring steps — ON', src:'stairs.glb · 2K26 silver steps, front-left of the ring' },
+      { v:'stairs-off', t:'Ring steps — OFF', src:'hidden (the steps stay in the kit)' }
+    ], draft.arena.parts.stairs ? 'stairs-on' : 'stairs-off', function(v){ draft.arena.parts.stairs = (v === 'stairs-on'); saveDraft(); applyDraft(); renderPanel(); }));
+    box.appendChild(radioRows([
+      { v:'2k26', t:'2K26 Titantron — ON', src:'titantron.glb · 2K26 · 19.5 m screen, 33 m out on the stage side' },
+      { v:'hidden', t:'2K26 Titantron — OFF', src:'hidden (the stage tron + 2K19 set trons still show)' }
+    ], draft.arena.parts.titantron, function(v){ draft.arena.parts.titantron = v; saveDraft(); applyDraft(); renderPanel(); }));
+    /* _CM overrides */
+    var cmBox = sectionBox('COLOURS — THE _CM SLOTS');
+    cmBox.appendChild(note('Each slot follows the show\'s Colour 1 unless you override it. Rope_CM paints the braid (a tint can\'t work — the real rope is red); Turnbuckle_CM paints the covers; RingMat_CM tints the canvas 75% toward the colour; CornerPost_CM sets the LED-post glow.'));
+    [['rope','ROPE (Rope_CM)'],['turnbuckle','TURNBUCKLE (Turnbuckle_CM)'],['mat','MAT (RingMat_CM)'],['postGlow','POST GLOW (CornerPost_CM)']].forEach(function(pair){
+      var key = pair[0];
+      var cur = draft.arena.colors[key];
+      var w = el('div', 'display:flex;align-items:center;gap:8px;margin:5px 0;');
+      w.appendChild(el('span', 'width:150px;color:' + K2.text + ';flex:none;', pair[1]));
+      var follow = el('button', 'background:' + (cur ? K2.row : K2.red) + ';border:1px solid ' + K2.borderStrong + ';color:#fff;padding:6px 10px;border-radius:6px;cursor:pointer;font:bold 11px sans-serif;', cur ? 'FOLLOW SHOW' : 'FOLLOWING SHOW ✓');
+      follow.onclick = function(){ draft.arena.colors[key] = null; saveDraft(); applyDraft(); renderPanel(); };
+      w.appendChild(follow);
+      var ci = el('input', 'flex:1;height:30px;background:' + K2.row + ';border:1px solid ' + K2.borderStrong + ';border-radius:6px;cursor:pointer;');
+      ci.type = 'color'; ci.value = cur || draft.show.color1 || '#e31837';
+      ci.onchange = function(){ draft.arena.colors[key] = ci.value; saveDraft(); applyDraft(); renderPanel(); };
+      w.appendChild(ci);
+      cmBox.appendChild(w);
+    });
+    content.appendChild(box);
+    content.appendChild(cmBox);
+    var fixBox = sectionBox('IN THE KIT (ONE REAL PART EACH)');
+    fixBox.appendChild(note('These slots have exactly one real 2K26 part in hand — they ship with the kit and aren\'t a choice. When more variants land, they become options here.'));
+    PART_CATALOG.fixed.forEach(function(f){
+      fixBox.appendChild(el('div', 'padding:5px 0;border-bottom:1px solid ' + K2.border + ';',
+        f.slot + ' — ' + f.part + ' · ' + f.note));
+    });
+    content.appendChild(fixBox);
+  } else if (section === 'stage'){
+    box = sectionBox('STAGE + RAMP + TRON');
+    box.appendChild(note('The stage set is real 2K19 arena geometry (PR #218) mapped onto the 2K26 profile — the same composition the Bannon arenas use. The ramp runs from the stage to the ring; its length follows the set (the 2K19 entrance GLBs carry their own ramps).'));
+    box.appendChild(selRow('2K26 TEMPLATE', TEMPLATES.map(function(t){ return { v:t, t:t }; }), draft.arena.template, function(v){ draft.arena.template = v; saveDraft(); }));
+    box.appendChild(selRow('VENUE SIZE', VENUE_SIZES.map(function(t){ return { v:t, t:t }; }), draft.arena.venueSize, function(v){ draft.arena.venueSize = v; saveDraft(); applyDraft(); }));
+    box.appendChild(selRow('VENUE TYPE', VENUES.map(function(t){ return { v:t, t:t }; }), draft.arena.venue, function(v){ draft.arena.venue = v; saveDraft(); applyDraft(); }));
+    box.appendChild(el('b', 'color:' + K2.text + ';letter-spacing:1px;', 'STAGE SET (2K19 GEOMETRY)'));
+    box.appendChild(radioRows([
+      { v:'RAW', t:'RAW set — indoor stadium + floor', src:'arstadium00029 + arfloor00062' },
+      { v:'SD', t:'SmackDown set — indoor stadium + floor', src:'arstadium00022 + arfloor00062' },
+      { v:'WM', t:'WrestleMania set — outdoor stadium + entrance + ceiling rig', src:'arstadium00011 + arentrance00105 + arceilinglight00007' },
+      { v:'NXT', t:'NXT set — entrance + floor', src:'arentrance00018 + arfloor00062' },
+      { v:'none', t:'Procedural stage only', src:'no 2K19 geometry — the engine stage + ramp' }
+    ], draft.arena.stage.set, function(v){ draft.arena.stage.set = v; saveDraft(); applyDraft(); renderPanel(); }));
+    box.appendChild(colorRow('RAMP COLOUR', draft.arena.stage.rampColor, function(v){ draft.arena.stage.rampColor = v; draft.arena.colors.ramp = v; saveDraft(); applyDraft(); renderPanel(); }));
+    box.appendChild(el('b', 'color:' + K2.text + ';letter-spacing:1px;', 'STAGE TRON ART'));
+    box.appendChild(radioRows([
+      { v:'show', t:'Show art — canvas from the show name + colours', src:'drawn at runtime, never a hand-edited texture' },
+      { v:'image', t:'Show titantron image', src:'the branding.titantron image (Branding section)' }
+    ], draft.arena.stage.tronArt, function(v){ draft.arena.stage.tronArt = v; saveDraft(); applyDraft(); renderPanel(); }));
+    box.appendChild(el('b', 'color:' + K2.text + ';letter-spacing:1px;', 'OPENING PYRO'));
+    box.appendChild(radioRows([
+      { v:'NONE', t:'None', src:'no pyro when the match starts' },
+      { v:'STAGE', t:'Stage pyro', src:'fountains at the entrance when the fight starts' },
+      { v:'RINGPOST', t:'Ring-post pyro', src:'bursts from the four corner posts' },
+      { v:'FULL', t:'Full — stage + posts + ring', src:'everything at once' }
+    ], draft.arena.stage.pyro, function(v){ draft.arena.stage.pyro = v; saveDraft(); renderPanel(); }));
+    var lw = el('div', 'display:flex;align-items:center;gap:8px;margin:10px 0 5px;');
+    lw.appendChild(el('span', 'width:150px;color:' + K2.text + ';flex:none;', 'LIGHTSHOW CHASE'));
+    var li = el('input', 'flex:1;background:' + K2.row + ';border:1px solid ' + K2.borderStrong + ';color:' + K2.text + ';padding:6px;border-radius:6px;');
+    li.type = 'number'; li.min = '0'; li.max = '9999';
+    li.value = (draft.arena.stage.lightshow === null || draft.arena.stage.lightshow === undefined) ? '' : String(draft.arena.stage.lightshow);
+    li.placeholder = '(none — default sweep)';
+    li.onchange = function(){
+      var n = (li.value === '' || li.value === null) ? null : parseInt(li.value, 10);
+      if (n !== null && (isNaN(n) || n < 0 || n > 9999)){ toast('Chase must be 0–9999.'); return; }
+      draft.arena.stage.lightshow = n; saveDraft(); applyDraft();
+    };
+    lw.appendChild(li);
+    box.appendChild(lw);
+    box.appendChild(note('A real 2K26 lightshow chase number (1,179 exist in 0–9999 — gaps are real). It seeds the moving-light sweep pattern: the same chase always sweeps the same way. 2K\'s own chase colour/timing values live in unextracted .jsfb files, so the pattern is seeded FROM the number — it doesn\'t claim to be 2K\'s chase.'));
+    content.appendChild(box);
+  } else if (section === 'lighting'){
+    box = sectionBox('LIGHTING RIG + MOOD');
+    var sysOn = false;
+    try{ sysOn = !!(window.BANNON_ARENA_SYSTEMS && window.BANNON_ARENA_SYSTEMS.status); }catch(e){}
+    box.appendChild(note(sysOn
+      ? 'The 2K26 rig is live (arena systems): the real ceiling truss + strobe bar + aimable fixtures, lights retuned to the 2K look (bright ring pool, dark crowd).'
+      : 'The 2K26 rig needs the arena-systems brick (BANNON_ARENA_SYSTEMS) — it isn\'t loaded, so 2K26 falls back to the 2K19 ceiling rig.'));
+    box.appendChild(radioRows([
+      { v:'2k26', t:'2K26 ceiling rig' + (sysOn ? '' : ' (falls back to 2K19 — arena systems not loaded)'), src:'modern_ceiling_lighting.glb + light_00.glb · 2K26 · via arena systems' },
+      { v:'2k19', t:'2K19 ceiling rig', src:'arceilinglight00007.glb · 2K19 · added to the set' },
+      { v:'procedural', t:'Procedural truss', src:'the engine\'s own truss + light cans (legacy)' }
+    ], draft.arena.lighting.rig, function(v){ draft.arena.lighting.rig = v; saveDraft(); applyDraft(); renderPanel(); }));
+    box.appendChild(selRow('MOOD', MOODS.map(function(m){ return { v:m, t:m }; }), draft.arena.lighting.mood, function(v){ draft.arena.lighting.mood = v; saveDraft(); applyDraft(); }));
+    box.appendChild(note('Mood drives the arena fog + ambient (the PROMO_VIBES mood — the same axis the 17 promotions use).'));
+    content.appendChild(box);
+  } else if (section === 'crowd'){
+    box = sectionBox('CROWD LAYOUT');
+    box.appendChild(note('The crowd seats itself in the bowl (2K19 bowl profiles, measured from the real stadium GLBs) with the ramp corridor kept clear. Chairs + re-seating come from the arena-systems brick when it\'s loaded.'));
+    box.appendChild(selRow('CROWD DEF', CROWD_DEFS.map(function(d){ return { v:d, t:d }; }), draft.arena.crowd.def, function(v){ draft.arena.crowd.def = v; saveDraft(); applyDraft(); }));
+    box.appendChild(selRow('CROWD MODE', [
+      { v:'2k', t:'2K crowd (default)' },
+      { v:'2k-real', t:'2K-real — real 2K26 bodies (preview: 1 of 14 in hand)' },
+      { v:'auto', t:'Auto' }
+    ], draft.arena.crowd.mode, function(v){ draft.arena.crowd.mode = v; saveDraft(); applyDraft(); }));
+    box.appendChild(selRow('QUALITY', [
+      { v:'low', t:'Low (~1,500 fans)' },
+      { v:'medium', t:'Medium (~3,000 fans)' },
+      { v:'high', t:'High (~9,000 fans)' }
+    ], draft.arena.crowd.quality, function(v){ draft.arena.crowd.quality = v; saveDraft(); applyDraft(); }));
+    var hw = el('div', 'display:flex;align-items:center;gap:8px;margin:5px 0;');
+    hw.appendChild(el('span', 'width:110px;color:' + K2.muted + ';letter-spacing:1px;flex:none;', 'HEAT'));
+    var hs = el('input', 'flex:1;');
+    hs.type = 'range'; hs.min = '0'; hs.max = '100'; hs.value = String(Math.round((draft.arena.crowd.heat || 0) * 100));
+    hs.onchange = function(){ draft.arena.crowd.heat = (+hs.value) / 100; saveDraft(); applyDraft(); };
+    hw.appendChild(hs);
+    hw.appendChild(el('span', 'width:36px;color:' + K2.text + ';', Math.round((draft.arena.crowd.heat || 0) * 100) + '%'));
+    box.appendChild(hw);
+    var bw2 = el('div', 'display:flex;align-items:center;gap:8px;margin:5px 0;');
+    bw2.appendChild(el('span', 'width:110px;color:' + K2.muted + ';letter-spacing:1px;flex:none;', 'BOWL SCALE'));
+    var bs = el('input', 'flex:1;');
+    bs.type = 'range'; bs.min = '30'; bs.max = '100'; bs.value = String(Math.round((draft.arena.crowd.bowlScale || 0.65) * 100));
+    bs.onchange = function(){ draft.arena.crowd.bowlScale = (+bs.value) / 100; saveDraft(); applyDraft(); };
+    bw2.appendChild(bs);
+    bw2.appendChild(el('span', 'width:36px;color:' + K2.text + ';', String(draft.arena.crowd.bowlScale || 0.65)));
+    box.appendChild(bw2);
+    box.appendChild(note('Bowl scale 0.65 is the indoor default; WrestleMania\'s outdoor bowl uses 0.50.'));
+    box.appendChild(el('b', 'color:' + K2.text + ';letter-spacing:1px;', 'ANNOUNCE TABLES (RINGSIDE)'));
+    box.appendChild(note('PROCEDURAL — no 2K26 announce-table GLB exists in hand. Desk + show-branded cloth, ringside on the camera side, inside the barricade. Visual only in v1 (no collider).'));
+    box.appendChild(radioRows([
+      { v:'none', t:'No announce table', src:'' },
+      { v:'front', t:'One table — front centre', src:'procedural desk + cloth' },
+      { v:'front-left', t:'One table — front left', src:'procedural desk + cloth' },
+      { v:'front-right', t:'One table — front right', src:'procedural desk + cloth' },
+      { v:'double', t:'Two tables — front left + right', src:'procedural desks + cloth' }
+    ], draft.arena.announce.tables, function(v){ draft.arena.announce.tables = v; saveDraft(); applyDraft(); renderPanel(); }));
+    content.appendChild(box);
+  } else if (section === 'branding'){
+    box = sectionBox('BRANDING — SHOW IMAGES');
+    box.appendChild(note('The show\'s images from the PR #208 registry (73 slots, 2K26-style 5-digit slot ids). The logo paints the entrance logo + fascia; the apron image is the fabric-apron art; the titantron image paints the stage tron when Stage → Tron Art is "image". The real 2K textures are never hand-edited — these swap on at runtime, and the canvas art is always underneath as a fallback.'));
+    [['logo','LOGO'],['apron','APRON'],['titantron','TITANTRON'],['floor','FLOOR'],['wall','WALL']].forEach(function(pair){
+      var key = pair[0];
+      box.appendChild(selRow(pair[1], imageOptions(key), draft.arena.branding[key] || '', function(v){
+        draft.arena.branding[key] = v || null; saveDraft(); applyDraft();
+      }));
+    });
+    row = el('div', 'display:flex;gap:8px;margin-top:10px;');
+    row.appendChild(btn('OPEN IMAGE MANAGER →', K2.panelDark, function(){
+      closePanel();
+      try{ if (window.openImageManager) window.openImageManager(); }catch(e){}
+    }, true));
+    box.appendChild(row);
+    content.appendChild(box);
+  } else if (section === 'saved'){
+    box = sectionBox('SAVED SHOWS + ARENAS');
+    row = el('div', 'display:flex;gap:8px;margin:8px 0;');
+    row.appendChild(btn('SAVE THIS SHOW + ARENA', K2.green, function(){
+      if (!draft.id || draft.id === 'creator_new'){
+        draft.id = 'crt_' + slugOf(draft.show.name).toLowerCase();
+        draft.show.id = draft.id;
+      }
+      var all = loadSaved(); all[draft.id] = clone(draft); saveSaved(all);
+      setActiveId(draft.id); saveDraft(); toast('Saved "' + draft.show.name + '".'); renderPanel();
+    }, true));
+    row.appendChild(btn('NEW SHOW + ARENA', K2.yellow, function(){
+      draft = blankDef();
+      draft.id = 'creator_new'; draft.show.id = 'creator_new';
+      draft.arena.key = newCustomKey('MY ARENA'); draft.arena.name = 'MY ARENA';
+      draft.show.arenaKey = draft.arena.key;
+      saveDraft(); section = 'show'; renderPanel();
+    }, true));
+    box.appendChild(row);
+    row = el('div', 'display:flex;gap:8px;margin:8px 0;');
+    var exBtn = btn('EXPORT .showarena.json', K2.panelDark, function(){ exportJSON(); }, true);
+    exBtn.style.border = '1px solid ' + K2.blue; exBtn.style.color = '#a8d8f0';
+    row.appendChild(exBtn);
+    var imBtn = btn('IMPORT .showarena.json', K2.panelDark, function(){ fileInput.click(); }, true);
+    imBtn.style.border = '1px solid ' + K2.blue; imBtn.style.color = '#a8d8f0';
+    row.appendChild(imBtn);
+    var fileInput = document.createElement('input'); fileInput.type = 'file'; fileInput.accept = '.json,.showarena.json'; fileInput.style.display = 'none';
+    fileInput.onchange = function(){
+      var f = fileInput.files && fileInput.files[0]; if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function(){
+        var r = importJSONText(rd.result);
+        if (r.ok){ toast('Imported: ' + r.def.show.name); applyDraft(); }
+        else toast('Import failed: ' + r.errors[0]);
+      };
+      rd.readAsText(f); fileInput.value = '';
+    };
+    row.appendChild(fileInput);
+    box.appendChild(row);
+    row = el('div', 'display:flex;gap:8px;margin:8px 0;');
+    var spBtn = btn('EXPORT .showprofile', K2.panelDark, function(){ exportShowProfile(); }, true);
+    spBtn.style.border = '1px solid ' + K2.blue; spBtn.style.color = '#a8d8f0';
+    row.appendChild(spBtn);
+    var apBtn = btn('EXPORT .arenaprofile', K2.panelDark, function(){ exportArenaProfile(); }, true);
+    apBtn.style.border = '1px solid ' + K2.blue; apBtn.style.color = '#a8d8f0';
+    row.appendChild(apBtn);
+    box.appendChild(row);
+    box.appendChild(note('The .showarena.json is the full-fidelity export (every part, colour and setting). The .showprofile carries the show; the .arenaprofile carries the profile fields only — the 2K format has no part slots, so that export is lossy by design.'));
+    var all = loadSaved(), ids = Object.keys(all);
+    ids.sort(function(a, b){ return (all[a].show.name || a) < (all[b].show.name || b) ? -1 : 1; });
+    if (!ids.length) box.appendChild(el('p', 'color:' + K2.faint + ';margin-top:8px;', 'No saved shows yet — build one and save it here.'));
+    ids.forEach(function(id){
+      var d = all[id];
+      var srow = el('div', 'display:flex;gap:8px;align-items:center;margin:4px 0;background:' + K2.panelDark + ';padding:8px;border-radius:6px;' + (id === activeDefId ? 'border:1px solid ' + K2.red + ';' : ''));
+      var lbl = el('span', 'flex:1;min-width:0;', '');
+      lbl.appendChild(el('div', 'font-weight:700;', (d.show && d.show.name) || 'UNTITLED'));
+      lbl.appendChild(el('div', 'font-size:11px;color:' + K2.muted + ';', ((d.arena && d.arena.name) || '') + ' · ' + ((d.arena && d.arena.parts.apron) || '') + ' apron · ' + ((d.arena && d.arena.stage.set) || '') + ' set'));
+      srow.appendChild(lbl);
+      var ld = btn('LOAD', K2.panelDark, function(){ draft = clone(d); saveDraft(); section = 'show'; renderPanel(); });
+      ld.style.border = '1px solid ' + K2.green; ld.style.color = K2.green;
+      srow.appendChild(ld);
+      var ap = btn('APPLY', K2.red, function(){ draft = clone(d); saveDraft(); applyDraft(); toast('Applied: ' + d.show.name); });
+      srow.appendChild(ap);
+      var dl = el('button', 'background:none;border:none;color:#ff6a6a;cursor:pointer;font-size:16px;', '✕');
+      dl.onclick = function(){ var s2 = loadSaved(); delete s2[id]; saveSaved(s2); if (draft && draft.id === id) draft = null; renderPanel(); };
+      srow.appendChild(dl);
+      box.appendChild(srow);
+    });
+    content.appendChild(box);
+    /* cross-links to the sibling editors */
+    var xbox = sectionBox('MORE CREATORS');
+    row = el('div', 'display:flex;gap:8px;margin:8px 0;');
+    row.appendChild(btn('CREATE-A-ARENA (2K26 PROFILES) →', K2.panelDark, function(){
+      closePanel();
+      try{ var CA = window.BANNON_CREATE_ARENA_2K26; if (CA && CA.open) CA.open(); }catch(e){}
+    }, true));
+    row.appendChild(btn('CREATE-A-SHOW (FULL) →', K2.panelDark, function(){
+      closePanel();
+      try{ var CS = window.BANNON_CREATE_SHOW_2K26; if (CS && CS.open) CS.open(); }catch(e){}
+    }, true));
+    xbox.appendChild(row);
+    content.appendChild(xbox);
+  }
+}
+function openPanel(){
+  if (!enabled) return;
+  renderPanel();
+}
+function closePanel(){ if (panel) panel.style.display = 'none'; }
+
+/* ── hub tile takeover ───────────────────────────────────────────────
+   The main menu has an ARENA CREATOR tile (btnHubArenaEd) marked SOON
+   whose placeholder handler just cycles presets. Take it over: clone
+   the node (drops the placeholder listener — it was anonymous, so it
+   can't be removed any other way), drop the SOON badge, wire it to
+   open this creator. The tile lives inside #mainMenu, so it is
+   menu-only by construction — it can never float over gameplay (the
+   FAB lesson from the menu-only fix). */
+function takeTile(){
+  try{
+    var tile = document.getElementById('btnHubArenaEd');
+    if (!tile || tile.__creatorTaken) return false;
+    var fresh = tile.cloneNode(true);
+    fresh.__creatorTaken = true;
+    if (fresh.classList) fresh.classList.remove('soon');
+    fresh.addEventListener('click', function(){ openPanel(); });
+    if (tile.parentNode) tile.parentNode.replaceChild(fresh, tile);
+    return true;
+  }catch(e){ return false; }
+}
+try{ takeTile(); }catch(e){}
+try{ setTimeout(takeTile, 1500); }catch(e){}
+
+/* ── 10. Public API + init ─────────────────────────────────────────── */
+function status(){
+  var deps = {};
+  try{ deps.ring2k = !!window.BANNON_RING_2K; }catch(e){ deps.ring2k = false; }
+  try{ deps.assembly = !!window.BANNON_RING_ASSEMBLY; }catch(e){ deps.assembly = false; }
+  try{ deps.createArena = !!window.BANNON_CREATE_ARENA_2K26; }catch(e){ deps.createArena = false; }
+  try{ deps.createShow = !!window.BANNON_CREATE_SHOW_2K26; }catch(e){ deps.createShow = false; }
+  try{ deps.crowd = !!window.BANNON_CROWD_2K; }catch(e){ deps.crowd = false; }
+  try{ deps.arenaSystems = !!window.BANNON_ARENA_SYSTEMS; }catch(e){ deps.arenaSystems = false; }
+  try{ deps.arena2k = !!window.BANNON_ARENA_2K; }catch(e){ deps.arena2k = false; }
+  try{ deps.images = !!window.BANNON_IMAGES; }catch(e){ deps.images = false; }
+  try{ deps.fx = !!window.BANNON_FX; }catch(e){ deps.fx = false; }
+  var rig = null;
+  if (activeDef){
+    rig = activeDef.arena.lighting.rig;
+    if (rig === '2k26' && !deps.arenaSystems) rig = '2k19-fallback';
+  }
+  return { version:VERSION, format:FORMAT, enabled:enabled,
+    activeDef:activeDefId, activeArena:(activeDef ? activeDef.arena.key : null),
+    preset:(typeof window !== 'undefined' ? window.ARENA_PRESET : null),
+    kitReady:kitReady(), overridesOn:overridesOn,
+    overrideCounts:(applyOverrides._last || null),
+    rig:rig, tables:!!announceGroup,
+    saved:Object.keys(loadSaved()).length,
+    deps:deps };
+}
+if (typeof window !== 'undefined'){
+  window.BANNON_CREATOR = {
+    version: VERSION, format: FORMAT,
+    PART_CATALOG: PART_CATALOG, SETS_2K19: SETS_2K19,
+    TEMPLATES: TEMPLATES, VENUES: VENUES, RING_SHAPES: RING_SHAPES,
+    STAGE_SETS: STAGE_SETS, PYRO_LEVELS: PYRO_LEVELS, RIGS: RIGS, MOODS: MOODS,
+    CROWD_DEFS: CROWD_DEFS, CROWD_MODES: CROWD_MODES, QUALITIES: QUALITIES,
+    TABLE_PLACEMENTS: TABLE_PLACEMENTS, BOOK_SHOWS: BOOK_SHOWS,
+    BRANDS: BRANDS, GRAPHICS: GRAPHICS, VENUE_SIZES: VENUE_SIZES, K2: K2,
+    blankDef: blankDef, blankShow: blankShow, blankArena: blankArena,
+    validate: validate, loadSaved: loadSaved,
+    saveDef: saveDef, loadDef: loadDef, deleteDef: deleteDef, listDefs: listDefs,
+    registerShow: registerShow, registerPreset: registerPreset,
+    bookShowById: bookShowById, savedShows: savedShows, newCustomKey: newCustomKey,
+    applyDef: applyDef, applyPost: applyPost, applyOverrides: applyOverrides,
+    applyDraft: applyDraft,
+    clearOverrides: clearOverrides, applyRig: applyRig,
+    seedLightshow: seedLightshow, firePyro: firePyro, testPyro: testPyro,
+    buildAnnounceTables: buildAnnounceTables, attachAnnounceTables: attachAnnounceTables,
+    removeAnnounceTables: removeAnnounceTables,
+    open: openPanel, close: closePanel, play: play,
+    exportJSON: exportJSON, importJSONText: importJSONText, importJSON: importJSONText,
+    exportShowProfile: exportShowProfile, exportArenaProfile: exportArenaProfile,
+    getDraft: function(){ return draft; },
+    setDraft: function(d){ draft = d; saveDraft(); },
+    active: function(){ return activeDef; },
+    isEnabled: function(){ return enabled; },
+    setEnabled: function(v){
+      enabled = !!v;
+      try{ window.localStorage.setItem(LS_ENABLED, enabled ? '1' : '0'); }catch(e){}
+      if (!enabled){
+        closePanel();
+        removeAnnounceTables();
+        try{ clearOverrides(); }catch(e){}
+        if (pollTimer){ try{ clearInterval(pollTimer); }catch(e){} pollTimer = null; }
+      } else if (!pollTimer){
+        try{ pollTimer = setInterval(pollTick, 1000); }catch(e){}
+      }
+    },
+    status: status
+  };
+  try {
+    if (window.MANIFESTO) window.MANIFESTO.register({ key: 'creator.show-arena', kind: 'gameplay',
+      summary: 'Create-A-Show + Create-An-Arena, part-level: real 2K26 ring parts (apron/posts/barricade/steps/tron), 2K19 stage sets, lighting rigs, crowd layout, announce tables, per-show colours + _CM overrides, playable arenas as bannon.show-arena.v1 defs',
+      call: 'window.BANNON_CREATOR' });
+  } catch (e) {}
+  try { console.log('%c[BANNON_CREATOR] live v' + VERSION + ' — Create-A-Show + Create-An-Arena, part-level (BANNON_CREATOR.open / .applyDef / .play)', 'color:#e31837'); } catch (e) {}
+}
+
+/* ── boot restore: the active def re-applies when the game boots into its arena ── */
+try{
+  if (activeDefId){
+    var saved = loadSaved();
+    var ad = saved[activeDefId];
+    if (ad && validate(ad).ok){
+      /* register the preset + show now (so the preset key exists when
+         the engine boots into it); the full apply runs once the arena
+         is built — the buildArena wrap + poll cover the kit timing. */
+      try{ registerShow(ad.show); }catch(e){}
+      try{ registerPreset(ad); }catch(e){}
+      activeDef = clone(ad);
+      setTimeout(function(){
+        try{
+          if (window.ARENA_PRESET === ad.arena.key) applyDef(ad);
+          else applyPost();
+        }catch(e){}
+      }, 2000);
+    }
+  }
+}catch(e){}
+})();
+</script>

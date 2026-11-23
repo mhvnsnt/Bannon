@@ -51,6 +51,23 @@ slot — it is not evidence, and Mars decides.
 | Backyard / Hardcore | unconfirmed — needs Mars's call | Suggested slot: the small, rowdy, extreme venue (an ECW-style venue in spirit — bare bones, loud crowd). | Keep it rough: wooden fence barricades, no ramp, no pyro. Bannon's own backyard, not a copy of anyone else's. | Low — no evidence in repo; Mars decides |
 | Stick Up entrance stage | unconfirmed — needs Mars's call | Not a venue — maps to entrance/stage pieces (tron, LED pillars, ramp), not to a whole arena. | Keep the hot pink `#ff2d95` LED look. The pieces drop into any Bannon arena's entrance. | Low — no evidence in repo; Mars decides |
 
+## Approved rebrands — gap list item 5 (APPROVED 2026-11-22, free-only)
+
+Owner approval 2026-11-22 (gap list item 5 in the branded-rings rebrand
+notes): the three community-mod parallels below are approved as Bannon
+canon rebrands. None of the three sources is WWE and none is from the
+books — they are community 2K26 mod packs (JCW Lunacy, GM Construct) and
+a paid community arena (Nuketown). **Free-only: do not pay for anything.**
+Nuketown's paid source was NOT pulled; Sandlot is a free-only
+Bannon-original equivalent. Targets live in `src/data/arena_reskin.ts`
+(`BANNON_ARENA_TARGETS`: `netfed`, `proving`, `sandlot`).
+
+| Branded source | → Bannon canon brand | Ring | Palette / tagline |
+|---|---|---|---|
+| JCW Lunacy (T-MAX community 2K26 mod pack) | **NETFED** | 18 ft | Accent `#2980f0` — GONE VIRAL. NETFED parallel is "GCW/internet indies — chaotic spot-fests"; announcer DISABLED fits an indie show. |
+| GM Construct (community 2K26 mod pack) | **PROVING GROUND** | 20 ft | Accent `#7f8c8d` — PROVE IT. A construct/template arena, not a branded show arena. |
+| Nuketown (Prince, Call of Duty map) | **SANDLOT** | 16 ft | Accent `#b8862f` — BACKYARD WARFARE. Paid source ($10/mo Patreon) NOT pulled; free-only Bannon-original equivalent. |
+
 ## Things that are NOT arena mappings
 
 - **The company palettes** (`tools/generative/world/ring_variants.py`: HOUSE

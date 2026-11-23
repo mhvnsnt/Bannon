@@ -4,6 +4,13 @@
 // gets 60 layers, there are 4 attire slots (Ring 1, Entrance 1, Ring 2,
 // Entrance 2), 128 part points total, and 96 uploaded images.
 //
+// NO CAPS (Mars, 2026-11-21): the image + layer caps are LIFTED in Bannon.
+// Layers (body + attire) are uncapped — Infinity, no limit at all. Images
+// go to 2,000, the size of 2K26's own image registry (PR #208) — the
+// per-wrestler 96 was an artificial cap; the registry itself is the only
+// ceiling. The 128 PART cap is NOT a layer/image cap and stays: it counts
+// equipped pieces (a shirt, a boot), not artwork.
+//
 // Plain-language glossary, because 2K uses three different counts:
 //  - PARTS: the actual pieces on the wrestler (a shirt, a boot, a mask).
 //    One equipped item = one part. Max 128 across the whole wrestler.
@@ -23,16 +30,21 @@ import type { SuperstarProfile } from '../types/character';
 // The 2K26 limits
 // ---------------------------------------------------------------------------
 
-/** Layers on the head/body (paint, makeup, scars, tattoos). */
-export const LAYER_MAX_BODY = 40;
-/** Layers on ONE attire slot (decals, logos, patterns, trim). */
-export const LAYER_MAX_ATTIRE = 60;
+/** Layers on the head/body (paint, makeup, scars, tattoos). NO CAP (was 40 in 2K26). */
+export const LAYER_MAX_BODY = Infinity;
+/** Layers on ONE attire slot (decals, logos, patterns, trim). NO CAP (was 60 in 2K26). */
+export const LAYER_MAX_ATTIRE = Infinity;
 /** Attire slots: Ring 1, Entrance 1, Ring 2, Entrance 2. */
 export const ATTIRE_SLOT_COUNT = 4;
-/** Total equipped pieces across the whole wrestler. */
+/** Total equipped pieces across the whole wrestler. Unchanged — not a layer/image cap. */
 export const PART_POINTS_MAX = 128;
-/** Uploaded images/logos across the whole wrestler. */
-export const IMAGES_MAX = 96;
+/** Uploaded images/logos across the whole wrestler. 2,000 = 2K26's image-registry size (was 96). */
+export const IMAGES_MAX = 2000;
+
+/** Render a counter as "used / max" — or just "used" when the cap is lifted (max is Infinity). */
+export function formatCount(used: number, max: number): string {
+    return Number.isFinite(max) ? `${used} / ${max}` : `${used}`;
+}
 
 // ---------------------------------------------------------------------------
 // Attire slots
@@ -88,7 +100,9 @@ export function createLayerStack(id: string, name: string, maxLayers: number): L
     return { id, name, maxLayers, items: [] };
 }
 
-/** Add a layer on top. Returns the stack unchanged when it is already full. */
+/** Add a layer on top. Returns the stack unchanged when it is already full.
+ *  Layer stacks are uncapped now (maxLayers Infinity), so this never
+ *  rejects — the check stays for any future capped stack. */
 export function addLayerToStack(stack: LayerStack, item: Omit<LayerStackItem, 'layerOrder'>): LayerStack {
     if (stack.items.length >= stack.maxLayers) return stack;
     const layerOrder = stack.items.length === 0 ? 1 : Math.max(...stack.items.map((i) => i.layerOrder)) + 1;
@@ -233,7 +247,7 @@ export function totalImages(profile: SuperstarProfile): number {
 }
 
 /**
- * Body layers used (the LAYERS counter on the Body Parts screen, out of 40):
+ * Body layers used (the LAYERS counter on the Body Parts screen — no cap):
  * face paint + makeup + scars + blemishes — the artwork stacked on the body.
  */
 export function bodyLayersUsed(profile: SuperstarProfile): number {
@@ -241,7 +255,7 @@ export function bodyLayersUsed(profile: SuperstarProfile): number {
     return art + (profile.face.scars?.length ?? 0) + (profile.face.blemishes?.length ?? 0);
 }
 
-/** Attire layers used (the LAYERS counter on the Upper/Lower Body screens, out of 60). */
+/** Attire layers used (the LAYERS counter on the Upper/Lower Body screens — no cap). */
 export function attireLayersUsed(profile: SuperstarProfile): number {
     return countLayers(attirePartItems(profile));
 }

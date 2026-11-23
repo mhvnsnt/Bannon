@@ -1,0 +1,1092 @@
+<!-- BANNON · ANNOUNCE DESK (web-upgrade workstream — announce-desk lane, 2026-11-22) -->
+<!-- Mars's order (2026-11-22 ~12:03): set up the commentary desk with the characters.
+     THE DESK ITSELF: the models SEATED at the real 2K26 announce table,
+     positioned from the 2K26 propset — measured, not eyeballed. The FURNITURE
+     is owned by lane (g6)'s BANNON_ARENA_PARTS_2K brick (PR #406): the 0006
+     table + 4408 cover + 4409 monitors x3 + 0075 lights x3 + 0012 chairs x3
+     at (0,0,6.525). This brick owns the PEOPLE + the seating + the branding
+     skirts: when the (g6) cluster is live, this brick builds NO furniture
+     and seats the team behind (g6)'s table. When (g6) is absent, disabled,
+     or not attached (procedural mode is 2K-only for (g6); or #406 not merged
+     yet), this brick builds the SAME 0006 cluster itself from (g6)'s repo
+     GLB paths as a fallback — it never lands its own furniture GLBs (steer
+     2026-11-22 ~20:11: never land a duplicate copy of a (g6) GLB under a
+     different path). If the fallback GLBs 404 (#406 not merged yet) the
+     furniture fails gracefully and the people still seat.
+     TABLE HISTORY: v1.1.0 built the 9404 EmissiveAT table, because the
+     propset census showed 0006+0007 in exactly ONE propset (the Elimination
+     Chamber double-desk) while 9404 is the table in EVERY standard broadcast
+     set. That evidence stands. v1.2.0 defers to (g6)'s 0006 default per the
+     coordinator's steer; 9404 remains available as a setTable('9404')
+     variant on the (g6) brick. If the coordinator later wants the default
+     switched to 9404, that is a one-line (g6) default change, not a desk
+     change — the seating is identical (same slot, same chairs).
+     CHAIR-YAW FINDING (2026-11-23, measured on the raw 0012 GLB): the chair
+     faces glTF +Z at yaw 0 (backrest verts y>0.85 have z-centroid -0.248;
+     the seat extends to +0.421). The ring is at -Z from the desk, so the
+     chairs must sit at yaw ~160/180/210 to face it. (g6)'s brick placed
+     them at -20/0/+30 — BACKWARDS by 180 deg — until the sweep-5 fix-up
+     (2026-11-23) corrected (g6) at the source (160/180/210). This brick
+     still corrects (g6) chairs at runtime (conditional: only when |yaw| <
+     90 deg), which now no-ops as designed, and seats the team at the
+     corrected yaws.
+     NOT this brick: character wiring (roster entries, movesets, everybody
+     selectable as a fighter) — that is the working-game coordinator's job.
+     This brick assigns NO roster entries and touches NO moveset data.
+     INTEROP with BANNON_DESK (working-game lane i4, PR #371, merged): that
+     brick seats the team STANDING behind the MDickie desk at (0,0,-5.4) and
+     explicitly defers the seated broadcast desk to the arena side. This
+     brick IS that follow-up: it seats the team behind the real table and
+     detaches i4's standing figure groups from the scene (their 33 ms update
+     loop re-shows hidden groups during fights, so hiding is not enough; the
+     detach poll below is the only robust handoff without editing their
+     brick). Suit state is shared: both bricks read/write localStorage
+     'bannonDeskSuit', and this brick mirrors BANNON_DESK's suit (its
+     per-match bell flip drives the seated Cody too). Role data:
+     assets/data/commentary_teams.json (i4's role file) overrides the
+     inlined fallback seats when it serves.
+     POSES ARE BAKED STATIC GLBs (v1.1.0 — see §0). The 2K26 rigs CANNOT be
+     posed live: their GLB node positions are non-anatomical (the leg chain
+     spirals up to y=2.07, the arm pivots sit at knee height), so the crowd
+     brick's SEAT_POSE collapses them (feet at -0.42, knees above the hips —
+     verified in three.js math and in Blender). The seated/standing GLBs in
+     assets/reference/wwe2k26/glb/arena/desk_*_*.glb are baked by forward
+     kinematics with anatomical pivots measured from each mesh (bake_seated.py;
+     Cody's Mixamo rig by the same baker — his rest pose is a twisted zombie,
+     left arm forward / right arm back, so his arm rotations are asymmetric,
+     and three of his bones carry wrong IBMs, which the FK baker never touches).
+     The desk characters sit still; live posing returns when the universal-rig
+     re-rig lands (plan + spec merged as #378). Placement is by FEET CONTACT
+     (group y = -feetY * scale): the seat height does not scale with the model,
+     so hipAboveSeat placement leaves the feet floating by 0.45*(1-scale).
+     BRANDING (lane (h), PR #397, merged): the default 0006 table is CLEAN —
+     no WWE marks ((g6)'s lineup render). The overlay skirts below are
+     per-show Bannon art on the desk front, not mark coverage. The VARIANT
+     tables 9404/9409 carry WWE scratch marks on their LEG textures — that
+     coverage is lane (h)'s follow-up, NOT this brick: the skirts cover the
+     front/back faces of whichever table variant is live, but not the legs,
+     and this brick no longer touches the variant tables (9404 dropped from
+     the brick in v1.2.0). The skirts hang on the LIVE table — (g6)'s
+     BANNON_PARTS_TABLE when (g6) is live, else the fallback table — with
+     front/back offsets computed from that table's Box3 at runtime, so all
+     five table variants work. The art itself is drawn by the branding
+     brick's own generator (BANNON_BRANDING.generators.drawTableArt +
+     resolveContext + heroForContext). The skirts re-draw when the show
+     changes (the 500 ms poll watches the branding context) and re-hang
+     when the table variant changes ((g6) rebuilds the desk group on every
+     variant change). If the branding brick is absent, the skirts are
+     skipped (the table shows bare — the branding brick is a soft
+     dependency). The 9404 UV finding from v1.1.0 stands (its UVs are
+     tiled, u spans 0..1.96 on every face — no clean front-panel UV rect),
+     which is why the art goes on overlay skirts instead of into any
+     table's own texture.
+     BUILT-TABLE DEFERRAL: the branding brick BUILDS a procedural announce
+     table (BANNON_ANNOUNCE_TABLE, at x -3.6, z 9.3) whenever a show is
+     active. This desk is the desk of record, so the poll detaches that
+     built table whenever the real desk is present (removal + a guarded
+     BPHYS.rebuildRing(), the same call the branding brick's own removeTable
+     makes — hiding is not enough, BPHYS bakes from arenaGroup regardless
+     of visibility). (g6)'s brick removes it too — but only once per attach
+     (its procTableRemoved flag), so a show change re-adds it behind (g6)'s
+     back; this brick's poll covers that gap. THE CLEAN FIX for lane (h) is
+     one line in ensureTable:
+     if (window.BANNON_ANNOUNCE_DESK && BANNON_ANNOUNCE_DESK.status &&
+         BANNON_ANNOUNCE_DESK.status().built) return false;
+     until then the poll is the handoff. -->
+<!--
+     MEASURED vs TUNED — every number in this brick is one or the other.
+     MEASURED (from the real 2K26 propset + GLBs, see
+     assets/reference/wwe2k26/arenas/propset-announce-desk.json and the
+     (g6) registry in BANNON_ARENA_PARTS_2K.REGISTRY):
+       table 0006 at (0,0,+6.525) yaw 0, top y=0.778, 2.489 m wide;
+       cover 4408 at (0,0.75,6.525) (authored at floor level, stacks on
+       the table top); chairs 0012 at x=-0.879/-0.045/+0.811,
+       z=+7.553/+7.565/+7.585, seat 0.45 m, yaws 180/210/160 (the 180-base
+       chair-yaw correction — the chair GLB faces +Z, so the propset yaws
+       would face the chairs AWAY from the ring; render-verified,
+       docs/announce-desk/evidence/; (g6) uses the uncorrected -20/0/+30
+       and this brick corrects them at runtime — see the header);
+       monitors 4409 at y=+0.756/+0.769/+0.767, z=+6.52/+6.644/+6.622,
+       pitch -15, yaws 0/+20/-20 ((g6) coords, PropsSet_501/940);
+       lights 0075 at y=+0.77, z=+6.475; feetY per baked model (Cole 0.490,
+       Graves 0.486, Booker 0.487, Wade 0.493, Cody sober/stressed -0.424,
+       Rome -0.001, Cone 0.001 — measured from the baked GLBs);
+       hipAboveSeat, derived (Cole 0.078, Graves 0.115, Cody 0.139 at scale).
+     TUNED (no 2K26 source in hand — chosen to look like 2K, labelled TUNED):
+       the seated/standing FK poses (same world-space geometry as the crowd
+       brick's SEAT_POSE, arms swung forward to the desk — render-verified,
+       not a 2K26 clip); the interim flat materials for the textureless
+       2K26 announcers; Rome/Cone standby spots (ringside, facing the ring).
+     The 2K26 character GLBs ship UNTEXTURED (images: 0, single 2k26_default
+     material) — the repo-wide white-mannequin issue. The brick assigns interim
+     flat per-mesh materials (suit/shirt/skin by mesh name). Real textures are
+     a follow-up (the texture program's job), not a silent substitution.
+     Cody's suit GLBs ARE textured (3 embedded images each). The (g6)
+     furniture GLBs ARE textured (0006 carries 4 images). -->
+<script>
+(function(){
+'use strict';
+if (typeof window !== 'undefined' && window.BANNON_ANNOUNCE_DESK){
+  try{ console.warn('[ANNOUNCE_DESK] BANNON_ANNOUNCE_DESK already present — refusing to install twice.'); }catch(e){}
+  return;
+}
+/* ==========================================================================
+   BANNON_ANNOUNCE_DESK — the real 2K26 announce desk, seated, measured.
+   v1.2.0. Kill switch: BANNON_ANNOUNCE_DESK.setEnabled(false) — removes the
+   desk + seated team (and stops detaching BANNON_DESK's standing figures
+   and the branding brick's built table, so both come back). Per-subsystem
+   toggles: setDesk / setSeats.
+   Cody's suit: setCodySuit('sober'|'stressed') — both suit GLBs preload,
+   the switch is an instant visibility flip. Seat swaps:
+   setSeatOccupant(seat, key) — Booker T / Wade Barrett rotate into the
+   color seats. The desk is arena furniture: it builds with the arena
+   (buildArena wrap, outermost — this brick appends after arena-systems,
+   after the branding brick, and after the arena-parts brick) and stays up
+   whether or not a fight is running. The seated models are BAKED STATIC
+   meshes (see the header) — no skeleton, no live pose; the suit swap is a
+   visibility flip.
+   FURNITURE: this brick DEFERS to BANNON_ARENA_PARTS_2K ((g6), PR #406)
+   when its cluster is attached, and builds the same 0006 cluster itself
+   from (g6)'s repo GLB paths only as a fallback (procedural mode, (g6)
+   disabled, or #406 not merged yet). It lands NO furniture GLBs.
+   ========================================================================== */
+var VERSION = '1.2.0-announcedesk';
+
+/* ── 0. Constants ─────────────────────────────────────────────────────── */
+/* MEASURED */
+var MAT_TOP = 1.067;                 /* 2K mat top above the 2K floor (PR #178) */
+var FLOOR_Y_2K = -1.097;             /* 2K arena floor SURFACE (ground planes at -0.030 + kit -1.067) */
+var FLOOR_Y_PROC = -0.85;            /* procedural arena floor (26×20 plane; ring brick) */
+var SEAT_Y = 0.45;                   /* 0012 chair seat surface above the chair origin (measured) */
+var GLB_DIR = 'assets/reference/wwe2k26/glb/arena/';
+/* Fallback furniture GLBs — (g6)'s PR #406 files, referenced by their repo
+   paths, NEVER re-landed by this PR. Used only when (g6)'s brick is not
+   live (procedural mode, (g6) disabled, #406 not merged yet). */
+var DESK_GLBS = {
+  table: '0006_announcer_table.glb', /* 0006, textured (4 images) */
+  cover: '4408_at_cover_22.glb',     /* 4408, textured (2 images) */
+  chair: '0012_commentators_chair.glb', /* 0012, textured */
+  monitor: '4409_at_monitor_22.glb', /* 4409, textured */
+  light: '0075_desk_light.glb'       /* 0075, textured */
+};
+/* Desk layout, ring space (metres) — the (g6) cluster coords
+   (PropsSet_501 RAW / Deprecated_PropsSet_940, same frame map as the ring
+   brick: pos_ring=(x_cm,-y_cm,-z_cm)/100, yaw_ring=-yaw_propset), with the
+   chairs at the CORRECTED yaws (180-base — see the header; (g6) uses the
+   uncorrected -20/0/+30 and this brick corrects those at runtime).
+   This layout serves double duty: the FALLBACK furniture placement AND the
+   seat reference (seatTeam seats characters at the chair positions — which
+   match (g6)'s chair positions to 3 decimals, so the team sits on (g6)'s
+   chairs exactly when (g6) is live). */
+var DESK_LAYOUT = {
+  table:   { glb: 'table', pos: [0, 0, 6.525], yaw: 0 },
+  cover:   { glb: 'cover', pos: [0, 0.75, 6.525], yaw: 0 },
+  chairs: [
+    { glb: 'chair', pos: [-0.879, 0, 7.553], yaw: 180, seat: 1 },
+    { glb: 'chair', pos: [-0.045, 0, 7.565], yaw: 210, seat: 2 },
+    { glb: 'chair', pos: [0.811, 0, 7.585], yaw: 160, seat: 3 }
+  ],
+  monitors: [
+    { glb: 'monitor', pos: [0, 0.756, 6.52], pitch: -15, yaw: 0 },
+    { glb: 'monitor', pos: [-0.835, 0.769, 6.644], pitch: -15, yaw: 20 },
+    { glb: 'monitor', pos: [0.843, 0.767, 6.622], pitch: -15, yaw: -20 }
+  ],
+  lights: [
+    { glb: 'light', pos: [-0.65, 0.77, 6.475], yaw: 0 },
+    { glb: 'light', pos: [0.18, 0.77, 6.475], yaw: 0 },
+    { glb: 'light', pos: [0.65, 0.77, 6.475], yaw: 0 }
+  ]
+};
+/* Characters: BAKED posed GLBs (static meshes — no skeleton, no pose step).
+   url: the baked file in the arena dir. rawH: the character's STANDING
+   height (the scale denominator — the seated GLB's Box3 height is the
+   seated height, NOT the standing height, so Box3 scaling would overscale
+   by ~18%). feetY: lowest vertex of the baked mesh (model space);
+   placement is feet-contact (model y = -feetY * scale). hipY: rest hip
+   height (the pelvis is unposed in the bake — for status/doc only). */
+var CHARS = {
+  MICHAEL_COLE: { url: GLB_DIR + 'desk_cole_seated.glb',
+    rawH: 1.978, hipY: 1.087, feetY: 0.490, target: 1.75, suit: 0x1c2733 },
+  COREY_GRAVES: { url: GLB_DIR + 'desk_graves_seated.glb',
+    rawH: 1.969, hipY: 1.087, feetY: 0.486, target: 1.85, suit: 0x241a2a },
+  BOOKER_T: { url: GLB_DIR + 'desk_booker_seated.glb',
+    rawH: 1.977, hipY: 1.087, feetY: 0.487, target: 1.91, suit: 0x1a241a },
+  WADE_BARRETT: { url: GLB_DIR + 'desk_wade_seated.glb',
+    rawH: 1.965, hipY: 1.087, feetY: 0.493, target: 2.01, suit: 0x222222 },
+  CODY_CALLAHAN: { url: GLB_DIR + 'desk_cody_sober_seated.glb',
+    rawH: 1.847, hipY: 0.165, feetY: -0.424, target: null, suit: 0x2a3550,
+    switch: { attires: [
+      { id: 'sober', url: GLB_DIR + 'desk_cody_sober_seated.glb' },
+      { id: 'stressed', url: GLB_DIR + 'desk_cody_stressed_seated.glb' } ] } },
+  MIKE_ROME: { url: GLB_DIR + 'desk_rome_standing.glb',
+    rawH: 2.022, hipY: 1.087, feetY: -0.001, target: 1.85, suit: 0x1c2733 },
+  REFEREE_JOHN_CONE: { url: GLB_DIR + 'desk_cone_standing.glb',
+    rawH: 1.970, hipY: 1.087, feetY: 0.001, target: 1.80, suit: 0x222222 }
+};
+/* Fallback seats (commentary_teams.json overrides when it serves — same
+   seats at land time, so the desk still builds offline). Seat 1 = screen
+   left, seat 2 = center, seat 3 = screen right. */
+var FALLBACK_SEATS = [
+  { seat: 1, key: 'COREY_GRAVES', role: 'color' },
+  { seat: 2, key: 'MICHAEL_COLE', role: 'play_by_play' },
+  { seat: 3, key: 'CODY_CALLAHAN', role: 'color' }
+];
+/* Standing spots (TUNED — ringside, facing the ring). Rome waits at the
+   base of the front-right ring steps; Cone stands by between the desk and
+   the timekeeper area. In-ring intros / the in-ring ref are match logic. */
+var STANDING = [
+  { key: 'MIKE_ROME', pos: [4.2, 0, 4.2], yaw: -135 },
+  { key: 'REFEREE_JOHN_CONE', pos: [-3.4, 0, 7.6], yaw: 156 }
+];
+/* Branding skirts: 2.40 x 0.70 m planes (the branding brick's own skirt
+   size, matching its 1024x300 canvas aspect 3.41 vs the plane's 3.43).
+   They hang on the LIVE table's front (+Z, hard-cam side) and back (-Z,
+   ring side) faces, 2 mm off the surface (no z-fighting). The front/back
+   z-offsets are computed from the live table's Box3 at hang time (the
+   five table variants differ: 0006 front +0.674/back -0.481, 9404
+   +0.705/-0.492, 9422 +0.655/-0.494) — never hardcoded per variant. */
+var SKIRT = { w: 2.4, h: 0.7, y: 0.36, canvasW: 1024, canvasH: 300 };
+/* Interim flat materials for the textureless 2K26 announcers (by mesh name).
+   INTERIM — the texture program replaces these with the real 2K26 textures;
+   they exist so the desk does not read as white mannequins in the meantime. */
+var INTERIM_MATS = {
+  suit:   { color: 0x1c2733, roughness: 0.85 },
+  slacks: { color: 0x14141a, roughness: 0.9 },
+  shirt:  { color: 0xe8e8e8, roughness: 0.9 },
+  skin:   { color: 0xd9a066, roughness: 0.6 },
+  hair:   { color: 0x1a120c, roughness: 0.9 },
+  shoes:  { color: 0x0a0a0a, roughness: 0.5 },
+  dark:   { color: 0x111111, roughness: 0.5 },
+  mouth:  { color: 0x4a1010, roughness: 0.7 },
+  teeth:  { color: 0xf2ede2, roughness: 0.4 }
+};
+var MESH_MAT = [
+  [/M_Jacket|M_L_A_Acce|M_R_A_Acce|M_L_Wrist|M_R_Wrist/, 'suit'],
+  [/M_Bottoms|M_Socks/, 'slacks'],
+  [/M_Combinations/, 'shirt'],
+  [/M_Body|M_Head|M_Head_Caruncle/, 'skin'],
+  [/M_Hair|M_transB_eyelash/, 'hair'],
+  [/M_Shoes/, 'shoes'],
+  [/M_EYE|M_Glasses/, 'dark'],
+  [/M_Tongue|M_MouthBag/, 'mouth'],
+  [/M_Teeth/, 'teeth']
+];
+
+/* ── 1. State ─────────────────────────────────────────────────────────── */
+var enabled = true;
+var deskOn = true, seatsOn = true;
+try{
+  if (typeof window !== 'undefined' && window.localStorage){
+    if (window.localStorage.getItem('bannon_announce_desk') === '0') enabled = false;
+  }
+}catch(e){}
+var cache = {}, loading = {}, loadError = {};
+var teams = null;                 /* commentary_teams.json when it serves */
+var deskGroup = null, deskAttached = false, deskReady = false;
+var fallbackGroup = null, fallbackTableGroup = null;
+var fallbackBuilt = false, fallbackLoading = false, fallbackFailed = false;
+var seatGroups = {};              /* seat number -> THREE.Group */
+var seatModels = {};              /* seat number -> { key, model, models? } */
+var standingGroups = [];
+var tableMaterial = null;         /* the desk-front material (lane (h) swap point) */
+var deskTris = 0;                 /* fallback furniture tris only (0 when deferred to (g6)) */
+var suit = 'sober';
+try{ var _s = window.localStorage && window.localStorage.getItem('bannonDeskSuit');
+  if (_s === 'sober' || _s === 'stressed') suit = _s; }catch(e){}
+var _lastBell = null, _bellSeen = false, _flippedBell = null, _lastGS = null;
+var _pollT = 0;
+/* branding-skirt state */
+var skirtCanvas = null, skirtTexture = null, skirtMaterial = null;
+var skirtMeshes = [], skirtTable = null, skirtCtxKey = null, skirtLogged = false;
+var brandingTableSuppressed = 0;
+var chairsCorrected = 0;
+
+function log(m){ try{ console.log('[ANNOUNCE_DESK] ' + m); }catch(e){} }
+function ringMode(){
+  try{
+    var R = window.BANNON_RING_2K;
+    if (R && R.status) return R.status().mode || '2k';
+    if (typeof window.BANNON_RING_MODE === 'string') return window.BANNON_RING_MODE;
+  }catch(e){}
+  return '2k';
+}
+function seatDefs(){
+  try{
+    var s = teams && teams.commentary && teams.commentary.seats;
+    if (s && s.length){
+      /* the JSON seats carry charKeys (key) — map to our seat defs */
+      return s.map(function(d){ return { seat: d.seat, key: d.key, role: d.role }; });
+    }
+  }catch(e){}
+  return FALLBACK_SEATS;
+}
+function saveSuit(){ try{ window.localStorage.setItem('bannonDeskSuit', suit); }catch(e){} }
+
+/* ── 2. GLB loading (ring-brick pattern, generic URL) ─────────────────── */
+function loadGLB(url, cb){
+  if (cache[url]){ cb(null, cache[url]); return; }
+  if (loading[url]){ loading[url].push(cb); return; }
+  loading[url] = [cb];
+  var loader;
+  try { loader = new THREE.GLTFLoader(); }
+  catch (e){ var c0 = loading[url]; delete loading[url];
+    loadError[url] = 'no GLTFLoader'; c0.forEach(function(f){ f(new Error('no GLTFLoader')); }); return; }
+  loader.load(url,
+    function(gltf){
+      cache[url] = gltf.scene;
+      var cbs = loading[url]; delete loading[url];
+      cbs.forEach(function(f){ f(null, gltf.scene); });
+    },
+    undefined,
+    function(err){
+      loadError[url] = String((err && err.message) || err || 'load failed');
+      var cbs = loading[url]; delete loading[url];
+      cbs.forEach(function(f){ f(new Error(loadError[url])); });
+    });
+}
+/* minimal SkeletonUtils.clone (r128 has no SkeletonUtils in the page) —
+   same inline as the ring brick: rebinds each skinned mesh's skeleton to
+   the cloned bones so clones deform independently. The baked desk GLBs
+   carry no skeleton (static meshes — the rebind is a no-op for them);
+   the chair GLB still carries its vestigial armature, so the rebind
+   stays for the furniture. */
+function cloneSkinned(src){
+  var srcNodes = [], cloneNodes = [];
+  src.traverse(function(n){ srcNodes.push(n); });
+  var clone = src.clone(true);
+  clone.traverse(function(n){ cloneNodes.push(n); });
+  var map = new Map();
+  for (var i = 0; i < srcNodes.length; i++) map.set(srcNodes[i], cloneNodes[i]);
+  src.traverse(function(n){
+    if (n.isSkinnedMesh){
+      var c = map.get(n);
+      var bones = n.skeleton.bones.map(function(b){ return map.get(b); });
+      c.skeleton = new THREE.Skeleton(bones, n.skeleton.boneInverses);
+      c.bindMatrix.copy(n.bindMatrix);
+    }
+  });
+  return clone;
+}
+
+/* ── 3. Interim materials (textureless 2K26 characters only) ──────────── */
+function interimMaterials(root, def){
+  /* textured GLBs (Cody) keep their own materials — only the single
+     2k26_default white material gets the interim flat treatment. */
+  var mats = {};
+  function matFor(kind){
+    if (!mats[kind]){
+      var d = INTERIM_MATS[kind];
+      var col = (kind === 'suit' && def.suit) ? def.suit : d.color;
+      mats[kind] = new THREE.MeshStandardMaterial(
+        { color: col, roughness: d.roughness, metalness: 0.0 });
+    }
+    return mats[kind];
+  }
+  root.traverse(function(o){
+    if (!o.isMesh) return;
+    var m = o.material;
+    var isWhite = m && (!m.map) && m.name !== undefined &&
+      (m.name === '2k26_default' || m.name === '');
+    if (!isWhite) return;
+    var kind = 'skin';
+    for (var i = 0; i < MESH_MAT.length; i++){
+      if (MESH_MAT[i][0].test(o.name)){ kind = MESH_MAT[i][1]; break; }
+    }
+    o.material = matFor(kind);
+  });
+}
+
+/* ── 4. Desk container + furniture (defer to (g6), fallback in-brick) ─── */
+/* The desk container (deskGroup) holds the SEATS + the fallback furniture.
+   It exists independently of the furniture decision, so seating never
+   waits on a furniture load. */
+function ensureDeskGroup(){
+  if (deskGroup) return deskGroup;
+  if (typeof THREE === 'undefined') return null;
+  deskGroup = new THREE.Group();
+  deskGroup.name = 'BANNON_ANNOUNCE_DESK';
+  /* authored in 2K coords (floor y=0) — same offset as the ring kit */
+  deskGroup.position.y = (ringMode() === '2k') ? -MAT_TOP : FLOOR_Y_PROC;
+  deskReady = true;
+  attachDesk();
+  return deskGroup;
+}
+function attachDesk(){
+  if (!deskReady || !deskGroup) return;
+  try{
+    var ag = (typeof arenaGroup !== 'undefined' && arenaGroup) ? arenaGroup : window.arenaGroup;
+    if (!ag) return;
+    var want = (enabled && deskOn);
+    if (want && !deskAttached){ ag.add(deskGroup); deskAttached = true; }
+    else if (!want && deskAttached){ ag.remove(deskGroup); deskAttached = false; }
+    /* re-point the floor offset if the ring mode flipped since build */
+    deskGroup.position.y = (ringMode() === '2k') ? -MAT_TOP : FLOOR_Y_PROC;
+  }catch(e){}
+}
+
+/* ── 4a. (g6) interop: is the arena-parts cluster live? ───────────────── */
+/* BANNON_ARENA_PARTS_2K.status() is the public contract: attached means
+   the real cluster (table + cover + monitors + lights + chairs) is in the
+   scene. No group getters exist on that brick, so the desk/table/chairs
+   are found by their stable group names (BANNON_PARTS_DESK /
+   BANNON_PARTS_TABLE / BANNON_PARTS_CHAIR_k) — re-found on every use,
+   because (g6) rebuilds the whole desk group on every variant change. */
+function partsApi(){
+  try{
+    var P = window.BANNON_ARENA_PARTS_2K;
+    return (P && typeof P.status === 'function') ? P : null;
+  }catch(e){ return null; }
+}
+function partsLive(){
+  var P = partsApi();
+  if (!P) return false;
+  try{ return !!P.status().attached; }catch(e){ return false; }
+}
+function partsPending(){
+  /* (g6) present, 2K mode, enabled, still loading its GLBs — the cluster
+     is coming, so this brick must WAIT instead of building the fallback
+     (building now would double the furniture when (g6) swaps in).
+     In procedural mode (g6) never loads (2K-only), so never wait there. */
+  var P = partsApi();
+  if (!P) return false;
+  if (ringMode() !== '2k') return false;
+  try{
+    var s = P.status();
+    return !!s.enabled && !s.ready && !s.attached;
+  }catch(e){ return false; }
+}
+function partsDeskGroup(){
+  try{
+    var ag = (typeof arenaGroup !== 'undefined' && arenaGroup) ? arenaGroup : window.arenaGroup;
+    if (!ag) return null;
+    var found = null;
+    ag.traverse(function(o){ if (!found && o.name === 'BANNON_PARTS_DESK') found = o; });
+    return found;
+  }catch(e){ return null; }
+}
+function partsTableGroup(){
+  var d = partsDeskGroup();
+  if (!d) return null;
+  var found = null;
+  d.traverse(function(o){ if (!found && o.name === 'BANNON_PARTS_TABLE') found = o; });
+  return found;
+}
+/* The live table, whichever brick built it — the skirts hang here. */
+function liveTableGroup(){
+  if (partsLive()){
+    var t = partsTableGroup();
+    if (t) return t;
+  }
+  return fallbackTableGroup;
+}
+/* (g6) CHAIR CORRECTION (see the header): (g6) places the chairs at
+   -20/0/+30, which faces them AWAY from the ring (the chair GLB faces
+   glTF +Z — measured). Add π to any (g6) chair whose yaw is within 90
+   deg of 0. Conditional + self-disabling: after correction the yaws are
+   ~160/180/210 (outside the window), and if (g6) fixes their brick the
+   yaws are already correct (no correction applied). Runs in the poll
+   because (g6) rebuilds the desk group (new chair objects) on every
+   variant change. My own fallback chairs are built at the correct yaws
+   and are never touched (different group names). */
+function correctPartsChairs(){
+  if (!enabled) return;
+  var d = partsDeskGroup();
+  if (!d) return;
+  d.traverse(function(o){
+    if (!o.name || o.name.indexOf('BANNON_PARTS_CHAIR_') !== 0) return;
+    var y = o.rotation.y;
+    while (y > Math.PI) y -= 2 * Math.PI;
+    while (y < -Math.PI) y += 2 * Math.PI;
+    if (Math.abs(y) < Math.PI / 2){
+      o.rotation.y = o.rotation.y + Math.PI;
+      chairsCorrected++;
+      log('corrected (g6) chair ' + o.name + ' yaw ' +
+        Math.round(y * 180 / Math.PI) + 'deg -> ' +
+        Math.round((y + Math.PI) * 180 / Math.PI) + 'deg (faces the ring now)');
+    }
+  });
+}
+/* The furniture decision, re-run on every arena build + every poll tick:
+   (g6) live → no fallback (remove it if it was built while (g6) loaded);
+   (g6) pending → wait; otherwise → build the fallback once. */
+function decideFurniture(){
+  if (!deskReady || !deskGroup) return;
+  if (partsLive()){
+    if (fallbackBuilt) removeFallback();
+    return;
+  }
+  if (partsPending()) return;
+  if (fallbackBuilt || fallbackLoading || fallbackFailed) return;
+  buildFallback();
+}
+function buildFallback(){
+  if (fallbackLoading || fallbackBuilt) return;
+  fallbackLoading = true;
+  var urls = [GLB_DIR + DESK_GLBS.table, GLB_DIR + DESK_GLBS.cover,
+              GLB_DIR + DESK_GLBS.chair, GLB_DIR + DESK_GLBS.monitor,
+              GLB_DIR + DESK_GLBS.light];
+  var pending = urls.length, failed = [];
+  urls.forEach(function(u){
+    loadGLB(u, function(err){
+      if (err) failed.push(u.split('/').pop() + ': ' + err.message);
+      if (--pending === 0){
+        fallbackLoading = false;
+        /* (g6) may have attached while we loaded — check before adding. */
+        if (partsLive()){
+          log('fallback load finished but (g6) is live — discarding');
+          return;
+        }
+        assembleFallback(failed);
+      }
+    });
+  });
+}
+function assembleFallback(failed){
+  failed = failed || [];
+  fallbackGroup = new THREE.Group();
+  fallbackGroup.name = 'BANNON_DESK_FALLBACK';
+  deskTris = 0;
+  function addPart(url, pos, yawDeg, pitchDeg, name){
+    var src = cache[url];
+    if (!src) return null;
+    var m = cloneSkinned(src);
+    m.position.set(pos[0], pos[1], pos[2]);
+    m.rotation.order = 'ZYX';
+    m.rotation.set(THREE.MathUtils.degToRad(pitchDeg || 0), THREE.MathUtils.degToRad(yawDeg || 0), 0);
+    if (name) m.name = name;
+    m.traverse(function(o){
+      if (o.isMesh){
+        o.castShadow = true; o.receiveShadow = true;
+        try{
+          var g = o.geometry;
+          deskTris += g.index ? g.index.count / 3 : g.attributes.position.count / 3;
+        }catch(e){}
+      }
+    });
+    fallbackGroup.add(m);
+    return m;
+  }
+  fallbackTableGroup = addPart(GLB_DIR + DESK_GLBS.table,
+    DESK_LAYOUT.table.pos, DESK_LAYOUT.table.yaw, 0, 'BANNON_DESK_FALLBACK_TABLE');
+  addPart(GLB_DIR + DESK_GLBS.cover,
+    DESK_LAYOUT.cover.pos, DESK_LAYOUT.cover.yaw, 0, 'BANNON_DESK_FALLBACK_COVER');
+  DESK_LAYOUT.chairs.forEach(function(c){
+    addPart(GLB_DIR + DESK_GLBS.chair, c.pos, c.yaw, 0);
+  });
+  DESK_LAYOUT.monitors.forEach(function(c){
+    addPart(GLB_DIR + DESK_GLBS.monitor, c.pos, c.yaw, c.pitch);
+  });
+  DESK_LAYOUT.lights.forEach(function(c){
+    addPart(GLB_DIR + DESK_GLBS.light, c.pos, c.yaw, 0);
+  });
+  deskGroup.add(fallbackGroup);
+  fallbackBuilt = true;
+  if (failed.length){
+    /* Most likely cause: #406 not merged yet, so the (g6) GLB paths 404.
+       The people still seat; the furniture appears when #406 lands.
+       Block poll retries (the deploy won't change mid-session); a fresh
+       arena build retries once (fallbackFailed is cleared in
+       onArenaBuilt). */
+    fallbackFailed = (failed.length === 5);
+    log('fallback furniture PARTIAL — missing: ' + failed.join('; ') +
+      ' (the desk team still seats; furniture needs PR #406 merged)');
+  } else {
+    log('fallback furniture ready (~' + Math.round(deskTris) +
+      ' tris — real 2K26 0006 cluster, (g6) not live)');
+  }
+  applySkirtArt();
+}
+function removeFallback(){
+  if (fallbackGroup && fallbackGroup.parent) fallbackGroup.parent.remove(fallbackGroup);
+  fallbackGroup = null;
+  fallbackTableGroup = null;
+  fallbackBuilt = false;
+  fallbackLoading = false;
+  deskTris = 0;
+  /* skirts hung on the fallback table are gone with it — clear so they
+     re-hang on the (g6) table. */
+  skirtMeshes = [];
+  skirtTable = null;
+  log('fallback furniture removed — (g6) cluster is live');
+}
+
+/* ── 5. Seating (baked static meshes — no pose step) ──────────────────── */
+function seatCharacter(def, seatNum, chairPos, chairYawDeg, done){
+  /* Cody (switchable suits) loads BOTH suit GLBs into one seat group. */
+  var urls = (def.switch) ? def.switch.attires.map(function(a){ return a.url; }) : [def.url];
+  var pending = urls.length, loaded = {};
+  urls.forEach(function(u){
+    loadGLB(u, function(err, scene){
+      if (err){ log('seat ' + seatNum + ' (' + (def.key || u) + ') load FAILED: ' + err.message); }
+      else loaded[u] = scene;
+      if (--pending === 0) finishSeat();
+    });
+  });
+  function finishSeat(){
+    var g = new THREE.Group();
+    g.name = 'BANNON_DESK_SEAT_' + seatNum;
+    var models = {};
+    var any = false;
+    urls.forEach(function(u){
+      var src = loaded[u];
+      if (!src) return;
+      var m = cloneSkinned(src);
+      /* scale to target height from the STANDING height (rawH) — the
+         seated GLB's Box3 height is the seated height, not the standing
+         one, so Box3 scaling would overscale by ~18%. */
+      var s = def.target ? (def.target / def.rawH) : 1.0;
+      m.scale.setScalar(s);
+      /* no pose step — the pose is baked into the GLB. Feet-contact
+         placement: the model's feet land on the group origin (the floor
+         under the chair). The seat group carries the chair yaw. */
+      interimMaterials(m, def);
+      m.updateMatrixWorld(true);
+      m.position.y = -def.feetY * s;
+      m.traverse(function(o){ if (o.isMesh){ o.castShadow = true; } });
+      if (def.switch){
+        var id = def.switch.attires.filter(function(a){ return a.url === u; })[0].id;
+        m.visible = (id === suit);
+        models[id] = m;
+      }
+      g.add(m);
+      any = true;
+    });
+    if (!any){ if (done) done(null); return; }
+    g.position.set(chairPos[0], chairPos[1], chairPos[2]);
+    g.rotation.y = THREE.MathUtils.degToRad(chairYawDeg);
+    seatGroups[seatNum] = g;
+    seatModels[seatNum] = { key: def.key, group: g, models: def.switch ? models : null,
+                            single: def.switch ? null : g.children[0] };
+    if (deskGroup) deskGroup.add(g);
+    if (done) done(g);
+  }
+}
+function seatTeam(){
+  if (!deskReady || !deskGroup) return;
+  var defs = seatDefs();
+  defs.forEach(function(d){
+    var def = CHARS[d.key];
+    if (!def){ log('seat ' + d.seat + ': unknown key ' + d.key + ' — skipping'); return; }
+    def.key = d.key;
+    var chair = DESK_LAYOUT.chairs.filter(function(c){ return c.seat === d.seat; })[0];
+    if (!chair){ log('seat ' + d.seat + ': no chair — skipping'); return; }
+    if (seatGroups[d.seat]) return; /* already seated */
+    seatCharacter(def, d.seat, chair.pos, chair.yaw, function(g){
+      if (g) log('seat ' + d.seat + ' filled: ' + d.key);
+    });
+  });
+  STANDING.forEach(function(s){
+    var def = CHARS[s.key];
+    if (!def) return;
+    if (standingGroups.filter(function(x){ return x.userData.deskKey === s.key; }).length) return;
+    loadGLB(def.url, function(err, scene){
+      if (err){ log('standing ' + s.key + ' load FAILED: ' + err.message); return; }
+      var m = cloneSkinned(scene);
+      m.scale.setScalar(def.target ? (def.target / def.rawH) : 1.0);
+      m.position.y = -def.feetY * m.scale.y; /* feet to the group origin */
+      interimMaterials(m, def);
+      m.traverse(function(o){ if (o.isMesh){ o.castShadow = true; } });
+      var g = new THREE.Group();
+      g.name = 'BANNON_DESK_STAND_' + s.key;
+      g.userData.deskKey = s.key;
+      g.add(m);
+      g.position.set(s.pos[0], s.pos[1], s.pos[2]);
+      g.rotation.y = THREE.MathUtils.degToRad(s.yaw);
+      standingGroups.push(g);
+      if (deskGroup) deskGroup.add(g);
+      log('standing spot filled: ' + s.key);
+    });
+  });
+}
+function setSeatOccupant(seatNum, key){
+  var def = CHARS[key];
+  if (!def){ log('setSeatOccupant: unknown key ' + key); return false; }
+  var chair = DESK_LAYOUT.chairs.filter(function(c){ return c.seat === seatNum; })[0];
+  if (!chair){ log('setSeatOccupant: no chair ' + seatNum); return false; }
+  var old = seatGroups[seatNum];
+  if (old && deskGroup) deskGroup.remove(old);
+  delete seatGroups[seatNum];
+  delete seatModels[seatNum];
+  def.key = key;
+  seatCharacter(def, seatNum, chair.pos, chair.yaw, function(g){
+    if (g) log('seat ' + seatNum + ' now: ' + key);
+  });
+  return true;
+}
+
+/* ── 6. Cody's suit ───────────────────────────────────────────────────── */
+function applySuit(){
+  var rec = seatModels[3];
+  if (!rec || !rec.models) return;
+  Object.keys(rec.models).forEach(function(id){
+    if (rec.models[id]) rec.models[id].visible = (id === suit);
+  });
+  if (rec.group) rec.group.userData.deskSuit = suit;
+}
+function setCodySuit(id){
+  if (id !== 'sober' && id !== 'stressed'){ log('setCodySuit: bad id ' + id); return suit; }
+  suit = id;
+  saveSuit();
+  applySuit();
+  /* keep BANNON_DESK's stored suit in sync (its per-match flip reads the
+     same localStorage key; toggle it if it disagrees) */
+  try{
+    var B = window.BANNON_DESK;
+    if (B && B.status && B.switchSuit && B.status().suit !== suit) B.switchSuit();
+  }catch(e){}
+  log('Callahan suit -> ' + suit);
+  return suit;
+}
+function bellAt(){
+  try{
+    if (window.BANNON_SHOWCASE_MATCH && window.BANNON_SHOWCASE_MATCH.status){
+      var st = window.BANNON_SHOWCASE_MATCH.status();
+      return st && st.bellAt ? st.bellAt : null;
+    }
+  }catch(e){}
+  return null;
+}
+function mirrorDeskSuit(){
+  /* When BANNON_DESK is present it owns the suit state (its bell flip);
+     mirror it. When absent, this brick flips once per new match itself. */
+  try{
+    var B = window.BANNON_DESK;
+    if (B && B.status){
+      var s = B.status().suit;
+      if ((s === 'sober' || s === 'stressed') && s !== suit){
+        suit = s;
+        saveSuit();
+        applySuit();
+      }
+      return;
+    }
+  }catch(e){}
+  var b = bellAt();
+  if (b){
+    _bellSeen = true;
+    if (_lastBell && b !== _lastBell && _flippedBell !== b){
+      _flippedBell = b;
+      setCodySuit(suit === 'sober' ? 'stressed' : 'sober');
+    }
+    _lastBell = b;
+  }
+}
+
+/* ── 7. Branding: overlay skirts + built-table deferral ───────────────── */
+/* The table UVs are tiled (measured on the 9404: u spans 0..1.96 on every
+   face), so the Bannon art cannot be drawn into any table's own texture —
+   it would land on other faces too. Instead the art (drawn by the branding
+   brick's own generator) goes on two overlay skirt planes hung on the LIVE
+   table's front and back faces — the same pattern the branding brick uses
+   for its built table, and the same thing a real table skirt is. The
+   front/back offsets come from the live table's Box3 (all five variants
+   work); the skirts re-hang when the table changes ((g6) rebuilds the
+   desk group on every variant change; the fallback swaps in/out). */
+function brandingApi(){
+  try{
+    var B = window.BANNON_BRANDING;
+    if (!B || !B.generators || typeof B.generators.drawTableArt !== 'function' ||
+        typeof B.resolveContext !== 'function' ||
+        typeof B.heroForContext !== 'function') return null;
+    return B;
+  }catch(e){ return null; }
+}
+function applySkirtArt(){
+  if (!deskReady) return;
+  var B = brandingApi();
+  if (!B){
+    if (!skirtLogged){ skirtLogged = true;
+      log('branding brick absent — table skirts skipped (table shows bare)'); }
+    return;
+  }
+  var table = liveTableGroup();
+  if (!table) return; /* no table yet — (g6) still loading or fallback in flight */
+  var ctx, hero;
+  try{
+    ctx = B.resolveContext();
+    hero = B.heroForContext(ctx);
+  }catch(e){ return; }
+  var key = (ctx ? (ctx.kind + '|' + ctx.name + '|' + ctx.color1) : 'none');
+  var meshesOk = (skirtTable === table && skirtMeshes.length === 2 &&
+                  skirtMeshes[0].parent === table);
+  if (key === skirtCtxKey && meshesOk) return; /* already current */
+  try{
+    if (!skirtCanvas){
+      skirtCanvas = B.generators.makeCanvas
+        ? B.generators.makeCanvas(SKIRT.canvasW, SKIRT.canvasH)
+        : document.createElement('canvas');
+      skirtCanvas.width = SKIRT.canvasW;
+      skirtCanvas.height = SKIRT.canvasH;
+    }
+    /* drawTableArt(canvas, brandingContext, hero) — it takes the 2D
+       context from the canvas itself; the 2nd arg is the branding ctx. */
+    B.generators.drawTableArt(skirtCanvas, ctx, hero);
+    if (!skirtTexture){
+      skirtTexture = new THREE.CanvasTexture(skirtCanvas);
+      skirtTexture.encoding = THREE.sRGBEncoding;
+      skirtTexture.anisotropy = 4;
+      skirtMaterial = new THREE.MeshStandardMaterial(
+        { map: skirtTexture, roughness: 0.8, metalness: 0.0 });
+    }
+    skirtTexture.needsUpdate = true;
+    if (!meshesOk){
+      /* drop the old meshes (orphaned by a (g6) variant rebuild or a
+         fallback swap) BEFORE measuring the new table's box, or the
+         stale skirts (2 mm proud of the old faces) corrupt it. */
+      skirtMeshes.forEach(function(m){ if (m.parent) m.parent.remove(m); });
+      skirtMeshes = [];
+      skirtTable = table;
+      table.updateWorldMatrix(true, true);
+      var box = new THREE.Box3().setFromObject(table);
+      var tw = new THREE.Vector3();
+      table.getWorldPosition(tw);
+      var frontZ = box.max.z - tw.z + 0.002;
+      var backZ = box.min.z - tw.z - 0.002;
+      var geo = new THREE.PlaneGeometry(SKIRT.w, SKIRT.h);
+      var front = new THREE.Mesh(geo, skirtMaterial);
+      front.name = 'BANNON_DESK_SKIRT_FRONT';
+      front.position.set(0, SKIRT.y, frontZ);
+      front.receiveShadow = true;
+      var back = new THREE.Mesh(geo, skirtMaterial);
+      back.name = 'BANNON_DESK_SKIRT_BACK';
+      back.position.set(0, SKIRT.y, backZ);
+      back.rotation.y = Math.PI;
+      back.receiveShadow = true;
+      table.add(front);
+      table.add(back);
+      skirtMeshes = [front, back];
+      /* lane (h) swap point: the live table's first material */
+      table.traverse(function(o){
+        if (o.isMesh && o.material && !tableMaterial) tableMaterial = o.material;
+      });
+      log('skirts hung on the live table (front z ' + frontZ.toFixed(3) +
+        ', back z ' + backZ.toFixed(3) + ')');
+    }
+    skirtCtxKey = key;
+    log('table skirts drawn for ' + (ctx && ctx.name ? ctx.name : 'BANNON'));
+  }catch(e){
+    try{ console.warn('[ANNOUNCE_DESK] skirt art failed', e); }catch(_){}
+  }
+}
+/* The branding brick builds its own procedural table (BANNON_ANNOUNCE_TABLE)
+   on every branded apply. This desk is the desk of record — detach the
+   built table whenever the real desk is present, with the same
+   BPHYS.rebuildRing() the branding brick's own removeTable makes. The
+   clean fix (one line in the branding brick's ensureTable) is documented
+   in the header; until it lands, the poll is the handoff. (g6) removes it
+   too, but only once per attach — the poll covers show-change re-adds. */
+function suppressBrandingTable(){
+  if (!enabled || !deskReady) return;
+  try{
+    var ag = (typeof arenaGroup !== 'undefined' && arenaGroup) ? arenaGroup : window.arenaGroup;
+    if (!ag) return;
+    var found = null;
+    ag.traverse(function(o){ if (!found && o.name === 'BANNON_ANNOUNCE_TABLE') found = o; });
+    if (found && found.parent){
+      found.parent.remove(found);
+      brandingTableSuppressed++;
+      try{ if (window.BPHYS && BPHYS.rebuildRing) BPHYS.rebuildRing(); }catch(e){}
+    }
+  }catch(e){}
+}
+
+/* ── 8. BANNON_DESK interop: detach the standing figures ──────────────── */
+function suppressStandingDesk(){
+  if (!enabled || !deskReady) return;
+  try{
+    var B = window.BANNON_DESK;
+    if (!B || typeof B.groups !== 'function') return;
+    var gs = B.groups() || [];
+    gs.forEach(function(g){
+      /* their 33 ms loop re-shows hidden groups during fights, so hiding
+         is not enough — detach from the scene. Their build() runs once
+         (D.built guard), so a detached group never comes back. */
+      if (g && g.parent) g.parent.remove(g);
+    });
+  }catch(e){}
+}
+
+/* ── 9. Wiring: buildArena + poll ─────────────────────────────────────── */
+/* Order matters: this brick appends AFTER arena-systems, AFTER the
+   branding brick, and AFTER the arena-parts brick, so its buildArena wrap
+   is the OUTERMOST — by the time it runs, the ring kit is swapped in, the
+   arena systems are attached, the branding brick has attached its built
+   table (which this brick then detaches), and (g6) has swapped its cluster
+   in (or started loading it, in which case the furniture decision waits). */
+function onArenaBuilt(){
+  if (!enabled) return;
+  fallbackFailed = false; /* a fresh arena build retries a failed fallback once */
+  try{ ensureDeskGroup(); }catch(e){}
+  try{ if (deskOn){ decideFurniture(); } attachDesk(); }catch(e){}
+  try{ if (seatsOn && deskReady) seatTeam(); }catch(e){}
+  try{ if (deskReady){ applySkirtArt(); suppressBrandingTable(); correctPartsChairs(); } }catch(e){}
+}
+function installHooks(){
+  try{
+    if (typeof window.buildArena === 'function' && !window.buildArena.__announceDesk){
+      var _origBuild = window.buildArena;
+      var wrappedBuild = function(){
+        var r = _origBuild.apply(this, arguments);
+        try{ onArenaBuilt(); }catch(e){
+          try{ console.warn('[ANNOUNCE_DESK] onArenaBuilt failed', e); }catch(_){}
+        }
+        return r;
+      };
+      wrappedBuild.__announceDesk = true;
+      window.buildArena = wrappedBuild;
+    }
+  }catch(e){}
+  /* 500 ms poll: detach i4's standing figures (they build on fight start,
+     possibly after this brick) + the branding brick's built table (it
+     re-attaches on every setShow/setPromotion, including behind (g6)'s
+     back), re-decide the furniture ((g6) may have attached since the last
+     tick — or been disabled), correct (g6)'s chair yaws (their desk group
+     is rebuilt on every variant change), mirror the suit, refresh the
+     skirt art when the show changes, re-seat if the arena rebuilt under
+     us. Cheap: a handful of group checks per tick. */
+  try{
+    setInterval(function(){
+      try{
+        var now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+        if (now - _pollT < 500) return;
+        _pollT = now;
+        if (!enabled) return;
+        suppressStandingDesk();
+        suppressBrandingTable();
+        decideFurniture();
+        correctPartsChairs();
+        applySkirtArt();
+        mirrorDeskSuit();
+        if (seatsOn && deskReady && deskAttached) seatTeam();
+        else if (deskReady) attachDesk();
+      }catch(e){}
+    }, 500);
+  }catch(e){}
+}
+
+/* ── 10. Picker UI (play menu + pause menu; no HUD text) ──────────────── */
+function refreshPickerLabels(){
+  var lbl = enabled ? '2K26' : 'OFF';
+  var a = document.getElementById('bannonAnnounceDeskName');
+  if (a) a.textContent = lbl;
+  var c = document.getElementById('bannonAnnounceDeskNamePause');
+  if (c) c.textContent = lbl;
+}
+function addPicker(){
+  try{
+    var diffBtn = document.getElementById('btnDiff');
+    if (diffBtn && !document.getElementById('bannonAnnounceDeskBtn')){
+      var b = document.createElement('button');
+      b.className = 'menu-btn'; b.id = 'bannonAnnounceDeskBtn';
+      b.style.gridColumn = '1 / -1';
+      b.innerHTML = 'ANNOUNCE DESK: <span id="bannonAnnounceDeskName">2K26</span>';
+      b.onclick = function(){ setEnabled(!enabled); };
+      diffBtn.parentNode.insertBefore(b, diffBtn.nextSibling);
+    }
+    var freeBtn = document.getElementById('btnPauseFreecam');
+    if (freeBtn && !document.getElementById('bannonAnnounceDeskBtnPause')){
+      var p = document.createElement('button');
+      p.className = 'menu-btn'; p.id = 'bannonAnnounceDeskBtnPause';
+      p.innerHTML = 'ANNOUNCE DESK: <span id="bannonAnnounceDeskNamePause">2K26</span>';
+      p.onclick = function(){ setEnabled(!enabled); };
+      freeBtn.parentNode.insertBefore(p, freeBtn.nextSibling);
+    }
+    refreshPickerLabels();
+  }catch(e){}
+}
+
+/* ── 11. Public API + init ────────────────────────────────────────────── */
+function setEnabled(v){
+  enabled = !!v;
+  try{
+    if (window.localStorage){
+      if (!enabled) window.localStorage.setItem('bannon_announce_desk', '0');
+      else window.localStorage.removeItem('bannon_announce_desk');
+    }
+  }catch(e){}
+  refreshPickerLabels();
+  if (!enabled){
+    try{ if (deskGroup && deskAttached){
+      var ag = (typeof arenaGroup !== 'undefined' && arenaGroup) ? arenaGroup : window.arenaGroup;
+      if (ag) ag.remove(deskGroup);
+      deskAttached = false;
+    } }catch(e){}
+    log('DISABLED (kill switch) — desk + seated team removed; BANNON_DESK standing figures + the branding built table resume');
+  } else {
+    try{ onArenaBuilt(); }catch(e){}
+    log('ENABLED — real 2K26 desk + seated team');
+  }
+}
+function setDesk(v){ deskOn = !!v; try{ attachDesk(); }catch(e){} return deskOn; }
+function setSeats(v){
+  seatsOn = !!v;
+  try{
+    Object.keys(seatGroups).forEach(function(k){ seatGroups[k].visible = seatsOn; });
+    standingGroups.forEach(function(g){ g.visible = seatsOn; });
+    if (seatsOn) seatTeam();
+  }catch(e){}
+  return seatsOn;
+}
+function status(){
+  var P = partsApi();
+  var ps = null;
+  try{ ps = P ? P.status() : null; }catch(e){}
+  var live = partsLive();
+  return {
+    version: VERSION,
+    enabled: enabled, deskOn: deskOn, seatsOn: seatsOn,
+    built: deskReady, attached: deskAttached,
+    suit: suit,
+    posed: 'baked-static',
+    table: live
+      ? { source: 'arena-parts-2k6', variant: (ps && ps.table) || null,
+          real2k26: true, pos: DESK_LAYOUT.table.pos }
+      : { source: fallbackBuilt ? 'announce-desk-fallback' : 'none',
+          glb: DESK_GLBS.table, real2k26: true, pos: DESK_LAYOUT.table.pos },
+    tris: Math.round(deskTris),
+    parts: { present: !!P, attached: live, pending: partsPending(),
+      fallback: fallbackBuilt, fallbackFailed: fallbackFailed,
+      chairsCorrected: chairsCorrected },
+    seats: Object.keys(seatModels).map(function(k){
+      var r = seatModels[k];
+      var s = { seat: +k, key: r.key, usingGLB: true };
+      if (r.models) s.suitsLoaded = { sober: !!r.models.sober, stressed: !!r.models.stressed };
+      return s;
+    }),
+    standing: standingGroups.map(function(g){ return g.userData.deskKey; }),
+    branding: { present: !!brandingApi(), skirt: skirtMeshes.length > 0,
+      skirtContext: skirtCtxKey, builtTableSuppressed: brandingTableSuppressed },
+    loadErrors: loadError,
+    interop: { bannonDeskPresent: !!(typeof window !== 'undefined' && window.BANNON_DESK),
+      arenaPartsPresent: !!P }
+  };
+}
+/* role data: the JSON file overrides the fallback when it serves (same
+   seats at land time; a later JSON edit applies on the next page load). */
+try{
+  if (typeof fetch === 'function'){
+    fetch('assets/data/commentary_teams.json').then(function(r){
+      if (!r || !r.ok) throw new Error('HTTP ' + (r && r.status));
+      return r.json();
+    }).then(function(j){
+      if (j && j.commentary && j.commentary.seats && j.commentary.seats.length){
+        teams = j;
+        try{ log('role data loaded from commentary_teams.json'); }catch(e){}
+      }
+    }).catch(function(){ /* offline single-file: fallback seats stand */ });
+  }
+}catch(e){}
+installHooks();
+addPicker();
+try{ if (typeof arenaGroup !== 'undefined' && arenaGroup) onArenaBuilt(); }catch(e){}
+window.BANNON_ANNOUNCE_DESK = {
+  status: status, setEnabled: setEnabled, setDesk: setDesk, setSeats: setSeats,
+  setCodySuit: setCodySuit, setSeatOccupant: setSeatOccupant,
+  tableMaterial: function(){ return tableMaterial; },
+  layout: DESK_LAYOUT, seats: seatDefs,
+  _debug: { deskGroup: function(){ return deskGroup; }, seatGroups: seatGroups,
+            seatModels: seatModels, standing: standingGroups, cache: cache }
+};
+log('armed — real 2K26 desk (0006 via arena-parts-2k6, fallback in-brick) + seated team (v' + VERSION + ')');
+})();
+</script>

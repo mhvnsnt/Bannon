@@ -59,23 +59,89 @@ HAIR_COLOR = {
     # same value as Sting's blond surfer). Titus O'Neil's bald fallback
     # is the wave-3a entry above (same value; goatee takes it too).
     "ric_flair": (0.78, 0.62, 0.35),
-    # Wave 3c (2026-11-21, 2k-skinning lane / PR #264): entries the wave-3c GLBs
-    # shipped with but the table never had (re-texture fell back to near-black).
-    # PR #264 measured ric_flair at (0.82, 0.66, 0.38) for the wave-3c attire; the
-    # wave-3g value above is kept because the 3g outputs were generated with it.
+    # Wave 3c (2026-11-21, 2k-skinning lane): AJ/Miz/Anderson
+    # colours — their GLBs shipped with these but the table never
+    # had the entries (ric_flair keeps the wave-3g value above).
+    # PR #264 measured ric_flair at (0.82, 0.66, 0.38) for the wave-3c
+    # attire; the wave-3g value above is kept because the 3g outputs
+    # were generated with it.
     "aj_styles": (0.12, 0.09, 0.07),
     "the_miz": (0.12, 0.09, 0.07), "karl_anderson": (0.09, 0.07, 0.05),
+    # Wave 3b (2026-11-21): Chyna (blonde, Summerslam 2000), Penta (masked,
+    # fallback only), Muta (black), Abyss (bald/masked, fallback only),
+    # Khali (black hair + beard), Animal (dark mohawk), Matt Hardy (dark
+    # brown, TNA '26), Shane (dark brown), Priest (black, long).
+    "chyna": (0.60, 0.47, 0.28), "penta": (0.05, 0.04, 0.035),
+    "muta": (0.05, 0.04, 0.035), "abyss": (0.05, 0.04, 0.035),
+    "khali": (0.05, 0.04, 0.035), "animal": (0.08, 0.05, 0.04),
+    "matt_hardy": (0.12, 0.09, 0.07), "shane": (0.15, 0.11, 0.08),
+    "priest": (0.05, 0.04, 0.035),
+    # Wave 3f (2026-11-21): Bret Hart (long dark brown), Goldberg (bald —
+    # fallback only, no hair mesh expected), Shane McMahon (dark brown).
+    "bret_hart": (0.09, 0.07, 0.05), "goldberg": (0.05, 0.04, 0.035),
+    "shane_mcmahon": (0.10, 0.08, 0.06),
     # Wave 3h (2026-11-21): Locomotive / Matt Bloom in all forms —
     # bald with a black goatee (Albert '99/'00, Tensai '12, Kanetaru).
     "locomotive": (0.04, 0.03, 0.03),
+    # Wave 3e (2026-11-21): Jeff Hardy RAW '02 (PURPLE hair, verified from
+    # Preview1.png — long violet hair, dark roots; facial-hair mesh is
+    # face-height, so combinations takes purple too), Lita June 2001
+    # (bright red), Road Dogg DX '99 (medium brown), Stephanie McMahon
+    # (dark brown, both 2002 + 2018), Triple H NOC 2008 (medium brown).
+    "jeff_hardy": (0.38, 0.18, 0.55), "lita": (0.42, 0.09, 0.05),
+    "road_dogg": (0.22, 0.14, 0.08),
+    "stephanie_mcmahon": (0.14, 0.09, 0.06),
+    "triple_h": (0.20, 0.13, 0.08),
+    # Wave 3d (2026-11-21): Gorgon (Viscera/Big Daddy V — short black hair
+    # + beard), Terry Funk (grey-blonde), Chris Benoit (dark brown/black,
+    # both packs), Luke Gallows (black hair + beard), Farooq (black),
+    # Bradshaw (dark brown + goatee).
+    "gorgon": (0.05, 0.04, 0.035), "terry_funk": (0.45, 0.40, 0.32),
+    "chris_benoit": (0.09, 0.07, 0.05), "chris_benoit_2006": (0.09, 0.07, 0.05),
+    "luke_gallows": (0.05, 0.04, 0.035), "farooq": (0.05, 0.04, 0.035),
+    "bradshaw": (0.12, 0.09, 0.07),
+    # Batch A (2026-11-21/22): Vince McMahon '98 salt-and-pepper;
+    # Captain Unity / D'Lo Brown bald + black goatee; X-Kid / Syxx
+    # dark brown-black; Crux / Christian dark brown.
+    "vince_m": (0.30, 0.27, 0.24), "captain_unity": (0.04, 0.03, 0.03),
+    "x_kid": (0.09, 0.07, 0.05),
+    "crux": (0.12, 0.09, 0.07),
+    # Hunt-72 unblocked-5 (2026-11-21): The Vandal is Hollywood Hogan
+    # '98 (white-blond hair + mustache); The Cubist is Vader RAW '12
+    # (bald, dark mustache); Kid Glide is Adrian Neville NXT (dark hair).
+    "the_vandal": (0.85, 0.80, 0.65), "the_cubist": (0.09, 0.07, 0.05),
+    "kid_glide": (0.09, 0.07, 0.05),
 }
 # Per-(slug, attire) hair overrides — same wrestler, different era, different
 # hair. Retro Orton (SES_HEAD 2K15 port, 2004-06) has short DARK brown hair;
 # the slug-level randy_orton colour is Rated RKO's lighter brown.
 HAIR_COLOR_ATTIRE = {
+    # Batch A: 1980s announcer Vince still dark brown (pre-grey).
+    ("vince_m", "1980s_announcer"): (0.12, 0.09, 0.07),
     ("randy_orton", "retro"): (0.09, 0.07, 0.05),
     ("randy_orton", "retro_tee"): (0.09, 0.07, 0.05),
     ("randy_orton", "retro_polo"): (0.09, 0.07, 0.05),
+}
+# Per-(slug, part) texture overrides, for meshes whose name does not match
+# any texture and whose correct texture was proven by UV sampling + a look
+# at the texture itself (not guessed):
+#   ("priest", "tops") -> "vest": Priest '25 has two Tops meshes (strapsDown
+#   + M_Tops, both sleeveless torso pieces) and no tops_color; vest_color is
+#   the black studded vest (look-checked), jacket_color is the sleeved
+#   "Terror Twins" entrance jacket — a different garment with no mesh here.
+TEXTURE_OVERRIDE = {
+    ("priest", "tops"): "vest",
+    # Wave 3i (2026-11-21): M_SubHide_22214 / M_SubDisp_22215 are the
+    # head+upper-torso substitute meshes shown under a hood/mask; no
+    # subhide/subdisp texture exists in any mod. UV sampling PROVES
+    # body_color is their texture: on Bray 2018, SubHide sampled on
+    # body_color gives mean RGB (0.52,0.36,0.29) std (0.29,0.20,0.16) —
+    # statistically identical to M_Body on body_color (0.54,0.37,0.30),
+    # while head_color gives (0.36,0.24,0.18). Same 22214/22215
+    # construct in the JOEMASHUPS 2K23 files (Bray 2018 pack, Fiend).
+    ("bray_wyatt", "subhide_22214"): "body",
+    ("bray_wyatt", "subdisp_22215"): "body",
+    ("fiend", "subhide_22214"): "body",
 }
 # Parts that carry the wrestler's hair colour (verified by mesh bounds):
 # joe = head-height hair piece (Orton Rated RKO, Test); object0 = Test's
@@ -88,13 +154,25 @@ HAIR_COLOR_ATTIRE = {
 # GREY beard — Mars's "wrong beard color" defect (Austin Theory's full grey
 # beard, 2026-11-20). Facial hair matches the head hair colour, so it takes
 # the wrestler's HAIR_COLOR like every other hair part.
-HAIR_PARTS = {"joe", "object0", "h_acce", "mesh", "combinations"}
+# husky (wave 3i): M_Husky is Husky Harris's long dark shaggy hair + beard
+# (flow/rai hair-shader maps), not a head shell — confirmed by eye.
+HAIR_PARTS = {"joe", "object0", "h_acce", "mesh", "combinations", "husky"}
 # Part name -> texture base name (before "_color"), where 2K's spelling
 # differs between the mesh and the texture file.
 TEXTURE_ALIASES = {"nail": "nails", "undwear": "underwear",
     # Wave 3a: SES_HEAD's Jericho meshes are l_wrists / r_wrists (plural)
     # but the textures are l_wrist_color / r_wrist_color (singular).
     "l_wrists": "l_wrist", "r_wrists": "r_wrist",
+    # Wave 3d (2026-11-21): Bradshaw '99 ships ONLY r_elbowpad_color.dds
+    # (right elbow pad) but the model has BOTH elbow-pad meshes — the pads
+    # are a matched pair, so the left pad takes the right pad's texture
+    # rather than DEFAULT_FLAT grey.
+    "l_elbowpad": "r_elbowpad",
+    # Wave 3d (2026-11-21): plural/singular mesh-vs-texture mismatches —
+    # Gallows' kneepad meshes are M_L_Kneepads/M_R_Kneepads (plural) but the
+    # textures are l_kneepad_color/r_kneepad_color (singular). Same class
+    # as the wave-3a Jericho wrist fix above.
+    "l_kneepads": "l_kneepad", "r_kneepads": "r_kneepad",
     # Wave 3c (2026-11-21): AJ Styles' jacket is split into three meshes
     # (M_Jacket / M_Jacket_noHood / M_HoodUp) that all use the ONE "jacket"
     # material in the .mtls — jacket_color.DDS covers all three.
@@ -104,10 +182,28 @@ TEXTURE_ALIASES = {"nail": "nails", "undwear": "underwear",
     # the front of the eyeball (same UVs) — it takes the same texture, or
     # its opaque grey hides the iris entirely.
     "eye_r": "eye", "eye_overlay": "eye",
+    # "bottoms" -> "tights": Muta '05's bottoms mesh IS the tights (spans the
+    # full legs, 84% coverage on tights_color vs 42% on underwear_color) and the
+    # mod ships no bottoms_color at all. The alias is only consulted when
+    # bottoms_color is missing, so mods with their own bottoms texture are
+    # unaffected.
+    "bottoms": "tights",
+    # Wave 3i (2026-11-21): Finn Demon '20's M_L/R_Wrist_CS
+    # are the same wrist cuffs as M_L/R_Wrist (the mod ships
+    # l/r_wrist_color, already used by the plain meshes);
+    # Harper bladez's M_L/R_Wrists (plural) are the same
+    # wrist tape as l/r_wrist_color.
+    "l_wrist_cs": "l_wrist", "r_wrist_cs": "r_wrist",
     # Wave 3h (2026-11-21): Tensai '12 has no shoes texture — the boots
     # (Object1, feet+shins with toe, verified by bounds) live in the
     # outfit atlas; attire_color is the only unused colour texture.
-    "object1": "attire"}
+    "object1": "attire",
+    # Hunt-72 unblocked-5: the pudabrown Hogan mod ships NO eye_color.dds
+    # (only eye_l_color.dds) — the M_EYE mesh would otherwise fall through
+    # to the substring match on eyelash_color (lashes on the eyeballs).
+    # Alias is only tried after the direct eye_color match fails, so mods
+    # that ship eye_color are unaffected.
+    "eye": "eye_l"}
 FLAT_COLOR = {
     "teeth": (0.95, 0.95, 0.92), "tongue": (0.45, 0.15, 0.18),
     "mouthbag": (0.25, 0.08, 0.10),
@@ -234,6 +330,13 @@ def norm_mesh(name):
         n = n[7:]
     if n.endswith("_strapsdown"):
         n = n[: -len("_strapsdown")]
+    # Wave 3e (2026-11-21): 2K25 chunk names carry a ":skinned" qualifier
+    # (Stephanie 2002's meshes are literally "nails:skinned" /
+    # "outfit:skinned") — strip any ":xxx" suffix so the part matches its
+    # texture (nails_color / outfit_color). Without this the whole outfit
+    # rendered flat grey.
+    if ":" in n:
+        n = n.split(":", 1)[0]
     return n
 
 
@@ -252,6 +355,10 @@ def find_color_texture(part, tex_files):
         return tex_files[alias + "_color"]
     if part.endswith("_caruncle") and "head_color" in tex_files:
         return tex_files["head_color"]
+    # Wave 3e (2026-11-21): Jeff Hardy's head texture is head2_color (no
+    # head_color in his Textures/) — the caruncle fell through to grey.
+    if part.endswith("_caruncle") and "head2_color" in tex_files:
+        return tex_files["head2_color"]
     for name, path in tex_files.items():
         if name.endswith("_color") and part in name:
             return path
@@ -275,7 +382,10 @@ def collect_textures(mcd_files):
             return
         for fn in os.listdir(d):
             if fn.lower().endswith(".dds"):
-                k = fn.rsplit(".", 1)[0].lower()
+                # Wave 3e (2026-11-21): WM16 files ship "h_other_color..DDS"
+                # (double dot) — rsplit leaves a trailing dot on the key
+                # ("h_other_color.") and the direct match never fires.
+                k = fn.rsplit(".", 1)[0].lower().rstrip(".")
                 if last_wins:
                     target[k] = os.path.join(d, fn)
                 else:
@@ -369,11 +479,18 @@ def texture_glb(slug, glb_rel, mcd_files, log):
     unresolved = []  # (mesh name, part)
     for mesh in js.get("meshes", []):
         part = norm_mesh(mesh["name"])
-        tex_path = find_color_texture(part, tex_files)
+        tex_path = None
+        # Per-model override first (proven texture for a name-mismatched mesh)
+        ov = TEXTURE_OVERRIDE.get((slug, part))
+        if ov and ov + "_color" in tex_files:
+            tex_path = tex_files[ov + "_color"]
+        if tex_path is None:
+            tex_path = find_color_texture(part, tex_files)
         if tex_path is not None:
             resolved[mesh["name"]] = ("tex", tex_path, part)
             used_tex.add(tex_path)
-        elif part.startswith("hair") or part in HAIR_PARTS:
+        elif part.startswith("hair") or part.startswith("combinations") \
+                or part in HAIR_PARTS:
             resolved[mesh["name"]] = (
                 "flat", HAIR_COLOR_ATTIRE.get((slug, log.get("attire")),
                         HAIR_COLOR.get(slug, (0.08, 0.06, 0.05))), part)
@@ -417,6 +534,15 @@ def texture_glb(slug, glb_rel, mcd_files, log):
     log["color0_stripped"] = stripped
     log["materials"] = len(materials)
     js["materials"] = materials
+    # BIN-PADDING FIX (16-influence lane, 2026-11-22): write_glb pads the
+    # BIN chunk to 4-byte alignment, but byteLength used to be declared
+    # from the UNPADDED new_bin — so buffers[0].byteLength came out 1-3
+    # bytes short of the BIN chunk on most files (cactus_jack_default -1,
+    # torrie_wilson_default -2). That mismatch is what the strict v2
+    # validity checker flagged as a "BIN overrun" (v2.1 tolerates +0..3
+    # and no loader fails on it, but the files were still spec-inexact).
+    # Pad the tail first so the declaration matches the chunk exactly.
+    new_bin.extend(b"\x00" * ((-len(new_bin)) % 4))
     js["buffers"][0]["byteLength"] = len(new_bin)
     write_glb(dst, js, bytes(new_bin))
     log["out_bytes"] = os.path.getsize(dst)

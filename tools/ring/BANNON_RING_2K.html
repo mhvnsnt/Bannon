@@ -11,16 +11,31 @@
        ring_mat, apron01 (205 Live fabric), apron01_sd2024 (SmackDown
        2024 fabric), led_apron, corner_post, led_corner_post (all four
        LED posts), turnbuckle + turnbuckle_cover, rope (25-bone skinned
-       span), barricade_modern_led (+ Full_A/B variants), floor
-       (FleetCenter RAW 2024, 70x115 m), floor_mattress, titantron,
-       arena_chair + stadium_chair (shipped, NOT placed — placement
-       belongs to the crowd layout, which is jsfb-driven).
+       span), barricade_modern_led (structure) + Full_A/B screen strips
+       (they mount ON the structure — they are NOT standalone
+       barricades), stairs (0032 silver ring steps), floor (FleetCenter
+       RAW 2024, 70x115 m), floor_mattress, titantron, arena_chair +
+       stadium_chair (shipped, NOT placed — placement belongs to the
+       crowd layout, which is jsfb-driven).
 
      MEASURED NUMBERS (docs/2K26-SCALE.md, PR #178 — real 2K26 files):
        mat 5.959 x 5.959 m, mat top 1.067 m above the arena floor,
        apron 1.092 m tall, posts at +/-2.943 m, post top 1.398 m above
        the mat, rope span 4.992 m (turnbuckle to turnbuckle), rope
-       diameter 0.032 m, barricade 1.10 m tall.
+       diameter 0.032 m, barricade 1.10 m tall, barricade line
+       x +/-6.219 m, z +8.802/-8.559 m (measured from the barricade
+       GLB — the 6.2/8.6/-8.5 hand values were off by up to 20 cm),
+       apron plane 3.03 m (measured from the LED apron GLB — the
+       fabric apron hangs on the same plane), ring steps 0.89 m wide,
+       0.864 m tall, 1.52 m deep (measured from the stairs GLB),
+       placed TWO per the 2K26 PropsSet standard pair at
+       (+3.044, 0, +3.044) yaw 45° and (+3.044, 0, -3.044) yaw 135°
+       (PropsSet prop 32, frame-mapped — see the STAIRS table).
+     ASSEMBLY TABLE: docs/2K26-RING-ASSEMBLY.md + the
+       BANNON_RING_ASSEMBLY brick hold the full measured slot table
+       (every part, every instance, provenance per value) — the
+       numbers here are the same values, kept in sync by
+       tools/harness/ring_assembly_truth.cjs.
      ROPE HEIGHTS 0.46 / 0.91 / 1.37 m are DERIVED from real WWE
        18"/36"/54" — the rope GLB carries NO placement of its own.
        Say so plainly: these three numbers are the only derived ones.
@@ -56,10 +71,11 @@
          text is ever drawn: Bannon arenas carry BANNON branding.
        - The fabric aprons keep their REAL 2K textures (205 Live /
          SmackDown, WWE logos included) as selectable variants; the
-         default apron is the brand-neutral LED apron. The turnbuckle
-         covers keep their real texture (small WWE logo) — Bannon
-         cover art is follow-up for the show-images lane; the real 2K
-         texture is NOT hand-edited.
+         default apron is the brand-neutral LED apron. Per-show Bannon
+         apron art + turnbuckle-cover art + rope colours are applied
+         on top by the BANNON_RING_ASSEMBLY brick (canvas textures on
+         the real meshes — the real 2K textures are NOT hand-edited
+         and stay available as variants).
        - ZONE_Y.FLOOR becomes -1.067 in 2K mode (fighters outside the
          ring stand ON the 2K arena floor, and the 1.10 m barricade is
          waist-high to them) and RING_DROP becomes 1.067 (so even the
@@ -97,9 +113,24 @@ var RING_HALF_2K = 2.943;            /* posts at +/-2.943 m */
    span along X at y=0. These three numbers are the only derived ones. */
 var ROPE_Y = [0.46, 0.91, 1.37];
 var ROPE_SPAN_HALF = 2.496;          /* turnbuckle to turnbuckle */
-var BAR_X_2K = 6.2;                  /* 2K barricade line, sides */
-var BAR_Z_FRONT_2K = 8.6;            /* 2K barricade line, front (+Z) */
-var BAR_Z_BACK_2K = -8.5;            /* 2K barricade line, back (-Z) */
+var BAR_X_2K = 6.219;                /* MEASURED: barricade GLB x +/-6.219 */
+var BAR_Z_FRONT_2K = 8.802;          /* MEASURED: barricade GLB z max +8.802 */
+var BAR_Z_BACK_2K = -8.559;          /* MEASURED: barricade GLB z min -8.559 */
+var APRON_PLANE = 3.03;              /* MEASURED: LED apron panel plane (x/z 3.03) — the fabric apron hangs on the same plane */
+/* RING STEPS — 2K26 PropsSet standard pair (prop 32), frame-mapped to
+   ring space. Raw propset values (2K native coords, cm + yaw deg):
+   (+304.4, 0, -304.4) @ -45 and (+304.4, 0, +304.4) @ 225 — the layout
+   28 of 88 PropsSets use, incl. stock arenas 301/502/791 + RAW_2019.
+   The map is mcd2glb's: pos_gltf = (x, -y, -z) * 0.01 (180 deg about
+   X), so pos_ring = (x, -y, -z)/100 and yaw_ring = -yaw_propset.
+   Do NOT copy the raw numbers in unmapped: the steps land on the right
+   corners but BACKWARDS (tall end out toward the barricade). After the
+   map, each step's tall end (GLB local -Z) points at the ring centre.
+   Source: assets/reference/wwe2k26/arenas/wwe2k26-arena-propsets.json;
+   the harness re-derives this table from that file on every run. */
+var STAIRS = [
+  { x: 3.044, z: 3.044, yaw: 45 },    /* propset (+304.4, 0, -304.4) @ -45 — +x +z corner */
+  { x: 3.044, z: -3.044, yaw: 135 }]; /* propset (+304.4, 0, +304.4) @ 225 — +x -z corner */
 var FLOOR_Y_2K = -1.067;             /* 2K arena floor in Bannon coords */
 var FLOOR_Y_PROC = -0.85;            /* engine default floor level */
 var GLB_DIR = 'assets/reference/wwe2k26/glb/arena/';
@@ -113,8 +144,9 @@ var GLBS = {
   turnbuckle_cover: 'turnbuckle_cover.glb',
   rope: 'rope.glb',
   barricade_modern_led: 'barricade_modern_led.glb',
-  barricade_full_a: 'barricade_full_a.glb',
-  barricade_full_b: 'barricade_full_b.glb',
+  barricade_full_a: 'barricade_full_a.glb',   /* screen strip — mounts ON modern_led, not standalone */
+  barricade_full_b: 'barricade_full_b.glb',   /* screen strip — mounts ON modern_led, not standalone */
+  stairs: 'stairs.glb',
   arena_chair: 'arena_chair.glb',
   stadium_chair: 'stadium_chair.glb',
   floor: 'floor.glb',
@@ -333,6 +365,8 @@ function applyScreenArt(scene3d){
 
 /* ── 6. Assembly ─────────────────────────────────────────────────── */
 var kitGroup = null, ropeGroup = null;
+var stairsInstances = [];            /* the two placed ring steps (buildStairs) */
+var parts = null;                /* parts registry for the assembly brick */
 var apronGroup = null, postsGroup = null, barricadeGroup = null;
 var ropeInstances = [];              /* {group, side, run, hIndex, theta, mesh, bones[], pose} */
 var _boneWorldDone = false;
@@ -364,11 +398,20 @@ function buildKit(failed){
   buildPosts();
   buildBarricade();
   buildAprons();
+  buildStairs();
 
   ropeGroup = new THREE.Group();
   ropeGroup.name = 'BANNON_RING_2K_ROPES';
   buildTurnbuckles();
   buildRopes();
+
+  /* parts registry — the assembly brick (BANNON_RING_ASSEMBLY) brands
+     and colours the kit through these handles. */
+  parts = { kitGroup: kitGroup, ropeGroup: ropeGroup,
+    apronGroup: apronGroup, postsGroup: postsGroup, barricadeGroup: barricadeGroup,
+    mat: cache['ring_mat'], tron: cache['titantron'], stairs: cache['stairs'] || null,
+    stairsInstances: stairsInstances,
+    ropeInstances: ropeInstances, screenMat: screenMat };
 
   ready = true;
   console.log('[RING_2K] kit ready (' + Object.keys(cache).length + ' GLBs)');
@@ -397,23 +440,29 @@ function buildPosts(){
   kitGroup.add(postsGroup);
 }
 
-/* Barricade: each variant GLB is the FULL barricade ring in one file. */
+/* Barricade: Modern_LED is the STRUCTURE — the full barricade ring in
+   one file. Full_A/B are SCREEN STRIPS (one _movie mesh each, front +
+   right + part of the back) that mount ON the structure. They are NOT
+   standalone barricades: showing a strip alone leaves most of the
+   barricade line bare and the strip floating. The strip's _movie mesh
+   gets Bannon screen art from the assembly brick. */
 function buildBarricade(){
   if (barricadeGroup && barricadeGroup.parent) barricadeGroup.parent.remove(barricadeGroup);
   barricadeGroup = new THREE.Group();
   barricadeGroup.name = 'RING2K_BARRICADE';
-  var stem = (barricadeVariant === 'full_a') ? 'barricade_full_a' :
-             (barricadeVariant === 'full_b') ? 'barricade_full_b' :
-             'barricade_modern_led';
-  if (!cache[stem]) stem = 'barricade_modern_led';   /* variant failed to load */
-  barricadeGroup.add(cache[stem]);
+  barricadeGroup.add(cache['barricade_modern_led']);
+  var screenStem = (barricadeVariant === 'full_a') ? 'barricade_full_a' :
+                   (barricadeVariant === 'full_b') ? 'barricade_full_b' : null;
+  if (screenStem && cache[screenStem]) barricadeGroup.add(cache[screenStem]);
   kitGroup.add(barricadeGroup);
 }
 
 /* Aprons: the fabric panel is ONE side panel (front, display faces +Z)
-   at z≈0 — 4 instances at (0,0,±2.97)/(±2.97,0,0) with 0/180/±90°
-   rotations. The LED panel is authored as the LEFT side (x≈-3.02,
-   display faces -X) — 4 rotations about the centre cover the sides. */
+   at z≈0 — 4 instances at (0,0,±APRON_PLANE)/(±APRON_PLANE,0,0) with
+   0/180/±90° rotations. The fabric panel hangs on the LED apron's
+   measured plane (3.03) — 2K's own apron plane. The LED panel is
+   authored as the LEFT side (x≈-3.03, display faces -X) — 4 rotations
+   about the centre cover the sides. */
 function buildAprons(){
   if (apronGroup && apronGroup.parent) apronGroup.parent.remove(apronGroup);
   apronGroup = new THREE.Group();
@@ -429,10 +478,10 @@ function buildAprons(){
     var stem = (apronVariant === 'fabric_sd' && cache['apron01_sd2024']) ?
       'apron01_sd2024' : 'apron01';
     var sides = [
-      { p: [0, 0, 2.97], r: 0 },              /* front */
-      { p: [0, 0, -2.97], r: Math.PI },       /* back */
-      { p: [2.97, 0, 0], r: Math.PI / 2 },    /* right (+X) */
-      { p: [-2.97, 0, 0], r: -Math.PI / 2 }   /* left (-X) */
+      { p: [0, 0, APRON_PLANE], r: 0 },              /* front */
+      { p: [0, 0, -APRON_PLANE], r: Math.PI },       /* back */
+      { p: [APRON_PLANE, 0, 0], r: Math.PI / 2 },    /* right (+X) */
+      { p: [-APRON_PLANE, 0, 0], r: -Math.PI / 2 }   /* left (-X) */
     ];
     for (var j = 0; j < 4; j++){
       var d = cloneSkinned(cache[stem]);
@@ -444,8 +493,33 @@ function buildAprons(){
   kitGroup.add(apronGroup);
 }
 
-/* Turnbuckles + covers: ONE corner bracket at (-2.903, 2.902), centred
-   at y=0 — 4 corners x 3 rope heights. */
+/* Ring steps: the real 2K26 silver stairs (0032_silver_stair_low,
+   converted by the weapons lane — same bytes as its 0032-silver-stair
+   weapon GLB), placed TWO per the PropsSet standard pair (STAIRS):
+   one diagonally in each +x-side corner, tall end (local -Z) pointing
+   at the ring centre. The old single front-centre placement
+   (-1.5, 0, 3.46) was a hand-derived guess — retired: the PropsSet
+   files it claimed were "not extracted" live in bf02 and were decoded
+   2026-11-22 (wwe2k26-arena-propsets.json). The stairs GLB is skinned
+   (vector + root bones), so the second instance is a cloneSkinned,
+   like the aprons and turnbuckles. */
+function buildStairs(){
+  if (!cache['stairs']) return;   /* non-essential: the ring works without steps */
+  stairsInstances = [];
+  for (var i = 0; i < STAIRS.length; i++){
+    var s = STAIRS[i];
+    var st = (i === 0) ? cache['stairs'] : cloneSkinned(cache['stairs']);
+    st.position.set(s.x, 0, s.z);
+    st.rotation.y = s.yaw * Math.PI / 180;
+    st.name = 'BANNON_RING_2K_STAIRS_' + i;
+    kitGroup.add(st);
+    stairsInstances.push(st);
+  }
+}
+
+/* Turnbuckles + covers: the turnbuckle BONES anchor at (-2.903, 2.902)
+   (bone01) — the bracket mesh extends inward from the bone to ~2.47.
+   4 corners x 3 rope heights, centred at y=0 + ROPE_Y. */
 function buildTurnbuckles(){
   for (var h = 0; h < 3; h++){
     for (var k = 0; k < 4; k++){
@@ -1006,8 +1080,14 @@ function addPicker(){
 window.BANNON_RING_2K = {
   setMode: setMode, setEnabled: setEnabled,
   setApron: setApron, setBarricade: setBarricade, setPosts: setPosts,
-  status: status,
-  ROPE_Y: ROPE_Y.slice(), MAT_TOP: MAT_TOP, RING_HALF_2K: RING_HALF_2K
+  status: status, updateScreenArt: updateScreenArt,
+  getParts: function(){ return parts; },
+  getKitGroup: function(){ return kitGroup; },
+  getRopeGroup: function(){ return ropeGroup; },
+  ROPE_Y: ROPE_Y.slice(), MAT_TOP: MAT_TOP, RING_HALF_2K: RING_HALF_2K,
+  ROPE_SPAN_HALF: ROPE_SPAN_HALF, APRON_PLANE: APRON_PLANE,
+  BAR_X_2K: BAR_X_2K, BAR_Z_FRONT_2K: BAR_Z_FRONT_2K, BAR_Z_BACK_2K: BAR_Z_BACK_2K,
+  STAIRS: STAIRS.map(function(s){ return { x: s.x, z: s.z, yaw: s.yaw }; })
 };
 
 try { addPicker(); } catch (e) {}

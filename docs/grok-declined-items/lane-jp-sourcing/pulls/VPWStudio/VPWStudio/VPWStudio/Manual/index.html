@@ -1,0 +1,3146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>VPW Studio Manual</title>
+<link rel="stylesheet" href="./manual.css">
+</head>
+
+<body>
+<div id="header">
+<h1><img class="logoimg" src="./img/logo.png" alt="The VPW Studio program logo consists of a yellow rectangular tower, rotated at an angle. The left side has a red swirl, and the right side has a blue swirl." /> VPW Studio</h1>
+<h2>Program Manual</h2>
+<p>Version 0.0.0.37 (July 6th, 2025)<br />Program and Manual by freem<br /><br />
+<a href="https://vpw.ajworld.net/">https://vpw.ajworld.net/</a><br /><a href="https://github.com/AKI-Club/VPWStudio">https://github.com/AKI-Club/VPWStudio</a></p>
+</div>
+
+<hr />
+
+<h2>Table of Contents</h2>
+<p>Sections that begin with the <span class="infoMark">🛈</span> mark and have
+<strong>bold</strong> text are considered important. Please read them.</p>
+<h3>Chapter 1: Introductory Material</h3>
+<ol>
+<li><a href="#Warning">Warning</a></li>
+<li><a href="#Intro">Introduction</a></li>
+<li><a href="#Requirements">Requirements and Notes</a></li>
+<li><span class="infoMark">🛈</span>&nbsp;<a href="#HackingWorkflow"><strong>Hacking Workflow</strong></a>
+<li><a href="#MainInterface">Main Interface</a></li>
+<li><a href="#ProgramOptions">Program Options</a></li>
+<li><a href="#ProjectFiles">Project Files</a></li>
+<li><span class="infoMark">🛈</span>&nbsp;<a href="#WhichGameToHack"><strong>Which Game To Hack?</strong></a></li>
+<li><a href="#CommonDataFormats">Common Data Formats</a></li>
+<li><span class="infoMark">🛈</span>&nbsp;<a href="#TextureWorkflow"><strong>Texture and Palette Workflow</strong></a>
+<ol>
+<li><a href="#TextureSources">Texture Sources</a></li>
+<li><a href="#ColorFormat">Color Format</a></li>
+<li><a href="#PaletteFormats">Palette Formats</a></li>
+<li><a href="#CostumeColorChanging">Costume Color Changing</a></li>
+<li><a href="#SkinColorChanging">Skin Color Changing</a></li>
+<li><a href="#TextureLayering">Texture Layering</a></li>
+<li><a href="#TexTransparency">AkiTexture Transparency Fix</a></li>
+<li><a href="#FontWorkflow">Font Workflow</a></li>
+</ol></li>
+<li><a href="#CodeDataPointers">Code, Data, and Pointers</a></li>
+</ol>
+
+<h3>Chapter 2: Program Functionality</h3>
+<ol>
+<li><a href="#Arenas">Arenas</a></li>
+<li><a href="#Championships">Championships</a></li>
+<li><a href="#CostumeItems">Costume Items</a></li>
+<li><a href="#DemoMatches">Demo Matches</a></li>
+<li><a href="#Entrances">Entrances</a></li>
+<li><span class="infoMark">🛈</span>&nbsp;<a href="#FileTable"><strong>File Table</strong></a><ol>
+<li><a href="#FileTableEntryInfo">File Table Entry Information</a></li>
+<li><a href="#Editors">Viewers and Editors</a>
+	<ol>
+	<li><a href="#HexViewer">Hex Viewer</a></li>
+	<li><a href="#CIPaletteEdit">CI4/CI8 Palettes</a></li>
+	<li><a href="#CITexturePreview">CI4/CI8 Textures</a></li>
+	<li><a href="#I4TexturePreview">I4 Textures</a></li>
+	<li><a href="#AKITexturePreview">AkiTexture/"TEX"</a></li>
+	<li><a href="#AKITextEdit">AkiText</a></li>
+	<li><a href="#ModelTool2">ModelTool2</a></li>
+	<li><a href="#AnimTest">AnimTest</a></li>
+	<li><a href="#Fonts">Fonts</a></li>
+	<!-- MenuItems_NoGroup -->
+	<!-- MenuItems_Moves -->
+	<!-- MenuItems_Shop -->
+	</ol>
+</li></ol>
+</li>
+<li><a href="#GameIntro">Game Introduction</a></li>
+<li><a href="#MatchRulesets">Match Rulesets</a></li>
+<li><a href="#Menus">Menus</a></li>
+<li><a href="#Moves">Moves</a></li>
+<li><a href="#SoundMusic">Sound/Music</a></li>
+<li><a href="#Stables">Stables</a></li>
+<li><a href="#StoryMode">Story Mode</a></li>
+<li><a href="#Weapons">Weapons</a></li>
+<li><a href="#Wrestlers">Wrestlers</a></li>
+<li><a href="#Tools">Tools</a>
+	<ol>
+	<li><a href="#ModelTool">Model Tool</a></li>
+	<li><a href="#PNGTools">PNG Conversion</a></li>
+	</ol>
+</li>
+<li><a href="#DangerZone">Danger Zone</a></li>
+</ol>
+
+<h3>Chapter 3: "No, seriously, how do I..."</h3>
+<ol>
+<li><a href="#MovesetParams">Edit Wrestler Movesets and Parameters</a></li>
+<li><a href="#MakePatch">Prepare a Finished Project for Distribution</a></li>
+<li><a href="#NotPossible">(something that isn't possible with this program)</a></li>
+</ol>
+
+<h3>Chapter 4: Everything Else</h3>
+<ol>
+<li><a href="#ExternalTools">External Tools</a>
+	<ol>
+	<li><a href="#ExtPalTools">VPW Studio Palette Conversion Tools</a></li>
+	</ol>
+</li>
+<li><a href="#Credits">Credits</a></li>
+</ol>
+
+<h3><a name="GameSpecificDocs">Game-Specific Documentation</a></h3>
+<p>Though each game shares a similar design, the implementation, data structures,
+and other details can be different for each game.<br />(All game-specific sections
+are external (i.e. separate from the main manual).)</p>
+<ol>
+<!--<li>Virtual Pro-Wrestling and WCW vs. the World</li> -->
+<li><a href="./worldtour.html">WCW vs. nWo: World Tour</a></li>
+<li><a href="./vpw64.html">Virtual Pro-Wrestling 64</a></li>
+<li><a href="./revenge.html">WCW/nWo Revenge</a></li>
+<li><a href="./wm2k.html">WWF WrestleMania 2000</a></li>
+<li><a href="./vpw2.html">Virtual Pro-Wrestling 2</a></li>
+<li><a href="./nomercy.html">WWF No Mercy</a></li>
+</ol>
+
+<h3>Appendices</h3>
+<ol type='A'>
+<li><a href="#Glossary">Glossary</a></li>
+<li><a href="./appendix_b.html">Program Formats</a> (external section)</li>
+<li><a href="./appendix_c.html">Common Data Format Details</a> (external section)</li>
+</ol>
+
+<h3>External Resources/Tutorials</h3>
+<ul>
+<li>Various tutorials on <a href="https://aki.guide/">aki.guide</a></li>
+<li>gmspectre's No Mercy CI4 Tutorial <a href="http://maximoff.alreadyread.net/Tutorial1/">Part 1</a> and <a href="http://maximoff.alreadyread.net/Tutorial2/">Part 2</a></li>
+<li><a href="http://maximoff.alreadyread.net/Tutorial-Faces/">gmspectre's No Mercy Face Tutorial</a></li>
+<li><a href="http://oldskoolreunion.com/forum/threads/multi-games-how-to-replace-bg-images.42019/">KWG's Menu Background Replacement Tutorial</a></li>
+</ul>
+
+<hr class="chapterSplit" />
+<div class="chapter">Chapter 1: Introductory Material</div>
+
+<h2><a name="Warning">Warning</a></h2>
+<p>VPW Studio was primarily created for my own use. I have spent over two decades
+learning about the internals of these games, and a lot of this program assumes
+that you either know the necessary information, or you know
+<a href="https://vpw.ajworld.net/">where to get it</a>.</p>
+
+<p>I can't remember every single assumption made, either, which doesn't help matters.
+For example, palette and texture loading differs between World Tour/VPW64/Revenge and
+WM2K/VPW2/No Mercy. (In the latter three games, palettes are stored directly before
+CI4 and CI8 texture types, which can complicate file replacement.)</p>
+
+<p><strong>This program does NOT hold your hand, is not complete, and is not
+particularly user-friendly at this time.</strong> You have been warned.</p>
+
+<h3>Base ROM Warning</h3>
+<p>VPW Studio is only intended to work with unmodified original base ROMs.
+While alternate base ROM support is available, I cannot fully guarantee support
+for it. There are various hardcoded assumptions in the program that will break
+when an unsupported base ROM is used.</p>
+
+<ul>
+<li>RetroRandy's WWF No Mercy Plus is not (yet) supported. Once a final version is 
+available, support will be added, as this hack is meant to be used as a base for
+future projects.</li>
+<li>Virtual Pro-Wrestling 2 freem Edition is not supported, and will not be supported.
+However, some project materials may be released in the future.</li>
+<li>None of the other known AKI ROM hacks are supported.</li>
+<li>Support for prototypes/pre-release versions is read-only.</li>
+</ul>
+
+<hr />
+
+<h2><a name="Intro">Introduction</a></h2>
+<p>VPW Studio is a ROM hacking tool for the games in AKI Corporation's
+<em>Virtual Pro-Wrestling</em> series. The initial focus is on AKI's
+Nintendo 64 games, though support for the PlayStation 1 AKI wrestling games
+is planned for later. The primary inspiration for VPW Studio is the
+<a href="http://n64vault.com/wiki:setup-editor-global">Goldeneye Setup Editor</a>,
+which works directly on game data. This allows hacks to work on console,
+assuming you follow all of the internal "rules" of the game and the
+various (console and game-specific) data formats.</p>
+
+<p>When work on this program began in 2018, the primary method of making changes
+to AKI's N64 wrestling games involved GameShark codes and emulator-only plugin-based
+texture replacements. Anyone who wanted to play projects using these methods on
+the original hardware could not fully do so. The replacement textures in these
+projects are often higher resolution than the originals and typically use more
+than 256 colors. Both of these attributes combine to make a situation that can't
+reasonably be handled with the N64's limited amount of texture RAM. GameShark
+codes pose their own problems, as you have to decide if you want to use a real
+GameShark, or rely on your flash cart's support for GameShark codes. It's possible
+to use GameShark hardware with the 64drive, for example, but you have to load
+the ROM over USB via a command line tool, and you still have to deal with the
+GameShark's finicky hardware, which can freeze the game if you look at it wrong
+or mess up when pressing the GS button. The stock Everdrive64 OS supports GameShark
+codes, but only a limited amount, and without any clear way to separate and label
+codes. (Perhaps a third party OS fixes this; I am not sure.) No matter what route
+you take, you'd be best served finding a way to import codes from a text file,
+as the amount of GameShark codes these projects typically have is in the
+<em>thousands</em>. That's not an exaggeration, either:</p>
+
+<blockquote>Every attire [in AKI Evolution] requires anywhere between 842 and 1,043
+lines of [GameShark] code[s].
+<p>-Chuckiepk on <a href="https://twitter.com/Chuckie_PK/status/1434220438616477698">twitter</a>, September 4th, 2021</p>
+</blockquote>
+
+<p>VPW Studio aims to make it easier to change the existing game data, reducing
+the need for GameShark codes that do the same thing. However, VPW Studio can't
+replace all the features of a GameShark, as it works on the ROM level, and
+doesn't interact with the game while it's running. This means you should not
+expect VPW Studio to let you create new match types or AI behavior, among other
+things. Another key point is the term "change", as adding <em>new</em> items to
+the game can require editing multiple sections, and is 99% likely to require
+various pointers to be rewritten to point to new locations. That's even
+<em>before</em> you account changing the game code to deal with file ID assumptions
+(e.g. the games assume that the animation file IDs lie in certain ranges),
+which are different per game, and not all the same, either. VPW Studio is not
+equipped to handle this situation, which is better handled by a full disassembly
+of the game(s). (Or, as freem often says: <a href="https://vpw.ajworld.net/vpw2freem/requires_decomp.html">"it requires a decomp"</a>.)</p>
+
+<p>Even with these limitations, it's possible to use VPW Studio (along with some
+other tools) to create a ROM hack of AKI's wrestling games on Nintendo 64 that will
+work on real hardware. In fact, VPW Studio largely owes its existence to the
+<a href="https://vpw.ajworld.net/vpw2freem/">Virtual Pro-Wrestling 2 freem Edition</a>
+hack, and vice versa.</p>
+
+<h3>Supported Games</h3>
+<p>Currently, only the AKI wrestling games on the Nintendo 64 are supported:</p>
+<table>
+<thead>
+<tr>
+	<th>Game Name</th>
+	<!--<th>Platform</th>-->
+	<th>Supported Releases</th>
+</tr>
+</thead>
+<tbody>
+<!--<tr>
+	<td>バーチャル・プロレス<br/>(Virtual Pro-Wrestling)</td>
+	<td>PlayStation 1</td>
+	<td>NTSC-J</td>
+</tr>-->
+<!--<tr>
+	<td>WCW vs. the World</td>
+	<td>PlayStation 1</td>
+	<td>NTSC-U</td>
+</tr>-->
+<tr>
+	<td>WCW vs. nWo: World Tour</td>
+	<!--<td>Nintendo 64</td>-->
+	<td>NTSC-U v1.0, NTSC-U v1.1, PAL</td>
+</tr>
+<tr>
+	<td>バーチャル・プロレス64<br/>(Virtual Pro-Wrestling 64)</td>
+	<!--<td>Nintendo 64</td>-->
+	<td>NTSC-J</td>
+</tr>
+<tr>
+	<td>WCW/nWo Revenge</td>
+	<!--<td>Nintendo 64</td>-->
+	<td>NTSC-U, PAL</td>
+</tr>
+<tr>
+	<td>WWF WrestleMania 2000<br/>(WWFレッスルマニア2000)</td>
+	<!--<td>Nintendo 64</td>-->
+	<td>NTSC-U, NTSC-J, PAL</td>
+</tr>
+<tr>
+	<td>バーチャル・プロレス2 〜王道継承〜<br/>(Virtual Pro-Wrestling 2)</td>
+	<!--<td>Nintendo 64</td>-->
+	<td>NTSC-J</td>
+</tr>
+<tr>
+	<td>WWF No Mercy</td>
+	<!--<td>Nintendo 64</td>-->
+	<td>NTSC-U v1.0, NTSC-U v1.1, PAL v1.0, PAL v1.1<hr/>
+	Partial read-only support for prototypes/pre-releases:<br/>
+	June 2000; July 19, 2000; August 2000; September 11, 2000</td>
+</tr>
+</tbody>
+</table>
+<p>Note that not every game supports every portion of VPW Studio. Supported games
+are listed in the specific sections for each tool.</p>
+
+<p><strong>Support can only be guaranteed for the original unmodified ROMs.</strong>
+Attempting to use a different base ROM (e.g. S.K.'s VPW2 English Patch or
+RetroRandy's No Mercy Plus) is not officially supported. If you attempt to use
+them as a base ROM despite this warning, you do so at your own risk, and you will
+likely run into problems.</p>
+
+<p>Nintendo 64 games are relatively easier to edit and rebuild, being a single
+ROM image. When it comes to hacking games on disc-based systems (e.g. PlayStation,
+GameCube, XBox), extra challenges are added (such as building a proper disc image
+so the game can run on real hardware).</p>
+
+<p>Support for AKI's PS1 wrestling games (<em>Virtual Pro-Wrestling</em> and
+<em>WCW vs. the World</em>) is not the primary focus at the moment, but small
+steps are being taken towards supporting formats the PS1 games use. Adding
+proper support for hacking the PS1 games in VPW Studio would require a number
+of non-trivial UI changes, as well as Project File differences and various other
+under-the-hood details that need changing. "Full" PS1 game editing support support
+will rely on external tools, especially for video, music, and disc image creation.</p>
+
+<p>Originally, support was also planned for the AKI-developed Def Jam games
+(primarily <em>Def Jam Vendetta</em> and <em>Def Jam: Fight for NY</em>) after
+adding support for the two PlayStation 1 games. As of August 2021, the Def Jam
+games are officially out of scope for VPW Studio. A new, purpose-built tool
+would be a better solution for the Def Jam games.</p>
+
+<p>There will be no attempt to allow project building for prototype versions of
+the games. This may or may not change in the future.</p>
+
+<hr />
+<h2><a name="Requirements">Requirements and Notes</a></h2>
+<p>In order to use VPW Studio, you'll need a few things.</p>
+
+<h3>Requirements</h3>
+<ul>
+<li>.NET Framework 4.7.2 or higher.</li>
+<li>Any of the above listed games in Z64 ROM format. No other N64 ROM formats are
+supported at this time. Please convert non-Z64 format ROMs with a tool, such as
+<a href="https://ucon64.sourceforge.io/">uCON64</a>, <a href="https://www.zophar.net/utilities/n64aud/tool-n64.html">Tool64</a>
+(<a href="http://sheesh.us/mods/how-to-convert-any-n64-rom-to-z64-format-using-tool64/">instructions for Tool64</a>),
+or <a href="https://hack64.net/tools/swapper.php">Hack64's online Web Swapper</a>.<br />
+More information about <a href="http://n64dev.org/romformats.html">N64 ROM formats</a>
+can be found on n64dev.org.</li>
+<li>OpenGL 3.3 support (for <a href="#ModelTool2">ModelTool2</a> dialog and any other 3D-displaying stuff)</li>
+<li>An image editor that can create and edit <em>paletted</em> PNG images. (Ideally, one that allows for exporting palettes in JASC Paint Shop Pro format.)</li>
+<li>A hex editor, to do things that aren't (easily) possible in VPW Studio yet. Some recommended hex editors include:<ul>
+<li><a href="https://mh-nexus.de/en/hxd/">HxD</a> (Windows-only)</li>
+<li><a href="https://wxmedit.github.io/">xwMEdit</a> (cross-platform; supports EUC-JP and Shift-JIS encodings)</li>
+</ul></li>
+<li>A calculator that can work in hex and binary modes. Your operating system's calculator
+may fit the bill (guaranteed on Windows, though you might need to switch to Programmer view).</li>
+<li>Japanese IME/text entry, if you plan on editing Virtual Pro-Wrestling 64 or Virtual Pro-Wrestling 2.</li>
+<li>Patience. (This program is not yet complete, and has a long way to go.)</li>
+</ul>
+
+<h3>Recommended Extra Tools</h3>
+<p>Aside from a hex editor, an image editor, and a hex-capable calculator, you'll
+probably want some other tools on hand.</p>
+
+<ul>
+<li>A Nintendo 64 emulator, for testing builds of your projects. An emulator with debugging tools is highly recommended, and currently <em>required</em> for some changes.</li>
+<li>A 3D modeler, for viewing models exported in Wavefront OBJ format. If you haven't already bought into a specific 3D editor ecosystem, <a href="https://www.blender.org/">Blender</a> is free and supported on multiple platforms.
+<ul><li>And if you decide to use Blender (v2.93), grab the <a href="https://github.com/ProWrestlingMods/AKI-Model-Blender-IO-Addon"><code>AkiModel</code> import/export plugins by Grix</a>. Not sure if they work on Blender v3.0 or later.</li></ul></li>
+<li><a href="https://github.com/queueRAM/Texture64">Texture64</a> by queueRAM &ndash; handles various Nintendo 64 texture formats.</li>
+<li><a href="https://github.com/jombo23/N64-Tools">N64 Midi Tool and N64 Sound Tool</a>, originally by SubDrag and Ice Mario. As the names suggest, these handle sequenced and streaming sounds.</li>
+<li><a href="https://github.com/AKI-Club/vpwspal/releases/tag/v1.1">VPW Studio Palette Tools</a>, for quickly converting and merging JASC PSP palette files to VPW Studio palette format. Binaries are included with VPW Studio in the "Tools" folder. They are command-line programs, so use the Command Prompt to launch them. Documentation for these tools can be found in the <a href="#ExtPalTools">External Tools</a> section of this manual.</li>
+<li>xdelta patch creation tool</li>
+</ul>
+
+<h3>Notes</h3>
+<ul>
+<li>This program is currently a GIANT work in progress. Many features are not
+implemented yet, various safeguards are not put in place, and so on.</li>
+<li>Since the program is a work in progress, any and all VPW Studio-originated
+file formats are subject to change. Don't get too attached to your projects.</li>
+<li>Knowledge of hexadecimal is assumed.</li>
+<li>Some general knowledge of at least one of the supported games is also assumed.</li>
+<li>This program has not been tested on non-Windows OSes. Your mileage may vary.</li>
+<li>Make sure to check the documentation of your emulator and/or flash cart for other
+important information.</li>
+</ul>
+
+<h3>Technical Support (or lack thereof)</h3>
+<p>This program is provided as-is, with no warranties or technical support given.</p>
+
+<p>The program is primarily the work of one person, and they do not have the
+capabilities to be both the primary developer <em>and</em> personal/private
+technical support (without detriment to development time and/or developer sanity).</p>
+
+<p>The few times I have tried to offer private one-on-one technical support,
+I ended up getting angry at myself for not having enough patience to deal with
+people. Therefore, <strong><em><big><big>I <small>(freem)</small> can not offer private one-on-one technical
+support for VPW Studio. Please do not contact me directly for technical support.</big></big></em></strong>
+This includes, but is not limited to, e-mails and direct/private messages. Yes,
+I made the program, but that does not mean I have the time to solve everyone's
+problems, nor do I have the patience to walk everyone through every possible
+situation that could come up.</p>
+
+<p>Since there is no "official" technical support channel, you will have to turn
+to the community. Though a large number of gaming communities have abandoned web
+forums as a communication/information source, the AKI hacking community has too much
+of a history with them ("HACKERS CLUB", "The No Mercy Zone", JamStubbs' archive,
+and many more) to just abandon them for the "fancy new thing". Or, to put it another
+way, Discord didn't exist back in 2000, and ezBoard was a decent enough free forum
+host, so we all just went with that. Fast forward two decades, and we're still
+primarily using forums, because information rot is a very real problem.</p>
+
+<p>With all of that said, here are some forums where you can ask for VPW Studio
+technical support:</p>
+
+<ul>
+<li><a href="https://github.com/AKI-Club/VPWStudio/discussions">GitHub Discussions</a></li>
+<li><a href="http://oldskoolreunion.com/forum/forums/vpw-studio.816/">Old Skool Reunion</a></li>
+<li><a href="https://akilive.boards.net/board/225/vpw-studio-freem">AKI Live</a></li>
+<li><a href="https://www.tapatalk.com/groups/vpw2dojo/">VPW2 Dojo</a></li>
+</ul>
+
+<p>Posting your problems and questions in a public place has a few benefits:</p>
+<ul>
+<li>Testers and other users of the program may have run into the same issue as you
+(and can possibly help solve it).</li>
+<li>People who have the same problem in the future can see your post, which hopefully
+by then, has a solution as well.</li>
+</ul>
+
+<h3>"What about program bugs?"</h3>
+<p>Any bugs with the program should be reported on the <a href="https://github.com/AKI-Club/VPWStudio/issues">GitHub
+Issues page</a>. When filing a bug report, please make it a point to include
+the following information:</p>
+<ul>
+<li>The version of VPW Studio being used (found in Help &rarr; About VPW Studio).</li>
+<li>The game being edited, <strong><em>including region and revision information</em></strong> (important!! see also: <a href="#Region_GoodNames">region naming issues</a>)</li>
+<li>What you're attempting to do (please provide as much detail as reasonably possible)</li>
+<li>What you expect to happen</li>
+<li>What actually happens</li>
+</ul>
+<p>Also, if what you're trying to do worked in a previous version of VPW Studio,
+please note that, along with the last known version where it worked.</p>
+
+<p>You may be asked to provide an example project (and files) if the problem can
+not be easily replicated by the development team. To prevent various issues on
+all ends, please make a new project demonstrating the issue, and submit that
+(along with any other relevant files) if requested. We do not want to be
+responsible for anyone's project being "leaked" via bug reports.</p>
+
+<p>Note: If VPW Studio tells you something is currently unimplemented, that is
+not exactly a program bug. It's merely a reminder that the program is incomplete.
+There is no need to report these items on the Issues page, unless there is no
+"incomplete" message given when using them.</p>
+
+<h3>"Will this work on/Can you port this to (Mac and/or mobile)?"</h3>
+<p>Short answer: No.</p>
+<p>Long answer depends on each requested platform:</p>
+<ul>
+<li>Mac OS: I would need to buy expensive hardware, pay the developer fee,
+and be forced to use non-portable technologies (i.e. having to write the program
+twice for no reason other than supporting Apple's need to be different).
+Furthermore, Mac users typically have specific expectations about user interfaces,
+and VPW Studio's use of a multi-document interface clashes with Apple's UI design
+guidelines.</li>
+<li>Mobile: Phones are <em>not</em> a suitable environment for developing hacks.
+This is a non-starter.</li>
+</ul>
+
+<hr />
+<h2><span class="infoMark">🛈</span>&nbsp;<a name="HackingWorkflow">Hacking Workflow</a></h2>
+<p>VPW Studio's usage conventions are largely dictated by external factors.
+Some of it is caused by VPW Studio being incomplete, while others are dictated
+by the game's internals.</p>
+
+<p>If you are planning to make changes to elements that are not editable in
+VPW Studio, it is <strong>very important</strong> to understand the order of
+events when "Build ROM" is called:</p>
+
+<ol>
+<li><strong>Base ROM</strong> &ndash; The Base ROM is the original ROM that will
+be edited by VPW Studio. If you want your non-VPW Studio ROM changes to appear
+in the built/output ROM, you <strong>MUST</strong> make the changes in the Base ROM.
+Any changes made to the built/output ROM will disappear once you (re-)build the
+project in VPW Studio.<br />
+You do not have to worry about the internal checksums of the Base ROM, as they are
+re-calculated at the end of the build process.</li>
+<li><strong>Non-Filetable Changes</strong> &ndash; Anything that appears before
+the Filetable and its contents gets changed first. This includes Wrestlers, Stables,
+Costumes, and so on.</li>
+<li><strong>Filetable Changes</strong> &ndash; Anything that involves the game's
+internal Filetable (which contains a lot of things you'll want to edit) happens
+next.</li>
+<li><strong>Fix-ups</strong> &ndash; Changing the Filetable will cause the data
+<em>after</em> the Filetable to be in unexpected positions. The fix-up phase does
+what you would expect from its name: fix up any values that reference them.</li>
+<li><strong>Checksums</strong> &ndash; N64 games have two internal checksums
+that need to be validated. This step is where the proper checksum values are
+calculated and placed in the built/output ROM.</li>
+</ol>
+
+<p>The main takeaway from this section: <strong>If you're going to make changes
+that VPW Studio can't do</strong> (yet)<strong>, make them in the Base ROM.</strong></p>
+
+<hr />
+<h2><a name="MainInterface">Main Interface</a></h2>
+<img src="./img/main_interface.png" title="Main Interface" />
+<p>The main form appears when you boot VPW Studio. Most of the functionality
+is disabled until a project file is opened or created, though there are a few tools
+that don't require a project.</p>
+
+<hr />
+<h2><a name="ProgramOptions">Program Options</a></h2>
+<p>VPW Studio has a small set of options, primarily targeted towards the building
+and playing process. Select Tools &rarr; Program Options to open the dialog.</p>
+
+<h3>N64 Emulator</h3>
+<p>The "N64 Emulator" section of the Program Options dialog allows you to set up
+an N64 emulator to use for testing the changed ROM.</p>
+<ul>
+<li><strong>Path</strong> &ndash; Path to the emulator executable file.</li>
+<li><strong>Arguments</strong> &ndash; Any additional arguments to be passed to the emulator.</li>
+</ul>
+
+<h3>Build</h3>
+<p>The "Build" portion of the Program Options dialog currently only contains an
+option to modify the verbosity of the build log. The default option is "Quiet"
+(as of Pre-Alpha Preview 18).</p>
+
+<p>Setting the Build Log Verbosity to "Quiet" can <strong>significantly</strong>
+shorten build times, especially on older and/or slower computers. If you have
+used VPW Studio before Pre-Alpha Preview 18 (v0.0.0.18), it is highly recommended
+to change the Build Log Verbosity option to "Quiet".</p>
+
+<hr />
+<h2><a name="ProjectFiles">Project Files</a></h2>
+<p>VPW Studio operates on the concept of Project Files. A project file represents
+a "total conversion" hack, as this is the primary project type created by the AKI
+hacking community over the past two decades. Each project file currently targets a
+single game version and region combination. Locations in the ROM can change between
+regions and revisions, and certain versions of the games have more external
+documentation than others.</p>
+
+<p>Project Files have the extension <code>.vpwsproj</code>. Technical information
+about the Project File format can be found in <a href="./appendix_b.html#ProjectFile">Appendix B</a>.</p>
+
+<h3>Project Structure</h3>
+<p>Aside from the Project File itself, the project expects a specific directory
+structure for storing files. Upon saving a project for the first time, two
+directories will be made in the location the project was saved:</p>
+
+<ul>
+<li><strong>Assets</strong> &ndash; Assets are the raw files that get converted
+to various game formats. This is typically where your PNG textures live.</li>
+<li><strong>ProjectFiles</strong> &ndash; Anything in the ProjectFiles directory
+is meant to be ready to insert (i.e. already in formats the game is expecting).</li>
+</ul>
+
+<p>VPW Studio expects these directories to exist for any saved project. By default,
+the program looks for the directories in the same directory as the Project File.
+You can change their locations via the <a href="#ProjectProperties">Project
+Properties</a> dialog.</p>
+
+<h3>Creating a New Project</h3>
+<p>Getting started with the main portion of the program requires creating a new project.
+Select "New Project..." from the File menu, which will bring up the New Project dialog.</p>
+
+<img src="./img/new_project.png" title="New Project Dialog" />
+
+<p>The options presented are:</p>
+<ul>
+<li><strong>Project Name</strong> &ndash; The name of this project.</li>
+<li><strong>Author(s)</strong> &ndash; Names of people involved in the project. Optional, but recommended.</li>
+<li><strong>Game Type</strong> &ndash; Select the game your project is based on. Be sure to match the proper region and revision.</li>
+<li><strong>Base ROM File</strong> &ndash; Set the location of the base/input Z64 format ROM.</li>
+<li><strong>Output ROM File</strong> &ndash; Set the location of the built/output Z64 format ROM. Defaults to <code>built.z64</code> in pre-Alpha Preview 28 and later.</li>
+<li><strong>Custom Location File</strong> &ndash; When checked, allows you to use a
+custom Location File. Helpful if you've already made changes to the base ROM that
+result in differences from the default Location File for the specified Game Type.
+<strong><em>Most people will not need to use this.</em></strong></li>
+<li><strong>Custom FileTableDB File</strong> &ndash; When checked, allows you to use
+a custom FileTableDB file. Helpful if you're using a base ROM that has more files in
+it than the normal version. <strong><em>Most people will not need to use this.</em></strong></li>
+</ul>
+<p>All of these may be changed later in the <a href="#ProjectProperties">Project
+Properties</a> dialog. Upon pressing OK, you will be sent back to the main screen,
+with the main form updating to reflect the new project.</p>
+
+<p>After creating a new project, the first thing you should do is <a href="#Saving">save
+it</a>. This is <strong>required</strong> for various functions of VPW Studio to work
+correctly. Future versions of the program may force a save upon starting a new
+project, but this is currently not implemented.</p>
+
+<h4>Base ROM and Game Type</h4>
+<p>The Base ROM must match the selected Game Type. VPW Studio checks a few
+values to ensure the correct ROM has been selected: the two letter game code,
+the region, and the version/revision value.</p>
+
+<p>Each Nintendo 64 game is identified by a two letter game code (as a part
+of a four letter product code). VPW Studio makes a cursory check to ensure
+you're loading something that even remotely resembles the game you're trying
+to edit. Unless you're intentionally trying to use the wrong ROM, you shouldn't
+run into any issues here.</p>
+
+<p>It is also important to note that the two letter game code is often used
+by emulators and flash carts to determine the save type, so modifying it is
+<strong><em>not recommended</em></strong>. This goes quintuple for
+<em>WWF No Mercy</em>, which is the only game in the series to save to Flash memory.</p>
+
+<a name="Region_GoodNames" />
+<p>For the region, it's important to note that the region codes used by
+various popular ROM renaming tools/datfile providers <em>do not</em> match the
+internal region codes used by Nintendo 64 games. A small conversion chart
+is provided below:</p>
+<table>
+<thead>
+<tr>
+<th>Region Name</th>
+<th>TV Standard</th>
+<th>N64 Region Code</th>
+<th>GoodTools</th>
+<th>No-Intro</th>
+<th>TOSEC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>North America</td>
+<td>NTSC-U</td>
+<td>E</td>
+<td>U</td>
+<td>USA</td>
+<td>US</td>
+</tr>
+<tr>
+<td>Europe</td>
+<td>PAL</td>
+<td>P</td>
+<td>E</td>
+<td>Europe</td>
+<td>EU</td>
+</tr>
+<tr>
+<td>Japan</td>
+<td>NTSC-J</td>
+<td>J</td>
+<td>J</td>
+<td>Japan</td>
+<td>JP</td>
+</tr>
+</tbody>
+</table>
+<p>(Other regions and TV standards exist, but all six of the N64 games AKI
+Corporation released only use these three regions, as far as we're aware.)</p>
+
+<p>The game version/revision value is only relevant for two games, but since
+data and code locations change between versions, it is important to specify and
+use the correct revision. You should only run into this when editing <em>WWF
+No Mercy</em> (all regions) and the NTSC-U version of <em>WCW vs. nWo World Tour</em>.</p>
+
+<h3>Open an Existing Project</h3>
+<p>To open a VPW Studio Project File, choose "Open Project..." from the File menu.
+After selecting a project file, the program interface will update to reflect what
+game is being edited.</p>
+
+<h3><a name="Saving">Save, Save As</a></h3>
+<p>When you want to save changes to a project, there are two options: "Save Project",
+and "Save Project As". Both are available from the File menu.</p>
+
+<h4>Save Project</h4>
+<p>The first time you save a new project, the program will ask you for a location
+and name to save the file. Upon doing so, two directories will be created in the
+directory where the project file is saved: "Assets" and "ProjectFiles". "Assets"
+is meant for unconverted items (such as <code>.png</code> images), while
+"ProjectFiles" will store any files that are in game-native formats.</p>
+
+<h4>Save Project As</h4>
+<p>"Save Project As" is similar to saving normally, but it always asks for a filename
+and <em><strong>doesn't</strong></em> automatically create the "Assets" and
+"ProjectFiles" directories. Therefore, you should only use this option after
+saving the project normally. This option is most useful when adapting the same
+project for multiple input ROMs (e.g. different regions and/or revisions).</p>
+
+<h3><a name="ProjectProperties">Project Properties</a></h3>
+<p>If you need to edit any of the project's properties, you can do so from
+Project &rarr; Project Properties. While some of these options are set from
+creating a new project, others can only be changed in this dialog.</p>
+
+<h4>Main Tab</h4>
+<img src="./img/project_properties-main.png" title="Project Properties - Main Tab" />
+<p>The options in this section are the same as the matching entries in the New Project
+dialog.</p>
+
+<h4>Output ROM</h4>
+<img src="./img/project_properties-outputrom.png" title="Project Properties - Output ROM Tab" />
+<ul>
+<li><strong>Output ROM File</strong> &ndash; Set the location of the built Z64 format ROM.</li>
+<li><strong>Internal Game Name</strong> &ndash; Set the internal game name. 20 characters maximum; anything shorter will be padded with spaces. (Japanese characters are converted to Shift-JIS encoding when building the project.)</li>
+<li><strong>Product Region</strong> &ndash; Pick a pre-set region, or set a custom letter.</li>
+</ul>
+
+<p>The Internal Game Name is only meant to use a limited set of characters.
+For non-Japanese games, this is a subset of ASCII, from character IDs
+<code>0x20</code> to <code>0x7E</code> (inclusive). Some emulators will attempt
+to use the Internal Game Name as the filename for any save data (e.g. SRAM, Flash,
+Controller Pak). On some platforms, valid characters for the Internal Character
+Name are not allowed in file names.</p>
+
+<p>For Windows, the following "allowed" Internal Game Name characters
+are not valid:</p>
+<ul>
+<li>&lt; (less than, often used for redirecting input/output on the command line)</li>
+<li>&gt; (greater than, often used for redirecting input/output on the command line)</li>
+<li>: (colon, used for drive names in Windows)</li>
+<li>" (double quote, which causes enough nightmares for programmers as is)</li>
+<li>/ (forward slash, the default directory separator on most non-Windows platforms; often used as an "option switch" on Windows command line applications)</li>
+<li>\ (backslash, the default directory separator on Windows)</li>
+<li>| (vertical bar/pipe)</li>
+<li>? (question mark, sometimes used as a wildcard character)</li>
+<li>* (asterisk, often used as a wildcard character)</li>
+</ul>
+<p>If any of these characters are used in your project's Internal Game Name,
+you will likely run into issues when saving data.</p>
+
+<h4>Project Files</h4>
+<img src="./img/project_properties-projectfiles.png" title="Project Properties - Project Files Tab" />
+<ul>
+<li><strong>Project Files Path</strong> &ndash; Path to files that are already in game-native formats.</li>
+<li><strong>Asset Files Path</strong> &ndash; Path to files that will be converted to game-native formats.</li>
+<li><strong>Custom Location File</strong> &ndash; Path to a custom location file. Only useful if you're working from a ROM that has non-trivial code changes. <em>Most people will not need to use this.</em></li>
+<li><strong>Custom FileTableDB File</strong> &ndash; Path to a custom FileTableDB file. Only useful if you're working from a ROM that has extended the filetable. <em>Most people will not need to use this.</em></li>
+<li><strong>Wrestler Names File</strong> &ndash; Path to the Wrestler Name file for this project. (Currently unused/unimplemented; not particularly "needed" for No Mercy)</li>
+</ul>
+
+<h3>Build ROM</h3>
+<p>To build a ROM with the changes you've made, select "Build ROM" from the "Project"
+menu (Keyboard shortcut: <kbd>Shift</kbd>+<kbd>Ctrl</kbd>+<kbd>B</kbd>). This will bring up a build log window, which
+provides updates on the build process.</p>
+
+<p>Depending on the speed of your computer, the number of File Table entries being
+modified, and the Build Log Verbosity setting, this process may be relatively short
+(around 10 seconds) or long.</p>
+
+<p>Currently, building the ROM will lock the UI thread, meaning the program will
+look like it's frozen. Fear not, as it's still working in the background.
+This will be changed in the future.</p>
+
+<h3>Play ROM</h3>
+<p>If you want to test the changes in an emulator, select "Play ROM" from the "Project"
+menu (Keyboard shortcut: <kbd>F5</kbd>). If the changed ROM hasn't been built yet, it will build
+the ROM before playing it. Otherwise, it will load the last built version of the ROM.</p>
+<p>For this to work, you must set up the emulator details in the <a href="#ProgramOptions">Program Options</a> section.</p>
+
+<hr />
+<h2><span class="infoMark">🛈</span>&nbsp;<a name="WhichGameToHack">Which Game To Hack?</a></h2>
+<p>If you are not already familiar with the capabilities of each of the supported
+games, you may have trouble picking a base game to start your project. Some features
+only exist in certain games, and if you are banking on the presence of one of those
+features, you need to pick your game wisely.</p>
+
+<p>Some games are easier to work with than others. Realistically, I expect most
+people will want to choose WWF WrestleMania 2000 or WWF No Mercy, as creating
+movesets in those games is easier than Revenge and earlier. VPW2 is less likely
+to be picked, due to needing to be translated from Japanese to English.</p>
+
+<p>The <a href="#GameSpecificDocs">Game-Specific documentation</a> can also give you
+insights into what game to pick, as well as issues you might run into. It also
+goes into more detail into some of the points mentioned below.</p>
+
+<p>Regardless of which game you pick, be prepared to put in a decent amount
+of work.</p>
+
+<h3>WCW vs. nWo World Tour</h3>
+<p>Largely superseded by <em>Virtual Pro-Wrestling 64</em>, though the fact that it's in
+English means you don't have to do any translation work on top of the hacking.</p>
+<ul>
+<li>43 wrestler slots available.</li>
+<li>Only game in series to require Controller Pak for saving.</li>
+<li>Short in-ring introductions, no theme music.</li>
+<li>Allows for two-out tag match elimination format.</li>
+<li>Boxing fighting style available. (Joe Bruiser)</li>
+<li>One woman character available. (BlackWidow)</li>
+<li>Moveset format largely unknown.</li>
+<li>Parameters format largely unknown.</li>
+<li>Four arenas available. Arena data largely unknown.</li>
+<li>Text largely resides in ROM, mostly ASCII encoded (some EUC-JP).</li>
+<li>Text and graphics are in English.</li>
+<li>Wrestler face textures are mirrored, and represent half of the head (including the hair).</li>
+</ul>
+
+<h3>Virtual Pro-Wrestling 64</h3>
+<p>Superior to <em>WCW vs. nWo World Tour</em> in most ways, despite only being released
+a month after it. (The truth is that development on this game started first, and World
+Tour was based off an earlier version of this game.)</p>
+<ul>
+<li>99 wrestler slots available, including most of World Tour's roster.
+(Glacier, Wrath, and "Sting"/nWo Sting do not appear in VPW64.)</li>
+<li>Wrestler Edit mode (costume changing, name editing) available.</li>
+<li>Only game in series to allow for changing three colors in Edit Mode for costumes.</li>
+<li>Primary game save is on SRAM. Controller Pak saving is optional (used for match results).</li>
+<li>Only game in series to have a detailed post-match statistics interface.</li>
+<li>Short in-ring introductions, no theme music.</li>
+<li>Allows for two-out tag match elimination format.</li>
+<li>Combo fighting style introduced in this game.</li>
+<li>Boxing and Kickboxing fighting styles available.</li>
+<li>One woman character available. (Pretty Tomoko, the equivalent of BlackWidow in World Tour)</li>
+<li>Only N64 game in the series to hide secret characters on the wrestler selection screen. (Accessed via holding the Z button on certain wrestlers.)</li>
+<li>Moveset format largely unknown.</li>
+<li>Parameters format largely unknown.</li>
+<li>Eight arenas available (one forces a monochrome display; must be unlocked to be used). Arena data largely unknown.</li>
+<li>Text largely resides in ROM, mostly EUC-JP encoded (some ASCII in non-critical locations).</li>
+<li>Most text and graphics are in Japanese. Some elements are in English, but these are
+usually secondary.</li>
+<li>Wrestler face textures are mirrored, and represent half of the head (including the hair).</li>
+</ul>
+
+<h3>WCW/nWo Revenge</h3>
+<p>A substantial upgrade of World Tour and VPW64.</p>
+<ul>
+<li>63 wrestler slots available.</li>
+<li>16 manager slots available.</li>
+<li>Wrestler Edit mode (costume changing, name editing) available.</li>
+<li>Primary game save is on SRAM. No Controller Pak saving.</li>
+<li>Has a post-match scoring screen, different from VPW64's statistics.</li>
+<li>Extended pre-match introductions (both on stage and in the ring), but only
+two sequenced theme songs (assigned by the game based on entrance order).</li>
+<li>First game in series with elimination Battle Royal matches.</li>
+<li>Combo fighting style available. (Goldberg, AKI man, and a few others)</li>
+<li>Kickboxing fighting style available. (Eric Bischoff)</li>
+<li>Women only available in manager slots.</li>
+<li>Moveset format mostly unknown; some progress is being made.</li>
+<li>Parameters format mostly unknown.</li>
+<li>Six arenas available. Arena data semi-known.</li>
+<li>Text largely resides in ROM, ASCII encoded.</li>
+<li>Text and graphics are in English.</li>
+<li>Wrestler face textures only take up the facial area.</li>
+<li>Corner and Irish Whip Special Grapples added.</li>
+</ul>
+
+<h3>WWF WrestleMania 2000</h3>
+<p>The first of two WWF (now WWE) licensed games.</p>
+<ul>
+<li>50 male wrestler slots available.</li>
+<li>9 female wrestler slots available, with caveats.</li>
+<li>Wrestler Edit mode ("full-featured") available.</li>
+<li>Primary game save is on SRAM. Controller Pak saving is optional, used for custom belts and wrestlers.</li>
+<li>Pre-match introduction sequence now includes Titantron "videos" and streamed theme songs,
+along with the on-stage and in-ring portions of the introduction sequence from Revenge.</li>
+<li>Neither Boxing nor Kickboxing styles are available.</li>
+<li>Combo fighting style not available (without hacking).</li>
+<li>Moveset and Parameters formats are largely unknown. This is somewhat mitigated
+by being able to create a character, then putting them in a match and dumping
+their data.</li>
+<li>Seven arenas available. Arena data semi-known.</li>
+<li>Some text is in ROM, while others are in <code>AkiText</code> archives in the File Table. Most text is ASCII encoded. The rest is Shift-JIS.</li>
+<li>Text and graphics are in English. The Japanese release contains some Japanese
+messages, but they are implemented as textures.</li>
+<li>Wrestler face textures only take up the facial area.</li>
+<li>Wrestler CPU Logic editor only available via GameShark code.</li>
+<li>Cage match introduced in this game.</li>
+<li>Multiple streamed theme music slots at lower quality.</li>
+</ul>
+
+<h3>Virtual Pro-Wrestling 2</h3>
+<p>A Japanese-only direct descendant of <em>WCW/nWo Revenge</em> that ended up
+inheriting (or possibly originating) a number of features from WrestleMania 2000.</p>
+<ul>
+<li>98 wrestler slots available.</li>
+<li>Wrestler Edit mode ("full-featured") available.</li>
+<li>Primary game save is on SRAM. Controller Pak saving is optional, used for custom belts and wrestlers.</li>
+<li>Pre-match introduction sequence includes streamed theme songs (at higher quality than
+WM2000, but with less songs included) and a walk to the ring. All arenas have a
+multi-stage entrance, where wrestlers start in the locker room, then head to the ring.
+Unlike WM2000, only one arena (Dome Road) contains a "traditional" stage.</li>
+<li>Combo fighting style available.</li>
+<li>Only game in the series with MMA fighting style.</li>
+<li>Only game in the series with MMA match rules.</li>
+<li>Women not available.</li>
+<li>Only game in the series with customizable masks.</li>
+<li>Moveset and Parameters formats are largely unknown. This is somewhat mitigated
+by being able to create a character, then putting them in a match and dumping
+their data. However, VPW2's extra fighting styles means you have to be careful
+how you dump the moveset data.</li>
+<li>Five arenas available (one is unlockable). Arena data semi-known.</li>
+<li>Some text is in ROM, while others are in <code>AkiText</code> archives in the
+File Table. Most text is Shift-JIS encoded. There are a few ASCII strings, mainly
+in the "Global" text area.</li>
+<li>Text and graphics are mainly Japanese.</li>
+<li>Wrestler face textures only take up the facial area.</li>
+<li>Running grapples are introduced in this game.</li>
+<li>Wrestler CPU Logic editor available by default, though lacking the "Type" option
+found in WM2000.</li>
+<li>Cage match not available.</li>
+<li>Only game in the series with second-level Special grapples.</li>
+<li>Less streamed theme music slots at higher quality.</li>
+</ul>
+
+<h3>WWF No Mercy</h3>
+<p>The last of AKI's six N64 wrestling games. Porting some content to and from
+No Mercy is slightly harder, due to a number of internal changes made.</p>
+<ul>
+<li>64 wrestler slots available. (A 65th slot is available, but with caveats towards its usage.)</li>
+<li>Wrestler Edit mode ("full-featured") available.</li>
+<li>Primary game save is on Flash. Controller Pak saving is optional, used for custom wrestlers.</li>
+<li>The only game in the series where dropped weapons don't disappear and can be picked up.</li>
+<li>Pre-match introduction sequence still includes Titantron "videos" and streamed theme songs,
+along with the on-stage introduction portion. The in-ring section has been removed, though
+it was included in earlier development versions of the game. Full entrances must be hacked in,
+which is non-trivial.</li>
+<li>The only game in the series with post-match celebration scenes (for certain wrestlers).</li>
+<li>Combo fighting style not available.</li>
+<li>Women available as first-class wrestler slots.</li>
+<li>Moveset and Parameters formats are largely unknown. This is somewhat mitigated
+by being able to create a character, then putting them in a match and dumping
+their data.</li>
+<li>Costume and body part models have been modified to make texture mapping easier.
+Porting costume textures from previous games is harder, as a result.</li>
+<li>Text is in ROM, <code>AkiText</code> archives, and some new No Mercy-specific
+text archives. All relevant/visible text is ASCII encoded. Some unused/non-visible
+strings are Shift-JIS.</li>
+<li>Text is 99.9% English; the only Japanese text appears in normally non-visible
+areas.</li>
+<li>Wrestler face textures take up the facial area and some of the adjacent edges of the head.</li>
+<li>Double Team Irish Whip Specials (read: Dudley Death Drop) added.</li>
+<li>Running grapples can now connect when an opponent is in the corner.</li>
+<li>Wrestler CPU Logic editor not available.</li>
+<li>Cage match available.</li>
+<li>Only game in the series to contain Ladder, Guest Referee, and Ironman match types.</li>
+<li>Only game in the series with ground grapple Specials.</li>
+<li>Only game in the series with breakable tables.</li>
+<li>Introduced "Losing It" downed-but-not-TKO'd state.</li>
+<li>Multiple streamed theme music slots at lower quality.</li>
+</ul>
+
+<hr />
+<h2><a name="CommonDataFormats">Common Data Formats</a></h2>
+<p>When editing the AKI wrestling games, there are a number of common data formats
+that appear throughout the series. The official names of most of these formats are
+unknown, so VPW Studio attempts to give them reasonable names. Knowing about these
+formats is essential for navigating the various entries in the <a href="#FileTable">File Table</a>.</p>
+
+<p>This section only covers formats that are shared between multiple games (even
+if implementation details may differ between games). For game-specific formats,
+please see <a href="#GameSpecificDocs">the documentation for the corresponding game</a>.</p>
+
+<p>If you are looking for specific format information (e.g. how the files are laid
+out, binary-wise), please refer to <a href="./appendix_c.html">Appendix C</a>.</p>
+
+<h3><code>AkiAnimation</code></h3>
+<p><code>AkiAnimation</code> defines animation data, as you might expect from the name.
+Animation data is largely the same across all 6 of AKI's N64 titles.</p>
+
+<p>The format used for the PS1 games (<em>Virtual Pro-Wrestling</em> and <em>WCW vs.
+the World</em>) has not been located or figured out. It does not appear to be standard
+"TOD" format, as scanning the data files has produced 0 such animations.</p>
+
+<p>Currently, there are no animation editing or creation facilities in VPW Studio.
+Creating new animations from scratch (as opposed to splicing together existing
+animations via GameShark codes) is still considered relatively "new" technology.</p>
+
+<h3><code>AkiArchive</code></h3>
+<p>An <code>AkiArchive</code> contains multiple files packed into a single File Table
+entry. The game code is responsible for handling the data inside of the archive,
+so it's tricky to provide automatic support. This file type first appeared in
+<em>WCW/nWo Revenge</em>.</p>
+
+<p>Zoinkity originally called these <code>TEXarchive</code>, since the examples he
+found primarily contained TEX (<code>AkiTexture</code>) files. Further review has
+shown that other file types can appear inside of these archives, hence the change
+to a more generic name.</p>
+
+<p>VPW Studio has read-only support for <code>AkiArchive</code> files, but there
+are a number of corner cases that are not properly handled. There is also no error
+handling for opening an entry as the wrong type, so be sure to view the target
+file in the hex editor before attempting to view it as a specific type.</p>
+
+<h3><code>AkiModel</code></h3>
+<p><code>AkiModel</code> defines data for a single 3D mesh. This includes vertex
+location, texture positioning (U/V) values, and three other values which either
+mean "vertex color" or "normal vector", depending on certain header values.</p>
+
+<p>Where possible, tools in VPW Studio allows for export to Wavefront OBJ
+format, despite the fact that it does not officially support vertex colors.</p>
+
+<p>Until recently (September 2021), there was no reasonably simple workflow for
+importing models back into the game. The release of <a href="https://github.com/ProWrestlingMods/AKI-Model-Blender-IO-Addon"><code>AkiModel</code>
+import/export plugins for Blender by Grix</a> has changed this situation significantly.</p>
+
+<h3><code>AkiTexture</code></h3>
+<p><code>AkiTexture</code> files start with the magic word "<code>TEX</code>",
+and are typically used in the user interface. They are essentially a wrapper
+around the CI4 and CI8 texture and palette formats.</p>
+
+<p>VPW Studio can convert PNG images to <code>AkiTexture</code>, but they must have
+a 16 or 256-color palette. Furthermore, images with transparency need to be
+<a href="#DangerZone">manually converted</a> and <a href="#TexTransparency">modified
+with a hex editor</a>, due to assumptions the .NET Framework makes about transparent images.
+(Yes, it's possible to code around this, but until it gets implemented, you'll
+have to follow the linked instructions.)</p>
+
+<h3><code>AkiText</code></h3>
+<p><code>AkiText</code> files contain multiple strings used for text display.</p>
+
+<p>AkiText archives only appear in <em>WWF WrestleMania 2000</em>,
+<em>Virtual Pro-Wrestling 2</em>, and <em>WWF No Mercy</em> (though the latter
+game has moved away from <code>AkiText</code> for some purposes).</p>
+
+<h3>Font-Related Formats</h3>
+<p>The <code>AkiLargeFont</code>, <code>AkiSmallFont</code>, and <code>AkiFontChars</code>
+formats are grouped together:</p>
+
+<ul>
+<li><code>AkiLargeFont</code> has characters that are 24 pixels wide.</li>
+<li><code>AkiSmallFont</code> has characters that are 16 pixels wide.</li>
+<li><code>AkiFontChars</code> defines what characters show up in the font.</li>
+</ul>
+
+<p>Each font glyph is defined as a 1bpp image. An <code>AkiFontChars</code> entry
+may not always exist in the file table; it only seems to be used in certain games.</p>
+
+<h3><code>MenuBackground</code></h3>
+<p>A <code>MenuBackground</code> is a collection of unheadered <code>Ci4Palette</code>
+and <code>Ci4Texture</code> data split up over multiple files, making up a 320x240
+pixel background. Implementation details differ per game, though they only appear
+in <em>WWF WrestleMania 2000</em> and later.</p>
+
+<p>VPW Studio allows for "simple" import of new data for <code>MenuBackground</code>,
+but it relies on the replacement PNG image being set <em>only</em> in the entry that
+is marked <code>MenuBackground</code>, and not any entry after it. For more information,
+see the <a href="#GameSpecificDocs">game-specific documentation</a> for the game you're
+editing.</p>
+
+<h3><code>Ci4Palette</code> and <code>Ci8Palette</code></h3>
+<p>Nintendo 64-specific palette formats. A <code>Ci4Palette</code> normally contains
+16 colors, and <code>Ci8Palette</code> contains 256 colors. AKI performs some trickery
+when dealing with palettes, so this doesn't explain the full story.</p>
+
+<p>For <code>Ci4Palette</code> data, multiple sets of 16-color palettes can be defined.
+VPW Studio handles these extra color sets as "sub-palettes".</p>
+
+<p>In <em>WWF No Mercy</em>, AKI pulled a similar trick with <code>Ci8Palette</code>
+files, but <code>Ci8Palette</code> sub-palettes are not currently supported in
+VPW Studio.</p>
+
+<p>To facilitate user editing, <code>Ci4Palette</code> and <code>Ci8Palette</code>
+data can be converted from other palette formats. The primary non-binary palette
+format supported by VPW Studio (<code>.vpwspal</code>) is a modification of the
+text-based JASC Paint Shop Pro palette format, allowing for sub-palettes and
+transparent values. More information on this format can be found in
+<a href="./appendix_b.html#VPWSPal">Appendix B</a>.</p>
+
+<h3><code>Ci4Texture</code> and <code>Ci8Texture</code></h3>
+<p>Nintendo 64-specific texture formats. Much like the corresponding palette types,
+these can either use 16 (<code>Ci4Texture</code>/<code>Ci4Palette</code>) or 256
+(<code>Ci8Texture</code>/<code>Ci8Palette</code>) colors. The textures usually don't
+define a palette, so one must be loaded.</p>
+
+<p>VPW Studio can convert PNG images to <code>Ci4Texture</code> and <code>Ci8Texture</code>,
+but they must have a 16-color (for <code>Ci4Texture</code>) or 256-color (for <code>Ci8Texture</code>)
+palette. Images with transparency do not need to be manually converted, but the matching
+palette file must have the relevant colors marked as transparent. Some games even have
+specific rules about palette indices, which can be found in the <a href="#GameSpecificDocs">game-specific documentation</a>.</p>
+
+<h3><code>I4Texture</code></h3>
+<p>Nintendo 64-specific "intensity" texture format. Allows for 16 steps of intensity.
+There are other "intensity"-based texture formats used on the N64, but so far, only
+the "I4" format has been found in AKI's games.</p>
+
+<p>VPW Studio provides no support for converting images to <code>I4Texture</code>.
+The current recommended workflow is to use Texture64 to save the I4 format texture
+and import that data via the File Table.</p>
+
+<hr />
+<h2><span class="infoMark">🛈</span>&nbsp;<a name="TextureWorkflow">Texture and Palette Workflow</a></h2>
+<p>(Notice: This section primarily deals with workflows targeting the Nintendo 64.
+Information on targeting PlayStation 1 will be added once VPW Studio is capable
+of handling it.)</p>
+
+<p>Replace textures in a ROM hack-based project is different from using replacement
+textures with emulator plugins. This is due to various techniques used by AKI
+to handle costume layering and color changing. Each game handles these systems
+slightly differently, and implementation-specific details are found in the
+<a href="#GameSpecificDocs">game-specific documentation</a>. This section covers
+general information applicable to multiple games.</p>
+
+<p>The program you use to edit textures also matters. Most modern image editing
+programs are focused on supporting 8bpp (bits per pixel) and higher color depths,
+and are ill-suited to creating paletted textures. Some programs will claim to make
+a 16 color (4bpp) paletted image, but actually store 256 colors in the palette,
+making it an 8bpp image. Due to VPW Studio's current setup, it is <em>required</em>
+to have proper 4bpp images when replacing a Ci4Texture. This may change in the future,
+but results cannot be guaranteed.</p>
+
+<p>Programs known to properly support 16 color/4bpp textures, and the steps needed to create them:</p>
+<ul>
+<li><strong>JASC Paint Shop Pro 7</strong> &ndash; Colors &rarr; Decrease Color Depth &rarr; 16 Colors (4 bit)</li>
+<li><strong>GIMP</strong> &ndash; Image &rarr; Mode &rarr; Indexed; ensure "Generate optimum palette" is selected, set "Maximum number of colors" to 16.</li>
+</ul>
+<p>There are likely other programs that support proper 4bpp images, but these
+are the two that have been tested with VPW Studio and known to work.</p>
+
+<p>Do not save images using an "optimize" feature, as this may cause palette
+order to be changed, resulting in textures that look wrong. The order of the
+colors in the palette is <em>very important</em>, and should be the same between the
+texture and corresponding palette file (if necessary).</p>
+
+<h3><a name="TextureSources">Texture Sources</a></h3>
+<p>Dumping the game's original textures using an emulator is often a starting point
+for modders. If you attempt to do this with VPW Studio, however, you're going to
+end up having a lot of trouble.</p>
+
+<p>An emulator texture dump represents the FINAL result after running through all
+the pre-processing steps (e.g. skin color, costume color, hair color, and so on).
+When you use VPW Studio or do texture changes via ROM hacking, you're not working
+from the final result, you're working from the composite parts that end up making
+the final result. This means you'll have to get your textures and palettes from
+VPW Studio, then work from there.</p>
+
+<p>When exporting images from VPW Studio, they are not assigned a palette by default.
+This means you will have to re-palettize the image before you can import it again.
+How you handle the image's palette depends on many factors, including (but not
+limited to) the texture you're replacing and the game you're working with.
+The palette indices <strong>must</strong> match with the ones used in the texture,
+otherwise your images will look wrong.</p>
+
+<h3><a name="ColorFormat">Color Format</a></h3>
+<p>The Nintendo 64 and PlayStation 1 both use a 16bpp color format for most
+purposes. This gives a range of 0-31 for each of the red, green, and blue values,
+which can be converted to 0-255 by multiplying the value by 8. It is important
+to know this information when making textures and palettes, as some colors from
+the 0-255 range can't be properly represented. Furthermore, it's imperative to
+notice and merge perceptually similar colors when creating 16-color textures/palettes,
+as palette space is limited.</p>
+
+<p>For the Nintendo 64 games, a full black color (RGB 0,0,0) is often considered
+transparent. To get a non-transparent black, use RGB 8,8,8.</p>
+
+<h3><a name="PaletteFormats">Palette Formats</a></h3>
+<p>Palettes come in many different formats, and it's important to understand
+them if you plan on changing any graphical elements.</p>
+
+<h4>Raw CI4/CI8 Palettes</h4>
+<p>Raw CI palettes are the formats used by the game. They only contain the
+available colors, and no headers or other information.</p>
+
+<p>CI8 palettes have 256 colors, while CI4 palettes are meant to store
+16 colors. However, you will often find CI4 palettes with more than 16 colors.
+This is used for changing colors in Edit Mode, and is explained further below.</p>
+
+<h4>VPW Studio Palette</h4>
+<p>Even though there are many external palette formats available, none of the
+existing solutions matched the desired criteria:</p>
+<ul>
+<li>Text-based format (for easy editing outside of the program)</li>
+<li>Ability to define the number of entries in the palette (16 or 256)</li>
+<li>Ability to define the alpha/transparency on a per-palette entry level</li>
+<li>Support for CI4 sub-palettes</li>
+</ul>
+<p>The existing palette format that came closest to these criteria was the
+JASC Paint Shop Pro palette format, specifically from Paint Shop Pro 7.
+Seeing as it was already text-based, it seemed reasonable to modify it for
+the above purposes. VPW Studio palette files have the file extension <code>.vpwspal</code>.</p>
+
+<p>More specific details about the VPW Studio Palette format can be found in
+<a href="./appendix_b.html#VPWSPal">Appendix B</a>.</p>
+
+<h4>Other Formats</h4>
+<p>It feels a bit unreasonable for Paint Shop Pro 7 to be <em>required</em>
+for palette work, so support for other palette formats is available. However,
+the other formats are not guaranteed to support per-color transparency or
+sub-palettes. Please see the <a href="#CIPaletteEdit">CI Palette Editor</a>
+section for more detailed information on support for these types:</p>
+<ul>
+<li>JASC Paint Shop Pro <code>.pal</code> &ndash; the non-VPW Studio-specific version.</li>
+<li>GIMP <code>.gpl</code> &ndash; palette format from The GIMP.<br />(For some reason, GIMP doesn't allow you to export this format directly from an image, necessitating the need for the next option in this list...)</li>
+<li>GIMP <code>.txt</code> &ndash; text-based palette format from The GIMP.</li>
+<li>Adobe <code>.act</code> &ndash; palette format from Adobe Photoshop.</li>
+</ul>
+
+<h4>Unsupported Formats</h4>
+<p>Other palette formats are currently unsupported. This includes the Microsoft
+palette format, which unfortunately shares the <code>.pal</code> extension with
+the JASC PSP format.</p>
+
+<h3><a name="CostumeColorChanging">Costume Color Changing</a></h3>
+<p>The ability for players to change the colors on costumes was first implemented
+in <em>Virtual Pro-Wrestling 64</em>. The developers at AKI decided to use "pure"
+red, green, and blue colors to signify different color-able parts of the texture.
+By "pure" colors, we mean that the values for other channel components are set
+to 0. All colors that are not related to costume color changing can be set as
+you like (making sure they're not "pure" colors). The "pure" colors are then
+replaced with the custom color by looking up the corresponding value in a palette
+file.</p>
+
+<p>As mentioned in the Common Data Formats section, a <code>Ci4Palette</code>
+can have multiple "sub-palettes", and this is key to allowing the costume color
+changing system to work (in all games after VPW64). The first 16 colors of a
+costume texture's palette are dedicated to the colors you'd see if you set the
+custom color to 0 (WM2K/VPW2/No Mercy). The colors used in the first set <em>do
+not</em> need to be found in the custom color palette. The second set of 16 colors
+should use the "pure" green and blue values that define the changeable colors.
+(The handling of "pure" red values is game-specific.)</p>
+
+<p>Some of the original textures in the games don't bother with a custom palette
+in the first set, and just use the "pure" green/blue values in both the main and
+sub-palettes. In this case, you will need to find the location of the default
+custom colors for the costume item. This is somewhere in ROM, and is in a different
+location for each game.</p>
+
+<p>Mask editing, while using a similar system, is exclusive to <em>Virtual Pro-Wrestling
+2</em>, and is explained in <a href="./vpw2.html">its game-specific documentation</a>.</p>
+
+<h3><a name="SkinColorChanging">Skin Color Changing</a></h3>
+<p>Even though you are not able to change the skin color of a wrestler in
+<em>WCW/nWo Revenge</em> in-game, the costume textures take skin color into
+account using the red channel.</p>
+
+<p>Starting with <em>WWF WrestleMania 2000</em> and <em>Virtual Pro-Wrestling 2</em>,
+you can customize the skin color of wrestlers. This is handled with multiple
+CI4 sub-palettes.</p>
+
+<p>In <em>WWF No Mercy</em>, each face has its own palette, which can be a pro
+and a con for people who want to edit them. If you are working on a <em>No Mercy</em>
+project, it is recommended to create a set of shared face palettes for most faces.</p>
+
+<h3><a name="TextureLayering">Texture Layering</a></h3>
+<p>Costume items are often layered on top of other textures. This includes
+regular costume items, as well as various facial features (fringe hair,
+facial hair, facepaint). In games before <em>WWF WrestleMania 2000</em>, this
+was a non-issue, as all face and costume textures are pre-composed, and there
+was no full-featured Edit Mode to allow for customization.</p>
+
+<h4>Body</h4>
+<p>The textures for the body are comprised of the skin, any tattoos, and the
+costume items, generally displayed in that order.</p>
+
+<h4>Face</h4>
+<p>Faces are a bit more complex, with the following components:</p>
+<ul>
+<li>The base face texture</li>
+<li>Fringe/"front" hair</li>
+<li>Facial hair</li>
+<li>Facepaint and Accessories</li>
+</ul>
+
+<p>The ordering and location of these elements is not always obvious. For
+example, accessories can be positioned over or under the facial and fringe
+hair layers. Accessories can also wrap around the back of the head, requiring
+an additional texture. The base vertical locations of facial hair can be set both
+per-face and per-facial hair item.</p>
+
+<h3><a name="TexTransparency"><code>AkiTexture</code> Transparency Fix</a></h3>
+<p>Since the .NET Framework has issues with transparent PNG files (namely, assuming
+they can't possibly be paletted), you have to manually fix the transparency in any
+<code>AkiTexture</code> formatted texture. This involves changing a palette entry
+to be transparent via a hex editor. Start by using the "PNG to AKI TEX" option in
+the Tools menu. This will create a <code>.tex</code> file which can be edited.</p>
+
+<p>TEX files start with 16 bytes of header data, followed by the palette data
+(starting at file offset <code>0x10</code>). Each color takes up two bytes in
+the palette. If it's a 16-color texture, there will be 32 bytes of palette data.
+If it's a 256-color texture, there will be 512 bytes of palette data. The key to
+transparency is the least significant bit of the <em>second</em> byte of a palette
+entry. For example, non-transparent full black would have the hex values
+<code>00 01</code>. To make this transparent, you would change it to <code>00 00</code>.
+For other colors, it's best to throw the second byte into a hex-capable calculator,
+then switch to binary mode and modify the least significant bit to be 0.</p>
+
+<p>If you're having trouble determining which palette entry represents the color
+that needs to be transparent, check the pixel data for the most common value.
+In a 256-color picture, each byte represents a single color, which is simple
+enough. For 16-color pictures, each byte represents two colors, packing the
+color index into a "nibble". For example, a hex value of <code>23</code>
+would draw two pixels using palette index 2 and 3.</p>
+
+<p>After finishing the hex edit, be sure to set the Replacement File to the
+new <code>.tex</code> file in the File Table dialog.</p>
+
+<h3><a name="FontWorkflow">Font Workflow</a></h3>
+<p>Both the Large and Small font types are 1bpp format. VPW Studio currently
+has no workflow for handling font replacement, but they can be edited using a
+program that understands 1bpp format tiles <em>and</em> has flexible display
+options.</p>
+
+<p>Two programs have been tested and used:</p>
+<ul>
+<li><a href="https://www.romhacking.net/utilities/109/">Tile Molester</a></li>
+<li><a href="https://www.romhacking.net/utilities/818/">Crystal Tile 2</a></li>
+</ul>
+
+<p>A complete guide to these tools is out of the scope of this manual. Getting
+the fonts to display properly requires some work, though.</p>
+
+<p>First, export the Font using the File Table editor. If the File Type has been set
+correctly, this will export a <code>.smallfont</code> or <code>.largefont</code>
+file. From there, the instructions differ based on what program you're using.</p>
+
+<p>The line of pixels separating each character is related to leading spacing
+and character width. The format of these values differs between Large and Small
+fonts, and is not fully understood yet.</p>
+
+<ul>
+<li>Small Fonts &ndash; two bytes; first byte always <code>0x00</code>; second byte leading pixels mask <code>0xF0</code>, character width mask <code>0x0F</code>.</li>
+<li>Large Fonts &ndash; three bytes; first byte is leading pixels; second byte is character width; third byte always <code>0x00</code>.</li>
+</ul>
+
+<h4>Tile Molester</h4>
+<ol>
+<li>Open the extracted file in Tile Molester.</li>
+<li>View &rarr; Codec &rarr; 1bpp Planar</li>
+<li>View &rarr; Mode &rarr; 2-Dimensional</li>
+<li>Press the "Decrease Width" button (found on the top toolbar; an arrow pointing
+left into three vertical lines) until you only see one "column" of the font data.
+Alternatively, go to Image &rarr; Canvas Size, and use the following settings
+based on font type:<ul>
+<li>Small Fonts &ndash; columns 2, rows 16</li>
+<li>Large Fonts &ndash; columns 3, rows 16</li>
+</ul></li>
+</ol>
+
+<p>You can start editing at this point, but the default colors are slightly odd,
+so you may want to change them. Double click on each color swatch (between the large
+arrow buttons) to set the color.</p>
+
+<h4>Crystal Tile 2</h4>
+<ol>
+<li>Open the extracted file in Crystal Tile 2.</li>
+<li>View &rarr; Tile Viewer (keyboard shortcut F5)</li>
+<li>In the "Tile Property" area, set character width and height based on font type:<ul>
+<li>Small Fonts &ndash; width 16, height 14</li>
+<li>Large Fonts &ndash; width 24, height 22</li>
+</ul></li>
+</ol>
+
+<p>(Crystal Tile 2 editing instructions are still todo)</p>
+
+<hr />
+<h2><a name="CodeDataPointers">Code, Data, and Pointers</a></h2>
+<p>Having low level knowledge is not 100% required to get use out of VPW Studio,
+but it is helpful to know how things work when making certain types of changes
+(and for some things in the older games, it's currently required).</p>
+
+<p>Games for the fifth generation of consoles (Nintendo 64, PlayStation 1, and
+Saturn) load code into RAM and execute it. For the disc-based systems, this is
+required, as accessing the disc constantly is bad for the lifespan of the
+CD-ROM drive. <small>(Exceptions exist, but this isn't a manual for a Crash Bandicoot
+editor.)</small> However, for the cartridge-based Nintendo 64, code execution in
+RAM may seem like an odd choice.</p>
+
+<p>Consoles from the fifth generation are not typically immediately able to
+access anything at any time, as their available memory does not allow for
+the maximum size of their storage medium. For CD-based games, you would need
+at least 650 megabytes of RAM. For the Nintendo 64, you would need around
+64 megabytes of RAM for the largest games. Therefore, games have to specifically
+load what they need when they want to use it.</p>
+
+<p>For AKI's Nintendo 64 games, the game code is generally split up into a
+few sections:</p>
+<ul>
+<li><strong>Global</strong>; code and data that's always loaded.</li>
+<li><strong>"Cutscene"</strong> (e.g. game introduction and ending sequences, wrestler entrances)</li>
+<li><strong>Menus</strong> (sometimes multiple segments)</li>
+<li><strong>Gameplay</strong>; the code and data used during matches.</li>
+</ul>
+<p>As you might expect, the non-Global segments aren't loaded/run at the same time,
+so they're not always in memory. This is why some GameShark codes have "activators"
+to ensure the correct region of memory is loaded.</p>
+
+<p>The game code needs access to data loaded into RAM, but it may not always be
+in a static location. This is where "pointers" come in. A pointer is a value that
+points to a location in memory. Pointers are used for both code and data locations.
+Since code and data needs to be loaded into RAM, ROM locations may not always map
+cleanly to RAM locations. Thus, some care is required when trying to edit pointers,
+especially outside of the Global segment. It is also important to note that pointers
+can be different between different regions and versions/revisions of a game.</p>
+
+<p>Specific information on how each game handles this can be found in the
+<a href="#GameSpecificDocs">Game-Specific Information</a> section.</p>
+
+<hr class="chapterSplit" />
+<div class="chapter">Chapter 2: Program Functionality</div>
+
+<h2><a name="Arenas">Arenas</a></h2>
+<p>(todo: this portion of the program requires a 3D renderer capable of handling
+multiple objects, along with being able to select and move them, and I'm not fully
+there yet. -f)</p>
+
+<hr />
+<h2><a name="Championships">Championships</a></h2>
+<p>The Championships editor differs for each game:</p>
+<ul>
+<li><strong>WCW vs. nWo World Tour</strong>, <strong>Virtual Pro-Wrestling 64</strong>, and <strong>WCW/nWo Revenge</strong> &ndash;
+This doubles as the Story Mode/Champion Road editor.</li>
+<li><strong>WWF WrestleMania 2000</strong> and <strong>Virtual Pro-Wrestling 2</strong> &ndash; Edit the possible designs
+available when making a new belt.</li>
+<li><strong>WWF No Mercy</strong> &ndash; Edit the default championship data.</li>
+</ul>
+
+<p>(todo)</p>
+
+<h3>Game Support</h3>
+<table>
+<thead>
+<tr>
+<th>Game</th>
+<th>Support</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WCW vs. nWo World Tour</td>
+<td class="partialsupport">Partial</td>
+</tr>
+<tr>
+<td>Virtual Pro-Wrestling 64</td>
+<td class="partialsupport">Partial</td>
+</tr>
+<tr>
+<td>WCW/nWo Revenge</td>
+<td class="partialsupport">Partial</td>
+</tr>
+<tr>
+<td>WWF WrestleMania 2000</td>
+<td class="notsupported">No</td>
+</tr>
+<tr>
+<td>Virtual Pro-Wrestling 2</td>
+<td class="notsupported">No</td>
+</tr>
+<tr>
+<td>WWF No Mercy</td>
+<td class="notsupported">No</td>
+</tr>
+</tbody>
+</table>
+
+<hr />
+<h2><a name="CostumeItems">Costume Items</a></h2>
+<p>The costume viewer allows you to view the values used for each costume in the game.
+This is not to be confused with <em>default</em> wrestler costumes in <em>WrestleMania 2000</em>
+and later, which can be found in the <a href="#Wrestlers">Wrestlers</a> section.</p>
+
+<p>(todo: this is different per game and isn't fully designed)</p>
+
+<hr />
+<h2><a name="DemoMatches">Demo Matches</a></h2>
+<p>(todo: only seems to exist in VPW2 and No Mercy? doesn't actually edit values yet)</p>
+
+<hr />
+<h2><a name="Entrances">Entrances</a></h2>
+<p>(todo: primarily Titantron-related; not yet designed)</p>
+
+<hr />
+<h2><span class="infoMark">🛈</span>&nbsp;<a name="FileTable">File Table</a></h2>
+<p>The File Table editor, accessed from Project &rarr; File Table, allows you to
+view and edit the entries in the game's File Table. A large portion of the game's
+data is found here, including wrestler movesets, parameters, move data, animations,
+textures, palettes, models, and more.</p>
+
+<p>Due to various hardcoded file IDs in the game's code, it is not straightforward
+to add, remove, or move files around.</p>
+
+<h3>Game Support</h3>
+<table>
+<thead>
+<tr>
+<th>Game</th>
+<th>Read</th>
+<th>Write</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WCW vs. nWo World Tour</td>
+<td class="supported">Yes</td>
+<td class="supported">Yes</td>
+</tr>
+<tr>
+<td>Virtual Pro-Wrestling 64</td>
+<td class="supported">Yes</td>
+<td class="supported">Yes</td>
+</tr>
+<tr>
+<td>WCW/nWo Revenge</td>
+<td class="supported">Yes</td>
+<td class="supported">Yes</td>
+</tr>
+<tr>
+<td>WWF WrestleMania 2000</td>
+<td class="supported">Yes</td>
+<td class="supported">Yes</td>
+</tr>
+<tr>
+<td>Virtual Pro-Wrestling 2</td>
+<td class="supported">Yes</td>
+<td class="supported">Yes</td>
+</tr>
+<tr>
+<td>WWF No Mercy</td>
+<td class="supported">Yes</td>
+<td class="supported">Yes*</td>
+</tr>
+</tbody>
+</table>
+<p>* Prototype/pre-release versions of WWF No Mercy do not support changing files/building projects.</p>
+
+<img src="./img/filetable-main.png" title="File Table Editor - Main" />
+
+<p>Double left clicking on a single File Table entry will attempt to preview
+or edit the selected item. This does not always work, and you may be presented
+with a Hex Viewer instead. The preview and/or editor dialog that comes up
+depends on the entry's File Type. More information about these tools can be
+found in the "<a href="#Editors">Viewers and Editors</a>" section of the manual.</p>
+
+<p>Right clicking on a File Table entry will bring up a context menu with a few options:</p>
+
+<ul>
+<li><strong>Set Type</strong> &ndash; Change the File Type for the selected entry.
+Available options depend on what game you're editing. Some common types are mentioned
+in the <a href="#CommonDataFormats">Common Data Formats</a> section, and game-specific types are mentioned in
+<a href="#GameSpecificDocs">game-specific documentation</a>.</li>
+<li><strong>Edit Information</strong> &ndash; Opens the <a href="#FileTableEntryInfo">File Table Entry Information dialog</a> for the selected entry.</li>
+<li><strong>View Hex</strong> &rarr; <strong>ROM Data...</strong> &ndash; Opens a <a href="#HexViewer">Hex Viewer</a> with the selected entry's data in the base ROM.</li>
+<li><strong>View Hex</strong> &rarr; <strong>ReplacementFile Data...</strong> &ndash; Opens a <a href="#HexViewer">Hex Viewer</a> with the replacement file's data. Only enabled if an entry has a replacement file set.<br/>
+NOTICE: This is how the <em>unconverted</em> file is stored on disk, and is not necessarily the format that will be written to ROM!</li>
+<li><strong>Extract File</strong> &ndash; Extracts the selected entry to a file, decompressing it if necessary.</li>
+<li><strong>Extract Raw</strong> &ndash; Extracts the compressed version of the selected
+entry without decompressing it. (Only available if "LZSS" is set to "True" for this entry.
+<em>Most people will not need to use this.</em>)</li>
+</ul>
+
+<p>If you right click on an entry that is set as <code>MenuBackground</code>, an
+additional option, "MenuBackground Replacement..." will appear. This option converts
+a 320x240 16-color PNG file into the requisite menu background files, and set the
+relevant entries in the File Table. The output files are put in the ProjectFiles
+directory, in a sub-directory called "Backgrounds". Each converted <code>MenuBackground</code>
+creates a sub-directory based on the original PNG's filename, so be careful when
+converting a background with the same file name as another <code>MenuBackground</code>
+replacement.</p>
+
+<h3>Navigation Menu</h3>
+<p>The Navigation menu contains various functions to help you find entries in the File Table.</p>
+
+<h4>Go To</h4>
+<p>The "Go To" option (keyboard shortcut <kbd>Ctrl</kbd>+<kbd>G</kbd>) allows you
+to jump to a specific file number. The value is in hexadecimal, so be aware of that.</p>
+
+<h4>Search and Find Next</h4>
+<p>You can search for a file based off of its comment text using the Search function
+(keyboard shortcut <kbd>Ctrl</kbd>+<kbd>F</kbd>). Once a search has begun, you can use
+"Find Next" (keyboard shortcut <kbd>F3</kbd>) to search for the next comment.
+Holding <kbd>Shift</kbd> while pressing <kbd>F3</kbd> moves backwards.</p>
+
+<p>Note: Currently, the search can not be told to skip over item numbers. If you wish
+to skip past a portion of the list, start a search, then scroll down and select
+an item that is located past the area you wish to skip. Any further "Find Next"
+commands issued will continue searching from the selected item.</p>
+
+<h4>Search FileType</h4>
+<p>You can also search for a specific FileType. Selecting this option brings up
+a dialog with a list of possible FileTypes. Choose your desired FileType and
+press OK. You can also use <kbd>F3</kbd> to continue the FileType search.</p>
+
+<h3>Database Menu</h3>
+<p>The Database menu contains functionality related to File Table Databases.</p>
+
+<h4>Reload File Table Database</h4>
+<p>"Reload File Table Database" will let you update your project's File Table with the
+current data in the FileTableDB file for the current game. When selecting this option,
+you will be asked if you want to overwrite any of your existing comments with the
+comments in the FileTableDB.</p>
+
+<h4>FTDB Info</h4>
+<p>Provides the number of "labeled" entries in the current game's FileTableDB.
+Primarily intended for internal use.</p>
+
+<h3>Export Menu</h3>
+<p>The Export Menu is something most people won't ever need to touch, but it is
+documented here anyways:</p>
+
+<ul>
+<li><strong>Export Midwaydec File List...</strong> &ndash; Exports a file list for Midwaydec, a program by Zoinkity. (However, Zoinkity has declared Midwaydec "dead".)</li>
+<li><strong>Export Asset Conversion CSV...</strong> &ndash; Only of use for people dealing with disassemblies. Output is meant to target a tool that has yet to be written (by freem or anyone else).</li>
+<li><strong>Export JSON...</strong> &ndash; Export the current project's FileTable as a JSON file for use with the "<a href="https://github.com/AKI-Club/akifiletable">akifiletable</a>" tool.</li>
+<li><strong>Export FileTableDB...</strong> &ndash; Exports the current project's FileTable in VPW Studio's FileTableDB format. Most people won't need this, but for people who do, it's helpful.</li>
+</ul>
+
+<h2><a name="FileTableEntryInfo">File Table Entry Information</a></h2>
+<p>There are two versions of the File Table Entry Information dialog, depending
+on how many entries are selected.</p>
+
+<h4>Single Entry</h4>
+<img src="./img/filetable_entry_single-main.png" title="File Table Entry Information (single file selected) - Main" />
+
+<p>The "Main" tab contains the following settings:</p>
+<ul>
+<li><strong>File Type</strong> &ndash; File type for this entry. Like the context menu, the available options depend on the game being edited.</li>
+<li><strong>Force File Type</strong> &ndash; If this box is checked, this entry has a different File Type than what's normally in the table. (This is only used to prevent freem from having to debug issues previewing things.)</li>
+<li><strong>Comment</strong> &ndash; General comment for this entry. Typically filled out from the FileTableDB for the relevant game.</li>
+<li><strong>Project-specific Comment</strong> &ndash; Project-specific comment for this entry. Useful for noting what you've changed something to.</li>
+<li><strong>Replacement Encoding</strong> &ndash; Choose the encoding for this entry. Only the "Force" options work as intended. ("Pick Best" is meant to test both options and select the smallest one, but it's not implemented yet.)</li>
+<li><strong>Replacement File Path</strong> &ndash; Path to the replacement file for this entry. You can use the "Browse" button to pick a file.</li>
+</ul>
+
+<img src="./img/filetable_entry_single-extra.png" title="File Table Entry Information (single file selected) - Extra" />
+<p>The single entry dialog has an "Extra" tab, which includes a few options
+for specific file types.</p>
+<ul>
+<li><strong>Image Width</strong> &ndash; Set the width of an image. Primarily used with <code>I*Texture</code> and <code>RawCi*</code> types. "Unset" value is -1.</li>
+<li><strong>Image Height</strong> &ndash; Set the height of an image. Primarily used with <code>I*Texture</code> and <code>RawCi*</code> types. "Unset" value is -1.</li>
+<li><strong>Transparent Color Index</strong> &ndash; Currently unused, likely to get repurposed. "Unset" value is -1.</li>
+<li><strong>Default Palette ID</strong> &ndash; Set the default palette ID, used for
+previewing  <code>CI*Texture</code> format images. The value corresponds to an index
+in the File Table, and is hexadecimal. The "Unset" value is <code>FFFFFFFFFFFFFFFF</code>,
+since File Table IDs are unsigned.</li>
+<li><strong>Horizontal Mirroring</strong> &ndash; Force horizontal mirroring for a texture. Primarily used with <code>CI*Texture</code>s.</li>
+<li><strong>Vertical Mirroring</strong> &ndash; Force vertical mirroring for a texture. Primarily used with <code>CI*Texture</code>s.</li>
+</ul>
+<p>These options are <em><strong>not</strong> disabled</em> based on the entry's file type, so be careful
+when using them.</p>
+
+<h4>Multiple Entries</h4>
+<img src="./img/filetable_entry_multiple.png" title="File Table Entry Information (multiple files selected) - Main" />
+
+<p>If multiple entries are selected, the multi-entry version of the dialog is displayed.
+Each file table entry is given its own row in a grid, with the following columns:</p>
+<ul>
+<li><strong>File ID</strong> &ndash; The index/ID of this file table entry. Read-only.</li>
+<li><strong>File Type</strong> &ndash; File type for this entry. Like the context menu and single entry dialog, the available options depend on the game being edited.</li>
+<li><strong>Encoding</strong> &ndash; (currently broken, don't touch it!)</li>
+<li><strong>Comment</strong> &ndash; General comment for this entry. Typically filled out from the FileTableDB for the relevant game.</li>
+<li><strong>Project-specific Comment</strong> &ndash; Project-specific comment for this entry. Useful for noting what you've changed something to.</li>
+<li><strong>Replacement File</strong> &ndash; Path to the replacement file for this entry.</li>
+<li><strong>Browse</strong> &ndash; Browse for a replacement file.</li>
+</ul>
+
+<p>Since various types of files can be selected, the contents of the "Extra" tab
+from the single entry dialog do not appear here.</p>
+
+<h2><a name="Editors">Viewers and Editors</a></h2>
+<p>When double left clicking on a single entry in the <a href="#FileTable">File
+Table editor</a>, VPW Studio will attempt to show an editor or previewing tool
+for the file in question. This section covers the various tools available.</p>
+
+<h3><a name="HexViewer">Hex Viewer</a></h3>
+<img src="./img/hexviewer.png" title="Hex Viewer" />
+
+<p>The Hex Viewer is used to display data for "Binary" file types, but it can also
+be requested via the File Table context menu ("View Hex"). The data is read-only,
+so an external hex editor must be used to make changes. In-program editing
+will be implemented in a future version.</p>
+
+<h3><a name="CIPaletteEdit">CI4/CI8 Palettes</a></h3>
+<img src="./img/ci4palette_editor.png" title="Ci4Palette Editor" />&nbsp;
+<img src="./img/ci8palette_editor.png" title="Ci8Palette Editor" />
+<p>Target Filetypes: <code>Ci4Palette</code>, <code>Ci8Palette</code></p>
+
+<p>The CI4 and CI8 Palette Editor allows you to view and change palette values.</p>
+
+<p>Select the color to change using the Current Color drop-down box. Modify the
+values using the Red, Green, and Blue numeric boxes on the upper right hand side.
+You can also toggle the transparency of a color with the "Transparent" checkbox.</p>
+
+<p>The Palette Set option is only available with CI4 palettes, and only usable if
+the CI4 palette has any sub-palettes.</p>
+
+<h4>Supported Palette Formats</h4>
+<p>There are multiple palette formats available for import and export:</p>
+<ul>
+<li>The game-native formats, "CI4 Palette"/<code>.ci4pal</code> and "CI8 Palette"/<code>.ci8pal</code>. Supports sub-palettes and multiple transparent colors.</li>
+<li>The text-based VPW Studio palette format/<code>.vpwspal</code> (recommended for editing). Supports sub-palettes and multiple transparent colors.</li>
+<li>JASC Paint Shop Pro palette format/<code>.pal</code>. Does not support sub-palettes; each sub-palette must be manually imported/exported.</li>
+<li>GIMP palette format/<code>.gpl</code>. Does not support sub-palettes; each sub-palette must be manually imported/exported.</li>
+<li>GIMP text palette format/<code>.txt</code>. Does not support sub-palettes; each sub-palette must be manually imported/exported. Supports multiple transparent colors <em>for import only</em>.</li>
+<li>Adobe palette format/<code>.act</code>. Does not support sub-palettes; each sub-palette must be manually imported/exported.</li>
+</ul>
+
+<h3><a name="CITexturePreview">CI4/CI8 Textures</a></h3>
+<p>(todo: screenshots)</p>
+<p>Target Filetypes: <code>Ci4Texture</code>, <code>Ci8Texture</code></p>
+
+<p>CI4 and CI8 Textures use a similar viewer, with the ability to change what
+palette is being used. <code>CI4Texture</code>s additionally support sub-palettes,
+which are alternate sets of 16 colors.</p>
+
+<p>The status bar shows the texture size, and if any Horizontal ("H")
+and/or Vertical ("V") mirroring is used on the original texture.</p>
+
+<h3><a name="I4TexturePreview">I4 Textures</a></h3>
+<img src="./img/i4texture_preview.png" title="I4Texture Previewer" />
+<p>Target Filetype: <code>I4Texture</code></p>
+
+<p>The viewer for I4 textures is a bit more complicated than the CI4/CI8 texture
+viewer, as I4 textures don't have a width or height set in the file. Unless the
+file you're previewing has set up the required Extra Data values (see the "File
+Table Entry Information" section), you'll need to play with the width and height
+values to find the proper settings. Be sure to press the Redraw button to update
+the image preview.</p>
+
+<p>Right clicking on the image brings up a context menu with three options:</p>
+<ul>
+<li><strong>Save PNG</strong> &ndash; Exports the texture as a 32-bit (RGBA) PNG.</li>
+<li><strong>Background Color</strong> &ndash; Change the background color. Useful for seeing things better.</li>
+<li><strong>Foreground Color</strong> &ndash; Change the foreground/drawing color, which defaults to white.</li>
+</ul>
+
+<h3><a name="AKITexturePreview">"TEX" Textures</a></h3>
+<p>(todo: screenshot?)</p>
+<p>Target Filetype: <code>AkiTexture</code></p>
+
+<p>A simple previewer for the "TEX"/AkiTexture format. Since this format is
+a container for multiple image types, the available options are limited.</p>
+
+<p>Scroll the mouse wheel to change the zoom level. Right clicking on the image
+brings up a context menu with two options:</p>
+<ul>
+<li><strong>Save PNG</strong> &ndash; Exports the texture as a 32-bit (RGBA) PNG.</li>
+<li><strong>Background Color</strong> &ndash; Change the background color, useful for images with transparency.</li>
+</ul>
+
+<p>Hovering the mouse cursor over the texture for a few seconds will bring up
+a tooltip with the image type and size.</p>
+
+<p>The <kbd>Esc</kbd> button can be used to close the TEX previewer, in case the size of
+the loaded texture makes it hard to click on the close window button.</p>
+
+<h3><a name="AKITextEdit">AKIText</a></h3>
+<img src="./img/akitext.png" title="AKIText Editor" />
+<p>Target Filetype: <code>AkiText</code></p>
+
+<p>The AKIText editor is used for text archives. These archives were first used
+in <em>WWF WrestleMania 2000</em>, and are also found in <em>Virtual Pro-Wrestling 2</em>
+and <em>WWF No Mercy</em>.</p>
+
+<h4>Import/Export</h4>
+<p>There are two options for importing and exporting AKIText archives to/from
+different formats:</p>
+
+<ul>
+<li><strong>Tab-separated CSV</strong> &ndash; CSV format, using tabs instead of commas. Meant to be used with Zoinkity's toolset.</li>
+<li><strong>akitext Tool Format</strong> &ndash; Format used by the <a href="https://github.com/AKI-Club/akitext"><code>akitext</code></a> command line tool.</li>
+</ul>
+
+<h4>Go To</h4>
+<p>Opens a dialog allowing you to jump to a specific entry.</p>
+
+<h4><a name="TextControlCodes">Control Code Reference</a></h4>
+<p>Pressing the <strong>Control Codes</strong> button shows a dialog box with the
+various control codes (typically) available for text display. The list is replicated
+below:</p>
+
+<ul>
+<li><code>@B</code> &ndash; Blue text color</li>
+<li><code>@C</code> &ndash; Cyan text color</li>
+<li><code>@D</code> &ndash; Default text color (usually white)</li>
+<li><code>@G</code> &ndash; Green text color</li>
+<li><code>@H</code> &ndash; Hidden costume item?</li>
+<li><code>@h</code> &ndash; Hidden move item?</li>
+<li><code>@K</code> &ndash; Black text color</li>
+<li><code>@O</code> &ndash; Orange text color</li>
+<li><code>@P</code> &ndash; Gray text color</li>
+<li><code>@R</code> &ndash; Red text color</li>
+<li><code>@W</code> &ndash; White text color</li>
+<li><code>@Y</code> &ndash; Yellow text color</li>
+<li><code>%###</code> &ndash; Short name of Wrestler with ID4 <code>0###</code></li>
+<li><code>$0</code> &ndash; A Button</li>
+<li><code>$1</code> &ndash; B Button</li>
+<li><code>$2</code> &ndash; L Button</li>
+<li><code>$3</code> &ndash; R Button</li>
+<li><code>$4</code> &ndash; Z Button</li>
+<li><code>$5</code> &ndash; Control Stick/3D Stick</li>
+<li><code>$6</code> &ndash; C Up Button</li>
+<li><code>$7</code> &ndash; C Down Button</li>
+<li><code>$8</code> &ndash; C Left Button</li>
+<li><code>$9</code> &ndash; C Right Button</li>
+<li><code>$a</code> &ndash; D-Pad Up</li>
+<li><code>$b</code> &ndash; D-Pad Down</li>
+<li><code>$c</code> &ndash; D-Pad Left</li>
+<li><code>$d</code> &ndash; D-Pad Right</li>
+<li><code>$e</code> &ndash; Start Button</li>
+<li><code>$f</code> &ndash; D-Pad</li>
+</ul>
+<p>There are a few more values than the ones known here, but they have not been
+properly documented yet. This primarily concerns the spacing values (codes starting with <code>#</code>).</p>
+
+<h3><a name="ModelTool2">ModelTool2</a></h3>
+<img src="./img/modeltool2.png" title="ModelTool2" />
+<p>Target Filetype: <code>AkiModel</code></p>
+
+<p>This is a very incomplete tool for dealing with 3D model data (File Type
+<code>AkiModel</code>). Not to be confused with the <a href="#ModelTool">Model Tool</a>
+found via Tools &rarr; Model Data. The end goal is to be a quick and dirty 3D model
+previewer, so you don't need to export the model to figure out what it is.</p>
+
+<p>The available menu items:</p>
+<ul>
+<li><strong>Export Wavefront OBJ</strong> &ndash; Exports the model to Wavefront OBJ format, for importing into other tools.</li>
+<li><strong>Texture</strong> &rarr; <strong>Load Texture</strong> &ndash; Brings up a texture selection dialog, further explained below.</li>
+<li><strong>Texture</strong> &rarr; <strong>Texture Enabled</strong> &ndash; Enable/disable texture mapping. Only really works if a texture has been loaded.</li>
+<li><strong>Texture</strong> &rarr; <strong>Horizontal Mirroring</strong> &ndash; Change the horizontal texture repeat style. Loading a Ci4/Ci8 texture can set this option as well, depending on the value in the texture header.</li>
+<li><strong>Texture</strong> &rarr; <strong>Vertical Mirroring</strong> &ndash; Change the vertical texture repeat style. Loading a Ci4/Ci8 texture can set this option as well, depending on the value in the texture header.</li>
+</ul>
+
+<h4>Load Texture</h4>
+<img src="./img/select_texture.png" title="ModelTool2's Texture Selection Dialog" />
+
+<p>The "Load Texture" dialog does what it suggests, allowing you to choose
+a texture to map to the model. The available choices depend on what's in the
+File Table, so any texture file without a specific file type set won't show up
+in here.</p>
+
+<p>It is also important to note that the replacement path is not checked for
+the selected File Table entries, so it's currently not possible to preview your
+custom textures with this tool.</p>
+
+<p>The three Texture Type options are:</p>
+<ul>
+<li><strong>Ci4Texture</strong> &ndash; 4bpp/16 color images</li>
+<li><strong>Ci8Texture</strong> &ndash; 8bpp/256 color images</li>
+<li><strong>AkiTexture</strong> &ndash; Typically used for user interface stuff, but provided here just in case.</li>
+</ul>
+
+<p>Texture File ID works for all modes, while Palette File ID can only be set
+with Ci4Texture or Ci8Texture. Sub-palettes are not supported in this dialog.</p>
+
+<h3><a name="AnimTest">AnimTest</a></h3>
+<img src="./img/animtest.png" title="AnimTest Dialog" />
+<p>Target Filetype: <code>AkiAnimation</code></p>
+
+<p>"AnimTest" is a tool that breaks down animation data into separate frames
+and components. As this tool is very early in development, it requires external
+knowledge to understand the displayed data.</p>
+
+<p>The "Copy Hex" option is meant to be used with S.K. Stylez's Animation Editor
+spreadsheet. Paste it into cell D3 (main) or D43 (secondary).</p>
+
+<hr />
+
+<h3><a name="Fonts">Fonts</a></h3>
+<img src="./img/fontviewer.png" title="Font Viewer Dialog" />
+<p>FileTable entries marked as <code>AkiSmallFont</code> and <code>AkiLargeFont</code>
+bring up this dialog. You are able to view each of the characters stored in the font,
+as well as the "header" bytes. If the "header" text box has a light blue color, one
+of the fallback character sets is being used. The fallback character set may or may
+not line up with the actual glyphs in the font file.</p>
+
+<p>Editing the fonts requires a separate program (see the
+<a href="#FontWorkflow">Font Workflow</a> section for more details).</p>
+
+<hr />
+<h2><a name="GameIntro">Game Introduction</a></h2>
+<p>The Game Introduction dialog is a crude information viewer for mulitple
+parts of the game's introduction sequence. Right now, this isn't really working
+as an Editor, so all changes must be done to the base ROM in a hex editor.</p>
+
+<h3>Game Support</h3>
+<p>All games are currently read-only.</p>
+<table>
+<thead>
+<tr>
+<th>Game</th>
+<th>Support</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WCW vs. nWo World Tour</td>
+<td class="notsupported">No</td>
+</tr>
+<tr>
+<td>Virtual Pro-Wrestling 64</td>
+<td class="partialsupport">Partial <small>(very early WIP)</small></td>
+</tr>
+<tr>
+<td>WCW/nWo Revenge</td>
+<td class="partialsupport">Partial <small>(no Sequence data)</small></td>
+</tr>
+<tr>
+<td>WWF WrestleMania 2000</td>
+<td class="partialsupport">Partial <small>(no Sequence data)</small></td>
+</tr>
+<tr>
+<td>Virtual Pro-Wrestling 2</td>
+<td class="partialsupport">Partial</td>
+</tr>
+<tr>
+<td>WWF No Mercy</td>
+<td class="partialsupport">Partial <small>(no Sequence data)</small></td>
+</tr>
+</tbody>
+</table>
+
+<hr />
+<h2><a name="MatchRulesets">Match Rulesets</a></h2>
+<p>View the various match rulesets in the game data.</p>
+
+<h3>Game Support</h3>
+<p>All games are currently read-only.</p>
+<table>
+<thead>
+<tr>
+<th>Game</th>
+<th>Support</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WCW vs. nWo World Tour</td>
+<td class="notsupported">No</td>
+</tr>
+<tr>
+<td>Virtual Pro-Wrestling 64</td>
+<td class="notsupported">No</td>
+</tr>
+<tr>
+<td>WCW/nWo Revenge</td>
+<td class="notsupported">No</td>
+</tr>
+<tr>
+<td>WWF WrestleMania 2000</td>
+<td class="partialsupport">Partial</td>
+</tr>
+<tr>
+<td>Virtual Pro-Wrestling 2</td>
+<td class="partialsupport">Partial</td>
+</tr>
+<tr>
+<td>WWF No Mercy</td>
+<td class="partialsupport">Partial</td>
+</tr>
+</tbody>
+</table>
+
+<p>Data needs to be found (or re-found) for the other games.</p>
+
+<hr />
+<h2><a name="Menus">Menus</a></h2>
+<p>The Menus option (Project &rarr; Menus) allows you to change how the items
+are laid out on various game menus.</p>
+
+<p>(todo: haven't even designed this because I don't have the data mapped,
+plus it's pretty different for each of the games)</p>
+
+<hr />
+<h2><a name="Moves">Moves</a></h2>
+<p>The Moves section (Project &rarr; Moves) deals with every move and animation
+found in the game. This is not to be confused with wrestler movesets.</p>
+
+<p>(todo: this takes <em>a lot</em> of work to get right, considering moves are composed
+of multiple parts (toki1, damage, actual animation data, data required for things
+to be selectable in menus...), and most of the formats change per-game)</p>
+
+<hr />
+<h2><a name="SoundMusic">Sound/Music</a></h2>
+<p>The Sound and Music editor (Project &rarr; Sound/Music) will eventually allow you
+to preview and change sounds. (This includes the streamed music found in WM2K, VPW2,
+and No Mercy.)</p>
+
+<p>(todo: I haven't even begun to think about this; you're better off using SubDrag and Ice Mario's
+N64 sound/music tools right now)</p>
+
+<hr />
+<h2><a name="Stables">Stables</a></h2>
+<p>The Stable Editor (Project &rarr; Stables) allows you to change the default stable data.
+The stable data controls how the wrestlers are grouped and displayed in the menus.</p>
+
+<h3>Game Support</h3>
+<table>
+<thead>
+<tr>
+<th>Game</th>
+<th>Support</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WCW vs. nWo World Tour</td>
+<td class="partialsupport">Partial</td>
+</tr>
+<tr>
+<td>Virtual Pro-Wrestling 64</td>
+<td class="partialsupport">Partial</td>
+</tr>
+<tr>
+<td>WCW/nWo Revenge</td>
+<td class="partialsupport">Partial</td>
+</tr>
+<tr>
+<td>WWF WrestleMania 2000</td>
+<td class="partialsupport">Partial</td>
+</tr>
+<tr>
+<td>Virtual Pro-Wrestling 2</td>
+<td class="supported">Yes</td>
+</tr>
+<tr>
+<td>WWF No Mercy</td>
+<td class="supported">Yes</td>
+</tr>
+</tbody>
+</table>
+
+<h3>WCW vs. nWo World Tour, Virtual Pro-Wrestling 64</h3>
+<p>Since the Stable data structures in these two games are the same, they're grouped together.</p>
+
+<table>
+<thead>
+<tr>
+<th>WCW vs. nWo World Tour</th>
+<th>Virtual Pro-Wrestling 64</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><img src="./img/stable_editor-worldtour.png" title="Stable Editor - WCW vs. nWo World Tour" /></td>
+<td><img src="./img/stable_editor-vpw64.png" title="Stable Editor - Virtual Pro-Wrestling 64" /></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Wrestler Definitions</strong> &ndash; Pointer to the wrestler definition data for this stable.</li>
+<li><strong>Wrestler Count</strong> &ndash; Number of wrestlers in this stable.</li>
+<li><strong>Championship Text Pointer</strong> &ndash; Pointer to Championship-related text for this stable.</li>
+<li><strong>Championship Count</strong> &ndash; Number of Championships this stable has.</li>
+</ul>
+
+<p>If the selected stable has any championships, the "View Championships" button will
+be enabled. Clicking it will open the <a href="#Championships">Championships</a> dialog with the active
+stable.</p>
+
+<h3>WCW/nWo Revenge</h3>
+<img src="./img/stable_editor-revenge.png" title="Stable Editor - WCW/nWo Revenge" />
+<ul>
+<li><strong>Wrestler Definitions</strong> &ndash; Pointer to the wrestler definition data for this stable.</li>
+<li><strong>Wrestler Count</strong> &ndash; Number of wrestlers in this stable.</li>
+<li><strong>Header Graphic</strong> &ndash; File ID of the stable graphic.</li>
+</ul>
+
+<p>In <em>WCW/nWo Revenge</em>, the wrestler list is defined by pointers to
+the wrestler data. Due to this, not all features work at this time. Some
+features may appear to work, but data is not written back to ROM during the
+build process.</p>
+
+<h3>WWF WrestleMania 2000, Virtual Pro-Wrestling 2, WWF No Mercy</h3>
+<p>Since the data structures in these three games are similar, they're grouped together.</p>
+
+<table>
+<thead>
+<tr>
+<th>WWF WrestleMania 2000</th>
+<th>Virtual Pro-Wrestling 2</th>
+<th>WWF No Mercy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><img src="./img/stable_editor-wm2k.png" title="Stable Editor - WWF WrestleMania 2000" /></td>
+<td><img src="./img/stable_editor-vpw2.png" title="Stable Editor - Virtual Pro-Wrestling 2" /></td>
+<td><img src="./img/stable_editor-nomercy.png" title="Stable Editor - WWF No Mercy" /></td>
+</tr>
+</tbody>
+</table>
+
+<ul>
+<li><strong>Wrestler Definitions</strong> &ndash; Pointer to the wrestler definition data for this stable.</li>
+<li><strong>Name Pointer</strong> (WM2K only) &ndash; Pointer to the stable name.</li>
+<li><strong>Text Index</strong> (VPW2 and No Mercy only) &ndash; Index of the stable name in the relevant AkiText archive.</li>
+<li><strong>Stable Name</strong> &ndash; Stable name, either from ROM (WM2K) or AkiText (VPW2, No Mercy)</li>
+<li><strong>Wrestler Count</strong> (WM2K only) &ndash; Number of wrestlers in this stable.</li>
+</ul>
+
+<p>Wrestler lists in these three games consist of ID2 values. The available buttons in
+the "Wrestlers" portion are:</p>
+<ul>
+<li><strong>Move Up</strong> &ndash; Moves the selected wrestler upwards in the list.</li>
+<li><strong>Move Down</strong> &ndash; Moves the selected wrestler downward in the list.</li>
+<li><strong>Switch Group</strong> &ndash; Attempt to move the selected wrestler to another stable.</li>
+<li><strong>Swap Wrestler</strong> &ndash; Swap the selected wrestler with another.</li>
+</ul>
+
+<h4>Switch Group</h4>
+<img src="img/stable_editor-switchgroup.png" />
+<p>The Switch Group dialog is a bit odd to use since the relevant information is
+displayed as numbers instead of names. This will be fixed later.</p>
+
+<h4>Swap Wrestler</h4>
+<img src="img/stable_editor-swapwrestler.png" />
+<p>Much like the Switch Group dialog, the Swap Wrestler dialog displays the relevant
+information using numbers. This will be fixed later.</p>
+
+<p>First, select the destination stable using the drop-down box. Then, select the
+ID2 value of the wrestler you want to swap.</p>
+
+<hr />
+<h2><a name="StoryMode">Story Mode</a></h2>
+<p>"Project &rarr; Story Mode" (todo)</p>
+
+<p>This feature is not fully implemented, as not all data has been found.
+The table below shows what games will be supported once the feature is completed.
+For now, please disregard the table below; only VPW2 is meaningfully supported
+at this time.</p>
+
+<h3>Game Support</h3>
+<table>
+<thead>
+<tr>
+<th>Game</th>
+<th>Support</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WCW vs. nWo World Tour</td>
+<td class="notsupported">No*</td>
+</tr>
+<tr>
+<td>Virtual Pro-Wrestling 64</td>
+<td class="notsupported">No*</td>
+</tr>
+<tr>
+<td>WCW/nWo Revenge</td>
+<td class="notsupported">No*</td>
+</tr>
+<tr>
+<td>WWF WrestleMania 2000</td>
+<td class="supported">Yes</td>
+</tr>
+<tr>
+<td>Virtual Pro-Wrestling 2</td>
+<td class="supported">Yes</td>
+</tr>
+<tr>
+<td>WWF No Mercy</td>
+<td class="supported">Yes</td>
+</tr>
+</tbody>
+</table>
+<p>Note: The Story Mode editor for World Tour, VPW64, and Revenge can be found in the <a href="#Championships">Championships</a> section,
+as the Championships and Story Mode are intertwined in those games.</p>
+
+<h3>WWF WrestleMania 2000</h3>
+<p>(todo)</p>
+
+<h3>Virtual Pro-Wrestling 2</h3>
+<p>(todo)</p>
+
+<h3>WWF No Mercy</h3>
+<p>(todo)</p>
+
+<hr />
+<h2><a name="Weapons">Weapons</a></h2>
+<p>"Project &rarr; Weapons" (todo)</p>
+
+<p>This feature is not yet implemented. Weapon data consists of models, textures, and
+damage values. <em>WWF No Mercy</em> is different from the other games in this regard, due to
+its upgraded weapon system.</p>
+
+<hr />
+<h2><a name="Wrestlers">Wrestlers</a></h2>
+<p>The Wrestler Editor (Project &rarr; Wrestlers) allows you to view information
+about wrestlers. Editing support is slowly being added as the program progresses.</p>
+
+<h3>Game Support</h3>
+<table>
+<thead>
+<tr>
+<th>Game</th>
+<th>Support</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WCW vs. nWo World Tour</td>
+<td class="partialsupport">Partial</td>
+</tr>
+<tr>
+<td>Virtual Pro-Wrestling 64</td>
+<td class="partialsupport">Partial</td>
+</tr>
+<tr>
+<td>WCW/nWo Revenge</td>
+<td class="partialsupport">Partial</td>
+</tr>
+<tr>
+<td>WWF WrestleMania 2000</td>
+<td class="partialsupport">Partial</td>
+</tr>
+<tr>
+<td>Virtual Pro-Wrestling 2</td>
+<td class="partialsupport">Partial</td>
+</tr>
+<tr>
+<td>WWF No Mercy</td>
+<td class="partialsupport">Partial</td>
+</tr>
+</tbody>
+</table>
+
+<p>Most wrestler data is currently read-only. With the introduction of the Wrestler
+Definition file (similar to the Stable Definition file), this situation is changing.</p>
+
+<h3>WCW vs. nWo World Tour, Virtual Pro-Wrestling 64</h3>
+<img src="./img/wrestler_editor-early.png" title="Wrestler Editor - World Tour, VPW64" />
+
+<p>Currently read-only.</p>
+
+<ul>
+<li><strong>Unknown 1</strong> &ndash; Two-byte value with unknown purpose.</li>
+<li><strong>Wrestler ID4</strong> &ndash; Two-byte wrestler identifier.</li>
+<li><strong>Wrestler ID2</strong> &ndash; One-byte wrestler identifier.</li>
+<li><strong>Flags 1</strong> &ndash; One-byte value defining some flags.</li>
+<li><strong>Unknown 2</strong> &ndash; Two-byte value with unknown purpose.</li>
+<li><strong>Name Pointer</strong> &ndash; Pointer to a string with the wrestler's name.</li>
+<li><strong>Profile Pointer</strong> &ndash; Pointer to a string with the wrestler's profile text.</li>
+<li><strong>Height String Pointer</strong> &ndash; Pointer to a string with the wrestler's height.</li>
+<li><strong>Weight String Pointer</strong> &ndash; Pointer to a string with the wrestler's Weight.</li>
+</ul>
+
+<h3>WCW/nWo Revenge</h3>
+<img src="./img/wrestler_editor-revenge.png" title="Wrestler Editor - WCW/nWo Revenge" />
+
+<p>Currently read-only.</p>
+
+<ul>
+<li><strong>Wrestler ID4</strong> &ndash; Two-byte wrestler identifier.</li>
+<li><strong>Wrestler ID2</strong> &ndash; One-byte wrestler identifier.</li>
+<li><strong>Unknown 1</strong> &ndash; One-byte value with unknown purpose.</li>
+<li><strong>Unknown 2</strong> &ndash; Two-byte value with unknown purpose.</li>
+<li><strong>Unknown 3</strong> &ndash; Two-byte value with unknown purpose.</li>
+<li><strong>Name Pointer</strong> &ndash; Pointer to a string with the wrestler's name.</li>
+<li><strong>Height Pointer</strong> &ndash; Pointer to a string with the wrestler's height.</li>
+<li><strong>Weight Pointer</strong> &ndash; Pointer to a string with the wrestler's Weight.</li>
+<li><strong>Unknown 4</strong> &ndash; One-byte value with unknown purpose.</li>
+<li><strong>Manager ID2</strong> &ndash; ID2 value for the manager assigned to this wrestler.</li>
+<li><strong>Unknown 5</strong> &ndash; One-byte value with unknown purpose.</li>
+<li><strong>Unknown 6</strong> &ndash; One-byte value with unknown purpose.</li>
+</ul>
+
+<h3>WWF WrestleMania 2000</h3>
+<img src="./img/wrestler_editor-wm2k.png" title="Wrestler Editor - WWF WrestleMania 2000" />
+
+<p>Largely read-only.</p>
+
+<ul>
+<li><strong>Wrestler Name</strong> &ndash; The wrestler's name, including control characters for defining the short name. (read-only)</li>
+<li><strong>Wrestler ID4</strong> &ndash; Two-byte wrestler identifier. (read-only)</li>
+<li><strong>Wrestler ID2</strong> &ndash; One-byte wrestler identifier. (read-only)</li>
+<li><strong>Height</strong> &ndash; Wrestler's height, displayed in hex and in feet/inches.</li>
+<li><strong>Weight</strong> &ndash; Wrestler's weight, displayed in hex and in pounds.</li>
+<li><strong>Moveset Index</strong> &ndash; File ID of the wrestler's moveset. (read-only)</li>
+<li><strong>Params Index</strong> &ndash; File ID of the wrestler's parameters. (read-only)</li>
+<li><strong>Theme Music</strong> &ndash; Theme song used by this wrestler.</li>
+<li><strong>Entrance Video</strong> &ndash; Titantron "video" used by this wrestler.</li>
+<li><strong>Unknown</strong> &ndash; Two-byte value with unknown purpose. (read-only)</li>
+<li><strong>Costume Pointer 1-4</strong> &ndash; Pointers to the default costume data for this wrestler. Pressing "View/Edit" will bring up the WM2K default costume editor. (read-only, including the costume "editor")</li>
+</ul>
+
+<h3>Virtual Pro-Wrestling 2</h3>
+<img src="./img/wrestler_editor-vpw2.png" title="Wrestler Editor - Virtual Pro-Wrestling 2" />
+
+<p>Largely read-only. (I had to do all these changes with a hex editor for VPW2 freem Edition.)</p>
+
+<ul>
+<li><strong>Wrestler ID4</strong> &ndash; Two-byte wrestler identifier. (read-only)</li>
+<li><strong>Wrestler ID2</strong> &ndash; One-byte wrestler identifier. (read-only)</li>
+<li><strong>Theme Music</strong> &ndash; Theme song used by this wrestler.</li>
+<li><strong>Name Call</strong> &ndash; The name the ring announcer uses during introductions.</li>
+<li><strong>Height</strong> &ndash; Wrestler's height, displayed in hex and in centimeters.</li>
+<li><strong>Weiight</strong> &ndash; Wrestler's weight, displayed in hex and in kilograms.</li>
+<li><strong>Voice A</strong> &ndash; Voice used for (attack or taunt).</li>
+<li><strong>Voice B</strong> &ndash; Voice used for (attack or taunt).</li>
+<li><strong>Moveset Index</strong> &ndash; File ID of the wrestler's moveset. (read-only)</li>
+<li><strong>Params Index</strong> &ndash; File ID of the wrestler's parameters. (read-only)</li>
+<li><strong>Appearance Index</strong> &ndash; Index of the wrestler's first costume in the default costume data. Value is read-only. Pressing "View/Edit" will bring up the VPW2 default costume editor.</li>
+<li><strong>Profile Index</strong> &ndash; Index of the wrestler's first entry in the default wrestler name <code>AkiText</code> archive.</li>
+</ul>
+
+<h3>WWF No Mercy</h3>
+<img src="./img/wrestler_editor-nomercy.png" title="Wrestler Editor - WWF No Mercy" />
+
+<p>Largely read-only.</p>
+
+<ul>
+<li><strong>Wrestler ID4</strong> &ndash; Two-byte wrestler identifier. (read-only)</li>
+<li><strong>Wrestler ID2</strong> &ndash; One-byte wrestler identifier. (read-only)</li>
+<li><strong>Theme Music</strong> &ndash; Theme song used by this wrestler.</li>
+<li><strong>Entrance Video</strong> &ndash; Titantron "video" used by this wrestler.</li>
+<li><strong>Height</strong> &ndash; Wrestler's height, displayed in hex and in feet/inches.</li>
+<li><strong>Unknown</strong> &ndash; One-byte value with unknown purpose. (read-only)</li>
+<li><strong>Weight</strong> &ndash; Wrestler's weight, displayed in hex and in pounds. Unlike previous games, uses two bytes.</li>
+<li><strong>Moveset Index</strong> &ndash; File ID of the wrestler's moveset. (read-only)</li>
+<li><strong>Params Index</strong> &ndash; File ID of the wrestler's parameters. (read-only)</li>
+<li><strong>Appearance Index</strong> &ndash; Index of the wrestler's first costume in the default costume data. Value is read-only. Pressing "View/Edit" will bring up the No Mercy default costume editor.</li>
+<li><strong>Profile Index</strong> &ndash; Index of the wrestler's first entry in the default wrestler name <code>AkiText</code> archive.</li>
+</ul>
+
+<hr />
+<h2><a name="Tools">Tools</a></h2>
+<p>VPW Studio also provides tools that aren't tied to the concept of Projects.
+The tools in this section can be used without needing an open Project.</p>
+
+<h3><a name="#ModelTool">Model Tool</a></h3>
+<img src="./img/modeltool.png" title="The original Model Tool" />
+<p>The original Model Tool (not to be confused with <a href="#ModelTool2">ModelTool2</a>)
+was the first attempt at providing model data information. Unlike ModelTool2, it shows
+the list of vertices and faces.</p>
+
+<p>Much like ModelTool2, you can export the model to Wavefront OBJ format via the
+"Export OBJ..." button.</p>
+
+<h3><a name="PNGTools">PNG Conversion</a></h3>
+<p>Though the preferred way to convert PNG files is to include them in the project
+via the File Table, sometimes you need to generate target files separately from
+the build process.</p>
+<ul>
+<li><strong>PNG to AKI TEX</strong> &ndash; Converts a PNG to TEX format. PNG must be 16 or 256 colors.</li>
+<li><strong>PNG to CI4Texture</strong> &ndash; Converts a PNG to CI4 format. PNG must be 16 colors. The image's palette is not exported.</li>
+<li><strong>PNG to CI8Texture</strong> &ndash; Converts a PNG to CI8 format. PNG must be 256 colors. The image's palette is not exported.</li>
+<li><strong>PNG to Menu Background</strong> &ndash; Converts a 320x240 PNG to binary menu background chunks.</li>
+</ul>
+
+<p>Aside from needing to use "PNG to AKI TEX" to <a href="#TexTransparency">fix
+transparency problems</a>, you will likely not need to use these tools.</p>
+
+<p>(These items formerly appeared in the Danger Zone menu. They were moved out of
+the Danger Zone menu in pre-Alpha Preview 23.)</p>
+
+<hr />
+<h2><a name="DangerZone">Danger Zone</a></h2>
+<p>The Danger Zone is a collection of tools that is not necessarily meant for
+end users. These tools are typically rough and unfinished, and usually serve as
+the base for the final, more polished features. Starting with pre-Alpha Preview
+15, items are grouped by their general purpose.</p>
+
+<h3>LZSS-related</h3>
+<ul>
+<li><strong>lzss compress test</strong> &ndash; LZSS compress a file. File is exported as <code>(filename).lzss</code>.</li>
+<li><strong>lzss decompress test</strong> &ndash; Decompress an LZSS file. File is exported as <code>(filename).bin</code>.</li>
+</ul>
+
+<h3>Others</h3>
+<ul>
+<li><strong>name encoder/decoder</strong> &ndash; Tool for encoding and decoding the name format used from <em>WCW vs. nWo World Tour</em> through <em>WWF WrestleMania 2000</em>.</li>
+<li><strong>toki 1 test</strong> &ndash; View Toki1 info. Requires an open project.</li>
+<li><strong>vpw2/wm2k face test</strong> &ndash; Attempts to render faces given specific values. Requires an open VPW2 or WM2K project. Originally designed for VPW2; WM2K support is WIP.</li>
+<li><strong>stable parse test</strong> &ndash; Internal test of parsing the text StableDefinition format. Only properly handles VPW2 and No Mercy formats.</li>
+<li><strong>rom slice test</strong> &ndash; Test the HexViewerManager by getting a specific slice of ROM data. Requires an open project.</li>
+<li><strong>open file in hex viewer</strong> &ndash; Open an external file in the hex viewer.</li>
+<li><strong>move damage test</strong> &ndash; Show move damage values. Requires an open project.</li>
+<li><strong>move anim/prop test</strong> &ndash; Show move animation and property values. Requires an open project.</li>
+<li><strong>text index tool</strong> &ndash; Convert from WM2K, VPW2, and No Mercy text index values to location and index.</li>
+<li><strong>vpw64/revenge costume test</strong> &ndash; attempt to read default costume data. only works with VPW64 and Revenge.</li>
+<li><strong>tim test</strong> &ndash; Tests loading of TIM files (PlayStation textures) and their internal CLUT/palette values.</li>
+<li><strong>test scene 3d</strong> &ndash; attempting to display multiple models at once. requires an open project file. incomplete and very awkward to use, only recommended for experts and
+the terminally curious.</li>
+<li><strong>param unpack test</strong> &ndash; attempt to test wrestler parameter unpacking. only works properly with vpw2, wm2k, and no mercy. all other N64 AKI games use unpacked parameters.</li>
+<li><strong>string render test</strong> &ndash; eventually this will be used to test string rendering using the available game fonts.</li>
+<li><strong>client test</strong> &ndash; don't use this unless your name is "freem". seriously, it requires other moving parts that I haven't finalized yet.</li>
+<li><strong>code segment test</strong> &ndash; displays code segment information and also provides a "pointer to ROM" address calculator that takes the code sections into account. Explained further below.</li>
+<li><strong>split model test</strong> &ndash; attempt to convert split model files (as found in AkiArchive files) to Wavefront OBJ format. (key word "attempt"; there are still some issues.)</li>
+</ul>
+
+<h3>code segment test</h3>
+<p>This tool shows code segment information for the current game.
+The combo box at the top of the form contains the available code segments.
+(Global/"main" segment not included.)</p>
+
+<p>Explanations for each displayed item:</p>
+<ul>
+<li><strong>ROM start address</strong> &ndash; Starting address of this segment in the ROM file.</li>
+<li><strong>ROM end address</strong> &ndash; Ending address of this segment in the ROM file.</li>
+<li><strong>Segment RAM start address</strong> &ndash; Starting address where this segment is loaded into RAM.</li>
+<li><strong>Segment RAM code start address</strong> &ndash; Starting address of the code portion of this segment.</li>
+<li><strong>Segment RAM code end address</strong> &ndash; Ending address of the code portion of this segment.</li>
+<li><strong>Segment RAM data start address</strong> &ndash; Starting address of the data portion of this segment.</li>
+<li><strong>Segment RAM data end address</strong> &ndash; Ending address of the data portion of this segment.</li>
+<li><strong>Segment BSS vars start address</strong> &ndash; Starting address of any uninitialized RAM variables used in this segment.</li>
+<li><strong>Segment BSS vars end address</strong> &ndash; Ending address for the aforementioned uninitialized RAM variables.</li>
+</ul>
+
+<p>It is important to note that data in BSS areas can not be found in the ROM.</p>
+
+<p>The arguably more useful function of this tool is the "Pointer to ROM"
+conversion. This attempts to convert a RAM pointer (an address of the form
+<code>80xxxxxx</code>) to its location in ROM. However, some care must be taken
+in order to enure the conversion will work properly.</p>
+
+<p>First, you must determine where the pointer "lives". This is typically either
+the main segment, or one of the other code segments. If searching for a main
+segment pointer, you do not need to worry about the current segment selection.
+For the other code segments, you must select the segment that the pointer exists in.
+If the pointer falls between the "Segment RAM start address" and "Segment RAM data
+end address" values mentioned above, you're good to go. Keep in mind, though, that
+multiple segments can be loaded to the same location (not at the same time, obviously).</p>
+
+<p>Once you have determined the location of the pointer you want to convert,
+type the address into the textbox, then press the Convert button or Enter key.
+If the conversion was successful, the ROM address will appear on the other
+side of the Convert button. Otherwise, it will display an error message.</p>
+
+<p>Error messages include:</p>
+<ul>
+<li>"(BSS; no ROM address)" &ndash; The address is in the BSS area of this segment. There is no ROM address available.</li>
+<li>"(main BSS; no ROM address)" &ndash; Like the previous message, but for the main segment.</li>
+<li>"(not in cur segment)" &ndash; This pointer is in a different code segment than the one selected.</li>
+</ul>
+
+<p>It is still possible to get false positives, as not every memory location is
+easily "findable" per-game. (Examples include the <code>malloc</code> area and
+any framebuffers).</p>
+
+<hr class="chapterSplit" />
+<div class="chapter">Chapter 3: "No, seriously, how do I..."</div>
+<p>For various reasons, some common/expected tasks have non-obvious directions.
+This section attempts to cover these tasks, as well as things that have been asked
+for in the past, but are not possible with the program.</p>
+
+<hr />
+
+<h2><a name="MovesetParams">Edit Wrestler Movesets and Parameters</a></h2>
+<p>Editing wrestler movesets and parameters is different per-game. It is easiest
+to accomplish in the later three N64 games (<em>WWF WrestleMania 2000</em> and later),
+but requires a small bit of work on your part.</p>
+
+<p>The overall method is similar, but details differ per game:</p>
+
+<ol>
+<li>Create your character with the desired parameters and moveset in Edit Mode/Smackdown Mall.</li>
+<li>Load a match with your CAW/edited character in the first slot (or wherever, or with multiple edits...)</li>
+<li>Dump the moveset and parameters data from RAM into two separate files.</li>
+<li>Replace the existing moveset and param files in the File Table with the newly dumped data.</li>
+</ol>
+
+<p>For Project64 v2.4 and later, ensure the debugger is enabled. If it's not
+enabled, go to Options &rarr; Settings &rarr; Options and uncheck "Hide advanced
+settings. Then, go to the Advanced section and make sure "Enable debugger" is
+checked. This should enable the "Debugger" menu. While the game is loaded, select
+Debugger &rarr; Memory &rarr; Dump, and a dialog should appear.</p>
+
+<img src="./img/dumpmem_pj64.png" title="Project64 Dump Memory interface" />
+
+<p>dump instructions</p>
+<ul>
+<li>Set "Start VAddress" to one of the values in the tables below, based on what you
+want to dump. The beginning <code>0x</code> (as seen in the screenshot) is required.</li>
+<li>"End VAddress" needs to be calculated based on what you're dumping. Take the base
+value from the table, then add the data length to it. Using a hex-capable calculator
+is highly recommended. Again, <code>0x</code> is required at the beginning of the address.</li>
+<li>Ensure "Use alternate PC" is <em>unchecked</em>.</li>
+<li>Set the filename based on what you're dumping (e.g. <code>wrestler_moves.bin</code>,
+<code>wrestler_params.bin</code>). Using the "..." button next to the filename box
+is recommended.</li>
+<li>"Format" should be "RAW - Big Endian (N64)".</li>
+</ul>
+
+<h3>WCW/nWo Revenge and earlier</h3>
+<p>Information on movesets and parameters in these games is scarce. RagDas and
+Melonbread know something about them, but I haven't gotten around to actually
+reading/taking in the information.</p>
+
+<h3>WWF WrestleMania 2000</h3>
+<p>Since <em>WrestleMania 2000</em> has multiple regional releases, the locations
+you need to dump from will change based on which version you're using. The good
+news is that Parameter data will always be 30 (<code>0x1E</code>) bytes, and
+Moveset data will always* be 180 (<code>0xB4</code>) bytes.</p>
+
+<table>
+<thead>
+<tr>
+	<th colspan=3>NTSC-U and PAL</th>
+</tr>
+<tr>
+	<th>Player</th>
+	<th>Moveset</th>
+	<th>Parameters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+	<td>P1</td>
+	<td>8008DC34</td>
+	<td>8008DCFC</td>
+</tr>
+<tr>
+	<td>P2</td>
+	<td>8008DD28</td>
+	<td>8008DDF0</td>
+</tr>
+<tr>
+	<td>P3</td>
+	<td>8008DE1C</td>
+	<td>8008DEE4</td>
+</tr>
+<tr>
+	<td>P4</td>
+	<td>8008DF10</td>
+	<td>8008DFD8</td>
+</tr>
+</tbody>
+</table>
+
+<br />
+
+<table>
+<thead>
+<tr>
+	<th colspan=3>NTSC-J</th>
+</tr>
+<tr>
+	<th>Player</th>
+	<th>Moveset</th>
+	<th>Parameters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+	<td>P1</td>
+	<td>8008BF84</td>
+	<td>8008C04C</td>
+</tr>
+<tr>
+	<td>P2</td>
+	<td>8008C078</td>
+	<td>8008C140</td>
+</tr>
+<tr>
+	<td>P3</td>
+	<td>8008C16C</td>
+	<td>8008C234</td>
+</tr>
+<tr>
+	<td>P4</td>
+	<td>8008C260</td>
+	<td>8008C328</td>
+</tr>
+</tbody>
+</table>
+
+<p>* This exception is for RagDas; I don't have the necessary details offhand
+for dealing with Combo or Shootfighting styles in WM2K.</p>
+
+<h3>Virtual Pro-Wrestling 2</h3>
+<p>VPW2 is trickier to deal with, due to having multiple Fighting Styles. The length
+of the moveset data differs depending on the Fighting Style set in the Parameters.</p>
+
+<p>Parameter data is 30 (<code>0x1E</code>) bytes long. As for movesets...</p>
+<ul>
+<li>Wrestling &ndash; 176 (<code>0xB0</code>) bytes</li>
+<li>Combo &ndash; 180 (<code>0xB4</code>) bytes</li>
+<li>Shootfighting &ndash; 126 (<code>0x7E</code>) bytes</li>
+</ul>
+
+<table>
+<thead>
+<tr>
+	<th>Player</th>
+	<th>Moveset</th>
+	<th>Parameters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+	<td>P1</td>
+	<td>800980D4</td>
+	<td>8009819C</td>
+</tr>
+<tr>
+	<td>P2</td>
+	<td>80098205</td>
+	<td>800982CD</td>
+</tr>
+<tr>
+	<td>P3</td>
+	<td>80098336</td>
+	<td>800983FE</td>
+</tr>
+<tr>
+	<td>P4</td>
+	<td>80098467</td>
+	<td>8009852F</td>
+</tr>
+</tbody>
+</table>
+
+<p>A <a href="https://github.com/AKI-Club/emuscripts/tree/master/project64/memdump">semi-automated
+dumping method</a> is available for versions of Project64 that support JavaScript.
+Two relevant files are available in the "Tools" folder: <code>memdump.js</code> and
+<code>moveparam_vpw2.html</code>. Put <code>memdump.js</code> in Project64's
+<code>Scripts</code> directory, run the memdump script in Project64, then open
+<code>moveparam_vpw2.html</code> in a web browser and save the links on the page
+after loading a match with the desired wrestler(s).</p>
+
+<h3>WWF No Mercy</h3>
+<p>Two regions, two revisions. Luckily, there's only one Fighting Style available.</p>
+
+<p>Parameter data is 32 (<code>0x20</code>) bytes long. Movesets are 184 (<code>0xB8</code>)
+bytes long.</p>
+
+<table>
+<thead>
+<tr>
+	<th colspan=3>NTSC-U and PAL v1.0</th>
+</tr>
+<tr>
+	<th>Player</th>
+	<th>Moveset</th>
+	<th>Parameters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+	<td>P1</td>
+	<td>80099514</td>
+	<td>800995CC</td>
+</tr>
+<tr>
+	<td>P2</td>
+	<td>80099628</td>
+	<td>800996E0</td>
+</tr>
+<tr>
+	<td>P3</td>
+	<td>8009973C</td>
+	<td>800997F4</td>
+</tr>
+<tr>
+	<td>P4</td>
+	<td>80099850</td>
+	<td>80099908</td>
+</tr>
+</tbody>
+</table>
+
+<br />
+
+<table>
+<thead>
+<tr>
+	<th colspan=3>NTSC-U v1.1/Revision A</th>
+</tr>
+<tr>
+	<th>Player</th>
+	<th>Moveset</th>
+	<th>Parameters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+	<td>P1</td>
+	<td>80097FE4</td>
+	<td>8009809C</td>
+</tr>
+<tr>
+	<td>P2</td>
+	<td>800980F8</td>
+	<td>800981B0</td>
+</tr>
+<tr>
+	<td>P3</td>
+	<td>8009820C</td>
+	<td>800982C4</td>
+</tr>
+<tr>
+	<td>P4</td>
+	<td>80098320</td>
+	<td>800983D8</td>
+</tr>
+</tbody>
+</table>
+
+<br />
+
+<table>
+<thead>
+<tr>
+	<th colspan=3>PAL v1.1/Revision A</th>
+</tr>
+<tr>
+	<th>Player</th>
+	<th>Moveset</th>
+	<th>Parameters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+	<td>P1</td>
+	<td>80097EE4</td>
+	<td>80097F9C</td>
+</tr>
+<tr>
+	<td>P2</td>
+	<td>80097FF8</td>
+	<td>800980B0</td>
+</tr>
+<tr>
+	<td>P3</td>
+	<td>8009810C</td>
+	<td>800981C4</td>
+</tr>
+<tr>
+	<td>P4</td>
+	<td>80098220</td>
+	<td>800982D8</td>
+</tr>
+</tbody>
+</table>
+
+<hr />
+
+<h2><a name="MakePatch">Prepare a Finished Project for Distribution</a></h2>
+<p>Note: This only covers the patch creation process. You are responsible for
+any hosting, documentation, etc.</p>
+
+<p>Let's say you've finished a project and want to share it with the rest of the
+world. The easiest way would be to distribute the built ROM file, but that runs
+afowl of copyright laws. ROM hacks are often distributed as patches, which are
+applied to unmodified versions of the game. This way, the hack's creator does not
+redistribute the original copyrighted ROM content, only a file with the
+"instructions" for making changes. The end user is meant to supply their own ROM
+(ideally, legally backed up from their own copy).</p>
+
+<p>There are many patch formats out there. Some are better suited than others.
+The Goldeneye and Perfect Dark hacking communities have agreed on the <code>xdelta</code>
+format, which makes it a good fit for our purposes as well. Other suitable formats
+exist, but they will not be covered here.</p>
+
+<h3>ROM Formats</h3>
+<p>Since VPW Studio only supports editing Z64 format ROMs, the base ROMs
+(for both editing and patch creation) must be in Z64 format as well. Creating
+patches for other N64 ROM formats is out of scope of this manual.</p>
+
+<h3>ROM Padding</h3>
+<p>This step might not be required, but it's good to know about. N64 game ROMs
+tend to be specific sizes, with any unused space filled with <code>0xFF</code>
+bytes.</p>
+
+<p>Depending on what you change in your project, your built ROM could be smaller or
+larger than the original unhacked ROM. If it's smaller, pad the built ROM using
+<code>0xFF</code> bytes until it reaches the boundary. If it's larger, then you'll
+have to pad it to the next largest boundary. If you've somehow made a ROM over 64
+megabytes, it probably won't work on the real N64 hardware.</p>
+
+<p>Original ROM sizes for each game:</p>
+<ul>
+<li><strong>WCW vs. nWo - World Tour</strong> &ndash; 12,582,912 bytes (12 megabytes; 96 megabits)</li>
+<li><strong>Virtual Pro-Wrestling 64</strong> &ndash; 16,777,216 bytes (16 megabytes; 128 megabits)</li>
+<li><strong>WCW/nWo Revenge</strong> &ndash; 16,777,216 bytes (16 megabytes; 128 megabits)</li>
+<li><strong>WWF WrestleMania 2000</strong> &ndash; 33,554,432 bytes (32 megabytes; 256 megabits)</li>
+<li><strong>Virtual Pro-Wrestling 2</strong> &ndash; 33,554,432 bytes (32 megabytes; 256 megabits)</li>
+<li><strong>WWF No Mercy</strong> &ndash; 33,554,432 bytes (32 megabytes; 256 megabits)</li>
+</ul>
+
+<h3>Patch Creation</h3>
+<p>On Windows, "<a href="https://github.com/marco-calautti/DeltaPatcher">Delta Patcher</a>"
+is recommended. Open Delta Patcher, then switch to patch creation mode by clicking
+the button with two arrows, and follow these steps:</p>
+
+<ol>
+<li>Click "Open..." next to the "Original file" textbox, and select the <em>unmodified
+original</em> ROM (in Z64 format) for the game you're editing.</li>
+<li>Click "Open..." next to the "Modified file" textbox, and select the <em>built</em>
+ROM from your project.</li>
+<li>Click "..." next to the "XDelta patch" textbox, and enter a relevant name
+for your patch.</li>
+<li>Click the gear icon and set "Secondary compression" to "none". This step
+is necessary because some patchers do not implement secondary compression.</li>
+<li>Finally, click the "Create patch" button to create the patch.</li>
+</ol>
+
+<p>For command line/terminal users: <code>xdelta3 -e -S none -s old_file new_file delta_file</code></p>
+<p>The <code>-S none</code> is included to disable any default secondary compressor.
+This is recommended for compatibility purposes, as Web Patcher JS does not support
+any secondary compression functionality.</p>
+
+<h3>Checksums and Hashes</h3>
+<p>Multiple checksums and hashes are involved with the ROM, as well as some of
+the emulators and flash carts used to play the ROM. All hashes should be
+calculated on the built ROM (after adding padding, if necessary).</p>
+
+<h4>N64 Internal Checksums</h4>
+<p>Every N64 ROM has two internal checksums (4 bytes each, at offsets 0x10 and 0x14).
+If these are not correct with respect to the ROM's data, the game will not start.
+VPW Studio corrects/recalculates the internal checksums when building a project's ROM,
+so you shouldn't run into any problems. The only exception is if you try to edit the
+built ROM in a hex editor. If you do that, you will need to recalculate the internal
+checksums (preferably with an external tool).</p>
+
+<h4>CRC32</h4>
+<p>One of two hash types used by MAME's software lists. Not really recommended outside
+of this specific use case.</p>
+
+<h4>MD5</h4>
+<p>Used by Mupen64Plus to identify ROMs in its game database.</p>
+
+<h4>SHA-1</h4>
+<p>One of two hash types used by MAME's software lists.</p>
+
+<h4>Unmodified ROM Checksums and Hashes</h4>
+<p>For reference, here are the checksums and hashes for unmodified Z64 format ROMs
+that VPW Studio supports:</p>
+
+<table>
+<thead>
+<tr>
+<th>Game and Variant</th>
+<th>Internal 1</th>
+<th>Internal 2</th>
+<th>CRC32</th>
+<th>MD5</th>
+<th>SHA-1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>WCW vs. nWo - World Tour [NTSC-U v1.0]</th>
+<td><code>2C3E19BD</code></td>
+<td><code>5113EE5E</code></td>
+<td><code>DFBFC61F</code></td>
+<td><code>203C3BBFDD10C5A0B7C5D0CDB085D853</code></td>
+<td><code>5AD2D8359058C8BB71F08E3D3433B7A50D3BB645</code></td>
+</tr>
+<tr>
+<th>WCW vs. nWo - World Tour [PAL]</th>
+<td><code>8BDBAF68 </code></td>
+<td><code>345B4B36</code></td>
+<td><code>37F358EB</code></td>
+<td><code>553D8D5347969C66E5D91C3FE35208B9</code></td>
+<td><code>840B8B6303ACACEB49619EB1533CB4221CDEC474</code></td>
+</tr>
+<tr>
+<th>WCW vs. nWo - World Tour [NTSC-U v1.1/Rev A]</th>
+<td><code>71BE60B9</code></td>
+<td><code>1DDBFB3C</code></td>
+<td><code>A74DA07A</code></td>
+<td><code>B7A220B59303D47F3BEAE233CA868CFD</code></td>
+<td><code>60814FB3AD2DD206BADBEEE47C07636357DD0D7E</code></td>
+</tr>
+<tr>
+<th>Virtual Pro-Wrestling 64 [NTSC-J]</th>
+<td><code>045C08C4</code></td>
+<td><code>4AFD798B</code></td>
+<td><code>E6651803</code></td>
+<td><code>5E6202200AF40A8F026780EDFE1E15D0</code></td>
+<td><code>F9E9FA2ED819C3A39DB5CB6AFECA186F021DB5ED</code></td>
+</tr>
+<tr>
+<th>WCW/nWo Revenge [NTSC-U]</th>
+<td><code>DEE596AB</code></td>
+<td><code>AF3B7AE7</code></td>
+<td><code>54CBAAA8</code></td>
+<td><code>C1384F3637D7A381B29341FED3EF3CEB</code></td>
+<td><code>E1711A2511394B9357B5F1AC8CA5CC17BD674836</code></td>
+</tr>
+<tr>
+<th>WCW/nWo Revenge [PAL]</th>
+<td><code>68E8A875</code></td>
+<td><code>0CE7A486</code></td>
+<td><code>8AF0F964</code></td>
+<td><code>30C6676EC1D62122F4E7607EF3ABBD41</code></td>
+<td><code>C59315A3E7A6E8124495477656A77E4619DAC104</code></td>
+</tr>
+<tr>
+<th>WWF WrestleMania 2000 [NTSC-U]</th>
+<td><code>90A59003</code></td>
+<td><code>31089864</code></td>
+<td><code>0B50B4C6</code></td>
+<td><code>D9030CA30E4D1AF805ACCE1BFED988CC</code></td>
+<td><code>442D417A52ED672CA1A47E7261A5414DEBB1E27A</code></td>
+</tr>
+<tr>
+<th>WWF WrestleMania 2000 [PAL]</th>
+<td><code>C71353BE</code></td>
+<td><code>AA09A6EE</code></td>
+<td><code>09D710C7</code></td>
+<td><code>B75149F87CC5F3A508643AC377F2FCC9</code></td>
+<td><code>D37C4100D967CB8B71852993B947619467FFCAF7</code></td>
+</tr>
+<tr>
+<th>WWF WrestleMania 2000 [NTSC-J]</th>
+<td><code>12737DA5</code></td>
+<td><code>23969159</code></td>
+<td><code>C2034D24</code></td>
+<td><code>11EEE2F34BF8DA05A1B8F4FB9FE9F74C</code></td>
+<td><code>E020C26DEDE0C349181CF08A3541816DC47F63A8</code></td>
+</tr>
+<tr>
+<th>Virtual Pro-Wrestling 2 [NTSC-J]</th>
+<td><code>CD094235</code></td>
+<td><code>88074B62</code></td>
+<td><code>F620835D</code></td>
+<td><code>90002501777E3237739F5ED9B0E349E2</code></td>
+<td><code>82DD25A044689EAB57AB362FE10C0DA6388C217A</code></td>
+</tr>
+<tr>
+<th>WWF No Mercy [NTSC-U v1.0]</th>
+<td><code>4E4B0640</code></td>
+<td><code>1B49BCFB</code></td>
+<td><code>B33F44F0</code></td>
+<td><code>04C492BE7F89FC6F425238BD67629544</code></td>
+<td><code>3566D9B5723291937582453AD0453CE517CFC358</code></td>
+</tr>
+<tr>
+<th>WWF No Mercy [PAL v1.0]</th>
+<td><code>6D8DF08E</code></td>
+<td><code>D008C3CF</code></td>
+<td><code>E88D7E16</code></td>
+<td><code>D94A8F78178473D4BA4BED62FA8E2E66</code></td>
+<td><code>15AD0A48DBB2DA32B39601E6BFB5D7B381853529</code></td>
+</tr>
+<tr>
+<th>WWF No Mercy [NTSC-U v1.1/Rev A]</th>
+<td><code>6C80F13B</code></td>
+<td><code>427EDEAA</code></td>
+<td><code>BACEEA13</code></td>
+<td><code>66B8EC24557A50514A814F15429BD559</code></td>
+<td><code>91CEE3D096F4A76644D8B35B9AEAD6448909ABD1</code></td>
+</tr>
+<tr>
+<th>WWF No Mercy [PAL v1.1/Rev A]</th>
+<td><code>8CDB94C2</code></td>
+<td><code>CB46C6F0</code></td>
+<td><code>43BA9E7E</code></td>
+<td><code>400A14F132D993F5544F8B008EC136FA</code></td>
+<td><code>CC8B9863C0E96D1B6A611D6AC2238E38B247EA5D</code></td>
+</tr>
+<tr>
+<th>WWF No Mercy [June 2000 E3 Prototype]</th>
+<td><code>7BFEE838</code></td>
+<td><code>AAC6603C</code></td>
+<td><code>E6DDCA14</code></td>
+<td><code>44572B3AD9A45569331C3B29BA8433FC</code></td>
+<td><code>665D1306C9C6F5F70D3DAF97E77EC5891956B7AD</code></td>
+</tr>
+<tr>
+<th>WWF No Mercy [July 19, 2000 Prototype]</th>
+<td><code>24784E97</code></td>
+<td><code>E0D245DB</code></td>
+<td><code>F73FCC5F</code></td>
+<td><code>42C33D518A4E8266720F1269B46D0A29</code></td>
+<td><code>80645E8769D414CC2CDBFFD415127DA0DFAF2BF6</code></td>
+</tr>
+<tr>
+<th>WWF No Mercy [August 2000 Prototype]</th>
+<td><code>24784E97</code></td>
+<td><code>E0D245DB</code></td>
+<td><code>275FD3E6</code></td>
+<td><code>DE6304BA0A5B0FB0DF7A54640D3AA14E</code></td>
+<td><code>914F9409B0EE5E3709F9CD82567352981B19E5F7</code></td>
+</tr>
+<tr>
+<th>WWF No Mercy [Sept. 11, 2000 Prototype]</th>
+<td><code>8A0AE9D6</code></td>
+<td><code>CE038A9D</code></td>
+<td><code>A526FF27</code></td>
+<td><code>5CE490CF86CFEABF28C19B4C8AFC3F24</code></td>
+<td><code>1C2C5969F176A3A781CFC4D8A8E44DAF3632AD64</code></td>
+</tr>
+</tbody>
+</table>
+
+<hr />
+
+<h2><a name="NotPossible">(something that isn't possible with this program)</a></h2>
+<p>Many requested things are not possible with VPW Studio, even if more development
+time is dedicated to it. This is just a small list of things I've seen requested
+over the past few decades, as well as reasons why they can't be supported.</p>
+
+<h3>Edit default wrestlers' movesets in-game</h3>
+<p>One of the most often asked questions involves editing the movesets of default
+wrestlers within the game itself. This is not possible because the default wrestler
+movesets are NOT stored in the save data, and are always read from ROM. Making this
+work requires a disassembly of the game, as well as finding or making space in the
+save data for the default wrestlers' movesets.</p>
+
+<h3>Add items instead of replacing them</h3>
+<p>VPW Studio operates on replacing items, since there are multiple issues related
+to adding files to the File Table. Some of these issues are as follows:</p>
+<ul>
+<li><strong>Hardcoded File IDs</strong> &ndash; Various places in the game code expect specific
+File IDs. Adding or removing files from the File Table would require these
+hardcoded IDs to be changed.</li>
+<li><strong>File ID Assumptions</strong> &ndash; Following on the above, some parts
+of the game code assume that certain files start at a specific ID. This is different
+from the hardcoded IDs in that the game will treat the successive IDs as a sequence.
+Some examples are: move animations, wrestler faces, facial hair, etc.</li>
+<li><strong>Internal Data Structures</strong> &ndash; Some data structures (e.g. wrestler movesets)
+rely on specific data widths. Adding more selectable moves to certain slots would
+require expanding the available list of moves, which is a non-trivial task.</li>
+</ul>
+
+<p>There's also the matter of adding data that <em>isn't</em> editable in the
+File Table, such as arena and wrestler definitions. These require a disassembly
+to properly modify.</p>
+
+<hr class="chapterSplit" />
+<div class="chapter">Chapter 4: Everything Else</div>
+
+<h2><a name="ExternalTools">External Tools</a></h2>
+<p>Starting with Pre-Alpha Preview 24, VPW Studio includes some extra stand-alone
+programs that are useful for development purposes. These programs are located in
+the "Tools" directory.</p>
+
+<h3><a name="ExtPalTools">VPW Studio Palette Conversion Tools</a></h3>
+<p>Two stand-alone tools are provided for converting JASC Paint Shop Pro palette files
+to the VPW Studio palette format (<code>.vpwspal</code>). These tools are meant to
+be used from the Command Prompt, but file drag-and-drop works as well.</p>
+
+<p>(For more information on these tools, see the original repository:
+<a href="https://github.com/AKI-Club/vpwspal">https://github.com/AKI-Club/vpwspal</a>)</p>
+
+<h4><code>vpwspalconv</code></h4>
+<p><code>vpwspalconv</code> converts a single Paint Shop Pro palette to VPW Studio
+format. All palette values are given an alpha value of 255, so you'll have to edit
+the file if you need transparency for any color(s).</p>
+
+<p>Usage: <code>vpwspalconv JASC_PAL_FILE</code></p>
+
+<p>You can also drag and drop a single JASC <code>.pal</code> file onto the
+<code>vpwspalconv</code> executable icon to convert a palette.</p>
+
+<h4><code>vpwspalmerge</code></h4>
+<p><code>vpwspalmerge</code> merges multiple <strong><em>16-color</em></strong>
+Paint Shop Pro palettes into a single VPW Studio palette file, taking advantage
+of sub-palettes.</p>
+
+<p>Usage: <code>vpwspalmerge JASC_PAL_FILE1 JASC_PAL_FILE2 [...]</code></p>
+
+<p>There must be at least two palette files passed in. If you need to convert
+a single palette, use <code>vpwspalconv</code> instead.</p>
+
+<p>The output <code>.vpwspal</code> file name depends on the first file passed
+into the program.</p>
+
+<p>Drag and drop functionality is also available for <code>vpwspalmerge</code>,
+but you need to be careful when selecting multiple files to merge.</p>
+
+<p>Sub-palette order is influenced by the order of the passed in filenames,
+so remember to put the filenames in the proper order for output.</p>
+
+<hr />
+<h2><a name="Credits">Credits</a></h2>
+<p>(todo: very incomplete)</p>
+<ul>
+<li><strong>Main Programming</strong> &ndash; freem</li>
+<li><strong>Assistance</strong> &ndash; Zoinkity, S.K. Stylez, Keson, jordyad, RetroRandy, Melonbread, WldFb</li>
+<li><strong>Special Thanks</strong> &ndash; Baker64</li>
+</ul>
+
+<p>VPW Studio uses <a href="https://opentk.net/">OpenTK</a> 3 and <a href="https://sourceforge.net/projects/hexbox/">Be.HexBox</a>, both of which are MIT licensed.</p>
+
+<p>This tool is dedicated to the memory of Maximo.</p>
+
+<hr class="chapterSplit" />
+<h2><a name="Glossary">Appendix A: Glossary</a></h2>
+<p>Various communities create and use jargon to refer to ideas and concepts.
+The Virtual Pro-Wrestling series hacking communities are no exception.
+In addition, terms from other communities need to be borrowed or referenced
+from time to time, and they may not be familiar to everyone. This even
+extends to programs whose name and function are not immediately obvious.</p>
+
+<dl>
+<dt>Addy</dt>
+<dd>Short for "address", as in "memory address".</dd>
+
+<dt>BPP</dt>
+<dd>Short for "bits per pixel", the number of bits required to represent
+a single pixel in an image.</dd>
+
+<dt>Broad Action</dt>
+<dd>The general action the wrestler is performing. A Broad Action can have several
+"Sub-Actions" (or "action states", if you prefer).</dd>
+
+<dt>BSS</dt>
+<dd>Short for "block starting symbol", the area dedicated to variables that
+are declared but undefined. These values are not in the ROM.</dd>
+
+<dt>CI4</dt>
+<dd>16 color (4bpp) texture format used on Nintendo 64.</dd>
+
+<dt>CI8</dt>
+<dd>256 color (8bpp) texture format used on Nintendo 64.</dd>
+
+<dt>CLUT</dt>
+<dd>Color Look-Up Table; PlayStation palette format.</dd>
+
+<dt>Doctor V64</dt>
+<dd>Unofficial Nintendo 64 development tool and backup device that connects under
+the N64. Also allows for loading games off of a CD-ROM. Origin of the V64 ROM format.</dd>
+
+<dt>EUC-JP</dt>
+<dd>Extended Unix Code, a type of text encoding. The "JP" is specific for Japanese.
+Primarily appears in Virtual Pro-Wrestling 64.</dd>
+
+<dt>I4</dt>
+<dd>16 value (4bpp) intensity texture format used on Nintendo 64.</dd>
+
+<dt>ID2</dt>
+<dd>One of the two ways of identifying a wrestler. This value is one byte
+and controls indexing into various arrays and structures. ID2 values are
+always given in hex.</dd>
+
+<dt>ID4</dt>
+<dd>One of the two ways of identifying a wrestler. This value is two bytes,
+being used as a unique identifier (not necessarily matching the ID2 order).
+ID4 values are always given in hex.</dd>
+
+<dt>Midwaydec</dt>
+<dd>A "dead" tool by Zoinkity that handles various N64 archive formats.</dd>
+
+<dt>Mr. Backup Z64</dt>
+<dd>Unofficial Nintendo 64 backup device that connects to the N64's cartridge
+slot. Originally shipped with a Zip drive, but can be modified to use other
+storage mediums. Origin of the Z64 ROM format.</dd>
+
+<dt>Offsetter</dt>
+<dd>Another Zoinkity-created tool for inserting files into a VPW2 ROM and fixing
+the relevant offsets. VPW Studio largely owes its existence to this program,
+particularly the File Table portion.</dd>
+
+<dt>Pointer</dt>
+<dd>A value that points to a specific location/address in memory.</dd>
+
+<dt>Shift JIS</dt>
+<dd>One of the Japanese text encodings used by AKI's wrestling games.
+Primarily used in Virtual Pro-Wrestling 2.</dd>
+
+<dt>TIM</dt>
+<dd>PlayStation texture format.</dd>
+
+<dt>Toki</dt>
+<dd>"Toki" by itself is short for Tokidoim, the person who found the
+"Animation Stat Mods". This shortened nickname is used as a synonym
+for "Animation Stat Mods" by the majority of the AKI hacking community.</dd>
+
+<dt>Toki 1</dt>
+<dd>Originally known as "Animation Stat Mods 1", the Toki 1 values control
+a large number of parameters for moves.</dd>
+
+<dt>Toki 2</dt>
+<dd>Originally known as "Animation Stat Mods 2", the Toki 2 values control:
+<ul>
+<li>Player's "general" animation at the end of the previous animation.</li>
+<li>Facing direction at the end of the animation.</li>
+<li>Number of frames in the animation.</li>
+</ul>
+</dd>
+
+<dt>Toki 3</dt>
+<dd>Toki 3 values are related to items in the File Table. Depending on who you ask,
+they're either the file IDs themselves, or the location of the data in the ROM (relative
+to the start location of the first file in the archive).</dd>
+
+<dt>V64</dt>
+<dd>One of the primary ROM formats used for Nintendo 64 games, typically dumped
+using a Doctor V64. Compared to Z64, it's byte swapped.</dd>
+
+<dt>Z64</dt>
+<dd>One of the primary ROM formats used for Nintendo 64 games, typically dumped
+using a Mr. Backup Z64. This is the recommended format for ROM hacking.</dd>
+</dl>
+
+<hr class="chapterSplit" />
+<div id="footer">This tool is not endorsed by AKI Corporation/syn sophia, Nintendo,
+Asmik Ace, whatever remains of THQ, or any other related or unrelated companies.
+All trademarks are property of their respective owners, and are used for
+identification and informational purposes only.</div>
+
+</body>
+</html>

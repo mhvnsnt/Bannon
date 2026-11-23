@@ -1,0 +1,616 @@
+{
+ "results": {
+  "G1 brick present + DI-06 wrapper installed": {
+   "pass": true,
+   "detail": "{\"present\":true,\"enabled\":true,\"di06Installed\":true,\"stats\":{\"enabled\":true,\"trauma\":0,\"slowMoT\":0,\"di06Installed\":true,\"lastVictimFactor\":null,\"lastPackage\":null,\"finisherNames\":101},\"wrapperFlag\":true}"
+  },
+  "G2 hit-stop law holds in-game (freeze == law frames/60)": {
+   "pass": true,
+   "detail": "5 law calls, 0 mismatches: CAL JAB dmg=38 -> 2.95f; CAL STRAIGHT dmg=103 -> 4.575f; CAL HEAVY dmg=349 -> 10.725f; CAL HEAVY dmg=67 -> 3.675f; CAL HEAVY dmg=35 -> 2.875f"
+  },
+  "G3 trauma shake smoother than white noise on the real camera": {
+   "pass": true,
+   "detail": "enabled mean/p95/max 0.018/0.0901/0.1347 vs disabled 0.0789/0.1902/0.2689"
+  },
+  "G4 DI-06 victim factor 0.70x (fresh) vs 1.0x (gassed), caller spec unmutated": {
+   "pass": true,
+   "detail": "freshFactor=0.7 (stam 100) gassedFactor=1 (stam 0) callerSpecRatio=1"
+  },
+  "G4b DI-06 imparted velocity scales into the 0.45–0.75 band": {
+   "pass": true,
+   "detail": "velRatioY=0.542 fresh={\"x\":1.683,\"y\":6.051,\"z\":-0.677} gassed={\"x\":2.302,\"y\":11.165,\"z\":-0.433}"
+  },
+  "G5 finisher KO slow-mos (slowMoT set, no hard freeze in the KO window)": {
+   "pass": true,
+   "detail": "attempts=1 slowMoMax=0.2 koLaw={\"t\":60.77,\"opts\":{\"damage\":249,\"finisher\":true,\"ko\":true},\"frames\":12,\"slowMoBefore\":0,\"slowMoAfter\":0.2,\"hitStopAfter\":0.2,\"lawFrames\":12} stopsInWindow=3"
+  },
+  "G5b game recovers after slow-mo (slowMoT back to 0, positions finite)": {
+   "pass": false,
+   "detail": "{\"gameState\":\"fight\",\"slowMoT\":-0.02500000000000001,\"fighters\":[{\"x\":2.0533516067588047,\"z\":-0.13923716343506662,\"hp\":9006.316499200007,\"state\":\"idle\",\"finite\":true},{\"x\":2.9312419879588227,\"z\":-0.2881231488055038,\"hp\":5014.9061999986425,\"state\":\"getup\",\"finite\":true}]}"
+  },
+  "G6 regression: strikes land, no page errors": {
+   "pass": true,
+   "detail": "4/4 strikes landed, 0 page errors: []"
+  }
+ },
+ "brick": {
+  "present": true,
+  "enabled": true,
+  "di06Installed": true,
+  "stats": {
+   "enabled": true,
+   "trauma": 0,
+   "slowMoT": 0,
+   "di06Installed": true,
+   "lastVictimFactor": null,
+   "lastPackage": null,
+   "finisherNames": 101
+  },
+  "wrapperFlag": true
+ },
+ "g2": [
+  {
+   "move": "CAL JAB",
+   "fired": "fired dist=0.70 dir=1",
+   "landed": true,
+   "laws": [
+    {
+     "t": 28.2,
+     "opts": {
+      "damage": 38,
+      "finisher": false,
+      "ko": false
+     },
+     "frames": 2.95,
+     "slowMoBefore": 0,
+     "slowMoAfter": 0,
+     "hitStopAfter": 0.0492,
+     "lawFrames": 2.95
+    }
+   ]
+  },
+  {
+   "move": "CAL STRAIGHT",
+   "fired": "fired dist=0.70 dir=1",
+   "landed": true,
+   "laws": [
+    {
+     "t": 32.43,
+     "opts": {
+      "damage": 103,
+      "finisher": false,
+      "ko": false
+     },
+     "frames": 4.575,
+     "slowMoBefore": 0,
+     "slowMoAfter": 0,
+     "hitStopAfter": 0.0762,
+     "lawFrames": 4.575
+    }
+   ]
+  },
+  {
+   "move": "CAL HEAVY",
+   "fired": "fired dist=0.70 dir=1",
+   "landed": true,
+   "laws": [
+    {
+     "t": 40.02,
+     "opts": {
+      "damage": 349,
+      "finisher": false,
+      "ko": false
+     },
+     "frames": 10.725,
+     "slowMoBefore": 0,
+     "slowMoAfter": 0,
+     "hitStopAfter": 0.1787,
+     "lawFrames": 10.725
+    },
+    {
+     "t": 40.93,
+     "opts": {
+      "damage": 67,
+      "finisher": false,
+      "ko": false
+     },
+     "frames": 3.675,
+     "slowMoBefore": 0,
+     "slowMoAfter": 0,
+     "hitStopAfter": 0.0612,
+     "lawFrames": 3.675
+    },
+    {
+     "t": 42.82,
+     "opts": {
+      "damage": 35,
+      "finisher": false,
+      "ko": false
+     },
+     "frames": 2.875,
+     "slowMoBefore": 0,
+     "slowMoAfter": 0,
+     "hitStopAfter": 0.0479,
+     "lawFrames": 2.875
+    }
+   ]
+  }
+ ],
+ "traumaAB": {
+  "enabled": {
+   "enabled": true,
+   "fired": "fired dist=0.70 dir=1",
+   "landed": true,
+   "jumps": {
+    "n": 50,
+    "mean": 0.018,
+    "p95": 0.0901,
+    "max": 0.1347
+   },
+   "t0": 43.75,
+   "t1": 47.8
+  },
+  "disabled": {
+   "enabled": false,
+   "fired": "fired dist=0.70 dir=1",
+   "landed": true,
+   "jumps": {
+    "n": 43,
+    "mean": 0.0789,
+    "p95": 0.1902,
+    "max": 0.2689
+   },
+   "t0": 47.83,
+   "t1": 51.33
+  }
+ },
+ "di06": {
+  "ok1": true,
+  "ok2": true,
+  "fresh": {
+   "spec": {
+    "type": "slam",
+    "land": "back",
+    "d": 1,
+    "basePow": 90,
+    "vH": 2,
+    "vV": 3,
+    "downImp": 1.5,
+    "dmg": 100
+   },
+   "vel": {
+    "x": 1.683,
+    "y": 6.051,
+    "z": -0.677
+   },
+   "factor": 0.7,
+   "stam": 100
+  },
+  "gassed": {
+   "spec": {
+    "type": "slam",
+    "land": "back",
+    "d": 1,
+    "basePow": 90,
+    "vH": 2,
+    "vV": 3,
+    "downImp": 1.5,
+    "dmg": 100
+   },
+   "vel": {
+    "x": 2.302,
+    "y": 11.165,
+    "z": -0.433
+   },
+   "factor": 1,
+   "stam": 0
+  },
+  "velRatioY": 0.542,
+  "specRatio": 1
+ },
+ "slowMo": {
+  "max": 0.2,
+  "at": 60.78
+ },
+ "koLaws": [
+  {
+   "t": 60.77,
+   "opts": {
+    "damage": 249,
+    "finisher": true,
+    "ko": false
+   },
+   "frames": 12,
+   "slowMoBefore": 0,
+   "slowMoAfter": 0,
+   "hitStopAfter": 0.2,
+   "lawFrames": 12
+  },
+  {
+   "t": 60.77,
+   "opts": {
+    "damage": 249,
+    "finisher": true,
+    "ko": true
+   },
+   "frames": 12,
+   "slowMoBefore": 0,
+   "slowMoAfter": 0.2,
+   "hitStopAfter": 0.2,
+   "lawFrames": 12
+  }
+ ],
+ "koStops": [
+  {
+   "t": 54.47,
+   "dur": 0.04
+  },
+  {
+   "t": 57.48,
+   "dur": 0.04
+  },
+  {
+   "t": 60.77,
+   "dur": 0.2
+  }
+ ],
+ "recovery": {
+  "gameState": "fight",
+  "slowMoT": -0.02500000000000001,
+  "fighters": [
+   {
+    "x": 2.0533516067588047,
+    "z": -0.13923716343506662,
+    "hp": 9006.316499200007,
+    "state": "idle",
+    "finite": true
+   },
+   {
+    "x": 2.9312419879588227,
+    "z": -0.2881231488055038,
+    "hp": 5014.9061999986425,
+    "state": "getup",
+    "finite": true
+   }
+  ]
+ },
+ "laws": [
+  {
+   "t": 28.2,
+   "opts": {
+    "damage": 38,
+    "finisher": false,
+    "ko": false
+   },
+   "frames": 2.95,
+   "slowMoBefore": 0,
+   "slowMoAfter": 0,
+   "hitStopAfter": 0.0492,
+   "lawFrames": 2.95
+  },
+  {
+   "t": 32.43,
+   "opts": {
+    "damage": 103,
+    "finisher": false,
+    "ko": false
+   },
+   "frames": 4.575,
+   "slowMoBefore": 0,
+   "slowMoAfter": 0,
+   "hitStopAfter": 0.0762,
+   "lawFrames": 4.575
+  },
+  {
+   "t": 40.02,
+   "opts": {
+    "damage": 349,
+    "finisher": false,
+    "ko": false
+   },
+   "frames": 10.725,
+   "slowMoBefore": 0,
+   "slowMoAfter": 0,
+   "hitStopAfter": 0.1787,
+   "lawFrames": 10.725
+  },
+  {
+   "t": 40.93,
+   "opts": {
+    "damage": 67,
+    "finisher": false,
+    "ko": false
+   },
+   "frames": 3.675,
+   "slowMoBefore": 0,
+   "slowMoAfter": 0,
+   "hitStopAfter": 0.0612,
+   "lawFrames": 3.675
+  },
+  {
+   "t": 42.82,
+   "opts": {
+    "damage": 35,
+    "finisher": false,
+    "ko": false
+   },
+   "frames": 2.875,
+   "slowMoBefore": 0,
+   "slowMoAfter": 0,
+   "hitStopAfter": 0.0479,
+   "lawFrames": 2.875
+  },
+  {
+   "t": 44.41,
+   "opts": {
+    "damage": 348,
+    "finisher": false,
+    "ko": false
+   },
+   "frames": 10.700000000000001,
+   "slowMoBefore": 0,
+   "slowMoAfter": 0,
+   "hitStopAfter": 0.1783,
+   "lawFrames": 10.700000000000001
+  },
+  {
+   "t": 45.28,
+   "opts": {
+    "damage": 48,
+    "finisher": false,
+    "ko": false
+   },
+   "frames": 3.2,
+   "slowMoBefore": 0,
+   "slowMoAfter": 0,
+   "hitStopAfter": 0.0533,
+   "lawFrames": 3.2
+  },
+  {
+   "t": 47.12,
+   "opts": {
+    "damage": 29,
+    "finisher": false,
+    "ko": false
+   },
+   "frames": 2.725,
+   "slowMoBefore": 0,
+   "slowMoAfter": 0,
+   "hitStopAfter": 0.0454,
+   "lawFrames": 2.725
+  },
+  {
+   "t": 48.31,
+   "opts": {
+    "damage": 29,
+    "finisher": false,
+    "ko": false
+   },
+   "frames": 2.725,
+   "slowMoBefore": 0,
+   "slowMoAfter": 0,
+   "hitStopAfter": 0.0454,
+   "lawFrames": 2.725
+  },
+  {
+   "t": 49.12,
+   "opts": {
+    "damage": 42,
+    "finisher": false,
+    "ko": false
+   },
+   "frames": 3.05,
+   "slowMoBefore": 0,
+   "slowMoAfter": 0,
+   "hitStopAfter": 0.0508,
+   "lawFrames": 3.05
+  },
+  {
+   "t": 50.91,
+   "opts": {
+    "damage": 41,
+    "finisher": false,
+    "ko": false
+   },
+   "frames": 3.0250000000000004,
+   "slowMoBefore": 0,
+   "slowMoAfter": 0,
+   "hitStopAfter": 0.0504,
+   "lawFrames": 3.0250000000000004
+  },
+  {
+   "t": 60.77,
+   "opts": {
+    "damage": 249,
+    "finisher": true,
+    "ko": false
+   },
+   "frames": 12,
+   "slowMoBefore": 0,
+   "slowMoAfter": 0,
+   "hitStopAfter": 0.2,
+   "lawFrames": 12
+  },
+  {
+   "t": 60.77,
+   "opts": {
+    "damage": 249,
+    "finisher": true,
+    "ko": true
+   },
+   "frames": 12,
+   "slowMoBefore": 0,
+   "slowMoAfter": 0.2,
+   "hitStopAfter": 0.2,
+   "lawFrames": 12
+  }
+ ],
+ "stops": [
+  {
+   "t": 28.2,
+   "dur": 0.0492
+  },
+  {
+   "t": 32.43,
+   "dur": 0.0762
+  },
+  {
+   "t": 36.88,
+   "dur": 0.04
+  },
+  {
+   "t": 40.02,
+   "dur": 0.1787
+  },
+  {
+   "t": 40.93,
+   "dur": 0.0612
+  },
+  {
+   "t": 42.82,
+   "dur": 0.0479
+  },
+  {
+   "t": 44.41,
+   "dur": 0.1783
+  },
+  {
+   "t": 45.28,
+   "dur": 0.0533
+  },
+  {
+   "t": 47.12,
+   "dur": 0.0454
+  },
+  {
+   "t": 48.31,
+   "dur": 0.0454
+  },
+  {
+   "t": 49.12,
+   "dur": 0.0508
+  },
+  {
+   "t": 50.91,
+   "dur": 0.0504
+  },
+  {
+   "t": 54.47,
+   "dur": 0.04
+  },
+  {
+   "t": 57.48,
+   "dur": 0.04
+  },
+  {
+   "t": 60.77,
+   "dur": 0.2
+  }
+ ],
+ "shakePeak": 0.814272370057818,
+ "camSamples": 305,
+ "pageErrors": [],
+ "frames": 623,
+ "beats": [
+  {
+   "t": 0,
+   "what": "booted"
+  },
+  {
+   "t": 12.1,
+   "what": "loader done"
+  },
+  {
+   "t": 12.1,
+   "what": "recorder instrumentation attached"
+  },
+  {
+   "t": 12.1,
+   "what": "gate hooks armed: true"
+  },
+  {
+   "t": 13.5,
+   "what": "button route did not start it — falling back to startFight()"
+  },
+  {
+   "t": 20.6,
+   "what": "bell: BANNON vs VIPER"
+  },
+  {
+   "t": 20.6,
+   "what": "spawned fighters: [\"BANNON\",\"VIPER\"]"
+  },
+  {
+   "t": 20.6,
+   "what": "match live: BANNON vs VIPER"
+  },
+  {
+   "t": 27.6,
+   "what": "in-match fps: 11.0"
+  },
+  {
+   "t": 27.6,
+   "what": "CAL JAB attempt 1: fired dist=0.70 dir=1"
+  },
+  {
+   "t": 31.7,
+   "what": "CAL JAB: fired dist=0.70 dir=1 landed=true laws=[{\"t\":28.2,\"opts\":{\"damage\":38,\"finisher\":false,\"ko\":false},\"frames\":2.95,\"slowMoBefore\":0,\"slowMoAfter\":0,\"hitStopAfter\":0.0492,\"lawFrames\":2.95}]"
+  },
+  {
+   "t": 31.7,
+   "what": "CAL STRAIGHT attempt 1: fired dist=0.70 dir=1"
+  },
+  {
+   "t": 35.7,
+   "what": "CAL STRAIGHT: fired dist=0.70 dir=1 landed=true laws=[{\"t\":32.43,\"opts\":{\"damage\":103,\"finisher\":false,\"ko\":false},\"frames\":4.575,\"slowMoBefore\":0,\"slowMoAfter\":0,\"hitStopAfter\":0.0762,\"lawFrames\":4.575}]"
+  },
+  {
+   "t": 35.7,
+   "what": "CAL HEAVY attempt 1: fired dist=0.70 dir=1"
+  },
+  {
+   "t": 39.3,
+   "what": "CAL HEAVY attempt 2: fired dist=0.70 dir=1"
+  },
+  {
+   "t": 43.3,
+   "what": "CAL HEAVY: fired dist=0.70 dir=1 landed=true laws=[{\"t\":40.02,\"opts\":{\"damage\":349,\"finisher\":false,\"ko\":false},\"frames\":10.725,\"slowMoBefore\":0,\"slowMoAfter\":0,\"hitStopAfter\":0.1787,\"lawFrames\":10.725},{\"t\":40.93,\"opts\":{\"damage\":67,\"finisher\":false,\"ko\":false},\"frames\":3.675,\"slowMoBefore\":0,\"slowMoAfter\":0,\"hitStopAfter\":0.0612,\"lawFrames\":3.675},{\"t\":42.82,\"opts\":{\"damage\":35,\"finisher\":false,\"ko\":false},\"frames\":2.875,\"slowMoBefore\":0,\"slowMoAfter\":0,\"hitStopAfter\":0.0479,\"lawFrames\":2.875}]"
+  },
+  {
+   "t": 43.7,
+   "what": "impact frame saved"
+  },
+  {
+   "t": 43.8,
+   "what": "CAL HEAVY attempt 1: fired dist=0.70 dir=1"
+  },
+  {
+   "t": 47.8,
+   "what": "CAL HEAVY attempt 1: fired dist=0.70 dir=1"
+  },
+  {
+   "t": 51.4,
+   "what": "trauma A/B: enabled={\"n\":50,\"mean\":0.018,\"p95\":0.0901,\"max\":0.1347} disabled={\"n\":43,\"mean\":0.0789,\"p95\":0.1902,\"max\":0.2689}"
+  },
+  {
+   "t": 51.4,
+   "what": "DI-06: {\"ok1\":true,\"ok2\":true,\"fresh\":{\"spec\":{\"type\":\"slam\",\"land\":\"back\",\"d\":1,\"basePow\":90,\"vH\":2,\"vV\":3,\"downImp\":1.5,\"dmg\":100},\"vel\":{\"x\":1.683,\"y\":6.051,\"z\":-0.677},\"factor\":0.7,\"stam\":100},\"gassed\":{\"spec\":{\"type\":\"slam\",\"land\":\"back\",\"d\":1,\"basePow\":90,\"vH\":2,\"vV\":3,\"downImp\":1.5,\"dmg\":100},\"vel\":{\"x\":2.302,\"y\":11.165,\"z\":-0.433},\"factor\":1,\"stam\":0},\"velRatioY\":0.542,\"specRatio\":1}"
+  },
+  {
+   "t": 53.7,
+   "what": "THE IRON PALM attempt 1: fired dist=0.70 dir=1"
+  },
+  {
+   "t": 56.8,
+   "what": "THE IRON PALM attempt 2: fired dist=0.70 dir=1"
+  },
+  {
+   "t": 59.9,
+   "what": "THE IRON PALM attempt 3: fired dist=0.70 dir=1"
+  },
+  {
+   "t": 63.9,
+   "what": "finisher attempt 1: landed=true laws=[{\"t\":60.77,\"opts\":{\"damage\":249,\"finisher\":true,\"ko\":false},\"frames\":12,\"slowMoBefore\":0,\"slowMoAfter\":0,\"hitStopAfter\":0.2,\"lawFrames\":12},{\"t\":60.77,\"opts\":{\"damage\":249,\"finisher\":true,\"ko\":true},\"frames\":12,\"slowMoBefore\":0,\"slowMoAfter\":0.2,\"hitStopAfter\":0.2,\"lawFrames\":12}] koLaw={\"t\":60.77,\"opts\":{\"damage\":249,\"finisher\":true,\"ko\":true},\"frames\":12,\"slowMoBefore\":0,\"slowMoAfter\":0.2,\"hitStopAfter\":0.2,\"lawFrames\":12}"
+  }
+ ]
+}

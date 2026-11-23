@@ -4,9 +4,11 @@
 
 > CORRECTION 2026-11-21 (Titan split, Mars's order ~17:25): the original version of this treatment folded Abyss + Great Khali into The Titan (Abyss as default, Khali as attire). Mars overruled that — they are standalone characters with their own files (`abyss.md`, `great-khali.md`), their own models, and their own registry entries (`abyss`, `great_khali`); canon names TBD, his call. The Titan file now covers Titan alone.
 
+> CORRECTION 2026-11-21 (Aerialist + Melissa splits, Mars's orders ~19:00–19:01): the original version of this treatment folded Ricochet + Ospreay into The Aerialist as one dual character and described Melissa Kennedy as the Stephanie + Chyna 0.5 blend. Mars ruled Ospreay IS The Aerialist (Ricochet is his own character, canon name TBD — his file is `ricochet.md`, his 2K26 moveset lives under `ricochet` in the registry) and Chyna is her own character (canon name TBD); Melissa is Stephanie with a Chyna-type build via 2K26 body morphing (PR #268), not the blend.
+
 **STATUS: STAGED, NOT PUSHED.** An execution-risk flag fired during this lane (see STAGING-README.md). All work below is complete and staged in this workdir; the PR itself is blocked until the flag is cleared (Mars's go-ahead, per the established pattern).
 
-## The ten — status table
+## The ten + Ricochet — status table
 
 | Wrestler | Canon character | Numbers (LP / Exp / SU) | Astrology | Bio | Moveset source + slots |
 |---|---|---|---|---|---|
@@ -19,20 +21,21 @@
 | Matt Hardy | Mokk Gnarly ✓ | 8 / 5 / 6 | Libra, Wood Tiger | Yes | No Mercy 0x234 (109) + WM2K 0x404 (102); finishers owed |
 | Shane McMahon | Sam Kennedy ✓ | 6 / 11 / 2 | Capricorn, Earth Rooster | Yes | No Mercy 0x270 (101) + WM2K 0x41e (77); finishers owed |
 | Damian Priest | Sombra Negra ✓ | 1 / 5 / 9 | Libra, Water Dog | Yes | 2K26 charId 922 (251) |
-| Will Ospreay | The Aerialist ✓ | 7 / 2 / 11-2 | Taurus, Water Rooster | Yes | **Ospreay half OWED** — registry holds the Ricochet half: 2K26 charId 822 (221) |
+| Will Ospreay | The Aerialist ✓ | 7 / 2 / 11-2 | Taurus, Water Rooster | Yes | **OWED** — no moveset in any held game |
+| Ricochet | **None yet — MARS'S CALL** | 11 / 2 / 9 | Libra, Earth Dragon | Yes | 2K26 charId 822 (221) |
 
-✓ = canon approved (book evidence in the character file). Ricochet (the Aerialist's second half, not one of the ten): LP 11, Exp 2, SU 9; Libra, Earth Dragon.
+✓ = canon approved (book evidence in the character file). Ricochet is now his own character (split from The Aerialist 2026-11-21 per Mars's order — Ospreay IS The Aerialist); his row is above.
 
 ## What was delivered (staged)
 
-- **11 character files** in `characters/` → PR home `docs/characters/wave3b/*.md`. Eleven files cover all ten wrestlers: the Titan file covers Titan alone (Abyss + Khali split into their own files 2026-11-21 per Mars's order — standalone characters, not Titan attires), the Aerialist file covers Ospreay + Ricochet (one dual character). Each file: canon + book evidence, real counterpart + sources, numbers with full working, astrology, bio, moveset, model notes, caveats.
+- **12 character files** in `characters/` → PR home `docs/characters/wave3b/*.md`. Twelve files cover eleven wrestlers: the Titan file covers Titan alone (Abyss + Khali split into their own files 2026-11-21 per Mars's order — standalone characters, not Titan attires), the Aerialist file covers Ospreay alone (Ricochet split into his own file 2026-11-21 per Mars's order — his own character, not a second half). Each file: canon + book evidence, real counterpart + sources, numbers with full working, astrology, bio, moveset, model notes, caveats.
 - **Moveset registry fragment** `moveset_sources_additions.json`: 9 wrestlers, 12 movesets, 217 moves — ready to merge into `assets/moves/moveset_sources.json` (see STAGING-README.md for the merge + the script extension it needs).
 - **Audit data:** `computed_numbers_wave3b.json` (all numerology with working), `key_moves.json` (every extracted move with provenance), `validate_numbers.py` + `compute_wave3b.py` + `extract_moves.py` + `write_characters.py` (the generators, so everything is reproducible).
 
 ## Key findings (verified, not assumed)
 
-1. **Chyna stands alone (Mars's ruling, 2026-11-21 ~12:48).** Melissa Kennedy IS the Stephanie + Chyna blend, solved by body-morphing Stephanie toward Chyna — not a third character. Chyna is her OWN character with a name that is Mars's call. PR #259's Chyna→Melissa mapping is superseded.
-2. **Ricochet IS in 2K26 — charId 822, proven by fingerprint.** 630 Senton + Vertigo finishers, "Puma Comeback", "Puma 1" taunts, "One & Only Feint", "Gun Stun". The SDB string data corroborates ("RICOCHET", "RICOCHET 1", "RICOCHET 2"). CharId 1504 also has a 630 Senton — that is Vikingo, not Ricochet.
+1. **Chyna stands alone (Mars's ruling, 2026-11-21 ~19:01).** Melissa Kennedy IS Stephanie McMahon with a Chyna-type build via 2K26 body morphing (PR #268) — not the old 0.5 blend. Chyna is her OWN character with a name that is Mars's call. PR #259's Chyna→Melissa mapping is superseded (wiring corrected the same day).
+2. **Ricochet IS in 2K26 — charId 822, proven by fingerprint.** 630 Senton + Vertigo finishers, "Puma Comeback", "Puma 1" taunts, "One & Only Feint", "Gun Stun". The SDB string data corroborates ("RICOCHET", "RICOCHET 1", "RICOCHET 2"). CharId 1504 also has a 630 Senton — that is Vikingo, not Ricochet. His moveset lives under `ricochet` in the registry now (split 2026-11-21 — Ospreay IS The Aerialist).
 3. **CharId 1097 is NOT Matt Hardy — disproven.** Its finishers are Dominator 1/2, The Last Ride 1, Spinning Powerbomb 2 — a big-man template, an exact duplicate of charId 1084, with no Twist of Fate / Side Effect / Swanton in 264 slots. The stock audit only ever listed it as a "could be Hardy, Riddle, or another Matt" guess.
 4. **The AKI games do NOT map finishers.** Their gaps file says so, and the proof is in the data: Austin's "Front Special" reads as "STO 02", Kane's as "TKO", HBK's as "Super Snap Powerbomb 02", Angle's as "Old Man Flop" (dmg 5). So no AKI move is claimed as a finisher or signature for Matt Hardy or Shane McMahon — every AKI move is recorded as a key move, and their true finishers (Twist of Fate, Leap of Faith) are flagged as owed via a later 2K pull.
 5. **Animal has no moveset anywhere held.** Not in 2K26, not in any of the five AKI N64 games. Only the VPW64 combined LOD tag-team set exists (Doomsday Device verified in it) — that is the tag team's set, not his singles moveset, and it is not recorded as one.
@@ -44,9 +47,10 @@
 ## What is still owed
 
 - **Chyna's canon name** — Mars's call.
+- **Ricochet's canon name** — Mars's call (split from The Aerialist 2026-11-21; working label RICOCHET).
 - **Abyss's + Great Khali's canon names** — Mars's call (split from Titan 2026-11-21; working labels ABYSS / GREAT_KHALI).
 - **The Animal's moveset** — needs a WWE 2K17/2K18/2K19 legend pull (data not yet held).
-- **Ospreay-half moveset** — needs an AEW-game pull or a later 2K pull (data not yet held).
+- **The Aerialist's (Ospreay's) moveset** — needs an AEW-game pull or a later 2K pull (data not yet held). Registry holds 0 moves for `the_aerialist`; nothing invented.
 - **Matt Hardy + Shane McMahon finishers** — Twist of Fate / Leap of Faith / Coast to Coast need a 2K20/2K22-era pull (data not yet held). Their AKI move pools ARE in the registry.
 - **Moveset clips** — every registry move has `clip: null` with an honest `clip_status` (2K26 clips do not exist as Bannon clips yet; AKI clips are not yet linked). The roster merge is intentionally skipped (see STAGING-README.md): unclipped moves cannot seed roster sets, and the six existing generic sets must not be overwritten with empty partials.
 - **The PR itself** — blocked on the execution-risk flag (see STAGING-README.md).

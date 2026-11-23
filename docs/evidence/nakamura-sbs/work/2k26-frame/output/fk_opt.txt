@@ -1,0 +1,94 @@
+cube rotations: 24
+
+baseline global score (no fixes): 1467.8
+
+=== greedy pass (group scores) ===
+  J_Hips         torso    681.7 -> left            X-90    70.8 (2nd left D[1, -1, 1]-120 70.8)
+  J_Spine1       torso     70.8 -> conj            Y+90    61.2 (2nd right X+90 69.0)
+  J_Spine2       torso     61.2 -> conj            Y+90    52.8 (2nd conj D[1, -1, 1]+120 58.6)
+  J_Chest        torso     52.8 -> conj            X-90    48.8 (2nd left X-90 49.7)
+  J_Neck         torso     48.8 -> conj           Y+180    43.6 (2nd conj Y+90 44.6)
+  J_Head         torso     43.6 -> identity (best left I 43.6, no gain)
+  J_Leg_L        legL     218.6 -> conj            Z-90    98.0 (2nd conj D[-1, 1, 1]-120 122.3)
+  J_Knee_L       legL      98.0 -> conj  D[1, -1, 1]-120    86.2 (2nd conj Z-90 86.2)
+  J_Foot_L       legL      86.2 -> identity (best left I 86.2, no gain)
+  J_Toe_L        legL      86.2 -> identity (best left I 86.2, no gain)
+  J_Leg_R        legR      78.2 -> identity (best left I 78.2, no gain)
+  J_Knee_R       legR      78.2 -> right          X+180    65.7 (2nd right X-90 65.7)
+  J_Foot_R       legR      65.7 -> identity (best left I 65.7, no gain)
+  J_Toe_R        legR      65.7 -> identity (best left I 65.7, no gain)
+  J_Clavicle_L   arm        0.0 -> identity (best left I 0.0, no gain)
+  J_Shoulder_L   arm        0.0 -> identity (best left I 0.0, no gain)
+  J_Elbow_L      arm        0.0 -> identity (best left I 0.0, no gain)
+  J_Wrist_L      arm        0.0 -> identity (best left I 0.0, no gain)
+  J_Clavicle_R   arm        0.0 -> identity (best left I 0.0, no gain)
+  J_Shoulder_R   arm        0.0 -> identity (best left I 0.0, no gain)
+  J_Elbow_R      arm        0.0 -> identity (best left I 0.0, no gain)
+  J_Wrist_R      arm        0.0 -> identity (best left I 0.0, no gain)
+
+global score after greedy: 170.5
+
+=== refinement passes (global score, joint-wise) ===
+  pass0 J_Hips         -> conj E[0, 1, 1]180 (170.5 -> 161.4)
+  pass0 J_Spine2       -> conj D[1, -1, 1]+120 (161.4 -> 155.4)
+  pass0 J_Neck         -> right X-90 (155.4 -> 151.2)
+  pass0 J_Leg_L        -> conj D[-1, 1, 1]-120 (151.2 -> 127.9)
+  pass0 J_Knee_L       -> left X+90 (127.9 -> 96.2)
+  pass 0 done, global=96.2, changed=True
+  pass 1 done, global=96.2, changed=False
+
+=== FINAL FIXES ===
+  J_Hips         conj E[0, 1, 1]180
+  J_Spine1       conj Y+90
+  J_Spine2       conj D[1, -1, 1]+120
+  J_Chest        conj X-90
+  J_Neck         right X-90
+  J_Head         identity
+  J_Leg_L        conj D[-1, 1, 1]-120
+  J_Knee_L       left X+90
+  J_Foot_L       identity
+  J_Toe_L        identity
+  J_Leg_R        identity
+  J_Knee_R       right X+180
+  J_Foot_R       identity
+  J_Toe_R        identity
+  J_Clavicle_L   identity
+  J_Shoulder_L   identity
+  J_Elbow_L      identity
+  J_Wrist_L      identity
+  J_Clavicle_R   identity
+  J_Shoulder_R   identity
+  J_Elbow_R      identity
+  J_Wrist_R      identity
+
+global score: no-fix vs solved = see above; wrote /home/hatch/workspace/nakamura-side-by-side/work/2k26-frame/output/frame_fixes.json
+
+Kinshasa 1 rec559 f0 SOLVED (Y-down cm):
+  J_Hips     [0.0, -93.3, 0.0]
+  J_Head     [-1.9, -162.1, -2.2]
+  J_Foot_L   [-1.7, -6.0, -4.2]
+  J_Foot_R   [-1.5, -0.4, -32.5]
+  J_Knee_L   [-18.6, -50.5, 4.9]
+  J_Knee_R   [15.5, -44.8, -22.8]
+  J_Wrist_L  [-21.9, -86.9, 33.6]
+  J_Wrist_R  [18.2, -93.5, -48.8]
+  J_Elbow_L  [-19.9, -112.4, 21.9]
+  J_Elbow_R  [8.7, -117.4, -37.4]
+  J_Toe_L    [-9.0, 3.5, -6.8]
+  J_Toe_R    [-12.8, 2.4, -29.0]
+  torso pitch from vertical: 2.4deg
+
+Kinshasa 1 rec445 f0 SOLVED (Y-down cm):
+  J_Hips     [-30.1, -71.7, -31.4]
+  J_Head     [-30.3, -140.8, -35.3]
+  J_Foot_L   [-78.2, 1.2, -66.8]
+  J_Foot_R   [-18.4, -19.3, -2.8]
+  J_Knee_L   [-51.3, -33.7, -46.6]
+  J_Knee_R   [-55.5, -25.3, -33.4]
+  J_Wrist_L  [-22.4, -116.9, -76.7]
+  J_Wrist_R  [-38.9, -105.5, -71.9]
+  J_Elbow_L  [2.1, -127.4, -67.9]
+  J_Elbow_R  [-51.5, -102.6, -46.9]
+  J_Toe_L    [-89.7, 4.3, -63.8]
+  J_Toe_R    [-10.8, -28.0, 1.1]
+  torso pitch from vertical: 3.2deg

@@ -1,0 +1,26 @@
+node:events:505
+    throw er; // Unhandled 'error' event
+    ^
+
+Error: listen EADDRINUSE: address already in use :::8944
+    at Server.setupListenHandle [as _listen2] (node:net:2390:16)
+    at listenInCluster (node:net:2499:12)
+    at Server.listen (node:net:2624:7)
+    at /home/hatch/workspace/bannon-arenas-shows/arenas/stage/tools/harness/harness_lib.cjs:29:31
+    at new Promise (<anonymous>)
+    at serve (/home/hatch/workspace/bannon-arenas-shows/arenas/stage/tools/harness/harness_lib.cjs:29:10)
+    at /home/hatch/workspace/bannon-arenas-shows/arenas/stage/tools/harness/capture_bannon_arenas.cjs:35:21
+    at Object.<anonymous> (/home/hatch/workspace/bannon-arenas-shows/arenas/stage/tools/harness/capture_bannon_arenas.cjs:271:3)
+    at Module._compile (node:internal/modules/cjs/loader:1929:14)
+    at Object..js (node:internal/modules/cjs/loader:2060:10)
+Emitted 'error' event on Server instance at:
+    at emitErrorNT (node:net:2478:8)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -98,
+  syscall: 'listen',
+  address: '::',
+  port: 8944
+}
+
+Node.js v24.22.1

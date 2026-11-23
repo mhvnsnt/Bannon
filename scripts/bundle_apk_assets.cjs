@@ -29,6 +29,9 @@
  *                      the test, not the directory listing, or the APK carries 3.6 GB of workbench.
  *   assets/moves/clips only the captures named by combat_clip_map.json — the ones a strike or a
  *                      grapple reaches on the hot path. 27 clips, 7.6 MB.
+ *   assets/moves/2k26/clips-animit every decoded 2K26 clip (stock 97 + mod-pack 135),
+ *                      gzipped like the captures below (207.5 MB raw -> ~19 MB) — the
+ *                      clips brick resolves them by manifest, so the manifest ships too.
  * WHAT KEEPS STREAMING: the other ~950 clips (257 MB), the tag captures (77 MB — a tag match can
  * afford to wait), environments, props. Those are opt-in content, not the first ten seconds.
  * assets/characters also streams: 31 wired character folders, 69 GLBs, 1,300 MB (measured with
@@ -80,8 +83,23 @@ const add = rel => { const abs = R(rel);
 // wired-model scan above can never find them. Measured 2026-11-21 playing the bundled payload by
 // touch (tools/harness/phone_play.cjs --site): 22 of them 404'd in every match. The KayKit CROWD
 // (assets/models/crowd, 6 MB) is deliberately NOT bundled — it is opt-in now (see bannon_kaykit.js).
+// assets/reference/modhunt/glb/rings (~0.4 MB): the six/eight-sided ring GLBs
+// (sixsided_*.glb, eightsided_*.glb) load BY NAME at runtime
+// (BANNON_RING_NSIDED: RING_DIR + file), so the wired-model scan above can never find them
+// — same trap as the KayKit props. The 2K26 kit dir
+// (assets/reference/wwe2k26/glb/arena/) had the same by-name problem; ported from
+// main #355 (2026-11-22), the five runtime-loaded folders are now in BOTH lists.
+// assets/props/2k26 (append-wire-all, 2026-11-23): the choosable catalogs
+// brick names 19 prop GLBs (ring bell, chairs, tables, ladders, MITB case,
+// bats, stairs, cone, shinai, sledgehammer) as picker entries. They are
+// string literals in the brick, but the wired-model scan above only looks
+// in assets/models/, so they would never be found. VM lane: measure the dir
+// first (du -sh assets/props/2k26) — if it holds far more than the 19 named
+// props, ship only the 19 named files instead of the whole dir.
 for (const dir of ['assets/vendor', 'assets/ring', 'assets/js', 'assets/models/props',
                    'assets/models/mdickie_char', 'assets/mocap/open', 'assets/tron', 'assets/models/arena_props',
+                   'assets/reference/modhunt/glb/rings',
+                   'assets/props/2k26',
                    // Front-end data for the shows / creation suite / God Within / match-type and mode
                    // screens (Muse's 2026-11-20/21 wave). All fetched at runtime, ~11 MB together;
                    // shipping gate #7 named every one of them when they landed without being bundled.
@@ -157,6 +175,35 @@ if (!REPORT){
   }
 }
 
+// ── EVERY 2K26 DECODED CLIP (clips-animit), GZIPPED ──────────────────────────────────────────
+// Same treatment as the captures above: the clips brick (BANNON_CLIPS2K26) resolves clips by
+// manifest + hash, so the whole dir ships gzipped (.jgz) and the manifest ships plain.
+// 232 files, 207.5 MB raw -> ~19 MB. The .jgz rule from above applies: never ".gz".
+add('assets/moves/2k26/clips-animit/clips-manifest.json');
+let gz2Count = 0, gz2Raw = 0, gz2Out = 0;
+{
+  const dir2 = R('assets/moves/2k26/clips-animit');
+  if (fs.existsSync(dir2)){
+    if (!REPORT){
+      const outDir2 = path.join(DEST, 'assets/moves/2k26/clips-animit');
+      fs.mkdirSync(outDir2, { recursive:true });
+      for (const f of fs.readdirSync(dir2)){
+        if (!f.endsWith('.json') || f === 'clips-manifest.json') continue;
+        const raw = fs.readFileSync(path.join(dir2, f));
+        const gz = zlib.gzipSync(raw, { level: 9 });
+        fs.writeFileSync(path.join(outDir2, f + '.jgz'), gz);
+        gz2Count++; gz2Raw += raw.length; gz2Out += gz.length;
+      }
+    } else {
+      for (const f of fs.readdirSync(dir2)){
+        if (!f.endsWith('.json') || f === 'clips-manifest.json') continue;
+        const raw = fs.readFileSync(path.join(dir2, f));
+        gz2Count++; gz2Raw += raw.length; gz2Out += zlib.gzipSync(raw, { level: 9 }).length;
+      }
+    }
+  }
+}
+
 // The hot combat set used to ALSO be shipped uncompressed, to spare the first strike of a match an
 // inflate. That is what collided with the gzipped copy in Android's asset merger, and it was never
 // worth much: gunzipSync on a clip this size is about a millisecond. ONE file per clip, compressed.
@@ -171,8 +218,10 @@ if (REPORT){
   console.log('  ---------------------------------------------');
   console.log('  all captures    ' + gzCount + ' gzipped          ' + MB(gzRaw) + ' -> ' + MB(gzOut) +
               '  (' + (100*gzOut/Math.max(1,gzRaw)).toFixed(0) + '%)');
+  console.log('  2k26 clips      ' + gz2Count + ' gzipped          ' + MB(gz2Raw) + ' -> ' + MB(gz2Out) +
+              '  (' + (100*gz2Out/Math.max(1,gz2Raw)).toFixed(0) + '%');
   console.log('  ---------------------------------------------');
-  console.log('  TOTAL           ' + (picks.length + gzCount) + ' files            ' + MB(total + gzOut));
+  console.log('  TOTAL           ' + (picks.length + gzCount + gz2Count) + ' files            ' + MB(total + gzOut + gz2Out));
   console.log('\n  still streamed from the CDN: environments (200 MB), raw mocap FBX (1.2 GB),');
   console.log('  reference art, characters (1,300 MB / 69 GLBs — too big to bundle).');
   console.log('  Every ANIMATION now ships in the package.');
@@ -187,6 +236,7 @@ for (const p of picks){
   fs.copyFileSync(R(p.rel), dst);
   copied++;
 }
-console.log('bundled ' + (copied + gzCount) + ' asset files into the APK (' + MB(total + gzOut) + '): ' +
+console.log('bundled ' + (copied + gzCount + gz2Count) + ' asset files into the APK (' + MB(total + gzOut + gz2Out) + '): ' +
             modelCount + ' wired models, ' + gzCount + ' captures gzipped ' + MB(gzRaw) + ' -> ' + MB(gzOut) +
+            ', ' + gz2Count + ' 2K26 clips gzipped ' + MB(gz2Raw) + ' -> ' + MB(gz2Out) +
             ', engine vendor + ring art');

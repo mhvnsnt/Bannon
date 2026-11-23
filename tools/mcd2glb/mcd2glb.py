@@ -15,15 +15,25 @@ Conventions (verified against real files):
   verified outward-pointing, geometric face normals disagree 200/0) — each
   triangle's index order is reversed on export for glTF CCW front faces.
 - Skin: trailing block [u16 pal][u16 N][nv*N u16 idx][nv*N u8 weights][nv*4 u8 aux].
-  Top-4 influences by weight exported as JOINTS_0/WEIGHTS_0, with DROPPED weight
-  REDISTRIBUTED to the dropped bone's nearest kept ancestor (parent walk) instead
-  of renormalized away: 2K's helper bones (H_ twist/RBF/jiggle, up to 48% of a
-  mesh's skin weight) follow their J_ parent through the hierarchy, so the parent
-  is the best single-bone stand-in for the helper's motion. Only weight with no
-  kept ancestor renormalizes proportionally (the old behavior, now the fallback).
-  Measured on Cody/CM Punk: body mean dropped mass 2.3% (max 34%), jacket mean
-  7.7% (84% of verts) — all of it previously renormalized onto the wrong bones,
-  which is the skin-weight stretching Mars sees in-game.
+  ALL influences are exported, up to 16 per vertex, across JOINTS_0..3 /
+  WEIGHTS_0..3 (4 per set, strongest first, so JOINTS_0 holds the top 4).
+  2K stores up to 16 influences/vertex (N=8 on body/jacket, 3 on shoes);
+  the pre-2026-11-22 converter kept only the top 4 and REDISTRIBUTED the
+  dropped weight to the dropped bone's nearest kept ancestor (parent walk)
+  — a lossy stand-in that cost body mean 2.3% (max 34%), jacket mean 7.7%.
+  Redistribution survives ONLY as the >16 fallback (defensive: the parser
+  caps N at 16, so it should never fire). Only sets the mesh actually
+  needs are emitted (N<=4 -> JOINTS_0 only). Consumers that read only
+  JOINTS_0 (three.js r128, the web engine) get the top 4, which three
+  renormalizes at load; full-fidelity consumers (Blender, UE5, the
+  universal-rig retarget) get all 16.
+- `vector` weight is STRIPPED at conversion (bone-twist lane, 2026-11-22):
+  `vector` is a static childless bone at the origin (skin joint 0) that
+  the source loads with shoe skin; verts weighted to it stay at rest
+  while the foot moves, so boots fold/explode on knee flex. Its weight
+  redistributes proportionally to the vertex's other influences;
+  vector-only verts take their nearest foot joint. The idle lane's
+  strip_vector_weights.py does the same repair on already-converted GLBs.
 - Skeletons: an attire .mcd's skeleton is a SUPERSET of the baseModel skeleton
   by bone NAME (verified: 0 base bones missing in any attire; parents match by
   name; rotations identical; positions differ by <=4.6cm on a few bones), but
@@ -32,7 +42,7 @@ Conventions (verified against real files):
   a UNIFIED skeleton (base bones first, then each file's new bones by name)
   and every mesh's skin indices are remapped through bone names. Without this,
   attire verts bound to bones >= 175 pointed at joints that don't exist.
-  JOINTS_0 is u16 when the unified skeleton exceeds 256 bones, else u8.
+  JOINTS_* are u16 when the unified skeleton exceeds 256 bones, else u8.
 """
 import struct, json, sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -304,21 +314,47 @@ def build_glb(mcds, out_path, name='character', lod0_only=False):
                 cdata += struct.pack('<3f', r/255.0, g/255.0, b/255.0)
             bv = w.add_data(bytes(cdata), 34962)
             attrs['COLOR_0'] = w.add_accessor(bv, 5126, nv, 'VEC3')
-        # JOINTS_0 / WEIGHTS_0 (top 4) — only when a skeleton exists.
-        # Skin indices are remapped through bone names into the unified
-        # skeleton (attire files number shared bones differently).
-        # PARENT REDISTRIBUTION (2K skinning fix): the old code renormalized
-        # the top-4 sum, silently moving dropped helper weight onto unrelated
-        # kept bones (up to 34% of a vertex's weight on the body, 84% of
-        # jacket verts affected). Dropped weight now flows to the dropped
-        # bone's nearest KEPT ancestor — helpers follow their J_ parent, so
-        # the parent is the correct stand-in. Only weight with no kept
-        # ancestor falls back to proportional renormalization.
+        # JOINTS_0..3 / WEIGHTS_0..3 (ALL influences, up to 16) — only when
+        # a skeleton exists. Skin indices are remapped through bone names
+        # into the unified skeleton (attire files number shared bones
+        # differently).
+        # 16-INFLUENCE (2026-11-22): 2K stores up to 16 influences/vertex
+        # and the old converter kept only the top 4, REDISTRIBUTING the
+        # dropped weight to the dropped bone's nearest KEPT ancestor. That
+        # was lossy (body mean 2.3%, jacket mean 7.7%, max 34% moved onto
+        # stand-in bones) and it made every downstream repair that read
+        # only JOINTS_0 blind to the dropped helper weight — the Brodie
+        # Lee pants tears were 135/7,395 triangles flipping from hidden
+        # JOINTS_1 weight. Now every influence is emitted (strongest
+        # first, 4 per set); redistribution survives only as the >16
+        # fallback (the parser caps N at 16, so it should never fire).
         if sidx and sw and nbones:
             src_parents = [b['parent'] for b in mcd.bones]
-            jdata = bytearray(); wdata = bytearray()
+            # VECTOR STRIP (bone-twist lane, 2026-11-22): `vector` is a
+            # STATIC, childless bone at the origin (skin joint 0) that the
+            # source loads with shoe skin (Cody's M_Shoes: 76.7% of all
+            # shoe weight). Verts weighted to a static bone stay at rest
+            # while the foot moves, so boots fold/explode on every knee
+            # flex. Strip its weight at conversion and let the later
+            # tot-normalization redistribute it proportionally to the
+            # vertex's other influences. A vertex weighted ONLY to
+            # `vector` takes its nearest foot joint (J_Foot/J_Toe, by
+            # rest-pose distance in game coords) at full weight. This is
+            # the permanent in-converter form of the idle lane's
+            # strip_vector_weights.py (kept as a repair tool for
+            # already-converted GLBs); stripping BEFORE selection also
+            # lets a real influence into the emitted sets instead of
+            # wasting a slot on the static bone.
+            vector_idx = next((i for i, b in enumerate(mcd.bones)
+                               if b['name'] == 'vector'), None)
+            foot_idx = [i for i, b in enumerate(mcd.bones)
+                        if b['name'] in ('J_Foot_L', 'J_Foot_R',
+                                         'J_Toe_L', 'J_Toe_R')]
             wide = nbones > 256
             redistributed = 0.0; unassigned = 0.0; total_w = 0.0
+            stripped_vec = 0.0; vec_only = 0
+            rows = []  # per-vertex ([joints], [weights]), <=16, strongest first
+            max_inf = 0
             for v in range(nv):
                 # Merge duplicate source bones FIRST: the .mcd skin block can
                 # list the same bone twice for one vertex (288/731 kneepad
@@ -329,58 +365,107 @@ def build_glb(mcds, out_path, name='character', lod0_only=False):
                 for k in range(len(sidx[v])):
                     s = sidx[v][k]
                     merged[s] = merged.get(s, 0.0) + sw[v][k]
-                order = sorted(merged, key=lambda s: -merged[s])
-                kept = order[:4]
-                kept_set = set(kept)
-                acc = {s: merged[s] for s in kept}
+                if vector_idx is not None and vector_idx in merged:
+                    vw = merged.pop(vector_idx)
+                    stripped_vec += vw
+                    if not merged:
+                        # vector-only vert: nearest foot joint, full weight
+                        pv = pos[v]
+                        if foot_idx:
+                            best = min(
+                                foot_idx,
+                                key=lambda fi: sum(
+                                    (pv[c] - mcd.bones[fi]['pos'][c]) ** 2
+                                    for c in range(3)))
+                            merged[best] = vw
+                        elif len(mcd.bones) > 1:
+                            # no foot joints in this file (non-character
+                            # skeleton): pin to bone 1, the skeleton root
+                            merged[1] = vw
+                        else:
+                            merged[vector_idx] = vw
+                        vec_only += 1
+                # Drop zero-weight influences (they carry nothing; the old
+                # top-4 code let them occupy slots). Degenerate all-zero
+                # verts are handled below.
+                merged = {s: wt for s, wt in merged.items() if wt > 0}
                 total_w += sum(merged.values())
-                for s in order[4:]:
-                    w_drop = merged[s]
-                    # walk up the parent chain to the nearest kept ancestor
-                    anc = s
-                    target = None
-                    seen_chain = set()
-                    while 0 <= anc < len(src_parents):
-                        p = src_parents[anc]
-                        if p < 0 or p in seen_chain:
-                            break
-                        seen_chain.add(p)
-                        if p in kept_set:
-                            target = p
-                            break
-                        anc = p
-                    if target is not None:
-                        acc[target] = acc.get(target, 0.0) + w_drop
-                        redistributed += w_drop
-                    else:
-                        unassigned += w_drop
+                order = sorted(merged, key=lambda s: -merged[s])
+                if len(order) > 16:
+                    # >16 fallback (defensive — the parser caps N at 16, so
+                    # this should never fire): keep the top 16, redistribute
+                    # the rest to the nearest kept ancestor (the old top-4
+                    # rule, extended to 16).
+                    kept = order[:16]
+                    kept_set = set(kept)
+                    acc = {s: merged[s] for s in kept}
+                    for s in order[16:]:
+                        w_drop = merged[s]
+                        # walk up the parent chain to the nearest kept ancestor
+                        anc = s
+                        target = None
+                        seen_chain = set()
+                        while 0 <= anc < len(src_parents):
+                            p = src_parents[anc]
+                            if p < 0 or p in seen_chain:
+                                break
+                            seen_chain.add(p)
+                            if p in kept_set:
+                                target = p
+                                break
+                            anc = p
+                        if target is not None:
+                            acc[target] = acc.get(target, 0.0) + w_drop
+                            redistributed += w_drop
+                        else:
+                            unassigned += w_drop
+                else:
+                    acc = merged
                 tot = sum(acc.values()) or 1.0
                 # order slots by final (accumulated) weight, descending
-                final = sorted(acc.items(), key=lambda kv: -kv[1])[:4]
+                final = sorted(acc.items(), key=lambda kv: -kv[1])
                 joints = [remap[s] if s < len(remap) else 0 for s, _ in final]
-                weights = [w / tot for _, w in final]
-                while len(joints) < 4:
-                    joints.append(0); weights.append(0.0)
-                if sum(weights) == 0.0:
+                weights = [wt / tot for _, wt in final]
+                if not joints or sum(weights) == 0.0:
                     # Degenerate source vertex (all-zero weights; 4 exist in
                     # Iyo Sky's hair/pierce). Pin it rigidly to its first
                     # influence instead of letting it collapse to the origin
                     # when animated — and silence Blender's "not assigned to
                     # bone(s)" error.
-                    weights[0] = 1.0
-                if wide:
-                    jdata += struct.pack('<4H', *joints)
-                else:
-                    jdata += struct.pack('<4B', *joints)
-                wdata += struct.pack('<4f', *weights)
-            if total_w > 0 and (redistributed + unassigned) > 0:
-                print(f"  skin {mod['name']}: redistributed "
-                      f"{100*redistributed/total_w:.1f}% to kept ancestors, "
-                      f"{100*unassigned/total_w:.1f}% unassigned (renormalized)")
-            bv = w.add_data(bytes(jdata), 34962)
-            attrs['JOINTS_0'] = w.add_accessor(bv, 5123 if wide else 5121, nv, 'VEC4')
-            bv = w.add_data(bytes(wdata), 34962)
-            attrs['WEIGHTS_0'] = w.add_accessor(bv, 5126, nv, 'VEC4')
+                    first = sidx[v][0] if len(sidx[v]) else 0
+                    joints = [remap[first] if first < len(remap) else 0]
+                    weights = [1.0]
+                rows.append((joints, weights))
+                max_inf = max(max_inf, len(joints))
+            nsets = (max_inf + 3) // 4
+            if total_w > 0 and (redistributed + unassigned + stripped_vec) > 0:
+                pre = total_w + stripped_vec
+                print(f"  skin {mod['name']}: {max_inf} max influences "
+                      f"({nsets} set(s)); redistributed "
+                      f"{100*redistributed/pre:.1f}% to kept ancestors, "
+                      f"{100*unassigned/pre:.1f}% unassigned (renormalized), "
+                      f"{100*stripped_vec/pre:.1f}% vector stripped "
+                      f"({vec_only} vector-only verts -> foot joints)")
+            elif max_inf > 4:
+                print(f"  skin {mod['name']}: {max_inf} max influences "
+                      f"({nsets} set(s)), lossless")
+            for si in range(nsets):
+                jdata = bytearray(); wdata = bytearray()
+                for joints, weights in rows:
+                    js = joints[si*4:(si+1)*4]
+                    ws = weights[si*4:(si+1)*4]
+                    while len(js) < 4:
+                        js.append(0); ws.append(0.0)
+                    if wide:
+                        jdata += struct.pack('<4H', *js)
+                    else:
+                        jdata += struct.pack('<4B', *js)
+                    wdata += struct.pack('<4f', *ws)
+                bv = w.add_data(bytes(jdata), 34962)
+                attrs[f'JOINTS_{si}'] = w.add_accessor(
+                    bv, 5123 if wide else 5121, nv, 'VEC4')
+                bv = w.add_data(bytes(wdata), 34962)
+                attrs[f'WEIGHTS_{si}'] = w.add_accessor(bv, 5126, nv, 'VEC4')
         # indices (2K stores triangles wound clockwise / D3D convention; stored
         # normals verified outward-pointing, so reverse each triangle for glTF CCW)
         if idx:
