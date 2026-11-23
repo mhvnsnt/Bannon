@@ -408,6 +408,106 @@ Findings from the proof (see PS2-SLOT-PROOF.md for the per-slot table):
   multi-mesh hair (Kelly Kelly's M_Hair + M_Hair2), the second mesh
   stays visible. `setPart('HAIR')` hides all of the slot's meshes.
 
+## PS-3 limb fit + morph-aware fit (2026-11-23, v1.3.0)
+
+The part-swap program's PS-3 lane fixed the two fits PS-2 left open:
+the limb slots (ELBOW_PADS / KNEE_PADS, unprovable on the body-centre
+fit) and fitting onto morphed targets. Per-slot report + renders:
+`docs/2k26-customize/PS3-SLOT-PROOF.md` and
+`docs/2k26-customize/renders/ps3-*.png`.
+
+Engine changes in v1.3.0 (all in this PR):
+
+- **Limb fit (`fit:'limb'`).** ELBOW_PADS / KNEE_PADS now fit in three
+  steps. (1) The body-centre per-axis fit, as before — it gets the
+  pad's x right. (2) A joint anchor: the pad's y/z centre moves onto
+  the joint it hangs from (the dominant skin-weight joint closest to
+  the fitted mesh centre, resolved to the target skeleton by name —
+  weight alone would pick hip helpers for knee pads). The donor's own
+  joint positions are unusable (raw 2K26 conversions carry a mirrored
+  skeleton frame: J_Head at y=0.40, J_Knee_R at y=1.59), so the anchor
+  is identified by name and positioned from the target skeleton. x
+  stays body-fit: the elbow pad's centre sits ~3cm outboard of
+  J_Elbow (it wraps the outer elbow), so a full joint anchor would
+  bury it inboard. (3) A per-station push-out of the limb volume: the
+  limb slopes (~13° in T-pose), tapers, and sits up to 14mm off the
+  pad's centreline at the inboard end, so a single anchor cannot
+  follow it (smoke: the arm's top broke through the pad's inboard
+  edge by 23mm even with the anchor right). Each station along the
+  pad's long axis gets its own elliptical profile from the target
+  body's verts there, and pad verts inside the ellipse are pushed out
+  to just past the surface (3% + 12mm clearance — NOT the body
+  push-out's 5mm: the ellipse undershoots a boxy limb cross-section
+  by up to 8mm at the diagonal bins, plus ~3mm facet sag; push
+  capped at 8cm — the legitimate dressed-limb pushes reach ~7.6cm
+  at the knee front). Target verts further than 0.15m from the
+  joint are excluded (0.20m for leg-axis limbs — the same leg's
+  thigh at the top stations sits 0.15–0.16m from the knee joint,
+  and cutting it off truncates the profile where the pad's top rim
+  must clear the thigh; the same-side filter already excludes the
+  other leg), and leg-axis limbs only take verts on the joint's
+  side of the midline — the first cut's 0.25m cutoff let the other
+  leg's inner thigh contaminate the profile and exploded both
+  kneepads across the midline. Dangling chains (mesh name
+  contains 'chain') skip the limb treatment entirely and keep the
+  body fit — the anchor would lift a hanging chain onto the joint.
+  No resolvable joint: the part keeps the body-centre fit (PS-2
+  behaviour), no crash.
+- **Garment-aware limb profile.** The station profiles are built from
+  the DRESSED limb, not the nude body: each station's ellipse
+  expands to the target's skin-tight UNDER garments (tights, bottoms,
+  underwear, tops, outfits, socks, shoes — resolved through the slot
+  map by mesh name). A garment vertex counts when it sits outside
+  the body ellipse but within 3.5cm of it, tested against the BODY
+  ellipse so a loose garment cannot chain in via a tight one; only
+  the radii grow, the centre stays the body's. Outer layers are
+  excluded: a jacket sleeve hugs the arm just as tightly (<=2.5cm
+  at the elbow) but the pad belongs UNDER it. Without this the pad
+  clears the nude body but renders as fragments inside the tights
+  (Sting's tights sit 11–30mm outside the body at the knee).
+- **Morph-aware fit.** When the target reference mesh carries active
+  morph targets (Body_* blends, shape keys), `_fitTo` and the
+  push-out fit against the CPU-evaluated morphed surface (base +
+  Σ influence × delta), not the unmorphed base — the GPU morphs move
+  the rendered body but leave the positions attribute unchanged, so
+  an unmorphed fit sinks the part under the morphed body. Reference
+  bounds come from `_refBox`: three's Box3.setFromObject is WRONG on
+  meshes with morph targets (computeBoundingBox expands the box by
+  the morph extremes at FULL weight regardless of the live influence
+  — Tensai M_Body: Box3 x ±0.929, y −0.055..1.755 vs the true base
+  ±0.86, 0.009..1.691, identical at influence 0.5 and 1.0), so
+  morphed meshes get manual bounds from the current positions
+  (morphed when active, base when not; donor always base). The limb
+  push-out takes the morphed positions too — the first cut forgot
+  it, and the kneepads on the morphed Tensai target rendered as
+  white fragments inside the leg (the profiles were built from the
+  smaller base legs). Fixing that exposed the second cause of the
+  fragments: the pad cleared the morphed BODY but not the morphed
+  TIGHTS over it — see the garment-aware profile above. Parts are
+  re-fitted automatically whenever morphs change: the engine's
+  applyShapeMorphs wrap re-runs the stored swaps after every morph
+  application (no new hook — the existing `_reapply` path). Bone-scale
+  morphs need no fit work (the part re-skins onto the same skeleton
+  and follows); SCULPT needs none either (it edits positions on the
+  CPU, so the fit already reads sculpted bounds, and the re-fit
+  re-fits from the donor's fresh geometry).
+
+Findings from the proof (see PS3-SLOT-PROOF.md for the per-slot table):
+
+- The limb fit's three steps were each proven necessary by a render:
+  the z-only anchor left the pad 11mm too high (arm through the lower
+  edge); the y/z anchor left the arm's top through the inboard edge
+  (slope + taper + offset); the station push-out closed it. The
+  anchor centres the pad on the joint before the push-out (the
+  push-out then expands it asymmetrically to follow the limb).
+- The morph re-fit loop works end to end: TIGHTS swapped at
+  Body_Tensai 0, morph set to 1.0, re-apply — the re-swap re-fits
+  against the morphed bounds (see the loop bounds in
+  PS3-SLOT-PROOF.md).
+- SCULPT needs no fit code: slots swapped onto a sculpted Albert
+  (shoulders/chest/arms up, muscularity 0.7) land on the sculpted
+  body, because the fit reads positions and SCULPT writes positions.
+
 ## Gaps / follow-ups (not done, not claimed)
 
 - **In-game verification** — owed after the v3 deploy: the engine has been

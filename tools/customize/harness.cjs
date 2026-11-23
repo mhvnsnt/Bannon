@@ -179,6 +179,57 @@ function ps2DonorScene(url) {
     part = fakeSkinnedMesh('M_transB_eyelash',
       [-0.05, 1.83, 0.13, 0.05, 1.83, 0.13, -0.04, 1.84, 0.14, 0.04, 1.84, 0.14],
       donorBones, [0, 0, 0, 0]);
+  } else if (url.indexOf('donor-elbowpad-small') >= 0) {
+    // PS-3: UNDERSIZED elbow pad (0.10 x 0.10 x 0.06) for the limb
+    // push-out test — its corners sit at r~0.06 from the elbow axis
+    // after the anchor, inside the r=0.09 test arm, so the push-out
+    // must move them out to ~0.098. (Checked before donor-elbowpad:
+    // this URL contains that substring.)
+    const pb = ['J_Root', 'J_Hips', 'J_Elbow_R', 'H_Hip_R_OS1', 'J_Knee_R'];
+    const skin = [];
+    for (let vi = 0; vi < 8; vi++) skin.push(2, 2, 2, 2);
+    part = fakeSkinnedMesh('M_R_Elbowpad',
+      boxPts(-0.48, 1.48, 0.0, 0.10, 0.10, 0.06), pb, skin);
+  } else if (url.indexOf('donor-elbowpad') >= 0) {
+    // PS-3: elbow pad at the donor elbow, weighted to J_Elbow_R.
+    // Donor body z-centre is 0.02; the pad sits at z=0. The target's
+    // J_Elbow_R sits at z=0.06 (see the PS-3 target setup), so the
+    // limb fit must shift the pad's z-centre to 0.06, not the
+    // body-fit z (~-0.002).
+    const pb = ['J_Root', 'J_Hips', 'J_Elbow_R', 'H_Hip_R_OS1', 'J_Knee_R'];
+    const skin = [];
+    for (let vi = 0; vi < 8; vi++) skin.push(2, 2, 2, 2);
+    part = fakeSkinnedMesh('M_R_Elbowpad',
+      boxPts(-0.48, 1.48, 0.0, 0.12, 0.18, 0.10), pb, skin);
+  } else if (url.indexOf('donor-kneepad-orphan') >= 0) {
+    // PS-3: pad weighted to a bone index that does not exist in the
+    // donor skeleton — the limb anchor must no-op (no crash, no
+    // shift) and the part keeps the body-centre fit.
+    const pb = ['J_Root', 'J_Hips', 'J_Elbow_R', 'H_Hip_R_OS1', 'J_Knee_R'];
+    const skin = [];
+    for (let vi = 0; vi < 8; vi++) skin.push(9, 9, 9, 9);
+    part = fakeSkinnedMesh('M_R_Elbowpad',
+      boxPts(-0.48, 1.48, 0.0, 0.12, 0.18, 0.10), pb, skin);
+  } else if (url.indexOf('donor-kneepad-chain') >= 0) {
+    // PS-3: a dangling chain (not a pad) — the limb treatment must
+    // SKIP it entirely (name contains 'chain'), keeping the PS-2
+    // body fit. (Checked before donor-kneepad: substring.)
+    const pb = ['J_Root', 'J_Hips', 'J_Elbow_R', 'H_Hip_R_OS1', 'J_Knee_R'];
+    const skin = [];
+    for (let vi = 0; vi < 8; vi++) skin.push(4, 4, 4, 4);
+    part = fakeSkinnedMesh('M_L_Kneepad_Chain',
+      boxPts(0.143, 0.57, 0.01, 0.10, 0.25, 0.06), pb, skin);
+  } else if (url.indexOf('donor-kneepad') >= 0) {
+    // PS-3: knee pad weighted DOMINANTLY to the hip helper
+    // H_Hip_R_OS1 (6/8 verts, like the real CM Punk pad where the hip
+    // helper outranks J_Knee_R) — the anchor must still pick J_Knee_R
+    // by proximity to the fitted mesh centre. The hip helper sits at
+    // z=-0.01, the knee at z=0.05: a 6cm difference, decisive.
+    const pb = ['J_Root', 'J_Hips', 'J_Elbow_R', 'H_Hip_R_OS1', 'J_Knee_R'];
+    const skin = [];
+    for (let vi = 0; vi < 8; vi++) { const b = vi < 6 ? 3 : 4; skin.push(b, b, b, b); }
+    part = fakeSkinnedMesh('M_R_Kneepad',
+      boxPts(-0.143, 0.57, 0.01, 0.14, 0.20, 0.09), pb, skin);
   } else return null;
   ps2Served = part;
   const meshes = [head, body, part];
@@ -213,6 +264,20 @@ function meshCentreY(mesh) {
   let s = 0;
   for (let i = 0; i < p.count; i++) s += p.getY(i);
   return s / p.count;
+}
+// Bounds centre (min/max midpoint) of a mesh — the convention _fitTo
+// and _anchorLimb use.
+function meshBoxCentre(mesh) {
+  const p = mesh.geometry.attributes.position;
+  let mnx = Infinity, mny = Infinity, mnz = Infinity;
+  let mxx = -Infinity, mxy = -Infinity, mxz = -Infinity;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    if (x < mnx) mnx = x; if (x > mxx) mxx = x;
+    if (y < mny) mny = y; if (y > mxy) mxy = y;
+    if (z < mnz) mnz = z; if (z > mxz) mxz = z;
+  }
+  return { x: (mnx + mxx) / 2, y: (mny + mxy) / 2, z: (mnz + mxz) / 2 };
 }
 
 // ---- sandbox ----
@@ -254,7 +319,7 @@ function check(name, cond, extra) {
 (async () => {
   console.log('== brick loads ==');
   check('brick registered', !!B);
-  check('version set', B && B.version === '1.2.0', B && B.version);
+  check('version set', B && B.version === '1.3.0', B && B.version);
   check('enabled by default', B && B.enabled === true);
   check('kill switch blocks setColor', (() => {
     B.enabled = false;
@@ -507,6 +572,48 @@ function check(name, cond, extra) {
         distanceTo(v) {
           const dx = this.x - v.x, dy = this.y - v.y, dz = this.z - v.z;
           return Math.sqrt(dx * dx + dy * dy + dz * dz);
+        }
+      },
+      Matrix4: class {
+        // PS-3: minimal Matrix4 (copy/invert/getInverse) so
+        // _jointBindPos can invert boneInverses. The invert is the
+        // standard adjugate/determinant 4x4 inversion (column-major),
+        // verified standalone: |M x M^-1 - I| < 1e-12 over 30 random
+        // matrices (see /tmp/m4test.js).
+        constructor() { this.elements = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; }
+        copy(m) { for (let i = 0; i < 16; i++) this.elements[i] = m.elements[i]; return this; }
+        set(...v) { for (let i = 0; i < 16; i++) this.elements[i] = v[i]; return this; }
+        getInverse(m) { return this.copy(m).invert(); }
+        invert() {
+          const te = this.elements, me = te.slice();
+          const n11 = me[0], n21 = me[1], n31 = me[2], n41 = me[3];
+          const n12 = me[4], n22 = me[5], n32 = me[6], n42 = me[7];
+          const n13 = me[8], n23 = me[9], n33 = me[10], n43 = me[11];
+          const n14 = me[12], n24 = me[13], n34 = me[14], n44 = me[15];
+          const t11 = n23 * n34 * n42 - n24 * n33 * n42 + n24 * n32 * n43 - n22 * n34 * n43 - n23 * n32 * n44 + n22 * n33 * n44;
+          const t12 = n14 * n33 * n42 - n13 * n34 * n42 - n14 * n32 * n43 + n12 * n34 * n43 + n13 * n32 * n44 - n12 * n33 * n44;
+          const t13 = n13 * n24 * n42 - n14 * n23 * n42 + n14 * n22 * n43 - n12 * n24 * n43 - n13 * n22 * n44 + n12 * n23 * n44;
+          const t14 = n14 * n23 * n32 - n13 * n24 * n32 - n14 * n22 * n33 + n12 * n24 * n33 + n13 * n22 * n34 - n12 * n23 * n34;
+          const det = n11 * t11 + n21 * t12 + n31 * t13 + n41 * t14;
+          if (det === 0) return this.set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+          const d = 1 / det;
+          te[0] = t11 * d;
+          te[1] = (n24 * n33 * n41 - n23 * n34 * n41 - n24 * n31 * n43 + n21 * n34 * n43 + n23 * n31 * n44 - n21 * n33 * n44) * d;
+          te[2] = (n22 * n34 * n41 - n24 * n32 * n41 + n24 * n31 * n42 - n21 * n34 * n42 - n22 * n31 * n44 + n21 * n32 * n44) * d;
+          te[3] = (n23 * n32 * n41 - n22 * n33 * n41 - n23 * n31 * n42 + n21 * n33 * n42 + n22 * n31 * n43 - n21 * n32 * n43) * d;
+          te[4] = t12 * d;
+          te[5] = (n13 * n34 * n41 - n14 * n33 * n41 + n14 * n31 * n43 - n11 * n34 * n43 - n13 * n31 * n44 + n11 * n33 * n44) * d;
+          te[6] = (n14 * n32 * n41 - n12 * n34 * n41 - n14 * n31 * n42 + n11 * n34 * n42 + n12 * n31 * n44 - n11 * n32 * n44) * d;
+          te[7] = (n12 * n33 * n41 - n13 * n32 * n41 + n13 * n31 * n42 - n11 * n33 * n42 - n12 * n31 * n43 + n11 * n32 * n43) * d;
+          te[8] = t13 * d;
+          te[9] = (n14 * n23 * n41 - n13 * n24 * n41 - n14 * n21 * n43 + n11 * n24 * n43 + n13 * n21 * n44 - n11 * n23 * n44) * d;
+          te[10] = (n12 * n24 * n41 - n14 * n22 * n41 + n14 * n21 * n42 - n11 * n24 * n42 - n12 * n21 * n44 + n11 * n22 * n44) * d;
+          te[11] = (n13 * n22 * n41 - n12 * n23 * n41 - n13 * n21 * n42 + n11 * n23 * n42 + n12 * n21 * n43 - n11 * n22 * n43) * d;
+          te[12] = t14 * d;
+          te[13] = (n13 * n24 * n31 - n14 * n23 * n31 + n14 * n21 * n33 - n11 * n24 * n33 - n13 * n21 * n34 + n11 * n23 * n34) * d;
+          te[14] = (n14 * n22 * n31 - n12 * n24 * n31 - n14 * n21 * n32 + n11 * n24 * n32 + n12 * n21 * n34 - n11 * n22 * n34) * d;
+          te[15] = (n12 * n23 * n31 - n13 * n22 * n31 + n13 * n21 * n32 - n11 * n23 * n32 - n12 * n21 * n33 + n11 * n22 * n33) * d;
+          return this;
         }
       },
       Raycaster: class {
@@ -852,7 +959,7 @@ function check(name, cond, extra) {
   {
     const slots = B3.slots && B3.slots.slots;
     const meshSlots = Object.keys(slots || {}).filter((k) => slots[k].kind === 'mesh');
-    const missingFit = meshSlots.filter((k) => slots[k].fit !== 'head' && slots[k].fit !== 'body');
+    const missingFit = meshSlots.filter((k) => slots[k].fit !== 'head' && slots[k].fit !== 'body' && slots[k].fit !== 'limb');
     check('all 25 mesh slots carry a fit field', meshSlots.length === 25 && missingFit.length === 0,
       'mesh=' + meshSlots.length + ' missing=' + JSON.stringify(missingFit));
     check('MASK/MAKE_UP/CAP_HATS/PIERCE fit head',
@@ -920,6 +1027,361 @@ function check(name, cond, extra) {
     } else {
       check('donor mesh served', false);
     }
+  }
+
+  console.log('== PS-3 limb fit + morph-aware fit ==');
+  // Slots: the two pad slots now carry fit 'limb'.
+  {
+    const slots = B3.slots && B3.slots.slots;
+    check('ELBOW_PADS/KNEE_PADS fit limb',
+      slots && slots.ELBOW_PADS.fit === 'limb' && slots.KNEE_PADS.fit === 'limb',
+      slots && [slots.ELBOW_PADS.fit, slots.KNEE_PADS.fit].join(','));
+  }
+  // PS-3 target: limb bones + boneInverses placing the joints at
+  // canonical positions (elbow z=0.06, knee z=0.05, hip helper
+  // z=-0.01 — deliberately off the body z-centre 0.02, so the anchor
+  // visibly moves the pad).
+  function ps3TargetWithJoints() {
+    const f = ps2TargetFighter(['J_Root', 'J_Hips', 'J_Elbow_R', 'H_Hip_R_OS1', 'J_Knee_R']);
+    const body = f.model._meshes.find((m) => m.name === 'M_Body');
+    const M4 = sb3.THREE.Matrix4;
+    const ibm = (x, y, z) => {
+      const m = new M4();
+      m.elements[12] = -x; m.elements[13] = -y; m.elements[14] = -z;
+      return m;
+    };
+    body.skeleton.boneInverses = [
+      ibm(0, 0, 0), ibm(0, 1.087, 0), ibm(-0.47, 1.48, 0.06),
+      ibm(-0.10, 1.02, -0.01), ibm(-0.145, 0.58, 0.05),
+    ];
+    return f;
+  }
+  // ELBOW_PADS: y/z-centre lands on J_Elbow_R (1.48 / 0.06), not the
+  // body-fit centre (1.539 / ~-0.002); x keeps the body fit (-0.502).
+  {
+    const f = ps3TargetWithJoints();
+    const r = await B3.setPart(f, 'ELBOW_PADS', 'fake://donor-elbowpad.glb');
+    const c = ps2Served ? meshBoxCentre(ps2Served) : null;
+    check('setPart ELBOW_PADS ok', r.ok === true, r);
+    check('elbow pad y/z-centre anchors to the elbow joint (1.48 / 0.06)',
+      c && Math.abs(c.y - 1.48) < 0.005 && Math.abs(c.z - 0.06) < 0.005,
+      c && ('y=' + c.y.toFixed(3) + ' z=' + c.z.toFixed(3)));
+    check('elbow pad x keeps the body fit (y/z-only anchor)',
+      c && Math.abs(c.x + 0.502) < 0.005, c && ('x=' + c.x.toFixed(3)));
+  }
+  // KNEE_PADS: the hip helper dominates the weights (6/8 verts) but
+  // the anchor must pick J_Knee_R by proximity — y/z lands on the knee
+  // (0.58 / 0.05), not the hip helper (1.02 / -0.01).
+  {
+    const f = ps3TargetWithJoints();
+    const r = await B3.setPart(f, 'KNEE_PADS', 'fake://donor-kneepad.glb');
+    const c = ps2Served ? meshBoxCentre(ps2Served) : null;
+    check('setPart KNEE_PADS ok', r.ok === true, r);
+    check('knee pad anchors to J_Knee_R (y 0.58, z 0.05), not the hip helper',
+      c && Math.abs(c.y - 0.58) < 0.005 && Math.abs(c.z - 0.05) < 0.005,
+      c && ('y=' + c.y.toFixed(3) + ' z=' + c.z.toFixed(3)));
+  }
+  // Mesh-name call (no slot spec): M_R_Elbowpad matches the limb
+  // regex fallback and gets the joint anchor too.
+  {
+    const f = ps3TargetWithJoints();
+    const r = await B3.setPart(f, 'M_R_Elbowpad', 'fake://donor-elbowpad.glb');
+    const c = ps2Served ? meshBoxCentre(ps2Served) : null;
+    check('M_R_Elbowpad (mesh name) gets the limb anchor',
+      r.ok === true && c && Math.abs(c.y - 1.48) < 0.005 && Math.abs(c.z - 0.06) < 0.005,
+      c && ('y=' + c.y.toFixed(3) + ' z=' + c.z.toFixed(3)));
+  }
+  // Orphan weights (no resolvable joint): no crash, no shift — the
+  // part keeps the body-centre fit (y ~1.539, z ~-0.002, not the
+  // joint 1.48 / 0.06).
+  {
+    const f = ps3TargetWithJoints();
+    const r = await B3.setPart(f, 'ELBOW_PADS', 'fake://donor-kneepad-orphan.glb');
+    const c = ps2Served ? meshBoxCentre(ps2Served) : null;
+    check('orphan-weighted pad keeps the body fit (no anchor, no crash)',
+      r.ok === true && c && Math.abs(c.y - 1.539) < 0.005 && c.z < 0.02,
+      c && ('y=' + c.y.toFixed(3) + ' z=' + c.z.toFixed(3)));
+  }
+  // Limb push-out: a pad SMALLER than the target arm must be pushed
+  // out to just past the arm surface, station by station — the arm
+  // cylinder (r=0.09 around the elbow joint) vs a pad whose corners
+  // sit at r~0.06 from the elbow axis after the anchor. Target
+  // radius: 0.09*1.03+0.012 = 0.1047 (the limb clearance is 3% +
+  // 12mm — the ellipse undershoots a boxy cross-section by up to
+  // 8mm at the diagonals). The axial (x) coordinates must be
+  // untouched.
+  {
+    const f = ps3TargetWithJoints();
+    const body = f.model._meshes.find((m) => m.name === 'M_Body');
+    // Arm cylinder: rings at 4 x-stations around the elbow joint
+    // (y 1.48, z 0.06), radius 0.09 — added to the body's box corners
+    // (which still dominate the Box3, so the fit scale is unchanged).
+    const pts = boxPts(0, 0.90, 0.02, 1.80, 1.70, 0.40);
+    for (const rx of [-0.44, -0.48, -0.52, -0.56]) {
+      for (let k = 0; k < 8; k++) {
+        const th = k * Math.PI / 4;
+        pts.push(rx, 1.48 + 0.09 * Math.cos(th), 0.06 + 0.09 * Math.sin(th));
+      }
+    }
+    body.geometry.attributes.position = fakePosAttr(pts);
+    body.geometry.attributes.skinIndex = {
+      array: new Uint8Array(pts.length / 3 * 4), count: pts.length / 3, needsUpdate: false,
+    };
+    const r = await B3.setPart(f, 'ELBOW_PADS', 'fake://donor-elbowpad-small.glb');
+    let minR = Infinity, maxR = -Infinity, minX = Infinity, maxX = -Infinity;
+    if (ps2Served) {
+      const p = ps2Served.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const dy = p.getY(i) - 1.48, dz = p.getZ(i) - 0.06;
+        const rr = Math.sqrt(dy * dy + dz * dz);
+        if (rr < minR) minR = rr;
+        if (rr > maxR) maxR = rr;
+        if (p.getX(i) < minX) minX = p.getX(i);
+        if (p.getX(i) > maxX) maxX = p.getX(i);
+      }
+    }
+    check('limb push-out moves an undersized pad out to the arm surface (r~0.105)',
+      r.ok === true && minR > 0.102 && maxR < 0.107,
+      'minR=' + minR.toFixed(3) + ' maxR=' + maxR.toFixed(3));
+    check('limb push-out leaves the axial coordinates untouched',
+      minX > -0.560 && minX < -0.550 && maxX > -0.455 && maxX < -0.445,
+      'x=' + minX.toFixed(3) + '..' + maxX.toFixed(3));
+  }
+  // Morphed limb push-out (morph batch regression): the station
+  // profiles must be built from the MORPHED limb, not the base — the
+  // base arm here is r=0.06 and the morph grows it to r=0.09; the
+  // undersized pad must land at r~0.105 (0.09*1.03+0.012), not the
+  // base 0.074. Before the fix the pad was pushed out only to the
+  // base surface and the morphed leg swallowed it (kneepads rendered
+  // as white fragments inside the Tensai leg). The 3cm radial growth
+  // is Tensai-scale; the 8cm push cap is not hit (gap 0.045).
+  {
+    const f = ps3TargetWithJoints();
+    const body = f.model._meshes.find((m) => m.name === 'M_Body');
+    const pts = boxPts(0, 0.90, 0.02, 1.80, 1.70, 0.40);
+    const dpts = [];
+    for (let i = 0; i < pts.length; i++) dpts.push(0);
+    for (const rx of [-0.44, -0.48, -0.52, -0.56]) {
+      for (let k = 0; k < 8; k++) {
+        const th = k * Math.PI / 4;
+        pts.push(rx, 1.48 + 0.06 * Math.cos(th), 0.06 + 0.06 * Math.sin(th));
+        dpts.push(0, 0.03 * Math.cos(th), 0.03 * Math.sin(th));
+      }
+    }
+    body.geometry.attributes.position = fakePosAttr(pts);
+    body.geometry.attributes.skinIndex = {
+      array: new Uint8Array(pts.length / 3 * 4), count: pts.length / 3, needsUpdate: false,
+    };
+    body.geometry.morphAttributes = { position: [fakePosAttr(dpts)] };
+    body.morphTargetInfluences = [1];
+    const r = await B3.setPart(f, 'ELBOW_PADS', 'fake://donor-elbowpad-small.glb');
+    let minR = Infinity, maxR = -Infinity;
+    if (ps2Served) {
+      const p = ps2Served.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const dy = p.getY(i) - 1.48, dz = p.getZ(i) - 0.06;
+        const rr = Math.sqrt(dy * dy + dz * dz);
+        if (rr < minR) minR = rr;
+        if (rr > maxR) maxR = rr;
+      }
+    }
+    check('morphed limb push-out reaches the MORPHED arm surface (r~0.105), not the base (0.074)',
+      r.ok === true && minR > 0.102 && maxR < 0.107,
+      'minR=' + minR.toFixed(3) + ' maxR=' + maxR.toFixed(3));
+  }
+  // Knee two-leg regression (limb batch): with a second leg present,
+  // the station profiles must NOT include the other leg's verts — the
+  // first cut's 0.25m cutoff let the other inner thigh in, bloated
+  // the ellipse ~2x, and exploded both kneepads across the midline.
+  // Two leg cylinders (r=0.09 at x -0.145 / +0.145); the R kneepad
+  // must hug ITS leg (r~0.105 from (-0.145, 0.05)) and never cross
+  // x=0.
+  {
+    const f = ps3TargetWithJoints();
+    const body = f.model._meshes.find((m) => m.name === 'M_Body');
+    const pts = boxPts(0, 0.90, 0.02, 1.80, 1.70, 0.40);
+    for (const cx of [-0.145, 0.145]) {
+      for (const ry of [0.50, 0.58, 0.66]) {
+        for (let k = 0; k < 8; k++) {
+          const th = k * Math.PI / 4;
+          pts.push(cx + 0.09 * Math.cos(th), ry, 0.05 + 0.09 * Math.sin(th));
+        }
+      }
+    }
+    body.geometry.attributes.position = fakePosAttr(pts);
+    body.geometry.attributes.skinIndex = {
+      array: new Uint8Array(pts.length / 3 * 4), count: pts.length / 3, needsUpdate: false,
+    };
+    const r = await B3.setPart(f, 'KNEE_PADS', 'fake://donor-kneepad.glb');
+    let minR = Infinity, maxR = -Infinity, maxX = -Infinity, minX = Infinity;
+    if (ps2Served) {
+      const p = ps2Served.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const dx = p.getX(i) + 0.145, dz = p.getZ(i) - 0.05;
+        const rr = Math.sqrt(dx * dx + dz * dz);
+        if (rr < minR) minR = rr;
+        if (rr > maxR) maxR = rr;
+        if (p.getX(i) > maxX) maxX = p.getX(i);
+        if (p.getX(i) < minX) minX = p.getX(i);
+      }
+    }
+    check('knee push-out hugs its own leg (r~0.105 from the R knee)',
+      r.ok === true && minR > 0.102 && maxR < 0.107,
+      'minR=' + minR.toFixed(3) + ' maxR=' + maxR.toFixed(3));
+    check('knee push-out never crosses the midline (no other-leg contamination)',
+      maxX < 0 && minX > -0.26, 'x=' + minX.toFixed(3) + '..' + maxX.toFixed(3));
+  }
+  // Chain skip: a dangling chain keeps the body fit (y ~0.623,
+  // z ~0.009) — NOT anchored to the joint (0.58 / 0.05).
+  {
+    const f = ps3TargetWithJoints();
+    const r = await B3.setPart(f, 'KNEE_PADS', 'fake://donor-kneepad-chain.glb');
+    const c = ps2Served ? meshBoxCentre(ps2Served) : null;
+    check('chain mesh skips the limb treatment (keeps the body fit)',
+      r.ok === true && c && Math.abs(c.y - 0.623) < 0.005 && Math.abs(c.z - 0.009) < 0.005,
+      c && ('y=' + c.y.toFixed(3) + ' z=' + c.z.toFixed(3)));
+  }
+  // Garment-aware limb profile (morph batch): the target wears tights
+  // whose surface sits 24mm outside the body at the knee (Tensai
+  // measurement) — the kneepad must clear the TIGHTS (r~0.129), not
+  // just the body (r~0.105), or it renders as fragments inside them.
+  // The other leg's tights must not contaminate (same-side filter).
+  {
+    const f = ps3TargetWithJoints();
+    const body = f.model._meshes.find((m) => m.name === 'M_Body');
+    const pts = boxPts(0, 0.90, 0.02, 1.80, 1.70, 0.40);
+    const tightsPts = [];
+    for (const cx of [-0.145, 0.145]) {
+      for (const ry of [0.50, 0.58, 0.66]) {
+        for (let k = 0; k < 8; k++) {
+          const th = k * Math.PI / 4;
+          pts.push(cx + 0.09 * Math.cos(th), ry, 0.05 + 0.09 * Math.sin(th));
+          tightsPts.push(cx + 0.114 * Math.cos(th), ry, 0.05 + 0.114 * Math.sin(th));
+        }
+      }
+    }
+    body.geometry.attributes.position = fakePosAttr(pts);
+    body.geometry.attributes.skinIndex = {
+      array: new Uint8Array(pts.length / 3 * 4), count: pts.length / 3, needsUpdate: false,
+    };
+    f.model.add({ name: 'M_Tights', isMesh: true,
+      geometry: { attributes: { position: fakePosAttr(tightsPts) } } });
+    const r = await B3.setPart(f, 'KNEE_PADS', 'fake://donor-kneepad.glb');
+    let minR = Infinity, maxR = -Infinity, maxX = -Infinity;
+    if (ps2Served) {
+      const p = ps2Served.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const dx = p.getX(i) + 0.145, dz = p.getZ(i) - 0.05;
+        const rr = Math.sqrt(dx * dx + dz * dz);
+        if (rr < minR) minR = rr;
+        if (rr > maxR) maxR = rr;
+        if (p.getX(i) > maxX) maxX = p.getX(i);
+      }
+    }
+    check('knee pad clears the TIGHTS surface (r~0.129), not just the body (0.105)',
+      r.ok === true && minR > 0.126 && maxR < 0.133,
+      'minR=' + minR.toFixed(3) + ' maxR=' + maxR.toFixed(3));
+    check('garment profile never crosses the midline (other-leg tights excluded)',
+      maxX < 0, 'maxX=' + maxX.toFixed(3));
+  }
+  // Outer-layer exclusion: a jacket sleeve hugging the arm (r=0.115,
+  // 2.5cm off the body — the Tensai measurement) must NOT enter the
+  // profile — the elbow pad belongs UNDER the jacket, so it stays at
+  // the body surface (r~0.105). If the jacket were profiled the pad
+  // would land at ~0.130 and pop out over the sleeve.
+  {
+    const f = ps3TargetWithJoints();
+    const body = f.model._meshes.find((m) => m.name === 'M_Body');
+    const pts = boxPts(0, 0.90, 0.02, 1.80, 1.70, 0.40);
+    const jacketPts = [];
+    for (const rx of [-0.44, -0.48, -0.52, -0.56]) {
+      for (let k = 0; k < 8; k++) {
+        const th = k * Math.PI / 4;
+        pts.push(rx, 1.48 + 0.09 * Math.cos(th), 0.06 + 0.09 * Math.sin(th));
+        jacketPts.push(rx, 1.48 + 0.115 * Math.cos(th), 0.06 + 0.115 * Math.sin(th));
+      }
+    }
+    body.geometry.attributes.position = fakePosAttr(pts);
+    body.geometry.attributes.skinIndex = {
+      array: new Uint8Array(pts.length / 3 * 4), count: pts.length / 3, needsUpdate: false,
+    };
+    f.model.add({ name: 'M_Jacket', isMesh: true,
+      geometry: { attributes: { position: fakePosAttr(jacketPts) } } });
+    const r = await B3.setPart(f, 'ELBOW_PADS', 'fake://donor-elbowpad-small.glb');
+    let minR = Infinity, maxR = -Infinity;
+    if (ps2Served) {
+      const p = ps2Served.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const dy = p.getY(i) - 1.48, dz = p.getZ(i) - 0.06;
+        const rr = Math.sqrt(dy * dy + dz * dz);
+        if (rr < minR) minR = rr;
+        if (rr > maxR) maxR = rr;
+      }
+    }
+    check('jacket sleeve excluded from the limb profile (pad stays at the body surface r~0.105)',
+      r.ok === true && minR > 0.102 && maxR < 0.107,
+      'minR=' + minR.toFixed(3) + ' maxR=' + maxR.toFixed(3));
+  }
+  // _meshSlotFor reverse lookup (mesh-kind slots only).
+  {
+    check('_meshSlotFor maps M_Tights to TIGHTS (not the texture slot)',
+      B3._meshSlotFor('M_Tights') === 'TIGHTS', B3._meshSlotFor('M_Tights'));
+    check('_meshSlotFor maps M_Jacket to JACKETS',
+      B3._meshSlotFor('M_Jacket') === 'JACKETS', B3._meshSlotFor('M_Jacket'));
+    check('_meshSlotFor returns null for M_Body (no mesh slot)',
+      B3._meshSlotFor('M_Body') === null, B3._meshSlotFor('M_Body'));
+    check('_meshSlotFor returns null for an unknown mesh',
+      B3._meshSlotFor('M_Nope') === null, B3._meshSlotFor('M_Nope'));
+  }
+  // _morphedPositions unit tests.
+  {
+    const base = fakePosAttr([0, 0, 0, 1, 0, 0]);
+    const delta = fakePosAttr([0.1, 0, 0, 0.1, 0, 0]);
+    const mk = (infl, morphs) => ({
+      geometry: { attributes: { position: base }, morphAttributes: morphs },
+      morphTargetInfluences: infl,
+    });
+    const mp1 = B3._morphedPositions(mk([1], { position: [delta] }));
+    check('_morphedPositions evaluates base + delta at influence 1',
+      mp1 && Math.abs(mp1.getX(0) - 0.1) < 1e-6 && Math.abs(mp1.getX(1) - 1.1) < 1e-6,
+      mp1 && ('x0=' + mp1.getX(0) + ' x1=' + mp1.getX(1)));
+    const mpH = B3._morphedPositions(mk([0.5], { position: [delta] }));
+    check('_morphedPositions scales by influence 0.5',
+      mpH && Math.abs(mpH.getX(0) - 0.05) < 1e-6, mpH && mpH.getX(0));
+    check('_morphedPositions null at influence 0',
+      B3._morphedPositions(mk([0], { position: [delta] })) === null);
+    check('_morphedPositions null with no morphAttributes',
+      B3._morphedPositions(mk([1], undefined)) === null);
+    check('_morphedPositions null with no influences',
+      B3._morphedPositions(mk(undefined, { position: [delta] })) === null);
+  }
+  // Morph-aware fit: the target body's morph shifts every vertex +0.20
+  // in x. At influence 1 the fitted elbow pad's x-centre must follow
+  // the MORPHED body centre (-0.302), not the base centre (-0.502);
+  // at influence 0 it must match the base fit exactly.
+  {
+    const mkMorphTarget = (infl) => {
+      const f = ps2TargetFighter(['J_Root', 'J_Hips', 'J_Elbow_R']);
+      const body = f.model._meshes.find((m) => m.name === 'M_Body');
+      const base = body.geometry.attributes.position;
+      const dpts = [];
+      for (let i = 0; i < base.count; i++) dpts.push(0.20, 0, 0);
+      body.geometry.morphAttributes = { position: [fakePosAttr(dpts)] };
+      body.morphTargetInfluences = [infl];
+      return f;
+    };
+    const f1 = mkMorphTarget(1);
+    const r1 = await B3.setPart(f1, 'ELBOW_PADS', 'fake://donor-elbowpad.glb');
+    const c1 = ps2Served ? meshBoxCentre(ps2Served) : null;
+    check('morphed target: pad follows the morphed body centre (-0.302)',
+      r1.ok === true && c1 && Math.abs(c1.x + 0.302) < 0.005,
+      c1 && 'x=' + c1.x.toFixed(3));
+    const f0 = mkMorphTarget(0);
+    const r0 = await B3.setPart(f0, 'ELBOW_PADS', 'fake://donor-elbowpad.glb');
+    const c0 = ps2Served ? meshBoxCentre(ps2Served) : null;
+    check('unmorphed target: pad matches the base fit (-0.502)',
+      r0.ok === true && c0 && Math.abs(c0.x + 0.502) < 0.005,
+      c0 && 'x=' + c0.x.toFixed(3));
   }
 
   console.log('== status ==');

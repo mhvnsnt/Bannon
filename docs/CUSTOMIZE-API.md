@@ -105,9 +105,21 @@ slot meshes are hidden (restored by `removePart`).
   torso; thighs/calves and shoulders/neck are left to the scale — see
   `docs/2K26-CUSTOMIZE.md`). Which reference a slot uses comes from the
   slot map's `fit` field (`'head'` for hair, eyes, lashes, teeth, makeup,
-  glasses, mask, cap, pierce; `'body'` for everything else). Joints remap
-  by name; unmapped donor joints fall back to the head bone (head parts)
-  or hips/root (body parts).
+  glasses, mask, cap, pierce; `'limb'` for elbow/knee pads — body-centre
+  x, joint-anchored y/z, plus a per-station push-out of the limb volume,
+  PS-3; `'body'` for everything else).
+  Joints remap by name; unmapped donor joints fall back to the head bone
+  (head parts) or hips/root (body parts).
+  Morph-aware (PS-3, v1.3.0): when the target reference mesh carries
+  active morph targets (Body_* blends, shape keys), the fit and the
+  push-out read the CPU-evaluated morphed surface, not the unmorphed
+  base — the GPU morphs move the rendered body but leave the positions
+  attribute unchanged, so an unmorphed fit sinks the part. Parts are
+  re-fitted automatically whenever morphs change: the engine's
+  applyShapeMorphs wrap re-runs the stored swaps after every morph
+  application. Bone-scale morphs need no fit work (the part re-skins
+  onto the same skeleton and follows); SCULPT needs none either (it
+  edits positions on the CPU, so the fit already reads sculpted bounds).
   Known limit: on a much larger target, a donor singlet's chest panel
   can sit inside the target's chest (the push-out stops below the
   shoulders); the tights, waistband, and logos fit and show.

@@ -96487,7 +96487,22 @@ window.BANNON_CLIPS_NM_2K19 = (function(){
      now comes from the slot map's fit field per slot (MASK / MAKE_UP /
      CAP_HATS / PIERCE are head parts — the old category-name regex
      fitted them to the body, which lands a mask on the torso because
-     _fitTo recentres on the reference mesh).
+     _fitTo recentres on the reference mesh). PS-3 (2026-11-23): limb
+     fit (fit:'limb' — ELBOW_PADS / KNEE_PADS) keeps the body-centre
+     x but anchors the pad's y/z centre onto the joint it hangs from
+     (the body-centre fit buried limb parts ~2cm back and ~1cm high),
+     then pushes the pad out of the limb's volume station by station
+     along the limb axis (the limb slopes and tapers, so a single
+     anchor cannot follow it), and the fit is morph-aware: when the
+     target reference carries active morph targets (Body_* blends,
+     shape keys), _fitTo and the push-out fit against the
+     CPU-evaluated morphed surface, not the unmorphed base — the GPU
+     morphs move the rendered body but leave the positions attribute
+     unchanged. The limb push-out also profiles the target's
+     skin-tight UNDER garments (tights sit ~24mm off the body at the
+     knee — a pad pushed out only to the nude body renders as
+     fragments inside them); outer layers like jackets are excluded
+     (the pad belongs under them).
   2. COLORS — recolor any slot's meshes (material tint, the same mechanism
      applyFighterSpec already uses for the procedural body).
   3. LOGOS — composite images from the BANNON_IMAGES registry (2,000 slots)
@@ -96558,7 +96573,7 @@ window.BANNON_CLIPS_NM_2K19 = (function(){
 if (window.BANNON_CUSTOMIZE) return; // idempotent — never double-install
 var B = window.BANNON_CUSTOMIZE = {
   enabled: true, // KILL SWITCH
-  version: '1.2.0',
+  version: '1.3.0',
 
   // ---- loaded data (see loadData) ----
   catalog: null,        // { parts:[...], _meta:{...} } or null
@@ -96724,6 +96739,28 @@ var B = window.BANNON_CUSTOMIZE = {
     return null;
   },
 
+  // Reverse slot lookup: mesh name -> slot key (PS-3, for the limb
+  // garment profile). Built lazily from the loaded slot map, mesh-kind
+  // slots only — M_Tights is also listed under the texture slot
+  // UNDERWEAR_DESIGN, and among mesh slots the names are unique.
+  // Cached; rebuilt if the slot map object changes. Null when the
+  // slot map isn't loaded or the mesh belongs to no mesh slot.
+  _meshSlotCache: null,
+  _meshSlotCacheSrc: null,
+  _meshSlotFor: function(meshName){
+    if (!B.slots || !B.slots.slots) return null;
+    if (!B._meshSlotCache || B._meshSlotCacheSrc !== B.slots){
+      var m = {};
+      Object.keys(B.slots.slots).forEach(function(k){
+        var spec = B.slots.slots[k];
+        if (!spec || spec.kind !== 'mesh') return;
+        (spec.meshes || []).forEach(function(mn){ m[B._norm(mn)] = k; });
+      });
+      B._meshSlotCache = m; B._meshSlotCacheSrc = B.slots;
+    }
+    return B._meshSlotCache[B._norm(meshName)] || null;
+  },
+
   // Donor GLBs carrying a mesh name, verified-first. opts.verifiedOnly
   // restricts to GLBs confirmed on muse/web-upgrade at index build time.
   donorsFor: function(meshName, opts){
@@ -96880,16 +96917,19 @@ var B = window.BANNON_CUSTOMIZE = {
         // Fallback joint for donor bones with no same-named target bone:
         // head parts fall back to the head bone, body parts to the hips/
         // root (a body part falling back to the head would be wrong).
-        // Head vs body comes from the SLOT MAP's fit field (fit:'head'
-        // for hair, eyes, lashes, teeth, makeup, glasses, mask, cap,
-        // pierce; fit:'body' for everything else). The category-name
-        // regex alone mis-fits MASK / MAKE_UP / CAP_HATS / PIERCE as
-        // body parts — and _fitTo recentres on the reference mesh, so a
-        // mask fitted to the body lands on the torso. Mesh-name calls
-        // (no slot spec) keep the regex, extended to the head-part
-        // names (PS-2, 2026-11-23).
-        var headPart = (spec && spec.fit) ? (spec.fit === 'head')
-          : /hair|head|face|eye|teeth|glass|mask|cap|make|shadow|pierce|lash/i.test(String(category));
+        // Head vs body vs limb comes from the SLOT MAP's fit field
+        // (fit:'head' for hair, eyes, lashes, teeth, makeup, glasses,
+        // mask, cap, pierce; fit:'limb' for elbow/knee pads — PS-3;
+        // fit:'body' for everything else). The category-name regex
+        // alone mis-fits MASK / MAKE_UP / CAP_HATS / PIERCE as body
+        // parts — and _fitTo recentres on the reference mesh, so a mask
+        // fitted to the body lands on the torso. Mesh-name calls (no
+        // slot spec) keep the regex, extended to the head-part names
+        // (PS-2, 2026-11-23) and to elbow/knee pad names (PS-3).
+        var fitKind = (spec && spec.fit) ? spec.fit
+          : (/elbowpad|kneepad/i.test(String(category)) ? 'limb'
+            : (/hair|head|face|eye|teeth|glass|mask|cap|make|shadow|pierce|lash/i.test(String(category)) ? 'head' : 'body'));
+        var headPart = fitKind === 'head';
         var fallbackIdx = 0;
         (function(){
           var want = headPart ? [/head/] : [/hips|pelvis/, /root|spine/];
@@ -96929,14 +96969,45 @@ var B = window.BANNON_CUSTOMIZE = {
               if (o.name === 'M_Head' && !targetHead) targetHead = o;
               if (o.name === 'M_Body' && !targetBody) targetBody = o;
             });
+            // Limb fits (PS-3) profile the DRESSED limb: the station
+            // profiles must clear the target's skin-tight UNDER
+            // garments — Sting's tights sit ~24mm outside the body at
+            // the knee, and a pad pushed out only to the body surface
+            // renders as fragments inside them. Only under-layer
+            // slots count (tights, bottoms, underwear, tops, outfits,
+            // socks, shoes): an outer garment like a jacket sleeve
+            // hugs the arm just as tightly (<=2.5cm at the elbow) but
+            // the pad belongs UNDER it — profiling it would pop the
+            // pad out over the sleeve. Loose garments are filtered
+            // again inside _pushOutOfLimb by the 3.5cm skin-tight
+            // test. The fighter's own slot meshes are excluded (being
+            // replaced); previously-swapped parts count (they are
+            // part of the dressed surface now).
+            var profileMeshes = null;
+            if (fitKind === 'limb'){
+              profileMeshes = [];
+              var UNDER = { TIGHTS: 1, BOTTOMS: 1, UNDERWEAR: 1, TOPS: 1,
+                            OUTFITS: 1, SOCKS: 1, SHOES: 1 };
+              target.traverse(function(o){
+                if (!o.isMesh || o.visible === false) return;
+                if (!o.geometry || !o.geometry.attributes ||
+                    !o.geometry.attributes.position) return;
+                if (o === targetBody) return;
+                if (ownMeshes && ownMeshes.indexOf(o) >= 0) return;
+                if (!UNDER[B._meshSlotFor(o.name)]) return;
+                profileMeshes.push(o);
+              });
+            }
             var attached = [];
             var attachedMeshes = [];
             donorMeshes.forEach(function(donorMesh){
               if (!donorMesh.isSkinnedMesh) return;
               // Fit: head parts fit to the head, body parts to the body
               // (uniform scale from the two bounds heights, centred).
+              // Limb parts (PS-3) fit to the body refs too, with the
+              // joint-anchored z handled inside _fitTo (fitKind).
               if (headPart) B._fitTo(donorMesh, targetHead, donorHead, true);
-              else B._fitTo(donorMesh, targetBody, donorBody, false);
+              else B._fitTo(donorMesh, targetBody, donorBody, false, fitKind, profileMeshes);
               var donorBones = (donorMesh.skeleton && donorMesh.skeleton.bones) || [];
               var skinIndex = donorMesh.geometry.attributes.skinIndex;
               if (skinIndex){
@@ -97048,19 +97119,25 @@ var B = window.BANNON_CUSTOMIZE = {
   // a single solid column (waist, hips, lower torso); two-column bands
   // (thighs, calves) are left to step 1, which fits them. isHead skips
   // the shoulder cutoff (a head is one clean ellipsoid; a body's
-  // shoulders/neck are not).
-  _fitTo: function(donorMesh, targetRef, donorRef, isHead){
+  // shoulders/neck are not). fitKind 'limb' (PS-3) anchors the part's
+  // y/z centre onto the joint it hangs from and skips the push-out (see
+  // _anchorLimb). When the target reference carries active morph
+  // targets, the fit is against the MORPHED surface (PS-3, see
+  // _refBox): the GPU morphs move the rendered body but leave the
+  // positions attribute unchanged, so an unmorphed fit sinks the part
+  // under the morphed body.
+  _fitTo: function(donorMesh, targetRef, donorRef, isHead, fitKind, profileMeshes){
     try{
       if (!donorRef || !targetRef || typeof THREE === 'undefined') return;
-      var db = new THREE.Box3().setFromObject(donorRef);
-      var tb = new THREE.Box3().setFromObject(targetRef);
-      var ds = db.getSize(new THREE.Vector3());
-      var ts = tb.getSize(new THREE.Vector3());
+      var dRef = this._refBox(donorRef, false);
+      var tRef = this._refBox(targetRef, true);
+      if (!dRef || !tRef) return;
+      var morphed = tRef.morphed;
+      var ds = dRef.size, ts = tRef.size;
       if (!(ds.x > 0) || !(ds.y > 0) || !(ds.z > 0)) return;
       if (!(ts.x > 0) || !(ts.y > 0) || !(ts.z > 0)) return;
       var sx = ts.x / ds.x, sy = ts.y / ds.y, sz = ts.z / ds.z;
-      var dc = db.getCenter(new THREE.Vector3());
-      var tc = tb.getCenter(new THREE.Vector3());
+      var dc = dRef.centre, tc = tRef.centre;
       var pos = donorMesh.geometry.attributes.position;
       for (var i = 0; i < pos.count; i++){
         pos.setXYZ(i,
@@ -97070,6 +97147,32 @@ var B = window.BANNON_CUSTOMIZE = {
       }
       pos.needsUpdate = true;
       donorMesh.geometry.computeBoundingSphere();
+      // Limb fit (PS-3): anchor y/z onto the joint, push the pad out
+      // of the limb's volume station by station, then return — the
+      // band push-out cannot describe limbs (two-column bands are
+      // skipped anyway, and a torso ellipse would shove the pad off
+      // the limb). x stays body-fit: PS-2 proved it right, and the
+      // elbow pad's centre sits ~3 cm outboard of J_Elbow (it wraps
+      // the outer elbow), so a full joint anchor would bury it
+      // inboard. y/z anchor because the pad's centre sits ON the
+      // joint in those axes (Albert's own pads: box-centre offset
+      // ≤3mm) while the body fit misplaces it by proportion
+      // differences (smoke: elbow pad 11mm too high, ~20mm too far
+      // back). The station push-out is needed because the limb
+      // slopes, tapers, and sits offset from the pad's centreline by
+      // up to 14mm at the inboard end — a uniform scale + single
+      // anchor cannot follow it (smoke: the arm's top broke through
+      // the pad's inboard edge by 23mm even with the anchor right).
+      if (fitKind === 'limb'){
+        // Chains dangle from the pad — they are not pads. Keep the
+        // body fit for them (PS-2: the chain rendered correctly
+        // there); the joint anchor would lift the chain onto the
+        // joint and the station push-out would shred it.
+        if (/chain/i.test(donorMesh.name || '')){ return; }
+        var jp = B._anchorLimb(donorMesh, targetRef);
+        if (jp) B._pushOutOfLimb(donorMesh, targetRef, jp, morphed, profileMeshes);
+        return;
+      }
       // Push-out skip for SMALL head parts (PS-2, 2026-11-23): the band
       // push-out is a garment-clearance mechanism, and its elliptical
       // profile is built from the head's cross-section INCLUDING the
@@ -97095,7 +97198,7 @@ var B = window.BANNON_CUSTOMIZE = {
         var tMax = Math.max(ts.x, ts.y, ts.z);
         if (tMax > 0 && pMax / tMax < 0.4) skipPush = true;
       }
-      if (!skipPush) B._pushOutOfBody(donorMesh, targetRef, isHead);
+      if (!skipPush) B._pushOutOfBody(donorMesh, targetRef, isHead, morphed);
     }catch(e){}
   },
 
@@ -97112,10 +97215,14 @@ var B = window.BANNON_CUSTOMIZE = {
   // arms with no gap to separate them), and pushing there flared the
   // singlet top into a trapezoid (2026-11-22 diag). The waist, hips,
   // and lower torso — the proven failure — are all below 70%.
-  _pushOutOfBody: function(donorMesh, targetRef, isHead){
+  // morphedPos (PS-3): when the target reference carries active morph
+  // targets, the band profile is built from the CPU-evaluated morphed
+  // positions (see _morphedPositions) instead of the unmorphed base —
+  // otherwise the push-out clears the part past the WRONG surface.
+  _pushOutOfBody: function(donorMesh, targetRef, isHead, morphedPos){
     try{
       if (!donorMesh || !donorMesh.geometry || !targetRef || !targetRef.geometry) return;
-      var tpos = targetRef.geometry.attributes.position;
+      var tpos = morphedPos || targetRef.geometry.attributes.position;
       var dpos = donorMesh.geometry.attributes.position;
       if (!tpos || !dpos) return;
       var minY = Infinity, maxY = -Infinity;
@@ -97226,6 +97333,420 @@ var B = window.BANNON_CUSTOMIZE = {
       }
       dpos.needsUpdate = true;
       donorMesh.geometry.computeBoundingSphere();
+    }catch(e){}
+  },
+
+  // PS-3: CPU-evaluate a mesh's morph-target deformation at its live
+  // influences (base + sum(influence x delta)). Returns a
+  // {count, getX, getY, getZ} view, or null when the mesh has no active
+  // morphs. The engine's morph targets are GPU-only — shapeMorphs and
+  // Body_* blends are folded into morphTargetInfluences per frame and
+  // the positions attribute NEVER changes — so the fit must evaluate
+  // them itself to fit against the MORPHED surface. (Bone-scale morphs
+  // need no work: the part re-skins onto the same skeleton and follows.
+  // SCULPT needs no work either: it edits positions on the CPU, so the
+  // fit already reads sculpted bounds, and SCULPT re-prepares on every
+  // apply so newly attached donor meshes sculpt along.)
+  _morphedPositions: function(mesh){
+    try{
+      var geo = mesh && mesh.geometry;
+      if (!geo || !geo.morphAttributes || !geo.morphAttributes.position) return null;
+      var infl = mesh.morphTargetInfluences;
+      if (!infl || !infl.length) return null;
+      var base = geo.attributes && geo.attributes.position;
+      if (!base) return null;
+      var active = false;
+      for (var t = 0; t < infl.length; t++){
+        if (Math.abs(infl[t]) > 0.001 && geo.morphAttributes.position[t]){ active = true; break; }
+      }
+      if (!active) return null;
+      var n = base.count;
+      var out = new Float32Array(n * 3);
+      for (var i = 0; i < n; i++){
+        out[i * 3] = base.getX(i); out[i * 3 + 1] = base.getY(i); out[i * 3 + 2] = base.getZ(i);
+      }
+      for (var t2 = 0; t2 < infl.length; t2++){
+        var w = infl[t2];
+        var delta = geo.morphAttributes.position[t2];
+        if (Math.abs(w) <= 0.001 || !delta) continue;
+        for (var j = 0; j < n; j++){
+          out[j * 3] += w * delta.getX(j);
+          out[j * 3 + 1] += w * delta.getY(j);
+          out[j * 3 + 2] += w * delta.getZ(j);
+        }
+      }
+      return {
+        count: n,
+        getX: function(k){ return out[k * 3]; },
+        getY: function(k){ return out[k * 3 + 1]; },
+        getZ: function(k){ return out[k * 3 + 2]; },
+      };
+    }catch(e){ return null; }
+  },
+
+  // PS-3: reference-mesh bounds for _fitTo, as { size, centre, morphed }.
+  // Box3.setFromObject is WRONG on meshes with morph targets: three's
+  // computeBoundingBox expands the box by the morph extremes at FULL
+  // weight regardless of the live influence (Tensai M_Body: Box3 x
+  // +/-0.929, y -0.055..1.755 vs the true base +/-0.86, 0.009..1.691 —
+  // the full +/-0.069 / +/-0.064 delta on every side; the Box3 result
+  // is identical at influence 0.5 and 1.0). So meshes WITH morph
+  // targets get manual bounds from the CURRENT positions: the
+  // CPU-evaluated morphed positions when morphs are active (target
+  // only — the donor is fitted from its base positions, the space the
+  // part's own verts live in), else the base positions. Meshes WITHOUT
+  // morph targets keep Box3 (identical result, cheaper). `morphed` is
+  // the morphed position view (or null) for the push-out band profile.
+  _refBox: function(ref, useMorphs){
+    try{
+      if (!ref || typeof THREE === 'undefined') return null;
+      var geo = ref.geometry;
+      var hasMorphs = !!(geo && geo.morphAttributes && geo.morphAttributes.position);
+      if (!hasMorphs){
+        var b = new THREE.Box3().setFromObject(ref);
+        return { size: b.getSize(new THREE.Vector3()),
+                 centre: b.getCenter(new THREE.Vector3()), morphed: null };
+      }
+      var morphed = useMorphs ? this._morphedPositions(ref) : null;
+      var pos = morphed || (geo.attributes && geo.attributes.position);
+      if (!pos || !pos.count) return null;
+      var mnx = Infinity, mny = Infinity, mnz = Infinity;
+      var mxx = -Infinity, mxy = -Infinity, mxz = -Infinity;
+      for (var i = 0; i < pos.count; i++){
+        var x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+        if (x < mnx) mnx = x; if (x > mxx) mxx = x;
+        if (y < mny) mny = y; if (y > mxy) mxy = y;
+        if (z < mnz) mnz = z; if (z > mxz) mxz = z;
+      }
+      return { size: new THREE.Vector3(mxx - mnx, mxy - mny, mxz - mnz),
+               centre: new THREE.Vector3((mnx + mxx) / 2, (mny + mxy) / 2, (mnz + mxz) / 2),
+               morphed: morphed };
+    }catch(e){ return null; }
+  },
+
+  // PS-3: bind-space position of target skeleton bone `ti` — from the
+  // inverse bind matrix (pose-independent), falling back to the bone's
+  // world matrix (correct at bind). Returns [x, y, z] or null.
+  _jointBindPos: function(skel, ti){
+    try{
+      var inv = skel.boneInverses && skel.boneInverses[ti];
+      var T = (typeof THREE !== 'undefined') ? THREE : null;
+      if (inv && T && T.Matrix4){
+        var m = new T.Matrix4().copy(inv);
+        if (typeof m.invert === 'function') m.invert();
+        else if (typeof m.getInverse === 'function') m.getInverse(inv);
+        else return null;
+        var e = m.elements;
+        return [e[12], e[13], e[14]];
+      }
+      var bone = skel.bones && skel.bones[ti];
+      if (bone && bone.matrixWorld && bone.matrixWorld.elements){
+        var ew = bone.matrixWorld.elements;
+        return [ew[12], ew[13], ew[14]];
+      }
+      return null;
+    }catch(err){ return null; }
+  },
+
+  // PS-3: limb fit (ELBOW_PADS, KNEE_PADS). The body-centre fit gets a
+  // limb part's x right (PS-2) but its y/z wrong: the limb's centre is
+  // not the body's centre, and proportion differences between donor and
+  // target shift it by ~1-2 cm (smoke: the elbow pad landed 11mm too
+  // high and ~20mm too far back). Anchor the pad's y/z centre onto the
+  // joint it hangs from (the pad's own box-centre sits within 3mm of
+  // the joint in y/z on the target's own pads). x stays body-fit: the
+  // elbow pad's centre sits ~3 cm outboard of J_Elbow (it wraps the
+  // outer elbow), so a full joint anchor would bury it inboard. The
+  // DONOR's joint positions are unusable (raw 2K26 conversions carry
+  // a mirrored skeleton frame — J_Head at y=0.40, J_Knee_R at y=1.59),
+  // so the anchor joint is identified by NAME (the part's dominant
+  // skin weights) and positioned from the TARGET skeleton (canonical
+  // frame). The anchor is the dominant-weight joint closest to the
+  // fitted mesh centre — weight alone would pick hip helpers for knee
+  // pads (H_Hip_R_OS1 outranks J_Knee_R). Returns the anchor joint's
+  // bind position [x, y, z] (for _pushOutOfLimb), or null when no
+  // joint could be resolved — in which case the part keeps the
+  // body-centre fit (PS-2 behaviour) and no push-out runs.
+  _anchorLimb: function(partMesh, targetRef){
+    try{
+      var geo = partMesh && partMesh.geometry;
+      if (!geo || !geo.attributes || !geo.attributes.skinIndex) return;
+      var skel = targetRef && targetRef.skeleton;
+      if (!skel || !skel.bones || !skel.bones.length) return;
+      var donorBones = (partMesh.skeleton && partMesh.skeleton.bones) || [];
+      if (!donorBones.length) return;
+      var idx = geo.attributes.skinIndex.array;
+      var wgt = geo.attributes.skinWeight && geo.attributes.skinWeight.array;
+      if (!idx) return;
+      var pos = geo.attributes.position;
+      var totals = {};
+      var v, k;
+      for (v = 0; v < pos.count; v++){
+        for (k = 0; k < 4; k++){
+          var bi = idx[v * 4 + k];
+          var w = wgt ? wgt[v * 4 + k] : (k === 0 ? 1 : 0);
+          if (w > 0) totals[bi] = (totals[bi] || 0) + w;
+        }
+      }
+      // Second influence set (JOINTS_1) when present — YOBJ GLBs carry
+      // eight influences per vertex, and the hidden set can dominate.
+      var idx1 = geo.attributes.skinIndex1 && geo.attributes.skinIndex1.array;
+      var wgt1 = geo.attributes.skinWeight1 && geo.attributes.skinWeight1.array;
+      if (idx1){
+        for (v = 0; v < pos.count; v++){
+          for (k = 0; k < 4; k++){
+            var bi1 = idx1[v * 4 + k];
+            var w1 = wgt1 ? wgt1[v * 4 + k] : 0;
+            if (w1 > 0) totals[bi1] = (totals[bi1] || 0) + w1;
+          }
+        }
+      }
+      var ranked = Object.keys(totals).map(function(key){
+        return { bi: +key, w: totals[key] };
+      }).sort(function(a, b){ return b.w - a.w; });
+      if (!ranked.length) return;
+      var norm = function(n){ return String(n || '').replace(/[^A-Za-z0-9]/g, '').toLowerCase(); };
+      var targetByNorm = {};
+      for (var i = 0; i < skel.bones.length; i++){
+        var nn = norm(skel.bones[i] && skel.bones[i].name);
+        if (nn && !(nn in targetByNorm)) targetByNorm[nn] = i;
+      }
+      // Fitted mesh centre (bounds centre, same convention as _fitTo).
+      var mnx = Infinity, mny = Infinity, mnz = Infinity;
+      var mxx = -Infinity, mxy = -Infinity, mxz = -Infinity;
+      for (var p = 0; p < pos.count; p++){
+        var px = pos.getX(p), py = pos.getY(p), pz = pos.getZ(p);
+        if (px < mnx) mnx = px; if (px > mxx) mxx = px;
+        if (py < mny) mny = py; if (py > mxy) mxy = py;
+        if (pz < mnz) mnz = pz; if (pz > mxz) mxz = pz;
+      }
+      var cx = (mnx + mxx) / 2, cy = (mny + mxy) / 2, cz = (mnz + mxz) / 2;
+      var best = null, bestD = Infinity;
+      var TOP = Math.min(ranked.length, 8);
+      for (var r = 0; r < TOP; r++){
+        var dBone = donorBones[ranked[r].bi];
+        if (!dBone) continue;
+        var ti = targetByNorm[norm(dBone.name)];
+        if (ti === undefined) continue;
+        var jp = this._jointBindPos(skel, ti);
+        if (!jp) continue;
+        var d = (jp[0] - cx) * (jp[0] - cx) + (jp[1] - cy) * (jp[1] - cy) + (jp[2] - cz) * (jp[2] - cz);
+        if (d < bestD){ bestD = d; best = jp; }
+      }
+      if (!best) return null;
+      var dy = best[1] - cy, dz = best[2] - cz;
+      if (Math.abs(dy) < 0.0005 && Math.abs(dz) < 0.0005) return best;
+      for (var q = 0; q < pos.count; q++){
+        pos.setXYZ(q, pos.getX(q), pos.getY(q) + dy, pos.getZ(q) + dz);
+      }
+      pos.needsUpdate = true;
+      return best;
+    }catch(e){ return null; }
+  },
+
+  // PS-3: push limb-part vertices out of the target limb's volume,
+  // station by station along the limb axis. The limb is not a uniform
+  // cylinder: the arm slopes (~13° in T-pose), tapers, and sits offset
+  // from the pad's centreline by up to 14mm at the inboard end — a
+  // uniform scale + single anchor cannot follow it (smoke: the arm's
+  // top broke through the pad's inboard edge by 23mm even with the
+  // anchor right). So each station along the pad's long axis gets its
+  // own elliptical profile from the target body's verts there (centre
+  // + radii in the perpendicular plane), and pad verts inside the
+  // ellipse are pushed out to just past the surface (3% + 5mm, the
+  // same clearance as _pushOutOfBody). The profile only ever moves
+  // vertices OUTWARD, never inward, and only in the perpendicular
+  // plane — the axial coordinate is untouched. Target verts further
+  // than 0.15m from the joint in the perpendicular plane are excluded
+  // (0.20m for leg-axis limbs: the same leg's thigh at the top
+  // stations sits 0.15–0.16m from the knee joint, and cutting it off
+  // truncates the profile exactly where the pad's top rim must clear
+  // the thigh — the same-side filter already excludes the other leg,
+  // so the wider cutoff cannot re-admit it; the arm keeps 0.15m
+  // because the shoulder blends into the inboard stations),
+  // and for leg-axis limbs (axis=y) verts must be on the SAME SIDE of
+  // the midline as the joint — otherwise the other leg's inner thigh
+  // (0.20-0.25m away at the top stations) contaminates the profile,
+  // bloats the ellipse ~2x, and shoves pad verts across the midline
+  // (limb batch: both kneepads exploded into one white mass). The
+  // push is capped at 8cm (the legitimate dressed-limb pushes reach
+  // ~7.6cm at the knee front — the fitted pad's front face sits deep
+  // inside a bigger dressed leg; the cap still bounds a wrong
+  // profile well under the first cut's 14cm shredding). The
+  // clearance is 3% + 12mm (not the body push-out's 5mm): a real
+  // limb cross-section is boxier than an ellipse, and the ellipse
+  // undershoots the surface by up to 8mm at the diagonal bins
+  // (measured per-bin on the Tensai knee), plus ~3mm of facet sag
+  // between the pad's verts — 5mm left the tights poking through in
+  // jagged patches at the upper stations.
+  // Stations with no target verts inherit the nearest non-empty one.
+  // morphedPos (PS-3): when the target reference carries active morph
+  // targets, the station profiles are built from the CPU-evaluated
+  // morphed positions — the base positions describe the SMALLER
+  // unmorphed limb, and a pad pushed out only to the base surface is
+  // swallowed by the morphed limb (morph batch: the kneepads on the
+  // Tensai target rendered as white fragments inside the leg until
+  // this was wired through).
+  // profileMeshes (PS-3): the target's skin-tight UNDER garments
+  // (collected by setPart — tights, bottoms, tops, ...; outer layers
+  // like jackets are excluded there). Each station's profile expands
+  // to the garments' surface: a garment vertex counts when it sits
+  // outside the body ellipse but within 3.5cm of it (tights sit
+  // 11-30mm off the body at the knee; the 3.5cm bound keeps a baggy
+  // garment from ballooning the profile). The test is against the
+  // BODY ellipse, never an already-expanded one, so a loose garment
+  // cannot chain in via a tight one. Only the radii grow — the
+  // centre stays the body's, so a garment's vertex density cannot
+  // drag it. Without this the pad clears the nude body but renders
+  // as fragments inside the tights.
+  _pushOutOfLimb: function(partMesh, targetRef, jointPos, morphedPos, profileMeshes){
+    try{
+      if (!partMesh || !partMesh.geometry || !targetRef || !targetRef.geometry || !jointPos) return;
+      var dpos = partMesh.geometry.attributes.position;
+      var tpos = morphedPos || targetRef.geometry.attributes.position;
+      if (!dpos || !tpos) return;
+      // Long axis of the fitted pad (x for elbow pads, y for knees).
+      var mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+      for (var i = 0; i < dpos.count; i++){
+        var x = dpos.getX(i), y = dpos.getY(i), z = dpos.getZ(i);
+        if (x < mn[0]) mn[0] = x; if (x > mx[0]) mx[0] = x;
+        if (y < mn[1]) mn[1] = y; if (y > mx[1]) mx[1] = y;
+        if (z < mn[2]) mn[2] = z; if (z > mx[2]) mx[2] = z;
+      }
+      var span = [mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]];
+      var axis = 0;
+      if (span[1] > span[axis]) axis = 1;
+      if (span[2] > span[axis]) axis = 2;
+      var pA = (axis + 1) % 3, pB = (axis + 2) % 3;
+      var a0 = mn[axis], a1 = mx[axis];
+      if (!(a1 > a0)) return;
+      // Radial cutoff from the joint (see the header comment): the
+      // leg's own thigh needs 0.20m at the top stations; the arm
+      // keeps 0.15m against the shoulder.
+      var cutR = axis === 1 ? 0.20 : 0.15;
+      var cut2 = cutR * cutR;
+      var NS = 12;
+      var stations = [];
+      for (var s = 0; s < NS; s++){
+        stations.push({ n: 0, sA: 0, sB: 0, minA: Infinity, maxA: -Infinity,
+                        minB: Infinity, maxB: -Infinity });
+      }
+      function stationOf(av){
+        return Math.min(NS - 1, Math.max(0, Math.floor((av - a0) / (a1 - a0) * NS)));
+      }
+      function getC(p, c, idx){
+        return c === 0 ? p.getX(idx) : (c === 1 ? p.getY(idx) : p.getZ(idx));
+      }
+      for (var t = 0; t < tpos.count; t++){
+        var av = getC(tpos, axis, t);
+        if (av < a0 || av > a1) continue;
+        var da = getC(tpos, pA, t) - jointPos[pA];
+        var db = getC(tpos, pB, t) - jointPos[pB];
+        if (da * da + db * db > cut2) continue;
+        // Leg-axis limbs: same side of the midline as the joint, or
+        // the other leg's inner thigh contaminates the profile.
+        if (axis === 1){
+          var vx = getC(tpos, 0, t);
+          if ((vx < 0) !== (jointPos[0] < 0)) continue;
+        }
+        var st = stations[stationOf(av)];
+        var va = getC(tpos, pA, t), vb = getC(tpos, pB, t);
+        st.n++; st.sA += va; st.sB += vb;
+        if (va < st.minA) st.minA = va; if (va > st.maxA) st.maxA = va;
+        if (vb < st.minB) st.minB = vb; if (vb > st.maxB) st.maxB = vb;
+      }
+      for (var s2 = 0; s2 < NS; s2++){
+        var st2 = stations[s2];
+        if (!st2.n) continue;
+        st2.cA = st2.sA / st2.n; st2.cB = st2.sB / st2.n;
+        st2.rA = Math.max(st2.maxA - st2.cA, st2.cA - st2.minA);
+        st2.rB = Math.max(st2.maxB - st2.cB, st2.cB - st2.minB);
+        // Body-only radii, kept for the skin-tight test below: the
+        // 3.5cm is measured from the BODY surface, never from another
+        // garment, so a loose garment cannot chain in via a tight one.
+        st2.bRA = st2.rA; st2.bRB = st2.rB;
+      }
+      // Garment pass: expand each station's profile to the skin-tight
+      // under-garments' surface (see the header comment). Only the
+      // radii grow; the centre stays the body's.
+      if (profileMeshes && profileMeshes.length){
+        for (var g = 0; g < profileMeshes.length; g++){
+          var gm = profileMeshes[g];
+          if (!gm || gm === targetRef || !gm.geometry) continue;
+          var gpos = null;
+          try { gpos = B._morphedPositions(gm); } catch (e) { gpos = null; }
+          if (!gpos) gpos = gm.geometry.attributes && gm.geometry.attributes.position;
+          if (!gpos) continue;
+          for (var gv = 0; gv < gpos.count; gv++){
+            var gav = getC(gpos, axis, gv);
+            if (gav < a0 || gav > a1) continue;
+            var gda = getC(gpos, pA, gv) - jointPos[pA];
+            var gdb = getC(gpos, pB, gv) - jointPos[pB];
+            if (gda * gda + gdb * gdb > cut2) continue;
+            if (axis === 1){
+              var gvx = getC(gpos, 0, gv);
+              if ((gvx < 0) !== (jointPos[0] < 0)) continue;
+            }
+            var gst = stations[stationOf(gav)];
+            if (!gst || !gst.n) continue;
+            var gva = getC(gpos, pA, gv), gvb = getC(gpos, pB, gv);
+            var gdx = gva - gst.cA, gdy = gvb - gst.cB;
+            var gr = Math.sqrt(gdx * gdx + gdy * gdy);
+            if (gr < 1e-9) continue;
+            var gna = gdx / gr, gnb = gdy / gr;
+            var ger = 1 / Math.sqrt((gna * gna) / (gst.bRA * gst.bRA) + (gnb * gnb) / (gst.bRB * gst.bRB));
+            if (gr <= ger || gr > ger + 0.035) continue;
+            if (gva < gst.minA) gst.minA = gva; if (gva > gst.maxA) gst.maxA = gva;
+            if (gvb < gst.minB) gst.minB = gvb; if (gvb > gst.maxB) gst.maxB = gvb;
+          }
+        }
+        for (var s2b = 0; s2b < NS; s2b++){
+          var st2b = stations[s2b];
+          if (!st2b.n) continue;
+          st2b.rA = Math.max(st2b.maxA - st2b.cA, st2b.cA - st2b.minA);
+          st2b.rB = Math.max(st2b.maxB - st2b.cB, st2b.cB - st2b.minB);
+        }
+      }
+      var last = null;
+      for (var s3 = 0; s3 < NS; s3++){
+        if (stations[s3].n) last = stations[s3];
+        else if (last) stations[s3] = last;
+      }
+      last = null;
+      for (var s4 = NS - 1; s4 >= 0; s4--){
+        if (stations[s4].n) last = stations[s4];
+        else if (last) stations[s4] = last;
+      }
+      for (var v = 0; v < dpos.count; v++){
+        var prof = stations[stationOf(getC(dpos, axis, v))];
+        if (!prof || !prof.n) continue;
+        if (!(prof.rA > 0) || !(prof.rB > 0)) continue;
+        var da2 = getC(dpos, pA, v) - prof.cA;
+        var db2 = getC(dpos, pB, v) - prof.cB;
+        var r = Math.sqrt(da2 * da2 + db2 * db2);
+        var na = r > 1e-9 ? da2 / r : 0;
+        var nb = r > 1e-9 ? db2 / r : 1;
+        var er = 1 / Math.sqrt((na * na) / (prof.rA * prof.rA) + (nb * nb) / (prof.rB * prof.rB));
+        // 3% + 12mm clearance (see the header comment): the ellipse
+        // undershoots a boxy limb cross-section by up to 8mm at the
+        // diagonals, and the pad's facets sag ~3mm between verts.
+        var target = er * 1.03 + 0.012;
+        // Safety net: never push a vertex more than 8cm in one pass.
+        // A correct dressed-limb profile legitimately needs up to
+        // ~7.6cm at the knee front (the fitted pad's front face sits
+        // deep inside a bigger dressed leg — measured 2026-11-23);
+        // the cap still bounds the damage if a profile is ever wrong
+        // (the first cut's bloated knee profile pushed 14cm).
+        if (target - r > 0.08) target = r + 0.08;
+        if (r < target){
+          var coords = [dpos.getX(v), dpos.getY(v), dpos.getZ(v)];
+          coords[pA] = prof.cA + na * target;
+          coords[pB] = prof.cB + nb * target;
+          dpos.setXYZ(v, coords[0], coords[1], coords[2]);
+        }
+      }
+      dpos.needsUpdate = true;
+      partMesh.geometry.computeBoundingSphere();
     }catch(e){}
   },
 
