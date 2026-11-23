@@ -96,9 +96,22 @@ if (typeof window !== 'undefined' && window.BANNON_CROWD_2K){
    v1.3.0 (crowd-upgrade): all 14 bodies in hand, textured + faced (32 head
    variants) — '2k-real' is now the DEFAULT crowd. '2k' (procedural) is the
    legacy option; KayKit stays the fantasy opt-in.
+   v1.4.0 (phone-speed): distance LODs for the real crowd. The LOD selector
+   (lodForDistance + LOD_THRESHOLDS) existed since v1.3.0 but only LOD0 assets
+   existed (~3,100 tris/fan — 2.5M tris at phone 'low'). LOD1-4 now ship as
+   geometry-only GLBs (<base>_lod1..4.glb, Blender decimate, per-part
+   body/head ratios: L1 12/12% ~372t, L2 6/4% ~154t, L3 6/3% ~138t,
+   L4 4/3% ~107t; LOD5 clamps to LOD4). LOD files carry no materials — the
+   brick shares each body's LOD0 materials (same UVs). Fans are tiered by
+   camera distance at build and re-tiered when the camera moves >5 m
+   (throttled to 1/5 s) or when a tier finishes loading. Kill switches:
+   window.CROWD_LOD=false forces all-LOD0; window.CROWD_LOD_MAX caps the tier.
+   If a tier file 404s (older deploy), the brick clamps to the highest tier
+   actually loaded — never a failed build. 2k-real stays the default;
+   procedural stays the editable legacy preset.
    Kill switch: BANNON_CROWD_2K.setEnabled(false) — restores the old crowd.
    ========================================================================== */
-var VERSION = '1.3.0-2kcrowd-real';
+var VERSION = '1.4.0-2kcrowd-real';
 
 // --- measured 2K19 bowl profiles (bowl-local units; from A1 lane GLB analysis) ---
 // Raw shell (arstadium00029): lower bowl r 12->y0.5 rising to r 56->y8.3 (slope
@@ -158,7 +171,14 @@ function angDiff(a, b){ var d = a - b; while (d > Math.PI) d -= 2*Math.PI; while
 // --- state ---
 var enabled = true;
 try{ if (typeof window !== 'undefined' && window.localStorage && window.localStorage.getItem('bannon_crowd_2k') === '0') enabled = false; }catch(e){}
-var quality = 'medium';
+// Default quality follows the DEVICE: a touch phone gets 'low' (1,500 fans) — the frame budget on a
+// phone GPU is ~150k triangles for the whole scene, and this crowd alone was 680k at 'medium'.
+// Desktop keeps 'medium'. setQuality() still overrides either way.
+var quality = (function(){
+  try{ if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return 'low'; }catch(e){}
+  try{ if ((navigator.maxTouchPoints || 0) > 0 && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')) return 'low'; }catch(e){}
+  return 'medium';
+})();
 var defId = 'RAW';
 var bowlMatrix = null;      // THREE.Matrix4 bowl-local -> world
 var bowlSource = 'default'; // 'default' | 'arena2k' | 'manual'
@@ -383,6 +403,23 @@ function floorSeats(worldRMin, worldRMax, R){
       var along = x*stageDir.x + z*stageDir.z;
       var cross = -x*stageDir.z + z*stageDir.x;
       if (along > 3.0 && Math.abs(cross) < 2.2) continue;
+      // KEEP THE HARD-CAMERA SIDE CLEAR (Claude 2026-11-21). MEASURED: the broadcast camera stands
+      // ~10 m out on the side OPPOSITE the stage (+Z by default) and these floor rows run 5-15 m out
+      // all the way round, so seated fans and their BOO! / THIS IS AWESOME signs filled the lower
+      // half of every gameplay frame and hid the wrestlers (tools/harness/visual_defects.cjs evidence
+      // frames). A broadcast never puts fans between the hard camera and the ring — that side is the
+      // barricade and the announce table. Drop floor seats inside a +-50 deg wedge facing the camera.
+      // The wedge is anchored to the CAMERA's side, not "opposite the stage": with the 2K bowl attached
+      // stageDir follows the bowl's own entrance (-X), while the gameplay camera stays at +Z (measured
+      // at z = 10.3 in the live match) — the first version cleared +X and the fans stayed in shot.
+      var hc = window.BANNON_HARDCAM_DIR || { x: 0, z: 1 };
+      var camAlong = x*hc.x + z*hc.z, camCross = -x*hc.z + z*hc.x;
+      // WIDENED 2026-11-22 (owner: the procedural people must go to the back). MEASURED by raycast in a live
+      // match: the giant blocky figures filling the left of the frame are these floor-seat instances 7-14 m
+      // from the lens, OUTSIDE the old +-50 deg wedge (a seat at x=-6, z=3 sits at 63 deg). WWE 2K's hard-cam
+      // side is the camera platform: no fans there at all. Clear the whole camera half of the floor; the
+      // stands behind still read as a full house. window.CROWD_CAMSIDE_WEDGE = true restores the old wedge.
+      if (window.CROWD_CAMSIDE_WEDGE === true ? (camAlong > 0 && Math.abs(Math.atan2(camCross, camAlong)) < 0.873) : (camAlong > -0.5)) continue;
       if (R() < 0.03) continue;
       seats.push({ wx: x, wy: 0, wz: z, tier: 'floor', r: r });
     }
@@ -519,15 +556,41 @@ function assignBody(R){
 }
 function lodForDistance(d){
   // Thresholds (52,40,28,16,4): LOD0 <4m, LOD1 4-16, LOD2 16-28, LOD3 28-40,
-  // LOD4 40-52, LOD5 >52. Only LOD0 assets exist today — the selector is
-  // implemented per the defs so lower LODs plug in when the converter exports
-  // them; callers clamp to the highest LOD actually baked.
+  // LOD4 40-52, LOD5 >52. v1.4.0 ships LOD1-4 assets (geometry-only GLBs);
+  // LOD5 clamps to the LOD4 file (no fans past 52 m in the default bowl —
+  // only the WM outdoor bowl reaches it). Callers clamp to the highest LOD
+  // actually loaded (see highestLodLoaded) and to window.CROWD_LOD_MAX.
   if (d < 4) return 0;
   if (d < 16) return 1;
   if (d < 28) return 2;
   if (d < 40) return 3;
   if (d < 52) return 4;
   return 5;
+}
+// v1.4.0 LOD assets: per-body tier files, geometry-only (no materials —
+// the brick shares the LOD0 materials at bake time). Generated by
+// Blender decimate from the LOD0 file; the skin survives (JOINTS_0 /
+// WEIGHTS_0 intact, same 101-joint skeleton), so the same pose+bake path
+// serves every tier. LOD_MAX_TIER = 4: the highest tier with its own file.
+var LOD_MAX_TIER = 4;
+function lodGlbFor(id, tier){
+  var base = BODY_REGISTRY[id] && BODY_REGISTRY[id].glb;
+  if (!base) return null;
+  return base.replace(/_textured\.glb$/, '_lod' + tier + '.glb');
+}
+function lodEnabled(){
+  try{ if (typeof window !== 'undefined' && window.CROWD_LOD === false) return false; }catch(e){}
+  return true;
+}
+function lodMaxAllowed(){
+  var m = LOD_MAX_TIER;
+  try{
+    if (typeof window !== 'undefined' && window.CROWD_LOD_MAX != null){
+      var v = parseInt(window.CROWD_LOD_MAX, 10);
+      if (!isNaN(v)) m = Math.max(0, Math.min(LOD_MAX_TIER, v));
+    }
+  }catch(e){}
+  return m;
 }
 // Seating pose v1: WORLD-space rotations (glTF axes) applied as local deltas
 // — the bind pose is a standing T-pose; the game seats fans via crowd clips
@@ -551,8 +614,11 @@ var SEAT_POSE = [
 // The seating pose does not move the pelvis, so the bind-pose distance is
 // the seated distance.
 var HIP_ABOVE_SEAT_M = 0.145;
-// Real-mode fan caps: only LOD0 exists (~2,100 tris/body), so the real mode
-// runs fewer fans than the procedural mode until lower LODs land.
+// Real-mode fan caps. v1.4.0 LODs carry the cost now: LOD0 is ~3,100
+// tris/body, LOD1 ~372, LOD2 ~154, LOD3 ~138, LOD4 ~107 (Blender decimate,
+// measured per body — see docs/crowd/CROWD_LOD_AUDIT.md). At phone 'low'
+// (800 fans, broadcast cam) the tiered crowd is ~166k tris (vs 2.48M at
+// LOD0-only); the LOD0 fans are only the ~5 within 4 m of the camera.
 var REAL_QUALITY = { low: { cap: 800 }, medium: { cap: 1500 }, high: { cap: 3000 } };
 
 // --- 2K-REAL: asset load, pose, bake ---------------------------------------
@@ -561,8 +627,17 @@ var REAL_QUALITY = { low: { cap: 800 }, medium: { cap: 1500 }, high: { cap: 3000
 // static geometry is instanced like #177's parts). Skinned meshes cannot be
 // InstancedMeshes; baking keeps the draw calls at 2 per body (body + head)
 // instead of 1 skinned draw per fan.
-var realAssets = { state: 'idle', error: null, bodies: {} }; // bodies[id] = { body: {geo, mat}, head: {geo, mat} }
+// v1.4.0: bodies[id] is tier-indexed — bodies[id][0] is the LOD0 bake (the
+// only tier that gates 'ready'), bodies[id][1..4] fill in from background
+// loads. A tier that fails to load (older deploy without LOD files) simply
+// never becomes available; tiering clamps to the highest loaded tier.
+var realAssets = { state: 'idle', error: null, bodies: {}, tiersReady: {}, tiersFailed: {} };
 var realLoadCbs = [];
+function highestLodLoaded(){
+  var h = 0;
+  for (var t = 1; t <= LOD_MAX_TIER; t++){ if (realAssets.tiersReady[t]) h = t; else break; }
+  return h;
+}
 function ensureRealAssets(cb){
   if (realAssets.state === 'ready'){ if (cb) cb(true); return; }
   if (cb) realLoadCbs.push(cb);
@@ -577,7 +652,8 @@ function ensureRealAssets(cb){
     var url = REAL_GLB_DIR + BODY_REGISTRY[id].glb;
     loader.load(url, function(gltf){
       try{
-        realAssets.bodies[id] = bakeRealBody(gltf);
+        realAssets.bodies[id] = realAssets.bodies[id] || {};
+        realAssets.bodies[id][0] = bakeRealBody(gltf);
         log('real body ' + id + ' loaded + seated (' + url + ')');
       }catch(e){ failed = failed || (id + ': ' + (e && e.message)); }
       if (--pending === 0) finishRealLoad(failed);
@@ -592,6 +668,63 @@ function finishRealLoad(failed){
   if (failed){ realAssets.state = 'error'; realAssets.error = failed; log('real crowd assets FAILED: ' + failed); drainRealCbs(false); return; }
   realAssets.state = 'ready';
   drainRealCbs(true);
+  // v1.4.0: LOD tiers load in the background AFTER the LOD0 build — the
+  // crowd appears at full detail first, then re-tiers as each tier lands.
+  // A tier whose files 404 (older deploy) is skipped, never fatal.
+  try{ loadLodTiers(); }catch(e){}
+}
+// Background LOD-tier loader: one tier at a time (all 32 bodies), 4 files
+// in flight, tier N+1 starts when tier N finishes. Each completed tier
+// re-tiers the live crowd if one is built.
+var _lodLoading = false;
+function loadLodTiers(){
+  if (_lodLoading || !lodEnabled()) return;
+  var next = highestLodLoaded() + 1;
+  if (next > lodMaxAllowed()) return;
+  if (realAssets.tiersFailed[next]) { // a failed tier blocks higher tiers (clamp needs contiguity)
+    log('LOD tier ' + next + ' unavailable — clamping to tier ' + highestLodLoaded());
+    return;
+  }
+  _lodLoading = true;
+  var ids = presentBodies();
+  var loader = new THREE.GLTFLoader();
+  var qi = 0, done = 0, failed = null, inflight = 0;
+  function pump(){
+    while (inflight < 4 && qi < ids.length){
+      (function(id){
+        inflight++;
+        var url = REAL_GLB_DIR + lodGlbFor(id, next);
+        loader.load(url, function(gltf){
+          inflight--;
+          try{
+            var baked0 = realAssets.bodies[id] && realAssets.bodies[id][0];
+            var baked = bakeRealBody(gltf, baked0);
+            realAssets.bodies[id][next] = baked;
+          }catch(e){ failed = failed || (id + ': ' + (e && e.message)); }
+          if (++done === ids.length) finishTier();
+          else pump();
+        }, undefined, function(){
+          inflight--;
+          failed = failed || (id + ': load failed (' + url + ')');
+          if (++done === ids.length) finishTier();
+          else pump();
+        });
+      })(ids[qi++]);
+    }
+  }
+  function finishTier(){
+    _lodLoading = false;
+    if (failed){
+      realAssets.tiersFailed[next] = failed;
+      log('LOD tier ' + next + ' FAILED (' + failed + ') — clamping to tier ' + highestLodLoaded());
+      return;
+    }
+    realAssets.tiersReady[next] = true;
+    log('LOD tier ' + next + ' ready (' + ids.length + ' bodies)');
+    if (group && modeIsReal()) retierReal('tier' + next);
+    loadLodTiers(); // next tier
+  }
+  pump();
 }
 // Apply SEAT_POSE to a loaded GLTF scene: each entry is a WORLD-space
 // rotation; the local delta is parentWorld^-1 * world * parentWorld,
@@ -667,7 +800,11 @@ function bakeSkinnedMesh(mesh){
   if (geo.index) out.setIndex(geo.index.clone());
   return out;
 }
-function bakeRealBody(gltf){
+function bakeRealBody(gltf, matOverride){
+  // matOverride (v1.4.0): the LOD0 bake for this body. LOD tier files are
+  // geometry-only (no materials/textures — the same UVs, shared at runtime),
+  // so GLTFLoader hands their meshes a default material; the override swaps
+  // in the LOD0 body/head materials instead. LOD0 calls pass nothing.
   var root = gltf.scene;
   poseRealSkeleton(root);
   var meshes = [];
@@ -695,6 +832,11 @@ function bakeRealBody(gltf){
   });
   if (!body) throw new Error('no body mesh (_b0) in GLB');
   if (!head) throw new Error('no head mesh (_h0) in GLB');
+  if (matOverride){
+    if (!matOverride.body || !matOverride.head) throw new Error('LOD bake without an LOD0 material override');
+    body.mat = matOverride.body.mat;
+    head.mat = matOverride.head.mat;
+  }
   return { body: body, head: head };
 }
 
@@ -706,6 +848,53 @@ function bakeRealBody(gltf){
 // [min,max] cm, scale = height / 2.016. No procedural props in this mode:
 // signs/phones/foam hands need the 8 prop models (all missing) — a
 // procedural sign on a real fan would pass procedural off as 2K.
+// v1.4.0 tiering: camera position at build time (broadcast fallback if the
+// camera global is not live yet) + per-seat tier + re-tier state.
+var _tierCamPos = null;   // THREE.Vector3 — camera position the live tiers were built for
+var _lastRetierT = 0;     // ms — throttle for camera-move re-tiers
+function tierCamPos(){
+  try{
+    if (typeof camera !== 'undefined' && camera && camera.position) return camera.position;
+  }catch(e){}
+  return { x: 0, y: 2.5, z: 11 }; // broadcast default
+}
+function tierForSeat(seat, camP){
+  if (!lodEnabled()) return 0;
+  var dx = seat.x - camP.x, dy = seat.y - camP.y, dz = seat.z - camP.z;
+  var d = Math.sqrt(dx*dx + dy*dy + dz*dz);
+  var t = lodForDistance(d);
+  if (t > LOD_MAX_TIER) t = LOD_MAX_TIER; // LOD5 (>52 m) uses the LOD4 file
+  var hi = highestLodLoaded();
+  if (t > hi) t = hi;                    // clamp to the highest tier actually loaded
+  var cap = lodMaxAllowed();
+  if (t > cap) t = cap;                  // window.CROWD_LOD_MAX (testing)
+  return t;
+}
+// Re-tier the live real crowd: rebuild with the same seed (deterministic —
+// same seats, same bodies, same fans; only the tier buckets change). Called
+// when a new LOD tier finishes loading and when the camera moves >5 m.
+// Throttled to once per 5 s; the rebuild itself is IM creation only (the
+// baked tier geometries are already in realAssets).
+function retierReal(reason){
+  if (!modeIsReal() || !group) return false;
+  var now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+  if (reason === 'camera' && now - _lastRetierT < 5000) return false;
+  _lastRetierT = now;
+  try{
+    var cp = tierCamPos();
+    _tierCamPos = new THREE.Vector3(cp.x, cp.y, cp.z);
+  }catch(e){ _tierCamPos = null; }
+  builtKey = '';
+  var ok = false;
+  try{ ok = build(); }catch(e){ ok = false; }
+  // chairs re-bucket by camera distance too (arena-systems brick v1.1.0)
+  try{
+    var A = (typeof window !== 'undefined') ? window.BANNON_ARENA_SYSTEMS : null;
+    if (A && A._debug && A._debug.seatCrowd) A._debug.seatCrowd(true);
+  }catch(e){}
+  if (ok) log('crowd re-tiered (' + reason + ')');
+  return ok;
+}
 function buildReal(){
   if (typeof THREE === 'undefined') return false;
   var key = currentKey();
@@ -719,36 +908,62 @@ function buildReal(){
   var R = mulberry32(777001);
   var M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(),
       P = new THREE.Vector3(), S = new THREE.Vector3();
-  var lists = {}; // body id -> [{fan, hip, qYaw, s, sec}]
+  var camP = tierCamPos();
+  try{ _tierCamPos = new THREE.Vector3(camP.x, camP.y, camP.z); }catch(e){ _tierCamPos = null; }
+  var lists = {}; // body id -> [{fan, hip, qYaw, s, sec, tier}]
   seats.forEach(function(seat){
     var id = assignBody(R);
     if (!id) return;
     var def = BODY_REGISTRY[id];
-    var baked = realAssets.bodies[id];
-    if (!baked) return;
+    var baked0 = realAssets.bodies[id] && realAssets.bodies[id][0];
+    if (!baked0) return;
     var hCm = def.hMin + R() * (def.hMax - def.hMin);
     var s = (hCm / 100) / FILE_HEIGHT_M;
     var yaw = Math.atan2(-seat.x, -seat.z);
     var qYaw = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0));
     var hip = new THREE.Vector3(seat.x, seat.y + HIP_ABOVE_SEAT_M * s, seat.z);
+    var tier = tierForSeat(seat, camP);
     var fan = { seat: seat, scale: s, yaw: yaw, qYaw: qYaw, hip: hip,
                 near: seat.rWorld <= NEAR_R, ph: R()*Math.PI*2, sp: 0.8 + R()*2.0,
                 cheerAt: 0.25 + R()*0.6, angle: seat.angle, parts: {}, armL: null, armR: null,
-                body: id, heightCm: hCm };
-    (lists[id] = lists[id] || []).push({ fan: fan, hip: hip, qYaw: qYaw, s: s, sec: sectorOf(seat.x, seat.z) });
+                body: id, heightCm: hCm, lodTier: tier };
+    (lists[id] = lists[id] || []).push({ fan: fan, hip: hip, qYaw: qYaw, s: s, sec: sectorOf(seat.x, seat.z), tier: tier });
     fans.push(fan);
   });
+  // Min-bucket folding: a (body, sector, tier) bucket with <3 fans would be
+  // its own InstancedMesh for 1-2 fans — 5 tiers x 32 bodies x 4 sectors x
+  // 2 parts could reach ~1,000 draw calls. Fold small buckets into the
+  // largest tier bucket of the same (body, sector): the fan keeps its seat
+  // and body, only its tier changes (by at most one step in practice).
+  for (var fid in lists){
+    var bySecF = {};
+    lists[fid].forEach(function(it){ (bySecF[it.sec] = bySecF[it.sec] || []).push(it); });
+    for (var secF in bySecF){
+      var items = bySecF[secF];
+      var counts = {};
+      items.forEach(function(it){ counts[it.tier] = (counts[it.tier] || 0) + 1; });
+      var best = 0, bestN = -1;
+      for (var t in counts){ if (counts[t] > bestN){ bestN = counts[t]; best = +t; } }
+      items.forEach(function(it){
+        if (counts[it.tier] < 3 && it.tier !== best){ it.tier = best; it.fan.lodTier = best; }
+      });
+    }
+  }
   group = new THREE.Group();
   group.name = 'BANNON_CROWD_2K_REAL';
-  // body + head share instance matrices (same fan, two parts — like #177)
+  // body + head share instance matrices (same fan, two parts — like #177);
+  // each (body, sector, tier) bucket is its own InstancedMesh so frustum
+  // culling still works per sector and per tier band.
+  var tierMix = {};
   ['body', 'head'].forEach(function(part){
     for (var id in lists){
-      var baked = realAssets.bodies[id];
-      var bySec = {};
-      lists[id].forEach(function(it){ (bySec[it.sec] = bySec[it.sec] || []).push(it); });
-      for (var sec in bySec){
-        var list = bySec[sec];
-        var geo = baked[part].geo.clone(); // per-sector clone for the culling sphere (#177 pattern)
+      var bySecTier = {};
+      lists[id].forEach(function(it){ var k = it.sec + '|' + it.tier; (bySecTier[k] = bySecTier[k] || []).push(it); });
+      for (var k in bySecTier){
+        var list = bySecTier[k];
+        var tier = list[0].tier;
+        var baked = (realAssets.bodies[id] && realAssets.bodies[id][tier]) || realAssets.bodies[id][0];
+        var geo = baked[part].geo.clone(); // per-bucket clone for the culling sphere (#177 pattern)
         var im = new THREE.InstancedMesh(geo, baked[part].mat, list.length);
         var cx=0, cy=0, cz=0;
         list.forEach(function(it, i){
@@ -768,6 +983,7 @@ function buildReal(){
         im.frustumCulled = true;
         group.add(im);
         ims.push(im);
+        if (part === 'body') tierMix[tier] = (tierMix[tier] || 0) + list.length;
       }
     }
   });
@@ -779,7 +995,15 @@ function buildReal(){
   builtKey = key;
   var mix = {};
   fans.forEach(function(f){ mix[f.body] = (mix[f.body] || 0) + 1; });
-  log('baked ' + fans.length + ' REAL fans (' + JSON.stringify(mix) + ') in ' + ims.length + ' instanced meshes — def ' + defId + ' / ' + quality + ' / bowl ' + (CROWD_DEFS[defId]||{}).bowl + ' @' + matrixScale(bowlMatrix).toFixed(2) + ' (' + bowlSource + ') — ' + presentBodies().length + ' head variants in the mix (' + presentBaseCount() + ' of 14 base bodies)');
+  var totTris = 0;
+  try{
+    ims.forEach(function(im){
+      var g = im.geometry;
+      var per = g.index ? g.index.count / 3 : g.attributes.position.count / 3;
+      totTris += Math.round(per) * im.count;
+    });
+  }catch(e){}
+  log('baked ' + fans.length + ' REAL fans (' + JSON.stringify(mix) + ') in ' + ims.length + ' instanced meshes, ' + totTris.toLocaleString() + ' tris, LOD mix ' + JSON.stringify(tierMix) + ' — def ' + defId + ' / ' + quality + ' / bowl ' + (CROWD_DEFS[defId]||{}).bowl + ' @' + matrixScale(bowlMatrix).toFixed(2) + ' (' + bowlSource + ') — ' + presentBodies().length + ' head variants in the mix (' + presentBaseCount() + ' of 14 base bodies)');
   return true;
 }
 
@@ -808,12 +1032,16 @@ function build(){
   var signTex = makeSignAtlas();
   // geometries — one per part kind (cloned per sector for the bounding sphere)
   var geos = {
-    torso: new THREE.CylinderGeometry(0.16, 0.19, 0.55, 10),
-    head:  new THREE.SphereGeometry(0.11, 7, 5),
-    hair:  new THREE.SphereGeometry(0.118, 7, 5, 0, Math.PI*2, 0, 1.9),
-    thigh: new THREE.CylinderGeometry(0.065, 0.06, 0.42, 6),
-    shin:  new THREE.CylinderGeometry(0.055, 0.05, 0.42, 6),
-    arm:   new THREE.CylinderGeometry(0.045, 0.04, 1, 6),
+    // PHONE BUDGET (Claude 2026-11-21, measured with tools/harness/phone_play.cjs on the hosted build):
+    // this crowd drew 679,662 triangles — 71% of the whole frame — at 3,000 fans x ~230 triangles.
+    // Fans sit 6-40 m from the camera and are unlit (MeshBasicMaterial), so radial facets beyond 6
+    // are invisible at that distance. Same parts, same colours, same layout: ~110 triangles a fan.
+    torso: new THREE.CylinderGeometry(0.16, 0.19, 0.55, 6),
+    head:  new THREE.SphereGeometry(0.11, 6, 4),
+    hair:  new THREE.SphereGeometry(0.118, 6, 3, 0, Math.PI*2, 0, 1.9),
+    thigh: new THREE.CylinderGeometry(0.065, 0.06, 0.42, 4),
+    shin:  new THREE.CylinderGeometry(0.055, 0.05, 0.42, 4),
+    arm:   new THREE.CylinderGeometry(0.045, 0.04, 1, 4),
     sign:  new THREE.PlaneGeometry(1, 0.62),
     phone: new THREE.BoxGeometry(1, 1, 1)
   };
@@ -960,6 +1188,16 @@ function update(t){
   if (t === lastFrameT) return; // never double-step a frame (wrap + rAF guard)
   lastFrameT = t;
   _frame++;
+  // v1.4.0: re-tier when the camera has moved >5 m from the build position
+  // (retierReal throttles to once per 5 s). Only in real mode — the
+  // procedural build has no tiers.
+  if (modeIsReal() && _tierCamPos){
+    try{
+      var cp = tierCamPos();
+      var dx = cp.x - _tierCamPos.x, dy = cp.y - _tierCamPos.y, dz = cp.z - _tierCamPos.z;
+      if (dx*dx + dy*dy + dz*dz > 25) retierReal('camera');
+    }catch(e){}
+  }
   if (manualHeat > 0) manualHeat = Math.max(0, manualHeat - 0.008);
   var heat = heatNow();
   // the WAVE: a travelling front around the bowl — fans near the front jump
@@ -1335,11 +1573,15 @@ function status(){
       tris += Math.round(per) * im.count;
     });
   }catch(e){}
+  var tierMix = {};
+  try{ fans.forEach(function(f){ if (f.lodTier != null) tierMix[f.lodTier] = (tierMix[f.lodTier] || 0) + 1; }); }catch(e){}
   return { version: VERSION, enabled: enabled, active2K: active2K, def: defId,
            crowdMode: crowdMode, realMode: modeIsReal(),
            realBodiesPresent: presentBaseCount(), realVariantsPresent: presentBodies().length,
            realBodiesMissing: 14 - presentBaseCount(),
            realAssets: realAssets.state, realAssetsError: realAssets.error,
+           lodEnabled: lodEnabled(), lodHighestLoaded: highestLodLoaded(),
+           lodMaxAllowed: lodMaxAllowed(), lodTierMix: tierMix,
            stageDir: { x: +stageDir.x.toFixed(2), z: +stageDir.z.toFixed(2) },
            quality: quality, fans: fans.length,
            nearFans: fans.filter(function(f){ return f.near; }).length,
@@ -1401,7 +1643,7 @@ window.BANNON_CROWD_2K = {
   rebuild: function(){ builtKey = ''; return build(); },
   onArenaBuilt: onArenaBuilt,
   // exposed for the harness / tests (read-only intent)
-  _debug: { defs: CROWD_DEFS, profiles: BOWL_PROFILES, quality: QUALITY, getFans: function(){ return fans; }, getGroup: function(){ return group; }, getStageDir: function(){ return stageDir; }, registry: BODY_REGISTRY, presentBodies: presentBodies, assignBody: assignBody, lodFor: lodForDistance, seatPose: SEAT_POSE, realAssets: function(){ return realAssets; } }
+  _debug: { defs: CROWD_DEFS, profiles: BOWL_PROFILES, quality: QUALITY, getFans: function(){ return fans; }, getGroup: function(){ return group; }, getStageDir: function(){ return stageDir; }, registry: BODY_REGISTRY, presentBodies: presentBodies, assignBody: assignBody, lodFor: lodForDistance, seatPose: SEAT_POSE, realAssets: function(){ return realAssets; }, lodGlbFor: lodGlbFor, highestLodLoaded: highestLodLoaded, retierReal: retierReal, tierForSeat: tierForSeat }
 };
 // PR #171 hook: KayKit delegates to window.BANNON_2K_CROWD.init(arenaGroup)
 // when BANNON_CROWD_MODE is '2k'. This alias IS the delegation target — init()

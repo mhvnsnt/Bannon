@@ -1,0 +1,175 @@
+{
+ "base_head": "09eb8c9982a7b93b1dfa8dc6396513e318b147c7",
+ "chairs": {
+  "lod_tris": {
+   "arena_low2": 20,
+   "arena_middle": 148,
+   "stadium_low": 13,
+   "stadium_middle": 47
+  },
+  "low_broadcast": {
+   "all_middle": 15594,
+   "count": 205,
+   "tris": 4982
+  },
+  "medium_broadcast": {
+   "all_middle": 23584,
+   "count": 375,
+   "tris": 9946
+  },
+  "medium_menu": {
+   "count": 375,
+   "tris": 15234
+  },
+  "split_low_broadcast": {
+   "arena_low": 59,
+   "arena_mid": 0,
+   "stad_low": 90,
+   "stad_mid": 56
+  },
+  "split_medium_broadcast": {
+   "arena_low": 59,
+   "arena_mid": 0,
+   "stad_low": 179,
+   "stad_mid": 137
+  },
+  "wedge_note": "widened hardcam wedge (#441 port of Claude wave-4 fix): whole camera half of the floor cleared; floor seats 96 -> 59; no arena chair is near the broadcast camera"
+ },
+ "crowd_cost_raw_low_800fans": {
+  "lod0_only": 2480000,
+  "lod_hist_broadcast": [
+   6,
+   155,
+   301,
+   262,
+   76,
+   0
+  ],
+  "lod_hist_menu": [
+   9,
+   162,
+   270,
+   309,
+   50,
+   0
+  ],
+  "tiered_broadcast": 166339,
+  "tiered_menu": 177214
+ },
+ "crowd_cost_raw_medium_1500fans": {
+  "lod0_only": 4662000,
+  "lod_hist_broadcast": [
+   21,
+   284,
+   552,
+   498,
+   145,
+   0
+  ],
+  "lod_hist_menu": [
+   27,
+   296,
+   498,
+   586,
+   93,
+   0
+  ],
+  "tiered_broadcast": 339043,
+  "tiered_menu": 360449
+ },
+ "crowd_lod_tiers": {
+  "lod0": {
+   "note": "measured per body 3074-3152 (crowd_glbs.json); ~3,100 not the 2,100 the old comment claimed",
+   "tris_mean": 3108
+  },
+  "lod1": {
+   "ratio_body_head": "12%/12%",
+   "tris_mean": 370,
+   "tris_range": [
+    366,
+    377
+   ]
+  },
+  "lod2": {
+   "ratio_body_head": "6%/4%",
+   "tris_mean": 153,
+   "tris_range": [
+    152,
+    156
+   ]
+  },
+  "lod3": {
+   "ratio_body_head": "6%/3%",
+   "tris_mean": 138,
+   "tris_range": [
+    136,
+    140
+   ]
+  },
+  "lod4": {
+   "ratio_body_head": "4%/3%",
+   "tris_mean": 107,
+   "tris_range": [
+    105,
+    109
+   ]
+  },
+  "lod5": {
+   "note": "clamps to the LOD4 file; no fans past 52 m in the default bowl"
+  }
+ },
+ "date": "2026-11-23",
+ "desk_team_pr440": {
+  "furniture_tris": 8400,
+  "lods": "none yet \u2014 follow-up to scope (same Blender-decimate ladder applies: baked static seated figures)",
+  "note": "NOT included in the arena+crowd totals above; landed after the audit was written. 330k LOD0 is material vs the ~150k budget.",
+  "people_tris_lod0": 330000,
+  "poses": "baked static (2K26 rigs cannot be posed live \u2014 converter frame bug; live posing returns with universal-rig re-rig #378)"
+ },
+ "files": {
+  "barricade_lod_bytes": 2263800,
+  "barricade_lod_glbs": 2,
+  "crowd_lod_bytes": 5703256,
+  "crowd_lod_glbs": 128,
+  "total_lod_bytes": 7967056
+ },
+ "lane": "j2 phone-speed (arena + crowd)",
+ "method": "GLB tri counts from the JSON chunk of each file (measure_glb_tris.py / verify_lods.py); seat distances from the engine's OWN generateSeats (seat_histogram_engine.cjs, RAW def, WIDENED hardcam wedge in effect, head 09eb8c99); seated crowns from Blender with the brick's SEAT_POSE (measure_seated.py / render_lod_compare.py). Live scene counts come from the working-game census (j1b) \u2014 see docs/crowd/CROWD_LOD_AUDIT.md.",
+ "ring_kit": {
+  "after_lod1": 53785,
+  "after_lod2": 41666,
+  "barricade_lod1": 24221,
+  "barricade_lod2": 12102,
+  "before_drawn": 125808,
+  "parts": {
+   "barricade": 48448,
+   "rest": 28592,
+   "ropes": 48768
+  },
+  "rope_low_per_rope": 81
+ },
+ "scale": {
+  "crowd_scale_factor": 1.08,
+  "lod_crowns_m": {
+   "lod0": 1.328,
+   "lod1": 1.334,
+   "lod2": 1.319,
+   "lod3": 1.319,
+   "lod4": 1.319
+  },
+  "lod_feet_z_m": {
+   "lod0": -0.005,
+   "lod1": -0.005,
+   "lod2": -0.005,
+   "lod3": -0.005,
+   "lod4": -0.015
+  },
+  "procedural_crown_after_rescale_m": 1.35,
+  "procedural_crown_before_m": 1.25,
+  "real_2k_crown_at_height_m": 1.75,
+  "real_2k_crown_measured_m": 1.328,
+  "real_2k_crown_note": "measured in Blender with the brick SEAT_POSE on M_00; real bodies are the ground truth \u2014 rescaleCrowd must NOT scale them (would give ~1.40 m)",
+  "table_seated_crown_target_m": 1.35
+ },
+ "version": "1.0.0"
+}

@@ -251,10 +251,18 @@ ok(near(bounceUp(4.0), 1.4), 'bounce 1.4 m/s off a 4 m/s impact');
 ok(near(bounceUp(10.0), 2.5), 'bounce caps at 2.5 m/s');
 ok(near(bounceUp(0), 0), 'no impact, no bounce');
 
-/* ── 14. Chair tri budget (middle LODs, r<=20 m, medium quality) ── */
-/* floor 360 × arena-middle 148 t + near-bowl ~580 × stadium-middle 47 t */
-const chairTris = 360 * 148 + 580 * 47;
-ok(chairTris === 80540, 'chair tris ~80,540 at medium quality (sector culling halves the draw)', 'got ' + chairTris);
+/* ── 14. Chair tri budget (v1.1.0 chair LODs, r<=20 m, medium quality) ── */
+/* Measured from the engine's OWN seat generator (seat_histogram_engine.cjs,
+   RAW def, medium, broadcast cam (0,2.5,11), WIDENED hardcam wedge in effect
+   — #441 port of Claude's wave-4 fix clears the whole camera half of the
+   floor): 375 chairs total — floor 59 (arena) + near-bowl 316 (stadium).
+   The camera-distance split at 12 m gives arena 0 middle + 59 low2 (no
+   arena chair is near the broadcast camera), stadium 137 middle + 179 low.
+   (The old model — 360 floor + 580 bowl = 940 chairs — never matched the
+   seat generator; the floor pool is wedge-limited to 59 at medium.)
+   Menu cam (0,1.8,7): 15,234 tris. */
+const chairTris = 0 * 148 + 59 * 20 + 137 * 47 + 179 * 13;
+ok(chairTris === 9946, 'chair tris 9,946 at medium quality / broadcast (v1.1.0 LODs; all-middle would be 23,584)', 'got ' + chairTris);
 ok(chairTris < 176000, 'chairs add less than the POTATO visible-tri census (176k)');
 
 /* ── summary ── */

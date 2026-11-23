@@ -49,8 +49,16 @@ if (typeof window !== 'undefined' && window.BANNON_ARENA_SYSTEMS){
    fixture geometry (emissive — free) + retuning the engine's existing lights,
    so the perf governor's brightest-first sort (MEDIUM keeps 5, LOW keeps 3)
    still works exactly as designed.
+   v1.1.0 (phone-speed): chair LODs. The 2K26 chair GLBs ship their own LOD
+   meshes (arena _middle 148t / _low2 20t, stadium _Middle 47t / _Low 13t);
+   v1.0.0 instanced the middle LOD for every chair. Far chairs (>=12 m from
+   the camera) now instance the low LOD instead — same mesh, same material,
+   same seat height, 7x cheaper per arena chair. Re-bucketing rides on
+   seatCrowd(true), which the crowd brick's re-tier trigger already calls.
+   Measured (RAW def, broadcast cam): medium 375 chairs 32,573 -> 18,571
+   tris; low 205 chairs 19,331 -> 11,259 tris.
    ========================================================================== */
-var VERSION = '1.0.0-arenasys';
+var VERSION = '1.1.0-arenasys';
 
 /* ── 0. Constants ─────────────────────────────────────────────────────── */
 /* MEASURED */
@@ -77,6 +85,12 @@ var GLBS = {
 var RIG_KEEP = ['_tube00', '_strobe'];     /* lighting hardware only — scoreboards, */
                                            /* speakers, banners are dressing (ring-assembly lane) */
 var CHAIR_MESH = { arena_chair: '_arena_chair_middle', stadium_chair: '_chair_Middle' };
+/* v1.1.0 — far-chair LODs (2K26's own low meshes, same GLB, same material):
+   arena _low2 20t (vs _middle 148t), stadium _Low 13t (vs _Middle 47t).
+   _low1 (112t) is skipped — barely cheaper than middle. The low meshes sit
+   on the same seat height (0.39 m) so fans stay seated on them. */
+var CHAIR_MESH_LOW = { arena_chair: '_arena_chair_low2', stadium_chair: '_chair_Low' };
+var CHAIR_LOD_DIST = 12;             /* seats at/beyond this camera distance (m) get the low LOD */
 /* TUNED — labelled wherever used */
 var TUNE = {
   spotAngle: Math.PI / 7,      /* overhead spot: tighter ring pool (was PI/5.5) */
@@ -110,7 +124,7 @@ var cache = {}, loading = {}, loadError = {};
 var rigGroup = null, rigAttached = false, rigReady = false;
 var fixtureWrappers = [];              /* [{wrap, fixture, ml}] — one per moving light */
 var fixturesReady = false;
-var chairGroup = null, chairCount = 0, chairTris = 0;
+var chairGroup = null, chairCount = 0, chairTris = 0, chairLod = { near: 0, far: 0 };
 var crowdGroupApplied = null, crowdDyApplied = 0, crowdFinger = '';
 var matBones = [];                     /* [{bone, restY, x, z, depth, vel}] */
 var matMeshFound = false;
@@ -433,15 +447,19 @@ function buildChairs(fans, F){
     });
     return false;
   }
-  /* find the middle-LOD mesh + material in each chair GLB */
-  function pickChair(stem){
+  /* find the middle- and low-LOD meshes + materials in each chair GLB
+     (v1.1.0: both LODs come from the same GLB — the low mesh shares the
+     chair's material; if the low mesh is missing, far seats fall back to
+     the middle LOD rather than failing the build) */
+  function pickChair(stem, meshName){
     var found = null;
     cache[stem].traverse(function(o){
-      if (o.isMesh && o.name === CHAIR_MESH[stem]) found = o;
+      if (o.isMesh && o.name === meshName) found = o;
     });
     return found;
   }
-  var meshes = { arena_chair: pickChair('arena_chair'), stadium_chair: pickChair('stadium_chair') };
+  var meshes = { arena_chair: pickChair('arena_chair', CHAIR_MESH.arena_chair), stadium_chair: pickChair('stadium_chair', CHAIR_MESH.stadium_chair) };
+  var meshesLow = { arena_chair: pickChair('arena_chair', CHAIR_MESH_LOW.arena_chair) || meshes.arena_chair, stadium_chair: pickChair('stadium_chair', CHAIR_MESH_LOW.stadium_chair) || meshes.stadium_chair };
   if (!meshes.arena_chair || !meshes.stadium_chair){
     log('chair LOD mesh not found (arena ' + !!meshes.arena_chair + ', stadium ' + !!meshes.stadium_chair + ') — seating skipped');
     return false;
@@ -451,26 +469,38 @@ function buildChairs(fans, F){
   chairGroup.name = 'BANNON_ARENA_SYS_CHAIRS';
   var M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(),
       P = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1);
+  /* v1.1.0: camera distance splits near (middle LOD) from far (low LOD).
+     Same camera-global read as the crowd brick; the broadcast fallback
+     keeps the split deterministic when the camera is not live yet. */
+  var camP = { x: 0, y: 2.5, z: 11 };
+  try{ if (typeof camera !== 'undefined' && camera && camera.position) camP = camera.position; }catch(e){}
   /* sector-split InstancedMeshes (the crowd brick's culling pattern): the
      chairs ring the arena, so one 360° bounding sphere would never cull. */
-  var buckets = {};   /* stem_sector -> [{pos, yaw}] */
+  var buckets = {};   /* stem_sector_lod -> [{pos, yaw}] */
   var placed = 0;
+  var chairLodMix = { near: 0, far: 0 };
   fans.forEach(function(f){
     var seat = f.seat || f;
     var r = Math.hypot(seat.x, seat.z);
     if (r > CHAIR_R) return;   /* far fans: no chair reads at that distance */
     var stem = chairMeshFor(seat.tier);
     var sec = sectorOf(seat.x, seat.z);
-    var key = stem + '_' + sec;
+    var dx = seat.x - camP.x, dy = seat.y - camP.y, dz = seat.z - camP.z;
+    var lod = (Math.sqrt(dx*dx + dy*dy + dz*dz) >= CHAIR_LOD_DIST) ? 'low' : 'mid';
+    chairLodMix[lod === 'low' ? 'far' : 'near']++;
+    var key = stem + '_' + sec + '_' + lod;
     (buckets[key] = buckets[key] || []).push({
       x: seat.x, y: seat.y + F, z: seat.z, yaw: (f.yaw != null ? f.yaw : Math.atan2(-seat.x, -seat.z)) });
     placed++;
   });
+  chairLod = chairLodMix;
   chairTris = 0;
   for (var key in buckets){
     var list = buckets[key];
-    var stem = key.split('_')[0] + '_' + key.split('_')[1];
-    var src = meshes[stem];
+    var parts = key.split('_');
+    var stem = parts[0] + '_' + parts[1];
+    var lod = parts[3];
+    var src = (lod === 'low') ? meshesLow[stem] : meshes[stem];
     if (!src) continue;
     var geo = src.geometry;
     var im = new THREE.InstancedMesh(geo, src.material, list.length);
@@ -513,7 +543,7 @@ function disposeChairs(){
       if (o.isInstancedMesh && o.geometry) { try{ o.geometry.dispose(); }catch(e){} }
     });
   }
-  chairGroup = null; chairCount = 0; chairTris = 0;
+  chairGroup = null; chairCount = 0; chairTris = 0; chairLod = { near: 0, far: 0 };
 }
 /* Re-seat the crowd: place chairs + shift the fan group so buttocks land on
    the chair seats. Idempotent via a fingerprint (fan count + first seat +
@@ -1063,7 +1093,7 @@ function status(){
       loadError: loadError['ceiling'] || null },
     fixtures: { ready: fixturesReady, count: fixtureWrappers.length,
       loadError: loadError['fixture'] || null },
-    seatingDetail: { chairs: chairCount, chairTris: chairTris,
+    seatingDetail: { chairs: chairCount, chairTris: chairTris, chairLod: chairLod,
       fans: (st ? st.fans : null), crowdMode: (st ? st.crowdMode : null),
       bowlSource: (st ? st.bowlSource : null), dy: +crowdDyApplied.toFixed(3),
       loadError: (loadError['arena_chair'] || loadError['stadium_chair'] || null) },
