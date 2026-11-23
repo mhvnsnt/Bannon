@@ -87,10 +87,21 @@ to 2K25/2K24/2K23/2K22/2K20 once sourced. 2K25 FitGirl v1.28 is queued
 database but still referenced by movesets — or IDs from a table we haven't
 pulled. No name can be attached until the source is found.
 
-## 12. One empty moveset — charId 249
+## 12. Empty movesets — CLOSED 2026-11-22
 
-CharId 249 has 0 assigned slots (a completely empty moveset in 2K26's own
-data — likely a system/non-wrestler entry). Recorded as-is, not padded.
+Eight charIds shipped with 0 assigned slots in 2K26's own data (audit wave
+2): 249 Bobby Heenan, 273 Ring Bell Staff, 274 NON PLAYABLE CHARACTER
+(dummy slot), 276 (unnamed skeleton), 374 Paul Heyman, 444 Stephanie
+McMahon (manager slot), 554 Michael Cole, 663 Referee Chad Patton. All 8
+now have hand-built movesets (Mars 2026-11-22 ~19:45): base = 2K26's own
+shared manager template (charId 1238, 283 slots) or referee template
+(charId 684, 220 slots), signature/finisher block + situation-matched slots
+customized per person from public research + each character's own decoded
+36-vector. Every move is a NAMED record in 2k26-moves.json — no invented
+move IDs. Decoded vectors kept untouched; provenance in each file's
+`built_moveset` block. Full per-person report:
+~/workspace/bannon-empty-movesets/REPORT.md. The two dummy/skeleton slots
+(274, 276) got the staff template with NO invented name.
 
 ## 13. Curated-109 ceiling — 91 of 109
 

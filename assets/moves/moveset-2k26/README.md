@@ -23,8 +23,9 @@ is the playable view on top. The bridge is `src/data/moveset2k26.ts`.
 ## Counts (all counted by script, not eyeballed)
 
 - **14,999** 2K26 move records / **8,167** distinct move IDs / **8,516** distinct display names
-- **673** wrestlers × **358** slots = 240,934 slots; **156,905 assigned (65.1%)**, ~233 per wrestler
-- **26** wrestlers with verified names (from CAK catalog character folders); **647** charId-only until the name mapping lands
+- **673** wrestlers × **358** slots = 240,934 slots; **158,917 assigned (66.0%)**, ~236 per wrestler
+- **30** wrestlers with verified names (26 from CAK catalog character folders + 4 from the model audit wave 2); **643** charId-only until the name mapping lands
+- **8 hand-built movesets** (2026-11-22): the charIds 2K26 ships with 0 slots (Heenan, Heyman, Cole, Stephanie-manager, Patton, Ring Bell Staff, NPC dummy, skeleton) now have real movesets built from the game's shared manager/referee templates + research — see `index.json` → `hand_built_fills` and each file's `built_moveset` block. Zero empty movesets remain.
 - **5,596** TBD + **887** unnamed records (ID-only until names resolve)
 - Curated 109 fill: median **75**, max **84** (ceiling is 91 — 18 Bannon slots have no 2K26 range: whips, match-type, stand/hold subs, comeback, dirty, pre-attack, foot catch, slingshot)
 - Pancrase 3: **150** moves, **114** slotted (38 each — the fill lane completes them to 358)
