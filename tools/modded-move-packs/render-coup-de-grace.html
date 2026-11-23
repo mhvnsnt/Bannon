@@ -1,0 +1,268 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;background:#111;overflow:hidden}
+canvas{display:block}
+#cap{position:fixed;left:10px;top:8px;max-width:1240px;color:#fff;background:rgba(0,0,0,.55);
+  font:13px/1.5 system-ui,sans-serif;padding:6px 10px;border-radius:4px;white-space:pre;overflow:hidden}
+</style>
+<script type="importmap">{"imports":{"three":"/bannon-rings-6-8/viewer/vendor/three/build/three.module.js","three/addons/":"/bannon-rings-6-8/viewer/vendor/three/examples/jsm/"}}</script>
+</head><body><div id="cap">loading…</div><script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+/* BANNON mod-move still renderer — Finn Balor 2019 vs Big Cass.
+   Clip format: landed Bannon 2K26 JSON {bones:[{hash, t:[[x,y,z]..], q:[[w,x,y,z]..]}]},
+   60 fps, cm, 2K axes (+X left, -Y up, -Z forward).
+   2K -> glTF axis map, PROVEN against the GLB rest pose (see record):
+   translations agree to 0.01 cm and rest quaternions match exactly for
+   M = diag(1,-1,-1), i.e. RotX(180): p_glb=(x,-y,-z)/100 m,
+   q_glb=(w,x,-y,-z). J_Root rest is (0,0,0)/identity in the GLB, so its
+   clip t is a world offset inside the figure group.
+   Staging (corner -> diagonal to victim) is computed from the clip FK data;
+   the ring is a PROCEDURAL stand-in (mat/posts/ropes), not 2K geometry.
+   Query params:
+     clip=<attacker hash> frame=<n> recv=<receiver hash> recvframe=<n>
+     conv=x180 (default, proven) | direct
+     cam=wide (default) | side
+     finnx,finny,finnz,finn yaw via finnyaw (deg), cassx,cassz,cassyaw (deg)
+*/
+const q = new URLSearchParams(location.search);
+const CLIP = q.get('clip') || '3F4D42E950B75DE4';
+const FRAME = parseInt(q.get('frame') || '213', 10);
+const RECV = q.get('recv') || '44702D8ACFA6B6F9';
+const RECVFRAME = parseInt(q.get('recvframe') || String(FRAME), 10);
+const CONV = q.get('conv') || 'x180';
+const CAM = q.get('cam') || 'wide';
+const FIG = q.get('fig') || 'both'; // both | att (Finn only) | recv (Cass only, at origin)
+const HIDE = (q.get('hide') || '').split(',').filter(Boolean); // mesh names to hide (debug)
+const ATTGLB = q.get('attglb') || '/bannon-list3-work/glb-textured/finn_balor_2019.glb'; // Batch 3: model override, default = Finn (TEXTURED — the glb/ copies have 0 images; owner bar: never show grey/untextured renders)
+const RECVGLB = q.get('recvglb') || '/bannon-list3-work/glb-textured/big_cass.glb'; // Batch 3: model override, default = Big Cass (TEXTURED, 11 images)
+// Staging, from FK analysis of clip 3F4D42E950B75DE4 + 44702D8ACFA6B6F9:
+// Finn starts at the near-left turnbuckle corner, dives diagonally (yaw 51)
+// to the victim; Cass lies with his hips under Finn's feet at impact f213.
+const FINN_POS = [parseFloat(q.get('finnx') ?? '-2.9'), 0, parseFloat(q.get('finnz') ?? '0.3')];
+const FINN_YAW = (parseFloat(q.get('finnyaw') ?? '51')) * Math.PI / 180;
+const CASS_POS = [parseFloat(q.get('cassx') ?? '-0.29'), parseFloat(q.get('cassy') ?? '-0.02'), parseFloat(q.get('cassz') ?? '2.23')];
+const CASS_YAW = (parseFloat(q.get('cassyaw') ?? '51')) * Math.PI / 180;
+
+const cap = document.getElementById('cap');
+function fnv1a64(str){
+  let h = 0xcbf29ce484222325n;
+  const m = 0xffffffffffffffffn;
+  for (let i = 0; i < str.length; i++){
+    h ^= BigInt(str.charCodeAt(i));
+    h = (h * 0x100000001b3n) & m;
+  }
+  return h.toString(16).toUpperCase().padStart(16, '0');
+}
+
+const renderer = new THREE.WebGLRenderer({ antialias:true, preserveDrawingBuffer:true });
+renderer.setSize(1280, 720); renderer.setPixelRatio(1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x141210);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x445066, 1.5));
+const sun = new THREE.DirectionalLight(0xffffff, 2.4);
+sun.position.set(6, 10, -2); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.target.position.set(0, 0, 2.65); // ring centre, not origin
+sun.shadow.camera.left = -9; sun.shadow.camera.right = 9;
+sun.shadow.camera.top = 9; sun.shadow.camera.bottom = -9;
+sun.shadow.camera.near = 1; sun.shadow.camera.far = 40;
+scene.add(sun, sun.target);
+const fill = new THREE.DirectionalLight(0xbfd4ff, 0.7); fill.position.set(-5, 4, 8); scene.add(fill);
+
+const camera = new THREE.PerspectiveCamera(50, 1280/720, 0.1, 200);
+if (CAM === 'side'){
+  camera.position.set(7.5, 2.0, 2.2); camera.lookAt(-1.2, 0.9, 1.8);
+} else if (CAM === 'close'){
+  camera.position.set(2.2, 1.6, 5.4); camera.lookAt(-0.9, 0.35, 1.9);
+} else { // wide: from beyond the landing, looking back at the dive
+  camera.position.set(0.5, 2.4, 9.0); camera.lookAt(-1.4, 0.8, 1.2);
+}
+
+// ---- procedural ring (stand-in): mat top y=0, centre (0,0,2.65) ----
+const RING_C = new THREE.Vector3(0, 0, 2.65), RING_HALF = 3.05;
+{
+  const g = new THREE.Group();
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40),
+    new THREE.MeshStandardMaterial({ color:0x0e0d0c, roughness:1 }));
+  floor.rotation.x = -Math.PI/2; floor.position.y = -0.92; floor.receiveShadow = true; g.add(floor);
+  const mat = new THREE.Mesh(new THREE.BoxGeometry(6.1, 0.9, 6.1),
+    new THREE.MeshStandardMaterial({ color:0x2a4d8f, roughness:0.95 }));
+  mat.position.set(RING_C.x, -0.45, RING_C.z); mat.receiveShadow = true; mat.castShadow = true; g.add(mat);
+  const apron = new THREE.Mesh(new THREE.BoxGeometry(6.3, 0.5, 6.3),
+    new THREE.MeshStandardMaterial({ color:0x111111, roughness:0.9 }));
+  apron.position.set(RING_C.x, -0.27, RING_C.z); g.add(apron); // top at -0.02: below the mat top (y=0), no z-fighting
+  const postMat = new THREE.MeshStandardMaterial({ color:0x888888, metalness:0.8, roughness:0.35 });
+  const ropeMat = new THREE.MeshStandardMaterial({ color:0xc02020, roughness:0.6 });
+  const padMat = new THREE.MeshStandardMaterial({ color:0x202020, roughness:0.8 });
+  const corners = [[-1,-1],[1,-1],[-1,1],[1,1]];
+  for (const [sx, sz] of corners){
+    const px = RING_C.x + sx * RING_HALF, pz = RING_C.z + sz * RING_HALF;
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.5, 10), postMat);
+    post.position.set(px, 0.75, pz); post.castShadow = true; g.add(post);
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.42, 0.12), padMat);
+    pad.position.set(px - sx*0.08, 1.05, pz - sz*0.08); pad.rotation.y = Math.atan2(sx, sz); g.add(pad);
+  }
+  for (const y of [0.46, 0.91, 1.37]){
+    for (const [x0, z0, x1, z1] of [
+      [RING_C.x - RING_HALF, RING_C.z - RING_HALF, RING_C.x + RING_HALF, RING_C.z - RING_HALF],
+      [RING_C.x - RING_HALF, RING_C.z + RING_HALF, RING_C.x + RING_HALF, RING_C.z + RING_HALF],
+      [RING_C.x - RING_HALF, RING_C.z - RING_HALF, RING_C.x - RING_HALF, RING_C.z + RING_HALF],
+      [RING_C.x + RING_HALF, RING_C.z - RING_HALF, RING_C.x + RING_HALF, RING_C.z + RING_HALF]]){
+      const a = new THREE.Vector3(x0, y, z0), b = new THREE.Vector3(x1, y, z1);
+      const d = new THREE.Vector3().subVectors(b, a), len = d.length();
+      const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, len, 6), ropeMat);
+      rope.position.copy(a).addScaledVector(d, 0.5);
+      rope.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), d.normalize());
+      g.add(rope);
+    }
+  }
+  scene.add(g);
+}
+
+window.__status = 'loading';
+const loader = new GLTFLoader();
+let hashToName = null;
+async function loadClip(hash){
+  const doc = await (await fetch('/bannon-modded-move-packs/decoded/' + hash + '.json')).json();
+  return doc;
+}
+// Convert one landed clip into per-bone frame data keyed by joint name:
+// { name: { t: [[x,y,z]...] (m, glTF axes), q: [[x,y,z,w]...] } }
+function adaptClip(doc){
+  const out = {};
+  let missing = 0;
+  for (const b of doc.bones){
+    const name = hashToName[b.hash];
+    if (!name){ missing++; continue; }
+    const t = b.t.map(v => [v[0]/100, -v[1]/100, -v[2]/100]);
+    let qq;
+    if (CONV === 'direct') qq = b.q.map(v => [v[1], v[2], v[3], v[0]]);
+    else qq = b.q.map(v => [v[1], -v[2], -v[3], v[0]]); // x180: (w,x,-y,-z)
+    out[name] = { t, q: qq };
+  }
+  return { data: out, missing, frames: doc.frames, move: doc.move_name };
+}
+function applyFrame(bones, rest, adapted, frame, rootNode, rootRest){
+  let applied = 0, skipped = 0;
+  // 'vector' (skin joint 0) is a leaf root the pants (M_Bottoms) are heavily
+  // weighted to (3,846 verts, up to 1.00) — but it never follows the pelvis,
+  // so the waistband stays at standing height while the body falls and the
+  // pants stretch into a fin. Make it follow the pelvis exactly: its local
+  // matrix becomes H * H0^-1 (hips posed x hips bind inverse), so
+  // vector-weighted verts move exactly as if weighted to the pelvis.
+  // (Finn's meshes carry no 'vector' weight, so this is a no-op for him.)
+  const hipsTr = adapted.data['J_Hips'];
+  const vecBone = bones['vector'];
+  if (vecBone && hipsTr && rest['J_Hips']){
+    const f = Math.min(frame, hipsTr.t.length - 1);
+    const tv = hipsTr.t[f], qv = hipsTr.q[f];
+    const H = new THREE.Matrix4().compose(
+      new THREE.Vector3(rest['J_Hips'].p[0] + tv[0], rest['J_Hips'].p[1] + tv[1], rest['J_Hips'].p[2] + tv[2]),
+      new THREE.Quaternion(qv[0], qv[1], qv[2], qv[3]), new THREE.Vector3(1, 1, 1));
+    const H0 = new THREE.Matrix4().compose(
+      new THREE.Vector3(rest['J_Hips'].p[0], rest['J_Hips'].p[1], rest['J_Hips'].p[2]),
+      new THREE.Quaternion(rest['J_Hips'].q[0], rest['J_Hips'].q[1], rest['J_Hips'].q[2], rest['J_Hips'].q[3]),
+      new THREE.Vector3(1, 1, 1));
+    const delta = H.multiply(H0.invert());
+    vecBone.position.setFromMatrixPosition(delta);
+    vecBone.quaternion.setFromRotationMatrix(delta);
+  }
+  for (const name of Object.keys(bones)){
+    if (name === 'vector') { applied++; continue; } // handled above
+    const tr = adapted.data[name];
+    const bone = bones[name];
+    if (!tr){ skipped++; continue; }
+    if (name === 'J_Root' && rootNode){
+      // Root motion belongs on the model root (the actor placement), NOT on
+      // the J_Root bone: big_cass M_Bottoms has 3,846 verts weighted to the
+      // 'vector' root joint (up to 1.00), which does NOT hang under J_Root —
+      // posing J_Root alone stretches the pants into a fin. The game applies
+      // root motion at the actor root; do the same. J_Root bone stays at rest;
+      // all descendant joints keep their clip quats (identical FK math).
+      const f = Math.min(frame, tr.t.length - 1);
+      const tv = tr.t[f], qv = tr.q[f];
+      rootNode.position.set(rootRest.p[0] + tv[0], rootRest.p[1] + tv[1], rootRest.p[2] + tv[2]);
+      const qc = new THREE.Quaternion(qv[0], qv[1], qv[2], qv[3]);
+      rootNode.quaternion.copy(new THREE.Quaternion(rootRest.q[0], rootRest.q[1], rootRest.q[2], rootRest.q[3]).multiply(qc));
+      applied++;
+      continue;
+    }
+    const f = Math.min(frame, tr.t.length - 1);
+    const tv = tr.t[f], qv = tr.q[f];
+    bone.position.set(rest[name].p[0] + tv[0], rest[name].p[1] + tv[1], rest[name].p[2] + tv[2]);
+    bone.quaternion.set(qv[0], qv[1], qv[2], qv[3]);
+    applied++;
+  }
+  return { applied, skipped };
+}
+async function loadRig(url){
+  const gltf = await loader.loadAsync(url);
+  const bones = {};
+  const rest = {};
+  gltf.scene.traverse(o => {
+    if (o.isSkinnedMesh && o.skeleton) o.skeleton.bones.forEach(b => {
+      bones[b.name] = b;
+      rest[b.name] = { p:[b.position.x, b.position.y, b.position.z],
+        q:[b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w] };
+    });
+  });
+  gltf.scene.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; if (HIDE.includes(o.name)) o.visible = false; } });
+  const rootNode = gltf.scene.children.find(c => c.isGroup || c.isObject3D) || gltf.scene;
+  const rootRest = { p:[rootNode.position.x, rootNode.position.y, rootNode.position.z],
+    q:[rootNode.quaternion.x, rootNode.quaternion.y, rootNode.quaternion.z, rootNode.quaternion.w] };
+  return { scene: gltf.scene, bones, rest, rootNode, rootRest };
+}
+try {
+  const skel = await (await fetch('/bannon-modded-move-packs/tools/skeleton_ref_26.json')).json();
+  hashToName = {};
+  for (const name of Object.keys(skel)) hashToName[fnv1a64(name)] = name;
+  const attDoc = await loadClip(CLIP);
+  const att = adaptClip(attDoc);
+  let recvInfo = 'no receiver';
+  if (FIG !== 'recv'){
+    const finn = await loadRig(ATTGLB);
+    finn.scene.position.set(FINN_POS[0], FINN_POS[1], FINN_POS[2]);
+    finn.scene.rotation.y = FINN_YAW;
+    scene.add(finn.scene);
+    const rA = applyFrame(finn.bones, finn.rest, att, FRAME, finn.rootNode, finn.rootRest);
+    window.__att = { applied: rA.applied, skipped: rA.skipped, missingTracks: att.missing };
+  }
+  if (RECV && RECV !== 'none' && FIG !== 'att'){
+    const recvDoc = await loadClip(RECV);
+    const recv = adaptClip(recvDoc);
+    const cass = await loadRig(RECVGLB);
+    if (FIG === 'recv'){
+      cass.scene.position.set(0, 0, 1.5);
+      cass.scene.rotation.y = 0;
+      const rR = applyFrame(cass.bones, cass.rest, recv, RECVFRAME, cass.rootNode, cass.rootRest);
+      window.__recv = { applied: rR.applied, skipped: rR.skipped };
+      recvInfo = `receiver SOLO ${recvDoc.move_name} ${RECV} f${RECVFRAME}/${recv.frames} (applied ${rR.applied}, skipped ${rR.skipped})`;
+    } else {
+      cass.scene.position.set(CASS_POS[0], CASS_POS[1], CASS_POS[2]);
+      cass.scene.rotation.y = CASS_YAW;
+      scene.add(cass.scene);
+      const rR = applyFrame(cass.bones, cass.rest, recv, RECVFRAME, cass.rootNode, cass.rootRest);
+      recvInfo = `receiver ${recvDoc.move_name} ${RECV} f${RECVFRAME}/${recv.frames} (applied ${rR.applied}, skipped ${rR.skipped})`;
+      window.__recv = { applied: rR.applied, skipped: rR.skipped };
+    }
+    if (FIG === 'recv') scene.add(cass.scene);
+  }
+  renderer.render(scene, camera);
+  window.__rendered = true;
+  const attBit = window.__att
+    ? `${att.move} ${CLIP} f${FRAME}/${att.frames} (applied ${window.__att.applied})`
+    : `${att.move} ${CLIP} f${FRAME}/${att.frames} (not shown, fig=${FIG})`;
+  const recvBit = (window.__recv ? `recv ${RECV} f${RECVFRAME} (applied ${window.__recv.applied})` : recvInfo);
+  window.__status = `${attBit} | ${recvBit} | conv=${CONV} cam=${CAM}`;
+  cap.textContent = window.__status;
+} catch (e){
+  window.__status = 'error: ' + (e && e.message ? e.message : e);
+  cap.textContent = window.__status;
+}
+</script></body></html>

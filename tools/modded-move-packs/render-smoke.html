@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#111}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/bannon-rings-6-8/viewer/vendor/three/build/three.module.js","three/addons/":"/bannon-rings-6-8/viewer/vendor/three/examples/jsm/"}}</script>
+</head><body><script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const renderer = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
+renderer.setSize(1280, 720); renderer.setPixelRatio(1);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x20242b);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x445066, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(5, 8, 4); scene.add(sun);
+const camera = new THREE.PerspectiveCamera(50, 1280/720, 0.1, 100);
+camera.position.set(0, 1.6, 5.2); camera.lookAt(0, 1.0, 0);
+const loader = new GLTFLoader();
+window.__status = 'loading';
+try {
+  const g = await loader.loadAsync('/bannon-list3-work/glb/finn_balor_2019.glb');
+  scene.add(g.scene);
+  let bones = 0;
+  g.scene.traverse(o => { if (o.isBone) bones++; });
+  window.__bones = bones;
+  window.__status = 'loaded';
+} catch (e) {
+  window.__status = 'error: ' + (e && e.message ? e.message : e);
+}
+renderer.render(scene, camera);
+window.__rendered = true;
+</script></body></html>
