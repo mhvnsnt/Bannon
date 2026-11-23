@@ -1,0 +1,43 @@
+--- a/tools/mcd2glb.py	2026-11-20 20:06:58.797329811 +0000
++++ b/tools/mcd2glb.py	2026-11-20 20:06:59.028914195 +0000
+@@ -4,10 +4,13 @@
+ Conventions (verified against real files):
+ - Game units are cm, Y-down-ish (head at y~-195, feet at y~0), face toward -Z.
+   glTF conversion: pos_gltf = (x, -y, -z) * 0.01  (180deg rotation about X + cm->m)
+-- Bone local rotation euler (rx,ry,rz) -> glTF euler (rx,-ry,-rz), XYZ order.
+-  NOTE: euler composition order is assumed Rx*Ry*Rz (column-vector). Inverse bind
++- Bone local rotation euler (rx,ry,rz) -> glTF euler (rx,-ry,-rz), ZYX order.
++  NOTE: euler composition order is R = Rz*Ry*Rx (column-vector), VERIFIED from
++  .mcd bytes 2026-11-20 (nakamura-side-by-side/work/2k26-frame evidence: rest-pose
++  FK under Rz*Ry*Rx gives a standing skeleton matching mesh vertex centroids at
++  mean 7.7cm; Rx*Ry*Rz gives an upside-down skeleton, mean 114.2cm). Inverse bind
+   matrices are computed with the SAME convention, so bind-pose skinning is exact
+-  regardless; the convention only matters for future animation retargeting.
++  regardless; the convention only matters for animation retargeting.
+ - Indices: 2K stores triangles wound clockwise (D3D convention; stored normals
+   verified outward-pointing, geometric face normals disagree 200/0) — each
+   triangle's index order is reversed on export for glTF CCW front faces.
+@@ -28,11 +31,12 @@
+ from mcd import MCD
+ 
+ def euler_xyz_to_quat(rx, ry, rz):
+-    # R = Rx * Ry * Rz (column-vector). Quaternion via matrix.
++    # R = Rz * Ry * Rx (column-vector), VERIFIED from .mcd bytes (see module
++    # docstring). Quaternion via matrix.
+     cx, sx = math.cos(rx/2), math.sin(rx/2)
+     cy, sy = math.cos(ry/2), math.sin(ry/2)
+     cz, sz = math.cos(rz/2), math.sin(rz/2)
+-    # q = qx * qy * qz
++    # q = qz * qy * qx
+     def mul(a, b):
+         ax, ay, az, aw = a; bx, by, bz, bw = b
+         return (aw*bx + ax*bw + ay*bz - az*by,
+@@ -40,7 +44,7 @@
+                 aw*bz + ax*by - ay*bx + az*bw,
+                 aw*bw - ax*bx - ay*by - az*bz)
+     qx = (sx, 0, 0, cx); qy = (0, sy, 0, cy); qz = (0, 0, sz, cz)
+-    return mul(mul(qx, qy), qz)
++    return mul(mul(qz, qy), qx)
+ 
+ def mat4_from_trs(t, q):
+     x, y, z, w = q
