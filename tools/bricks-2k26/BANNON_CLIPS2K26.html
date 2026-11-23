@@ -1,8 +1,9 @@
 <!-- BANNON · 2K26 CLIPS (decoded AnimIT motion clips — lookup brick, 2026-11-21) -->
 <script>
-/* BANNON_CLIPS2K26 v1.0.0 — runtime lookup over the decoded WWE 2K26 animation clips
-   (PR #231: 97 clips landed, 26 motions, 71.1 MB — strikes, chokeslams, ground reversals,
-   powerbombs, suplexes, clotheslines, chop, 1 entrance).
+/* BANNON_CLIPS2K26 v1.1.0 — runtime lookup over the decoded WWE 2K26 animation clips
+   (PR #231: 97 stock clips landed, 26 motions, 71.1 MB — strikes, chokeslams, ground reversals,
+   powerbombs, suplexes, clotheslines, chop, 1 entrance; this PR adds 135 mod-pack clips
+   (Dexter + Golden Modders, 137 rows incl. 2 shared-hash rows) — 234 rows / 232 files / 207.5 MB.)
    The clips are AnimIT K26 decodes: 60 fps, per-track translation offsets (cm) + absolute
    local quaternions, in 2K26's skeleton space (166 joints; axes +X left, -Y up, -Z forward).
    A clip's tracks are keyed ONLY by the FNV-1a-64 hash of the joint name — this brick names
@@ -17,13 +18,13 @@
    STUDIO.clips, so an unretargeted clip can never reach a match by accident.
 
    Landed-set knowledge comes from assets/moves/2k26/clips-animit/clips-manifest.json
-   (97 entries) — one small fetch, no per-clip probing. The move->clip linkage
+   (234 rows) — one small fetch, no per-clip probing. The move->clip linkage
    (assets/moves/2k26/move-clip-linkage.json, 8,167 moves) loads lazily on first use.
 
    Kill switch: window.BANNON_CLIPS2K26_ENABLED = false (brick loads but stays inert). */
 window.BANNON_CLIPS2K26 = (function(){
   'use strict';
-  var VERSION = '1.0.0';
+  var VERSION = '1.1.0';
   function enabled(){ return window.BANNON_CLIPS2K26_ENABLED !== false; }
 
   var PATHS = {

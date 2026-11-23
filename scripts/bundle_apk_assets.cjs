@@ -29,6 +29,9 @@
  *                      the test, not the directory listing, or the APK carries 3.6 GB of workbench.
  *   assets/moves/clips only the captures named by combat_clip_map.json — the ones a strike or a
  *                      grapple reaches on the hot path. 27 clips, 7.6 MB.
+ *   assets/moves/2k26/clips-animit every decoded 2K26 clip (stock 97 + mod-pack 135),
+ *                      gzipped like the captures below (207.5 MB raw -> ~19 MB) — the
+ *                      clips brick resolves them by manifest, so the manifest ships too.
  * WHAT KEEPS STREAMING: the other ~950 clips (257 MB), the tag captures (77 MB — a tag match can
  * afford to wait), environments, props. Those are opt-in content, not the first ten seconds.
  * assets/characters also streams: 31 wired character folders, 69 GLBs, 1,300 MB (measured with
@@ -158,6 +161,35 @@ if (!REPORT){
   }
 }
 
+// ── EVERY 2K26 DECODED CLIP (clips-animit), GZIPPED ──────────────────────────────────────────
+// Same treatment as the captures above: the clips brick (BANNON_CLIPS2K26) resolves clips by
+// manifest + hash, so the whole dir ships gzipped (.jgz) and the manifest ships plain.
+// 232 files, 207.5 MB raw -> ~19 MB. The .jgz rule from above applies: never ".gz".
+add('assets/moves/2k26/clips-animit/clips-manifest.json');
+let gz2Count = 0, gz2Raw = 0, gz2Out = 0;
+{
+  const dir2 = R('assets/moves/2k26/clips-animit');
+  if (fs.existsSync(dir2)){
+    if (!REPORT){
+      const outDir2 = path.join(DEST, 'assets/moves/2k26/clips-animit');
+      fs.mkdirSync(outDir2, { recursive:true });
+      for (const f of fs.readdirSync(dir2)){
+        if (!f.endsWith('.json') || f === 'clips-manifest.json') continue;
+        const raw = fs.readFileSync(path.join(dir2, f));
+        const gz = zlib.gzipSync(raw, { level: 9 });
+        fs.writeFileSync(path.join(outDir2, f + '.jgz'), gz);
+        gz2Count++; gz2Raw += raw.length; gz2Out += gz.length;
+      }
+    } else {
+      for (const f of fs.readdirSync(dir2)){
+        if (!f.endsWith('.json') || f === 'clips-manifest.json') continue;
+        const raw = fs.readFileSync(path.join(dir2, f));
+        gz2Count++; gz2Raw += raw.length; gz2Out += zlib.gzipSync(raw, { level: 9 }).length;
+      }
+    }
+  }
+}
+
 // The hot combat set used to ALSO be shipped uncompressed, to spare the first strike of a match an
 // inflate. That is what collided with the gzipped copy in Android's asset merger, and it was never
 // worth much: gunzipSync on a clip this size is about a millisecond. ONE file per clip, compressed.
@@ -172,8 +204,10 @@ if (REPORT){
   console.log('  ---------------------------------------------');
   console.log('  all captures    ' + gzCount + ' gzipped          ' + MB(gzRaw) + ' -> ' + MB(gzOut) +
               '  (' + (100*gzOut/Math.max(1,gzRaw)).toFixed(0) + '%)');
+  console.log('  2k26 clips      ' + gz2Count + ' gzipped          ' + MB(gz2Raw) + ' -> ' + MB(gz2Out) +
+              '  (' + (100*gz2Out/Math.max(1,gz2Raw)).toFixed(0) + '%');
   console.log('  ---------------------------------------------');
-  console.log('  TOTAL           ' + (picks.length + gzCount) + ' files            ' + MB(total + gzOut));
+  console.log('  TOTAL           ' + (picks.length + gzCount + gz2Count) + ' files            ' + MB(total + gzOut + gz2Out));
   console.log('\n  still streamed from the CDN: environments (200 MB), raw mocap FBX (1.2 GB),');
   console.log('  reference art, characters (1,300 MB / 69 GLBs — too big to bundle).');
   console.log('  Every ANIMATION now ships in the package.');
@@ -188,6 +222,7 @@ for (const p of picks){
   fs.copyFileSync(R(p.rel), dst);
   copied++;
 }
-console.log('bundled ' + (copied + gzCount) + ' asset files into the APK (' + MB(total + gzOut) + '): ' +
+console.log('bundled ' + (copied + gzCount + gz2Count) + ' asset files into the APK (' + MB(total + gzOut + gz2Out) + '): ' +
             modelCount + ' wired models, ' + gzCount + ' captures gzipped ' + MB(gzRaw) + ' -> ' + MB(gzOut) +
+            ', ' + gz2Count + ' 2K26 clips gzipped ' + MB(gz2Raw) + ' -> ' + MB(gz2Out) +
             ', engine vendor + ring art');
