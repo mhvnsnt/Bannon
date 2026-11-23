@@ -233,7 +233,12 @@ def alt_entries(c):
     out = []
     default = c.get('default_model')
     seen_urls = set()
-    for slot in ('ring1', 'entrance1', 'ring2', 'entrance2'):
+    # ring3/ring4/ring5: Black Tiger I+III era-attires lane
+    # (2026-11-22) + era-fix follow-up (red alternate).
+    # BLACK_TIGER is the only character with ring3+ attires,
+    # so this changes generator output only for it.
+    for slot in ('ring1', 'entrance1', 'ring2', 'entrance2',
+                 'ring3', 'ring4', 'ring5'):
         ref = (c.get('attires') or {}).get(slot)
         if ref and ref['glb'] != default:
             out.append("{id:'%s_%s',label:'%s',url:'%s'}" % (
