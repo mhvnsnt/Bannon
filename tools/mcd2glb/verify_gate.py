@@ -60,7 +60,22 @@ Checks (Stage A, fast — no Blender):
       or explode on knee flex (Cody's M_Shoes: 76.7% of shoe weight).
       The converter strips it at conversion (mcd2glb.py); this check
       catches any conversion that predates or bypasses the strip.
+      Covers EVERY influence set (JOINTS_0..3), not just JOINTS_0:
+      the Brodie Lee pants tears were hidden JOINTS_1 weight.
       Skipped (pass) on GLBs with no `vector` joint.
+  A11 INFLUENCE COMPLETE (added 16-influence lane, 2026-11-22): the
+      skin weights must be COMPLETE across all influence sets — (a)
+      per-vertex weights summed across EVERY WEIGHTS_* set must total
+      1.0 (+/-0.01) on >=99% of verts (a truncated or double-counted
+      skin fails here: top-4-only output sums to ~0.92-0.98, and a
+      redistributed-JOINTS_0 plus raw-JOINTS_1..3 double-count sums
+      to >1.0); (b) when source .mcd/.mdl files are available, the
+      GLB must carry enough influence SETS for the source's max
+      influences-per-vertex (ceil(N/4) sets — a source with N=8 must
+      yield JOINTS_1, N=16 must yield JOINTS_3). Catches the top-4
+      truncation class (PR #264's four re-conversions carry only
+      JOINTS_0) and any repair that touches one set and leaves the
+      others stale.
 
 Stage B (slow — Blender render + image checks), with --render:
   B1  RENDER SANITY: render the model and check the image — skin regions
@@ -550,8 +565,10 @@ def check_no_vector_weight(js, binary, log):
     the source loads shoe skin onto it and verts weighted to it stay at
     rest while the foot moves — boots fold/explode on knee flex. The
     converter strips it (mcd2glb.py); this catches conversions that
-    predate or bypass the strip. Covers JOINTS_0 and JOINTS_1 (YOBJ
-    merged GLBs carry 8 influences). Skipped when no `vector` joint."""
+    predate or bypass the strip. Covers EVERY JOINTS_* set present
+    (YOBJ merged GLBs carry 8 influences, 2K26 up to 16) — the Brodie
+    Lee pants tears were hidden JOINTS_1 weight. Skipped when no
+    `vector` joint."""
     if not js.get("skins"):
         log.append(("A10-no-vector-weight", True, "no skin in GLB"))
         return
@@ -587,6 +604,82 @@ def check_no_vector_weight(js, binary, log):
     else:
         log.append(("A10-no-vector-weight", True,
                     "0 verts on `vector`"))
+
+# ---------------------------------------------------------------- A11 influence complete
+def check_influence_complete(js, binary, log, source_files=None):
+    """A11: skin weights complete across ALL influence sets.
+
+    (a) Weight sums: per-vertex weights summed across EVERY WEIGHTS_* set
+    must total 1.0 (+/-0.01) on >=99% of verts. A top-4-truncated skin
+    sums to ~0.92-0.98 (the dropped helper weight is gone); a skin whose
+    JOINTS_0 was redistributed AND whose JOINTS_1..3 still carry the raw
+    dropped weights sums to >1.0 (double-count). Both fail here.
+    (b) Set completeness (only when source files are given): the GLB must
+    carry ceil(max_source_N / 4) influence sets, where max_source_N is
+    the largest influences-per-vertex in any source skin block. A source
+    with N=8 must yield JOINTS_1; N=16 must yield JOINTS_3. Catches the
+    converter emitting JOINTS_0 only (the pre-fix behavior — PR #264's
+    four re-conversions all fail this part).
+    """
+    problems = []
+    n_verts = 0
+    n_good = 0
+    worst = (0.0, None)  # (|sum-1|, mesh name)
+    max_sets = 0
+    for mesh in js.get("meshes", []):
+        for prim in mesh["primitives"]:
+            attrs = prim["attributes"]
+            wattrs = sorted(a for a in attrs if a.startswith("WEIGHTS_"))
+            if not wattrs:
+                continue
+            max_sets = max(max_sets, len(wattrs))
+            wsets = [accessor_data(js, binary, attrs[w]) for w in wattrs]
+            for rows in zip(*wsets):
+                tot = sum(sum(r if isinstance(r, tuple) else (r,))
+                          for r in rows)
+                n_verts += 1
+                if abs(tot - 1.0) <= 0.01:
+                    n_good += 1
+                elif abs(tot - 1.0) > worst[0]:
+                    worst = (abs(tot - 1.0), mesh["name"])
+    if n_verts == 0:
+        log.append(("A11-influence-complete", True,
+                    "no skinned verts (static GLB)"))
+        return
+    frac = n_good / n_verts
+    detail = (f"weight sums 1.0+/-0.01 on {n_good}/{n_verts} verts "
+              f"({frac:.1%}, min 99%); {max_sets} influence set(s)")
+    ok = frac >= 0.99
+    if not ok:
+        problems.append(f"only {frac:.1%} of verts sum to 1.0 "
+                        f"(worst |sum-1|={worst[0]:.3f} on {worst[1]})")
+    if source_files:
+        import mcd as mcdmod
+        max_n = 0
+        for rel in source_files:
+            path = os.path.join(EXT, rel)
+            if not os.path.exists(path):
+                continue
+            try:
+                parsed = mcdmod.MCD(path)
+            except Exception:
+                continue
+            for mod in parsed.models:
+                s = mod.get("skin")
+                if s:
+                    max_n = max(max_n, s["influences"])
+        need_sets = (max_n + 3) // 4
+        detail += f"; source max N={max_n} -> needs {need_sets} set(s)"
+        if max_sets < need_sets:
+            ok = False
+            problems.append(f"GLB carries {max_sets} influence set(s) "
+                            f"but the source needs {need_sets} "
+                            f"(max N={max_n}) — influences truncated")
+    if problems:
+        log.append(("A11-influence-complete", False,
+                    detail + "; " + "; ".join(problems)))
+    else:
+        log.append(("A11-influence-complete", True, detail))
 
 def check_uv_orientation(js, binary, log):
     """Body/head UVs must sample skin in the right 3D regions."""
@@ -821,6 +914,7 @@ def gate_one(slug, att, rec, glb_dir, do_render, report):
     check_skin_complete(js, log)
     check_skeleton_upright(js, binary, log)
     check_no_vector_weight(js, binary, log)
+    check_influence_complete(js, binary, log, rec["files"])
     check_uv_orientation(js, binary, log)
     # texture files for the source comparison: only dirs named exactly
     # "Textures" (the texture step's own rule — a mod can ship sibling dirs

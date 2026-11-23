@@ -1,21 +1,25 @@
 #!/usr/bin/env python3
-"""strip_vector_weights_8inf.py — vector-strip for 8-influence GLBs.
+"""strip_vector_weights_8inf.py — vector-strip for multi-influence GLBs.
 
 The repo strip_vector_weights.py handles JOINTS_0/WEIGHTS_0 only. The
-2k19 .pac Edge coat GLBs carry EIGHT influences (JOINTS_0 + JOINTS_1):
+2k19 .pac Edge coat GLBs carry EIGHT influences (JOINTS_0 + JOINTS_1),
+and 2K25/2K26 .mcd conversions carry up to SIXTEEN (JOINTS_0..3):
 WEIGHTS_0 alone sums to <1.0 on most verts of the gear meshes, so the
 4-influence tool aborts with "bad sums after strip" — and its
 J.astype(np.uint8) write-back would corrupt the uint16 JOINTS accessors
 (780 joints) even if it got that far.
 
+(The filename says 8inf for history — the tool now handles ANY number
+of influence sets present, JOINTS_0..JOINTS_3 and beyond.)
+
 This variant:
-- strips `vector` weight from BOTH joint sets and redistributes it
-  proportionally across ALL other influences in both sets (scale
-  1/(1-v_total) per vertex, so W0+W1 still sums to exactly 1.0);
+- strips `vector` weight from EVERY joint set and redistributes it
+  proportionally across ALL other influences in all sets (scale
+  1/(1-v_total) per vertex, so the total still sums to exactly 1.0);
 - vector-only verts (no weight anywhere else) get full weight on the
   nearest foot joint (J_Foot_L/R, J_Toe_L/R; falls back to the nearest
   joint in the skeleton by world position);
-- validates TOTAL (W0+W1) sums == 1.0 after the strip;
+- validates TOTAL (all sets) sums == 1.0 after the strip;
 - preserves accessor dtypes on write-back (uint8/uint16 JOINTS, float32
   or normalized-u8 WEIGHTS).
 
@@ -121,9 +125,14 @@ def main():
             at = p['attributes']
             if 'JOINTS_0' not in at or 'WEIGHTS_0' not in at:
                 continue
-            sets = [(0, 'JOINTS_0', 'WEIGHTS_0')]
-            if 'JOINTS_1' in at and 'WEIGHTS_1' in at:
-                sets.append((1, 'JOINTS_1', 'WEIGHTS_1'))
+            # EVERY influence set present (JOINTS_0..JOINTS_3 for 16-inf
+            # 2K26 GLBs; the old code hardcoded sets 0+1 and left hidden
+            # vector weight in JOINTS_2/3 — the Brodie Lee class).
+            set_ids = sorted(int(a.split("_")[1]) for a in at
+                             if a.startswith("JOINTS_")
+                             and a.split("_")[1].isdigit())
+            sets = [(n, f"JOINTS_{n}", f"WEIGHTS_{n}") for n in set_ids
+                    if f"WEIGHTS_{n}" in at]
             J = {}
             Wd = {}
             for s, ja, wa in sets:
@@ -134,7 +143,7 @@ def main():
                     w = w / 255.0
                 Wd[s] = w
             nverts = len(J[0])
-            # vector weight per vert across both sets
+            # vector weight per vert across ALL sets
             vec_w = np.zeros(nverts)
             is_vec = {}
             for s, _, _ in sets:
@@ -160,8 +169,9 @@ def main():
                 for r, fj in zip(rows, nearest):
                     J[0][r] = [fj, fj, fj, fj]
                     new_W[0][r] = [1.0, 0.0, 0.0, 0.0]
-                    if 1 in new_W:
-                        new_W[1][r] = [0.0, 0.0, 0.0, 0.0]
+                    for s in new_W:
+                        if s != 0:
+                            new_W[s][r] = [0.0, 0.0, 0.0, 0.0]
             # validate TOTAL sums
             tot = sum(new_W[s].sum(1) for s, _, _ in sets)
             bad = (tot < 0.99) | (tot > 1.01)
