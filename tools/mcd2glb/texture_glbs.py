@@ -531,6 +531,15 @@ def texture_glb(slug, glb_rel, mcd_files, log):
     log["color0_stripped"] = stripped
     log["materials"] = len(materials)
     js["materials"] = materials
+    # BIN-PADDING FIX (16-influence lane, 2026-11-22): write_glb pads the
+    # BIN chunk to 4-byte alignment, but byteLength used to be declared
+    # from the UNPADDED new_bin — so buffers[0].byteLength came out 1-3
+    # bytes short of the BIN chunk on most files (cactus_jack_default -1,
+    # torrie_wilson_default -2). That mismatch is what the strict v2
+    # validity checker flagged as a "BIN overrun" (v2.1 tolerates +0..3
+    # and no loader fails on it, but the files were still spec-inexact).
+    # Pad the tail first so the declaration matches the chunk exactly.
+    new_bin.extend(b"\x00" * ((-len(new_bin)) % 4))
     js["buffers"][0]["byteLength"] = len(new_bin)
     write_glb(dst, js, bytes(new_bin))
     log["out_bytes"] = os.path.getsize(dst)

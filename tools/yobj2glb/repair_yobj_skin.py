@@ -43,15 +43,16 @@ Those strays survived both repairs untouched — which is why the tears
 looked IDENTICAL after each repair. The displaced verts (5-8cm under a
 20-degree pose) flip 135/7395 pants triangles, and the flipped (invisible
 single-sided) triangles read as tears with skin showing through.
-Pass 3 processes BOTH influence sets with a unified rule: transfer any
-weight on a non-J_ joint (m_/H_/Hair_) descended from a moving bone
-(shoulder/elbow/wrist/clavicle/spine/head/neck), plus J_Head/J_Neck on
-below-neck verts, to the nearest anatomical J_ bone. J_ bones themselves
-are kept (they are the anatomical drivers; the nearest-J_ target for a
-shoulder-strap vert IS the shoulder, so the transfer preserves intent).
+Pass 3 processes EVERY influence set present (JOINTS_0..JOINTS_3 for
+16-influence GLBs) with a unified rule: transfer any weight on a non-J_
+joint (m_/H_/Hair_) descended from a moving bone (shoulder/elbow/wrist/
+clavicle/spine/head/neck), plus J_Head/J_Neck on below-neck verts, to
+the nearest anatomical J_ bone. J_ bones themselves are kept (they are
+the anatomical drivers; the nearest-J_ target for a shoulder-strap vert
+IS the shoulder, so the transfer preserves intent).
 
 Writes the repaired GLB in place (original kept as *.glb.bak). Only the
-JOINTS_0/1 / WEIGHTS_0/1 binary data changes; JSON, accessors and counts
+JOINTS_*/WEIGHTS_* binary data changes; JSON, accessors and counts
 are untouched.
 """
 import json
@@ -191,19 +192,27 @@ def repair(path):
         if key not in TARGETS:
             continue
         attrs = pr["attributes"]
-        has_set1 = "JOINTS_1" in attrs
-        j0 = acc_data(d, bin_off, js, attrs["JOINTS_0"]).astype(np.int64)
-        w0 = acc_data(d, bin_off, js, attrs["WEIGHTS_0"])
-        if has_set1:
-            j1 = acc_data(d, bin_off, js, attrs["JOINTS_1"]).astype(np.int64)
-            w1 = acc_data(d, bin_off, js, attrs["WEIGHTS_1"])
+        # EVERY influence set present (JOINTS_0..JOINTS_3 for 16-influence
+        # GLBs; the old code hardcoded sets 0+1 and left hidden stray
+        # weight in JOINTS_2/3 — the same Brodie Lee class one set up).
+        set_ids = sorted(int(a.split("_")[1]) for a in attrs
+                         if a.startswith("JOINTS_")
+                         and a.split("_")[1].isdigit()
+                         and f"WEIGHTS_{a.split('_')[1]}" in attrs)
+        jsets = {}
+        wsets = {}
+        for n in set_ids:
+            jsets[n] = acc_data(d, bin_off, js,
+                                attrs[f"JOINTS_{n}"]).astype(np.int64)
+            wsets[n] = acc_data(d, bin_off, js, attrs[f"WEIGHTS_{n}"])
         moved = 0
         for v in range(len(pos)):
-            # Combine both influence sets (merging duplicates by summing —
-            # a joint can appear in both sets with different weights, and
-            # Blender merges them; the total is the sum).
+            # Combine ALL influence sets (merging duplicates by summing —
+            # a joint can appear in several sets with different weights,
+            # and Blender merges them; the total is the sum).
             combined = {}
-            for jset, wset in ((j0, w0), (j1, w1)) if has_set1 else ((j0, w0),):
+            for n in set_ids:
+                jset, wset = jsets[n], wsets[n]
                 for k in range(4):
                     if wset[v, k] > 0:
                         ji = int(jset[v, k])
@@ -230,35 +239,27 @@ def repair(path):
             # Renormalize (should already sum ~1.0).
             s = sum(keep.values())
             out = [(ji, wt / s) for ji, wt in keep.items()]
-            # Split back into two sets of <=4 (we removed >=1 stray and
-            # added <=1 target, so <=8 total; keep the strongest in set 0).
-            assert len(out) <= 8, f"vert {v}: {len(out)} influences"
+            # Split back into the same sets of <=4 (we removed >=1 stray and
+            # added <=1 target, so <=4*nsets total; keep the strongest
+            # in set 0).
+            assert len(out) <= 4 * len(set_ids), \
+                f"vert {v}: {len(out)} influences"
             out.sort(key=lambda t: -t[1])
-            row_j0 = np.zeros(4, dtype=np.int64)
-            row_w0 = np.zeros(4, dtype=np.float32)
-            row_j1 = np.zeros(4, dtype=np.int64)
-            row_w1 = np.zeros(4, dtype=np.float32)
-            for k, (ji, wt) in enumerate(out):
-                if k < 4:
-                    row_j0[k] = ji
-                    row_w0[k] = wt
-                else:
-                    row_j1[k - 4] = ji
-                    row_w1[k - 4] = wt
-            j0[v] = row_j0
-            w0[v] = row_w0
-            if has_set1:
-                j1[v] = row_j1
-                w1[v] = row_w1
+            for si, n in enumerate(set_ids):
+                row_j = np.zeros(4, dtype=np.int64)
+                row_w = np.zeros(4, dtype=np.float32)
+                for k, (ji, wt) in enumerate(out[si*4:(si+1)*4]):
+                    row_j[k] = ji
+                    row_w[k] = wt
+                jsets[n][v] = row_j
+                wsets[n][v] = row_w
             moved += 1
-        put_data(d, bin_off, js, attrs["JOINTS_0"], j0)
-        put_data(d, bin_off, js, attrs["WEIGHTS_0"], w0.astype(np.float32))
-        if has_set1:
-            put_data(d, bin_off, js, attrs["JOINTS_1"], j1)
-            put_data(d, bin_off, js, attrs["WEIGHTS_1"], w1.astype(np.float32))
+        for n in set_ids:
+            put_data(d, bin_off, js, attrs[f"JOINTS_{n}"], jsets[n])
+            put_data(d, bin_off, js, attrs[f"WEIGHTS_{n}"],
+                     wsets[n].astype(np.float32))
         print(f"  mesh[{mi}] {m['name']} ({len(pos)}v): repaired {moved} verts"
-              f" (both influence sets)" if has_set1 else
-              f"  mesh[{mi}] {m['name']} ({len(pos)}v): repaired {moved} verts")
+              f" ({len(set_ids)} influence set(s))")
         total_moved += moved
         total_verts += len(pos)
     import os

@@ -29,8 +29,13 @@ Checks (Stage A, fast — no Blender):
       (pass) on GLBs with no J_Head — not a 2K rig.
   A10 NO VECTOR WEIGHT (added bone-twist lane, 2026-11-22): no vertex
       may carry weight on the joint named `vector` (static bone at the
-      origin; shoe skin on it folds/explodes boots on flex). Skipped
-      (pass) on GLBs with no `vector` joint.
+      origin; shoe skin on it folds/explodes boots on flex). Covers
+      EVERY influence set (JOINTS_0..3). Skipped (pass) on GLBs with
+      no `vector` joint.
+  A11 INFLUENCE COMPLETE (added 16-influence lane, 2026-11-22): per-
+      vertex weights summed across EVERY WEIGHTS_* set must total 1.0
+      (+/-0.01) on >=99% of verts, and the GLB must carry ceil(N/4)
+      influence sets for the source's max influences-per-vertex N.
 
 Stage B (slow — Blender render + image checks), with --render:
   B1  RENDER SANITY: render the model and check the image — skin regions
@@ -177,7 +182,12 @@ THRESHOLDS = {"thigh": 0.55, "chest": 0.85, "shin": 0.80, "face": 0.60}
 
 # ---------------------------------------------------------------- A1 struct
 def check_structure(js, binary, log):
-    """Joints in range, no zero-weight verts."""
+    """Joints in range, no zero-weight verts. The range check covers EVERY
+    influence set (JOINTS_0..3): the old check read JOINTS_0 only and
+    passed Prince Albert's merged GLBs, whose JOINTS_1 carried
+    un-remapped local indices up to 535 in a 425-joint skeleton. The
+    zero-weight check likewise totals across ALL WEIGHTS_* sets — a vert
+    with weights only in WEIGHTS_1 is still weighted."""
     problems = []
     n_joints = 0
     for skin in js.get("skins", []):
@@ -185,20 +195,29 @@ def check_structure(js, binary, log):
     for mesh in js.get("meshes", []):
         for prim in mesh["primitives"]:
             attrs = prim["attributes"]
-            if "JOINTS_0" in attrs and "WEIGHTS_0" in attrs:
-                joints = accessor_data(js, binary, attrs["JOINTS_0"])
-                weights = accessor_data(js, binary, attrs["WEIGHTS_0"])
+            if "JOINTS_0" not in attrs or "WEIGHTS_0" not in attrs:
+                continue
+            for jattr in sorted(a for a in attrs
+                                if a.startswith("JOINTS_")):
+                joints = accessor_data(js, binary, attrs[jattr])
                 bad_j = sum(1 for j in joints
                             for v in (j if isinstance(j, tuple) else (j,))
                             if v >= n_joints)
-                zero_w = sum(1 for w in weights
-                             if sum(w if isinstance(w, tuple) else (w,)) == 0)
                 if bad_j:
-                    problems.append(f"{mesh['name']}: {bad_j} joints "
+                    problems.append(f"{mesh['name']}: {bad_j} {jattr} "
                                     f"out of range (n_joints={n_joints})")
-                if zero_w:
-                    problems.append(f"{mesh['name']}: {zero_w} zero-weight "
-                                    f"verts")
+            wsets = [accessor_data(js, binary, attrs[w])
+                     for w in sorted(a for a in attrs
+                                     if a.startswith("WEIGHTS_"))]
+            zero_w = 0
+            for rows in zip(*wsets):
+                tot = sum(sum(r if isinstance(r, tuple) else (r,))
+                          for r in rows)
+                if tot == 0:
+                    zero_w += 1
+            if zero_w:
+                problems.append(f"{mesh['name']}: {zero_w} zero-weight "
+                                f"verts")
     if problems:
         log.append(("A1-structure", False, "; ".join(problems)))
     else:
@@ -367,8 +386,10 @@ def check_no_vector_weight(js, binary, log):
     the source loads shoe skin onto it and verts weighted to it stay at
     rest while the foot moves — boots fold/explode on knee flex. The
     converter strips it (mcd2glb.py); this catches conversions that
-    predate or bypass the strip. Covers JOINTS_0 and JOINTS_1 (YOBJ
-    merged GLBs carry 8 influences). Skipped when no `vector` joint."""
+    predate or bypass the strip. Covers EVERY JOINTS_* set present
+    (YOBJ merged GLBs carry 8 influences, 2K26 up to 16) — the Brodie
+    Lee pants tears were hidden JOINTS_1 weight. Skipped when no
+    `vector` joint."""
     if not js.get("skins"):
         log.append(("A10-no-vector-weight", True, "no skin in GLB"))
         return
@@ -404,6 +425,82 @@ def check_no_vector_weight(js, binary, log):
     else:
         log.append(("A10-no-vector-weight", True,
                     "0 verts on `vector`"))
+
+# ---------------------------------------------------------------- A11 influence complete
+def check_influence_complete(js, binary, log, source_files=None):
+    """A11: skin weights complete across ALL influence sets.
+
+    (a) Weight sums: per-vertex weights summed across EVERY WEIGHTS_* set
+    must total 1.0 (+/-0.01) on >=99% of verts. A top-4-truncated skin
+    sums to ~0.92-0.98 (the dropped helper weight is gone); a skin whose
+    JOINTS_0 was redistributed AND whose JOINTS_1..3 still carry the raw
+    dropped weights sums to >1.0 (double-count). Both fail here.
+    (b) Set completeness (only when source files are given): the GLB must
+    carry ceil(max_source_N / 4) influence sets, where max_source_N is
+    the largest influences-per-vertex in any source skin block. A source
+    with N=8 must yield JOINTS_1; N=16 must yield JOINTS_3. Catches the
+    converter emitting JOINTS_0 only (the pre-fix behavior — PR #264's
+    four re-conversions all fail this part).
+    """
+    problems = []
+    n_verts = 0
+    n_good = 0
+    worst = (0.0, None)  # (|sum-1|, mesh name)
+    max_sets = 0
+    for mesh in js.get("meshes", []):
+        for prim in mesh["primitives"]:
+            attrs = prim["attributes"]
+            wattrs = sorted(a for a in attrs if a.startswith("WEIGHTS_"))
+            if not wattrs:
+                continue
+            max_sets = max(max_sets, len(wattrs))
+            wsets = [accessor_data(js, binary, attrs[w]) for w in wattrs]
+            for rows in zip(*wsets):
+                tot = sum(sum(r if isinstance(r, tuple) else (r,))
+                          for r in rows)
+                n_verts += 1
+                if abs(tot - 1.0) <= 0.01:
+                    n_good += 1
+                elif abs(tot - 1.0) > worst[0]:
+                    worst = (abs(tot - 1.0), mesh["name"])
+    if n_verts == 0:
+        log.append(("A11-influence-complete", True,
+                    "no skinned verts (static GLB)"))
+        return
+    frac = n_good / n_verts
+    detail = (f"weight sums 1.0+/-0.01 on {n_good}/{n_verts} verts "
+              f"({frac:.1%}, min 99%); {max_sets} influence set(s)")
+    ok = frac >= 0.99
+    if not ok:
+        problems.append(f"only {frac:.1%} of verts sum to 1.0 "
+                        f"(worst |sum-1|={worst[0]:.3f} on {worst[1]})")
+    if source_files:
+        import mcd as mcdmod
+        max_n = 0
+        for rel in source_files:
+            path = os.path.join(EXT, rel)
+            if not os.path.exists(path):
+                continue
+            try:
+                parsed = mcdmod.MCD(path)
+            except Exception:
+                continue
+            for mod in parsed.models:
+                s = mod.get("skin")
+                if s:
+                    max_n = max(max_n, s["influences"])
+        need_sets = (max_n + 3) // 4
+        detail += f"; source max N={max_n} -> needs {need_sets} set(s)"
+        if max_sets < need_sets:
+            ok = False
+            problems.append(f"GLB carries {max_sets} influence set(s) "
+                            f"but the source needs {need_sets} "
+                            f"(max N={max_n}) — influences truncated")
+    if problems:
+        log.append(("A11-influence-complete", False,
+                    detail + "; " + "; ".join(problems)))
+    else:
+        log.append(("A11-influence-complete", True, detail))
 
 
 # ---------------------------------------------------------------- A2 UVs
@@ -623,6 +720,7 @@ def gate_one(slug, att, rec, glb_dir, do_render, report):
     check_skinning(js, log)
     check_skeleton_upright(js, binary, log)
     check_no_vector_weight(js, binary, log)
+    check_influence_complete(js, binary, log, rec["files"])
     check_normals_winding(js, binary, log)
     check_uv_orientation(js, binary, log)
     # texture files for the source comparison

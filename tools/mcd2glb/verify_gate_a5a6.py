@@ -169,7 +169,12 @@ THRESHOLDS = {"thigh": 0.55, "chest": 0.85, "shin": 0.80, "face": 0.60}
 
 # ---------------------------------------------------------------- A1 struct
 def check_structure(js, binary, log):
-    """Joints in range, no zero-weight verts."""
+    """Joints in range, no zero-weight verts. The range check covers EVERY
+    influence set (JOINTS_0..3): the old check read JOINTS_0 only and
+    passed Prince Albert's merged GLBs, whose JOINTS_1 carried
+    un-remapped local indices up to 535 in a 425-joint skeleton. The
+    zero-weight check likewise totals across ALL WEIGHTS_* sets — a vert
+    with weights only in WEIGHTS_1 is still weighted."""
     problems = []
     n_joints = 0
     for skin in js.get("skins", []):
@@ -177,20 +182,29 @@ def check_structure(js, binary, log):
     for mesh in js.get("meshes", []):
         for prim in mesh["primitives"]:
             attrs = prim["attributes"]
-            if "JOINTS_0" in attrs and "WEIGHTS_0" in attrs:
-                joints = accessor_data(js, binary, attrs["JOINTS_0"])
-                weights = accessor_data(js, binary, attrs["WEIGHTS_0"])
+            if "JOINTS_0" not in attrs or "WEIGHTS_0" not in attrs:
+                continue
+            for jattr in sorted(a for a in attrs
+                                if a.startswith("JOINTS_")):
+                joints = accessor_data(js, binary, attrs[jattr])
                 bad_j = sum(1 for j in joints
                             for v in (j if isinstance(j, tuple) else (j,))
                             if v >= n_joints)
-                zero_w = sum(1 for w in weights
-                             if sum(w if isinstance(w, tuple) else (w,)) == 0)
                 if bad_j:
-                    problems.append(f"{mesh['name']}: {bad_j} joints "
+                    problems.append(f"{mesh['name']}: {bad_j} {jattr} "
                                     f"out of range (n_joints={n_joints})")
-                if zero_w:
-                    problems.append(f"{mesh['name']}: {zero_w} zero-weight "
-                                    f"verts")
+            wsets = [accessor_data(js, binary, attrs[w])
+                     for w in sorted(a for a in attrs
+                                     if a.startswith("WEIGHTS_"))]
+            zero_w = 0
+            for rows in zip(*wsets):
+                tot = sum(sum(r if isinstance(r, tuple) else (r,))
+                          for r in rows)
+                if tot == 0:
+                    zero_w += 1
+            if zero_w:
+                problems.append(f"{mesh['name']}: {zero_w} zero-weight "
+                                f"verts")
     if problems:
         log.append(("A1-structure", False, "; ".join(problems)))
     else:
