@@ -1,0 +1,1 @@
+import{au as a,O as r,a9 as u}from"./DhzRU4Ns.js";const c=a((s,n)=>{const t=r();{const e=localStorage.getItem("token"),o=localStorage.getItem("user");if(e&&o)return}if(!t.isAuthenticated)return u("/")});export{c as default};

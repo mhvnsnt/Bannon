@@ -1,0 +1,2687 @@
+{
+ "teardown-tekken7": {
+  "meta": {
+   "size": 20,
+   "language": null,
+   "archived": false,
+   "private": true,
+   "pushed_at": "2026-11-20T13:52:35Z",
+   "created_at": "2026-10-30T18:39:48Z",
+   "default_branch": "main",
+   "description": "Teardown: Tekken 7 - fighting systems extraction for Western Heart / Pantera",
+   "topics": [],
+   "open_issues_count": 2
+  },
+  "readme": "# Teardown: Tekken 7\n\nTekken 7 (Bandai Namco, Unreal Engine 4) is the industry standard for\nframe-exact 3D fighting: a 60 fps, four-limb command-input system where every\nmove is a data row (command, hit level, damage, startup, on-block / on-hit /\non-counter-hit advantage, property tags, stance transitions) and every clip is\naddressed from a move table into banked animation archives. It is the combat\nspine Western Heart / Pantera is built on.\n\n**Grade: DOCS** \u2014 worked from public documentation, format specs and\ncommunity reverse-engineering literature only, plus the Western Heart lane's\nown state files held locally. No Tekken 7 binary, .pak or extracted asset was\nread on this VM for this package. (The Western Heart lane separately holds a\nDATA-grade extraction in the private repo `mhvnsnt/game-reverse-engineering` \u2014\nsee Lane credit; that material was described from the lane's records, not\nre-read here.)\n\n## Sources\n\n| Source | Licence bucket |\n|---|---|\n| TekkenDocs (pbruvoll/tekkendocs) \u2014 frame-data CSV schema, tag system, stance/transition notation | public documentation |\n| Wavu Wiki (wavu.wiki) \u2014 mechanics glossary: crush, Rage, sidestep, wall, throw, state/stance pages | public documentation |\n| CDDTreborn/Tekken7_PC-Modding-Guides (GitHub wiki) \u2014 .pak layout, UModel workflow, mod folder structure `Mod_Title_P/TekkenGame/Content` | public documentation |\n| TKMovesets2 (Kiloutre) \u2014 moveset structure and the 0x64 animation decoder routine Western Heart ported | open source \u2014 GPL-3.0 (per the Western Heart BUILD-LOG's record of its port) |\n| TekkenMovesetExtractor (Kiloutre) \u2014 live-memory moveset export/import method | public documentation (open-source tool; licence not re-verified at source in this pass) |\n| UModel / UE Viewer (Gildor) \u2014 UE4 package viewing/export | free proprietary |\n| Unreal Engine 4 .pak format \u2014 Epic's package format as documented by the modding guides above | proprietary (source-available under Epic's licence) |\n| Tekken 7 itself (Steam app 389730) | paid \u2014 owned by Jamar on Steam (verified 2026-10-30); installed on his PC only |\n| Western Heart lane files: `~/workspace/western-heart-work/LOOP-STATE.md`, `CLAIMS.md`, `BUILD-LOG.md`, `t7-inventory-doc.md`, `syscov-now.md` | Jamar's own work product |\n\n## What's in this repo\n\n- `README.md` \u2014 this file: target, grade, sources, blocker.\n- `TEARDOWN.md` \u2014 the systems extraction: input/notation, frame-data row\n  schema, move-property/state machine, animation banks and formats, stages\n  and wall system, customization, menus/select.\n- `TRANSFER-MAP.md` \u2014 what each system becomes in Western Heart (Pantera\n  first), and the original material that replaces anything identity-bearing.\n- `WIRING-PLAN.md` \u2014 per-transfer state keyed to the real Western Heart repo\n  (`mhvnsnt/western-heart`) and its lane state file, with the exact change\n  each wiring PR makes.\n\n## Blockers\n\nOne precise owner-file blocker for CODE-grade extraction: the retail install\nfiles on Jamar's PC \u2014 in his Steam library folder for app 389730 (default\n`C:\\Program Files (x86)\\Steam\\steamapps\\common\\TEKKEN 7\\`):\n`TekkenGame\\Content\\Paks\\pakchunk0-WindowsNoEditor.pak` together with the\nremaining `pakchunk*.pak` files in that `Paks` folder, and\n`TekkenGame\\Binaries\\Win64\\TekkenGame-Win64-Shipping.exe`. Staging route:\nthe .pak files upload from his PC to TeraBox (too large for GitHub); the\nexecutable's file version + SHA-256 record and the Paks folder manifest go\nfrom his PC to the private repo `mhvnsnt/teardown-tekken7` on GitHub. No\npirated copy is ever downloaded to close this gap.\n\n## Lane credit\n\nThis package folds in the Western Heart autonomous loop's Tekken-7-first\nteardown wiring \u2014 it does not restart it. Lane of record:\n`~/workspace/western-heart-work/` (`LOOP-STATE.md` state of record;\n`BUILD-LOG.md` lane ownership: MoneyManBusch owns Pantera, the Tekken 7 bank\nextraction `tools/anim/t7_*` and the PR queue; Grok owns moveset sweep\nbatches). The lane's DATA-grade extraction itself lives in the",
+  "root": [
+   {
+    "name": "README.md",
+    "type": "file",
+    "size": 4204
+   },
+   {
+    "name": "TEARDOWN.md",
+    "type": "file",
+    "size": 11742
+   },
+   {
+    "name": "TRANSFER-MAP.md",
+    "type": "file",
+    "size": 4737
+   },
+   {
+    "name": "WIRING-PLAN.md",
+    "type": "file",
+    "size": 6987
+   }
+  ],
+  "subdirs": {}
+ },
+ "teardown-persona5": {
+  "meta": {
+   "size": 40,
+   "language": null,
+   "archived": false,
+   "private": true,
+   "pushed_at": "2026-11-20T13:52:46Z",
+   "created_at": "2026-10-30T18:40:22Z",
+   "default_branch": "main",
+   "description": "Teardown: Persona 5 - UI dialect, calendar, social systems extraction for Mochiichao",
+   "topics": [],
+   "open_issues_count": 2
+  },
+  "readme": "# Teardown: Persona 5 / Persona 5 Royal\n\nPersona 5 (Atlus, 2016) and Persona 5 Royal (2019) are the industry standard for lived time in an RPG: a calendar that makes days scarce and therefore valuable, bonds that advance in ranked, scene-marked thresholds, and a UI register so distinct it functions as a place's territory. Mochiichao takes its calendar/social grammar and its reserved UI dialect \u2014 never its cast, story, or art.\n\n**Grade: DOCS/DATA** \u2014 worked from public documentation only (wikis, full guides, Atlus's own CEDEC design talk) plus one held open-source script toolchain (Atlus-Script-Tools, GPL-3.0, covers P5/P5R *script* formats only). No Persona 5 game files, code, or assets were held, read, or downloaded. This matches the honourable-mentions lane's own grading exactly.\n\n## Sources\n\n- Megami Tensei Wiki \u2014 Calendar (Persona 5), Weather, Social Stats, Social Link, Negotiation, fusion pages \u2014 public documentation.\n- GameFAQs full walkthroughs and availability schedules; Samurai Gamers Persona Fusion Guide (fusion result formula, Dyad/Group Guillotine, Trait inheritance); Twinfinite / VGKami exam and classroom-answer guides \u2014 public documentation.\n- Atlus CEDEC+KYUSHU 2017 UI talk, via Famitsu, reported by Siliconera; Siliconera UI overview; Mechanics of Magic and Medium interaction-design breakdowns \u2014 public documentation (design talk / UX analysis).\n- Wikipedia, *Persona (series)* and *Persona 5* \u2014 public documentation (Wild Card, mask summoning, Hold Up / Negotiation return in P5).\n- Atlus-Script-Tools (`TGEnigma/Atlus-Script-Tools`, local copy `~/workspace/reference-library/Atlus-Script-Tools/`) \u2014 **open source, GPL-3.0**. Script formats (`.bf` / `.bmd`) only; no UI, texture, or model coverage claimed.\n- AtlusFileSystemLibrary (`TGEnigma/AtlusFileSystemLibrary`) \u2014 **open source, GPL-2.0**. Archive plumbing reference only.\n- Aemulus Package Manager (GPL-3.0) and Reloaded II (GPL-3.0) \u2014 open source, surveyed and recorded, **not pulled** (mod loaders for game files we do not hold). CriPakTools and Amicitia \u2014 **no licence file** (all-rights-reserved handling): not pulled, not used.\n- Persona 5 / Persona 5 Royal themselves \u2014 **paid, proprietary, closed software** (\u00a9 Atlus / Sega). Documentation *about* them is public; the games are not a commons.\n\n## What's in this repo\n\n- `README.md` \u2014 this file: target, grade, sources, blockers, lane credit.\n- `TEARDOWN.md` \u2014 the systems extraction: calendar/slot economy, deadlines, confidants, social stats, availability scheduling, fusion and the mask/Wild Card loop, the UI dialect, introduction treatments, Royal's additions.\n- `TRANSFER-MAP.md` \u2014 per system: what it becomes in Mochiichao (game and show), with the original material that replaces every identity-bearing part.\n- `WIRING-PLAN.md` \u2014 each transfer keyed to real, verified paths in `mhvnsnt/Mochiichao-Diamond-Version-2d-fresh-start`, with state (ALREADY WIRED / PR-READY / QUEUED / BLOCKED-ON-FILES) and the exact change.\n\n## Blockers\n\nNone. This package is complete at DOCS/DATA grade from public documentation and the held script toolchain. There is no owner-file blocker: no Persona 5 binary is needed, held, or sought, and no pirated binary may ever be downloaded for this lane.\n\n## Lane credit\n\n- Honourable-mentions lane \u2014 `~/workspace/honourable-teardown/TEARDOWN-P5.md` (50,251 B; the P5 teardown this package folds in and deepens), plus the P5 rows only of `~/workspace/honourable-teardown/TRANSFER-MAP.md` and `~/workspace/honourable-teardown/WIRING-PLAN.md` (bundle-shared files; BOTW / Ranger / Rune Factory rows belong to their own packages).\n- Persona dialect game lane \u2014 `~/workspace/persona-dialect-game/` (`CURRENT-STATE.md`, `EXPANSION-SPEC.md`, `ESCALATION-CURVE.md`, `WIRING-PACKAGE.md`, `INTRODUCTIONS-ADDENDUM.md`).\n- Persona landing lane \u2014 `~/workspace/persona-landing/` (landed records: PRs #62/#63; staged copies under `stage/docs/ui-art/persona-dialect/` and `stage/show/production/`).\n- Show teardown #331 \u2014 `~/workspac",
+  "root": [
+   {
+    "name": "README.md",
+    "type": "file",
+    "size": 4285
+   },
+   {
+    "name": "TEARDOWN.md",
+    "type": "file",
+    "size": 34995
+   },
+   {
+    "name": "TRANSFER-MAP.md",
+    "type": "file",
+    "size": 21591
+   },
+   {
+    "name": "WIRING-PLAN.md",
+    "type": "file",
+    "size": 13611
+   }
+  ],
+  "subdirs": {}
+ },
+ "teardown-hgss": {
+  "meta": {
+   "size": 23,
+   "language": null,
+   "archived": false,
+   "private": true,
+   "pushed_at": "2026-11-20T13:52:28Z",
+   "created_at": "2026-10-30T18:39:25Z",
+   "default_branch": "main",
+   "description": "Teardown: Pokemon HeartGold/SoulSilver (pret pokeheartgold) - systems extraction + transfer map for Mochiichao",
+   "topics": [],
+   "open_issues_count": 2
+  },
+  "readme": "# Teardown: Pok\u00e9mon HeartGold / SoulSilver (HGSS)\n\nPok\u00e9mon HeartGold/SoulSilver (Nintendo DS, 2009/2010) is the industry-standard\nreference for a creature RPG whose world stays alive on a calendar: a visible\nfollower partner with a hidden mood economy, a day-of-week scheduled world, a\nbroadcast layer, care sports with permanent records, and a two-region journey\nkept alive by appointments rather than density. For Mochiichao it is the donor\nfor the follower, the weekly rhythm, and the battle module shape.\n\n**Grade: CODE** \u2014 worked from the held pret pokeheartgold decompilation at\nfile level: `~/workspace/pokemon-code-study/projects/pret-pokeheartgold/`\n(C source under `src/`, headers under `include/`, e.g. `src/battle/`,\n`src/follow_mon.c`, `src/safari_zone.c`, `src/pokeathlon/`). The lane's\nearlier documentation pass (Bulbapedia/Serebii/Pok\u00e9mon DB) is folded in and\ncredited below; where the two disagree, the code wins and the file says so.\n\nSources:\n- pret pokeheartgold (held local tree, path above) \u2014 public community\n  reverse-engineering decompilation project (pret). NOT open-source-licensed\n  Nintendo code: it is a community RE project whose source is publicly\n  available for study; the underlying game code/art/text remains Nintendo /\n  Game Freak / Creatures Inc. property. Bucket: public community RE project\n  (study/reference use; no donor code, art, or text is copied into our\n  productions \u2014 systems, shapes, and conventions only, per the\n  construction-kit rule).\n- Bulbapedia, Serebii, Pok\u00e9mon DB, PKMN.NET, GameFAQs guides \u2014 public\n  documentation (used by the source lane for the systems the code names but\n  whose data tables live in ROM archives; each such claim is cited by name\n  in TEARDOWN.md).\n\nWhat's in this repo:\n- `README.md` \u2014 this file: target, grade, sources, blockers, lane credit.\n- `TEARDOWN.md` \u2014 the systems extraction at CODE grade: battle module shape,\n  follower/mood, calendar, radio, Pok\u00e9athlon, Safari, Pok\u00e9walker, roamers.\n- `TRANSFER-MAP.md` \u2014 what each system becomes in Mochiichao (game/show),\n  with the five exclusions replaced by original material.\n- `WIRING-PLAN.md` \u2014 each transfer keyed to real, verified paths in\n  mhvnsnt/Mochiichao-Diamond-Version-2d-fresh-start, with an honest state\n  (ALREADY WIRED / PR-READY / QUEUED / BLOCKED-ON-FILES).\n\nBlockers: None. All material needed is held locally (decomp tree above).\nNo ROM, binary, or owner-PC file is required for this package.\n\nLane credit: folds in the existing lane at `~/workspace/bw2-hgss-teardown/`\n\u2014 specifically `TEARDOWN-HGSS.md` (documentation-grade systems pass,\n2026-10-29), the HGSS half of its `TRANSFER-MAP.md` (T-H1\u2026T-H7) and of its\n`WIRING-PLAN.md` (Phases 0\u20138, GAP register) \u2014 split per target, deepened to\nCODE grade from the held decomp, and re-verified against the live game repo\non 2026-10-30 (several lane GAPs have since closed; WIRING-PLAN.md records\nwhich). Battle-shape framing also follows the standing Pok\u00e9mon-shaped\narchitecture rule recorded in `~/AGENTS.md`.\n\nConstruction-kit rule (binds the whole package): systems, formats,\nmechanics, pipelines, and conventions wire 100%. The five exclusions \u2014 a\nPok\u00e9mon itself, Pok\u00e9mon names, logos, cries, and literal word-for-word\ndialogue \u2014 never transfer; each is replaced with original Mochiichao\nmaterial, named per system in TRANSFER-MAP.md.\n",
+  "root": [
+   {
+    "name": "README.md",
+    "type": "file",
+    "size": 3378
+   },
+   {
+    "name": "TEARDOWN.md",
+    "type": "file",
+    "size": 12014
+   },
+   {
+    "name": "TRANSFER-MAP.md",
+    "type": "file",
+    "size": 12355
+   },
+   {
+    "name": "WIRING-PLAN.md",
+    "type": "file",
+    "size": 9655
+   }
+  ],
+  "subdirs": {}
+ },
+ "teardown-yakuza": {
+  "meta": {
+   "size": 49,
+   "language": null,
+   "archived": false,
+   "private": true,
+   "pushed_at": "2026-11-20T13:52:57Z",
+   "created_at": "2026-10-30T18:41:06Z",
+   "default_branch": "main",
+   "description": "Teardown: Yakuza 0/Kiwami - living-city systems extraction for Mochiichao",
+   "topics": [],
+   "open_issues_count": 2
+  },
+  "readme": "# Teardown: Yakuza 0 / Kiwami (Ryu Ga Gotoku series)\n\nYakuza 0 (2015 JP / 2017 West) and Yakuza Kiwami (2016) are the industry standard for density over size: a few city blocks re-authored until the player knows them like a street they have lived on \u2014 hundreds of authored substories hung on known places, every shop a real interior, bonds whose levels only an authored scene can open, and (in the Like a Dragon era built on the same chassis) vocation as identity. Mochiichao takes the substory engine, the density discipline, the scene-broken bond caps, and the presentation grammar \u2014 never its cast, fiction, or brawling.\n\n**Grade: DOCS/systems** \u2014 worked from public documentation only (Yakuza Wiki, GameFAQs complete guide data, PowerPyx, Samurai Gamers, Eurogamer, Neoseeker, series-census journalism). No Yakuza code, data, or assets were held, read, or downloaded on this VM. System *shapes* are DEEP as catalogues where graded so in `TEARDOWN.md`; business internals and battle internals are PARTIAL, said so there.\n\n## Sources\n\n- Yakuza Wiki (substories, Heat Actions, Poundmates) \u2014 public documentation.\n- GameFAQs walkthroughs and guides for Yakuza 0, Yakuza Kiwami (fighting styles, Heat Actions, substory lists by chapter), and Yakuza: Like a Dragon (substories, Drink Links, Personality Traits, jobs, Part-Time Hero) \u2014 public documentation.\n- PowerPyx, Samurai Gamers (jobs, bonds, Poundmates), Eurogamer (Poundmates), Neoseeker (Part-Time Hero, party management), RPG Site / Siliconera (Part-Time Hero and management documentation) \u2014 public documentation.\n- TheGamer series substory census (826 mainline substories; 119 high / 51 low) \u2014 public documentation (journalism).\n- Yakuza 0, Yakuza Kiwami, Yakuza Kiwami 2, and Yakuza: Like a Dragon themselves \u2014 **paid, proprietary, closed software** (\u00a9 Sega / Ryu Ga Gotoku Studio). No open-source release of any system in this package exists; there is no free tier for the games; DLC jobs/costumes/boosters in later entries are separately paid. The in-game arcade emulations are separately-owned Sega back-catalogue titles, not a commons. Documentation *about* the games is public; the games are not.\n\n## What's in this repo\n\n- `README.md` \u2014 this file: target, grade, sources, the one precise blocker, lane credit.\n- `TEARDOWN.md` \u2014 the systems extraction: substories as data, ability wheels and Masters, friendship, city density, Heat Actions and fighting styles (0/Kiwami), the three businesses, Drink Link bonds, personality axes, jobs, the request board and Poundmates, minigames, battle presentation, and the honest time-of-day limit.\n- `TRANSFER-MAP.md` \u2014 per system: what it becomes in Mochiichao, graded against the staying-power and empty-world doctrines, with refusals kept on the record.\n- `WIRING-PLAN.md` \u2014 each transfer keyed to real, verified paths in `mhvnsnt/Mochiichao-Diamond-Version-2d-fresh-start`, with state (ALREADY WIRED / PR-READY / QUEUED / BLOCKED-ON-FILES) and the exact change.\n\n## Blockers\n\n**The ONE precise CODE-grade blocker.** This package is complete at DOCS/systems grade. Raising any part of it to CODE grade requires the game binaries, which are installed on **Jamar's PC, not this VM** \u2014 Yakuza 0, Yakuza Kiwami, and Yakuza Kiwami 2 verified in his Steam library 2026-10-30 (`~/workspace/reference-library/STEAM-LIBRARY-2026-10-30.md`: Yakuza Kiwami (Legacy) 26.7 h played; Yakuza Kiwami 2 (Legacy) played; Yakuza 0 owned). Exact files needed, from his PC Steam install (`steamapps/common/` under his Steam library folder): the `Yakuza 0/`, `Yakuza Kiwami/`, and `Yakuza Kiwami 2/` install directories' data archives and executables (the games' packed data files \u2014 e.g. the `.par`-family archives in each install's `data/` folder \u2014 plus the main executable per title, for format-level study only). **Staging route:** from his PC, the install directories (multi-GB each) go to **TeraBox** (too large for GitHub); any small extracted format samples or derived data tables that result from study go to *",
+  "root": [
+   {
+    "name": "README.md",
+    "type": "file",
+    "size": 5476
+   },
+   {
+    "name": "TEARDOWN.md",
+    "type": "file",
+    "size": 38612
+   },
+   {
+    "name": "TRANSFER-MAP.md",
+    "type": "file",
+    "size": 27455
+   },
+   {
+    "name": "WIRING-PLAN.md",
+    "type": "file",
+    "size": 21552
+   }
+  ],
+  "subdirs": {}
+ },
+ "teardown-spore": {
+  "meta": {
+   "size": 25,
+   "language": null,
+   "archived": false,
+   "private": true,
+   "pushed_at": "2026-11-20T13:49:29Z",
+   "created_at": "2026-10-30T18:40:45Z",
+   "default_branch": "main",
+   "description": "Teardown: Spore - creature creator construction kit for Mochiichao species/creature mode",
+   "topics": [],
+   "open_issues_count": 2
+  },
+  "readme": "# Teardown: Spore\n\nSpore (Maxis / Electronic Arts, 2008; Creature Creator standalone June 2008,\nfull game September 2008, Galactic Adventures expansion 2009) is the industry\nstandard for player-built creatures: a part-based editor whose assembled\nskeleton drives procedural animation, gameplay abilities, and a shareable\ncreature record small enough to hide inside a PNG card. No later creature\nbuilder has matched the build \u2192 animate \u2192 derive-stats \u2192 share loop, which is\nwhy its construction kit is the reference for Mochiichao species construction\nand creature mode.\n\n**Grade: DOCS** \u2014 public documentation, developer papers/talks, and community\nreverse-engineering literature only. No Spore binary, data file, or creature\nfile is held on this VM; the game is installed on Jamar's PC only (Steam\nlibrary verified 2026-10-30: Spore 6.2 h played + Galactic Adventures).\n\nLegal context: the creature-creator method is documented in a published\nSIGGRAPH paper (Hecker et al. 2008, cited in TEARDOWN.md) and in Maxis's own\ninterviews; this package re-implements the *systems* natively in Mochiichao's\nown form per Jamar's construction-kit method. No Maxis creature, part art,\nname, logo, or asset transfers \u2014 Mochiichao species, parts, and names are\noriginal material built on the extracted grammar.\n\n## Sources\n\n- Hecker, Raabe, Enslow, DeWeese, Maynard, van Prooijen, \"Real-time Motion\n  Retargeting to Highly Varied User-Created Morphologies,\" ACM SIGGRAPH 2008\n  (author-hosted draft at chrishecker.com) \u2014 public documentation / developer\n  paper, free to read.\n- IEEE Spectrum, September 2008 Spore development feature \u2014 public\n  documentation (paid-circulation magazine; reporting only).\n- BeyondSims, \"SporeDay: Ask Maxis\" interview with Kate Compton and John\n  Cimino (2009) \u2014 public documentation (developer interview).\n- SporeWiki (spore.fandom.com): Creature Creator, Creature Stage, creature\n  ability tables \u2014 community documentation, CC-BY-SA.\n- Spore ModAPI SDK documentation (modapi-docs.sporecommunity.com) and the\n  Spore-Community / emd4600 GitHub projects (Spore ModAPI, SporeModder FX) \u2014\n  community open-source tooling; individual licence files live in each repo\n  and were NOT re-verified at DOCS grade, so no licence name is claimed here.\n- Ned Batchelder, \"Spore creature creator and steganography\" (2008) \u2014 public\n  documentation (independent reverse-engineering write-up of the creature\n  PNG).\n- MobyGames, Spore Creature Creator entry \u2014 public documentation.\n- StrategyWiki, Spore / Creature Stage \u2014 community documentation, CC-BY-SA.\n- Spore itself (game + Creature Creator + Galactic Adventures) \u2014 paid,\n  proprietary (Maxis / EA). NOT held on this VM; PC install only (see\n  Blockers).\n\n## What's in this repo\n\n- `README.md` \u2014 this file: target, grade, sources, blockers.\n- `TEARDOWN.md` \u2014 the systems extraction: part grammar, procedural animation\n  and gait, ability-from-parts derivation, creature-card PNG format,\n  Sporepedia sharing, and the modding-community package/property format.\n- `TRANSFER-MAP.md` \u2014 what each extracted system becomes in Mochiichao\n  (species construction, creature mode, shareable species cards), and what\n  original material replaces anything identity-bearing.\n- `WIRING-PLAN.md` \u2014 per-transfer wiring keyed to real, verified paths in\n  mhvnsnt/Mochiichao-Diamond-Version-2d-fresh-start, with states.\n\n## Blockers\n\nOne blocker, for CODE/DATA grade only (this DOCS package is complete without\nit): the Spore install and user-data files on Jamar's PC.\n\n- Exact files needed:\n  1. Every `*.package` file in the Steam install's data folders \u2014\n     `<Steam library>\\steamapps\\common\\Spore\\Data\\` (core game) and\n     `<Steam library>\\steamapps\\common\\Spore\\DataEP1\\` (Galactic\n     Adventures), plus the `BP1content` folder if present (Creepy & Cute\n     parts pack). These hold the part catalogue, property lists, and\n     creature data the community tools unpack.\n  2. The user creature record set: `%APPDATA%\\SPORE\\` \u2014\n     `EditorSaves.pac",
+  "root": [
+   {
+    "name": "README.md",
+    "type": "file",
+    "size": 5581
+   },
+   {
+    "name": "TEARDOWN.md",
+    "type": "file",
+    "size": 18230
+   },
+   {
+    "name": "TRANSFER-MAP.md",
+    "type": "file",
+    "size": 7061
+   },
+   {
+    "name": "WIRING-PLAN.md",
+    "type": "file",
+    "size": 7252
+   }
+  ],
+  "subdirs": {}
+ },
+ "teardown-skyrim-se": {
+  "meta": {
+   "size": 29,
+   "language": null,
+   "archived": false,
+   "private": true,
+   "pushed_at": "2026-11-20T13:52:41Z",
+   "created_at": "2026-10-30T18:39:59Z",
+   "default_branch": "main",
+   "description": "Teardown: Skyrim Special Edition - open-world + RPG layer extraction for Mochiichao",
+   "topics": [],
+   "open_issues_count": 2
+  },
+  "readme": "# Teardown: Skyrim Special Edition\n\nThe Elder Scrolls V: Skyrim (Bethesda Game Studios, 2011; Special Edition\n2016) is the industry-standard reference for the open-world RPG layer\nMochiichao's Ranger growth is built from: skills that rise by use, a perk\npoint and a stat step granted per level, per-skill perk trees, a world\ndivided into cells and level-banded encounter zones, and template\n(\"Radiant\") quests that fill the spaces between authored ones. It is the\ndonor Jamar named in his 2026-10-29 ruling that allocated stat points and\nskill trees enter Mochiichao from the RPGs in his Steam library.\n\n**Grade: DOCS** \u2014 worked from public documentation only (UESP system and\nmod-file-format pages, Creation Kit documentation, xEdit/TES5Edit\ncommunity format documentation) plus two existing local lanes' DOCS-grade\npackages. No game binary, plugin file, or asset was held on this VM.\n\n## Sources\n\n- **Skyrim Special Edition itself** \u2014 paid, proprietary (Bethesda /\n  ZeniMax). The game is in Jamar's Steam library (verified 2026-10-30),\n  installed on his PC, not on this VM. Nothing from it is reproduced here.\n- **UESP Wiki** (en.uesp.net) \u2014 public documentation, community-maintained:\n  Skills, Radiant, Radiant Quests, Crime, Thane, Civil War, Dungeons, and\n  the Mod File Format pages (incl. the ECZN encounter-zone record page).\n  Facts restated in our own words; no wiki prose copied.\n- **Creation Kit documentation** (the CK wiki) \u2014 public documentation of\n  a free-of-charge proprietary tool (free proprietary bucket): cells,\n  worldspaces, encounter zones, AI packages, quest aliases.\n- **xEdit / TES5Edit community documentation** (tes5edit.github.io) \u2014\n  public documentation of a community tool: plugin record/subrecord\n  format, FormID structure, load-order rules for ESM/ESP/ESL files.\n- **The RPG-layer museum lane** (`~/workspace/rpg-layer-museum/`) \u2014 our\n  own prior specs (open, in-house): STATS-SPEC.md, PLAYER-TREE-SPEC.md,\n  MUSEUM-SPEC.md, BOND-DECAY-SPEC.md, TENDING-SCOPE.md.\n- **The wave-2 Skyrim teardown** (`~/workspace/wave2-teardown/skyrim/`) \u2014\n  our own prior DOCS-grade package (standing / quest / world-state\n  machine), folded in with credit, not restarted.\n\n## What's in this repo\n\n- `README.md` \u2014 this file: target, grade, sources, blocker, lane credit.\n- `TEARDOWN.md` \u2014 the systems extraction: plugin/data architecture, cells\n  and encounter zones, skills-by-use and levelling, perk trees, Radiant\n  quests, schedules, and the fragmented standing systems.\n- `TRANSFER-MAP.md` \u2014 what each system becomes in Mochiichao, including\n  the museum lane's specs mapped back to the Skyrim systems they derive\n  from.\n- `WIRING-PLAN.md` \u2014 each transfer keyed to real, verified paths in\n  mhvnsnt/Mochiichao-Diamond-Version-2d-fresh-start, with an honest state\n  per transfer.\n\n## Blockers\n\nOne precise owner-file blocker stands between this package and CODE/DATA\ngrade: the Skyrim Special Edition plugin and archive files from Jamar's\nPC install \u2014 `Skyrim.esm`, `Update.esm`, `Dawnguard.esm`,\n`HearthFires.esm`, and `Dragonborn.esm`, plus the `Skyrim - *.bsa`\narchives, all in `steamapps/common/Skyrim Special Edition/Data/` on his\nPC. Staging route: the five `.esm` plugin files go to GitHub (this repo,\na `data` branch \u2014 they are record data the teardown needs at file level);\nthe `.bsa` archives are too large for GitHub and go to TeraBox, rationed\ninto the repo as needed. Until those files are staged, the plugin-format\nand encounter-zone sections of TEARDOWN.md stand at the xEdit/UESP\ndocumentation's depth and no deeper. No pirated copy is ever substituted.\n\n## Lane credit\n\nThis package folds in, with credit: the RPG-layer museum lane\n(`~/workspace/rpg-layer-museum/` \u2014 the owner-ruled specs for allocated\nstat points, the partnership tree, the Ranger/player tree, the museum\nhall, bond decay, and overworld tending) and the wave-2 Skyrim teardown\n(`~/workspace/wave2-teardown/skyrim/` \u2014 Radiant, crime/bounty, guilds,\nThane, Civil War, Radiant AI, dragons, an",
+  "root": [
+   {
+    "name": "README.md",
+    "type": "file",
+    "size": 4183
+   },
+   {
+    "name": "TEARDOWN.md",
+    "type": "file",
+    "size": 19923
+   },
+   {
+    "name": "TRANSFER-MAP.md",
+    "type": "file",
+    "size": 14441
+   },
+   {
+    "name": "WIRING-PLAN.md",
+    "type": "file",
+    "size": 11614
+   }
+  ],
+  "subdirs": {}
+ },
+ "teardown-shadow-of-war": {
+  "meta": {
+   "size": 27,
+   "language": null,
+   "archived": false,
+   "private": true,
+   "pushed_at": "2026-11-20T13:52:50Z",
+   "created_at": "2026-10-30T18:40:55Z",
+   "default_branch": "main",
+   "description": "Teardown: Shadow of War - Nemesis system extraction for Mochiichao living world",
+   "topics": [],
+   "open_issues_count": 2
+  },
+  "readme": "# Teardown: Middle-earth: Shadow of War\n\nMiddle-earth: Shadow of War (Monolith Productions / Warner Bros. Interactive\nEntertainment, 2017) is the industry standard for emergent rival NPCs: its\nNemesis system \u2014 procedurally generated captains in a living military\nhierarchy who remember what the player did to them, rise when they win, and\nreturn scarred when they lose \u2014 turns generic enemies into personal stories.\nThe system debuted in Middle-earth: Shadow of Mordor (2014) and was expanded\nin Shadow of War with fortress overlords, tribes, recruited followers, and\nonline vendettas. It is the reference design for Mochiichao's rival/NPC\nmemory in the living world.\n\n**Grade: DOCS** \u2014 public documentation, Monolith's public descriptions as\nreported in the press, the public patent record, and deep community\ndocumentation (the community wiki's trait/mission catalogues) only. No game\nbinary or data file is held on this VM; the game is installed on Jamar's PC\nonly (Steam library verified 2026-10-30: Shadow of War 6.9 h played).\n\nLegal context (factual): Warner Bros. Entertainment Inc. holds a granted US\npatent titled \"Nemesis characters, nemesis forts, social vendettas and\nfollowers in computer games\" (filed 2016; published as US20160279522A1;\ngranted with effect 23 February 2021; reported expiry 2035\u20132036 \u2014 see\nTEARDOWN \u00a78 for the sourcing and a discrepancy in secondary sources'\npatent numbers). The patent covers Monolith's specific claimed method\ncombination. Per Jamar's construction-kit method, this package extracts the\n*systems at design level* from public documentation and Mochiichao\nre-implements its own rival-memory design natively, in its own form, on its\nown pre-existing systems (honor deed ledger + living-world director \u2014 both\npredate this teardown and are architecturally distinct: honor standings are\nderived from a witnessed-deed ledger, not copied from Nemesis data\nstructures). No Monolith/Warner expressive material transfers: no orcs, no\nnames, no dialogue, no trait text, no art, no logos. Anyone landing the\nWIRING-PLAN should keep the implementation on Mochiichao's own ledger/\ndirector architecture, which is also the honest engineering fit.\n\n## Sources\n\n- Wikipedia, \"Middle-earth: Shadow of War\" (Nemesis system, fortress,\n  Shadow Wars sections) \u2014 community/public documentation, CC-BY-SA.\n- Middle-earth: Shadow of War Wiki (shadowofwar.fandom.com), \"Nemesis\n  Traits\" catalogue \u2014 community documentation, CC-BY-SA.\n- Shacknews, \"Shadow of War \u2014 Nemesis System Explained\" \u2014 public\n  documentation (editorial guide).\n- Eurogamer, NME, TheSixthAxis (2021; Eurogamer again 2025) \u2014 reporting on\n  the Nemesis patent grant, citing IGN/USPTO issue notice \u2014 public\n  documentation.\n- USPTO patent publication US20160279522A1, \"Nemesis characters, nemesis\n  forts, social vendettas and followers in computer games\" \u2014 public record\n  (patent publications are public documents), via press reporting above.\n- LegalClarity, \"Who Owns the Nemesis System\" and DWO, \"Nemesis System\n  Patent\" \u2014 public documentation (secondary legal summaries; see the\n  patent-number discrepancy note in TEARDOWN \u00a78).\n- Community Nemesis guides (e.g. the long-form Shadow of War Nemesis guide\n  at momsgamingagain.com, Steam Community general guide) \u2014 community\n  documentation.\n- Middle-earth: Shadow of War itself \u2014 paid, proprietary (Monolith\n  Productions / Warner Bros.). NOT held on this VM; PC install only (see\n  Blockers).\n\n## What's in this repo\n\n- `README.md` \u2014 this file: target, grade, sources, legal context, blockers.\n- `TEARDOWN.md` \u2014 the systems extraction: hierarchy generation, trait rolls,\n  memory and promotion, nemesis missions, followers/recruitment, fortresses\n  and overlords, tribes, online vendettas/conquests, and the endless Shadow\n  Wars endgame \u2014 at systems level.\n- `TRANSFER-MAP.md` \u2014 what each system becomes in Mochiichao's living world\n  (rival memory + promotion on the honor deed ledger and the living-world\n  director), and what original material r",
+  "root": [
+   {
+    "name": "README.md",
+    "type": "file",
+    "size": 6435
+   },
+   {
+    "name": "TEARDOWN.md",
+    "type": "file",
+    "size": 16094
+   },
+   {
+    "name": "TRANSFER-MAP.md",
+    "type": "file",
+    "size": 8489
+   },
+   {
+    "name": "WIRING-PLAN.md",
+    "type": "file",
+    "size": 9814
+   }
+  ],
+  "subdirs": {}
+ },
+ "teardown-fallout": {
+  "meta": {
+   "size": 28,
+   "language": null,
+   "archived": false,
+   "private": true,
+   "pushed_at": "2026-11-20T13:52:36Z",
+   "created_at": "2026-10-30T18:40:09Z",
+   "default_branch": "main",
+   "description": "Teardown: Fallout New Vegas + Fallout 3 - honor/faction/quest systems extraction for Mochiichao",
+   "topics": [],
+   "open_issues_count": 2
+  },
+  "readme": "# Teardown: Fallout: New Vegas + Fallout 3\n\nOne repo, two games, one design lineage. Fallout: New Vegas (Obsidian\nEntertainment, 2010) is the industry-standard reference for **per-group\nreputation**: every faction and town keeps two independent tallies \u2014\nfame and infamy \u2014 that never cancel, read off a named grid, with\nper-group thresholds. Fallout 3 (Bethesda Game Studios, 2008) is its\npredecessor and control case: the single-axis **Karma** meter, the\n**S.P.E.C.I.A.L.** attribute chassis, skills, and perk-per-level that\nNew Vegas inherited. Together they are the donor pair behind\nMochiichao's honor/reputation system (List 28) and the donor file for\nthe Ranger tree's starting spread.\n\n**Grade: DATA/DOCS (Fallout: New Vegas) + DOCS (Fallout 3)** \u2014 FNV's\nreputation system is graded DATA/DOCS per the honor-west lane's own\ngrading: its editor (GECK) bump sizes, per-faction thresholds, and the\n16-name standing grid were published by the community to measured,\ncross-agreeing depth, so the *data model* is held even though no game\ncode is public. F3 is worked from public documentation only (the\nFallout wiki's system pages, GECK documentation).\n\n## Sources\n\n- **Fallout: New Vegas and Fallout 3** \u2014 paid, proprietary (Bethesda /\n  ZeniMax; FNV developed by Obsidian). Fallout 3 GOTY is in Jamar's\n  Steam library (verified 2026-10-30), installed on his PC, not on this\n  VM. **Fallout: New Vegas is not on that Steam account** (verified\n  2026-10-30) \u2014 see Blockers. Nothing from either game is reproduced\n  here.\n- **The honor-west teardown lane** (`~/workspace/honor-west-teardown/`)\n  \u2014 our own prior package: TEARDOWN-FNV.md (the FNV reputation teardown\n  this repo folds in), TRANSFER-MAP.md, WIRING-PLAN.md.\n- **The wave-2 Fallout 3+4 teardown** (`~/workspace/wave2-teardown/\n  fallout-3-4/`) \u2014 our own prior DOCS-grade package; its Fallout 3\n  sections (Karma, S.P.E.C.I.A.L., skills, perks, companion gates) are\n  folded in with credit. Its Fallout 4 material is out of this repo's\n  scope except where the lanes already fused it into Mochiichao's bond\n  work (noted where relevant).\n- **The Fallout Wiki** (fallout.wiki and its fallout-archive mirror) \u2014\n  public documentation, community-maintained: \"Reputation\", \"Fallout:\n  New Vegas reputations\", \"Mark of Caesar\", \"Karma (Fallout 3)\", the\n  S.P.E.C.I.A.L. and perk pages. Facts restated in our own words.\n- **GECK documentation** (the Garden of Eden Creation Kit wiki) \u2014\n  public documentation of a free-of-charge proprietary editor (free\n  proprietary bucket): reputation bump sizes and editor behaviour as\n  published by the community.\n\n## What's in this repo\n\n- `README.md` \u2014 this file: target, grades, sources, blocker, lane credit.\n- `TEARDOWN.md` \u2014 the systems extraction: FNV reputation whole (model,\n  bumps, thresholds, grid, disguise, pardons), plus the F3 half\n  (Karma, S.P.E.C.I.A.L., skills, perks, companion gates).\n- `TRANSFER-MAP.md` \u2014 what each system becomes in Mochiichao (and what\n  is refused, with the donor evidence for the refusal).\n- `WIRING-PLAN.md` \u2014 each transfer keyed to real, verified paths in\n  mhvnsnt/Mochiichao-Diamond-Version-2d-fresh-start, with an honest\n  state per transfer \u2014 including the honor system that has already\n  landed.\n\n## Blockers\n\nOne precise owner-file blocker stands between this package and\nCODE/DATA grade on the FNV half: the Fallout: New Vegas plugin files \u2014\n`FalloutNV.esm` plus the DLC masters (`DeadMoney.esm`, `HonestHearts.esm`,\n`OldWorldBlues.esm`, `LonesomeRoad.esm`, `GunRunnersArsenal.esm`,\n`CourierStash.esm`) from a PC install's\n`steamapps/common/Fallout New Vegas/Data/` \u2014 **and FNV is not in\nJamar's verified Steam library**, so the route starts on his PC with\ninstalling the game there; once installed, the `.esm` files stage to\nGitHub (this repo, a `data` branch) and the game's `.bsa` archives to\nTeraBox. The F3 half's equivalent files (`Fallout3.esm` plus\n`Anchorage.esm`, `ThePitt.esm`, `BrokenSteel.esm`, `PointLookout.esm`,\n`Zeta.esm` from `steamap",
+  "root": [
+   {
+    "name": "README.md",
+    "type": "file",
+    "size": 4631
+   },
+   {
+    "name": "TEARDOWN.md",
+    "type": "file",
+    "size": 16342
+   },
+   {
+    "name": "TRANSFER-MAP.md",
+    "type": "file",
+    "size": 13438
+   },
+   {
+    "name": "WIRING-PLAN.md",
+    "type": "file",
+    "size": 9774
+   }
+  ],
+  "subdirs": {}
+ },
+ "teardown-bw2": {
+  "meta": {
+   "size": 22,
+   "language": null,
+   "archived": false,
+   "private": true,
+   "pushed_at": "2026-11-20T13:52:37Z",
+   "created_at": "2026-10-30T18:39:36Z",
+   "default_branch": "main",
+   "description": "Teardown: Pokemon Black 2/White 2 (pret pokeblack) - systems extraction + transfer map for Mochiichao",
+   "topics": [],
+   "open_issues_count": 2
+  },
+  "readme": "# Teardown: Pok\u00e9mon Black 2 / White 2 (BW2)\n\nPok\u00e9mon Black 2 / White 2 (Nintendo DS, 2012) is the industry-standard\nreference for a creature-RPG world that changes on its own schedule: a\nseason axis on the world clock, cities with density and civic identity, a\nplace that grows from the people who pass through it, a collection\nre-indexed by place, honours kept as a census of the whole journey, and\nrules themselves issued as earned, shareable keys. For Mochiichao it is\nthe donor for the seasonal world, the living towns, and the visual bar.\n\n**Grade: DOCS (deep)** \u2014 the systems extraction was worked from public\ndocumentation (Bulbapedia, Serebii, Pok\u00e9mon DB, Smogon/community guides),\ngraded per system in TEARDOWN.md (DEEP = mechanics documented to the\nnumbers; PARTIAL = shape documented, internals thin). The pret pokeblack\ndecompilation is HELD locally (`~/workspace/pokemon-code-study/`), so a\nfile-level CODE-grade deepening pass is available without any owner\nfiles; it is queued lane work and is NOT claimed by this package.\n\nSources:\n- Bulbapedia, Serebii, Pok\u00e9mon DB, Smogon/community guides \u2014 public\n  documentation (each system's grade in TEARDOWN.md states how deep the\n  documentation runs).\n- pret pokeblack (held local tree) \u2014 public community reverse-engineering\n  decompilation project. Bucket: public community RE project\n  (study/reference; the underlying game code/art/text remains Nintendo /\n  Game Freak / Creatures Inc. property; systems, shapes and conventions\n  only move, per the construction-kit rule).\n- The bw2-hgss-teardown lane's BW2 pass (`~/workspace/bw2-hgss-teardown/\n  TEARDOWN-BW2.md`, `TRANSFER-MAP.md`, `WIRING-PLAN.md`) \u2014 Jamar's own\n  work product, folded in and credited; this package is that lane's BW2\n  half, split into its own repo per the top-10 programme.\n\nWhat's in this repo:\n- `README.md` \u2014 this file: target, grade, sources, blockers, lane credit.\n- `TEARDOWN.md` \u2014 the systems extraction: seasons, living cities, Join\n  Avenue, Habitat List, Medal Rally, tournament + tower/forest, Key\n  System \u2014 with the reputation-vs-documentation audit.\n- `TRANSFER-MAP.md` \u2014 what each system becomes in Mochiichao (T-B1..T-B7),\n  with grades and owner slots.\n- `WIRING-PLAN.md` \u2014 each transfer keyed to real, verified paths in\n  mhvnsnt/Mochiichao-Diamond-Version-2d-fresh-start, with an honest state\n  (ALREADY WIRED / PR-READY / QUEUED / BLOCKED-ON-FILES).\n\nBlockers: **None.** No owner files are needed at this grade, and the\nCODE-grade deepening needs only the held decomp. The open items in\nWIRING-PLAN are lane seams and owner canon slots (avenue placement,\navenue name, tournament summit pool, medal titles, difficulty\nphilosophy) \u2014 named there, once each.\n\nLane credit: bw2-hgss-teardown lane (2026-10-29 full-teardown programme).\nThe HGSS half of that lane lives in mhvnsnt/teardown-hgss.\n",
+  "root": [
+   {
+    "name": "README.md",
+    "type": "file",
+    "size": 2869
+   },
+   {
+    "name": "TEARDOWN.md",
+    "type": "file",
+    "size": 14156
+   },
+   {
+    "name": "TRANSFER-MAP.md",
+    "type": "file",
+    "size": 11588
+   },
+   {
+    "name": "WIRING-PLAN.md",
+    "type": "file",
+    "size": 6554
+   }
+  ],
+  "subdirs": {}
+ },
+ "SchwarzerblitzEngine": {
+  "meta": {
+   "size": 71745,
+   "language": "C++",
+   "archived": false,
+   "private": false,
+   "pushed_at": "2026-11-20T13:51:44Z",
+   "created_at": "2026-09-14T23:36:09Z",
+   "default_branch": "master",
+   "description": "A repository for the source code of the Schwarzerblitz 3D Fighting Game Engine",
+   "topics": [],
+   "open_issues_count": 2
+  },
+  "readme": "# Schwarzerblitz - 3D Fighting Game Engine\n\nSchwarzerblitz ([link to GameJolt page](https://gamejolt.com/games/schwarzerblitz/242456)) is a \nfree (as in beer) 3D fighting game project built by me, Andrea \"Jens\" Demetrio, in the time spanning from 2016 to 2020.\nIt was originally intended as a stress relief project, a hobby I curated while pursuing my Ph.D. in physics, \nbut with time it evolved into a fully fledged game, which achieved a certain degree of success and a couple dedicated tourneys.\nSince now I am moving on to work on other projects, I have decided to publish the source code of the engine \nunder a **[BSD 3 clauses license](https://fossa.com/blog/open-source-software-licenses-101-bsd-3-clause-license/)**, with the goal of sharing it with\nother developers who might be going down the same path and need a reference or just something to look up.\n\n## Disclaimer\n\nThis source code is *ugly*. Like, **ugly**. I started writing it in 2016, with just an academic\nC++ knowledge - which is pretty good for small projects or working on physics experiment, but not the\nbest while trying to write properly structured code. As a result, there are several code smells and habits\nyou should not pick up. Now that I program for a living, I can *actually* realize how bad were some decisions\nI took back in 2016, but I have never had the energies or time to refactor it, especially because it worked well\nenough for my purposes. There are some hundreds of warning lying around I never cared fixing, so I apologize in\nadvance for this. However, this code works and runs a delivered game fine, which can be considered a success.\n\n### Known limitations\n- The engine **doesn't have** any online capabilities, as I never managed to find the time/will to add them. Please consider\nthis aspect before using this engine for your game. \n- Due to non-stellar optimizations, when this engine runs with 3D models with more than 5000 triangles, it might\nnot reach stable 60fps on older systems. \n- The only 3D model format that the engine can use for skeletal models (i.e. characters) is .x (directX skeletal mesh file) without normal maps. \n- A guide to how to export models for the engine can be found [here](https://steamcommunity.com/sharedfiles/filedetails/?id=2147297081). Alternatively, YouTube video guides to export characters for the engine are available [here](https://youtu.be/74qcxNz4rtg) and [here](https://youtu.be/Uj1hG3JtTPw) respectively.\nA YouTube video guide on how to import models from the .x format is available [here](https://youtu.be/R9b0D9O4sm8).\n- irrlicht is **not** multithread. Implementing multi-threading for resource loading has not been an option.\n\n## Notes\n\nThe engine uses a custom version of the [irrlicht engine](http://irrlicht.sourceforge.net/) (nicknamed Schwarzerlicht)\nas a rendering engine and input manager, and SFML 2.3.2 as a backend for audio. \nThis project can be run and compiled using Visual Studio 2017 or 2019 (I cannot provide project files for previous versions).\nSome redistributable for older versions might also be needed to run some of the DLLs included.\nConcerning the Schwarzerlicht engine, only headers and binaries are included in this repository. See [this repository](https://github.com/AndreaJens/irrlicht4schwarzerblitz) if you want to compile it for yourself and/or edit it.\n\nThis engine runs only on Windows and uses some Windows-specific libraries and headers. \nThe engine has been developed on Windows 10, but it could probably be adapted for development on Windows 8.1 or previous. \nI cannot offer support for this port, as I don't have access to the relevant SDK. Please, notice that no support for Unix system is provided or planned.\n\n## Installation\n- Download and install the [DirectX 9 redistributable](https://www.microsoft.com/en-us/download/details.aspx?id=8109);\n- Download and install the [Visual C++ 2015 redistributable](https://www.microsoft.com/it-it/download/details.aspx?id=48145);\n- Clone or download this repository;\n- O",
+  "root": [
+   {
+    "name": ".github",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "AGENTS.md",
+    "type": "file",
+    "size": 3852
+   },
+   {
+    "name": "LICENSE.md",
+    "type": "file",
+    "size": 2587
+   },
+   {
+    "name": "README.md",
+    "type": "file",
+    "size": 6158
+   },
+   {
+    "name": "SFML-2.3.2",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "WORKING-METHOD.md",
+    "type": "file",
+    "size": 316
+   },
+   {
+    "name": "docs",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "irrlicht",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "license",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "schwarzerblitz_engine",
+    "type": "dir",
+    "size": 0
+   }
+  ],
+  "subdirs": {
+   ".github": [
+    {
+     "name": "workflows",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "SFML-2.3.2": [
+    {
+     "name": "bin",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "cmake",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "doc",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "examples",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "include",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "lib",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "license.txt",
+     "type": "file",
+     "size": 1258
+    },
+    {
+     "name": "readme.txt",
+     "type": "file",
+     "size": 1779
+    }
+   ],
+   "docs": [
+    {
+     "name": "NO-DATA-LOSS-RULES.md",
+     "type": "file",
+     "size": 3635
+    }
+   ],
+   "irrlicht": [
+    {
+     "name": "schwarzerlicht",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "license": [
+    {
+     "name": "SFML",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "credits.txt",
+     "type": "file",
+     "size": 7272
+    },
+    {
+     "name": "irrlicht",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "license.txt",
+     "type": "file",
+     "size": 2587
+    }
+   ],
+   "schwarzerblitz_engine": [
+    {
+     "name": ".gitignore",
+     "type": "file",
+     "size": 2093
+    },
+    {
+     "name": "Schwarzerblitz Engine.sln",
+     "type": "file",
+     "size": 982
+    },
+    {
+     "name": "SchwarzerblitzEngine",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "bin",
+     "type": "dir",
+     "size": 0
+    }
+   ]
+  }
+ },
+ "NightSkyEngine": {
+  "meta": {
+   "size": 733266,
+   "language": "C++",
+   "archived": false,
+   "private": false,
+   "pushed_at": "2026-11-20T13:51:46Z",
+   "created_at": "2026-09-06T04:10:20Z",
+   "default_branch": "main",
+   "description": "A fighting game framework written in Unreal Engine",
+   "topics": [],
+   "open_issues_count": 2
+  },
+  "readme": "# NightSkyEngine\n\nNight Sky Engine is a free and open source fighting game framework made in Unreal Engine 5. It is designed to be powerful yet easy to learn, and can be used to make 2D and 2.5D fighting games.\n\nIt requires Unreal Engine 5.7. \n\nThis branch is intended to target higher-end machines, such as consoles and high-end PCs. If you're looking for lower fidelity visuals, please use the `lowend` branch.\n\nDocumentation link: https://wistfulhopes.github.io/NightSkyEngine/\n\nDiscord link: https://discord.gg/mJTU9PV7jH\n\n## Credits\n\nThe following additional plugins are used:\n\n- GGPOUE4, originally by @BwdYeti, then forked by @erebuswolf, and finally modified for use in Night Sky Engine.\n- CommonLoadingScreen, originally part of the official Lyra Sample Project by Epic Games.\n\nCollision editor co-developed by [@MostExcellent](https://github.com/MostExcellent).\n\nAll sound effects are from [this site](http://osabisi.sakura.ne.jp/m2/).\n",
+  "root": [
+   {
+    "name": ".github",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": ".gitignore",
+    "type": "file",
+    "size": 1274
+   },
+   {
+    "name": "AGENTS.md",
+    "type": "file",
+    "size": 2566
+   },
+   {
+    "name": "Config",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "Content",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "LICENSE",
+    "type": "file",
+    "size": 1069
+   },
+   {
+    "name": "NightSkyEngine.uproject",
+    "type": "file",
+    "size": 751
+   },
+   {
+    "name": "Platforms",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "Plugins",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "README.md",
+    "type": "file",
+    "size": 946
+   },
+   {
+    "name": "Source",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "WORKING-METHOD.md",
+    "type": "file",
+    "size": 316
+   },
+   {
+    "name": "docs",
+    "type": "dir",
+    "size": 0
+   }
+  ],
+  "subdirs": {
+   ".github": [
+    {
+     "name": "ISSUE_TEMPLATE",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "workflows",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "Config": [
+    {
+     "name": "DefaultEditor.ini",
+     "type": "file",
+     "size": 56309
+    },
+    {
+     "name": "DefaultEngine.ini",
+     "type": "file",
+     "size": 8909
+    },
+    {
+     "name": "DefaultGame.ini",
+     "type": "file",
+     "size": 6071
+    },
+    {
+     "name": "DefaultGameplayTags.ini",
+     "type": "file",
+     "size": 11748
+    },
+    {
+     "name": "DefaultInput.ini",
+     "type": "file",
+     "size": 9195
+    }
+   ],
+   "Content": [
+    {
+     "name": "ControlRig",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "NightSkyEngine",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "__ExternalActors__",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "__ExternalObjects__",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "Platforms": [
+    {
+     "name": "HoloLens",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "Plugins": [
+    {
+     "name": "CommonLoadingScreen",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "NightSkyEngine",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "Source": [
+    {
+     "name": "NightSkyEngine.Target.cs",
+     "type": "file",
+     "size": 415
+    },
+    {
+     "name": "NightSkyEngineDemo",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "NightSkyEngineEditor.Target.cs",
+     "type": "file",
+     "size": 429
+    }
+   ],
+   "docs": [
+    {
+     "name": ".gitignore",
+     "type": "file",
+     "size": 4
+    },
+    {
+     "name": "NO-DATA-LOSS-RULES.md",
+     "type": "file",
+     "size": 3635
+    },
+    {
+     "name": "RULES.md",
+     "type": "file",
+     "size": 505
+    },
+    {
+     "name": "docs",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "mkdocs.yml",
+     "type": "file",
+     "size": 2710
+    }
+   ]
+  }
+ },
+ "Lyra": {
+  "meta": {
+   "size": 1576150,
+   "language": "C++",
+   "archived": false,
+   "private": false,
+   "pushed_at": "2026-11-20T13:51:58Z",
+   "created_at": "2026-09-04T04:09:10Z",
+   "default_branch": "main",
+   "description": "Lyra Starter Game is a sample gameplay project built alongside UE5 development to serve as an excellent starting point for creating new games. We plan to continue to upgrade it with future releases to demonstrate our latest best practices.",
+   "topics": [],
+   "open_issues_count": 2
+  },
+  "readme": "# Lyra\nLyra Starter Game is a new sample gameplay project released with UE5. This starter game is being built alongside Unreal Engine development; it will be a living project that will continue to be upgraded in future releases to demonstrate our latest best practices for making games in UE5. While the feature set being released is just a core base, this game is still intended to be an excellent starting point for game developers to create new projects, as well as a hands-on learning resource. Lyra Starter Game will take over the role that ShooterGame served in UE4, but it is much more than a 1:1 replacement: it demonstrates scalability from mobile to high-end PC and cross-play multiplayer using Epic Online Services (EOS), and features a choice of two different game modes: Expanse (team deathmatch) and Convolution (control point). \n\nThe Lyra Starter Game also reveals our new UE5 Mannequins, Manny and Quinn, as playable characters. These Mannequins share the same core skeleton hierarchy as the MetaHumans, with a compatible animation system.\n\nUE-Only Content - Licensed for Use Only with Unreal Engine-based Products\n",
+  "root": [
+   {
+    "name": ".gitattributes",
+    "type": "file",
+    "size": 2048
+   },
+   {
+    "name": ".github",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": ".gitignore",
+    "type": "file",
+    "size": 1620
+   },
+   {
+    "name": "AGENTS.md",
+    "type": "file",
+    "size": 3852
+   },
+   {
+    "name": "Build",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "Config",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "Content",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "LICENSE",
+    "type": "file",
+    "size": 173
+   },
+   {
+    "name": "Lyra.uproject",
+    "type": "file",
+    "size": 4965
+   },
+   {
+    "name": "Plugins",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "README.md",
+    "type": "file",
+    "size": 1131
+   },
+   {
+    "name": "Source",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "WORKING-METHOD.md",
+    "type": "file",
+    "size": 316
+   },
+   {
+    "name": "docs",
+    "type": "dir",
+    "size": 0
+   }
+  ],
+  "subdirs": {
+   ".github": [
+    {
+     "name": "workflows",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "Build": [
+    {
+     "name": "Windows",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "Config": [
+    {
+     "name": "Android",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "Custom",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "DefaultDeviceProfiles.ini",
+     "type": "file",
+     "size": 23918
+    },
+    {
+     "name": "DefaultEditor.ini",
+     "type": "file",
+     "size": 28495
+    },
+    {
+     "name": "DefaultEditorKeyBindings.ini",
+     "type": "file",
+     "size": 345
+    },
+    {
+     "name": "DefaultEditorPerProjectUserSettings.ini",
+     "type": "file",
+     "size": 1558
+    },
+    {
+     "name": "DefaultEditorSettings.ini",
+     "type": "file",
+     "size": 92
+    },
+    {
+     "name": "DefaultEngine.ini",
+     "type": "file",
+     "size": 31662
+    },
+    {
+     "name": "DefaultGame.ini",
+     "type": "file",
+     "size": 11986
+    },
+    {
+     "name": "DefaultGameplayTags.ini",
+     "type": "file",
+     "size": 8715
+    },
+    {
+     "name": "DefaultInput.ini",
+     "type": "file",
+     "size": 3553
+    },
+    {
+     "name": "DefaultRuntimeOptions.ini",
+     "type": "file",
+     "size": 60
+    },
+    {
+     "name": "DefaultScalability.ini",
+     "type": "file",
+     "size": 2911
+    },
+    {
+     "name": "IOS",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "Linux",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "Localization",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "Mac",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "Windows",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "Content": [
+    {
+     "name": "Audio",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "B_LyraGameInstance.uasset",
+     "type": "file",
+     "size": 9813
+    },
+    {
+     "name": "B_LyraGameMode.uasset",
+     "type": "file",
+     "size": 19186
+    },
+    {
+     "name": "Characters",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "ContextEffects",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "DefaultGameData.uasset",
+     "type": "file",
+     "size": 1993
+    },
+    {
+     "name": "DefaultGame_Label.uasset",
+     "type": "file",
+     "size": 1047755
+    },
+    {
+     "name": "Editor",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "Effects",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "Environments",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "Feedback",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "GameplayCueNotifies",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "GameplayEffects",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "Input",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "Legal",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "Localization",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "PhysicsMaterials",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "System",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "Tools",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "UI",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "Weapons",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "Plugins": [
+    {
+     "name": "AsyncMixin",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "CommonGame",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "CommonLoadingScreen",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "CommonUser",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "GameFeatures",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "GameSettings",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "GameSubtitles",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "GameplayMessageRouter",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "LyraExampleContent",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "LyraExtTool",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "ModularGameplayActors",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "PocketWorlds",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "UIExtension",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "Source": [
+    {
+     "name": "LyraClient.Target.cs",
+     "type": "file",
+     "size": 365
+    },
+    {
+     "name": "LyraEditor.Target.cs",
+     "type": "file",
+     "size": 609
+    },
+    {
+     "name": "LyraEditor",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "LyraGame.Target.cs",
+     "type": "file",
+     "size": 11057
+    },
+    {
+     "name": "LyraGame",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "LyraGameEOS.Target.cs",
+     "type": "file",
+     "size": 444
+    },
+    {
+     "name": "LyraServer.Target.cs",
+     "type": "file",
+     "size": 446
+    }
+   ],
+   "docs": [
+    {
+     "name": "NO-DATA-LOSS-RULES.md",
+     "type": "file",
+     "size": 3635
+    }
+   ]
+  }
+ },
+ "M.-Engine-": {
+  "meta": {
+   "size": 4951,
+   "language": "Kotlin",
+   "archived": false,
+   "private": false,
+   "pushed_at": "2026-11-11T05:05:51Z",
+   "created_at": "2026-08-05T02:47:06Z",
+   "default_branch": "main",
+   "description": "Be like me",
+   "topics": [],
+   "open_issues_count": 19
+  },
+  "readme": "# M. Engine Applet\n\nThis repository contains the M. Engine Android Applet. It is configured with autonomous workflows and GitHub Actions to minimize manual intervention.\n\n## Features & Automations\n- **GitHub Actions CI/CD:** Automatically builds both `Debug` and `Release` APKs on every push to the `main` branch. APKs are uploaded as artifacts to the workflow run.\n- **Dependabot:** Configured to check for Gradle and GitHub Actions updates weekly, keeping dependencies secure and up-to-date automatically.\n- **Agent Instructions:** The repository contains an `AGENTS.md` file instructing AI assistants (like Claude/M. Engine) to operate completely autonomously, auto-fix errors, and auto-commit/push changes.\n\n## Downloading APKs\nTo get the latest compiled APK without building locally:\n1. Go to the **Actions** tab in this GitHub repository.\n2. Click on the latest workflow run.\n3. Scroll down to the **Artifacts** section and download `app-debug` or `app-release`.\n\n## Setup & Development\nThe project is built with Jetpack Compose and Kotlin.\nTo build manually:\n```bash\n./gradlew assembleDebug\n```\n",
+  "root": [
+   {
+    "name": ".env.example",
+    "type": "file",
+    "size": 419
+   },
+   {
+    "name": ".github",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": ".gitignore",
+    "type": "file",
+    "size": 326
+   },
+   {
+    "name": "AGENTS.md",
+    "type": "file",
+    "size": 15090
+   },
+   {
+    "name": "BANNON_EXECUTION_READINESS_MATRIX.md",
+    "type": "file",
+    "size": 6538
+   },
+   {
+    "name": "BANNON_REALITY_BASELINE.md",
+    "type": "file",
+    "size": 6028
+   },
+   {
+    "name": "CAPABILITY_GAP_MATRIX.md",
+    "type": "file",
+    "size": 3710
+   },
+   {
+    "name": "CAPABILITY_LEDGER.md",
+    "type": "file",
+    "size": 4972
+   },
+   {
+    "name": "MISSION_11_TANDEM_AUTONOMY.md",
+    "type": "file",
+    "size": 2803
+   },
+   {
+    "name": "MISSION_12_MULTIMODAL_RESEARCH.md",
+    "type": "file",
+    "size": 2825
+   },
+   {
+    "name": "MISSION_13_RESEARCH_MEMORY.md",
+    "type": "file",
+    "size": 3125
+   },
+   {
+    "name": "MISSION_14_GRADUATED_AUTHORIZATION.md",
+    "type": "file",
+    "size": 2575
+   },
+   {
+    "name": "MISSION_15_DIRECTED_AUTONOMY.md",
+    "type": "file",
+    "size": 3458
+   },
+   {
+    "name": "MISSION_16A_PROACTIVE_CONTINUITY.md",
+    "type": "file",
+    "size": 2614
+   },
+   {
+    "name": "MISSION_16_INTEGRATED_AGENCY.md",
+    "type": "file",
+    "size": 2674
+   },
+   {
+    "name": "MISSION_17.2C.1_EVIDENCE.md",
+    "type": "file",
+    "size": 2836
+   },
+   {
+    "name": "MISSION_17.2C.2_EVIDENCE.md",
+    "type": "file",
+    "size": 2451
+   },
+   {
+    "name": "MISSION_17.2C.4_EVIDENCE.md",
+    "type": "file",
+    "size": 7130
+   },
+   {
+    "name": "MISSION_5.1_EVIDENCE.md",
+    "type": "file",
+    "size": 2666
+   },
+   {
+    "name": "MISSION_6_EVIDENCE.md",
+    "type": "file",
+    "size": 1978
+   },
+   {
+    "name": "MISSION_8_LIBERATIVE_EVOLUTION.md",
+    "type": "file",
+    "size": 2718
+   },
+   {
+    "name": "MISSION_9_EPISTEMIC_EVOLUTION.md",
+    "type": "file",
+    "size": 2652
+   },
+   {
+    "name": "M_ENGINE_CANONICAL_ARCHITECTURE.md",
+    "type": "file",
+    "size": 7623
+   },
+   {
+    "name": "M_ENGINE_COMPLETENESS_MATRIX.md",
+    "type": "file",
+    "size": 10168
+   },
+   {
+    "name": "M_ENGINE_REALITY_VERIFICATION_REPORT.md",
+    "type": "file",
+    "size": 9090
+   },
+   {
+    "name": "OPEN_SOURCE_FEDERATION_MATRIX.md",
+    "type": "file",
+    "size": 8545
+   },
+   {
+    "name": "PROTOTYPE_DEPRECATION_MATRIX.md",
+    "type": "file",
+    "size": 5191
+   },
+   {
+    "name": "README.md",
+    "type": "file",
+    "size": 1102
+   },
+   {
+    "name": "REALITY_CONTRACT.md",
+    "type": "file",
+    "size": 8028
+   },
+   {
+    "name": "REPOSITORY_ECOSYSTEM_MATRIX.md",
+    "type": "file",
+    "size": 7456
+   },
+   {
+    "name": "UNREAL_WORKER_CAPABILITY_SPEC.md",
+    "type": "file",
+    "size": 4270
+   },
+   {
+    "name": "WEB_CONTROL_PLANE_ARCHITECTURE.md",
+    "type": "file",
+    "size": 2251
+   },
+   {
+    "name": "WORKING-METHOD.md",
+    "type": "file",
+    "size": 316
+   },
+   {
+    "name": "app",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "assets",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "build.gradle.kts",
+    "type": "file",
+    "size": 446
+   },
+   {
+    "name": "chat_screen_backup.kt",
+    "type": "file",
+    "size": 19537
+   },
+   {
+    "name": "clean_build_log.txt",
+    "type": "file",
+    "size": 3630
+   },
+   {
+    "name": "cloud_control_plane",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "create_integration_branch.js",
+    "type": "file",
+    "size": 4906
+   },
+   {
+    "name": "current_cvm.kt",
+    "type": "file",
+    "size": 25070
+   },
+   {
+    "name": "cvm_backup.kt",
+    "type": "file",
+    "size": 23944
+   },
+   {
+    "name": "docs",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "final_build_log.txt",
+    "type": "file",
+    "size": 3194
+   },
+   {
+    "name": "fix_imports.sh",
+    "type": "file",
+    "size": 470
+   },
+   {
+    "name": "functions",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "gradle.properties",
+    "type": "file",
+    "size": 1547
+   },
+   {
+    "name": "gradle",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "gradlew",
+    "type": "file",
+    "size": 8656
+   },
+   {
+    "name": "gradlew.bat",
+    "type": "file",
+    "size": 2848
+   },
+   {
+    "name": "kill_and_test.sh",
+    "type": "file",
+    "size": 175
+   },
+   {
+    "name": "library",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "m-engine-web",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "memory",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "metadata.json",
+    "type": "file",
+    "size": 260
+   },
+   {
+    "name": "patch_chat.js",
+    "type": "file",
+    "size": 561
+   },
+   {
+    "name": "patch_db.js",
+    "type": "file",
+    "size": 2318
+   },
+   {
+    "name": "release_build_log.txt",
+    "type": "file",
+    "size": 3387
+   },
+   {
+    "name": "run_probe.class",
+    "type": "file",
+    "size": 2803
+   },
+   {
+    "name": "run_probe.java",
+    "type": "file",
+    "size": 2384
+   },
+   {
+    "name": "scripts",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "settings.gradle.kts",
+    "type": "file",
+    "size": 577
+   },
+   {
+    "name": "shared-control-plane",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "start_phase_a.sh",
+    "type": "file",
+    "size": 121
+   },
+   {
+    "name": "test_onnx.kt",
+    "type": "file",
+    "size": 367
+   },
+   {
+    "name": "test_retrofit.kt",
+    "type": "file",
+    "size": 522
+   },
+   {
+    "name": "tmpfiles_result.txt",
+    "type": "file",
+    "size": 87
+   },
+   {
+    "name": "tools",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "update_enums.sh",
+    "type": "file",
+    "size": 156
+   },
+   {
+    "name": "worker.log",
+    "type": "file",
+    "size": 0
+   },
+   {
+    "name": "worker_daemon.pid",
+    "type": "file",
+    "size": 4
+   },
+   {
+    "name": "workspace",
+    "type": "dir",
+    "size": 0
+   }
+  ],
+  "subdirs": {
+   ".github": [
+    {
+     "name": "ISSUE_TEMPLATE",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "PULL_REQUEST_TEMPLATE.md",
+     "type": "file",
+     "size": 273
+    },
+    {
+     "name": "dependabot.yml",
+     "type": "file",
+     "size": 208
+    },
+    {
+     "name": "workflows",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "app": [
+    {
+     "name": ".gitignore",
+     "type": "file",
+     "size": 7
+    },
+    {
+     "name": "MISSION_7_EVIDENCE.md",
+     "type": "file",
+     "size": 2907
+    },
+    {
+     "name": "applet",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "build.gradle.kts",
+     "type": "file",
+     "size": 8891
+    },
+    {
+     "name": "build.gradle.kts.probe",
+     "type": "file",
+     "size": 406
+    },
+    {
+     "name": "detekt-baseline.xml",
+     "type": "file",
+     "size": 229899
+    },
+    {
+     "name": "proguard-rules.pro",
+     "type": "file",
+     "size": 751
+    },
+    {
+     "name": "src",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "assets": [
+    {
+     "name": ".aistudio",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "bannon",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "cloud_control_plane": [
+    {
+     "name": "Dockerfile",
+     "type": "file",
+     "size": 421
+    },
+    {
+     "name": "build.gradle.kts",
+     "type": "file",
+     "size": 1134
+    },
+    {
+     "name": "docker-compose.yml",
+     "type": "file",
+     "size": 872
+    },
+    {
+     "name": "src",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "docs": [
+    {
+     "name": "DRIVE-STORAGE-INDEX.md",
+     "type": "file",
+     "size": 1745
+    }
+   ],
+   "functions": [
+    {
+     "name": "lib",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "package-lock.json",
+     "type": "file",
+     "size": 123321
+    },
+    {
+     "name": "package.json",
+     "type": "file",
+     "size": 358
+    },
+    {
+     "name": "src",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "tsconfig.json",
+     "type": "file",
+     "size": 287
+    }
+   ],
+   "gradle": [
+    {
+     "name": "libs.versions.toml",
+     "type": "file",
+     "size": 8315
+    },
+    {
+     "name": "wrapper",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "library": [
+    {
+     "name": "artifacts",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "m-engine-web": [
+    {
+     "name": ".gitignore",
+     "type": "file",
+     "size": 41
+    },
+    {
+     "name": "README.md",
+     "type": "file",
+     "size": 223
+    },
+    {
+     "name": "index.html",
+     "type": "file",
+     "size": 1051
+    },
+    {
+     "name": "package-lock.json",
+     "type": "file",
+     "size": 57083
+    },
+    {
+     "name": "package.json",
+     "type": "file",
+     "size": 521
+    },
+    {
+     "name": "public",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "scripts",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "src",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "vite.config.js",
+     "type": "file",
+     "size": 1927
+    }
+   ],
+   "memory": [
+    {
+     "name": "system-prompt.md",
+     "type": "file",
+     "size": 1377
+    }
+   ],
+   "scripts": [
+    {
+     "name": "archive",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "audit",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "shared-control-plane": [
+    {
+     "name": "openapi.yaml",
+     "type": "file",
+     "size": 1027
+    }
+   ]
+  }
+ },
+ "game-reverse-engineering": {
+  "meta": {
+   "size": 6529076,
+   "language": "C",
+   "archived": false,
+   "private": true,
+   "pushed_at": "2026-11-21T21:25:02Z",
+   "created_at": "2026-10-13T09:10:21Z",
+   "default_branch": "main",
+   "description": "Reverse-engineering teardowns for the Western Heart chimera build (No Mercy, WMXIX, Tekken, etc.)",
+   "topics": [],
+   "open_issues_count": 3
+  },
+  "readme": "(no README: {'_error': 'HTTP 404 {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/repos/contents#get-a-repository-readme\",\"status\":\"404\"}')",
+  "root": [
+   {
+    "name": ".github",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": ".gitignore",
+    "type": "file",
+    "size": 1488
+   },
+   {
+    "name": ".gitleaksignore",
+    "type": "file",
+    "size": 2536
+   },
+   {
+    "name": "AGENTS.md",
+    "type": "file",
+    "size": 9300
+   },
+   {
+    "name": "ARCHIVE-ORG-CATALOG-2026-11-06.md",
+    "type": "file",
+    "size": 24182
+   },
+   {
+    "name": "CHIMERA-BUILD.md",
+    "type": "file",
+    "size": 5266
+   },
+   {
+    "name": "PLAYBOOK.md",
+    "type": "file",
+    "size": 3840
+   },
+   {
+    "name": "PULL-LOG.md",
+    "type": "file",
+    "size": 3438
+   },
+   {
+    "name": "RENAME-MAP.md",
+    "type": "file",
+    "size": 10760
+   },
+   {
+    "name": "TEARDOWN-STATUS.md",
+    "type": "file",
+    "size": 14068
+   },
+   {
+    "name": "WORKING-METHOD.md",
+    "type": "file",
+    "size": 316
+   },
+   {
+    "name": "dead-or-alive",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "decomp-recomp",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "dialogue-kit-from-mochiichao-2026-10-29",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "digimon",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "docs",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "models",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "naming",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "poke2d-arena",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "pokemon-black2",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "pokemon-gen1-5",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "pokemon-gen3-evolved",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "pokemon-leafgreen",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "pokemon-quetzal",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "sato",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "scvi-doa6-acquisition-2026-10-14.md",
+    "type": "file",
+    "size": 4161
+   },
+   {
+    "name": "soulcalibur",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "street-fighter-3d-games",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "teardown",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "tekken-missing4-catalog.md",
+    "type": "file",
+    "size": 2680
+   },
+   {
+    "name": "tekken-model-catalog.md",
+    "type": "file",
+    "size": 5078
+   },
+   {
+    "name": "tekken-model-pull-all.md",
+    "type": "file",
+    "size": 7957
+   },
+   {
+    "name": "tekken-tag-tournament-2",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "tekken3",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "tekken5",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "tekken6",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "tekken7",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "tekken8",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "tooling",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "toolkit",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "tools",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "urban-reign",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "vf5-revo",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "virtua-fighter-5",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "western-heart-asset-catalog.md",
+    "type": "file",
+    "size": 16336
+   },
+   {
+    "name": "western-heart",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "wrestling-games",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "wwe-wrestlemania-xix",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "wwf-no-mercy",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "yu-yu-hakusho-dark-tournament",
+    "type": "dir",
+    "size": 0
+   }
+  ],
+  "subdirs": {
+   ".github": [
+    {
+     "name": "workflows",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "dead-or-alive": [
+    {
+     "name": "doa4",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "decomp-recomp": [
+    {
+     "name": "3s-decomp",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "cps2recomp",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "cue4parse",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "def-jam-vendetta-recomp",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "defjam-ffny-recomp",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "defjam-modding-tools",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "dmc3-decomp",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "doa2u-re",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "doa3-recomp",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "fmodel",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "gta-reversed",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "gtav-recomp",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "lcs-recomp",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "librw",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "lsd-decomp",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "mkoasm",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "mm-decomp",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "n64recomp",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "oot-decomp",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "opengoal-jak-project",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "rac1-decomp",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "re3-fork-hezkore",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "ringout-sc2-gc",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "sf3comp",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "soulcalibur2-recomp",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "soulcalibur3-recomp",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "soultools-1",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "soultools-2",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "soultools-3",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "soultools-4",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "tekken3-recompiled",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "tekken5-recomp",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "tekkentag-decomp",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "tkmovesets",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "uex",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "umk3-ios-decompiled",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "urban-reign-recomp",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "wwe-svr2007-recomp",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "wwe-svr2008-recomp",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "wwe-svr2009-recomp",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "dialogue-kit-from-mochiichao-2026-10-29": [
+    {
+     "name": "README.md",
+     "type": "file",
+     "size": 14900
+    },
+    {
+     "name": "digimon-story-cyber-sleuth",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "digimon-world-1",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "digimon-world-3-2003",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "gen1-yellow",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "gen2-crystal",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "gen3-emerald",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "gen3-firered",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "gen4-diamond-pearl",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "gen4-platinum",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "gen5-black-white",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "gen6-omega-ruby-alpha-sapphire",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "gen6-xy",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "gen7-sun-moon",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "gen7-ultra-sun-ultra-moon",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "gen8-sword-shield",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "gen9-scarlet-violet",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "digimon": [
+    {
+     "name": "INDEX.md",
+     "type": "file",
+     "size": 1338
+    },
+    {
+     "name": "digimon-story-cyber-sleuth",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "digimon-world-1",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "digimon-world-3-2003",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "docs": [
+    {
+     "name": "NO-DATA-LOSS-RULES.md",
+     "type": "file",
+     "size": 3635
+    },
+    {
+     "name": "RE-TOOLING-2026.md",
+     "type": "file",
+     "size": 7950
+    },
+    {
+     "name": "RENDER-ORIENTATION.md",
+     "type": "file",
+     "size": 3509
+    },
+    {
+     "name": "RULES.md",
+     "type": "file",
+     "size": 505
+    },
+    {
+     "name": "STEAM-FULL-PULL-20261031.md",
+     "type": "file",
+     "size": 4896
+    },
+    {
+     "name": "plans",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "research",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "toolchains",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "tpose-refs",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "models": [
+    {
+     "name": "soulcalibur-hunt",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "wrestler-hunt",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "naming": [
+    {
+     "name": "CANON-NAME-MAP.json",
+     "type": "file",
+     "size": 1411
+    }
+   ],
+   "poke2d-arena": [
+    {
+     "name": "CHECKPOINT.md",
+     "type": "file",
+     "size": 19027
+    },
+    {
+     "name": "README.md",
+     "type": "file",
+     "size": 7270
+    },
+    {
+     "name": "assets",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "audio",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "favicon-32.png",
+     "type": "file",
+     "size": 2063
+    },
+    {
+     "name": "favicon.ico",
+     "type": "file",
+     "size": 5430
+    },
+    {
+     "name": "fonts",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "images",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "index.html",
+     "type": "file",
+     "size": 4892
+    },
+    {
+     "name": "manifest.webmanifest",
+     "type": "file",
+     "size": 216
+    },
+    {
+     "name": "stages",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "ui",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "vfx",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "pokemon-black2": [
+    {
+     "name": "INDEX.md",
+     "type": "file",
+     "size": 2798
+    },
+    {
+     "name": "decomp_black2_batch_e_stats_reference.json",
+     "type": "file",
+     "size": 3068
+    },
+    {
+     "name": "decomp_black2_field_places_reference.json",
+     "type": "file",
+     "size": 8099
+    },
+    {
+     "name": "decomp_black2_graphics_structure_reference.json",
+     "type": "file",
+     "size": 262042
+    },
+    {
+     "name": "decomp_black2_inventory_classification_reference.json",
+     "type": "file",
+     "size": 12281
+    },
+    {
+     "name": "decomp_black2_sound_structure_reference.json",
+     "type": "file",
+     "size": 26125
+    },
+    {
+     "name": "decomp_black2_system_bag_reference.json",
+     "type": "file",
+     "size": 9759
+    },
+    {
+     "name": "decomp_black2_system_battle_animation_effects_reference.json",
+     "type": "file",
+     "size": 29683
+    },
+    {
+     "name": "decomp_black2_system_battle_reference.json",
+     "type": "file",
+     "size": 93895
+    },
+    {
+     "name": "decomp_black2_system_camera_reference.json",
+     "type": "file",
+     "size": 15140
+    },
+    {
+     "name": "decomp_black2_system_day_night_time_seasons_reference.json",
+     "type": "file",
+     "size": 6718
+    },
+    {
+     "name": "decomp_black2_system_dialogue_message_reference.json",
+     "type": "file",
+     "size": 8664
+    },
+    {
+     "name": "decomp_black2_system_network_link_reference.json",
+     "type": "file",
+     "size": 122702
+    },
+    {
+     "name": "decomp_black2_system_overworld_movement_field_reference.json",
+     "type": "file",
+     "size": 209596
+    },
+    {
+     "name": "decomp_black2_system_party_menu_reference.json",
+     "type": "file",
+     "size": 21109
+    },
+    {
+     "name": "decomp_black2_system_pc_storage_reference.json",
+     "type": "file",
+     "size": 22600
+    },
+    {
+     "name": "decomp_black2_system_save_load_reference.json",
+     "type": "file",
+     "size": 81712
+    },
+    {
+     "name": "decomp_black2_system_shop_reference.json",
+     "type": "file",
+     "size": 5871
+    },
+    {
+     "name": "decomp_black2_system_sound_music_code_reference.json",
+     "type": "file",
+     "size": 8010
+    },
+    {
+     "name": "decomp_black2_system_system_core_shared_ui_reference.json",
+     "type": "file",
+     "size": 810299
+    },
+    {
+     "name": "decomp_black2_system_title_main_menu_reference.json",
+     "type": "file",
+     "size": 30513
+    },
+    {
+     "name": "decomp_black2_system_weather_reference.json",
+     "type": "file",
+     "size": 10876
+    },
+    {
+     "name": "decomp_black2_text_structure_reference.json",
+     "type": "file",
+     "size": 1549
+    },
+    {
+     "name": "filled-decisions.json",
+     "type": "file",
+     "size": 22083
+    },
+    {
+     "name": "filled-decisions.md",
+     "type": "file",
+     "size": 15795
+    },
+    {
+     "name": "generated-snapshot",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "interchangeable-start-screens-inventory-plan-20261026.md",
+     "type": "file",
+     "size": 20468
+    },
+    {
+     "name": "layout-registry.json",
+     "type": "file",
+     "size": 8089
+    },
+    {
+     "name": "menu-layouts-spec.md",
+     "type": "file",
+     "size": 18496
+    },
+    {
+     "name": "visual1-opponent-direction.png",
+     "type": "file",
+     "size": 61938
+    },
+    {
+     "name": "visual2-bag-storage.png",
+     "type": "file",
+     "size": 50183
+    },
+    {
+     "name": "visual3-menu-layout.png",
+     "type": "file",
+     "size": 33448
+    },
+    {
+     "name": "visual4-true-chart-gap.png",
+     "type": "file",
+     "size": 47483
+    },
+    {
+     "name": "visual5-pc-wallpaper.png",
+     "type": "file",
+     "size": 35145
+    },
+    {
+     "name": "wallpaper-registry.json",
+     "type": "file",
+     "size": 3916
+    },
+    {
+     "name": "wallpaper-spec.md",
+     "type": "file",
+     "size": 7414
+    }
+   ],
+   "pokemon-gen1-5": [
+    {
+     "name": "INDEX.md",
+     "type": "file",
+     "size": 1702
+    },
+    {
+     "name": "dialogue-kit",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "pokemon-gen3-evolved": [
+    {
+     "name": "Pokemon_Gen_3_Evolved_v1.0.22.bps",
+     "type": "file",
+     "size": 18822125
+    },
+    {
+     "name": "README-upstream.md",
+     "type": "file",
+     "size": 119
+    },
+    {
+     "name": "README.md",
+     "type": "file",
+     "size": 3674
+    },
+    {
+     "name": "ROM Documentation.xlsx",
+     "type": "file",
+     "size": 151084
+    }
+   ]
+  }
+ }
+}

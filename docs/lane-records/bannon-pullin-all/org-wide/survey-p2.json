@@ -1,0 +1,3249 @@
+{
+ "teardown-fire-pro": {
+  "readme": "# Teardown: Fire Pro Wrestling World\n\nFire Pro Wrestling World (Spike Chunsoft, 2017) is the industry standard for\nwrestling *simulation*: a 2D, timing-based grapple game whose real product is\nits Edit system \u2014 layered wrestler parts, a full moveset per position, and a\npercentage-driven CPU Logic editor (per-position move probabilities by damage\nphase, personality sliders, and priority-attack chains) deep enough that\nCPU-vs-CPU simulated matches are a primary way the game is played. It is\nJamar's most-played of the ten targets (133.5 h on Steam, verified\n2026-10-30) and the reference for his wrestling work \u2014 Off the Top Rope and\nthe wrestling systems in Western Heart / Mochiichao.\n\n**Grade: DOCS** \u2014 worked from public documentation only: official patch\nnotes, Steam Community guides and discussions, community edit-system\ndocumentation, and the documented behaviour of the Carlzilla ModPack. No\nFire Pro binary, save file or extracted data was read on this VM; the game\nis installed on Jamar's PC only.\n\n## Sources\n\n| Source | Licence bucket |\n|---|---|\n| Fire Pro Wrestling World itself (Steam app 564230; Spike Chunsoft) | paid \u2014 owned by Jamar on Steam (verified 2026-10-30); installed on his PC only |\n| Official patch notes (via arcade-history.com's patch-note archive) \u2014 Edit Mode, CPU Logic (Priority Attack slots), Move Craft / Parts Craft / Entrance Craft change history | public documentation |\n| Steam Community guide \"Making CPU Logic Flow\" \u2014 CPU Logic theory, priority attacks, Pro Wrestling vs Cement building philosophy, ModPack compatibility notes | public documentation |\n| Steam Community guide \"Fire Pro Wrestling World: AI & Moveset Guide\" \u2014 damage phases (Sml/Med/Lrg), move organisation by position, style affinity A\u2013E | public documentation |\n| Steam Community discussions on CPU Logic (priority-attack %, Showmanship / Discretion / Ukemi behaviour, top-rope logic setups) | public documentation |\n| Bill Wood's Edit Creation Guide (for Fire Pro Wrestling Returns, quoted in the discussions above) \u2014 the priority-attack definition the World's system inherits | public documentation |\n| Fire Pro Wrestling Returns Wrestler Tool manual + edit template (firepro.ajworld.net) \u2014 the predecessor edit record's five sections (Profile/Skill, Appearance, Parameters, Moveset, CPU Logic) and the `.fpwedit` file-format documentation | public documentation |\n| Carlzilla's ModPack (incl. PWGR Patcher) \u2014 documented behaviour: extended priority options, Extended Movelists, full-edit export | free proprietary (donation-supported mod; distributed via its Discord/Patreon) |\n| Western Heart lane files: `~/workspace/western-heart-work/syscov-now.md` (SYSTEMS-COVERAGE rows `fp-cpu`, `fp-sim`, `fp-moveforge`), `LOOP-STATE.md` | Jamar's own work product |\n\n## What's in this repo\n\n- `README.md` \u2014 this file: target, grade, sources, blocker.\n- `TEARDOWN.md` \u2014 the systems extraction: the edit record, parameters and\n  skills, moveset-by-position, the CPU Logic engine, match/damage model,\n  the Craft editors, modes and ring edit.\n- `TRANSFER-MAP.md` \u2014 what each system becomes in Jamar's wrestling work\n  (Western Heart first, Mochiichao second), and the original material that\n  replaces anything identity-bearing.\n- `WIRING-PLAN.md` \u2014 per-transfer state keyed to real repos:\n  `mhvnsnt/western-heart` and\n  `mhvnsnt/Mochiichao-Diamond-Version-2d-fresh-start`, with verified paths.\n\n## Blockers\n\nOne precise owner-file blocker for CODE-grade extraction: the install and\nsave files on Jamar's PC \u2014 in his Steam library folder for app 564230\n(default `C:\\Program Files (x86)\\Steam\\steamapps\\common\\FireProWrestlingWorld\\`):\nthe Unity build's `FireProWrestlingWorld_Data\\Managed\\Assembly-CSharp.dll`\n(the game's compiled logic assembly) together with the full\n`FireProWrestlingWorld_Data\\` folder manifest, and his edit save data (the\ngame's savedata folder under the same install / his user profile, holding\nhis wrestler edits). Staging route: `Assembly-CSharp.dll` and the manifest",
+  "root": [
+   {
+    "name": "README.md",
+    "type": "file",
+    "size": 4674
+   },
+   {
+    "name": "TEARDOWN.md",
+    "type": "file",
+    "size": 11467
+   },
+   {
+    "name": "TRANSFER-MAP.md",
+    "type": "file",
+    "size": 5947
+   },
+   {
+    "name": "WIRING-PLAN.md",
+    "type": "file",
+    "size": 7646
+   }
+  ],
+  "subdirs": {}
+ },
+ "def-jam-fight-for-ny": {
+  "readme": "(no README: {'_error': 'HTTP 404 {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/repos/contents#get-a-repository-readme\",\"status\":\"404\"}')",
+  "root": [
+   {
+    "name": "AGENTS.md",
+    "type": "file",
+    "size": 2200
+   },
+   {
+    "name": "WORKING-METHOD.md",
+    "type": "file",
+    "size": 316
+   },
+   {
+    "name": "lane-logs",
+    "type": "dir",
+    "size": 0
+   }
+  ],
+  "subdirs": {
+   "lane-logs": [
+    {
+     "name": "SHA256SUMS-defjam.txt",
+     "type": "file",
+     "size": 270
+    },
+    {
+     "name": "curl-defjam-laneA.log",
+     "type": "file",
+     "size": 412959
+    },
+    {
+     "name": "curl-defjam-resume.log",
+     "type": "file",
+     "size": 138143
+    },
+    {
+     "name": "curl-defjam-resume2.log",
+     "type": "file",
+     "size": 215524
+    },
+    {
+     "name": "curl-defjam-resume3.log",
+     "type": "file",
+     "size": 490617
+    },
+    {
+     "name": "curl-defjam.log",
+     "type": "file",
+     "size": 100616
+    },
+    {
+     "name": "resume-defjam.sh",
+     "type": "file",
+     "size": 975
+    }
+   ]
+  }
+ },
+ "M_Unity_FreeflowCombat": {
+  "readme": "(no README: {'_error': 'HTTP 404 {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/repos/contents#get-a-repository-readme\",\"status\":\"404\"}')",
+  "root": [
+   {
+    "name": ".github",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": ".gitignore",
+    "type": "file",
+    "size": 1277
+   },
+   {
+    "name": "AGENTS.md",
+    "type": "file",
+    "size": 3852
+   },
+   {
+    "name": "DungeonCrawlerTest",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "WORKING-METHOD.md",
+    "type": "file",
+    "size": 316
+   },
+   {
+    "name": "docs",
+    "type": "dir",
+    "size": 0
+   }
+  ],
+  "subdirs": {
+   ".github": [
+    {
+     "name": "workflows",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "DungeonCrawlerTest": [
+    {
+     "name": ".vsconfig",
+     "type": "file",
+     "size": 96
+    },
+    {
+     "name": "Assets",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "Packages",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "ProjectSettings",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "Recordings",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "docs": [
+    {
+     "name": "DRIVE-STORAGE-INDEX.md",
+     "type": "file",
+     "size": 1745
+    },
+    {
+     "name": "NO-DATA-LOSS-RULES.md",
+     "type": "file",
+     "size": 3635
+    }
+   ]
+  }
+ },
+ "doa4": {
+  "readme": "# DOA4 \u2014 Dead or Alive 4 (Xbox 360) Teardown Working Directory\n\nFull working dir of the DOA4 teardown lane, mirrored here per the owner's\ngame-files-to-repos directive (2026-10-17). The curated outputs also live in\n`mhvnsnt/western-heart` under `teardown/dead-or-alive-4/` (reports, derived\nmodels, tools); this repo holds the complete raw working dir.\n\n## Tree contents\n\n- `ENCRYPTION-ANALYSIS.md`, `EXTRACTION-REPORT.md`, `MODELS-ANIMATIONS.md`\n  \u2014 lane analysis reports.\n- `tools/` \u2014 extraction/carving tools (`afs_extract.py`, `extract_iso.py`,\n  `carve_models.py`, ghidra-scripts).\n- `360tools-src/` \u2014 360 tools source checkout (toolchain reference).\n- `extract-xiso/` \u2014 extract-xiso source checkout.\n- `carved_models/` \u2014 carved vertex-buffer GLBs (chrone/chrthree/chrtwo/mot/stg).\n- `heads/` \u2014 ISO chunk headers captured during download.\n- `default_pe.bin` \u2014 22MB PE binary pulled from the ISO.\n- `download*.sh`, `resume*.sh`, `supervise_download.sh` \u2014 lane scripts.\n- `*.log`, `progress.txt` \u2014 lane logs.\n\n## Big archives (release `doa4-workdir-v1`)\n\nThe three large dirs ship as tar-split release assets with a SHA256 manifest:\n\n- `doa4-extracted.tar.part-*` \u2014 `extracted/` (xiso-extracted ISO contents)\n- `doa4-extracted_afs.tar.part-*` \u2014 `extracted_afs/` (AFS-decomposed data)\n- `doa4-rebuild_tmp.tar.part-*` \u2014 `rebuild_tmp/` (ISO rebuild segments)\n\nReassemble: `cat doa4-<name>.tar.part-* > doa4-<name>.tar && tar -xf doa4-<name>.tar`,\nthen verify with `SHA256SUMS-doa4.txt`.\n",
+  "root": [
+   {
+    "name": "360tools-src",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "ENCRYPTION-ANALYSIS.md",
+    "type": "file",
+    "size": 7127
+   },
+   {
+    "name": "EXTRACTION-REPORT.md",
+    "type": "file",
+    "size": 3376
+   },
+   {
+    "name": "MODELS-ANIMATIONS.md",
+    "type": "file",
+    "size": 4436
+   },
+   {
+    "name": "README.md",
+    "type": "file",
+    "size": 1513
+   },
+   {
+    "name": "SHA256SUMS-doa4.txt",
+    "type": "file",
+    "size": 378
+   },
+   {
+    "name": "WORKING-METHOD.md",
+    "type": "file",
+    "size": 316
+   },
+   {
+    "name": "asset_list.txt",
+    "type": "file",
+    "size": 1140
+   },
+   {
+    "name": "carved_models",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "default_pe.bin",
+    "type": "file",
+    "size": 23068672
+   },
+   {
+    "name": "download.log",
+    "type": "file",
+    "size": 31
+   },
+   {
+    "name": "download_iso.sh",
+    "type": "file",
+    "size": 1129
+   },
+   {
+    "name": "download_parallel.log",
+    "type": "file",
+    "size": 1273
+   },
+   {
+    "name": "download_parallel.sh",
+    "type": "file",
+    "size": 2791
+   },
+   {
+    "name": "download_resume.log",
+    "type": "file",
+    "size": 1078
+   },
+   {
+    "name": "download_v2.log",
+    "type": "file",
+    "size": 3657
+   },
+   {
+    "name": "extract-xiso",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "heads",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "progress.txt",
+    "type": "file",
+    "size": 90
+   },
+   {
+    "name": "resume_download.sh",
+    "type": "file",
+    "size": 3867
+   },
+   {
+    "name": "resume_download_v2.sh",
+    "type": "file",
+    "size": 5058
+   },
+   {
+    "name": "supervise_download.sh",
+    "type": "file",
+    "size": 944
+   },
+   {
+    "name": "tools",
+    "type": "dir",
+    "size": 0
+   }
+  ],
+  "subdirs": {
+   "360tools-src": [
+    {
+     "name": ".gitignore",
+     "type": "file",
+     "size": 339
+    },
+    {
+     "name": "LICENSE",
+     "type": "file",
+     "size": 1066
+    },
+    {
+     "name": "README.md",
+     "type": "file",
+     "size": 7846
+    },
+    {
+     "name": "config",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "docs",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "legacy",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "requirements.txt",
+     "type": "file",
+     "size": 19
+    },
+    {
+     "name": "templates",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "tools",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "carved_models": [
+    {
+     "name": "chrone",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "chrthree",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "chrtwo",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "mot",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "stg",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "extract-xiso": [
+    {
+     "name": ".github",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": ".gitignore",
+     "type": "file",
+     "size": 7
+    },
+    {
+     "name": "CMakeLists.txt",
+     "type": "file",
+     "size": 334
+    },
+    {
+     "name": "LICENSE.TXT",
+     "type": "file",
+     "size": 3115
+    },
+    {
+     "name": "README.md",
+     "type": "file",
+     "size": 2723
+    },
+    {
+     "name": "extract-xiso.c",
+     "type": "file",
+     "size": 75351
+    },
+    {
+     "name": "released_version_is_2.7.1",
+     "type": "file",
+     "size": 0
+    },
+    {
+     "name": "win32",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "heads": [
+    {
+     "name": "part_01.head",
+     "type": "file",
+     "size": 1048576
+    },
+    {
+     "name": "part_02.head",
+     "type": "file",
+     "size": 1048576
+    },
+    {
+     "name": "part_03.head",
+     "type": "file",
+     "size": 1048576
+    },
+    {
+     "name": "part_04.head",
+     "type": "file",
+     "size": 1048576
+    },
+    {
+     "name": "part_08.head",
+     "type": "file",
+     "size": 1048576
+    },
+    {
+     "name": "part_09.head",
+     "type": "file",
+     "size": 1048576
+    }
+   ],
+   "tools": [
+    {
+     "name": "afs_extract.py",
+     "type": "file",
+     "size": 4235
+    },
+    {
+     "name": "carve_models.py",
+     "type": "file",
+     "size": 8725
+    },
+    {
+     "name": "extract_iso.py",
+     "type": "file",
+     "size": 7809
+    },
+    {
+     "name": "ghidra-scripts",
+     "type": "dir",
+     "size": 0
+    }
+   ]
+  }
+ },
+ "ConcreteDragon2": {
+  "readme": "# CONCRETE DRAGON 2\n\n**The next level.** A humanoid 3D street brawler: Urban Reign's chassis, Def Jam: Fight for NY's soul, Concrete Dragon's block.\n\n- **Status:** GREEN-LIT 2026-11-07 by the owner. **Engine DECIDED 2026-11-07: Godot 4 first, architected for a later Unreal transition (docs/ENGINE.md)** \u2014 with **Lyra named as the transition target** (docs/LYRA-MAPPING.md). **Direction UPDATED 2026-11-07 (docs/DIRECTION-2026-11-07.md): visually realistic urban (GTA / Urban Reign register, Urban Mayhem kinship), everything from CD1 pulled in (data/cd1_inheritance/), custom character from the start (create-or-pick), the whole CD roster redesigned as realistic people.** First milestone is the vertical slice (docs/VERTICAL-SLICE.md).\n- **Design:** docs/DESIGN.md (the full CD2 design: the mix, engine options, boundaries, open decisions).\n\n## The split\n\n- **Concrete Dragon 1** (mhvnsnt/ConcreteDragon) stays what it is: the all-ages, color-blocked, browser-playable brawler and the money engine. It is not replaced, ported, or re-toned by this project.\n- **Concrete Dragon 2** (this repo) is the grown-up sequel: real-proportioned humanoid fighters, full 3D fight space, grappling as a pillar, style blending, a living crowd, create-a-fighter \u2014 same block, same roster names, same laws (beat a boss, play the boss; only Kid Blue breathes fire).\n\n## What CD2 is built from\n\nSystems and craft only, studied from Urban Reign, Def Jam: Fight for NY, and the top-10 acclaimed beat-em-ups \u2014 never their models, names, music, or assets. Fighters are original Concrete Dragon characters, produced with the owner's existing humanoid rig pipeline (the Western Heart tooling), not source-game material.\n\n## Open decisions (owner)\n\nRecorded in docs/DESIGN.md \u00a7B7 + docs/DIRECTION-2026-11-07.md \u00a76: tone target ANSWERED 2026-11-07 (realistic urban); continuity partially answered (same cast, redesigned as realistic people \u2014 literal grown-up in-story still open). Repo is private until the slice proves out.\n",
+  "root": [
+   {
+    "name": ".gitignore",
+    "type": "file",
+    "size": 145
+   },
+   {
+    "name": "AGENTS.md",
+    "type": "file",
+    "size": 9560
+   },
+   {
+    "name": "README.md",
+    "type": "file",
+    "size": 2010
+   },
+   {
+    "name": "assets",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "data",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "docs",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "icon.svg",
+    "type": "file",
+    "size": 278
+   },
+   {
+    "name": "icon.svg.import",
+    "type": "file",
+    "size": 1013
+   },
+   {
+    "name": "presentation",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "project.godot",
+    "type": "file",
+    "size": 5013
+   },
+   {
+    "name": "sim",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "tests",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "tools",
+    "type": "dir",
+    "size": 0
+   }
+  ],
+  "subdirs": {
+   "assets": [
+    {
+     "name": "README.md",
+     "type": "file",
+     "size": 366
+    },
+    {
+     "name": "fighters",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "data": [
+    {
+     "name": "README.md",
+     "type": "file",
+     "size": 859
+    },
+    {
+     "name": "cd1_inheritance",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "combat.json",
+     "type": "file",
+     "size": 928
+    },
+    {
+     "name": "customization",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "fighters.json",
+     "type": "file",
+     "size": 953
+    },
+    {
+     "name": "movesets",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "docs": [
+    {
+     "name": "CD1-INHERITANCE.md",
+     "type": "file",
+     "size": 4385
+    },
+    {
+     "name": "CUSTOM-CHARACTER.md",
+     "type": "file",
+     "size": 6687
+    },
+    {
+     "name": "DESIGN.md",
+     "type": "file",
+     "size": 10378
+    },
+    {
+     "name": "DIRECTION-2026-11-07.md",
+     "type": "file",
+     "size": 4342
+    },
+    {
+     "name": "ENGINE.md",
+     "type": "file",
+     "size": 2836
+    },
+    {
+     "name": "LYRA-MAPPING.md",
+     "type": "file",
+     "size": 5523
+    },
+    {
+     "name": "ROSTER-REDESIGN.md",
+     "type": "file",
+     "size": 7794
+    },
+    {
+     "name": "SOURCE-INVENTORY.md",
+     "type": "file",
+     "size": 13141
+    },
+    {
+     "name": "VERTICAL-SLICE.md",
+     "type": "file",
+     "size": 2578
+    }
+   ],
+   "presentation": [
+    {
+     "name": "scenes",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "scripts",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "start_flow",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "sim": [
+    {
+     "name": "README.md",
+     "type": "file",
+     "size": 491
+    },
+    {
+     "name": "combat",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "start_flow",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "tests": [
+    {
+     "name": "fight_test.gd",
+     "type": "file",
+     "size": 7196
+    },
+    {
+     "name": "fight_test.gd.uid",
+     "type": "file",
+     "size": 20
+    },
+    {
+     "name": "move_regression.gd",
+     "type": "file",
+     "size": 1873
+    },
+    {
+     "name": "move_regression.gd.uid",
+     "type": "file",
+     "size": 20
+    },
+    {
+     "name": "screenshot_tour.gd",
+     "type": "file",
+     "size": 3214
+    },
+    {
+     "name": "screenshot_tour.gd.uid",
+     "type": "file",
+     "size": 20
+    },
+    {
+     "name": "step0_flow_test.gd",
+     "type": "file",
+     "size": 8279
+    },
+    {
+     "name": "step0_flow_test.gd.uid",
+     "type": "file",
+     "size": 19
+    },
+    {
+     "name": "step0_screenshot_tour.gd",
+     "type": "file",
+     "size": 2393
+    },
+    {
+     "name": "step0_screenshot_tour.gd.uid",
+     "type": "file",
+     "size": 20
+    }
+   ],
+   "tools": [
+    {
+     "name": "validate_cd2_data.py",
+     "type": "file",
+     "size": 9019
+    }
+   ]
+  }
+ },
+ "ConcreteDragon": {
+  "readme": "# Concrete Dragon\n\n![Build](https://github.com/mhvnsnt/ConcreteDragon/actions/workflows/build.yml/badge.svg)\n\nAddictive mobile street brawler by Orion Enterprises LLC.\n\nTap. Beat them down. Next enemy walks in. Every KO different.\n\n- **Play the latest build:** https://mhvnsnt.github.io/ConcreteDragon/ (auto-updates every push)\n- **Design:** `docs/GAME_DESIGN.md`\n- **Teardowns:** `docs/TEARDOWN.md` (what the highest-grossing mobile games do, and what we steal)\n- **Publishing:** `docs/PUBLISHING.md` (no-store first: itch.io + Ko-fi + sideload APK; Play unlocks at $25 earnings)\n- **Monetization plan:** `docs/monetization/monetization-plan.md` (ranked $0-upfront money paths)\n- **Playable demo:** `docs/demo.html` (open in a browser)\n\nBuilt with Godot 4. Live service: seasons, battle pass, DLC fighters.\n\n## CI/CD\n\nEvery push to `main` builds the web export (auto-deployed to GitHub Pages), an Android APK (sideload), and an Android AAB (Play upload). See `.github/workflows/build.yml`. The Godot project lives in `game/`.\n\n## Animation Pipeline\nCharacter animation follows the shared TRIPPEDD animation pipeline (3D track):\n- 3D crossover guide: `~/workspace/animation-techniques/3D-CROSSOVER.md` (visemes\u2192blend shapes, X-sheets\u2192dope sheets, 12 principles in 3D, limited animation)\n- Playbook: `~/workspace/animation-techniques/ANIMATION-PLAYBOOK.md` (\u00a713 12 principles, timing, anti-AI-slop techniques)\n- Per-clip checklist: `~/workspace/animation-techniques/PIPELINE-CHECKLIST.md` (adapt per-shot \u2192 per-animation-clip)\n- Free tools: `~/workspace/animation-techniques/tools/TOOLKIT.md`\nReference the hub \u2014 do not duplicate its content here.\n",
+  "root": [
+   {
+    "name": ".github",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": ".gitignore",
+    "type": "file",
+    "size": 255
+   },
+   {
+    "name": "AGENTS.md",
+    "type": "file",
+    "size": 7167
+   },
+   {
+    "name": "ART_DIRECTION.md",
+    "type": "file",
+    "size": 3488
+   },
+   {
+    "name": "LICENSE.md",
+    "type": "file",
+    "size": 376
+   },
+   {
+    "name": "README.md",
+    "type": "file",
+    "size": 1657
+   },
+   {
+    "name": "WORKING-METHOD.md",
+    "type": "file",
+    "size": 316
+   },
+   {
+    "name": "assets",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "docs",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "game-3d",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "game",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "jam",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "tools",
+    "type": "dir",
+    "size": 0
+   }
+  ],
+  "subdirs": {
+   ".github": [
+    {
+     "name": "pull_request_template.md",
+     "type": "file",
+     "size": 1374
+    },
+    {
+     "name": "scripts",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "workflows",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "assets": [
+    {
+     "name": "youtube",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "docs": [
+    {
+     "name": "BEATEMUP_TEARDOWN.md",
+     "type": "file",
+     "size": 37147
+    },
+    {
+     "name": "CHANGELOG.md",
+     "type": "file",
+     "size": 4329
+    },
+    {
+     "name": "CONCRETE_DRAGON_SUGGESTIONS.md",
+     "type": "file",
+     "size": 10906
+    },
+    {
+     "name": "CUSTOMIZER_SUITE_CD.md",
+     "type": "file",
+     "size": 6297
+    },
+    {
+     "name": "EVAL_LIMBOAI.md",
+     "type": "file",
+     "size": 1911
+    },
+    {
+     "name": "GAME_ANATOMY.md",
+     "type": "file",
+     "size": 7449
+    },
+    {
+     "name": "GAME_DESIGN.md",
+     "type": "file",
+     "size": 18656
+    },
+    {
+     "name": "GAME_SOUL_TOP100.md",
+     "type": "file",
+     "size": 13246
+    },
+    {
+     "name": "GAP_AUDIT.md",
+     "type": "file",
+     "size": 6493
+    },
+    {
+     "name": "IMPROVE_LOOP_BACKLOG.md",
+     "type": "file",
+     "size": 19289
+    },
+    {
+     "name": "INSPIRATION_FIELD_GUIDE.md",
+     "type": "file",
+     "size": 5116
+    },
+    {
+     "name": "INTEGRATIONS.md",
+     "type": "file",
+     "size": 4194
+    },
+    {
+     "name": "MECHANICS_HARVEST.md",
+     "type": "file",
+     "size": 33350
+    },
+    {
+     "name": "NO-DATA-LOSS-RULES.md",
+     "type": "file",
+     "size": 3635
+    },
+    {
+     "name": "PART_ATTACH_SPEC.md",
+     "type": "file",
+     "size": 31993
+    },
+    {
+     "name": "PLAYTEST_QA.md",
+     "type": "file",
+     "size": 3519
+    },
+    {
+     "name": "PROMO-CINEMATIC-KIT.md",
+     "type": "file",
+     "size": 2211
+    },
+    {
+     "name": "PUBLISHING.md",
+     "type": "file",
+     "size": 8702
+    },
+    {
+     "name": "QUANTUM-JAM-2026.md",
+     "type": "file",
+     "size": 6773
+    },
+    {
+     "name": "RENDER-ORIENTATION.md",
+     "type": "file",
+     "size": 3509
+    },
+    {
+     "name": "RESEARCH-PULLIN-INDEX.md",
+     "type": "file",
+     "size": 2152
+    },
+    {
+     "name": "RESEARCH_3D_PLATFORMER_MECHANICS.md",
+     "type": "file",
+     "size": 29530
+    },
+    {
+     "name": "RESEARCH_ART_QUALITY.md",
+     "type": "file",
+     "size": 5560
+    },
+    {
+     "name": "RESEARCH_ENEMY_AI.md",
+     "type": "file",
+     "size": 12094
+    },
+    {
+     "name": "RESEARCH_FIGHTER_MECHANICS.md",
+     "type": "file",
+     "size": 30444
+    },
+    {
+     "name": "RESEARCH_MENU_UI.md",
+     "type": "file",
+     "size": 12167
+    },
+    {
+     "name": "RESEARCH_MENU_UX_NARRATIVE.md",
+     "type": "file",
+     "size": 24053
+    },
+    {
+     "name": "RESEARCH_NINTENDO_VISUAL.md",
+     "type": "file",
+     "size": 14463
+    },
+    {
+     "name": "ROGUELITE_TEARDOWN.md",
+     "type": "file",
+     "size": 16370
+    },
+    {
+     "name": "RULES.md",
+     "type": "file",
+     "size": 505
+    },
+    {
+     "name": "TEARDOWN.md",
+     "type": "file",
+     "size": 20634
+    },
+    {
+     "name": "TEXTURE_VARIANTS.md",
+     "type": "file",
+     "size": 2414
+    },
+    {
+     "name": "TRANCHE_IMPROVELOOP_C1_HAPTICS.md",
+     "type": "file",
+     "size": 2313
+    },
+    {
+     "name": "TRANCHE_WAVE10_SWINGWHOOSH.md",
+     "type": "file",
+     "size": 2676
+    },
+    {
+     "name": "TRANCHE_WAVE11_FOOTSTEPS.md",
+     "type": "file",
+     "size": 4331
+    },
+    {
+     "name": "TRANCHE_WAVE12_COUNTERSFX.md",
+     "type": "file",
+     "size": 2748
+    },
+    {
+     "name": "TRANCHE_WAVE13_UIPICKUP.md",
+     "type": "file",
+     "size": 3942
+    },
+    {
+     "name": "TRANCHE_WAVE14_HITLAYER.md",
+     "type": "file",
+     "size": 4038
+    },
+    {
+     "name": "TRANCHE_WAVE15_MIXING.md",
+     "type": "file",
+     "size": 4306
+    },
+    {
+     "name": "TRANCHE_WAVE16_DAILYR.md",
+     "type": "file",
+     "size": 4542
+    }
+   ],
+   "game-3d": [
+    {
+     "name": ".agents",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": ".gitignore",
+     "type": "file",
+     "size": 23
+    },
+    {
+     "name": "ASSETS_CREDITS.md",
+     "type": "file",
+     "size": 3392
+    },
+    {
+     "name": "build.mjs",
+     "type": "file",
+     "size": 3387
+    },
+    {
+     "name": "build",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "docs",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "orbdbg.mjs",
+     "type": "file",
+     "size": 1783
+    },
+    {
+     "name": "package-lock.json",
+     "type": "file",
+     "size": 69012
+    },
+    {
+     "name": "package.json",
+     "type": "file",
+     "size": 482
+    },
+    {
+     "name": "pwa",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "qa",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "shots-contact",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "shots-countersfx",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "shots-dailyrun",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "shots-dodgesfx",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "shots-edgebounce",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "shots-energyseg",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "shots-footsteps",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "shots-hitlayering",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "shots-improveloop-c1",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "shots-improveloop-c2",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "shots-improveloop-c2b",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "shots-improveloop-c3",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "shots-improveloop-c4",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "shots-industrial",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "shots-mixing",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "shots-moves-v2",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "shots-moves-verify",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "shots-moves",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "shots-pwa",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "shots-sig",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "shots-spin-seq",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "shots-sports",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "shots-sweep-collision",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "shots-swingwhoosh",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "shots-tex",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "shots-uipickup",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "shots-vfx",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "shots-wave3",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "shots-wave4",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "game": [
+    {
+     "name": ".agents",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": ".gitignore",
+     "type": "file",
+     "size": 89
+    },
+    {
+     "name": "LICENSES.md",
+     "type": "file",
+     "size": 2527
+    },
+    {
+     "name": "assets",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "export_presets.cfg",
+     "type": "file",
+     "size": 3269
+    },
+    {
+     "name": "fonts",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "icon.svg",
+     "type": "file",
+     "size": 767
+    },
+    {
+     "name": "icon.svg.import",
+     "type": "file",
+     "size": 843
+    },
+    {
+     "name": "main.tscn",
+     "type": "file",
+     "size": 192
+    },
+    {
+     "name": "project.godot",
+     "type": "file",
+     "size": 829
+    },
+    {
+     "name": "scripts",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "tools",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "ui",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "version.txt",
+     "type": "file",
+     "size": 6
+    }
+   ],
+   "jam": [
+    {
+     "name": "quantum-district",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "tools": [
+    {
+     "name": "ads-capture",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "ci",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "gen_crowd_ambience.py",
+     "type": "file",
+     "size": 2131
+    },
+    {
+     "name": "model-3d-placement-tool",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "rig",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "watermark-removal",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "weight-paint-pwa",
+     "type": "dir",
+     "size": 0
+    }
+   ]
+  }
+ },
+ "physics-playground-pwa": {
+  "readme": "# Model measurements and bios \u2014 staging for parent push\n\nStage docs only. Do NOT push from this folder directly without the parent re-verifying HEAD first. Text/docs only, no model binaries.\n\n## What is here\n\n- `content/profiles/<character>.json` \u2014 one profile per character, measurements only. For characters that already have a repo profile (for example Scarlett and Madelyn), merge this file as a new `measurements` field into the existing profile. Do not replace the existing profile's rig, skin, jiggle, or animation fields.\n- `docs/bios/<character>.md` \u2014 plain-language bio with measurements, method, uncertainty, and what could not be measured and why.\n\n## Method, in short\n\nBlender 5.2.0 LTS, original mesh vertices (not the subdivided evaluated mesh, which strips vertex groups in this build). Body mesh only, clothing and hair/eyes/accessories filtered by name where the file allows it. Bust, waist, and hip are cross-section loops from mesh edge intersections at a slice height, arms and legs filtered out by vertex group where the rig names allow it. Bust is the loop at the chest bone height. Waist is the smallest clean loop between chest and hips. Hip is the largest clean loop across the hip band. Height is body mesh feet to top of head in a standing rest pose. Weight is mesh slice volume times a standard human body density range of 950 to 1050 kg per cubic metre (central 985), plus about plus or minus 20 percent for the mesh method itself. Weight is an estimate, not a scale reading. Fictional characters only \u2014 not real-person medical data.\n\n## Sanity rules applied before publishing a number\n\nA number is published only if it passes: height 1.2 to 2.2 metres; bust 0.65 to 1.45 metres and width at most 0.55 metres; waist 0.55 to 1.30 metres, width at most 0.50 metres, and smaller than both bust and hip; hip 0.75 to 1.70 metres and width at most 0.70 metres; neck 0.25 to 0.50 metres and width at most 0.25 metres; thigh 0.35 to 0.95 metres; shoulder width 0.20 to 0.70 metres (bone-head distance \u2014 Rigify shoulder bone heads sit near the spine, so this usually fails honestly); hip-to-ankle 0.30 to 1.15 metres and shorter than height; volume 0.02 to 0.25 cubic metres. Anything that fails is listed as not measurable from this mesh, with the reason, never guessed.\n\n## Known limits to fix in follow-up runs\n\n- File scale is taken as stored (1 unit = 1 metre, or centimetres where the file says so). Some files store a character at a short or tall scale \u2014 the bio says so where height is under 4 ft 9 in or over 6 ft 7 in. Ratios are scale-free and are the most trustworthy numbers across files.\n- Stylised thick models really do measure wide. A bust, waist, or hip that looks large next to a real person is what the mesh says, not a typo \u2014 the bio says the model is stylised where that applies.\n- Arm-span slices and A-pose arms touching the torso can merge into a torso loop. Where that happened, the bust (Kiriko original) is listed as not measurable instead of publishing the arm-span number.\n- Large blends (Qhala, Daldri, Conduit, Melanie, Kasumi, Chun-li Summer) timed out at 240 seconds under sibling Blender load in the first batch run. They are re-run with the fast script (measure10, volume skipped) and a 600-second limit, then a volume-only run for weight. Their bios in this staging folder will show weight as owed until that volume run lands.\n- Lae'zel FUTA: zip on disk, blend not extracted yet. Bio is a placeholder with the exact next step. Do not copy female Lae'zel numbers into it.\n- GoldenThumbs: base mesh has no head in the file, so height will be under-measured and must be flagged in its bio when that run lands.\n\n## Status at 2026-11-03 ~12:42 CST (interim, batch still running)\n\nMeasured and staged (sample for parent verification before landing):\n- Adri \u2014 5 ft 11.4 in, bust 30.6 in, waist 30.4 in, hip 54.5 in, thigh 33.8 in, hip-to-ankle 38.8 in, ratios bust-waist 1.01, waist-hip 0.56, weight about 131 lb (127-140 lb density range). Neck an",
+  "root": [
+   {
+    "name": ".github",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": ".gitignore",
+    "type": "file",
+    "size": 339
+   },
+   {
+    "name": "AGENTS.md",
+    "type": "file",
+    "size": 24687
+   },
+   {
+    "name": "LANDING-MANIFEST.md",
+    "type": "file",
+    "size": 77220
+   },
+   {
+    "name": "README.md",
+    "type": "file",
+    "size": 12634
+   },
+   {
+    "name": "SOUL.md",
+    "type": "file",
+    "size": 2556
+   },
+   {
+    "name": "WORKING-METHOD.md",
+    "type": "file",
+    "size": 316
+   },
+   {
+    "name": "_headers",
+    "type": "file",
+    "size": 327
+   },
+   {
+    "name": "app.js",
+    "type": "file",
+    "size": 22827
+   },
+   {
+    "name": "cleanui-demo.html",
+    "type": "file",
+    "size": 1788
+   },
+   {
+    "name": "content",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "data",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "docs",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "e2e",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "examples",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "icons",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "index.html",
+    "type": "file",
+    "size": 23287
+   },
+   {
+    "name": "integrated-rebuild",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "island-wiring",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "lab.js",
+    "type": "file",
+    "size": 32777
+   },
+   {
+    "name": "lab",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "local-models.js",
+    "type": "file",
+    "size": 7624
+   },
+   {
+    "name": "local",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "manifest.json",
+    "type": "file",
+    "size": 576
+   },
+   {
+    "name": "model-viewer.js",
+    "type": "file",
+    "size": 25147
+   },
+   {
+    "name": "scripts",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "styles.css",
+    "type": "file",
+    "size": 26089
+   },
+   {
+    "name": "sw.js",
+    "type": "file",
+    "size": 6122
+   },
+   {
+    "name": "tests",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "tools",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "vendor",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "vercel.json",
+    "type": "file",
+    "size": 130
+   },
+   {
+    "name": "work",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "wrangler.toml",
+    "type": "file",
+    "size": 224
+   }
+  ],
+  "subdirs": {
+   ".github": [
+    {
+     "name": "workflows",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "content": [
+    {
+     "name": "animation-library.json",
+     "type": "file",
+     "size": 26270
+    },
+    {
+     "name": "animations",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "character-rig-status.json",
+     "type": "file",
+     "size": 8869
+    },
+    {
+     "name": "drills",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "env",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "environments",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "favorites.json",
+     "type": "file",
+     "size": 1520
+    },
+    {
+     "name": "menu-portraits",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "mocap",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "models-data.js",
+     "type": "file",
+     "size": 39078
+    },
+    {
+     "name": "models.json",
+     "type": "file",
+     "size": 40722
+    },
+    {
+     "name": "movesets",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "on-disk-models.json",
+     "type": "file",
+     "size": 18434
+    },
+    {
+     "name": "portraits",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "profiles",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "props-data.js",
+     "type": "file",
+     "size": 12826
+    },
+    {
+     "name": "props.json",
+     "type": "file",
+     "size": 11772
+    },
+    {
+     "name": "props",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "scenes-data.js",
+     "type": "file",
+     "size": 4178
+    },
+    {
+     "name": "scenes.json",
+     "type": "file",
+     "size": 3284
+    },
+    {
+     "name": "scenes",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "data": [
+    {
+     "name": "schedules",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "video-study",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "docs": [
+    {
+     "name": "ARCHITECTURE.md",
+     "type": "file",
+     "size": 3230
+    },
+    {
+     "name": "BLENDER5-STACK.md",
+     "type": "file",
+     "size": 4389
+    },
+    {
+     "name": "COLLECTION-EXPANSION-2026-11-02.md",
+     "type": "file",
+     "size": 2020
+    },
+    {
+     "name": "COLLECTION.md",
+     "type": "file",
+     "size": 4093
+    },
+    {
+     "name": "DEPLOY-CLOUDFLARE.md",
+     "type": "file",
+     "size": 1769
+    },
+    {
+     "name": "FUNNEL-PORT-MAP.md",
+     "type": "file",
+     "size": 7604
+    },
+    {
+     "name": "HANDOFF.md",
+     "type": "file",
+     "size": 2210
+    },
+    {
+     "name": "MASTER-OWED.json",
+     "type": "file",
+     "size": 274403
+    },
+    {
+     "name": "MASTER-OWED.md",
+     "type": "file",
+     "size": 82793
+    },
+    {
+     "name": "MOCAP-LAB-WIRING.md",
+     "type": "file",
+     "size": 3903
+    },
+    {
+     "name": "ROADMAP.md",
+     "type": "file",
+     "size": 1759
+    },
+    {
+     "name": "RULES.md",
+     "type": "file",
+     "size": 1947
+    },
+    {
+     "name": "STUDIO-STACK.md",
+     "type": "file",
+     "size": 8642
+    },
+    {
+     "name": "THIRD-PARTY-LICENSES.md",
+     "type": "file",
+     "size": 1216
+    },
+    {
+     "name": "TOP50-PULLINS.md",
+     "type": "file",
+     "size": 32196
+    },
+    {
+     "name": "UNREAL-LYRA-LANE.md",
+     "type": "file",
+     "size": 2586
+    },
+    {
+     "name": "adri-face-keys",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "adult-industry-deep-research.md",
+     "type": "file",
+     "size": 20438
+    },
+    {
+     "name": "adult-mature-scaling-research.md",
+     "type": "file",
+     "size": 25958
+    },
+    {
+     "name": "all-done-100-summary.md",
+     "type": "file",
+     "size": 5644
+    },
+    {
+     "name": "all-done-100",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "all-downloads-retry-queue.json",
+     "type": "file",
+     "size": 37064
+    },
+    {
+     "name": "all-downloads-retry-queue.md",
+     "type": "file",
+     "size": 10329
+    },
+    {
+     "name": "all-models-100-todo.md",
+     "type": "file",
+     "size": 3782
+    },
+    {
+     "name": "all-models-100",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "all-models-fix",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "all-models-manifest.md",
+     "type": "file",
+     "size": 4729
+    },
+    {
+     "name": "all-models-wiring-status.md",
+     "type": "file",
+     "size": 813
+    },
+    {
+     "name": "all-urls-todo.json",
+     "type": "file",
+     "size": 108784
+    },
+    {
+     "name": "all-urls-todo.md",
+     "type": "file",
+     "size": 45008
+    },
+    {
+     "name": "allowed-sources-licenses-2026-11-05.md",
+     "type": "file",
+     "size": 2981
+    },
+    {
+     "name": "anatomy-expansion.md",
+     "type": "file",
+     "size": 11113
+    },
+    {
+     "name": "anatomy-layers.json",
+     "type": "file",
+     "size": 1870
+    },
+    {
+     "name": "anatomy-sources.json",
+     "type": "file",
+     "size": 2740
+    },
+    {
+     "name": "anatomytool-bone-map.json",
+     "type": "file",
+     "size": 2003
+    },
+    {
+     "name": "anatomytool-measurements.json",
+     "type": "file",
+     "size": 748
+    },
+    {
+     "name": "anatomytool-organ-anchors.json",
+     "type": "file",
+     "size": 1955
+    },
+    {
+     "name": "anatomytool.md",
+     "type": "file",
+     "size": 7550
+    },
+    {
+     "name": "anim-audit-2026-11-08.json",
+     "type": "file",
+     "size": 12075094
+    },
+    {
+     "name": "anim-audit-2026-11-08.md",
+     "type": "file",
+     "size": 22104
+    }
+   ],
+   "e2e": [
+    {
+     "name": "chain.test.mjs",
+     "type": "file",
+     "size": 6021
+    },
+    {
+     "name": "local.mjs",
+     "type": "file",
+     "size": 3933
+    },
+    {
+     "name": "nav.mjs",
+     "type": "file",
+     "size": 2532
+    },
+    {
+     "name": "real-systems.test.mjs",
+     "type": "file",
+     "size": 13592
+    },
+    {
+     "name": "smoke.mjs",
+     "type": "file",
+     "size": 16289
+    }
+   ],
+   "examples": [
+    {
+     "name": "adri",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "astra",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "baigo",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "biofemale",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "buildabod",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "chatur",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "chunli-summer",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "conduit",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "daldri",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "daree",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "desertgobbo",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "environments",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "essi",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "goldenthumbs",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "grussy",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "hara",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "jessy",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "juniperactias",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "kasumi",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "kiriko",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "kirillvolkov",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "laezel",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "lestya",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "lizzy",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "madelyn",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "maeokyra",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "matarakan",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "megami",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "melanie",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "menajerii",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "mrsmith",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "orn",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "piranha-plant",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "pond",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "poppy",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "props",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "qhala",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "quaternius",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "rahkasa",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "reptilianalienwoman",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "icons": [
+    {
+     "name": "apple-touch-icon.svg",
+     "type": "file",
+     "size": 400
+    },
+    {
+     "name": "icon-192.svg",
+     "type": "file",
+     "size": 400
+    },
+    {
+     "name": "icon-512.svg",
+     "type": "file",
+     "size": 412
+    },
+    {
+     "name": "menus-v3",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "integrated-rebuild": [
+    {
+     "name": "lust-demo.html",
+     "type": "file",
+     "size": 5474
+    },
+    {
+     "name": "modules",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "tools",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "island-wiring": [
+    {
+     "name": "systems",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "lab": [
+    {
+     "name": "BUILD_NOTES.md",
+     "type": "file",
+     "size": 5452
+    },
+    {
+     "name": "PATCH-NOTES.md",
+     "type": "file",
+     "size": 6987
+    },
+    {
+     "name": "clean-ui.css",
+     "type": "file",
+     "size": 7111
+    },
+    {
+     "name": "clean-ui.js",
+     "type": "file",
+     "size": 3196
+    },
+    {
+     "name": "core",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "gameplay-blend.js",
+     "type": "file",
+     "size": 2398
+    },
+    {
+     "name": "gameplay-haptics.js",
+     "type": "file",
+     "size": 1876
+    },
+    {
+     "name": "gameplay-physics.js",
+     "type": "file",
+     "size": 2328
+    },
+    {
+     "name": "gameplay-preview.js",
+     "type": "file",
+     "size": 1685
+    },
+    {
+     "name": "gameplay-pushout.js",
+     "type": "file",
+     "size": 2738
+    },
+    {
+     "name": "gameplay-save.js",
+     "type": "file",
+     "size": 1728
+    },
+    {
+     "name": "gameplay-senses.js",
+     "type": "file",
+     "size": 1927
+    },
+    {
+     "name": "gameplay-switch.js",
+     "type": "file",
+     "size": 2299
+    },
+    {
+     "name": "gameplay-touch.js",
+     "type": "file",
+     "size": 2123
+    },
+    {
+     "name": "gameplay-world.js",
+     "type": "file",
+     "size": 8758
+    },
+    {
+     "name": "games-research-systems.js",
+     "type": "file",
+     "size": 3871
+    },
+    {
+     "name": "gesture-vr-demo.html",
+     "type": "file",
+     "size": 25888
+    },
+    {
+     "name": "index.html",
+     "type": "file",
+     "size": 16378
+    },
+    {
+     "name": "lab-all-menus.js",
+     "type": "file",
+     "size": 8871
+    },
+    {
+     "name": "lab-anatomy-layers.js",
+     "type": "file",
+     "size": 5922
+    },
+    {
+     "name": "lab-anatomy.js",
+     "type": "file",
+     "size": 2661
+    },
+    {
+     "name": "lab-animation-library.js",
+     "type": "file",
+     "size": 18755
+    },
+    {
+     "name": "lab-animlib.js",
+     "type": "file",
+     "size": 2216
+    },
+    {
+     "name": "lab-autonomic.js",
+     "type": "file",
+     "size": 16802
+    },
+    {
+     "name": "lab-biology.js",
+     "type": "file",
+     "size": 30584
+    },
+    {
+     "name": "lab-biomech.js",
+     "type": "file",
+     "size": 12688
+    },
+    {
+     "name": "lab-body-loop.js",
+     "type": "file",
+     "size": 12827
+    },
+    {
+     "name": "lab-boot.js",
+     "type": "file",
+     "size": 11679
+    },
+    {
+     "name": "lab-buildabitch.js",
+     "type": "file",
+     "size": 15435
+    },
+    {
+     "name": "lab-bulge.js",
+     "type": "file",
+     "size": 2998
+    },
+    {
+     "name": "lab-capture.js",
+     "type": "file",
+     "size": 2387
+    },
+    {
+     "name": "lab-cleanui.js",
+     "type": "file",
+     "size": 13825
+    },
+    {
+     "name": "lab-collection.js",
+     "type": "file",
+     "size": 13906
+    },
+    {
+     "name": "lab-contact.js",
+     "type": "file",
+     "size": 14789
+    },
+    {
+     "name": "lab-drive-loop.js",
+     "type": "file",
+     "size": 10406
+    },
+    {
+     "name": "lab-exertion.js",
+     "type": "file",
+     "size": 5392
+    },
+    {
+     "name": "lab-expansion.js",
+     "type": "file",
+     "size": 7536
+    },
+    {
+     "name": "lab-face.js",
+     "type": "file",
+     "size": 16023
+    },
+    {
+     "name": "lab-faceparams.js",
+     "type": "file",
+     "size": 15574
+    },
+    {
+     "name": "lab-fight.js",
+     "type": "file",
+     "size": 13356
+    }
+   ],
+   "local": [
+    {
+     "name": "all-models",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "animation",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "extra3",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "five-other-v2",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "five-other",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "free-makeown-starter-kit",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "friend-ideas",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "hold-none-branching",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "hold-none-chimera",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "hold-none-gre-teardown",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "hold-none-heldback",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "hold-none-hs2",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "hold-none-lyra",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "hold-none-mix-plan",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "hold-none-phase1",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "hold-none-team-lifesim",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "hold-none-tools",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "laezel-biomechanics",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "life-sim-wireup",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "life-sim",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "lyra-5.8",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "lyra-mobile",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "lyra-pattern",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "pullin",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "taste-profile.json",
+     "type": "file",
+     "size": 2987
+    },
+    {
+     "name": "top3",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "touchpad",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "wireup",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "scripts": [
+    {
+     "name": "cloudflare-build.sh",
+     "type": "file",
+     "size": 753
+    }
+   ]
+  }
+ },
+ "Tekken3Recompiled-private": {
+  "readme": "# Tekken 3 Recompiled Jun showcase build\r\n\r\nA Windows PC project built on **psxrecomp**, with Jun Kazama added as a separate\r\nfighter. This preview includes the version used in the Jun showcase and an automatic first-run setup.\r\n\r\nJun has her own roster entry in both character selectors, imported TTT1 solo\r\nmoves and animations, paired throws and reversals, voices, victory poses, and\r\nrestored Tekken 3 arcade selector/loading artwork. Her slot does not replace Jin.\r\n\r\nThis is a **hybrid recompilation**: translated game routines run alongside PS1\r\nhardware models and interpreter fallback. It is not a completed source decompilation.\r\nDevelopment was assisted by AI, with local compilation and gameplay testing.\r\n\r\n## Download and play\r\n\r\nDownload **[Tekken3Recompiled-v0.1.2-Easy-Setup.zip](https://github.com/FishB0nes98/Tekken3Recompiled/releases/tag/v0.1.2-easy-setup)**.\n\r\n1. Extract the whole ZIP and open **Play Tekken 3.exe**.\r\n2. Choose your Tekken 3 USA PS1 disc image. For Jun, also choose your TTT1\r\n   and Tekken 3 arcade ZIPs.\r\n3. Click **Set up & play**. The launcher handles everything and opens the game.\r\n\r\n**No manual Python, MAME, compiler or command-line setup.** The smaller download\r\nincludes its own Python and image tools; the remaining tools download\r\nfrom pinned upstream releases on first setup. Allow several minutes and at\r\nleast 4 GB of free working space. Nothing is installed into your system PATH.\r\n\r\nAfter setup, opening **Play Tekken 3.exe** starts the game directly.\r\nUse **Configure Tekken 3.cmd** to open the graphics, controller and mod settings.\r\nIf a download is interrupted, click **Try again**. **Cancel** stops the setup\r\nprocesses and keeps completed downloads for another attempt.\n\n**Stuck on repeated CMake runs in v0.1.1?** Download the small\n**[v0.1.2 Setup Fix patch](https://github.com/FishB0nes98/Tekken3Recompiled/releases/download/v0.1.2-easy-setup/Tekken3Recompiled-v0.1.2-Setup-Fix.zip)**.\nClose the launcher, copy the patch contents into your existing Easy Setup folder\n(beside **Play Tekken 3.exe**), and replace files when prompted. Reopen the\nlauncher and retry. Keep the existing folder in place so its build cache remains\nvalid. Downloaded tools, imported Jun files, settings and saves are retained.\n\r\n### Your game files\r\n\r\n- **Tekken 3 PS1:** USA, **SLUS-00402**, with its CUE/BIN tracks.\r\n- **TTT1 arcade for Jun:** non-merged `tektagt.zip`, World TEG2/VER.C1, set 1.\r\n- **Tekken 3 arcade portraits:** non-merged `tekken3.zip`, World TET2/VER.E1.\r\n\r\nKeep **Include Jun Kazama** checked to add her automatically. Turn it off if\r\nsetting up only the base game and the other mods. The importer verifies the\r\narcade chips and all nine converted Jun files against the tested showcase build.\r\n\r\nThe launcher requires your game files. **No ROMs, retail BIOS, extracted Jun\r\npayloads or generated retail game code are included.** Game data is processed\r\nlocally and is never uploaded. OpenBIOS is included under its own license.\r\n\r\n## Included mods and improvements\r\n\r\n| Feature | Included |\r\n| --- | --- |\r\n| Jun Kazama | Separate character, both selectors, solo TTT1 combat/throws/reversals, voices and victory poses; local donor import required |\r\n| True widescreen | Native 16:9 stage rendering, adjusted menus/selectors/loading screens, optional wider fight camera |\r\n| Roster unlock | Access to the existing hidden fighters |\r\n| Forest HD | Custom Yoshimitsu stage background and ground textures |\r\n| Nina White Satin | Custom texture pack and outfit gallery card |\r\n| Xiaoyu Cherry Blossom | Custom texture pack and outfit gallery card |\r\n| Anna Jessica Rabbit | Custom texture pack and outfit gallery card |\r\n| Kuma Polar Bear | Custom texture pack and outfit gallery card |\r\n| Outfit gallery | Custom illustrations, original costume choices retained; press L1 on a supported fighter |\r\n| Audio options | Separate music and sound-effect volume controls |\r\n| Framework enhancements | Fast loading and configurable CD speed |\r\n\r\nOp",
+  "root": [
+   {
+    "name": ".github",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": ".gitignore",
+    "type": "file",
+    "size": 619
+   },
+   {
+    "name": "AGENTS.md",
+    "type": "file",
+    "size": 518
+   },
+   {
+    "name": "CMakeLists.txt",
+    "type": "file",
+    "size": 13889
+   },
+   {
+    "name": "Configure Tekken 3.cmd",
+    "type": "file",
+    "size": 55
+   },
+   {
+    "name": "Import-Jun.cmd",
+    "type": "file",
+    "size": 186
+   },
+   {
+    "name": "LICENSE",
+    "type": "file",
+    "size": 3852
+   },
+   {
+    "name": "MODDING.md",
+    "type": "file",
+    "size": 19688
+   },
+   {
+    "name": "Outfit-Slots.md",
+    "type": "file",
+    "size": 5571
+   },
+   {
+    "name": "README.md",
+    "type": "file",
+    "size": 6427
+   },
+   {
+    "name": "RELEASE-NOTES.md",
+    "type": "file",
+    "size": 1733
+   },
+   {
+    "name": "SECURITY.md",
+    "type": "file",
+    "size": 1299
+   },
+   {
+    "name": "SETUP-FIX.txt",
+    "type": "file",
+    "size": 1176
+   },
+   {
+    "name": "THIRD_PARTY_NOTICES.md",
+    "type": "file",
+    "size": 2284
+   },
+   {
+    "name": "UPSTREAM.json",
+    "type": "file",
+    "size": 255
+   },
+   {
+    "name": "VERSION",
+    "type": "file",
+    "size": 6
+   },
+   {
+    "name": "WORKING-METHOD.md",
+    "type": "file",
+    "size": 316
+   },
+   {
+    "name": "codegen_setup.c",
+    "type": "file",
+    "size": 1898
+   },
+   {
+    "name": "codegen_setup.h",
+    "type": "file",
+    "size": 364
+   },
+   {
+    "name": "docs",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "framework_pins.txt",
+    "type": "file",
+    "size": 184
+   },
+   {
+    "name": "game.toml",
+    "type": "file",
+    "size": 6081
+   },
+   {
+    "name": "launcher",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "licenses",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "mods",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "native",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "psxrecomp",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "recomp-ui",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "seeds",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "src",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "symbols.toml",
+    "type": "file",
+    "size": 376
+   },
+   {
+    "name": "tools",
+    "type": "dir",
+    "size": 0
+   }
+  ],
+  "subdirs": {
+   ".github": [
+    {
+     "name": "workflows",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "docs": [
+    {
+     "name": "NO-DATA-LOSS-RULES.md",
+     "type": "file",
+     "size": 3635
+    }
+   ],
+   "launcher": [
+    {
+     "name": "bootstrap.c",
+     "type": "file",
+     "size": 1590
+    },
+    {
+     "name": "easy_launcher.py",
+     "type": "file",
+     "size": 12932
+    },
+    {
+     "name": "setup_backend.py",
+     "type": "file",
+     "size": 14119
+    },
+    {
+     "name": "test_setup.py",
+     "type": "file",
+     "size": 6549
+    },
+    {
+     "name": "tools.lock.json",
+     "type": "file",
+     "size": 896
+    }
+   ],
+   "licenses": [
+    {
+     "name": "MAME-BSD-3-Clause.txt",
+     "type": "file",
+     "size": 1556
+    }
+   ],
+   "mods": [
+    {
+     "name": "assets",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "examples",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "local-packages",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "preloaded",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "native": [
+    {
+     "name": "CMakeLists.txt",
+     "type": "file",
+     "size": 3044
+    },
+    {
+     "name": "README.md",
+     "type": "file",
+     "size": 1370
+    },
+    {
+     "name": "src",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "tests",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "psxrecomp": [
+    {
+     "name": ".gitignore",
+     "type": "file",
+     "size": 3796
+    },
+    {
+     "name": ".psxrecomp.env.example",
+     "type": "file",
+     "size": 210
+    },
+    {
+     "name": "CLAUDE.md",
+     "type": "file",
+     "size": 24116
+    },
+    {
+     "name": "CONTRIBUTING.md",
+     "type": "file",
+     "size": 14265
+    },
+    {
+     "name": "DEBUG.md",
+     "type": "file",
+     "size": 6082
+    },
+    {
+     "name": "ENHANCEMENTS.md",
+     "type": "file",
+     "size": 47787
+    },
+    {
+     "name": "GTE_LM_FIX.md",
+     "type": "file",
+     "size": 5259
+    },
+    {
+     "name": "ISSUES.md",
+     "type": "file",
+     "size": 33263
+    },
+    {
+     "name": "LICENSE",
+     "type": "file",
+     "size": 3852
+    },
+    {
+     "name": "PRINCIPLES.md",
+     "type": "file",
+     "size": 3419
+    },
+    {
+     "name": "README.md",
+     "type": "file",
+     "size": 42655
+    },
+    {
+     "name": "RELEASE_NOTES.md",
+     "type": "file",
+     "size": 921
+    },
+    {
+     "name": "SCPH1001.toml",
+     "type": "file",
+     "size": 1166
+    },
+    {
+     "name": "SCPH101.toml",
+     "type": "file",
+     "size": 1132
+    },
+    {
+     "name": "SCPH5552.toml",
+     "type": "file",
+     "size": 1123
+    },
+    {
+     "name": "SPLITGEN_MIGRATION.md",
+     "type": "file",
+     "size": 1702
+    },
+    {
+     "name": "TCP_COMMANDS.md",
+     "type": "file",
+     "size": 28822
+    },
+    {
+     "name": "THIRD_PARTY_ATTRIBUTION.md",
+     "type": "file",
+     "size": 3183
+    },
+    {
+     "name": "WIDESCREEN.md",
+     "type": "file",
+     "size": 20743
+    },
+    {
+     "name": "accuracy",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "bios",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "card2.mcd.bak.before_beetle_copy",
+     "type": "file",
+     "size": 131072
+    },
+    {
+     "name": "cmake",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "docs",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "host",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "mods",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "psxrecomp-toml-readme.md",
+     "type": "file",
+     "size": 2271
+    },
+    {
+     "name": "psxrecomp_cli.py",
+     "type": "file",
+     "size": 61241
+    },
+    {
+     "name": "recompiler",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "runtime",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "tools",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "recomp-ui": [
+    {
+     "name": ".gitignore",
+     "type": "file",
+     "size": 340
+    },
+    {
+     "name": "CMakeLists.txt",
+     "type": "file",
+     "size": 5976
+    },
+    {
+     "name": "LICENSE",
+     "type": "file",
+     "size": 1093
+    },
+    {
+     "name": "README.md",
+     "type": "file",
+     "size": 29336
+    },
+    {
+     "name": "assets",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "cmake",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "docs",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "recomp_ui.cmake",
+     "type": "file",
+     "size": 15557
+    },
+    {
+     "name": "src",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "test_data",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "tests",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "seeds": [
+    {
+     "name": "ghidra_funcs.txt",
+     "type": "file",
+     "size": 16346
+    }
+   ],
+   "src": [
+    {
+     "name": "tekken3_anna_skin_mod.c",
+     "type": "file",
+     "size": 694
+    },
+    {
+     "name": "tekken3_fight_camera.c",
+     "type": "file",
+     "size": 1196
+    },
+    {
+     "name": "tekken3_fight_camera.h",
+     "type": "file",
+     "size": 1003
+    },
+    {
+     "name": "tekken3_forest_hd_mod.c",
+     "type": "file",
+     "size": 659
+    },
+    {
+     "name": "tekken3_jun_assets.h",
+     "type": "file",
+     "size": 138
+    },
+    {
+     "name": "tekken3_jun_basis.h",
+     "type": "file",
+     "size": 1391
+    },
+    {
+     "name": "tekken3_jun_combat.c",
+     "type": "file",
+     "size": 25745
+    },
+    {
+     "name": "tekken3_jun_mod.c",
+     "type": "file",
+     "size": 15454
+    },
+    {
+     "name": "tekken3_jun_motion.c",
+     "type": "file",
+     "size": 5577
+    },
+    {
+     "name": "tekken3_jun_pack.h",
+     "type": "file",
+     "size": 3175
+    },
+    {
+     "name": "tekken3_jun_renderer.c",
+     "type": "file",
+     "size": 1740
+    },
+    {
+     "name": "tekken3_jun_roster.c",
+     "type": "file",
+     "size": 18772
+    },
+    {
+     "name": "tekken3_jun_selector.c",
+     "type": "file",
+     "size": 4929
+    },
+    {
+     "name": "tekken3_jun_ui_palette.h",
+     "type": "file",
+     "size": 1231
+    },
+    {
+     "name": "tekken3_jun_voices.c",
+     "type": "file",
+     "size": 6589
+    },
+    {
+     "name": "tekken3_kuma_skin_mod.c",
+     "type": "file",
+     "size": 687
+    },
+    {
+     "name": "tekken3_nina_skin_mod.c",
+     "type": "file",
+     "size": 690
+    },
+    {
+     "name": "tekken3_unlock_characters_mod.c",
+     "type": "file",
+     "size": 1086
+    },
+    {
+     "name": "tekken3_widescreen_mod.c",
+     "type": "file",
+     "size": 671
+    },
+    {
+     "name": "tekken3_xiaoyu_skin_mod.c",
+     "type": "file",
+     "size": 706
+    }
+   ],
+   "tools": [
+    {
+     "name": "ARCADE_MODEL_PROBE.md",
+     "type": "file",
+     "size": 6063
+    },
+    {
+     "name": "ARC_TOOL.md",
+     "type": "file",
+     "size": 5270
+    },
+    {
+     "name": "BNS_MOD.md",
+     "type": "file",
+     "size": 5438
+    },
+    {
+     "name": "BNS_TOOL.md",
+     "type": "file",
+     "size": 5833
+    },
+    {
+     "name": "CATALOG_ASSETS.md",
+     "type": "file",
+     "size": 2966
+    },
+    {
+     "name": "JUN_IMPORT.md",
+     "type": "file",
+     "size": 18421
+    },
+    {
+     "name": "MODEL_MAP.md",
+     "type": "file",
+     "size": 6518
+    },
+    {
+     "name": "TIM_IMPORT.md",
+     "type": "file",
+     "size": 7110
+    },
+    {
+     "name": "TIM_TOOL.md",
+     "type": "file",
+     "size": 5287
+    },
+    {
+     "name": "VAB_TOOL.md",
+     "type": "file",
+     "size": 4260
+    },
+    {
+     "name": "XAS_MOD.md",
+     "type": "file",
+     "size": 3639
+    },
+    {
+     "name": "XAS_TOOL.md",
+     "type": "file",
+     "size": 5208
+    },
+    {
+     "name": "anna_skin_pack.py",
+     "type": "file",
+     "size": 3810
+    },
+    {
+     "name": "arc_tool.py",
+     "type": "file",
+     "size": 21057
+    },
+    {
+     "name": "arcade_model_probe.py",
+     "type": "file",
+     "size": 18092
+    },
+    {
+     "name": "bns_mod.py",
+     "type": "file",
+     "size": 27518
+    },
+    {
+     "name": "bns_tool.py",
+     "type": "file",
+     "size": 28994
+    },
+    {
+     "name": "build_fight_camera.py",
+     "type": "file",
+     "size": 3306
+    },
+    {
+     "name": "build_jun_combat_hooks.py",
+     "type": "file",
+     "size": 3170
+    },
+    {
+     "name": "capture_jun_import.lua",
+     "type": "file",
+     "size": 1423
+    },
+    {
+     "name": "capture_jun_voice_oracle.lua",
+     "type": "file",
+     "size": 1262
+    },
+    {
+     "name": "capture_ttt1_motion.lua",
+     "type": "file",
+     "size": 1593
+    },
+    {
+     "name": "catalog_assets.py",
+     "type": "file",
+     "size": 17284
+    },
+    {
+     "name": "convert_jun_moves.py",
+     "type": "file",
+     "size": 16378
+    },
+    {
+     "name": "data",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "forest_hd_pack.py",
+     "type": "file",
+     "size": 7135
+    },
+    {
+     "name": "import_jun.py",
+     "type": "file",
+     "size": 5466
+    },
+    {
+     "name": "jun_solo_semantics.py",
+     "type": "file",
+     "size": 5270
+    },
+    {
+     "name": "kuma_skin_pack.py",
+     "type": "file",
+     "size": 3440
+    },
+    {
+     "name": "launch_jun_preview.py",
+     "type": "file",
+     "size": 8705
+    },
+    {
+     "name": "model_map.py",
+     "type": "file",
+     "size": 32969
+    },
+    {
+     "name": "nina_skin_pack.py",
+     "type": "file",
+     "size": 3697
+    },
+    {
+     "name": "outfit_menu_pack.py",
+     "type": "file",
+     "size": 812
+    },
+    {
+     "name": "prepare_jun_import.py",
+     "type": "file",
+     "size": 7154
+    },
+    {
+     "name": "prepare_jun_ui.py",
+     "type": "file",
+     "size": 8215
+    },
+    {
+     "name": "prepare_jun_voices.py",
+     "type": "file",
+     "size": 5281
+    },
+    {
+     "name": "requirements-import.txt",
+     "type": "file",
+     "size": 16
+    },
+    {
+     "name": "sync_symbols.py",
+     "type": "file",
+     "size": 3812
+    },
+    {
+     "name": "test_jun_preview.py",
+     "type": "file",
+     "size": 4403
+    },
+    {
+     "name": "test_jun_recovery.py",
+     "type": "file",
+     "size": 8234
+    }
+   ]
+  }
+ }
+}
