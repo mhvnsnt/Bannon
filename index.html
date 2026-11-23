@@ -83828,4 +83828,130 @@ try { console.log('%c[BANNON_RING_2K] live — real 2K26 ring kit (BANNON_RING_2
 })();
 </script>
 
+<script>
+/* BANNON_K26 v1 — NATIVE WWE 2K26 CLIP PLAYBACK ON THE 2K SKELETON (2026-11-22).
+   Owner: Toxin "should have had the 2k26 rig and skeleton so it can do all the 2k26 moves and animations".
+   WHY NO RETARGET IS NEEDED, MEASURED:
+   - The 2K skeleton is ONE template: 169 of 171 2K GLBs sit on the identical stance (hips 1.087 m, head
+     1.776 m, feet 0.099 m) once tools/model_diag/fix_2k_euler.cjs repaired the converter's Euler defect.
+     Proportions live in the mesh. A clip authored on that skeleton plays on every 2K body as-is — that is
+     how 2K itself plays every move on every wrestler.
+   - The decoded clips (PR #231, AnimIT: "+X left, -Y up, -Z forward, cm, absolute local quaternions [w,x,y,z],
+     translations are offsets from rest") land in the GLB frame as q -> (x,-y,-z,w) and t -> rest + (x,-y,-z)/100.
+     Verified by forward kinematics on 13 clips: feet 0.04-0.11 m, head ~1.75 m; the other three readings are
+     upside down or float.
+   - Tracks are keyed by FNV-1a-64 of the joint name; J_Opponent / J_Dock / J_anim_origin / J_Cam* are 2K's
+     paired-move alignment and camera tracks, not body joints, so they are not written to bones.
+   PLACEMENT is 2K's own: J_Root stays on the ground plane in every clip, so while a clip owns the body the
+   model container sits on the surface the fighter stands on and J_Hips carries the height. J_Root's
+   horizontal travel stays with the fighter (the engine owns locomotion and collision).
+   Only bodies the engine marked rig2k at bind are touched. window.K26_PLAY = false makes play() a no-op. */
+window.BANNON_K26 = (function(){
+  'use strict';
+  var DIR = 'assets/moves/2k26/clips-animit/';
+  var cache = {}, pending = {};
+  var ST = { played: 0, frames: 0, tracksBound: 0, loads: 0, failed: 0, lastErr: null, lastHash: null };
+  var SKIP = /^(J_Opponent|J_Dock|J_anim_origin|J_Cam)/;
+  function fnv64(s){
+    var h = 0xcbf29ce484222325n, P = 0x100000001b3n, M = 0xffffffffffffffffn, b = new TextEncoder().encode(String(s));
+    for (var i = 0; i < b.length; i++){ h ^= BigInt(b[i]); h = (h * P) & M; }
+    var x = h.toString(16).toUpperCase(); while (x.length < 16) x = '0' + x; return x;
+  }
+  function load(hash){
+    hash = String(hash || '').toUpperCase();
+    if (cache[hash]) return Promise.resolve(cache[hash]);
+    if (pending[hash]) return pending[hash];
+    ST.loads++;
+    pending[hash] = fetch(DIR + hash + '.json').then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + hash); return r.json(); })
+      .then(function(c){ if (!c || !c.bones || !c.frames) throw new Error('not a decoded 2K26 clip: ' + hash); cache[hash] = c; delete pending[hash]; return c; })
+      .catch(function(e){ ST.failed++; ST.lastErr = String((e && e.message) || e).slice(0, 160); delete pending[hash]; throw e; });
+    return pending[hash];
+  }
+  function bind(model, clip){
+    var byHash = model.userData.__k26hash;
+    if (!byHash){ byHash = {}; model.traverse(function(o){ if (o.isBone && o.name){ byHash[fnv64(o.name)] = o;
+      if (!o.userData.__k26restP) o.userData.__k26restP = o.position.clone(); } }); model.userData.__k26hash = byHash; }
+    var tracks = [];
+    clip.bones.forEach(function(t){ var b = byHash[t.hash]; if (!b || SKIP.test(b.name)) return;
+      tracks.push({ bone: b, q: t.q, t: t.t, root: b.name === 'J_Root' }); });
+    return tracks;
+  }
+  var _q0 = new THREE.Quaternion(), _q1 = new THREE.Quaternion();
+  function conv(q, out){ return out.set(q[1], -q[2], -q[3], q[0]); }
+  function applyFor(f, dt){
+    var P = f && f._k26; if (!P) return;
+    var m = f.model; if (!m || !m.userData.rig2k){ f._k26 = null; return; }
+    var fps = P.clip.fps || 60, dur = P.clip.frames / fps;
+    P.t += dt * P.speed;
+    if (P.t >= dur){ if (P.loop) P.t = P.t % dur; else P.out = true; }
+    P.w = P.out ? Math.max(0, P.w - dt / 0.15) : Math.min(1, P.w + dt / 0.12);
+    var fr = Math.min(P.clip.frames - 1, Math.min(P.t, dur) * fps), i0 = Math.floor(fr), i1 = Math.min(P.clip.frames - 1, i0 + 1), a = fr - i0, w = P.w;
+    for (var k = 0; k < P.tracks.length; k++){
+      var T = P.tracks[k], b = T.bone, qa = T.q[Math.min(i0, T.q.length - 1)], qb = T.q[Math.min(i1, T.q.length - 1)];
+      conv(qa, _q0); conv(qb, _q1); _q0.slerp(_q1, a); b.quaternion.slerp(_q0, w);
+      var rp = b.userData.__k26restP;
+      if (rp && T.t && T.t.length){
+        var ta = T.t[Math.min(i0, T.t.length - 1)], tb = T.t[Math.min(i1, T.t.length - 1)];
+        var x = (ta[0] + (tb[0] - ta[0]) * a) * 0.01, y = -(ta[1] + (tb[1] - ta[1]) * a) * 0.01, z = -(ta[2] + (tb[2] - ta[2]) * a) * 0.01;
+        if (T.root){ x = 0; z = 0; }
+        b.position.set(rp.x + x * w, rp.y + y * w, rp.z + z * w);
+      }
+    }
+    var floorY = (typeof RING !== 'undefined' && RING.floorY != null) ? RING.floorY : 0, zy = (f._smoothZoneY != null ? f._smoothZoneY : 0);
+    m.position.y += (floorY + zy - m.position.y) * w;
+    ST.frames++;
+    if (P.out && P.w <= 0){ for (var j = 0; j < P.tracks.length; j++){ var rb = P.tracks[j].bone; if (rb.userData.__k26restP) rb.position.copy(rb.userData.__k26restP); }
+      var cb = P.onEnd; f._k26 = null; if (cb) try { cb(); } catch (e) {} }
+  }
+  function play(f, hash, opts){
+    opts = opts || {};
+    if (window.K26_PLAY === false || !f || !f.model || !f.model.userData.rig2k) return Promise.resolve(false);
+    return load(hash).then(function(clip){
+      var tracks = bind(f.model, clip); ST.tracksBound = tracks.length; ST.played++; ST.lastHash = String(hash).toUpperCase();
+      f._k26 = { clip: clip, tracks: tracks, t: opts.start || 0, w: opts.instant ? 1 : 0, speed: opts.speed || 1, loop: !!opts.loop, onEnd: opts.onEnd, hash: ST.lastHash, _last: 0 };
+      return true; });
+  }
+  function stop(f){ if (f && f._k26) f._k26.out = true; }
+  // AUTO (window.K26_AUTO, default ON): A 2K BODY IS POSED BY 2K ANIMATION, NOT BY THE PROCEDURAL PUPPET.
+  // MEASURED 2026-11-22 on Toxin in a live match: while a 2K26 clip owned the body, J_Root sat on the mat
+  // (0.000), hips 0.91-0.96 m, feet 0.06-0.17 m — the offline FK of the same clip. The instant the clip
+  // ended and the procedural aim retarget took the bones back, the left foot rose to 0.52-0.70 m and the
+  // hips to 1.18 m: the "crushed / twisted" body the owner keeps reporting. So on a 2K body, calm and
+  // locomotion states hold a REAL 2K26 stance (frame 0 of the decoded 2K26 'Reach - Chop', a measured
+  // fighting stance 12.8 deg from bind), and an attack plays the 2K26 strike. Physics states (ragdoll,
+  // down, getup, falling, dive) and grapples (grab, grabbed, deliver) are left to the engine — those
+  // need paired 2K clips aligned by J_Opponent, which is the next build.
+  var STANCE = '17926A6CD2694320', STRIKE = '17926A6CD2694320';
+  var ENGINE_OWNS = { down:1, getup:1, falling:1, dive:1, grab:1, grabbed:1, deliver:1 };
+  function auto(f){
+    if (window.K26_AUTO === false || !f || !f.model || !f.model.userData.rig2k) return;
+    var P = f._k26, st = f.state;
+    if (f.ragdoll || ENGINE_OWNS[st]){ if (P && P.auto && !P.out) P.out = true; return; }
+    if (st === 'attack'){
+      if (!P || P.auto === 'stance'){ if (cache[STRIKE] && !f._k26Pending){ f._k26Pending = 1;
+        play(f, STRIKE, { speed: 1.6, start: 0.25 }).then(function(){ f._k26Pending = 0; if (f._k26) f._k26.auto = 'strike'; }, function(){ f._k26Pending = 0; }); } }
+      return;
+    }
+    if (!P && cache[STANCE] && !f._k26Pending){ f._k26Pending = 1;
+      play(f, STANCE, { loop: true, speed: 0 }).then(function(){ f._k26Pending = 0; if (f._k26) f._k26.auto = 'stance'; }, function(){ f._k26Pending = 0; }); }
+  }
+  try { load(STANCE); } catch (e) {}
+  (function arm(n){
+    n = n || 0;
+    if (typeof window.updateFighterModel === 'function' && !window.updateFighterModel.__k26){
+      var o = window.updateFighterModel;
+      var w = function(f){ var r = o.apply(this, arguments);
+        try { auto(f);
+          if (f && f._k26){ var now = performance.now(), P = f._k26; var dt = P._last ? Math.min(0.1, (now - P._last) / 1000) : 0; P._last = now; applyFor(f, dt); } }
+        catch (e){ ST.lastErr = String((e && e.message) || e).slice(0, 160); }
+        return r; };
+      w.__k26 = 1; window.updateFighterModel = w; return;
+    }
+    if (n > 120) return; setTimeout(function(){ arm(n + 1); }, 500);
+  })(0);
+  return { play: play, stop: stop, load: load, fnv64: fnv64, playing: function(f){ return !!(f && f._k26); }, stats: function(){ return Object.assign({}, ST); } };
+})();
+try { console.log('%c[BANNON_K26] live — native WWE 2K26 clip playback on the 2K skeleton (BANNON_K26.play(fighter, clipHash))', 'color:#7CFC00'); } catch (e) {}
+</script>
+
 </html>

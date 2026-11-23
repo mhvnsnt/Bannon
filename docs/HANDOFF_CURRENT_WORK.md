@@ -423,3 +423,43 @@ model plays every animation, the 2K26 ring/arena, Locomotive rigged, all landed 
   people (owner: procedural must go to the back as a legacy option); the 2K26 kit costs 323k tris (phone
   budget is ~150k total) — needs LODs/decimation; Rapier still loads from esm.sh (not vendored, so it is OFF in
   the APK / offline); native 2K26 clip playback still not built.
+
+## 2026-11-22 (wave 3) — Claude: WHY THE BODIES LOOK CRUSHED, and native 2K26 animation on 2K bodies
+Owner: "the models still look like they're being crushed and distorted ... their bodies don't do that in WWE 2K26"
+and "a whole bunch of stretching and weight painting and skin weighting issues".
+### THE DIAGNOSIS — three separate causes, measured, in order of size
+1. **THE PROCEDURAL PUPPET RETARGET.** updateFighterModel aims every mapped bone at the procedural rig's joints and
+   slerps 30-40% a frame (pose ledger: the visible bone sits ~45 deg from its own target; two writers per bone).
+   MEASURED on Toxin: while a 2K26 clip owned the body J_Root sat on the mat (0.000), hips 0.91-0.96, feet
+   0.06-0.17 m; the instant the clip ended and the retarget took the bones back the left foot rose to 0.52-0.70 m
+   and the hips to 1.18 m. That is the crushed/folded body. FIX (2K bodies): BANNON_K26 below — 2K animation owns
+   a 2K body. FIX (non-2K bodies): same principle — clip authority over procedural aim; owed.
+2. **TRUNCATED SKIN WEIGHTS IN THE 2K GLBs.** PR #264: the old converter kept 4 of up to 16 influences per vertex
+   and dropped the rest (body mean 2.3%, jacket mean 7.7%, max 34%) — real stretching at elbows/shoulders/jackets.
+   Only Cody, Punk, AJ and Flair were re-converted with the fix. MUSE: the re-conversion wave (fixed converter,
+   source .mcd on the VM) is owed for every other 2K GLB; then run fix_2k_euler.cjs --sweep (it leaves upright
+   files alone) and fix_skin_complete.cjs --sweep.
+3. **UNDRIVEN TWIST/HELPER JOINTS.** 2K rigs carry H_ helper joints (H_Elbow_L_tw01/tw02 at 1/3 and 2/3 of the
+   forearm, H_Bicep, H_Delt, H_Quad_Jig...). 2K's runtime drives them (twist distribution / jiggle); we leave them at
+   rest, so a twisted wrist candy-wraps the forearm. OWED: a twist-distribution driver (UE's TwistCorrective /
+   RBF pose-driver pattern) for H_*_tw* joints.
+### BANNON_K26 — native 2K26 clip playback (BANNON_v150.src.html, end bricks)
+- `BANNON_K26.play(fighter, clipHash, {loop, speed, start})` on any rig2k body. Frame conversion measured by FK:
+  q -> (x,-y,-z,w), t -> rest + (x,-y,-z)/100. J_Opponent/J_Dock/J_anim_origin/J_Cam* skipped (2K alignment tracks).
+  J_Root stays on the mat (2K's own placement); J_Root horizontal travel stays with the fighter.
+- AUTO (window.K26_AUTO): calm/locomotion = the 2K26 stance (frame 0 of 'Reach - Chop', measured fighting stance);
+  attack = the 2K26 chop. Physics states and grapples stay with the engine. MEASURED in a live Toxin vs Locomotive
+  match: both J_Root on the mat, hips 0.89/1.01, heads 1.50/1.67, feet 0.07-0.22 m, 0 page errors, damage lands.
+- `tools/harness/k26_play_truth.cjs` (clip in-engine vs offline FK) and `rig2k_probe.cjs` measure it.
+- OWED: (a) more decoded 2K26 clips — idle/walk/run loops and a strike/slam library (only 97 landed; one standalone
+  standing strike); (b) PAIRED moves — attacker + receiver clips aligned per frame by the attacker's J_Opponent track
+  (that is 2K's grapple contract, it is in the data); (c) engine attack timing driven by the clip (impact frame),
+  "the move ends when the clip/physics says it ends".
+### OWNER DIRECTION FOR MUSE (2026-11-22, verbatim intent)
+"we need the engine to work more like the WWE 2K26 engine but with all our engine stuff built in ... top industry
+standard ... Unreal Engine ... euphoria type stuff and endorphin type stuff ... real endorphin type falls and rag
+dolls ... all really working and wired in on top of the WWE 2K26 stuff". In the web build that means: 2K26 animation
+as the base layer (above), BANNON active ragdoll (euphoria-style: physics follows the animation with per-joint motor
+strength, blends to full ragdoll on impact and back via get-up clips) as the layer on top, Rapier as the physics
+world (now self-healing — see wave 2). In UE: PoseSearch/Chooser over the 2K26 clip library on the 2K skeleton,
+PhysicsControl for the active ragdoll, ContextualAnimation for paired moves (the J_Opponent data maps onto it).
