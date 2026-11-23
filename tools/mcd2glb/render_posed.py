@@ -34,6 +34,19 @@ import glob, json, math, os, sys
 import bpy
 from mathutils import Quaternion, Vector
 
+# Crush gate (2026-11-23): no crushed model gets rendered. gate_crush.py
+# lives in tools/ (the parent of this script's dir). If it is unavailable
+# (old workdir copy), warn once and render anyway — the gate must not
+# break lanes that predate it.
+try:
+    sys.path.insert(0, os.path.dirname(os.path.dirname(
+        os.path.abspath(__file__))))
+    import gate_crush
+except ImportError:
+    gate_crush = None
+    print("WARNING: gate_crush.py unavailable — rendering WITHOUT the "
+          "crush gate", flush=True)
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 GLB_DIR = os.path.join(HERE, "glbs")
 OUT_DIR = os.path.join(HERE, "renders")
@@ -213,6 +226,24 @@ def main():
             skipped += 1
             continue
         try:
+            # Crush gate: fail loudly on crushed input — do not waste a
+            # render (and never hand Mars a render of a crushed model).
+            # WARNs (lean zone) render with a warning; FAILs do not render.
+            if gate_crush is not None:
+                try:
+                    g = gate_crush.measure(glb)
+                except Exception as e:
+                    print(f"{name}: GATE ERROR ({e}) — rendering anyway",
+                          flush=True)
+                    g = None
+                if g is not None:
+                    for w in g.get("warns", []):
+                        print(f"{name}: GATE WARN: {w}", flush=True)
+                    if not g["pass"]:
+                        print(f"{name}: GATE FAIL — NOT RENDERING: "
+                              f"{'; '.join(g['fails'])}", flush=True)
+                        fail += 1
+                        continue
             if render_one(name, glb):
                 ok += 1
             else:
