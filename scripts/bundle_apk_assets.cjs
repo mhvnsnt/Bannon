@@ -89,9 +89,17 @@ const add = rel => { const abs = R(rel);
 // — same trap as the KayKit props. The 2K26 kit dir
 // (assets/reference/wwe2k26/glb/arena/) has the same by-name problem and is still NOT in
 // either list at this head — separate gap, see WIRING_PLAN.md §6.
+// assets/props/2k26 (append-wire-all, 2026-11-23): the choosable catalogs
+// brick names 19 prop GLBs (ring bell, chairs, tables, ladders, MITB case,
+// bats, stairs, cone, shinai, sledgehammer) as picker entries. They are
+// string literals in the brick, but the wired-model scan above only looks
+// in assets/models/, so they would never be found. VM lane: measure the dir
+// first (du -sh assets/props/2k26) — if it holds far more than the 19 named
+// props, ship only the 19 named files instead of the whole dir.
 for (const dir of ['assets/vendor', 'assets/ring', 'assets/js', 'assets/models/props',
                    'assets/models/mdickie_char', 'assets/mocap/open', 'assets/tron', 'assets/models/arena_props',
                    'assets/reference/modhunt/glb/rings',
+                   'assets/props/2k26',
                    // Front-end data for the shows / creation suite / God Within / match-type and mode
                    // screens (Muse's 2026-11-20/21 wave). All fetched at runtime, ~11 MB together;
                    // shipping gate #7 named every one of them when they landed without being bundled.
