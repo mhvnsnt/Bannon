@@ -1,5 +1,7 @@
 # NORTH-STAR SYSTEM MAP — Neckbreaker + Ultra Violence in Bannon
 
+**Corrections (2026-11-19):** the UVPW reverse-engineering pass (see `UVPW_DESIGN.md` in this folder) corrected the record this map was built from. What changed and why: (1) **Shot Caller attribution** — UVPW documented Shot Caller first (Apr 2021 unnamed, Apr 2022 named, Jun 2026 spot-caller thread); it is not Bannon's own idea. Bannon's implementation is original code from the described mechanic. P1 row updated with the UVPW source spec and the delta check; (2) **UVPW is CANCELLED** (Gackdaw, May 8, 2026), not "on indefinite hold" — intro fixed; a private/unpublished Steam page + Steam Deck-tested build exist (Dec 2025), though no public files ever did; (3) **a stamina system IS documented for UVPW** (Sep 2021 blue bar; Jun 2025 GAS attributes; Dec 2025 stamina/health-driven down states) — the down-state law is now wired (see the new wire-up section); (4) the old "16/16 tests" verification figure was stale — the true count at this branch's base is 18, and 21/21 with the 3 new UVPW tests (see below). A new section records everything the UVPW wire-up added. Everything else in this map stands as written.
+
 Date: 2026-11-19. Lane C (owner-assigned; Grok Bot declined the pull-in — see
 `HANDOFF_OWNER_REQUESTED_SOURCE_INTEGRATION.md`). Branch: `muse/owner-northstars`.
 
@@ -16,7 +18,11 @@ crowd-thrown weapons, announce tables, dive tiers, Create-A-Weapon, and the
 overexertion extension. See the "W5 P5–P7/P9" section.
 
 **The short version:** neither game's files were obtained — both are unreleased
-(Neckbreaker is TBA on Steam; Ultra Violence is on indefinite hold). So this lane built
+(Neckbreaker is TBA on Steam; Ultra Violence is CANCELLED, May 8, 2026 — Gackdaw's
+own words, "consider cancelled"). UVPW has a private/unpublished Steam page with a
+Steam Deck-tested build (Gackdaw, Dec 25, 2025; confirmed by the CRITICAL! Ep 114
+host, Jun 2026), but no PUBLIC page or build ever existed, and the only path to the
+build is Gackdaw handing it over (Mars owns that relationship). So this lane built
 their *design DNA* into Bannon from the deep-dive research, as Bannon's own systems in
 Bannon's own engine. No copied code, art, text, names, or likenesses. Evidence log:
 `VERIFICATION_2026-11-19.md` in this folder.
@@ -35,7 +41,7 @@ next to the work (where it lives in the repo now). Read them side by side.
 
 | # | North-star system | Reference | Bannon home | Status |
 |---|---|---|---|---|
-| P1 | Shot Caller — live spot-calling | `ULTRAVIOLENCE_DEEP_DIVE.md` §7 | `native/include/bannon_shotcaller.h` · `unreal/Source/BannonCore/{Public,Private}/BannonShotCaller.{h,cpp}` · `native/tests/test_shotcaller.cpp` · `unreal/Source/BannonRules/Private/Rules/Rules_bannon_shotcaller.cpp` | BUILT + **WIRED (W5)**. Call a spot (≤6 steps, 20s window); execute in order for heat + multiplier (3-step spot: heat 57, mult 1.75x); off-script forfeits the bonus and raises chaos; AI booker picks spots by crowd heat/stamina; match record logged. Crowd feed: completion fires a new `SpotCompleted` crowd event (pop 8). Wiring: `UBannonCombatResolver` reports every resolved move (strike/grapple/weapon/dive/taunt/pin/whip/corner/turnbuckle/rope-run) with real zones from the arena; the component is attached to the match manager in C++. Move ids: AKI rows feed their AnimId; 2K rows pass -1 (kind/zone match) until the move-data lanes land row ids. GAS: real ability now — see below. |
+| P1 | Shot Caller — live spot-calling | `ULTRAVIOLENCE_DEEP_DIVE.md` §7 · `UVPW_DESIGN.md` §8 | `native/include/bannon_shotcaller.h` · `unreal/Source/BannonCore/{Public,Private}/BannonShotCaller.{h,cpp}` · `native/tests/test_shotcaller.cpp` · `unreal/Source/BannonRules/Private/Rules/Rules_bannon_shotcaller.cpp` | BUILT + **WIRED (W5)**. Call a spot (≤6 steps, 20s window); execute in order for heat + multiplier (3-step spot: heat 57, mult 1.75x); off-script forfeits the bonus and raises chaos; AI booker picks spots by crowd heat/stamina; match record logged. Crowd feed: completion fires a new `SpotCompleted` crowd event (pop 8). Wiring: `UBannonCombatResolver` reports every resolved move (strike/grapple/weapon/dive/taunt/pin/whip/corner/turnbuckle/rope-run) with real zones from the arena; the component is attached to the match manager in C++. Move ids: AKI rows feed their AnimId; 2K rows pass -1 (kind/zone match) until the move-data lanes land row ids. GAS: real ability now — see below. **CORRECTED 2026-11-19 — attribution:** UVPW documented Shot Caller FIRST (Apr 2021 Dre41 interview, unnamed: 3 spots pre-match, shared 3-slot bar, promoter bonus; Apr 2022 @UVWPRO, named "Shot Caller"; Jun 2026 spot-caller thread: shared match-points bucket, dynamic load-in at a threshold). It is NOT Bannon's own idea — Bannon's implementation is original code from UVPW's documented mechanic. Delta check (`UVPW_DESIGN.md` §25.1): Bannon's is a live in-match variant (one spot at a time) vs UVPW's pre-match 3-spot form; reconciling the two (pre-match loadout, shared bucket, dynamic load-in) is a named follow-up. |
 | P2 | Combo/rhythm scoring incl. taunts (BANNON_FLOW) | `ULTRAVIOLENCE_DEEP_DIVE.md` §4 | `native/include/bannon_flow.h` · `unreal/Source/BannonCore/{Public,Private}/BannonFlowScorer.{h,cpp}` · `native/tests/test_flow.cpp` · `Rules_bannon_flow.cpp` | BUILT + **WIRED (W5)**. Timing-window chaining (1.1s, taunts 1.6s); 5-chain scores 65 vs 50 unchained (+30%); mistimed input or silence breaks the chain; taunts link and pay crowd heat; score weighted by the hit's kinetic multiplier. Wiring: one scorer per fighter (created in `ABannonFighter`'s constructor); the resolver reports every resolved input with the hit's kinetic weight, and `ExecuteReversal` / `GrappleGrab` report reversals / grabs directly. |
 | P3 | Turnbuckle API + corner trap | `NECKBREAKER_DEEP_DIVE.md` §3 | `native/include/bannon_turnbuckle.h` · `unreal/Source/BannonCore/{Public,Private}/BannonTurnbuckleDeformationPhysics.{h,cpp}` (was an empty stub) · `.../BannonCornerTrappedStateMachine.{h,cpp}` (was an empty stub) · `native/tests/test_turnbuckle.cpp` · `Rules_bannon_turnbuckle.cpp` | BUILT + **WIRED (W5)**. Verified first: the doc-named `exposeTurnbuckle`/`trapInCorner`/`climbTurnbuckle` never existed in code. Real API now: `ExposePad` / `IsPadExposed` / `SmashInto` (padded 4.95 vs exposed 19.8 damage at 3 m/s / 100 kg — 4x), deformation accumulates until the pad knocks loose, bleed-risk hook; `TrapInCorner` / `AttemptEscape` (stamina-gated struggle) / `SmashTrappedVictim`. Wiring: the turnbuckle component is attached to the arena and the state machine per fighter in C++; the resolver's `ResolveWhipIntoCorner` traps and `ResolveTurnbuckleSmash` smashes AND applies the returned damage via `ApplyImpact`; fighter Tick runs `AttemptEscape` off the mash input. `climbTurnbuckle` is BUILT (W5) — see below. |
 | P4 | Impact-driven ragdoll blend | `NECKBREAKER_DEEP_DIVE.md` §1–2 | `native/include/bannon_ragdoll.h` (`motorBlendAfterImpact` / `ragdollWeightAfterImpact`) · `native/include/bannon_rig.h` (`applyHit` uses it) · `unreal/Source/BannonCore/{Public,Private}/BannonRagdollComponent.{h,cpp}` (`ImpactBlendFromKinetic` / `ApplyJointHitFromKinetic`) · `native/tests/test_ragdoll_blend.cpp` | BUILT + **WIRED (W5)**. Blend curve recorded in the test: damage 0 → motor 1.00, 2 → 0.74, 6 → 0.35 (the old flat constant, preserved as the reference point), 12 → 0.16, 30 → 0.05. Light taps barely loosen a limb; finisher-level impacts go near-limp. Old `ApplyJointHit` (0.35 default) kept for Blueprint compat. Wiring: the kinetic blend lives in `ABannonFighter::ApplyImpact` (the damage choke point — every path incl. Blueprint gets it); the two flat call sites switched to the kinetic variants with curve-pinned damage values (grab 30 → 0.95, dodge 1.6 → 0.20; pinned by `test_w5_wiring`). No `ApplyJointHit` call sites exist in C++ to switch. |
@@ -142,6 +148,52 @@ value + mapping) · `unreal/Source/BannonRules/{Public/BannonRules.h,Private/Ban
   threads it through `pinKickoutFatigued` / `pinKickoutCrowdFatigued` (up to -35%
   of the next pin's reserve). Rope-break escapes reuse the corner-escape shape
   with wrap depth as the progress bar (see P5).
+
+## UVPW reverse-engineering wire-up (2026-11-19, branch `muse/owner-uvpw-reverse`)
+
+The UVPW reverse-engineering lane reconstructed Gackdaw's cancelled game from
+everything public (interviews, dev diaries, gameplay videos, tweets, podcasts) and
+this wire-up carried the findings into the repo. Source of truth: `UVPW_DESIGN.md`
+in this folder (27 sections, every claim sourced + dated). No public files exist for
+UVPW or Neckbreaker anywhere (30+ sources checked — see `UVPW_DESIGN.md` §23), so
+there are no game files to commit: the wire-up is docs + native laws + tests.
+
+**New native laws (header-only, `native/include/` + `native/tests/`, ctest-verified):**
+
+| System | UVPW/Neckbreaker source | Bannon home |
+|---|---|---|
+| Reversal meter — exactly 5 segments, time refill accelerated by performing moves, Gears-style late-window timing bonus | UVPW Sep 2021 reveal | `bannon_reversal.h` · `test_uvpw_core.cpp` |
+| Down states — stamina/health-driven down duration | UVPW Dec 2025 (Ep 100) | `bannon_downstate.h` · `test_uvpw_core.cpp` |
+| Helping-hand aim assist — falls auto-correct onto the intended spot | UVPW May 2021 | `bannon_aimassist.h` · `test_uvpw_core.cpp` |
+| Stalling grapples + catch counters — hold a heavy grapple for options; catch an airborne opponent (through a table: 1.8x) | UVPW May 2021 | `bannon_stall.h` · `test_uvpw_core.cpp` |
+| Gorlando contraptions — turnbuckle-triggered Rube-Goldberg traps (the Four Loko: door + light tubes + glass plane) | UVPW Apr 2021 | `bannon_contraption.h` · `test_uvpw_hazards.cpp` |
+| Impalement — spiked objects lodge in a wrestler's back (Neckbreaker's "Spike" plank, after the Moxley spot Mar 19, 2025) | Neckbreaker, Apr 2025 | `bannon_impalement.h` · `test_uvpw_hazards.cpp` |
+| Surface-aware damage + persistent debris — damage reads the surface material (exposed wood/concrete bust open); debris persists for the match and changes bump reactions; drag-through-glass | UVPW Jan 2020 + Apr 2021 | `bannon_surface.h` · `test_uvpw_hazards.cpp` |
+| Ghoul system — meter from weapon/deathmatch spots, head-lock feed into hazards, 3+3 finisher slots, pose-reading gate; ghoul spots never finish the match (victim left on ≥5% HP) | UVPW Apr 2021 + Jun 2026 | `bannon_ghoul.h` · `test_uvpw_ghoul.cpp` |
+| Stat effects / context tags — visual + gameplay payload packages that stack (needles: head ×2.5; Taipei gloves: fists ×2; flaming elbow; barefoot); every effect carries context tags | UVPW Apr 2021 + Jun 2025 | `bannon_stateffects.h` · `test_uvpw_ghoul.cpp` |
+
+**Verification state (this wire-up):** native laws CTEST-VERIFIED — **21/21 tests pass**
+locally (18 pre-existing + 3 new: `uvpw_core`, `uvpw_hazards`, `uvpw_ghoul`), run
+2026-11-19 with cmake 3.28 / g++ 13.3. Note: the "16/16" figure in the Verification
+section above was already stale when this lane started — the true count at this
+branch's base (main `e3f2d4b0`) is 18. UE-side work is STRUCTURALLY_VERIFIED only
+(spec-only, no UE code added — no UE toolchain in the sandbox).
+
+**Spec-only (UE-side follow-ups, no native law — they don't fit the native pattern
+cleanly):** Create-A-Deathmatch presets + sharing, Tournament + Tapes modes, Portals
+(SmackDown 2-style area transitions), FBX/GLTF model import, cinematic ghoul cameras,
+the full context-tag GAS architecture, the XP store UI, Spotify/MP3 entrance music,
+mod.io/Steam Workshop integration. Each is specified in `UVPW_DESIGN.md`
+(§25.1 has the full status table).
+
+**Relationship to W5 (PRs #117 + #118, open at the time of writing):** this wire-up
+extends, not duplicates, W5. W5's ring-layer law (`ringLayerImpact` on its branch)
+covers the RING's layers; `bannon_surface.h` is the general surface-material read
+for every surface plus the debris field. W5's pin fatigue (`pinKickoutFatigued`)
+covers kickouts; `bannon_downstate.h` covers how long a wrestler stays down after a
+knockdown. No symbol is defined twice. Merge note: both W5 PRs and this PR append to
+`native/CMakeLists.txt` and edit this map — expect trivial merge conflicts on those
+two files, resolved by keeping both sides' additions.
 
 ## The KoC2 connection (recorded per the parent's note)
 

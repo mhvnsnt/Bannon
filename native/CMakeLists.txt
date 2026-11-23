@@ -147,3 +147,19 @@ add_test(NAME w5_wiring COMMAND test_w5_wiring)
 add_executable(test_w5_p5p9 tests/test_w5_p5p9.cpp)
 target_link_libraries(test_w5_p5p9 bannon_core)
 add_test(NAME w5_p5p9 COMMAND test_w5_p5p9)
+
+# UVPW reverse-engineering wire-up (2026-11-19): reversal meter, down states,
+# helping-hand aim assist, stalling grapples + catch counters, Gorlando
+# contraptions, impalement, surface-aware damage + persistent debris, ghoul
+# meter/feed, stat effects / context tags (see docs/northstars/UVPW_DESIGN.md).
+add_executable(test_uvpw_core tests/test_uvpw_core.cpp)
+target_link_libraries(test_uvpw_core bannon_core)
+add_test(NAME uvpw_core COMMAND test_uvpw_core)
+
+add_executable(test_uvpw_hazards tests/test_uvpw_hazards.cpp)
+target_link_libraries(test_uvpw_hazards bannon_core)
+add_test(NAME uvpw_hazards COMMAND test_uvpw_hazards)
+
+add_executable(test_uvpw_ghoul tests/test_uvpw_ghoul.cpp)
+target_link_libraries(test_uvpw_ghoul bannon_core)
+add_test(NAME uvpw_ghoul COMMAND test_uvpw_ghoul)
