@@ -1,0 +1,118 @@
+loaded 175 bones, 8 models
+J_Root parent: None; root bones: ['vector', 'J_Root']
+
+=== PART A: rest-pose FK under each euler order (Y-down cm; standing = head ~-180, feet ~0) ===
+  ZYX (R=Rz*Ry*Rx):
+    J_Hips     [0.0, -108.7, 0.0]
+    J_Head     [0.0, -177.6, -2.1]
+    J_Foot_L   [18.7, -9.9, 0.3]
+    J_Foot_R   [-18.7, -9.9, 0.3]
+    J_Wrist_L  [72.7, -141.2, -9.8]
+    J_Wrist_R  [-72.7, -141.2, -9.8]
+    J_Toe_L    [19.3, -3.8, -10.3]
+    J_Toe_R    [-19.3, -3.8, -10.3]
+    all-joint Y range: [-183.4, 0.0]
+  XYZ (R=Rx*Ry*Rz):
+    J_Hips     [0.0, -108.7, 0.0]
+    J_Head     [-0.0, -39.8, -2.1]
+    J_Foot_L   [-18.7, -207.3, 6.6]
+    J_Foot_R   [18.7, -207.3, 6.6]
+    J_Wrist_L  [66.6, -70.9, -25.8]
+    J_Wrist_R  [-66.6, -70.9, -25.8]
+    J_Toe_L    [-19.3, -214.1, -3.5]
+    J_Toe_R    [19.3, -214.1, -3.5]
+    all-joint Y range: [-215.1, 0.0]
+
+=== PART A2: mesh vertex centroids (ground truth from same .mcd) vs FK joint pos ===
+  ZYX:
+    J_Hips     centroid [-0.0, -107.2, 1.1] (n=551) FK [0.0, -108.7, 0.0] dist=1.9cm
+    J_Head     centroid [0.1, -180.6, -10.6] (n=4958) FK [0.0, -177.6, -2.1] dist=9.0cm
+    J_Foot_L   centroid [20.3, -4.3, -4.6] (n=338) FK [18.7, -9.9, 0.3] dist=7.6cm
+    J_Foot_R   centroid [-20.3, -4.3, -4.6] (n=338) FK [-18.7, -9.9, 0.3] dist=7.6cm
+    J_Wrist_L  centroid [74.5, -140.8, -10.7] (n=104) FK [72.7, -141.2, -9.8] dist=2.0cm
+    J_Wrist_R  centroid [-74.5, -140.8, -10.7] (n=104) FK [-72.7, -141.2, -9.8] dist=2.0cm
+    J_Elbow_L  centroid [52.2, -147.1, -2.1] (n=118) FK [47.2, -147.9, -0.1] dist=5.4cm
+    J_Knee_L   centroid [16.5, -32.5, 0.9] (n=586) FK [14.5, -58.2, -1.4] dist=25.8cm
+    mean centroid distance: 7.7cm
+  XYZ:
+    J_Hips     centroid [-0.0, -107.2, 1.1] (n=551) FK [0.0, -108.7, 0.0] dist=1.9cm
+    J_Head     centroid [0.1, -180.6, -10.6] (n=4958) FK [-0.0, -39.8, -2.1] dist=141.1cm
+    J_Foot_L   centroid [20.3, -4.3, -4.6] (n=338) FK [-18.7, -207.3, 6.6] dist=207.0cm
+    J_Foot_R   centroid [-20.3, -4.3, -4.6] (n=338) FK [18.7, -207.3, 6.6] dist=207.0cm
+    J_Wrist_L  centroid [74.5, -140.8, -10.7] (n=104) FK [66.6, -70.9, -25.8] dist=71.9cm
+    J_Wrist_R  centroid [-74.5, -140.8, -10.7] (n=104) FK [-66.6, -70.9, -25.8] dist=71.9cm
+    J_Elbow_L  centroid [52.2, -147.1, -2.1] (n=118) FK [43.5, -65.8, -10.5] dist=82.2cm
+    J_Knee_L   centroid [16.5, -32.5, 0.9] (n=586) FK [-14.5, -159.2, 1.6] dist=130.5cm
+    mean centroid distance: 114.2cm
+
+=== PART B: clip quat vs LOCAL vs WORLD rest quat (static holds) ===
+
+-- m33025_kinshasa-1_rec559.json frame 0 (26 tracks) --
+  bone            Q1 loc  Q1 wld Q1c loc Q1c wld  Q2 loc  Q2 wld
+  J_Chest            1.1   173.5    16.5   174.5     3.8   176.8
+  J_Clavicle_L       9.9   173.0   158.5   147.1    93.1    88.9
+  J_Clavicle_R       0.3   179.9   161.3   153.1    96.1   173.0
+  J_Elbow_L          0.4    14.9    39.6    42.4    10.2    18.2
+  J_Elbow_R          6.8   165.1    33.2   165.7    13.4   165.2
+  J_Foot_L           6.6   179.9   119.2   108.0    33.5   159.8
+  J_Foot_R          19.3   170.9   125.0    85.0    32.7   153.1
+  J_Head            18.9   149.1    49.9   166.8     6.3   164.5
+  J_Hips           105.6   105.6   167.2   167.2   139.5   139.5
+  J_Knee_L          41.9   150.6    49.9   148.3    18.9   165.8
+  J_Knee_R          34.3   153.6    42.3   150.5    15.1   167.5
+  J_Leg_L          107.3   149.4   109.8    75.7   124.0   158.6
+  J_Leg_R           31.0   170.3    41.2   179.3   102.5   173.2
+  J_Neck             8.0   172.2    27.5   158.0    12.1   170.1
+  J_Root             0.0     0.0     0.0     0.0     0.0     0.0
+  J_Shoulder_L      44.1    38.1    58.8    63.4    23.6    14.5
+  J_Shoulder_R      49.6   145.5    71.4   117.0    23.2   170.1
+  J_Spine1          19.4   173.2    19.4   167.8     9.7   176.6
+  J_Spine2           4.6   178.4    13.2   171.4     5.9   176.4
+  J_Toe_L            0.6   140.0    59.4   108.5    15.3   131.2
+  J_Toe_R            1.4   137.8    61.4   100.0    14.3   127.2
+  J_Wrist_L         20.0    44.6    20.0    12.2    50.1    62.2
+  J_Wrist_R         14.5   168.4    14.5   159.9    49.2   160.7
+  J_anim_origin      0.0     0.0     0.0     0.0     0.0     0.0
+  vector             0.0     0.0     0.0     0.0     0.0     0.0
+  MEANS (deg):
+    Q1loc   mean=  21.8 median=   9.9 min=  0.0 max= 107.3
+    Q1wld   mean= 125.4 median= 150.6 min=  0.0 max= 179.9
+    Q1cloc  mean=  58.4 median=  42.3 min=  0.0 max= 167.2
+    Q1cwld  mean= 112.9 median= 147.1 min=  0.0 max= 179.3
+    Q2loc   mean=  35.7 median=  15.3 min=  0.0 max= 139.5
+    Q2wld   mean= 123.7 median= 159.8 min=  0.0 max= 176.8
+
+-- m33025_kinshasa-1_rec445.json frame 0 (26 tracks) --
+  bone            Q1 loc  Q1 wld Q1c loc Q1c wld  Q2 loc  Q2 wld
+  J_Chest           12.9   178.1     9.1   174.5    10.0   179.1
+  J_Clavicle_L      26.5   166.0   174.0   145.5    91.5    89.2
+  J_Clavicle_R      17.2   170.2   170.1   162.4   102.4   179.6
+  J_Elbow_L         88.4    89.2   128.4   129.1    34.2    37.0
+  J_Elbow_R         37.5   165.8    77.5   168.5     8.8   165.1
+  J_Foot_L          36.7   160.2   121.8   140.0    39.1   170.0
+  J_Foot_R          21.4   166.5   117.4    87.5    36.5   151.0
+  J_Head            19.1   150.6    51.3   162.6     5.0   165.3
+  J_Hips            92.3    92.3   157.2   157.2   129.4   129.4
+  J_Knee_L           9.9   171.9    17.9   169.4     2.9   176.5
+  J_Knee_R         102.8   108.6   110.8   106.3    49.4   142.8
+  J_Leg_L           44.3   177.1    54.1   149.6   107.0   179.1
+  J_Leg_R           24.7   155.6    30.3   176.5    91.2   162.4
+  J_Neck            15.3   168.1    21.3   164.9    15.7   168.1
+  J_Root            90.0    90.0    90.0    90.0    45.0    45.0
+  J_Shoulder_L      27.1    48.6    62.6    45.6     8.5    28.1
+  J_Shoulder_R     104.6   117.9   139.9   100.3    43.9   154.1
+  J_Spine1          20.5   165.3    20.5   177.1    10.2   172.6
+  J_Spine2          10.5   171.0    23.4   170.3     4.6   178.3
+  J_Toe_L            2.6   138.8    57.4   109.4    16.3   130.6
+  J_Toe_R            1.0   136.2    59.0   101.2    15.5   126.4
+  J_Wrist_L         45.0    44.0    45.0    60.7    63.9    67.2
+  J_Wrist_R         83.7   163.1    83.7   167.5    11.2   174.8
+  J_anim_origin     90.0    90.0    90.0    90.0    45.0    45.0
+  vector            90.0    90.0    90.0    90.0    45.0    45.0
+  MEANS (deg):
+    Q1loc   mean=  44.6 median=  27.1 min=  1.0 max= 104.6
+    Q1wld   mean= 135.0 median= 155.6 min= 44.0 max= 178.1
+    Q1cloc  mean=  80.1 median=  77.5 min=  9.1 max= 174.0
+    Q1cwld  mean= 131.8 median= 145.5 min= 45.6 max= 177.1
+    Q2loc   mean=  41.3 median=  36.5 min=  2.9 max= 129.4
+    Q2wld   mean= 130.5 median= 154.1 min= 28.1 max= 179.6
