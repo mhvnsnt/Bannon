@@ -2559,3 +2559,15 @@ over to a phone; swiftshader fps does not (measured: half pixel ratio and post O
 - INCIDENT 2026-11-21: a self-hosted job that keeps its checkout fills a shared VM. deploy-vm.yml left ~7 GB
   in the runner workspace and the VM hit "No space left on device" — the runner could not even write its
   log. Any job on `oracle-bannon` must delete its checkout at the end (`if: always()`) and wipe leftovers first.
+
+## OWNER NAMING LAW + THE 2K26 SKELETON (2026-11-22) — remember both
+- Files named after commercial games (WWE 2K26/2k26, 2K19, UVPW, Neckbreaker, MDickie, Skyrim/Fallout-style dialogue,
+  Tekken Devil Within...) are the owner's closest-to-the-real-game builds. Wire them the way that game does, then
+  stack BANNON physics/mechanics on top. TOXIN = the Sting model (canon alias; key STING in model_sources).
+- THE 2K SKELETON IS ONE TEMPLATE: 169/171 2K GLBs on the identical stance (hips 1.087, head 1.776, feet 0.099 m).
+- tools/mcd2glb read rest Eulers XYZ instead of ZYX -> every converted skeleton folded through the hips while the bind
+  pose rendered perfectly. `tools/model_diag/fix_2k_euler.cjs` repairs it from the GLB alone (validated 175/175 joints
+  0.000 deg vs the fixed converter). 158 repaired on main. Check new 2K GLBs with `--sweep`.
+- 2K26 clip -> GLB frame (FK-measured): quat (w,x,y,z) -> three (x,-y,-z,w); t -> rest + (x,-y,-z)/100.
+- Engine 2K RIG ADAPTER (window.RIG_2K): +X bone axis, no T-pose hold, ground contact on J_ feet. rig2k_probe.cjs.
+- DISK: muse/web-upgrade 12d19e1f has a ~20 GB pack; fetching it filled the container. Fetch main only.

@@ -395,3 +395,15 @@ UE_ROOT=~/unrealengine bash scripts/verify_ue_api.sh && UE_ROOT=~/unrealengine n
 Need a header that isn't checked out? `git -C ~/unrealengine show HEAD:<path>` fetches one file on demand; `git -C ~/unrealengine ls-tree -r --name-only HEAD | grep <Name>` finds it first. **Never commit from this sparse clone** (NO-SPARSE-COMMIT LAW) — it is read-only reference.
 
 **Commits from this pass:** `67db387` (shipping gate + reconcile + build guard) · `b4148b1` (integration gate + referee/dumpster/camera authority) · `d45aac2` (UE includes + ContextualAnimation fix).
+
+## 10. The 2K26 skeleton is the universal rig — state as of 2026-11-22 (Claude)
+- ONE TEMPLATE across all 2K bodies (measured on 171 GLBs). That is how 2K plays every clip on every wrestler:
+  the clips write local joint rotations onto the same joints, proportions live in the mesh.
+- All 158 converter-inverted skeletons are repaired on main (`tools/model_diag/fix_2k_euler.cjs`). Build on them.
+- 2K26 clips: AnimIT decode, convert with q -> (w, x, -y, -z), t -> rest + (x, -y, -z)/100 (FK-measured, 13 clips).
+- NEXT, in order: (1) native 2K clip player on J_ bones, final pose pass with blend in/out, root motion from J_Root,
+  paired alignment from J_Opponent; (2) decode locomotion/idle 2K26 clips (no idle/walk/run in the 97 landed);
+  (3) fit the 2K template to non-2K meshes (bone offsets to the mesh landmarks, same joint frames) so every body
+  plays every 2K clip; (4) retarget our Mixamo captures onto the 2K template once, offline.
+- Owner naming law: files named after commercial games (WWE 2K26 / 2K19 / UVPW / Neckbreaker / MDickie ...) are the
+  closest-to-the-real-game data we have — wire them the way that game wires them, then stack BANNON on top.

@@ -367,3 +367,35 @@ Spend the work on the innovative parts, not re-doing what's already well-built. 
 **Next, in order:** merge PR #395, then #387→#392→#393→#394→#388/#198/#386. Fix BOTH append marker bugs → add Tier 0 → run append on web-upgrade → sync main → redeploy → fresh phone census → wire Tier 0 values into Universe/match types/Stables/MyGM, prove each live (1→2). Land the in-flight lanes as they report, big batches. Shinobi §6–§7 wiring + phone proof. Branding resume in batches of 4 (STICKUP first). Story Mode: fill gaps with owner after the full combat inventory lands; Book 1 cutscene MP4s + voiceovers in parallel (not gated on clips). Re-score the 2K26 percent table after each batch, measure attached. A batch counts as done only when merged AND appended AND phone-verified.
 
 **Research/study sweep (where every part comes from):** 2K26 — owner's own files, CAK extraction via Aurora (no public 2K26 decomp exists). 2K14 — recomp BSD-3 + ReXGlue SDK BSD-3. Tekken — Tekken 3 recomp PolyForm-NC, Dark Resurrection MIT, Tekken 6 recomp no licence (reference only). VPW2/KoC2 — VPW2Recomp GPL-3.0, VPWStudio MIT, No Mercy/HCTP reomps GPL-3.0, N64/PS2Recomp, RT64 MIT; vpw2-decomp no licence (reference only, do not copy); KoC2 MVS uncracked, longest pole. Def Jam — Vendetta recomp GPL-3.0. Physics — Euphoria/Endorphin closed → UE5 Physical Animation + Rapier 0.14.0 pinned + Jolt 5.7.0 + UE Chaos + Cascadeur free tier; do not buy Havok. Cutscenes — 2K26 uses Bink 2.bk2, Bannon ships MP4/WebM; voice Kokoro-82M Apache-2.0 first, Qwen3-TTS second; music ACE-Step 1.5 MIT + Stable Audio 3.0; Piper is GPL, do NOT treat as MIT. Unreleased games — study design/systems only, do NOT copy code/assets (CPW $14.99 Steam, NOT free; Neckbreaker TBA; Ultra Violence dormant; UPW Kickstarter, no game). PSXRecomp — PolyForm Noncommercial 1.0.0, build-machine use only. Engine — Unreal 5.8 long-term, web build is what the phone plays today; UE5 not downloaded here (needs Epic account; VM below minimum RAM).
+
+## 2026-11-22 — Claude: 2K26 integration landed on main (Toxin, Locomotive, 2K ring kit, 2K26 clips, 158 skeleton repairs)
+Owner asks this pass: Toxin (= Sting, canon alias) on the real 2K26 rig, every model on the 2K26 skeleton so every
+model plays every animation, the 2K26 ring/arena, Locomotive rigged, all landed on the playable build.
+- **MERGED INTO MAIN:** `muse/web-upgrade` up to `b44ef25d` (waves 3a–3h, BANNON_RING_2K, decrypted 2K26 wiring,
+  canon aliases), PR #264 (2K skinning fix), PR #231 (97 decoded 2K26 clips), PR #269 (Locomotive, 7 attires).
+  Conflicts resolved as unions: converter scripts keep both gate checks (wave-3b A7 SKINNING + #264's SKIN COMPLETE,
+  renumbered A8); #264's fixed AJ/Flair GLBs win (its merge note); #231's v3 linkage files win (932 verified moves vs
+  194); Locomotive's rows added BY HAND to both HTMLs — `gen_model_wiring.py` would have DELETED ~30 existing 2K26
+  library rows (all 7 Sting attires among them) because those rows were not generated from model_sources.json.
+  Do not run that generator over the shipped HTML without diffing what it removes.
+- **EVERY 2K SKELETON WAS FOLDED THROUGH THE HIPS — FIXED IN THE FILES, ALL 158.** `tools/model_diag/fix_2k_euler.cjs`
+  undoes the converter's XYZ-vs-ZYX Euler defect straight from the GLB (no source file needed), rebuilds IBMs as
+  inverse(world), re-reads what it wrote. Validated against #264's re-converted Cody: 175/175 joints 0.000 deg, IBMs
+  within 1.7e-7. It only touches files it MEASURES inverted (head below hips, feet above) and refuses repairs that do
+  not stand up inside the mesh. **MUSE: do not re-convert these 158 to fix the skeleton — it is done.** Any GLB from
+  the OLD converter: `node tools/model_diag/fix_2k_euler.cjs <file>`; `--sweep <dir>` classifies.
+- **THE 2K SKELETON IS ONE TEMPLATE, MEASURED:** 169 of 171 2K GLBs (2K19 Ospreay, 2K20 Gangrel, 2K23/24 .mdl, 2K25/26
+  .mcd) sit on the identical stance — hips 1.087 m, head 1.776 m, feet 0.099 m; two differ only in head height.
+- **2K26 CLIP FRAME, MEASURED BY FK** (`tools/harness` k26fk method): q_glb = (w, x, -y, -z) i.e. three.js
+  `new Quaternion(x,-y,-z,w)`; t_glb = rest + (x,-y,-z)/100. Feet 0.04–0.11 m, head ~1.75 m across 13 clips; the
+  other three readings are upside down or float. Paired moves carry `J_Opponent` / `J_Dock` / `J_anim_origin` tracks —
+  2K's own attacker↔receiver alignment.
+- **ENGINE: 2K RIG ADAPTER** (BANNON_v150.src.html, `window.RIG_2K=false` reverts): +X bone axis for J_ bones (J_Head's
+  first child is the jaw — wrong axis), no bind-pose hold for 2K bodies (a 2K bind is a T-pose), and ground contact on
+  the 2K foot joints. MEASURED on Toxin in a match: lowest drawn vertex +0.33..+2.44 m → -0.001 m; upright; 27 bones
+  driven; 0 page errors. `tools/harness/rig2k_probe.cjs [--p1 STING --p2 LOCOMOTIVE] [--shot]` measures it.
+- **STILL OPEN:** native playback of the 97 2K26 clips on J_ bones (not built — clips still only load); Toxin's stance
+  is a deep forward crouch from the procedural aim; non-2K models (Mixamo/Tripo, ~150) need the 2K skeleton fitted;
+  render_truth's severed-rig check false-flags 2K bodies (15 skinned part meshes on ONE skeleton is normal for 2K).
+- **DISK TRAP:** `muse/web-upgrade` at `12d19e1f` carries a ~20 GB pack (archived game sources). A plain fetch filled
+  this container to 95%. Fetch `main` only, or use a blob-less partial clone.
