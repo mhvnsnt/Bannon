@@ -1,0 +1,377 @@
+<!-- BANNON · CHOOSABLE 2K26 — every decoded 2K26 item gets a picker entry (2026-11-23, choosable wiring lane, DRAFT).
+     APPEND-ONLY fragment: Bannon-first ordering, WWE 2K26 kept as extra options, never deleted.
+     REFUSE CONTRACT: any 2K26 value not in hand is refused (status MISSING + console error), never invented.
+     Data generated (not hand-copied) from the repo-verified Tier 0 fixtures by build_choosable_bricks.py.
+     Depends on: BANNON_SHOW_MODE_WIRING for run/sim (guarded); BANNON_SDB2K26 for string lookup (guarded).
+     Works WITHOUT them — every hook refuses instead of faking. -->
+<script>
+/* BANNON_CHOOSABLE_2K26 v1.0.0-draft — the choosable registry.
+   One picker entry per decoded 2K26 item, across all 28 systems.
+   Bannon-first: source rank Bannon 0, mod-community 1, 2K26-extra 2.
+   WWE names are kept as extra options (source '2K26'), never deleted,
+   never promoted above Bannon canon. */
+var DATA = {"systems": [{"n": 1, "id": "create_a_show", "name": "Create-A-Show", "scoreBefore": 1, "listedBefore": 7, "note": "7 weekly shows listed before; now +11 created profiles, +7 book events, +29 2K26 PLE slots as extra options", "choosableNow": 54, "status": "CHOOSABLE"}, {"n": 2, "id": "universe", "name": "Universe", "scoreBefore": 1, "listedBefore": 196, "note": "167 actions + 29 shows listed before; now as picker options", "choosableNow": 196, "status": "CHOOSABLE"}, {"n": 3, "id": "universe_wizard", "name": "Universe Wizard", "scoreBefore": 0, "listedBefore": 0, "note": "NEW Bannon-original builder; 7 shows + 29 PLE slots pickable", "choosableNow": 36, "status": "CHOOSABLE"}, {"n": 4, "id": "draft", "name": "WWE Draft", "scoreBefore": 0, "listedBefore": 0, "note": "NEW Bannon-original builder; 479 stars as draft pool by charId, max 8 per playthrough, names refused", "choosableNow": 479, "status": "CHOOSABLE"}, {"n": 5, "id": "watch_show", "name": "Watch Show mode", "scoreBefore": 0, "listedBefore": 0, "note": "NEW Bannon-original builder; 7 shows pickable", "choosableNow": 7, "status": "CHOOSABLE"}, {"n": 6, "id": "promos", "name": "Promos", "scoreBefore": 1, "listedBefore": 0, "note": "Structure only before; now 11 promo files as options (7 playable types, master/scripts/test flagged)", "choosableNow": 11, "status": "CHOOSABLE"}, {"n": 7, "id": "mygm", "name": "MyGM", "scoreBefore": 1, "listedBefore": 45, "note": "30 tables + 15 systems listed before; now +479 stars + 63 phrases via runtime load", "choosableNow": 587, "status": "CHOOSABLE"}, {"n": 8, "id": "myrise", "name": "MyRISE", "scoreBefore": 1, "listedBefore": 0, "note": "2,451 career files count-only; 2 pivotal + 26 prototype + 24 previous-year as options; chapters refused", "choosableNow": 52, "status": "CHOOSABLE"}, {"n": 9, "id": "showcase_story", "name": "Showcase -> Story Mode", "scoreBefore": 1, "listedBefore": 0, "note": "56 distinct files as options; 136 OTTR book matches count-only; 2K26 subject refused (owner decision)", "choosableNow": 56, "status": "CHOOSABLE"}, {"n": 10, "id": "myfaction", "name": "MyFACTION", "scoreBefore": 1, "listedBefore": 0, "note": "1 Bannon-original offline collection entry; 757 UI paths + 9 data + 6 battle-pass files count-only; live service refused", "choosableNow": 1, "status": "CHOOSABLE"}, {"n": 11, "id": "tournament", "name": "Tournament", "scoreBefore": 1, "listedBefore": 0, "note": "16 files + Bannon-original bracket builder", "choosableNow": 17, "status": "CHOOSABLE"}, {"n": 12, "id": "island", "name": "The Island / Orion", "scoreBefore": 1, "listedBefore": 0, "note": "10 world + 10 quest sample paths as options; 127 worlds / 21 quests count-only; quest stories refused", "choosableNow": 20, "status": "CHOOSABLE"}, {"n": 13, "id": "performance_center", "name": "Performance Center", "scoreBefore": 1, "listedBefore": 13, "note": "13 drills listed before; now as named picker options", "choosableNow": 13, "status": "CHOOSABLE"}, {"n": 14, "id": "ghostwriter", "name": "GhostWriter story system", "scoreBefore": 0, "listedBefore": 0, "note": "11 named tables as options; all 22 files missing (bf01) — contents refused", "choosableNow": 11, "status": "CHOOSABLE"}, {"n": 15, "id": "cutscene_engine", "name": "Cutscene engine", "scoreBefore": 1, "listedBefore": 0, "note": "Counts only: 3,610 assemblies, 2 databases, 246 lights, 19 sequences, 35 list-data; contents refused", "choosableNow": 0, "status": "COUNTS_ONLY"}, {"n": 16, "id": "highlight_reel", "name": "Highlight Reel", "scoreBefore": 1, "listedBefore": 0, "note": "189 files count-only; reel player refused (no player in engine)", "choosableNow": 0, "status": "COUNTS_ONLY"}, {"n": 17, "id": "jukebox", "name": "Jukebox / music", "scoreBefore": 1, "listedBefore": 0, "note": "16 deployed Bannon tracks as options; 2K26 track list refused (MusicList.jsfb missing)", "choosableNow": 16, "status": "CHOOSABLE"}, {"n": 18, "id": "championships_mitb", "name": "Championships + MITB", "scoreBefore": 1, "listedBefore": 111, "note": "99 belts + 12 logo groups listed before; now + MITB creator entry; belt names refused (hash join open)", "choosableNow": 112, "status": "CHOOSABLE"}, {"n": 19, "id": "match_types", "name": "Match types + rules", "scoreBefore": 1, "listedBefore": 80, "note": "33 types + 15 win + 16 rules + 5 env + 11 minigames listed before; now as pickers; per-type rule VALUES refused", "choosableNow": 80, "status": "CHOOSABLE"}, {"n": 20, "id": "stables", "name": "Stables / tag teams", "scoreBefore": 1, "listedBefore": 0, "note": "Decoded in repo, not wired before; now 40 teams (member charIds) + 31 tag finishers; team names refused", "choosableNow": 71, "status": "CHOOSABLE"}, {"n": 21, "id": "mystats", "name": "MyStats", "scoreBefore": 0, "listedBefore": 0, "note": "REFUSED: MyStats_Database.db 139 KB not extracted", "choosableNow": 0, "status": "REFUSED"}, {"n": 22, "id": "director", "name": "Director (camera)", "scoreBefore": 0, "listedBefore": 0, "note": "REFUSED: director2_wwe.iff 1.78 MB not extracted", "choosableNow": 0, "status": "REFUSED"}, {"n": 23, "id": "post_effects", "name": "Post effects / palettes", "scoreBefore": 0, "listedBefore": 0, "note": "6 named palettes as options; rest refused (bf01, not extracted)", "choosableNow": 6, "status": "CHOOSABLE"}, {"n": 24, "id": "hide_culling", "name": "Hide / culling", "scoreBefore": 0, "listedBefore": 0, "note": "REFUSED: HideCtrlData 6.8 MB not extracted", "choosableNow": 0, "status": "REFUSED"}, {"n": 25, "id": "tutorials", "name": "Tutorials / FTUE", "scoreBefore": 0, "listedBefore": 0, "note": "REFUSED: TutorialModes.jsfb + FTUE subtitles missing", "choosableNow": 0, "status": "REFUSED"}, {"n": 26, "id": "community_creations", "name": "Community Creations", "scoreBefore": 0, "listedBefore": 0, "note": "25 on-disk catalogue entries (Bannon-first); official-CC upload/download refused (live-service, no API)", "choosableNow": 25, "status": "CHOOSABLE"}, {"n": 27, "id": "online", "name": "Online", "scoreBefore": 0, "listedBefore": 0, "note": "9 reusable online match-data files as options; live-service play refused", "choosableNow": 9, "status": "CHOOSABLE"}, {"n": 28, "id": "string_dbs", "name": "String DBs (Sdb)", "scoreBefore": 2, "listedBefore": 0, "note": "Live-served before but no picker; now 12 language DBs + 6 Orion DBs + lookup entry; 714,104 strings", "choosableNow": 18, "status": "CHOOSABLE"}], "shows": [{"id": "nwc_monday", "name": "MONDAY NIGHT NWC", "day": "Monday", "brand": "NWC", "arena": "NWC_2K"}, {"id": "stickup_wednesday", "name": "WEDNESDAY NIGHT SLAUGHTERHOUSE", "day": "Wednesday", "brand": "STICKUP", "arena": "STICKUP_2K"}, {"id": "jpcw_friday", "name": "FRIDAY NIGHT JPCW", "day": "Friday", "brand": "JPCW", "arena": "JPCW_2K"}, {"id": "shinobi_saturday", "name": "SATURDAY NIGHT LEVEL 99", "day": "Saturday", "brand": "SHINOBI", "arena": "SHINOBI_2K"}, {"id": "buc_sunday", "name": "SUNDAY NIGHT CORE UNLOCKED", "day": "Sunday", "brand": "BUC", "arena": "BANNON_2K"}, {"id": "irondojo_monday", "name": "MONDAY NIGHT IRON", "day": "Monday", "brand": "IRONDOJO", "arena": "IRONDOJO_2K"}, {"id": "hollywood_wednesday", "name": "WEDNESDAY NIGHT VOGUE", "day": "Wednesday", "brand": "HOLLYWOOD", "arena": "HOLLYWOOD_2K"}], "brands": [{"key": "BUC", "name": "BANNON Underground Championship"}, {"key": "BANNON", "name": "BANNON"}, {"key": "AWE", "name": "Apex Wrestling Entertainment"}, {"key": "JPCW", "name": "Japan Proresu Championship Wrestling"}, {"key": "NWC", "name": "NWC (The Vandal / Cassian Thorne)"}, {"key": "LUCHA", "name": "Lucha Eternal"}, {"key": "RISING", "name": "Rising Sun Circuit"}, {"key": "MAPLE", "name": "Maple Chain"}, {"key": "IRONDOJO", "name": "Iron Dojo"}, {"key": "SANDLOT", "name": "Sandlot"}, {"key": "OCTAGON", "name": "Octagon League"}, {"key": "LEGACY", "name": "Legacy Territories"}, {"key": "NETFED", "name": "NetFed"}, {"key": "PROVING", "name": "The Proving Ground"}, {"key": "STICKUP", "name": "Stick-Up Cult"}, {"key": "HOLLYWOOD", "name": "Hollywood"}, {"key": "SHINOBI", "name": "Shinobi 99"}], "events": ["Life in Limbo", "Ascension Tournament", "Tower of Babel", "THE CRASH", "King of the Pit", "The Last Bell", "Kayfabe Protocol"], "createdShows": [{"showId": "monday_night_nwc", "name": "MONDAY NIGHT NWC", "day": "Monday", "brand": "NWC", "arena": "nwc_2k"}, {"showId": "wednesday_night_slaughterhouse", "name": "WEDNESDAY NIGHT SLAUGHTERHOUSE", "day": "Wednesday", "brand": "STICKUP", "arena": "stickup_2k"}, {"showId": "friday_night_jpcw", "name": "FRIDAY NIGHT JPCW", "day": "Friday", "brand": "JPCW", "arena": "jpcw_2k"}, {"showId": "saturday_night_level_99", "name": "SATURDAY NIGHT LEVEL 99", "day": "Saturday", "brand": "SHINOBI", "arena": "shinobi_island"}, {"showId": "sunday_night_core_unlocked", "name": "SUNDAY NIGHT CORE UNLOCKED", "day": "Sunday", "brand": "BUC", "arena": "bannon_2k"}, {"showId": "monday_night_iron", "name": "MONDAY NIGHT IRON", "day": "Monday", "brand": "IRONDOJO", "arena": "irondojo_2k"}, {"showId": "wednesday_night_vogue", "name": "WEDNESDAY NIGHT VOGUE", "day": "Wednesday", "brand": "HOLLYWOOD", "arena": "hollywood_2k"}, {"showId": "netfed", "name": "NetFed — Gone Viral", "day": "TBD", "brand": "NETFED", "arena": "netfed"}, {"showId": "proving_ground", "name": "The Proving Ground — Prove It", "day": "TBD", "brand": "PROVING GROUND", "arena": "proving_ground"}, {"showId": "sandlot", "name": "Sandlot — Backyard Warfare", "day": "TBD", "brand": "SANDLOT", "arena": "sandlot"}, {"showId": "war_games_tournament_turmoil", "name": "War Games Tournament Turmoil", "day": "Event", "brand": "DYNASTY", "arena": "dynasty_labyrinth"}], "pleNames": ["Custom PLE", "NXT New Year's Evil", "SNME 38", "Royal Rumble", "NXT Vengeance Day", "Elimination Chamber", "NXT Roadblock", "NXT Stand & Deliver", "WrestleMania", "Backlash", "SNME 39", "NXT Battleground", "Money in the Bank", "Night of Champions", "NXT Great American Bash", "SNME 40", "Evolution", "SummerSlam", "NXT Heatwave", "Clash in Paris", "NXT Homecoming", "Wrestlepalooza", "NXT No Mercy", "Crown Jewel", "NXT Halloween Havoc", "Survivor Series", "NXT Deadline", "Queen of the Ring", "King of the Ring"], "matchTypes": [{"id": "singles", "name": "Singles"}, {"id": "tag_2v2", "name": "Tag Team"}, {"id": "tag_3v3", "name": "6-Man Tag"}, {"id": "tag_2v3", "name": "Handicap Tag 2v3"}, {"id": "triple_threat", "name": "Triple Threat"}, {"id": "fatal_4way", "name": "Fatal 4-Way"}, {"id": "multi_5man", "name": "5-Man"}, {"id": "multi_6man", "name": "6-Man"}, {"id": "multi_7man", "name": "7-Man"}, {"id": "multi_8man", "name": "8-Man"}, {"id": "royal_rumble", "name": "Royal Rumble"}, {"id": "elimination_chamber", "name": "Elimination Chamber"}, {"id": "wargames", "name": "WarGames"}, {"id": "mitb_ladder", "name": "Money in the Bank / Ladder"}, {"id": "steel_cage", "name": "Steel Cage"}, {"id": "hiac", "name": "Hell in a Cell"}, {"id": "inferno", "name": "Inferno"}, {"id": "ambulance", "name": "Ambulance"}, {"id": "casket", "name": "Casket"}, {"id": "last_man_standing", "name": "Last Man Standing"}, {"id": "i_quit", "name": "I Quit"}, {"id": "iron_man", "name": "Iron Man"}, {"id": "three_stages_of_hell", "name": "3 Stages of Hell"}, {"id": "first_blood", "name": "First Blood"}, {"id": "table", "name": "Table"}, {"id": "finisher_match", "name": "Finisher Match"}, {"id": "gauntlet", "name": "Gauntlet"}, {"id": "dumpster", "name": "Dumpster"}, {"id": "underground", "name": "Underground"}, {"id": "submission_match", "name": "Submission"}, {"id": "falls_count_anywhere", "name": "Falls Count Anywhere"}, {"id": "battle_royal", "name": "Battle Royal"}, {"id": "extreme_rules", "name": "Extreme Rules"}], "winConditions": ["CatchOnFire", "ClimbOutOfTheCage", "Falls", "FinisherMatch", "FirstBlood", "ForceOutOfTheCage", "GrabHangingObject", "IQuit", "Ironman", "KO", "LastManStanding", "OverTheTopRope", "PinSubmission", "TableBreak", "TrapInObject"], "ruleSettings": ["BloodEnabled", "DQ", "Elimination", "EntranceInterval", "EntranceRunIn", "Falls", "MidMatchRunIn", "PinMiniGame", "PostMatchRunIn", "RingCapacity", "RingOut", "RopeBreak", "SubmissionMiniGame", "TeamAdvantage", "TimeLimit", "VitalityRegen"], "envSettings": ["DefaultFinisher", "DefaultHealth", "HIACType", "SteelCageType", "UndergroundSpectators"], "minigames": ["pin", "submission", "ladder", "cage_escape", "royal_rumble", "comeback", "trading_blows", "last_man_standing", "quit_match", "super_finisher", "hotspot"], "belts": [100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 135, 136, 137, 138, 139, 140, 141, 142, 143, 146, 147, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 163, 164, 165, 166, 167, 168, 169, 170, 171, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 192, 193, 194, 195, 196, 197, 200, 201, 202, 204, 205, 206, "BeltsData", "_Global", "_Jtables"], "logoGroups": [{"group": "LBC0_CenterPlate_Logo", "files": 1424, "est_logos": 237}, {"group": "LBS0_SidePlateCommon", "files": 1138, "est_logos": 189}, {"group": "LBS1_SidePlateL_Logo", "files": 464, "est_logos": 77}, {"group": "LBS2_SidePlateR_Logo", "files": 304, "est_logos": 50}, {"group": "LGB7_Pattern_Logo", "files": 284, "est_logos": 47}, {"group": "LGB9_CSPCenterPlate_Logo", "files": 144, "est_logos": 24}, {"group": "LGB8_Material_Logo", "files": 130, "est_logos": 21}, {"group": "LGB3_DSidePlate00_Logo", "files": 80, "est_logos": 13}, {"group": "LGB4_DSidePlate01_Logo", "files": 80, "est_logos": 13}, {"group": "LGB2_DCenterPlate_Logo", "files": 72, "est_logos": 12}, {"group": "LGB5_DSidePlate02_Logo", "files": 56, "est_logos": 9}, {"group": "LGB6_DSidePlate03_Logo", "files": 56, "est_logos": 9}], "mygmTables": ["GMMode/AI/AIModelData.jsfb", "GMMode/BeltsData.jsfb", "GMMode/Booking/BookingAssetData.jsfb", "GMMode/Brands/BrandsModelData.jsfb", "GMMode/CommissionerGoalData/ActiveCommissionerGoals.jsfb", "GMMode/CommissionerGoalData/CommonCommissionerGoals.jsfb", "GMMode/DCGs/AtomSwitchExpansions.jsfb", "GMMode/DCGs/BoolSwitchExpansions.jsfb", "GMMode/DCGs/RandomExpansionsDB.jsfb", "GMMode/DCGs/StarPhrases.jsfb", "GMMode/DCGs/ValueSwitchExpansions.jsfb", "GMMode/Dramas/DramasModelData.jsfb", "GMMode/GMModeRootTable.jsfb", "GMMode/HallOfFame/HallOfFameModelData.jsfb", "GMMode/Logistics/LogisticsAssetData.jsfb", "GMMode/Managers/Managers.jsfb", "GMMode/MatchVisualization.jsfb", "GMMode/Params.jsfb", "GMMode/Perks/PerkModelData.jsfb", "GMMode/Perks/SuperstarPerkLibrary.jsfb", "GMMode/PortraitPaths.jsfb", "GMMode/PowerCards/PowerCardModelData.jsfb", "GMMode/Scouting/ScoutingModelData.jsfb", "GMMode/ShakeUps/ShakeUpModelData.jsfb", "GMMode/Trades/TradeModelData.jsfb", "GMMode/UI/UIModelData.jsfb", "GMMode/Wrestlers/RingExperienceTable.jsfb", "GMMode/Wrestlers/WrestlerInteractionTable.jsfb", "GMMode/Wrestlers/WrestlerModelData.jsfb", "GMMode/stars.jsfb"], "mygmSystems": ["Brands", "Booking", "Dramas (358 KB)", "PowerCards (70 KB)", "Perks + SuperstarPerkLibrary", "ShakeUps", "Scouting", "Trades", "HallOfFame", "Logistics", "Managers", "CommissionerGoalData", "DCGs (dialogue/content generation)", "stars.jsfb (59 KB)", "AI/AIModelData"], "pcDrills": ["OUNCE_SJC_Tutorial", "PC_BigSlams", "PC_Final", "PC_FreePlay", "PC_Grabs", "PC_HighFlying", "PC_IQuit", "PC_Running", "PC_SpecialTechs", "PC_Strikes", "PC_TechWrestling", "PC_ThirdPerson", "PC_Weapons"], "promoFiles": ["Features/Promo/PromoMaster.jsfb", "Features/Promo/PromoScripts.jsfb", "Features/Promo/Promo_0_Self.jsfb", "Features/Promo/Promo_1_Callout.jsfb", "Features/Promo/Promo_2_SelfPromoInterrupt.jsfb", "Features/Promo/Promo_3_IssueOpenChallenge.jsfb", "Features/Promo/Promo_4_AcceptOpenChallenge.jsfb", "Features/Promo/Promo_7_PostMatchInterview.jsfb", "Features/Promo/Promo_8_PostMatchInterviewInterrupt.jsfb", "Features/Promo/Promo_Test.jsfb", "Features/Promo/Promo_Test_Draft.jsfb"], "universeActions": ["UNI_Action_0000_NoAction", "UNI_Action_0001_Disrespect", "UNI_Action_0002_Ambush", "UNI_Action_0003_Attack", "UNI_Action_0004_Attack", "UNI_Action_0005_Attack", "UNI_Action_0006_Brawl", "UNI_Action_0007_Brawl", "UNI_Action_0008_Attack", "UNI_Action_0009_Reversal", "UNI_Action_0010_Brawl", "UNI_Action_0011_Ambush", "UNI_Action_0012_Brawl", "UNI_Action_0013_Brawl", "UNI_Action_0014_Ambush", "UNI_Action_0015_Attack", "UNI_Action_0018_Reversal", "UNI_Action_0019_Attack", "UNI_Action_0020_Ambush", "UNI_Action_0021_Ambush", "UNI_Action_0022_Ambush", "UNI_Action_0023_Attack", "UNI_Action_0024_Ambush", "UNI_Action_0025_Attack", "UNI_Action_0026_Attack", "UNI_Action_0027_Reversal", "UNI_Action_0028_Attack", "UNI_Action_0029_Disrespect", "UNI_Action_0030_Disrespect", "UNI_Action_0031_Distraction", "UNI_Action_0032_Distraction", "UNI_Action_0033_Distraction", "UNI_Action_0034_Brawl", "UNI_Action_0035_Brawl", "UNI_Action_0036_Teamwork", "UNI_Action_0037_Teamwork", "UNI_Action_0038_Sportsmanship", "UNI_Action_0039_Sportsmanship", "UNI_Action_0040_Sportsmanship", "UNI_Action_0041_Fallout", "UNI_Action_0042_Sportsmanship", "UNI_Action_0043_Disrespect", "UNI_Action_0044_Disrespect", "UNI_Action_0045_Disrespect", "UNI_Action_0046_Disrespect", "UNI_Action_0047_CheapShot", "UNI_Action_0048_CheapShot", "UNI_Action_0049_Sportsmanship", "UNI_Action_0050_Disrespect", "UNI_Action_0051_CheapShot", "UNI_Action_0052_Disrespect", "UNI_Action_0053_Disrespect", "UNI_Action_0055_Disrespect", "UNI_Action_0056_Disrespect", "UNI_Action_0057_CheapShot", "UNI_Action_0058_Disrespect", "UNI_Action_0059_Teamwork", "UNI_Action_0060_Distraction", "UNI_Action_0061_Disrespect", "UNI_Action_0062_Disrespect", "UNI_Action_0063_Betrayal", "UNI_Action_0064_Distraction", "UNI_Action_0065_Fallout", "UNI_Action_0066_Distraction", "UNI_Action_0067_Distraction", "UNI_Action_0068_Distraction", "UNI_Action_0069_Teamwork", "UNI_Action_0070_Teamwork", "UNI_Action_0071_Disrespect", "UNI_Action_0072_Attack", "UNI_Action_0073_Attack", "UNI_Action_0074_Attack", "UNI_Action_0075_Sportsmanship", "UNI_Action_0076_Disrespect", "UNI_Action_0077_Ambush", "UNI_Action_0078_Ambush", "UNI_Action_0079_Attack", "UNI_Action_0080_Ambush", "UNI_Action_0081_Ambush", "UNI_Action_0082_Betrayal", "UNI_Action_0083_Betrayal", "UNI_Action_0084_Attack", "UNI_Action_0085_CheapShot", "UNI_Action_0086_Reversal", "UNI_Action_0087_Sportsmanship", "UNI_Action_0088_Sportsmanship", "UNI_Action_0089_Reversal", "UNI_Action_0091_Ambush", "UNI_Action_0092_Ambush", "UNI_Action_0093_Ambush", "UNI_Action_0094_Disrespect", "UNI_Action_0095_Disrespect", "UNI_Action_0096_Disrespect", "UNI_Action_0097_Disrespect", "UNI_Action_0098_Sportsmanship", "UNI_Action_0099_Disrespect", "UNI_Action_0100_Showdown", "UNI_Action_0101_Showdown", "UNI_Action_0104_Reversal", "UNI_Action_0105_Disrespect", "UNI_Action_0106_Sportsmanship", "UNI_Action_0107_Sportsmanship", "UNI_Action_0108_Ambush", "UNI_Action_0109_Attack", "UNI_Action_0110_Attack", "UNI_Action_0111_Attack", "UNI_Action_0112_Attack", "UNI_Action_0113_Reversal", "UNI_Action_0114_Reversal", "UNI_Action_0115_Sportsmanship", "UNI_Action_0116_Sportsmanship", "UNI_Action_0119_Ambush", "UNI_Action_0120_Attack", "UNI_Action_0121_Attack", "UNI_Action_0122_Showdown", "UNI_Action_0125_Showdown", "UNI_Action_0130_Attack", "UNI_Action_0132_Distraction", "UNI_Action_0133_Attack", "UNI_Action_0134_Distraction", "UNI_Action_0135_Teamwork", "UNI_Action_0136_Distraction", "UNI_Action_0137_Ambush", "UNI_Action_0138_Attack", "UNI_Action_0140_Attack", "UNI_Action_0141_Attack", "UNI_Action_0145_Distraction", "UNI_Action_0146_Cash-In", "UNI_Action_0147_Cash-In", "UNI_Action_0148_Cash-In", "UNI_Action_0149_Disrespect", "UNI_Action_0150_Attack", "UNI_Action_0151_Reversal", "UNI_Action_0152_Reversal", "UNI_Action_0153_Attack", "UNI_Action_0154_Reversal", "UNI_Action_0155_Distraction", "UNI_Action_0156_Distraction", "UNI_Action_0157_Disrespect", "UNI_Action_0158_Disrespect", "UNI_Action_0159_Distraction", "UNI_Action_0160_Distraction", "UNI_Action_0161_Distraction", "UNI_Action_0162_Teamwork", "UNI_Action_0163_Teamwork", "UNI_Action_0164_Ambush", "UNI_Action_0165_Sportsmanship", "UNI_Action_0166_Ambush", "UNI_Action_0167_Distraction", "UNI_Action_0168_Attack", "UNI_Action_0169_Distraction", "UNI_Action_0170_Teamwork", "UNI_Action_0171_Distraction", "UNI_Action_0172_Attack", "UNI_Action_0173_Attack", "UNI_Action_0174_Attack", "UNI_Action_0175_Distraction", "UNI_Action_0176_Teamwork", "UNI_Action_0177_Promo", "UNI_Action_0178_Promo", "UNI_Action_0179_Promo", "UNI_Action_0180_Promo", "UNI_Action_0181_Promo", "UNI_Action_0183_Disrespect", "UNI_Action_0184_CheapShot", "UNI_Action_0185_Promo", "UNI_Action_0200_Promo"], "teams": [{"team": 0, "members": [801, 802]}, {"team": 1, "members": [420, 176]}, {"team": 2, "members": [621, 754]}, {"team": 3, "members": [332, 333]}, {"team": 4, "members": [744, 740]}, {"team": 5, "members": [692, 691]}, {"team": 6, "members": [958, 396]}, {"team": 7, "members": [177, 180]}, {"team": 8, "members": [746, 707]}, {"team": 9, "members": [1422, 291]}, {"team": 10, "members": [103, 107]}, {"team": 11, "members": [576, 937]}, {"team": 12, "members": [1038, 1037]}, {"team": 13, "members": [1042, 1043]}, {"team": 14, "members": [928, 909]}, {"team": 15, "members": [123, 1129]}, {"team": 16, "members": [120, 121]}, {"team": 17, "members": [421, 422]}, {"team": 18, "members": [1291, 1292]}, {"team": 19, "members": [1296, 1297]}, {"team": 20, "members": [1301, 1300]}, {"team": 21, "members": [1230, 1245]}, {"team": 22, "members": [1206, 1322]}, {"team": 23, "members": [986, 1055]}, {"team": 24, "members": [614, 1028]}, {"team": 25, "members": [994, 1101]}, {"team": 26, "members": [1342, 1343]}, {"team": 27, "members": [612, 620]}, {"team": 28, "members": [1032, 1220]}, {"team": 29, "members": [1110, 1026]}, {"team": 30, "members": [1209, 1231]}, {"team": 31, "members": [1494, 1495]}, {"team": 32, "members": [312, 383]}, {"team": 33, "members": [1103, 969]}, {"team": 34, "members": [1479, 1208]}, {"team": 35, "members": [610, 1129]}, {"team": 36, "members": [313, 317]}, {"team": 37, "members": [1494, 157]}, {"team": 38, "members": [312, 1427]}, {"team": 39, "members": [816, 814]}], "tagFinishers": [[801, 802, 34701], [1220, 1221, 34352], [420, 384, 34169], [332, 333, 34223], [744, 740, 34329], [692, 691, 34224], [911, 912, 34241], [177, 180, 34157], [614, 746, 34272], [103, 107, 34241], [754, 621, 34344], [1038, 1037, 34312], [1042, 1043, 34315], [909, 807, 34227], [930, 1129, 34233], [1045, 1104, 34319], [1103, 969, 34297], [120, 121, 34377], [421, 422, 34323], [1291, 1292, 34385], [1296, 1297, 34350], [1301, 1300, 34338], [753, 1115, 34360], [1055, 986, 34186], [1028, 1027, 34308], [332, 333, 34223], [1342, 1343, 34361], [1422, 291, 34337], [312, 383, 34344], [312, 1427, 34344], [1230, 1245, 34199]], "showcaseDistinct": 56, "showcaseFiles": 89, "tournamentFiles": 16, "islandWorldsSample": ["Orion/Worlds/Booths/CAS.jsfb", "Orion/Worlds/Booths/CAS/CAS.jsfb", "Orion/Worlds/Booths/CAS/CAS_Objects.jsfb", "Orion/Worlds/Booths/CAS/ibl/illumination.gi.jsfb", "Orion/Worlds/Booths/Common/BoothsCommon.jsfb", "Orion/Worlds/Booths/Common/BoothsCommon_Objects.jsfb", "Orion/Worlds/Booths/MyBooth.jsfb", "Orion/Worlds/Booths/MyBooth/MyBooth.jsfb", "Orion/Worlds/Booths/MyBooth/MyBooth_Objects.jsfb", "Orion/Worlds/Interiors/RingOfAnarchy.jsfb"], "islandQuestsSample": ["Orion/Quests/DCSQuestTest.jsfb", "Orion/Quests/QuestMessages.jsfb", "Orion/Quests/QuestReleaseDates.jsfb", "Orion/Quests/QuestStoryLines.jsfb", "Orion/Quests/Story_101A.jsfb", "Orion/Quests/Story_102A.jsfb", "Orion/Quests/Story_103A.jsfb", "Orion/Quests/Story_110A.jsfb", "Orion/Quests/Story_111A.jsfb", "Orion/Quests/Story_112A.jsfb"], "islandWorlds": 127, "islandQuests": 21, "ghostWriterTables": ["CameraPresets", "CameraZooms", "Cameras", "Costumes", "GlobalFlagOption", "HubPresets", "Locations", "MatchIDs", "StorySystemAnimations", "Talk DataTables", "MoveSlotPresets"], "ghostWriterFiles": 22, "postEffects": ["8Bit", "16Bit", "BadVHS", "Sepia", "Vignette", "CrossLensFilter"], "onlineMatchData": ["UI/Screens/OnlineMenu/MatchData/OnlineMatchData.jsfb", "UI/Screens/OnlineMenu/MatchData/OnlineMatchOptions.jsfb", "UI/Screens/OnlineMenu/MatchData/OnlineMatchOptionValues.jsfb", "UI/Screens/OnlineMenu/MatchData/FilterOnlineMatchOptions.jsfb", "UI/Screens/OnlineMenu/MatchData/OnlineLobbyConfig.jsfb", "UI/Screens/OnlineMenu/MatchData/OnlineRuleTypeToArenaData.jsfb", "UI/Screens/OnlineMenu/MatchData/OnlineRuleTypeToLobbyConfig.jsfb", "UI/Screens/OnlineMenu/MatchData/RuleTypeToDisabledOptions.jsfb", "UI/Screens/OnlineMenu/MatchData/ControlledPartnersMatchTypes.jsfb"], "jukeboxTracks": ["bannon_theme.m4a", "opps_fallin.ogg", "gmg_champion.ogg", "dx.ogg", "cult.ogg", "caution.ogg", "jeans.ogg", "ceo_mindset.ogg", "sickness.mp3", "slo_burn.mp3", "dbz.m4a", "mars_japanese_denim.m4a", "mars_zumbando.m4a", "mars_dio.m4a", "mars_picadero.m4a", "mars_obscuro.m4a"], "counts": {"myriseCareerFiles": 2451, "myrisePivotal": 2, "myrisePrototype": 26, "myrisePreviousYear": 24, "bookMatches": 136, "myfactionUiPaths": 757, "cutsceneAssemblies": 3610, "cutsceneLights": 246, "cutsceneSequences": 19, "cutsceneListData": 35, "cutsceneTotal": 12728, "highlightFiles": 189, "sdbStrings": 714104, "sdbFiles": 12, "sdbOrionDbs": 6, "communityFiles": 27, "onlineFiles": 94}};
+
+function logError(msg) {
+  if (typeof console !== 'undefined' && console.error) console.error(msg);
+}
+function refuse(system, what, why) {
+  var r = { status: 'MISSING', system: system, what: what, why: why };
+  logError('BANNON_CHOOSABLE_2K26 REFUSED: ' + system + ' — ' + what + ' (' + why + ')');
+  return r;
+}
+function isMissing(v) { return !!v && v.status === 'MISSING'; }
+function rankOf(opt) {
+  if (!opt || !opt.source) return 1;
+  if (opt.source === 'Bannon') return 0;
+  if (opt.source === '2K26') return 2;
+  return 1;
+}
+function bannonFirst(list) {
+  return list.slice().sort(function (a, b) { return rankOf(a) - rankOf(b); });
+}
+function opt(id, label, source, extra) {
+  var o = { id: id, label: label, source: source };
+  if (extra) for (var k in extra) o[k] = extra[k];
+  return o;
+}
+
+// ------------------------------------------------------------------ pickers
+function showOptions() {
+  var out = [];
+  DATA.shows.forEach(function (s) {
+    out.push(opt(s.id, s.name, 'Bannon', { day: s.day, brand: s.brand, arena: s.arena }));
+  });
+  DATA.createdShows.forEach(function (s) {
+    out.push(opt('created:' + s.showId, s.name, 'Bannon',
+      { day: s.day, brand: s.brand, arena: s.arena, profile: true }));
+  });
+  DATA.events.forEach(function (e) {
+    out.push(opt('event:' + e, e, 'Bannon', { kind: 'book-event' }));
+  });
+  DATA.pleNames.forEach(function (name) {
+    out.push(opt('ple:' + name, name, '2K26', { kind: 'ple-slot' }));
+  });
+  return bannonFirst(out);
+}
+function universeOptions() {
+  var out = DATA.universeActions.map(function (a) {
+    return opt(a, a, '2K26', { kind: 'universe-action' });
+  });
+  DATA.pleNames.forEach(function (name) {
+    out.push(opt('show:' + name, name, '2K26', { kind: 'universe-show' }));
+  });
+  return bannonFirst(out);
+}
+function wizardOptions() {
+  var out = DATA.shows.map(function (s) {
+    return opt(s.id, s.name, 'Bannon', { day: s.day, brand: s.brand });
+  });
+  DATA.pleNames.forEach(function (name) {
+    out.push(opt('ple:' + name, name, '2K26', { kind: 'ple-slot' }));
+  });
+  return bannonFirst(out);
+}
+function universeWizard(opts) {
+  opts = opts || {};
+  var shows = DATA.shows.map(function (s) { return s.id; });
+  var chosen = opts.shows || [];
+  for (var i = 0; i < chosen.length; i++) {
+    if (shows.indexOf(chosen[i]) < 0)
+      return refuse('Universe Wizard', 'show ' + chosen[i], 'not one of the 7 Bannon weekly shows');
+  }
+  if (opts.month !== undefined && (opts.month < 1 || opts.month > 12))
+    return refuse('Universe Wizard', 'month ' + opts.month, 'month must be 1-12');
+  return { status: 'OK', shows: chosen, pleSlots: DATA.pleNames.length,
+    note: 'Bannon-original wizard on the 2K26 structure' };
+}
+function draftMove(starId, fromShow, toShow) {
+  if (typeof starId !== 'number')
+    return refuse('Draft', 'star ' + starId, 'draft pool is keyed by 2K26 charId (number)');
+  if (!tier0.data.mygmStars)
+    return refuse('Draft', 'star ' + starId, 'loadTier0() has not loaded the 479 stars yet');
+  var found = false;
+  for (var i = 0; i < tier0.data.mygmStars.stars.length; i++) {
+    if (tier0.data.mygmStars.stars[i][0] === starId) { found = true; break; }
+  }
+  if (!found) return refuse('Draft', 'star ' + starId, 'charId is not one of the 479 decoded stars');
+  return { status: 'OK', starId: starId, from: fromShow, to: toShow,
+    note: 'max 8 drafted per playthrough (enforced by the caller)' };
+}
+function draftPool() {
+  if (!tier0.data.mygmStars)
+    return refuse('Draft', '479-star draft pool', 'loadTier0() has not loaded wwe2k26-mygm-stars.json yet');
+  return tier0.data.mygmStars.stars.map(function (row) {
+    return { starId: row[0], source: '2K26', name: null,
+      nameNote: 'REFUSED: star display names live in Sdb strings, hash join open' };
+  });
+}
+function watchShowOptions() {
+  return DATA.shows.map(function (s) {
+    return opt(s.id, s.name, 'Bannon', { day: s.day, brand: s.brand });
+  });
+}
+function promoOptions() {
+  var playable = ['Self', 'Callout', 'SelfPromoInterrupt', 'IssueOpenChallenge',
+    'AcceptOpenChallenge', 'PostMatchInterview', 'PostMatchInterviewInterrupt'];
+  return DATA.promoFiles.map(function (f) {
+    var kind = 'playable';
+    if (f.indexOf('PromoMaster') === 0 || f.indexOf('PromoScripts') === 0) kind = 'system';
+    else if (f.indexOf('Promo_Test') === 0) kind = 'test';
+    return opt(f, f, '2K26', { kind: kind });
+  });
+}
+function mygmOptions() {
+  var out = DATA.mygmTables.map(function (t) { return opt(t, t, '2K26', { kind: 'mygm-table' }); });
+  DATA.mygmSystems.forEach(function (s) {
+    out.push(opt('system:' + s, s, '2K26', { kind: 'mygm-system' }));
+  });
+  return out;
+}
+function mygmStars() {
+  if (!tier0.data.mygmStars)
+    return refuse('MyGM', '479 stars', 'loadTier0() has not loaded wwe2k26-mygm-stars.json yet');
+  return tier0.data.mygmStars.stars.map(function (row) { return { starId: row[0], source: '2K26' }; });
+}
+function mygmPhrases() {
+  if (!tier0.data.mygmStars)
+    return refuse('MyGM', '63 star phrases', 'loadTier0() has not loaded wwe2k26-mygm-stars.json yet');
+  return tier0.data.mygmStars.star_phrases.map(function (row) { return { phraseId: row[0], source: '2K26' }; });
+}
+function myriseOptions() {
+  var out = [
+    opt('pivotal:male', 'CareerPivotalChoiceOverride', '2K26', { kind: 'pivotal-choice' }),
+    opt('pivotal:female', 'CareerPivotalChoiceOverride_Female', '2K26', { kind: 'pivotal-choice' })
+  ];
+  for (var i = 0; i < 26; i++)
+    out.push(opt('prototype:' + i, 'MyRISE prototype ' + i, '2K26', { kind: 'prototype' }));
+  for (var j = 0; j < 24; j++)
+    out.push(opt('previous-year:' + j, 'MyRISE previous-year ' + j, '2K26', { kind: 'previous-year' }));
+  return out;
+}
+function myriseChapter(id) {
+  return refuse('MyRISE', 'chapter ' + id, 'chapter contents live in Features/MyCAREER/CareerChapters.jsfb, not decoded');
+}
+function storyOptions() {
+  var out = [];
+  for (var i = 0; i < DATA.showcaseDistinct; i++)
+    out.push(opt('showcase-file:' + i, 'Showcase file ' + i + ' of 56 distinct', '2K26', { kind: 'showcase-file' }));
+  return out;
+}
+function showcaseSubject(id) {
+  return refuse('Showcase / Story Mode', 'subject ' + id, '2K26 subject is an OWNER decision; Bannon Story Mode is built from the 136 OTTR book matches instead');
+}
+function myfactionOptions() {
+  return [opt('bannon-cards', 'Bannon Cards (offline collection)', 'Bannon', { kind: 'offline-collection' })];
+}
+function tournamentOptions() {
+  var out = [];
+  for (var i = 0; i < DATA.tournamentFiles; i++)
+    out.push(opt('tournament-file:' + i, 'Tournament file ' + i + ' of 16', '2K26', { kind: 'tournament-file' }));
+  out.push(opt('bannon-bracket', 'Bannon bracket builder', 'Bannon', { kind: 'bracket-builder' }));
+  return out;
+}
+function tournamentFlow(id) {
+  return refuse('Tournament', 'flow ' + id, 'flow values live in TournamentFlow_Screens, not decoded');
+}
+function islandOptions() {
+  var out = DATA.islandWorldsSample.map(function (w) { return opt(w, w, '2K26', { kind: 'island-world' }); });
+  DATA.islandQuestsSample.forEach(function (q) {
+    out.push(opt(q, q, '2K26', { kind: 'island-quest' }));
+  });
+  return out;
+}
+function islandQuestStory(id) {
+  return refuse('Island', 'quest story ' + id, 'Story_* quest contents live in Orion/Quests/*.jsfb, no source in hand');
+}
+function pcOptions() {
+  return DATA.pcDrills.map(function (d) { return opt(d, d, '2K26', { kind: 'pc-drill' }); });
+}
+function ghostWriterOptions() {
+  return DATA.ghostWriterTables.map(function (t) { return opt(t, t, '2K26', { kind: 'ghostwriter-table' }); });
+}
+function ghostWriterTable(id) {
+  if (DATA.ghostWriterTables.indexOf(id) >= 0)
+    return refuse('GhostWriter', 'table ' + id, 'table NAME is documented; all 22 files are missing (bf01, ~500 KB), contents not decoded');
+  return refuse('GhostWriter', 'table ' + id, 'not one of the 11 documented GhostWriter tables');
+}
+function jukeboxOptions() {
+  return DATA.jukeboxTracks.map(function (t) { return opt(t, t, 'Bannon', { kind: 'deployed-track' }); });
+}
+function jukeboxTracks2K() {
+  return refuse('Jukebox', '2K26 track list', 'MusicList.jsfb (64 KB) missing, not extracted');
+}
+function championshipOptions() {
+  var out = DATA.belts.map(function (b) {
+    return opt('belt:' + b, 'Belt ' + b, '2K26', { kind: 'belt', nameNote: 'REFUSED: display names live in Sdb, hash join open' });
+  });
+  DATA.logoGroups.forEach(function (g) {
+    out.push(opt('logogroup:' + g.group, g.group, '2K26', { kind: 'logo-group', estLogos: g.est_logos }));
+  });
+  out.push(opt('mitb-creator', 'Money in the Bank creator', '2K26', { kind: 'mitb-creator' }));
+  return out;
+}
+function beltName(beltId) {
+  return refuse('Championships', 'belt ' + beltId + ' display name', 'belt names live in Sdb strings, hash join open');
+}
+function matchTypeOptions() {
+  var out = DATA.matchTypes.map(function (m) { return opt(m.id, m.name, '2K26', { kind: 'match-type' }); });
+  DATA.winConditions.forEach(function (w) { out.push(opt('win:' + w, w, '2K26', { kind: 'win-condition' })); });
+  DATA.ruleSettings.forEach(function (r) { out.push(opt('rule:' + r, r, '2K26', { kind: 'rule-setting' })); });
+  DATA.envSettings.forEach(function (e) { out.push(opt('env:' + e, e, '2K26', { kind: 'env-setting' })); });
+  DATA.minigames.forEach(function (g) { out.push(opt('minigame:' + g, g, '2K26', { kind: 'minigame' })); });
+  return out;
+}
+function matchTypeForConfig(index) {
+  return refuse('Match types', 'config ' + index + ' -> match type', 'config->type mapping needs GameTypeData.jsfb (bf01, not extracted)');
+}
+function matchCreatorConfig(index) {
+  if (!tier0.data.matchCreator)
+    return refuse('Match types', 'config ' + index, 'loadTier0() has not loaded wwe2k26-match-creator-tables.json yet');
+  var c = tier0.data.matchCreator.configs[index];
+  if (!c) return refuse('Match types', 'config ' + index, 'only 156 configs decoded (0-155)');
+  return { status: 'OK', index: index, config: c, source: '2K26' };
+}
+function stableOptions() {
+  var out = DATA.teams.map(function (t) {
+    return opt('team:' + t.team, 'Team ' + t.team + ' (charIds ' + t.members.join(', ') + ')', '2K26',
+      { kind: 'team', members: t.members, nameNote: 'REFUSED: team names live in Sdb, hash join open' });
+  });
+  DATA.tagFinishers.forEach(function (f, i) {
+    out.push(opt('tagfinisher:' + i, 'Tag finisher ' + f[0] + '+' + f[1] + ' clip ' + f[2], '2K26', { kind: 'tag-finisher' }));
+  });
+  return out;
+}
+function teamName(teamIndex) {
+  return refuse('Stables', 'team ' + teamIndex + ' name', 'team names live in Sdb strings, hash join open');
+}
+function postEffectOptions() {
+  return DATA.postEffects.map(function (p) { return opt(p, p, '2K26', { kind: 'post-effect' }); });
+}
+function onlineOptions() {
+  return DATA.onlineMatchData.map(function (f) { return opt(f, f, '2K26', { kind: 'online-match-data' }); });
+}
+function stringOptions() {
+  var out = [];
+  for (var i = 0; i < 12; i++)
+    out.push(opt('sdb-lang:' + i, 'Sdb language DB ' + i + ' of 12', '2K26', { kind: 'string-db' }));
+  for (var j = 0; j < 6; j++)
+    out.push(opt('sdb-orion:' + j, 'Orion string DB ' + j + ' of 6', '2K26', { kind: 'orion-string-db' }));
+  return out;
+}
+function stringLookup(key) {
+  if (typeof window !== 'undefined' && window.BANNON_SDB2K26 && window.BANNON_SDB2K26.lookup)
+    return window.BANNON_SDB2K26.lookup(key);
+  return refuse('String DBs', 'lookup ' + key, 'BANNON_SDB2K26 brick is not loaded in this build');
+}
+function refusedSystems() {
+  return [
+    refuse('MyStats', 'all stats', 'MyStats_Database.db 139 KB not extracted'),
+    refuse('Director', 'all camera direction', 'director2_wwe.iff 1.78 MB not extracted'),
+    refuse('Hide / culling', 'all culling data', 'HideCtrlData 6.8 MB not extracted'),
+    refuse('Tutorials / FTUE', 'all tutorials', 'TutorialModes.jsfb + FTUE subtitles missing')
+  ];
+}
+
+// ------------------------------------------------------------------ Tier 0
+var TIER0_URLS = {
+  universe: 'assets/modes/wwe2k26-universe-data.json',
+  mygmStars: 'assets/modes/wwe2k26-mygm-stars.json',
+  matchCreator: 'assets/matchtypes/wwe2k26-match-creator-tables.json',
+  teams: 'assets/creation/wwe2k26-tier0-teams.json',
+  tier23: 'assets/data/wwe2k26-tier23-tables.json'
+};
+var TIER0_EXPECTED = {
+  universeShows: 29, mygmStars: 479, mygmPhrases: 63,
+  matchConfigs: 156, teams: 40, tagFinishers: 31
+};
+var tier0 = { loaded: false, data: {}, errors: [] };
+function fetchJson(fetcher, url) {
+  return fetcher(url).then(function (res) {
+    if (!res || typeof res.json !== 'function') throw new Error('no .json() for ' + url);
+    if (typeof res.ok !== 'undefined' && !res.ok) throw new Error('HTTP ' + res.status + ' for ' + url);
+    return res.json();
+  });
+}
+function loadTier0(fetcher) {
+  var f = fetcher || (typeof fetch !== 'undefined' ? fetch : null);
+  if (!f) {
+    tier0.errors = ['no fetch available in this environment'];
+    logError('loadTier0 REFUSED: no fetch available in this environment');
+    return Promise.resolve({ ok: false, errors: tier0.errors.slice() });
+  }
+  var keys = Object.keys(TIER0_URLS);
+  var jobs = keys.map(function (k) {
+    return fetchJson(f, TIER0_URLS[k]).then(function (d) { tier0.data[k] = d; },
+      function (e) { tier0.errors.push(k + ': ' + e.message); });
+  });
+  return Promise.all(jobs).then(function () {
+    var errs = tier0.errors.slice();
+    function countCheck(label, actual, expected) {
+      if (actual !== expected) errs.push(label + ': expected ' + expected + ', got ' + actual);
+    }
+    if (tier0.data.universe) countCheck('universe shows', (tier0.data.universe.shows || []).length, TIER0_EXPECTED.universeShows);
+    else errs.push('universe-data.json not loaded');
+    if (tier0.data.mygmStars) {
+      countCheck('mygm stars', (tier0.data.mygmStars.stars || []).length, TIER0_EXPECTED.mygmStars);
+      countCheck('mygm star phrases', (tier0.data.mygmStars.star_phrases || []).length, TIER0_EXPECTED.mygmPhrases);
+    } else errs.push('wwe2k26-mygm-stars.json not loaded');
+    if (tier0.data.matchCreator) countCheck('match-creator configs', (tier0.data.matchCreator.configs || []).length, TIER0_EXPECTED.matchConfigs);
+    else errs.push('wwe2k26-match-creator-tables.json not loaded');
+    if (tier0.data.teams) countCheck('teams', (tier0.data.teams.teams || []).length, TIER0_EXPECTED.teams);
+    else errs.push('wwe2k26-tier0-teams.json not loaded');
+    if (tier0.data.tier23) countCheck('tag finishers', (tier0.data.tier23.tag_finishers || []).length, TIER0_EXPECTED.tagFinishers);
+    else errs.push('wwe2k26-tier23-tables.json not loaded');
+    tier0.errors = errs;
+    tier0.loaded = errs.length === 0;
+    if (!tier0.loaded) logError('loadTier0 REFUSED: ' + errs.join('; '));
+    return { ok: tier0.loaded, errors: errs.slice() };
+  });
+}
+
+// ------------------------------------------------------------------ status
+function totalOptions() {
+  var n = 0;
+  DATA.systems.forEach(function (s) { n += s.choosableNow; });
+  return n;
+}
+function status() {
+  return {
+    version: '1.0.0-draft', systems: DATA.systems.length,
+    listedBefore: DATA.systems.reduce(function (a, s) { return a + s.listedBefore; }, 0),
+    choosableNow: totalOptions(),
+    choosableSystems: DATA.systems.filter(function (s) { return s.choosableNow > 0; }).length,
+    refusedSystems: DATA.systems.filter(function (s) { return s.status === 'REFUSED'; }).map(function (s) { return s.id; }),
+    countsOnlySystems: DATA.systems.filter(function (s) { return s.status === 'COUNTS_ONLY'; }).map(function (s) { return s.id; }),
+    tier0Loaded: tier0.loaded
+  };
+}
+
+var API = {
+  version: '1.0.0-draft', generated: '2026-11-23',
+  sourceGame: 'WWE 2K26 v1.06 (FitGirl) — structure + decoded Tier 0 only',
+  systems: DATA.systems, shows: DATA.shows, brands: DATA.brands,
+  showOptions: showOptions, universeOptions: universeOptions,
+  wizardOptions: wizardOptions, universeWizard: universeWizard,
+  draftMove: draftMove, draftPool: draftPool,
+  watchShowOptions: watchShowOptions, promoOptions: promoOptions,
+  mygmOptions: mygmOptions, mygmStars: mygmStars, mygmPhrases: mygmPhrases,
+  myriseOptions: myriseOptions, myriseChapter: myriseChapter,
+  storyOptions: storyOptions, showcaseSubject: showcaseSubject,
+  myfactionOptions: myfactionOptions, tournamentOptions: tournamentOptions,
+  tournamentFlow: tournamentFlow, islandOptions: islandOptions,
+  islandQuestStory: islandQuestStory, pcOptions: pcOptions,
+  ghostWriterOptions: ghostWriterOptions, ghostWriterTable: ghostWriterTable,
+  jukeboxOptions: jukeboxOptions, jukeboxTracks2K: jukeboxTracks2K,
+  championshipOptions: championshipOptions, beltName: beltName,
+  matchTypeOptions: matchTypeOptions, matchTypeForConfig: matchTypeForConfig,
+  matchCreatorConfig: matchCreatorConfig, stableOptions: stableOptions,
+  teamName: teamName, postEffectOptions: postEffectOptions,
+  onlineOptions: onlineOptions, stringOptions: stringOptions,
+  stringLookup: stringLookup, refusedSystems: refusedSystems,
+  bannonFirst: bannonFirst, refuse: refuse, isMissing: isMissing,
+  tier0Urls: TIER0_URLS, tier0Expected: TIER0_EXPECTED, tier0: tier0,
+  loadTier0: loadTier0, status: status
+};
+if (typeof window !== 'undefined') { window.BANNON_CHOOSABLE_2K26 = API; }
+</script>
