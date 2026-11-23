@@ -42,19 +42,21 @@
   "tbd_records": 5596,
   "unnamed_records": 887,
   "wrestlers_2k26": 673,
-  "wrestlers_named": 26,
-  "wrestlers_unnamed": 647,
+  "wrestlers_named": 30,
+  "wrestlers_unnamed": 643,
   "slots_per_moveset": 358,
-  "slots_assigned_total": 156905,
+  "slots_assigned_total": 158917,
   "slots_total": 240934,
-  "fill_pct": 65.1,
-  "avg_slots_per_wrestler": 233.1,
+  "fill_pct": 66.0,
+  "avg_slots_per_wrestler": 236.1,
   "curated_109_fill_median": 75,
   "curated_109_fill_min": 0,
   "curated_109_fill_max": 84,
   "pancrase_wrestlers": 3,
   "pancrase_moves": 150,
-  "pancrase_slotted": 114
+  "pancrase_slotted": 114,
+  "hand_built_movesets": 8,
+  "empty_movesets_remaining": 0
  },
  "naming": {
   "scheme": "SPEC \u00a73 (Mars): source-game prefix on cross-game collisions; numbering in source order within one game; TBD/unnamed never become display names.",
@@ -553,8 +555,9 @@
   "G4_clip_linkage": "CLOSED 2026-11-21/22: move->clip linkage landed (assets/moves/2k26/move-clip-linkage.json, 932 verified moves) + 97 decoded AnimIT clips (PR #231) + retargeter (PR #307).",
   "G5_vector_semantics": "f1/f3/f6 vectors + slot f1/f2/f3/f4 recorded raw, meanings open.",
   "G10_tag_finishers": "TagFinisherData.jsfb NOT local (not in the extracted subsets pulled down); MoveSetPatch/InvalidMovesetMoves semantics still open. 30-minute job once the file is in hand.",
-  "wrestler_names": "631 of 673 wrestlers have no verified name (CharacterMapping.jsfb / Sdb string tables not pulled locally). Movesets are keyed by charId; names fill in when the mapping lands.",
-  "pancrase_fill": "Pancrase 3 are 38/358 slotted \u2014 the fill lane (~/workspace/moveset-fill/) fills them to the full 358 shape from the pooled library per Mars 2026-11-20 ~10:09."
+  "wrestler_names": "643 of 673 roster entries are still charId-only (CharacterMapping.jsfb / Sdb string tables not pulled locally). Movesets are keyed by charId; names fill in when the mapping lands. Four names landed 2026-11-22 from the model audit wave 2 (PR #385).",
+  "pancrase_fill": "Pancrase 3 are 38/358 slotted \u2014 the fill lane (~/workspace/moveset-fill/) fills them to the full 358 shape from the pooled library per Mars 2026-11-20 ~10:09.",
+  "empty_movesets": "CLOSED 2026-11-22: all 8 charIds that shipped with 0 assigned slots (249 Heenan, 273 Ring Bell Staff, 274 NPC dummy, 276 skeleton, 374 Heyman, 444 Stephanie manager, 554 Cole, 663 Patton) now have hand-built movesets from the game's shared manager/referee templates + research (see hand_built_fills). Gaps.md #12 closed with it."
  },
  "plug_in_points": {
   "fill_lane": "~/workspace/moveset-fill/ \u2014 fills sparse movesets (Pancrase 3 first) to the full 358 shape from the pooled library. It reads movesets/2k26/*.json + 2k26-moves.json as the pool.",
@@ -594,5 +597,22 @@
   "skipped_records": 3,
   "note": "Conditional patch: a slot changes only when its current move equals the record expected move. The three slot-34 records did not apply (currents moved on). Wildcard record (no charId) applied to 33 wrestlers at slot 181."
  },
- "landed": "2026-11-22, full-2K26-pull lane (c): full library + src/data/moveset2k26.ts + MovesetBrowser 2K26 panel (PR vs muse/web-upgrade)"
+ "landed": "2026-11-22, full-2K26-pull lane (c): full library + src/data/moveset2k26.ts + MovesetBrowser 2K26 panel (PR vs muse/web-upgrade)",
+ "hand_built_fills": {
+  "built": "2026-11-22",
+  "order": "Mars 2026-11-22 ~19:45: the 8 empty-moveset people get researched real movesets matching their characters.",
+  "method": "Base = 2K26's own shared templates (managers: charId 1238 Albano, 283 slots; referee/staff: charId 684 Mike Rome, 220 slots) \u2014 the game itself shares these movesets across managers/referees. Signature/finisher block (slots 38-47) + situation-matched slots customized per person from public research + each character's own decoded 36-vector. Every move is a NAMED record in 2k26-moves.json. Decoded vectors kept untouched; provenance recorded in each file's built_moveset block.",
+  "characters": {
+   "249": "Bobby \"The Brain\" Heenan \u2014 finisher Sleeper Hold 1 (Cagematch signature move; no documented finisher).",
+   "374": "Paul Heyman \u2014 bulldogs + neckbreakers from his own 36-vector; no documented finisher (39 matches, mostly tags/handicaps).",
+   "554": "Michael Cole \u2014 finisher Ankle Lock 1 (the \"An-Cole-Lock\", WM27); Swagger-trained leg offense.",
+   "444": "Stephanie McMahon \u2014 finisher Pedigree 2; signatures DDT, Thesz press, spear, monkey flip, surfboard, slap, powerbomb.",
+   "663": "Referee Chad Patton \u2014 shared referee set; sig block from his own 36-vector (one match ever, vs Jericho 2005 \u2014 he lost).",
+   "273": "Ring Bell Staff 2017 \u2014 staff template; no real person.",
+   "274": "NON PLAYABLE CHARACTER \u2014 dummy-slot template fill; no person, no invented name.",
+   "276": "Unnamed skeleton slot \u2014 template fill; no name anywhere, stays null."
+  },
+  "not_touched": "moveset_2k26_index.json (PR #278) is verified-decoded only \u2014 these fills are hand-built, so no entries were added. roster_movesets.json is auto-generated by gen_roster_movesets.cjs and does not cover these 8 characters; left alone.",
+  "report": "~/workspace/bannon-empty-movesets/REPORT.md"
+ }
 }
