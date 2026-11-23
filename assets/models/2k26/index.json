@@ -6,14 +6,414 @@
    "mcd.py": "8433a88baf6cc6853b901ae59dbdfe2c",
    "mcd2glb.py": "4a99f6feb3361d4ae3f50dfaf3d04022"
   },
-  "reconverted": "2026-11-21",
+  "femref": "ADDED 2026-11-22 (lane (b)2): 14 female-referee stock models from bakedfile01 (260_Referee_F_00/20/30/40/50/60/70/80/90 + 261_Referee_F_2_00/10/20/30/40) \u2014 the 14 .mcds never pulled in the first pass; converted with the fixed converter, textured with real .tex colour (npc outfit atlas + head/eye), gate A0-A8 PASS. Stock set now 71 characters / 94 GLBs.",
   "gate": "119/119 PASS \u2014 tools/mcd2glb/verify_gate.py (PR #198) A1 + A3 + A4, plus A2' numeric UV proof vs the flipped GLBs (v_new == 1 - v_old, bit-exact). See verify-gate-report.json and README.md.",
-  "textures": "TEXTURED 2026-11-22 (lane (b) MODELS, full 2K26 pull): all 80 character GLBs embedded with real 2K26 .tex colour textures from bakedfile01/03 (raw BC wrapped via dds_wrap.py, embedded by texture_stock.py \u2014 stock adaptation of the repo wave-3g texture_glbs.py). Shared referee outfits from Characters/_Shared/Textures/ (ref_m/f_*). Gate A0-A8 PASS (verify-gate-stock-report.json). Arena GLBs still untextured (lane (e) territory). Also fixes 2 stale bytes/md5 entries (cody_rhodes + cm_punk default_attire).",
+  "reconverted": "2026-11-21",
+  "rig_175": "RE-RIGGED 2026-11-22 (lane (i3) REFEREE CONVERSION, working-game program): the 24 referee default GLBs re-rigged onto the fixed 2K26 universal 175-joint rig (PR #217 rig, Locomotive template PR #302: named weight transfer from the ZYX-fixed Cody reference, vector joint-0 weight stripped, skeleton + IBMs verbatim from the reference). Sources are the TEXTURED stock GLBs (lane (b) MODELS texture run, gate A0-A8 PASS) \u2014 these 24 now carry real colour textures AND the universal rig. Gates V1-V9 + A0/A1/A2/A5/A6/A8/V4b + A10/A11 PASS on all 24 (A2: 21 clean + 3 npc-atlas per stock rule); idle renders (real 2K26 idle frame, Entrance 8407 f1355) in docs/referee-rig/renders/.",
+  "rig_175_pr2": "RE-RIGGED 2026-11-23 (lane (i3c) REFEREE CONVERSION PR 2, working-game program): the 2 remaining female-referee default GLBs (REFEREE_F_00 charId 260 + REFEREE_F_2_00 charId 261, #396 stock conversions) re-rigged onto the fixed 2K26 universal 175-joint rig (female reference, Locomotive template PR #302). Gates V1-V9 + A0/A1/A2/A5/A6/A8/V4b + A10/A11 PASS on both (A2: npc-atlas per stock rule, face 99%). Idle renders (real 2K26 idle frame) in docs/referee-rig/renders/; note in docs/referee-rig/REPORT-260-261.md.",
   "sources_mcd": "157 .mcd files from 6 extracted CAKs (bakedfile01/02/03/52); 0 missing.",
   "textured": "2026-11-22",
-  "femref": "ADDED 2026-11-22 (lane (b)2): 14 female-referee stock models from bakedfile01 (260_Referee_F_00/20/30/40/50/60/70/80/90 + 261_Referee_F_2_00/10/20/30/40) \u2014 the 14 .mcds never pulled in the first pass; converted with the fixed converter, textured with real .tex colour (npc outfit atlas + head/eye), gate A0-A8 PASS. Stock set now 71 characters / 94 GLBs.",
-  "rig_175": "RE-RIGGED 2026-11-22 (lane (i3) REFEREE CONVERSION, working-game program): the 24 referee default GLBs re-rigged onto the fixed 2K26 universal 175-joint rig (PR #217 rig, Locomotive template PR #302: named weight transfer from the ZYX-fixed Cody reference, vector joint-0 weight stripped, skeleton + IBMs verbatim from the reference). Sources are the TEXTURED stock GLBs (lane (b) MODELS texture run, gate A0-A8 PASS) \u2014 these 24 now carry real colour textures AND the universal rig. Gates V1-V9 + A0/A1/A2/A5/A6/A8/V4b + A10/A11 PASS on all 24 (A2: 21 clean + 3 npc-atlas per stock rule); idle renders (real 2K26 idle frame, Entrance 8407 f1355) in docs/referee-rig/renders/."
+  "textures": "TEXTURED 2026-11-22 (lane (b) MODELS, full 2K26 pull): all 80 character GLBs embedded with real 2K26 .tex colour textures from bakedfile01/03 (raw BC wrapped via dds_wrap.py, embedded by texture_stock.py \u2014 stock adaptation of the repo wave-3g texture_glbs.py). Shared referee outfits from Characters/_Shared/Textures/ (ref_m/f_*). Gate A0-A8 PASS (verify-gate-stock-report.json). Arena GLBs still untextured (lane (e) territory). Also fixes 2 stale bytes/md5 entries (cody_rhodes + cm_punk default_attire)."
  },
+ "_totals": {
+  "bytes": 459576028,
+  "characters": 71,
+  "glbs": 133,
+  "tris": 4930927,
+  "verts": 4229463
+ },
+ "arena": [
+  {
+   "glb": "assets/models/2k26/arena/apron01__bakedfile01.glb",
+   "meshes": 2,
+   "verts": 1960,
+   "tris": 3648,
+   "bytes": 164064,
+   "md5": "697dd55bc50f2d2e1fad7702b8409bf2",
+   "source": "bakedfile01/Arena/Global/Apron/Apron01.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/apron01__bakedfile03.glb",
+   "meshes": 2,
+   "verts": 1960,
+   "tris": 3648,
+   "bytes": 164064,
+   "md5": "5feceaacecca52bff8262edc1a5e9878",
+   "source": "bakedfile03/Arena/Global/Apron/Apron01.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/arena_chair__bakedfile01.glb",
+   "meshes": 4,
+   "verts": 1484,
+   "tris": 352,
+   "bytes": 71712,
+   "md5": "b726d0bb9a8d35ab02870700e795fc68",
+   "source": "bakedfile01/Arena/Global/Arena_Chair/Arena_Chair.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/barricade_modern_led__bakedfile01.glb",
+   "meshes": 24,
+   "verts": 71611,
+   "tris": 48448,
+   "bytes": 2783280,
+   "md5": "f94820bdf9b39ba477b998e297efb5d9",
+   "source": "bakedfile01/Arena/Commonness/Barricade/Modern_LED/Barricade_Modern_LED.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/barricade_modern_led_full_a__bakedfile01.glb",
+   "meshes": 1,
+   "verts": 56,
+   "tris": 38,
+   "bytes": 4252,
+   "md5": "5049f4fdb803da9312db7e2b181644f8",
+   "source": "bakedfile01/Arena/Commonness/Barricade/Modern_LED_Full_A/Barricade_Modern_LED_Full_A.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/barricade_modern_led_full_b__bakedfile01.glb",
+   "meshes": 1,
+   "verts": 54,
+   "tris": 40,
+   "bytes": 4172,
+   "md5": "cd0b54ad7cb24ccde3f5366474f76f8f",
+   "source": "bakedfile01/Arena/Commonness/Barricade/Modern_LED_Full_B/Barricade_Modern_LED_Full_B.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/corner_post__bakedfile01.glb",
+   "meshes": 1,
+   "verts": 1788,
+   "tris": 2728,
+   "bytes": 133228,
+   "md5": "76f0f331ef8c739dcc899c7a021f67dd",
+   "source": "bakedfile01/Arena/Global/Corner_Post/Corner_Post.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/curtain__bakedfile01.glb",
+   "meshes": 5,
+   "verts": 17939,
+   "tris": 10872,
+   "bytes": 683360,
+   "md5": "3b366271325fe7f6f4dfdb93d7c405e5",
+   "source": "bakedfile01/Arena/Commonness/Curtain/Curtain_0004/curtain.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/fence__bakedfile01.glb",
+   "meshes": 7,
+   "verts": 73454,
+   "tris": 37102,
+   "bytes": 3462604,
+   "md5": "aee83e0a4f10565b4bce848942b05df7",
+   "source": "bakedfile01/Arena/Commonness/Fence/Modern_2017_No_Lights/Fence.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/fleet_center_double_banner__bakedfile01.glb",
+   "meshes": 2,
+   "verts": 736,
+   "tris": 368,
+   "bytes": 37184,
+   "md5": "e4e7e44030a9703c15bfd8e9a8c8eb0e",
+   "source": "bakedfile01/Arena/Stadium/Fleet_Center_Double_Banner/Fleet_Center_Double_Banner.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/fleet_center_single_banner__bakedfile03.glb",
+   "meshes": 2,
+   "verts": 368,
+   "tris": 184,
+   "bytes": 19880,
+   "md5": "27cced4aeeeef587e2251f8ede2bf24e",
+   "source": "bakedfile03/Arena/Stadium/Fleet_Center_Single_Banner/Fleet_Center_Single_Banner.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/fleetcenter_ads__bakedfile01.glb",
+   "meshes": 8,
+   "verts": 1991,
+   "tris": 373,
+   "bytes": 97916,
+   "md5": "34bc8bef9f61ea293c0537976fac93c9",
+   "source": "bakedfile01/Arena/Stadium/FleetCenter_Ads/FleetCenter_Ads.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/fleetcenter_new__bakedfile01.glb",
+   "meshes": 71,
+   "verts": 362284,
+   "tris": 43092,
+   "bytes": 15471476,
+   "md5": "a818907156048fc426c996ed656dab5c",
+   "source": "bakedfile01/Arena/Stadium/FleetCenter_New/FleetCenter_New.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/fleetcenter_new__bakedfile03.glb",
+   "meshes": 71,
+   "verts": 400889,
+   "tris": 36837,
+   "bytes": 17132408,
+   "md5": "0d355d76e4b10efbb245899c18a44079",
+   "source": "bakedfile03/Arena/Stadium/FleetCenter_New/FleetCenter_New.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/floor__bakedfile01.glb",
+   "meshes": 15,
+   "verts": 1421,
+   "tris": 1197,
+   "bytes": 80256,
+   "md5": "b9387904f0d6de2041bb31452f4b6d50",
+   "source": "bakedfile01/Arena/Commonness/Floor/00128_Raw_2024/Floor.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/floor_mattress__bakedfile01.glb",
+   "meshes": 22,
+   "verts": 1425,
+   "tris": 1003,
+   "bytes": 71716,
+   "md5": "a8af6e4151e63aa157fa346d78299841",
+   "source": "bakedfile01/Arena/Commonness/Floor_Mattress/Smackdown_2024/Floor_Mattress.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/header__bakedfile01.glb",
+   "meshes": 21,
+   "verts": 12468,
+   "tris": 8784,
+   "bytes": 517208,
+   "md5": "1e4d904637ced60a9d6258f11857d5ab",
+   "source": "bakedfile01/Arena/Commonness/Header/00128_RAW_2024/Header.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/led_apron__bakedfile01.glb",
+   "meshes": 4,
+   "verts": 812,
+   "tris": 432,
+   "bytes": 50648,
+   "md5": "2a2f2697efcfadb24722a135d5383648",
+   "source": "bakedfile01/Arena/Commonness/LED_Apron/CAA/LED_Apron.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/led_corner_post__bakedfile01.glb",
+   "meshes": 4,
+   "verts": 3602,
+   "tris": 3852,
+   "bytes": 216864,
+   "md5": "d1454301ede36ed2a5c9c9e56cbf86e1",
+   "source": "bakedfile01/Arena/Commonness/LED_Corner_Post/CAA/LED_Corner_Post.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/light_00__bakedfile01.glb",
+   "meshes": 1,
+   "verts": 592,
+   "tris": 520,
+   "bytes": 43620,
+   "md5": "98139ed0b1c6462c6fb526e13171e1e9",
+   "source": "bakedfile01/Arena/Reference_materials/LevelEditor/Other/00_Moving_Light/light_00.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/light_02__bakedfile01.glb",
+   "meshes": 1,
+   "verts": 670,
+   "tris": 600,
+   "bytes": 40884,
+   "md5": "7e32f6b15670f5fc96cdd0d44d004e24",
+   "source": "bakedfile01/Arena/Reference_materials/LevelEditor/Other/02_Moving_Light/light_02.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/light_03__bakedfile01.glb",
+   "meshes": 1,
+   "verts": 364,
+   "tris": 360,
+   "bytes": 23136,
+   "md5": "cf0274baa9e92aa82a1e2094d497c5a5",
+   "source": "bakedfile01/Arena/Reference_materials/LevelEditor/Other/03_Moving_Light/light_03.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/light_04__bakedfile01.glb",
+   "meshes": 1,
+   "verts": 642,
+   "tris": 484,
+   "bytes": 46560,
+   "md5": "36fa958c0c741f4523c8f8cc044a296d",
+   "source": "bakedfile01/Arena/Reference_materials/LevelEditor/Other/04_Moving_Light/Light_04.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/light_11__bakedfile01.glb",
+   "meshes": 1,
+   "verts": 681,
+   "tris": 840,
+   "bytes": 42916,
+   "md5": "d0e182c6a8208cc68a30f678173b55cb",
+   "source": "bakedfile01/Arena/Reference_materials/LevelEditor/Other/11_Moving_Light/light_11.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/light_16__bakedfile01.glb",
+   "meshes": 1,
+   "verts": 850,
+   "tris": 932,
+   "bytes": 62620,
+   "md5": "7ba67b8d97fbedd58874030c02036925",
+   "source": "bakedfile01/Arena/Reference_materials/LevelEditor/Other/16_Moving_Light/light_16.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/light_17__bakedfile01.glb",
+   "meshes": 1,
+   "verts": 697,
+   "tris": 744,
+   "bytes": 43132,
+   "md5": "9253507002abcd11cd44cb3d41e7956a",
+   "source": "bakedfile01/Arena/Reference_materials/LevelEditor/Other/17_Moving_Light/light_17.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/light_20__bakedfile01.glb",
+   "meshes": 1,
+   "verts": 480,
+   "tris": 526,
+   "bytes": 30544,
+   "md5": "857fd1533ba300bc54a97d2e5c02a083",
+   "source": "bakedfile01/Arena/Reference_materials/LevelEditor/Other/20_Moving_Light/light_20.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/light_22__bakedfile01.glb",
+   "meshes": 1,
+   "verts": 1253,
+   "tris": 1244,
+   "bytes": 75084,
+   "md5": "527ace07fdfd5ecdd7b77fba7154d7a9",
+   "source": "bakedfile01/Arena/Reference_materials/LevelEditor/Other/22_Moving_Light/light_22.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/modern_banner_ceiling_lighting__bakedfile01.glb",
+   "meshes": 2,
+   "verts": 436,
+   "tris": 336,
+   "bytes": 23812,
+   "md5": "6e34959a64e0d855f0422420c9a1bbd0",
+   "source": "bakedfile01/Arena/Commonness/Ceiling_Lighting/Modern_banner/Ceiling_Lighting.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/modern_ceiling_lighting__bakedfile01.glb",
+   "meshes": 13,
+   "verts": 142867,
+   "tris": 74928,
+   "bytes": 5818140,
+   "md5": "8e0dbcea8fda2bc57f7772752f74aa09",
+   "source": "bakedfile01/Arena/Commonness/Ceiling_Lighting/Modern/Ceiling_Lighting.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/ring_mat__bakedfile01.glb",
+   "meshes": 2,
+   "verts": 290,
+   "tris": 464,
+   "bytes": 25332,
+   "md5": "eff3a5a88f7314be1c5ab52f5cc1090b",
+   "source": "bakedfile01/Arena/Global/Ring_Mat/Ring_Mat.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/rope__bakedfile01.glb",
+   "meshes": 2,
+   "verts": 2700,
+   "tris": 4064,
+   "bytes": 172276,
+   "md5": "1ce1341e1a9b884c70e821b2cc425601",
+   "source": "bakedfile01/Arena/Global/Rope/Rope.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/stadium_chair__bakedfile01.glb",
+   "meshes": 3,
+   "verts": 469,
+   "tris": 152,
+   "bytes": 24888,
+   "md5": "9fbf9dda04014a7fdc0a0c802fd9ffb1",
+   "source": "bakedfile01/Arena/Global/Stadium_Chair/Stadium_Chair.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/titantron__bakedfile01.glb",
+   "meshes": 4,
+   "verts": 328,
+   "tris": 364,
+   "bytes": 16736,
+   "md5": "763a065bc5f9780c5b1f743e9b54dd1d",
+   "source": "bakedfile01/Arena/Commonness/Titantron/00128_RAW_2024/Titantron.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/turnbuckle__bakedfile01.glb",
+   "meshes": 1,
+   "verts": 794,
+   "tris": 842,
+   "bytes": 58632,
+   "md5": "d68c9a1c73e880374d22c930f774a7da",
+   "source": "bakedfile01/Arena/Global/Turnbuckle/Turnbuckle.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/turnbuckle_cover__bakedfile01.glb",
+   "meshes": 1,
+   "verts": 255,
+   "tris": 346,
+   "bytes": 20856,
+   "md5": "f05227dd9891fe6245b07c02a50100e9",
+   "source": "bakedfile01/Arena/Global/Turnbuckle/Turnbuckle_Cover.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/wall_l__bakedfile01.glb",
+   "meshes": 4,
+   "verts": 8808,
+   "tris": 4776,
+   "bytes": 397388,
+   "md5": "e33d927359dab15c37fce70c5f221b2d",
+   "source": "bakedfile01/Arena/Commonness/Wall_L/00128_RAW_2024/Wall_L.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/wall_r__bakedfile01.glb",
+   "meshes": 4,
+   "verts": 8808,
+   "tris": 4776,
+   "bytes": 397388,
+   "md5": "4e8431dd86644c0512d825fd8abecccc",
+   "source": "bakedfile01/Arena/Commonness/Wall_R/00128_RAW_2024/Wall_R.mcd",
+   "gate": "PASS"
+  },
+  {
+   "glb": "assets/models/2k26/arena/wmmr26_sign_01__bakedfile01.glb",
+   "meshes": 1,
+   "verts": 4628,
+   "tris": 2906,
+   "bytes": 222608,
+   "md5": "14c787e9ea71371e9db26dd49ce61b00",
+   "source": "bakedfile01/Arena/Parts/WMMR26_Sign_01/WMMR26_Sign_01.mcd",
+   "gate": "PASS"
+  }
+ ],
  "characters": {
   "alexa_bliss_2019": {
    "bakedfiles": [
@@ -1276,6 +1676,28 @@
     }
    }
   },
+  "referee_f_00": {
+   "bakedfiles": [
+    "bakedfile01"
+   ],
+   "attires": {
+    "base": {
+     "glb": "assets/models/2k26/referee_f_00/base.glb",
+     "meshes": 10,
+     "verts": 10177,
+     "tris": 16103,
+     "bytes": 2267432,
+     "md5": "98cff9624a791690728908606ab1fca1",
+     "sources": [
+      "bakedfile01"
+     ],
+     "files": [
+      "bakedfile01/Characters/260_Referee_F_00/BaseModel/baseModel.mcd"
+     ],
+     "gate": "PASS"
+    }
+   }
+  },
   "referee_f_10": {
    "bakedfiles": [
     "bakedfile03"
@@ -1293,6 +1715,292 @@
      ],
      "files": [
       "bakedfile03/Characters/260_Referee_F_10/BaseModel/baseModel.mcd"
+     ],
+     "gate": "PASS"
+    }
+   }
+  },
+  "referee_f_20": {
+   "bakedfiles": [
+    "bakedfile01"
+   ],
+   "attires": {
+    "base": {
+     "glb": "assets/models/2k26/referee_f_20/base.glb",
+     "meshes": 10,
+     "verts": 10179,
+     "tris": 16103,
+     "bytes": 2270872,
+     "md5": "912361113ad3eadc9c40fcbdbe9b3379",
+     "sources": [
+      "bakedfile01"
+     ],
+     "files": [
+      "bakedfile01/Characters/260_Referee_F_20/BaseModel/baseModel.mcd"
+     ],
+     "gate": "PASS"
+    }
+   }
+  },
+  "referee_f_2_00": {
+   "bakedfiles": [
+    "bakedfile01"
+   ],
+   "attires": {
+    "base": {
+     "glb": "assets/models/2k26/referee_f_2_00/base.glb",
+     "meshes": 10,
+     "verts": 10120,
+     "tris": 16103,
+     "bytes": 2004992,
+     "md5": "6a1a02f55014dc55a478e6eca438b294",
+     "sources": [
+      "bakedfile01"
+     ],
+     "files": [
+      "bakedfile01/Characters/261_Referee_F_2_00/BaseModel/baseModel.mcd"
+     ],
+     "gate": "PASS"
+    }
+   }
+  },
+  "referee_f_2_10": {
+   "bakedfiles": [
+    "bakedfile01"
+   ],
+   "attires": {
+    "base": {
+     "glb": "assets/models/2k26/referee_f_2_10/base.glb",
+     "meshes": 10,
+     "verts": 10122,
+     "tris": 16104,
+     "bytes": 1662568,
+     "md5": "ef00783110470314d0379d1c65cb6119",
+     "sources": [
+      "bakedfile01"
+     ],
+     "files": [
+      "bakedfile01/Characters/261_Referee_F_2_10/BaseModel/baseModel.mcd"
+     ],
+     "gate": "PASS"
+    }
+   }
+  },
+  "referee_f_2_20": {
+   "bakedfiles": [
+    "bakedfile01"
+   ],
+   "attires": {
+    "base": {
+     "glb": "assets/models/2k26/referee_f_2_20/base.glb",
+     "meshes": 10,
+     "verts": 9953,
+     "tris": 15899,
+     "bytes": 1997168,
+     "md5": "83006dbc2ee19aaa8ed8730d0dfc0d95",
+     "sources": [
+      "bakedfile01"
+     ],
+     "files": [
+      "bakedfile01/Characters/261_Referee_F_2_20/BaseModel/baseModel.mcd"
+     ],
+     "gate": "PASS"
+    }
+   }
+  },
+  "referee_f_2_30": {
+   "bakedfiles": [
+    "bakedfile01"
+   ],
+   "attires": {
+    "base": {
+     "glb": "assets/models/2k26/referee_f_2_30/base.glb",
+     "meshes": 10,
+     "verts": 10122,
+     "tris": 16104,
+     "bytes": 2033536,
+     "md5": "be50b05deeac2cf985293329ce2a8c51",
+     "sources": [
+      "bakedfile01"
+     ],
+     "files": [
+      "bakedfile01/Characters/261_Referee_F_2_30/BaseModel/baseModel.mcd"
+     ],
+     "gate": "PASS"
+    }
+   }
+  },
+  "referee_f_2_40": {
+   "bakedfiles": [
+    "bakedfile01"
+   ],
+   "attires": {
+    "base": {
+     "glb": "assets/models/2k26/referee_f_2_40/base.glb",
+     "meshes": 10,
+     "verts": 10111,
+     "tris": 16099,
+     "bytes": 2025888,
+     "md5": "6161a2f6792031b6e1d82e067557aa8d",
+     "sources": [
+      "bakedfile01"
+     ],
+     "files": [
+      "bakedfile01/Characters/261_Referee_F_2_40/BaseModel/baseModel.mcd"
+     ],
+     "gate": "PASS"
+    }
+   }
+  },
+  "referee_f_30": {
+   "bakedfiles": [
+    "bakedfile01"
+   ],
+   "attires": {
+    "base": {
+     "glb": "assets/models/2k26/referee_f_30/base.glb",
+     "meshes": 9,
+     "verts": 10088,
+     "tris": 15984,
+     "bytes": 1679128,
+     "md5": "0420436beb5a3044f11fc19573621d04",
+     "sources": [
+      "bakedfile01"
+     ],
+     "files": [
+      "bakedfile01/Characters/260_Referee_F_30/BaseModel/baseModel.mcd"
+     ],
+     "gate": "PASS"
+    }
+   }
+  },
+  "referee_f_40": {
+   "bakedfiles": [
+    "bakedfile01"
+   ],
+   "attires": {
+    "base": {
+     "glb": "assets/models/2k26/referee_f_40/base.glb",
+     "meshes": 10,
+     "verts": 9953,
+     "tris": 15899,
+     "bytes": 2192344,
+     "md5": "5a69427c1478ea68c101d2c6474ca7e9",
+     "sources": [
+      "bakedfile01"
+     ],
+     "files": [
+      "bakedfile01/Characters/260_Referee_F_40/BaseModel/baseModel.mcd"
+     ],
+     "gate": "PASS"
+    }
+   }
+  },
+  "referee_f_50": {
+   "bakedfiles": [
+    "bakedfile01"
+   ],
+   "attires": {
+    "base": {
+     "glb": "assets/models/2k26/referee_f_50/base.glb",
+     "meshes": 10,
+     "verts": 9953,
+     "tris": 15900,
+     "bytes": 1964268,
+     "md5": "c407b1913202b6e8c3c4dfe925cd2d1f",
+     "sources": [
+      "bakedfile01"
+     ],
+     "files": [
+      "bakedfile01/Characters/260_Referee_F_50/BaseModel/baseModel.mcd"
+     ],
+     "gate": "PASS"
+    }
+   }
+  },
+  "referee_f_60": {
+   "bakedfiles": [
+    "bakedfile01"
+   ],
+   "attires": {
+    "base": {
+     "glb": "assets/models/2k26/referee_f_60/base.glb",
+     "meshes": 9,
+     "verts": 10200,
+     "tris": 16263,
+     "bytes": 1986484,
+     "md5": "00e746067bfafa56aa8e5a77718dc590",
+     "sources": [
+      "bakedfile01"
+     ],
+     "files": [
+      "bakedfile01/Characters/260_Referee_F_60/BaseModel/baseModel.mcd"
+     ],
+     "gate": "PASS"
+    }
+   }
+  },
+  "referee_f_70": {
+   "bakedfiles": [
+    "bakedfile01"
+   ],
+   "attires": {
+    "base": {
+     "glb": "assets/models/2k26/referee_f_70/base.glb",
+     "meshes": 9,
+     "verts": 9862,
+     "tris": 15779,
+     "bytes": 1979092,
+     "md5": "e9c5664ea3ccb132a4f65de4ab7f19d4",
+     "sources": [
+      "bakedfile01"
+     ],
+     "files": [
+      "bakedfile01/Characters/260_Referee_F_70/BaseModel/baseModel.mcd"
+     ],
+     "gate": "PASS"
+    }
+   }
+  },
+  "referee_f_80": {
+   "bakedfiles": [
+    "bakedfile01"
+   ],
+   "attires": {
+    "base": {
+     "glb": "assets/models/2k26/referee_f_80/base.glb",
+     "meshes": 10,
+     "verts": 9953,
+     "tris": 15900,
+     "bytes": 2008348,
+     "md5": "851a93bef70b5054f3a63672f17e19a7",
+     "sources": [
+      "bakedfile01"
+     ],
+     "files": [
+      "bakedfile01/Characters/260_Referee_F_80/BaseModel/baseModel.mcd"
+     ],
+     "gate": "PASS"
+    }
+   }
+  },
+  "referee_f_90": {
+   "bakedfiles": [
+    "bakedfile01"
+   ],
+   "attires": {
+    "base": {
+     "glb": "assets/models/2k26/referee_f_90/base.glb",
+     "meshes": 9,
+     "verts": 10321,
+     "tris": 16465,
+     "bytes": 1756024,
+     "md5": "f9102f869cfffb9783f721b07761598c",
+     "sources": [
+      "bakedfile01"
+     ],
+     "files": [
+      "bakedfile01/Characters/260_Referee_F_90/BaseModel/baseModel.mcd"
      ],
      "gate": "PASS"
     }
@@ -1673,714 +2381,7 @@
      "gate": "PASS"
     }
    }
-  },
-  "referee_f_00": {
-   "bakedfiles": [
-    "bakedfile01"
-   ],
-   "attires": {
-    "base": {
-     "glb": "assets/models/2k26/referee_f_00/base.glb",
-     "meshes": 10,
-     "verts": 10177,
-     "tris": 16103,
-     "bytes": 2225480,
-     "md5": "644aa243d24065bffab46129dbba465b",
-     "sources": [
-      "bakedfile01"
-     ],
-     "files": [
-      "bakedfile01/Characters/260_Referee_F_00/BaseModel/baseModel.mcd"
-     ],
-     "gate": "PASS"
-    }
-   }
-  },
-  "referee_f_20": {
-   "bakedfiles": [
-    "bakedfile01"
-   ],
-   "attires": {
-    "base": {
-     "glb": "assets/models/2k26/referee_f_20/base.glb",
-     "meshes": 10,
-     "verts": 10179,
-     "tris": 16103,
-     "bytes": 2270872,
-     "md5": "912361113ad3eadc9c40fcbdbe9b3379",
-     "sources": [
-      "bakedfile01"
-     ],
-     "files": [
-      "bakedfile01/Characters/260_Referee_F_20/BaseModel/baseModel.mcd"
-     ],
-     "gate": "PASS"
-    }
-   }
-  },
-  "referee_f_30": {
-   "bakedfiles": [
-    "bakedfile01"
-   ],
-   "attires": {
-    "base": {
-     "glb": "assets/models/2k26/referee_f_30/base.glb",
-     "meshes": 9,
-     "verts": 10088,
-     "tris": 15984,
-     "bytes": 1679128,
-     "md5": "0420436beb5a3044f11fc19573621d04",
-     "sources": [
-      "bakedfile01"
-     ],
-     "files": [
-      "bakedfile01/Characters/260_Referee_F_30/BaseModel/baseModel.mcd"
-     ],
-     "gate": "PASS"
-    }
-   }
-  },
-  "referee_f_40": {
-   "bakedfiles": [
-    "bakedfile01"
-   ],
-   "attires": {
-    "base": {
-     "glb": "assets/models/2k26/referee_f_40/base.glb",
-     "meshes": 10,
-     "verts": 9953,
-     "tris": 15899,
-     "bytes": 2192344,
-     "md5": "5a69427c1478ea68c101d2c6474ca7e9",
-     "sources": [
-      "bakedfile01"
-     ],
-     "files": [
-      "bakedfile01/Characters/260_Referee_F_40/BaseModel/baseModel.mcd"
-     ],
-     "gate": "PASS"
-    }
-   }
-  },
-  "referee_f_50": {
-   "bakedfiles": [
-    "bakedfile01"
-   ],
-   "attires": {
-    "base": {
-     "glb": "assets/models/2k26/referee_f_50/base.glb",
-     "meshes": 10,
-     "verts": 9953,
-     "tris": 15900,
-     "bytes": 1964268,
-     "md5": "c407b1913202b6e8c3c4dfe925cd2d1f",
-     "sources": [
-      "bakedfile01"
-     ],
-     "files": [
-      "bakedfile01/Characters/260_Referee_F_50/BaseModel/baseModel.mcd"
-     ],
-     "gate": "PASS"
-    }
-   }
-  },
-  "referee_f_60": {
-   "bakedfiles": [
-    "bakedfile01"
-   ],
-   "attires": {
-    "base": {
-     "glb": "assets/models/2k26/referee_f_60/base.glb",
-     "meshes": 9,
-     "verts": 10200,
-     "tris": 16263,
-     "bytes": 1986484,
-     "md5": "00e746067bfafa56aa8e5a77718dc590",
-     "sources": [
-      "bakedfile01"
-     ],
-     "files": [
-      "bakedfile01/Characters/260_Referee_F_60/BaseModel/baseModel.mcd"
-     ],
-     "gate": "PASS"
-    }
-   }
-  },
-  "referee_f_70": {
-   "bakedfiles": [
-    "bakedfile01"
-   ],
-   "attires": {
-    "base": {
-     "glb": "assets/models/2k26/referee_f_70/base.glb",
-     "meshes": 9,
-     "verts": 9862,
-     "tris": 15779,
-     "bytes": 1979092,
-     "md5": "e9c5664ea3ccb132a4f65de4ab7f19d4",
-     "sources": [
-      "bakedfile01"
-     ],
-     "files": [
-      "bakedfile01/Characters/260_Referee_F_70/BaseModel/baseModel.mcd"
-     ],
-     "gate": "PASS"
-    }
-   }
-  },
-  "referee_f_80": {
-   "bakedfiles": [
-    "bakedfile01"
-   ],
-   "attires": {
-    "base": {
-     "glb": "assets/models/2k26/referee_f_80/base.glb",
-     "meshes": 10,
-     "verts": 9953,
-     "tris": 15900,
-     "bytes": 2008348,
-     "md5": "851a93bef70b5054f3a63672f17e19a7",
-     "sources": [
-      "bakedfile01"
-     ],
-     "files": [
-      "bakedfile01/Characters/260_Referee_F_80/BaseModel/baseModel.mcd"
-     ],
-     "gate": "PASS"
-    }
-   }
-  },
-  "referee_f_90": {
-   "bakedfiles": [
-    "bakedfile01"
-   ],
-   "attires": {
-    "base": {
-     "glb": "assets/models/2k26/referee_f_90/base.glb",
-     "meshes": 9,
-     "verts": 10321,
-     "tris": 16465,
-     "bytes": 1756024,
-     "md5": "f9102f869cfffb9783f721b07761598c",
-     "sources": [
-      "bakedfile01"
-     ],
-     "files": [
-      "bakedfile01/Characters/260_Referee_F_90/BaseModel/baseModel.mcd"
-     ],
-     "gate": "PASS"
-    }
-   }
-  },
-  "referee_f_2_00": {
-   "bakedfiles": [
-    "bakedfile01"
-   ],
-   "attires": {
-    "base": {
-     "glb": "assets/models/2k26/referee_f_2_00/base.glb",
-     "meshes": 10,
-     "verts": 10120,
-     "tris": 16103,
-     "bytes": 1963268,
-     "md5": "c726b907fa7779f44f692dc76be58be0",
-     "sources": [
-      "bakedfile01"
-     ],
-     "files": [
-      "bakedfile01/Characters/261_Referee_F_2_00/BaseModel/baseModel.mcd"
-     ],
-     "gate": "PASS"
-    }
-   }
-  },
-  "referee_f_2_10": {
-   "bakedfiles": [
-    "bakedfile01"
-   ],
-   "attires": {
-    "base": {
-     "glb": "assets/models/2k26/referee_f_2_10/base.glb",
-     "meshes": 10,
-     "verts": 10122,
-     "tris": 16104,
-     "bytes": 1662568,
-     "md5": "ef00783110470314d0379d1c65cb6119",
-     "sources": [
-      "bakedfile01"
-     ],
-     "files": [
-      "bakedfile01/Characters/261_Referee_F_2_10/BaseModel/baseModel.mcd"
-     ],
-     "gate": "PASS"
-    }
-   }
-  },
-  "referee_f_2_20": {
-   "bakedfiles": [
-    "bakedfile01"
-   ],
-   "attires": {
-    "base": {
-     "glb": "assets/models/2k26/referee_f_2_20/base.glb",
-     "meshes": 10,
-     "verts": 9953,
-     "tris": 15899,
-     "bytes": 1997168,
-     "md5": "83006dbc2ee19aaa8ed8730d0dfc0d95",
-     "sources": [
-      "bakedfile01"
-     ],
-     "files": [
-      "bakedfile01/Characters/261_Referee_F_2_20/BaseModel/baseModel.mcd"
-     ],
-     "gate": "PASS"
-    }
-   }
-  },
-  "referee_f_2_30": {
-   "bakedfiles": [
-    "bakedfile01"
-   ],
-   "attires": {
-    "base": {
-     "glb": "assets/models/2k26/referee_f_2_30/base.glb",
-     "meshes": 10,
-     "verts": 10122,
-     "tris": 16104,
-     "bytes": 2033536,
-     "md5": "be50b05deeac2cf985293329ce2a8c51",
-     "sources": [
-      "bakedfile01"
-     ],
-     "files": [
-      "bakedfile01/Characters/261_Referee_F_2_30/BaseModel/baseModel.mcd"
-     ],
-     "gate": "PASS"
-    }
-   }
-  },
-  "referee_f_2_40": {
-   "bakedfiles": [
-    "bakedfile01"
-   ],
-   "attires": {
-    "base": {
-     "glb": "assets/models/2k26/referee_f_2_40/base.glb",
-     "meshes": 10,
-     "verts": 10111,
-     "tris": 16099,
-     "bytes": 2025888,
-     "md5": "6161a2f6792031b6e1d82e067557aa8d",
-     "sources": [
-      "bakedfile01"
-     ],
-     "files": [
-      "bakedfile01/Characters/261_Referee_F_2_40/BaseModel/baseModel.mcd"
-     ],
-     "gate": "PASS"
-    }
-   }
   }
  },
- "arena": [
-  {
-   "glb": "assets/models/2k26/arena/apron01__bakedfile01.glb",
-   "meshes": 2,
-   "verts": 1960,
-   "tris": 3648,
-   "bytes": 164064,
-   "md5": "697dd55bc50f2d2e1fad7702b8409bf2",
-   "source": "bakedfile01/Arena/Global/Apron/Apron01.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/apron01__bakedfile03.glb",
-   "meshes": 2,
-   "verts": 1960,
-   "tris": 3648,
-   "bytes": 164064,
-   "md5": "5feceaacecca52bff8262edc1a5e9878",
-   "source": "bakedfile03/Arena/Global/Apron/Apron01.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/arena_chair__bakedfile01.glb",
-   "meshes": 4,
-   "verts": 1484,
-   "tris": 352,
-   "bytes": 71712,
-   "md5": "b726d0bb9a8d35ab02870700e795fc68",
-   "source": "bakedfile01/Arena/Global/Arena_Chair/Arena_Chair.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/barricade_modern_led__bakedfile01.glb",
-   "meshes": 24,
-   "verts": 71611,
-   "tris": 48448,
-   "bytes": 2783280,
-   "md5": "f94820bdf9b39ba477b998e297efb5d9",
-   "source": "bakedfile01/Arena/Commonness/Barricade/Modern_LED/Barricade_Modern_LED.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/barricade_modern_led_full_a__bakedfile01.glb",
-   "meshes": 1,
-   "verts": 56,
-   "tris": 38,
-   "bytes": 4252,
-   "md5": "5049f4fdb803da9312db7e2b181644f8",
-   "source": "bakedfile01/Arena/Commonness/Barricade/Modern_LED_Full_A/Barricade_Modern_LED_Full_A.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/barricade_modern_led_full_b__bakedfile01.glb",
-   "meshes": 1,
-   "verts": 54,
-   "tris": 40,
-   "bytes": 4172,
-   "md5": "cd0b54ad7cb24ccde3f5366474f76f8f",
-   "source": "bakedfile01/Arena/Commonness/Barricade/Modern_LED_Full_B/Barricade_Modern_LED_Full_B.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/corner_post__bakedfile01.glb",
-   "meshes": 1,
-   "verts": 1788,
-   "tris": 2728,
-   "bytes": 133228,
-   "md5": "76f0f331ef8c739dcc899c7a021f67dd",
-   "source": "bakedfile01/Arena/Global/Corner_Post/Corner_Post.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/curtain__bakedfile01.glb",
-   "meshes": 5,
-   "verts": 17939,
-   "tris": 10872,
-   "bytes": 683360,
-   "md5": "3b366271325fe7f6f4dfdb93d7c405e5",
-   "source": "bakedfile01/Arena/Commonness/Curtain/Curtain_0004/curtain.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/fence__bakedfile01.glb",
-   "meshes": 7,
-   "verts": 73454,
-   "tris": 37102,
-   "bytes": 3462604,
-   "md5": "aee83e0a4f10565b4bce848942b05df7",
-   "source": "bakedfile01/Arena/Commonness/Fence/Modern_2017_No_Lights/Fence.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/fleet_center_double_banner__bakedfile01.glb",
-   "meshes": 2,
-   "verts": 736,
-   "tris": 368,
-   "bytes": 37184,
-   "md5": "e4e7e44030a9703c15bfd8e9a8c8eb0e",
-   "source": "bakedfile01/Arena/Stadium/Fleet_Center_Double_Banner/Fleet_Center_Double_Banner.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/fleet_center_single_banner__bakedfile03.glb",
-   "meshes": 2,
-   "verts": 368,
-   "tris": 184,
-   "bytes": 19880,
-   "md5": "27cced4aeeeef587e2251f8ede2bf24e",
-   "source": "bakedfile03/Arena/Stadium/Fleet_Center_Single_Banner/Fleet_Center_Single_Banner.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/fleetcenter_ads__bakedfile01.glb",
-   "meshes": 8,
-   "verts": 1991,
-   "tris": 373,
-   "bytes": 97916,
-   "md5": "34bc8bef9f61ea293c0537976fac93c9",
-   "source": "bakedfile01/Arena/Stadium/FleetCenter_Ads/FleetCenter_Ads.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/fleetcenter_new__bakedfile01.glb",
-   "meshes": 71,
-   "verts": 362284,
-   "tris": 43092,
-   "bytes": 15471476,
-   "md5": "a818907156048fc426c996ed656dab5c",
-   "source": "bakedfile01/Arena/Stadium/FleetCenter_New/FleetCenter_New.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/fleetcenter_new__bakedfile03.glb",
-   "meshes": 71,
-   "verts": 400889,
-   "tris": 36837,
-   "bytes": 17132408,
-   "md5": "0d355d76e4b10efbb245899c18a44079",
-   "source": "bakedfile03/Arena/Stadium/FleetCenter_New/FleetCenter_New.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/floor__bakedfile01.glb",
-   "meshes": 15,
-   "verts": 1421,
-   "tris": 1197,
-   "bytes": 80256,
-   "md5": "b9387904f0d6de2041bb31452f4b6d50",
-   "source": "bakedfile01/Arena/Commonness/Floor/00128_Raw_2024/Floor.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/floor_mattress__bakedfile01.glb",
-   "meshes": 22,
-   "verts": 1425,
-   "tris": 1003,
-   "bytes": 71716,
-   "md5": "a8af6e4151e63aa157fa346d78299841",
-   "source": "bakedfile01/Arena/Commonness/Floor_Mattress/Smackdown_2024/Floor_Mattress.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/header__bakedfile01.glb",
-   "meshes": 21,
-   "verts": 12468,
-   "tris": 8784,
-   "bytes": 517208,
-   "md5": "1e4d904637ced60a9d6258f11857d5ab",
-   "source": "bakedfile01/Arena/Commonness/Header/00128_RAW_2024/Header.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/led_apron__bakedfile01.glb",
-   "meshes": 4,
-   "verts": 812,
-   "tris": 432,
-   "bytes": 50648,
-   "md5": "2a2f2697efcfadb24722a135d5383648",
-   "source": "bakedfile01/Arena/Commonness/LED_Apron/CAA/LED_Apron.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/led_corner_post__bakedfile01.glb",
-   "meshes": 4,
-   "verts": 3602,
-   "tris": 3852,
-   "bytes": 216864,
-   "md5": "d1454301ede36ed2a5c9c9e56cbf86e1",
-   "source": "bakedfile01/Arena/Commonness/LED_Corner_Post/CAA/LED_Corner_Post.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/light_00__bakedfile01.glb",
-   "meshes": 1,
-   "verts": 592,
-   "tris": 520,
-   "bytes": 43620,
-   "md5": "98139ed0b1c6462c6fb526e13171e1e9",
-   "source": "bakedfile01/Arena/Reference_materials/LevelEditor/Other/00_Moving_Light/light_00.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/light_02__bakedfile01.glb",
-   "meshes": 1,
-   "verts": 670,
-   "tris": 600,
-   "bytes": 40884,
-   "md5": "7e32f6b15670f5fc96cdd0d44d004e24",
-   "source": "bakedfile01/Arena/Reference_materials/LevelEditor/Other/02_Moving_Light/light_02.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/light_03__bakedfile01.glb",
-   "meshes": 1,
-   "verts": 364,
-   "tris": 360,
-   "bytes": 23136,
-   "md5": "cf0274baa9e92aa82a1e2094d497c5a5",
-   "source": "bakedfile01/Arena/Reference_materials/LevelEditor/Other/03_Moving_Light/light_03.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/light_04__bakedfile01.glb",
-   "meshes": 1,
-   "verts": 642,
-   "tris": 484,
-   "bytes": 46560,
-   "md5": "36fa958c0c741f4523c8f8cc044a296d",
-   "source": "bakedfile01/Arena/Reference_materials/LevelEditor/Other/04_Moving_Light/Light_04.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/light_11__bakedfile01.glb",
-   "meshes": 1,
-   "verts": 681,
-   "tris": 840,
-   "bytes": 42916,
-   "md5": "d0e182c6a8208cc68a30f678173b55cb",
-   "source": "bakedfile01/Arena/Reference_materials/LevelEditor/Other/11_Moving_Light/light_11.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/light_16__bakedfile01.glb",
-   "meshes": 1,
-   "verts": 850,
-   "tris": 932,
-   "bytes": 62620,
-   "md5": "7ba67b8d97fbedd58874030c02036925",
-   "source": "bakedfile01/Arena/Reference_materials/LevelEditor/Other/16_Moving_Light/light_16.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/light_17__bakedfile01.glb",
-   "meshes": 1,
-   "verts": 697,
-   "tris": 744,
-   "bytes": 43132,
-   "md5": "9253507002abcd11cd44cb3d41e7956a",
-   "source": "bakedfile01/Arena/Reference_materials/LevelEditor/Other/17_Moving_Light/light_17.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/light_20__bakedfile01.glb",
-   "meshes": 1,
-   "verts": 480,
-   "tris": 526,
-   "bytes": 30544,
-   "md5": "857fd1533ba300bc54a97d2e5c02a083",
-   "source": "bakedfile01/Arena/Reference_materials/LevelEditor/Other/20_Moving_Light/light_20.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/light_22__bakedfile01.glb",
-   "meshes": 1,
-   "verts": 1253,
-   "tris": 1244,
-   "bytes": 75084,
-   "md5": "527ace07fdfd5ecdd7b77fba7154d7a9",
-   "source": "bakedfile01/Arena/Reference_materials/LevelEditor/Other/22_Moving_Light/light_22.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/modern_banner_ceiling_lighting__bakedfile01.glb",
-   "meshes": 2,
-   "verts": 436,
-   "tris": 336,
-   "bytes": 23812,
-   "md5": "6e34959a64e0d855f0422420c9a1bbd0",
-   "source": "bakedfile01/Arena/Commonness/Ceiling_Lighting/Modern_banner/Ceiling_Lighting.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/modern_ceiling_lighting__bakedfile01.glb",
-   "meshes": 13,
-   "verts": 142867,
-   "tris": 74928,
-   "bytes": 5818140,
-   "md5": "8e0dbcea8fda2bc57f7772752f74aa09",
-   "source": "bakedfile01/Arena/Commonness/Ceiling_Lighting/Modern/Ceiling_Lighting.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/ring_mat__bakedfile01.glb",
-   "meshes": 2,
-   "verts": 290,
-   "tris": 464,
-   "bytes": 25332,
-   "md5": "eff3a5a88f7314be1c5ab52f5cc1090b",
-   "source": "bakedfile01/Arena/Global/Ring_Mat/Ring_Mat.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/rope__bakedfile01.glb",
-   "meshes": 2,
-   "verts": 2700,
-   "tris": 4064,
-   "bytes": 172276,
-   "md5": "1ce1341e1a9b884c70e821b2cc425601",
-   "source": "bakedfile01/Arena/Global/Rope/Rope.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/stadium_chair__bakedfile01.glb",
-   "meshes": 3,
-   "verts": 469,
-   "tris": 152,
-   "bytes": 24888,
-   "md5": "9fbf9dda04014a7fdc0a0c802fd9ffb1",
-   "source": "bakedfile01/Arena/Global/Stadium_Chair/Stadium_Chair.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/titantron__bakedfile01.glb",
-   "meshes": 4,
-   "verts": 328,
-   "tris": 364,
-   "bytes": 16736,
-   "md5": "763a065bc5f9780c5b1f743e9b54dd1d",
-   "source": "bakedfile01/Arena/Commonness/Titantron/00128_RAW_2024/Titantron.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/turnbuckle__bakedfile01.glb",
-   "meshes": 1,
-   "verts": 794,
-   "tris": 842,
-   "bytes": 58632,
-   "md5": "d68c9a1c73e880374d22c930f774a7da",
-   "source": "bakedfile01/Arena/Global/Turnbuckle/Turnbuckle.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/turnbuckle_cover__bakedfile01.glb",
-   "meshes": 1,
-   "verts": 255,
-   "tris": 346,
-   "bytes": 20856,
-   "md5": "f05227dd9891fe6245b07c02a50100e9",
-   "source": "bakedfile01/Arena/Global/Turnbuckle/Turnbuckle_Cover.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/wall_l__bakedfile01.glb",
-   "meshes": 4,
-   "verts": 8808,
-   "tris": 4776,
-   "bytes": 397388,
-   "md5": "e33d927359dab15c37fce70c5f221b2d",
-   "source": "bakedfile01/Arena/Commonness/Wall_L/00128_RAW_2024/Wall_L.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/wall_r__bakedfile01.glb",
-   "meshes": 4,
-   "verts": 8808,
-   "tris": 4776,
-   "bytes": 397388,
-   "md5": "4e8431dd86644c0512d825fd8abecccc",
-   "source": "bakedfile01/Arena/Commonness/Wall_R/00128_RAW_2024/Wall_R.mcd",
-   "gate": "PASS"
-  },
-  {
-   "glb": "assets/models/2k26/arena/wmmr26_sign_01__bakedfile01.glb",
-   "meshes": 1,
-   "verts": 4628,
-   "tris": 2906,
-   "bytes": 222608,
-   "md5": "14c787e9ea71371e9db26dd49ce61b00",
-   "source": "bakedfile01/Arena/Parts/WMMR26_Sign_01/WMMR26_Sign_01.mcd",
-   "gate": "PASS"
-  }
- ],
- "failures": [],
- "_totals": {
-  "characters": 71,
-  "glbs": 133,
-  "verts": 4229463,
-  "tris": 4930927,
-  "bytes": 459492352
- }
+ "failures": []
 }
