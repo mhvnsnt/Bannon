@@ -71831,9 +71831,13 @@ if (typeof window !== 'undefined' && window.BANNON_CROWD_2K){
    v1.3.0 (crowd-upgrade): all 14 bodies in hand, textured + faced (32 head
    variants) — '2k-real' is now the DEFAULT crowd. '2k' (procedural) is the
    legacy option; KayKit stays the fantasy opt-in.
+   v1.4.0 (phone-speed j1b): LOD tiers — LOD1 (~800 tris) + LOD2 (~210 tris)
+   decimated from the same bodies; fans bucketed by seat distance (LOD0 <10 m,
+   LOD1 10-20 m, LOD2 >20 m). A missing tier file falls back to a coarser tier
+   for that body — never to procedural fans, never failing the crowd.
    Kill switch: BANNON_CROWD_2K.setEnabled(false) — restores the old crowd.
    ========================================================================== */
-var VERSION = '1.3.0-2kcrowd-real';
+var VERSION = '1.4.0-2kcrowd-real-lod';
 
 // --- measured 2K19 bowl profiles (bowl-local units; from A1 lane GLB analysis) ---
 // Raw shell (arstadium00029): lower bowl r 12->y0.5 rising to r 56->y8.3 (slope
@@ -72211,6 +72215,24 @@ function generateSeats(){
 var FILE_HEIGHT_M = 2.016;
 var LOD_THRESHOLDS = [52, 40, 28, 16, 4]; // metres; LOD0 <4m ... LOD5 >52m
 var REAL_GLB_DIR = 'assets/reference/wwe2k26/glb/audience/';
+// LOD tiers (phone-speed lane j1b, 2026-11-22): the LOD0 bodies are ~3,100
+// tris each (body ~1,550 + head ~1,550 — the v1.2.0 "~2,100 tris/body" note
+// understated it by ~50%) — 800 real fans at LOD0 is ~2.48M tris, 16x the
+// whole phone budget. The LOD selector (lodForDistance) existed since
+// v1.2.0 but no LOD assets did; these tiers are meshopt decimations of the
+// same bodies (same skeleton, same UVs — the LOD files carry geometry only
+// and REUSE the LOD0 materials at bake time, so the download cost is ~5 MB
+// for all 64 files, not 3x the LOD0 bytes).
+//   LOD1 ~800 tris (err 0.02), LOD2 ~210 tris (err 0.05, borders unlocked).
+// Fans are bucketed by seat distance from the ring centre (rWorld — static
+// per seat; the match camera sits ~6-11 m from the centre, so rWorld tracks
+// camera distance within ~10 m): LOD0 <10 m, LOD1 10-20 m, LOD2 >20 m.
+// A missing tier file NEVER fails the crowd: the fan falls back to the
+// next-coarser tier that loaded (LOD0 always exists). Missing LOD0 still
+// fails the whole real crowd, as before — the old crowd stays visible.
+var REAL_LOD_DIRS = { 1: 'assets/reference/wwe2k26/glb/audience/lod1/', 2: 'assets/reference/wwe2k26/glb/audience/lod2/' };
+var LOD_R0 = 10, LOD_R1 = 20; // rWorld cutoffs (m): LOD0 <10, LOD1 10-20, LOD2 >20
+function lodTierForSeat(seat){ var d = (seat && seat.rWorld) || 0; return d < LOD_R0 ? 0 : (d < LOD_R1 ? 1 : 2); }
 var BODY_REGISTRY = {
   M_00: { cls: 'man', weight: 7.0/3, hMin: 165, hMax: 185, status: 'present', glb: 'M_00_textured.glb' },
   M_00_h1: { cls: 'man', weight: 7.0/3, hMin: 165, hMax: 185, status: 'present', glb: 'M_00_h1_textured.glb', base: 'M_00' },
@@ -72315,7 +72337,7 @@ var REAL_QUALITY = { low: { cap: 800 }, medium: { cap: 1500 }, high: { cap: 3000
 // static geometry is instanced like #177's parts). Skinned meshes cannot be
 // InstancedMeshes; baking keeps the draw calls at 2 per body (body + head)
 // instead of 1 skinned draw per fan.
-var realAssets = { state: 'idle', error: null, bodies: {} }; // bodies[id] = { body: {geo, mat}, head: {geo, mat} }
+var realAssets = { state: 'idle', error: null, bodies: {}, tiers: null }; // bodies[id] = { 0: {body,head}, 1: {...}, 2: {...} } — one bake per LOD tier; tiers 1-2 reuse tier 0's materials; tiers = {1: nLoaded, 2: nLoaded}
 var realLoadCbs = [];
 function ensureRealAssets(cb){
   if (realAssets.state === 'ready'){ if (cb) cb(true); return; }
@@ -72331,19 +72353,44 @@ function ensureRealAssets(cb){
     var url = REAL_GLB_DIR + BODY_REGISTRY[id].glb;
     loader.load(url, function(gltf){
       try{
-        realAssets.bodies[id] = bakeRealBody(gltf);
+        realAssets.bodies[id] = { 0: bakeRealBody(gltf) };
         log('real body ' + id + ' loaded + seated (' + url + ')');
       }catch(e){ failed = failed || (id + ': ' + (e && e.message)); }
-      if (--pending === 0) finishRealLoad(failed);
+      if (--pending === 0) finishRealLoad0(failed, ids, loader);
     }, undefined, function(){
       failed = failed || (id + ': load failed (' + url + ')');
-      if (--pending === 0) finishRealLoad(failed);
+      if (--pending === 0) finishRealLoad0(failed, ids, loader);
     });
   });
 }
 function drainRealCbs(ok){ var cbs = realLoadCbs; realLoadCbs = []; cbs.forEach(function(cb){ try{ cb(ok); }catch(e){} }); }
-function finishRealLoad(failed){
+// LOD0 done: on failure the whole real crowd fails (as before). On success,
+// load the LOD tiers best-effort — a missing tier file only costs that tier
+// for that body (the fan falls back to a coarser tier), never the crowd.
+function finishRealLoad0(failed, ids, loader){
   if (failed){ realAssets.state = 'error'; realAssets.error = failed; log('real crowd assets FAILED: ' + failed); drainRealCbs(false); return; }
+  var tiers = [1, 2], pending = ids.length * tiers.length, tierErrs = [];
+  if (!pending){ realAssets.state = 'ready'; drainRealCbs(true); return; }
+  realAssets.tiers = { 1: 0, 2: 0 };
+  ids.forEach(function(id){
+    tiers.forEach(function(t){
+      var url = REAL_LOD_DIRS[t] + BODY_REGISTRY[id].glb;
+      loader.load(url, function(gltf){
+        try{
+          realAssets.bodies[id][t] = bakeRealBody(gltf, realAssets.bodies[id][0]);
+          realAssets.tiers[t]++;
+        }catch(e){ tierErrs.push(id + ' LOD' + t + ': ' + (e && e.message)); }
+        if (--pending === 0) finishRealLoadTiers(tierErrs);
+      }, undefined, function(){
+        tierErrs.push(id + ' LOD' + t + ': load failed (' + url + ')');
+        if (--pending === 0) finishRealLoadTiers(tierErrs);
+      });
+    });
+  });
+}
+function finishRealLoadTiers(tierErrs){
+  if (tierErrs.length) log('real crowd LOD tiers incomplete (' + tierErrs.length + ' missing — those fans fall back to a coarser tier): ' + tierErrs.slice(0, 4).join('; '));
+  else log('real crowd LOD tiers ready (LOD1 ' + (realAssets.tiers[1] || 0) + ' + LOD2 ' + (realAssets.tiers[2] || 0) + ' bodies)');
   realAssets.state = 'ready';
   drainRealCbs(true);
 }
@@ -72421,7 +72468,11 @@ function bakeSkinnedMesh(mesh){
   if (geo.index) out.setIndex(geo.index.clone());
   return out;
 }
-function bakeRealBody(gltf){
+function bakeRealBody(gltf, mats){
+  // mats (LOD tiers only): the LOD0 bake {body:{geo,mat}, head:{geo,mat}} —
+  // the LOD files carry geometry only (no textures), so the tier reuses the
+  // LOD0 materials. Simplification preserves UVs, so the LOD0 textures map
+  // correctly onto the decimated geometry.
   var root = gltf.scene;
   poseRealSkeleton(root);
   var meshes = [];
@@ -72442,14 +72493,26 @@ function bakeRealBody(gltf){
     // re-centre on the hip joint so the instance origin IS the hip
     if (hipLocal) g.translate(-hipLocal.x, -hipLocal.y, -hipLocal.z);
     g.computeBoundingSphere();
-    if (m.material) m.material.userData.sharedReal = true; // never disposed by disposeCrowd
-    var rec = { geo: g, mat: m.material };
-    if (m.name && /_h[012]/.test(m.name)) head = rec; // head mesh: _h0/_h1/_h2 variant
+    var isHead = !!(m.name && /_h[012]/.test(m.name));
+    var mat = (mats && (isHead ? mats.head : mats.body)) ? (isHead ? mats.head : mats.body).mat : m.material;
+    if (mat) mat.userData.sharedReal = true; // never disposed by disposeCrowd
+    var rec = { geo: g, mat: mat };
+    if (isHead) head = rec; // head mesh: _h0/_h1/_h2 variant
     else body = rec; // _b0 (body) — default if the name is unexpected
   });
   if (!body) throw new Error('no body mesh (_b0) in GLB');
   if (!head) throw new Error('no head mesh (_h0) in GLB');
   return { body: body, head: head };
+}
+
+// Best available bake for (body, tier): the requested tier, or the nearest
+// coarser tier that loaded (LOD0 always exists — a total LOD0 failure fails
+// the whole real crowd before buildReal runs).
+function tierBaked(id, tier){
+  var b = realAssets.bodies[id];
+  if (!b) return null;
+  for (var t = tier; t >= 0; t--){ if (b[t]) return b[t]; }
+  return b[0] || null;
 }
 
 // --- 2K-REAL: the real-model fan factory ------------------------------------
@@ -72473,13 +72536,14 @@ function buildReal(){
   var R = mulberry32(777001);
   var M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(),
       P = new THREE.Vector3(), S = new THREE.Vector3();
-  var lists = {}; // body id -> [{fan, hip, qYaw, s, sec}]
+  var lists = {}; // body id -> [{fan, hip, qYaw, s, sec, tier}]
   seats.forEach(function(seat){
     var id = assignBody(R);
     if (!id) return;
     var def = BODY_REGISTRY[id];
     var baked = realAssets.bodies[id];
-    if (!baked) return;
+    if (!baked || !baked[0]) return;
+    var tier = lodTierForSeat(seat);
     var hCm = def.hMin + R() * (def.hMax - def.hMin);
     var s = (hCm / 100) / FILE_HEIGHT_M;
     var yaw = Math.atan2(-seat.x, -seat.z);
@@ -72488,8 +72552,8 @@ function buildReal(){
     var fan = { seat: seat, scale: s, yaw: yaw, qYaw: qYaw, hip: hip,
                 near: seat.rWorld <= NEAR_R, ph: R()*Math.PI*2, sp: 0.8 + R()*2.0,
                 cheerAt: 0.25 + R()*0.6, angle: seat.angle, parts: {}, armL: null, armR: null,
-                body: id, heightCm: hCm };
-    (lists[id] = lists[id] || []).push({ fan: fan, hip: hip, qYaw: qYaw, s: s, sec: sectorOf(seat.x, seat.z) });
+                body: id, heightCm: hCm, tier: tier };
+    (lists[id] = lists[id] || []).push({ fan: fan, hip: hip, qYaw: qYaw, s: s, sec: sectorOf(seat.x, seat.z), tier: tier });
     fans.push(fan);
   });
   group = new THREE.Group();
@@ -72497,11 +72561,12 @@ function buildReal(){
   // body + head share instance matrices (same fan, two parts — like #177)
   ['body', 'head'].forEach(function(part){
     for (var id in lists){
-      var baked = realAssets.bodies[id];
-      var bySec = {};
-      lists[id].forEach(function(it){ (bySec[it.sec] = bySec[it.sec] || []).push(it); });
-      for (var sec in bySec){
-        var list = bySec[sec];
+      var byTierSec = {};
+      lists[id].forEach(function(it){ var k = it.tier + '|' + it.sec; (byTierSec[k] = byTierSec[k] || []).push(it); });
+      for (var k in byTierSec){
+        var list = byTierSec[k];
+        var baked = tierBaked(id, list[0].tier);
+        if (!baked) continue;
         var geo = baked[part].geo.clone(); // per-sector clone for the culling sphere (#177 pattern)
         var im = new THREE.InstancedMesh(geo, baked[part].mat, list.length);
         var cx=0, cy=0, cz=0;
@@ -72533,7 +72598,9 @@ function buildReal(){
   builtKey = key;
   var mix = {};
   fans.forEach(function(f){ mix[f.body] = (mix[f.body] || 0) + 1; });
-  log('baked ' + fans.length + ' REAL fans (' + JSON.stringify(mix) + ') in ' + ims.length + ' instanced meshes — def ' + defId + ' / ' + quality + ' / bowl ' + (CROWD_DEFS[defId]||{}).bowl + ' @' + matrixScale(bowlMatrix).toFixed(2) + ' (' + bowlSource + ') — ' + presentBodies().length + ' head variants in the mix (' + presentBaseCount() + ' of 14 base bodies)');
+  var lodMix = { 0: 0, 1: 0, 2: 0 };
+  fans.forEach(function(f){ if (f.tier != null) lodMix[f.tier] = (lodMix[f.tier] || 0) + 1; });
+  log('baked ' + fans.length + ' REAL fans (' + JSON.stringify(mix) + ') in ' + ims.length + ' instanced meshes — def ' + defId + ' / ' + quality + ' / bowl ' + (CROWD_DEFS[defId]||{}).bowl + ' @' + matrixScale(bowlMatrix).toFixed(2) + ' (' + bowlSource + ') — ' + presentBodies().length + ' head variants in the mix (' + presentBaseCount() + ' of 14 base bodies) — LOD mix ' + JSON.stringify(lodMix));
   return true;
 }
 
@@ -73101,6 +73168,8 @@ function status(){
            stageDir: { x: +stageDir.x.toFixed(2), z: +stageDir.z.toFixed(2) },
            quality: quality, fans: fans.length,
            nearFans: fans.filter(function(f){ return f.near; }).length,
+           lodMix: modeIsReal() ? (function(){ var m = { 0: 0, 1: 0, 2: 0 }; fans.forEach(function(f){ if (f.tier != null) m[f.tier] = (m[f.tier] || 0) + 1; }); return m; })() : null,
+           lodTiersLoaded: realAssets.tiers || null,
            drawCalls: group && group.visible ? ims.length : 0, tris: tris,
            bowl: (CROWD_DEFS[defId]||{}).bowl, bowlScale: bowlMatrix ? +matrixScale(bowlMatrix).toFixed(3) : null,
            bowlSource: bowlSource, heat: +heatNow().toFixed(2), wave: !!wave,
@@ -77119,11 +77188,16 @@ window.BANNON_GODWITHIN_WE_DW = (function(){
      fall back to BUC. Status for the harness: BANNON_ARENA_2K.status(). DEFAULT (procedural-last
      rule, Mars 2026-11-20): when enabled and the boot preset is not a 2K preset, the brick
      switches the default arena to RAW_2K (real 2K19 MSG geometry) — procedural arenas stay as a
-     legacy opt-in, never the first thing the player sees. -->
+     legacy opt-in, never the first thing the player sees.
+     DEDUP 2026-11-22 (phone-speed lane j1b): this brick was present TWICE (a diverged second copy
+     lower in the file) and both copies wrapped buildArena, so the 241k-tri arena was attached
+     TWICE (~482k tris). The second copy is deleted; its getBowlTransform + bowlObject API is
+     merged into this copy, and a double-install guard refuses any future second copy. -->
 <script>
 (function(){
 'use strict';
 if (typeof THREE === 'undefined' || !THREE.GLTFLoader){ try{ console.warn('[BANNON_ARENA_2K] THREE/GLTFLoader missing — brick inert'); }catch(e){} return; }
+if (typeof window !== 'undefined' && window.BANNON_ARENA_2K){ try{ console.warn('[BANNON_ARENA_2K] already installed — refusing a second copy (a duplicate brick would attach the arena twice).'); }catch(e){} return; }
 
 /* ---------- paths + constants ---------- */
 var BASE = 'assets/reference/wwe2k19/';
@@ -77395,6 +77469,17 @@ function finishAttach(key, group, token, failed){
           if (small && atCentre) o.visible = false;
         });
       }catch(e){ try{ console.warn('[BANNON_ARENA_2K] collapsed-fixture cleanup', e); }catch(_){} }
+      // F2 (phone-speed j1b): bake STATIC skinned meshes — the arena GLBs
+      // are never posed (no AnimationMixer, no bone writes), so their skins
+      // cost per-frame CPU for nothing. Runs AFTER the fixture cleanup
+      // (which needs the skinned meshes); hidden fixtures stay hidden.
+      // Defensive: the tri-budget brick parses last — retry once if it
+      // isn't live yet when this attach runs.
+      try{
+        var _bake = (window.BANNON_TRI_BUDGET && window.BANNON_TRI_BUDGET.bakeStatic) || null;
+        if (_bake) _bake(group);
+        else setTimeout(function(){ try{ var b = window.BANNON_TRI_BUDGET && window.BANNON_TRI_BUDGET.bakeStatic; if (b) b(group); }catch(e){} }, 2000);
+      }catch(e){}
       setFogFar(true);
       try{ console.log('%c[BANNON_ARENA_2K] ' + key + ' attached — ' + PRESETS[key].glbs.join(' + '), 'color:#ff7a1a'); }catch(e){}
     }
@@ -77470,8 +77555,18 @@ window.BANNON_ARENA_2K = {
       !!(currentGroup && currentKey === key);
     return { preset:key, is2K:true, ready:ready, enabled:enabled,
       attached:!!(currentGroup && currentKey === key), states:states, texmap:!!texmap };
+  },
+  getBowlTransform: function(){
+    if (!currentGroup) return null;
+    try{ currentGroup.updateMatrixWorld(true); return currentGroup.matrixWorld.clone(); }
+    catch(e){ return null; }
   }
 };
+// Bowl-transform contract (PR #177 open item): the crowd brick adopts the
+// bowl matrix from bowlObject / getBowlTransform(). Live getter — always
+// the currently attached group (or null). The -90 deg rotation is NOT applied:
+// the SmackDown bowl shot proved the 2K stage is at -Z at rotation 0.
+Object.defineProperty(window.BANNON_ARENA_2K, 'bowlObject', { get: function(){ return currentGroup; } });
 try{ console.log('%c[BANNON_ARENA_2K] live — RAW_2K / SMACKDOWN_2K / WRESTLEMANIA_2K / NXT_2K (WWE 2K19 geometry + textures)', 'color:#ff7a1a'); }catch(e){}
 
 /* ---------- procedural-last default (Mars, 2026-11-20, standing rule) ----------
@@ -81877,356 +81972,6 @@ window.BANNON_GODWITHIN_ROSTER_SELECT = (function(){
 })();
 </script>
 
-<!-- BANNON · 2K ARENA — WWE 2K19 arena geometry as web arena presets (2026-11-20, 2K arena lane) -->
-<!-- APPEND-ONLY brick: wraps buildArena / buildArenaStage / setArenaPreset, touches NO engine code.
-     Loads the A1-lane 2K19 GLBs (assets/reference/wwe2k19/glb/arenas/) as the environment for four
-     new ARENA_PRESETS (RAW_2K / SMACKDOWN_2K / WRESTLEMANIA_2K / NXT_2K), applies the real 2K19
-     textures (assets/reference/wwe2k19/textures/, texmap.json) with a Bannon-branded PBR fallback
-     for unmapped meshes, hides the procedural stage/floor/trons while a 2K set is attached, and
-     thins the fog + extends the camera far plane so the 100m+ bowl reads. Kill switch:
-     BANNON_ARENA_2K.setEnabled(false) (persisted in localStorage 'bannon_2k_arena') — 2K presets
-     fall back to BUC. Status for the harness: BANNON_ARENA_2K.status(). -->
-<script>
-(function(){
-'use strict';
-if (typeof THREE === 'undefined' || !THREE.GLTFLoader){ try{ console.warn('[BANNON_ARENA_2K] THREE/GLTFLoader missing — brick inert'); }catch(e){} return; }
-
-/* ---------- paths + constants ---------- */
-var BASE = 'assets/reference/wwe2k19/';
-var GLB_DIR = BASE + 'glb/arenas/';
-var TEX_DIR = BASE + 'textures/';
-var TEXMAP_URL = TEX_DIR + 'texmap.json';
-var FLOOR_DROP = 0.85;      // 2K arena floor is y=0; Bannon's arena floor is y=-DECK_H (-0.85)
-var FOG_PROC = 0.04;        // engine default FogExp2 density (buildArena)
-var FAR_PROC = 100;         // engine default camera far
-var FAR_2K = 400;           // WM bowl reaches ~140 m from the ring
-
-/* ---------- presets: GLB sets per arena (ring at origin in every GLB, metres, Y-up) ---------- */
-var PRESETS = {
-  RAW_2K:          { label:'RAW — 2K19',          glbs:['arstadium00029','arfloor00062'],                          accent:0xd21f2c, fog:0.008 },
-  SMACKDOWN_2K:    { label:'SMACKDOWN — 2K19',    glbs:['arstadium00022','arfloor00062'],                          accent:0x2b6cff, fog:0.008 },
-  WRESTLEMANIA_2K: { label:'WRESTLEMANIA — 2K19', glbs:['arstadium00011','arentrance00105','arceilinglight00007'], accent:0xffd24a, fog:0.006 },
-  NXT_2K:          { label:'NXT TAKEOVER — 2K19', glbs:['arentrance00018','arfloor00062'],                          accent:0xffd400, fog:0.010 }
-};
-
-/* ---------- register the presets with the engine's own tables (least invasive route) ---------- */
-try{
-  window.ARENA_PRESETS = window.ARENA_PRESETS || {};
-  var _add = function(k, v){ if (!window.ARENA_PRESETS[k]) window.ARENA_PRESETS[k] = v; };
-  _add('RAW_2K',          { name:'Raw (WWE 2K19)',         accent:0xd21f2c, tron:0xd21f2c, barricade:0x1a1a22, ramp:0x14100c, screen:null, label:'RAW 2K',         barricadeStyle:'broadcast', venue:'arena' });
-  _add('SMACKDOWN_2K',    { name:'SmackDown (WWE 2K19)',   accent:0x2b6cff, tron:0x2b6cff, barricade:0x1a1a22, ramp:0x14100c, screen:null, label:'SMACKDOWN 2K',   barricadeStyle:'broadcast', venue:'arena' });
-  _add('WRESTLEMANIA_2K', { name:'WrestleMania (WWE 2K19)',accent:0xffd24a, tron:0xffd24a, barricade:0x1a1a22, ramp:0x14100c, screen:null, label:'WRESTLEMANIA 2K', barricadeStyle:'broadcast', venue:'stadium' });
-  _add('NXT_2K',          { name:'NXT TakeOver (WWE 2K19)',accent:0xffd400, tron:0xffd400, barricade:0x1a1a22, ramp:0x14100c, screen:null, label:'NXT 2K',         barricadeStyle:'broadcast', venue:'arena' });
-  window.PROMO_VIBES = window.PROMO_VIBES || {};
-  var _vib = function(k, v){ if (!window.PROMO_VIBES[k]) window.PROMO_VIBES[k] = v; };
-  _vib('RAW_2K',          { tagline:'RED BRAND',    mood:'arena',    bg:0x0a0508 });
-  _vib('SMACKDOWN_2K',    { tagline:'BLUE BRAND',   mood:'arena',    bg:0x05080e });
-  _vib('WRESTLEMANIA_2K', { tagline:'THE SHOWCASE', mood:'festival', bg:0x0a0810 });
-  _vib('NXT_2K',          { tagline:'TAKEOVER',     mood:'arena',    bg:0x0a0a04 });
-}catch(e){}
-
-/* ---------- state ---------- */
-var enabled = true;
-try{ enabled = (window.localStorage.getItem('bannon_2k_arena') !== '0'); }catch(e){}
-var texmap = null, texmapLoading = false, texmapQueue = [];
-var glbCache = {};    // stem -> {state:'loading'|'ready'|'error', scene?, cbs[]}
-var texCache = {};    // png name -> THREE.Texture
-var screenTexCache = {};
-var currentKey = null, currentGroup = null, attachToken = 0;
-var pendingStageChildren = [], pendingFloor = null;
-
-/* ---------- texture map (sidecar JSON: mesh name -> {map, emissiveMap, normalMap} / procedural) ---------- */
-function ensureTexmap(cb){
-  if (texmap){ cb(); return; }
-  texmapQueue.push(cb);
-  if (texmapLoading) return;
-  texmapLoading = true;
-  var done = function(j){ texmap = j || {map:{}}; texmapLoading = false;
-    var q = texmapQueue; texmapQueue = []; q.forEach(function(f){ try{ f(); }catch(e){} }); };
-  try{
-    fetch(TEXMAP_URL).then(function(r){ return r.json(); }).then(done).catch(function(e){
-      try{ console.warn('[BANNON_ARENA_2K] texmap fetch failed — PBR fallback only', e); }catch(_){} done(null); });
-  }catch(e){ done(null); }
-}
-function loadTex(name, srgb){
-  if (texCache[name]) return texCache[name];
-  var t = new THREE.TextureLoader().load(TEX_DIR + name);
-  if (srgb && THREE.sRGBEncoding !== undefined) t.encoding = THREE.sRGBEncoding;
-  t.anisotropy = 4;
-  texCache[name] = t;
-  return t;
-}
-/* Bannon-branded screen for the 2K movie/LED surfaces (yModelMovie = video screens: no static
-   texture exists in the pack, so the loader draws our own — never a dead black panel). */
-function screenTexture(accent){
-  var key = 's' + (accent >>> 0).toString(16);
-  if (screenTexCache[key]) return screenTexCache[key];
-  var c = document.createElement('canvas'); c.width = 512; c.height = 256;
-  var g = c.getContext('2d');
-  var ac = '#' + ('000000' + (accent >>> 0).toString(16)).slice(-6);
-  g.fillStyle = '#04050a'; g.fillRect(0, 0, 512, 256);
-  var grd = g.createRadialGradient(256, 128, 20, 256, 128, 320);
-  grd.addColorStop(0, ac); grd.addColorStop(1, '#04050a');
-  g.globalAlpha = 0.4; g.fillStyle = grd; g.fillRect(0, 0, 512, 256); g.globalAlpha = 1;
-  g.strokeStyle = ac; g.lineWidth = 6; g.globalAlpha = 0.8; g.strokeRect(6, 6, 500, 244); g.globalAlpha = 1;
-  g.font = 'bold 84px Arial Black, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = ac; g.shadowColor = ac; g.shadowBlur = 30;
-  g.fillText('BANNON', 256, 118); g.shadowBlur = 0;
-  g.font = 'bold 26px Arial, sans-serif'; g.fillStyle = '#e8e8ee'; g.globalAlpha = 0.85;
-  g.fillText('2K ARENA', 256, 186); g.globalAlpha = 1;
-  var t = new THREE.CanvasTexture(c);
-  if (THREE.sRGBEncoding !== undefined) t.encoding = THREE.sRGBEncoding;
-  t.anisotropy = 4;
-  screenTexCache[key] = t;
-  return t;
-}
-/* PBR fallback for unmapped meshes (5.6% of tris: speakers, roof, sky, monitor frames).
-   Nothing renders flat gray: dark bowl metal/fabric + lit screens. */
-function fallbackMaterial(meshName, shader, accent){
-  var n = (meshName || '').toLowerCase();
-  var m = new THREE.MeshStandardMaterial({ side:THREE.DoubleSide, roughness:0.85, metalness:0.1 });
-  if (/screen|monita|movie|led|tron|score|display/.test(n)){
-    var st = screenTexture(accent);
-    m.map = st; m.emissive = new THREE.Color(0xffffff); m.emissiveMap = st; m.emissiveIntensity = 0.9;
-    m.roughness = 0.6; m.metalness = 0.0;
-  } else if (shader === 'yIllumination'){
-    m.color.setHex(0x0a0a0c); m.emissive.setHex(0xfff2cc); m.emissiveIntensity = 0.8;
-  } else if (/truss|speaker|pipe|tube|frame|rig/.test(n)){
-    m.color.setHex(0x17181c); m.metalness = 0.7; m.roughness = 0.5;
-  } else if (/seat|chair/.test(n)){
-    m.color.setHex(0x4a1218); m.roughness = 0.95;
-  } else if (/curtain/.test(n)){
-    m.color.setHex(0x141018); m.roughness = 1.0;
-  } else if (/sky/.test(n)){
-    m.color.setHex(0x05070e); m.roughness = 1.0; m.metalness = 0.0;
-  } else {
-    m.color.setHex(0x232028);
-  }
-  return m;
-}
-function applyMaterials(group, pac, accent){
-  var pm = (texmap && texmap.map && texmap.map[pac]) || {};
-  group.traverse(function(o){
-    if (!o.isMesh) return;
-    o.castShadow = false; o.receiveShadow = true;
-    var e = pm[o.name];
-    var shader = (o.name || '').split('_').pop() || '';
-    if (e && e.procedural === 'screen'){
-      var st = screenTexture(accent);
-      o.material = new THREE.MeshStandardMaterial({ map:st, emissive:0xffffff, emissiveMap:st,
-        emissiveIntensity:1.0, roughness:0.6, metalness:0.0, side:THREE.DoubleSide });
-      return;
-    }
-    if (e && (e.map || e.emissiveMap)){
-      var mat = new THREE.MeshStandardMaterial({ side:THREE.DoubleSide, roughness:0.85, metalness:0.05 });
-      if (e.map) mat.map = loadTex(e.map, true);
-      if (e.normalMap) mat.normalMap = loadTex(e.normalMap, false);
-      if (e.emissiveMap){
-        mat.emissiveMap = loadTex(e.emissiveMap, true);
-        mat.emissive = new THREE.Color(0xffffff); mat.emissiveIntensity = 1.1;
-      }
-      o.material = mat;
-      return;
-    }
-    o.material = fallbackMaterial(o.name, shader, accent);
-  });
-}
-
-/* ---------- GLB loading (cached per stem; the dressed scene is re-parented on rebuild) ---------- */
-function failGLB(stem){
-  var rec = glbCache[stem] || { cbs:[] };
-  glbCache[stem] = { state:'error' };
-  (rec.cbs || []).forEach(function(f){ try{ f(null); }catch(e){} });
-}
-function loadGLB(stem, cb){
-  var c = glbCache[stem];
-  if (c){
-    if (c.state === 'ready'){ cb(c.scene); return; }
-    if (c.state === 'error'){ cb(null); return; }
-    c.cbs.push(cb); return;
-  }
-  glbCache[stem] = { state:'loading', cbs:[cb] };
-  var loader;
-  try{ loader = new THREE.GLTFLoader(); }catch(e){ failGLB(stem); return; }
-  loader.load(GLB_DIR + stem + '.glb', function(gltf){
-    var rec = glbCache[stem];
-    glbCache[stem] = { state:'ready', scene:gltf.scene };
-    (rec.cbs || []).forEach(function(f){ try{ f(gltf.scene); }catch(e){} });
-  }, undefined, function(){
-    try{ console.warn('[BANNON_ARENA_2K] GLB failed to load: ' + stem); }catch(_){}
-    failGLB(stem);
-  });
-}
-
-/* ---------- fog + far plane (the bowl is 100m+ across; engine defaults hide it) ---------- */
-function setFogFar(on){
-  try{
-    if (typeof scene !== 'undefined' && scene && scene.fog && scene.fog.isFogExp2){
-      var P = PRESETS[window.ARENA_PRESET];
-      scene.fog.density = on ? ((P && P.fog) || 0.008) : FOG_PROC;
-    }
-  }catch(e){}
-  try{
-    if (typeof camera !== 'undefined' && camera){
-      camera.far = on ? FAR_2K : FAR_PROC;
-      camera.updateProjectionMatrix();
-    }
-  }catch(e){}
-}
-
-/* ---------- procedural-stage hiding (runs only once the 2K set is attached — no black gap) ---------- */
-function isStageVisual(o){
-  if (!o || o.isLight) return false;
-  if (o.isGroup){
-    // the stage Group is the only group holding the 11 x 1.1 x 4.2 stage deck
-    var found = false;
-    try{ o.traverse(function(c){
-      if (c.isMesh && c.geometry && c.geometry.parameters &&
-          c.geometry.parameters.width === 11 && c.geometry.parameters.height === 1.1 &&
-          c.geometry.parameters.depth === 4.2) found = true;
-    }); }catch(e){}
-    return found;
-  }
-  if (!o.isMesh || !o.geometry || !o.geometry.parameters) return false;
-  var p = o.geometry.parameters, t = o.geometry.type;
-  if (t === 'BoxGeometry' && p.width === 15 && p.height === 0.4 && p.depth === 0.4) return true; // truss bars
-  if (t === 'CylinderGeometry' && p.radiusTop === 0.18 && p.height === 0.5) return true;          // light cans
-  if (t === 'CylinderGeometry' && p.radiusTop === 0.03 && p.height === 2.4) return true;          // hung-tron cables
-  if (t === 'CylinderGeometry' && p.radiusTop === 0.16 && p.height === 0.55) return true;         // moving-light housings
-  return false;
-}
-function hideProcedural(){
-  pendingStageChildren.forEach(function(o){ try{ o.visible = false; }catch(e){} });
-  if (pendingFloor){ try{ pendingFloor.visible = false; }catch(e){} }
-  try{ if (window.__hungTron) window.__hungTron.visible = false; }catch(e){}
-  try{ (window.__arenaMovingLights || []).forEach(function(m){ if (m.housing) m.housing.visible = false; }); }catch(e){}
-}
-
-/* ---------- preset attach ---------- */
-function attachPreset(key){
-  var P = PRESETS[key];
-  if (!P) return;
-  var token = ++attachToken;
-  ensureTexmap(function(){
-    if (token !== attachToken || window.ARENA_PRESET !== key) return;
-    var group = new THREE.Group();
-    group.name = 'BANNON_2K_' + key;
-    group.position.y = -FLOOR_DROP;
-    var pending = P.glbs.length, failed = 0;
-    if (!pending){ finishAttach(key, group, token, 0); return; }
-    P.glbs.forEach(function(stem){
-      loadGLB(stem, function(scn){
-        if (token !== attachToken) return;
-        if (!scn){ failed++; }
-        else{
-          if (!scn.userData._bannon2kDressed){
-            applyMaterials(scn, stem, P.accent);
-            scn.userData._bannon2kDressed = true;
-          }
-          group.add(scn);
-        }
-        if (--pending === 0) finishAttach(key, group, token, failed);
-      });
-    });
-  });
-}
-function finishAttach(key, group, token, failed){
-  if (token !== attachToken || window.ARENA_PRESET !== key) return;
-  if (failed > 0){
-    try{ console.warn('[BANNON_ARENA_2K] ' + failed + ' GLB(s) failed for ' + key + ' — keeping procedural arena'); }catch(e){}
-    setFogFar(false);
-    return;
-  }
-  try{
-    if (typeof arenaGroup !== 'undefined' && arenaGroup){
-      hideProcedural();
-      arenaGroup.add(group);
-      currentKey = key; currentGroup = group;
-      setFogFar(true);
-      try{ console.log('%c[BANNON_ARENA_2K] ' + key + ' attached — ' + PRESETS[key].glbs.join(' + '), 'color:#ff7a1a'); }catch(e){}
-    }
-  }catch(e){ try{ console.warn('[BANNON_ARENA_2K] attach failed', e); }catch(_){} }
-}
-
-/* ---------- engine wraps (append-only: no engine code is edited) ---------- */
-if (typeof window.buildArenaStage === 'function'){
-  var _origStage = window.buildArenaStage;
-  window.buildArenaStage = function(group, accentCol, cold){
-    var before = 0;
-    try{ before = group.children.length; }catch(e){}
-    var r = _origStage.call(this, group, accentCol, cold);
-    try{
-      pendingStageChildren = [];
-      for (var i = before; i < group.children.length; i++){
-        if (isStageVisual(group.children[i])) pendingStageChildren.push(group.children[i]);
-      }
-    }catch(e){}
-    return r;
-  };
-}
-if (typeof window.buildArena === 'function'){
-  var _origBuildArena = window.buildArena;
-  window.buildArena = function(){
-    var r = _origBuildArena.apply(this, arguments);
-    try{
-      pendingFloor = null;
-      if (typeof arenaGroup !== 'undefined' && arenaGroup){
-        arenaGroup.children.forEach(function(o){
-          if (o.isMesh && o.geometry && o.geometry.type === 'PlaneGeometry' &&
-              o.geometry.parameters && o.geometry.parameters.width === 26 &&
-              o.geometry.parameters.height === 20){ pendingFloor = o; }
-        });
-      }
-      var key = window.ARENA_PRESET;
-      if (enabled && PRESETS[key]){ setFogFar(true); attachPreset(key); }
-      else { setFogFar(false); currentKey = null; currentGroup = null; }
-    }catch(e){ try{ console.warn('[BANNON_ARENA_2K] buildArena wrap', e); }catch(_){} }
-    return r;
-  };
-}
-if (typeof window.setArenaPreset === 'function'){
-  var _origSetPreset = window.setArenaPreset;
-  window.setArenaPreset = function(name){
-    if (!enabled && PRESETS[name]) name = 'BUC';   // kill switch: 2K presets fall back to BUC
-    return _origSetPreset.call(this, name);
-  };
-}
-
-/* ---------- public API ---------- */
-window.BANNON_ARENA_2K = {
-  PRESETS: PRESETS,
-  is2K: function(k){ return !!PRESETS[k || window.ARENA_PRESET]; },
-  isEnabled: function(){ return enabled; },
-  setEnabled: function(v){
-    enabled = !!v;
-    try{ window.localStorage.setItem('bannon_2k_arena', enabled ? '1' : '0'); }catch(e){}
-    if (!enabled && PRESETS[window.ARENA_PRESET]){ try{ window.setArenaPreset('BUC'); }catch(e){} }
-    else if (enabled && PRESETS[window.ARENA_PRESET]){ try{ window.setArenaPreset(window.ARENA_PRESET); }catch(e){} }
-  },
-  status: function(){
-    var key = window.ARENA_PRESET, P = PRESETS[key];
-    if (!P) return { preset:key, is2K:false, ready:false, enabled:enabled };
-    var states = {};
-    P.glbs.forEach(function(s){ states[s] = glbCache[s] ? glbCache[s].state : 'pending'; });
-    var ready = P.glbs.every(function(s){ return glbCache[s] && glbCache[s].state === 'ready'; }) &&
-      !!(currentGroup && currentKey === key);
-    return { preset:key, is2K:true, ready:ready, enabled:enabled,
-      attached:!!(currentGroup && currentKey === key), states:states, texmap:!!texmap };
-  },
-  getBowlTransform: function(){
-    if (!currentGroup) return null;
-    try{ currentGroup.updateMatrixWorld(true); return currentGroup.matrixWorld.clone(); }
-    catch(e){ return null; }
-  }
-};
-// Bowl-transform contract (PR #177 open item): the crowd brick adopts the
-// bowl matrix from bowlObject / getBowlTransform(). Live getter — always
-// the currently attached group (or null). The -90 deg rotation is NOT applied:
-// the SmackDown bowl shot proved the 2K stage is at -Z at rotation 0.
-Object.defineProperty(window.BANNON_ARENA_2K, 'bowlObject', { get: function(){ return currentGroup; } });
-try{ console.log('%c[BANNON_ARENA_2K] live — RAW_2K / SMACKDOWN_2K / WRESTLEMANIA_2K / NXT_2K (WWE 2K19 geometry + textures)', 'color:#ff7a1a'); }catch(e){}
-})();
-</script>
 
 <!-- ============================================================================================
      BANNON_SHOWS — Bannon's OWN weekly shows, created with the 2K26 Create-A-Show system.
@@ -86094,6 +85839,18 @@ function buildKit(failed){
     stairsInstances: stairsInstances,
     ropeInstances: ropeInstances, screenMat: screenMat };
 
+  // F2 (phone-speed j1b): bake STATIC skinned meshes — every kit part except
+  // the 12 rope spans is never posed (no bone writes outside poseRopes),
+  // so their skins cost per-frame CPU for nothing. Ropes are spared by name
+  // (dress() renamed them rope_2k_*) — they ARE posed every frame from the
+  // live Rapier chains. Idempotent across rebuilds (re-cloned parts bake
+  // again; direct-add parts are already Meshes).
+  try{
+    var _bake = (window.BANNON_TRI_BUDGET && window.BANNON_TRI_BUDGET.bakeStatic) || null;
+    var _exceptRope = function(m){ return /^rope_2k_/.test(m.name || ''); };
+    if (_bake){ _bake(kitGroup); _bake(ropeGroup, _exceptRope); }
+    else setTimeout(function(){ try{ var b = window.BANNON_TRI_BUDGET && window.BANNON_TRI_BUDGET.bakeStatic; if (b){ b(kitGroup); b(ropeGroup, _exceptRope); } }catch(e){} }, 2000);
+  }catch(e){}
   ready = true;
   console.log('[RING_2K] kit ready (' + Object.keys(cache).length + ' GLBs)');
   try {
@@ -109819,5 +109576,201 @@ if (typeof window !== 'undefined'){
 }
 /* preload the parts at page load so the first match rarely waits */
 if (wantLive()) ensureParts();
+})();
+</script>
+
+<!-- BANNON · TRI BUDGET — live per-system tri census + the ~150k phone budget (2026-11-22, phone-speed lane j1b) -->
+<!-- APPEND-ONLY brick: reads the scene, touches NO engine code. The budget is a DRAWN-tri budget
+     (renderer.info.render.triangles — what the GPU rasterizes), not a scene-graph total.
+     census() groups visible tris by nearest named ancestor (CROWD / RING_2K / ARENA / KAYKIT /
+     REF / DESK / FIGHTER); hidden (visible=false) subtrees are tallied separately — they cost
+     nothing at draw time. Same grouping as the lane's Playwright census harness, so the two agree. -->
+<script>
+(function(){
+if (typeof window !== 'undefined' && window.BANNON_TRI_BUDGET) return; // double-install guard
+var VERSION = '1.0.0-tri-budget';
+var BUDGET = 150000; // drawn tris — the phone budget (Mars's phone is the truth)
+function getRS(){
+  var R = null, S = null, C = null;
+  try { R = new Function('return renderer')(); } catch(e) {}
+  try { S = new Function('return scene')(); } catch(e) {}
+  try { C = new Function('return camera')(); } catch(e) {}
+  return { R: R, S: S, C: C };
+}
+function census(){
+  var rs = getRS(), R = rs.R, S = rs.S, C = rs.C;
+  if (!R || !S) return { error: 'no renderer/scene', hasR: !!R, hasS: !!S };
+  var info = R.info ? R.info.render : {};
+  var groups = {};
+  var total = { tris: 0, meshes: 0, skinned: 0, instancedMeshes: 0, instances: 0, drawCalls: info.calls || 0, programs: (R.info && R.info.programs ? R.info.programs.length : null) };
+  var hidden = { tris: 0, meshes: 0 };
+  var topMeshes = [];
+  function isShown(o){ var a = o; while (a){ if (a.visible === false) return false; a = a.parent; } return true; }
+  function topName(o){
+    var up = o;
+    while (up.parent && up.parent !== S) up = up.parent;
+    return (up && up.name) ? up.name : ((up && up.type) || 'scene-direct');
+  }
+  S.traverse(function(o){
+    if (!o.isMesh && !o.isSkinnedMesh) return;
+    if (!o.geometry) return;
+    var g = o.geometry;
+    var idx = g.index ? g.index.count : (g.attributes.position ? g.attributes.position.count : 0);
+    var tris = Math.floor(idx / 3);
+    var inst = o.isInstancedMesh ? (o.count || 0) : 1;
+    var t = tris * inst;
+    if (!isShown(o)){ hidden.tris += t; hidden.meshes += 1; return; }
+    var key = topName(o);
+    var anc = o, named = null;
+    while (anc && anc !== S) { if (anc.name && /CROWD|RING_2K|ARENA|KAYKIT|REF|DESK|FIGHTER/i.test(anc.name)) { named = anc.name; break; } anc = anc.parent; }
+    if (named) key = named;
+    var rec = groups[key] || (groups[key] = { tris: 0, meshes: 0, skinned: 0, instancedMeshes: 0, instances: 0 });
+    rec.tris += t; rec.meshes += 1; rec.instances += inst;
+    if (o.isSkinnedMesh) rec.skinned += 1;
+    if (o.isInstancedMesh) rec.instancedMeshes += 1;
+    total.tris += t; total.meshes += 1; total.instances += inst;
+    if (o.isSkinnedMesh) total.skinned += 1;
+    if (o.isInstancedMesh) total.instancedMeshes += 1;
+    if (t > 20000) topMeshes.push({ name: o.name || o.type, top: key, tris: t, inst: inst, perInst: tris });
+  });
+  topMeshes.sort(function(a,b){ return b.tris - a.tris; });
+  var crowd = null, ring = null, arena = null;
+  try { crowd = window.BANNON_CROWD_2K ? window.BANNON_CROWD_2K.status() : null; } catch(e) { crowd = { err: String(e) }; }
+  try { ring = window.BANNON_RING_2K ? (window.BANNON_RING_2K.info ? window.BANNON_RING_2K.info() : { present: true }) : null; } catch(e) { ring = { err: String(e) }; }
+  try { arena = window.BANNON_ARENA_2K ? window.BANNON_ARENA_2K.status() : null; } catch(e) { arena = { err: String(e) }; }
+  return { drawn: { triangles: info.triangles, calls: info.calls, geometries: info.geometries, textures: info.textures, programs: total.programs },
+    sceneTotal: total, hidden: hidden, groups: groups, topMeshes: topMeshes.slice(0, 25),
+    crowd: crowd, ring: ring, arena: arena,
+    crowdMode: (typeof window !== 'undefined' ? window.BANNON_CROWD_MODE : null),
+    arenaPreset: (typeof window !== 'undefined' ? window.ARENA_PRESET : null),
+    ringMode: (typeof window !== 'undefined' ? window.BANNON_RING_MODE : null),
+    gameState: (typeof gameState !== 'undefined' ? gameState : null),
+    camera: C ? { pos: [C.position.x, C.position.y, C.position.z].map(function(v){ return +v.toFixed(2); }), fov: C.fov } : null };
+}
+function status(){
+  var c = census();
+  if (c.error) return { version: VERSION, budget: BUDGET, error: c.error };
+  var drawn = (c.drawn && c.drawn.triangles) || 0;
+  return { version: VERSION, budget: BUDGET, drawn: drawn, over: drawn - BUDGET,
+    overPct: BUDGET ? Math.round((drawn / BUDGET) * 100) : null,
+    sceneTris: c.sceneTotal.tris, drawCalls: c.drawn.calls,
+    groups: c.groups, hiddenTris: c.hidden.tris, skinnedMeshes: c.sceneTotal.skinned,
+    crowdFans: c.crowd ? c.crowd.fans : null, crowdLodMix: c.crowd ? c.crowd.lodMix : null };
+}
+function logSummary(){
+  try{
+    var s = status();
+    if (s.error){ console.log('[BANNON_TRI_BUDGET] census unavailable: ' + s.error); return; }
+    var gs = [];
+    for (var k in s.groups) gs.push(k + '=' + s.groups[k].tris);
+    console.log('%c[BANNON_TRI_BUDGET] drawn ' + s.drawn + ' tris (budget ' + s.budget + ', ' + s.overPct + '%) — scene ' + s.sceneTris + ', calls ' + s.drawCalls + ', skinned ' + s.skinnedMeshes + ', hidden ' + s.hiddenTris + ' | ' + gs.join(' '),
+      s.drawn <= s.budget ? 'color:#7dd87d' : 'color:#ff7a1a');
+  }catch(e){}
+}
+// bakeStatic(root, except): replace every VISIBLE SkinnedMesh under root with
+// a plain Mesh carrying the bind-pose-baked geometry (same transform,
+// material, shadows, visibility). For meshes that are NEVER posed (arena
+// GLBs, static ring-kit parts) this kills the per-frame skeleton CPU cost
+// at zero visual change — the baked vertices ARE the rendered vertices.
+// Tri-neutral: same triangles, no skinned-mesh update. Idempotent (a second
+// pass finds no SkinnedMeshes left). `except` is a predicate on the mesh —
+// the ring kit passes one that spares the rope spans (posed every frame
+// from the live Rapier chains). Invisible meshes are skipped — they cost
+// nothing at draw time and nothing at CPU time. Bones are left in place
+// (plain Object3D matrix updates — negligible; removing them risks other
+// bricks that traverse by name). Port of the crowd brick's bakeSkinnedMesh
+// (4 influences — the arena + kit GLBs carry JOINTS_0 only, verified
+// 2026-11-22; a JOINTS_1 mesh would bake wrong, so meshes WITH a second
+// skinIndex set are refused).
+function bakeOneSkinned(mesh){
+  var geo = mesh.geometry;
+  var skel = mesh.skeleton;
+  mesh.updateMatrixWorld(true);
+  var meshInv = mesh.matrixWorld.clone().invert();
+  var mats = [];
+  for (var i=0;i<skel.bones.length;i++){
+    var m = new THREE.Matrix4().multiplyMatrices(meshInv, skel.bones[i].matrixWorld).multiply(skel.boneInverses[i]);
+    mats.push(m);
+  }
+  var pos = geo.attributes.position;
+  var nor = geo.attributes.normal;
+  var joints = geo.attributes.skinIndex;
+  var weights = geo.attributes.skinWeight;
+  var uv = geo.attributes.uv;
+  var n = pos.count;
+  var pArr = new Float32Array(n*3), nArr = new Float32Array(n*3);
+  var v = new THREE.Vector3(), nv = new THREE.Vector3(), tv = new THREE.Vector3(), tn = new THREE.Vector3();
+  var nm = new THREE.Matrix3();
+  function comp4(attr, vi, k){ return k === 0 ? attr.getX(vi) : (k === 1 ? attr.getY(vi) : (k === 2 ? attr.getZ(vi) : attr.getW(vi))); }
+  for (var vi=0; vi<n; vi++){
+    v.set(0,0,0); nv.set(0,0,0);
+    for (var k=0;k<4;k++){
+      var w = comp4(weights, vi, k);
+      if (!w) continue;
+      var ji = comp4(joints, vi, k);
+      tv.fromBufferAttribute(pos, vi).applyMatrix4(mats[ji]);
+      v.addScaledVector(tv, w);
+      nm.getNormalMatrix(mats[ji]);
+      tn.fromBufferAttribute(nor, vi).applyMatrix3(nm);
+      nv.addScaledVector(tn, w);
+    }
+    pArr[vi*3]=v.x; pArr[vi*3+1]=v.y; pArr[vi*3+2]=v.z;
+    nv.normalize();
+    nArr[vi*3]=nv.x; nArr[vi*3+1]=nv.y; nArr[vi*3+2]=nv.z;
+  }
+  var out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pArr, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(nArr, 3));
+  if (uv) out.setAttribute('uv', uv.clone());
+  if (geo.index) out.setIndex(geo.index.clone());
+  return out;
+}
+function bakeStatic(root, except){
+  if (!root || typeof THREE === 'undefined') return 0;
+  var baked = 0, skipped = 0;
+  try{ root.updateMatrixWorld(true); }catch(e){}
+  var list = [];
+  root.traverse(function(o){ if (o.isSkinnedMesh) list.push(o); });
+  list.forEach(function(m){
+    if (!m.parent) return;
+    if (m.visible === false){ skipped++; return; }
+    if (except && except(m)){ skipped++; return; }
+    if (!m.skeleton || !m.geometry || !m.geometry.attributes.skinIndex) return;
+    if (m.geometry.attributes.skinIndex1){ try{ console.warn('[BANNON_TRI_BUDGET] refusing 8-influence mesh ' + (m.name || '?') + ' — bake is 4-influence only'); }catch(e){} skipped++; return; }
+    try{
+      var g = bakeOneSkinned(m);
+      g.computeBoundingSphere();
+      var mesh = new THREE.Mesh(g, m.material);
+      mesh.name = m.name;
+      mesh.position.copy(m.position); mesh.quaternion.copy(m.quaternion); mesh.scale.copy(m.scale);
+      mesh.castShadow = m.castShadow; mesh.receiveShadow = m.receiveShadow;
+      mesh.visible = m.visible; mesh.renderOrder = m.renderOrder;
+      mesh.frustumCulled = m.frustumCulled;
+      mesh.userData = m.userData;
+      var parent = m.parent, idx = parent.children.indexOf(m);
+      parent.remove(m);
+      parent.children.splice(idx, 0, mesh);
+      mesh.parent = parent;
+      baked++;
+    }catch(e){ try{ console.warn('[BANNON_TRI_BUDGET] bake failed for ' + (m.name || 'mesh'), e); }catch(_){} }
+  });
+  if (baked) try{ console.log('[BANNON_TRI_BUDGET] baked ' + baked + ' static skinned meshes under ' + (root.name || 'group') + ' (' + skipped + ' skipped)'); }catch(e){}
+  return baked;
+}
+window.BANNON_TRI_BUDGET = { VERSION: VERSION, BUDGET: BUDGET, census: census, status: status, logSummary: logSummary, bakeStatic: bakeStatic };
+// One summary per match start (3s in, so frames have rendered and
+// renderer.info is populated). startFight may not exist yet when this brick
+// parses — retry for up to 30s, like the other startFight wrappers.
+(function hookStartFight(tries){
+  if (typeof window.startFight === 'function' && !window.startFight._triBudget){
+    var _sf = window.startFight;
+    var w = function(){ var r = _sf.apply(this, arguments); setTimeout(logSummary, 3000); return r; };
+    w._triBudget = true;
+    window.startFight = w;
+    return;
+  }
+  if (tries < 60) setTimeout(function(){ hookStartFight(tries + 1); }, 500);
+})(0);
+try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUDGET + ' drawn tris (BANNON_TRI_BUDGET.status / census / logSummary)', 'color:#7dd87d'); }catch(e){}
 })();
 </script>

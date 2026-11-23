@@ -86,9 +86,10 @@ const add = rel => { const abs = R(rel);
 // assets/reference/modhunt/glb/rings (~0.4 MB): the six/eight-sided ring GLBs
 // (sixsided_*.glb, eightsided_*.glb) load BY NAME at runtime
 // (BANNON_RING_NSIDED: RING_DIR + file), so the wired-model scan above can never find them
-// — same trap as the KayKit props. The 2K26 kit dir
-// (assets/reference/wwe2k26/glb/arena/) has the same by-name problem and is still NOT in
-// either list at this head — separate gap, see WIRING_PLAN.md §6.
+// — same trap as the KayKit props. The 2K kit dirs
+// (assets/reference/wwe2k26/glb/{audience,arena} +
+// assets/reference/wwe2k19/{glb/arenas,textures}) have the same by-name problem and
+// ship below (phone-speed lane j1b, 2026-11-22 — closing the WIRING_PLAN.md §6 gap).
 // assets/props/2k26 (append-wire-all, 2026-11-23): the choosable catalogs
 // brick names 19 prop GLBs (ring bell, chairs, tables, ladders, MITB case,
 // bats, stairs, cone, shinai, sledgehammer) as picker entries. They are
@@ -99,6 +100,13 @@ const add = rel => { const abs = R(rel);
 for (const dir of ['assets/vendor', 'assets/ring', 'assets/js', 'assets/models/props',
                    'assets/models/mdickie_char', 'assets/mocap/open', 'assets/tron', 'assets/models/arena_props',
                    'assets/reference/modhunt/glb/rings',
+                   // 2K kit (phone-speed lane j1b, 2026-11-22): the real 2K26 crowd
+                   // (audience/ — LOD0 + lod1/lod2), the 2K26 ring kit (arena/), the
+                   // 2K19 arena geometry + its external textures. All load BY NAME.
+                   'assets/reference/wwe2k26/glb/audience',
+                   'assets/reference/wwe2k26/glb/arena',
+                   'assets/reference/wwe2k19/glb/arenas',
+                   'assets/reference/wwe2k19/textures',
                    'assets/props/2k26',
                    // Front-end data for the shows / creation suite / God Within / match-type and mode
                    // screens (Muse's 2026-11-20/21 wave). All fetched at runtime, ~11 MB together;

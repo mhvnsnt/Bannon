@@ -48,9 +48,11 @@ Deliberately NOT deployed (not fetched by the match path):
     voice_references,mdickie_extracted}/ (zero runtime references);
     EXCEPT assets/reference/modhunt/glb/rings/ — the six/eight-sided
     ring GLBs load by name at runtime (BANNON_RING_NSIDED), so the
-    whole dir ships via WHOLE_DIRS below. assets/reference/wwe2k26/
-    (the 2K26 kit) has the same by-name problem and is still NOT in
-    either list at this head — separate gap, see WIRING_PLAN.md §6.
+    whole dir ships via WHOLE_DIRS below. The 2K kit dirs
+    (assets/reference/wwe2k26/glb/{audience,arena} +
+    assets/reference/wwe2k19/{glb/arenas,textures}) have the same
+    by-name problem and ship via WHOLE_DIRS below (phone-speed lane
+    j1b, 2026-11-22 — closing the WIRING_PLAN.md §6 gap).
   * BANNON_v150.src.html (dev snapshot, not served), index.html (stale v116).
 
 Usage: python3 tools/hosting/build_deploy_tree.py [--repo .] [--out DIR]
@@ -89,7 +91,18 @@ WHOLE_DIRS = ["assets/moves/clips", "assets/mocap",
               # the appended bricks, so the REF_RE scan below picks them
               # up too — but ONLY if this tree is built AFTER the append.
               # Build order is append first, deploy tree second.
-              "assets/modes", "assets/matchtypes", "assets/creation"]
+              "assets/modes", "assets/matchtypes", "assets/creation",
+              # 2K kit (phone-speed lane j1b, 2026-11-22): the real 2K26
+              # crowd (audience/ — LOD0 + lod1/lod2 subdirs), the 2K26 ring
+              # kit (arena/), and the 2K19 arena geometry + its external
+              # textures. All load BY NAME at runtime (registry / PRESETS /
+              # RING_GLBS / texmap), so the HTML grep can never find them —
+              # without these entries the live site 404s them and the match
+              # silently falls back (old crowd, procedural arena).
+              "assets/reference/wwe2k26/glb/audience",
+              "assets/reference/wwe2k26/glb/arena",
+              "assets/reference/wwe2k19/glb/arenas",
+              "assets/reference/wwe2k19/textures"]
 # Small whole dirs (every file in them is referenced or trivially small).
 SMALL_DIRS = ["assets/ring", "assets/vendor", "assets/dialogue",
               "assets/icons", "assets/js", "assets/tron",
