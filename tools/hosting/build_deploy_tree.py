@@ -78,14 +78,38 @@ AUDIO_TRACKS = [
 # Whole directories deployed in full (dynamic by-name loads inside them).
 WHOLE_DIRS = ["assets/moves/clips", "assets/mocap",
               "assets/moves/2k26/clips-animit",
-              "assets/reference/modhunt/glb/rings"]
+              "assets/reference/modhunt/glb/rings",
+              # Append-wire-all (2026-11-23): the show-mode wiring brick
+              # fetches these dirs' JSONs at runtime (universe-data,
+              # modes-registry, mygm-stars, match-types,
+              # match-creator-tables, championship-registry, tier0-teams
+              # + other files in the dirs load by name). Same three dirs
+              # already ship whole in scripts/bundle_apk_assets.cjs
+              # (~11 MB together). The 8 named JSONs are also literals in
+              # the appended bricks, so the REF_RE scan below picks them
+              # up too — but ONLY if this tree is built AFTER the append.
+              # Build order is append first, deploy tree second.
+              "assets/modes", "assets/matchtypes", "assets/creation"]
 # Small whole dirs (every file in them is referenced or trivially small).
 SMALL_DIRS = ["assets/ring", "assets/vendor", "assets/dialogue",
               "assets/icons", "assets/js", "assets/tron",
               "assets/models/crowd", "assets/models/arena_props"]
 # Extra single files (referenced outside the HTML grep, or named by task).
 EXTRA_FILES = ["roster.json", "src/data/model_sources.json",
-               "assets/moves/moveset_sources.json"]
+               "assets/moves/moveset_sources.json",
+               # Append-wire-all (2026-11-23): single JSONs the new bricks
+               # fetch at runtime. All are also literals in the appended
+               # bricks (REF_RE picks them up post-append); listing them
+               # here makes the deploy correct even if the tree is built
+               # before the append. assets/props/2k26 is deliberately NOT
+               # a whole dir here (size unverified; the 19 prop GLBs the
+               # choosable catalogs brick names ARE literals, so REF_RE
+               # covers them post-append).
+               "assets/data/wwe2k26-tier23-tables.json",
+               "assets/moves/2k26/clip-joint-hashes.json",
+               "assets/moves/2k26/move-clip-linkage.json",
+               "assets/moves/2k26/nonmove-motion-clips.json",
+               "assets/images/bannon_show_images.json"]
 # Literal-path pattern: only the extensions the engine fetches.
 REF_RE = re.compile(r"assets/[A-Za-z0-9_./-]*\.(?:glb|json|png|js|mp4|webm)")
 
