@@ -699,6 +699,23 @@
         "DEVICE_VERIFIED": "no — needs a real device run"
       },
       "moduleSourceSha256": "c48ee285f94affa77d5e4efd3f9b09430832f854a552a92ec7acd92d45512022"
-    }
+    },
+  {
+    "name": "BANNON_MENU_2K26",
+    "file": "BANNON_MENU_2K26.js",
+    "originalSpan": "NEW MODULE (menu rebuild, 2K26-structure mobile menus) — no pre-extraction span. Spliced at <!--@BANNON_MODULES@--> after BANNON_AUDIO_2K26 (last in manifest order); registers the matchSetup / creationSuite / optionsMenu screens, regroups the creation tiles, intercepts the select screen's FIGHT via a deferred outermost startFight wrap (armed by a MutationObserver on #charSelect), and hides the floating tool toggles on menu screens.",
+    "lines": 410,
+    "dependsOn": [],
+    "dependents": [],
+    "extractionCommit": "n/a — new module, not an extraction",
+    "states": {
+      "SOURCE_SAFE": "yes — a self-contained IIFE; wraps startFight by delegation (intercepts only when armed, otherwise forwards), registers screens via the existing show()/OVERLAYS/PREVIEW_OVERLAYS, and moves DOM nodes only (listeners travel with the node). Every wrap is guarded (typeof checks, try/catch) so a missing original degrades to un-wrapped behaviour, never a boot failure.",
+      "DEPENDENCY_SAFE": "yes — wraps only startFight (defined before the splice point at 17477, wrapped many times before; this wrap installs last, at DOMContentLoaded + 500ms, so it is outermost). The screen registration defers to DOMContentLoaded so the markup exists. The startFight interception reads the FULL MATCH_SETUP the select screen already wrote — nothing re-derived.",
+      "BUILD_SAFE": "NO — not via the build script on this branch: --check was red at the cc12d566 base (committed dist 130,253 lines vs fresh build 110,272 lines, first difference at line 45978, ~19,981 lines of pre-existing drift) and the src/dist gap has grown at this head (committed dist 136,477 lines vs src 116,219 lines at the 10c2c74c base), so a plain build would delete shipped work. The dist change here is a byte-exact hand-splice of this module file at the end of the inlined module block (after BANNON_AUDIO_2K26, before BANNON_RULES) — verified +410/-0, module bytes identical to this file. The markup edits (hub slimming + three new overlays) are applied byte-identically to src and dist. When the src/dist reconcile lands, the build regenerates the dist from src+modules and this module flows through the manifest automatically.",
+      "BEHAVIOR_VERIFIED": "yes (truncated page) — Node harness 44/44 PASS on the real module file (stub DOM + stub engine: registration, hub wiring, regroup, tool tiles, arming, interception, tabs, cyclers, BACK/START handoff); Playwright 412x915 live: probe B run 2 51 PASS / 1 FAIL (the FAIL is a harness false negative — the picks WERE preserved across BACK) on the truncated page (full page cannot boot on the verification VM: SwiftShader GPU burn); follow-up probes verified fighters spawn with full scene objects, START hands off, PAUSE returns, the match starts end-to-end on placeholders (gameState fight), the 26-tile Creation Suite fits with 109px slack, and the preview attempts model loads for GLB-bound fighters. Full-page/device verification still owed after merge — see docs/BANNON-MENU-2K26.md.",
+      "DEVICE_VERIFIED": "no — needs a real device run"
+    },
+    "moduleSourceSha256": "6c4b6cc4ff9f4c52a90a79908b874891505b3cfff3f4be51113ac25648dd608d"
+  }
   ]
 }

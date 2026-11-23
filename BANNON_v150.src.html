@@ -2619,41 +2619,16 @@ body.match-live #movesBtn { display:none !important; }
                 color:#8a7f6a;margin:-4px 0 8px;cursor:pointer;user-select:none;">BUILD …</div>
     <div class="menu-btn-grid">
       <button class="menu-btn gold" id="btnPlay">▶ PLAY</button>
+      <button class="menu-btn" id="btnFight">QUICK FIGHT <span class="arrow">▶</span></button>
     </div>
-    <div class="match-row">
-      <button class="menu-btn" id="btnFight" style="grid-column:1 / -1;">QUICK FIGHT <span class="arrow">▶</span></button>
-      <button class="menu-btn" id="btnArena">ARENA: <span id="arenaName">FIRE PIT</span></button>
-      <button class="menu-btn" id="btnDiff">DIFFICULTY: <span id="diffName">VETERAN</span></button>
-      <button class="menu-btn" id="btnOpp" style="grid-column:1 / -1;">OPPONENT: <span id="oppName">VIPER</span></button>
-    </div>
-    <div class="hub-title">◆ CREATION SUITE ◆</div>
-    <!-- 3×3 CREATION HUB — creation/editor subsystems, MAIN-MENU accessible (moved out of the pause
-         menu where they never belonged). WWE-2K-style create hub. -->
-    <div class="hub-grid">
-      <button class="hub-tile" id="btnHubSuperstar"><span class="hub-ico">🤼</span><span class="hub-lbl">SUPERSTAR</span></button>
-      <button class="hub-tile" id="btnHubMoves"><span class="hub-ico">🥊</span><span class="hub-lbl">MOVE FORGE</span></button>
-      <button class="hub-tile" id="btnHubModels"><span class="hub-ico">🧍</span><span class="hub-lbl">MODELS</span></button>
-      <button class="hub-tile" id="btnHubTune"><span class="hub-ico">🎛️</span><span class="hub-lbl">CREATIVE CTRL</span></button>
-      <button class="hub-tile" id="btnMainStudio"><span class="hub-ico">🎬</span><span class="hub-lbl">STUDIO</span></button>
-      <button class="hub-tile" id="btnMainDir"><span class="hub-ico">🎥</span><span class="hub-lbl">DIRECTOR</span></button>
-      <button class="hub-tile" id="btnHubArena"><span class="hub-ico">🏟️</span><span class="hub-lbl">ARENA</span></button>
-      <button class="hub-tile" id="btnHubUniverse"><span class="hub-ico">🌍</span><span class="hub-lbl">UNIVERSE</span></button>
-      <button class="hub-tile soon" id="btnHubArenaEd"><span class="hub-ico">🛠️</span><span class="hub-lbl">ARENA CREATOR</span></button>
-      <button class="hub-tile soon" id="btnHubEntrance"><span class="hub-ico">🎆</span><span class="hub-lbl">ENTRANCE</span></button>
-      <!-- BANNON ARCADE (Muse, muse/wrestling-arcade): EmulatorJS player for VPW2 / No Mercy, the AKI games Bannon studies.
-           Plain link to arcade/index.html; identical in BANNON_v150.html and BANNON_v150.src.html. -->
-      <a class="hub-tile" id="btnHubArcade" href="arcade/index.html" style="text-decoration:none;"><span class="hub-ico">🕹️</span><span class="hub-lbl">ARCADE</span></a>
-    </div>
-    <!-- JUKEBOX bar — menu/match/entrance/victory music; ＋ adds unlimited tracks (stored locally). -->
-    <div class="match-row" style="grid-template-columns:1fr 1fr 1fr; margin-top:12px;">
-      <button class="menu-btn" id="btnMusicToggle" style="font-size:15px;">♪ MUSIC</button>
-      <button class="menu-btn" id="btnMusicNext" style="font-size:15px;">⏭ NEXT</button>
-      <button class="menu-btn" id="btnMusicAdd" style="font-size:15px;">＋ ADD</button>
-    </div>
-    <!-- Match music defaults OFF (hear crowd + commentary); tap to allow music during matches. -->
-    <div class="match-row" style="grid-template-columns:1fr; margin-top:8px;">
-      <button class="menu-btn" id="btnMatchMusic" style="font-size:14px;">🎵 MATCH MUSIC: OFF</button>
-      <button class="menu-btn" id="btnTrackMgr" style="font-size:14px;">🎶 TRACKS · EDIT MUSIC</button>
+    <!-- MODE TILES (BANNON_MENU_2K26) — the hub keeps ONLY the hero + PLAY /
+         QUICK FIGHT + these four tiles. Match config moved to MATCH SETUP,
+         creation to CREATION SUITE, music to OPTIONS. -->
+    <div class="hub-grid" id="hubModes">
+      <button class="hub-tile" id="btnHomeCreation"><span class="hub-ico">🎨</span><span class="hub-lbl">CREATION SUITE</span></button>
+      <button class="hub-tile" id="btnHomeUniverse"><span class="hub-ico">🌍</span><span class="hub-lbl">UNIVERSE</span></button>
+      <button class="hub-tile" id="btnHomeRoster"><span class="hub-ico">📋</span><span class="hub-lbl">ROSTER</span></button>
+      <button class="hub-tile" id="btnHomeOptions"><span class="hub-ico">⚙️</span><span class="hub-lbl">OPTIONS</span></button>
     </div>
     <div style="margin-top:18px; font-family:var(--f-ui); font-size:9px; color:#666; letter-spacing:3px;">v77 · WWE 2K26 CONTROLS · VISCERAL PRO WRESTLING</div>
   </div>
@@ -2679,6 +2654,106 @@ body.match-live #movesBtn { display:none !important; }
       <button class="play-mode" id="pmHof"><span class="pm-ico">🏛️</span><span class="pm-t">HALL OF FAME</span><span class="pm-d">The immortals — legends of the BANNON universe</span></button>
     </div>
     <button class="menu-btn" id="pmBack" style="margin-top:14px;">◀ BACK</button>
+  </div>
+</div>
+
+<!-- ============================================================================================
+     MATCH SETUP (BANNON_MENU_2K26) — 2K26-structure pre-match screen. The live 3D
+     scene (arena + both fighters, built by the select screen's preview) shows
+     above this docked panel; the tabs configure the match before the bell.
+     Reached when FIGHT is pressed on the roster screen; START MATCH calls the
+     existing startFight(). =====
+     ============================================================================================ -->
+<div class="menu-overlay hidden" id="matchSetup">
+  <div class="menu-inner">
+    <div class="hub-title">◆ MATCH SETUP ◆</div>
+    <div class="ms-versus" id="msVersus">BANNON<span class="vs">VS</span>VIPER</div>
+    <div class="ms-sub" id="msControls">P1: YOU · P2: CPU</div>
+    <div class="ms-tabs">
+      <button class="ms-tab active" id="msTabMatch">MATCH</button>
+      <button class="ms-tab" id="msTabArena">ARENA</button>
+      <button class="ms-tab" id="msTabRules">RULES</button>
+    </div>
+    <div class="ms-tabpanel active" id="msPanelMatch">
+      <div class="menu-btn-grid">
+        <button class="menu-btn" id="msType">MATCH TYPE: <span id="msTypeName">ONE ON ONE</span></button>
+        <button class="menu-btn" id="btnDiff">DIFFICULTY: <span id="diffName">VETERAN</span></button>
+        <button class="menu-btn" id="btnOpp">OPPONENT: <span id="oppName">VIPER</span></button>
+      </div>
+      <div class="ms-rule-line" id="msMulti" style="display:none;"></div>
+    </div>
+    <div class="ms-tabpanel" id="msPanelArena">
+      <div class="menu-btn-grid">
+        <button class="menu-btn" id="btnArena">ARENA: <span id="arenaName">FIRE PIT</span></button>
+      </div>
+      <div class="ms-rule-line">SHOW PRESET: <span id="msPresetName">BANNON</span><br>THE PREVIEW ABOVE REBUILDS WHEN THE ARENA CHANGES.</div>
+    </div>
+    <div class="ms-tabpanel" id="msPanelRules">
+      <div class="menu-btn-grid">
+        <button class="menu-btn" id="msTime">TIME LIMIT: <span id="msTimeName">NO LIMIT</span></button>
+        <button class="menu-btn" id="msRounds">ROUNDS: <span id="msRoundsName">BEST OF 3</span></button>
+        <button class="menu-btn" id="msKoWin">KO WIN: <span id="msKoName">OFF</span></button>
+      </div>
+      <div class="ms-rule-line" id="msStip">DQ ON · COUNT-OUT ON · ROPE BREAKS · PINFALL + SUBMISSION</div>
+    </div>
+    <div class="menu-btn-grid" style="margin-top:12px;">
+      <button class="menu-btn gold" id="msStart">▶ START MATCH</button>
+      <button class="menu-btn" id="msBack">◀ BACK TO ROSTER</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================================================
+     CREATION SUITE (BANNON_MENU_2K26) — the creation tiles live here now, grouped,
+     off the hub. The tiles keep their IDs, so every existing wiring + runtime
+     injection still lands. =====
+     ============================================================================================ -->
+<div class="menu-overlay hidden" id="creationSuite">
+  <div class="menu-inner">
+    <div class="hub-title">◆ CREATION SUITE ◆</div>
+    <div class="cs-group-title">SUPERSTAR</div>
+    <div class="hub-grid" id="csGroupSuperstar">
+      <button class="hub-tile" id="btnHubSuperstar"><span class="hub-ico">🤼</span><span class="hub-lbl">SUPERSTAR</span></button>
+      <button class="hub-tile" id="btnHubModels"><span class="hub-ico">🧍</span><span class="hub-lbl">MODELS</span></button>
+    </div>
+    <div class="cs-group-title">MOVES</div>
+    <div class="hub-grid" id="csGroupMoves">
+      <button class="hub-tile" id="btnHubMoves"><span class="hub-ico">🥊</span><span class="hub-lbl">MOVE FORGE</span></button>
+    </div>
+    <div class="cs-group-title">SHOWS</div>
+    <div class="hub-grid" id="csGroupShows">
+      <button class="hub-tile" id="btnHubArena"><span class="hub-ico">🏟️</span><span class="hub-lbl">ARENA</span></button>
+      <button class="hub-tile soon" id="btnHubArenaEd"><span class="hub-ico">🛠️</span><span class="hub-lbl">ARENA CREATOR</span></button>
+      <button class="hub-tile soon" id="btnHubEntrance"><span class="hub-ico">🎆</span><span class="hub-lbl">ENTRANCE</span></button>
+    </div>
+    <div class="cs-group-title">WORLD</div>
+    <div class="hub-grid" id="csGroupWorld">
+      <button class="hub-tile" id="btnHubUniverse"><span class="hub-ico">🌍</span><span class="hub-lbl">UNIVERSE</span></button>
+      <button class="hub-tile" id="btnHubTune"><span class="hub-ico">🎛️</span><span class="hub-lbl">CREATIVE CTRL</span></button>
+      <button class="hub-tile" id="btnMainStudio"><span class="hub-ico">🎬</span><span class="hub-lbl">STUDIO</span></button>
+      <button class="hub-tile" id="btnMainDir"><span class="hub-ico">🎥</span><span class="hub-lbl">DIRECTOR</span></button>
+      <!-- BANNON ARCADE (Muse, muse/wrestling-arcade): EmulatorJS player for VPW2 / No Mercy, the AKI games Bannon studies.
+           Plain link to arcade/index.html; identical in BANNON_v150.html and BANNON_v150.src.html. -->
+      <a class="hub-tile" id="btnHubArcade" href="arcade/index.html" style="text-decoration:none;"><span class="hub-ico">🕹️</span><span class="hub-lbl">ARCADE</span></a>
+    </div>
+    <button class="menu-btn" id="btnCreationBack" style="margin-top:14px;">◀ BACK</button>
+  </div>
+</div>
+
+<!-- ============================================================================================
+     OPTIONS (BANNON_MENU_2K26) — jukebox + music controls, moved off the hub. =====
+     ============================================================================================ -->
+<div class="menu-overlay hidden" id="optionsMenu">
+  <div class="menu-inner">
+    <div class="hub-title">◆ OPTIONS ◆</div>
+    <div class="menu-btn-grid">
+      <button class="menu-btn" id="btnMusicToggle">♪ MUSIC</button>
+      <button class="menu-btn" id="btnMusicNext">⏭ NEXT</button>
+      <button class="menu-btn" id="btnMusicAdd">＋ ADD</button>
+      <button class="menu-btn" id="btnMatchMusic">🎵 MATCH MUSIC: OFF</button>
+      <button class="menu-btn" id="btnTrackMgr">🎶 TRACKS · EDIT MUSIC</button>
+    </div>
+    <button class="menu-btn" id="btnOptionsBack" style="margin-top:14px;">◀ BACK</button>
   </div>
 </div>
 
