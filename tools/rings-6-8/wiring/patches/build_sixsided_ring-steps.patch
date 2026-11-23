@@ -1,0 +1,17 @@
+--- a/assets/reference/modhunt/glb/rings/build_sixsided_ring.py
++++ b/assets/reference/modhunt/glb/rings/build_sixsided_ring.py
+@@ -168,7 +168,13 @@
+ mz = (INNER[0][1] + INNER[1][1]) / 2
+ # Outward direction for that side:
+ ox, oz = mx / math.hypot(mx, mz), mz / math.hypot(mx, mz)
+-for k, (w, hh) in enumerate([(0.9, 0.30), (0.7, 0.60), (0.5, 0.90)]):
++# Steps ascend TOWARD the ring: the tallest step sits nearest the apron
++# (the 2K stairs GLB has its tall end toward the ring centre). The old
++# order put the 0.30 m step nearest the apron and the 0.90 m step
++# farthest out — a staircase climbing away from the ring. Same fix
++# applies to ~/workspace/bannon-rings-6-8/build_rings.py, which copied
++# this order into all five six/eight-sided GLBs: rebuild them after.
++for k, (w, hh) in enumerate([(0.5, 0.90), (0.7, 0.60), (0.9, 0.30)]):
+     d = OUTER_R + 0.35 + k * 0.28
+     steps.add_box(ox * d, hh / 2, oz * d, w, hh, 0.28, yaw=math.atan2(ox, oz))
+ 
