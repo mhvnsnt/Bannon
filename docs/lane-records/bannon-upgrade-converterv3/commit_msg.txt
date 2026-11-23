@@ -1,0 +1,41 @@
+Converter v3 (yaw-capable): eliminate the torso folds, regenerate 12 clips
+
+Diagnosis (proven from bank data): AKI rotation channels are (near-)
+absolute segment orientations, not parent-relative hinge angles. v1/v2
+treated every channel as a parent-relative hinge and applied the torso
+channels about Z (pitch), stacked hierarchically - a ~100 deg whole-body
+twist (e.g. Clothesline) became ~220 deg of compounded forward pitch at
+the head. v2's pelvis ride + floor IK are translation-only and never
+touched the hinges, so the folds survived.
+
+v3 fix (tools/aki/aki_to_bannon.py):
+- Relativize: hinge delta = (joint - parent) channel minus stance,
+  wrapped to [-180, 180]; pelvis stays absolute (root yaw).
+- Neck/Head hinges Z -> Y (head's relative motion in spins is yaw);
+  torso stays Z (relative torso motion is pitch).
+- Pole tracking in floor repair (kills the pole-flip G2 spike v3's
+  relativized legs exposed on Stunner).
+- G2 spike rule refined: reversal alone is not a spike (whip apexes
+  reverse legitimately); spike = out-AND-BACK.
+- Gate G7 (posture): fold = head below chest - 0.05 m; standing
+  strikes gated, throws/dives/ground/RECVs reported only.
+- v3.1 leg-hinge correction (found by the frame eyeball): proximal
+  leg hinges use raw - stance, NOT relativized against the pelvis
+  yaw -- the pelvis channel is a yaw, the thigh channel is a pitch,
+  and subtracting a yaw from a pitch collapsed the Big Boot's hip
+  hinge from -79 deg to -22 deg (foot 0.33 m, kick invisible).
+  Same-axis rule: subtract the parent's rotation only when parent
+  and child channels are the same kind. New check V7 pins limb
+  extension: Big Boot foot >= 0.70 m, Running Knee knee >= 0.80 m.
+
+Results: 159/309 folded keys across the 12 clips under v2 -> 0/309
+under v3.1. Gates G1-G7 all PASS. Gore regression: min pelvis 0.37 m
+identical to v2, still launches; impact lean +0.030 m. Big Boot foot
+0.80 m, Running Knee knee 1.03 m (V7).
+
+Clips (12): the 9 failing easy moves + the 2 rejected spins + Lariat
+RECV (same mechanism, needed for the two-man Lariat capture).
+Frames: 2 x 66 captured on the Oracle VM, all eyeballed - round 1
+(v3.0) 10/11 PASS with the Big Boot failing on the missing kick,
+round 2 (v3.1) re-shot after the hip-hinge correction - see
+docs/handoff/web-upgrade-converterv3.md for per-move verdicts.

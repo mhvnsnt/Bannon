@@ -1,0 +1,5 @@
+#!/bin/bash
+export XDG_RUNTIME_DIR=/tmp/xdg-runtime
+unset WAYLAND_DISPLAY
+export LD_LIBRARY_PATH=$HOME/workspace/.blender-libs/usr/lib/x86_64-linux-gnu
+exec xvfb-run -a /home/hatch/workspace/bin/blender-4.0.2-linux-x64/blender -b --python tools/render_idle.py -- rigged/ renders/ idle_pose.json

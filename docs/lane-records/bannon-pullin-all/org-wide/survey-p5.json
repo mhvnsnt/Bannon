@@ -1,0 +1,2549 @@
+{
+ "universal-emulator": {
+  "meta": {
+   "size": 12,
+   "language": null,
+   "archived": false,
+   "private": true,
+   "pushed_at": "2026-11-20T14:02:37Z",
+   "created_at": "2026-11-17T04:15:04Z",
+   "default_branch": "main",
+   "description": "Universal emulator: every system in one phone app, with an AI agent and live in-game modding built in. Research + build plan.",
+   "topics": [],
+   "open_issues_count": 2
+  },
+  "readme": "# Universal Emulator\n\nOne app on your phone that emulates **any game from any system**, with an **AI agent you can talk to** and **live modding while you play** \u2014 change the game in real time without leaving it.\n\nOwner's idea, Nov 16, 2026. Research verdict: **nobody has built this yet.** The pieces exist separately. This repo is where we pull them in and wire them together.\n\n## The idea in one paragraph\n\nInstead of building a game from scratch, you play an industry-standard game (PS2, GameCube, Game Boy, whatever) inside the emulator, and you talk to the AI while you play \u2014 \"make this enemy bigger,\" \"change this level,\" \"give me a new weapon\" \u2014 and the AI changes the running game live, right there, without you leaving the game. One app, every system, AI agent + IDE built in.\n\n## Verdict: it does not exist yet\n\nResearch (Nov 16, 2026, full report in `RESEARCH.md`) checked RetroArch, Dolphin, PCSX2, AetherSX2/NetherSX2, AI modding startups, and academic work. Every piece exists somewhere separately \u2014 several only in the last few months of 2026 \u2014 but nobody has put them together into one product.\n\nClosest things in the world:\n- **EDGE / REDagent** (edgemodders.ai) \u2014 an AI agent that lives in a chat window over Cyberpunk 2077 while you play, writes mods, hot-reloads them live. One game only, PC only, not an emulator. Its *patterns* transfer; its code does not directly.\n- **dmang-dev MCP servers** (GitHub, MIT, 2026) \u2014 tiny open-source bridges that let AI agents drive running emulators (PCSX2, Dolphin, PPSSPP, BizHawk, mGBA) via memory read/write, button input, screenshots, savestates. Desktop-only, developer tools, 2 stars each \u2014 but they prove the core bridge works today.\n- **Universal Modder** (universalmodder.co) \u2014 AI agents that write and test mods in running PC games (Unity, Unreal, Godot). PC games only, not emulators.\n- **RetroArch** (v1.22.2) \u2014 the closest thing to \"every system in one app\" (200+ cores). Its only AI feature is OCR text translation. No modding, no agent, no IDE. PS2 inside RetroArch on Android is experimental, not solved.\n\n## The build\n\n`PLAN.md` has the full plan. Short version:\n\n1. **Shell + retro cores** \u2014 RetroArch + libretro cores (GPLv3) for NES/SNES/GB/GBA/PS1/etc.\n2. **PS2 on Android** \u2014 NetherSX2 / ARMSX2 (separate engines, not a libretro core).\n3. **GameCube/Wii** \u2014 Dolphin Android build; Felk's scripting fork for agent control.\n4. **AI \u2194 emulator bridge** \u2014 dmang-dev MCP servers (MIT) for memory r/w, input, screenshots, savestates.\n5. **AI live-modding architecture** \u2014 EDGE patterns: in-game agent chat, hot reload, MCP tools, VS Code-based editor.\n6. **Live memory patching** \u2014 PINE protocol, Dolphin Memory Engine, PCSX-Redux Lua.\n\nRealistic v1: phone-as-player with the AI/modding brain on a PC/server, or desktop-first then phone. Phone-first (emulator + AI + IDE all in one phone app) is the hardest part and comes later.\n\n## Files\n\n- `RESEARCH.md` \u2014 full research report: verdict, closest tools, universal-emulator state of play, what's missing, pull-in pieces, honest caveats.\n- `PLAN.md` \u2014 build plan: phases, architecture, pull-in pieces with licences and sources.\n\n## Rules\n\nOwner's standing rules apply: pull the real source, wire it up, never hand-tool a substitute. Licence never gates a pull-in (licence and source are logged honestly next to the item). No purchase list \u2014 free equivalents first, clean-room rebuild only if nothing free reaches the job.\n",
+  "root": [
+   {
+    "name": "PLAN.md",
+    "type": "file",
+    "size": 6516
+   },
+   {
+    "name": "README.md",
+    "type": "file",
+    "size": 3485
+   },
+   {
+    "name": "RESEARCH.md",
+    "type": "file",
+    "size": 10075
+   }
+  ],
+  "subdirs": {}
+ },
+ "WWE-2k-repo": {
+  "meta": {
+   "size": 8447832,
+   "language": "Python",
+   "archived": false,
+   "private": true,
+   "pushed_at": "2026-11-22T00:28:14Z",
+   "created_at": "2026-11-20T18:32:44Z",
+   "default_branch": "main",
+   "description": null,
+   "topics": [],
+   "open_issues_count": 0
+  },
+  "readme": "# WWE 2K raw files\n\nMars's WWE 2K26 / 2K25 raw source files \u2014 the complete FitGirl repack bins,\nthe extracted 2K26 subsets, the CAK toolchain, and the torrent files \u2014 kept\nin the repo in \u2264100 MB pieces (GitHub's per-file limit).\n\n**This repo is ~119 GB.** Do not clone it plain \u2014 read\n[`2k26-raw/SPARSE_CHECKOUT.md`](2k26-raw/SPARSE_CHECKOUT.md) first.\n\n## What's here\n\n| Path | Contents |\n|---|---|\n| `2k26-raw/downloads/` | FitGirl bins (fg-01/02/03, split) + setup.exe + MD5/ |\n| `2k26-raw/extracted/` | Extracted 2K26 subsets (7,102 files) |\n| `2k26-raw/tools/` | CAK toolchain incl. AuroraForge (tarball split) |\n| `2k26-raw/torrents/` | Torrent files |\n| `2k26-raw/MANIFEST.tsv` | Every original file: path, size, SHA-256, pieces |\n| `2k26-raw/PIECES.sha256` | SHA-256 of every piece (`sha256sum -c` it) |\n| `2k26-raw/reassemble.sh` | Rebuild the originals (POSIX shell) |\n| `2k26-raw/reassemble.py` | Rebuild the originals (Python, Windows-friendly) |\n| `2k26-raw/INVENTORY.md` | Full inventory + what was skipped and why |\n\nTotals: 8,652 whole files + 1,171 pieces = 9,823 files, 118.8 GB.\n\n## Reassemble the originals\n\n```sh\ncd 2k26-raw\n./reassemble.sh            # or: python3 reassemble.py\n```\n\nThat rebuilds every original file into `./reassembled/` and verifies each\none against its SHA-256 in `MANIFEST.tsv`. Files whose pieces are missing\nare reported and skipped (exit code 1).\n\n## What's NOT here (deliberately)\n\n- **7 sparse / incomplete files** \u2014 the 2K25 repack (0.4% downloaded) and\n  the raw 2K26 CAKs (~11\u201313% present). Partial files are useless; they stay\n  on the VM until complete.\n- **2 credential files** (`qb2k-pw.txt`, `qb.log`) \u2014 never in a repo.\n\n## Same content, two repos\n\nThese files also live in the Bannon repo on branch `muse/2k26-raw`\n(`2k26-raw/` directory, same layout, same manifest). Both copies are\nidentical; either one reassembles to the same originals.\n\n## Split scheme\n\nPiece size is 99,000,000 bytes. Pieces are named\n`<original>.partNNN` (zero-padded, `part000` first). Concatenating the\npieces in numeric order reproduces the original byte-for-byte \u2014 that's all\n`reassemble.sh` does, plus the SHA-256 check.\n",
+  "root": [
+   {
+    "name": "2k26-raw",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "README.md",
+    "type": "file",
+    "size": 2175
+   }
+  ],
+  "subdirs": {}
+ },
+ "Dream-Infinite-World": {
+  "meta": {
+   "size": 296,
+   "language": "TypeScript",
+   "archived": false,
+   "private": true,
+   "pushed_at": "2026-11-20T21:06:49Z",
+   "created_at": "2026-05-15T18:48:28Z",
+   "default_branch": "main",
+   "description": "Infinite world engine",
+   "topics": [],
+   "open_issues_count": 3
+  },
+  "readme": "<div align=\"center\">\n<img width=\"1200\" height=\"475\" alt=\"GHBanner\" src=\"https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6\" />\n</div>\n\n# Run and deploy your AI Studio app\n\nThis contains everything you need to run your app locally.\n\nView your app in AI Studio: https://ai.studio/apps/eed2dba3-bd40-4df4-8ad1-266f64ab31c9\n\n## Run Locally\n\n**Prerequisites:**  Node.js\n\n\n1. Install dependencies:\n   `npm install`\n2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key\n3. Run the app:\n   `npm run dev`\n",
+  "root": [
+   {
+    "name": ".env.example",
+    "type": "file",
+    "size": 765
+   },
+   {
+    "name": ".github",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": ".gitignore",
+    "type": "file",
+    "size": 73
+   },
+   {
+    "name": "AGENTS.md",
+    "type": "file",
+    "size": 2567
+   },
+   {
+    "name": "README.md",
+    "type": "file",
+    "size": 550
+   },
+   {
+    "name": "WORKING-METHOD.md",
+    "type": "file",
+    "size": 316
+   },
+   {
+    "name": "docs",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "index.html",
+    "type": "file",
+    "size": 311
+   },
+   {
+    "name": "metadata.json",
+    "type": "file",
+    "size": 98
+   },
+   {
+    "name": "package-lock.json",
+    "type": "file",
+    "size": 152385
+   },
+   {
+    "name": "package.json",
+    "type": "file",
+    "size": 1127
+   },
+   {
+    "name": "server.ts",
+    "type": "file",
+    "size": 8819
+   },
+   {
+    "name": "src",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "tsconfig.json",
+    "type": "file",
+    "size": 508
+   },
+   {
+    "name": "vite.config.ts",
+    "type": "file",
+    "size": 854
+   }
+  ],
+  "subdirs": {
+   ".github": [
+    {
+     "name": "workflows",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "docs": [
+    {
+     "name": "NO-DATA-LOSS-RULES.md",
+     "type": "file",
+     "size": 3635
+    }
+   ],
+   "src": [
+    {
+     "name": "App.tsx",
+     "type": "file",
+     "size": 23413
+    },
+    {
+     "name": "components",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "index.css",
+     "type": "file",
+     "size": 86
+    },
+    {
+     "name": "lib",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "main.tsx",
+     "type": "file",
+     "size": 291
+    },
+    {
+     "name": "types.ts",
+     "type": "file",
+     "size": 415
+    }
+   ]
+  }
+ },
+ "animation-techniques-archive": {
+  "meta": {
+   "size": 733963,
+   "language": "Wolfram Language",
+   "archived": false,
+   "private": true,
+   "pushed_at": "2026-10-27T17:13:50Z",
+   "created_at": "2026-10-15T15:58:12Z",
+   "default_branch": "main",
+   "description": "Archive: animation techniques research (backed up 2026-10-15)",
+   "topics": [],
+   "open_issues_count": 0
+  },
+  "readme": "(no README: {'_error': 'HTTP 404 {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/repos/contents#get-a-repository-readme\",\"status\":\"404\"}')",
+  "root": [
+   {
+    "name": "3D-CROSSOVER.md",
+    "type": "file",
+    "size": 9938
+   },
+   {
+    "name": "AGENTS.md",
+    "type": "file",
+    "size": 2200
+   },
+   {
+    "name": "ANIMATION-PLAYBOOK.md",
+    "type": "file",
+    "size": 36023
+   },
+   {
+    "name": "PIPELINE-CHECKLIST.md",
+    "type": "file",
+    "size": 6613
+   },
+   {
+    "name": "WORKING-METHOD.md",
+    "type": "file",
+    "size": 316
+   },
+   {
+    "name": "cn-leak-study",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "research",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "steal-like-artist",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "templates",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "tools",
+    "type": "dir",
+    "size": 0
+   }
+  ],
+  "subdirs": {
+   "cn-leak-study": [
+    {
+     "name": "JohnnyBravoSeason2Bible.pdf",
+     "type": "file",
+     "size": 20702233
+    },
+    {
+     "name": "jb2-headings.txt",
+     "type": "file",
+     "size": 1090
+    },
+    {
+     "name": "jb2.txt",
+     "type": "file",
+     "size": 46045
+    }
+   ],
+   "research": [
+    {
+     "name": "ANTI-SLOP-DEEP.md",
+     "type": "file",
+     "size": 48274
+    },
+    {
+     "name": "CLEAN-CUTS-TOOLKIT.md",
+     "type": "file",
+     "size": 10152
+    },
+    {
+     "name": "KILLING-SLOP.md",
+     "type": "file",
+     "size": 20031
+    },
+    {
+     "name": "QC-CHECKLIST.md",
+     "type": "file",
+     "size": 5284
+    },
+    {
+     "name": "SOURCES.md",
+     "type": "file",
+     "size": 4098
+    }
+   ],
+   "steal-like-artist": [
+    {
+     "name": "3d-leaks",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "AGENT-ANIMATION-GUIDE.md",
+     "type": "file",
+     "size": 4343
+    },
+    {
+     "name": "LEAK-INDEX.md",
+     "type": "file",
+     "size": 18806
+    },
+    {
+     "name": "README.md",
+     "type": "file",
+     "size": 2626
+    },
+    {
+     "name": "adult-swim",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "character-pipeline",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "cn-gigaleak",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "disney-tva",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "game-leaks",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "nickelodeon-gigaleak",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "rig-mapping",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "show-starter-kits",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "templates",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "vfx-leaks",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "templates": [
+    {
+     "name": "character-model-sheet-template.md",
+     "type": "file",
+     "size": 4386
+    }
+   ],
+   "tools": [
+    {
+     "name": "TOOLKIT.md",
+     "type": "file",
+     "size": 15084
+    },
+    {
+     "name": "ebsynth-guide.md",
+     "type": "file",
+     "size": 3039
+    },
+    {
+     "name": "likeness-check.py",
+     "type": "file",
+     "size": 4693
+    },
+    {
+     "name": "lipsync-timing.py",
+     "type": "file",
+     "size": 4477
+    },
+    {
+     "name": "masking-quickstart.md",
+     "type": "file",
+     "size": 5433
+    },
+    {
+     "name": "qc-gates.py",
+     "type": "file",
+     "size": 10886
+    }
+   ]
+  }
+ },
+ "homefront": {
+  "meta": {
+   "size": 123,
+   "language": null,
+   "archived": false,
+   "private": true,
+   "pushed_at": "2026-10-27T17:18:39Z",
+   "created_at": "2026-10-07T16:26:43Z",
+   "default_branch": "main",
+   "description": "Private war room: Dooly County house & land legal defense + money battle fund (Orion Enterprises LLC)",
+   "topics": [],
+   "open_issues_count": 2
+  },
+  "readme": "# HOMEFRONT \u2014 Private War Room\n\n**Owner:** Marquis Deshaun Whitacre (Real), Orion Enterprises LLC\n**Mission:** Keep the Dooly County house & land. Fund the fight. Survive.\n**Status:** ACTIVE \u2014 petition for review being filed week of 2026-10-07.\n\nThis repo is private. It holds the legal case file and the money battle plan in one\nplace so nothing lives only in someone's head or a chat thread.\n\n## What's here\n\n| Directory | Contents |\n|-----------|----------|\n| `case/` | The legal battle: timeline, facts, filings, evidence checklist, contacts |\n| `money/` | The money battle: Code Doctor launch plan, gig listings, outreach scripts, income tracker |\n\n## Current status (updated 2026-10-07)\n\n- **Case:** Lost dispossessory in Dooly County Magistrate Court (Whitacre vs Law, 10/07/2026).\n  Judgment: possession to plaintiff, **$0 awarded**. Filing petition for review (de novo)\n  to Superior Court of Dooly County + pauper's affidavit. Deadline: ~Oct 14.\n- **Money:** Code Doctor listings written, not yet posted. $0 revenue so far.\n- **Owner situation:** Broke, at EconoLodge north Nashville TN, vehicle full.\n\n## Rules for this repo\n\n1. Every filing gets a dated copy in `case/` the day it's filed.\n2. Every dollar earned toward the battle gets logged in `money/TRACKER.md`.\n3. No secrets in this repo. Ever. (Client keys, tokens, passwords go in the Secure Vault.)\n4. This is general organization, not legal advice. The lawyer calls the legal shots.\n\n---\n*Built 2026-10-07 by Ashes for Real. Keep it current \u2014 stale intel loses battles.*\n",
+  "root": [
+   {
+    "name": ".github",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "AGENTS.md",
+    "type": "file",
+    "size": 518
+   },
+   {
+    "name": "README.md",
+    "type": "file",
+    "size": 1548
+   },
+   {
+    "name": "REPO-AUDIT.md",
+    "type": "file",
+    "size": 3363
+   },
+   {
+    "name": "RESOURCES.md",
+    "type": "file",
+    "size": 3349
+   },
+   {
+    "name": "WORKING-METHOD.md",
+    "type": "file",
+    "size": 316
+   },
+   {
+    "name": "case",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "docs",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "identity",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "money",
+    "type": "dir",
+    "size": 0
+   }
+  ],
+  "subdirs": {
+   ".github": [
+    {
+     "name": "workflows",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "case": [
+    {
+     "name": "ATTORNEY-BRIEF.md",
+     "type": "file",
+     "size": 6292
+    },
+    {
+     "name": "CONTACTS.md",
+     "type": "file",
+     "size": 2057
+    },
+    {
+     "name": "EVIDENCE-CHECKLIST.md",
+     "type": "file",
+     "size": 3567
+    },
+    {
+     "name": "FACTS.md",
+     "type": "file",
+     "size": 2593
+    },
+    {
+     "name": "FILINGS.md",
+     "type": "file",
+     "size": 2632
+    },
+    {
+     "name": "NEXT-7-DAYS.md",
+     "type": "file",
+     "size": 2436
+    },
+    {
+     "name": "PAYMENT-WORKSHEET.md",
+     "type": "file",
+     "size": 3326
+    },
+    {
+     "name": "POLICE-REPORT-DRAFT.md",
+     "type": "file",
+     "size": 4885
+    },
+    {
+     "name": "TIMELINE.md",
+     "type": "file",
+     "size": 12886
+    },
+    {
+     "name": "TITLE-INVESTIGATION.md",
+     "type": "file",
+     "size": 2349
+    }
+   ],
+   "docs": [
+    {
+     "name": "NO-DATA-LOSS-RULES.md",
+     "type": "file",
+     "size": 3635
+    }
+   ],
+   "identity": [
+    {
+     "name": "CHART-VERIFICATION.md",
+     "type": "file",
+     "size": 2520
+    },
+    {
+     "name": "CHART-VERIFIED.md",
+     "type": "file",
+     "size": 2862
+    },
+    {
+     "name": "GROUNDING.md",
+     "type": "file",
+     "size": 3694
+    },
+    {
+     "name": "ONTOLOGIES.md",
+     "type": "file",
+     "size": 14461
+    },
+    {
+     "name": "README.md",
+     "type": "file",
+     "size": 3062
+    }
+   ],
+   "money": [
+    {
+     "name": "BATTLE-PLAN.md",
+     "type": "file",
+     "size": 2505
+    },
+    {
+     "name": "GIG-LISTINGS.md",
+     "type": "file",
+     "size": 2273
+    },
+    {
+     "name": "LEGAL-WAR-CHEST.md",
+     "type": "file",
+     "size": 1816
+    },
+    {
+     "name": "MONEYMACHINE-REHAB.md",
+     "type": "file",
+     "size": 2841
+    },
+    {
+     "name": "OUTREACH.md",
+     "type": "file",
+     "size": 1911
+    },
+    {
+     "name": "TRACKER.md",
+     "type": "file",
+     "size": 1071
+    },
+    {
+     "name": "TRACTOR-LISTING.md",
+     "type": "file",
+     "size": 4021
+    }
+   ]
+  }
+ },
+ "ARTv2": {
+  "meta": {
+   "_error": "{'_error': 'HTTP 404 {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/repos/repos#get-a-repository\",\"status\":\"404\"}'}"
+  },
+  "readme": "(no README: {'_error': 'HTTP 404 {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/repos/contents#get-a-repository-readme\",\"status\":\"404\"}')",
+  "root": {
+   "_error": "{'_error': 'HTTP 404 {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/repos/contents#get-repository-content\",\"status\":\"404\"}'}"
+  }
+ },
+ "Shave-And-A-Haircut": {
+  "meta": {
+   "_error": "{'_error': 'HTTP 404 {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/repos/repos#get-a-repository\",\"status\":\"404\"}'}"
+  },
+  "readme": "(no README: {'_error': 'HTTP 404 {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/repos/contents#get-a-repository-readme\",\"status\":\"404\"}')",
+  "root": {
+   "_error": "{'_error': 'HTTP 404 {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/repos/contents#get-repository-content\",\"status\":\"404\"}'}"
+  }
+ },
+ "M-OS-Daywalker-private": {
+  "meta": {
+   "size": 10905,
+   "language": "TypeScript",
+   "archived": false,
+   "private": true,
+   "pushed_at": "2026-10-27T17:18:55Z",
+   "created_at": "2026-10-05T01:01:54Z",
+   "default_branch": "main",
+   "description": "Private copy of mfluidmusic/M-OS-Daywalker",
+   "topics": [],
+   "open_issues_count": 2
+  },
+  "readme": " ",
+  "root": [
+   {
+    "name": ".github",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": ".gitignore",
+    "type": "file",
+    "size": 67
+   },
+   {
+    "name": ".replit",
+    "type": "file",
+    "size": 820
+   },
+   {
+    "name": "AGENTS.md",
+    "type": "file",
+    "size": 518
+   },
+   {
+    "name": "WORKING-METHOD.md",
+    "type": "file",
+    "size": 316
+   },
+   {
+    "name": "attached_assets",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "client",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "components.json",
+    "type": "file",
+    "size": 459
+   },
+   {
+    "name": "docs",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "drizzle.config.ts",
+    "type": "file",
+    "size": 325
+   },
+   {
+    "name": "package-lock.json",
+    "type": "file",
+    "size": 403582
+   },
+   {
+    "name": "package.json",
+    "type": "file",
+    "size": 4015
+   },
+   {
+    "name": "postcss.config.js",
+    "type": "file",
+    "size": 80
+   },
+   {
+    "name": "readme",
+    "type": "file",
+    "size": 1
+   },
+   {
+    "name": "replit.md",
+    "type": "file",
+    "size": 13635
+   },
+   {
+    "name": "restore_builder.js",
+    "type": "file",
+    "size": 1866
+   },
+   {
+    "name": "script",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "server",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "shared",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "sovereign_fix.cjs",
+    "type": "file",
+    "size": 3097
+   },
+   {
+    "name": "src",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "system",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "tailwind.config.ts",
+    "type": "file",
+    "size": 4050
+   },
+   {
+    "name": "tsconfig.json",
+    "type": "file",
+    "size": 681
+   },
+   {
+    "name": "vercel.json",
+    "type": "file",
+    "size": 407
+   },
+   {
+    "name": "vite.config.ts",
+    "type": "file",
+    "size": 1080
+   }
+  ],
+  "subdirs": {
+   ".github": [
+    {
+     "name": "workflows",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "attached_assets": [
+    {
+     "name": "Screenshot_20260311-142219.Chrome_1773253360830.png",
+     "type": "file",
+     "size": 80859
+    },
+    {
+     "name": "Screenshot_20260312-072604.Chrome_1773314806149.png",
+     "type": "file",
+     "size": 153131
+    },
+    {
+     "name": "Screenshot_20260312-072604.Chrome_1773314834582.png",
+     "type": "file",
+     "size": 153131
+    },
+    {
+     "name": "Screenshot_20260312-102405.Chrome_1773325498914.png",
+     "type": "file",
+     "size": 297338
+    },
+    {
+     "name": "Screenshot_20260312-161025.Chrome_1773367002225.png",
+     "type": "file",
+     "size": 604875
+    },
+    {
+     "name": "Screenshot_20260312-161050.Chrome_1773367002252.png",
+     "type": "file",
+     "size": 632923
+    },
+    {
+     "name": "Screenshot_20260312-161108.Chrome_1773367002319.png",
+     "type": "file",
+     "size": 450673
+    },
+    {
+     "name": "Screenshot_20260312-161141.Chrome_1773367002334.png",
+     "type": "file",
+     "size": 528325
+    },
+    {
+     "name": "Screenshot_20260312-161201.Chrome_1773367002355.png",
+     "type": "file",
+     "size": 479199
+    },
+    {
+     "name": "Screenshot_20260312-161221.Chrome_1773367002368.png",
+     "type": "file",
+     "size": 568819
+    },
+    {
+     "name": "Screenshot_20260312-161245.Chrome_1773367002380.png",
+     "type": "file",
+     "size": 602321
+    },
+    {
+     "name": "Screenshot_20260312-161251.Chrome_1773367002394.png",
+     "type": "file",
+     "size": 518035
+    },
+    {
+     "name": "Screenshot_20260312-161307.Chrome_1773367002406.png",
+     "type": "file",
+     "size": 552971
+    },
+    {
+     "name": "Screenshot_20260312-161311.Chrome_1773367002420.png",
+     "type": "file",
+     "size": 519278
+    },
+    {
+     "name": "Screenshot_20260312-161329.Chrome_1773367002436.png",
+     "type": "file",
+     "size": 550083
+    },
+    {
+     "name": "Screenshot_20260312-161332.Chrome_1773367002449.png",
+     "type": "file",
+     "size": 545199
+    },
+    {
+     "name": "Screenshot_20260312-161347.Chrome_1773367002462.png",
+     "type": "file",
+     "size": 458414
+    },
+    {
+     "name": "Screenshot_20260312-161358.Chrome_1773367002474.png",
+     "type": "file",
+     "size": 490162
+    },
+    {
+     "name": "Screenshot_20260312-161403.Chrome_1773367002485.png",
+     "type": "file",
+     "size": 464180
+    },
+    {
+     "name": "Screenshot_20260312-161416.Chrome_1773346525277.png",
+     "type": "file",
+     "size": 431340
+    },
+    {
+     "name": "Screenshot_20260312-161416.Chrome_1773367002496.png",
+     "type": "file",
+     "size": 431340
+    },
+    {
+     "name": "Screenshot_20260312-161422.Chrome_1773346525396.png",
+     "type": "file",
+     "size": 459530
+    },
+    {
+     "name": "Screenshot_20260312-161422.Chrome_1773367002509.png",
+     "type": "file",
+     "size": 459530
+    },
+    {
+     "name": "Screenshot_20260312-202640.Chrome_1773361633777.png",
+     "type": "file",
+     "size": 201677
+    },
+    {
+     "name": "Screenshot_20260312-202953.Chrome_1773361973142.png",
+     "type": "file",
+     "size": 149505
+    },
+    {
+     "name": "Screenshot_20260312-213544.Chrome_1773365768953.png",
+     "type": "file",
+     "size": 210707
+    },
+    {
+     "name": "Screenshot_20260312-214426.Chrome_1773366284825.png",
+     "type": "file",
+     "size": 213654
+    }
+   ],
+   "client": [
+    {
+     "name": "index.html",
+     "type": "file",
+     "size": 2109
+    },
+    {
+     "name": "public",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "requirements.md",
+     "type": "file",
+     "size": 592
+    },
+    {
+     "name": "src",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "docs": [
+    {
+     "name": "NO-DATA-LOSS-RULES.md",
+     "type": "file",
+     "size": 3635
+    }
+   ],
+   "script": [
+    {
+     "name": "build.ts",
+     "type": "file",
+     "size": 1417
+    }
+   ],
+   "server": [
+    {
+     "name": "ai_engine.ts",
+     "type": "file",
+     "size": 1190
+    },
+    {
+     "name": "astrology.ts",
+     "type": "file",
+     "size": 36616
+    },
+    {
+     "name": "config.ts",
+     "type": "file",
+     "size": 51
+    },
+    {
+     "name": "db.ts",
+     "type": "file",
+     "size": 395
+    },
+    {
+     "name": "db_init.ts",
+     "type": "file",
+     "size": 248
+    },
+    {
+     "name": "email.ts",
+     "type": "file",
+     "size": 4971
+    },
+    {
+     "name": "hive_mind.ts",
+     "type": "file",
+     "size": 3020
+    },
+    {
+     "name": "index.ts",
+     "type": "file",
+     "size": 33788
+    },
+    {
+     "name": "media.ts",
+     "type": "file",
+     "size": 7464
+    },
+    {
+     "name": "routes.ts",
+     "type": "file",
+     "size": 330009
+    },
+    {
+     "name": "routes_AGENT_BACKUP.ts",
+     "type": "file",
+     "size": 330009
+    },
+    {
+     "name": "sms.ts",
+     "type": "file",
+     "size": 2844
+    },
+    {
+     "name": "static.ts",
+     "type": "file",
+     "size": 554
+    },
+    {
+     "name": "storage.ts",
+     "type": "file",
+     "size": 95982
+    },
+    {
+     "name": "supabase.ts",
+     "type": "file",
+     "size": 224
+    },
+    {
+     "name": "tools.ts",
+     "type": "file",
+     "size": 13647
+    },
+    {
+     "name": "vite.ts",
+     "type": "file",
+     "size": 1541
+    }
+   ],
+   "shared": [
+    {
+     "name": "routes.ts",
+     "type": "file",
+     "size": 2371
+    },
+    {
+     "name": "schema.ts",
+     "type": "file",
+     "size": 62010
+    }
+   ],
+   "src": [
+    {
+     "name": "core",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "system": [
+    {
+     "name": "core",
+     "type": "dir",
+     "size": 0
+    }
+   ]
+  }
+ },
+ "chimera-emulator-hub": {
+  "meta": {
+   "size": 35393,
+   "language": "JavaScript",
+   "archived": false,
+   "private": true,
+   "pushed_at": "2026-11-20T14:02:10Z",
+   "created_at": "2026-10-13T19:07:31Z",
+   "default_branch": "main",
+   "description": "Universal emulator hub - one library, all games, playable from phone. EmulatorJS + native Android.",
+   "topics": [],
+   "open_issues_count": 3
+  },
+  "readme": "(no README: {'_error': 'HTTP 404 {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/repos/contents#get-a-repository-readme\",\"status\":\"404\"}')",
+  "root": [
+   {
+    "name": ".github",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": ".harness",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": ".space-build-cloudflare",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": ".space-build-cvm",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": ".space-build",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "3d-viewer",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "AGENTS.md",
+    "type": "file",
+    "size": 6931
+   },
+   {
+    "name": "WORKING-METHOD.md",
+    "type": "file",
+    "size": 316
+   },
+   {
+    "name": "audits",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "cloud-console",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "docs",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "icon.webp",
+    "type": "file",
+    "size": 23188
+   },
+   {
+    "name": "index.html",
+    "type": "file",
+    "size": 90138
+   },
+   {
+    "name": "perf-notes-2026-10-13.md",
+    "type": "file",
+    "size": 2674
+   },
+   {
+    "name": "space.json",
+    "type": "file",
+    "size": 169
+   },
+   {
+    "name": "sw.js",
+    "type": "file",
+    "size": 4716
+   }
+  ],
+  "subdirs": {
+   ".github": [
+    {
+     "name": "workflows",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   ".harness": [
+    {
+     "name": "icon_pool_selection.json",
+     "type": "file",
+     "size": 292
+    },
+    {
+     "name": "last_audit.json",
+     "type": "file",
+     "size": 160
+    },
+    {
+     "name": "last_build.json",
+     "type": "file",
+     "size": 49
+    },
+    {
+     "name": "probe-ui",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   ".space-build-cloudflare": [
+    {
+     "name": "deploy-manifest.json",
+     "type": "file",
+     "size": 93813
+    }
+   ],
+   ".space-build-cvm": [
+    {
+     "name": "index.html",
+     "type": "file",
+     "size": 92750
+    },
+    {
+     "name": "manifest.json",
+     "type": "file",
+     "size": 289
+    }
+   ],
+   ".space-build": [
+    {
+     "name": "index.html",
+     "type": "file",
+     "size": 46584
+    },
+    {
+     "name": "manifest.json",
+     "type": "file",
+     "size": 223
+    }
+   ],
+   "3d-viewer": [
+    {
+     "name": "assets",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "index.html",
+     "type": "file",
+     "size": 3756
+    },
+    {
+     "name": "models",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "thumbs",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "audits": [
+    {
+     "name": "2026-10-13T19-00-07Z-500389545",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "2026-10-13T19-00-59Z-145181504",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "2026-10-13T19-01-38Z-220836341",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "2026-10-13T19-02-17Z-856028528",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "2026-10-13T19-03-09Z-400267097",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "2026-10-13T19-03-55Z-761285338",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "latest",
+     "type": "symlink",
+     "size": 30
+    }
+   ],
+   "cloud-console": [
+    {
+     "name": ".gitignore",
+     "type": "file",
+     "size": 65
+    },
+    {
+     "name": "AGENT-PLAYTEST.md",
+     "type": "file",
+     "size": 1661
+    },
+    {
+     "name": "CONSOLES.md",
+     "type": "file",
+     "size": 2660
+    },
+    {
+     "name": "README.md",
+     "type": "file",
+     "size": 1770
+    },
+    {
+     "name": "games.json",
+     "type": "file",
+     "size": 2843
+    },
+    {
+     "name": "package.json",
+     "type": "file",
+     "size": 181
+    },
+    {
+     "name": "playtest.mjs",
+     "type": "file",
+     "size": 1903
+    },
+    {
+     "name": "proof",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "public",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "server.mjs",
+     "type": "file",
+     "size": 3776
+    }
+   ],
+   "docs": [
+    {
+     "name": "NO-DATA-LOSS-RULES.md",
+     "type": "file",
+     "size": 3635
+    }
+   ]
+  }
+ },
+ "theyard": {
+  "meta": {
+   "size": 3579,
+   "language": "JavaScript",
+   "archived": false,
+   "private": false,
+   "pushed_at": "2026-10-27T17:49:53Z",
+   "created_at": "2026-09-28T03:27:48Z",
+   "default_branch": "main",
+   "description": null,
+   "topics": [],
+   "open_issues_count": 0
+  },
+  "readme": "(no README: {'_error': 'HTTP 404 {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/repos/contents#get-a-repository-readme\",\"status\":\"404\"}')",
+  "root": [
+   {
+    "name": ".agents",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": ".github",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": ".gitignore",
+    "type": "file",
+    "size": 51
+   },
+   {
+    "name": ".grok",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": ".node_modules.lock",
+    "type": "file",
+    "size": 0
+   },
+   {
+    "name": ".prettierrc",
+    "type": "file",
+    "size": 90
+   },
+   {
+    "name": ".vercel",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "AGENTS.md",
+    "type": "file",
+    "size": 23295
+   },
+   {
+    "name": "WORKING-METHOD.md",
+    "type": "file",
+    "size": 316
+   },
+   {
+    "name": "artifacts",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "docs",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "eslint.config.mjs",
+    "type": "file",
+    "size": 1277
+   },
+   {
+    "name": "migrations",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "package-lock.json",
+    "type": "file",
+    "size": 267350
+   },
+   {
+    "name": "package.json",
+    "type": "file",
+    "size": 3562
+   },
+   {
+    "name": "public",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "screenshots",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "scripts",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "server",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "src",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "startup.sh",
+    "type": "file",
+    "size": 191
+   },
+   {
+    "name": "tsconfig.json",
+    "type": "file",
+    "size": 722
+   },
+   {
+    "name": "vercel.json",
+    "type": "file",
+    "size": 70
+   },
+   {
+    "name": "vite.config.ts",
+    "type": "file",
+    "size": 6750
+   },
+   {
+    "name": "yard-1-boot.png",
+    "type": "file",
+    "size": 90256
+   },
+   {
+    "name": "yard-2-afterclick.png",
+    "type": "file",
+    "size": 64641
+   },
+   {
+    "name": "yard-3-inputs.png",
+    "type": "file",
+    "size": 63353
+   },
+   {
+    "name": "yard-notes.json",
+    "type": "file",
+    "size": 623
+   }
+  ],
+  "subdirs": {
+   ".agents": [
+    {
+     "name": "skills",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   ".github": [
+    {
+     "name": "workflows",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   ".grok": [
+    {
+     "name": "app-env.json",
+     "type": "file",
+     "size": 76
+    },
+    {
+     "name": "preview.log",
+     "type": "file",
+     "size": 578
+    },
+    {
+     "name": "references",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "skills",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "status",
+     "type": "file",
+     "size": 90
+    }
+   ],
+   ".vercel": [
+    {
+     "name": "output",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "artifacts": [
+    {
+     "name": "imagine_images",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "docs": [
+    {
+     "name": "NO-DATA-LOSS-RULES.md",
+     "type": "file",
+     "size": 3635
+    }
+   ],
+   "migrations": [
+    {
+     "name": "auth",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "public": [
+    {
+     "name": "__grok",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "favicon.svg",
+     "type": "file",
+     "size": 410
+    },
+    {
+     "name": "og.jpg",
+     "type": "file",
+     "size": 55760
+    },
+    {
+     "name": "x-banner.jpg",
+     "type": "file",
+     "size": 24754
+    }
+   ],
+   "screenshots": [
+    {
+     "name": ".gitkeep",
+     "type": "file",
+     "size": 0
+    },
+    {
+     "name": "after-start.png",
+     "type": "file",
+     "size": 66938
+    },
+    {
+     "name": "app-builder-built-mobile.png",
+     "type": "file",
+     "size": 39905
+    },
+    {
+     "name": "app-builder-built.json",
+     "type": "file",
+     "size": 1228
+    },
+    {
+     "name": "app-builder-built.png",
+     "type": "file",
+     "size": 68013
+    },
+    {
+     "name": "app-builder-preview-mobile.png",
+     "type": "file",
+     "size": 39905
+    },
+    {
+     "name": "app-builder-preview.json",
+     "type": "file",
+     "size": 1176
+    },
+    {
+     "name": "app-builder-preview.png",
+     "type": "file",
+     "size": 68013
+    },
+    {
+     "name": "controls.png",
+     "type": "file",
+     "size": 50912
+    },
+    {
+     "name": "mobile-race.png",
+     "type": "file",
+     "size": 39192
+    },
+    {
+     "name": "sweep.png",
+     "type": "file",
+     "size": 68013
+    }
+   ],
+   "scripts": [
+    {
+     "name": "app-env-plugin.mjs",
+     "type": "file",
+     "size": 1278
+    },
+    {
+     "name": "brand-check.mjs",
+     "type": "file",
+     "size": 9609
+    },
+    {
+     "name": "brand-check.test.mjs",
+     "type": "file",
+     "size": 15084
+    },
+    {
+     "name": "browser-guard.mjs",
+     "type": "file",
+     "size": 1724
+    },
+    {
+     "name": "browser-smoke-verdict.mjs",
+     "type": "file",
+     "size": 4663
+    },
+    {
+     "name": "browser-smoke-verdict.test.mjs",
+     "type": "file",
+     "size": 15643
+    },
+    {
+     "name": "browser-smoke.mjs",
+     "type": "file",
+     "size": 6042
+    },
+    {
+     "name": "check-auth-invariant.mjs",
+     "type": "file",
+     "size": 4203
+    },
+    {
+     "name": "check-auth-invariant.test.mjs",
+     "type": "file",
+     "size": 4218
+    },
+    {
+     "name": "grok-pwa-plugin.mjs",
+     "type": "file",
+     "size": 6615
+    },
+    {
+     "name": "grok-pwa-plugin.test.mjs",
+     "type": "file",
+     "size": 20320
+    },
+    {
+     "name": "grok-pwa-shared.d.mts",
+     "type": "file",
+     "size": 3144
+    },
+    {
+     "name": "grok-pwa-shared.mjs",
+     "type": "file",
+     "size": 17675
+    },
+    {
+     "name": "install-page.html",
+     "type": "file",
+     "size": 5658
+    },
+    {
+     "name": "migrate.mjs",
+     "type": "file",
+     "size": 3181
+    },
+    {
+     "name": "migration-plan.mjs",
+     "type": "file",
+     "size": 1525
+    },
+    {
+     "name": "migration-plan.test.mjs",
+     "type": "file",
+     "size": 3558
+    },
+    {
+     "name": "preview-thumbnail.mjs",
+     "type": "file",
+     "size": 1762
+    },
+    {
+     "name": "preview.mjs",
+     "type": "file",
+     "size": 11074
+    },
+    {
+     "name": "preview.test.mjs",
+     "type": "file",
+     "size": 9207
+    },
+    {
+     "name": "sign-out-plan.mjs",
+     "type": "file",
+     "size": 5971
+    },
+    {
+     "name": "sign-out-plan.test.mjs",
+     "type": "file",
+     "size": 8659
+    },
+    {
+     "name": "with-app-env.mjs",
+     "type": "file",
+     "size": 4601
+    },
+    {
+     "name": "with-app-env.test.mjs",
+     "type": "file",
+     "size": 4466
+    },
+    {
+     "name": "write-atomic.mjs",
+     "type": "file",
+     "size": 3607
+    },
+    {
+     "name": "write-atomic.test.mjs",
+     "type": "file",
+     "size": 7505
+    }
+   ],
+   "server": [
+    {
+     "name": "middleware",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "virtual-grok-og-identity.d.ts",
+     "type": "file",
+     "size": 262
+    }
+   ],
+   "src": [
+    {
+     "name": "components",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "lib",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "routeTree.gen.ts",
+     "type": "file",
+     "size": 1741
+    },
+    {
+     "name": "router.tsx",
+     "type": "file",
+     "size": 272
+    },
+    {
+     "name": "routes",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "styles.css",
+     "type": "file",
+     "size": 3449
+    },
+    {
+     "name": "yard",
+     "type": "dir",
+     "size": 0
+    }
+   ]
+  }
+ },
+ "BioMechania": {
+  "meta": {
+   "size": 145317,
+   "language": "TypeScript",
+   "archived": false,
+   "private": false,
+   "pushed_at": "2026-10-27T17:40:41Z",
+   "created_at": "2026-10-09T21:20:19Z",
+   "default_branch": "main",
+   "description": null,
+   "topics": [],
+   "open_issues_count": 4
+  },
+  "readme": "(no README: {'_error': 'HTTP 404 {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/repos/contents#get-a-repository-readme\",\"status\":\"404\"}')",
+  "root": [
+   {
+    "name": ".github",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": ".gitignore",
+    "type": "file",
+    "size": 79
+   },
+   {
+    "name": ".grok",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": ".node_modules.lock",
+    "type": "file",
+    "size": 0
+   },
+   {
+    "name": ".prettierrc",
+    "type": "file",
+    "size": 90
+   },
+   {
+    "name": "AGENTS.md",
+    "type": "file",
+    "size": 21537
+   },
+   {
+    "name": "attachments",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "base-game",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "docs",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "eslint.config.mjs",
+    "type": "file",
+    "size": 1277
+   },
+   {
+    "name": "godot",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "logs",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "migrations",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "package-lock.json",
+    "type": "file",
+    "size": 267992
+   },
+   {
+    "name": "package.json",
+    "type": "file",
+    "size": 3619
+   },
+   {
+    "name": "public",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "roster",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "screenshots",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "scripts",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "server",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "src",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "startup.sh",
+    "type": "file",
+    "size": 191
+   },
+   {
+    "name": "third_party",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "tools",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "tsconfig.json",
+    "type": "file",
+    "size": 722
+   },
+   {
+    "name": "vercel.json",
+    "type": "file",
+    "size": 70
+   },
+   {
+    "name": "vite.config.ts",
+    "type": "file",
+    "size": 6750
+   }
+  ],
+  "subdirs": {
+   ".github": [
+    {
+     "name": "pull_request_template.md",
+     "type": "file",
+     "size": 1374
+    },
+    {
+     "name": "scripts",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "workflows",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   ".grok": [
+    {
+     "name": "app-env.json",
+     "type": "file",
+     "size": 76
+    },
+    {
+     "name": "favicon-16.png",
+     "type": "file",
+     "size": 1544
+    },
+    {
+     "name": "favicon-64.png",
+     "type": "file",
+     "size": 1453
+    },
+    {
+     "name": "og-raw.png",
+     "type": "file",
+     "size": 107736
+    },
+    {
+     "name": "preview.log",
+     "type": "file",
+     "size": 1734
+    },
+    {
+     "name": "references",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "render-cards.py",
+     "type": "file",
+     "size": 10957
+    },
+    {
+     "name": "skills",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "status",
+     "type": "file",
+     "size": 90
+    },
+    {
+     "name": "x-banner-raw.png",
+     "type": "file",
+     "size": 48114
+    }
+   ],
+   "attachments": [
+    {
+     "name": "Pasted Text-089a08a9-22a6-40d8-b548-b625f2785828.txt",
+     "type": "file",
+     "size": 2223
+    }
+   ],
+   "base-game": [
+    {
+     "name": ".github",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": ".gitignore",
+     "type": "file",
+     "size": 224
+    },
+    {
+     "name": "CLAUDE.md",
+     "type": "file",
+     "size": 14256
+    },
+    {
+     "name": "LICENSE",
+     "type": "file",
+     "size": 1069
+    },
+    {
+     "name": "README.md",
+     "type": "file",
+     "size": 6937
+    },
+    {
+     "name": "ROADMAP.md",
+     "type": "file",
+     "size": 16424
+    },
+    {
+     "name": "docs",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "index.html",
+     "type": "file",
+     "size": 1527
+    },
+    {
+     "name": "package-lock.json",
+     "type": "file",
+     "size": 64396
+    },
+    {
+     "name": "package.json",
+     "type": "file",
+     "size": 949
+    },
+    {
+     "name": "public",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "scripts",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "src",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "tsconfig.json",
+     "type": "file",
+     "size": 506
+    },
+    {
+     "name": "vite.config.ts",
+     "type": "file",
+     "size": 443
+    }
+   ],
+   "docs": [
+    {
+     "name": "CUSTOMIZATION_SPEC.md",
+     "type": "file",
+     "size": 17913
+    },
+    {
+     "name": "GENRE_RESEARCH.md",
+     "type": "file",
+     "size": 49102
+    },
+    {
+     "name": "MECHA_CONTRACT.md",
+     "type": "file",
+     "size": 12278
+    },
+    {
+     "name": "MECHA_CUSTOMIZER_SPEC.md",
+     "type": "file",
+     "size": 10170
+    },
+    {
+     "name": "MECHA_DESIGN_STUDY.md",
+     "type": "file",
+     "size": 50145
+    },
+    {
+     "name": "MECH_NAMING_SLATE.md",
+     "type": "file",
+     "size": 65944
+    },
+    {
+     "name": "NO-DATA-LOSS-RULES.md",
+     "type": "file",
+     "size": 3635
+    },
+    {
+     "name": "PROMO-CINEMATIC-KIT.md",
+     "type": "file",
+     "size": 2280
+    },
+    {
+     "name": "TRANSFORMATION_MECHANICS.md",
+     "type": "file",
+     "size": 16833
+    },
+    {
+     "name": "renders",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "godot": [
+    {
+     "name": ".godot",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "export_presets.cfg",
+     "type": "file",
+     "size": 806
+    },
+    {
+     "name": "icon.svg",
+     "type": "file",
+     "size": 258
+    },
+    {
+     "name": "icon.svg.import",
+     "type": "file",
+     "size": 1013
+    },
+    {
+     "name": "main.gd",
+     "type": "file",
+     "size": 20019
+    },
+    {
+     "name": "main.gd.uid",
+     "type": "file",
+     "size": 20
+    },
+    {
+     "name": "main.tscn",
+     "type": "file",
+     "size": 161
+    },
+    {
+     "name": "project.godot",
+     "type": "file",
+     "size": 741
+    },
+    {
+     "name": "rig.gd",
+     "type": "file",
+     "size": 13297
+    },
+    {
+     "name": "rig.gd.uid",
+     "type": "file",
+     "size": 20
+    }
+   ],
+   "logs": [
+    {
+     "name": "lane-c-batch.log",
+     "type": "file",
+     "size": 1041461
+    }
+   ],
+   "migrations": [
+    {
+     "name": "auth",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "public": [
+    {
+     "name": "__grok",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "derby",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "favicon.svg",
+     "type": "file",
+     "size": 404
+    },
+    {
+     "name": "mecha",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "og.jpg",
+     "type": "file",
+     "size": 73802
+    },
+    {
+     "name": "radio.json",
+     "type": "file",
+     "size": 16540
+    },
+    {
+     "name": "splash.png",
+     "type": "file",
+     "size": 2708884
+    },
+    {
+     "name": "x-banner.jpg",
+     "type": "file",
+     "size": 35277
+    }
+   ],
+   "roster": [
+    {
+     "name": "ROSTER.md",
+     "type": "file",
+     "size": 6862
+    },
+    {
+     "name": "characters",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "manifest.json",
+     "type": "file",
+     "size": 90236
+    }
+   ],
+   "screenshots": [
+    {
+     "name": ".gitkeep",
+     "type": "file",
+     "size": 0
+    },
+    {
+     "name": "after-start.png",
+     "type": "file",
+     "size": 66938
+    },
+    {
+     "name": "app-builder-built-mobile.png",
+     "type": "file",
+     "size": 14074
+    },
+    {
+     "name": "app-builder-built.json",
+     "type": "file",
+     "size": 1110
+    },
+    {
+     "name": "app-builder-built.png",
+     "type": "file",
+     "size": 41514
+    },
+    {
+     "name": "app-builder-preview-mobile.png",
+     "type": "file",
+     "size": 12438
+    },
+    {
+     "name": "app-builder-preview.json",
+     "type": "file",
+     "size": 1058
+    },
+    {
+     "name": "app-builder-preview.png",
+     "type": "file",
+     "size": 4710
+    },
+    {
+     "name": "boot.png",
+     "type": "file",
+     "size": 1008489
+    },
+    {
+     "name": "controls.png",
+     "type": "file",
+     "size": 50912
+    },
+    {
+     "name": "derby-boot.png",
+     "type": "file",
+     "size": 29291
+    },
+    {
+     "name": "derby-drive.png",
+     "type": "file",
+     "size": 53598
+    },
+    {
+     "name": "derby-live.png",
+     "type": "file",
+     "size": 34017
+    },
+    {
+     "name": "driving.png",
+     "type": "file",
+     "size": 4257
+    },
+    {
+     "name": "mobile-race.png",
+     "type": "file",
+     "size": 39192
+    },
+    {
+     "name": "sweep.png",
+     "type": "file",
+     "size": 68013
+    }
+   ],
+   "scripts": [
+    {
+     "name": "app-env-plugin.mjs",
+     "type": "file",
+     "size": 1278
+    },
+    {
+     "name": "brand-check.mjs",
+     "type": "file",
+     "size": 9609
+    },
+    {
+     "name": "brand-check.test.mjs",
+     "type": "file",
+     "size": 15084
+    },
+    {
+     "name": "browser-guard.mjs",
+     "type": "file",
+     "size": 1724
+    },
+    {
+     "name": "browser-smoke-verdict.mjs",
+     "type": "file",
+     "size": 4663
+    },
+    {
+     "name": "browser-smoke-verdict.test.mjs",
+     "type": "file",
+     "size": 15643
+    },
+    {
+     "name": "browser-smoke.mjs",
+     "type": "file",
+     "size": 6042
+    },
+    {
+     "name": "check-auth-invariant.mjs",
+     "type": "file",
+     "size": 4203
+    },
+    {
+     "name": "check-auth-invariant.test.mjs",
+     "type": "file",
+     "size": 4218
+    },
+    {
+     "name": "grok-pwa-plugin.mjs",
+     "type": "file",
+     "size": 6615
+    },
+    {
+     "name": "grok-pwa-plugin.test.mjs",
+     "type": "file",
+     "size": 20320
+    },
+    {
+     "name": "grok-pwa-shared.d.mts",
+     "type": "file",
+     "size": 3206
+    },
+    {
+     "name": "grok-pwa-shared.mjs",
+     "type": "file",
+     "size": 18225
+    },
+    {
+     "name": "install-page.html",
+     "type": "file",
+     "size": 5658
+    },
+    {
+     "name": "migrate.mjs",
+     "type": "file",
+     "size": 3181
+    },
+    {
+     "name": "migration-plan.mjs",
+     "type": "file",
+     "size": 1525
+    },
+    {
+     "name": "migration-plan.test.mjs",
+     "type": "file",
+     "size": 3558
+    },
+    {
+     "name": "preview-thumbnail.mjs",
+     "type": "file",
+     "size": 1762
+    },
+    {
+     "name": "preview.mjs",
+     "type": "file",
+     "size": 11074
+    },
+    {
+     "name": "preview.test.mjs",
+     "type": "file",
+     "size": 9207
+    },
+    {
+     "name": "sign-out-plan.mjs",
+     "type": "file",
+     "size": 5971
+    },
+    {
+     "name": "sign-out-plan.test.mjs",
+     "type": "file",
+     "size": 8659
+    },
+    {
+     "name": "with-app-env.mjs",
+     "type": "file",
+     "size": 4601
+    },
+    {
+     "name": "with-app-env.test.mjs",
+     "type": "file",
+     "size": 4466
+    },
+    {
+     "name": "write-atomic.mjs",
+     "type": "file",
+     "size": 3607
+    },
+    {
+     "name": "write-atomic.test.mjs",
+     "type": "file",
+     "size": 7505
+    }
+   ]
+  }
+ }
+}
