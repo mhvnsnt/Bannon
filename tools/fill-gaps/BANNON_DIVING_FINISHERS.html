@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>BANNON_DIVING_FINISHERS — draft brick (not appended)</title></head>
+<body>
+<!--
+  BANNON_DIVING_FINISHERS — draft brick, 2026-11-22.
+  Lane: bannon-fill-gaps / precracked-removed.
+
+  THE ANCHOR BRICK the diving-finishers caveats table called for and that
+  did not exist yet (bannon-diving-finishers-caveats.md §0). One shared spot
+  system: climb/stand atop a ladder, cage, cell or chamber pod ->
+  finisher-gated dive/throw -> landing resolution (opponent below, table
+  below, floor, announce table) -> win/damage check.
+
+  STATUS: DRAFT. Not appended to BANNON_v150.html. Pure logic, no DOM /
+  no THREE / no Rapier dependency. It takes fighter objects, positions
+  and callbacks from the caller, so it can be unit-tested with
+  node --check + a headless harness before any live wiring.
+
+  EXTENDS, DOES NOT DUPLICATE:
+  - Depends on window.BANNON_MATCH_ENGINES (win checks, damage, entry
+    queue) and on the MITB/ladder brick (ladder climb + stand-atop +
+    grab win check) and the cages brick (cage/cell geometry, colliders).
+    This brick never re-implements roster, climb, win checks or the
+    object-win core — it calls them. Pass the engines object in
+    (dependency injection). If engines is null, every constructor
+    REFUSES instead of silently building a second implementation.
+  - OMG cost gating lives in BANNON_OMG_MATCHCREATOR.html (same folder);
+    this brick accepts an optional costGate function and defaults to
+    "1 stored finisher" when none is supplied. Break-Out costs 2 and
+    Ring Breaker costs 3 per the 2K19/2K20 OMG era (prior research);
+    those costs are labelled OMG-ERA, not 2K26 values.
+  - Does NOT duplicate the comebacks/multi-man bricks
+    (~/workspace/bannon-comebacks-multiman/): comeback sequences,
+    multi-man pin breakups, double-teams and the ref state machine
+    live there. This brick only adds the high-spot layer on top.
+
+  RULES: no 2K26 rule value is invented here. Values that live in the
+  undecoded MatchCreatorTables.jsfb (time limits, count-out values,
+  cage-escape meter rates) are REQUIRED PARAMETERS — functions REFUSE
+  when null. Values labelled BANNON DESIGN are Bannon's own tuning
+  (defaults in code, overridable per match); they are NOT claimed to
+  be 2K values.
+
+  CLIPS: this brick never plays a clip and never claims one exists.
+  Dives request a clip by string id (e.g. 'ladder_dive_frog_splash')
+  through an injected resolveClip(clipId). If no resolver is supplied,
+  dive functions return { ok:false, reason:'no-clip-resolver' } and the
+  spot stays armed but unplayed. No 2K20/2K25 ladder-finisher clip is
+  in hand as of 2026-11-22; the cheapest source is the clip-name search
+  in the 2K26 banks (4,829 clips) for Ladder*/Dive*/Cage*/Cell*/OMG*.
+
+  Systems in this brick:
+  1. Spot registry — ladder-top, cage-top, cell-top, chamber-pod,
+     plus landing zones (opponent below, table below, floor,
+     announce table). Spots are data; geometry comes from the
+     cages / MITB bricks.
+  2. Stand-atop state machine — climb -> stand -> aim -> dive/throw
+     -> land. A dive has nowhere to stand without the live
+     ladder-climb/grab win check from the MITB brick.
+  3. Finisher-gated dive — stored-finisher gate, aerial-variant pick
+     (opponent below = dive; opponent on the ladder = paired grapple,
+     which belongs to the MITB brick, not this one).
+  4. Landing resolution — damage + win check via engines.
+  5. Break-Out Finisher — throw through the steel-cage wall =
+     instant cage win (2K20 form, 2 finishers, never returned).
+  6. Steel Cage Superplex + Cell Breaker — 2K18 finisher variants,
+     re-added alongside (not instead of) damage-based wall breaking.
+  7. Backstage OMG spot registry — trigger volumes registered
+     through the OMG gating layer; geometry is the 2K22+ backstage.
+  8. Ladder climb speed / stamina link + dive variety by launch
+     point and target (community asks C21/C24, both UNVERIFIED as
+     sourced asks — Bannon-design params, labelled).
+-->
+<script>
+'use strict';
+/* global window */
+var BANNON_DIVING_FINISHERS = (function () {
+  // ------------------------------------------------------------------
+  // Spot registry. Spots are data: { id, kind, height, cost, clipIds }.
+  // Geometry/colliders come from the cages + MITB bricks; this brick
+  // only decides WHO may dive from WHERE, at WHAT cost, onto WHAT.
+  // ------------------------------------------------------------------
+  var SPOT_KINDS = ['ladder-top', 'cage-top', 'cell-top', 'chamber-pod'];
+  var LANDING_ZONES = ['opponent-below', 'table-below', 'floor', 'announce-table'];
+
+  // OMG-era finisher costs (2K19/2K20, per prior research — NOT 2K26 values).
+  var OMG_COST = { diveFinisher: 1, breakOut: 2, ringBreaker: 3, cellBreaker: 1, cageSuperplex: 1 };
+
+  // BANNON DESIGN: climb-stamina link (community ask C21, unverified as a
+  // sourced ask). A winded climber climbs slower and risks the ladder
+  // tipping; numbers are Bannon tuning, not 2K values.
+  var CLIMB_TUNING = { windedSpeedFactor: 0.6, tipChanceWinded: 0.15, tipChanceFresh: 0.0 };
+
+  // BANNON DESIGN: dive variety by launch point + target (ask C24,
+  // unverified as a sourced ask). The table maps (launch, target) to the
+  // clip-id family the resolver is asked for; it does not invent clips.
+  var DIVE_VARIANTS = {
+    'ladder-top:opponent-below': ['ladder_dive_frog_splash', 'ladder_dive_swanton', 'ladder_dive_super_stomp', 'ladder_dive_rko'],
+    'ladder-top:table-below': ['ladder_dive_frog_splash_table', 'ladder_dive_swanton_table'],
+    'cage-top:opponent-below': ['cage_dive_splash', 'cage_dive_elbow'],
+    'cell-top:opponent-below': ['cell_dive_splash', 'cell_dive_elbow'],
+    'cell-top:announce-table': ['cell_throw_announce_table'],
+    'chamber-pod:opponent-below': ['chamber_pod_splash']
+  };
+
+  function fail(reason, extra) {
+    var r = { ok: false, reason: reason };
+    if (extra) r.detail = extra;
+    return r;
+  }
+
+  function requireEngines(engines) {
+    if (!engines || typeof engines !== 'object') return fail('no-engines', 'BANNON_DIVING_FINISHERS refuses without BANNON_MATCH_ENGINES (dependency injection).');
+    if (typeof engines.applyDamage !== 'function') return fail('no-engines-applyDamage');
+    if (typeof engines.winCheck !== 'function') return fail('no-engines-winCheck');
+    return null;
+  }
+
+  // ------------------------------------------------------------------
+  // 1. Spot registry
+  // ------------------------------------------------------------------
+  function createSpotRegistry() {
+    var spots = {};
+    return {
+      register: function (spot) {
+        if (!spot || typeof spot.id !== 'string') return fail('bad-spot-id');
+        if (SPOT_KINDS.indexOf(spot.kind) === -1) return fail('bad-spot-kind', spot.kind);
+        if (typeof spot.heightM !== 'number' || spot.heightM <= 0) return fail('bad-spot-height');
+        spots[spot.id] = {
+          id: spot.id, kind: spot.kind, heightM: spot.heightM,
+          // Cost defaults to the OMG-era dive cost; a spot may override it.
+          cost: (typeof spot.cost === 'number' ? spot.cost : OMG_COST.diveFinisher),
+          clipIds: Array.isArray(spot.clipIds) ? spot.clipIds.slice() : []
+        };
+        return { ok: true, id: spot.id };
+      },
+      get: function (id) { return spots[id] || null; },
+      list: function () { return Object.keys(spots).map(function (k) { return spots[k]; }); },
+      kinds: function () { return SPOT_KINDS.slice(); },
+      landingZones: function () { return LANDING_ZONES.slice(); }
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // 2. Stand-atop state machine.
+  //    states: grounded -> climbing -> atop -> aiming -> diving -> landed
+  //    The MITB brick owns the actual climb; this machine tracks the
+  //    spot state so a dive can only fire from a real atop position.
+  // ------------------------------------------------------------------
+  function createAtopState(fighterId) {
+    if (typeof fighterId !== 'string' || !fighterId) return fail('bad-fighter-id');
+    var s = {
+      fighterId: fighterId, state: 'grounded', spotId: null,
+      climbStartedAt: null, atopSince: null, winded: false
+    };
+    return {
+      state: function () { return s; },
+      climb: function (spotId, nowMs) {
+        if (s.state !== 'grounded') return fail('bad-transition', s.state + ' -> climbing');
+        s.state = 'climbing'; s.spotId = spotId; s.climbStartedAt = nowMs;
+        return { ok: true, state: s.state };
+      },
+      // Climb speed depends on stamina (C21). climbMs is the fresh-climber
+      // time supplied by the caller (MITB brick / engine); this brick only
+      // applies the winded factor, it never invents a climb duration.
+      stand: function (nowMs, climbMsFresh, winded) {
+        if (s.state !== 'climbing') return fail('bad-transition', s.state + ' -> atop');
+        if (typeof climbMsFresh !== 'number' || climbMsFresh <= 0) return fail('null-climb-duration', 'fresh-climber climb ms is a required parameter (MITB brick / engine).');
+        s.winded = !!winded;
+        var needed = climbMsFresh * (s.winded ? (1 / CLIMB_TUNING.windedSpeedFactor) : 1);
+        if (typeof nowMs !== 'number' || typeof s.climbStartedAt !== 'number') return fail('null-time');
+        if (nowMs - s.climbStartedAt < needed) return fail('still-climbing', { elapsedMs: nowMs - s.climbStartedAt, neededMs: needed });
+        s.state = 'atop'; s.atopSince = nowMs;
+        return { ok: true, state: s.state, winded: s.winded };
+      },
+      aim: function (landingZone) {
+        if (s.state !== 'atop') return fail('bad-transition', s.state + ' -> aiming');
+        if (LANDING_ZONES.indexOf(landingZone) === -1) return fail('bad-landing-zone', landingZone);
+        s.state = 'aiming'; s.landingZone = landingZone;
+        return { ok: true, state: s.state };
+      },
+      abort: function () {
+        s.state = 'grounded'; s.spotId = null; s.landingZone = null;
+        s.climbStartedAt = null; s.atopSince = null;
+        return { ok: true, state: s.state };
+      },
+      // Ladder tip check (C21): a winded climber risks the ladder tipping.
+      // BANNON DESIGN probability; the caller supplies the random roll.
+      tipCheck: function (roll01) {
+        if (s.state !== 'atop' && s.state !== 'aiming') return fail('bad-transition', 'tip check needs atop/aiming, got ' + s.state);
+        if (typeof roll01 !== 'number' || roll01 < 0 || roll01 > 1) return fail('null-roll', 'caller supplies the random roll 0..1.');
+        var p = s.winded ? CLIMB_TUNING.tipChanceWinded : CLIMB_TUNING.tipChanceFresh;
+        return { ok: true, tipped: roll01 < p, chance: p };
+      }
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // 3. Finisher-gated dive.
+  //    Requires: atop state in 'aiming', a stored finisher (cost gate),
+  //    and a clip resolver. Returns the clip id to play + the landing
+  //    resolution; it never plays a clip itself.
+  // ------------------------------------------------------------------
+  function createDiveController(engines, opts) {
+    var refused = requireEngines(engines);
+    if (refused) return refused;
+    opts = opts || {};
+    var resolveClip = (typeof opts.resolveClip === 'function') ? opts.resolveClip : null;
+    var costGate = (typeof opts.costGate === 'function') ? opts.costGate : null;
+
+    function dive(atop, spot, fighter, target, landingZone) {
+      if (!atop || atop.state().state !== 'aiming') return fail('not-aiming');
+      if (!spot || SPOT_KINDS.indexOf(spot.kind) === -1) return fail('bad-spot');
+      if (LANDING_ZONES.indexOf(landingZone) === -1) return fail('bad-landing-zone', landingZone);
+      // Finisher gate: costGate (OMG layer) decides; default is 1 stored finisher.
+      var cost = (typeof spot.cost === 'number') ? spot.cost : OMG_COST.diveFinisher;
+      if (costGate) {
+        var gate = costGate(fighter, 'dive-finisher', cost);
+        if (!gate || !gate.ok) return fail('finisher-gate-denied', gate && gate.reason);
+      } else if (!fighter || typeof fighter.finishersStored !== 'number' || fighter.finishersStored < cost) {
+        return fail('no-finisher-stored', { need: cost, have: fighter && fighter.finishersStored });
+      }
+      // Aerial-variant pick (C24): opponent below = dive; opponent on the
+      // ladder = paired grapple, which belongs to the MITB brick.
+      if (target && target.position === 'on-ladder') {
+        return fail('paired-grapple-not-a-dive', 'opponent is on the ladder: use the MITB paired grapple, not a dive.');
+      }
+      var key = spot.kind + ':' + landingZone;
+      var families = DIVE_VARIANTS[key] || [];
+      var clipId = null;
+      if (fighter && typeof fighter.finisherDiveClip === 'string' && families.indexOf(fighter.finisherDiveClip) !== -1) {
+        clipId = fighter.finisherDiveClip; // the fighter's own finisher as a dive
+      } else if (families.length > 0) {
+        clipId = families[0]; // default family head; resolver may substitute
+      } else {
+        return fail('no-dive-variant', key);
+      }
+      if (!resolveClip) return fail('no-clip-resolver', { clipId: clipId });
+      var resolved = resolveClip(clipId);
+      if (!resolved || !resolved.ok) return fail('clip-unresolved', { clipId: clipId, reason: resolved && resolved.reason });
+      return {
+        ok: true, clipId: clipId, resolvedClip: resolved.clip || resolved,
+        cost: cost, spot: spot.id, landingZone: landingZone,
+        // Landing resolution is computed by resolveLanding, below; the
+        // dive itself only arms the landing.
+        landing: null
+      };
+    }
+
+    // Landing resolution: damage + win check via engines. Table below is
+    // BANNON DESIGN tuning (multipliers), not 2K values.
+    var LANDING_DAMAGE = { 'opponent-below': 1.0, 'table-below': 1.25, 'floor': 0.5, 'announce-table': 1.5 };
+    function resolveLanding(diveResult, attacker, target, tablePresent) {
+      if (!diveResult || !diveResult.ok) return fail('bad-dive-result');
+      var zone = diveResult.landingZone;
+      if (zone === 'table-below' && !tablePresent) return fail('no-table-below', 'table was moved/broken before landing.');
+      var mult = LANDING_DAMAGE[zone];
+      if (typeof mult !== 'number') return fail('bad-landing-zone', zone);
+      var base = (attacker && typeof attacker.finisherDamage === 'number') ? attacker.finisherDamage : null;
+      if (base === null) return fail('null-finisher-damage', 'finisher damage is a required parameter (moveset pipeline).');
+      var damage = base * mult;
+      var applied = engines.applyDamage(target, damage, { source: 'diving-finisher', zone: zone, clipId: diveResult.clipId });
+      if (!applied || !applied.ok) return fail('damage-not-applied', applied && applied.reason);
+      var win = engines.winCheck({ type: 'pin-attempt-after-dive', attacker: attacker, target: target, zone: zone });
+      return { ok: true, damage: damage, zone: zone, applied: applied, win: win || null };
+    }
+
+    return { ok: true, dive: dive, resolveLanding: resolveLanding, variants: DIVE_VARIANTS };
+  }
+
+  // ------------------------------------------------------------------
+  // 4. Break-Out Finisher (2K20 form, never returned as a finisher).
+  //    Throw the opponent through the steel-cage wall = instant cage win.
+  //    Cost 2 finishers (OMG era). Cage walls can still break in 2K25 by
+  //    accumulated damage — that is a different mechanic and stays.
+  // ------------------------------------------------------------------
+  function createBreakOut(engines, opts) {
+    var refused = requireEngines(engines);
+    if (refused) return refused;
+    opts = opts || {};
+    var costGate = (typeof opts.costGate === 'function') ? opts.costGate : null;
+    return {
+      ok: true,
+      attempt: function (fighter, target, cageState) {
+        if (!fighter || typeof fighter.finishersStored !== 'number') return fail('no-fighter');
+        var cost = OMG_COST.breakOut;
+        if (costGate) {
+          var gate = costGate(fighter, 'break-out', cost);
+          if (!gate || !gate.ok) return fail('finisher-gate-denied', gate && gate.reason);
+        } else if (fighter.finishersStored < cost) {
+          return fail('no-finisher-stored', { need: cost, have: fighter.finishersStored });
+        }
+        if (!cageState || cageState.matchType !== 'steel-cage') return fail('not-a-cage-match');
+        if (cageState.wallPanel !== 'intact') return fail('wall-already-broken', 'damage-based wall break already happened; Break-Out needs an intact panel.');
+        var win = engines.winCheck({ type: 'break-out', attacker: fighter, target: target });
+        return { ok: true, cost: cost, win: win || null, wallPanel: 'broken-by-break-out' };
+      }
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // 5. Steel Cage Superplex + Cell Breaker (2K18 finisher variants).
+  //    Re-added as finisher variants alongside damage-based wall
+  //    breaking, not instead of it. Exact 2K18 clips only via the
+  //    owner's own 2K18 copy — no clip is in hand here.
+  // ------------------------------------------------------------------
+  function createCageCellVariants(engines, opts) {
+    var refused = requireEngines(engines);
+    if (refused) return refused;
+    opts = opts || {};
+    var resolveClip = (typeof opts.resolveClip === 'function') ? opts.resolveClip : null;
+    function variant(kind, fighter, target) {
+      var cost = (kind === 'cell-breaker') ? OMG_COST.cellBreaker : OMG_COST.cageSuperplex;
+      if (!fighter || typeof fighter.finishersStored !== 'number' || fighter.finishersStored < cost) {
+        return fail('no-finisher-stored', { need: cost, have: fighter && fighter.finishersStored });
+      }
+      var clipId = (kind === 'cell-breaker') ? 'cell_breaker_wall' : 'cage_superplex_top';
+      if (!resolveClip) return fail('no-clip-resolver', { clipId: clipId });
+      var resolved = resolveClip(clipId);
+      if (!resolved || !resolved.ok) return fail('clip-unresolved', { clipId: clipId, reason: resolved && resolved.reason });
+      var win = engines.winCheck({ type: kind, attacker: fighter, target: target });
+      return { ok: true, kind: kind, clipId: clipId, cost: cost, win: win || null };
+    }
+    return {
+      ok: true,
+      cageSuperplex: function (f, t) { return variant('cage-superplex', f, t); },
+      cellBreaker: function (f, t) { return variant('cell-breaker', f, t); }
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // 6. Backstage OMG spot registry. Spots register through the OMG
+  //    gating layer (BANNON_OMG_MATCHCREATOR); geometry is the 2K22+
+  //    backstage, not the old backstage — no old-backstage geometry is
+  //    in hand. Def Jam FFNY recomp (in hand, comoria08/defjam_recomp,
+  //    MIT) is the design reference for crowd/environment-as-weapons.
+  // ------------------------------------------------------------------
+  var BACKSTAGE_SPOTS = [
+    { id: 'locker-powerbomb', area: 'locker-room', cost: 1 },
+    { id: 'office-table-powerbomb', area: 'office', cost: 1 },
+    { id: 'office-table-ddt', area: 'office', cost: 1 },
+    { id: 'breaker-box-spear', area: 'hallway', cost: 1 },
+    { id: 'tv-monitor-spear', area: 'hallway', cost: 1 },
+    { id: 'car-finisher', area: 'parking-lot', cost: 1 },
+    { id: 'triple-powerbomb', area: 'backstage', cost: 1 },
+    { id: 'king-of-swing', area: 'backstage', cost: 1 }
+  ];
+  function backstageSpots() {
+    return BACKSTAGE_SPOTS.map(function (s) { return { id: s.id, area: s.area, cost: s.cost }; });
+  }
+
+  // ------------------------------------------------------------------
+  // Headless self-test. Runs only when invoked; never on load.
+  // ------------------------------------------------------------------
+  function selfTest() {
+    var results = [];
+    function check(name, cond) { results.push({ name: name, pass: !!cond }); }
+    var stubEngines = {
+      applyDamage: function () { return { ok: true }; },
+      winCheck: function (w) { return { ok: true, type: w.type }; }
+    };
+    var reg = createSpotRegistry();
+    check('register ladder-top spot', reg.register({ id: 'ladder1', kind: 'ladder-top', heightM: 3.6 }).ok);
+    check('reject bad kind', !reg.register({ id: 'x', kind: 'moon', heightM: 1 }).ok);
+    check('reject bad height', !reg.register({ id: 'x', kind: 'ladder-top', heightM: 0 }).ok);
+    var atop = createAtopState('king');
+    check('climb from grounded', atop.climb('ladder1', 1000).ok);
+    check('stand too early refused', !atop.stand(1100, 3000, false).ok);
+    check('stand after climb time', atop.stand(5000, 3000, false).ok);
+    check('winded climb slower', (function () {
+      var a2 = createAtopState('paul'); a2.climb('ladder1', 0);
+      return !a2.stand(3000, 3000, true).ok && a2.stand(5000, 3000, true).ok;
+    })());
+    check('aim needs atop', (function () {
+      var a3 = createAtopState('jin'); return !a3.aim('opponent-below').ok;
+    })());
+    check('aim ok from atop', atop.aim('opponent-below').ok);
+    check('tip check needs roll', !atop.tipCheck().ok);
+    check('tip check fresh never tips', atop.tipCheck(0.99).tipped === false);
+    var dc = createDiveController(stubEngines, {
+      resolveClip: function (id) { return { ok: true, clip: id }; }
+    });
+    var spot = reg.get('ladder1');
+    var fighter = { id: 'king', finishersStored: 1, finisherDamage: 100, finisherDiveClip: 'ladder_dive_frog_splash' };
+    var target = { id: 'paul', position: 'in-ring' };
+    var dive = dc.dive(atop, spot, fighter, target, 'opponent-below');
+    check('dive fires with finisher stored', dive.ok && dive.clipId === 'ladder_dive_frog_splash');
+    check('dive refused without finisher', (function () {
+      var a4 = createAtopState('f2'); a4.climb('ladder1', 0); a4.stand(5000, 3000, false); a4.aim('opponent-below');
+      return !dc.dive(a4, spot, { id: 'f2', finishersStored: 0, finisherDamage: 100 }, target, 'opponent-below').ok;
+    })());
+    check('paired grapple is not a dive', (function () {
+      var a5 = createAtopState('f3'); a5.climb('ladder1', 0); a5.stand(5000, 3000, false); a5.aim('opponent-below');
+      return dc.dive(a5, spot, fighter, { id: 't', position: 'on-ladder' }, 'opponent-below').reason === 'paired-grapple-not-a-dive';
+    })());
+    check('no resolver refuses', (function () {
+      var dc2 = createDiveController(stubEngines, {});
+      var a6 = createAtopState('f4'); a6.climb('ladder1', 0); a6.stand(5000, 3000, false); a6.aim('opponent-below');
+      return dc2.dive(a6, spot, fighter, target, 'opponent-below').reason === 'no-clip-resolver';
+    })());
+    var landed = dc.resolveLanding(dive, fighter, target, false);
+    check('landing damage x1.0 on opponent', landed.ok && landed.damage === 100);
+    var landedTable = dc.resolveLanding(
+      (function () { var d = dc.dive(atop, spot, fighter, target, 'table-below'); return d; })(),
+      fighter, target, true);
+    check('landing through table x1.25', landedTable.ok && landedTable.damage === 125);
+    check('table landing without table refused', (function () {
+      var a7 = createAtopState('f5'); a7.climb('ladder1', 0); a7.stand(5000, 3000, false); a7.aim('table-below');
+      var d = dc.dive(a7, spot, fighter, target, 'table-below');
+      return d.ok && !dc.resolveLanding(d, fighter, target, false).ok;
+    })());
+    var bo = createBreakOut(stubEngines, {});
+    check('break-out needs 2 finishers', !bo.attempt({ id: 'a', finishersStored: 1 }, target, { matchType: 'steel-cage', wallPanel: 'intact' }).ok);
+    check('break-out fires in cage with 2', bo.attempt({ id: 'a', finishersStored: 2 }, target, { matchType: 'steel-cage', wallPanel: 'intact' }).ok);
+    check('break-out refused outside cage', !bo.attempt({ id: 'a', finishersStored: 2 }, target, { matchType: 'singles', wallPanel: 'intact' }).ok);
+    check('break-out refused on broken wall', !bo.attempt({ id: 'a', finishersStored: 2 }, target, { matchType: 'steel-cage', wallPanel: 'broken' }).ok);
+    var cc = createCageCellVariants(stubEngines, { resolveClip: function (id) { return { ok: true, clip: id }; } });
+    check('cage superplex fires', cc.cageSuperplex({ id: 'a', finishersStored: 1 }, target).ok);
+    check('cell breaker fires', cc.cellBreaker({ id: 'a', finishersStored: 1 }, target).ok);
+    check('cage superplex needs finisher', !cc.cageSuperplex({ id: 'a', finishersStored: 0 }, target).ok);
+    check('backstage spots listed', backstageSpots().length === 8);
+    check('refuses without engines', (function () {
+      var r = createDiveController(null, {});
+      return r && r.ok === false && r.reason === 'no-engines';
+    })());
+    check('refuses without applyDamage', (function () {
+      var r = createDiveController({ winCheck: function () { return {}; } }, {});
+      return r && r.ok === false && r.reason === 'no-engines-applyDamage';
+    })());
+    var passed = results.filter(function (r) { return r.pass; }).length;
+    return { total: results.length, passed: passed, failed: results.filter(function (r) { return !r.pass; }), results: results };
+  }
+
+  var api = {
+    createSpotRegistry: createSpotRegistry,
+    createAtopState: createAtopState,
+    createDiveController: createDiveController,
+    createBreakOut: createBreakOut,
+    createCageCellVariants: createCageCellVariants,
+    backstageSpots: backstageSpots,
+    OMG_COST: OMG_COST,
+    CLIMB_TUNING: CLIMB_TUNING,
+    DIVE_VARIANTS: DIVE_VARIANTS,
+    SPOT_KINDS: SPOT_KINDS,
+    LANDING_ZONES: LANDING_ZONES,
+    selfTest: selfTest
+  };
+  if (typeof window !== 'undefined') window.BANNON_DIVING_FINISHERS = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  return api;
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>BANNON_MITB — draft brick (not appended)</title></head>
+<body>
+<!--
+  BANNON_MITB — draft brick, 2026-11-22.
+  Money in the Bank: holder persistence + cash-in flow in BANNON_UNIVERSE.
+  This is the BUILD ONLY half of MITB (part-matchtypes §3.3 / §6.4).
+
+  STATUS: DRAFT. Not appended to BANNON_v150.html. Sim path first; the live
+  ladder-climb/grab win check waits on live multi-man (§6.1) — a MITB
+  ladder match is a multi-man match and Bannon plays 1v1 live today.
+
+  EXTRACT-FIRST (not built here — Batch A1, VM):
+  - MatchCreatorTables.jsfb (73,280 B, bf02): ladder/MITB rule values.
+  - MITB_PresetBriefcaseThumbnails.jsfb (112 B, bf01) + MrMoneySettings.jsfb
+    (84 B, bf01): decode with the same jsfb walker; almost certainly preset/
+    thumbnail + Mr Money settings, not a rules engine. Values not in hand.
+  - UniverseData.jsfb (238,456 B, bf02) + UNI_Action_0146-0148 contents:
+    cash-in trigger / eligibility values.
+  - Briefcase geometry: bf01/02/03 belt/MITB geometry (2.3 GB, not
+    extracted) — extract, do NOT model a briefcase. Ladder mesh from the
+    TLC 2009 .cak (BANNON_CAGES) or the DUST Attitude Era Ladder (free
+    Patreon attachment, browser fetch — parent to arrange, no paywall).
+  - Notification layout: MITB_CashIn_Notification_Layout.jsfb — extract,
+    don't redesign.
+
+  Eligibility values are null until decoded. The flow below REFUSES to
+  cash in while eligibility is undecided instead of guessing the 2K26 rule.
+-->
+<script>
+(function(){
+'use strict';
+var LS_HOLDERS = 'bannon_mitb_holders_v1';
+var LS_ENABLED = 'bannon_mitb_enabled';
+
+/* Decoded-rule slots. null = pending Batch A1 decode. */
+var RULES_2K26 = {
+  ladderMatch: null,      /* from MatchCreatorTables.jsfb */
+  briefcasePresets: null, /* from MITB_PresetBriefcaseThumbnails.jsfb (112 B) */
+  mrMoneySettings: null,  /* from MrMoneySettings.jsfb (84 B) */
+  cashInEligibility: null /* from UniverseData.jsfb + UNI_Action_0146-0148 */
+};
+
+/* Holder state — Bannon-original, lives in BANNON_UNIVERSE save data.
+   One record per briefcase. Per-show cap (structure, from Create-A-Show):
+   up to 2 MITB briefcases per show, up to 8 championships per show. */
+function loadHolders(){
+  try { return JSON.parse(localStorage.getItem(LS_HOLDERS) || '[]'); }
+  catch (e) { return []; }
+}
+function saveHolders(list){
+  try { localStorage.setItem(LS_HOLDERS, JSON.stringify(list)); } catch (e) {}
+  return list;
+}
+function awardBriefcase(holder, briefcaseId, wonShow){
+  /* briefcaseId: 'mens' | 'womens' (Bannon show slots; 2K26 preset ids
+     replace these once MITB_PresetBriefcaseThumbnails.jsfb is decoded). */
+  var list = loadHolders();
+  var rec = { holder:holder, briefcaseId:briefcaseId, wonShow:wonShow,
+    wonDate:new Date().toISOString().slice(0,10), cashedIn:false, cashInResult:null };
+  list.push(rec);
+  saveHolders(list);
+  return rec;
+}
+function holderFor(briefcaseId){
+  var list = loadHolders();
+  for (var i = 0; i < list.length; i++)
+    if (list[i].briefcaseId === briefcaseId && !list[i].cashedIn) return list[i];
+  return null;
+}
+
+/* Cash-in flow (sim first). Steps, in order:
+   1. holder exists and has not cashed in;
+   2. eligibility values decoded (else refuse with the blocker);
+   3. interrupt after a title match (champion weakened state — the
+      weakened flag is a boolean here; its magnitude comes from the
+      decoded eligibility values, it is NOT invented here);
+   4. resolve via the existing sim path (applyResult handles the title
+      change); record success/failure — failed cash-in keeps or loses the
+      case PER THE DECODED RULE, not per a guess (field left for the
+      decoded value: RULES_2K26.cashInEligibility.failedKeepsCase). */
+function cashIn(briefcaseId, champion, titleId){
+  var rec = holderFor(briefcaseId);
+  if (!rec) return { ok:false, reason:'no live holder for ' + briefcaseId };
+  if (!RULES_2K26.cashInEligibility)
+    return { ok:false, reason:'blocked: cash-in eligibility pending UniverseData.jsfb + UNI_Action_0146-0148 decode (Batch A1)' };
+  var result = { ok:true, holder:rec.holder, champion:champion, titleId:titleId,
+    championWeakened:true, /* flag only — magnitude from decoded values */
+    via:'sim:applyResult' };
+  /* The sim resolution itself lives in BANNON_UNIVERSE.applyResult; this
+     brick only records the outcome once that path reports it. */
+  return result;
+}
+function recordCashInResult(briefcaseId, won){
+  var list = loadHolders();
+  for (var i = 0; i < list.length; i++) {
+    if (list[i].briefcaseId === briefcaseId && !list[i].cashedIn) {
+      list[i].cashedIn = true;
+      list[i].cashInResult = won ? 'won' : 'lost';
+      /* failedKeepsCase is decided by the decoded rule; until then a
+         failed cash-in marks the case spent (conservative, recorded). */
+      saveHolders(list);
+      return list[i];
+    }
+  }
+  return null;
+}
+
+/* Ladder-match win check — live path. Blocked on live multi-man; the
+   shape (ladder placed, climb, grab hanging object) is specified so the
+   multi-man lane can wire it without re-deciding the interface. */
+function ladderGrabCheck(){
+  return { live:false, reason:'needs live multi-man engine + extracted ladder/briefcase geometry (BANNON_CAGES / bf01-03)' };
+}
+
+function applyDecodedRules(decoded){
+  /* Called by the A1 landing lane with the walker output. Only fills
+     slots the decode actually earns; unknown keys are ignored. */
+  if (!decoded || typeof decoded !== 'object') return RULES_2K26;
+  ['ladderMatch','briefcasePresets','mrMoneySettings','cashInEligibility'].forEach(function(k){
+    if (decoded[k] !== undefined) RULES_2K26[k] = decoded[k];
+  });
+  return RULES_2K26;
+}
+
+function status(){
+  return { holders: loadHolders(), rules2k26: RULES_2K26,
+    ladderGrabLive: false, cashInReady: !!RULES_2K26.cashInEligibility };
+}
+
+window.BANNON_MITB = {
+  RULES_2K26: RULES_2K26,
+  awardBriefcase: awardBriefcase, holderFor: holderFor,
+  cashIn: cashIn, recordCashInResult: recordCashInResult,
+  ladderGrabCheck: ladderGrabCheck, applyDecodedRules: applyDecodedRules,
+  loadHolders: loadHolders, status: status
+};
+})();
+</script>
+</body></html>

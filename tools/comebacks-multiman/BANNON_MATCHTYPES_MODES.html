@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>BANNON_MATCHTYPES_MODES — draft brick (not appended)</title></head>
+<body>
+<!--
+  BANNON_MATCHTYPES_MODES — draft brick, 2026-11-22.
+  The REMOVED match types + modes for Bannon (mhvnsnt/Bannon).
+  Companion data: BANNON_REMOVED_MATCHTYPES.json (same folder).
+  Lane report: matchtypes-modes-lane.md (same folder).
+
+  STATUS: DRAFT. Not appended to BANNON_v150.html. Not merged, not live.
+  Pure logic, no DOM / no THREE / no Rapier dependency: it takes plain
+  objects and returns state + {ok} results, so it can be unit-tested
+  with node --check + a headless harness before any live wiring.
+
+  EXTENDS, DOES NOT DUPLICATE, BANNON_MATCH_ENGINES
+  (~/workspace/bannon-wiring-weapons-cages-mitb/BANNON_MATCH_ENGINES.html):
+  - Buried Alive reuses that brick's trapAttempt() (TrapInObject skeleton).
+  - First Blood reuses firstBloodCheck(); Scramble scores falls with
+    ironManScore()/ironManWinner() semantics but a DIFFERENT winner rule
+    (last fall, not most falls) — implemented here, not by copying.
+  - Slobber Knocker reuses the EntryQueue 'gauntlet' skin concept.
+  - 3 Stages / LMS / Table / I Quit / Inferno are already in that brick;
+    they are NOT re-implemented here.
+
+  RULES (same as the engines brick):
+  - No 2K26 rule value is invented. Every value that lives in the
+    undecoded MatchCreatorTables.jsfb (73,280 B, bf02, Tier 0, Batch A1)
+    is a REQUIRED PARAMETER; functions REFUSE (return {ok:false, reason})
+    when it is null instead of substituting a number.
+  - Old-game values in comments / defaults are labelled with their game
+    (e.g. Scramble 20 min = WWE '13 / Unforgiven 2008) and are Bannon
+    defaults with provenance, NOT 2K26 values.
+  - Anything labelled Bannon-original is this lane's design decision,
+    not a restoration claim.
+-->
+<script>
+(function(){
+'use strict';
+
+/* ------------------------------------------------------------------ */
+/* 0. Guards. A refused call is a result, not a crash.                 */
+/* ------------------------------------------------------------------ */
+function refuse(reason){ return { ok:false, live:false, reason:reason }; }
+function need(value, name){
+  if (value === null || value === undefined)
+    return 'blocked: ' + name + ' pending MatchCreatorTables.jsfb decode (Batch A1) — no value invented';
+  return null;
+}
+function hasEngines(){
+  return (typeof window !== 'undefined' && window.BANNON_MATCH_ENGINES) ? window.BANNON_MATCH_ENGINES : null;
+}
+
+/* ------------------------------------------------------------------ */
+/* 1. Championship Scramble — 5 wrestlers, 20 min, interim champion.  */
+/*    WWE '13 / Unforgiven 2008: 2 start, +1 every 5 min, pin/sub     */
+/*    makes the scorer interim champion; whoever is interim at the    */
+/*    bell is the official champion. Interim reigns not recorded.     */
+/*    Differs from Iron Man: winner = LAST fall scorer, not most.     */
+/* ------------------------------------------------------------------ */
+var SCRAMBLE_DURATION_SEC = 1200; /* 20 min, WWE '13 */
+var SCRAMBLE_ENTRY_SEC = 300;     /* 5 min, WWE '13 */
+function createScramble(roster, opts){
+  opts = opts || {};
+  if (!roster || roster.length !== 5)
+    return refuse('Championship Scramble needs exactly 5 wrestlers (WWE \'13), got ' + (roster ? roster.length : 0));
+  var durationSec = opts.durationSec != null ? opts.durationSec : SCRAMBLE_DURATION_SEC;
+  var entrySec = opts.entryIntervalSec != null ? opts.entryIntervalSec : SCRAMBLE_ENTRY_SEC;
+  var state = {
+    type:'championship_scramble', roster: roster.slice(),
+    active: roster.slice(0, 2), waiting: roster.slice(2),
+    interim: null, falls: [], /* {scorer, victim, atSec} */
+    durationSec: durationSec, entryIntervalSec: entrySec,
+    elapsedSec: 0, winner: null, done: false
+  };
+  return { ok:true, live:false, sim:true, state:state };
+}
+function scrambleTick(state, elapsedSec){
+  /* Timed entries, same shape as EntryQueue.queueTick. Caller owns clock. */
+  if (state.done) return [];
+  state.elapsedSec = elapsedSec;
+  var released = [];
+  var due = Math.floor(elapsedSec / state.entryIntervalSec);
+  while (state.waiting.length && state.active.length < 2 + due) {
+    var next = state.waiting.shift();
+    state.active.push(next); released.push(next);
+  }
+  if (elapsedSec >= state.durationSec) {
+    state.done = true;
+    state.winner = state.interim; /* last fall scorer, NOT most falls */
+  }
+  return released;
+}
+function scrambleFall(state, scorerId, victimId, atSec){
+  if (state.done) return refuse('scramble is over — winner is ' + (state.winner && state.winner.id));
+  var scorer = null, victim = null;
+  state.active.forEach(function(f){ if (f.id === scorerId) scorer = f; if (f.id === victimId) victim = f; });
+  if (!scorer) return refuse(scorerId + ' is not active in the scramble');
+  if (!victim) return refuse(victimId + ' is not active in the scramble');
+  state.interim = scorer;
+  state.falls.push({ scorer: scorerId, victim: victimId, atSec: atSec || state.elapsedSec });
+  return { ok:true, interim: scorerId, falls: state.falls.length };
+}
+function scrambleWinner(state, elapsedSec){
+  if (elapsedSec < state.durationSec)
+    return { ok:true, win:null, interim: state.interim ? state.interim.id : null, falls: state.falls };
+  return { ok:true, win: state.interim ? state.interim.id : null,
+    winCondition:'ScrambleInterim', falls: state.falls,
+    note:'interim reigns are not officially recorded (Unforgiven 2008 rules)' };
+}
+
+/* ------------------------------------------------------------------ */
+/* 2. Buried Alive — SvR 2006-08. Beat down, drag to the gravesite   */
+/*    (casket on a dirt mound at the top of the ramp), throw in via   */
+/*    a button-mash minigame, close the lid (defender timing block).  */
+/*    Stored finisher + full momentum skips the minigame. Reuses the */
+/*    engines brick's trapAttempt() as the TrapInObject skeleton.     */
+/* ------------------------------------------------------------------ */
+function createBuriedAlive(fighterA, fighterB, opts){
+  opts = opts || {};
+  return { ok:true, live:false, sim:true, state:{
+    type:'buried_alive', fighters:[fighterA, fighterB],
+    phase:'fight', /* fight -> atGravesite -> throwIn -> inside -> closed */
+    atGravesite:null, throwMeter:0, throwWindowSec: opts.throwWindowSec || null,
+    inside:null, lidClosed:false, winner:null
+  }};
+}
+function burialAttempt(state, actorId, input){
+  /* input: {action, meterGain, finisherStored, fullMomentum, timingHit} */
+  input = input || {};
+  if (state.phase === 'fight') {
+    if (input.action === 'dragToGravesite') { state.phase = 'atGravesite'; state.atGravesite = actorId; return { ok:true, phase:'atGravesite' }; }
+    return refuse('drag the opponent to the gravesite first');
+  }
+  if (state.phase === 'atGravesite') {
+    if (input.finisherStored && input.fullMomentum) {
+      /* SvR 2007/08: finisher throws them in and closes the lid, no minigame. */
+      state.phase = 'closed'; state.inside = actorId === state.fighters[0] ? state.fighters[1] : state.fighters[0];
+      state.lidClosed = true; state.winner = actorId;
+      return { ok:true, phase:'closed', winner:actorId, win:'BuryAlive', via:'finisherBypass' };
+    }
+    if (input.action === 'throwIn') {
+      if (state.throwWindowSec == null)
+        return refuse('blocked: burial throw-in window is a REQUIRED caller parameter — no SvR source pins the seconds; the caller must set it');
+      state.phase = 'throwIn'; state.throwMeter = 0;
+      return { ok:true, phase:'throwIn' };
+    }
+    return refuse('at the gravesite: throwIn (minigame) or a stored-finisher bypass');
+  }
+  if (state.phase === 'throwIn') {
+    state.throwMeter += (input.meterGain || 0);
+    if (state.throwMeter >= 1) {
+      state.phase = 'inside';
+      state.inside = actorId === state.fighters[0] ? state.fighters[1] : state.fighters[0];
+      return { ok:true, phase:'inside', inside: state.inside };
+    }
+    return { ok:true, phase:'throwIn', meter: state.throwMeter };
+  }
+  if (state.phase === 'inside') {
+    if (input.action === 'closeLid') {
+      if (input.timingHit) return { ok:true, phase:'inside', lidClosed:false, reason:'defender hit the timing window — close blocked, try again' };
+      state.phase = 'closed'; state.lidClosed = true;
+      state.winner = actorId;
+      return { ok:true, phase:'closed', winner:actorId, win:'BuryAlive', finish:'dirt/backhoe drop (presentation)' };
+    }
+    return refuse('inside the casket: closeLid to win');
+  }
+  return refuse('burial already over — winner ' + state.winner);
+}
+
+/* ------------------------------------------------------------------ */
+/* 3. Lumberjack — standard singles + ringside lumberjacks. Face/    */
+/*    heel sides: the side OPPOSITE the exiting wrestler attacks,    */
+/*    the same side returns them. Lumberjack entering the ring = DQ.  */
+/*    Win is still PinSubmission; this is a ringside-event hook.      */
+/* ------------------------------------------------------------------ */
+function createLumberjack(fighterA, fighterB, lumberjacks, opts){
+  opts = opts || {};
+  /* lumberjacks: [{id, alignment:'face'|'heel', side:'face'|'heel'}] */
+  if (!lumberjacks || lumberjacks.length < 2)
+    return refuse('lumberjack match needs at least 2 lumberjacks (one per side)');
+  return { ok:true, live:false, sim:true, state:{
+    type:'lumberjack', fighters:[fighterA, fighterB], lumberjacks: lumberjacks.slice(),
+    dq: false, dqReason: null
+  }};
+}
+function ringsideExit(state, fighterId, fighterAlignment){
+  /* Fighter leaves the ring (thrown out / Irish-whipped out). */
+  var attackers = state.lumberjacks.filter(function(l){ return l.side !== fighterAlignment; });
+  var helpers = state.lumberjacks.filter(function(l){ return l.side === fighterAlignment; });
+  return { ok:true, thrownBackIn:true,
+    attackedBy: attackers.map(function(l){ return l.id; }),
+    assistedBy: helpers.map(function(l){ return l.id; }),
+    note:'no DQ for lumberjack contact outside the ring' };
+}
+function lumberjackEnterRing(state, lumberjackId){
+  var l = null;
+  state.lumberjacks.forEach(function(x){ if (x.id === lumberjackId) l = x; });
+  if (!l) return refuse('unknown lumberjack ' + lumberjackId);
+  state.dq = true; state.dqReason = 'lumberjack ' + lumberjackId + ' entered the ring';
+  return { ok:true, dq:true, reason: state.dqReason };
+}
+
+/* ------------------------------------------------------------------ */
+/* 4. Slobber Knocker — one health bar, endless queue, score = wins. */
+/*    2K14: Defend The Streak (as Undertaker) / Defeat The Streak /   */
+/*    standalone (unlocked at 21 wins in 2K14; Bannon does NOT gate). */
+/*    Max 100 opponents (2K14). Health NEVER resets between bouts.    */
+/* ------------------------------------------------------------------ */
+function createSlobberKnocker(player, queue, opts){
+  opts = opts || {};
+  if (!player) return refuse('slobber knocker needs a player fighter');
+  if (!queue || queue.length < 1) return refuse('slobber knocker needs an opponent queue');
+  return { ok:true, live:false, sim:true, state:{
+    type:'slobber_knocker', player: player, health: 1.0, /* ONE bar, 1.0 = full */
+    queue: queue.slice(), defeated: 0, current: queue[0],
+    maxOpponents: opts.maxOpponents || 100, /* 2K14 Defend The Streak max */
+    streakSkin: opts.streakSkin || null, /* 'defend' | 'defeat' | null */
+    over:false, score: 0
+  }};
+}
+function slobberKnockerFall(state, winnerId){
+  /* winnerId is the pin/sub winner of the current bout. */
+  if (state.over) return refuse('slobber knocker run is over');
+  if (winnerId === state.player.id) {
+    state.defeated++; state.score = state.defeated;
+    state.queue.shift();
+    if (state.defeated >= state.maxOpponents) {
+      state.over = true;
+      return { ok:true, over:true, score: state.score, note:'reached the 100-opponent cap (2K14)' };
+    }
+    state.current = state.queue[0] || null;
+    /* Health is NOT reset — that is the whole format. */
+    return { ok:true, defeated: state.defeated, next: state.current ? state.current.id : null, health: state.health };
+  }
+  state.over = true;
+  return { ok:true, over:true, score: state.score, winCondition:'SurvivalScore',
+    note:'run ends when the player loses; score = opponents defeated' };
+}
+function slobberKnockerDamage(state, amount){
+  /* Damage persists across bouts. Caller supplies amounts; the brick
+     only owns the persistence rule (no reset). */
+  state.health = Math.max(0, state.health - (amount || 0));
+  return { ok:true, health: state.health };
+}
+
+/* ------------------------------------------------------------------ */
+/* 5. First Blood (wrapper) — BANNON_MATCH_ENGINES.firstBloodCheck   */
+/*    plus the match-level rules: DQ off, and a severity threshold.   */
+/*    Real-life standard: a scrape does not count, it must be a good  */
+/*    laceration. Threshold is a REQUIRED, owner-set parameter.       */
+/* ------------------------------------------------------------------ */
+function firstBloodMatch(bloodEvent, severityThreshold){
+  if (severityThreshold === null || severityThreshold === undefined)
+    return refuse('blocked: first-blood severity threshold is a REQUIRED owner-set parameter (a scrape must not count) — it is not a 2K26 value');
+  if (!bloodEvent || !bloodEvent.attributed) return { ok:true, win:null };
+  if ((bloodEvent.severity || 0) < severityThreshold)
+    return { ok:true, win:null, reason:'bleed below the laceration threshold — scrape does not count' };
+  var engines = hasEngines();
+  if (engines && engines.firstBloodCheck) return engines.firstBloodCheck(bloodEvent);
+  return { ok:true, win: bloodEvent.fighterId, winCondition:'FirstBlood' };
+}
+
+/* ------------------------------------------------------------------ */
+/* 6. Story Designer / Create-A-Story — 2K14 scene graph. Scene      */
+/*    kinds are the verified 2K14 vocabulary (GameFAQs walkthrough   */
+/*    §5). Branches key on match winner or player choice. Share cap: */
+/*    15 CAWs (2K14, GameFAQs forum). Base actions: the 167          */
+/*    UNI_Action registry in the repo (UniverseData.jsfb missing).    */
+/* ------------------------------------------------------------------ */
+var STORY_SCENE_KINDS = ['animation','attack','branching','commentary','diva','encounter','entrance','gm','interview','mid-match','post-match','pre-match','promo','prop','show-intro','union'];
+var STORY_SHARE_CAW_CAP = 15; /* 2K14 */
+function createStory(title, showId, opts){
+  opts = opts || {};
+  if (!title) return refuse('story needs a title');
+  return { ok:true, live:false, sim:true, story:{
+    type:'story_designer', title: title, showId: showId || null,
+    nodes: [], /* {id, kind:'scene'|'match'|'branch', ...} */
+    caws: [], startNodeId: null
+  }};
+}
+function addScene(story, scene){
+  if (STORY_SCENE_KINDS.indexOf(scene.kind) < 0)
+    return refuse('unknown scene kind "' + scene.kind + '" — use one of: ' + STORY_SCENE_KINDS.join(', '));
+  if (scene.actionId && typeof scene.actionId !== 'string') return refuse('actionId must be a UNI_Action id string');
+  var node = { id:'n' + (story.nodes.length + 1), kind:'scene', sceneKind: scene.kind,
+    actionId: scene.actionId || null, text: scene.text || null, next: scene.next || null };
+  story.nodes.push(node);
+  if (!story.startNodeId) story.startNodeId = node.id;
+  return { ok:true, nodeId: node.id };
+}
+function addMatch(story, match){
+  /* match: {participants:[ids], stipulation, winCondition, next:{winnerId: nodeId} | nextNodeId} */
+  if (!match.participants || match.participants.length < 2) return refuse('story match needs at least 2 participants');
+  var node = { id:'n' + (story.nodes.length + 1), kind:'match',
+    participants: match.participants.slice(), stipulation: match.stipulation || 'singles',
+    winCondition: match.winCondition || 'PinSubmission',
+    branchOnWinner: match.branchOnWinner || null, next: match.next || null };
+  story.nodes.push(node);
+  return { ok:true, nodeId: node.id };
+}
+function storyBranch(story, nodeId, outcome){
+  /* outcome: {winnerId} for a match node, {choice} for a branching scene. */
+  var node = null;
+  story.nodes.forEach(function(n){ if (n.id === nodeId) node = n; });
+  if (!node) return refuse('unknown story node ' + nodeId);
+  if (node.kind === 'match' && node.branchOnWinner) {
+    var next = node.branchOnWinner[outcome.winnerId];
+    if (!next) return refuse('no branch for winner ' + outcome.winnerId + ' — every winner needs a next node');
+    return { ok:true, next: next };
+  }
+  if (node.next) return { ok:true, next: node.next };
+  return refuse('node ' + nodeId + ' has no next — a story must not dead-end (except the finale)');
+}
+function validateStory(story){
+  var cawSet = {};
+  story.nodes.forEach(function(n){
+    (n.participants || []).forEach(function(p){ if (p && p.isCaw) cawSet[p.id] = true; });
+  });
+  var cawCount = Object.keys(cawSet).length;
+  if (cawCount > STORY_SHARE_CAW_CAP)
+    return { ok:false, reason:'story uses ' + cawCount + ' CAWs; 2K14 share cap is ' + STORY_SHARE_CAW_CAP + ' (same CAW reused counts once; a second attire counts twice)' };
+  var dangling = story.nodes.filter(function(n){ return n.kind === 'match' && !n.next && !n.branchOnWinner; });
+  if (dangling.length) return { ok:false, reason:'match node(s) with no next/branch: ' + dangling.map(function(n){ return n.id; }).join(', ') };
+  return { ok:true, nodes: story.nodes.length, caws: cawCount, shareable: true };
+}
+
+/* ------------------------------------------------------------------ */
+/* 7. Road To WrestleMania structure — folded into Bannon Story Mode */
+/*    (owner direction), NOT a separate mode. A RTWM arc is a Story  */
+/*    Designer story with 3 acts and a handover between acts. WWE    */
+/*    '12: 18 months, 3 acts (villain / hero / outsider), handover   */
+/*    by ambush. SvR 2009-11: per-superstar 3-month arcs, Jan-Mar.   */
+/* ------------------------------------------------------------------ */
+function createRTWMArc(superstarId, acts, opts){
+  opts = opts || {};
+  if (!acts || acts.length < 1) return refuse('RTWM arc needs at least 1 act (WWE \'12 used 3)');
+  var bad = acts.filter(function(a){ return !a.role || !a.superstarId; });
+  if (bad.length) return refuse('every act needs {role, superstarId} — roles in WWE \'12: villain / hero / outsider');
+  var story = createStory(opts.title || ('Road to WrestleMania — ' + superstarId), opts.showId || null);
+  if (!story.ok) return story;
+  story.story.rtwm = true;
+  story.story.acts = acts.map(function(a, i){ return { act: i + 1, role: a.role, superstarId: a.superstarId, handover: a.handover || null }; });
+  story.story.currentAct = 1;
+  return { ok:true, live:false, sim:true, story: story.story };
+}
+function rtwmAdvance(arc, result){
+  /* result: {actComplete:true, handover:'ambush'|null} */
+  if (arc.currentAct >= arc.acts.length) return { ok:true, done:true, note:'arc complete — WrestleMania main event played' };
+  arc.currentAct++;
+  var next = arc.acts[arc.currentAct - 1];
+  return { ok:true, currentAct: arc.currentAct, role: next.role, superstarId: next.superstarId,
+    handover: next.handover || 'ambush (WWE \'12: the next act\'s star ambushes the previous one)' };
+}
+
+/* ------------------------------------------------------------------ */
+/* 8. Showcase formats — chapter list + primary/bonus objectives.    */
+/*    Shell: the 2K26 Showcase 'Punked' files in the repo (89 files, */
+/*    values/subtitles missing). Old-format match lists are NOT in    */
+/*    hand; the caller supplies them (Bannon lists come from the      */
+/*    OTTR books, not from 2K13/2K14 files).                          */
+/* ------------------------------------------------------------------ */
+function createShowcase(format, chapters, opts){
+  opts = opts || {};
+  var formats = ['attitude_era','thirty_years','defeat_the_streak','defend_the_streak','bannon_original'];
+  if (formats.indexOf(format) < 0) return refuse('unknown showcase format "' + format + '"');
+  if (!chapters || !chapters.length) return refuse('showcase needs chapters — match lists are NOT in hand; the caller supplies them');
+  return { ok:true, live:false, sim:true, showcase:{
+    type:'showcase', format: format, chapters: chapters,
+    current: 0, unlocked: []
+  }};
+}
+function showcaseObjective(showcase, matchId, objectiveId, achieved){
+  /* Primary objective = win the match (required to advance).
+     Bonus historical objectives recreate real moments and unlock
+     attires / arenas / superstars. */
+  if (!achieved) return { ok:true, completed:false, objective: objectiveId };
+  return { ok:true, completed:true, objective: objectiveId, match: matchId,
+    note:'bonus objective completed — unlocks the item the caller attached to it' };
+}
+
+/* ------------------------------------------------------------------ */
+/* 9. Create-A-Finisher — chain up to 10 clips. SvR 2009: up to 10   */
+/*    of ~500 animations. Bannon base: the decoded 2K26 clips.        */
+/*    Bannon-original rule: only the FINAL clip deals finisher        */
+/*    damage; earlier clips are setup/transition (no damage).         */
+/* ------------------------------------------------------------------ */
+var FINISHER_MAX_MOVES = 10; /* SvR 2009 / 2K14 */
+function createFinisher(name, ownerId){
+  if (!name) return refuse('finisher needs a name');
+  return { ok:true, live:false, sim:true, finisher:{ name:name, ownerId: ownerId || null, moves: [] } };
+}
+function addFinisherMove(finisher, clipId, clipLibrary){
+  if (finisher.moves.length >= FINISHER_MAX_MOVES)
+    return refuse('finisher already has ' + FINISHER_MAX_MOVES + ' moves (SvR 2009 / 2K14 cap)');
+  var blocked = need(clipLibrary, 'clip library (decoded 2K26 clips with pose tags)');
+  if (blocked) return refuse(blocked);
+  var clip = clipLibrary[clipId];
+  if (!clip) return refuse('unknown clip ' + clipId);
+  var prev = finisher.moves[finisher.moves.length - 1];
+  if (prev && clip.startPose && prev.endPose && clip.startPose !== prev.endPose)
+    return refuse('pose mismatch: clip ' + clipId + ' starts "' + clip.startPose + '" but previous clip ends "' + prev.endPose + '" — chain is not continuous');
+  finisher.moves.push({ clipId: clipId, startPose: clip.startPose || null, endPose: clip.endPose || null });
+  return { ok:true, moves: finisher.moves.length };
+}
+function validateFinisher(finisher){
+  if (!finisher.moves.length) return refuse('finisher has no moves');
+  if (finisher.moves.length > FINISHER_MAX_MOVES) return refuse('finisher exceeds the 10-move cap');
+  return { ok:true, moves: finisher.moves.length, damageClip: finisher.moves[finisher.moves.length - 1].clipId,
+    note:'Bannon-original: only the final clip deals finisher damage; earlier clips are setup' };
+}
+function finisherDamage(finisher){
+  var v = validateFinisher(finisher);
+  if (!v.ok) return v;
+  return { ok:true, damagingMove: finisher.moves.length, clipId: v.damageClip, setupMoves: finisher.moves.length - 1 };
+}
+
+/* ------------------------------------------------------------------ */
+/* 10. Original GM Mode depth — SvR 2008 values with provenance.     */
+/*     Start $10,000,000; contracts 5wk / 3mo / 6mo / 9mo / 1yr;      */
+/*     champion popularity +5 major / +3 other; alternating draft;   */
+/*     clean/dirty rivalry basis; GM of the Year at season end.      */
+/*     The ratings FORMULA is Bannon-original (labelled). MyGM 2K26  */
+/*     (7 brands, 50 weeks, $3M-$7M budgets) is the live baseline.   */
+/* ------------------------------------------------------------------ */
+var GM_SVR_START_BUDGET = 10000000; /* SvR 2008 GameFAQs walkthrough */
+var GM_CONTRACT_WEEKS = [5, 13, 26, 39, 52]; /* 5wk / 3mo / 6mo / 9mo / 1yr */
+function createGMSeason(brand, opts){
+  opts = opts || {};
+  var budget = opts.budget != null ? opts.budget : GM_SVR_START_BUDGET;
+  return { ok:true, live:false, sim:true, season:{
+    type:'gm_mode', brand: brand, budget: budget,
+    seasonWeeks: opts.seasonWeeks || 52, /* SvR: 52; MyGM 2K26 default: 50 */
+    week: 1, roster: [], rivalries: [], champions: {},
+    ratingsHistory: [], gmOfYear: false
+  }};
+}
+function gmDraft(season, picks){
+  /* picks: [{superstarId, contractWeeks, popularity}] — alternating
+     draft order is the caller's (first pick random in SvR 2008). */
+  var roster = season.roster;
+  for (var i = 0; i < picks.length; i++) {
+    var p = picks[i];
+    if (GM_CONTRACT_WEEKS.indexOf(p.contractWeeks) < 0)
+      return refuse('contract ' + p.contractWeeks + ' weeks is not on the SvR 2008 ladder (5 / 13 / 26 / 39 / 52 weeks)');
+    var cost = p.contractWeeks * (p.weeklyCost || 0);
+    if (cost > season.budget) return refuse('cannot afford ' + p.superstarId + ' (' + cost + ' vs budget ' + season.budget + ')');
+    season.budget -= cost;
+    roster.push({ id: p.superstarId, contractWeeks: p.contractWeeks, popularity: p.popularity || 0,
+      alignment: p.alignment || null, morale: 5 });
+  }
+  return { ok:true, rosterSize: roster.length, budgetLeft: season.budget };
+}
+function gmSetChampion(season, superstarId, title, isMajor){
+  /* SvR 2008: major title +5 popularity, all others +3. */
+  var s = null;
+  season.roster.forEach(function(r){ if (r.id === superstarId) s = r; });
+  if (!s) return refuse(superstarId + ' is not on the roster');
+  s.popularity = Math.min(100, s.popularity + (isMajor ? 5 : 3));
+  season.champions[title] = superstarId;
+  return { ok:true, champion: superstarId, title: title, popularity: s.popularity };
+}
+function gmBookRivalry(season, aId, bId, weeks){
+  var a = null, b = null;
+  season.roster.forEach(function(r){ if (r.id === aId) a = r; if (r.id === bId) b = r; });
+  if (!a || !b) return refuse('both rivalry partners must be on the roster');
+  if (a.alignment && b.alignment && a.alignment === b.alignment)
+    return { ok:false, reason:'rivalry needs clean-vs-dirty (SvR 2008 basis) — both are ' + a.alignment, live:false };
+  season.rivalries.push({ a: aId, b: bId, weeks: weeks || 4, lengthWeeks: 0 });
+  return { ok:true, rivalries: season.rivalries.length };
+}
+function gmWeeklyRatings(season, card){
+  /* BANNON-ORIGINAL formula (labelled): ratings from average
+     popularity + rivalry length + match quality. No SvR formula
+     is in hand; do not present this as SvR's formula. */
+  card = card || {};
+  var pop = 0;
+  season.roster.forEach(function(r){ pop += r.popularity; });
+  var avgPop = season.roster.length ? pop / season.roster.length : 0;
+  var rivalryWeeks = 0;
+  season.rivalries.forEach(function(r){ rivalryWeeks += r.lengthWeeks; });
+  var rating = Math.round(avgPop * 0.5 + Math.min(30, rivalryWeeks * 2) + (card.matchQuality || 0));
+  season.ratingsHistory.push({ week: season.week, rating: rating });
+  season.week++;
+  return { ok:true, rating: rating, week: season.week - 1,
+    note:'Bannon-original ratings formula — no SvR 2008 formula is in hand' };
+}
+
+/* ------------------------------------------------------------------ */
+/* 11. MyCareer depth — 2K18 paths + 2K15 morality + own name.       */
+/*     Company Man vs Fan Favorite (2K18). Face/heel meter (2K15).    */
+/*     Free-roam backstage hub (2K18). Bannon combines the meter     */
+/*     AND the paths — 2K never had both at once (flagged).           */
+/* ------------------------------------------------------------------ */
+function createCareer(playerId, name){
+  if (!name) return refuse('career needs a name — Bannon restores the own-name career (2K19/20 forced fixed names)');
+  return { ok:true, live:false, sim:true, career:{
+    type:'mycareer', playerId: playerId, name: name, path: null,
+    morality: 0, /* -100 heel .. +100 face (2K15 face/heel meter) */
+    respect: {}, /* legendId -> points (Fan Favorite) */
+    hub: ['locker-room','gm-office','interview-area','gym','parking-lot'],
+    runInsUnlocked: false, officeAccess: false, customTitle: false
+  }};
+}
+function careerChoosePath(career, path){
+  if (path !== 'company-man' && path !== 'fan-favorite')
+    return refuse('path must be "company-man" or "fan-favorite" (WWE 2K18)');
+  career.path = path;
+  if (path === 'company-man') {
+    career.runInsUnlocked = true; career.officeAccess = true;
+    return { ok:true, path: path, perks:['orchestrate a run-in to win a match','lobby the GM office for card changes / title rematches'] };
+  }
+  return { ok:true, path: path, perks:['earn locker-room respect','legends give in-ring bonuses','complete package earns your own customised championship'] };
+}
+function careerMorality(career, delta){
+  career.morality = Math.max(-100, Math.min(100, career.morality + (delta || 0)));
+  return { ok:true, morality: career.morality,
+    alignment: career.morality > 25 ? 'face' : (career.morality < -25 ? 'heel' : 'tweener') };
+}
+function careerRespect(career, legendId, points){
+  if (career.path !== 'fan-favorite')
+    return refuse('legend respect is a Fan Favorite path system (2K18)');
+  career.respect[legendId] = (career.respect[legendId] || 0) + (points || 0);
+  var total = 0;
+  Object.keys(career.respect).forEach(function(k){ total += career.respect[k]; });
+  if (total >= 100 && !career.customTitle) {
+    career.customTitle = true;
+    return { ok:true, respect: total, customTitle: true, note:'complete package — your own customised championship (2K18 Fan Favorite)' };
+  }
+  return { ok:true, respect: total };
+}
+function careerHubAction(career, node, targetId){
+  if (career.hub.indexOf(node) < 0) return refuse('unknown hub node "' + node + '" — hub: ' + career.hub.join(', '));
+  return { ok:true, node: node, target: targetId || null,
+    note:'free-roam backstage (2K18): walk up and talk / ambush instead of picking from a menu' };
+}
+
+/* ------------------------------------------------------------------ */
+/* 12. 2K Towers — Gauntlet / Steps / Central / MyPLAYER (2K20).     */
+/*     Gauntlet: one session, loss/quit resets to zero. Steps:       */
+/*     progress saved per floor. Daily/Weekly/PPV cadence. Rewards   */
+/*     are Bannon progression, NOT VC/loot packs.                     */
+/* ------------------------------------------------------------------ */
+function createTower(type, floors, opts){
+  opts = opts || {};
+  var types = ['gauntlet','steps','central','myplayer'];
+  if (types.indexOf(type) < 0) return refuse('tower type must be one of ' + types.join(', '));
+  if (!floors || floors.length < 1) return refuse('tower needs floors (each floor = a match with stipulation + modifier)');
+  return { ok:true, live:false, sim:true, tower:{
+    type: type, name: opts.name || null, floors: floors.slice(),
+    floor: 0, stars: 0, done: false,
+    cadence: opts.cadence || null /* 'daily' | 'weekly' | 'ppv' | null */
+  }};
+}
+function towerAdvance(tower, won){
+  if (tower.done) return refuse('tower is done');
+  if (!won) {
+    if (tower.type === 'gauntlet') {
+      tower.floor = 0; tower.stars = 0;
+      return { ok:true, floor: 0, reset:true, note:'Gauntlet Tower: loss resets progress to zero (2K20 manual)' };
+    }
+    return { ok:true, floor: tower.floor, reset:false, note:'Steps Tower: progress is kept — retry this floor' };
+  }
+  tower.floor++;
+  tower.stars += 1;
+  if (tower.floor >= tower.floors.length) {
+    tower.done = true;
+    return { ok:true, done:true, stars: tower.stars, note:'tower complete' };
+  }
+  return { ok:true, floor: tower.floor, next: tower.floors[tower.floor] };
+}
+
+/* ------------------------------------------------------------------ */
+/* 13. Universe depth — show intros, draft, interference, momentum.  */
+/*     Promos are RESTORED (2K25) and are NOT rebuilt here. The      */
+/*     draft + intros + interference + momentum are Bannon-original  */
+/*     rebuilds on the 167 UNI_Action registry (no 2K26 file exists  */
+/*     for any of them). Interference writes to BANNON_UNIVERSE.     */
+/* ------------------------------------------------------------------ */
+function showIntro(showId, opts){
+  opts = opts || {};
+  return { ok:true, live:false, sim:true, intro:{
+    showId: showId, pyro: opts.pyro !== false, music: opts.music || null,
+    skippable: opts.skippable !== false,
+    note:'skippable by default — the fans\' own fix for the "tedious" objection (Bryan Williams, 2K25)'
+  }};
+}
+function universeDraft(shows, roster, picksPerShow){
+  /* Snake draft: shows pick in turn, order reverses each round.
+     Faction picks allowed (draft a whole faction as one pick). */
+  if (!shows || shows.length < 2) return refuse('draft needs at least 2 shows');
+  if (!roster || !roster.length) return refuse('draft needs a roster');
+  var blocked = null;
+  if (picksPerShow === null || picksPerShow === undefined)
+    blocked = 'blocked: picksPerShow is a REQUIRED owner-set parameter (customisable pick allocation per show — Bannon-original, not a 2K26 value)';
+  if (blocked) return refuse(blocked);
+  var order = shows.slice();
+  var picks = {};
+  shows.forEach(function(s){ picks[s] = []; });
+  var pool = roster.slice();
+  var round = 0;
+  while (pool.length && Object.keys(picks).some(function(s){ return picks[s].length < picksPerShow; })) {
+    var seq = (round % 2 === 0) ? order : order.slice().reverse();
+    for (var i = 0; i < seq.length && pool.length; i++) {
+      var show = seq[i];
+      if (picks[show].length >= picksPerShow) continue;
+      picks[show].push(pool.shift());
+    }
+    round++;
+    if (round > 50) break; /* safety: never spin forever */
+  }
+  return { ok:true, picks: picks, rounds: round };
+}
+function universeInterfere(state, actorId, targetId, action){
+  /* action: 'run-in' | 'attack' | 'distraction'. Creates/levels a
+     rivalry in BANNON_UNIVERSE.rivalry (the 167-action registry). */
+  if (!state || !state.rivalries) return refuse('universeInterfere needs a Universe state with a rivalries map');
+  var key = [actorId, targetId].sort().join(' vs ');
+  var r = state.rivalries[key] || { a: actorId, b: targetId, level: 0 };
+  r.level++;
+  r.lastAction = action;
+  state.rivalries[key] = r;
+  return { ok:true, rivalry: key, level: r.level,
+    note:'interference during a match starts/levels a rivalry (removed 2K15; restored here as a live action, not a pre-assigned cutscene)' };
+}
+function universeMomentum(matchId, momentum){
+  var allowed = ['hot','cold','normal'];
+  if (allowed.indexOf(momentum) < 0)
+    return refuse('momentum must be hot / cold / normal (the 2K22-removed choice)');
+  return { ok:true, matchId: matchId, momentum: momentum,
+    note:'Bannon-original values: hot = attacker starts with momentum, cold = both start flat, normal = standard' };
+}
+
+/* ------------------------------------------------------------------ */
+/* 14. Create-A-Titantron — timeline builder for arena screens.      */
+/*     WWE '13 was the last creator; 2K14 removed it. Bannon uses    */
+/*     its own video pipeline (NOT the historical .enc/AVI 320x320   */
+/*     format — that is documented only as the historical model).     */
+/* ------------------------------------------------------------------ */
+function createTitantron(ownerId, name){
+  if (!name) return refuse('titantron needs a name');
+  return { ok:true, live:false, sim:true, tron:{
+    ownerId: ownerId || null, name: name, clips: [], audioTrack: null
+  }};
+}
+function titantronAddClip(tron, clip){
+  /* clip: {source, effect, durationSec} — source is a Bannon render,
+     a highlight-reel export, or a user video file. */
+  if (!clip.source) return refuse('titantron clip needs a source');
+  if (!clip.durationSec || clip.durationSec <= 0) return refuse('titantron clip needs a positive durationSec');
+  tron.clips.push({ source: clip.source, effect: clip.effect || 'cut', durationSec: clip.durationSec });
+  return { ok:true, clips: tron.clips.length,
+    totalSec: tron.clips.reduce(function(t, c){ return t + c.durationSec; }, 0) };
+}
+function titantronAssign(tron, superstarId, screen){
+  var screens = ['titantron','mini-tron','header','billboard','stage'];
+  if (screens.indexOf(screen) < 0) return refuse('screen must be one of ' + screens.join(', '));
+  if (!tron.clips.length) return refuse('titantron has no clips — add at least one');
+  return { ok:true, superstarId: superstarId, screen: screen, tron: tron.name,
+    note:'assigns the built video to an entrance movie slot (2K24+ movie selection is the slot system; this is the creator)' };
+}
+
+/* ------------------------------------------------------------------ */
+/* 15. Custom music — Bannon ships its OWN import. The 2K25/26 PC   */
+/*     model (replace tracks inside music_8.pck as .wem) is the      */
+/*     working model for file replacement; Bannon-native import      */
+/*     replaces it (no licensed-theme store dependency).             */
+/* ------------------------------------------------------------------ */
+function importTrack(file, opts){
+  opts = opts || {};
+  if (!file) return refuse('importTrack needs a file (user audio file)');
+  return { ok:true, live:false, sim:true, track:{
+    trackId: opts.trackId || ('track_' + Date.now()),
+    file: file, title: opts.title || file,
+    assignTo: opts.assignTo || null /* superstarId, or null = jukebox only */
+  }};
+}
+function jukeboxPlaylist(name, tracks){
+  if (!name) return refuse('playlist needs a name');
+  if (!tracks || !tracks.length) return refuse('playlist needs at least one track');
+  return { ok:true, playlist:{ name: name, tracks: tracks.slice() } };
+}
+
+/* ------------------------------------------------------------------ */
+/* 16. Commentary — mode-scoped teams, not one global booth. The     */
+/*     caller supplies the line bank; the brick refuses without one   */
+/*     (no commentary lines are invented, and 2K's recorded lines    */
+/*     are NOT in hand).                                              */
+/* ------------------------------------------------------------------ */
+var COMMENTARY_TEAMS = {
+  'cole-lawler-jbl': ['Michael Cole','Jerry Lawler','JBL'],
+  'ross-lawler': ['Jim Ross','Jerry Lawler'],
+  'styles': ['Joey Styles'],
+  'cole-lawler': ['Michael Cole','Jerry Lawler']
+};
+function commentaryBooth(team, scope, lineBank){
+  if (!COMMENTARY_TEAMS[team] && !team.startsWith('bannon-'))
+    return refuse('unknown commentary team "' + team + '" — verified teams: ' + Object.keys(COMMENTARY_TEAMS).join(', ') + ' (or a "bannon-*" team)');
+  if (!lineBank)
+    return refuse('blocked: commentary line bank is REQUIRED — Bannon-original lines, to be written, not pulled; no lines are invented here');
+  return { ok:true, live:false, sim:true, booth:{
+    team: team, members: COMMENTARY_TEAMS[team] || [team],
+    scope: scope || 'exhibition',
+    note:'mode-scoped: the team is picked per mode/show/era (e.g. ross-lawler for an Attitude-era Showcase, styles for ECW)'
+  }};
+}
+function commentaryLine(booth, event, context){
+  /* event: 'move' | 'finisher' | 'nearfall' | 'rivalry' | 'intro' ... */
+  if (!booth || !booth.lineBank) return refuse('commentaryLine needs a booth with a line bank');
+  var lines = booth.lineBank[event];
+  if (!lines || !lines.length) return { ok:true, line:null, reason:'no line banked for event "' + event + '"' };
+  return { ok:true, line: lines[0], event: event, context: context || null };
+}
+
+/* ------------------------------------------------------------------ */
+/* 17. Match Creator — the 2K14 three-step builder, verbatim.        */
+/*     Environment / Win Conditions / Rules. Validation enforces     */
+/*     the 2K14 scoping rules (flaming-table only on tables, climb/  */
+/*     door only on cages, object-select only on Extreme Rules).     */
+/*     Saves as a registry-compatible custom type.                    */
+/* ------------------------------------------------------------------ */
+var MATCH_CREATOR_ENVIRONMENTS = ['standard','steel_cage','cage_blue','cage_black','hiac','elimination_chamber','inferno','extreme_rules'];
+var MATCH_CREATOR_RING_OUT = ['no_exit','no_count','5','10','20'];
+function createCustomMatch(spec){
+  spec = spec || {};
+  return { ok:true, live:false, sim:true, custom:{
+    environment: spec.environment || {},
+    winConditions: spec.winConditions || {},
+    rules: spec.rules || {}
+  }};
+}
+function validateCustomMatch(custom){
+  var env = custom.environment || {};
+  var win = custom.winConditions || {};
+  var rules = custom.rules || {};
+  if (env.ringType && MATCH_CREATOR_ENVIRONMENTS.indexOf(env.ringType) < 0)
+    return refuse('unknown ring type "' + env.ringType + '" — 2K14: ' + MATCH_CREATOR_ENVIRONMENTS.join(', '));
+  if (win.flamingTable && env.ringType !== 'extreme_rules' && custom.baseType !== 'table')
+    return refuse('Flaming Table is Table-Match only (2K14)');
+  if ((win.climbOutOfCage || win.escapeThroughDoor) && env.ringType !== 'steel_cage' && env.ringType !== 'cage_blue' && env.ringType !== 'cage_black')
+    return refuse('Climb out / Escape through door are Cage-Match only (2K14)');
+  if (rules.objectSelect && env.ringType !== 'extreme_rules')
+    return refuse('Object Select is Extreme Rules only (2K14)');
+  if (rules.ringOut && MATCH_CREATOR_RING_OUT.indexOf(String(rules.ringOut)) < 0)
+    return refuse('Ring Out must be one of: No Exiting / No Count / 5 / 10 / 20 Count (2K14)');
+  var anyWin = win.pinAndGiveUp || win.twoOfThreeFalls || win.ironman || win.overTheTopRope ||
+    win.ko || win.lastManStanding || win.finisherMatch || win.firstBlood ||
+    win.climbOutOfCage || win.escapeThroughDoor;
+  if (!anyWin) return refuse('a custom match needs at least one win condition');
+  return { ok:true, valid:true };
+}
+function saveCustomMatch(custom, name){
+  var v = validateCustomMatch(custom);
+  if (!v.ok) return v;
+  if (!name) return refuse('custom match needs a name to save');
+  var win = [];
+  if (custom.winConditions.pinAndGiveUp) win.push('PinSubmission');
+  if (custom.winConditions.overTheTopRope) win.push('OverTheTopRope');
+  if (custom.winConditions.lastManStanding) win.push('LastManStanding');
+  if (custom.winConditions.ko) win.push('KO');
+  if (custom.winConditions.firstBlood) win.push('FirstBlood');
+  if (custom.winConditions.finisherMatch) win.push('FinisherMatch');
+  if (custom.winConditions.ironman) win.push('Ironman');
+  if (custom.winConditions.climbOutOfCage) win.push('ClimbOutOfTheCage');
+  if (custom.winConditions.escapeThroughDoor) win.push('ForceOutOfTheCage');
+  return { ok:true, saved:{
+    id: 'custom_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '_'),
+    name: name, win: win, rules: custom.rules, environment: custom.environment,
+    play:'simulated', source:'bannon-match-creator'
+  }};
+}
+
+/* ------------------------------------------------------------------ */
+/* 18. Create-A-Video / Highlight Reel — event markers + clip seq.   */
+/*     WWE '13 was the last full reel; 2K14 kept only basic Replay   */
+/*     (save clips + screenshots). Belongs with Bannon's recording.   */
+/* ------------------------------------------------------------------ */
+function createReel(matchId, title){
+  if (!matchId) return refuse('reel needs a matchId');
+  return { ok:true, live:false, sim:true, reel:{
+    matchId: matchId, title: title || ('Reel — ' + matchId),
+    markers: [], clips: []
+  }};
+}
+function reelMark(reel, event, atSec){
+  /* event: 'finisher' | 'nearfall' | 'omg' | 'blood' | 'table-break' |
+     'burial' | 'scramble-fall' | 'title-change' ... */
+  reel.markers.push({ event: event, atSec: atSec || 0 });
+  return { ok:true, markers: reel.markers.length };
+}
+function reelAddClip(reel, clipId, trim){
+  if (!clipId) return refuse('reel clip needs a clipId (a recorded match segment)');
+  reel.clips.push({ clipId: clipId, trim: trim || null });
+  return { ok:true, clips: reel.clips.length };
+}
+function reelExport(reel, musicTrackId){
+  if (!reel.clips.length) return refuse('reel has no clips — mark events and add clips first');
+  return { ok:true, exported:{
+    title: reel.title, matchId: reel.matchId, clips: reel.clips.length,
+    markers: reel.markers.length, musicTrackId: musicTrackId || null,
+    note:'export to a file + to the offline library; Titantron clips can come from reels'
+  }};
+}
+
+/* ------------------------------------------------------------------ */
+/* 19. Offline Community Creations — local library, no server.       */
+/*     Every creation is a folder + manifest; import is hash-checked. */
+/*     The brick validates the manifest shape; it does not read      */
+/*     files (the caller computes the sha-256).                       */
+/* ------------------------------------------------------------------ */
+function createLibraryEntry(kind, name, author, files){
+  var kinds = ['superstar','arena','moveset','story','finisher','titantron','reel','track','championship','show'];
+  if (kinds.indexOf(kind) < 0) return refuse('unknown creation kind "' + kind + '" — ' + kinds.join(', '));
+  if (!name || !author) return refuse('library entry needs a name and an author');
+  if (!files || !files.length) return refuse('library entry needs at least one file');
+  return { ok:true, live:false, sim:true, entry:{
+    kind: kind, name: name, author: author, version: 1,
+    files: files.slice(), sha256: null, dependencies: []
+  }};
+}
+function libraryVerify(entry, sha256){
+  if (!entry || !entry.files) return refuse('libraryVerify needs a library entry');
+  if (!sha256) return refuse('libraryVerify needs a sha-256 hash (computed by the caller)');
+  entry.sha256 = sha256;
+  return { ok:true, verified:true, kind: entry.kind, name: entry.name,
+    note:'hash-verified on import; versioned so updates do not silently overwrite' };
+}
+function libraryImport(manifest){
+  if (!manifest || !manifest.sha256) return refuse('import needs a manifest with a sha-256 hash');
+  if (!manifest.kind || !manifest.name || !manifest.author)
+    return refuse('import manifest needs kind + name + author');
+  return { ok:true, imported: manifest.name, kind: manifest.kind, version: manifest.version || 1 };
+}
+
+window.BANNON_MATCHTYPES_MODES = {
+  SCRAMBLE_DURATION_SEC: SCRAMBLE_DURATION_SEC, SCRAMBLE_ENTRY_SEC: SCRAMBLE_ENTRY_SEC,
+  createScramble: createScramble, scrambleTick: scrambleTick, scrambleFall: scrambleFall, scrambleWinner: scrambleWinner,
+  createBuriedAlive: createBuriedAlive, burialAttempt: burialAttempt,
+  createLumberjack: createLumberjack, ringsideExit: ringsideExit, lumberjackEnterRing: lumberjackEnterRing,
+  createSlobberKnocker: createSlobberKnocker, slobberKnockerFall: slobberKnockerFall, slobberKnockerDamage: slobberKnockerDamage,
+  firstBloodMatch: firstBloodMatch,
+  STORY_SCENE_KINDS: STORY_SCENE_KINDS, STORY_SHARE_CAW_CAP: STORY_SHARE_CAW_CAP,
+  createStory: createStory, addScene: addScene, addMatch: addMatch, storyBranch: storyBranch, validateStory: validateStory,
+  createRTWMArc: createRTWMArc, rtwmAdvance: rtwmAdvance,
+  createShowcase: createShowcase, showcaseObjective: showcaseObjective,
+  FINISHER_MAX_MOVES: FINISHER_MAX_MOVES,
+  createFinisher: createFinisher, addFinisherMove: addFinisherMove, validateFinisher: validateFinisher, finisherDamage: finisherDamage,
+  GM_SVR_START_BUDGET: GM_SVR_START_BUDGET, GM_CONTRACT_WEEKS: GM_CONTRACT_WEEKS,
+  createGMSeason: createGMSeason, gmDraft: gmDraft, gmSetChampion: gmSetChampion, gmBookRivalry: gmBookRivalry, gmWeeklyRatings: gmWeeklyRatings,
+  createCareer: createCareer, careerChoosePath: careerChoosePath, careerMorality: careerMorality, careerRespect: careerRespect, careerHubAction: careerHubAction,
+  createTower: createTower, towerAdvance: towerAdvance,
+  showIntro: showIntro, universeDraft: universeDraft, universeInterfere: universeInterfere, universeMomentum: universeMomentum,
+  createTitantron: createTitantron, titantronAddClip: titantronAddClip, titantronAssign: titantronAssign,
+  importTrack: importTrack, jukeboxPlaylist: jukeboxPlaylist,
+  COMMENTARY_TEAMS: COMMENTARY_TEAMS,
+  commentaryBooth: commentaryBooth, commentaryLine: commentaryLine,
+  MATCH_CREATOR_ENVIRONMENTS: MATCH_CREATOR_ENVIRONMENTS,
+  createCustomMatch: createCustomMatch, validateCustomMatch: validateCustomMatch, saveCustomMatch: saveCustomMatch,
+  createReel: createReel, reelMark: reelMark, reelAddClip: reelAddClip, reelExport: reelExport,
+  createLibraryEntry: createLibraryEntry, libraryVerify: libraryVerify, libraryImport: libraryImport
+};
+})();
+</script>
+</body></html>

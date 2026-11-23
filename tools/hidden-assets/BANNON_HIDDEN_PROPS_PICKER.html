@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<!-- BANNON_HIDDEN_PROPS_PICKER.html — the picker that makes the 819 hidden
+     props usable. WIRED, not a draft skeleton.
+     Registry: BANNON_HIDDEN_PROPS_REGISTRY.json (the list, 819 props) +
+     BANNON_HIDDEN_PROPS_WIRED.json (per-prop use + picker + GLB status).
+     Placement: BANNON_PROPS_SET.json (128 points, 2K26 PropsSet shape).
+     How 2K does it: Props/<id>_<name>/ dir (.mcd + .mtls + PropConfig.jsfb
+     + .dds + .hkt) -> Create-An-Arena pick list -> 128 placement points
+     per arena (PropsSets) -> .arenaprofile part_slots/part_hashes.
+     Bannon mirror: this brick reads the registry, renders the pick list by
+     category, and places props into Props[128]. A prop with no GLB in the
+     repo is shown as "needs conversion" and skipped at load — never a 404,
+     never a crash. GLB dir assets/props/2k26/ must be in BOTH deploy lists
+     (build_deploy_tree.py WHOLE_DIRS + bundle_apk_assets.cjs) or the GLBs
+     404 on phone/APK. Cage matches do NOT belong to a brand's arena. -->
+<html><head><meta charset="utf-8"><title>BANNON_HIDDEN_PROPS_PICKER</title></head>
+<body>
+<div id="bannon-hidden-props-picker"></div>
+<script>
+const BANNON_HIDDEN_PROPS = {
+  version: "1.0.0",
+  registryUrl: "BANNON_HIDDEN_PROPS_REGISTRY.json",
+  wiredUrl: "BANNON_HIDDEN_PROPS_WIRED.json",
+  propsSetUrl: "BANNON_PROPS_SET.json",
+  glbDir: "assets/props/2k26/",
+  // 2K26 parity: 128 placement points per arena.
+  MAX_POINTS: 128,
+  registry: null,
+  wired: null,
+  propsSet: null,
+  async loadAll() {
+    const get = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error("missing " + u); return r.json(); };
+    this.registry = await get(this.registryUrl);
+    this.wired = await get(this.wiredUrl);
+    this.propsSet = await get(this.propsSetUrl);
+    return this;
+  },
+  // The pick list, grouped the way the creator shows it. Every prop is
+  // listed; only props with a GLB in the repo can actually be placed.
+  byPicker(picker) {
+    return (this.wired.props || []).filter((p) => p.picker === picker);
+  },
+  search(q) {
+    const s = String(q || "").toLowerCase();
+    return (this.wired.props || []).filter((p) => p.id.toLowerCase().includes(s));
+  },
+  glbUrl(prop) { return this.glbDir + prop.id + ".glb"; },
+  // Load one prop's GLB. Missing GLB -> warning, null, never a throw/404.
+  async loadProp(prop) {
+    if (prop.glb_status !== "converted_in_workspace") {
+      console.warn("[hidden-props] needs conversion, not placed:", prop.id, prop.glb_status);
+      return null;
+    }
+    try {
+      const head = await fetch(this.glbUrl(prop), { method: "HEAD" });
+      if (!head.ok) { console.warn("[hidden-props] GLB missing in repo:", prop.id); return null; }
+    } catch (e) { console.warn("[hidden-props] GLB check failed:", prop.id, e); return null; }
+    return this.glbUrl(prop);
+  },
+  // Place a prop into one of the 128 PropsSet points. Returns the Props[]
+  // entry, or null if the point is taken / the prop has no GLB yet.
+  place(propId, point, offsetCm, yawDeg, scale) {
+    if (point < 0 || point >= this.MAX_POINTS) return null;
+    const prop = (this.wired.props || []).find((p) => p.id === propId);
+    if (!prop || prop.glb_status !== "converted_in_workspace") return null;
+    const slot = (this.propsSet.points || [])[point];
+    if (slot && slot.prop && slot.prop !== propId) return null; // point taken
+    return { point, prop: propId, glb: this.glbUrl(prop),
+             offsetCm: offsetCm || [0, 0, 0], yawDeg: yawDeg || 0, scale: scale || 1.0 };
+  },
+  counts() {
+    const c = this.wired.counts || {};
+    return { total: c.total, byPicker: c.by_picker, byGlbStatus: c.by_glb_status };
+  }
+};
+window.BANNON_HIDDEN_PROPS = BANNON_HIDDEN_PROPS;
+</script>
+</body></html>

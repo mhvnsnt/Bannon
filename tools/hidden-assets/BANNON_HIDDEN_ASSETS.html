@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<!-- BANNON_HIDDEN_ASSETS.html — DRAFT brick, not wired into the engine yet.
+     Purpose: unhide the 2K26 hidden assets — load converted GLBs from the
+     hidden-assets registry, skip missing ones with a warning (never a 404),
+     expose them as arena/show props.
+     Registry: BANNON_HIDDEN_ASSETS.json (same dir).
+     Wire-up: extract (.cak -> Aurora, VM) -> .mcd -> GLB (tools/mcd2glb/mcd.py)
+     -> .dds -> WebP, .hkt -> Rapier collider -> register here -> picker entry
+     in arena_parts_2k.ts / ArenaCustomizer.tsx -> BOTH deploy lists ->
+     branch -> PR, CHECKPOINT first. -->
+<html><head><meta charset="utf-8"><title>BANNON_HIDDEN_ASSETS (draft)</title></head>
+<body>
+<script>
+const BANNON_HIDDEN_ASSETS = {
+  version: "0.1.0-draft",
+  registry: "BANNON_HIDDEN_ASSETS.json",
+  // GLB dir: assets/reference/wwe2k26/glb/props/  (add to BOTH deploy lists)
+  glbDir: "assets/reference/wwe2k26/glb/props/",
+  // Loader contract (same as BANNON_WEAPONS_2K26.html): skip missing GLBs
+  // with a console warning, never throw, never 404 the page.
+  load(id) {
+    const url = this.glbDir + id + ".glb";
+    // TODO (VM): fetch HEAD, load via GLTFLoader only if present.
+    console.warn("[hidden-assets] draft loader, not wired:", url);
+    return null;
+  },
+  // Picker categories — the web creator today offers 6 stage kinds, cap 20.
+  // This brick needs the picker raised to 128 prop points (2K26 parity).
+  categories: ["cage","arena_furniture","vehicle","backstage","weapon","crowd","ring_piece"]
+};
+window.BANNON_HIDDEN_ASSETS = BANNON_HIDDEN_ASSETS;
+</script>
+</body></html>
