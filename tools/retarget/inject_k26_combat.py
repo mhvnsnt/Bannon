@@ -142,6 +142,29 @@ NEW_WARM = ("      var T = window.BANNON_TAUNTS;\n"
             "      var K26 = window.BANNON_K26_COMBAT;\n"
             "      if (K26 && K26.clipPool) K26.clipPool().forEach(function(c){ if(c) out[c] = 1; });")
 
+# ── (m) limb default for library moves ──────────────────────────────────────
+# Run 4b: a library move (no limb/traj — the JSON library has neither) thrown
+# at startAttack crashes `move.limb.includes('KICK')` AFTER the attack state
+# is set, so poseAttack then throws every frame until HEAL quarantines
+# updateProcedural — one chop poisoned the finisher + pin. Default the fields
+# on the move object itself (covers poseAttack + registerHit, which read the
+# same object); poseAttack gets a belt-and-braces local guard for any path
+# that sets attackData directly.
+OLD_LIMB_START = ("  this.attackData = move;\n"
+                  "  this.attackPhase = 0;")
+NEW_LIMB_START = ("  this.attackData = move;\n"
+                  "  // 2K26 combat: library moves carry no limb/traj — default them here, or\n"
+                  "  // startAttack throws AFTER the attack state is set and poseAttack then\n"
+                  "  // throws every frame until HEAL quarantines updateProcedural (run 4b).\n"
+                  "  if (!move.limb) move.limb = 'RIGHT CROSS';\n"
+                  "  if (!move.traj) move.traj = 'STRAIGHT';\n"
+                  "  this.attackPhase = 0;")
+OLD_LIMB_POSE = ("  const isLeft = m.limb.includes('LEFT') || m.limb==='KNEE';\n"
+                 "  const isKick = m.limb.includes('KICK') || m.limb==='KNEE';")
+NEW_LIMB_POSE = ("  const _mlimb = m.limb || 'RIGHT CROSS';\n"
+                 "  const isLeft = _mlimb.includes('LEFT') || _mlimb==='KNEE';\n"
+                 "  const isKick = _mlimb.includes('KICK') || _mlimb==='KNEE';")
+
 # ── (a) K26 brick placement ─────────────────────────────────────────────────
 OLD_RETARGET_END = "/*=== END BRICK WRAPPER ===*/\n</script>"
 
@@ -158,6 +181,8 @@ EDITS = [
     ('hits-prevP-store', OLD_HITS_END, NEW_HITS_END),
     ('victim-lift-sync', OLD_VLIFT, NEW_VLIFT),
     ('warm-k26-pool', OLD_WARM, NEW_WARM),
+    ('limb-default-start', OLD_LIMB_START, NEW_LIMB_START),
+    ('limb-default-pose', OLD_LIMB_POSE, NEW_LIMB_POSE),
 ]
 
 def apply(path, check_only=False):

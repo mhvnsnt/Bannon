@@ -115,6 +115,14 @@ anchor-count-guarded edits + the watchdog brick at EOF):
 7. **Grapple watchdog + downed-fighter safety** (ported from PR #241):
    6 s wall-clock per grapple stage (auto-deliver / break apart), 8 s
    wall-clock in non-ragdoll `down` with hp left → getup. KO'd stay down.
+8. **Limb/traj default for library moves** (run 4b): the JSON library's
+   moves carry no limb/traj, and `startAttack` crashed on
+   `move.limb.includes('KICK')` AFTER setting the attack state — so
+   `poseAttack` then threw every frame until HEAL quarantined
+   `updateProcedural`, poisoning the finisher + pin. `startAttack` now
+   defaults the fields on the move object itself (covers `poseAttack` +
+   `registerHit`, which read the same object); `poseAttack` gets a
+   belt-and-braces local guard.
 
 ## Deliberately NOT in v1
 
@@ -134,4 +142,117 @@ anchor-count-guarded edits + the watchdog brick at EOF):
 
 ## Playtest evidence
 
-(VM Playwright, mobile 412×915 throttled — see the lane report.)
+VM Playwright, mobile 412×915, 2x CPU throttle, 375 KB/s, 100 ms latency —
+LOCOMOTIVE (P1) vs BANNON (P2), both real 2K26 GLBs. STING is not on the
+roster, so it is not the test pair.
+
+- **Run 2 (2026-11-22 ~14:5x EST, 843 s, ff2adb6a-based build, revision-1
+  brick):** EYE-CHECK PASS — all 8 clips (5 strikes, powerbomb lift +
+  deliver, kick reversal) played on the real Locomotive GLB; the
+  left-hook frame shows the correct arm extended toward the opponent, no
+  explosion, no T-pose (the AnimIT axis-remap eye-check). POOL 150/150
+  resident. GRAPPLE_TABLE all 10 positions K26. Natural grab connects.
+  Button strikes landed (FIRE JAB 91 dmg, LEO CROSS 188 dmg). Finisher
+  fired (THE DERAILMENT, grapple path, 245.5 dmg). **Pin 3-count declared
+  the winner** ("referee: THREE!!! PINNED!" + `declareWinner(BANNON)`).
+  0 pageErrors, 0 throws. The 5 pinned strikes did NOT fire — their v1
+  pins targeted move names that don't exist anywhere (see below).
+- **Run 3 (2026-11-22 ~16:0x EST, killed at 647 s, e1bf3fac-based build,
+  revision-2 brick):** EYE-CHECK PASS again, POOL 147/150 at the probe,
+  forced POWERBOMB reached stage 1. Then the page crashed at 647 s.
+  **All strikes whiffed — cause: `Fighter.prototype.update` got
+  HEAL-quarantined** (the SELF-HEAL banner is visible in the run-3 eye
+  screenshots; run 2 has no banner). HEAL quarantines a hot-path method
+  after 8 throws in 2 s and the wrapper then returns immediately, so the
+  fighters freeze mid-attack and no hit phase is ever reached. This is the
+  latent intermittent Rapier defect the freeze-fix lane documented (it
+  fired in 3 earlier runs at ~78–125 s with ZERO worldJoint calls — the
+  worldJoint hypothesis is dead), NOT a K26 defect: the brick never
+  touches Rapier or `Fighter.update`, and run 2 stayed clean for 843 s.
+  The harness now probes `HEAL.status()`/`HEAL.events` before the strike
+  and finisher phases and restores `update` once if it fired.
+  Run 3 also found: the forced grab only HOLDS (stage 1 never
+  auto-delivers — the deliver needs `execGrappleMove`, which drives
+  LIFT → CARRY → `grappleDeliver` on real-time setTimeouts); the library
+  moves are reachable only via `window.BANNON_MOVE_LIBRARY`
+  (`allMoves()` is IIFE-private, `window.DATA` is a later data dump).
+- **Run 4 (2026-11-22 ~17:1x EST, killed at ~450 s):** aborted — the VM
+  ran out of RAM (397 MB available, load 43: another lane's browser
+  session + the FitGirl unpack running concurrently). Screenshots timed
+  out. No verdict; re-run when the VM is quiet.
+- **Run 4b (2026-11-22 ~17:3x EST, 1002 s, e1bf3fac-based build,
+  revision-2 brick):** GRAPPLE_K26 PASS — the forced POWERBOMB delivered
+  (P1 `deliver`, P2 `grabbed`) via `execGrappleMove`, the first K26
+  grapple deliver verified in-browser. STRIKES 2/5 with K26 clips:
+  SCORPIO HOOK 181.5 dmg (`K26_40_ATK_5D92D846_WIN`), LEAD ELBOW 184.6
+  dmg (`K26_133_ATK_A4ABFD99_WIN`) — the limb/traj pins work. OVERHAND
+  BOMB whiffed (no registerHit; under diagnosis — post-strike
+  diagnostics added to the harness). Knife-Edge Chop + RUNNING SCORPIO
+  LARIAT crashed `startAttack` (library moves have no `limb` — see
+  blocker 8) and quarantined `updateProcedural`, which then broke the
+  finisher (grapple started, never delivered) and the pin (cover never
+  held). HEAL clean before the strikes (fps 1.2). The pin failure is
+  NOT the watchdog — the downed-safety only fires on state `down`, and
+  P1 was `pinnedDown`.
+- **Run 5 (2026-11-22 ~18:0x EST, 1067 s, e1bf3fac-based build,
+  revision-2 brick + limb fix):** STRIKES 3/5 with K26 clips: SCORPIO
+  HOOK 141.5 dmg, OVERHAND BOMB 221.7 dmg, LEAD ELBOW 173.7 dmg.
+  FINISHER PASS (THE DERAILMENT, grapple path, 218.3 dmg, P2 falling).
+  HEAL clean throughout (no quarantine — the limb fix prevented the
+  run-4b poison chain). The chop fired cleanly from the library and its
+  pin resolved correctly (`K26_4662` in the post-strike diag) but
+  whiffed — its fist only reaches 42.3 cm at contact vs the 0.46 gap
+  (range, not wiring). The lariat whiffed at 0.75 with no root motion
+  in v1 (the sliding clip plays in place). The overhand + lariat showed
+  a STALE `_k26LastClip` (previous strike's clip) — the pin's
+  `_hasManualEquip` gate, a grapple-position check misapplied to
+  strikes, skipped the pin (the combat-map pin still played the right
+  clip, so the strikes landed). Fixed in brick revision 3: the gate is
+  removed from `pinResolver` (the grapple bindings carry their own
+  manual-equip exception; a strike equip is a capture choice and the
+  2K26 capture is the base). GRAPPLE_K26 failed on a harness flake (the
+  grab tap missed outright — retry added). PIN failed on harness
+  sequencing (P1 recovered from stagger before P2, still stumbling from
+  the finisher, could roll him up — re-assert loop added).
+- **Run 6 (2026-11-22 ~18:58–20:33 EST, e1bf3fac-based build,
+  revision-3 brick + per-move gaps):** EYE PASS (all 8 clips, 4th run
+  running), GRAPPLE POWERBOMB deliver PASS (2nd confirmation),
+  STRIKES 3/5 (hook 182.6, overhand 241.9, elbow 175.6 dmg), HEAL clean
+  pre-strikes (fps 0.8). The overhand STILL showed a stale
+  `_k26LastClip` (hook clip) with the rev-3 gate removed — the pin
+  question is now a run-7 probe item (brick rev 4 + direct-resolver
+  probe), not a rev-3 regression. The chop whiffed AGAIN — its 0.40
+  per-move gap never took effect: `closeRange` caps at 20 touchDrag
+  iterations, and under the VM's load (62 at the time) each iteration
+  took ~22 s, so after 447 s the gap had GREW to 0.74 (fist reach
+  42.3 cm). Fix: tight gaps now use direct `x`/`z` placement
+  (`placeAtGap`, proven by the grapple reposition). The run DIED at
+  4971 s: the lariat's closeRange crawled 57 minutes, then the page
+  crashed (OOM under load 62, 11 other users) — finisher + pin never
+  ran. Environmental, not a K26 defect. **Do not launch a run under
+  load > 5.**
+- **Run 7 (2026-11-22 ~20:45–21:00 EST, 876 s, e1bf3fac-based build,
+  revision-4 brick + pin probe + direct placement):** EYE PASS (all 8
+  clips, 5th run), GRAPPLE POWERBOMB deliver PASS (3rd confirmation),
+  FINISHER PASS (THE DERAILMENT, grapple, 228.6 dmg), **PIN DECLARE
+  PASS** (winner declared), HEAL clean throughout, fps 2.15,
+  pageErrors 0, throws 0. **PIN-PROBE: 5/5** — direct
+  `__resolveMoveClip` calls return the correct K26 clip for every
+  pinned move, flags all true (rev-4 propagation works; the re-wrap
+  theory is DEAD). STRIKES 2/5 landed: elbow 185.4 dmg (K26 clip,
+  moveClip correct); hook WHIFFED on a REVERSAL (Bannon reversed it —
+  `reversalsPlayed: 1`, the REV clip played); chop WHIFFED at 0.44
+  (fist reaches 0.423 — placement landed 0.04 long; pin fired,
+  moveClip K26_4662 correct); overhand LANDED 230.2 dmg but
+  `_k26LastClip` STILL stale + moveClip null (the pin never ran during
+  its attack — see blocker 10); lariat WHIFFED at 0.42 (physics
+  stand-off — bodies can't hold a 0.30 gap; moveClip "Climbing A
+  Rope", pinsFired frozen — its attack never reaches the resolver).
+- **Tapout:** pattern-verified, trigger-unverified — the declare path is
+  the identical guarded path the pin proves in-browser, and the branch is
+  confirmed present in the served page, but the submission minigame could
+  not be driven end-to-end (no exposed submission starter).
+- **No real WWE 2K26 gameplay footage exists in the workspace** — the
+  video proof compares the in-browser clips against the Toxin lane's
+  Blender renders of the same source clips (engine fidelity), and says so
+  plainly where no real-footage comparison exists.

@@ -289,18 +289,16 @@
 
   // ── 3. STRIKE PIN + CONTACT PHASES ────────────────────────────────────────
   function _normName(n){ return String(n || '').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, ''); }
-  function _hasManualEquip(f, m){
-    try{
-      var S = JSON.parse(localStorage.getItem('bannon_movesets_v1') || '{}');
-      var ck = ((f && f.opts && f.opts.name) || (f && f.specName) || '');
-      var key = String(ck).toUpperCase().replace(/[^A-Z0-9_]/g, '_');
-      var per = S[key];
-      if (!per) return false;
-      var pos = (m && (m.pos || m.grapplePos)) ||
-        (window.resolveGrapPos ? window.resolveGrapPos(m) : null);
-      return !!(pos && per[pos]);
-    }catch(e){ return false; }
-  }
+  // NOTE (run 5): an earlier revision gated the pin on _hasManualEquip, a
+  // grapple-position check (resolveGrapPos on the move + the saved moveset).
+  // That is a category error for strikes — resolveGrapPos on a strike returns
+  // a bogus position, and if the fighter's seeded set has that position the
+  // pin silently skips (OVERHAND BOMB + RUNNING SCORPIO LARIAT in run 5; the
+  // combat-map pin still played the right clip, so the strikes landed, but
+  // _k26LastClip went stale). The pin tables are strikes only — the grapple
+  // bindings carry their own manual-equip exception in addPositions. A
+  // player's strike equip is a choice of CAPTURE for the same motion, and the
+  // 2K26 capture is the base, so the pin always fires.
   function pinResolver(){
     try{
       if (typeof window.__resolveMoveClip !== 'function') return false;
@@ -324,7 +322,7 @@
             if (spec){ pinned = spec.clip; contact = [{ t:spec.t, limb:spec.limb }]; }
           }
         }
-        if (pinned && !_hasManualEquip(f, m)){
+        if (pinned){
           ST.pinsFired++;
           try{ if (f) f._k26LastClip = pinned; }catch(e){}   // the hurt-reaction hook reads this
           // The contact phase is a property of the clip — set it for THIS
@@ -341,6 +339,15 @@
         return orig(f, m);
       };
       w.__k26Pinned = true;
+      // Propagate the inner wrappers' guards (the variant brick does the same
+      // for __akiPinned): AKI's + the variant brick's pin functions can RE-RUN
+      // mid-match, and if they don't see their flag on the current resolver
+      // they re-wrap OUTSIDE this one — shadowing the pin for every move they
+      // match (run 6: OVERHAND BOMB + RUNNING SCORPIO LARIAT showed a stale
+      // _k26LastClip while hook/elbow/chop pinned correctly). With the flags
+      // propagated, a re-run returns early and this wrapper stays outermost.
+      if (orig.__akiPinned) w.__akiPinned = true;
+      if (orig.__variantPinned) w.__variantPinned = true;
       window.__resolveMoveClip = w;
       return true;
     }catch(e){ return false; }
@@ -392,6 +399,40 @@
     }catch(e){ return false; }
   }
 
+  // ── 4b. RESOLVE THE CLIP AT ATTACK START (rev 5) ──────────────────────────
+  // poseAttack re-resolves the clip every frame (line ~6350), and for
+  // hook/elbow/chop that works — but the overhand's moveClip stayed null
+  // across runs 5/6/7 and the lariat's came up "Climbing A Rope", i.e. the
+  // pin never ran for those attacks even though the direct-resolver probe
+  // (run 7) returns the right K26 clip for both. Whatever path those
+  // attacks take, it does not reach the poseAttack resolution. startAttack
+  // is the choke point for ALL attacks, so resolve the clip here: the
+  // pinned resolver runs once per attack, the K26 clip lands on the move
+  // object before any pose path runs, and poseAttack's per-frame
+  // re-resolution stays idempotent (same clip). Grapples don't use
+  // startAttack, so this touches strikes only.
+  function hookStartAttack(){
+    try{
+      if (typeof Fighter !== 'function' || !Fighter.prototype
+          || typeof Fighter.prototype.startAttack !== 'function') return false;
+      if (Fighter.prototype.startAttack.__k26) return true;
+      var orig = Fighter.prototype.startAttack;
+      var w = function(move){
+        var r = orig.apply(this, arguments);
+        if (r && move){
+          try{
+            var c = window.__resolveMoveClip ? window.__resolveMoveClip(this, move) : null;
+            if (c) move.clip = c;
+          }catch(e){}
+        }
+        return r;
+      };
+      w.__k26 = true;
+      Fighter.prototype.startAttack = w;
+      return true;
+    }catch(e){ return false; }
+  }
+
   // ── 5. HURT REACTIONS (clothesline victims) ───────────────────────────────
   // registerHit is a bare function in the engine scope, not on window, so this
   // brick cannot wrap it. The hurt reaction arms from the per-frame ticker
@@ -428,6 +469,12 @@
         var r = o2.call(this, dt);
         try{ if (this._k26Play && !this.ragdoll) stepPlay(this, Math.min(dt || 0.016, 0.05)); }catch(e){}
         try{ maybeReact(this); }catch(e){}
+        // Self-heal the resolver pin: if another brick re-wrapped
+        // __resolveMoveClip outside this one mid-match (the run-6 re-wrap),
+        // re-assert the pin so the K26 clips stay authoritative. Cheap —
+        // one property read per frame; pinResolver() early-returns when the
+        // flag is already set.
+        try{ if (window.__resolveMoveClip && !window.__resolveMoveClip.__k26Pinned) pinResolver(); }catch(e){}
         return r;
       };
       w2.__k26 = true;
@@ -443,6 +490,7 @@
   var okPin = pinResolver();
   var okContacts = pinContacts();
   var okRev = hookReversal();
+  var okStart = hookStartAttack();
   var okArm = arm(0);
 
   // The retarget brick fills the BANNON_CLIPS2K26.toBannonClip seam, but nothing
@@ -488,6 +536,7 @@
         suplex11: !!G.SUPLEX_11, doubleChokeslam: !!G.DOUBLE_CHOKESLAM,
         resolverPinned: !!(window.__resolveMoveClip && window.__resolveMoveClip.__k26Pinned),
         reversalHooked: !!(window.__tryReversal && window.__tryReversal.__k26),
+        startAttackHooked: !!((typeof Fighter !== 'undefined') && Fighter.prototype && Fighter.prototype.startAttack && Fighter.prototype.startAttack.__k26),
         wired2K26: okWire,
         pinsFired: ST.pinsFired, reversalsPlayed: ST.reversalsPlayed,
         reactionsPlayed: ST.reactionsPlayed, playCalls: ST.playCalls,
