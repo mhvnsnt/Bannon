@@ -94368,13 +94368,12 @@ window.BANNON_ASSEMBLY2K26 = (function(){
      CHAIR-YAW FINDING (2026-11-23, measured on the raw 0012 GLB): the chair
      faces glTF +Z at yaw 0 (backrest verts y>0.85 have z-centroid -0.248;
      the seat extends to +0.421). The ring is at -Z from the desk, so the
-     chairs must sit at yaw ~160/180/210 to face it. (g6)'s brick places
-     them at -20/0/+30 — BACKWARDS by 180 deg (their own table close-up
-     render shows the chairs facing the ring, so their render and their
-     brick disagree; the brick is what ships). This brick corrects the
-     (g6) chairs at runtime (conditional: only when |yaw| < 90 deg, so the
-     correction self-disables if (g6) fixes their brick) and seats the team
-     at the corrected yaws. Flagged to the coordinator for a (g6) fix.
+     chairs must sit at yaw ~160/180/210 to face it. (g6)'s brick placed
+     them at -20/0/+30 — BACKWARDS by 180 deg — until the sweep-5 fix-up
+     (2026-11-23) corrected (g6) at the source (160/180/210). This brick
+     still corrects (g6) chairs at runtime (conditional: only when |yaw| <
+     90 deg), which now no-ops as designed, and seats the team at the
+     corrected yaws.
      NOT this brick: character wiring (roster entries, movesets, everybody
      selectable as a fighter) — that is the working-game coordinator's job.
      This brick assigns NO roster entries and touches NO moveset data.
@@ -112290,7 +112289,7 @@ var REGISTRY = [
     "measured": { "center": [0, 0.096, -0.001], "size": [0.243, 0.192, 0.319], "min": [-0.122, 0, -0.16], "max": [0.122, 0.192, 0.159] },
     "provenance": "Props/4405_AT_Monitor_Classic/4405_AT_Monitor_Classic.mcd — GLB bbox" },
   { "slot": "CommentatorChair", "part": "chair", "glb": "0012_commentators_chair.glb", "instances": 3,
-    "placement": "(0.811, 0, 7.585) yaw -20; (-0.879, 0, 7.553) yaw 0; (-0.045, 0, 7.565) yaw +30 — PropsSet prop 12 (194 hits; yaws frame-mapped)",
+    "placement": "(0.811, 0, 7.585) yaw 160; (-0.879, 0, 7.553) yaw 180; (-0.045, 0, 7.565) yaw 210 — PropsSet prop 12 (194 hits; yaws 180 - propset: the 0012 GLB faces +Z, the naive frame map faced them away from the ring)",
     "measured": { "center": [0, 0.556, 0.046], "size": [0.658, 1.112, 0.75], "min": [-0.329, 0, -0.329], "max": [0.329, 1.112, 0.421] },
     "provenance": "Props/0012_Commentators_chair/0012_Commentators_chair.mcd — GLB bbox" },
   { "slot": "DeskLight", "part": "desk_light", "glb": "0075_desk_light.glb", "instances": 3,
@@ -112584,10 +112583,16 @@ function buildDesk(){
   for (var j = 0; j < 3; j++){
     placeN(deskGroup, 'desk_light', j, lights[j], 0.77, 6.475, 0, 0, 'BANNON_PARTS_DESKLIGHT_' + j);
   }
+  /* Chairs face the ring: the 0012 GLB faces +Z at yaw 0 (backrest at
+     -Z, measured on the raw GLB), so the PropsSet yaws (20/0/-30) map as
+     yaw_ring = 180 - yaw_propset (160/180/210). The naive frame map
+     (-20/0/+30) faced them AWAY from the ring; the announce-desk brick
+     (#440) runtime-corrected until this fix — its correction is
+     conditional (|yaw| < 90 deg) and self-disables now. */
   var chairs = [
-    { x: 0.811, z: 7.585, yaw: -20 },
-    { x: -0.879, z: 7.553, yaw: 0 },
-    { x: -0.045, z: 7.565, yaw: 30 }
+    { x: 0.811, z: 7.585, yaw: 160 },
+    { x: -0.879, z: 7.553, yaw: 180 },
+    { x: -0.045, z: 7.565, yaw: 210 }
   ];
   for (var k = 0; k < 3; k++){
     var c = chairs[k];
