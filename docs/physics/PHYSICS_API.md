@@ -553,6 +553,33 @@ if the ghosts are >1.3 m apart (the AI drifts apart and attacks
 air — runs 13/14/16 all showed it; same justification as the
 initial together-stage).
 
+### AR v1.0.18 (EUPHORIA seam, 2026-11-22)
+
+Two additive seams for `BANNON_EUPHORIA` (lane j3d), zero behaviour
+change on their own — neither fires when the Euphoria brick is absent,
+and the reconciled physics is untouched:
+
+- **Ghost hook.** `readGhost` calls
+  `window.BANNON_AR_GHOST_HOOK(f, g)` after the ghost positions are read
+  and before the dirs are derived from them, so the Euphoria layer may
+  override ghost joint targets (brace / writhe / flinch) and the motors,
+  knee bend and balance all read the modified ghost coherently. The call
+  is `typeof`-guarded and wrapped in `try/catch`, so it can never throw
+  into `readGhost`. Wrapping `animJoint` instead was rejected: render,
+  hit-detection and grapples also read it, so moving the ghost that way
+  would move the render and the hit tests too.
+- **`f._euphStiff` strength seam.** `strengthDial` applies
+  `f._euphStiff` (clamped [0, 10]) as a multiplier before the final
+  clamp, so the Euphoria layer can stiffen a downed fighter's struggle
+  (0.05 × 4 = 0.2) without touching the state-stiffness table.
+
+Self-test: 51/51 node (48/48 v1.0.17 + 3 seam checks: 4× on `down` =
+0.2; 99 clamps at 1.0; 0 → min 0.05). EUPHORIA catalogue status:
+CatchFall / ArmsBrace / Writhe / Stagger / HeadDodge are now LIVE via
+`BANNON_EUPHORIA` (they live in that brick, not here); Tackle /
+FreeFall / Protect / Shield / ReachForBody / ReachForWorld remain
+catalogue-only. Full design: `docs/EUPHORIA.md`.
+
 ### Single gravity / timestep
 
 One gravity: **−9.81**, owned by AR (world + bare `GRAVITY` binding).

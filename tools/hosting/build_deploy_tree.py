@@ -112,6 +112,16 @@ EXTRA_FILES = ["roster.json", "src/data/model_sources.json",
                "assets/moves/2k26/clip-joint-hashes.json",
                "assets/moves/2k26/move-clip-linkage.json",
                "assets/moves/2k26/nonmove-motion-clips.json",
+               # EUPHORIA data (lane j3d, 2026-11-22): the BANNON_EUPHORIA
+               # brick fetches these two at runtime. They sit in the 2k26
+               # ROOT, not in clips-animit/ (which ships whole), so they
+               # need explicit listing. Also found by the HTML grep (their
+               # URLs are literal in the brick); listed here so they ship
+               # even if the brick ever builds the URLs at runtime. The
+               # APK script picks them up via its literal-JSON regex in
+               # bundle_apk_assets.cjs — no edit needed there.
+               "assets/moves/2k26/k26-opponent-tracks.json",
+               "assets/moves/2k26/k26-contact-timing.json",
                "assets/images/bannon_show_images.json"]
 # Literal-path pattern: only the extensions the engine fetches.
 REF_RE = re.compile(r"assets/[A-Za-z0-9_./-]*\.(?:glb|json|png|js|mp4|webm)")

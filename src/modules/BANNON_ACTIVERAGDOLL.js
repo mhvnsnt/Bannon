@@ -1,5 +1,5 @@
 // === BANNON_ACTIVERAGDOLL — BEGIN ===
-/* ===== BANNON ACTIVE RAGDOLL — physics replacement brick v1.0.17 =====
+/* ===== BANNON ACTIVE RAGDOLL — physics replacement brick v1.0.18 =====
  *
  * v1.0.1 (2026-11-22, RECONCILED — physics lane): v1.0.0 + three
  * integration fixes, nothing else. (1) ROPEFIX stuck-body re-anchor
@@ -205,6 +205,20 @@
  * v1.0.15's spring, half v1.0.16's yank). Weight comp stays FULL
  * bodyMass; the pelvis/torso split is unchanged.
  *
+ * v1.0.18 (2026-11-22, EUPHORIA SEAM — lane j3d): two additive seams for
+ * BANNON_EUPHORIA, zero behaviour change on their own. (1) readGhost calls
+ * window.BANNON_AR_GHOST_HOOK(f, g) after the ghost positions are read and
+ * before the dirs are derived, so the Euphoria layer may override ghost
+ * joint targets (brace / writhe / flinch) and the motors, knee bend and
+ * balance all read the modified ghost coherently. (2) strengthDial applies
+ * f._euphStiff (clamped [0,10]) as a multiplier before the final clamp, so
+ * the Euphoria layer can stiffen a downed fighter's struggle (0.05 x 4 =
+ * 0.2) without touching the state-stiffness table. Neither seam fires when
+ * BANNON_EUPHORIA is absent. EUPHORIA catalogue status: CatchFall /
+ * ArmsBrace / Writhe / Stagger / HeadDodge are now LIVE via BANNON_EUPHORIA
+ * (they live in that brick, not here); Tackle / FreeFall / Protect /
+ * Shield / ReachForBody / ReachForWorld remain catalogue-only.
+ *
  * REPLACES (Mars's order, 2026-11-21): the BROKEN hand-tooled physics in
  * BPHYS.stepAR — the open-loop velocity servo (RATE=30, CAP=22 setLinvel /
  * setAngvel overrides chasing clip targets) that produced THE LAUNCH
@@ -292,7 +306,7 @@
 window.BANNON_ACTIVERAGDOLL = (function(){
 'use strict';
 const NS = 'AR';
-const VERSION = '1.0.17';
+const VERSION = '1.0.18';
 const W = (typeof window !== 'undefined') ? window : (typeof globalThis !== 'undefined' ? globalThis : {});
 
 /* ---------------- config ---------------- */
@@ -696,6 +710,7 @@ function strengthDial(f){
   else if(st==='rocked' || f._staggerT>0) s = Math.min(s, 0.5);      // stagger: half strength
   else if(f.airborne || f.state==='air') s = Math.min(s, 0.7);       // airborne: loose
   if(f._grabHang>0) s *= f._grabHang;             // grabbed: the grip joint leads
+  if(f._euphStiff!=null) s *= clamp(f._euphStiff, 0, 10); // v1.0.18: EUPHORIA strength seam (writhe/brace)
   return clamp(s, CFG.strengthMin, CFG.strengthMax);
 }
 
@@ -711,6 +726,10 @@ function readGhost(f){
     try{ const p = f.animJoint(j); g.pos[j] = {x:p.x, y:p.y, z:p.z}; }
     catch(e){ g.pos[j] = null; }
   }
+  // v1.0.18: EUPHORIA ghost hook — BANNON_EUPHORIA may override ghost joint
+  // targets (brace/writhe/flinch) before the dirs are derived from them.
+  // Never fires when the Euphoria brick is absent; never throws into readGhost.
+  try{ if(typeof W.BANNON_AR_GHOST_HOOK==='function') W.BANNON_AR_GHOST_HOOK(f, g); }catch(e){}
   for(const seg in BT_L){
     const m = BT_L[seg];
     if(m[0]===m[1]){ g.dir[seg] = null; continue; }
@@ -1619,6 +1638,13 @@ function selfTest(){
   chk('strengthDial gassed <0.6', strengthDial(gassed) < 0.6);
   const ko = {stamina: 100, state: 'ko'};
   chk('strengthDial KO 0.05', Math.abs(strengthDial(ko)-0.05)<1e-9);
+  // v1.0.18 EUPHORIA seam: _euphStiff multiplies before the final clamp
+  const wr = {stamina: 100, state: 'down', _euphStiff: 4};
+  chk('strengthDial v1.0.18 _euphStiff 4x on down = 0.2', Math.abs(strengthDial(wr)-0.2)<1e-9);
+  const wrCap = {stamina: 100, state: 'idle', _euphStiff: 99};
+  chk('strengthDial v1.0.18 _euphStiff clamps at 1.0', Math.abs(strengthDial(wrCap)-1)<1e-9);
+  const wrZero = {stamina: 100, state: 'idle', _euphStiff: 0};
+  chk('strengthDial v1.0.18 _euphStiff 0 -> min 0.05', Math.abs(strengthDial(wrZero)-0.05)<1e-9);
   // v1.0.2 fall FSM: body-based detection + recovery + no ghost false-positive
   (function(){
     const dsF = newDriveState();
