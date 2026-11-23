@@ -16515,7 +16515,7 @@ function _loopStep(now, dt, _render){
 
   // physics world steps only while live; otherwise hold its clock so nothing jumps when you resume
   if(window.BPHYS){
-    if(_live){ const _n=performance.now(); if(!window.__bpwT) window.__bpwT=_n; window.BPHYS.step(Math.min((window.__bpStepReal!=null?window.__bpStepReal:(_n-window.__bpwT)/1000),0.05)*_pace*(window.BANNON_GAMEFEEL&&window.BANNON_GAMEFEEL.slowMoT>0?0.08:1)); window.__bpwT=_n; if(window.BPHYS.stepGrapple) window.BPHYS.stepGrapple(); }
+    if(_live){ const _n=performance.now(); if(!window.__bpwT) window.__bpwT=_n; try{ window.BPHYS.step(Math.min((window.__bpStepReal!=null?window.__bpStepReal:(_n-window.__bpwT)/1000),0.05)*_pace*(window.BANNON_GAMEFEEL&&window.BANNON_GAMEFEEL.slowMoT>0?0.08:1)); if(window.BPHYS.stepGrapple) window.BPHYS.stepGrapple(); }catch(_pe){ /* physics must never abort the frame: BPHYS replaces a dead world itself */ } window.__bpwT=_n; }
     else { window.__bpwT=performance.now(); }
   }
   if(_live && window.updateRopes) window.updateRopes(sdt);   // ring ropes react to fighters
