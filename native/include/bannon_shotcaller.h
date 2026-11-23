@@ -1,10 +1,16 @@
 #pragma once
 // BANNON_SHOTCALLER — the live spot-calling layer (gap-plan P1, the signature mechanic).
 //
-// Design DNA: Ultra Violence Pro Wrestling's SHOT CALLER, as described in
-// docs/northstars/ULTRAVIOLENCE_DEEP_DIVE.md — calling the spots / directing the match live.
-// No wrestling game ships anything like it; BANNON's own design, built from the described
-// mechanic, not from the other game's code, art, or text (none of which was ever obtained).
+// Design DNA: Ultra Violence Pro Wrestling's SHOT CALLER — UVPW documented it first
+// (Apr 2021 Dre41 interview, unnamed: 3 spots pre-match, shared 3-slot bar, promoter
+// bonus; Apr 2022 @UVWPRO, named "Shot Caller"; Jun 2026 spot-caller thread: shared
+// match-points bucket, dynamic load-in), so the spot-calling layer is UVPW's documented
+// mechanic, not Bannon's own idea. BANNON's implementation is original code from the
+// described mechanic — a live in-match variant (one spot at a time) rather than UVPW's
+// pre-match 3-spot form; see docs/northstars/UVPW_DESIGN.md §8 and §25.1 for the source
+// spec and the delta check. No wrestling game SHIPS anything like it (UVPW was cancelled
+// May 8, 2026, unreleased); no other game's code, art, or text was used (none was ever
+// obtained).
 //
 // How it works: before/during a match, a SPOT — an ordered sequence of steps, e.g.
 // "whip -> corner -> turnbuckle smash" — is CALLED (by the player or the AI booker).
