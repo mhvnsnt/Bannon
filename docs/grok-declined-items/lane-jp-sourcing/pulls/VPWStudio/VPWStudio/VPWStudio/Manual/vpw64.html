@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Virtual Pro-Wrestling 64 Notes - VPW Studio Manual</title>
+<link rel="stylesheet" href="./manual.css">
+</head>
+
+<body>
+<div id="header">
+<h1>VPW Studio &ndash; Virtual Pro-Wrestling 64 Notes</h1>
+<p><a href="./index.html">Return to Manual</a></p>
+</div>
+
+<hr />
+<h2>Table of Contents</h2>
+<ol type="1">
+<li><a href="#RomInfo">Supported Versions/ROMs</a></li>
+<li><a href="#GeneralNotes">General Notes</a></li>
+<li><a href="#WrestlerID">Default Wrestler IDs</a></li>
+<li><a href="#WrestlerData">Wrestler Data</a>
+<ol>
+<li><a href="#WrestlerProfile">Profile</a></li>
+<li><a href="#WrestlerMoves">Moves and Parameters</a></li>
+<li><a href="#WrestlerCostumes">Default Costumes</a></li>
+</ol></li>
+<li><a href="#StableData">Stable Data</a></li>
+<li><a href="#CostumeData">Costume Data</a></li>
+<li><a href="#ArenaData">Arena Data</a></li>
+</ol>
+
+<hr />
+
+<p>VPW64 docs archive: <a href="https://vpw.ajworld.net/vpw64/">https://vpw.ajworld.net/vpw64/</a></p>
+
+<h2><a name="RomInfo">Supported Versions/ROMs</a></h2>
+<p>All data is for Z64 format ROMs only.</p>
+
+<table>
+<thead>
+<tr>
+<th>Friendly Name</th>
+<th>Product Code</th>
+<th>Region</th>
+<th>Revision</th>
+<th>MD5</th>
+<th>SHA-1</th>
+<th>Internal Checksums</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Virtual Pro-Wrestling 64<br/>バーチャル・プロレスリング64</td>
+<td>NVPJ</td>
+<td>NTSC-J (Japan)</td>
+<td>0</td>
+<td><code>5e6202200af40a8f026780edfe1e15d0</code></td>
+<td><code>f9e9fa2ed819c3a39db5cb6afeca186f021db5ed</code></td>
+<td><code>045C08C4</code><br/><code>4AFD798B</code></td>
+</tr>
+</tbody>
+</table>
+
+<hr />
+
+<h2><a name="GeneralNotes">General Notes</a></h2>
+<p>Work on Virtual Pro-Wrestling 64 likely started after the development of
+Virtual Pro-Wrestling on the PS1. It's unknown if it was started after WCW
+vs. the World, but based on early VPW64 data found in WCW vs. nWo: World Tour,
+the game did not originally feature any licensed wrestlers.</p>
+
+<p>The game's working/original title was Virtual Pro-Wrestling: Ultra Battle Royal
+(バーチャル・プロレスリング　ウルトラバトルロイヤル).</p>
+
+<p>There are some unused and/or unfinished characters hidden in the game data.</p>
+
+<p>Most game text is in EUC-JP encoding.</p>
+
+<hr />
+
+<h2><a name="WrestlerID">Default Wrestler IDs</a></h2>
+<p>The wrestler order for VPW64 does not match the in-game stable layout.
+The numbering differences are an artifact of early development before the game
+had any WCW/nWo license.</p>
+
+<table>
+<thead>
+<tr>
+<th>Wrestler</th>
+<th>ID2</th>
+<th>ID4</th>
+</tr>
+</thead>
+<tbody>
+<tr><th colspan=3>NSW</th></tr>
+<tr>
+<td>ちば　りんたろう</td>
+<td>01</td>
+<td>0001</td>
+</tr>
+<tr>
+<td>さくま　けいた</td>
+<td>02</td>
+<td>0002</td>
+</tr>
+<tr>
+<td>ふなこし　たくろう</td>
+<td>03</td>
+<td>0003</td>
+</tr>
+<tr>
+<td>こぼり　しげぞう</td>
+<td>04</td>
+<td>0004</td>
+</tr>
+<tr>
+<td>はやし　しずお</td>
+<td>05</td>
+<td>0005</td>
+</tr>
+<tr>
+<td>メタルコマンドひろさわ</td>
+<td>06</td>
+<td>0006</td>
+</tr>
+<tr>
+<td>むらた　けんいち</td>
+<td>07</td>
+<td>0007</td>
+</tr>
+<tr>
+<td>やじま　かんたろう</td>
+<td>08</td>
+<td>0008</td>
+</tr>
+<tr>
+<td>ちくら　まきお</td>
+<td>09</td>
+<td>0009</td>
+</tr>
+<tr>
+<td>てらだ　ひさお</td>
+<td>0A</td>
+<td>000A</td>
+</tr>
+<tr>
+<td>マスク・ド・デンジャー</td>
+<td>0B</td>
+<td>000B</td>
+</tr>
+<tr>
+<td>ザ・デスグリーン<br/>The Deathgreen</td>
+<td>0C</td>
+<td>000C</td>
+</tr>
+<tr>
+<td>おおがわら　しのぶ</td>
+<td>0D</td>
+<td>000D</td>
+</tr>
+<tr>
+<td>エディ・ゲレーラ<br/>Eddie Guerrero</td>
+<td>0E</td>
+<td>000E</td>
+</tr>
+<tr><th colspan=3>EWF</th></tr>
+<tr>
+<th>Wrestler</th>
+<th>ID2</th>
+<th>ID4</th>
+</tr>
+<tr>
+<td>かとう　とらのすけ</td>
+<td>0F</td>
+<td>0101</td>
+</tr>
+<tr>
+<td>ただ　あつし</td>
+<td>10</td>
+<td>0102</td>
+</tr>
+<tr>
+<td>みたむら　みつむね</td>
+<td>11</td>
+<td>0103</td>
+</tr>
+<tr>
+<td>あしわら　じろう</td>
+<td>12</td>
+<td>0104</td>
+</tr>
+<tr>
+<td>こにし　けいすけ</td>
+<td>13</td>
+<td>0105</td>
+</tr>
+<tr>
+<td>はやま　ひとし</td>
+<td>14</td>
+<td>0106</td>
+</tr>
+<tr>
+<td>ボンバーつかもと<br/>Bomber Tsukamoto<br/><small>(Jumbo Tsuruta)</small></td>
+<td>15</td>
+<td>0107</td>
+</tr>
+<tr>
+<td>ふじた　まなぶ</td>
+<td>16</td>
+<td>0108</td>
+</tr>
+<tr>
+<td>ビッグ・ウェスト<br/>Big West<br/><small>(Stan Hansen)</small></td>
+<td>17</td>
+<td>0109</td>
+</tr>
+<tr>
+<td>ゲルニカ・オースチン<br/>Guernica Austin<br/><small>(Gary Albright)</small></td>
+<td>18</td>
+<td>010A</td>
+</tr>
+<tr>
+<td>プロフェッサー・キル<br/>Professor Kill<br/><small>(Steve Williams)</small></td>
+<td>19</td>
+<td>010B</td>
+</tr>
+<tr>
+<td>ジョン・チェイス<br/>John Chase<br/><small>(Johnny Ace)<small></td>
+<td>1A</td>
+<td>010C</td>
+</tr>
+<tr><th colspan=3>WOU</th></tr>
+<tr>
+<th>Wrestler</th>
+<th>ID2</th>
+<th>ID4</th>
+</tr>
+<tr>
+<td>たかま　のぶひろ</td>
+<td>1B</td>
+<td>0201</td>
+</tr>
+<tr>
+<td>たきはら　まさひと</td>
+<td>1C</td>
+<td>0202</td>
+</tr>
+<tr>
+<td>あんどう　こうじ</td>
+<td>1D</td>
+<td>0203</td>
+</tr>
+<tr>
+<td>はたやま　よしやす</td>
+<td>1E</td>
+<td>0204</td>
+</tr>
+<tr>
+<td>まつなが　あすか</td>
+<td>1F</td>
+<td>0205</td>
+</tr>
+<tr>
+<td>なむら　ひとし</td>
+<td>20</td>
+<td>0206</td>
+</tr>
+<tr>
+<td>ウォルフ・マン<br/>Wolf Man<br/><small>(Volk Han)</small></td>
+<td>21</td>
+<td>0207</td>
+</tr>
+<tr>
+<td>ディオン・クライ</td>
+<td>22</td>
+<td>0208</td>
+</tr>
+<tr>
+<td>うらき　としかつ</td>
+<td>23</td>
+<td>0209</td>
+</tr>
+<tr>
+<td>すざき　ひかる</td>
+<td>24</td>
+<td>020A</td>
+</tr>
+<tr>
+<td>ケビン・シャルロック<br/>Kevin Sherlock<br/><small>(Ken Shamrock)</small></td>
+<td>25</td>
+<td>020B</td>
+</tr>
+<tr>
+<td>ボウ・ラッセン<br/>Bo Rassen<br/><small>(Bas Rutten)</small></td>
+<td>26</td>
+<td>020C</td>
+</tr>
+<tr><th colspan=3>DAW</th></tr>
+<tr>
+<th>Wrestler</th>
+<th>ID2</th>
+<th>ID4</th>
+</tr>
+<tr>
+<td>げんりゅう　せいいちろう</td>
+<td>27</td>
+<td>0301</td>
+</tr>
+<tr>
+<td>ウルティモ・ドラゴン<br/>Ultimo Dragon</td>
+<td>28</td>
+<td>0302</td>
+</tr>
+<tr>
+<td>きたおうじ　こうき</td>
+<td>29</td>
+<td>0303</td>
+</tr>
+<tr>
+<td>パルチザンごとう</td>
+<td>2A</td>
+<td>0304</td>
+</tr>
+<tr>
+<td>におうだ　こうじ</td>
+<td>2B</td>
+<td>0305</td>
+</tr>
+<tr>
+<td>ハヤテ<br/>Hayate<br/><small>(Hayabusa)</small></td>
+<td>2C</td>
+<td>0306</td>
+</tr>
+<tr>
+<td>ふぶき　はるみち</td>
+<td>2D</td>
+<td>0307</td>
+</tr>
+<tr>
+<td>げろう</td>
+<td>2E</td>
+<td>0308</td>
+</tr>
+<tr>
+<td>アブダラ・ザ・ボッチャー</td>
+<td>2F</td>
+<td>0309</td>
+</tr>
+<tr>
+<td>サーベルタイガー・シーク</td>
+<td>30</td>
+<td>030A</td>
+</tr>
+<tr><th colspan=3>Local Pro-Wrestling</th></tr>
+<tr>
+<th>Wrestler</th>
+<th>ID2</th>
+<th>ID4</th>
+</tr>
+<tr>
+<td>にんじゃタスケ<br/>Ninja Tasuke<br/><small>(Great Sasuke)</small></td>
+<td>31</td>
+<td>0401</td>
+</tr>
+<tr>
+<td>しんたに　いっせい</td>
+<td>32</td>
+<td>0402</td>
+</tr>
+<tr>
+<td>スペース・エルウィン<br/>Space Elwin<br/><small>(Super Delfin)</small></td>
+<td>33</td>
+<td>0403</td>
+</tr>
+<tr>
+<td>ぶらん・なんば</td>
+<td>34</td>
+<td>0404</td>
+</tr>
+<tr>
+<td>ＭＩＴＩたかもく<br/>MITI Takamoku<br/><small>(TAKA Michinoku)</small></td>
+<td>35</td>
+<td>0405</td>
+</tr>
+<tr>
+<td>ダンディとうじょう</td>
+<td>36</td>
+<td>0406</td>
+</tr>
+<tr>
+<td>のらいぬ　けいじ</td>
+<td>37</td>
+<td>0407</td>
+</tr>
+<tr>
+<td>つじわら　よしゆき</td>
+<td>38</td>
+<td>0408</td>
+</tr>
+<tr><th colspan=3>MWA<br/><small>(American wrestling federation, pre-WCW license)</small></th></tr>
+<tr>
+<th>Wrestler</th>
+<th>ID2</th>
+<th>ID4</th>
+</tr>
+<tr>
+<td>ハリウッド・ホーガン<br/>Hollywood Hogan</td>
+<td>39</td>
+<td>0501</td>
+</tr>
+<tr>
+<td>スティング<br/>Sting</td>
+<td>3A</td>
+<td>0502</td>
+</tr>
+<tr>
+<td>スーパー・ブーマー<br/>Super Boomer<br/><small>(Vader)</small></td>
+<td>3B</td>
+<td>0503</td>
+</tr>
+<tr>
+<td>リック・フレア<br/>Ric Flair</td>
+<td>3C</td>
+<td>0504</td>
+</tr>
+<tr>
+<td>リック・スタイナー<br/>Rick Steiner</td>
+<td>3D</td>
+<td>0505</td>
+</tr>
+<tr>
+<td>スコット・スタイナー<br/>Scott Steiner</td>
+<td>3E</td>
+<td>0506</td>
+</tr>
+<tr>
+<td>ドク・レイザー<br/>Doc Laser<br/><small>(Road Warriors)</small></td>
+<td>3F</td>
+<td>0507</td>
+</tr>
+<tr>
+<td>スコット・ノートン<br/>Scott Norton</td>
+<td>40</td>
+<td>0508</td>
+</tr>
+<tr><th colspan=3>Legends</th></tr>
+<tr>
+<th>Wrestler</th>
+<th>ID2</th>
+<th>ID4</th>
+</tr>
+<tr>
+<td>アミーゴいなむら<br/>Amigo Inamura<br/><small>(Antonio Inoki)</small></td>
+<td>41</td>
+<td>0601</td>
+</tr>
+<tr>
+<td>イーグルささがわ</td>
+<td>42</td>
+<td>0602</td>
+</tr>
+<tr>
+<td>ギガントひのまる</td>
+<td>43</td>
+<td>0603</td>
+</tr>
+<tr>
+<td>キングコング・フレディ<br/>King Kong Freddy<br/><small>(Bruiser Brody)</small></td>
+<td>44</td>
+<td>0604</td>
+</tr>
+<tr>
+<td>ニクソン・ブレイシー</td>
+<td>45</td>
+<td>0605</td>
+</tr>
+<tr>
+<td>モーリー・ミルズ</td>
+<td>46</td>
+<td>0606</td>
+</tr>
+<tr>
+<td>テディ・ファング<br/>Teddy Fang<br/><small>(Terry Funk)</small></td>
+<td>47</td>
+<td>0607</td>
+</tr>
+<tr>
+<td>ダニー・ファング・Ｊｒ<br/>Danny Fang Jr.<br/><small>(Dory Funk Jr.)</small></td>
+<td>48</td>
+<td>0608</td>
+</tr>
+<tr>
+<td>ザ・ジャッカル<br/>The Jackal<br/><small>(Tiger Mask)</small></td>
+<td>49</td>
+<td>0609</td>
+</tr>
+<tr>
+<td>ＴＮＴ・キッド<br/>TNT Kid<br/><small>(Dynamite Kid)</small></td>
+<td>4A</td>
+<td>060A</td>
+</tr>
+<tr>
+<td>エル・マスカレード</td>
+<td>4B</td>
+<td>060B</td>
+</tr>
+<tr>
+<td>ドスカレード</td>
+<td>4C</td>
+<td>060C</td>
+</tr>
+<tr>
+<td>りきおうだん</td>
+<td>4D</td>
+<td>060D</td>
+</tr>
+<tr>
+<td>ザ・デスクロージャー</td>
+<td>4E</td>
+<td>060E</td>
+</tr>
+<tr>
+<td>アンディ・ザ・ビッグフット<br/>Andy the Bigfoot<br/><small>(Andre the Giant)</small></td>
+<td>4F</td>
+<td>060F</td>
+</tr>
+<tr>
+<td>プリティともこ<br/>Pretty Tomoko<br/><small>(Manami Toyota)</small></td>
+<td>50</td>
+<td>0610</td>
+</tr>
+<tr><th colspan=3>Z Button Wrestlers<br/><small>(mostly) accessed by holding Z on certain wrestlers</small></th></tr>
+<tr>
+<th>Wrestler</th>
+<th>ID2</th>
+<th>ID4</th>
+</tr>
+<tr>
+<td>ネオ・レイザー<br/>Neo Laser<br/><small>(Power Warrior)</small></td>
+<td>51</td>
+<td>0701</td>
+</tr>
+<tr>
+<td>クレイジー・ジョーカー<br/>Crazy Joker<br/><small>(Great Muta)</small></td>
+<td>52</td>
+<td>0702</td>
+</tr>
+<tr>
+<td>かじた　こじろう</td>
+<td>53</td>
+<td>0705</td>
+</tr>
+<tr>
+<td>クリス・ベノイ<br/>Chris Benoit</td>
+<td>54</td>
+<td>0708</td>
+</tr>
+<tr>
+<td>おおやま　なかみち</td>
+<td>55</td>
+<td>070A</td>
+</tr>
+<tr>
+<td>モーマッド・ダリ</td>
+<td>56</td>
+<td>070D</td>
+</tr>
+<tr>
+<td>こやま　くにのぶ</td>
+<td>57</td>
+<td>070E</td>
+</tr>
+<tr><th colspan=3>WCW/nWo<br/><small>(characters not originally planned for VPW64)</small></th></tr>
+<tr>
+<th>Wrestler</th>
+<th>ID2</th>
+<th>ID4</th>
+</tr>
+<tr>
+<td>レックス・ルーガー<br/>Lex Luger</td>
+<td>58</td>
+<td>0801</td>
+</tr>
+<tr>
+<td>ジャイアント<br/>Giant</td>
+<td>59</td>
+<td>0802</td>
+</tr>
+<tr>
+<td>ＤＤＰ</td>
+<td>5A</td>
+<td>0803</td>
+</tr>
+<tr>
+<td>ロード・スティーブン・リーガル<br/>Lord Steven Regal</td>
+<td>5B</td>
+<td>0804</td>
+</tr>
+<tr>
+<td>ディーン・マレンコ<br/>Dean Malenko</td>
+<td>5C</td>
+<td>0805</td>
+</tr>
+<tr>
+<td>レイ・ミステリオ・Ｊｒ<br/>Rey Mysterio Jr.</td>
+<td>5D</td>
+<td>0806</td>
+</tr>
+<tr>
+<td>エリック・ビショフ<br/>Eric Bischoff</td>
+<td>5E</td>
+<td>0807</td>
+</tr>
+<tr>
+<td>ケビン・ナッシュ<br/>Kevin Nash</td>
+<td>5F</td>
+<td>0808</td>
+</tr>
+<tr>
+<td>スコット・ホール<br/>Scott Hall</td>
+<td>60</td>
+<td>0809</td>
+</tr>
+<tr>
+<td>マーカス・バグウェル<br/>Marcus Bagwell</td>
+<td>61</td>
+<td>080A</td>
+</tr>
+<tr>
+<td>ランディ・サベージ<br/>Randy Savage</td>
+<td>62</td>
+<td>080B</td>
+</tr>
+<tr>
+<td>シックス<br/>Syxx</td>
+<td>63</td>
+<td>080C</td>
+</tr>
+</tbody>
+</table>
+
+<p>The following ID4 values are unaccounted for: 0703, 0704, 0706, 0707, 0709, 070B, 070C.
+These may or may not have been used for the incomplete/unfinished characters.</p>
+
+<hr />
+
+<h2><a name="WrestlerData">Wrestler Data</a></h2>
+<p>Z64 ROM address: <code>0x49438</code></p>
+
+<p>The wrestler list consists of many pointers to the wrestler definitions.
+There are more entries than one would expect, due to a number of entries
+being duplicated for the cruiserweight-only roster.</p>
+
+<h3><a name="WrestlerProfile">Profile</a></h3>
+<p>Profile data is stored in the ROM. This includes wrestler names, height/weight,
+and various other items.</p>
+
+<p>All names are using EUC-JP encoding.</p>
+<ul>
+<li>Long Name (max length 16 characters)</li>
+<li>Short Name (max length 8 characters)</li>
+</ul>
+<p>VPW Studio does not currently allow you to edit wrestler names, since VPW64
+stores them in a way that is not easy to work with.</p>
+
+<h3><a name="WrestlerMoves">Moves and Parameters</a></h3>
+<p>Moves and Parameters are found in the FileTable, but the data formats are not
+fully understood yet.</p>
+
+<h3><a name="WrestlerCostumes">Default Costumes</a></h3>
+
+<hr />
+
+<h2><a name="StableData">Stable Data</a></h2>
+<p>Z64 ROM address: <code>0x4989C</code></p>
+
+<p>Each stable entry contains multiple values:</p>
+<ul>
+<li>Offset <code>0x00</code>: Pointer to wrestler definitions for this stable (4 bytes)</li>
+<li>Offset <code>0x04</code>: Number of wrestlers in stable (4 bytes)</li>
+<li>Offset <code>0x08</code>: Pointer to championship definitions for this stable (4 bytes)</li>
+<li>Offset <code>0x0C</code>: Number of championships in stable (4 bytes)</li>
+</ul>
+
+<hr />
+
+<h2><a name="CostumeData">Costume Data</a></h2>
+<h3>Costume Colors</h3>
+<p>Costume colors in Edit Mode are defined in file ID <code>0BCC</code>.</p>
+
+<table>
+<thead>
+<tr>
+<th>Color Set</th>
+<th colspan=16>Colors</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>Black</th>
+<td class="center" style="background-color:rgba(57,65,74,255);color:#fff">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(49,57,65,255);color:#fff">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(41,49,57,255);color:#fff">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(41,41,49,255);color:#fff">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(32,41,41,255);color:#fff">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(32,32,32,255);color:#fff">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(24,24,24,255);color:#fff">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(24,24,24,255);color:#fff">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(16,16,16,255);color:#fff">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(16,16,16,255);color:#fff">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(8,8,8,255);color:#fff">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(8,8,8,255);color:#fff">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(8,8,8,255);color:#fff">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(8,8,8,255);color:#fff">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(8,8,8,255);color:#fff">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(8,8,8,255);color:#fff">0x<br/><small><br/><small></td>
+</tr>
+<tr>
+<th>Red</th>
+<td class="center" style="background-color:rgba(255,8,8,255)">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(238,8,8,255)">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(230,8,8,255)">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(222,8,8,255)">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(213,8,8,255)">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(197,8,8,255)">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(189,8,8,255)">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(180,8,8,255)">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(172,8,8,255)">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(164,8,8,255)">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(156,8,8,255)">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(148,8,8,255)">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(139,8,8,255)">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(131,8,8,255)">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(123,8,8,255)">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(123,8,8,255)">0x<br/><small><br/><small></td>
+</tr>
+<tr>
+<th>Blue</th>
+<td class="center" style="background-color:rgba(8,98,255,255)">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(8,90,238,255)">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(8,82,230,255)">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(8,74,222,255)">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(8,65,213,255)">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(8,57,205,255)">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(8,49,197,255)">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(8,41,189,255)">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(8,32,180,255)">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(8,24,172,255)">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(8,24,164,255)">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(8,16,156,255)">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(8,16,148,255)">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(8,8,139,255)">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(8,8,131,255)">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(8,8,123,255)">0x<br/><small><br/><small></td>
+</tr>
+<tr>
+<th>Purple</th>
+<td class="center" style="background-color:rgba(213,8,255,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(197,8,238,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(189,8,230,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(180,8,222,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(172,8,213,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(164,8,197,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(156,8,189,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(148,8,180,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(139,8,172,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(131,8,156,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(123,8,148,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(115,8,139,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(106,8,123,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(98,8,115,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(90,8,106,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(82,8,98,255">0x<br/><small><br/><small></td>
+</tr>
+<tr>
+<th>Orange</th>
+<td class="center" style="background-color:rgba(255,123,8,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(246,106,8,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(246,98,8,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(238,90,8,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(238,82,8,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(230,65,8,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(230,57,8,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(222,49,8,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(222,41,8,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(213,32,8,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(205,32,8,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(197,32,8,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(189,24,8,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(180,24,8,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(172,24,8,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(164,24,8,255">0x<br/><small><br/><small></td>
+</tr>
+<tr>
+<th>Yellow</th>
+<td class="center" style="background-color:rgba(255,255,8,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(246,246,8,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(246,238,8,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(238,230,8,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(238,222,8,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(238,213,8,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(230,205,8,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(230,197,8,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(230,189,8,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(222,180,8,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(222,172,8,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(222,164,8,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(222,164,8,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(222,156,8,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(222,148,8,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(222,148,8,255">0x<br/><small><br/><small></td>
+</tr>
+<tr>
+<th>Light Blue</th>
+<td class="center" style="background-color:rgba(82,205,255,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(74,189,255,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(65,180,255,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(57,172,255,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(49,164,255,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(41,156,255,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(41,148,255,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(32,131,238,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(24,123,222,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(16,115,205,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(16,106,197,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(16,98,189,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(8,98,172,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(8,90,164,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(8,82,156,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(8,82,148,255">0x<br/><small><br/><small></td>
+</tr>
+<tr>
+<th>Pink</th>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+</tr>
+<tr>
+<th>Light Green</th>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+</tr>
+<tr>
+<th>Gold/Tan</th>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+</tr>
+<tr>
+<th>White</th>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+</tr>
+<tr>
+<th>Dark Blue</th>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+</tr>
+<tr>
+<th>Green</th>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+</tr>
+<tr>
+<th>Dark Gray</th>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+</tr>
+<tr>
+<th>Light Gray</th>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+</tr>
+<tr>
+<th>Silver</th>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+<td class="center" style="background-color:rgba(0,0,0,255">0x<br/><small><br/><small></td>
+</tr>
+</tbody>
+</table>
+
+<hr />
+
+<h2><a name="ArenaData">Arena Data</a></h2>
+
+<hr class="chapterSplit" />
+<div id="footer">This tool is not endorsed by AKI Corporation/syn sophia, Nintendo,
+Asmik Ace, whatever remains of THQ, or any other related or unrelated companies.
+All trademarks are property of their respective owners, and are used for
+identification and informational purposes only.</div>
+
+</body>
+</html>
