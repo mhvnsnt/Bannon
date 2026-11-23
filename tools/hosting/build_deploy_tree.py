@@ -79,7 +79,7 @@ AUDIO_TRACKS = [
 WHOLE_DIRS = ["assets/moves/clips", "assets/mocap",
               "assets/moves/2k26/clips-animit",
               "assets/reference/modhunt/glb/rings",
-              "assets/reference/wwe2k26/glb/arena", "assets/reference/wwe2k26/arenas",
+              "assets/reference/wwe2k26/glb/arena", "assets/reference/wwe2k26/glb/audience", "assets/reference/wwe2k26/arenas",
               "assets/reference/wwe2k19/glb/arenas", "assets/reference/wwe2k19/textures",
               "assets/reference/defjam-vendetta-recomp/six-sided-ring",
               # Append-wire-all (2026-11-23): the show-mode wiring brick

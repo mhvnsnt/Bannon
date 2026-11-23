@@ -107,7 +107,7 @@ for (const dir of ['assets/vendor', 'assets/ring', 'assets/js', 'assets/models/p
                    'assets/creation', 'assets/matchtypes', 'assets/modes', 'assets/shows',
                    // Loaded BY NAME at runtime (no literal filename in the HTML): the real 2K26 ring kit,
                    // the 2K26 arena profiles, the 2K19 arenas + textures, the six-sided ring.
-                   'assets/reference/wwe2k26/glb/arena', 'assets/reference/wwe2k26/arenas',
+                   'assets/reference/wwe2k26/glb/arena', 'assets/reference/wwe2k26/glb/audience', 'assets/reference/wwe2k26/arenas',
                    'assets/reference/wwe2k19/glb/arenas', 'assets/reference/wwe2k19/textures',
                    'assets/reference/defjam-vendetta-recomp/six-sided-ring'])
   for (const f of walkFiles(R(dir))) add(path.relative(ROOT, f));
