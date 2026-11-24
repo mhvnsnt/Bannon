@@ -690,6 +690,61 @@ Engine changes in v1.5.0 (all in this PR):
   curl) are future extractor runs, not new code. (3) The tint is
   hex-only in v1; named colors / HSL are a UI concern.
 
+## PS-9 swap gate (2026-11-23, v1.5.0)
+
+The part-swap program's LAST lane: the gate that would have caught the
+hair-rigidity class, the `vector`-weight class, and the static-GLB class
+— at swap time, per slot, on the reference pool.
+`tools/mcd2glb/verify_swap_gate.py` (sibling of the converter gate suite;
+`verify_gate.py` untouched) + `tools/mcd2glb/swap_gate_pool.json` +
+`tools/customize/proof-ps9/` (the Stage C browser harness). Spec +
+per-slot results: `docs/2k26-customize/PS9-SWAP-GATE.md`; renders:
+`docs/2k26-customize/renders/ps9-*.png`.
+
+**Result: 21 PASS, 4 FAIL, 0 SKIP of 25 mesh slots.** Checks S0–S5: S0
+pool admissibility (crush-gated + canonical-skeleton targets; unskinned
+slot mesh = STATIC → SKIP-static); S1 no `vector` weight (strict, all
+JOINTS_* sets); S2 influence-complete; S3 hair chain must move on
+single-lock + roots bends (PS-6 bars); S4a dark pixels in the part bbox
+(bar 0.12 — calibrated: max 0.0437 on 28 renders); S4b posed collapse
+(C1 bands, posed-vs-bind on the same part); S4c browser raycast
+skin-vs-garment on the real setPart fit (any exposed vert FAILS); S5
+texture slots N/A by design (beards → PS-7, never mesh failures).
+
+The four fails: KNEE_PADS S1 (12.0% `vector` mass — renders looked clean;
+the gate caught what the eye couldn't); BRASSIERE S4c (1/254 verts, CHORD
+5 mm); OUTFITS S4c (3/443, STANDOFF 18.1 mm, hem/leg-hole edges); TOPS
+S4c (3/183, STANDOFF 13.6 mm, hem side seams). HAIR S3 passes (Melissa
+chain 187 bones; single-lock 0.101 m / 20 verts; roots 0.096 m / 267
+verts); the Pablo bob is PASS-with-fallback. The Big E SHOES variant
+fails S1 (83.9% vector — effectively unrigged).
+
+S4c is the calibrated piece: skin is only tested in bins the garment
+actually covers (per-half radial test + X-span check), and a vert counts
+as exposed only if its forward ray misses AND its reverse ray hits AND
+≥70% of its neighbours within 30 mm are covered — a local breach in
+covered territory, not a buried garment or a bare leg hole. Calibration
+case (Cody's tights → Albert): 0/402 exposed, 106 bare-region verts
+correctly excluded; a positive control (a 4 cm patch of the trunks sunk
+20 mm) flags exactly the 2 skin verts over the patch. Browser-only by
+design: the offline graft buries close garments 13–35 mm inside a fatter
+target, so a raycast on it measures the graft's fit, not the part.
+
+The eye-check caught what the gate can't: **skin visibly through both
+boots' shins on SHOES** (the calf is too wide for the boot — S4c excludes
+SHOES as partial coverage, and S4a can't see skin); the JACKETS torso
+renders UNDER Albert's singlet (and is buried inside the morphed Tensai
+chest); Albert's eyes render grey/blank at BASELINE (not a swap defect —
+joints, morphs, geometry, and texture content all ruled out by
+measurement; GPU render state). All three are routed with evidence in
+PS9-SWAP-GATE.md.
+
+Also established: the static class is FIXED in the repo (all four GLBs
+the donor index lists as `skinned:false` are now fully skinned — the
+index is stale; re-run `build_part_index.py`). JOINTS_1 vector-weight
+coverage is untestable on this pool (0 JOINTS_1 sets in all 37 pool
+GLBs) — re-run the gate against YOBJ merged GLBs when the pool extends.
+
 ## Gaps / follow-ups (not done, not claimed)
 
 - **In-game verification** — owed after the v3 deploy: the engine has been
