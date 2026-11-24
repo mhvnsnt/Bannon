@@ -56,6 +56,11 @@ pressed for that move. A 404 means "no clip yet" — the pending state.
   `mixamorig:LeftToeBase`, `mixamorig:RightUpLeg`, `mixamorig:RightLeg`,
   `mixamorig:RightFoot`, `mixamorig:RightToeBase`, plus the finger bones).
   Bones with no track hold their bind pose.
+  NOTE (v12, 2026-11-23): three.js GLTFLoader sanitizes bone names on load
+  (whitespace → `_`, strip `[ ] . : /`), so the scene bones are
+  `mixamorigHips` (no colon). The player accepts BOTH forms — export with
+  colons per this contract, or sanitized like the 4,831 live clips; both
+  play identically. (Before v12 only the sanitized form played — v11 resolved the bone lookup but not the base-pose lookup, and threw on colon clips.)
 - NO BONE LIMITING (Mars, 2026-11-21): a clip MUST carry a track for
   EVERY joint the source animation drives — fingers, wrists, ankles and
   feet, clavicles, and every spine segment independently. The player
