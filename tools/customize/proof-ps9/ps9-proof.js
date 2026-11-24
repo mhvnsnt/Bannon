@@ -1364,7 +1364,7 @@
     // Brute-force neighbour lookup over the selected verts (n is
     // a few hundred; O(n^2) is trivial).
     var NB_R = 0.030, NB_MIN = 3, NB_FRAC = 0.70;
-    var exposed = [], bareSkipped = 0;
+    var exposed = [], bareSkipped = 0, farSkipped = 0;
     for (var ei = 0; ei < sel.length; ei++) {
       if (fwdHit[ei]) continue;
       var s3 = sel[ei];
@@ -1386,13 +1386,24 @@
         if (fwdHit[ni]) nCov++;
       }
       if (nnb >= NB_MIN && nCov / nnb >= NB_FRAC) {
+        // Opening exclusion (PS-9-fix calibration): a breach is
+        // LOCAL — the fabric at the breach is adjacent to the skin
+        // vert (the real PS-9 flags measured d 5–20 mm, the positive
+        // control 20 mm). A vert with no garment vertex within 25 mm
+        // cannot be a breach: it sits in a garment opening (a leg
+        // hole, neckline, armhole), where the forward ray exits
+        // through the opening and the reverse ray hits fabric far
+        // behind it. The OUTFITS leg-hole flag (d 44 mm, clean
+        // render) is that case. Without this, any skin vert at a
+        // legitimate opening fails the gate.
+        if (nearGarment(px, py, pz) > 0.025) { farSkipped++; continue; }
         exposed.push(s3);
       } else {
         bareSkipped++;
       }
     }
     var out = { ok: true, tested: sel.length, exposed: exposed.length,
-      bareSkipped: bareSkipped,
+      bareSkipped: bareSkipped, farSkipped: farSkipped,
       cluster: null, mean_d_mm: null, diagnosis: null,
       band: [Math.round(ylo * 1000) / 1000, Math.round(yhi * 1000) / 1000],
       coveredBins: nCovered };
@@ -1447,6 +1458,348 @@
       pos.needsUpdate = true;
     });
     return { sunk: sunk, meshes: meshes };
+  };
+
+  // ---- PS-9-fix diagnostic: where does the fitted garment sit vs the
+  // target body's band profile — mirroring the v1.6.0 _pushOutOfBody
+  // view (standard bands below the 70% cutoff line, torso-cluster
+  // bands above it, per-leg profiles in two-column bands, the 85%
+  // shoulder guard and the 92% neck cap)? Rebuilds the profile from
+  // M_Body's bind positions with the same rules and classifies every
+  // attached garment vert: inside the body ellipse in a PUSHED band
+  // (push-out failed / capped), inside in a CLUSTER band, inside its
+  // own LEG's ellipse, or outside (clear). Skipped verts (above the
+  // neck cap, inboard of the shoulder joints above 85%, axial leg
+  // verts) are counted separately — they are legitimately unpushed.
+  // Also a per-leg profile for low bands, and, when coverMeshName is
+  // given, a per-height-bin front/back clearance of the attached
+  // garment vs that mesh's surface (e.g. jacket vs Albert's singlet:
+  // positive = the garment clears the cover layer).
+  window.ps9FitDiag = function (coverMeshName, slotKey) {
+    var body = meshByName('M_Body');
+    if (!body || !lastAttached.length) return { ok: false, reason: 'no-body-or-part' };
+    // Shoulder-guard mode (same rule as the brick's _fitTo): strap
+    // slots keep the 30mm small-push cap above 85%; broad panels
+    // push freely. Unresolvable slot keys default to guarded.
+    var guardSmall = true;
+    try {
+      var ck = window.BANNON_CUSTOMIZE._slotKeyFor(slotKey);
+      if (ck && window.BANNON_CUSTOMIZE._STRAP_SLOTS && !window.BANNON_CUSTOMIZE._STRAP_SLOTS[ck]) guardSmall = false;
+    } catch (e) {}
+    function bandProfile(tpos) {
+      var minY = Infinity, maxY = -Infinity, i, y;
+      for (i = 0; i < tpos.count; i++) { y = tpos.getY(i); if (y < minY) minY = y; if (y > maxY) maxY = y; }
+      var NB = 48, bands = [];
+      for (i = 0; i < NB; i++) bands.push({ n: 0, sx: 0, sz: 0, minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity, nearAxis: false });
+      function bandOf(yy) { return Math.min(NB - 1, Math.max(0, Math.floor((yy - minY) / (maxY - minY) * NB))); }
+      for (i = 0; i < tpos.count; i++) {
+        y = tpos.getY(i); var bd = bands[bandOf(y)];
+        var x = tpos.getX(i), z = tpos.getZ(i);
+        bd.n++; bd.sx += x; bd.sz += z;
+        if (x < bd.minX) bd.minX = x; if (x > bd.maxX) bd.maxX = x;
+        if (z < bd.minZ) bd.minZ = z; if (z > bd.maxZ) bd.maxZ = z;
+      }
+      for (i = 0; i < NB; i++) {
+        if (!bands[i].n) continue;
+        bands[i].cx = bands[i].sx / bands[i].n; bands[i].cz = bands[i].sz / bands[i].n;
+        bands[i].rzF = bands[i].maxZ - bands[i].cz; bands[i].rzB = bands[i].cz - bands[i].minZ;
+        bands[i].rx = Math.max(bands[i].maxX - bands[i].cx, bands[i].cx - bands[i].minX);
+      }
+      var axAbs = []; for (i = 0; i < NB; i++) axAbs.push([]);
+      for (i = 0; i < tpos.count; i++) { var bb = bandOf(tpos.getY(i)); if (bands[bb].n) axAbs[bb].push(Math.abs(tpos.getX(i) - bands[bb].cx)); }
+      for (i = 0; i < NB; i++) {
+        var arr = axAbs[i]; if (arr.length < 8) continue;
+        arr.sort(function (a, b) { return a - b; });
+        for (var j = 0; j < arr.length - 1; j++) {
+          var gap = arr[j + 1] - arr[j], aboveFrac = (arr.length - 1 - j) / arr.length;
+          if (gap > 0.03 && aboveFrac < 0.25) { bands[i].rx = arr[j]; break; }
+        }
+      }
+      for (i = 0; i < tpos.count; i++) {
+        var b2 = bands[bandOf(tpos.getY(i))];
+        if (b2.n && Math.abs(tpos.getX(i) - b2.cx) < 0.02) b2.nearAxis = true;
+      }
+      // Torso-cluster profile for bands at/above the 70% cutoff line
+      // (same rule as the v1.6.0 brick).
+      var cutBand = bandOf(minY + 0.70 * (maxY - minY));
+      var refRxs = [];
+      for (var ri = cutBand - 3; ri < cutBand; ri++) {
+        if (ri >= 0 && bands[ri].n && bands[ri].rx > 0) refRxs.push(bands[ri].rx);
+      }
+      refRxs.sort(function (a, b) { return a - b; });
+      var rxRef = refRxs.length ? refRxs[Math.floor(refRxs.length / 2)] : 0;
+      if (rxRef > 0) {
+        var capX = 1.3 * rxRef;
+        // Same adaptive cap as the brick: extend per band to the
+        // torso's own edge when the dense |x| run continues past
+        // the base cap (barrel-chested morphs).
+        var capBand = [];
+        for (var cb = cutBand; cb < NB; cb++) {
+          var cap = capX;
+          var a = axAbs[cb];
+          if (a && a.length >= 8) {
+            var k = 0;
+            while (k < a.length && a[k] <= capX) k++;
+            if (k > 0 && k < a.length && a[k] - a[k - 1] <= 0.03) {
+              for (var j = k; j < a.length - 1; j++) {
+                if (a[j + 1] - a[j] > 0.03) { cap = a[j]; break; }
+              }
+            }
+          }
+          capBand[cb] = cap;
+        }
+        var clu = [];
+        for (var cb0 = 0; cb0 < NB; cb0++) clu.push(null);
+        for (var cb1 = cutBand; cb1 < NB; cb1++) {
+          if (bands[cb1].n) clu[cb1] = { n: 0, sx: 0, sz: 0, minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity, verts: [] };
+        }
+        for (var ci = 0; ci < tpos.count; ci++) {
+          var cbb = bandOf(tpos.getY(ci));
+          if (cbb < cutBand || !clu[cbb]) continue;
+          var cxx = tpos.getX(ci);
+          if (Math.abs(cxx - bands[cbb].cx) > capBand[cbb]) continue;
+          var czz = tpos.getZ(ci), cc = clu[cbb];
+          cc.n++; cc.sx += cxx; cc.sz += czz;
+          cc.verts.push(cxx, czz);
+          if (cxx < cc.minX) cc.minX = cxx; if (cxx > cc.maxX) cc.maxX = cxx;
+          if (czz < cc.minZ) cc.minZ = czz; if (czz > cc.maxZ) cc.maxZ = czz;
+        }
+        for (var cb2 = cutBand; cb2 < NB; cb2++) {
+          var cc2 = clu[cb2], b3 = bands[cb2];
+          if (!cc2 || cc2.n < 8) { if (cc2 || b3.n) { b3.n = 0; b3.rx = 0; b3.rzF = 0; b3.rzB = 0; } continue; }
+          var ccx2 = cc2.sx / cc2.n, ccz2 = cc2.sz / cc2.n;
+          b3.cx = ccx2; b3.cz = ccz2;
+          b3.rx = Math.max(cc2.maxX - ccx2, ccx2 - cc2.minX);
+          b3.rzF = cc2.maxZ - ccz2; b3.rzB = ccz2 - cc2.minZ;
+          b3.cluster = true; b3.nearAxis = true;
+          // Radial profile (same as the brick): 16 angular bins of
+          // max cluster-vert radius; empty bins interpolate.
+          var NRAD = 16;
+          b3.radial = new Array(NRAD).fill(0);
+          for (var vi = 0; vi < cc2.verts.length; vi += 2) {
+            var vx = cc2.verts[vi] - ccx2, vz = cc2.verts[vi + 1] - ccz2;
+            var vr = Math.sqrt(vx * vx + vz * vz);
+            var va = Math.atan2(vz, vx);
+            var vbin = Math.floor((va + Math.PI) / (2 * Math.PI) * NRAD) % NRAD;
+            if (vr > b3.radial[vbin]) b3.radial[vbin] = vr;
+          }
+          for (var fb = 0; fb < NRAD; fb++) {
+            if (b3.radial[fb] > 0) continue;
+            var lo = -1, hi = -1;
+            for (var s = 1; s < NRAD; s++) {
+              if (lo < 0 && b3.radial[(fb - s + NRAD) % NRAD] > 0) lo = (fb - s + NRAD) % NRAD;
+              if (hi < 0 && b3.radial[(fb + s) % NRAD] > 0) hi = (fb + s) % NRAD;
+              if (lo >= 0 && hi >= 0) break;
+            }
+            if (lo >= 0 && hi >= 0) {
+              var dLo = (fb - lo + NRAD) % NRAD, dHi = (hi - fb + NRAD) % NRAD;
+              b3.radial[fb] = (b3.radial[lo] * dHi + b3.radial[hi] * dLo) / (dLo + dHi);
+            } else if (lo >= 0) b3.radial[fb] = b3.radial[lo];
+            else if (hi >= 0) b3.radial[fb] = b3.radial[hi];
+          }
+          b3.radialB = b3.radial.slice();
+        }
+      }
+      var last = null;
+      for (i = 0; i < NB; i++) { if (bands[i].n) last = bands[i]; else if (last) bands[i] = last; }
+      last = null;
+      for (i = NB - 1; i >= 0; i--) { if (bands[i].n) last = bands[i]; else if (last) bands[i] = last; }
+      // Per-leg profiles for two-column bands.
+      for (var lb = 0; lb < cutBand; lb++) {
+        var lband = bands[lb];
+        if (!lband.n || lband.nearAxis) continue;
+        lband.legs = { L: { n: 0, sx: 0, sz: 0, minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity },
+                       R: { n: 0, sx: 0, sz: 0, minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity } };
+      }
+      for (var li = 0; li < tpos.count; li++) {
+        var lbb = bandOf(tpos.getY(li));
+        if (lbb >= cutBand) continue;
+        var lprof = bands[lbb];
+        if (!lprof.legs) continue;
+        var lx = tpos.getX(li), lz = tpos.getZ(li);
+        var lside = lx < lprof.cx ? lprof.legs.L : lprof.legs.R;
+        lside.n++; lside.sx += lx; lside.sz += lz;
+        if (lx < lside.minX) lside.minX = lx; if (lx > lside.maxX) lside.maxX = lx;
+        if (lz < lside.minZ) lside.minZ = lz; if (lz > lside.maxZ) lside.maxZ = lz;
+      }
+      for (var lb2 = 0; lb2 < cutBand; lb2++) {
+        var lprof2 = bands[lb2];
+        if (!lprof2.legs) continue;
+        ['L', 'R'].forEach(function (s) {
+          var sd = lprof2.legs[s];
+          if (!sd.n) return;
+          sd.cx = sd.sx / sd.n; sd.cz = sd.sz / sd.n;
+          sd.rx = Math.max(sd.maxX - sd.cx, sd.cx - sd.minX);
+          sd.rzF = sd.maxZ - sd.cz; sd.rzB = sd.cz - sd.minZ;
+        });
+      }
+      return { bands: bands, bandOf: bandOf, minY: minY, maxY: maxY, cutBand: cutBand, rxRef: rxRef };
+    }
+    function ellipseR(prof, dx, dz) {
+      var r = Math.sqrt(dx * dx + dz * dz);
+      if (prof.cluster && prof.radial) {
+        // Radial surface (same as the brick's push target).
+        var ang = Math.atan2(dz, dx);
+        var f = (ang + Math.PI) / (2 * Math.PI) * 16;
+        var b0 = Math.floor(f) % 16, b1 = (b0 + 1) % 16, fr = f - Math.floor(f);
+        return { r: r, er: prof.radial[b0] * (1 - fr) + prof.radial[b1] * fr };
+      }
+      if (r < 1e-9) return { r: r, er: Math.min(prof.rx, dz >= 0 ? prof.rzF : prof.rzB) };
+      var rz = dz >= 0 ? prof.rzF : prof.rzB;
+      var nx = dx / r, nz = dz / r;
+      var er = 1 / Math.sqrt((nx * nx) / (prof.rx * prof.rx) + (nz * nz) / (rz * rz));
+      return { r: r, er: er };
+    }
+    var B = window.BANNON_CUSTOMIZE;
+    // The profile must be built from the MORPHED body positions (what
+    // the brick's _fitTo fits against), not the raw attribute — on a
+    // morphed target the raw profile is the unmorphed body and the
+    // diag is blind to the morph (it read Tensai's waist as 0.179
+    // unmorphed vs 0.207 morphed, and called the jacket clean while
+    // the render showed the chest bursting through).
+    var tpos = body.geometry.attributes.position;
+    try { var mp = B._morphedPositions(body); if (mp) tpos = mp; } catch (e) {}
+    var prof = bandProfile(tpos);
+    // Shoulder-joint x (same lookup as the brick: bind positions from
+    // the target skeleton).
+    var shX = null;
+    try {
+      var skel = body.skeleton;
+      if (skel && skel.bones) {
+        var norm = function (n) { return String(n || '').replace(/[^A-Za-z0-9]/g, '').toLowerCase(); };
+        var byNorm = {};
+        for (var bi = 0; bi < skel.bones.length; bi++) {
+          var nn = norm(skel.bones[bi] && skel.bones[bi].name);
+          if (nn && !(nn in byNorm)) byNorm[nn] = bi;
+        }
+        var jp = function (key) {
+          if (byNorm[key] === undefined) return null;
+          var inv = skel.boneInverses && skel.boneInverses[byNorm[key]];
+          if (!inv) return null;
+          var m = new THREE.Matrix4().copy(inv);
+          if (typeof m.invert === 'function') m.invert(); else m.getInverse(inv);
+          return [m.elements[12], m.elements[13], m.elements[14]];
+        };
+        var lpp = jp('jshoulderl'), rpp = jp('jshoulderr');
+        if (lpp || rpp) shX = { L: Math.abs((lpp || rpp)[0]), R: Math.abs((rpp || lpp)[0]) };
+      }
+    } catch (e) { shX = null; }
+    var out = { ok: true, bodyY: [Math.round(prof.minY * 1000) / 1000, Math.round(prof.maxY * 1000) / 1000],
+      cutoffY: Math.round((prof.minY + 0.70 * (prof.maxY - prof.minY)) * 1000) / 1000,
+      rxRef: Math.round(prof.rxRef * 1000) / 1000, shX: shX, meshes: {} };
+    lastAttached.forEach(function (mesh) {
+      var dpos = mesh.geometry.attributes.position;
+      var cls = { total: dpos.count, insidePushed: 0, insideCluster: 0, insideLeg: 0,
+        insideClearance: 0, outside: 0, skippedNeck: 0, skippedShoulderInboard: 0,
+        skippedAxial: 0, skippedAboveBody: 0, maxDepthMm: 0, deepest: [],
+        guardPushHist: [0, 0, 0, 0, 0, 0, 0], guardPushMaxMm: 0 };
+      function noteInside(x, y, z, b, yFrac, depthMm, kind) {
+        if (depthMm > cls.maxDepthMm) cls.maxDepthMm = depthMm;
+        cls.deepest.push({ p: [Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000, Math.round(z * 1000) / 1000],
+          band: b, yFrac: Math.round(yFrac * 100) / 100, depthMm: depthMm, cls: kind });
+      }
+      for (var i = 0; i < dpos.count; i++) {
+        var x = dpos.getX(i), y = dpos.getY(i), z = dpos.getZ(i);
+        if (y > prof.maxY + 0.005) { cls.skippedAboveBody++; continue; }
+        var yFrac = (y - prof.minY) / (prof.maxY - prof.minY);
+        if (yFrac > 0.92) { cls.skippedNeck++; continue; }
+        var b = prof.bandOf(y), p = prof.bands[b];
+        if (!p || !p.n || !(p.rx > 0) || !(p.rzF > 0) || !(p.rzB > 0)) { cls.outside++; continue; }
+        if (p.legs) {
+          var side = x < p.cx ? p.legs.L : p.legs.R;
+          if (!side || !side.n || !(side.rx > 0) || !(side.rzF > 0) || !(side.rzB > 0)) { cls.outside++; continue; }
+          var eL = ellipseR(side, x - side.cx, z - side.cz);
+          if (eL.r < 0.015) { cls.skippedAxial++; continue; }
+          var depL = eL.er - eL.r;
+          if (depL > 0) { cls.insideLeg++; noteInside(x, y, z, b, yFrac, Math.round(depL * 1000), 'leg'); }
+          else if (eL.r < eL.er * 1.03 + 0.012) cls.insideClearance++;
+          else cls.outside++;
+          continue;
+        }
+        if (!p.nearAxis) { cls.outside++; continue; }
+        var e = ellipseR(p, x - p.cx, z - p.cz);
+        var clear = p.cluster ? 0.012 : 0.005;
+        var target = e.er * 1.03 + clear;
+        // Shoulder zone (same rule as the brick): inboard verts are
+        // skipped only when the push they need exceeds 30mm (a
+        // relocation); small clearance pushes are allowed, so those
+        // verts classify normally below.
+        if (yFrac > 0.85) {
+          if (!shX) { cls.skippedShoulderInboard++; continue; }
+          var jx = x < p.cx ? shX.L : shX.R;
+          if (Math.abs(x - p.cx) < jx - 0.01) {
+            // Guard-zone push histogram (10mm bins, last is 60mm+):
+            // sizes the small-push allowance — straps need a
+            // relocation (~60mm), jacket panels a clearance fix.
+            var needMm = Math.max(0, Math.round((target - e.r) * 1000));
+            if (needMm > cls.guardPushMaxMm) cls.guardPushMaxMm = needMm;
+            var hb = Math.min(6, Math.floor(needMm / 10));
+            cls.guardPushHist[hb]++;
+            if (guardSmall && target - e.r > 0.03) { cls.skippedShoulderInboard++; continue; }
+          }
+        }
+        var depth = e.er - e.r;
+        if (depth > 0) {
+          if (p.cluster) cls.insideCluster++; else cls.insidePushed++;
+          noteInside(x, y, z, b, yFrac, Math.round(depth * 1000), p.cluster ? 'cluster' : 'pushed-band');
+        } else {
+          if (e.r < target) cls.insideClearance++;
+          else cls.outside++;
+        }
+      }
+      cls.deepest.sort(function (a, b2) { return b2.depthMm - a.depthMm; });
+      cls.deepest = cls.deepest.slice(0, 12);
+      out.meshes[mesh.name] = cls;
+    });
+    // Cover-layer clearance (JACKETS vs the target's own singlet):
+    // per 5cm height bin, the attached garment's front extent minus
+    // the cover mesh's front extent (positive = garment outside the
+    // cover), and the same at the back. No ellipse — direct extents.
+    if (coverMeshName) {
+      var cover = meshByName(coverMeshName);
+      if (cover && cover.visible !== false) {
+        var cpos = cover.geometry.attributes.position;
+        var bins = {};
+        function binOf(yy) { return Math.round(yy * 20) / 20; }
+        for (var ci2 = 0; ci2 < cpos.count; ci2++) {
+          var bn = binOf(cpos.getY(ci2));
+          var ent = bins[bn] || (bins[bn] = { cMaxZ: -Infinity, cMinZ: Infinity, gMaxZ: -Infinity, gMinZ: Infinity, gMaxX: 0 });
+          if (cpos.getZ(ci2) > ent.cMaxZ) ent.cMaxZ = cpos.getZ(ci2);
+          if (cpos.getZ(ci2) < ent.cMinZ) ent.cMinZ = cpos.getZ(ci2);
+        }
+        lastAttached.forEach(function (mesh) {
+          var dpos = mesh.geometry.attributes.position;
+          for (var gi = 0; gi < dpos.count; gi++) {
+            var bn2 = binOf(dpos.getY(gi));
+            var ent2 = bins[bn2];
+            if (!ent2) continue; // NOTE: was `return` (PS-9-fix, 2026-11-24)
+            // — it aborted the whole mesh scan at the first vert outside
+            // the cover mesh's Y range, so gMaxZ/gMinZ came from a
+            // prefix of the verts (the TOPS/Astrid -303 mm was this bug;
+            // the true worst bin is -45 mm).
+            if (dpos.getZ(gi) > ent2.gMaxZ) ent2.gMaxZ = dpos.getZ(gi);
+            if (dpos.getZ(gi) < ent2.gMinZ) ent2.gMinZ = dpos.getZ(gi);
+            var ax = Math.abs(dpos.getX(gi));
+            if (ax > ent2.gMaxX) ent2.gMaxX = ax;
+          }
+        });
+        var rows = [], minFront = Infinity, minBack = Infinity;
+        Object.keys(bins).sort().forEach(function (k) {
+          var e2 = bins[k];
+          if (e2.gMaxZ === -Infinity) return;
+          var front = Math.round((e2.gMaxZ - e2.cMaxZ) * 1000);
+          var back = Math.round((e2.cMinZ - e2.gMinZ) * 1000);
+          if (front < minFront) minFront = front;
+          if (back < minBack) minBack = back;
+          rows.push({ y: +k, frontMm: front, backMm: back });
+        });
+        out.cover = { mesh: coverMeshName, minFrontMm: minFront === Infinity ? null : minFront,
+          minBackMm: minBack === Infinity ? null : minBack, rows: rows };
+      } else {
+        out.cover = { mesh: coverMeshName, error: 'not-found-or-hidden' };
+      }
+    }
+    return out;
   };
 
   // ---- boot ----
