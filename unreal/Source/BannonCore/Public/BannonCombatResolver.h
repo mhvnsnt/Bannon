@@ -37,6 +37,19 @@
 // (the spot vocabulary has none — reversals feed Flow only); rope runs feed the Shot
 // Caller only (Flow has no rope-run kind). Those are vocabulary facts, not gaps.
 //
+// M5 — THE WIRED-MOVE ENTRY (ExecuteWiredMove): a move request (a DataTable row,
+// referenced by MoveID) flows in here, and the resolver runs it through the move-
+// execution physics seam (UBannonMoveExecutionPhysics) BEFORE the choreography plays:
+// lift / struggle / exertion / balance, for EVERY move kind. The seam decides whether
+// the move completes, how much it costs, and what it does; this entry routes the result
+// to the typed paths above (strike / grapple / dive / taunt / pin) or, for a botched
+// lift, applies the botch damage directly. The typed entries stay as they are for
+// callers that already resolved physics elsewhere (turnbuckle smashes, weapon swings,
+// direct Blueprint calls). Stamina rule on this path: the typed entry spends the row
+// cost when it runs; ExecuteWiredMove spends everything the typed entry did not (the
+// hoist drain + the botch cost, or the full cost when no typed entry ran) — the row
+// cost is never charged twice.
+//
 // VERIFICATION: STRUCTURALLY_VERIFIED — no UE toolchain in the sandbox. Every
 // cross-reference was checked by hand against the headers it calls (see the W5
 // report). First real UE compile is still ahead.
@@ -44,9 +57,11 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Engine/DataTable.h"
 #include "BannonShotCaller.h"
 #include "BannonFlowScorer.h"
 #include "BannonMoveData.h"
+#include "BannonMoveExecutionPhysics.h"
 #include "BannonCombatTiming.h"
 #include "BannonCombatResolver.generated.h"
 
@@ -87,6 +102,37 @@ public:
 	 * in C++ yet. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Resolver")
 	UBannonCrowdWeaponHandoff* CrowdWeaponHandoff = nullptr;
+
+	/** The move-execution physics seam (on the match manager; auto-found on BeginPlay
+	 * if unset). ExecuteWiredMove runs every move through it before routing. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Resolver")
+	UBannonMoveExecutionPhysics* MovePhysics = nullptr;
+
+	/** The move DataTable ExecuteWiredMove looks rows up in (DT_BannonMoves_2K, or a
+	 * merged table). Set in Blueprint; the rows are cached on first use. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Resolver")
+	UDataTable* MoveTable = nullptr;
+
+	// ── wired-move execution (M5 — the physics seam entry) ───────────────────────────────
+	/** Execute a wired move: look the row up by MoveID, run it through the physics seam
+	 * (lift / struggle / exertion / balance), and route the result to the typed path
+	 * for its EngineKind — strike / grapple / dive / taunt / pin — or apply the botch
+	 * damage directly when the physics failed the lift. Submissions lock the hold on
+	 * (or refuse it) through the seam and start the per-tick hold; positions run the
+	 * gates and spend the cost but route no damage (they are setups — the positioning
+	 * caller reports the whip/corner steps itself). Returns the full execution: the
+	 * outcome, the gate verdicts, the damage applied, the stamina spent, the hoist
+	 * rate / teeter for the choreography, and the post-move stabilities (corrected
+	 * from the fighters' real state after damage). A bad request (no table, unknown
+	 * MoveID, no victim when one is needed) returns a Failed execution and spends
+	 * nothing. */
+	UFUNCTION(BlueprintCallable, Category="Bannon|Combat")
+	FBannonMoveExecution ExecuteWiredMove(const FBannonMoveRequest& Request);
+
+	/** Reload the cached move rows from MoveTable (after a re-import). The cache loads
+	 * lazily on the first ExecuteWiredMove; call this when the table changes. */
+	UFUNCTION(BlueprintCallable, Category="Bannon|Combat")
+	void RefreshMoveCache();
 
 	// ── typed resolution (the fan-out — see the header comment) ───────────────────────────
 	/** A strike lands: crowd + spot-bonus scaled damage through ApplyImpact, Shot Caller
@@ -221,6 +267,7 @@ public:
 	UBannonShotCaller* GetShotCaller() const { return ShotCaller; }
 	UBannonCrowd* GetCrowd() const { return Crowd; }
 	ABannonArena* GetArena() const { return Arena; }
+	UBannonMoveExecutionPhysics* GetMovePhysics() const { return MovePhysics; }
 
 protected:
 	virtual void BeginPlay() override;
@@ -247,6 +294,21 @@ private:
 	/** The shared damage path: scale, apply, accumulate crowd energy. Returns final damage. */
 	float ApplyScaledDamage(ABannonFighter* Attacker, ABannonFighter* Victim, float Damage);
 
+	/** Find a move row by id in the cached table (loads the cache on first use).
+	 * False when there is no table or the id is not in it. */
+	bool FindMoveRow(FName MoveID, FBannonMoveRow& OutMove);
+
+	/** Apply a botched / degraded lift's damage directly (no typed path — the move did
+	 * not land as choreographed, so there is no Shot Caller report and no Flow link).
+	 * The damage is UNSCALED (the crowd does not make physics hit harder) but it still
+	 * feeds the frame-energy accumulator, and the crowd reacts to the botch at the
+	 * victim's position. */
+	void ApplyBotchDamage(ABannonFighter* Attacker, ABannonFighter* Victim, const FBannonMoveExecution& Exec);
+
 	int32 NearFallCount = 0;
 	float FrameImpactEnergy = 0.0f;
+
+	/** Cached move rows from MoveTable (loaded lazily, reloaded by RefreshMoveCache). */
+	TArray<FBannonMoveRow> CachedMoves;
+	bool bMovesCached = false;
 };
