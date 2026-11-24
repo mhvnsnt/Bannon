@@ -319,7 +319,7 @@ function check(name, cond, extra) {
 (async () => {
   console.log('== brick loads ==');
   check('brick registered', !!B);
-  check('version set', B && B.version === '1.4.0', B && B.version);
+  check('version set', B && B.version === '1.5.0', B && B.version);
   check('enabled by default', B && B.enabled === true);
   check('kill switch blocks setColor', (() => {
     B.enabled = false;
@@ -338,7 +338,7 @@ function check(name, cond, extra) {
     B.slots && Object.keys(B.slots.slots).length);
   check('donors loaded (50 mesh names)', B.donors && Object.keys(B.donors.donors).length === 50,
     B.donors && Object.keys(B.donors.donors).length);
-  check('paint registry loaded (31 designs)', B.paintDesigns && B.paintDesigns.designs.length === 31,
+  check('paint registry loaded (32 designs)', B.paintDesigns && B.paintDesigns.designs.length === 32,
     B.paintDesigns && B.paintDesigns.designs.length);
   check('loadData is cached (same promise)', B.loadData() === B._dataPromise);
 
@@ -372,7 +372,7 @@ function check(name, cond, extra) {
   check('donorsFor verifiedOnly filters', verified.length <= donors.length &&
     verified.every((d) => d.verified_on_web_upgrade));
   const paints = B.listPaintDesigns();
-  check('listPaintDesigns returns 31', paints.length === 31, paints.length);
+  check('listPaintDesigns returns 32', paints.length === 32, paints.length);
   check('paint design vpw2_02 present', paints.some((p) => p.id === 'vpw2_02'));
 
   console.log('== colors (stubbed fighter) ==');
@@ -457,6 +457,127 @@ function check(name, cond, extra) {
     B.setPaintOpacity(fakeFighter(['M_Head']), 0.5).reason === 'no-paint');
   check('clearFacePaint with no paint -> no-paint',
     B.clearFacePaint(fakeFighter(['M_Head'])).reason === 'no-paint');
+
+  console.log('== beards (PS-7) ==');
+  check('beardStyles has 4 styles',
+    B.beardStyles && Object.keys(B.beardStyles).length === 4, B.beardStyles && Object.keys(B.beardStyles));
+  check('beard style rects are valid UV boxes', (() => {
+    return Object.values(B.beardStyles).every((s) =>
+      s.file && s.file.endsWith('.png') && s.label && s.rect &&
+      s.rect.u0 >= 0 && s.rect.u0 < s.rect.u1 && s.rect.u1 <= 1 &&
+      s.rect.v0 >= 0 && s.rect.v0 < s.rect.v1 && s.rect.v1 <= 1);
+  })(), B.beardStyles);
+  check('listBeardStyles returns 4 with labels',
+    B.listBeardStyles().length === 4 &&
+    B.listBeardStyles().every((s) => s.id && s.name && s.file && s.rect), B.listBeardStyles());
+  check('beardNaturalTint is a valid hex color',
+    B._parseHexColor(B.beardNaturalTint) !== null, B.beardNaturalTint);
+  check('_parseHexColor parses #rrggbb, #rgb, rejects junk', (() => {
+    const a = B._parseHexColor('#808080');
+    const b = B._parseHexColor('#fff');
+    return a && Math.abs(a[0] - 128 / 255) < 1e-9 &&
+      b && b[0] === 1 && b[1] === 1 && b[2] === 1 &&
+      B._parseHexColor('nope') === null && B._parseHexColor(null) === null;
+  })());
+  check('_tintImageData tints by relative luminance, keeps alpha', (() => {
+    // lum 0.25 grey + #808080 tint -> half the tint (64), alpha untouched.
+    const d1 = new Uint8ClampedArray([64, 64, 64, 200]);
+    B._tintImageData(d1, '#808080');
+    // lum 0.5 grey + #ff0000 -> full red (clamped), green/blue zero.
+    const d2 = new Uint8ClampedArray([128, 128, 128, 255]);
+    B._tintImageData(d2, '#ff0000');
+    // lum 0.5 grey + #808080 -> the tint itself (within rounding).
+    const d3 = new Uint8ClampedArray([128, 128, 128, 255]);
+    B._tintImageData(d3, '#808080');
+    return d1[0] === 64 && d1[3] === 200 &&
+      d2[0] === 255 && d2[1] === 0 && d2[2] === 0 &&
+      Math.abs(d3[0] - 128) <= 1 && d3[3] === 255;
+  })());
+  const beardBadArgs = await B.addBeard(fakeFighter(['M_Head']), null);
+  check('addBeard null style -> bad-args', beardBadArgs.reason === 'bad-args', beardBadArgs);
+  const beardBadColor = await B.addBeard(fakeFighter(['M_Head']), 'full', { color: 'nope' });
+  check('addBeard invalid color -> bad-args', beardBadColor.reason === 'bad-args', beardBadColor);
+  const beardFail = await B.addBeard(fakeFighter(['M_Head']), 'full');
+  check('addBeard with failing image -> beard-load-failed',
+    beardFail.reason === 'beard-load-failed', beardFail);
+  check('getBeard null when no beard', B.getBeard(fakeFighter(['M_Head'])) === null);
+  check('removeBeard with no beard -> no-beard',
+    B.removeBeard(fakeFighter(['M_Head'])).reason === 'no-beard');
+  check('_layersForMesh orders beard under paint under logos', (() => {
+    const f = fakeFighter(['M_Head']);
+    const st = B._state(f);
+    const beardImg = { tag: 'beard' }, paintImg = { tag: 'paint' }, logoImg = { tag: 'logo' };
+    st.beard = { style: 'full', _image: beardImg, _rect: { u0: 0.2, v0: 0.4, u1: 0.8, v1: 0.75 }, opacity: 1 };
+    st.facePaint = { paintId: 'x', _image: paintImg, _rect: { u0: 0.25, v0: 0.25, u1: 0.75, v1: 0.75 }, opacity: 1 };
+    st.logos.M_Head = [{ _image: logoImg, u: 0.5, v: 0.5, w: 0.1, h: 0.1 }];
+    const layers = B._layersForMesh(f, 'M_Head');
+    return layers.length === 3 && layers[0].image === beardImg &&
+      layers[1].image === paintImg && layers[2].image === logoImg;
+  })());
+  check('getBeard returns public fields only (no _image/_rect)', (() => {
+    const f = fakeFighter(['M_Head']);
+    B._state(f).beard = { style: 'goatee', color: '#8a8378', url: 'x.png', opacity: 0.9,
+      _image: {}, _rect: { u0: 0, v0: 0, u1: 1, v1: 1 } };
+    const g = B.getBeard(f);
+    return g && g.style === 'goatee' && g.color === '#8a8378' &&
+      !('_image' in g) && !('_rect' in g);
+  })());
+  check('removeBeard clears the beard', (() => {
+    const f = fakeFighter(['M_Head']);
+    B._state(f).beard = { style: 'full', _image: {}, _rect: {} };
+    const r = B.removeBeard(f);
+    return r.ok === true && B.getBeard(f) === null;
+  })());
+  check('applyCustomization round-trips beard state (images stripped)', await (async () => {
+    const f = fakeFighter(['M_Head']);
+    await B.applyCustomization(f, {
+      parts: {}, colors: {}, logos: {}, facePaint: null,
+      beard: { style: 'full', color: '#8a8378', url: 'assets/creation/beards/beard_full_punk.png', opacity: 0.9 },
+    });
+    const st = B._state(f);
+    // Re-apply fails the image load under the stub, but the state
+    // survives with _image/_rect stripped (no crash, no leak).
+    return st.beard && st.beard.style === 'full' && st.beard.color === '#8a8378' &&
+      !st.beard._image && !st.beard._rect;
+  })());
+  check('reset clears the beard', (() => {
+    const f = fakeFighter(['M_Head']);
+    B._state(f).beard = { style: 'full', _image: {}, _rect: {} };
+    B.reset(f);
+    return B.getBeard(f) === null;
+  })());
+  check('_restoreCombinations restores a hidden card', (() => {
+    const f = fakeFighter(['M_Head', 'M_Combinations']);
+    const combo = f.model._meshes.find((m) => m.name === 'M_Combinations');
+    combo.visible = false;
+    B._state(f).beard = { style: 'full', _hidCombinations: true };
+    const r = B._restoreCombinations(f);
+    return r === true && combo.visible === true;
+  })());
+  check('_restoreCombinations no-ops without the flag', (() => {
+    const f = fakeFighter(['M_Head', 'M_Combinations']);
+    const combo = f.model._meshes.find((m) => m.name === 'M_Combinations');
+    combo.visible = false;
+    B._state(f).beard = { style: 'full' };
+    const r = B._restoreCombinations(f);
+    return r === false && combo.visible === false;
+  })());
+  check('removeBeard restores the hidden card', (() => {
+    const f = fakeFighter(['M_Head', 'M_Combinations']);
+    const combo = f.model._meshes.find((m) => m.name === 'M_Combinations');
+    combo.visible = false;
+    B._state(f).beard = { style: 'full', _hidCombinations: true };
+    const r = B.removeBeard(f);
+    return r.ok === true && combo.visible === true && B.getBeard(f) === null;
+  })());
+  check('reset restores the hidden card', (() => {
+    const f = fakeFighter(['M_Head', 'M_Combinations']);
+    const combo = f.model._meshes.find((m) => m.name === 'M_Combinations');
+    combo.visible = false;
+    B._state(f).beard = { style: 'full', _hidCombinations: true };
+    B.reset(f);
+    return combo.visible === true && B.getBeard(f) === null;
+  })());
 
   console.log('== attires (no model sources loaded) ==');
   check('listAttires empty without BANNON_MODEL_SOURCES', B.listAttires('LOCOMOTIVE').length === 0);
