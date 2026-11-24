@@ -5,17 +5,24 @@
 // or + (empty) box. Pick a row and its picker appears underneath: tops,
 // vests, and jackets are separate layers, so a shirt and a jacket can be
 // worn together — the 2K layering way. ACCEPT saves.
+//
+// PS-8 wires the pickers to the real 2K26 catalog: TOPS (1,074), BRASSIERE
+// (279) on the Tops 2 row, JACKETS (1,291), OUTFITS (432) + COMBINATION
+// (173), ELBOW_PADS (325). The old one-item placeholders stay as Legacy
+// options so old profiles keep working.
 import { useState } from 'react';
 import { Check } from 'lucide-react';
 import type { SuperstarProfile } from '../../types/character';
 import {
-    setSlotItem,
-    toggleAccessory,
+    categoryItem,
+    setCategoryItem,
     upperBodyRowCount,
     type UpperBodyRow,
 } from '../../data/layers';
+import type { Caw2k26Part } from '../../data/caw2k26';
 import { K2CategoryList, type K2CategoryItem } from './K2CategoryList';
 import { K2_COLORS } from './k2Theme';
+import { PartBrowser } from './PartBrowser';
 
 type ProfilePatch = Partial<SuperstarProfile>;
 
@@ -23,10 +30,14 @@ interface UpperRow {
     id: UpperBodyRow;
     label: string;
     hint: string;
-    /** Picker choices for this row; empty means "nothing to pick yet". */
-    options?: { id: string | null; label: string }[];
-    /** Which item ids this row's picker owns (for the active highlight). */
-    prefixes?: string[];
+    /** Catalog categories for this row's picker. */
+    categories: string[];
+    /** Where the pick lands. */
+    target: 'upperBody' | 'accessories';
+    /** Legacy ids for this slot (shown as Legacy options). */
+    legacyOptions?: { id: string; label: string }[];
+    /** Legacy id prefixes, replaced when a catalog part is picked. */
+    legacyPrefixes: string[];
 }
 
 const UPPER_ROWS: UpperRow[] = [
@@ -34,46 +45,54 @@ const UPPER_ROWS: UpperRow[] = [
         id: 'tops',
         label: 'Tops',
         hint: 'The main shirt or singlet. Worn under a jacket.',
-        options: [
-            { id: null, label: 'None' },
-            { id: 'upper_shirt', label: 'Shirt' },
-        ],
-        prefixes: ['upper_shirt', 'shirt_'],
+        categories: ['TOPS'],
+        target: 'upperBody',
+        legacyOptions: [{ id: 'upper_shirt', label: 'Shirt (legacy)' }],
+        legacyPrefixes: ['upper_shirt'],
     },
     {
         id: 'tops2',
         label: 'Tops 2',
-        hint: 'A second layer over the top — a vest.',
-        options: [
-            { id: null, label: 'None' },
-            { id: 'upper_vest', label: 'Vest' },
-        ],
-        prefixes: ['upper_vest'],
+        hint: 'A second layer over the top — a brassiere or vest.',
+        categories: ['BRASSIERE'],
+        target: 'upperBody',
+        legacyOptions: [{ id: 'upper_vest', label: 'Vest (legacy)' }],
+        legacyPrefixes: ['upper_vest'],
     },
     {
         id: 'jackets',
         label: 'Jackets',
         hint: 'The outer layer, worn over everything else.',
-        options: [
-            { id: null, label: 'None' },
-            { id: 'upper_jacket', label: 'Jacket' },
-        ],
-        prefixes: ['upper_jacket', 'jacket_'],
+        categories: ['JACKETS'],
+        target: 'upperBody',
+        legacyOptions: [{ id: 'upper_jacket', label: 'Jacket (legacy)' }],
+        legacyPrefixes: ['upper_jacket'],
     },
     {
         id: 'outfits',
         label: 'Outfits',
-        hint: 'Full one-piece outfits. None in the wardrobe yet — they arrive with the 2K content pull.',
+        hint: 'Full one-piece outfits, plus combinations (matched top + bottom sets).',
+        categories: ['OUTFITS', 'COMBINATION'],
+        target: 'upperBody',
+        legacyPrefixes: [],
     },
     {
         id: 'elbowLeft',
         label: 'Elbow Pad (Left)',
         hint: 'Elbow pads come as a pair — switching one switches both.',
+        categories: ['ELBOW_PADS'],
+        target: 'accessories',
+        legacyOptions: [{ id: 'acc_elbowpads', label: 'Elbow Pads (legacy)' }],
+        legacyPrefixes: ['acc_elbowpads'],
     },
     {
         id: 'elbowRight',
         label: 'Elbow Pad (Right)',
         hint: 'Elbow pads come as a pair — switching one switches both.',
+        categories: ['ELBOW_PADS'],
+        target: 'accessories',
+        legacyOptions: [{ id: 'acc_elbowpads', label: 'Elbow Pads (legacy)' }],
+        legacyPrefixes: ['acc_elbowpads'],
     },
 ];
 
@@ -87,6 +106,7 @@ export function UpperBodyScreen({
     onAccept?: () => void;
 }) {
     const [activeId, setActiveId] = useState<UpperBodyRow>('tops');
+    const [pickerCategoryByRow, setPickerCategoryByRow] = useState<Record<string, string>>({});
 
     const items: K2CategoryItem[] = UPPER_ROWS.map((row) => {
         const count = upperBodyRowCount(profile, row.id);
@@ -99,17 +119,26 @@ export function UpperBodyScreen({
     });
 
     const activeRow = UPPER_ROWS.find((r) => r.id === activeId) ?? UPPER_ROWS[0];
-    const hasElbowPads = (profile.accessories ?? []).some((i) => i.ItemID === 'acc_elbowpads');
-    const equippedUpperId = (prefixes: string[]) =>
-        profile.clothing.upperBody.find((i) => prefixes.some((p) => i.ItemID.startsWith(p)))?.ItemID ?? null;
+    const activeCategory = pickerCategoryByRow[activeRow.id] ?? activeRow.categories[0];
 
-    const pickUpper = (itemId: string | null, prefixes: string[]) => {
-        onChange({
-            clothing: {
-                ...profile.clothing,
-                upperBody: setSlotItem(profile.clothing.upperBody, itemId, prefixes),
-            },
-        });
+    const targetList =
+        activeRow.target === 'upperBody'
+            ? profile.clothing.upperBody
+            : (profile.accessories ?? []);
+
+    const selectedId =
+        categoryItem(targetList, activeCategory)?.ItemID ??
+        targetList.find((i) => activeRow.legacyPrefixes.some((p) => i.ItemID.startsWith(p)))
+            ?.ItemID ??
+        null;
+
+    const applyPick = (category: string, itemId: string | null) => {
+        const next = setCategoryItem(targetList, category, itemId, activeRow.legacyPrefixes);
+        if (activeRow.target === 'upperBody') {
+            onChange({ clothing: { ...profile.clothing, upperBody: next } });
+        } else {
+            onChange({ accessories: next });
+        }
     };
 
     return (
@@ -126,58 +155,18 @@ export function UpperBodyScreen({
                 </div>
                 <p className="text-[11px] text-neutral-400 leading-relaxed mb-3">{activeRow.hint}</p>
 
-                {activeRow.options && activeRow.prefixes ? (
-                    <div className="grid grid-cols-2 gap-2">
-                        {activeRow.options.map((option) => {
-                            const current = equippedUpperId(activeRow.prefixes!);
-                            const isActive = option.id === null ? current === null : current === option.id;
-                            return (
-                                <button
-                                    key={option.label}
-                                    type="button"
-                                    onClick={() => pickUpper(option.id, activeRow.prefixes!)}
-                                    className="px-2 py-2.5 text-xs font-bold uppercase tracking-wider border transition-colors cursor-pointer"
-                                    style={
-                                        isActive
-                                            ? { backgroundColor: K2_COLORS.red, borderColor: K2_COLORS.red, color: '#fff' }
-                                            : {
-                                                  backgroundColor: K2_COLORS.panelDark,
-                                                  borderColor: K2_COLORS.panelBorder,
-                                                  color: K2_COLORS.muted,
-                                              }
-                                    }
-                                >
-                                    {option.label}
-                                </button>
-                            );
-                        })}
-                    </div>
-                ) : activeRow.id === 'elbowLeft' || activeRow.id === 'elbowRight' ? (
-                    <button
-                        type="button"
-                        onClick={() =>
-                            onChange({
-                                accessories: toggleAccessory(profile.accessories, 'acc_elbowpads'),
-                            })
-                        }
-                        className="w-full px-2 py-2.5 text-xs font-bold uppercase tracking-wider border transition-colors cursor-pointer"
-                        style={
-                            hasElbowPads
-                                ? { backgroundColor: K2_COLORS.red, borderColor: K2_COLORS.red, color: '#fff' }
-                                : {
-                                      backgroundColor: K2_COLORS.panelDark,
-                                      borderColor: K2_COLORS.panelBorder,
-                                      color: K2_COLORS.muted,
-                                  }
-                        }
-                    >
-                        {hasElbowPads ? 'Elbow pads on — take them off' : 'Put elbow pads on'}
-                    </button>
-                ) : (
-                    <p className="text-[11px] text-neutral-500 leading-relaxed">
-                        Nothing to pick here yet. (Kept as a placeholder so the row list matches 2K.)
-                    </p>
-                )}
+                <PartBrowser
+                    categories={activeRow.categories}
+                    activeCategory={activeCategory}
+                    onCategoryChange={(next) =>
+                        setPickerCategoryByRow((prev) => ({ ...prev, [activeRow.id]: next }))
+                    }
+                    selectedId={selectedId}
+                    onPick={(part: Caw2k26Part | null) => applyPick(activeCategory, part?.itemId ?? null)}
+                    showNone
+                    legacyOptions={activeRow.legacyOptions}
+                    onPickLegacy={(id) => applyPick(activeCategory, id)}
+                />
             </div>
 
             {onAccept && (

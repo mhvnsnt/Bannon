@@ -51,15 +51,25 @@ import {
     LAYER_MAX_BODY,
     PART_POINTS_MAX,
     attireLayersUsed,
+    attirePartItems,
     bodyLayersUsed,
+    categoryItem,
     countParts,
+    hexToRgb,
     makeItem,
-    setSlotItem,
+    rgbToHex,
+    setCategoryItem,
     toggleAccessory,
     totalImages,
     totalParts,
     type AttireSlotId,
 } from '../data/layers';
+// 2K26 catalog browser (PS-8): the real 14,440-part catalog, browsable from
+// every picker in the suite, plus the layer-stack panel.
+import type { Caw2k26Part } from '../data/caw2k26';
+import { caw2k26PartByItemId } from '../data/caw2k26-parts-wiring';
+import { PartBrowser } from '../components/wwe2k/PartBrowser';
+import { LayerStackPanel } from '../components/wwe2k/LayerStackPanel';
 // Frontend lane: the imported-model catalogue drives the whole-model and
 // parts-mixing panels — every rigged model is selectable as an attire body,
 // and parts mix across games as the full-pull lane delivers them.
@@ -96,7 +106,7 @@ type HubId =
 
 type CawSection = 'menu' | 'face' | 'body' | 'attire' | 'info' | 'weight' | 'style' | 'stats';
 type FacePanelId = 'face' | 'face_details' | 'makeup' | 'hair';
-type AttireView = 'slots' | 'parts' | 'upper' | 'lower' | 'headwear' | 'masks' | 'accessories' | 'personas' | 'model' | 'mixparts';
+type AttireView = 'slots' | 'parts' | 'upper' | 'lower' | 'headwear' | 'masks' | 'accessories' | 'layers' | 'personas' | 'model' | 'mixparts';
 
 interface HubCategory {
     id: Exclude<HubId, 'hub'>;
@@ -249,6 +259,13 @@ export default function CreationSuite() {
     const [attireView, setAttireView] = useState<AttireView>('slots');
     const [attireSlot, setAttireSlot] = useState<AttireSlotId>('ring1');
     const [attirePartsActive, setAttirePartsActive] = useState('upper');
+    // Each part browser remembers its last-browsed category, keyed by the
+    // picker that owns it ('hair', 'scars', 'headwear', ...).
+    const [pickerCategoryByKey, setPickerCategoryByKey] = useState<Record<string, string>>({});
+    const pickerCategory = (key: string, fallback: string): string =>
+        pickerCategoryByKey[key] ?? fallback;
+    const setPickerCategory = (key: string, category: string) =>
+        setPickerCategoryByKey((prev) => ({ ...prev, [key]: category }));
     const [movesetSection, setMovesetSection] = useState('moves_standing');
     const [activePersonaId, setActivePersonaId] = useState('persona_default');
     const [logOpen, setLogOpen] = useState(false);
@@ -302,6 +319,41 @@ export default function CreationSuite() {
             }
             return next;
         });
+    };
+
+    // --- 2K26 part-browser pick helpers (PS-8) ---
+    // One helper per profile home, so every browser's onPick is a one-liner.
+    type FaceExtraField = 'headShape' | 'headOther' | 'eyes' | 'eyebrows' | 'lips';
+    const setFaceExtra = (field: FaceExtraField, part: Caw2k26Part | null) =>
+        setProfile((prev) => ({
+            ...prev,
+            caw2k26: {
+                ...prev.caw2k26,
+                faceExtras: { ...prev.caw2k26?.faceExtras, [field]: part?.itemId },
+            },
+        }));
+    const toggleFaceString = (field: 'scars' | 'blemishes', part: Caw2k26Part) =>
+        setProfile((prev) => {
+            const current = prev.face[field] ?? [];
+            const next = current.includes(part.itemId)
+                ? current.filter((id) => id !== part.itemId)
+                : [...current, part.itemId];
+            return { ...prev, face: { ...prev.face, [field]: next } };
+        });
+    const pickPaintLayer = (field: 'paintLayers' | 'makeupLayers', itemId: string | null) =>
+        setProfile((prev) => ({
+            ...prev,
+            face: { ...prev.face, [field]: itemId ? [makeItem(itemId)] : [] },
+        }));
+    const setHairColor = (hex: string) => {
+        const { r, g, b } = hexToRgb(hex);
+        setProfile((prev) => ({
+            ...prev,
+            hair: {
+                ...prev.hair,
+                style: { ...prev.hair.style, ColorOverride: { r, g, b, a: 1 } },
+            },
+        }));
     };
 
     // Load active profile from Supabase on mount
@@ -571,51 +623,40 @@ export default function CreationSuite() {
             return (
                 <div className="space-y-4">
                     <div className="bg-neutral-900 border border-neutral-800 p-4 rounded-xl">
-                        <label className="block text-xs font-bold text-neutral-400 uppercase mb-3 flex items-center justify-between">
+                        <label className="block text-xs font-bold text-neutral-400 uppercase mb-1 flex items-center justify-between">
                             <span>Facial Scars</span>
-                            <span className="text-indigo-400">0/3 Layers</span>
+                            <span className="text-red-400">{profile.face.scars.length} layer{profile.face.scars.length === 1 ? '' : 's'}</span>
                         </label>
-                        <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
-                            {['scar_cheek_L', 'scar_cheek_R', 'scar_eye_L', 'scar_eye_R', 'scar_lip', 'scar_forehead', 'scar_burn', 'scar_claw'].map(scar => (
-                                <button
-                                    key={scar}
-                                    className="relative aspect-square rounded-lg border-2 border-neutral-800 bg-neutral-950 overflow-hidden hover:border-indigo-500 transition-colors group"
-                                >
-                                    <div className="absolute inset-0 flex items-center justify-center">
-                                        {/* Visual placeholder for a scar */}
-                                        <div className="w-1/2 h-1 bg-red-900/50 rotate-45 rounded-full" />
-                                    </div>
-                                    <div className="absolute bottom-0 inset-x-0 bg-black/80 py-1 px-1">
-                                        <span className="block text-[8px] font-bold text-center text-neutral-400 uppercase truncate">
-                                            {scar.replace('scar_', '')}
-                                        </span>
-                                    </div>
-                                </button>
-                            ))}
-                        </div>
+                        <p className="text-[11px] text-neutral-500 leading-relaxed mb-3">
+                            Tap a scar to add it, tap again to take it off. No cap — 2K&apos;s
+                            /3 is a reference, not a limit.
+                        </p>
+                        <PartBrowser
+                            categories={['SCARS', 'MARKS_SCARS']}
+                            activeCategory={pickerCategory('scars', 'SCARS')}
+                            onCategoryChange={(next) => setPickerCategory('scars', next)}
+                            mode="toggle"
+                            selectedIds={profile.face.scars}
+                            onToggle={(part) => toggleFaceString('scars', part)}
+                        />
                     </div>
 
                     <div className="bg-neutral-900 border border-neutral-800 p-4 rounded-xl">
-                        <label className="block text-xs font-bold text-neutral-400 uppercase mb-3 flex items-center justify-between">
-                            <span>Blemishes & Texture</span>
+                        <label className="block text-xs font-bold text-neutral-400 uppercase mb-1 flex items-center justify-between">
+                            <span>Blemishes &amp; Texture</span>
+                            <span className="text-red-400">{profile.face.blemishes.length} layer{profile.face.blemishes.length === 1 ? '' : 's'}</span>
                         </label>
-                        <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
-                            {['blemish_freckles', 'blemish_acne', 'blemish_moles', 'blemish_wrinkles_1', 'blemish_wrinkles_2'].map(blem => (
-                                <button
-                                    key={blem}
-                                    className="relative aspect-square rounded-lg border-2 border-neutral-800 bg-neutral-950 hover:border-indigo-500 transition-colors"
-                                >
-                                    <div className="absolute inset-0 flex items-center justify-center opacity-30">
-                                        <div className="w-full h-full bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-orange-900/20 to-transparent" />
-                                    </div>
-                                    <div className="absolute bottom-0 inset-x-0 bg-black/80 py-1 px-1">
-                                        <span className="block text-[8px] font-bold text-center text-neutral-400 uppercase truncate">
-                                            {blem.replace('blemish_', '')}
-                                        </span>
-                                    </div>
-                                </button>
-                            ))}
-                        </div>
+                        <p className="text-[11px] text-neutral-500 leading-relaxed mb-3">
+                            Tap to add, tap again to remove.
+                        </p>
+                        <PartBrowser
+                            categories={['HEAD_BLEMISHES', 'HEADWRINKLE']}
+                            activeCategory={pickerCategory('blemishes', 'HEAD_BLEMISHES')}
+                            onCategoryChange={(next) => setPickerCategory('blemishes', next)}
+                            mode="toggle"
+                            selectedIds={profile.face.blemishes}
+                            onToggle={(part) => toggleFaceString('blemishes', part)}
+                        />
                     </div>
                 </div>
             );
@@ -626,66 +667,227 @@ export default function CreationSuite() {
                 <div className="space-y-4">
                     <div className="bg-neutral-900 border border-neutral-800 p-4 rounded-xl">
                         <label className="block text-xs font-bold text-neutral-400 uppercase mb-2">Face Paint</label>
-                        <div className="grid grid-cols-2 gap-2">
-                            {['paint_none', 'paint_warrior', 'paint_skull', 'paint_clown'].map(paint => (
-                                <button
-                                    key={paint}
-                                    onClick={() => {
-                                        const newPaint = paint === 'paint_none' ? [] : [{ ItemID: paint, LayerOrder: 1, ColorOverride: { r: 1, g: 1, b: 1, a: 1 }, Opacity: 1 }];
-                                        setProfile(prev => ({ ...prev, face: { ...prev.face, paintLayers: newPaint } }));
-                                    }}
-                                    className={`p-3 rounded text-xs font-bold uppercase border transition-colors ${
-                                        (paint === 'paint_none' && profile.face.paintLayers.length === 0) ||
-                                        profile.face.paintLayers.some(p => p.ItemID === paint)
-                                            ? 'bg-indigo-600 border-indigo-500 text-white'
-                                            : 'bg-neutral-950 border-neutral-800 text-neutral-400 hover:border-neutral-700'
-                                    }`}
-                                >
-                                    {paint.replace('paint_', '')}
-                                </button>
-                            ))}
-                        </div>
+                        <PartBrowser
+                            categories={['FACE_PAINT']}
+                            activeCategory="FACE_PAINT"
+                            selectedId={profile.face.paintLayers[0]?.ItemID ?? null}
+                            onPick={(part) => pickPaintLayer('paintLayers', part?.itemId ?? null)}
+                            showNone
+                            legacyOptions={[
+                                { id: 'paint_warrior', label: 'Warrior (legacy)' },
+                                { id: 'paint_skull', label: 'Skull (legacy)' },
+                                { id: 'paint_clown', label: 'Clown (legacy)' },
+                            ]}
+                            onPickLegacy={(id) => pickPaintLayer('paintLayers', id)}
+                        />
+                    </div>
+                    <div className="bg-neutral-900 border border-neutral-800 p-4 rounded-xl">
+                        <label className="block text-xs font-bold text-neutral-400 uppercase mb-2">Make-Up</label>
+                        <PartBrowser
+                            categories={['MAKE_UP']}
+                            activeCategory="MAKE_UP"
+                            selectedId={profile.face.makeupLayers[0]?.ItemID ?? null}
+                            onPick={(part) => pickPaintLayer('makeupLayers', part?.itemId ?? null)}
+                            showNone
+                        />
                     </div>
                 </div>
             );
         }
 
         if (panelId === 'hair') {
+            const hairColorHex = profile.hair.style.ColorOverride
+                ? rgbToHex(profile.hair.style.ColorOverride)
+                : '#1a1a1a';
+            const twoTone = profile.caw2k26?.hairExtras?.twoTone;
+            const updateTwoTone = (patch: {
+                color2?: { r: number; g: number; b: number; a: number };
+                blendPosition?: number;
+                sharpness?: number;
+            }) =>
+                setProfile((prev) => {
+                    const prevTwoTone = prev.caw2k26?.hairExtras?.twoTone ?? {
+                        color2: { r: 0.5, g: 0.5, b: 0.5, a: 1 },
+                        blendPosition: 0.5,
+                        sharpness: 0.5,
+                    };
+                    return {
+                        ...prev,
+                        caw2k26: {
+                            ...prev.caw2k26,
+                            hairExtras: {
+                                ...prev.caw2k26?.hairExtras,
+                                twoTone: { ...prevTwoTone, ...patch },
+                            },
+                        },
+                    };
+                });
+            const facialHairId = profile.hair.facialHair?.ItemID ?? 'none';
             return (
                 <div className="space-y-4">
                     <div className="bg-neutral-900 border border-neutral-800 p-4 rounded-xl">
                         <label className="block text-xs font-bold text-neutral-400 uppercase mb-2">Hair Style</label>
-                        <div className="grid grid-cols-2 gap-2">
-                            {['hair_short', 'hair_long', 'hair_dreadlocks', 'hair_mohawk'].map(hair => (
-                                <button
-                                    key={hair}
-                                    onClick={() => setProfile(prev => ({
-                                        ...prev,
-                                        hair: { ...prev.hair, style: { ...prev.hair.style, ItemID: hair } }
-                                    }))}
-                                    className={`p-3 rounded text-xs font-bold uppercase border transition-colors ${profile.hair.style.ItemID === hair ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-neutral-950 border-neutral-800 text-neutral-400 hover:border-neutral-700'}`}
-                                >
-                                    {hair.replace('hair_', '')}
-                                </button>
-                            ))}
+                        <PartBrowser
+                            categories={['HAIR']}
+                            activeCategory="HAIR"
+                            selectedId={profile.hair.style.ItemID}
+                            onPick={(part) =>
+                                setProfile((prev) => ({
+                                    ...prev,
+                                    hair: {
+                                        ...prev.hair,
+                                        style: { ...prev.hair.style, ItemID: part ? part.itemId : 'hair_short' },
+                                    },
+                                }))
+                            }
+                            showNone
+                            legacyOptions={[
+                                { id: 'hair_short', label: 'Short (legacy)' },
+                                { id: 'hair_long', label: 'Long (legacy)' },
+                                { id: 'hair_dreadlocks', label: 'Dreadlocks (legacy)' },
+                                { id: 'hair_mohawk', label: 'Mohawk (legacy)' },
+                            ]}
+                            onPickLegacy={(id) =>
+                                setProfile((prev) => ({
+                                    ...prev,
+                                    hair: {
+                                        ...prev.hair,
+                                        style: { ...prev.hair.style, ItemID: id ?? 'hair_short' },
+                                    },
+                                }))
+                            }
+                        />
+                    </div>
+                    <div className="bg-neutral-900 border border-neutral-800 p-4 rounded-xl">
+                        <label className="block text-xs font-bold text-neutral-400 uppercase mb-2">Hair Colour</label>
+                        <div className="flex items-center gap-3">
+                            <input
+                                type="color"
+                                value={hairColorHex}
+                                onChange={(e) => setHairColor(e.target.value)}
+                                className="w-16 h-8 rounded cursor-pointer bg-neutral-950 border border-neutral-800"
+                            />
+                            <span className="text-xs font-mono text-neutral-400">{hairColorHex}</span>
                         </div>
                     </div>
                     <div className="bg-neutral-900 border border-neutral-800 p-4 rounded-xl">
-                        <label className="block text-xs font-bold text-neutral-400 uppercase mb-2">Facial Hair</label>
-                        <div className="grid grid-cols-2 gap-2">
-                            {['none', 'beard_full', 'beard_goatee', 'beard_stubble'].map(beard => (
+                        <label className="block text-xs font-bold text-neutral-400 uppercase mb-2">Two-Tone Hair</label>
+                        <p className="text-[11px] text-neutral-500 leading-relaxed mb-3">
+                            A second colour blended down the hair — tips, streaks, or a half-and-half split.
+                        </p>
+                        <div className="flex items-center gap-3 mb-3">
+                            <input
+                                type="color"
+                                value={twoTone ? rgbToHex(twoTone.color2) : '#808080'}
+                                onChange={(e) => {
+                                    const { r, g, b } = hexToRgb(e.target.value);
+                                    updateTwoTone({ color2: { r, g, b, a: 1 } });
+                                }}
+                                className="w-16 h-8 rounded cursor-pointer bg-neutral-950 border border-neutral-800"
+                            />
+                            <span className="text-xs font-mono text-neutral-400">
+                                {twoTone ? rgbToHex(twoTone.color2) : 'not set'}
+                            </span>
+                            {twoTone && (
                                 <button
-                                    key={beard}
-                                    onClick={() => setProfile(prev => ({
-                                        ...prev,
-                                        hair: { ...prev.hair, facialHair: { ...prev.hair.facialHair, ItemID: beard } }
-                                    }))}
-                                    className={`p-3 rounded text-xs font-bold uppercase border transition-colors ${profile.hair.facialHair?.ItemID === beard ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-neutral-950 border-neutral-800 text-neutral-400 hover:border-neutral-700'}`}
+                                    type="button"
+                                    onClick={() =>
+                                        setProfile((prev) => ({
+                                            ...prev,
+                                            caw2k26: {
+                                                ...prev.caw2k26,
+                                                hairExtras: { ...prev.caw2k26?.hairExtras, twoTone: undefined },
+                                            },
+                                        }))
+                                    }
+                                    className="text-xs font-bold text-red-400 hover:text-red-300 uppercase"
                                 >
-                                    {beard.replace('beard_', '')}
+                                    Single colour
                                 </button>
-                            ))}
+                            )}
                         </div>
+                        {twoTone && (
+                            <div className="space-y-3">
+                                <div>
+                                    <div className="flex justify-between text-xs mb-1">
+                                        <span className="font-bold text-neutral-300 uppercase">Blend position</span>
+                                        <span className="font-mono text-neutral-400">{Math.round(twoTone.blendPosition * 100)}%</span>
+                                    </div>
+                                    <input
+                                        type="range"
+                                        min="0"
+                                        max="1"
+                                        step="0.01"
+                                        value={twoTone.blendPosition}
+                                        onChange={(e) => updateTwoTone({ blendPosition: Number(e.target.value) })}
+                                        className="w-full accent-red-600 bg-neutral-800 h-1 rounded cursor-pointer"
+                                    />
+                                </div>
+                                <div>
+                                    <div className="flex justify-between text-xs mb-1">
+                                        <span className="font-bold text-neutral-300 uppercase">Sharpness</span>
+                                        <span className="font-mono text-neutral-400">{Math.round(twoTone.sharpness * 100)}%</span>
+                                    </div>
+                                    <input
+                                        type="range"
+                                        min="0"
+                                        max="1"
+                                        step="0.01"
+                                        value={twoTone.sharpness}
+                                        onChange={(e) => updateTwoTone({ sharpness: Number(e.target.value) })}
+                                        className="w-full accent-red-600 bg-neutral-800 h-1 rounded cursor-pointer"
+                                    />
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                    <div className="bg-neutral-900 border border-neutral-800 p-4 rounded-xl">
+                        <label className="block text-xs font-bold text-neutral-400 uppercase mb-2">Facial Hair</label>
+                        <PartBrowser
+                            categories={['GOATEE', 'MUSTACHE', 'SIDEBURNS']}
+                            activeCategory={pickerCategory('facialHair', 'GOATEE')}
+                            onCategoryChange={(next) => setPickerCategory('facialHair', next)}
+                            selectedId={facialHairId === 'none' ? null : facialHairId}
+                            onPick={(part) =>
+                                setProfile((prev) => ({
+                                    ...prev,
+                                    hair: {
+                                        ...prev.hair,
+                                        facialHair: makeItem(part ? part.itemId : 'none'),
+                                    },
+                                }))
+                            }
+                            showNone
+                            legacyOptions={[
+                                { id: 'beard_full', label: 'Full Beard (legacy)' },
+                                { id: 'beard_goatee', label: 'Goatee (legacy)' },
+                                { id: 'beard_stubble', label: 'Stubble (legacy)' },
+                            ]}
+                            onPickLegacy={(id) =>
+                                setProfile((prev) => ({
+                                    ...prev,
+                                    hair: { ...prev.hair, facialHair: makeItem(id ?? 'none') },
+                                }))
+                            }
+                        />
+                    </div>
+                    <div className="bg-neutral-900 border border-neutral-800 p-4 rounded-xl">
+                        <label className="block text-xs font-bold text-neutral-400 uppercase mb-2">Shave Designs</label>
+                        <PartBrowser
+                            categories={['HAIR_SHAVE_DESIGNS']}
+                            activeCategory="HAIR_SHAVE_DESIGNS"
+                            selectedId={profile.caw2k26?.hairExtras?.shaveDesign ?? null}
+                            onPick={(part) =>
+                                setProfile((prev) => ({
+                                    ...prev,
+                                    caw2k26: {
+                                        ...prev.caw2k26,
+                                        hairExtras: { ...prev.caw2k26?.hairExtras, shaveDesign: part?.itemId },
+                                    },
+                                }))
+                            }
+                            showNone
+                        />
                     </div>
                 </div>
             );
@@ -695,17 +897,81 @@ export default function CreationSuite() {
         return (
             <div className="space-y-4">
                 <div className="bg-neutral-900 border border-neutral-800 p-4 rounded-xl">
-                    <label className="block text-xs font-bold text-neutral-400 uppercase mb-2">Face Morphing Base</label>
-                    <div className="grid grid-cols-2 gap-2 mb-4">
-                        {['head_default', 'head_oval', 'head_square', 'head_round', 'head_sharp'].map(head => (
-                            <button
-                                key={head}
-                                className={`p-3 rounded text-xs font-bold uppercase border transition-colors bg-neutral-950 border-neutral-800 text-neutral-400 hover:border-neutral-700`}
-                            >
-                                {head.replace('head_', '')}
-                            </button>
-                        ))}
-                    </div>
+                    <label className="block text-xs font-bold text-neutral-400 uppercase mb-2">Head Shape</label>
+                    <PartBrowser
+                        categories={['HEAD_TYPE']}
+                        activeCategory="HEAD_TYPE"
+                        selectedId={profile.caw2k26?.faceExtras?.headShape ?? null}
+                        onPick={(part) => setFaceExtra('headShape', part)}
+                        showNone
+                    />
+                </div>
+
+                <div className="bg-neutral-900 border border-neutral-800 p-4 rounded-xl">
+                    <label className="block text-xs font-bold text-neutral-400 uppercase mb-2">Head (Other)</label>
+                    <PartBrowser
+                        categories={['HEAD_OTHER']}
+                        activeCategory="HEAD_OTHER"
+                        selectedId={profile.caw2k26?.faceExtras?.headOther ?? null}
+                        onPick={(part) => setFaceExtra('headOther', part)}
+                        showNone
+                    />
+                </div>
+
+                <div className="bg-neutral-900 border border-neutral-800 p-4 rounded-xl">
+                    <label className="block text-xs font-bold text-neutral-400 uppercase mb-2">Eyes</label>
+                    <PartBrowser
+                        categories={['EYE']}
+                        activeCategory="EYE"
+                        selectedId={profile.caw2k26?.faceExtras?.eyes ?? null}
+                        onPick={(part) => setFaceExtra('eyes', part)}
+                        showNone
+                    />
+                </div>
+
+                <div className="bg-neutral-900 border border-neutral-800 p-4 rounded-xl">
+                    <label className="block text-xs font-bold text-neutral-400 uppercase mb-2">Eyebrows</label>
+                    <PartBrowser
+                        categories={['EYEBROW']}
+                        activeCategory="EYEBROW"
+                        selectedId={profile.caw2k26?.faceExtras?.eyebrows ?? null}
+                        onPick={(part) => setFaceExtra('eyebrows', part)}
+                        showNone
+                    />
+                </div>
+
+                <div className="bg-neutral-900 border border-neutral-800 p-4 rounded-xl">
+                    <label className="block text-xs font-bold text-neutral-400 uppercase mb-2">Eyelashes</label>
+                    <PartBrowser
+                        categories={['EYELASHE']}
+                        activeCategory="EYELASHE"
+                        selectedId={profile.face.eyelashes}
+                        onPick={(part) =>
+                            setProfile((prev) => ({
+                                ...prev,
+                                face: { ...prev.face, eyelashes: part ? part.itemId : 'standard' },
+                            }))
+                        }
+                        showNone
+                        legacyOptions={[{ id: 'standard', label: 'Standard (legacy)' }]}
+                        onPickLegacy={(id) =>
+                            setProfile((prev) => ({
+                                ...prev,
+                                face: { ...prev.face, eyelashes: id ?? 'standard' },
+                            }))
+                        }
+                    />
+                </div>
+
+                <div className="bg-neutral-900 border border-neutral-800 p-4 rounded-xl">
+                    <label className="block text-xs font-bold text-neutral-400 uppercase mb-2">Lips</label>
+                    <PartBrowser
+                        categories={['LIP']}
+                        activeCategory="LIP"
+                        selectedId={profile.caw2k26?.faceExtras?.lips ?? null}
+                        onPick={(part) => setFaceExtra('lips', part)}
+                        showNone
+                    />
                 </div>
 
                 <div className="space-y-3">
@@ -739,20 +1005,35 @@ export default function CreationSuite() {
                     />
                 </div>
                 <div className="bg-neutral-900 border border-neutral-800 p-4 rounded-xl">
-                    <label className="block text-xs font-bold text-neutral-400 uppercase mb-2">Teeth Type</label>
-                    <div className="grid grid-cols-2 gap-2">
-                        {['teeth_normal', 'teeth_missing', 'teeth_gold'].map(teeth => (
-                            <button
-                                key={teeth}
-                                className={`p-3 rounded text-xs font-bold uppercase border transition-colors bg-neutral-950 border-neutral-800 text-neutral-400 hover:border-neutral-700`}
-                            >
-                                {teeth.replace('teeth_', '')}
-                            </button>
-                        ))}
-                    </div>
+                    <label className="block text-xs font-bold text-neutral-400 uppercase mb-2">Teeth</label>
+                    <PartBrowser
+                        categories={['TEETH']}
+                        activeCategory="TEETH"
+                        selectedId={profile.face.teeth}
+                        onPick={(part) =>
+                            setProfile((prev) => ({
+                                ...prev,
+                                face: { ...prev.face, teeth: part ? part.itemId : 'clean' },
+                            }))
+                        }
+                        showNone
+                        legacyOptions={[
+                            { id: 'clean', label: 'Clean (legacy)' },
+                            { id: 'teeth_normal', label: 'Normal (legacy)' },
+                            { id: 'teeth_missing', label: 'Missing (legacy)' },
+                            { id: 'teeth_gold', label: 'Gold (legacy)' },
+                        ]}
+                        onPickLegacy={(id) =>
+                            setProfile((prev) => ({
+                                ...prev,
+                                face: { ...prev.face, teeth: id ?? 'clean' },
+                            }))
+                        }
+                    />
                 </div>
             </div>
         );
+
     };
 
     const renderTraitsPanel = () => (
@@ -889,17 +1170,23 @@ export default function CreationSuite() {
         <div className="space-y-4">
             <div className="bg-neutral-900 border border-neutral-800 p-4 rounded-xl">
                 <label className="block text-xs font-bold text-neutral-400 uppercase mb-2">Base Body Template</label>
-                <div className="grid grid-cols-2 gap-2">
-                    {['lightweight_A', 'heavyweight_A', 'cruiserweight_A', 'giant_A'].map(template => (
-                        <button
-                            key={template}
-                            onClick={() => setProfile(prev => ({ ...prev, bodyTemplate: template }))}
-                            className={`p-3 rounded text-xs font-bold uppercase border transition-colors ${profile.bodyTemplate === template ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-neutral-950 border-neutral-800 text-neutral-400 hover:border-neutral-700'}`}
-                        >
-                            {template.replace('_', ' ')}
-                        </button>
-                    ))}
-                </div>
+                <PartBrowser
+                    categories={['BODY_TYPE']}
+                    activeCategory="BODY_TYPE"
+                    selectedId={profile.bodyTemplate === 'heavyweight_A' ? null : profile.bodyTemplate}
+                    onPick={(part) =>
+                        setProfile((prev) => ({ ...prev, bodyTemplate: part ? part.itemId : 'heavyweight_A' }))
+                    }
+                    showNone
+                    legacyOptions={[
+                        { id: 'lightweight_A', label: 'Lightweight A (legacy)' },
+                        { id: 'cruiserweight_A', label: 'Cruiserweight A (legacy)' },
+                        { id: 'giant_A', label: 'Giant A (legacy)' },
+                    ]}
+                    onPickLegacy={(id) =>
+                        setProfile((prev) => ({ ...prev, bodyTemplate: id ?? 'heavyweight_A' }))
+                    }
+                />
             </div>
 
             <div className="space-y-3">
@@ -1025,127 +1312,156 @@ export default function CreationSuite() {
         </div>
     );
 
-    // Headwear — wired now (the old panel's buttons did nothing). The ids use
-    // the headwear_ prefix so they survive a save/load round trip.
+    // Headwear — the real 2K26 catalog: caps & hats (CAP_HATS) plus horns
+    // (HORN). The old Cap/Bandana/Beanie stay as Legacy options. HORN is
+    // unmapped (no mesh target known) — the browser shows that honestly.
     const renderHeadwearPanel = () => {
         const headwear = viewProfile.clothing.headwear ?? [];
-        const current = headwear.find((i) => i.ItemID !== 'none')?.ItemID ?? null;
-        const options = [
-            { id: null as string | null, label: 'None' },
-            { id: 'headwear_cap', label: 'Cap' },
-            { id: 'headwear_bandana', label: 'Bandana' },
-            { id: 'headwear_beanie', label: 'Beanie' },
-        ];
+        const activeCategory = pickerCategory('headwear', 'CAP_HATS');
+        const legacyPrefixes = ['headwear_cap', 'headwear_bandana', 'headwear_beanie'];
+        const current =
+            categoryItem(headwear, activeCategory)?.ItemID ??
+            headwear.find((i) => legacyPrefixes.some((p) => i.ItemID.startsWith(p)))?.ItemID ??
+            null;
         return (
             <div className="space-y-4">
                 <div className="bg-neutral-900 border border-neutral-800 p-4 rounded-xl">
                     <label className="block text-xs font-bold text-neutral-400 uppercase mb-2">Headwear</label>
-                    <div className="grid grid-cols-2 gap-2">
-                        {options.map((option) => {
-                            const isActive = option.id === null ? current === null : current === option.id;
-                            return (
-                                <button
-                                    key={option.label}
-                                    onClick={() =>
-                                        handleAttireChange({
-                                            clothing: {
-                                                ...viewProfile.clothing,
-                                                headwear: setSlotItem(viewProfile.clothing.headwear ?? [], option.id, ['headwear_', 'hat_', 'head_']),
-                                            },
-                                        })
-                                    }
-                                    className={`p-3 rounded text-xs font-bold uppercase border transition-colors ${isActive ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-neutral-950 border-neutral-800 text-neutral-400 hover:border-neutral-700'}`}
-                                >
-                                    {option.label}
-                                </button>
-                            );
-                        })}
-                    </div>
+                    <PartBrowser
+                        categories={['CAP_HATS', 'HORN']}
+                        activeCategory={activeCategory}
+                        onCategoryChange={(next) => setPickerCategory('headwear', next)}
+                        selectedId={current}
+                        onPick={(part) =>
+                            handleAttireChange({
+                                clothing: {
+                                    ...viewProfile.clothing,
+                                    headwear: setCategoryItem(headwear, activeCategory, part?.itemId ?? null, legacyPrefixes),
+                                },
+                            })
+                        }
+                        showNone
+                        legacyOptions={[
+                            { id: 'headwear_cap', label: 'Cap (legacy)' },
+                            { id: 'headwear_bandana', label: 'Bandana (legacy)' },
+                            { id: 'headwear_beanie', label: 'Beanie (legacy)' },
+                        ]}
+                        onPickLegacy={(id) =>
+                            handleAttireChange({
+                                clothing: {
+                                    ...viewProfile.clothing,
+                                    headwear: setCategoryItem(headwear, activeCategory, id, legacyPrefixes),
+                                },
+                            })
+                        }
+                    />
                 </div>
             </div>
         );
     };
-
-    // Masks — new panel (the old shell listed Masks but showed a placeholder).
-    // One mask at a time; the ids use the mask_ prefix so they round-trip.
+    // Masks — the real 2K26 catalog: MASK (the mask itself) plus MASK_DESIGN
+    // (the print on it). One of each at a time. The old Luchador/Skull/Hood
+    // stay as Legacy options. Masks sit on the wrestler, not on an attire
+    // slot — one mask for every look.
     const renderMasksPanel = () => {
-        const current = (profile.masks ?? []).find((i) => i.ItemID !== 'none')?.ItemID ?? null;
-        const options = [
-            { id: null as string | null, label: 'No Mask' },
-            { id: 'mask_luchador', label: 'Luchador' },
-            { id: 'mask_skull', label: 'Skull' },
-            { id: 'mask_hood', label: 'Hood' },
-        ];
+        const masks = profile.masks ?? [];
+        const activeCategory = pickerCategory('masks', 'MASK');
+        const legacyPrefixes = ['mask_luchador', 'mask_skull', 'mask_hood'];
+        const current =
+            categoryItem(masks, activeCategory)?.ItemID ??
+            masks.find((i) => legacyPrefixes.some((p) => i.ItemID.startsWith(p)))?.ItemID ??
+            null;
         return (
             <div className="space-y-4">
                 <div className="bg-neutral-900 border border-neutral-800 p-4 rounded-xl">
                     <label className="block text-xs font-bold text-neutral-400 uppercase mb-2">Masks</label>
-                    <div className="grid grid-cols-2 gap-2">
-                        {options.map((option) => {
-                            const isActive = option.id === null ? current === null : current === option.id;
-                            return (
-                                <button
-                                    key={option.label}
-                                    onClick={() =>
-                                        setProfile((prev) => ({
-                                            ...prev,
-                                            masks: option.id ? [makeItem(option.id)] : [],
-                                        }))
-                                    }
-                                    className={`p-3 rounded text-xs font-bold uppercase border transition-colors ${isActive ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-neutral-950 border-neutral-800 text-neutral-400 hover:border-neutral-700'}`}
-                                >
-                                    {option.label}
-                                </button>
-                            );
-                        })}
-                    </div>
-                    <p className="text-[11px] text-neutral-500 mt-3 leading-relaxed">
-                        Mask styles need checking against the game's mask list — these are the
-                        standard types, wired to save.
-                    </p>
+                    <PartBrowser
+                        categories={['MASK', 'MASK_DESIGN']}
+                        activeCategory={activeCategory}
+                        onCategoryChange={(next) => setPickerCategory('masks', next)}
+                        selectedId={current}
+                        onPick={(part) =>
+                            setProfile((prev) => ({
+                                ...prev,
+                                masks: setCategoryItem(masks, activeCategory, part?.itemId ?? null, legacyPrefixes),
+                            }))
+                        }
+                        showNone
+                        legacyOptions={[
+                            { id: 'mask_luchador', label: 'Luchador (legacy)' },
+                            { id: 'mask_skull', label: 'Skull (legacy)' },
+                            { id: 'mask_hood', label: 'Hood (legacy)' },
+                        ]}
+                        onPickLegacy={(id) =>
+                            setProfile((prev) => ({
+                                ...prev,
+                                masks: setCategoryItem(masks, activeCategory, id, legacyPrefixes),
+                            }))
+                        }
+                    />
                 </div>
             </div>
         );
     };
-
-    // Accessories — wired now (the old panel's buttons did nothing). Each one
-    // switches on or off. Elbow and knee pads also live on the Upper/Lower
-    // Body screens, where they sit next to the clothes they go with.
+    // Accessories — the real 2K26 catalog, one picker per category. Each
+    // category holds ONE part at a time: picking a new pair of glasses
+    // replaces the old pair (the old panel toggled each accessory on/off,
+    // which would have switched all 198 glasses on at once). Necklaces have
+    // no 2K26 category, so the legacy one keeps its own toggle.
     const renderAccessoriesPanel = () => {
-        const options = [
-            { id: 'acc_glasses', label: 'Glasses' },
-            { id: 'acc_necklace', label: 'Necklace' },
-            { id: 'acc_wristbands', label: 'Wristbands' },
-            { id: 'acc_elbowpads', label: 'Elbow Pads' },
-            { id: 'acc_kneepads', label: 'Knee Pads' },
-        ];
+        const accessories = viewProfile.accessories ?? [];
+        const activeCategory = pickerCategory('accessories', 'GLASSES');
+        const legacyByCategory: Record<string, { options: { id: string; label: string }[]; prefixes: string[] }> = {
+            GLASSES: { options: [{ id: 'acc_glasses', label: 'Glasses (legacy)' }], prefixes: ['acc_glasses'] },
+            WRIST: { options: [{ id: 'acc_wristbands', label: 'Wristbands (legacy)' }], prefixes: ['acc_wristbands'] },
+            ELBOW_PADS: { options: [{ id: 'acc_elbowpads', label: 'Elbow Pads (legacy)' }], prefixes: ['acc_elbowpads'] },
+            KNEE_PADS: { options: [{ id: 'acc_kneepads', label: 'Knee Pads (legacy)' }], prefixes: ['acc_kneepads'] },
+        };
+        const legacy = legacyByCategory[activeCategory] ?? { options: [], prefixes: [] };
+        const current =
+            categoryItem(accessories, activeCategory)?.ItemID ??
+            accessories.find((i) => legacy.prefixes.some((p) => i.ItemID.startsWith(p)))?.ItemID ??
+            null;
+        const necklaceOn = accessories.some((a) => a.ItemID === 'acc_necklace');
         return (
             <div className="space-y-4">
                 <div className="bg-neutral-900 border border-neutral-800 p-4 rounded-xl">
-                    <label className="block text-xs font-bold text-neutral-400 uppercase mb-2">Accessories & Gear</label>
-                    <div className="grid grid-cols-2 gap-2">
-                        {options.map((option) => {
-                            const isActive = (viewProfile.accessories ?? []).some((a) => a.ItemID === option.id);
-                            return (
-                                <button
-                                    key={option.id}
-                                    onClick={() =>
-                                        handleAttireChange({
-                                            accessories: toggleAccessory(viewProfile.accessories, option.id),
-                                        })
-                                    }
-                                    className={`p-3 rounded text-xs font-bold uppercase border transition-colors ${isActive ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-neutral-950 border-neutral-800 text-neutral-400 hover:border-neutral-700'}`}
-                                >
-                                    {option.label}
-                                </button>
-                            );
-                        })}
-                    </div>
+                    <label className="block text-xs font-bold text-neutral-400 uppercase mb-2">Accessories &amp; Gear</label>
+                    <PartBrowser
+                        categories={['GLASSES', 'PIERCE', 'BELT', 'WRIST', 'ARM_ACCESSORY', 'UPPER_ACCESSORY', 'ELBOW_PADS', 'KNEE_PADS']}
+                        activeCategory={activeCategory}
+                        onCategoryChange={(next) => setPickerCategory('accessories', next)}
+                        selectedId={current}
+                        onPick={(part) =>
+                            handleAttireChange({
+                                accessories: setCategoryItem(accessories, activeCategory, part?.itemId ?? null, legacy.prefixes),
+                            })
+                        }
+                        showNone
+                        legacyOptions={legacy.options}
+                        onPickLegacy={(id) =>
+                            handleAttireChange({
+                                accessories: setCategoryItem(accessories, activeCategory, id, legacy.prefixes),
+                            })
+                        }
+                    />
+                </div>
+                <div className="bg-neutral-900 border border-neutral-800 p-4 rounded-xl">
+                    <label className="block text-xs font-bold text-neutral-400 uppercase mb-2">Legacy Only</label>
+                    <p className="text-[11px] text-neutral-500 leading-relaxed mb-3">
+                        Necklaces have no 2K26 category — this one is the original placeholder.
+                    </p>
+                    <button
+                        type="button"
+                        onClick={() => handleAttireChange({ accessories: toggleAccessory(accessories, 'acc_necklace') })}
+                        className={`p-3 rounded text-xs font-bold uppercase border transition-colors ${necklaceOn ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-neutral-950 border-neutral-800 text-neutral-400 hover:border-neutral-700'}`}
+                    >
+                        Necklace
+                    </button>
                 </div>
             </div>
         );
     };
-
     // -----------------------------------------------------------------------
     // Frontend lane — whole-model-as-attire + parts-mixing panels.
     //
@@ -1459,7 +1775,14 @@ export default function CreationSuite() {
 
     // --- Derived bits used by the views ---
 
-    const weightClass = profile.bodyTemplate.split('_')[0].toUpperCase();
+    // The weight-class label: a 2K26 body-type part id ('body_2k26_body_type_12')
+    // names its part ('Body Type #12'); the legacy templates still split on
+    // the first underscore ('heavyweight_A' → 'HEAVYWEIGHT').
+    const weightClass = (() => {
+        const part = caw2k26PartByItemId(profile.bodyTemplate);
+        if (part) return part.name.toUpperCase();
+        return profile.bodyTemplate.split('_')[0].toUpperCase();
+    })();
     const attireSlotNumber = attireSlot === 'ring1' || attireSlot === 'entrance1' ? 1 : 2;
     const wrestlerInfo = [
         weightClass,
@@ -1549,6 +1872,12 @@ export default function CreationSuite() {
             label: 'Accessories',
             sublabel: `${countParts(profile.accessories)} PART(S)`,
             icon: countParts(profile.accessories) > 0 ? 'wrench' : 'plus',
+        },
+        {
+            id: 'layers',
+            label: 'Layer Stack',
+            sublabel: `${attirePartItems(viewProfile).length} LAYER(S) · 2K: 60`,
+            icon: attirePartItems(viewProfile).length > 0 ? 'wrench' : 'plus',
         },
         {
             id: 'personas',
@@ -1921,6 +2250,25 @@ export default function CreationSuite() {
                         <div>
                             {renderBackButton('Back to Attire', () => setAttireView('parts'))}
                             {renderAccessoriesPanel()}
+                        </div>
+                    ),
+                    preview: renderPreview(),
+                };
+            }
+            if (attireView === 'layers') {
+                return {
+                    title: 'Layer Stack',
+                    breadcrumb: 'SUPERSTAR / ATTIRE / LAYER STACK',
+                    prompts: [backPrompt, savePrompt],
+                    counters: attireCounters,
+                    children: (
+                        <div>
+                            {renderBackButton('Back to Attire', () => setAttireView('parts'))}
+                            <LayerStackPanel
+                                profile={viewProfile}
+                                onChange={handleAttireChange}
+                                surface="attire"
+                            />
                         </div>
                     ),
                     preview: renderPreview(),

@@ -25,6 +25,7 @@
 // save profile already stores.
 import type { FEquippedItem } from './schemas';
 import type { SuperstarProfile } from '../types/character';
+import { caw2k26Category, CAW2K26_CATEGORIES } from './caw2k26';
 
 // ---------------------------------------------------------------------------
 // The 2K26 limits
@@ -34,6 +35,10 @@ import type { SuperstarProfile } from '../types/character';
 export const LAYER_MAX_BODY = Infinity;
 /** Layers on ONE attire slot (decals, logos, patterns, trim). NO CAP (was 60 in 2K26). */
 export const LAYER_MAX_ATTIRE = Infinity;
+/** 2K26's own layer numbers, for DISPLAY ONLY in the layer-stack UI
+ *  ("12 layers · 2K: 60"). Never enforced — see NO CAPS above. */
+export const LAYER_2K_BODY = 40;
+export const LAYER_2K_ATTIRE = 60;
 /** Attire slots: Ring 1, Entrance 1, Ring 2, Entrance 2. */
 export const ATTIRE_SLOT_COUNT = 4;
 /** Total equipped pieces across the whole wrestler. Unchanged — not a layer/image cap. */
@@ -129,11 +134,21 @@ export function moveLayer(stack: LayerStack, itemId: string, newOrder: number): 
     return { ...stack, items: sorted.map((item, index) => ({ ...item, layerOrder: index + 1 })) };
 }
 
-function hexToRgb(hex: string): { r: number; g: number; b: number } {
+/** Hex colour ('#e31837') to 0–1 rgb. Exported for the colour pickers. */
+export function hexToRgb(hex: string): { r: number; g: number; b: number } {
     const clean = hex.replace('#', '');
     const value = parseInt(clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean, 16);
     if (Number.isNaN(value)) return { r: 1, g: 1, b: 1 };
     return { r: ((value >> 16) & 255) / 255, g: ((value >> 8) & 255) / 255, b: (value & 255) / 255 };
+}
+
+/** 0–1 rgb to a hex colour ('#e31837'). Exported for the colour pickers. */
+export function rgbToHex(color: { r: number; g: number; b: number }): string {
+    const to = (v: number) =>
+        Math.round(Math.max(0, Math.min(1, v)) * 255)
+            .toString(16)
+            .padStart(2, '0');
+    return `#${to(color.r)}${to(color.g)}${to(color.b)}`;
 }
 
 /** Bridge a layer stack to the FEquippedItem format the save profile stores. */
@@ -147,6 +162,123 @@ export function stackToEquippedItems(stack: LayerStack): FEquippedItem[] {
             Opacity: item.opacity,
         };
     });
+}
+
+// ---------------------------------------------------------------------------
+// 2K26 category matching (PS-8) — rows and pickers match parts by category,
+// not by the bare id prefix. Thirteen prefixes are shared across categories
+// (shirt_ covers TOPS + BRASSIERE, paint_2k26_ covers FACE_PAINT + the four
+// BODY_PAINTs...), so the match uses the FULL prefix the decoder built:
+// <idPrefix><category lower>_, e.g. 'shirt_2k26_tops_'. Two pairs still
+// collide because one category name extends the other (UNDERWEAR vs
+// UNDERWEAR_DESIGN, MASK vs MASK_DESIGN) — itemMatchesCategory excludes
+// any longer category prefix that shadows the one being matched.
+// ---------------------------------------------------------------------------
+
+/** The full item-id prefix for a category, e.g. 'shirt_2k26_tops_'. */
+export function categoryFullPrefix(categoryId: string): string | null {
+    const cat = caw2k26Category(categoryId);
+    if (!cat) return null;
+    return `${cat.idPrefix}${categoryId.toLowerCase()}_`;
+}
+
+/** Every full prefix that extends `prefix` (a longer category name that
+ *  starts with it) — the shadows itemMatchesCategory must exclude. */
+function shadowingPrefixes(prefix: string): string[] {
+    return CAW2K26_CATEGORIES.map((c) => `${c.idPrefix}${c.id.toLowerCase()}_`).filter(
+        (p) => p.length > prefix.length && p.startsWith(prefix),
+    );
+}
+
+/** True when an item id belongs to a 2K26 category (and not to a longer
+ *  category name shadowing it — 'mask_2k26_mask_design_5' is a MASK_DESIGN,
+ *  not a MASK). */
+export function itemMatchesCategory(itemId: string, categoryId: string): boolean {
+    const prefix = categoryFullPrefix(categoryId);
+    if (!prefix || !itemId.startsWith(prefix)) return false;
+    return !shadowingPrefixes(prefix).some((p) => itemId.startsWith(p));
+}
+
+/** The equipped item for one category, if any. */
+export function categoryItem(
+    items: FEquippedItem[] | undefined,
+    categoryId: string,
+): FEquippedItem | undefined {
+    return realItems(items).find((i) => itemMatchesCategory(i.ItemID, categoryId));
+}
+
+/**
+ * Swap one item in a slot list by CATEGORY: remove anything from that
+ * category, then add the new item (null just clears it). Legacy ids for
+ * the same slot pass in as extra match prefixes, so picking a catalog
+ * part replaces the old placeholder instead of stacking on top of it.
+ */
+export function setCategoryItem(
+    items: FEquippedItem[] | undefined,
+    categoryId: string,
+    itemId: string | null,
+    legacyPrefixes: string[] = [],
+): FEquippedItem[] {
+    const kept = realItems(items).filter(
+        (item) =>
+            !itemMatchesCategory(item.ItemID, categoryId) &&
+            !legacyPrefixes.some((p) => item.ItemID.startsWith(p)),
+    );
+    if (!itemId) return kept;
+    return [...kept, makeItem(itemId)];
+}
+
+// ---------------------------------------------------------------------------
+// Layer-stack item ops (PS-8) — the layer-stack panel moves, removes, hides
+// and recolors equipped items. LayerOrder IS the stack order (bottom = 1),
+// Opacity 0 = hidden, ColorOverride = recolor. All return new arrays.
+// ---------------------------------------------------------------------------
+
+/** Move one item up (towards the top) or down in the stack, by swapping its
+ *  LayerOrder with its neighbour. At the edge, returns the list unchanged. */
+export function reorderEquippedItem(
+    items: FEquippedItem[],
+    itemId: string,
+    direction: 'up' | 'down',
+): FEquippedItem[] {
+    const sorted = [...realItems(items)].sort((a, b) => a.LayerOrder - b.LayerOrder);
+    const at = sorted.findIndex((i) => i.ItemID === itemId);
+    if (at < 0) return items;
+    const swapWith = direction === 'up' ? at + 1 : at - 1;
+    if (swapWith < 0 || swapWith >= sorted.length) return items;
+    const orderA = sorted[at].LayerOrder;
+    const orderB = sorted[swapWith].LayerOrder;
+    return sorted.map((item) => {
+        if (item.ItemID === sorted[at].ItemID) return { ...item, LayerOrder: orderB };
+        if (item.ItemID === sorted[swapWith].ItemID) return { ...item, LayerOrder: orderA };
+        return item;
+    });
+}
+
+/** Remove one item from a list. */
+export function removeEquippedItem(items: FEquippedItem[], itemId: string): FEquippedItem[] {
+    return realItems(items).filter((i) => i.ItemID !== itemId);
+}
+
+/** Set one item's opacity (0 = hidden, 1 = solid). */
+export function setEquippedItemOpacity(
+    items: FEquippedItem[],
+    itemId: string,
+    opacity: number,
+): FEquippedItem[] {
+    return realItems(items).map((i) => (i.ItemID === itemId ? { ...i, Opacity: opacity } : i));
+}
+
+/** Set one item's colour from a hex string ('#e31837'). */
+export function setEquippedItemColor(
+    items: FEquippedItem[],
+    itemId: string,
+    hex: string,
+): FEquippedItem[] {
+    const { r, g, b } = hexToRgb(hex);
+    return realItems(items).map((i) =>
+        i.ItemID === itemId ? { ...i, ColorOverride: { r, g, b, a: 1 } } : i,
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -248,11 +380,19 @@ export function totalImages(profile: SuperstarProfile): number {
 
 /**
  * Body layers used (the LAYERS counter on the Body Parts screen — no cap):
- * face paint + makeup + scars + blemishes — the artwork stacked on the body.
+ * face paint + makeup + scars + blemishes + body paint — the artwork
+ * stacked on the body. Body paint (caw2k26.bodyArt) counts as BODY layers
+ * in 2K26's 40-layer budget, same as face paint.
  */
 export function bodyLayersUsed(profile: SuperstarProfile): number {
     const art = countLayers([...(profile.face.paintLayers ?? []), ...(profile.face.makeupLayers ?? [])]);
-    return art + (profile.face.scars?.length ?? 0) + (profile.face.blemishes?.length ?? 0);
+    const bodyArt = profile.caw2k26?.bodyArt;
+    const bodyPaint =
+        (bodyArt?.paintArm?.length ?? 0) +
+        (bodyArt?.paintBack?.length ?? 0) +
+        (bodyArt?.paintFront?.length ?? 0) +
+        (bodyArt?.paintLeg?.length ?? 0);
+    return art + (profile.face.scars?.length ?? 0) + (profile.face.blemishes?.length ?? 0) + bodyPaint;
 }
 
 /** Attire layers used (the LAYERS counter on the Upper/Lower Body screens — no cap). */
@@ -270,9 +410,14 @@ export type BodyZone =
     | 'lowerArms'
     | 'chest'
     | 'stomach'
+    | 'back'
+    | 'buttocks'
+    | 'arms'
     | 'shoulders'
     | 'hips'
     | 'legs'
+    | 'upperLegs'
+    | 'lowerLegs'
     | 'legLength'
     | 'head';
 
@@ -283,13 +428,18 @@ export type BodyZone =
  */
 const BODY_ZONE_MAP: Record<BodyZone, { slider: keyof SuperstarProfile['bodySliders']; def: number; prefixes: string[] }> = {
     neck: { slider: 'neck', def: 50, prefixes: ['acc_necklace'] },
-    upperArms: { slider: 'arms', def: 50, prefixes: ['acc_elbowpads'] },
-    lowerArms: { slider: 'armLength', def: 0, prefixes: ['acc_wristbands'] },
+    upperArms: { slider: 'armsUpper', def: 50, prefixes: ['acc_elbowpads'] },
+    lowerArms: { slider: 'armsLower', def: 50, prefixes: ['acc_wristbands'] },
     chest: { slider: 'chest', def: 50, prefixes: ['skin_', 'torso_acc_'] },
     stomach: { slider: 'waist', def: 50, prefixes: [] },
+    back: { slider: 'back', def: 50, prefixes: [] },
+    buttocks: { slider: 'buttocks', def: 50, prefixes: [] },
+    arms: { slider: 'arms', def: 50, prefixes: [] },
     shoulders: { slider: 'shoulders', def: 50, prefixes: [] },
     hips: { slider: 'hips', def: 50, prefixes: [] },
     legs: { slider: 'legs', def: 50, prefixes: ['acc_kneepads'] },
+    upperLegs: { slider: 'legsUpper', def: 50, prefixes: [] },
+    lowerLegs: { slider: 'legsLower', def: 50, prefixes: [] },
     legLength: { slider: 'legLength', def: 0, prefixes: [] },
     head: { slider: 'headSize', def: 50, prefixes: ['acc_glasses', 'headwear_', 'hat_'] },
 };
@@ -312,14 +462,20 @@ export type UpperBodyRow = 'tops' | 'tops2' | 'jackets' | 'outfits' | 'elbowLeft
 
 export function upperBodyRowCount(profile: SuperstarProfile, row: UpperBodyRow): number {
     const upper = realItems(profile.clothing.upperBody);
-    const hasElbowPads = realItems(profile.accessories).some((i) => i.ItemID === 'acc_elbowpads');
+    const hasElbowPads = realItems(profile.accessories).some((i) => i.ItemID.startsWith('acc_elbowpads'));
     switch (row) {
         case 'tops':
-            return upper.filter((i) => i.ItemID === 'upper_shirt' || i.ItemID.startsWith('shirt_')).length;
+            return upper.filter(
+                (i) => i.ItemID === 'upper_shirt' || itemMatchesCategory(i.ItemID, 'TOPS'),
+            ).length;
         case 'tops2':
-            return upper.filter((i) => i.ItemID === 'upper_vest').length;
+            return upper.filter(
+                (i) => i.ItemID === 'upper_vest' || itemMatchesCategory(i.ItemID, 'BRASSIERE'),
+            ).length;
         case 'jackets':
-            return upper.filter((i) => i.ItemID === 'upper_jacket' || i.ItemID.startsWith('jacket_')).length;
+            return upper.filter(
+                (i) => i.ItemID === 'upper_jacket' || itemMatchesCategory(i.ItemID, 'JACKETS'),
+            ).length;
         case 'outfits':
             return upper.filter((i) => i.ItemID.startsWith('outfit_')).length;
         // Elbow pads come as a pair, so both elbows show the pad when equipped.
@@ -335,11 +491,17 @@ export function upperBodyRowCount(profile: SuperstarProfile, row: UpperBodyRow):
 // Lower-body rows (Lower Body screen)
 // ---------------------------------------------------------------------------
 
+/**
+ * Lower-body rows, mapped onto the 2K26 catalog (PS-8). The old rows
+ * (trunks/pants/shorts) were single hardcoded outfits; the catalog has no
+ * sub-type tags to split BOTTOMS by, so the rows are the categories:
+ * Bottoms (BOTTOMS), Tights (TIGHTS), Underwear (UNDERWEAR +
+ * UNDERWEAR_DESIGN). The legacy outfit ids still count on their rows.
+ */
 export type LowerBodyRow =
-    | 'trunks'
+    | 'bottoms'
     | 'tights'
-    | 'pants'
-    | 'shorts'
+    | 'underwear'
     | 'kneeLeft'
     | 'kneeRight'
     | 'socks'
@@ -349,16 +511,26 @@ export type LowerBodyRow =
 export function lowerBodyRowCount(profile: SuperstarProfile, row: LowerBodyRow): number {
     const lower = realItems(profile.clothing.lowerBody);
     const feet = realItems(profile.clothing.footwear ?? []);
-    const hasKneePads = realItems(profile.accessories).some((i) => i.ItemID === 'acc_kneepads');
+    const hasKneePads = realItems(profile.accessories).some((i) => i.ItemID.startsWith('acc_kneepads'));
     switch (row) {
-        case 'trunks':
-            return lower.some((i) => i.ItemID === 'trunks_default') ? 1 : 0;
+        case 'bottoms':
+            return lower.filter(
+                (i) =>
+                    itemMatchesCategory(i.ItemID, 'BOTTOMS') ||
+                    i.ItemID === 'trunks_default' ||
+                    i.ItemID === 'lower_pants' ||
+                    i.ItemID === 'lower_shorts',
+            ).length;
         case 'tights':
-            return lower.some((i) => i.ItemID === 'lower_tights') ? 1 : 0;
-        case 'pants':
-            return lower.some((i) => i.ItemID === 'lower_pants') ? 1 : 0;
-        case 'shorts':
-            return lower.some((i) => i.ItemID === 'lower_shorts') ? 1 : 0;
+            return lower.filter(
+                (i) => itemMatchesCategory(i.ItemID, 'TIGHTS') || i.ItemID === 'lower_tights',
+            ).length;
+        case 'underwear':
+            return lower.filter(
+                (i) =>
+                    itemMatchesCategory(i.ItemID, 'UNDERWEAR') ||
+                    itemMatchesCategory(i.ItemID, 'UNDERWEAR_DESIGN'),
+            ).length;
         // Knee pads come as a pair, so both knees show the pad when equipped.
         case 'kneeLeft':
         case 'kneeRight':
@@ -366,9 +538,11 @@ export function lowerBodyRowCount(profile: SuperstarProfile, row: LowerBodyRow):
         case 'socks':
             return feet.filter((i) => i.ItemID.startsWith('socks_')).length;
         case 'kickpads':
-            return feet.some((i) => i.ItemID === 'footwear_kickpads') ? 1 : 0;
+            return feet.some((i) => i.ItemID.startsWith('footwear_kickpads')) ? 1 : 0;
         case 'boots':
-            return feet.filter((i) => i.ItemID !== 'footwear_kickpads' && !i.ItemID.startsWith('socks_')).length;
+            return feet.filter(
+                (i) => !i.ItemID.startsWith('footwear_kickpads') && !i.ItemID.startsWith('socks_'),
+            ).length;
         default:
             return 0;
     }
