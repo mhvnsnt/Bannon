@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>25–44 Market Research — Who Earns, What They Spend On, What They Need</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:wght@500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      :root {
+        --bg: #f5f5f2;
+        --surface: #ffffff;
+        --surface-2: #eceee9;
+        --ink: #1b1e23;
+        --ink-2: #454b54;
+        --ink-3: #6b7280;
+        --line: #d9dcd4;
+        --teal: #0d6e6e;
+        --teal-soft: #e0efec;
+        --rust: #b04a21;
+        --rust-soft: #f7e8df;
+        --gold: #8a6d1d;
+        --gold-soft: #f3ecd4;
+        --bar: #0d6e6e;
+        --bar-dim: #b9c6c0;
+        --bar-peak: #b04a21;
+        --shadow: 0 1px 2px rgba(20,24,20,.06), 0 8px 24px rgba(20,24,20,.05);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #131518;
+          --surface: #1c1f24;
+          --surface-2: #262a30;
+          --ink: #eceee9;
+          --ink-2: #b9bec6;
+          --ink-3: #8b929d;
+          --line: #33383f;
+          --teal: #4db8b0;
+          --teal-soft: #17322f;
+          --rust: #e08a5f;
+          --rust-soft: #38241a;
+          --gold: #d3b45e;
+          --gold-soft: #332d18;
+          --bar: #4db8b0;
+          --bar-dim: #4a5552;
+          --bar-peak: #e08a5f;
+          --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.3);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+        font-size: 16px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      .wrap { max-width: 1060px; margin: 0 auto; padding: 0 20px 72px; }
+      h1, h2, h3 { font-family: "IBM Plex Serif", Georgia, serif; line-height: 1.15; margin: 0; }
+      p { margin: 0; }
+      a { color: var(--teal); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+      .src { font-size: .78rem; color: var(--ink-3); }
+      .src a { color: var(--ink-3); }
+
+      /* ---------- Intro ---------- */
+      .intro { padding: 44px 0 8px; max-width: 780px; }
+      .intro .kicker {
+        font-size: .8rem; font-weight: 600; letter-spacing: .04em;
+        color: var(--rust); text-transform: uppercase; margin-bottom: 14px;
+      }
+      .intro h1 { font-size: clamp(1.9rem, 5.2vw, 3rem); font-weight: 700; letter-spacing: -.01em; }
+      .intro .lede { margin-top: 16px; font-size: 1.08rem; color: var(--ink-2); max-width: 68ch; }
+      .intro .meta { margin-top: 14px; font-size: .85rem; color: var(--ink-3); }
+
+      /* ---------- Stat strip ---------- */
+      .stats {
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 28px 0 8px;
+      }
+      .stat {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+        padding: 16px 16px 13px; box-shadow: var(--shadow);
+      }
+      .stat .num { font-family: "IBM Plex Serif", Georgia, serif; font-size: 1.65rem; font-weight: 700; line-height: 1.05; }
+      .stat .num small { font-size: .95rem; font-weight: 600; color: var(--ink-2); }
+      .stat .lbl { margin-top: 6px; font-size: .82rem; color: var(--ink-2); line-height: 1.4; }
+      .stat .src { display: block; margin-top: 8px; }
+
+      /* ---------- Nav ---------- */
+      nav.toc {
+        display: flex; flex-wrap: wrap; gap: 8px; margin: 26px 0 4px;
+      }
+      nav.toc a {
+        display: inline-flex; align-items: center; min-height: 2.25rem;
+        padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px;
+        background: var(--surface); color: var(--ink); text-decoration: none;
+        font-size: .88rem; font-weight: 500;
+      }
+      nav.toc a:hover { border-color: var(--teal); color: var(--teal); }
+
+      /* ---------- Sections ---------- */
+      section { margin-top: 52px; }
+      .sec-head { max-width: 760px; }
+      .sec-head h2 { font-size: clamp(1.45rem, 3.4vw, 1.95rem); font-weight: 700; }
+      .sec-head .sub { margin-top: 8px; color: var(--ink-2); font-size: 1rem; }
+      .card {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+        box-shadow: var(--shadow); padding: 22px;
+      }
+      .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; align-items: start; }
+      .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 16px; align-items: start; }
+      .card h3 { font-size: 1.08rem; font-weight: 600; margin-bottom: 8px; }
+      .card p, .card li { color: var(--ink-2); font-size: .95rem; }
+      .card p + p { margin-top: 8px; }
+      .card ul { margin: 6px 0 0; padding-left: 18px; }
+      .card li + li { margin-top: 5px; }
+      .card li strong, .card p strong { color: var(--ink); }
+      .callout {
+        margin-top: 16px; border-radius: 12px; padding: 18px 20px;
+        background: var(--teal-soft); border: 1px solid var(--line);
+      }
+      .callout.rust { background: var(--rust-soft); }
+      .callout h3 { font-size: 1.05rem; margin-bottom: 6px; }
+      .callout p { color: var(--ink-2); font-size: .96rem; }
+      .callout p strong { color: var(--ink); }
+
+      /* ---------- Charts ---------- */
+      .chart-card { margin-top: 16px; }
+      .chart-title { font-weight: 600; font-size: 1rem; }
+      .chart-note { font-size: .82rem; color: var(--ink-3); margin-top: 4px; }
+      .chart { margin-top: 14px; }
+      .chart svg { width: 100%; height: auto; display: block; }
+      .chart .axis-lbl { font-size: 11px; fill: var(--ink-3); font-family: "IBM Plex Sans", sans-serif; }
+      .chart .val-lbl { font-size: 12px; font-weight: 600; fill: var(--ink); font-family: "IBM Plex Sans", sans-serif; }
+      .chart .cat-lbl { font-size: 12.5px; fill: var(--ink); font-family: "IBM Plex Sans", sans-serif; }
+      .chart .grid { stroke: var(--line); stroke-width: 1; }
+
+      /* ---------- Tables ---------- */
+      .tbl-wrap { margin-top: 16px; }
+      table { width: 100%; border-collapse: collapse; font-size: .93rem; }
+      th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+      th { font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); font-weight: 600; }
+      td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      tr.hl td { background: var(--teal-soft); font-weight: 600; }
+      tr.hl td:first-child { border-radius: 8px 0 0 8px; }
+      tr.hl td:last-child { border-radius: 0 8px 8px 0; }
+      .delta-up { color: var(--teal); font-weight: 600; }
+      .delta-dn { color: var(--rust); font-weight: 600; }
+
+      /* ---------- Needs list ---------- */
+      .needs { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+      .need {
+        display: grid; grid-template-columns: 52px 1fr; gap: 14px;
+        background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+        padding: 16px 18px; box-shadow: var(--shadow); align-items: start;
+      }
+      .need .rank {
+        font-family: "IBM Plex Serif", Georgia, serif; font-size: 1.7rem; font-weight: 700;
+        color: var(--teal); line-height: 1; padding-top: 2px;
+      }
+      .need.top .rank { color: var(--rust); }
+      .need h3 { font-size: 1.02rem; font-weight: 600; font-family: "IBM Plex Sans", sans-serif; }
+      .need p { margin-top: 4px; color: var(--ink-2); font-size: .92rem; }
+      .need p strong { color: var(--ink); }
+
+      /* ---------- Motivations ---------- */
+      .motive { padding: 18px; }
+      .motive .n {
+        font-size: .78rem; font-weight: 700; color: var(--rust); letter-spacing: .05em;
+      }
+      .motive h3 { font-family: "IBM Plex Sans", sans-serif; font-size: 1rem; margin: 4px 0 6px; }
+
+      /* ---------- Fit table ---------- */
+      .fit-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+      .fit-controls button {
+        padding: 6px 16px; border-radius: 999px; border: 1px solid var(--line);
+        background: var(--surface); color: var(--ink); font: inherit; font-size: .88rem;
+        font-weight: 500; cursor: pointer;
+      }
+      .fit-controls button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+      .badge {
+        display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .76rem;
+        font-weight: 700; white-space: nowrap;
+      }
+      .badge.strong { background: var(--teal-soft); color: var(--teal); }
+      .badge.partial { background: var(--gold-soft); color: var(--gold); }
+      .badge.weak { background: var(--rust-soft); color: var(--rust); }
+      #fit-table tr[hidden] { display: none !important; }
+
+      /* ---------- Gaps & sources ---------- */
+      .gaps li { color: var(--ink-2); font-size: .95rem; }
+      .gaps li strong { color: var(--ink); }
+      .sources { margin-top: 16px; }
+      .sources li { font-size: .86rem; color: var(--ink-2); margin-top: 6px; overflow-wrap: anywhere; }
+      footer { margin-top: 56px; border-top: 1px solid var(--line); padding-top: 18px; font-size: .85rem; color: var(--ink-3); max-width: 76ch; }
+
+      @media (max-width: 860px) {
+        .stats { grid-template-columns: repeat(2, 1fr); }
+        .grid2, .grid3 { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 560px) {
+        .wrap { padding: 0 14px 56px; }
+        .card { padding: 16px; }
+        .need { grid-template-columns: 38px 1fr; padding: 14px; }
+        th, td { padding: 8px 8px; }
+        /* wide tables become stacked cards */
+        table.stack, table.stack tbody, table.stack tr, table.stack td { display: block; width: 100%; }
+        table.stack thead { display: none; }
+        table.stack tr { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px; padding: 6px 4px; background: var(--surface); }
+        table.stack td { border-bottom: none; padding: 5px 12px; }
+        table.stack td.num { text-align: left; }
+        table.stack td::before {
+          content: attr(data-h); display: block; font-size: .7rem; text-transform: uppercase;
+          letter-spacing: .05em; color: var(--ink-3); font-weight: 600; margin-bottom: 1px;
+        }
+        table.stack tr.hl td { background: transparent; }
+        table.stack tr.hl { background: var(--teal-soft); }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <header class="intro">
+        <p class="kicker">Market research · US adults 25–44 · For MPersona</p>
+        <h1>Who earns the most, what they spend it on, and what they actually need</h1>
+        <p class="lede">Teens will download anything and mess around for free. The people who pay are adults 25 to 44 — they earn the money, they spend the money, and they're squeezed the hardest on time and cost of living. This is what the official 2025–2026 data says about them, and where a practical AI companion like MPersona can genuinely help — and where it honestly can't.</p>
+        <p class="meta">Research compiled November 18, 2026. Figures are US unless noted. Sources are named beside every number; vendor and survey estimates are flagged as such.</p>
+      </header>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="num">$114,100</div>
+          <p class="lbl">Median household income, ages 35–44 — the richest large group inside the 25–44 window</p>
+          <span class="src">U.S. Census Bureau, P60-289 (2025)</span>
+        </div>
+        <div class="stat">
+          <div class="num">$93,648<small> /yr</small></div>
+          <p class="lbl">What a 35–44 household spends in a year — second-highest of any age group</p>
+          <span class="src">BLS Consumer Expenditures 2025</span>
+        </div>
+        <div class="stat">
+          <div class="num">77%</div>
+          <p class="lbl">Say cost of living is a significant source of stress — the #1 need, by a wide margin</p>
+          <span class="src">APA Stress in America 2026</span>
+        </div>
+        <div class="stat">
+          <div class="num">3.8<small> hrs/day</small></div>
+          <p class="lbl">Free time for ages 35–44 — the least leisure of any age group in America</p>
+          <span class="src">BLS American Time Use Survey 2024</span>
+        </div>
+      </div>
+
+      <nav class="toc" aria-label="Sections">
+        <a href="#earnings">1 · Who earns most</a>
+        <a href="#spending">2 · Top 10 spending</a>
+        <a href="#needs">3 · What they need most</a>
+        <a href="#why">4 · Why they spend</a>
+        <a href="#fit">5 · Where MPersona fits</a>
+        <a href="#gaps">6 · What we couldn't verify</a>
+      </nav>
+
+      <!-- ============ 1. EARNINGS ============ -->
+      <section id="earnings">
+        <div class="sec-head">
+          <h2>1 · Who earns the most</h2>
+          <p class="sub">Income peaks at 45–54, but 35–44 is a close second — and inside the 25–44 window, 35–44 is where the money is. The single biggest lever isn't age, though. It's two earners under one roof.</p>
+        </div>
+
+        <div class="card chart-card">
+          <p class="chart-title">Median household income by age of householder, 2025</p>
+          <p class="chart-note">U.S. Census Bureau, <em>Income in the United States: 2025</em> (P60-289, released Sept 15, 2026). The two groups MPersona targets are highlighted.</p>
+          <div class="chart" id="income-chart" role="img" aria-label="Bar chart of median household income by age: 15–24 $60,870; 25–34 $94,880; 35–44 $114,100; 45–54 $120,100 (peak); 55–64 $99,320; 65 and over $59,680. All households $87,460."></div>
+          <div class="tbl-wrap">
+            <table class="stack">
+              <thead><tr><th>Age of householder</th><th class="num">Median income 2025</th><th class="num">Real change vs 2024</th></tr></thead>
+              <tbody>
+                <tr><td data-h="Age">15–24</td><td class="num" data-h="Median income">$60,870</td><td class="num delta-dn" data-h="Change">−1.2%</td></tr>
+                <tr class="hl"><td data-h="Age">25–34</td><td class="num" data-h="Median income">$94,880</td><td class="num" data-h="Change">+2.9% (not significant)</td></tr>
+                <tr class="hl"><td data-h="Age">35–44</td><td class="num" data-h="Median income">$114,100</td><td class="num delta-up" data-h="Change">+5.1% (significant)</td></tr>
+                <tr><td data-h="Age">45–54 — peak</td><td class="num" data-h="Median income">$120,100</td><td class="num" data-h="Change">+0.5%</td></tr>
+                <tr><td data-h="Age">55–64</td><td class="num" data-h="Median income">$99,320</td><td class="num delta-up" data-h="Change">+5.9%</td></tr>
+                <tr><td data-h="Age">65+</td><td class="num" data-h="Median income">$59,680</td><td class="num" data-h="Change">+3.1%</td></tr>
+                <tr><td data-h="Age">All households</td><td class="num" data-h="Median income">$87,460</td><td class="num" data-h="Change">+2.6%</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="src" style="margin-top:10px;">The average (mean) household income is $126,700 — about 45% above the median, because top earners pull the average up. Census revised its 2024 figures in this report (2024 median restated to $85,210 in 2025 dollars), so year-over-year comparisons use the revised series.</p>
+        </div>
+
+        <div class="grid2">
+          <div class="card">
+            <h3>The top-earner profile</h3>
+            <p>The highest-earning household in this age window looks like this: <strong>35–44, married, both partners working, bachelor's degree or higher</strong>, in a high-cost metro.</p>
+            <ul>
+              <li>Married-couple households: <strong>$132,400</strong> median</li>
+              <li>Two-earner families: <strong>$147,500</strong> — vs $76,460 for one earner. Two earners roughly <strong>double</strong> the money.</li>
+              <li>Families headed by someone with a bachelor's+: <strong>$165,700</strong>; a professional degree: <strong>$229,200</strong></li>
+              <li>Top metros: San Jose <strong>$166,364</strong>, San Francisco $136,020, Washington DC $131,346</li>
+              <li>By race, Asian households earn the most: <strong>$126,300</strong>; White non-Hispanic $96,710; Hispanic $73,260; Black $59,980 (fastest growth, +4.8%)</li>
+            </ul>
+            <p class="src" style="margin-top:10px;">Census P60-289 (2025); metro figures from Census ACS 2025.</p>
+          </div>
+          <div class="card">
+            <h3>Education is the other big lever</h3>
+            <p>Median weekly pay for full-time workers 25+ (BLS “Education Pays,” 2025):</p>
+            <ul>
+              <li>Less than high school: <strong>$770/wk</strong></li>
+              <li>High school diploma: <strong>$966/wk</strong></li>
+              <li>Some college / associate's: <strong>$1,062–$1,135/wk</strong></li>
+              <li>Bachelor's degree: <strong>$1,578/wk (~$82,056/yr)</strong> — about 63% more than HS-only</li>
+              <li>Master's: <strong>$1,876/wk</strong>; professional / doctoral: <strong>~$2,300/wk</strong></li>
+            </ul>
+            <p>Unemployment follows the same ladder: bachelor's 2.8% vs high-school-only 4.3%. Note: the 2025 figures are an 11-month average — October 2025 wasn't collected during the federal shutdown.</p>
+            <p class="src" style="margin-top:10px;">BLS, Education Pays 2025.</p>
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div class="card">
+            <h3>What individuals take home</h3>
+            <p>Full-time, year-round workers (Census 2025): median earnings <strong>$61,020</strong> at 25–34 and <strong>$74,910</strong> at 35–44. The top 10% starts around <strong>$137,000</strong> (25–34) and <strong>$185,000</strong> (35–44).</p>
+            <p>BLS weekly pay tells the same story: Q2 2025 medians of $1,139/wk at 25–34 and $1,351/wk at 35–44. Quarterly numbers move around — in Q2 2026 the peak landed at 35–44 — so read 35–54 as a plateau, not a single peak year.</p>
+            <p class="src" style="margin-top:10px;">Census 2025 via secondary analysis of Census tables (figures above $100,000 estimated from bracketed data); BLS Usual Weekly Earnings, Q2 2025.</p>
+          </div>
+          <div class="card">
+            <h3>The pay gap, plainly</h3>
+            <p>Full-time workers, Census 2025: men <strong>$72,380</strong> median, women <strong>$60,760</strong> — women earn <strong>$0.84 per $1</strong>, up from $0.81 in 2024. The gap narrowed partly because men's earnings fell.</p>
+            <p>It's widest right in the target window: at 35–44, men earn $81,560 vs women's $65,840 — <strong>81 cents on the dollar</strong>. At 25–34 it's 90 cents.</p>
+            <p class="src" style="margin-top:10px;">Census P60-289 (2025), via Motley Fool summary and secondary Census-table analysis.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 2. SPENDING ============ -->
+      <section id="spending">
+        <div class="sec-head">
+          <h2>2 · What they spend on — the top 10</h2>
+          <p class="sub">Housing eats a third of everything before life even starts. After the big four — housing, transport, food, insurance — what's left for fun is thin, which is exactly why every dollar of it gets fought over.</p>
+        </div>
+
+        <div class="card chart-card">
+          <p class="chart-title">Top 10 spending categories, all US households, 2025</p>
+          <p class="chart-note">BLS Consumer Expenditure Survey 2025 (USDL-26-1619, Oct 29, 2026). Average household spent $81,905 total. Caveat: BLS couldn't collect data in Oct–Nov 2025 during the funding lapse and adjusted the weights — these figures carry that caveat.</p>
+          <div class="chart" id="spend-chart" role="img" aria-label="Bar chart of top 10 spending categories per year: Housing $27,790 (33.9%); Transportation $13,492 (16.5%); Food $10,633 (13.0%); Personal insurance and pensions $10,175 (12.4%); Healthcare $6,470 (7.9%); Entertainment $4,084 (5.0%); Cash contributions $2,237 (2.7%); Apparel and services $2,010 (2.5%); Education $1,583 (1.9%); Miscellaneous $1,335 (1.6%)."></div>
+          <p class="src" style="margin-top:12px;">Inside the big lines: shelter alone is $17,626 (21.5%); food at home $6,491 vs eating out $4,142; vehicle purchases ~$5,028/yr; gasoline ~$2,508. Below the top 10: personal care $986, alcohol $630, tobacco $365, reading $114.</p>
+        </div>
+
+        <div class="card tbl-wrap">
+          <h3 style="font-family:'IBM Plex Sans',sans-serif;">Spending by age — 25–44 spends near the top</h3>
+          <table class="stack">
+            <thead><tr><th>Age</th><th class="num">Spends / year</th><th class="num">Per month</th><th class="num">Housing / mo</th><th class="num">Housing share</th><th class="num">Homeowners</th></tr></thead>
+            <tbody>
+              <tr><td data-h="Age">Under 25</td><td class="num" data-h="Per year">$54,132</td><td class="num" data-h="Per month">$4,511</td><td class="num" data-h="Housing/mo">$1,628</td><td class="num" data-h="Housing share">—</td><td class="num" data-h="Homeowners">14%</td></tr>
+              <tr class="hl"><td data-h="Age">25–34</td><td class="num" data-h="Per year">$78,576</td><td class="num" data-h="Per month">$6,548</td><td class="num" data-h="Housing/mo">$2,444</td><td class="num" data-h="Housing share">37.3%</td><td class="num" data-h="Homeowners">40%</td></tr>
+              <tr class="hl"><td data-h="Age">35–44</td><td class="num" data-h="Per year">$93,648</td><td class="num" data-h="Per month">$7,804</td><td class="num" data-h="Housing/mo">$2,727</td><td class="num" data-h="Housing share">34.9%</td><td class="num" data-h="Homeowners">58%</td></tr>
+              <tr><td data-h="Age">45–54</td><td class="num" data-h="Per year">$106,656</td><td class="num" data-h="Per month">$8,888</td><td class="num" data-h="Housing/mo">$2,619</td><td class="num" data-h="Housing share">—</td><td class="num" data-h="Homeowners">71%</td></tr>
+              <tr><td data-h="Age">55–64</td><td class="num" data-h="Per year">$85,440</td><td class="num" data-h="Per month">$7,120</td><td class="num" data-h="Housing/mo">$2,269</td><td class="num" data-h="Housing share">—</td><td class="num" data-h="Homeowners">77%</td></tr>
+              <tr><td data-h="Age">65–74</td><td class="num" data-h="Per year">$69,336</td><td class="num" data-h="Per month">$5,778</td><td class="num" data-h="Housing/mo">$2,003</td><td class="num" data-h="Housing share">—</td><td class="num" data-h="Homeowners">77%</td></tr>
+              <tr><td data-h="Age">75+</td><td class="num" data-h="Per year">$57,960</td><td class="num" data-h="Per month">$4,830</td><td class="num" data-h="Housing/mo">$1,885</td><td class="num" data-h="Housing share">—</td><td class="num" data-h="Homeowners">78%</td></tr>
+            </tbody>
+          </table>
+          <p class="src" style="margin-top:10px;">BLS CE 2025 age table (via secondary reading of the published age table). Housing shares computed from the published monthly means. Healthcare is a smaller share at 25–44 (5.5–6.2%) than nationally (7.9%). Households 35–44 average 3.3 people and ~1.5 children — kids are a big reason this group spends second-most overall. By generation, Gen X households spent the most in 2025 ($100,602), then millennial-headed households ($89,354), then Gen Z ($61,717).</p>
+        </div>
+
+        <div class="grid3">
+          <div class="card">
+            <h3>Rent hits the young hardest</h3>
+            <p>At 25–34, housing takes <strong>37.3%</strong> of all spending — above the national 33.9% — driven by rent. Median gross rent is <strong>$1,557/mo</strong>, and the median renter hands over <strong>30.9% of income</strong> for it.</p>
+            <p class="src" style="margin-top:8px;">BLS CE 2025; Census ACS 2025.</p>
+          </div>
+          <div class="card">
+            <h3>The discretionary squeeze</h3>
+            <p>Eating out: <strong>$4,142/yr</strong> nationally. Entertainment: <strong>$4,084/yr</strong>, up 13.2% in 2025 (not statistically significant). Subscriptions run roughly <strong>$90–$219 a month</strong> depending on how they're counted — self-report surveys say ~$90–$111; itemized counts say ~$219. People badly underestimate what they subscribe to.</p>
+            <p class="src" style="margin-top:8px;">BLS CE 2025; CNET/YouGov 2025 (n=2,440); C+R Research 2022 (n=1,000) — vendor/analyst estimates, methods differ.</p>
+          </div>
+          <div class="card">
+            <h3>Games: 35–44 spends most</h3>
+            <p>On video games, 35–44 spent <strong>$90/yr</strong> in 2024 — the most of any age group; 25–34 spent $74. Mid-career households also spend the most dollars eating out, and carry the peak transport load: ~2 cars per household plus teen-driver insurance on the way.</p>
+            <p class="src" style="margin-top:8px;">Motley Fool analysis of BLS CE 2024; BLS CE via Carry.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 3. NEEDS ============ -->
+      <section id="needs">
+        <div class="sec-head">
+          <h2>3 · What they need most</h2>
+          <p class="sub">Ranked by how often each pain shows up across the major 2024–2026 surveys. One need towers over the rest — and it's not close.</p>
+        </div>
+
+        <div class="needs">
+          <div class="need top">
+            <div class="rank">1</div>
+            <div>
+              <h3>Cost of living &amp; day-to-day money stress</h3>
+              <p><strong>77%</strong> call cost of living a significant stressor and 71% say the same of money (APA 2026, n=3,132). <strong>59%</strong> feel they're “doing everything right but still falling behind.” Only <strong>68% of 30–44</strong> say they're doing okay financially vs 83% of 60+ (Fed SHED 2025), and 63% of all adults could cover a $400 emergency in cash. Deloitte 2026: <strong>47%</strong> of Gen Z and millennials live paycheck to paycheck.</p>
+            </div>
+          </div>
+          <div class="need">
+            <div class="rank">2</div>
+            <div>
+              <h3>Housing affordability</h3>
+              <p>First-time buyers are a record-low <strong>21%</strong> of home buyers, and the median first-time buyer is now <strong>40 years old</strong> — it was the late 20s in the 1980s (NAR 2025). Median existing-home price: $417,500; mortgage rates ~7.2%. <strong>87%</strong> say buying is harder than it was for their parents (Pew 2026). Deloitte: 51% of Gen Z and 40% of millennials say they can't afford to own.</p>
+            </div>
+          </div>
+          <div class="need">
+            <div class="rank">3</div>
+            <div>
+              <h3>Work, career &amp; job security</h3>
+              <p>Work is a significant stressor for <strong>69%</strong> of employed adults (APA 2025). <strong>40%</strong> worry about job security and 8% recently lost a job (American Psychiatric Association poll 2025, n=2,204). About a quarter of prime-age adults aren't working for pay — top reasons: health, family obligations, can't find work, childcare (Fed SHED 2024).</p>
+            </div>
+          </div>
+          <div class="need">
+            <div class="rank">4</div>
+            <div>
+              <h3>Mental health, stress &amp; loneliness</h3>
+              <p><strong>36%</strong> of adults under 30 rate their mental health fair or poor, vs 9% of 65+ (Pew, Oct 2025). APA calls loneliness a defining feature of the moment — a “crisis of connection.” <strong>47%</strong> pulled back from social contact in the past year because of stress (APA 2026), and 40% of Gen Z feel stressed or anxious all or most of the time (Deloitte 2025).</p>
+            </div>
+          </div>
+          <div class="need">
+            <div class="rank">5</div>
+            <div>
+              <h3>Parenting load &amp; childcare cost</h3>
+              <p><strong>48%</strong> of parents say their stress is completely overwhelming most days, vs 26% of other adults (Surgeon General advisory, 2024). Childcare averages <strong>$13,184/yr</strong> — infant care ~$15,636, more than in-state public college tuition in 38 states (Child Care Aware 2025). Parents spend on average <strong>20% of household income</strong> on care (Care.com 2026).</p>
+            </div>
+          </div>
+          <div class="need">
+            <div class="rank">6</div>
+            <div>
+              <h3>Time pressure — no free time</h3>
+              <p>Ages 35–44 average <strong>3.8 hours of leisure a day — less than any other age group</strong> (75+ gets 7.6). Parents of a child under 6 get 3.0 hours vs 4.5 for adults without young kids. Socializing fell to 35 minutes a day in 2024, from 43 in 2014. <strong>62%</strong> of mothers get under an hour of personal time a day, and 93% carry most of the household “mental load” (Motherly 2023, vendor survey).</p>
+              <p class="src">BLS American Time Use Survey 2024.</p>
+            </div>
+          </div>
+          <div class="need">
+            <div class="rank">7</div>
+            <div>
+              <h3>Health &amp; healthcare costs</h3>
+              <p><strong>60%</strong> cite healthcare access, affordability, or time for appointments as a significant stressor (APA 2026); 59% are anxious about their health (APA Psychiatric poll 2025). Healthcare is “only” 5.5–6.2% of 25–44 spending — but it's rising, and it worries people far beyond its budget share.</p>
+            </div>
+          </div>
+          <div class="need">
+            <div class="rank">8</div>
+            <div>
+              <h3>Long-term security &amp; retirement</h3>
+              <p><strong>40%</strong> of adults aren't confident they'll have enough to retire, or say they won't be able to (Pew, Sept 2025, n=8,750). Median net worth under 35 is just <strong>$33,000</strong> — and it fell 23% vs 2022 (Fed SCF 2025). At 35–44 it's $155,600.</p>
+            </div>
+          </div>
+          <div class="need">
+            <div class="rank">9</div>
+            <div>
+              <h3>Relationships &amp; social connection</h3>
+              <p>Relationships are a significant stressor for <strong>48%</strong> (APA 2025). Social time is at a decade low, and stress itself pushes people to withdraw — 47% pulled back socially in the past year (APA 2026). The need isn't more content; it's actual connection.</p>
+            </div>
+          </div>
+          <div class="need">
+            <div class="rank">10</div>
+            <div>
+              <h3>Debt burden</h3>
+              <p>Student loans, revolving credit cards, and auto debt weigh heaviest on under-35 budgets — younger borrowers revolve balances more and have run higher delinquency since 2021. Debt ranks last here only because surveys put cost of living and housing ahead of it; debt is largely the mechanism behind need #1. One in five adults did gig work in the prior month, and 31% of them said they couldn't make ends meet without it (Fed SHED 2024).</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="callout">
+          <h3>The backdrop: ambient anxiety</h3>
+          <p>On top of all ten: <strong>74%</strong> cite the future of the nation and 74% the economy as significant stressors (APA 2026). It's real, but it's background weather rather than something an app can act on — so it's noted here, not ranked as a need.</p>
+        </div>
+      </section>
+
+      <!-- ============ 4. WHY THEY SPEND ============ -->
+      <section id="why">
+        <div class="sec-head">
+          <h2>4 · Why they spend</h2>
+          <p class="sub">The pattern underneath the numbers: cover the basics defensively, pay extra to save time, then protect a few small joys even when money is tight. Synthesis of McKinsey State of the Consumer 2025 (25,000+ consumers, 18 countries), Deloitte 2026, Qualtrics, and the Fed/APA data.</p>
+        </div>
+
+        <div class="grid2">
+          <div class="card motive"><p class="n">01</p><h3>Security first, then everything else</h3><p>Financial security is the defining goal — Gen Z defines itself more by career success and wealth creation than by marriage or kids (McKinsey 2025). Without it, young workers report lower well-being and less meaningful work (Deloitte 2026). Spending is defensive — rent, food, insurance — before it's expressive.</p></div>
+          <div class="card motive"><p class="n">02</p><h3>Convenience commands a premium</h3><p>People expect things now and will pay extra for it: delivery, ride-hailing, prepared food, subscriptions that remove friction (McKinsey 2025). Under-35s skew hardest toward food away from home, ride-hailing/transit, and digital subscriptions (BLS CE via Carry).</p></div>
+          <div class="card motive"><p class="n">03</p><h3>Targeted splurges — the “barbell”</h3><p>Even stressed consumers splurge where it matters to them: <strong>65% of Gen Z</strong> say they're willing to splurge in categories they care about — the highest of any generation in every country surveyed (McKinsey 2025). Millennials are most likely to raise spending on dining out and apparel (33% each, Qualtrics). Trade down on staples, protect the small joys.</p></div>
+          <div class="card motive"><p class="n">04</p><h3>Experiences over things</h3><p>Gen Z invests in experiences, including “micro-experiences” — the good coffee, the night out (McKinsey 2025). Travel is the top destination for extra discretionary income in McKinsey's 2026 luxury research.</p></div>
+          <div class="card motive"><p class="n">05</p><h3>Health, wellness, self-improvement</h3><p>About <strong>30%</strong> of US Gen Z and millennials say wellness matters significantly more to them than a year ago (McKinsey) — sleep, recovery, preventive health, mental wellness. “Health as wealth” is the rising frame.</p></div>
+          <div class="card motive"><p class="n">06</p><h3>Family provision</h3><p>At 35–44, spending is about providing: a home big enough, childcare, education, kids' activities, insurance. Married couples with school-age children are the highest-spending family type at <strong>$124,691/yr</strong>. And spending is also about deferred milestones — 55% of Gen Z and 52% of millennials have delayed marriage, children, education, or a business for money reasons (Deloitte 2026).</p></div>
+          <div class="card motive"><p class="n">07</p><h3>Status, expressed differently</h3><p>Status has shifted from goods to wellness, experiences, and self-optimization — being seen as healthy and disciplined. For Gen Z, peer influence and trendiness decide what's splurge-worthy (McKinsey 2025).</p></div>
+          <div class="card motive"><p class="n">08</p><h3>Relief and coping</h3><p>Some spending is stress relief, plain and simple: dining out, at-home entertainment, small treats rising even as budgets tighten — the flip side of the APA's stress findings and the “treat yourself” barbell.</p></div>
+        </div>
+      </section>
+
+      <!-- ============ 5. FIT ============ -->
+      <section id="fit">
+        <div class="sec-head">
+          <h2>5 · Where MPersona fits — honestly</h2>
+          <p class="sub">MPersona gives practical guidance, finds information, helps with writing and creating, remembers the user, plans, and reminds. Rated against each need: <strong>Strong</strong> = it can deliver much of the value itself. <strong>Partial</strong> = it can help the user get there but can't deliver the core thing. <strong>Weak/None</strong> = it can't plausibly help, or helping would be inappropriate.</p>
+        </div>
+
+        <div class="fit-controls" role="group" aria-label="Filter fit ratings">
+          <button type="button" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" data-filter="strong" aria-pressed="false">Strong fit</button>
+          <button type="button" data-filter="partial" aria-pressed="false">Partial</button>
+          <button type="button" data-filter="weak" aria-pressed="false">Weak / None</button>
+        </div>
+
+        <div class="card tbl-wrap" style="margin-top:12px;">
+          <table class="stack" id="fit-table">
+            <thead><tr><th>Need / spending area</th><th>Fit</th><th>Honest assessment</th></tr></thead>
+            <tbody>
+              <tr data-fit="partial"><td data-h="Area"><strong>Money stress / cost of living</strong> (need #1)</td><td data-h="Fit"><span class="badge partial">Partial</span></td><td data-h="Assessment">Real help at the margin: budgeting, tracking subscriptions (people underestimate them ~2.5×), finding cheaper alternatives, bill and renewal reminders, explaining benefits and assistance, drafting hardship letters, planning debt payoff. It cannot raise income, lower rent, or change prices — and it must not pose as a financial adviser or promise savings it can't verify.</td></tr>
+              <tr data-fit="weak"><td data-h="Area"><strong>Housing affordability</strong> (need #2 · spending #1)</td><td data-h="Fit"><span class="badge weak">Partial — weak</span></td><td data-h="Assessment">Can help with information and process: affordability calculators, rent-vs-buy explained, application checklists, landlord emails, tracking listings and deadlines, finding assistance programs. The core problem — price and supply — is structural and out of reach. The biggest budget line is the least directly fixable.</td></tr>
+              <tr data-fit="strong"><td data-h="Area"><strong>Work &amp; career</strong> (need #3)</td><td data-h="Fit"><span class="badge strong">Strong</span></td><td data-h="Assessment">A natural fit: résumés and cover letters, interview prep, difficult work emails, summarizing meetings and documents, learning new skills, tracking applications and deadlines, practicing presentations. It can't create jobs or fix a bad employer.</td></tr>
+              <tr data-fit="partial"><td data-h="Area"><strong>Mental health, stress &amp; loneliness</strong> (need #4)</td><td data-h="Fit"><span class="badge partial">Partial — guardrails</span></td><td data-h="Assessment">Demand is real: 49% of AI users have talked to AI as if it were a friend (APA 2026), and therapy/companionship was the #1 generative-AI use in 2025 (HBR). It can offer always-available conversation, journaling prompts, breathing and sleep routines, habit nudges. But it is <strong>not a therapist</strong>: no diagnosing or treating, crises go to humans, and over-reliance can displace real connection — 67% of teen companion users said AI chats were less satisfying than real friends (Common Sense Media 2025). Regulation is tightening: FTC inquiry (Sept 2025), a California disclosure/self-harm law effective Jan 1, 2026, and Apple's 18+ rule for romantic companions from Nov 2026.</td></tr>
+              <tr data-fit="strong"><td data-h="Area"><strong>Parenting &amp; childcare</strong> (need #5)</td><td data-h="Fit"><span class="badge strong">Strong — logistics</span></td><td data-h="Assessment">Strong on the mental load: family calendars, reminders, school and activity planning, meal planning, drafting school emails, finding local activities, remembering each child's needs. <strong>None</strong> on the cost itself — it can't cut the $13k–$16k/yr price of care or watch a child.</td></tr>
+              <tr data-fit="strong"><td data-h="Area"><strong>Time pressure</strong> (need #6)</td><td data-h="Fit"><span class="badge strong">Strong</span></td><td data-h="Assessment">The clearest functional value: planning, prioritizing, reminders, drafting and summarizing to cut admin time, consolidating errands, helping say no. Aimed straight at the most time-poor group in America — 35–44, at 3.8 hours of leisure a day.</td></tr>
+              <tr data-fit="partial"><td data-h="Area"><strong>Health &amp; healthcare</strong> (need #7)</td><td data-h="Fit"><span class="badge partial">Partial</span></td><td data-h="Assessment">Can find information, explain insurance paperwork and bills, track appointments, remind on medications, support sleep/exercise/nutrition habits, and draft questions for doctors. Cannot diagnose, prescribe, or fix access and affordability — health content stays general information with professional escalation.</td></tr>
+              <tr data-fit="partial"><td data-h="Area"><strong>Retirement &amp; long-term security</strong> (need #8)</td><td data-h="Fit"><span class="badge partial">Partial</span></td><td data-h="Assessment">Can explain retirement accounts, contribution math, and compound growth; help set and track savings goals; flag enrollment windows. Cannot give personalized investment advice or create the surplus income to save.</td></tr>
+              <tr data-fit="partial"><td data-h="Area"><strong>Relationships &amp; connection</strong> (need #9)</td><td data-h="Fit"><span class="badge partial">Partial</span></td><td data-h="Assessment">Can draft messages, plan dates and gatherings, remember birthdays and details, suggest conversation starters, nudge the user to reach out. It cannot be a real friend or partner — and leaning on it too hard could deepen the disconnection it's meant to relieve.</td></tr>
+              <tr data-fit="partial"><td data-h="Area"><strong>Debt</strong> (need #10)</td><td data-h="Fit"><span class="badge partial">Partial</span></td><td data-h="Assessment">Can list debts, model payoff orders (avalanche vs snowball), set payment reminders, explain options like consolidation and hardship programs. Cannot negotiate with creditors or change interest rates.</td></tr>
+              <tr data-fit="partial"><td data-h="Area"><strong>Transportation</strong> (spending #2)</td><td data-h="Fit"><span class="badge partial">Partial</span></td><td data-h="Assessment">Can compare total cost of car options, remind on insurance renewals, plan trips, find cheaper routes and fares. Cannot cut gas or insurance prices.</td></tr>
+              <tr data-fit="strong"><td data-h="Area"><strong>Food &amp; dining</strong> (spending #3)</td><td data-h="Fit"><span class="badge strong">Strong</span></td><td data-h="Assessment">Meal planning, grocery lists, recipes from what's on hand, finding deals, planning cheaper restaurant choices — directly reduces eating-out spend, a category people actively splurge on.</td></tr>
+              <tr data-fit="strong"><td data-h="Area"><strong>Entertainment &amp; subscriptions</strong> (spending #6)</td><td data-h="Fit"><span class="badge strong">Strong</span></td><td data-h="Assessment">Subscription audits and cancellation reminders, finding free or cheaper alternatives, recommending games, shows, and books, planning low-cost outings.</td></tr>
+              <tr data-fit="strong"><td data-h="Area"><strong>Travel</strong></td><td data-h="Fit"><span class="badge strong">Strong</span></td><td data-h="Assessment">Trip research, itinerary planning, price tracking, packing lists, reminders — a classic planning job, and travel is where extra discretionary money wants to go.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout rust">
+          <h3>The bottom line</h3>
+          <p>MPersona's strongest, most defensible value is as a <strong>time-and-admin reducer and practical guide</strong> — planning, remembering, writing, finding information — for the most time-poor, logistics-heavy group in America: <strong>35–44-year-old parents</strong>, plus career help and budgeting guidance for the whole 25–44 window. That's what people will pay for: getting hours and headspace back.</p>
+          <p style="margin-top:8px;">Its weakest ground is the biggest needs — <strong>housing cost, income, childcare prices, healthcare access</strong> — which are structural. No app fixes those, and pretending otherwise would break trust. Emotional companionship is a real and growing use, but it carries the most product, safety, and regulatory risk, and needs explicit guardrails from day one.</p>
+        </div>
+      </section>
+
+      <!-- ============ 6. GAPS ============ -->
+      <section id="gaps">
+        <div class="sec-head">
+          <h2>6 · What we couldn't verify</h2>
+          <p class="sub">Open questions, stated plainly so nothing on this page overclaims.</p>
+        </div>
+        <div class="card">
+          <ul class="gaps" style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:9px;">
+            <li><strong>Exact top-10 ranking inside each age group.</strong> BLS publishes the 2023–2025 age tables as Excel files only (PDF/HTML stopped after 2022), and downloads were out of scope for this research. The top-10 above is the official 2025 national ranking; the age evidence available (housing and healthcare shares, totals) indicates the same ordering holds for 25–44. A follow-up with the CE Excel tables could produce the exact per-age ranking.</li>
+            <li><strong>Average (mean) income for 25–34 and 35–44 specifically.</strong> Census publishes means in table HINC-02 and the CE age table carries mean income, but neither was retrievable in readable form. This page reports the overall mean ($126,700), age medians, and the Fed SCF median family income by age instead (35–44: $97,000).</li>
+            <li><strong>Population size of the 25–44 cohort</strong> was not sourced and is not reported.</li>
+            <li><strong>Conflicting figures found and resolved:</strong> one site's age spending totals contradicted BLS and were dropped; a 2024 national median of $87,350 on one site was wrong (Census: $83,730) and dropped; Census's own revised 2024 series is used for comparisons; BLS quarterly earnings peaks move between quarters, so 35–54 is treated as a plateau.</li>
+            <li><strong>Subscription estimates range $90–$273/mo</strong> depending on method (self-report vs itemized counting) — reported here as a range with methods noted, never as one number.</li>
+            <li><strong>Deloitte's Gen Z &amp; Millennial figures are global</strong> (44 countries), not US-only; McKinsey's consumer data covers 18 countries. US-specific cuts weren't available in the sources read.</li>
+            <li><strong>2025 data caveats:</strong> the CE survey used a weight adjustment for the missing Oct–Nov 2025 collection; BLS Education Pays 2025 is an 11-month average; Census 2025 income uses updated population estimates.</li>
+          </ul>
+        </div>
+
+        <div class="card sources">
+          <h3 style="font-family:'IBM Plex Sans',sans-serif;">Sources</h3>
+          <ul style="margin:6px 0 0; padding-left:18px;">
+            <li>U.S. Census Bureau, <em>Income in the United States: 2025</em> (P60-289), Sept 2026 — <a href="https://www.census.gov/content/dam/Census/library/visualizations/2026/demo/p60-289/figure1.pdf">Figure 1 (PDF)</a></li>
+            <li>U.S. Bureau of Labor Statistics, <em>Consumer Expenditures — 2025</em> (USDL-26-1619), Oct 29, 2026 — <a href="http://stats.bls.gov/news.release/archives/cesan_10292026.htm">bls.gov</a></li>
+            <li>BLS, <em>Education Pays</em> 2025 — <a href="https://www.bls.gov/emp/tables/unemployment-earnings-education.htm">bls.gov</a>; Usual Weekly Earnings Q2 2025 — <a href="https://www.bls.gov/opub/ted/2025/median-weekly-earnings-were-1196-in-second-quarter-2025.htm">bls.gov</a>; American Time Use Survey 2024 — <a href="https://www.bls.gov/news.release/archives/atus_06262025.htm">bls.gov</a></li>
+            <li>Federal Reserve, <em>Economic Well-Being of U.S. Households in 2025</em> (SHED) — <a href="https://www.federalreserve.gov/publications/2026-economic-well-being-of-us-households-in-2025-overall-financial-well-being.htm">federalreserve.gov</a>; Survey of Consumer Finances 2025 (via summary)</li>
+            <li>American Psychological Association, <em>Stress in America</em> 2025 — <a href="https://www.apa.org/pubs/reports/stress-in-america/2025/full-report.pdf">full report (PDF)</a>; 2026 coverage — <a href="https://www.stress.org/news/stressed-in-america-uncertainty-and-the-search-for-connection/">stress.org</a></li>
+            <li>American Psychiatric Association, Annual Mental Health Poll 2025 — <a href="https://www.psychiatry.org/news-room/news-releases/annual-mental-health-poll-2025">psychiatry.org</a></li>
+            <li>Pew Research Center, retirement finances, Nov 2025 — <a href="https://www.pewresearch.org/social-trends/2025/11/06/how-americans-are-feeling-about-their-finances-as-they-age/">pewresearch.org</a></li>
+            <li>Deloitte Global 2026 Gen Z and Millennial Survey — <a href="https://www.deloitte.com/content/dam/assets-zone1/au/en/docs/campaigns/2026/2026-gen-z-millennial-survey-country-report-australia.pdf">country report (PDF)</a> (global survey; US cuts not published in sources read)</li>
+            <li>McKinsey, State of the Consumer 2025 — <a href="https://www.mckinsey.com/~/media/mckinsey/email/genz/2025/06/2025-06-17b.html">mckinsey.com</a></li>
+            <li>National Association of REALTORS, 2025 Profile of Home Buyers and Sellers — <a href="https://www.nar.realtor/news/real-estate-news/nar-2025-profile-of-home-buyers-sellers-reveals-market-extremes">nar.realtor</a></li>
+            <li>Motley Fool, average US income (Census 2025 summary) — <a href="https://www.fool.com/money/research/average-us-income/">fool.com</a>; video game spending (CE 2024) — <a href="https://www.fool.com/money/research/video-game-spending-statistics/">fool.com</a></li>
+            <li>Carry, spending habits by generation (CE 2024) — <a href="https://carry.com/learn/spending-habits-by-generation">carry.com</a>; Walnut Invest, household expenses (CE 2025 age table) — <a href="https://walnutinvest.com/stats/average-household-expenses-statistics">walnutinvest.com</a></li>
+          </ul>
+        </div>
+      </section>
+
+      <footer>
+        <p>Built from official 2025–2026 data — Census, BLS, Federal Reserve, APA, Pew — plus flagged survey and analyst estimates. Every figure carries its source; every caveat the research found is carried with it. Where the data ran out, this page says so instead of guessing.</p>
+      </footer>
+    </div>
+
+    <script>
+      // ---- Charts: single data source per chart; bars drawn from zero. ----
+      function fmt(n) { return "$" + n.toLocaleString("en-US"); }
+
+      function barChart(el, data, opts) {
+        var W = 720, rowH = opts.rowH || 40, top = 8, bottom = 26;
+        var labelW = opts.labelW, plotW = W - labelW - 96;
+        var max = 0;
+        data.forEach(function (d) { if (d.value > max) max = d.value; });
+        // round axis max up to a clean step
+        var step = opts.step;
+        var axisMax = Math.ceil(max / step) * step;
+        var H = top + data.length * rowH + bottom;
+        var s = "";
+        s += '<svg viewBox="0 0 ' + W + " " + H + '" xmlns="http://www.w3.org/2000/svg">';
+        // gridlines + axis ticks
+        for (var v = 0; v <= axisMax; v += step) {
+          var x = labelW + (v / axisMax) * plotW;
+          s += '<line class="grid" x1="' + x + '" y1="' + top + '" x2="' + x + '" y2="' + (H - bottom) + '"/>';
+          s += '<text class="axis-lbl" x="' + x + '" y="' + (H - bottom + 17) + '" text-anchor="middle">' + opts.tick(v) + "</text>";
+        }
+        data.forEach(function (d, i) {
+          var y = top + i * rowH;
+          var w = (d.value / axisMax) * plotW;
+          var cls = d.cls || "";
+          var fill = d.peak ? "var(--bar-peak)" : (d.dim ? "var(--bar-dim)" : "var(--bar)");
+          s += '<text class="cat-lbl" x="' + (labelW - 10) + '" y="' + (y + rowH / 2 + 4) + '" text-anchor="end">' + d.label + "</text>";
+          s += '<rect x="' + labelW + '" y="' + (y + 7) + '" width="' + Math.max(w, 2) + '" height="' + (rowH - 14) + '" rx="4" fill="' + fill + '"/>';
+          s += '<text class="val-lbl" x="' + (labelW + w + 8) + '" y="' + (y + rowH / 2 + 4) + '">' + d.display + "</text>";
+        });
+        s += "</svg>";
+        el.innerHTML = s;
+      }
+
+      var income = [
+        { label: "15–24", value: 60870, display: "$60,870", dim: true },
+        { label: "25–34", value: 94880, display: "$94,880" },
+        { label: "35–44", value: 114100, display: "$114,100" },
+        { label: "45–54 · peak", value: 120100, display: "$120,100", peak: true },
+        { label: "55–64", value: 99320, display: "$99,320", dim: true },
+        { label: "65+", value: 59680, display: "$59,680", dim: true }
+      ];
+      barChart(document.getElementById("income-chart"), income, {
+        rowH: 38, labelW: 108, step: 30000,
+        tick: function (v) { return v === 0 ? "$0" : "$" + (v / 1000) + "k"; }
+      });
+
+      var spending = [
+        { label: "Housing", value: 27790, display: "$27,790 · 33.9%", peak: true },
+        { label: "Transportation", value: 13492, display: "$13,492 · 16.5%" },
+        { label: "Food", value: 10633, display: "$10,633 · 13.0%" },
+        { label: "Insurance & pensions", value: 10175, display: "$10,175 · 12.4%" },
+        { label: "Healthcare", value: 6470, display: "$6,470 · 7.9%" },
+        { label: "Entertainment", value: 4084, display: "$4,084 · 5.0%" },
+        { label: "Cash contributions", value: 2237, display: "$2,237 · 2.7%", dim: true },
+        { label: "Apparel & services", value: 2010, display: "$2,010 · 2.5%", dim: true },
+        { label: "Education", value: 1583, display: "$1,583 · 1.9%", dim: true },
+        { label: "Miscellaneous", value: 1335, display: "$1,335 · 1.6%", dim: true }
+      ];
+      barChart(document.getElementById("spend-chart"), spending, {
+        rowH: 36, labelW: 176, step: 10000,
+        tick: function (v) { return v === 0 ? "$0" : "$" + (v / 1000) + "k"; }
+      });
+
+      // ---- Fit filter ----
+      var buttons = document.querySelectorAll(".fit-controls button");
+      var rows = document.querySelectorAll("#fit-table tbody tr");
+      buttons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          buttons.forEach(function (b) { b.setAttribute("aria-pressed", "false"); });
+          btn.setAttribute("aria-pressed", "true");
+          var f = btn.getAttribute("data-filter");
+          rows.forEach(function (r) {
+            r.hidden = !(f === "all" || r.getAttribute("data-fit") === f);
+          });
+        });
+      });
+    </script>
+  </body>
+</html>
