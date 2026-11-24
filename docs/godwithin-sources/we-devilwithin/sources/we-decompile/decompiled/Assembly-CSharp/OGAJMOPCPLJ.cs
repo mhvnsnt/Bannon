@@ -1,0 +1,305 @@
+using UnityEngine;
+
+public class OGAJMOPCPLJ
+{
+	public int PLFGKLGCOMD;
+
+	public float[] EONCNOGEOFC = new float[5];
+
+	public float[] MKOCPPCIKEM = new float[5];
+
+	public float NALEIJHPOHN;
+
+	public float AAPMLHAGBGF;
+
+	public int AHBNKMMMGFI = 1;
+
+	public int KCNPMJJACJO;
+
+	public float MGBMJJFIMEF;
+
+	public int AHJOJFOLALM;
+
+	public float LFGGLJGLEHG;
+
+	public float AGDOALMHPOK;
+
+	public float JPODJNJDNBA;
+
+	public AudioClip CBBOMMJEMEF;
+
+	public float OCPIPKGHABK()
+	{
+		return (MKOCPPCIKEM[1] + MKOCPPCIKEM[2] + MKOCPPCIKEM[3] + MKOCPPCIKEM[4]) / 4f;
+	}
+
+	public int GBLDMIAPNEP(float MMBJPONJJGM, float FNFJENPGCHM, float GJGFOKOEANG = 0f)
+	{
+		int result = 0;
+		if ((EONCNOGEOFC[1] == EONCNOGEOFC[2] && EONCNOGEOFC[3] == EONCNOGEOFC[4]) || (MKOCPPCIKEM[1] == MKOCPPCIKEM[4] && MKOCPPCIKEM[2] == MKOCPPCIKEM[3]))
+		{
+			if (MMBJPONJJGM > EONCNOGEOFC[4] - GJGFOKOEANG && MMBJPONJJGM < EONCNOGEOFC[1] + GJGFOKOEANG && FNFJENPGCHM > MKOCPPCIKEM[3] - GJGFOKOEANG && FNFJENPGCHM < MKOCPPCIKEM[1] + GJGFOKOEANG)
+			{
+				result = 1;
+			}
+		}
+		else if (MMBJPONJJGM >= Mathf.Min(EONCNOGEOFC[4], EONCNOGEOFC[3]) - GJGFOKOEANG && MMBJPONJJGM <= Mathf.Max(EONCNOGEOFC[1], EONCNOGEOFC[2]) + GJGFOKOEANG && FNFJENPGCHM >= Mathf.Min(MKOCPPCIKEM[2], MKOCPPCIKEM[3]) - GJGFOKOEANG && FNFJENPGCHM <= Mathf.Max(MKOCPPCIKEM[1], MKOCPPCIKEM[4]) + GJGFOKOEANG)
+		{
+			float num = PDIKIFHGMCA(1, 2, FNFJENPGCHM);
+			float num2 = PDIKIFHGMCA(3, 4, FNFJENPGCHM);
+			if (MMBJPONJJGM > num2 - GJGFOKOEANG && MMBJPONJJGM < num + GJGFOKOEANG)
+			{
+				float num3 = HBNLEGIBPJM(4, 1, MMBJPONJJGM);
+				float num4 = HBNLEGIBPJM(3, 2, MMBJPONJJGM);
+				if (FNFJENPGCHM > num4 - GJGFOKOEANG && FNFJENPGCHM < num3 + GJGFOKOEANG)
+				{
+					result = 1;
+				}
+			}
+		}
+		return result;
+	}
+
+	public float APJMFOCJLNJ()
+	{
+		return (EONCNOGEOFC[1] + EONCNOGEOFC[2] + EONCNOGEOFC[3] + EONCNOGEOFC[4]) / 4f;
+	}
+
+	public void JNGANHDGBIL(int ABGGBOOEGIF = 0)
+	{
+		do
+		{
+			AHJOJFOLALM = World.FMPMHDDNGNK(World.location);
+		}
+		while (AHJOJFOLALM == 11 || AHJOJFOLALM == 15);
+		if (NAEEIFNFBBO.CBMHGKFFHJE > 0 && FFCEGMEAIBP.LOBDMDPMFLK == 0 && ABGGBOOEGIF > 0)
+		{
+			Character character = Characters.c[Characters.star];
+			if (NAEEIFNFBBO.FHPCDHIGILG(character.x, character.z, APJMFOCJLNJ(), OCPIPKGHABK()) < 20f)
+			{
+				AHJOJFOLALM = ABGGBOOEGIF;
+			}
+		}
+		LFGGLJGLEHG = 0f;
+		AGDOALMHPOK = 0f;
+		JPODJNJDNBA = NAEEIFNFBBO.PMEEFNOLAGF(0, 359);
+		if (AHJOJFOLALM == 1)
+		{
+			LFGGLJGLEHG = 0f;
+			AGDOALMHPOK = 135f;
+			JPODJNJDNBA = 180f;
+		}
+		if (AHJOJFOLALM == 2)
+		{
+			LFGGLJGLEHG = 0f;
+			AGDOALMHPOK = 52f;
+			JPODJNJDNBA = 180f;
+		}
+		if (AHJOJFOLALM == 3)
+		{
+			LFGGLJGLEHG = 4f;
+			AGDOALMHPOK = -41f;
+			JPODJNJDNBA = 0f;
+		}
+		if (AHJOJFOLALM == 4)
+		{
+			LFGGLJGLEHG = -20f;
+			AGDOALMHPOK = 29f;
+			JPODJNJDNBA = 90f;
+		}
+		if (AHJOJFOLALM == 5)
+		{
+			LFGGLJGLEHG = -23f;
+			AGDOALMHPOK = 60f;
+			JPODJNJDNBA = 180f;
+		}
+		if (AHJOJFOLALM == 6)
+		{
+			LFGGLJGLEHG = -6f;
+			AGDOALMHPOK = -37f;
+			JPODJNJDNBA = 0f;
+		}
+		if (AHJOJFOLALM == 7)
+		{
+			LFGGLJGLEHG = -25f;
+			AGDOALMHPOK = 27f;
+			JPODJNJDNBA = 180f;
+		}
+		if (AHJOJFOLALM == 8)
+		{
+			LFGGLJGLEHG = -22f;
+			AGDOALMHPOK = -59f;
+			JPODJNJDNBA = 0f;
+		}
+		if (AHJOJFOLALM == 9)
+		{
+			LFGGLJGLEHG = -100f;
+			AGDOALMHPOK = 0f;
+			JPODJNJDNBA = 90f;
+		}
+		if (AHJOJFOLALM == 10)
+		{
+			LFGGLJGLEHG = -133f;
+			AGDOALMHPOK = -52.5f;
+			JPODJNJDNBA = 0f;
+		}
+		if (AHJOJFOLALM == 12)
+		{
+			LFGGLJGLEHG = 0f;
+			AGDOALMHPOK = 39f;
+			JPODJNJDNBA = 180f;
+		}
+		if (AHJOJFOLALM == 13)
+		{
+			LFGGLJGLEHG = 0f;
+			AGDOALMHPOK = -22.5f;
+			JPODJNJDNBA = 0f;
+		}
+		if (AHJOJFOLALM == 14)
+		{
+			LFGGLJGLEHG = 0f;
+			AGDOALMHPOK = 81f;
+			JPODJNJDNBA = 180f;
+		}
+		if (AHJOJFOLALM == 16)
+		{
+			LFGGLJGLEHG = -26f;
+			AGDOALMHPOK = 63f;
+			JPODJNJDNBA = 180f;
+		}
+		if (AHJOJFOLALM == 17)
+		{
+			LFGGLJGLEHG = 0f;
+			AGDOALMHPOK = -72f;
+			JPODJNJDNBA = 0f;
+		}
+		if (AHJOJFOLALM == 18)
+		{
+			LFGGLJGLEHG = -31f;
+			AGDOALMHPOK = 39f;
+			JPODJNJDNBA = 180f;
+		}
+		if (AHJOJFOLALM == 20)
+		{
+			LFGGLJGLEHG = 6f;
+			AGDOALMHPOK = -56f;
+			JPODJNJDNBA = 0f;
+		}
+		if (AHJOJFOLALM == 21)
+		{
+			LFGGLJGLEHG = 51f;
+			AGDOALMHPOK = 7f;
+			JPODJNJDNBA = 270f;
+		}
+		if (AHJOJFOLALM == 22)
+		{
+			LFGGLJGLEHG = -52f;
+			AGDOALMHPOK = -85f;
+			JPODJNJDNBA = 90f;
+		}
+		if (AHJOJFOLALM == 24 || AHJOJFOLALM == 49)
+		{
+			LFGGLJGLEHG = 195f;
+			AGDOALMHPOK = 0f;
+			JPODJNJDNBA = 270f;
+		}
+		if (AHJOJFOLALM == 25)
+		{
+			LFGGLJGLEHG = 14f;
+			AGDOALMHPOK = -24f;
+			JPODJNJDNBA = 0f;
+		}
+		if (AHJOJFOLALM >= 50 && AHJOJFOLALM <= 54)
+		{
+			LFGGLJGLEHG = -22.5f;
+			AGDOALMHPOK = 30f;
+			JPODJNJDNBA = 180f;
+		}
+		if (AHJOJFOLALM == 55)
+		{
+			LFGGLJGLEHG = 16f;
+			AGDOALMHPOK = 0f;
+			JPODJNJDNBA = 270f;
+		}
+	}
+
+	public float PDIKIFHGMCA(int MPFFANIIEDG, int GKKNIDCKBFD, float FNFJENPGCHM)
+	{
+		if (EONCNOGEOFC[GKKNIDCKBFD] == EONCNOGEOFC[MPFFANIIEDG])
+		{
+			return EONCNOGEOFC[MPFFANIIEDG];
+		}
+		float num;
+		float num2;
+		if (MKOCPPCIKEM[MPFFANIIEDG] < MKOCPPCIKEM[GKKNIDCKBFD])
+		{
+			num = MKOCPPCIKEM[MPFFANIIEDG];
+			num2 = MKOCPPCIKEM[GKKNIDCKBFD];
+		}
+		else
+		{
+			num = MKOCPPCIKEM[GKKNIDCKBFD];
+			num2 = MKOCPPCIKEM[MPFFANIIEDG];
+		}
+		float num3 = num2 - num;
+		float num4;
+		float num5;
+		if (EONCNOGEOFC[MPFFANIIEDG] < EONCNOGEOFC[GKKNIDCKBFD])
+		{
+			num4 = EONCNOGEOFC[MPFFANIIEDG];
+			num5 = EONCNOGEOFC[GKKNIDCKBFD];
+		}
+		else
+		{
+			num4 = EONCNOGEOFC[GKKNIDCKBFD];
+			num5 = EONCNOGEOFC[MPFFANIIEDG];
+		}
+		float num6 = num5 - num4;
+		float num7 = (num2 - FNFJENPGCHM) / num3;
+		if ((num4 == EONCNOGEOFC[GKKNIDCKBFD] && MKOCPPCIKEM[MPFFANIIEDG] > MKOCPPCIKEM[GKKNIDCKBFD]) || (num4 == EONCNOGEOFC[MPFFANIIEDG] && MKOCPPCIKEM[MPFFANIIEDG] < MKOCPPCIKEM[GKKNIDCKBFD]))
+		{
+			return num5 - num6 * num7;
+		}
+		return num4 + num6 * num7;
+	}
+
+	public float HBNLEGIBPJM(int MPFFANIIEDG, int GKKNIDCKBFD, float MMBJPONJJGM)
+	{
+		if (MKOCPPCIKEM[GKKNIDCKBFD] == MKOCPPCIKEM[MPFFANIIEDG])
+		{
+			return MKOCPPCIKEM[MPFFANIIEDG];
+		}
+		float num;
+		float num2;
+		if (MKOCPPCIKEM[MPFFANIIEDG] < MKOCPPCIKEM[GKKNIDCKBFD])
+		{
+			num = MKOCPPCIKEM[MPFFANIIEDG];
+			num2 = MKOCPPCIKEM[GKKNIDCKBFD];
+		}
+		else
+		{
+			num = MKOCPPCIKEM[GKKNIDCKBFD];
+			num2 = MKOCPPCIKEM[MPFFANIIEDG];
+		}
+		float num3 = num2 - num;
+		float num4;
+		float num5;
+		if (EONCNOGEOFC[MPFFANIIEDG] < EONCNOGEOFC[GKKNIDCKBFD])
+		{
+			num4 = EONCNOGEOFC[MPFFANIIEDG];
+			num5 = EONCNOGEOFC[GKKNIDCKBFD];
+		}
+		else
+		{
+			num4 = EONCNOGEOFC[GKKNIDCKBFD];
+			num5 = EONCNOGEOFC[MPFFANIIEDG];
+		}
+		float num6 = num5 - num4;
+		float num7 = (MMBJPONJJGM - num4) / num6;
+		if ((num == MKOCPPCIKEM[GKKNIDCKBFD] && EONCNOGEOFC[MPFFANIIEDG] < EONCNOGEOFC[GKKNIDCKBFD]) || (num == MKOCPPCIKEM[MPFFANIIEDG] && EONCNOGEOFC[MPFFANIIEDG] > EONCNOGEOFC[GKKNIDCKBFD]))
+		{
+			return num2 - num3 * num7;
+		}
+		return num + num3 * num7;
+	}
+}
