@@ -85,6 +85,10 @@ WHOLE_DIRS = ["assets/moves/clips", "assets/mocap",
               "assets/reference/modhunt/glb/rings",
               "assets/reference/wwe2k26/glb/arena", "assets/reference/wwe2k26/arenas",
               "assets/reference/wwe2k19/glb/arenas", "assets/reference/wwe2k19/textures",
+              # Real 2K26 arena GLBs (arena wiring lane, 2026-11-23):
+              # BANNON_ARENA_2K26 loads them BY NAME (dir + stem), so the
+              # literal-path scan never sees them — same as the 2K19 arenas.
+              "assets/models/2k26/arena",
               "assets/reference/defjam-vendetta-recomp/six-sided-ring",
               # Append-wire-all (2026-11-23): the show-mode wiring brick
               # fetches these dirs' JSONs at runtime (universe-data,
