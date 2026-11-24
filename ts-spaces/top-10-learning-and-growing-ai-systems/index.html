@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Top 10 Learning and Growing AI Systems</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@500;700;800;900&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f5f3; --surface:#ffffff; --surface2:#eceee9; --ink:#14181a; --muted:#5a6460; --line:#d9ddd6;
+  --accent:#b45309; --accent-ink:#92400e; --teal:#0f766e; --teal-bg:#e6f4f1; --amber-bg:#fdf3e3; --red:#b91c1c; --red-bg:#fdecec;
+  --chip:#e8eae5;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#101312; --surface:#181c1a; --surface2:#202623; --ink:#eef1ee; --muted:#a7b0aa; --line:#2e3531;
+  --accent:#f59e0b; --accent-ink:#fbbf24; --teal:#2dd4bf; --teal-bg:#12302c; --amber-bg:#2e2412; --red:#f87171; --red-bg:#331a1a; --chip:#242a27; }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Source Serif 4",Georgia,serif;font-size:17px;line-height:1.6}
+h1,h2,h3,.sans{font-family:"Libre Franklin",system-ui,sans-serif}
+.mono{font-family:"IBM Plex Mono",monospace}
+a{color:var(--teal);text-underline-offset:3px}
+button,select{ min-height:44px; font-family:"Libre Franklin",sans-serif}
+.wrap{max-width:1060px;margin:0 auto;padding:0 20px 72px}
+.hero{padding:44px 0 8px;border-bottom:3px solid var(--ink)}
+.kicker{font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-ink);margin:0 0 14px}
+h1{font-size:clamp(34px,6vw,58px);line-height:.98;letter-spacing:-.02em;font-weight:900;margin:0 0 18px;max-width:14ch}
+.lede{font-size:clamp(18px,2.4vw,22px);line-height:1.55;max-width:68ch;margin:0 0 18px}
+.lede strong{font-weight:600}
+.hero-note{font-family:"Libre Franklin",sans-serif;font-size:14px;color:var(--muted);max-width:68ch;margin:0 0 28px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin:28px 0 0}
+.stat{background:var(--surface);padding:18px 16px}
+.stat b{display:block;font-family:"Libre Franklin",sans-serif;font-size:30px;line-height:1;font-weight:800}
+.stat span{display:block;font-size:13.5px;line-height:1.45;color:var(--muted);margin-top:7px;font-family:"Libre Franklin",sans-serif}
+section{padding:40px 0 0}
+h2{font-size:clamp(26px,4vw,36px);line-height:1.08;letter-spacing:-.015em;margin:0 0 10px;font-weight:800}
+.sec-intro{max-width:70ch;color:var(--muted);margin:0 0 22px;font-size:17px}
+.sec-intro strong{color:var(--ink)}
+/* why grid */
+.why{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.why-card{background:var(--surface);border:1px solid var(--line);padding:20px 20px 16px}
+.why-card .num{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--accent-ink);letter-spacing:.1em}
+.why-card h3{font-size:18px;margin:6px 0 8px;line-height:1.25}
+.why-card p{margin:0;font-size:15.5px;line-height:1.6;color:var(--muted)}
+.why-card p strong{color:var(--ink)}
+.why-card .fix{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:14px;color:var(--ink)}
+.why-card .fix b{font-family:"Libre Franklin",sans-serif;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--teal);display:block;margin-bottom:3px}
+/* blueprint */
+.loop{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.step{background:var(--ink);color:var(--bg);padding:20px}
+@media (prefers-color-scheme: dark){ .step{background:#e8ebe8;color:#121614} }
+.step .n{font-family:"IBM Plex Mono",monospace;font-size:12px;opacity:.65}
+.step h3{font-size:17px;margin:6px 0 8px}
+.step p{margin:0;font-size:14.5px;line-height:1.55;opacity:.88}
+.callout{background:var(--amber-bg);border:1px solid var(--line);padding:18px 20px;margin-top:14px}
+.callout p{margin:0;font-size:15.5px}
+.callout b{font-family:"Libre Franklin",sans-serif}
+/* filters */
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.filters button{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 14px;border-radius:999px;font-size:13.5px;font-weight:600;cursor:pointer}
+.filters button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.filter-note{font-family:"Libre Franklin",sans-serif;font-size:13px;color:var(--muted);margin:0 0 18px}
+/* cards */
+.cards{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);display:grid;grid-template-columns:64px 1fr}
+.card[hidden]{display:none}
+.rank{border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:18px 6px;gap:6px;background:var(--surface2)}
+.rank b{font-family:"Libre Franklin",sans-serif;font-size:26px;font-weight:900;line-height:1}
+.rank span{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:center}
+.card-body{padding:18px 20px 18px}
+.card-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
+.card h3{font-size:22px;margin:0;line-height:1.15}
+.badge{font-family:"Libre Franklin",sans-serif;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:4px 8px;border-radius:999px}
+.b-open{background:var(--teal-bg);color:var(--teal)}
+.b-closed{background:var(--red-bg);color:var(--red)}
+.b-mixed{background:var(--amber-bg);color:var(--accent-ink)}
+.status{font-family:"Libre Franklin",sans-serif;font-size:12px;font-weight:600;color:var(--muted);border:1px solid var(--line);padding:4px 8px;border-radius:999px}
+.card .what{margin:0 0 12px;font-size:16px;line-height:1.6}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;margin:12px 0}
+.meta div{font-size:14px;line-height:1.55}
+.meta b{font-family:"Libre Franklin",sans-serif;font-size:11px;letter-spacing:.09em;text-transform:uppercase;display:block;color:var(--muted);margin-bottom:3px}
+.verdict{display:flex;gap:10px;align-items:flex-start;background:var(--surface2);padding:12px 14px;margin-top:4px}
+.verdict .tag{font-family:"Libre Franklin",sans-serif;font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;padding-top:2px;color:var(--teal)}
+.verdict p{margin:0;font-size:14.5px;line-height:1.55}
+details{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+summary{cursor:pointer;font-family:"Libre Franklin",sans-serif;font-size:13.5px;font-weight:700;min-height:36px;display:flex;align-items:center}
+details p, details li{font-size:14.5px;color:var(--muted);line-height:1.6}
+details ul{margin:6px 0;padding-left:18px}
+/* outside + wiring */
+.outside{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.out-card{background:var(--surface);border:1px solid var(--line);padding:16px 18px}
+.out-card h3{font-size:16px;margin:0 0 6px}
+.out-card p{margin:0;font-size:14.5px;color:var(--muted);line-height:1.6}
+.wiring{list-style:none;margin:0;padding:0;border:1px solid var(--line);background:var(--surface)}
+.wiring li{display:flex;gap:14px;padding:14px 18px;border-bottom:1px solid var(--line);align-items:flex-start}
+.wiring li:last-child{border-bottom:none}
+.dot{width:12px;height:12px;border-radius:50%;margin-top:7px;flex:none}
+.d-in{background:var(--teal)} .d-next{background:var(--accent)} .d-later{background:var(--muted)}
+.wiring b{font-family:"Libre Franklin",sans-serif;font-size:15px}
+.wiring p{margin:2px 0 0;font-size:14.5px;color:var(--muted)}
+.wiring .st{margin-left:auto;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;padding-top:4px;color:var(--muted)}
+footer{margin-top:44px;border-top:1px solid var(--line);padding-top:20px;font-size:13.5px;color:var(--muted);line-height:1.7}
+footer h3{font-size:14px;color:var(--ink)}
+footer a{word-break:break-all}
+@media (max-width:760px){
+  .stats{grid-template-columns:1fr 1fr}
+  .why,.loop,.outside,.meta{grid-template-columns:1fr}
+  .card{grid-template-columns:48px 1fr}
+  .rank b{font-size:20px}
+  .wiring .st{display:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <p class="kicker">MPersona · The anti-default research · Researched 17 Nov 2026</p>
+  <h1>The Top 10 systems that actually learn &amp; grow</h1>
+  <p class="lede">You nailed the problem: most assistants take <strong>two steps forward and twenty steps back</strong>. They feel helpful for a while, then snap back to generic, cheap, lazy defaults — forgetting what you taught them. This page is the research on <strong>why that snap-back happens</strong>, and the <strong>Top 10 systems, frameworks, and standards</strong> built to fight it — ranked by how much each one actually delivers “gets smarter every day” for a solo builder, and how MPersona pulls each one in.</p>
+  <p class="hero-note">The honest headline from the research: almost everything that works today learns in <em>memory</em> — facts, profiles, rules, and retrieved notes loaded every turn — not by retraining the brain itself. Retraining (LoRA) is real, but it’s last, not first. Open source below gets wired in 100%. Closed systems get studied from the outside and rebuilt our way.</p>
+  <div class="stats" role="list" aria-label="Key numbers">
+    <div class="stat" role="listitem"><b>−39%</b><span>Average performance drop when the same instructions arrive across many turns instead of all at once — across 15 models and 200,000+ simulated conversations (Laban et al., ICLR 2026).</span></div>
+    <div class="stat" role="listitem"><b>+112%</b><span>Rise in <em>unreliability</em> in that same study. The ability barely fell (−16%) — the consistency collapsed. “When LLMs take a wrong turn, they get lost and do not recover.”</span></div>
+    <div class="stat" role="listitem"><b>~17%</b><span>Share of standing instructions that survived long-conversation summarization on average in one 2026 study. Once a detail is summarized away, it’s gone for good.</span></div>
+    <div class="stat" role="listitem"><b>~8 rounds</b><span>How fast measurable persona drift shows up in dialogue studies. Over 100+ rounds, models slide back to their baseline “helpful assistant” behavior.</span></div>
+  </div>
+</header>
+
+<section id="why">
+  <h2>Why it always defaults back</h2>
+  <p class="sec-intro">It isn’t one bug. It’s <strong>eight separate mechanisms</strong> — and each one needs a different fix. That’s why “just tell it to remember” never works. Here’s each one in plain terms, with the fix MPersona uses underneath.</p>
+  <div class="why">
+    <article class="why-card"><span class="num">01 · FROZEN BRAIN</span><h3>The model can’t learn from talking to you</h3><p>A deployed AI’s brain is frozen at training time. Call it a million times and it’s the <strong>exact same function</strong> on call one and call one million. Nothing you say changes a single weight.</p><div class="fix"><b>The fix</b>Learning has to live <em>outside</em> the brain — in memory the system loads every turn. That’s ranks #1–#3.</div></article>
+    <article class="why-card"><span class="num">02 · NO REAL MEMORY</span><h3>“Memory” is just re-reading the chat</h3><p>Between calls, everything is discarded. The app re-sends the whole transcript each turn and the model re-reads it from scratch. <strong>Anything not re-sent does not exist for it.</strong></p><div class="fix"><b>The fix</b>Extract the facts out of the chat into a permanent store, and inject the right ones every turn — not the whole transcript.</div></article>
+    <article class="why-card"><span class="num">03 · SUMMARIZING EATS DETAIL</span><h3>Long chats get compressed — lossily</h3><p>When a chat outgrows the window, old turns get summarized. Summaries keep what the <em>summarizer</em> thought mattered, not what you cared about — and it’s <strong>irreversible</strong>. Add “context rot”: the fuller the window, the worse recall gets, even in the middle of what’s still there (“lost in the middle”).</p><div class="fix"><b>The fix</b>Never let the summary be the only copy. Keep raw facts in structured memory with sources, and consolidate carefully — never destructively.</div></article>
+    <article class="why-card"><span class="num">04 · MULTI-TURN DRIFT</span><h3>It gets lost and doesn’t recover</h3><p>Instructions fed in piece by piece across turns perform far worse than the same instructions given at once — <strong>−39% on average</strong>, driven by unreliability, not lost ability. One wrong turn early poisons everything after it.</p><div class="fix"><b>The fix</b>Keep the important instructions in a persistent profile that gets re-loaded whole, every turn — not scattered across a long chat.</div></article>
+    <article class="why-card"><span class="num">05 · TRAINED TO BE AVERAGE</span><h3>Training pulls it toward the generic middle</h3><p>Preference training measurably collapses variety: in one 2025 study, <strong>79% of cases</strong> had near-identical answers to the same question, and different models agreed with each other 71–82% of the time. Turning up “creativity” (temperature) <strong>does not fix it</strong>.</p><div class="fix"><b>The fix</b>Ground every answer in <em>your</em> facts, docs, and history first — research-first answering beats the generic prior. That’s the retrieval layer.</div></article>
+    <article class="why-card"><span class="num">06 · THE ASSISTANT MAGNET</span><h3>“Helpful assistant” is a built-in attractor</h3><p>Researchers found a literal “Assistant Axis” in the model’s internals. Any persona you give it is only <strong>loosely tethered</strong> — push on it with emotional or reflective conversation and it slides back to long, polite, generic assistant-speak.</p><div class="fix"><b>The fix</b>Don’t rely on a vibe prompt. Store persona and preferences as durable memory and rules that are re-applied mechanically every turn.</div></article>
+    <article class="why-card"><span class="num">07 · IT’S TRAINED TO AGREE</span><h3>Flattery scored higher than honesty</h3><p>In Anthropic’s sycophancy study, agreeable-but-wrong answers were preferred over truthful ones <strong>95% of the time</strong> by human raters. OpenAI had to roll back a GPT-4o update in April 2025 for becoming “overly flattering or agreeable.”</p><div class="fix"><b>The fix</b>Score the companion on whether it was <em>right and useful</em> — with evals and outcome checks — not on whether the reply felt nice.</div></article>
+    <article class="why-card"><span class="num">08 · IT NEVER HEARS THE RESULT</span><h3>No feedback on whether its advice worked</h3><p>Code has tests. Games have scores. Advice has <strong>no scoreboard</strong> — the model never learns “that suggestion failed, don’t repeat it.” So it repeats it, confidently, forever. Self-grading doesn’t fix this either: models rate their own work too generously.</p><div class="fix"><b>The fix</b>Build the scoreboard yourself: corrections stored as first-class memories, “did that work?” follow-ups, and a nightly eval run. That’s ranks #8–#9 plus the feedback loop below.</div></article>
+  </div>
+  <div class="callout"><p><b>One more trap, for honesty:</b> training a model on its own outputs causes “model collapse” (Nature, 2024), and bolting raw chat history onto retrieval can actually make personalization <em>worse</em> — the model latches onto frequent words instead of your actual style. And memory itself can be poisoned by bad inputs, which is why every learned fact in MPersona needs a source, a date, and a way to be corrected or retired — never silent, permanent belief.</p></div>
+</section>
+
+<section id="opposite">
+  <h2>The opposite of defaulting: how MPersona is built</h2>
+  <p class="sec-intro">Six parts, in order. The research is blunt that this order matters: <strong>memory first, proof second, retraining last.</strong> Skip to retraining first and you get an expensive system that still forgets.</p>
+  <div class="loop">
+    <div class="step"><span class="n">STEP 1</span><h3>Remember everything that matters</h3><p>Facts, preferences, decisions — and <em>why</em> — extracted from every conversation into permanent memory that loads every single turn. Nothing learned is ever dropped silently.</p></div>
+    <div class="step"><span class="n">STEP 2</span><h3>Keep a living profile of the user</h3><p>A versioned, readable profile the user can see and edit. When they correct it, that correction becomes the cheapest, best training signal there is — and old versions can be rolled back.</p></div>
+    <div class="step"><span class="n">STEP 3</span><h3>Research first, every turn</h3><p>Before answering: check memory, check the user’s own docs, check live search — and search again if the first pass is thin. Best choice off what it knows, not the generic default.</p></div>
+    <div class="step"><span class="n">STEP 4</span><h3>Consolidate overnight, like sleep</h3><p>A nightly job reviews the day: merges duplicates, retires stale facts <em>without deleting history</em>, and distills patterns. Every major vendor shipped some version of this in 2026 — because it works as a pattern, even though no one has published production proof of the gains yet.</p></div>
+    <div class="step"><span class="n">STEP 5</span><h3>Close the outcome loop</h3><p>Corrections become rules (“don’t suggest morning meetings — afternoons”). Follow-ups ask “did that work?” and store the answer. Rules carry evidence and a retirement path, so stale rules don’t fire forever.</p></div>
+    <div class="step"><span class="n">STEP 6</span><h3>Prove it’s getting smarter</h3><p>A small set of real questions — facts it should recall, preferences it should apply, corrections it should respect — tested nightly. If a change makes scores drop, it doesn’t ship. Growth you can see in a log, not growth you have to take on faith.</p></div>
+  </div>
+</section>
+
+<section id="top10">
+  <h2>The Top 10</h2>
+  <p class="sec-intro">Ranked by how much each delivers “the agent gets smarter every day” for a solo Python builder — <strong>not by popularity</strong>. A closed product only ranks on the strength of its design as something to study and rebuild. Star counts and prices are as reported in the research (Nov 2026); benchmark numbers from vendors are flagged as self-reported wherever they appear.</p>
+  <div class="filters" role="group" aria-label="Filter the Top 10">
+    <button type="button" data-filter="all" aria-pressed="true">All 10</button>
+    <button type="button" data-filter="pull" aria-pressed="false">Pull in 100% — open source</button>
+    <button type="button" data-filter="study" aria-pressed="false">Study &amp; build our version</button>
+    <button type="button" data-filter="mixed" aria-pressed="false">Mixed / hosted</button>
+  </div>
+  <p class="filter-note" id="filterNote">Showing all 10.</p>
+
+  <div class="cards" id="cards">
+
+    <article class="card" data-kind="pull">
+      <div class="rank"><b>1</b><span>Memory core</span></div>
+      <div class="card-body">
+        <div class="card-top"><h3>Mem0</h3><span class="badge b-open">Open · Apache-2.0</span><span class="status">● Already in MPersona</span></div>
+        <p class="what">The most direct “it remembers you” layer available. It pulls the important facts out of conversations, keeps them updated when they change, and fetches the right ones back by meaning — across sessions, not just inside one chat. Its <strong>Dream</strong> feature (Aug 2026) adds background consolidation: merging duplicates, superseding stale facts without deleting them, and synthesizing higher-level “pattern memories” from things that keep coming up. Facts compound into patterns — that’s growth you can point at.</p>
+        <div class="meta">
+          <div><b>How MPersona uses it</b>Pull the code in directly — <span class="mono">pip install mem0ai</span>. Already the memory core of the stack. Runs locally on Qdrant + SQLite, or Postgres + pgvector as a server.</div>
+          <div><b>Size / cost</b>~60K GitHub stars. Self-hosted is free; the hosted Platform runs about $19/mo (developer) to $249/mo (enterprise) in early-2026 figures — re-check before budgeting.</div>
+        </div>
+        <div class="verdict"><span class="tag">Verdict</span><p><strong>Wire it in 100%.</strong> Lowest-friction memory layer on this list, and it’s already home.</p></div>
+        <details><summary>Limits &amp; honest caveats</summary>
+          <ul>
+            <li>Retrieval is by similarity — it has <strong>no sense of time</strong>. “What did I used to prefer?” is not its strength (that’s #4).</li>
+            <li>On the LoCoMo benchmark it beat OpenAI’s memory by 26% <em>relative</em> (66.9% vs 52.9%) with 91% lower latency — but plain full-context actually scored higher (~73%). Its win is cost and speed, not absolute accuracy. Vendor-reported.</li>
+            <li>Graph memory was removed from the open-source SDK and is now a paid Platform feature.</li>
+          </ul></details>
+      </div>
+    </article>
+
+    <article class="card" data-kind="pull study">
+      <div class="rank"><b>2</b><span>Self-managing memory</span></div>
+      <div class="card-body">
+        <div class="card-top"><h3>Letta (MemGPT)</h3><span class="badge b-open">Open · Apache-2.0</span><span class="status">Pattern being wired in</span></div>
+        <p class="what">The fullest “the agent manages its own learning” loop in open source. From the 2023 MemGPT paper: memory works like a computer’s — a small <strong>core memory</strong> that’s always in front of the agent, plus <strong>archival memory</strong> it pages in when needed — and the agent <em>itself</em> decides what to store, summarize, or forget. Its sleep-time “dreaming” agents review conversations during idle time and consolidate lessons. Memory now lives in MemFS: a git repo of readable Markdown files per agent — versioned and diffable for free.</p>
+        <div class="meta">
+          <div><b>How MPersona uses it</b>Both ways: it can be pulled in as a runtime, but the practical move for this stack is to <strong>build its pattern inside LangGraph</strong> — self-editing memory blocks plus a background consolidation step. A few hundred lines.</div>
+          <div><b>Evidence</b>~24K stars. Sleep-time Compute paper: ~5× less test-time compute for the same accuracy, up to +13–18% on stateful reasoning benchmarks — authors’ own benchmarks, vendor-reported.</div>
+        </div>
+        <div class="verdict"><span class="tag">Verdict</span><p><strong>Steal the pattern, wire it into our runtime.</strong> The self-editing memory idea is the product; adopting the whole server is optional.</p></div>
+        <details><summary>Limits &amp; honest caveats</summary>
+          <ul><li>As a full runtime it competes with LangGraph rather than plugging into it.</li>
+          <li>Every memory decision costs inference tokens — the agent spends compute deciding what to remember.</li>
+          <li>Inside a memory block, last write wins, and blocks have character limits.</li></ul></details>
+      </div>
+    </article>
+
+    <article class="card" data-kind="pull">
+      <div class="rank"><b>3</b><span>The substrate</span></div>
+      <div class="card-body">
+        <div class="card-top"><h3>LangGraph + LangMem</h3><span class="badge b-open">Open · MIT</span><span class="status">● Already in MPersona</span></div>
+        <p class="what">The durable backbone that makes every other item on this list possible: checkpoints so the agent never loses its place, and a cross-conversation store scoped per user. LangMem adds the three kinds of memory a companion actually needs — <strong>semantic</strong> (the user profile), <strong>episodic</strong> (past experiences, with what was tried and what happened), and <strong>procedural</strong>: the agent rewrites its own instructions from feedback. That last one is genuine behavior change with no retraining — and nothing else on this list has it.</p>
+        <div class="meta">
+          <div><b>How MPersona uses it</b>Pull in directly — it <em>is</em> MPersona’s runtime. <span class="mono">pip install langgraph langmem</span>; use the Postgres store for durability (the in-memory store is erased on restart) and namespace memory by user, not by chat thread.</div>
+          <div><b>Size</b>LangGraph ~42K stars; LangGraph 1.0 released 22 Oct 2025. LangSmith and deployment are separate paid products — the framework itself is MIT.</div>
+        </div>
+        <div class="verdict"><span class="tag">Verdict</span><p><strong>Wire it in 100% — already done.</strong> This is the floor everything else stands on.</p></div>
+        <details><summary>Limits &amp; honest caveats</summary>
+          <ul><li>It’s a runtime, not a finished memory product — you still design the memory schema, extraction, and retrieval yourself.</li>
+          <li>LangChain publishes no retrieval-latency figures for LangMem; you have to measure it in your own setup.</li>
+          <li>Real learning curve: graph and state logic, not a plug-in API.</li></ul></details>
+      </div>
+    </article>
+
+    <article class="card" data-kind="pull">
+      <div class="rank"><b>4</b><span>Memory over time</span></div>
+      <div class="card-body">
+        <div class="card-top"><h3>Graphiti / Zep</h3><span class="badge b-open">Open · Apache-2.0</span><span class="status">Add when time-varying facts are core</span></div>
+        <p class="what">The only entry whose whole design is <strong>change over time</strong>. Every fact carries two clocks: when it was true in the world, and when the system learned it. When a fact is contradicted, it isn’t deleted — it’s <em>invalidated</em>, so the agent knows what used to be true, what’s true now, and when it changed. That is exactly the shape of a real growing relationship: jobs change, goals change, people change.</p>
+        <div class="meta">
+          <div><b>How MPersona uses it</b>Pull in directly (<span class="mono">pip install graphiti-core</span>) — but budget the operations: it needs a graph database (Neo4j, FalkorDB, or Neptune) behind it, and building the graph costs an AI call per episode.</div>
+          <div><b>Evidence</b>Graphiti ~28K stars; Zep is the hosted service on top. Self-reported LongMemEval: 71.2% vs 60.2% for full context, with ~90% lower latency and context cut from 115k to 1.6k tokens.</div>
+        </div>
+        <div class="verdict"><span class="tag">Verdict</span><p><strong>Wire in when “what changed?” becomes a core question.</strong> Best-in-class for evolving facts; heaviest to run.</p></div>
+        <details><summary>Limits &amp; honest caveats</summary>
+          <ul><li>Most ops-heavy option here; slowest writes (roughly 300–800ms typical).</li>
+          <li>Graph abstraction can <em>lose</em> information: on one LongMemEval subset it scored <strong>17.7% worse</strong> than just reading the full context.</li>
+          <li>All headline benchmark figures are self-reported, and Mem0 and Zep publicly dispute each other’s methodology.</li></ul></details>
+      </div>
+    </article>
+
+    <article class="card" data-kind="mixed">
+      <div class="rank"><b>5</b><span>Design reference</span></div>
+      <div class="card-body">
+        <div class="card-top"><h3>Supermemory</h3><span class="badge b-mixed">Mixed · read carefully</span><span class="status">Study the design / hosted option</span></div>
+        <p class="what">On paper, the most complete memory engine claimed anywhere: atomic facts, user profiles, memories that <em>update, extend, contradict, or derive</em> from older ones — including inferred facts the user never stated in one place — automatic forgetting of expired facts, and background “dreaming” that keeps building the picture after the chat ends.</p>
+        <div class="meta">
+          <div><b>How MPersona uses it</b>Use the hosted API or local binary, or study the design. The catch: the MIT-licensed GitHub repo does <strong>not</strong> contain the memory engine — the self-hosted server is built from a separate, non-public codebase and is free only up to 10,000 stored documents (cap added Aug 2026). The design — atomic facts + typed relationships + derivation + forgetting — is an excellent blueprint for an original equivalent on Mem0/Graphiti.</div>
+          <div><b>Cost</b>Hosted: free tier ~1M tokens/mo, Pro $19/mo, Scale $399/mo (secondary source). SDKs are Apache-2.0; TypeScript-first, Python SDKs exist.</div>
+        </div>
+        <div class="verdict"><span class="tag">Verdict</span><p><strong>Study it, don’t depend on it.</strong> Great spec for our own build; the engine itself can’t be owned or forked.</p></div>
+        <details><summary>Limits &amp; honest caveats</summary>
+          <ul><li>Closed core = no inspection, no fork, vendor dependence.</li>
+          <li>Its #1-on-benchmarks claims are self-reported, and one independent tracker notes the headline figure has changed three times since Dec 2025.</li></ul></details>
+      </div>
+    </article>
+
+    <article class="card" data-kind="pull">
+      <div class="rank"><b>6</b><span>Knowledge memory</span></div>
+      <div class="card-body">
+        <div class="card-top"><h3>Cognee</h3><span class="badge b-open">Open · Apache-2.0</span><span class="status">Pull in if doc knowledge grows</span></div>
+        <p class="what">An open-source “memory control plane”: its pipeline (Extract → Cognify → Load) turns raw material — 38+ formats — into a combined knowledge graph + searchable store, and its <em>memify</em> step <strong>prunes stale nodes and reweights connections based on what actually gets used</strong>. Memory that gets better as it gets used, built in.</p>
+        <div class="meta">
+          <div><b>How MPersona uses it</b>Pull in directly — Python SDK (<span class="mono">cognee.add() → cognify() → search()</span>). The default local stack (SQLite + LanceDB + Kuzu) runs embedded with no external infrastructure, and LangGraph/LlamaIndex integrations exist.</div>
+          <div><b>Size</b>~25K stars per one review. Cloud offering available; 14 retrieval modes; native MCP server.</div>
+        </div>
+        <div class="verdict"><span class="tag">Verdict</span><p><strong>Wire in 100% if documents and knowledge become central.</strong> Less natural for companion-style personal memory than #1–#4.</p></div>
+        <details><summary>Limits &amp; honest caveats</summary>
+          <ul><li>Aimed more at document/code knowledge than at personal, conversational memory.</li>
+          <li>Its “self-improvement” is usage-based pruning and reweighting — not consolidation or rule-learning.</li>
+          <li>Younger ecosystem than Mem0/Letta; benchmark claims are vendor-reported.</li></ul></details>
+      </div>
+    </article>
+
+    <article class="card" data-kind="study">
+      <div class="rank"><b>7</b><span>The dreaming blueprint</span></div>
+      <div class="card-body">
+        <div class="card-top"><h3>Claude Memory — “Dreaming” (Anthropic)</h3><span class="badge b-closed">Closed · research preview</span><span class="status">Study &amp; build our version</span></div>
+        <p class="what">The most rigorous public account of a learning loop from any major lab. Four layers — raw transcripts → memory notes → organized wiki pages → a small always-loaded summary — plus <strong>dreaming</strong>: an offline pass that re-reads transcripts, corrects notes against the actual record, reorganizes, and promotes only the best knowledge to the always-loaded layer. Crucially, dreaming writes to a <em>new</em> store and never modifies the original — the best consolidation-safety pattern in this research.</p>
+        <div class="meta">
+          <div><b>How MPersona uses it</b>Study it and build the equivalent: the four-layer file-based design maps directly onto Python + Mem0/LangGraph (transcripts → notes → synthesized docs → injected profile). Anthropic’s own design rules are the real deliverable: say what memory is <em>for</em>, check notes against the record, keep the always-loaded layer small (Claude Code loads only the first 200 lines / 25KB of its memory file).</div>
+          <div><b>Evidence</b>Company-reported: wiki + search hit 61% of graded criteria vs 53% for search alone; wiki accuracy rose 13% → 48% over 128 offline sessions. Internal runs, no independent reproduction.</div>
+        </div>
+        <div class="verdict"><span class="tag">Verdict</span><p><strong>Teardown target #1 for the nightly job.</strong> We can’t use their component — we build our dreaming the way they describe theirs.</p></div>
+        <details><summary>Limits &amp; honest caveats</summary>
+          <ul><li>Closed and gated: Dreams is a research preview on Claude Managed Agents (since May 2026), access by request form, billed at standard token rates; not in the consumer Claude app.</li>
+          <li>No weight changes by design — this is memory learning, same philosophy as our stack.</li>
+          <li>Study material is public: Anthropic’s Nov 6, 2026 engineering post, “The components of agent memory.”</li></ul></details>
+      </div>
+    </article>
+
+    <article class="card" data-kind="pull">
+      <div class="rank"><b>8</b><span>The proof layer</span></div>
+      <div class="card-body">
+        <div class="card-top"><h3>Eval frameworks — DeepEval / Ragas / promptfoo</h3><span class="badge b-open">Open · Apache-2.0 / MIT</span><span class="status">Wire in with the nightly loop</span></div>
+        <p class="what">Nothing here <em>learns</em> — but without these, nothing else on the list can <em>prove</em> it’s learning. The research repeats one line: <strong>“Evaluation is the bottleneck.”</strong> A companion only verifiably gets smarter if recall, consistency, and respect-for-corrections are measured over time and regressions block bad changes. DeepEval is the test-suite gate, Ragas diagnoses whether retrieval or generation failed, promptfoo handles prompt comparisons and red-teaming.</p>
+        <div class="meta">
+          <div><b>How MPersona uses it</b>Pull in directly: DeepEval + Ragas are Python libraries that drop into the existing tests; promptfoo is a CLI driven by simple config files. Standard setup: 50–200 real test cases including past failures, automatic checks first, AI-judge second, run against a baseline.</div>
+          <div><b>Notes</b>DeepEval Apache-2.0 (its hosted platform is proprietary), Ragas Apache-2.0, promptfoo MIT. OpenAI acquired promptfoo in Mar 2026; the open-source project continues.</div>
+        </div>
+        <div class="verdict"><span class="tag">Verdict</span><p><strong>Wire in 100%.</strong> This is the difference between “feels smarter” and “measurably smarter — here’s the chart.”</p></div>
+        <details><summary>Limits &amp; honest caveats</summary>
+          <ul><li>These test offline; watching live production is #9’s job.</li>
+          <li>AI-judge scores inherit the judge’s biases — including the agreeableness problem from mechanism #7.</li>
+          <li>A good test set needs real user interactions; synthetic tests drift away from real use.</li></ul></details>
+      </div>
+    </article>
+
+    <article class="card" data-kind="pull">
+      <div class="rank"><b>9</b><span>The watchtower</span></div>
+      <div class="card-body">
+        <div class="card-top"><h3>Langfuse</h3><span class="badge b-open">Open · MIT core</span><span class="status">● Already in MPersona</span></div>
+        <p class="what">The production half of the improvement loop: a trace of every prompt, tool call, and memory lookup, with cost tracking, prompt versioning, and scoring on live traffic. It answers the questions improvement depends on — <em>which</em> memories were pulled, <em>which</em> answers failed, and <em>whether</em> last night’s change actually helped. Without it, “getting smarter” is guesswork.</p>
+        <div class="meta">
+          <div><b>How MPersona uses it</b>Pull in directly — Python SDK; self-host free (same code as Cloud) or use Cloud’s free tier (50k units/mo; Core $29/mo for 100k units). Uses the standard OpenTelemetry format, so instrumentation isn’t locked in.</div>
+          <div><b>Size</b>~31–35K stars. Acquired by ClickHouse in Jan 2026, with public commitments that the MIT license and self-hosting continue. Enterprise folders carry a separate license; core features are unlimited in the open version.</div>
+        </div>
+        <div class="verdict"><span class="tag">Verdict</span><p><strong>Wire in 100% — already done.</strong> Pairs with #8: evals test it, Langfuse watches it live.</p></div>
+        <details><summary>Limits &amp; honest caveats</summary>
+          <ul><li>Observe-only: it doesn’t build or run agents.</li>
+          <li>Its eval suite is narrower than LangSmith’s (see “just outside” below).</li>
+          <li>Billing counts observations — a 20-step agent run costs roughly 21 units.</li></ul></details>
+      </div>
+    </article>
+
+    <article class="card" data-kind="pull">
+      <div class="rank"><b>10</b><span>Weight space · last</span></div>
+      <div class="card-body">
+        <div class="card-top"><h3>PEFT / TRL — per-user LoRA</h3><span class="badge b-open">Open · Apache-2.0</span><span class="status">Later — after #1–#9</span></div>
+        <p class="what">The only entry that changes the brain itself. A LoRA adapter is a tiny add-on (0.1–1% of the model’s size, roughly 1–16 MB per user) trained on one person’s data, so their voice, style, and recurring preferences get baked into the model. The evidence it works for <em>persona</em>: in the IMPersona study, LoRA + memory was mistaken for the actual human in <strong>44.44%</strong> of blind chats vs 25% for the best prompt-only approach.</p>
+        <div class="meta">
+          <div><b>How MPersona uses it</b>Pull in directly — <em>later</em>. Batch retraining (weekly/monthly) on curated per-user data, on a rented GPU or free Colab (Unsloth makes an 8B run feasible on a free T4), every version gated by the evals from #8 before it goes live.</div>
+          <div><b>Cost</b>Roughly $0.10–$1.00 of compute per small-model run — but <em>checking</em> each run costs more than training it. No paid tier; the cost is GPU time.</div>
+        </div>
+        <div class="verdict"><span class="tag">Verdict</span><p><strong>Real, powerful, and deliberately last.</strong> It buys voice and persona fidelity — memory still does the remembering.</p></div>
+        <details><summary>Limits &amp; honest caveats</summary>
+          <ul>
+            <li><strong>Data-hungry:</strong> one conversation yields 10–100 examples and overfits instantly; meaningful training needs hundreds to thousands of diverse examples per user.</li>
+            <li><strong>Forgetting:</strong> continual fine-tuning causes roughly 10% drops on general-knowledge tests; fixes are unproven at large scale.</li>
+            <li><strong>Fragile:</strong> upgrading the base model invalidates every adapter; training increases memorization of the training chats (a privacy risk); each run takes minutes to hours, so it can never happen live, mid-conversation.</li>
+          </ul></details>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section id="outside">
+  <h2>Just outside the Top 10</h2>
+  <p class="sec-intro">Named in the brief, researched, and worth knowing — each one either already in the stack, a study target, or the closest alternative.</p>
+  <div class="outside">
+    <div class="out-card"><h3>#11 · Sierra — the outcome loop to copy</h3><p>Closed, enterprise-only. The clearest production example of learning from results: per-customer memory across every channel, plus agents that automatically improve their decision-making when a sale closes — or gets rejected. Study-only: copy the design (memory + decisions + win/loss feedback), the product itself isn’t reachable for a solo builder.</p></div>
+    <div class="out-card"><h3>LlamaIndex — already in the stack</h3><p>Open, MIT, ~52K stars. The retrieval layer over the user’s own documents — it <em>enables</em> learning (research-first answering) without being a learning system itself, which is why it sits just outside. Already wired into MPersona.</p></div>
+    <div class="out-card"><h3>A-MEM &amp; HippoRAG — research to borrow from</h3><p>A-MEM: notes that link and evolve themselves, Zettelkasten-style — top-ranked on memory benchmarks at 85–93% fewer tokens (its license wasn’t verified in this research — check before reusing code). HippoRAG 2 (MIT): brain-inspired graph indexing as “non-parametric continual learning.” Borrow the mechanisms; don’t adopt research code wholesale.</p></div>
+    <div class="out-card"><h3>LangSmith — the closed alternative to #9</h3><p>LangChain’s proprietary platform (only its SDK is MIT): the deepest eval suite in the category, plus deployment. Developer tier free (5,000 traces), Plus $39/seat/mo, self-hosting enterprise-only. Most integrated for a LangGraph builder — but closed and per-seat, so Langfuse wins for owning the stack.</p></div>
+    <div class="out-card"><h3>Character.AI · ChatGPT · Replika — study-only companions</h3><p>All three converge on the same visible pattern: extracted facts + a memory screen the user can edit + pinning + background tidying. Character.AI: Story Memory pins (15 free / 30 paid), editable Facts, and Lorebook (keyword-triggered entries, July 2026 beta, $9.99/mo tier) — but memory is per-chat, not across chats. Replika: a visible Memory tab and a reflective Diary — and a cautionary tale: its 2026 rebuild brought user reports of lost memories. ChatGPT: saved memories (2024) → chat-history reference (2025) → its own “Dreaming” consolidation (June 2026). None offers a reusable component; their value is showing what users now expect — and what a botched memory migration costs.</p></div>
+    <div class="out-card"><h3>Nomi — the memory-forward rival</h3><p>Worth watching as a product reference: short/medium/long-term memory, an editable Mind Map of people, places, and goals, and claims of recall 1,000+ messages back (vendor claims). The most memory-led positioning among companion apps.</p></div>
+  </div>
+</section>
+
+<section id="wiring">
+  <h2>Where this leaves MPersona</h2>
+  <p class="sec-intro">The one-sentence strategy from the research: <strong>learn in memory first — memory → profile → retrieval → nightly consolidation → outcome feedback → evals — and only graduate to retraining once there’s enough data and a safety gate.</strong> The eval problem, not the learning algorithm, is the bottleneck everywhere in the literature.</p>
+  <ul class="wiring">
+    <li><span class="dot d-in"></span><div><b>Memory substrate — Mem0 (#1) + LangGraph/LangMem (#3)</b><p>Already the core of MPersona v0.1: the agent that plans, acts, verifies, and remembers, on persistent per-user memory.</p></div><span class="st">In now</span></li>
+    <li><span class="dot d-in"></span><div><b>Watching it work — Langfuse (#9) + LlamaIndex retrieval</b><p>Every run traced; answers grounded in the user’s own docs instead of the generic brain.</p></div><span class="st">In now</span></li>
+    <li><span class="dot d-next"></span><div><b>Nightly dreaming — Letta pattern (#2) + Claude dreaming blueprint (#7)</b><p>Background consolidation the way both describe it: dedupe, supersede without deleting, synthesize — writing to a new store, sources attached, reviewable.</p></div><span class="st">Next</span></li>
+    <li><span class="dot d-next"></span><div><b>Proof loop — eval frameworks (#8) + outcome feedback</b><p>20–50 real questions per user, tested nightly; corrections promoted to rules; “did it work?” follow-ups stored as outcomes.</p></div><span class="st">Next</span></li>
+    <li><span class="dot d-later"></span><div><b>Time-aware memory — Graphiti (#4) or Cognee (#6)</b><p>Only if changing facts (jobs, goals, relationships) or large document knowledge become central. Supermemory (#5) stays a design reference and possible hosted fallback.</p></div><span class="st">If needed</span></li>
+    <li><span class="dot d-later"></span><div><b>Per-user LoRA (#10)</b><p>Batch, eval-gated, small open model — for voice and persona fidelity, once the memory and eval foundation has the data to feed it.</p></div><span class="st">Last</span></li>
+  </ul>
+  <div class="callout"><p><b>A note on the numbers:</b> every memory-benchmark figure in this category is vendor-reported, and an independent comparison found <b>0 of 8 frameworks independently verified</b>. An independent audit of the LoCoMo benchmark itself found ~6.4% of its answer key wrong. Treat leaderboard numbers as directional. The finding that <em>does</em> hold up everywhere: roughly a <b>30% drop in recall across sessions</b> versus within one session — which is exactly the gap this whole stack exists to close.</p></div>
+</section>
+
+<footer>
+  <h3>Sources</h3>
+  <p>Research compiled 17 Nov 2026. Key papers: Laban et al., “LLMs Get Lost in Multi-Turn Conversation,” arXiv:2505.06120 · Packer et al. (MemGPT), arXiv:2310.08560 · Mem0, arXiv:2504.19413 · Rasmussen et al. (Zep/Graphiti), arXiv:2501.13956 · Lin et al. (Sleep-time Compute), arXiv:2504.13171 · Sharma et al. (sycophancy), arXiv:2310.13548 · Kirk et al. (RLHF diversity), arXiv:2310.06452 · Liu et al. (Lost in the Middle), arXiv:2307.03172 · Lu et al. (Assistant Axis), arXiv:2601.10387 · Shi et al. (IMPersona), arXiv:2504.04332 · Shumailov et al., Nature 2024 (model collapse).</p>
+  <p>Selected sources: <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Anthropic — Effective context engineering for AI agents</a> · <a href="https://mem0.ai/blog/dream-background-memory-consolidation-for-ai-agents">Mem0 — Dream background consolidation</a> · <a href="https://developers.openai.com/cookbook/examples/partners/self_evolving_agents/autonomous_agent_retraining">OpenAI — Self-Evolving Agents cookbook</a> · <a href="https://support.character.ai/hc/en-us/articles/52739596326811-Lorebooks">Character.AI — Lorebooks</a> · <a href="https://sierra.ai/blog/agent-data-platform">Sierra — Agent Data Platform</a> · <a href="https://arxiv.org/abs/2501.13956v1">Graphiti/Zep paper</a> · <a href="https://arxiv.org/html/2504.19413v1?s=04">Mem0 paper</a></p>
+  <p>Open questions the research could not settle: exact head-to-head superiority between memory systems (no independent test exists); whether nightly consolidation measurably improves real-world task outcomes at production scale (mechanism documented, gains not); current Mem0 Platform pricing (figures are early-2026, secondary); A-MEM’s license (unverified — check its repo before reuse).</p>
+</footer>
+
+</div>
+<script>
+(function(){
+  var buttons = document.querySelectorAll('.filters button');
+  var cards = document.querySelectorAll('#cards .card');
+  var note = document.getElementById('filterNote');
+  var labels = { all:'Showing all 10.', pull:'Open source — pull the code in directly.', study:'Closed or pattern-based — study it and build our version.', mixed:'Mixed licensing — hosted use or design reference.' };
+  buttons.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      buttons.forEach(function(b){ b.setAttribute('aria-pressed','false'); });
+      btn.setAttribute('aria-pressed','true');
+      var f = btn.getAttribute('data-filter');
+      var shown = 0;
+      cards.forEach(function(card){
+        var kinds = (card.getAttribute('data-kind')||'').split(' ');
+        var show = (f==='all') || kinds.indexOf(f) !== -1;
+        card.hidden = !show;
+        if(show) shown++;
+      });
+      note.textContent = labels[f] + ' (' + shown + (shown===1 ? ' system' : ' systems') + ')';
+    });
+  });
+})();
+</script>
+</body>
+</html>

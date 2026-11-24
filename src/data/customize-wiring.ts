@@ -112,6 +112,33 @@ export interface FacePaintState {
   opacity: number;
 }
 
+/** A PS-7 texture-beard style id (the brick's beardStyles keys). */
+export type BeardStyleId = 'full' | 'goatee' | 'mustache' | 'sideburns';
+
+/** Options for addBeard: tint colour (default Punk's brown), opacity, or a
+ *  direct PNG URL (overrides the style's registry file). */
+export interface BeardOpts {
+  color?: string;
+  opacity?: number;
+  url?: string;
+}
+
+/** The beard currently on a fighter (null = clean-shaven). */
+export interface BeardState {
+  style: string;
+  color: string;
+  url: string;
+  opacity: number;
+}
+
+/** One registry entry from listBeardStyles. */
+export interface BeardStyleInfo {
+  id: string;
+  name: string;
+  file: string;
+  rect: { u0: number; v0: number; u1: number; v1: number };
+}
+
 export interface AttireRef {
   slot: string;
   glb: string;
@@ -229,6 +256,12 @@ interface CustomizeBrick {
   clearFacePaint(f: CustomizeFighter): CustomizeOp;
   getFacePaint(f: CustomizeFighter): FacePaintState | null;
   setPaintOpacity(f: CustomizeFighter, opacity: number): CustomizeOp;
+  /** PS-7 texture beards (CUSTOMIZE v1.5.0): beards are NOT parts — 2K26
+   *  has no beard mesh — so the beard is a composite layer on M_Head. */
+  addBeard(f: CustomizeFighter, style: string, opts?: BeardOpts): Promise<CustomizeOp>;
+  removeBeard(f: CustomizeFighter): CustomizeOp;
+  getBeard(f: CustomizeFighter): BeardState | null;
+  listBeardStyles(): BeardStyleInfo[];
   listPaintDesigns(): PaintDesign[];
   listAttires(charKey: string): AttireRef[];
   setAttire(f: CustomizeFighter, charKey: string, slotOrUrl: string): CustomizeOp;
@@ -371,6 +404,23 @@ export function customizeFacePaint(f: CustomizeFighter): FacePaintState | null {
 /** The wear-off hook: fade the current paint 1 -> 0 (showcase match lane). */
 export function customizeSetPaintOpacity(f: CustomizeFighter, opacity: number): CustomizeOp {
   return brick()?.setPaintOpacity(f, opacity) ?? { ok: false, reason: 'no-brick' };
+}
+// ---- texture beards (PS-7, CUSTOMIZE v1.5.0) ----
+export function customizeAddBeard(
+  f: CustomizeFighter,
+  style: BeardStyleId | string,
+  opts?: BeardOpts,
+): Promise<CustomizeOp> {
+  return brick()?.addBeard(f, style, opts) ?? Promise.resolve({ ok: false, reason: 'no-brick' });
+}
+export function customizeRemoveBeard(f: CustomizeFighter): CustomizeOp {
+  return brick()?.removeBeard(f) ?? { ok: false, reason: 'no-brick' };
+}
+export function customizeGetBeard(f: CustomizeFighter): BeardState | null {
+  return brick()?.getBeard(f) ?? null;
+}
+export function customizeListBeardStyles(): BeardStyleInfo[] {
+  return brick()?.listBeardStyles() ?? [];
 }
 export function customizeSetAttire(f: CustomizeFighter, charKey: string, slotOrUrl: string): CustomizeOp {
   return brick()?.setAttire(f, charKey, slotOrUrl) ?? { ok: false, reason: 'no-brick' };

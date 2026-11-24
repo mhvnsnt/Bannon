@@ -319,7 +319,7 @@ function check(name, cond, extra) {
 (async () => {
   console.log('== brick loads ==');
   check('brick registered', !!B);
-  check('version set', B && B.version === '1.5.0', B && B.version);
+  check('version set', B && B.version === '1.6.0', B && B.version);
   check('enabled by default', B && B.enabled === true);
   check('kill switch blocks setColor', (() => {
     B.enabled = false;
@@ -1006,7 +1006,7 @@ function check(name, cond, extra) {
   const fitDonor = { geometry: geomFromVerts([
     [0, 0.5, 0.05],   // A: inside the waist (body front z=0.2) -> pushed out
     [0, 0, 0.15],     // B: outside the lower band (body front z=0.1) -> untouched
-    [0, 1.0, 0.05],   // C: inside the upper band -> NOT pushed (shoulder cutoff)
+    [0, 1.0, 0.05],   // C: inside the upper band -> NOT pushed (neck cap: yFrac 1.0 > 0.92)
     [-0.2, 0.25, 0.2],// D/E: fill the donor bbox to match the target's
     [0.2, 0.75, -0.1],
   ]) };
@@ -1019,7 +1019,11 @@ function check(name, cond, extra) {
     dpos.getZ(0) > 0.19, dpos.getZ(0));
   check('_fitTo leaves an outside vertex alone',
     dpos.getZ(1) === 0.15, dpos.getZ(1));
-  check('_fitTo skips bands above the shoulder cutoff',
+  // v1.6.0 (PS-9-fix): the old 70% shoulder cutoff is gone — chest
+  // bands push via the torso-cluster profile now. What C tests is the
+  // neck cap: vertices above 92% of the body's height never push (the
+  // neck cross-section is neck + traps, not one ellipse).
+  check('_fitTo skips vertices above the neck cap (92% height)',
     dpos.getZ(2) === 0.05, dpos.getZ(2));
   // Heads have no shoulder cutoff: the same vertex IS pushed when the
   // target is a head.
@@ -1028,6 +1032,159 @@ function check(name, cond, extra) {
   check('_pushOutOfBody applies to the whole head (no cutoff)',
     fitHeadDonor.geometry.attributes.position.getZ(0) > 0.19,
     fitHeadDonor.geometry.attributes.position.getZ(0));
+  // v1.6.0 (PS-9-fix) chest cluster: the T-pose bind puts arm verts in
+  // every chest band (x to +-0.8 here); the torso-cluster profile must
+  // exclude them (rx stays the torso's 0.2, not the arm span) AND the
+  // chest band must push at all (the old 70% cutoff skipped it).
+  const chestBody = { geometry: geomFromVerts([
+    [-0.1, 0, 0], [0.1, 0, 0], [0, 0, 0.1], [0, 0, -0.1],
+    [-0.2, 0.5, 0], [0.2, 0.5, 0], [0, 0.5, 0.2], [0, 0.5, -0.1],
+    [-0.2, 0.65, 0], [0.2, 0.65, 0], [0, 0.65, 0.18], [0, 0.65, -0.1],
+    [-0.2, 0.8, 0], [0.2, 0.8, 0], [0, 0.8, 0.15], [0, 0.8, -0.1],
+    [-0.12, 0.8, 0.12], [0.12, 0.8, 0.12], [-0.12, 0.8, -0.08], [0.12, 0.8, -0.08],
+    [-0.8, 0.8, 0.1], [0.8, 0.8, 0.1], // arms (T-pose contamination)
+    [-0.2, 1.0, 0], [0.2, 1.0, 0], [0, 1.0, 0.2], [0, 1.0, -0.1],
+  ]) };
+  // (The chest band needs 8+ torso verts: the cluster pass zeroes
+  // sparse bands, and a 4-vert stub band would fill from below instead.)
+  const chestDonor = { geometry: geomFromVerts([
+    [0.15, 0.8, 0],  // X: inside the chest in +x; cluster rx 0.2 -> x ~0.214
+    [0, 0.8, 0.05],  // Z: inside the chest front; cluster rzF -> z > 0.16
+  ]) };
+  B3._pushOutOfBody(chestDonor, chestBody, false, null, null, 0.005);
+  const cpos = chestDonor.geometry.attributes.position;
+  // Radial target ~0.202 (the sparse stub's empty-bin interpolation
+  // dilutes it a little below the ellipse's 0.218); arms-included
+  // would cap at 0.30, no push stays 0.15.
+  check('_pushOutOfBody chest cluster excludes the arm span (rx stays torso)',
+    cpos.getX(0) > 0.19 && cpos.getX(0) < 0.22, cpos.getX(0));
+  check('_pushOutOfBody pushes chest-band verts (no 70% cutoff)',
+    cpos.getZ(1) > 0.16, cpos.getZ(1));
+  // v1.6.0 (PS-9-fix) adaptive cluster cap: when the chest is much
+  // wider than the waist (a barrel-chested morph: waist rx 0.15, chest
+  // torso to 0.25, arms at 0.8), the cap extends to the torso's own
+  // edge instead of stopping at 1.3x the waist (0.195). A vertex at
+  // x 0.22 is inside the extended cluster (rx 0.25) and pushes to
+  // ~0.269; under the fixed cap it would sit outside the 0.195
+  // ellipse and never push (the Tensai chest burst).
+  const wideBody = { geometry: geomFromVerts([
+    [-0.1, 0, 0], [0.1, 0, 0], [0, 0, 0.1], [0, 0, -0.1],
+    [-0.15, 0.5, 0], [0.15, 0.5, 0], [0, 0.5, 0.15], [0, 0.5, -0.08],
+    [-0.15, 0.65, 0], [0.15, 0.65, 0], [0, 0.65, 0.15], [0, 0.65, -0.08],
+    [-0.06, 0.8, 0], [0.06, 0.8, 0], [-0.12, 0.8, 0], [0.12, 0.8, 0],
+    [-0.15, 0.8, 0], [0.15, 0.8, 0], [-0.18, 0.8, 0], [0.18, 0.8, 0],
+    [-0.21, 0.8, 0], [0.21, 0.8, 0], [-0.24, 0.8, 0], [0.24, 0.8, 0],
+    [-0.25, 0.8, 0], [0.25, 0.8, 0], [0, 0.8, 0.18], [0, 0.8, -0.1],
+    [-0.8, 0.8, 0.1], [0.8, 0.8, 0.1],
+    [-0.15, 1.0, 0], [0.15, 1.0, 0], [0, 1.0, 0.15], [0, 1.0, -0.08],
+  ]) };
+  const wideDonor = { geometry: geomFromVerts([[0.22, 0.8, 0]]) };
+  B3._pushOutOfBody(wideDonor, wideBody, false, null, null, 0.005);
+  // Radial target ~0.255 (sparse-stub interpolation dilutes it below
+  // the ellipse's 0.269); without the extension the vert never
+  // pushes and stays at 0.22.
+  check('_pushOutOfBody extends the cluster cap to a wide chest',
+    wideDonor.geometry.attributes.position.getX(0) > 0.25,
+    wideDonor.geometry.attributes.position.getX(0));
+  // v1.6.0 (PS-9-fix) radial chest profile: a boxy chest
+  // cross-section (corners at (+-0.2, +-0.15)) has an ellipse
+  // undershoot of ~60 mm at the diagonals — the ellipse would push
+  // a diagonal vertex to r 0.197, still inside the corner (r 0.25).
+  // The radial profile measures the true surface: the same vertex
+  // pushes past r 0.22.
+  const boxyBody = { geometry: geomFromVerts([
+    [-0.1, 0, 0], [0.1, 0, 0], [0, 0, 0.1], [0, 0, -0.1],
+    [-0.2, 0.5, 0], [0.2, 0.5, 0], [0, 0.5, 0.15], [0, 0.5, -0.1],
+    [-0.2, 0.65, 0], [0.2, 0.65, 0], [0, 0.65, 0.15], [0, 0.65, -0.1],
+    [0.2, 0.8, 0.15], [-0.2, 0.8, 0.15], [0.2, 0.8, -0.15], [-0.2, 0.8, -0.15],
+    [0.2, 0.8, 0], [-0.2, 0.8, 0], [0, 0.8, 0.15], [0, 0.8, -0.15],
+    [0.1, 0.8, 0.15], [-0.1, 0.8, 0.15], [0.1, 0.8, -0.15], [-0.1, 0.8, -0.15],
+    [0.2, 0.8, 0.075], [-0.2, 0.8, 0.075], [0.2, 0.8, -0.075], [-0.2, 0.8, -0.075],
+    [-0.8, 0.8, 0.1], [0.8, 0.8, 0.1],
+    [-0.2, 1.0, 0], [0.2, 1.0, 0], [0, 1.0, 0.15], [0, 1.0, -0.1],
+  ]) };
+  const boxyDonor = { geometry: geomFromVerts([[0.158, 0.8, 0.1056]]) };
+  B3._pushOutOfBody(boxyDonor, boxyBody, false, null, null, 0.005);
+  const bpos = boxyDonor.geometry.attributes.position;
+  const boxyR = Math.hypot(bpos.getX(0), bpos.getZ(0));
+  check('_pushOutOfBody radial profile reaches a boxy chest corner',
+    boxyR > 0.22, boxyR);
+  // v1.6.0 (PS-9-fix) shoulder guard, fail-safe: with no skeleton the
+  // shoulder joints cannot resolve, so nothing pushes above 85%.
+  const shoulderDonor = { geometry: geomFromVerts([[0, 0.9, 0.05]]) };
+  B3._pushOutOfBody(shoulderDonor, fitBody, false, null, null, 0.005);
+  check('_pushOutOfBody skips the shoulder zone without resolved joints',
+    shoulderDonor.geometry.attributes.position.getZ(0) === 0.05,
+    shoulderDonor.geometry.attributes.position.getZ(0));
+  // v1.6.0 (PS-9-fix) shoulder small-push allowance: above 85%, an
+  // inboard vert pushes when the push it needs is small (<=30mm, a
+  // clearance fix — a jacket's upper chest on a morphed target) and
+  // stays put when it needs a relocation (>30mm — a strap in a
+  // hollow). The stub body carries a fake skeleton (shoulders at
+  // x +-0.2 via matrixWorld, the _jointBindPos fallback path).
+  function shoulderSkeleton() {
+    function bone(name, x, y, z) {
+      return { name: name, matrixWorld: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1] } };
+    }
+    return { bones: [bone('J_Shoulder_L', -0.2, 1.5, 0), bone('J_Shoulder_R', 0.2, 1.5, 0)] };
+  }
+  const guardBody = { geometry: chestBody.geometry, skeleton: shoulderSkeleton() };
+  const guardDonor = { geometry: geomFromVerts([
+    [0.13, 0.88, 0.10], // small push (~17mm) -> allowed, r -> ~0.172
+    [0.05, 0.88, 0.02], // large push (~143mm) -> blocked, unmoved
+  ]) };
+  B3._pushOutOfBody(guardDonor, guardBody, false, null, null, 0.005);
+  const gpos = guardDonor.geometry.attributes.position;
+  const guardR = Math.hypot(gpos.getX(0), gpos.getZ(0) - 0.01625);
+  check('_pushOutOfBody allows a small inboard push above 85%',
+    guardR > 0.17, guardR);
+  check('_pushOutOfBody blocks a relocation-scale inboard push above 85%',
+    gpos.getX(1) === 0.05 && gpos.getZ(1) === 0.02, [gpos.getX(1), gpos.getZ(1)]);
+  // v1.6.0 (PS-9-fix) slot-aware guard: with guardSmall false (a broad
+  // panel — JACKETS), the same relocation-scale vert pushes freely to
+  // the radial surface (~0.193). The distance cannot separate straps
+  // from panels (their push histograms overlap), so the guard is by
+  // slot, not by distance.
+  const guardDonor2 = { geometry: geomFromVerts([[0.05, 0.88, 0.02]]) };
+  B3._pushOutOfBody(guardDonor2, guardBody, false, null, null, 0.005, false);
+  const gpos2 = guardDonor2.geometry.attributes.position;
+  const guardR2 = Math.hypot(gpos2.getX(0), gpos2.getZ(0) - 0.01625);
+  check('_pushOutOfBody pushes freely above 85% for broad panels (guardSmall false)',
+    guardR2 > 0.18, guardR2);
+  // v1.6.0 (PS-9-fix) per-leg push-out: a vertex inside its own leg's
+  // ellipse is pushed out of that leg (two-column bands are no longer
+  // skipped); an axial vertex (boot sole) is left alone.
+  const legBody = { geometry: geomFromVerts([
+    [-0.2, 0.25, 0], [-0.1, 0.25, 0], [-0.15, 0.25, 0.05], [-0.15, 0.25, -0.05],
+    [0.2, 0.25, 0], [0.1, 0.25, 0], [0.15, 0.25, 0.05], [0.15, 0.25, -0.05],
+    [-0.2, 0.5, 0], [0.2, 0.5, 0], [0, 0.5, 0.2], [0, 0.5, -0.1], [0, 0.5, 0],
+    [-0.2, 1.0, 0], [0.2, 1.0, 0], [0, 1.0, 0.2], [0, 1.0, -0.1], [0, 1.0, 0],
+  ]) };
+  const legDonor = { geometry: geomFromVerts([
+    [-0.13, 0.25, 0.02], // inside the left leg -> pushed out past r 0.055
+    [-0.15, 0.25, 0.005],// axial (r 0.005) -> skipped
+  ]) };
+  B3._pushOutOfBody(legDonor, legBody, false, null, null, 0.008);
+  const lpos = legDonor.geometry.attributes.position;
+  const legR = Math.hypot(lpos.getX(0) - (-0.15), lpos.getZ(0) - 0);
+  check('_pushOutOfBody pushes a vertex out of its own leg ellipse',
+    legR > 0.055 && lpos.getX(0) < 0, { r: legR, x: lpos.getX(0) });
+  check('_pushOutOfBody skips axial leg verts (soles)',
+    lpos.getX(1) === -0.15 && lpos.getZ(1) === 0.005, [lpos.getX(1), lpos.getZ(1)]);
+  // v1.6.0 (PS-9-fix) garment-aware profile: a vertex outside the body
+  // ellipse but inside an under-layer garment's extent is pushed out
+  // past the GARMENT (a jacket clearing the singlet under it).
+  const singletMesh = { geometry: geomFromVerts([
+    [-0.25, 0.5, 0], [0.25, 0.5, 0], [0, 0.5, 0.25], [0, 0.5, -0.12],
+  ]) };
+  const garmentDonor = { geometry: geomFromVerts([[0.22, 0.5, 0]]) };
+  B3._pushOutOfBody(garmentDonor, fitBody, false, null, [singletMesh], 0.005);
+  // Without the garment pass the vertex (r 0.221 vs body er 0.198) stays
+  // at x 0.22; with it the profile expands to the singlet and it lands
+  // at x ~0.258.
+  check('_pushOutOfBody expands the profile to under-layer garments',
+    garmentDonor.geometry.attributes.position.getX(0) > 0.25,
+    garmentDonor.geometry.attributes.position.getX(0));
   // Parts/hair provider fall-through: when the built-in donor path
   // yields nothing, providers get their chance (the pull-in lane's
   // interface — v1.1.0 registered parts/hair providers but no op

@@ -1,6 +1,7 @@
 // Copyright BANNON.
 // STRUCTURAL ONLY: not compiled against the UE toolchain (none in the sandbox).
 #include "BannonAIBrain.h"
+#include "bannon_we_match.h"
 
 void UBannonAIBrain::InitCpuLogic(EBannonCpuArchetype Archetype)
 {
@@ -58,4 +59,35 @@ FName UBannonAIBrain::DecideNextAction(EBannonCpuSituation Situation, float Oppo
         return NAME_None;
     }
     return CpuLogic->DecideMove(Situation, OpponentHpFrac, bOpponentTookCritical, LastMoveID, bLastMoveHit);
+}
+
+bool UBannonAIBrain::ShouldAttemptPin(bool bCleanHit, bool bPinsAllowed, bool bAttackerLegal, bool bVictimLegal, bool bSameTeam, int32 PinDenominatorK, float VictimTolerance) const
+{
+    // Gates first (native wePinAttemptGates, with the fall-type gate supplied
+    // by the caller as bPinsAllowed), then the CPU's 1-in-(K+1) roll or the
+    // low-tolerance trigger.
+    if (!bCleanHit || !bPinsAllowed || !bAttackerLegal || !bVictimLegal || bSameTeam)
+    {
+        return false;
+    }
+    bannon::WeRand Rng((uint32)FMath::Rand());
+    return bannon::weCpuGoesForPinAuto(PinDenominatorK, VictimTolerance, Rng);
+}
+
+bool UBannonAIBrain::FinisherMeterReady(float Spirit) const
+{
+    return bannon::weFinisherMeterFull(Spirit);
+}
+
+float UBannonAIBrain::ReversalChance(float AttackerStat, float VictimSkill, float SizeFactor,
+    bool bAttackerBleeding, bool bAttackerOnFire, bool bVictimOnFire, bool bVictimCuffed, bool bSameMoveAsLast, float Threshold) const
+{
+    bannon::WeBreakMods Mods;
+    Mods.attackerBleeding = bAttackerBleeding;
+    Mods.attackerOnFire = bAttackerOnFire;
+    Mods.victimOnFire = bVictimOnFire;
+    Mods.victimCuffed = bVictimCuffed;
+    Mods.sameMoveAsLast = bSameMoveAsLast;
+    const float Strength = bannon::weHoldStrength(AttackerStat, VictimSkill, SizeFactor, Mods);
+    return bannon::weBreakChance(Strength, Threshold);
 }

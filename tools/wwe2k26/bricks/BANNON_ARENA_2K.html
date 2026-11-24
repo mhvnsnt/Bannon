@@ -9,17 +9,28 @@
      fall back to BUC. Status for the harness: BANNON_ARENA_2K.status(). DEFAULT (procedural-last
      rule, Mars 2026-11-20): when enabled and the boot preset is not a 2K preset, the brick
      switches the default arena to RAW_2K (real 2K19 MSG geometry) — procedural arenas stay as a
-     legacy opt-in, never the first thing the player sees. -->
+     legacy opt-in, never the first thing the player sees.
+     DEDUP 2026-11-22 (phone-speed lane j1b): this brick was present TWICE (a diverged second copy
+     lower in the file) and both copies wrapped buildArena, so the 241k-tri arena was attached
+     TWICE (~482k tris). The second copy is deleted; its getBowlTransform + bowlObject API is
+     merged into this copy, and a double-install guard refuses any future second copy.
+     2K26 DIRS (2026-11-23, arena wiring lane): a preset entry may carry dir (GLB directory
+     override, e.g. assets/models/2k26/arena/) and texmapUrl (per-preset texture map, fetched
+     once per URL). The BANNON_ARENA_2K26 module registers the 18 Bannon presets against the
+     real 2K26 GLBs; without a texmap the PBR fallback dresses them, so untextured shells
+     render correctly today and textured shells drop in by adding texmapUrl (data only). -->
 <script>
 (function(){
 'use strict';
 if (typeof THREE === 'undefined' || !THREE.GLTFLoader){ try{ console.warn('[BANNON_ARENA_2K] THREE/GLTFLoader missing — brick inert'); }catch(e){} return; }
+if (typeof window !== 'undefined' && window.BANNON_ARENA_2K){ try{ console.warn('[BANNON_ARENA_2K] already installed — refusing a second copy (a duplicate brick would attach the arena twice).'); }catch(e){} return; }
 
 /* ---------- paths + constants ---------- */
 var BASE = 'assets/reference/wwe2k19/';
 var GLB_DIR = BASE + 'glb/arenas/';
 var TEX_DIR = BASE + 'textures/';
 var TEXMAP_URL = TEX_DIR + 'texmap.json';
+var GLB_DIR_2K26 = 'assets/models/2k26/arena/';   // real 2K26 arena GLBs (PR #499 + the 39 shells)
 var FLOOR_DROP = 0.85;      // 2K arena floor is y=0; Bannon's arena floor is y=-DECK_H (-0.85)
 var FOG_PROC = 0.04;        // engine default FogExp2 density (buildArena)
 var FAR_PROC = 100;         // engine default camera far
@@ -52,24 +63,34 @@ try{
 /* ---------- state ---------- */
 var enabled = true;
 try{ enabled = (window.localStorage.getItem('bannon_2k_arena') !== '0'); }catch(e){}
-var texmap = null, texmapLoading = false, texmapQueue = [];
-var glbCache = {};    // stem -> {state:'loading'|'ready'|'error', scene?, cbs[]}
+var texmapState = {};   // texmap URL -> {tm, loading, queue[]} (2K19 default + per-preset 2K26 texmaps)
+var glbCache = {};    // cache key (bare stem for 2K19, full path for other dirs) -> {state:'loading'|'ready'|'error', scene?, cbs[]}
 var texCache = {};    // png name -> THREE.Texture
 var screenTexCache = {};
 var currentKey = null, currentGroup = null, attachToken = 0;
 var pendingStageChildren = [], pendingFloor = null;
 
 /* ---------- texture map (sidecar JSON: mesh name -> {map, emissiveMap, normalMap} / procedural) ---------- */
-function ensureTexmap(cb){
-  if (texmap){ cb(); return; }
-  texmapQueue.push(cb);
-  if (texmapLoading) return;
-  texmapLoading = true;
-  var done = function(j){ texmap = j || {map:{}}; texmapLoading = false;
-    var q = texmapQueue; texmapQueue = []; q.forEach(function(f){ try{ f(); }catch(e){} }); };
+function ensureTexmap(cb, url){
+  /* Per-URL texmap cache: the 2K19 texmap (default) keeps its old behaviour
+     (one fetch, then cached); a preset's texmapUrl (2K26, once the arcade
+     side lands textures) loads once per URL. The callback receives the
+     texmap for THIS preset — concurrent attaches for different presets can
+     no longer hand each other the wrong map. */
+  var u = url || TEXMAP_URL;
+  var st = texmapState[u] || (texmapState[u] = { tm:null, loading:false, queue:[] });
+  if (st.tm){ cb(st.tm); return; }
+  st.queue.push(cb);
+  if (st.loading) return;
+  st.loading = true;
+  var done = function(j){
+    st.tm = j || {map:{}}; st.loading = false;
+    var q = st.queue; st.queue = [];
+    q.forEach(function(f){ try{ f(st.tm); }catch(e){} });
+  };
   try{
-    fetch(TEXMAP_URL).then(function(r){ return r.json(); }).then(done).catch(function(e){
-      try{ console.warn('[BANNON_ARENA_2K] texmap fetch failed — PBR fallback only', e); }catch(_){} done(null); });
+    fetch(u).then(function(r){ return r.json(); }).then(done).catch(function(e){
+      try{ console.warn('[BANNON_ARENA_2K] texmap fetch failed (' + u + ') — PBR fallback only', e); }catch(_){} done(null); });
   }catch(e){ done(null); }
 }
 function loadTex(name, srgb){
@@ -128,8 +149,9 @@ function fallbackMaterial(meshName, shader, accent){
   }
   return m;
 }
-function applyMaterials(group, pac, accent){
-  var pm = (texmap && texmap.map && texmap.map[pac]) || {};
+function applyMaterials(group, pac, accent, tm){
+  var map = tm || (texmapState[TEXMAP_URL] && texmapState[TEXMAP_URL].tm) || null;
+  var pm = (map && map.map && map.map[pac]) || {};
   group.traverse(function(o){
     if (!o.isMesh) return;
     o.castShadow = false; o.receiveShadow = true;
@@ -162,23 +184,32 @@ function failGLB(stem){
   glbCache[stem] = { state:'error' };
   (rec.cbs || []).forEach(function(f){ try{ f(null); }catch(e){} });
 }
-function loadGLB(stem, cb){
-  var c = glbCache[stem];
+function cacheKey(dir, stem){
+  /* Same stem in two dirs = two different files: the default 2K19 dir keeps
+     the bare-stem key (status() compatibility), every other dir keys on the
+     full path. */
+  var d = dir || GLB_DIR;
+  return (d === GLB_DIR) ? stem : (d + stem);
+}
+function loadGLB(stem, cb, dir){
+  var d = dir || GLB_DIR;
+  var key = cacheKey(d, stem);
+  var c = glbCache[key];
   if (c){
     if (c.state === 'ready'){ cb(c.scene); return; }
     if (c.state === 'error'){ cb(null); return; }
     c.cbs.push(cb); return;
   }
-  glbCache[stem] = { state:'loading', cbs:[cb] };
+  glbCache[key] = { state:'loading', cbs:[cb] };
   var loader;
-  try{ loader = new THREE.GLTFLoader(); }catch(e){ failGLB(stem); return; }
-  loader.load(GLB_DIR + stem + '.glb', function(gltf){
-    var rec = glbCache[stem];
-    glbCache[stem] = { state:'ready', scene:gltf.scene };
+  try{ loader = new THREE.GLTFLoader(); }catch(e){ failGLB(key); return; }
+  loader.load(d + stem + '.glb', function(gltf){
+    var rec = glbCache[key];
+    glbCache[key] = { state:'ready', scene:gltf.scene };
     (rec.cbs || []).forEach(function(f){ try{ f(gltf.scene); }catch(e){} });
   }, undefined, function(){
-    try{ console.warn('[BANNON_ARENA_2K] GLB failed to load: ' + stem); }catch(_){}
-    failGLB(stem);
+    try{ console.warn('[BANNON_ARENA_2K] GLB failed to load: ' + d + stem); }catch(_){}
+    failGLB(key);
   });
 }
 
@@ -231,7 +262,7 @@ function attachPreset(key){
   var P = PRESETS[key];
   if (!P) return;
   var token = ++attachToken;
-  ensureTexmap(function(){
+  ensureTexmap(function(tm){
     if (token !== attachToken || window.ARENA_PRESET !== key) return;
     var group = new THREE.Group();
     group.name = 'BANNON_2K_' + key;
@@ -244,15 +275,15 @@ function attachPreset(key){
         if (!scn){ failed++; }
         else{
           if (!scn.userData._bannon2kDressed){
-            applyMaterials(scn, stem, P.accent);
+            applyMaterials(scn, stem, P.accent, tm);
             scn.userData._bannon2kDressed = true;
           }
           group.add(scn);
         }
         if (--pending === 0) finishAttach(key, group, token, failed);
-      });
+      }, P.dir);
     });
-  });
+  }, P.texmapUrl);
 }
 function finishAttach(key, group, token, failed){
   if (token !== attachToken || window.ARENA_PRESET !== key) return;
@@ -285,6 +316,17 @@ function finishAttach(key, group, token, failed){
           if (small && atCentre) o.visible = false;
         });
       }catch(e){ try{ console.warn('[BANNON_ARENA_2K] collapsed-fixture cleanup', e); }catch(_){} }
+      // F2 (phone-speed j1b): bake STATIC skinned meshes — the arena GLBs
+      // are never posed (no AnimationMixer, no bone writes), so their skins
+      // cost per-frame CPU for nothing. Runs AFTER the fixture cleanup
+      // (which needs the skinned meshes); hidden fixtures stay hidden.
+      // Defensive: the tri-budget brick parses last — retry once if it
+      // isn't live yet when this attach runs.
+      try{
+        var _bake = (window.BANNON_TRI_BUDGET && window.BANNON_TRI_BUDGET.bakeStatic) || null;
+        if (_bake) _bake(group);
+        else setTimeout(function(){ try{ var b = window.BANNON_TRI_BUDGET && window.BANNON_TRI_BUDGET.bakeStatic; if (b) b(group); }catch(e){} }, 2000);
+      }catch(e){}
       setFogFar(true);
       try{ console.log('%c[BANNON_ARENA_2K] ' + key + ' attached — ' + PRESETS[key].glbs.join(' + '), 'color:#ff7a1a'); }catch(e){}
     }
@@ -335,7 +377,7 @@ if (typeof window.setArenaPreset === 'function'){
     // keep the menu's ARENA label in sync — the engine only updates it on the
     // hub cycle button, so programmatic switches (default, editor, show) left
     // it stale (it still said FIRE PIT after booting into RAW_2K).
-    try{ var an=document.getElementById('arenaName'); if(an) an.textContent='ARENA: '+window.ARENA_PRESET; }catch(e){}
+    try{ var an=document.getElementById('arenaName'); if(an) an.textContent=window.ARENA_PRESET; }catch(e){}
     return r;
   };
 }
@@ -355,13 +397,24 @@ window.BANNON_ARENA_2K = {
     var key = window.ARENA_PRESET, P = PRESETS[key];
     if (!P) return { preset:key, is2K:false, ready:false, enabled:enabled };
     var states = {};
-    P.glbs.forEach(function(s){ states[s] = glbCache[s] ? glbCache[s].state : 'pending'; });
-    var ready = P.glbs.every(function(s){ return glbCache[s] && glbCache[s].state === 'ready'; }) &&
+    P.glbs.forEach(function(s){ var k = cacheKey(P.dir, s); states[s] = glbCache[k] ? glbCache[k].state : 'pending'; });
+    var ready = P.glbs.every(function(s){ var k = cacheKey(P.dir, s); return glbCache[k] && glbCache[k].state === 'ready'; }) &&
       !!(currentGroup && currentKey === key);
     return { preset:key, is2K:true, ready:ready, enabled:enabled,
-      attached:!!(currentGroup && currentKey === key), states:states, texmap:!!texmap };
+      attached:!!(currentGroup && currentKey === key), states:states,
+      texmap:!!(texmapState[TEXMAP_URL] && texmapState[TEXMAP_URL].tm) };
+  },
+  getBowlTransform: function(){
+    if (!currentGroup) return null;
+    try{ currentGroup.updateMatrixWorld(true); return currentGroup.matrixWorld.clone(); }
+    catch(e){ return null; }
   }
 };
+// Bowl-transform contract (PR #177 open item): the crowd brick adopts the
+// bowl matrix from bowlObject / getBowlTransform(). Live getter — always
+// the currently attached group (or null). The -90 deg rotation is NOT applied:
+// the SmackDown bowl shot proved the 2K stage is at -Z at rotation 0.
+Object.defineProperty(window.BANNON_ARENA_2K, 'bowlObject', { get: function(){ return currentGroup; } });
 try{ console.log('%c[BANNON_ARENA_2K] live — RAW_2K / SMACKDOWN_2K / WRESTLEMANIA_2K / NXT_2K (WWE 2K19 geometry + textures)', 'color:#ff7a1a'); }catch(e){}
 
 /* ---------- procedural-last default (Mars, 2026-11-20, standing rule) ----------

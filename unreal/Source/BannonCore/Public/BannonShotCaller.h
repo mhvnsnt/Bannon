@@ -1,10 +1,19 @@
 // Copyright BANNON.
-// BANNON_SHOTCALLER — the live spot-calling layer (gap-plan P1, the signature mechanic).
+// BANNON_SHOTCALLER — the spot-calling layer (gap-plan P1, the signature mechanic).
 // The UE half of native/include/bannon_shotcaller.h: a match-level component (attach it to the
 // match manager). A SPOT is a called sequence of moves — "whip -> corner -> turnbuckle smash" —
 // executed in order for crowd heat + a score multiplier; going off-script forfeits the bonus
 // and raises chaos. Design DNA from Ultra Violence Pro Wrestling's SHOT CALLER, re-implemented
 // from the described mechanic in BANNON's own engine (see docs/northstars/ULTRAVIOLENCE_DEEP_DIVE.md).
+//
+// BOTH FORMS (owner, 2026-11-19 — M5): spots are called TWO ways, and both are real.
+//   - LIVE (Bannon's form): CallSpot during the match — impromptu, one at a time.
+//   - PLANNED (UVPW's form): PlanSpot BEFORE the match queues the card's spots (up to 8);
+//     StartNextPlannedSpot activates the next one — at the bell, or automatically after a
+//     planned spot completes. A planned spot's window does not run until it activates.
+//     A planned spot that BREAKS does not auto-advance (the plan is dead — call a fresh
+//     live spot, or restart the plan by hand). ORDERING: ResetForMatch clears the plan,
+//     so the booking flow plans the card AFTER match setup, before the bell.
 //
 // FEEDING IT: the combat systems report every resolved move through ReportMove. A step matches
 // by KIND (whip, dive, taunt...) and, when a specific move is wanted, by MOVE-LIBRARY ROW ID —
@@ -66,6 +75,10 @@ struct FBannonSpot
 	/** 0 = player called it, 1 = the AI booker called it. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite) int32 Caller = 0;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite) float WindowSec = 20.0f;
+	/** True when this spot was planned before the match (UVPW's form) rather than called
+	 * live during it. Set by PlanSpot; read it on the OnSpotCalled broadcast to tell a
+	 * planned spot from an impromptu one. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bPlanned = false;
 };
 
 /** One entry of the match record (called / step / completed / broken, with heat). */
@@ -100,6 +113,28 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Bannon|ShotCaller")
 	bool CallSpot(const FBannonSpot& Spot);
 
+	/** Plan a spot before the match (UVPW's form — the card is called in advance). Queues
+	 * it behind the spots already planned (up to 8); the window does not run until the
+	 * spot is activated. False if the spot is empty, over 6 steps, or the plan is full.
+	 * Call after ResetForMatch (match setup clears the plan). */
+	UFUNCTION(BlueprintCallable, Category="Bannon|ShotCaller")
+	bool PlanSpot(const FBannonSpot& Spot);
+
+	/** Activate the next planned spot (at the bell, or after a planned spot completes —
+	 * completion auto-advances, so the booking flow usually calls this once, at the
+	 * bell). Fires OnSpotCalled with the spot (bPlanned = true). False when no spot is
+	 * planned or one is already running. */
+	UFUNCTION(BlueprintCallable, Category="Bannon|ShotCaller")
+	bool StartNextPlannedSpot();
+
+	/** Planned spots still queued (0 when the plan is empty or spent). */
+	UFUNCTION(BlueprintPure, Category="Bannon|ShotCaller")
+	int32 GetPlannedSpotCount() const;
+
+	/** The planned spot at Index (0 = next to run). Empty when out of range. */
+	UFUNCTION(BlueprintPure, Category="Bannon|ShotCaller")
+	FBannonSpot GetPlannedSpot(int32 Index) const;
+
 	/** Report a move that actually resolved in the ring. ImpactVel is cm/s (UE units). */
 	UFUNCTION(BlueprintCallable, Category="Bannon|ShotCaller")
 	void ReportMove(EBannonSpotStepKind Kind, int32 MoveId, EBannonSpotZone Zone, float ImpactVelCmPerSec);
@@ -131,7 +166,8 @@ public:
 	UFUNCTION(BlueprintPure, Category="Bannon|ShotCaller")
 	static FName GetGameplayTagForEvent(EBannonShotCallerEvent Event);
 
-	/** Clear the active spot, the log, and the match clock. Call on match start. */
+	/** Clear the active spot, the log, the match clock, AND the planned queue. Call on
+	 * match start; the booking flow re-plans the card's spots after this, before the bell. */
 	UFUNCTION(BlueprintCallable, Category="Bannon|ShotCaller")
 	void ResetForMatch();
 

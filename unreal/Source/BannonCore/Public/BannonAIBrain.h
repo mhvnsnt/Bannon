@@ -57,4 +57,28 @@ public:
     // chains: a chain only fires when the last move connected.
     UFUNCTION(BlueprintCallable, Category="Bannon|AI")
     FName DecideNextAction(EBannonCpuSituation Situation, float OpponentHpFrac, bool bOpponentTookCritical, FName LastMoveID, bool bLastMoveHit) const;
+
+    // --- Wrestling Empire match-engine decisions (lane W3b) ---
+    // Pin attempts, the finisher meter, and reversal chance, from native
+    // bannon_we_match.h. The brain consults these alongside the CPU Logic
+    // tables; the AI controller acts on the answers. bPinsAllowed comes from
+    // the match's UBannonWeMatchRules (PinAllowed); the controller owns the
+    // rules object, the brain only answers the decision.
+    // Should the CPU go for the pin? Gates (clean hit, pins allowed, both
+    // legal, not the same team) plus the 1-in-(K+1) roll, or the victim's
+    // remaining tolerance is low (a roll in [0, tolerance] under 200).
+    UFUNCTION(BlueprintCallable, Category="Bannon|AI")
+    bool ShouldAttemptPin(bool bCleanHit, bool bPinsAllowed, bool bAttackerLegal, bool bVictimLegal, bool bSameTeam, int32 PinDenominatorK, float VictimTolerance) const;
+
+    // Is the finisher meter full? Spirit over 100 forces the next hit to
+    // maximum pain.
+    UFUNCTION(BlueprintCallable, Category="Bannon|AI")
+    bool FinisherMeterReady(float Spirit) const;
+
+    // Chance this hold breaks at the given threshold (usually 2): hold
+    // strength ((attacker stat - 40) + (110 - victim skill)) x 20 x size
+    // factor, with the bleeding / on-fire / cuffed / repeat modifiers.
+    UFUNCTION(BlueprintCallable, Category="Bannon|AI")
+    float ReversalChance(float AttackerStat, float VictimSkill, float SizeFactor,
+        bool bAttackerBleeding, bool bAttackerOnFire, bool bVictimOnFire, bool bVictimCuffed, bool bSameMoveAsLast, float Threshold) const;
 };

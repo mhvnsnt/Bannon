@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Oracle $300 Credits — What to Actually Do With Them</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Public+Sans:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Newsreader:opsz,wght@6..72,600;6..72,700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#ffffff; --bg-2:#f6f5f1; --bg-3:#fff8ed;
+    --ink:#171a1e; --ink-2:#3d454f; --muted:#6b7684;
+    --line:#e6e2d9; --line-2:#d9d4c7;
+    --accent:#c2410c; --accent-ink:#9a3412; --accent-bg:#fff1e6;
+    --teal:#0f766e; --teal-bg:#ecfdf5; --teal-line:#a7f3d0;
+    --red:#b91c1c; --red-bg:#fef2f2; --red-line:#fecaca;
+    --amber:#92400e; --amber-bg:#fffbeb; --amber-line:#fde68a;
+    --card:#ffffff;
+    --shadow:0 1px 3px rgba(0,0,0,.06), 0 8px 24px rgba(0,0,0,.05);
+    --radius:16px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#111315; --bg-2:#1a1d20; --bg-3:#1e1a14;
+      --ink:#f2f1ec; --ink-2:#cbd2d9; --muted:#9aa3ad;
+      --line:#2a2e33; --line-2:#363b42;
+      --accent:#fb923c; --accent-ink:#fdba74; --accent-bg:#2a1a0f;
+      --teal:#2dd4bf; --teal-bg:#0f2a27; --teal-line:#134e4a;
+      --red:#f87171; --red-bg:#2a1212; --red-line:#7f1d1d;
+      --amber:#fbbf24; --amber-bg:#2a2210; --amber-line:#713f12;
+      --card:#1a1d20;
+      --shadow:0 1px 3px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:"Public Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-underline-offset:3px}
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:44px}
+  .wrap{max-width:920px;margin:0 auto;padding:0 20px}
+  /* HERO */
+  .hero{background:#171310;color:#fff;padding:36px 0 28px;border-bottom:4px solid var(--accent)}
+  @media (prefers-color-scheme: dark){.hero{background:#0c0a08}}
+  .hero-top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+  .pill{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);padding:7px 12px;border-radius:999px;font-size:13px;font-weight:600;letter-spacing:.02em}
+  .pill i{width:8px;height:8px;background:#4ade80;border-radius:50%;display:inline-block;box-shadow:0 0 0 4px rgba(74,222,128,.18)}
+  .hero h1{font-family:"Newsreader",Georgia,serif;font-size:clamp(36px,6vw,58px);line-height:.95;letter-spacing:-.02em;margin:22px 0 12px;font-weight:700;max-width:720px}
+  .hero h1 em{font-style:normal;color:#fb923c}
+  .hero p.lede{font-size:18px;line-height:1.55;color:#e7e2d9;max-width:680px;margin:0}
+  .hero-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:26px}
+  @media(max-width:640px){.hero-stats{grid-template-columns:1fr 1fr}.hero-stats div:last-child{grid-column:span 2}}
+  .stat{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:16px}
+  .stat b{font-family:"IBM Plex Mono",monospace;font-size:28px;line-height:1;display:block}
+  .stat span{font-size:13px;color:#cbc4b8;line-height:1.4;display:block;margin-top:6px}
+  .hero-note{margin-top:16px;background:#fffbeb;color:#451a03;border-radius:12px;padding:14px 16px;font-size:14.5px;line-height:1.55;display:flex;gap:12px}
+  .hero-note strong{white-space:nowrap}
+  /* SECTIONS */
+  section{padding:36px 0}
+  section+section{border-top:1px solid var(--line)}
+  h2{font-family:"Newsreader",Georgia,serif;font-size:32px;line-height:1.05;letter-spacing:-.02em;margin:0 0 10px}
+  h3{font-size:17px;line-height:1.3;margin:0 0 6px}
+  .kicker{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:var(--accent);margin:0 0 10px}
+  .sub{color:var(--ink-2);font-size:16.5px;max-width:680px;margin:0 0 20px}
+  .small{font-size:13.5px;color:var(--muted);line-height:1.55}
+  .source{font-size:12.5px;color:var(--muted)}
+  .source a{color:var(--muted)}
+  /* How it works */
+  .steps{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+  @media(max-width:700px){.steps{grid-template-columns:1fr}}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+  .step-num{width:36px;height:36px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:800;font-size:15px;margin-bottom:12px}
+  .step p{margin:6px 0 0;color:var(--ink-2);font-size:15px;line-height:1.6}
+  .analogy{background:var(--bg-2);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;margin-top:16px;display:flex;gap:16px}
+  .analogy-icon{font-size:28px;line-height:1;flex-shrink:0}
+  .analogy p{margin:0;font-size:16px}
+  /* Rule */
+  .rule-box{border:2px solid var(--ink);border-radius:18px;padding:24px;background:var(--bg-3)}
+  .rule-box h3{font-family:"Newsreader",serif;font-size:24px}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+  @media(max-width:640px){.two-col{grid-template-columns:1fr}}
+  .col{border-radius:14px;padding:18px;border:1px solid}
+  .col.good{background:var(--teal-bg);border-color:var(--teal-line)}
+  .col.bad{background:var(--red-bg);border-color:var(--red-line)}
+  .col ul{margin:10px 0 0;padding-left:18px;font-size:15px;line-height:1.6}
+  .col li{margin:4px 0}
+  /* Filters */
+  .filters{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px}
+  .filter-btn{appearance:none;border:1px solid var(--line-2);background:var(--card);color:var(--ink);padding:10px 16px;border-radius:999px;font-weight:700;font-size:14px;cursor:pointer;min-height:44px}
+  .filter-btn[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  /* Ranked list */
+  .rank-list{display:flex;flex-direction:column;gap:14px;margin-top:14px}
+  .rank-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:0;overflow:hidden;box-shadow:var(--shadow)}
+  .rank-head{display:flex;gap:16px;padding:20px 20px 0}
+  .rank-num{flex-shrink:0;width:48px;height:48px;border-radius:12px;background:var(--accent);color:#fff;display:grid;place-items:center;font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:20px}
+  .rank-num.top{background:var(--ink)}
+  .rank-meta{flex:1;min-width:0}
+  .rank-meta h3{font-size:18px}
+  .rank-meta p{margin:4px 0 0;color:var(--ink-2);font-size:15px;line-height:1.6}
+  .badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .badge{font-size:12px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;padding:5px 9px;border-radius:999px;border:1px solid}
+  .badge.survives{color:var(--teal);border-color:var(--teal-line);background:var(--teal-bg)}
+  .badge.dies{color:var(--red);border-color:var(--red-line);background:var(--red-bg)}
+  .badge.check{color:var(--amber);border-color:var(--amber-line);background:var(--amber-bg)}
+  .badge.cost{color:var(--ink-2);border-color:var(--line);background:var(--bg-2);font-family:"IBM Plex Mono",monospace;text-transform:none;letter-spacing:0;font-weight:600}
+  .rank-body{padding:16px 20px 20px 84px}
+  @media(max-width:560px){.rank-body{padding-left:20px}.rank-head{flex-direction:column;gap:10px}}
+  .rank-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:560px){.rank-grid{grid-template-columns:1fr}}
+  .mini{background:var(--bg-2);border:1px solid var(--line);border-radius:12px;padding:13px 14px}
+  .mini label{font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:800;color:var(--muted);display:block;margin-bottom:4px}
+  .mini p{margin:0;font-size:14.5px;line-height:1.55}
+  .rank-card.hidden{display:none}
+  /* Budget */
+  .budget-bar{display:flex;height:52px;border-radius:12px;overflow:hidden;border:1px solid var(--line-2);margin:18px 0 10px}
+  .seg{height:100%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:13px;text-align:center;line-height:1.1;padding:4px}
+  .seg1{background:#7c2d12;flex:100}.seg2{background:#c2410c;flex:40}.seg3{background:#9a3412;flex:37}.seg4{background:#57534e;flex:26}.seg5{background:#78716c;flex:9}.seg6{background:#a8a29e;flex:10;color:#171310}.seg7{background:repeating-linear-gradient(45deg,var(--bg-2),var(--bg-2) 8px,var(--line) 8px,var(--line) 9px);flex:88;color:var(--muted);font-weight:600}
+  @media(max-width:640px){.seg{font-size:11px}.seg span{display:none}.budget-bar{height:44px}}
+  .legend{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;margin-top:12px}
+  @media(max-width:560px){.legend{grid-template-columns:1fr}}
+  .legend div{display:flex;justify-content:space-between;gap:12px;font-size:14.5px;border-bottom:1px dashed var(--line);padding:7px 0}
+  .legend b{font-family:"IBM Plex Mono",monospace}
+  /* Calculator */
+  .calc{background:var(--ink);color:#fff;border-radius:18px;padding:22px;margin-top:20px}
+  @media(prefers-color-scheme:dark){.calc{background:#000;border:1px solid var(--line)}}
+  .calc h3{color:#fff;font-size:18px}
+  .calc p{color:#d6d0c4;font-size:15px}
+  .calc-row{display:flex;flex-wrap:wrap;gap:16px;align-items:end;margin-top:16px}
+  .calc-row label{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#a8a29e;display:block;margin-bottom:6px}
+  .calc input[type="range"]{width:100%;accent-color:#fb923c;min-height:44px}
+  .calc-output{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:14px 16px;min-width:200px;flex:1}
+  .calc-output b{font-family:"IBM Plex Mono",monospace;font-size:26px;display:block;line-height:1}
+  .calc-output span{font-size:13px;color:#cbc4b8}
+  /* Free stack */
+  .free-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media(max-width:700px){.free-grid{grid-template-columns:1fr 1fr}}
+  @media(max-width:480px){.free-grid{grid-template-columns:1fr}}
+  .free-item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .free-item b{font-family:"IBM Plex Mono",monospace;font-size:20px;display:block;line-height:1.1}
+  .free-item span{font-size:14px;color:var(--ink-2);display:block;margin-top:5px;line-height:1.5}
+  /* Timeline */
+  .timeline{border-left:3px solid var(--line-2);margin-left:8px;padding-left:22px;display:flex;flex-direction:column;gap:20px}
+  .tl{position:relative}
+  .tl::before{content:"";position:absolute;left:-29px;top:6px;width:11px;height:11px;border-radius:50%;background:var(--bg);border:3px solid var(--accent)}
+  .tl.danger::before{border-color:var(--red);background:var(--red)}
+  .tl.good::before{border-color:var(--teal);background:var(--teal)}
+  .tl b{font-size:15px}
+  .tl p{margin:4px 0 0;color:var(--ink-2);font-size:15px}
+  /* Traps */
+  .trap-list{display:flex;flex-direction:column;gap:10px}
+  .trap{display:flex;gap:14px;background:var(--red-bg);border:1px solid var(--red-line);border-radius:14px;padding:16px}
+  .trap-icon{flex-shrink:0;width:36px;height:36px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:900}
+  .trap p{margin:3px 0 0;font-size:15px;color:var(--ink-2)}
+  .trap p strong{color:var(--ink)}
+  /* Checklist */
+  .checklist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+  .checklist li{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:15.5px;align-items:flex-start}
+  .check-num{flex-shrink:0;width:28px;height:28px;border-radius:8px;background:var(--bg-2);border:1px solid var(--line-2);display:grid;place-items:center;font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:700;margin-top:1px}
+  /* Open questions */
+  .open-box{background:var(--amber-bg);border:1px solid var(--amber-line);border-radius:16px;padding:20px}
+  .open-box ul{margin:10px 0 0;padding-left:18px}
+  .open-box li{margin:6px 0;font-size:15.5px}
+  footer{padding:28px 0 44px;border-top:1px solid var(--line)}
+  footer h3{font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+  footer ul{columns:2;column-gap:28px;padding-left:18px;font-size:13.5px;line-height:1.7;color:var(--muted)}
+  @media(max-width:640px){footer ul{columns:1}}
+  .disclaimer{font-size:13px;color:var(--muted);background:var(--bg-2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:16px;line-height:1.6}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-top">
+      <span class="pill"><i></i> Oracle account: fmmgmars • US East (Ashburn) • Trial active Nov 2026</span>
+      <span class="pill" style="background:transparent">For Mars — matched to all 166 of your repos</span>
+    </div>
+    <h1>Don't let the <em>$300</em> disappear. Turn it into stuff you <em>keep.</em></h1>
+    <p class="lede">You were right to push back. I went through all 166 of your repos — public and private — and the pattern is clear: you build games and shows that need 3D characters, voice lines, images, and rendered video, and every one of those pipelines is stuck waiting on computer power you don't have. That's exactly what the $300 is for.</p>
+
+    <div class="hero-stats">
+      <div class="stat"><b>$300</b><span>in trial credits — spend on almost any Oracle service, at discounted trial rates*</span></div>
+      <div class="stat"><b>30 days</b><span>then leftover credits expire worthless. No rollover, no refund.</span></div>
+      <div class="stat"><b>$0 charged</b><span>your card is NOT charged unless you click Upgrade. We're not upgrading.</span></div>
+    </div>
+    <div class="hero-note"><strong>⚠️ Read this first:</strong><span>Anything paid that's still running on Day 31 gets reclaimed and deleted (after a 30-day grace window to upgrade — which you won't use). Your Always Free server keeps running forever, untouched. So we use the $300 for bursts and building — not for rent.</span></div>
+    <p class="source" style="color:#a8a29e;margin-top:12px">*Oracle says PaaS bills at IaaS rates during trial, but publishes no trial rate card. All math on this page uses list prices, so it's conservative. Sources: Oracle Free Tier docs &amp; FAQ, Nov 2026.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- HOW IT WORKS -->
+  <section id="how">
+    <p class="kicker">In plain English</p>
+    <h2>How the credits actually work</h2>
+    <p class="sub">Think of it like two separate buckets in the same account.</p>
+    <div class="steps">
+      <div class="step"><div class="step-num">1</div><h3>The free bucket — forever</h3><p>Always Free resources never touch the credits and never expire. That's your permanent home: a 2-core / 12 GB Arm server, 2 tiny VMs, 2 free databases, 1 free MySQL, 200 GB disk, 20 GB file storage, and 10 TB of downloads a month. MPersona lives here.</p></div>
+      <div class="step"><div class="step-num">2</div><h3>The $300 bucket — 30 days</h3><p>Anything bigger than free — a graphics-card computer, a bigger server, extra storage — pulls money from the $300 as you use it. Billed by the hour, by the GB, even by the second (1-minute minimum for VMs). You watch the balance in the Console home page → Cost Analysis widget.</p></div>
+      <div class="step"><div class="step-num">3</div><h3>Day 31 — the split</h3><p>Paid stuff is reclaimed and deleted. Free stuff keeps running with no interruption. Leftover credits just vanish. That's why the plan below is all about exporting your work off the paid machines before the clock runs out.</p></div>
+    </div>
+    <div class="analogy">
+      <div class="analogy-icon">🎟️</div>
+      <div><p><strong>The gift-card rule:</strong> If you had a $300 gift card for a tool store that closes in 30 days, you wouldn't rent a ladder for a month. You'd buy tools you walk out with. Same here — buy <em>finished work</em>: a trained model, a rendered trailer, a tested app, a library of chatbot answers. Not rent.</p>
+      <p class="small" style="margin-top:8px">Cost Analysis can lag 24–48 hours behind real usage, so don't cut it to the last dollar. Set a Budget alert in Billing &amp; Cost Management — it's email-only, Oracle has no hard auto-stop.</p></div>
+    </div>
+  </section>
+
+  <!-- YOUR REPOS -->
+  <section id="repos">
+    <p class="kicker">What you actually build — 166 repos reviewed</p>
+    <h2>Your work, in plain terms</h2>
+    <p class="sub">This isn't a generic list. It's your repos, grouped by what they are — so you can see exactly where Oracle helps and where it doesn't.</p>
+    <div class="free-grid">
+      <div class="free-item"><b>~30 games</b><span>ConcreteDragon (+ CD2), western-heart, Bannon, pokemon-arena-3d/2d, physics-playground-pwa, Brutal-Fist + 10 version repos, Mochiichao Crystal/Diamond, wrestling &amp; fighting games.</span></div>
+      <div class="free-item"><b>~20 shows</b><span>TRIPPEDD-Animation-Studio, Grok-Animation-Project, BlairWitch, God-Molecule, Goodville-Show, mystery-coast-ghosted, cape-jones, dream-girl, finish-gate (Mochiichao EP01).</span></div>
+      <div class="free-item"><b>~8 pipelines</b><span>Forge3D, wizard-gang-voice-pipe, barebody-sheets, wwe-wrestler-models, texture-customizer, video-fix-tools — the engines behind the games and shows.</span></div>
+      <div class="free-item"><b>~15 archive repos</b><span>mochiichao-staging-vault, drive-storage, box-storage, wizard-gang-storage, google-drive-repo, clouddog-storage, cn-gigaleak-documents-archive (split-part archives).</span></div>
+      <div class="free-item"><b>~45 study repos</b><span>teardown-* (10) and cn-gigaleak-* (~35), pokemon-code-study, game-reverse-engineering. Static reference — no computer power needed.</span></div>
+      <div class="free-item"><b>Money tracks</b><span>money-machine-hq, code-doctor — AI Code Doctor ($75–$1,200) and playable ads ($150 / $400 / $900). Plus MPersona, your AI companion.</span></div>
+    </div>
+    <div class="analogy" style="margin-top:16px">
+      <div class="analogy-icon">🔧</div>
+      <div><p><strong>The one bottleneck across almost all of it:</strong> 3D characters, voice lines, images, and rendered video — all waiting on a graphics card or a big computer you don't have locally. Forge3D's pipeline is built but has generated <em>zero</em> models yet. Your voice tool runs on free GitHub computers because your own machine doesn't have enough memory. The credits buy you that missing power for 30 days.</p></div>
+    </div>
+  </section>
+
+  <!-- THE RULE -->
+  <section id="rule">
+    <p class="kicker">The one rule for every dollar</p>
+    <h2>Spend only on what survives Day 31</h2>
+    <div class="rule-box">
+      <h3>Ask this before spending a cent: “When this computer disappears, what do I still have?”</h3>
+      <div class="two-col">
+        <div class="col good"><strong style="color:var(--teal)">✓ Survives — spend here</strong><ul><li>Files you export: game builds, trailers, art, audio</li><li>A fine-tuned model — weights saved to your free server</li><li>Content libraries: FAQ answers, companion dialogue, marketing copy</li><li>Knowledge: load-test results, a tuned app, migration scripts that work</li></ul></div>
+        <div class="col bad"><strong style="color:var(--red)">✕ Vanishes — don't rent this</strong><ul><li>24/7 hosting on a paid server — your free server already does this forever</li><li>A paid database running all month ($242/mo for 1 ECPU) — deleted Day 31</li><li>Anything with a minimum term — see the $17,856 trap below</li><li>Storage over 20 GB left sitting there at trial end</li></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RANKED -->
+  <section id="ranked">
+    <p class="kicker">Ranked against your repos — best first</p>
+    <h2>The 6 uses that fit what you do</h2>
+    <p class="sub">Every use below names the actual repos it helps. Prices are Oracle list prices, Nov 2026; the trial discount likely makes them cheaper. Two uses need a quick check in the Console first — they're flagged.</p>
+    <div class="filters" role="group" aria-label="Filter uses">
+      <button class="filter-btn" data-filter="all" aria-pressed="true">All 6 uses</button>
+      <button class="filter-btn" data-filter="survives" aria-pressed="false">Survives Day 31</button>
+      <button class="filter-btn" data-filter="dies" aria-pressed="false">Dies / window only</button>
+    </div>
+
+    <div class="rank-list" id="rankList">
+      <!-- 1 -->
+      <article class="rank-card" data-kind="survives">
+        <div class="rank-head"><div class="rank-num top">1</div><div class="rank-meta"><h3>GPU burst — the single biggest unlock for your work</h3><p>Rent a graphics-card machine (A10) for short bursts. This one spend serves three of your pipelines at once — 3D characters, voice, and images — because all three are waiting on a GPU you don't have.</p><div class="badges"><span class="badge survives">Survives if exported</span><span class="badge check">Check in Console first</span><span class="badge cost">$2.00 / GPU-hour · 50 hrs ≈ $100</span></div></div></div>
+        <div class="rank-body"><div class="rank-grid"><div class="mini"><label>Forge3D — your 3D pipeline</label><p>Your README says it plain: <em>“pipeline built, no models generated yet,”</em> and the local tools are <em>“limited by your GPU.”</em> A GPU burst makes your first real 3D character models — feeding Bannon (UE5), ConcreteDragon 2, pokemon-arena-3d, and the Brutal-Fist games. One pipeline unblocks characters for several games.</p><p style="margin-top:10px"><strong>western-heart is not on that list.</strong> Its own design rule forbids AI-generated assets: <em>“Every asset is a recombined reverse-engineered file. Nothing hand-tooled. Nothing AI-generated.”</em> (DESIGN.md). It contributes instead of consuming — its rig tooling feeds ConcreteDragon 2.</p></div><div class="mini"><label>Voice + images</label><p><strong>wizard-gang-voice-pipe:</strong> runs voice on free GitHub computers (7 GB RAM) <em>“because the local VM doesn't have enough memory”</em> — each line takes ~15–30 min on CPU. On an A10, lines render in minutes. Serves Wizard Gang (static, cipher, aaron-ruben), TRIPPEDD, dream-girl, and game voice. <strong>Images:</strong> barebody-sheets queues jobs on AI Horde (crowd GPUs); SDXL on your own A10 is faster and private — for dream-girl (~10 characters) and BlairWitch model sheets.</p></div></div>
+        <p class="small" style="margin-top:12px"><strong>What $300 buys:</strong> 150 A10 hours total ($2/hr), or ~98 hours on an A100 40 GB at $3.05/hr. The plan below uses 50 hours (~$100). <strong>Hedge:</strong> GPU shapes aren't named in Oracle's trial list — the Compute card just says “high-performance VMs and bare metal.” Plausible, not guaranteed. Verify by trying to launch one in the Console. If GPUs are blocked, Use #2 below becomes your top spend. <strong>Trap:</strong> for most GPU shapes, “stopping” keeps billing — you must <em>terminate</em>. The A10 series is the exception: billing pauses on stop (Oracle Compute FAQ). Everything you make survives — <em>if</em> you copy the models, audio, and images off before Day 30.</p></div>
+      </article>
+
+      <!-- 2 -->
+      <article class="rank-card" data-kind="survives">
+        <div class="rank-head"><div class="rank-num top">2</div><div class="rank-meta"><h3>Big CPU computer — Blender renders + Bannon's UE5 build</h3><p>The safest spend on this page, and your #1 if GPUs turn out to be blocked. Rent a fat regular server for a few hours, render or compile, download the finished files, shut it down.</p><div class="badges"><span class="badge survives">Survives fully</span><span class="badge cost">100 hrs ≈ $37</span></div></div></div>
+        <div class="rank-body"><div class="rank-grid"><div class="mini"><label>Blender rendering — your shows</label><p><strong>TRIPPEDD-Animation-Studio</strong> renders shots headless in Blender (Cycles → post → proof), with mocap retargeting and an ffmpeg finishing chain. A big CPU box chews through those renders. Also serves Grok-Animation-Project (your Mochiichao show hub), God-Molecule, blend-physics-playground, and finish-gate (Mochiichao EP01).</p></div><div class="mini"><label>UE5 compile — Bannon</label><p><strong>Bannon</strong> is built natively in Unreal Engine 5 (C++) and targets a real installable mobile app. UE5 C++ compiles need many cores and lots of RAM — exactly what this box is. <em>Caveat:</em> first-time UE5 engine setup is heavy (very large download, long engine compile) — the game compile itself is the recurring win. Extra disk beyond the free 200 GB bills against credits, so budget cautiously.</p></div></div>
+        <p class="small" style="margin-top:12px"><strong>Price (E5 Flex, list):</strong> 8 cores / 64 GB = $0.368/hr → 100 hrs ≈ <strong>$37</strong>. 4 cores / 32 GB = $0.184/hr → 100 hrs ≈ $18. You walk away with rendered episodes, trailers, and shipped builds — directly sellable and shippable.</p></div>
+      </article>
+
+      <!-- 3 -->
+      <article class="rank-card" data-kind="survives">
+        <div class="rank-head"><div class="rank-num">3</div><div class="rank-meta"><h3>AI writing tools — content for your money tracks + shows</h3><p>Use Oracle's AI language / speech / vision tools to mass-produce content: FAQ chatbot answers, Code Doctor demos, playable-ad copy, show dialogue, and MPersona persona content.</p><div class="badges"><span class="badge survives">Survives Day 31</span><span class="badge check">Check GenAI in Console first</span><span class="badge cost">Realistic: $10–$60 heavy use</span></div></div></div>
+        <div class="rank-body"><div class="rank-grid"><div class="mini"><label>What $300 buys at list</label><p>Large Cohere: $0.0156 per 10k characters → ~192 million characters. Llama 4: $0.0018 per 10k → ~1.67 billion characters. GenAI Agents $0.003 / 10k. Language $0.25 / 1k after 5k free.</p></div><div class="mini"><label>Why it makes money</label><p>It's inventory for <strong>money-machine-hq</strong>: FAQ-chatbot knowledge bases, Code Doctor demo content ($75–$1,200 jobs), and playable-ad copy and concepts ($150 / $400 / $900 — “once one template works, each client is a reskin”). Plus dialogue and narrative for Mochiichao, dream-girl, and MPersona.</p></div></div>
+        <p class="small" style="margin-top:12px"><strong>Hedge:</strong> OCI Generative AI does <em>not</em> appear on Oracle's trial services list (checked live 18 Nov 2026) — availability on a trial account is unverified. Language, Speech, Vision &amp; Document Understanding <em>are</em> trial-listed, so AI-services spend is still possible even if GenAI proper is blocked. Check GenAI in the Console before counting on it. Everything you generate is portable — prompts, data, and code export with you.</p></div>
+      </article>
+
+      <!-- 4 -->
+      <article class="rank-card" data-kind="dies">
+        <div class="rank-head"><div class="rank-num">4</div><div class="rank-meta"><h3>Storage + big computer — a 30-day window to sort your archives</h3><p>You have ~15 repos that exist just to hold split-up archives and overflow storage. Rent storage + a burst computer for the month to reassemble, verify, and transcode those archives in one place — then pull down only what you need.</p><div class="badges"><span class="badge dies">Window only — dies if over 20 GB</span><span class="badge cost">1 TB ≈ $25.50/mo</span></div></div></div>
+        <div class="rank-body"><div class="rank-grid"><div class="mini"><label>The repos</label><p>mochiichao-staging-vault, cn-gigaleak-documents-archive, box-storage, drive-storage, google-drive-repo, wizard-gang-storage, clouddog-storage. Also useful as staging for large game builds — ConcreteDragon APK/AAB and Bannon UE5 artifacts.</p></div><div class="mini"><label>Price + the catch</label><p>Standard storage is $0.0255 / GB-month; downloads are cheap because the first 10 TB/month of egress is free. There is no Oracle CDN product — this is storage + free egress, or a third-party CDN.</p></div></div>
+        <p class="small" style="margin-top:12px"><strong style="color:var(--red)">At trial end, if you hold more than 20 GB total, Oracle deletes <em>all</em> objects — not just the excess</strong> (multiply corroborated by secondary sources citing Oracle's Always Free docs; that section of Oracle's doc couldn't be loaded directly in research, but it matches the documented server rule in the traps below). Get to 20 GB or under, or export everything, before Day 30. This is a processing window, not a new home for your archives.</p></div>
+      </article>
+
+      <!-- 5 -->
+      <article class="rank-card" data-kind="survives">
+        <div class="rank-head"><div class="rank-num">5</div><div class="rank-meta"><h3>Test weekend — prove MPersona + ConcreteDragon can handle real users</h3><p>Run your live apps on a bigger server for a test weekend, hammer them with fake users (k6 / JMeter — Oracle has no built-in load tester), tune them — then run the tuned apps on your free server.</p><div class="badges"><span class="badge survives">Survives as knowledge</span><span class="badge cost">Weekend ≈ $9</span></div></div></div>
+        <div class="rank-body"><div class="rank-grid"><div class="mini"><label>Price</label><p>E5 4 cores / 32 GB for ~48 hrs ≈ <strong>$9</strong>. A full month 24/7 would be ~$132 — don't do that.</p></div><div class="mini"><label>What you walk away with</label><p><strong>MPersona:</strong> proof the app handles real load before launch. <strong>ConcreteDragon:</strong> its live service (seasons, battle pass, DLC fighters) needs load-testing and a database check before it has real players. Both end up tuned and running on Always Free.</p></div></div></div>
+      </article>
+
+      <!-- 6 -->
+      <article class="rank-card" data-kind="dies">
+        <div class="rank-head"><div class="rank-num">6</div><div class="rank-meta"><h3>Paid database — lowest priority, skip unless you need it</h3><p>No repo you have currently needs a paid database. This is here only so you know the option exists: spin one up for a few days to test, if MPersona or ConcreteDragon ever outgrows the free ones.</p><div class="badges"><span class="badge dies">Database dies Day 31</span><span class="badge cost">Dev DB $28/mo • 1 ECPU $242/mo</span></div></div></div>
+        <div class="rank-body"><div class="rank-grid"><div class="mini"><label>Price (list)</label><p>ADB Developer $0.0391/hr → ~$28/mo. Full 1-ECPU ADB $0.336/hr → ~$242/mo 24/7, or ~$8/day — run it only on test days. MySQL 2 ECPU ≈ $53/mo.</p></div><div class="mini"><label>Honest take</label><p>Always Free already gives you <strong>2 Autonomous DBs (1 core / 20 GB each) + 1 MySQL (1 ECPU / 50 GB) forever</strong>, plus you can run Postgres yourself on the free server. Recommendation: skip this unless a concrete need appears.</p></div></div>
+        <p class="small" style="margin-top:12px">Also not worth credits: Kubernetes / Functions / Data Science sandbox (OKE ~$0.10/hr, ~$72/mo) — learning only, dies Day 31, no sellable output. Lowest money potential of anything researched.</p></div>
+      </article>
+    </div>
+
+    <!-- Calculator -->
+    <div class="calc">
+      <h3>Try it: what does GPU time actually cost?</h3>
+      <p>Drag the hours. This is the A10 at Oracle's list price of $2.00 / GPU-hour (Nov 2026 price list &amp; trackers).</p>
+      <div class="calc-row">
+        <div style="flex:2;min-width:220px"><label for="gpuRange">A10 GPU hours</label><input type="range" id="gpuRange" min="0" max="150" value="50" step="5"><div style="display:flex;justify-content:space-between;font-size:12px;color:#a8a29e"><span>0 hrs</span><span id="gpuHoursLabel">50 hrs</span><span>150 hrs = $300</span></div></div>
+        <div class="calc-output"><span>Cost from your $300</span><b id="gpuCost">$100</b><span id="gpuLeft">$200 left for everything else</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BUDGET -->
+  <section id="plan">
+    <p class="kicker">A sensible split — not a target to hit</p>
+    <h2>How I'd split the $300 (≈ $212, keep $88 spare)</h2>
+    <p class="sub">Matched to your repos, at list prices. Leftover credit expiring is fine — running out early ends the trial, so the spare matters. Trial discounts likely make this cheaper than list.</p>
+    <div class="budget-bar" aria-hidden="true">
+      <div class="seg seg1">GPU $100</div><div class="seg seg2">AI $40</div><div class="seg seg3">Build $37</div><div class="seg seg4">Files $26</div><div class="seg seg5">$9</div><div class="seg seg7">Spare $88</div>
+    </div>
+    <div class="legend">
+      <div><span>🎮 GPU burst — 50 A10 hours: Forge3D models + voice batch + image batch</span><b>$100</b></div>
+      <div><span>🏗️ CPU burst — ~100 hrs, 8 cores / 64 GB: Blender renders + Bannon UE5 compile</span><b>$37</b></div>
+      <div><span>🤖 AI content — money-track demos, show dialogue, MPersona content</span><b>$40</b></div>
+      <div><span>📦 Storage staging — 1 TB for the month to sort archives + stage builds</span><b>$26</b></div>
+      <div><span>🧪 Test weekend — MPersona + ConcreteDragon load test</span><b>$9</b></div>
+      <div><span>Headroom left unspent on purpose — protects the trial from ending early</span><b>$88</b></div>
+    </div>
+    <div class="disclaimer"><strong>Step zero costs $0 and comes first:</strong> build the permanent home on Always Free (next section) <em>before</em> spending a cent of credit. The credits are for bursts on top of a home that already works — never a substitute for it.</div>
+  </section>
+
+  <!-- FREE FOREVER -->
+  <section id="free">
+    <p class="kicker">What you keep forever — $0</p>
+    <h2>Your permanent home (Always Free)</h2>
+    <p class="sub">This is the part the earlier “we're only creating free stuff” line undersold. This stack is genuinely enough to run MPersona for real users, and it survives the trial with no interruption (Oracle Free Tier docs).</p>
+    <div class="free-grid">
+      <div class="free-item"><b>2 OCPU / 12 GB</b><span>Arm server (Ampere A1) — 1,500 OCPU-hrs + 9,000 GB-hrs / month. Note: halved from 4 / 24 GB in June 2026 — older guides are wrong.</span></div>
+      <div class="free-item"><b>2× micro VMs</b><span>Small AMD servers, Always Free</span></div>
+      <div class="free-item"><b>2× databases</b><span>Autonomous DBs, 1 core / 20 GB each, forever</span></div>
+      <div class="free-item"><b>1× MySQL</b><span>HeatWave, 1 ECPU / 50 GB</span></div>
+      <div class="free-item"><b>200 GB + 20 GB</b><span>200 GB block disk + 20 GB object storage, 50k requests/mo</span></div>
+      <div class="free-item"><b>10 TB / month</b><span>Free downloads out, every month. Then $0.0085/GB (NA/EU/UK)</span></div>
+    </div>
+    <p class="small" style="margin-top:14px">Plus: 1 flexible load balancer (10 Mbps), NoSQL, 100 emails/day, and more. Always Free only exists in your home region (Ashburn) and “out of host capacity” errors are common — retry another availability domain or later. Keep the server actually busy: Oracle can reclaim a free VM if, over any 7 days, CPU, network <em>and</em> memory all stay under 20% at the 95th percentile — and accounts idle 30+ days can be suspended. MPersona's nightly work helps here.</p>
+  </section>
+
+  <!-- NEVER SPEND -->
+  <section id="never">
+    <p class="kicker">Save your credits</p>
+    <h2>What Oracle should never get a cent for</h2>
+    <p class="sub">These parts of your work are already covered — free forever on Oracle, or free somewhere else you're already using. Spending credits here buys you nothing.</p>
+    <div class="trap-list">
+      <div class="trap" style="background:var(--bg-2);border-color:var(--line)"><div class="trap-icon" style="background:var(--ink)">✓</div><div><h3>MPersona + ConcreteDragon hosting and databases</h3><p>Both live on the Always Free server (2 cores / 12 GB) with the free databases — permanent, $0. A paid server or paid database for them just evaporates on Day 31.</p></div></div>
+      <div class="trap" style="background:var(--bg-2);border-color:var(--line)"><div class="trap-icon" style="background:var(--ink)">✓</div><div><h3>Web games, demos, and playable-ad samples</h3><p>Static hosting is already free on GitHub Pages — ConcreteDragon already auto-deploys there — or on your free Oracle server.</p></div></div>
+      <div class="trap" style="background:var(--bg-2);border-color:var(--line)"><div class="trap-icon" style="background:var(--ink)">✓</div><div><h3>Godot exports + Android builds</h3><p>GitHub Actions free runners already build ConcreteDragon's web + APK + AAB on every push. Your code and teardown archives already live on GitHub (all 166 repos).</p></div></div>
+      <div class="trap" style="background:var(--bg-2);border-color:var(--line)"><div class="trap-icon" style="background:var(--ink)">✓</div><div><h3>Windows builds</h3><p>Tekken3Recompiled-private is a Windows project — Windows Server images add per-core license fees on Oracle. Poor fit for the trial; leave it where it is.</p></div></div>
+    </div>
+  </section>
+
+  <!-- DAY 31 -->
+  <section id="day31">
+    <p class="kicker">The clock</p>
+    <h2>What happens, day by day</h2>
+    <div class="timeline">
+      <div class="tl"><b>Days 1–25 — Build &amp; burst</b><p>Spend on the ranked list above. Export everything off paid machines as you go. Watch the balance in Console → Cost Analysis (remember the 24–48 hr lag).</p></div>
+      <div class="tl"><b>Week 4 — The wind-down (do not skip)</b><p>Shrink servers, cut storage, export final copies, terminate paid machines. Full checklist below.</p></div>
+      <div class="tl danger"><b>Day 30 — Trial ends (or when credits hit $0, whichever is first)</b><p>Leftover credits expire. You can't create new paid resources. A runaway GPU or database can burn the $300 and end the trial early — check the widget often.</p></div>
+      <div class="tl danger"><b>Days 30–60 — Grace period</b><p>Paid resources “continue to exist for a few days,” then are reclaimed. Oracle's policies give a 30-day window to retrieve data / upgrade. You won't upgrade, so treat Day 30 as the real deadline — anything not exported is permanently deleted and can't be recovered.</p></div>
+      <div class="tl good"><b>The whole time — Free keeps running, untouched</b><p>Through the trial, through the grace period, and forever after: “There is no interruption to the availability of the Always Free Resources you have provisioned.” — Oracle docs. MPersona stays up. No charge, ever, unless you upgrade. Treat Day 30 as your export deadline anyway — the grace window is for upgrading, not a safe storage extension.</p></div>
+    </div>
+  </section>
+
+  <!-- TRAPS -->
+  <section id="traps">
+    <p class="kicker">Don't lose it all on a technicality</p>
+    <h2>5 traps that wipe people out</h2>
+    <div class="trap-list">
+      <div class="trap"><div class="trap-icon">1</div><div><h3>The server trap — ALL of them deleted</h3><p>If your total Arm (A1) servers add up to more than the free limit (<strong>2 cores / 12 GB</strong>) at trial end, Oracle disables <strong>all</strong> A1 servers — including your free home — then deletes them after 30 days. <strong>Shrink to 2 / 12 or under before Day 30.</strong> (Oracle Free Tier docs + FAQ)</p></div></div>
+      <div class="trap"><div class="trap-icon">2</div><div><h3>The storage trap — ALL files deleted</h3><p>More than <strong>20 GB</strong> in Object Storage at trial end = <strong>all</strong> objects deleted, not just the extra. Get under 20 GB or export first. (Secondary sources citing Oracle Always Free docs — see Use #4 note)</p></div></div>
+      <div class="trap"><div class="trap-icon">3</div><div><h3>The $17,856 button</h3><p>GenAI <strong>dedicated clusters</strong> have a 744-hour minimum. One Large Cohere unit at $24/hr = <strong>$17,856 minimum</strong> — it would vaporize the $300 instantly and end the trial. <strong>On-demand AI only. Never create a dedicated cluster.</strong> (Oracle price list)</p></div></div>
+      <div class="trap"><div class="trap-icon">4</div><div><h3>“Stopped” still bills</h3><p>For most GPU / DenseIO / HPC machines, stopping does <strong>not</strong> stop billing — you must <strong>terminate</strong>. Even stopped regular VMs keep billing for their disks. Archive storage has a 90-day minimum; Infrequent Access 31 days; dedicated Exadata 48 hours.</p></div></div>
+      <div class="trap"><div class="trap-icon">5</div><div><h3>“Looks free” but bills the credits</h3><p>Anything without the “Always Free Eligible” label bills you: disk beyond 200 GB, a second load balancer, NAT gateway, extra reserved IPs, paid OS images (Windows Server adds license fees per core-hour), and anything created outside your home region.</p></div></div>
+    </div>
+    <div class="disclaimer"><strong>About your card:</strong> “Your credit card will not be charged unless you upgrade your account.” Upgrading is one click in the Console, it's irreversible (no downgrade), and Pay-As-You-Go has no hard spending cap — budgets are email alerts only. Small temporary holds ($1–3 style checks, released in ~3–5 days) are normal. One secondary source reports a $100 hold at upgrade — not verified in Oracle's docs. <strong>Simple rule: never click Upgrade.</strong></div>
+  </section>
+
+  <!-- CHECKLIST -->
+  <section id="checklist">
+    <p class="kicker">Week 4 — before Day 30</p>
+    <h2>The wind-down checklist</h2>
+    <p class="sub">Do these in order. This is what protects your free home and everything you built with the credits.</p>
+    <ul class="checklist">
+      <li><span class="check-num">1</span><span><strong>Shrink Arm servers to 2 cores / 12 GB total</strong> — protects your permanent MPersona home from the all-deleted trap.</span></li>
+      <li><span class="check-num">2</span><span><strong>Get Object Storage to 20 GB or under</strong> — or export everything elsewhere first.</span></li>
+      <li><span class="check-num">3</span><span><strong>Export everything off paid machines</strong> — model weights, game builds, renders, content libraries, database dumps, code. If it's only on a paid machine on Day 30, it's gone.</span></li>
+      <li><span class="check-num">4</span><span><strong>Terminate (don't just stop) every paid instance</strong> — GPUs first. Confirm they're gone, not paused.</span></li>
+      <li><span class="check-num">5</span><span><strong>Confirm $0 non-free usage</strong> in Console → Billing &amp; Cost Management → Cost Analysis, and leave the Budget alert on.</span></li>
+    </ul>
+  </section>
+
+  <!-- OPEN QUESTIONS -->
+  <section id="open">
+    <div class="open-box">
+      <h2 style="font-size:24px">Still to check in the Console (honest gaps)</h2>
+      <p style="margin:0;color:var(--ink-2)">The research couldn't confirm these from Oracle's docs alone — they need a 2-minute look inside your actual account before we plan around them:</p>
+      <ul>
+        <li><strong>Are GPUs available on your trial account?</strong> Not named in Oracle's trial list; capacity limits apply. Try launching an A10 in the Console.</li>
+        <li><strong>Is OCI Generative AI available on trial?</strong> Not in the trial services list; Oracle's FAQ hints AI is a reason to upgrade. Language / Speech / Vision are confirmed trial-listed either way.</li>
+        <li><strong>Exact discounted trial rates:</strong> Oracle confirms a discount exists but publishes no rate card — so every price here is list price and likely an overestimate.</li>
+        <li><strong>PostgreSQL price:</strong> trial-listed, rate not verified in this research — not needed; free MySQL / Autonomous DB / self-hosted Postgres cover you.</li>
+      </ul>
+    </div>
+    <div style="margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px">
+      <h3>Bottom line for you, Mars</h3>
+      <p style="margin:6px 0 0;color:var(--ink-2);font-size:16px;line-height:1.65">You were right — letting $300 expire unused would be waste. And now it's matched to your real work: the win is <strong style="color:var(--ink)">Forge3D's first actual models, voice lines in minutes instead of half an hour each, rendered episodes, and a compiled Bannon</strong> — things your 166 repos are waiting on right now. Build the free home first, burst with the credits second, export everything, and walk away on Day 30 owning finished work — at $0 charged.</p>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <h3>Sources — November 2026</h3>
+    <ul>
+      <li><a href="https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier.htm">Oracle docs — Free Tier</a></li>
+      <li><a href="https://docs.oracle.com/iaas/Content/FreeTier/resourceref.htm">Oracle docs — Always Free Resources</a></li>
+      <li><a href="https://www.oracle.com/cloud/free/faq.html">Oracle — Free Tier FAQ</a></li>
+      <li><a href="https://www.oracle.com/cloud/free/">Oracle — Cloud Free Tier (verified live 18 Nov 2026)</a></li>
+      <li><a href="https://docs.oracle.com/en-us/iaas/Content/GSG/Tasks/signingup_topic-Monitor_Credit_Balance.htm">Oracle docs — Monitor Credit Balance</a></li>
+      <li><a href="https://www.oracle.com/a/ocom/docs/corporate/pricing/oracle-paas-and-iaas-global-price-list.pdf">Oracle — Global Price List (Jul–Sep 2026 eds.)</a></li>
+      <li><a href="https://www.oracle.com/cis/artificial-intelligence/data-science/pricing/">Oracle — Cloud Price List</a></li>
+      <li><a href="https://www.oracle.com/europe/cloud/compute/faq/">Oracle — Compute FAQ (stopped-instance billing)</a></li>
+      <li><a href="https://gpurentalprices.com/providers/oracle">gpurentalprices.com — Oracle pricing, Nov 2026</a></li>
+      <li><a href="https://rythium.com/oracle-cloud-free-tier/">rythium.com — Always Free limits</a> · <a href="https://klymentiev.com/blog/oracle-cloud-free-tier">klymentiev.com</a> · <a href="https://reconscribe.com/free-credits/cloud/">reconscribe.com</a> (storage rule)</li>
+    </ul>
+    <p class="small">Prices are Oracle list prices, Nov 2026, same in all commercial regions. Conflicts flagged in research: older guides still quote the pre-June-2026 free Arm size (4 cores / 24 GB) and old database meters — this page follows Oracle's current docs. Full research: “Oracle Cloud $300 Free Trial — Best Uses for an Independent Builder,” 18 Nov 2026, plus a review of all 166 repos under mhvnsnt (public + private) matching each use to the projects it serves.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  // Filter ranked cards
+  var btns = document.querySelectorAll('.filter-btn');
+  var cards = document.querySelectorAll('.rank-card');
+  btns.forEach(function(b){
+    b.addEventListener('click', function(){
+      btns.forEach(function(x){ x.setAttribute('aria-pressed','false'); });
+      b.setAttribute('aria-pressed','true');
+      var f = b.getAttribute('data-filter');
+      cards.forEach(function(c){
+        if(f==='all' || c.getAttribute('data-kind')===f){ c.classList.remove('hidden'); }
+        else { c.classList.add('hidden'); }
+      });
+    });
+  });
+  // GPU calculator
+  var range = document.getElementById('gpuRange');
+  var costEl = document.getElementById('gpuCost');
+  var leftEl = document.getElementById('gpuLeft');
+  var labelEl = document.getElementById('gpuHoursLabel');
+  function update(){
+    var h = parseInt(range.value,10);
+    var cost = h*2;
+    var left = 300-cost;
+    labelEl.textContent = h + ' hrs';
+    costEl.textContent = '$' + cost;
+    leftEl.textContent = left>=0 ? ('$'+left+' left for everything else') : 'Over the $300 — trial would end early';
+  }
+  range.addEventListener('input', update);
+  update();
+})();
+</script>
+</body>
+</html>

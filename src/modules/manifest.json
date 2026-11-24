@@ -716,6 +716,23 @@
       "DEVICE_VERIFIED": "no — needs a real device run"
     },
     "moduleSourceSha256": "6c4b6cc4ff9f4c52a90a79908b874891505b3cfff3f4be51113ac25648dd608d"
+  },
+  {
+    "name": "BANNON_ARENA_2K26",
+    "file": "BANNON_ARENA_2K26.js",
+    "originalSpan": "NEW MODULE (arena wiring lane, Phase 2 of the arena build program, 2026-11-23) — no pre-extraction span. Spliced at the end of the inlined module block (after BANNON_MENU_2K26 in dist / after the turnbuckle module in src, before BANNON_RULES); replaces the 18 Bannon presets' 2K19 GLB sets in BANNON_ARENA_2K.PRESETS with the real 2K26 arena GLBs (assets/models/2k26/arena/), phone LOD via arena2k26_lod, KayKit dungeon props hidden under 2K26 sets, kill switch restores the #218 mappings.",
+    "lines": 295,
+    "dependsOn": [],
+    "dependents": [],
+    "extractionCommit": "n/a — new module, not an extraction",
+    "states": {
+      "SOURCE_SAFE": "yes — a self-contained IIFE; rewrites BANNON_ARENA_2K.PRESETS entries (data only) and wraps buildArena/setArenaPreset by delegation (original first, re-apply second, return value preserved). Every hook guarded (typeof checks, try/catch, install-once flags); a missing base brick degrades to the #218 2K19 mappings (the retry timer just never fires apply), never a boot failure. The 1s KayKit-props poll returns before traversing unless a 2K26 preset is current.",
+      "DEPENDENCY_SAFE": "yes — reads only window.BANNON_ARENA_2K.PRESETS (registered by the tail bricks, which parse after this module; apply runs on a 500ms retry until BUC_2K exists, plus idempotent re-applies in the buildArena/setArenaPreset wraps) and window.ARENA_PRESETS (names, with a key fallback). Wraps only buildArena/setArenaPreset, both defined before the splice point.",
+      "BUILD_SAFE": "NO — not via the build script: src/dist are desynced (pre-existing drift; the menu module is in dist only) so a fresh build would delete shipped work. Both HTMLs carry a byte-exact hand-splice of this module file at the end of the inlined module block — verified module bytes identical to this file in both. When the src/dist reconcile lands, the build regenerates the dist from src+modules and this module flows through the manifest automatically.",
+      "BEHAVIOR_VERIFIED": "yes — Playwright proof on the truncated final dist, desktop 1280x800 + phone 412x915 (see lane REPORT.md): 26 checks PASS across 4 runs — BUC_2K/NWC_2K attach the real 2K26 arena (110 meshes); ring kit attaches (all 19 GLBs loaded); show arenaKey; RAW_2K 2K19 regression; kill-switch round trip; phone LOD stem arena2k26_lod. Tri drawn: desktop 251,533 (168% of 150k, ring included), phone 67,530 (45%). One repeat FAIL is a too-strict check (KayKit delegated 2k-real, root hidden — behaviour correct). Match start not driven past mode-select (known open hang; deploy lane verifies live).",
+      "DEVICE_VERIFIED": "no — needs a real device run"
+    },
+    "moduleSourceSha256": "a3dacff0795a02cfaac43f8b832f83a48589b9edba34a8f4d3c7fd14daf94fde"
   }
   ]
 }

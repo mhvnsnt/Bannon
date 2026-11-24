@@ -87,3 +87,52 @@ Stick-Up is a core piece: GMG JackBoy is the real-world inspiration for Bannon's
 3. Resume from the stated next step — never restart, never re-derive finished work.
 4. Land work branch → PR → merge, add-only. Resolve conflicts; never force. Stage finished work to the repo as it lands.
 5. Update this HANDOFF.md in the same PR when the state changes. Verify with your own eyes before claiming anything done.
+
+## 8. Sweep 6 (2026-11-23–24) — land everything + merge everything
+
+**Order:** Mars 2026-11-23 22:08 EST — land everything on the VM into the
+repo, merge all branches cleanly into main (the live deploy build), write
+handoffs so other agents can find everything. **Full record:**
+`HANDOFF_SWEEP_6.md` (master handoff) + `INDEX_SWEEP_6.md` (master index:
+what was added, where, which PR/commit) at the repo root; coordinator
+record in `~/workspace/bannon-sweep-6/HANDOFF.md` + `BRIEF.md` on the VM.
+**Heads after the sweep (verified on origin):** main
+`c948d9acaf24fb565f0ec300d2e43fe6b2142897` (#540 merge); web-upgrade
+`8671d18a9c4d98febbc7dc2d6533064e4be8bb77` (#198 merge).
+
+- **§2's open queue is now resolved:** #116, #130, #140, #144 merged into
+  main; #118, #120, #121, #147, #148 closed as already-merged (heads
+  fully contained in main, content spot-checked). #123 (UVPW wire-up)
+  was NOT in the sweep-6 queue — its state is unchanged by this sweep.
+- **Inventory:** the whole VM was walked (612,323 files, 136.9 GB):
+  HELD 68,800 files / 63.8 GB; IN-REPO 57,108; EXCLUDED 380,058;
+  ARCADE-OWNED 106,350 files / 8.2 GB (arcade round-3 lanes land those —
+  do NOT double-land). Inventory:
+  `~/workspace/bannon-sweep-6/inventory/INVENTORY.md` (lands under
+  `docs/lane-records/sweep-6/` with the L1 resume).
+- **Merges (19):** into main — #521, #130, #116, #140, #144, #241, #448
+  (merge queue); #536 ring re-brand (other lane); #522, #530, #531, #534,
+  #537, #540 crush/poke fixes (coordinator). Into web-upgrade — #515
+  round-2 landing (3,700 files), #523 + #524 Round 8 ports, #444
+  phone-speed tri-budget, #198 JOEMASHUPS mods. Every merge commit is
+  listed in `HANDOFF_SWEEP_6.md` §3 / `INDEX_SWEEP_6.md` §1–2.
+- **Landing: PREPARED BUT BLOCKED.** L1 small (61,333 files / 7.34 GB),
+  L2 medium (7,249 files / 46.41 GB), L3 big (48 files left, 9.65 GB)
+  are fully prepared with drivers + manifests, but all three hit the
+  runtime execution-risk notice on the clone step — git work in the
+  landing clones needs Mars's go-ahead. Resume per
+  `~/workspace/bannon-sweep-6/landing/{small,medium,big}/RESUME.md`.
+  L3 partially landed before the stop: kushida_2k25.rar to both repos,
+  tiffany_2k22 to Bannon only (branch `muse/sweep6-land-big-hunt72`,
+  no PRs yet).
+- **Flags (do NOT merge or drop silently):** #166 ballooned (11,195
+  files, needs arcade scoping); #382 DRAFT, 3.5 GB pieces never pushed;
+  #241's index.html redirect NOT applied (would discard ~25k lines of
+  post-Nov-21 work); #444's 64 lod1/lod2 GLBs orphaned from code
+  (phone-speed-lane follow-up).
+- **Arcade round-3 PRs:** #528, #529, #535, #539 open vs web-upgrade,
+  mergeable, awaiting the arcade side's signal. #538 + #541 already
+  merged by the arcade side into `muse/wrestling-arcade`.
+- **Final phase GATED:** web-upgrade → main runs ONLY after the arcade
+  side signals round 3 is in. Do NOT merge it early. The coordinator
+  owns this phase.

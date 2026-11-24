@@ -166,9 +166,12 @@ K.init = function(arenaGroup){
   // is 'auto' — never an empty stand).
   try{
     var mode = window.BANNON_CROWD_MODE || 'auto';
-    if (mode === '2k' && window.BANNON_2K_CROWD && typeof window.BANNON_2K_CROWD.init === 'function'){
+    // 2K26 ARENA (2026-11-23): '2k-real' is the default crowd mode since
+    // 2026-11-22 — it must delegate like '2k', or the default mode loads
+    // KayKit members + dungeon props alongside the real 2K26 crowd.
+    if ((mode === '2k' || mode === '2k-real') && window.BANNON_2K_CROWD && typeof window.BANNON_2K_CROWD.init === 'function'){
       window.BANNON_2K_CROWD.init(arenaGroup);
-      K.ready = true; K._delegated = '2k';
+      K.ready = true; K._delegated = mode;
       return;
     }
   }catch(e){}
@@ -393,6 +396,12 @@ K.update = function(t, dt){
 // Now each placement runs the moment its file arrives (deduped by key).
 K._props = function(arenaGroup, loader){
   var root = new THREE.Group();
+  // 2K26 ARENA (2026-11-23): named + exposed so BANNON_ARENA_2K26 can hide
+  // the dungeon props while a real 2K26 arena set is attached (they are
+  // walls/torches/barrels inside a real bowl otherwise) and re-show them
+  // on procedural presets.
+  root.name = 'KAYKIT_PROPS';
+  K._propsRoot = root;
   arenaGroup.add(root);
   var cache = {};
   var placed = {};

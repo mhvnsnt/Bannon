@@ -29,6 +29,15 @@
 // job, not this component's). The director moves the bound camera actor
 // every tick from the current mode. On mobile the Broadcast mode is the
 // default: one fixed hard-cam, no per-frame allocation, cheapest to render.
+//
+// S5 — CLOSE-UPS + OFF-SCREEN SWAPS: TriggerCloseUp frames a subject tight
+// for a few seconds (the Ghoul finisher's cinematic close camera on the
+// VICTIM — the level Blueprint binds the Ghoul meter's OnGhoulFinisher to
+// it). BeginOffScreenSwap / EndOffScreenSwap bracket a prop swap the player
+// must not see (a pre-match set piece spawning during a camera cut): while
+// the swap is active the camera HOLDS — no framing updates that would reveal
+// the spawn. The swap window is a general director service any finisher or
+// set piece can use, not a Ghoul-only trick.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -140,6 +149,28 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Bannon|Camera")
 	void EndReplay();
 
+	/** Frame a subject tight for a few seconds, then return to the broadcast view.
+	 * The Ghoul finisher's cinematic close camera (on the VICTIM — the level
+	 * Blueprint binds the Ghoul meter's OnGhoulFinisher to this, passing the
+	 * victim). Overrides the current mode while it runs; it does not change the mode. */
+	UFUNCTION(BlueprintCallable, Category="Bannon|Camera")
+	void TriggerCloseUp(AActor* Subject, float Duration = 2.5f);
+
+	/** Open an off-screen swap window: while it is active the camera HOLDS (no
+	 * framing updates), so a prop swap — a pre-match set piece spawning, a table
+	 * being placed — happens without the player watching it pop in. The caller
+	 * owns the cut (a hard cut to a crowd shot, or a camera move away); this is
+	 * the director's half: the camera does not move while the swap runs. */
+	UFUNCTION(BlueprintCallable, Category="Bannon|Camera")
+	void BeginOffScreenSwap();
+
+	/** Close the swap window (the camera resumes framing). */
+	UFUNCTION(BlueprintCallable, Category="Bannon|Camera")
+	void EndOffScreenSwap();
+
+	UFUNCTION(BlueprintPure, Category="Bannon|Camera")
+	bool IsOffScreenSwapActive() const { return bOffScreenSwapActive; }
+
 	/** Fired when the mode changes (the UI listens for it). */
 	UPROPERTY(BlueprintAssignable, Category="Bannon|Camera")
 	FBannonCameraModeChanged OnCameraModeChanged;
@@ -166,6 +197,7 @@ private:
 	void UpdateEntranceCamera(float DeltaTime);
 	void UpdateReplayCamera(float DeltaTime);
 	void UpdateThirdPersonCamera(float DeltaTime);
+	void UpdateCloseUpCamera(float DeltaTime);
 	void ApplyCameraTransform(const FVector& Location, const FRotator& Rotation, float FOV);
 
 	UPROPERTY()
@@ -185,6 +217,12 @@ private:
 
 	TArray<TWeakObjectPtr<AActor>> FramingTargets;
 	TWeakObjectPtr<AActor> ReplayTarget;
+
+	// S5: the close-up override (a timed tight frame that does not change the mode)
+	// and the off-screen swap window (the camera holds while a swap runs).
+	TWeakObjectPtr<AActor> CloseUpTarget;
+	float CloseUpTimeLeft = 0.0f;
+	bool bOffScreenSwapActive = false;
 
 	EBannonCameraMode CurrentMode = EBannonCameraMode::Broadcast;
 	EBannonEntrancePhase CurrentEntrancePhase = EBannonEntrancePhase::Stage;
