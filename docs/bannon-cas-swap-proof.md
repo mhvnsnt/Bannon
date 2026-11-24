@@ -1,3 +1,18 @@
+# LANDING NOTE — coordinator lane D, 2026-11-23 (read first)
+
+This is the matrix lane's proof record as written. ONE section is
+SUPERSEDED and must not be quoted as current: §5 (the two-engine
+divergence). Both engines have since been corrected IN CODE to the same
+one rule set — shared-slot strict clothing (no transplant-ADD), rigged
+hair refuses cross-model (no unrigged fallback — the fallback was the
+same weighted mesh), beard geometry EXISTS (M_Combinations + painted
+head_color). See docs/bannon-cas-swap-reconciliation.md and the
+cross-engine proof BANNON_CAS_SWAP_RECONCILE_CHECK.cjs (37/37). The
+test counts in §0 are also stale (matrix swap is now 161/161, parallel
+29/29, hair 30/30 — re-run this lane). Everything else in this record
+(the measured matrices, the refusals, the blockers) stands.
+
+---
 # Bannon — CAS universal part-swap proof + landing prep (Lane 3)
 
 Owner order 2026-11-22. **Workspace only — nothing pushed, merged, or
