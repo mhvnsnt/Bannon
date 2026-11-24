@@ -20,6 +20,15 @@
 // AI stops cooperating — see bannon_universe.h friction politics for the same idea at
 // the locker-room level). A spot left unexecuted past its window times out the same way.
 //
+// BOTH FORMS (owner, 2026-11-19): spots are called TWO ways, and both are real.
+//   - LIVE (Bannon's form): callSpot during the match — impromptu, one at a time.
+//   - PLANNED (UVPW's form): planSpot BEFORE the match queues the card's spots;
+//     startPlannedSpot activates the next one (at the bell, or after a planned spot
+//     completes). A planned spot's window does not run until it activates. The queue
+//     is match setup, not match state: resetting for a new match clears it, so the
+//     booking flow plans the card after the reset. The law underneath is the same —
+//     a planned spot is still activated through callSpot, it just waited its turn.
+//
 // Sits on top of the move systems, not beside them: a step matches a move by KIND
 // (whip, dive, taunt...) and, when a specific move is wanted, by MOVE-LIBRARY ROW ID.
 // The row ids are owned by the AKI / 2K / VPW2 / King of Colosseum 2 move data arriving
@@ -52,13 +61,15 @@ struct SpotStep {
 };
 
 constexpr int MAX_SPOT_STEPS = 6;
+constexpr int MAX_PLANNED_SPOTS = 8;   // pre-match plan: up to 8 called spots per card
 
 struct Spot {
     SpotStep steps[MAX_SPOT_STEPS];
     int      stepCount = 0;
     int      caller = 0;        // 0 = player, 1 = AI booker
     float    windowSec = 20.0f; // whole spot must finish inside this window
-    float    calledAt = 0.0f;   // match clock when called
+    float    calledAt = 0.0f;   // match clock when called (set on activation, not on planning)
+    bool     planned = false;   // true when this spot was planned pre-match (UVPW's form)
 };
 
 // ── outcomes ─────────────────────────────────────────────────────────────────────────────────────
@@ -113,6 +124,37 @@ struct ShotCaller {
         heatBanked = 0.0f;
         logEvent(LOG_CALLED, now, 0, 0.0f);
         return true;
+    }
+
+    // ── PLANNED SPOTS (UVPW's form — the card is called before the match) ────────────────
+    // The plan is a queue of up to 8 spots. Planning never starts a window: a planned
+    // spot's clock starts when startPlannedSpot activates it. A planned spot that
+    // completes hands off to the next planned one (the UE layer starts it — see
+    // UBannonShotCaller::ReportMove); a planned spot that BREAKS does not auto-advance
+    // (the plan is dead — the booker calls a fresh live spot, or restarts the plan).
+    Spot planned[MAX_PLANNED_SPOTS];
+    int  plannedCount = 0;
+
+    // Queue a spot called before the match. Returns false if the plan is full or the
+    // spot is empty / over 6 steps. The spot is marked planned so the log, the UI, and
+    // the auto-advance can tell a planned spot from a live call.
+    bool planSpot(const Spot& s) {
+        if (s.stepCount <= 0 || s.stepCount > MAX_SPOT_STEPS || plannedCount >= MAX_PLANNED_SPOTS) return false;
+        Spot p = s;
+        p.planned = true;
+        p.calledAt = 0.0f;   // the window starts at activation, not at planning
+        planned[plannedCount++] = p;
+        return true;
+    }
+
+    // Activate the next planned spot (at the bell, or after a planned spot completes).
+    // Returns false when no spot is planned or one is already running.
+    bool startPlannedSpot(float now) {
+        if (plannedCount <= 0 || hasSpot) return false;
+        Spot next = planned[0];
+        for (int i = 1; i < plannedCount; ++i) planned[i - 1] = planned[i];
+        --plannedCount;
+        return callSpot(next, now);
     }
 
     // report a move that actually happened in the ring. kind/zone come from the move that

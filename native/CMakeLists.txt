@@ -163,3 +163,11 @@ add_test(NAME uvpw_hazards COMMAND test_uvpw_hazards)
 add_executable(test_uvpw_ghoul tests/test_uvpw_ghoul.cpp)
 target_link_libraries(test_uvpw_ghoul bannon_core)
 add_test(NAME uvpw_ghoul COMMAND test_uvpw_ghoul)
+
+# M5 move-execution seam pins (verify-and-complete lane M5): the planned Shot
+# Caller spots (pre-match form), the botch unit conversion (HP scale -> impact
+# scale), the submission lock-on arithmetic, the strength-ratio helper, and the
+# canLift diagnostic boundary the UE seam relies on.
+add_executable(test_m5_physics_seam tests/test_m5_physics_seam.cpp)
+target_link_libraries(test_m5_physics_seam bannon_core)
+add_test(NAME m5_physics_seam COMMAND test_m5_physics_seam)
