@@ -6,10 +6,11 @@ Wrestling Empire — change any character's NAME, HEIGHT, WEIGHT, FACE,
 BODY, HAIR, OUTFIT — change them into a completely different person if
 wanted. On every character, fully editable like a created superstar.
 
-Engine version: **1.5.0** (v1.0 = clothes/colors/logos/paint; v1.1 adds
+Engine version: **1.6.0** (v1.0 = clothes/colors/logos/paint; v1.1 adds
 name, height, weight, face/body sculpt, body blends, and providers;
 v1.2 = slot-map fit; v1.3 = limb/garment/morph-aware fit; v1.4 =
-hair-chain copy + graft guard; v1.5 = beards).
+hair-chain copy + graft guard; v1.5 = beards; v1.6 = PS-9 swap-gate
+fixes — chest/per-leg/garment-aware fit).
 
 This document is the interface the arcade side's 2K26 EDIT screens call.
 The engine lives in `tools/bricks-2k26/BANNON_CUSTOMIZE.html`
@@ -104,13 +105,17 @@ slot meshes are hidden (restored by `removePart`).
 - `meshName` overrides which donor mesh to take (default: the slot's meshes).
 - Head parts fit to the head, body parts to the body: a per-axis scale
   from the two reference bounds, then a per-height-band push-out that
-  keeps the donor outside the target body's surface (waist/hips/lower
-  torso; thighs/calves and shoulders/neck are left to the scale — see
-  `docs/2K26-CUSTOMIZE.md`). Which reference a slot uses comes from the
-  slot map's `fit` field (`'head'` for hair, eyes, lashes, teeth, makeup,
-  glasses, mask, cap, pierce; `'limb'` for elbow/knee pads — body-centre
-  x, joint-anchored y/z, plus a per-station push-out of the limb volume,
-  PS-3; `'body'` for everything else).
+  keeps the donor outside the target body's surface — the chest via a
+  torso-cluster radial profile (v1.6.0), the legs via per-leg ellipses
+  (v1.6.0), the waist/hips/lower torso via the band ellipse; shoulders
+  and neck are guarded (v1.6.0 — see `docs/2K26-CUSTOMIZE.md`). The
+  push-out targets the under-layer garments' surface, not just the
+  body (v1.6.0 — a jacket clears the singlet under it). Which reference
+  a slot uses comes from the slot map's `fit` field (`'head'` for hair,
+  eyes, lashes, teeth, makeup, glasses, mask, cap, pierce; `'limb'` for
+  elbow/knee pads — body-centre x, joint-anchored y/z, plus a
+  per-station push-out of the limb volume, PS-3; `'body'` for everything
+  else).
   Joints remap by name; unmapped donor joints fall back to the head bone
   (head parts) or hips/root (body parts).
   Morph-aware (PS-3, v1.3.0): when the target reference mesh carries
@@ -123,9 +128,6 @@ slot meshes are hidden (restored by `removePart`).
   application. Bone-scale morphs need no fit work (the part re-skins
   onto the same skeleton and follows); SCULPT needs none either (it
   edits positions on the CPU, so the fit already reads sculpted bounds).
-  Known limit: on a much larger target, a donor singlet's chest panel
-  can sit inside the target's chest (the push-out stops below the
-  shoulders); the tights, waistband, and logos fit and show.
 - Returns `{ ok, meshes: [...], hidden: [...], chainCopied, chainFallback, chainFrame }`.
   For hair swaps (PS-6, v1.4.0): when the donor hair weights a
   simulation chain (J_Hair / J_Hair_b / Hair_b*), the chain is copied
