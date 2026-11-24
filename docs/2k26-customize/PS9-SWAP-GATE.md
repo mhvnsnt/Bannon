@@ -7,6 +7,11 @@ the static-GLB class — at swap time, per slot, on the reference pool.
 **Result: 21 PASS, 4 FAIL, 0 SKIP of 25 mesh slots** (final run
 `work/swap-gate-final.json` in the PS-9 workdir; gate exit 1).
 
+**Fixed since (v1.6.0, PS-9-fix lane, 2026-11-24):** the three S4c
+failures PASS and both eye-check findings are fixed — see
+`docs/2k26-customize/PS9-FIX-PROOF.md` and the "Fixed since PS-9"
+section below. Only KNEE_PADS S1 remains (universal rig strip).
+
 ## The gate
 
 `tools/mcd2glb/verify_swap_gate.py` — a sibling member of the converter gate
@@ -77,6 +82,23 @@ PASS. Static controls: both SKIP-static as designed.
 S4a calibration (28 renders): max 0.0437 (WRIST), median 0.0011, zero
 ≥ 0.12 — the bar holds with wide margin. S4b: 6 PASS, 1 NOT_RUN.
 
+## Fixed since PS-9 (v1.6.0, PS-9-fix lane)
+
+All three S4c failures PASS on re-run (real setPart fit, posed):
+BRASSIERE 1/254 → **0/328**; OUTFITS 3/443 → **0/464**; TOPS 3/183 →
+**0/365**. The SHOES calf poke-through (664/2438 boot verts inside,
+max 63 mm) → **0 inside**. The JACKETS torso now clears the singlet
+(0/708) and the morphed-Tensai chest (4/676 → **0/654**). Mechanism:
+torso-cluster radial chest push-out, per-leg push-out, garment-aware
+profile, slot-aware shoulder guard — see PS9-FIX-PROOF.md. The full
+gate still exits 1 overall, ONLY because KNEE_PADS S1 is out of that
+lane's scope. The proof re-run also caught a BOTTOMS regression the
+improved coverage newly tests (a pre-existing 4 mm CHORD poke at the
+inner knee, 1/884) — fixed by raising the BOTTOMS leg clearance 8 →
+12 mm (0/884). NOT fixed there (disclosed): the PS-2 brassiere-through-
+top layering artifact on Astrid — the 85% shoulder-zone guard blocks
+the chest push TOPS needs at the cup-apex height; see PS9-FIX-PROOF.md.
+
 ## S4c — how the raycast is calibrated (read before touching it)
 
 The naive ray test false-flags bare skin the garment never covers. On the
@@ -108,6 +130,13 @@ skin verts over the patch (STANDOFF, 18.7 mm). The shooter uses brute-force
 raycast (~236 ms/slot): the triangle grid under-reports reverse-ray hits
 by ~2 verts and the bar is 0.
 
+**v1.6.0 addition (PS-9-fix): opening exclusion.** A flagged vert with
+no garment vertex within 25 mm is an opening, not a breach (the OUTFITS
+leg-hole flag was skin in a legitimate opening, 44 mm from the nearest
+fabric; real breaches measure 5–20 mm). Counted as `farSkipped`, never
+flagged. Validated by the positive control re-run, not by assertion —
+see PS9-FIX-PROOF.md.
+
 **Browser-only by design:** the offline graft's per-axis M_Body-bounds fit
 buries close garments 13–35 mm inside a fatter target, so a raycast on it
 measures the graft's fit, not the part. Only the browser's PS-3 push-out
@@ -127,6 +156,8 @@ widening — the program judges.
    for the boot. The gate passes SHOES on every numeric check — S4c excludes
    it (partial coverage) and S4a can't see skin. Route: PS-3 fit (boot/calf
    push-out) + crush-poke-through. Evidence: `ps9-shoes-bind-close.png`.
+   **FIXED in v1.6.0** (per-leg push-out, 12 mm boot clearance — 0 boot
+   verts inside the leg now; see PS9-FIX-PROOF.md).
    **Gate gap:** the raycast catches skin through a *covering* garment; it
    cannot catch "garment too small" (garment inside the body). The S4c
    coverage bins already measure coverage per bin — a future fit-coverage
@@ -134,7 +165,9 @@ widening — the program judges.
 2. **JACKETS: layer order.** The jacket torso renders UNDER Albert's singlet
    (only sleeves + collar + hem visible). On the morphed Tensai body the
    torso is buried inside the bigger chest (morph raycast 4/676, shoulders,
-   STANDOFF 9.6 mm). Route: PS-3 fit.
+   STANDOFF 9.6 mm). Route: PS-3 fit. **FIXED in v1.6.0**
+   (garment-aware profile + radial chest profile + slot-aware shoulder
+   guard — see PS9-FIX-PROOF.md).
 3. **Blank/grey eyes on Albert at BASELINE — not a swap defect.** The head
    closeups show grey blank eyes (no iris) with NO swap. MAKE_UP
    deterministically shows normal irises (byte-identical reproduction).
