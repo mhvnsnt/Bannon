@@ -1,0 +1,68 @@
+=== finish start 2026-11-23T18:19:48Z ===
+--- epoch boundaries ---
+2026-11-21T14:23:00Z
+2026-11-22T00:58:00Z
+--- secret-scan matched lines (review) ---
+== extracted/fg04-src/DenuvOwO_SRC_V4/HypervisorSource/dependencies/zydis/src/Formatter.c
+88:    *first_token = user_buffer;
+581:        *token = (ZydisFormatterTokenConst*)((ZyanU8*)first_token + sizeof(ZydisFormatterToken) +
+586:    *token = first_token;
+645:        *token = (ZydisFormatterTokenConst*)((ZyanU8*)first_token + sizeof(ZydisFormatterToken) +
+650:    *token = first_token;
+== extracted/fg04-src/DenuvOwO_SRC_V4/HypervisorSource/dependencies/zydis/src/FormatterBuffer.c
+64:    *token = (ZydisFormatterTokenConst*)((ZyanU8*)*token + sizeof(ZydisFormatterToken) + next);
+81:    *token = ((ZydisFormatterTokenConst*)buffer->string.vector.data - 1);
+140:    ZydisFormatterToken* const token = (ZydisFormatterToken*)buffer->string.vector.data - 1;
+== extracted/fg04-src/DenuvOwO_SRC_V4/HypervisorSource/hyperkd/code/debugger/user-level/Attaching.c
+122:    ProcessDebuggingDetail->Token = g_SeedOfUserDebuggingDetails++;
+168:        if (ProcessDebuggingDetails->Token == Token && ProcessDebuggingDetails->Enabled)
+855:    ProcessDebuggingToken = AttachingCreateProcessDebuggingDetails(AttachRequest->ProcessId,
+865:    if (ProcessDebuggingToken == (UINT64)NULL)
+962:    AttachRequest->Token  = ProcessDebuggingToken;
+1344:    SwitchRequest->Token             = ProcessDebuggingDetail->Token;
+== extracted/fg04-src/DenuvOwO_SRC_V4/HypervisorSource/hyperkd/code/debugger/user-level/Ud.c
+900:    PausePacket.ProcessDebuggingToken = ProcessDebuggingDetails->Token;
+== extracted/fg04-src/DenuvOwO_SRC_V4/HypervisorSource/libhyperdbg/code/debugger/user-level/ud.cpp
+132:    g_ActiveProcessDebuggingState.ProcessDebuggingToken = DebuggingId;
+883:    PauseRequest.Token = ProcessDebuggingToken;
+951:    PauseRequest.Token = ProcessDebuggingToken;
+1059:    CommandPacket->ProcessDebuggingDetailToken = ProcessDetailToken;
+--- re-sync 4 changed files ---
+CHANGED4-COPY EXIT: 0
+CHANGED4-CHECK EXIT: 0
+2026/11/23 18:20:54 NOTICE: Google drive root 'Bannon/2K26-source': 0 differences found
+2026/11/23 18:20:54 NOTICE: Google drive root 'Bannon/2K26-source': 4 matching files
+--- upload corrected MANIFEST.md ---
+-rw-rw---- 1 ubuntu ubuntu 7392 Nov 23 18:19 /dev/shm/tbtools/drive-complete/MANIFEST.md
+MANIFEST-UPLOAD EXIT: 0
+     7392 MANIFEST.md
+--- final remote size ---
+2026/11/23 18:25:40 NOTICE: Failed to size: couldn't list directory: googleapi: Error 403: Quota exceeded for quota metric 'Queries' and limit 'Previous quota: Requests per minute' of service 'drive.googleapis.com' for consumer 'project_number:202264815644'.
+Details:
+[
+  {
+    "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+    "domain": "googleapis.com",
+    "metadata": {
+      "consumer": "projects/202264815644",
+      "quota_limit": "defaultPerMinutePerProject",
+      "quota_limit_value": "840000",
+      "quota_location": "global",
+      "quota_metric": "drive.googleapis.com/default",
+      "quota_unit": "1/min/{project}",
+      "service": "drive.googleapis.com"
+    },
+    "reason": "RATE_LIMIT_EXCEEDED"
+  },
+  {
+    "@type": "type.googleapis.com/google.rpc.Help",
+    "links": [
+      {
+        "description": "Request a higher quota limit.",
+        "url": "https://cloud.google.com/docs/quotas/help/request_increase"
+      }
+    ]
+  }
+]
+, rateLimitExceeded
+=== finish done 2026-11-23T18:25:40Z ===
