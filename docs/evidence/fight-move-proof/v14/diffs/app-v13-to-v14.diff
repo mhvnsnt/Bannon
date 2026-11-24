@@ -1,0 +1,57 @@
+--- /home/hatch/workspace/arcade-fight-move-2k26/lane-proof/deploy/app.js	2026-11-24 01:23:31.009914442 +0000
++++ app-v14.js	2026-11-24 02:23:35.246277839 +0000
+@@ -3003,9 +3003,52 @@
+     if (needsReceiver) {
+       ensureOpponentModel(function (opp) {
+         if (opp) {
+-          opp.position.set(-0.5, opp.position.y, -1.0);
++          /* v14: two-performer late-load re-stage. If the opponent GLB
++             arrived while this preview was queued, setPracticeStaging's
++             load callback already re-faced the attacker toward the
++             practice spot — the v13 guard only covers a preview that
++             has STARTED, and begin() runs here, after the load. Re-assert
++             clip home before placing the receiver, or the clip's root
++             travel plays rotated. No-op when the GLB was already loaded
++             (the attacker is already at clip home). */
++          if (practiceStaged) {
++            bannonModel.position.set(0.5, bannonBaseY + matY(), 1.0);
++            bannonModel.rotation.set(0, 0, 0);
++          }
++          /* v14: _staging support (lane B paired moves). A clip carrying
++             _staging stages the receiver at the move's true offset —
++             J_Opponent-derived, exact to 2.1 mm / 0.13 deg over the
++             clip — instead of the hardcoded (-0.5,-1.0) + lookAt spot
++             (2.24 m diagonal + extra yaw vs the move's true 1.27 m /
++             yaw 0 for Suplex 8; a paired clip played at the hardcoded
++             spot misses contact). The offset is in move space (2K26
++             rig scale), so scale it by the body's fitObject scale —
++             read off the attacker, ~1.23x for practice-play Bannon —
++             and rotate it by the attacker's yaw. The yaw is a rotation,
++             not a length: no scale. position[1] is the move-space
++             ground plane; the model is already mat-seated, so y is
++             untouched. Clips without _staging (the whole 4,831-clip
++             bank) keep the exact v13 spot. NOTE: the receiver's Hips-p
++             track is a WORLD offset (lane B), applied here in the
++             model's local frame — correct while the staging yaw is 0
++             (Suplex 8); a future clip with nonzero staging yaw needs
++             its Hips-p rotated by -yaw before sampling. */
++          var st = clip._staging && clip._staging.receiver;
++          if (st && st.position && st.position.length >= 3) {
++            var s = (bannonModel.scale && bannonModel.scale.x) || 1;
++            var ayaw = bannonModel.rotation.y;
++            var ox = st.position[0] * s, oz = st.position[2] * s;
++            var cos = Math.cos(ayaw), sin = Math.sin(ayaw);
++            opp.position.set(
++              bannonModel.position.x + ox * cos + oz * sin,
++              opp.position.y,
++              bannonModel.position.z - ox * sin + oz * cos);
++            opp.rotation.set(0, ayaw + ((st.yaw_deg || 0) * Math.PI / 180), 0);
++          } else {
++            opp.position.set(-0.5, opp.position.y, -1.0);
++            faceTarget(opp, bannonModel.position.x, bannonModel.position.z);
++          }
+           opp.visible = true;
+-          faceTarget(opp, bannonModel.position.x, bannonModel.position.z);
+           bones.receiver = previewBonesFor(opp);
+           base.receiver = storeBase(bones.receiver);
+         }
