@@ -12562,7 +12562,7 @@ function juggleHit(attacker, opp, move){
   const dmg = Math.round(move.power*0.35*(0.8+difficulty*0.1)*DMG_SCALE/2.0);
   opp.hp = clamp(opp.hp - dmg, 0, opp.maxHp);
   opp.flash = 1; opp.invuln = 0.11; if(attacker) attacker.hitConnected=true;
-  comboCount++; if(attacker) attacker.momentum=clamp((attacker.momentum||0)+4,0,100);
+  comboCount++; if(attacker) attacker.momentum=clamp((attacker.momentum||0)+(window.__momGain?window.__momGain(attacker,4):4),0,100);
   if(comboTimeout)clearTimeout(comboTimeout); comboTimeout=setTimeout(()=>{comboCount=0;updateCombo();},1400); updateCombo();
   const f = attacker.forward();
   const k = (0.55 + move.power/130) * V2IMP;
@@ -12706,6 +12706,12 @@ function registerHit(attacker, move){
   }
 }
 
+// CUSTOM MECHANICS (C11): ground fighting calls the real hit path.
+// registerHit is a top-level function in this script block, so it is
+// already reachable as window.registerHit — this alias is belt-and-
+// braces for any load order where the live one is wrapped or missing.
+window.__registerHit = registerHit;
+
 function applyDamage(opp, dmg, attacker, move, forceDown){
   // FIRST CONTACT ENDS THE CEREMONY. The entrance declares a 6.5-second pyro window; if the bell
   // rings inside it — which it does — pyro was still legal for the opening seconds of the match.
@@ -12746,7 +12752,7 @@ function applyDamage(opp, dmg, attacker, move, forceDown){
   comboCount++;
   // v154: the SIGNATURE half of the spirit meter fills 50% faster (owner spec) — gains below the
   // 50-point signature threshold are boosted; the climb from 50->100 (finisher) stays standard.
-  if (attacker){ const _mg=((attacker.momentum||0)<50)?7.5:5; attacker.momentum = clamp((attacker.momentum||0) + _mg, 0, 100); }
+  if (attacker){ attacker.momentum = clamp((attacker.momentum||0) + (window.__momGain?window.__momGain(attacker,5):5), 0, 100); }
   if (comboTimeout) clearTimeout(comboTimeout);
   comboTimeout = setTimeout(()=>{ comboCount=0; updateCombo(); }, 1400);
   updateCombo();
@@ -12778,6 +12784,17 @@ function applyDamage(opp, dmg, attacker, move, forceDown){
     const bustOpenChance = baseChance + impactMultiplier + traumaMultiplier;
     
     if (Math.random() < bustOpenChance && !opp.isBleeding) {
+      opp.isBleeding = true;
+      if (typeof announce === 'function') announce('BUSTED OPEN! bleeding from the head!', opp.opts && opp.opts.name || 'VIPER');
+    }
+  }
+  // CUSTOM MECHANICS (C15): hidden Cut Value — every head strike banks trauma
+  // toward a deterministic cut (Mars: "just enough" damage opens the cut); the
+  // random crit above is the other route. Threshold ~1200 impact units is
+  // roughly 6-8 solid head strikes; override with window.CUSTOM_CUT_THRESHOLD.
+  if (_struckPart === 'head'){
+    opp._cutValue = (opp._cutValue||0) + impactIntensity;
+    if (opp._cutValue > (window.CUSTOM_CUT_THRESHOLD||1200) && !opp.isBleeding){
       opp.isBleeding = true;
       if (typeof announce === 'function') announce('BUSTED OPEN! bleeding from the head!', opp.opts && opp.opts.name || 'VIPER');
     }
@@ -13793,7 +13810,7 @@ Fighter.prototype.move2D = function(ix, iz, dt){
   const _runForced = heldBtns['run'] && (Math.abs(this.wantMove)>0.15 || Math.abs(this.wantMoveZ||0)>0.15);
   this.runCharge = _runForced ? 1.0 : clamp((this.runCharge||0) + (mag>0.8 ? dt : -dt*2.2), 0, 1);
   this.running = this.runCharge > 0.4;
-  if (this.running) this.momentum = clamp(this.momentum + dt*9, 0, 100);
+  if (this.running) this.momentum = clamp(this.momentum + (window.__momGain?window.__momGain(this,dt*9):dt*9), 0, 100);
   // FLOOR/APRON: no sprint multiplier, no rope rebound — those mechanics belong to the ring only
   const onRing = (this.zone==='RING');
   const speed = 1.35 * (this.running && onRing ? 1.8 : 1);   // v120: deliberate combat pace (was 2.7 - far too fast/arcade). Run mult unchanged.;
@@ -13807,7 +13824,7 @@ Fighter.prototype.move2D = function(ix, iz, dt){
     const bl = Math.hypot(bx,bz)||1;
     this.reboundDir = { x:bx/bl, z:bz/bl };
     this.reboundT = 0.5;
-    this.momentum = clamp(this.momentum+22, 0, 100);
+    this.momentum = clamp(this.momentum+(window.__momGain?window.__momGain(this,22):22), 0, 100);
     // sim: no spark on rope contact — that's a body hitting a cable, not metal-on-metal
   }
   // body push (forklift) — never freezes; bounds match this fighter's current zone
@@ -13849,7 +13866,7 @@ function buildScene(){
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;   // PCFSoft from init — sharper but AA'd edges
   renderer.outputEncoding      = THREE.sRGBEncoding;
   renderer.toneMapping         = THREE.ACESFilmicToneMapping;  // cinematic contrast vs LinearToneMapping
-  renderer.toneMappingExposure = 1.22;                // slightly hot — arena lights are bright
+  renderer.toneMappingExposure = 1.0;                // v2 playtest: was 1.22 (hot)
 
   initFX();
   buildArena();
@@ -14229,7 +14246,7 @@ function buildArena(){
   arenaGroup.add(hemi);
 
   // KEY LIGHT — strong overhead, hard PCFSoft shadow with tight radius for crisp edges
-  const key=new THREE.DirectionalLight(0xfff5e0, cold?1.85:2.20);
+  const key=new THREE.DirectionalLight(0xfff5e0, cold?1.0:1.2);   // v2 playtest: was 1.85/2.20 — part of the white washout
   key.position.set(2,10,4); key.castShadow=true;
   key.shadow.mapSize.set(2048,2048);
   key.shadow.camera.near=1; key.shadow.camera.far=32;
@@ -14240,7 +14257,7 @@ function buildArena(){
   arenaGroup.add(key);
 
   // RIM 1 — accent back light, cranked for WWE rope/shoulder/hair glow
-  const rim=new THREE.DirectionalLight(accentCol, cold?1.80:2.00);
+  const rim=new THREE.DirectionalLight(accentCol, cold?0.9:0.8);   // v2 playtest: was 1.80/2.00
   rim.position.set(-4,7,-5); arenaGroup.add(rim);
 
   // RIM 2 — counter-rim opposite side (gives 3D depth, second highlight on muscle)
@@ -14252,7 +14269,7 @@ function buildArena(){
   rim3.position.set(0,-1,-3); arenaGroup.add(rim3);
 
   // OVERHEAD SPOT — tight arena centre wash, slightly tighter angle for drama
-  const spot=new THREE.SpotLight(0xffffff, cold?1.4:2.0, 30, Math.PI/5.5, 0.25);
+  const spot=new THREE.SpotLight(0xffffff, cold?0.8:1.0, 30, Math.PI/5.5, 0.25);   // v2 playtest: was 1.4/2.0
   spot.position.set(0,14,0.5); spot.castShadow=false; arenaGroup.add(spot);
 
   // CAMERA-SIDE FILL — face reads cleanly from the default view angle, but low enough
@@ -14260,10 +14277,10 @@ function buildArena(){
   const fill=new THREE.PointLight(0xfff5ee, 0.45, 20); fill.position.set(0,3.5,7); arenaGroup.add(fill);
 
   // WARM FLOOR BOUNCE — accent colour catches under chin / on trunks / on canvas
-  const warm=new THREE.PointLight(accentCol, 0.75, 16); warm.position.set(0,1.2,-3); arenaGroup.add(warm);
+  const warm=new THREE.PointLight(accentCol, 0.4, 16); warm.position.set(0,1.2,-3); arenaGroup.add(warm);   // v2 playtest: was 0.75
 
   // UNDER-RING LED STRIP — apron accent bleed onto arena floor (looks like LED apron skirt)
-  const apronGlow=new THREE.PointLight(accentCol, 0.50, 8); apronGlow.position.set(0,-0.6,0); arenaGroup.add(apronGlow);
+  const apronGlow=new THREE.PointLight(accentCol, 0.3, 8); apronGlow.position.set(0,-0.6,0); arenaGroup.add(apronGlow);   // v2 playtest: was 0.50
 
   // CROWD LIGHT — dim wash so silhouettes aren't pure black (gives depth to the crowd layer)
   const crowdFill=new THREE.PointLight(cold?0x304060:0x402010, 0.25, 30);
@@ -14435,10 +14452,8 @@ function _makeApronCanvas(label, accentHex, mood, imgPath){
   const dark = (mood==='backyard'||mood==='glam') ? '#141008' : '#07070b';
   g.fillStyle=dark; g.fillRect(0,0,1024,128);
   g.fillStyle=acc; g.fillRect(0,0,1024,6); g.fillRect(0,122,1024,6);            // trim strips
-  g.font='bold 66px Arial Black, sans-serif'; g.textAlign='center'; g.textBaseline='middle';
-  g.fillStyle=acc; g.globalAlpha=0.92;
-  for(let i=0;i<4;i++){ g.fillText(label||'BANNON', 128+i*256, 66); }            // repeated brand
-  g.globalAlpha=1;
+  // v2 playtest: no canvas-drawn brand text on the apron — the show's apron image (paintOnto,
+  // below) is the branding, and without it the band stays plain. Preset labels are internal IDs.
   const t=new THREE.CanvasTexture(c); t.wrapS=THREE.RepeatWrapping; t.repeat.set(2,1); t.anisotropy=4;
   // Show apron image (assets/images/shows/<show>/apron.png): drawn over the procedural band.
   if(imgPath && window.BANNON_IMAGES) window.BANNON_IMAGES.paintOnto(c, t, imgPath);
@@ -14449,9 +14464,9 @@ function _makeTronCanvas(label, accentHex, tagline, imgPath){
   const acc='#'+('000000'+(accentHex>>>0).toString(16)).slice(-6);
   g.fillStyle='#05060a'; g.fillRect(0,0,512,256);
   const grd=g.createRadialGradient(256,128,20,256,128,300); grd.addColorStop(0,acc); grd.addColorStop(1,'#05060a'); g.globalAlpha=0.35; g.fillStyle=grd; g.fillRect(0,0,512,256); g.globalAlpha=1;
-  g.font='bold 108px Arial Black, sans-serif'; g.textAlign='center'; g.textBaseline='middle';
-  g.fillStyle=acc; g.shadowColor=acc; g.shadowBlur=40; g.fillText(label||'BANNON',256,108); g.shadowBlur=0;
-  if(tagline){ g.font='bold 30px Arial, sans-serif'; g.globalAlpha=0.85; g.fillStyle='#e8e8ee'; g.fillText(tagline,256,196); g.globalAlpha=1; }
+  // v2 playtest: no canvas-drawn label on the titantron — the show's titantron image (below)
+  // is the branding, and without it the screen stays dark with the accent glow. Preset labels
+  // are internal IDs. (The animated entrance name is drawn by BANNON_TRON.draw, not here.)
   const t=new THREE.CanvasTexture(c); t.anisotropy=4;
   // Show Titantron image (assets/images/shows/<show>/titantron.*): drawn over the procedural
   // fallback once loaded, and stashed for BANNON_TRON.draw so the animated tron keeps the image.
@@ -14510,7 +14525,7 @@ function buildArenaStage(group, accentCol, cold){
   window.__arenaMovingLights=[];
   const mlColors=[acc, 0xffffff, acc, 0x88aaff];
   for(let i=0;i<4;i++){ const col=mlColors[i%mlColors.length];
-    const sl=new THREE.SpotLight(col, 2.4, 34, Math.PI/9, 0.5, 1.2);
+    const sl=new THREE.SpotLight(col, 1.0, 34, Math.PI/9, 0.5, 1.2);   // v2 playtest: was 2.4
     const px=(i<2?-1:1)*5.5, pz=(i%2?-1:1)*5.5; sl.position.set(px,9.0,pz);
     sl.target.position.set(0,0,0); group.add(sl); group.add(sl.target);
     // visible beam housing
@@ -14554,7 +14569,7 @@ function buildArenaStage(group, accentCol, cold){
     makeSeg(scx+cornerR*Math.cos(a), scz+cornerR*Math.sin(a), a, (Math.PI/2)*cornerR/n*1.06, true); } }
   cornerArc( inner,  inner, 0); cornerArc(-inner,  inner, Math.PI/2); cornerArc(-inner, -inner, Math.PI); cornerArc( inner, -inner, -Math.PI/2);
   // stage key light
-  const sl0=new THREE.SpotLight(acc, 2.2, 26, Math.PI/6, 0.4); sl0.position.set(0,8,stageZ+2); sl0.target.position.set(0,0,0); group.add(sl0); group.add(sl0.target);
+  const sl0=new THREE.SpotLight(acc, 0.9, 26, Math.PI/6, 0.4); sl0.position.set(0,8,stageZ+2); sl0.target.position.set(0,0,0); group.add(sl0); group.add(sl0.target);   // v2 playtest: was 2.2
 
   // --- PROPRIETARY APRON SKIRT: the promotion name printed around the ring skirt (our generated art) ---
   try{
@@ -15268,13 +15283,13 @@ window.performTaunt = function(dir){
       traj: punch?'HOOKING':'SPINNING', height: dir==='down'?'LOW':'HIGH',
       power: Math.round((base.power||44)*1.05), speed:88, follow:'RESET STANCE', _impactTaunt:true });
     if (res.clip) m.clip = res.clip;
-    p.momentum = clamp((p.momentum||0)+5,0,100);   // impact-taunts still build a little momentum
+    p.momentum = clamp((p.momentum||0)+(window.__momGain?window.__momGain(p,5):5),0,100);   // impact-taunts still build a little momentum
     try{ announce((_entry?_entry.label:T.name)+'  [IMPACT-TAUNT]', fname(p)); }catch(e){}
     p.startAttack(m);
   } else {
     // pure taunt — crowd pop + momentum + a little composure back
     const _crowd = _entry ? _entry.crowd : T.crowd;
-    p.momentum = clamp((p.momentum||0)+(_crowd?9:7), 0, 100);
+    p.momentum = clamp((p.momentum||0)+(window.__momGain?window.__momGain(p,(_crowd?9:7)):(_crowd?9:7)), 0, 100);
     p.poise = clamp((p.poise||100)+6, 0, 100);
     p._tauntT = 0.8;
     try{ announce((_entry?_entry.label:T.name), fname(p)); }catch(e){}
@@ -15284,7 +15299,15 @@ window.performTaunt = function(dir){
 
 function playerAttack(kind){
   const p = fighters[0];
-  if (!p || p.ragdoll || p.state==='down') return;
+  if (!p) return;
+  // CUSTOM MECHANICS (C9/C11): the downed fighter mashes out of the stun, then
+  // fights from the ground (up-kick / ground elbow / leg-grab trip). This is the
+  // choke point for the keyboard path (J/K/L call playerAttack directly, not
+  // through the touch handler's gate) — the brick decides mash vs fight.
+  if (p.ragdoll || p.state==='down'){
+    if (window.BANNON_CUSTOM){ window.BANNON_CUSTOM.groundFight(p, kind); return; }
+    return;
+  }
 
   // THE ENTRANCE GATE IS A DOOR, NOT A WALL. Owner: "the phase model should not simply be
   // 'entrance = combat disabled' ... Sneak attack: yes. Entrance interruption: yes. Run-in: yes."
@@ -16689,7 +16712,10 @@ function _loopStep(now, dt, _render){
     if (_combat) readPlayerInput(dt);   // v117: read input on the REAL frame clock so controls stop lagging behind the slowed combat sim (SIM_PACE 0.85). AI + physics stay weighty on sdt; player intent/locomotion read crisp. Revert to sdt if you want input slowed to match.
     // v152: AI drives EVERY non-player fighter (was hardcoded fighters[1] — a CPU-controlled P1
     // stood idle forever, and multi-man needs N-fighter AI). isPlayer is the single source of truth.
-    for (const f of fighters){ if (_combat && f && !f.isPlayer && f.updateAI){
+    // v2 playtest: the CPU does not attack a fighter still walking in — the entrance is a
+    // ceremony, not an ambush. (The player can still start a brawl: any input skips it.)
+    var _anyEntering = fighters.some(function(_ef){ return _ef && _ef._entering; });
+    for (const f of fighters){ if (_combat && !_anyEntering && f && !f.isPlayer && f.updateAI){
       // ROAM MODE (God Within / Universe free-roam): NPCs stay PASSIVE — they do NOT attack, so you
       // actually WALK THE WORLD instead of being forced into a 1v1. They wake into combat only when
       // CHALLENGED (BANNON_GODWITHIN.challenge sets f._challenged). This is the roam fix.
@@ -20502,7 +20528,11 @@ function setupInput(){
   document.querySelectorAll('.act-btn').forEach(btn=>{
     const kind = btn.dataset.btn;
     const press = (e)=>{ e.preventDefault(); markTouch();
-      if (window.__stunMash && fighters && fighters[0] && fighters[0].isDown()){ window.__stunMash(fighters[0]); return; }  // v154: mash any action to fight the stun clock
+      // CUSTOM MECHANICS (C9/C11): downed + stunned = mash the gauge (consume the press);
+      // downed + gauge clear = fight from the ground (fall through to playerAttack).
+      // Without the brick, the old behaviour stands (mash only).
+      if (window.BANNON_CUSTOM && fighters && fighters[0]){ if (window.BANNON_CUSTOM.gateDownButton(fighters[0], kind)) return; }
+      else if (window.__stunMash && fighters && fighters[0] && fighters[0].isDown()){ window.__stunMash(fighters[0]); return; }  // v154: mash any action to fight the stun clock
       if (kind==='block'){ heldBtns['block']=true; if(window.__tryReversal) window.__tryReversal(fighters&&fighters[0]); }
       else playerAttack(kind);
     };
@@ -20528,6 +20558,11 @@ function setupInput(){
     function getZoneContext(){
       const p = fighters[0];
       if (!p) return 'ZONE';
+      // CUSTOM MECHANICS (C9): while down, the label tells the player what LB does.
+      if (p.isDown && p.isDown()){
+        if (window.BANNON_CUSTOM && window.BANNON_CUSTOM.isClearToRise(p)) return 'ZONE: GET UP';
+        return 'ZONE: STUNNED';
+      }
       if (p.state === 'grab' && p.grappling && p.grappleStage >= 2){
         return 'ZONE: DELIVER SLAM';
       }
@@ -20597,6 +20632,15 @@ function setupInput(){
       e.preventDefault(); markTouch();
       const p = fighters[0];
       if (!p) return;
+      // CUSTOM MECHANICS (C9): ZONE is the LB equivalent, and while down it is
+      // the RISE button — once the stun/daze gauge has cleared, LB gets you off
+      // the ground. While stunned it does nothing (mash the face buttons first).
+      // While down, ZONE is rise-only: no pin/sub/whip fall-through.
+      if (p.isDown && p.isDown()){
+        if (window.BANNON_CUSTOM) window.BANNON_CUSTOM.riseFromGround(p);
+        btn.classList.add('armed'); setTimeout(()=>btn.classList.remove('armed'), 300);
+        return;
+      }
       const ctx = getZoneContext();
 
       // --- PIN COVER & GROUND MECHANICS ---
@@ -21726,7 +21770,7 @@ init();
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
     renderer.outputEncoding      = THREE.sRGBEncoding;
     renderer.toneMapping         = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.18;
+    renderer.toneMappingExposure = 1.0;   // v2 playtest: was 1.18
     renderer.shadowMap.enabled   = true;
     renderer.shadowMap.type      = THREE.PCFSoftShadowMap;
     renderer.shadowMap.autoUpdate = true;
@@ -21807,7 +21851,7 @@ init();
       composer.setSize(window.innerWidth, window.innerHeight);
       composer.addPass(new THREE.RenderPass(scene, camera));
       // Bloom: tighter threshold (only true emissives — ropes, eyes, impact flashes), higher strength for the rope LED pop
-      const bloom=new THREE.UnrealBloomPass(new THREE.Vector2(window.innerWidth*pxRatio, window.innerHeight*pxRatio), 1.35, 0.52, 0.72);
+      const bloom=new THREE.UnrealBloomPass(new THREE.Vector2(window.innerWidth*pxRatio, window.innerHeight*pxRatio), 0.45, 0.52, 0.85);   // v2 playtest: was strength 1.35 / threshold 0.72 — the white/yellow washout
       composer.addPass(bloom);
       // ---- v153 BROADCAST GRADE (ported from the palmier shader suite: HighlightsShadows +
       // GradeCurves + Vignette + Grain collapsed into one cheap pass) — the WWE/UFC broadcast look:
@@ -42762,7 +42806,7 @@ window.BANNON_PROPS = (function(){
       try{ atk.endAttack(); }catch(_){}
       try{ const f=atk.forward(); atk.enterStumble ? atk.enterStumble(-f.x, 34) : (atk.state='stumble', atk.stateTime=0); }catch(_){}
       atk.poise=Math.max(0,(atk.poise||100)-28);
-      def.momentum=Math.min(100,(def.momentum||0)+16);
+      def.momentum=Math.min(100,(def.momentum||0)+(window.__momGain?window.__momGain(def,16):16));
       if (typeof camShake!=='undefined') camShake=Math.max(camShake,0.3);
       if (typeof triggerHitStop==='function') triggerHitStop(0.07);
       if (typeof announce==='function') announce('REVERSAL!', (typeof fname==='function'?fname(def):''));
@@ -86684,6 +86728,635 @@ if (typeof module !== 'undefined' && module.exports) module.exports = api;
 // === BANNON_K26_COMBAT — END ===
 
 </script>
+
+<script>
+// BANNON · CUSTOM MECHANICS ON TOP (2026-11-22, working-game program lane (d))
+// Canonical source: tools/retarget/bricks/BANNON_CUSTOM.js — do not hand-edit
+// the brick below; edit the canonical file and re-run inject_custom.py.
+// === BANNON_CUSTOM — BEGIN — canonical source: tools/retarget/bricks/BANNON_CUSTOM.js ===
+// BANNON_CUSTOM — Mars's custom mechanics on top of the 2K26 combat base
+// (2026-11-22, working-game program lane (d)).
+//
+// CANONICAL SOURCE: this file. Do NOT hand-edit the brick inside
+// BANNON_v150.html / BANNON_v150.src.html — edit here and re-run
+// tools/retarget/inject_custom.py, which injects this brick into both files.
+//
+// WHAT THIS BUILDS (spec: docs/controls_and_mechanics_spec.md +
+// ~/workspace/bannon-controls/CONTROLS_SPEC.md — Mars's documented words
+// only; proposals are flagged where they appear):
+//   C9 STUN — a real stun clock on every knockdown: yellow ring gauge over
+//     the head, drains by time + by mashing any face button, LB (ZONE) to
+//     rise once it clears. The v154 gauge read downTimer, which no knockdown
+//     ever sets — this system owns the clock instead.
+//   C10 DAZE — same system, purple ring, 2.2x the clock, groggy (0.6x move
+//     speed for 3s) after rising. Trigger: knocked down while already rocked
+//     or stunned (the engine's own follow-up-while-rocked drop). The daze
+//     recovery inputs (tap + LB) are the CONTROLS_SPEC proposal — Mars
+//     specified the mechanic, not the recovery inputs.
+//   C11 GROUND FIGHTING — while down with a clear gauge: X/A = up-kick /
+//     ground elbow through the real registerHit, B = leg-grab trip
+//     (registerHit + triggerKnockdown), stick = crawl (pelvis impulses on
+//     the ragdoll). While stunned, the same buttons mash the gauge.
+//   C8 — the signature meter fills 50% faster: __momGain(f, amt) applies
+//     the 1.5x zone rule the hit path already had to every in-match gain
+//     (the injector splices the gain sites to call it).
+//   C3 TAUNTS 4+1 — 5 taunts per D-pad direction: tap cycles 1-4 (1s window,
+//     PROPOSAL mechanism), LT + direction plays the 5th. Slot 1 is the
+//     fighter's existing kit entry (equipped overrides respected).
+//   C15 CUT VALUE — the hidden accumulator lives in applyDamage (injector
+//     splice); the threshold override is window.CUSTOM_CUT_THRESHOLD.
+// VERIFIED PRESENT, no code here: C2 reversal prompt (v154), C5 5+5 slots
+// (pickEquipped), C6 momentum from reversals/taunts, C7 sig banks finisher.
+// See docs/CUSTOM-MECHANICS.md for the full design + evidence.
+//
+// LAYERING LAW (banked): this brick CALLS existing combat/physics code —
+// registerHit, triggerKnockdown, exitRagdollToGetup, move2D, performTaunt —
+// and never reimplements combat maths. Every wrap is try/catch-guarded and
+// never throws: the ticker runs on the hottest path in the engine and HEAL
+// quarantines methods that throw.
+(function(){
+  'use strict';
+  if (typeof window === 'undefined') return;
+
+  // local helpers (never depend on engine globals for trivial math)
+  function clamp(v, lo, hi){ return v < lo ? lo : (v > hi ? hi : v); }
+  function nowMs(){ try{ return (typeof performance !== 'undefined') ? performance.now() : Date.now(); }catch(e){ return Date.now(); } }
+  function fightersList(){ try{ return (typeof fighters !== 'undefined' && fighters) ? fighters : []; }catch(e){ return []; } }
+  function v2imp(){ try{ return (typeof V2IMP !== 'undefined') ? V2IMP : 1; }catch(e){ return 1; } }
+
+  var ST = { stuns:0, dazes:0, cleared:0, mashes:0, lbRises:0,
+             groundStrikes:0, groundTrips:0, groundWhiffs:0,
+             taunts:0, crawlFrames:0, lastTaunt:null };
+
+  // ── C8. MOMENTUM GAIN HELPER ──────────────────────────────────────────────
+  // The signature half of the spirit meter fills 50% faster (owner spec):
+  // gains below the 50-point signature threshold are boosted 1.5x; the climb
+  // from 50 -> 100 (finisher) stays standard. The hit path already did this
+  // inline (7.5 vs 5); the injector routes every other in-match gain through
+  // this one function so the rule lives in exactly one place.
+  window.__momGain = function(f, amt){
+    try{ return ((f && (f.momentum||0)) < 50) ? amt*1.5 : amt; }
+    catch(e){ return amt; }
+  };
+
+  // ── GAUGE RINGS (DOM, projected from head world pos — the v154 pattern) ──
+  // Yellow = stun, purple = daze. A ring is a glyph, not text — it complies
+  // with the presentation standard (no words over a body). Same 46px geometry
+  // as v154's ring, so the two can never read as different widgets.
+  var RINGS = [];   // {el, arc}
+  var _v3 = null;
+  function ringPool(){
+    if (RINGS.length) return RINGS;
+    try{
+      if (!document.body) return RINGS;
+      if (typeof THREE !== 'undefined' && THREE.Vector3) _v3 = new THREE.Vector3();
+      for (var i=0;i<4;i++){
+        var g = document.createElementNS('http://www.w3.org/2000/svg','svg');
+        g.setAttribute('width','46'); g.setAttribute('height','46');
+        g.style.cssText = 'position:fixed;z-index:9200;display:none;pointer-events:none;transform:translate(-50%,-120%);';
+        g.innerHTML = '<circle cx="23" cy="23" r="18" fill="none" stroke="#3338" stroke-width="5"/><circle class="cgArc" cx="23" cy="23" r="18" fill="none" stroke="#ffd24a" stroke-width="5" stroke-linecap="round" stroke-dasharray="113" stroke-dashoffset="0" transform="rotate(-90 23 23)"/>';
+        document.body.appendChild(g);
+        RINGS.push({ el:g, arc:g.querySelector('.cgArc') });
+      }
+    }catch(e){}
+    return RINGS;
+  }
+  function headScreen(f){
+    try{
+      if (!_v3 || typeof camera === 'undefined' || !camera) return null;
+      var wp = f.worldJoint('head');
+      _v3.set(wp.x, wp.y+0.28, wp.z);
+      _v3.project(camera);
+      if (_v3.z > 1) return null;
+      return { x:(_v3.x*0.5+0.5)*window.innerWidth, y:(-_v3.y*0.5+0.5)*window.innerHeight };
+    }catch(e){ return null; }
+  }
+  function updateGauge(f, slot){
+    try{
+      var rings = ringPool();
+      var r = rings[slot];
+      if (!r) return;
+      var st = f._customStun;
+      if (!st || st.t <= 0 || (f.hp||0) <= 0){
+        r.el.style.display = 'none';
+        return;
+      }
+      var s = headScreen(f);
+      if (!s){ r.el.style.display = 'none'; return; }
+      r.el.style.left = s.x+'px';
+      r.el.style.top = s.y+'px';
+      r.el.style.display = 'block';
+      if (r.arc){
+        r.arc.setAttribute('stroke', st.daze ? '#b26bff' : '#ffd24a');
+        r.arc.setAttribute('stroke-dashoffset', String(113*(1 - clamp(st.t/st.max, 0, 1))));
+      }
+    }catch(e){}
+  }
+  function hideGaugesFrom(slot){
+    try{
+      var rings = ringPool();
+      for (var i=slot;i<rings.length;i++) rings[i].el.style.display='none';
+    }catch(e){}
+  }
+
+  // ── STUN / DAZE CORE ──────────────────────────────────────────────────────
+  function isDown(f){
+    try{ return !!(f.isDown && f.isDown()); }
+    catch(e){ return !!(f.ragdoll || f.state==='down'); }
+  }
+  function initStun(f){
+    // DAZE TRIGGER (implementation decision — Mars specified the daze
+    // mechanic, not its trigger): a knockdown while already rocked
+    // (rockedT>0) or standing-stunned/stumbling dazes instead of stunning.
+    // That is the engine's own escalation (applyDamage: a follow-up while
+    // rocked drops you), so the daze marks the harder drop.
+    var dazed = ((f.rockedT||0) > 0) || f.state==='stun' || f.state==='stumble';
+    // The stun clock mirrors the engine's own rest formula (updateRagdoll
+    // stage 4): 1.3 x stamina x hp x self-hurt — the stun IS the get-up
+    // clock, so mashing it down gets you up sooner through the real path.
+    var stamF = (f.stamina != null) ? (1 - clamp(f.stamina/(f.maxStamina||100), 0, 1)*0.35) : 1;
+    var hpF = clamp(1 + (1 - (f.hp||0)/(f.maxHp||100))*0.30, 1, 1.30);
+    var selfHurt = (f._deliverSelfHurt||0);
+    var base = 1.3 * stamF * hpF * (1 + selfHurt*0.45);
+    var dur = dazed ? base*2.2 : base;
+    dur = clamp(dur, 0.8, dazed ? 8 : 4);
+    f._customStun = { t: dur, max: dur, daze: !!dazed };
+    f._downSince = nowMs();
+    f._lbRise = false;
+    try{ f.downTimer = 0; }catch(e){}   // hand the clock from v154 to this system
+    if (dazed) ST.dazes++; else ST.stuns++;
+  }
+  function tick(f, dt){
+    dt = Math.min(dt || 0.016, 0.05);
+    if ((f._groggyT||0) > 0) f._groggyT = Math.max(0, f._groggyT - dt);
+    var down = isDown(f);
+    var fs = fightersList();
+    var slot = fs.indexOf(f);
+    if (!down){
+      if (f._customStun){
+        if (f._customStun.daze) f._groggyT = 3;   // rising from a daze leaves you groggy
+        f._customStun = null;
+      }
+      if (slot >= 0) updateGauge(f, slot);
+      if (slot === 0) hideGaugesFrom(fs.length);
+      return;
+    }
+    if ((f.hp||0) <= 0){ f._customStun = null; if (slot >= 0) updateGauge(f, slot); return; }
+    if (!f._customStun) initStun(f);
+    var st = f._customStun;
+    if (st && st.t > 0){
+      st.t = Math.max(0, st.t - dt);
+      if (st.t <= 0) ST.cleared++;
+    }
+    if (slot >= 0) updateGauge(f, slot);
+    if (slot === 0) hideGaugesFrom(fs.length);
+    // crawl (player only, stun clear, not pinned)
+    if (f.isPlayer && st && st.t <= 0 && f.state!=='pinnedDown') crawl(f, dt);
+  }
+
+  // ── CRAWL (C11: move while grounded) ──────────────────────────────────────
+  // joy/keys are lexical inside the input IIFE, not on window — so this brick
+  // tracks the stick itself with read-only listeners (it never calls
+  // preventDefault and never writes the engine's input state).
+  var STICK = { x:0, y:0, active:false };
+  var CKEYS = {};
+  function armStick(){
+    try{
+      var js = document.getElementById('joystick');
+      if (js && !js.__customStick){
+        js.__customStick = true;
+        var id = null;
+        var upd = function(t){
+          var r = js.getBoundingClientRect();
+          var dx = t.clientX - (r.left + r.width/2), dy = t.clientY - (r.top + r.height/2);
+          var d = Math.hypot(dx,dy), max = 46;
+          if (d > max){ dx = dx/d*max; dy = dy/d*max; }
+          STICK.x = dx/max; STICK.y = dy/max; STICK.active = true;
+        };
+        js.addEventListener('touchstart', function(e){ try{ var t = e.changedTouches[0]; id = t.identifier; upd(t); }catch(err){} }, {passive:true});
+        js.addEventListener('touchmove', function(e){ try{ for (var i=0;i<e.changedTouches.length;i++){ if (e.changedTouches[i].identifier===id) upd(e.changedTouches[i]); } }catch(err){} }, {passive:true});
+        var end = function(e){ try{ for (var i=0;i<e.changedTouches.length;i++){ if (e.changedTouches[i].identifier===id){ id=null; STICK.active=false; STICK.x=0; STICK.y=0; } } }catch(err){} };
+        js.addEventListener('touchend', end, {passive:true});
+        js.addEventListener('touchcancel', end, {passive:true});
+        js.addEventListener('mousedown', function(e){ try{ id='mouse'; upd(e); }catch(err){} });
+        window.addEventListener('mousemove', function(e){ try{ if (id==='mouse') upd(e); }catch(err){} });
+        window.addEventListener('mouseup', function(){ try{ if (id==='mouse'){ id=null; STICK.active=false; STICK.x=0; STICK.y=0; } }catch(err){} });
+      }
+      if (!window.__customKeys){
+        window.__customKeys = true;
+        window.addEventListener('keydown', function(e){ try{ CKEYS[(e.key||'').toLowerCase()] = true; }catch(err){} });
+        window.addEventListener('keyup', function(e){ try{ CKEYS[(e.key||'').toLowerCase()] = false; }catch(err){} });
+      }
+    }catch(e){}
+  }
+  function crawl(f, dt){
+    var sx = 0, sz = 0;
+    if (STICK.active){ sx += STICK.x; sz += -STICK.y; }
+    if (CKEYS['a'] || CKEYS['arrowleft']) sx -= 1;
+    if (CKEYS['d'] || CKEYS['arrowright']) sx += 1;
+    if (CKEYS['w'] || CKEYS['arrowup']) sz += 1;
+    if (CKEYS['s'] || CKEYS['arrowdown']) sz -= 1;
+    var m = Math.hypot(sx, sz);
+    if (m < 0.25) return;
+    sx /= Math.max(1, m); sz /= Math.max(1, m);
+    var ca = 0;
+    try{ ca = (typeof camAngle !== 'undefined') ? camAngle : 0; }catch(e){ ca = 0; }
+    // camera-relative axes (the same mapping readPlayerInput uses)
+    var rx = Math.sin(ca), rz = -Math.cos(ca), fx = -Math.cos(ca), fz = -Math.sin(ca);
+    var ix = sx*rx + sz*fx, iz = sx*rz + sz*fz;
+    try{
+      if (f.V && f.V.pelvis && f.V.pelvis.impulse){
+        // TUNING KNOB: 0.05/frame is a slow drag; the ragdoll's ground
+        // friction caps the speed. Verify by playtest, tune here.
+        f.V.pelvis.impulse(ix*0.05*v2imp(), 0, iz*0.05*v2imp());
+        ST.crawlFrames++;
+      }
+    }catch(e){}
+  }
+
+  // ── GROUND FIGHTING (C11) ─────────────────────────────────────────────────
+  // The downed fighter's strike/grapple go through the REAL hit path:
+  // registerHit (damage, block, knockback, momentum) + triggerKnockdown (the
+  // trip's drop). The ragdoll IS the animation — the striking limb is driven
+  // at the opponent with a real impulse, not a clip (a ragdoll body has no
+  // procedural pose to override; the K26 one-shot player refuses ragdolls).
+  function faceOpp(f, opp){
+    try{
+      f.facing = (opp && opp.x > f.x) ? 0 : Math.PI;
+      f.dir = (opp && opp.x > f.x) ? 1 : -1;
+    }catch(e){}
+  }
+  function impulseLimb(f, joint, opp, mag){
+    try{
+      if (!f.V || !f.V[joint] || !f.V[joint].impulse) return;
+      var dx = (opp.x - f.x), dz = ((opp.z||0) - (f.z||0));
+      var dl = Math.hypot(dx, dz) || 1;
+      var V2 = v2imp();
+      f.V[joint].impulse(dx/dl*mag*V2, 0.35*mag*V2, dz/dl*mag*V2);
+    }catch(e){}
+  }
+  function regHit(){
+    try{
+      // Prefer the live window.registerHit (every engine wrapper applied,
+      // including the secondary-motion hook); __registerHit is the spliced
+      // base as a fallback if the live one is ever missing.
+      if (typeof window.registerHit === 'function') return window.registerHit;
+      if (typeof window.__registerHit === 'function') return window.__registerHit;
+      if (typeof registerHit === 'function') return registerHit;
+    }catch(e){}
+    return null;
+  }
+  function groundStrike(f, opp, d, kind){
+    if (d > 1.1){ impulseLimb(f, 'ftR', opp, 0.7); ST.groundWhiffs++; return 'whiff'; }
+    faceOpp(f, opp);
+    var kick = (kind==='kick');
+    var heavy = (kind==='cross');
+    var move = { name: kick ? 'UP-KICK FROM THE MAT' : (heavy ? 'GROUND ELBOW' : 'UPPERCUT FROM THE MAT'),
+      cat:'STRIKE', limb: kick ? 'RIGHT KICK' : 'RIGHT CROSS',
+      traj: kick ? 'STRAIGHT' : 'UPPERCUT', height:'LOW',
+      power: kick ? 40 : (heavy ? 44 : 34), speed: 80, _groundFight:true };
+    impulseLimb(f, kick ? 'ftR' : 'haR', opp, kick ? 1.1 : 0.8);
+    var RH = regHit();
+    if (!RH) return 'no-registerHit';
+    try{ RH(f, move); ST.groundStrikes++; return 'hit'; }
+    catch(e){ return 'error'; }
+  }
+  function groundTrip(f, opp, d){
+    if (d > 1.1){ impulseLimb(f, 'ftR', opp, 0.7); ST.groundWhiffs++; return 'whiff'; }
+    faceOpp(f, opp);
+    impulseLimb(f, 'ftL', opp, 1.2);
+    impulseLimb(f, 'ftR', opp, 1.2);
+    var move = { name:'LEG-GRAB TRIP', cat:'THROW', limb:'RIGHT KICK',
+      traj:'STRAIGHT', height:'LOW', power:30, speed:80, _groundFight:true };
+    var RH = regHit();
+    if (RH){ try{ RH(f, move); }catch(e){} }
+    try{ opp.triggerKnockdown(f.dir, 1.0); ST.groundTrips++; }
+    catch(e){ return 'error'; }
+    return 'trip';
+  }
+  function groundFight(f, kind){
+    if (!f) return 'none';
+    if (f.state==='pinnedDown') return 'pinned';   // the pin minigame owns that state
+    var st = f._customStun;
+    if (st && st.t > 0){   // stunned: the buttons mash the gauge, they don't fight
+      try{ if (window.__stunMash) window.__stunMash(f); }catch(e){}
+      return 'mash';
+    }
+    if (!isDown(f)) return 'notdown';
+    var now = nowMs();
+    if ((f._gfCd||0) > now) return 'cooldown';
+    f._gfCd = now + 500;
+    var opp = null;
+    try{ opp = f.opponent && f.opponent(); }catch(e){ opp = null; }
+    if (!opp || (opp.isDown && opp.isDown())) return 'no-target';
+    var d = Math.hypot(opp.x - f.x, (opp.z||0) - (f.z||0));
+    if (kind==='grab') return groundTrip(f, opp, d);
+    if (kind==='jab' || kind==='cross' || kind==='kick') return groundStrike(f, opp, d, kind);
+    return 'ignored';
+  }
+  // The touch handler's down-gate (injector splice): stunned -> mash + consume
+  // the press; clear -> fall through to playerAttack's ground branch.
+  function gateDownButton(f, kind){
+    try{
+      if (!f || !isDown(f)) return false;
+      var st = f._customStun;
+      if (st && st.t > 0){
+        try{ if (window.__stunMash) window.__stunMash(f); }catch(e){}
+        return true;
+      }
+      return false;
+    }catch(e){ return false; }
+  }
+
+  // ── LB TO RISE (C9) ───────────────────────────────────────────────────────
+  function isClearToRise(f){
+    try{
+      if (!f || !isDown(f)) return false;
+      var st = f._customStun;
+      return !st || st.t <= 0;
+    }catch(e){ return false; }
+  }
+  function riseFromGround(f){
+    try{
+      if (!f || !isDown(f)) return false;
+      var st = f._customStun;
+      if (st && st.t > 0) return false;   // still stunned: LB does nothing
+      f._lbRise = true;
+      try{ f.exitRagdollToGetup(); }
+      catch(e){
+        // non-ragdoll downs (corner slumps) have no verlet body — the
+        // watchdog's direct fallback (same code it uses at 8s)
+        try{ f.ragdoll=false; f.state='getup'; f.stateTime=0; f.getupStage=0; f._groundT=0; }
+        catch(e2){ f._lbRise=false; return false; }
+      }
+      if (isDown(f)){ f._lbRise = false; return false; }
+      ST.lbRises++;
+      return true;
+    }catch(e){ return false; }
+  }
+
+  // ── TAUNTS 4+1 (C3) ───────────────────────────────────────────────────────
+  // 5 taunts per D-pad direction. Slot 1 is the fighter's existing kit entry
+  // (equipped overrides respected); slots 2-5 are deterministic draws from
+  // BANNON_TAUNTS' catalogue. SELECTION IS A PROPOSAL (CONTROLS_SPEC §3):
+  // tap cycles 1-4 inside a 1s window; LT + direction plays the 5th. Mars
+  // specified 4+1, not the selection mechanism.
+  var DIRS = ['up','left','right','down'];
+  function kit5Of(f){
+    if (f && f._tauntKit5) return f._tauntKit5;
+    var T = null;
+    try{ T = window.BANNON_TAUNTS || null; }catch(e){ T = null; }
+    var cat = [];
+    try{ cat = (T && T.catalogue) ? T.catalogue() : []; }catch(e){ cat = []; }
+    if (!cat.length){
+      // fallback: the hard-coded cluster (entries lack label/impact — map them)
+      try{
+        var TC = (typeof TAUNT_CLUSTER !== 'undefined') ? TAUNT_CLUSTER : null;
+        if (TC) for (var k in TC) cat.push({ clip:TC[k].clip, label:TC[k].name, crowd:!!TC[k].crowd, impact:false, engine:'STRIKE_KICK' });
+      }catch(e){}
+    }
+    var base = null;
+    try{ base = T ? T.kitOf(f) : null; }catch(e){ base = null; }
+    // deterministic per-fighter shuffle (the same FNV shuffle BANNON_TAUNTS uses)
+    var pool = cat.slice();
+    var h = 2166136261;
+    var s = String((f && (f.name || f.specName || f.id)) || 'anon');
+    for (var i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = (h*16777619)>>>0; }
+    for (var i2 = pool.length-1; i2 > 0; i2--){
+      var j = ((h ^ (i2*2654435761))>>>3) % (i2+1);
+      var t = pool[i2]; pool[i2]=pool[j]; pool[j]=t;
+    }
+    var kit5 = {};
+    var pi = 0;
+    for (var d=0; d<DIRS.length; d++){
+      var dir = DIRS[d];
+      var arr = [];
+      if (base && base[dir]) arr.push(base[dir]);
+      var guard = 0;
+      while (arr.length < 5 && pool.length && guard < pool.length*3){
+        guard++;
+        var c = pool[pi % pool.length]; pi++;
+        var dup = false;
+        for (var k=0;k<arr.length;k++) if (arr[k].clip===c.clip){ dup=true; break; }
+        if (!dup) arr.push(c);
+      }
+      // the catalogue holds 19 clips for 20 slots: one clip repeats (the
+      // repeat lands on the least-visible slot by construction — the draws
+      // run across directions in order, so it falls on down[4]).
+      while (arr.length < 5) arr.push(arr[0] || { clip:'TAUNT', label:'Taunt', crowd:true, impact:false, engine:'STRIKE_KICK' });
+      kit5[dir] = arr;
+    }
+    try{ if (f) f._tauntKit5 = kit5; }catch(e){}
+    return kit5;
+  }
+  function tauntIndex(f, dir){
+    var now = nowMs();
+    f._tauntIdx = f._tauntIdx || {};
+    f._tauntTapT = f._tauntTapT || {};
+    var lt = false;
+    try{ lt = !!((window.heldBtns && window.heldBtns['run']) || window._runKeyHeld); }catch(e){}
+    if (lt){ f._tauntIdx[dir] = 4; f._tauntTapT[dir] = now; return 4; }
+    var last = f._tauntTapT[dir] || 0;
+    var cur = f._tauntIdx[dir] || 0;
+    if (now - last < 1000 && cur < 4) cur = (cur + 1) % 4;
+    else cur = 0;
+    f._tauntIdx[dir] = cur;
+    f._tauntTapT[dir] = now;
+    return cur;
+  }
+  function hookTaunts(){
+    try{
+      if (typeof window.performTaunt !== 'function') return false;
+      if (window.performTaunt.__custom) return true;
+      var orig = window.performTaunt;
+      var w = function(dir){
+        try{
+          var fs = fightersList();
+          var p = fs[0] || null;
+          if (p){
+            var idx = tauntIndex(p, dir);
+            var kit5 = kit5Of(p);
+            var entry = kit5[dir] && kit5[dir][idx];
+            if (entry){
+              // ensure the fighter's kit exists, then point this direction
+              // at the selected entry: performTaunt AND BANNON_TAUNTS'
+              // inner wrapper both read the cached kit, so the announce,
+              // the impact/strike mode and the animation all follow it.
+              try{
+                var T = window.BANNON_TAUNTS;
+                if (T && T.kitOf) T.kitOf(p);
+              }catch(e){}
+              try{ if (p._tauntKit) p._tauntKit[dir] = entry; }catch(e){}
+              ST.taunts++;
+              ST.lastTaunt = dir + '[' + idx + '] ' + (entry.label || entry.clip || '');
+            }
+          }
+        }catch(e){}
+        return orig.apply(this, arguments);
+      };
+      w.__custom = true;
+      if (orig.__bt) w.__bt = true;   // propagate BANNON_TAUNTS' guard
+      window.performTaunt = w;
+      return true;
+    }catch(e){ return false; }
+  }
+
+  // ── WRAPS ─────────────────────────────────────────────────────────────────
+  function hookMash(){
+    try{
+      if (typeof window.__stunMash !== 'function') return false;
+      if (window.__stunMash.__custom) return true;
+      var orig = window.__stunMash;
+      var w = function(f){
+        var r = false;
+        try{
+          if (f && f._customStun && f._customStun.t > 0){
+            f._customStun.t = Math.max(0, f._customStun.t - 0.14);
+            ST.mashes++;
+            r = true;
+          }
+        }catch(e){}
+        try{ if (orig) r = orig(f) || r; }catch(e){}
+        return r;
+      };
+      w.__custom = true;
+      window.__stunMash = w;
+      return true;
+    }catch(e){ return false; }
+  }
+  function hookExit(){
+    try{
+      if (typeof Fighter !== 'function' || !Fighter.prototype
+          || typeof Fighter.prototype.exitRagdollToGetup !== 'function') return false;
+      if (Fighter.prototype.exitRagdollToGetup.__custom) return true;
+      var orig = Fighter.prototype.exitRagdollToGetup;
+      var w = function(){
+        var st = this._customStun;
+        if (st){
+          // FAIL-SAFE: no fighter is ever stuck down — past 8s (the
+          // watchdog's own threshold) the rise is allowed regardless of
+          // the stun clock, so a dead ticker can never trap a body.
+          var downMs = nowMs() - (this._downSince||0);
+          if (downMs > 8000){ this._lbRise = false; return orig.apply(this, arguments); }
+          if (st.t > 0) return;   // still stunned/dazed: cannot rise
+          // Gauge clear: the PLAYER rises on LB; the CPU rises on its own.
+          if (this.isPlayer && !this._lbRise) return;
+        }
+        this._lbRise = false;
+        return orig.apply(this, arguments);
+      };
+      w.__custom = true;
+      Fighter.prototype.exitRagdollToGetup = w;
+      return true;
+    }catch(e){ return false; }
+  }
+  function hookMove2D(){
+    try{
+      if (typeof Fighter !== 'function' || !Fighter.prototype
+          || typeof Fighter.prototype.move2D !== 'function') return false;
+      if (Fighter.prototype.move2D.__custom) return true;
+      var orig = Fighter.prototype.move2D;
+      var w = function(ix, iz, dt){
+        // GROGGY (C10): a fighter who rose from a daze moves at 0.6x while
+        // _groggyT runs. The speed lives in the engine's own move2D — this
+        // only scales the intent, it never reimplements movement.
+        if ((this._groggyT||0) > 0){ ix *= 0.6; iz *= 0.6; }
+        return orig.call(this, ix, iz, dt);
+      };
+      w.__custom = true;
+      Fighter.prototype.move2D = w;
+      return true;
+    }catch(e){ return false; }
+  }
+  function hookUpdate(){
+    try{
+      if (typeof Fighter !== 'function' || !Fighter.prototype
+          || typeof Fighter.prototype.update !== 'function') return false;
+      if (Fighter.prototype.update.__custom) return true;
+      var orig = Fighter.prototype.update;
+      var w = function(dt){
+        var r = orig.apply(this, arguments);
+        // The ticker must NEVER throw: this is the hottest path in the
+        // engine and HEAL quarantines methods that throw (a quarantine
+        // here would freeze the fighter). Everything is guarded.
+        try{ tick(this, dt); }catch(e){}
+        return r;
+      };
+      w.__custom = true;
+      // Propagate the watchdog's flag if it already wrapped (load-order
+      // surprise): the watchdog checks __grapWatchdog before wrapping.
+      if (orig.__grapWatchdog) w.__grapWatchdog = true;
+      Fighter.prototype.update = w;
+      return true;
+    }catch(e){ return false; }
+  }
+
+  // ── ARM ───────────────────────────────────────────────────────────────────
+  var HOOKS = { update:false, exit:false, move2d:false, mash:false, taunts:false };
+  function arm(n){
+    try{
+      if (!HOOKS.update) HOOKS.update = hookUpdate();
+      if (!HOOKS.exit) HOOKS.exit = hookExit();
+      if (!HOOKS.move2d) HOOKS.move2d = hookMove2D();
+      if (!HOOKS.mash) HOOKS.mash = hookMash();
+      if (!HOOKS.taunts) HOOKS.taunts = hookTaunts();
+      armStick();
+    }catch(e){}
+    var done = HOOKS.update && HOOKS.exit && HOOKS.move2d && HOOKS.mash && HOOKS.taunts;
+    if (!done && n < 300) setTimeout(function(){ arm(n+1); }, 250);
+    return done;
+  }
+  arm(0);
+
+  window.BANNON_CUSTOM = {
+    gateDownButton: gateDownButton,
+    groundFight: groundFight,
+    riseFromGround: riseFromGround,
+    isClearToRise: isClearToRise,
+    kit5Of: kit5Of,
+    stats: function(){
+      var live = [];
+      try{
+        var fs = fightersList();
+        for (var i=0;i<fs.length;i++){
+          var f = fs[i];
+          var st = f._customStun || null;
+          live.push({
+            name: (f.opts && f.opts.name) || f.name || ('P'+(i+1)),
+            isPlayer: !!f.isPlayer,
+            state: f.state || null, ragdoll: !!f.ragdoll,
+            down: isDown(f),
+            stunT: st ? +st.t.toFixed(2) : null,
+            stunMax: st ? +st.max.toFixed(2) : null,
+            daze: !!(st && st.daze),
+            groggyT: +((f._groggyT||0).toFixed(2)),
+            cutValue: f._cutValue || 0,
+            bleeding: !!f.isBleeding
+          });
+        }
+      }catch(e){}
+      return {
+        hooks: { update: HOOKS.update, exit: HOOKS.exit, move2d: HOOKS.move2d,
+                 mash: HOOKS.mash, taunts: HOOKS.taunts,
+                 updateWrapped: !!((typeof Fighter !== 'undefined') && Fighter.prototype && Fighter.prototype.update && Fighter.prototype.update.__custom),
+                 exitWrapped: !!((typeof Fighter !== 'undefined') && Fighter.prototype && Fighter.prototype.exitRagdollToGetup && Fighter.prototype.exitRagdollToGetup.__custom),
+                 registerHit: (typeof window.__registerHit === 'function') || (typeof window.registerHit === 'function') },
+        counts: { stuns: ST.stuns, dazes: ST.dazes, cleared: ST.cleared,
+                  mashes: ST.mashes, lbRises: ST.lbRises,
+                  groundStrikes: ST.groundStrikes, groundTrips: ST.groundTrips,
+                  groundWhiffs: ST.groundWhiffs, taunts: ST.taunts,
+                  crawlFrames: ST.crawlFrames },
+        lastTaunt: ST.lastTaunt,
+        live: live
+      };
+    }
+  };
+  try{ console.log('%c[BANNON_CUSTOM] custom mechanics live (stun/daze/ground/taunts/meters)', 'color:#b26bff'); }catch(e){}
+})();
+// === BANNON_CUSTOM — END ===
+
+</script>
+
 
 
 <!-- BANNON · 2K26 ISLAND CONTENT (decoded Island .jsfb — content brick, 2026-11-21) -->

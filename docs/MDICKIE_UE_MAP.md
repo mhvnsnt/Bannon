@@ -53,12 +53,16 @@ copied; source file + member cited in every comment):
   `native/tests/test_atlas.cpp` + the promotion manager's Atlas state
   (`Territories`, `InitializeAtlas`, `GetTerritoryOwner`, `SeizeTerritory`,
   `TerritoryShare`, mission 38/39 completion). Seize rules come from the
-  Manual v1.8.0 (see `docs/WE_MODDING_SAVE_FORMAT.md` §6): beat the
-  territory's attendance record with a show in a neighbouring territory, or
-  win an inter-promotional war (which seizes regardless of attendance). The
-  record-seeding (record starts at the territory's fans) is Bannon-original —
-  the banked Atlas.cs carries no record array — and is the first thing to
-  re-check when the un-pulled match-engine files land.
+  Manual v1.8.0 (see `docs/WE_MODDING_SAVE_FORMAT.md` §6) — CORRECTED by
+  lane W3b (2026-11-19) from the v1.77 decompile
+  (`IMNHOCBFGHJ.LEHPBNDOJAP`, the post-show results processor): the fans
+  array IS the record — a show whose attendance beats the territory's fans
+  sets fans = attendance and seizes the territory when it belonged to
+  another fed. There is no separate record array in the source, and no
+  adjacency test in the seize check itself (adjacency governs where a fed
+  can book a show, not the seize test). The war path (win an
+  inter-promotional war, seize regardless of attendance, border still
+  required) is unchanged. See §9 and `docs/WE_MATCH_ENGINE.md`.
 
 `BannonPromotionManager` wraps the native header: it generates the season
 (TV weekly, PPV every 4th date, tournament every 12th), books matches with the
@@ -73,8 +77,8 @@ books the next free date's first free slot. The GameMode owns the season
 the schedule; `AdvanceSeasonWeek` steps the calendar, cools idle rivalries,
 expires missions, and runs the seize check for the week's show).
 
-**Verification:** native header + tests — **ctest 20/20 pass** (Lane W3 run,
-2026-11-19: 18 pre-existing + `atlas` + `cpu_logic_tables`). UE side —
+**Verification:** native header + tests — **ctest 21/21 pass** (Lane W3b run,
+2026-11-19: 20 pre-existing + `we_match`). UE side —
 STRUCTURALLY_VERIFIED (not compiled in UE; no toolchain in the sandbox).
 
 ## 2. CPU AI: Fire Pro's logic tables
@@ -386,5 +390,66 @@ Still missing (see the lane report for the full list): the first real UE
 compile (no toolchain in the sandbox — Oracle VM candidate); per-wrestler CPU
 Logic profiles from the Steam Workshop; the WazaCraft Blueprint layout;
 montages for the catalog parts; the un-pulled WE match-engine files
-(`DFOGOCNBECG.cs` / `NEGAFEHECNL.cs`) for the final seize-rule re-check;
-territory fan decay + territory-count expenses from the Manual.
+(`DFOGOCNBECG.cs` / `NEGAFEHECNL.cs`) for the final seize-rule re-check —
+DONE by lane W3b, see §9; territory fan decay + territory-count expenses
+from the Manual.
+
+## 9. Lane W3b completion (2026-11-19)
+
+The unblocked follow-up to W3: the steam-alt lane sourced Wrestling Empire
+v1.77, and W3b decompiled the two missing classes (`DFOGOCNBECG.cs`,
+92,013 lines; `NEGAFEHECNL.cs`, 35,595 lines) plus their direct dependencies
+on the Oracle VM (ilspycmd 8.2) and wired the match engine into the MDickie
+systems W3 built. Branch: `muse/w3b-we-match-engine` (off
+`muse/w3-mdickie-ue`); PR targets `muse/w3-mdickie-ue` (stacked).
+
+What the two classes turned out to be (see `docs/WE_MATCH_ENGINE.md` for the
+full teardown):
+
+- `DFOGOCNBECG` is the **per-wrestler in-ring engine** — movement, AI,
+  grapples, damage, pins, submissions, weapons, costumes. Not "the match
+  engine" as a whole: the match rules/finish singleton is `FFCEGMEAIBP`,
+  and the post-show results processor (which seizes territories) is
+  `IMNHOCBFGHJ`.
+- `NEGAFEHECNL` is the **promo/meeting/dialogue engine** — promos, court
+  cases, territory invasions. Not a match engine at all.
+
+Built and verified:
+
+- **Seize-rule correction** (§1): the fans array IS the record (a show that
+  beats the fans sets fans = attendance and seizes a foreign territory); no
+  separate record array, no adjacency test in the seize check.
+  `bannon_atlas.h` corrected, `test_atlas.cpp` rewritten to the real rule,
+  the promotion manager's `AttendanceRecord` kept as a legacy mirror of
+  `Fans`. Plus AI-fed weekly expansion (`atlasAiExpand`), the court-case
+  follow-up hook, and the best-attendance seed.
+- **Match engine** (`native/include/bannon_we_match.h`): match rules +
+  description, finish codes + sim gates, the sim resolver (score / length /
+  winner-loser pick / finish roll / falls), pin + count-out/10-count state
+  machines, the DQ witness rule, the damage model (pain, pain points, KO,
+  down time, finisher meter), reversal/break, pin attempts, strike AI +
+  move ranges + derived FightStyle, post-match economy (popularity, stat
+  drift, injuries), score/attendance, the title-change rule.
+- **Promo engine** (`native/include/bannon_we_promo.h`): promo dispatch
+  ranges, invasion risk (1446–1450) + outcomes, court cases (818 territory
+  verdict can return the territory), promo booking, post-match meetings and
+  angles.
+- **Move data** (`assets/data/we/moves.json`): 387 WE move names (ids
+  208–1366) + the 42-entry move-range table, extracted from the move
+  database.
+- **UE wiring**: `UBannonWeMatchRules` (new, BannonCore) wraps the native
+  match + promo laws for Blueprints; `ABannonMatchManager` owns one per
+  match; `UBannonAIBrain` answers pin / finisher / reversal decisions from
+  the same laws; `ABannonPromotionManager` runs the corrected seize check,
+  the invasion roll, AI expansion, best/worst attendance, and the
+  court-case hook.
+- **Tests**: `native/tests/test_we_match.cpp` (133 checks) + the rewritten
+  Atlas seize tests; **ctest 21/21 pass**.
+
+Still missing (see the lane report for the full list): the first real UE
+compile; per-wrestler CPU Logic profiles; the WazaCraft Blueprint layout;
+territory fan decay + territory-count expenses; the live combat executor
+for the AI seam (the pin/count machines are rules the live loop consults,
+not the loop itself); banking the two decompiled .cs files into
+game-reverse-engineering; WE v1.77 is one major version behind Steam 1.8.0,
+so 1.8.x changes are not covered.
