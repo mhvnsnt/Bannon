@@ -319,7 +319,7 @@ function check(name, cond, extra) {
 (async () => {
   console.log('== brick loads ==');
   check('brick registered', !!B);
-  check('version set', B && B.version === '1.3.0', B && B.version);
+  check('version set', B && B.version === '1.4.0', B && B.version);
   check('enabled by default', B && B.enabled === true);
   check('kill switch blocks setColor', (() => {
     B.enabled = false;
@@ -563,6 +563,7 @@ function check(name, cond, extra) {
       Vector3: class {
         constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; }
         clone() { return new this.constructor(this.x, this.y, this.z); }
+        copy(v) { this.x = v.x; this.y = v.y; this.z = v.z; return this; }
         sub(v) { this.x -= v.x; this.y -= v.y; this.z -= v.z; return this; }
         lengthSq() { return this.x * this.x + this.y * this.y + this.z * this.z; }
         normalize() {
@@ -582,7 +583,32 @@ function check(name, cond, extra) {
         // matrices (see /tmp/m4test.js).
         constructor() { this.elements = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; }
         copy(m) { for (let i = 0; i < 16; i++) this.elements[i] = m.elements[i]; return this; }
-        set(...v) { for (let i = 0; i < 16; i++) this.elements[i] = v[i]; return this; }
+        // PS-6: faithful three set() — row-major args stored
+        // column-major (the old stub stored args verbatim, which
+        // misplaces the translation: set() with a translation put it
+        // at elements[7] instead of [13]).
+        set(n11, n12, n13, n14, n21, n22, n23, n24, n31, n32, n33, n34, n41, n42, n43, n44) {
+          const te = this.elements;
+          te[0] = n11; te[4] = n12; te[8] = n13; te[12] = n14;
+          te[1] = n21; te[5] = n22; te[9] = n23; te[13] = n24;
+          te[2] = n31; te[6] = n32; te[10] = n33; te[14] = n34;
+          te[3] = n41; te[7] = n42; te[11] = n43; te[15] = n44;
+          return this;
+        }
+        // PS-6: column-major 4x4 multiply (this = this x m), for the
+        // flipped-frame IBM conjugation (IBM_t = IBM_d x F).
+        multiply(m) {
+          const ae = this.elements, be = m.elements, te = new Array(16);
+          for (let c = 0; c < 4; c++) {
+            for (let r = 0; r < 4; r++) {
+              let s = 0;
+              for (let k = 0; k < 4; k++) s += ae[k * 4 + r] * be[c * 4 + k];
+              te[c * 4 + r] = s;
+            }
+          }
+          for (let i = 0; i < 16; i++) this.elements[i] = te[i];
+          return this;
+        }
         getInverse(m) { return this.copy(m).invert(); }
         invert() {
           const te = this.elements, me = te.slice();
@@ -626,13 +652,43 @@ function check(name, cond, extra) {
           this.count = array.length / itemSize; this.needsUpdate = false;
         }
       },
+      // PS-6: minimal Quaternion + Bone so _copyHairChain can run in
+      // the sandbox (new THREE.Bone, position/quaternion/scale copy,
+      // parent add/remove). sb3 is fully initialized by the time any
+      // Bone is constructed, so the constructor's sb3.THREE lookups
+      // are safe.
+      Quaternion: class {
+        constructor(x = 0, y = 0, z = 0, w = 1) { this.x = x; this.y = y; this.z = z; this.w = w; }
+        copy(q) { this.x = q.x; this.y = q.y; this.z = q.z; this.w = q.w; return this; }
+        clone() { return new this.constructor(this.x, this.y, this.z, this.w); }
+      },
+      Bone: class {
+        constructor() {
+          this.name = ''; this.isBone = true; this.parent = null; this.children = [];
+          this.position = new sb3.THREE.Vector3();
+          this.quaternion = new sb3.THREE.Quaternion();
+          this.scale = fakeScale();
+          this.userData = {};
+          // PS-6: identity world matrix (the stub never updates it),
+          // so the IBM recompute in _copyHairChain step 6 writes the
+          // identity — the inverse of the stub's world bind.
+          this.matrixWorld = new sb3.THREE.Matrix4();
+        }
+        add(child) { child.parent = this; this.children.push(child); return this; }
+        remove(child) {
+          const i = this.children.indexOf(child);
+          if (i >= 0) { this.children.splice(i, 1); child.parent = null; }
+          return this;
+        }
+      },
       GLTFLoader: class {
         load(url, onLoad, onProgress, onError) {
           // 'empty' URLs load an empty scene (donor-has-no-such-mesh);
+          // PS-6 donor URLs load synthetic chained-hair scenes;
           // PS-2 donor URLs load synthetic donor scenes (fit checks);
           // everything else fails to load (donor-load-failed).
           if (String(url).indexOf('empty') >= 0) onLoad({ scene: { traverse() {} } });
-          else if (String(url).indexOf('donor-') >= 0) onLoad(ps2DonorScene(String(url)));
+          else if (String(url).indexOf('donor-') >= 0) onLoad(ps6DonorScene(String(url)) || ps2DonorScene(String(url)));
           else if (onError) onError(new Error('stub load failed'));
         }
       },
@@ -1382,6 +1438,336 @@ function check(name, cond, extra) {
     check('unmorphed target: pad matches the base fit (-0.502)',
       r0.ok === true && c0 && Math.abs(c0.x + 0.502) < 0.005,
       c0 && 'x=' + c0.x.toFixed(3));
+  }
+
+  // ---- PS-6 builders (function declarations, hoisted — the
+  // GLTFLoader stub above calls ps6DonorScene) ----
+  function ps6Bone(name, parent) {
+    const b = new sb3.THREE.Bone();
+    b.name = name;
+    if (parent) parent.add(b);
+    return b;
+  }
+  // Synthetic chained-hair donor scenes. Donor skeleton: J_Root(0)
+  // J_Hips(1) J_Head(2) J_Hair(3) J_Hair_b(4) Hair_b00(5)
+  // Hair_b00_00(6) Hair_b01(7) J_Neck(8) — J_Head at donor index 2,
+  // deliberately NOT the target's index 4, so the remap is
+  // discriminating. J_Neck carries the flip-verification bind.
+  // Returns null for non-PS-6 URLs (the loader falls through to
+  // ps2DonorScene).
+  function ps6DonorScene(url) {
+    // ONLY the PS-6 URLs — 'donor-hair-u16' belongs to the PS-2 Uint16
+    // test (a bare 'donor-hair-' prefix match hijacked it and broke
+    // those two checks).
+    if (!/donor-hair-(chain|headonly|mirrored|weird)/.test(url)) return null;
+    const M4 = sb3.THREE.Matrix4;
+    const ibm = (x, y, z) => {
+      const m = new M4();
+      m.elements[12] = -x; m.elements[13] = -y; m.elements[14] = -z;
+      return m;
+    };
+    const root = ps6Bone('J_Root', null);
+    const hips = ps6Bone('J_Hips', root);
+    const head = ps6Bone('J_Head', hips);
+    const neck = ps6Bone('J_Neck', hips);
+    const jhair = ps6Bone('J_Hair', head);
+    const jhairb = ps6Bone('J_Hair_b', jhair);
+    const b00 = ps6Bone('Hair_b00', jhairb);
+    const b0000 = ps6Bone('Hair_b00_00', b00);
+    const b01 = ps6Bone('Hair_b01', jhairb);
+    const donorBones = [root, hips, head, jhair, jhairb, b00, b0000, b01, neck];
+    // Head/neck binds per variant (x=0, as in the real files — the
+    // flip maps x -> -x, so a nonzero x would break the verification
+    // for the wrong reason). Target head (0, 1.60, 0), neck
+    // (0, 1.47, 0). Mirrored: C = 0.40 + 1.60 = 2.00, neck
+    // (0, 0.53, 0) maps to (0, 1.47, 0). Weird: fits neither frame.
+    const mirrored = url.indexOf('mirrored') >= 0;
+    const weird = url.indexOf('weird') >= 0;
+    const headBind = mirrored ? [0, 0.40, 0] : weird ? [0.3, 1.0, 0.2] : [0, 1.60, 0];
+    const neckBind = mirrored ? [0, 0.53, 0] : weird ? [0, 1.0, 0] : [0, 1.47, 0];
+    const inverses = donorBones.map((b, i) =>
+      (i === 2 ? ibm(headBind[0], headBind[1], headBind[2])
+        : i === 8 ? ibm(neckBind[0], neckBind[1], neckBind[2]) : ibm(0, 0, 0)));
+    const dhead = fakeSkinnedMesh('M_Head', boxPts(0, 1.765, 0.02, 0.28, 0.39, 0.24),
+      ['J_Head'], [0, 0, 0, 0]);
+    const dbody = fakeSkinnedMesh('M_Body', boxPts(0, 0.845, 0.02, 1.72, 1.69, 0.37),
+      ['J_Hips'], [0, 0, 0, 0]);
+    let part;
+    const hairPts = boxPts(0, 1.85, 0.02, 0.30, 0.30, 0.26);
+    if (url.indexOf('headonly') >= 0) {
+      // Chain-less hair: 100% J_Head (donor index 2). The donor HAS
+      // chain bones, but the hair weights none of them.
+      const skin = [];
+      for (let vi = 0; vi < 8; vi++) skin.push(2, 2, 2, 2);
+      part = fakeSkinnedMesh('M_Hair', hairPts, donorBones.map((b) => b.name), skin);
+      const w = [];
+      for (let vi = 0; vi < 8; vi++) w.push(1, 0, 0, 0);
+      part.geometry.attributes.skinWeight = { array: new Float32Array(w), count: 8, needsUpdate: false };
+    } else {
+      // Chained hair: 8 verts with explicit weights. J_Hair/J_Hair_b
+      // carry ZERO direct weight — they must still be copied via the
+      // ancestor walk.
+      const skin = [
+        2, 0, 0, 0, // v0 J_Head
+        5, 2, 0, 0, // v1 Hair_b00 + J_Head
+        6, 5, 0, 0, // v2 Hair_b00_00 + Hair_b00
+        7, 0, 0, 0, // v3 Hair_b01
+        2, 0, 0, 0, // v4 J_Head
+        5, 0, 0, 0, // v5 Hair_b00
+        3, 0, 0, 0, // v6 J_Hair, zero weight
+        4, 0, 0, 0, // v7 J_Hair_b, zero weight
+      ];
+      const w = [
+        1, 0, 0, 0,
+        0.7, 0.3, 0, 0,
+        0.8, 0.2, 0, 0,
+        1, 0, 0, 0,
+        1, 0, 0, 0,
+        1, 0, 0, 0,
+        0, 0, 0, 0,
+        0, 0, 0, 0,
+      ];
+      part = fakeSkinnedMesh('M_Hair', hairPts, donorBones.map((b) => b.name), skin);
+      part.geometry.attributes.skinWeight = { array: new Float32Array(w), count: 8, needsUpdate: false };
+    }
+    part.skeleton = { bones: donorBones, boneInverses: inverses };
+    ps2Served = part;
+    const meshes = [dhead, dbody, part];
+    return { scene: { traverse(fn) { meshes.forEach(fn); } } };
+  }
+  // PS-6 target: core J_Root J_Hips J_Spine J_Neck J_Head (J_Head at
+  // index 4), one shared bone-object set between the skeleton and the
+  // traverse, and an instrumented skeleton on M_Head (the first
+  // skinned mesh — targetSkinned). withChain adds same-named chain
+  // bones (the Astrid/Kelly case: no copy needed).
+  function ps6TargetFighter(withChain) {
+    const names = ['J_Root', 'J_Hips', 'J_Spine', 'J_Neck', 'J_Head'];
+    if (withChain) names.push('J_Hair', 'J_Hair_b', 'Hair_b00', 'Hair_b01', 'Hair_b00_00');
+    const bones = [];
+    let parent = null;
+    const byName = {};
+    names.forEach((n) => {
+      const p = n === 'J_Hair' ? byName.J_Head : parent;
+      const b = ps6Bone(n, p);
+      bones.push(b); byName[n] = b;
+      parent = b;
+    });
+    const head = fakeSkinnedMesh('M_Head', boxPts(0, 1.80, 0.02, 0.30, 0.40, 0.25),
+      names, [0, 0, 0, 0]);
+    const body = fakeSkinnedMesh('M_Body', boxPts(0, 0.90, 0.02, 1.80, 1.70, 0.40),
+      names, [0, 0, 0, 0]);
+    const M4 = sb3.THREE.Matrix4;
+    const ibm = (x, y, z) => {
+      const m = new M4();
+      m.elements[12] = -x; m.elements[13] = -y; m.elements[14] = -z;
+      return m;
+    };
+    const inverses = bones.map((b) =>
+      (b.name === 'J_Head' ? ibm(0, 1.60, 0)
+        : b.name === 'J_Neck' ? ibm(0, 1.47, 0) : ibm(0, 0, 0)));
+    const skel = {
+      bones, boneInverses: inverses,
+      boneTexture: { disposed: false, dispose() { this.disposed = true; } },
+      initCalls: 0,
+      init() { this.initCalls++; },
+    };
+    head.skeleton = skel;
+    const all = [head, body].concat(bones);
+    const f = {
+      name: 'PS6 Target',
+      model: {
+        traverse(cb) { all.forEach(cb); },
+        _meshes: [head, body],
+        scale: fakeScale(),
+        userData: {},
+        add(o) { o.parent = f.model; f.model._meshes.push(o); all.push(o); },
+        remove(o) { const i = f.model._meshes.indexOf(o); if (i >= 0) f.model._meshes.splice(i, 1); },
+      },
+      modelUrl: 'fake://ps6-target.glb',
+    };
+    f.model._skeleton = skel;
+    f.model._bones = bones;
+    return f;
+  }
+
+  console.log('== PS-6 hair-chain copy ==');
+  // Chain copy: chained donor (5 chain bones incl. the zero-weight
+  // J_Hair/J_Hair_b anchors) onto a chain-less target. Copied
+  // indices: J_Hair 5, J_Hair_b 6, Hair_b00 7, Hair_b01 8,
+  // Hair_b00_00 9 (depth order, parents first).
+  {
+    const f = ps6TargetFighter(false);
+    const skel = f.model._skeleton;
+    const tex = skel.boneTexture;
+    const r = await B3.setPart(f, 'HAIR', 'fake://donor-hair-chain.glb');
+    check('setPart HAIR (chained donor) ok', r.ok === true, r);
+    check('chainCopied lists all 5 chain bones',
+      r.chainCopied && r.chainCopied.length === 5 &&
+      ['J_Hair', 'J_Hair_b', 'Hair_b00', 'Hair_b00_00', 'Hair_b01']
+        .every((n) => r.chainCopied.indexOf(n) >= 0), r.chainCopied);
+    check('chainFallback null on a copy', r.chainFallback === null, r.chainFallback);
+    check('chain frame canonical', r.chainFrame === 'canonical', r.chainFrame);
+    check('skeleton grew 5 -> 10', skel.bones.length === 10, skel.bones.length);
+    check('boneInverses grew 5 -> 10', skel.boneInverses.length === 10, skel.boneInverses.length);
+    // The copied IBM is RECOMPUTED from the copied bone's world bind
+    // (step 6) — identity here, since the stub's matrixWorlds are
+    // identity. The sharp check (IBM == inverse of a real world bind)
+    // is the browser proof's Astrid render, not the stub.
+    check('canonical frame: copied IBM recomputed from the world bind (identity in the stub)',
+      skel.boneInverses[5] && skel.boneInverses[5].elements[0] === 1 &&
+      skel.boneInverses[5].elements[5] === 1 && skel.boneInverses[5].elements[13] === 0,
+      skel.boneInverses[5] && skel.boneInverses[5].elements);
+    const byName = {};
+    skel.bones.forEach((b) => { byName[b.name] = b; });
+    check('copied J_Hair parents to the TARGET J_Head object',
+      byName.J_Hair && byName.J_Hair.parent === byName.J_Head);
+    check('copied Hair_b00 parents to copied J_Hair_b',
+      byName.Hair_b00 && byName.Hair_b00.parent === byName.J_Hair_b);
+    check('copied Hair_b00_00 parents to copied Hair_b00',
+      byName.Hair_b00_00 && byName.Hair_b00_00.parent === byName.Hair_b00);
+    check('boneTexture disposed + nulled',
+      tex.disposed === true && skel.boneTexture === null,
+      'disposed=' + tex.disposed + ' texture=' + skel.boneTexture);
+    check('skeleton.init called', skel.initCalls >= 1, skel.initCalls);
+    const si = ps2Served ? ps2Served.geometry.attributes.skinIndex.array : null;
+    check('remap binds hair to the COPIED chain (v1 Hair_b00 -> 7, v2 Hair_b00_00 -> 9, v3 Hair_b01 -> 8)',
+      si && si[4] === 7 && si[8] === 9 && si[9] === 7 && si[12] === 8,
+      si && ('v1=' + si[4] + ' v2=' + si[8] + ',' + si[9] + ' v3=' + si[12]));
+    check('remap binds J_Head weights to the target J_Head (2 -> 4)',
+      si && si[0] === 4 && si[5] === 4, si && ('v0=' + si[0] + ' v1s1=' + si[5]));
+    check('zero-weight J_Hair/J_Hair_b still remap to the copied chain (3 -> 5, 4 -> 6)',
+      si && si[24] === 5 && si[28] === 6, si && ('v6=' + si[24] + ' v7=' + si[28]));
+    check('chain tracked on userData with baseCount 5',
+      f.model.userData._psHairChain &&
+      f.model.userData._psHairChain.baseCount === 5 &&
+      f.model.userData._psHairChain.bones.length === 5,
+      f.model.userData._psHairChain);
+  }
+  // Same-name target (Astrid/Kelly case): the chain names already
+  // resolve — no copy, no bone-count change, remap hits the target's
+  // own chain bones.
+  {
+    const f = ps6TargetFighter(true);
+    const skel = f.model._skeleton;
+    const r = await B3.setPart(f, 'HAIR', 'fake://donor-hair-chain.glb');
+    check('same-name target: setPart ok', r.ok === true, r);
+    check('same-name target: no copy (chainCopied empty)',
+      r.chainCopied && r.chainCopied.length === 0, r.chainCopied);
+    check('same-name target: fallback no-chain', r.chainFallback === 'no-chain', r.chainFallback);
+    check('same-name target: bone count unchanged (10)', skel.bones.length === 10, skel.bones.length);
+    const si = ps2Served ? ps2Served.geometry.attributes.skinIndex.array : null;
+    check('same-name target: hair remaps to the target OWN chain bones (v1 -> 7)',
+      si && si[4] === 7, si && ('v1=' + si[4]));
+  }
+  // Chain-less donor (bob/buzz): J_Head fallback, no copy.
+  {
+    const f = ps6TargetFighter(false);
+    const skel = f.model._skeleton;
+    const r = await B3.setPart(f, 'HAIR', 'fake://donor-hair-headonly.glb');
+    check('chain-less donor: setPart ok', r.ok === true, r);
+    check('chain-less donor: fallback no-chain', r.chainFallback === 'no-chain', r.chainFallback);
+    check('chain-less donor: bone count unchanged (5)', skel.bones.length === 5, skel.bones.length);
+    const si = ps2Served ? ps2Served.geometry.attributes.skinIndex.array : null;
+    check('chain-less donor: hair remaps to J_Head (2 -> 4)',
+      si && si[0] === 4, si && ('v0=' + si[0]));
+  }
+  // Flipped-frame donor (raw-converted mirrored skeleton): the chain
+  // IS copied — the frame check verifies the flip (donor head bind
+  // (0, 0.40, 0), target (0, 1.60, 0) -> C = 2.00, neck verified)
+  // and each copied bone's IBM is recomputed from its world bind.
+  {
+    const f = ps6TargetFighter(false);
+    const skel = f.model._skeleton;
+    const r = await B3.setPart(f, 'HAIR', 'fake://donor-hair-mirrored.glb');
+    check('flipped donor: setPart ok', r.ok === true, r);
+    check('flipped donor: chain copied (5 bones)',
+      r.chainCopied && r.chainCopied.length === 5, r.chainCopied);
+    check('flipped donor: frame flipped', r.chainFrame === 'flipped', r.chainFrame);
+    check('flipped donor: no fallback', r.chainFallback === null, r.chainFallback);
+    check('flipped donor: bones 5 -> 10', skel.bones.length === 10, skel.bones.length);
+    const ibm = skel.boneInverses[5]; // copied J_Hair
+    check('flipped donor: copied IBM recomputed from the world bind (identity in the stub)',
+      ibm && ibm.elements[0] === 1 && ibm.elements[5] === 1 &&
+      ibm.elements[10] === 1 && ibm.elements[13] === 0,
+      ibm && ibm.elements);
+    const si = ps2Served ? ps2Served.geometry.attributes.skinIndex.array : null;
+    check('flipped donor: hair remaps to the copied chain (v1 -> 7)',
+      si && si[4] === 7, si && ('v1=' + si[4]));
+  }
+  // Neither-frame donor: the flip verification fails, so the swap
+  // still succeeds but the chain is NOT copied — the hair falls back
+  // to J_Head exactly as before PS-6.
+  {
+    const f = ps6TargetFighter(false);
+    const skel = f.model._skeleton;
+    const r = await B3.setPart(f, 'HAIR', 'fake://donor-hair-weird.glb');
+    check('neither-frame donor: setPart still ok (fallback, not failure)', r.ok === true, r);
+    check('neither-frame donor: fallback non-canonical-donor',
+      r.chainFallback === 'non-canonical-donor', r.chainFallback);
+    check('neither-frame donor: bone count unchanged (5)', skel.bones.length === 5, skel.bones.length);
+    const si = ps2Served ? ps2Served.geometry.attributes.skinIndex.array : null;
+    check('neither-frame donor: chain weights fall back to J_Head (v1 -> 4)',
+      si && si[4] === 4, si && ('v1=' + si[4]));
+  }
+  // Re-swap idempotency: the first chain comes out before the second
+  // goes in — no stacking, no duplicate names, one M_Hair.
+  {
+    const f = ps6TargetFighter(false);
+    const skel = f.model._skeleton;
+    await B3.setPart(f, 'HAIR', 'fake://donor-hair-chain.glb');
+    const r = await B3.setPart(f, 'HAIR', 'fake://donor-hair-chain.glb');
+    check('re-swap: ok', r.ok === true, r);
+    check('re-swap: bone count back to 10, not 15', skel.bones.length === 10, skel.bones.length);
+    const names = skel.bones.map((b) => b.name);
+    check('re-swap: no duplicate bone names',
+      new Set(names).size === names.length, names);
+    const hairs = f.model._meshes.filter((m) => m.name === 'M_Hair');
+    check('re-swap: exactly one M_Hair mesh on the model', hairs.length === 1, hairs.length);
+  }
+  // removePart takes the chain with it.
+  {
+    const f = ps6TargetFighter(false);
+    const skel = f.model._skeleton;
+    await B3.setPart(f, 'HAIR', 'fake://donor-hair-chain.glb');
+    const rr = B3.removePart(f, 'HAIR');
+    check('removePart HAIR ok', rr.ok === true, rr);
+    check('removePart takes the chain with it (bones back to 5)',
+      skel.bones.length === 5, skel.bones.length);
+    check('removePart clears the chain record', !f.model.userData._psHairChain);
+  }
+  // Non-hair swaps are untouched by the chain copy.
+  {
+    const f = ps6TargetFighter(false);
+    const skel = f.model._skeleton;
+    const r = await B3.setPart(f, 'TIGHTS', 'fake://donor-tights.glb');
+    check('non-hair swap ok', r.ok === true, r);
+    check('non-hair swap: chainCopied empty, chainFallback null',
+      r.chainCopied && r.chainCopied.length === 0 && r.chainFallback === null, r);
+    check('non-hair swap: bone count unchanged (5)', skel.bones.length === 5, skel.bones.length);
+  }
+  // Tail-mismatch safety: when something else appended a bone after
+  // the chain, removePart must NOT truncate (that would corrupt live
+  // skin indices) — the chain stays, and the record is kept.
+  {
+    const f = ps6TargetFighter(false);
+    const skel = f.model._skeleton;
+    await B3.setPart(f, 'HAIR', 'fake://donor-hair-chain.glb');
+    skel.bones.push(ps6Bone('J_Stray', null));
+    skel.boneInverses.push(new sb3.THREE.Matrix4());
+    B3.removePart(f, 'HAIR');
+    check('tail mismatch: chain left in place (bones stay 11)',
+      skel.bones.length === 11, skel.bones.length);
+    check('tail mismatch: chain record kept', !!f.model.userData._psHairChain);
+  }
+  // _bindPosFromInverse unit tests.
+  {
+    const f = ps6TargetFighter(false);
+    const skel = f.model._skeleton;
+    const p = B3._bindPosFromInverse(skel, 4);
+    check('_bindPosFromInverse reads J_Head bind (0, 1.60, 0)',
+      p && Math.abs(p[0]) < 1e-6 && Math.abs(p[1] - 1.60) < 1e-6 && Math.abs(p[2]) < 1e-6, p);
+    check('_bindPosFromInverse null without boneInverses',
+      B3._bindPosFromInverse({ bones: [] }, 0) === null);
   }
 
   console.log('== status ==');

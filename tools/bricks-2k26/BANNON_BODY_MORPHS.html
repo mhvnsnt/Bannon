@@ -38,7 +38,17 @@
      BANNON_CUSTOMIZE.setPart) — the old getComponent/setComponent calls
      don't exist in three r128, and a Uint8 JOINTS_0 array wraps target
      joint indices >= 256 (Animal's hair onto Kelly Kelly remaps 706
-     entries to indices >= 256).
+     entries to indices >= 256). PS-6 (2026-11-23): the hair-chain
+     copy — when a swapped hair mesh weights a simulation chain
+     (J_Hair / J_Hair_b / Hair_b*), the donor's chain is copied into
+     the target skeleton before the remap (same helper as
+     BANNON_CUSTOMIZE.setPart), so the hair binds to the copied chain
+     and bends instead of riding the head rigidly; chain-less hair
+     keeps the J_Head fallback. Flipped-frame donors (raw-converted
+     mirrored skeletons) copy too, with each copied bone's inverse
+     bind matrix recomputed from its actual world bind in the target
+     skeleton. The result is on the attached mesh's
+     userData._psChain ({ copied, fallback, frame }).
 
   Kill switch: window.BANNON_BODY_MORPHS.enabled = false disables the
   whole unlock (blends stop applying; the models fall back to weight 0).
@@ -50,7 +60,7 @@
 if (window.BANNON_BODY_MORPHS) return; // idempotent — never double-install
 var B = window.BANNON_BODY_MORPHS = {
   enabled: true, // KILL SWITCH
-  version: '1.2.0',
+  version: '1.3.0',
 
   // 2K26 Body_Morph regions (bakedfile01-CAS/Body_Morph/, 12 regions x
   // _00000/_10000 pointer files + BodyMorphTypes.jsfb). dnaKey is the
@@ -188,12 +198,222 @@ var B = window.BANNON_BODY_MORPHS = {
     }catch(e){}
   },
 
+  // PS-6: strict bind position from a skeleton's inverse bind matrices
+  // ONLY (no matrixWorld fallback — an unrendered donor scene's
+  // identity matrices would read as [0,0,0] and pass a canonical check
+  // vacuously). Returns [x,y,z] or null. Same helper as
+  // BANNON_CUSTOMIZE._bindPosFromInverse.
+  _bindPosFromInverse: function(skel, ti){
+    try{
+      var inv = skel && skel.boneInverses && skel.boneInverses[ti];
+      var T = (typeof THREE !== 'undefined') ? THREE : null;
+      if (!inv || !T || !T.Matrix4) return null;
+      var m = new T.Matrix4().copy(inv);
+      if (typeof m.invert === 'function') m.invert();
+      else if (typeof m.getInverse === 'function') m.getInverse(inv);
+      else return null;
+      var e = m.elements;
+      return [e[12], e[13], e[14]];
+    }catch(err){ return null; }
+  },
+
+  // PS-6: copy the donor hair mesh's simulation chain into the target
+  // skeleton — same helper as BANNON_CUSTOMIZE._copyHairChain (see
+  // there for the full design note, including the flipped-frame
+  // check and the IBM recompute). Returns { copied: [names],
+  // fallback: reason|null, frame: 'canonical'|'flipped' }; copied is
+  // empty on every fallback, and the remap then falls back to J_Head
+  // exactly as before PS-6.
+  _copyHairChain: function(f, donorMesh, targetSkeleton, targetBoneByNorm){
+    try{
+      var donorSkel = donorMesh.skeleton;
+      var donorBones = (donorSkel && donorSkel.bones) || [];
+      if (!donorBones.length) return { copied: [], fallback: 'no-donor-skeleton' };
+      var skinIndex = donorMesh.geometry.attributes.skinIndex;
+      var skinWeight = donorMesh.geometry.attributes.skinWeight;
+      if (!skinIndex) return { copied: [], fallback: 'no-skin-index' };
+      var arr = skinIndex.array;
+      var warr = skinWeight ? skinWeight.array : null;
+      var referenced = {};
+      for (var vi = 0; vi < skinIndex.count; vi++){
+        for (var k = 0; k < 4; k++){
+          if (warr && !(warr[vi * 4 + k] > 0)) continue;
+          var di = arr[vi * 4 + k];
+          if (di >= 0 && di < donorBones.length) referenced[di] = true;
+        }
+      }
+      var chain = {};
+      for (var ri in referenced){
+        var db = donorBones[ri];
+        if (!db) continue;
+        var dn = B._norm(db.name);
+        if (/hair/.test(dn) && !(dn in targetBoneByNorm)) chain[ri] = true;
+      }
+      var chainIdx = Object.keys(chain).map(Number);
+      for (var ci = 0; ci < chainIdx.length; ci++){
+        var cur = donorBones[chainIdx[ci]];
+        var guard = 0;
+        while (cur && cur.parent && guard++ < 64){
+          var p = cur.parent;
+          if (!p || !p.name) break;
+          var pn = B._norm(p.name);
+          if (pn in targetBoneByNorm) break;
+          if (!/hair/.test(pn)) return { copied: [], fallback: 'unanchored-chain' };
+          var pi = donorBones.indexOf(p);
+          if (pi < 0) return { copied: [], fallback: 'unanchored-chain' };
+          if (!chain[pi]){ chain[pi] = true; chainIdx.push(pi); }
+          cur = p;
+        }
+      }
+      chainIdx = Object.keys(chain).map(Number);
+      if (!chainIdx.length) return { copied: [], fallback: 'no-chain' };
+      // Frame check (see BANNON_CUSTOMIZE._copyHairChain step 4 for
+      // the full note): canonical (J_Head binds match) or flipped
+      // (180 deg about Z through the hips, verified on J_Neck).
+      var findBone = function(bones, exact, re){
+        for (var fi = 0; fi < bones.length; fi++){
+          if (B._norm(bones[fi].name) === exact) return fi;
+        }
+        for (var fj = 0; fj < bones.length; fj++){
+          if (re.test(B._norm(bones[fj].name))) return fj;
+        }
+        return -1;
+      };
+      var headDonor = findBone(donorBones, 'jhead', /head/);
+      var headTarget = findBone(targetSkeleton.bones, 'jhead', /head/);
+      if (headDonor < 0 || headTarget < 0) return { copied: [], fallback: 'no-head-bone' };
+      var dp = B._bindPosFromInverse(donorSkel, headDonor);
+      var tp = B._bindPosFromInverse(targetSkeleton, headTarget);
+      if (!dp || !tp) return { copied: [], fallback: 'no-bind-data' };
+      var dx = dp[0] - tp[0], dy = dp[1] - tp[1], dz = dp[2] - tp[2];
+      var headDist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      var flipC = null;
+      var frame = 'canonical';
+      if (headDist > 0.05){
+        var neckDonor = findBone(donorBones, 'jneck', /neck/);
+        var neckTarget = findBone(targetSkeleton.bones, 'jneck', /neck/);
+        if (neckDonor < 0 || neckTarget < 0) return { copied: [], fallback: 'non-canonical-donor' };
+        var ndp = B._bindPosFromInverse(donorSkel, neckDonor);
+        var ntp = B._bindPosFromInverse(targetSkeleton, neckTarget);
+        if (!ndp || !ntp) return { copied: [], fallback: 'no-bind-data' };
+        var C = dp[1] + tp[1];
+        var ex = (-ndp[0]) - ntp[0], ey = (C - ndp[1]) - ntp[1], ez = ndp[2] - ntp[2];
+        if (Math.sqrt(ex * ex + ey * ey + ez * ez) > 0.05)
+          return { copied: [], fallback: 'non-canonical-donor' };
+        flipC = C;
+        frame = 'flipped';
+      }
+      var depth = {};
+      chainIdx.forEach(function(i){
+        var d = 0, c = donorBones[i], g = 0;
+        while (c && c.parent && g++ < 64){
+          var pp = donorBones.indexOf(c.parent);
+          if (pp < 0 || !chain[pp]) break;
+          d++; c = c.parent;
+        }
+        depth[i] = d;
+      });
+      chainIdx.sort(function(a, b){ return depth[a] - depth[b]; });
+      B._removeHairChain(f);
+      var baseCount = targetSkeleton.bones.length;
+      var copied = [];
+      var copiedByDonorIdx = {};
+      chainIdx.forEach(function(i){
+        var src = donorBones[i];
+        var nb = new THREE.Bone();
+        nb.name = src.name;
+        if (src.position) nb.position.copy(src.position);
+        if (src.quaternion) nb.quaternion.copy(src.quaternion);
+        if (src.scale) nb.scale.copy(src.scale);
+        var parentBone = null;
+        if (src.parent){
+          var ppi = donorBones.indexOf(src.parent);
+          if (ppi >= 0 && copiedByDonorIdx[ppi]) parentBone = copiedByDonorIdx[ppi];
+          else {
+            var pn2 = B._norm(src.parent.name);
+            if (pn2 in targetBoneByNorm) parentBone = targetSkeleton.bones[targetBoneByNorm[pn2]];
+          }
+        }
+        if (!parentBone) parentBone = targetSkeleton.bones[headTarget];
+        parentBone.add(nb);
+        targetSkeleton.bones.push(nb);
+        // Inverse bind matrix: placeholder here; recomputed below
+        // from the copied bone's actual world bind (see
+        // BANNON_CUSTOMIZE._copyHairChain step 6).
+        if (targetSkeleton.boneInverses && typeof THREE !== 'undefined' && THREE.Matrix4)
+          targetSkeleton.boneInverses.push(new THREE.Matrix4());
+        targetBoneByNorm[B._norm(nb.name)] = targetSkeleton.bones.length - 1;
+        copiedByDonorIdx[i] = nb;
+        copied.push({ donorIdx: i, bone: nb, name: nb.name });
+      });
+      // Recompute the copied bones' inverse bind matrices from their
+      // actual world binds (the copied bones are the skeleton tail
+      // [baseCount, ...), in order).
+      if (targetSkeleton.boneInverses && typeof THREE !== 'undefined' && THREE.Matrix4){
+        if (f.model && typeof f.model.updateMatrixWorld === 'function')
+          f.model.updateMatrixWorld(true, true);
+        var invTmp = new THREE.Matrix4();
+        for (var ri = 0; ri < copied.length; ri++){
+          invTmp.copy(copied[ri].bone.matrixWorld);
+          if (typeof invTmp.invert === 'function') invTmp.invert();
+          else if (typeof invTmp.getInverse === 'function')
+            invTmp.getInverse(copied[ri].bone.matrixWorld);
+          targetSkeleton.boneInverses[baseCount + ri].copy(invTmp);
+        }
+      }
+      if (targetSkeleton.boneTexture){
+        if (typeof targetSkeleton.boneTexture.dispose === 'function')
+          targetSkeleton.boneTexture.dispose();
+        targetSkeleton.boneTexture = null;
+      }
+      if (typeof targetSkeleton.init === 'function') targetSkeleton.init();
+      if (f.model) f.model.userData._psHairChain = {
+        meshName: donorMesh.name, bones: copied.map(function(c){ return c.bone; }),
+        baseCount: baseCount, skeleton: targetSkeleton,
+      };
+      return { copied: copied.map(function(c){ return c.name; }), fallback: null, frame: frame };
+    }catch(e){
+      return { copied: [], fallback: 'chain-copy-failed', error: String(e && e.message || e) };
+    }
+  },
+
+  // PS-6: remove a previously copied hair chain — same helper as
+  // BANNON_CUSTOMIZE._removeHairChain (see there for the tail rule).
+  _removeHairChain: function(f){
+    try{
+      var ud = f && f.model && f.model.userData;
+      var rec = ud && ud._psHairChain;
+      if (!rec) return false;
+      var skel = rec.skeleton;
+      if (!skel || !skel.bones){ delete ud._psHairChain; return false; }
+      var bones = rec.bones || [];
+      var tailOk = skel.bones.length === rec.baseCount + bones.length;
+      for (var i = 0; tailOk && i < bones.length; i++){
+        if (skel.bones[rec.baseCount + i] !== bones[i]) tailOk = false;
+      }
+      if (!tailOk) return false;
+      delete ud._psHairChain;
+      bones.forEach(function(bn){
+        if (bn.parent && typeof bn.parent.remove === 'function') bn.parent.remove(bn);
+      });
+      skel.bones.length = rec.baseCount;
+      if (skel.boneInverses) skel.boneInverses.length = rec.baseCount;
+      if (skel.boneTexture){
+        if (typeof skel.boneTexture.dispose === 'function') skel.boneTexture.dispose();
+        skel.boneTexture = null;
+      }
+      if (typeof skel.init === 'function') skel.init();
+      return true;
+    }catch(e){ return false; }
+  },
+
   // Swap one part mesh from a donor GLB onto a fighter's loaded model.
   // meshName: the donor mesh to take ('M_Hair'). The fighter's own mesh
   // of the same name is hidden. The donor part's skin is remapped to the
-  // fighter's skeleton BY JOINT NAME (donor hair bones fall back to the
-  // head bone — the hair then moves rigidly with the head instead of
-  // swaying; copying the donor's hair-bone chain is a follow-up).
+  // fighter's skeleton BY JOINT NAME; for hair, the donor's simulation
+  // chain is copied into the target skeleton first (PS-6), so chained
+  // hair bends instead of riding the head rigidly — chain-less hair
+  // still falls back to the head bone.
   // Returns a Promise resolving to the attached mesh (or null).
   swapPart: function(f, donorUrl, meshName){
     return new Promise(function(resolve){
@@ -224,6 +444,17 @@ var B = window.BANNON_BODY_MORPHS = {
             target.traverse(function(o){ if (o.isMesh && o.name === 'M_Head' && !targetHead) targetHead = o; });
             // Fit the donor part onto the target head, then remap its skin.
             B._fitToHead(donorMesh, targetHead, donorHead);
+            // PS-6: a hair mesh with a simulation chain gets the donor's
+            // chain copied into the target skeleton BEFORE the remap,
+            // so the remap binds the hair to the copied chain instead
+            // of falling back to J_Head. Chain-less hair keeps the
+            // J_Head fallback. The result rides on the attached mesh's
+            // userData._psChain (the resolve shape — mesh or null —
+            // does not change).
+            var chainInfo = null;
+            if (/hair/i.test(meshName || '')){
+              chainInfo = B._copyHairChain(f, donorMesh, targetSkeleton, targetBoneByNorm);
+            }
             var donorBones = (donorMesh.skeleton && donorMesh.skeleton.bones) || [];
             var skinIndex = donorMesh.geometry.attributes.skinIndex;
             if (skinIndex){
@@ -282,6 +513,7 @@ var B = window.BANNON_BODY_MORPHS = {
             donorMesh.receiveShadow = targetSkinned.receiveShadow;
             donorMesh.name = meshName;
             target.add(donorMesh);
+            if (chainInfo) donorMesh.userData._psChain = chainInfo;
             var rec = target.userData.partSwaps || (target.userData.partSwaps = {});
             rec[meshName] = donorUrl;
             resolve(donorMesh);
