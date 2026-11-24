@@ -97816,7 +97816,25 @@ window.BANNON_CLIPS_NM_2K19 = (function(){
      bind matrix is recomputed from its actual world bind in the
      target skeleton (step 6), so the bind is exact even for a partial
      copy onto a target that owns part of the chain. Only a donor in
-     neither the canonical nor the flipped frame falls back.
+     neither the canonical nor the flipped frame falls back. PS-9-fix
+     (2026-11-23): the band push-out no longer stops at the 70%
+     shoulder cutoff — the chest bands get a torso-cluster profile
+     (the T-pose bind puts arm verts in every chest band, so the
+     profile is restricted to |x| within 1.3x the lower chest's rx,
+     which follows the shoulder line and captures the pec/breast
+     front), with the 12mm limb clearance (the ellipse undershoots
+     the pec/breast apex by 10-16mm, measured); above 85% height
+     only verts outboard of the shoulder joints push (shoulder
+     straps and collars sit in hollows the band ellipse cannot
+     describe — pushing them flings them off the shoulder), and
+     above 92% nothing pushes (neck). Two-column bands (legs) get a
+     per-leg push-out (each leg's own ellipse — this fixes boots
+     burying in fat calves, outfit leg holes, and full-length
+     tights reading as trunks on fatter targets), with a per-slot
+     clearance (boots 12mm, tights/pants 8mm, socks 3mm). The body
+     push-out is garment-aware: an outer garment profiles the
+     target's UNDER layers (layer order in _SLOT_LAYER), so a jacket
+     clears the singlet under it and a tee clears the brassiere.
   2. COLORS — recolor any slot's meshes (material tint, the same mechanism
      applyFighterSpec already uses for the procedural body).
   3. LOGOS — composite images from the BANNON_IMAGES registry (2,000 slots)
@@ -97905,7 +97923,7 @@ window.BANNON_CLIPS_NM_2K19 = (function(){
 if (window.BANNON_CUSTOMIZE) return; // idempotent — never double-install
 var B = window.BANNON_CUSTOMIZE = {
   enabled: true, // KILL SWITCH
-  version: '1.5.0',
+  version: '1.6.0',
 
   // ---- loaded data (see loadData) ----
   catalog: null,        // { parts:[...], _meta:{...} } or null
@@ -98117,6 +98135,50 @@ var B = window.BANNON_CUSTOMIZE = {
       B._meshSlotCache = m; B._meshSlotCacheSrc = B.slots;
     }
     return B._meshSlotCache[B._norm(meshName)] || null;
+  },
+
+  // Garment layer order, innermost first (PS-9-fix): the body
+  // push-out profiles the target's UNDER layers so an outer garment
+  // clears what it is worn over (a jacket over a singlet, a tee over
+  // a brassiere, pants over tights). Only layered slots get a garment
+  // profile; unlayered slots keep the body-only fit (proven). The
+  // layer filter — not a distance test — is the guard here: unlike
+  // the limb pass (pads belong UNDER outer layers), an outer garment
+  // must clear its under-layers however loose they sit.
+  _SLOT_LAYER: { UNDERWEAR: 0, BRASSIERE: 0, TIGHTS: 1, SOCKS: 1,
+                 BOTTOMS: 2, TOPS: 2, OUTFITS: 2, SHOES: 2, JACKETS: 3 },
+
+  // Per-slot clearance for the two-column (leg) push-out (PS-9-fix):
+  // rigid boots need the full limb clearance (the leg ellipse
+  // undershoots the boxy cross-section by up to 8mm at the diagonals
+  // — PS-3), skin-tight leg garments need less, socks least (the
+  // ankle is round). The 3% term adds on top in every case. Slots
+  // not listed here take the 5mm body default. BOTTOMS takes the
+  // full 12mm too — the inner-knee diagonal undershoots by ~13mm in
+  // the posed state (a 1/884 CHORD 4mm flag at 8mm; the gate bar is 0).
+  _LEG_CLEARANCE: { SHOES: 0.012, SOCKS: 0.003, TIGHTS: 0.008,
+                    BOTTOMS: 0.012, OUTFITS: 0.008, UNDERWEAR: 0.008 },
+
+  // Slots whose shoulder-zone verts are narrow straps sitting in
+  // hollows (PS-9-fix): above 85% height, their inboard verts push
+  // only for a small clearance fix (<=30mm). A strap needs a
+  // relocation-scale push (30-78mm, measured on Albert) to reach the
+  // torso surface, and pushing it flings it off the shoulder. Broad
+  // panels (JACKETS, COMBINATION) need the same 30-130mm pushes on a
+  // morphed target but must push — the distance cannot separate the
+  // two cases (their push histograms overlap), so the guard is by
+  // slot, not by distance. Slots not listed here push freely above
+  // 85% (the 92% neck cap still applies).
+  _STRAP_SLOTS: { BRASSIERE: true, OUTFITS: true, TOPS: true },
+
+  // Slot key for a setPart category argument (a CAS category or a mesh
+  // name): category keys pass through, mesh names resolve through the
+  // slot map. Null when it resolves to neither.
+  _slotKeyFor: function(category){
+    if (!category) return null;
+    var k = String(category).toUpperCase();
+    if (B.slots && B.slots.slots && B.slots.slots[k]) return k;
+    return B._meshSlotFor(category);
   },
 
   // Donor GLBs carrying a mesh name, verified-first. opts.verifiedOnly
@@ -98355,6 +98417,33 @@ var B = window.BANNON_CUSTOMIZE = {
                 if (!UNDER[B._meshSlotFor(o.name)]) return;
                 profileMeshes.push(o);
               });
+            } else if (!headPart){
+              // PS-9-fix: body fits profile the target's UNDER layers
+              // (layer order in _SLOT_LAYER) so an outer garment
+              // clears what it is worn over — a jacket over a singlet,
+              // a tee over a brassiere. Only meshes whose slot layer
+              // is strictly below the fitted slot's layer count (a
+              // jacket sleeve must not push a tee out over the
+              // jacket); the fitted slot's own meshes are excluded
+              // (being replaced); previously-swapped parts count (they
+              // are part of the dressed surface now). Unlayered slots
+              // keep the body-only fit.
+              var catKey = B._slotKeyFor(category);
+              var layer = (catKey && B._SLOT_LAYER) ? B._SLOT_LAYER[catKey] : null;
+              if (typeof layer === 'number'){
+                profileMeshes = [];
+                target.traverse(function(o){
+                  if (!o.isMesh || o.visible === false) return;
+                  if (!o.geometry || !o.geometry.attributes ||
+                      !o.geometry.attributes.position) return;
+                  if (o === targetBody) return;
+                  if (ownMeshes && ownMeshes.indexOf(o) >= 0) return;
+                  var oSlot = B._meshSlotFor(o.name);
+                  var oLayer = (oSlot && B._SLOT_LAYER) ? B._SLOT_LAYER[oSlot] : null;
+                  if (typeof oLayer !== 'number' || oLayer >= layer) return;
+                  profileMeshes.push(o);
+                });
+              }
             }
             var attached = [];
             var attachedMeshes = [];
@@ -98369,7 +98458,7 @@ var B = window.BANNON_CUSTOMIZE = {
               // Limb parts (PS-3) fit to the body refs too, with the
               // joint-anchored z handled inside _fitTo (fitKind).
               if (headPart) B._fitTo(donorMesh, targetHead, donorHead, true);
-              else B._fitTo(donorMesh, targetBody, donorBody, false, fitKind, profileMeshes);
+              else B._fitTo(donorMesh, targetBody, donorBody, false, fitKind, profileMeshes, category);
               // PS-6: a hair mesh with a simulation chain gets the
               // donor's chain copied into the target skeleton BEFORE
               // the remap, so the remap binds the hair to the copied
@@ -98503,7 +98592,7 @@ var B = window.BANNON_CUSTOMIZE = {
   // _refBox): the GPU morphs move the rendered body but leave the
   // positions attribute unchanged, so an unmorphed fit sinks the part
   // under the morphed body.
-  _fitTo: function(donorMesh, targetRef, donorRef, isHead, fitKind, profileMeshes){
+  _fitTo: function(donorMesh, targetRef, donorRef, isHead, fitKind, profileMeshes, category){
     try{
       if (!donorRef || !targetRef || typeof THREE === 'undefined') return;
       var dRef = this._refBox(donorRef, false);
@@ -98575,7 +98664,17 @@ var B = window.BANNON_CUSTOMIZE = {
         var tMax = Math.max(ts.x, ts.y, ts.z);
         if (tMax > 0 && pMax / tMax < 0.4) skipPush = true;
       }
-      if (!skipPush) B._pushOutOfBody(donorMesh, targetRef, isHead, morphed);
+      // PS-9-fix: the body push-out takes the garment profile (under
+      // layers, for layered slots), the slot's leg clearance, and
+      // the shoulder-guard mode (strap slots keep the 30mm
+      // small-push cap above 85%; broad panels push freely).
+      var legClear = 0.005, guardSmall = true;
+      if (!isHead && category){
+        var ck = B._slotKeyFor(category);
+        if (ck && B._LEG_CLEARANCE && typeof B._LEG_CLEARANCE[ck] === 'number') legClear = B._LEG_CLEARANCE[ck];
+        if (ck && B._STRAP_SLOTS && !B._STRAP_SLOTS[ck]) guardSmall = false;
+      }
+      if (!skipPush) B._pushOutOfBody(donorMesh, targetRef, isHead, morphed, profileMeshes, legClear, guardSmall);
     }catch(e){}
   },
 
@@ -98583,20 +98682,68 @@ var B = window.BANNON_CUSTOMIZE = {
   // Builds a per-height-band elliptical profile of the target mesh
   // (centre + x/z radii from its bind-pose vertices) and pushes any
   // donor vertex inside the body's ellipse at its height out to just
-  // past the surface (3% + 5mm clearance). Bands where the body is two
-  // columns (no vertices near the centre axis — thighs, calves) are
-  // skipped: a single ellipse cannot describe them, and the uniform
-  // fit already fits those regions. On a body (not a head), bands
-  // above 70% of the body's height are also skipped: the shoulders and
-  // neck are not an elliptical column (the shoulder blends into the
-  // arms with no gap to separate them), and pushing there flared the
-  // singlet top into a trapezoid (2026-11-22 diag). The waist, hips,
-  // and lower torso — the proven failure — are all below 70%.
-  // morphedPos (PS-3): when the target reference carries active morph
-  // targets, the band profile is built from the CPU-evaluated morphed
-  // positions (see _morphedPositions) instead of the unmorphed base —
-  // otherwise the push-out clears the part past the WRONG surface.
-  _pushOutOfBody: function(donorMesh, targetRef, isHead, morphedPos){
+  // past the surface (3% + 5mm clearance). morphedPos (PS-3): when
+  // the target reference carries active morph targets, the band
+  // profile is built from the CPU-evaluated morphed positions (see
+  // _morphedPositions) instead of the unmorphed base — otherwise the
+  // push-out clears the part past the WRONG surface.
+  //
+  // PS-9-fix: three extensions, all bodies-only (heads keep the old
+  // behaviour exactly — no cutoff, no cluster, no legs, no garment
+  // pass, 5mm clearance):
+  //
+  // (1) CHEST BANDS. The old 70% shoulder cutoff is gone: the chest
+  // bands get a TORSO-CLUSTER profile instead of the standard one.
+  // The bind pose is a T-pose, so above ~75% height the band is
+  // dominated by arm verts (Albert band 37: 1495 verts, cz +0.14, rx
+  // 0.89 — the arm span) and the standard ellipse is garbage there.
+  // The cluster restricts the profile to verts with |x - cx| within
+  // 1.3x the lower chest's rx (median rx of the three standard bands
+  // below the cutoff — adjacent to the chest, above any belly
+  // bulge): that admits the shoulder cap and excludes the arm, and
+  // the chest ellipse is sane again (Albert rx 0.20 -> 0.27
+  // following the shoulder line, rzF capturing the pec front;
+  // Astrid rzF 0.12 -> 0.18 capturing the breast apex). Chest bands
+  // get the 12mm limb clearance: the ellipse undershoots the
+  // pec/breast apex by 10-16mm (measured), so 5mm leaves pokes.
+  // Above 85% height only verts OUTBOARD of the shoulder joints
+  // push: shoulder straps and collars sit in hollows (above the
+  // shoulder slope, between neck and deltoid) the band ellipse
+  // cannot describe — the ellipse fills the hollow, so pushing a
+  // strap flings it centimetres off the shoulder. The deltoid panels
+  // are outboard of the joints, where the ellipse is accurate (the
+  // Tensai shoulder poke: ellipse radius 0.24 vs skin at 0.238).
+  // Above 92% nothing pushes (neck/collar zone — the per-axis fit
+  // already places collars, and the neck cross-section is neck +
+  // traps, not one ellipse). The joint x comes from the target
+  // skeleton's bind positions (_jointBindPos — pose-independent);
+  // if the shoulder joints cannot be resolved, nothing pushes above
+  // 85% (fail safe).
+  //
+  // (2) TWO-COLUMN BANDS (legs). The old code skipped them (a single
+  // ellipse cannot describe two legs) — which left boots burying in
+  // fat calves (up to 63mm inside, measured), outfit leg holes
+  // clipping thighs, and full-length tights reading as trunks below
+  // mid-thigh on fatter targets. Each leg now gets its own ellipse
+  // (split by side of the band's centre axis) and garment verts push
+  // out of their own leg's ellipse. Axial verts (r < 15mm — boot
+  // soles, crotch) are skipped: they sit under the limb, not inside
+  // it, and the radial direction is undefined there. Pushes are
+  // clamped to the vert's own side of the midline (an inner-thigh
+  // vert must not cross into the other leg). Clearance is per-slot
+  // (legClear: boots 12mm, tights/pants 8mm, socks 3mm, default
+  // 5mm — see _LEG_CLEARANCE).
+  //
+  // (3) GARMENT-AWARE PROFILE. When profileMeshes is given (layered
+  // slots — see setPart), each band's radii expand to the target's
+  // under-layer garments in that band, so an outer garment clears
+  // what it is worn over (a jacket over a singlet: the jacket chest
+  // sits ~4cm inside the singlet surface without this). No distance
+  // test (unlike the limb pass): the layer filter is the guard, and
+  // an outer garment must clear its under-layers however loose they
+  // sit. Expansion is capped at 2x the body radius per axis (a
+  // sanity bound against a mis-fitted under-layer).
+  _pushOutOfBody: function(donorMesh, targetRef, isHead, morphedPos, profileMeshes, legClear, guardSmall){
     try{
       if (!donorMesh || !donorMesh.geometry || !targetRef || !targetRef.geometry) return;
       var tpos = morphedPos || targetRef.geometry.attributes.position;
@@ -98673,6 +98820,130 @@ var B = window.BANNON_CUSTOMIZE = {
         var b2 = bands[bandOf(tpos.getY(i))];
         if (b2.n && Math.abs(tpos.getX(i) - b2.cx) < 0.02) b2.nearAxis = true;
       }
+      // PS-9-fix: chest bands (bodies only). cutBand is the band
+      // containing the old 70% cutoff line; bands at/above it get the
+      // torso-cluster profile. Heads keep cutBand = NB (no chest
+      // bands) and the standard profile everywhere.
+      var cutBand = NB;
+      var rxRef = 0;
+      if (!isHead){
+        cutBand = bandOf(minY + 0.70 * (maxY - minY));
+        var refRxs = [];
+        for (var ri = cutBand - 3; ri < cutBand; ri++){
+          if (ri >= 0 && bands[ri].n && bands[ri].rx > 0) refRxs.push(bands[ri].rx);
+        }
+        refRxs.sort(function (a, b){ return a - b; });
+        if (refRxs.length) rxRef = refRxs[Math.floor(refRxs.length / 2)];
+        if (rxRef > 0){
+          var capX = 1.3 * rxRef;
+          // PS-9-fix: the base cap is too narrow when the chest is
+          // much wider than the waist (a barrel-chested morph:
+          // Tensai@1.0's chest is 0.29 wide vs a 0.27 cap — the outer
+          // chest verts fell outside the cluster, the jacket pushed
+          // to a too-narrow ellipse, and the skin burst through the
+          // chest). Extend the cap per band to the torso's own edge
+          // when the band's |x| distribution shows one: if the dense
+          // run of |x| values continues past the base cap, follow it
+          // to the first real gap (>3cm) — that gap's lower edge is
+          // the torso edge (the arms sit beyond it). No dense
+          // continuation (the torso already fits the cap) or no gap
+          // (shoulders, where torso and arm merge) keeps the base
+          // cap. The cap only ever extends, never shrinks.
+          var capBand = [];
+          for (var cb = cutBand; cb < NB; cb++){
+            var cap = capX;
+            var a = axAbs[cb];
+            if (a && a.length >= 8){
+              var k = 0;
+              while (k < a.length && a[k] <= capX) k++;
+              if (k > 0 && k < a.length && a[k] - a[k - 1] <= 0.03){
+                for (var j = k; j < a.length - 1; j++){
+                  if (a[j + 1] - a[j] > 0.03){ cap = a[j]; break; }
+                }
+              }
+            }
+            capBand[cb] = cap;
+          }
+          var clu = [];
+          for (var cb0 = 0; cb0 < NB; cb0++) clu.push(null);
+          for (var cb1 = cutBand; cb1 < NB; cb1++){
+            if (bands[cb1].n) clu[cb1] = { n: 0, sx: 0, sz: 0,
+              minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity, verts: [] };
+          }
+          for (var ci = 0; ci < tpos.count; ci++){
+            var cyy = tpos.getY(ci);
+            var cbb = bandOf(cyy);
+            if (cbb < cutBand || !clu[cbb]) continue;
+            var cxx = tpos.getX(ci);
+            if (Math.abs(cxx - bands[cbb].cx) > capBand[cbb]) continue;
+            var czz = tpos.getZ(ci);
+            var cc = clu[cbb];
+            cc.n++; cc.sx += cxx; cc.sz += czz;
+            cc.verts.push(cxx, czz);
+            if (cxx < cc.minX) cc.minX = cxx;
+            if (cxx > cc.maxX) cc.maxX = cxx;
+            if (czz < cc.minZ) cc.minZ = czz;
+            if (czz > cc.maxZ) cc.maxZ = czz;
+          }
+          for (var cb2 = cutBand; cb2 < NB; cb2++){
+            var cc2 = clu[cb2];
+            var b3 = bands[cb2];
+            if (!cc2 || cc2.n < 8){
+              // Too few torso verts to describe this band: zero it
+              // so the fill below inherits the nearest valid band.
+              // Keeping the arm-contaminated standard profile here
+              // would explode the garment (rx ~0.89).
+              if (cc2 || b3.n){ b3.n = 0; b3.rx = 0; b3.rzF = 0; b3.rzB = 0; }
+              continue;
+            }
+            var ccx2 = cc2.sx / cc2.n, ccz2 = cc2.sz / cc2.n;
+            b3.cx = ccx2; b3.cz = ccz2;
+            b3.rx = Math.max(cc2.maxX - ccx2, ccx2 - cc2.minX);
+            b3.rzF = cc2.maxZ - ccz2; b3.rzB = ccz2 - cc2.minZ;
+            b3.cluster = true;
+            // PS-9-fix: radial profile for cluster bands. The
+            // ellipse undershoots a boxy (barrel-chested)
+            // cross-section by up to 61mm at the diagonals
+            // (Tensai@1.0, measured) — far beyond the 12mm
+            // clearance — so the jacket's chest sat inside the skin
+            // while the ellipse-based diag called it clean. The
+            // radial profile measures the true surface: 16 angular
+            // bins, each the max radius of the cluster verts in
+            // that bin. The push loop targets the radial surface
+            // on cluster bands instead of the ellipse. Empty bins
+            // interpolate from their neighbours (circular).
+            var NRAD = 16;
+            b3.radial = new Array(NRAD).fill(0);
+            for (var vi = 0; vi < cc2.verts.length; vi += 2){
+              var vx = cc2.verts[vi] - ccx2, vz = cc2.verts[vi + 1] - ccz2;
+              var vr = Math.sqrt(vx * vx + vz * vz);
+              var va = Math.atan2(vz, vx);
+              var vbin = Math.floor((va + Math.PI) / (2 * Math.PI) * NRAD) % NRAD;
+              if (vr > b3.radial[vbin]) b3.radial[vbin] = vr;
+            }
+            for (var fb = 0; fb < NRAD; fb++){
+              if (b3.radial[fb] > 0) continue;
+              var lo = -1, hi = -1;
+              for (var s = 1; s < NRAD; s++){
+                if (lo < 0 && b3.radial[(fb - s + NRAD) % NRAD] > 0) lo = (fb - s + NRAD) % NRAD;
+                if (hi < 0 && b3.radial[(fb + s) % NRAD] > 0) hi = (fb + s) % NRAD;
+                if (lo >= 0 && hi >= 0) break;
+              }
+              if (lo >= 0 && hi >= 0){
+                var dLo = (fb - lo + NRAD) % NRAD, dHi = (hi - fb + NRAD) % NRAD;
+                b3.radial[fb] = (b3.radial[lo] * dHi + b3.radial[hi] * dLo) / (dLo + dHi);
+              } else if (lo >= 0) b3.radial[fb] = b3.radial[lo];
+              else if (hi >= 0) b3.radial[fb] = b3.radial[hi];
+            }
+            // Body-only radii (the garment-expansion cap, mirroring
+            // bRx/bRzF/bRzB for the ellipse).
+            b3.radialB = b3.radial.slice();
+            // The chest is a single column by construction (the
+            // cluster IS the torso); never a leg band.
+            b3.nearAxis = true;
+          }
+        }
+      }
       // Fill empty bands from the nearest non-empty band.
       var last = null;
       for (i = 0; i < NB; i++){
@@ -98684,22 +98955,211 @@ var B = window.BANNON_CUSTOMIZE = {
         if (bands[i].n) last = bands[i];
         else if (last) bands[i] = last;
       }
+      // Body-only radii, kept for the garment-expansion cap below:
+      // expansion is capped at 2x the BODY radius, never ratcheting
+      // off an already-expanded radius.
+      for (i = 0; i < NB; i++){
+        if (!bands[i].n) continue;
+        bands[i].bRx = bands[i].rx;
+        bands[i].bRzF = bands[i].rzF;
+        bands[i].bRzB = bands[i].rzB;
+      }
+      // PS-9-fix: per-leg profiles for two-column bands (bodies
+      // only). Each leg gets its own ellipse (centre + radii from
+      // that side's verts). Built after the fill so aliased bands
+      // share one object.
+      if (!isHead){
+        for (var lb = 0; lb < cutBand; lb++){
+          var lband = bands[lb];
+          if (!lband.n || lband.nearAxis) continue;
+          lband.legs = {
+            L: { n: 0, sx: 0, sz: 0, minX: Infinity, maxX: -Infinity,
+                 minZ: Infinity, maxZ: -Infinity },
+            R: { n: 0, sx: 0, sz: 0, minX: Infinity, maxX: -Infinity,
+                 minZ: Infinity, maxZ: -Infinity } };
+        }
+        for (var li = 0; li < tpos.count; li++){
+          var lbb = bandOf(tpos.getY(li));
+          if (lbb >= cutBand) continue;
+          var lprof = bands[lbb];
+          if (!lprof.legs) continue;
+          var lx = tpos.getX(li), lz = tpos.getZ(li);
+          var lside = lx < lprof.cx ? lprof.legs.L : lprof.legs.R;
+          lside.n++; lside.sx += lx; lside.sz += lz;
+          if (lx < lside.minX) lside.minX = lx;
+          if (lx > lside.maxX) lside.maxX = lx;
+          if (lz < lside.minZ) lside.minZ = lz;
+          if (lz > lside.maxZ) lside.maxZ = lz;
+        }
+        for (var lb2 = 0; lb2 < cutBand; lb2++){
+          var lprof2 = bands[lb2];
+          if (!lprof2.legs) continue;
+          ['L', 'R'].forEach(function (s){
+            var sd = lprof2.legs[s];
+            if (!sd.n) return;
+            sd.cx = sd.sx / sd.n; sd.cz = sd.sz / sd.n;
+            sd.rx = Math.max(sd.maxX - sd.cx, sd.cx - sd.minX);
+            sd.rzF = sd.maxZ - sd.cz; sd.rzB = sd.cz - sd.minZ;
+            sd.bRx = sd.rx; sd.bRzF = sd.rzF; sd.bRzB = sd.rzB;
+          });
+        }
+      }
+      // PS-9-fix: garment-aware expansion (bodies only, layered slots
+      // only — profileMeshes is null otherwise). Each band's radii
+      // expand to the under-layer garments' verts in that band (per
+      // leg in two-column bands), capped at 2x the body radius.
+      if (!isHead && profileMeshes && profileMeshes.length){
+        for (var g = 0; g < profileMeshes.length; g++){
+          var gm = profileMeshes[g];
+          if (!gm || gm === targetRef || !gm.geometry) continue;
+          var gpos = null;
+          try { gpos = B._morphedPositions(gm); } catch (e) { gpos = null; }
+          if (!gpos) gpos = gm.geometry.attributes && gm.geometry.attributes.position;
+          if (!gpos) continue;
+          for (var gv = 0; gv < gpos.count; gv++){
+            var gy = gpos.getY(gv);
+            var gb = bandOf(gy);
+            var gprof = bands[gb];
+            if (!gprof || !gprof.n) continue;
+            var gx = gpos.getX(gv), gz = gpos.getZ(gv);
+            var gp = gprof;
+            if (gprof.legs){
+              gp = gx < gprof.cx ? gprof.legs.L : gprof.legs.R;
+              if (!gp || !gp.n) continue;
+            }
+            var gdx = gx - gp.cx, gdz = gz - gp.cz;
+            var adx = Math.abs(gdx);
+            if (adx > gp.rx && adx <= gp.bRx * 2 + 0.02) gp.rx = adx;
+            if (gdz > 0 && gdz > gp.rzF && gdz <= gp.bRzF * 2 + 0.02) gp.rzF = gdz;
+            if (gdz < 0 && -gdz > gp.rzB && -gdz <= gp.bRzB * 2 + 0.02) gp.rzB = -gdz;
+            // Cluster bands push against the radial profile, so an
+            // under-layer garment expands the radial bin it sits in
+            // (same 2x body cap, per bin).
+            if (gp.radial && gp.radialB){
+              var gang = Math.atan2(gdz, gdx);
+              var gbin = Math.floor((gang + Math.PI) / (2 * Math.PI) * 16) % 16;
+              var grad = Math.sqrt(gdx * gdx + gdz * gdz);
+              if (grad > gp.radial[gbin] && grad <= gp.radialB[gbin] * 2 + 0.02) gp.radial[gbin] = grad;
+            }
+          }
+        }
+      }
+      // PS-9-fix: shoulder-joint x for the shoulder-zone guard (see
+      // the push loop). Per side; falls back to the resolved side;
+      // null when neither shoulder resolves (nothing pushes above
+      // 85% then — fail safe).
+      var shX = null;
+      if (!isHead){
+        try{
+          var skel = targetRef.skeleton;
+          if (skel && skel.bones && skel.bones.length){
+            var norm = function(n){ return String(n || '').replace(/[^A-Za-z0-9]/g, '').toLowerCase(); };
+            var byNorm = {};
+            for (var bi = 0; bi < skel.bones.length; bi++){
+              var nn = norm(skel.bones[bi] && skel.bones[bi].name);
+              if (nn && !(nn in byNorm)) byNorm[nn] = bi;
+            }
+            var lx = null, rx = null;
+            if (byNorm.jshoulderl !== undefined){
+              var lp = B._jointBindPos(skel, byNorm.jshoulderl);
+              if (lp) lx = Math.abs(lp[0]);
+            }
+            if (byNorm.jshoulderr !== undefined){
+              var rp = B._jointBindPos(skel, byNorm.jshoulderr);
+              if (rp) rx = Math.abs(rp[0]);
+            }
+            if (lx !== null || rx !== null){
+              shX = { L: (lx !== null ? lx : rx), R: (rx !== null ? rx : lx) };
+            }
+          }
+        }catch(e){ shX = null; }
+      }
+      var legClearance = (typeof legClear === 'number' && legClear > 0) ? legClear : 0.005;
+      var hgt = maxY - minY;
       for (i = 0; i < dpos.count; i++){
         y = dpos.getY(i);
-        // Shoulder cutoff (bodies only): above 70% of the body's
-        // height the cross-section is shoulders/neck, not a column.
-        if (!isHead && y > minY + 0.70 * (maxY - minY)) continue;
+        // Above the body (collars, hat crowns): no body to push out
+        // of — the top band's profile does not describe this height.
+        // (Bodies only; heads keep the old behaviour exactly.)
+        if (!isHead && y > maxY + 0.005) continue;
+        var yFrac = (y - minY) / hgt;
+        // Neck zone: nothing pushes above 92% of the body's height
+        // (bodies only) — the neck cross-section is neck + traps,
+        // not one ellipse, and the per-axis fit already places
+        // collars correctly.
+        if (!isHead && yFrac > 0.92) continue;
         var prof = bands[bandOf(y)];
-        if (!prof || !prof.n || !prof.nearAxis) continue;
+        if (!prof || !prof.n) continue;
+        if (prof.legs){
+          // Two-column band: push out of the leg on this side.
+          var side = dpos.getX(i) < prof.cx ? prof.legs.L : prof.legs.R;
+          if (!side || !side.n) continue;
+          if (!(side.rx > 0) || !(side.rzF > 0) || !(side.rzB > 0)) continue;
+          var ldx = dpos.getX(i) - side.cx;
+          var ldz = dpos.getZ(i) - side.cz;
+          var lr = Math.sqrt(ldx * ldx + ldz * ldz);
+          // Axial verts (boot soles, crotch) sit under the limb, not
+          // inside it — the radial direction is undefined there.
+          if (lr < 0.015) continue;
+          var lrz = ldz >= 0 ? side.rzF : side.rzB;
+          var lnx = ldx / lr, lnz = ldz / lr;
+          var ler = 1 / Math.sqrt((lnx * lnx) / (side.rx * side.rx) + (lnz * lnz) / (lrz * lrz));
+          var ltarget = ler * 1.03 + legClearance;
+          // Safety net: never push a vertex more than 15cm in one pass.
+          if (ltarget - lr > 0.15) ltarget = lr + 0.15;
+          if (lr < ltarget){
+            var nx2 = side.cx + lnx * ltarget;
+            // Never cross the midline into the other leg (inner-thigh
+            // verts stop at the midline, in the crotch gap).
+            if (side === prof.legs.L && nx2 > prof.cx - 0.002) nx2 = prof.cx - 0.002;
+            if (side === prof.legs.R && nx2 < prof.cx + 0.002) nx2 = prof.cx + 0.002;
+            dpos.setXYZ(i, nx2, y, side.cz + lnz * ltarget);
+          }
+          continue;
+        }
+        if (!prof.nearAxis) continue;
         if (!(prof.rx > 0) || !(prof.rzF > 0) || !(prof.rzB > 0)) continue;
         var dx = dpos.getX(i) - prof.cx;
         var dz = dpos.getZ(i) - prof.cz;
         var r = Math.sqrt(dx * dx + dz * dz);
-        var rz = dz >= 0 ? prof.rzF : prof.rzB;
         var nx = r > 1e-9 ? dx / r : 0;
         var nz = r > 1e-9 ? dz / r : 1;
-        var er = 1 / Math.sqrt((nx * nx) / (prof.rx * prof.rx) + (nz * nz) / (rz * rz));
-        var target = er * 1.03 + 0.005;
+        var er;
+        if (prof.cluster && prof.radial){
+          // Radial surface (the true boxy cross-section), linearly
+          // interpolated between adjacent angular bins.
+          var ang = Math.atan2(dz, dx);
+          var f = (ang + Math.PI) / (2 * Math.PI) * 16;
+          var b0 = Math.floor(f) % 16, b1 = (b0 + 1) % 16, fr = f - Math.floor(f);
+          er = prof.radial[b0] * (1 - fr) + prof.radial[b1] * fr;
+        } else {
+          var rz = dz >= 0 ? prof.rzF : prof.rzB;
+          er = 1 / Math.sqrt((nx * nx) / (prof.rx * prof.rx) + (nz * nz) / (rz * rz));
+        }
+        // Chest bands (the torso-cluster profile) get the limb
+        // clearance: 12mm of genuine garment standoff on top of the
+        // measured radial surface. Standard bands keep the proven
+        // 5mm on the ellipse.
+        var clear = prof.cluster ? 0.012 : 0.005;
+        var target = er * 1.03 + clear;
+        // Shoulder zone (above 85% height): inboard verts push only
+        // for a SMALL clearance fix (<=30mm) when the slot is a
+        // strap slot (BRASSIERE/OUTFITS/TOPS — guardSmall, the
+        // default). Straps sit inboard, in hollows the band profile
+        // fills — they need a relocation-scale push (~60mm) to reach
+        // the torso surface, and pushing them flings them off the
+        // shoulder. Broad panels (JACKETS — guardSmall false) push
+        // freely: on a morphed target their upper chest needs the
+        // same 30-130mm, and blocking it leaves the skin bursting
+        // through the upper chest. The distance cannot separate the
+        // two cases (their push histograms overlap), so the guard
+        // is by slot. Without resolved shoulder joints, nothing
+        // pushes up here (fail safe).
+        if (!isHead && yFrac > 0.85){
+          if (!shX) continue;
+          var jx = dpos.getX(i) < prof.cx ? shX.L : shX.R;
+          if (Math.abs(dpos.getX(i) - prof.cx) < jx - 0.01 && guardSmall !== false && target - r > 0.03) continue;
+        }
         // Safety net: never push a vertex more than 15cm in one pass.
         // A correct profile never needs more (the waistband fix needed
         // ~9cm); the cap bounds the damage if a profile is ever wrong.
