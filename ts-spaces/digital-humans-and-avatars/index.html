@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<link rel="icon" href="data:,"/>
+<title>Digital Humans and Avatars — The Complete-Character Sweep</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f4f2; --surface:#ffffff; --surface2:#eceee9; --ink:#14161a; --muted:#5b6068; --line:#d9dbd6;
+  --teal:#0f766e; --teal2:#ccfbf1; --amber:#92400e; --amber-bg:#fef3c7; --red:#991b1b; --red-bg:#fee2e2; --green-bg:#dcfce7; --green:#166534;
+  --radius:18px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0f1113; --surface:#17191c; --surface2:#1e2126; --ink:#eef0ee; --muted:#a8adb3; --line:#2a2e33; --teal:#2dd4bf; --teal2:#134e4a; --amber-bg:#451a03; --amber:#fcd34d; --red-bg:#450a0a; --red:#fca5a5; --green-bg:#052e16; --green:#86efac; }
+}
+*{box-sizing:border-box} html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Source Serif 4",Georgia,serif;font-size:17px;line-height:1.6}
+h1,h2,h3,h4,.sans{font-family:Archivo,system-ui,sans-serif;letter-spacing:-.02em}
+.mono{font-family:"IBM Plex Mono",monospace}
+a{color:var(--teal);text-decoration-thickness:1px;text-underline-offset:3px}
+button{min-height:44px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px 64px}
+.topnav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topnav-in{max-width:1120px;margin:0 auto;padding:10px 20px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.topnav-in::-webkit-scrollbar{display:none}
+.topnav a{white-space:nowrap;font-family:Archivo,sans-serif;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink);text-decoration:none;padding:10px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface)}
+.hero{padding:36px 0 8px}
+.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--teal);font-weight:600}
+.hero h1{font-size:clamp(38px,7vw,72px);line-height:.92;margin:12px 0 16px;font-weight:900}
+.hero h1 em{font-style:normal;color:var(--teal)}
+.lede{font-size:19px;line-height:1.55;max-width:760px;color:var(--muted)}
+.principle{margin:28px 0;background:var(--ink);color:var(--bg);border-radius:20px;padding:24px}
+@media(prefers-color-scheme:dark){.principle{background:#eef0ee;color:#111}}
+.principle h2{margin:0 0 8px;font-size:22px}
+.principle p{margin:0;opacity:.85;max-width:720px}
+.toggles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:18px}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;background:color-mix(in srgb, currentColor 6%, transparent);border:1px solid color-mix(in srgb, currentColor 18%, transparent);border-radius:12px;padding:12px 14px;font-family:Archivo,sans-serif;font-weight:700;font-size:14px}
+.switch{width:48px;height:28px;border-radius:999px;background:var(--teal);border:none;position:relative;cursor:pointer;flex-shrink:0}
+.switch::after{content:"";position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:white;transition:.2s}
+.switch.off{background:#6b7280}.switch.off::after{right:auto;left:3px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0}
+@media(max-width:700px){.stats{grid-template-columns:1fr 1fr}}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.stat b{font-family:Archivo,sans-serif;font-size:26px;display:block;line-height:1}
+.stat span{font-size:13px;color:var(--muted);line-height:1.3;display:block;margin-top:6px}
+section{margin-top:44px}
+.sec-head{display:flex;gap:16px;align-items:flex-start;margin-bottom:16px}
+.sec-num{font-family:"IBM Plex Mono",monospace;font-size:12px;background:var(--teal);color:white;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;margin-top:4px;font-weight:700}
+.sec-head h2{margin:0;font-size:28px;line-height:1.05}
+.sec-head p{margin:6px 0 0;color:var(--muted);max-width:700px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:800px){.grid3,.grid2{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+.card h3{margin:0 0 8px;font-size:19px}
+.card p{margin:0;color:var(--muted);font-size:15.5px}
+.card p+p{margin-top:8px}
+.badge{display:inline-flex;align-items:center;padding:4px 9px;border-radius:999px;font-family:"IBM Plex Mono",monospace;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.b-green{background:var(--green-bg);color:var(--green)} .b-amber{background:var(--amber-bg);color:var(--amber)} .b-red{background:var(--red-bg);color:var(--red)} .b-teal{background:var(--teal2);color:var(--teal)}
+.kv{list-style:none;margin:14px 0 0;padding:0;border-top:1px solid var(--line)}
+.kv li{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.kv li span:first-child{color:var(--muted)} .kv li span:last-child{font-weight:600;text-align:right;font-family:Archivo,sans-serif}
+.pipeline{list-style:none;margin:0;padding:0;counter-reset:step}
+.pipeline li{display:grid;grid-template-columns:44px 1fr;gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}
+.pipeline li::before{counter-increment:step;content:counter(step);width:36px;height:36px;border-radius:50%;background:var(--surface);border:1.5px solid var(--teal);color:var(--teal);display:grid;place-items:center;font-family:Archivo,sans-serif;font-weight:800;font-size:14px}
+.pipeline b{font-family:Archivo,sans-serif} .pipeline p{margin:2px 0 0;color:var(--muted);font-size:15px}
+.table-wrap{overflow:hidden;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{font-family:Archivo,sans-serif;text-align:left;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:12px 14px;border-bottom:1px solid var(--line);background:var(--surface2)}
+td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:none}
+td:first-child{font-weight:700;font-family:Archivo,sans-serif;white-space:nowrap}
+@media(max-width:700px){ table,thead,tbody,tr,td{display:block} thead{display:none} tr{padding:10px 0;border-bottom:1px solid var(--line)} td{border:none;padding:4px 14px} td:first-child{white-space:normal;font-size:16px} }
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.filters button{font-family:Archivo,sans-serif;font-weight:700;font-size:13px;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;min-height:44px}
+.filters button.active{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.search{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:16px;margin-bottom:12px;min-height:48px}
+.callout{border-radius:16px;padding:18px 20px;border:1px solid var(--line);background:var(--amber-bg)}
+.callout h3{margin:0 0 6px} .callout p{margin:0;font-size:15px}
+.fixsteps{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+@media(max-width:900px){.fixsteps{grid-template-columns:1fr 1fr}} @media(max-width:500px){.fixsteps{grid-template-columns:1fr}}
+.fixsteps div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.fixsteps b{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--teal);display:block;letter-spacing:.08em}
+.fixsteps strong{font-family:Archivo,sans-serif;display:block;margin:6px 0 4px;font-size:15px}
+.fixsteps p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.45}
+footer{margin-top:48px;border-top:1px solid var(--line);padding-top:20px;color:var(--muted);font-size:13.5px}
+footer a{word-break:break-all}
+.small{font-size:13.5px;color:var(--muted)}
+.quote{font-size:18px;line-height:1.5;border-left:3px solid var(--teal);padding-left:16px;margin:16px 0;font-style:italic}
+</style>
+</head>
+<body>
+<nav class="topnav"><div class="topnav-in">
+<a href="#principle">Default-on</a><a href="#named">GNM + MPFB</a><a href="#pipeline">Pipeline</a><a href="#benchmark">Benchmark</a><a href="#hair">Hair</a><a href="#hands">Fingers</a><a href="#daz">Daz</a><a href="#pullins">Pull-ins</a><a href="#teardowns">Teardowns</a><a href="#traps">Traps</a>
+</div></nav>
+
+<div class="wrap">
+<header class="hero">
+<p class="eyebrow">Research sweep · November 18, 2026 · Forge3D + MPersona</p>
+<h1>Not statues.<br><em>Complete humans.</em></h1>
+<p class="lede">You named the problem exactly: Tripo-class generators make models that <strong>look</strong> right and do nothing — hair fused to the shoulders, fingers that never move, no mouth to talk with. This sweep covers the whole digital-human and avatar field — open pieces to pull in, closed pieces to tear down — and the pipeline that ships a character already alive.</p>
+<div class="stats">
+<div class="stat"><b>1.6k ★</b><span>Google GNM on GitHub — 178 forks, latest commit Nov 16, 2026</span></div>
+<div class="stat"><b>306,519</b><span>MPFB downloads on Blender Extensions — v2.0.18, rated 5.0/5</span></div>
+<div class="stat"><b>~700–800</b><span>Facial joints in a MetaHuman rig — the benchmark bar</span></div>
+<div class="stat"><b>65 bones</b><span>Mixamo Standard skeleton — every finger jointed</span></div>
+</div>
+</header>
+
+<!-- PRINCIPLE -->
+<section id="principle">
+<div class="principle">
+<h2>Your rule: fully articulated by default</h2>
+<p>Everything moves unless the user says it shouldn't. Blink, moving mouth, moving fingers, separate hair — on by default, opt-out per feature, never opt-in. Try the toggles — this is the default-output spec every export must pass.</p>
+<div class="toggles" id="toggles">
+<div class="toggle">Blink + eyes <button class="switch" aria-label="Toggle blink" data-on="true"></button></div>
+<div class="toggle">Talking mouth <button class="switch" aria-label="Toggle mouth" data-on="true"></button></div>
+<div class="toggle">Moving fingers <button class="switch" aria-label="Toggle fingers" data-on="true"></button></div>
+<div class="toggle">Separate hair groom <button class="switch" aria-label="Toggle hair" data-on="true"></button></div>
+<div class="toggle">Breath + idle <button class="switch" aria-label="Toggle breath" data-on="true"></button></div>
+</div>
+<p class="mono" id="toggleStatus" style="margin-top:14px;font-size:13px;opacity:.9">✓ Alive test: blink + breath + finger flex — PASS. Ready to export.</p>
+<p style="margin-top:10px;font-size:14px;opacity:.75">Default spec from the report (§14): separated fingers + full finger chains + natural-curl rest pose + pose library · eyeballs + eyelids with a blink cycle · jaw + mouth with visemes (ARKit-52 or Oculus 15-viseme) · separate hair groom · body rig with IK/FK + correctives · one-frame “alive” test before export.</p>
+</div>
+
+<div class="grid3" style="margin-top:14px">
+<article class="card"><span class="badge b-red">Statue symptom 01</span><h3 style="margin-top:10px">Hair fused to the body</h3><p>A static shell with no groom, no roots, no physics. It can't move, be simulated, LOD-swapped, or restyled. Looks fine in a thumbnail. Fails the second it animates.</p></article>
+<article class="card"><span class="badge b-red">Statue symptom 02</span><h3 style="margin-top:10px">Fingers that never move</h3><p class="quote" style="font-size:15px;margin:8px 0">“A rig can only bend fingers the mesh separates, so fused fingers move as one block whatever rigged them.”</p><p class="small">— Cosindra rigging guide, Nov 2026. The cause is in the mesh, not the rig.</p></article>
+<article class="card"><span class="badge b-red">Statue symptom 03</span><h3 style="margin-top:10px">No mouth to talk with</h3><p>No blendshapes, no jaw or eye bones, no mouth cavity, no teeth or tongue, no lip-sync path. Tripo and Meshy both auto-rig bodies now — the gap is specifically the face and the insides.</p></article>
+</div>
+</section>
+
+<!-- NAMED -->
+<section id="named">
+<div class="sec-head"><div class="sec-num">01</div><div><h2>The two you named — both verified, both top-tier</h2><p>You were right on both. GNM is the best open head model available in November 2026. MPFB is the best open full-body generator. Neither alone is complete — together with Anny/MHR and SkinTokens, they are the foundation.</p></div></div>
+<div class="grid2">
+<article class="card">
+<span class="badge b-green">Pull-in #1 · Verified live</span>
+<h3 style="margin-top:10px;font-size:24px">Google GNM — the head</h3>
+<p><strong>Generative aNthropometric Model.</strong> A parametric 3D statistical head covering head, face, neck, eyeballs, teeth, and tongue in <em>one unified statistical space</em> — with disentangled control over identity, expression, and head pose, plus pupil dilation and sclera/cornea shape that varies with identity.</p>
+<p>The paper claims it consistently outperforms FLAME on fitting target 3D face scans, geometric tracking fidelity, and generative expressiveness. Teeth + tongue in the same space is the differentiator for talking: Audio2Face-3D drives jaw/tongue/eyes, and GNM gives those parts real geometry.</p>
+<ul class="kv">
+<li><span>License</span><span>Apache 2.0 — code + weights</span></li>
+<li><span>Weights</span><span>google/gnm-v3 · gnm_head.npz</span></li>
+<li><span>Compute</span><span>CPU — statistical model, not a neural generator</span></li>
+<li><span>Backends</span><span>NumPy · JAX · PyTorch · TensorFlow</span></li>
+<li><span>What it lacks</span><span>No facial rig, no hair, no body</span></li>
+</ul>
+<p class="small" style="margin-top:12px">⚠️ Two different SHA-256 checksums appeared in different mirrors for gnm-v3 — do not quote a checksum without re-checking. Stated limitation: trained on binary gender categories and four broad demographic groups.<br>Sources: <a href="https://github.com/google/GNM">github.com/google/GNM</a> · <a href="https://arxiv.org/abs/2607.23687">arXiv 2607.23687</a></p>
+</article>
+<article class="card">
+<span class="badge b-green">Pull-in #1 · Blender side · Verified live</span>
+<h3 style="margin-top:10px;font-size:24px">MPFB — the body generator</h3>
+<p><strong>MakeHuman Plugin for Blender</strong> (you said “MFPB body replacer”). One click from nothing to a rigged, textured, animation-ready human: body, face, skin, eyes, hair, clothes, rig and weight painting, directly in the viewport. Parametric sliders for age, weight, muscle, height, proportions, and detailed face/body.</p>
+<p>Use it as a <strong>headless Blender pipeline stage</strong>, not an embedded library: the code is GPL, but “what you make is yours, commercial work included.” It is also the fastest complete baseline to test every other stage against.</p>
+<ul class="kv">
+<li><span>Version</span><span>2.0.18 · Oct 10, 2026 · 43.8 MB</span></li>
+<li><span>Requires</span><span>Blender 4.2 LTS+</span></li>
+<li><span>License</span><span>GPL-3.0+ code · CC0 core assets</span></li>
+<li><span>Rigs</span><span>Standard · Game-engine · Mixamo · Rigify (IK/FK)</span></li>
+<li><span>What it lacks</span><span>No facial rig ships with it</span></li>
+</ul>
+<p class="small" style="margin-top:12px">Install “MakeHuman system assets” first (267 MB, CC0) — skins, eyes, teeth and proxy meshes the other libraries assume. Community assets can carry other licenses — check per asset before shipping.<br>Source: <a href="https://extensions.blender.org/add-ons/mpfb/">extensions.blender.org/add-ons/mpfb</a></p>
+</article>
+</div>
+<div class="card" style="margin-top:14px"><h3>How the four combine</h3><p>MPFB (or Anny/MHR parameters) defines the <strong>body</strong> · GNM defines the <strong>head</strong>, including the mouth interior that makes talking believable · <strong>SkinTokens</strong> rigs the combined mesh with a game-standard skeleton · the <strong>face rig is the one piece none of them ships</strong> — build it from GNM's expression basis + ARKit-52 targets + the CC0 MakeHuman visemes. Graft the head at the neck, and remember the MetaHuman lesson: neck skin belongs to the face side, down to the collarbones.</p><p class="small" style="margin-top:8px">✓ Anny license — updated Nov 18, 2026: the repo LICENSE was read directly and is Apache 2.0, clean. Only the smplx-topology mode (for SMPL-X interoperability) and some optional downloadable assets are non-commercial — and neither is needed. MHR was also verified Apache-2.0. An earlier audit flag that called Anny “Apache-2.0 with a non-commercial exception” referred to those optional parts, not the core model.</p></div>
+</section>
+
+<!-- PIPELINE -->
+<section id="pipeline">
+<div class="sec-head"><div class="sec-num">02</div><div><h2>The combined pipeline — open and shippable</h2><p>Ten stages from text/image to a talking, blinking, finger-moving character. Every stage below is open or cleanly usable, except where flagged “verify.”</p></div></div>
+<div class="card"><ol class="pipeline">
+<li><div><b>Generate + condition</b><p>TRELLIS.2 / Pixal3D / TripoSG produce the base mesh. New conditioning stage: separate fused fingers, separate hair from the body, enforce T/A-pose, clean topology. This stage is what kills the statue problem at the source.</p></div></li>
+<li><div><b>Parametric body</b><p>Anny / MHR (both Apache 2.0 — Anny verified directly from its repo LICENSE, Nov 18, 2026; skip its optional smplx-topology mode and optional NC assets, neither is needed) for body parameters; MPFB as the Blender-side generator and reference implementation.</p></div></li>
+<li><div><b>Head &amp; face — GNM</b><p>GNM replaces/augments FLAME 2023 Open: identity + expression + pose in one space, with eyes/teeth/tongue geometry.</p></div></li>
+<li><div><b>Hair — separate groom</b><p>Strands rooted to the scalp, authored in Blender curves or GroomLab, exported as Alembic grooms (UE Groom) + auto-generated cards for game LODs. Never ship hair fused to the body.</p></div></li>
+<li><div><b>Rig — SkinTokens</b><p>MIT auto-rig. Verify hand coverage; add full 15-joint finger chains + jaw + eye bones if absent. Face rig from the GNM expression basis (ARKit-52). RBF/pose-space correctives for shoulders, neck, elbows, knees.</p></div></li>
+<li><div><b>Clothing</b><p>GarmentCode programs / ChatGarment / GarmentDiffusion (verify each license) · Seamly2D (GPLv3+) for pattern drafting · Blender cloth / Chaos Cloth for simulation. Garments as separate simulated meshes, not painted on.</p></div></li>
+<li><div><b>Skin &amp; materials</b><p>Poly Haven + ambientCG (both CC0) PBR sets · procedural skin (MPFB-style) · 4K–8K maps with wrinkle blending driven by expression weights.</p></div></li>
+<li><div><b>Animation</b><p>MediaPipe Pose/Hands (Apache 2.0) for video mocap · MoMask / MotionGPT3-class text-to-motion retargeted from SMPL space onto the character's own rig · Mixamo library as starter clips (royalty-free for own projects, no redistribution of raw files).</p></div></li>
+<li><div><b>Talking</b><p>Audio2Face-3D SDK (MIT) drives jaw/tongue/eyes/emotion on the GNM head · MuseTalk (MIT) for 2D video lip-sync · uLipSync (MIT) / OpenFaceFX (MIT) for engine-side real-time lip-sync · MakeHuman CC0 visemes as the blendshape seed.</p></div></li>
+<li><div><b>Export</b><p>VRM 1.0 (avatars/VTuber) · glTF/FBX (engines) · Alembic/USD (grooms) — with per-asset license metadata embedded, the VRM lesson.</p></div></li>
+</ol>
+<p class="small" style="margin-top:14px"><strong>Still missing in the open stack:</strong> (a) a facial rig generator, (b) a clean strand-hair generator (PERM is gated, DiffLocks is non-commercial), (c) a clean garment generator (licenses unverified), (d) grasp synthesis (MANO-gated). Those four are the innovation surface — build on top here.</p>
+</div>
+</section>
+
+<!-- BENCHMARK -->
+<section id="benchmark">
+<div class="sec-head"><div class="sec-num">03</div><div><h2>The benchmark bar — what “top level” actually means</h2><p>Not a vibe. A checklist, set by MetaHuman piece by piece and by the two games every 2026 roundup puts on top.</p></div></div>
+<div class="grid2">
+<article class="card"><h3>MetaHuman, piece by piece</h3>
+<ul class="kv">
+<li><span>Face joints</span><span>~700–800</span></li>
+<li><span>Expression channels</span><span>52 ARKit blendshapes, 1:1</span></li>
+<li><span>Volume joints</span><span>Skull, Jaw, Nose, Teeth, Tongue 1–4…</span></li>
+<li><span>Rig Logic</span><span>Hundreds of controls → joints + wrinkle maps</span></li>
+<li><span>Body</span><span>5 spine bones · RBF correctives · max 8 influences</span></li>
+<li><span>Hair</span><span>Separate grooms · strands high LOD, cards low</span></li>
+<li><span>Skin</span><span>Up to 8K on scan-based characters</span></li>
+<li><span>Price</span><span>Free under $1M/yr · any engine since UE 5.6</span></li>
+</ul>
+<p class="small" style="margin-top:10px">The one open piece: <strong>DNA Calibration</strong> (Epic, GitHub, C++/Python) — the library for MetaHuman's .dna rig format. Markerless Motion Capture plugin (UE 5.8, June 2026) is free under the standard Unreal license: full body + hands/fingers + face from ordinary video, local processing. Independent check: 9.5 min processing for 24s of 4K video.</p></article>
+<article class="card"><h3>The distilled bar for any character</h3><p>A top-level character in November 2026 has:</p><p style="margin-top:10px">✓ Scanned or statistically-grounded body and face<br>✓ Face rig with 50+ expression channels (ARKit-52 is the interop baseline) plus jaw/teeth/tongue<br>✓ Eyes that blink and track<br>✓ Fully jointed fingers<br>✓ Hair as a separate simulated groom with card fallbacks<br>✓ Corrective deformation (RBF / pose-space drivers)<br>✓ PBR skin, 4K–8K maps, wrinkle blending<br>✓ LODs that degrade gracefully</p><p style="margin-top:10px">The common thread across Hellblade II, Death Stranding 2 and MetaHuman is <strong>performance capture driving a rig with real anatomy underneath</strong> — not a static mesh. Realism is a stack: material accuracy + lighting response + animation fidelity + world consistency.</p></article>
+</div>
+<div class="table-wrap" style="margin-top:14px"><table><thead><tr><th>Game</th><th>Engine</th><th>What sets the bar</th></tr></thead><tbody>
+<tr><td>Hellblade II (2024)</td><td>UE5</td><td>Most photorealistic characters in any game to date; MetaHuman-grade facial performance capture with micro-expressions; seamless cutscene ↔ gameplay, no quality dip</td></tr>
+<tr><td>Death Stranding 2 (2025)</td><td>Decima</td><td>“In a league of its own” — photogrammetry scanning of actors; face and fabric close-ups</td></tr>
+<tr><td>Horizon Forbidden West</td><td>Decima</td><td>Every NPC as detailed as Aloy — noted weak point: hair</td></tr>
+<tr><td>The Last of Us Part I/II</td><td>Proprietary</td><td>Faces and eyes that hold up in motion, not only in cutscenes</td></tr>
+<tr><td>Red Dead Redemption 2</td><td>RAGE</td><td>Characters change over time — hair/facial-hair growth, weight gain/loss</td></tr>
+<tr><td>Alan Wake 2 · Cyberpunk 2077 · RE Requiem · GTA VI (trailers)</td><td>Northlight / REDengine / RE / RAGE</td><td>Most advanced rendering · most impressive open world · extremely detailed cutscene faces · crowd and wet-street fidelity</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- HAIR -->
+<section id="hair">
+<div class="sec-head"><div class="sec-num">04</div><div><h2>Hair — why Tripo hair fails, and the fix</h2><p>Professional game hair is its own asset. Generated hair is a lump baked into the body mesh. Those are different things, and no downstream tool converts one into the other.</p></div></div>
+<div class="grid3">
+<article class="card"><h3>Hair cards</h3><p>Flat polygon strips with alpha-masked hair textures. <strong>The industry standard for games</strong> — performant and controllable.</p></article>
+<article class="card"><h3>Strand-based</h3><p>Real curves/tubes per strand. Highest quality — film and high-end real-time. UE Groom imports Alembic strands, simulates per-strand via Niagara, falls back to cards at distance. Viable on PC/console mid-to-high-end in 2026, not mobile/Switch-class.</p></article>
+<article class="card"><h3>Shell / cap hair</h3><p>A solid mesh shaped as a hairstyle. Mobile and stylized only. <strong>This is what generators ship</strong> — and why it reads as stiff and fused to the shoulders.</p></article>
+</div>
+<p class="sans" style="font-weight:800;margin:20px 0 10px">The fix — a separate-hair pipeline, five steps</p>
+<div class="fixsteps">
+<div><b>STEP 1</b><strong>Segment</strong><p>Detect the hair region on the generated mesh; extract or fit a scalp + hair volume.</p></div>
+<div><b>STEP 2</b><strong>Generate strands</strong><p>From the hair volume (PERM / HairStep / UniHair-class) or fit a groom library to the head.</p></div>
+<div><b>STEP 3</b><strong>Author</strong><p>Clean the groom in Blender curves or GroomLab (Apache 2.0).</p></div>
+<div><b>STEP 4</b><strong>Derive LODs</strong><p>Alembic grooms for UE Groom and/or auto-generated cards (Strands2Cards-class) for the game LOD.</p></div>
+<div><b>STEP 5</b><strong>Simulate</strong><p>Guide strands only — simulate a subset, interpolate the rest (Blender Hair Dynamics, UE Niagara).</p></div>
+</div>
+<div class="callout" style="margin-top:14px"><h3>The coily / curly gap — name it plainly</h3><p>Cards go visibly polygonal for highly curled styles, and coily hair loses fidelity at limited card counts. A June 2026 FAccT study reviewed 6,864 SIGGRAPH/TOG papers and confirmed the field's algorithms targeted pale skin and straight hair — methods designed for coiled geometry are needed, not just more compute. DiffLocks (teardown #3) is the bar here: first to reconstruct highly curled/afro hair from one image, 100K strands — but non-commercial, so reimplement, don't pull in.</p></div>
+<div class="table-wrap" style="margin-top:14px"><table><thead><tr><th>Hair tool</th><th>License</th><th>Verdict</th></tr></thead><tbody>
+<tr><td>Blender hair curves + Geometry Nodes</td><td>GPL (in Blender)</td><td><span class="badge b-green">Pull-in</span> Full grooming, Principled Hair BSDF, Alembic/USD export. GroomExporter add-on writes the UE Groom schema — scale 100× (m→cm) for UE.</td></tr>
+<tr><td>GroomLab 0.49.1</td><td>Apache 2.0 (site claim; repo not opened)</td><td><span class="badge b-green">Pull-in</span> Top grooming candidate — guides + 60+ node graph, .groom format, Alembic/USD export for Arnold/V-Ray/RenderMan/Unreal/Unity.</td></tr>
+<tr><td>HairStep (CVPR 2023)</td><td>Code appears MIT — verify</td><td><span class="badge b-amber">Verify</span> Strand model from one image. HiSa/HiDa datasets are non-commercial research only.</td></tr>
+<tr><td>PERM (ICLR 2025)</td><td>Code open; reconstruction Adobe-gated</td><td><span class="badge b-amber">Partial</span> Parametric model is a pull-in; single-view reconstruction needs an individual Adobe license. Weak on curly/kinky hair.</td></tr>
+<tr><td>DiffLocks (CVPR 2025)</td><td>Non-commercial research only</td><td><span class="badge b-red">Teardown only</span> Single image → 100K strands of 256 points. Commercial via Meshcapade sales.</td></tr>
+<tr><td>Strands2Cards (SIGGRAPH Asia 2025)</td><td>Paper only, no code</td><td><span class="badge b-red">Teardown</span> Automatic strands → cards, 100k+ strands, best on curly/wavy volume. Reimplement.</td></tr>
+<tr><td>XGen / Ornatrix / Yeti / Houdini groom</td><td>Closed</td><td><span class="badge b-red">Teardown only</span> Maya $2,010/yr ($255/mo); Houdini Indie $299/yr, Core $1,475/yr, FX $3,505/yr.</td></tr>
+</tbody></table></div>
+<p class="small" style="margin-top:10px">History for scale: AMD TressFX (Tomb Raider, 2013) was the first real-time per-strand hair physics in a game; NVIDIA HairWorks gave Geralt ~30,000 hairs in The Witcher 3 (115,000 in close-ups, ~6,000 in the beard).</p>
+</section>
+
+<!-- HANDS -->
+<section id="hands">
+<div class="sec-head"><div class="sec-num">05</div><div><h2>Fingers — the same statue problem, in the hand</h2><p>Generators output mitten-like fused hands. No auto-rigger can fix that after the fact. The fix is upstream — separated geometry — plus a rig that always includes full finger chains.</p></div></div>
+<div class="grid2">
+<article class="card"><h3>What a professional hand is</h3><p>Wrist + per-finger chains: proximal / intermediate / distal phalanges for the four fingers; metacarpal + two phalanges for the thumb — <strong>15 finger joints per hand</strong> in MANO terms, plus palm/carpal structure. Poses need per-finger curl + thumb opposition + spread; grasping additionally needs contact/collision, not just rotation.</p><p style="margin-top:10px">Mixamo skeleton LODs tell the story: <strong>Standard 65 bones</strong> (every finger jointed) · 3-Chain 49 · 2-Chain 41 · <strong>No Fingers 25</strong> (hand moves as one piece). No jaw bone in any of them.</p><p style="margin-top:10px">VRChat requires thumb, index and middle finger bones mapped for full IK — without them “your avatar will not be able to crouch, and its feet will not automatically step.” Finger tracking retargets rotations only, and computes pinch from thumbtip-to-fingertip distance.</p></article>
+<article class="card"><h3>The shippable open hand stack</h3>
+<ul class="kv">
+<li><span>MediaPipe Hand Landmarker</span><span>Apache 2.0 · Pull-in</span></li>
+<li><span>NVIDIA SOMA-X hand</span><span>Apache 2.0 · Pull-in</span></li>
+<li><span>Mixamo Standard (65)</span><span>Use as a stage</span></li>
+<li><span>Rigify / Auto-Rig Pro / AccuRIG</span><span>GPL / $50 / free</span></li>
+<li><span>MANO (MPI)</span><span>Non-commercial · Teardown</span></li>
+</ul>
+<p style="margin-top:12px">MediaPipe gives 21 3D landmarks per hand + handedness, on-device, 20–30 FPS on GPU in web examples. SOMA-X is the MANO replacement: a parametric hand mesh ~2&nbsp;mm from the MANO mesh. Caveat: the mano2soma-x regressor was trained on research-only data — treat the regressor as a research asset; the SOMA-X hand data itself is Apache 2.0.</p>
+<p style="margin-top:10px"><strong>Default-output rule:</strong> (a) separated finger geometry, (b) full 15-joint-per-hand chain, (c) rest pose with natural curl, (d) pose library — fist, point, open, pinch, grasp — unless the user opts fingers out.</p></article>
+</div>
+</section>
+
+<!-- TALKING + PLATFORMS strip -->
+<section>
+<div class="sec-head"><div class="sec-num">06</div><div><h2>Talking, real-time &amp; VTuber — the clean picks</h2><p>Honest landscape verdict from the research: “No HeyGen-grade, cleanly-licensed, self-hostable avatar model exists off-the-shelf today.” Every open option is non-commercial, API-only, or permissive-code-but-contaminated. These are the ones that survive that filter.</p></div></div>
+<div class="grid3">
+<article class="card"><span class="badge b-green">MIT · Pull-in</span><h3 style="margin-top:10px">MuseTalk 1.5 — video lip-sync</h3><p>Best cleanly-shippable lip-sync. Real-time 30fps+ on a V100; runs on a 4&nbsp;GB laptop GPU in fp16; 256×256 face; no InsightFace dependency (DWPose + S3FD). Caveat: HF tag says creativeml-openrail-m while the README says “commercial OK” — reconcile in legal review.</p></article>
+<article class="card"><span class="badge b-green">MIT · Pull-in</span><h3 style="margin-top:10px">uLipSync family — engine lip-sync</h3><p>MFCC-based real-time lip-sync: uLipSync for Unity (v3.1.4, first-class VRM support), wlipsync for web/WASM, pylipsync for Python. Plus OpenFaceFX (MIT) — clean-room FaceFX replacement, Oculus/Meta 15-viseme set, JSON/CSV output.</p></article>
+<article class="card"><span class="badge b-green">Apache 2.0 · Pull-in</span><h3 style="margin-top:10px">MediaPipe — perception</h3><p>Pose / Hand / Face Landmarkers, Apache 2.0 at all three layers (repo, package, .task models). Pose Lite ~5.5&nbsp;MB / Full ~9.0&nbsp;MB / Heavy ~29.2&nbsp;MB. MediaPipe 1.2.2 released Nov 3, 2026. Plus MMPose/RTMPose (Apache 2.0, 133 whole-body keypoints).</p></article>
+<article class="card"><h3>Talking video — pull-in candidates</h3><p>LatentSync 1.6 (Apache code, OpenRAIL++ weights; 18&nbsp;GB VRAM; 512×512; offline only — <strong>requires InsightFace, which is non-commercial: swap the detector</strong>) · InfiniteTalk / Wan2.2-S2V-14B / ditto-talkinghead (Apache 2.0) · LAM (Apache 2.0, single-image 3DGS head). Wav2Lip, Sonic, FLOAT: teardown only.</p></article>
+<article class="card"><h3>VTuber — open stack</h3><p>Inochi2D (BSD-2-Clause, open 2D puppets) · Kalidoface 3D (free, open, browser) · VPupPr (free, open, VRM) · Iki (MIT, web puppets, agent-buildable via MCP) · AITuber OnAir (MIT). Live2D Cubism is the closed standard: FREE tier caps at 1 texture ≤2048px, 100 ArtMeshes, 30 params; PRO indie ~$105/yr, business ~$484/yr.</p></article>
+<article class="card"><h3>Avatar-video SaaS — the product bar (closed)</h3><p>HeyGen Creator $29/mo ($24 annual) · Synthesia Starter $19/mo · D-ID Lite $5.90/mo (personal only), Pro $29/mo. Teardown the UX and onboarding, not the models. Full pricing in the report §5.</p></article>
+</div>
+</section>
+
+<!-- DAZ -->
+<section id="daz">
+<div class="sec-head"><div class="sec-num">07</div><div><h2>Daz / Genesis — good reference, hard wall</h2><p>You have Daz access, and it's a genuinely good morph-driven render tool. It just can't go into anything you ship. Here's the line, in the EULA's own terms.</p></div></div>
+<div class="grid2">
+<article class="card"><h3>What it does well</h3><p>Free Daz Studio; Genesis 9 unified base figure; tens of thousands of figures, outfits, hairstyles, environments; fast morph + pose-library iteration; bridges to Blender/Unreal/Unity/Maya “textured, rigged, and ready to render”; Iray rendering (GPU-heavy, NVIDIA-centric).</p><ul class="kv"><li><span>Daz Studio</span><span>Free</span></li><li><span>Daz+</span><span>$69/yr or $8.99/mo</span></li><li><span>Daz Premier</span><span>$18.98/mo or $199/yr</span></li><li><span>Genesis 9 Starter bundles</span><span>~$29.95–$79.95</span></li></ul></article>
+<article class="card" style="border-color:var(--red)"><span class="badge b-red">Teardown / reference only</span><h3 style="margin-top:10px">The hard wall</h3><p>You may sell animations and renderings derived from the 3-D models. You shall <strong>not</strong> give, sell, rent, lease, sublicense, or otherwise transfer the 3-D Model(s); <strong>no reverse engineering, de-compiling, disassembly, or derivative works</strong> from the 3-D Model(s). “You are allowed to use the models, you do not own them. Renders of them are yours.”</p><p style="margin-top:10px">Games need a per-asset <strong>Interactive License</strong> where available — geometry shipping with the game is redistribution. No interactive license available = cannot be used in 3D games at all. 3D derivatives (e.g. prints) are personal use only. Even training on Genesis-derived geometry would be a derivative-work risk.</p></article>
+</div>
+<div class="card" style="margin-top:14px"><h3>What beats it</h3><p><strong>Photoreal real-time:</strong> MetaHuman (free under $1M, any engine since UE 5.6) · <strong>Game-ready hand-authored:</strong> Character Creator 5 ($299 Standard one-time, $479 Deluxe) · <strong>Open stack:</strong> MPFB + GNM + Anny/MHR + SkinTokens — clean licenses, no per-asset interactive licenses, full redistribution rights on outputs. Daz's weaknesses: fixed Genesis topology, the instantly-recognizable “Daz look,” per-asset licensing friction, Iray NVIDIA lock-in.</p></div>
+</section>
+
+<!-- PULL-INS -->
+<section id="pullins">
+<div class="sec-head"><div class="sec-num">08</div><div><h2>Ranked pull-ins — open, wire these up</h2><p>22 items, in priority order. “Verify” means the report could not confirm the license from the sources available — check the repo LICENSE file before pulling it in. Nothing here is presented as confirmed beyond what the report carries.</p></div></div>
+<input class="search" id="pullSearch" type="search" placeholder="Search pull-ins — try “hair”, “lip-sync”, “Apache”…"/>
+<div class="table-wrap"><table id="pullTable"><thead><tr><th>#</th><th>Item</th><th>License</th><th>Why it ranks here</th></tr></thead><tbody>
+<tr><td>1</td><td>Google GNM (head)</td><td>Apache 2.0 ✓ verified live</td><td>Best open head model; eyes/teeth/tongue in one space; beats FLAME</td></tr>
+<tr><td>2</td><td>MPFB (body generator)</td><td>GPL-3.0+ code ✓ · CC0 assets</td><td>One-click complete rigged human; outputs clean; reference implementation</td></tr>
+<tr><td>3</td><td>MediaPipe (Pose/Hands/Face)</td><td>Apache 2.0</td><td>Commercial-safe perception for mocap + hands + face; tiny models</td></tr>
+<tr><td>4</td><td>MuseTalk 1.5</td><td>MIT</td><td>Best cleanly-shippable lip-sync; 4 GB GPU; real-time</td></tr>
+<tr><td>5</td><td>uLipSync + wlipsync + pylipsync</td><td>MIT</td><td>Real-time MFCC lip-sync for Unity / web / Python; VRM-native</td></tr>
+<tr><td>6</td><td>OpenFaceFX</td><td>MIT</td><td>Clean-room FaceFX replacement; 15-viseme standard; JSON output</td></tr>
+<tr><td>7</td><td>GroomLab</td><td>Apache 2.0</td><td>Only open professional groom system (Maya/Blender/standalone)</td></tr>
+<tr><td>8</td><td>Blender hair curves + cloth</td><td>GPL (in Blender)</td><td>Full grooming + simulation; Alembic/USD export</td></tr>
+<tr><td>9</td><td>Poly Haven + ambientCG</td><td>CC0</td><td>Shippable PBR/HDRI library, no strings</td></tr>
+<tr><td>10</td><td>NVIDIA SOMA-X hand</td><td>Apache 2.0</td><td>The MANO replacement for hands</td></tr>
+<tr><td>11</td><td>LAM (3DGS head)</td><td>Apache 2.0</td><td>Clean feed-forward splat head from a single image</td></tr>
+<tr><td>12</td><td>Seamly2D</td><td>GPLv3+</td><td>Free parametric patterns; users own outputs</td></tr>
+<tr><td>13</td><td>Ara 3D Gen</td><td>Open (CC0 MakeHuman data)</td><td>Working browser generator: 900+ morphs, 219 sliders, Mixamo bones, 216 animations, GLB/FBX/OBJ</td></tr>
+<tr><td>14</td><td>MMPose / RTMPose</td><td>Apache 2.0</td><td>Fast whole-body keypoints incl. 133-point RTMW</td></tr>
+<tr><td>15</td><td>Inochi2D / Kalidoface / VPupPr / Iki / AITuber OnAir</td><td>BSD-2 / open / MIT</td><td>The open VTuber stack</td></tr>
+<tr><td>16</td><td>HairStep</td><td>Appears MIT — verify</td><td>Strand model from one image</td></tr>
+<tr><td>17</td><td>Digital Salon</td><td>API says MIT — verify</td><td>Interactive grooming + real-time strand sim, 10k–80k strands on a laptop GPU</td></tr>
+<tr><td>18</td><td>InfiniteTalk / Wan2.2-S2V / ditto-talkinghead</td><td>Apache 2.0</td><td>Long-form / 720p / real-time talking video</td></tr>
+<tr><td>19</td><td>M3-org/CharacterStudio</td><td>MIT</td><td>Open web character customizer</td></tr>
+<tr><td>20</td><td>ChatGarment / GarmentCode / GarmentDiffusion / Garment3DGen</td><td>Verify each</td><td>Garment generation — high value, licenses unconfirmed</td></tr>
+<tr><td>21</td><td>MoMask / MotionGPT3 / BiMoGen</td><td>Verify each</td><td>Text-to-motion; retargeting onto your rig is the real work</td></tr>
+<tr><td>22</td><td>FaceVerse code</td><td>BSD-2 code · data NC</td><td>Face model code; the dataset is the blocker</td></tr>
+</tbody></table></div>
+<p class="small" style="margin-top:10px">Also in the sweep: garments (GarmentCodeData — 115,000 programmatic garments; GarmageSet — 14,801), skin (Texturing.xyz is buy-or-teardown, <strong>no AI training</strong>), platforms (Avatar SDK, Avaturn Pro $800/mo, Genies free Unity-only, VTubeMe $7.99/avatar), and the VRM ecosystem (spec MIT; per-model license flags travel inside each .vrm file).</p>
+</section>
+
+<!-- TEARDOWNS -->
+<section id="teardowns">
+<div class="sec-head"><div class="sec-num">09</div><div><h2>Ranked teardowns — closed, learn and rebuild</h2><p>Study from public sources — docs, pricing, demos, papers — and rebuild original equivalents. Ranked by what there is to learn.</p></div></div>
+<div class="table-wrap"><table><thead><tr><th>#</th><th>Item</th><th>What to learn from it</th></tr></thead><tbody>
+<tr><td>1</td><td>MetaHuman (Epic)</td><td>The full bar: ~700–800 facial joints, ARKit-52, Rig Logic, DNA format, RBF correctives, strand grooms with card LODs, Markerless Mocap</td></tr>
+<tr><td>2</td><td>Hellblade II / Death Stranding 2</td><td>Photogrammetry + performance capture + material/lighting/animation stacks; seamless cutscene ↔ gameplay quality</td></tr>
+<tr><td>3</td><td>DiffLocks</td><td>Single-image 100K-strand generation incl. afro/coily hair — the hair-generation bar (NC license)</td></tr>
+<tr><td>4</td><td>Strands2Cards</td><td>Automatic strands → cards conversion (paper only — reimplement)</td></tr>
+<tr><td>5</td><td>PERM reconstruction</td><td>Single-view hair reconstruction (Adobe-gated; the parametric model itself is open)</td></tr>
+<tr><td>6</td><td>Marvelous Designer / CLO</td><td>Garment authoring + simulation UX</td></tr>
+<tr><td>7</td><td>Character Creator 5</td><td>Game-ready character authoring + export pipelines ($299)</td></tr>
+<tr><td>8</td><td>Daz / Genesis</td><td>Morph-driven iteration + pose libraries (EULA forbids any 3D reuse)</td></tr>
+<tr><td>9</td><td>XGen / Ornatrix / Yeti / Houdini groom</td><td>Professional grooming tools and node graphs</td></tr>
+<tr><td>10</td><td>GaussianAvatars / LHM++ weights</td><td>3DGS avatar quality (NC weights)</td></tr>
+<tr><td>11</td><td>GVHMR / WHAM / SMPL-X mocap</td><td>World-grounded video mocap quality (NC)</td></tr>
+<tr><td>12</td><td>MANO / HaMeR / WiLoR</td><td>Hand pose estimation + grasp synthesis (NC)</td></tr>
+<tr><td>13</td><td>HeyGen / Synthesia / D-ID</td><td>Avatar-video product and UX bar (SaaS, closed)</td></tr>
+<tr><td>14</td><td>Live2D Cubism</td><td>The 2D rigging standard</td></tr>
+<tr><td>15</td><td>GarmageNet</td><td>Unified garment pattern + 3D init (license conflicted)</td></tr>
+<tr><td>16</td><td>Sonic / Hallo3 / EchoMimic / OmniHuman-1</td><td>Talking-head quality bar (NC or no weights released)</td></tr>
+</tbody></table></div>
+<div class="callout" style="margin-top:14px"><h3>Two platform deaths and one acquisition — plan around them</h3><p><strong>Ready Player Me shut down Jan 31, 2026</strong> (Netflix acquired the company Dec 19, 2025) — creator, API and hosted avatars all offline; do not plan on it or benchmark against it as a live system. <strong>Meta Avatars SDK is End-of-Feature</strong> — v40.0.1 is the final release. <strong>Epic acquired Meshcapade</strong> (announced Feb 18, 2026, closed April 2026) — its platforms shut down April 18, 2026, and SMPL licensing moved to Max Planck Innovation, independent of Epic.</p></div>
+</section>
+
+<!-- TRAPS -->
+<section id="traps">
+<div class="sec-head"><div class="sec-num">10</div><div><h2>Traps &amp; gotchas — read before wiring anything</h2><p>Every trap in this field is license-shaped. These are facts from the report, carried with their hedges — not rules added on top.</p></div></div>
+<div class="grid2">
+<article class="card"><span class="badge b-red">Non-commercial family</span><h3 style="margin-top:10px">The whole MPI / SMPL family</h3><p>SMPL, SMPL-X, STAR, SUPR, DECA, EMOCA, VOCA, MANO, DiffLocks, MOYO — non-commercial research/education/artistic only, plus a patent on SMPL. Commercial licensing runs through Max Planck Innovation. VOCA is conflicting (MPI page says MIT, repo README says non-commercial) — treat as non-commercial until resolved.</p></article>
+<article class="card"><span class="badge b-red">Recurring pattern</span><h3 style="margin-top:10px">“Code is open, weights are not”</h3><p>LHM (conflicted: Apache vs CC BY-NC vs unstated) · LHM++ (CC BY-NC weights) · GaussianAvatars (CC-BY-NC-SA) · Sapiens (CC-BY-NC) · GarmageNet (CC BY-NC-ND despite an “open-sourced” claim) · PERM reconstruction (Adobe-gated) · HaMeR (MIT checkpoint, MANO-derived). Always check the weights, not just the code.</p></article>
+<article class="card"><span class="badge b-amber">Contamination</span><h3 style="margin-top:10px">Clean pipelines, dirty parts</h3><p><strong>InsightFace (non-commercial)</strong> contaminates LatentSync, LivePortrait, JoyVASA — swap to MediaPipe. <strong>Basel Face Model (NC)</strong> contaminates SadTalker. <strong>CodeFormer</strong> is NTU non-commercial. The original <strong>3D Gaussian Splatting</strong> code carries the Inria/MPII research license — audit the rasterizer in any 3DGS pull-in. A commercial dataset license does not cover MANO-derived hand files inside it (Open-AoE).</p></article>
+<article class="card"><span class="badge b-amber">Code ≠ assets</span><h3 style="margin-top:10px">Licenses that travel with the file</h3><p>VRM: the spec and loaders are MIT, but each model's embedded license flags govern that model. Live2D sample models are non-commercial even though the SDK is free for indie. MPFB/MakeHuman: code GPL/AGPL, core assets CC0, outputs clean. <strong>MB-Lab is the trap version</strong> — generated models default to AGPL v3. Ultralytics YOLO is AGPL-3.0. VRChat's SDK license is non-commercial. Hunyuan3D-2.1 and HunyuanVideo-Avatar exclude / are void in EU/UK/South Korea.</p></article>
+</div>
+
+<div class="card" style="margin-top:14px"><h3>Open questions — marked plainly, not guessed</h3><p>The report could not verify, and this page does not assert: licenses for GarmentCode, ChatGarment (Apache 2.0 evidenced only by a repo screenshot), Garment3DGen, NeuralHDHair, MonoHair, UniHair, AMS, Rhubarb Lip Sync, vid2anim, AccuRIG (no license page found), most text-to-motion repos, and GroomLab's actual repository (site claims Apache 2.0; repo not opened) · the LHM weights conflict · the GNM weights checksum discrepancy · whether SkinTokens covers full finger chains and facial rigging · Meta Codec Avatars, RODIN, Soul Machines, Uneeq, ZivaRT, Faceware, ZEPETO, Roblox, Apple Persona and others — named, not verified in detail · exact VRAM figures beyond those quoted. <strong>Resolved since the report:</strong> Anny's license was verified directly from its repo LICENSE on Nov 18, 2026 — Apache 2.0, clean (see §01).</p></div>
+</section>
+
+<footer>
+<p><strong>About this page.</strong> Built from the deep-research sweep dated November 18, 2026 (per-source notes read that day; “verified live” items were read in the research browser, the rest from web-index results). Every price, version, and license above is carried from that report with its hedge intact. Research is web-derived data — re-check a repo's LICENSE file before any commercial reliance.</p>
+<p style="margin-top:10px">Key primary sources: <a href="https://github.com/google/GNM">github.com/google/GNM</a> · <a href="https://arxiv.org/abs/2607.23687">arxiv.org/abs/2607.23687</a> · <a href="https://extensions.blender.org/add-ons/mpfb/">extensions.blender.org/add-ons/mpfb</a> · <a href="https://github.com/openfacefx/openfacefx/blob/HEAD/docs/COMPATIBILITY.md">OpenFaceFX compatibility doc</a> · <a href="https://cosindra.ai/guides/rig-character-ue5">Cosindra rigging guide (fused-finger fact)</a></p>
+</footer>
+</div>
+
+<script>
+(function(){
+  // Default-on toggles — in-memory demo of the opt-out principle
+  var status=document.getElementById('toggleStatus');
+  var btns=document.querySelectorAll('#toggles .switch');
+  function update(){
+    var off=[]; btns.forEach(function(b){ if(b.dataset.on!=='true') off.push(b.getAttribute('aria-label').replace('Toggle ','')); });
+    if(off.length===0){ status.textContent='✓ Alive test: blink + breath + finger flex — PASS. Ready to export.'; }
+    else{ status.textContent='⚠ Opted out: '+off.join(', ')+'. Export will ship without '+(off.length===1?'that feature':'those features')+' — user’s call, recorded as a per-feature flag.'; }
+  }
+  btns.forEach(function(b){ b.addEventListener('click',function(){ var on=b.dataset.on==='true'; b.dataset.on=String(!on); b.classList.toggle('off',on); update(); }); });
+  // Pull-in search filter
+  var input=document.getElementById('pullSearch');
+  var rows=document.querySelectorAll('#pullTable tbody tr');
+  input.addEventListener('input',function(){
+    var q=input.value.trim().toLowerCase();
+    rows.forEach(function(r){ r.style.display=(!q||r.textContent.toLowerCase().indexOf(q)>-1)?'':'none'; });
+  });
+})();
+</script>
+</body>
+</html>
