@@ -13,8 +13,8 @@ documented in `CUSTOMIZE-API.md`.
 ## What shipped
 
 **The brick** — `tools/bricks-2k26/BANNON_CUSTOMIZE.html`
-(`window.BANNON_CUSTOMIZE`, v1.1.0, kill switch
-`BANNON_CUSTOMIZE.enabled`). No UI. Eight operations:
+(`window.BANNON_CUSTOMIZE`, v1.5.0, kill switch
+`BANNON_CUSTOMIZE.enabled`). No UI. Nine operations:
 
 1. **Part swap** (`setPart`) — swap a real attire part mesh from a donor
    GLB onto the fighter, generalizing PR #268's hair swap: joint remap by
@@ -55,6 +55,15 @@ documented in `CUSTOMIZE-API.md`.
    blends (`setBodyBlend`) delegate to PR #268's `BANNON_BODY_MORPHS`.
    Sculpt reports honestly when the GLB carries no morph targets (every
    2K26 `.mcd` model — see Findings).
+9. **Beards** (`addBeard`, PS-7) — composite a beard layer onto the
+   head texture at a fixed UV rect per style (full / goatee / mustache /
+   sideburns), cut from CM Punk's real 2K26 face texture and tinted at
+   runtime (default Punk's natural brown; Big Cash's gray is a tint, not
+   a second asset). Beards are NOT parts: 2K26 has no beard mesh — the
+   beard is baked into the head texture, so this IS the 2K26 mechanism.
+   The beard layers UNDER face paint. While a beard is on, the target's
+   `M_Combinations` card is hidden (it renders as a flat white blob
+   without 2K26's hair shader); `removeBeard` / `reset` restore it.
 
 **Providers** — `registerProvider(kind, provider)` with kind `face` |
 `body` | `parts` | `hair` is the plug-in point for the pull-in lane's
@@ -349,8 +358,11 @@ at the thigh tops on Albert's broader thighs (the per-axis + band fit is
 a first version, not a perfect tailor); on a much larger target, a donor
 singlet's chest panel can sit inside the target's chest (the push-out
 stops below the shoulders); the body's briefs peek ~1cm above the
-tights' waistband; the face paint sits under the beard mesh (a separate
-mesh, so it overlays the paint); sculpt changes nothing visible on 2K26
+tights' waistband; the face paint sits under the `M_Combinations` card
+(2K26's hair-shader facial-hair card — the original note called it "the
+beard mesh", but it is a flat shader card, not a beard mesh — and it
+renders white without the hair shader, so PS-7's `addBeard` hides it
+while a texture beard is on); sculpt changes nothing visible on 2K26
 models (no morph targets — see Findings).
 
 ## PS-2 slot proof (2026-11-23, v1.2.0)
@@ -607,6 +619,131 @@ Engine changes in v1.4.0 (all in this PR):
   pass, including the real Pablo v2 file. CLI: required `target` +
   `hair`, `--out`, `--replace`, `--head-joint` (name or joints-list
   index, default J_Head), `--hair-mesh`, `--backup`/`--no-backup`.
+
+## PS-7 beard via head/face (2026-11-23, v1.5.0)
+
+The part-swap program's PS-7 lane closed the beard question: beards are
+NOT parts. The 122 facial-hair jtable entries (GOATEE 53 + MUSTACHE 43
++ SIDEBURNS 26) are all texture-mechanism — `FACIAL_HAIR_FULL_BEARD`
+has no jtable at all — and a mesh-name sweep across six GLBs (Nash,
+Punk, Mil, Hawk, Animal) found zero beard meshes. 2K26 bakes the beard
+into the head mesh + face texture, so the beard in Bannon is a
+composite layer on `M_Head`, built from a real bearded character's
+face texture: CM Punk's `head_caruncle_color` (the repo's
+`cm_punk/default_attire.glb` texture is pixel-identical to the Pablo
+v3 donor). Proof + renders:
+`docs/2k26-customize/PS7-BEARD-PROOF.md` and
+`docs/2k26-customize/renders/ps7-*.png`.
+
+Engine changes in v1.5.0 (all in this PR):
+
+- **Beard layers (`addBeard` / `removeBeard` / `getBeard` /
+  `listBeardStyles`).** Four styles (`full`, `goatee`, `mustache`,
+  `sideburns`) from `B.beardStyles`, each a grayscale strand-pattern
+  PNG under `assets/creation/beards/` + a fixed UV rect. The rect is
+  shared across 2K26 `M_Head` meshes: all of them share one UV
+  template (chin tip `(0.5, 0.997)`, nose tip `(0.5, 0.456)` —
+  identical on Punk, Goldust, Nash, Albert), so the same rect lands
+  on the same anatomy on every head — no per-head region lookup.
+  Color is a runtime tint (`_tintImage` / `_tintImageData`): the
+  tint scales by relative luminance (a strand at lum 0.5 comes out
+  exactly the tint color). Default tint is Punk's natural brown
+  (`#ad715f`, the dense-beard median); Big Cash's gray is `#8a8378`
+  (warm gray — neutral `#808080` read blue on skin). The beard
+  layers UNDER face paint (base → beard → paint → logos), so paint
+  wins overlaps and the wear-off hook fading paint reveals the beard.
+- **Extractor (`tools/customize/extract_beard.py`).** Builds the four
+  PNGs from Punk's face texture. Shape: region polygons read off a
+  gridded crop BY EYE (Hawk v4 lesson — programmatic RGB profiling
+  is unreliable on hairy textures: luminance, local variance, and
+  speckle density all failed to separate stubble from skin).
+  Strands: Punk's luminance (hue removed, so no skin tone leaks onto
+  another face). Strength: how much darker than the local skin field
+  each pixel is, where the skin field is the texture with the beard
+  region inpainted from surrounding skin and heavily blurred
+  (lighting-preserving, beard-free). Lips excluded (the
+  `transfer_beard.py` rect, feathered). The dense core reaches
+  alpha 1.0, so it covers a target's own baked beard (Nash's dark
+  circle goatee disappears under the gray full beard).
+- **`M_Combinations` handling.** Bearded characters carry an
+  `M_Combinations` mesh (Nash 5,456 verts, Punk 5,804, Albert 1,531)
+  — 2K26's hair-shader facial-hair card, rendered by the hair shader
+  in-game and flat white in our pipeline (no hair shader — the Hawk
+  face v4 defect, where the card was detached from the GLB). It
+  covers the chin/mouth region, so it hides the texture beard:
+  `addBeard` hides it while a beard is on (`_hidCombinations` flag,
+  `includeHidden` find so re-applies are idempotent) and
+  `removeBeard` / `reset` restore it (`_restoreCombinations`).
+  This is the ONLY facial-hair-adjacent mesh in 2K26, and it is not
+  a beard donor: grafting it would reproduce the Hawk mustache-blob
+  defect. The mesh path (brief path b) is therefore ruled out with
+  evidence — the texture path is the complete 2K26 mechanism.
+- **State.** The beard is part of the saved state (`st.beard =
+  { style, color, url, opacity }`, `_image`/`_rect`/
+  `_hidCombinations` runtime-only and stripped on save);
+  `applyCustomization` re-applies it via `addBeard` (which re-hides
+  the card), and `reset` clears it + restores the card.
+- **Known limits.** (1) On heads whose beard is BAKED into the
+  texture, the new beard layers OVER the baked beard (same caveat as
+  face paint on baked-paint heads). (2) The four styles are all cut
+  from Punk's beard — other donors (a longer beard, a different
+  curl) are future extractor runs, not new code. (3) The tint is
+  hex-only in v1; named colors / HSL are a UI concern.
+
+## PS-9 swap gate (2026-11-23, v1.5.0)
+
+The part-swap program's LAST lane: the gate that would have caught the
+hair-rigidity class, the `vector`-weight class, and the static-GLB class
+— at swap time, per slot, on the reference pool.
+`tools/mcd2glb/verify_swap_gate.py` (sibling of the converter gate suite;
+`verify_gate.py` untouched) + `tools/mcd2glb/swap_gate_pool.json` +
+`tools/customize/proof-ps9/` (the Stage C browser harness). Spec +
+per-slot results: `docs/2k26-customize/PS9-SWAP-GATE.md`; renders:
+`docs/2k26-customize/renders/ps9-*.png`.
+
+**Result: 21 PASS, 4 FAIL, 0 SKIP of 25 mesh slots.** Checks S0–S5: S0
+pool admissibility (crush-gated + canonical-skeleton targets; unskinned
+slot mesh = STATIC → SKIP-static); S1 no `vector` weight (strict, all
+JOINTS_* sets); S2 influence-complete; S3 hair chain must move on
+single-lock + roots bends (PS-6 bars); S4a dark pixels in the part bbox
+(bar 0.12 — calibrated: max 0.0437 on 28 renders); S4b posed collapse
+(C1 bands, posed-vs-bind on the same part); S4c browser raycast
+skin-vs-garment on the real setPart fit (any exposed vert FAILS); S5
+texture slots N/A by design (beards → PS-7, never mesh failures).
+
+The four fails: KNEE_PADS S1 (12.0% `vector` mass — renders looked clean;
+the gate caught what the eye couldn't); BRASSIERE S4c (1/254 verts, CHORD
+5 mm); OUTFITS S4c (3/443, STANDOFF 18.1 mm, hem/leg-hole edges); TOPS
+S4c (3/183, STANDOFF 13.6 mm, hem side seams). HAIR S3 passes (Melissa
+chain 187 bones; single-lock 0.101 m / 20 verts; roots 0.096 m / 267
+verts); the Pablo bob is PASS-with-fallback. The Big E SHOES variant
+fails S1 (83.9% vector — effectively unrigged).
+
+S4c is the calibrated piece: skin is only tested in bins the garment
+actually covers (per-half radial test + X-span check), and a vert counts
+as exposed only if its forward ray misses AND its reverse ray hits AND
+≥70% of its neighbours within 30 mm are covered — a local breach in
+covered territory, not a buried garment or a bare leg hole. Calibration
+case (Cody's tights → Albert): 0/402 exposed, 106 bare-region verts
+correctly excluded; a positive control (a 4 cm patch of the trunks sunk
+20 mm) flags exactly the 2 skin verts over the patch. Browser-only by
+design: the offline graft buries close garments 13–35 mm inside a fatter
+target, so a raycast on it measures the graft's fit, not the part.
+
+The eye-check caught what the gate can't: **skin visibly through both
+boots' shins on SHOES** (the calf is too wide for the boot — S4c excludes
+SHOES as partial coverage, and S4a can't see skin); the JACKETS torso
+renders UNDER Albert's singlet (and is buried inside the morphed Tensai
+chest); Albert's eyes render grey/blank at BASELINE (not a swap defect —
+joints, morphs, geometry, and texture content all ruled out by
+measurement; GPU render state). All three are routed with evidence in
+PS9-SWAP-GATE.md.
+
+Also established: the static class is FIXED in the repo (all four GLBs
+the donor index lists as `skinned:false` are now fully skinned — the
+index is stale; re-run `build_part_index.py`). JOINTS_1 vector-weight
+coverage is untestable on this pool (0 JOINTS_1 sets in all 37 pool
+GLBs) — re-run the gate against YOBJ merged GLBs when the pool extends.
 
 ## Gaps / follow-ups (not done, not claimed)
 

@@ -6,8 +6,10 @@ Wrestling Empire — change any character's NAME, HEIGHT, WEIGHT, FACE,
 BODY, HAIR, OUTFIT — change them into a completely different person if
 wanted. On every character, fully editable like a created superstar.
 
-Engine version: **1.1.0** (v1.0 = clothes/colors/logos/paint; v1.1 adds
-name, height, weight, face/body sculpt, body blends, and providers).
+Engine version: **1.5.0** (v1.0 = clothes/colors/logos/paint; v1.1 adds
+name, height, weight, face/body sculpt, body blends, and providers;
+v1.2 = slot-map fit; v1.3 = limb/garment/morph-aware fit; v1.4 =
+hair-chain copy + graft guard; v1.5 = beards).
 
 This document is the interface the arcade side's 2K26 EDIT screens call.
 The engine lives in `tools/bricks-2k26/BANNON_CUSTOMIZE.html`
@@ -27,6 +29,7 @@ await B.setPart(f, 'OUTFITS', 'assets/models/2k26/bret_hart/bret_hart_wrestleman
 B.setColor(f, 'WRIST', 0xff0000);         // bright red wrist tape
 await B.addLogo(f, 'M_Body', 20613, { u: 0.5, v: 0.5, w: 0.3, h: 0.3 });
 await B.setFacePaint(f, 'vpw2_02');       // green U-design paint
+await B.addBeard(f, 'full', { color: '#8a8378' }); // gray full beard
 B.setName(f, 'Locomotive Prime');         // rename
 B.setHeight(f, 2.03);                     // grow to 2.03 m
 B.setWeight(f, 145, 120);                 // 145 kg from a 120 kg base
@@ -36,7 +39,7 @@ B.saveCustomization('LOCOMOTIVE', f);     // persists to localStorage
 ```
 
 Every operation returns `{ ok: true, ... }` or `{ ok: false, reason }`
-(never throws). Async operations (part swaps, logos, paint) return
+(never throws). Async operations (part swaps, logos, paint, beards) return
 Promises. `reason` values are stable strings — show them in the UI when an
 op fails (e.g. `no-such-mesh-on-model`, `donor-has-no-such-mesh`,
 `no-texture`, `image-load-failed`).
@@ -209,6 +212,36 @@ face UV region (computed from the head geometry + eye positions).
 **Limitation:** on heads whose paint is BAKED into the texture (e.g.
 Sting's), the new paint layers OVER the baked paint — a clean head texture
 underneath is needed to truly replace it (follow-up: clean head textures).
+
+### Beards — `addBeard(fighter, style, { color, opacity, url })` → `Promise<op>`
+
+Add a beard. Beards are NOT parts: 2K26 has no beard mesh — the beard is
+baked into the head texture — so the beard is a composite layer on
+`M_Head`, cut from CM Punk's real 2K26 face texture
+(`tools/customize/extract_beard.py`) and tinted at runtime. `style` is
+`'full'`, `'goatee'`, `'mustache'`, or `'sideburns'` (or a direct image
+URL, treated as the `'full'` rect). `color` is a `#rgb`/`#rrggbb` tint
+(default Punk's natural brown `#ad715f`; Big Cash's gray is `#8a8378`).
+`opacity` is 0..1 (default 1). The UV rect is fixed per style: all 2K26
+`M_Head` meshes share one UV template (chin tip `(0.5, 0.997)`, nose tip
+`(0.5, 0.456)` on every head checked), so the same rect lands on the
+same anatomy on every head. `getBeard(fighter)` returns
+`{ style, color, url, opacity }` or null; `removeBeard(fighter)`
+removes it; `listBeardStyles()` lists the four styles with their files
+and rects.
+
+Layer order on `M_Head`: base → beard → face paint → logos. Paint wins
+overlaps; fading paint reveals the beard beneath.
+
+While a beard is on, the target's `M_Combinations` card (2K26's
+hair-shader facial-hair card, which renders as a flat white blob without
+the hair shader) is hidden — the texture beard supersedes it.
+`removeBeard` / `reset` restore it.
+
+**Limitation:** on heads whose beard is BAKED into the texture (e.g.
+Nash's circle goatee), the new beard layers OVER the baked beard — the
+dense core covers it; sparse edges may let the baked beard show through
+(same caveat as `setFacePaint` on baked-paint heads).
 
 ### Wear-off hook (for the showcase match lane)
 

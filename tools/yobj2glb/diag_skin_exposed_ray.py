@@ -54,6 +54,13 @@ renders are fine on the same files. The centroid diag_skin_exposed.py
 uses the IBM formula -- one more reason it is superseded. Only
 JOINTS_0/WEIGHTS_0 are used (retargeted GLBs are set-0-only).
 
+PS-9 REFACTOR (2026-11-23): the pose + ray machinery is now
+importable -- pose_glb() and count_exposed() -- so the swap gate
+(tools/mcd2glb/verify_swap_gate.py, S4c) can run the same test on
+swapped parts by MESH NAME instead of material index. main() is
+behavior-identical to before the refactor: same prints, same exit
+codes (0 clean, 1 exposed, 2 no garment / no skin verts in band).
+
 Usage:
   diag_skin_exposed_ray.py <glb> [--garment-mat 19]
       [--skin-mats 6,7,8] [--ylo 0.55] [--yhi 0.85]
@@ -154,25 +161,14 @@ def posed_normals(pos, tris):
     return nrm / np.where(ln > 0, ln, 1)
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument('glb')
-    ap.add_argument('--garment-mat', type=int, default=19)
-    ap.add_argument('--skin-mats', default='6,7,8',
-                    help='ALL skin mats covering the garment span '
-                         '(legs alone left JEAN\'s waistband 218 mm '
-                         'from any skin tri; adding pelvis 6 fixed it)')
-    ap.add_argument('--ylo', type=float, default=0.55)
-    ap.add_argument('--yhi', type=float, default=0.85)
-    ap.add_argument('--max-dist', type=float, default=0.05,
-                    help='ray length in metres (garment must be '
-                         'within this of the skin to count as cover)')
-    ap.add_argument('--pose', default=None)
-    args = ap.parse_args()
-    skin_mats = [int(x) for x in args.skin_mats.split(',')]
+def compute_skin_matrices(js, pose):
+    """FK-pose the skeleton and return the rest-relative skin matrices.
 
-    pose = json.load(open(find_pose(args.pose)))
-    js, blob = read_glb(args.glb)
+    S[k] = W_posed[joint k] @ inv(W_rest[joint k]) -- rest-relative,
+    NOT W @ IBM (see the module docstring for why IBM is wrong on
+    retargeted GLBs). Returns (S, joints): S is (len(joints), 4, 4),
+    joints is the skin's joint node-index list.
+    """
     nodes = js['nodes']
     name_of = {i: n.get('name') for i, n in enumerate(nodes)}
     skin = js['skins'][0]
@@ -202,72 +198,100 @@ def main():
         if nm in pose_R:
             Mp[:3, :3] = Mp[:3, :3] @ pose_R[nm]
         W_posed[n] = (W_posed[p] @ Mp) if p is not None and p in W_posed else Mp
-    # Rest-relative skinning (see docstring): the IBMs in retargeted
-    # GLBs do not match the node transforms, so W @ IBM is wrong.
     S = np.zeros((len(joints), 4, 4))
     for k, jn in enumerate(joints):
         S[k] = W_posed[jn] @ np.linalg.inv(W_rest[jn])
+    return S, joints
 
-    def skin_prim(p):
-        at = p['attributes']
-        pos = acc_data(js, blob, at['POSITION']).astype(np.float64)
-        jt = js['accessors'][at['JOINTS_0']]['componentType']
-        dt = np.uint8 if jt == 5121 else np.uint16
-        J0 = acc_data(js, blob, at['JOINTS_0'])
-        W0 = acc_data(js, blob, at['WEIGHTS_0']).astype(np.float64)
-        v4 = np.concatenate([pos, np.ones((len(pos), 1))], axis=1)
-        out = np.zeros((len(pos), 3))
-        for c in range(4):
-            w = W0[:, c]
-            mm = S[J0[:, c]]
-            out += w[:, None] * (v4[:, None, :] @ mm.transpose(0, 2, 1))[:, 0, :3]
-        return out
 
-    def prim_tris(p):
-        it = js['accessors'][p['indices']]['componentType']
-        idt = np.uint16 if it == 5123 else np.uint32
-        return acc_data(js, blob, p['indices']).astype(idt).ravel().reshape(-1, 3)
+def skin_prim(js, blob, S, p):
+    """Pose one primitive's POSITIONs with rest-relative skinning.
 
-    garment_idle, garment_tris = None, None
-    skin_idle, skin_nrm = [], []
-    for m in js['meshes']:
-        for p in m['primitives']:
-            if p.get('material') == args.garment_mat:
-                garment_idle = skin_prim(p)
-                garment_tris = prim_tris(p)
-            elif p.get('material') in skin_mats:
-                sp = skin_prim(p)
-                skin_idle.append(sp)
-                skin_nrm.append(posed_normals(sp, prim_tris(p)))
-    if garment_idle is None:
-        print(f"no prim with material {args.garment_mat}")
-        return 2
-    skin_idle = np.vstack(skin_idle)
-    skin_nrm = np.vstack(skin_nrm)
+    JOINTS_0/WEIGHTS_0 only (retargeted GLBs are set-0-only). An
+    unskinned primitive (no JOINTS_0) returns its bind positions --
+    it freezes at bind pose, which is exactly what three.js shows.
+    """
+    at = p['attributes']
+    pos = acc_data(js, blob, at['POSITION']).astype(np.float64)
+    if 'JOINTS_0' not in at or 'WEIGHTS_0' not in at:
+        return pos
+    J0 = acc_data(js, blob, at['JOINTS_0'])
+    W0 = acc_data(js, blob, at['WEIGHTS_0']).astype(np.float64)
+    v4 = np.concatenate([pos, np.ones((len(pos), 1))], axis=1)
+    out = np.zeros((len(pos), 3))
+    for c in range(4):
+        w = W0[:, c]
+        mm = S[J0[:, c]]
+        out += w[:, None] * (v4[:, None, :] @ mm.transpose(0, 2, 1))[:, 0, :3]
+    return out
 
-    sel = ((skin_idle[:, 1] > args.ylo) & (skin_idle[:, 1] < args.yhi)
-           & (skin_idle[:, 2] > 0.05) & (np.abs(skin_idle[:, 0]) > 0.03))
-    sv = skin_idle[sel]
+
+def prim_tris(js, blob, p):
+    """Index triples of one primitive (uint16 or uint32)."""
+    it = js['accessors'][p['indices']]['componentType']
+    idt = np.uint16 if it == 5123 else np.uint32
+    return acc_data(js, blob, p['indices']).astype(idt).ravel().reshape(-1, 3)
+
+
+def pose_glb(path, pose_path=None, mesh_names=None):
+    """Load a GLB and FK-pose it with the 2K26 idle pose.
+
+    Returns (js, blob, posed) where posed maps mesh name -> list of
+    (prim_index, posed_positions, tris) for every primitive of that
+    mesh. With mesh_names given, only those meshes are posed (the
+    rest are skipped); without it, every mesh is posed. Unskinned
+    prims return bind positions (see skin_prim). The pose is the
+    real 2K26 idle (frame 1355/1361 of Entrance 8407) unless
+    pose_path overrides it.
+    """
+    pose = json.load(open(find_pose(pose_path)))
+    js, blob = read_glb(path)
+    S, _joints = compute_skin_matrices(js, pose)
+    posed = {}
+    for m in js.get('meshes', []):
+        name = m.get('name')
+        if mesh_names is not None and name not in mesh_names:
+            continue
+        prims = []
+        for pi, p in enumerate(m['primitives']):
+            prims.append((pi, skin_prim(js, blob, S, p),
+                          prim_tris(js, blob, p)))
+        posed[name] = prims
+    return js, blob, posed
+
+
+def count_exposed(skin_pos, skin_nrm, garment_pos, garment_tris,
+                  ylo, yhi, max_dist=0.05, near_mask=None):
+    """Ray-test skin verts against the garment; return the result dict.
+
+    skin_pos / skin_nrm: posed skin positions and outward normals
+    (area-weighted, from posed_normals -- do NOT re-orient them; see
+    the module docstring). garment_pos / garment_tris: the posed
+    garment. Only front-surface skin verts (posed z > 0.05) off the
+    centreline (|x| > 0.03) inside ylo < y < yhi are tested. With
+    near_mask given (a boolean mask over the skin verts), only the
+    masked verts are tested -- the swap gate uses it to exclude skin
+    the part was never meant to cover (e.g. the arms under a TIGHTS
+    Y band), keeping the ray test to genuine poke-through candidates.
+
+    Returns {'tested': int, 'exposed': int, 'cluster': {...} or None,
+    'mean_d_mm': float or None, 'diagnosis': 'STANDOFF' | 'CHORD' |
+    None}. diagnosis is None when exposed == 0. tested == 0 means
+    the band held no testable skin verts (the CLI reports that as
+    exit 2, not a pass).
+    """
+    sel = ((skin_pos[:, 1] > ylo) & (skin_pos[:, 1] < yhi)
+           & (skin_pos[:, 2] > 0.05) & (np.abs(skin_pos[:, 0]) > 0.03))
+    if near_mask is not None:
+        sel &= near_mask
+    sv = skin_pos[sel]
     nv = skin_nrm[sel]
     if len(sv) == 0:
-        print(f"no front-surface skin verts in y {args.ylo}-{args.yhi} "
-              f"(skin mats {skin_mats}) -- check the band / mats")
-        return 2
-    # The geometric normals are outward by winding -- verified on JEAN:
-    # they agree with the skinned rest NORMAL accessor (mean dot 0.993,
-    # zero disagreements). Do NOT add an "orient outward" heuristic
-    # here: the first version flipped normals against the centroid of
-    # the SELECTED (front-surface) verts, which sits ON the front
-    # surface rather than inside the body, and wrongly flipped 213 of
-    # 570 correct normals inward -- every one of them then false-flagged
-    # as exposed.
-    print(f"testing {len(sv)} front-surface skin verts "
-          f"(y {args.ylo}-{args.yhi}, garment mat {args.garment_mat}, "
-          f"skin mats {skin_mats})")
-
-    A = garment_idle[garment_tris[:, 0]]
-    B = garment_idle[garment_tris[:, 1]]
-    C = garment_idle[garment_tris[:, 2]]
+        return {'tested': 0, 'exposed': 0, 'cluster': None,
+                'mean_d_mm': None, 'diagnosis': None}
+    A = garment_pos[garment_tris[:, 0]]
+    B = garment_pos[garment_tris[:, 1]]
+    C = garment_pos[garment_tris[:, 2]]
     EPS = 1e-9
     hit = np.zeros(len(sv), dtype=bool)
     for i in range(0, len(sv), 100):
@@ -289,28 +313,83 @@ def main():
             v = np.einsum('nkj,nkj->nk', d[:, None, :], qvec) * inv
             t = np.einsum('nkj,nkj->nk', e2[None, :, :], qvec) * inv
             good = ok & (u >= 0) & (v >= 0) & (u + v <= 1) \
-                & (t > 0) & (t <= args.max_dist)
+                & (t > 0) & (t <= max_dist)
             chunk_hit |= good.any(axis=1)
         hit[i:i + 100] = chunk_hit
     exposed = int((~hit).sum())
-    print(f"EXPOSED: {exposed} of {len(sv)} skin verts have no garment "
-          f"triangle on their normal ray (max {args.max_dist * 1000:.0f} mm)")
-    if exposed:
-        ev = sv[~hit]
-        print(f"  cluster: y {ev[:, 1].min():.2f}-{ev[:, 1].max():.2f}, "
-              f"x {ev[:, 0].min():+.2f}..{ev[:, 0].max():+.2f}, "
-              f"z {ev[:, 2].min():.2f}-{ev[:, 2].max():.2f}")
-        # tighten vs inflate: how far is the garment from the skin
-        # at the exposed verts?
-        dmin = np.full(len(ev), 1e9)
-        for s in range(0, len(garment_idle), 512):
-            g = garment_idle[s:s + 512]
-            d = np.linalg.norm(ev[:, None, :] - g[None, :, :], axis=2)
-            dmin = np.minimum(dmin, d.min(axis=1))
-        mean_d = float(dmin.mean())
+    if exposed == 0:
+        return {'tested': len(sv), 'exposed': 0, 'cluster': None,
+                'mean_d_mm': None, 'diagnosis': None}
+    ev = sv[~hit]
+    cluster = {'y': (float(ev[:, 1].min()), float(ev[:, 1].max())),
+               'x': (float(ev[:, 0].min()), float(ev[:, 0].max())),
+               'z': (float(ev[:, 2].min()), float(ev[:, 2].max()))}
+    dmin = np.full(len(ev), 1e9)
+    for s in range(0, len(garment_pos), 512):
+        g = garment_pos[s:s + 512]
+        d = np.linalg.norm(ev[:, None, :] - g[None, :, :], axis=2)
+        dmin = np.minimum(dmin, d.min(axis=1))
+    mean_d = float(dmin.mean())
+    return {'tested': len(sv), 'exposed': exposed, 'cluster': cluster,
+            'mean_d_mm': mean_d * 1000.0,
+            'diagnosis': 'STANDOFF' if mean_d > 0.008 else 'CHORD'}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('glb')
+    ap.add_argument('--garment-mat', type=int, default=19)
+    ap.add_argument('--skin-mats', default='6,7,8',
+                    help='ALL skin mats covering the garment span '
+                         '(legs alone left JEAN\'s waistband 218 mm '
+                         'from any skin tri; adding pelvis 6 fixed it)')
+    ap.add_argument('--ylo', type=float, default=0.55)
+    ap.add_argument('--yhi', type=float, default=0.85)
+    ap.add_argument('--max-dist', type=float, default=0.05,
+                    help='ray length in metres (garment must be '
+                         'within this of the skin to count as cover)')
+    ap.add_argument('--pose', default=None)
+    args = ap.parse_args()
+    skin_mats = [int(x) for x in args.skin_mats.split(',')]
+
+    js, blob, posed = pose_glb(args.glb, args.pose)
+    garment_idle, garment_tris = None, None
+    skin_idle, skin_nrm = [], []
+    for m in js['meshes']:
+        for pi, p in enumerate(m['primitives']):
+            pos, tris = posed[m['name']][pi][1], posed[m['name']][pi][2]
+            if p.get('material') == args.garment_mat:
+                garment_idle = pos
+                garment_tris = tris
+            elif p.get('material') in skin_mats:
+                skin_idle.append(pos)
+                skin_nrm.append(posed_normals(pos, tris))
+    if garment_idle is None:
+        print(f"no prim with material {args.garment_mat}")
+        return 2
+    skin_idle = np.vstack(skin_idle)
+    skin_nrm = np.vstack(skin_nrm)
+
+    res = count_exposed(skin_idle, skin_nrm, garment_idle, garment_tris,
+                        args.ylo, args.yhi, args.max_dist)
+    if res['tested'] == 0:
+        print(f"no front-surface skin verts in y {args.ylo}-{args.yhi} "
+              f"(skin mats {skin_mats}) -- check the band / mats")
+        return 2
+    print(f"testing {res['tested']} front-surface skin verts "
+          f"(y {args.ylo}-{args.yhi}, garment mat {args.garment_mat}, "
+          f"skin mats {skin_mats})")
+    print(f"EXPOSED: {res['exposed']} of {res['tested']} skin verts have "
+          f"no garment triangle on their normal ray "
+          f"(max {args.max_dist * 1000:.0f} mm)")
+    if res['exposed']:
+        cl = res['cluster']
+        print(f"  cluster: y {cl['y'][0]:.2f}-{cl['y'][1]:.2f}, "
+              f"x {cl['x'][0]:+.2f}..{cl['x'][1]:+.2f}, "
+              f"z {cl['z'][0]:.2f}-{cl['z'][1]:.2f}")
         print(f"  mean nearest garment distance at exposed verts: "
-              f"{mean_d * 1000:.1f} mm")
-        if mean_d > 0.008:
+              f"{res['mean_d_mm']:.1f} mm")
+        if res['diagnosis'] == 'STANDOFF':
             print("  DIAGNOSIS: STANDOFF -- garment sits too far off "
                   "the skin; the skin bulges past it. "
                   "Fix: tighten_garment.py")

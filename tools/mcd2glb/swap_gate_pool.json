@@ -1,0 +1,356 @@
+{
+ "known_limits": [
+  "No pool GLB carries a JOINTS_1 set (all 38 are set-0-only), so the JOINTS_1 vector-weight path is untestable on this pool. The S1/S2 code covers every JOINTS_* set; the check must be re-run against YOBJ merged GLBs (which carry JOINTS_0+JOINTS_1) when the rig program extends the pool.",
+  "Donor GLBs are almost all in the raw converter's FLIPPED frame (J_Head y 0.398) \u2014 only Cody's tights donor is canonical. That is EXPECTED: only the mesh + weights transfer in a swap; donor joint positions are unusable by design (PS-3). S0's upright check applies to TARGETS only.",
+  "Stage B's offline graft is a PROXY: it lacks the browser's limb/morph-aware fit (PS-3) and the Python poser cannot apply morph targets. Stage C (browser, real setPart) is authoritative where the two disagree.",
+  "JOINTS_1 handling in the offline graft (swap_part.py) is unverified \u2014 moot on this pool (no JOINTS_1), a limit if the pool grows YOBJ GLBs.",
+  "Stage B's offline graft (swap_part.py --fit-body) fits by per-axis M_Body-bounds scale -- on a fatter target it buries close garments 13-35 mm inside the body (measured: Cody's tights -> Albert, bind). It is a grafting tool, not a fitting tool. S4b's posed-vs-bind collapse ratio is fit-independent and valid on it; S4c (raycast) is browser-only because it must run on the real PS-3 push-out fit.",
+  "swap_part.py --slot asserts when the slot lists a mesh the donor lacks (TOPS lists M_Tops1, OUTFITS lists the 'outfit:skinned' pseudo-entry). Stage B grafts with the explicit present-mesh list (positional + --also) instead."
+ ],
+ "note": "PS-9 swap-gate reference pool. Per-slot primary donor + target, Stage B applicability, variant donor cases, and static negative controls. Pool files are a FLAT directory of GLBs (--pool-dir); donor GLBs are full character GLBs (the slot's meshes are grafted out of them), not part-only extracts. Targets are workdir proof artifacts (repo_glb null) \u2014 do not guess repo paths for them. Donor repo_glb values come from PS-3 donor_plan.json and are the repo paths the pool files were copied from; the gate measures the FILE in front of it, not the repo path.",
+ "slots": {
+  "ARM_ACCESSORY": {
+   "character": "cm_punk",
+   "donor_file": "donor_arm_accessory.glb",
+   "mesh": "M_L_A_Acce",
+   "repo_glb": "assets/models/2k26/cm_punk/aj_lee_husband.glb",
+   "stage_b": false,
+   "target": "Albert"
+  },
+  "BELT": {
+   "character": "kelly_kelly",
+   "donor_file": "donor_belt.glb",
+   "mesh": "M_Belt",
+   "repo_glb": "assets/models/2k26/kelly_kelly/kelly_kelly_default.glb",
+   "stage_b": false,
+   "stage_b_note": "Partial-coverage garment (a belt is a thin band, not a covering garment) -- the S4c raycast assumes full band coverage, so it does not apply; Stage C render + S4a + eye-check covers it.",
+   "target": "Albert"
+  },
+  "BOTTOMS": {
+   "character": "cody_rhodes",
+   "donor_file": "donor_bottoms.glb",
+   "mesh": "M_Bottoms",
+   "repo_glb": "assets/models/2k26/cody_rhodes/suit.glb",
+   "stage_b": true,
+   "stage_b_checks": [
+    "S4b"
+   ],
+   "stage_c_raycast": true,
+   "target": "Albert"
+  },
+  "BRASSIERE": {
+   "character": "alexa_bliss_2019",
+   "donor_file": "donor_brassiere.glb",
+   "mesh": "M_Brassiere",
+   "repo_glb": "assets/models/2k26/alexa_bliss_2019/default_attire.glb",
+   "stage_b": true,
+   "stage_b_checks": [
+    "S4b"
+   ],
+   "stage_b_note": "Female part: collapse-tested on Astrid (its slot target), not on the male Stage B targets.",
+   "stage_b_targets": [
+    "Astrid"
+   ],
+   "stage_c_raycast": true,
+   "target": "Astrid"
+  },
+  "CAP_HATS": {
+   "character": "john_cena",
+   "donor_file": "donor_cap_hats.glb",
+   "mesh": "M_Cap",
+   "repo_glb": "assets/models/2k26/john_cena/john_cena_snme.glb",
+   "stage_b": false,
+   "target": "Albert"
+  },
+  "COMBINATION": {
+   "character": "cm_punk",
+   "donor_file": "donor_combination.glb",
+   "mesh": "M_Combinations",
+   "repo_glb": "assets/models/2k26/cm_punk/aj_lee_husband.glb",
+   "stage_b": false,
+   "stage_b_note": "The Punk donor's M_Combinations is a neck piece (bind Y 1.694-1.828, X +/-0.079), not a torso garment -- it covers no torso band, so S4b/S4c do not apply. Stage C render + eye-check covers it.",
+   "target": "Albert"
+  },
+  "ELBOW_PADS": {
+   "character": "ishowspeed",
+   "donor_file": "donor_elbow_pads.glb",
+   "mesh": "M_L_Elbowpad",
+   "repo_glb": "assets/models/2k26/ishowspeed/ishowspeed_wm42.glb",
+   "stage_b": false,
+   "stage_b_note": "Limb slot: the offline graft cannot place limb parts (body-centre fit buries them ~2cm, PS-2). Stage C (browser, joint-anchored limb fit) is the authority.",
+   "target": "Albert"
+  },
+  "EYE": {
+   "character": "cm_punk",
+   "donor_file": "donor_eye.glb",
+   "mesh": "M_EYE",
+   "repo_glb": "assets/models/2k26/cm_punk/aj_lee_husband.glb",
+   "stage_b": false,
+   "target": "Albert"
+  },
+  "EYELASHE": {
+   "character": "cm_punk",
+   "donor_file": "donor_eyelashe.glb",
+   "mesh": "M_transB_eyelash",
+   "repo_glb": "assets/models/2k26/cm_punk/aj_lee_husband.glb",
+   "stage_b": false,
+   "target": "Albert"
+  },
+  "GLASSES": {
+   "character": "jey_uso_2019",
+   "donor_file": "donor_glasses.glb",
+   "mesh": "M_Glasses",
+   "repo_glb": "assets/models/2k26/jey_uso_2019/default_attire.glb",
+   "stage_b": false,
+   "target": "Albert"
+  },
+  "HAIR": {
+   "character": "melissa_kennedy (Stephanie/Chyna blend)",
+   "donor_file": "target_melissa_blend.glb",
+   "mesh": "M_Hair",
+   "repo_glb": null,
+   "stage_b": false,
+   "stage_b_note": "Hair has no posed-taper/raycast meaning; S3 (chain bend test) covers it. Donor is the PS-6 blend artifact, not a repo GLB. Note: the Melissa blend FAILS crush C1 on its own body (taper 0.239, dip 0.217) \u2014 recorded as a donor-level note; it is not a pose target.",
+   "target": "Albert"
+  },
+  "JACKETS": {
+   "character": "cm_punk",
+   "donor_file": "donor_jackets.glb",
+   "mesh": "M_Jacket",
+   "repo_glb": "assets/models/2k26/cm_punk/cm_punk_joemashups.glb",
+   "stage_b": true,
+   "stage_b_checks": [
+    "S4b"
+   ],
+   "stage_c_raycast": true,
+   "target": "Albert"
+  },
+  "KNEE_PADS": {
+   "character": "cm_punk",
+   "donor_file": "donor_knee_pads.glb",
+   "mesh": "M_L_Kneepad",
+   "repo_glb": "assets/models/2k26/cm_punk/aj_lee_husband.glb",
+   "stage_b": false,
+   "stage_b_note": "Limb slot: offline graft cannot place limb parts. Stage C is the authority. NOTE: this donor FAILS S1 (12.0% of the kneepad's skin weight sits on `vector`, max per-vert 0.969) \u2014 route to the universal rig for the strip.",
+   "target": "Albert"
+  },
+  "MAKE_UP": {
+   "character": "ric_flair",
+   "donor_file": "donor_make_up.glb",
+   "mesh": "M_transB_eyeshadow",
+   "repo_glb": "assets/models/2k26/ric_flair/ric_flair_starrcade_87.glb",
+   "stage_b": false,
+   "target": "Albert"
+  },
+  "MASK": {
+   "character": "el_grande_americano",
+   "donor_file": "donor_mask.glb",
+   "mesh": "M_Mask",
+   "repo_glb": "assets/models/2k26/el_grande_americano/el_grande_americano_default.glb",
+   "stage_b": false,
+   "target": "Albert"
+  },
+  "OUTFITS": {
+   "character": "big_e",
+   "donor_file": "donor_outfits.glb",
+   "mesh": "M_Outfit",
+   "repo_glb": "assets/models/2k26/big_e/big_e_nxt.glb",
+   "stage_b": true,
+   "stage_b_checks": [
+    "S4b"
+   ],
+   "stage_c_raycast": true,
+   "target": "Albert"
+  },
+  "PIERCE": {
+   "character": "jey_uso_2019",
+   "donor_file": "donor_pierce.glb",
+   "mesh": "M_Pierce",
+   "repo_glb": "assets/models/2k26/jey_uso_2019/default_attire.glb",
+   "stage_b": false,
+   "target": "Albert"
+  },
+  "SHOES": {
+   "character": "cm_punk",
+   "donor_file": "donor_shoes.glb",
+   "mesh": "M_Shoes",
+   "repo_glb": "assets/models/2k26/cm_punk/aj_lee_husband.glb",
+   "stage_b": false,
+   "stage_b_note": "Partial-coverage garment (shoes cover only the feet) -- the S4c raycast assumes full band coverage, so it does not apply; Stage C render + S4a + eye-check covers it.",
+   "target": "Albert"
+  },
+  "SOCKS": {
+   "character": "john_cena",
+   "donor_file": "donor_socks.glb",
+   "mesh": "M_Socks",
+   "repo_glb": "assets/models/2k26/john_cena/john_cena_snme.glb",
+   "stage_b": false,
+   "stage_b_note": "Partial-coverage garment (socks cover only the feet/lower legs) -- the S4c raycast assumes full band coverage, so it does not apply; Stage C render + S4a + eye-check covers it.",
+   "target": "Albert"
+  },
+  "TEETH": {
+   "character": "cm_punk",
+   "donor_file": "donor_teeth.glb",
+   "mesh": "M_Teeth",
+   "repo_glb": "assets/models/2k26/cm_punk/aj_lee_husband.glb",
+   "stage_b": false,
+   "target": "Albert"
+  },
+  "TIGHTS": {
+   "character": "cody_rhodes",
+   "donor_file": "donor_tights.glb",
+   "mesh": "M_Tights",
+   "repo_glb": "assets/models/2k26/cody_rhodes/default_attire.glb",
+   "stage_b": true,
+   "stage_b_checks": [
+    "S4b"
+   ],
+   "stage_c_raycast": true,
+   "target": "Albert"
+  },
+  "TOPS": {
+   "character": "cm_punk",
+   "donor_file": "donor_tops.glb",
+   "mesh": "M_Tops",
+   "repo_glb": "assets/models/2k26/cm_punk/aj_lee_husband.glb",
+   "stage_b": true,
+   "stage_b_checks": [
+    "S4b"
+   ],
+   "stage_c_raycast": true,
+   "target": "Albert"
+  },
+  "UNDERWEAR": {
+   "character": "cm_punk",
+   "donor_file": "donor_underwear.glb",
+   "mesh": "M_Underwear",
+   "repo_glb": "assets/models/2k26/cm_punk/aj_lee_husband.glb",
+   "stage_b": true,
+   "stage_b_checks": [
+    "S4b"
+   ],
+   "stage_c_raycast": true,
+   "target": "Albert"
+  },
+  "UPPER_ACCESSORY": {
+   "character": "boogeyman",
+   "donor_file": "donor_upper_accessory.glb",
+   "mesh": "M_U_Acce",
+   "repo_glb": "assets/models/2k26/boogeyman/boogeyman_default.glb",
+   "stage_b": false,
+   "target": "Albert"
+  },
+  "WRIST": {
+   "character": "austin_theory",
+   "donor_file": "donor_wrist.glb",
+   "mesh": "M_L_Wrist",
+   "repo_glb": "assets/models/2k26/austin_theory/austin_theory_vision.glb",
+   "stage_b": false,
+   "target": "Albert"
+  }
+ },
+ "stage_b_targets": [
+  "Albert",
+  "Tensai"
+ ],
+ "static_controls": {
+  "static_big_e_outfit.glb": {
+   "mesh": "M_Outfit",
+   "note": "Pre-fix local copy: M_Outfit has no JOINTS_0/WEIGHTS_0 (A8 FAIL). The REPO version of this GLB is already fully skinned (verified 2026-11-23 via blob API) \u2014 the local copy is the negative control, not the repo state.",
+   "slot": "OUTFITS"
+  },
+  "static_torrie_wilson_default.glb": {
+   "mesh": "M_Belt",
+   "note": "Pre-fix local copy: 11 of 20 meshes unskinned (M_Belt, M_Bra, M_Elbowpads, M_Gems, M_Laces, M_Nails, M_Shorts, M_Undwear, M_Shoes, M_R_Kneepad, M_L_Kneepad). The REPO version is already fully skinned (verified 2026-11-23) \u2014 the donor index's 23 'skinned:false' entries are STALE for all 4 GLBs behind them (torrie 4, bret wm96 17, big_e outfit 1, bron outfit 1). Re-run tools/customize/build_part_index.py to refresh. The static class's live repo extent is ZERO as of 2026-11-23; S0-static still guards against recurrence.",
+   "slot": "BELT"
+  }
+ },
+ "targets": {
+  "Albert": {
+   "file": "target_albert.glb",
+   "note": "Primary target. Rigged Locomotive (W4). Canonical skeleton (J_Head y 1.776), crush-gated PASS (C1 taper 0.063, C2 0.196, C3 1.0).",
+   "repo_glb": null
+  },
+  "Astrid": {
+   "file": "target_astrid.glb",
+   "note": "BRASSIERE target (female body). Canonical skeleton, crush C1 WARN (taper 0.183, lean zone \u2014 admissible, not a fail), C2 0.187, C3 1.0.",
+   "repo_glb": null
+  },
+  "Kelly": {
+   "file": "target_kelly.glb",
+   "note": "Bind-only target (Uint16 HAIR case). MIRRORED skeleton (J_Head y 0.398) + C1 dip FAIL (0.171) \u2014 pose checks are N/A; bind/static checks only. Route: W7 mirror fix.",
+   "repo_glb": null
+  },
+  "Tensai": {
+   "file": "target_tensai_blend.glb",
+   "note": "Stage B second target + Stage C morph spot batch (TIGHTS, KNEE_PADS, JACKETS). Sting->Tensai blend, canonical skeleton, crush PASS (C1 0.135, C2 0.244, C3 1.0). The Python poser cannot apply morph targets, so Stage B measures the BASE (unmorphed) shape; the morphed case is browser-only (Stage C). Zero the blend weights first for a clean baseline.",
+   "repo_glb": null
+  }
+ },
+ "variants": {
+  "ELBOW_PADS capital-P (M_R_ElbowPad)": {
+   "character": "cm_punk",
+   "donor_file": "donor_elbow_capitalp.glb",
+   "mesh": "M_R_ElbowPad",
+   "note": "Capital-P spelling variant, only in this donor (PS-3 _extras).",
+   "repo_glb": "assets/models/2k26/cm_punk/cm_punk_wm42.glb",
+   "slot": "ELBOW_PADS",
+   "target": "Albert"
+  },
+  "HAIR Uint16 (Animal -> Kelly)": {
+   "character": "animal",
+   "donor_file": "donor_hair_animal.glb",
+   "mesh": "M_Hair",
+   "note": "Uint8 hair, 706 entries remap to Kelly idx>=256 (PS-3 _extras). Bind-only (Kelly mirrored).",
+   "repo_glb": "assets/models/2k26/animal/animal_default.glb",
+   "slot": "HAIR",
+   "target": "Kelly"
+  },
+  "HAIR fallback (Pablo bob)": {
+   "character": "pablo (Black Reign v2, hand-built bob)",
+   "donor_file": "donor_hair_pablo_bob.glb",
+   "mesh": "M_Hair",
+   "note": "No Hair_ chain joints \u2014 the graft_hair guard takes the fallback path (rigid attachment to J_Head). S3 = PASS-with-fallback, not a failure. Hand-built bob; the real 2K26 bobs are the preferred source (Mars's rule).",
+   "repo_glb": null,
+   "slot": "HAIR",
+   "target": "Albert"
+  },
+  "HAIR regression (Bret 1997)": {
+   "character": "bret_hart",
+   "donor_file": "donor_hair_bret.glb",
+   "mesh": "M_Hair",
+   "note": "PR #268 regression case (PS-3 _extras).",
+   "repo_glb": "assets/models/2k26/bret_hart/bret_hart_1997.glb",
+   "slot": "HAIR",
+   "target": "Albert"
+  },
+  "JACKETS Bron variant": {
+   "character": "bron_breakker",
+   "donor_file": "donor_jackets_bron.glb",
+   "mesh": "M_Jacket",
+   "note": "Second jacket donor (PS-3). Its M_R_A_Acce carries 51% vector mass \u2014 but that is not this slot's mesh; the JACKET mesh itself is clean.",
+   "repo_glb": "assets/models/2k26/bron_breakker/bron_breakker_outfit.glb",
+   "slot": "JACKETS",
+   "target": "Albert"
+  },
+  "SHOES Big E variant": {
+   "character": "big_e",
+   "donor_file": "donor_shoes_bige.glb",
+   "mesh": "M_Shoes",
+   "note": "FAILS S1 as a variant: 83.9% of M_Shoes' skin weight sits on `vector` (max per-vert 1.000) \u2014 the shoes are effectively unrigged. The primary SHOES donor (Punk) is clean; this variant must not be used until stripped.",
+   "repo_glb": "assets/models/2k26/big_e/big_e_nxt.glb",
+   "slot": "SHOES",
+   "target": "Albert"
+  },
+  "TOPS Cena variant": {
+   "character": "john_cena",
+   "donor_file": "donor_tops_cena.glb",
+   "mesh": "M_Tops",
+   "note": "Second tops donor (PS-3).",
+   "repo_glb": "assets/models/2k26/john_cena/john_cena_snme.glb",
+   "slot": "TOPS",
+   "target": "Albert"
+  }
+ },
+ "version": "1.0.0"
+}

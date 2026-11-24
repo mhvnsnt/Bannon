@@ -96782,7 +96782,7 @@ window.BANNON_CLIPS_NM_2K19 = (function(){
   EDIT screen UI that drives it; this brick is the interface those screens
   call (full reference: docs/CUSTOMIZE-API.md).
 
-  What it does, in eight operations:
+  What it does, in nine operations:
   1. PART SWAP — swap a real attire part mesh (tights, jacket, shoes, hair,
      ...) from a donor GLB onto the fighter, generalizing PR #268's hair
      swap: joint remap by name + a fit pass (head fit for head parts, body
@@ -96857,6 +96857,20 @@ window.BANNON_CLIPS_NM_2K19 = (function(){
      files), so on those models sculpt state is recorded and reported
      honestly as not-applied. Body blends (donor bodies, e.g. Melissa's
      Body_Chyna) delegate to PR #268's BANNON_BODY_MORPHS.
+  9. BEARDS (PS-7, 2026-11-23) — composite a beard layer onto the head
+     texture at a fixed UV rect per style (full / goatee / mustache /
+     sideburns), cut from CM Punk's real 2K26 face texture and tinted
+     at runtime (default Punk's natural brown; Big Cash's gray is a
+     tint, not a second asset). Beards are NOT parts: 2K26 has no
+     beard mesh — the beard is baked into the head texture, so this
+     IS the 2K26 mechanism. The rect is shared across 2K26 M_Head
+     meshes (one UV template — chin tip (0.5,0.997), nose tip
+     (0.5,0.456) on every head checked). The beard layers UNDER face
+     paint, so paint wins overlaps and fading paint reveals the beard.
+     While a beard is on, the target's M_Combinations card (2K26's
+     hair-shader facial-hair card, which renders as a flat white blob
+     without the hair shader — the Hawk v4 defect) is hidden; the
+     texture beard supersedes it. removeBeard / reset restore it.
 
   PROVIDERS — the plug-in point for the pull-in lane (cross-repo +
   industry creation/editing systems): registerProvider(kind, provider)
@@ -96874,6 +96888,10 @@ window.BANNON_CLIPS_NM_2K19 = (function(){
     from a 532-GLB survey).
   - assets/creation/wwe2k26-part-donors.json (this PR) — mesh -> donor GLBs.
   - assets/creation/face-paint/registry.json (this PR) — paint designs.
+  - assets/creation/beards/beard_{full,goatee,mustache,sideburns}_punk.png
+    (PS-7) — beard-layer PNGs cut from Punk's face texture
+    (tools/customize/extract_beard.py), grayscale strand patterns
+    tinted at runtime by addBeard.
   - assets/creation/cas-screens-strings.json (this PR) — the 2K26 CAS
     screen/layout names from CAS_Screens.jsfb, for the EDIT screens.
 
@@ -96891,7 +96909,7 @@ window.BANNON_CLIPS_NM_2K19 = (function(){
 if (window.BANNON_CUSTOMIZE) return; // idempotent — never double-install
 var B = window.BANNON_CUSTOMIZE = {
   enabled: true, // KILL SWITCH
-  version: '1.4.0',
+  version: '1.5.0',
 
   // ---- loaded data (see loadData) ----
   catalog: null,        // { parts:[...], _meta:{...} } or null
@@ -96899,6 +96917,32 @@ var B = window.BANNON_CUSTOMIZE = {
   slots: null,          // slot map JSON
   donors: null,         // donor index JSON
   paintDesigns: null,   // face-paint registry JSON
+  // Beard styles (PS-7): texture layers cut from CM Punk's real 2K26
+  // face texture (tools/customize/extract_beard.py). Beards are NOT
+  // parts — 2K26 has no beard mesh (0 beard meshes anywhere; the 122
+  // facial-hair jtable entries are texture-mechanism) — so the beard is
+  // a composite layer on M_Head, the 2K26 way. The UV rect is fixed per
+  // style: all 2K26 M_Head meshes share one UV template (chin tip
+  // (0.5,0.997), nose tip (0.5,0.456) identical on Punk/Goldust/Nash/
+  // Albert), so the same rect lands on the same anatomy on every head.
+  // The PNGs are grayscale strand patterns; color is a runtime tint
+  // (default: Punk's natural brown, measured from the dense-beard
+  // pixels — see extract_beard.py).
+  beardStyles: {
+    full:      { file: 'assets/creation/beards/beard_full_punk.png',
+                 rect: { u0: 0.227, v0: 0.427, u1: 0.773, v1: 0.753 },
+                 label: 'Full beard' },
+    goatee:    { file: 'assets/creation/beards/beard_goatee_punk.png',
+                 rect: { u0: 0.347, v0: 0.492, u1: 0.653, v1: 0.753 },
+                 label: 'Goatee' },
+    mustache:  { file: 'assets/creation/beards/beard_mustache_punk.png',
+                 rect: { u0: 0.372, v0: 0.492, u1: 0.628, v1: 0.581 },
+                 label: 'Mustache' },
+    sideburns: { file: 'assets/creation/beards/beard_sideburns_punk.png',
+                 rect: { u0: 0.222, v0: 0.422, u1: 0.778, v1: 0.643 },
+                 label: 'Sideburns' },
+  },
+  beardNaturalTint: '#ad715f', // Punk's brown (dense-beard median)
   _dataPromise: null,
   _dataAttempted: false,
 
@@ -97147,7 +97191,7 @@ var B = window.BANNON_CUSTOMIZE = {
   // ================= STATE =================
   _state: function(f){
     if (!f) return null;
-    if (!f._customize) f._customize = { parts: {}, colors: {}, logos: {}, facePaint: null, attire: null,
+    if (!f._customize) f._customize = { parts: {}, colors: {}, logos: {}, facePaint: null, beard: null, attire: null,
       name: null, heightM: null, weightKg: null, weightBaseKg: null,
       face: { sculpt: {}, morphs: {} }, body: { sculpt: {}, blend: null } };
     // Older states (v1.0.0) lack the identity/sculpt fields — fill them.
@@ -98766,6 +98810,15 @@ var B = window.BANNON_CUSTOMIZE = {
     var st = B._state(f);
     var out = [];
     if (!st) return out;
+    // Beard FIRST (drawn under face paint: paint wins overlaps, and the
+    // wear-off hook fading paint reveals the beard beneath).
+    if (st.beard && meshName === 'M_Head' && st.beard._image){
+      var br = st.beard._rect || { u0: 0.227, v0: 0.427, u1: 0.773, v1: 0.753 };
+      out.push({ image: st.beard._image,
+                 u: (br.u0 + br.u1) / 2, v: (br.v0 + br.v1) / 2,
+                 w: br.u1 - br.u0, h: br.v1 - br.v0,
+                 rotation: 0, opacity: st.beard.opacity == null ? 1 : st.beard.opacity });
+    }
     if (st.facePaint && meshName === 'M_Head' && st.facePaint._image){
       var r = st.facePaint._rect || { u0: 0.25, v0: 0.25, u1: 0.75, v1: 0.75 };
       out.push({ image: st.facePaint._image,
@@ -98933,6 +98986,143 @@ var B = window.BANNON_CUSTOMIZE = {
     return B.paintDesigns.designs.map(function(d){
       return { id: d.id, name: d.name, file: d.file, source_game: d.source_game };
     });
+  },
+
+  // ================= BEARDS (PS-7) =================
+  // Beards are NOT parts: 2K26 has no beard mesh — the beard is baked
+  // into the head texture. So the beard is a composite layer on M_Head,
+  // cut from a real bearded character's face texture (CM Punk's) and
+  // tinted at runtime. Same machinery as face paint (addLogo/_composite),
+  // fixed UV rect per style (shared M_Head UV template — no per-head
+  // region lookup needed).
+  //
+  // addBeard(f, style, opts): style is a beardStyles key ('full',
+  // 'goatee', 'mustache', 'sideburns') or a direct image URL (treated
+  // as the 'full' rect). opts.color is a #rgb/#rrggbb tint (default
+  // Punk's natural brown); opts.opacity 0..1 (default 1). Returns a
+  // Promise. While a beard is on, the target's M_Combinations card
+  // (if any) is hidden — the texture beard supersedes it (see below);
+  // removeBeard / reset restore it.
+  // NOTE: on heads whose beard is BAKED into the texture (e.g. Nash's
+  // circle goatee), the new beard layers OVER the baked beard — the
+  // dense core covers it; sparse edges may let the baked beard show
+  // through (same caveat as setFacePaint on baked-paint heads).
+  addBeard: function(f, style, opts){
+    opts = opts || {};
+    var def = B.beardStyles[style];
+    var url = opts.url || (def && def.file) || style;
+    var color = opts.color || B.beardNaturalTint;
+    var opacity = opts.opacity == null ? 1 : opts.opacity;
+    if (!url || !B._parseHexColor(color)) return Promise.resolve({ ok:false, reason:'bad-args', style: style });
+    return B._loadImage(url).then(function(img){
+      try{
+        if (!B.enabled) return { ok:false, reason:'disabled' };
+        if (!img) return { ok:false, reason:'beard-load-failed', style: style };
+        var mesh = B._findMeshes(f, ['M_Head'])[0];
+        if (!mesh) return { ok:false, reason:'no-head-mesh' };
+        if (!mesh.material || !mesh.material.map) return { ok:false, reason:'no-texture', mesh: 'M_Head' };
+        var rect = (def && def.rect) || { u0: 0.227, v0: 0.427, u1: 0.773, v1: 0.753 };
+        var tinted = B._tintImage(img, color);
+        var st = B._state(f);
+        st.beard = { style: style, color: color, url: url, opacity: opacity,
+                     _image: tinted, _rect: rect };
+        if (!B._composite(mesh, B._layersForMesh(f, 'M_Head'))){
+          st.beard = null;
+          return { ok:false, reason:'composite-failed', mesh: 'M_Head' };
+        }
+        // The target's M_Combinations (2K26's hair-shader facial-hair
+        // card) covers the same region and renders as a flat white blob
+        // in our engine — no hair shader (the Hawk face v4 defect). The
+        // texture beard supersedes it: hide it while the beard is on;
+        // removeBeard / reset restore it. includeHidden, so a re-apply
+        // over an already-hidden card still records the flag.
+        var combo = B._findMeshes(f, ['M_Combinations'], true)[0];
+        if (combo){ combo.visible = false; st.beard._hidCombinations = true; }
+        return { ok:true, style: style, color: color, rect: rect };
+      }catch(e){ return { ok:false, reason:'beard-failed', error: String(e && e.message || e) }; }
+    });
+  },
+
+  // Restore a hidden M_Combinations card (see addBeard). Returns true
+  // if a card was restored.
+  _restoreCombinations: function(f){
+    try{
+      var st = B._state(f);
+      if (!st || !st.beard || !st.beard._hidCombinations) return false;
+      var combo = B._findMeshes(f, ['M_Combinations'], true)[0];
+      if (combo) combo.visible = true;
+      return true;
+    }catch(e){ return false; }
+  },
+
+  removeBeard: function(f){
+    try{
+      var st = B._state(f);
+      if (!st || !st.beard) return { ok:false, reason:'no-beard' };
+      B._restoreCombinations(f);
+      st.beard = null;
+      B._recompositeMesh(f, 'M_Head');
+      return { ok:true };
+    }catch(e){ return { ok:false, reason:'clear-failed' }; }
+  },
+
+  getBeard: function(f){
+    var st = B._state(f);
+    if (!st || !st.beard) return null;
+    return { style: st.beard.style, color: st.beard.color, url: st.beard.url,
+             opacity: st.beard.opacity == null ? 1 : st.beard.opacity };
+  },
+
+  // Beard styles the engine can use (registry + any direct URL).
+  listBeardStyles: function(){
+    return Object.keys(B.beardStyles).map(function(k){
+      return { id: k, name: B.beardStyles[k].label, file: B.beardStyles[k].file,
+               rect: B.beardStyles[k].rect };
+    });
+  },
+
+  // Parse a #rgb / #rrggbb color into [r,g,b] 0..1, or null if invalid.
+  _parseHexColor: function(c){
+    if (typeof c !== 'string') return null;
+    var h = c.replace(/^#/, '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    if (!/^[0-9a-fA-F]{6}$/.test(h)) return null;
+    return [parseInt(h.slice(0, 2), 16) / 255,
+            parseInt(h.slice(2, 4), 16) / 255,
+            parseInt(h.slice(4, 6), 16) / 255];
+  },
+
+  // Tint math (pure — node-testable): the beard PNGs are grayscale
+  // strand patterns, so the tint scales by relative luminance: a strand
+  // at lum 0.5 comes out exactly the tint color, darker strands darker,
+  // lighter gaps lighter. Alpha is untouched.
+  _tintImageData: function(data, tint){
+    var t = B._parseHexColor(tint);
+    if (!t) return data;
+    for (var i = 0; i < data.length; i += 4){
+      var lum = (data[i] + data[i + 1] + data[i + 2]) / 3 / 255;
+      var s = Math.min(2, lum / 0.5);
+      data[i]     = Math.min(255, Math.round(t[0] * s * 255));
+      data[i + 1] = Math.min(255, Math.round(t[1] * s * 255));
+      data[i + 2] = Math.min(255, Math.round(t[2] * s * 255));
+    }
+    return data;
+  },
+
+  // Tint a beard image to the given color (offscreen canvas). Returns
+  // the original image when tinting is unavailable (node) or invalid.
+  _tintImage: function(img, color){
+    try{
+      if (typeof document === 'undefined') return img;
+      var c = document.createElement('canvas');
+      c.width = img.width; c.height = img.height;
+      var g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      var id = g.getImageData(0, 0, c.width, c.height);
+      B._tintImageData(id.data, color);
+      g.putImageData(id, 0, 0);
+      return c;
+    }catch(e){ return img; }
   },
 
   // ================= ATTIRES =================
@@ -99655,6 +99845,7 @@ var B = window.BANNON_CUSTOMIZE = {
     st.colors = JSON.parse(JSON.stringify(state.colors || {}));
     st.logos = JSON.parse(JSON.stringify(state.logos || {}));
     st.facePaint = state.facePaint ? JSON.parse(JSON.stringify(state.facePaint)) : null;
+    st.beard = state.beard ? JSON.parse(JSON.stringify(state.beard)) : null;
     st.attire = state.attire || null;
     st.name = state.name || null;
     st.heightM = state.heightM || null;
@@ -99663,6 +99854,7 @@ var B = window.BANNON_CUSTOMIZE = {
     st.face = JSON.parse(JSON.stringify(state.face || { sculpt: {}, morphs: {} }));
     st.body = JSON.parse(JSON.stringify(state.body || { sculpt: {}, blend: null }));
     if (st.facePaint){ delete st.facePaint._image; delete st.facePaint._rect; }
+    if (st.beard){ delete st.beard._image; delete st.beard._rect; delete st.beard._hidCombinations; }
     for (var slot in st.logos){
       st.logos[slot].forEach(function(L){ delete L._image; });
     }
@@ -99698,6 +99890,11 @@ var B = window.BANNON_CUSTOMIZE = {
     if (st.facePaint && st.facePaint.paintId){
       var fp = st.facePaint;
       jobs.push(B.setFacePaint(f, fp.paintId, { opacity: fp.opacity }));
+    }
+    // Beard (async).
+    if (st.beard && st.beard.style){
+      var bd = st.beard;
+      jobs.push(B.addBeard(f, bd.style, { color: bd.color, opacity: bd.opacity, url: bd.url }));
     }
     // Parts (async GLB loads). Provider parts re-apply through the
     // recorded provider kind + id (the provider must be registered by
@@ -99736,6 +99933,8 @@ var B = window.BANNON_CUSTOMIZE = {
       Object.keys(st.colors || {}).forEach(function(s){ B.resetColor(f, s); });
       st.logos = {};
       st.facePaint = null;
+      B._restoreCombinations(f);
+      st.beard = null;
       st.attire = null;
       // Name: restore the pre-edit name (recorded on the first setName).
       if (B._origName.has(f)){ f.name = B._origName.get(f); B._origName.delete(f); }
