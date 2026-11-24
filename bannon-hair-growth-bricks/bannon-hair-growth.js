@@ -60,11 +60,13 @@ function fail(reason, extra) {
   if (extra) { Object.keys(extra).forEach(function (k) { r[k] = extra[k]; }); }
   return r;
 }
-function missing(reason, extra) {
-  var r = { ok: false, status: 'MISSING', reason: reason };
-  if (extra) { Object.keys(extra).forEach(function (k) { r[k] = extra[k]; }); }
-  return r;
-}
+// NOTE (landing fix 2026-11-23, coordinator lane D): a dead helper
+// function missing(reason, extra) used to sit here. It had ZERO call
+// sites (all refusals go through fail()) and was shadowed by the
+// missing() map API below (later declaration wins in JS), so calling
+// missing('reason') would have returned the whole missing-map instead
+// of a refusal. Removed, not renamed — no behaviour change. The
+// missing() API below is untouched.
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
 function isInt(n) { return typeof n === 'number' && isFinite(n) && Math.floor(n) === n; }
 
