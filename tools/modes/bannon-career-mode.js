@@ -76,15 +76,15 @@ var API = {
 
   setAttributes: function (career, attrs) {
     if (!career) { return fail('setAttributes needs a career'); }
-    if (!attrs || typeof attrs !== 'object') { return fail('setAttributes needs {attribute: 1-99}'); }
+    if (!attrs || typeof attrs !== 'object') { return fail('setAttributes needs {attribute: 1-150}'); }
     var keys = Object.keys(attrs);
     for (var i = 0; i < keys.length; i++) {
       if (ATTRS.indexOf(keys[i]) === -1) {
         return fail('unknown attribute: ' + keys[i], { attributes: ATTRS });
       }
       var v = attrs[keys[i]];
-      if (typeof v !== 'number' || v < 1 || v > 99) {
-        return fail('attribute ' + keys[i] + ' must be 1-99', { value: v });
+      if (typeof v !== 'number' || v < 1 || v > 150) {
+        return fail('attribute ' + keys[i] + ' must be 1-150', { value: v });
       }
       career.attributes[keys[i]] = v;
     }
