@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Complete 3D Characters — Not a Statue</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,600;0,800;0,900;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f7f3ec; --bg2:#efe9dd; --card:#fffdf8; --ink:#1a1712; --muted:#6b6357; --line:#ddd3c2;
+  --accent:#e4571d; --accent2:#0f766e; --accent-soft:#fde8dd; --good:#15803d; --bad:#b91c1c; --warn:#b45309;
+  --mono:'IBM Plex Mono',ui-monospace,monospace; --sans:'Archivo',system-ui,-apple-system,Segoe UI,sans-serif;
+}
+@media(prefers-color-scheme:dark){
+  :root{--bg:#131110;--bg2:#1c1916;--card:#1e1a17;--ink:#f2ece3;--muted:#a89e90;--line:#332c26;--accent:#ff6b2c;--accent2:#2dd4bf;--accent-soft:#3a2115}
+}
+*{box-sizing:border-box} html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+button,[role="button"],select,summary{min-height:2.25rem}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px 64px}
+.topbar{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.topbar b{color:var(--ink)}
+.hero{padding:36px 0 28px;border-bottom:2px solid var(--ink)}
+.hero-grid{display:grid;grid-template-columns:1.35fr .65fr;gap:32px;align-items:start}
+@media(max-width:760px){.hero-grid{grid-template-columns:1fr}}
+.kicker{font-family:var(--mono);font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600;margin:0 0 14px}
+h1{font-size:clamp(2.6rem,6.5vw,4.6rem);line-height:.92;letter-spacing:-.03em;font-weight:900;margin:0}
+h1 em{font-style:normal;color:var(--accent)}
+h1 .strike{text-decoration:line-through;text-decoration-thickness:.08em;text-decoration-color:var(--accent)}
+.lede{font-size:1.12rem;line-height:1.6;color:var(--muted);margin:18px 0 0;max-width:36em}
+.lede strong{color:var(--ink)}
+.verdict{background:var(--ink);color:var(--bg);padding:20px;border-radius:4px}
+.verdict h3{margin:0 0 8px;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;font-family:var(--mono);color:var(--accent)}
+.verdict p{margin:0;font-size:.95rem;line-height:1.6}
+.verdict p+p{margin-top:10px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin:24px 0 0}
+@media(max-width:640px){.stats{grid-template-columns:1fr 1fr}}
+.stat{background:var(--card);padding:16px}
+.stat b{display:block;font-size:1.7rem;line-height:1;font-weight:900;letter-spacing:-.02em}
+.stat span{font-size:.78rem;color:var(--muted);font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em}
+section{padding:36px 0 0}
+.sec-head{display:flex;gap:16px;align-items:baseline;border-top:2px solid var(--ink);padding-top:18px;margin-bottom:16px}
+.sec-num{font-family:var(--mono);font-size:.8rem;color:var(--accent);font-weight:600}
+h2{font-size:clamp(1.5rem,3vw,2rem);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800}
+.sec-sub{color:var(--muted);max-width:44em;margin:8px 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:20px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:820px){.grid2,.grid3{grid-template-columns:1fr}}
+/* pipeline */
+.pipe{display:flex;flex-direction:column;gap:0}
+.pipe-step{display:grid;grid-template-columns:110px 1fr;gap:16px;padding:16px 0;border-bottom:1px dashed var(--line)}
+.pipe-step:last-child{border-bottom:none}
+@media(max-width:560px){.pipe-step{grid-template-columns:1fr}}
+.pipe-label{font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent2);font-weight:600;padding-top:3px}
+.pipe-step h4{margin:0 0 4px;font-size:1rem}
+.pipe-step p{margin:0;color:var(--muted);font-size:.92rem}
+.pipe-step code{font-family:var(--mono);font-size:.82em;background:var(--bg2);padding:1px 5px;border-radius:3px;color:var(--ink)}
+.arrow{text-align:center;color:var(--muted);font-family:var(--mono);font-size:.8rem;padding:2px 0}
+/* checklist */
+.check{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:700px){.check{grid-template-columns:1fr}}
+.check li{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px 14px 14px 44px;position:relative}
+.check li::before{content:attr(data-n);position:absolute;left:12px;top:12px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-family:var(--mono);font-size:.7rem;font-weight:600;display:flex;align-items:center;justify-content:center}
+.check b{display:block;font-size:.95rem}
+.check span{font-size:.86rem;color:var(--muted)}
+/* table */
+.tbl-wrap{overflow:hidden;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th{font-family:var(--mono);font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;text-align:left;padding:12px 14px;background:var(--bg2);color:var(--muted);border-bottom:1px solid var(--line)}
+td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:none}
+td b{font-weight:700}
+.pill{display:inline-block;font-family:var(--mono);font-size:.68rem;font-weight:600;letter-spacing:.04em;padding:2px 7px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.pill.good{color:var(--good);border-color:var(--good)} .pill.bad{color:var(--bad);border-color:var(--bad)} .pill.warn{color:var(--warn);border-color:var(--warn)}
+@media(max-width:700px){
+  .tbl-wrap{border:none;background:transparent}
+  table,thead,tbody,tr,td{display:block;width:100%}
+  thead{display:none}
+  tr{background:var(--card);border:1px solid var(--line);border-radius:6px;margin-bottom:10px;padding:6px 0}
+  td{border-bottom:1px dashed var(--line);padding:8px 14px}
+  td:last-child{border-bottom:none}
+  td::before{content:attr(data-label);display:block;font-family:var(--mono);font-size:.65rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+}
+/* filters */
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.fbtn{font-family:var(--mono);font-size:.78rem;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:36px}
+.fbtn.active{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rank-num{font-size:1.4rem;font-weight:900;color:var(--accent);line-height:1}
+/* tabs */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tbtn{padding:9px 16px;border:1px solid var(--line);background:var(--card);border-radius:6px 6px 0 0;font-weight:700;cursor:pointer;font-family:var(--sans);min-height:38px}
+.tbtn.active{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabpanel{display:none}.tabpanel.active{display:block}
+/* vram bars */
+.bar-row{display:grid;grid-template-columns:170px 1fr 64px;gap:12px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line);font-size:.88rem}
+@media(max-width:560px){.bar-row{grid-template-columns:120px 1fr 52px}}
+.bar-track{height:10px;background:var(--bg2);border-radius:99px;overflow:hidden}
+.bar-fill{height:100%;background:var(--accent);border-radius:99px}
+.bar-fill.teal{background:var(--accent2)}
+.bar-val{font-family:var(--mono);font-size:.8rem;text-align:right}
+/* callouts */
+.callout{border-left:4px solid var(--accent);background:var(--accent-soft);padding:16px 18px;border-radius:0 6px 6px 0;margin:16px 0}
+.callout.teal{border-color:var(--accent2);background:var(--card)}
+.callout p{margin:0}.callout b{display:block;margin-bottom:4px}
+ul.tight{margin:8px 0;padding-left:20px} ul.tight li{margin-bottom:6px}
+.small{font-size:.85rem;color:var(--muted)}
+.sources{font-size:.82rem;color:var(--muted);line-height:1.7}
+.sources a{word-break:break-all}
+footer{margin-top:44px;border-top:1px solid var(--line);padding-top:16px;font-size:.82rem;color:var(--muted)}
+.skel{display:flex;justify-content:center;padding:8px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar"><span><b>Forge3D / MPersona</b> &nbsp;·&nbsp; Character Pipeline</span><span>Research · Nov 18, 2026</span></div>
+
+  <header class="hero">
+    <div class="hero-grid">
+      <div>
+        <p class="kicker">The statue problem — solvable · parts identified, wiring still pending</p>
+        <h1>Not a <span class="strike">statue</span>.<br>A <em>living</em> character.</h1>
+        <p class="lede">Tripo and Meshy hand you a frozen surface — no mouth that opens, no eyes that blink, no way to talk. The professional fix exists now, and it's <strong>fully open</strong>: two brand-new Apache-2.0 body models, an MIT auto-rigger that beats the old one, an MIT talking driver from NVIDIA, and one open delivery format. <strong>Assembled right, a character would arrive complete — rigged, faced, and talking — with nothing left to cut open by hand. For Forge3D this is a plan, not a finished build: the parts below are identified and license-checked, but the wiring and GPU verification are still pending.</strong></p>
+        <div class="stats">
+          <div class="stat"><b>10</b><span>Point completeness test</span></div>
+          <div class="stat"><b>12</b><span>Ranked pull-ins</span></div>
+          <div class="stat"><b>52</b><span>ARKit face shapes</span></div>
+          <div class="stat"><b>24 GB</b><span>Peak VRAM, full run</span></div>
+        </div>
+      </div>
+      <div>
+        <div class="skel" aria-hidden="true">
+          <svg width="170" height="230" viewBox="0 0 170 230" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="85" cy="28" r="18"/><circle cx="78" cy="25" r="2.5" fill="currentColor"/><circle cx="92" cy="25" r="2.5" fill="currentColor"/><path d="M76 36 Q85 42 94 36" stroke="#e4571d"/>
+            <line x1="85" y1="46" x2="85" y2="110"/><line x1="85" y1="60" x2="30" y2="88"/><line x1="85" y1="60" x2="140" y2="88"/>
+            <line x1="30" y1="88" x2="22" y2="122"/><line x1="140" y1="88" x2="148" y2="122"/>
+            <line x1="85" y1="110" x2="55" y2="165"/><line x1="85" y1="110" x2="115" y2="165"/>
+            <line x1="55" y1="165" x2="52" y2="208"/><line x1="115" y1="165" x2="118" y2="208"/>
+            <g fill="#e4571d" stroke="none"><circle cx="85" cy="46" r="3.5"/><circle cx="85" cy="60" r="3.5"/><circle cx="30" cy="88" r="3.5"/><circle cx="140" cy="88" r="3.5"/><circle cx="85" cy="110" r="3.5"/><circle cx="55" cy="165" r="3.5"/><circle cx="115" cy="165" r="3.5"/></g>
+          </svg>
+        </div>
+        <div class="verdict">
+          <h3>The verdict</h3>
+          <p>The statue problem is <strong>solvable today with fully permissive parts</strong> — but only on the post-SMPL generation. Anny (NAVER) and MHR (Meta), both Nov 2025 and Apache-2.0, replace the non-commercial SMPL-X and ship with skeletons + face actions built in.</p>
+          <p>Forge3D already owns the two hardest custom pieces: a parametric head (253 identity + 383 expression blendshapes) and a verified 58-joint auto-rig. What's missing is the body prior, mesh generator, talking driver, and export standard around them.</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- PIPELINE -->
+  <section id="pipeline">
+    <div class="sec-head"><span class="sec-num">01</span><h2>The professional pipeline, in one pass</h2></div>
+    <p class="sec-sub">Generators produce <em>surfaces</em>. Parametric models produce <em>characters</em>. That's the whole design principle — the parametric body is the skeleton of the pipeline, not an afterthought bolted onto a mesh.</p>
+    <div class="card">
+      <div class="pipe">
+        <div class="pipe-step"><div class="pipe-label">Start</div><div><h4>Reference — text, prompt image, or photo</h4><p>Three entry paths converge on the same character. Photo path: <code>SAM 3D Body</code> (~12 GB) → MHR pose/shape. Parametric path: <code>Anny</code> sliders for age / height / weight / muscle. Generative path (stylized or non-human): <code>TRELLIS.2</code> (24 GB) or <code>TripoSG</code> (8 GB) → static textured mesh.</p></div></div>
+        <div class="pipe-step"><div class="pipe-label">Body</div><div><h4>Parametric body — Anny or MHR</h4><p>Guarantees an anatomically valid human every time: no fused legs, no missing fingers. Anny: 13,718 verts, 104-bone rig (163-bone MakeHuman rig available). MHR: 18,439 verts, 127 joints, 7 LODs.</p></div></div>
+        <div class="pipe-step"><div class="pipe-label">Parts</div><div><h4>Separable parts — PartCrafter</h4><p><code>PartCrafter</code> (MIT, 8 GB) generates head / torso / limbs as separate meshes from one image, so the face can be rigged independently and outfits can swap without re-rigging.</p></div></div>
+        <div class="pipe-step"><div class="pipe-label">Rig</div><div><h4>Auto-rig — SkinTokens / TokenRig</h4><p>Skeleton + skinning weights in <strong>one autoregressive pass</strong> for any generated mesh. Current open state of the art: +98–133% skinning and +17–22% bone accuracy vs. prior SOTA. Outputs generic <code>bone_0…N</code> names — relabel to Mixamo convention for motion libraries.</p></div></div>
+        <div class="pipe-step"><div class="pipe-label">Face ★</div><div><h4>Face assembly — the part Tripo &amp; Meshy skip</h4><p>Head from <code>FLAME 2023 Open</code> (CC-BY) or Anny facial actions / MHR's 72 FACS blendshapes. Standardize every name on <strong>ARKit-52</strong> (<code>jawOpen</code>, <code>eyeBlinkLeft/Right</code>, visemes). Add separate eyeballs, teeth, tongue and a mouth cavity from <strong>MakeHuman CC0</strong> helpers. This step is the entire difference between a statue and a character.</p></div></div>
+        <div class="pipe-step"><div class="pipe-label">Life</div><div><h4>Animation drivers — talking, blinking, breathing</h4><p>Talking: <code>Audio2Face-3D SDK</code> (MIT) turns audio into blendshape weights in real time; <code>uLipSync</code> (MIT) is the lightweight fallback. Blinking: procedural — blink shape on a randomized timer plus gaze saccades. Body motion: Mixamo clips (royalty-free in finished works) or text-to-motion.</p></div></div>
+        <div class="pipe-step"><div class="pipe-label">Ship</div><div><h4>Export — glTF 2.0 + VRM 1.0</h4><p>One file carries skinning + morph targets (glTF) and the humanoid rig + 18 expressions + spring-bone physics + license metadata (VRM 1.0). Drops into Unity, Unreal, Godot, three.js, and VRChat without conversion.</p></div></div>
+      </div>
+    </div>
+    <div class="callout"><b>Peak compute is 24 GB — not the sum of every stage.</b><p class="small" style="color:inherit">Stages run separately, so the largest single stage sets the ceiling. TRELLIS.2 at 24 GB is the peak; SkinTokens needs ~14 GB, SAM 3D Body 12 GB, TripoSG 8 GB, MagicArticulate only 4.6 GB, and Anny/MHR are CPU-light PyTorch inference.</p></div>
+
+    <h3 style="margin:22px 0 10px">VRAM by stage</h3>
+    <div class="card" role="img" aria-label="Bar chart of VRAM per pipeline stage: TRELLIS.2 24 gigabytes, TRELLIS v1 16, SkinTokens 14, SAM 3D Body 12, TripoSG and PartCrafter 8, TripoSR 6, MagicArticulate 4.6">
+      <div class="bar-row"><span>TRELLIS.2 (mesh)</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="bar-val">24 GB</span></div>
+      <div class="bar-row"><span>TRELLIS v1</span><div class="bar-track"><div class="bar-fill" style="width:67%"></div></div><span class="bar-val">16 GB</span></div>
+      <div class="bar-row"><span>SkinTokens (rig)</span><div class="bar-track"><div class="bar-fill teal" style="width:58%"></div></div><span class="bar-val">~14 GB</span></div>
+      <div class="bar-row"><span>SAM 3D Body (photo)</span><div class="bar-track"><div class="bar-fill teal" style="width:50%"></div></div><span class="bar-val">~12 GB</span></div>
+      <div class="bar-row"><span>TripoSG / PartCrafter</span><div class="bar-track"><div class="bar-fill" style="width:33%"></div></div><span class="bar-val">8 GB</span></div>
+      <div class="bar-row"><span>TripoSR</span><div class="bar-track"><div class="bar-fill" style="width:25%"></div></div><span class="bar-val">~6 GB</span></div>
+      <div class="bar-row" style="border-bottom:none"><span>MagicArticulate</span><div class="bar-track"><div class="bar-fill teal" style="width:19%"></div></div><span class="bar-val">4.6 GB</span></div>
+    </div>
+  </section>
+
+  <!-- CHECKLIST -->
+  <section id="complete">
+    <div class="sec-head"><span class="sec-num">02</span><h2>What “complete” actually means — the 10-point test</h2></div>
+    <p class="sec-sub">Beating Tripo/Meshy on “living character” isn't a vibe. It's this checklist. If a generated character passes all ten, it arrived complete. Anything less is still a statue with extra steps.</p>
+    <ol class="check">
+      <li data-n="1"><b>Full-body skeleton + skinning</b><span>50+ joints. Pose it in a T-pose and a walk — no candy-wrapper elbows.</span></li>
+      <li data-n="2"><b>Jaw + eye bones + eyelids</b><span>Jaw opens; eyes look around independently of the head.</span></li>
+      <li data-n="3"><b>ARKit-52 or VRM-18 blendshapes</b><span>Including jawOpen, eyeBlinkLeft/Right, and visemes. Drivable from iPhone face tracking or audio.</span></li>
+      <li data-n="4"><b>Real insides</b><span>Separate eyeball, teeth, and tongue meshes + a mouth cavity. Open the mouth: teeth and tongue, not a hollow shell or painted texture.</span></li>
+      <li data-n="5"><b>Separable parts</b><span>Head / body / hair / clothing swap without re-rigging.</span></li>
+      <li data-n="6"><b>Audio-driven talking</b><span>Feed an audio clip; the mouth moves in sync, with expression.</span></li>
+      <li data-n="7"><b>Idle life</b><span>Procedural blinking, breathing, gaze saccades. Leave it 30 seconds — it stays alive.</span></li>
+      <li data-n="8"><b>PBR textures + LODs</b><span>Runs in a game engine at 60 fps.</span></li>
+      <li data-n="9"><b>Standard export</b><span>glTF 2.0 (skinning + morph targets) and/or VRM 1.0 — no conversion step.</span></li>
+      <li data-n="10"><b>Permissive licensing throughout</b><span>Every component shippable in a commercial product.</span></li>
+    </ol>
+    <div class="callout teal"><b>The competitive bar, named</b><p>Deemos ChatAvatar is the only hosted product that ships items 2–4 and 6 out of the box (face + ARKit blendshapes + visemes + lip-sync) — and it still leaves full-body rigging to a downstream tool and requires the $120/mo Business plan for commercial use. The target is: <strong>ChatAvatar's face + Tripo/Meshy's body rig + open licensing + local execution.</strong></p></div>
+  </section>
+
+  <!-- RANKED -->
+  <section id="ranked">
+    <div class="sec-head"><span class="sec-num">03</span><h2>Ranked: what to pull in first</h2></div>
+    <p class="sec-sub">In priority order for a builder who wants mouth-opens, eyes-blink, talking, expressions, full body, rigged and animated. Filter by pipeline stage.</p>
+    <div class="filters" role="group" aria-label="Filter pull-ins by stage">
+      <button class="fbtn active" data-f="all">All 12</button>
+      <button class="fbtn" data-f="body">Body</button>
+      <button class="fbtn" data-f="mesh">Mesh</button>
+      <button class="fbtn" data-f="rig">Rig</button>
+      <button class="fbtn" data-f="face">Face &amp; Talk</button>
+      <button class="fbtn" data-f="ship">Ship</button>
+    </div>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>#</th><th>Pull in</th><th>Why first</th><th>License</th><th>Compute</th></tr></thead>
+      <tbody id="rankBody">
+        <tr data-stage="body"><td data-label="Rank"><span class="rank-num">1</span></td><td data-label="Pull in"><b><a href="https://github.com/naver/anny">Anny</a></b> — NAVER Labs</td><td data-label="Why">The clean commercial body + face foundation: parametric body, 104/163-bone rig, facial actions with ARKit-style names, all ages, interpretable sliders (11 phenotype params + 256 local changes). Replaces SMPL-X entirely. v0.6.2 (Oct 26, 2026) is current.</td><td data-label="License"><span class="pill good">Apache-2.0 / CC0</span></td><td data-label="Compute">CPU-light</td></tr>
+        <tr data-stage="body"><td data-label="Rank"><span class="rank-num">2</span></td><td data-label="Pull in"><b><a href="https://github.com/facebookresearch/MHR">MHR</a></b> — Meta</td><td data-label="Why">Higher-fidelity alternative: 72 artist-sculpted FACS blendshapes, 7 LODs, nonlinear pose correctives, 45 identity + 204 pose params. Pairs with the SAM 3D Body photo path. Note: ships no eyeballs, teeth, or tongue — add them (rank 9).</td><td data-label="License"><span class="pill good">Apache-2.0</span></td><td data-label="Compute">CPU-light</td></tr>
+        <tr data-stage="rig"><td data-label="Rank"><span class="rank-num">3</span></td><td data-label="Pull in"><b>SkinTokens / TokenRig</b> — VAST</td><td data-label="Why">Auto-rigs any generated mesh — skeleton + skinning in one pass. Current open SOTA (TOG 2026), built on Qwen3-0.6B; weights ~1.6–2.3 GB.</td><td data-label="License"><span class="pill good">MIT</span></td><td data-label="Compute">~14 GB VRAM</td></tr>
+        <tr data-stage="mesh"><td data-label="Rank"><span class="rank-num">4</span></td><td data-label="Pull in"><b><a href="https://github.com/microsoft/TRELLIS.2">TRELLIS.2</a></b> — Microsoft</td><td data-label="Why">Best open image→3D with full PBR (BaseColor / Roughness / Metallic / Opacity); its O-Voxel representation handles open surfaces and internal enclosed structures. Fallback: TripoSG (MIT, 8 GB) for geometry-only. Swap out RMBG-2.0 preprocessing — see traps.</td><td data-label="License"><span class="pill good">MIT</span></td><td data-label="Compute">24 GB VRAM</td></tr>
+        <tr data-stage="face"><td data-label="Rank"><span class="rank-num">5</span></td><td data-label="Pull in"><b><a href="https://flame.is.tue.mpg.de/modellicense.html">FLAME 2023 Open</a></b></td><td data-label="Why">The commercial-safe parametric head/expression model, from 30,000+ scans; basis of nearly all 3D talking-head research. Only the 2023 Open release is commercial — older FLAME is not.</td><td data-label="License"><span class="pill good">CC-BY</span></td><td data-label="Compute">CPU-light</td></tr>
+        <tr data-stage="face"><td data-label="Rank"><span class="rank-num">6</span></td><td data-label="Pull in"><b><a href="https://docs.omniverse.nvidia.com/audio2face/latest/common/legal.html">Audio2Face-3D SDK</a></b> — NVIDIA</td><td data-label="Why">Audio → blendshape weights, real-time. This is the “talking” in “living character.” The SDK source is MIT even though the Omniverse app carries its own limits.</td><td data-label="License"><span class="pill good">MIT (SDK)</span></td><td data-label="Compute">RTX GPU</td></tr>
+        <tr data-stage="ship"><td data-label="Rank"><span class="rank-num">7</span></td><td data-label="Pull in"><b>VRM 1.0</b> — VRM Consortium</td><td data-label="Why">The open delivery standard: humanoid rig (15 required of 55 bones) + 18 preset expressions (happy / angry / sad, lip-sync vowels aa·ih·ou·ee·oh, blink, look directions) + spring bones + license metadata in one file.</td><td data-label="License"><span class="pill good">MIT (spec)</span></td><td data-label="Compute">—</td></tr>
+        <tr data-stage="mesh"><td data-label="Rank"><span class="rank-num">8</span></td><td data-label="Pull in"><b><a href="https://github.com/wgsxm/PartCrafter">PartCrafter</a></b></td><td data-label="Why">Separable parts from a single image — head / body / limbs as independent meshes (NeurIPS 2025).</td><td data-label="License"><span class="pill good">MIT</span></td><td data-label="Compute">8 GB VRAM</td></tr>
+        <tr data-stage="face"><td data-label="Rank"><span class="rank-num">9</span></td><td data-label="Pull in"><b>MakeHuman CC0 assets</b></td><td data-label="Why">The internal structure and mouth shapes, free and clear: helper eyes / teeth / tongue, <code>visemes02</code> mouth shapes, <code>faceunits01</code> blinks and expressions. Assets are CC0 — the MakeHuman <em>code</em> is AGPLv3, so use the assets, not the code, in a proprietary product.</td><td data-label="License"><span class="pill good">CC0 (assets)</span></td><td data-label="Compute">—</td></tr>
+        <tr data-stage="body"><td data-label="Rank"><span class="rank-num">10</span></td><td data-label="Pull in"><b>SAM 3D Body</b> — Meta</td><td data-label="Why">Photo → MHR params; the only commercially usable single-image body path. Accept the SAM License terms consciously — commercially permissive, but not OSI open source (see traps).</td><td data-label="License"><span class="pill warn">MIT code / SAM License weights</span></td><td data-label="Compute">~12 GB VRAM</td></tr>
+        <tr data-stage="ship"><td data-label="Rank"><span class="rank-num">11</span></td><td data-label="Pull in"><b>Mixamo</b> — Adobe</td><td data-label="Why">Motion-clip library for body animation — royalty-free inside finished works. Never redistribute the raw clips or train on them.</td><td data-label="License"><span class="pill warn">Free, restrictive ToS</span></td><td data-label="Compute">Hosted</td></tr>
+        <tr data-stage="rig"><td data-label="Rank"><span class="rank-num">12</span></td><td data-label="Pull in"><b>MagicArticulate</b> — NTU / ByteDance</td><td data-label="Why">Second-opinion rigger: skeleton in 1–2 seconds at just 4.6 GB, trained on Articulation-XL2.0 (48K+ models). Skinning is in the paper via functional diffusion (caps at 55 joints); released-weight skinning availability is unclear from the README.</td><td data-label="License"><span class="pill good">Apache-2.0</span></td><td data-label="Compute">4.6 GB VRAM</td></tr>
+      </tbody>
+    </table></div>
+    <p class="small" style="margin-top:10px">Study first as an architecture reference: <a href="https://github.com/majieddd/charforge">CharForge</a> (Sep 2026, MIT code) — text/image → rigged, animated, game-ready character (glTF + FBX, Mixamo skeleton with fingers and jaw, blinking, talking, PBR, LODs), all local. One caveat from its own README: its pipeline includes Qwen-Image 2.1 under the non-commercial Qwen Research License — audit every dependency, not just the headline model.</p>
+  </section>
+
+  <!-- BODY MODELS -->
+  <section id="body">
+    <div class="sec-head"><span class="sec-num">04</span><h2>The body models: two clean picks, one trap</h2></div>
+    <div class="tabs" role="tablist">
+      <button class="tbtn active" data-tab="anny" role="tab">Anny — clean pick</button>
+      <button class="tbtn" data-tab="mhr" role="tab">MHR — high fidelity</button>
+      <button class="tbtn" data-tab="smpl" role="tab">SMPL-X — the trap</button>
+    </div>
+    <div class="tabpanel active" id="tab-anny">
+      <div class="card"><h3 style="margin-top:0">Anny · NAVER Labs · Nov 2025 · Apache-2.0 code, CC0 assets</h3>
+      <ul class="tight">
+        <li>13,718 verts; differentiable PyTorch model built on the MakeHuman base (~13k verts, 1,280 morph targets).</li>
+        <li>104-bone default rig; 163-bone MakeHuman rig available.</li>
+        <li>11 semantic phenotype parameters + 256 local shape changes — plain-language sliders instead of raw PCA coefficients.</li>
+        <li><code>facial_actions</code> use ARKit-style names (<code>jawOpen</code>, <code>mouthSmileLeft</code>) — added in v0.6; v0.5 added SOMA rig/topology.</li>
+        <li>Matches SMPL-X accuracy: ~2.4 mm fitting error on 3DBodyTex. Covers all ages.</li>
+        <li><strong>Watch it:</strong> the <code>smplx</code> topology is non-commercial only, and the README warns a free install “may download non-commercial only assets when needed.” Pin the native <code>anny</code> topology for commercial builds. No clothing or textures — it's a body prior, not a finished character.</li>
+      </ul><p class="small">Source: <a href="https://github.com/naver/anny">github.com/naver/anny</a> (verified live, Nov 2026)</p></div>
+    </div>
+    <div class="tabpanel" id="tab-mhr">
+      <div class="card"><h3 style="margin-top:0">MHR (Momentum Human Rig) · Meta · Nov 2025 · Apache-2.0</h3>
+      <ul class="tight">
+        <li>18,439 verts, 127 joints, 7 levels of detail; PyTorch CPU/GPU + PyMomentum; TorchScript model at LOD 1.</li>
+        <li>45 identity coefficients (20 body, 20 head, 5 hands) + 204 pose parameters with nonlinear pose correctives.</li>
+        <li><strong>72 artist-sculpted FACS blendshapes</strong> — sculpted, not PCA-derived.</li>
+        <li>Beats SMPL-X on reconstruction accuracy (3DBodyTex). Ships SMPL/SMPL-X conversion tools.</li>
+        <li><strong>The gap Forge3D cares about:</strong> MHR omits eyeball geometry, teeth, and tongue (per the paper's limitations). Those parts come from MakeHuman CC0 helpers — rank 9.</li>
+      </ul><p class="small">Source: <a href="https://github.com/facebookresearch/MHR">github.com/facebookresearch/MHR</a> (verified live) · Limitations via emergentmind.com summary of arXiv:2511.15586</p></div>
+    </div>
+    <div class="tabpanel" id="tab-smpl">
+      <div class="card"><h3 style="margin-top:0">SMPL / SMPL-X · Max Planck · Non-commercial — do not build on it</h3>
+      <ul class="tight">
+        <li>SMPL (2015): 6,890 verts. SMPL-X (2019): 10,475 verts, 54 joints, MANO hands + FLAME face. Still the research standard — and blocked for commercial use.</li>
+        <li>The license bans more than shipping: it also <strong>prohibits training neural networks for commercial use</strong>, so even a model trained on SMPL outputs is tainted. The method is patented (US10395411B2).</li>
+        <li>Commercial licensing ran through Meshcapade — <strong>acquired by Epic Games in Feb 2026</strong> (closing April), so the future of SMPL commercial licensing is unclear.</li>
+        <li>Anything that <em>outputs</em> SMPL parameters inherits the trap: HMR2.0, TokenHMR, SMPLer-X, ROMP, HybrIK, WHAM, MultiHMR — permissive code, but you need the non-commercial model files to turn parameters into a mesh.</li>
+        <li>STAR (2020) and SUPR (2022) are the same MPI non-commercial family. ATLAS (ICCV 2025) claims ~21.6% better accuracy than SMPL-X at 32 components and 34% faster — but its license and weights are <strong>unverified</strong>. GHUM (Google, 2020) was never publicly released.</li>
+      </ul><p class="small">Source: <a href="https://smpl-x.is.tue.mpg.de/modellicense.html">smpl-x.is.tue.mpg.de/modellicense.html</a></p></div>
+    </div>
+  </section>
+
+  <!-- WHY STATUES -->
+  <section id="statues">
+    <div class="sec-head"><span class="sec-num">05</span><h2>Why Tripo &amp; Meshy still ship statues</h2></div>
+    <p class="sec-sub">One correction first: the complaint is now <em>partly</em> outdated on the body. Both vendors added body auto-rigging and animation in 2025–26. The statue gap moved — it's now entirely the face and the insides.</p>
+    <div class="grid2">
+      <div class="card"><h3 style="margin-top:0">What they added</h3>
+        <ul class="tight">
+          <li><strong>Tripo Studio Rig module</strong> — AI skeleton + skin weights; biped, quadruped, hexapod, octopod, avian, serpentine, fish; preset animation library + Text to Motion; Mixamo-compatible FBX; 20 credits per rig. Built on Tripo's own open-sourced UniRig.</li>
+          <li><strong>Meshy AI Animation Generator</strong> — auto-rig (humanoid / quadruped / Smart Rig) in ~30 s; Mixamo-convention bone names; 600+ humanoid preset motions on paid plans; Text to Motion for bipeds; rigged FBX/GLB export.</li>
+        </ul>
+        <p class="small">Sources: <a href="https://www.tripo3d.ai/product-doc/module-post-processing/rigging-animation">tripo3d.ai rigging docs</a> · <a href="https://www.meshy.ai/blog/mixamo-alternative">meshy.ai</a></p>
+      </div>
+      <div class="card"><h3 style="margin-top:0">What they still lack — all five</h3>
+        <ol style="margin:8px 0;padding-left:20px">
+          <li style="margin-bottom:6px"><strong>No facial rig at all.</strong> No blendshapes, no jaw bone, no eye bones, no eyelids. A Mixamo-convention skeleton has no face bones.</li>
+          <li style="margin-bottom:6px"><strong>No internal structure.</strong> One fused mesh: no mouth cavity, teeth, or tongue; eyes are painted into the texture. You can't open a mouth that doesn't exist as geometry.</li>
+          <li style="margin-bottom:6px"><strong>No talking / blinking path.</strong> No visemes, no lip-sync, no audio-to-face driver. Animation libraries are body clips — the face stays frozen through all of them.</li>
+          <li style="margin-bottom:6px"><strong>No standard face format.</strong> No ARKit-52 morph targets, no VRM expressions — nothing downstream (face tracking, Audio2Face, VTuber runtimes) can drive the face.</li>
+          <li><strong>Lock-in on top.</strong> Per-generation credits, closed current-gen weights, restrictive free tiers (below).</li>
+        </ol>
+      </div>
+    </div>
+    <div class="callout"><b>Root cause</b><p>Their generators are trained to produce <em>surfaces</em> (image → textured mesh), not <em>characters</em>. A rig and a face come from separate models trained on separate data — rigged datasets like Articulation-XL2.0, face scans like FLAME's — that the generation model never sees. Bolting UniRig on afterward fixes the body skeleton. It cannot conjure a mouth interior or blendshapes out of a surface-only mesh.</p></div>
+
+    <h3 style="margin:20px 0 10px">Head-to-head: who ships what</h3>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Capability</th><th>Tripo Studio</th><th>Meshy</th><th>ChatAvatar</th><th>Proposed pipeline (target)</th></tr></thead>
+      <tbody>
+        <tr><td data-label="Capability"><b>Body auto-rig + presets</b></td><td data-label="Tripo">Yes — UniRig-based</td><td data-label="Meshy">Yes — 600+ presets</td><td data-label="ChatAvatar">Finished downstream</td><td data-label="Pipeline"><b>Target — SkinTokens</b></td></tr>
+        <tr><td data-label="Capability"><b>Face rig / blendshapes</b></td><td data-label="Tripo">No</td><td data-label="Meshy">No</td><td data-label="ChatAvatar"><b>Yes — ARKit</b></td><td data-label="Pipeline"><b>Target — ARKit-52</b></td></tr>
+        <tr><td data-label="Capability"><b>Teeth / tongue / mouth cavity</b></td><td data-label="Tripo">No</td><td data-label="Meshy">No</td><td data-label="ChatAvatar">Face ships rigged*</td><td data-label="Pipeline"><b>Target — MakeHuman CC0</b></td></tr>
+        <tr><td data-label="Capability"><b>Talking / lip-sync</b></td><td data-label="Tripo">No</td><td data-label="Meshy">No</td><td data-label="ChatAvatar"><b>Yes — visemes</b></td><td data-label="Pipeline"><b>Target — Audio2Face-3D</b></td></tr>
+        <tr><td data-label="Capability"><b>Runs locally / open</b></td><td data-label="Tripo">Hosted; older models open</td><td data-label="Meshy">Hosted, closed</td><td data-label="ChatAvatar">Hosted, closed</td><td data-label="Pipeline"><b>Target — MIT / Apache</b></td></tr>
+        <tr><td data-label="Capability"><b>Commercial terms</b></td><td data-label="Tripo">Free tier non-commercial†</td><td data-label="Meshy">Free output CC BY 4.0</td><td data-label="ChatAvatar">$120/mo Business plan</td><td data-label="Pipeline"><b>Target — permissive throughout</b></td></tr>
+      </tbody>
+    </table></div>
+    <p class="small">* Report confirms ChatAvatar ships ARKit blendshapes, visemes, and lip-sync; full internal-structure detail wasn't separately itemized. † Tripo's own blog describes free output as CC BY 4.0 while a quote-checked comparison (Nov 18, 2026) says free models are public and non-commercial with Tripo keeping rights — conflicting; the restrictive reading is safer.</p>
+  </section>
+
+  <!-- FACE & TALK -->
+  <section id="face">
+    <div class="sec-head"><span class="sec-num">06</span><h2>The face system &amp; the talking drivers</h2></div>
+    <div class="grid3">
+      <div class="card"><h3 style="margin-top:0">ARKit-52 — the interchange standard</h3><p class="small" style="color:var(--ink);font-size:.92rem">52 named blendshapes — <code>jawOpen</code>, <code>eyeBlinkLeft</code>, <code>mouthSmileLeft</code> — used by iPhone TrueDepth tracking, VRM “Perfect Sync,” Audio2Face, Faceit, and ChatAvatar. The names are a convention and carry no license burden. Blender calls them shape keys; glTF calls them morph targets. <strong>Standardize on these names and every driver in the ecosystem can run your face.</strong></p></div>
+      <div class="card"><h3 style="margin-top:0">FLAME 2023 Open — the safe head</h3><p style="font-size:.92rem">Statistical head model (shape + expression + jaw pose). Only the <strong>2023 Open</strong> model is CC-BY including commercial use. The texture is CC BY-NC-SA 4.0 and the D3DFACS data is non-commercial — download the wrong file and you're unlicensed. Faceit (Blender, ~$78) is the practical tool that generates the 52 ARKit shape keys on any mesh semi-automatically.</p></div>
+      <div class="card"><h3 style="margin-top:0">The quality bar: MetaHuman</h3><p style="font-size:.92rem">Epic's MetaHuman is still the film-grade reference — bone/control-rig face, teeth, tongue, eyes. But it's closed and Unreal-bound: free under $1M revenue under the UE EULA, and the EULA <strong>bars training or testing AI on MetaHuman characters or curves</strong>. Benchmark it. Don't build on it.</p></div>
+    </div>
+    <div class="tbl-wrap" style="margin-top:16px"><table>
+      <thead><tr><th>Talking driver</th><th>License</th><th>What it does</th><th>Verdict</th></tr></thead>
+      <tbody>
+        <tr><td data-label="Driver"><b>Audio2Face-3D SDK</b> (NVIDIA)</td><td data-label="License"><span class="pill good">MIT source</span></td><td data-label="Does">Audio → blendshape weights, real-time; retargets to any face</td><td data-label="Verdict"><b>Use it</b> — the clean commercial driver</td></tr>
+        <tr><td data-label="Driver"><b>Audio2Face app</b> (Omniverse)</td><td data-label="License"><span class="pill warn">Omniverse individual</span></td><td data-label="Does">Same engine as a free app with blendweight / Blender / Unreal export</td><td data-label="Verdict">Commercial use capped at ≤2 people / ≤2 GPUs; live streaming needs ACE licensing</td></tr>
+        <tr><td data-label="Driver"><b>uLipSync</b> (Unity)</td><td data-label="License"><span class="pill good">MIT</span></td><td data-label="Does">Audio → viseme weights, lightweight</td><td data-label="Verdict">Good lightweight fallback</td></tr>
+        <tr><td data-label="Driver"><b>Rhubarb Lip Sync</b></td><td data-label="License"><span class="pill warn">Open source — not re-verified</span></td><td data-label="Does">Phoneme-based lip-sync, battle-tested</td><td data-label="Verdict">Verify license before bundling</td></tr>
+        <tr><td data-label="Driver"><b>CodeTalker / FaceFormer / EmoTalk / VOCA…</b></td><td data-label="License"><span class="pill warn">Verify per repo</span></td><td data-label="Does">Audio → FLAME animation (research code)</td><td data-label="Verdict">Typically research / non-commercial; a 2025 Eurographics benchmark found rankings don't generalize across datasets</td></tr>
+        <tr><td data-label="Driver"><b>FreeTalk</b> (2026)</td><td data-label="License"><span class="pill warn">Pending release</span></td><td data-label="Does">Emotion-conditioned talking on arbitrary-topology meshes — no FLAME registration needed</td><td data-label="Verdict">Most directly relevant new research; “code and models will be made publicly available” — not out yet</td></tr>
+        <tr><td data-label="Driver"><b>VASA-1</b> (Microsoft)</td><td data-label="License"><span class="pill bad">No release</span></td><td data-label="Does">Research demo only</td><td data-label="Verdict">No code, no weights — unusable</td></tr>
+      </tbody>
+    </table></div>
+    <p class="sec-sub" style="margin-top:14px"><strong>Blinking needs no model at all</strong> — once the blink blendshape exists, a randomized timer plus gaze saccades does it. The hard part was never the blink logic. It's having the blendshapes, which is exactly what the statue generators never ship. MakeHuman's free CC0 <code>faceunits01</code> pack already contains blink and expression shapes on the Anny/MakeHuman topology.</p>
+  </section>
+
+  <!-- GENERATORS + RIGGERS -->
+  <section id="parts">
+    <div class="sec-head"><span class="sec-num">07</span><h2>Generators &amp; riggers, honestly graded</h2></div>
+    <div class="grid2">
+      <div class="card"><h3 style="margin-top:0">Mesh generators — surfaces only</h3>
+        <p class="small">None of these produce a rig, blendshapes, or a mouth. That's not a flaw in them — it's why the pipeline needs the other stages.</p>
+        <ul class="tight">
+          <li><strong>TRELLIS.2</strong> (MIT, 24 GB) — open quality leader: 4B params, PBR, 1536³. Closed hosted models (Rodin Gen-2.5, Tripo 3.1, Hunyuan3D 3.1, Meshy 7.1) still lead on raw fidelity per a 2026 production survey.</li>
+          <li><strong>TripoSG</strong> (MIT, 8 GB) — geometry-only, watertight. <strong>TripoSR</strong> (MIT, ~6 GB) — mesh + vertex colors. <strong>TRELLIS v1</strong> (MIT, ~16 GB).</li>
+          <li><strong>PartCrafter</strong> (MIT, 8 GB) — the separable-parts answer. <strong>HoloPart</strong> decomposes existing meshes into complete parts, but its license is <em>unverified</em> (repo has a NOTICE file).</li>
+          <li><strong>Hunyuan3D-2.1</strong> — best open texturing, but <span class="pill bad">do not use</span> territory exclusion covers outputs (see traps). <strong>Stable Fast 3D</strong> — free commercial use only ≤$1M revenue.</li>
+        </ul>
+      </div>
+      <div class="card"><h3 style="margin-top:0">Auto-riggers — SkinTokens wins</h3>
+        <ul class="tight">
+          <li><strong>SkinTokens / TokenRig</strong> (MIT, ~14 GB) — skeleton + skinning in one pass; current open SOTA.</li>
+          <li><strong>UniRig</strong> (MIT) — superseded. Its released checkpoint was trained on Articulation-XL2.0, <em>not</em> the Rig-XL/VRoid data behind the paper's headline 215%/194% gains. Don't expect paper numbers. (Inference VRAM not found in sources — an open question.)</li>
+          <li><strong>MagicArticulate</strong> (Apache-2.0, 4.6 GB) — fast skeleton second opinion. <strong>Puppeteer</strong> (NeurIPS 2025 Spotlight) adds animation, license unverified. <strong>RigAnything</strong> (Adobe) and <strong>RigNet</strong> — licenses unverified.</li>
+          <li><strong>CharacterGen</strong> (Tsinghua + VAST, SIGGRAPH 2024 — <em>not</em> Adobe's) — single image → A-pose textured character, VRM/OBJ out, pairs with a rigger. Anime-focused; its Apache-2.0 claim rests on one secondary source — verify the LICENSE file.</li>
+          <li><strong>Mixamo</strong> — humanoid-only, maintenance mode (multi-day outage Jun 2025), blocked for China country codes.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ALSO EVALUATED -->
+  <section id="also">
+    <div class="sec-head"><span class="sec-num">08</span><h2>Also evaluated: Google GNM &amp; MPFB</h2></div>
+    <p class="sec-sub">Two named candidates the Nov 18 research report did not cover, checked separately on Nov 18, 2026 against live sources. They are evaluated here — not silently dropped — with their fit and their limits stated.</p>
+    <div class="grid2">
+      <div class="card"><h3 style="margin-top:0">Google GNM Head — strong head candidate, head-only for now</h3>
+        <ul class="tight">
+          <li><strong>What it is:</strong> GNM (Generative aNthropometric Model, pronounced “genome”) is Google's family of parametric human models. The first public release, <strong>GNM Head</strong> (open-sourced Jul 2026), is a statistical head model built from real 3D scans of around 5,000 people — not a generative-AI tool.</li>
+          <li><strong>Why it matters here:</strong> it unifies face, neck, <strong>eyeballs, teeth, and tongue in one statistical space</strong> — the exact internal structure statues lack — with a skeletal rig for neck and eyeball articulation, pupil dilation, and sclera/cornea shape. Controls: 170 head + 80 teeth components and <strong>383 expression controls</strong>.</li>
+          <li><strong>Quality claim:</strong> Google's paper reports GNM consistently outperforms FLAME on fitting fidelity and generative expressiveness across 15,000 held-out scans. Supports NumPy, JAX, PyTorch, and TensorFlow; a free community Blender add-on already exists.</li>
+          <li><strong>License:</strong> Apache 2.0 — usable in commercial and open-source software (per CG Channel's report of the release).</li>
+          <li><strong>Fit &amp; limits:</strong> a <em>head/face-stage</em> candidate alongside FLAME 2023 Open (rank 5) — evaluate both before standardizing. It is <strong>not a body model</strong>: no GNM Body has been released; the repo layout and Google's “most complete parametric human model” ambition suggest more modules, but that is roadmap, not product. Training data uses binary gender categories and four broad demographic groups, which Google notes do not fully represent global diversity.</li>
+        </ul>
+        <p class="small">Sources (checked Nov 18, 2026, outside the research report): <a href="https://www.cgchannel.com/2026/07/google-open-sources-gnm-head-its-parametric-human-head-model/">cgchannel.com — Google open-sources GNM Head</a> · <a href="https://80.lv/articles/google-open-sources-gnm-head-3d-parametric-human-head-model">80.lv — Google's GNM</a> · GNM Head paper (arXiv:2607.23687)</p>
+      </div>
+      <div class="card"><h3 style="margin-top:0">MPFB — the Blender body replacer, same roots as Anny</h3>
+        <ul class="tight">
+          <li><strong>What it is:</strong> MPFB (MakeHuman Plugin for Blender) is the MakeHuman character system rebuilt as a Blender extension — one click from nothing to a rigged, textured, animation-ready human, directly in the viewport. Current version 2.0.18 (Oct 10, 2026); 152,000+ downloads.</li>
+          <li><strong>What it does:</strong> parametric modelling (age, weight, muscle, height, proportions + detailed face/body sliders) on the fixed hm08 base mesh (13,380 body verts — topology never changes, so UVs and weights survive slider moves); automatic rigging with a choice of rigs — default, GameEngine, CMU mocap, Mixamo, or a generated Rigify meta-rig, with IK/FK; asset packs for skin, eyes, teeth, hair, clothes, poses, and expressions; exports to Unity, Unreal, Godot, and Mixamo.</li>
+          <li><strong>The Anny connection:</strong> Anny itself bundles MPFB2 data assets — its base mesh, rigs, and phenotype targets come from this ecosystem, released CC0 inside Anny. MPFB is the Blender-side, artist-facing twin of the pipeline's rank-1 body pick.</li>
+          <li><strong>License:</strong> code is GPL-3.0-or-later; core assets and base mesh are CC0, and asset packs mix CC0 and CC-BY — a commercial ship needs a per-asset license check. Consistent with the report's trap list: the <em>assets</em> are safe to ship; the GPL <em>code</em> stays an external tool, not embedded in a proprietary product.</li>
+          <li><strong>Fit &amp; limits:</strong> use it as the <em>Blender body stage / body replacer</em> — crowds, background characters, and a rigged body to build on. Two honest limits: <strong>no facial rig ships with it</strong> (the face still needs the ARKit-52 / FLAME / GNM stage), and baking shape keys is one-way — it strips the helpers and sliders stop working afterward.</li>
+        </ul>
+        <p class="small">Sources (checked Nov 18, 2026, outside the research report): <a href="https://extensions.blender.org/add-ons/mpfb/">extensions.blender.org — MPFB</a> · <a href="https://3dxdev.com/tools/mpfb/">3dxdev.com — MPFB review</a> · <a href="https://static.makehumancommunity.org/mpfb/about.html">MakeHuman Community — About MPFB</a></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRAPS -->
+  <section id="traps">
+    <div class="sec-head"><span class="sec-num">09</span><h2>License traps &amp; the do-not-build list</h2></div>
+    <div class="grid2">
+      <div class="card" style="border-color:var(--bad)"><h3 style="margin-top:0">⛔ Do not build on</h3>
+        <ul class="tight">
+          <li><strong>SMPL / SMPL-X / STAR / SUPR</strong> — non-commercial + patent + no commercial training.</li>
+          <li><strong>Hunyuan3D-2.1</strong> — its license doesn't apply in the EU, UK, or South Korea, <em>and neither do the generated models</em> (§5.c). Plus a 1M monthly-user gate and a ban on training competitors on outputs.</li>
+          <li><strong>UniRig as primary rigger</strong> — superseded by SkinTokens; checkpoint caveat above.</li>
+          <li><strong>MetaHuman as a base</strong> — UE-bound, no AI training, ever.</li>
+          <li><strong>VASA-1, GHUM</strong> — never released. <strong>ATLAS</strong> — license/weights unverified.</li>
+        </ul>
+      </div>
+      <div class="card"><h3 style="margin-top:0">⚠️ Looks open — read the fine print</h3>
+        <ul class="tight">
+          <li><strong>TRELLIS.2's trap moved to its dependencies:</strong> model and code are MIT (verified), but default preprocessing ships RMBG-2.0 under CC BY-NC 4.0. Swap it for BiRefNet (MIT). The project page's “academic and research purposes” wording covers demo materials, not the model license — expect legal reviewers to get confused; point them at the repo LICENSE file.</li>
+          <li><strong>SAM License (SAM 3D Body weights)</strong> is not open source: Meta may amend terms unilaterally; no military/nuclear/espionage use; no reverse engineering; your license terminates if you sue Meta over the SAM Materials; gated download. InstantHMR's nano–medium weights are non-commercial — only <code>medium-commercial</code> is commercial.</li>
+          <li><strong>Meshy free tier:</strong> Meshy owns the output (CC BY 4.0 to you, attribution required) and may train on non-Enterprise inputs/outputs; community posts are CC0 (irrevocable); API outputs deleted after 3 days.</li>
+          <li><strong>Mixamo:</strong> royalty-free in finished works, but no redistribution of raw files and no ML training.</li>
+          <li><strong>AccuRig free app:</strong> commercial terms <em>unverified</em> — only a forum staff statement supports free-app commercial use of 100%-own characters.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- OPEN QUESTIONS -->
+  <section id="open">
+    <div class="sec-head"><span class="sec-num">10</span><h2>Open questions — stated plainly</h2></div>
+    <div class="card">
+      <ul class="tight">
+        <li><strong>UniRig inference VRAM</strong> — not found in sources read; SkinTokens (~14 GB) is the better-documented successor anyway.</li>
+        <li><strong>CharacterGen's license</strong> — Apache-2.0 per a single secondary source; the LICENSE file was not read. Verify before bundling.</li>
+        <li><strong>ATLAS license / weights</strong> — paper and project page exist; no license or weight release confirmed.</li>
+        <li><strong>HoloPart, OmniPart, RigNet, Puppeteer, RigAnything licenses</strong> — not confirmed from primary sources.</li>
+        <li><strong>Talking-head research code licenses</strong> (CodeTalker / FaceDiffuser / VOCA / EmoTalk) — each repo needs its own check before commercial use.</li>
+        <li><strong>Rodin ACT</strong> (announced Oct 7, 2026) — no public page describing features or pricing was found; Rodin's Rigging API (Oct 2026) with Unreal/Unity/ActorCore templates is documented secondhand.</li>
+        <li><strong>Tripo free-tier terms conflict</strong> — CC BY 4.0 per Tripo's blog vs. non-commercial per a quote-checked comparison. Restrictive reading is safer.</li>
+        <li><strong>Ready Player Me terms</strong> and <strong>Reallusion CC4 pricing/features</strong> — background only, not deep-verified this session.</li>
+        <li><strong>Rhubarb Lip Sync license</strong> — not re-verified this session (uLipSync is confirmed MIT).</li>
+      </ul>
+    </div>
+    <div class="callout" style="margin-top:16px"><b>Where this leaves Forge3D &amp; MPersona</b><p>Wire in ranks 1–9 and Forge3D stops producing statues: Anny/MHR give every character a real body and face from birth, SkinTokens rigs anything the generator invents, Audio2Face-3D makes it talk, and VRM 1.0 is the file MPersona's full-body avatars ship in. The existing Forge3D head (253 + 383 blendshapes) and 58-joint rig slot into the face and rig stages instead of being replaced by them.</p></div>
+  </section>
+
+  <section id="sources">
+    <div class="sec-head"><span class="sec-num">11</span><h2>Sources</h2></div>
+    <p class="sources">Research dated November 18, 2026. Primary (read directly): <a href="https://github.com/naver/anny">github.com/naver/anny</a> · <a href="https://github.com/facebookresearch/MHR">github.com/facebookresearch/MHR</a> · <a href="https://github.com/microsoft/TRELLIS.2">github.com/microsoft/TRELLIS.2</a> · <a href="https://github.com/Seed3D/MagicArticulate">github.com/Seed3D/MagicArticulate</a> · <a href="https://smpl-x.is.tue.mpg.de/modellicense.html">smpl-x.is.tue.mpg.de/modellicense.html</a> · <a href="https://flame.is.tue.mpg.de/modellicense.html">flame.is.tue.mpg.de/modellicense.html</a> · <a href="https://flame.is.tue.mpg.de/texturelicense.html">flame.is.tue.mpg.de/texturelicense.html</a><br>
+    Key vendor / secondary: <a href="https://www.tripo3d.ai/product-doc/module-post-processing/rigging-animation">tripo3d.ai — rigging &amp; animation</a> · <a href="https://www.meshy.ai/blog/mixamo-alternative">meshy.ai — Mixamo alternative</a> · <a href="https://www.meshy.ai/pricing">meshy.ai/pricing</a> · <a href="https://hyper3d.ai/features/chatavatar">hyper3d.ai — ChatAvatar</a> · <a href="https://github.com/VAST-AI-Research/UniRig">github.com/VAST-AI-Research/UniRig</a> · <a href="https://github.com/majieddd/charforge">github.com/majieddd/charforge</a> · <a href="https://github.com/zjp-shadow/charactergen">github.com/zjp-shadow/charactergen</a> · <a href="https://wgsxm.github.io/projects/partcrafter/">wgsxm.github.io/projects/partcrafter</a> · <a href="https://www.unrealengine.com/eula/mhc">unrealengine.com/eula/mhc</a> · <a href="https://forums.developer.nvidia.com/t/commerical-use-of-audio2face/234934/2">NVIDIA developer forum — Audio2Face commercial use</a> · <a href="https://dev.to/arkadiuss/a-3d-body-scan-for-nine-cents-without-smpl-4me1">dev.to — 3D body scan without SMPL</a> · <a href="https://www.libreyolo.com/docs/models/sam-3d-body">libreyolo.com — SAM 3D Body</a> · <a href="https://europe.naverlabs.com/blog/anny-a-free-to-use-3d-human-parametric-model-for-all-ages/">NAVER Labs — Anny announcement</a></p>
+  </section>
+
+  <footer>Built from the Nov 18, 2026 deep-research report on complete, fully-articulated 3D characters. Every license, VRAM figure, and capability claim above carries the hedge its source attached to it; unverified items are labeled unverified rather than smoothed over.</footer>
+</div>
+<script>
+(function(){
+  // Ranked filter
+  var btns=document.querySelectorAll('.fbtn');
+  btns.forEach(function(b){b.addEventListener('click',function(){
+    btns.forEach(function(x){x.classList.remove('active')});b.classList.add('active');
+    var f=b.getAttribute('data-f');
+    document.querySelectorAll('#rankBody tr').forEach(function(r){
+      r.style.display=(f==='all'||r.getAttribute('data-stage')===f)?'':'none';
+    });
+  });});
+  // Tabs
+  var tbtns=document.querySelectorAll('.tbtn');
+  tbtns.forEach(function(b){b.addEventListener('click',function(){
+    tbtns.forEach(function(x){x.classList.remove('active')});b.classList.add('active');
+    document.querySelectorAll('.tabpanel').forEach(function(p){p.classList.remove('active')});
+    document.getElementById('tab-'+b.getAttribute('data-tab')).classList.add('active');
+  });});
+})();
+</script>
+</body>
+</html>
