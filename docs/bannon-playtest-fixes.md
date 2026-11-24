@@ -920,242 +920,6 @@ The audit lane's 12 lag patches (R1–R12), all IN HAND engine code, audit test 
 | R11 ERRLOG cap | `__logErr` caps `__ERRLOG` at 200 entries (drop oldest) and dedupes consecutive `console.warn`s. |
 | R12 resize debounce | Both resize listeners wrapped in a self-contained 250 ms trailing debounce IIFE. |
 
-## 10. SYNTHESIS PROOF — the full-order splice, headless, 2026-11-23
-
-The synthesis worker (agent 99432e0a) staged both buckets, wrote the
-driver, and proved the splice — then died to a runtime restart drain
-("restart drain in progress; rejecting new submission") BEFORE it could
-finish. It left a diagnostic run that passed, a shipped driver that
-FAILED, and three wrong numbers in the workflow. The coordinator
-finished it directly (2026-11-23, afternoon): diagnosed the failure,
-fixed the driver + four tests + the workflow, and re-proved everything
-below. Nothing here is taken from the worker's word — every number was
-re-run or re-checked by the coordinator.
-
-### 10.1 What the worker left, and what was wrong with it
-
-- **Staged:** AUDIT bucket (17 files) and PLAYTEST bucket (29 files
-  including a diagnostic driver variant) + both manifests + a workflow
-  update + a full-engine proof run. The diagnostic run DID pass
-  end-to-end (see 10.2).
-- **The shipped driver FAILED.** First run died at lane F's final
-  sweep: `SPLICE FAILED: lane F final sweep: forbidden string survives:
-  'v77 · WWE'`. Cause (diagnosed, not guessed): the sweep checked the
-  bare prefix `v77 · WWE`, which the audit's B2-5 comment quotes in
-  abbreviated form (`"v77 · WWE 2K26 CONTROLS …"` — a comment
-  explaining the fix, not a footer). The real footer WAS replaced by
-  F E3 (×1). The worker documented this as a "known blocker" in the
-  workflow and left the shipped driver failing on purpose — which
-  would have stopped the merge job. **Fixed (S5, §10.4):** the sweep
-  now checks the FULL old footer text.
-- **Three wrong numbers in the workflow** (the worker's "expected"
-  numbers were workspace numbers, but every test exits non-zero on
-  failure, so the job would have STOPPED at the first one):
-  playability 107/111 once the clip files are present (C3/C5),
-  lane B 185/186, lane C 73/74 (actually a harness CRASH, not a
-  73/74), lane F 101/102. **All fixed (§10.4)** — the job now
-  expects full passes.
-- **The base-sha guard** pinned the workspace combined-proof sha and
-  would have failed on the rebuilt merged engine. **Fixed (S6,
-  §10.4):** sha now warns only; markers gate.
-
-### 10.2 The full-order splice — driver proof (shipped driver, re-run)
-
-Driver: `tools/bricks-2k26/fixes/playtest/splice_playtest_all.py`,
-run on a fresh copy of the combined-proof engine
-(6,622,245 B, sha256 `0b8a058b…`) in a fake repo tree built from the
-current buckets (post-landing layout). **Exit 0.**
-
-```
-ALL PLAYTEST SPLICE CHECKS PASSED: audit 2 spans + 76 edits + 13 fragments
-+ 4 synthesis corrections + lanes B/C/D/E/F/A (45 edits + 7 fragments)
-```
-
-- Output engine: **6,861,610 B, sha256
-  `fe5d122898f33a8220a77dacf2650706e07dee801851ca24081c43321071fe24`** —
-  **byte-identical to the worker's diagnostic run.** The guard-only
-  fixes changed no engine bytes. Twin `BANNON_v150.src.html`
-  byte-identical to the engine.
-- Order: audit → synthesis corrections (C14 + V1–V3) → B → C → D → E
-  → F → A. Every fragment `node --check`'d before inserting; every
-  edit asserted ×1; exit non-zero on any failed assertion.
-- Marker census on the output (independent python check, exact
-  strings): **27/27 ×1, 0 mismatches** — anim-live 1, playability 6,
-  audit 13, lanes 6 (B, C, D, E, F, A×2). Performance markers: P01,
-  P02, P04, P16, P110, P111, P212, P215 ×2 and P03 ×1 — the same
-  counts as the base engine (the performance splice emits the marker
-  in the fragment header as well as at the splice point); the driver
-  did not duplicate anything.
-- Version grep: `<title>BANNON v150</title>`; `BANNON_VERSION =
-  'v150'`; `_V` fallback `'v150'`; `var s="150"` ×1;
-  `__BANNON_BUILD__` 0; `v160` exactly 4 — all four the `v160 BOOK
-  CAST` / `v160 STABLES` / `v160 UNIRIG PIPELINE PASS` comment lines
-  (content-milestone labels, left alone). Full old footer text
-  (`v77 · WWE 2K26 CONTROLS · VISCERAL PRO WRESTLING`) **0
-  occurrences**. Abbreviated `v77 · WWE` occurs twice — the audit
-  B2-5 comment and lane F's fragment comment (both quotations
-  explaining the fix, not footers).
-- C14: the return object is now only `triggerPyro` (verified at the
-  exact lines); `startEntrance,` / `updateEntrance,` occur 0 times
-  as code.
-- Crowd: `billboard: []` in the live spec (the second occurrence is
-  the E fragment's own self-description object), `billboard:
-  patchAtlasMaterial` present, `kind === 'billboard'` present.
-
-### 10.3 Whole-engine compile check
-
-Naive extraction (every `<script>…</script>` block, `node --check`
-each) on the base and the full engine:
-
-| Engine | Script blocks | Bad blocks |
-|---|---|---|
-| Base combined-proof | 293 | 1 (block 133) |
-| Full (proof-tree) | 313 | 1 (block 133, same block) |
-
-+20 blocks = exactly the 13 audit + 7 lane fragments. **Zero new
-failures.** Block 133 is the pre-existing `BANNON_ENVIRONMENTS`
-block — the naive regex splits it mid-string (it contains a
-`</script>`-like sequence inside a string literal); it is bad in
-the base too, by the same extraction, and the live engine loads
-past it. The audit lane's bar (287 blocks) was counted on a
-different base (the live engine); the comparison that matters is
-base-vs-full on the same base: 293 → 313, bad 1 → 1.
-
-### 10.4 Corrections made at synthesis (all in the buckets, none in a lane fragment)
-
-- **C14** (audit C14 left a dangling return object naming deleted
-  functions — would throw `ReferenceError` at load): return object
-  reduced to `triggerPyro` only, with a `SYNTHESIS C14-CORRECTION`
-  comment. Documented in `SYNTHESIS_CORRECTIONS.md`.
-- **V1–V3** (version literal `'v160'` vs v150 everywhere else):
-  `BANNON_VERSION`, the `_V` fallback, and the console banner line
-  all set to `v150`. The four `v160` book-cast comment lines left
-  alone. Documented in `SYNTHESIS_CORRECTIONS.md`.
-- **S5 — F sweep scoping** (see 10.1): sweep checks the full old
-  footer text, not the bare prefix. Same scoping in lane F's A16
-  test. Diagnostic driver variant deleted from the bucket (the
-  resolution lives in the shipped driver).
-- **S6 — base-sha guard**: sha warns only; marker pre-guards gate
-  (the same pattern the fixes lane's repo variants already use).
-- **Playability test C3/C5 — environment-aware** (both variants;
-  re-derived via `make_repo_variants.py`, other 4 files
-  byte-identical): the test counts the 8 strike-clip files through
-  the same fetch stub the brick reads and expects registration to
-  match exactly. C5's count is `2 × (8 − present)` — the refusals
-  array accumulates across the C3 call and the match-load hook's
-  call. Proven 111/111 in BOTH environments (see 10.5).
-- **Lane C B11 — twin from the engine's directory**: was reading
-  `BANNON_v150.skeleton.src.html` from the test's own directory
-  (crashes the harness in the repo — file not there). Now resolves
-  the twin from the engine's own directory and fails the check
-  instead of crashing when absent. 74/74.
-- **Lane F A16 — full-footer check**: see S5. 102/102.
-- **Lane B K5 — no change needed**: it duplicates the workflow's
-  check (d) (same coverage) and passes exactly when (d) passes.
-- **Audit landing path**: the audit files land at
-  `tools/bricks-2k26/fixes/audit/` (Bucket F, land-everything
-  sweep), NOT `tools/bricks-2k26/audit/`. The driver's audit paths
-  follow the landing path. The AUDIT bucket manifest was superseded
-  by Bucket F (same 17 files, byte-identical — verified).
-
-### 10.5 Test re-runs (all from the bucket paths, 2026-11-23)
-
-| Test | Result | Notes |
-|---|---|---|
-| Playability (workspace, files absent) | **111/111** | present=0, registered=0, refusals 8 (C3) / 16 (C5) |
-| Playability (synthesis tree, files present) | **111/111** | present=8, registered=8, refusals 0/0 — run against the full engine |
-| Lane-1 grapple | 14/14 | fixes lane, unchanged |
-| Lift harness | 8/8 | fixes lane, unchanged |
-| Performance | 45/45 | fixes lane, unchanged |
-| Audit (workspace harness) | **187/187** | workspace proof only — hardcodes workspace paths, not run in the job |
-| Lane A (workspace harness) | **65/65** | workspace proof only — hardcodes the combined-proof engine path, not run in the job |
-| Lane B (synthesis tree, pre-port-pack) | **185/186** | ONLY K5 fails — 77 port-pack hashes missing from the tree (exactly the ~77 the workflow's check (d) note names). In the job, after (d), K5 passes: **186/186**. |
-| Lane C (synthesis tree) | **74/74** | B11 fixed (twin from the engine's dir) |
-| Lane D | **74/74** | |
-| Lane E pure | **19/19** | |
-| Lane F (synthesis tree) | **102/102** | A16 fixed (full-footer check) |
-
-Every test exits non-zero on any failure; the workflow runs them
-under `set -e`, so the job stops on a real failure. The numbers in
-the workflow are expectations, not tolerances.
-
-### 10.6 Headless runtime probe (worker's `probe_full.py`, 2026-11-23 16:09 UTC)
-
-Run against the full engine in the synthesis tree (headless Chrome,
-local server). What it PROVED: engine loads with no fatal error
-(the one pageerror is the known pre-existing block-133 quirk);
-camera frame fraction **0.373** (was ~0.21); ropes `#ff4500` @ 0.7;
-crowd **3,000 fans, 581 near, 2,419 billboard, 36 draw calls,
-115,562 tris, group visible** (was 280 fans / 0 draw calls / group
-null — the P1-6 bug is fixed in the built engine); 0 of 10 weapons
-in the camera corridor; blown pixels 0.00%; D12 identified as the
-stage-end cluster (near-white 0013/0016 maps + transient
-untextured-white at capture — arena lane, not code). Clip fetches
-for Double Chokeslam 2 (`A9338FF6FCF11BD4`) and Powerbomb 16
-(`2EC4C90934E7E5D5`) returned HTTP 200 from the probe tree.
-
-What it did NOT prove (stated plainly — do not over-claim): the
-probe never started a match, so `movesRegistered` is null and the
-match-load hook is unobserved (`live: false`); bloom is null
-(disabled on the headless tier, as P2-15 intends); `modelPresent`
-is false for both fighters (no GLBs in the probe tree — procedural
-bodies only); fighters read BANNON (−1.5, 0) idle and VIPER (2.2, 0)
-idle — BANNON at the bell-settle spot, VIPER at the rebuild spot,
-i.e. the probe sampled before the bell settle ran for VIPER. The
-bell settle for BOTH men at the bell instant is proven by lane A's
-own 10/10 runtime probe, not by this one. The match-start, clip
-registration, and grapple-delivery proofs remain the lane-level
-headless proofs (A 65/65 + 10/10 probe, B 186/186, C/D 74/74) plus
-the live phone proofs owed in §12.
-
-### 10.7 Buckets verified (coordinator, 2026-11-23)
-
-| Bucket | Files | Manifest | Bytes | Status |
-|---|---|---|---|---|
-| FIXES | 35 | `push-FIXES-paths.txt`, 35 paths, 0 missing / 0 extra | 399,419 (+1,589 vs staging — the C3/C5 test change) | push-ready |
-| PLAYTEST | 28 | `push-PLAYTEST-paths.txt`, 28 paths, 0 missing / 0 extra | 514,223 | push-ready (diag variant removed) |
-| AUDIT / F | 17 | AUDIT manifest deleted by the land-everything lane — **Bucket F is the push path** (same 17 files, byte-identical, 160,388 B) | 160,388 | push-ready via F |
-
-One housekeeping catch, fixed: running the audit test from the
-bucket copy wrote its proof outputs (`BANNON_v150.auditfix.html` +
-`.src.html`) INTO the AUDIT bucket dir (the test writes next to
-itself). Both removed — they are harness artifacts, not bucket
-files. The audit test must be run from the staging copy, not the
-bucket copy, or its outputs cleaned after.
-
-### 10.8 Workflow updated + validated
-
-`~/workspace/bannon-424-merge-prep/merge-424.yml` (workspace copy
-only): playtest-driver step after the fixes' splice step and before
-the integrity gate; clip-payload deploy verification from lane B's
-`DEPLOY_VERIFY_CLIPS.md` (checks (a)–(d), manifest refresh 234 →
-242 rows / 240 unique hashes); R1 teardown caveat check; crowd-build
-assertion (static greps + runtime probe note); comment #5 updated
-(billboard shirt-atlas wiring is lane E's E-CROWD-1/2/3, no longer
-manual); comment #6 rewritten — the three blockers are RESOLVED
-(S5/S6/test fixes, §10.4), with the K5/(d) duplication, the B11/A16
-fixes, and the audit landing path recorded. Commit message numbers
-corrected (clips 186/186, skeleton 74/74, branding 102/102).
-**YAML validates** (`yaml.safe_load`, 1 job `merge`, 5 steps). No
-stale numbers remain (the only `185/186` mentions are the two
-explanatory notes saying it was the pre-port-pack state).
-
-### 10.9 Numbers corrected since the lane records (do not reuse the old ones)
-
-- **Clips decoded:** the clips lane said 15,984; the decrypt lane
-  re-verified **15,942 on disk** — a 42-clip gap, unresolved, disk
-  is the truth (land-everything sweep, 2026-11-23 11:15 EST).
-- **PLAYTEST bucket:** 28 files (the diagnostic driver variant
-  removed), 514,223 B — not 29.
-- **AUDIT bucket:** 17 files (not 18 — the earlier count was an
-  arithmetic error: 13 frags + splice + test + RECORD + SPECS = 17).
-- **Branch head moved:** PR #461 merged into `muse/web-upgrade`
-  2026-11-23 11:14 EST (merge commit `9942ac49`, "Wrestle Kingdom 1
-  + 2 models") — the head is now `9942ac49`, NOT `cc12d566`.
-  Bucket B's push is HELD until the overlap check finishes
-  (land-everything lane). My buckets are unaffected (different
-  files), but the push order's first step is held — see §12.
-
 ## 11. GATED ITEMS — already-done source or the EXACT blocker
 
 Per the owner's rule: every item below names either its already-done source or the exact file,
@@ -1216,26 +980,19 @@ by the clips coordinator / lanes B, C, D, G are marked RESOLVED so they are not 
 
 ## 12. LANDING — buckets, workflow, live proofs owed
 
-### Push order (unchanged, except the audit push path — see below)
+### Push order (unchanged)
 Bucket B → model_sources.json (own call, labeled version) → Bucket D → Bucket E → FIXES bucket →
-Bucket F (audit fixes) → PLAYTEST bucket → workflow LAST. The coordinator does NOT push — the parent
-handles pushes via approval cards. **HELD at the first step:** PR #461 merged into
-`muse/web-upgrade` 2026-11-23 11:14 EST (head now `9942ac49`, not `cc12d566`) and Bucket B's
-push is held until the overlap check finishes (land-everything lane). My buckets are unaffected
-(different files), but nothing pushes until that check clears.
+AUDIT bucket → PLAYTEST bucket → workflow LAST. The coordinator does NOT push — the parent
+handles pushes via approval cards.
 
 ### Buckets
-- **FIXES** (staged, push-ready): 35 files, 399,419 B — 6 playability bricks + 9 performance
+- **FIXES** (staged, push-ready): 35 files, 397,830 B — 6 playability bricks + 9 performance
   patches + PWA files + 5 step docs; manifest `push-FIXES-paths.txt` (NUL-delimited, 35 paths).
-  (+1,589 B vs the staging record — the C3/C5 test fix, §10.4.)
   Combined splice proven: playability then performance on the same engine — 16/16 markers
   exactly once, final engine 6,622,245 B, clips v1.1.0 present v1.0.0 absent, no anchor collisions.
-- **AUDIT → Bucket F** (staged at synthesis, pushed as F): 17 files — 13 fragments,
-  `splice_audit_fixes.py`, `test_audit_fixes.cjs`, `RECORD.md`, `SPECS.md`, landing at
-  `tools/bricks-2k26/fixes/audit/` (NOT `tools/bricks-2k26/audit/` — the land-everything sweep
-  chose the `fixes/` tree; same 17 files, byte-identical to the AUDIT bucket). The AUDIT bucket
-  manifest (`push-AUDIT-paths.txt`) was deleted by the land-everything lane; Bucket F is the push
-  path. Proof engines stay in the workspace (not pushed).
+- **AUDIT** (staged at synthesis): 18 files — 13 fragments, `splice_audit_fixes.py`,
+  `test_audit_fixes.cjs`, `RECORD.md`, `SPECS.md`, under `tools/bricks-2k26/audit/`; manifest
+  `push-AUDIT-paths.txt`. Proof engines stay in the workspace (not pushed).
 - **PLAYTEST** (staged at synthesis): 28 files — Lane A (6: 2 frags, splice, test, RECORD,
   probe), Lane B (3: fragment, splice, test), Lane C (4: fragment, splice, test, RECORD), Lane D
   (4: fragment, splice, test, RECORD), Lane E (4: fragment, splice, test, RECORD), Lane F (5:
@@ -1261,9 +1018,8 @@ guards (a retry starts from a fresh checkout). Then the lane tests run. Then:
 Still owed before the workflow goes out: (1) verify 3 decimation tool paths on the VM
 (`optimize_gltf` on PATH?, `tools/assets/decimate_rigs.cjs`, `tools/harness/ring_2k_truth.cjs` —
 workflow fails closed if absent); (2) re-confirm runner oracle-bannon online; (3) re-check #424
-conflict inventory vs main `4f02c164` (main has moved past the merge-base `b44ef25d` via PR #427).
-RESOLVED since staging: repo clip-joint-hashes.json verified (175 entries vs workspace skeleton
-166 — PASS, land-everything sweep 2026-11-23).
+conflict inventory vs main `4f02c164` (main has moved past the merge-base `b44ef25d` via PR #427);
+(4) verify repo clip-joint-hashes.json (recorded 175 entries vs workspace skeleton 166).
 
 ### Live proofs owed after the merge lands (DONE only when seen on the phone)
 - Pins/subs ending matches (A2), PLAY AS P2 driving P2 (A5), AI pin attempts (A16), bell ringing
