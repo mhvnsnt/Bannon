@@ -28,7 +28,7 @@ last landing lane). If round-2 finishes before my lanes do, land directly via Da
 
 | Lane | Agent | Status | Deliverable |
 |---|---|---|---|
-| A — Conversion run (1,952 mapped-not-converted clips) | `f94ad16f` | **RUNNING** (quiet ~100 min — inside a long decode run) | Per-clip JSON staged in `lane-conversion/out/` |
+| A — Conversion run (7,458 clips) | `f94ad16f` | **DONE + handed to round-2** (final report received ~00:35 EST; conversion note written) | 7,458 clips + refreshed manifests |
 | B — AnimIT retargeter | `73168c5a` | **DONE** (delivery #1) | 4022 pair + retargeter; batch handed to B2 |
 | B2 — Finish retarget batch | `cf251f0c` | **RESUMED** (interrupted by ~22:18 EST restart drain; resumed ~22:32 EST + Mixamo-rest variant scope added) | Full batch + pairs + manifest + index extension + Mixamo variant |
 | C — Playable proof (v13) | `1cf029a2` | **DONE + handed to round-2** | v13 live on the VM |
@@ -121,23 +121,34 @@ last landing lane). If round-2 finishes before my lanes do, land directly via Da
 
 ## What's IN PROGRESS
 
-### Lane A — Conversion run (running)
+### Lane A — Conversion run (DONE, handed to round-2)
 - Uses the repo's decoder `tools/2k26-clips-animit/K26Decode/` (`--decodebank`, .NET 8,
-  vendored MIT) — DO NOT build a decoder. Landing: per-clip JSON in
+  vendored MIT) — no decoder was built. Landing: per-clip JSON in
   `assets/moves/2k26/clips-animit/` on main + refresh `clips-manifest.json` (repo's own rule
   in `tools/2k26-clips-animit/selection-all-verified.json`; 97 already landed skipped by
-  hash). EXTEND `selection-all-verified.json` as the index — do NOT fork it.
-- Progress at checkpoint: **853 files staged** in `lane-conversion/out/assets/moves/2k26/clips-animit/`.
-  Phase 1 planned 5,149 rows (`manifests/conversion-todo-raw.json`); phase-1 stats written
-  (`logs/phase1-stats.json`); phase 2 in progress — decoding `MotionArea_50375_50990.clips`
-  (2,190 entries) from bf03 at last log line, with a "reboot salvage" resume after a runtime
-  restart. Banks bf01|bf03 pulled under `lane-conversion/banks/` (deleted after phase verifies).
-  Verification + handoff scripts ready (`verify_outputs.py`, `build_handoff.py`).
-- Workdir `lane-conversion/`; log `lane-conversion/LOG.md`.
-- **Resume:** the lane agent is still running; if it dies, re-spawn with the same brief
-  (full context in the summary + `lane-conversion/LOG.md`): driver `run_convert.py`
-  (decode → round t:4dp q:6dp → stage), raw decodes under `lane-conversion/tmp/`,
-  manifests under `lane-conversion/manifests/`.
+  hash). `selection-all-verified.json` EXTENDED in place — not forked
+  (`clips_not_yet_landed` 4,779 → 0, `converted_clips` 7,458).
+- **Final counts (coordinator-verified on disk): 7,458 clips, 4.7 GB, 100% verified.**
+  Phase 1 (mapped set) 5,149/5,149, worst quat drift 9.5e-07; Phase 2 (selection completion)
+  2,309/2,309 (2,329 decoded, 20 excluded), worst drift 9.63e-07. 33 banks decoded, all
+  `--clipbankcheck` ok + exactBitConsumption. 0 missing source files, 0 non-finite drops,
+  0 orphans, 0 hash overlap with the 234 landed clips. Manifest refreshed: 7,692 rows /
+  7,690 unique files / 5,236,812,254 B. Decode-report: decoded 7,559, landed 7,555.
+- **The 1,952 correction (stands):** the brief's "1,952 mapped-not-converted" was the count
+  of moves with a VPW2/KoC2 preview equivalent, not AnimIT clips. True convertible set:
+  5,149 + 2,309 = 7,458.
+- Exclusions recorded (not silent drops): 20 non-skeleton (hashes in
+  `logs/phase2-excluded.json` + HANDOFF.md); 4 old motion-65535 clips correctly unlanded.
+- FK findings for retargeter/Bannon: receiver root snaps ~1 m in one frame (faithful source
+  data — blend/re-stage, do NOT treat as corrupt); below-mat clips (1200/158 floor;
+  1672 ~6 m fall, origin = fall-start height); root→hips WARN = 2K26 convention.
+  (B2 sent a pointer to these notes so its verification doesn't false-flag root snaps.)
+- Open follow-ups: stale clip-map flag (2,329 rows say convertible=no — Nov 22 availability
+  flag; refresh should flip 2,309 to yes, 20 stay no) — NOT done by Lane A; retargeting the
+  7,458 is a future pass (B2 covers the 232 landed set only).
+- Handoff note written ~00:35 EST: `~/workspace/landing-round2-2026-11-23/handoffs/HANDOFF-fight-move-conversion-7458-2026-11-24.md`
+  (scale warning: 7,461 files, ~7,500+ API calls across rate windows; target main).
+  Workdir `lane-conversion/`; log `lane-conversion/LOG.md`; HANDOFF.md 7,590 lines.
 
 ### Lane B2 — Finish the retarget batch (RESUMED ~22:32 EST after restart-drain interruption)
 - **Interrupted by the ~22:18 EST restart drain** (another agent failed the same drain:
@@ -189,7 +200,8 @@ Round-2 handoff notes written by me (in `~/workspace/landing-round2-2026-11-23/h
 - `HANDOFF-fight-move-proof-v13-2026-11-23.md` (v13 → `muse/wrestling-arcade`)
 - `HANDOFF-fight-move-retarget-4022-2026-11-23.md` (4022 pair → `assets/moves/2k26/clips-animit-retargeted/`)
 - `HANDOFF-fight-move-proof-v14-2026-11-23.md` (v14 → `muse/wrestling-arcade`, AFTER the v13 PR merges; sit-up caveat disclosed)
-- PENDING: conversion-run note (after Lane A), retarget-batch note (after B2, incl. Mixamo-rest variant).
+- `HANDOFF-fight-move-conversion-7458-2026-11-24.md` (7,458 clips → `assets/moves/2k26/clips-animit/` on main + refreshed manifests + extended index; scale warning)
+- PENDING: retarget-batch note (after B2, incl. Mixamo-rest variant).
 
 ## Branches / PRs
 

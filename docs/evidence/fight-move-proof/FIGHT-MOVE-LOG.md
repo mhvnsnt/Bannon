@@ -143,3 +143,14 @@ Started: 2026-11-24T00:36:35Z
 - B2 was INTERRUPTED by the ~22:18 EST restart drain (another agent failed the same drain: "restart drain in progress; rejecting new submission"). Resumed by coordinator (subagent.resume ok, running) + sent Mixamo-rest variant scope: finish batch work first, then 4022-pair variant + torso-probe proof, then batch variants if feasible. Also tasked with reconciling batch log "230 clips" vs WORKLOG 232/232 vs 233 files in clips/retargeted/, and triaging the 6 failed pairs (multi:825@121 x3, multi:1294@471 x2, +1 AssertionError 'attacker').
 - Lane A still running (active again, last activity ~3 min at check).
 - VM disk: 47 MB free / 100% used at C2 final cleanup ~03:25 UTC.
+
+## 2026-11-24 ~00:35 EST — Lane A DONE + report received; conversion note written
+- Lane A final report received (~05:32 UTC). 7,458 clips converted, 4.7 GB, 100% verified (5,149 phase 1 + 2,309 phase 2), 33 banks, all --clipbankcheck ok + exactBitConsumption. 0 missing source files, 0 non-finite drops, 0 orphans, 0 hash overlap with the 234 landed clips.
+- Coordinator verified on disk: 7,460 dir entries (7,458 clips + 2 manifests); out/ 4.7G; selection clips_not_yet_landed=0, converted_clips=7458; manifest 7,692 rows / 7,690 unique / 5,236,812,254 B; decode-report decoded 7,559 / landed 7,555; excluded 20; 3 random clips parse with expected keys; HANDOFF.md 7,590 lines. Internal consistency: 7,458+97=7,555 landed; 7,559 decoded = 7,555 + 4 unlanded motion-65535.
+- 1,952 correction stands: brief's number was moves with a VPW2/KoC2 preview equivalent, not AnimIT clips. True set 7,458.
+- Exclusions recorded: 20 non-skeleton (hashes in logs/phase2-excluded.json + HANDOFF.md); 4 old motion-65535 unlanded (correctly).
+- FK findings for retargeter/Bannon: receiver root snaps ~1 m in one frame (faithful source data — blend/re-stage, do NOT treat as corrupt); below-mat clips (1200/158 floor; 1672 ~6 m fall, origin = fall-start height); root→hips WARN = 2K26 convention, not a defect.
+- Open follow-ups: stale clip-map flag (2,329 rows say convertible=no — Nov 22 availability flag; refresh should flip 2,309 to yes, 20 stay no) — NOT done by Lane A; retargeting the 7,458 is a future pass (B2 covers the 232 landed set only).
+- Round-2 handoff note written: ~/workspace/landing-round2-2026-11-23/handoffs/HANDOFF-fight-move-conversion-7458-2026-11-24.md (scale warning: 7,461 files, ~7,500+ API calls across rate windows; target main per repo rule).
+- Sent B2 a pointer to the FK notes so its verification doesn't false-flag source-faithful root snaps.
+- Lane B2 is now the ONLY running lane in this program.
