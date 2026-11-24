@@ -13,7 +13,7 @@
 // and layout changed. Bannon's extras live INSIDE the 2K structure: injuries
 // under Statistics, face details + makeup + hair under Face, masks + pose
 // under Attire/Body, accessories under Attire.
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { Activity, Sparkles, HeartPulse, Database, Server, RefreshCw, ChevronDown, ChevronUp, Check } from 'lucide-react';
 import { MovesetBrowser } from '../components/MovesetBrowser';
@@ -67,9 +67,25 @@ import {
 // 2K26 catalog browser (PS-8): the real 14,440-part catalog, browsable from
 // every picker in the suite, plus the layer-stack panel.
 import type { Caw2k26Part } from '../data/caw2k26';
+import {
+    DEFAULT_CAW2K26_EYELASHES,
+    DEFAULT_CAW2K26_HAIR,
+    DEFAULT_CAW2K26_TEETH,
+} from '../data/caw2k26';
 import { caw2k26PartByItemId } from '../data/caw2k26-parts-wiring';
 import { PartBrowser } from '../components/wwe2k/PartBrowser';
 import { LayerStackPanel } from '../components/wwe2k/LayerStackPanel';
+// 2K26 presentation (PS-8b): visual hair/beard pickers + the real-model
+// preview. Legacy stays, but LAST; defaults are real 2K26 parts.
+import { donorHairItemId, donorKeyFromItemId } from '../data/donor-hair';
+import {
+    DEFAULT_PREVIEW_MODEL,
+    beardStyleFromItemId,
+    beardStyleItemId,
+    beardSwatchForPart,
+    previewPartsFromProfile,
+} from '../data/preview-parts';
+import { BeardStyleTiles, DonorHairGallery } from '../components/wwe2k/VisualPickers';
 // Frontend lane: the imported-model catalogue drives the whole-model and
 // parts-mixing panels — every rigged model is selectable as an attire body,
 // and parts mix across games as the full-pull lane delivers them.
@@ -352,6 +368,18 @@ export default function CreationSuite() {
             hair: {
                 ...prev.hair,
                 style: { ...prev.hair.style, ColorOverride: { r, g, b, a: 1 } },
+            },
+        }));
+    };
+    // Beard colour (PS-8b): the UI had no way to set it — the beard tint
+    // only existed in the brick's proof. Mirrors setHairColor.
+    const setBeardColor = (hex: string) => {
+        const { r, g, b } = hexToRgb(hex);
+        setProfile((prev) => ({
+            ...prev,
+            hair: {
+                ...prev.hair,
+                facialHair: { ...prev.hair.facialHair, ColorOverride: { r, g, b, a: 1 } },
             },
         }));
     };
@@ -723,8 +751,25 @@ export default function CreationSuite() {
                     };
                 });
             const facialHairId = profile.hair.facialHair?.ItemID ?? 'none';
+            const beardColorHex = profile.hair.facialHair?.ColorOverride
+                ? rgbToHex(profile.hair.facialHair.ColorOverride)
+                : '#1a1a1a';
             return (
                 <div className="space-y-4">
+                    <div className="bg-neutral-900 border border-neutral-800 p-4 rounded-xl">
+                        <DonorHairGallery
+                            selectedKey={donorKeyFromItemId(profile.hair.style.ItemID)}
+                            onPick={(key) =>
+                                setProfile((prev) => ({
+                                    ...prev,
+                                    hair: {
+                                        ...prev.hair,
+                                        style: { ...prev.hair.style, ItemID: donorHairItemId(key) },
+                                    },
+                                }))
+                            }
+                        />
+                    </div>
                     <div className="bg-neutral-900 border border-neutral-800 p-4 rounded-xl">
                         <label className="block text-xs font-bold text-neutral-400 uppercase mb-2">Hair Style</label>
                         <PartBrowser
@@ -736,11 +781,12 @@ export default function CreationSuite() {
                                     ...prev,
                                     hair: {
                                         ...prev.hair,
-                                        style: { ...prev.hair.style, ItemID: part ? part.itemId : 'hair_short' },
+                                        style: { ...prev.hair.style, ItemID: part ? part.itemId : DEFAULT_CAW2K26_HAIR },
                                     },
                                 }))
                             }
                             showNone
+                            noneLabel="Default Hair"
                             legacyOptions={[
                                 { id: 'hair_short', label: 'Short (legacy)' },
                                 { id: 'hair_long', label: 'Long (legacy)' },
@@ -752,7 +798,7 @@ export default function CreationSuite() {
                                     ...prev,
                                     hair: {
                                         ...prev.hair,
-                                        style: { ...prev.hair.style, ItemID: id ?? 'hair_short' },
+                                        style: { ...prev.hair.style, ItemID: id ?? DEFAULT_CAW2K26_HAIR },
                                     },
                                 }))
                             }
@@ -842,6 +888,17 @@ export default function CreationSuite() {
                         )}
                     </div>
                     <div className="bg-neutral-900 border border-neutral-800 p-4 rounded-xl">
+                        <BeardStyleTiles
+                            selectedStyle={beardStyleFromItemId(facialHairId)}
+                            onPick={(style) =>
+                                setProfile((prev) => ({
+                                    ...prev,
+                                    hair: { ...prev.hair, facialHair: makeItem(beardStyleItemId(style)) },
+                                }))
+                            }
+                        />
+                    </div>
+                    <div className="bg-neutral-900 border border-neutral-800 p-4 rounded-xl">
                         <label className="block text-xs font-bold text-neutral-400 uppercase mb-2">Facial Hair</label>
                         <PartBrowser
                             categories={['GOATEE', 'MUSTACHE', 'SIDEBURNS']}
@@ -858,6 +915,7 @@ export default function CreationSuite() {
                                 }))
                             }
                             showNone
+                            tileImage={beardSwatchForPart}
                             legacyOptions={[
                                 { id: 'beard_full', label: 'Full Beard (legacy)' },
                                 { id: 'beard_goatee', label: 'Goatee (legacy)' },
@@ -870,6 +928,18 @@ export default function CreationSuite() {
                                 }))
                             }
                         />
+                    </div>
+                    <div className="bg-neutral-900 border border-neutral-800 p-4 rounded-xl">
+                        <label className="block text-xs font-bold text-neutral-400 uppercase mb-2">Beard Colour</label>
+                        <div className="flex items-center gap-3">
+                            <input
+                                type="color"
+                                value={beardColorHex}
+                                onChange={(e) => setBeardColor(e.target.value)}
+                                className="w-16 h-8 rounded cursor-pointer bg-neutral-950 border border-neutral-800"
+                            />
+                            <span className="text-xs font-mono text-neutral-400">{beardColorHex}</span>
+                        </div>
                     </div>
                     <div className="bg-neutral-900 border border-neutral-800 p-4 rounded-xl">
                         <label className="block text-xs font-bold text-neutral-400 uppercase mb-2">Shave Designs</label>
@@ -949,15 +1019,16 @@ export default function CreationSuite() {
                         onPick={(part) =>
                             setProfile((prev) => ({
                                 ...prev,
-                                face: { ...prev.face, eyelashes: part ? part.itemId : 'standard' },
+                                face: { ...prev.face, eyelashes: part ? part.itemId : DEFAULT_CAW2K26_EYELASHES },
                             }))
                         }
                         showNone
+                        noneLabel="Default Lashes"
                         legacyOptions={[{ id: 'standard', label: 'Standard (legacy)' }]}
                         onPickLegacy={(id) =>
                             setProfile((prev) => ({
                                 ...prev,
-                                face: { ...prev.face, eyelashes: id ?? 'standard' },
+                                face: { ...prev.face, eyelashes: id ?? DEFAULT_CAW2K26_EYELASHES },
                             }))
                         }
                     />
@@ -1013,10 +1084,11 @@ export default function CreationSuite() {
                         onPick={(part) =>
                             setProfile((prev) => ({
                                 ...prev,
-                                face: { ...prev.face, teeth: part ? part.itemId : 'clean' },
+                                face: { ...prev.face, teeth: part ? part.itemId : DEFAULT_CAW2K26_TEETH },
                             }))
                         }
                         showNone
+                        noneLabel="Default Teeth"
                         legacyOptions={[
                             { id: 'clean', label: 'Clean (legacy)' },
                             { id: 'teeth_normal', label: 'Normal (legacy)' },
@@ -1026,7 +1098,7 @@ export default function CreationSuite() {
                         onPickLegacy={(id) =>
                             setProfile((prev) => ({
                                 ...prev,
-                                face: { ...prev.face, teeth: id ?? 'clean' },
+                                face: { ...prev.face, teeth: id ?? DEFAULT_CAW2K26_TEETH },
                             }))
                         }
                     />
@@ -1178,6 +1250,7 @@ export default function CreationSuite() {
                         setProfile((prev) => ({ ...prev, bodyTemplate: part ? part.itemId : 'heavyweight_A' }))
                     }
                     showNone
+                    noneLabel="Heavyweight A"
                     legacyOptions={[
                         { id: 'lightweight_A', label: 'Lightweight A (legacy)' },
                         { id: 'cruiserweight_A', label: 'Cruiserweight A (legacy)' },
@@ -1649,7 +1722,7 @@ export default function CreationSuite() {
         <div className="absolute inset-0 overflow-hidden">
             <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1574680096145-d05b474e2155?q=80&w=3269&auto=format&fit=crop')] bg-cover bg-center opacity-30 mix-blend-luminosity"></div>
 
-            <ThreePreview />
+            <ThreePreview parts={previewParts} />
 
             {/* LiveLink status chip, top-right of the preview */}
             <div className="absolute top-3 right-3 z-10 px-2 py-1 bg-neutral-950/90 rounded text-[9px] font-mono text-neutral-500 border border-neutral-800 flex items-center gap-1">
@@ -1821,6 +1894,13 @@ export default function CreationSuite() {
     // Frontend lane: the Model row names the whole-model body for the active
     // slot; Mix Parts counts the cross-game parts on this superstar.
     const activeAttireModelGlb = profile.attireModels?.[attireSlot] ?? null;
+    // The live preview's parts (PS-8b): the active slot's whole-model GLB,
+    // or Mars's Bannon model when no model is picked — memoized so the
+    // preview only re-applies when the profile or the model actually changes.
+    const previewParts = useMemo(
+        () => previewPartsFromProfile(profile, activeAttireModelGlb ?? DEFAULT_PREVIEW_MODEL),
+        [profile, activeAttireModelGlb],
+    );
     const activeAttireModelLabel = (() => {
         if (!activeAttireModelGlb) return 'SCULPTED BODY';
         for (const c of MODEL_SOURCES) {
