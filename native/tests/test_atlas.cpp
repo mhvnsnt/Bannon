@@ -81,18 +81,17 @@ int main(){
     AtlasState s1, s2;
     atlasInitState(s1, homes, 8, ratings, champs, avail, 200, 12345u, true);
     atlasInitState(s2, homes, 8, ratings, champs, avail, 200, 12345u, true);
-    bool same=true, ownersOk=true, fansOk=true, recordOk=true;
+    bool same=true, ownersOk=true, fansOk=true;
     for(int i=1;i<=46;i++) {
       if (s1.t[i].owner!=s2.t[i].owner || s1.t[i].fans!=s2.t[i].fans ||
-          s1.t[i].like!=s2.t[i].like || s1.t[i].dislike!=s2.t[i].dislike ||
-          s1.t[i].attendanceRecord!=s2.t[i].attendanceRecord) same=false;
+          s1.t[i].like!=s2.t[i].like || s1.t[i].dislike!=s2.t[i].dislike) same=false;
       if (s1.t[i].owner<1 || s1.t[i].owner>8) ownersOk=false;
       if (s1.t[i].fans<0) fansOk=false;
       if (s1.t[i].like!=0 && s1.t[i].like==s1.t[i].dislike) fansOk=false;
-      if (s1.t[i].attendanceRecord!=s1.t[i].fans) recordOk=false;
     }
     check("reset-deterministic", same, "same seed replays the same map");
-    check("reset-record-seeded", recordOk, "attendance record starts at the territory's fans");
+    // W3b: there is no separate attendance record any more — the fans array
+    // IS the record (IMNHOCBFGHJ.LEHPBNDOJAP), so nothing to seed here.
     check("reset-homes", s1.t[7].owner==1 && s1.t[16].owner==2 && s1.t[24].owner==3,
           "fed home territories assigned first");
     check("reset-owners-range", ownersOk, "every owner is a fed 1..8");
@@ -136,40 +135,90 @@ int main(){
     check("random-any", any>=1 && any<=46, "unrestricted pick is a valid territory");
   }
 
-  // ── seize (Manual rule: beat the attendance record, or win a war) ──
+  // ── seize (corrected, lane W3b — IMNHOCBFGHJ.LEHPBNDOJAP: fans ARE the
+  // record; a show that beats the fans sets fans = attendance and seizes a
+  // foreign territory; no adjacency test in the seize check itself) ──
   {
     AtlasState s;
-    for(int i=1;i<=46;i++){ s.t[i].owner=2; s.t[i].fans=1000; s.t[i].attendanceRecord=1000; }
-    s.t[7].owner=1; s.t[7].fans=5000; s.t[7].attendanceRecord=5000;   // fed 1 holds North East USA
-    // 8 (South East USA) borders 7 — seizable if the show beats its 1000 record.
-    check("seize-needs-border", atlasCanSeize(s,1,8) && !atlasCanSeize(s,1,24) &&
-          !atlasCanSeize(s,1,7), "border required, own territory excluded, Japan too far");
+    for(int i=1;i<=46;i++){ s.t[i].owner=2; s.t[i].fans=1000; }
+    s.t[7].owner=1; s.t[7].fans=5000;   // fed 1 holds North East USA
+    // atlasCanSeize is the TRAVEL test (can this fed book a show there):
+    // 8 (South East USA) borders 7, Japan (24) does not, own land excluded.
+    check("seize-border-is-travel", atlasCanSeize(s,1,8) && !atlasCanSeize(s,1,24) &&
+          !atlasCanSeize(s,1,7), "border is the travel test, own territory excluded, Japan too far");
     check("seize-needs-crowd", !atlasSeizeByShow(s,1,8,1000) && s.t[8].owner==2,
-          "a crowd that only matches the record does not flip a territory");
+          "a crowd that only matches the fans does not flip a territory");
     bool took = atlasSeizeByShow(s,1,8,5000);
-    check("seize-flips", took && s.t[8].owner==1 && s.t[8].oldOwner==2 && s.t[8].fans==1500 &&
-          s.t[8].attendanceRecord==5000,
-          "owner flips, old owner kept, fans grow by a tenth of the crowd, record becomes the show");
+    check("seize-flips", took && s.t[8].owner==1 && s.t[8].oldOwner==2 && s.t[8].fans==5000,
+          "owner flips, old owner kept, fans BECOME the show's attendance");
     check("seize-share-moves", atlasTerritoryShare(s,1,false)==2, "share counts the seized territory");
-    // The record defends: a second invasion must now beat 5000, not 1000.
-    check("seize-record-defends", !atlasSeizeByShow(s,2,8,4000) && s.t[8].owner==1,
-          "after the flip, the new record (5000) blocks a smaller show");
+    // The fans defend: a second invasion must now beat 5000, not 1000.
+    check("seize-fans-defend", !atlasSeizeByShow(s,2,8,4000) && s.t[8].owner==1,
+          "after the flip, the new fan count (5000) blocks a smaller show");
+    // No adjacency test in the seize check: Japan does not border fed-1 land
+    // but a big enough show still takes it.
+    check("seize-no-adjacency", !atlasCanSeize(s,1,24) && atlasSeizeByShow(s,1,24,5000) &&
+          s.t[24].owner==1 && s.t[24].fans==5000,
+          "a far territory seizes by crowd alone — adjacency is travel, not the seize test");
+    // Your own territory: no flip, but the fans still grow when beaten.
+    check("seize-own-raises-fans", !atlasSeizeByShow(s,1,7,6000) && s.t[7].fans==6000,
+          "a big show on home soil raises the fans without a flip");
     // War seize: no crowd check, border still required.
     check("seize-war", atlasSeizeByWar(s,2,7) && s.t[7].owner==2 && s.t[7].oldOwner==1,
           "a war win seizes regardless of attendance");
-    // Noting attendance raises the record without flipping the owner.
-    check("note-attendance", atlasNoteShowAttendance(s,24,3000) && s.t[24].attendanceRecord==3000 &&
-          s.t[24].owner==2 && !atlasNoteShowAttendance(s,24,2000),
-          "a bigger show raises the record; a smaller one leaves it alone");
+    // Noting attendance raises the fans without flipping the owner.
+    check("note-attendance", atlasNoteShowAttendance(s,30,3000) && s.t[30].fans==3000 &&
+          s.t[30].owner==2 && !atlasNoteShowAttendance(s,30,2000),
+          "a bigger show raises the fans; a smaller one leaves them alone");
+    // Court-case follow-up: fed 1 now holds 2 territories (8, 24), so the
+    // denominator is (2+1)x2 = 6.
+    check("seize-court-denominator", atlasSeizeCourtCaseDenominator(s,1)==6,
+          "1-in-6 the old owner sues after losing a territory");
+    // Best-attendance seed: fed 1's biggest crowd is 5000 (territories 8, 24).
+    check("best-attendance-seed", atlasBestAttendanceSeed(s,1)==5000,
+          "best attendance starts at the most fans in owned land");
   }
   {
     // A war win still needs a border: fed 1 holds only North East USA (7),
     // Japan (24) does not border it.
     AtlasState s;
-    for(int i=1;i<=46;i++){ s.t[i].owner=2; s.t[i].fans=1000; s.t[i].attendanceRecord=1000; }
+    for(int i=1;i<=46;i++){ s.t[i].owner=2; s.t[i].fans=1000; }
     s.t[7].owner=1;
     check("seize-war-needs-border", !atlasSeizeByWar(s,1,24) && s.t[24].owner==2,
           "a war win against a far territory does not seize it");
+  }
+
+  // ── AI-fed expansion (IMNHOCBFGHJ.PBOFPNBOONL) ──
+  {
+    // Fed 1 is strong (rating 70) with a foothold; fed 2 is weak (rating 50)
+    // with tiny crowds everywhere. The expansion is probabilistic by design,
+    // so the test tries fixed seeds and requires at least one seize.
+    float ratings[MAX_FEDS+1]={0}; ratings[1]=70.f; ratings[2]=50.f;
+    bool anySeized=false;
+    for (uint32_t seed=1; seed<=50 && !anySeized; seed++) {
+      AtlasState s;
+      for(int i=1;i<=46;i++){ s.t[i].owner=2; s.t[i].fans=100; }
+      s.t[7].owner=1; s.t[7].fans=5000;
+      AtlasRand rng; rng.s=seed;
+      int took = atlasAiExpand(s, 1, 70.f, 0.f, false, ratings, rng);
+      if (took>=1 && took<=46 && s.t[took].owner==1 && s.t[took].fans>100) anySeized=true;
+    }
+    check("ai-expand-seizes", anySeized,
+          "a strong AI fed eventually takes a weak neighbour's territory");
+    // ...but never when the crowds are far bigger than any draw it can roll.
+    bool neverSeized=true;
+    for (uint32_t seed=1; seed<=50; seed++) {
+      AtlasState s;
+      for(int i=1;i<=46;i++){ s.t[i].owner=2; s.t[i].fans=999999; }
+      s.t[7].owner=1; s.t[7].fans=5000;
+      AtlasRand rng; rng.s=seed;
+      if (atlasAiExpand(s, 1, 70.f, 0.f, false, ratings, rng)!=0) neverSeized=false;
+    }
+    check("ai-expand-blocked", neverSeized, "huge crowds block AI expansion outright");
+    // Invasion-rumor news rolls.
+    check("ai-rumor-241", atlasAiInvasionRumor(5,0,1)==241, "1-in-(count x 8) rumor fires news 241");
+    check("ai-rumor-242", atlasAiInvasionRumor(5,1,0)==242, "1-in-33 rumor fires news 242");
+    check("ai-rumor-none", atlasAiInvasionRumor(5,1,1)==0, "no roll, no rumor");
   }
 
   // ── territory missions ──

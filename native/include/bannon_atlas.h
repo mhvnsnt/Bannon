@@ -20,17 +20,22 @@
 // over 46. The two territory missions (38 seize a named territory, 39 expand
 // beyond X%) complete against this state.
 //
-// WHAT IS BANNON-ORIGINAL HERE: the attendance-record seeding. The banked
-// decompile has no ownership-change code outside Atlas reset + save/load — the
-// trigger lives in the two un-pulled match-engine files (DFOGOCNBECG.cs /
-// NEGAFEHECNL.cs, see docs/MDICKIE_STEAM_EXTRACTION.md §2). The RULE itself
-// comes from the Manual (v1.8.0, Territories + Invasions, see
-// docs/WE_MODDING_SAVE_FORMAT.md): seize by setting an attendance record in a
-// neighbouring territory, or by winning an inter-promotional war (which seizes
-// regardless of attendance). What the decompile does NOT carry is the record
-// array itself — Bannon seeds each territory's record from its fans at reset
-// and tracks it from there. That seeding is the Bannon-original part, and is
-// the first thing to re-check when the engine files arrive.
+// WHAT WAS BANNON-ORIGINAL HERE — CORRECTED (lane W3b, 2026-11-19): the
+// attendance-record seeding. W3 wrote that the banked decompile carried no
+// ownership-change code and seeded each territory's record from its fans.
+// The engine files have now arrived (DFOGOCNBECG.cs / NEGAFEHECNL.cs,
+// decompiled from Wrestling Empire v1.77 on the Oracle VM), and the real
+// seize rule is in IMNHOCBFGHJ.LEHPBNDOJAP, the post-show results
+// processor: when a show's attendance EXCEEDS the territory's current fan
+// count, the fan count BECOMES the attendance — and when the territory
+// belonged to another fed, it is SEIZED (owner flips, oldOwner recorded).
+// The fans array IS the record; there is no separate record array anywhere
+// in the source, so this header no longer keeps one. There is also NO
+// adjacency test in the seize check itself: the Manual's "neighbouring"
+// wording is about which territories you can book shows in (travel is
+// neighbour-only), not the seize test. atlasCanSeize keeps the adjacency
+// test as the travel/booking question; atlasSeizeByShow is the corrected
+// rule (fans = attendance, flip when foreign and beaten).
 //
 // Randomness is injected (AtlasRand, a deterministic xorshift) so every
 // decision is testable: the caller owns the seed.
@@ -214,16 +219,12 @@ inline bool atlasIsAdjacent(int a, int b) { return atlasLinkType(a, b) != 0; }
 struct AtlasTerritory {
     int owner = 0;      // fed id (0 = unowned)
     int oldOwner = 0;   // owner before the last change
-    int fans = 0;       // crowd size living in this territory
+    int fans = 0;       // crowd size living in this territory — AND the record
+                        // a show must beat to seize it (the fans array IS the
+                        // record; there is no separate record array in the
+                        // source — lane W3b, IMNHOCBFGHJ.LEHPBNDOJAP).
     int like = 0;       // like code (0 none, 1..32 topic, <0 wrestler, >200 fed)
     int dislike = 0;    // dislike code, same shape
-    // Best attendance ever drawn in this territory. The Manual's seize rule is
-    // "set an attendance record there and claim it as your own" — the record
-    // is the bar a show must beat. The record array is NOT in the banked
-    // Atlas.cs (owner/oldOwner/fans/like/dislike only), so Bannon seeds it
-    // from the territory's fans at reset and tracks it from there; the
-    // seeding is the Bannon-original part, the record rule is the Manual's.
-    int attendanceRecord = 0;
 };
 struct AtlasState {
     AtlasTerritory t[ATLAS_TERRITORY_SLOTS];  // t[0] unused
@@ -317,7 +318,6 @@ inline void atlasInitState(AtlasState& state, const int* homeTerritory, int fedC
         bool bChamp = champAvailable ? champAvailable[terr.owner] : false;
         int base = atlasFansBase(rating, champ, bChamp, rng.rangeF(0.8f, 1.1f));
         terr.fans = base > 0 ? rng.range(base / 2, base) : 0;
-        terr.attendanceRecord = terr.fans;  // the standing crowd is the record to beat
     }
     if (bFreshStart) {
         // The source's hardcoded opening likes/dislikes (PIMGMPBCODM, OCALJKGDCCP==0).
@@ -370,17 +370,23 @@ inline int atlasRandomTerritory(const AtlasState& state, int fed, int nearTo, At
     return num;
 }
 
-// ── SEIZE (Manual v1.8.0, Territories + Invasions) ─────────────────────────────────
-// Two ways to take a territory. (1) BY SHOW: travel to a NEIGHBOURING territory
-// and set an attendance record there — the show must beat the territory's
-// attendance record, and the fed must border the target (travel is
-// neighbour-only). On success the owner flips (oldOwner keeps the previous
-// fed, for the news line), the record becomes the show's attendance, and the
-// territory gains a tenth of the show's crowd as new fans. (2) BY WAR: win an
+// ── SEIZE (corrected, lane W3b — IMNHOCBFGHJ.LEHPBNDOJAP) ─────────────────
+// Two ways to take a territory. (1) BY SHOW: the real rule from the decompile
+// is that a show's attendance is compared against the territory's FAN COUNT,
+// not a separate record: when attendance EXCEEDS fans, fans BECOMES the
+// attendance — and when the territory belonged to another fed, it is SEIZED
+// (owner flips, oldOwner keeps the previous fed, for the news line and the
+// court-case follow-up). There is NO adjacency test in the seize check
+// itself; adjacency governs where a fed can book a show (travel is
+// neighbour-only), which atlasCanSeize still answers. (2) BY WAR: win an
 // inter-promotional war (6-match showdown) and the winning brand seizes the
 // territory regardless of the attendance — no crowd check, border still
-// required. The record-seeding (record = fans at reset) is Bannon-original:
-// the record array is not in the banked Atlas.cs.
+// required (W3's war rule, unchallenged by the new decompile).
+//
+// After a seize, the old owner's booker may sue: the court-case chance
+// denominator is (oldOwnerTerritoryCount + 1) x 2 (see
+// atlasSeizeCourtCaseDenominator; the case itself is promo 818 in
+// bannon_we_promo.h, and its verdict can RETURN the territory).
 inline bool atlasCanSeize(const AtlasState& state, int fed, int territory) {
     if (territory < 1 || territory > ATLAS_TERRITORIES || fed <= 0) return false;
     if (state.t[territory].owner == fed) return false;
@@ -390,12 +396,17 @@ inline bool atlasCanSeize(const AtlasState& state, int fed, int territory) {
     return false;
 }
 inline bool atlasSeizeByShow(AtlasState& state, int fed, int territory, int showAttendance) {
-    if (!atlasCanSeize(state, fed, territory)) return false;
-    if (showAttendance <= state.t[territory].attendanceRecord) return false;
+    if (territory < 1 || territory > ATLAS_TERRITORIES || fed <= 0) return false;
+    if (state.t[territory].owner == fed) {
+        // Your own territory: no seize, but the fans still grow when the
+        // show beats them (the same rule — fans = attendance).
+        if (showAttendance > state.t[territory].fans) state.t[territory].fans = showAttendance;
+        return false;
+    }
+    if (showAttendance <= state.t[territory].fans) return false;
     state.t[territory].oldOwner = state.t[territory].owner;
     state.t[territory].owner = fed;
-    state.t[territory].attendanceRecord = showAttendance;
-    state.t[territory].fans += showAttendance / 10;
+    state.t[territory].fans = showAttendance;
     return true;
 }
 inline bool atlasSeizeByWar(AtlasState& state, int fed, int territory) {
@@ -404,14 +415,80 @@ inline bool atlasSeizeByWar(AtlasState& state, int fed, int territory) {
     state.t[territory].owner = fed;
     return true;
 }
-// Record a show's attendance in a territory: a show that beats the record
-// raises the bar for the next invasion, even when it doesn't seize (an owner's
-// own shows defend the territory this way). Returns true when the record moved.
+// Record a show's attendance in a territory: a show that beats the fan count
+// RAISES the fan count to the attendance (the fans array is the record), even
+// when it doesn't seize — an owner's own shows defend the territory this way.
+// Returns true when the fan count moved.
 inline bool atlasNoteShowAttendance(AtlasState& state, int territory, int showAttendance) {
     if (territory < 1 || territory > ATLAS_TERRITORIES) return false;
-    if (showAttendance <= state.t[territory].attendanceRecord) return false;
-    state.t[territory].attendanceRecord = showAttendance;
+    if (showAttendance <= state.t[territory].fans) return false;
+    state.t[territory].fans = showAttendance;
     return true;
+}
+// Court-case follow-up after a seize (NEGAFEHECNL.ICKAKILAKBB): the old
+// owner's booker sues with a 1-in-N chance, N = (their remaining territory
+// count + 1) x 2. The more land they still hold, the less likely they sue.
+inline int atlasSeizeCourtCaseDenominator(const AtlasState& state, int oldOwnerFed) {
+    return (atlasTerritoryShare(state, oldOwnerFed, false) + 1) * 2;
+}
+// Best-attendance seed (Atlas.NMCMEPPCPBA): the best attendance a fed has
+// drawn starts as the most fans in any territory it owns, and moves up
+// whenever a show beats it (the caller tracks best/worst per show).
+inline int atlasBestAttendanceSeed(const AtlasState& state, int fed) {
+    int best = 0;
+    for (int i = 1; i <= ATLAS_TERRITORIES; i++) {
+        if (state.t[i].owner == fed && state.t[i].fans > best) best = state.t[i].fans;
+    }
+    return best;
+}
+
+// ── AI-FED EXPANSION (IMNHOCBFGHJ.PBOFPNBOONL, weekly, booker career) ───────
+// Each AI fed tries once a week: it picks one of its home territories and an
+// adjacent target, and seizes the target when Random(draw/divisor, draw)
+// beats the target's fans AND Random(1, myTerritories) <= 4 AND the target's
+// owner still holds more than one territory. The divisor starts at 2 and
+// doubles when the target owner's rating is lower than the attacker's, and
+// doubles again when the target owner holds fewer territories — a weak, small
+// neighbour is much easier to take. On a seize, fans[target] = draw (the same
+// fans-are-the-record rule as a show seize). Returns the seized territory id,
+// or 0. fedRatings is a 1-indexed array of fed ratings (index 0 unused).
+inline int atlasAiExpand(AtlasState& state, int fed, float fedRating, float champPop,
+                         bool champAvailable, const float* fedRatings, AtlasRand& rng) {
+    if (fed <= 0) return 0;
+    int myCount = atlasTerritoryShare(state, fed, false);
+    if (myCount <= 0) return 0;
+    // Pick a home territory, then a random adjacent target.
+    int home = atlasRandomTerritory(state, fed, 0, rng);
+    if (home < 1 || state.t[home].owner != fed) return 0;
+    int neighbours[ATLAS_TERRITORIES];
+    int nCount = 0;
+    for (int i = 1; i <= ATLAS_TERRITORIES; i++) {
+        if (atlasIsAdjacent(home, i)) neighbours[nCount++] = i;
+    }
+    if (nCount == 0) return 0;
+    int target = neighbours[rng.range(0, nCount - 1)];
+    int targetOwner = state.t[target].owner;
+    if (targetOwner <= 0 || targetOwner == fed) return 0;
+    if (atlasTerritoryShare(state, targetOwner, false) <= 1) return 0;
+    if (rng.range(1, myCount) > 4) return 0;
+    int draw = atlasFansBase(fedRating, champPop, champAvailable, rng.rangeF(0.8f, 1.1f));
+    int divisor = 2;
+    if (fedRatings && fedRatings[targetOwner] < fedRating) divisor *= 2;
+    if (atlasTerritoryShare(state, targetOwner, false) < myCount) divisor *= 2;
+    int roll = rng.range(draw / divisor, draw);
+    if (roll <= state.t[target].fans) return 0;
+    state.t[target].oldOwner = targetOwner;
+    state.t[target].owner = fed;
+    state.t[target].fans = draw;
+    return target;
+}
+// Invasion-rumor news, rolled weekly per AI fed (same method): 1-in-
+// (territories x 8) for news 241, 1-in-33 for news 242. Returns the news id,
+// or 0. The two rolls are independent; the caller rolls each.
+inline int atlasAiInvasionRumor(int myTerritoryCount, int roll241, int roll242) {
+    if (myTerritoryCount > 0 && roll241 == 0) return 241;  // roll241 in [0, count*8 - 1]
+    if (roll242 == 0) return 242;                          // roll242 in [0, 32]
+    return 0;
 }
 
 // ── TERRITORY MISSIONS ──────────────────────────────────────────────────────────────

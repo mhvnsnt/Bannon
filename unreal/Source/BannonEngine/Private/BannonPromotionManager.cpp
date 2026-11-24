@@ -2,6 +2,7 @@
 // STRUCTURAL ONLY: not compiled against the UE toolchain (none in the sandbox).
 #include "BannonPromotionManager.h"
 #include "bannon_mdickie_world.h"
+#include "bannon_we_promo.h"
 
 namespace
 {
@@ -249,8 +250,9 @@ void ABannonPromotionManager::RecordMatchResult(int32 ShowDate, int32 SegmentInd
 void ABannonPromotionManager::AdvanceWeek()
 {
 	// 1. This week's show: a show in foreign territory can seize it by
-	// beating the attendance record; a show anywhere raises the record it
-	// beats (an owner's own shows defend the territory this way).
+	// beating the territory's FANS (the fans array is the record — lane
+	// W3b); a show anywhere raises the fans it beats (an owner's own shows
+	// defend the territory this way). Track best/worst attendance too.
 	FBannonShowCard* Card = FindCard(CurrentDate);
 	if (Card && Card->TerritoryID >= 1 && Card->TerritoryID <= bannon::ATLAS_TERRITORIES)
 	{
@@ -265,6 +267,16 @@ void ABannonPromotionManager::AdvanceWeek()
 		else if (Owner == PlayerPromotionID)
 		{
 			NoteShowAttendance(Card->TerritoryID, Card->Attendance);
+		}
+		if (Card->Attendance > BestAttendance)
+		{
+			BestAttendance = Card->Attendance;
+			UE_LOG(LogTemp, Log, TEXT("Best attendance yet: %d"), BestAttendance);
+		}
+		if (Card->Attendance < WorstAttendance)
+		{
+			WorstAttendance = Card->Attendance;
+			UE_LOG(LogTemp, Log, TEXT("Worst attendance yet: %d"), WorstAttendance);
 		}
 	}
 	// 2. Move the calendar on.
@@ -287,6 +299,8 @@ void ABannonPromotionManager::AdvanceWeek()
 			Missions.RemoveAt(i);
 		}
 	}
+	// 5. AI feds try their weekly expansion (lane W3b).
+	AiExpandTerritories();
 }
 
 // --- Atlas ---
@@ -312,6 +326,8 @@ void ABannonPromotionManager::InitializeAtlas(bool bFreshStart)
 	}
 	bannon::atlasInitState(AtlasState, Home, FedCount, Rating, ChampPop, ChampAvailable,
 		CharCount, (uint32_t)AtlasSeed, bFreshStart);
+	BestAttendance = bannon::atlasBestAttendanceSeed(AtlasState, PlayerPromotionID);
+	WorstAttendance = 2147483647;
 	MirrorAtlas();
 	UE_LOG(LogTemp, Log, TEXT("Atlas initialised: %d territories, %d feds"), bannon::ATLAS_TERRITORIES, FedCount);
 }
@@ -329,7 +345,9 @@ void ABannonPromotionManager::MirrorAtlas()
 		Terr.OwnerPromotionID = T.owner;
 		Terr.OldOwnerPromotionID = T.oldOwner;
 		Terr.Fans = T.fans;
-		Terr.AttendanceRecord = T.attendanceRecord;
+		// LEGACY (lane W3b): the fans array IS the record, so the legacy
+		// AttendanceRecord field mirrors Fans.
+		Terr.AttendanceRecord = T.fans;
 		Terr.LikeCode = T.like;
 		Terr.DislikeCode = T.dislike;
 		Terr.LikeName = LikeCodeName(T.like, true);
@@ -396,7 +414,7 @@ bool ABannonPromotionManager::TrySeizeTerritoryByShow(int32 PromotionID, int32 T
 	if (bannon::atlasSeizeByShow(AtlasState, PromotionID, TerritoryID, ShowAttendance))
 	{
 		MirrorAtlas();
-		UE_LOG(LogTemp, Log, TEXT("Territory seized: %s is now owned by promotion %d (show drew %d, a new record)"),
+		UE_LOG(LogTemp, Log, TEXT("Territory seized: %s is now owned by promotion %d (show drew %d, beating the territory's fans)"),
 			*TerritoryName(TerritoryID), PromotionID, ShowAttendance);
 		return true;
 	}
@@ -423,6 +441,66 @@ bool ABannonPromotionManager::NoteShowAttendance(int32 TerritoryID, int32 ShowAt
 		return true;
 	}
 	return false;
+}
+
+int32 ABannonPromotionManager::InvasionPromoForShow(int32 TerritoryID, int32 ShowType, int32 PrevShowType)
+{
+	if (TerritoryID < 1 || TerritoryID > bannon::ATLAS_TERRITORIES) return 0;
+	const int32 Owner = GetTerritoryOwner(TerritoryID);
+	const bool bForeign = Owner > 0 && Owner != PlayerPromotionID;
+	FBannonPromotion MyPromo, OwnerPromo;
+	const int32 MySize = FindPromotion(PlayerPromotionID, MyPromo) ? MyPromo.RosterIDs.Num() : 0;
+	const int32 OwnerSize = FindPromotion(Owner, OwnerPromo) ? OwnerPromo.RosterIDs.Num() : 0;
+	const int32 PromoId = bannon::weInvasionPromo(TerritoryID, ShowType, PrevShowType, bForeign,
+		FMath::RandRange(0, 3), MySize, OwnerSize, FMath::RandRange(0, 1), FMath::RandRange(0, 12));
+	if (PromoId != 0)
+	{
+		UE_LOG(LogTemp, Log, TEXT("Invasion promo %d fires for the show in %s"), PromoId, *TerritoryName(TerritoryID));
+	}
+	return PromoId;
+}
+
+int32 ABannonPromotionManager::AiExpandTerritories()
+{
+	// Native atlasAiExpand wants 1-indexed fed ratings. The RNG is seeded
+	// from the date so a week's expansion replays deterministically.
+	float Ratings[bannon::MAX_FEDS + 1] = { 0.f };
+	for (const FBannonPromotion& Promo : Promotions)
+	{
+		if (Promo.PromotionID >= 1 && Promo.PromotionID <= bannon::MAX_FEDS)
+		{
+			Ratings[Promo.PromotionID] = Promo.Rating;
+		}
+	}
+	int32 Seized = 0;
+	for (const FBannonPromotion& Promo : Promotions)
+	{
+		if (Promo.PromotionID == PlayerPromotionID) continue;
+		if (Promo.PromotionID < 1 || Promo.PromotionID > bannon::MAX_FEDS) continue;
+		bannon::AtlasRand Rng;
+		Rng.s = (uint32)(CurrentDate * 131 + Promo.PromotionID * 17 + 1);
+		// No champion-popularity data yet (the registry carries no stats) —
+		// the draw falls back to the rating-only path, as in InitializeAtlas.
+		const int32 Took = bannon::atlasAiExpand(AtlasState, Promo.PromotionID, Promo.Rating,
+			0.f, false, Ratings, Rng);
+		if (Took > 0)
+		{
+			Seized++;
+			UE_LOG(LogTemp, Log, TEXT("AI expansion: promotion %d seized %s"), Promo.PromotionID, *TerritoryName(Took));
+		}
+	}
+	if (Seized > 0) MirrorAtlas();
+	return Seized;
+}
+
+int32 ABannonPromotionManager::CourtCaseDenominatorForSeize(int32 OldOwnerPromotionID) const
+{
+	return bannon::atlasSeizeCourtCaseDenominator(AtlasState, OldOwnerPromotionID);
+}
+
+int32 ABannonPromotionManager::BestAttendanceSeed(int32 PromotionID) const
+{
+	return bannon::atlasBestAttendanceSeed(AtlasState, PromotionID);
 }
 
 float ABannonPromotionManager::ScoreShowCard(const FBannonShowCard& Card) const
