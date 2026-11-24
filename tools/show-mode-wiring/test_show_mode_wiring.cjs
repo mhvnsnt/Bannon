@@ -309,11 +309,13 @@ async function main() {
     ['append_bricks.py', 'brick_BANNON_2K26_MODES.src', '<!-- BANNON · 2K26 MODES'],
     ['append_bricks.py', 'brick_BANNON_2K26_MATCHTYPES.src', '<!-- BANNON · 2K26 MATCH TYPES'],
     ['append_bricks.py', 'brick_BANNON_2K26_CREATION_EXT.src', '<!-- BANNON · 2K26 CREATION SUITE EXTENDED'],
-    ['append_bricks.py', 'brick_BANNON_2K26_ENTRANCE.src', '<!-- BANNON · 2K26 ENTRANCE v2'],
+    ['append_bricks.py', 'brick_BANNON_2K26_ENTRANCE.src', '<!-- BANNON · 2K26 ENTRANCE'],
     ['append_bricks.py', 'brick_BANNON_2K26_CHAMPIONSHIPS.src', '<!-- BANNON · 2K26 CHAMPIONSHIPS'],
     ['append_bricks_creation.py', 'brick_BANNON_2K26_CREATION.src', '<!-- BANNON · 2K26 CREATION —'],
   ];
-  const bsmw = '/tmp/bsmw';
+  // Fixtures: real brick headers. /tmp/bsmw is ephemeral (wiped by the
+  // 2026-11-23 service restart); fixtures-bsmw/ is the durable copy.
+  const bsmw = fs.existsSync('/tmp/bsmw') ? '/tmp/bsmw' : path.join(DIR, 'fixtures-bsmw');
   for (const [script, fixtureFile, marker] of markerChecks) {
     const p = path.join(bsmw, fixtureFile);
     if (!fs.existsSync(p)) { check('marker guard ' + fixtureFile + ' (fixture present)', false, 'fixture missing'); continue; }
