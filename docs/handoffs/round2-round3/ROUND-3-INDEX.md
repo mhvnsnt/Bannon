@@ -394,8 +394,8 @@ to WH with PC-3 (§17).
 
 | Item | Detail |
 |---|---|
-| PR | Bannon — (number assigned at creation; base `muse/wrestling-arcade`) |
-| Branch | `muse/land-handoffs-round3` (new branch off the arcade head, re-checked at push time) |
+| PR | Bannon **#574** — OPEN, base `muse/wrestling-arcade` (created 2026-11-24 ~17:15 EST; head at creation `eaf4cfa71acdb7`; this section filled in by the fix-up commit below it). **Do NOT merge — the coordinator merges arcade PRs after verifying.** |
+| Branch | `muse/land-handoffs-round3` (new branch off arcade head `ba29a16a30`, re-checked at push time) |
 | Files | 34: 6 fresh docs + 5 Drive manifests + 23 Drive-evidence files |
 | Repo paths | `docs/handoffs/round2-round3/` — `ROUND-3-INDEX.md` (this file), `HELD-ITEMS.md`, `DECISIONS.md`, `DRIVE-STATE.md`, `OPEN-QUESTIONS.md`, `PR-INVENTORY.md`; `drive-manifests/` (U2/U4/U5/U6/U7); `drive-evidence/` (the 2K26-source transfer evidence from `lane-drive-complete/evidence/`, incl. `logs/`) |
 | What it is | The fresh round-2 + round-3 handoff documentation + the Drive manifests and transfer evidence. Identical copies kept in the workdir at `lane-handoffs-round3/`. |

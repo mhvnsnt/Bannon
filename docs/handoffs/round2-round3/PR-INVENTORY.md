@@ -116,7 +116,9 @@ main: guide sha `adb3e3dec4`, 22,511 B (byte-identical to local).
 
 | Item | Detail |
 |---|---|
+| PR | Bannon **#574** — OPEN (https://github.com/mhvnsnt/Bannon/pull/574; created 2026-11-24 ~17:15 EST) |
 | Base | `muse/wrestling-arcade` |
-| Branch | `muse/land-handoffs-round3` |
+| Branch | `muse/land-handoffs-round3` (off arcade head `ba29a16a30`) |
+| Head at creation | `eaf4cfa71acdb713fb96b951f31349c37ac2b5cb` (commit 1 of 2; the fix-up commit fills in this section with the PR number) |
 | Files | 34 (6 docs + 5 Drive manifests + 23 Drive-evidence files) |
 | Merge | **DO NOT MERGE — the coordinator merges arcade PRs after verifying.** |
