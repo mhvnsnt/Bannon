@@ -4,9 +4,15 @@
 #   The GitHub connector CANNOT write .github/workflows/. The parent must
 #   push this file via the GitHub web UI (or any route that can write to
 #   .github/workflows/): create `.github/workflows/vm-belt-recon.yml` in
-#   the Bannon repo (mhvnsnt/Bannon) with exactly this content, then run
-#   it from Actions -> "VM belt recon (read-only)" -> Run workflow.
-#   It is workflow_dispatch only — it never runs on push/PR.
+#   the Bannon repo (mhvnsnt/Bannon) with exactly this content.
+#   CORRECTION 2026-11-24: workflow_dispatch cannot be run from the
+#   Actions tab for a workflow that exists only on a non-default branch
+#   (GitHub lists only default-branch workflows). So this file now ALSO
+#   triggers on push to its own path — pushing it fires the run, exactly
+#   how merge-424 fired. Keep workflow_dispatch for later manual runs
+#   once the file reaches main. runs-on is plain [self-hosted] like
+#   merge-424 (proven to land on oracle-bannon); the oracle-bannon label
+#   is dropped per this file's own fallback note.
 #
 # WHAT IT DOES (read-only):
 #   Lists/searches /data/2k/extracted/ on the self-hosted runner
@@ -52,10 +58,13 @@ name: VM belt recon (read-only)
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/vm-belt-recon.yml
 
 jobs:
   belt-recon:
-    runs-on: [self-hosted, oracle-bannon]
+    runs-on: [self-hosted]
     steps:
       - name: Belt recon — list and count only (no writes, no deletes)
         shell: bash
