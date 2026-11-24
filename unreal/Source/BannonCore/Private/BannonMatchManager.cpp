@@ -11,6 +11,7 @@
 #include "BannonMoveExecutionPhysics.h"
 #include "BannonShotCallerAbility.h"
 #include "AbilitySystemComponent.h"
+#include "BannonWeMatchRules.h"
 
 ABannonMatchManager::ABannonMatchManager() {
     // Natively binding all environmental and systemic managers to the core game mode loop.
@@ -35,6 +36,7 @@ ABannonMatchManager::ABannonMatchManager() {
     CombatResolver->Crowd = Crowd;
     CombatResolver->AbilitySystem = AbilitySystem;
     CombatResolver->MovePhysics = MoveExecutionPhysics;
+    WeMatchRules = CreateDefaultSubobject<UBannonWeMatchRules>(TEXT("WeMatchRules"));
 }
 
 void ABannonMatchManager::BeginPlay()

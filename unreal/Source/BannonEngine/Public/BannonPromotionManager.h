@@ -79,8 +79,11 @@ struct FBannonTerritory
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") int32 OwnerPromotionID = 0;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") int32 OldOwnerPromotionID = 0;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") int32 Fans = 0;
-	// Best attendance ever drawn here — the bar a show must beat to seize it
-	// (Manual rule). Seeded from Fans at Atlas init.
+	// LEGACY (lane W3b): W3 kept a separate attendance record, seeded from
+	// Fans. The v1.77 decompile shows the fans array IS the record — there is
+	// no separate record array in the source. This field is kept so existing
+	// Blueprints keep working; MirrorAtlas syncs it to Fans. New code reads
+	// Fans.
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") int32 AttendanceRecord = 0;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") int32 LikeCode = 0;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion") int32 DislikeCode = 0;
@@ -198,6 +201,23 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion")
 	int32 AtlasSeed = 0;
 
+	// Best / worst attendance the player's fed has drawn (Progress's
+	// bestAttendance, news 244/245). Best starts at the most fans in any
+	// territory the fed owns (native atlasBestAttendanceSeed); worst starts
+	// at the largest int32 and the first show sets it. AdvanceWeek updates
+	// both from each week's show.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion")
+	int32 BestAttendance = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion")
+	int32 WorstAttendance = 2147483647;
+
+	// Date of the last court case booked (0 = none). A new case is refused
+	// when another is already booked within +/-2 weeks (native
+	// weCourtCaseTooSoon).
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bannon|Promotion")
+	int32 LastCourtCaseDate = 0;
+
 	// --- booking ---
 	// Book a match on a specific card segment. Returns false when the date has
 	// no card, the slot is out of range or already taken, or a card-position
@@ -239,9 +259,10 @@ public:
 
 	// --- season advance ---
 	// Move to the next week: advance the date, cool idle rivalry heat, expire
-	// overdue missions, and check whether this week's show seized its
-	// territory (a show in foreign territory that beats the attendance
-	// record flips it — the Manual's seize rule).
+	// overdue missions, check whether this week's show seized its territory
+	// (a show in foreign territory that beats the territory's FANS flips it
+	// — the fans array is the record, lane W3b), update best/worst
+	// attendance, and let the AI feds try their weekly expansion.
 	UFUNCTION(BlueprintCallable, Category="Bannon|Promotion")
 	void AdvanceWeek();
 
@@ -266,13 +287,17 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Bannon|Promotion")
 	int32 TerritoryShare(int32 PromotionID, bool bPercent) const;
 
-	// Can this fed seize this territory — i.e. does it border fed-owned land?
+	// Can this fed reach this territory — i.e. does it border fed-owned land?
+	// This is the TRAVEL test for booking a show there (lane W3b: the seize
+	// check itself has no adjacency requirement — a big enough show seizes a
+	// far territory too).
 	UFUNCTION(BlueprintCallable, Category="Bannon|Promotion")
 	bool CanSeizeTerritory(int32 PromotionID, int32 TerritoryID) const;
 
-	// Try to seize a territory with a show's attendance (the seize rule: the
-	// fed must border the territory and the show must beat its attendance
-	// record). Returns true when the territory flipped.
+	// Try to seize a territory with a show's attendance (the corrected seize
+	// rule, lane W3b: the show must beat the territory's FANS — the fans
+	// array is the record. On success the owner flips and fans become the
+	// show's attendance). Returns true when the territory flipped.
 	UFUNCTION(BlueprintCallable, Category="Bannon|Promotion")
 	bool TrySeizeTerritoryByShow(int32 PromotionID, int32 TerritoryID, int32 ShowAttendance);
 
@@ -281,11 +306,36 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Bannon|Promotion")
 	bool SeizeTerritoryByWar(int32 PromotionID, int32 TerritoryID);
 
-	// Record a show's attendance in a territory: a show that beats the record
-	// raises the bar for the next invasion, even when it doesn't seize.
-	// Returns true when the record moved.
+	// Record a show's attendance in a territory: a show that beats the fan
+	// count RAISES the fan count to the attendance (the fans array is the
+	// record), even when it doesn't seize. Returns true when the fans moved.
 	UFUNCTION(BlueprintCallable, Category="Bannon|Promotion")
 	bool NoteShowAttendance(int32 TerritoryID, int32 ShowAttendance);
+
+	// The invasion promo a show in this territory triggers, or 0 (native
+	// bannon_we_promo.h): a foreign territory, a TV/PPV show, both feds with
+	// 10+ members, and a 1-in-4 roll bring the owner's booker out (promo
+	// 1446 or 1447); otherwise a lesser meeting (1448/1449/1450) may fire.
+	// PrevShowType is the previous show's type (4 = inter-promotional,
+	// which suppresses the roll).
+	UFUNCTION(BlueprintCallable, Category="Bannon|Promotion")
+	int32 InvasionPromoForShow(int32 TerritoryID, int32 ShowType, int32 PrevShowType);
+
+	// Weekly AI-fed expansion (native atlasAiExpand): every non-player fed
+	// tries once to take an adjacent territory. Returns the number of
+	// territories seized this week. Called by AdvanceWeek.
+	UFUNCTION(BlueprintCallable, Category="Bannon|Promotion")
+	int32 AiExpandTerritories();
+
+	// Court-case follow-up after a seize: the old owner's booker sues with a
+	// 1-in-N chance, N = (their remaining territory count + 1) x 2. The case
+	// itself is promo 818; its verdict can RETURN the territory.
+	UFUNCTION(BlueprintCallable, Category="Bannon|Promotion")
+	int32 CourtCaseDenominatorForSeize(int32 OldOwnerPromotionID) const;
+
+	// Best-attendance seed for a fed: the most fans in any territory it owns.
+	UFUNCTION(BlueprintCallable, Category="Bannon|Promotion")
+	int32 BestAttendanceSeed(int32 PromotionID) const;
 
 	// --- scoring (native bannon_mdickie_world.h) ---
 	UFUNCTION(BlueprintCallable, Category="Bannon|Promotion")
