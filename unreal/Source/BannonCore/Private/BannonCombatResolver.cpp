@@ -14,9 +14,14 @@
 #include "BannonLaws.h"
 #include "BannonBridge.h"
 #include "BannonCombatTiming.h"
+#include "BannonMoveExecutionPhysics.h"
+#include "BannonMovesetDataLibrary.h"
 #include "BannonShotCallerAbility.h"
+#include "BannonPreMatchSpotCaller.h"
+#include "BannonGhoulMeter.h"
 #include "AbilitySystemComponent.h"
 #include "GameplayTagContainer.h"
+#include "Engine/DataTable.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 
@@ -45,6 +50,18 @@ void UBannonCombatResolver::BeginPlay()
 	if (!AbilitySystem && GetOwner())
 	{
 		AbilitySystem = GetOwner()->FindComponentByClass<UAbilitySystemComponent>();
+	}
+	if (!MovePhysics && GetOwner())
+	{
+		MovePhysics = GetOwner()->FindComponentByClass<UBannonMoveExecutionPhysics>();
+	}
+	if (!CombatGraph && GetOwner())
+	{
+		CombatGraph = GetOwner()->FindComponentByClass<UBannonCombatGraph>();
+	}
+	if (!PreMatchSpotCaller && GetOwner())
+	{
+		PreMatchSpotCaller = GetOwner()->FindComponentByClass<UBannonPreMatchSpotCaller>();
 	}
 	if (!Crowd)
 	{
@@ -85,6 +102,16 @@ void UBannonCombatResolver::TickComponent(float DeltaTime, ELevelTick TickType, 
 		Crowd->FeedAction(DeltaTime, FrameImpactEnergy);
 	}
 	FrameImpactEnergy = 0.0f;
+}
+
+bool UBannonCombatResolver::ResolveViaGraph(const FBannonCombatGraphQuery& Query, FName& OutMoveId)
+{
+	OutMoveId = NAME_None;
+	if (!CombatGraph)
+	{
+		return false;   // no graph — the caller falls back to the typed entries
+	}
+	return CombatGraph->Resolve(Query, OutMoveId);
 }
 
 float UBannonCombatResolver::ScaleDamageByCrowd(ABannonFighter* Attacker, float Damage) const
@@ -175,6 +202,188 @@ float UBannonCombatResolver::ApplyScaledDamage(ABannonFighter* Attacker, ABannon
 	return FinalDamage;
 }
 
+void UBannonCombatResolver::RefreshMoveCache()
+{
+	CachedMoves.Empty();
+	bMovesCached = false;
+	if (MoveTable)
+	{
+		CachedMoves = UBannonMovesetDataLibrary::LoadMoveTable(MoveTable);
+		bMovesCached = true;
+	}
+}
+
+bool UBannonCombatResolver::FindMoveRow(FName MoveID, FBannonMoveRow& OutMove)
+{
+	if (!bMovesCached)
+	{
+		RefreshMoveCache();
+	}
+	return UBannonMovesetDataLibrary::FindMove(CachedMoves, MoveID, OutMove);
+}
+
+void UBannonCombatResolver::ApplyBotchDamage(ABannonFighter* Attacker, ABannonFighter* Victim, const FBannonMoveExecution& Exec)
+{
+	if (!Victim)
+	{
+		return;
+	}
+	// Unscaled: the crowd does not make physics hit harder. But the frame-energy feed
+	// still hears it — a botch is a moment — and the crowd reacts at the spot.
+	if (Exec.VictimDamage > 0.0f)
+	{
+		Victim->ApplyImpact(Exec.VictimDamage);
+		FrameImpactEnergy += Exec.VictimDamage;
+	}
+	if (Attacker && Exec.AttackerSelfDamage > 0.0f)
+	{
+		Attacker->ApplyImpact(Exec.AttackerSelfDamage);
+		FrameImpactEnergy += Exec.AttackerSelfDamage;
+	}
+	if (Crowd)
+	{
+		// The pop rides the botch's release velocity — a crash throws the body harder
+		// than a dropped load, and the crowd feels the difference.
+		Crowd->ReactAt(EBannonCrowdEvent::BotchOrStall, Exec.BotchVictimVelocity.Size() / BannonBridge::UE_M, Victim->GetActorLocation());
+	}
+}
+
+FBannonMoveExecution UBannonCombatResolver::ExecuteWiredMove(const FBannonMoveRequest& Request)
+{
+	FBannonMoveExecution Exec;
+	Exec.MoveID = Request.MoveID;
+	if (!Request.Attacker)
+	{
+		Exec.DegradeReason = TEXT("No attacker.");
+		return Exec;
+	}
+	if (!MovePhysics)
+	{
+		Exec.DegradeReason = TEXT("No move-execution physics component on the match manager.");
+		return Exec;
+	}
+	FBannonMoveRow Row;
+	if (!FindMoveRow(Request.MoveID, Row))
+	{
+		Exec.DegradeReason = MoveTable
+			? FString::Printf(TEXT("Unknown MoveID '%s'."), *Request.MoveID.ToString())
+			: TEXT("No move table set on the resolver.");
+		return Exec;
+	}
+
+	ABannonFighter* Attacker = Request.Attacker;
+	ABannonFighter* Victim = Request.Victim;
+	const float StaminaBefore = Attacker->Stamina;
+	const bool bVictimCrumpledBefore = Victim ? Victim->bCrumpled : false;
+
+	// The seam decides: lift / struggle / exertion / balance, then this entry routes.
+	Exec = MovePhysics->ExecuteMove(Row, Attacker, Victim, Request.AttackerStrength01);
+
+	// A failed move routes nowhere — but a refused hold still cost the attempt (the
+	// seam's StaminaCost is the row cost there). An invalid request cost nothing (the
+	// seam returns StaminaCost 0 for those), so spending the seam's cost is right in
+	// both cases.
+	if (Exec.Outcome == EBannonMoveOutcome::Failed)
+	{
+		SpendStamina(Attacker, Exec.StaminaCost);
+		Exec.StaminaSpent = StaminaBefore - Attacker->Stamina;
+		return Exec;
+	}
+
+	bool bTypedEntryRan = false;
+	if (Exec.Outcome == EBannonMoveOutcome::Botched || Exec.Outcome == EBannonMoveOutcome::Degraded)
+	{
+		// A botched / degraded lift never reaches a typed path: the move did not land
+		// as choreographed, so there is no Shot Caller report and no Flow link — the
+		// called step did not happen. The botch damage goes straight through ApplyImpact.
+		ApplyBotchDamage(Attacker, Victim, Exec);
+	}
+	else
+	{
+		switch (Row.EngineKind)
+		{
+			case EBannonEngineKind::Strike:
+				Exec.DamageApplied = ResolveStrike(Attacker, Victim, Row, Exec.VictimDamage, Request.ImpactVelCmPerSec);
+				bTypedEntryRan = true;
+				break;
+			case EBannonEngineKind::Pos:
+				Exec.DamageApplied = ResolveGrapple(Attacker, Victim, Row, Exec.VictimDamage, Request.ImpactVelCmPerSec);
+				bTypedEntryRan = true;
+				break;
+			case EBannonEngineKind::Position:
+				// Position rows are setups (lockup / whip / drag): the gates ran and
+				// the cost is spent below, but no damage path runs and no spot step
+				// is reported — the positioning caller reports the whip/corner steps
+				// itself (ResolveWhipIntoCorner, with the corner).
+				break;
+			case EBannonEngineKind::Dive:
+				Exec.DamageApplied = ResolveDive(Attacker, Victim, Row, Exec.VictimDamage, Request.ImpactVelCmPerSec, Request.DiveHeightCm);
+				bTypedEntryRan = true;
+				break;
+			case EBannonEngineKind::Sub:
+				// The hold locked on (a refused lock returns Failed above). Start the
+				// per-tick hold; its damage accrues in UpdateSubmission, not here. No
+				// Flow link — Flow has no submission kind (same as pins).
+				if (Exec.bHoldLocked && Victim)
+				{
+					Attacker->InitSubmission(Victim);
+					ReportMove(EBannonSpotStepKind::Submission, MoveIdForRow(Row), ZoneForPosition(Victim->GetActorLocation()), Request.ImpactVelCmPerSec);
+					FeedTwoMeterForMove(Attacker, Row);
+				}
+				break;
+			case EBannonEngineKind::Pin:
+			{
+				// The pin's struggle verdict comes from the kickout law, at count time
+				// — the seam recorded NotApplicable, this fills in the real verdict.
+				float BurstVel = 0.0f, StruggleTime = 0.0f;
+				const bool bKickedOut = ResolvePin(Attacker, Victim, Request.KickTime, 0.0f, BurstVel, StruggleTime);
+				Exec.bPinHeld = !bKickedOut;
+				if (bKickedOut)
+				{
+					Exec.StruggleVerdict = EBannonMoveGateVerdict::Failed;
+					Exec.Outcome = EBannonMoveOutcome::Failed;
+					Exec.DegradeReason = FString::Printf(TEXT("Kicked out at %.1f."), Request.KickTime);
+				}
+				else
+				{
+					Exec.StruggleVerdict = EBannonMoveGateVerdict::Pass;
+				}
+				break;
+			}
+			case EBannonEngineKind::Taunt:
+				ResolveTaunt(Attacker, Row);
+				bTypedEntryRan = true;
+				break;
+			default:
+				break;
+		}
+	}
+
+	// Stamina: the typed entry spent the row cost when it ran; spend everything it
+	// did not (the hoist drain + the botch cost, or the full cost when no typed entry
+	// ran). The row cost is never charged twice.
+	const float AlreadySpent = bTypedEntryRan ? Row.StaminaCost : 0.0f;
+	SpendStamina(Attacker, FMath::Max(0.0f, Exec.StaminaCost - AlreadySpent));
+	Exec.StaminaSpent = StaminaBefore - Attacker->Stamina;
+
+	// Correct the stabilities from the fighters' real state after damage — the seam
+	// predicted them, the damage made them real. The correction only ever makes a
+	// stability WORSE: a teeter the sim saw is real even when the poise is fine.
+	const auto Worse = [](EBannonFighterStability A, EBannonFighterStability B)
+	{
+		return (static_cast<int32>(A) > static_cast<int32>(B)) ? A : B;
+	};
+	Exec.AttackerStability = Worse(Exec.AttackerStability,
+		UBannonMoveExecutionPhysics::StabilityForState(Attacker->Poise, Attacker->bCrumpled));
+	if (Victim)
+	{
+		Exec.VictimStability = Worse(Exec.VictimStability,
+			UBannonMoveExecutionPhysics::StabilityForState(Victim->Poise, Victim->bCrumpled));
+		Exec.bVictimCrumples = Victim->bCrumpled && !bVictimCrumpledBefore;
+	}
+	return Exec;
+}
+
 float UBannonCombatResolver::ResolveStrike(ABannonFighter* Attacker, ABannonFighter* Victim, const FBannonMoveRow& Move, float Damage, float ImpactVelCmPerSec)
 {
 	if (!Attacker || !Victim)
@@ -217,6 +426,15 @@ float UBannonCombatResolver::ResolveWeaponHit(ABannonFighter* Attacker, ABannonF
 	if (Crowd)
 	{
 		Crowd->React(EBannonCrowdEvent::WeaponImpact, ImpactVelCmPerSec / BannonBridge::UE_M);
+	}
+	// S5: a weapon hit feeds the attacker's Ghoul meter AND the pre-match shared pool.
+	if (UBannonGhoulMeter* GhoulMeter = Attacker->FindComponentByClass<UBannonGhoulMeter>())
+	{
+		GhoulMeter->ReportWeaponHit();
+	}
+	if (PreMatchSpotCaller)
+	{
+		PreMatchSpotCaller->ReportWeaponHit();
 	}
 	return FinalDamage;
 }
@@ -378,6 +596,11 @@ float UBannonCombatResolver::ResolveDive(ABannonFighter* Attacker, ABannonFighte
 		const float PopVelMs = FMath::Max(ImpactVelCmPerSec / BannonBridge::UE_M, FallVelMs);
 		Crowd->ReactAt(EBannonCrowdEvent::HighArcThrow, PopVelMs, Victim->GetActorLocation());
 	}
+	// S5: a dive is a big bump — the pre-match shared pool fills the most.
+	if (PreMatchSpotCaller)
+	{
+		PreMatchSpotCaller->ReportBigBump(ImpactMultForDamage(Damage));
+	}
 	return FinalDamage;
 }
 
@@ -529,6 +752,13 @@ void UBannonCombatResolver::ReportFlowInput(ABannonFighter* Fighter, EBannonFlow
 	if (UBannonFlowScorer* Scorer = Fighter->FindComponentByClass<UBannonFlowScorer>())
 	{
 		Scorer->ReportInput(Kind, ImpactMult);
+	}
+	// S5: every Flow event feeds the pre-match shared match-points pool (the bucket
+	// that unlocks the pre-match set pieces). The pool is shared — both fighters'
+	// Flow events fill the same bucket.
+	if (PreMatchSpotCaller)
+	{
+		PreMatchSpotCaller->ReportFlowEvent(ImpactMult);
 	}
 }
 

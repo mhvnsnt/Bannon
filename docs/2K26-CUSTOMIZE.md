@@ -13,7 +13,7 @@ documented in `CUSTOMIZE-API.md`.
 ## What shipped
 
 **The brick** — `tools/bricks-2k26/BANNON_CUSTOMIZE.html`
-(`window.BANNON_CUSTOMIZE`, v1.5.0, kill switch
+(`window.BANNON_CUSTOMIZE`, v1.6.0, kill switch
 `BANNON_CUSTOMIZE.enabled`). No UI. Nine operations:
 
 1. **Part swap** (`setPart`) — swap a real attire part mesh from a donor
@@ -230,27 +230,47 @@ by height: Albert's waist is proportionally far wider than his thighs,
 so the per-axis fit left the tights' waistband INSIDE his gut — the
 waistband (and any logo on it) was hidden under the body's painted
 briefs. `_fitTo` now has a second step, `_pushOutOfBody`: a per-height-
-band elliptical profile of the target body (48 bands), pushing any donor
-vertex inside the body's ellipse at its height out to just past the
-surface (3% + 5mm clearance, never more than 15cm in one pass). Three
-guards keep it honest:
+band profile of the target body (48 bands), pushing any donor vertex
+inside the body's surface at its height out to just past it (3% +
+clearance, never more than 15cm in one pass). The profile and the
+guards, as of v1.6.0 (PS-9-fix):
 
-- **Two-column bands are skipped** (thighs, calves): a single ellipse
-  cannot describe two legs; the per-axis fit already fits them.
-- **The x radius describes the torso, not the arms:** at chest height
-  the body's vertices span the outstretched arms (|x| to 0.89), and a
-  max-based radius blew the singlet top into a banner. The radius is
-  the torso cluster's edge — the |x| below the first real gap (>3cm)
-  splitting off a minority (<25%) of the band's vertices.
-- **Shoulders and neck are skipped** (bands above 70% of the body's
-  height): the shoulder blends into the arms with no gap to separate
-  them, so no ellipse describes it; pushing there flared the singlet
-  top into a trapezoid. Heads have no cutoff (one clean ellipsoid).
-
-Known limit: on a much larger target, a donor singlet's chest panel
-can still sit inside the target's chest (the push-out covers the
-waist/hips/lower torso only). The tights, waistband, and logos all fit
-and show; a torso-region fit is a follow-up, not this PR.
+- **Chest bands push via the torso-cluster radial profile.** The old
+  70% cutoff is gone: bands at/above it get a torso cluster (verts
+  within 1.3× the waist rx of the band centre, extended per band to
+  the torso's own edge when the dense |x| run continues past the cap
+  — a barrel-chested morph's chest is wider than 1.3× its waist) and
+  a 16-bin radial profile (max cluster-vert radius per angular bin)
+  instead of an ellipse, because the ellipse undershoots a boxy
+  chest by up to 61mm at the diagonals (Tensai@1.0, measured).
+  Clearance on cluster bands is 12mm; standard bands keep 5mm.
+- **Two-column bands push per leg** (thighs, calves): each leg gets
+  its own ellipse (split by side of the band centre); a vertex
+  pushes radially out of its own leg, never across the midline.
+  Axial verts (r < 15mm — boot soles, crotch) are skipped. Per-slot
+  leg clearance: SHOES/BOTTOMS 12mm, TIGHTS/OUTFITS/UNDERWEAR 8mm,
+  SOCKS 3mm, default 5mm.
+- **The profile is garment-aware.** The push-out targets the
+  UNDER-LAYER garments' surface, not just the body: each band's
+  radii (and each leg's, and each radial bin's) expand to the target's
+  visible meshes whose slot layer is strictly below the fitted slot's
+  (UNDERWEAR/BRASSIERE 0, TIGHTS/SOCKS 1, BOTTOMS/TOPS/OUTFITS/SHOES
+  2, JACKETS 3), capped at 2× the body radius. A jacket clears the
+  singlet under it; a top clears the brassiere under it. No distance
+  test — the layer filter is the guard.
+- **Shoulders and neck are guarded, not skipped.** Above 85% of the
+  body's height, only verts outboard of the shoulder joints push
+  freely; inboard verts push only for a small clearance fix (≤30mm)
+  when the slot is a strap slot (BRASSIERE/OUTFITS/TOPS) — a strap in
+  a hollow needs a relocation-scale push (30–78mm, measured) to reach
+  the torso surface, and pushing it flings it off the shoulder. Broad
+  panels (JACKETS) push freely above 85%: on a morphed target their
+  upper chest needs the same 30–130mm, and the distance cannot
+  separate the two cases (their push histograms overlap), so the
+  guard is by slot, not by distance. Above 92% (neck) nothing
+  pushes. Without resolved shoulder joints, nothing pushes above
+  85% (fail safe). Heads keep the old behaviour exactly (one clean
+  ellipsoid, no cutoff, no cluster, no legs).
 
 ### Weight scaling must be orientation-aware — and one bone only
 
@@ -744,6 +764,78 @@ the donor index lists as `skinned:false` are now fully skinned — the
 index is stale; re-run `build_part_index.py`). JOINTS_1 vector-weight
 coverage is untestable on this pool (0 JOINTS_1 sets in all 37 pool
 GLBs) — re-run the gate against YOBJ merged GLBs when the pool extends.
+
+## PS-9 swap-gate fixes (2026-11-24, v1.6.0)
+
+The three S4c failures plus the two eye-check findings, fixed at the
+fit/graft layer (`tools/customize`, `BANNON_CUSTOMIZE` v1.6.0) — no
+shipped GLB edited. Full proof: `docs/2k26-customize/PS9-FIX-PROOF.md`.
+
+**Result: all three S4c failures PASS, both eye-check findings fixed.**
+BRASSIERE 1/254 → 0/328; OUTFITS 3/443 → 0/464; TOPS 3/183 → 0/365;
+SHOES calf poke (664/2438 boot verts inside, max 63 mm) → 0 inside;
+JACKETS torso no longer renders under the singlet (0/708, jacket
+clears it); morphed-Tensai JACKETS 4/676 → 0/654. The proof re-run
+also caught a BOTTOMS regression the improved coverage newly tests (a
+pre-existing 4 mm CHORD poke at the inner knee, 1/884) — fixed by
+raising the BOTTOMS leg clearance 8 → 12 mm (0/884). The full gate still
+exits 1 overall, ONLY because KNEE_PADS S1 (12.0% `vector` mass) is a
+separate lane's work (universal rig strip).
+
+Why they failed: every failure sat in a region the v1.5.0 push-out
+skipped. The old 70% cutoff ended the push at the waistband (the
+BRASSIERE underwire, OUTFITS waistband, and TOPS hem flags all sat
+just above it), and `insidePushed` was 0 for every slot pre-fix — the
+push worked where it ran; the failures were all in skipped regions.
+The boot shins failed because there was no per-leg push at all.
+
+Engine changes in v1.6.0 (all in `_pushOutOfBody` + the `setPart`
+profile build; heads keep the old behaviour exactly):
+
+- **Chest bands**: a torso-cluster profile for bands at/above the 70%
+  line (cluster = verts within 1.3× the waist radius of the band
+  centre, arms excluded), 12 mm clearance, adaptive cap following the
+  dense torso run to the first >3 cm gap.
+- **Radial chest profile**: 16 angular bins of max cluster-vert radius
+  per chest band — the push targets the true boxy cross-section, not
+  the ellipse (the ellipse undershot Tensai's morphed chest by 17–61
+  mm at the diagonals).
+- **Two-column bands**: per-leg ellipses, radial push from the own
+  leg's centre, axial verts skipped, pushes clamped to the own side of
+  the midline, 15 cm cap; per-slot clearance (SHOES/BOTTOMS 12 mm,
+  TIGHTS/OUTFITS/UNDERWEAR 8 mm, SOCKS 3 mm, default 5 mm).
+- **Garment-aware profile**: body fits profile the target's UNDER
+  layers (`_SLOT_LAYER`; the layer filter, not a distance test, is the
+  guard). Band radii, per-leg radii, and radial bins expand to
+  under-layer verts, capped at 2× body radius.
+- **Slot-aware shoulder guard**: above 85% height, strap slots
+  (BRASSIERE, OUTFITS, TOPS) keep the 30 mm small-push cap; broad
+  panels (JACKETS, COMBINATION) push freely — the push histograms
+  overlap (straps 30–78 mm, jacket panels 30–130 mm), so the guard is
+  by slot, not by distance. Above 92% nothing pushes (neck).
+
+S4c calibration change (in `proof-ps9/ps9-proof.js`): a flagged vert
+with no garment vertex within 25 mm is an opening, not a breach
+(the OUTFITS leg-hole flag was skin in a legitimate opening, 44 mm
+from the nearest fabric; real breaches measure 5–20 mm). Validated by
+the positive control (`diag-raycast-poke.cjs`), not by assertion.
+The `ps9FitDiag` cover test had a `return`-vs-`continue` bug (it
+aborted the mesh scan at the first vert outside the cover mesh's Y
+range — the TOPS/Astrid −303 mm was this bug; the true worst bin is
+−45 mm); fixed, and the JACKETS cover numbers re-derived with it.
+
+NOT fixed (disclosed, with the mechanism): the PS-2 brassiere-through-
+top layering artifact on Astrid. The white keyhole panel in the TOPS-
+on-Astrid renders IS her brassiere through Cena's shirt (Cena's shirt
+texture has no white panel — proven from the donor GLB); the cup apex
+sits 45 mm in front of the shirt surface. Root cause: the shirt's
+front-centre verts at the cup-apex height sit at yFrac 0.87 of the
+body height, inside the 85% shoulder zone, where strap-slot TOPS may
+only take a ≤30 mm push but clearing the apex needs ~66 mm. The fix
+needs a strap-vs-panel distinction within a slot (follow-up — the
+guard is load-bearing for the OUTFITS/BRASSIERE straps). The chest
+push-out did fix the PS-2 belly burial (the shirt now covers the
+midriff).
 
 ## Gaps / follow-ups (not done, not claimed)
 

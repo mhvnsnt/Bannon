@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Top 10 Money-Making Software Ideas</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:wght@500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #f7f7f4;
+        --surface: #ffffff;
+        --surface-2: #eef2f0;
+        --ink: #171a1e;
+        --muted: #5a6068;
+        --faint: #8a8f96;
+        --line: #dedbd2;
+        --accent: #0d6e5f;
+        --accent-strong: #095548;
+        --accent-soft: #e2efec;
+        --gold: #9a6206;
+        --gold-soft: #faf0da;
+        --red: #a33327;
+        --red-soft: #f9e9e6;
+        --bar: #0d6e5f;
+        --bar-alt: #c07f24;
+        --shadow: 0 1px 2px rgba(20, 24, 20, .06), 0 8px 24px rgba(20, 24, 20, .05);
+        --radius: 14px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #101213;
+          --surface: #181a1c;
+          --surface-2: #1e2123;
+          --ink: #eceade;
+          --muted: #a6a9ae;
+          --faint: #7d8187;
+          --line: #2c2f31;
+          --accent: #45c7a8;
+          --accent-strong: #6fd8bd;
+          --accent-soft: #17332c;
+          --gold: #e0aa4e;
+          --gold-soft: #33270f;
+          --red: #e08a7d;
+          --red-soft: #38201c;
+          --bar: #45c7a8;
+          --bar-alt: #d99a3d;
+          --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.25);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "IBM Plex Sans", -apple-system, "Segoe UI", sans-serif;
+        font-size: 16px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px 72px; }
+      h1, h2, h3 { font-family: "IBM Plex Serif", Georgia, serif; line-height: 1.15; margin: 0; }
+      .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+      a { color: var(--accent-strong); text-underline-offset: 3px; }
+      button, select { font: inherit; }
+
+      /* ---------- intro ---------- */
+      .intro { padding: 40px 0 8px; }
+      .kicker {
+        font-family: "IBM Plex Mono", monospace; font-size: 12.5px; letter-spacing: .14em;
+        text-transform: uppercase; color: var(--accent-strong); margin: 0 0 14px;
+      }
+      .intro h1 { font-size: clamp(32px, 6vw, 52px); font-weight: 700; max-width: 16em; }
+      .lede { font-size: clamp(17px, 2.4vw, 20px); color: var(--muted); max-width: 44em; margin: 16px 0 0; }
+      .lede strong { color: var(--ink); }
+      .method {
+        margin-top: 22px; border: 1px solid var(--line); border-radius: var(--radius);
+        background: var(--surface); padding: 16px 18px; box-shadow: var(--shadow);
+        display: flex; flex-wrap: wrap; gap: 8px 28px;
+      }
+      .method div { min-width: 200px; flex: 1; }
+      .method .lbl { font-family: "IBM Plex Mono", monospace; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); display: block; margin-bottom: 3px; }
+      .method p { margin: 0; font-size: 14.5px; }
+
+      .stat-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 22px; }
+      .stat { border-top: 3px solid var(--accent); padding-top: 10px; }
+      .stat .num { font-family: "IBM Plex Mono", monospace; font-size: clamp(19px, 2.6vw, 26px); font-weight: 600; }
+      .stat .cap { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+      /* ---------- sections ---------- */
+      section { margin-top: 52px; }
+      .sec-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 6px; }
+      .sec-head h2 { font-size: clamp(24px, 3.6vw, 32px); font-weight: 600; }
+      .sec-head .tag { font-family: "IBM Plex Mono", monospace; font-size: 12px; color: var(--faint); letter-spacing: .08em; text-transform: uppercase; }
+      .sec-sub { color: var(--muted); max-width: 46em; margin: 4px 0 20px; }
+
+      /* ---------- GitHub snapshot ---------- */
+      .gh-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+      .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+      .panel h3 { font-size: 19px; margin-bottom: 10px; }
+      .repo-counts { display: flex; gap: 12px; flex-wrap: wrap; margin: 4px 0 14px; }
+      .repo-counts .rc { background: var(--surface-2); border-radius: 10px; padding: 10px 14px; flex: 1; min-width: 96px; }
+      .repo-counts .rc b { font-family: "IBM Plex Mono", monospace; font-size: 22px; display: block; }
+      .repo-counts .rc span { font-size: 12.5px; color: var(--muted); }
+      .panel ul { margin: 0; padding-left: 18px; }
+      .panel li { margin: 6px 0; font-size: 15px; }
+      .panel li::marker { color: var(--accent); }
+      .price-line { font-family: "IBM Plex Mono", monospace; font-size: 13px; color: var(--accent-strong); white-space: nowrap; }
+      .fit-map { margin-top: 16px; }
+      .fit-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); font-size: 15px; }
+      .fit-row:first-of-type { border-top: none; }
+      .fit-row .arrow { color: var(--faint); font-family: "IBM Plex Mono", monospace; }
+      .fit-row .to { text-align: right; }
+      .fit-row .to b { color: var(--accent-strong); }
+      .fit-note { font-size: 13.5px; color: var(--muted); margin-top: 4px; }
+
+      /* ---------- controls ---------- */
+      .controls { position: sticky; top: 0; z-index: 20; background: var(--bg); padding: 14px 0 10px; margin-top: 40px; }
+      .controls-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .chip-btn {
+        min-height: 44px; padding: 8px 16px; border-radius: 999px; cursor: pointer;
+        border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 500; font-size: 14.5px;
+      }
+      .chip-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+      @media (prefers-color-scheme: dark) { .chip-btn[aria-pressed="true"] { color: #0c1512; } }
+      .sort-wrap { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+      .sort-wrap label { font-size: 13.5px; color: var(--muted); }
+      .sort-wrap select { min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 6px 10px; }
+      .count-line { font-size: 13.5px; color: var(--faint); margin: 8px 2px 0; font-family: "IBM Plex Mono", monospace; }
+
+      /* ---------- idea cards ---------- */
+      .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 8px; }
+      .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px; display: flex; flex-direction: column; }
+      .card.hidden { display: none; }
+      .card-top { display: flex; gap: 16px; align-items: flex-start; }
+      .rank { font-family: "IBM Plex Serif", serif; font-size: 44px; font-weight: 700; color: var(--accent); line-height: .9; min-width: 52px; }
+      .card h3 { font-size: 21px; font-weight: 600; }
+      .fit-badge { display: inline-block; margin-top: 6px; font-size: 12px; font-weight: 600; letter-spacing: .04em; background: var(--gold-soft); color: var(--gold); border-radius: 999px; padding: 3px 10px; }
+      .what { color: var(--muted); font-size: 15px; margin: 12px 0 0; }
+      .what b { color: var(--ink); font-weight: 600; }
+      .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0; }
+      .fact { background: var(--surface-2); border-radius: 10px; padding: 9px 11px; }
+      .fact .fl { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--faint); display: block; }
+      .fact .fv { font-family: "IBM Plex Mono", monospace; font-size: 13.5px; font-weight: 600; }
+      .signal { border-left: 3px solid var(--bar-alt); background: var(--gold-soft); border-radius: 0 10px 10px 0; padding: 10px 14px; font-size: 14px; }
+      .signal .sl { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--gold); display: block; font-weight: 700; margin-bottom: 2px; }
+      .math { font-family: "IBM Plex Mono", monospace; font-size: 13.5px; margin: 14px 0 0; color: var(--accent-strong); }
+      .detail { display: none; margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 14px; font-size: 14.5px; }
+      .detail.open { display: block; }
+      .detail h4 { margin: 14px 0 4px; font-size: 13px; letter-spacing: .07em; text-transform: uppercase; color: var(--faint); font-family: "IBM Plex Sans", sans-serif; }
+      .detail h4:first-child { margin-top: 0; }
+      .detail p { margin: 0 0 6px; color: var(--muted); }
+      .detail p b, .detail li b { color: var(--ink); }
+      .detail ul { margin: 0; padding-left: 18px; color: var(--muted); }
+      .stack-line { font-family: "IBM Plex Mono", monospace; font-size: 12.5px; color: var(--muted); }
+      .toggle-btn {
+        margin-top: auto; padding-top: 16px;
+      }
+      .toggle-btn button {
+        min-height: 44px; width: 100%; border-radius: 10px; cursor: pointer;
+        border: 1px solid var(--line); background: transparent; color: var(--accent-strong); font-weight: 600; font-size: 14.5px;
+      }
+      .toggle-btn button:hover { background: var(--accent-soft); }
+
+      /* ---------- chart ---------- */
+      .chart-panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow); overflow: hidden; }
+      .chart-panel svg { width: 100%; height: auto; display: block; }
+      .chart-note { font-size: 13.5px; color: var(--muted); margin-top: 12px; }
+
+      /* ---------- table ---------- */
+      .table-wrap { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--surface); box-shadow: var(--shadow); }
+      table { border-collapse: collapse; width: 100%; font-size: 14px; }
+      th { text-align: left; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); padding: 12px 14px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+      td { padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+      tr:last-child td { border-bottom: none; }
+      td.num, th.num { text-align: right; font-family: "IBM Plex Mono", monospace; white-space: nowrap; }
+      td.idea-name { font-weight: 600; }
+
+      /* ---------- reality / caveats ---------- */
+      .reality { background: var(--red-soft); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+      .reality h3 { font-size: 20px; margin-bottom: 8px; }
+      .reality ul { margin: 8px 0 0; padding-left: 18px; }
+      .reality li { margin: 6px 0; font-size: 15px; }
+      .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+      .plain-list { margin: 0; padding-left: 18px; }
+      .plain-list li { margin: 7px 0; font-size: 15px; }
+      .sources { font-size: 14px; }
+      .sources li { margin: 6px 0; word-break: break-word; }
+      footer { margin-top: 56px; border-top: 1px solid var(--line); padding-top: 18px; color: var(--faint); font-size: 13.5px; }
+
+      @media (max-width: 820px) {
+        .stat-strip { grid-template-columns: 1fr 1fr; }
+        .gh-grid, .cards, .two-col { grid-template-columns: 1fr; }
+        .fit-row { grid-template-columns: 1fr; gap: 2px; }
+        .fit-row .arrow { display: none; }
+        .fit-row .to { text-align: left; }
+        .sort-wrap { margin-left: 0; }
+        .table-wrap { border: none; background: transparent; box-shadow: none; overflow: visible; }
+        table, tbody, tr, td { display: block; width: 100%; }
+        thead { display: none; }
+        tr { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 12px; padding: 8px 4px; box-shadow: var(--shadow); }
+        td { border-bottom: none; padding: 5px 14px; }
+        td.num { text-align: left; }
+        td::before { content: attr(data-lbl); display: block; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--faint); font-family: "IBM Plex Sans", sans-serif; }
+        td.idea-name::before { display: none; }
+        td.idea-name { font-size: 16px; padding-top: 10px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <header class="intro">
+        <p class="kicker">November 2026 · Solo &amp; small-team software · Researched Nov 17, 2026</p>
+        <h1>Top 10 money-making software ideas</h1>
+        <p class="lede">Ranked by <strong>expected solo revenue × proven paying demand × buildability</strong> — not by headline ceiling. Every revenue figure below comes from the November 2026 research pack (Stripe/Paddle-verified listings and analyst market sizes where noted), with its caveats kept attached. Your GitHub snapshot and your best-fit picks are up first.</p>
+        <div class="method">
+          <div><span class="lbl">Confidence</span><p>Medium-high for the ranking direction, medium for exact revenue figures.</p></div>
+          <div><span class="lbl">Read the numbers right</span><p>Verified figures are <b>gross revenue, not profit</b>, from self-submitted listings — and a few are stale (flagged on each card).</p></div>
+          <div><span class="lbl">The pattern</span><p>Winners are narrow, vertical, outcome-selling tools. Generic AI wrappers shrank −6%/mo in June 2026 (TrustMRR).</p></div>
+        </div>
+        <div class="stat-strip">
+          <div class="stat"><div class="num">$15.7B → $59.6B</div><div class="cap">Micro-SaaS market, 2024 → projected 2030 (endpoints imply ~25%/yr)</div></div>
+          <div class="stat"><div class="num">&gt;$10.9B</div><div class="cap">AI agents market in 2026, ~46% CAGR to 2030; vertical agents ~63% CAGR</div></div>
+          <div class="stat"><div class="num">$143.5B</div><div class="cap">Vertical SaaS market in 2026, growing 16–22%/yr</div></div>
+          <div class="stat"><div class="num">$0–1K MRR</div><div class="cap">Typical solo position at 3–6 months; $10–30K MRR at 18–24 months in verified benchmarks</div></div>
+        </div>
+      </header>
+
+      <section aria-labelledby="gh-h">
+        <div class="sec-head"><h2 id="gh-h">Your GitHub at a glance</h2><span class="tag">mhvnsnt · evaluated Nov 17, 2026</span></div>
+        <p class="sec-sub">165 repositories, built April–November 2026. The centre of gravity is games, fighting/wrestling, 3D/animation, and teardown studies — plus one repo that is already a monetisation plan.</p>
+        <div class="gh-grid">
+          <div class="panel">
+            <h3>The portfolio</h3>
+            <div class="repo-counts">
+              <div class="rc"><b>165</b><span>total repos</span></div>
+              <div class="rc"><b>41</b><span>public</span></div>
+              <div class="rc"><b>124</b><span>private</span></div>
+            </div>
+            <ul>
+              <li><b>western-heart</b> — fighting game</li>
+              <li><b>pokemon-arena-3d</b> — 3D arena</li>
+              <li><b>physics-playground-pwa</b> — playable physics PWA</li>
+              <li><b>ConcreteDragon</b> — live playable game</li>
+              <li><b>Forge3D</b> — 3D tooling</li>
+            </ul>
+          </div>
+          <div class="panel">
+            <h3>Closest to cash: money-machine-hq</h3>
+            <p style="margin:0 0 10px; color:var(--muted); font-size:15px;">Your own monetisation plan already prices four offers. These are services today — the top 10 below shows which ones productise best.</p>
+            <ul>
+              <li>AI Code Doctor <span class="price-line">$75–$1,200</span></li>
+              <li>Playable ads <span class="price-line">$150 / $400 / $900</span></li>
+              <li>Entrance kits</li>
+              <li>Auto-reply / FAQ bots <span class="price-line">$200–$600</span></li>
+            </ul>
+          </div>
+        </div>
+        <div class="panel fit-map">
+          <h3>Where your work meets the top 10</h3>
+          <div class="fit-row"><div><b>Auto-reply / FAQ bots</b> (money-machine-hq)</div><div class="arrow">——→</div><div class="to"><b>#2 Vertical AI chatbot</b><div class="fit-note">Same offer, sold per niche on a subscription instead of one-off.</div></div></div>
+          <div class="fit-row"><div><b>AI Code Doctor</b> (money-machine-hq) + <b>Forge3D</b></div><div class="arrow">——→</div><div class="to"><b>#6 Dev tool / API SaaS</b><div class="fit-note">Productise the $75–$1,200 service into a tool devs pay for monthly.</div></div></div>
+          <div class="fit-row"><div><b>Playable ads</b> + animation work</div><div class="arrow">——→</div><div class="to"><b>#3 Content repurposing</b><div class="fit-note">Your video/animation edge is the hard part of this category — clip quality.</div></div></div>
+          <div class="fit-row"><div><b>physics-playground-pwa</b></div><div class="arrow">——→</div><div class="to"><b>#9 Mobile subscription app</b><div class="fit-note">PWA/game skills transfer to Expo + RevenueCat with a hard paywall.</div></div></div>
+          <div class="fit-row"><div><b>western-heart, ConcreteDragon, pokemon-arena-3d</b></div><div class="arrow">——→</div><div class="to"><b>#10 Indie PC game</b><div class="fit-note">Your deepest skill — but #10 on expected revenue: highest ceiling, lowest median. A swing, not rent money.</div></div></div>
+        </div>
+      </section>
+
+      <div class="controls" id="top10">
+        <div class="sec-head" style="margin-bottom:10px;"><h2>The top 10</h2><span class="tag">Filter &amp; sort</span></div>
+        <div class="controls-row" role="group" aria-label="Filter ideas">
+          <button class="chip-btn" data-filter="all" aria-pressed="true">All 10</button>
+          <button class="chip-btn" data-filter="fit" aria-pressed="false">Fits your repos</button>
+          <button class="chip-btn" data-filter="fast" aria-pressed="false">First $ in ≤2 months</button>
+          <button class="chip-btn" data-filter="easy" aria-pressed="false">Lower build difficulty</button>
+          <button class="chip-btn" data-filter="service" aria-pressed="false">Sellable as a service now</button>
+          <span class="sort-wrap">
+            <label for="sortSel">Sort</label>
+            <select id="sortSel">
+              <option value="rank">Research rank</option>
+              <option value="speed">Fastest to first $</option>
+              <option value="customers">Fewest customers to $10K MRR</option>
+              <option value="difficulty">Lowest difficulty</option>
+            </select>
+          </span>
+        </div>
+        <p class="count-line" id="countLine">Showing 10 of 10</p>
+      </div>
+
+      <div class="cards" id="cards">
+
+        <article class="card" data-rank="1" data-speed="2" data-customers="70" data-diff="2.5">
+          <div class="card-top"><div class="rank">1</div><div><h3>Vertical AI agent / agent-run micro-SaaS</h3></div></div>
+          <p class="what">An AI agent that <b>finishes one painful back-office job end-to-end for one industry</b> — vet SOAP notes, insurance claim narratives, lien-waiver tracking, legal demand letters. <b>Who pays:</b> clinics, law firms, contractors, brokers — businesses already paying staff to do it manually.</p>
+          <div class="facts">
+            <div class="fact"><span class="fl">Price</span><span class="fv">$99–399/mo</span></div>
+            <div class="fact"><span class="fl">First $</span><span class="fv">1–3 mo</span></div>
+            <div class="fact"><span class="fl">Build</span><span class="fv">Med-high</span></div>
+          </div>
+          <div class="signal"><span class="sl">Revenue signal</span>WaLead AI $34,190 MRR (+74.3% growth); Comp AI $9,672 MRR. Category proof: Harvey ~$300M ARR by May 2026 — funded, not solo.</div>
+          <p class="math">70 customers × $149/mo ≈ $10K MRR</p>
+          <div class="detail">
+            <h4>Why demand is high in 2026</h4>
+            <p>The shift is from workflow glue to <b>agent-run services that charge for finished output</b>. Gartner: 40% of enterprise apps to carry a task-specific agent in 2026, up from &lt;5% in 2025. Vertical firms command 8.1× revenue multiples vs 5.2× horizontal; BigIdeasDB: verticalised AI tools out-earn horizontal wrappers 3–5×. Intercom Fin reached nine figures at $0.99 per resolved ticket — buyers pay per outcome.</p>
+            <h4>Build reality</h4>
+            <p>MVP 4–8 weeks solo with AI coding, scoped to one workflow + one integration. The hard parts are domain accuracy, evals, and compliance — not the UI. Watch margins: AI-native gross margins run ~50–60% vs 80–90% for classic SaaS; price at ~10× API cost per user.</p>
+            <h4>Stack</h4>
+            <p class="stack-line">TypeScript / Next.js · Supabase · Stripe · Vercel · OpenAI / Anthropic APIs + RAG · one industry integration (EHR, Clio, Jobber, Xero…)</p>
+          </div>
+          <div class="toggle-btn"><button aria-expanded="false">Why it ranks here + build notes</button></div>
+        </article>
+
+        <article class="card" data-rank="2" data-speed="1.5" data-customers="150" data-diff="2" data-fit="1" data-service="1">
+          <div class="card-top"><div class="rank">2</div><div><h3>Vertical AI support / sales chatbot</h3><span class="fit-badge">Fits your FAQ-bot offer</span></div></div>
+          <p class="what">A RAG agent trained on a business's own docs that answers support, qualifies leads, and books — sold <b>vertically</b> (dental clinics, one Shopify category, SaaS onboarding). <b>Who pays:</b> SMBs and SaaS companies wanting 24/7 support without hiring.</p>
+          <div class="facts">
+            <div class="fact"><span class="fl">Price</span><span class="fv">$19–399/mo</span></div>
+            <div class="fact"><span class="fl">First $</span><span class="fv">1–2 mo</span></div>
+            <div class="fact"><span class="fl">Build</span><span class="fv">Medium</span></div>
+          </div>
+          <div class="signal"><span class="sl">Revenue signal</span>Chatbase — solo-founded, bootstrapped: $863,632 MRR on TrustMRR (Stripe, Jul 31 2026), crossed $10M ARR May 2026 — <b>dated figure: the TrustMRR listing was removed Oct 25, 2026</b>. Now a team of ~18–26, so treat as ceiling, not solo steady-state.</div>
+          <p class="math">$49–$149/mo × 100–200 customers ≈ $5–30K MRR</p>
+          <div class="detail">
+            <h4>Why demand is high in 2026</h4>
+            <p>Customer-service agents are the strongest agent market today — Sierra crossed $150M ARR in ~7 quarters. The horizontal chatbot is crowded; the solo opening is the <b>vertical version</b> that knows one industry's terminology and compliance rules. Per-resolution pricing ($0.99/resolved, Intercom Fin's anchor) is a model worth copying.</p>
+            <h4>Build reality</h4>
+            <p>MVP 3–6 weeks: RAG over uploaded docs, embed widget, Stripe billing. Differentiation is vertical prompts, evals, human handoff, and integrations (Shopify, Zendesk, Slack, WhatsApp). <b>Do not build a generic Chatbase clone.</b></p>
+            <h4>Stack</h4>
+            <p class="stack-line">Next.js / React · Supabase · Stripe · OpenAI / Anthropic + pgvector / Pinecone · widget JS embed · webhooks</p>
+          </div>
+          <div class="toggle-btn"><button aria-expanded="false">Why it ranks here + build notes</button></div>
+        </article>
+
+        <article class="card" data-rank="3" data-speed="1.5" data-customers="200" data-diff="1.5" data-fit="1" data-service="1">
+          <div class="card-top"><div class="rank">3</div><div><h3>AI content repurposing + social scheduling</h3><span class="fit-badge">Fits your playable-ads / animation work</span></div></div>
+          <p class="what">Turn one long-form asset — podcast, webinar, long video, sales call — into platform-specific clips and posts, and schedule them. <b>Who pays:</b> creators, B2B marketers, agencies, podcasters.</p>
+          <div class="facts">
+            <div class="fact"><span class="fl">Price</span><span class="fv">$19–99/mo</span></div>
+            <div class="fact"><span class="fl">First $</span><span class="fv">1–2 mo</span></div>
+            <div class="fact"><span class="fl">Build</span><span class="fv">Low-med</span></div>
+          </div>
+          <div class="signal"><span class="sl">Revenue signal</span>Postiz — open-source scheduler: $423,707/mo (Stripe via TrustMRR, Nov 16 2026), the freshest verified figure in the research. Submagic bootstrapped to $8M ARR in 2 years.</div>
+          <p class="math">~200 customers × $49/mo ≈ $10K MRR</p>
+          <div class="detail">
+            <h4>Why demand is high in 2026</h4>
+            <p>Content Creation has the <b>highest average MRR of any solo category: $15,921</b> across 231 verified startups, and AI social tools are the most crowded high-earning category on TrustMRR (Oct 2026). Hiring editors costs $50–100/hr. Postiz's growth came from repositioning for AI-agent API callers, not just human schedulers.</p>
+            <h4>Build reality</h4>
+            <p>MVP 4–6 weeks; one playbook reaches $1K MRR in 8–12 weeks. Own <b>one input→output pair first</b> (e.g. YouTube → LinkedIn). The hard part is clip quality + distribution, not transcription. GitHub-first works here: open-source code as top-of-funnel, hosted cloud as revenue.</p>
+            <h4>Stack</h4>
+            <p class="stack-line">Next.js + Vercel · Whisper + GPT/Claude · Supabase · Stripe · ffmpeg · social APIs (YouTube, TikTok, LinkedIn, X)</p>
+          </div>
+          <div class="toggle-btn"><button aria-expanded="false">Why it ranks here + build notes</button></div>
+        </article>
+
+        <article class="card" data-rank="4" data-speed="3" data-customers="30" data-diff="2.5">
+          <div class="card-top"><div class="rank">4</div><div><h3>AI search visibility — GEO / AEO</h3></div></div>
+          <p class="what">Write and optimise content so a business ranks on Google <b>and gets cited in ChatGPT, Perplexity, and AI Overviews</b>. <b>Who pays:</b> agencies (white-label), e-commerce brands, B2B SaaS founders.</p>
+          <div class="facts">
+            <div class="fact"><span class="fl">Price</span><span class="fv">$199–499/mo</span></div>
+            <div class="fact"><span class="fl">First $</span><span class="fv">2–4 mo</span></div>
+            <div class="fact"><span class="fl">Build</span><span class="fv">Med-high</span></div>
+          </div>
+          <div class="signal"><span class="sl">Revenue signal</span>RankAI $56,533 MRR from just 155–160 subs (~$365/mo blended) — <b>stale: last TrustMRR sync Jul 30 2026</b>, Stripe key expired. AEO Engine $156,562 MRR (Oct 8) / $191,000 MRR (Nov 14, 64 clients) — figures differ by date.</div>
+          <p class="math">30 customers × $350/mo ≈ $10K MRR · done-for-you tier $1–3K/mo</p>
+          <div class="detail">
+            <h4>Why demand is high in 2026</h4>
+            <p>The newest verified-revenue category in the research. Being cited in an AI answer is now nearly as valuable as a page-one ranking, and both leaders sell an <b>outcome (visibility), not seats</b> — hence very high revenue per customer, so few customers are needed.</p>
+            <h4>Build reality</h4>
+            <p>MVP 6–10 weeks: content generation + CMS publishing + citation tracking across Google and AI answers. Hard parts: proving ROI, content quality at scale, and not being flagged as AI slop. First revenue needs case studies. Marketing credibility matters more than code.</p>
+            <h4>Stack</h4>
+            <p class="stack-line">Next.js · OpenAI / Anthropic · Stripe · WordPress / Webflow / Shopify CMS APIs · SERP + AI-answer tracking</p>
+          </div>
+          <div class="toggle-btn"><button aria-expanded="false">Why it ranks here + build notes</button></div>
+        </article>
+
+        <article class="card" data-rank="5" data-speed="1" data-customers="20" data-diff="2" data-service="1">
+          <div class="card-top"><div class="rank">5</div><div><h3>AI voice agent / phone receptionist</h3><span class="fit-badge">Service-first — fastest cash on the list</span></div></div>
+          <p class="what">A 24/7 agent that answers every call, qualifies the lead, books the calendar, and follows up. <b>Who pays:</b> plumbers, HVAC, electricians, roofers, dentists, law firms — where a missed call is a lost $850–$1,400 job.</p>
+          <div class="facts">
+            <div class="fact"><span class="fl">Price</span><span class="fv">$297–797/mo</span></div>
+            <div class="fact"><span class="fl">First $</span><span class="fv">2–6 wks</span></div>
+            <div class="fact"><span class="fl">Build</span><span class="fv">Medium</span></div>
+          </div>
+          <div class="signal"><span class="sl">Revenue signal</span>Market $3.51B (2026) → $35.24B by 2033 at 39% CAGR (Grand View). Honest counterweight: early solo analog Vozexo is at only $138 MRR (Oct 27 2026) — this is early and sales-led, not yet proven solo SaaS at scale.</div>
+          <p class="math">20 clients × $497/mo ≈ $10K MRR · setup $500–$2,500 · cost ~$38–$70/client/mo</p>
+          <div class="detail">
+            <h4>Why demand is high in 2026</h4>
+            <p>~26% of business calls go unanswered on average, &gt;60% in some industries, while phone leads convert at 41%. A 3-truck plumber missing 62% of calls loses ~$50K/yr in the source's math. A human receptionist runs ~$26/hr; AI undercuts that ~10×. Searches for “AI receptionist” are up several hundred % YoY.</p>
+            <h4>Build reality</h4>
+            <p>No-code build in 2–4 weeks on Retell/Vapi + Twilio + Cal.com + n8n; custom build 6–10 weeks. Distribution is cold outreach to local contractors, not SEO — the most service-heavy item here. Disclose the AI: an FCC rule (Feb 2024) treats AI-generated voice as regulated.</p>
+            <h4>Stack</h4>
+            <p class="stack-line">Retell / Vapi / Synthflow · Twilio · Cal.com / Calendly · n8n / Make · HubSpot / Jobber</p>
+          </div>
+          <div class="toggle-btn"><button aria-expanded="false">Why it ranks here + build notes</button></div>
+        </article>
+
+        <article class="card" data-rank="6" data-speed="2" data-customers="350" data-diff="1.5" data-fit="1" data-service="1">
+          <div class="card-top"><div class="rank">6</div><div><h3>Developer tool / single-feature API SaaS</h3><span class="fit-badge">Fits AI Code Doctor + Forge3D</span></div></div>
+          <p class="what">One boring, reliable tool developers pay for monthly — form API, LLM gateway, uptime monitor, AI PR reviewer. <b>Who pays:</b> indie devs, small teams, SaaS founders who evaluate fast and share in the communities you'd market in.</p>
+          <div class="facts">
+            <div class="fact"><span class="fl">Price</span><span class="fv">$9–99/mo</span></div>
+            <div class="fact"><span class="fl">First $</span><span class="fv">1–3 mo</span></div>
+            <div class="fact"><span class="fl">Build</span><span class="fv">Low-med</span></div>
+          </div>
+          <div class="signal"><span class="sl">Revenue signal</span>Web3Forms $41,789 MRR from 3,025 subs (Paddle, Oct 8 2026); LLM Gateway $78,764 MRR, $1,000,116 all-time (Sep 7 2026); Frontproxy $9,861 MRR at 98% margin.</div>
+          <p class="math">~350 customers × $29/mo ≈ $10K MRR · or a team tier at $120–$400/mo</p>
+          <div class="detail">
+            <h4>Why demand is high in 2026</h4>
+            <p>Dev tools market $7.44B in 2026 (16.12% CAGR); AI coding tools alone did $12.8B in 2026, more than double 2024's $5.1B, and 92% of US devs use AI tools. These tools compound quietly at 90%+ margins when inference is light. This is the best fit for a dev whose edge is code, not sales.</p>
+            <h4>Build reality</h4>
+            <p>MVP 2–4 weeks for a single-feature tool. Hard parts are reliability, docs, and distribution — GitHub, Hacker News, X, Product Hunt. An open-source / GitHub-first launch is the natural funnel.</p>
+            <h4>Stack</h4>
+            <p class="stack-line">TypeScript / Go / Python · Supabase / Postgres · Stripe · Vercel / Fly.io · API design, rate-limiting, metering, excellent docs</p>
+          </div>
+          <div class="toggle-btn"><button aria-expanded="false">Why it ranks here + build notes</button></div>
+        </article>
+
+        <article class="card" data-rank="7" data-speed="4.5" data-customers="334" data-diff="1.5">
+          <div class="card-top"><div class="rank">7</div><div><h3>Shopify / marketplace add-on app</h3></div></div>
+          <p class="what">A single-purpose App Store app — bundles, upsells, reviews, subscriptions — that touches merchant revenue. <b>Who pays:</b> Shopify merchants, billed on their Shopify invoice, which solves the hardest problem: getting a card.</p>
+          <div class="facts">
+            <div class="fact"><span class="fl">Price</span><span class="fv">$20–80/mo</span></div>
+            <div class="fact"><span class="fl">First $</span><span class="fv">3–6 mo*</span></div>
+            <div class="fact"><span class="fl">Build</span><span class="fv">Low-med</span></div>
+          </div>
+          <div class="signal"><span class="sl">Revenue signal</span>Judge.me ~$18M ARR (founder-reported); Shopify paid developers &gt;$1.3B in the prior year. *Slower start: typical path is 3–6 months under $500 MRR while reviews accumulate.</div>
+          <p class="math">334 merchants × $29.99/mo — or ~125 × $79.99/mo — ≈ $10K MRR</p>
+          <div class="detail">
+            <h4>Why demand is high in 2026</h4>
+            <p>Shopify is the only ecosystem where an indie is <b>more</b> likely to reach $1K/mo than software generally (11.9% vs 10.3% baseline), with active installs up ~20%. Shopify takes 0% of the first $1M of gross app revenue — though sources disagree on whether that exemption is annual or became lifetime in mid-2025; verify on Shopify's current terms. Exit value is high: 3.90× median profit multiple on app sales.</p>
+            <h4>Build reality</h4>
+            <p>MVP 3–6 weeks. The catch: the median app earns ~$0 — 55.4% of 21,749 apps have zero reviews. Pick an underserved niche close to merchant revenue, not a crowded category.</p>
+            <h4>Stack</h4>
+            <p class="stack-line">JavaScript / TypeScript · React + Shopify Remix · GraphQL Admin API · App Bridge · Billing API · Postgres / Supabase</p>
+          </div>
+          <div class="toggle-btn"><button aria-expanded="false">Why it ranks here + build notes</button></div>
+        </article>
+
+        <article class="card" data-rank="8" data-speed="2" data-customers="200" data-diff="1.5">
+          <div class="card-top"><div class="rank">8</div><div><h3>Vertical micro-SaaS / niche CRM + compliance</h3></div></div>
+          <p class="what">A single-feature tool for one profession — niche CRM, permit tracker, SOC 2 evidence collector, invoice follow-up / dunning. <b>Who pays:</b> small businesses in regulated or trade niches still running on spreadsheets or a mediocre tool.</p>
+          <div class="facts">
+            <div class="fact"><span class="fl">Price</span><span class="fv">$19–399/mo</span></div>
+            <div class="fact"><span class="fl">First $</span><span class="fv">1–3 mo</span></div>
+            <div class="fact"><span class="fl">Build</span><span class="fv">Low-med</span></div>
+          </div>
+          <div class="signal"><span class="sl">Revenue signal</span>Notionlytics $43,160 MRR (+121.7% growth, 75% margin) — a single-platform play; Churnkey $30K MRR; Simple Analytics $39,353 MRR.</div>
+          <p class="math">~200 customers × $49/mo ≈ $10K MRR · compliance niches price at $99–$299/mo</p>
+          <div class="detail">
+            <h4>Why demand is high in 2026</h4>
+            <p>Boring niches sustain margins because funded teams ignore them. Compliance carries the highest willingness to pay (healthcare/HIPAA $99–$299/mo, legal $79–$249/mo). Payment recovery is flagged as the best risk-adjusted pick in one 2026 list: 70–90% margins, and 9% of subscription revenue is lost to failed payments.</p>
+            <h4>Build reality</h4>
+            <p>MVP 2–4 weeks for a scheduler/CRM slice; 4–8 weeks for compliance/dunning. <b>Lowest technical risk on this list and no LLM cost</b> — the trade-off is you need access to the niche (one Facebook group or trade association can be the whole channel).</p>
+            <h4>Stack</h4>
+            <p class="stack-line">Next.js · Supabase · Stripe · Vercel · one platform API (Notion, Stripe, QuickBooks, Google Calendar) · email / SMS</p>
+          </div>
+          <div class="toggle-btn"><button aria-expanded="false">Why it ranks here + build notes</button></div>
+        </article>
+
+        <article class="card" data-rank="9" data-speed="3" data-customers="775" data-diff="2" data-fit="1">
+          <div class="card-top"><div class="rank">9</div><div><h3>Subscription mobile app</h3><span class="fit-badge">Fits physics-playground-pwa</span></div></div>
+          <p class="what">A native iOS/Android app on in-app-purchase subscriptions — AI helper, habit tracker, fitness, journal — behind a <b>hard paywall</b>. <b>Who pays:</b> consumers, via the App Store / Google Play.</p>
+          <div class="facts">
+            <div class="fact"><span class="fl">Price</span><span class="fv">$5–15/mo</span></div>
+            <div class="fact"><span class="fl">First $</span><span class="fv">2–4 mo</span></div>
+            <div class="fact"><span class="fl">Build</span><span class="fv">Medium</span></div>
+          </div>
+          <div class="signal"><span class="sl">Revenue signal</span>Draft AI (solo) $21,611 MRR, Oct 16 2026 — monthly figures are uneven and the trend was flagged falling. HabitKit $31,633 MRR, single dev, ASO-driven. Median monetised app: $500–$3,000 MRR.</div>
+          <p class="math">~775 subs × $12.93/mo blended ≈ $10K MRR — the most customers needed on this list</p>
+          <div class="detail">
+            <h4>Why demand is high in 2026</h4>
+            <p>Non-gaming apps overtook gaming revenue for the first time in 2025, and generative-AI apps generated $824M in 2025 (~50% YoY growth). RevenueCat 2026: hard-paywall apps convert 10.7% at day 35 vs 2.1% freemium, earning ~8× revenue per install — <b>paywall design is the biggest lever</b>. Apple takes 15% under $1M/yr; RevenueCat is free to $2,500/mo tracked.</p>
+            <h4>Build reality</h4>
+            <p>Ship in weeks with Expo/React Native, but App Review rejects low-effort template apps and AI apps churn 36% worse on monthly plans. Realistic: $2–8K MRR in 12–18 months for a focused operator. Top solo operators run a portfolio of 3–8 adjacent apps by year 3.</p>
+            <h4>Stack</h4>
+            <p class="stack-line">React Native / Expo or Swift/Kotlin · RevenueCat · App Store Connect / Play Console · ASO · push · LLM API · paywall A/B testing</p>
+          </div>
+          <div class="toggle-btn"><button aria-expanded="false">Why it ranks here + build notes</button></div>
+        </article>
+
+        <article class="card" data-rank="10" data-speed="12" data-customers="9999" data-diff="3" data-fit="1">
+          <div class="card-top"><div class="rank">10</div><div><h3>Premium indie PC game (Steam)</h3><span class="fit-badge">Fits western-heart &amp; ConcreteDragon</span></div></div>
+          <p class="what">A polished premium game (5+ hours) sold on Steam / itch.io / Epic. Best solo genres in the 2025–26 evidence: cosy sim, deck-builder/roguelike, co-op party, horror. <b>Who pays:</b> players, one-time.</p>
+          <div class="facts">
+            <div class="fact"><span class="fl">Price</span><span class="fv">$10–20 once</span></div>
+            <div class="fact"><span class="fl">First $</span><span class="fv">12+ mo</span></div>
+            <div class="fact"><span class="fl">Build</span><span class="fv">High</span></div>
+          </div>
+          <div class="signal"><span class="sl">Revenue signal</span>Balatro (solo): 5M copies by Jan 2025, $1M gross in its first 8 hours. The median Steam game grosses $1.1–3.5K <i>lifetime</i>. #1 on ceiling, #10 on expected revenue.</div>
+          <p class="math">No recurring revenue — Steam takes 30% · itch.io 10% default · Epic 12%</p>
+          <div class="detail">
+            <h4>Why it's on the list — with a hard caveat</h4>
+            <p>Indie took &gt;25% of Steam revenue in 2025 and PC premium grew 25.3% YoY to $14.1B. But discoverability is brutal: 20,282 games released on Steam in 2025, 48.8% ended with ≤10 reviews, and only ~300 grossed $1M+. Wishlists are the #1 predictor — under 2,000 at launch means minimal revenue, so budget 3–6 months of wishlist-building before launch.</p>
+            <h4>Build reality</h4>
+            <p>6–18 months solo for a small game, no revenue until launch (unless early access / demo / Patreon). AI assistance helps you make three polished swings a year instead of one every three years — it does not solve discoverability. A well-marketed target in one 2026 guide: $20–50K year 1 with 5,000+ wishlists.</p>
+            <h4>Stack</h4>
+            <p class="stack-line">Godot 4.x (free, no revenue share) or Unity / Unreal · Steam page + TikTok / Reddit / demo festivals</p>
+          </div>
+          <div class="toggle-btn"><button aria-expanded="false">Why it ranks here + build notes</button></div>
+        </article>
+
+      </div>
+
+      <section aria-labelledby="chart-h">
+        <div class="sec-head"><h2 id="chart-h">What $10K MRR actually takes</h2><span class="tag">Customers needed, at typical pricing</span></div>
+        <p class="sec-sub">The same $10K/month goal needs 20 customers in one category and ~775 in another. Fewer, higher-paying customers is why outcome-priced and B2B ideas outrank consumer ones.</p>
+        <div class="chart-panel">
+          <svg viewBox="0 0 760 372" role="img" aria-label="Bar chart of customers needed to reach ten thousand dollars monthly recurring revenue, by idea">
+            <g font-family="IBM Plex Sans, sans-serif" font-size="13">
+              <!-- rows: y step 40, bar height 22, start x=238, max width 430 -->
+              <text x="0" y="31" fill="currentColor">#5 Voice · $497/mo</text>
+              <rect x="238" y="16" width="11" height="22" rx="4" fill="var(--bar)"></rect>
+              <text x="257" y="32" font-family="IBM Plex Mono, monospace" font-weight="600" fill="currentColor">20</text>
+
+              <text x="0" y="71" fill="currentColor">#4 GEO/AEO · $350/mo</text>
+              <rect x="238" y="56" width="17" height="22" rx="4" fill="var(--bar)"></rect>
+              <text x="263" y="72" font-family="IBM Plex Mono, monospace" font-weight="600" fill="currentColor">30</text>
+
+              <text x="0" y="111" fill="currentColor">#1 Vertical agent · $149/mo</text>
+              <rect x="238" y="96" width="39" height="22" rx="4" fill="var(--bar)"></rect>
+              <text x="285" y="112" font-family="IBM Plex Mono, monospace" font-weight="600" fill="currentColor">70</text>
+
+              <text x="0" y="151" fill="currentColor">#2 Chatbot · $49–149/mo</text>
+              <rect x="238" y="136" width="83" height="22" rx="4" fill="var(--bar)"></rect>
+              <text x="329" y="152" font-family="IBM Plex Mono, monospace" font-weight="600" fill="currentColor">100–200</text>
+
+              <text x="0" y="191" fill="currentColor">#3 Content · $49/mo</text>
+              <rect x="238" y="176" width="111" height="22" rx="4" fill="var(--bar)"></rect>
+              <text x="357" y="192" font-family="IBM Plex Mono, monospace" font-weight="600" fill="currentColor">~200</text>
+
+              <text x="0" y="231" fill="currentColor">#8 Niche CRM · $49/mo</text>
+              <rect x="238" y="216" width="111" height="22" rx="4" fill="var(--bar)"></rect>
+              <text x="357" y="232" font-family="IBM Plex Mono, monospace" font-weight="600" fill="currentColor">~200</text>
+
+              <text x="0" y="271" fill="currentColor">#7 Shopify · $29.99/mo</text>
+              <rect x="238" y="256" width="185" height="22" rx="4" fill="var(--bar-alt)"></rect>
+              <text x="431" y="272" font-family="IBM Plex Mono, monospace" font-weight="600" fill="currentColor">334</text>
+
+              <text x="0" y="311" fill="currentColor">#6 Dev tool · $29/mo</text>
+              <rect x="238" y="296" width="194" height="22" rx="4" fill="var(--bar-alt)"></rect>
+              <text x="440" y="312" font-family="IBM Plex Mono, monospace" font-weight="600" fill="currentColor">~350</text>
+
+              <text x="0" y="351" fill="currentColor">#9 Mobile · $12.93/mo</text>
+              <rect x="238" y="336" width="430" height="22" rx="4" fill="var(--bar-alt)"></rect>
+              <text x="676" y="352" font-family="IBM Plex Mono, monospace" font-weight="600" fill="currentColor">~775</text>
+            </g>
+          </svg>
+          <p class="chart-note">Bars drawn to scale from the per-idea math in the research (e.g. 20 × $497 ≈ $10K for voice; ~775 × $12.93 blended for mobile). #10 (indie game) is excluded — it has no MRR; revenue is one-time sales. Shopify drops to ~125 merchants at the $79.99/mo tier.</p>
+        </div>
+      </section>
+
+      <section aria-labelledby="table-h">
+        <div class="sec-head"><h2 id="table-h">Side-by-side</h2><span class="tag">All figures from the research pack</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th># Idea</th><th>Who pays</th><th>Price</th><th class="num">First $</th><th>Difficulty</th></tr></thead>
+            <tbody>
+              <tr><td class="idea-name">1 · Vertical AI agent</td><td data-lbl="Who pays">Clinics, law, trades, brokers</td><td data-lbl="Price">$99–399/mo + per-output</td><td class="num" data-lbl="First $">1–3 mo</td><td data-lbl="Difficulty">Med-high</td></tr>
+              <tr><td class="idea-name">2 · Vertical AI chatbot</td><td data-lbl="Who pays">SMBs, SaaS</td><td data-lbl="Price">$19–399/mo, per-resolution</td><td class="num" data-lbl="First $">1–2 mo</td><td data-lbl="Difficulty">Medium</td></tr>
+              <tr><td class="idea-name">3 · Content repurposing</td><td data-lbl="Who pays">Creators, B2B marketers, agencies</td><td data-lbl="Price">$19–99/mo</td><td class="num" data-lbl="First $">1–2 mo</td><td data-lbl="Difficulty">Low-med</td></tr>
+              <tr><td class="idea-name">4 · GEO / AEO visibility</td><td data-lbl="Who pays">Agencies, e-commerce, B2B SaaS</td><td data-lbl="Price">$199–499/mo, DFY $1–3K/mo</td><td class="num" data-lbl="First $">2–4 mo</td><td data-lbl="Difficulty">Med-high</td></tr>
+              <tr><td class="idea-name">5 · AI voice receptionist</td><td data-lbl="Who pays">Plumbers, HVAC, dentists, law</td><td data-lbl="Price">$297–797/mo + setup</td><td class="num" data-lbl="First $">2–6 wks</td><td data-lbl="Difficulty">Medium</td></tr>
+              <tr><td class="idea-name">6 · Dev tool / API SaaS</td><td data-lbl="Who pays">Devs, small teams</td><td data-lbl="Price">$9–99/mo + usage</td><td class="num" data-lbl="First $">1–3 mo</td><td data-lbl="Difficulty">Low-med</td></tr>
+              <tr><td class="idea-name">7 · Shopify app</td><td data-lbl="Who pays">Shopify merchants</td><td data-lbl="Price">$20–80/mo via Shopify Billing</td><td class="num" data-lbl="First $">3–6 mo*</td><td data-lbl="Difficulty">Low-med</td></tr>
+              <tr><td class="idea-name">8 · Vertical micro-SaaS</td><td data-lbl="Who pays">One profession / trade</td><td data-lbl="Price">$19–399/mo</td><td class="num" data-lbl="First $">1–3 mo</td><td data-lbl="Difficulty">Low-med</td></tr>
+              <tr><td class="idea-name">9 · Mobile subscription app</td><td data-lbl="Who pays">Consumers</td><td data-lbl="Price">$5–15/mo, $40–100/yr</td><td class="num" data-lbl="First $">2–4 mo</td><td data-lbl="Difficulty">Medium</td></tr>
+              <tr><td class="idea-name">10 · Indie PC game</td><td data-lbl="Who pays">Players</td><td data-lbl="Price">$10–20 one-time</td><td class="num" data-lbl="First $">12+ mo</td><td data-lbl="Difficulty">High</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="chart-note">*Shopify “first $” is time to traction — the documented path runs 3–6 months under $500 MRR while App Store reviews and ranking accumulate.</p>
+      </section>
+
+      <section aria-labelledby="reality-h">
+        <div class="reality">
+          <h3 id="reality-h">The reality check — read this before picking</h3>
+          <p style="margin:0; color:var(--muted);">The examples on the cards are top-decile outcomes, not expected values. The research is explicit about the base rates:</p>
+          <ul>
+            <li><b>50% of active indie hackers earn $0–$1K MRR;</b> 56% of tracked startups earn nothing, and the median earner makes $145/mo.</li>
+            <li><b>40% of micro-SaaS never reach $1K MRR.</b> Typical solo trajectory: $0–1K at 3–6 months, $5–15K at 12–18 months, with a solo cap around $20–50K MRR before a second hire.</li>
+            <li><b>Generic AI wrappers are shrinking</b> — TrustMRR showed generic AI tools at −6%/mo in June 2026, a pace that halves revenue in about a year.</li>
+            <li>Time-to-revenue assumes part-to-full-time effort <b>and active distribution</b> — building alone doesn't get there. 20% of Stripe Atlas startups charged a first customer within 30 days in 2025, up from 8% in 2020: speed comes from selling early.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section aria-labelledby="near-h">
+        <div class="sec-head"><h2 id="near-h">Deliberately not in the top 10</h2></div>
+        <div class="two-col">
+          <div class="panel">
+            <h3>Chrome extensions (portfolio)</h3>
+            <p style="margin:0; font-size:15px; color:var(--muted);">Realistic $250–$500/mo per extension, ~$1K/mo as a portfolio target — but 86.3% of extensions have fewer than 1,000 users. Fine side income, not top-10 revenue.</p>
+          </div>
+          <div class="panel">
+            <h3>SaaS boilerplates / starter kits</h3>
+            <p style="margin:0; font-size:15px; color:var(--muted);">ShipFast proved the ceiling ($123K in May 2024, $1.26M+ lifetime), then collapsed ~98% to ~$2.8K per trailing 30 days by Aug 2026 as AI builders commoditised boilerplates. The only remaining angle is framework-specific gaps (SvelteKit, Astro, Go+HTMX).</p>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="open-h">
+        <div class="sec-head"><h2 id="open-h">Open questions &amp; stale figures</h2><span class="tag">Kept from the research, not smoothed over</span></div>
+        <ul class="plain-list">
+          <li><b>RankAI</b> last synced to TrustMRR on Jul 30, 2026 (Stripe key expired); <b>Chatbase's</b> $863K MRR is Jul 31, 2026 and its listing was removed Oct 25, 2026. <b>AEO Engine</b> reads $156,562 MRR (Oct 8) vs $191,000 (Nov 14) depending on date/checker.</li>
+          <li><b>Cursor ARR estimates conflict</b> ($2B ARR Feb 2026 vs ~$4B run-rate mid-2026) — third-party estimates, not audited, so no single figure is quoted on the cards.</li>
+          <li><b>Shopify's $1M revenue exemption</b> is described as annual in one source and lifetime (from mid-2025) in another — check Shopify's current terms before relying on it.</li>
+          <li>All figures were gathered from the web index on Nov 17, 2026, not verified live. TrustMRR figures are payment-provider-verified but self-submitted; market sizes are analyst estimates that vary by methodology (global SaaS 2026: $375.57B vs $465.03B).</li>
+          <li>Pricing and examples assume US/EU B2B buyers and English-language distribution; no geography, budget, or skill profile was specified in the original ask.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="src-h">
+        <div class="sec-head"><h2 id="src-h">Sources</h2><span class="tag">Read Nov 17, 2026</span></div>
+        <ul class="plain-list sources">
+          <li>Superframeworks — Best Micro SaaS Ideas for Solopreneurs and Indie Hackers in 2026: <a href="https://superframeworks.com/articles/best-micro-saas-ideas-solopreneurs">superframeworks.com</a></li>
+          <li>BigIdeasDB — Solo Developer SaaS Monthly Revenue: 20 Examples: <a href="https://bigideasdb.com/solo-developer-saas-monthly-revenue-examples">bigideasdb.com</a></li>
+          <li>Creem — 15 AI SaaS Ideas Actually Making Money in 2026: <a href="https://www.creem.io/blog/ai-saas-ideas-making-money-2026">creem.io</a></li>
+          <li>Lusivision — Vertical AI Agents Are Eating SaaS in 2026: <a href="https://lusivision.com/en/blog/vertical-ai-agents-eating-saas-2026">lusivision.com</a></li>
+          <li>IndieFounder — Yasser Elsaid: From 16 Followers to $10M ARR Bootstrapped (Chatbase): <a href="https://indiefounder.me/stories/yasser-elsaid-chatbase/">indiefounder.me</a></li>
+          <li>ProofOfIncomeAI — How Much Does Postiz Make?: <a href="https://www.proofofincomeai.com/case-postiz">proofofincomeai.com</a></li>
+          <li>The AI Receipts — RankAI Revenue: <a href="https://theaireceipts.com/case-studies/rankai/">theaireceipts.com</a></li>
+          <li>CashflowAbroad — Sell AI Voice Agents to US Contractors: <a href="https://cashflowabroad.com/ai-voice-agent-service-contractors">cashflowabroad.com</a></li>
+          <li>GitHub — Developer Tools &amp; API SaaS Opportunities in 2026: <a href="https://github.com/theluckystrike/100xagenticdev/blob/HEAD/devtools-saas-opportunities-2026.md">github.com</a></li>
+          <li>MetricHQ — How much do Shopify apps actually make?: <a href="https://metrichq.app/blog/how-much-do-shopify-apps-make">metrichq.app</a></li>
+          <li>Aiolum — Draft AI revenue, solo founder: <a href="https://aiolum.com/story/draft-ai/">aiolum.com</a></li>
+          <li>SteamPageAnalyzer — How Much Do Indie Game Developers Make? (2026): <a href="https://www.steampageanalyzer.com/blog/how-much-do-indie-game-developers-make">steampageanalyzer.com</a></li>
+          <li>StealWhatWorks — Did AI kill ShipFast?: <a href="https://stealwhatworks.com/blogs/news/did-ai-kill-shipfast">stealwhatworks.com</a></li>
+          <li>Mean CEO — Indie Hacker Business Statistics (2026): <a href="https://blog.mean.ceo/indie-hacker-business-statistics/">blog.mean.ceo</a></li>
+        </ul>
+      </section>
+
+      <footer>
+        <p>Built from the November 2026 research pack (deep research, Nov 17, 2026) and the Nov 17, 2026 evaluation of GitHub account mhvnsnt. Revenue figures are gross, not profit, and carry the caveats shown. Nothing here is a guarantee — the base rates section is part of the answer.</p>
+      </footer>
+
+    </div>
+
+    <script>
+      (function () {
+        var cardsWrap = document.getElementById('cards');
+        var cards = Array.prototype.slice.call(cardsWrap.querySelectorAll('.card'));
+        var countLine = document.getElementById('countLine');
+        var filterBtns = Array.prototype.slice.call(document.querySelectorAll('[data-filter]'));
+        var sortSel = document.getElementById('sortSel');
+        var activeFilter = 'all';
+
+        function matches(card) {
+          if (activeFilter === 'all') return true;
+          if (activeFilter === 'fit') return card.hasAttribute('data-fit');
+          if (activeFilter === 'service') return card.hasAttribute('data-service');
+          if (activeFilter === 'fast') return parseFloat(card.getAttribute('data-speed')) <= 2;
+          if (activeFilter === 'easy') return parseFloat(card.getAttribute('data-diff')) <= 1.5;
+          return true;
+        }
+
+        function apply() {
+          var key = sortSel.value;
+          var sorted = cards.slice().sort(function (a, b) {
+            var av, bv;
+            if (key === 'speed') { av = parseFloat(a.getAttribute('data-speed')); bv = parseFloat(b.getAttribute('data-speed')); }
+            else if (key === 'customers') { av = parseFloat(a.getAttribute('data-customers')); bv = parseFloat(b.getAttribute('data-customers')); }
+            else if (key === 'difficulty') { av = parseFloat(a.getAttribute('data-diff')); bv = parseFloat(b.getAttribute('data-diff')); }
+            else { av = parseFloat(a.getAttribute('data-rank')); bv = parseFloat(b.getAttribute('data-rank')); }
+            if (av === bv) return parseFloat(a.getAttribute('data-rank')) - parseFloat(b.getAttribute('data-rank'));
+            return av - bv;
+          });
+          sorted.forEach(function (c) { cardsWrap.appendChild(c); });
+          var shown = 0;
+          cards.forEach(function (c) {
+            var ok = matches(c);
+            c.classList.toggle('hidden', !ok);
+            if (ok) shown++;
+          });
+          countLine.textContent = 'Showing ' + shown + ' of ' + cards.length;
+        }
+
+        filterBtns.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            activeFilter = btn.getAttribute('data-filter');
+            filterBtns.forEach(function (b) { b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); });
+            apply();
+          });
+        });
+        sortSel.addEventListener('change', apply);
+
+        cards.forEach(function (card) {
+          var btn = card.querySelector('.toggle-btn button');
+          var detail = card.querySelector('.detail');
+          btn.addEventListener('click', function () {
+            var open = detail.classList.toggle('open');
+            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            btn.textContent = open ? 'Hide details' : 'Why it ranks here + build notes';
+          });
+        });
+
+        apply();
+      })();
+    </script>
+  </body>
+</html>

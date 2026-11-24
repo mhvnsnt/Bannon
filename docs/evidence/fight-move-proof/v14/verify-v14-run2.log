@@ -1,0 +1,98 @@
+  chrome up on 9229
+  ok: page load 2s
+  ok: threeReady 0s
+  ok: bannonModel 0s
+  app.js marker: app.js?v=14
+PASS  v14 served
+== 1. non-practice regression: 2k26_2k26_german_suplex_7 ==
+  ok: preview started 6s
+  probe: {"view":"slots","practiceStaged":false,"preview":"2k26_2k26_german_suplex_7","elapsed":0.44,"chip":"PREVIEWING: 2K26 GERMAN SUPLEX 7","attHips":[0.5,2.34,1],"oppHips":[1.03,2.32,1.45],"hipsDist":0.7,"hipsDistXZ":0.7,"attArmQ":[-0.84,-0.17,0.35,-0.38],"attPos":[0.5,1],"attYaw":0,"attQuat":[0,0,0,1],"oppPos":[-0.5,-1],"oppYaw":-1.107,"oppVisible":true,"bodyScale":1.223,"matY":1.07,"attMinY":1.07,"oppMinY":1.07}
+PASS  non-practice contact (hipsDist<=0.8)
+PASS  non-practice grounded
+  shot: v14-nonpractice.png
+== 2. practice face-off AFTER a preview + body scale read ==
+  ok: practice staged 0s
+  face-off: {"view":"practice","practiceStaged":true,"preview":null,"elapsed":null,"chip":null,"attHips":[0.98,2.42,0],"oppHips":[-0.98,2.42,0],"hipsDist":1.96,"hipsDistXZ":1.96,"attArmQ":[0.27,0,0,0.96],"attPos":[1,0],"attYaw":0,"attQuat":[0,-1,0,0],"oppPos":[-1,0],"oppYaw":0,"oppVisible":true,"bodyScale":1.223,"matY":1.07,"attMinY":1.07,"oppMinY":1.07}
+PASS  both bodies visible at face-off
+PASS  attacker at practice spot (1,0)
+PASS  opponent at practice spot (-1,0)
+  bodyScale: 1.223  restHipsY: 2.42
+PASS  body scale read live (~1.23)
+  expected receiver pos: [ 0.945, -0.489 ]  expected spacing: 1.554
+  shot: v14-practice-faceoff.png
+== 3. THE PAIR: 4022 Suplex 8 (_staging) in practice play ==
+  ok: pair preview started 0s
+  pair t0: {"view":"practice","practiceStaged":true,"preview":"__pair_4022","elapsed":1.6,"chip":"PREVIEWING: __PAIR_4022","attHips":[0.21,2.3,0.5],"oppHips":[0.98,2.35,-0.34],"hipsDist":1.14,"hipsDistXZ":1.14,"attArmQ":[-0.32,0.17,0.67,0.65],"attPos":[0.5,1],"attYaw":0,"attQuat":[0,0,0,1],"oppPos":[0.945,-0.49],"oppYaw":0,"oppVisible":true,"bodyScale":1.223,"matY":1.07,"attMinY":1.07,"oppMinY":1.07}
+PASS  pair: attacker at clip home (0.5,1)
+PASS  pair: receiver at _staging offset (scaled)
+PASS  pair: receiver yaw = staging yaw (0)
+PASS  pair: NOT the hardcoded spot (-0.5,-1)
+FAIL  pair: face-off spacing = 1.27m x scale (~1.56) -- hipsDist=1.14 expected~1.55
+PASS  pair: both grounded at t0
+  shot: v14-pair-t0.png
+  pair ~2.5s (grip): {"view":"practice","practiceStaged":true,"preview":"__pair_4022","elapsed":5.22,"chip":"PREVIEWING: __PAIR_4022","attHips":[0.03,2.34,0.2],"oppHips":[0.4,3.27,0],"hipsDist":1.02,"hipsDistXZ":0.42,"attArmQ":[0.46,0.34,0.12,0.81],"attPos":[0.5,1],"attYaw":0,"attQuat":[0,0,0,1],"oppPos":[0.945,-0.49],"oppYaw":0,"oppVisible":true,"bodyScale":1.223,"matY":1.07,"attMinY":1.07,"oppMinY":1.07}
+PASS  pair: poses advance (attacker hips move)
+PASS  pair: receiver pose advances
+  shot: v14-pair-t25.png
+  pair ~5s (inverted): {"view":"practice","practiceStaged":true,"preview":"__pair_4022","elapsed":9.12,"chip":"PREVIEWING: __PAIR_4022","attHips":[2.21,2.3,0.18],"oppHips":[0.69,1.25,0.21],"hipsDist":1.85,"hipsDistXZ":1.52,"attArmQ":[0.37,0.02,0.33,0.87],"attPos":[0.5,1],"attYaw":0,"attQuat":[0,0,0,1],"oppPos":[0.945,-0.49],"oppYaw":0,"oppVisible":true,"bodyScale":1.223,"matY":1.07,"attMinY":1.07,"oppMinY":1.07}
+FAIL  pair: receiver lifted overhead at ~5s (hips > rest+0.8) -- oppHipsY=1.25 rest=2.42
+FAIL  pair: horizontal hips gap small at ~5s (over the shoulder) -- hipsDistXZ=1.52
+PASS  pair: attacker still grounded at ~5s
+  shot: v14-pair-t5.png
+  pair ~7.5s (landing): {"view":"practice","practiceStaged":true,"preview":null,"elapsed":null,"chip":null,"attHips":[0.98,2.42,0],"oppHips":[-0.98,2.42,0],"hipsDist":1.96,"hipsDistXZ":1.96,"attArmQ":[0.27,0,0,0.96],"attPos":[1,0],"attYaw":0,"attQuat":[0,-1,0,0],"oppPos":[-1,0],"oppYaw":0,"oppVisible":true,"bodyScale":1.223,"matY":1.07,"attMinY":1.07,"oppMinY":1.07}
+FAIL  pair: receiver descending at ~7.5s (hips below rest) -- oppHipsY=2.42 rest=2.42
+  shot: v14-pair-t75.png
+  pair end: {"view":"practice","practiceStaged":true,"preview":null,"elapsed":null,"chip":null,"attHips":[0.98,2.42,0],"oppHips":[-0.98,2.42,0],"hipsDist":1.96,"hipsDistXZ":1.96,"attArmQ":[0.27,0,0,0.96],"attPos":[1,0],"attYaw":0,"attQuat":[0,-1,0,0],"oppPos":[-1,0],"oppYaw":0,"oppVisible":true,"bodyScale":1.223,"matY":1.07,"attMinY":1.07,"oppMinY":1.07}
+  shot: v14-pair-t10.png
+PASS  pair: clip ends itself (loop:false)
+PASS  pair: practice spots restored after end
+PASS  pair: opponent stays visible after end (practice)
+  ok: pair replay started 0s
+  pair final pose (~9s): {"view":"practice","practiceStaged":true,"preview":"__pair_4022","elapsed":10.21,"chip":"PREVIEWING: __PAIR_4022","attHips":[2.22,2.3,0.19],"oppHips":[0.69,1.26,0.2],"hipsDist":1.85,"hipsDistXZ":1.53,"attArmQ":[0.39,0.01,0.32,0.87],"attPos":[0.5,1],"attYaw":0,"attQuat":[0,0,0,1],"oppPos":[0.945,-0.49],"oppYaw":0,"oppVisible":true,"bodyScale":1.223,"matY":1.07,"attMinY":1.07,"oppMinY":1.07}
+PASS  pair: receiver flat on mat at end (hips ~ matY)
+PASS  pair: attacker standing at end (hips high)
+PASS  pair: receiver grounded at end (flat on mat)
+  shot: v14-pair-final.png
+== 4. fallback regression: 2k26_vader_bomb (NO _staging) ==
+  ok: preview started 3s
+  vader early: {"view":"practice","practiceStaged":true,"preview":"2k26_vader_bomb","elapsed":2.19,"chip":"PREVIEWING: VADER BOMB","attHips":[0.54,2.4,1],"oppHips":[0.61,1.19,1.45],"hipsDist":1.29,"hipsDistXZ":0.46,"attArmQ":[-0.73,-0.17,0.15,-0.65],"attPos":[0.5,1],"attYaw":0,"attQuat":[0,0,0,1],"oppPos":[-0.5,-1],"oppYaw":-1.107,"oppVisible":true,"bodyScale":1.223,"matY":1.07,"attMinY":1.07,"oppMinY":1.07}
+PASS  fallback: attacker at clip home (0.5,1)
+PASS  fallback: receiver at hardcoded clip home (-0.5,-1)
+PASS  fallback: receiver yaw = baked theta_r (-1.107)
+  shot: v14-practice-vader-early.png
+  vader mid: {"view":"practice","practiceStaged":true,"preview":"2k26_vader_bomb","elapsed":6.11,"chip":"PREVIEWING: VADER BOMB","attHips":[1.11,1.31,0.8],"oppHips":[0.57,1.45,1.48],"hipsDist":0.88,"hipsDistXZ":0.87,"attArmQ":[-0.6,0.36,0.21,-0.68],"attPos":[0.5,1],"attYaw":0,"attQuat":[0,0,0,1],"oppPos":[-0.5,-1],"oppYaw":-1.107,"oppVisible":true,"bodyScale":1.223,"matY":1.07,"attMinY":1.07,"oppMinY":1.07}
+PASS  fallback: attacker pose advances over time
+PASS  fallback: receiver pose advances over time
+PASS  fallback: mid-clip grounded
+  shot: v14-practice-vader-mid.png
+  shot: v14-practice-vader-late.png
+  after stop: {"view":"practice","practiceStaged":true,"preview":null,"elapsed":null,"chip":null,"attHips":[0.98,2.42,0],"oppHips":[-0.98,2.42,0],"hipsDist":1.96,"hipsDistXZ":1.96,"attArmQ":[0.27,0,0,0.96],"attPos":[1,0],"attYaw":0,"attQuat":[0,-1,0,0],"oppPos":[-1,0],"oppYaw":0,"oppVisible":true,"bodyScale":1.223,"matY":1.07,"attMinY":1.07,"oppMinY":1.07}
+PASS  fallback: stop restores attacker to practice spot (1,0)
+PASS  fallback: stop restores opponent to practice spot (-1,0)
+PASS  fallback: opponent stays visible after stop (practice)
+== 5. colon-form clip (lane-B contract form) plays ==
+  ok: colon preview started 0s
+  colon probe 1: {"attArmQ":[-0.77,-0.13,0.1,-0.62],"attHips":[0.6,2.4,1],"oppHips":[0.61,1.19,1.45],"preview":"__colon_test"}
+  colon probe 2: {"attArmQ":[-0.58,-0.2,0.22,-0.76],"attHips":[0.61,2.4,1],"oppHips":[0.61,1.19,1.45]}
+PASS  colon-form clip drives bones (arm != bind)
+PASS  colon-form clip advances over time
+  shot: v14-colon-form.png
+== 6. UI tap: 2k26 trial row WITH a clip (abdullah-the-butcher) ==
+  ok: page load (abdullah) 0s
+  ok: threeReady (abdullah) 0s
+  ok: bannonModel (abdullah) 0s
+  ok: practice staged (abdullah) 0s
+  picked 2k26 row with clip: 2k26_2k26_elbow_smash_7
+PASS  a 2k26 trial row with a clip exists
+  after tap: {"preview":"2k26_2k26_elbow_smash_7","chip":"PREVIEWING: 2K26 ELBOW SMASH 7","attArmQ":[-0.75,0.21,0.04,-0.63],"attPos":[0.5,1],"oppPos":[-1,0]}
+PASS  tap on 2k26 trial row starts its preview
+PASS  tap preview drives bones (arm != bind)
+PASS  tap preview uses clip-home staging
+  shot: v14-practice-tap-2k26.png
+== 7. phone-size pass (390x844) ==
+  ok: preview started 0s
+  phone probe: {"preview":"2k26_vader_bomb","attPos":[0.5,1],"oppPos":[-0.5,-1],"attHips":[0.54,2.4,1],"oppHips":[0.61,1.19,1.45]}
+PASS  phone: preview plays at 390x844
+  shot: v14-phone-practice-vader.png
+== 8. RACE (pair): fresh page, pair preview while opp GLB loads ==
+FATAL: CDP socket closed

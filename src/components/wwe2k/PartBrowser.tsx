@@ -95,12 +95,17 @@ export interface PartBrowserProps {
     /** Show a None/Clear row at the top (single mode). */
     showNone?: boolean;
     noneLabel?: string;
-    /** Legacy options shown above the catalog (old placeholder ids). */
+    /** Legacy options, shown BELOW the catalog (PS-8b: procedural-last —
+     *  real 2K26 parts first, legacy placeholders last, still labeled). */
     legacyOptions?: { id: string | null; label: string }[];
     /** Called when a legacy option is picked (id null = clear). */
     onPickLegacy?: (id: string | null) => void;
     /** Parts per page (default 50). */
     pageSize?: number;
+    /** Optional picture per part (PS-8b): a thumbnail URL for the tile, or
+     *  null for a text-only tile. Parts with no honest picture stay text —
+     *  a generic picture that isn't the part would be a lie. */
+    tileImage?: (part: Caw2k26Part) => string | null;
 }
 
 const SORT_OPTIONS = [
@@ -123,6 +128,7 @@ export function PartBrowser({
     legacyOptions,
     onPickLegacy,
     pageSize = 50,
+    tileImage,
 }: PartBrowserProps) {
     const [search, setSearch] = useState('');
     const [sortId, setSortId] = useState('default');
@@ -256,34 +262,6 @@ export function PartBrowser({
                 </button>
             )}
 
-            {/* Legacy options (old placeholder ids, kept so old profiles keep working). */}
-            {legacyOptions && legacyOptions.length > 0 && (
-                <div className="flex flex-col gap-2">
-                    <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-500">
-                        Legacy
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                        {legacyOptions.map((option) => {
-                            const active =
-                                option.id === null
-                                    ? selectedId === null || selectedId === undefined
-                                    : selectedId === option.id;
-                            return (
-                                <button
-                                    key={option.label}
-                                    type="button"
-                                    onClick={() => onPickLegacy?.(option.id)}
-                                    className="px-2 py-2.5 text-xs font-bold uppercase tracking-wider border transition-colors cursor-pointer text-left"
-                                    style={buttonStyle(active)}
-                                >
-                                    {option.label}
-                                </button>
-                            );
-                        })}
-                    </div>
-                </div>
-            )}
-
             {/* The parts grid. */}
             {allParts.length === 0 ? (
                 <p className="text-[11px] text-neutral-400 leading-relaxed">
@@ -298,6 +276,7 @@ export function PartBrowser({
                     <div className="grid grid-cols-2 gap-2">
                         {pageParts.map((part) => {
                             const active = isSelected(part);
+                            const img = tileImage?.(part) ?? null;
                             return (
                                 <button
                                     key={part.itemId}
@@ -306,15 +285,23 @@ export function PartBrowser({
                                         mode === 'toggle' ? onToggle?.(part) : onPick?.(part)
                                     }
                                     title={part.itemId}
-                                    className="px-2 py-2.5 text-left border transition-colors cursor-pointer min-w-0"
+                                    className={`text-left border transition-colors cursor-pointer min-w-0 ${img ? 'p-0 overflow-hidden' : 'px-2 py-3'}`}
                                     style={buttonStyle(active)}
                                 >
-                                    <span className="block text-xs font-bold uppercase tracking-wide truncate">
+                                    {img && (
+                                        <img
+                                            src={img}
+                                            alt=""
+                                            loading="lazy"
+                                            className="w-full h-24 object-cover block"
+                                        />
+                                    )}
+                                    <span className={`block text-sm font-bold uppercase tracking-wide truncate ${img ? 'px-2 pt-2' : ''}`}>
                                         {mode === 'toggle' && active ? '✓ ' : ''}
                                         {caw2k26DisplayName(part)}
                                     </span>
                                     <span
-                                        className="block text-[10px] font-mono mt-0.5 truncate"
+                                        className={`block text-[10px] font-mono mt-0.5 truncate ${img ? 'px-2 pb-2' : ''}`}
                                         style={{ color: active ? 'rgba(255,255,255,0.75)' : K2_COLORS.faint }}
                                     >
                                         {part.partId !== undefined ? `#${part.partId}` : part.itemId}
@@ -358,6 +345,36 @@ export function PartBrowser({
                         </button>
                     </div>
                 </>
+            )}
+
+            {/* Legacy options LAST (PS-8b): the old placeholder ids, kept so
+             *  old profiles keep working — but real 2K26 parts come first and
+             *  nothing legacy is ever the default. */}
+            {legacyOptions && legacyOptions.length > 0 && (
+                <div className="flex flex-col gap-2 border-t border-neutral-800 pt-3 mt-1">
+                    <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-500">
+                        Legacy
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                        {legacyOptions.map((option) => {
+                            const active =
+                                option.id === null
+                                    ? selectedId === null || selectedId === undefined
+                                    : selectedId === option.id;
+                            return (
+                                <button
+                                    key={option.label}
+                                    type="button"
+                                    onClick={() => onPickLegacy?.(option.id)}
+                                    className="px-2 py-2.5 text-xs font-bold uppercase tracking-wider border transition-colors cursor-pointer text-left"
+                                    style={buttonStyle(active)}
+                                >
+                                    {option.label}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
             )}
         </div>
     );

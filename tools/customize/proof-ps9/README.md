@@ -2,7 +2,7 @@
 
 The browser half of the swap gate (`tools/mcd2glb/verify_swap_gate.py`,
 Stage C: S3 hair chain, S4a dark pixels, S4c raycast). Headless Chromium
-(Playwright + SwiftShader), the real brick (`BANNON_CUSTOMIZE` v1.5.0,
+(Playwright + SwiftShader), the real brick (`BANNON_CUSTOMIZE` v1.6.0,
 re-extracted from the workdir HTML on every run) + real GLBs.
 
 ## Layout (workdir)
@@ -33,14 +33,19 @@ via `--browser-results`.
 - `ps9-proof.js` — fork of the PS-6 proof page + PS-9 additions:
   `ps9PartBox()` (part screen bbox, measured on the posed front camera
   right before its screenshot, so it matches the S4a image exactly),
-  `ps9Raycast()` (S4c: coverage bins + two-way ray + neighbour-consistency;
+  `ps9Raycast()` (S4c: coverage bins + two-way ray + neighbour-consistency
+  + the v1.6.0 opening exclusion — a flagged vert with no garment vertex
+  within 25 mm is an opening, not a breach; see PS9-FIX-PROOF.md;
   set `window.ps9RaycastBrute = true` for brute-force — the shooter does:
   the triangle grid under-reports reverse-ray hits by ~2 verts and the
   S4c bar is 0), `skinMeshPositions()` (CPU skinning via bone matrices),
   `geometricNormals()`, the `tq` (three-quarter) camera,
   `ps9SinkPatch()` (positive control — sinks a local patch of the attached
   part's bind positions so the skin pokes through), `ps3EyeJoints()` /
-  `ps3MorphState()` / `ps3EyeMeshSample()` (eye-finding diagnostics).
+  `ps3MorphState()` / `ps3EyeMeshSample()` (eye-finding diagnostics),
+  `ps9FitDiag()` (fit diagnostic — per-mesh inside-pushed / inside-cluster
+  counts, per-leg ellipse depth, chest-cluster profile, guard-push
+  histogram, cover-layer clearance; see diag-fit.cjs).
 - `shoot-ps9.cjs` — the shooter. Per slot: bind full + closeup (head/limb
   slots) + posed full (part bbox measured first) + posed tq + raycast
   (7 garment slots only). Batches: smoke (TIGHTS + HAIR), slots (all 25),
@@ -52,6 +57,11 @@ via `--browser-results`.
 - `diag-raycast-poke.cjs` — S4c POSITIVE CONTROL: sinks a 4 cm patch of
   the trunks 20 mm; the raycast must flag the skin verts over the patch
   (2 verts, STANDOFF, mean 18.7 mm on the calibration run).
+- `diag-fit.cjs` — fit diagnostic runner (PS-9 fix, v1.6.0): per-slot
+  `ps9FitDiag` + S4c raycast + screenshots, with `--morph` for the
+  Tensai@1.0 cases and `--morph-only` for morph alone. Writes
+  `work/diag-fit-base.json` / `work/diag-fit-morph.json` incrementally
+  (per-slot merge, so partial results survive a crash).
 - `diag-eyes.cjs` / `diag-eyes-hide.cjs` — reproduction for the blank-eyes
   finding (Albert's eyes render grey/blank at baseline; MAKE_UP
   deterministically shows irises; eye joints / morphs / geometry / texture

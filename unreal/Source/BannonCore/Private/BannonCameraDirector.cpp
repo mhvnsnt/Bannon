@@ -143,6 +143,26 @@ void UBannonCameraDirector::EndReplay()
 	SetCameraMode(EBannonCameraMode::Broadcast);
 }
 
+void UBannonCameraDirector::TriggerCloseUp(AActor* Subject, float Duration)
+{
+	if (!Subject)
+	{
+		return;
+	}
+	CloseUpTarget = Subject;
+	CloseUpTimeLeft = FMath::Max(0.0f, Duration);
+}
+
+void UBannonCameraDirector::BeginOffScreenSwap()
+{
+	bOffScreenSwapActive = true;
+}
+
+void UBannonCameraDirector::EndOffScreenSwap()
+{
+	bOffScreenSwapActive = false;
+}
+
 void UBannonCameraDirector::FireCraneTransition()
 {
 	if (CraneController)
@@ -158,6 +178,20 @@ void UBannonCameraDirector::TickComponent(float DeltaTime, ELevelTick TickType,
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 	if (!BoundCamera)
 	{
+		return;
+	}
+	// S5: while an off-screen swap runs, the camera HOLDS — no framing update
+	// that could reveal the spawn. The caller closes the window when the swap
+	// is done (or the cut covers it).
+	if (bOffScreenSwapActive)
+	{
+		return;
+	}
+	// S5: a close-up overrides the current mode while it runs (it does not change
+	// the mode — when it expires the mode's own update resumes).
+	if (CloseUpTimeLeft > 0.0f)
+	{
+		UpdateCloseUpCamera(DeltaTime);
 		return;
 	}
 	switch (CurrentMode)
@@ -277,6 +311,24 @@ void UBannonCameraDirector::UpdateThirdPersonCamera(float DeltaTime)
 	const FVector Location = SubjectLoc - Yaw.Vector() * 350.0f + FVector(0.0f, 0.0f, 220.0f);
 	const FRotator Rotation = UKismetMathLibrary::FindLookAtRotation(Location, SubjectLoc + FVector(0.0f, 0.0f, 140.0f));
 	ApplyCameraTransform(Location, Rotation, 60.0f);
+}
+
+void UBannonCameraDirector::UpdateCloseUpCamera(float DeltaTime)
+{
+	CloseUpTimeLeft -= DeltaTime;
+	if (CloseUpTimeLeft <= 0.0f || !CloseUpTarget.IsValid())
+	{
+		CloseUpTimeLeft = 0.0f;
+		CloseUpTarget.Reset();
+		return;
+	}
+	// Tight on the subject's upper body (a ghoul finisher's body-horror close-up):
+	// close, low, narrow FOV — the victim fills the frame.
+	const FVector Center = CloseUpTarget->GetActorLocation() + FVector(0.0f, 0.0f, 120.0f);
+	const FRotator Yaw(0.0f, CloseUpTarget->GetActorRotation().Yaw, 0.0f);
+	const FVector Location = Center - Yaw.Vector() * 180.0f + FVector(0.0f, 0.0f, 40.0f);
+	const FRotator Rotation = UKismetMathLibrary::FindLookAtRotation(Location, Center);
+	ApplyCameraTransform(Location, Rotation, 35.0f);
 }
 
 void UBannonCameraDirector::ApplyCameraTransform(const FVector& Location, const FRotator& Rotation, float FOV)

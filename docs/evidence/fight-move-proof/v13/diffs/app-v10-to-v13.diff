@@ -1,0 +1,157 @@
+--- a/moveset-creator/app/app.js (v10, blob 698a13cdc294)
++++ b/moveset-creator/app/app.js (v13)
+@@ -2874,6 +2874,16 @@
+ var oppModel = null, oppLoading = false, oppFailed = false, oppGroup = null;
+ var practiceStaged = false;
+ 
++/* three.js GLTFLoader sanitizes node names on load (whitespace -> _,
++   strip [] . : /) — the loaded Bannon bones are `mixamorigHips`, not the
++   GLB's `mixamorig:Hips`. Clips in either form play: sanitize track names
++   the same way before lookup. Mirrors assemble_preview.py's
++   sanitize_bone_name; idempotent, so the 4,831 live no-colon clips are
++   unaffected. v11: lets lane-B retargeted clips (exported per the
++   PREVIEW_CLIPS.md contract, colon form) play without re-export. */
++function sanitizeTrackName(name) {
++  return String(name).replace(/\s/g, "_").replace(/[\[\].:\/]/g, "");
++}
+ function previewBonesFor(model) {
+   var map = {};
+   model.traverse(function (o) { if (o.isBone) map[o.name] = o; });
+@@ -2968,6 +2978,19 @@
+     var bones = { attacker: previewBonesFor(bannonModel) };
+     var base = { attacker: storeBase(bones.attacker) };
+     var needsReceiver = clip.performers && clip.performers.some(function (p) { return p.role === "receiver"; });
++    /* v12 practice clip-home staging: clips are assembled for clip home
++       (attacker (0.5,1.0) rot 0, receiver (-0.5,-1.0) yawed at the
++       attacker) — the receiver's Hips track bakes in that geometry
++       (assemble_preview.py: p = RotY(-yaw) @ (home_att + pelvis -
++       home_recv)). In practice the attacker sits at (1.0,0) facing -x,
++       so a preview played there lands the receiver ~1.1 m off-contact.
++       Stage the attacker at clip home BEFORE the receiver callback runs
++       (it faceTargets the attacker's current spot). stopPreview()
++       restores the practice spots (constants) when the preview ends. */
++    if (practiceStaged) {
++      bannonModel.position.set(0.5, bannonBaseY + matY(), 1.0);
++      bannonModel.rotation.set(0, 0, 0);
++    }
+     function begin() {
+       preview = { moveId: moveId, clip: clip, start: performance.now(), bones: bones, base: base };
+       previewChip("PREVIEWING: " + name.toUpperCase(), true);
+@@ -3005,6 +3028,22 @@
+   }
+   restoreBase(preview.bones.attacker, preview.base.attacker);
+   if (preview.bones.receiver && preview.base.receiver) restoreBase(preview.bones.receiver, preview.base.receiver);
++  /* v13: a practice preview staged both bodies at clip home — put them
++     back on their practice spots (constants: attacker (1,0), opponent
++     (-1,0), facing each other). Constants, not a snapshot: a snapshot
++     taken while the opponent GLB was still loading would restore the
++     load spot, not the practice spot. Only while still in practice;
++     leaving practice resets the bodies itself, right after this call. */
++  if (practiceStaged) {
++    bannonModel.position.set(1.0, bannonBaseY + matY(), 0);
++    faceTarget(bannonModel, -1.0, 0);
++    if (oppModel) {
++      oppModel.position.set(-1.0, oppModel.position.y, 0);
++      oppModel.visible = true;
++      faceTarget(oppModel, bannonModel.position.x, bannonModel.position.z);
++      faceTarget(bannonModel, oppModel.position.x, oppModel.position.z);
++    }
++  }
+   if (oppModel && !practiceStaged) oppModel.visible = false;
+   preview = null;
+   previewChip(null);
+@@ -3031,8 +3070,17 @@
+     var base = preview.base[perf.role];
+     if (!bones || !base) return;
+     Object.keys(perf.tracks || {}).forEach(function (boneName) {
+-      var bone = bones[boneName];
+-      if (!bone || !base[boneName]) return;
++      /* v11: accept colon-form track names too (PREVIEW_CLIPS.md's
++         `mixamorig:Hips`) — the loaded bones carry GLTFLoader's
++         sanitized names (`mixamorigHips`). Exact match first, so the
++         live no-colon clips pay no sanitize cost.
++         v12: the base-pose lookups below MUST use the resolved name
++         too — v11 used the raw track name there, so a colon clip threw
++         `base[boneName] is undefined` on the first track, every frame,
++         and no bone moved. */
++      var bname = bones[boneName] ? boneName : sanitizeTrackName(boneName);
++      var bone = bones[bname];
++      if (!bone || !base[bname]) return;
+       var keys = perf.tracks[boneName];
+       if (!keys.length) return;
+       var i = 0;
+@@ -3044,13 +3092,13 @@
+         _pq1.set(k0.q[0], k0.q[1], k0.q[2], k0.q[3]);
+         _pq2.set(k1.q[0], k1.q[1], k1.q[2], k1.q[3]);
+         _pq1.slerp(_pq2, f);
+-        bone.quaternion.copy(base[boneName].q).multiply(_pq1);
++        bone.quaternion.copy(base[bname].q).multiply(_pq1);
+       }
+       if (k0.p && k1.p) {
+         bone.position.set(
+-          base[boneName].p.x + k0.p[0] + (k1.p[0] - k0.p[0]) * f,
+-          base[boneName].p.y + k0.p[1] + (k1.p[1] - k0.p[1]) * f,
+-          base[boneName].p.z + k0.p[2] + (k1.p[2] - k0.p[2]) * f);
++          base[bname].p.x + k0.p[0] + (k1.p[0] - k0.p[0]) * f,
++          base[bname].p.y + k0.p[1] + (k1.p[1] - k0.p[1]) * f,
++          base[bname].p.z + k0.p[2] + (k1.p[2] - k0.p[2]) * f);
+       }
+     });
+   });
+@@ -3075,7 +3123,17 @@
+ function setPracticeStaging(on) {
+   if (on === practiceStaged) return;
+   if (!bannonModel) return;  // model still loading — the load callback re-renders
++  /* v11: set the flag BEFORE ensureOpponentModel — its callback runs
++     SYNCHRONOUSLY when the opponent is already loaded, and checks this
++     flag to decide whether to stage or hide. Setting it after (v10) hid
++     the opponent whenever practice was entered after any two-performer
++     preview had already loaded it (face-off showed one body). */
++  practiceStaged = on;
+   if (on) {
++    /* v11: a preview playing outside practice owns the bodies' staging
++       (clip home); stop it before the face-off re-stage, or the clip's
++       baked offsets fight the practice spots mid-play. */
++    if (preview) stopPreview();
+     bannonModel.position.set(1.0, bannonBaseY + matY(), 0);
+     /* Face the opponent's spot even before the second body loads (it
+        spawns at x -1.0, so -x is the right way to face). */
+@@ -3083,10 +3141,26 @@
+     ensureOpponentModel(function (opp) {
+       if (!opp) return;
+       if (!practiceStaged) { opp.visible = false; return; }  // user left already
+-      opp.position.set(-1.0, opp.position.y, 0);
+-      opp.visible = true;
+-      faceTarget(opp, bannonModel.position.x, bannonModel.position.z);
+-      faceTarget(bannonModel, opp.position.x, opp.position.z);
++      /* v13: a playing preview OWNS both bodies' staging (clip home).
++         This callback fires when the opponent GLB loads — if that lands
++         mid-preview, the old code yanked the receiver to the practice
++         spot AND re-faced the attacker, mirroring the clip's root travel
++         for the rest of the play (proven by the AnimIT wire test: same
++         clip, opposite travel, when the GLB arrived ~1 s into the
++         preview). Never re-face the attacker mid-preview; move the
++         opponent only when the playing preview has no receiver to
++         disturb. stopPreview() restores the practice spots when the
++         preview ends. */
++      var previewHasReceiver = preview && preview.clip &&
++        (preview.clip.performers || []).some(function (p) { return p.role === "receiver"; });
++      if (!preview || !previewHasReceiver) {
++        opp.position.set(-1.0, opp.position.y, 0);
++        opp.visible = true;
++        faceTarget(opp, bannonModel.position.x, bannonModel.position.z);
++      } else {
++        opp.visible = true;
++      }
++      if (!preview) faceTarget(bannonModel, opp.position.x, opp.position.z);
+     });
+   } else {
+     stopPreview();
+@@ -3094,7 +3168,6 @@
+     bannonModel.rotation.set(0, 0, 0);
+     if (oppModel) oppModel.visible = false;
+   }
+-  practiceStaged = on;
+ }
+ 
+ /* ------------------------------------------------ tap / double-tap ------
