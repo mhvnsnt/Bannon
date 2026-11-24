@@ -7,7 +7,7 @@
 //
 // `fullWidth` is an extra for screens with no left list (the ATTIRES screen's
 // four cards, the creator editors): the children take the whole main area.
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { K2_COLORS, K2_RED } from './k2Theme';
 import { K2Counters } from './K2Counters';
 import { K2Prompts, type K2Prompt } from './K2Prompts';
@@ -62,9 +62,11 @@ export function K2Shell({
             className="relative flex flex-col h-full overflow-hidden text-white font-sans"
             style={{ background: K2_COLORS.bgGradient }}
         >
-            {/* Top bar: brand + breadcrumb left, wrestler card right */}
-            <div className="flex items-start justify-between px-6 pt-4 pb-1 shrink-0">
-                <div className="flex items-center gap-2 text-[11px] font-black tracking-[0.22em] uppercase">
+            {/* Top bar: brand + breadcrumb left, wrestler card right. Phone:
+             *  stacked — the single row doesn't fit 412px (the wrestler
+             *  card was clipped off-screen). */}
+            <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-1 md:gap-0 px-3 md:px-6 pt-4 pb-1 shrink-0">
+                <div className="flex items-center flex-wrap gap-2 text-[11px] font-black tracking-[0.22em] uppercase">
                     <span style={{ color: K2_RED }}>Bannon</span>
                     {brandSuffix && <span className="text-white/90">{brandSuffix}</span>}
                     {breadcrumb && (
@@ -76,7 +78,7 @@ export function K2Shell({
                 </div>
 
                 {wrestlerName && (
-                    <div className="text-right shrink-0">
+                    <div className="text-right shrink-0 self-end md:self-auto">
                         <div
                             className="text-sm font-black uppercase tracking-wider inline-block pb-1"
                             style={{ borderBottom: `2px solid ${K2_RED}` }}
@@ -99,38 +101,47 @@ export function K2Shell({
                 )}
             </div>
 
-            {/* Main area */}
-            <div className="flex-1 flex min-h-0 px-6 pb-2 gap-6">
+            {/* Main area — desktop: list left (fixed panel width) + preview
+             *  right. Phone (PS-8b): stacked — preview on top at a fixed
+             *  height, panel full-width below. The old fixed 440px panel +
+             *  px-6 padding overflowed a 412px phone and crushed the
+             *  preview to nothing. */}
+            <div className="flex-1 flex flex-col md:flex-row min-h-0 px-3 md:px-6 pb-2 gap-3 md:gap-6">
                 {fullWidth ? (
                     <div className="flex-1 flex flex-col min-w-0 min-h-0">
-                        <h1 className="text-[26px] leading-none font-black uppercase tracking-wide mb-4 shrink-0">
+                        <h1 className="text-[22px] md:text-[26px] leading-none font-black uppercase tracking-wide mb-4 shrink-0">
                             {title}
                         </h1>
                         <div className="flex-1 min-h-0 overflow-y-auto pb-2">{children}</div>
                     </div>
                 ) : (
                     <>
-                        <div className="shrink-0 flex flex-col min-h-0" style={{ width: panelWidth }}>
-                            <h1 className="text-[26px] leading-none font-black uppercase tracking-wide mb-4 shrink-0">
+                        <div
+                            className="shrink-0 flex flex-col min-h-0 order-2 md:order-none w-full md:w-[var(--k2-panel-width)]"
+                            style={{ '--k2-panel-width': `${panelWidth}px` } as CSSProperties}
+                        >
+                            <h1 className="text-[22px] md:text-[26px] leading-none font-black uppercase tracking-wide mb-4 shrink-0">
                                 {title}
                             </h1>
                             <div className="flex-1 min-h-0 overflow-y-auto pr-1 pb-4">{children}</div>
                         </div>
-                        <div className="flex-1 relative min-w-0 min-h-0">{preview}</div>
+                        <div className="relative min-w-0 w-full h-[300px] shrink-0 order-1 md:order-none md:flex-1 md:h-auto md:w-auto">
+                            {preview}
+                        </div>
                     </>
                 )}
             </div>
 
             {/* Counters box, bottom-right above the prompt bar */}
             {counters && (
-                <div className="absolute right-6 bottom-[60px] z-20 pointer-events-none">
+                <div className="absolute right-3 md:right-6 bottom-[60px] z-20 pointer-events-none">
                     <K2Counters parts={counters.parts} images={counters.images} layers={counters.layers} />
                 </div>
             )}
 
             {/* Bottom prompt bar */}
             <div
-                className="shrink-0 px-6 py-3"
+                className="shrink-0 px-3 md:px-6 py-3"
                 style={{ borderTop: `1px solid ${K2_COLORS.panelBorder}`, backgroundColor: 'rgba(0, 0, 0, 0.4)' }}
             >
                 <K2Prompts prompts={prompts} />
