@@ -457,3 +457,23 @@ export interface Caw2k26ProfileBlock {
     /** Body-morph values per 2K26 region, 0–100 (the Body_Morph targets). */
     morphs?: Partial<Record<string, number>>;
 }
+
+// ---------------------------------------------------------------------------
+// Default parts (PS-8b) — PROCEDURAL-LAST: a new CAW, and any old save
+// without a pick, gets a real 2K26 part, never a legacy placeholder id.
+// Each constant is the FIRST part WITH a partId in its category, verified
+// against the generated catalog (caw2k26-parts.ts): HAIR rec 0 is partId 1;
+// TEETH and EYELASHE rec 0 are hash-only records (no partId), so their
+// first real part is rec 1 / partId 1. ItemIds are STABLE (they do not
+// change when the SDB name pass lands), so hard-coding them here is safe —
+// and the PS-8b logic harness asserts they still equal the first real part
+// of their category, so a catalog regeneration that reorders parts fails
+// loudly instead of silently picking the wrong default.
+// ---------------------------------------------------------------------------
+
+/** Default hair: Hair #1, the first 2K26 hair part. Replaces 'hair_short'. */
+export const DEFAULT_CAW2K26_HAIR = 'hair_2k26_hair_1';
+/** Default teeth: Teeth #1, the first 2K26 teeth part. Replaces 'clean'. */
+export const DEFAULT_CAW2K26_TEETH = 'teeth_2k26_teeth_1';
+/** Default eyelashes: Eyelashes #1. Replaces 'standard'. */
+export const DEFAULT_CAW2K26_EYELASHES = 'lash_2k26_eyelashe_1';
