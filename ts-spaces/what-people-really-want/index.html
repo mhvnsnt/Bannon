@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>What People Really Want</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,700;0,6..72,800;1,6..72,500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      * { box-sizing: border-box; }
+      :root {
+        --bg: #fdfcf9;
+        --surface: #ffffff;
+        --surface-2: #f4f1ea;
+        --ink: #1c1a17;
+        --ink-2: #4d463d;
+        --ink-3: #7a7264;
+        --line: #e3ddd0;
+        --accent: #b4441c;
+        --accent-soft: #f7e8e1;
+        --good: #2e6b3e;
+        --good-soft: #e4efe4;
+        --mid: #8a6414;
+        --mid-soft: #f5ecd4;
+        --weak: #9c3d2e;
+        --weak-soft: #f6e3de;
+        --none: #5c564c;
+        --none-soft: #ece9e2;
+        color-scheme: light dark;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #16140f;
+          --surface: #201d17;
+          --surface-2: #26221b;
+          --ink: #f0ebe1;
+          --ink-2: #c9c1b2;
+          --ink-3: #9a9181;
+          --line: #3a352b;
+          --accent: #e07a4e;
+          --accent-soft: #38231a;
+          --good: #7cc48d;
+          --good-soft: #22331f;
+          --mid: #d9b45c;
+          --mid-soft: #38301b;
+          --weak: #e08a76;
+          --weak-soft: #38221c;
+          --none: #b0a898;
+          --none-soft: #2c2822;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Public Sans", system-ui, -apple-system, sans-serif;
+        font-size: 17px;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+      main { max-width: 880px; margin: 0 auto; padding: 0 20px 80px; }
+      h1, h2, h3 { font-family: "Newsreader", Georgia, serif; line-height: 1.15; margin: 0; }
+      h2 { font-size: 30px; font-weight: 800; letter-spacing: -0.01em; margin-bottom: 10px; }
+      h3 { font-size: 21px; font-weight: 700; }
+      p { margin: 0 0 14px; }
+      a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+      section { margin-top: 56px; }
+      .lede-note { color: var(--ink-2); font-size: 15px; }
+
+      /* Lead */
+      .lead { padding: 48px 0 8px; }
+      .lead h1 { font-size: clamp(38px, 7vw, 58px); font-weight: 800; letter-spacing: -0.015em; margin-bottom: 18px; }
+      .lead .standfirst { font-size: 20px; line-height: 1.55; color: var(--ink-2); max-width: 640px; }
+      .lead .standfirst strong { color: var(--ink); }
+      .mars-box {
+        margin-top: 30px;
+        background: var(--surface-2);
+        border-radius: 6px;
+        padding: 22px 24px;
+      }
+      .mars-box .who { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+      .mars-box p { font-family: "Newsreader", Georgia, serif; font-size: 19px; line-height: 1.5; margin: 0; }
+      .verdict {
+        margin-top: 18px; padding: 18px 24px;
+        border: 1.5px solid var(--accent); border-radius: 6px;
+        font-size: 17px;
+      }
+      .verdict strong { color: var(--accent); }
+
+      /* Ranked wants */
+      .want-list { list-style: none; margin: 22px 0 0; padding: 0; }
+      .want-list li {
+        display: grid; grid-template-columns: 44px 1fr; gap: 14px;
+        padding: 16px 0; border-top: 1px solid var(--line);
+      }
+      .want-list li:last-child { border-bottom: 1px solid var(--line); }
+      .want-num {
+        font-family: "Newsreader", Georgia, serif; font-size: 30px; font-weight: 800;
+        color: var(--accent); line-height: 1;
+      }
+      .want-list h3 { margin-bottom: 4px; }
+      .want-list p { margin: 0; color: var(--ink-2); font-size: 16px; }
+      .stat { font-weight: 700; color: var(--ink); }
+
+      /* Stat strip */
+      .stat-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 24px; }
+      .stat-card { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 16px; }
+      .stat-card .big { font-family: "Newsreader", Georgia, serif; font-size: 32px; font-weight: 800; line-height: 1.05; }
+      .stat-card .lbl { font-size: 14px; color: var(--ink-2); margin-top: 6px; line-height: 1.45; }
+      @media (max-width: 620px) { .stat-strip { grid-template-columns: 1fr; } }
+
+      /* Chart */
+      .chart-wrap { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 20px 20px 12px; margin-top: 20px; }
+      .chart-wrap svg { width: 100%; height: auto; display: block; }
+      .chart-note { font-size: 14px; color: var(--ink-3); margin-top: 10px; }
+      .flag { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; background: var(--mid-soft); color: var(--mid); border-radius: 3px; padding: 1px 6px; vertical-align: 2px; }
+
+      /* Findings */
+      .finding { padding: 18px 0; border-top: 1px solid var(--line); }
+      .finding:last-of-type { border-bottom: 1px solid var(--line); }
+      .finding h3 { margin-bottom: 6px; }
+      .finding p { color: var(--ink-2); font-size: 16px; margin: 0; }
+      .finding p + p { margin-top: 8px; }
+
+      /* Fit map */
+      .fit-list { margin-top: 20px; border-top: 1px solid var(--line); }
+      .fit-row { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+      .fit-row h3 { font-size: 20px; }
+      .fit-row p { grid-column: 1 / -1; margin: 0; color: var(--ink-2); font-size: 16px; }
+      .chip { font-size: 13px; font-weight: 700; letter-spacing: 0.03em; border-radius: 999px; padding: 4px 12px; white-space: nowrap; align-self: start; }
+      .chip.strong { background: var(--good-soft); color: var(--good); }
+      .chip.mod { background: var(--mid-soft); color: var(--mid); }
+      .chip.weak { background: var(--weak-soft); color: var(--weak); }
+      .chip.none { background: var(--none-soft); color: var(--none); }
+
+      /* Open questions + sources */
+      .open-list { list-style: none; margin: 18px 0 0; padding: 0; }
+      .open-list li { padding: 12px 0; border-top: 1px solid var(--line); font-size: 16px; color: var(--ink-2); }
+      .open-list li:last-child { border-bottom: 1px solid var(--line); }
+      .open-list strong { color: var(--ink); }
+      .sources { font-size: 15px; color: var(--ink-2); }
+      .sources li { margin-bottom: 8px; }
+      .src-note { font-size: 14px; color: var(--ink-3); }
+      footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink-3); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="lead">
+        <h1>People want their life back.</h1>
+        <p class="standfirst">Spending data shows what people buy. It doesn't show why. So we went looking for the human side — surveys, time-use studies, and happiness research on what people actually say they want from life and money. <strong>The short version: you called it right.</strong> Underneath every category is the same ask — more money so life costs less, then fun, freedom, and free time once the basics are covered. Nobody's dream is to work their life to death.</p>
+        <div class="mars-box">
+          <div class="who">The read, in your words</div>
+          <p>"Living should be free, food should be free. People want more money so things are more affordable, so they can have nicer things, a house, a place they want to be. Once they get in the house — now I want to have fun, now I want to have a life. People want jobs that are easy, simple, fun, that give them freedom. People want to live and enjoy their experience. They don't want to work their life to death."</p>
+        </div>
+        <div class="verdict"><strong>The research backs it.</strong> Family is the #1 value in America (49%) and freedom is #2 (30%) — freedom is also the single most common answer for what the American Dream means (33%). People who choose time over money are measurably happier. And the markets built on fun and feeling good are worth trillions, even when money is tight.</div>
+      </div>
+
+      <section>
+        <h2>What people say they want, ranked</h2>
+        <p class="lede-note">From the Gallup–Aspen "good life" study (Oct 2025, 2,167 US adults) and the Gallup–Aspen American Values Index (Apr 2025, 2,026 adults). This is what people say matters — not what the receipts show.</p>
+        <ol class="want-list">
+          <li>
+            <div class="want-num">1</div>
+            <div>
+              <h3>Security and the basics covered</h3>
+              <p><span class="stat">92%</span> say adequate housing is very important to a good life. <span class="stat">65%</span> say having enough money for the things they've planned. <span class="stat">67%</span> say avoiding physical pain. This is your "living should be affordable" — the foundation everything else sits on.</p>
+            </div>
+          </li>
+          <li>
+            <div class="want-num">2</div>
+            <div>
+              <h3>Family and the people they love</h3>
+              <p>Family is the single most important value in America at <span class="stat">49%</span>, ahead of everything else. <span class="stat">78%</span> say time connecting with a partner, friends, and family is very important to a good life.</p>
+            </div>
+          </li>
+          <li>
+            <div class="want-num">3</div>
+            <div>
+              <h3>Rest</h3>
+              <p><span class="stat">76%</span> say getting enough sleep is very important. People are tired, and they know it.</p>
+            </div>
+          </li>
+          <li>
+            <div class="want-num">4</div>
+            <div>
+              <h3>Freedom</h3>
+              <p>Freedom is the <span class="stat">#2 value overall (30%)</span> and the <span class="stat">#1 thing people name when asked what the American Dream means (33%)</span>. It matters more with age: 40% of people 65+ rank it at the top, vs 20% of 18–29 year olds. Your "even the richest people want their life back" shows up here — the longer people live in the system, the more freedom outranks everything.</p>
+            </div>
+          </li>
+          <li>
+            <div class="want-num">5</div>
+            <div>
+              <h3>Health and moving their body</h3>
+              <p><span class="stat">58%</span> say regular exercise is very important to a good life.</p>
+            </div>
+          </li>
+          <li>
+            <div class="want-num">6</div>
+            <div>
+              <h3>Fun and experiences</h3>
+              <p><span class="stat">79.2%</span> say quality time with loved ones would make them happiest, and <span class="stat">74.8%</span> say experiences beat possessions. <span class="flag">Vendor survey</span> Panel Station 2026, a self-selected panel of 349,612 — direction matches the peer-reviewed research below, but treat the exact numbers as soft.</p>
+            </div>
+          </li>
+          <li>
+            <div class="want-num">7</div>
+            <div>
+              <h3>Nicer things — dead last</h3>
+              <p>No material-goods item ranks anywhere near the top of the good-life list. In a national survey (Van Boven &amp; Gilovich, 2003), <span class="stat">57%</span> said an experience purchase made them happier vs <span class="stat">34%</span> for a thing. One honest caveat: things give smaller, more frequent happy moments, while experiences give bigger, rarer ones — and the experience advantage shrinks at low incomes.</p>
+            </div>
+          </li>
+        </ol>
+        <div class="verdict" style="margin-top:22px;">One warning buried in the same study: <strong>using AI tools and using social media were the only two things most people did <em>not</em> rate as important to a good life.</strong> Nobody wakes up wanting an app. They want what the app gives back — time, ease, a life. That's the pitch, and it's the only honest one.</div>
+      </section>
+
+      <section>
+        <h2>Time beats money — but most people still pick money</h2>
+        <p>This is the tension at the center of everything. Across six studies with 4,690 people (Whillans, Dunn and colleagues), the people who prioritize <em>time</em> over money report greater well-being — and it holds after accounting for income and how much time and money they already have. Followed over a year, graduating students who valued time chose more rewarding activities and were happier a year later.</p>
+        <p>And yet, in one of those samples, <span class="stat">64% chose money over time</span> — even though the time-choosers were the happier group. That's your point exactly: people chase money because they have to, not because it's what they actually want out of life.</p>
+        <div class="stat-strip">
+          <div class="stat-card">
+            <div class="big">75%</div>
+            <div class="lbl">would spend an extra hour a day on leisure — a hobby, friends, games — not chores (Malkoc, Tonietto &amp; Nguyen, 2018)</div>
+          </div>
+          <div class="stat-card">
+            <div class="big">30 / 30 / 28</div>
+            <div class="lbl">given a windfall: 30% would pay off debt, 30% invest, 28% save (NerdWallet / Harris Poll, Nov 2025, n=2,094). Security first, fun later.</div>
+          </div>
+          <div class="stat-card">
+            <div class="big">56.9%</div>
+            <div class="lbl">say fixing their finances is the single change they'd make tomorrow — ahead of everything else <span class="flag">Vendor survey</span> Panel Station 2026</div>
+          </div>
+        </div>
+        <h3 style="margin-top:28px;">The gap between what people say and what they do</h3>
+        <p>Americans average <span class="stat">5.1 hours of leisure a day</span> (BLS American Time Use Survey 2024) — but <span class="stat">2.6 of those hours are TV</span>, the leisure activity people enjoy least. Socializing gets 35 minutes a day and is shrinking; 15–25 year olds spend 26 fewer minutes a day socializing in person than in 2003. People have slightly <em>more</em> free time than decades ago and enjoy it <em>less</em>. The problem isn't only the amount of time — it's what fills it.</p>
+        <p>And there's a limit in the other direction too: a 2025 study across the US, UK, and Germany found spare time and well-being form an upside-down U — a lot of empty, unstructured time is linked to <em>lower</em> well-being. Free time only pays off when it's used well.</p>
+      </section>
+
+      <section>
+        <h2>The fun economy: people pay to feel alive</h2>
+        <p>You said fun and pleasure are among the most profitable things on earth because people want to enjoy being alive. The official numbers agree. Here's what Americans spent in 2025, biggest first:</p>
+        <div class="chart-wrap">
+          <svg viewBox="0 0 800 372" role="img" aria-label="Bar chart of US 2025 spending on fun and pleasure categories: food services and accommodations 1,496 billion dollars; travel 1,360 billion; recreation services 805 billion; recreational goods 693 billion; alcohol about 110 billion; video games 60.8 billion; legal cannabis 29.1 billion; adult entertainment about 16 billion, an analyst estimate.">
+            <g font-family="Public Sans, sans-serif">
+              <!-- scale: 1496 -> 430px -->
+              <g>
+                <text x="0" y="20" font-size="14" fill="var(--ink)">Food out &amp; hotels</text>
+                <rect x="230" y="6" width="430" height="20" fill="var(--accent)"></rect>
+                <text x="668" y="21" font-size="14" font-weight="700" fill="var(--ink)">$1,496B</text>
+              </g>
+              <g>
+                <text x="0" y="62" font-size="14" fill="var(--ink)">Travel</text>
+                <rect x="230" y="48" width="391" height="20" fill="var(--accent)"></rect>
+                <text x="629" y="63" font-size="14" font-weight="700" fill="var(--ink)">$1,360B</text>
+              </g>
+              <g>
+                <text x="0" y="104" font-size="14" fill="var(--ink)">Recreation services</text>
+                <rect x="230" y="90" width="231" height="20" fill="var(--accent)"></rect>
+                <text x="469" y="105" font-size="14" font-weight="700" fill="var(--ink)">$805B</text>
+              </g>
+              <g>
+                <text x="0" y="146" font-size="14" fill="var(--ink)">Recreation goods</text>
+                <rect x="230" y="132" width="199" height="20" fill="var(--accent)"></rect>
+                <text x="437" y="147" font-size="14" font-weight="700" fill="var(--ink)">$693B</text>
+              </g>
+              <g>
+                <text x="0" y="188" font-size="14" fill="var(--ink)">Alcohol (store sales)</text>
+                <rect x="230" y="174" width="32" height="20" fill="var(--accent)"></rect>
+                <text x="270" y="189" font-size="14" font-weight="700" fill="var(--ink)">~$110B</text>
+              </g>
+              <g>
+                <text x="0" y="230" font-size="14" fill="var(--ink)">Video games</text>
+                <rect x="230" y="216" width="18" height="20" fill="var(--accent)"></rect>
+                <text x="256" y="231" font-size="14" font-weight="700" fill="var(--ink)">$60.8B</text>
+              </g>
+              <g>
+                <text x="0" y="272" font-size="14" fill="var(--ink)">Legal cannabis</text>
+                <rect x="230" y="258" width="8" height="20" fill="var(--accent)"></rect>
+                <text x="246" y="273" font-size="14" font-weight="700" fill="var(--ink)">$29.1B</text>
+              </g>
+              <g>
+                <text x="0" y="314" font-size="14" fill="var(--ink)">Adult entertainment*</text>
+                <rect x="230" y="300" width="5" height="20" fill="var(--accent)"></rect>
+                <text x="243" y="315" font-size="14" font-weight="700" fill="var(--ink)">~$16B*</text>
+              </g>
+              <text x="0" y="352" font-size="12.5" fill="var(--ink-3)">US consumer spending, 2025. Sources: BEA (official), US Travel Association, NIQ, ESA/Circana, Whitney Economics.</text>
+            </g>
+          </svg>
+          <p class="chart-note">These categories overlap — travel includes hotel stays and meals already counted in the first bar, and recreation services include gambling ($214B on its own — bigger than alcohol, games, and cannabis combined in the official accounts). Read it as a ranking of headline size, not slices of one pie. *Adult entertainment has no official measurement; analyst estimates run from ~$16B (Market Glass) to $52B (Cognitive Market Research) depending on what's counted.</p>
+        </div>
+        <div class="finding">
+          <h3>Why fun survives when money is tight</h3>
+          <p>People don't cut pleasure — they shrink it. Researchers call it the "lipstick effect," and a 2026 SurveyMonkey report calls the modern version "treatonomics": <span class="stat">73% of Americans are stressed about money, yet 62% still buy themselves a small treat at least monthly</span> (median $30 a month), and 36% would take on short-term debt for lifestyle enjoyment. Peer-reviewed work backs the pattern: across 232 months of US data, as unemployment rose, spending share fell on furniture and electronics but <em>rose</em> on personal care. Small, cheap, frequent pleasures — coffee, streaming, games, snacks — are close to recession-proof. Treats are how people medicate money stress, which is exactly when money is tightest.</p>
+          <p>Honest caveats: the famous "lipstick sales jumped 11% after 9/11" stat circulates with no solid source behind it, and the effect is a pattern of substitution, not a law. And "resilient" doesn't mean immune — see below.</p>
+        </div>
+        <div class="finding">
+          <h3>The exception: alcohol is actually shrinking</h3>
+          <p>Gallup's drinking rate hit <span class="stat">54% in 2025 and 2026 — the lowest since the series began in 1939</span> (it was 62% in 2023). Among 18–34 year olds it fell from 59% to 50%, and 51% of Americans now say even 1–2 drinks a day is bad for health. Legal cannabis had its first-ever down year in 2025 ($29.1B, from $30.1B — prices fell, demand didn't), and restaurant traffic fell at nearly two-thirds of restaurants. The money isn't leaving pleasure; it's moving to smaller, cheaper, more frequent forms of it.</p>
+        </div>
+        <div class="finding">
+          <h3>Gaming keeps compounding</h3>
+          <p>US video game spending hit <span class="stat">$60.8B in 2025</span>, the second-highest year on record, with subscriptions up 20%. Live music's top 100 tours grossed $8.9B worldwide. Fun that comes with habit, identity, and other people in it is the fun that lasts.</p>
+        </div>
+      </section>
+
+      <section>
+        <h2>The work people actually stick with</h2>
+        <p>Your read: people gravitate to work that's easy, simple, fun, or freeing — work that settles into a habit they can live with. Gallup's World Poll (350,000+ workers, 149 countries, 2020–2025) measured what actually moves people's lives:</p>
+        <div class="stat-strip">
+          <div class="stat-card">
+            <div class="big">+1.0 pt</div>
+            <div class="lbl">higher life rating (0–10 scale) for workers who <strong>enjoy their daily work</strong> — the biggest single factor Gallup found</div>
+          </div>
+          <div class="stat-card">
+            <div class="big">+0.8</div>
+            <div class="lbl">for having <strong>choice and autonomy</strong> in how you work — and among 25–44 year olds, choice rivals or beats enjoyment</div>
+          </div>
+          <div class="stat-card">
+            <div class="big">+0.7</div>
+            <div class="lbl">for <strong>purpose</strong> — real, but it comes third. Enjoyment and freedom beat meaning.</div>
+          </div>
+        </div>
+        <div class="finding">
+          <h3>Good jobs are rare, and control is the rarest part</h3>
+          <p>Only <span class="stat">about 2 in 5 US workers have a "quality job"</span> (Gallup, 2025, 18,400+ workers), and barely a quarter strongly agree they get to decide how they do their work. What employees say they want most in a job: a significant pay increase (64% call it very important), then work-life balance (61%), then doing what they do best (58%). Pay gets them in the door; balance and ease are what they ask for next.</p>
+        </div>
+        <div class="finding">
+          <h3>Flexibility works — when it's real control</h3>
+          <p>In a randomized trial at Trip.com (1,612 workers, published in <em>Nature</em>, 2024), working from home two days a week <span class="stat">cut quit rates by a third</span> with no hit to performance. But Gallup found only 34% of hybrid workers choose their own days — when the team sets the schedule, 91% call it fair; when the employer dictates it, 73%. People don't just want flexibility. They want to be the one holding it.</p>
+        </div>
+        <div class="finding">
+          <h3>The pull to work for yourself is enormous</h3>
+          <p><span class="stat">72.9 million Americans did independent work in 2025</span> (MBO Partners). In a five-country survey, <span class="stat">81% of US full-time employees said they're interested in being their own boss, and 42% value independence over a higher salary</span>. <span class="flag">Vendor-commissioned</span> Fiverr / Talker Research, Sept 2026 — the direction matches Gallup's autonomy findings, but Fiverr sells freelancing, so weigh it accordingly. Meanwhile, enjoyment of work itself has fallen to roughly the level of housework (University of Maryland, from time-use data). People aren't lazy. They're worn down by work that gives them nothing back.</p>
+        </div>
+      </section>
+
+      <section>
+        <h2>The easy-money dream, checked against the numbers</h2>
+        <p>Everybody wants money that shows up without the grind. The pull is real — but the honest numbers matter, because this is where people get sold lies.</p>
+        <div class="finding">
+          <h3>Side hustles: common, small</h3>
+          <p><span class="stat">27% of US adults have a side hustle</span> (Bankrate, June 2025) — the lowest share since 2017, down from 39% in 2023. The average is $885 a month but the <span class="stat">median is just $200 a month</span>; only 14% clear $1,000. And the motive is shifting: 41% now spend the money on discretionary things, up from 27% in 2023 — more choice, less desperation. <span class="flag">Surveys disagree</span> LendingTree (Mar 2026) found 33% participation; QuickBooks (Dec 2025) found 47% earned side income in a year. Different definitions — the true range is roughly 27–47%.</p>
+        </div>
+        <div class="finding">
+          <h3>Creators: a huge base, a thin top</h3>
+          <p>There are roughly <span class="stat">67 million creators worldwide</span> (Goldman Sachs, 2025), in an economy Goldman sized at ~$250B in 2023 and projected could approach $480B by 2027 — a projection, not a measurement. The earnings are brutally top-heavy: <span class="stat">67% earn under $10,000 a year</span> (CreatorIQ, 2026), and only about 3–4% earn over $100,000. For 62%, creating isn't even their main income.</p>
+        </div>
+        <div class="finding">
+          <h3>"Passive income" is mostly a pitch</h3>
+          <p>Nearly everything sold as passive income needs capital up front or a lot of unpaid setup work first. The baseline above — a $200/month median hustle, two-thirds of creators under $10k a year — is what "easy money" actually looks like for most people. Anyone building a product on this desire has two choices: sell the fantasy, or respect the person enough to be straight with them.</p>
+        </div>
+      </section>
+
+      <section>
+        <h2>People already pay to buy their time back</h2>
+        <p>This is the strongest research on the whole page. In a study of 6,271 working adults across the US, Canada, Denmark, and the Netherlands (Whillans et al., <em>PNAS</em>, 2017), people who spent money on time-saving services — cleaning, delivery, errands — reported higher life satisfaction, and <span class="stat">the benefit showed up at every income level</span>. In a follow-up experiment, a $40 time-saving purchase left people happier at day's end than a $40 thing.</p>
+        <p>It works on relationships too: seven studies, ~40,000 people (Whillans, Pow &amp; Gladstone, 2025) found buying time predicts <span class="stat">relationship satisfaction</span> — what mattered was the hours saved <em>and how the couple used them</em>. Time spent together is where the payoff lands.</p>
+        <p>And yet almost nobody buys enough of it. About <span class="stat">half of Dutch millionaires spent nothing</span> outsourcing tasks they disliked. The barrier isn't price — it's guilt, habit, and feeling like you should just do it yourself. The one time-saving purchase people make at massive scale is food: DoorDash alone processed <span class="stat">$102B of orders in 2025</span>, Instacart $37.2B, and food away from home is now 56.3% of all US food spending (USDA, 2025). People will pay to not cook. They just haven't extended the logic to the rest of their day.</p>
+      </section>
+
+      <section>
+        <h2>What this means for MPersona</h2>
+        <p class="lede-note">An honest fit check: for each thing people actually want, can a companion that plans, reminds, writes, helps with decisions, and remembers you actually deliver it? Researched November 2026.</p>
+        <div class="fit-list">
+          <div class="fit-row">
+            <h3>More free time</h3>
+            <span class="chip strong">Strong fit</span>
+            <p>The best-supported claim there is. Buying time makes people happier, and planning, reminding, writing, and deciding are exactly the chores people say they'd hand off — email, bills, scheduling, errands. Two honest limits: the app saves mental and admin time, a smaller slice of the day than delivery or cleaning saves; and freed time only pays off if it's used well. Thirty extra minutes that become more TV delivers nothing. The win is helping people spend the time they get back on people, experiences, and rest.</p>
+          </div>
+          <div class="fit-row">
+            <h3>Security and family</h3>
+            <span class="chip mod">Moderate — indirect</span>
+            <p>The #1 wants on the list. A companion can't provide housing, income, or health. What it can do is protect the scarcest thing parents of young kids have — 3.0 hours of leisure a day — by carrying the logistics, and free up shared time, which is the exact mechanism the research links to happier relationships.</p>
+          </div>
+          <div class="fit-row">
+            <h3>More freedom</h3>
+            <span class="chip mod">Moderate</span>
+            <p>Freedom is the #2 value and autonomy drives work well-being. Taking admin, reminders, and busywork off someone's plate plausibly makes them feel less owned by their schedule — especially the 72.9M independent workers and side-hustlers juggling multiple income streams. But real freedom is structural: money, job quality, control over your hours. An app can cut friction inside someone's life; it can't hand them a different one.</p>
+          </div>
+          <div class="fit-row">
+            <h3>More fun</h3>
+            <span class="chip mod">Moderate — indirect</span>
+            <p>The app is not the fun, and it shouldn't pretend to be — remember, people don't rate AI tools as important to a good life. Its honest job is fun <em>enabler</em>: suggesting, planning, and lining up the experiences that beat things for happiness, nudging the social time that's down to 35 minutes a day, and lowering the effort it takes to actually go do something. The risk to design against: becoming one more screen that eats the social, active leisure that actually makes people happy.</p>
+          </div>
+          <div class="fit-row">
+            <h3>Rest and less stress</h3>
+            <span class="chip mod">Moderate</span>
+            <p>Feeling chronically time-poor tracks with lower life satisfaction and worse mental health, and offloading remembering, planning, and follow-ups plausibly lightens that load. The honest claim is "fewer dropped balls" — the evidence that an AI companion directly reduces stress is still thin.</p>
+          </div>
+          <div class="fit-row">
+            <h3>More money</h3>
+            <span class="chip weak">Weak</span>
+            <p>The app cannot create income, and any "make money with this" pitch would be dishonest — the median side hustle pays $200 a month and most creators earn under $10k a year, and an app doesn't change that math. What's defensible: for the 27% with side hustles and the millions creating, it can take the writing, scheduling, and follow-up work off their plate so the money work they already do costs them less of their life. "Spend less effort on earning," not "earn more."</p>
+          </div>
+          <div class="fit-row">
+            <h3>Nicer things</h3>
+            <span class="chip none">No fit</span>
+            <p>None — and that's fine. Things are the weakest happiness lever in the research anyway. The positioning writes itself: sell time and experiences, not stuff.</p>
+          </div>
+        </div>
+        <div class="verdict" style="margin-top:24px;"><strong>The honest pitch:</strong> not "more free time" — <em>better-used</em> time. The research says bought time only makes people happier when it turns into time with people, experiences, or rest. A companion that gives people their life back has to close that loop, not just clear the calendar.</div>
+      </section>
+
+      <section>
+        <h2>What we couldn't pin down</h2>
+        <p class="lede-note">Open questions, stated plainly instead of papered over:</p>
+        <ul class="open-list">
+          <li><strong>Adult entertainment's real size.</strong> Analyst estimates for the US in 2025 run from ~$16B to $52B. There's no official measurement, and the gap is about definitions — explicit media only, vs adding toys, live services, and creator platforms.</li>
+          <li><strong>Total US online food delivery.</strong> Statista's $429.9B estimate for 2025 sits far above what company filings imply (DoorDash's global order volume was $102B). Likely different definitions; treat Statista's number as an upper bound, not a measured total.</li>
+          <li><strong>House cleaning market size.</strong> Analyst estimates conflict: ~$12.8B vs ~$17.4B for the US in 2025.</li>
+          <li><strong>How many people really side-hustle.</strong> 27% (Bankrate), 33% (LendingTree), or 47% (QuickBooks) depending on the survey and the definition. BLS counts only ~5.3–5.5% of employed people as formal multiple jobholders.</li>
+          <li><strong>Legal cannabis's exact 2025 total.</strong> Sources run $27B–$33.8B; the $29.1B figure used here is Whitney Economics, the most-cited source.</li>
+          <li><strong>How solid the underlying studies are.</strong> Everything here comes from published surveys and statistics read on 2026-11-18; several figures rest on secondary summaries of studies rather than the primary papers, and vendor surveys are flagged where they appear.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Sources</h2>
+        <ul class="sources">
+          <li>Gallup–Aspen, "Living the Values Linked to a Positive Life Outlook" (good-life study, Oct 2025) — <a href="https://news.gallup.com/poll/700121/living-values-linked-positive-life-outlook.aspx">news.gallup.com</a></li>
+          <li>Gallup–Aspen American Values Index and American Dream study — <a href="https://www.aspeninstitute.org/news/gallup-aspen-ideas-festival-survey/">aspeninstitute.org</a> · <a href="https://sbecouncil.org/2026/06/23/gallup-american-dream-is-alive-at-america-250/">sbecouncil.org</a></li>
+          <li>Whillans, Dunn et al., "Valuing Time Over Money Is Associated With Greater Happiness" (2016) — <a href="https://www.researchgate.net/publication/283619534_Valuing_Time_Over_Money_Is_Associated_With_Greater_Happiness">researchgate.net</a></li>
+          <li>Whillans et al., buying time and life satisfaction (PNAS, 2017), and buying time and relationship satisfaction (2025) — <a href="https://www.library.hbs.edu/working-knowledge/why-outsourcing-chores-is-good-for-your-relationship">Harvard Business School</a></li>
+          <li>BLS American Time Use Survey 2024 — <a href="https://www.bls.gov/news.release/archives/atus_06262025.htm">bls.gov</a></li>
+          <li>BEA Personal Consumption Expenditures, 2025 (via FRED) — <a href="https://fred.stlouisfed.org/release/tables?eid=44183&rid=53">fred.stlouisfed.org</a></li>
+          <li>US Travel Association, Fall 2026 Forecast — <a href="https://www.ustravel.org/sites/default/files/2026-11/U.S.-Travel-Forecast-Fall-2026--2-.pdf">ustravel.org (PDF)</a></li>
+          <li>ESA / Circana / Sensor Tower, US video game spending 2025 — <a href="https://www.theesa.com/2025-u-s-consumer-spending-on-video-games-nears-pandemic-level-peak-at-60-7-billion-second-highest-on-record/">theesa.com</a></li>
+          <li>Gallup, "Americans' Drinking Remains at Record Low" (2025–2026) — <a href="https://news.gallup.com/poll/713534/americans-drinking-remains-record-low.aspx">news.gallup.com</a></li>
+          <li>Gallup, "Work Enjoyment Strongly Linked to Overall Wellbeing" (World Poll 2020–2025) — <a href="https://news.gallup.com/poll/708869/work-enjoyment-strongly-linked-overall-wellbeing.aspx">news.gallup.com</a></li>
+          <li>Bankrate Side Hustle Survey 2025 — <a href="https://www.bankrate.com/press-releases/fewer-americans-have-a-side-hustle-in-2025/">bankrate.com</a></li>
+          <li>Upwork Future Workforce Index 2025 — <a href="https://www.upwork.com/press/releases/upwork-study-finds-1-in-4-u-s-skilled-knowledge-workers-now-work-independently-generating-1-5-trillion-in-earnings">upwork.com</a></li>
+          <li>NerdWallet / Harris Poll, windfall survey (Nov 2025) — <a href="https://www.nerdwallet.com/finance/learn/what-to-do-with-a-windfall">nerdwallet.com</a></li>
+          <li>Pollstar 2025 Year-End Report — <a href="https://news.pollstar.com/2025/12/14/a-helluva-year-end-talking-top-tours-small-venues/">news.pollstar.com</a></li>
+        </ul>
+        <p class="src-note">Full research compiled 2026-11-18 from published surveys and official statistics. Figures are dated as shown; analyst and vendor estimates are flagged in the text wherever they appear.</p>
+      </section>
+
+      <footer>What People Really Want — the human research behind MPersona, November 2026.</footer>
+    </main>
+  </body>
+</html>
