@@ -2,7 +2,12 @@
 import { FCreationSaveProfile, FEquippedItem, InjuryPersistence } from '../data/schemas';
 import { createDefaultMoveset, MovesetState } from '../data/moveset2k';
 import type { PartSlot } from '../data/model_sources';
-import type { Caw2k26ProfileBlock } from '../data/caw2k26';
+import {
+    DEFAULT_CAW2K26_EYELASHES,
+    DEFAULT_CAW2K26_HAIR,
+    DEFAULT_CAW2K26_TEETH,
+    type Caw2k26ProfileBlock,
+} from '../data/caw2k26';
 
 export interface BodySliders {
     headSize: number;
@@ -257,15 +262,15 @@ export class SuperstarSerializer {
                 eyes: { shape: getSlider('eyeShape', 1), size: getSlider('eyeSize', 50), color: save.EyeColor ?? '#ff0000', spacing: getSlider('eyeSpacing', 50) },
                 nose: { width: getSlider('noseWidth', 0), height: getSlider('noseHeight', 0) },
                 mouth: { width: getSlider('mouthWidth', 0), lipThickness: getSlider('lipThickness', 0) },
-                teeth: findItem('teeth_', { ItemID: 'clean' }).ItemID,
-                eyelashes: findItem('lash_', { ItemID: 'standard' }).ItemID,
+                teeth: findItem('teeth_', { ItemID: DEFAULT_CAW2K26_TEETH }).ItemID,
+                eyelashes: findItem('lash_', { ItemID: DEFAULT_CAW2K26_EYELASHES }).ItemID,
                 makeupLayers: filterItems(['makeup_']),
                 paintLayers: filterItems(['paint_']),
                 scars: filterItems(['scar_']).map((i) => i.ItemID),
                 blemishes: filterItems(['blemish_']).map((i) => i.ItemID)
             },
             hair: {
-                style: findItem('hair_', { ItemID: 'hair_short', LayerOrder: 0, ColorOverride: { r: 0.1, g: 0.1, b: 0.1, a: 1 }, Opacity: 1 }) as FEquippedItem,
+                style: findItem('hair_', { ItemID: DEFAULT_CAW2K26_HAIR, LayerOrder: 0, ColorOverride: { r: 0.1, g: 0.1, b: 0.1, a: 1 }, Opacity: 1 }) as FEquippedItem,
                 facialHair: findItem('beard_', { ItemID: 'none', LayerOrder: 0, ColorOverride: { r: 0.1, g: 0.1, b: 0.1, a: 1 }, Opacity: 1 }) as FEquippedItem
             },
             torso: {
@@ -318,15 +323,15 @@ export function createDefaultProfile(): SuperstarProfile {
         face: {
             headShape: { jawWidth: 50, chinSize: 50 },
             eyes: { shape: 1, size: 50, color: '#3b82f6', spacing: 50 },
-            teeth: 'clean',
-            eyelashes: 'standard',
+            teeth: DEFAULT_CAW2K26_TEETH,
+            eyelashes: DEFAULT_CAW2K26_EYELASHES,
             makeupLayers: [],
             paintLayers: [],
             scars: [],
             blemishes: []
         },
         hair: {
-            style: { ItemID: 'hair_short', LayerOrder: 0, ColorOverride: { r: 0.1, g: 0.1, b: 0.1, a: 1 }, Opacity: 1 },
+            style: { ItemID: DEFAULT_CAW2K26_HAIR, LayerOrder: 0, ColorOverride: { r: 0.1, g: 0.1, b: 0.1, a: 1 }, Opacity: 1 },
             facialHair: { ItemID: 'none', LayerOrder: 0, ColorOverride: { r: 0.1, g: 0.1, b: 0.1, a: 1 }, Opacity: 1 }
         },
         torso: {
