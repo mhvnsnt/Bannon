@@ -12,6 +12,11 @@
 //   - UBannonMoveExecutionPhysics (M5) — the move-execution seam: every wired move runs
 //     through its lift / struggle / exertion / balance gates before the resolver routes
 //     it. The resolver holds the pointer; the manager owns the component.
+//   - UBannonCombatGraph (S5) — the content-driven combat graph: intent tag +
+//     instigator state + target state -> a move. The resolver consults it first.
+//   - UBannonPreMatchSpotCaller (S5) — the pre-match Shot Caller: the set-piece
+//     catalog, the call-out flow, the shared match-points pool, the three-slot
+//     tracker, and the promoter bonus (via the existing GAS path, PreMatch-tagged).
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
@@ -21,6 +26,8 @@ class UBannonShotCaller;
 class UBannonCrowd;
 class UBannonCombatResolver;
 class UBannonMoveExecutionPhysics;
+class UBannonCombatGraph;
+class UBannonPreMatchSpotCaller;
 class UAbilitySystemComponent;
 
 UCLASS()
@@ -33,6 +40,8 @@ public:
     UBannonCrowd* GetCrowd() const { return Crowd; }
     UBannonCombatResolver* GetCombatResolver() const { return CombatResolver; }
     UBannonMoveExecutionPhysics* GetMoveExecutionPhysics() const { return MoveExecutionPhysics; }
+    UBannonCombatGraph* GetCombatGraph() const { return CombatGraph; }
+    UBannonPreMatchSpotCaller* GetPreMatchSpotCaller() const { return PreMatchSpotCaller; }
     UAbilitySystemComponent* GetAbilitySystem() const { return AbilitySystem; }
 
 protected:
@@ -67,6 +76,14 @@ protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Bannon|Components")
     UBannonMoveExecutionPhysics* MoveExecutionPhysics;
 
+    // S5: the combat graph + the pre-match spot caller (created in C++, wired into
+    // the resolver and the Shot Caller).
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Bannon|Components")
+    UBannonCombatGraph* CombatGraph;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Bannon|Components")
+    UBannonPreMatchSpotCaller* PreMatchSpotCaller;
+
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Bannon|Components")
     UAbilitySystemComponent* AbilitySystem;
 
@@ -82,4 +99,10 @@ private:
     // spot-bonus window). Signature matches FBannonSpotCompletedDelegate.
     UFUNCTION()
     void OnSpotCompletedForGAS(float HeatGained, float Multiplier);
+
+    // GAS binding: a hit pre-match set piece activates the SAME ability (the promoter
+    // bonus — the window benefits both fighters, whoever attacks while it is up).
+    // Signature matches FBannonSetPieceHitDelegate.
+    UFUNCTION()
+    void OnSetPieceHitForGAS(int32 SlotIndex, FName SetPieceId, float HeatGained);
 };
