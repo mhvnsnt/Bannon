@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Neckbreaker and Ultra Violence Deep Dive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f1ea; --surface:#fffdf8; --surface2:#ece7db; --ink:#181410; --muted:#5c554b; --line:#d8d0bf;
+  --red:#b91e26; --red-dark:#7f1218; --amber:#d97706; --amber-bg:#fef3c7; --green:#166534; --green-bg:#dcfce7;
+  --grey-bg:#e7e2d6; --chip:#181410;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0f0e0c; --surface:#1a1815; --surface2:#24211d; --ink:#f2ede3; --muted:#a89f8f; --line:#35302a; --red:#f87171; --amber:#fbbf24; --amber-bg:#2a2110; --green:#4ade80; --green-bg:#122a1a; --grey-bg:#24211d; --chip:#f2ede3; }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Barlow",system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.55;font-size:17px}
+a{color:var(--red);text-decoration-thickness:1px;text-underline-offset:2px}
+a:hover{text-decoration-thickness:2px}
+button,[role="button"],summary{min-height:44px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px 64px}
+.topbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb, var(--bg) 92%, transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar-inner{max-width:1080px;margin:0 auto;padding:10px 20px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.topbar-inner a{font-family:"Barlow Condensed",sans-serif;letter-spacing:.06em;text-transform:uppercase;font-size:14px;font-weight:600;color:var(--ink);text-decoration:none;padding:10px 12px;border:1px solid var(--line);background:var(--surface);border-radius:999px}
+.topbar-inner a:hover{border-color:var(--ink)}
+.hero{padding:36px 0 8px}
+.kicker{font-family:"Barlow Condensed",sans-serif;letter-spacing:.14em;text-transform:uppercase;font-size:13px;font-weight:700;color:var(--red);margin:0 0 10px}
+h1{font-family:"Bebas Neue",sans-serif;font-weight:400;font-size:clamp(52px,9vw,96px);line-height:.92;letter-spacing:.01em;margin:0}
+h1 em{font-style:normal;color:var(--red)}
+.lede{font-size:19px;line-height:1.6;color:var(--muted);max-width:720px;margin:18px 0 0}
+.lede strong{color:var(--ink)}
+.meta{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border:1px solid var(--line);background:var(--surface);border-radius:999px;font-size:13.5px;font-weight:600}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--amber);flex:none}
+.dot.red{background:var(--red)} .dot.green{background:#22c55e}
+.verdict{margin-top:28px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:700px){.verdict{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px}
+.card h2{font-family:"Barlow Condensed",sans-serif;font-size:28px;line-height:1;margin:0 0 6px;letter-spacing:.02em;text-transform:uppercase}
+.status{font-weight:700;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+.status.alive{color:var(--amber)} .status.dead{color:var(--red)}
+.card p{margin:10px 0 0;color:var(--muted);font-size:15.5px}
+.card p strong{color:var(--ink)}
+.factline{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line);font-size:14px}
+.factline b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+
+section{margin-top:44px}
+h2.section{font-family:"Bebas Neue",sans-serif;font-weight:400;font-size:clamp(34px,5vw,48px);line-height:1;margin:0 0 6px;letter-spacing:.02em}
+h2.section span{color:var(--red)}
+.section-sub{color:var(--muted);margin:0 0 20px;max-width:700px}
+h3{font-family:"Barlow Condensed",sans-serif;font-size:22px;letter-spacing:.03em;text-transform:uppercase;margin:28px 0 10px}
+.notice{background:var(--amber-bg);border:1px solid color-mix(in srgb, var(--amber) 35%, var(--line));border-radius:12px;padding:16px 18px;font-size:15.5px}
+.notice strong{color:var(--ink)}
+.tablewrap{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{ text-align:left;font-family:"Barlow Condensed",sans-serif;letter-spacing:.06em;text-transform:uppercase;font-size:13px;background:var(--surface2);padding:12px 14px;border-bottom:1px solid var(--line)}
+td{padding:12px 14px;vertical-align:top;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:none}
+td:first-child{font-weight:700;white-space:nowrap}
+@media(max-width:700px){
+  table,thead,tbody,tr,td,th{display:block;width:100%}
+  thead{display:none}
+  tr{border-bottom:1px solid var(--line);padding:6px 0}
+  td{border:none;padding:8px 14px}
+  td:first-child{white-space:normal;padding-bottom:2px}
+}
+.tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 7px;border-radius:999px;border:1px solid var(--line);background:var(--surface2);white-space:nowrap}
+.tag.no{background:#fee2e2;color:#7f1d1d;border-color:#fecaca}
+@media(prefers-color-scheme:dark){.tag.no{background:#2a1215;color:#fca5a5;border-color:#451a1e}}
+.tag.yes{background:var(--green-bg);color:var(--green)}
+.timeline{list-style:none;margin:0;padding:0;position:relative}
+.timeline::before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.timeline li{position:relative;padding:0 0 18px 30px}
+.timeline li::before{content:"";position:absolute;left:0;top:6px;width:16px;height:16px;border-radius:50%;background:var(--surface);border:3px solid var(--red)}
+.timeline .date{font-family:"Barlow Condensed",sans-serif;font-weight:700;letter-spacing:.05em;text-transform:uppercase;font-size:14px}
+.timeline p{margin:4px 0 0;color:var(--muted);font-size:15.5px}
+.timeline p strong,.timeline p b{color:var(--ink)}
+blockquote{margin:12px 0;padding:14px 16px;border-left:4px solid var(--red);background:var(--surface);border-radius:0 12px 12px 0;font-size:17px;font-weight:600;line-height:1.45}
+blockquote cite{display:block;margin-top:8px;font-size:13.5px;font-weight:500;color:var(--muted);font-style:normal}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:700px){.grid2{grid-template-columns:1fr}}
+.grail{counter-reset:grail}
+.grail-item{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}
+.grail-item::before{counter-increment:grail;content:counter(grail,decimal-leading-zero);font-family:"Bebas Neue",sans-serif;font-size:28px;color:var(--red);display:block;line-height:1}
+.grail-item h4{margin:6px 0 6px;font-size:17px;line-height:1.3}
+.grail-item p{margin:0;color:var(--muted);font-size:15px}
+.source{font-size:13px;color:var(--muted);margin-top:10px}
+.source a{color:var(--muted);text-decoration:underline}
+details{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px 16px;margin-bottom:10px}
+details summary{cursor:pointer;font-weight:700;padding:12px 0;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px}
+details summary::-webkit-details-marker{display:none}
+details p,details li{color:var(--muted);font-size:15.5px}
+details ul{margin:0 0 14px;padding-left:20px}
+.sources{font-size:14.5px;color:var(--muted)}
+.sources li{margin-bottom:8px}
+.sources a{word-break:break-all}
+.footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+.callout{border:1px solid var(--line);border-left:6px solid var(--ink);background:var(--surface);border-radius:12px;padding:18px}
+.callout p{margin:0}
+.small{font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+<nav class="topbar" aria-label="Sections">
+  <div class="topbar-inner">
+    <a href="#verdict">Verdict</a><a href="#neckbreaker">Neckbreaker</a><a href="#uvpw">Ultra Violence</a><a href="#grail">The Grail List</a><a href="#truth">Confirmed vs Rumor</a><a href="#gaps">Open Questions</a><a href="#sources">Sources</a>
+  </div>
+</nav>
+
+<div class="wrap">
+  <header class="hero">
+    <p class="kicker">Deep research • Researched 19 Nov 2026 • Two north-star games</p>
+    <h1>Neckbreaker &amp;<br><em>Ultra Violence</em><br>Deep Dive</h1>
+    <p class="lede">The two unreleased wrestling games you’re aiming Bannon at. What they actually promised, what the creators actually said, whether either will ever ship — and <strong>what was real vs. what was only ever footage.</strong> No files for either game have ever been released publicly. This page is research only — nothing here was pulled, torn down, or reverse-engineered from a build, because no public build exists to pull.</p>
+    <div class="meta">
+      <span class="pill"><span class="dot"></span> Neckbreaker — alive, slow, no date</span>
+      <span class="pill"><span class="dot red"></span> Ultra Violence — cancelled 8 May 2026</span>
+      <span class="pill">No demo / alpha / beta for either — ever</span>
+    </div>
+
+    <div class="verdict" id="verdict">
+      <article class="card">
+        <p class="status alive">● In development — not cancelled</p>
+        <h2>Neckbreaker: Visceral Pro Wrestling</h2>
+        <p><strong>Solo dev Steve Masson (@StevoMasson), UK.</strong> Physics-driven wrestling. Steam app 3083730, page live since 16 July 2024, release still listed as “To be announced.” Last sign of life: <strong>10 Oct 2026</strong> — “Regular updates are returning.” No follow-up post was visible by 19 Nov 2026.</p>
+        <div class="factline"><b>Hard fact</b> SteamDB shows <strong>no depots ever uploaded</strong> — no build has ever reached Steam. Store page untouched by the dev since July 2024. No Steam news post ever.</div>
+      </article>
+      <article class="card">
+        <p class="status dead">● Cancelled — indefinite hold</p>
+        <h2>Ultra Violence Pro Wrestling</h2>
+        <p><strong>Solo dev Gackdaw / Alex (@UVWPRO / @Gackdaw), UK.</strong> Deathmatch-focused game in development from ~2017/18. No Steam page, no publisher, no crowdfunding — ever. Put on hold in his own words on <strong>8 May 2026</strong>.</p>
+        <blockquote style="margin-top:14px">“I recently made the decision to put the game on indefinite hold — consider cancelled.”<cite>— @UVWPRO, 8 May 2026 · verified live on X, 19 Nov 2026</cite></blockquote>
+      </article>
+    </div>
+
+    <div class="notice" style="margin-top:16px"><strong>Don’t confuse them:</strong> Ultra Violence Pro Wrestling (Gackdaw) is <strong>not</strong> Ultra Pro Wrestling (Sam Vallely / Hyperfocus Games) — a different, still-active game with its own Kickstarter and Patreon. Several roundups cover both. This page keeps them separate.</div>
+  </header>
+
+  <!-- COMPARISON -->
+  <section aria-labelledby="compare-h">
+    <h2 class="section" id="compare-h">Side by <span>side</span></h2>
+    <p class="section-sub">The fastest way to see what you’re actually chasing — and what you can’t get files for.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th></th><th>Neckbreaker</th><th>Ultra Violence</th></tr></thead>
+      <tbody>
+        <tr><td>Creator</td><td>Steve Masson — @StevoMasson (3,664 followers)</td><td>Gackdaw / Alex — @UVWPRO (1,723) / @Gackdaw (5,402). Lead VFX artist; per DailyDDT, 14 years in games, on the Arkham games team.</td></tr>
+        <tr><td>Store page</td><td>Yes — Steam 3083730, “To be announced”</td><td>None — no Steam app ever</td></tr>
+        <tr><td>Public build</td><td><span class="tag no">None ever</span> No depots on SteamDB</td><td><span class="tag no">None ever</span> No itch.io / Game Jolt / demo found</td></tr>
+        <tr><td>What exists publicly</td><td>Pre-alpha footage only + Steam description</td><td>Pre-alpha footage only (watermarked) + interviews</td></tr>
+        <tr><td>Release date ever given</td><td>None. Dec 27, 2026 on bethebooker is a placeholder — see below</td><td>None seriously. 2020 joke: “maybe 2041”</td></tr>
+        <tr><td>Core pitch</td><td>Serious physics-first sim — every grapple different</td><td>Deathmatch logistics — build the weapons, ring &amp; cage</td></tr>
+        <tr><td>Shot Caller / live spot-calling</td><td colspan="2">Not documented for either game in any public source found. If the term comes from your own design talks, it isn’t public information about these games.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <!-- NECKBREAKER -->
+  <section id="neckbreaker" aria-labelledby="nb-h">
+    <h2 class="section" id="nb-h">Neckbreaker — <span>every documented system</span></h2>
+    <p class="section-sub">Source for rows 1–5, 7–13 is the Steam store page unless noted. No reversal system, combo/scoring system, create-a-weapon, create-a-ring, stamina-meter UI, online multiplayer, or licensed roster was ever documented.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>#</th><th>System</th><th>What was described / shown</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Active-ragdoll physics grappling</td><td>“Physics-Driven Dynamic Gameplay”; “active physics system affects every grapple, slam and strike leaving no two impacts the same.”</td></tr>
+        <tr><td>2</td><td>Environment interaction</td><td>Smash opponent into turnbuckles, get tangled in ropes, dive from a 20-foot balcony.</td></tr>
+        <tr><td>3</td><td>Strength / overexertion</td><td>“Power through with extra strength, or feel the overexertion as you struggle to lift your opponent.” No UI meter ever shown — a feel, not a documented meter.</td></tr>
+        <tr><td>4</td><td>Crowd Momentum</td><td>“Feel the energy of the crowd rise and fall with the match. The unique system influences your performance.”</td></tr>
+        <tr><td>5</td><td>Weapons &amp; destruction</td><td>Tables, exploding light tubes, 20ft ladder, baseball bats, folding chairs, barbed wire, household items. Blood splatter / staining.</td></tr>
+        <tr><td>6</td><td>Unidentified hazard board</td><td>22 Mar 2025 X clip thumbnail: wrestler standing on a dark spiky board-like object on the mat. Nature unclear — no description given.</td></tr>
+        <tr><td>7</td><td>Create-A-Wrestler</td><td>“Robust Character Creation” with adjustable / fine-tuned movesets; detailed entrance options.</td></tr>
+        <tr><td>8</td><td>Arena customisation</td><td>Personalise colours &amp; decorations; choice of four- or six-sided ring.</td></tr>
+        <tr><td>9–11</td><td>Career / Booker / Sandbox</td><td>“Endless Career” — rookie to hall-of-fame — plus a booker mode (run the show) and sandbox mode. No detail on what booking entails; no live spot-calling described.</td></tr>
+        <tr><td>12–13</td><td>Tournament &amp; flexible rules</td><td>Knockout or round-robin tournaments; fully customisable match types; “Flexible match rule options gives you the power to decide how the match ends.”</td></tr>
+        <tr><td>14</td><td>Multiplayer</td><td>Single-player, Multi-player, PvP, Shared / Split Screen, Remote Play Together. Local only — no online play stated.</td></tr>
+        <tr><td>15–16</td><td>Aerial moves &amp; taunts</td><td>10 Oct 2026 clip (PAC-inspired): one wrestler holding another upside-down mid-air. Taunts incl. crotch grabs / middle fingers (mature-content listing).</td></tr>
+      </tbody>
+    </table></div>
+    <p class="source">Sources: <a href="https://store.steampowered.com/app/3083730/Neckbreaker_Visceral_Pro_Wrestling/">Steam store page</a> · <a href="https://steamdb.info/app/3083730/">SteamDB</a> · <a href="https://x.com/StevoMasson">@StevoMasson on X</a> — all read 19 Nov 2026.</p>
+
+    <h3>Creator timeline — Steve Masson</h3>
+    <ol class="timeline">
+      <li><span class="date">24 Aug 2024 — pinned</span><p>Launch post + 43-sec trailer watermarked “PRE-ALPHA GAMEPLAY FOOTAGE.” 172K views, 2,619 likes.</p></li>
+      <li><span class="date">7 Dec 2024</span><p>“Not worked on anything flashy recently, so here’s this.” 3-sec grappling clip, folding chair visible.</p></li>
+      <li><span class="date">22 Mar 2025</span><p>“I was expecting this to be harder to implement.” Clip with the spiky board object. 71K views.</p></li>
+      <li><span class="date">23 Sep 2025</span><p>“Here’s a little recreation of a crazy spot from this past weekend” — 5-sec video.</p></li>
+      <li><span class="date">10 Oct 2026 — most recent</span><p><strong>“Regular updates are returning. For now, here’s a glimpse at just how much Pac influenced my game.”</strong> + 9-sec video. No follow-up visible by 19 Nov 2026. Pattern: one clip every few months — Dec 2024, Mar 2025, Sep 2025, Oct 2026.</p></li>
+    </ol>
+    <div class="callout"><p><strong>The Dec 27, 2026 date is not real.</strong> bethebooker.net’s calendar lists Neckbreaker for 2026-12-27 alongside Ultra Pro Wrestling (Dec 28), Pro Wrestling Manager (Dec 29) and others on sequential days — and its own embedded Steam screenshot shows “To be announced.” Those are admin-entered placeholders. <a href="https://bethebooker.net/thread/2779/neckbreaker-visceral-wrestling-release-date">View thread</a></p></div>
+    <p style="margin-top:14px">Community temperature on Steam has turned sceptical: “Vaperware?” (26 Feb 2025), “this game is never gonna release.” (3 Mar 2026), “is this game still happening?” (18 Jul 2026), “Any updates?” (12 Oct 2026 — most recent thread, 11 replies). 18 active topics, no developer replies visible. Steam news hub is empty — <a href="https://store.steampowered.com/news/app/3083730">no announcement has ever been posted</a>.</p>
+  </section>
+
+  <!-- UVPW -->
+  <section id="uvpw" aria-labelledby="uv-h">
+    <h2 class="section" id="uv-h">Ultra Violence — <span>every documented system</span></h2>
+    <p class="section-sub">The richest design document of the two — mostly from one source: Gackdaw’s 29 Aug 2020 interview with Dre41gaming (full transcript read), plus DailyDDT (24 Sep 2021) and Fightful (20 Sep 2020). No stamina/fatigue, crowd-momentum, career/booker/tournament, or multiplayer system was ever documented.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>#</th><th>System</th><th>What was described / shown</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Deathmatch logistics focus</td><td>“Ultra-Violence is going to focus more on the logistics of deathmatches than anything else.” American deathmatch style, not Japanese.</td></tr>
+        <tr><td>2</td><td>Create-A-Weapon ★</td><td>Choose a base (medium stick, long stick…), choose attachments (thumbtacks, glass), choose effects — “does it explode when I hit somebody with it.” Built for a fans-bring-the-weapons feel; e.g. a “weird light tube bundle.” <em>Interview 18:25–19:05.</em></td></tr>
+        <tr><td>3</td><td>Create-A-Ring — per side ★</td><td>Change each side independently: one side barbed-wire ropes, another no ropes, another a string of light tubes; different ring posts. <em>16:24–16:47.</em></td></tr>
+        <tr><td>4</td><td>Ring quarters ★</td><td>Ring split in four; each quarter gets its own gimmick — light-tube wall, pane of glass, standard ropes, alternating; “explosions, flaming bundles.” <em>17:52–18:17.</em></td></tr>
+        <tr><td>5</td><td>Layered ring destruction ★</td><td>Tear the mat off → extra damage on exposed boards → remove boards to reveal what’s underneath, e.g. a barbed-wire net strung between the supports (Tournament of Survival-style). Designed as a build-up arc inside one match. <em>17:04–17:37.</em></td></tr>
+        <tr><td>6</td><td>Create-A-Cage ★</td><td>Build your own cage; barbed-wire wrapping; attachment system; choose whether pieces explode. Cages kept static so they don’t fall apart. <em>19:14–19:37.</em></td></tr>
+        <tr><td>7–9</td><td>Creation &amp; crowd weapons</td><td>Create-A-Wrestler — “a necessity… wrestling games live and die [by] create mode.” Create ring setups with barbed wire &amp; exposed floors. <strong>Crowd throws weapons to you</strong> during the match.</td></tr>
+        <tr><td>10–12</td><td>Reversal meter, combo scoring, Perfect Counter</td><td>DailyDDT notes “a reversal meter” in latest gameplay. <strong>Tony Hawk-esque scoring:</strong> link moves + taunts. B-roll confirms on-screen text “386 X 2 / TURNBUCKLE STANCE SWITCH + TAUNT [PARTIAL]” — score × multiplier, partial credit — and “+100 PERFECT COUNTER” (RUCKUS vs JOBBER, with health bars).</td></tr>
+        <tr><td>13–17</td><td>Grapples, weapons, structures</td><td>Real grapple moves &amp; finishers (not just weapon melee). Weapons incl. tattoo needles implanted in a head, light tubes, tables, barbed wire. Six table scaffoldings. Ropes made of light tubes.</td></tr>
+        <tr><td>18</td><td>1v1 only at launch</td><td>“Initial release would be 1v1… tag team eventually.” Third person makes it “really really complicated… I will probably never finish.” Tag / handicap / fatal four-way may never be included at all.</td></tr>
+        <tr><td>19</td><td>Licensed roster, 8–16, by era</td><td>Waves 1 &amp; 2 named: G-Raver, Ruckus, Lou King Sharp, Akira the Death Samurai, John Wayne Murdoch, Reed Bentley. Roster grouped into era factions (e.g. a 2002 guy vs a 2019 guy). “A few [licensed characters] actually in the pipeline… one that I’m keeping secret.”</td></tr>
+        <tr><td>20–21</td><td>Traps &amp; animation help</td><td>“Tom and Jerry” contraptions ★ — things suspended in turnbuckles that fall when you break a light tube. <em>20:51–21:08.</em> Promotion Gorelando (Orland Death Squads) helping with “all the bump and spot animations.”</td></tr>
+        <tr><td>22</td><td>Platform</td><td>PC release planned. No console plans stated.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="source">★ = no equivalent in any released wrestling game — see Grail List. Sources: <a href="https://www.youtube.com/watch?v=kryGR43qyoU">Dre41 interview, 29 Aug 2020</a> · <a href="https://dailyddt.com/2021/09/24/ultra-violence-video-game-preview/">DailyDDT preview, 24 Sep 2021</a> · <a href="https://www.fightful.com/wrestling/ultra-violence-wrestling-game-developer-provides-update-game/">Fightful, 20 Sep 2020</a> · SmackTalks B-roll.</p>
+
+    <h3>Creator timeline — Gackdaw</h3>
+    <ol class="timeline">
+      <li><span class="date">~2017/18</span><p>Project begins: mobile concept → VR experiment → full wrestling game.</p></li>
+      <li><span class="date">29 Aug 2020 — Dre41 interview</span><p>No crowdfunding — “I wouldn’t do that stuff whilst I can’t commit… I don’t think that’s right.” No publisher. Release-date joke: <strong>“just add a month or a year onto the running release date total, so I think we’re at about maybe 2041.”</strong> Also: “I don’t want to be working on it for three more years, four more years” · first release “maybe early access” · “I’ve already been cutting things… scoping things down” · “I would love to tell you like one, two years done.”</p></li>
+      <li><span class="date">24 Sep 2021 — DailyDDT</span><p>“A release date has not been confirmed yet and the game does not have a publisher, but the game is moving forward.” Previewer called it “possibly the closest thing to a wrestling game cross-breeding with Mortal Kombat.”</p></li>
+      <li><span class="date">10 May 2025 — @UVWPRO</span><p>“Development is going great.”</p></li>
+      <li><span class="date">7 Jun 2025</span><p>“‘we’ll have to wait another 5 ye-’ / Another year has been added to the counter.”</p></li>
+      <li><span class="date">20 Jun 2025</span><p>“‘I believe Ultraviolence Pro Wrestling is cooked’ / Hurts to hear. bro.” Then ~11 months of silence on @UVWPRO.</p></li>
+      <li><span class="date">8 May 2026 — cancellation</span><p><strong>“Not going to come as a surprise to anyone I don’t think, but I recently made the decision to put the game on indefinite hold — consider cancelled.”</strong> 17 replies, 62 likes, 7.1K views.</p></li>
+      <li><span class="date">10 May 2026 — SmackTalks</span><p>Cancellation covered at 07:07. Per the channel’s paraphrase of the creator’s update (second-hand — the original thread replies are login-walled): “a ton of work done and a good majority of the features had been built, but there was still so much work to do… that was going to be too much.” <a href="https://www.youtube.com/watch?v=qv5Q2SjpzP4">Watch segment</a></p></li>
+      <li><span class="date">23 Jun 2026 — most recent @UVWPRO post</span><p>“Feeling down about uvw so here’s some of my favourite design bits that (obviously) never happened:” — the bits themselves are in thread replies X hides without login. <strong>Unreadable; recorded as a gap, not guessed.</strong></p></li>
+      <li><span class="date">Aug–Oct 2026 — @Gackdaw personal</span><p>Active, posting about other games (WWE 2K26 mods, three.js, a Roblox obby) — nothing about UVPW. Last visible post 13 Oct 2026. Banner reads “HIGH DIVES” — possibly a new project, unconfirmed.</p></li>
+    </ol>
+  </section>
+
+  <!-- WILL THEY RELEASE -->
+  <section aria-labelledby="release-h">
+    <h2 class="section" id="release-h">Will either <span>ever release?</span></h2>
+    <div class="grid2">
+      <div class="card"><h3 style="margin-top:0">Neckbreaker — possible, years away at best</h3><p><strong>For:</strong> posted Oct 2026 saying updates are returning; live Steam wishlist page; new footage every few months for two years; never said anything negative about its future.</p><p><strong>Against:</strong> in 2+ years — zero builds uploaded, zero Steam announcements, zero release windows, store page frozen since July 2024, and “regular updates” was followed by five weeks of silence. Solo-building a physics 3D wrestling game with career + booker + tournament + creation is an enormous scope for one person.</p><p><strong>Realistic view:</strong> most likely outcomes are continued slow drips of footage, or quiet abandonment. Don’t plan around any date.</p></div>
+      <div class="card"><h3 style="margin-top:0">Ultra Violence — no, not as Gackdaw’s game</h3><p>The creator said “consider cancelled” himself, then wrote about it in the past tense. No publisher, no funding, no store page, no public build to revive. He’s still online — he’s moved on.</p><p><strong>The only path is a handover.</strong> You’ve said both creators told you you can help work on the games — but no files have been delivered yet. Until Gackdaw actually hands over his private build, there is nothing to continue. Even then, its state is known only from that second-hand line that “a good majority of the features had been built.”</p><p><strong>Realistic view:</strong> treat UVPW as a dead project whose <em>documented design ideas</em> are the asset — not a game that will ship.</p></div>
+    </div>
+    <div class="notice" style="margin-top:16px"><strong>About WWE 2K26 and “getting the files”:</strong> this research covers Neckbreaker and Ultra Violence only. It contains no 2K26 files, code, or teardown — and for these two games, the finding is the opposite of a file leak: <strong>no build, demo, or files for either game exist in public at all.</strong> Anything built for Bannon from this page has to be built original, from the descriptions above.</div>
+  </section>
+
+  <!-- GRAIL LIST -->
+  <section id="grail" aria-labelledby="grail-h">
+    <h2 class="section" id="grail-h">The grail list — <span>no released equivalent</span></h2>
+    <p class="section-sub">Checked against WWE 2K, AEW: Fight Forever, Fire Pro, the AKI / No Mercy lineage, Def Jam, ECW Anarchy Rulz, Casual Pro Wrestling, and Wrestling Revolution. These are the gaps — the things no shipped wrestling game is documented to do. This is where Bannon can actually be first.</p>
+    <div class="grid2 grail">
+      <div class="grail-item"><h4>Create-A-Weapon — modular weapon crafting (UVPW)</h4><p>Pick a base, attach thumbtacks / glass, set behaviour (explodes on hit). Released games let you pick weapons up. None let you construct them from parts and properties.</p></div>
+      <div class="grail-item"><h4>Per-side &amp; per-quarter ring gimmicks (UVPW)</h4><p>Barbed-wire ropes on one side, no ropes on another, light-tube strings on a third — plus a different hazard per quarter-section. WWE 2K create-an-arena does nothing like this.</p></div>
+      <div class="grail-item"><h4>Layered ring deconstruction as a match arc (UVPW)</h4><p>Mat → boards → hidden barbed-wire net underneath, built up to over one match. Released games have isolated spots (exposed turnbuckle, broken table) — not progressive disassembly with hidden hazards.</p></div>
+      <div class="grail-item"><h4>Create-A-Cage (UVPW)</h4><p>Modular, barbed-wire-wrapped, optionally exploding cage construction. No released wrestling game has a cage-construction mode.</p></div>
+      <div class="grail-item"><h4>Crowd-thrown weapons (UVPW)</h4><p>The crowd supplies weapons mid-match as a system. Fans-bring-weapons exists in real wrestling; as a game mechanic it has no released equivalent.</p></div>
+      <div class="grail-item"><h4>“Tom and Jerry” turnbuckle contraptions (UVPW)</h4><p>Traps that trigger when a light tube breaks — suspended objects falling on wrestlers. No released equivalent as a designed trap system.</p></div>
+      <div class="grail-item"><h4>True physics-first grappling (Neckbreaker)</h4><p>“No two impacts the same” as the core design goal. Casual Pro Wrestling is ragdoll-physics but comedy-first; WWE 2K / AEW are animation-driven. A serious physics-first sim is unproven — Neckbreaker’s claim itself has never been in anyone else’s hands.</p></div>
+      <div class="grail-item"><h4>Rope entanglement as emergent physics (Neckbreaker)</h4><p>“Get tangled up in the ring ropes” as something physics produces, not a scripted spot. No released game models this.</p></div>
+    </div>
+    <h3>Distinctive twists — partial equivalents exist</h3>
+    <p><strong>UVPW combo scoring:</strong> Tony Hawk-style chains with taunt-linking, multipliers, partial credit, a reversal meter and Perfect Counter popups. The pieces exist elsewhere (WWE momentum meters, Def Jam style) — the <em>combination</em> as the core loop is distinctive. Note for Bannon: the original showed score popups on screen (“386 X 2”, “+100 PERFECT COUNTER”) — your own rule is to do systems like this the quiet commercial way, without big obstructing flashes over the action.</p>
+    <p><strong>Neckbreaker Crowd Momentum &amp; overexertion:</strong> crowd energy affecting performance, and struggle when lifting, both overlap WWE 2K momentum / stamina and Fire Pro spirit. The physics-feel framing is the twist, not the invention. The 20ft balcony / ladder spots have precedent in spirit in WWE 2K high spots. Tattoo needles (UVPW) are a novel weapon choice, not a system.</p>
+  </section>
+
+  <!-- TRUTH TABLE -->
+  <section id="truth" aria-labelledby="truth-h">
+    <h2 class="section" id="truth-h">Confirmed vs rumored <span>vs unknown</span></h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Claim</th><th>Verdict</th><th>Basis</th></tr></thead>
+      <tbody>
+        <tr><td>Neckbreaker is in development</td><td><span class="tag yes">Confirmed</span></td><td>10 Oct 2026 post, “Regular updates are returning” — verified live</td></tr>
+        <tr><td>Neckbreaker releases 27 Dec 2026</td><td><span class="tag no">Placeholder</span></td><td>bethebooker calendar; Steam still says TBA; sequential dates for multiple games</td></tr>
+        <tr><td>Neckbreaker has a playable demo / build</td><td><span class="tag no">Confirmed absent</span></td><td>No Steam depots; no demo found anywhere; no announcement</td></tr>
+        <tr><td>UVPW is cancelled / on hold</td><td><span class="tag yes">Confirmed</span></td><td>Creator’s own 8 May 2026 post — verified live</td></tr>
+        <tr><td>UVPW had “a good majority of features built”</td><td><span class="tag">Second-hand</span></td><td>SmackTalks paraphrase; original thread replies are login-walled</td></tr>
+        <tr><td>UVPW ever had a public demo / build</td><td><span class="tag no">Confirmed absent</span></td><td>No store page, no itch.io, no download; only pre-alpha footage</td></tr>
+        <tr><td>UVPW will be revived by a third party</td><td><span class="tag">Unknown</span></td><td>Creators reportedly open to help; no files delivered</td></tr>
+        <tr><td>Either game has a Shot Caller system</td><td><span class="tag">Not documented</span></td><td>No source ties the term to either game</td></tr>
+        <tr><td>State of either private build</td><td><span class="tag">Unknown</span></td><td>Only the creators know; nothing delivered</td></tr>
+      </tbody>
+    </table></div>
+    <p class="small" style="margin-top:10px">Caveat carried from the research: SteamDB notes “only partial information available about this app as SteamDB is missing the access token.” The no-build conclusion rests on the /depots/ redirect, the absent Depots tab, and a clean full history together — strong, but that caveat stands.</p>
+  </section>
+
+  <!-- GAPS -->
+  <section id="gaps" aria-labelledby="gaps-h">
+    <h2 class="section" id="gaps-h">Open questions — <span>plainly marked</span></h2>
+    <p class="section-sub">What the research could not get, and why. None of this was guessed or filled in.</p>
+    <details><summary>Gackdaw’s “favourite design bits” (23 Jun 2026) <span aria-hidden="true">+</span></summary><p>The post exists; the design bits are in thread replies that X does not show without login. Login was out of bounds for the research, so the contents are unknown.</p></details>
+    <details><summary>Older creator posts (2020–2024) <span aria-hidden="true">+</span></summary><p>X gates logged-out scrolling past ~5 posts on @StevoMasson, @UVWPRO and @Gackdaw. The DailyDDT / Fightful articles and the full Dre41 transcript cover the substance of the early period.</p></details>
+    <details><summary>Unwatched footage that may show more mechanics <span aria-hidden="true">+</span></summary><ul><li>Pro Fyter — “New Gameplay and Development Footage of Ultra Violence Pro Wrestling” and “NEW Indy Wrestling Game | Exclusive Gameplay Footage” (identified, not watched).</li><li>The Movement — “10 Clips You NEED To See From UltraViolence: Pro Wrestling!” (7:35, ~15K views, not watched).</li><li>CRITICAL! podcast Ep. 100 Gackdaw segment, 25 Dec 2025 at 7:37:14 of an 11-hour episode (not listened to; likely the most recent long-form Gackdaw interview before the hold). Ep. 114 (7 Jun 2026) discusses UVPW post-cancellation.</li></ul></details>
+    <details><summary>Other gaps <span aria-hidden="true">+</span></summary><ul><li>Individual Neckbreaker Steam Community threads (incl. “Future demo,” 13 Nov 2025) — listed, not opened.</li><li>The original bethebooker UVPW thread — not located; board search doesn’t filter for guests and global search sits behind a reCAPTCHA that was not solved.</li><li>Gackdaw’s “HIGH DIVES” banner art — unconfirmed whether it’s a new project.</li><li>Neckbreaker “Future demo” plans — one fan thread title only; no dev statement.</li></ul></details>
+  </section>
+
+  <!-- SOURCES -->
+  <section id="sources" aria-labelledby="sources-h">
+    <h2 class="section" id="sources-h">Sources</h2>
+    <p class="section-sub">Every value on this page traces to one of these, read 19 Nov 2026. “Verified live” = seen in the research browser; “index” = web-index fetch.</p>
+    <div class="grid2">
+      <div><h3 style="margin-top:0">Neckbreaker</h3><ul class="sources">
+        <li><a href="https://store.steampowered.com/app/3083730/Neckbreaker_Visceral_Pro_Wrestling/">Steam store page</a> (index)</li>
+        <li><a href="https://steamdb.info/app/3083730/">SteamDB app page</a> · <a href="https://steamdb.info/app/3083730/history/">history</a> · <a href="https://steamdb.info/app/3083730/depots/">depots — redirects, none exist</a> (verified live)</li>
+        <li><a href="https://store.steampowered.com/news/app/3083730">Steam news hub — empty</a> (index) · <a href="https://steamcommunity.com/app/3083730/discussions/">Community discussions</a> (index)</li>
+        <li><a href="https://x.com/StevoMasson">@StevoMasson on X</a> (verified live)</li>
+        <li><a href="https://bethebooker.net/thread/2779/neckbreaker-visceral-wrestling-release-date">bethebooker Neckbreaker thread</a> (verified live)</li>
+        <li><a href="https://gamefaqs.gamespot.com/pc/475646-neckbreaker-visceral-pro-wrestling/data">GameFAQs data page</a> (index)</li>
+      </ul></div>
+      <div><h3 style="margin-top:0">Ultra Violence</h3><ul class="sources">
+        <li><a href="https://dailyddt.com/2021/09/24/ultra-violence-video-game-preview/">DailyDDT preview, 24 Sep 2021</a> (index)</li>
+        <li><a href="https://www.fightful.com/wrestling/ultra-violence-wrestling-game-developer-provides-update-game/">Fightful, 20 Sep 2020</a> (index)</li>
+        <li><a href="https://www.youtube.com/watch?v=kryGR43qyoU">Dre41gaming interview, 29 Aug 2020 — full transcript</a> (verified live)</li>
+        <li><a href="https://x.com/UVWPRO">@UVWPRO on X</a> · <a href="https://x.com/Gackdaw">@Gackdaw on X</a> (verified live)</li>
+        <li><a href="https://www.youtube.com/watch?v=qv5Q2SjpzP4">SmackTalks — cancellation chapter at 07:07, 10 May 2026</a> (verified live)</li>
+        <li><a href="https://creators.spotify.com/pod/profile/critical1/">CRITICAL! podcast — Ep. 114 &amp; Ep. 100</a> (index)</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <p>Built from a deep-research pass dated 19 Nov 2026 covering Steam / SteamDB, both creators’ X accounts, the full Dre41 interview transcript, Fightful, DailyDDT, SmackTalks, and forum threads. Hedges and gaps are carried as the research recorded them — where a claim is second-hand, placeholder, or login-walled, this page says so. What it means for Bannon: the documented designs above are the blueprint; the eight grail-list systems are the ones no shipped game has — and neither creator’s files are available to shortcut building them.</p>
+  </footer>
+</div>
+</body>
+</html>

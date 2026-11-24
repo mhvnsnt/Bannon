@@ -4,12 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Bannon — Custom Move-Set</title>
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body>
-<!-- 2K header bar: logo mark + CUSTOM MOVE-SET / NORMAL EDIT + nameplate.
-     2K's header is a logo + the breadcrumb, not a big brand word — the red
-     B tile is Bannon's logo mark in the same slot as 2K's WWE scratch. -->
+<!-- v8 layout: the 3D preview is FULL-SCREEN (like the real 2K26
+     Create-A-Moveset screen — full-screen ring + wrestler, small menu
+     windows floating at measured positions). v8 tightens v7: panels
+     narrow (34–40%), text small and dense, header slim.
+     v9 adds the missing features: functional practice play, combos,
+     per-move AI settings, copy-from-superstar, move previews, and
+     button inputs under every move name. -->
 <header id="hdr">
   <div class="hdr-left">
     <span class="logo-mark" aria-hidden="true">B</span>
@@ -24,15 +28,28 @@
   </button>
 </header>
 
-<!-- 2K ring preview band: the ring sits in its OWN band above the menus,
-     like 2K's ring beside the panels — never behind them, never dimmed.
-     Sticky, so it stays in view while the menus scroll below it.
-     Hidden on the roster view (no WebGL needed there — fast first paint). -->
+<!-- Full-screen 3D preview: real 2K26 arena geometry (FleetCenter
+     stadium shell + floor + titantron + stage) + the real 2K26 ring,
+     with the Bannon model standing in it by default. The 2K19 arena
+     is the fallback if the 2K26 GLB fails; the procedural arena is
+     only the last fallback. -->
 <div id="arena" class="hidden">
   <div id="ring"></div>
   <div id="arena-loading">LOADING ARENA&hellip;</div>
+  <div id="model-loading" class="hidden">LOADING BANNON&hellip;</div>
+  <button id="ring-style" data-action="ring-style">RING: REAL</button>
   <button id="cam-reset" data-action="cam-reset">RESET CAMERA</button>
 </div>
+<!-- Preview chip: a direct child of <body> (not inside #arena) so it can
+     sit ABOVE the browser overlay (z 10) — inside #arena (z 0 stacking
+     context) it was hidden behind the overlay whenever the browser was
+     open, which is exactly when PREVIEW gets pressed. -->
+<div id="pv-chip" class="hidden"></div>
+
+<!-- Roster backdrop: the selected wrestler's full-body render, full-bleed
+     (2K's roster screen is mostly image/preview — the list is the small
+     thing). Wrestlers without a render get a typographic panel. -->
+<div id="roster-bg" class="hidden"></div>
 
 <main id="content">
   <div class="loading">LOADING ROSTER&hellip;</div>
@@ -40,7 +57,9 @@
 
 <footer id="ftr"></footer>
 
-<!-- Move browser: full-screen 2K swap screen (ADD vs REPLACE + body diagram) -->
+<!-- Move browser: 2K's swap screen as floating panels over the 3D
+     preview (list left, ADD/REPLACE cards bottom) — the ring stays
+     visible behind it, like 2K's browser. -->
 <div id="browser" class="hidden">
   <div class="br-head">
     <div class="br-title">
@@ -71,6 +90,7 @@
     </div>
   </div>
   <div class="br-foot">
+    <button class="br-preview" id="br-preview">PREVIEW</button>
     <button class="br-confirm" id="br-confirm">CONFIRM</button>
     <button class="br-clear hidden" id="br-clear">CLEAR SLOT</button>
   </div>
@@ -78,6 +98,6 @@
 
 <div id="toast" class="hidden"></div>
 
-<script src="app.js"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>

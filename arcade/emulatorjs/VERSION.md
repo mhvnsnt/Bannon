@@ -14,6 +14,15 @@ the pull script, and the binaries live on the server only (never in git).
 - **Served from:** `emulatorjs/data/` on the console server (play.html's
   `CDN` constant points here; `EJS_pathtodata` is the same path)
 
+## Prerelease on hand (not deployed)
+
+- **Version:** 4.3.0-pre (prerelease archive, unevaluated)
+- **Release file:** `4.3.0-pre.7z`, 272,494,929 bytes
+- **SHA-256:** `0949d75fa5cff05c47e0431443dad6b65e2ebc5f1517cbb09f3d671236d3effd`
+- **Status:** prerelease archive on local disk (`emulatorjs-upstream/v430pre/`),
+  unevaluated. The blob stays off GitHub per this file's policy; this record
+  notes it exists. Recorded 2026-11-23 (landing round 2, games lane).
+
 ## Verified
 
 - The CDN's "stable" channel serves this exact release: the CDN
