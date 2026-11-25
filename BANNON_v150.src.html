@@ -555,6 +555,265 @@ window.BANNON_BUILD = (function(){ var s="__BANNON_BUILD__"; var n=parseInt(s,10
 })();
 </script>
 <script>
+/* ── VECTOR-WEIGHT STRIP ────────────────────────────────────────────────────
+ * `vector` is a root-level bone pinned at the origin (skin joint slot 0,
+ * parented to the scene root, bind = identity). No retargeted clip drives
+ * it, so under root motion it stays at the origin while the body moves —
+ * and any vert weighted to it stays at its bind position while the body
+ * walks away. The mesh tears into a spike/streak on the ground.
+ *
+ * MEASURED (full-roster sweep 2026-11-24, main 61a17460 — 1,351 GLBs):
+ * 10 files carry real vector weights, all 2k26, all garment meshes:
+ * M_Shoes on 5 files (auditor ×2, Cody default, Nia QoTR, Roman WM41 —
+ * 2,231/2,231/2,192/3,189/1,947 verts, mean weight 0.84–0.86) and
+ * M_Kneepads on CM Punk's 5 bakedfile01 attires (~957 verts each, mean
+ * 0.18). The other 1,341 files are clean — `vector` appears in their
+ * JOINTS arrays only as a zero-weight filler. (The clip-verification
+ * lane's 17k–25k roster figures were false positives from a decoder
+ * bug: numpy dtype 'I' for 5123 ushort JOINTS. Blender ground truth:
+ * Abyss 0, Jericho 0, Cody shoes 2,192, XFER body 1,763.)
+ * Full catalog: docs/vector-weights-catalog.md + docs/vector-weights-catalog.tsv.
+ *
+ * The fix follows the arcade renderer's strip exactly (render_verify.py):
+ * remove the vector weights; verts left with no weight (orphans) take
+ * the dominant bone of their nearest weighted neighbour (rest positions,
+ * KD-tree); fall back to J_Hips. Remaining weights renormalize to 1.
+ * Proven in Blender on Cody Rhodes default_attire__bakedfile01 playing
+ * Suplex 8 (4022): before = shoes shred into a silver spike pile on the
+ * floor; after = clean boots on the feet at every frame.
+ *
+ * PLACEMENT: here, next to the meshopt patch, NOT as a spliced module —
+ * init() runs mid-file and requests the menu pair's GLBs at boot, so a
+ * module (spliced at <!--@BANNON_MODULES@-->) would install after the
+ * boot pair binds. Patching the prototype here covers all 17+ call
+ * sites, including the boot pair, the parse cache, and future loaders.
+ * The strip is idempotent (a stripped scene strips to itself) and a
+ * no-op on clean files (no `vector` bone in the skeleton → skip).
+ *
+ * Kill switch: window.BANNON_VECTOR_STRIP_OFF = true before this script
+ * runs installs it disabled. Diagnostics: window.__VECTOR_STRIP_STATS
+ * {scenes, meshes, verts, orphans} and window.__VECTOR_STRIP_READY.
+ * window.BANNON_VECTOR_STRIP.stripScene(scene) strips on demand.
+ * ────────────────────────────────────────────────────────────────────────── */
+(function(){
+'use strict';
+try{
+  if (typeof THREE === 'undefined' || !THREE.GLTFLoader) return;
+  if (typeof window !== 'undefined' && window.BANNON_VECTOR_STRIP_OFF === true) return;
+  var W = (typeof window !== 'undefined') ? window : globalThis;
+  var STATS = W.__VECTOR_STRIP_STATS || (W.__VECTOR_STRIP_STATS =
+    { scenes: 0, meshes: 0, verts: 0, orphans: 0 });
+
+  /* Minimal KD-tree over rest positions. pts is a flat [x,y,z,...] array,
+   * vals[i] is the dominant bone index of point i. Median-split on the
+   * widest axis; nearest() is best-first with backtracking. */
+  function KDTree(pts, vals){
+    var n = vals.length;
+    var idx = new Array(n);
+    for (var i = 0; i < n; i++) idx[i] = i;
+    function spread(axis, lo, hi){
+      var mn = Infinity, mx = -Infinity;
+      for (var j = lo; j < hi; j++){
+        var v = pts[idx[j] * 3 + axis];
+        if (v < mn) mn = v;
+        if (v > mx) mx = v;
+      }
+      return mx - mn;
+    }
+    function build(lo, hi, depth){
+      if (lo >= hi) return null;
+      var axis = depth % 3;
+      var sx = spread(0, lo, hi), sy = spread(1, lo, hi), sz = spread(2, lo, hi);
+      if (sy > sx && sy > sz) axis = 1;
+      else if (sz > sx && sz > sy) axis = 2;
+      var mid = (lo + hi) >> 1;
+      var slice = idx.slice(lo, hi);
+      slice.sort(function(a, b){ return pts[a * 3 + axis] - pts[b * 3 + axis]; });
+      for (var j = 0; j < slice.length; j++) idx[lo + j] = slice[j];
+      return { p: idx[mid], axis: axis,
+               left: build(lo, mid, depth + 1),
+               right: build(mid + 1, hi, depth + 1) };
+    }
+    var root = build(0, n, 0);
+    function nearest(q){
+      var best = { d2: Infinity, v: -1 };
+      (function search(node){
+        if (!node) return;
+        var pi = node.p;
+        var dx = pts[pi * 3] - q[0], dy = pts[pi * 3 + 1] - q[1], dz = pts[pi * 3 + 2] - q[2];
+        var d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 < best.d2){ best.d2 = d2; best.v = vals[pi]; }
+        var axis = node.axis;
+        var diff = q[axis] - pts[pi * 3 + axis];
+        var near = diff <= 0 ? node.left : node.right;
+        var far = diff <= 0 ? node.right : node.left;
+        search(near);
+        if (diff * diff < best.d2) search(far);
+      })(root);
+      return best.v;
+    }
+    return { nearest: nearest };
+  }
+
+  /* Strip vector weights from one SkinnedMesh. Returns {verts, orphans}
+   * or null when nothing was touched. Never throws. */
+  function stripMesh(mesh){
+    var skel = mesh.skeleton;
+    if (!skel || !skel.bones || !skel.bones.length) return null;
+    var vIdx = -1, hipsIdx = -1;
+    for (var i = 0; i < skel.bones.length; i++){
+      var nm = skel.bones[i].name;
+      if (!nm) continue;
+      var low = nm.toLowerCase();
+      if (low === 'vector') vIdx = i;
+      else if (low === 'j_hips') hipsIdx = i;
+    }
+    if (vIdx < 0) return null; // no vector bone — clean, nothing to do
+    var geo = mesh.geometry;
+    if (!geo) return null;
+    var si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight,
+        pos = geo.attributes.position;
+    if (!si || !sw || !pos) return null;
+    var n = si.count;
+    var siArr = si.array, swArr = sw.array;
+    var touched = 0, orphans = [];
+    var i2, k;
+    for (i2 = 0; i2 < n; i2++){
+      var base = i2 * 4, sum = 0, hasVec = false;
+      for (k = 0; k < 4; k++){
+        if (siArr[base + k] === vIdx){
+          if (swArr[base + k] > 0) hasVec = true;
+          swArr[base + k] = 0;
+        }
+        sum += swArr[base + k];
+      }
+      if (!hasVec) continue;
+      touched++;
+      if (sum <= 1e-6){ orphans.push(i2); }
+      else {
+        var inv = 1 / sum;
+        for (k = 0; k < 4; k++) swArr[base + k] *= inv;
+      }
+    }
+    if (!touched) return null;
+    // Orphans take the dominant bone of their nearest weighted neighbour
+    // (rest positions, KD-tree) — the arcade's rule. Fall back to J_Hips.
+    if (orphans.length){
+      var pts = [], vals = [];
+      var posArr = pos.array;
+      for (i2 = 0; i2 < n; i2++){
+        var b2 = i2 * 4, s2 = 0, best = -1, bestW = 0;
+        for (k = 0; k < 4; k++){
+          var w = swArr[b2 + k];
+          s2 += w;
+          if (w > bestW){ bestW = w; best = siArr[b2 + k]; }
+        }
+        if (s2 > 1e-6 && best >= 0){
+          pts.push(posArr[i2 * 3], posArr[i2 * 3 + 1], posArr[i2 * 3 + 2]);
+          vals.push(best);
+        }
+      }
+      if (vals.length){
+        var tree = KDTree(pts, vals);
+        var fallback = hipsIdx >= 0 ? hipsIdx : 0;
+        // skinIndex may be Uint8 — upgrade to Uint16 if a target bone
+        // index does not fit (2K26 rigs have 287 joints).
+        if (siArr instanceof Uint8Array){
+          var needU16 = fallback > 255;
+          if (!needU16){
+            for (i2 = 0; i2 < vals.length; i2++){
+              if (vals[i2] > 255){ needU16 = true; break; }
+            }
+          }
+          if (needU16){
+            var u16 = new Uint16Array(siArr.length);
+            for (i2 = 0; i2 < siArr.length; i2++) u16[i2] = siArr[i2];
+            geo.setAttribute('skinIndex', new THREE.BufferAttribute(u16, 4));
+            si = geo.attributes.skinIndex;
+            siArr = si.array;
+          }
+        }
+        for (var o = 0; o < orphans.length; o++){
+          var vi = orphans[o];
+          var bone = tree.nearest([posArr[vi * 3], posArr[vi * 3 + 1], posArr[vi * 3 + 2]]);
+          if (bone < 0) bone = fallback;
+          var b0 = vi * 4;
+          siArr[b0] = bone; swArr[b0] = 1;
+          swArr[b0 + 1] = 0; swArr[b0 + 2] = 0; swArr[b0 + 3] = 0;
+        }
+      }
+    }
+    si.needsUpdate = true;
+    sw.needsUpdate = true;
+    return { verts: touched, orphans: orphans.length };
+  }
+
+  function stripScene(scene){
+    if (!scene || typeof scene.traverse !== 'function') return;
+    STATS.scenes++;
+    scene.traverse(function(o){
+      if (!o.isSkinnedMesh) return;
+      var r = null;
+      try{ r = stripMesh(o); }catch(e){ return; }
+      if (r){
+        STATS.meshes++;
+        STATS.verts += r.verts;
+        STATS.orphans += r.orphans;
+      }
+    });
+  }
+
+  // Patch the prototype once so every loader — all 17+ call sites, the
+  // boot pair, the parse cache, and any future loader — strips on load.
+  // Composes with the meshopt wrapper above (this IIFE runs after it).
+  var P = THREE.GLTFLoader.prototype;
+  ['load', 'parse'].forEach(function(m){
+    var o = P[m];
+    if (typeof o !== 'function' || o.__vectorstrip) return;
+    var w = function(){
+      var args = Array.prototype.slice.call(arguments);
+      var cbIdx = (m === 'load') ? 1 : 2;
+      var cb = args[cbIdx];
+      if (typeof cb === 'function'){
+        args[cbIdx] = function(gltf){
+          try{ stripScene(gltf && gltf.scene); }catch(e){}
+          return cb.apply(this, arguments);
+        };
+      }
+      return o.apply(this, args);
+    };
+    w.__vectorstrip = 1;
+    P[m] = w;
+  });
+  ['loadAsync', 'parseAsync'].forEach(function(m){
+    var o = P[m];
+    if (typeof o !== 'function' || o.__vectorstrip) return;
+    var w = function(){
+      var p = o.apply(this, arguments);
+      if (p && typeof p.then === 'function'){
+        return p.then(function(gltf){
+          try{ stripScene(gltf && gltf.scene); }catch(e){}
+          return gltf;
+        });
+      }
+      return p;
+    };
+    w.__vectorstrip = 1;
+    P[m] = w;
+  });
+
+  W.BANNON_VECTOR_STRIP = {
+    version: '1.0.0',
+    stripScene: stripScene,
+    stripMesh: stripMesh,
+    stats: function(){ return { scenes: STATS.scenes, meshes: STATS.meshes,
+      verts: STATS.verts, orphans: STATS.orphans }; }
+  };
+  W.__VECTOR_STRIP_READY = true;
+}catch(e){}
+})();
+</script>
+<script>
 // ============================================================================================
 // BANNON_LOAD_GATE, EARLY HALF — the parse cache (defined HERE, not in the end brick).
 //
