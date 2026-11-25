@@ -634,6 +634,24 @@ The owner was shown the referee side by side: the big web copy of referee_f_10 n
 - The GitHub billing / spending-limit decision (owner, asked 2026-11-23): fix the billing, or move the Integrity check onto the self-hosted runner.
 - TerraBox sign-in: the owner was asked for a one-time Google code (2026-11-23) and has not sent it. Backup transfer route only — the GitHub/runner route is the way the merge lands.
 
+## UVPW reverse-engineering wire-up (2026-11-19, branch `muse/owner-uvpw-reverse`, PR open, NOT merged)
+
+**What was done**
+- Wired the Ultra Violence Pro Wrestling reverse-engineering findings into the repo (research workdir `~/workspace/uvpw-reverse-engineering/`). UVPW is CANCELLED (Gackdaw, May 8, 2026); engine UE4 (high confidence); NO public files exist for UVPW or Neckbreaker anywhere (30+ sources checked) — so the wire-up is docs + native laws + tests, no game files.
+- Added the design doc as a repo doc: `docs/northstars/UVPW_DESIGN.md` (27 sections, every claim sourced + dated; §25.1 records the wire-up status).
+- Corrected Bannon's existing deep-dive docs (targeted edits + a "Corrections (2026-11-19)" note at the top of each): `ULTRAVIOLENCE_DEEP_DIVE.md` (Shot Caller attribution — UVPW had it first; stamina system documented; tournament modes planned to ship; private Steam page + Steam Deck-tested build exist; status CANCELLED; Gorlando spelling), `NECKBREAKER_DEEP_DIVE.md` (impalement mechanic — the "Spike" plank; Oct 10, 2026 post was a PAC tribute; project dates ~2020–2022), `NORTHSTAR_SYSTEM_MAP.md` (same corrections + a new UVPW wire-up section). Also fixed the Shot Caller attribution in the `bannon_shotcaller.h` header comment.
+- Added 9 native laws (header-only, `native/include/`): reversal meter (exactly 5 segments), Gorlando/Tom and Jerry contraptions (Four Loko), impalement, down states (stamina/health-driven), helping-hand aim assist, stalling grapples + catch counters, surface-aware damage + persistent debris, ghoul meter/feed/finishers, stat effects / context tags. Plus 3 test files (`test_uvpw_core.cpp`, `test_uvpw_hazards.cpp`, `test_uvpw_ghoul.cpp`) registered in `native/CMakeLists.txt`.
+- Spec-only (UE-side follow-ups, no native law): Create-A-Deathmatch presets/sharing, Tournament + Tapes modes, Portals, FBX/GLTF import, cinematic ghoul cameras, full context-tag GAS architecture, XP store UI, Spotify/MP3 entrance music, mod.io/Steam Workshop. All specified in `UVPW_DESIGN.md` §25.1.
+
+**State**
+- Native laws CTEST-VERIFIED: 21/21 pass locally (18 pre-existing + 3 new), cmake 3.28 / g++ 13.3, run 2026-11-19. (The system map's old "16/16" figure was stale — 18 was the true count at this branch's base, main `e3f2d4b0`.)
+- UE-side work is STRUCTURALLY_VERIFIED only (spec-only, no UE code added — no UE toolchain in the sandbox).
+- No code change was made to Bannon's Shot Caller: reconciling its live in-match variant with UVPW's pre-match 3-spot form is a named follow-up for the combat lane (see `UVPW_DESIGN.md` §25.1).
+- Merge note: W5's PRs #117 + #118 (open) also append to `native/CMakeLists.txt` and edit `NORTHSTAR_SYSTEM_MAP.md` — expect trivial conflicts on those two files; keep both sides' additions. This branch does not duplicate any W5 symbol.
+- Known-stale (left alone, noted here): `docs/northstars/STEAM-NECKBREAKER-ADDENDUM.md` still says UVPW has "no Steam page" and is "on indefinite hold" (private page exists; cancelled) — its operative conclusion (nothing to download) is unchanged; `docs/northstars/VERIFICATION_2026-11-19.md` is Lane C's dated evidence log and was left as a historical record.
+
+**Next**: Mars reviews the PR. After merge, the UE-side follow-ups (ghoul cameras, context-tag GAS, Create-A-Deathmatch UI, Tournament/Tapes modes, Portals) need a machine with the UE toolchain; the Shot Caller pre-match reconciliation needs the combat lane.
+
 ## Tripo inventory (2026-11-23) — every model made with Tripo, logged
 
 Owner-confirmed 2026-11-23: "Triple 3D" is **Tripo** (Tripo AI / Tripo3D Studio). The

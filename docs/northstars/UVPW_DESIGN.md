@@ -3,7 +3,7 @@
 **Date:** 2026-11-19
 **Author:** UVPW reverse-engineering lane (coordinator synthesis)
 **Status:** UVPW is CANCELLED (Gackdaw's own words, May 8, 2026, "consider cancelled"). No public build ever released. This document reconstructs the game from everything public: interviews, dev diaries, gameplay videos, tweets, and podcast appearances — so Bannon can carry its cancelled systems forward.
-**Sources:** `UVPW_RESEARCH.md` (round-2 deep research, 2026-11-19) + `NECKBREAKER_RESEARCH.md` + `FILE_HUNT_LOG.md` + the original deep-dive at `~/workspace/research_notes/neckbreaker-ultraviolence-deep-dive-20261119-1609/report.md`. Transcripts, tweet JSONs, and video metadata live in `sources/`.
+**Sources:** the research workdir `~/workspace/uvpw-reverse-engineering/` — `UVPW_RESEARCH.md` (round-2 deep research, 2026-11-19) + `NECKBREAKER_RESEARCH.md` + `FILE_HUNT_LOG.md` — plus the original deep-dive at `~/workspace/research_notes/neckbreaker-ultraviolence-deep-dive-20261119-1609/report.md`. Transcripts, tweet JSONs, and video metadata live in `sources/` in the research workdir. This repo copy is the design doc of record for Bannon; the research workdir holds the underlying evidence (it is not in this repo).
 **Do not confuse** UVPW (Gackdaw, cancelled) with **Ultra Pro Wrestling** (Sam Vallely / Hyperfocus Games) — a different, still-active game.
 
 **How to read this doc:** every claim carries a source + date. `verified live` = seen in a page/file fetched 2026-11-19. `transcript` = from a video/podcast transcript (auto-captions or Whisper). `archive` = recovered from a Wayback capture. Where the evidence is thin, the doc says so — see §26 (Confidence & gaps). Do not build on a claim marked speculative.
@@ -298,7 +298,7 @@ Gackdaw's own status update on the first 6–9 months of 2025 (his last before c
 
 ## 23. The files question — what exists and where
 
-**No public files exist for UVPW anywhere.** The file hunt (2026-11-19, 30+ sources) found nothing: archive.org (0 hits), Wayback (no itch.io/Game Jolt page ever archived), Steam (no public page/app), itch.io (no page), Game Jolt (no page), GitHub (0 repos/users for Gackdaw/UVWPRO), GitLab (API 500, no web evidence), torrent/repack/file-sharing (nothing), modding communities (no GameBanana/Nexus results; no UVPW Discord in public listings), asset stores (nothing), Patreon/Ko-fi (nothing; patreon.com/ultraprowrestling is the *different* game), YouTube descriptions (11 videos read in full, no download links), lost media (neither game on Lost Media Wiki or r/lostmedia). Full log: `FILE_HUNT_LOG.md`. `files/` is intentionally empty with `files/MANIFEST.md` saying so.
+**No public files exist for UVPW anywhere.** The file hunt (2026-11-19, 30+ sources) found nothing: archive.org (0 hits), Wayback (no itch.io/Game Jolt page ever archived), Steam (no public page/app), itch.io (no page), Game Jolt (no page), GitHub (0 repos/users for Gackdaw/UVWPRO), GitLab (API 500, no web evidence), torrent/repack/file-sharing (nothing), modding communities (no GameBanana/Nexus results; no UVPW Discord in public listings), asset stores (nothing), Patreon/Ko-fi (nothing; patreon.com/ultraprowrestling is the *different* game), YouTube descriptions (11 videos read in full, no download links), lost media (neither game on Lost Media Wiki or r/lostmedia). Full log: `FILE_HUNT_LOG.md` in the research workdir. The workdir's `files/` is intentionally empty with `files/MANIFEST.md` saying so.
 
 **But the files DO exist — privately.** Gackdaw, Dec 25, 2025: "there is a Steam build. I'm not gonna let anybody have it because it's really bad [build] but we have a Steam page that's just not public and it is playing and it's building and it's on Steam Deck... that's what I've been testing it on." Confirmed by a second source (Ep 114 host, Jun 2026, asking to play the Steam build). So:
 - A private (unpublished) Steam page exists, with a build in a private depot, tested on Steam Deck.
@@ -314,7 +314,7 @@ Gackdaw's own status update on the first 6–9 months of 2025 (his last before c
 
 ## 24. Neckbreaker addendum (secondary priority — the other unreleased game)
 
-Full findings: `NECKBREAKER_RESEARCH.md`. Headlines beyond the deep-dive:
+Full findings: `NECKBREAKER_RESEARCH.md` in the research workdir. Headlines beyond the deep-dive:
 
 - **The impalement mechanic — the spiky board is IDENTIFIED.** It is "Spike," Cope's spiked wooden plank from AEW. A SmackTalks news video (early Apr 2025) reports Masson added a feature mimicking the Jon Moxley spot from AEW Dynamite Mar 19, 2025 (Moxley suplexed onto the nailed board, spikes lodged in his back). **Neckbreaker has an impalement mechanic: spiked objects get stuck in a wrestler's back.** No released wrestling game has that. Confidence high on the identification; the exact mechanic wording rests on a gist.ly AI summary (second-hand — flagged).
 - **The Oct 10, 2026 post was a tribute.** Wrestler PAC (Benjamin Satterley) died Sep 27, 2026 (bronchial asthma, age 40, day after All Out). Masson's "Regular updates are returning / here's a glimpse at just how much Pac influenced my game" came 13 days later. No Masson posts since Oct 10 found anywhere (six weeks of silence).
@@ -348,6 +348,33 @@ Full findings: `NECKBREAKER_RESEARCH.md`. Headlines beyond the deep-dive:
 15. **FBX/GLTF model import** (§15): Gackdaw's Dec 2025 replacement for CAW — let players import models instead of building a CAW system. Spec (aligns with Bannon's existing GLB import work).
 16. **This design doc itself** as a repo doc (`docs/northstars/UVPW_DESIGN.md`), plus the Neckbreaker addendum.
 
+### 25.1 Wire-up status (2026-11-19, branch `muse/owner-uvpw-reverse`)
+
+Wired in this PR (native laws are header-only, `native/include/` + `native/tests/`, ctest-verified 21/21 — 18 pre-existing + 3 new; UE-side work is spec-only, no UE toolchain in the sandbox):
+
+| # | Item | Status | Home |
+|---|---|---|---|
+| 1 | Corrections to the deep-dive docs | DONE | `ULTRAVIOLENCE_DEEP_DIVE.md`, `NECKBREAKER_DEEP_DIVE.md`, `NORTHSTAR_SYSTEM_MAP.md` — each carries a "Corrections (2026-11-19)" note at the top |
+| 2 | Shot Caller source spec | DOCS ONLY (see the delta check below) | §8 of this doc; `NORTHSTAR_SYSTEM_MAP.md` P1 row |
+| 3 | Ghoul system | NATIVE LAW (meter/feed/buckets/pose gate) + spec | `native/include/bannon_ghoul.h` · `native/tests/test_uvpw_ghoul.cpp` |
+| 4 | Stat effects / context tags | NATIVE LAW (effect stacking + payloads) + spec | `native/include/bannon_stateffects.h` · `native/tests/test_uvpw_ghoul.cpp` |
+| 5 | Reversal meter | NATIVE LAW + test | `native/include/bannon_reversal.h` · `native/tests/test_uvpw_core.cpp` |
+| 6 | Tom and Jerry / Gorlando contraptions | NATIVE LAW + test | `native/include/bannon_contraption.h` · `native/tests/test_uvpw_hazards.cpp` |
+| 7 | Impalement | NATIVE LAW + test | `native/include/bannon_impalement.h` · `native/tests/test_uvpw_hazards.cpp` |
+| 8 | Create-A-Deathmatch presets + sharing | SPEC ONLY (UE-side follow-up) | §11.1 of this doc |
+| 9 | Tournament + Tapes modes | SPEC ONLY (UE-side follow-up) | §15 of this doc |
+| 10 | Down states | NATIVE LAW + test | `native/include/bannon_downstate.h` · `native/tests/test_uvpw_core.cpp` |
+| 11 | Helping-hand aim assist | NATIVE LAW + test | `native/include/bannon_aimassist.h` · `native/tests/test_uvpw_core.cpp` |
+| 12 | Stalling grapples + catch counters | NATIVE LAW + test | `native/include/bannon_stall.h` · `native/tests/test_uvpw_core.cpp` |
+| 13 | Portals | SPEC ONLY (UE-side follow-up) | §16 of this doc |
+| 14 | Surface-aware damage + persistent debris | NATIVE LAW + test | `native/include/bannon_surface.h` · `native/tests/test_uvpw_hazards.cpp` |
+| 15 | FBX/GLTF model import | SPEC ONLY (aligns with Bannon's existing GLB import work) | §15 of this doc |
+| 16 | This design doc as a repo doc | DONE | `docs/northstars/UVPW_DESIGN.md` |
+
+**Shot Caller delta check (item 2):** Bannon's implementation (Lane C, PR #107; W5, PR #117) is a LIVE in-match variant — one spot at a time, ≤6 steps, 20 s window, off-script forfeits the bonus and raises chaos, GAS ability with a 10 s `Bannon.SpotBonus` tag. UVPW's documented form is PRE-MATCH: both players jointly call 3 spots before the match, a shared 3-slot bar, a promoter bonus on completion, match points building into a SHARED bucket, and the called spots dynamically loading into the world at a threshold (§8). The two agree on the core (called spots, shared effort, bonus on completion) and differ on when the calling happens and how the spots arrive. No code change was made to Bannon's Shot Caller in this PR — reconciling the live variant with UVPW's pre-match 3-spot form (pre-match loadout menu, shared match-points bucket, dynamic load-in) is a named follow-up for the combat lane, not a silent rewrite of a merged, tested system. The attribution is corrected in the docs: UVPW documented Shot Caller first (Apr 2021 unnamed, Apr 2022 named, Jun 2026 spot-caller thread); Bannon's implementation is original code from the described mechanic.
+
+**Spec-only items (no native law — they don't fit the native pattern cleanly):** Create-A-Deathmatch presets/sharing (editor UI + preset sharing service), Tournament + Tapes modes (mode structure + UI), Portals (area-transition + level streaming), FBX/GLTF import (asset pipeline). Each is specified in its section above; all are UE-side follow-ups. The cinematic ghoul cameras, the full context-tag GAS architecture, the XP store UI, Spotify/MP3 entrance music, and the mod.io/Steam Workshop integration remain out of scope as listed below.
+
 **Out of scope for this wire-up (UE-side follow-ups, no toolchain here):** cinematic ghoul cameras, the full context-tag GAS architecture, the Create-A-Deathmatch editor UI, the XP store UI, Spotify/MP3 entrance music, the Steam Workshop/mod.io integration.
 
 ## 26. Confidence & gaps
@@ -360,13 +387,13 @@ Full findings: `NECKBREAKER_RESEARCH.md`. Headlines beyond the deep-dive:
 
 **Hard stops hit:** Wayback Machine bot-blocked (2026-11-19 evening — do not retry); Pro Fyter videos likely deleted/unlisted; two age-restricted official videos (descriptions only; login required, task forbids); bethebooker UVPW thread still not located; X thread replies behind login wall; YouTube comments unreadable without login; UVPW Discord not joined per constraints.
 
-**Transcription caveat:** podcast transcripts used Whisper tiny model — readable but garbles some words; uncertain words are flagged in `UVPW_RESEARCH.md`, and multi-speaker passages are attributed only where clearly Gackdaw's.
+**Transcription caveat:** podcast transcripts used Whisper tiny model — readable but garbles some words; uncertain words are flagged in `UVPW_RESEARCH.md` (research workdir), and multi-speaker passages are attributed only where clearly Gackdaw's.
 
 ## 27. Source index (key URLs)
 
-- UVPW research report: `UVPW_RESEARCH.md` (this workdir) — 32 subsections, every fact sourced.
-- Neckbreaker research report: `NECKBREAKER_RESEARCH.md` (this workdir).
-- File-hunt log: `FILE_HUNT_LOG.md` (this workdir).
+- UVPW research report: `UVPW_RESEARCH.md` (research workdir) — 32 subsections, every fact sourced.
+- Neckbreaker research report: `NECKBREAKER_RESEARCH.md` (research workdir).
+- File-hunt log: `FILE_HUNT_LOG.md` (research workdir).
 - Original deep-dive: `~/workspace/research_notes/neckbreaker-ultraviolence-deep-dive-20261119-1609/report.md`.
 - MDK Club interview (Jan 28, 2020, earliest): https://www.youtube.com/watch?v=IOGEdwWTIDg
 - Dre41 second interview (Apr 10, 2021, richest pre-2022 source): https://www.youtube.com/watch?v=N9ynRoeCbso
@@ -386,4 +413,4 @@ Full findings: `NECKBREAKER_RESEARCH.md`. Headlines beyond the deep-dive:
 - Neckbreaker Steam page: https://store.steampowered.com/app/3083730/Neckbreaker_Visceral_Pro_Wrestling/
 - Neckbreaker SteamDB: https://steamdb.info/app/3083730/
 - SmackTalks Apr 2025 news video (Neckbreaker Spike coverage): https://www.youtube.com/watch?v=9pX1wLQBi_E
-- Transcripts + tweet JSONs + video metadata: `sources/` (this workdir, 5 MB).
+- Transcripts + tweet JSONs + video metadata: `sources/` (research workdir, 5 MB).

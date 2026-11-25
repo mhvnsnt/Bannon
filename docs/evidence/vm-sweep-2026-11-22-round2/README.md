@@ -1,4 +1,4 @@
-# VM sweep round 2 — finished-lane harness evidence (Lane C)
+# VM sweep round 2 — verify-harness evidence (Lane C)
 
 Landed 2026-11-22 from the Oracle VM (`bannon-oracle-vm`) by Disk Cleanup
 Lane C (re-run). These are the scripts, logs, reports and screenshots of
@@ -31,6 +31,14 @@ were deleted only after this PR's blobs were verified on origin
   The `node_modules/` (Playwright, regenerable) was deleted, not landed.
 - `skinning-harness/` — skinning play harness (`play_skinning.cjs`) and the
   `live-m1/` / `live-m2/` / `v2-m1/` skin reports + run logs.
+
+- `preview-clips-harness/` — the harness that verified the 4,831-clip
+  preview bank deploy on the VM (`check-clips-vm.js`, `harness-vm.log`,
+  `chrome.log`, `shots/`). The `.chrome-profile/` browser cache (~110 MB)
+  was deleted, not landed.
+- `v91-verify/` — the harness that verified creator v9.1 live
+  (`verify91-vm.js`, `verify91-vm.log`, `chrome.log`, `shots/`). The
+  `chrome-profile/` browser cache (~48 MB) was deleted, not landed.
 
 ## Also in this PR (outside this directory)
 
