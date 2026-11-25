@@ -55,3 +55,17 @@ The owner was shown the referee side by side: the big web copy of referee_f_10 n
 - North Star findings (lane running 2026-11-23): the named list of the North Star documents, what each one says, the inventory of the owner's mechanics, and how each one sits on its industry-standard base. When that lane reports, append its summary to this addendum — do not leave it in a side record only.
 - The GitHub billing / spending-limit decision (owner, asked 2026-11-23): fix the billing, or move the Integrity check onto the self-hosted runner.
 - TerraBox sign-in: the owner was asked for a one-time Google code (2026-11-23) and has not sent it. Backup transfer route only — the GitHub/runner route is the way the merge lands.
+
+## Tripo inventory (2026-11-23)
+
+Owner-confirmed: "Triple 3D" is **Tripo** (Tripo AI / Tripo3D Studio) — spoken as
+"Triple" through speech-to-text; every document says Tripo. The owner's original/book
+characters are Tripo-made statues (zero skinned bones), being upgraded to the 2K26
+rig, BANNON first. **Inventory: `assets/models/TRIPO_INVENTORY.md`** — **120
+Tripo-confirmed files** (52 documented in `assets/models/` top level + 67 attires in
+`assets/characters/` + 1 in model_sources.json), 82 UNKNOWN top-level files (no doc
+names them Tripo — parsing will resolve them via `tripo_` material names), 1 NOT
+TRIPO. Measured 3 (all ~18k tris — the "500k+" claim does not hold); 199 still owed
+by browser download in batches. Attire order: Tripo first, then 2K26/2K mods, then
+lesser-quality last. **Lands via Bucket D follow-up push** — Bucket A already went up
+without it.

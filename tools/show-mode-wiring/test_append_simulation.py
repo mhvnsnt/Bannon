@@ -30,9 +30,13 @@ import os, shutil, subprocess, sys, tempfile
 DIR = os.path.dirname(os.path.abspath(__file__))
 BSMW = '/tmp/bsmw'
 
-# Real first lines, fetched from muse/web-upgrade 2026-11-23.
+# Real first lines, fetched from muse/web-upgrade 2026-11-23 — except
+# ENTRANCE, which is the LIVE engine's header (verified fresh 2026-11-23:
+# the live build has NO "v2"; every workspace copy of the brick, live
+# build + .live-check/sim, reads "ENTRANCE —". The script's marker is the
+# bare prefix, a substring of both forms).
 HEADERS = {
-    'BANNON_2K26_ENTRANCE.html': '<!-- BANNON · 2K26 ENTRANCE v2 — WWE 2K26 Create-An-Entrance',
+    'BANNON_2K26_ENTRANCE.html': '<!-- BANNON · 2K26 ENTRANCE — WWE 2K26 Create-An-Entrance data + editor (2026-11-20, 2K26-everything sweep lane)',
     'BANNON_2K26_CHAMPIONSHIPS.html': '<!-- BANNON · 2K26 CHAMPIONSHIPS — WWE 2K26 belts',
     'BANNON_2K26_MATCHTYPES.html': '<!-- BANNON · 2K26 MATCH TYPES — WWE 2K26 match types',
     'BANNON_2K26_CREATION_EXT.html': '<!-- BANNON · 2K26 CREATION SUITE EXTENDED — everything',
@@ -46,7 +50,7 @@ HEADERS = {
     'BANNON_2K26_CREATION.html': '<!-- BANNON · 2K26 CREATION — the complete 2K26 creation system',
 }
 ENGINE_LIVE_MARKERS = [
-    '<!-- BANNON · 2K26 MODES', '<!-- BANNON · 2K26 ENTRANCE v2',
+    '<!-- BANNON · 2K26 MODES', '<!-- BANNON · 2K26 ENTRANCE',
     '<!-- BANNON · 2K26 CHAMPIONSHIPS', '<!-- BANNON · 2K26 MATCH TYPES',
     '<!-- BANNON · 2K26 CREATION SUITE EXTENDED',
     '<!-- BANNON · 2K26 SDB STRINGS',

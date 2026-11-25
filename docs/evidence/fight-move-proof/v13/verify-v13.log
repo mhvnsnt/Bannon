@@ -1,0 +1,86 @@
+  chrome up on 9229
+  ok: page load 2s
+  ok: threeReady 0s
+  ok: bannonModel 0s
+  app.js marker: app.js?v=13
+PASS  v13 served
+== 1. non-practice regression: 2k26_2k26_german_suplex_7 ==
+  ok: preview started 7s
+  probe: {"view":"slots","practiceStaged":false,"preview":"2k26_2k26_german_suplex_7","chip":"PREVIEWING: 2K26 GERMAN SUPLEX 7","attHips":[0.5,2.34,1],"oppHips":[1.03,2.32,1.45],"hipsDist":0.7,"attArmQ":[-0.84,-0.17,0.35,-0.38],"attPos":[0.5,1],"attYaw":0,"oppPos":[-0.5,-1],"oppYaw":-1.107,"oppVisible":true,"matY":1.07,"attMinY":1.07,"oppMinY":1.07}
+PASS  non-practice contact (hipsDist<=0.8)
+PASS  non-practice grounded
+  shot: v13-nonpractice.png
+== 2. practice face-off AFTER a preview (flag-order fix) ==
+  ok: practice staged 0s
+  face-off: {"view":"practice","practiceStaged":true,"preview":null,"chip":null,"attHips":[0.98,2.42,0],"oppHips":[-0.98,2.42,0],"hipsDist":1.96,"attArmQ":[0.27,0,0,0.96],"attPos":[1,0],"attYaw":0,"oppPos":[-1,0],"oppYaw":0,"oppVisible":true,"matY":1.07,"attMinY":1.07,"oppMinY":1.07}
+PASS  both bodies visible at face-off
+PASS  attacker at practice spot (1,0)
+PASS  opponent at practice spot (-1,0)
+  shot: v13-practice-faceoff.png
+== 3. practice preview: 2k26_vader_bomb (6.53s, two performers) ==
+  ok: preview started 3s
+  probe early: {"view":"practice","practiceStaged":true,"preview":"2k26_vader_bomb","chip":"PREVIEWING: VADER BOMB","attHips":[0.54,2.4,1],"oppHips":[0.61,1.19,1.45],"hipsDist":1.29,"attArmQ":[-0.73,-0.17,0.16,-0.65],"attPos":[0.5,1],"attYaw":0,"oppPos":[-0.5,-1],"oppYaw":-1.107,"oppVisible":true,"matY":1.07,"attMinY":1.07,"oppMinY":1.07}
+PASS  practice preview stages attacker at clip home (0.5,1)
+PASS  practice preview stages receiver at clip home (-0.5,-1)
+PASS  receiver yaw = baked theta_r (-1.107)
+  shot: v13-practice-vader-early.png
+  probe mid: {"view":"practice","practiceStaged":true,"preview":"2k26_vader_bomb","chip":"PREVIEWING: VADER BOMB","attHips":[1.16,1.31,0.8],"oppHips":[0.59,1.31,1.46],"hipsDist":0.87,"attArmQ":[-0.6,0.41,0.24,-0.65],"attPos":[0.5,1],"attYaw":0,"oppPos":[-0.5,-1],"oppYaw":-1.107,"oppVisible":true,"matY":1.07,"attMinY":1.07,"oppMinY":1.07}
+PASS  attacker pose advances over time
+PASS  receiver pose advances over time
+PASS  mid-clip grounded
+  shot: v13-practice-vader-mid.png
+  probe late: {"view":"practice","practiceStaged":true,"preview":"2k26_vader_bomb","chip":"PREVIEWING: VADER BOMB","attHips":[0.54,2.4,1],"oppHips":[0.61,1.19,1.45],"hipsDist":1.29,"attArmQ":[-0.74,-0.15,0.12,-0.64],"attPos":[0.5,1],"attYaw":0,"oppPos":[-0.5,-1],"oppYaw":-1.107,"oppVisible":true,"matY":1.07,"attMinY":1.07,"oppMinY":1.07}
+  shot: v13-practice-vader-late.png
+  after stop: {"view":"practice","practiceStaged":true,"preview":null,"chip":null,"attHips":[0.98,2.42,0],"oppHips":[-0.98,2.42,0],"hipsDist":1.96,"attArmQ":[0.27,0,0,0.96],"attPos":[1,0],"attYaw":0,"oppPos":[-1,0],"oppYaw":0,"oppVisible":true,"matY":1.07,"attMinY":1.07,"oppMinY":1.07}
+PASS  stop restores attacker to practice spot (1,0)
+PASS  stop restores opponent to practice spot (-1,0)
+PASS  opponent stays visible after stop (practice)
+== 4. colon-form clip (lane-B contract form) plays ==
+  ok: colon preview started 0s
+  colon probe 1: {"attArmQ":[-0.76,-0.13,0.11,-0.62],"attHips":[0.6,2.4,1],"oppHips":[0.61,1.19,1.45],"preview":"__colon_test"}
+  colon probe 2: {"attArmQ":[-0.62,-0.18,0.2,-0.74],"attHips":[0.69,2.4,1],"oppHips":[0.61,1.19,1.45]}
+PASS  colon-form clip drives bones (arm != bind)
+PASS  colon-form clip advances over time
+  shot: v13-colon-form.png
+== 5. UI tap: 2k26 trial row WITH a clip (abdullah-the-butcher) ==
+  ok: page load (abdullah) 0s
+  ok: threeReady (abdullah) 0s
+  ok: bannonModel (abdullah) 0s
+  ok: practice staged (abdullah) 0s
+  picked 2k26 row with clip: 2k26_2k26_elbow_smash_7
+PASS  a 2k26 trial row with a clip exists
+  after tap: {"preview":"2k26_2k26_elbow_smash_7","chip":"PREVIEWING: 2K26 ELBOW SMASH 7","attArmQ":[-0.74,0.22,0.05,-0.63],"attPos":[0.5,1],"oppPos":[-1,0]}
+PASS  tap on 2k26 trial row starts its preview
+PASS  tap preview drives bones (arm != bind)
+PASS  tap preview uses clip-home staging
+  shot: v13-practice-tap-2k26.png
+== 6. phone-size pass (390x844) ==
+  ok: preview started 0s
+  phone probe: {"preview":"2k26_vader_bomb","attPos":[0.5,1],"oppPos":[-0.5,-1],"attHips":[0.54,2.4,1],"oppHips":[0.61,1.19,1.45]}
+  shot: v13-phone-practice-vader.png
+== 7. RACE: fresh page, immediate preview while opp GLB loads ==
+  ok: page load (race) 2s
+  ok: threeReady (race) 0s
+  ok: bannonModel (race) 0s
+  ok: practice staged (race) 1s
+  opp state at preview start: {"oppLoaded":false,"oppLoading":true}
+PASS  race is live (opp GLB not yet loaded)
+  ok: race preview started 0s
+  race s0: {"elapsed":1.68,"preview":"__animit_4022","attHips":[0.18,2.3,0.51],"attQuat":[0,0,0,1],"oppVisible":null,"oppPos":null}
+  race s1: {"elapsed":2.96,"preview":"__animit_4022","attHips":[0.11,2.31,0.54],"attQuat":[0,0,0,1],"oppVisible":null,"oppPos":null}
+  race s2: {"elapsed":4.23,"preview":"__animit_4022","attHips":[0.04,2.39,0.38],"attQuat":[0,0,0,1],"oppVisible":null,"oppPos":null}
+  race s3: {"elapsed":5.59,"preview":"__animit_4022","attHips":[0.2,2.39,0.13],"attQuat":[0,0,0,1],"oppVisible":null,"oppPos":null}
+  shot: v13-race-mid.png
+  race s4: {"elapsed":8.21,"preview":"__animit_4022","attHips":[2.12,2.31,0.13],"attQuat":[0,0,0,1],"oppVisible":true,"oppPos":[-1,0]}
+  race s5: {"elapsed":9.5,"preview":"__animit_4022","attHips":[2.22,2.3,0.19],"attQuat":[0,0,0,1],"oppVisible":true,"oppPos":[-1,0]}
+  race s6: {"elapsed":null,"preview":null,"attHips":[0.98,2.42,0],"attQuat":[0,-1,0,0],"oppVisible":true,"oppPos":[-1,0]}
+  race s7: {"elapsed":null,"preview":null,"attHips":[0.98,2.42,0],"attQuat":[0,-1,0,0],"oppVisible":true,"oppPos":[-1,0]}
+  race s8: {"elapsed":null,"preview":null,"attHips":[0.98,2.42,0],"attQuat":[0,-1,0,0],"oppVisible":true,"oppPos":[-1,0]}
+PASS  opponent GLB arrived mid-preview (race actually fired)
+PASS  attacker yaw stays 0 while the preview plays (never re-faced)
+PASS  root travel follows the file (+x, not mirrored)
+  race after end: {"preview":null,"attPos":[1,0],"oppPos":[-1,0],"oppVisible":true}
+PASS  race: practice spots restored after clip end
+== JS exceptions seen: 0 ==
+PASS  zero uncaught JS exceptions
+RESULT: 27 PASS, 0 FAIL

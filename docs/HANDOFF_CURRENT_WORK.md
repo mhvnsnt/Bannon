@@ -651,3 +651,82 @@ The owner was shown the referee side by side: the big web copy of referee_f_10 n
 - Known-stale (left alone, noted here): `docs/northstars/STEAM-NECKBREAKER-ADDENDUM.md` still says UVPW has "no Steam page" and is "on indefinite hold" (private page exists; cancelled) — its operative conclusion (nothing to download) is unchanged; `docs/northstars/VERIFICATION_2026-11-19.md` is Lane C's dated evidence log and was left as a historical record.
 
 **Next**: Mars reviews the PR. After merge, the UE-side follow-ups (ghoul cameras, context-tag GAS, Create-A-Deathmatch UI, Tournament/Tapes modes, Portals) need a machine with the UE toolchain; the Shot Caller pre-match reconciliation needs the combat lane.
+
+## Tripo inventory (2026-11-23) — every model made with Tripo, logged
+
+Owner-confirmed 2026-11-23: "Triple 3D" is **Tripo** (Tripo AI / Tripo3D Studio). The
+owner says it "Triple" because he talks to us with speech-to-text; every document
+says **Tripo**, not "Triple". "Triple 3D" appears nowhere in writing (0 hits in the
+repo on either branch, 0 hits in the workspace) — there is no misnomer to correct in
+any repo doc. "Triple Threat" is a match type and "Triple XXX" is a wrestler
+character; neither is Tripo.
+
+What Tripo means here: the owner's own original/book characters were made with
+Tripo AI. A raw Tripo model is a **statue** — zero skinned bones, cannot move, fight,
+or play — and is being upgraded to the 2K26 rig (175 joints), BANNON first, per the
+plan in `~/workspace/bannon-models-2k26-level.md`. Original attires stay Tripo
+models. No agent should ever have to ask the owner again which models are Tripo —
+the inventory is the answer.
+
+**Inventory: `assets/models/TRIPO_INVENTORY.md`** (repo doc, next to
+`CANON_MODELS.md`). Counts, verified 2026-11-23 from the repo tree (both branches),
+`CANON_MODELS.md`, the `assets/characters/CHARACTER_IMPORT_LOG.md` (2026-11-19), and
+`src/data/model_sources.json` (web):
+
+- **120 Tripo-confirmed files in all.** `assets/models/` top level: 135 .glb (identical
+  on main + `muse/web-upgrade`) — **52 Tripo** (21 named in CANON_MODELS.md + 31
+  `_repaired`/`_rigready`/`_rig28`/`_skinned`/`_v2`/`_rigged` derivatives), **82
+  UNKNOWN** (no repo doc names them Tripo — not a guess, not a "no"), **1 NOT TRIPO**
+  (`SOMBRA_NEGRA.glb`, import log: "non-Tripo base"). `assets/characters/`: **67 Tripo
+  attires** across 30 characters (50 rigged, 17 static-needs-rig) + 1 more
+  (`pablo/pablo_minotaur.glb`, named only in model_sources.json). NOT Tripo:
+  `pantera_attire02.glb` (22-joint WH rig build), `pantera_tail.glb`, and everything
+  under `assets/models/2k19/`/`2k20/`/`2k22/`/`2k26/` (2K-extracted stock).
+- **Measured: 3 of 202 files in scope.** BANNON 17,984 tris / 15 named parts / 0 bones;
+  ONYX 17,999 tris / 1 mesh / 0 bones; CAIN_ELIAS_gear 18,000 tris / 58-joint Mixamo
+  skin. The earlier "500k+ tris" claim does NOT hold for these three — all ~18k tris,
+  no decimation needed for them; do not repeat it for the rest. **Still owed: 199
+  files** (49 Tripo top-level + 82 unknown + 68 attires) — browser download in
+  batches (connector withholds GLB binaries; this lane cannot use a browser). Parsing
+  the 82 UNKNOWN also resolves their provenance (real Tripo exports carry `tripo_`
+  material/mesh names).
+- Enumeration caveat: the full tree walk was stopped by a GitHub rate limit (HTTP 429)
+  after ~240 calls; 14 top-level dirs (`anims`, `arena_props`, `crowd`, `dropins`,
+  `env`, `face`, `koc2`, `mdickie_bases`, `mdickie_char`, `parts`, `props`, `vpw2`,
+  `wmxix`, `2k22`) were never attempted and 55 subdirs were never listed. The 328
+  (main) / 453 (web) .glb tree totals are lower bounds. The 135 top-level count is
+  complete and verified. The owed directories are listed in §6 of the inventory.
+- Full enumeration record: `~/workspace/bannon-tripo-inventory/repo-enumeration.md`
+  (1,611 lines). Inventory source: `~/workspace/bannon-tripo-inventory/TRIPO_INVENTORY.md`
+  (build script `build_inventory.py`).
+
+**Landing: Bucket D follow-up push** (staging:
+`~/workspace/bannon-424-merge-prep/buckets/D/`, file
+`assets__models__TRIPO_INVENTORY.md` → repo `assets/models/TRIPO_INVENTORY.md`).
+Bucket A already went up without it, so this section of the handoff needs the same
+follow-up push to reach the repo. Attire order rule (owner 2026-11-23, applies to
+every character): (1) Tripo models FIRST (forefront, default/first attire), (2) then
+2K26 and 2K mod models, (3) then all lesser-quality stuff last.
+
+## Attire order rule + cross-game pull-in (synthesis, 2026-11-23)
+
+**Attire order rule (owner decision, 2026-11-23, applies to every character):**
+(1) Tripo models FIRST — forefront, default/first attire; (2) then 2K26 and
+2K mod models; (3) then all lesser-quality stuff last. Original Tripo attires
+are never replaced, only upgraded. Full rule doc (push-ready):
+`assets/models/ATTIRE_ORDER_RULE.md` — rides the Bucket D follow-up push
+with the Tripo inventory, NOT the workflow file.
+
+**Cross-game pull-in result (2026-11-23): 0 of the 39 missing characters have
+a model in any other game.** The 39 (34 roster procedural-only + 5 canon
+non-roster) are Bannon-original characters — they do not exist in Western
+Heart, AshLanev2, WrestleMania XIX, or No Mercy. They need NEW models made,
+Tripo first. The AshLanev2 alternates flagged as pull-in candidates (Onyx
+corset/straightjacket/street, Cain snakeskin, Maime tattered, Cody
+sober/stressed, Bannon muscular) are ALREADY in Bannon's `assets/models/` —
+nothing to pull. The 45 web-only characters get their models from the PR #424
+merge, not a pull-in; their slot assignments (Slot 1 = Tier 2 verified file,
+no Tripo exists for any of them) are filled in the rule doc table. One open
+lead: D-Lo Brown may be among the 126 WMXIX OBJs — the slot→name map is
+unresolved (lives in Western Heart teardown docs). Full manifest:
+`~/workspace/bannon-attire-pull/pull-in-manifest.md`.

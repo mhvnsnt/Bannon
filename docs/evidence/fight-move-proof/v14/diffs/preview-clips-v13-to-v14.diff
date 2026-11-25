@@ -1,0 +1,27 @@
+--- /home/hatch/workspace/arcade-fight-move-2k26/lane-proof/deploy/PREVIEW_CLIPS.md	2026-11-24 01:41:07.464207698 +0000
++++ PREVIEW_CLIPS-v14.md	2026-11-24 02:24:13.927278904 +0000
+@@ -76,6 +76,24 @@
+ - Clip space: the ring mat top is y = 0; the player adds the mat height.
+   The attacker starts at the model's home spot (x +0.5, z +1.0); the
+   receiver starts opposite (x -0.5, z -1.0), facing the attacker.
++- `_staging` (v14, 2026-11-23): a paired move may carry a top-level
++  `_staging` block giving the receiver's TRUE placement in move space
++  (2K26 rig scale, metres, glTF frame), derived from the attacker's
++  `J_Opponent` locator — the two clips are each recorded in their own
++  local space and do NOT share an origin. When present, the player
++  places the receiver's body at `_staging.receiver` (offset + yaw,
++  relative to the attacker, offset scaled by the body's fitObject
++  scale) instead of the hardcoded (-0.5, -1.0) spot:
++  ```json
++  "_staging": { "receiver": { "position": [0.3639, 0.0, -1.2176], "yaw_deg": 0 } }
++  ```
++  (Motion 4022 "Suplex 8": 1.27 m, yaw 0 — exact to 2.1 mm / 0.13 deg
++  over the full 10 s clip. The hardcoded spot is 2.24 m + extra yaw
++  and misses contact.) Clips without `_staging` keep the hardcoded
++  spot. NOTE: the receiver's Hips-p track is a WORLD offset, applied
++  in the model's local frame — correct while the staging yaw is 0; a
++  future clip with nonzero staging yaw needs its Hips-p rotated by
++  -yaw before sampling (player follow-up, not yet built).
+ 
+ ## Who produces the clips
+ 

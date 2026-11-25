@@ -40,6 +40,10 @@ row lands only for keys/URLs not already present. The 9 originals already
 exist in the engine (CHAR_META / MOVESET_DB / ROSTER_SPEC), so the brick
 registers nothing for them — only their models + target heights land.
 
+Adapted 2026-11-21 (PR #198 fix): NEW_CANON carries the 9 JOEMASHUPS
+canon characters (the wave-2 entries arrived later, via the #215
+merge — NEW_CANON is now the union of both lists).
+
 Merged 2026-11-21 (wave 2): this is the models lane's REFRESHING
 version (re-running replaces the generated sections from the current
 JSON) plus the frontend lane's canon backfill from the web-upgrade
