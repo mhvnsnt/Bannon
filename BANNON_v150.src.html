@@ -61237,6 +61237,348 @@ window.__deriveVariant = async function(key){
 
 <script>
 // ============================================================================================
+// BANNON_PAIR_STAGING — 2K26 pair staging for the player (2026-11-25/26, clip-source-positions lane).
+//
+// Mars named the root cause of the bad placements: the STAGING IN BANNON'S OWN CODE. The pair
+// files carry `_staging` (receiver offset + `_staging.ring` with origin/yaw/ground_y) but the
+// player ignored it. This block is the wiring: it READS `_staging` and stages the pair from it.
+//
+// WHAT IT DOES
+//   - loadPair(pairId): fetch assets/moves/2k26/pairs-animit/<pairId>.json (plain fetch; the
+//     pair files are plain JSON, not .jgz). Soft-fails to null — the pairs-animit directory is
+//     NOT on origin main yet (verified 404, 2026-11-26); it lands with the parent PR that
+//     assembles the placements lane's pairs. The loader resolves the moment they land; nothing
+//     here hardcodes a pair.
+//   - stagingFor(pair): validated `_staging` (receiver offset/yaw + ring origin/yaw/ground_y/
+//     zone), or null when the pair carries none.
+//   - ringPlacement(pair, bodyScale): PURE staging math — attacker + receiver armature
+//     transforms + ground, from `_staging` only. Same math as the render lane's
+//     render_fixed.py (ry() / pre_rotate_root), so the Blender probe and the player agree.
+//   - rotateRootTracks(pair): the §2.4 yaw fix at the staging boundary — a copy of the pair
+//     with every `_root.p` pre-rotated by the staging yaw, for any consumer that applies
+//     `_root.p` in WORLD space. The pair files on disk are NOT changed. Consumers that apply
+//     root motion through the bone hierarchy (clipBones local offsets — the scene graph
+//     rotates those by the armature yaw already) must NOT pre-rotate: that would double it.
+//   - stagePair(a, d, pair): apply a ring placement to two live fighters. Falls back to
+//     nothing (returns {ok:false, reason:'no-staging'}) when the pair carries no `_staging` —
+//     the old behaviour (dock/spawn spots) is then untouched.
+//
+// YAW CONVENTION (one boundary, then everything is glTF yaw)
+//   Pair JSONs carry the SOLVER yaw in `_staging.ring.yaw_deg`. The glTF yaw the renderer and
+//   the engine use is its negative: yawGltf = (-yawSolver) % 360. The conversion happens once,
+//   inside stagingFor/ringPlacement; every rotation below uses glTF yaw with
+//   rotY(x,z) = (x*cos + z*sin, -x*sin + z*cos) — the same formula as render_fixed.py ry().
+//
+// FACING (no facing change — this reproduces the render-verified orientation exactly)
+//   The renderer stages the armature at rotation = yaw_gltf and the re-renders read correctly.
+//   In the player m.rotation.y = f.facing (+ userData.yawOffset, which nothing ever sets —
+//   effective 0), so stagePair sets f.facing = yawGltf (radians), and the receiver
+//   f.facing = yawGltf + receiver.yaw_deg. Do NOT "correct" this with +PI/2: the pair frame's
+//   +Z "forward" is the frame axis, not a facing re-derivation — adding PI/2 would rotate the
+//   pair 90 deg off the render-verified staging.
+//
+// SURFACE (read from staging, never hardcoded per move)
+//   `_staging.ring.ground_y` IS the surface height (mat 0, ringside floor -1.067). stagePair
+//   sets f.zoneY = ground_y, so root.position.y = RING.floorY + ground_y. The engine's own
+//   ZONE_Y.FLOOR is -0.85 — 21.7 cm off the measured 2K26 ring — so the staging value wins
+//   wherever a pair carries one. Only the zone LABEL (RING/APRON/FLOOR) is mapped from
+//   `_staging.ring.zone` into engine vocabulary; the height always comes from staging.
+//
+// BODY SCALE
+//   The receiver offset is in move space (2K26 rig scale). It is scaled by the attacker's
+//   live model scale (f.model.scale.x — updateFighterModel sets it from fitScale *
+//   MODEL_CFG.userScale; practice-play Bannon is ~1.23x). The yaw is a rotation, not a
+//   length: it is never scaled.
+//
+// SCOPE — PLACEMENT ONLY. No arc/deliver controls, no joystick input of any kind lives here.
+//   (Mars, 2026-11-25 23:51: the suplex arc is controlled by the FORKLIFT joystick — Bannon
+//   has TWO joysticks, movement + forklift, and the movement joystick does NOT affect the
+//   arc. Nothing in this block reads a joystick or assumes otherwise.)
+//
+// KNOWN GAP — the live-match dock (reported, not hacked around)
+//   In a live match the receiver is placed by dockReceiver (K26 combat brick, inside its
+//   IIFE — not reachable from this block) at attacker pos + facing * 0.62 m, facing + PI.
+//   Its BANNON_DOCK_OFFSETS seam carries only a straight-ahead DISTANCE — `angle` is read
+//   but never used in the position math — so it cannot express these offsets: all four
+//   2K26 pairs put the receiver BEHIND/LEFT of the attacker in pair space (4022:
+//   (0.36, -1.22); 55257__025: (-0.01, -1.11); 55256__080: (-0.83, -0.02);
+//   55256__100: (-0.91, -0.02)), never ahead. The follow-up is a one-line change in the
+//   canonical brick tools/retarget/bricks/BANNON_K26_COMBAT.js (dockReceiver must rotate
+//   the facing vector by off.angle) + re-run inject_k26_combat.py; hand-editing the injected
+//   brick inside this file would be overwritten by the next inject. Until then,
+//   stagedReceiverSpot(a) exposes the true spot for whoever owns the dock, and stagePair
+//   is the placement API for staged-pair playback (preview/practice), where the pair is
+//   deliberately placed — the flow the pair files were built for.
+// ============================================================================================
+(function(){
+'use strict';
+if (window.BANNON_PAIR_STAGING) return;   // idempotent — never double-install
+
+var VERSION = '1.0.0';
+var PAIRS_DIR = 'assets/moves/2k26/pairs-animit/';
+var _cache = {};          // pairId -> pair JSON (or false = fetch failed)
+var _activePair = null;   // pair JSON currently staged (null = no staged pair)
+
+function _num(v, dflt){
+  var n = (typeof v === 'number') ? v : parseFloat(v);
+  return isFinite(n) ? n : dflt;
+}
+function _vec3(v){
+  if (!v || v.length < 3) return null;
+  var x = _num(v[0], NaN), y = _num(v[1], NaN), z = _num(v[2], NaN);
+  if (!isFinite(x) || !isFinite(y) || !isFinite(z)) return null;
+  return [x, y, z];
+}
+/* Solver yaw (what the pair JSONs carry) -> glTF yaw (what the renderer and the
+   engine use). The solver rotates pair-space (x,z) by (x*cos - z*sin, x*sin + z*cos);
+   the glTF yaw about +Y is its negative. */
+function solverYawToGltf(yawDeg){
+  var g = ((-_num(yawDeg, 0)) % 360 + 360) % 360;
+  return g;
+}
+/* Rotate a pair-space (x,z) by a glTF yaw about +Y. Identical math to
+   render_fixed.py ry(): (x*cos + z*sin, -x*sin + z*cos). */
+function rotY(x, z, yawDeg){
+  var a = _num(yawDeg, 0) * Math.PI / 180;
+  var ca = Math.cos(a), sa = Math.sin(a);
+  return [x * ca + z * sa, -x * sa + z * ca];
+}
+
+/* Validate + normalise a pair's `_staging`. Returns null when the pair carries no
+   usable staging (callers then keep the old behaviour). Never throws. */
+function stagingFor(pair){
+  try{
+    if (!pair || !pair._staging) return null;
+    var st = pair._staging;
+    var recv = st.receiver || null;
+    var recvPos = recv ? _vec3(recv.position) : null;
+    if (!recvPos) return null;
+    var ring = st.ring || null;
+    var origin = ring ? _vec3(ring.origin) : null;
+    var yawSolver = ring ? _num(ring.yaw_deg, 0) : 0;
+    return {
+      receiver: { position: recvPos, yawDeg: recv ? _num(recv.yaw_deg, 0) : 0 },
+      ring: ring ? {
+        zone: String(ring.zone || 'CENTER'),
+        origin: origin || [0, 0, 0],
+        yawSolverDeg: yawSolver,
+        yawGltfDeg: solverYawToGltf(yawSolver),
+        groundY: _num(ring.ground_y, origin ? origin[1] : 0),
+        pad: ring.pad || null,
+        receiverT0: ring.receiver_t0 || null
+      } : null
+    };
+  }catch(e){ return null; }
+}
+
+/* PURE staging math: where do the two armatures go? Returns null when the pair
+   carries no `_staging`. bodyScale scales the receiver offset ONLY (the yaw is a
+   rotation, not a length). Attacker goes to the ring origin; receiver to
+   origin + R_yaw(receiver offset * scale); ground from ring.ground_y. */
+function ringPlacement(pair, bodyScale){
+  var st = stagingFor(pair);
+  if (!st) return null;
+  var s = _num(bodyScale, 1);
+  if (!isFinite(s) || s <= 0) s = 1;
+  var yawG = st.ring ? st.ring.yawGltfDeg : 0;
+  var yawR = yawG * Math.PI / 180;
+  var ox = 0, oy = 0, oz = 0;
+  if (st.ring){ ox = st.ring.origin[0]; oy = st.ring.origin[1]; oz = st.ring.origin[2]; }
+  var groundY = st.ring ? st.ring.groundY : 0;
+  var rx = st.receiver.position[0] * s, rz = st.receiver.position[2] * s;
+  var r = rotY(rx, rz, yawG);
+  var recvYawDeg = yawG + st.receiver.yawDeg;
+  return {
+    zone: st.ring ? st.ring.zone : 'CENTER',
+    groundY: groundY,
+    yawSolverDeg: st.ring ? st.ring.yawSolverDeg : 0,
+    yawGltfDeg: yawG,
+    attacker: { x: ox, y: oy, z: oz, facingRad: yawR },
+    receiver: {
+      x: ox + r[0],
+      y: oy + st.receiver.position[1] * s,
+      z: oz + r[1],
+      facingRad: recvYawDeg * Math.PI / 180
+    }
+  };
+}
+
+/* The §2.4 yaw fix, at the staging boundary. Returns a COPY of the pair with every
+   `_root.p` pre-rotated by the staging (glTF) yaw, for any consumer that applies
+   `_root.p` in WORLD space — the render lane proved (probe5/probe6) that a yawed
+   armature whose root translation is not rotated drifts long-travel moves metres off
+   their staging (4.2 m for 55257__025's 5.7 m carry). `_root.q`, every other track,
+   and `_hipsLocal` are untouched (they go through the bone hierarchy, so the
+   armature rotation IS applied to them). The pair on disk / in cache is NOT
+   changed — `_root` stays in the pair frame (source-faithful); the yaw is a
+   placement, so the fix lives here. Returns {pair, rotated, maxShiftM, reason}. */
+function rotateRootTracks(pair){
+  try{
+    var st = stagingFor(pair);
+    if (!st || !st.ring) return { pair: pair, rotated: false, maxShiftM: 0, reason: 'no-staging' };
+    var yawG = st.ring.yawGltfDeg;
+    var copy = JSON.parse(JSON.stringify(pair));
+    var maxShift = 0, count = 0;
+    (copy.performers || []).forEach(function(perf){
+      (perf._root || []).forEach(function(k){
+        if (!k || !k.p || k.p.length < 3) return;
+        var x = _num(k.p[0], 0), y = _num(k.p[1], 0), z = _num(k.p[2], 0);
+        var rp = rotY(x, z, yawG);
+        maxShift = Math.max(maxShift, Math.hypot(rp[0] - x, rp[1] - z));
+        k.p = [rp[0], y, rp[1]];
+        count++;
+      });
+    });
+    return { pair: copy, rotated: true, maxShiftM: maxShift, rootKeys: count,
+             yawGltfDeg: yawG, reason: 'ok' };
+  }catch(e){ return { pair: pair, rotated: false, maxShiftM: 0, reason: 'exception:' + (e && e.message) }; }
+}
+
+/* Live model scale for a fighter (updateFighterModel sets model.scale from
+   fitScale * MODEL_CFG.userScale; practice-play Bannon is ~1.23x). 1 when unknown. */
+function bodyScaleOf(f){
+  try{
+    if (f && f.model && f.model.scale && isFinite(f.model.scale.x) && f.model.scale.x > 0)
+      return f.model.scale.x;
+  }catch(e){}
+  return 1;
+}
+
+/* Engine zone label for a staging zone (label only — the HEIGHT always comes from
+   staging ground_y, never from ZONE_Y). Unknown zones stage as RING. */
+function _zoneLabel(zone){
+  var z = String(zone || 'CENTER').toUpperCase();
+  if (z === 'RINGSIDE' || z === 'FLOOR') return 'FLOOR';
+  if (z === 'APRON') return 'APRON';
+  return 'RING';
+}
+
+/* Apply a `_staging.ring` placement to two live fighters. a = attacker, d = receiver.
+   Sets x/z/facing/zone/zoneY + root position (RING.floorY + ground_y, the v120
+   pattern). Returns {ok:false, reason:'no-staging'} and changes NOTHING when the
+   pair carries no `_staging` — the old behaviour (dock/spawn spots) then applies. */
+function stagePair(a, d, pair, opts){
+  opts = opts || {};
+  try{
+    if (!a || !d) return { ok: false, reason: 'no-fighters' };
+    var pl = ringPlacement(pair, (opts.bodyScale != null) ? opts.bodyScale : bodyScaleOf(a));
+    if (!pl) return { ok: false, reason: 'no-staging' };
+    var floorY = 0;
+    try{ if (typeof RING !== 'undefined' && RING && RING.floorY != null) floorY = RING.floorY; }catch(e){}
+    var label = _zoneLabel(pl.zone);
+    var groundY = pl.groundY;
+    a.x = pl.attacker.x; a.z = pl.attacker.z; a.facing = pl.attacker.facingRad;
+    a.zone = label; a.zoneY = groundY;
+    try{ if (a._smoothZoneY !== undefined) a._smoothZoneY = groundY; }catch(e){}
+    try{
+      if (a.root){
+        a.root.position.set(a.x, floorY + groundY, a.z);
+        a.root.rotation.y = a.facing;
+      }
+    }catch(e){}
+    try{ if (a._mvRootV !== undefined) a._mvRootV = null; if (a._mvSup !== undefined) a._mvSup = null; }catch(e){}
+    d.x = pl.receiver.x; d.z = pl.receiver.z; d.facing = pl.receiver.facingRad;
+    d.zone = label; d.zoneY = groundY;
+    try{ if (d._smoothZoneY !== undefined) d._smoothZoneY = groundY; }catch(e){}
+    try{
+      if (d.root){
+        d.root.position.set(d.x, floorY + groundY, d.z);
+        d.root.rotation.y = d.facing;
+      }
+    }catch(e){}
+    try{ if (d._mvRootV !== undefined) d._mvRootV = null; if (d._mvSup !== undefined) d._mvSup = null; }catch(e){}
+    _activePair = pair;
+    return { ok: true, placement: pl, reason: 'ok' };
+  }catch(e){ return { ok: false, reason: 'exception:' + (e && e.message) }; }
+}
+
+/* Fetch a pair JSON (assets/moves/2k26/pairs-animit/<pairId>.json). pairId may carry
+   or omit the .json suffix. Cached; soft-fails to null (never throws, never
+   invents staging). */
+function loadPair(pairId){
+  var id = String(pairId || '').replace(/\.json$/i, '');
+  if (!id) return Promise.resolve(null);
+  if (_cache.hasOwnProperty(id)) return Promise.resolve(_cache[id] || null);
+  var url = PAIRS_DIR + id + '.json';
+  return fetch(url).then(function(r){
+    if (!r || !r.ok) throw new Error('http ' + (r && r.status));
+    return r.json();
+  }).then(function(pair){
+    if (!pair || !Array.isArray(pair.performers)) throw new Error('not-a-pair');
+    _cache[id] = pair;
+    return pair;
+  }).catch(function(){
+    _cache[id] = false;
+    return null;
+  });
+}
+
+/* Active-pair context (set by stagePair / playStagedPair, cleared by clearActivePair).
+   stagedReceiverSpot(a): the world-space spot the ACTIVE pair's receiver belongs at,
+   relative to the attacker's CURRENT position/facing — for whoever owns the dock.
+   Null when no pair is staged. */
+function setActivePair(pair){ _activePair = pair || null; return _activePair; }
+function clearActivePair(){ _activePair = null; return true; }
+function activePair(){ return _activePair; }
+function stagedReceiverSpot(a){
+  try{
+    if (!_activePair || !a) return null;
+    var st = stagingFor(_activePair);
+    if (!st) return null;
+    var s = bodyScaleOf(a);
+    var fwd = (typeof a.facing === 'number') ? a.facing : 0;
+    /* The receiver offset is in pair space, and the pair frame is anchored to the
+       attacker's facing: stagePair sets f.facing = yawGltf, so rotating the
+       pair-space offset by the attacker's CURRENT facing (rotY's convention — the
+       same rotation root.localToWorld applies to root-local offsets) lands it in
+       world space. (Sanity: at the staged facing f = yawGltf, this reproduces
+       ringPlacement's receiver spot exactly — verified in the lane's Node test.)
+       Do NOT subtract PI/2 here: the pair frame's +Z "forward" is the frame axis,
+       not a facing re-derivation — the renderer stages the armature at rotation =
+       yaw_gltf and the renders read correctly, and this block reproduces that
+       orientation exactly (see the FACING note at the top of this block). */
+    var r = rotY(st.receiver.position[0] * s, st.receiver.position[2] * s, fwd * 180 / Math.PI);
+    return { x: (a.x || 0) + r[0], z: (a.z || 0) + r[1],
+             facing: fwd + st.receiver.yawDeg * Math.PI / 180,
+             groundY: st.ring ? st.ring.groundY : 0 };
+  }catch(e){ return null; }
+}
+
+/* Stage a pair by id and mark it active. Placement only — playback still goes
+   through the engine's normal clip path (studioApplyClipPose + driveReceiver).
+   Resolves to the stagePair result (or {ok:false} when the pair / staging is missing). */
+function playStagedPair(pairId, a, d, opts){
+  return loadPair(pairId).then(function(pair){
+    if (!pair) return { ok: false, reason: 'no-pair' };
+    return stagePair(a, d, pair, opts);
+  });
+}
+
+function status(){
+  return {
+    version: VERSION, pairsDir: PAIRS_DIR,
+    cachedPairs: Object.keys(_cache).filter(function(k){ return !!_cache[k]; }),
+    activePair: _activePair ? (_activePair.move || null) : null,
+    /* pairs-animit 404s on origin main at authoring (2026-11-26) — the files land
+       with the parent PR that assembles the placements lane's pairs; loadPair
+       resolves the moment they do. */
+    pairsOnMain: false
+  };
+}
+
+window.BANNON_PAIR_STAGING = {
+  VERSION: VERSION, PAIRS_DIR: PAIRS_DIR,
+  loadPair: loadPair, stagingFor: stagingFor, ringPlacement: ringPlacement,
+  rotateRootTracks: rotateRootTracks, rotY: rotY, solverYawToGltf: solverYawToGltf,
+  bodyScaleOf: bodyScaleOf, stagePair: stagePair, playStagedPair: playStagedPair,
+  setActivePair: setActivePair, clearActivePair: clearActivePair,
+  activePair: activePair, stagedReceiverSpot: stagedReceiverSpot, status: status
+};
+})();
+</script>
+
+<script>
+// ============================================================================================
 // BANNON_WARM — load the captures THIS MATCH needs, at the bell, before they are asked for.
 //
 // Owner: "when I play it's only physics based ragdoll marionette animations".
