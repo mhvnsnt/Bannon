@@ -874,3 +874,30 @@ Regression check `python3 tools/harness/anim_qa/check_animfix.py RUN --log RUN.l
   - Now, in any non-fall state, the mesh is lifted so its lowest foot stays at that body's measured standing height.
 - **Harness:** in `core2`, the CPU's updateAI is a no-op during the grapple section and the CPU is parked 1.1 m in front of P1. Pin is down+Tab on a 'down' opponent.
 - **Checks:** `compare_r3.py`, `check_animfix_r3.py`. The before run is the same build with `ANIMFIX_REACT=false;ANIMFIX_FOOTIK=false;ANIMFIX_ANTISINK=false`.
+
+### Round 3 results (ANIMFIX v1.2), 2026-11-27 ~14:25 CST
+- **Runs:** `--scenario core2`, Sting (2K) vs Viper (Mixamo). The before run is the same build with `ANIMFIX_REACT=false;ANIMFIX_FOOTIK=false;ANIMFIX_ANTISINK=false`. Evidence: `docs/evidence/model_anim_fix_r3_2026-11-27/`.
+
+| metric (full run) | before | after |
+|---|---|---|
+| P1 reaction-state frames on a 2K26 role-map clip | 0/76 | 232/241 |
+| P1 planted-foot sliding | 144/219 (66%) | 85/218 (39%) |
+| Viper feet >6 cm through the mat, standing states | 417 | 2 |
+| Viper model y < 0.5 m, standing states | 433 | 178 |
+| P1 pops >35°, outside ragdoll (all in `attack`) | 9 | 16 |
+| P1 pop max | 46.7° | 86.8° |
+| P1 feet floating / sinking | 58 / 3 | 58 / 15 |
+| P1 get-up on 2K26 clip | 38/38 | 129/129 |
+| Knockdown frames in ring | 468/468 | 468/468 |
+| Grab connects (CPU held still + parked) | yes | yes |
+| After deliver (P1/P2 state) | idle/walk (Tab broke the hold) | falling/falling |
+| Pin connects | no | no |
+
+- **Still open:**
+  1. The new pops are all in `attack` (elbow/wrist/clavicle). The 1400°/s attack cap still allows ~47°/frame per bone, and chained bones add up. Next: a lower cap for 2K bodies in attack, or a pop check per bone instead of per chain.
+  2. Deliver: `g g` does not advance grappleStage past 1 (G was made grab-only in #613). SPACE from stage 1 left both fighters falling. That is not a verified slam: the real advance key/path still needs wiring in the harness.
+  3. Pin never connects, because the opponent is never in the exact 'down' state at pin time (idle/walk). It needs a delivered, downed opponent first.
+  4. Viper still spends 178 standing frames with model y < 0.5 m. Anti-sink keeps his feet on the mat, so these are deep crouches from the clip-authority term, not sinking. The root cause, the clip pelvis-height offset in updateFighterModel, is unchanged.
+  5. Viper (Mixamo) has no reaction clips: the role map binds 2K J_ clips only. #614 (retargeted universal + mixamo grapple clips) is still open and wasn't used.
+  6. Climb and rope-rebound clips are mapped but not bound (vertical root travel would double the zone height).
+  7. The role map is heuristic. Only hurt_front was auditioned on screen (the audition run was stopped under box load).
