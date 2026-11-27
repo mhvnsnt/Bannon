@@ -18,7 +18,7 @@ export class TelegramRemoteControl {
     private activeTasks: Map<string, { prompt: string; startTime: number }> = new Map();
 
     constructor() {
-        this.botToken = process.env.TELEGRAM_BOT_TOKEN || '8770548771:AAGdEeseFlkyfEesXJ_h1DXQcAYVolwujik';
+        this.botToken = process.env.TELEGRAM_BOT_TOKEN || '';
         this.defaultChatId = process.env.TELEGRAM_CHAT_ID;
     }
 
@@ -76,7 +76,7 @@ export class TelegramRemoteControl {
     public startPolling() {
         if (this.isPolling) return;
         this.isPolling = true;
-        console.log(`🤖 [Telegram BOT] Core polling loop initiated. Active Token: [${this.botToken.substring(0, 8)}...]. Ready to process command vectors.`);
+        console.log('🤖 [Telegram BOT] Core polling loop initiated. Token configured: ' + (this.botToken ? 'yes' : 'no') + '. Ready to process command vectors.');
         
         // Non-blocking poll interval
         const poll = async () => {

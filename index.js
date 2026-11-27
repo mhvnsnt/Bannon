@@ -32,7 +32,7 @@ for (const [key, value] of Object.entries(envVars)) {
   else console.warn(`[BOOT] ⚠ ${key} is NOT set.`);
 }
 
-const TOKEN = process.env.TELEGRAM_BOT_TOKEN || '8867602832:AAFv-BujSUiAGR-RjIJVr5snBtIT8u99aqk'; // Fallback to provided token if env var is missed
+const TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
 const ADMIN_ID = process.env.TELEGRAM_ADMIN_ID; 
 
 const PUBLIC_URL = process.env.RAILWAY_PUBLIC_DOMAIN
@@ -60,9 +60,9 @@ async function connectTelegram() {
     const info = await bot.getWebHookInfo();
 
     if (info.url === fullWebhookUrl) {
-      console.log(`✔ Webhook confirmed live: ${info.url}`);
+      console.log('✔ Webhook confirmed live (URL omitted; it contains the bot token).');
     } else {
-      console.log(`⚠ Webhook mismatch — Telegram has "${info.url}", expected "${fullWebhookUrl}". Falling back to polling.`);
+      console.log('⚠ Webhook mismatch — falling back to polling.');
       await bot.deleteWebHook();
       bot.startPolling();
     }
@@ -102,7 +102,7 @@ bot.on('webhook_error', (err) => console.error('[TELEGRAM] Webhook error:', err.
 bot.on('polling_error', (err) => console.error('[TELEGRAM] Polling error:', err.message));
 
 function isAdmin(msgId) {
-  if (msgId.toString() === '8580133014') return true; // Direct hardcoded bypass for Marquis
+  // Admin id comes from TELEGRAM_ADMIN_ID only — no hardcoded chat ids.
   if (!ADMIN_ID) return true; // Default to allow if not configured
   return msgId.toString() === ADMIN_ID;
 }
