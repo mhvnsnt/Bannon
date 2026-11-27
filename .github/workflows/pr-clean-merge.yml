@@ -56,7 +56,12 @@ jobs:
     runs-on: ${{ vars.BANNON_RUNNER || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0, filter: "blob:none" }
+        with:
+          fetch-depth: 0
+          filter: "blob:none"
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/
       - name: Wait for all other checks, confirm clean, merge
         env:
           GH_TOKEN: ${{ github.token }}
