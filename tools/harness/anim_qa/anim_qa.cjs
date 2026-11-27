@@ -100,7 +100,9 @@ function SAMPLER(opt){
   const frame=()=>ev(()=>window.__vframe);
   async function waitF(n){ const s=await frame(); while((await frame())<s+n) await sleep(30); }
   let imgN=0; async function flush(){ const imgs=await ev(()=>{const a=window.__IMG;window.__IMG=[];return a;})||[]; for(const [fr,u] of imgs){ fs.writeFileSync(path.join(OUT,'frames',String(fr).padStart(5,'0')+'.jpg'),Buffer.from(u.split(',')[1],'base64')); imgN++; } }
-  const marks=[]; async function mark(name){ marks.push({name,fr:await frame()}); console.log(T(),'mark',name,marks[marks.length-1].fr); }
+  // incremental: every mark rewrites OUT/samples.partial.json (samples so far + marks), so a killed run still leaves data
+  const marks=[]; async function mark(name){ marks.push({name,fr:await frame()}); console.log(T(),'mark',name,marks[marks.length-1].fr);
+    try{ const S0=await ev(()=>window.__S); fs.writeFileSync(path.join(OUT,'samples.partial.json'),JSON.stringify({p1:P1,p2:P2,sets:SETS,marks,S:S0||[]})); }catch(e){} }
   async function hold(keys,n){ for(const k of keys) await page.keyboard.down(k); await waitF(n); for(const k of keys.slice().reverse()) await page.keyboard.up(k); }
   async function tap(k,after){ await page.keyboard.down(k); await waitF(2); await page.keyboard.up(k); await waitF(after||30); await flush(); }
   const rel=()=>ev(()=>{const a=fighters[0],b=fighters[1];return {dx:b.x-a.x,dz:b.z-a.z,d:Math.hypot(b.x-a.x,b.z-a.z),s0:a.state,s1:b.state,g:a.grappleStage};});
