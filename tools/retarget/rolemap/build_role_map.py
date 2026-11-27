@@ -56,7 +56,7 @@ def classify(F):
         if 0.60 < F['travel'] <= 2.5 and F['dur'] <= 3.5: return 'stumble', 'standing, 0.6-2.5 m of travel in <= 3.5 s'
         if F['dur'] <= 1.6 and F['travel'] >= 0.08:
             if abs(F['tf']) >= abs(F['ts']): return ('hurt_front' if F['tf'] < 0 else 'hurt_back'), 'pushed %s %.2f m' % ('back' if F['tf'] < 0 else 'forward', abs(F['tf']))
-            return ('hurt_left' if F['ts'] > 0 else 'hurt_right'), 'pushed sideways %.2f m' % abs(F['ts'])
+            return ('hurt_right' if F['ts'] > 0 else 'hurt_left'), 'pushed to its %s %.2f m (hit from the %s)' % ('left' if F['ts'] > 0 else 'right', abs(F['ts']), 'right' if F['ts'] > 0 else 'left')
         if F['dur'] <= 1.6 and (F['leanMax'] - F['leanMin']) > 0.12:
             return ('hurt_front' if F['leanMin'] < F['lean0'] - 0.06 else 'hurt_back'), 'head snaps %s on the spot' % ('back' if F['leanMin'] < F['lean0'] - 0.06 else 'forward')
         if F['dur'] > 1.5 and F['travel'] < 0.30 and F['headMin'] < 1.35: return 'groggy_idle', 'standing hunched (head < 1.35 m), little travel, > 1.5 s'
@@ -64,7 +64,8 @@ def classify(F):
     return 'other', 'no rule matched'
 out = {'format': 'bannon-role-map/1', 'generated': '2026-11-27', 'method': __doc__.strip().split('\n')[0],
        'skeleton_note': 'bind entries are native 2K26 J_ clips (play on rig2k bodies through BANNON_K26 / ANIMFIX); named entries are koc2/vpw2 joint-position clips for the procedural rig',
-       'roles': {}, 'clips': {}, 'named': {}}
+       'roles': {}, 'clips': {}, 'named': {},
+       'conventions': 'hurt_<dir> = HIT FROM <dir> (hurt_front: pushed back; hurt_back: pushed forward; hurt_left: pushed to its right). Body frame from the clip frame-0 toes; +x of that frame is the body LEFT (Y-up right-handed).'}
 roles = collections.defaultdict(list)
 for h, c in probe['clips'].items():
     if c.get('err') or not c.get('S'): continue
