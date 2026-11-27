@@ -21,7 +21,8 @@ calm = ('idle', 'walk', 'attack', 'block', 'hurt', 'flinch', 'ready', 'taunt', '
 vs = sum(1 for f in V if f['st'] in calm and not f.get('rag') and f.get('fL') and min(f['fL'][1], f['fR'][1]) - (f.get('zy') or 0) < -0.06)
 chk('r3_4_viper_feet_never_through_mat_standing', vs <= 5, '%d standing frames with a foot > 6 cm under the mat' % vs)
 chk('r3_5_grab_connects', 'after grab true' in L, 'harness log')
-chk('r3_6_deliver_puts_opponent_down', any(x in L for x in ('"s1":"falling"', '"s1":"down"', '"s1":"deliver"', '"s1":"grabbed"')) and 'after grab true' in L, [l for l in L.splitlines() if l.startswith('after deliver')][:1])
+dl = [l for l in L.splitlines() if l.startswith('after deliver')]
+chk('r3_6_deliver_puts_opponent_down', bool(dl) and any(x in dl[0] for x in ('"s1":"falling"', '"s1":"down"')), dl[:1])
 chk('r3_7_pin_connects', 'pin true' in L, [l for l in L.splitlines() if l.startswith('pin ')][:1])
 for n, ok, det in res: print(('PASS ' if ok else 'FAIL ') + n + ' :: ' + str(det))
 sys.exit(0 if all(ok for _, ok, _ in res) else 1)
