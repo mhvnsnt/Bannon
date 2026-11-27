@@ -817,3 +817,31 @@ Regression check `python3 tools/harness/anim_qa/check_animfix.py RUN --log RUN.l
   - The `--scenario core2` run is core plus grab → Tab deliver → pin.
   - Knockdowns now use vx 0.35 with P2 parked 1.7 m away, so the fighter stays in the ring and in frame.
 - The before run is the same build with `ANIMFIX_DEPOP=false;ANIMFIX_GROUND=false`.
+
+### Round 2 results (ANIMFIX v1.1), 2026-11-27 ~13:10 CST
+- **Harness:** the before run is the same build with `ANIMFIX_DEPOP=false;ANIMFIX_GROUND=false`. Runs are `--scenario core2` (Sting on a 2K body vs Viper on Mixamo, CPU P2). Evidence is in `docs/evidence/model_anim_fix_r2_2026-11-27/`. Tables come from `tools/harness/anim_qa/compare_r2.py` and checks from `check_animfix_r2.py`.
+
+| metric (full core2 run) | before | after |
+|---|---|---|
+| P1 pops >35°/frame, outside ragdoll | 50 | 1 |
+| P1 pop max | 175.7° | 64.2° (ragdoll) |
+| P1 clip/engine-boundary pop max | 175.7° | 30.0° |
+| P1 feet floating (>0.16 m), standing | 117 | 55 |
+| P1 planted-foot sliding | 557/752 | 595/737 (not fixed) |
+| P1 knockdown frames in RING | 467/467 | 472/472 |
+| P1 get-up on 2K26 clip | 38/38 | 42/42 |
+| Viper pops >35° (all / idle) | 1683 / 1656 | 17 / 17 |
+| Viper hand/forearm pops >35° | 350 | 0 |
+| Viper pop max | 177.8° | 60.1° |
+| Dropped jacket bounds on the mat | 0.02–1.00 m (standing up) | 0.02–0.12 m (flat) |
+
+- **Garment drop:** the dropped garment now lies on its thinnest principal axis and is collapsed to a 0.10 m layer. Bounds are measured vertex-exact, because three r128 `Box3.setFromObject` over-reports rotated meshes.
+- **Knockdown filming:** knockdowns are filmed with an overhead P1 camera (`window.__camP1` in the sampler), so the fighter stays in the ring and in frame.
+- **Viper probe:** the probe found one writer for Viper's forearm, the procedural Mixamo aim in `updateFighterModel` (line ~20415, slerp 0.4/frame toward a jumping aim target). The de-pop cap smooths its output. The root cause, the procedural aim target jumping, is still in the engine.
+- **Still open:**
+  1. Priority 1, binding new 2K26 reaction clips to tie-up/hurt/stumble/ropes/climbs/pins: no binding added this round. BANNON_K26_COMBAT already drives grapple lift/deliver (10 positions), reversals and clothesline victims. The converted banks have no taxonomy naming hurt/rope/climb/pin clips, so those states stay procedural. #614 (Stage 5 retargeted grapple clips) was not used (still open, not touched). The koc2 banks (#615/#617/#618) need a role map first.
+  2. Planted-foot sliding is not reduced. Ground lock is height-only; true foot IK is next.
+  3. Viper is shown collapsing to the mat while its state reads idle (after_00_idle sheet). The contorted lying is not fixed.
+  4. In core2 the CPU Viper walks away, so grab → deliver → pin never connected in either run. Those deliveries remain unverified on screen.
+  5. The knockdown teleport to x=0 is ignored by the engine. He lies near the west ropes, still inside the ring.
+  6. A ringside T-posed figure is visible in older follow-cam knockdown frames.
