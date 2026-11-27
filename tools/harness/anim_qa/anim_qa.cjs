@@ -158,15 +158,25 @@ function SAMPLER(opt){
     for(let kd=1;kd<=2;kd++){ await mark('knockdown'+kd); await ev(d=>{const f=fighters[0]; try{ f.x=0; f.z=0; if(fighters[1]){fighters[1].x=1.7; fighters[1].z=0.9;} f.vx=d*0.35; f.crumpleToRagdoll(d); }catch(e){ try{f.goRagdoll();}catch(_){} }},kd===1?1:-1); await waitF(260); await flush(); }
   }
   if(SCEN!=='core'&&SCEN!=='kd'&&SCEN!=='gear'){
-  await mark('approach2'); await approach(1.0,200); await flush();
+  // GRAPPLE VERIFY (round 3): the CPU is HELD STILL (its updateAI is a no-op) and parked 1.1 m in front of P1, so
+  // grab -> deliver -> pin are exercised every run instead of depending on where the AI wanders.
+  const freeze=on=>ev(o=>{const v=fighters[1]; if(o){ if(!v.__aiSave) v.__aiSave=v.updateAI; v.updateAI=function(){}; v.vx=0; v.vz=0; } else if(v.__aiSave){ v.updateAI=v.__aiSave; v.__aiSave=null; }},on);
+  const park=d=>ev(dd=>{const a=fighters[0],v=fighters[1]; a.x=Math.max(-1.5,Math.min(1.5,a.x)); a.z=Math.max(-1.2,Math.min(1.2,a.z)); v.x=a.x+dd; v.z=a.z; v.vx=0; v.vz=0; if(!/down|falling/.test(v.state)){ v.state='idle'; v.stateTime=0; } return {a:[a.x,a.z],v:[v.x,v.z]};},d);
+  await freeze(true);
+  await mark('approach2'); console.log('park',JSON.stringify(await park(1.1))); await waitF(10); await approach(0.9,120); await flush();
   await mark('grab'); let gOk=false;
-  for(let tr=0;tr<4&&!gOk;tr++){ if(tr) { await approach(0.95,120); } await tap('g',12); gOk=await ev(()=>fighters[0].state==='grab'); }
+  for(let tr=0;tr<4&&!gOk;tr++){ if(tr){ await park(1.0); await waitF(6); await approach(0.85,90); } await tap('g',12); gOk=await ev(()=>fighters[0].state==='grab'); }
   const r1=await rel(); console.log('after grab',gOk,JSON.stringify(r1));
-  await mark('deliver_zone'); if(gOk) await tap('Tab',120); else await waitF(120);
-  await mark('after_deliver'); await waitF(60); await flush();
-  await mark('approach3'); await approach(1.1,150); await flush();
-  await mark('pin_zone'); { const dn=await ev(()=>fighters[1]&&/down|lying|falling/.test(fighters[1].state)); console.log('pin try, opp down:',dn); if(dn) await tap('Tab',90); else await waitF(90); }
-  await mark('getup_watch'); await waitF(150); await flush();
+  await mark('deliver_zone'); if(gOk) await tap('Tab',12); await waitF(110); await flush();
+  const dl=await ev(()=>({s0:fighters[0].state,s1:fighters[1].state})); console.log('after deliver',JSON.stringify(dl));
+  await mark('after_deliver'); await waitF(40); await flush();
+  await mark('approach3'); for(let w=0;w<12;w++){ if(await ev(()=>fighters[1].state==='down')) break; await waitF(8); } { const dn=await ev(()=>{const a=fighters[0],v=fighters[1]; if(!/down|falling/.test(v.state)) return v.state; a.x=v.x-0.8; a.z=v.z; a.vx=0; a.vz=0; return 'down';}); console.log('pin setup',dn); } await waitF(8); await flush();
+  await mark('pin_zone'); { const st=await ev(()=>fighters[1].state); let pinned=false;
+    for(let tr=0;tr<3&&!pinned;tr++){ await page.keyboard.down('s'); await tap('Tab',6); await page.keyboard.up('s'); await waitF(4); pinned=await ev(()=>fighters[0].state==='pinCover'); }
+    console.log('pin',pinned,'opp was',st); }
+  await waitF(110); await flush();
+  await mark('getup_watch'); await waitF(120); await flush();
+  await freeze(false);
   if(SCEN==='full'){ await mark('grab2'); await approach(1.0,150); await tap('g',45); await waitF(40); await mark('whip_tab_dir'); await page.keyboard.down('d'); await tap('Tab',10); await page.keyboard.up('d'); await waitF(120); await flush(); }
   console.log('PROPBB end',JSON.stringify(await propBB())); await mark('end'); await flush();
   }
