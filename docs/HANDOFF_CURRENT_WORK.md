@@ -917,3 +917,29 @@ Regression check `python3 tools/harness/anim_qa/check_animfix.py RUN --log RUN.l
   - Climb and rebound clips play with root motion stripped.
   - `ANIMFIX_R4=false` turns off all of round 4, which gives a clean A/B.
 - **Harness:** real grapple input path; waits for 'down' before the pin; rebound and climb marks added; `compare_r4.py` and `check_animfix_r4.py`.
+
+### Round 4 results (ANIMFIX v1.3), 2026-11-27 ~16:35 CST
+- **Runs:** short `--scenario r4`, Sting (2K) vs Viper (Mixamo), on the same build. The before run is `ANIMFIX_R4=false`. Evidence: `docs/evidence/model_anim_fix_r4_2026-11-27/`; box copies in `/workspace/ban1_evidence/R4_before`, `R4_after` and `r4_final/`.
+
+| metric | before | after |
+|---|---|---|
+| P1 pops >35° in attack | 48 | 0 |
+| P1 pops >35° outside ragdoll | 50 | 1 |
+| P1 pop max | 90° | 45.2° |
+| grab / deliver pops >35° (both bodies) | 1 | 1 |
+| Grapple, real input (lockup → CROSS = CHOKESLAM lift → SPECIAL) | delivers | delivers |
+| Receiver reads 'down' after the slam | no (got up) | yes |
+| Pin (DOWN + ZONE) | no | yes (P1 pinCover, Viper pinnedDown, meter active) |
+| Viper reaction-state frames on a reaction clip (2K proxy) | 0/213 | 420/552 |
+| P1 climb frames on the stripped climb clip | 0/26 | 21/25 (max hips above zone 1.16 → 1.00 m) |
+| Viper model y < 0.5 m in standing states | 226 | 171 |
+| Viper feet >6 cm through the mat | 0 | 9 |
+| P1 planted-foot sliding | 90/230 | 82/227 |
+
+- **check_animfix_r4:** the after run passes r4_1–r4_6 and r4_8; it fails r4_7 (Viper low crouch) and r4_9 (rebound never triggered). The before run passes only r4_2 and r4_3.
+- **Still open:**
+  1. **Viper low crouch (171 frames).** The GEN_* rebase is in, but STATECLIP now falls back to BOX_IDLE (`rebase.clips` = 0 in this run). The remaining low frames are idle frames with BOX_IDLE driving, with one leg lifted 0.3–0.6 m. That points at the BOX_IDLE → Mixamo leg retarget; it is not fixed.
+  2. **Rope rebound.** The harness run-into-ropes never sets `reboundT`, so the rebound binding is unverified.
+  3. **P1 2K reaction coverage fell from 208/228 to 135/238.** This is by design: tie-up now plays only at lockup, and carried or delivered frames belong to the grip glue.
+  4. **Viper feet through the mat: 0 → 9 frames** during proxy reactions.
+  5. **Pin evidence.** In the pin sheet the camera sits behind the ring post and the referee, so the cover is only partly visible.
