@@ -197,7 +197,7 @@ function SAMPLER(opt){
   await mark('approach3'); let dnF=-1; for(let w=0;w<40;w++){ const st=await ev(()=>fighters[1].state); if(st==='down'){ dnF=await frame(); break; } if(st==='getup'||st==='idle') break; await waitF(4); }
   { const dn=await ev(()=>{const a=fighters[0],v=fighters[1]; if(v.state!=='down') return v.state; const px=v.ragdoll&&v.V?v.V.pelvis.pos.x:v.x, pz=v.ragdoll&&v.V?v.V.pelvis.pos.z:v.z; v.x=px; v.z=pz; a.x=px-0.7; a.z=pz; a.vx=0; a.vz=0; a.facing=a.facing; return 'down';}); console.log('pin setup',dn,'down at',dnF); } await waitF(4); await flush();
   await mark('pin_zone'); { const st=await ev(()=>fighters[1].state); let pinned=false;
-    for(let tr=0;tr<3&&!pinned;tr++){ await page.keyboard.down('s'); await tap('Tab',6); await page.keyboard.up('s'); await waitF(4); pinned=await ev(()=>fighters[0].state==='pinCover'); }
+    for(let tr=0;tr<3&&!pinned&&st==='down';tr++){ await page.keyboard.down('s'); await tap('Tab',6); await page.keyboard.up('s'); await waitF(4); pinned=await ev(()=>fighters[0].state==='pinCover'); }
     const pinInfo=await ev(()=>({s0:fighters[0].state,s1:fighters[1].state,meter:!!(document.getElementById('subMeter')&&document.getElementById('subMeter')._subActive)})); console.log('pin info',JSON.stringify(pinInfo));
     console.log('pin',pinned,'opp was',st); }
   await waitF(110); await flush();

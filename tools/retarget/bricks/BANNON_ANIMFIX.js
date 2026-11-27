@@ -537,11 +537,13 @@
   // MEASURED (round 4 grapple probe, real input path): SPINEBUSTER delivered, the receiver went ragdoll with state
   // 'falling' and stayed 'falling' through IMPACT / SLIDE / SETTLE / REST until exitRagdollToGetup -> 'getup'. The
   // ragdoll stage machine only ever writes 'down' for a KO (hp <= 0), but the ZONE pin handler requires
-  // opp.state === 'down' — so no slam could ever be pinned. Once the ragdoll has SETTLED on the mat (downStage >= 3)
+  // opp.state === 'down' — so no slam could ever be pinned. Once the ragdoll has LANDED on the mat (downStage >= 2:
+  // impact done, sliding / settling / resting; measured: a CHOKESLAM receiver slid on the mat for the whole 3 s before the
+  // wake-up, never reaching SETTLE)
   // its state now reads 'down' (isDown() already treats ragdoll as down; the getup hand-off is unchanged).
   // window.ANIMFIX_DOWNLABEL = false disables it.
   var DOWNL = { relabeled: 0 };
-  function downLabel(f){ if (window.ANIMFIX_DOWNLABEL === false || window.ANIMFIX_R4 === false || !f || !f.ragdoll || f.state !== 'falling' || !((f.downStage || 0) >= 3) || !(f.hp > 0)) return;
+  function downLabel(f){ if (window.ANIMFIX_DOWNLABEL === false || window.ANIMFIX_R4 === false || !f || !f.ragdoll || f.state !== 'falling' || !((f.downStage || 0) >= 2) || !(f.hp > 0)) return;
     f.state = 'down'; f.stateTime = 0; DOWNL.relabeled++; }
   (function arm(n){
     if (typeof window.updateFighterModel === 'function' && window.updateFighterModel.__k26 && !window.updateFighterModel.__animfix){
@@ -550,7 +552,7 @@
       var w = function(f){ try { downLabel(f); } catch (e) {} var r = o.apply(this, arguments); try { step(f); groundLock(f); footIK(f); fixProps(f); } catch (e){ ST.lastErr = String((e && e.message) || e).slice(0, 160); } try { antiSink(f); } catch (e){} try { depop(f); } catch (e){ ST.lastErr = String((e && e.message) || e).slice(0, 160); } return r; };
       w.__animfix = 1; w.__k26 = 1; window.updateFighterModel = w; return;
     }
-    if ((n || 0) > 240) return; setTimeout(function(){ arm((n || 0) + 1); }, 250);
+    if ((n || 0) > 2400) return; setTimeout(function(){ arm((n || 0) + 1); }, 250);
   })(0);
   // ── speed:0 means held, in BANNON_K26.play too (the original stores `opts.speed || 1`) ─
   (function fixPlay(n){ var k = K(); if (k && k.play && !k.play.__afx){ var op = k.play; k.play = function(f, h, opts){ var p = op.apply(this, arguments);
