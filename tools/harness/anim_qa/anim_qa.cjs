@@ -53,7 +53,7 @@ function SAMPLER(opt){
     const fr=window.__vframe; const rec={fr, gs:(function(){try{return new Function('return gameState')()}catch(e){return null}})(), f:[]};
     const floorY=(typeof RING!=='undefined'&&RING.floorY!=null)?RING.floorY:0; rec.floorY=+floorY.toFixed(3);
     F.slice(0,2).forEach((f,i)=>{ const m=f.model; const o={st:f.state,x:+f.x.toFixed(3),z:+f.z.toFixed(3),y:+(f.y||0).toFixed(3),fc:+(f.facing||0).toFixed(3),zy:+(f.zoneY||0).toFixed(3),zone:f.zone,gst:f.grappleStage,rag:!!f.ragdoll,
-        k26:f._k26?(f._k26.hash+'@'+f._k26.t.toFixed(2)+'w'+f._k26.w.toFixed(2)):null, cd:!!(f._clipDriveAt&&(performance.now()-f._clipDriveAt)<120), hp:Math.round(f.hp), afx:(function(){try{const M=window.BANNON_ANIMFIX&&window.BANNON_ANIMFIX.mode(f);return M?(M.kind+':'+M.hash.slice(0,6)+'@'+M.t.toFixed(2)+'w'+M.w.toFixed(2)+'r'+(+M.rate||0).toFixed(2)+(M.prev?'<'+M.prev.slice(0,6):'')):null}catch(e){return null}})(), k26p:!!f._k26Play};
+        k26:f._k26?(f._k26.hash+'@'+f._k26.t.toFixed(2)+'w'+f._k26.w.toFixed(2)):null, cd:!!(f._clipDriveAt&&(performance.now()-f._clipDriveAt)<120), hp:Math.round(f.hp), afx:(function(){try{const M=window.BANNON_ANIMFIX&&window.BANNON_ANIMFIX.mode(f);return M?(M.kind+':'+M.hash.slice(0,6)+'@'+M.t.toFixed(2)+'w'+M.w.toFixed(2)+'r'+(+M.rate||0).toFixed(2)+(M.prev?'<'+M.prev.slice(0,6):'')):null}catch(e){return null}})(), k26p:!!f._k26Play, mx:(f._mx&&f._mx.P&&!f._mx.P.out)?(f._mx.P.role+'w'+f._mx.w.toFixed(2)):null};
       if(prevState[i]!==f.state){ window.__ev.push({fr,i,from:prevState[i],to:f.state}); prevState[i]=f.state; }
       if(!m){ o.noModel=true; o.proc=procVisible(f); rec.f.push(o); return; }
       m.updateMatrixWorld(true); const K=skel(m); o.url=m.userData.url||f.modelUrl; o.rig2k=!!m.userData.rig2k; o.sc=+m.scale.y.toFixed(4); o.vis=m.visible; o.proc=procVisible(f);
@@ -100,7 +100,9 @@ function SAMPLER(opt){
   const frame=()=>ev(()=>window.__vframe);
   async function waitF(n){ const s=await frame(); while((await frame())<s+n) await sleep(30); }
   let imgN=0; async function flush(){ const imgs=await ev(()=>{const a=window.__IMG;window.__IMG=[];return a;})||[]; for(const [fr,u] of imgs){ fs.writeFileSync(path.join(OUT,'frames',String(fr).padStart(5,'0')+'.jpg'),Buffer.from(u.split(',')[1],'base64')); imgN++; } }
-  const marks=[]; async function mark(name){ marks.push({name,fr:await frame()}); console.log(T(),'mark',name,marks[marks.length-1].fr); }
+  // incremental: every mark rewrites OUT/samples.partial.json (samples so far + marks), so a killed run still leaves data
+  const marks=[]; async function mark(name){ marks.push({name,fr:await frame()}); console.log(T(),'mark',name,marks[marks.length-1].fr);
+    try{ const S0=await ev(()=>window.__S); fs.writeFileSync(path.join(OUT,'samples.partial.json'),JSON.stringify({p1:P1,p2:P2,sets:SETS,marks,S:S0||[]})); }catch(e){} }
   async function hold(keys,n){ for(const k of keys) await page.keyboard.down(k); await waitF(n); for(const k of keys.slice().reverse()) await page.keyboard.up(k); }
   async function tap(k,after){ await page.keyboard.down(k); await waitF(2); await page.keyboard.up(k); await waitF(after||30); await flush(); }
   const rel=()=>ev(()=>{const a=fighters[0],b=fighters[1];return {dx:b.x-a.x,dz:b.z-a.z,d:Math.hypot(b.x-a.x,b.z-a.z),s0:a.state,s1:b.state,g:a.grappleStage};});
@@ -122,6 +124,16 @@ function SAMPLER(opt){
     await ev(()=>{window.__camP1=true;});
     await ev(()=>{window.__camP1=true;});
     for(let kd=1;kd<=2;kd++){ await mark('knockdown'+kd); await ev(d=>{const f=fighters[0]; try{ f.x=0; f.z=0; if(fighters[1]){fighters[1].x=1.7; fighters[1].z=0.9;} f.vx=d*0.35; f.crumpleToRagdoll(d); }catch(e){ try{f.goRagdoll();}catch(_){} }},kd===1?1:-1); await waitF(200); await flush(); }
+    await ev(()=>{window.__camP1=false;});
+  } else if(SCEN==='r4'){
+    // round 4 short pass (box under heavy load): locomotion, strikes on a still Viper (his hurt reactions), one
+    // knockdown + get-up, then the grapple / pin / rebound / climb section below
+    await mark('walk_d'); await hold(['d'],30); await flush(); await waitF(10);
+    await mark('run'); await hold(['r','a'],30); await flush(); await waitF(20); await flush();
+    await mark('approach1'); await approach(1.0,150); await flush();
+    await mark('jab'); await tap('j',30); await mark('cross'); await tap('k',34); await mark('jab2'); await tap('j',30); await mark('kick'); await tap('l',40);
+    await ev(()=>{window.__camP1=true;});
+    await mark('knockdown1'); await ev(()=>{const f=fighters[0]; try{ f.x=0; f.z=0; if(fighters[1]){fighters[1].x=1.7; fighters[1].z=0.9;} f.vx=0.35; f.crumpleToRagdoll(1); }catch(e){ try{f.goRagdoll();}catch(_){} }}); await waitF(200); await flush();
     await ev(()=>{window.__camP1=false;});
   } else if(SCEN==='core'||SCEN==='core2'){
     await mark('walk_d'); await hold(['d'],36); await flush(); await waitF(12);
@@ -169,21 +181,46 @@ function SAMPLER(opt){
   const r1=await rel(); console.log('after grab',gOk,JSON.stringify(r1));
   // grapple input (engine: GRAB cycles lockup -> lift -> carry; from carry an attack key delivers: SPECIAL = signature,
   // KICK = drop, JAB = toss). Tab is the ZONE button, which exits the hold — the round-2 script pressed it by mistake.
-  await mark('deliver_zone'); if(gOk){ await tap('g',36); await tap('g',20); const gs2=await ev(()=>({st:fighters[0].state,g:fighters[0].grappleStage})); console.log('grapple stage',JSON.stringify(gs2)); await tap(' ',10); } await waitF(110); await flush();
+  // round 4: the engine's REAL player path (playerAttack, grappling branch): at lockup (stage 1) an ATTACK key picks the
+  // GRAPPLE_MATRIX position -> stage 2 (lift, gated by _liftMinT); once the lift has played, an attack key enters the
+  // carry (stage 3) and delivers on the same press: SPECIAL = the position's signature slam. GRAB at lockup only toggles
+  // front/rear (that is why round 3's "g g" never advanced the stage).
+  const gtrace=[]; const gsnap=async tag=>{ const o=await ev(()=>{const a=fighters[0],v=fighters[1];return {fr:window.__vframe,s0:a.state,g:a.grappleStage,pos:a.grapplePos,lift:+(a._liftMinT||0).toFixed(2),s1:v.state,rag1:!!v.ragdoll};}); o.tag=tag; gtrace.push(o); console.log('grapple',JSON.stringify(o)); return o; };
+  await mark('deliver_zone'); if(gOk){ await waitF(18); await gsnap('lockup'); await tap('k',2); await gsnap('after_pick');
+    // CROSS at lockup = CHOKESLAM (the attacker stays on his feet, so he can cover); poll the lift every frame and press
+    // SPECIAL the moment _liftMinT is spent, before the engine's own timed carry -> deliver fallback fires
+    for(let w=0;w<120;w++){ const L=await ev(()=>fighters[0].grappleStage===2?(fighters[0]._liftMinT||0):-1); if(L<=0) break; await waitF(1); }
+    await gsnap('lift_done'); await tap(' ',2); await gsnap('after_deliver_press'); }
+  for(let w=0;w<60;w++){ const o=await gsnap('watch'); if(o.s1==='down'&&!/down|falling|getup/.test(o.s0)) break; if(o.s1==='getup'||o.s1==='idle'&&w>10) break; await waitF(3); await flush(); }
+  console.log('GTRACE',JSON.stringify(gtrace.filter(o=>o.tag!=='watch').concat(gtrace.filter(o=>o.tag==='watch').slice(-1))));
   const dl=await ev(()=>({s0:fighters[0].state,s1:fighters[1].state})); console.log('after deliver',JSON.stringify(dl));
-  await mark('after_deliver'); await waitF(40); await flush();
-  await mark('approach3'); for(let w=0;w<12;w++){ if(await ev(()=>fighters[1].state==='down')) break; await waitF(8); } { const dn=await ev(()=>{const a=fighters[0],v=fighters[1]; if(!/down|falling/.test(v.state)) return v.state; a.x=v.x-0.8; a.z=v.z; a.vx=0; a.vz=0; return 'down';}); console.log('pin setup',dn); } await waitF(8); await flush();
+  await mark('after_deliver'); await waitF(2);
+  // round 4: wait for the receiver to SETTLE ('down' — a settled ragdoll now reads down), then stand P1 0.7 m from it
+  await mark('approach3'); let dnF=-1; for(let w=0;w<40;w++){ const st=await ev(()=>fighters[1].state); if(st==='down'){ dnF=await frame(); break; } if(st==='getup'||st==='idle') break; await waitF(4); }
+  { const dn=await ev(()=>{const a=fighters[0],v=fighters[1]; if(v.state!=='down') return v.state; const px=v.ragdoll&&v.V?v.V.pelvis.pos.x:v.x, pz=v.ragdoll&&v.V?v.V.pelvis.pos.z:v.z; v.x=px; v.z=pz; a.x=px-0.7; a.z=pz; a.vx=0; a.vz=0; a.facing=a.facing; return 'down';}); console.log('pin setup',dn,'down at',dnF); } await waitF(4); await flush();
   await mark('pin_zone'); { const st=await ev(()=>fighters[1].state); let pinned=false;
-    for(let tr=0;tr<3&&!pinned;tr++){ await page.keyboard.down('s'); await tap('Tab',6); await page.keyboard.up('s'); await waitF(4); pinned=await ev(()=>fighters[0].state==='pinCover'); }
+    for(let tr=0;tr<3&&!pinned&&st==='down';tr++){ await page.keyboard.down('s'); await tap('Tab',6); await page.keyboard.up('s'); await waitF(4); pinned=await ev(()=>fighters[0].state==='pinCover'); }
+    const pinInfo=await ev(()=>({s0:fighters[0].state,s1:fighters[1].state,meter:!!(document.getElementById('subMeter')&&document.getElementById('subMeter')._subActive)})); console.log('pin info',JSON.stringify(pinInfo));
     console.log('pin',pinned,'opp was',st); }
   await waitF(110); await flush();
   await mark('getup_watch'); await waitF(120); await flush();
   await freeze(false);
+  // round 4: rope rebound (run into the ropes on the real run input) and a turnbuckle climb (engine startClimb at the
+  // nearest corner, the same call the UP-at-corner input makes) so the stripped-root-motion bindings are exercised
+  if(SCEN==='core2'||SCEN==='full'||SCEN==='r4'){
+    await freeze(true);
+    const kx=Object.keys(dirs).sort((p,q)=>dirs[q][0]-dirs[p][0])[0];
+    await mark('rebound'); await ev(()=>{const a=fighters[0],v=fighters[1]; a.x=0.5; a.z=0; a.vx=0; a.vz=0; v.x=-2.2; v.z=1.6; if(!a.ragdoll){a.state='idle';a.stateTime=0;}});
+    let rb=false; for(let i=0;i<14&&!rb;i++){ await hold(['r',kx],4); rb=await ev(()=>fighters[0].reboundT>0); } await waitF(30); await flush(); console.log('rebound triggered',rb);
+    await mark('climb'); const cl=await ev(()=>{const a=fighters[0]; const c=(typeof RING_CORNERS!=='undefined')?RING_CORNERS[0]:null; if(!c) return 'no corners'; a.x=c.x*0.82; a.z=c.z*0.82; a.vx=0; a.vz=0; a.state='idle'; a.stateTime=0; const ok=a.startClimb(a.nearestCorner()||c,'top'); return {ok,st:a.state};}); console.log('climb',JSON.stringify(cl)); await waitF(70); await flush();
+    const cl2=await ev(()=>({st:fighters[0].state,zy:fighters[0].zoneY})); console.log('climb after',JSON.stringify(cl2));
+    await freeze(false);
+  }
   if(SCEN==='full'){ await mark('grab2'); await approach(1.0,150); await tap('g',45); await waitF(40); await mark('whip_tab_dir'); await page.keyboard.down('d'); await tap('Tab',10); await page.keyboard.up('d'); await waitF(120); await flush(); }
   console.log('PROPBB end',JSON.stringify(await propBB())); await mark('end'); await flush();
   }
   const S=await ev(()=>window.__S), E=await ev(()=>window.__ev);
-  const info=await ev(()=>({clipGz:window.__CLIP_GZ, k26Resident:(function(){try{return Object.keys(STUDIO.clips).filter(k=>/^K26_/.test(k)).length}catch(e){return null}})(), combat:window.BANNON_K26_COMBAT&&BANNON_K26_COMBAT.stats&&BANNON_K26_COMBAT.stats(), afx:window.BANNON_ANIMFIX&&BANNON_ANIMFIX.stats(), k26:window.BANNON_K26&&BANNON_K26.stats(), names:fighters.slice(0,2).map(f=>f.name), bones:fighters.slice(0,2).map(f=>f.model&&f.model.userData.__qa?Object.keys(f.model.userData.__qa.B).length:0)}));
+  const info=await ev(()=>({clipGz:window.__CLIP_GZ, k26Resident:(function(){try{return Object.keys(STUDIO.clips).filter(k=>/^K26_/.test(k)).length}catch(e){return null}})(), combat:window.BANNON_K26_COMBAT&&BANNON_K26_COMBAT.stats&&BANNON_K26_COMBAT.stats(), afx:window.BANNON_ANIMFIX&&BANNON_ANIMFIX.stats(), stateclip:(function(){try{return {byClip:BANNON_STATECLIP.stats().byClip, p2:BANNON_STATECLIP.clipFor(fighters[1],'IDLE'), p1:BANNON_STATECLIP.clipFor(fighters[0],'IDLE')}}catch(e){return String(e)}})(), k26:window.BANNON_K26&&BANNON_K26.stats(), names:fighters.slice(0,2).map(f=>f.name), bones:fighters.slice(0,2).map(f=>f.model&&f.model.userData.__qa?Object.keys(f.model.userData.__qa.B).length:0)}));
   fs.writeFileSync(path.join(OUT,'samples.json'),JSON.stringify({p1:P1,p2:P2,sets:SETS,marks,events:E,dirs,info,errs:errs.slice(0,40),nErr:errs.length,S}));
   await page.screenshot({path:path.join(OUT,'final_page.png')});
   console.log(T(),'done frames',S&&S.length,'imgs',imgN,'errs',errs.length);
