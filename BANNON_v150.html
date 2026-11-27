@@ -139759,10 +139759,34 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
     // the attire physics lands the group's ORIGIN on the mat; carry the garment's lowest point instead
     var bb = new THREE.Box3().setFromObject(pr.group); pr.__lift = p.y - bb.min.y;
   }
+  // v1.1: a garment baked in a grab/arms-forward pose is not a flat sheet in model space (sleeves reach 0.6-1.0 m
+  // forward), so the v1.0 fixed x=-90 deg tip left it standing ~1 m tall on the mat (measured bbox 0.02..0.997).
+  // Now the garment's THINNEST principal axis (vertex covariance, Jacobi eigen-solve) is turned to world up, so it
+  // lies on its flattest side, then its lowest point is dropped onto the mat (or the arena floor outside the ring).
+  function thinAxis(gp){
+    gp.updateMatrixWorld(true); var n = 0, mx = 0, my = 0, mz = 0, P = [], v = new THREE.Vector3();
+    gp.traverse(function(o){ if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return; var a = o.geometry.attributes.position, st = Math.max(1, Math.floor(a.count / 1500));
+      for (var i = 0; i < a.count; i += st){ v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); P.push(v.x, v.y, v.z); mx += v.x; my += v.y; mz += v.z; n++; } });
+    if (n < 4) return null; mx /= n; my /= n; mz /= n;
+    var C = [[0,0,0],[0,0,0],[0,0,0]];
+    for (var k = 0; k < P.length; k += 3){ var d = [P[k]-mx, P[k+1]-my, P[k+2]-mz]; for (var r = 0; r < 3; r++) for (var c = 0; c < 3; c++) C[r][c] += d[r]*d[c]; }
+    var V = [[1,0,0],[0,1,0],[0,0,1]];
+    for (var sweep = 0; sweep < 12; sweep++) for (var p = 0; p < 2; p++) for (var q = p + 1; q < 3; q++){
+      if (Math.abs(C[p][q]) < 1e-12) continue; var th = 0.5 * Math.atan2(2*C[p][q], C[q][q]-C[p][p]), cs = Math.cos(th), sn = Math.sin(th);
+      for (var i2 = 0; i2 < 3; i2++){ var a1 = C[i2][p], a2 = C[i2][q]; C[i2][p] = cs*a1 - sn*a2; C[i2][q] = sn*a1 + cs*a2; }
+      for (var j2 = 0; j2 < 3; j2++){ var b1 = C[p][j2], b2 = C[q][j2]; C[p][j2] = cs*b1 - sn*b2; C[q][j2] = sn*b1 + cs*b2; }
+      for (var i3 = 0; i3 < 3; i3++){ var c1 = V[i3][p], c2 = V[i3][q]; V[i3][p] = cs*c1 - sn*c2; V[i3][q] = sn*c1 + cs*c2; } }
+    var mi = 0; for (var e = 1; e < 3; e++) if (C[e][e] < C[mi][mi]) mi = e;
+    var ax = new THREE.Vector3(V[0][mi], V[1][mi], V[2][mi]).normalize(); if (ax.y < 0) ax.negate(); return ax;
+  }
   function layFlat(pr){
-    var gp = pr.group; gp.rotation.x = -Math.PI / 2; gp.updateMatrixWorld(true);
+    var gp = pr.group, ax = null; try { ax = thinAxis(gp); } catch (e) {}
+    if (ax){ var qq = new THREE.Quaternion().setFromUnitVectors(ax, new THREE.Vector3(0, 1, 0)); gp.quaternion.premultiply(qq); }
+    else gp.rotation.x = -Math.PI / 2;
+    gp.updateMatrixWorld(true);
     var bb = new THREE.Box3().setFromObject(gp); var fy = (g('RING') && g('RING').floorY != null ? g('RING').floorY : 0);
-    var mat = (Math.abs(gp.position.x) < 3.5 && Math.abs(gp.position.z) < 3.5) ? fy : fy - 0.83; gp.position.y += (mat + 0.02) - bb.min.y; }
+    var mat = (Math.abs(gp.position.x) < 3.5 && Math.abs(gp.position.z) < 3.5) ? fy : fy - 0.83; gp.position.y += (mat + 0.02) - bb.min.y;
+    gp.updateMatrixWorld(true); pr.__flatH = +(new THREE.Box3().setFromObject(gp).getSize(new THREE.Vector3()).y).toFixed(3); ST.propFlatH = pr.__flatH; }
   window.BANNON_ANIMFIX = { version: VERSION, config: CFG, depop: DEPOP, ground: GROUND, stats: function(){ var o = JSON.parse(JSON.stringify(ST)); o.depopClamped = DEPOP.clamped; o.groundApplied = GROUND.applied; return o; },
     mode: function(f){ return f && f._afx && f._afx.cur ? { kind: f._afx.cur.kind, hash: f._afx.cur.hash, t: f._afx.cur.t, w: f._afx.cur.w, rate: f._afx.cur.rate, prev: f._afx.prev ? f._afx.prev.hash : null } : null; } };
   try { console.log('%c[BANNON_ANIMFIX] v' + VERSION + ' live — 2K26 idle/loco/get-up on 2K bodies, clip crossfade, G=grab only (Shift+G gear)', 'color:#7CFC00'); } catch (e) {}
