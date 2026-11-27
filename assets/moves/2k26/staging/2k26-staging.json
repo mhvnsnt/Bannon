@@ -1,0 +1,1419 @@
+{
+ "format": "bannon-2k26-staging/1",
+ "game": "WWE 2K26 v1.06 (FitGirl)",
+ "frame": {
+  "name": "glTF, as the clip renders use it",
+  "x": "+X left",
+  "y": "+Y up",
+  "z": "+Z forward",
+  "units": "metres",
+  "mat_top_file_y": 1.0668,
+  "clip_y": "y_clip = y_file - 1.0668; the mat top is y_clip = 0 (the clips' ground plane). x and z are unchanged.",
+  "arena_floor_file_y": 0.0,
+  "arena_floor_clip_y": -1.0668,
+  "note": "All ground_y values below are given in BOTH frames. Pair origins in _staging.ring use clip space: [x, ground_y_clip, z, yaw_deg]."
+ },
+ "sources": {
+  "ring_geometry": "~/workspace/bannon-clip-placements/ring/ring.json + RING.md (measured from ring2k26_cloth.glb by measure_ring.py)",
+  "barricade_geometry": "measured this lane from ~/workspace/bannon-arena-build/wiring/glb499/barricade2k26.glb by measure_ring.py (~/workspace/bannon-clip-placements/ring/measure_ring.py); cross-checked against proof-server/assets/reference/wwe2k26/glb/arena/barricade_modern_led.glb (identical node bounds) and barricade_full_a/b.glb (54/56-vert outline proxy)",
+  "arena_geometry": "measured this lane from ~/workspace/bannon-arena-build/wiring/glb499/arena2k26.glb (unskinned, 110 nodes) + proof-server/assets/reference/wwe2k26/glb/arena/floor.glb + floor_mattress.glb",
+  "announce_tables": "fetched this lane from origin main via ./gh.sh (~/workspace/bannon-merge-coordinator/gh.sh): assets/reference/wwe2k26/glb/arena/0006_announcer_table.glb, 4400_announcer_table_19.glb, 9404_announcer_table.glb, 9422_announcer_table_wm41.glb, 0007_announcer_table_cover.glb, 0012_commentators_chair.glb \u2014 copies in staging-data/origin-fetch/",
+  "ring_steps": "~/workspace/bannon-arena-build/wiring/proof-server/assets/reference/wwe2k26/glb/arena/stairs.glb (= 0032 silver stair, per origin main assets/reference/wwe2k26/glb/arena/stairs.glb.gate.json) and 9286_stairs.glb (fetched from origin main, entrance/stage stairs)",
+  "slot_map": "~/workspace/moveset-variants/fill_movesets.py SLOT_RANGES + SYSTEM_RANGES + SYSTEM_SLOTS (byte-identical to ~/workspace/arcade-fight-move-2k26/lane-mechanics/api-reads/mf--fill_movesets.py, the origin-fetched copy); situation labels INFERRED from assigned moves (spec \u00a75 gap G2 \u2014 official map lives in the un-pulled Create-A-Moveset UI files)",
+  "slot_fill": "~/workspace/bannon-2k26-movesets/out/movesets_raw.json (673 wrestlers, 156905 assignments \u2014 matches spec S2 exactly) + ~/workspace/arcade-fight-move-2k26/lane-mechanics/api-reads/mf--system_slots.json (byte-identical to ~/workspace/bannon-wave3h/docs/moveset-fill/system_slots.json)",
+  "cam_staging": "~/workspace/arcade-fight-move-2k26/lane-mechanics/api-reads/2k26--k26-opponent-tracks.json (byte-identical to the repo copy at ~/workspace/bannon-working-game/euphoria/repo-root/assets/moves/2k26/k26-opponent-tracks.json) \u2014 conventions string + dockMedianJ + per-track keys",
+  "contact_timing": "~/workspace/arcade-fight-move-2k26/lane-mechanics/api-reads/2k26--k26-contact-timing.json (byte-identical to the repo copy)",
+  "solved_pairs": "~/workspace/bannon-clip-placements/fixed_pairs/*.json (_staging blocks) + ~/workspace/bannon-clip-placements/REPORT.md \u00a73/\u00a75",
+  "mechanics_spec": "~/workspace/arcade-fight-move-2k26/lane-mechanics/2k26-mechanics-data-spec.md \u00a73.1/\u00a73.2/\u00a73.5/\u00a73.6, \u00a74.3/\u00a74.5, \u00a75.5, \u00a79"
+ },
+ "engine_staging": {
+  "source": "k26-opponent-tracks.json conventions + dockMedianJ + track keys; contact-timing.json",
+  "capture_distance_m": 1.28,
+  "capture_distance_basis": "conventions string: 'the capture starts 1.28 m apart; the engine starts docked'. Corroborated by the LIFT tracks' first-key forward offsets: Chokeslam 1 LIFT 1.2629, German Suplex 7 LIFT 1.3925, Powerbomb 9 LIFT 1.1175, Supine Upper Breaker 1.2643 (28 tracks; median first-key forward 0.8036 \u2014 already docked for most).",
+  "dock_offset_J_m": [
+   0.759,
+   0,
+   -0.032
+  ],
+  "dock_offset_basis": "dockMedianJ field, k26-opponent-tracks.json \u2014 victim root offset in the attacker-anchor frame [forward, up, left], J-space metres, shoulder-scaled. The engine starts DOCKED at this offset, not at the 1.28 m capture distance.",
+  "lift_blend": "blend the opponent track in over the first 25% of the LIFT segment (conventions string).",
+  "yaw_rule": "yaw = engine facing delta (radians) added to attacker facing (opponent-track conventions). When a staging yaw is applied, it MUST rotate the _root translation as well as the armature orientation \u2014 placements REPORT \u00a72.4 proved an unrotated _root drifts long-travel pairs metres off staging (55257__025 drifted 4.2 m out of frame).",
+  "deliver_release_default": 0.5,
+  "deliver_release_phases": {
+   "source": "k26-contact-timing.json grapples (hips-impact method); releasePhase is the phase WITHIN the DELIVER segment at which the victim is released into the ragdoll; engine default 0.5 when no entry exists. Only 11 of 150 baked clips have measured timing.",
+   "Powerbomb 9 (motion 50079)": 0.1887,
+   "Powerbomb 9 DLV (motion 50079)": 0.4232,
+   "Chokeslam 1 (motion 50199)": 0.232,
+   "Suplex 8 (motion 4022)": 0.2887,
+   "German Suplex 7 (motion 15409)": 0.1436,
+   "Powerbomb 3 (motion 50005)": 0.2303,
+   "Powerbomb 16 (motion 11753)": 0.0987,
+   "Chokeslam 2 (motion 50378)": 0.2366,
+   "Chokeslam 4 (motion 50552)": 0.382,
+   "Suplex 11 (motion 11752)": 0.1538,
+   "Double Chokeslam 2 (motion 1294)": 0.2906,
+   "range_note": "releasePhase range 0.0987\u20130.4232 \u2014 the victim leaves the attacker's hands EARLY in DELIVER, never past halfway."
+  },
+  "strike_contact_phases": {
+   "source": "k26-contact-timing.json strikes; contactPhase is the phase WITHIN the baked (windowed) clip at which the hit registers.",
+   "OVERHAND CHOP (motion 4662, K26_4662_ATK_17926A6C_WIN)": 0.5,
+   "LEFT HOOK (motion 40, K26_40_ATK_5D92D846_WIN)": 0.5667,
+   "SLIDING CLOTHESLINE (motion 11704, K26_11704_ATK_650300B7_WIN)": 0.1778,
+   "BACK ELBOW TO GUT (motion 133, K26_133_ATK_A4ABFD99_WIN)": 0.5,
+   "RIGHT OVERHAND PUNCH (motion 40, K26_40_ATK_A872E43D_WIN)": 0.5667
+  },
+  "pair_receiver_offset_rule": {
+   "source": "fixed_pairs/*.json _staging.receiver (method: M = S o R0^-1 where S = attacker J_Opponent world transform at t=0, R0 = receiver root world at t=0); placements REPORT \u00a74 source 3",
+   "rule": "The receiver's ring position at t=0 is the pair origin + the yaw-rotated _staging.receiver.position. The player must read this block \u2014 the creator player's hardcoded receiver spot ((-0.5,-1.0) + lookAt attacker) does NOT match true move staging. Scale the offset by the body scale factor when the body is rescaled.",
+   "solved_examples": [
+    {
+     "pair": "animit_55256__080 (Standing Shooting Star Kamigoye)",
+     "receiver_position": [
+      -0.8294,
+      0.0006,
+      -0.022
+     ],
+     "receiver_yaw_deg": 0.009,
+     "ring_zone": "CORNER-TURNBUCKLE",
+     "ring_origin_clip": [
+      2.6,
+      0,
+      1.849
+     ],
+     "ring_yaw_deg_solver": 290,
+     "ground_y_clip": 0,
+     "receiver_t0": [
+      2.296,
+      2.621
+     ],
+     "feet_on_pad": true
+    },
+    {
+     "pair": "animit_55256__100 (Standing Shooting Star Kamigoye)",
+     "receiver_position": [
+      -0.9141,
+      0.0016,
+      -0.0219
+     ],
+     "receiver_yaw_deg": 0.0,
+     "ring_zone": "CORNER-TURNBUCKLE",
+     "ring_origin_clip": [
+      2.287,
+      0,
+      1.842
+     ],
+     "ring_yaw_deg_solver": 260,
+     "ground_y_clip": 0,
+     "receiver_t0": [
+      2.424,
+      2.746
+     ],
+     "feet_on_pad": true
+    },
+    {
+     "pair": "animit_55257__025 (Stinger Splash - Butterfly Suplex)",
+     "receiver_position": [
+      -0.0134,
+      0.0,
+      -1.1109
+     ],
+     "receiver_yaw_deg": 0.0,
+     "ring_zone": "CORNER-TURNBUCKLE",
+     "ring_origin_clip": [
+      1.732,
+      0,
+      2.442
+     ],
+     "ring_yaw_deg_solver": 260,
+     "ground_y_clip": 0,
+     "receiver_t0": [
+      0.641,
+      2.649
+     ],
+     "feet_on_pad": true,
+     "warning": "HONEST GAP: clip travels 5.74 m and cannot fit the ring from a turnbuckle start (best attacker-on-mat 0.331); playing it in a match needs engine ring-steering Bannon does not have yet."
+    },
+    {
+     "pair": "animit_2k26_suplex_8 (2K26 Suplex 8, motion 4022)",
+     "receiver_position": [
+      0.3639,
+      0.0,
+      -1.2176
+     ],
+     "receiver_yaw_deg": 0.0,
+     "ring_zone": "RINGSIDE",
+     "ring_origin_clip": [
+      4.8,
+      -1.067,
+      0.0
+     ],
+     "ring_yaw_deg_solver": -90,
+     "ground_y_clip": -1.067,
+     "receiver_t0": [
+      3.582,
+      -0.364
+     ],
+     "feet_on_pad": false,
+     "note": "Pair spans x 3.29..5.72 inside the side strip (apron 3.04 -> barricade 6.1); slam oriented at the side barricade (+X); receiver lands mid-strip, 1.95 m short of the barricade \u2014 the clip does NOT throw the receiver into the barricade."
+    }
+   ]
+  }
+ },
+ "surfaces": [
+  {
+   "id": "mat_center",
+   "name": "Mat \u2014 centre / general in-ring ground",
+   "ground_y": {
+    "file": 1.0668,
+    "clip": 0
+   },
+   "geometry": {
+    "source_file": "~/workspace/bannon-arena-build/wiring/glb499/ring2k26_cloth.glb (ring_mat mesh, 145 verts)",
+    "mat_top_file_y": 1.0668,
+    "mat_bottom_file_y": 0.8668,
+    "mat_thickness_m": 0.2,
+    "flat_top_half_width_m": 2.8885,
+    "overall_half_width_m": 2.9797,
+    "edge_rolloff": "flat to +/-2.888, then rolls down over ~0.09 m to the bottom edge at +/-2.980 / Y 0.867",
+    "center_zone": {
+     "origin_clip": [
+      0,
+      0,
+      0
+     ],
+     "bounds": {
+      "x": [
+       -1.0,
+       1.0
+      ],
+      "z": [
+       -1.0,
+       1.0
+      ]
+     },
+     "size_m": [
+      2.0,
+      2.0
+     ]
+    },
+    "in_ring_area": "whole flat top |x|,|z| <= 2.888 is standable mat; the centre zone above is the 2x2 m staging square from ring.json"
+   },
+   "slots": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    38,
+    39,
+    40,
+    41,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    115,
+    171,
+    172,
+    173,
+    174,
+    175,
+    176,
+    177,
+    178,
+    179,
+    180,
+    182,
+    183,
+    184,
+    185,
+    186,
+    187,
+    188,
+    189,
+    190,
+    191,
+    192,
+    193,
+    194,
+    195,
+    196,
+    205,
+    206,
+    207,
+    208,
+    209,
+    210,
+    211,
+    212,
+    213,
+    214,
+    215,
+    216,
+    217,
+    218,
+    220,
+    221,
+    225,
+    226,
+    227,
+    229,
+    230,
+    308,
+    309,
+    310
+   ],
+   "slot_situations": [
+    "standing strike light 0-2",
+    "standing strike heavy 3-5",
+    "running strike 6-7",
+    "running grapple 8-11",
+    "front grapple 12-22",
+    "rear grapple 23-32",
+    "front grapple (power) 38-41 + 45-47 (finisher block 38-47, with avalanche 42-44 on turnbuckle_pads)",
+    "kneeling strike 48-49",
+    "kneeling grapple 50-55",
+    "ground strike seated 57-61",
+    "ground strike face-down 62-68",
+    "ground limb attack 69-73",
+    "ground grapple face-up 74-81",
+    "ground grapple face-down 83-86",
+    "reversal (ground stomp) 82 system \u2014 Ankle Stomp Reversal 469/673",
+    "evasion (running) 90-91 system \u2014 Drop Down 577 / Leapfrog 444",
+    "whip counter grapple 92-93",
+    "carry grapple 94-97",
+    "reversal slot 115 (7% filled, no clear modal)",
+    "submission hold 171-176",
+    "pin 177-178",
+    "tag finishers 179-180 (Midnight Hour / 1-D, team-specific)",
+    "double-team finisher 182",
+    "mixed/unknown 183",
+    "carry/power grapple 184-192",
+    "dual (tag) move 193 system \u2014 Dual Powerbombs 310",
+    "dual (tag) move 194 (11% filled)",
+    "comeback 195 system \u2014 Fighting Spirit Comeback 283",
+    "get-up 196 system \u2014 Normal 507 / Kip Up 154",
+    "tag (stereo/aided) 205-212",
+    "dual (tag) move 213-216",
+    "leg-caught counter 217-218",
+    "submission hold (limb/leg) 220",
+    "reversal 221 system \u2014 Shove Back Reversal 244",
+    "power grapple 225-227 + 229-230",
+    "idle stance 308-310 system \u2014 Pacing 1"
+   ],
+   "slot_fill_note": "Per-slot fill counts verified from movesets_raw.json (e.g. 177-178: 663/673 = 98.5%; 196: 661/673 = 98.2%; 195: 660/673 = 98.1%)."
+  },
+  {
+   "id": "ropes_band",
+   "name": "Ropes band (inside the rope square, on the mat)",
+   "ground_y": {
+    "file": 1.0668,
+    "clip": 0
+   },
+   "geometry": {
+    "source_file": "~/workspace/bannon-arena-build/wiring/glb499/ring2k26_cloth.glb (12 rope meshes: 4 sides x 3 levels)",
+    "rope_line_abs_m": 2.6801,
+    "levels_above_mat_m": {
+     "bottom": 0.4531,
+     "middle": 0.9031,
+     "top": 1.3531
+    },
+    "levels_file_y": {
+     "bottom": 1.5199,
+     "middle": 1.9699,
+     "top": 2.4199
+    },
+    "level_spacing_m": 0.45,
+    "rope_diameter_m": 0.0322,
+    "run_half_length_m": 2.5158,
+    "band": "square band max(|x|,|z|) in [2.00, 2.68]; side origin points (clip) front (0,0,2.38), back (0,0,-2.38), right (2.38,0,0), left (-2.38,0,0) \u2014 0.30 m inside the rope line"
+   },
+   "slots": [
+    87,
+    88,
+    89,
+    120,
+    121,
+    122,
+    123,
+    124,
+    125,
+    126,
+    127,
+    128,
+    203,
+    204
+   ],
+   "slot_situations": [
+    "rebound grapple 87-89",
+    "rope choke 120",
+    "tree of woe strike 121",
+    "rope-assisted strike 122-123",
+    "running rope attack 124",
+    "rope-hung grapple 125-127",
+    "rope choke/grapple 128",
+    "rope climb 203-204 system \u2014 slot 203 modal 'Giant Rope Climb' 664/673 in system_slots.json (spec \u00a78.1 D2: system_move_table.json calls the same slot's mid-155 move 'Normal Rope Climb' \u2014 unresolved naming discrepancy, same slot/move)"
+   ],
+   "slot_fill_note": "87-89, 116-128: 506-563/673 filled (75-84%); 203-204: 664/673 = 98.7%, 1 distinct mid each."
+  },
+  {
+   "id": "corners",
+   "name": "Corners (mat squares in front of the turnbuckle pads)",
+   "ground_y": {
+    "file": 1.0668,
+    "clip": 0
+   },
+   "geometry": {
+    "source_file": "~/workspace/bannon-arena-build/wiring/glb499/ring2k26_cloth.glb",
+    "corner_zones": [
+     {
+      "corner": "corner_0 (-X,+Z)",
+      "origin_clip": [
+       -1.95,
+       0,
+       1.95
+      ],
+      "bounds": {
+       "x": [
+        -2.25,
+        -1.65
+       ],
+       "z": [
+        1.65,
+        2.25
+       ]
+      }
+     },
+     {
+      "corner": "corner_90 (+X,+Z)",
+      "origin_clip": [
+       1.95,
+       0,
+       1.95
+      ],
+      "bounds": {
+       "x": [
+        1.65,
+        2.25
+       ],
+       "z": [
+        1.65,
+        2.25
+       ]
+      }
+     },
+     {
+      "corner": "corner_180 (+X,-Z)",
+      "origin_clip": [
+       1.95,
+       0,
+       -1.95
+      ],
+      "bounds": {
+       "x": [
+        1.65,
+        2.25
+       ],
+       "z": [
+        -2.25,
+        -1.65
+       ]
+      }
+     },
+     {
+      "corner": "corner_270 (-X,-Z)",
+      "origin_clip": [
+       -1.95,
+       0,
+       -1.95
+      ],
+      "bounds": {
+       "x": [
+        -2.25,
+        -1.65
+       ],
+       "z": [
+        -2.25,
+        -1.65
+       ]
+      }
+     }
+    ],
+    "zone_size_m": [
+     0.6,
+     0.6
+    ],
+    "zone_note": "Outer edge 2.25 clears the turnbuckle-pad inner faces (2.303) by 0.053 m and the rope lines (2.680) by 0.43 m."
+   },
+   "slots": [
+    33,
+    34,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    112,
+    113,
+    114,
+    228
+   ],
+   "slot_situations": [
+    "corner grapple (light) 33-34",
+    "corner strike 98-99",
+    "corner grapple (heavy) 100-107",
+    "corner running attack 108 + 114",
+    "corner choke 112-113",
+    "buckle attack 228 system \u2014 Buckle Bomb 2 379/673 (victim driven into the turnbuckle/corner; staged at the corner, NOT ringside)"
+   ],
+   "slot_fill_note": "33-34: 613/673 + 548/673; 98-99: 563/673; 100-107: 472-563/673; 228: 663/673 = 98.5%."
+  },
+  {
+   "id": "turnbuckle_pads",
+   "name": "Turnbuckle pads / top rope (climbing + diving launch + avalanche)",
+   "ground_y": {
+    "file": 1.0668,
+    "clip": 0,
+    "note": "ground_y is the MAT below the pads. The standing surface for a climber is the TOP ROPE / top pad: top-rope centreline 1.353 m above the mat (clip y 1.353), top-pad centre clip y 1.334, top-pad top clip y 1.450."
+   },
+   "geometry": {
+    "source_file": "~/workspace/bannon-arena-build/wiring/glb499/ring2k26_cloth.glb (12 plates + 12 covers)",
+    "post_axes": [
+     [
+      -2.933,
+      2.933
+     ],
+     [
+      2.933,
+      2.933
+     ],
+     [
+      2.933,
+      -2.933
+     ],
+     [
+      -2.933,
+      -2.933
+     ]
+    ],
+    "plate_centres": "on the corner diagonal at (+/-2.683, +/-2.683); plate 0.427 x 0.090 x 0.427 m",
+    "pad_centres_aabb_mid": " (+/-2.431, +/-2.431); pad ~0.25 x 0.231 x 0.25 m",
+    "pad_inner_faces_abs_m": 2.303,
+    "pad_levels": [
+     {
+      "level": 0,
+      "rope": "bottom",
+      "pad_centre_file_y": 1.501,
+      "pad_centre_clip_y": 0.434,
+      "pad_y_range_file": [
+       1.3855,
+       1.6165
+      ]
+     },
+     {
+      "level": 1,
+      "rope": "middle",
+      "pad_centre_file_y": 1.951,
+      "pad_centre_clip_y": 0.884,
+      "pad_y_range_file": [
+       1.8355,
+       2.0665
+      ]
+     },
+     {
+      "level": 2,
+      "rope": "top",
+      "pad_centre_file_y": 2.401,
+      "pad_centre_clip_y": 1.334,
+      "pad_y_range_file": [
+       2.2855,
+       2.5165
+      ],
+      "pad_top_clip_y": 1.45
+     }
+    ],
+    "feet_on_top_pad_evidence": "Debut Pack corner attackers start with feet 1.05-1.34 m above the mat (placements REPORT \u00a72.1) \u2014 i.e. on the top rope (1.353) / top pad (centre 1.334). Solved pair staging pins attacker feet to pad (2.431, 2.431)."
+   },
+   "slots": [
+    35,
+    36,
+    37,
+    42,
+    43,
+    44,
+    116,
+    117,
+    118,
+    119,
+    138,
+    139,
+    140,
+    141,
+    142,
+    143,
+    144,
+    145,
+    146,
+    147,
+    148,
+    149,
+    150,
+    151,
+    152,
+    153,
+    156,
+    157,
+    158,
+    159,
+    160,
+    169,
+    237,
+    238,
+    239,
+    240
+   ],
+   "slot_situations": [
+    "top-rope grapple 35-37",
+    "avalanche grapple 42-44 (finisher block)",
+    "top-rope grapple (superplex) 116-119",
+    "middle-rope dive 138-143 (launch)",
+    "top-rope dive 144-149 (launch)",
+    "springboard dive 150-153 (launch from ropes)",
+    "slingshot/springboard 156-160",
+    "dive slot 169 (17% filled, no clear modal \u2014 top Diving Moonsault 2 51)",
+    "top-rope dive 237 system \u2014 Diving Double Axe Handle 4 363/673",
+    "top-rope dive (grounded target) 238-240"
+   ],
+   "slot_fill_note": "35-37: 131/673, 26/673, 4/673 (near-empty \u2014 few wrestlers have top-rope grapples); 42-44: 129/54/14; 116-119: 562-563/673; 138-143: 177-563/673; 144-149: 177-563/673; 237-240: 662-663/673 = 98.5%."
+  },
+  {
+   "id": "apron",
+   "name": "Apron (mat strip outside the ropes + hanging skirt)",
+   "ground_y": {
+    "file": 1.0668,
+    "clip": 0
+   },
+   "geometry": {
+    "source_file": "~/workspace/bannon-arena-build/wiring/glb499/ring2k26_cloth.glb (apron_f/b/r/l meshes)",
+    "flat_strip_band": "max(|x|,|z|) in (2.68, 2.888]; side origin points (clip) front (0,0,2.83), back (0,0,-2.83), right (2.83,0,0), left (-2.83,0,0) \u2014 mid-strip",
+    "skirt_outer_face_abs_m": 3.04,
+    "skirt_y_range_file": [
+     0.01,
+     1.102
+    ],
+    "skirt_note": "Vertical cloth skirt at |coord| = 3.040, Y 0.010-1.102 (file); top hem reaches 0.112 m inside the mat edge (to 2.868) and 0.035 m above the mat top."
+   },
+   "slots": [
+    130,
+    131,
+    132,
+    133,
+    134,
+    135,
+    136,
+    137,
+    198,
+    199,
+    200,
+    201,
+    202
+   ],
+   "slot_situations": [
+    "apron grapple/strike 130-136",
+    "apron dive 137 system \u2014 Apron Splash 2 286 / Apron Elbow Drop 2 190 / Apron Senton 187 (3 distinct, 663/673 = 98.5% filled; launch from the apron, land on the ringside floor)",
+    "ring in/out 198-202 system \u2014 Normal Ring In 1/2, Normal Ring Out 1/2, Normal Apron Out 1 (transit apron <-> mat <-> ringside floor; ring steps surface is ring_steps)"
+   ],
+   "slot_fill_note": "130-136: 486-613/673; 137: 663/673; 198-202: 614-645/673."
+  },
+  {
+   "id": "ringside_floor",
+   "name": "Ringside floor (arena floor around the ring, inside the barricade)",
+   "ground_y": {
+    "file": 0.0,
+    "clip": -1.0668,
+    "note": "Walkable top is the floor-mattress top at file y = 0.0. The bare arena ground under it is file y = -0.03 (floor.glb _ar_ground meshes)."
+   },
+   "geometry": {
+    "source_file": "~/workspace/bannon-arena-build/wiring/glb499/barricade2k26.glb (mattress_* meshes, identical bounds in floor_mattress.glb) + ~/workspace/bannon-arena-build/wiring/glb499/arena2k26.glb (floor__ar_ground*) + floor.glb",
+    "floor_mattresses": {
+     "top_y_file": 0.0,
+     "thickness_m": 0.04,
+     "extent_x": [
+      -6.05,
+      6.05
+     ],
+     "extent_z": [
+      -6.05,
+      8.65
+     ],
+     "note": "Pads tile the whole ringside: centre pad +/-3.0, long pads to +/-6.05, front pad to z 8.65 (up to the front barricade at 8.63-8.80), ramp mattress x +/-2.25, z -8.13..-6.05."
+    },
+    "arena_ground_y_file": -0.03,
+    "arena_ground_extent": "x +/-22.4, z -20.27..+19.2 (floor__ar_ground02-11, arena2k26.glb); carpet z -45.12..-19.2",
+    "side_strip": {
+     "x_from_apron": 3.04,
+     "x_to_barricade": 6.03,
+     "width_m": 2.99,
+     "note": "Solved Suplex 8 staging: pair origin [4.8, -1.067, 0.0], pair spans x 3.29..5.72 inside the strip."
+    },
+    "front_strip": {
+     "z_from_apron": 3.04,
+     "z_to_barricade": 8.63,
+     "depth_m": 5.59
+    },
+    "back_strip": {
+     "z_from_apron": -3.04,
+     "z_to_barricade": -6.12,
+     "depth_m": 3.08,
+     "note": "Back strip is interrupted by the entrance-ramp corridor (x +/-2.25)."
+    }
+   },
+   "slots": [
+    163,
+    164,
+    165,
+    166,
+    167,
+    168,
+    170,
+    222,
+    223,
+    224,
+    234
+   ],
+   "slot_situations": [
+    "outside dive 163-168 (launch from ropes/apron, LAND on the ringside floor)",
+    "barricade grapple 170 system \u2014 Head Slam 249 / Barricade Hung Big Boot 61 / Rammed into Barricade 51 (424/673 = 63.0%)",
+    "environment strike 222-223 system \u2014 Head Punch 2 323 / Powerful Punch 592 (663/673 = 98.5%; staged ringside against the environment \u2014 the slot does not name which prop)",
+    "ladder attack 224 system \u2014 Ladder Smash 1 273 (staged ringside; the LADDER PROP itself is UNMEASURED \u2014 no ladder GLB in assets/reference/wwe2k26/glb/arena/ on origin main; see ladder entry)",
+    "barricade attack 234 system \u2014 Whipped into Barricade 232 / Snake Eyes 3 162 / Suplex 8 74 (663/673 = 98.5%; Suplex 8 slots {170:3, 234:74}, verified from movesets_raw.json + cam_moves.json name 'Suplex 8', f1=4022)"
+   ],
+   "slot_fill_note": "163-168: 40-288/673 (outside dives are thinly filled); 170: 424/673; 222-224, 234: 663/673."
+  },
+  {
+   "id": "barricade",
+   "name": "Barricade (ringside barrier \u2014 side runs, front run, back/ramp flanks)",
+   "ground_y": {
+    "file": 0.0,
+    "clip": -1.0668,
+    "note": "Barricade base sits on the arena floor (file y = 0). Barricade TOP is file y ~1.10, i.e. clip y +0.033 \u2014 only 3 cm above the mat top."
+   },
+   "geometry": {
+    "source_file": "~/workspace/bannon-arena-build/wiring/glb499/barricade2k26.glb (46 nodes, unskinned; 71,611 barricade verts + mattresses)",
+    "cross_check": "proof-server/assets/reference/wwe2k26/glb/arena/barricade_modern_led.glb has IDENTICAL node bounds (same set); barricade_full_a/b.glb are 54/56-vert outline proxies (x -3.535..6.048, z -8.482..8.646, y 0.013..1.051).",
+    "overall": {
+     "x": [
+      -6.22,
+      6.22
+     ],
+     "z": [
+      -8.56,
+      8.8
+     ],
+     "y_file": [
+      0.0,
+      1.101
+     ]
+    },
+    "height_m": {
+     "poly_top": 1.097,
+     "steel_top": 1.014,
+     "note": "Poly-faced sections top at ~1.10 m; straight steel sections top at ~1.02 m."
+    },
+    "side_runs": {
+     "line_abs_x": "6.03-6.22 (inner poly face ~6.03, steel 6.11-6.22)",
+     "z_straight": [
+      -3.71,
+      3.71
+     ]
+    },
+    "front_corners_diagonal": "diagonal runs stepping inward from (|x|~6.1, z~4) to (|x|~3.7, z~6.2) \u2014 vertex coverage: z 4.5-5.0 runs at x -5.98..-5.70 / 5.75..6.03; z 5.5-6.0 runs at x -5.37..-3.95 / 4.57..5.39",
+    "front_inset_runs": {
+     "line_abs_x": "3.63-3.81",
+     "z": [
+      6.17,
+      8.68
+     ],
+     "note": "Straight runs parallel to z at |x|~3.7 on BOTH front corners."
+    },
+    "front_run": {
+     "line_z": "8.63-8.80",
+     "x": [
+      -6.01,
+      3.85
+     ],
+     "note": "Front run spans x -6.01..+3.85 \u2014 it meets the inner right run at x~3.8 but extends to x -6.0 on the left."
+    },
+    "front_left_outer_rail": {
+     "line_x": "-5.97..-5.79",
+     "z": [
+      6.16,
+      8.61
+     ],
+     "note": "SECOND rail on the front-left only (polySurface11 + Straight_Barricade_Steel8); the front-right has only the inner run. Asymmetry is in the file, not a measurement error."
+    },
+    "back_corners_diagonal": "diagonal pieces from (+/-6.21, -/+3.64) to (+/-3.64, -/+6.21) (_Barricade_i / _Barricade_i1)",
+    "back_runs": {
+     "line_z": "~-6.12",
+     "x": "from +/-2.25 out to +/-3.65 (polySurface17/47 + corner pieces)"
+    },
+    "ramp_flanks": {
+     "line_abs_x": "2.25-3.63",
+     "z": [
+      -8.56,
+      -6.12
+     ],
+     "note": "Runs flanking the entrance ramp (Straight_Barricade_Steel5/6 + polySurface19/53)."
+    },
+    "back_crossbar": {
+     "line_z": "~-8.55",
+     "x": [
+      -2.43,
+      2.43
+     ],
+     "note": "Closes the loop behind the ramp (z -8.6..-8.0 band, x -2.43..2.43)."
+    }
+   },
+   "slots": [
+    163,
+    164,
+    165,
+    166,
+    167,
+    168,
+    170,
+    222,
+    223,
+    224,
+    234
+   ],
+   "slots_shared_with": "ringside_floor",
+   "slot_situations": [
+    "Same slots as ringside_floor \u2014 the barricade is the TARGET the ringside slots throw the victim at, not a separate standing surface: barricade grapple 170, barricade attack 234 (Suplex 8: slam oriented at the side barricade, receiver lands mid-strip 1.95 m short of it \u2014 the clip does NOT throw the receiver into the barricade)."
+   ],
+   "slot_fill_note": "See ringside_floor. The barricade entry shares its slot list with ringside_floor by design (target, not floor)."
+  },
+  {
+   "id": "announce_tables",
+   "name": "Announce tables (ringside commentary tables)",
+   "ground_y": {
+    "file": 0.0,
+    "clip": -1.0668,
+    "note": "ground_y is the ARENA FLOOR the table stands on. The table TOP (the surface a body lands on) is file y 0.776-0.778, i.e. clip y -0.289; with the cover on, top is file y 1.047, clip y -0.020."
+   },
+   "geometry": {
+    "source_files": "origin main assets/reference/wwe2k26/glb/arena/0006_announcer_table.glb (567,076 B), 4400_announcer_table_19.glb (567,088 B), 9404_announcer_table.glb (516,932 B), 9422_announcer_table_wm41.glb (724,984 B), 0007_announcer_table_cover.glb, 0012_commentators_chair.glb \u2014 fetched this lane via ./gh.sh; copies in staging-data/origin-fetch/. All are skinned single props whose joints are ~identity (root at origin, rotations identity), so the POSITION bounds below are the prop's own local dims.",
+    "variants": [
+     {
+      "file": "0006_announcer_table.glb",
+      "mesh": "Announcer_Table",
+      "verts": 27020,
+      "size_m": {
+       "x": [
+        -1.242,
+        1.247
+       ],
+       "y": [
+        0.0,
+        0.778
+       ],
+       "z": [
+        -0.481,
+        0.673
+       ]
+      },
+      "length_m": 2.489,
+      "depth_m": 1.154,
+      "top_y_file": 0.778
+     },
+     {
+      "file": "4400_announcer_table_19.glb",
+      "mesh": "Announcer_Table_19",
+      "verts": 27020,
+      "size_m": {
+       "x": [
+        -1.242,
+        1.247
+       ],
+       "y": [
+        -0.001,
+        0.759
+       ],
+       "z": [
+        -0.481,
+        0.673
+       ]
+      },
+      "length_m": 2.489,
+      "depth_m": 1.154,
+      "top_y_file": 0.759,
+      "note": "Same vertex count and bounds as 0006 (variant branding)."
+     },
+     {
+      "file": "9404_announcer_table.glb",
+      "mesh": "M_Announcer_table",
+      "verts": 902,
+      "size_m": {
+       "x": [
+        -1.359,
+        1.359
+       ],
+       "y": [
+        0.0,
+        0.776
+       ],
+       "z": [
+        -0.493,
+        0.705
+       ]
+      },
+      "length_m": 2.718,
+      "depth_m": 1.198,
+      "top_y_file": 0.776,
+      "note": "Low-poly variant."
+     },
+     {
+      "file": "9422_announcer_table_wm41.glb",
+      "meshes": [
+       "Announcer_Table (1972 verts)",
+       "Announcer_Table_b (4325 verts)"
+      ],
+      "size_m": {
+       "x": [
+        -1.425,
+        1.425
+       ],
+       "y": [
+        0.0,
+        0.777
+       ],
+       "z": [
+        -0.495,
+        0.654
+       ]
+      },
+      "length_m": 2.85,
+      "depth_m": 1.149,
+      "top_y_file": 0.777,
+      "note": "WrestleMania 41 variant."
+     }
+    ],
+    "cover": {
+     "file": "0007_announcer_table_cover.glb",
+     "mesh": "Announcer_Table_Cover",
+     "verts": 3993,
+     "size_m": {
+      "x": [
+       -1.233,
+       1.233
+      ],
+      "y": [
+       0.68,
+       1.047
+      ],
+      "z": [
+       -0.485,
+       0.112
+      ]
+     },
+     "top_y_file": 1.047,
+     "note": "Drapes over the table top (table top 0.778); cover top 1.047."
+    },
+    "chair": {
+     "file": "0012_commentators_chair.glb",
+     "mesh": "ji_chair_001",
+     "verts": 5370,
+     "size_m": {
+      "x": [
+       -0.329,
+       0.329
+      ],
+      "y": [
+       0.0,
+       1.112
+      ],
+      "z": [
+       -0.329,
+       0.421
+      ]
+     }
+    },
+    "placement": "UNMEASURED \u2014 no arena file in hand places a table prop: arena2k26.glb (110 nodes) has no table/announce node; barricade2k26.glb has none; floor/floor_mattress have none. The table's (x,z) and facing in the arena are NOT in any file measured. Constraint only: a 2.49-2.85 m table fits the side strip (3.0 m wide, x 3.04..6.03) or the front strip (5.6 m deep, z 3.04..8.63). DO NOT invent a placement."
+   },
+   "slots": [
+    181,
+    232
+   ],
+   "slot_situations": [
+    "announce-table moves 181 (NOT a system slot \u2014 501/673 = 74.4% filled but 112 distinct, modal Powerbomb 2 only 112/673 = 16.6%: 'Announce Table Splash' 45, 'Announce Table Moonsault' 33; wrestler-specific, left empty by the fill pipeline)",
+    "table attack 232 system \u2014 Powerbomb 13 332 / Reversal - Table Gutwrench Powerbomb 286 (663/673 = 98.5%; 'table' here is the announce table \u2014 the only table in a standard match; no separate breakable-table prop file was found)"
+   ],
+   "slot_fill_note": "181: 501/673, 112 distinct (verified from movesets_raw.json). 232: 663/673."
+  },
+  {
+   "id": "ring_post",
+   "name": "Ring post (corner steel post)",
+   "ground_y": {
+    "file": 1.0668,
+    "clip": 0,
+    "note": "Post base sits below the arena floor (base plate y -0.025..0.200 file); the post is staged against from the mat."
+   },
+   "geometry": {
+    "source_file": "~/workspace/bannon-arena-build/wiring/glb499/ring2k26_cloth.glb (corner_post_0/90/180/270 meshes)",
+    "post_axes": [
+     [
+      -2.933,
+      2.933
+     ],
+     [
+      2.933,
+      2.933
+     ],
+     [
+      2.933,
+      -2.933
+     ],
+     [
+      -2.933,
+      -2.933
+     ]
+    ],
+    "upright_section_m": [
+     0.145,
+     0.145
+    ],
+    "base_plate_m": [
+     0.246,
+     0.246
+    ],
+    "base_plate_y_range_file": [
+     -0.025,
+     0.2
+    ],
+    "post_top_file_y": 2.4647,
+    "post_top_clip_y": 1.398,
+    "post_top_note": "Post tops sit 1.398 m above the mat and 0.045 m above the top rope."
+   },
+   "slots": [
+    109,
+    110,
+    111
+   ],
+   "slot_situations": [
+    "ring post grapple 109-111 (507/673 = 75.3% filled, 15-19 distinct mids)"
+   ],
+   "slot_fill_note": "109-111: 507/673 each."
+  },
+  {
+   "id": "entrance_ramp",
+   "name": "Entrance ramp + stage (entrance path, back of the arena)",
+   "ground_y": {
+    "file": 0.0,
+    "clip": -1.0668,
+    "note": "ground_y is the arena floor at the ramp foot. The ramp rises toward the stage; the stage deck top in arena2k26.glb is file y 0.355 (clip y -0.712)."
+   },
+   "geometry": {
+    "source_file": "~/workspace/bannon-arena-build/wiring/glb499/arena2k26.glb (floor_Stage + floor_Ramp_metal1, unskinned) + ~/workspace/bannon-arena-build/wiring/glb499/barricade2k26.glb (mattress_Raw_Ramp04)",
+    "ramp_corridor": {
+     "x": [
+      -2.25,
+      2.25
+     ],
+     "width_m": 4.5,
+     "z_foot": [
+      -8.13,
+      -6.05
+     ],
+     "z_stage_end": [
+      -13.0,
+      -11.99
+     ]
+    },
+    "ramp_foot_plate": {
+     "file": "floor_Ramp_metal1",
+     "x": [
+      -2.229,
+      2.229
+     ],
+     "y_file": [
+      -0.029,
+      0.052
+     ],
+     "z": [
+      -12.998,
+      -11.995
+     ],
+     "note": "Metal plate at the stage end of the ramp."
+    },
+    "ramp_floor_mattress": {
+     "file": "mattress_Raw_Ramp04",
+     "x": [
+      -2.25,
+      2.25
+     ],
+     "y_file": [
+      -0.04,
+      0.0
+     ],
+     "z": [
+      -8.128,
+      -6.05
+     ],
+     "note": "Flat floor pad under the ramp's floor-level end."
+    },
+    "stage": {
+     "file": "floor_Stage",
+     "x": [
+      -21.223,
+      21.256
+     ],
+     "y_file": [
+      -0.03,
+      0.355
+     ],
+     "z": [
+      -40.925,
+      -12.998
+     ],
+     "front_edge_z": -13.0,
+     "deck_top_file_y": 0.355,
+     "note": "Stage platform top is file y 0.355 in this arena file \u2014 a low 0.35 m platform, NOT a ~1.8 m stage."
+    },
+    "titantron": {
+     "file": "tron_Titantron_Mesh",
+     "x": [
+      -9.772,
+      9.772
+     ],
+     "y_file": [
+      0.267,
+      6.221
+     ],
+     "z": [
+      -34.051,
+      -31.928
+     ]
+    },
+    "ramp_slope": "UNMEASURED \u2014 no sloped walk-surface mesh exists in arena2k26.glb (only the foot plate + the flat floor mattress). Do NOT import the 2K19 slope: arfloor00062.glb (2K19 floor + entrance, per arena-build REPORT.md) has an unskinned ramp (0011_sub01: x +/-2.0, y 0.095..1.8, z -25.4..-10.21, slope dy/dz ~-0.117) rising to a 1.79 m stage \u2014 that is 2K19 geometry, a DIFFERENT arena, and must not be used as 2K26 staging."
+   },
+   "slots": [
+    197,
+    299,
+    300,
+    301,
+    302,
+    303,
+    304,
+    305,
+    306,
+    307,
+    311,
+    312,
+    313
+   ],
+   "slot_situations": [
+    "intro/entrance animation 197 (72% filled but 38 distinct, modal King Harley 4 only 19% \u2014 wrestler-specific)",
+    "entrance/victory themes 299-307 (wrestler-specific names, 25-50% filled)",
+    "entrance/victory pose 311-313 system \u2014 Champion 5 / Challenger 1",
+    "NO combat slot stages a move ON the ramp \u2014 it is a transit/entrance surface only."
+   ],
+   "slot_fill_note": "197: ~72% filled (38 distinct); 299-307: 25-50%; 311-313: system poses."
+  },
+  {
+   "id": "ring_steps",
+   "name": "Ring steps (silver stair prop \u2014 transit between floor and apron)",
+   "ground_y": {
+    "file": 0.0,
+    "clip": -1.0668,
+    "note": "Steps stand on the arena floor. Top step local y 0.864 (clip y -0.203) \u2014 0.203 m below the mat top (1.067)."
+   },
+   "geometry": {
+    "source_file": "~/workspace/bannon-arena-build/wiring/proof-server/assets/reference/wwe2k26/glb/arena/stairs.glb (skinned, 1 mesh 'stairs', 6544 verts; joints ~identity so POSITION bounds are the prop's local dims)",
+    "gate_record": "origin main assets/reference/wwe2k26/glb/arena/stairs.glb.gate.json: slug 0032-silver-stair, source scratch/extracted/bakedfile01/Props/0032_silver_stair, gate_pass true",
+    "local_dims_m": {
+     "x": [
+      -0.445,
+      0.445
+     ],
+     "y": [
+      0.0,
+      0.864
+     ],
+     "z": [
+      -0.358,
+      1.162
+     ],
+     "width": 0.89,
+     "height": 0.864,
+     "depth": 1.52
+    },
+    "placement": "UNMEASURED \u2014 standalone prop; no arena file in hand places the steps (which side, x/z, facing). Fits the side strip (3.0 m wide) or front strip by size; do not invent a placement.",
+    "other_stairs": "9286_stairs.glb (origin main, M_Stairs, 692 verts, x +/-0.941, y 0..2.595, z +/-4.616) is the ENTRANCE/stage staircase (9.2 m long, 2.6 m tall) \u2014 a different prop, NOT ring steps. 0033_silver_upper_stair_low.glb / 0034_silver_lower_berth_stair_low.glb also exist on origin main (not fetched \u2014 upper/lower berth stairs, not ring steps)."
+   },
+   "slots": [],
+   "slot_situations": [
+    "No slot stages ON the steps. Transit surface for ring in/out 198-202 (shared with the apron entry)."
+   ],
+   "slot_fill_note": "See apron entry for 198-202 fill (614-645/673)."
+  },
+  {
+   "id": "ladder",
+   "name": "Ladder (weapon/prop for ladder attacks)",
+   "ground_y": {
+    "file": 0.0,
+    "clip": -1.0668,
+    "note": "Staged ringside on the arena floor; the ladder prop itself is UNMEASURED."
+   },
+   "geometry": {
+    "source_file": null,
+    "status": "UNMEASURED \u2014 no ladder GLB exists in assets/reference/wwe2k26/glb/arena/ on origin main (full dir listing checked this lane: 0003_ringbell, 0006/4400/9404/9409/9422 announcer tables, 0012 chair, 0033/0034 stairs, 0075 desk light, 2722 curtain, 2910/2925 entrances, 4402/4405/4409 monitors, 9250-9292 lights, 9286 stairs, 9318 door, 9325 ringbell, 9383 fence, 9438 pedestal, apron/ring parts, desks, floor, stairs \u2014 NO ladder). A ladder prop would live in the Props extraction (like 0032_silver_stair under scratch/extracted/bakedfile01/Props/) and has not been pulled. Do not invent dimensions.",
+    "placement": "UNMEASURED."
+   },
+   "slots": [],
+   "slot_situations": [
+    "Related slot 224 (ladder attack, Ladder Smash 1 273/673) is staged on ringside_floor; the ladder is a prop there, not a standing surface."
+   ],
+   "slot_fill_note": "224: 663/673 = 98.5% (see ringside_floor)."
+  }
+ ],
+ "slot_partition": {
+  "note": "Every slot 0-357 appears exactly once across the surfaces below + taunt_slots_no_fixed_surface + unmapped_no_evidence. Asserted by build_staging.py. Taunts have no fixed surface (a taunt plays wherever the wrestler stands). Unmapped slots have no situation evidence in the files (SYSTEM_SLOTS reasons).",
+  "counts": {
+   "mat_center": 136,
+   "ropes_band": 14,
+   "corners": 17,
+   "turnbuckle_pads": 36,
+   "apron": 13,
+   "ringside_floor": 11,
+   "announce_tables": 2,
+   "ring_post": 3,
+   "entrance_ramp": 13,
+   "taunt_slots_no_fixed_surface": 58,
+   "unmapped_no_evidence": 55
+  },
+  "total": 358,
+  "taunt_slots_no_fixed_surface": [
+   241,
+   242,
+   243,
+   244,
+   245,
+   246,
+   247,
+   248,
+   249,
+   250,
+   251,
+   252,
+   253,
+   254,
+   255,
+   256,
+   257,
+   258,
+   259,
+   260,
+   261,
+   262,
+   263,
+   264,
+   265,
+   266,
+   267,
+   268,
+   269,
+   270,
+   271,
+   272,
+   273,
+   274,
+   275,
+   276,
+   277,
+   278,
+   279,
+   280,
+   281,
+   282,
+   283,
+   284,
+   285,
+   286,
+   287,
+   288,
+   289,
+   290,
+   291,
+   292,
+   293,
+   294,
+   295,
+   296,
+   297,
+   298
+  ],
+  "unmapped_no_evidence": {
+   "slots": [
+    56,
+    129,
+    154,
+    155,
+    161,
+    162,
+    219,
+    231,
+    233,
+    235,
+    236,
+    314,
+    315,
+    316,
+    317,
+    318,
+    319,
+    320,
+    321,
+    322,
+    323,
+    324,
+    325,
+    326,
+    327,
+    328,
+    329,
+    330,
+    331,
+    332,
+    333,
+    334,
+    335,
+    336,
+    337,
+    338,
+    339,
+    340,
+    341,
+    342,
+    343,
+    344,
+    345,
+    346,
+    347,
+    348,
+    349,
+    350,
+    351,
+    352,
+    353,
+    354,
+    355,
+    356,
+    357
+   ],
+   "reasons_from_SYSTEM_SLOTS_fill_movesets_py": {
+    "56": "no 2K26 assignments \u2014 no situation evidence",
+    "129": "no 2K26 assignments \u2014 no situation evidence",
+    "154-155": "no 2K26 assignments \u2014 no situation evidence",
+    "161-162": "no 2K26 assignments \u2014 no situation evidence",
+    "219": "nearly empty in 2K26 (n=6) \u2014 no situation evidence",
+    "231": "no 2K26 assignments \u2014 no situation evidence",
+    "233": "no 2K26 assignments \u2014 no situation evidence",
+    "235-236": "no 2K26 assignments \u2014 no situation evidence",
+    "314-324": "no 2K26 assignments \u2014 no situation evidence",
+    "325-349": "unused/reserved in 2K26 v1.06 (0% fill)",
+    "350-357": "nearly empty in 2K26 (n<=10) \u2014 no situation evidence"
+   }
+  },
+  "finisher_block_note": "Slots 38-47 are the positional finisher block (spec \u00a73.1, S15 pin-pass evidence): 38-41 + 45-47 front power grapples stage on mat_center; 42-44 avalanche grapples stage on turnbuckle_pads. No finisher vector exists in the decoded data \u2014 the designation is positional only."
+ },
+ "gaps_and_caveats": [
+  "Slot situation labels are INFERRED from the moves assigned to each slot (fill_movesets.py header; spec \u00a75 gap G2 / \u00a77 G15). The official map lives in the un-pulled Create-A-Moveset UI files. The bridge in this registry (slot -> surface) is the first such bridge \u2014 spec \u00a73.5 says none existed in the files.",
+  "Announce-table placement in the arena is UNMEASURED (no arena file places the table prop). Only local prop geometry is measured.",
+  "Ring-steps placement in the arena is UNMEASURED (standalone prop).",
+  "Ladder prop is UNMEASURED (no file in hand or on origin main in the arena dir).",
+  "Ramp slope is UNMEASURED for the 2K26 arena in hand (arena2k26.glb has no sloped walk surface). The 2K19 arfloor ramp slope (~-0.117, to a 1.79 m stage) is a different arena and is NOT 2K26 data.",
+  "Only 16 of 150 baked clips have measured contact/release phases (spec \u00a77 G16); everything else uses the engine default 0.5.",
+  "Slot 203 modal-name discrepancy (spec \u00a78.1 D2): system_slots.json says 'Giant Rope Climb' (664/673); system_move_table.json says 'Normal Rope Climb' (mid 155). Same slot; unresolved.",
+  "No damage/weight/momentum values exist in any decoded 2K26 file (spec \u00a76) \u2014 none are in this registry, by design.",
+  "55257__025 (Stinger Splash - Butterfly Suplex) cannot be staged to fit the ring from a turnbuckle start (placements REPORT \u00a75.1) \u2014 needs engine ring-steering."
+ ]
+}
