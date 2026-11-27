@@ -139779,14 +139779,27 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
     var mi = 0; for (var e = 1; e < 3; e++) if (C[e][e] < C[mi][mi]) mi = e;
     var ax = new THREE.Vector3(V[0][mi], V[1][mi], V[2][mi]).normalize(); if (ax.y < 0) ax.negate(); return ax;
   }
+  // vertex-exact world bounds (three r128 Box3.setFromObject transforms each mesh's LOCAL box, which over-reports
+  // a rotated garment's height by up to ~0.5 m and made the drop float it above the mat)
+  function vbox(gp){ gp.updateMatrixWorld(true); var bx = new THREE.Box3(), v = new THREE.Vector3();
+    gp.traverse(function(o){ if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return; var a = o.geometry.attributes.position;
+      for (var i = 0; i < a.count; i++){ v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); bx.expandByPoint(v); } }); return bx; }
   function layFlat(pr){
     var gp = pr.group, ax = null; try { ax = thinAxis(gp); } catch (e) {}
     if (ax){ var qq = new THREE.Quaternion().setFromUnitVectors(ax, new THREE.Vector3(0, 1, 0)); gp.quaternion.premultiply(qq); }
     else gp.rotation.x = -Math.PI / 2;
     gp.updateMatrixWorld(true);
-    var bb = new THREE.Box3().setFromObject(gp); var fy = (g('RING') && g('RING').floorY != null ? g('RING').floorY : 0);
+    // a dropped garment has no rigid shape: collapse what still stands up (sleeves, collar) onto a 0.10 m layer,
+    // baked into the prop's own geometry in world space so nothing is skewed
+    try { var b0 = vbox(gp), H = b0.max.y - b0.min.y, LAY = 0.10;
+      if (H > LAY){ var k = LAY / H, vv = new THREE.Vector3(), inv = new THREE.Matrix4();
+        gp.traverse(function(o){ if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return; var a = o.geometry.attributes.position;
+          inv.copy(o.matrixWorld).invert ? inv.copy(o.matrixWorld).invert() : inv.getInverse(o.matrixWorld);
+          for (var i = 0; i < a.count; i++){ vv.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); vv.y = b0.min.y + (vv.y - b0.min.y) * k; vv.applyMatrix4(inv); a.setXYZ(i, vv.x, vv.y, vv.z); }
+          a.needsUpdate = true; o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere(); if (o.geometry.attributes.normal) o.geometry.computeVertexNormals(); }); } } catch (e) {}
+    var bb = vbox(gp); var fy = (g('RING') && g('RING').floorY != null ? g('RING').floorY : 0);
     var mat = (Math.abs(gp.position.x) < 3.5 && Math.abs(gp.position.z) < 3.5) ? fy : fy - 0.83; gp.position.y += (mat + 0.02) - bb.min.y;
-    gp.updateMatrixWorld(true); pr.__flatH = +(new THREE.Box3().setFromObject(gp).getSize(new THREE.Vector3()).y).toFixed(3); ST.propFlatH = pr.__flatH; }
+    gp.updateMatrixWorld(true); pr.__flatH = +(vbox(gp).getSize(new THREE.Vector3()).y).toFixed(3); ST.propFlatH = pr.__flatH; }
   window.BANNON_ANIMFIX = { version: VERSION, config: CFG, depop: DEPOP, ground: GROUND, stats: function(){ var o = JSON.parse(JSON.stringify(ST)); o.depopClamped = DEPOP.clamped; o.groundApplied = GROUND.applied; return o; },
     mode: function(f){ return f && f._afx && f._afx.cur ? { kind: f._afx.cur.kind, hash: f._afx.cur.hash, t: f._afx.cur.t, w: f._afx.cur.w, rate: f._afx.cur.rate, prev: f._afx.prev ? f._afx.prev.hash : null } : null; } };
   try { console.log('%c[BANNON_ANIMFIX] v' + VERSION + ' live — 2K26 idle/loco/get-up on 2K bodies, clip crossfade, G=grab only (Shift+G gear)', 'color:#7CFC00'); } catch (e) {}

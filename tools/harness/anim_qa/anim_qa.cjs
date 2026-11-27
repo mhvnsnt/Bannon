@@ -82,7 +82,7 @@ function SAMPLER(opt){
   const t0=Date.now(); const T=()=>((Date.now()-t0)/1000).toFixed(0)+'s';
   await page.goto(BASE+'/BANNON_v150.html',{waitUntil:'domcontentloaded',timeout:600000});
   const ev=(fn,a)=>page.evaluate(fn,a).catch(e=>{console.log('EVALERR',String(e.message).slice(0,200));return null;});
-  const propBB=()=>ev(()=>{try{const out=[];(fighters||[]).forEach((f,i)=>{const P=f&&f._attire&&f._attire.parts;for(const k in (P||{})){const pr=P[k]&&P[k].prop;if(pr&&pr.group){const b=new THREE.Box3().setFromObject(pr.group);out.push({f:i,part:k,rest:!!pr.rest,minY:+b.min.y.toFixed(3),maxY:+b.max.y.toFixed(3),x:+pr.group.position.x.toFixed(2),z:+pr.group.position.z.toFixed(2)});}}});return out;}catch(e){return String(e)}});
+  const propBB=()=>ev(()=>{try{const out=[];(fighters||[]).forEach((f,i)=>{const P=f&&f._attire&&f._attire.parts;for(const k in (P||{})){const pr=P[k]&&P[k].prop;if(pr&&pr.group){const b=new THREE.Box3(),v=new THREE.Vector3();pr.group.updateMatrixWorld(true);pr.group.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.attributes.position){const a=o.geometry.attributes.position;for(let j=0;j<a.count;j++){v.fromBufferAttribute(a,j).applyMatrix4(o.matrixWorld);b.expandByPoint(v);}}});out.push({f:i,part:k,rest:!!pr.rest,minY:+b.min.y.toFixed(3),maxY:+b.max.y.toFixed(3),x:+pr.group.position.x.toFixed(2),z:+pr.group.position.z.toFixed(2)});}}});return out;}catch(e){return String(e)}});
   const gs=()=>ev(()=>{try{return new Function('return gameState')()}catch(e){return null}});
   for(let i=0;i<600&&(await gs())!=='menu';i++) await sleep(500);
   console.log(T(),'menu');
