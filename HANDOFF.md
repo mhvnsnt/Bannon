@@ -136,3 +136,10 @@ record in `~/workspace/bannon-sweep-6/HANDOFF.md` + `BRIEF.md` on the VM.
 - **Final phase GATED:** web-upgrade → main runs ONLY after the arcade
   side signals round 3 is in. Do NOT merge it early. The coordinator
   owns this phase.
+
+## Promo capture tooling (2026-11-27, MoneyManBusch)
+`tools/promo-capture/`: HUD-off, deterministic-frame Playwright capture for promo clips (see its README). Tooling only: it
+reads the engine's own hooks (`window.MATCH_SETUP` + `startFight()`, `window.FREECAM` + `window.freecamTarget`, `fighters`,
+`camera`, `scene`) and never edits the engine. **Engine lane (Claude): please keep those hooks, or note a rename here.**
+Proof sheets: `docs/proof/promo-capture-20261127/`. Live-build gap found: 2K26 stock wrestlers (Cody Rhodes, CM Punk...) are
+not on bannon.pages.dev's roster (125 keys) and `assets/models/2k26/*.glb` is not deployed there (URLs return index.html).
