@@ -184,13 +184,15 @@ function SAMPLER(opt){
   // carry (stage 3) and delivers on the same press: SPECIAL = the position's signature slam. GRAB at lockup only toggles
   // front/rear (that is why round 3's "g g" never advanced the stage).
   const gtrace=[]; const gsnap=async tag=>{ const o=await ev(()=>{const a=fighters[0],v=fighters[1];return {fr:window.__vframe,s0:a.state,g:a.grappleStage,pos:a.grapplePos,lift:+(a._liftMinT||0).toFixed(2),s1:v.state,rag1:!!v.ragdoll};}); o.tag=tag; gtrace.push(o); console.log('grapple',JSON.stringify(o)); return o; };
-  await mark('deliver_zone'); if(gOk){ await waitF(18); await gsnap('lockup'); await tap('l',4); await gsnap('after_pick');
-    for(let w=0;w<40;w++){ const L=await ev(()=>fighters[0].grappleStage===2?(fighters[0]._liftMinT||0):-1); if(L<=0) break; await waitF(3); }
-    await gsnap('lift_done'); await tap(' ',4); await gsnap('after_deliver_press'); }
-  for(let w=0;w<40;w++){ const o=await gsnap('watch'); if(o.s1==='down'&&!o.rag1) break; await waitF(6); await flush(); }
+  await mark('deliver_zone'); if(gOk){ await waitF(18); await gsnap('lockup'); await tap('k',2); await gsnap('after_pick');
+    // CROSS at lockup = CHOKESLAM (the attacker stays on his feet, so he can cover); poll the lift every frame and press
+    // SPECIAL the moment _liftMinT is spent, before the engine's own timed carry -> deliver fallback fires
+    for(let w=0;w<120;w++){ const L=await ev(()=>fighters[0].grappleStage===2?(fighters[0]._liftMinT||0):-1); if(L<=0) break; await waitF(1); }
+    await gsnap('lift_done'); await tap(' ',2); await gsnap('after_deliver_press'); }
+  for(let w=0;w<60;w++){ const o=await gsnap('watch'); if(o.s1==='down'&&!/down|falling|getup/.test(o.s0)) break; if(o.s1==='getup'||o.s1==='idle'&&w>10) break; await waitF(3); await flush(); }
   console.log('GTRACE',JSON.stringify(gtrace.filter(o=>o.tag!=='watch').concat(gtrace.filter(o=>o.tag==='watch').slice(-1))));
   const dl=await ev(()=>({s0:fighters[0].state,s1:fighters[1].state})); console.log('after deliver',JSON.stringify(dl));
-  await mark('after_deliver'); await waitF(40); await flush();
+  await mark('after_deliver'); await waitF(2);
   // round 4: wait for the receiver to SETTLE ('down' — a settled ragdoll now reads down), then stand P1 0.7 m from it
   await mark('approach3'); let dnF=-1; for(let w=0;w<40;w++){ const st=await ev(()=>fighters[1].state); if(st==='down'){ dnF=await frame(); break; } if(st==='getup'||st==='idle') break; await waitF(4); }
   { const dn=await ev(()=>{const a=fighters[0],v=fighters[1]; if(v.state!=='down') return v.state; const px=v.ragdoll&&v.V?v.V.pelvis.pos.x:v.x, pz=v.ragdoll&&v.V?v.V.pelvis.pos.z:v.z; v.x=px; v.z=pz; a.x=px-0.7; a.z=pz; a.vx=0; a.vz=0; a.facing=a.facing; return 'down';}); console.log('pin setup',dn,'down at',dnF); } await waitF(4); await flush();
