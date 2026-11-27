@@ -1,0 +1,147 @@
+#!/usr/bin/env node
+/* anim_qa.cjs — play a Bannon match with REAL keyboard input (CDP key events) on a VIRTUAL 30 fps clock,
+ * sample every fighter's skeleton every frame, and flag model/animation defects.
+ *   node anim_qa.cjs --base http://127.0.0.1:8765 --p1 STING --p2 VIPER --out DIR [--entrance] [--cam follow|broadcast]
+ *        [--every 2] [--scenario full|walk|grapple] [--set "K=V;K2=V2"]  (window flags set before boot, e.g. BANNON_ANIMFIX=false)
+ * VIRTUAL CLOCK: performance.now() and rAF timestamps advance exactly 1/30 s per rendered frame once the match is
+ * live, so a slow software-GL box still plays the game at its real pace, frame by frame (no substep jumps). */
+'use strict';
+const fs=require('fs'),path=require('path');
+let chromium; try{({chromium}=require('playwright-core'));}catch(e){({chromium}=require('playwright'));}
+const argv=process.argv.slice(2); const str=(f,d)=>{const i=argv.indexOf('--'+f);return i>=0?argv[i+1]:d}; const has=f=>argv.includes('--'+f);
+const BASE=str('base','http://127.0.0.1:8765'), OUT=path.resolve(str('out','anim_qa_out')), P1=str('p1','STING'), P2=str('p2','VIPER');
+const EVERY=+str('every','2'), CAM=str('cam','follow'), SCEN=str('scenario','full'), SETS=str('set','');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+fs.mkdirSync(path.join(OUT,'frames'),{recursive:true});
+
+function INIT(sets){
+  // flags
+  (sets||'').split(';').filter(Boolean).forEach(kv=>{const i=kv.indexOf('=');const k=kv.slice(0,i),v=kv.slice(i+1);window[k]=(v==='false'?false:v==='true'?true:isNaN(+v)?v:+v);});
+  const rNow=performance.now.bind(performance), rRAF=window.requestAnimationFrame.bind(window), rCAF=window.cancelAnimationFrame.bind(window);
+  let vOn=false, vt=0; window.__vframe=0; window.__VT=function(on){ if(on&&!vOn){vt=rNow();} vOn=on; };
+  performance.now=function(){return vOn?vt:rNow();};
+  let q=new Map(), id=1; window.requestAnimationFrame=function(cb){const i=id++;q.set(i,cb);return i;}; window.cancelAnimationFrame=function(i){q.delete(i);};
+  window.__hooks=[]; window.__hold=false;
+  function pump(){ rRAF(function(ts){ if(window.__hold){pump();return;} if(vOn){vt+=1000/30;window.__vframe++;} const t=vOn?vt:ts; const cur=q; q=new Map();
+      cur.forEach(function(cb){try{cb(t);}catch(e){console.error('rafcb',e&&e.message);}});
+      for(const h of window.__hooks){try{h(t);}catch(e){}} pump(); }); }
+  pump();
+}
+
+function SAMPLER(opt){
+  const V=()=>new THREE.Vector3(); const tmp=V(), tmp2=V(); const D=new THREE.Vector3(0,-1,0);
+  window.__S=[]; window.__IMG=[]; window.__ev=[];
+  const prevQ=new Map(), prevHip=[null,null,null], prevState=[null,null,null];
+  function skel(m){ if(m.userData.__qa) return m.userData.__qa; const B={},S=[]; m.traverse(o=>{if(o.isBone)B[o.name]=o; if(o.isSkinnedMesh)S.push(o);});
+    const pick=(...res)=>{for(const re of res){const k=Object.keys(B).find(n=>re.test(n)); if(k) return B[k];} return null;};
+    let body=S[0]; S.forEach(s=>{if(s.geometry.attributes.position.count>(body.geometry.attributes.position.count))body=s;});
+    const r={B,S,body, hips:pick(/^J_Hips$/,/hips$/i,/pelvis/i), head:pick(/^J_Head$/,/head$/i),
+      fL:pick(/^J_Foot_L$/,/LeftFoot$/i,/foot.?l$/i,/l.?foot/i), fR:pick(/^J_Foot_R$/,/RightFoot$/i,/foot.?r$/i,/r.?foot/i),
+      tL:pick(/^J_Toe_L$/,/^J_Ball_L$/,/LeftToeBase$/i,/toe.?l$/i), tR:pick(/^J_Toe_R$/,/^J_Ball_R$/,/RightToeBase$/i,/toe.?r$/i),
+      uaL:pick(/^J_Bicep_L$/,/^J_UpperArm_L$/,/^J_Shoulder_L$/,/LeftArm$/i,/upperarm.?l/i), faL:pick(/^J_Elbow_L$/,/LeftForeArm$/i,/forearm.?l/i,/lowerarm.?l/i),
+      uaR:pick(/^J_Bicep_R$/,/^J_UpperArm_R$/,/^J_Shoulder_R$/,/RightArm$/i,/upperarm.?r/i), faR:pick(/^J_Elbow_R$/,/RightForeArm$/i,/forearm.?r/i,/lowerarm.?r/i),
+      handR:pick(/^J_Wrist_R$/,/RightHand$/i,/hand.?r$/i), handL:pick(/^J_Wrist_L$/,/LeftHand$/i,/hand.?l$/i),
+      big:Object.values(B).filter(b=>!/finger|thumb|index|middle|ring|pinky|face|eye|jaw|lip|brow|cheek|tongue|nose|H_|_tw|twist|cam|opponent|dock|origin|hair|cloth|tassel|fringe/i.test(b.name)) };
+    m.userData.__qa=r; return r; }
+  function wp(b){ return b? tmp.setFromMatrixPosition(b.matrixWorld).toArray().map(x=>+x.toFixed(3)) : null; }
+  function armAngle(ua,fa){ if(!ua||!fa) return null; const a=V().setFromMatrixPosition(ua.matrixWorld), b=V().setFromMatrixPosition(fa.matrixWorld); const d=b.sub(a).normalize(); return +(Math.acos(Math.max(-1,Math.min(1,d.dot(D))))*57.3).toFixed(1); }
+  function lowest(body){ if(!body) return null; const pos=body.geometry.attributes.position, step=Math.max(1,Math.floor(pos.count/500)); let lo=1e9,hi=-1e9; const v=V();
+    for(let i=0;i<pos.count;i+=step){ v.fromBufferAttribute(pos,i); body.boneTransform? body.boneTransform(i,v): (body.applyBoneTransform&&body.applyBoneTransform(i,v)); v.applyMatrix4(body.matrixWorld); if(v.y<lo)lo=v.y; if(v.y>hi)hi=v.y; } return [+lo.toFixed(3),+hi.toFixed(3)]; }
+  function procVisible(f){ let n=0; try{ const g=f.root||f.group||f.mesh; if(g&&g.traverse){ g.traverse(o=>{ if(o.isMesh&&o.visible){ let p=o,vis=true; while(p){ if(!p.visible){vis=false;break;} p=p.parent;} if(vis) n++; } }); } }catch(e){} return n; }
+  window.__hooks.push(function(){
+    const F=new Function('return typeof fighters!=="undefined"?fighters:[]')(); if(!F||!F.length) return;
+    const fr=window.__vframe; const rec={fr, gs:(function(){try{return new Function('return gameState')()}catch(e){return null}})(), f:[]};
+    const floorY=(typeof RING!=='undefined'&&RING.floorY!=null)?RING.floorY:0; rec.floorY=+floorY.toFixed(3);
+    F.slice(0,2).forEach((f,i)=>{ const m=f.model; const o={st:f.state,x:+f.x.toFixed(3),z:+f.z.toFixed(3),y:+(f.y||0).toFixed(3),fc:+(f.facing||0).toFixed(3),zy:+(f.zoneY||0).toFixed(3),zone:f.zone,gst:f.grappleStage,rag:!!f.ragdoll,
+        k26:f._k26?(f._k26.hash+'@'+f._k26.t.toFixed(2)+'w'+f._k26.w.toFixed(2)):null, cd:!!(f._clipDriveAt&&(performance.now()-f._clipDriveAt)<120), hp:Math.round(f.hp), afx:(function(){try{const M=window.BANNON_ANIMFIX&&window.BANNON_ANIMFIX.mode(f);return M?(M.kind+':'+M.hash.slice(0,6)+'@'+M.t.toFixed(2)+'w'+M.w.toFixed(2)+'r'+(+M.rate||0).toFixed(2)+(M.prev?'<'+M.prev.slice(0,6):'')):null}catch(e){return null}})(), k26p:!!f._k26Play};
+      if(prevState[i]!==f.state){ window.__ev.push({fr,i,from:prevState[i],to:f.state}); prevState[i]=f.state; }
+      if(!m){ o.noModel=true; o.proc=procVisible(f); rec.f.push(o); return; }
+      m.updateMatrixWorld(true); const K=skel(m); o.url=m.userData.url||f.modelUrl; o.rig2k=!!m.userData.rig2k; o.sc=+m.scale.y.toFixed(4); o.vis=m.visible; o.proc=procVisible(f);
+      o.mp=[+m.position.x.toFixed(3),+m.position.y.toFixed(3),+m.position.z.toFixed(3)];
+      o.hips=wp(K.hips); o.head=wp(K.head); o.fL=wp(K.fL); o.fR=wp(K.fR); o.tL=wp(K.tL); o.tR=wp(K.tR); o.hR=wp(K.handR); o.hL=wp(K.handL);
+      o.armL=armAngle(K.uaL,K.faL); o.armR=armAngle(K.uaR,K.faR);
+      if(fr%3===0) o.lohi=lowest(K.body);
+      // pop: largest local rotation change since last frame among major bones
+      let mx=0,mb=null; for(const b of K.big){ const p=prevQ.get(b.uuid); const q=b.quaternion; if(p){ const d=Math.abs(p[0]*q.x+p[1]*q.y+p[2]*q.z+p[3]*q.w); const ang=2*Math.acos(Math.min(1,d))*57.3; if(ang>mx){mx=ang;mb=b.name;} } prevQ.set(b.uuid,[q.x,q.y,q.z,q.w]); }
+      o.pop=+mx.toFixed(1); o.popB=mb;
+      rec.f.push(o); });
+    window.__S.push(rec);
+    if(opt.cam==='follow' && F[0] && F[1]){ const a=F[0],b=F[1]; const cx=(a.x+b.x)/2, cz=(a.z+b.z)/2; const dx=b.x-a.x, dz=b.z-a.z; const L=Math.hypot(dx,dz)||1; const nx=-dz/L, nz=dx/L; const dist=Math.max(3.6,L*1.3+2.2);
+      const fy=(a.zoneY||0)+(typeof RING!=='undefined'?RING.floorY||0:0); window.__camShot={px:cx+nx*dist, py:fy+1.5, pz:cz+nz*dist, lx:cx, ly:fy+0.95, lz:cz, speed:60, w:1}; }
+    if(window.__capOn && fr%opt.every===0){ try{ const c=document.getElementById('gameCanvas'); window.__IMG.push([fr,c.toDataURL('image/jpeg',0.72)]); }catch(e){} }
+  });
+}
+
+(async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',headless:true,
+    args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--autoplay-policy=no-user-gesture-required']});
+  const page=await browser.newPage({viewport:{width:960,height:540}});
+  const errs=[]; page.on('pageerror',e=>errs.push(String(e.message).slice(0,240)));
+  await page.addInitScript(INIT,SETS);
+  const t0=Date.now(); const T=()=>((Date.now()-t0)/1000).toFixed(0)+'s';
+  await page.goto(BASE+'/BANNON_v150.html',{waitUntil:'domcontentloaded',timeout:180000});
+  const ev=(fn,a)=>page.evaluate(fn,a).catch(e=>{console.log('EVALERR',String(e.message).slice(0,200));return null;});
+  const gs=()=>ev(()=>{try{return new Function('return gameState')()}catch(e){return null}});
+  for(let i=0;i<600&&(await gs())!=='menu';i++) await sleep(500);
+  console.log(T(),'menu');
+  await ev(a=>{ if(!a.ent) window.__SEQ_SKIP_ALL=true; window.MATCH_SETUP={p1Name:a.p1,p2Name:a.p2,p1Control:'YOU',p2Control:a.cpu?'CPU':'CPU'}; startFight(); },{p1:P1,p2:P2,ent:has('entrance')});
+  console.log(T(),'startFight called');
+  for(let i=0;i<300&&(await gs())!=='fight';i++) await sleep(500);
+  console.log(T(),'state',await gs());
+  for(let i=0;i<240;i++){ const ok=await ev(()=>{const F=new Function('return typeof fighters!=="undefined"?fighters:[]')();return F.length>=2&&!!F[0].model&&!!F[1].model;}); if(ok)break; await sleep(500); }
+  console.log(T(),'models bound');
+  await ev(o=>{ (new Function('o', '('+o.src+')(o)'))(o); },{src:SAMPLER.toString(),cam:CAM,every:EVERY});
+  // hold P2 still for clean measurement unless --cpu
+  if(!has('cpu')) await ev(()=>{ const F=fighters; if(F[1]){ F[1].updateAI=function(){}; F[1]._qaNoAI=true; } });
+  await ev(()=>{window.__VT(true);});
+  const frame=()=>ev(()=>window.__vframe);
+  async function waitF(n){ const s=await frame(); while((await frame())<s+n) await sleep(30); }
+  let imgN=0; async function flush(){ const imgs=await ev(()=>{const a=window.__IMG;window.__IMG=[];return a;})||[]; for(const [fr,u] of imgs){ fs.writeFileSync(path.join(OUT,'frames',String(fr).padStart(5,'0')+'.jpg'),Buffer.from(u.split(',')[1],'base64')); imgN++; } }
+  const marks=[]; async function mark(name){ marks.push({name,fr:await frame()}); console.log(T(),'mark',name,marks[marks.length-1].fr); }
+  async function hold(keys,n){ for(const k of keys) await page.keyboard.down(k); await waitF(n); for(const k of keys.slice().reverse()) await page.keyboard.up(k); }
+  async function tap(k,after){ await page.keyboard.down(k); await waitF(2); await page.keyboard.up(k); await waitF(after||30); await flush(); }
+  const rel=()=>ev(()=>{const a=fighters[0],b=fighters[1];return {dx:b.x-a.x,dz:b.z-a.z,d:Math.hypot(b.x-a.x,b.z-a.z),s0:a.state,s1:b.state,g:a.grappleStage};});
+  // key -> world direction calibration
+  const dirs={};
+  async function calib(){ for(const k of ['d','a','w','s']){ const a=await ev(()=>({x:fighters[0].x,z:fighters[0].z})); await hold([k],10); const b=await ev(()=>({x:fighters[0].x,z:fighters[0].z})); const L=Math.hypot(b.x-a.x,b.z-a.z)||1e-6; dirs[k]=[(b.x-a.x)/L,(b.z-a.z)/L,L]; await waitF(6);} }
+  async function approach(target,maxF){ const end=(await frame())+(maxF||150); while((await frame())<end){ const r=await rel(); if(r.d<=target) return r; let best=null,bs=-2; for(const k in dirs){ const s=dirs[k][0]*r.dx/r.d+dirs[k][1]*r.dz/r.d; if(s>bs){bs=s;best=k;} } await hold([best],4); } return rel(); }
+  await ev(()=>{window.__capOn=true;});
+  await mark('idle'); await waitF(75); await flush();
+  await mark('calib'); await calib(); await flush();
+  if(SCEN!=='grapple'){
+    await mark('walk_d'); await hold(['d'],45); await flush(); await waitF(15);
+    await mark('walk_a'); await hold(['a'],45); await flush(); await waitF(15);
+    await mark('walk_w'); await hold(['w'],30); await flush(); await waitF(10);
+    await mark('walk_s'); await hold(['s'],30); await flush(); await waitF(20);
+    await mark('turn_circle'); for(const k of ['d','w','a','s']) await hold([k],12); await flush(); await waitF(20);
+    await mark('run'); await hold(['r','a'],40); await flush(); await waitF(30); await flush();
+    await mark('approach1'); await approach(1.15,200); await flush();
+    await mark('jab'); await tap('j',40);
+    await mark('cross'); await tap('k',45);
+    await mark('kick'); await tap('l',50);
+    await mark('special'); await tap(' ',60);
+    await mark('block'); await hold(['f'],30); await flush(); await waitF(15);
+    await mark('gear_g'); await tap('g',30);
+    const gearA=await ev(()=>window.BANNON_ATTIRE&&BANNON_ATTIRE.status()); console.log('gear after G',JSON.stringify(gearA&&gearA.fighters&&gearA.fighters[0]&&gearA.fighters[0].parts));
+    await mark('gear_shiftg'); await page.keyboard.down('Shift'); await tap('G',60); await page.keyboard.up('Shift'); await waitF(60); await flush();
+    const gearB=await ev(()=>({st:window.BANNON_ATTIRE&&BANNON_ATTIRE.status(),props:window.BANNON_ATTIRE&&BANNON_ATTIRE.props()})); console.log('gear after Shift+G',JSON.stringify(gearB).slice(0,400));
+    for(let kd=1;kd<=2;kd++){ await mark('knockdown'+kd); await ev(d=>{const f=fighters[0]; try{ f.vx=d*1.5; f.crumpleToRagdoll(d); }catch(e){ try{f.goRagdoll();}catch(_){} }},kd===1?1:-1); await waitF(260); await flush(); }
+  }
+  await mark('approach2'); await approach(1.0,200); await flush();
+  await mark('grab'); await tap('g',45);
+  const r1=await rel(); console.log('after grab',JSON.stringify(r1));
+  await mark('lift_wait'); await waitF(60); await flush();
+  await mark('deliver_zone'); await tap('Tab',120);
+  await mark('after_deliver'); await waitF(60); await flush();
+  await mark('approach3'); await approach(1.1,150); await flush();
+  await mark('pin_zone'); await tap('Tab',90);
+  await mark('getup_watch'); await waitF(150); await flush();
+  if(SCEN==='full'){ await mark('grab2'); await approach(1.0,150); await tap('g',45); await waitF(40); await mark('whip_tab_dir'); await page.keyboard.down('d'); await tap('Tab',10); await page.keyboard.up('d'); await waitF(120); await flush(); }
+  await mark('end'); await flush();
+  const S=await ev(()=>window.__S), E=await ev(()=>window.__ev);
+  const info=await ev(()=>({k26:window.BANNON_K26&&BANNON_K26.stats(), names:fighters.slice(0,2).map(f=>f.name), bones:fighters.slice(0,2).map(f=>f.model&&f.model.userData.__qa?Object.keys(f.model.userData.__qa.B).length:0)}));
+  fs.writeFileSync(path.join(OUT,'samples.json'),JSON.stringify({p1:P1,p2:P2,sets:SETS,marks,events:E,dirs,info,errs:errs.slice(0,40),nErr:errs.length,S}));
+  await page.screenshot({path:path.join(OUT,'final_page.png')});
+  console.log(T(),'done frames',S&&S.length,'imgs',imgN,'errs',errs.length);
+  await browser.close();
+})().catch(e=>{console.error(e);process.exit(1);});

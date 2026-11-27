@@ -730,3 +730,30 @@ no Tripo exists for any of them) are filled in the rule doc table. One open
 lead: D-Lo Brown may be among the 126 WMXIX OBJs — the slot→name map is
 unresolved (lives in Western Heart teardown docs). Full manifest:
 `~/workspace/bannon-attire-pull/pull-in-manifest.md`.
+
+## BannonBot — 2K26 base motion pass (BANNON_ANIMFIX v1.0.0), 2026-11-27 (in progress notes; append-only)
+
+Owner [2026-11-27]: "getting all the models perfected and moving ... looking like how WWE 2K26 models move,
+the animations all working from the right correct places ... we have to have their base perfected".
+Builds ON the 2K26 work already landed (BANNON_K26 native playback, BANNON_K26_COMBAT, Muse #571/#573 clip
+conversion) and on the open staging/hybrid PRs #595/#596 (not touched, no overlap: this block is appended at
+the end of both HTML files; #595/#596 edit ~L61235/~L81905/~L11986).
+
+**Root causes found by playing the build (headless Chrome, real keyboard, virtual 30 fps clock):**
+1. `BANNON_K26.auto` asks for a held stance with `play(f, STANCE, {loop:true, speed:0})`, but `play()` stores
+   `opts.speed || 1` — the "stance" looped the whole 2K26 'Reach - Chop' (17926A6CD2694320). A 2K body chopped
+   through idle, walk, block, stumble, flinch, rope grab, vault, pin cover, apron, turnbuckle climb, perch.
+2. **The 150 `K26_*` 2K26 strike/grapple clips never load** (this is why #596 sees `clipLanded:false`):
+   `window.__clipJsonFetch` sets `__CLIP_GZ=false` for the whole session on the FIRST clip without a `.jgz`;
+   `K26_*` ship ONLY as `.json.jgz`, so after that they are requested as `.json` (404) and from
+   raw.githubusercontent (private repo, 404). Live probe: `__CLIP_GZ:false`, 451 clips resident, 0 `K26_*`.
+3. Clip changes faded from the procedural pose, not from the previous clip (puppet flash on every transition).
+4. While a clip owned a 2K body, the model container still followed the procedural pelvis (0.17-0.54 m off the
+   fighter's ground position) — in-place 2K clips slid (planted foot slid in 144/187 locomotion frames).
+5. Key G grabbed AND stripped gear (BANNON_ATTIRE handler); the garment spawned in bind pose +1.15 m too high
+   and stood upright on the mat (floating T-pose jacket).
+
+**Fix (additive, `window.ANIMFIX=false` restores the old path):** `tools/retarget/bricks/BANNON_ANIMFIX.js`,
+injected identically into both HTML files by `tools/retarget/inject_animfix.py`.
+Harness: `tools/harness/anim_qa/` (anim_qa.cjs player + sampler, analyze.py bug detectors, audition.cjs clip
+auditions, probe.cjs, serve.cjs). Evidence: `docs/evidence/model_anim_fix_2026-11-27/`.
