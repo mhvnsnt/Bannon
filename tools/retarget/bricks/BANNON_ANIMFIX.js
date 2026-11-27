@@ -33,7 +33,7 @@
 (function(){
   'use strict';
   if (window.BANNON_ANIMFIX) return;
-  var VERSION = '1.0.0';
+  var VERSION = '1.1.0';
   var CFG = {
     idle:  ['A55F81B6E80E4928'],
     stance:'17926A6CD2694320',
@@ -228,11 +228,52 @@
     ST.frames++;
     try { var i = (g('fighters') || []).indexOf(f); if (i >= 0 && i < 2) ST.mode[i] = f._afx.cur ? (f._afx.cur.kind + ':' + f._afx.cur.hash + (f._afx.cur.out ? ':out' : '')) : null; } catch (e) {}
   }
+  // ── v1.1 DE-POP: per-bone angular-speed limit on the FINAL pose (every body, 2K and Mixamo) ─────────────
+  // MEASURED (#613 after-run): the remaining >35 deg/frame pops are boundary snaps — a clip handing a 2K body
+  // to the engine's procedural pose (up to 137 deg on a wrist in ONE frame) and the Mixamo procedural retarget's
+  // hand/forearm flips. Real 2K26 motion, strikes included, stays under ~900 deg/s; anything faster is a snap.
+  // So each body bone's frame-to-frame rotation is capped (default 900 deg/s calm, 1400 deg/s ragdoll/attack),
+  // applied once per rendered frame against the previous FRAME's pose (substep calls share the budget).
+  // window.ANIMFIX_DEPOP = false disables it.
+  var DEPOP = { rate: 900, fastRate: 1400, skip: /hair|cloth|tassel|fringe|jiggle|spring|_tw|twist|eye|jaw|lip|brow|tongue|cheek|nose|finger|thumb|index|middle|ring|pinky|J_Cam|J_Opponent|J_Dock|anim_origin|^H_/i, clamped: 0, frames: 0 };
+  var _qd = null;
+  function depop(f){
+    if (window.ANIMFIX_DEPOP === false || !f || !f.model) return;
+    var m = f.model, U = m.userData, now = performance.now();
+    var list = U.__dpBones; if (!list){ list = []; m.traverse(function(o){ if (o.isBone && o.name && !DEPOP.skip.test(o.name)) list.push(o); }); U.__dpBones = list; }
+    var D = U.__dp || (U.__dp = { t: now, ref: null, cur: [] });
+    if (D.t !== now){ var dt = Math.min(0.1, Math.max(0, (now - D.t) / 1000)); D.dt = dt; D.t = now; D.ref = D.cur.map(function(q){ return q.clone(); }); }
+    var dt2 = D.dt || 0; if (!D.ref || !D.ref.length || dt2 <= 0){ D.cur = list.map(function(b){ return b.quaternion.clone(); }); return; }
+    var fast = f.ragdoll || f.state === 'attack' || f.state === 'falling' || f.state === 'dive';
+    var maxA = ((fast ? DEPOP.fastRate : DEPOP.rate) * Math.PI / 180) * dt2;
+    for (var i = 0; i < list.length; i++){
+      var b = list[i], r = D.ref[i]; if (!r) continue;
+      var d = Math.abs(r.dot(b.quaternion)); var ang = 2 * Math.acos(Math.min(1, d));
+      if (ang > maxA){ _qd = _qd || new THREE.Quaternion(); _qd.copy(r).slerp(b.quaternion, maxA / ang); b.quaternion.copy(_qd); DEPOP.clamped++; }
+    }
+    D.cur = list.map(function(b){ return b.quaternion.clone(); }); DEPOP.frames++;
+  }
+  // ── v1.1 GROUND LOCK (2K bodies, while a 2K26 idle / stance / walk clip owns the body) ──────────────────
+  // The ankle joints of a planted 2K body sit 0.085-0.10 m above the surface (bind + measured idle). When a clip
+  // pose leaves BOTH ankles higher (a crouched walk, a fade from another clip) the body floats; the model is
+  // lowered (never raised more than 3 cm) so the lower ankle sits on its rest height. Jog/run flight phases are
+  // left alone. window.ANIMFIX_GROUND = false disables it.
+  var GROUND = { ankle: 0.09, maxDown: 0.14, maxUp: 0.03, applied: 0 };
+  function groundLock(f){
+    if (window.ANIMFIX_GROUND === false || !f || !f.model || !f.model.userData.rig2k) return;
+    var A = f._afx; if (!A || !A.cur || A.cur.out || A.cur.w < 0.5) { if (A) A.gOff = (A.gOff || 0) * 0.8; return; }
+    var k = A.cur.kind; if (!(k === 'idle' || k === 'stance' || (k === 'loco' && A.cur.hash === CFG.walk.hash))) { A.gOff = (A.gOff || 0) * 0.8; return; }
+    var m = f.model; m.updateMatrixWorld(true); var L = boneW(m, ['J_Foot_L', 'J_Ankle_L']), R = boneW(m, ['J_Foot_R', 'J_Ankle_R']); if (!L || !R) return;
+    var floorY = (g('RING') && g('RING').floorY != null) ? g('RING').floorY : 0, zy = (f._smoothZoneY != null ? f._smoothZoneY : (f.zoneY || 0));
+    var sc = m.scale.y || 1, want = floorY + zy + GROUND.ankle * sc, lo = Math.min(L.y, R.y);
+    var off = Math.max(-GROUND.maxDown, Math.min(GROUND.maxUp, want - lo));
+    A.gOff = (A.gOff || 0) + (off - (A.gOff || 0)) * 0.5; m.position.y += A.gOff; m.updateMatrixWorld(true); GROUND.applied++;
+  }
   (function arm(n){
     if (typeof window.updateFighterModel === 'function' && window.updateFighterModel.__k26 && !window.updateFighterModel.__animfix){
       window.K26_AUTO = (window.ANIMFIX === false) ? window.K26_AUTO : false;
       var o = window.updateFighterModel;
-      var w = function(f){ var r = o.apply(this, arguments); try { step(f); fixProps(f); } catch (e){ ST.lastErr = String((e && e.message) || e).slice(0, 160); } return r; };
+      var w = function(f){ var r = o.apply(this, arguments); try { step(f); groundLock(f); fixProps(f); } catch (e){ ST.lastErr = String((e && e.message) || e).slice(0, 160); } try { depop(f); } catch (e){ ST.lastErr = String((e && e.message) || e).slice(0, 160); } return r; };
       w.__animfix = 1; w.__k26 = 1; window.updateFighterModel = w; return;
     }
     if ((n || 0) > 240) return; setTimeout(function(){ arm((n || 0) + 1); }, 250);
@@ -290,7 +331,7 @@
     var gp = pr.group; gp.rotation.x = -Math.PI / 2; gp.updateMatrixWorld(true);
     var bb = new THREE.Box3().setFromObject(gp); var fy = (g('RING') && g('RING').floorY != null ? g('RING').floorY : 0);
     var mat = (Math.abs(gp.position.x) < 3.5 && Math.abs(gp.position.z) < 3.5) ? fy : fy - 0.83; gp.position.y += (mat + 0.02) - bb.min.y; }
-  window.BANNON_ANIMFIX = { version: VERSION, config: CFG, stats: function(){ return JSON.parse(JSON.stringify(ST)); },
+  window.BANNON_ANIMFIX = { version: VERSION, config: CFG, depop: DEPOP, ground: GROUND, stats: function(){ var o = JSON.parse(JSON.stringify(ST)); o.depopClamped = DEPOP.clamped; o.groundApplied = GROUND.applied; return o; },
     mode: function(f){ return f && f._afx && f._afx.cur ? { kind: f._afx.cur.kind, hash: f._afx.cur.hash, t: f._afx.cur.t, w: f._afx.cur.w, rate: f._afx.cur.rate, prev: f._afx.prev ? f._afx.prev.hash : null } : null; } };
   try { console.log('%c[BANNON_ANIMFIX] v' + VERSION + ' live — 2K26 idle/loco/get-up on 2K bodies, clip crossfade, G=grab only (Shift+G gear)', 'color:#7CFC00'); } catch (e) {}
 })();

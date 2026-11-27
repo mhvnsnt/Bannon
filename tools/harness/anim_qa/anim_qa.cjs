@@ -108,7 +108,7 @@ function SAMPLER(opt){
   await ev(()=>{window.__capOn=true;});
   await mark('idle'); await waitF(75); await flush();
   await mark('calib'); await calib(); await flush();
-  if(SCEN==='core'){
+  if(SCEN==='core'||SCEN==='core2'){
     await mark('walk_d'); await hold(['d'],36); await flush(); await waitF(12);
     await mark('walk_a'); await hold(['a'],36); await flush(); await waitF(12);
     await mark('run'); await hold(['r','a'],36); await flush(); await waitF(24); await flush();
@@ -119,8 +119,8 @@ function SAMPLER(opt){
     const gA=await ev(()=>window.BANNON_ATTIRE&&BANNON_ATTIRE.status()); console.log('gear after G',JSON.stringify(gA&&gA.fighters&&gA.fighters[0]&&gA.fighters[0].parts));
     await mark('gear_shiftg'); await page.keyboard.down('Shift'); await tap('G',45); await page.keyboard.up('Shift'); await waitF(45); await flush();
     const gB=await ev(()=>({props:window.BANNON_ATTIRE&&BANNON_ATTIRE.props(),afx:window.BANNON_ANIMFIX&&BANNON_ANIMFIX.stats()})); console.log('gear after Shift+G',JSON.stringify(gB).slice(0,500));
-    for(let kd=1;kd<=2;kd++){ await mark('knockdown'+kd); await ev(d=>{const f=fighters[0]; try{ f.x=0; f.z=0; if(fighters[1]){fighters[1].x=2.4; fighters[1].z=0.6;} f.vx=d*1.5; f.crumpleToRagdoll(d); }catch(e){ try{f.goRagdoll();}catch(_){} }},kd===1?1:-1); await waitF(230); await flush(); }
-    await mark('end'); await flush();
+    for(let kd=1;kd<=2;kd++){ await mark('knockdown'+kd); await ev(d=>{const f=fighters[0]; try{ f.x=0; f.z=0; if(fighters[1]){fighters[1].x=1.7; fighters[1].z=0.9;} f.vx=d*0.35; f.crumpleToRagdoll(d); }catch(e){ try{f.goRagdoll();}catch(_){} }},kd===1?1:-1); await waitF(230); await flush(); }
+    if(SCEN==='core'){ await mark('end'); await flush(); }
   } else if(SCEN!=='grapple'){
     await mark('walk_d'); await hold(['d'],45); await flush(); await waitF(15);
     await mark('walk_a'); await hold(['a'],45); await flush(); await waitF(15);
@@ -138,7 +138,7 @@ function SAMPLER(opt){
     const gearA=await ev(()=>window.BANNON_ATTIRE&&BANNON_ATTIRE.status()); console.log('gear after G',JSON.stringify(gearA&&gearA.fighters&&gearA.fighters[0]&&gearA.fighters[0].parts));
     await mark('gear_shiftg'); await page.keyboard.down('Shift'); await tap('G',60); await page.keyboard.up('Shift'); await waitF(60); await flush();
     const gearB=await ev(()=>({st:window.BANNON_ATTIRE&&BANNON_ATTIRE.status(),props:window.BANNON_ATTIRE&&BANNON_ATTIRE.props()})); console.log('gear after Shift+G',JSON.stringify(gearB).slice(0,400));
-    for(let kd=1;kd<=2;kd++){ await mark('knockdown'+kd); await ev(d=>{const f=fighters[0]; try{ f.x=0; f.z=0; if(fighters[1]){fighters[1].x=2.4; fighters[1].z=0.6;} f.vx=d*1.5; f.crumpleToRagdoll(d); }catch(e){ try{f.goRagdoll();}catch(_){} }},kd===1?1:-1); await waitF(260); await flush(); }
+    for(let kd=1;kd<=2;kd++){ await mark('knockdown'+kd); await ev(d=>{const f=fighters[0]; try{ f.x=0; f.z=0; if(fighters[1]){fighters[1].x=1.7; fighters[1].z=0.9;} f.vx=d*0.35; f.crumpleToRagdoll(d); }catch(e){ try{f.goRagdoll();}catch(_){} }},kd===1?1:-1); await waitF(260); await flush(); }
   }
   if(SCEN!=='core'){
   await mark('approach2'); await approach(1.0,200); await flush();
