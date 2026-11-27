@@ -20,6 +20,9 @@ jobs:
         with:
           fetch-depth: 0
           filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/
       - name: Check deletions
         env:
           GH_TOKEN: ${{ github.token }}

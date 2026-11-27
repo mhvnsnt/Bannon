@@ -6,6 +6,13 @@ jobs:
     runs-on: ${{ vars.BANNON_RUNNER || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /BANNON_v150.html
+            /index.html
+            /scripts/
       - uses: actions/setup-node@v4
         with: { node-version: '20' }
       - name: Verify no shipped system was clobbered

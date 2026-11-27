@@ -13,6 +13,14 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /package.json
+            /package-lock.json
+            /tsconfig.json
+            /*.ts
       
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -40,6 +48,10 @@ jobs:
         uses: actions/checkout@v4
         with:
           lfs: true
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /unreal/
           
       # Uses GameCI to build Unreal Engine projects autonomously without a local PC
       - name: Build Unreal Project (GameCI)
