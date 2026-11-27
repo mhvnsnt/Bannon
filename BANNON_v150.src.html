@@ -118891,8 +118891,40 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
     return (R.n[1] * U.__sign) > 0; }
   function sub(a, b){ return [a.x - b.x, a.y - b.y, a.z - b.z]; }
   function cross(a, b){ return [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]]; }
+  // ── v1.2 REACTIONS: 2K26 reaction clips bound to engine states on 2K bodies ───────────────────────────────
+  // Source: assets/moves/2k26/role-map.json (tools/retarget/rolemap/build_role_map.py), built from a LIVE pose probe of
+  // the 451 decoded 2K26 non-move clips on a 2K body (hips/head/hands/feet at 12 frames each). The top-ranked clips of
+  // each role are listed here. Only states with no clip already driving the body are taken (a K26_COMBAT grapple /
+  // delivery clip or a studio clip stamps f._clipDriveAt and always wins); ragdoll and the fall/climb states stay with
+  // the engine. Every pose still goes through DE-POP. window.ANIMFIX_REACT = false disables the bindings.
+  var REACT = {"hurt_front": ["9DD64AA960605DCA", "3BF6238405C8BF6D", "3BF29B8405C5A27E"], "hurt_back": ["3BEF978405C365DB", "9DDD33A960665563", "5650EED59002B1B9"], "hurt_left": ["696D2AC1C6B7DEFA", "86CC157B12932A16", "86D3217B12995D28"], "hurt_right": ["FBE98D371FE13F84", "86CC167B12932BC9", "FBE990371FE1449D"], "stumble": ["9C4A4C3F766DCF90", "9C4A4E3F766DD2F6", "D430156474F7A600"], "groggy_idle": ["44ACB19926373BDA", "30CBA64CB6DF8410", "30CBA74CB6DF85C3"], "tie_up": ["1EAFF04CAC64C2ED", "19A4E0BD7B645EFB", "19A853BD7B67583B"], "rope_lean": ["996E43A29AB6DC76", "7CB9F1CFFCBB05E2", "D9FEA7C27D67085F"], "pin_cover": ["803B0F4645F97C38", "803B104645F97DEB", "803B114645F97F9E"], "pin_kickout": ["12994B88AE6261E4", "12994D88AE62654A", "129CCF88AE657807"], "lying_idle": ["4807A1A0BE608F22", "5BD4C6B48349BD6D", "8026904645E7FB61"]};
+  var REACT_STATES = { hurt: 'hurt', flinch: 'hurt', stumble: 'stumble', stagger: 'stumble', stun: 'groggy_idle', grab: 'tie_up', grabbed: 'tie_up',
+                       ropegrab: 'rope_lean', ropelean: 'rope_lean', pinCover: 'pin_cover', pinnedDown: 'lying_idle', down: 'lying_idle' };
+  var RST = { binds: {}, skippedClip: 0 };
+  function clipDriven(f){ return !!(f._clipDriveAt && (performance.now() - f._clipDriveAt) < 150) || !!(f._k26 && !f._k26.auto && !f._k26.out); }
+  function bodyFwd(m){ var a = boneW(m, ['J_Foot_L']), b = boneW(m, ['J_Foot_R']), c = boneW(m, ['J_Toe_L']), d = boneW(m, ['J_Toe_R']);
+    if (!a || !b || !c || !d) return null; var x = (c.x + d.x - a.x - b.x) / 2, z = (c.z + d.z - a.z - b.z) / 2, L = Math.hypot(x, z); return L > 0.02 ? [x / L, z / L] : null; }
+  function hitFrom(f){ try { var o = f.opponent && f.opponent(); var fw = bodyFwd(f.model); if (!o || !fw) return 'front';
+      var dx = o.x - f.x, dz = o.z - f.z, L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L; var fwd = dx * fw[0] + dz * fw[1], left = dx * fw[1] - dz * fw[0];
+      // body +x (left) = (fw.z, -fw.x) in world xz
+      return Math.abs(fwd) >= Math.abs(left) ? (fwd >= 0 ? 'front' : 'back') : (left > 0 ? 'left' : 'right'); } catch (e) { return 'front'; } }
+  function firstLoaded(list){ for (var i = 0; i < list.length; i++){ if (cache[list[i]]) return list[i]; } if (list[0]) load(list[0]).catch(function(){}); for (var j = 1; j < list.length; j++) load(list[j]).catch(function(){}); return list[0] || null; }
+  function reactWant(f, st){
+    var A = f._afx, role = REACT_STATES[st]; if (!role) return null;
+    if (A.reactSt !== st){ A.reactSt = st; A.reactHash = null; A.reactFrom = null; }
+    if (role === 'hurt'){ if (!A.reactFrom) A.reactFrom = hitFrom(f); role = 'hurt_' + A.reactFrom; }
+    if (role === 'lying_idle' && A.prevSt === 'pinnedDown' && st === 'down' && (f.stateTime || 0) < 1.4) role = 'pin_kickout';
+    var h = A.reactHash; if (!h || !cache[h]){
+      var list = REACT[role] || []; h = null;
+      if (role === 'lying_idle'){ var up = lyingFaceUp(f); for (var i = 0; i < list.length && up != null; i++){ if (cache[list[i]] && clipFace(f, list[i]) === up){ h = list[i]; break; } } }
+      if (!h) h = firstLoaded(list); if (!h || !cache[h]) return null; A.reactHash = h; RST.binds[role] = (RST.binds[role] || 0) + 1; }
+    var loop = (role === 'groggy_idle' || role === 'lying_idle' || role === 'tie_up' || role === 'pin_cover' || role === 'rope_lean');
+    return { hash: h, kind: 'react:' + role, loop: loop, rate: st === 'flinch' ? 1.3 : 1, fade: 0.12 };
+  }
   function want(f, dt){
     var st = f.state, A = f._afx, spd = groundSpeed(f, dt);
+    if (A.lastSt !== st){ A.prevSt = A.lastSt; A.lastSt = st; }
+    if (!f.ragdoll && window.ANIMFIX_REACT !== false && REACT_STATES[st]){ if (clipDriven(f)){ RST.skippedClip++; return null; } return reactWant(f, st); }
     if (f.ragdoll || !OWN[st]) return null;
     // the engine may stand him up before the 2K26 rise is finished (player watchdog ~1.1-1.3 s): finish the rise
     // quickly instead of cutting it mid-way, as long as he is still calm (any action hands off at once)
@@ -119206,7 +119238,7 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
     var bb = vbox(gp); var fy = (g('RING') && g('RING').floorY != null ? g('RING').floorY : 0);
     var mat = (Math.abs(gp.position.x) < 3.5 && Math.abs(gp.position.z) < 3.5) ? fy : fy - 0.83; gp.position.y += (mat + 0.02) - bb.min.y;
     gp.updateMatrixWorld(true); pr.__flatH = +(vbox(gp).getSize(new THREE.Vector3()).y).toFixed(3); ST.propFlatH = pr.__flatH; }
-  window.BANNON_ANIMFIX = { version: VERSION, config: CFG, depop: DEPOP, ground: GROUND, stats: function(){ var o = JSON.parse(JSON.stringify(ST)); o.depopClamped = DEPOP.clamped; o.fikLocks = FIK.locks; o.sinkLifted = SINK.lifted; o.sinkMaxLift = SINK.maxLift; o.fikSolves = FIK.solves; o.groundApplied = GROUND.applied; return o; },
+  window.BANNON_ANIMFIX = { version: VERSION, config: CFG, depop: DEPOP, ground: GROUND, stats: function(){ var o = JSON.parse(JSON.stringify(ST)); o.depopClamped = DEPOP.clamped; o.fikLocks = FIK.locks; o.react = RST; o.sinkLifted = SINK.lifted; o.sinkMaxLift = SINK.maxLift; o.fikSolves = FIK.solves; o.groundApplied = GROUND.applied; return o; },
     mode: function(f){ return f && f._afx && f._afx.cur ? { kind: f._afx.cur.kind, hash: f._afx.cur.hash, t: f._afx.cur.t, w: f._afx.cur.w, rate: f._afx.cur.rate, prev: f._afx.prev ? f._afx.prev.hash : null } : null; } };
   try { console.log('%c[BANNON_ANIMFIX] v' + VERSION + ' live — 2K26 idle/loco/get-up on 2K bodies, clip crossfade, G=grab only (Shift+G gear)', 'color:#7CFC00'); } catch (e) {}
 })();
