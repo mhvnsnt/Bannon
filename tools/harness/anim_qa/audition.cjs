@@ -5,7 +5,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const OUT=process.argv[2]; const clips=process.argv.slice(3); fs.mkdirSync(OUT,{recursive:true});
 (async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const p=await b.newPage({viewport:{width:640,height:480}}); await p.addInitScript(INIT,process.env.SETS||'');
-await p.goto('http://127.0.0.1:8765/BANNON_v150.html',{waitUntil:'domcontentloaded',timeout:180000});
+await p.goto('http://127.0.0.1:8765/BANNON_v150.html',{waitUntil:'domcontentloaded',timeout:600000});
 const ev=(fn,a)=>p.evaluate(fn,a).catch(e=>{console.log('ERR',e.message.slice(0,150));return null});
 const gs=()=>ev(()=>{try{return new Function('return gameState')()}catch(e){return null}});
 for(let i=0;i<600&&(await gs())!=='menu';i++)await sleep(500);
