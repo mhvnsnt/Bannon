@@ -320,11 +320,34 @@
       C.foot.parent.getWorldQuaternion(_q2); C.foot.quaternion.copy(_q2.invert().multiply(fq)); C.foot.updateMatrixWorld(true);
     });
   }
+  // ── v1.2 ANTI-SINK (every body; the Viper "collapse while idle") ─────────────────────────────────────────
+  // MEASURED (#619 after-run + probe_viper2): Viper's model y fell from 0.83 to 0.20-0.35 m for 10-25 frames at a
+  // time while his state read idle/attack, feet 0.3-0.5 m UNDER the mat. Writer: updateFighterModel's CLIP AUTHORITY
+  // term (`_modelY += root.y - (floorY + 0.9)` while a studio clip drives the rig): a clip whose pelvis sits low lowers
+  // the whole mesh, but the Mixamo legs do not fold by the same amount, so the body sinks into the ring. In any
+  // non-fall state the mesh is now lifted so its lowest foot is back on its own measured standing height (learned
+  // from the first calm frames of that body); crouching clips still crouch, they just cannot go through the mat.
+  // window.ANIMFIX_ANTISINK = false disables it.
+  var SINK = { tol: 0.05, lifted: 0, maxLift: 0 };
+  var FALLS = { falling: 1, down: 1, getup: 1, dive: 1, pinnedDown: 1, ropepinned: 1, knockout: 1, submitted: 1, grabbed: 1, deliver: 1, apron: 1, ringOut: 1, ringIn: 1, vault: 1, climb: 1, ropeclimb: 1, turnbuckleClimb: 1, perch: 1, ropeperch: 1 };
+  function feetMinY(m){
+    var U = m.userData, L = U.__sinkFeet; if (!L){ L = []; m.traverse(function(o){ if (o.isBone && /(^J_(Foot|Toe)_[LR]$)|(mixamorig.*(LeftFoot|RightFoot|LeftToeBase|RightToeBase)$)|(^(foot|toe)[._]?[lr]$)/i.test(o.name)) L.push(o); }); U.__sinkFeet = L; }
+    if (!L.length) return null; var v = new THREE.Vector3(), mn = 1e9; for (var i = 0; i < L.length; i++){ L[i].getWorldPosition(v); if (v.y < mn) mn = v.y; } return mn;
+  }
+  function antiSink(f){
+    if (window.ANIMFIX_ANTISINK === false || !f || !f.model || f.ragdoll || FALLS[f.state]) return;
+    var m = f.model, U = m.userData; m.updateMatrixWorld(true); var lo = feetMinY(m); if (lo == null) return;
+    var floorY = (g('RING') && g('RING').floorY != null) ? g('RING').floorY : 0, zy = (f._smoothZoneY != null ? f._smoothZoneY : (f.zoneY || 0)), rel = lo - floorY - zy;
+    var clipOn = !!(f._clipDriveAt && (performance.now() - f._clipDriveAt) < 120);
+    if (!clipOn && (f.state === 'idle' || f.state === 'walk')){ var B = U.__sinkB || (U.__sinkB = []); if (B.length < 40){ B.push(rel); if (B.length === 40){ var sb = B.slice().sort(function(a, b){ return a - b; }); U.__sinkBase = sb[20]; } } }
+    var base = U.__sinkBase != null ? U.__sinkBase : (U.rig2k ? 0.02 : -0.01);
+    if (rel < base - SINK.tol){ var up = Math.min(0.9, base - rel); m.position.y += up; m.updateMatrixWorld(true); SINK.lifted++; if (up > SINK.maxLift) SINK.maxLift = +up.toFixed(3); }
+  }
   (function arm(n){
     if (typeof window.updateFighterModel === 'function' && window.updateFighterModel.__k26 && !window.updateFighterModel.__animfix){
       window.K26_AUTO = (window.ANIMFIX === false) ? window.K26_AUTO : false;
       var o = window.updateFighterModel;
-      var w = function(f){ var r = o.apply(this, arguments); try { step(f); groundLock(f); footIK(f); fixProps(f); } catch (e){ ST.lastErr = String((e && e.message) || e).slice(0, 160); } try { depop(f); } catch (e){ ST.lastErr = String((e && e.message) || e).slice(0, 160); } return r; };
+      var w = function(f){ var r = o.apply(this, arguments); try { step(f); groundLock(f); footIK(f); fixProps(f); } catch (e){ ST.lastErr = String((e && e.message) || e).slice(0, 160); } try { antiSink(f); } catch (e){} try { depop(f); } catch (e){ ST.lastErr = String((e && e.message) || e).slice(0, 160); } return r; };
       w.__animfix = 1; w.__k26 = 1; window.updateFighterModel = w; return;
     }
     if ((n || 0) > 240) return; setTimeout(function(){ arm((n || 0) + 1); }, 250);
@@ -419,7 +442,7 @@
     var bb = vbox(gp); var fy = (g('RING') && g('RING').floorY != null ? g('RING').floorY : 0);
     var mat = (Math.abs(gp.position.x) < 3.5 && Math.abs(gp.position.z) < 3.5) ? fy : fy - 0.83; gp.position.y += (mat + 0.02) - bb.min.y;
     gp.updateMatrixWorld(true); pr.__flatH = +(vbox(gp).getSize(new THREE.Vector3()).y).toFixed(3); ST.propFlatH = pr.__flatH; }
-  window.BANNON_ANIMFIX = { version: VERSION, config: CFG, depop: DEPOP, ground: GROUND, stats: function(){ var o = JSON.parse(JSON.stringify(ST)); o.depopClamped = DEPOP.clamped; o.fikLocks = FIK.locks; o.fikSolves = FIK.solves; o.groundApplied = GROUND.applied; return o; },
+  window.BANNON_ANIMFIX = { version: VERSION, config: CFG, depop: DEPOP, ground: GROUND, stats: function(){ var o = JSON.parse(JSON.stringify(ST)); o.depopClamped = DEPOP.clamped; o.fikLocks = FIK.locks; o.sinkLifted = SINK.lifted; o.sinkMaxLift = SINK.maxLift; o.fikSolves = FIK.solves; o.groundApplied = GROUND.applied; return o; },
     mode: function(f){ return f && f._afx && f._afx.cur ? { kind: f._afx.cur.kind, hash: f._afx.cur.hash, t: f._afx.cur.t, w: f._afx.cur.w, rate: f._afx.cur.rate, prev: f._afx.prev ? f._afx.prev.hash : null } : null; } };
   try { console.log('%c[BANNON_ANIMFIX] v' + VERSION + ' live — 2K26 idle/loco/get-up on 2K bodies, clip crossfade, G=grab only (Shift+G gear)', 'color:#7CFC00'); } catch (e) {}
 })();
