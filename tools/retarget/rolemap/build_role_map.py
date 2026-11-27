@@ -41,7 +41,8 @@ def feats(c):
                 handFwdMed=round(sorted(handF)[len(handF)//2], 3) if handF else None, handHMed=round(sorted(handH)[len(handH)//2], 3) if handH else None)
 def classify(F):
     stand = 0.80   # measured 2K standing hips (Sting idle ~0.89)
-    if F['hipsMax'] > 1.22 and F['footMax'] > 0.30: return 'turnbuckle_climb', 'hips rise above 1.22 m with a foot above 0.30 m'
+    if F['hipsMin'] > 0.6 and (F['travel'] > 2.5 or F['path'] / max(F['dur'], 0.1) > 2.6): return 'locomotion', 'standing travel > 2.5 m or > 2.6 m/s (walk/jog/run/dash)'
+    if F['hipsMax'] > 1.22 and F['footMax'] > 0.30 and F['travel'] < 1.0 and F['dur'] > 0.8: return 'turnbuckle_climb', 'hips rise above 1.22 m, a foot above 0.30 m, < 1 m of travel'
     if F['hips0'] < 0.45 and F['hipsEnd'] > 0.75: return 'getup', 'hips low -> standing'
     if F['hips0'] > 0.70 and F['hipsEnd'] < 0.45: return 'knocked_down', 'standing -> hips on the mat'
     if F['hipsMax'] < 0.50:
@@ -49,14 +50,14 @@ def classify(F):
         return 'lying_idle', 'hips stay under 0.50 m'
     if 0.25 < F['hipsMin'] < 0.70 and F['hipsMax'] < 0.85 and F['travel'] < 0.4 and F['handHMed'] is not None and F['handHMed'] < 0.55: return 'pin_cover', 'kneeling over the mat, hands at mat height'
     if F['hipsMin'] > 0.60:
-        if F['handFwdMed'] is not None and F['handFwdMed'] > 0.30 and F['handHMed'] and 1.0 < F['handHMed'] < 1.65 and F['travel'] < 0.5: return 'tie_up', 'both hands held > 0.30 m in front of the chest at shoulder height'
+        if F['dur'] >= 1.0 and F['handFwdMed'] is not None and F['handFwdMed'] > 0.30 and F['handHMed'] and 1.0 < F['handHMed'] < 1.65 and F['travel'] < 0.5: return 'tie_up', 'hands held > 0.30 m in front of the chest at shoulder height for >= 1 s, little travel'
         if F['path'] > 2.0 * max(F['travel'], 0.2) and F['path'] / max(F['dur'], 0.1) > 1.2: return 'rope_rebound', 'fast travel that reverses (path >> net)'
         if F['leanMin'] < -0.15 and F['travel'] < 0.35: return 'rope_lean', 'torso leans back > 0.15 m with little travel'
-        if F['travel'] > 0.60 and F['hipsMin'] > 0.6: return 'stumble', 'standing, > 0.6 m of travel'
-        if F['dur'] <= 2.2 and F['travel'] >= 0.08:
+        if 0.60 < F['travel'] <= 2.5 and F['dur'] <= 3.5: return 'stumble', 'standing, 0.6-2.5 m of travel in <= 3.5 s'
+        if F['dur'] <= 1.6 and F['travel'] >= 0.08:
             if abs(F['tf']) >= abs(F['ts']): return ('hurt_front' if F['tf'] < 0 else 'hurt_back'), 'pushed %s %.2f m' % ('back' if F['tf'] < 0 else 'forward', abs(F['tf']))
             return ('hurt_left' if F['ts'] > 0 else 'hurt_right'), 'pushed sideways %.2f m' % abs(F['ts'])
-        if F['dur'] <= 2.2 and (F['leanMax'] - F['leanMin']) > 0.12:
+        if F['dur'] <= 1.6 and (F['leanMax'] - F['leanMin']) > 0.12:
             return ('hurt_front' if F['leanMin'] < F['lean0'] - 0.06 else 'hurt_back'), 'head snaps %s on the spot' % ('back' if F['leanMin'] < F['lean0'] - 0.06 else 'forward')
         if F['dur'] > 1.5 and F['travel'] < 0.30 and F['headMin'] < 1.35: return 'groggy_idle', 'standing hunched (head < 1.35 m), little travel, > 1.5 s'
         if F['travel'] < 0.30: return 'standing_other', 'standing, unclassified'
@@ -75,9 +76,9 @@ for r, hs in roles.items():
     def score(h):
         F = out['clips'][h]
         if r.startswith('hurt'): return -abs(F['tf'] if r in ('hurt_front', 'hurt_back') else F['ts']) + 0.2 * F['dur']
-        if r == 'lying_idle': return -(F['dur']) + (F['hipsMax'] - F['hipsMin'])
+        if r == 'lying_idle': return F['hipsMax'] * 4 + (F['hipsMax'] - F['hipsMin']) - 0.1 * F['dur'] + F['travel']
         if r == 'groggy_idle': return -(F['dur']) + F['travel']
-        if r == 'stumble': return -F['travel']
+        if r == 'stumble': return abs(F['travel'] - 1.0) + 0.2 * abs(F['dur'] - 1.5)
         return F['dur']
     out['roles'][r] = sorted(hs, key=score)
 # named clips from the converted koc2 / vpw2 banks (procedural-rig joint clips), by role keyword
