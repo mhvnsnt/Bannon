@@ -181,9 +181,12 @@ function SAMPLER(opt){
   console.log('GTRACE',JSON.stringify(gtrace.filter(o=>o.tag!=='watch').concat(gtrace.filter(o=>o.tag==='watch').slice(-1))));
   const dl=await ev(()=>({s0:fighters[0].state,s1:fighters[1].state})); console.log('after deliver',JSON.stringify(dl));
   await mark('after_deliver'); await waitF(40); await flush();
-  await mark('approach3'); for(let w=0;w<12;w++){ if(await ev(()=>fighters[1].state==='down')) break; await waitF(8); } { const dn=await ev(()=>{const a=fighters[0],v=fighters[1]; if(!/down|falling/.test(v.state)) return v.state; a.x=v.x-0.8; a.z=v.z; a.vx=0; a.vz=0; return 'down';}); console.log('pin setup',dn); } await waitF(8); await flush();
+  // round 4: wait for the receiver to SETTLE ('down' — a settled ragdoll now reads down), then stand P1 0.7 m from it
+  await mark('approach3'); let dnF=-1; for(let w=0;w<40;w++){ const st=await ev(()=>fighters[1].state); if(st==='down'){ dnF=await frame(); break; } if(st==='getup'||st==='idle') break; await waitF(4); }
+  { const dn=await ev(()=>{const a=fighters[0],v=fighters[1]; if(v.state!=='down') return v.state; const px=v.ragdoll&&v.V?v.V.pelvis.pos.x:v.x, pz=v.ragdoll&&v.V?v.V.pelvis.pos.z:v.z; v.x=px; v.z=pz; a.x=px-0.7; a.z=pz; a.vx=0; a.vz=0; a.facing=a.facing; return 'down';}); console.log('pin setup',dn,'down at',dnF); } await waitF(4); await flush();
   await mark('pin_zone'); { const st=await ev(()=>fighters[1].state); let pinned=false;
     for(let tr=0;tr<3&&!pinned;tr++){ await page.keyboard.down('s'); await tap('Tab',6); await page.keyboard.up('s'); await waitF(4); pinned=await ev(()=>fighters[0].state==='pinCover'); }
+    const pinInfo=await ev(()=>({s0:fighters[0].state,s1:fighters[1].state,meter:!!(document.getElementById('subMeter')&&document.getElementById('subMeter')._subActive)})); console.log('pin info',JSON.stringify(pinInfo));
     console.log('pin',pinned,'opp was',st); }
   await waitF(110); await flush();
   await mark('getup_watch'); await waitF(120); await flush();
@@ -192,7 +195,7 @@ function SAMPLER(opt){
   console.log('PROPBB end',JSON.stringify(await propBB())); await mark('end'); await flush();
   }
   const S=await ev(()=>window.__S), E=await ev(()=>window.__ev);
-  const info=await ev(()=>({clipGz:window.__CLIP_GZ, k26Resident:(function(){try{return Object.keys(STUDIO.clips).filter(k=>/^K26_/.test(k)).length}catch(e){return null}})(), combat:window.BANNON_K26_COMBAT&&BANNON_K26_COMBAT.stats&&BANNON_K26_COMBAT.stats(), afx:window.BANNON_ANIMFIX&&BANNON_ANIMFIX.stats(), k26:window.BANNON_K26&&BANNON_K26.stats(), names:fighters.slice(0,2).map(f=>f.name), bones:fighters.slice(0,2).map(f=>f.model&&f.model.userData.__qa?Object.keys(f.model.userData.__qa.B).length:0)}));
+  const info=await ev(()=>({clipGz:window.__CLIP_GZ, k26Resident:(function(){try{return Object.keys(STUDIO.clips).filter(k=>/^K26_/.test(k)).length}catch(e){return null}})(), combat:window.BANNON_K26_COMBAT&&BANNON_K26_COMBAT.stats&&BANNON_K26_COMBAT.stats(), afx:window.BANNON_ANIMFIX&&BANNON_ANIMFIX.stats(), stateclip:(function(){try{return {byClip:BANNON_STATECLIP.stats().byClip, p2:BANNON_STATECLIP.clipFor(fighters[1],'IDLE'), p1:BANNON_STATECLIP.clipFor(fighters[0],'IDLE')}}catch(e){return String(e)}})(), k26:window.BANNON_K26&&BANNON_K26.stats(), names:fighters.slice(0,2).map(f=>f.name), bones:fighters.slice(0,2).map(f=>f.model&&f.model.userData.__qa?Object.keys(f.model.userData.__qa.B).length:0)}));
   fs.writeFileSync(path.join(OUT,'samples.json'),JSON.stringify({p1:P1,p2:P2,sets:SETS,marks,events:E,dirs,info,errs:errs.slice(0,40),nErr:errs.length,S}));
   await page.screenshot({path:path.join(OUT,'final_page.png')});
   console.log(T(),'done frames',S&&S.length,'imgs',imgN,'errs',errs.length);

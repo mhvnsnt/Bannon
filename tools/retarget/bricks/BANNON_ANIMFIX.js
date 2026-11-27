@@ -153,7 +153,9 @@
   function firstLoaded(list){ for (var i = 0; i < list.length; i++){ if (cache[list[i]]) return list[i]; } if (list[0]) load(list[0]).catch(function(){}); for (var j = 1; j < list.length; j++) load(list[j]).catch(function(){}); return list[0] || null; }
   function reactWant(f, st){
     var A = f._afx, role = REACT_STATES[st]; if (!role) return null;
+    if (STRIP_ROLES[role] && window.ANIMFIX_R4 === false) return null;
     if (A.reactSt !== st){ A.reactSt = st; A.reactHash = null; A.reactFrom = null; }
+    if (role === 'tie_up' && !tieUpOk(f)) return null;
     if (role === 'hurt'){ if (!A.reactFrom) A.reactFrom = hitFrom(f); role = 'hurt_' + A.reactFrom; }
     if (role === 'lying_idle' && A.prevSt === 'pinnedDown' && st === 'down' && (f.stateTime || 0) < 1.4) role = 'pin_kickout';
     var h = A.reactHash; if (!h || !cache[h]){
@@ -166,7 +168,7 @@
   function want(f, dt){
     var st = f.state, A = f._afx, spd = groundSpeed(f, dt);
     if (A.lastSt !== st){ A.prevSt = A.lastSt; A.lastSt = st; }
-    if (!f.ragdoll && window.ANIMFIX_REACT !== false && (f.reboundT > 0 || (A.cur && A.cur.kind === 'react:rope_rebound' && !A.cur.out && A.cur.t < A.cur.dur - 0.05)) && (st === 'run' || st === 'walk' || st === 'idle')){
+    if (!f.ragdoll && window.ANIMFIX_REACT !== false && window.ANIMFIX_R4 !== false && (f.reboundT > 0 || (A.cur && A.cur.kind === 'react:rope_rebound' && !A.cur.out && A.cur.t < A.cur.dur - 0.05)) && (st === 'run' || st === 'walk' || st === 'idle')){
       if (clipDriven(f)){ RST.skippedClip++; return null; } var Lr = REACT.rope_rebound, hr = (A.cur && A.cur.kind === 'react:rope_rebound') ? A.cur.hash : firstLoaded(Lr);
       if (hr && cache[hr]){ if (!(A.cur && A.cur.kind === 'react:rope_rebound')) RST.binds.rope_rebound = (RST.binds.rope_rebound || 0) + 1; return { hash: hr, kind: 'react:rope_rebound', loop: false, rate: 1.4, fade: 0.1, strip: true }; } }
     if (!f.ragdoll && window.ANIMFIX_REACT !== false && REACT_STATES[st]){ if (clipDriven(f)){ RST.skippedClip++; return null; } return reactWant(f, st); }
@@ -297,10 +299,11 @@
     if (D.t !== now){ var dt = Math.min(0.1, Math.max(0, (now - D.t) / 1000)); D.dt = dt; D.t = now; D.ref = D.cur.map(function(q){ return q.clone(); }); }
     var dt2 = D.dt || 0; if (!D.ref || !D.ref.length || dt2 <= 0){ D.cur = list.map(function(b){ return b.quaternion.clone(); }); return; }
     D.dtAvg = D.dtAvg ? D.dtAvg + (Math.min(dt2, 0.05) - D.dtAvg) * 0.1 : Math.min(dt2, 0.034);
-    if (dt2 > D.dtAvg * 1.35){ dt2 = D.dtAvg * 1.35; DEPOP.dtClamped++; }
+    var R4 = window.ANIMFIX_R4 !== false;
+    if (R4 && dt2 > D.dtAvg * 1.35){ dt2 = D.dtAvg * 1.35; DEPOP.dtClamped++; }
     var fast = f.ragdoll || f.state === 'attack' || f.state === 'falling' || f.state === 'dive';
     var rate = fast ? DEPOP.fastRate : DEPOP.rate;
-    if (U.rig2k && !f.ragdoll && (f.state === 'attack' || f.state === 'grab' || f.state === 'grabbed')) rate = Math.min(rate, DEPOP.attack2k);
+    if (R4 && U.rig2k && !f.ragdoll && (f.state === 'attack' || f.state === 'grab' || f.state === 'grabbed')) rate = Math.min(rate, DEPOP.attack2k);
     var maxA = (rate * Math.PI / 180) * dt2;
     var CH = U.__dpChains || (U.__dpChains = dpChains(list)), angs = new Array(list.length);
     for (var i = 0; i < list.length; i++){
@@ -310,7 +313,7 @@
       angs[i] = ang;
     }
     // chain budget: the bones of one limb together may turn at most chainK x the per-bone cap in a frame
-    var budget = maxA * DEPOP.chainK;
+    var budget = R4 ? maxA * DEPOP.chainK : 1e9;
     for (var c = 0; c < CH.length; c++){ var ids = CH[c], sum = 0; for (var j = 0; j < ids.length; j++) sum += angs[ids[j]] || 0;
       if (sum > budget){ var k = budget / sum; DEPOP.chainHits++;
         for (var j2 = 0; j2 < ids.length; j2++){ var ii = ids[j2], rr = D.ref[ii]; if (!rr || !angs[ii]) continue; _qd = _qd || new THREE.Quaternion(); _qd.copy(rr).slerp(list[ii].quaternion, k); list[ii].quaternion.copy(_qd); } } }
@@ -415,7 +418,7 @@
   // term (updateFighterModel: _modelY += root.y - (floorY + 0.9)) dropped the mesh ~0.9 m and the legs were posed
   // through the floor. Such clips are now rebased ONCE into the engine's world-joint convention (pelvis at the standing
   // height, the clip's own lowest foot on the mat, uniformly scaled to the standing leg length) before they are applied.
-  // window.ANIMFIX_CLIPREBASE = false disables it.
+  // window.ANIMFIX_CLIPREBASE = false disables it (window.ANIMFIX_R4 = false turns off every v1.3 change at once).
   var REBASE = { pelvis: 0.92, rebased: 0, applied: 0, names: {} }, _rb = (typeof WeakMap !== 'undefined') ? new WeakMap() : null;
   function rebaseClip(clip){
     if (!clip || !clip.keys || !clip.keys.length || !_rb) return clip; var memo = _rb.get(clip); if (memo) return memo;
@@ -431,15 +434,118 @@
   }
   (function wrapApply(n){ var o = window.studioApplyClipPose;
     if (typeof o === 'function' && !o.__afxRebase){ var w = function(f, clip, phase, weight){
-        if (window.ANIMFIX_CLIPREBASE !== false){ var c2 = rebaseClip(clip); if (c2 !== clip){ REBASE.applied++; return o.call(this, f, c2, phase, weight); } }
+        if (window.ANIMFIX_CLIPREBASE !== false && window.ANIMFIX_R4 !== false){ var c2 = rebaseClip(clip); if (c2 !== clip){ REBASE.applied++; return o.call(this, f, c2, phase, weight); } }
         return o.apply(this, arguments); };
       w.__afxRebase = 1; window.studioApplyClipPose = w; return; }
     if ((n || 0) < 240) setTimeout(function(){ wrapApply((n || 0) + 1); }, 250); })(0);
+  // ── v1.3 MIXAMO REACTIONS (Viper and every non-2K skinned body) ──────────────────────────────────────────
+  // The role-map reaction clips are native 2K26 J_ clips, keyed to the 2K skeleton, so they cannot drive a Mixamo
+  // skeleton bone-for-bone. They are instead played on a hidden 2K PROXY skeleton (one 2K body GLB — every 2K body is
+  // the same template: hips 1.087 m, feet 0.099 m) and the proxy's joint POSITIONS are written into the fighter's own
+  // procedural joints (f.J, root-local: +x forward, L side +z, floor y = 0, pelvis 0.90) right before
+  // Fighter.applyShape builds the corrected skeleton. The engine's own Mixamo retarget then poses the mesh, the same
+  // path every koc2 / studio joint clip already uses, and hit boxes / physics read the same joints. Same state
+  // bindings as the 2K bodies; a studio / grapple clip that already drives the body always wins.
+  // window.ANIMFIX_MIXREACT = false disables it.
+  var MIXR = { proxy: null, loading: false, url: null, err: null, frames: 0, binds: {}, skippedClip: 0 };
+  var MIX_JMAP = { pelvis: ['J_Hips', 'J_Pelvis'], chest: ['J_Spine3', 'J_Chest', 'J_Spine2'], neck: ['J_Neck1', 'J_Neck'], head: ['J_Head'],
+    shL: ['J_Shoulder_L', 'J_UpperArm_L', 'J_Bicep_L'], shR: ['J_Shoulder_R', 'J_UpperArm_R', 'J_Bicep_R'], elL: ['J_Elbow_L'], elR: ['J_Elbow_R'],
+    haL: ['J_Wrist_L', 'J_Hand_L'], haR: ['J_Wrist_R', 'J_Hand_R'], hipL: ['J_Leg_L', 'J_Thigh_L', 'J_Hip_L'], hipR: ['J_Leg_R', 'J_Thigh_R', 'J_Hip_R'],
+    knL: ['J_Knee_L'], knR: ['J_Knee_R'], ankL: ['J_Foot_L', 'J_Ankle_L'], ankR: ['J_Foot_R', 'J_Ankle_R'], toeL: ['J_Toe_L', 'J_Ball_L'], toeR: ['J_Toe_R', 'J_Ball_R'] };
+  function mixProxy(){
+    if (MIXR.proxy || MIXR.loading || MIXR.err) return MIXR.proxy;
+    if (!THREE.GLTFLoader){ MIXR.err = 'no GLTFLoader'; return null; }
+    var url = null, F = g('fighters') || []; for (var i = 0; i < F.length; i++){ var m = F[i] && F[i].model; if (m && m.userData.rig2k && m.userData.url){ url = m.userData.url; break; } }
+    url = url || 'assets/models/2k26/referee_00_2019/base.glb'; MIXR.url = url; MIXR.loading = true;
+    try { new THREE.GLTFLoader().load(url, function(gl){ try {
+        var sc = gl.scene; sc.position.set(0, 0, 0); sc.rotation.set(0, 0, 0); sc.scale.set(1, 1, 1); sc.updateMatrixWorld(true);
+        var B = {}; sc.traverse(function(o){ if (o.isBone && o.name) B[o.name] = o; });
+        var pick = function(L){ for (var k = 0; k < L.length; k++) if (B[L[k]]) return B[L[k]]; return null; }, M = {};
+        for (var j in MIX_JMAP){ M[j] = pick(MIX_JMAP[j]); }
+        if (!M.pelvis || !M.ankL || !M.ankR || !M.shL || !M.knL){ MIXR.err = 'proxy missing joints'; MIXR.loading = false; return; }
+        var hp = M.pelvis.getWorldPosition(new THREE.Vector3());
+        MIXR.proxy = { model: sc, map: M, k: 0.90 / Math.max(0.3, hp.y) }; } catch (e) { MIXR.err = String(e && e.message || e).slice(0, 120); }
+      MIXR.loading = false; }, null, function(e){ MIXR.err = 'load ' + url; MIXR.loading = false; }); } catch (e) { MIXR.err = String(e && e.message || e).slice(0, 120); MIXR.loading = false; }
+    return null;
+  }
+  function mixRole(f, st, A){
+    var role = REACT_STATES[st]; if (!role) return null;
+    if (role === 'tie_up' && !tieUpOk(f)) return null;
+    if (A.reactSt !== st){ A.reactSt = st; A.reactHash = null; A.reactFrom = null; }
+    if (role === 'hurt'){ if (!A.reactFrom){ var o = f.opponent && f.opponent(), fy = f.facing || 0;
+        if (!o) A.reactFrom = 'front'; else { var dx = o.x - f.x, dz = o.z - f.z, L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+          var fw = dx * Math.cos(fy) - dz * Math.sin(fy), lf = dx * Math.sin(fy) + dz * Math.cos(fy);
+          A.reactFrom = Math.abs(fw) >= Math.abs(lf) ? (fw >= 0 ? 'front' : 'back') : (lf > 0 ? 'left' : 'right'); } }
+      role = 'hurt_' + A.reactFrom; }
+    if (role === 'lying_idle' && A.prevSt === 'pinnedDown' && st === 'down' && (f.stateTime || 0) < 1.4) role = 'pin_kickout';
+    return role;
+  }
+  function mixPose(P, X){
+    sample(P, 1); var sc = X.model; sc.updateMatrixWorld(true); var M = X.map, out = {}, v = new THREE.Vector3();
+    for (var j in M){ if (M[j]){ M[j].getWorldPosition(v); out[j] = [v.x, v.y, v.z]; } }
+    if (!P.mx){ // clip frame: forward from the toes, handedness from the shoulders, origin at the frame-0 pelvis
+      var fx = 0, fz = 0; if (out.toeL && out.toeR){ fx = (out.toeL[0] + out.toeR[0] - out.ankL[0] - out.ankR[0]) / 2; fz = (out.toeL[2] + out.toeR[2] - out.ankL[2] - out.ankR[2]) / 2; }
+      var L = Math.hypot(fx, fz); if (L < 0.02){ fx = 0; fz = 1; L = 1; } fx /= L; fz /= L;
+      var zl = -out.shL[0] * fz + out.shL[2] * fx, zr = -out.shR[0] * fz + out.shR[2] * fx;
+      P.mx = { fx: fx, fz: fz, flip: zl < zr ? -1 : 1, ox: out.pelvis[0], oz: out.pelvis[2] }; }
+    var Q = P.mx, k = X.k, J = {};
+    for (var n in out){ var px = out[n][0] - Q.ox, pz = out[n][2] - Q.oz; J[n] = [(px * Q.fx + pz * Q.fz) * k, out[n][1] * k, (-px * Q.fz + pz * Q.fx) * k * Q.flip]; }
+    if (J.toeL) J.ftL = [J.ankL[0] + (J.toeL[0] - J.ankL[0]) * 0.35, J.ankL[1] + (J.toeL[1] - J.ankL[1]) * 0.35, J.ankL[2] + (J.toeL[2] - J.ankL[2]) * 0.35]; else J.ftL = [J.ankL[0], J.ankL[1] - 0.05, J.ankL[2]];
+    if (J.toeR) J.ftR = [J.ankR[0] + (J.toeR[0] - J.ankR[0]) * 0.35, J.ankR[1] + (J.toeR[1] - J.ankR[1]) * 0.35, J.ankR[2] + (J.toeR[2] - J.ankR[2]) * 0.35]; else J.ftR = [J.ankR[0], J.ankR[1] - 0.05, J.ankR[2]];
+    var lerp = function(a, b, t){ return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; };
+    J.spineLow = lerp(J.pelvis, J.chest, 0.34); J.spineMid = lerp(J.pelvis, J.chest, 0.67); if (!J.neck) J.neck = lerp(J.chest, J.head, 0.6);
+    J.clavL = lerp(J.chest, J.shL, 0.45); J.clavR = lerp(J.chest, J.shR, 0.45); J.scapL = lerp(J.chest, J.shL, 0.6); J.scapR = lerp(J.chest, J.shR, 0.6);
+    J.faTwL = lerp(J.elL, J.haL, 0.5); J.faTwR = lerp(J.elR, J.haR, 0.5); J.wrL = lerp(J.elL, J.haL, 0.85); J.wrR = lerp(J.elR, J.haR, 0.85);
+    delete J.toeL; delete J.toeR; return J;
+  }
+  function mixReact(f){
+    if (window.ANIMFIX_REACT === false || window.ANIMFIX_MIXREACT === false || window.ANIMFIX_R4 === false || !on() || !f || !f.model || !f.J) return;
+    var m = f.model; if (m.userData.rig2k || !m.userData.mapped) return;
+    var A = f._mx || (f._mx = { P: null, w: 0, t: performance.now() }), now = performance.now(), dt = Math.min(0.1, Math.max(0, (now - A.t) / 1000)); A.t = now;
+    if (A.lastSt !== f.state){ A.prevSt = A.lastSt; A.lastSt = f.state; }
+    var other = f._clipDriveAt && f._clipDriveAt !== A.stamp && (now - f._clipDriveAt) < 150;
+    var role = (!f.ragdoll && !other) ? mixRole(f, f.state, A) : null;
+    if (other && REACT_STATES[f.state]) MIXR.skippedClip++;
+    var X = role ? mixProxy() : MIXR.proxy;
+    if (role && X){
+      var list = REACT[role] || [], h = (A.P && A.P.role === role) ? A.P.hash : firstLoaded(list);
+      if (h && cache[h] && (!A.P || A.P.hash !== h)){
+        A.P = { hash: h, role: role, clip: cache[h], tracks: bind(X.model, cache[h]), t: 0, loop: !!LOOP_ROLES[role], strip: !!STRIP_ROLES[role], rate: f.state === 'flinch' ? 1.3 : 1 };
+        A.P.dur = cache[h].frames / (cache[h].fps || 60); MIXR.binds[role] = (MIXR.binds[role] || 0) + 1; }
+    } else if (A.P && !A.P.out){ A.P.out = true; }
+    if (!A.P || !X) return;
+    var P = A.P; A.w = P.out ? Math.max(0, A.w - dt / 0.2) : Math.min(1, A.w + dt / 0.15);
+    if (A.w <= 0){ A.P = null; return; }
+    P.t += dt * P.rate; if (P.t >= P.dur){ P.t = P.loop ? (P.t % P.dur) : P.dur - 1e-3; }
+    var J = mixPose(P, X), w = A.w;
+    for (var n in J){ var S = f.J[n]; if (!S) continue; var q = J[n];
+      S.tgt.set(S.tgt.x + (q[0] - S.tgt.x) * w, S.tgt.y + (q[1] - S.tgt.y) * w, S.tgt.z + (q[2] - S.tgt.z) * w);
+      S.pos.set(S.pos.x + (q[0] - S.pos.x) * w, S.pos.y + (q[1] - S.pos.y) * w, S.pos.z + (q[2] - S.pos.z) * w); }
+    if (!P.out){ A.stamp = now; f._clipDriveAt = now; }
+    MIXR.frames++; MIXR.cur = P.role;
+  }
+  // a tie-up pose only belongs to the LOCKUP: once the hold lifts / carries / delivers, the engine's grip glue owns both bodies
+  function tieUpOk(f){ if (window.ANIMFIX_R4 === false) return true; if (f.state === 'grab') return (f.grappleStage || 0) <= 1; var a = f.grabbedBy; return !a || (a.grappleStage || 0) <= 1; }
+  var LOOP_ROLES = { groggy_idle: 1, lying_idle: 1, tie_up: 1, pin_cover: 1, rope_lean: 1 };
+  (function wrapShape(n){ var Fc = g('Fighter'); var o = Fc && Fc.prototype && Fc.prototype.applyShape;
+    if (typeof o === 'function' && !o.__afxMix){ var w = function(){ try { mixReact(this); } catch (e) { MIXR.err = 'run:' + String(e && e.message || e).slice(0, 120); } return o.apply(this, arguments); };
+      w.__afxMix = 1; Fc.prototype.applyShape = w; return; }
+    if ((n || 0) < 240) setTimeout(function(){ wrapShape((n || 0) + 1); }, 250); })(0);
+  // ── v1.3 DOWNED LABEL: a settled ragdoll reads 'down' (so DOWN + ZONE pins it) ──────────────────────────
+  // MEASURED (round 4 grapple probe, real input path): SPINEBUSTER delivered, the receiver went ragdoll with state
+  // 'falling' and stayed 'falling' through IMPACT / SLIDE / SETTLE / REST until exitRagdollToGetup -> 'getup'. The
+  // ragdoll stage machine only ever writes 'down' for a KO (hp <= 0), but the ZONE pin handler requires
+  // opp.state === 'down' — so no slam could ever be pinned. Once the ragdoll has SETTLED on the mat (downStage >= 3)
+  // its state now reads 'down' (isDown() already treats ragdoll as down; the getup hand-off is unchanged).
+  // window.ANIMFIX_DOWNLABEL = false disables it.
+  var DOWNL = { relabeled: 0 };
+  function downLabel(f){ if (window.ANIMFIX_DOWNLABEL === false || window.ANIMFIX_R4 === false || !f || !f.ragdoll || f.state !== 'falling' || !((f.downStage || 0) >= 3) || !(f.hp > 0)) return;
+    f.state = 'down'; f.stateTime = 0; DOWNL.relabeled++; }
   (function arm(n){
     if (typeof window.updateFighterModel === 'function' && window.updateFighterModel.__k26 && !window.updateFighterModel.__animfix){
       window.K26_AUTO = (window.ANIMFIX === false) ? window.K26_AUTO : false;
       var o = window.updateFighterModel;
-      var w = function(f){ var r = o.apply(this, arguments); try { step(f); groundLock(f); footIK(f); fixProps(f); } catch (e){ ST.lastErr = String((e && e.message) || e).slice(0, 160); } try { antiSink(f); } catch (e){} try { depop(f); } catch (e){ ST.lastErr = String((e && e.message) || e).slice(0, 160); } return r; };
+      var w = function(f){ try { downLabel(f); } catch (e) {} var r = o.apply(this, arguments); try { step(f); groundLock(f); footIK(f); fixProps(f); } catch (e){ ST.lastErr = String((e && e.message) || e).slice(0, 160); } try { antiSink(f); } catch (e){} try { depop(f); } catch (e){ ST.lastErr = String((e && e.message) || e).slice(0, 160); } return r; };
       w.__animfix = 1; w.__k26 = 1; window.updateFighterModel = w; return;
     }
     if ((n || 0) > 240) return; setTimeout(function(){ arm((n || 0) + 1); }, 250);
@@ -534,7 +640,7 @@
     var bb = vbox(gp); var fy = (g('RING') && g('RING').floorY != null ? g('RING').floorY : 0);
     var mat = (Math.abs(gp.position.x) < 3.5 && Math.abs(gp.position.z) < 3.5) ? fy : fy - 0.83; gp.position.y += (mat + 0.02) - bb.min.y;
     gp.updateMatrixWorld(true); pr.__flatH = +(vbox(gp).getSize(new THREE.Vector3()).y).toFixed(3); ST.propFlatH = pr.__flatH; }
-  window.BANNON_ANIMFIX = { version: VERSION, config: CFG, depop: DEPOP, ground: GROUND, stats: function(){ var o = JSON.parse(JSON.stringify(ST)); o.depopClamped = DEPOP.clamped; o.fikLocks = FIK.locks; o.react = RST; o.sinkLifted = SINK.lifted; o.sinkMaxLift = SINK.maxLift; o.rebase = { clips: REBASE.rebased, applied: REBASE.applied }; o.depopChainHits = DEPOP.chainHits; o.depopDtClamped = DEPOP.dtClamped; o.fikSolves = FIK.solves; o.groundApplied = GROUND.applied; return o; },
+  window.BANNON_ANIMFIX = { version: VERSION, config: CFG, depop: DEPOP, ground: GROUND, stats: function(){ var o = JSON.parse(JSON.stringify(ST)); o.depopClamped = DEPOP.clamped; o.fikLocks = FIK.locks; o.react = RST; o.sinkLifted = SINK.lifted; o.sinkMaxLift = SINK.maxLift; o.rebase = { clips: REBASE.rebased, applied: REBASE.applied }; o.mixReact = { url: MIXR.url, ready: !!MIXR.proxy, err: MIXR.err, frames: MIXR.frames, binds: MIXR.binds, skippedClip: MIXR.skippedClip, cur: MIXR.cur || null }; o.depopChainHits = DEPOP.chainHits; o.downRelabeled = DOWNL.relabeled; o.depopDtClamped = DEPOP.dtClamped; o.fikSolves = FIK.solves; o.groundApplied = GROUND.applied; return o; },
     mode: function(f){ return f && f._afx && f._afx.cur ? { kind: f._afx.cur.kind, hash: f._afx.cur.hash, t: f._afx.cur.t, w: f._afx.cur.w, rate: f._afx.cur.rate, prev: f._afx.prev ? f._afx.prev.hash : null } : null; } };
   try { console.log('%c[BANNON_ANIMFIX] v' + VERSION + ' live — 2K26 idle/loco/get-up on 2K bodies, clip crossfade, G=grab only (Shift+G gear)', 'color:#7CFC00'); } catch (e) {}
 })();
