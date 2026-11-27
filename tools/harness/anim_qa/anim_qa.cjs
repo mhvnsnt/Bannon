@@ -167,7 +167,9 @@ function SAMPLER(opt){
   await mark('grab'); let gOk=false;
   for(let tr=0;tr<4&&!gOk;tr++){ if(tr){ await park(1.0); await waitF(6); await approach(0.85,90); } await tap('g',12); gOk=await ev(()=>fighters[0].state==='grab'); }
   const r1=await rel(); console.log('after grab',gOk,JSON.stringify(r1));
-  await mark('deliver_zone'); if(gOk) await tap('Tab',12); await waitF(110); await flush();
+  // grapple input (engine: GRAB cycles lockup -> lift -> carry; from carry an attack key delivers: SPECIAL = signature,
+  // KICK = drop, JAB = toss). Tab is the ZONE button, which exits the hold — the round-2 script pressed it by mistake.
+  await mark('deliver_zone'); if(gOk){ await tap('g',36); await tap('g',20); const gs2=await ev(()=>({st:fighters[0].state,g:fighters[0].grappleStage})); console.log('grapple stage',JSON.stringify(gs2)); await tap(' ',10); } await waitF(110); await flush();
   const dl=await ev(()=>({s0:fighters[0].state,s1:fighters[1].state})); console.log('after deliver',JSON.stringify(dl));
   await mark('after_deliver'); await waitF(40); await flush();
   await mark('approach3'); for(let w=0;w<12;w++){ if(await ev(()=>fighters[1].state==='down')) break; await waitF(8); } { const dn=await ev(()=>{const a=fighters[0],v=fighters[1]; if(!/down|falling/.test(v.state)) return v.state; a.x=v.x-0.8; a.z=v.z; a.vx=0; a.vz=0; return 'down';}); console.log('pin setup',dn); } await waitF(8); await flush();
