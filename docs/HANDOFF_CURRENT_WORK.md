@@ -807,3 +807,13 @@ Regression check `python3 tools/harness/anim_qa/check_animfix.py RUN --log RUN.l
 - Unreal Motion Matching / Motion Warping / Control Rig foot IK apply only once UE is installed; the web build
   equivalents are: pose-search over the 7,458 converted clips (trajectory + foot channels), warp of paired clips to
   J_Opponent, and two-bone foot IK on the 2K J_ leg chain.
+
+## BannonBot round 2: ANIMFIX v1.1 (branch bannonbot/animfix-r2-20261127), progress notes 2026-11-27 CST
+- Builds on #613 (ANIMFIX v1.0) plus #599/#595/#596; no other agent's PR is touched.
+- v1.1 adds two passes to tools/retarget/bricks/BANNON_ANIMFIX.js, re-injected into both HTML files by inject_animfix.py:
+  - **DE-POP** (`window.ANIMFIX_DEPOP`, default on): a per-bone angular-speed cap on the final pose of every body, 2K and Mixamo. The cap is 900°/s, or 1400°/s in ragdoll/attack/falling. It is applied once per rendered frame. It targets the 137° clip→engine boundary snaps and Viper's hand/forearm flips. Hair, cloth, fingers, face and dock bones are skipped.
+  - **GROUND LOCK** (`window.ANIMFIX_GROUND`, default on): 2K bodies only, while a 2K26 idle, stance or walk clip owns the body. It lowers the model (by up to 0.14 m, raising by at most 0.03 m) so the lower ankle sits at a 0.09 m×scale rest height. Jog/run flight phases are left alone.
+- Harness:
+  - The `--scenario core2` run is core plus grab → Tab deliver → pin.
+  - Knockdowns now use vx 0.35 with P2 parked 1.7 m away, so the fighter stays in the ring and in frame.
+- The before run is the same build with `ANIMFIX_DEPOP=false;ANIMFIX_GROUND=false`.
