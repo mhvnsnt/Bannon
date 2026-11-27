@@ -37,7 +37,7 @@
   var CFG = {
     idle:  ['A55F81B6E80E4928'],
     stance:'17926A6CD2694320',
-    walk:  { hash: '697799C1C6C0F01C', speed: 1.50 },
+    walk:  { hash: 'CBEF2D6D73B16E4E', speed: 1.58 },
     jog:   { hash: '5650ECD59002AE53', speed: 2.85 },
     run:   { hash: '5650F2D59002B885', speed: 4.86 },
     // real 2K26 get-ups (lying -> standing, classified by FK and auditioned on Sting). Face-up / face-down is
@@ -73,8 +73,10 @@
   // every clip's J_Root starts at heading 0: the engine owns facing, so two clips authored at different headings
   // crossfade without the body spinning through the difference (measured: up to 180 deg J_Root pops)
   var _yq = null;
-  function rootFix(P, T){ if (P.rfix) return P.rfix; var q = conv(T.q[0], new THREE.Quaternion()), v = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
-    P.yaw0 = Math.atan2(v.x, v.z); P.rfix = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -P.yaw0); return P.rfix; }
+  // heading = the TWIST of J_Root's frame-0 rotation about the parent's up axis (swing-twist), independent of the
+  // bone's own local axes
+  function rootFix(P, T){ if (P.rfix) return P.rfix; var q = conv(T.q[0], new THREE.Quaternion());
+    P.yaw0 = 2 * Math.atan2(q.y, q.w); P.rfix = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -P.yaw0); return P.rfix; }
   function sample(P, w){
     var fps = P.clip.fps || 60, fr = Math.max(0, Math.min(P.clip.frames - 1, P.t * fps)), i0 = Math.floor(fr), i1 = Math.min(P.clip.frames - 1, i0 + 1), a = fr - i0;
     if (P.loop && i1 === i0 && P.clip.frames > 1){ i1 = 0; }
@@ -105,7 +107,7 @@
     P.win = [a, b]; return P.win; }
   function advance(P, dt){
     if (P.lock) { var wn = riseWindow(P); P.t = wn[0] + Math.max(0, Math.min(1, P.lock())) * (wn[1] - wn[0]); }
-    else { P.t += dt * P.rate; if (P.loop){ P.t = ((P.t % P.dur) + P.dur) % P.dur; } else if (P.t >= P.dur){ P.t = P.dur; } }
+    else { P.t += dt * P.rate; if (P.loop){ P.t = ((P.t % P.dur) + P.dur) % P.dur; } else if (P.t >= (P.endAt || P.dur)){ P.t = (P.endAt || P.dur); } }
     var fd = P.fade || CFG.fade;
     P.w = P.out ? Math.max(0, P.w - dt / CFG.fadeOut) : Math.min(1, P.w + dt / fd);
   }
@@ -117,7 +119,9 @@
     A.spd = A.spd == null ? v : A.spd + (v - A.spd) * Math.min(1, dt * 10); A.vx = dx; A.vz = dz; return A.spd; }
   function getupProgress(f){
     var D = g('GETUP_DUR') || [0.6, 0.7, 0.85, 0.65, 0.5], n = D.length, s = Math.max(0, Math.min(n - 1, f.getupStage | 0));
-    var p = (s + Math.max(0, Math.min(1, (f.stateTime || 0) / (D[s] || 0.5)))) / n; return Math.max(0, Math.min(1, p)); }
+    var p = (s + Math.max(0, Math.min(1, (f.stateTime || 0) / (D[s] || 0.5)))) / n;
+    // LIVE: the Euphoria recovery machine owns 'getup' (rise = stateTime / 2.6, getupStage stays 0) — read that clock too
+    var eu = (f.stateTime || 0) / 2.0; return Math.max(0, Math.min(1, Math.max(p, eu))); }
   function lyingFaceUp(f){
     var R = f._afx.rag, U = f.model.userData.__afxFace; if (!R || !U || U.__sign == null) { if (R && cache[CFG.idle[0]]) clipFace(f, CFG.getup[0]); U = f.model.userData.__afxFace; if (!R || !U || U.__sign == null) return null; }
     return (R.n[1] * U.__sign) > 0; }
@@ -126,6 +130,11 @@
   function want(f, dt){
     var st = f.state, A = f._afx, spd = groundSpeed(f, dt);
     if (f.ragdoll || !OWN[st]) return null;
+    // the engine may stand him up before the 2K26 rise is finished (player watchdog ~1.1-1.3 s): finish the rise
+    // quickly instead of cutting it mid-way, as long as he is still calm (any action hands off at once)
+    var C = A.cur; if (C && C.kind === 'getup' && !C.out && st !== 'getup' && C.win && C.t < C.win[1] - 0.02 && spd < CFG.walkMin){
+      if (C.lock){ C.lock = null; C.loop = false; C.rate = Math.max(1, (C.win[1] - C.t) / 0.45); C.endAt = C.win[1]; }
+      return { hash: C.hash, kind: 'getup', loop: false, rate: C.rate }; }
     if (st === 'getup'){ var up = A.getupFace; if (up == null){ up = lyingFaceUp(f); if (up == null) up = false; A.getupFace = up; }
       var h = A.getupHash || (A.getupHash = pickGetup(f, up)); if (!h) return null; return { hash: h, kind: 'getup', loop: false, instant: true, lock: function(){ return getupProgress(f); } }; }
     A.getupFace = null; A.getupHash = null;
@@ -191,7 +200,7 @@
     m.position.x += ((f.x || 0) - m.position.x) * W; m.position.z += ((f.z || 0) - m.position.z) * W; m.position.y += (floorY + zy - m.position.y) * W;
     // turn toward travel (smoothed, 2K-style turn rate); eases back to the engine's facing when the clip hands off
     var tgt = 0; if (A.cur && A.cur.kind === 'loco' && !A.cur.out && A.travelYaw != null){ tgt = wrapA(A.travelYaw - (m.rotation.y + clipFwd(A.cur))); }
-    var dtY = A.dtLast || 0.033, mx = 9.4 * dtY; A.yawOff = A.yawOff || 0; var dy = wrapA(tgt - A.yawOff); A.yawOff += Math.max(-mx, Math.min(mx, dy));
+    var dtY = A.dtLast || 0.033, mx = 7.0 * dtY; A.yawOff = A.yawOff || 0; var dy = wrapA(tgt - A.yawOff); A.yawOff += Math.max(-mx, Math.min(mx, dy));
     if (Math.abs(A.yawOff) > 1e-4) m.rotation.y += A.yawOff * W;
     if (A.cur && A.cur.kind === 'getup') alignGetup(f, A.cur);
     m.updateMatrixWorld(true);
