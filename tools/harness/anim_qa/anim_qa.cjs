@@ -79,8 +79,9 @@ function SAMPLER(opt){
   const errs=[]; page.on('pageerror',e=>errs.push(String(e.message).slice(0,240)));
   await page.addInitScript(INIT,SETS);
   const t0=Date.now(); const T=()=>((Date.now()-t0)/1000).toFixed(0)+'s';
-  await page.goto(BASE+'/BANNON_v150.html',{waitUntil:'domcontentloaded',timeout:180000});
+  await page.goto(BASE+'/BANNON_v150.html',{waitUntil:'domcontentloaded',timeout:600000});
   const ev=(fn,a)=>page.evaluate(fn,a).catch(e=>{console.log('EVALERR',String(e.message).slice(0,200));return null;});
+  const propBB=()=>ev(()=>{try{const out=[];(fighters||[]).forEach((f,i)=>{const P=f&&f._attire&&f._attire.parts;for(const k in (P||{})){const pr=P[k]&&P[k].prop;if(pr&&pr.group){const b=new THREE.Box3().setFromObject(pr.group);out.push({f:i,part:k,rest:!!pr.rest,minY:+b.min.y.toFixed(3),maxY:+b.max.y.toFixed(3),x:+pr.group.position.x.toFixed(2),z:+pr.group.position.z.toFixed(2)});}}});return out;}catch(e){return String(e)}});
   const gs=()=>ev(()=>{try{return new Function('return gameState')()}catch(e){return null}});
   for(let i=0;i<600&&(await gs())!=='menu';i++) await sleep(500);
   console.log(T(),'menu');
@@ -118,8 +119,9 @@ function SAMPLER(opt){
     await mark('gear_g'); await tap('g',24);
     const gA=await ev(()=>window.BANNON_ATTIRE&&BANNON_ATTIRE.status()); console.log('gear after G',JSON.stringify(gA&&gA.fighters&&gA.fighters[0]&&gA.fighters[0].parts));
     await mark('gear_shiftg'); await page.keyboard.down('Shift'); await tap('G',45); await page.keyboard.up('Shift'); await waitF(45); await flush();
-    const gB=await ev(()=>({props:window.BANNON_ATTIRE&&BANNON_ATTIRE.props(),afx:window.BANNON_ANIMFIX&&BANNON_ANIMFIX.stats()})); console.log('gear after Shift+G',JSON.stringify(gB).slice(0,500));
+    const gB=await ev(()=>({props:window.BANNON_ATTIRE&&BANNON_ATTIRE.props(),afx:window.BANNON_ANIMFIX&&BANNON_ANIMFIX.stats()})); console.log('gear after Shift+G',JSON.stringify(gB).slice(0,500)); console.log('PROPBB shiftg',JSON.stringify(await propBB()));
     for(let kd=1;kd<=2;kd++){ await mark('knockdown'+kd); await ev(d=>{const f=fighters[0]; try{ f.x=0; f.z=0; if(fighters[1]){fighters[1].x=1.7; fighters[1].z=0.9;} f.vx=d*0.35; f.crumpleToRagdoll(d); }catch(e){ try{f.goRagdoll();}catch(_){} }},kd===1?1:-1); await waitF(230); await flush(); }
+    console.log('PROPBB postkd',JSON.stringify(await propBB()));
     if(SCEN==='core'){ await mark('end'); await flush(); }
   } else if(SCEN!=='grapple'){
     await mark('walk_d'); await hold(['d'],45); await flush(); await waitF(15);
@@ -142,16 +144,16 @@ function SAMPLER(opt){
   }
   if(SCEN!=='core'){
   await mark('approach2'); await approach(1.0,200); await flush();
-  await mark('grab'); await tap('g',45);
-  const r1=await rel(); console.log('after grab',JSON.stringify(r1));
-  await mark('lift_wait'); await waitF(60); await flush();
-  await mark('deliver_zone'); await tap('Tab',120);
+  await mark('grab'); let gOk=false;
+  for(let tr=0;tr<4&&!gOk;tr++){ if(tr) { await approach(0.95,120); } await tap('g',12); gOk=await ev(()=>fighters[0].state==='grab'); }
+  const r1=await rel(); console.log('after grab',gOk,JSON.stringify(r1));
+  await mark('deliver_zone'); if(gOk) await tap('Tab',120); else await waitF(120);
   await mark('after_deliver'); await waitF(60); await flush();
   await mark('approach3'); await approach(1.1,150); await flush();
-  await mark('pin_zone'); await tap('Tab',90);
+  await mark('pin_zone'); { const dn=await ev(()=>fighters[1]&&/down|lying|falling/.test(fighters[1].state)); console.log('pin try, opp down:',dn); if(dn) await tap('Tab',90); else await waitF(90); }
   await mark('getup_watch'); await waitF(150); await flush();
   if(SCEN==='full'){ await mark('grab2'); await approach(1.0,150); await tap('g',45); await waitF(40); await mark('whip_tab_dir'); await page.keyboard.down('d'); await tap('Tab',10); await page.keyboard.up('d'); await waitF(120); await flush(); }
-  await mark('end'); await flush();
+  console.log('PROPBB end',JSON.stringify(await propBB())); await mark('end'); await flush();
   }
   const S=await ev(()=>window.__S), E=await ev(()=>window.__ev);
   const info=await ev(()=>({clipGz:window.__CLIP_GZ, k26Resident:(function(){try{return Object.keys(STUDIO.clips).filter(k=>/^K26_/.test(k)).length}catch(e){return null}})(), combat:window.BANNON_K26_COMBAT&&BANNON_K26_COMBAT.stats&&BANNON_K26_COMBAT.stats(), afx:window.BANNON_ANIMFIX&&BANNON_ANIMFIX.stats(), k26:window.BANNON_K26&&BANNON_K26.stats(), names:fighters.slice(0,2).map(f=>f.name), bones:fighters.slice(0,2).map(f=>f.model&&f.model.userData.__qa?Object.keys(f.model.userData.__qa.B).length:0)}));
