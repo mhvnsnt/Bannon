@@ -119139,7 +119139,7 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
 (function(){
   'use strict';
   if (window.BANNON_ANIMFIX) return;
-  var VERSION = '1.2.0';
+  var VERSION = '1.3.0';
   var CFG = {
     idle:  ['A55F81B6E80E4928'],
     stance:'17926A6CD2694320',
@@ -119373,8 +119373,19 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
   // So each body bone's frame-to-frame rotation is capped (default 900 deg/s calm, 1400 deg/s ragdoll/attack),
   // applied once per rendered frame against the previous FRAME's pose (substep calls share the budget).
   // window.ANIMFIX_DEPOP = false disables it.
-  var DEPOP = { rate: 900, fastRate: 1400, skip: /hair|cloth|tassel|fringe|jiggle|spring|_tw|twist|eye|jaw|lip|brow|tongue|cheek|nose|finger|thumb|index|middle|ring|pinky|J_Cam|J_Opponent|J_Dock|anim_origin|^H_/i, clamped: 0, frames: 0 };
+  // v1.3 (round 4) MEASURED (#621 after-run): all 16 non-ragdoll pops were a 2K body in 'attack' under a studio strike
+  // clip, sitting AT the 1400 deg/s cap (46.7 deg/frame) on clavicle -> shoulder -> elbow -> wrist in consecutive frames,
+  // plus one 68.5 deg frame where the virtual clock handed depop a 49 ms step. So: 2K bodies in attack get their own
+  // 950 deg/s cap (31.7 deg/frame, under the 35 deg pop bar), each arm/leg CHAIN shares a 1.6x budget (the per-bone caps
+  // can no longer stack into a whipping hand), and the step is clamped to 1.35x the running frame time.
+  var DEPOP = { rate: 900, fastRate: 1400, attack2k: 950, chainK: 1.6, chainHits: 0, dtClamped: 0, skip: /hair|cloth|tassel|fringe|jiggle|spring|_tw|twist|eye|jaw|lip|brow|tongue|cheek|nose|finger|thumb|index|middle|ring|pinky|J_Cam|J_Opponent|J_Dock|anim_origin|^H_/i, clamped: 0, frames: 0 };
   var _qd = null;
+  // limb chains for the shared budget: clavicle/shoulder -> upper arm -> forearm/elbow -> hand/wrist, thigh -> knee -> foot
+  function dpChains(list){ var out = [];
+    var groups = { aL: /(^J_(Clavicle|Shoulder|Bicep|UpperArm|Elbow|Wrist)_L$)|mixamorig.*Left(Shoulder|Arm|ForeArm|Hand)$/i, aR: /(^J_(Clavicle|Shoulder|Bicep|UpperArm|Elbow|Wrist)_R$)|mixamorig.*Right(Shoulder|Arm|ForeArm|Hand)$/i,
+      lL: /(^J_(Thigh|Hip|Knee|Ankle|Foot)_L$)|mixamorig.*Left(UpLeg|Leg|Foot)$/i, lR: /(^J_(Thigh|Hip|Knee|Ankle|Foot)_R$)|mixamorig.*Right(UpLeg|Leg|Foot)$/i };
+    for (var k in groups){ var ids = []; for (var i = 0; i < list.length; i++) if (groups[k].test(list[i].name)) ids.push(i); if (ids.length > 1) out.push(ids); }
+    return out; }
   function depop(f){
     if (window.ANIMFIX_DEPOP === false || !f || !f.model) return;
     var m = f.model, U = m.userData, now = performance.now();
@@ -119382,13 +119393,24 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
     var D = U.__dp || (U.__dp = { t: now, ref: null, cur: [] });
     if (D.t !== now){ var dt = Math.min(0.1, Math.max(0, (now - D.t) / 1000)); D.dt = dt; D.t = now; D.ref = D.cur.map(function(q){ return q.clone(); }); }
     var dt2 = D.dt || 0; if (!D.ref || !D.ref.length || dt2 <= 0){ D.cur = list.map(function(b){ return b.quaternion.clone(); }); return; }
+    D.dtAvg = D.dtAvg ? D.dtAvg + (Math.min(dt2, 0.05) - D.dtAvg) * 0.1 : Math.min(dt2, 0.034);
+    if (dt2 > D.dtAvg * 1.35){ dt2 = D.dtAvg * 1.35; DEPOP.dtClamped++; }
     var fast = f.ragdoll || f.state === 'attack' || f.state === 'falling' || f.state === 'dive';
-    var maxA = ((fast ? DEPOP.fastRate : DEPOP.rate) * Math.PI / 180) * dt2;
+    var rate = fast ? DEPOP.fastRate : DEPOP.rate;
+    if (U.rig2k && !f.ragdoll && (f.state === 'attack' || f.state === 'grab' || f.state === 'grabbed')) rate = Math.min(rate, DEPOP.attack2k);
+    var maxA = (rate * Math.PI / 180) * dt2;
+    var CH = U.__dpChains || (U.__dpChains = dpChains(list)), angs = new Array(list.length);
     for (var i = 0; i < list.length; i++){
       var b = list[i], r = D.ref[i]; if (!r) continue;
       var d = Math.abs(r.dot(b.quaternion)); var ang = 2 * Math.acos(Math.min(1, d));
-      if (ang > maxA){ _qd = _qd || new THREE.Quaternion(); _qd.copy(r).slerp(b.quaternion, maxA / ang); b.quaternion.copy(_qd); DEPOP.clamped++; }
+      if (ang > maxA){ _qd = _qd || new THREE.Quaternion(); _qd.copy(r).slerp(b.quaternion, maxA / ang); b.quaternion.copy(_qd); DEPOP.clamped++; ang = maxA; }
+      angs[i] = ang;
     }
+    // chain budget: the bones of one limb together may turn at most chainK x the per-bone cap in a frame
+    var budget = maxA * DEPOP.chainK;
+    for (var c = 0; c < CH.length; c++){ var ids = CH[c], sum = 0; for (var j = 0; j < ids.length; j++) sum += angs[ids[j]] || 0;
+      if (sum > budget){ var k = budget / sum; DEPOP.chainHits++;
+        for (var j2 = 0; j2 < ids.length; j2++){ var ii = ids[j2], rr = D.ref[ii]; if (!rr || !angs[ii]) continue; _qd = _qd || new THREE.Quaternion(); _qd.copy(rr).slerp(list[ii].quaternion, k); list[ii].quaternion.copy(_qd); } } }
     D.cur = list.map(function(b){ return b.quaternion.clone(); }); DEPOP.frames++;
   }
   // ── v1.1 GROUND LOCK (2K bodies, while a 2K26 idle / stance / walk clip owns the body) ──────────────────

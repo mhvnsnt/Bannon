@@ -169,7 +169,16 @@ function SAMPLER(opt){
   const r1=await rel(); console.log('after grab',gOk,JSON.stringify(r1));
   // grapple input (engine: GRAB cycles lockup -> lift -> carry; from carry an attack key delivers: SPECIAL = signature,
   // KICK = drop, JAB = toss). Tab is the ZONE button, which exits the hold — the round-2 script pressed it by mistake.
-  await mark('deliver_zone'); if(gOk){ await tap('g',36); await tap('g',20); const gs2=await ev(()=>({st:fighters[0].state,g:fighters[0].grappleStage})); console.log('grapple stage',JSON.stringify(gs2)); await tap(' ',10); } await waitF(110); await flush();
+  // round 4: the engine's REAL player path (playerAttack, grappling branch): at lockup (stage 1) an ATTACK key picks the
+  // GRAPPLE_MATRIX position -> stage 2 (lift, gated by _liftMinT); once the lift has played, an attack key enters the
+  // carry (stage 3) and delivers on the same press: SPECIAL = the position's signature slam. GRAB at lockup only toggles
+  // front/rear (that is why round 3's "g g" never advanced the stage).
+  const gtrace=[]; const gsnap=async tag=>{ const o=await ev(()=>{const a=fighters[0],v=fighters[1];return {fr:window.__vframe,s0:a.state,g:a.grappleStage,pos:a.grapplePos,lift:+(a._liftMinT||0).toFixed(2),s1:v.state,rag1:!!v.ragdoll};}); o.tag=tag; gtrace.push(o); console.log('grapple',JSON.stringify(o)); return o; };
+  await mark('deliver_zone'); if(gOk){ await waitF(18); await gsnap('lockup'); await tap('l',4); await gsnap('after_pick');
+    for(let w=0;w<40;w++){ const L=await ev(()=>fighters[0].grappleStage===2?(fighters[0]._liftMinT||0):-1); if(L<=0) break; await waitF(3); }
+    await gsnap('lift_done'); await tap(' ',4); await gsnap('after_deliver_press'); }
+  for(let w=0;w<40;w++){ const o=await gsnap('watch'); if(o.s1==='down'&&!o.rag1) break; await waitF(6); await flush(); }
+  console.log('GTRACE',JSON.stringify(gtrace.filter(o=>o.tag!=='watch').concat(gtrace.filter(o=>o.tag==='watch').slice(-1))));
   const dl=await ev(()=>({s0:fighters[0].state,s1:fighters[1].state})); console.log('after deliver',JSON.stringify(dl));
   await mark('after_deliver'); await waitF(40); await flush();
   await mark('approach3'); for(let w=0;w<12;w++){ if(await ev(()=>fighters[1].state==='down')) break; await waitF(8); } { const dn=await ev(()=>{const a=fighters[0],v=fighters[1]; if(!/down|falling/.test(v.state)) return v.state; a.x=v.x-0.8; a.z=v.z; a.vx=0; a.vz=0; return 'down';}); console.log('pin setup',dn); } await waitF(8); await flush();
