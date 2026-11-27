@@ -2578,3 +2578,5 @@ DIR+hash+'.json') is silently absent on the VM/APK while every local harness (wh
 folder to WHOLE_DIRS there AND to scripts/bundle_apk_assets.cjs. Verify on the LIVE url with phone_play --url
 http://132.145.194.139/bannon/BANNON_v150.html (the bare /bannon/ is the arcade landing page) and read its census.
 Full open-work list + the 2K26 decode selection: docs/HANDOFF_CURRENT_WORK.md wave 5.
+
+Pull-in-first law (owner, Nov 27 2026): see AGENTS.md — never hand-tool or build from scratch what already exists; pull in complete existing work first.
