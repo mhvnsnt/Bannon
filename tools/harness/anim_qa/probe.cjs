@@ -4,7 +4,7 @@ const src=fs.readFileSync(__dirname+'/anim_qa.cjs','utf8'); const INIT=eval('('+
 (async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const p=await b.newPage({viewport:{width:480,height:360}}); await p.addInitScript(INIT,process.argv[3]||'');
 const logs=[]; p.on('console',m=>{const t=m.text(); if(/CLIP|K26|clip/i.test(t)) logs.push(t.slice(0,200));});
-await p.goto('http://127.0.0.1:8765/BANNON_v150.html',{waitUntil:'domcontentloaded',timeout:180000});
+await p.goto('http://127.0.0.1:8765/BANNON_v150.html',{waitUntil:'domcontentloaded',timeout:600000});
 const ev=(fn,a)=>p.evaluate(fn,a).catch(e=>({ERR:e.message.slice(0,200)}));
 const gs=()=>ev(()=>{try{return new Function('return gameState')()}catch(e){return null}});
 for(let i=0;i<600&&(await gs())!=='menu';i++)await sleep(500);
