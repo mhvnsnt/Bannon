@@ -66,7 +66,8 @@ function SAMPLER(opt){
       o.pop=+mx.toFixed(1); o.popB=mb;
       rec.f.push(o); });
     window.__S.push(rec);
-    if(window.__camP1 && F[0]){ const a=F[0]; const fy=(a.zoneY||0)+(typeof RING!=='undefined'?RING.floorY||0:0); window.__camShot={px:a.x+0.4, py:fy+2.3, pz:a.z+3.3, lx:a.x, ly:fy+0.35, lz:a.z, speed:60, w:1}; }
+    if(window.__camHold){}
+    else if(window.__camP1 && F[0]){ const a=F[0]; const fy=(a.zoneY||0)+(typeof RING!=='undefined'?RING.floorY||0:0); window.__camShot={px:a.x+0.5, py:fy+3.9, pz:a.z+1.9, lx:a.x, ly:fy+0.2, lz:a.z, speed:60, w:1}; }
     else if(opt.cam==='follow' && F[0] && F[1]){ const a=F[0],b=F[1]; const cx=(a.x+b.x)/2, cz=(a.z+b.z)/2; const dx=b.x-a.x, dz=b.z-a.z; const L=Math.hypot(dx,dz)||1; const nx=-dz/L, nz=dx/L; const dist=Math.max(3.6,L*1.3+2.2);
       const fy=(a.zoneY||0)+(typeof RING!=='undefined'?RING.floorY||0:0); window.__camShot={px:cx+nx*dist, py:fy+1.5, pz:cz+nz*dist, lx:cx, ly:fy+0.95, lz:cz, speed:60, w:1}; }
     if(window.__capOn && fr%opt.every===0){ try{ const c=document.getElementById('gameCanvas'); window.__IMG.push([fr,c.toDataURL('image/jpeg',0.72)]); }catch(e){} }
@@ -110,7 +111,13 @@ function SAMPLER(opt){
   await ev(()=>{window.__capOn=true;});
   await mark('idle'); await waitF(75); await flush();
   await mark('calib'); await calib(); await flush();
-  if(SCEN==='kd'){
+  if(SCEN==='gear'){
+    await mark('idle'); await waitF(20); await flush();
+    await mark('gear_shiftg'); await page.keyboard.down('Shift'); await tap('G',60); await page.keyboard.up('Shift'); await waitF(90); await flush();
+    console.log('PROPBB shiftg',JSON.stringify(await propBB()));
+    await ev(()=>{const P=fighters[0]._attire&&fighters[0]._attire.parts;for(const k in (P||{})){const pr=P[k].prop;if(pr&&pr.group){const p=pr.group.position;window.__camShot={px:p.x+1.2,py:p.y+1.6,pz:p.z+1.6,lx:p.x,ly:p.y+0.05,lz:p.z,speed:60,w:1};window.__camHold=true;}}});
+    await mark('jacket_on_mat'); await waitF(30); await flush();
+  } else if(SCEN==='kd'){
     await mark('idle'); await waitF(30); await flush();
     await ev(()=>{window.__camP1=true;});
     await ev(()=>{window.__camP1=true;});
@@ -150,7 +157,7 @@ function SAMPLER(opt){
     const gearB=await ev(()=>({st:window.BANNON_ATTIRE&&BANNON_ATTIRE.status(),props:window.BANNON_ATTIRE&&BANNON_ATTIRE.props()})); console.log('gear after Shift+G',JSON.stringify(gearB).slice(0,400));
     for(let kd=1;kd<=2;kd++){ await mark('knockdown'+kd); await ev(d=>{const f=fighters[0]; try{ f.x=0; f.z=0; if(fighters[1]){fighters[1].x=1.7; fighters[1].z=0.9;} f.vx=d*0.35; f.crumpleToRagdoll(d); }catch(e){ try{f.goRagdoll();}catch(_){} }},kd===1?1:-1); await waitF(260); await flush(); }
   }
-  if(SCEN!=='core'&&SCEN!=='kd'){
+  if(SCEN!=='core'&&SCEN!=='kd'&&SCEN!=='gear'){
   await mark('approach2'); await approach(1.0,200); await flush();
   await mark('grab'); let gOk=false;
   for(let tr=0;tr<4&&!gOk;tr++){ if(tr) { await approach(0.95,120); } await tap('g',12); gOk=await ev(()=>fighters[0].state==='grab'); }
