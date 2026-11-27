@@ -191,6 +191,17 @@ function SAMPLER(opt){
   await waitF(110); await flush();
   await mark('getup_watch'); await waitF(120); await flush();
   await freeze(false);
+  // round 4: rope rebound (run into the ropes on the real run input) and a turnbuckle climb (engine startClimb at the
+  // nearest corner, the same call the UP-at-corner input makes) so the stripped-root-motion bindings are exercised
+  if(SCEN==='core2'||SCEN==='full'){
+    await freeze(true);
+    const kx=Object.keys(dirs).sort((p,q)=>dirs[q][0]-dirs[p][0])[0];
+    await mark('rebound'); await ev(()=>{const a=fighters[0],v=fighters[1]; a.x=0.5; a.z=0; a.vx=0; a.vz=0; v.x=-2.2; v.z=1.6; if(!a.ragdoll){a.state='idle';a.stateTime=0;}});
+    let rb=false; for(let i=0;i<14&&!rb;i++){ await hold(['r',kx],4); rb=await ev(()=>fighters[0].reboundT>0); } await waitF(30); await flush(); console.log('rebound triggered',rb);
+    await mark('climb'); const cl=await ev(()=>{const a=fighters[0]; const c=(typeof RING_CORNERS!=='undefined')?RING_CORNERS[0]:null; if(!c) return 'no corners'; a.x=c.x*0.82; a.z=c.z*0.82; a.vx=0; a.vz=0; a.state='idle'; a.stateTime=0; const ok=a.startClimb(a.nearestCorner()||c,'top'); return {ok,st:a.state};}); console.log('climb',JSON.stringify(cl)); await waitF(70); await flush();
+    const cl2=await ev(()=>({st:fighters[0].state,zy:fighters[0].zoneY})); console.log('climb after',JSON.stringify(cl2));
+    await freeze(false);
+  }
   if(SCEN==='full'){ await mark('grab2'); await approach(1.0,150); await tap('g',45); await waitF(40); await mark('whip_tab_dir'); await page.keyboard.down('d'); await tap('Tab',10); await page.keyboard.up('d'); await waitF(120); await flush(); }
   console.log('PROPBB end',JSON.stringify(await propBB())); await mark('end'); await flush();
   }
