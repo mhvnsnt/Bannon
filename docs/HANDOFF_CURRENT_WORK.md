@@ -776,3 +776,34 @@ auditions, probe.cjs, serve.cjs). Evidence: `docs/evidence/model_anim_fix_2026-1
 - Unreal: `unreal/` = Bannon.uproject + 794 Source files (BannonCore/BannonEngine/BannonRules), 56 Content;
   29 commits since 11-19 (Claude UE 5.8.2 header fixes, ring builder, physics seams). UnrealEditor is NOT
   installed on the BannonBot box; nothing here was compiled.
+
+### Result of the BANNON_ANIMFIX pass (2026-11-27 ~11:40 CST)
+Regression check `python3 tools/harness/anim_qa/check_animfix.py RUN --log RUN.log` and fair table
+`python3 tools/harness/anim_qa/compare.py BEFORE AFTER` (P1 Sting 2K body vs Viper, AI off, core scenario):
+
+| metric (Sting, standing states) | before (ANIMFIX=false) | after |
+|---|---|---|
+| 'Reach - Chop' looping outside attacks (frames) | 504 | 0 |
+| idle/walk frames on a real 2K26 idle/loco clip | 0 / 470 | 100 % |
+| `K26_*` 2K26 clips resident in STUDIO.clips | 0 (`__CLIP_GZ:false`) | 150 (`__CLIP_GZ:true`) |
+| model container offset from ground position | 0.17-0.54 m | 0.000 m (median) |
+| planted-foot sliding (of locomotion frames) | 186 / 233 | 119 / 203 |
+| get-up frames on a real 2K26 get-up clip | 0 / 109 | 137 / 137 |
+| G strips the jacket | yes | no (G = grab; Shift+G / GEAR button strip) |
+
+**Still open (neutral handoff — any lane):**
+- 2K bodies in ENGINE-owned states (grab, grabbed, hurt, stumble, flinch, rope, climb, perch, apron, pins,
+  deliveries) still fall back to the procedural puppet, which crushes / folds a 2K body (seen in the gear_shiftg
+  sheet: body folded during a grab->hurt). Needs 2K26 hit-reaction / rope / climb clips bound per state and the
+  paired grapple clips from #595/#596 + #573 pairs staged by J_Opponent. ANIMFIX hands those states off untouched.
+- Strafe / backpedal: no 2K26 strafe set is decoded (motion areas 0-19 "Acts/Basic" never converted). ANIMFIX
+  turns the body toward travel (2K free-roam style) and reverses the walk for backpedal; true strafe needs those areas.
+- Foot IK / plant lock is not implemented; remaining slide comes from speed changes and turn-in-place.
+- Non-2K bodies (Mixamo, e.g. Viper) are untouched: the procedural retarget still pops hands/forearms and the body
+  lies contorted at rest; the 232 Mixamo retargets from #573 are the base to wire.
+- Get-up length: the player get-up is cut by the readPlayerInput watchdog (~1.1-1.3 s); ANIMFIX finishes the
+  2K26 rise in <=0.45 s after the engine stands him, which reads fast. A gameplay owner should decide whether the
+  get-up time follows the clip (2K does).
+- Unreal Motion Matching / Motion Warping / Control Rig foot IK apply only once UE is installed; the web build
+  equivalents are: pose-search over the 7,458 converted clips (trajectory + foot channels), warp of paired clips to
+  J_Opponent, and two-bone foot IK on the 2K J_ leg chain.
