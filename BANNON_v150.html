@@ -139839,7 +139839,7 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
     if (!f.model.userData.__afxBind) f.model.userData.__afxBind = {};
     var tr = f.model.userData.__afxBind[h] || (f.model.userData.__afxBind[h] = bind(f.model, c));
     return { hash: h, clip: c, tracks: tr, dur: c.frames / (c.fps || 60), t: o.t || 0, rate: o.rate == null ? 1 : o.rate, loop: o.loop !== false,
-             w: o.instant ? 1 : 0, fade: o.fade || CFG.fade, out: false, kind: o.kind || 'loop', lock: o.lock || null }; }
+             w: o.instant ? 1 : 0, fade: o.fade || CFG.fade, out: false, kind: o.kind || 'loop', lock: o.lock || null, strip: !!o.strip }; }
   var _q0 = new THREE.Quaternion(), _q1 = new THREE.Quaternion();
   function conv(q, out){ return out.set(q[1], -q[2], -q[3], q[0]); }
   // every clip's J_Root starts at heading 0: the engine owns facing, so two clips authored at different headings
@@ -139859,7 +139859,8 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
       if (rp && T.t && T.t.length){
         var ta = T.t[Math.min(i0, T.t.length - 1)], tb = T.t[Math.min(i1, T.t.length - 1)];
         var x = (ta[0] + (tb[0] - ta[0]) * a) * 0.01, y = -(ta[1] + (tb[1] - ta[1]) * a) * 0.01, z = -(ta[2] + (tb[2] - ta[2]) * a) * 0.01;
-        if (T.root){ x = 0; z = 0; }
+        if (T.root){ x = 0; z = 0; if (P.strip) y = -T.t[0][1] * 0.01; }
+        else if (P.strip && T.hips){ var t0 = T.t[0]; x = t0[0] * 0.01; z = -t0[2] * 0.01; y = Math.min(y, -t0[1] * 0.01 + 0.06); }
         var tx = rp.x + x, ty = rp.y + y, tz = rp.z + z;
         if (w >= 0.999) b.position.set(tx, ty, tz); else b.position.set(b.position.x + (tx - b.position.x) * w, b.position.y + (ty - b.position.y) * w, b.position.z + (tz - b.position.z) * w);
       }
@@ -139905,9 +139906,14 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
   // each role are listed here. Only states with no clip already driving the body are taken (a K26_COMBAT grapple /
   // delivery clip or a studio clip stamps f._clipDriveAt and always wins); ragdoll and the fall/climb states stay with
   // the engine. Every pose still goes through DE-POP. window.ANIMFIX_REACT = false disables the bindings.
-  var REACT = {"hurt_front": ["9DD64AA960605DCA", "3BF6238405C8BF6D", "3BF29B8405C5A27E"], "hurt_back": ["3BEF978405C365DB", "9DDD33A960665563", "5650EED59002B1B9"], "hurt_left": ["696D2AC1C6B7DEFA", "86CC157B12932A16", "86D3217B12995D28"], "hurt_right": ["FBE98D371FE13F84", "86CC167B12932BC9", "FBE990371FE1449D"], "stumble": ["9C4A4C3F766DCF90", "9C4A4E3F766DD2F6", "D430156474F7A600"], "groggy_idle": ["44ACB19926373BDA", "30CBA64CB6DF8410", "30CBA74CB6DF85C3"], "tie_up": ["1EAFF04CAC64C2ED", "19A4E0BD7B645EFB", "19A853BD7B67583B"], "rope_lean": ["996E43A29AB6DC76", "7CB9F1CFFCBB05E2", "D9FEA7C27D67085F"], "pin_cover": ["803B0F4645F97C38", "803B104645F97DEB", "803B114645F97F9E"], "pin_kickout": ["12994B88AE6261E4", "12994D88AE62654A", "129CCF88AE657807"], "lying_idle": ["4807A1A0BE608F22", "5BD4C6B48349BD6D", "8026904645E7FB61"]};
+  var REACT = {"hurt_front": ["9DD64AA960605DCA", "3BF6238405C8BF6D", "3BF29B8405C5A27E"], "hurt_back": ["3BEF978405C365DB", "9DDD33A960665563", "5650EED59002B1B9"], "hurt_left": ["696D2AC1C6B7DEFA", "86CC157B12932A16", "86D3217B12995D28"], "hurt_right": ["FBE98D371FE13F84", "86CC167B12932BC9", "FBE990371FE1449D"], "stumble": ["9C4A4C3F766DCF90", "9C4A4E3F766DD2F6", "D430156474F7A600"], "groggy_idle": ["44ACB19926373BDA", "30CBA64CB6DF8410", "30CBA74CB6DF85C3"], "tie_up": ["1EAFF04CAC64C2ED", "19A4E0BD7B645EFB", "19A853BD7B67583B"], "rope_lean": ["996E43A29AB6DC76", "7CB9F1CFFCBB05E2", "D9FEA7C27D67085F"], "pin_cover": ["803B0F4645F97C38", "803B104645F97DEB", "803B114645F97F9E"], "pin_kickout": ["12994B88AE6261E4", "12994D88AE62654A", "129CCF88AE657807"], "lying_idle": ["4807A1A0BE608F22", "5BD4C6B48349BD6D", "8026904645E7FB61"],
+    // v1.3: climb + rope rebound, played with their ROOT MOTION STRIPPED (the engine owns the zone height / travel).
+    // A55F84B6E80E4E41 (mapped as climb, but it ends on the mat: a fall off the buckle) is left out.
+    "turnbuckle_climb": ["05F322BC0C44AB8F", "05F328BC0C44B5C1"], "rope_rebound": ["05F31FBC0C44A676", "9DE443A9606C8F41", "E3BE16166BBB500C"]};
   var REACT_STATES = { hurt: 'hurt', flinch: 'hurt', stumble: 'stumble', stagger: 'stumble', stun: 'groggy_idle', grab: 'tie_up', grabbed: 'tie_up',
-                       ropegrab: 'rope_lean', ropelean: 'rope_lean', pinCover: 'pin_cover', pinnedDown: 'lying_idle', down: 'lying_idle' };
+                       ropegrab: 'rope_lean', ropelean: 'rope_lean', pinCover: 'pin_cover', pinnedDown: 'lying_idle', down: 'lying_idle',
+                       climb: 'turnbuckle_climb', ropeclimb: 'turnbuckle_climb', turnbuckleClimb: 'turnbuckle_climb' };
+  var STRIP_ROLES = { turnbuckle_climb: 1, rope_rebound: 1 };
   var RST = { binds: {}, skippedClip: 0 };
   function clipDriven(f){ return !!(f._clipDriveAt && (performance.now() - f._clipDriveAt) < 150) || !!(f._k26 && !f._k26.auto && !f._k26.out); }
   function bodyFwd(m){ var a = boneW(m, ['J_Foot_L']), b = boneW(m, ['J_Foot_R']), c = boneW(m, ['J_Toe_L']), d = boneW(m, ['J_Toe_R']);
@@ -139927,11 +139933,14 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
       if (role === 'lying_idle'){ var up = lyingFaceUp(f); for (var i = 0; i < list.length && up != null; i++){ if (cache[list[i]] && clipFace(f, list[i]) === up){ h = list[i]; break; } } }
       if (!h) h = firstLoaded(list); if (!h || !cache[h]) return null; A.reactHash = h; RST.binds[role] = (RST.binds[role] || 0) + 1; }
     var loop = (role === 'groggy_idle' || role === 'lying_idle' || role === 'tie_up' || role === 'pin_cover' || role === 'rope_lean');
-    return { hash: h, kind: 'react:' + role, loop: loop, rate: st === 'flinch' ? 1.3 : 1, fade: 0.12 };
+    return { hash: h, kind: 'react:' + role, loop: loop, rate: st === 'flinch' ? 1.3 : (role === 'rope_rebound' ? 1.4 : 1), fade: 0.12, strip: !!STRIP_ROLES[role] };
   }
   function want(f, dt){
     var st = f.state, A = f._afx, spd = groundSpeed(f, dt);
     if (A.lastSt !== st){ A.prevSt = A.lastSt; A.lastSt = st; }
+    if (!f.ragdoll && window.ANIMFIX_REACT !== false && (f.reboundT > 0 || (A.cur && A.cur.kind === 'react:rope_rebound' && !A.cur.out && A.cur.t < A.cur.dur - 0.05)) && (st === 'run' || st === 'walk' || st === 'idle')){
+      if (clipDriven(f)){ RST.skippedClip++; return null; } var Lr = REACT.rope_rebound, hr = (A.cur && A.cur.kind === 'react:rope_rebound') ? A.cur.hash : firstLoaded(Lr);
+      if (hr && cache[hr]){ if (!(A.cur && A.cur.kind === 'react:rope_rebound')) RST.binds.rope_rebound = (RST.binds.rope_rebound || 0) + 1; return { hash: hr, kind: 'react:rope_rebound', loop: false, rate: 1.4, fade: 0.1, strip: true }; } }
     if (!f.ragdoll && window.ANIMFIX_REACT !== false && REACT_STATES[st]){ if (clipDriven(f)){ RST.skippedClip++; return null; } return reactWant(f, st); }
     if (f.ragdoll || !OWN[st]) return null;
     // the engine may stand him up before the 2K26 rise is finished (player watchdog ~1.1-1.3 s): finish the rise
@@ -139980,7 +139989,7 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
     if (!W){ if (A.cur && !A.cur.out){ A.cur.out = true; ST.handoffs++; if (A.cur.lock){ A.cur.lock = null; A.cur.rate = 0; A.cur.loop = false; } } if (A.prev && !A.prev.out) A.prev.out = true; }
     else if (!A.cur || A.cur.hash !== W.hash || A.cur.out || A.cur.kind !== W.kind){
       var ph = 0; if (A.cur && A.cur.kind === 'loco' && W.kind === 'loco' && A.cur.dur) ph = A.cur.t / A.cur.dur;
-      var P = mk(f, W.hash, { rate: W.rate, loop: W.loop, instant: W.instant, fade: W.fade, kind: W.kind, lock: W.lock });
+      var P = mk(f, W.hash, { rate: W.rate, loop: W.loop, instant: W.instant, fade: W.fade, kind: W.kind, lock: W.lock, strip: W.strip });
       if (P){ P.t = ph * P.dur; if (W.kind === 'stance') P.t = 0; if (A.cur && !A.cur.out && A.cur.w > 0.05){ A.prev = A.cur; if (A.prev.lock){ A.prev.lock = null; A.prev.rate = 0; A.prev.loop = false; } } else A.prev = null; A.cur = P; ST.plays++; if (W.kind === 'getup') ST.getups++; }
     } else { A.cur.rate = W.rate == null ? A.cur.rate : W.rate; }
     if (A.cur) advance(A.cur, dt); if (A.prev) advance(A.prev, dt);
@@ -140169,6 +140178,35 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
     var base = U.__sinkBase != null ? U.__sinkBase : (U.rig2k ? 0.02 : -0.01);
     if (rel < base - SINK.tol){ var up = Math.min(0.9, base - rel); m.position.y += up; m.updateMatrixWorld(true); SINK.lifted++; if (up > SINK.maxLift) SINK.maxLift = +up.toFixed(3); }
   }
+  // ── v1.3 VIPER CROUCH ROOT CAUSE: pelvis-relative studio clips ─────────────────────────────────────────
+  // MEASURED (#621 after-run): all 178 "Viper model y < 0.5 m while standing" frames are state idle with a studio clip
+  // driving (cd=true) and P2's AI frozen, i.e. BANNON_STATECLIP's IDLE layer. It equips a clip per fighter by name hash:
+  // VIPER -> GEN_IDLE_STANCE. Every GEN_* capture (IDLE_STANCE, GUARD_HIGH, WALK_FWD, RUN_FWD) stores its joints
+  // RELATIVE TO THE PELVIS: pelvis y = 0.000 on every key, feet at -1.10 to -1.15 m (BOX_IDLE, a world-space capture:
+  // pelvis 0.94, feet -0.02). studioApplyClipPose writes those joints straight into f.J, so the engine's CLIP AUTHORITY
+  // term (updateFighterModel: _modelY += root.y - (floorY + 0.9)) dropped the mesh ~0.9 m and the legs were posed
+  // through the floor. Such clips are now rebased ONCE into the engine's world-joint convention (pelvis at the standing
+  // height, the clip's own lowest foot on the mat, uniformly scaled to the standing leg length) before they are applied.
+  // window.ANIMFIX_CLIPREBASE = false disables it.
+  var REBASE = { pelvis: 0.92, rebased: 0, applied: 0, names: {} }, _rb = (typeof WeakMap !== 'undefined') ? new WeakMap() : null;
+  function rebaseClip(clip){
+    if (!clip || !clip.keys || !clip.keys.length || !_rb) return clip; var memo = _rb.get(clip); if (memo) return memo;
+    var rel = true, minFt = 0;
+    for (var i = 0; i < clip.keys.length; i++){ var P = clip.keys[i] && clip.keys[i].pose; if (!P || !P.pelvis){ rel = false; break; }
+      if (Math.abs(P.pelvis[1]) > 0.02) { rel = false; break; }
+      for (var j in P){ if (/^(ft|ank)[LR]$/.test(j) && P[j][1] < minFt) minFt = P[j][1]; } }
+    if (!rel || minFt > -0.6){ _rb.set(clip, clip); return clip; }
+    var k = REBASE.pelvis / -minFt, out = {}; for (var a in clip) out[a] = clip[a];
+    out.keys = clip.keys.map(function(K){ var o = {}; for (var b in K) o[b] = K[b]; var np = {};
+      for (var jn in K.pose){ var v = K.pose[jn]; np[jn] = [v[0] * k, v[1] * k + REBASE.pelvis, v[2] * k]; } o.pose = np; return o; });
+    out.__rebased = +k.toFixed(3); REBASE.rebased++; _rb.set(clip, out); return out;
+  }
+  (function wrapApply(n){ var o = window.studioApplyClipPose;
+    if (typeof o === 'function' && !o.__afxRebase){ var w = function(f, clip, phase, weight){
+        if (window.ANIMFIX_CLIPREBASE !== false){ var c2 = rebaseClip(clip); if (c2 !== clip){ REBASE.applied++; return o.call(this, f, c2, phase, weight); } }
+        return o.apply(this, arguments); };
+      w.__afxRebase = 1; window.studioApplyClipPose = w; return; }
+    if ((n || 0) < 240) setTimeout(function(){ wrapApply((n || 0) + 1); }, 250); })(0);
   (function arm(n){
     if (typeof window.updateFighterModel === 'function' && window.updateFighterModel.__k26 && !window.updateFighterModel.__animfix){
       window.K26_AUTO = (window.ANIMFIX === false) ? window.K26_AUTO : false;
@@ -140268,7 +140306,7 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
     var bb = vbox(gp); var fy = (g('RING') && g('RING').floorY != null ? g('RING').floorY : 0);
     var mat = (Math.abs(gp.position.x) < 3.5 && Math.abs(gp.position.z) < 3.5) ? fy : fy - 0.83; gp.position.y += (mat + 0.02) - bb.min.y;
     gp.updateMatrixWorld(true); pr.__flatH = +(vbox(gp).getSize(new THREE.Vector3()).y).toFixed(3); ST.propFlatH = pr.__flatH; }
-  window.BANNON_ANIMFIX = { version: VERSION, config: CFG, depop: DEPOP, ground: GROUND, stats: function(){ var o = JSON.parse(JSON.stringify(ST)); o.depopClamped = DEPOP.clamped; o.fikLocks = FIK.locks; o.react = RST; o.sinkLifted = SINK.lifted; o.sinkMaxLift = SINK.maxLift; o.fikSolves = FIK.solves; o.groundApplied = GROUND.applied; return o; },
+  window.BANNON_ANIMFIX = { version: VERSION, config: CFG, depop: DEPOP, ground: GROUND, stats: function(){ var o = JSON.parse(JSON.stringify(ST)); o.depopClamped = DEPOP.clamped; o.fikLocks = FIK.locks; o.react = RST; o.sinkLifted = SINK.lifted; o.sinkMaxLift = SINK.maxLift; o.rebase = { clips: REBASE.rebased, applied: REBASE.applied }; o.depopChainHits = DEPOP.chainHits; o.depopDtClamped = DEPOP.dtClamped; o.fikSolves = FIK.solves; o.groundApplied = GROUND.applied; return o; },
     mode: function(f){ return f && f._afx && f._afx.cur ? { kind: f._afx.cur.kind, hash: f._afx.cur.hash, t: f._afx.cur.t, w: f._afx.cur.w, rate: f._afx.cur.rate, prev: f._afx.prev ? f._afx.prev.hash : null } : null; } };
   try { console.log('%c[BANNON_ANIMFIX] v' + VERSION + ' live — 2K26 idle/loco/get-up on 2K bodies, clip crossfade, G=grab only (Shift+G gear)', 'color:#7CFC00'); } catch (e) {}
 })();
