@@ -123,6 +123,16 @@ function SAMPLER(opt){
     await ev(()=>{window.__camP1=true;});
     for(let kd=1;kd<=2;kd++){ await mark('knockdown'+kd); await ev(d=>{const f=fighters[0]; try{ f.x=0; f.z=0; if(fighters[1]){fighters[1].x=1.7; fighters[1].z=0.9;} f.vx=d*0.35; f.crumpleToRagdoll(d); }catch(e){ try{f.goRagdoll();}catch(_){} }},kd===1?1:-1); await waitF(200); await flush(); }
     await ev(()=>{window.__camP1=false;});
+  } else if(SCEN==='r4'){
+    // round 4 short pass (box under heavy load): locomotion, strikes on a still Viper (his hurt reactions), one
+    // knockdown + get-up, then the grapple / pin / rebound / climb section below
+    await mark('walk_d'); await hold(['d'],30); await flush(); await waitF(10);
+    await mark('run'); await hold(['r','a'],30); await flush(); await waitF(20); await flush();
+    await mark('approach1'); await approach(1.0,150); await flush();
+    await mark('jab'); await tap('j',30); await mark('cross'); await tap('k',34); await mark('jab2'); await tap('j',30); await mark('kick'); await tap('l',40);
+    await ev(()=>{window.__camP1=true;});
+    await mark('knockdown1'); await ev(()=>{const f=fighters[0]; try{ f.x=0; f.z=0; if(fighters[1]){fighters[1].x=1.7; fighters[1].z=0.9;} f.vx=0.35; f.crumpleToRagdoll(1); }catch(e){ try{f.goRagdoll();}catch(_){} }}); await waitF(200); await flush();
+    await ev(()=>{window.__camP1=false;});
   } else if(SCEN==='core'||SCEN==='core2'){
     await mark('walk_d'); await hold(['d'],36); await flush(); await waitF(12);
     await mark('walk_a'); await hold(['a'],36); await flush(); await waitF(12);
@@ -193,7 +203,7 @@ function SAMPLER(opt){
   await freeze(false);
   // round 4: rope rebound (run into the ropes on the real run input) and a turnbuckle climb (engine startClimb at the
   // nearest corner, the same call the UP-at-corner input makes) so the stripped-root-motion bindings are exercised
-  if(SCEN==='core2'||SCEN==='full'){
+  if(SCEN==='core2'||SCEN==='full'||SCEN==='r4'){
     await freeze(true);
     const kx=Object.keys(dirs).sort((p,q)=>dirs[q][0]-dirs[p][0])[0];
     await mark('rebound'); await ev(()=>{const a=fighters[0],v=fighters[1]; a.x=0.5; a.z=0; a.vx=0; a.vz=0; v.x=-2.2; v.z=1.6; if(!a.ragdoll){a.state='idle';a.stateTime=0;}});
