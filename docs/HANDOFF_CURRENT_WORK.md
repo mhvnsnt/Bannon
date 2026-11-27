@@ -730,3 +730,174 @@ no Tripo exists for any of them) are filled in the rule doc table. One open
 lead: D-Lo Brown may be among the 126 WMXIX OBJs — the slot→name map is
 unresolved (lives in Western Heart teardown docs). Full manifest:
 `~/workspace/bannon-attire-pull/pull-in-manifest.md`.
+
+## BannonBot — 2K26 base motion pass (BANNON_ANIMFIX v1.0.0), 2026-11-27 (in progress notes; append-only)
+
+Owner [2026-11-27]: "getting all the models perfected and moving ... looking like how WWE 2K26 models move,
+the animations all working from the right correct places ... we have to have their base perfected".
+Builds ON the 2K26 work already landed (BANNON_K26 native playback, BANNON_K26_COMBAT, Muse #571/#573 clip
+conversion) and on the open staging/hybrid PRs #595/#596 (not touched, no overlap: this block is appended at
+the end of both HTML files; #595/#596 edit ~L61235/~L81905/~L11986).
+
+**Root causes found by playing the build (headless Chrome, real keyboard, virtual 30 fps clock):**
+1. `BANNON_K26.auto` asks for a held stance with `play(f, STANCE, {loop:true, speed:0})`, but `play()` stores
+   `opts.speed || 1` — the "stance" looped the whole 2K26 'Reach - Chop' (17926A6CD2694320). A 2K body chopped
+   through idle, walk, block, stumble, flinch, rope grab, vault, pin cover, apron, turnbuckle climb, perch.
+2. **The 150 `K26_*` 2K26 strike/grapple clips never load** (this is why #596 sees `clipLanded:false`):
+   `window.__clipJsonFetch` sets `__CLIP_GZ=false` for the whole session on the FIRST clip without a `.jgz`;
+   `K26_*` ship ONLY as `.json.jgz`, so after that they are requested as `.json` (404) and from
+   raw.githubusercontent (private repo, 404). Live probe: `__CLIP_GZ:false`, 451 clips resident, 0 `K26_*`.
+3. Clip changes faded from the procedural pose, not from the previous clip (puppet flash on every transition).
+4. While a clip owned a 2K body, the model container still followed the procedural pelvis (0.17-0.54 m off the
+   fighter's ground position) — in-place 2K clips slid (planted foot slid in 144/187 locomotion frames).
+5. Key G grabbed AND stripped gear (BANNON_ATTIRE handler); the garment spawned in bind pose +1.15 m too high
+   and stood upright on the mat (floating T-pose jacket).
+
+**Fix (additive, `window.ANIMFIX=false` restores the old path):** `tools/retarget/bricks/BANNON_ANIMFIX.js`,
+injected identically into both HTML files by `tools/retarget/inject_animfix.py`.
+Harness: `tools/harness/anim_qa/` (anim_qa.cjs player + sampler, analyze.py bug detectors, audition.cjs clip
+auditions, probe.cjs, serve.cjs). Evidence: `docs/evidence/model_anim_fix_2026-11-27/`.
+
+### Catch-up snapshot (BannonBot, 2026-11-27 ~10:55 CST; window = since 2026-11-19 16:00 UTC)
+- 499 PRs touched: 481 merged, 9 closed, 9 open. Branch lanes: `muse/*` 455 merged; `claude/*` 11; BannonBot
+  docs/clip-fix/merge PRs; disk-clear/lane records. Commits on main: 1,545 mhvnsnt (VM lanes incl. BannonBot +
+  web merges), 121 Claude, 101 Muse. Main tip at snapshot: a52be2eb (#598).
+- Open, other lanes (not touched by this lane): #601 security/env-only-telegram-tokens, #600 moveset-stage1b
+  (2K26 conversion banks, data only), #599 OWNER FOCUS docs, #597 PULL-IN-FIRST LAW, #596 hybrid wiring
+  (stacks on #595), #595 staging measurements (supersedes #593), #593, #592 black-tiger hair graft, #382 draft.
+- Landed since 11-19 that this pass builds on: Muse 2K26 ring kit/arenas/crowd/audio, 158 skeleton repairs,
+  #571 7,458 converted AnimIT clips, #573 232 retargeted clips + 89 pairs, #453 EUPHORIA/J_Opponent timing,
+  #153 GLB-first load order, #303 movement fix, #584/#588 model sweeps, #590 teleport clip fix; BANNON_K26 +
+  BANNON_K26_COMBAT (Claude/other lanes, 11-22); BANNON_ATTIRE v1.0.1.
+- Nov 19 BannonBot items: Muse branch merges #103-#107 LANDED and `wwe2k-wireup` is fully in main.
+  NOT landed: `docs/AGENT_MERGE_POLICY.md`; BannonBot's own GLB-first patch (superseded by Muse #153); own paired
+  anims (fallaway slam / vertical suplex / chokeslam — local work dirs only); arena art kit; Casual Pro
+  Wrestling peer study. These remain open items for whichever lane picks them up.
+- Unreal: `unreal/` = Bannon.uproject + 794 Source files (BannonCore/BannonEngine/BannonRules), 56 Content;
+  29 commits since 11-19 (Claude UE 5.8.2 header fixes, ring builder, physics seams). UnrealEditor is NOT
+  installed on the BannonBot box; nothing here was compiled.
+
+### Result of the BANNON_ANIMFIX pass (2026-11-27 ~11:40 CST)
+Regression check `python3 tools/harness/anim_qa/check_animfix.py RUN --log RUN.log` and fair table
+`python3 tools/harness/anim_qa/compare.py BEFORE AFTER` (P1 Sting 2K body vs Viper, AI off, core scenario):
+
+| metric (Sting, standing states) | before (ANIMFIX=false) | after |
+|---|---|---|
+| 'Reach - Chop' looping outside attacks (frames) | 504 | 0 |
+| idle/walk frames on a real 2K26 idle/loco clip | 0 / 470 | 100 % |
+| `K26_*` 2K26 clips resident in STUDIO.clips | 0 (`__CLIP_GZ:false`) | 150 (`__CLIP_GZ:true`) |
+| model container offset from ground position | 0.17-0.54 m | 0.000 m (median) |
+| planted-foot sliding (of locomotion frames) | 186 / 233 | 119 / 203 |
+| get-up frames on a real 2K26 get-up clip | 0 / 109 | 137 / 137 |
+| G strips the jacket | yes | no (G = grab; Shift+G / GEAR button strip) |
+
+**Still open (neutral handoff — any lane):**
+- 2K bodies in ENGINE-owned states (grab, grabbed, hurt, stumble, flinch, rope, climb, perch, apron, pins,
+  deliveries) still fall back to the procedural puppet, which crushes / folds a 2K body (seen in the gear_shiftg
+  sheet: body folded during a grab->hurt). Needs 2K26 hit-reaction / rope / climb clips bound per state and the
+  paired grapple clips from #595/#596 + #573 pairs staged by J_Opponent. ANIMFIX hands those states off untouched.
+- Strafe / backpedal: no 2K26 strafe set is decoded (motion areas 0-19 "Acts/Basic" never converted). ANIMFIX
+  turns the body toward travel (2K free-roam style) and reverses the walk for backpedal; true strafe needs those areas.
+- Foot IK / plant lock is not implemented; remaining slide comes from speed changes and turn-in-place.
+- Non-2K bodies (Mixamo, e.g. Viper) are untouched: the procedural retarget still pops hands/forearms and the body
+  lies contorted at rest; the 232 Mixamo retargets from #573 are the base to wire.
+- Get-up length: the player get-up is cut by the readPlayerInput watchdog (~1.1-1.3 s); ANIMFIX finishes the
+  2K26 rise in <=0.45 s after the engine stands him, which reads fast. A gameplay owner should decide whether the
+  get-up time follows the clip (2K does).
+- Unreal Motion Matching / Motion Warping / Control Rig foot IK apply only once UE is installed; the web build
+  equivalents are: pose-search over the 7,458 converted clips (trajectory + foot channels), warp of paired clips to
+  J_Opponent, and two-bone foot IK on the 2K J_ leg chain.
+
+## BannonBot round 2: ANIMFIX v1.1 (branch bannonbot/animfix-r2-20261127), progress notes 2026-11-27 CST
+- Builds on #613 (ANIMFIX v1.0) plus #599/#595/#596; no other agent's PR is touched.
+- v1.1 adds two passes to tools/retarget/bricks/BANNON_ANIMFIX.js, re-injected into both HTML files by inject_animfix.py:
+  - **DE-POP** (`window.ANIMFIX_DEPOP`, default on): a per-bone angular-speed cap on the final pose of every body, 2K and Mixamo. The cap is 900°/s, or 1400°/s in ragdoll/attack/falling. It is applied once per rendered frame. It targets the 137° clip→engine boundary snaps and Viper's hand/forearm flips. Hair, cloth, fingers, face and dock bones are skipped.
+  - **GROUND LOCK** (`window.ANIMFIX_GROUND`, default on): 2K bodies only, while a 2K26 idle, stance or walk clip owns the body. It lowers the model (by up to 0.14 m, raising by at most 0.03 m) so the lower ankle sits at a 0.09 m×scale rest height. Jog/run flight phases are left alone.
+- Harness:
+  - The `--scenario core2` run is core plus grab → Tab deliver → pin.
+  - Knockdowns now use vx 0.35 with P2 parked 1.7 m away, so the fighter stays in the ring and in frame.
+- The before run is the same build with `ANIMFIX_DEPOP=false;ANIMFIX_GROUND=false`.
+
+### Round 2 results (ANIMFIX v1.1), 2026-11-27 ~13:10 CST
+- **Harness:** the before run is the same build with `ANIMFIX_DEPOP=false;ANIMFIX_GROUND=false`. Runs are `--scenario core2` (Sting on a 2K body vs Viper on Mixamo, CPU P2). Evidence is in `docs/evidence/model_anim_fix_r2_2026-11-27/`. Tables come from `tools/harness/anim_qa/compare_r2.py` and checks from `check_animfix_r2.py`.
+
+| metric (full core2 run) | before | after |
+|---|---|---|
+| P1 pops >35°/frame, outside ragdoll | 50 | 1 |
+| P1 pop max | 175.7° | 64.2° (ragdoll) |
+| P1 clip/engine-boundary pop max | 175.7° | 30.0° |
+| P1 feet floating (>0.16 m), standing | 117 | 55 |
+| P1 planted-foot sliding | 557/752 | 595/737 (not fixed) |
+| P1 knockdown frames in RING | 467/467 | 472/472 |
+| P1 get-up on 2K26 clip | 38/38 | 42/42 |
+| Viper pops >35° (all / idle) | 1683 / 1656 | 17 / 17 |
+| Viper hand/forearm pops >35° | 350 | 0 |
+| Viper pop max | 177.8° | 60.1° |
+| Dropped jacket bounds on the mat | 0.02–1.00 m (standing up) | 0.02–0.12 m (flat) |
+
+- **Garment drop:** the dropped garment now lies on its thinnest principal axis and is collapsed to a 0.10 m layer. Bounds are measured vertex-exact, because three r128 `Box3.setFromObject` over-reports rotated meshes.
+- **Knockdown filming:** knockdowns are filmed with an overhead P1 camera (`window.__camP1` in the sampler), so the fighter stays in the ring and in frame.
+- **Viper probe:** the probe found one writer for Viper's forearm, the procedural Mixamo aim in `updateFighterModel` (line ~20415, slerp 0.4/frame toward a jumping aim target). The de-pop cap smooths its output. The root cause, the procedural aim target jumping, is still in the engine.
+- **Still open:**
+  1. Priority 1, binding new 2K26 reaction clips to tie-up/hurt/stumble/ropes/climbs/pins: no binding added this round. BANNON_K26_COMBAT already drives grapple lift/deliver (10 positions), reversals and clothesline victims. The converted banks have no taxonomy naming hurt/rope/climb/pin clips, so those states stay procedural. #614 (Stage 5 retargeted grapple clips) was not used (still open, not touched). The koc2 banks (#615/#617/#618) need a role map first.
+  2. Planted-foot sliding is not reduced. Ground lock is height-only; true foot IK is next.
+  3. Viper is shown collapsing to the mat while its state reads idle (after_00_idle sheet). The contorted lying is not fixed.
+  4. In core2 the CPU Viper walks away, so grab → deliver → pin never connected in either run. Those deliveries remain unverified on screen.
+  5. The knockdown teleport to x=0 is ignored by the engine. He lies near the west ropes, still inside the ring.
+  6. A ringside T-posed figure is visible in older follow-cam knockdown frames.
+
+## BannonBot round 3: ANIMFIX v1.2 (branch bannonbot/animfix-r3-20261127), progress notes 2026-11-27 ~13:30 CST
+- **Role map** (`assets/moves/2k26/role-map.json`): built by `tools/retarget/rolemap/build_role_map.py` from a live pose probe (`tools/harness/anim_qa/probe_roles.cjs`).
+  - The probe played the 451 decoded 2K26 non-move clips on Sting's 2K body and read hips/head/chest/wrists/feet/toes at 12 frames each.
+  - The rules use hips height path, travel in the body frame, torso lean and hand placement. Each clip records the reason it was classed.
+  - Counts: tie_up 51, hurt_front 18, hurt_back 26, hurt_left 12, hurt_right 12, stumble 51, rope_lean 18, rope_rebound 5, turnbuckle_climb 3, pin_cover 14, pin_kickout 10, groggy_idle 22, knocked_down 21, lying_idle 14, getup 38, locomotion 13, unclassified 123.
+  - The koc2/vpw2 banks (#615/#617/#618) are joint-position clips for the procedural rig; the engine doesn't load them. They are listed by name under `named` (tie_up, cover/pin, rope, climb, taunt).
+  - #614 is still open and was not used.
+- **Bindings** (ANIMFIX v1.2, 2K bodies, `window.ANIMFIX_REACT`):
+
+  | Engine state | Clip role |
+  |---|---|
+  | hurt / flinch | hurt_<side the hit came from> |
+  | stumble / stagger | stumble |
+  | stun | groggy_idle |
+  | grab / grabbed | tie_up |
+  | ropegrab / ropelean | rope_lean |
+  | pinCover | pin_cover |
+  | pinnedDown / down | lying_idle, face-matched |
+  | down right after pinnedDown | pin_kickout |
+
+  - A K26_COMBAT/studio clip that is already driving the body keeps priority.
+  - Climbs and rope rebounds are mapped but not bound: climb clips carry their own vertical root travel and would double the engine's zone height.
+- **Foot lock + two-bone IK** (`window.ANIMFIX_FOOTIK`): a planted foot is locked where it landed, and the leg is solved analytically while the foot stays down.
+- **Anti-sink** (`window.ANIMFIX_ANTISINK`), every body:
+  - The Viper collapse comes from updateFighterModel's clip-authority height term, `_modelY += root.y - (floor+0.9)`, which runs while a studio clip drives the rig.
+  - Now, in any non-fall state, the mesh is lifted so its lowest foot stays at that body's measured standing height.
+- **Harness:** in `core2`, the CPU's updateAI is a no-op during the grapple section and the CPU is parked 1.1 m in front of P1. Pin is down+Tab on a 'down' opponent.
+- **Checks:** `compare_r3.py`, `check_animfix_r3.py`. The before run is the same build with `ANIMFIX_REACT=false;ANIMFIX_FOOTIK=false;ANIMFIX_ANTISINK=false`.
+
+### Round 3 results (ANIMFIX v1.2), 2026-11-27 ~14:25 CST
+- **Runs:** `--scenario core2`, Sting (2K) vs Viper (Mixamo). The before run is the same build with `ANIMFIX_REACT=false;ANIMFIX_FOOTIK=false;ANIMFIX_ANTISINK=false`. Evidence: `docs/evidence/model_anim_fix_r3_2026-11-27/`.
+
+| metric (full run) | before | after |
+|---|---|---|
+| P1 reaction-state frames on a 2K26 role-map clip | 0/76 | 232/241 |
+| P1 planted-foot sliding | 144/219 (66%) | 85/218 (39%) |
+| Viper feet >6 cm through the mat, standing states | 417 | 2 |
+| Viper model y < 0.5 m, standing states | 433 | 178 |
+| P1 pops >35°, outside ragdoll (all in `attack`) | 9 | 16 |
+| P1 pop max | 46.7° | 86.8° |
+| P1 feet floating / sinking | 58 / 3 | 58 / 15 |
+| P1 get-up on 2K26 clip | 38/38 | 129/129 |
+| Knockdown frames in ring | 468/468 | 468/468 |
+| Grab connects (CPU held still + parked) | yes | yes |
+| After deliver (P1/P2 state) | idle/walk (Tab broke the hold) | falling/falling |
+| Pin connects | no | no |
+
+- **Still open:**
+  1. The new pops are all in `attack` (elbow/wrist/clavicle). The 1400°/s attack cap still allows ~47°/frame per bone, and chained bones add up. Next: a lower cap for 2K bodies in attack, or a pop check per bone instead of per chain.
+  2. Deliver: `g g` does not advance grappleStage past 1 (G was made grab-only in #613). SPACE from stage 1 left both fighters falling. That is not a verified slam: the real advance key/path still needs wiring in the harness.
+  3. Pin never connects, because the opponent is never in the exact 'down' state at pin time (idle/walk). It needs a delivered, downed opponent first.
+  4. Viper still spends 178 standing frames with model y < 0.5 m. Anti-sink keeps his feet on the mat, so these are deep crouches from the clip-authority term, not sinking. The root cause, the clip pelvis-height offset in updateFighterModel, is unchanged.
+  5. Viper (Mixamo) has no reaction clips: the role map binds 2K J_ clips only. #614 (retargeted universal + mixamo grapple clips) is still open and wasn't used.
+  6. Climb and rope-rebound clips are mapped but not bound (vertical root travel would double the zone height).
+  7. The role map is heuristic. Only hurt_front was auditioned on screen (the audition run was stopped under box load).
