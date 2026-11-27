@@ -845,3 +845,32 @@ Regression check `python3 tools/harness/anim_qa/check_animfix.py RUN --log RUN.l
   4. In core2 the CPU Viper walks away, so grab → deliver → pin never connected in either run. Those deliveries remain unverified on screen.
   5. The knockdown teleport to x=0 is ignored by the engine. He lies near the west ropes, still inside the ring.
   6. A ringside T-posed figure is visible in older follow-cam knockdown frames.
+
+## BannonBot round 3: ANIMFIX v1.2 (branch bannonbot/animfix-r3-20261127), progress notes 2026-11-27 ~13:30 CST
+- **Role map** (`assets/moves/2k26/role-map.json`): built by `tools/retarget/rolemap/build_role_map.py` from a live pose probe (`tools/harness/anim_qa/probe_roles.cjs`).
+  - The probe played the 451 decoded 2K26 non-move clips on Sting's 2K body and read hips/head/chest/wrists/feet/toes at 12 frames each.
+  - The rules use hips height path, travel in the body frame, torso lean and hand placement. Each clip records the reason it was classed.
+  - Counts: tie_up 51, hurt_front 18, hurt_back 26, hurt_left 12, hurt_right 12, stumble 51, rope_lean 18, rope_rebound 5, turnbuckle_climb 3, pin_cover 14, pin_kickout 10, groggy_idle 22, knocked_down 21, lying_idle 14, getup 38, locomotion 13, unclassified 123.
+  - The koc2/vpw2 banks (#615/#617/#618) are joint-position clips for the procedural rig; the engine doesn't load them. They are listed by name under `named` (tie_up, cover/pin, rope, climb, taunt).
+  - #614 is still open and was not used.
+- **Bindings** (ANIMFIX v1.2, 2K bodies, `window.ANIMFIX_REACT`):
+
+  | Engine state | Clip role |
+  |---|---|
+  | hurt / flinch | hurt_<side the hit came from> |
+  | stumble / stagger | stumble |
+  | stun | groggy_idle |
+  | grab / grabbed | tie_up |
+  | ropegrab / ropelean | rope_lean |
+  | pinCover | pin_cover |
+  | pinnedDown / down | lying_idle, face-matched |
+  | down right after pinnedDown | pin_kickout |
+
+  - A K26_COMBAT/studio clip that is already driving the body keeps priority.
+  - Climbs and rope rebounds are mapped but not bound: climb clips carry their own vertical root travel and would double the engine's zone height.
+- **Foot lock + two-bone IK** (`window.ANIMFIX_FOOTIK`): a planted foot is locked where it landed, and the leg is solved analytically while the foot stays down.
+- **Anti-sink** (`window.ANIMFIX_ANTISINK`), every body:
+  - The Viper collapse comes from updateFighterModel's clip-authority height term, `_modelY += root.y - (floor+0.9)`, which runs while a studio clip drives the rig.
+  - Now, in any non-fall state, the mesh is lifted so its lowest foot stays at that body's measured standing height.
+- **Harness:** in `core2`, the CPU's updateAI is a no-op during the grapple section and the CPU is parked 1.1 m in front of P1. Pin is down+Tab on a 'down' opponent.
+- **Checks:** `compare_r3.py`, `check_animfix_r3.py`. The before run is the same build with `ANIMFIX_REACT=false;ANIMFIX_FOOTIK=false;ANIMFIX_ANTISINK=false`.
