@@ -7,11 +7,11 @@ const logs=[]; p.on('console',m=>{const t=m.text(); if(/CLIP|K26|clip/i.test(t))
 await p.goto('http://127.0.0.1:8765/BANNON_v150.html',{waitUntil:'domcontentloaded',timeout:600000});
 const ev=(fn,a)=>p.evaluate(fn,a).catch(e=>({ERR:e.message.slice(0,200)}));
 const gs=()=>ev(()=>{try{return new Function('return gameState')()}catch(e){return null}});
-for(let i=0;i<600&&(await gs())!=='menu';i++)await sleep(500);
+for(let i=0;i<600&&(await gs())!=='menu';i++)await sleep(500); console.log(new Date().toISOString(),'menu',await gs());
 await ev(a=>{window.__SEQ_SKIP_ALL=true;window.MATCH_SETUP={p1Name:a[0],p2Name:a[1],p1Control:'YOU',p2Control:'CPU'};startFight();},[process.env.P1||'STING',process.env.P2||'VIPER']);
-for(let i=0;i<300&&(await gs())!=='fight';i++)await sleep(500);
+for(let i=0;i<300&&(await gs())!=='fight';i++)await sleep(500); console.log(new Date().toISOString(),'fight',await gs());
 for(let i=0;i<240;i++){const ok=await ev(()=>fighters.length>=2&&!!fighters[0].model&&!!fighters[1].model);if(ok===true)break;await sleep(500);}
-await sleep(8000);
+console.log(new Date().toISOString(),'models'); await sleep(8000);
 const HASHES=require('fs').readFileSync(process.env.HASHES,'utf8').split(/\s+/).filter(Boolean);
 await ev(()=>{ window.__hold=true; });
 const r=await ev(async(H)=>{
