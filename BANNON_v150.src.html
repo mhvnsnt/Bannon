@@ -118797,7 +118797,7 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
 (function(){
   'use strict';
   if (window.BANNON_ANIMFIX) return;
-  var VERSION = '1.1.0';
+  var VERSION = '1.2.0';
   var CFG = {
     idle:  ['A55F81B6E80E4928'],
     stance:'17926A6CD2694320',
@@ -119033,11 +119033,62 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
     var off = Math.max(-GROUND.maxDown, Math.min(GROUND.maxUp, want - lo));
     A.gOff = (A.gOff || 0) + (off - (A.gOff || 0)) * 0.5; m.position.y += A.gOff; m.updateMatrixWorld(true); GROUND.applied++;
   }
+  // ── v1.2 FOOT LOCK + TWO-BONE IK (2K bodies, while a 2K26 idle / stance / loco clip owns the body) ─────────
+  // MEASURED (#619): planted-foot sliding 595/737 loco frames — the 2K26 walk/jog is rate-matched to ground speed
+  // but a planted foot still drifts against the mat (rate quantisation, turn-to-travel, crossfades). Each foot that
+  // the clip puts on the mat (ankle within 4 cm of its rest height) is LOCKED at the world point where it landed;
+  // while locked, an analytic two-bone IK (hip -> knee -> ankle, bend plane kept on the clip's own knee) holds the
+  // ankle there and the foot keeps its clip orientation. It releases when the clip lifts the foot (+5 cm) or the
+  // clip foot runs 0.28 m past the lock, blending out over 0.12 s. window.ANIMFIX_FOOTIK = false disables it.
+  var FIK = { lockUp: 0.04, release: 0.05, maxDrift: 0.28, blendOut: 0.12, locks: 0, solves: 0 };
+  var _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
+  function legChain(m, side){
+    var U = m.userData, key = '__fik' + side; if (U[key] !== undefined) return U[key];
+    var foot = null; m.traverse(function(o){ if (!foot && o.isBone && (o.name === 'J_Foot_' + side || o.name === 'J_Ankle_' + side)) foot = o; });
+    var knee = foot && foot.parent; while (knee && knee.isBone && (!/Knee|Shin|Calf|LowLeg/i.test(knee.name) || /Twist|_tw|Roll/i.test(knee.name))) knee = knee.parent;
+    var hip = knee && knee.parent; while (hip && hip.isBone && /Twist|_tw|Roll/i.test(hip.name)) hip = hip.parent;
+    U[key] = (foot && knee && knee.isBone && hip && hip.isBone) ? { foot: foot, knee: knee, hip: hip } : null; return U[key];
+  }
+  function rotBoneWorld(b, dq){ b.getWorldQuaternion(_q2); _q2.premultiply(dq); b.parent.getWorldQuaternion(_q3); b.quaternion.copy(_q3.invert().multiply(_q2)); b.updateMatrixWorld(true); }
+  function solve2(C, T){
+    var A = C.hip.getWorldPosition(new THREE.Vector3()), B = C.knee.getWorldPosition(new THREE.Vector3()), F = C.foot.getWorldPosition(new THREE.Vector3());
+    var l1 = A.distanceTo(B), l2 = B.distanceTo(F); if (l1 < 1e-4 || l2 < 1e-4) return;
+    var AT = _v1.subVectors(T, A), d = Math.max(Math.abs(l1 - l2) + 1e-3, Math.min(l1 + l2 - 1e-3, AT.length())), u = AT.normalize().clone();
+    var pole = _v2.subVectors(B, A); pole.sub(_v3.copy(u).multiplyScalar(pole.dot(u))); if (pole.lengthSq() < 1e-8) return; pole.normalize();
+    var a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+    var K = _v4.copy(A).addScaledVector(u, a).addScaledVector(pole, h);
+    _q1.setFromUnitVectors(_v3.subVectors(B, A).normalize(), new THREE.Vector3().subVectors(K, A).normalize()); rotBoneWorld(C.hip, _q1);
+    var B2 = C.knee.getWorldPosition(new THREE.Vector3()), F2 = C.foot.getWorldPosition(new THREE.Vector3());
+    _q1.setFromUnitVectors(F2.sub(B2).normalize(), new THREE.Vector3().subVectors(T, B2).normalize()); rotBoneWorld(C.knee, _q1);
+    FIK.solves++;
+  }
+  function footIK(f){
+    if (window.ANIMFIX_FOOTIK === false || !f || !f.model || !f.model.userData.rig2k || f.ragdoll) return;
+    var A = f._afx, m = f.model, now = performance.now();
+    var k = A && A.cur && !A.cur.out && A.cur.w > 0.5 ? A.cur.kind : null, ok = (k === 'idle' || k === 'stance' || k === 'loco');
+    var L = A ? (A.fik || (A.fik = { L: null, R: null, t: now })) : null; if (!L) return;
+    var dt = Math.min(0.1, Math.max(0, (now - L.t) / 1000)); L.t = now;
+    var floorY = (g('RING') && g('RING').floorY != null) ? g('RING').floorY : 0, zy = (f._smoothZoneY != null ? f._smoothZoneY : (f.zoneY || 0));
+    var rest = floorY + zy + GROUND.ankle * (m.scale.y || 1);
+    m.updateMatrixWorld(true);
+    ['L', 'R'].forEach(function(side){
+      var C = legChain(m, side); if (!C) return; var S = L[side];
+      var F = C.foot.getWorldPosition(new THREE.Vector3());
+      if (!ok){ L[side] = null; return; }
+      if (!S){ if (F.y < rest + FIK.lockUp){ L[side] = { p: F.clone(), w: 1, out: false }; FIK.locks++; } return; }
+      if (!S.out && (F.y > rest + FIK.release || Math.hypot(F.x - S.p.x, F.z - S.p.z) > FIK.maxDrift)) S.out = true;
+      if (S.out){ S.w -= dt / FIK.blendOut; if (S.w <= 0){ L[side] = null; return; } }
+      C.foot.getWorldQuaternion(_q3); var fq = _q3.clone();
+      var T = new THREE.Vector3(F.x + (S.p.x - F.x) * S.w, Math.max(F.y + (S.p.y - F.y) * S.w, rest - 0.01), F.z + (S.p.z - F.z) * S.w);
+      solve2(C, T);
+      C.foot.parent.getWorldQuaternion(_q2); C.foot.quaternion.copy(_q2.invert().multiply(fq)); C.foot.updateMatrixWorld(true);
+    });
+  }
   (function arm(n){
     if (typeof window.updateFighterModel === 'function' && window.updateFighterModel.__k26 && !window.updateFighterModel.__animfix){
       window.K26_AUTO = (window.ANIMFIX === false) ? window.K26_AUTO : false;
       var o = window.updateFighterModel;
-      var w = function(f){ var r = o.apply(this, arguments); try { step(f); groundLock(f); fixProps(f); } catch (e){ ST.lastErr = String((e && e.message) || e).slice(0, 160); } try { depop(f); } catch (e){ ST.lastErr = String((e && e.message) || e).slice(0, 160); } return r; };
+      var w = function(f){ var r = o.apply(this, arguments); try { step(f); groundLock(f); footIK(f); fixProps(f); } catch (e){ ST.lastErr = String((e && e.message) || e).slice(0, 160); } try { depop(f); } catch (e){ ST.lastErr = String((e && e.message) || e).slice(0, 160); } return r; };
       w.__animfix = 1; w.__k26 = 1; window.updateFighterModel = w; return;
     }
     if ((n || 0) > 240) return; setTimeout(function(){ arm((n || 0) + 1); }, 250);
@@ -119132,7 +119183,7 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
     var bb = vbox(gp); var fy = (g('RING') && g('RING').floorY != null ? g('RING').floorY : 0);
     var mat = (Math.abs(gp.position.x) < 3.5 && Math.abs(gp.position.z) < 3.5) ? fy : fy - 0.83; gp.position.y += (mat + 0.02) - bb.min.y;
     gp.updateMatrixWorld(true); pr.__flatH = +(vbox(gp).getSize(new THREE.Vector3()).y).toFixed(3); ST.propFlatH = pr.__flatH; }
-  window.BANNON_ANIMFIX = { version: VERSION, config: CFG, depop: DEPOP, ground: GROUND, stats: function(){ var o = JSON.parse(JSON.stringify(ST)); o.depopClamped = DEPOP.clamped; o.groundApplied = GROUND.applied; return o; },
+  window.BANNON_ANIMFIX = { version: VERSION, config: CFG, depop: DEPOP, ground: GROUND, stats: function(){ var o = JSON.parse(JSON.stringify(ST)); o.depopClamped = DEPOP.clamped; o.fikLocks = FIK.locks; o.fikSolves = FIK.solves; o.groundApplied = GROUND.applied; return o; },
     mode: function(f){ return f && f._afx && f._afx.cur ? { kind: f._afx.cur.kind, hash: f._afx.cur.hash, t: f._afx.cur.t, w: f._afx.cur.w, rate: f._afx.cur.rate, prev: f._afx.prev ? f._afx.prev.hash : null } : null; } };
   try { console.log('%c[BANNON_ANIMFIX] v' + VERSION + ' live — 2K26 idle/loco/get-up on 2K bodies, clip crossfade, G=grab only (Shift+G gear)', 'color:#7CFC00'); } catch (e) {}
 })();
