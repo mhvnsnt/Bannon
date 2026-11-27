@@ -281,9 +281,9 @@
   // v1.3 (round 4) MEASURED (#621 after-run): all 16 non-ragdoll pops were a 2K body in 'attack' under a studio strike
   // clip, sitting AT the 1400 deg/s cap (46.7 deg/frame) on clavicle -> shoulder -> elbow -> wrist in consecutive frames,
   // plus one 68.5 deg frame where the virtual clock handed depop a 49 ms step. So: 2K bodies in attack get their own
-  // 950 deg/s cap (31.7 deg/frame, under the 35 deg pop bar), each arm/leg CHAIN shares a 1.6x budget (the per-bone caps
+  // 900 deg/s cap, bounded to 30 deg per frame (under the 35 deg pop bar), each arm/leg CHAIN shares a 1.6x budget (the per-bone caps
   // can no longer stack into a whipping hand), and the step is clamped to 1.35x the running frame time.
-  var DEPOP = { rate: 900, fastRate: 1400, attack2k: 950, chainK: 1.6, chainHits: 0, dtClamped: 0, skip: /hair|cloth|tassel|fringe|jiggle|spring|_tw|twist|eye|jaw|lip|brow|tongue|cheek|nose|finger|thumb|index|middle|ring|pinky|J_Cam|J_Opponent|J_Dock|anim_origin|^H_/i, clamped: 0, frames: 0 };
+  var DEPOP = { rate: 900, fastRate: 1400, attack2k: 900, chainK: 1.6, chainHits: 0, dtClamped: 0, skip: /hair|cloth|tassel|fringe|jiggle|spring|_tw|twist|eye|jaw|lip|brow|tongue|cheek|nose|finger|thumb|index|middle|ring|pinky|J_Cam|J_Opponent|J_Dock|anim_origin|^H_/i, clamped: 0, frames: 0 };
   var _qd = null;
   // limb chains for the shared budget: clavicle/shoulder -> upper arm -> forearm/elbow -> hand/wrist, thigh -> knee -> foot
   function dpChains(list){ var out = [];
@@ -303,8 +303,10 @@
     if (R4 && dt2 > D.dtAvg * 1.35){ dt2 = D.dtAvg * 1.35; DEPOP.dtClamped++; }
     var fast = f.ragdoll || f.state === 'attack' || f.state === 'falling' || f.state === 'dive';
     var rate = fast ? DEPOP.fastRate : DEPOP.rate;
-    if (R4 && U.rig2k && !f.ragdoll && (f.state === 'attack' || f.state === 'grab' || f.state === 'grabbed')) rate = Math.min(rate, DEPOP.attack2k);
-    var maxA = (rate * Math.PI / 180) * dt2;
+    var hard = R4 && U.rig2k && !f.ragdoll && (f.state === 'attack' || f.state === 'grab' || f.state === 'grabbed');
+    if (hard) rate = Math.min(rate, DEPOP.attack2k);
+    // a 2K strike / hold gets an ABSOLUTE per-frame bound (30 deg at 30 fps): a long frame may not widen it past the pop bar
+    var maxA = (rate * Math.PI / 180) * (hard ? Math.min(dt2, 1 / 30) : dt2);
     var CH = U.__dpChains || (U.__dpChains = dpChains(list)), angs = new Array(list.length);
     for (var i = 0; i < list.length; i++){
       var b = list[i], r = D.ref[i]; if (!r) continue;
@@ -437,7 +439,7 @@
         if (window.ANIMFIX_CLIPREBASE !== false && window.ANIMFIX_R4 !== false){ var c2 = rebaseClip(clip); if (c2 !== clip){ REBASE.applied++; return o.call(this, f, c2, phase, weight); } }
         return o.apply(this, arguments); };
       w.__afxRebase = 1; window.studioApplyClipPose = w; return; }
-    if ((n || 0) < 240) setTimeout(function(){ wrapApply((n || 0) + 1); }, 250); })(0);
+    if ((n || 0) < 2400) setTimeout(function(){ wrapApply((n || 0) + 1); }, 250); })(0);
   // ── v1.3 MIXAMO REACTIONS (Viper and every non-2K skinned body) ──────────────────────────────────────────
   // The role-map reaction clips are native 2K26 J_ clips, keyed to the 2K skeleton, so they cannot drive a Mixamo
   // skeleton bone-for-bone. They are instead played on a hidden 2K PROXY skeleton (one 2K body GLB — every 2K body is
@@ -530,7 +532,7 @@
   (function wrapShape(n){ var Fc = g('Fighter'); var o = Fc && Fc.prototype && Fc.prototype.applyShape;
     if (typeof o === 'function' && !o.__afxMix){ var w = function(){ try { mixReact(this); } catch (e) { MIXR.err = 'run:' + String(e && e.message || e).slice(0, 120); } return o.apply(this, arguments); };
       w.__afxMix = 1; Fc.prototype.applyShape = w; return; }
-    if ((n || 0) < 240) setTimeout(function(){ wrapShape((n || 0) + 1); }, 250); })(0);
+    if ((n || 0) < 2400) setTimeout(function(){ wrapShape((n || 0) + 1); }, 250); })(0);
   // ── v1.3 DOWNED LABEL: a settled ragdoll reads 'down' (so DOWN + ZONE pins it) ──────────────────────────
   // MEASURED (round 4 grapple probe, real input path): SPINEBUSTER delivered, the receiver went ragdoll with state
   // 'falling' and stayed 'falling' through IMPACT / SLIDE / SETTLE / REST until exitRagdollToGetup -> 'getup'. The
