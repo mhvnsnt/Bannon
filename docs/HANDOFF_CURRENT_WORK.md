@@ -757,3 +757,22 @@ the end of both HTML files; #595/#596 edit ~L61235/~L81905/~L11986).
 injected identically into both HTML files by `tools/retarget/inject_animfix.py`.
 Harness: `tools/harness/anim_qa/` (anim_qa.cjs player + sampler, analyze.py bug detectors, audition.cjs clip
 auditions, probe.cjs, serve.cjs). Evidence: `docs/evidence/model_anim_fix_2026-11-27/`.
+
+### Catch-up snapshot (BannonBot, 2026-11-27 ~10:55 CST; window = since 2026-11-19 16:00 UTC)
+- 499 PRs touched: 481 merged, 9 closed, 9 open. Branch lanes: `muse/*` 455 merged; `claude/*` 11; BannonBot
+  docs/clip-fix/merge PRs; disk-clear/lane records. Commits on main: 1,545 mhvnsnt (VM lanes incl. BannonBot +
+  web merges), 121 Claude, 101 Muse. Main tip at snapshot: a52be2eb (#598).
+- Open, other lanes (not touched by this lane): #601 security/env-only-telegram-tokens, #600 moveset-stage1b
+  (2K26 conversion banks, data only), #599 OWNER FOCUS docs, #597 PULL-IN-FIRST LAW, #596 hybrid wiring
+  (stacks on #595), #595 staging measurements (supersedes #593), #593, #592 black-tiger hair graft, #382 draft.
+- Landed since 11-19 that this pass builds on: Muse 2K26 ring kit/arenas/crowd/audio, 158 skeleton repairs,
+  #571 7,458 converted AnimIT clips, #573 232 retargeted clips + 89 pairs, #453 EUPHORIA/J_Opponent timing,
+  #153 GLB-first load order, #303 movement fix, #584/#588 model sweeps, #590 teleport clip fix; BANNON_K26 +
+  BANNON_K26_COMBAT (Claude/other lanes, 11-22); BANNON_ATTIRE v1.0.1.
+- Nov 19 BannonBot items: Muse branch merges #103-#107 LANDED and `wwe2k-wireup` is fully in main.
+  NOT landed: `docs/AGENT_MERGE_POLICY.md`; BannonBot's own GLB-first patch (superseded by Muse #153); own paired
+  anims (fallaway slam / vertical suplex / chokeslam — local work dirs only); arena art kit; Casual Pro
+  Wrestling peer study. These remain open items for whichever lane picks them up.
+- Unreal: `unreal/` = Bannon.uproject + 794 Source files (BannonCore/BannonEngine/BannonRules), 56 Content;
+  29 commits since 11-19 (Claude UE 5.8.2 header fixes, ring builder, physics seams). UnrealEditor is NOT
+  installed on the BannonBot box; nothing here was compiled.
