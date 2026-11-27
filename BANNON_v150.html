@@ -139623,9 +139623,9 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
   function apply(f){
     var A = f._afx, m = f.model; if (!A || !m) return;
     var Wp = A.prev ? A.prev.w : 0, Wc = A.cur ? A.cur.w : 0;
-    if (A.prev && Wp > 0) sample(A.prev, A.cur && !A.cur.out ? 1 : Wp);
+    if (A.prev && Wp > 0) sample(A.prev, Wp);   // the outgoing clip at its OWN weight (it may itself still be fading in)
     if (A.cur && Wc > 0) sample(A.cur, Wc);
-    var W = Math.max(Wc, A.cur && !A.cur.out && A.prev ? 1 : Wp);
+    var W = Math.max(Wc, Wp);
     if (W <= 0) return;
     // the model stands on the fighter's ground position while a 2K clip owns the body (2K: J_Root = placement)
     var floorY = (g('RING') && g('RING').floorY != null) ? g('RING').floorY : 0, zy = (f._smoothZoneY != null ? f._smoothZoneY : (f.zoneY || 0));
