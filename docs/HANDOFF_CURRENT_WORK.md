@@ -901,3 +901,19 @@ Regression check `python3 tools/harness/anim_qa/check_animfix.py RUN --log RUN.l
   5. Viper (Mixamo) has no reaction clips: the role map binds 2K J_ clips only. #614 (retargeted universal + mixamo grapple clips) is still open and wasn't used.
   6. Climb and rope-rebound clips are mapped but not bound (vertical root travel would double the zone height).
   7. The role map is heuristic. Only hurt_front was auditioned on screen (the audition run was stopped under box load).
+
+### Round 4 progress notes (ANIMFIX v1.3, branch bannonbot/animfix-r4-20261127), 2026-11-27 ~15:05 CST
+- **Measured root causes:**
+  - **Attack pops.** All 16 r3 attack pops sat at the 1400°/s cap (46.7°/frame) on the clavicle → wrist chain, plus one frame from a 49 ms virtual-clock step.
+  - **Grapple.** GRAB at lockup only toggles front/rear. An ATTACK key picks the GRAPPLE_MATRIX position (stage 2). Once `_liftMinT` is spent, an attack key enters carry and delivers (SPECIAL = signature). The probe showed: lockup g1 → kick → SPINEBUSTER g2 → SPECIAL → deliver g4 → receiver ragdoll.
+  - **Pin.** The ragdoll stage machine never writes 'down' unless hp <= 0, but ZONE+down requires `opp.state === 'down'`, so no slam could be pinned.
+  - **Viper crouch.** BANNON_STATECLIP gives VIPER the IDLE clip GEN_IDLE_STANCE. All GEN_* clips are pelvis-relative (pelvis y 0, feet −1.1 m), so the CLIP AUTHORITY term dropped the mesh by about 0.9 m.
+- **v1.3 changes:**
+  - 2K attack/grab de-pop cap of 950°/s, a limb-chain budget of 1.6×, and a dt clamp.
+  - Pelvis-relative studio clips are rebased.
+  - Mixamo reactions are played on a hidden 2K proxy skeleton and written into f.J before applyShape.
+  - A settled ragdoll reads 'down'.
+  - Tie-up only plays at lockup.
+  - Climb and rebound clips play with root motion stripped.
+  - `ANIMFIX_R4=false` turns off all of round 4, which gives a clean A/B.
+- **Harness:** real grapple input path; waits for 'down' before the pin; rebound and climb marks added; `compare_r4.py` and `check_animfix_r4.py`.
