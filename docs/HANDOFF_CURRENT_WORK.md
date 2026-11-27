@@ -730,3 +730,80 @@ no Tripo exists for any of them) are filled in the rule doc table. One open
 lead: D-Lo Brown may be among the 126 WMXIX OBJs — the slot→name map is
 unresolved (lives in Western Heart teardown docs). Full manifest:
 `~/workspace/bannon-attire-pull/pull-in-manifest.md`.
+
+## BannonBot — 2K26 base motion pass (BANNON_ANIMFIX v1.0.0), 2026-11-27 (in progress notes; append-only)
+
+Owner [2026-11-27]: "getting all the models perfected and moving ... looking like how WWE 2K26 models move,
+the animations all working from the right correct places ... we have to have their base perfected".
+Builds ON the 2K26 work already landed (BANNON_K26 native playback, BANNON_K26_COMBAT, Muse #571/#573 clip
+conversion) and on the open staging/hybrid PRs #595/#596 (not touched, no overlap: this block is appended at
+the end of both HTML files; #595/#596 edit ~L61235/~L81905/~L11986).
+
+**Root causes found by playing the build (headless Chrome, real keyboard, virtual 30 fps clock):**
+1. `BANNON_K26.auto` asks for a held stance with `play(f, STANCE, {loop:true, speed:0})`, but `play()` stores
+   `opts.speed || 1` — the "stance" looped the whole 2K26 'Reach - Chop' (17926A6CD2694320). A 2K body chopped
+   through idle, walk, block, stumble, flinch, rope grab, vault, pin cover, apron, turnbuckle climb, perch.
+2. **The 150 `K26_*` 2K26 strike/grapple clips never load** (this is why #596 sees `clipLanded:false`):
+   `window.__clipJsonFetch` sets `__CLIP_GZ=false` for the whole session on the FIRST clip without a `.jgz`;
+   `K26_*` ship ONLY as `.json.jgz`, so after that they are requested as `.json` (404) and from
+   raw.githubusercontent (private repo, 404). Live probe: `__CLIP_GZ:false`, 451 clips resident, 0 `K26_*`.
+3. Clip changes faded from the procedural pose, not from the previous clip (puppet flash on every transition).
+4. While a clip owned a 2K body, the model container still followed the procedural pelvis (0.17-0.54 m off the
+   fighter's ground position) — in-place 2K clips slid (planted foot slid in 144/187 locomotion frames).
+5. Key G grabbed AND stripped gear (BANNON_ATTIRE handler); the garment spawned in bind pose +1.15 m too high
+   and stood upright on the mat (floating T-pose jacket).
+
+**Fix (additive, `window.ANIMFIX=false` restores the old path):** `tools/retarget/bricks/BANNON_ANIMFIX.js`,
+injected identically into both HTML files by `tools/retarget/inject_animfix.py`.
+Harness: `tools/harness/anim_qa/` (anim_qa.cjs player + sampler, analyze.py bug detectors, audition.cjs clip
+auditions, probe.cjs, serve.cjs). Evidence: `docs/evidence/model_anim_fix_2026-11-27/`.
+
+### Catch-up snapshot (BannonBot, 2026-11-27 ~10:55 CST; window = since 2026-11-19 16:00 UTC)
+- 499 PRs touched: 481 merged, 9 closed, 9 open. Branch lanes: `muse/*` 455 merged; `claude/*` 11; BannonBot
+  docs/clip-fix/merge PRs; disk-clear/lane records. Commits on main: 1,545 mhvnsnt (VM lanes incl. BannonBot +
+  web merges), 121 Claude, 101 Muse. Main tip at snapshot: a52be2eb (#598).
+- Open, other lanes (not touched by this lane): #601 security/env-only-telegram-tokens, #600 moveset-stage1b
+  (2K26 conversion banks, data only), #599 OWNER FOCUS docs, #597 PULL-IN-FIRST LAW, #596 hybrid wiring
+  (stacks on #595), #595 staging measurements (supersedes #593), #593, #592 black-tiger hair graft, #382 draft.
+- Landed since 11-19 that this pass builds on: Muse 2K26 ring kit/arenas/crowd/audio, 158 skeleton repairs,
+  #571 7,458 converted AnimIT clips, #573 232 retargeted clips + 89 pairs, #453 EUPHORIA/J_Opponent timing,
+  #153 GLB-first load order, #303 movement fix, #584/#588 model sweeps, #590 teleport clip fix; BANNON_K26 +
+  BANNON_K26_COMBAT (Claude/other lanes, 11-22); BANNON_ATTIRE v1.0.1.
+- Nov 19 BannonBot items: Muse branch merges #103-#107 LANDED and `wwe2k-wireup` is fully in main.
+  NOT landed: `docs/AGENT_MERGE_POLICY.md`; BannonBot's own GLB-first patch (superseded by Muse #153); own paired
+  anims (fallaway slam / vertical suplex / chokeslam — local work dirs only); arena art kit; Casual Pro
+  Wrestling peer study. These remain open items for whichever lane picks them up.
+- Unreal: `unreal/` = Bannon.uproject + 794 Source files (BannonCore/BannonEngine/BannonRules), 56 Content;
+  29 commits since 11-19 (Claude UE 5.8.2 header fixes, ring builder, physics seams). UnrealEditor is NOT
+  installed on the BannonBot box; nothing here was compiled.
+
+### Result of the BANNON_ANIMFIX pass (2026-11-27 ~11:40 CST)
+Regression check `python3 tools/harness/anim_qa/check_animfix.py RUN --log RUN.log` and fair table
+`python3 tools/harness/anim_qa/compare.py BEFORE AFTER` (P1 Sting 2K body vs Viper, AI off, core scenario):
+
+| metric (Sting, standing states) | before (ANIMFIX=false) | after |
+|---|---|---|
+| 'Reach - Chop' looping outside attacks (frames) | 504 | 0 |
+| idle/walk frames on a real 2K26 idle/loco clip | 0 / 470 | 100 % |
+| `K26_*` 2K26 clips resident in STUDIO.clips | 0 (`__CLIP_GZ:false`) | 150 (`__CLIP_GZ:true`) |
+| model container offset from ground position | 0.17-0.54 m | 0.000 m (median) |
+| planted-foot sliding (of locomotion frames) | 186 / 233 | 119 / 203 |
+| get-up frames on a real 2K26 get-up clip | 0 / 109 | 137 / 137 |
+| G strips the jacket | yes | no (G = grab; Shift+G / GEAR button strip) |
+
+**Still open (neutral handoff — any lane):**
+- 2K bodies in ENGINE-owned states (grab, grabbed, hurt, stumble, flinch, rope, climb, perch, apron, pins,
+  deliveries) still fall back to the procedural puppet, which crushes / folds a 2K body (seen in the gear_shiftg
+  sheet: body folded during a grab->hurt). Needs 2K26 hit-reaction / rope / climb clips bound per state and the
+  paired grapple clips from #595/#596 + #573 pairs staged by J_Opponent. ANIMFIX hands those states off untouched.
+- Strafe / backpedal: no 2K26 strafe set is decoded (motion areas 0-19 "Acts/Basic" never converted). ANIMFIX
+  turns the body toward travel (2K free-roam style) and reverses the walk for backpedal; true strafe needs those areas.
+- Foot IK / plant lock is not implemented; remaining slide comes from speed changes and turn-in-place.
+- Non-2K bodies (Mixamo, e.g. Viper) are untouched: the procedural retarget still pops hands/forearms and the body
+  lies contorted at rest; the 232 Mixamo retargets from #573 are the base to wire.
+- Get-up length: the player get-up is cut by the readPlayerInput watchdog (~1.1-1.3 s); ANIMFIX finishes the
+  2K26 rise in <=0.45 s after the engine stands him, which reads fast. A gameplay owner should decide whether the
+  get-up time follows the clip (2K does).
+- Unreal Motion Matching / Motion Warping / Control Rig foot IK apply only once UE is installed; the web build
+  equivalents are: pose-search over the 7,458 converted clips (trajectory + foot channels), warp of paired clips to
+  J_Opponent, and two-bone foot IK on the 2K J_ leg chain.
