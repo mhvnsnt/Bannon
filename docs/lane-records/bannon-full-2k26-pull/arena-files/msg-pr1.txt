@@ -1,0 +1,24 @@
+2K26 arena + crowd + creation data (part 1): ArenaData, PropsSets, crowd defs, Create-A-Show menus, entrance lists, CAS screens
+
+Full-pull program, lane (e2) arena-files. Decoded DATA only — no engine
+changes, no in-game wiring (the crowd/arena program builds from this).
+
+- ArenaData: 198 stock arenas + 17 default-displayed ids (f55/f57 full
+  u32 vectors from the raw bytes)
+- PropsSets: 88 sets, placed props with cm positions / degree rotations
+- Crowd: 4 defs (14 bodies, weights/heights, hand props, 57 acts),
+  42 texture-param sets, 166 composite colors, 590-act lookup,
+  14 bodies x 39 texture refs
+- Create-A-Show: 6 menu tables (831 rows)
+- Entrances: EntranceListData (3x 2080-row lists + 5 more groups) +
+  VictoryListData (606 rows)
+- CAS screens: 199 named editor screens + 15 supporting tables
+- Doc: docs/2K26-ARENA-CROWD-DATA.md (sources, verified fields, gaps)
+
+Builds on (not duplicated): #325 (resolved arena defs, props, movies,
+logos), #312 (ring assembly), #283 (crowd head textures), #224/#257/#258
+(CAW parts + names), #218/#266 (arena presets), #317 (arena systems).
+
+Part 2 (bf01 pull running on the VM) adds the full 197 ArenaDefinitions
+(raw + resolved extension of #325's file), per-arena PostProcess
+lighting/grade settings, and the HANDOFF doc for the sibling lane.
