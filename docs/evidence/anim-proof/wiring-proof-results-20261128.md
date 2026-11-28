@@ -1,6 +1,6 @@
 # PROOF-RESULTS — Bannon wiring lane, beat (a) knocked-down → get-up + beat (b) corner lean
 
-- Date: 2026-11-28 (runs ab18/ab19 09:21–10:10 UTC; ab20/ab21/ab22 10:41–12:04 UTC). Lane D2 (successor proof lane).
+- Date: 2026-11-28 (runs ab18/ab19 09:21–10:10 UTC; ab20/ab21/ab22 10:41–12:04 UTC; ab23 13:07–13:54 UTC). Lanes D2 (ab18–ab22) + D3 (ab23, successor proof lane).
 - Branch: wiring/role-map-load-451 @ b3ee994b (PR #631 OPEN, base lane2/convert-role-map-451).
 - Vehicle: ANIMFIX harness + headless playable build (harness/wiring-proof.cjs, Node + playwright-core +
   cached Chromium 1255, SwiftShader), served locally on :8765 (serve-gh.cjs, REF=wiring/role-map-load-451).
@@ -16,19 +16,19 @@ a cache-miss file when it cannot write the cache with the wall closed. The same 
 the wall open, and a pre-warm fetched all 126 beat-(b) clips (126/126). Beat (a) therefore deserves a
 RE-RUN with the wall open — its get-up should now play on a real clip. See §3 (corrected).**
 
-**Beat (b) (corner lean) was attempted TWICE (ab21, ab22) and could NOT complete — a DOCUMENTED
-INABILITY, not a wiring failure.** ab21 was killed by D2 (too slow: the corner approach took 15+ min
-under contention). ab22 aborted itself (exit 2: the page went unresponsive — 5 consecutive evaluate
-timeouts). Root cause, measured: the box is SATURATED by other lanes (load average 16.5 on 1.5 shared
-CPUs — a LIBRA lane's Chrome + Node test alone use ~65% CPU). The page's main thread cannot answer
-CDP evaluates within 90s under that load. The next lane should run beat (b) when the box is QUIET.
-See §6. The R26 driver (teleport, ready on /home) + the warm clip cache (128 decoded clips) are in
-place for that run.
+**Beat (b) (corner lean) ran a THIRD time in a QUIET box (ab23, D3) and COMPLETED the full beat
+sequence — and FAILED on content, not contention: the corner system NEVER engaged.** Lean 1, lean 2,
+and the slump all ran their full holds; the state stayed `stumble`/`idle`, the corner enters stayed
+0/0, and no lean clip ever played. Root cause, measured from the run data + the engine code: the
+CORNER_PHYS trap needs |x| ≥ 3.16 AND |z| ≥ 2.16, but the fighter's root is hard-capped at x = 3.103
+(0.057 m short of the trap) — the trap is UNREACHABLE by walking or by teleporting in this build.
+The fix is a wiring change (align the trap threshold with the reachable area), not another proof run.
+See §6 attempt 3 + §10. The walk-into-corner follow-up is CLOSED by this result: the walk was
+already active during the lean holds (state `stumble`, z drifting freely) and x never passed 3.103.**
 
-The state machine works (beat (a): down → getup → idle, hips rise 0.04 → 0.93 m), the role map is
-live (451 clips), ANIMFIX v1.5.0 / PAIR / CORNER are all live in the page. **Beat (a) does NOT yet
-prove the wired get-up** (no clip played in ab19 — wall artifact, re-run owed). **Beat (b) is NOT
-proven** (two attempts, both blocked by contention — see §6).
+**Beat (a) does NOT yet prove the wired get-up** (no clip played in ab19 — wall artifact, re-run
+owed). **Beat (b) is NOT proven — and ab23 proves it CANNOT pass on the current wiring** (trap
+unreachable — see §10).
 
 ## 1. Runs
 
@@ -97,6 +97,66 @@ proven** (two attempts, both blocked by contention — see §6).
   teleport was never reached (the abort happened in the idle/calib marks, before corner_setup).
 - Record: runs/wiring-20261128-ab22/ (run.log 759 B, load-signals.json null, frames/ empty) — copied
   from /var/tmp 12:04 UTC.
+
+### Attempt 3 — ab23 (D3, ran to completion in a QUIET box — FAILED on content, not contention)
+- R24+R25+R26 driver, beats b, 480x270, OUT=runs/wiring-20261128-ab23/ (on /home). Launched
+  13:07:45 UTC (session proc_2aad12dd1a86) after a mandatory quiet-gate: poll 1 load 10.76 (ffmpeg
+  encode running), poll 2 load 2.68 — gate passed (no Blender/ffmpeg/Chrome hog; disk sweep had also
+  landed: 124G→106G, 71%). Pre-launch verified: driver node --check OK, R24/R25/R26 markers present,
+  Chrome binary exists, no duplicate driver/Chrome, server 200, idle clip 200 (cache warm).
+- Boot fast (menu 1s, fight 25s, models 26s, samplers true/true). Gate: R24 fired at poll 15/120,
+  "690s bricks parsed". Beats from ~13:20. Only EV-TIMEOUT #1/#2 (early, recovered — the idle mark
+  landed after them). Load fell to 1.85 by 13:29 — the box stayed quiet throughout. NOT a contention
+  failure.
+- Marks (all 9 landed): idle@fr2, calib@fr36, corner_setup@fr118, corner_approach@fr134,
+  corner_lean1@fr139, corner_exit@fr363, corner_approach2@fr480, corner_lean2@fr485,
+  corner_slump@fr704. S rows 709, X rows 707, frames 351.
+- The full beat sequence RAN (lean1 hold fr 139–297, exit, lean2 hold fr 485–640, slump fr 704–803)
+  — and the corner NEVER engaged once:
+  - lean1 state: `stumble` at fr 297 (not `cornerLean`). lean2 state: `stumble` at fr 640.
+    slump state: `idle` at fr 803 (not `cornerSlump`).
+  - CORNER.status() at every step (before / lean1 / after exit / lean2 / slump): enters
+    cornerLean **0**, cornerSlump **0**, releases 0, slumpToDown **0**. Geometry correct
+    (halfX 3.2, halfZ 2.2, corners ±3.05/±2.05), knocked_down 21, lying_idle 14.
+  - X rows (707, fr 0–705): `inC` (f._inCorner) is **null in all 707 rows** — never true, never
+    false, never assigned. `cor` (f._corner) is the empty object `{s:null, t:0, pad:null, cn:null}`
+    in 705 rows — the state object exists (cornerStep created it) but its fields never fill.
+  - `k26` and `afx` are **null in all 707 X rows** — no lean clip (rope_lean) and no ANIMFIX mode
+    ever engaged during the holds.
+  - P1's root: **x = 3.103 constant** across both lean holds (159 + 156 rows) — and 3.103 is the
+    maximum x in the ENTIRE run (all 707 rows). z drifted freely (lean1 1.517–2.061, lean2
+    1.780–2.428) — the stumble walk moves the root in z, but x never passes 3.103.
+  - The teleport DID place P1 at (3.18, 2.18) momentarily (the approach evaluate returned
+    x=3.18, z=2.18, inC=false) — the next game tick moved it to x=3.103.
+- The run then STALLED in the slump wait (no log write since 13:49:03, no frame since 13:46 —
+  the slump→down→getup sequence cannot complete because the slump never engages). Killed by D3
+  (SIGTERM on my own driver+Chrome session only; server untouched) at ~47 min, before the ~51-min
+  cap, with all evidence already on disk. No samples.json (killed before normal completion) —
+  samples.partial.json (1,153,900 B, S 709 / X 707 rows, 9 marks) IS the record.
+- Record: runs/wiring-20261128-ab23/ — run.log 3,720 B, load-signals.json, frames/ (351 JPEGs),
+  samples.partial.json. Own-eyes frames: 00200.jpg (mid-lean1 — P1 upright in the corner, back NOT
+  on the pad, not leaning) and 00700.jpg (slump — P1 standing upright mid-ring, no slump, no lean).
+  Both corroborate the data: upright, not leaning, not slumped.
+
+### Root cause — the trap is unreachable (measured from the run data + the engine code)
+- The engine's CORNER_PHYS block (BANNON_v150.html, Fighter.prototype.update, Brick 21) sets the
+  trap every frame: `atX = |x| >= HX-0.04` (3.16), `atZ = |z| >= HZ-0.04` (2.16); if BOTH hold it
+  hard-stops the fighter (vx=vz=0) and sets `_inCorner` to a label + accumulates `_corneredT`;
+  if EITHER fails it CLEARS `_inCorner` to null every frame. cornerStep (BANNON_CORNER.js, called
+  from ANIMFIX step() — verified at ANIMFIX.js lines 352 and 599) returns immediately without
+  `_inCorner`, so no lean/slump can ever start. The hook IS wired and running (it created
+  f._corner) — the trap itself never fires.
+- P1's root is hard-capped at **x = 3.103**, which is **0.057 m short of the 3.16 trap threshold**
+  (and z drifts out of the 2.16 band during the holds). The teleport target (3.18, 2.18) is inside
+  the trap, but the engine repositions P1 to 3.103 on the next tick — the teleport cannot hold the
+  position, and the walk cannot reach it either (the walk was active during the holds, z moved
+  freely, x never passed 3.103). **The trap zone and the reachable area do not overlap in this
+  build — no fighter can enter the corner trap by any movement method.**
+- This is a WIRING defect (trap threshold vs reachable area), not a proof-vehicle failure and not
+  contention. The fix belongs to the wiring lane: align the trap threshold with where a fighter can
+  actually stand (e.g. fire the trap at |x| ≥ 3.05 / |z| ≥ 2.05, the RING_CORNERS, instead of
+  3.16/2.16) — or relax whatever caps the root at 3.103. Until that lands, no proof run (walk or
+  teleport) can pass beat (b). Do NOT re-run beat (b) before the fix — it would fail the same way.
 
 ## 2. Beat (a) — knocked-down → get-up (TWO knockdowns, same result both times)
 
@@ -205,15 +265,18 @@ played. The mp4 (below) is the watchable record; the samples are the measurement
   the wall OPEN (cache pre-warmed — 128 decoded clips already cached) and the get-up clip should
   load and play (getup hash in afx/k26, lastGetup.up true with a pick). That re-run is what would
   prove the wired get-up. Do it in the same quiet-box window as beat (b) (see §6).
-- **Beat (b) corner lean: ATTEMPTED TWICE, documented inability (§6).** Not proven. The next lane
-  runs it when the box is quiet, with the R26 driver (teleport) + the warm cache.
+- **Beat (b) corner lean: PROVEN TO FAIL on the current wiring (ab23, §6 attempt 3 + §10).** The
+  corner trap (3.16/2.16) sits outside the reachable area (root capped at x=3.103). NOT a contention
+  issue, NOT a proof-vehicle issue — a wiring defect. The next step is a wiring fix (align the trap
+  with the reachable area), then a re-run. Do NOT re-run beat (b) before the fix.
 - Beat (c) tie-up/grapple connect, run 2 (c+r via SCEN='r4'), idle/walk auditions, r4 regression
   check: NOT RUN. They need the same decoded clip files — which now EXIST on the branch (and are
   cached) — so they are no longer blocked on a clip fix. They are blocked on the same contention
   that stopped beat (b) (§6). Run them in the quiet-box window, after beat (b).
-- The walk-into-corner ENTRY path (approachAbs walk) was not tested in ab22 (R26 teleports instead).
-  It is a follow-up: test it in a low-contention window, or accept the teleport as the proof method
-  (the trap/lean/hold is position-based; the walk is setup, not the proof bar).
+- The walk-into-corner ENTRY path (approachAbs walk): CLOSED as a follow-up by ab23. The walk was
+  already active during the lean holds (state `stumble`, z drifting freely) and x never passed
+  3.103 — the walk cannot reach the trap either. No separate walk-entry test is needed; the trap
+  threshold is the defect, not the entry method.
 
 ## 6. Beat (b) — corner lean (DOCUMENTED INABILITY, two attempts)
 
@@ -252,10 +315,16 @@ clip hash (afx) + the back-to-pad distance (X samples, f._corner) + CORNER.statu
 - The wall was OPEN at 12:04 (probe OK) — the wall is NOT the cause of ab22's abort (ab22's OUT was
   on /var/tmp, writable; the abort was the page, not the disk).
 
-### What unblocks beat (b) — the next lane's job
-- Run beat (b) when the box is QUIET: the LIBRA/ONBS lane finished (its Chrome + Node test gone),
-  the render lane finished or paused (025_tight done). Or the parent pauses competing lanes for a
-  proof window. Do NOT run it while the load is >~5.
+### What unblocks beat (b) — SUPERSEDED by ab23 (see attempt 3 above)
+- The quiet-box run HAPPENED (ab23, load 1.85–2.68, no contention) and beat (b) FAILED on content:
+  the trap is unreachable (root capped at x=3.103 vs trap 3.16). Do NOT re-run beat (b) before the
+  wiring fix — a walk entry fails the same way (the walk was active during the holds and x never
+  passed 3.103). The next step is a wiring-lane fix: align the CORNER_PHYS trap threshold with the
+  reachable area (see §10). After the fix lands, re-run beat (b) with the R26 driver in a quiet box
+  (the driver + 128-clip cache + server :8765 are ready) and re-measure: _inCorner must go true,
+  _corneredT must pass 0.4s, cornerLean must enter, and the rope_lean clip hash must appear in afx/k26.
+- The old advice below (run it when the box is quiet) is kept as the record of what D2 believed
+  before ab23 — it is no longer the blocker.
 - Use the R26 driver (teleport, on /home — harness/wiring-proof.cjs, R24+R25+R26, node --check OK).
   The pre-warm cache holds 128 decoded clips (on /home, survives restarts) — no re-warm needed unless
   the cache is cleared. The server :8765 is UP (200, proc_d81974f3d41d) — reuse it, do not relaunch
@@ -307,6 +376,15 @@ On /home (staging/d-proof/):
 - runs/wiring-20261128-ab21/ — 4 frames, run.log 600 B (killed — too slow; see §6).
 - runs/wiring-20261128-ab22/ — run.log 759 B, load-signals.json (null), frames/ empty (aborted — page
   unresponsive; see §6).
+- runs/wiring-20261128-ab23/ (D3) — run.log 3,720 B, load-signals.json, frames/ (351 JPEGs),
+  samples.partial.json (1,153,900 B; S 709 rows, X 707 rows, 9 marks) + samples.json (copy of the
+  partial — the run was killed before the driver wrote the final file; same schema, same content).
+  Evidence: evidence/wiring-beat-b.mp4 (1,200,088 B, 480x270, 15 fps, 23.4 s, 351 frames,
+  ffprobe-verified) + 8 contact sheets (idle/calib/corner_setup/corner_approach/corner_lean1/
+  corner_exit/corner_approach2/corner_lean2). No corner_slump sheet — the slump window (fr 704+)
+  has <2 frames (the sampler stopped at fr 705); the slump is in the mp4. Own-eyes: 00200.jpg
+  (mid-lean1 — upright in the corner, back NOT on the pad) + 00700.jpg (slump — standing upright
+  mid-ring, no slump).
 - harness/wiring-proof.cjs — R24+R25+R26 driver (node --check OK).
 - harness/make_evidence_wiring.sh — contact-sheet crop fixed (400x225).
 - PROOF-RESULTS.md (this file) + REPORT.md (workdir) — updated with the beat (b) inability + §3 correction.
@@ -321,10 +399,32 @@ FILES are also there (on the wiring branch, via #628) — the ab19 "no clip play
 artifact, not missing files, and beat (a) deserves a re-run with the wall open to prove the wired
 get-up on a real clip.
 
-Beat (b) (corner lean) could not be proven today — not because the wiring is wrong, but because the
-box is too loaded to run the proof (a LIBRA lane's Chrome + Node test are using most of the CPU, and
-the page stops answering). Two attempts (ab21 too slow, ab22 page unresponsive), both documented
-with exact numbers. The next run needs a QUIET box — when the other lanes finish, or when you pause
-them for a proof window. The driver (R26 teleport) and the clip cache (128 clips) are ready for that
-run, and the server is still up. Once beat (b) lands in a quiet window, beat (a)'s re-run, beat (c),
-run 2, the auditions, and the r4 regression follow in the same window.
+Beat (b) (corner lean) has a REAL answer now, and it is not contention: the corner trap cannot fire
+in this build. The engine needs the fighter at |x| ≥ 3.16 and |z| ≥ 2.16 to trap him in the corner,
+but the fighter's position is capped at x = 3.103 — 6 centimetres short — so the trap never fires,
+the lean never starts, and no lean clip ever plays. I ran the full beat twice over in a quiet box
+and the corner stayed dead both times. The fix is a small wiring change (move the trap to where a
+fighter can actually stand), then the proof re-runs. Until that lands, don't spend another run on
+the corner — it will fail the same way.
+
+## 10. Fix specification — what the wiring lane must change (from ab23)
+
+**Defect:** CORNER_PHYS trap threshold vs reachable area do not overlap.
+- Trap (engine, BANNON_v150.html Brick 21, Fighter.prototype.update): `atX = |x| >= HX-0.04`
+  (= 3.16), `atZ = |z| >= HZ-0.04` (= 2.16); both must hold in the same frame or `_inCorner`
+  is cleared to null. Verified in the staged HTML.
+- Reachable: P1's root is hard-capped at **x = 3.103** (maximum x in all 707 ab23 X rows; exact
+  constant across both 150+ frame lean holds while the walk was active and z moved freely).
+  Gap: **0.057 m** on x. z also drifts out of the 2.16 band during the holds.
+- cornerStep (BANNON_CORNER.js, called from ANIMFIX step() at ANIMFIX.js:352/599 — the hook IS
+  wired and running) returns early without `_inCorner`; `f._corner` is created but its fields
+  (state/t/pad/corner) stay null/0 for the whole run. ST.enters stays 0/0.
+- **Fix options (wiring lane's call):** (a) fire the trap at |x| ≥ 3.05 / |z| ≥ 2.05 (the
+  RING_CORNERS, where the posts are) instead of 3.16/2.16; or (b) relax whatever caps the root at
+  3.103 so a fighter can stand at 3.16+. Option (a) is the smaller change and matches the pad
+  geometry (pad at ±2.82/±1.89, inset 0.28 from the posts).
+- **Re-proof bar (after the fix):** re-run beat (b) with the R26 driver in a quiet box; the run
+  must show `_inCorner` true (label, e.g. 'RF'), `_corneredT` > 0.4 s, `cornerLean` entered
+  (ST.enters.cornerLean ≥ 1), a rope_lean clip hash in afx/k26 during the hold, and the back-to-pad
+  distance min/mean/max from the X rows (chest vs pad point). Until then beat (b) is FAILED, not
+  unattempted.
