@@ -130,7 +130,15 @@ Staged to PR #631 (branch wiring/role-map-load-451):
   (blob e361600b, 1,426,471 B), wiring-beat-a_sheet_00_idle.jpg (blob ced1f067, 93,152 B),
   wiring-beat-a_sheet_01_knockdown1.jpg (blob d2e04391, 80,785 B),
   wiring-beat-a_sheet_02_knockdown2.jpg (blob 43f44423, 76,799 B).
-- Beat (b) update: see §6 (staging commit + blob SHAs to be filled in after the stage).
+- Beat (b) update, commit b33e6af23442ccecc0c2bead82c761f5e83ce16a (4 files, all blobs verified by
+  size+sha from the branch): docs/evidence/anim-proof/wiring-proof-results-20261128.md
+  (blob cee8affd, 26,153 B — updated PROOF-RESULTS.md, supersedes blob 80a782b0 from 4970972),
+  wiring-report-20261128.md (this file — re-staged in the follow-up commit below with the
+  filled-in staging details), wiring-ab21-run.log (blob ede764a2, 600 B — partial, wall-closed
+  writes lost; full lines quoted in PROOF-RESULTS.md §6), wiring-ab22-run.log (blob 6c56ae61,
+  759 B — complete, the abort record).
+- Follow-up commit (this REPORT.md, filled-in version): staged after b33e6af2 — see the PR head
+  (the commit that stages this file supersedes blob 596fba4d).
 
 On /home (staging/d-proof/):
 - harness/wiring-proof.cjs — R24+R25+R26 driver (node --check OK).
@@ -150,9 +158,10 @@ On /home (staging/d-proof/):
 - Render lane UNTOUCHED (pairs nurse alive, 025_tight 75/287; D2 never touched it). The LIBRA/ONBS
   lane (Chrome + Node test, ~65% CPU) is the main contention source — D2 never touched it either.
 - Wall OPEN (probe OK 12:04 UTC). df: 124G/150G, 26G free, 84%. Load 16.5/11.8/9.1.
-- PR #631: OPEN, head 49709729 (+ the beat (b) update commit, see §6). Merge is Real's call — and
-  it should NOT merge before beat (a)'s re-run + beat (b) prove the wired clips (the PR body already
-  says do-not-merge-before-proof).
+- PR #631: OPEN, head b33e6af2 (beat (b) update) + the follow-up commit staging this REPORT.md
+  (filled-in version). 6 commits, 29 files, mergeable. Merge is Real's call — and it should NOT
+  merge before beat (a)'s re-run + beat (b) prove the wired clips (the PR body already says
+  do-not-merge-before-proof).
 
 ## Bottom line for the owner
 
