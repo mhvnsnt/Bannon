@@ -2362,12 +2362,12 @@ function loadTune(){ try{ var s=JSON.parse(localStorage.getItem('bannonTuneV1')|
   if(s.dive){ for(var dk in s.dive){ if(DIVE[dk]!=null) DIVE[dk]=s.dive[dk]; } }
 }catch(e){} }
 const GROUND_Y = 0;
-let ARENA_HALF = 3.2;
-let ARENA_HALF_Z = 2.2;    // depth of the ring floor — real-ring proportions vs a ~1.8m fighter (was 5.2/3.3, dwarfed them)
+let ARENA_HALF = 2.98;    // measured 2K26 mat half-size (square ring, +/-2.9797 m) — rope-physics lane
+let ARENA_HALF_Z = 2.98;    // square ring: same as X (was 2.2 rectangular)
 // RING FIT — align the fighters' floor + bounds to whatever ring MODEL is loaded (live-tunable, persists)
-let RING = (function(){ try{ var r=JSON.parse(localStorage.getItem('bannonRing')||'{}'); return { floorY:(+r.floorY||0) }; }catch(e){ return { floorY:0 }; } })();
-(function(){ try{ var r=JSON.parse(localStorage.getItem('bannonRing')||'{}'); if(r.halfX) ARENA_HALF=+r.halfX; if(r.halfZ) ARENA_HALF_Z=+r.halfZ; }catch(e){} })();
-function saveRing(){ try{ localStorage.setItem('bannonRing', JSON.stringify({ floorY:RING.floorY, halfX:ARENA_HALF, halfZ:ARENA_HALF_Z })); }catch(e){} }
+let RING = (function(){ try{ var r=JSON.parse(localStorage.getItem('bannonRing2')||'{}'); return { floorY:(+r.floorY||0) }; }catch(e){ return { floorY:0 }; } })();
+(function(){ try{ var r=JSON.parse(localStorage.getItem('bannonRing2')||'{}'); if(r.halfX) ARENA_HALF=+r.halfX; if(r.halfZ) ARENA_HALF_Z=+r.halfZ; }catch(e){} })();
+function saveRing(){ try{ localStorage.setItem('bannonRing2', JSON.stringify({ floorY:RING.floorY, halfX:ARENA_HALF, halfZ:ARENA_HALF_Z })); }catch(e){} }
 const STANCE_H = 0.92;
 // ---- SIM PHYSICS TUNABLES (UFC/Fight Night weight, not arcade) ----
 const AIR_DRAG_H = 0.965;    // horizontal damping per substep (lower = heavier, less drift)
@@ -2768,8 +2768,14 @@ function floorHit(v, fric=GROUND_FRIC){
         v.old.y = v.pos.y + impact*rest;     // upward rebound (0 once the impact is small)
       }
     }
-    v.pos.x = clamp(v.pos.x, -ARENA_HALF, ARENA_HALF);
-    v.pos.z = clamp(v.pos.z, -ARENA_HALF_Z, ARENA_HALF_Z);
+    // ROPE PHYSICS: clamp to the fighter's ZONE bounds, not the ring bounds — a body ragdolled
+    // on the ringside floor had its low verts dragged back inside the ring rectangle and piled
+    // its limbs at the ring edge. Bounds come from the updateRagdoll wrapper (window._ropeClampHX/HZ);
+    // unset = ring bounds (old behaviour for callers outside updateRagdoll).
+    const _chx = (window._ropeClampHX!=null?window._ropeClampHX:ARENA_HALF);
+    const _chz = (window._ropeClampHZ!=null?window._ropeClampHZ:ARENA_HALF_Z);
+    v.pos.x = clamp(v.pos.x, -_chx, _chx);
+    v.pos.z = clamp(v.pos.z, -_chz, _chz);
   }
   return impact;
 }
@@ -5978,16 +5984,26 @@ window.coupleRopes = function(f, dt){ try{
           const vp=f.V[k].prev; if(vp){ const vx=v.x-vp.x, vz=v.z-vp.z, vn=vx*nx+vz*nz;
             if (vn<0){ vp.x+=nx*vn*1.5; vp.z+=nz*vn*1.5;
               if (vn<-0.045){ camShake=Math.max(camShake,0.25); if(k==='head'&&f.hp!=null) f.hp=Math.max(1,f.hp-2); } } } } } } }
-  // v123 WIDE ROPE RADIUS: was inset=0.10 (a fighter could get within 10cm of the rope line before
-  // any pushback at all — reads as "no rope presence until you hit an invisible wall"). Now a real
-  // graduated buffer: soft pushback STARTS at 0.42 from the rope line and ramps in smoothly as you
-  // get closer, full elastic resistance only at the rope itself. This is the "wide radius of sensed
-  // pushback" feel — the ropes have actual presence and width, not a thin trigger threshold.
+  // ROPE PHYSICS (measured 2K26 ring): HEIGHT-BANDED rope rule — the old height-blind
+  // 0.42 m graduated buffer was the invisible wall Mars ordered removed. The catch is now
+  // the Verlet rope chain + segment<->capsule collision (bannonRopeCollide); this function
+  // keeps only the standing-fighter rebound + the downed-body rest clamp, both banded:
+  // low (joints below the bottom rope, h<0.4531): pass UNDER — no resistance.
+  // mid (0.4531..1.3531): the rope line binds — push + rebound below.
+  // high (h>1.3531): pass OVER — report over-rope, no pushback.
+  // Standing fighters read pelvis height (~0.90 = mid); ragdolls read the pelvis VERT.
+  if (window.BANNON_UNDERGROUND){ f._ropeLean=0; return; }   // rope-less ring: no containment
+  { const _flY = (f.zone==='FLOOR' && window.ZONE_Y) ? ZONE_Y.FLOOR : 0;
+    const _py = (f.ragdoll && f.V && f.V.pelvis) ? f.V.pelvis.pos.y : 0.90;
+    const _bandH = _py - _flY; f._ropeBandH = _bandH;
+    if (_bandH < 0.4531){ f._ropeLean=0; f._ropeBand='low'; return; }
+    if (_bandH > 1.3531){ f._ropeLean=0; f._ropeBand='high'; f._overRope=true; return; }
+    f._ropeBand='mid'; f._overRope=false; }
   // HAMMER-THROW IRISH WHIP (WWE-2K26): holding the whip/RUN input puts extra body momentum into the
   // whip — the harder you're sprinting when you hit the ropes, the harder you're shot back out. reb
   // scales up to HAMMER_THROW_MULT with held runCharge. Also honored when an opponent was whipped with
   // held input (f._hammerWhip set at the whip). Toggle window.HAMMER_THROW.
-  const inset=0.42, k=window.ROPE_CATCH;
+  const inset=0.10, k=window.ROPE_CATCH;   // skin-compensated buffer only — the rope chain is the catch now
   const _hmMul=(window.HAMMER_THROW!==false) ? (1 + ((window.HAMMER_THROW_MULT||1.7)-1) * Math.max((f.runCharge||0), (f._hammerWhip?1:0))) : 1;
   const reb=window.ROPE_REB * _hmMul;
   let ox=0, oz=0;
@@ -6004,8 +6020,9 @@ window.coupleRopes = function(f, dt){ try{
     if ((f.vx||0)*Math.sign(ox) > 0.8){ f.vx = -f.vx*reb; f.reboundT = 0.28; } }     // launched into the ropes -> shot back out (Irish whip)
   if (oz){ f.z -= Math.sign(oz)*push;
     if ((f.vz||0)*Math.sign(oz) > 0.8){ f.vz = -f.vz*reb; f.reboundT = 0.28; } }
-  if (f.ragdoll && f.V){                                                              // downed body RESTS against the ropes instead of sliding out
+  if (f.ragdoll && f.V && !f._ballistic){                                                      // downed body RESTS against the ropes instead of sliding out (skipped mid-flight: a ballistic body is not resting)
     for (const j of ['pelvis','chest','head']){ const n=f.V[j]; if(!n) continue;
+      const _jh=n.pos.y-((f.zone==='FLOOR'&&window.ZONE_Y)?ZONE_Y.FLOOR:0); if(_jh<0.4531||_jh>1.3531) continue;   // low: under the ropes. high: draped over them. Only mid-band joints rest ON the line.
       if (Math.abs(n.pos.x)>RX-inset){ const s=Math.sign(n.pos.x); n.pos.x=s*(RX-inset); n.old.x=n.pos.x+(n.pos.x-n.old.x)*0.4; }
       if (Math.abs(n.pos.z)>RZ-inset){ const s=Math.sign(n.pos.z); n.pos.z=s*(RZ-inset); n.old.z=n.pos.z+(n.pos.z-n.old.z)*0.4; } } }
   if (window.ropeHit) window.ropeHit(f.x, f.z, Math.min(2.4, 0.5 + over*3 + Math.abs(f.vx||0)*0.4 + Math.abs(f.vz||0)*0.4));   // ropes visually WHIP under the load
@@ -9131,12 +9148,12 @@ Fighter.prototype._deriveAux = function(){
 // CANONICAL PER-ZONE Y BASELINES (WWE-2K zoning). One source of truth so a fighter never renders
 // at a different depth depending on which code path set their zoneY — that inconsistency
 // (FLOOR was -0.72 in one path, -0.85 in five others) was THE "waist-deep in the ring" clip.
-window.ZONE_Y = window.ZONE_Y || { RING:0, APRON:0, FLOOR:-0.85 };
+window.ZONE_Y = window.ZONE_Y || { RING:0, APRON:0, FLOOR:-1.0668 };   // measured 2K26 ringside floor (was -0.85)
 // Auto-assign zone from world x/z position — called on any landing so the
 // fighter's zone reflects where they actually are, not where they were before the throw.
 Fighter.prototype._autoZoneFromPosition = function(){
   const AH  = ARENA_HALF,      AHZ = ARENA_HALF_Z;
-  const APRON_W = 0.55;  // apron band width outside ring edge
+  const APRON_W = 0.42;  // apron band width outside ring edge (measured ring: mat edge 2.98, skirt face 3.04)
   const ax = Math.abs(this.x), az = Math.abs(this.z);
 
   if (ax <= AH && az <= AHZ){
@@ -9698,7 +9715,8 @@ Fighter.prototype.grappleDeliver = function(type, aim){
   const land = variant.land || pos.land || (type==='spike'?'head':(type==='toss'?'neck':'back'));
   opp.hitKick  = { T:0.22, t:0.22, dx:this.dir,  mag:0.07, reg:'b' };          // the SNATCH jolts the victim's whole body
   this.hitKick = { T:0.26, t:0.26, dx:this.dir,  mag:0.05, reg:'b' };          // attacker loads INTO the lift (effort lean)
-  this._slam = { opp, type, behind, d, placeDir, vH, vV, downImp, basePow, isBridge, dmg, land };
+  this._slam = { opp, type, behind, d, placeDir, vH, vV, downImp, basePow, isBridge, dmg, land,
+    releasePhase: (window.bannonReleasePhaseFor ? window.bannonReleasePhaseFor(null, this.grapplePos) : 0.5) };   // 2K26 measured releasePhase (K26 brick table, engine-side)
   this._slamPending = true;
   this._slamTarget = (type==='toss'||type==='german'||type==='vsuplex'||_vsuplexFamily) ? 1 : ((type==='slam'||type==='spike'||type==='choke'||type==='choke2') ? -1 : -0.45);  // arc the held body to the mat / over — v120: suplex-family now correctly stays at +1
   opp.state='grabbed'; opp.grappleStage=4;   // stay glued to the grip through the swing (grabbedBy still = attacker)
@@ -9725,7 +9743,7 @@ Fighter.prototype._releaseSlam = function(){
     // the victim ALWAYS lands on the floor outside the ring, regardless of attacker's zone.
     opp.grabbedBy=null; opp.grappling=false; opp.state='grabbed';
     const _outSx = Math.sign(s.placeDir)||1;
-    opp.zone = 'FLOOR'; opp.zoneY = (window.ZONE_Y?ZONE_Y.FLOOR:-0.85);
+    opp.zone = 'FLOOR'; opp.zoneY = (window.ZONE_Y?ZONE_Y.FLOOR:-1.0668);
     opp.x = _outSx*(ARENA_HALF+1.4); opp.z = this.z;
     if (opp._zoneClamp) opp._zoneClamp();
     opp.hp = clamp(opp.hp - s.dmg, 0, opp.maxHp);
@@ -9834,7 +9852,7 @@ Fighter.prototype.poseDeliver = function(dt){
   const _mcd = (GRAPPLE_POSITIONS[this.grapplePos]||{}).mocap;
   if (_mcd && typeof STUDIO!=='undefined' && STUDIO.clips && STUDIO.clips[_mcd.DELIVER] && window.studioApplyClipPose){
     try{
-      if(this._slamPending){ this.craneLift = lerp(this.craneLift||0, this._slamTarget||0, clamp(dt*7,0,1)); if(ph>=0.5) this._releaseSlam(); }
+      if(this._slamPending){ this.craneLift = lerp(this.craneLift||0, this._slamTarget||0, clamp(dt*7,0,1)); if(ph>=this._releasePhase()) this._releaseSlam(); }
       this.root.position.set(this.x, RING.floorY + (this.zoneY||0), this.z); this.root.rotation.y=this.facing;  // v120 FIX: zone-aware
       window.studioApplyClipPose(this, STUDIO.clips[_mcd.DELIVER], ph);
       if(this._slamPending && this._slam && this._slam.opp){ this._gripOpp(this._slam.opp, type); }
@@ -9842,7 +9860,7 @@ Fighter.prototype.poseDeliver = function(dt){
       return;
     }catch(e){ window.__logErr&&window.__logErr('mocapDeliver',e); }
   }
-  if(this._slamPending){ this.craneLift = lerp(this.craneLift||0, this._slamTarget||0, clamp(dt*7,0,1)); if(ph>=0.5) this._releaseSlam(); }
+  if(this._slamPending){ this.craneLift = lerp(this.craneLift||0, this._slamTarget||0, clamp(dt*7,0,1)); if(ph>=this._releasePhase()) this._releaseSlam(); }
   this.root.position.set(this.x, RING.floorY + (this.zoneY||0), this.z); this.root.rotation.y=this.facing;  // v120 FIX: zone-aware
   if (type==='toss'||type==='german'||type==='vsuplex'){
     // GERMAN/SUPLEX BRIDGE — arch hard backward, weight on the back, then settle (all suplex finishers bridge, not crouch)
@@ -10610,6 +10628,19 @@ Fighter.prototype._slamVictimKin = function(by, pos, f){
   const _lw = _ct*0.35*_twistBoost*Math.sin(ph*Math.PI);                                  // TWIST curves the body through the swing
   this.x = _grpAnchor.x + f.x*((pos.off||0)+fwdOff) + (-f.z)*_lw;
   this.z = _grpAnchor.z + f.z*((pos.off||0)+fwdOff) + ( f.x)*_lw;
+  // ROPE PHYSICS: the rope rule binds the deliver path too — a mid-band body
+  // driven by a direct position set must not ghost through the rope plane.
+  // Pelvis height is read off the LIVE joints (previous frame's root-relative
+  // J.pelvis + root y + ~0.35 J-to-mesh offset, measured in the 2026-11-28 probe:
+  // worldJoint pelvis 1.21 vs J-based 0.85 during the ringtoss deliver) — the
+  // upOff-based estimate read high and let the body cross mid-band. Clamp the
+  // swing to the rope line (skin-compensated inset) while the pelvis is in the
+  // mid band. Low (under) and high (over) pass untouched.
+  { var _pelY = (this.root ? this.root.position.y : 0) + ((this.J && this.J.pelvis) ? this.J.pelvis.pos.y : 1.0) + 0.35;
+    if (_pelY >= 0.4531 && _pelY <= 1.3531 && window.__ringRX != null){
+      var _rx = window.__ringRX - 0.10, _rz = window.__ringRZ - 0.10;
+      if (this.x >  _rx) this.x =  _rx; else if (this.x < -_rx) this.x = -_rx;
+      if (this.z >  _rz) this.z =  _rz; else if (this.z < -_rz) this.z = -_rz; } }
   this.facing = by.facing + pos.oppYaw;
   this.root.position.set(this.x, RING.floorY + Math.max(0.10, upOff), this.z);
   this.root.rotation.y = this.facing;
@@ -11791,7 +11822,7 @@ Fighter.prototype._apronPos = function(){
 
 Fighter.prototype.updateZone = function(dt){
   if (this.grappling || this.grabbedBy || this.ragdoll || this.state==='dive' || this.state==='climb' || this.state==='ropeexit' || this.state==='midrope' || this.state==='perch' || this.state==='deliver'){ this._zoneHold=0; return; } // v101.5: ropeexit added
-  const AH=ARENA_HALF, AHZ=ARENA_HALF_Z, FLY=-0.85;
+  const AH=ARENA_HALF, AHZ=ARENA_HALF_Z, FLY=(window.ZONE_Y?ZONE_Y.FLOOR:-1.0668);
   this.zone = this.zone || 'RING';
 
   // Movement intent — both velocity and walk input
@@ -11869,7 +11900,7 @@ Fighter.prototype.updateZone = function(dt){
 };
 
 Fighter.prototype._zoneClamp = function(){
-  const AH=ARENA_HALF, AHZ=(typeof ARENA_HALF_Z!=='undefined'?ARENA_HALF_Z:2.2);
+  const AH=ARENA_HALF, AHZ=(typeof ARENA_HALF_Z!=='undefined'?ARENA_HALF_Z:2.98);
   if (this.zone==='APRON'){
     const side = this.apronSide||'X+';
     if (side==='X+'){ this.x=clamp(this.x, AH+0.16, AH+0.42);  this.z=clamp(this.z,-AHZ,AHZ); }
@@ -11877,7 +11908,7 @@ Fighter.prototype._zoneClamp = function(){
     else if (side==='Z+'){ this.z=clamp(this.z, AHZ+0.16, AHZ+0.42); this.x=clamp(this.x,-AH,AH); }
     else { this.z=clamp(this.z,-(AHZ+0.42),-(AHZ+0.16)); this.x=clamp(this.x,-AH,AH); }
   }
-  else if (this.zone==='FLOOR'){ this.x=clamp(this.x,-(AH+1.4),AH+1.4); this.z=clamp(this.z,-(AHZ+1.2),AHZ+1.2); }  // v102: tightened floor bounds (was AH+2.6 = fighters flying off-screen)
+  else if (this.zone==='FLOOR'){ const _fx=(this._floorHX!=null?this._floorHX:AH+1.4), _fz=(this._floorHZ!=null?this._floorHZ:AHZ+1.2); this.x=clamp(this.x,-_fx,_fx); this.z=clamp(this.z,-_fz,_fz); }  // v102: tightened floor bounds (was AH+2.6); _floorHX/_floorHZ = per-throw landing override (barricade/table)
   else { this.x=clamp(this.x,-AH,AH); this.z=clamp(this.z,-AHZ,AHZ); }
 };
 
@@ -11933,15 +11964,15 @@ Fighter.prototype.zoneAction = function(){
   // ── CASE 2: not grappling — navigate yourself between RING / APRON / FLOOR ──
   this.zone = this.zone || 'RING';
   if (this.zone==='RING'){
-    if (Math.abs(this.x) < AH-1.8 && Math.abs(this.z) < (typeof ARENA_HALF_Z!=='undefined'?ARENA_HALF_Z:2.2)-1.8) return false;
+    if (Math.abs(this.x) < AH-1.8 && Math.abs(this.z) < (typeof ARENA_HALF_Z!=='undefined'?ARENA_HALF_Z:2.98)-1.8) return false;
     const ap = this._apronPos();
     this.zone='APRON'; this.apronSide=ap.side; this.x=ap.x; this.z=ap.z; this._zoneHold=0;
     if (this.isPlayer) announce('OUT TO THE APRON', this.opts?this.opts.name:'BANNON');
     return true;
   } else if (this.zone==='APRON'){
-    const AHZ=typeof ARENA_HALF_Z!=='undefined'?ARENA_HALF_Z:2.2;
+    const AHZ=typeof ARENA_HALF_Z!=='undefined'?ARENA_HALF_Z:2.98;
     const side=this.apronSide||'X+';
-    const FLY=-0.85;
+    const FLY=(window.ZONE_Y?window.ZONE_Y.FLOOR:-1.0668);
     if (side==='X+'){ this.x=AH+0.95; }
     else if (side==='X-'){ this.x=-(AH+0.95); }
     else if (side==='Z+'){ this.z=AHZ+0.95; }
@@ -11951,7 +11982,7 @@ Fighter.prototype.zoneAction = function(){
     if (this.isPlayer) announce('TO THE FLOOR', this.opts?this.opts.name:'BANNON');
     return true;
   } else { // FLOOR
-    const nearApron = Math.abs(this.x) <= AH+1.25 || Math.abs(this.z) <= (typeof ARENA_HALF_Z!=='undefined'?ARENA_HALF_Z:2.2)+1.25;
+    const nearApron = Math.abs(this.x) <= AH+1.25 || Math.abs(this.z) <= (typeof ARENA_HALF_Z!=='undefined'?ARENA_HALF_Z:2.98)+1.25;
     if (!nearApron) return false;
     const ap = this._apronPos();
     this.zone='APRON'; this.apronSide=ap.side; this.zoneY=0; this.x=ap.x; this.z=ap.z; this._zoneHold=0;
@@ -12574,7 +12605,7 @@ function buildArena(){
     return tex;
   }
   const matTex = buildRingMatTexture(accentCol, theme);
-  const mat = new THREE.Mesh(new THREE.PlaneGeometry(5.4,4.0),
+  const mat = new THREE.Mesh(new THREE.PlaneGeometry(5.96,5.96),   // measured mat: square, +/-2.98
     new THREE.MeshStandardMaterial({
       map:matTex,
       roughness:0.88,    // matte canvas — not shiny
@@ -12584,13 +12615,13 @@ function buildArena(){
   mat.rotation.x=-Math.PI/2; mat.position.y=0.01; mat.receiveShadow=true; ringProcGroup.add(mat);
 
   // ring outline
-  const ringGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(6.7,0.05,4.7));
+  const ringGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(5.96,0.05,5.96));
   const ring = new THREE.LineSegments(ringGeo, new THREE.LineBasicMaterial({ color:accentCol }));
   ring.position.y=0.03; ringProcGroup.add(ring);
 
   // ropes / posts / turnbuckles — sized to hug the play area so they read as attached
   if (!voidd){
-    const RX = 3.35, RZ = 2.35;                 // post positions (just outside the fighter bounds)
+    const RX = 2.6801, RZ = 2.6801;   // measured 2K26 rope lines, square ring (posts at +/-2.933, ropes at +/-2.6801)
     // ROPES: thicker (0.038→0.055), higher emissive, slightly desaturated for physical look
     const ropeMat = new THREE.MeshStandardMaterial({ color:accentCol, emissive:accentCol, emissiveIntensity:2.2, roughness:0.38, metalness:0.15, envMapIntensity:0.9 });
     // POSTS: true chrome — high metalness, tight roughness, strong envMap
@@ -12600,11 +12631,11 @@ function buildArena(){
     window.__ringRopes = [];
     window.__ringRX = RX; window.__ringRZ = RZ;                 // rope boundary for the body<->rope coupler
     const RR = window.__ringRopes;
-    const ROPE_N = 9;                                           // Verlet nodes per rope
+    const ROPE_N = 14;                                          // Verlet nodes per rope (rope-physics lane: 12-16 for a real bow)
     // v153 PERF: all 96 rope segments live in ONE InstancedMesh (unit-height cylinder; the verlet
     // solver writes position/orientation/length into the instance matrices each frame) — was 96
     // individual meshes = 96 draw calls of the arena's ~142. Same visual, 1 draw call.
-    const _ropeIM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.055,0.055,1,8), ropeMat, 12*(ROPE_N-1));
+    const _ropeIM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0161,0.0161,1,8), ropeMat, 12*(ROPE_N-1));
     _ropeIM.castShadow = true; _ropeIM.frustumCulled = false;
     ringProcGroup.add(_ropeIM); window.__ropeIM = _ropeIM; window.__ropeIMNext = 0;
     const _mkRopeChain = (run, ext, fixedA, fixedV, ry)=>{
@@ -12617,10 +12648,10 @@ function buildArena(){
       return {nodes, segBase, segCount:ROPE_N-1, segRest, run, ext, ry, fixedV};
     };
     for (let h=0;h<3;h++){
-      const ropeY = 0.65 + h*0.46;   // slightly higher — bottom rope at 0.65m (more physical)
+      const ropeY = 0.4531 + h*0.45;   // measured 2K26 rope heights 0.4531 / 0.9031 / 1.3531
       // front & back (run along X)
       [RZ,-RZ].forEach(cz=>{
-        const rope=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.055,RX*2,10),ropeMat);
+        const rope=new THREE.Mesh(new THREE.CylinderGeometry(0.0161,0.0161,RX*2,10),ropeMat);
         rope.rotation.z=Math.PI/2; rope.position.set(0,ropeY,cz); rope.castShadow=true; ringProcGroup.add(rope);
         const chain=_mkRopeChain('x',RX,0,cz,ropeY);
         rope.visible = (window.ROPE_PHYS===false);   // rigid fallback hidden when rope physics on
@@ -12628,7 +12659,7 @@ function buildArena(){
       });
       // left & right (run along Z)
       [RX,-RX].forEach(cx=>{
-        const rope=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.055,RZ*2,10),ropeMat);
+        const rope=new THREE.Mesh(new THREE.CylinderGeometry(0.0161,0.0161,RZ*2,10),ropeMat);
         rope.rotation.x=Math.PI/2; rope.position.set(cx,ropeY,0); rope.castShadow=true; ringProcGroup.add(rope);
         const chain=_mkRopeChain('z',RZ,cx,cx,ropeY);
         rope.visible = (window.ROPE_PHYS===false);
@@ -12638,7 +12669,7 @@ function buildArena(){
     // corner posts — tall, chrome, with base plate + cap ball
     // v153 PERF: the 12 turnbuckle pads + 12 connector rings are static — one InstancedMesh each
     // (matrices baked once at build). Chrome posts/bases/caps stay individual (only 12 meshes).
-    const _padIM  = new THREE.InstancedMesh(new THREE.BoxGeometry(0.30,0.36,0.30), padMat, 12);
+    const _padIM  = new THREE.InstancedMesh(new THREE.BoxGeometry(0.26,0.30,0.26), padMat, 12);   // measured pads (centre +/-2.431, inner face 2.303)
     const _ringIM = new THREE.InstancedMesh(new THREE.TorusGeometry(0.04,0.015,8,12), postMat, 12);
     _padIM.castShadow = true; _padIM.frustumCulled=false; _ringIM.frustumCulled=false;
     ringProcGroup.add(_padIM); ringProcGroup.add(_ringIM);
@@ -12646,20 +12677,20 @@ function buildArena(){
       let _pi=0;
       [[RX,RZ],[-RX,RZ],[RX,-RZ],[-RX,-RZ]].forEach(([px,pz])=>{
         // post body — chrome steel tube
-        const post=new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.090,2.20,14), postMat);
-        post.position.set(px,1.10,pz); post.castShadow=true; ringProcGroup.add(post);
+        const post=new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.090,2.47,14), postMat);   // measured post: top 1.398 above mat
+        post.position.set(px,0.17,pz);   // post runs from the ringside floor (-1.0668) to 1.398 post.castShadow=true; ringProcGroup.add(post);
         // base plate — thick chrome disc
         const base=new THREE.Mesh(new THREE.CylinderGeometry(0.20,0.22,0.08,14), postMat);
         base.position.set(px,-0.01,pz); ringProcGroup.add(base);
         // cap ball — chrome sphere top
         const cap=new THREE.Mesh(new THREE.SphereGeometry(0.10,12,10), postMat);
-        cap.position.set(px,2.21,pz); ringProcGroup.add(cap);
+        cap.position.set(px,1.41,pz); ringProcGroup.add(cap);
         // three turnbuckle pads + connector rings — instanced, hugging toward ring center
-        const ix = -Math.sign(px)*0.10, iz = -Math.sign(pz)*0.10;
+        const ix = -Math.sign(px)*0.502, iz = -Math.sign(pz)*0.502;   // pads centred at +/-2.431 from posts at +/-2.933
         for (let h=0;h<3;h++){
-          _E.set(0,0,0); _Q.setFromEuler(_E); _P.set(px+ix, 0.65+h*0.46, pz+iz);
+          _E.set(0,0,0); _Q.setFromEuler(_E); _P.set(px+ix, 0.434+h*0.45, pz+iz);
           _M.compose(_P,_Q,_S); _padIM.setMatrixAt(_pi,_M);
-          _E.set(0, Math.atan2(iz,ix)+Math.PI/2, 0); _Q.setFromEuler(_E); _P.set(px+ix*2.2, 0.65+h*0.46, pz+iz*2.2);
+          _E.set(0, Math.atan2(iz,ix)+Math.PI/2, 0); _Q.setFromEuler(_E); _P.set(px+ix*0.5, 0.434+h*0.45, pz+iz*0.5);   // connector rings on the rope line (0.253 in from the post)
           _M.compose(_P,_Q,_S); _ringIM.setMatrixAt(_pi,_M);
           _pi++;
         }
@@ -12667,9 +12698,9 @@ function buildArena(){
       _padIM.instanceMatrix.needsUpdate=true; _ringIM.instanceMatrix.needsUpdate=true;
     }
     // ring apron skirt around the mat
-    const skirt=new THREE.Mesh(new THREE.BoxGeometry(RX*2+0.4,0.5,RZ*2+0.4),
+    const skirt=new THREE.Mesh(new THREE.BoxGeometry((ARENA_HALF+0.42)*2+0.4,1.07,(ARENA_HALF_Z+0.42)*2+0.4),   // skirt: mat edge to the ringside floor
       new THREE.MeshStandardMaterial({color:0x111114, emissive:accentCol, emissiveIntensity:0.08, roughness:0.85, metalness:0.1}));
-    skirt.position.set(0,-0.26,0); ringProcGroup.add(skirt);
+    skirt.position.set(0,-0.535,0);   // skirt top at mat (0), bottom at the ringside floor (-1.0668) ringProcGroup.add(skirt);
   } else {
     // void floating cubes
     for (let i=0;i<14;i++){
@@ -13004,7 +13035,7 @@ function buildArenaStage(group, accentCol, cold){
 
   // --- PROPRIETARY APRON SKIRT: the promotion name printed around the ring skirt (our generated art) ---
   try{
-    const AH=(typeof ARENA_HALF!=='undefined'?ARENA_HALF:3.2), AHZ=HZ;
+    const AH=(typeof ARENA_HALF!=='undefined'?ARENA_HALF:2.98), AHZ=HZ;
     const fy=(typeof RING!=='undefined'&&RING.floorY!=null?RING.floorY:0);
     const skirtTex=_makeApronCanvas(P.label, acc, _vibe.mood);
     const skirtMat=new THREE.MeshStandardMaterial({ map:skirtTex, roughness:0.85, metalness:0.05, emissive:acc, emissiveIntensity:0.05 });
@@ -20239,7 +20270,7 @@ init();
       if(fl){ fl.value=RING.floorY; setV('dFloorV',(+RING.floorY).toFixed(2)); fl.addEventListener('input',function(){ RING.floorY=+fl.value; setV('dFloorV',RING.floorY.toFixed(2)); saveRing(); }); }
       if(hx){ hx.value=ARENA_HALF; setV('dHalfXV',(+ARENA_HALF).toFixed(1)); hx.addEventListener('input',function(){ ARENA_HALF=+hx.value; setV('dHalfXV',ARENA_HALF.toFixed(1)); saveRing(); }); }
       if(hz){ hz.value=ARENA_HALF_Z; setV('dHalfZV',(+ARENA_HALF_Z).toFixed(1)); hz.addEventListener('input',function(){ ARENA_HALF_Z=+hz.value; setV('dHalfZV',ARENA_HALF_Z.toFixed(1)); saveRing(); }); }
-      if(rr) rr.addEventListener('click',function(){ RING.floorY=0; ARENA_HALF=3.2; ARENA_HALF_Z=2.2; if(fl){fl.value=0;setV('dFloorV','0.00');} if(hx){hx.value=3.2;setV('dHalfXV','3.2');} if(hz){hz.value=2.2;setV('dHalfZV','2.2');} saveRing(); });
+      if(rr) rr.addEventListener('click',function(){ RING.floorY=0; ARENA_HALF=2.98; ARENA_HALF_Z=2.98; if(fl){fl.value=0;setV('dFloorV','0.00');} if(hx){hx.value=2.98;setV('dHalfXV','2.98');} if(hz){hz.value=2.98;setV('dHalfZV','2.98');} saveRing(); });
     })();
     if($('dirDone')) $('dirDone').addEventListener('click',close);
     if($('dirClose'))$('dirClose').addEventListener('click',close);
@@ -26151,6 +26182,506 @@ if(window.ROPE_PHYS===undefined) window.ROPE_PHYS=true;
 console.log("%c[VERLET ROPES] active — ROPE_SAG / ROPE_BOW to tune, ROPE_PHYS=false to revert","color:#ffb000");
 </script>
 
+<!-- BANNON · ROPE PHYSICS — measured 2K26 ring + height-banded rope collision + ballistic ring-out (2026-11-27, rope-physics lane) -->
+<script>
+(function(){
+'use strict';
+if (window.__BANNON_ROPE_PHYSICS) return;
+window.__BANNON_ROPE_PHYSICS = true;
+
+// ── 0. THE MEASURED 2K26 RING ───────────────────────────────────────────────
+// Source: 2k26-staging.json + ring2k26_cloth.glb accessor min/max
+// (research/2k26-ropes-ragdoll.md §1). Frame: mat top = 0, ringside floor = -1.0668.
+// The engine constants (ARENA_HALF, ZONE_Y.FLOOR, rope build) were changed to these
+// numbers in the same lane; this table is the runtime reference for the new code.
+window.BANNON_ROPE_RING = {
+  MAT_HALF: 2.98,            // mat ±2.9797 m, square (flat top ±2.888)
+  ROPE_LINE: 2.6801,         // rope lines, all four sides
+  ROPE_H: [0.4531, 0.9031, 1.3531],  // bottom / middle / top rope heights above mat (0.450 apart)
+  ROPE_R: 0.0161,            // rope radius (Ø 0.0322)
+  ROPE_RUN: 2.5158,          // rope run half-length
+  FLOOR_Y: -1.0668,          // ringside floor
+  APRON_OUT: 3.04,           // apron skirt outer face
+  POST: 2.933,               // turnbuckle post axes (±2.933, ±2.933)
+  POST_TOP: 1.398,           // post top clip height
+  PAD_CENTRE: 2.431,         // turnbuckle pad centres
+  BARRICADE_X: 6.03,         // barricade side inner face
+  TABLE_TOP: -0.289,         // announce-table top (placement is a Bannon-side default — unmeasured in the files)
+  // GS6_PAST_MAT is the ONE solid German Suplex 6 number, re-derived this lane from the
+  // stage-1 bank files (a-side root net 3.939 m, end max-coord 3.915 m → 0.935 m past the
+  // mat edge; b-side net 2.393 m). The brief's 3.17 m travel is the mean of the two sides'
+  // nets (3.166 m) — coincidence, not a finding — and the 1.18 m float is ~1.07 m
+  // (mat height above the ringside floor). Do NOT hard-code 3.17 / 1.18 anywhere.
+  GS6_PAST_MAT: 0.94
+};
+
+// ── 1. RELEASE PHASES (2K26, measured) ──────────────────────────────────────
+// Source: 2k26--k26-contact-timing.json (hips-impact method) + 2k26-staging.json
+// engine_staging.deliver_release_phases. releasePhase = phase WITHIN the DELIVER
+// segment at which the victim leaves the hands into the ragdoll. 11 measured;
+// everything else defaults to 0.5. Keyed by bound deliver clip (exact) and by
+// grapple position (the clip the K26 brick binds there — verified against the
+// brick's GRAPPLES / NEW_POSITIONS tables this lane).
+// NOTE (brick follow-up): the K26 brick (tools/retarget/bricks/BANNON_K26_COMBAT.js)
+// is the canonical home for this table — it binds the clips. This lane wires it
+// engine-side because the brick repo's checkout on this machine is a sparse /
+// partial tree (most files show as deleted in git status) and committing there
+// would break the NO-SPARSE-COMMIT law. A lane with a healthy brick checkout
+// should move this table into the brick (mocapOf) and re-inject via
+// tools/retarget/inject_k26_combat.py; the engine lookup below already prefers
+// _slam.releasePhase, so the brick only has to set that field.
+window.K26_RELEASE_PHASES = {
+  'K26_50079_ATK_9E557391': 0.1887,    // Powerbomb 9 (motion 50079)
+  'K26_50079_ATK_DLV_9E557591': 0.4232, // Powerbomb 9 DLV segment (bound by no position today)
+  'K26_50199_ATK_DLV_EFBEF315': 0.232,  // Chokeslam 1 (50199)
+  'K26_4022_ATK_DLV_5C4DB777': 0.2887,   // Suplex 8 (4022)
+  'K26_15409_ATK_DLV_05F95E44': 0.1436,  // German Suplex 7 (15409)
+  'K26_50005_ATK_DLV_3F0EEAFD': 0.2303,  // Powerbomb 3 (50005)
+  'K26_11753_ATK_DLV_2EC4C909': 0.0987,  // Powerbomb 16 (11753)
+  'K26_50378_ATK_DLV_227EDA00': 0.2366,  // Chokeslam 2 (50378)
+  'K26_50552_ATK_DLV_4535B296': 0.382,   // Chokeslam 4 (50552)
+  'K26_11752_ATK_DLV_E8F92FF7': 0.1538,  // Suplex 11 (11752)
+  'K26_1294_ATK_DLV_A9338FF6': 0.2906    // Double Chokeslam 2 (1294)
+};
+window.K26_RELEASE_DEFAULT = 0.5;
+window.K26_RELEASE_BY_POSITION = {
+  POWERBOMB: 0.1887, CHOKESLAM: 0.232, VERTICAL_SUPLEX: 0.2887, BACK_SUPLEX: 0.1436,
+  POWERBOMB_3: 0.2303, POWERBOMB_16: 0.0987, CHOKESLAM_2: 0.2366, CHOKESLAM_4: 0.382,
+  SUPLEX_11: 0.1538, DOUBLE_CHOKESLAM: 0.2906
+};
+window.bannonReleasePhaseFor = function(slam, grapplePos){
+  if (slam && slam.releasePhase != null) return slam.releasePhase;
+  if (grapplePos && window.K26_RELEASE_BY_POSITION[grapplePos] != null) return window.K26_RELEASE_BY_POSITION[grapplePos];
+  return window.K26_RELEASE_DEFAULT;
+};
+if (typeof Fighter !== 'undefined'){
+  Fighter.prototype._releasePhase = function(){
+    var ph = window.bannonReleasePhaseFor(this._slam, this.grapplePos);
+    this._releasePhaseUsed = ph;
+    return ph;
+  };
+}
+
+// ── 2. HEIGHT-BANDED ROPE RULE ──────────────────────────────────────────────
+// The only rope rule the 2K26 files imply (three-band body-extent metric,
+// MEASUREMENTS.md §1.5): low h<0.4531 passes UNDER, mid 0.4531..1.3531 binds,
+// high h>1.3531 passes OVER. h is joint height above the floor the body is over
+// (mat 0 / ringside floor -1.0668). A single vertical wall would wrongly block
+// prone bodies and divers — that wall is what Mars ordered removed.
+window.bannonRopeBand = function(h){
+  if (h < 0.4531) return 'low';
+  if (h > 1.3531) return 'high';
+  return 'mid';
+};
+window.bannonRopeFloorY = function(zone){
+  if (zone === 'FLOOR' && window.ZONE_Y) return window.ZONE_Y.FLOOR;
+  return 0;
+};
+// Landing-height rule (engine side): the ground under any world position.
+// Staged clips that end outside the ring re-ground to this, never mat height.
+window.bannonGroundYAt = function(x, z){
+  var R = window.BANNON_ROPE_RING || {};
+  var matHalf = R.MAT_HALF || 2.98;
+  var apronOut = matHalf + 0.42;
+  if (Math.abs(x) <= apronOut && Math.abs(z) <= apronOut) return 0;
+  return (window.ZONE_Y ? window.ZONE_Y.FLOOR : -1.0668);
+};
+
+// ── 3. SEGMENT ↔ CAPSULE ROPE COLLISION ────────────────────────────────────
+// The rope core is the existing Verlet chain (BANNON_ROPES, three.js cloth +
+// Jakobsen 2001 pattern). This pass adds what nobody ships: per-segment rope ↔
+// body-part collision with two-way momentum + a tension accumulator per rope.
+// Body-part radii follow the CPW CCCP BodyScanner method (volumes from the mesh);
+// the numbers below are Bannon-side defaults until the scanner runs on the GLB,
+// labelled as such — not 2K26 numbers (the files carry no collision volumes).
+var ROPE_BODY_RADII = { pelvis:0.16, chest:0.20, head:0.13, shL:0.07, shR:0.07, hipL:0.09, hipR:0.09, knL:0.07, knR:0.07, ftL:0.06, ftR:0.06 };
+var ROPE_TEST_JOINTS = ['pelvis','chest','head','shL','shR','hipL','hipR','knL','knR','ftL','ftR'];
+var ROPE_R = 0.0161;
+window.BANNON_ROPE_DEBUG = { contacts:0, tension:0, overRope:false };
+
+function _ropeJointWorld(f, j){
+  try{
+    if (f.ragdoll && f.V && f.V[j]) return f.V[j].pos;
+    if (f.worldJoint){ var w = f.worldJoint(j); return { x:w.x, y:w.y, z:w.z }; }
+  }catch(e){}
+  return null;
+}
+function _closestOnSeg(px,py,pz, ax,ay,az, bx,by,bz){
+  var abx=bx-ax, aby=by-ay, abz=bz-az;
+  var len2=abx*abx+aby*aby+abz*abz || 1e-9;
+  var t=((px-ax)*abx+(py-ay)*aby+(pz-az)*abz)/len2; t=t<0?0:(t>1?1:t);
+  return { x:ax+abx*t, y:ay+aby*t, z:az+abz*t };
+}
+
+window.bannonRopeCollide = function(dt){
+  if (window.BANNON_UNDERGROUND) return;   // rope-less ring: no rope containment at all
+  var RR = window.__ringRopes; if (!RR || !RR.length) return;
+  var fs = (typeof fighters !== 'undefined') ? fighters : [];
+  var dbg = window.BANNON_ROPE_DEBUG; dbg.contacts = 0; dbg.tension = 0; dbg.overRope = false;
+  for (var fi=0; fi<fs.length; fi++){
+    var f = fs[fi]; if (!f || f.perchCorner) continue;
+    var flY = window.bannonRopeFloorY(f.zone);
+    for (var ji=0; ji<ROPE_TEST_JOINTS.length; ji++){
+      var jn = ROPE_TEST_JOINTS[ji];
+      var wp = _ropeJointWorld(f, jn); if (!wp) continue;
+      var band = window.bannonRopeBand(wp.y - flY);
+      if (band !== 'mid'){
+        if (band === 'high' && Math.max(Math.abs(wp.x), Math.abs(wp.z)) > 2.6801){ f._overRope = true; dbg.overRope = true; }
+        continue;   // low: passes under. high: passes over. Neither is pushed by the rope.
+      }
+      var rBody = ROPE_BODY_RADII[jn] || 0.1;
+      for (var ri=0; ri<RR.length; ri++){
+        var r = RR[ri]; if (!r.chain || !r.chain.nodes) continue;
+        if (Math.abs(r.ry - wp.y) > 0.45) continue;   // rope level must be near the joint height
+        var nodes = r.chain.nodes;
+        for (var si=0; si<nodes.length-1; si++){
+          var a=nodes[si], b=nodes[si+1];
+          var mx=(a.x+b.x)/2, mz=(a.z+b.z)/2;
+          if (Math.abs(mx-wp.x) > 0.6 || Math.abs(mz-wp.z) > 0.6) continue;
+          var c=_closestOnSeg(wp.x,wp.y,wp.z, a.x,a.y,a.z, b.x,b.y,b.z);
+          var dx=wp.x-c.x, dy=wp.y-c.y, dz=wp.z-c.z;
+          var d=Math.sqrt(dx*dx+dy*dy+dz*dz);
+          var minD=rBody+ROPE_R;
+          if (d >= minD || d < 1e-6) continue;
+          var pen=minD-d, nx=dx/d, ny=dy/d, nz=dz/d;
+          // two-way: the light rope takes 70% of the correction (it bows), the body 30%.
+          if (!a.pin){ a.x+=nx*pen*0.35; a.y+=ny*pen*0.35; a.z+=nz*pen*0.35; }
+          if (!b.pin){ b.x+=nx*pen*0.35; b.y+=ny*pen*0.35; b.z+=nz*pen*0.35; }
+          if (f.ragdoll && f.V && f.V[jn]){
+            var v=f.V[jn];
+            v.pos.x-=nx*pen*0.3; v.pos.y-=ny*pen*0.3; v.pos.z-=nz*pen*0.3;
+            v.old.x+=nx*pen*0.6; v.old.y+=ny*pen*0.6; v.old.z+=nz*pen*0.6;   // bleed the outward velocity = the catch
+          } else {
+            f.x-=nx*pen*0.3; f.z-=nz*pen*0.3;
+            if ((f.vx||0)*nx>0) f.vx*=0.6;
+            if ((f.vz||0)*nz>0) f.vz*=0.6;
+          }
+          r._tension=(r._tension||0)+pen; dbg.contacts++; dbg.tension+=pen;
+        }
+      }
+    }
+  }
+};
+
+// Angle constraint (verlet-js port, 3-D): the middle particle resists kinking by
+// easing toward the chord between its neighbours — bend stiffness, not a hard pin.
+// Runs after the link solve each frame, before collision, so the rope holds a bow
+// instead of folding flat where a body presses.
+function _ropeAnglePass(){
+  var RR=window.__ringRopes; if(!RR) return;
+  for (var ri=0; ri<RR.length; ri++){
+    var ch=RR[ri].chain; if(!ch) continue; var n=ch.nodes;
+    for (var i=1;i<n.length-1;i++){
+      var a=n[i-1], b=n[i], c=n[i+1]; if (b.pin) continue;
+      var mx=(a.x+c.x)/2, my=(a.y+c.y)/2, mz=(a.z+c.z)/2;
+      b.x+=(mx-b.x)*0.08; b.y+=(my-b.y)*0.08; b.z+=(mz-b.z)*0.08;
+    }
+    var e0=n[0], e1=n[n.length-1];
+    e0.x=e0.bx; e0.y=e0.by; e0.z=e0.bz; e1.x=e1.bx; e1.y=e1.by; e1.z=e1.bz;
+  }
+}
+// Collision moves nodes after BANNON_ROPES rendered them; re-compose the instance
+// matrices so the visual rope follows the same frame (reuses BANNON_ROPES' scratch objects).
+function _ropeRerender(){
+  var R=window.BANNON_ROPES, RR=window.__ringRopes;
+  if(!R || !R._m4 || !window.__ropeIM || !RR) return;
+  for (var ri=0; ri<RR.length; ri++){
+    var ch=RR[ri].chain; if(!ch || ch.segBase==null) continue; var nodes=ch.nodes;
+    for (var i=0;i<ch.segCount;i++){
+      var a=nodes[i], b=nodes[i+1];
+      var dx=b.x-a.x, dy=b.y-a.y, dz=b.z-a.z, len=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6;
+      R._dir.set(dx/len,dy/len,dz/len);
+      R._q.setFromUnitVectors(R._up,R._dir);
+      R._p.set((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);
+      R._s.set(1,len,1);
+      R._m4.compose(R._p,R._q,R._s);
+      window.__ropeIM.setMatrixAt(ch.segBase+i, R._m4);
+    }
+  }
+  window.__ropeIM.instanceMatrix.needsUpdate=true;
+}
+if (window.BANNON_ROPES && !window.BANNON_ROPES.__ropePhysWrapped){
+  var _origRopeUpdate = window.BANNON_ROPES.update;
+  window.BANNON_ROPES.update = function(dt){
+    _origRopeUpdate.call(this, dt);
+    try{
+      if (window.ROPE_PHYS === false) return;
+      _ropeAnglePass();
+      window.bannonRopeCollide(dt);
+      _ropeRerender();
+      var RR=window.__ringRopes;   // tension is a per-frame load signal, not a latch
+      if (RR) for (var i=0;i<RR.length;i++) RR[i]._tension=(RR[i]._tension||0)*0.85;
+    }catch(e){}
+  };
+  window.BANNON_ROPES.__ropePhysWrapped = true;
+}
+
+// ── 4. LANDING-SPOT SELECTION + BALLISTIC RING-OUT ─────────────────────────
+// The forklift arc + sine struggle decide WHERE the body goes (Mars's apex
+// ruling); the throw chooses its landing from the staging registry strips
+// (2k26-staging.json): side 3.04–6.03, front 3.04–8.63, back 3.04–6.12;
+// table top -0.289. UVPW's helping-hand window decides whether it lands ON
+// the called spot: a fall-correction window steering the thrown body onto the
+// intended spot (implemented in physics, not animation — UVPW is animation-first).
+window.BANNON_ROPE_THROW = window.BANNON_ROPE_THROW || { landing:null, boost:1.0 };
+window.BANNON_HELPING_HAND = window.BANNON_HELPING_HAND || { strength:0.35, window:0.6, enabled:true };
+// Underground match type = rope-less ring over the same machinery (flag only).
+// Mars rules on Underground geometry/rules later; no Underground name, surface,
+// slot, clip, or arena geometry exists in any decoded 2K26 file.
+window.BANNON_UNDERGROUND = (window.BANNON_UNDERGROUND !== undefined) ? window.BANNON_UNDERGROUND : false;
+
+window.bannonChooseLandingSpot = function(att, dirSign, axis, opts){
+  opts = opts || {};
+  var R = window.BANNON_ROPE_RING || {};
+  var matHalf = R.MAT_HALF || 2.98, floorY = (window.ZONE_Y ? window.ZONE_Y.FLOOR : -1.0668);
+  var want = (window.BANNON_ROPE_THROW && window.BANNON_ROPE_THROW.landing) || opts.landing || 'floor';
+  var cross = (axis === 'x') ? (att.z || 0) : (att.x || 0);
+  cross = Math.max(-1.5, Math.min(1.5, cross));
+  var spot = { kind:'floor', landY:floorY, x:0, z:0 };
+  if (want === 'barricade'){
+    // in front of the barricade face (6.03); needs the FLOOR clamp override (see _floorHX)
+    var bc = matHalf + 2.57;   // 5.55
+    if (axis === 'x'){ spot.x = dirSign*bc; spot.z = cross; } else { spot.z = dirSign*bc; spot.x = cross; }
+    spot.kind='barricade'; spot.floorHX = 6.1; spot.floorHZ = 6.1;
+  } else if (want === 'table'){
+    // BANNON-SIDE DEFAULT (unmeasured in the 2K26 files): table at the side, top -0.289
+    var tc = matHalf + 1.82;   // 4.80
+    if (axis === 'x'){ spot.x = dirSign*tc; spot.z = cross; } else { spot.z = dirSign*tc; spot.x = cross; }
+    spot.kind='table'; spot.landY = (R.TABLE_TOP!=null ? R.TABLE_TOP : -0.289); spot.floorHX = 5.4; spot.floorHZ = 5.4;
+  } else {
+    var fc = matHalf + (R.GS6_PAST_MAT || 0.94);   // 3.92 — the solid GS6 number
+    if (axis === 'x'){ spot.x = dirSign*fc; spot.z = cross; } else { spot.z = dirSign*fc; spot.x = cross; }
+    spot.kind='floor';
+  }
+  return spot;
+};
+
+// Ballistic flight solve: pick the launch so the body is ABOVE the top rope
+// (1.3531 + 0.30 clearance) when it crosses the rope plane, then lands on the
+// chosen spot. Effective gravity in the Verlet ragdoll is 10 m/s^2 (GRAVITY -30
+// over 3 substeps in updateRagdoll). Returns {vx, vy, T} in m/s and seconds;
+// the caller converts to impulses with the existing V2IMP convention and tunes
+// the result with BANNON_ROPE_THROW.boost (measured in proof, not guessed).
+window.bannonBallisticFlight = function(y0, landY, dist, dCross, needClear){
+  var g = 10, topClear = 1.3531 + 0.30;
+  var T = 1.0, vx = Math.max(0.3, dist / T), vy = 2.5;
+  if (needClear === false){
+    // Already outside the rope plane (apron throw): no rope to clear — a modest
+    // arc to the spot, not the full over-the-top solve.
+    vy = Math.sqrt(2*g*0.5);
+    var disc0 = vy*vy - 2*g*(landY - y0);
+    T = (vy + Math.sqrt(Math.max(0.01, disc0))) / g;
+    T = Math.max(0.6, Math.min(1.6, T));
+    vx = dist / T; vx = Math.max(0.3, Math.min(4.0, vx));
+    return { vx:vx, vy:vy, T:T };
+  }
+  for (var it=0; it<2; it++){
+    var tCross = (vx > 0.05) ? (dCross / vx) : 0.3;
+    tCross = Math.max(0.08, Math.min(0.8, tCross));
+    vy = (topClear - y0 + 0.5*g*tCross*tCross) / tCross;
+    vy = Math.max(1.5, Math.min(5.5, vy));
+    var disc = vy*vy - 2*g*(landY - y0);
+    T = (vy + Math.sqrt(Math.max(0.01, disc))) / g;
+    T = Math.max(0.6, Math.min(1.6, T));
+    vx = dist / T; vx = Math.max(0.3, Math.min(4.0, vx));
+  }
+  return { vx:vx, vy:vy, T:T };
+};
+
+// Ballistic ringtoss: replaces the old teleport (victim placed at ±4.6, never
+// travelling through the rope plane). The victim is seeded as a ragdoll WHERE
+// THEY ARE, launched on the solved arc over the top rope, and lands on the
+// chosen spot — seedRagdoll() on landing is the flight's end, not its start.
+// Bookkeeping (damage, combo, state) is copied from the old branch; only the
+// teleport is gone. The v72 wrapper outside this one still runs after us.
+window.bannonBallisticRingtoss = function(s){
+  var att = this, opp = s.opp;
+  if (!opp) return;
+  var dirSign = Math.sign(s.placeDir) || 1;
+  var axis = 'x';   // ringtoss throws along X in the current engine (zoneAction / hammer-throw)
+  var twist = Math.abs(att.craneTwist || 0);
+  var want = null;
+  if (window.BANNON_ROPE_THROW && window.BANNON_ROPE_THROW.landing) want = window.BANNON_ROPE_THROW.landing;
+  else if (twist >= 0.75) want = 'barricade';
+  var spot = window.bannonChooseLandingSpot(att, dirSign, axis, { landing: want });
+  // bookkeeping from the old teleport branch (damage, combo, state)
+  this._slamPending = false; this._slam = null;
+  opp.grabbedBy = null; opp.grappling = false; opp.state = 'grabbed';
+  opp.hp = Math.max(0, (opp.hp||100) - s.dmg);
+  if (!opp.parts) opp.parts = { head:0, ribL:0, ribR:0, armL:0, armR:0, legL:0, legR:0, spine:0 };
+  opp.parts.spine = Math.max(0, Math.min(100, opp.parts.spine + s.dmg*0.9));
+  opp.flash = 1; opp.poise = 0; opp.crumple = 0; opp.vx = 0;
+  try{ comboCount++; if (comboTimeout) clearTimeout(comboTimeout); comboTimeout = setTimeout(function(){ comboCount=0; updateCombo(); }, 1400); updateCombo(); }catch(e){}
+  // seed the ragdoll HERE (in the ring / on the apron) — it travels from here
+  opp.seedRagdoll();
+  var y0 = opp.V.pelvis.pos.y, x0 = opp.V.pelvis.pos.x;
+  var dist = Math.abs(spot.x - x0);
+  var dCross = Math.max(0.15, 2.6801 - Math.abs(x0));
+  var fl = window.bannonBallisticFlight(y0, spot.landY, dist, dCross, Math.abs(x0) < 2.6801);
+  var boost = (window.BANNON_ROPE_THROW && window.BANNON_ROPE_THROW.boost) || 1.0;
+  var vHx = fl.vx * boost, vVy = fl.vy * boost;
+  var d = dirSign;
+  // LAUNCH (engine knockdown convention): the Verlet ragdoll eats V2IMP-scaled
+  // impulses — AIR_DRAG_H 0.965/substep + 3-joint bone-solver diffusion left the
+  // first flight crawling (~0.02 m in 4 frames vs 1.44 m solved). So the launch
+  // is RAW m/s (like triggerKnockdown's v*1.1) on EVERY joint — uniform
+  // translation, no diffusion loss — and MAX_BODY_VEL (3.8 m/s) caps the speed
+  // with the direction kept. The small head/pelvis differential is the tumble,
+  // not the flight. The kinematic arc guide in updateRagdoll (below) then holds
+  // the COM on the solved arc — the impulse drives the limbs, the guide
+  // guarantees the called landing spot.
+  var _svx = d*vHx, _svy = vVy;
+  for (var _ji in opp.V){ var _jv = opp.V[_ji]; if (_jv) _jv.impulse(_svx, _svy, 0); }
+  opp.V.head.impulse(_svx*0.05, _svy*0.10, 0);
+  opp.V.pelvis.impulse(-_svx*0.05, -_svy*0.10, 0);
+  opp._ballistic = { t:0, dur:fl.T, fromX:x0, fromY:y0, fromZ:opp.V.pelvis.pos.z, toX:spot.x, toZ:spot.z, landY:spot.landY, kind:spot.kind, vx:_svx, vy:_svy, fromZone:(s.fromZone || att.zone || 'RING') };
+  if (spot.floorHX){ opp._floorHX = spot.floorHX; opp._floorHZ = spot.floorHZ; }
+  this.state = 'idle'; this.stateTime = 0;
+  try{ camShake = Math.max(camShake||0, 0.6); triggerHitStop(0.10); if (typeof flashScreen === 'function') flashScreen(0.25); }catch(e){}
+};
+if (typeof Fighter !== 'undefined' && !Fighter.prototype._releaseSlam.__ropePhysWrapped){
+  var _origReleaseSlamRP = Fighter.prototype._releaseSlam;
+  Fighter.prototype._releaseSlam = function(){
+    var s = this._slam;
+    if (s && s.ringToss && !s._ballisticDone){
+      s._ballisticDone = true;
+      try{ window.bannonBallisticRingtoss.call(this, s); return; }
+      catch(e){ window.__logErr && window.__logErr('ballisticRingtoss', e); }
+    }
+    return _origReleaseSlamRP.call(this);
+  };
+  Fighter.prototype._releaseSlam.__ropePhysWrapped = true;
+}
+
+// ── 5. RAGDOLL FLIGHT: zone transitions, floor bounds, helping-hand ────────
+// Wraps updateRagdoll (chains with the v98 wrapper, which loads later and wraps
+// this one): the zone follows the pelvis's ACTUAL position — RING → APRON →
+// FLOOR as the body crosses the rope plane and the mat edge — so floorHit's
+// clamp bounds and the v98 floor offset follow the body instead of the ring.
+// The v98 height fix is kept; this is its missing half (bounds).
+if (typeof Fighter !== 'undefined' && !Fighter.prototype.updateRagdoll.__ropePhysWrapped){
+  var _origUpdateRagdollRP = Fighter.prototype.updateRagdoll;
+  Fighter.prototype.updateRagdoll = function(dt){
+    var _kf = null, _kfSet = false;
+    try{
+      if (this.ragdoll && this.V && this.V.pelvis){
+        var pv = this.V.pelvis.pos;
+        var R = window.BANNON_ROPE_RING || {};
+        var matHalf = R.MAT_HALF || 2.98, apronOut = matHalf + 0.42;
+        var m = Math.max(Math.abs(pv.x), Math.abs(pv.z));
+        if (m > apronOut){
+          if (this.zone !== 'FLOOR'){ this.zone='FLOOR'; this.zoneY=(window.ZONE_Y?window.ZONE_Y.FLOOR:-1.0668); }
+        } else if (m > matHalf){
+          if (this.zone !== 'APRON'){
+            this.zone='APRON'; this.zoneY=0;
+            this.apronSide = (Math.abs(pv.x) >= Math.abs(pv.z)) ? (pv.x>=0?'X+':'X-') : (pv.z>=0?'Z+':'Z-');
+          }
+        } else if (this._ballistic && this.zone !== 'RING'){ this.zone='RING'; this.zoneY=0; }
+        var _ah = (typeof ARENA_HALF!=='undefined'?ARENA_HALF:2.98), _ahz = (typeof ARENA_HALF_Z!=='undefined'?ARENA_HALF_Z:2.98);
+        if (this.zone==='FLOOR'){ window._ropeClampHX = (this._floorHX!=null?this._floorHX:_ah+1.4); window._ropeClampHZ = (this._floorHZ!=null?this._floorHZ:_ahz+1.2); }
+        else if (this.zone==='APRON'){ window._ropeClampHX = _ah+0.42; window._ropeClampHZ = _ahz+0.42; }
+        else { window._ropeClampHX = _ah; window._ropeClampHZ = _ahz; }
+        if (this._ballistic){
+          var b = this._ballistic; b.t += dt;
+          // HELPING-HAND (UVPW design, physics implementation): during the first
+          // part of the flight, steer the falling body onto the CALLED spot.
+          var hh = window.BANNON_HELPING_HAND;
+          if (hh && hh.enabled !== false && b.t < (hh.window||0.6)*b.dur && pv.y > b.landY + 0.5){
+            var st = (hh.strength||0.35);
+            var ex = Math.max(-1, Math.min(1, b.toX - pv.x)), ez = Math.max(-1, Math.min(1, b.toZ - pv.z));
+            var _hj = ['pelvis','chest','head'];
+            for (var hi=0; hi<_hj.length; hi++){
+              var _hv = this.V[_hj[hi]]; if (!_hv) continue;
+              _hv.old.x -= ex*0.005*st; _hv.old.z -= ez*0.005*st;
+            }
+          }
+          // Suppress the knockdown settle pull (KNOCK_FALL) while airborne above
+          // the landing floor — otherwise updateRagdoll drags the arc down.
+          if (pv.y > b.landY + 0.4 && typeof KNOCK_FALL !== 'undefined'){ _kf = KNOCK_FALL; KNOCK_FALL = 0; _kfSet = true; }
+        }
+      }
+      _origUpdateRagdollRP.call(this, dt);
+    } finally {
+      if (_kfSet){ try{ KNOCK_FALL = _kf; }catch(e){} }
+      window._ropeClampHX = null; window._ropeClampHZ = null;
+    }
+    try{
+      if (this._ballistic && this.V && this.V.pelvis){
+        var b2 = this._ballistic, p2 = this.V.pelvis.pos;
+        // ARC GUIDE (helping-hand, full form): the Verlet drag (AIR_DRAG_H 0.965/
+        // substep) eats a pure-impulse flight, so the COM is translated onto the
+        // closed-form solved arc each frame — pos AND old together, so no velocity
+        // is injected and the limbs keep their Verlet tumble. The impulse (above)
+        // drives the limbs; the guide guarantees the called landing spot.
+        var _tt = Math.min(b2.t, b2.dur);
+        var _tx = b2.fromX + b2.vx * _tt;
+        var _ty = b2.fromY + b2.vy * _tt - 5 * _tt * _tt;
+        var _tz = b2.fromZ + (b2.toZ - b2.fromZ) * (_tt / Math.max(0.01, b2.dur));
+        var _dx = _tx - p2.x, _dy = _ty - p2.y, _dz = _tz - p2.z;
+        if (_dx || _dy || _dz){
+          for (var _gj in this.V){ var _gv = this.V[_gj]; if (!_gv || _gv.pinned) continue;
+            _gv.pos.x += _dx; _gv.pos.y += _dy; _gv.pos.z += _dz;
+            _gv.old.x += _dx; _gv.old.y += _dy; _gv.old.z += _dz; }
+        }
+        if (p2.y <= b2.landY + 0.12 || b2.t >= b2.dur || b2.t > b2.dur + 0.6){
+          this.zone='FLOOR'; this.zoneY=(window.ZONE_Y?window.ZONE_Y.FLOOR:-1.0668);
+          if (b2.kind === 'table') this.zoneY = b2.landY;   // table top is the floor the body rests on
+          this._ballistic = null;
+          this._ropeLanded = { kind:b2.kind, x:+p2.x.toFixed(2), z:+p2.z.toFixed(2), y:+p2.y.toFixed(2) };
+        }
+      }
+    }catch(e){}
+  };
+  Fighter.prototype.updateRagdoll.__ropePhysWrapped = true;
+}
+// The barricade/table FLOOR-clamp override is per-throw; clear it on getup so
+// the next ragdoll starts from the normal FLOOR bounds.
+if (typeof Fighter !== 'undefined' && Fighter.prototype.exitRagdollToGetup && !Fighter.prototype.exitRagdollToGetup.__ropePhysWrapped){
+  var _origExitRP = Fighter.prototype.exitRagdollToGetup;
+  Fighter.prototype.exitRagdollToGetup = function(){
+    this._floorHX = null; this._floorHZ = null;
+    return _origExitRP.call(this);
+  };
+  Fighter.prototype.exitRagdollToGetup.__ropePhysWrapped = true;
+}
+
+
+// ── 6. DELIVER HOLD SELF-HEAL ─────────────────────────────────────────────
+// A committed deliver (stage 4, _slamPending) owns the victim until the
+// release fires. Probes (b)/(c) showed the ringtoss/apron victim dropping
+// to 'idle' mid-swing (ph~0.3); the idle AI / rope rebound then walks them
+// away from the called position — in (c) the victim walked off the apron
+// (x=3.26) back into the ring (x=2.59) before the release, so the "apron
+// throw" launched from inside the ring. While the attacker is still
+// delivering, re-assert the hold and re-drive the victim along the throw
+// path (the same _slamVictimKin call poseGrabbed makes, F3b rope-line clamp
+// included). Only fires during a committed deliver — a real reversal during
+// the hold (stage <4) is untouched, and it is a no-op once the release
+// fires (attacker idle, _slamPending false).
+if (typeof Fighter !== 'undefined' && !Fighter.prototype.poseDeliver.__ropePhysHoldHeal){
+  var _origPoseDeliverRP = Fighter.prototype.poseDeliver;
+  Fighter.prototype.poseDeliver = function(dt){
+    _origPoseDeliverRP.call(this, dt);
+    try{
+      if (this.state==='deliver' && this._slamPending && this._slam && this._slam.opp){
+        var _o = this._slam.opp;
+        if (!_o.ragdoll && _o.state!=='grabbed'){
+          _o.state='grabbed'; _o.stateTime=0; _o.grabbedBy=this; _o.grappleStage=4;
+          if (typeof _o._slamVictimKin==='function'){
+            var _pos = (typeof GRAPPLE_POSITIONS!=='undefined' && GRAPPLE_POSITIONS[this.grapplePos]) || GRAPPLE_POSITIONS.STANDARD;
+            _o._slamVictimKin(this, _pos, this.forward());
+          }
+        }
+      }
+    }catch(e){ window.__logErr && window.__logErr('deliverHoldHeal', e); }
+  };
+  Fighter.prototype.poseDeliver.__ropePhysHoldHeal = true;
+}
+console.log('%c[ROPE PHYSICS] measured 2K26 ring (square, ropes ±2.6801, floor -1.0668) · height-banded rope collision · ballistic ring-out · releasePhase wired','color:#ffb000');
+})();
+</script>
+
+
 <!-- ===== BANNON · ROPE INTERACTION SUITE (additive, guarded — back-lean, grab-lean, springboard, opponent-on-ropes, apron transitions) ===== -->
 <script>
 (function(){
@@ -27507,9 +28038,9 @@ setTimeout(fixButtons, 400); // belt-and-suspenders after async panel builders r
   if(!_orig) return;
   Fighter.prototype.updateZone = function(dt){
     if(this.grappling||this.grabbedBy||this.ragdoll||this.state==='dive'||this.state==='climb'||this.state==='ropeexit'||this.state==='midrope'||this.state==='perch'||this.state==='deliver'){this._zoneHold=0;return;} // v101.5: ropeexit added
-    const AH=typeof ARENA_HALF!=='undefined'?ARENA_HALF:3.2;
-    const AHZ=typeof ARENA_HALF_Z!=='undefined'?ARENA_HALF_Z:2.2;
-    const FLY=-0.85;
+    const AH=typeof ARENA_HALF!=='undefined'?ARENA_HALF:2.98;
+    const AHZ=typeof ARENA_HALF_Z!=='undefined'?ARENA_HALF_Z:2.98;
+    const FLY=(window.ZONE_Y?window.ZONE_Y.FLOOR:-1.0668);
     this.zone=this.zone||'RING';
     const sx=Math.sign(this.x)||1, sz=Math.sign(this.z)||1;
     const _ix=this._lastMoveIx||0, _iz=this._lastMoveIz||0;
@@ -32142,25 +32673,25 @@ console.log('%c[BANNON v93] sim FX + vignette crush + deeper panic + linger guar
   if (typeof Fighter === 'undefined'){ setTimeout(v98_install, 200); return; }
 
 // ── HELPER: zone-aware floor Y at any world position ────────────────────────
-// Ring mat = 0, apron = 0, floor outside ring = -0.85
+// Ring mat = 0, apron = 0, floor outside ring = -1.0668 (measured 2K26)
 function getFloorYAtPos(x, z){
-  const ah = (typeof ARENA_HALF !== 'undefined' ? ARENA_HALF : 3.2) + 0.55; // +0.55 covers apron
-  const ahz = (typeof ARENA_HALF_Z !== 'undefined' ? ARENA_HALF_Z : 2.2) + 0.55;
+  const ah = (typeof ARENA_HALF !== 'undefined' ? ARENA_HALF : 2.98) + 0.42; // +0.42 covers apron (mat edge 2.98, apron band to 3.40)
+  const ahz = (typeof ARENA_HALF_Z !== 'undefined' ? ARENA_HALF_Z : 2.98) + 0.42;
   const ry = (typeof RING !== 'undefined' ? RING.floorY : 0);
   if (Math.abs(x) <= ah && Math.abs(z) <= ahz) return ry;   // on ring/apron
-  return ry - 0.85;   // ringside floor
+  return ry + (window.ZONE_Y?window.ZONE_Y.FLOOR:-1.0668);   // ringside floor (measured -1.0668)
 }
 
 // ── 1. FLOOR DESTABILIZATION FIX ─────────────────────────────────────────────
 // Root cause: floorHit() always uses RING.floorY+0.04 as the mat level.
-// FLOOR-zone fighters (zoneY=-0.85) have ragdoll nodes at ~y=-0.85.
+// FLOOR-zone fighters (zoneY=-1.0668) have ragdoll nodes at ~y=-1.0668.
 // The invisible mat at y=0.04 launches them skyward.
 // Fix: before each fighter's ragdoll tick, expose their zone floor to floorHit.
 
 const _origUpdateRagdoll = Fighter.prototype.updateRagdoll;
 Fighter.prototype.updateRagdoll = function(dt){
   // Tell floorHit which floor to use for this fighter this tick
-  window._v98_ragFloorOffset = (this.zone === 'FLOOR') ? -0.85 : 0;
+  window._v98_ragFloorOffset = (this.zone === 'FLOOR') ? (window.ZONE_Y?ZONE_Y.FLOOR:-1.0668) : 0;
   _origUpdateRagdoll.call(this, dt);
   window._v98_ragFloorOffset = 0;
 };
@@ -32198,7 +32729,7 @@ Fighter.prototype.updateRagdoll = function(dt){
       // Redirect stain to correct floor Y by temporarily adjusting RING.floorY
       const ry = typeof RING !== 'undefined' ? RING.floorY : 0;
       const correctY = getFloorYAtPos(x, z);
-      const offset = correctY - ry; // usually 0 (on mat) or -0.85 (on floor)
+      const offset = correctY - ry; // usually 0 (on mat) or -1.0668 (on floor)
       if (typeof RING !== 'undefined') RING.floorY = ry + offset;
       _origStain.call(this, x, z, scale, dark);
       if (typeof RING !== 'undefined') RING.floorY = ry;
@@ -32384,7 +32915,11 @@ if (_origCouple && !_origCouple._v98){
         return _origZA.call(this);
       }
       // Throw-over: fire it even if slightly back from rope (you're running them toward it)
-      this.grappling = false; opp.grabbedBy = null;
+      // ROPE PHYSICS: keep the victim HELD (grabbedBy) through the deliver — poseGrabbed
+      // then drives them along the throw path (_slamVictimKin) instead of flipping
+      // them to 'idle', where the AI walks them out of the ring before the release
+      // fires. The ballistic release clears grabbedBy itself.
+      this.grappling = false;
       this.state = 'deliver'; this.stateTime = 0;
       opp.state = 'grabbed'; opp.grappleStage = 4;
       const sx = Math.sign(this.x) || (this.dir >= 0 ? 1 : -1);
@@ -32723,7 +33258,7 @@ function _tryEscape(defender, by){
       this.zone = 'FLOOR'; this.apronSide = null;
       // CANONICAL FLOOR HEIGHT: was -0.72 here but -0.85 in five other paths (ragdoll floor, throws,
       // knockdowns) — that mismatch rendered FLOOR fighters at the wrong depth = "waist-deep" clip.
-      this.zoneY = (window.ZONE_Y ? ZONE_Y.FLOOR : ((typeof FLY!=='undefined') ? FLY : -0.85));
+      this.zoneY = (window.ZONE_Y ? ZONE_Y.FLOOR : ((typeof FLY!=='undefined') ? FLY : -1.0668));
     }
     this._zoneHold = 0;
   };
@@ -40630,7 +41165,7 @@ window.BANNON_PROPS = (function(){
           box.setFromObject(obj); var ctr=new THREE.Vector3(); box.getCenter(ctr);
           var g=new THREE.Group(); g.add(obj);
           obj.position.set(-ctr.x, -box.min.y, -ctr.z);          // rest on the floor
-          g.position.set(x, (spec.prop?-0.85:-0.83), z);          // ringside floor level
+          g.position.set(x, (spec.prop?(window.ZONE_Y?window.ZONE_Y.FLOOR:-1.0668):(window.ZONE_Y?window.ZONE_Y.FLOOR:-1.0668)+0.02), z);          // ringside floor level (measured -1.0668)
           scene.add(g);
           var it={ key:key, spec:spec, g:g, holder:null, integrity:spec.integrity||100, broken:false, home:[x,z] };
           if(spec.prop==='table'){ box.setFromObject(g); it.topY=box.max.y; it.half={x:(box.max.x-box.min.x)/2, z:(box.max.z-box.min.z)/2}; }
@@ -41927,7 +42462,7 @@ window.BANNON_FX = (function(){
       if(e.life<=0){ try{ scene.remove(e.P); e.P.geometry.dispose(); e.P.material.dispose(); }catch(_){} smokeParts.splice(k,1); } }
   }
   // stage pyro line (both ramp pillars fire)
-  function stagePyro(){ if(!fxAllowed()) return; const HZ=(typeof ARENA_HALF_Z!=='undefined'?ARENA_HALF_Z:2.2); const sz=-(HZ+8.5)+2.1;
+  function stagePyro(){ if(!fxAllowed()) return; const HZ=(typeof ARENA_HALF_Z!=='undefined'?ARENA_HALF_Z:2.98); const sz=-(HZ+8.5)+2.1;
     const acc=(window.ARENA_PRESETS[window.ARENA_PRESET]||{}).accent||0xffaa22;
     pyroBurst(-1.6,sz,acc,80); pyroBurst(1.6,sz,acc,80); smokePuff(0,sz); }
   return { pyroBurst, smokePuff, step, stagePyro, openWindow, closeWindow, ceremony, fxAllowed,
@@ -41975,7 +42510,7 @@ window.BANNON_ENTRANCE = (function(){
     if(window.BANNON_FX&&window.BANNON_FX.openWindow) window.BANNON_FX.openWindow(8);     // outro FX window
     setTimeout(function(){ try{ window.BANNON_FX && window.BANNON_FX.closeWindow(); }catch(e){} }, 8100);
     if(window.BANNON_TRON){ window.BANNON_TRON.set(nm+' WINS'); window.BANNON_TRON.entrance(nm); }
-    if(window.BANNON_FX){ const HZ=(typeof ARENA_HALF_Z!=='undefined'?ARENA_HALF_Z:2.2);
+    if(window.BANNON_FX){ const HZ=(typeof ARENA_HALF_Z!=='undefined'?ARENA_HALF_Z:2.98);
       window.BANNON_FX.pyroBurst(-2,HZ,0xffdd33,90); window.BANNON_FX.pyroBurst(2,HZ,0xffdd33,90); window.BANNON_FX.stagePyro(); }
   }catch(e){} }
   return { play, victory, runTimeline };
@@ -41984,7 +42519,7 @@ window.BANNON_ENTRANCE = (function(){
     // FX window spans the authored timeline + tail, then slams shut (owner: pyro ENDS at specific times)
     try{ const maxT=Math.max.apply(null, tl.map(c=>c.t||0)); if(window.BANNON_FX&&window.BANNON_FX.openWindow) window.BANNON_FX.openWindow(Math.min(maxT+3, 20)); }catch(e){}   // capped: a cue authored at 60s used to hold the window open for 63 seconds
     if(window.BANNON_TRON) window.BANNON_TRON.entrance(name);
-    tl.forEach(c=>{ setTimeout(()=>{ try{ const HZ=(typeof ARENA_HALF_Z!=='undefined'?ARENA_HALF_Z:2.2); const acc=(window.ARENA_PRESETS[window.ARENA_PRESET]||{}).accent||0xffaa22;
+    tl.forEach(c=>{ setTimeout(()=>{ try{ const HZ=(typeof ARENA_HALF_Z!=='undefined'?ARENA_HALF_Z:2.98); const acc=(window.ARENA_PRESETS[window.ARENA_PRESET]||{}).accent||0xffaa22;
       if(c.type==='PYRO') window.BANNON_FX.stagePyro();
       else if(c.type==='PYRO_RING'){ window.BANNON_FX.pyroBurst(-2,HZ,acc,80); window.BANNON_FX.pyroBurst(2,HZ,acc,80); }
       else if(c.type==='SMOKE') window.BANNON_FX.smokePuff(0,-(HZ+6));
@@ -47655,7 +48190,7 @@ console.log('%c[BANNON_MOVEPOOL] 104 MDickie moves now reachable by position —
     var side=(target && target.x>=0)?1:-1;
     var half=(window.RING_HALF!=null?window.RING_HALF:3.5);
     f.x=side*(half+0.9); f.z=(target?target.z:0);
-    try{ f.zone='FLOOR'; f.zoneY=(window.ZONE_Y?window.ZONE_Y.FLOOR:-0.85); }catch(e){}
+    try{ f.zone='FLOOR'; f.zoneY=(window.ZONE_Y?window.ZONE_Y.FLOOR:-1.0668); }catch(e){}
     try{ if(f._autoZoneFromPosition) f._autoZoneFromPosition(); }catch(e){}
     fighters.push(f);
     // HIS BODY, NOT A TUBE. The run-in spawned through dressFighter alone, and dressFighter only
@@ -53412,7 +53947,7 @@ window.__deriveVariant = async function(key){
     if (!f) return false;
     ST.phase = 'entrance'; ST.who = f; ST.since = now();
     try{
-      f.x = 0; f.z = stageZ() + 1.4; f.zone = 'FLOOR'; f.zoneY = (window.ZONE_Y ? window.ZONE_Y.FLOOR : -0.85);
+      f.x = 0; f.z = stageZ() + 1.4; f.zone = 'FLOOR'; f.zoneY = (window.ZONE_Y ? window.ZONE_Y.FLOOR : -1.0668);
       f.state = 'idle'; f.stateTime = 0; f.vx = 0; f.vz = 0;
       f.facing = -Math.PI / 2;                      // looking down the ramp at the ring
       f.ragdoll = false;
@@ -53451,7 +53986,7 @@ window.__deriveVariant = async function(key){
     if (what === 'ring'){
       // hand off to the REAL ring-in path rather than teleporting: walk to the apron and let
       // zoneAction climb through the ropes exactly as it does any other time.
-      try{ f.z = rampMouth(); f.zone = 'FLOOR'; f.zoneY = (window.ZONE_Y ? window.ZONE_Y.FLOOR : -0.85); if (f.zoneAction) f.zoneAction(); }catch(e){}
+      try{ f.z = rampMouth(); f.zone = 'FLOOR'; f.zoneY = (window.ZONE_Y ? window.ZONE_Y.FLOOR : -1.0668); if (f.zoneAction) f.zoneAction(); }catch(e){}
       finish();
     } else if (what === 'skip'){
       try{ f.x = 0; f.z = HZ() * 0.55; f.zone = 'RING'; f.zoneY = (window.ZONE_Y ? window.ZONE_Y.RING : 0); f.state = 'idle'; }catch(e){}
@@ -55626,7 +56161,7 @@ window.__deriveVariant = async function(key){
         var g0 = ST.gen;
         gltf('assets/models/props/mdickie/table.glb', function(o){
           var h = A(); if(!h || !o || g0 !== ST.gen) return;
-          h.add(own(fitTo(o, 0.95, sp[0], FY()-0.85, sp[1])));    // ringside floor, not the mat
+          h.add(own(fitTo(o, 0.95, sp[0], FY()+(window.ZONE_Y?window.ZONE_Y.FLOOR:-1.0668), sp[1])));    // ringside floor, not the mat
         });
         try{ if(window.BANNON_PROPS) window.BANNON_PROPS.register('table', sp[0], sp[1], { state:'standing' }); }catch(e){}
         // the weapons tick owns the 350N shatter, so the table has to exist THERE too or going
@@ -55647,7 +56182,7 @@ window.__deriveVariant = async function(key){
         var g0 = ST.gen;
         gltf('assets/models/props/mdickie/chair.glb', function(o){
           var h = A(); if(!h || !o || g0 !== ST.gen) return;
-          h.add(own(fitTo(o, 0.9, x, FY()-0.85, z)));
+          h.add(own(fitTo(o, 0.9, x, FY()+(window.ZONE_Y?window.ZONE_Y.FLOOR:-1.0668), z)));
         });
         try{ if(window.BANNON_PROPS) window.BANNON_PROPS.register('chair', x, z, { state:'closed' }); }catch(e){}
         try{ if(window.BANNON_MDICKIE && window.BANNON_MDICKIE.spawnWeapon) window.BANNON_MDICKIE.spawnWeapon('chair', x, z); }catch(e){}
@@ -55682,7 +56217,7 @@ window.__deriveVariant = async function(key){
     var gF = ST.gen;
     gltf('assets/models/env/mdickie/world/ht3/Flame_Thrower.glb', function(o){
       if(!o || gF !== ST.gen) return; var hh = A(); if(!hh) return;
-      hh.add(own(fitTo(o, 1.5, -(HX()+1.6), FY()-0.85, -(HZ()+1.6))));
+      hh.add(own(fitTo(o, 1.5, -(HX()+1.6), FY()+(window.ZONE_Y?window.ZONE_Y.FLOOR:-1.0668), -(HZ()+1.6))));
     });
     ST.fire = { group:g, planes:planes, t:0 };
     ST.built.push('fire');
@@ -55694,7 +56229,7 @@ window.__deriveVariant = async function(key){
     gltf('assets/models/env/mdickie/world/ht3/Coffin.glb', function(o){
       var h = A(); if(!h || !o || gC !== ST.gen) return;
       var x = 0, z = HZ()+2.1;
-      h.add(own(fitTo(o, 0.62, x, FY()-0.85, z)));
+      h.add(own(fitTo(o, 0.62, x, FY()+(window.ZONE_Y?window.ZONE_Y.FLOOR:-1.0668), z)));
       ST.casket = { x:x, z:z, open:true, inside:null, closing:0 };
     });
     // the state exists even if the mesh is still loading, so the win condition never waits on the net
@@ -55754,7 +56289,7 @@ window.__deriveVariant = async function(key){
         f._roofFell = true;
         f._onProp = null; f._onTop = false; f.airLift = 0;
         f.zone = 'FLOOR';
-        f.zoneY = (window.ZONE_Y ? window.ZONE_Y.FLOOR : -0.85);   // zone and height move together
+        f.zoneY = (window.ZONE_Y ? window.ZONE_Y.FLOOR : -1.0668);   // zone and height move together
         try{ if(f.ragdollOn) f.ragdollOn(); else f.ragdoll = true; }catch(e){}
         try{ f.hp = Math.max(1, (f.hp||100) - 220); f.poise = 0; }catch(e){}
         say('OFF THE TOP OF THE CELL!', nameOf(f));
@@ -57510,7 +58045,7 @@ window.__deriveVariant = async function(key){
    metres up the aisle and drop him thirty metres in the air. So the walk is rebuilt here in the
    engine's own units, off the arena's REAL geometry: buildArenaStage puts the stage at
    z = -(HZ + 8.5) with a ramp running from it to the ring, and ZONE_Y already defines RING 0 /
-   APRON 0 / FLOOR -0.85.
+   APRON 0 / FLOOR -1.0668.
 
    THE VICTORY HALF IS NOT BROKEN, and saying so matters more than shipping a fix. Measured:
    declareWinner fired 5 times, endRound once, endMatch zero, winnerMenu never shown -- which LOOKS
@@ -57535,7 +58070,7 @@ window.__deriveVariant = async function(key){
   }
   function fighters_(){ var f = grab('fighters'); return (f && f.length) ? f : []; }
   function HZ(){ var v = grab('ARENA_HALF_Z'); return (typeof v === 'number' && v > 0) ? v : 2.2; }
-  function zoneY(k){ try{ return (window.ZONE_Y && window.ZONE_Y[k] != null) ? window.ZONE_Y[k] : (k==='FLOOR'?-0.85:0); }catch(e){ return 0; } }
+  function zoneY(k){ try{ return (window.ZONE_Y && window.ZONE_Y[k] != null) ? window.ZONE_Y[k] : (k==='FLOOR'?-1.0668:0); }catch(e){ return 0; } }
 
   // the arena's own stage position, so the walk starts where the ramp actually is
   function stageZ(){ return -(HZ() + 8.5); }
@@ -58385,7 +58920,7 @@ window.__deriveVariant = async function(key){
    and floor to apron and floor to ring and climbing to top rope styles like WWE games."
 
    WHAT IT DOES TODAY, measured: a zone change is a PURE Y LERP on root.position.y. `_smoothZoneY`
-   eases between ZONE_Y.RING 0 and ZONE_Y.FLOOR -0.85 at 8/s down and 6/s up, and that is the whole
+   eases between ZONE_Y.RING 0 and ZONE_Y.FLOOR -1.0668 at 8/s down and 6/s up, and that is the whole
    transition. The body holds whatever pose it already had and GLIDES, like a lift. Nobody ducks
    through the ropes, nobody drops off the apron, nobody slides back in. The earlier fix in this
    area was about the FLOOR height being wrong (the waist-deep clip) -- it made the glide correct,
@@ -58422,7 +58957,7 @@ window.__deriveVariant = async function(key){
   var ST = { started:0, completed:0, byRoute:{}, byStyle:{}, clipUsed:0, lastPhase:null };
 
   function lex(n){ try{ return (new Function('try{ return typeof '+n+'!=="undefined"?'+n+':null; }catch(e){ return null; }'))(); }catch(e){ return null; } }
-  function zoneY(k){ try{ return (window.ZONE_Y && window.ZONE_Y[k] != null) ? window.ZONE_Y[k] : (k==='FLOOR'?-0.85:0); }catch(e){ return 0; } }
+  function zoneY(k){ try{ return (window.ZONE_Y && window.ZONE_Y[k] != null) ? window.ZONE_Y[k] : (k==='FLOOR'?-1.0668:0); }catch(e){ return 0; } }
   function floorY(){ try{ var R = lex('RING'); return (R && R.floorY != null) ? R.floorY : 0; }catch(e){ return 0; } }
 
   // phase = [name, seconds, heightFraction(0..1 of the way to the destination), lean]
@@ -60792,7 +61327,7 @@ window.__deriveVariant = async function(key){
       // and 2.5 m behind the stage deck so the walker does not spawn inside him either.
       if (on){ if (!f.__seqHold){ f.__seqHold = { x:f.x, z:f.z, zone:f.zone, zoneY:f.zoneY, ent:!!f._entering }; }
                f.x = 0; f.z = ((window.BANNON_WALKOUT && window.BANNON_WALKOUT.stageZ) ? window.BANNON_WALKOUT.stageZ() : -9) - 2.5;
-               f.zone = 'FLOOR'; f.zoneY = (window.ZONE_Y && window.ZONE_Y.FLOOR != null) ? window.ZONE_Y.FLOOR : -0.85;
+               f.zone = 'FLOOR'; f.zoneY = (window.ZONE_Y && window.ZONE_Y.FLOOR != null) ? window.ZONE_Y.FLOOR : -1.0668;
                f._entering = true; }
       else if (f.__seqHold){ var H0 = f.__seqHold; f.x = H0.x; f.z = H0.z;
                if (H0.zone){ f.zone = H0.zone; f.zoneY = H0.zoneY; } f._entering = H0.ent; f.__seqHold = null; }
@@ -63003,7 +63538,7 @@ window.__deriveVariant = async function(key){
       var hx = (typeof ARENA_HALF   !== 'undefined') ? ARENA_HALF   : 3.2;
       var hz = (typeof ARENA_HALF_Z !== 'undefined') ? ARENA_HALF_Z : 2.2;
       return Math.abs(f.x) <= hx + 0.25 && Math.abs(f.z) <= hz + 0.25 &&
-             (typeof f.y !== 'number' || f.y > -0.4);      // -0.85 is the FLOOR zone, i.e. outside
+             (typeof f.y !== 'number' || f.y > -0.4);      // -1.0668 is the FLOOR zone, i.e. outside
     }catch(e){ return false; }
   }
   function ringReady(){
