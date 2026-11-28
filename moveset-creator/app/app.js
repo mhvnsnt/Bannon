@@ -2992,7 +2992,7 @@ function startPreview(moveId, opts) {
       bannonModel.rotation.set(0, 0, 0);
     }
     function begin() {
-      preview = { moveId: moveId, clip: clip, start: performance.now(), bones: bones, base: base };
+      preview = { moveId: moveId, clip: clip, start: performance.now(), bones: bones, base: base, hipsConvert: hipsConvertFor(clip), root0Q: root0QsFor(clip) };
       previewChip("PREVIEWING: " + name.toUpperCase(), true);
       /* Clips drive Mixamo bone names — only the Bannon body can play
          them. Swap the display body to Bannon for playback; the KoC2
@@ -3097,6 +3097,66 @@ function stopPreview() {
    loop every frame. Quaternions are RELATIVE to bind pose (base * clip);
    positions are RELATIVE to bind position (base + clip) — see
    PREVIEW_CLIPS.md. */
+/* C3 variant conversion (creator-player fix): the universal rest frame's
+   Hips rotation is RotZ 90 deg; the universal J_Root rest is RotX 180 deg.
+   Constants as quats (x, y, z, w). */
+var _C3_RU = null, _C3_RROOT = null;      // built lazily (THREE may not be loaded yet)
+var _pq3 = null, _pq4 = null, _pq5 = null;
+/* Does this clip need its Hips q converted from the universal rest frame to
+   the Mixamo frame? Declared variant only — the shipped set declares it
+   cleanly on every file (890 pairs: quat_bind 'universal 175-joint rig bind
+   pose'; 136 solos: variant 'mixamo-rest ...' / quat_bind 'Mixamo rest ...';
+   newer pair builds: retarget_variant 'universal'). A file that declares
+   neither is left alone (current behaviour preserved). */
+function hipsConvertFor(clip) {
+  var rt = (clip && clip._retarget) || {};
+  var isMixamo = rt.retarget_variant === "mixamo"
+    || (typeof rt.variant === "string" && rt.variant.indexOf("mixamo") === 0)
+    || (typeof rt.quat_bind === "string" && rt.quat_bind.indexOf("Mixamo") >= 0);
+  var isUniversal = rt.retarget_variant === "universal"
+    || rt.quat_bind === "universal 175-joint rig bind pose";
+  return isUniversal && !isMixamo;
+}
+/* First _root key q per performer role, cached at play time (q_root(0) for
+   the relative-root C3 term). Missing _root = identity root-rel (the
+   retargeter's own fallback). */
+function root0QsFor(clip) {
+  var out = {};
+  (clip.performers || []).forEach(function (perf) {
+    var rk = perf._root;
+    if (rk && rk.length && rk[0].q) out[perf.role] = { x: rk[0].q[0], y: rk[0].q[1], z: rk[0].q[2], w: rk[0].q[3] };
+  });
+  return out;
+}
+/* Convert one sampled universal Hips q to the Mixamo frame at clip time t.
+   q_u is the sampled clip q (a THREE.Quaternion, not modified). Returns a
+   shared temp quaternion — copy it before the next call. */
+function c3HipsQ(perf, t, q_u) {
+  if (!_C3_RU) { _C3_RU = new THREE.Quaternion(0, 0, 0.7071067811865476, 0.7071067811865476); _C3_RROOT = new THREE.Quaternion(1, 0, 0, 0); }
+  if (!_pq3) { _pq3 = new THREE.Quaternion(); _pq4 = new THREE.Quaternion(); _pq5 = new THREE.Quaternion(); }
+  /* q_root_rel = q_root(0)^-1 @ q_root(t); _root sampled at the same t. */
+  var rk = perf._root, qrel;
+  if (rk && rk.length) {
+    var i = 0;
+    while (i < rk.length - 1 && rk[i + 1].t <= t) i++;
+    var r0 = rk[i], r1 = rk[Math.min(i + 1, rk.length - 1)];
+    var span = (r1.t - r0.t) || 1;
+    var f = Math.max(0, Math.min(1, (t - r0.t) / span));
+    _pq3.set(r0.q[0], r0.q[1], r0.q[2], r0.q[3]);
+    _pq4.set(r1.q[0], r1.q[1], r1.q[2], r1.q[3]);
+    _pq3.slerp(_pq4, f);
+    var q0 = preview.root0Q && preview.root0Q[perf.role];
+    if (q0) _pq4.set(q0.x, q0.y, q0.z, q0.w).invert().multiply(_pq3);
+    else _pq4.identity();
+    qrel = _pq4;
+  } else {
+    _pq4.identity();
+    qrel = _pq4;
+  }
+  /* q_mixamo = R_root_rest @ q_root_rel @ R_u @ q_u @ R_u */
+  _pq5.copy(_C3_RROOT).multiply(qrel).multiply(_C3_RU).multiply(q_u).multiply(_C3_RU);
+  return _pq5;
+}
 var _pq1 = null, _pq2 = null;  // allocated lazily (THREE may not be loaded yet)
 function samplePreview() {
   if (!preview || !preview.clip) return;
@@ -3135,6 +3195,16 @@ function samplePreview() {
         _pq1.set(k0.q[0], k0.q[1], k0.q[2], k0.q[3]);
         _pq2.set(k1.q[0], k1.q[1], k1.q[2], k1.q[3]);
         _pq1.slerp(_pq2, f);
+        /* C3 variant: universal-variant clips (the 890 pair files) carry the
+           Hips q in the universal rest frame (RotZ 90 deg); the creator body
+           is Mixamo-rigged (Hips rest identity). Playing the universal q
+           verbatim rolls the pelvis ~180 deg about the spine axis. Convert
+           the Hips q to the Mixamo frame per frame — exact, root sampled at
+           the same t (retarget_animit.py mixamo branch). Only when the clip
+           declares universal (preview.hipsConvert); mixamo clips (the 136
+           solos) already carry the correct q and pass through untouched.
+           Hips p is already world-frame and unchanged. */
+        if (preview.hipsConvert && bname === "mixamorigHips") _pq1.copy(c3HipsQ(perf, t, _pq1));
         bone.quaternion.copy(base[bname].q).multiply(_pq1);
       }
       if (k0.p && k1.p) {
