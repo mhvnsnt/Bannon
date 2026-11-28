@@ -1,0 +1,19 @@
+2K26 assembly brick: BANNON_ASSEMBLY2K26 runtime lookups (lane f)
+
+Splices the BANNON_ASSEMBLY2K26 brick byte-identically into
+BANNON_v150.html + BANNON_v150.src.html (PR #196 pattern: before the
+closing </html>), plus the brick source at
+tools/bricks-2k26/BANNON_ASSEMBLY2K26.html.
+
+The brick loads the decoded 2K26 assembly tables (PR #325) lazily and
+best-effort — a missing file is a clean false, never a throw — and
+exposes:
+- getCharacter / getAttire / getAttireCount / getCharacterName
+- getArenaDefinition / getArenaSlots
+- getProp / getPropName
+- getMovie / getTronPackage
+- getCostume
+- glbCandidatePath (conventional GLB path for an attire's base .mcd;
+  caller must verify existence — most stock .mcds are still unconverted)
+
+Kill switch: window.BANNON_ASSEMBLY2K26_ENABLED = false.

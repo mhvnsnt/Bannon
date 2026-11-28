@@ -1,0 +1,17 @@
+{
+  "name": "BANNON_AUDIO_2K26",
+  "file": "BANNON_AUDIO_2K26.js",
+  "originalSpan": "NEW MODULE (lane (d) AUDIO, full 2K26 pull, 2026-11-22) — no pre-extraction span. Spliced at <!--@BANNON_MODULES@--> after BANNON_WH_PHYSICS (last inlined module in the dist). First real audio samples in the game: crowd beds (3 heat tiers, crossfaded by live match heat), crowd pops (crowdReaction wrap), tiered hit sounds (registerHit wrap, fires only when hitConnected flips false->true), winner pop (declareWinner wrap), and 2K26 entrance themes registered into BANNON_JUKEBOX + the missing playEntrance()/entranceFor() APIs the Universe shell already calls (they silently never played). Clips decoded from the 2K26 fg-03 sound banks with vgmstream (Wwise Vorbis .wem -> normalized .ogg, assets/audio/2k26/). Jukebox attach is deferred (the jukebox IIFE runs after the marker).",
+  "lines": 320,
+  "dependsOn": [],
+  "dependents": [],
+  "extractionCommit": "n/a — new module, not an extraction",
+  "states": {
+    "SOURCE_SAFE": "yes — a self-contained IIFE; wraps 3 engine functions by delegation (original first, audio second, return value preserved) and defers the jukebox attach to a 500ms poll (max 60s). Every hook guarded (typeof checks, try/catch, install-once flags); a missing engine function or clip degrades to silence, never a boot failure. No visuals, no on-screen text.",
+    "DEPENDENCY_SAFE": "yes — wraps only functions defined before the splice point (registerHit 12325, crowdReaction 14416, declareWinner 16659/41622; later declareWinner wraps chain on top of this one) and reads only window state (Crowd.momentum 44210, __crowdHype 14415, gameState 3522) inside tick functions that run after the full script loads. The jukebox attach waits for window.BANNON_JUKEBOX (IIFE at 42994, after the marker).",
+    "BUILD_SAFE": "NO — not via the build script on this branch: the committed src is ~2,920 lines behind the dist (pre-existing drift on muse/web-upgrade; only the integration branch is in sync), so a fresh build would delete ~2,751 lines of real engine work. The dist change here is a byte-exact hand-splice of this module file at the end of the inlined module block (after BANNON_WH_PHYSICS, before BANNON_RULES) — verified +320/-0, module bytes identical to this file, prefix/suffix byte-identical. When the src/dist reconcile lands, the build regenerates the dist from src+modules and this module flows through the manifest automatically.",
+    "BEHAVIOR_VERIFIED": "yes — node harness (audio/harness-audio2k.cjs) runs the module in a vm sandbox with stubbed engine + stub Audio: 29/29 checks pass (hooks install + chain, heavy/light hits fire only on connects, whiffs silent, pops fire by intensity with a 0.3 threshold, winner pop + heat pin, beds start in fight state and crossfade quiet->loud as heat rises, jukebox playEntrance/entranceFor added and working, volume/enable persist). No live in-game check yet — queued for the v3 deploy (parent arranges the browser run; this lane is a subagent without browser access).",
+    "DEVICE_VERIFIED": "no — needs a real device run"
+  },
+  "moduleSourceSha256": "PLACEHOLDER — computed at push time from the final module file"
+}

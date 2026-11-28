@@ -1,0 +1,28 @@
+2K26 arena data (part 2): full 197 ArenaDefinitions (raw + resolved), per-arena PostProcess, HANDOFF
+
+Full-pull program, lane (e2) arena-files. Decoded DATA only — no engine
+changes.
+
+- ArenaDefinitions, FULL SET (197: bf01 189 + bf03 32, 24 overlap, bf03
+  wins): raw companion (hashes + refs) at
+  assets/reference/wwe2k26/arenas/wwe2k26-arena-definitions-raw.json,
+  and the RESOLVED file assets/data/wwe2k26-arena-definitions.json
+  extended from lane (f)'s 32 (PR #325) to 197 via the same FNV-1a 64
+  join (1,797 resolved / 0 unresolved of 1,940 slots; the 143 slots
+  without a part file are the kind-7 crowd-set name slots + 4
+  variant-only slots, as in the source).
+  ArenaData ids 92/93 have NO definition in either CAK (verified).
+- PostProcess: per-arena lighting/grade settings (192 numbered + 7
+  named, bf01+bf03) at
+  assets/reference/wwe2k26/arenas/wwe2k26-arena-postprocess.json.
+  f32-decoded; RGB triples verified (f10.f1 ambient/fog color).
+- HANDOFF: docs/2K26-ARENA-CROWD-HANDOFF.md — the crowd/arena
+  program's build guide (what landed, where, formats, join keys,
+  what's blocked).
+
+Pull notes: the GameDrive bakedfile01.cak does NOT work with the CAK
+pipeline (key unrecovered, 0-byte decompress on every protected file);
+the fg-01 re-extract via unarc/Wine (pull-arena-bf01.sh, adapted from
+the models lane's pull-weapons-bf01.sh) produces a working CAK.
+cak-verify.js clean on both selections (189 + 183); CAK deleted after
+(streaming pattern).
