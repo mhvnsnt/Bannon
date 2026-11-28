@@ -1,0 +1,36 @@
+2K26 table decode: character assembly, props, arenas, movies, logos, belts, params (lane f)
+
+Decodes WWE 2K26 v1.06 (FitGirl) data tables into runtime JSONs + docs.
+Decoder: tools/jsfb/jsfb_dump.py (recursive FlatBuffers walker, no schema)
++ tools/jsfb/params_probe.py (memoized structural probe for group files).
+
+KEY FINDING: table cross-references are u64 FNV-1a 64 hashes of the
+LOWERCASED catalog path — proven by joining against all 7 known CAK
+catalogs (52,119 paths). PropsData f4/f5 resolve 808/808, ArenaData
+f99/f102 resolve 196/196. Unresolved hashes point at the 7 unmapped
+Tier 4 CAKs (bf51 corrupt in FitGirl; see docs/2K26-CAK-CATALOG.md).
+
+Landed:
+- character assembly: 567 chars / 796 attires (CharacterMapping +
+  CostumesTable join 99.6%), 922 char profiles, 419 charId->name
+  (SuperstarLogos f0 = charId*100)
+- props: 859 props, 100% model-field resolution (mcd/mtls/jsfb/ycl)
+- arenas: 32 ArenaDefinition slot tables (SummerSlam 621 worked example;
+  slot ids earned from resolved part paths)
+- movies: 3,582 registry rows + 524 tron packages (94.2% join)
+- logos: 4 tables (472 superstar names, 1,549 crowd signs, 383 arena,
+  698 WWE designs)
+- belts: 112 belts + 159 parts
+- params: GameplayGroup (74 sections) + MotionParameterGroup (11 sections)
+  as structural probes — section semantics UNLABELED (no schema ships)
+- misc: tag finishers, star phrases (+SDB text 59/59), battle pass,
+  cutscene registry (2,252), correlation control, + more
+
+Docs: 2K26-CHARACTER-ASSEMBLY.md, 2K26-ARENA-ASSEMBLY.md (builds on
+merged #312 ring assembly), 2K26-TABLE-DECODE-STATUS.md (all 197 bf02
+tables: decoded/landed/owner/blocked).
+
+NOT redone: SDB (#257), CAW jtables (#224/#257), part names (#258),
+movesets (lane c), Orion/island (#197), ring assembly (#312).
+ArenaData decode itself is lane (e)'s — this PR lands only the hash-join
+field labels in the assembly doc.

@@ -1,0 +1,28 @@
+2K26 arena data (part 2c-1): PropsSets 88 -> 102 (bf03 announce tables,
+steel barricades, Orion, Showcase) + Inferno match def
+
+Extends the bf02 PropsSet file with the 14 bf03 sets — all NEW names,
+zero overlap with the 88:
+  - 6 Create-A-Arena announce-table variants (single/double x
+    plain/curved/emissive) — the announce tables for the creator lane
+    (Mars's 2026-11-22 order: place from the 2K26 files' own assembly
+    data)
+  - 3 Classic announce-table + steel-barricade sets (incl. champion
+    pedestal variant)
+  - 3 Orion (Island) sets, 2 Showcase sets (Match 8, Orange Ladders)
+Per-set `cak` provenance added (bf03 wins on overlap in the future
+bf01 merge, with the older version kept when it differs).
+  assets/reference/wwe2k26/arenas/wwe2k26-arena-propsets.json
+
+New: Inferno match definition (bf03, 23,704 B) compacted generically
+(fire-zone defs + setup tables; field semantics unverified — no schema
+ships with the game; the bf01 copy lands in PR #2c-2 for comparison).
+  assets/reference/wwe2k26/arenas/wwe2k26-inferno-match.json
+
+Docs updated (docs/2K26-ARENA-CROWD-DATA.md, docs/2K26-ARENA-CROWD-HANDOFF.md).
+
+PR #2c-2 (bf01 Environment remainder: 149 files — CAA templates,
+GameAreaCollisions, EnvironmentSetup, ParticleSet, 106 PropsSets) is
+queued on the VM: pull script + selection already staged at
+/data/2k/extracted/pull-arena-bf01b.sh, blocked only on the audio
+lane's fg-03 unarc batches (two unarc jobs must never run at once).

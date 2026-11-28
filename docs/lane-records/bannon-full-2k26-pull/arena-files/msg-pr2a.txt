@@ -1,0 +1,24 @@
+2K26 arena data (part 2a, interim): ArenaDefinitions raw (bf03), PostProcess (bf03), HANDOFF doc
+
+Full-pull program, lane (e2) arena-files. Decoded DATA only — no engine
+changes. Interim landing: the bf01 pull is running on the Oracle VM but
+SSH to the VM has been down since ~10:14 EST (TCP connects, no SSH
+banner — VM wedged under load; the nohup'd pull keeps running). Landing
+what is in hand now rather than holding it; PR #2b extends both files
+to the full bf01+bf03 set when SSH recovers.
+
+- assets/reference/wwe2k26/arenas/wwe2k26-arena-definitions-raw.json:
+  32 ArenaDefinitions (bf03), raw u64 part hashes + 6 refs pairs per
+  def. Companion to lane (f)'s resolved
+  assets/data/wwe2k26-arena-definitions.json (#325).
+- assets/reference/wwe2k26/arenas/wwe2k26-arena-postprocess.json:
+  per-arena lighting/grade settings, 116 files (109 numbered + 7
+  named, bf03). f32-decoded; RGB triples verified (f10.f1
+  ambient/fog color, e.g. 00023 = [200,200,250]).
+- docs/2K26-ARENA-CROWD-HANDOFF.md: the crowd/arena program's build
+  guide — what landed, where, formats, join keys, what's blocked.
+- docs/2K26-ARENA-CROWD-DATA.md: updated (2a landed / 2b pending).
+
+PR #2b (pending): defs-raw 32 -> 197, PostProcess 116 -> 199, resolved
+defs 32 -> 197, docs updated. All scripts ready in the lane workdir
+(build_compact.py, tools/build_arena_defs_full.py, tools/land_pr.py).

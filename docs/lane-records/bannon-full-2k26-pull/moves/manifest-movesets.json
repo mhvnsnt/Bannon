@@ -1,0 +1,2764 @@
+{
+ "branch": "muse/full-2k26-movesets-673",
+ "base": "muse/web-upgrade",
+ "checkpoint": "/home/hatch/workspace/bannon-full-2k26-pull/moves/push-movesets.json",
+ "commit_msg": "Full 2K26 moveset library: all 673 wrestlers x 358 slots + MoveSetPatch decoded\n\nEvery wrestler in WWE 2K26 has a moveset in 358 numbered slots. This lands\nALL of them (673 wrestlers, 156,905 assigned moves) decoded from the real\nCharMoveSetDataTable.jsfb + CAMMoveData.jsfb, with the data layer, the\neditor panel, and the game's own MoveSetPatch folded in.\n\n- assets/moves/moveset-2k26/: 2k26-moves.json (14,999 records), slot-map.json,\n  roster-2k26.json, 673 moveset files + 3 Pancrase, index.json, sources/\n  (pre-patch dump + MoveSetPatch.jsfb for provenance)\n- src/data/moveset2k26.ts: roster, slot map, lazy per-wrestler loading,\n  deriveCuratedMoveset() bridge (358 -> 109). The 109-slot system\n  (moveset2k.ts) is UNTOUCHED; the 358 slots are never renumbered.\n- src/components/MovesetBrowser.tsx: \"2K26 full movesets\" panel (read-only\n  browse by situation + copy-curated-109 into the editor).\n- MoveSetPatch.jsfb DECODED (536B, 9 records): a conditional patch \u2014 a slot\n  changes only when its current move equals the record's expected move.\n  Applied: 38 slot changes across 38 files (Nakamura slot 15, Reigns slot\n  258, Big Boot unification at slot 33 x3, announce-table slot 181 x33).\n  3 slot-34 records did not apply (condition failed). Full record in\n  moveset-patch.json; decoder in tools/moves/decode_moveset_patch.py.\n\nVerification: data-layer tsc 5.5.4 strict 0 errors (against live head deps);\npatched browser has zero NEW errors vs the unpatched baseline; all 9 patch\nanchors matched exactly once; slot counts asserted (156,905 assigned);\ndecoder re-run is a no-op. See docs/moves/MOVESET_2K26_LIBRARY.md.\n",
+ "files": [
+  {
+   "repo": "assets/moves/moveset-2k26/2k26-moves.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/2k26-moves.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/README.md",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/README.md"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/gaps.md",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/gaps.md"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/index.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/index.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/moveset-patch.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/moveset-patch.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/roster-2k26.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/roster-2k26.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/slot-map.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/slot-map.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/100_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/100_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1010_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1010_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1011_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1011_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1012_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1012_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1013_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1013_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1014_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1014_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1015_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1015_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/101_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/101_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1025_cody_rhodes.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1025_cody_rhodes.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1026_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1026_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1027_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1027_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1028_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1028_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1029_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1029_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/102_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/102_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1031_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1031_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1032_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1032_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1034_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1034_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1036_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1036_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1037_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1037_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1038_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1038_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1039_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1039_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/103_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/103_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1042_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1042_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1043_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1043_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1045_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1045_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1046_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1046_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1048_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1048_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1051_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1051_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1052_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1052_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1054_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1054_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1055_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1055_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1059_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1059_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/105_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/105_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1060_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1060_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1061_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1061_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1062_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1062_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1063_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1063_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1064_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1064_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1065_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1065_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1066_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1066_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1067_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1067_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1068_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1068_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1069_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1069_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/106_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/106_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1070_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1070_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1071_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1071_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1072_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1072_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1073_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1073_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1074_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1074_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1075_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1075_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1076_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1076_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1077_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1077_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1078_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1078_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1079_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1079_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/107_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/107_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1080_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1080_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1081_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1081_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1082_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1082_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1083_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1083_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1084_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1084_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1085_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1085_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1086_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1086_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1087_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1087_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1088_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1088_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1089_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1089_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/108_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/108_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1090_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1090_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1091_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1091_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1092_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1092_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1093_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1093_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1094_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1094_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1095_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1095_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1096_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1096_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1097_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1097_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1098_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1098_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1099_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1099_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/109_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/109_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1101_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1101_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1102_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1102_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1103_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1103_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1104_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1104_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1105_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1105_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1110_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1110_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1112_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1112_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1113_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1113_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1114_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1114_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1115_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1115_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1116_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1116_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1117_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1117_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1124_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1124_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1127_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1127_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1128_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1128_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1129_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1129_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/114_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/114_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1157_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1157_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1158_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1158_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1168_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1168_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/116_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/116_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1180_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1180_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/118_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/118_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/119_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/119_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1205_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1205_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1206_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1206_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1207_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1207_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1208_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1208_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1209_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1209_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/120_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/120_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1210_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1210_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1211_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1211_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1212_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1212_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1213_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1213_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1214_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1214_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1215_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1215_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1216_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1216_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1217_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1217_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1218_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1218_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1219_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1219_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/121_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/121_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1220_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1220_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1221_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1221_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1229_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1229_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1230_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1230_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1231_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1231_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1233_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1233_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1234_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1234_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1235_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1235_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1236_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1236_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1238_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1238_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/123_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/123_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1242_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1242_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1245_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1245_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1246_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1246_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1248_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1248_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1249_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1249_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/124_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/124_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1250_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1250_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1251_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1251_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1252_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1252_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1254_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1254_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1255_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1255_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1256_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1256_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1257_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1257_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1258_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1258_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1260_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1260_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1261_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1261_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/126_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/126_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1270_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1270_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1271_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1271_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1272_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1272_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1273_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1273_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1274_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1274_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1275_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1275_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1276_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1276_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1277_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1277_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1278_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1278_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1279_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1279_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1280_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1280_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1281_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1281_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1282_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1282_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1283_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1283_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1284_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1284_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1285_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1285_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1286_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1286_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1287_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1287_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1288_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1288_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1289_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1289_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1290_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1290_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1291_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1291_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1292_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1292_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1294_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1294_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1296_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1296_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1297_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1297_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1300_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1300_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1301_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1301_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1302_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1302_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1303_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1303_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1321_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1321_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1322_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1322_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1323_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1323_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1324_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1324_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1328_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1328_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1329_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1329_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1332_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1332_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1338_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1338_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1340_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1340_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1342_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1342_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1343_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1343_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1347_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1347_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1349_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1349_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1350_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1350_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1351_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1351_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1352_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1352_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1353_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1353_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1354_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1354_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1355_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1355_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1356_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1356_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1365_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1365_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1366_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1366_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1371_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1371_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1374_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1374_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1379_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1379_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1380_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1380_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1393_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1393_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1399_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1399_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/139_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/139_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1403_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1403_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1404_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1404_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1405_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1405_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1406_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1406_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1407_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1407_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1408_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1408_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1409_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1409_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1410_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1410_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1411_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1411_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1412_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1412_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1413_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1413_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1415_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1415_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1416_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1416_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1417_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1417_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1418_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1418_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1422_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1422_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1423_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1423_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1424_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1424_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1425_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1425_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1427_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1427_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1431_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1431_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/144_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/144_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1450_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1450_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1451_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1451_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1452_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1452_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1453_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1453_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1456_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1456_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1457_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1457_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1459_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1459_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/145_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/145_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1460_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1460_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1461_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1461_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1462_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1462_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1463_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1463_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1464_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1464_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1465_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1465_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1466_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1466_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1467_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1467_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1468_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1468_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1469_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1469_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/146_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/146_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1470_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1470_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1471_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1471_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1472_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1472_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1473_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1473_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1476_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1476_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1478_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1478_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1479_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1479_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/147_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/147_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1480_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1480_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1481_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1481_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1482_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1482_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1483_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1483_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1484_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1484_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1485_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1485_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1486_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1486_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1487_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1487_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1488_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1488_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1489_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1489_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1491_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1491_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1492_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1492_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1493_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1493_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1494_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1494_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1495_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1495_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1496_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1496_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1497_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1497_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1498_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1498_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1499_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1499_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1500_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1500_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1503_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1503_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1504_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1504_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1505_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1505_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/1506_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/1506_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/157_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/157_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/159_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/159_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/161_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/161_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/176_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/176_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/177_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/177_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/180_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/180_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/192_taunt.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/192_taunt.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/193_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/193_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/194_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/194_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/209_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/209_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/210_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/210_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/212_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/212_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/218_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/218_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/232_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/232_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/234_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/234_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/245_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/245_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/246_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/246_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/247_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/247_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/249_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/249_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/254_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/254_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/255_referee_00_2019.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/255_referee_00_2019.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/256_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/256_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/257_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/257_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/258_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/258_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/259_referee_2_00.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/259_referee_2_00.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/260_referee_f_00.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/260_referee_f_00.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/261_referee_f_2_00.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/261_referee_f_2_00.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/264_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/264_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/269_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/269_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/271_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/271_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/272_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/272_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/273_ring_bell_staff_2017.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/273_ring_bell_staff_2017.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/274_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/274_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/276_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/276_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/278_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/278_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/279_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/279_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/280_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/280_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/286_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/286_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/287_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/287_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/288_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/288_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/289_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/289_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/290_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/290_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/291_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/291_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3000_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3000_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3001_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3001_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3002_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3002_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3003_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3003_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3004_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3004_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3005_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3005_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3006_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3006_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3007_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3007_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3008_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3008_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3009_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3009_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3010_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3010_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3011_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3011_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3012_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3012_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3013_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3013_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3014_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3014_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3015_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3015_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3016_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3016_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3017_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3017_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3018_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3018_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3019_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3019_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3020_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3020_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3021_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3021_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3022_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3022_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3023_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3023_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3024_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3024_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3025_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3025_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3026_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3026_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3027_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3027_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3028_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3028_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3029_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3029_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3030_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3030_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3031_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3031_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3032_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3032_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3033_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3033_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3034_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3034_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3035_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3035_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3036_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3036_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3037_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3037_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3038_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3038_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3039_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3039_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3040_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3040_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3041_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3041_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3042_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3042_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3043_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3043_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3044_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3044_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3045_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3045_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3046_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3046_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3047_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3047_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3048_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3048_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3049_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3049_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3050_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3050_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3051_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3051_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3052_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3052_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3053_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3053_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3054_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3054_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3055_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3055_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3056_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3056_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3057_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3057_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3058_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3058_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3059_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3059_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3060_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3060_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3061_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3061_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3062_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3062_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3063_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3063_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3064_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3064_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3065_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3065_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3066_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3066_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3067_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3067_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3068_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3068_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3069_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3069_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3070_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3070_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3071_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3071_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3072_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3072_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3073_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3073_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3074_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3074_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3075_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3075_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3076_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3076_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3077_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3077_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3078_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3078_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3079_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3079_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3080_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3080_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3081_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3081_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3082_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3082_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3083_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3083_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3084_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3084_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3085_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3085_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3086_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3086_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3087_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3087_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3088_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3088_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3089_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3089_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3090_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3090_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3091_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3091_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3092_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3092_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3093_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3093_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3094_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3094_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3095_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3095_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3096_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3096_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3097_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3097_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3098_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3098_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/3099_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/3099_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/312_cm_punk.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/312_cm_punk.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/313_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/313_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/314_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/314_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/317_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/317_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/332_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/332_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/333_jey_uso_2019.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/333_jey_uso_2019.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/334_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/334_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/335_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/335_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/337_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/337_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/343_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/343_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/344_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/344_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/348_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/348_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/355_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/355_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/358_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/358_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/361_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/361_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/365_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/365_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/368_roman_reigns.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/368_roman_reigns.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/369_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/369_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/374_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/374_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/382_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/382_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/383_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/383_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/384_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/384_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/387_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/387_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/395_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/395_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/396_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/396_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/398_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/398_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/400_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/400_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/402_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/402_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/404_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/404_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/405_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/405_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/406_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/406_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/411_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/411_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/415_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/415_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/418_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/418_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/419_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/419_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/420_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/420_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/421_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/421_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/422_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/422_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/423_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/423_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/424_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/424_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/428_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/428_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/429_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/429_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/444_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/444_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/446_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/446_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/447_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/447_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/448_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/448_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/451_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/451_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/452_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/452_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/453_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/453_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/454_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/454_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/456_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/456_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/457_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/457_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/459_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/459_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/461_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/461_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/466_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/466_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/468_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/468_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/472_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/472_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/473_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/473_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/474_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/474_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/475_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/475_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/476_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/476_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/477_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/477_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/478_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/478_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/479_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/479_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/480_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/480_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/481_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/481_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/482_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/482_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/483_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/483_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/484_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/484_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/485_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/485_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/487_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/487_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/488_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/488_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/489_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/489_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/490_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/490_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/491_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/491_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/494_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/494_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/495_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/495_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/496_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/496_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/497_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/497_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/498_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/498_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/500_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/500_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/506_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/506_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/507_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/507_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/509_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/509_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/512_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/512_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/553_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/553_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/554_michael_cole.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/554_michael_cole.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/555_corey_graves.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/555_corey_graves.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/556_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/556_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/557_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/557_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/558_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/558_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/562_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/562_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/565_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/565_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/576_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/576_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/578_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/578_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/581_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/581_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/584_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/584_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/601_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/601_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/610_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/610_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/611_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/611_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/612_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/612_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/614_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/614_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/620_alexa_bliss_2019.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/620_alexa_bliss_2019.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/621_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/621_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/622_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/622_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/625_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/625_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/626_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/626_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/629_nia_jax_2019.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/629_nia_jax_2019.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/630_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/630_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/663_referee_chad_patton.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/663_referee_chad_patton.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/665_referee_aja_smith.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/665_referee_aja_smith.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/667_referee_jessika_carr.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/667_referee_jessika_carr.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/668_referee_charles_robinson.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/668_referee_charles_robinson.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/669_referee_rod_zapata.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/669_referee_rod_zapata.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/670_referee_john_cone.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/670_referee_john_cone.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/671_referee_adrian_butler.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/671_referee_adrian_butler.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/684_mike_rome.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/684_mike_rome.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/691_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/691_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/692_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/692_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/707_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/707_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/710_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/710_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/711_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/711_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/714_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/714_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/734_liv_morgan_2019.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/734_liv_morgan_2019.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/740_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/740_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/744_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/744_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/746_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/746_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/747_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/747_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/751_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/751_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/753_bianca_belair_2019.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/753_bianca_belair_2019.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/754_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/754_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/762_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/762_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/763_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/763_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/772_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/772_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/773_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/773_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/774_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/774_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/775_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/775_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/777_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/777_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/779_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/779_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/780_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/780_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/781_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/781_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/782_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/782_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/783_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/783_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/784_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/784_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/785_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/785_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/786_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/786_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/787_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/787_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/790_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/790_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/791_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/791_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/792_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/792_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/797_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/797_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/798_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/798_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/801_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/801_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/802_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/802_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/803_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/803_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/807_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/807_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/814_iyo_sky.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/814_iyo_sky.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/815_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/815_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/816_rhea_ripley_2019.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/816_rhea_ripley_2019.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/819_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/819_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/822_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/822_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/823_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/823_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/832_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/832_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/838_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/838_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/839_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/839_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/864_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/864_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/865_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/865_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/866_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/866_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/867_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/867_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/868_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/868_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/869_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/869_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/870_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/870_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/871_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/871_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/872_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/872_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/873_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/873_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/874_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/874_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/875_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/875_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/876_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/876_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/877_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/877_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/878_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/878_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/879_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/879_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/880_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/880_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/881_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/881_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/882_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/882_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/883_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/883_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/884_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/884_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/885_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/885_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/886_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/886_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/887_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/887_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/888_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/888_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/889_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/889_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/890_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/890_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/891_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/891_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/892_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/892_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/893_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/893_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/894_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/894_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/895_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/895_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/896_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/896_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/897_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/897_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/898_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/898_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/899_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/899_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/900_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/900_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/901_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/901_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/902_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/902_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/903_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/903_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/904_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/904_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/905_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/905_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/906_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/906_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/907_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/907_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/908_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/908_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/909_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/909_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/911_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/911_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/912_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/912_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/917_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/917_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/922_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/922_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/923_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/923_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/927_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/927_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/928_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/928_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/929_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/929_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/930_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/930_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/937_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/937_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/938_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/938_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/939_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/939_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/940_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/940_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/941_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/941_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/944_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/944_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/947_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/947_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/951_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/951_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/955_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/955_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/957_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/957_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/958_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/958_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/960_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/960_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/961_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/961_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/962_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/962_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/965_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/965_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/966_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/966_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/967_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/967_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/969_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/969_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/970_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/970_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/971_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/971_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/973_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/973_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/974_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/974_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/975_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/975_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/976_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/976_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/978_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/978_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/981_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/981_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/983_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/983_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/986_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/986_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/991_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/991_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/992_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/992_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/994_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/994_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/2k26/996_unknown.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/2k26/996_unknown.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/pancrase/funaki.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/pancrase/funaki.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/pancrase/suzuki.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/pancrase/suzuki.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/movesets/pancrase/takahashi.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/movesets/pancrase/takahashi.json"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/sources/MoveSetPatch.jsfb",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/sources/MoveSetPatch.jsfb"
+  },
+  {
+   "repo": "assets/moves/moveset-2k26/sources/movesets_raw.json",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/movesets/sources/movesets_raw.json"
+  },
+  {
+   "repo": "src/data/moveset2k26.ts",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/ts/moveset2k26.ts"
+  },
+  {
+   "repo": "src/components/MovesetBrowser.tsx",
+   "local": "/tmp/MB-test.tsx"
+  },
+  {
+   "repo": "tools/moves/decode_moveset_patch.py",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/tools/decode_moveset_patch.py"
+  },
+  {
+   "repo": "docs/moves/MOVESET_2K26_LIBRARY.md",
+   "local": "/home/hatch/workspace/bannon-full-2k26-pull/moves/staging/docs/MOVESET_2K26_LIBRARY.md"
+  }
+ ]
+}
