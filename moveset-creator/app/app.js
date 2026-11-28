@@ -2042,6 +2042,105 @@ var azimuth = CAM_HOME.az, elevation = CAM_HOME.el, lastInteract = 0;
 var RING2K_MAT_Y = 1.07, LEGACY_MAT_Y = 0.9;
 function matY() { return ringStyle === "legacy" ? LEGACY_MAT_Y : RING2K_MAT_Y; }
 
+/* ------------------------------------------------ Stage 3: _staging.ring --
+   The preview player used to stage every move on one fixed hardcode
+   (attacker (0.5, 1.0), receiver (-0.5, -1.0), mat height matY()).
+   It now reads staging in this order per preview:
+     (1) the pair file's _staging, when the clip is a pair — the pair
+         file's ring origin + yaw-rotated receiver offset (same rule
+         as the game file's PR #595 staging: yaw rotates the pair
+         layout, not the facing);
+     (2) the slot's surface from data/staging.json (the PR #595
+         registry, trimmed: 12 surfaces, 358 slots) — the pair is
+         centred on the surface's origin with the standard layout;
+     (3) STAGING_FALLBACK below — the old hardcode, kept as the
+         documented fallback (taunts and unmapped slots have no
+         surface; finisher/signature and practice-trial previews
+         resolve no numbered slot).
+   Ground height is clip-space ground_y on top of matY(): mat top 0,
+   arena floor (ringside, barricade, tables, ramp) -1.067.
+   Facing is unchanged: faceTarget + the -90° correction still aim
+   the bodies at each other; yaw rotates POSITIONS, not facing.
+   Practice staging (±1.0, 0) is NOT staged here — practice is a
+   fixed face-off, not a move preview (see setPracticeStaging). */
+var STAGING = null;        // {surfaces:[{id, ground_y_clip, origin, slots}]} from data/staging.json
+var previewStaging = null; // resolved staging for the preview now playing (or null)
+/* The pre-Stage-3 hardcode, kept as the documented fallback — the
+   display home the bodies return to when a preview stops. */
+var STAGING_FALLBACK = { ax: 0.5, az: 1.0, rx: -0.5, rz: -1.0, groundY: 0, yawDeg: 0, surface: "mat_center", source: "fallback" };
+/* Rotate a point (x, z) by deg about the origin, standard math
+   rotation (x' = x cos − z sin, z' = x sin + z cos). Verified against
+   the registry's solved pair animit_55256__080: origin [2.6, 0, 1.849],
+   yaw 290°, receiver.position [-0.8294, 0.0006, -0.022] → receiver_t0
+   [2.296, 2.621]. */
+function rot2D(x, z, deg) {
+  var r = deg * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+  return [x * c - z * s, x * s + z * c];
+}
+function stagingSurfaceForSlot(slot) {
+  if (!STAGING || !STAGING.surfaces || slot === null || slot === undefined) return null;
+  for (var i = 0; i < STAGING.surfaces.length; i++) {
+    if (STAGING.surfaces[i].slots.indexOf(slot) >= 0) return STAGING.surfaces[i];
+  }
+  return null;
+}
+/* Which numbered slot of the current wrestler holds this move (or null
+   — finishers/signatures are names, not numbered slots). */
+function slotForMove(moveId) {
+  var w = state.wrestler ? getWrestler(state.wrestler) : null;
+  if (!w || !w.slots) return null;
+  var keys = Object.keys(w.slots);
+  for (var i = 0; i < keys.length; i++) {
+    if (w.slots[keys[i]] === moveId) return parseInt(keys[i], 10);
+  }
+  return null;
+}
+function resolvePreviewStaging(moveId, clip) {
+  var st = clip && clip._staging;
+  var surf = stagingSurfaceForSlot(slotForMove(moveId));
+  if (st && st.ring && st.ring.origin) {
+    /* (1) Pair file: attacker at the pair origin, receiver at the
+       origin + the yaw-rotated receiver offset. The ring origin is
+       [x, ground_y, z] with yaw_deg / ground_y as sibling fields
+       (fixed_pairs form); the 4-element [x, ground_y, z, yaw_deg]
+       array form from the registry frame note is accepted too. */
+    var o = st.ring.origin, yaw = st.ring.yaw_deg || 0;
+    var gy = (typeof st.ring.ground_y === "number") ? st.ring.ground_y : 0;
+    if (o.length >= 4) { gy = o[1]; yaw = o[3]; }
+    var rp = (st.receiver && st.receiver.position) || [-1, 0, -2];
+    var rr = rot2D(rp[0], rp[2], yaw);
+    return { ax: o[0], az: o[2], rx: o[0] + rr[0], rz: o[2] + rr[1],
+      groundY: gy, yawDeg: yaw, surface: st.ring.zone || "pair", source: "pair" };
+  }
+  /* The slot surface's origin + ground, for the cases below. The pair
+     is centred on the origin with the standard layout when the clip
+     carries no receiver offset of its own. */
+  var org = (surf && surf.origin) || [0, 0, 0];
+  var sgy = surf ? (surf.ground_y_clip || 0) : 0;
+  var sid = surf ? surf.id : "mat_center";
+  if (st && st.receiver && st.receiver.position) {
+    /* (1b) Pair file with a receiver offset but no measured ring origin
+       (owner captures): the attacker keeps the standard layout spot on
+       the slot surface, and the receiver offset is applied relative to
+       him — the pair file's offset is the measured half of the pair. */
+    var rp2 = st.receiver.position, yaw2 = st.receiver.yaw_deg || 0;
+    var rr2 = rot2D(rp2[0], rp2[2], yaw2);
+    var ax2 = org[0] + STAGING_FALLBACK.ax, az2 = org[2] + STAGING_FALLBACK.az;
+    return { ax: ax2, az: az2, rx: ax2 + rr2[0], rz: az2 + rr2[1],
+      groundY: sgy, yawDeg: yaw2, surface: sid, source: "pair-receiver" };
+  }
+  if (surf) {
+    /* (2) Slot surface: the standard pair layout centred on the
+       surface's origin (or on the ring centre when the registry
+       measures no origin for that surface — ground_y still applies). */
+    return { ax: org[0] + STAGING_FALLBACK.ax, az: org[2] + STAGING_FALLBACK.az,
+      rx: org[0] + STAGING_FALLBACK.rx, rz: org[2] + STAGING_FALLBACK.rz,
+      groundY: sgy, yawDeg: 0, surface: sid, source: "surface" };
+  }
+  /* (3) Fallback: the old hardcode. */
+  return Object.assign({}, STAGING_FALLBACK);
+}
+
 function camHome() { return ringMode === "bannon" ? CAM_MODEL : CAM_HOME; }
 function resetCamera() {
   var h = camHome();
@@ -2798,8 +2897,8 @@ function ensureBannonModel() {
        is about the wrestler, not the empty ring behind him. And x +0.5
        (front-right quadrant): on the two-panel slots views the panels
        cover the left 72%, so dead-centre hides him behind them. */
-    gltf.scene.position.z = 1.0;
-    gltf.scene.position.x = 0.5;
+    gltf.scene.position.z = STAGING_FALLBACK.az;
+    gltf.scene.position.x = STAGING_FALLBACK.ax;
     bannonModel = gltf.scene;
     bannonLoading = false;
     var chip = $("model-loading");
@@ -2835,8 +2934,8 @@ function setRingModel(which) {
          camera — no rotation needed, unlike Bannon (+X). */
       koc2BaseY[kid] = gltf.scene.position.y;
       gltf.scene.position.y = koc2BaseY[kid] + matY();
-      gltf.scene.position.z = 1.0;
-      gltf.scene.position.x = 0.5;
+      gltf.scene.position.z = STAGING_FALLBACK.az;
+      gltf.scene.position.x = STAGING_FALLBACK.ax;
       koc2Cache[kid] = gltf.scene;
       koc2Loading[kid] = false;
       if (chip) chip.classList.add("hidden");
@@ -2871,7 +2970,7 @@ function setRingModel(which) {
    animation-diagnosis lane (German Suplex proof first). */
 var preview = null;   // { moveId, clip, start, bones: {attacker, receiver}, base: {...} }
 var previewCache = {}; // moveId -> clip object (or false = no clip yet)
-var oppModel = null, oppLoading = false, oppFailed = false, oppGroup = null;
+var oppModel = null, oppLoading = false, oppFailed = false, oppGroup = null, oppBaseY = null;
 var practiceStaged = false;
 
 /* three.js GLTFLoader sanitizes node names on load (whitespace -> _,
@@ -2912,9 +3011,15 @@ function ensureOpponentModel(cb) {
   oppLoading = true;
   new THREE.GLTFLoader().load("models/BANNON_repaired.glb", function (gltf) {
     fitObject(gltf.scene, 2.3);
-    gltf.scene.position.x = -0.5;
-    gltf.scene.position.z = -1.0;
-    gltf.scene.position.y += matY();
+    /* Stage 3: the receiver spawns on the staging for the preview in
+       flight (or the fallback spot when none is — practice, or a
+       preview whose clip has no staging). The startPreview callback
+       re-asserts the exact spot for its own clip once loaded. */
+    oppBaseY = gltf.scene.position.y;
+    var _st = previewStaging || STAGING_FALLBACK;
+    gltf.scene.position.x = _st.rx;
+    gltf.scene.position.z = _st.rz;
+    gltf.scene.position.y = oppBaseY + matY() + _st.groundY;
     oppModel = gltf.scene;
     oppLoading = false;
     if (!oppGroup) { oppGroup = new THREE.Group(); scene.add(oppGroup); }
@@ -2975,25 +3080,20 @@ function startPreview(moveId, opts) {
       _pendingChipTimer = setTimeout(function () { if (!preview) previewChip(null); }, 5000);
       return;
     }
+    /* Stage 3: staging resolves per preview — pair file first, then
+       the slot's surface, then the old hardcode. */
+    var staging = resolvePreviewStaging(moveId, clip);
+    previewStaging = staging;
     var bones = { attacker: previewBonesFor(bannonModel) };
     var base = { attacker: storeBase(bones.attacker) };
     var needsReceiver = clip.performers && clip.performers.some(function (p) { return p.role === "receiver"; });
-    /* v12 practice clip-home staging: clips are assembled for clip home
-       (attacker (0.5,1.0) rot 0, receiver (-0.5,-1.0) yawed at the
-       attacker) — the receiver's Hips track bakes in that geometry
-       (assemble_preview.py: p = RotY(-yaw) @ (home_att + pelvis -
-       home_recv)). In practice the attacker sits at (1.0,0) facing -x,
-       so a preview played there lands the receiver ~1.1 m off-contact.
-       Stage the attacker at clip home BEFORE the receiver callback runs
-       (it faceTargets the attacker's current spot). stopPreview()
-       restores the practice spots (constants) when the preview ends. */
-    if (practiceStaged) {
-      bannonModel.position.set(0.5, bannonBaseY + matY(), 1.0);
-      bannonModel.rotation.set(0, 0, 0);
-    }
     function begin() {
       preview = { moveId: moveId, clip: clip, start: performance.now(), bones: bones, base: base, hipsConvert: hipsConvertFor(clip), root0Q: root0QsFor(clip) };
       previewChip("PREVIEWING: " + name.toUpperCase(), true);
+      /* Stage 3: seat the attacker on the resolved staging (position +
+         ground height) before the clip samples — the clip's own tracks
+         are relative to this spot. */
+      if (typeof bannonBaseY === "number") bannonModel.position.set(staging.ax, bannonBaseY + matY() + staging.groundY, staging.az);
       /* Clips drive Mixamo bone names — only the Bannon body can play
          them. Swap the display body to Bannon for playback; the KoC2
          model comes back when the preview stops. */
@@ -3003,52 +3103,14 @@ function startPreview(moveId, opts) {
     if (needsReceiver) {
       ensureOpponentModel(function (opp) {
         if (opp) {
-          /* v14: two-performer late-load re-stage. If the opponent GLB
-             arrived while this preview was queued, setPracticeStaging's
-             load callback already re-faced the attacker toward the
-             practice spot — the v13 guard only covers a preview that
-             has STARTED, and begin() runs here, after the load. Re-assert
-             clip home before placing the receiver, or the clip's root
-             travel plays rotated. No-op when the GLB was already loaded
-             (the attacker is already at clip home). */
-          if (practiceStaged) {
-            bannonModel.position.set(0.5, bannonBaseY + matY(), 1.0);
-            bannonModel.rotation.set(0, 0, 0);
-          }
-          /* v14: _staging support (lane B paired moves). A clip carrying
-             _staging stages the receiver at the move's true offset —
-             J_Opponent-derived, exact to 2.1 mm / 0.13 deg over the
-             clip — instead of the hardcoded (-0.5,-1.0) + lookAt spot
-             (2.24 m diagonal + extra yaw vs the move's true 1.27 m /
-             yaw 0 for Suplex 8; a paired clip played at the hardcoded
-             spot misses contact). The offset is in move space (2K26
-             rig scale), so scale it by the body's fitObject scale —
-             read off the attacker, ~1.23x for practice-play Bannon —
-             and rotate it by the attacker's yaw. The yaw is a rotation,
-             not a length: no scale. position[1] is the move-space
-             ground plane; the model is already mat-seated, so y is
-             untouched. Clips without _staging (the whole 4,831-clip
-             bank) keep the exact v13 spot. NOTE: the receiver's Hips-p
-             track is a WORLD offset (lane B), applied here in the
-             model's local frame — correct while the staging yaw is 0
-             (Suplex 8); a future clip with nonzero staging yaw needs
-             its Hips-p rotated by -yaw before sampling. */
-          var st = clip._staging && clip._staging.receiver;
-          if (st && st.position && st.position.length >= 3) {
-            var s = (bannonModel.scale && bannonModel.scale.x) || 1;
-            var ayaw = bannonModel.rotation.y;
-            var ox = st.position[0] * s, oz = st.position[2] * s;
-            var cos = Math.cos(ayaw), sin = Math.sin(ayaw);
-            opp.position.set(
-              bannonModel.position.x + ox * cos + oz * sin,
-              opp.position.y,
-              bannonModel.position.z - ox * sin + oz * cos);
-            opp.rotation.set(0, ayaw + ((st.yaw_deg || 0) * Math.PI / 180), 0);
-          } else {
-            opp.position.set(-0.5, opp.position.y, -1.0);
-            faceTarget(opp, bannonModel.position.x, bannonModel.position.z);
-          }
+          /* Stage 3: the receiver stands on the resolved staging, not
+             the old fixed spot — the pair file's receiver offset (or
+             the slot surface's pair layout) is what puts the bodies
+             in contact. */
+          var _oy = (typeof oppBaseY === "number") ? oppBaseY + matY() + staging.groundY : opp.position.y;
+          opp.position.set(staging.rx, _oy, staging.rz);
           opp.visible = true;
+          faceTarget(opp, bannonModel.position.x, bannonModel.position.z);
           bones.receiver = previewBonesFor(opp);
           base.receiver = storeBase(bones.receiver);
         }
@@ -3090,6 +3152,12 @@ function stopPreview() {
   if (oppModel && !practiceStaged) oppModel.visible = false;
   preview = null;
   previewChip(null);
+  /* Stage 3: a preview may have seated the attacker off the mat
+     (ringside, apron, corner) — put him back on the display home so
+     the next idle frame is the usual front-right spot, and clear the
+     staging so a later receiver spawn (practice) doesn't reuse it. */
+  if (!practiceStaged && bannonModel && typeof bannonBaseY === "number") bannonModel.position.set(STAGING_FALLBACK.ax, bannonBaseY + matY(), STAGING_FALLBACK.az);
+  previewStaging = null;
   /* Playback done — restore the KoC2 display model, if there is one. */
   if (previewSwap) { previewSwap = false; setRingModel(ringMode); }
 }
@@ -3232,7 +3300,11 @@ function faceTarget(model, x, z) {
    Practice puts both bodies in the ring facing each other (profile view,
    both visible — the 2K preview look). Leaving practice restores the
    single-body home pose. Idempotent: render() calls updateArena() on
-   every render, so this only applies on change. */
+   every render, so this only applies on change.
+   Stage 3: practice staging (±1.0, 0) stays as-is — practice is a fixed
+   face-off, not a move preview, so it does NOT go through
+   resolvePreviewStaging; only the return-to-home seat uses the
+   shared fallback constant. */
 function setPracticeStaging(on) {
   if (on === practiceStaged) return;
   if (!bannonModel) return;  // model still loading — the load callback re-renders
@@ -3277,7 +3349,7 @@ function setPracticeStaging(on) {
     });
   } else {
     stopPreview();
-    bannonModel.position.set(0.5, bannonBaseY + matY(), 1.0);
+    bannonModel.position.set(STAGING_FALLBACK.ax, bannonBaseY + matY(), STAGING_FALLBACK.az);
     bannonModel.rotation.set(0, 0, 0);
     if (oppModel) oppModel.visible = false;
   }
@@ -3700,3 +3772,12 @@ fetch("data/combos.json")
     }
   })
   .catch(function () { /* combos view shows the loading note */ });
+
+/* Stage 3: the staging registry (data/staging.json — trimmed from the
+   PR #595 2k26-staging.json: 12 surfaces, 358 slots). Non-fatal: if
+   the file is missing, resolvePreviewStaging falls back to the old
+   hardcode and previews play exactly as before. */
+fetch("data/staging.json")
+  .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+  .then(function (d) { if (d && d.surfaces) STAGING = d; })
+  .catch(function () { /* fallback staging stands */ });
