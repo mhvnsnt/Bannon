@@ -16,6 +16,24 @@ jobs:
     runs-on: ${{ vars.BANNON_RUNNER || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /BANNON_v150.html
+            /BANNON_v150.src.html
+            /index.html
+            /src/
+            /scripts/
+            /android/
+            /assets/moves/clips/
+            /assets/moves/pin_moves.json
+            /assets/moves/roster_movesets.json
+            /assets/moves/*.json
+            /assets/models/*.glb
+            /assets/vendor/
+            /.github/workflows/
+            /tools/model_diag/
       - uses: actions/setup-node@v4
         with: { node-version: '20' }
       - name: Shipping gate (dangling references)

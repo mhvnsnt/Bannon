@@ -23,6 +23,11 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /godmode/
 
       - name: Setup Node.js
         uses: actions/setup-node@v4

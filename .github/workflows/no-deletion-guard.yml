@@ -12,6 +12,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/
       - name: Fail if PR deletes files (unless labelled approved-deletion)
         env:
           LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
