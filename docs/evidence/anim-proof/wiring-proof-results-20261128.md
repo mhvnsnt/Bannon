@@ -9,12 +9,17 @@
 
 ## HEADLINE — read this first
 
-**Beat (a) ran cleanly and the wiring LOADS, but no get-up clip played in that run — because the K26
-clip loads 404'd (475 of 477 failed). CORRECTION (verified 10:41 UTC, parent-verified): the clip files
-are NOT missing — they EXIST on the wiring branch. The 404s were a QUOTA-WALL artifact: serve-gh 404s
-a cache-miss file when it cannot write the cache with the wall closed. The same curls return 200 with
-the wall open, and a pre-warm fetched all 126 beat-(b) clips (126/126). Beat (a) therefore deserves a
-RE-RUN with the wall open — its get-up should now play on a real clip. See §3 (corrected).**
+**Beat (a) re-ran with the wall OPEN (ab24, D4) — and STILL no get-up clip played. The §3
+correction is itself now corrected: the wall explained ab19's 475/477 load failures, but it was
+NOT the (only) cause. In ab24 the server was up, all 73 beat-(a) clips were pre-warmed (73/73),
+the K26 loader succeeded on every load (9 loads, 0 failed, 0 clip 404s), the game even fetched
+the 4 CFG get-up candidates (all 200) — and still no clip played on either knockdown: afx/k26
+null in all 777 S rows and all 778 X rows, ANIMFIX plays 0 / getups 0, K26 played 0,
+react.binds {} and mixReact.ready false — exactly as in ab19. The role map loads live (451
+clips, fetched 01:43:53Z) but the react system never BINDS the clips to the react states, so
+pickGetup never fires. That is a WIRING defect in the ANIMFIX-side react binding, not a serving
+defect. Beat (a) does NOT prove the wired get-up, and a third re-run under the same wiring
+would fail identically. See §2 (ab24) + §3 (further correction) + §10b (fix spec).**
 
 **Beat (b) (corner lean) ran a THIRD time in a QUIET box (ab23, D3) and COMPLETED the full beat
 sequence — and FAILED on content, not contention: the corner system NEVER engaged.** Lean 1, lean 2,
@@ -26,9 +31,9 @@ The fix is a wiring change (align the trap threshold with the reachable area), n
 See §6 attempt 3 + §10. The walk-into-corner follow-up is CLOSED by this result: the walk was
 already active during the lean holds (state `stumble`, z drifting freely) and x never passed 3.103.**
 
-**Beat (a) does NOT yet prove the wired get-up** (no clip played in ab19 — wall artifact, re-run
-owed). **Beat (b) is NOT proven — and ab23 proves it CANNOT pass on the current wiring** (trap
-unreachable — see §10).
+**Beat (a) does NOT yet prove the wired get-up** (no clip played in ab19 — wall artifact — NOR
+in ab24 — react binding never engages; see §10b). **Beat (b) is NOT proven — and ab23 proves it
+CANNOT pass on the current wiring** (trap unreachable — see §10).
 
 ## 1. Runs
 
@@ -138,6 +143,69 @@ unreachable — see §10).
   on the pad, not leaning) and 00700.jpg (slump — P1 standing upright mid-ring, no slump, no lean).
   Both corroborate the data: upright, not leaning, not slumped.
 
+### ab24 — beat (a) RE-RUN (D4, 01:31–01:55 UTC — COMPLETED exit 0, the wall was OPEN)
+- Server relaunched first (it had been SIGTERMed ~16:23Z, killer unknown): tracked session
+  proc_fb183cc609ed, REF=wiring/role-map-load-451, PORT=8765, node pid 121441. Verified before
+  launch: curl 200, wired HTML 9,421,167 B exact, idle clip A55F81B6E80E4928.json 200 / 809,332 B
+  exact (the clip that 404'd in ab19). Cache 266M, 131 decoded clips, intact.
+- Pre-warm (prewarm-beat-a.py, 01:33 UTC): getup 38 + knocked_down 21 + lying_idle 14 = 73 unique
+  hashes through the server — **OK=73 FAIL=0 in round 1** (all cache hits, 1.4 s). The get-up clips
+  were in the cache before the run started; a wall flicker mid-run could not 404 them.
+- Launch 01:33 UTC (session proc_dc4a2f0db25f): R24+R25+R26 driver, CHROME override,
+  BASE=http://127.0.0.1:8765, --beats a --w 480 --h 270 --out runs/wiring-20261128-ab24,
+  STING vs VIPER. Box quiet at launch (load 1.34/1.11/1.16, no Blender/Chrome; at-inflate2 the only
+  other worker). Wall OPEN (probe write OK), disk 115G/150G (77%, 35G free).
+- Boot fast (menu 9s, startFight defined 11s / called 12s, fight 17s, models bound 19s, samplers
+  true/true). Gate: poll 12 logged, **BRICKS LIVE after 13 polls (442s wall)** — early break, before
+  the 8-min R24 bound. Restore: RENDER RESTORED null (same evaluate timeout as ab19/ab23 — the run
+  continued), BODY SHOWN, CANVAS SHOWN, PUMP RELEASED, "644s bricks parsed" — target survived.
+- LOAD dump: role map "baked-in (… @ bc691cd2)", live: false, fetched_at null — that was the EARLY
+  state; the final info dump shows the live fetch completed during the run (source "live:
+  assets/moves/2k26/role-map.json", live: true, fetched_at 2026-11-29T01:43:53.659Z). The baked-in
+  label is transient, not a defect. Role counts identical (getupN 38, kdN 21, rlN 18, giN 22, liN 14).
+- Marks (all 3 landed): idle@fr2, knockdown1@fr37, knockdown2@fr390. S rows 777, X rows 778,
+  frames 385. **"1255s done frames 777 imgs 385 errs 0"** — completed exit 0 in 22.4 min wall,
+  inside the 51-min cap. 0 page errors.
+- Knockdown 1: falling@39 → down@61 → getup@279 → idle@367; settled idle fr 368 (ab19: fr 368).
+  Hips: min 0.101 m @fr349 (lying flat) → standing 1.038 m @fr368. The window max 1.868 m @fr107
+  is a RAGDOLL BOUNCE, not the get-up rise: 29 frames fr 93–121 with hips Y > 1.2 m while state is
+  `down` (hips climb 1.24 → 1.87 as the crumpled body flails). The honest rise is flat 0.10 →
+  standing ~1.04.
+- Knockdown 2: falling@394 → down@404 → getup@634 → **falling@635 → down@649** — the get-up lasted
+  EXACTLY ONE FRAME, then the fighter collapsed again and never got up: settled state `down` at
+  fr 748 (waitState timeout), still `down` at run end fr 772 (hips 0.404 m). kd2 hips: min 0.166
+  @fr418, max 1.057 @fr392 (standing height right at the kd2 mark, before the fall). ab19's kd2
+  settled idle at fr 734 — ab24's kd2 get-up is unstable and does not hold. The built-in recovery
+  is non-deterministic across runs.
+- **The clip finding (decisive): afx/k26 null in ALL 777 S rows and ALL 778 X rows — not one frame
+  shows a clip hash, an ANIMFIX mode, a Mixamo proxy role, or a get-up face/hash.** Per-knockdown
+  afx dumps at settle: kd1 `{"last":null}`, kd2 `{"last":null}` (gf/gh/kp/rh undefined — dropped by
+  JSON). Final info dump: K26 loads **9, failed 0**, played 0, frames 0, tracksBound 0, lastErr null,
+  lastHash null; ANIMFIX plays 0, handoffs 0, getups 0, mode [null, null], react.binds {},
+  mixReact.ready false, mixReact.binds {}, mixReact.frames 0, cur null; COMBAT reactionsPlayed 0,
+  playCalls 0, pinsFired 0, poolSize 150, missingClips {}; stateclip byClip BOX_IDLE 18,
+  GEN_RUN_FWD 190 (the fighters ran on built-in clips, not K26 clips).
+- Server requests (requests.log, authoritative): during the run the game fetched exactly 8 clips,
+  all at 01:43:48, all 200 — idle A55F81B6E80E4928, walk CBEF2D6D73B16E4E, locomotion
+  5650ECD59002AE53 + 5650F2D59002B885, and the 4 CFG get-up candidates 894EAF0D30FA0421 (mid 70),
+  960FB848C4C11D11 (35), 6F090B371DC57850 (20), A00B7C4868167529 (21). **Zero clip requests during
+  the beats (>= 01:44). Zero clips-animit 404s in the whole run** (the 110 404s in the window are
+  the expected noise: `health` 404 + `.jgz` instant-404s the game tries once per clip before falling
+  back to plain .json).
+- So: the 4 CFG get-up candidates LOADED (200s) at 01:43:48 — the K26 loader works — but
+  pickGetup never fired during either knockdown (no requests, no hashes, no lastGetup). The loader
+  is fine; the REACT BINDING is the defect (see §3 further correction + §10b).
+- Record: runs/wiring-20261128-ab24/ — run.log 1,953 B, load-signals.json, frames/ (385 JPEGs),
+  samples.json (1,276,791 B, S 777 / X 778 rows, 3 marks, info dump, events, errs []),
+  samples.partial.json (645,104 B), final_page.png (237,920 B). Evidence:
+  evidence/wiring-beat-a-rerun.mp4 (1,516,983 B, 480x270, 15 fps, 25.67 s, 385 frames,
+  ffprobe-verified) + 3 contact sheets (idle/knockdown1/knockdown2). Own-eyes frames: 00062.jpg
+  (falling), 00150.jpg (down), 00300.jpg (getup), 00368.jpg (settled idle), 00450.jpg (kd2 down),
+  00640.jpg (kd2 get-up flicker — mid-rise), 00750.jpg (kd2 still down — flat on the mat). The
+  kd1 horizontal → upright and kd2 upright → flat-again sequences are visible and match the
+  samples; the same honest limit as ab19 applies (480x270 overhead, small/dark, pose quality
+  cannot be judged in detail; no clip is visible because none played).
+
 ### Root cause — the trap is unreachable (measured from the run data + the engine code)
 - The engine's CORNER_PHYS block (BANNON_v150.html, Fighter.prototype.update, Brick 21) sets the
   trap every frame: `atX = |x| >= HX-0.04` (3.16), `atZ = |z| >= HZ-0.04` (2.16); if BOTH hold it
@@ -204,6 +272,27 @@ unreachable — see §10).
   ANIMFIX-side (ANIMFIX.js line 149, coordinator-verified). It is not a defect. An ANIMFIX-side
   runtime check of the filtered list is still owed (not yet done).
 
+### ab24 re-run — the same result with the wall OPEN (the finding changes, see §3)
+- ab24 (D4, 01:33–01:55 UTC, exit 0): wall OPEN, server up, all 73 beat-(a) clips pre-warmed
+  73/73, K26 loads 9 / failed 0. The state machine ran the same chain twice (kd1 idle → falling →
+  down → getup → idle, settled fr 368; kd2 falling → down → getup(1 frame) → falling → down, never
+  settled idle). Hips: kd1 flat 0.101 m → standing 1.038 m at settle (the 1.868 m window max is a
+  ragdoll bounce while down, fr 93–121 — not the get-up rise); kd2 flat 0.166 m, still down at run
+  end (hips 0.404 m @fr772).
+- **No clip played on either knockdown in ab24 either: afx/k26/mx/gf/gh null in ALL 777 S rows and
+  ALL 778 X rows; per-knockdown afx dumps `{"last":null}` both times; final info dump K26 played 0,
+  ANIMFIX plays 0 / getups 0, react.binds {}, mixReact.ready false.** The 4 CFG get-up candidates
+  loaded at 01:43:48 (all 200) but pickGetup never fired — zero clip requests during the beats.
+  The loader works; the react binding does not. Full numbers in §1 (ab24) and §3 (further
+  correction). Beat (a) is NOT proven by ab24 either, and a third re-run under the same wiring
+  would fail identically — do NOT re-run beat (a) before the react-binding fix (§10b).
+- Own-eyes (ab24, 7 frames): kd1 fr 62 falling / 150 down / 300 getup / 368 settled idle — body
+  horizontal → upright, consistent with the samples; kd2 fr 450 down / 640 mid-rise / 750 flat
+  again — the 1-frame get-up + re-collapse is visible. Same honest limit as ab19: 480x270 overhead,
+  small/dark, pose quality cannot be judged in detail; no clip is visible because none played.
+  Evidence: evidence/wiring-beat-a-rerun.mp4 (1,516,983 B, 480x270, 15 fps, 25.67 s, 385 frames)
+  + 3 contact sheets.
+
 ## 3. Root cause (CORRECTED 10:41 UTC) — the 404s were a QUOTA-WALL artifact, NOT missing files
 
 **This section as originally written (§3 in the ab19 staging) was WRONG. The correction below
@@ -240,6 +329,24 @@ supersedes it (verified by D2 via the contents API + live curls, parent-verified
   MOOT — the decoded clips are already on the wiring branch. What is needed instead is a re-run
   under open-wall + quiet-box conditions (see §5/§6).
 
+### FURTHER CORRECTION (ab24, 01:53 UTC) — the wall was NOT the (only) cause
+- The §3 consequence chain above was wrong in its last link. ab24 ran with the wall OPEN, the
+  server up, all 73 beat-(a) clips pre-warmed, and the K26 loader succeeding on every load (9
+  loads, 0 failed, 0 clip 404s, the 4 CFG get-up candidates fetched at 200) — and the result was
+  IDENTICAL to ab19: plays 0 / getups 0, react.binds {}, mixReact.ready false, no afx/k26 hash in
+  any of 777 S rows / 778 X rows, pickGetup never fired (zero clip requests during the beats).
+- What the wall actually caused in ab19: the 475/477 load failures (the loader could not fetch).
+  What it did NOT cause: the react binding failure. Even with loads succeeding, the role map loads
+  live (451 clips, fetched 01:43:53Z) and STILL nothing binds — react.binds {} and mixReact.ready
+  false in BOTH runs, with the wall closed AND open. The binding failure is independent of serving.
+- **Corrected chain:** clip files exist on the branch → the loader CAN load them (ab24 proves it)
+  → but the ANIMFIX-side react system never binds the role-map clips to the react states
+  (react.binds {} / mixReact.ready false in both runs) → pickGetup never fires → no get-up clip
+  ever plays → the get-up runs on the engine's built-in recovery. **The wiring is NOT fine on
+  this point: the defect is the react binding, and it needs a wiring fix (§10b), not another
+  proof re-run.** The re-run owed by §3 has now HAPPENED (ab24) — it is no longer owed, and it
+  failed on content, not on serving. Do NOT re-run beat (a) a third time under the same wiring.
+
 ## 4. Own-eyes — frames (ab19, 480x270, overhead follow-cam)
 
 Frames viewed: fr 62 (falling), fr 150 (down), fr 300 (getup), fr 368 (settled idle).
@@ -259,20 +366,48 @@ played. The mp4 (below) is the watchable record; the samples are the measurement
   `wiring-beat-a_sheet_02_knockdown2.jpg` (fr 392–450 only — the sheet script caps the last mark's
   window at +60 frames; the full knockdown2 getup is in the mp4, fr ~560–734).
 
+### Own-eyes — ab24 re-run (7 frames viewed)
+Frames viewed: fr 62 (falling), fr 150 (down), fr 300 (getup), fr 368 (settled idle),
+fr 450 (kd2 down), fr 640 (kd2 get-up flicker), fr 750 (kd2 still down). Mean luminance ~54
+(not black — the scene renders: ring mat, ropes, red BANNON logo, crowd visible).
+- kd1: fr 62 the red/orange figure mid-fall near centre; fr 150 the figure low/flat on the mat
+  (hard to pick out — the overhead angle + dark mat); fr 300 the figure crouched/low near
+  centre-left, rising; fr 368 the figure upright near centre (standing, red particles around).
+- kd2: fr 450 the figure low on the mat; fr 640 the figure mid-rise (upright-ish, consistent with
+  the 1-frame getup@634); fr 750 the figure flat on the mat again — the re-collapse is visible.
+- Honest limit (same as ab19): at 480x270 from this high overhead angle the fighters are small
+  and the images dark; I can see a body go horizontal → upright (kd1) and upright → flat again
+  (kd2), consistent with the samples data, but I CANNOT independently judge the get-up pose
+  quality from these frames — and no clip is visible because none played.
+- Evidence video: `runs/wiring-20261128-ab24/evidence/wiring-beat-a-rerun.mp4` — 480x270, 15 fps,
+  25.67 s, 385 frames, 1,516,983 B (ffprobe-verified; gamma 1.35 brightened).
+- Contact sheets: `wiring-beat-a-rerun_sheet_00_idle.jpg`,
+  `wiring-beat-a-rerun_sheet_01_knockdown1.jpg`, `wiring-beat-a-rerun_sheet_02_knockdown2.jpg`
+  (knockdown2 sheet covers fr 390–450 only — the script caps the last mark's window at +60
+  frames; the full kd2 collapse is in the mp4, fr ~634–772).
+
 ## 5. What is NOT proven / not run — and what unblocks it
 
-- **Beat (a) re-run: OWED.** ab19's "no clip played" was a wall artifact (§3). Re-run beat (a) with
-  the wall OPEN (cache pre-warmed — 128 decoded clips already cached) and the get-up clip should
-  load and play (getup hash in afx/k26, lastGetup.up true with a pick). That re-run is what would
-  prove the wired get-up. Do it in the same quiet-box window as beat (b) (see §6).
+- **Beat (a) re-run: DONE (ab24) — FAILED on content, not on serving.** The re-run owed by §3
+  happened with the wall open and the cache pre-warmed (73/73): the K26 loader succeeded (9/9,
+  0 failed), the 4 CFG get-up candidates loaded (200s), and still no clip played on either
+  knockdown (afx/k26 null in all 777 S / 778 X rows, plays 0, react.binds {}, mixReact.ready
+  false). The defect is the ANIMFIX-side react binding (§3 further correction + §10b). The next
+  step is a wiring fix for the binding, then a re-run. Do NOT re-run beat (a) a third time before
+  that fix — it would fail identically. (kd2's get-up also collapsed after 1 frame in ab24 —
+  the built-in recovery is unstable; the clip-driven get-up is what must be proven.)
 - **Beat (b) corner lean: PROVEN TO FAIL on the current wiring (ab23, §6 attempt 3 + §10).** The
   corner trap (3.16/2.16) sits outside the reachable area (root capped at x=3.103). NOT a contention
   issue, NOT a proof-vehicle issue — a wiring defect. The next step is a wiring fix (align the trap
   with the reachable area), then a re-run. Do NOT re-run beat (b) before the fix.
 - Beat (c) tie-up/grapple connect, run 2 (c+r via SCEN='r4'), idle/walk auditions, r4 regression
   check: NOT RUN. They need the same decoded clip files — which now EXIST on the branch (and are
-  cached) — so they are no longer blocked on a clip fix. They are blocked on the same contention
-  that stopped beat (b) (§6). Run them in the quiet-box window, after beat (b).
+  cached) — so they are no longer blocked on a clip fix. They are also no longer blocked on
+  contention (ab23/ab24 both ran clean in a quiet box). But beat (c) and the grapple connect DO
+  need the react binding to work (any react clip would hit the same binds {} problem as beat (a)),
+  so they should run AFTER the react-binding fix (§10b) lands, in a quiet-box window. The
+  idle/walk auditions (A55F81B6E80E4928 / CBEF2D6D73B16E4E) are not react-gated in the same way —
+  both clips already load (200s at 01:43:48) — and can run any time the box is quiet.
 - The walk-into-corner ENTRY path (approachAbs walk): CLOSED as a follow-up by ab23. The walk was
   already active during the lean holds (state `stumble`, z drifting freely) and x never passed
   3.103 — the walk cannot reach the trap either. No separate walk-entry test is needed; the trap
@@ -385,19 +520,35 @@ On /home (staging/d-proof/):
   has <2 frames (the sampler stopped at fr 705); the slump is in the mp4. Own-eyes: 00200.jpg
   (mid-lean1 — upright in the corner, back NOT on the pad) + 00700.jpg (slump — standing upright
   mid-ring, no slump).
+- runs/wiring-20261128-ab24/ (D4) — run.log 1,953 B, load-signals.json, frames/ (385 JPEGs),
+  samples.json (1,276,791 B, S 777 / X 778 rows, 3 marks, info dump, events, errs []),
+  samples.partial.json (645,104 B), final_page.png (237,920 B). Evidence:
+  evidence/wiring-beat-a-rerun.mp4 (1,516,983 B, 480x270, 15 fps, 25.67 s, 385 frames,
+  ffprobe-verified) + 3 contact sheets (idle/knockdown1/knockdown2). Own-eyes: 00062.jpg
+  (falling), 00150.jpg (down), 00300.jpg (getup), 00368.jpg (settled idle), 00450.jpg (kd2 down),
+  00640.jpg (kd2 get-up flicker), 00750.jpg (kd2 still down).
 - harness/wiring-proof.cjs — R24+R25+R26 driver (node --check OK).
 - harness/make_evidence_wiring.sh — contact-sheet crop fixed (400x225).
-- PROOF-RESULTS.md (this file) + REPORT.md (workdir) — updated with the beat (b) inability + §3 correction.
+- prewarm-beat-a.py — wall-aware pre-warm for beat (a): getup 38 + knocked_down 21 + lying_idle
+  14 = 73 hashes through serve-gh (73/73 OK in ab24).
+- PROOF-RESULTS.md (this file) + REPORT.md (workdir) — updated with ab24 (beat (a) re-run) + §3
+  further correction + §10b react-binding fix spec.
 - bannon-proof-ab22-BRIDGE-NOTE.md — the ab21-kill / R26 / ab22-launch record (merged into CHECKPOINT.md).
-- The server :8765 is UP (session proc_d81974f3d41d, PIDs 1772/1773, REF=wiring/role-map-load-451,
-  cache 206M + 128 decoded clips). The render lane was untouched (pairs nurse alive, 025_tight 75/287).
+- The server :8765 was DOWN at D4 start (SIGTERMed ~16:23Z, killer unknown) — relaunched 01:32 UTC
+  (tracked session proc_fb183cc609ed, node pid 121441, REF=wiring/role-map-load-451, cache 266M +
+  131 decoded clips, pre-warm raised the beat-(a) clip coverage to 73/73). LEFT RUNNING for the
+  next lane — do NOT kill it. The render lane was untouched (renders complete, staged as PR #634).
 
 ## 9. Bottom line for the owner
 
 The wiring is IN the game and LOADS — role map 451, ANIMFIX 1.5.0, PAIR, CORNER, all live. The clip
-FILES are also there (on the wiring branch, via #628) — the ab19 "no clip played" was a closed-wall
-artifact, not missing files, and beat (a) deserves a re-run with the wall open to prove the wired
-get-up on a real clip.
+FILES are also there (on the wiring branch, via #628) and they LOAD now — the re-run fetched the
+4 get-up candidates clean. But the get-up clip still never plays, on either knockdown, in two runs
+under two different conditions (wall closed, wall open). The role map loads but the game never
+binds the clips to the knockdown/get-up states, so the fighter gets up on the engine's built-in
+recovery instead of a real clip — and on the second knockdown this time, that recovery collapsed
+after one frame and he stayed down. The fix is in the game's react binding, then the proof re-runs.
+Until that lands, don't spend another run on the get-up — it will fail the same way.
 
 Beat (b) (corner lean) has a REAL answer now, and it is not contention: the corner trap cannot fire
 in this build. The engine needs the fighter at |x| ≥ 3.16 and |z| ≥ 2.16 to trap him in the corner,
@@ -407,7 +558,9 @@ and the corner stayed dead both times. The fix is a small wiring change (move th
 fighter can actually stand), then the proof re-runs. Until that lands, don't spend another run on
 the corner — it will fail the same way.
 
-## 10. Fix specification — what the wiring lane must change (from ab23)
+## 10. Fix specification — what the wiring lane must change (from ab23 + ab24)
+
+### 10a. Corner trap (from ab23)
 
 **Defect:** CORNER_PHYS trap threshold vs reachable area do not overlap.
 - Trap (engine, BANNON_v150.html Brick 21, Fighter.prototype.update): `atX = |x| >= HX-0.04`
@@ -428,3 +581,36 @@ the corner — it will fail the same way.
   (ST.enters.cornerLean ≥ 1), a rope_lean clip hash in afx/k26 during the hold, and the back-to-pad
   distance min/mean/max from the X rows (chest vs pad point). Until then beat (b) is FAILED, not
   unattempted.
+
+### 10b. React binding — the get-up clip never plays (from ab24)
+**Defect:** the role map loads live (451 clips, fetched 01:43:53Z in ab24) but the ANIMFIX-side
+react system never binds the clips to the react states, so pickGetup never fires.
+- Evidence (identical in ab19 AND ab24, wall closed AND open): `react.binds {}` (empty) and
+  `mixReact.ready false` / `mixReact.binds {}` / `mixReact.frames 0` in both final info dumps;
+  ANIMFIX `plays 0, handoffs 0, getups 0, mode [null, null]`; K26 `played 0, tracksBound 0`
+  (ab24: loads 9, failed 0 — the loader works); afx/k26/mx/gf/gh null in every sampled row
+  (ab19: 763 S / 762 X; ab24: 777 S / 778 X); `lastGetup` null (ab24) / `{up:false, pick:null}`
+  (ab19); `f._afx.getupFace/getupHash` unset at both settles. The state machine runs the full
+  chain (idle → falling → down → getup → idle) on the engine's built-in recovery — no role-map
+  clip is ever picked or played. The 4 CFG get-up candidates (894EAF0D30FA0421, 960FB848C4C11D11,
+  6F090B371DC57850, A00B7C4868167529) loaded at 200 at 01:43:48 but were never requested again and
+  never played. Zero clip requests during either knockdown's beats.
+- What the binding must do (wiring lane's call on the mechanism): when the role map is live, bind
+  the role clips to the react states so that `react.binds` is non-empty for knocked_down (21),
+  lying_idle (14), getup (38) and the other react roles, `mixReact.ready` becomes true, and the
+  knockdown path (knocked_down clip → lying_idle → pickGetup with the CFG 4-clip face-match first,
+  full 38 second pass) actually drives the fighter. The pick must set `f._afx.getupHash` /
+  `getupFace` and `BANNON_ANIMFIX.stats().lastGetup` to `{up:true, pick:<hash>}`.
+- Note the asymmetry that proves this is binding, not loading: the COMBAT side binds fine
+  (positionsBound 10, mocap flags true, wired2K26 true) and the K26 loader loads fine (9/9) —
+  only the REACT side (react.binds / mixReact) stays empty. The corner system has the same shape
+  of problem in reverse (hook wired, trap never fires) — both are wiring defects, not proof
+  defects. A fix to the binding likely also unblocks beat (c) / the grapple react clips, which hit
+  the same empty binds.
+- **Re-proof bar (after the fix):** re-run beat (a) with the R26 driver in a quiet box (wall open,
+  cache pre-warmed via prewarm-beat-a.py); the run must show a get-up hash in afx/k26 during the
+  get-up frames (fr ~279–367), `lastGetup.up` true with a pick, K26 `played` > 0, ANIMFIX
+  `getups` ≥ 2 (one per knockdown), `react.binds` non-empty, `mixReact.ready` true — and the
+  get-up must HOLD to idle on both knockdowns (ab24's kd2 collapsed after 1 frame on built-in
+  recovery; the clip-driven get-up must not). Until then beat (a) is FAILED, not unattempted.
+  Do NOT re-run beat (a) before this fix — ab24 proves it fails identically.
