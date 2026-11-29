@@ -33,7 +33,7 @@
 (function(){
   'use strict';
   if (window.BANNON_ANIMFIX) return;
-  var VERSION = '1.5.0';
+  var VERSION = '1.6.0';
   var CFG = {
     idle:  ['A55F81B6E80E4928'],
     stance:'17926A6CD2694320',
@@ -231,7 +231,16 @@
     if (!f.ragdoll && window.ANIMFIX_REACT !== false && window.ANIMFIX_R4 !== false && (f.reboundT > 0 || (A.cur && A.cur.kind === 'react:rope_rebound' && !A.cur.out && A.cur.t < A.cur.dur - 0.05)) && (st === 'run' || st === 'walk' || st === 'idle')){
       if (clipDriven(f)){ RST.skippedClip++; return null; } var Lr = roleList('rope_rebound'), hr = (A.cur && A.cur.kind === 'react:rope_rebound') ? A.cur.hash : firstLoaded(Lr);
       if (hr && cache[hr]){ if (!(A.cur && A.cur.kind === 'react:rope_rebound')) RST.binds.rope_rebound = (RST.binds.rope_rebound || 0) + 1; return { hash: hr, kind: 'react:rope_rebound', loop: false, rate: 1.4, fade: 0.1, strip: true }; } }
-    if (!f.ragdoll && window.ANIMFIX_REACT !== false && REACT_STATES[st]){ if (clipDriven(f)){ RST.skippedClip++; return null; } return reactWant(f, st); }
+    // v1.6.0 RAGDOLL-DOWN REACT (D5 fix, §10b): the knockdown states live INSIDE the
+    // ragdoll (falling/down are ragdoll from crumple to get-up), so the old `!f.ragdoll`
+    // gate made the knocked_down/lying_idle bind unreachable — drive() captures A.rag
+    // (body normal/head/hips) during the ragdoll precisely so reactWant's face-match
+    // can run, but want() never called it. The react branch now runs for 'down' even
+    // while ragdoll; the clip binds (RST.binds, afx.cur) and the phase flip
+    // (knocked_down -> lying_idle) works off the clip clock. The ragdoll still owns
+    // the visible fall (no REACT_STATES entry for 'falling'); the get-up branch below
+    // is unchanged (ragdoll is false in 'getup', pickGetup runs there).
+    if (window.ANIMFIX_REACT !== false && REACT_STATES[st] && (!f.ragdoll || st === 'down')){ if (clipDriven(f)){ RST.skippedClip++; return null; } return reactWant(f, st); }
     if (f.ragdoll) return null;
     if (!OWN[st]){
       // An in-flight getup rise finishes first (same rule as the idle branch below: the
@@ -594,12 +603,22 @@
     if (window.ANIMFIX_REACT === false || window.ANIMFIX_MIXREACT === false || window.ANIMFIX_R4 === false || !on() || !f || !f.model || !f.J) return;
     var m = f.model; if (m.userData.rig2k || !m.userData.mapped) return;
     var A = f._mx || (f._mx = { P: null, w: 0, t: performance.now() }), now = performance.now(), dt = Math.min(0.1, Math.max(0, (now - A.t) / 1000)); A.t = now;
+    // v1.6.0 PROXY WARM (D5 fix, §10b): the proxy used to load only when a role
+    // occurred, so mixReact.ready stayed false for a whole beat when no Mixamo
+    // fighter entered a react state. Warm it on the first mixReact call instead;
+    // mixProxy() no-ops once loading/ready, and the referee-base fallback is the
+    // same 2K template as any 2K body, so an early warm costs nothing.
+    if (!MIXR.proxy && !MIXR.loading && !MIXR.err) mixProxy();
     // v1.5 CORNER (lane B, Mixamo bodies): same cornerStep as step() runs for 2K bodies
     // (step() early-returns for non-rig2k, so this is the Mixamo half of the same call).
     try { if (window.BANNON_CORNER && BANNON_CORNER.cornerStep) BANNON_CORNER.cornerStep(f, dt); } catch (e) { MIXR.err = 'corner:' + String(e && e.message || e).slice(0, 120); }
     if (A.lastSt !== f.state){ A.prevSt = A.lastSt; A.lastSt = f.state; }
     var other = f._clipDriveAt && f._clipDriveAt !== A.stamp && (now - f._clipDriveAt) < 150;
-    var role = (!f.ragdoll && !other) ? mixRole(f, f.state, A) : null;
+    // v1.6.0 RAGDOLL-DOWN REACT (D5 fix, §10b): same gate lift as want() — a Mixamo
+    // fighter's knockdown is ragdoll too, so the knocked_down/lying_idle proxy bind
+    // needs the 'down' exception or it can never fire. mixRole's own phase flip
+    // (knocked_down -> lying_idle off the proxy clip clock) is unchanged.
+    var role = ((!f.ragdoll || f.state === 'down') && !other) ? mixRole(f, f.state, A) : null;
     if (other && REACT_STATES[f.state]) MIXR.skippedClip++;
     var X = role ? mixProxy() : MIXR.proxy;
     if (role && X){
