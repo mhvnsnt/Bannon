@@ -14452,12 +14452,12 @@ function buildArena(){
     // far back — no heads (saves polys, too small to matter)
     buildCrowdBand(70,-18,-12,-13,13, 0.30,0.52, 0.02, false, false);
     // mid-distance
-    buildCrowdBand(55,-12,-8, -12,12, 0.34,0.58, 0.05, false, false);
+    buildCrowdBand(55,-12,-8.86, -12,12, 0.34,0.58, 0.05, false, false); // D7 2B: zMax -8 -> -8.86 (behind the real back barricade -8.559 + 0.3 gap)
     // near rows — heads + phones + signs
     // CONVERGENCE #1: the KayKit crowd takes the front row (z=-6.0) and the inner end
     // columns (x=±6.9); the instanced bands shrink to sit behind, not inside, the real fans.
     var _kk = (typeof window.BANNON_KAYKIT!=='undefined' && window.BANNON_KAYKIT.slots) ? 1 : 0;
-    buildCrowdBand(_kk?30:38,-8, _kk?-6.7:-5.5,-11,11, 0.38,0.64, 0.10, true,  true);
+    buildCrowdBand(_kk?30:38,-11.5, -8.86,-11,11, 0.38,0.64, 0.10, true,  true); // D7 2B: was z -8..-6.7/-5.5, straddling the real back barricade -8.559; now fully behind it
     // end-side bands (facing camera, most visible)
     buildCrowdBand(_kk?26:32,-7, 6, -13,_kk?-8.0:-7.5, 0.40,0.66, 0.12, true,  true);
     buildCrowdBand(_kk?26:32,-7, 6,   _kk?8.0:7.5,13, 0.40,0.66, 0.12, true,  true);
@@ -43681,7 +43681,8 @@ window.BANNON_PROPS = (function(){
 // only during fights, zero effect when absent; startPin gates its count on BANNON_REF.canCount().
 // ============================================================================
 (function(){
-  var R={ g:null, down:0, vx:0, vz:0, x:2.4, z:-1.9, yaw:0, _prev:{}, _bobT:0, countAnim:0 };
+  var R={ g:null, down:0, vx:0, vz:0, x:2.4, z:-1.9, yaw:0, _prev:{}, _bobT:0, countAnim:0,
+    _glbScene:null, _glbFailed:false, _clip:null, _bound:false, _px:null, _pz:null, _spd:0 }; // D7 2A: clip driver state
   function build(){
     if(R.g || typeof THREE==='undefined' || typeof scene==='undefined') return;
     var g=new THREE.Group();
@@ -43709,13 +43710,22 @@ window.BANNON_PROPS = (function(){
   // once it loads; the procedural build above stays as the instant fallback if it fails.
   // The GLB is a raw mcd2glb export: face geometry on +Z, so rotation.y = 0 matches the
   // group's yaw convention (the "neutral FRONT on -X" canon-rig note does NOT apply here).
-  var REF_GLB_URL = 'assets/models/2k26/referee_00_2019/base.glb';
+  // D7 2A: male AND female referee GLBs (owner: "they probably have female ref animations
+  // and male ref animations"). Same 175-joint rig, same ref roles for both sexes.
+  // referee_f_00/base.glb verified on the branch; the other 14 female ref model dirs are
+  // variants. Sex is window.BANNON_REF_SEX ('m' default) or BANNON_REF.setSex('f'/'m');
+  // it takes effect at the next GLB load (next round if one is already loaded).
+  function refGlbUrl(){
+    var sex = (typeof window !== 'undefined' && window.BANNON_REF_SEX) || 'm';
+    return sex === 'f' ? 'assets/models/2k26/referee_f_00/base.glb'
+                       : 'assets/models/2k26/referee_00_2019/base.glb';
+  }
   var REF_HEIGHT = 1.80;   // billed ref height (BANNON_SCALE_2K HEIGHTS: all REFEREE_* = 1.80)
   function tryRefGLB(){
     if (R._glbTried || typeof THREE==='undefined' || !THREE.GLTFLoader) return;
     R._glbTried = true;
     try{
-      new THREE.GLTFLoader().load(REF_GLB_URL, function(gltf){
+      new THREE.GLTFLoader().load(refGlbUrl(), function(gltf){
         try{
           if (!R.g) return;
           var m = gltf.scene;
@@ -43761,11 +43771,120 @@ window.BANNON_PROPS = (function(){
           // isn't double-scaled, and mark it so the brick's 500 ms sweep skips it
           R.g.scale.set(1, 1, 1);
           R.g.userData._scale2kRef = 'glb';
+          R._glbScene = m;   // D7 2A: the clip player drives this scene's bones
+          refPrewarm();      // D7 2A: load the ref role clips now, so the first walk is not a wait
         }catch(e){ try{ console.log('[BANNON_REF] GLB swap failed, keeping procedural: ' + (e && e.message)); }catch(_){} }
       }, undefined, function(err){
+        R._glbFailed = true; // D7 2A: the round gate (2H) starts the match anyway on this flag — the mannequin stands still, never glides
         try{ console.log('[BANNON_REF] GLB load failed, keeping procedural: ' + (err && err.message || err)); }catch(_){}
       });
     }catch(e){}
+  }
+  // ── D7 2A REFEREE CLIP PLAYER ──────────────────────────────────────────────
+  // Minimal clip player for the referee, mirroring BANNON_ANIMFIX.js (same loader, same
+  // FNV64 bone bind, same quaternion conversion + root-heading fix, same sample/advance
+  // with fade). The referee is a 2K26-rig body, so the retargeted 2K26 bank plays on it
+  // exactly as it plays on the fighters. Root motion is ALWAYS stripped: the engine owns
+  // the referee's position (update() drives R.x/R.z). One play object, like ANIMFIX.
+  var REF_FALLBACK = {
+    ref_locomotion: ['CBEF2D6D73B16E4E', '5650ECD59002AE53', '5650F2D59002B885'],
+    ref_check: ['011BF2B7F00A0CDA'], ref_count: ['011BF2B7F00A0CDA'],
+    ref_idle: ['1EAC694CAC61A7B1']
+  };
+  var REF_SPEEDS = { walk: 1.58, jog: 2.85, run: 4.86, walkMin: 0.25, jogMin: 2.1, runMin: 3.6 };
+  var _refCache = {};
+  function refList(role){
+    try{ if (window.BANNON_ROLEMAP && window.BANNON_ROLEMAP.list) { var L = window.BANNON_ROLEMAP.list(role); if (L && L.length) return L; } }catch(e){}
+    return REF_FALLBACK[role] || [];
+  }
+  function refLoad(h){
+    if (_refCache[h]) return Promise.resolve(_refCache[h]);
+    var k = window.BANNON_K26;
+    if (!k || !k.load) return Promise.reject(new Error('no BANNON_K26'));
+    return k.load(h).then(function(c){ _refCache[h] = c; return c; });
+  }
+  function refPrewarm(){
+    ['ref_locomotion', 'ref_check', 'ref_count', 'ref_idle'].forEach(function(role){
+      refList(role).forEach(function(h){ refLoad(h).catch(function(){}); });
+    });
+  }
+  function refBind(model, clip){
+    var byHash = model.userData.__refHash, fnv = window.BANNON_K26 && window.BANNON_K26.fnv64;
+    if (!byHash){ byHash = {}; model.traverse(function(o){ if (o.isBone && o.name){ byHash[fnv(o.name)] = o;
+      if (!o.userData.__refRestP) o.userData.__refRestP = o.position.clone(); } }); model.userData.__refHash = byHash; }
+    var tr = [];
+    clip.bones.forEach(function(t){ var b = byHash[t.hash]; if (!b || /^(J_Opponent|J_Dock|J_anim_origin|J_Cam)/.test(b.name)) return;
+      tr.push({ bone: b, q: t.q, t: t.t, root: b.name === 'J_Root', hips: b.name === 'J_Hips' }); });
+    return tr;
+  }
+  function refMk(h, o){ var c = _refCache[h]; if (!c || !R._glbScene) return null; o = o || {};
+    if (!R._glbScene.userData.__refBind) R._glbScene.userData.__refBind = {};
+    var tr = R._glbScene.userData.__refBind[h] || (R._glbScene.userData.__refBind[h] = refBind(R._glbScene, c));
+    return { hash: h, clip: c, tracks: tr, dur: c.frames / (c.fps || 60), t: 0, rate: 1, loop: true,
+             w: 0, fade: o.fade || 0.20, out: false, kind: o.kind || 'ref', strip: true }; }
+  var _rq0 = new THREE.Quaternion(), _rq1 = new THREE.Quaternion();
+  function refConv(q, out){ return out.set(q[1], -q[2], -q[3], q[0]); }
+  function refRootFix(P, T){ if (P.rfix) return P.rfix; var q = refConv(T.q[0], new THREE.Quaternion());
+    P.yaw0 = 2 * Math.atan2(q.y, q.w); P.rfix = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -P.yaw0); return P.rfix; }
+  function refSample(P, w){
+    var fps = P.clip.fps || 60, fr = Math.max(0, Math.min(P.clip.frames - 1, P.t * fps)),
+        i0 = Math.floor(fr), i1 = Math.min(P.clip.frames - 1, i0 + 1), a = fr - i0;
+    if (P.loop && i1 === i0 && P.clip.frames > 1){ i1 = 0; }
+    for (var k = 0; k < P.tracks.length; k++){
+      var T = P.tracks[k], b = T.bone, qa = T.q[Math.min(i0, T.q.length - 1)], qb = T.q[Math.min(i1, T.q.length - 1)];
+      refConv(qa, _rq0); refConv(qb, _rq1); _rq0.slerp(_rq1, a);
+      if (T.root) _rq0.premultiply(refRootFix(P, T));
+      if (w >= 0.999) b.quaternion.copy(_rq0); else b.quaternion.slerp(_rq0, w);
+      var rp = b.userData.__refRestP;
+      if (rp && T.t && T.t.length){
+        var ta = T.t[Math.min(i0, T.t.length - 1)], tb = T.t[Math.min(i1, T.t.length - 1)];
+        var x = (ta[0] + (tb[0] - ta[0]) * a) * 0.01, y = -(ta[1] + (tb[1] - ta[1]) * a) * 0.01, z = -(ta[2] + (tb[2] - ta[2]) * a) * 0.01;
+        if (T.root){ x = 0; z = 0; y = -T.t[0][1] * 0.01; }  // strip: root motion never moves the ref
+        else if (T.hips){ var t0 = T.t[0]; x = t0[0] * 0.01; z = -t0[2] * 0.01; y = Math.min(y, -t0[1] * 0.01 + 0.06); }
+        var tx = rp.x + x, ty = rp.y + y, tz = rp.z + z;
+        if (w >= 0.999) b.position.set(tx, ty, tz);
+        else b.position.set(b.position.x + (tx - b.position.x) * w, b.position.y + (ty - b.position.y) * w, b.position.z + (tz - b.position.z) * w);
+      }
+    }
+  }
+  function refAdvance(P, dt){
+    P.t += dt * P.rate;
+    if (P.loop){ P.t = ((P.t % P.dur) + P.dur) % P.dur; } else if (P.t >= P.dur){ P.t = P.dur; }
+    P.w = Math.min(1, P.w + dt / (P.fade || 0.20));
+  }
+  function refSpeed(dt){
+    var x = R.x || 0, z = R.z || 0;
+    if (R._px == null){ R._px = x; R._pz = z; R._spd = 0; return 0; }
+    if (dt <= 0) return R._spd || 0;
+    var dx = x - R._px, dz = z - R._pz; R._px = x; R._pz = z;
+    var v = Math.hypot(dx, dz) / dt; if (v > 12) v = 0;   // teleport, not motion
+    R._spd = R._spd == null ? v : R._spd + (v - R._spd) * Math.min(1, dt * 10);
+    return R._spd;
+  }
+  // pick the clip for this tick. pin + far from the sightline -> ref_check (approach);
+  // pin + in position -> ref_count; else speed: idle / walk / jog / run.
+  function refPick(pin, dd){
+    var loco = refList('ref_locomotion');
+    if (pin && pin.v){
+      if (dd > 0.3){ var chk = refList('ref_check'); if (chk.length) return { hash: chk[0], fade: 0.20, kind: 'ref_check' }; }
+      var cnt = refList('ref_count'); if (cnt.length) return { hash: cnt[0], fade: 0.20, kind: 'ref_count' };
+    }
+    var spd = R._spd || 0;
+    if (spd < REF_SPEEDS.walkMin){ var id = refList('ref_idle'); if (id.length) return { hash: id[0], fade: 0.20, kind: 'ref_idle' }; }
+    var h = spd < REF_SPEEDS.jogMin ? loco[0] : spd < REF_SPEEDS.runMin ? loco[1] : loco[2];
+    if (h) return { hash: h, fade: 0.25, kind: 'ref_loco' };
+    return null;
+  }
+  function refDrive(dt, pin, dd){
+    if (!R._glbScene || R.down > 0){ R._bound = false; return; }
+    var want = refPick(pin, dd);
+    if (!want) { R._bound = false; return; }
+    if (!R._clip || R._clip.hash !== want.hash){
+      if (!_refCache[want.hash]){ refLoad(want.hash).catch(function(){}); return; }  // keep the current clip until the new one lands
+      var P = refMk(want.hash, { fade: want.fade, kind: want.kind });
+      if (P) R._clip = P;
+    }
+    if (R._clip){ refAdvance(R._clip, dt); refSample(R._clip, R._clip.w); R._bound = R._clip.w > 0.9; }
   }
   function fpel(f){ try{ return f.worldJoint('pelvis'); }catch(e){ return null; } }
   function fchest(f){ try{ return f.worldJoint('chest'); }catch(e){ return null; } }
@@ -43848,15 +43967,35 @@ window.BANNON_PROPS = (function(){
       // jog toward target (capped ~2.6 m/s — refs jog, they don't sprint)
       var ddx=tx-R.x, ddz=tz-R.z, dd=Math.hypot(ddx,ddz);
       if(dd>0.05){ var v=Math.min(2.6, dd*3.2); R.x+=ddx/dd*v*dt; R.z+=ddz/dd*v*dt; }
+      // D7 2A: drive the clip player off the ref's own speed + pin state. The count arm
+      // below is the PROCEDURAL fallback only (R.armR is null once the GLB loads — the
+      // ref_count clip drives the GLB's arm then).
+      refSpeed(dt);
+      refDrive(dt, pin, dd);
       if(face){ var w=Math.atan2(face.x-R.x, face.z-R.z); var dyaw=w-R.yaw; dyaw = isFinite(dyaw) ? (dyaw - 2*Math.PI*Math.round(dyaw/(2*Math.PI))) : 0; /* v159: O(1) finite-safe wrap — the old while-loops hang forever if yaw blows up to Infinity (frozen match) */ R.yaw+=dyaw*Math.min(1,dt*6); }
+      // D7 2A: load-failure fallback — the procedural mannequin does NOT glide after the
+      // action. It stands at the apron corner and faces the ring (counts still work:
+      // canCount() only needs LoS + not-down). The GLB path is unaffected.
+      if (R._glbFailed && !R._clip){ R.x = 2.4; R.z = -1.9; }
       R._bobT+=dt*6;
-      R.g.position.set(R.x, (pin?-0.22:0)+Math.sin(R._bobT)*0.01, R.z);
+      var _refClipDriving = R._clip && R._clip.w > 0.5;
+      var _refCounting = _refClipDriving && R._clip.kind === 'ref_count';
+      // D7 2A: the 1 cm sine bob was the "stiff glide" tell — dead the moment a clip drives
+      // the ref. The -0.22 pin kneel offset is dropped while ref_count plays (the clip's
+      // own hips carry the kneel); the procedural fallback keeps both.
+      R.g.position.set(R.x, (_refCounting ? 0 : (pin?-0.22:0)) + (_refClipDriving ? 0 : Math.sin(R._bobT)*0.01), R.z);
       R.g.rotation.y=R.yaw;
     }catch(e){}
   }
   var last=performance.now();
   setInterval(function(){ var n=performance.now(); var dt=Math.min(0.08,(n-last)/1000); last=n; update(dt); }, 33);
-  window.BANNON_REF={ state:R, hasLoS:hasLoS, canCount:function(v){ return R.down<=0 && hasLoS(v); }, isDown:function(){ return R.down>0; } };
+  window.BANNON_REF={ state:R, hasLoS:hasLoS, canCount:function(v){ return R.down<=0 && hasLoS(v); }, isDown:function(){ return R.down>0; },
+    ready:function(){ return !!R._glbScene && !!R._bound; }, // D7 2A: GLB loaded + a clip playing — the 2H round gate waits on this
+    clipBound:function(){ return !!R._bound; },
+    setSex:function(sex){ if (sex !== 'f' && sex !== 'm') return false; window.BANNON_REF_SEX = sex;
+      if (!R._glbTried){ return true; } // takes effect at the next GLB load
+      try{ console.log('[BANNON_REF] sex set to ' + sex + ' — takes effect next round (GLB already loaded)'); }catch(e){}
+      return true; } };
   console.log('%c[BANNON_REF] referee entity armed — LoS-gated counts, lateral whip avoidance, real bumps (native bannon_referee.h laws)','color:#7CFC00');
 })();
 </script>
@@ -73907,6 +74046,7 @@ function floorSeats(worldRMin, worldRMax, R){
       // side is the camera platform: no fans there at all. Clear the whole camera half of the floor; the
       // stands behind still read as a full house. window.CROWD_CAMSIDE_WEDGE = true restores the old wedge.
       if (window.CROWD_CAMSIDE_WEDGE === true ? (camAlong > 0 && Math.abs(Math.atan2(camCross, camAlong)) < 0.873) : (camAlong > -0.5)) continue;
+      if (!seatOutsideBarricade(x, z)) continue; // D7 2B: floor seats were r 5.0-7.0, inside the barricade rect
       if (R() < 0.03) continue;
       seats.push({ wx: x, wy: 0, wz: z, tier: 'floor', r: r });
     }
@@ -73924,6 +74064,19 @@ function quotaSeats(seats, quota, R){
     if (idx < seats.length && !seats[idx]._picked){ seats[idx]._picked = true; out.push(seats[idx]); }
   }
   return out;
+}
+// D7 2B — barricade rect (MEASURED 2K26 barricade GLB; window.BANNON_RING_2K exposes
+// BAR_X_2K 6.219, BAR_Z_FRONT_2K 8.802, BAR_Z_BACK_2K -8.559; literals are the fallback
+// if the ring constants are not loaded yet). No seat inside the rect + BAR_GAP.
+// The test is RECTANGULAR, not radial: a bowl seat at (5.51, 5.51) is r 7.8 but INSIDE.
+var BAR_RECT = {
+  x: (typeof window !== 'undefined' && window.BANNON_RING_2K && window.BANNON_RING_2K.BAR_X_2K) || 6.219,
+  zFront: (typeof window !== 'undefined' && window.BANNON_RING_2K && window.BANNON_RING_2K.BAR_Z_FRONT_2K) || 8.802,
+  zBack: (typeof window !== 'undefined' && window.BANNON_RING_2K && window.BANNON_RING_2K.BAR_Z_BACK_2K) || -8.559,
+  gap: 0.3
+};
+function seatOutsideBarricade(x, z){
+  return Math.abs(x) > BAR_RECT.x + BAR_RECT.gap || z > BAR_RECT.zFront + BAR_RECT.gap || z < BAR_RECT.zBack - BAR_RECT.gap;
 }
 function generateSeats(){
   var def = CROWD_DEFS[defId] || CROWD_DEFS.GENERIC_2K;
@@ -73950,7 +74103,7 @@ function generateSeats(){
     });
     rest.sort(function(a, b){ return a.r - b.r; });
     var need = cap - used;
-    for (var i=0;i<rest.length && need>0;i++){ picked[rest[i].tier].push(rest[i]); need--; }
+    for (var i=0;i<rest.length && need>0;i++){ rest[i]._picked = true; picked[rest[i].tier].push(rest[i]); need--; } // D7 2B: mark consumed so the barricade refill below does not re-pick them (quotaSeats sets _picked; this loop did not)
   }
   var all = picked.floor.concat(picked.lower, picked.upper);
   // transform bowl-local seats to world; floor seats are already world
@@ -73962,7 +74115,28 @@ function generateSeats(){
     else { v.set(s.lx, s.ly, s.lz).applyMatrix4(bowlMatrix); wx = v.x; wy = v.y; wz = v.z; }
     seats.push({ x: wx, y: wy, z: wz, tier: s.tier, rWorld: Math.hypot(wx, wz), angle: Math.atan2(wz, wx) });
   });
-  return seats;
+  // D7 2B — crowd-to-barricade fit: the rect test runs HERE, on world coords (a radial
+  // test cannot fix the diagonal intrusion). Dropped seats are refilled from unpicked
+  // seats that pass the test, nearest-first, so the house stays full.
+  var kept = seats.filter(function(s2){ return seatOutsideBarricade(s2.x, s2.z); });
+  if (kept.length < cap){
+    var pool = [];
+    [['floor', floor], ['lower', lower], ['upper', upper]].forEach(function(pair){
+      pair[1].forEach(function(s2){ if (!s2._picked) pool.push(s2); });
+    });
+    pool.forEach(function(s2){
+      if (s2.tier === 'floor'){ s2._wx = s2.wx; s2._wy = s2.wy; s2._wz = s2.wz; }
+      else { v.set(s2.lx, s2.ly, s2.lz).applyMatrix4(bowlMatrix); s2._wx = v.x; s2._wy = v.y; s2._wz = v.z; }
+      s2._rWorld = Math.hypot(s2._wx, s2._wz);
+    });
+    pool = pool.filter(function(s2){ return seatOutsideBarricade(s2._wx, s2._wz); });
+    pool.sort(function(a, b){ return a._rWorld - b._rWorld; });
+    for (var ri = 0; ri < pool.length && kept.length < cap; ri++){
+      var rs = pool[ri];
+      kept.push({ x: rs._wx, y: rs._wy, z: rs._wz, tier: rs.tier, rWorld: rs._rWorld, angle: Math.atan2(rs._wz, rs._wx) });
+    }
+  }
+  return kept;
 }
 
 // --- 2K-REAL: real 2K26 Audience bodies ------------------------------------
@@ -74822,10 +74996,16 @@ function patchKaykitSlots(){
   try{
     var K = window.BANNON_KAYKIT;
     if (!K || !K.slots || K.slots.__crowd2kPatched) return;
-    var moved = 0;
-    K.slots.forEach(function(s){
+    var moved = 0, barMoved = 0;
+    K.slots.forEach(function(s, idx){
+      // D7 2B: slots inside the barricade rect go behind the BACK barricade (z -8.559),
+      // keeping their x — they become the front row behind the rail. Measured: 8 of the
+      // 14 front-row slots (x -5.25..5.25, z -6.0) sit inside the rect; the 18 side
+      // slots (x +/-6.9) are already outside and are untouched by this test.
+      if (!seatOutsideBarricade(s.x, s.z)){ s.z = BAR_RECT.zBack - BAR_RECT.gap - (idx % 3) * 0.15; barMoved++; }
       if (s.z < -3.0 && Math.abs(s.x) < 2.2){ s.x = (s.x < 0 ? -1 : 1) * 2.6; moved++; }
     });
+    if (barMoved) log('moved ' + barMoved + ' KayKit slot(s) behind the barricade');
     K.slots.__crowd2kPatched = true;
     if (moved) log('moved ' + moved + ' KayKit slot(s) off the entrance ramp');
   }catch(e){}
@@ -119117,7 +119297,7 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
 /* BANNON_ROLEMAP v1.0.0 — the FULL 2K26 role map for the runtime (wiring lane A, AUDIT.md §6 P0-1, 2026-11-27)
    Baked-in data is copied verbatim from assets/moves/2k26/role-map.json (format bannon-role-map/1,
    generated 2026-11-27; git blob bc691cd26643abdef834d950032f5d58a483ec11, 220836 B, on main and on
-   wiring/role-map-load-451). 451 clips, 18 roles. NOTHING is invented: every hash and every motion id
+   wiring/role-map-load-451). 460 clips, 23 roles (18 fighter roles + 4 referee roles + taunt [8 clips, motions 50185/50451, the only taunt motions with decoded files]). NOTHING is invented: every hash and every motion id
    below comes from that file; role names come from that file ONLY.
    Order inside each role IS the priority order: positions 0-2 are the clips BANNON_ANIMFIX v1.3.0 already
    binds (its REACT top-3, verified identical to the map's first N for all 13 REACT roles), so loading
@@ -119138,13 +119318,13 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
 (function(){
   'use strict';
   if (window.BANNON_ROLEMAP) return;
-  var VERSION = '1.0.0';
+  var VERSION = '1.2.0';
   var URL = 'assets/moves/2k26/role-map.json';
-  var BAKED = {"format":"bannon-role-map/1","generated":"2026-11-27","source_sha":"bc691cd26643abdef834d950032f5d58a483ec11","roles":{"getup":["99714DA29AB9234B","140EF02EEB666075","CE42D51D046BC3B0","CE42D61D046BC563","CE42D71D046BC716","140EED2EEB665B5C","140EEE2EEB665D0F","140EEF2EEB665EC2","CE42D81D046BC8C9","12994E88AE6266FD","129CCE88AE657654","6F0911371DC58282","894EAF0D30FA0421","5683B81173B606E2","96133E48C4C4369A","6F1321371DCDF237","96133F48C4C4384D","960FB848C4C11D11","6F090B371DC57850","A0120C48681BD587","6F090F371DC57F1C","6F0910371DC580CF","6F0C13371DC7BBBF","6F0C14371DC7BD72","A00E81486818B37F","6F0C15371DC7BF25","A00E80486818B1CC","A00E82486818B532","6F0C12371DC7BA0C","22C0F7703756755F","A00E83486818B6E5","22C0F670375673AC","6F0F9B371DCAD8AE","A0120748681BCD08","A0120848681BCEBB","A00B7C4868167529","D7A0E6B486186D00","C0FCE68638A2468D"],"other":["1292C088AE5D0A05","1292BE88AE5D069F","19A84ABD7B6748F0","A7ED6313500E9958","A7ED6413500E9B0B","1292BF88AE5D0852","997152A29AB92BCA","997153A29AB92D7D","1292BD88AE5D04EC","12964488AE602028","12964688AE60238E","128F3988AE59EEC9","128F3888AE59ED16","128F3688AE59E9B0","99714EA29AB924FE","99714FA29AB926B1","997150A29AB92864","12964588AE6021DB","996E44A29AB6DE29","997857A29ABF52F7","997858A29ABF54AA","F2D9DBEB8FDCEB01","12A3BB88AE6B74B9","12A3BF88AE6B7B85","803B164645F9881D","19A84CBD7B674C56","FBE280371FDB0ABF","FBE282371FDB0E25","BA1902DEBFD9F23B","BA1901DEBFD9F088","D43AA6647500F0E8","BA1903DEBFD9F3EE","BA1904DEBFD9F5A1","12994C88AE626397","129CD088AE6579BA","12A3BC88AE6B766C","997151A29AB92A17","9C46E83F766AEFCD","9C4A4F3F766DD4A9","BA1906DEBFD9F907","19A850BD7B675322","997859A29ABF565D","05EFB6BC0C41BE34","05EFB7BC0C41BFE7","6969A8C1C6B4CC3D","22B7F6BD80A64E10","5BD4C0B48349B33B","12ADD088AE73ECED","9C3C523F76619C66","647759B4882BC632","80378C4645F667C8","80378D4645F6697B","8037924645F671FA","8037934645F673AD","22B7FABD80A654DC","997855A29ABF4F91","49181C9FEBE39CF1","6969A4C1C6B4C571","9DCFC0A9605B079E","997145A29AB915B3","6969A3C1C6B4C3BE","9DCFC1A9605B0951","1E5108F923E28E52","6969A1C1C6B4C058","9DCFBFA9605B05EB","80268D4645E7F648","80268F4645E7F9AE","D4481F64750C48DF","6969A6C1C6B4C8D7","1EB6D84CAC6AB8D3","FBD50C371FCFBB47","22B7FDBD80A659F5","6969A2C1C6B4C20B","129CCC88AE6572EE","E849D1B35C29EA96","79DFF5C1CFC983D1","AFAE0BA96AA164D2","12B13688AE76D016","1EB6D94CAC6ABA86","C507CD59BF749E48","02ACB75220D9B0F0","CD009B6A861EAC23","9C3C553F7661A17F","9C3C563F7661A332","FBD507371FCFB2C8","FBD50A371FCFB7E1","FBD50D371FCFBCFA","D50519C171DB777F","9C3C573F7661A4E5","FBD509371FCFB62E","1EB6DE4CAC6AC305","02ACB85220D9B2A3","CD009A6A861EAA70","D4481E64750C472C","18DFC653DFFBF3B2","12B13788AE76D1C9","12B13488AE76CCB0","12B13588AE76CE63","12994788AE625B18","D82A77B2A55244B4","6C7FEAB4DB59E4C9","129CCD88AE6574A1","12ADCD88AE73E7D4","6969A5C1C6B4C724","A55F85B6E80E4FF4","1EF4D3A555B95E6B","6C7FE7B4DB59DFB0","18DFC753DFFBF565","7A2194B1363AC45D"],"tie_up":["1EAFF04CAC64C2ED","19A4E0BD7B645EFB","19A853BD7B67583B","19A84DBD7B674E09","05F31EBC0C44A4C3","05F327BC0C44B40E","19A84FBD7B67516F","1EB3574CAC67A7C9","9DE442A9606C8D8E","1EB3544CAC67A2B0","86CF9A7B129641EC","05F321BC0C44A9DC","19A4E5BD7B64677A","647AD9B4882ED589","6481E8B488350DB4","FE4D2469309899AD","19A4DFBD7B645D48","647ADBB4882ED8EF","3BEF998405C36941","3BF2998405C59F18","86CF9B7B1296439F","86D3237B1299608E","19A84BBD7B674AA3","19A4E1BD7B6460AE","19A4E4BD7B6465C7","647AD6B4882ED070","19A4E2BD7B646261","04667E60EB013893","8EE21C06CC2C17D6","1E5106F923E28AEC","1E5107F923E28C9F","2B72BA83FCA94DE9","7516D27B086FDF8E","05F324BC0C44AEF5","4BBEB7CDF33E64A2","4BBEB8CDF33E6655","19A851BD7B6754D5","0F0854337DE51E5B","04667D60EB0136E0","8EDE9706CC290000","8EDE9806CC2901B3","9DE747A9606ECBE4","19A4E6BD7B64692D","A55F81B6E80E4928","D82A78B2A5524667","6C7FE8B4DB59E163","A22C049C7614E630","8A2E953F6BF30CBA","8A2E963F6BF30E6D","E9A52E3715440D22","E9A52F3715440ED5"],"knocked_down":["96ACFA759C1D5ABE","C7B67386E67483DD","647756B4882BC119","F3A9FCDC4AC3CE1F","9DCFC4A9605B0E6A","D4481B64750C4213","9DCFC2A9605B0B04","D4481A64750C4060","9C3C503F76619900","758F6D1793276FAC","D4481D64750C4579","9C3C533F76619E19","F3A9FBDC4AC3CC6C","A55F83B6E80E4C8E","D4482064750C4A92","B947945C368EBBE9","A55F82B6E80E4ADB","A22C069C7614E996","A22C059C7614E7E3","9DCFC3A9605B0CB7","B947935C368EBA36"],"locomotion":["5650EBD59002ACA0","36EE57BE15C14450","36EE58BE15C14603","5650ECD59002AE53","E3BE19166BBB5525","63EB12DB295BC886","5650F2D59002B885","E3BE18166BBB5372","13811127B4FCE071","13811427B4FCE58A","9DCFBEA9605B0438","AB0BA9D782E66425","13811027B4FCDEBE"],"hurt_back":["3BEF978405C365DB","9DDD33A960665563","5650EED59002B1B9","05EC36BC0C3EAEDD","05EC34BC0C3EAB77","05EC35BC0C3EAD2A","9C3FDF3F7664C1D4","1EAFED4CAC64BDD4","647ADAB4882ED73C","FBE98E371FE14137","6481E4B4883506E8","697795C1C6C0E950","19A4DEBD7B645B95","FBDBF6371FD5B493","6970ADC1C6BAF36A","6481E6B488350A4E","996E47A29AB6E342","86CF9C7B12964552","3BEF968405C36428","996E41A29AB6D910","199E5EBD7B5F1667","D430176474F7A966","64775BB4882BC998","D437216474FDD912","697414C1C6BDD846","9DE0BCA960697405"],"standing_other":["1EAC694CAC61A7B1","74B0C74F046C898E","8EE21D06CC2C1989","49181B9FEBE39B3E","24DB13C4454FC334","8EDE9A06CC290519","74B0C64F046C87DB","74B0CB4F046C905A","74B0C94F046C8CF4","E89768EA411ED07E","56308536D7F32205","8031024645F1119C","FE499E6930958024","44ACB29926373D8D"],"stumble":["9C4A4C3F766DCF90","9C4A4E3F766DD2F6","D430156474F7A600","3BF29C8405C5A431","A55F86B6E80E51A7","7CB9EFCFFCBB027C","86D3227B12995EDB","1E8DD34CAC47AB40","3BF29A8405C5A0CB","9C43643F7667D9AA","D4339A6474FABDD6","1EA9644CAC5F695B","9D9EA0F9136DBC4B","69779AC1C6C0F1CF","69779CC1C6C0F535","7CB9F2CFFCBB0795","86D3247B12996241","1EBD674CAC70177E","9DDD36A960665A7C","9DDD38A960665DE2","D430166474F7A7B3","D4449E64750937D5","9DD347A9605E22DA","05EFB8BC0C41C19A","696316C1C6AF6879","19A84EBD7B674FBC","D82A73B2A5523DE8","696D28C1C6B7DB94","86CF9D7B12964705","9C46E73F766AEE1A","696D29C1C6B7DD47","05F625BC0C46E67F","9D9E9FF9136DBA98","6970ACC1C6BAF1B7","22B7FBBD80A6568F","22B7FCBD80A65842","9C46E63F766AEC67","FBE281371FDB0C72","FBE606371FDE2448","05F620BC0C46DE00","697799C1C6C0F01C","D455976475179F23","FBE609371FDE2961","FBE608371FDE27AE","05EFB9BC0C41C34D","1EB6D74CAC6AB720","CBEF2D6D73B16E4E","1EF4D8A555B966EA","1EF4D9A555B9689D","1EF4D6A555B96384","1EF4D7A555B96537"],"rope_rebound":["05F31FBC0C44A676","9DE443A9606C8F41","E3BE16166BBB500C","D433996474FABC23","23901FF9B3B50383"],"rope_lean":["996E43A29AB6DC76","7CB9F1CFFCBB05E2","D9FEA7C27D67085F","9C43633F7667D7F7","D4339B6474FABF89","9DE74AA9606ED0FD","6970AEC1C6BAF51D","647753B4882BBC00","D441336475064C2D","1EB3554CAC67A463","8EE21B06CC2C1623","8EE5A106CC2F2FAC","FBD50E371FCFBEAD","9DE748A9606ECD97","8EDE9906CC290366","1EB6DB4CAC6ABDEC","E670EF647F91C08C","E670F0647F91C23F"],"hurt_front":["9DD64AA960605DCA","3BF6238405C8BF6D","3BF29B8405C5A27E","9C4D543F767012FF","199E5DBD7B5F14B4","FBDF7C371FD8CE1C","996E45A29AB6DFDC","996E46A29AB6E18F","647757B4882BC2CC","647754B4882BBDB3","D9FEA9C27D670BC5","D9FEA6C27D6706AC","6481E9B488350F67","9DDD37A960665C2F","647755B4882BBF66","64775CB4882BCB4B","1EBA5C4CAC6DCEF6","647AD7B4882ED223"],"hurt_right":["FBE98D371FE13F84","86CC167B12932BC9","FBE990371FE1449D","199E5CBD7B5F1301","D43AA9647500F601","D43AA7647500F29B","19A852BD7B675688","3BEF988405C3678E","9C35CA3F765C49A0","9C43623F7667D644","FBD189371FCCA6D7","4BF18409D6F1BEE4"],"hurt_left":["696D2AC1C6B7DEFA","86CC157B12932A16","86D3217B12995D28","1EA9634CAC5F67A8","1EA9654CAC5F6B0E","9DE440A9606C8A28","3BF6228405C8BDBA","647AE0B4882EE16E","696699C1C6B27CE9","1EAFEF4CAC64C13A","19A4E3BD7B646414","199E5ABD7B5F0F9B"],"groggy_idle":["44ACB19926373BDA","30CBA64CB6DF8410","30CBA74CB6DF85C3","1EB6DC4CAC6ABF9F","79DFF2C1CFC97EB8","79DFF3C1CFC9806B","AFAE09A96AA1616C","AFAE0AA96AA1631F","74B0C54F046C8628","74B0CC4F046C920D","74B0C84F046C8B41","647AD8B4882ED3D6","0F0853337DE51CA8","647758B4882BC47F","64775AB4882BC7E5","647ADCB4882EDAA2","6481E5B48835089B","199E59BD7B5F0DE8","D50518C171DB75CC","647ADDB4882EDC55","6481E7B488350C01","199E5BBD7B5F114E"],"pin_kickout":["12994B88AE6261E4","12994D88AE62654A","129CCF88AE657807","129CD188AE657B6D","12A3B988AE6B7153","12A3C588AE6B85B7","12ADCF88AE73EB3A","128BB488AE56D6F3","128BB388AE56D540","128BB688AE56DA59"],"pin_cover":["803B0F4645F97C38","803B104645F97DEB","803B114645F97F9E","803B124645F98151","8026924645E7FEC7","12A3BA88AE6B7306","12A3BE88AE6B79D2","803B134645F98304","803B144645F984B7","80230B4645E4E38B","12A3B888AE6B6FA0","12A3C488AE6B8404","8026874645E7EC16","8026884645E7EDC9"],"lying_idle":["4807A1A0BE608F22","5BD4C6B48349BD6D","8026904645E7FB61","5BD4C5B48349BBBA","5BD4C3B48349B854","80268E4645E7F7FB","12A3BD88AE6B781F","5BD4C4B48349BA07","8026914645E7FD14","8026944645E8022D","80230A4645E4E1D8","8026934645E8007A","4811B3A0BE69023D","4811B2A0BE69008A"],"turnbuckle_climb":["05F322BC0C44AB8F","05F328BC0C44B5C1","A55F84B6E80E4E41"]},"mid":{"99714DA29AB9234B":177,"140EF02EEB666075":81,"CE42D51D046BC3B0":80,"CE42D61D046BC563":80,"CE42D71D046BC716":80,"140EED2EEB665B5C":81,"140EEE2EEB665D0F":81,"140EEF2EEB665EC2":81,"CE42D81D046BC8C9":80,"12994E88AE6266FD":141,"129CCE88AE657654":141,"6F0911371DC58282":20,"894EAF0D30FA0421":70,"5683B81173B606E2":71,"96133E48C4C4369A":35,"6F1321371DCDF237":20,"96133F48C4C4384D":35,"960FB848C4C11D11":35,"6F090B371DC57850":20,"A0120C48681BD587":21,"6F090F371DC57F1C":20,"6F0910371DC580CF":20,"6F0C13371DC7BBBF":20,"6F0C14371DC7BD72":20,"A00E81486818B37F":21,"6F0C15371DC7BF25":20,"A00E80486818B1CC":21,"A00E82486818B532":21,"6F0C12371DC7BA0C":20,"22C0F7703756755F":36,"A00E83486818B6E5":21,"22C0F670375673AC":36,"6F0F9B371DCAD8AE":20,"A0120748681BCD08":21,"A0120848681BCEBB":21,"A00B7C4868167529":21,"D7A0E6B486186D00":37,"C0FCE68638A2468D":38,"1292C088AE5D0A05":141,"1292BE88AE5D069F":141,"19A84ABD7B6748F0":170,"A7ED6313500E9958":58,"A7ED6413500E9B0B":58,"1292BF88AE5D0852":141,"997152A29AB92BCA":177,"997153A29AB92D7D":177,"1292BD88AE5D04EC":141,"12964488AE602028":141,"12964688AE60238E":141,"128F3988AE59EEC9":141,"128F3888AE59ED16":141,"128F3688AE59E9B0":141,"99714EA29AB924FE":177,"99714FA29AB926B1":177,"997150A29AB92864":177,"12964588AE6021DB":141,"996E44A29AB6DE29":177,"997857A29ABF52F7":177,"997858A29ABF54AA":177,"F2D9DBEB8FDCEB01":56,"12A3BB88AE6B74B9":141,"12A3BF88AE6B7B85":141,"803B164645F9881D":153,"19A84CBD7B674C56":170,"FBE280371FDB0ABF":101,"FBE282371FDB0E25":101,"BA1902DEBFD9F23B":168,"BA1901DEBFD9F088":168,"D43AA6647500F0E8":102,"BA1903DEBFD9F3EE":168,"BA1904DEBFD9F5A1":168,"12994C88AE626397":141,"129CD088AE6579BA":141,"12A3BC88AE6B766C":141,"997151A29AB92A17":177,"9C46E83F766AEFCD":101,"9C4A4F3F766DD4A9":101,"BA1906DEBFD9F907":168,"19A850BD7B675322":170,"997859A29ABF565D":177,"05EFB6BC0C41BE34":220,"05EFB7BC0C41BFE7":220,"6969A8C1C6B4CC3D":103,"22B7F6BD80A64E10":170,"5BD4C0B48349B33B":170,"12ADD088AE73ECED":141,"9C3C523F76619C66":101,"647759B4882BC632":170,"80378C4645F667C8":153,"80378D4645F6697B":153,"8037924645F671FA":153,"8037934645F673AD":153,"22B7FABD80A654DC":170,"997855A29ABF4F91":177,"49181C9FEBE39CF1":202,"6969A4C1C6B4C571":103,"9DCFC0A9605B079E":103,"997145A29AB915B3":177,"6969A3C1C6B4C3BE":103,"9DCFC1A9605B0951":103,"1E5108F923E28E52":198,"6969A1C1C6B4C058":103,"9DCFBFA9605B05EB":103,"80268D4645E7F648":153,"80268F4645E7F9AE":153,"D4481F64750C48DF":102,"6969A6C1C6B4C8D7":103,"1EB6D84CAC6AB8D3":102,"FBD50C371FCFBB47":101,"22B7FDBD80A659F5":170,"6969A2C1C6B4C20B":103,"129CCC88AE6572EE":141,"E849D1B35C29EA96":189,"79DFF5C1CFC983D1":103,"AFAE0BA96AA164D2":103,"12B13688AE76D016":141,"1EB6D94CAC6ABA86":102,"C507CD59BF749E48":55,"02ACB75220D9B0F0":226,"CD009B6A861EAC23":226,"9C3C553F7661A17F":101,"9C3C563F7661A332":101,"FBD507371FCFB2C8":101,"FBD50A371FCFB7E1":101,"FBD50D371FCFBCFA":101,"D50519C171DB777F":110,"9C3C573F7661A4E5":101,"FBD509371FCFB62E":101,"1EB6DE4CAC6AC305":102,"02ACB85220D9B2A3":226,"CD009A6A861EAA70":226,"D4481E64750C472C":102,"18DFC653DFFBF3B2":113,"12B13788AE76D1C9":141,"12B13488AE76CCB0":141,"12B13588AE76CE63":141,"12994788AE625B18":141,"D82A77B2A55244B4":151,"6C7FEAB4DB59E4C9":42,"129CCD88AE6574A1":141,"12ADCD88AE73E7D4":141,"6969A5C1C6B4C724":103,"A55F85B6E80E4FF4":150,"1EF4D3A555B95E6B":67,"6C7FE7B4DB59DFB0":42,"18DFC753DFFBF565":113,"7A2194B1363AC45D":203,"1EAFF04CAC64C2ED":102,"19A4E0BD7B645EFB":170,"19A853BD7B67583B":170,"19A84DBD7B674E09":170,"05F31EBC0C44A4C3":220,"05F327BC0C44B40E":220,"19A84FBD7B67516F":170,"1EB3574CAC67A7C9":102,"9DE442A9606C8D8E":103,"1EB3544CAC67A2B0":102,"86CF9A7B129641EC":104,"05F321BC0C44A9DC":220,"19A4E5BD7B64677A":170,"647AD9B4882ED589":170,"6481E8B488350DB4":170,"FE4D2469309899AD":52,"19A4DFBD7B645D48":170,"647ADBB4882ED8EF":170,"3BEF998405C36941":104,"3BF2998405C59F18":104,"86CF9B7B1296439F":104,"86D3237B1299608E":104,"19A84BBD7B674AA3":170,"19A4E1BD7B6460AE":170,"19A4E4BD7B6465C7":170,"647AD6B4882ED070":170,"19A4E2BD7B646261":170,"04667E60EB013893":191,"8EE21C06CC2C17D6":91,"1E5106F923E28AEC":198,"1E5107F923E28C9F":198,"2B72BA83FCA94DE9":104,"7516D27B086FDF8E":104,"05F324BC0C44AEF5":220,"4BBEB7CDF33E64A2":221,"4BBEB8CDF33E6655":221,"19A851BD7B6754D5":170,"0F0854337DE51E5B":217,"04667D60EB0136E0":191,"8EDE9706CC290000":91,"8EDE9806CC2901B3":91,"9DE747A9606ECBE4":103,"19A4E6BD7B64692D":170,"A55F81B6E80E4928":150,"D82A78B2A5524667":151,"6C7FE8B4DB59E163":42,"A22C049C7614E630":42,"8A2E953F6BF30CBA":101,"8A2E963F6BF30E6D":101,"E9A52E3715440D22":101,"E9A52F3715440ED5":101,"96ACFA759C1D5ABE":181,"C7B67386E67483DD":180,"647756B4882BC119":170,"F3A9FCDC4AC3CE1F":110,"9DCFC4A9605B0E6A":103,"D4481B64750C4213":102,"9DCFC2A9605B0B04":103,"D4481A64750C4060":102,"9C3C503F76619900":101,"758F6D1793276FAC":59,"D4481D64750C4579":102,"9C3C533F76619E19":101,"F3A9FBDC4AC3CC6C":110,"A55F83B6E80E4C8E":150,"D4482064750C4A92":102,"B947945C368EBBE9":113,"A55F82B6E80E4ADB":150,"A22C069C7614E996":42,"A22C059C7614E7E3":42,"9DCFC3A9605B0CB7":103,"B947935C368EBA36":113,"5650EBD59002ACA0":50,"36EE57BE15C14450":68,"36EE58BE15C14603":68,"5650ECD59002AE53":50,"E3BE19166BBB5525":62,"63EB12DB295BC886":219,"5650F2D59002B885":50,"E3BE18166BBB5372":62,"13811127B4FCE071":63,"13811427B4FCE58A":63,"9DCFBEA9605B0438":103,"AB0BA9D782E66425":218,"13811027B4FCDEBE":63,"3BEF978405C365DB":104,"9DDD33A960665563":103,"5650EED59002B1B9":50,"05EC36BC0C3EAEDD":220,"05EC34BC0C3EAB77":220,"05EC35BC0C3EAD2A":220,"9C3FDF3F7664C1D4":101,"1EAFED4CAC64BDD4":102,"647ADAB4882ED73C":170,"FBE98E371FE14137":101,"6481E4B4883506E8":170,"697795C1C6C0E950":103,"19A4DEBD7B645B95":170,"FBDBF6371FD5B493":101,"6970ADC1C6BAF36A":103,"6481E6B488350A4E":170,"996E47A29AB6E342":177,"86CF9C7B12964552":104,"3BEF968405C36428":104,"996E41A29AB6D910":177,"199E5EBD7B5F1667":170,"D430176474F7A966":102,"64775BB4882BC998":170,"D437216474FDD912":102,"697414C1C6BDD846":103,"9DE0BCA960697405":103,"1EAC694CAC61A7B1":102,"74B0C74F046C898E":192,"8EE21D06CC2C1989":91,"49181B9FEBE39B3E":202,"24DB13C4454FC334":51,"8EDE9A06CC290519":91,"74B0C64F046C87DB":192,"74B0CB4F046C905A":192,"74B0C94F046C8CF4":192,"E89768EA411ED07E":66,"56308536D7F32205":175,"8031024645F1119C":153,"FE499E6930958024":52,"44ACB29926373D8D":210,"9C4A4C3F766DCF90":101,"9C4A4E3F766DD2F6":101,"D430156474F7A600":102,"3BF29C8405C5A431":104,"A55F86B6E80E51A7":150,"7CB9EFCFFCBB027C":69,"86D3227B12995EDB":104,"1E8DD34CAC47AB40":102,"3BF29A8405C5A0CB":104,"9C43643F7667D9AA":101,"D4339A6474FABDD6":102,"1EA9644CAC5F695B":102,"9D9EA0F9136DBC4B":58,"69779AC1C6C0F1CF":103,"69779CC1C6C0F535":103,"7CB9F2CFFCBB0795":69,"86D3247B12996241":104,"1EBD674CAC70177E":102,"9DDD36A960665A7C":103,"9DDD38A960665DE2":103,"D430166474F7A7B3":102,"D4449E64750937D5":102,"9DD347A9605E22DA":103,"05EFB8BC0C41C19A":220,"696316C1C6AF6879":103,"19A84EBD7B674FBC":170,"D82A73B2A5523DE8":151,"696D28C1C6B7DB94":103,"86CF9D7B12964705":104,"9C46E73F766AEE1A":101,"696D29C1C6B7DD47":103,"05F625BC0C46E67F":220,"9D9E9FF9136DBA98":58,"6970ACC1C6BAF1B7":103,"22B7FBBD80A6568F":170,"22B7FCBD80A65842":170,"9C46E63F766AEC67":101,"FBE281371FDB0C72":101,"FBE606371FDE2448":101,"05F620BC0C46DE00":220,"697799C1C6C0F01C":103,"D455976475179F23":102,"FBE609371FDE2961":101,"FBE608371FDE27AE":101,"05EFB9BC0C41C34D":220,"1EB6D74CAC6AB720":102,"CBEF2D6D73B16E4E":53,"1EF4D8A555B966EA":67,"1EF4D9A555B9689D":67,"1EF4D6A555B96384":67,"1EF4D7A555B96537":67,"05F31FBC0C44A676":220,"9DE443A9606C8F41":103,"E3BE16166BBB500C":62,"D433996474FABC23":102,"23901FF9B3B50383":65,"996E43A29AB6DC76":177,"7CB9F1CFFCBB05E2":69,"D9FEA7C27D67085F":90,"9C43633F7667D7F7":101,"D4339B6474FABF89":102,"9DE74AA9606ED0FD":103,"6970AEC1C6BAF51D":103,"647753B4882BBC00":170,"D441336475064C2D":102,"1EB3554CAC67A463":102,"8EE21B06CC2C1623":91,"8EE5A106CC2F2FAC":91,"FBD50E371FCFBEAD":101,"9DE748A9606ECD97":103,"8EDE9906CC290366":91,"1EB6DB4CAC6ABDEC":102,"E670EF647F91C08C":102,"E670F0647F91C23F":102,"9DD64AA960605DCA":103,"3BF6238405C8BF6D":104,"3BF29B8405C5A27E":104,"9C4D543F767012FF":101,"199E5DBD7B5F14B4":170,"FBDF7C371FD8CE1C":101,"996E45A29AB6DFDC":177,"996E46A29AB6E18F":177,"647757B4882BC2CC":170,"647754B4882BBDB3":170,"D9FEA9C27D670BC5":90,"D9FEA6C27D6706AC":90,"6481E9B488350F67":170,"9DDD37A960665C2F":103,"647755B4882BBF66":170,"64775CB4882BCB4B":170,"1EBA5C4CAC6DCEF6":102,"647AD7B4882ED223":170,"FBE98D371FE13F84":101,"86CC167B12932BC9":104,"FBE990371FE1449D":101,"199E5CBD7B5F1301":170,"D43AA9647500F601":102,"D43AA7647500F29B":102,"19A852BD7B675688":170,"3BEF988405C3678E":104,"9C35CA3F765C49A0":101,"9C43623F7667D644":101,"FBD189371FCCA6D7":101,"4BF18409D6F1BEE4":200,"696D2AC1C6B7DEFA":103,"86CC157B12932A16":104,"86D3217B12995D28":104,"1EA9634CAC5F67A8":102,"1EA9654CAC5F6B0E":102,"9DE440A9606C8A28":103,"3BF6228405C8BDBA":104,"647AE0B4882EE16E":170,"696699C1C6B27CE9":103,"1EAFEF4CAC64C13A":102,"19A4E3BD7B646414":170,"199E5ABD7B5F0F9B":170,"44ACB19926373BDA":210,"30CBA64CB6DF8410":102,"30CBA74CB6DF85C3":102,"1EB6DC4CAC6ABF9F":102,"79DFF2C1CFC97EB8":103,"79DFF3C1CFC9806B":103,"AFAE09A96AA1616C":103,"AFAE0AA96AA1631F":103,"74B0C54F046C8628":192,"74B0CC4F046C920D":192,"74B0C84F046C8B41":192,"647AD8B4882ED3D6":170,"0F0853337DE51CA8":217,"647758B4882BC47F":170,"64775AB4882BC7E5":170,"647ADCB4882EDAA2":170,"6481E5B48835089B":170,"199E59BD7B5F0DE8":170,"D50518C171DB75CC":110,"647ADDB4882EDC55":170,"6481E7B488350C01":170,"199E5BBD7B5F114E":170,"12994B88AE6261E4":141,"12994D88AE62654A":141,"129CCF88AE657807":141,"129CD188AE657B6D":141,"12A3B988AE6B7153":141,"12A3C588AE6B85B7":141,"12ADCF88AE73EB3A":141,"128BB488AE56D6F3":141,"128BB388AE56D540":141,"128BB688AE56DA59":141,"803B0F4645F97C38":153,"803B104645F97DEB":153,"803B114645F97F9E":153,"803B124645F98151":153,"8026924645E7FEC7":153,"12A3BA88AE6B7306":141,"12A3BE88AE6B79D2":141,"803B134645F98304":153,"803B144645F984B7":153,"80230B4645E4E38B":153,"12A3B888AE6B6FA0":141,"12A3C488AE6B8404":141,"8026874645E7EC16":153,"8026884645E7EDC9":153,"4807A1A0BE608F22":152,"5BD4C6B48349BD6D":170,"8026904645E7FB61":153,"5BD4C5B48349BBBA":170,"5BD4C3B48349B854":170,"80268E4645E7F7FB":153,"12A3BD88AE6B781F":141,"5BD4C4B48349BA07":170,"8026914645E7FD14":153,"8026944645E8022D":153,"80230A4645E4E1D8":153,"8026934645E8007A":153,"4811B3A0BE69023D":152,"4811B2A0BE69008A":152,"05F322BC0C44AB8F":220,"05F328BC0C44B5C1":220,"A55F84B6E80E4E41":150}};
+  var BAKED = {"format":"bannon-role-map/1","generated":"D7 2H(c) 2026-11-29: v1.2.0 adds taunt (8 clips, motions 50185/50451) to v1.1.0","source_sha":"a26dfc003d8c76c25cd41239ab8adaa765a25ce8","roles":{"getup":["99714DA29AB9234B","140EF02EEB666075","CE42D51D046BC3B0","CE42D61D046BC563","CE42D71D046BC716","140EED2EEB665B5C","140EEE2EEB665D0F","140EEF2EEB665EC2","CE42D81D046BC8C9","12994E88AE6266FD","129CCE88AE657654","6F0911371DC58282","894EAF0D30FA0421","5683B81173B606E2","96133E48C4C4369A","6F1321371DCDF237","96133F48C4C4384D","960FB848C4C11D11","6F090B371DC57850","A0120C48681BD587","6F090F371DC57F1C","6F0910371DC580CF","6F0C13371DC7BBBF","6F0C14371DC7BD72","A00E81486818B37F","6F0C15371DC7BF25","A00E80486818B1CC","A00E82486818B532","6F0C12371DC7BA0C","22C0F7703756755F","A00E83486818B6E5","22C0F670375673AC","6F0F9B371DCAD8AE","A0120748681BCD08","A0120848681BCEBB","A00B7C4868167529","D7A0E6B486186D00","C0FCE68638A2468D"],"other":["1292C088AE5D0A05","1292BE88AE5D069F","19A84ABD7B6748F0","A7ED6313500E9958","A7ED6413500E9B0B","1292BF88AE5D0852","997152A29AB92BCA","997153A29AB92D7D","1292BD88AE5D04EC","12964488AE602028","12964688AE60238E","128F3988AE59EEC9","128F3888AE59ED16","128F3688AE59E9B0","99714EA29AB924FE","99714FA29AB926B1","997150A29AB92864","12964588AE6021DB","996E44A29AB6DE29","997857A29ABF52F7","997858A29ABF54AA","F2D9DBEB8FDCEB01","12A3BB88AE6B74B9","12A3BF88AE6B7B85","803B164645F9881D","19A84CBD7B674C56","FBE280371FDB0ABF","FBE282371FDB0E25","BA1902DEBFD9F23B","BA1901DEBFD9F088","D43AA6647500F0E8","BA1903DEBFD9F3EE","BA1904DEBFD9F5A1","12994C88AE626397","129CD088AE6579BA","12A3BC88AE6B766C","997151A29AB92A17","9C46E83F766AEFCD","9C4A4F3F766DD4A9","BA1906DEBFD9F907","19A850BD7B675322","997859A29ABF565D","05EFB6BC0C41BE34","05EFB7BC0C41BFE7","6969A8C1C6B4CC3D","22B7F6BD80A64E10","5BD4C0B48349B33B","12ADD088AE73ECED","9C3C523F76619C66","647759B4882BC632","80378C4645F667C8","80378D4645F6697B","8037924645F671FA","8037934645F673AD","22B7FABD80A654DC","997855A29ABF4F91","49181C9FEBE39CF1","6969A4C1C6B4C571","9DCFC0A9605B079E","997145A29AB915B3","6969A3C1C6B4C3BE","9DCFC1A9605B0951","1E5108F923E28E52","6969A1C1C6B4C058","9DCFBFA9605B05EB","80268D4645E7F648","80268F4645E7F9AE","D4481F64750C48DF","6969A6C1C6B4C8D7","1EB6D84CAC6AB8D3","FBD50C371FCFBB47","22B7FDBD80A659F5","6969A2C1C6B4C20B","129CCC88AE6572EE","E849D1B35C29EA96","79DFF5C1CFC983D1","AFAE0BA96AA164D2","12B13688AE76D016","1EB6D94CAC6ABA86","C507CD59BF749E48","02ACB75220D9B0F0","CD009B6A861EAC23","9C3C553F7661A17F","9C3C563F7661A332","FBD507371FCFB2C8","FBD50A371FCFB7E1","FBD50D371FCFBCFA","D50519C171DB777F","9C3C573F7661A4E5","FBD509371FCFB62E","1EB6DE4CAC6AC305","02ACB85220D9B2A3","CD009A6A861EAA70","D4481E64750C472C","18DFC653DFFBF3B2","12B13788AE76D1C9","12B13488AE76CCB0","12B13588AE76CE63","12994788AE625B18","D82A77B2A55244B4","6C7FEAB4DB59E4C9","129CCD88AE6574A1","12ADCD88AE73E7D4","6969A5C1C6B4C724","A55F85B6E80E4FF4","1EF4D3A555B95E6B","6C7FE7B4DB59DFB0","18DFC753DFFBF565","7A2194B1363AC45D"],"tie_up":["1EAFF04CAC64C2ED","19A4E0BD7B645EFB","19A853BD7B67583B","19A84DBD7B674E09","05F31EBC0C44A4C3","05F327BC0C44B40E","19A84FBD7B67516F","1EB3574CAC67A7C9","9DE442A9606C8D8E","1EB3544CAC67A2B0","86CF9A7B129641EC","05F321BC0C44A9DC","19A4E5BD7B64677A","647AD9B4882ED589","6481E8B488350DB4","FE4D2469309899AD","19A4DFBD7B645D48","647ADBB4882ED8EF","3BEF998405C36941","3BF2998405C59F18","86CF9B7B1296439F","86D3237B1299608E","19A84BBD7B674AA3","19A4E1BD7B6460AE","19A4E4BD7B6465C7","647AD6B4882ED070","19A4E2BD7B646261","04667E60EB013893","8EE21C06CC2C17D6","1E5106F923E28AEC","1E5107F923E28C9F","2B72BA83FCA94DE9","7516D27B086FDF8E","05F324BC0C44AEF5","4BBEB7CDF33E64A2","4BBEB8CDF33E6655","19A851BD7B6754D5","0F0854337DE51E5B","04667D60EB0136E0","8EDE9706CC290000","8EDE9806CC2901B3","9DE747A9606ECBE4","19A4E6BD7B64692D","A55F81B6E80E4928","D82A78B2A5524667","6C7FE8B4DB59E163","A22C049C7614E630","8A2E953F6BF30CBA","8A2E963F6BF30E6D","E9A52E3715440D22","E9A52F3715440ED5"],"knocked_down":["96ACFA759C1D5ABE","C7B67386E67483DD","647756B4882BC119","F3A9FCDC4AC3CE1F","9DCFC4A9605B0E6A","D4481B64750C4213","9DCFC2A9605B0B04","D4481A64750C4060","9C3C503F76619900","758F6D1793276FAC","D4481D64750C4579","9C3C533F76619E19","F3A9FBDC4AC3CC6C","A55F83B6E80E4C8E","D4482064750C4A92","B947945C368EBBE9","A55F82B6E80E4ADB","A22C069C7614E996","A22C059C7614E7E3","9DCFC3A9605B0CB7","B947935C368EBA36"],"locomotion":["5650EBD59002ACA0","36EE57BE15C14450","36EE58BE15C14603","5650ECD59002AE53","E3BE19166BBB5525","63EB12DB295BC886","5650F2D59002B885","E3BE18166BBB5372","13811127B4FCE071","13811427B4FCE58A","9DCFBEA9605B0438","AB0BA9D782E66425","13811027B4FCDEBE"],"hurt_back":["3BEF978405C365DB","9DDD33A960665563","5650EED59002B1B9","05EC36BC0C3EAEDD","05EC34BC0C3EAB77","05EC35BC0C3EAD2A","9C3FDF3F7664C1D4","1EAFED4CAC64BDD4","647ADAB4882ED73C","FBE98E371FE14137","6481E4B4883506E8","697795C1C6C0E950","19A4DEBD7B645B95","FBDBF6371FD5B493","6970ADC1C6BAF36A","6481E6B488350A4E","996E47A29AB6E342","86CF9C7B12964552","3BEF968405C36428","996E41A29AB6D910","199E5EBD7B5F1667","D430176474F7A966","64775BB4882BC998","D437216474FDD912","697414C1C6BDD846","9DE0BCA960697405"],"standing_other":["1EAC694CAC61A7B1","74B0C74F046C898E","8EE21D06CC2C1989","49181B9FEBE39B3E","24DB13C4454FC334","8EDE9A06CC290519","74B0C64F046C87DB","74B0CB4F046C905A","74B0C94F046C8CF4","E89768EA411ED07E","56308536D7F32205","8031024645F1119C","FE499E6930958024","44ACB29926373D8D"],"stumble":["9C4A4C3F766DCF90","9C4A4E3F766DD2F6","D430156474F7A600","3BF29C8405C5A431","A55F86B6E80E51A7","7CB9EFCFFCBB027C","86D3227B12995EDB","1E8DD34CAC47AB40","3BF29A8405C5A0CB","9C43643F7667D9AA","D4339A6474FABDD6","1EA9644CAC5F695B","9D9EA0F9136DBC4B","69779AC1C6C0F1CF","69779CC1C6C0F535","7CB9F2CFFCBB0795","86D3247B12996241","1EBD674CAC70177E","9DDD36A960665A7C","9DDD38A960665DE2","D430166474F7A7B3","D4449E64750937D5","9DD347A9605E22DA","05EFB8BC0C41C19A","696316C1C6AF6879","19A84EBD7B674FBC","D82A73B2A5523DE8","696D28C1C6B7DB94","86CF9D7B12964705","9C46E73F766AEE1A","696D29C1C6B7DD47","05F625BC0C46E67F","9D9E9FF9136DBA98","6970ACC1C6BAF1B7","22B7FBBD80A6568F","22B7FCBD80A65842","9C46E63F766AEC67","FBE281371FDB0C72","FBE606371FDE2448","05F620BC0C46DE00","697799C1C6C0F01C","D455976475179F23","FBE609371FDE2961","FBE608371FDE27AE","05EFB9BC0C41C34D","1EB6D74CAC6AB720","CBEF2D6D73B16E4E","1EF4D8A555B966EA","1EF4D9A555B9689D","1EF4D6A555B96384","1EF4D7A555B96537"],"rope_rebound":["05F31FBC0C44A676","9DE443A9606C8F41","E3BE16166BBB500C","D433996474FABC23","23901FF9B3B50383"],"rope_lean":["996E43A29AB6DC76","7CB9F1CFFCBB05E2","D9FEA7C27D67085F","9C43633F7667D7F7","D4339B6474FABF89","9DE74AA9606ED0FD","6970AEC1C6BAF51D","647753B4882BBC00","D441336475064C2D","1EB3554CAC67A463","8EE21B06CC2C1623","8EE5A106CC2F2FAC","FBD50E371FCFBEAD","9DE748A9606ECD97","8EDE9906CC290366","1EB6DB4CAC6ABDEC","E670EF647F91C08C","E670F0647F91C23F"],"hurt_front":["9DD64AA960605DCA","3BF6238405C8BF6D","3BF29B8405C5A27E","9C4D543F767012FF","199E5DBD7B5F14B4","FBDF7C371FD8CE1C","996E45A29AB6DFDC","996E46A29AB6E18F","647757B4882BC2CC","647754B4882BBDB3","D9FEA9C27D670BC5","D9FEA6C27D6706AC","6481E9B488350F67","9DDD37A960665C2F","647755B4882BBF66","64775CB4882BCB4B","1EBA5C4CAC6DCEF6","647AD7B4882ED223"],"hurt_right":["FBE98D371FE13F84","86CC167B12932BC9","FBE990371FE1449D","199E5CBD7B5F1301","D43AA9647500F601","D43AA7647500F29B","19A852BD7B675688","3BEF988405C3678E","9C35CA3F765C49A0","9C43623F7667D644","FBD189371FCCA6D7","4BF18409D6F1BEE4"],"hurt_left":["696D2AC1C6B7DEFA","86CC157B12932A16","86D3217B12995D28","1EA9634CAC5F67A8","1EA9654CAC5F6B0E","9DE440A9606C8A28","3BF6228405C8BDBA","647AE0B4882EE16E","696699C1C6B27CE9","1EAFEF4CAC64C13A","19A4E3BD7B646414","199E5ABD7B5F0F9B"],"groggy_idle":["44ACB19926373BDA","30CBA64CB6DF8410","30CBA74CB6DF85C3","1EB6DC4CAC6ABF9F","79DFF2C1CFC97EB8","79DFF3C1CFC9806B","AFAE09A96AA1616C","AFAE0AA96AA1631F","74B0C54F046C8628","74B0CC4F046C920D","74B0C84F046C8B41","647AD8B4882ED3D6","0F0853337DE51CA8","647758B4882BC47F","64775AB4882BC7E5","647ADCB4882EDAA2","6481E5B48835089B","199E59BD7B5F0DE8","D50518C171DB75CC","647ADDB4882EDC55","6481E7B488350C01","199E5BBD7B5F114E"],"pin_kickout":["12994B88AE6261E4","12994D88AE62654A","129CCF88AE657807","129CD188AE657B6D","12A3B988AE6B7153","12A3C588AE6B85B7","12ADCF88AE73EB3A","128BB488AE56D6F3","128BB388AE56D540","128BB688AE56DA59"],"pin_cover":["803B0F4645F97C38","803B104645F97DEB","803B114645F97F9E","803B124645F98151","8026924645E7FEC7","12A3BA88AE6B7306","12A3BE88AE6B79D2","803B134645F98304","803B144645F984B7","80230B4645E4E38B","12A3B888AE6B6FA0","12A3C488AE6B8404","8026874645E7EC16","8026884645E7EDC9"],"lying_idle":["4807A1A0BE608F22","5BD4C6B48349BD6D","8026904645E7FB61","5BD4C5B48349BBBA","5BD4C3B48349B854","80268E4645E7F7FB","12A3BD88AE6B781F","5BD4C4B48349BA07","8026914645E7FD14","8026944645E8022D","80230A4645E4E1D8","8026934645E8007A","4811B3A0BE69023D","4811B2A0BE69008A"],"turnbuckle_climb":["05F322BC0C44AB8F","05F328BC0C44B5C1","A55F84B6E80E4E41"],"ref_locomotion":["CBEF2D6D73B16E4E","5650ECD59002AE53","5650F2D59002B885"],"ref_check":["011BF2B7F00A0CDA"],"ref_count":["011BF2B7F00A0CDA"],"ref_idle":["1EAC694CAC61A7B1"],"taunt":["571FC8F5C8880446","573AD8F5C89EE72E","A210ECECD5698B9D","A22BDCECD5803825","7276F19E5FC1B30F","7292019E5FD895F7","A6C19D85F9506F34","A6DC8D85F9671BBC"]},"mid":{"6F090B371DC57850":20,"6F090F371DC57F1C":20,"6F0910371DC580CF":20,"6F0911371DC58282":20,"6F0C12371DC7BA0C":20,"6F0C13371DC7BBBF":20,"6F0C14371DC7BD72":20,"6F0C15371DC7BF25":20,"6F0F9B371DCAD8AE":20,"6F1321371DCDF237":20,"A00B7C4868167529":21,"A00E80486818B1CC":21,"A00E81486818B37F":21,"A00E82486818B532":21,"A00E83486818B6E5":21,"A0120748681BCD08":21,"A0120848681BCEBB":21,"A0120C48681BD587":21,"960FB848C4C11D11":35,"96133E48C4C4369A":35,"96133F48C4C4384D":35,"22C0F670375673AC":36,"22C0F7703756755F":36,"D7A0E6B486186D00":37,"C0FCE68638A2468D":38,"6C7FE7B4DB59DFB0":42,"6C7FE8B4DB59E163":42,"6C7FEAB4DB59E4C9":42,"A22C049C7614E630":42,"A22C059C7614E7E3":42,"A22C069C7614E996":42,"5650EBD59002ACA0":50,"5650ECD59002AE53":50,"5650EED59002B1B9":50,"5650F2D59002B885":50,"24DB13C4454FC334":51,"FE499E6930958024":52,"FE4D2469309899AD":52,"CBEF2D6D73B16E4E":53,"C507CD59BF749E48":55,"F2D9DBEB8FDCEB01":56,"9D9E9FF9136DBA98":58,"9D9EA0F9136DBC4B":58,"A7ED6313500E9958":58,"A7ED6413500E9B0B":58,"758F6D1793276FAC":59,"E3BE16166BBB500C":62,"E3BE18166BBB5372":62,"E3BE19166BBB5525":62,"13811027B4FCDEBE":63,"13811127B4FCE071":63,"13811427B4FCE58A":63,"23901FF9B3B50383":65,"E89768EA411ED07E":66,"1EF4D3A555B95E6B":67,"1EF4D6A555B96384":67,"1EF4D7A555B96537":67,"1EF4D8A555B966EA":67,"1EF4D9A555B9689D":67,"36EE57BE15C14450":68,"36EE58BE15C14603":68,"7CB9EFCFFCBB027C":69,"7CB9F1CFFCBB05E2":69,"7CB9F2CFFCBB0795":69,"894EAF0D30FA0421":70,"5683B81173B606E2":71,"CE42D51D046BC3B0":80,"CE42D61D046BC563":80,"CE42D71D046BC716":80,"CE42D81D046BC8C9":80,"140EED2EEB665B5C":81,"140EEE2EEB665D0F":81,"140EEF2EEB665EC2":81,"140EF02EEB666075":81,"D9FEA6C27D6706AC":90,"D9FEA7C27D67085F":90,"D9FEA9C27D670BC5":90,"8EDE9706CC290000":91,"8EDE9806CC2901B3":91,"8EDE9906CC290366":91,"8EDE9A06CC290519":91,"8EE21B06CC2C1623":91,"8EE21C06CC2C17D6":91,"8EE21D06CC2C1989":91,"8EE5A106CC2F2FAC":91,"8A2E953F6BF30CBA":101,"8A2E963F6BF30E6D":101,"9C35CA3F765C49A0":101,"9C3C503F76619900":101,"9C3C523F76619C66":101,"9C3C533F76619E19":101,"9C3C553F7661A17F":101,"9C3C563F7661A332":101,"9C3C573F7661A4E5":101,"9C3FDF3F7664C1D4":101,"9C43623F7667D644":101,"9C43633F7667D7F7":101,"9C43643F7667D9AA":101,"9C46E63F766AEC67":101,"9C46E73F766AEE1A":101,"9C46E83F766AEFCD":101,"9C4A4C3F766DCF90":101,"9C4A4E3F766DD2F6":101,"9C4A4F3F766DD4A9":101,"9C4D543F767012FF":101,"E9A52E3715440D22":101,"E9A52F3715440ED5":101,"FBD189371FCCA6D7":101,"FBD507371FCFB2C8":101,"FBD509371FCFB62E":101,"FBD50A371FCFB7E1":101,"FBD50C371FCFBB47":101,"FBD50D371FCFBCFA":101,"FBD50E371FCFBEAD":101,"FBDBF6371FD5B493":101,"FBDF7C371FD8CE1C":101,"FBE280371FDB0ABF":101,"FBE281371FDB0C72":101,"FBE282371FDB0E25":101,"FBE606371FDE2448":101,"FBE608371FDE27AE":101,"FBE609371FDE2961":101,"FBE98D371FE13F84":101,"FBE98E371FE14137":101,"FBE990371FE1449D":101,"1E8DD34CAC47AB40":102,"1EA9634CAC5F67A8":102,"1EA9644CAC5F695B":102,"1EA9654CAC5F6B0E":102,"1EAC694CAC61A7B1":102,"1EAFED4CAC64BDD4":102,"1EAFEF4CAC64C13A":102,"1EAFF04CAC64C2ED":102,"1EB3544CAC67A2B0":102,"1EB3554CAC67A463":102,"1EB3574CAC67A7C9":102,"1EB6D74CAC6AB720":102,"1EB6D84CAC6AB8D3":102,"1EB6D94CAC6ABA86":102,"1EB6DB4CAC6ABDEC":102,"1EB6DC4CAC6ABF9F":102,"1EB6DE4CAC6AC305":102,"1EBA5C4CAC6DCEF6":102,"1EBD674CAC70177E":102,"30CBA64CB6DF8410":102,"30CBA74CB6DF85C3":102,"D430156474F7A600":102,"D430166474F7A7B3":102,"D430176474F7A966":102,"D433996474FABC23":102,"D4339A6474FABDD6":102,"D4339B6474FABF89":102,"D437216474FDD912":102,"D43AA6647500F0E8":102,"D43AA7647500F29B":102,"D43AA9647500F601":102,"D441336475064C2D":102,"D4449E64750937D5":102,"D4481A64750C4060":102,"D4481B64750C4213":102,"D4481D64750C4579":102,"D4481E64750C472C":102,"D4481F64750C48DF":102,"D4482064750C4A92":102,"D455976475179F23":102,"E670EF647F91C08C":102,"E670F0647F91C23F":102,"696316C1C6AF6879":103,"696699C1C6B27CE9":103,"6969A1C1C6B4C058":103,"6969A2C1C6B4C20B":103,"6969A3C1C6B4C3BE":103,"6969A4C1C6B4C571":103,"6969A5C1C6B4C724":103,"6969A6C1C6B4C8D7":103,"6969A8C1C6B4CC3D":103,"696D28C1C6B7DB94":103,"696D29C1C6B7DD47":103,"696D2AC1C6B7DEFA":103,"6970ACC1C6BAF1B7":103,"6970ADC1C6BAF36A":103,"6970AEC1C6BAF51D":103,"697414C1C6BDD846":103,"697795C1C6C0E950":103,"697799C1C6C0F01C":103,"69779AC1C6C0F1CF":103,"69779CC1C6C0F535":103,"79DFF2C1CFC97EB8":103,"79DFF3C1CFC9806B":103,"79DFF5C1CFC983D1":103,"9DCFBEA9605B0438":103,"9DCFBFA9605B05EB":103,"9DCFC0A9605B079E":103,"9DCFC1A9605B0951":103,"9DCFC2A9605B0B04":103,"9DCFC3A9605B0CB7":103,"9DCFC4A9605B0E6A":103,"9DD347A9605E22DA":103,"9DD64AA960605DCA":103,"9DDD33A960665563":103,"9DDD36A960665A7C":103,"9DDD37A960665C2F":103,"9DDD38A960665DE2":103,"9DE0BCA960697405":103,"9DE440A9606C8A28":103,"9DE442A9606C8D8E":103,"9DE443A9606C8F41":103,"9DE747A9606ECBE4":103,"9DE748A9606ECD97":103,"9DE74AA9606ED0FD":103,"AFAE09A96AA1616C":103,"AFAE0AA96AA1631F":103,"AFAE0BA96AA164D2":103,"2B72BA83FCA94DE9":104,"3BEF968405C36428":104,"3BEF978405C365DB":104,"3BEF988405C3678E":104,"3BEF998405C36941":104,"3BF2998405C59F18":104,"3BF29A8405C5A0CB":104,"3BF29B8405C5A27E":104,"3BF29C8405C5A431":104,"3BF6228405C8BDBA":104,"3BF6238405C8BF6D":104,"7516D27B086FDF8E":104,"86CC157B12932A16":104,"86CC167B12932BC9":104,"86CF9A7B129641EC":104,"86CF9B7B1296439F":104,"86CF9C7B12964552":104,"86CF9D7B12964705":104,"86D3217B12995D28":104,"86D3227B12995EDB":104,"86D3237B1299608E":104,"86D3247B12996241":104,"D50518C171DB75CC":110,"D50519C171DB777F":110,"F3A9FBDC4AC3CC6C":110,"F3A9FCDC4AC3CE1F":110,"18DFC653DFFBF3B2":113,"18DFC753DFFBF565":113,"B947935C368EBA36":113,"B947945C368EBBE9":113,"128BB388AE56D540":141,"128BB488AE56D6F3":141,"128BB688AE56DA59":141,"128F3688AE59E9B0":141,"128F3888AE59ED16":141,"128F3988AE59EEC9":141,"1292BD88AE5D04EC":141,"1292BE88AE5D069F":141,"1292BF88AE5D0852":141,"1292C088AE5D0A05":141,"12964488AE602028":141,"12964588AE6021DB":141,"12964688AE60238E":141,"12994788AE625B18":141,"12994B88AE6261E4":141,"12994C88AE626397":141,"12994D88AE62654A":141,"12994E88AE6266FD":141,"129CCC88AE6572EE":141,"129CCD88AE6574A1":141,"129CCE88AE657654":141,"129CCF88AE657807":141,"129CD088AE6579BA":141,"129CD188AE657B6D":141,"12A3B888AE6B6FA0":141,"12A3B988AE6B7153":141,"12A3BA88AE6B7306":141,"12A3BB88AE6B74B9":141,"12A3BC88AE6B766C":141,"12A3BD88AE6B781F":141,"12A3BE88AE6B79D2":141,"12A3BF88AE6B7B85":141,"12A3C488AE6B8404":141,"12A3C588AE6B85B7":141,"12ADCD88AE73E7D4":141,"12ADCF88AE73EB3A":141,"12ADD088AE73ECED":141,"12B13488AE76CCB0":141,"12B13588AE76CE63":141,"12B13688AE76D016":141,"12B13788AE76D1C9":141,"A55F81B6E80E4928":150,"A55F82B6E80E4ADB":150,"A55F83B6E80E4C8E":150,"A55F84B6E80E4E41":150,"A55F85B6E80E4FF4":150,"A55F86B6E80E51A7":150,"D82A73B2A5523DE8":151,"D82A77B2A55244B4":151,"D82A78B2A5524667":151,"4807A1A0BE608F22":152,"4811B2A0BE69008A":152,"4811B3A0BE69023D":152,"80230A4645E4E1D8":153,"80230B4645E4E38B":153,"8026874645E7EC16":153,"8026884645E7EDC9":153,"80268D4645E7F648":153,"80268E4645E7F7FB":153,"80268F4645E7F9AE":153,"8026904645E7FB61":153,"8026914645E7FD14":153,"8026924645E7FEC7":153,"8026934645E8007A":153,"8026944645E8022D":153,"8031024645F1119C":153,"80378C4645F667C8":153,"80378D4645F6697B":153,"8037924645F671FA":153,"8037934645F673AD":153,"803B0F4645F97C38":153,"803B104645F97DEB":153,"803B114645F97F9E":153,"803B124645F98151":153,"803B134645F98304":153,"803B144645F984B7":153,"803B164645F9881D":153,"BA1901DEBFD9F088":168,"BA1902DEBFD9F23B":168,"BA1903DEBFD9F3EE":168,"BA1904DEBFD9F5A1":168,"BA1906DEBFD9F907":168,"199E59BD7B5F0DE8":170,"199E5ABD7B5F0F9B":170,"199E5BBD7B5F114E":170,"199E5CBD7B5F1301":170,"199E5DBD7B5F14B4":170,"199E5EBD7B5F1667":170,"19A4DEBD7B645B95":170,"19A4DFBD7B645D48":170,"19A4E0BD7B645EFB":170,"19A4E1BD7B6460AE":170,"19A4E2BD7B646261":170,"19A4E3BD7B646414":170,"19A4E4BD7B6465C7":170,"19A4E5BD7B64677A":170,"19A4E6BD7B64692D":170,"19A84ABD7B6748F0":170,"19A84BBD7B674AA3":170,"19A84CBD7B674C56":170,"19A84DBD7B674E09":170,"19A84EBD7B674FBC":170,"19A84FBD7B67516F":170,"19A850BD7B675322":170,"19A851BD7B6754D5":170,"19A852BD7B675688":170,"19A853BD7B67583B":170,"22B7F6BD80A64E10":170,"22B7FABD80A654DC":170,"22B7FBBD80A6568F":170,"22B7FCBD80A65842":170,"22B7FDBD80A659F5":170,"5BD4C0B48349B33B":170,"5BD4C3B48349B854":170,"5BD4C4B48349BA07":170,"5BD4C5B48349BBBA":170,"5BD4C6B48349BD6D":170,"647753B4882BBC00":170,"647754B4882BBDB3":170,"647755B4882BBF66":170,"647756B4882BC119":170,"647757B4882BC2CC":170,"647758B4882BC47F":170,"647759B4882BC632":170,"64775AB4882BC7E5":170,"64775BB4882BC998":170,"64775CB4882BCB4B":170,"647AD6B4882ED070":170,"647AD7B4882ED223":170,"647AD8B4882ED3D6":170,"647AD9B4882ED589":170,"647ADAB4882ED73C":170,"647ADBB4882ED8EF":170,"647ADCB4882EDAA2":170,"647ADDB4882EDC55":170,"647AE0B4882EE16E":170,"6481E4B4883506E8":170,"6481E5B48835089B":170,"6481E6B488350A4E":170,"6481E7B488350C01":170,"6481E8B488350DB4":170,"6481E9B488350F67":170,"56308536D7F32205":175,"996E41A29AB6D910":177,"996E43A29AB6DC76":177,"996E44A29AB6DE29":177,"996E45A29AB6DFDC":177,"996E46A29AB6E18F":177,"996E47A29AB6E342":177,"997145A29AB915B3":177,"99714DA29AB9234B":177,"99714EA29AB924FE":177,"99714FA29AB926B1":177,"997150A29AB92864":177,"997151A29AB92A17":177,"997152A29AB92BCA":177,"997153A29AB92D7D":177,"997855A29ABF4F91":177,"997857A29ABF52F7":177,"997858A29ABF54AA":177,"997859A29ABF565D":177,"C7B67386E67483DD":180,"96ACFA759C1D5ABE":181,"E849D1B35C29EA96":189,"04667D60EB0136E0":191,"04667E60EB013893":191,"74B0C54F046C8628":192,"74B0C64F046C87DB":192,"74B0C74F046C898E":192,"74B0C84F046C8B41":192,"74B0C94F046C8CF4":192,"74B0CB4F046C905A":192,"74B0CC4F046C920D":192,"1E5106F923E28AEC":198,"1E5107F923E28C9F":198,"1E5108F923E28E52":198,"4BF18409D6F1BEE4":200,"49181B9FEBE39B3E":202,"49181C9FEBE39CF1":202,"7A2194B1363AC45D":203,"44ACB19926373BDA":210,"44ACB29926373D8D":210,"0F0853337DE51CA8":217,"0F0854337DE51E5B":217,"AB0BA9D782E66425":218,"63EB12DB295BC886":219,"05EC34BC0C3EAB77":220,"05EC35BC0C3EAD2A":220,"05EC36BC0C3EAEDD":220,"05EFB6BC0C41BE34":220,"05EFB7BC0C41BFE7":220,"05EFB8BC0C41C19A":220,"05EFB9BC0C41C34D":220,"05F31EBC0C44A4C3":220,"05F31FBC0C44A676":220,"05F321BC0C44A9DC":220,"05F322BC0C44AB8F":220,"05F324BC0C44AEF5":220,"05F327BC0C44B40E":220,"05F328BC0C44B5C1":220,"05F620BC0C46DE00":220,"05F625BC0C46E67F":220,"4BBEB7CDF33E64A2":221,"4BBEB8CDF33E6655":221,"02ACB75220D9B0F0":226,"02ACB85220D9B2A3":226,"CD009A6A861EAA70":226,"CD009B6A861EAC23":226,"011BF2B7F00A0CDA":4912,"571FC8F5C8880446":50185,"573AD8F5C89EE72E":50185,"A210ECECD5698B9D":50185,"A22BDCECD5803825":50185,"7276F19E5FC1B30F":50451,"7292019E5FD895F7":50451,"A6C19D85F9506F34":50451,"A6DC8D85F9671BBC":50451}};
 
   var live = null, fetchedAt = null, fetchErr = null;
   function data(){ return live || BAKED; }
-  function total(d){ var n = 0; for (var r in d.roles) n += d.roles[r].length; return n; }
+  function total(d){ var s = {}, n = 0; for (var r in d.roles) d.roles[r].forEach(function(h){ if (!s[h]){ s[h] = 1; n++; } }); return n; }
   function valid(d){
     if (!d || d.format !== BAKED.format || !d.roles || !d.clips) return false;
     for (var r in BAKED.roles) if (!d.roles[r] || !d.roles[r].length) return false;
