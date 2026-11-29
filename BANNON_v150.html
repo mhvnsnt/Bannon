@@ -1547,8 +1547,18 @@ window.__glbCacheClone = window.__glbCacheClone || function(url){
             ST.cacheJoined++;
             var jt0 = Date.now();
             var self = this, args = arguments;
+            var fJoin = (typeof fighterFor === 'function') ? fighterFor(side) : null;
             (function joinPoll(){
               try{
+                // D5 fix (v1.6.0 §10b Part 1): bind only to the fighter that JOINED.
+                // A rebuild between the join and this poll firing used to cacheBind
+                // the OLD fighter's model onto the NEW fighter (measured 2026-11-29:
+                // gate re-request of BANNON_rigged joined the preview parse at 34.3s;
+                // rebuild made p1 STING at 41.4s; poll fired at 43.2s and bound
+                // BANNON_rigged onto STING, reqId=2, and the in-flight sting parse
+                // was dropped as stale at 49.7s). Abort if the side's fighter changed;
+                // the new fighter already has its own request in flight.
+                if (fJoin && (typeof fighterFor === 'function') && fighterFor(side) !== fJoin) return;
                 if (cacheBind(side, url, name)) return;
                 if (Date.now() - jt0 > JOIN_WAIT_MS){
                   try{ delete _inFlightUrls[url]; }catch(e){}
@@ -26232,7 +26242,7 @@ init();
           if (this._towT>2.8){ this._towT=0; this._cornerPose='standing';
             this.state='down'; this.stateTime=0; this.downTimer=Math.max(this.downTimer||0,1.0); }
         } else this._towT=0;
-        const atX=Math.abs(this.x)>=HX-0.04, atZ=Math.abs(this.z)>=HZ-0.04;
+        /* D5 v1.6.0 §10a: corner trap at the posts (3.05/2.05 = HX-0.15/HZ-0.15); the root caps at 3.103 so the old 3.16/2.16 entry never fired (ab23). */ const atX=Math.abs(this.x)>=HX-0.15, atZ=Math.abs(this.z)>=HZ-0.15;
         if (atX && atZ){
           // CORNER — HARD STOP. No bounce. Trapped. This sets up the corner move tree.
           this.vx=0; this.vz=0;
@@ -139768,6 +139778,405 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
 })();
 </script>
 
+<!-- BANNON_ROLEMAP:BEGIN (canonical: tools/retarget/bricks/BANNON_ROLEMAP.js; inject: tools/retarget/inject_animfix.py) -->
+<script>
+/* BANNON_ROLEMAP v1.0.0 — the FULL 2K26 role map for the runtime (wiring lane A, AUDIT.md §6 P0-1, 2026-11-27)
+   Baked-in data is copied verbatim from assets/moves/2k26/role-map.json (format bannon-role-map/1,
+   generated 2026-11-27; git blob bc691cd26643abdef834d950032f5d58a483ec11, 220836 B, on main and on
+   wiring/role-map-load-451). 451 clips, 18 roles. NOTHING is invented: every hash and every motion id
+   below comes from that file; role names come from that file ONLY.
+   Order inside each role IS the priority order: positions 0-2 are the clips BANNON_ANIMFIX v1.3.0 already
+   binds (its REACT top-3, verified identical to the map's first N for all 13 REACT roles), so loading
+   this brick cannot change today's picks — it only adds the alternates behind them.
+   One map entry is NEVER bound at runtime (see ROLEMAP_EXCLUDED in BANNON_ANIMFIX.js, applied there):
+   turnbuckle_climb[2] A55F84B6E80E4E41 ends on the mat (hips 1.227 -> 0.166) — a fall off the buckle.
+   Runtime behaviour: this brick exposes the baked-in map immediately (so the game works offline and
+   under file://, where fetch() of a local JSON is blocked), then best-effort fetches
+   assets/moves/2k26/role-map.json and adopts it ONLY if it validates (same format, all 18 baked roles
+   present, every hash 16 hex chars). A failed fetch, a bad fetch, or a missing file changes nothing.
+   Load order: inline this brick BEFORE BANNON_ANIMFIX.js (same marker mechanism — see
+   tools/retarget/inject_animfix.py, BANNON_ROLEMAP:BEGIN/END). ANIMFIX reads window.BANNON_ROLEMAP
+   lazily on every reaction, so it also works if this brick loads later — but before is the contract.
+   Without this brick, ANIMFIX falls back to its hardcoded REACT top-3 (today's behaviour, unchanged).
+   API: window.BANNON_ROLEMAP = { version, roles, counts, mid, moveId(hash), list(role), has(role),
+   status(), refresh() }. moveId() builds animit_<mid>_<hash-lowercase> — the format MEASURED on the
+   retargeted bank (e.g. animit_226_02acb75220d9b0f0); motion ids are the role-map's own `mid` values. */
+(function(){
+  'use strict';
+  if (window.BANNON_ROLEMAP) return;
+  var VERSION = '1.0.0';
+  var URL = 'assets/moves/2k26/role-map.json';
+  var BAKED = {"format":"bannon-role-map/1","generated":"2026-11-27","source_sha":"bc691cd26643abdef834d950032f5d58a483ec11","roles":{"getup":["99714DA29AB9234B","140EF02EEB666075","CE42D51D046BC3B0","CE42D61D046BC563","CE42D71D046BC716","140EED2EEB665B5C","140EEE2EEB665D0F","140EEF2EEB665EC2","CE42D81D046BC8C9","12994E88AE6266FD","129CCE88AE657654","6F0911371DC58282","894EAF0D30FA0421","5683B81173B606E2","96133E48C4C4369A","6F1321371DCDF237","96133F48C4C4384D","960FB848C4C11D11","6F090B371DC57850","A0120C48681BD587","6F090F371DC57F1C","6F0910371DC580CF","6F0C13371DC7BBBF","6F0C14371DC7BD72","A00E81486818B37F","6F0C15371DC7BF25","A00E80486818B1CC","A00E82486818B532","6F0C12371DC7BA0C","22C0F7703756755F","A00E83486818B6E5","22C0F670375673AC","6F0F9B371DCAD8AE","A0120748681BCD08","A0120848681BCEBB","A00B7C4868167529","D7A0E6B486186D00","C0FCE68638A2468D"],"other":["1292C088AE5D0A05","1292BE88AE5D069F","19A84ABD7B6748F0","A7ED6313500E9958","A7ED6413500E9B0B","1292BF88AE5D0852","997152A29AB92BCA","997153A29AB92D7D","1292BD88AE5D04EC","12964488AE602028","12964688AE60238E","128F3988AE59EEC9","128F3888AE59ED16","128F3688AE59E9B0","99714EA29AB924FE","99714FA29AB926B1","997150A29AB92864","12964588AE6021DB","996E44A29AB6DE29","997857A29ABF52F7","997858A29ABF54AA","F2D9DBEB8FDCEB01","12A3BB88AE6B74B9","12A3BF88AE6B7B85","803B164645F9881D","19A84CBD7B674C56","FBE280371FDB0ABF","FBE282371FDB0E25","BA1902DEBFD9F23B","BA1901DEBFD9F088","D43AA6647500F0E8","BA1903DEBFD9F3EE","BA1904DEBFD9F5A1","12994C88AE626397","129CD088AE6579BA","12A3BC88AE6B766C","997151A29AB92A17","9C46E83F766AEFCD","9C4A4F3F766DD4A9","BA1906DEBFD9F907","19A850BD7B675322","997859A29ABF565D","05EFB6BC0C41BE34","05EFB7BC0C41BFE7","6969A8C1C6B4CC3D","22B7F6BD80A64E10","5BD4C0B48349B33B","12ADD088AE73ECED","9C3C523F76619C66","647759B4882BC632","80378C4645F667C8","80378D4645F6697B","8037924645F671FA","8037934645F673AD","22B7FABD80A654DC","997855A29ABF4F91","49181C9FEBE39CF1","6969A4C1C6B4C571","9DCFC0A9605B079E","997145A29AB915B3","6969A3C1C6B4C3BE","9DCFC1A9605B0951","1E5108F923E28E52","6969A1C1C6B4C058","9DCFBFA9605B05EB","80268D4645E7F648","80268F4645E7F9AE","D4481F64750C48DF","6969A6C1C6B4C8D7","1EB6D84CAC6AB8D3","FBD50C371FCFBB47","22B7FDBD80A659F5","6969A2C1C6B4C20B","129CCC88AE6572EE","E849D1B35C29EA96","79DFF5C1CFC983D1","AFAE0BA96AA164D2","12B13688AE76D016","1EB6D94CAC6ABA86","C507CD59BF749E48","02ACB75220D9B0F0","CD009B6A861EAC23","9C3C553F7661A17F","9C3C563F7661A332","FBD507371FCFB2C8","FBD50A371FCFB7E1","FBD50D371FCFBCFA","D50519C171DB777F","9C3C573F7661A4E5","FBD509371FCFB62E","1EB6DE4CAC6AC305","02ACB85220D9B2A3","CD009A6A861EAA70","D4481E64750C472C","18DFC653DFFBF3B2","12B13788AE76D1C9","12B13488AE76CCB0","12B13588AE76CE63","12994788AE625B18","D82A77B2A55244B4","6C7FEAB4DB59E4C9","129CCD88AE6574A1","12ADCD88AE73E7D4","6969A5C1C6B4C724","A55F85B6E80E4FF4","1EF4D3A555B95E6B","6C7FE7B4DB59DFB0","18DFC753DFFBF565","7A2194B1363AC45D"],"tie_up":["1EAFF04CAC64C2ED","19A4E0BD7B645EFB","19A853BD7B67583B","19A84DBD7B674E09","05F31EBC0C44A4C3","05F327BC0C44B40E","19A84FBD7B67516F","1EB3574CAC67A7C9","9DE442A9606C8D8E","1EB3544CAC67A2B0","86CF9A7B129641EC","05F321BC0C44A9DC","19A4E5BD7B64677A","647AD9B4882ED589","6481E8B488350DB4","FE4D2469309899AD","19A4DFBD7B645D48","647ADBB4882ED8EF","3BEF998405C36941","3BF2998405C59F18","86CF9B7B1296439F","86D3237B1299608E","19A84BBD7B674AA3","19A4E1BD7B6460AE","19A4E4BD7B6465C7","647AD6B4882ED070","19A4E2BD7B646261","04667E60EB013893","8EE21C06CC2C17D6","1E5106F923E28AEC","1E5107F923E28C9F","2B72BA83FCA94DE9","7516D27B086FDF8E","05F324BC0C44AEF5","4BBEB7CDF33E64A2","4BBEB8CDF33E6655","19A851BD7B6754D5","0F0854337DE51E5B","04667D60EB0136E0","8EDE9706CC290000","8EDE9806CC2901B3","9DE747A9606ECBE4","19A4E6BD7B64692D","A55F81B6E80E4928","D82A78B2A5524667","6C7FE8B4DB59E163","A22C049C7614E630","8A2E953F6BF30CBA","8A2E963F6BF30E6D","E9A52E3715440D22","E9A52F3715440ED5"],"knocked_down":["96ACFA759C1D5ABE","C7B67386E67483DD","647756B4882BC119","F3A9FCDC4AC3CE1F","9DCFC4A9605B0E6A","D4481B64750C4213","9DCFC2A9605B0B04","D4481A64750C4060","9C3C503F76619900","758F6D1793276FAC","D4481D64750C4579","9C3C533F76619E19","F3A9FBDC4AC3CC6C","A55F83B6E80E4C8E","D4482064750C4A92","B947945C368EBBE9","A55F82B6E80E4ADB","A22C069C7614E996","A22C059C7614E7E3","9DCFC3A9605B0CB7","B947935C368EBA36"],"locomotion":["5650EBD59002ACA0","36EE57BE15C14450","36EE58BE15C14603","5650ECD59002AE53","E3BE19166BBB5525","63EB12DB295BC886","5650F2D59002B885","E3BE18166BBB5372","13811127B4FCE071","13811427B4FCE58A","9DCFBEA9605B0438","AB0BA9D782E66425","13811027B4FCDEBE"],"hurt_back":["3BEF978405C365DB","9DDD33A960665563","5650EED59002B1B9","05EC36BC0C3EAEDD","05EC34BC0C3EAB77","05EC35BC0C3EAD2A","9C3FDF3F7664C1D4","1EAFED4CAC64BDD4","647ADAB4882ED73C","FBE98E371FE14137","6481E4B4883506E8","697795C1C6C0E950","19A4DEBD7B645B95","FBDBF6371FD5B493","6970ADC1C6BAF36A","6481E6B488350A4E","996E47A29AB6E342","86CF9C7B12964552","3BEF968405C36428","996E41A29AB6D910","199E5EBD7B5F1667","D430176474F7A966","64775BB4882BC998","D437216474FDD912","697414C1C6BDD846","9DE0BCA960697405"],"standing_other":["1EAC694CAC61A7B1","74B0C74F046C898E","8EE21D06CC2C1989","49181B9FEBE39B3E","24DB13C4454FC334","8EDE9A06CC290519","74B0C64F046C87DB","74B0CB4F046C905A","74B0C94F046C8CF4","E89768EA411ED07E","56308536D7F32205","8031024645F1119C","FE499E6930958024","44ACB29926373D8D"],"stumble":["9C4A4C3F766DCF90","9C4A4E3F766DD2F6","D430156474F7A600","3BF29C8405C5A431","A55F86B6E80E51A7","7CB9EFCFFCBB027C","86D3227B12995EDB","1E8DD34CAC47AB40","3BF29A8405C5A0CB","9C43643F7667D9AA","D4339A6474FABDD6","1EA9644CAC5F695B","9D9EA0F9136DBC4B","69779AC1C6C0F1CF","69779CC1C6C0F535","7CB9F2CFFCBB0795","86D3247B12996241","1EBD674CAC70177E","9DDD36A960665A7C","9DDD38A960665DE2","D430166474F7A7B3","D4449E64750937D5","9DD347A9605E22DA","05EFB8BC0C41C19A","696316C1C6AF6879","19A84EBD7B674FBC","D82A73B2A5523DE8","696D28C1C6B7DB94","86CF9D7B12964705","9C46E73F766AEE1A","696D29C1C6B7DD47","05F625BC0C46E67F","9D9E9FF9136DBA98","6970ACC1C6BAF1B7","22B7FBBD80A6568F","22B7FCBD80A65842","9C46E63F766AEC67","FBE281371FDB0C72","FBE606371FDE2448","05F620BC0C46DE00","697799C1C6C0F01C","D455976475179F23","FBE609371FDE2961","FBE608371FDE27AE","05EFB9BC0C41C34D","1EB6D74CAC6AB720","CBEF2D6D73B16E4E","1EF4D8A555B966EA","1EF4D9A555B9689D","1EF4D6A555B96384","1EF4D7A555B96537"],"rope_rebound":["05F31FBC0C44A676","9DE443A9606C8F41","E3BE16166BBB500C","D433996474FABC23","23901FF9B3B50383"],"rope_lean":["996E43A29AB6DC76","7CB9F1CFFCBB05E2","D9FEA7C27D67085F","9C43633F7667D7F7","D4339B6474FABF89","9DE74AA9606ED0FD","6970AEC1C6BAF51D","647753B4882BBC00","D441336475064C2D","1EB3554CAC67A463","8EE21B06CC2C1623","8EE5A106CC2F2FAC","FBD50E371FCFBEAD","9DE748A9606ECD97","8EDE9906CC290366","1EB6DB4CAC6ABDEC","E670EF647F91C08C","E670F0647F91C23F"],"hurt_front":["9DD64AA960605DCA","3BF6238405C8BF6D","3BF29B8405C5A27E","9C4D543F767012FF","199E5DBD7B5F14B4","FBDF7C371FD8CE1C","996E45A29AB6DFDC","996E46A29AB6E18F","647757B4882BC2CC","647754B4882BBDB3","D9FEA9C27D670BC5","D9FEA6C27D6706AC","6481E9B488350F67","9DDD37A960665C2F","647755B4882BBF66","64775CB4882BCB4B","1EBA5C4CAC6DCEF6","647AD7B4882ED223"],"hurt_right":["FBE98D371FE13F84","86CC167B12932BC9","FBE990371FE1449D","199E5CBD7B5F1301","D43AA9647500F601","D43AA7647500F29B","19A852BD7B675688","3BEF988405C3678E","9C35CA3F765C49A0","9C43623F7667D644","FBD189371FCCA6D7","4BF18409D6F1BEE4"],"hurt_left":["696D2AC1C6B7DEFA","86CC157B12932A16","86D3217B12995D28","1EA9634CAC5F67A8","1EA9654CAC5F6B0E","9DE440A9606C8A28","3BF6228405C8BDBA","647AE0B4882EE16E","696699C1C6B27CE9","1EAFEF4CAC64C13A","19A4E3BD7B646414","199E5ABD7B5F0F9B"],"groggy_idle":["44ACB19926373BDA","30CBA64CB6DF8410","30CBA74CB6DF85C3","1EB6DC4CAC6ABF9F","79DFF2C1CFC97EB8","79DFF3C1CFC9806B","AFAE09A96AA1616C","AFAE0AA96AA1631F","74B0C54F046C8628","74B0CC4F046C920D","74B0C84F046C8B41","647AD8B4882ED3D6","0F0853337DE51CA8","647758B4882BC47F","64775AB4882BC7E5","647ADCB4882EDAA2","6481E5B48835089B","199E59BD7B5F0DE8","D50518C171DB75CC","647ADDB4882EDC55","6481E7B488350C01","199E5BBD7B5F114E"],"pin_kickout":["12994B88AE6261E4","12994D88AE62654A","129CCF88AE657807","129CD188AE657B6D","12A3B988AE6B7153","12A3C588AE6B85B7","12ADCF88AE73EB3A","128BB488AE56D6F3","128BB388AE56D540","128BB688AE56DA59"],"pin_cover":["803B0F4645F97C38","803B104645F97DEB","803B114645F97F9E","803B124645F98151","8026924645E7FEC7","12A3BA88AE6B7306","12A3BE88AE6B79D2","803B134645F98304","803B144645F984B7","80230B4645E4E38B","12A3B888AE6B6FA0","12A3C488AE6B8404","8026874645E7EC16","8026884645E7EDC9"],"lying_idle":["4807A1A0BE608F22","5BD4C6B48349BD6D","8026904645E7FB61","5BD4C5B48349BBBA","5BD4C3B48349B854","80268E4645E7F7FB","12A3BD88AE6B781F","5BD4C4B48349BA07","8026914645E7FD14","8026944645E8022D","80230A4645E4E1D8","8026934645E8007A","4811B3A0BE69023D","4811B2A0BE69008A"],"turnbuckle_climb":["05F322BC0C44AB8F","05F328BC0C44B5C1","A55F84B6E80E4E41"]},"mid":{"99714DA29AB9234B":177,"140EF02EEB666075":81,"CE42D51D046BC3B0":80,"CE42D61D046BC563":80,"CE42D71D046BC716":80,"140EED2EEB665B5C":81,"140EEE2EEB665D0F":81,"140EEF2EEB665EC2":81,"CE42D81D046BC8C9":80,"12994E88AE6266FD":141,"129CCE88AE657654":141,"6F0911371DC58282":20,"894EAF0D30FA0421":70,"5683B81173B606E2":71,"96133E48C4C4369A":35,"6F1321371DCDF237":20,"96133F48C4C4384D":35,"960FB848C4C11D11":35,"6F090B371DC57850":20,"A0120C48681BD587":21,"6F090F371DC57F1C":20,"6F0910371DC580CF":20,"6F0C13371DC7BBBF":20,"6F0C14371DC7BD72":20,"A00E81486818B37F":21,"6F0C15371DC7BF25":20,"A00E80486818B1CC":21,"A00E82486818B532":21,"6F0C12371DC7BA0C":20,"22C0F7703756755F":36,"A00E83486818B6E5":21,"22C0F670375673AC":36,"6F0F9B371DCAD8AE":20,"A0120748681BCD08":21,"A0120848681BCEBB":21,"A00B7C4868167529":21,"D7A0E6B486186D00":37,"C0FCE68638A2468D":38,"1292C088AE5D0A05":141,"1292BE88AE5D069F":141,"19A84ABD7B6748F0":170,"A7ED6313500E9958":58,"A7ED6413500E9B0B":58,"1292BF88AE5D0852":141,"997152A29AB92BCA":177,"997153A29AB92D7D":177,"1292BD88AE5D04EC":141,"12964488AE602028":141,"12964688AE60238E":141,"128F3988AE59EEC9":141,"128F3888AE59ED16":141,"128F3688AE59E9B0":141,"99714EA29AB924FE":177,"99714FA29AB926B1":177,"997150A29AB92864":177,"12964588AE6021DB":141,"996E44A29AB6DE29":177,"997857A29ABF52F7":177,"997858A29ABF54AA":177,"F2D9DBEB8FDCEB01":56,"12A3BB88AE6B74B9":141,"12A3BF88AE6B7B85":141,"803B164645F9881D":153,"19A84CBD7B674C56":170,"FBE280371FDB0ABF":101,"FBE282371FDB0E25":101,"BA1902DEBFD9F23B":168,"BA1901DEBFD9F088":168,"D43AA6647500F0E8":102,"BA1903DEBFD9F3EE":168,"BA1904DEBFD9F5A1":168,"12994C88AE626397":141,"129CD088AE6579BA":141,"12A3BC88AE6B766C":141,"997151A29AB92A17":177,"9C46E83F766AEFCD":101,"9C4A4F3F766DD4A9":101,"BA1906DEBFD9F907":168,"19A850BD7B675322":170,"997859A29ABF565D":177,"05EFB6BC0C41BE34":220,"05EFB7BC0C41BFE7":220,"6969A8C1C6B4CC3D":103,"22B7F6BD80A64E10":170,"5BD4C0B48349B33B":170,"12ADD088AE73ECED":141,"9C3C523F76619C66":101,"647759B4882BC632":170,"80378C4645F667C8":153,"80378D4645F6697B":153,"8037924645F671FA":153,"8037934645F673AD":153,"22B7FABD80A654DC":170,"997855A29ABF4F91":177,"49181C9FEBE39CF1":202,"6969A4C1C6B4C571":103,"9DCFC0A9605B079E":103,"997145A29AB915B3":177,"6969A3C1C6B4C3BE":103,"9DCFC1A9605B0951":103,"1E5108F923E28E52":198,"6969A1C1C6B4C058":103,"9DCFBFA9605B05EB":103,"80268D4645E7F648":153,"80268F4645E7F9AE":153,"D4481F64750C48DF":102,"6969A6C1C6B4C8D7":103,"1EB6D84CAC6AB8D3":102,"FBD50C371FCFBB47":101,"22B7FDBD80A659F5":170,"6969A2C1C6B4C20B":103,"129CCC88AE6572EE":141,"E849D1B35C29EA96":189,"79DFF5C1CFC983D1":103,"AFAE0BA96AA164D2":103,"12B13688AE76D016":141,"1EB6D94CAC6ABA86":102,"C507CD59BF749E48":55,"02ACB75220D9B0F0":226,"CD009B6A861EAC23":226,"9C3C553F7661A17F":101,"9C3C563F7661A332":101,"FBD507371FCFB2C8":101,"FBD50A371FCFB7E1":101,"FBD50D371FCFBCFA":101,"D50519C171DB777F":110,"9C3C573F7661A4E5":101,"FBD509371FCFB62E":101,"1EB6DE4CAC6AC305":102,"02ACB85220D9B2A3":226,"CD009A6A861EAA70":226,"D4481E64750C472C":102,"18DFC653DFFBF3B2":113,"12B13788AE76D1C9":141,"12B13488AE76CCB0":141,"12B13588AE76CE63":141,"12994788AE625B18":141,"D82A77B2A55244B4":151,"6C7FEAB4DB59E4C9":42,"129CCD88AE6574A1":141,"12ADCD88AE73E7D4":141,"6969A5C1C6B4C724":103,"A55F85B6E80E4FF4":150,"1EF4D3A555B95E6B":67,"6C7FE7B4DB59DFB0":42,"18DFC753DFFBF565":113,"7A2194B1363AC45D":203,"1EAFF04CAC64C2ED":102,"19A4E0BD7B645EFB":170,"19A853BD7B67583B":170,"19A84DBD7B674E09":170,"05F31EBC0C44A4C3":220,"05F327BC0C44B40E":220,"19A84FBD7B67516F":170,"1EB3574CAC67A7C9":102,"9DE442A9606C8D8E":103,"1EB3544CAC67A2B0":102,"86CF9A7B129641EC":104,"05F321BC0C44A9DC":220,"19A4E5BD7B64677A":170,"647AD9B4882ED589":170,"6481E8B488350DB4":170,"FE4D2469309899AD":52,"19A4DFBD7B645D48":170,"647ADBB4882ED8EF":170,"3BEF998405C36941":104,"3BF2998405C59F18":104,"86CF9B7B1296439F":104,"86D3237B1299608E":104,"19A84BBD7B674AA3":170,"19A4E1BD7B6460AE":170,"19A4E4BD7B6465C7":170,"647AD6B4882ED070":170,"19A4E2BD7B646261":170,"04667E60EB013893":191,"8EE21C06CC2C17D6":91,"1E5106F923E28AEC":198,"1E5107F923E28C9F":198,"2B72BA83FCA94DE9":104,"7516D27B086FDF8E":104,"05F324BC0C44AEF5":220,"4BBEB7CDF33E64A2":221,"4BBEB8CDF33E6655":221,"19A851BD7B6754D5":170,"0F0854337DE51E5B":217,"04667D60EB0136E0":191,"8EDE9706CC290000":91,"8EDE9806CC2901B3":91,"9DE747A9606ECBE4":103,"19A4E6BD7B64692D":170,"A55F81B6E80E4928":150,"D82A78B2A5524667":151,"6C7FE8B4DB59E163":42,"A22C049C7614E630":42,"8A2E953F6BF30CBA":101,"8A2E963F6BF30E6D":101,"E9A52E3715440D22":101,"E9A52F3715440ED5":101,"96ACFA759C1D5ABE":181,"C7B67386E67483DD":180,"647756B4882BC119":170,"F3A9FCDC4AC3CE1F":110,"9DCFC4A9605B0E6A":103,"D4481B64750C4213":102,"9DCFC2A9605B0B04":103,"D4481A64750C4060":102,"9C3C503F76619900":101,"758F6D1793276FAC":59,"D4481D64750C4579":102,"9C3C533F76619E19":101,"F3A9FBDC4AC3CC6C":110,"A55F83B6E80E4C8E":150,"D4482064750C4A92":102,"B947945C368EBBE9":113,"A55F82B6E80E4ADB":150,"A22C069C7614E996":42,"A22C059C7614E7E3":42,"9DCFC3A9605B0CB7":103,"B947935C368EBA36":113,"5650EBD59002ACA0":50,"36EE57BE15C14450":68,"36EE58BE15C14603":68,"5650ECD59002AE53":50,"E3BE19166BBB5525":62,"63EB12DB295BC886":219,"5650F2D59002B885":50,"E3BE18166BBB5372":62,"13811127B4FCE071":63,"13811427B4FCE58A":63,"9DCFBEA9605B0438":103,"AB0BA9D782E66425":218,"13811027B4FCDEBE":63,"3BEF978405C365DB":104,"9DDD33A960665563":103,"5650EED59002B1B9":50,"05EC36BC0C3EAEDD":220,"05EC34BC0C3EAB77":220,"05EC35BC0C3EAD2A":220,"9C3FDF3F7664C1D4":101,"1EAFED4CAC64BDD4":102,"647ADAB4882ED73C":170,"FBE98E371FE14137":101,"6481E4B4883506E8":170,"697795C1C6C0E950":103,"19A4DEBD7B645B95":170,"FBDBF6371FD5B493":101,"6970ADC1C6BAF36A":103,"6481E6B488350A4E":170,"996E47A29AB6E342":177,"86CF9C7B12964552":104,"3BEF968405C36428":104,"996E41A29AB6D910":177,"199E5EBD7B5F1667":170,"D430176474F7A966":102,"64775BB4882BC998":170,"D437216474FDD912":102,"697414C1C6BDD846":103,"9DE0BCA960697405":103,"1EAC694CAC61A7B1":102,"74B0C74F046C898E":192,"8EE21D06CC2C1989":91,"49181B9FEBE39B3E":202,"24DB13C4454FC334":51,"8EDE9A06CC290519":91,"74B0C64F046C87DB":192,"74B0CB4F046C905A":192,"74B0C94F046C8CF4":192,"E89768EA411ED07E":66,"56308536D7F32205":175,"8031024645F1119C":153,"FE499E6930958024":52,"44ACB29926373D8D":210,"9C4A4C3F766DCF90":101,"9C4A4E3F766DD2F6":101,"D430156474F7A600":102,"3BF29C8405C5A431":104,"A55F86B6E80E51A7":150,"7CB9EFCFFCBB027C":69,"86D3227B12995EDB":104,"1E8DD34CAC47AB40":102,"3BF29A8405C5A0CB":104,"9C43643F7667D9AA":101,"D4339A6474FABDD6":102,"1EA9644CAC5F695B":102,"9D9EA0F9136DBC4B":58,"69779AC1C6C0F1CF":103,"69779CC1C6C0F535":103,"7CB9F2CFFCBB0795":69,"86D3247B12996241":104,"1EBD674CAC70177E":102,"9DDD36A960665A7C":103,"9DDD38A960665DE2":103,"D430166474F7A7B3":102,"D4449E64750937D5":102,"9DD347A9605E22DA":103,"05EFB8BC0C41C19A":220,"696316C1C6AF6879":103,"19A84EBD7B674FBC":170,"D82A73B2A5523DE8":151,"696D28C1C6B7DB94":103,"86CF9D7B12964705":104,"9C46E73F766AEE1A":101,"696D29C1C6B7DD47":103,"05F625BC0C46E67F":220,"9D9E9FF9136DBA98":58,"6970ACC1C6BAF1B7":103,"22B7FBBD80A6568F":170,"22B7FCBD80A65842":170,"9C46E63F766AEC67":101,"FBE281371FDB0C72":101,"FBE606371FDE2448":101,"05F620BC0C46DE00":220,"697799C1C6C0F01C":103,"D455976475179F23":102,"FBE609371FDE2961":101,"FBE608371FDE27AE":101,"05EFB9BC0C41C34D":220,"1EB6D74CAC6AB720":102,"CBEF2D6D73B16E4E":53,"1EF4D8A555B966EA":67,"1EF4D9A555B9689D":67,"1EF4D6A555B96384":67,"1EF4D7A555B96537":67,"05F31FBC0C44A676":220,"9DE443A9606C8F41":103,"E3BE16166BBB500C":62,"D433996474FABC23":102,"23901FF9B3B50383":65,"996E43A29AB6DC76":177,"7CB9F1CFFCBB05E2":69,"D9FEA7C27D67085F":90,"9C43633F7667D7F7":101,"D4339B6474FABF89":102,"9DE74AA9606ED0FD":103,"6970AEC1C6BAF51D":103,"647753B4882BBC00":170,"D441336475064C2D":102,"1EB3554CAC67A463":102,"8EE21B06CC2C1623":91,"8EE5A106CC2F2FAC":91,"FBD50E371FCFBEAD":101,"9DE748A9606ECD97":103,"8EDE9906CC290366":91,"1EB6DB4CAC6ABDEC":102,"E670EF647F91C08C":102,"E670F0647F91C23F":102,"9DD64AA960605DCA":103,"3BF6238405C8BF6D":104,"3BF29B8405C5A27E":104,"9C4D543F767012FF":101,"199E5DBD7B5F14B4":170,"FBDF7C371FD8CE1C":101,"996E45A29AB6DFDC":177,"996E46A29AB6E18F":177,"647757B4882BC2CC":170,"647754B4882BBDB3":170,"D9FEA9C27D670BC5":90,"D9FEA6C27D6706AC":90,"6481E9B488350F67":170,"9DDD37A960665C2F":103,"647755B4882BBF66":170,"64775CB4882BCB4B":170,"1EBA5C4CAC6DCEF6":102,"647AD7B4882ED223":170,"FBE98D371FE13F84":101,"86CC167B12932BC9":104,"FBE990371FE1449D":101,"199E5CBD7B5F1301":170,"D43AA9647500F601":102,"D43AA7647500F29B":102,"19A852BD7B675688":170,"3BEF988405C3678E":104,"9C35CA3F765C49A0":101,"9C43623F7667D644":101,"FBD189371FCCA6D7":101,"4BF18409D6F1BEE4":200,"696D2AC1C6B7DEFA":103,"86CC157B12932A16":104,"86D3217B12995D28":104,"1EA9634CAC5F67A8":102,"1EA9654CAC5F6B0E":102,"9DE440A9606C8A28":103,"3BF6228405C8BDBA":104,"647AE0B4882EE16E":170,"696699C1C6B27CE9":103,"1EAFEF4CAC64C13A":102,"19A4E3BD7B646414":170,"199E5ABD7B5F0F9B":170,"44ACB19926373BDA":210,"30CBA64CB6DF8410":102,"30CBA74CB6DF85C3":102,"1EB6DC4CAC6ABF9F":102,"79DFF2C1CFC97EB8":103,"79DFF3C1CFC9806B":103,"AFAE09A96AA1616C":103,"AFAE0AA96AA1631F":103,"74B0C54F046C8628":192,"74B0CC4F046C920D":192,"74B0C84F046C8B41":192,"647AD8B4882ED3D6":170,"0F0853337DE51CA8":217,"647758B4882BC47F":170,"64775AB4882BC7E5":170,"647ADCB4882EDAA2":170,"6481E5B48835089B":170,"199E59BD7B5F0DE8":170,"D50518C171DB75CC":110,"647ADDB4882EDC55":170,"6481E7B488350C01":170,"199E5BBD7B5F114E":170,"12994B88AE6261E4":141,"12994D88AE62654A":141,"129CCF88AE657807":141,"129CD188AE657B6D":141,"12A3B988AE6B7153":141,"12A3C588AE6B85B7":141,"12ADCF88AE73EB3A":141,"128BB488AE56D6F3":141,"128BB388AE56D540":141,"128BB688AE56DA59":141,"803B0F4645F97C38":153,"803B104645F97DEB":153,"803B114645F97F9E":153,"803B124645F98151":153,"8026924645E7FEC7":153,"12A3BA88AE6B7306":141,"12A3BE88AE6B79D2":141,"803B134645F98304":153,"803B144645F984B7":153,"80230B4645E4E38B":153,"12A3B888AE6B6FA0":141,"12A3C488AE6B8404":141,"8026874645E7EC16":153,"8026884645E7EDC9":153,"4807A1A0BE608F22":152,"5BD4C6B48349BD6D":170,"8026904645E7FB61":153,"5BD4C5B48349BBBA":170,"5BD4C3B48349B854":170,"80268E4645E7F7FB":153,"12A3BD88AE6B781F":141,"5BD4C4B48349BA07":170,"8026914645E7FD14":153,"8026944645E8022D":153,"80230A4645E4E1D8":153,"8026934645E8007A":153,"4811B3A0BE69023D":152,"4811B2A0BE69008A":152,"05F322BC0C44AB8F":220,"05F328BC0C44B5C1":220,"A55F84B6E80E4E41":150}};
+
+  var live = null, fetchedAt = null, fetchErr = null;
+  function data(){ return live || BAKED; }
+  function total(d){ var n = 0; for (var r in d.roles) n += d.roles[r].length; return n; }
+  function valid(d){
+    if (!d || d.format !== BAKED.format || !d.roles || !d.clips) return false;
+    for (var r in BAKED.roles) if (!d.roles[r] || !d.roles[r].length) return false;
+    var n = 0;
+    for (var r2 in d.roles){ var L = d.roles[r2]; if (!Array.isArray(L)) return false;
+      for (var i = 0; i < L.length; i++){ if (typeof L[i] !== 'string' || !/^[0-9A-F]{16}$/.test(L[i])) return false; n++; } }
+    return n >= 451;
+  }
+  function adopt(d){
+    // adopt a fetched map: keep the baked role ORDER for roles we know, take the fetched lists as-is.
+    var roles = {}, mids = {};
+    for (var r in BAKED.roles) roles[r] = d.roles[r].slice();
+    for (var r2 in d.roles) if (!roles[r2]) roles[r2] = d.roles[r2].slice();
+    if (d.clips) for (var h in d.clips) if (d.clips[h] && d.clips[h].mid != null) mids[h] = d.clips[h].mid;
+    for (var h2 in BAKED.mid) if (mids[h2] == null) mids[h2] = BAKED.mid[h2];
+    live = { format: d.format, generated: d.generated || BAKED.generated, roles: roles, mid: mids };
+    fetchedAt = new Date().toISOString(); API.roles = live.roles; API.counts = countMap(live.roles);
+  }
+  function countMap(rs){ var o = {}; for (var r in rs) o[r] = rs[r].length; return o; }
+  function refresh(){
+    if (typeof fetch !== 'function') { fetchErr = 'no fetch'; return Promise.resolve(false); }
+    var u = (typeof window !== 'undefined' && window.BANNON_ROLEMAP_URL) || URL;
+    return fetch(u).then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function(d){ if (!valid(d)) throw new Error('role-map failed validation'); adopt(d); fetchErr = null; return true; })
+      .catch(function(e){ fetchErr = String((e && e.message) || e).slice(0, 120); return false; });
+  }
+  var API = {
+    version: VERSION,
+    roles: BAKED.roles,
+    counts: countMap(BAKED.roles),
+    mid: BAKED.mid,
+    list: function(role){ var rs = data().roles; return rs[role] ? rs[role].slice() : []; },
+    has: function(role){ return !!data().roles[role]; },
+    moveId: function(hash){ var m = data().mid[String(hash || '').toUpperCase()]; return (m == null) ? null : ('animit_' + m + '_' + String(hash).toLowerCase()); },
+    status: function(){ var d = data(); return { source: live ? ('live: ' + URL) : 'baked-in (assets/moves/2k26/role-map.json @ bc691cd2)', format: d.format, generated: d.generated, roles: Object.keys(d.roles).length, clips: total(d), live: !!live, fetched_at: fetchedAt, fetch_error: fetchErr }; },
+    refresh: refresh
+  };
+  window.BANNON_ROLEMAP = API;
+  // best-effort live refresh; the baked-in map is already live, so a failure here is silent by design.
+  try { var p = refresh(); if (p && p.catch) p.catch(function(){}); } catch (e) {}
+  try { console.log('%c[BANNON_ROLEMAP] v' + VERSION + ' live — 451 clips, 18 roles (baked-in; live fetch best-effort)', 'color:#7CFC00'); } catch (e) {}
+})();
+</script>
+<!-- BANNON_ROLEMAP:END -->
+
+<!-- BANNON_CORNER:BEGIN (canonical: tools/retarget/bricks/BANNON_CORNER.js; inject: tools/retarget/inject_animfix.py) -->
+<script>
+/* BANNON_CORNER v1.0.0 — corner lean / corner slump / apron climb + knocked-down chain + watchdog
+   (Bannon wiring lane B, AUDIT.md §6 P0-2, 2026-11-27)
+   Canonical brick: tools/retarget/bricks/BANNON_CORNER.js. Load BEFORE BANNON_ANIMFIX.js
+   (same marker mechanism as BANNON_ROLEMAP — see tools/retarget/inject_animfix.py, order
+   ROLEMAP, CORNER, ANIMFIX). Every call ANIMFIX makes into this brick is guarded
+   (window.BANNON_CORNER && ...), so a missing brick degrades to v1.4 behaviour, never a crash.
+
+   WHAT IT DOES
+   1. KNOCKED-DOWN CHAIN — down → knocked_down → lying_idle → getup → idle. The knocked_down
+      role (21 clips, face-matched by clipFace/chest-normal at runtime exactly like lying_idle)
+      plays the fall to the mat once; when it ends the phase flips to lying_idle (loop) until
+      exitRagdollToGetup hands the body to 'getup'. The phase flip itself lives in the ANIMFIX
+      patch (reactWant / mixRole); this brick owns the role lists + the watchdog below.
+   2. CORNER LEAN / CORNER SLUMP — two NEW engine states. The engine has NO corner-lean/slump
+      states and NO corner-lean/slump clips (move-map 'Corner Lean In/Out' + 'Instant Recovery
+      – Corner Lean' are motion 65535, unlinked, no clip — all 10 corner-lean rows, verified
+      2026-11-27). The states are wired anyway on the nearest available clips, both verified
+      present in the retargeted bank on lane2/convert-role-map-451 (bind_verify_451.json):
+        cornerLean  -> role rope_lean   (18 clips; a lean against the ROPES, not the pad —
+                                         the difference is stated, not hidden)
+        cornerSlump -> role groggy_idle (22 clips; a hunched stun idle, not a corner slump)
+      Entry is detected here (cornerStep, called from ANIMFIX step() before drive/apply):
+      the fighter is trapped in a corner by the engine's own CORNER_PHYS block
+      (f._inCorner set, f._cornerPose 'standing') and calm (idle/walk, trapped > 0.4 s) for
+      a lean, or stunned in the corner (state 'stun') for a slump. Combat states, the
+      treeOfWoe / ropeDrape poses, ragdoll and grappling all take precedence — the lean
+      releases the moment the engine takes the body back.
+   3. POSITIONAL CONSTRAINT (the turnbuckle lean is a constraint, not just a clip) — while
+      a lean/slump state holds, the body's root is PINNED to the corner pad: f.x / f.z are
+      set every frame to the pad point (nearest RING_CORNERS entry, moved 0.28 m toward the
+      ring centre so the back sits against the pad instead of the root sitting on the post),
+      f.vx / f.vz are zeroed, and f.facing turns toward the opponent (ring centre if none).
+      The clip plays LOCKED to the corner, never floating near it. The pin uses the engine's
+      OWN live geometry, read fresh every frame (the ring is live-tunable):
+        ARENA_HALF (default 3.2), ARENA_HALF_Z (default 2.2) — `let` globals in
+          BANNON_v150.html, live-tunable via localStorage 'bannonRing' (halfX/halfZ)
+        RING_CORNERS = [{x: ±(ARENA_HALF-0.15), z: ±(ARENA_HALF_Z-0.15)}] — (±3.05, ±2.05)
+          at defaults; Fighter.prototype.nearestCorner() returns the entry within 1.25 m
+        RING.floorY — mat height (default 0); the model rides at floorY + zoneY through
+          ANIMFIX apply(), unchanged — the lean is in the RING zone (zoneY 0), so no
+          height work is needed here
+        CORNER_PHYS trap itself pins treeOfWoe/ropeDrape victims at (HX-0.03, HZ-0.03);
+          the lean pad (0.28 m inset) is the standing-lean equivalent of that pin
+      No 2K26 ring-zone/positioning data file exists in the extracted set (AUDIT §1.4) —
+      the constraint is built from the engine's geometry above, not pulled from 2K26.
+   4. APRON CLIMB — states 'apron', 'ringOut', 'ringIn' (the engine's real zone-transition
+      states) plus the new state 'apronClimb' all bind role turnbuckle_climb (the only climb
+      clips in the role map: 05F322BC0C44AB8F 1.23 s, 05F328BC0C44B5C1 1.63 s; 3rd clip
+      A55F84B6E80E4E41 excluded — ends on the mat, a fall off the buckle). Root motion is
+      STRIPPED (STRIP_ROLES, same as turnbuckle climb today): the engine owns the path —
+      the live poseApronTransition smoothstep-interpolates f.x/f.z/zoneY from _transData
+      (ox/oz/oy → nx/nz/ny) over _transDur (RING→APRON 1.0 s, APRON→RING 0.90 s,
+      APRON→FLOOR 0.65 s, FLOOR→APRON 1.15 s), with the FLOOR→APRON leg posed as
+      "Climb up: struggle pull, one knee up". The clip owns the pose, the engine owns the
+      root — the same split as the turnbuckle climb. NO extra pin is applied here.
+      The new 'apronClimb' state is NEVER assigned mid-transition by this brick: the
+      transition only advances while state is exactly 'apron'
+      (if (this.state==='apron'){ this.poseApronTransition(dt); ... }) and _zoneClamp's
+      loose clamp covers only 'apron'/'ringIn'/'ringOut' — renaming mid-climb would freeze
+      the transition and snap the climber against the walls. 'apronClimb' is registered
+      in REACT_STATES for any caller that sets it (future engine/AI work); the live
+      FLOOR→APRON climb plays through 'apron', and this brick records
+      f._corner.apronClimb = true while one runs (visible in status()).
+      Motion 54 (Spear / Running Forearm / Basement Dropkick vs Apron) is NOT a climb:
+      3 move-map rows, 5 shared clip hashes, all ATTACKS against an apron victim — and
+      none of the 5 hashes has a decoded file in clips-animit/ (they exist only as baked
+      K26_54_ATK_* .jgz clips). See GAPS.md. No true apron-climb clip exists anywhere
+      in the decoded bank (0 move-map rows match apron + climb/enter/slide/roll-in).
+   5. WATCHDOG FALLBACK — any state with no clip bound falls back to lying_idle (loop,
+      face-matched), never bind pose, never T-pose. Fires only when nothing else owns the
+      body: not ragdoll, no combat/studio clip driving it (clipDriven 150 ms window), and
+      the state is not one the engine owns procedurally (PROTECTED below). It does NOT
+      fire for states ANIMFIX already binds (the reaction branch runs first) or for OWN
+      states (idle/walk/getup/...). Every firing is counted in status() for the proof lane.
+
+   ROLE NAMES come from role-map.json ONLY (via window.BANNON_ROLEMAP when present, else
+   the baked lists below — copied verbatim from role-map.json on main, format
+   bannon-role-map/1, generated 2026-11-27, blob bc691cd2). No clip/motion id is invented.
+   Get-up pick is UNCHANGED: CFG.getup 4-clip face-match first (ANIMFIX pickGetup), with
+   lane A's second pass over the full 38-clip getup role only when no CFG clip
+   face-matches. The 38 getup clips carry NO position labels (supine/prone/kneeling) in
+   any file — the face-match pick is the only split that exists; see GAPS.md. */
+(function(){
+  'use strict';
+  if (window.BANNON_CORNER) return;
+  var VERSION = '1.0.0';
+
+  // ── baked role lists (fallback only — BANNON_ROLEMAP wins when present) ─────────────
+  // Copied verbatim from assets/moves/2k26/role-map.json (roles.<role>, list order = priority).
+  var BAKED = {
+    knocked_down: ["96ACFA759C1D5ABE", "C7B67386E67483DD", "647756B4882BC119", "F3A9FCDC4AC3CE1F", "9DCFC4A9605B0E6A", "D4481B64750C4213", "9DCFC2A9605B0B04", "D4481A64750C4060", "9C3C503F76619900", "758F6D1793276FAC", "D4481D64750C4579", "9C3C533F76619E19", "F3A9FBDC4AC3CC6C", "A55F83B6E80E4C8E", "D4482064750C4A92", "B947945C368EBBE9", "A55F82B6E80E4ADB", "A22C069C7614E996", "A22C059C7614E7E3", "9DCFC3A9605B0CB7", "B947935C368EBA36"],
+    lying_idle: ["4807A1A0BE608F22", "5BD4C6B48349BD6D", "8026904645E7FB61", "5BD4C5B48349BBBA", "5BD4C3B48349B854", "80268E4645E7F7FB", "12A3BD88AE6B781F", "5BD4C4B48349BA07", "8026914645E7FD14", "8026944645E8022D", "80230A4645E4E1D8", "8026934645E8007A", "4811B3A0BE69023D", "4811B2A0BE69008A"],
+    rope_lean: ["996E43A29AB6DC76", "7CB9F1CFFCBB05E2", "D9FEA7C27D67085F", "9C43633F7667D7F7", "D4339B6474FABF89", "9DE74AA9606ED0FD", "6970AEC1C6BAF51D", "647753B4882BBC00", "D441336475064C2D", "1EB3554CAC67A463", "8EE21B06CC2C1623", "8EE5A106CC2F2FAC", "FBD50E371FCFBEAD", "9DE748A9606ECD97", "8EDE9906CC290366", "1EB6DB4CAC6ABDEC", "E670EF647F91C08C", "E670F0647F91C23F"],
+    groggy_idle: ["44ACB19926373BDA", "30CBA64CB6DF8410", "30CBA74CB6DF85C3", "1EB6DC4CAC6ABF9F", "79DFF2C1CFC97EB8", "79DFF3C1CFC9806B", "AFAE09A96AA1616C", "AFAE0AA96AA1631F", "74B0C54F046C8628", "74B0CC4F046C920D", "74B0C84F046C8B41", "647AD8B4882ED3D6", "0F0853337DE51CA8", "647758B4882BC47F", "64775AB4882BC7E5", "647ADCB4882EDAA2", "6481E5B48835089B", "199E59BD7B5F0DE8", "D50518C171DB75CC", "647ADDB4882EDC55", "6481E7B488350C01", "199E5BBD7B5F114E"],
+    // turnbuckle_climb: the 2 BOUND clips only. 3rd role-map clip A55F84B6E80E4E41 is EXCLUDED
+    // (ends on the mat — a fall off the buckle, hips 1.227 -> 0.166, dur 3.3 s), same as ANIMFIX v1.3.
+    turnbuckle_climb: ["05F322BC0C44AB8F", "05F328BC0C44B5C1"]
+  };
+  var EXCLUDED_CLIMB = 'A55F84B6E80E4E41';
+
+  // State -> role table for the states this lane adds (ANIMFIX REACT_STATES mirrors it).
+  var CORNER_STATES = {
+    cornerLean:  { role: 'rope_lean',        loop: true,  strip: false },
+    cornerSlump: { role: 'groggy_idle',      loop: true,  strip: false },
+    apron:       { role: 'turnbuckle_climb', loop: false, strip: true  },
+    ringOut:     { role: 'turnbuckle_climb', loop: false, strip: true  },
+    ringIn:      { role: 'turnbuckle_climb', loop: false, strip: true  },
+    apronClimb:  { role: 'turnbuckle_climb', loop: false, strip: true  }
+  };
+  // Engine states the watchdog NEVER overrides: the engine owns their pose procedurally
+  // (aerial / carry / hold). Every other unbound state falls back to lying_idle.
+  var PROTECTED = { attack: 1, deliver: 1, dive: 1, vault: 1, perch: 1, ropeperch: 1, submitted: 1, carry: 1 };
+  // Engine states that end a lean/slump on sight (the engine took the body back).
+  var RELEASE_STATES = { attack: 1, hurt: 1, flinch: 1, stumble: 1, stagger: 1, grab: 1, grabbed: 1, down: 1, falling: 1, getup: 1, climb: 1, turnbuckleClimb: 1, ropeclimb: 1, vault: 1, dive: 1, perch: 1, ropeperch: 1, pinCover: 1, pinnedDown: 1, submitted: 1, knockout: 1, carry: 1, ropegrab: 1, ropelean: 1 };
+  var HOLD_STATES = { cornerLean: 1, cornerSlump: 1, idle: 1, walk: 1, stun: 1 };
+
+  // Tunables (seconds / metres). SLUMP_MAX matches the engine's own treeOfWoe gravity rule
+  // (3.5 s, then the victim slumps out through the real down state).
+  var LEAN_ENTER_T = 0.4, LEAN_MAX = 6.0, SLUMP_MAX = 3.5, SLUMP_COOLDOWN = 3.0;
+  var FAR_DIST = 2.5, FAR_RELEASE = 1.0, PAD_INSET = 0.28;
+
+  var ST = { enters: { cornerLean: 0, cornerSlump: 0 }, releases: 0, lastRelease: null,
+             slumpToDown: 0, watchdog: 0, watchdogStates: {}, apronClimbs: 0, apronClimbFrames: 0 };
+
+  function on(){ return window.BANNON_CORNER !== false; }
+  function num(v, d){ return (typeof v === 'number' && isFinite(v)) ? v : d; }
+  function nowMs(){ try { return performance.now(); } catch (e) { return 0; } }
+
+  // ── role lists: BANNON_ROLEMAP (lane A) wins, baked lists are the fallback ───────────
+  function list(role){
+    try {
+      var R = (typeof window !== 'undefined' && window.BANNON_ROLEMAP) || null;
+      if (R && R.list) { var L = R.list(role) || []; if (L.length) return L.slice(); }
+      if (R && R.roles && R.roles[role]) return R.roles[role].slice();
+    } catch (e) {}
+    return (BAKED[role] || []).slice();
+  }
+  function roleOf(state){ var c = CORNER_STATES[state]; return c ? c.role : null; }
+
+  // ── ring geometry: the engine's own live values, read fresh every call ──────────────
+  // ARENA_HALF / ARENA_HALF_Z are `let` globals in BANNON_v150.html (defaults 3.2 / 2.2,
+  // live-tunable via localStorage 'bannonRing'). RING.floorY is the mat height (default 0).
+  // Corners use the engine's RING_CORNERS formula (post centres inset 0.15 m), computed from
+  // the LIVE half-values so a retuned ring moves the pad with it.
+  function geom(){
+    var AH = num(window.ARENA_HALF, 3.2), AHZ = num(window.ARENA_HALF_Z, 2.2), fy = 0;
+    try { if (window.RING && window.RING.floorY != null) fy = +window.RING.floorY || 0; } catch (e) {}
+    var ix = AH - 0.15, iz = AHZ - 0.15;
+    return { halfX: AH, halfZ: AHZ, floorY: fy,
+             corners: [{ x: ix, z: iz }, { x: -ix, z: iz }, { x: ix, z: -iz }, { x: -ix, z: -iz }] };
+  }
+  function nearestCorner(f, g){
+    var best = null, bd = 1e9;
+    for (var i = 0; i < g.corners.length; i++){
+      var c = g.corners[i], d = Math.hypot(c.x - (f.x || 0), c.z - (f.z || 0));
+      if (d < bd){ bd = d; best = c; }
+    }
+    return { corner: best, dist: bd };
+  }
+  // Pad point: the corner post moved PAD_INSET toward the ring centre, so the fighter's
+  // BACK sits against the pad while the root stays inside the ring (at defaults the
+  // nearest post is (±3.05, ±2.05) and the pad is ≈ (±2.82, ±1.89)).
+  function padPoint(c){
+    var dx = -c.x, dz = -c.z, L = Math.hypot(dx, dz) || 1;
+    return { x: c.x + dx / L * PAD_INSET, z: c.z + dz / L * PAD_INSET };
+  }
+  function opponent(f){
+    try { var o = f.opponent && f.opponent(); return o || null; } catch (e) { return null; }
+  }
+  function clipDrivenRecent(f){
+    // Same 150 ms window as ANIMFIX clipDriven(): a combat/studio clip owns the body.
+    try { return !!(f._clipDriveAt && (nowMs() - f._clipDriveAt) < 150); } catch (e) { return false; }
+  }
+
+  // ── corner lean / slump state machine (called from ANIMFIX step(), before drive/apply) ──
+  function cornerState(f){ return (f._corner && f._corner.state) || null; }
+  function enter(f, S, which){
+    S.state = which; S.t = 0; S.farT = 0;
+    f.state = which; f.stateTime = 0;
+    ST.enters[which] = (ST.enters[which] || 0) + 1;
+  }
+  function release(f, S, why){
+    S.state = null; S.t = 0; S.farT = 0;
+    // Re-entry cooldown: without it a released lean re-enters on the very next frame
+    // (idle + _corneredT still > 0.4 s) and the clip restarts every second. The cooldown
+    // gives the fighter a real idle window to walk out of the corner.
+    S.leanCoolUntil = nowMs() + 1500;
+    if (f.state === 'cornerLean' || f.state === 'cornerSlump'){ f.state = 'idle'; f.stateTime = 0; }
+    ST.releases++; ST.lastRelease = why;
+  }
+  function slumpToDown(f, S){
+    // A slumped fighter slides down the pad into the real down state — the same rule the
+    // engine uses for treeOfWoe (3.5 s, then state 'down'). The knocked_down chain owns
+    // the body from here (down → knocked_down → lying_idle → getup → idle).
+    S.state = null; S.t = 0; S.farT = 0;
+    S.slumpCoolUntil = nowMs() + SLUMP_COOLDOWN * 1000;
+    f.state = 'down'; f.stateTime = 0;
+    try { f.downTimer = Math.max(f.downTimer || 0, 1.0); } catch (e) {}
+    ST.slumpToDown++;
+  }
+  function pin(f, S){
+    var g = geom(), nc = nearestCorner(f, g), pad = padPoint(nc.corner);
+    f.x = pad.x; f.z = pad.z;
+    try { f.vx = 0; f.vz = 0; } catch (e) {}
+    var o = opponent(f);
+    if (o) f.facing = Math.atan2((o.x || 0) - f.x, (o.z || 0) - f.z);
+    else f.facing = Math.atan2(-f.x, -f.z);
+    S.pad = pad; S.corner = nc.corner;
+  }
+  function cornerStep(f, dt){
+    if (!on() || !f) return;
+    var S = f._corner || (f._corner = { state: null, t: 0, farT: 0, slumpCoolUntil: 0, apronClimb: false, pad: null, corner: null });
+    var st = f.state;
+    // Mark a live FLOOR→APRON climb (the true apron climb). The state is NOT renamed:
+    // poseApronTransition only advances while state is exactly 'apron', and _zoneClamp's
+    // loose clamp covers only 'apron'/'ringIn'/'ringOut' — renaming would freeze the climb.
+    if (st === 'apron' && f._transData && f._transData.from === 'FLOOR' && f._transData.to === 'APRON'){
+      if (!S.apronClimb){ S.apronClimb = true; ST.apronClimbs++; }
+      ST.apronClimbFrames++;
+    } else if (st !== 'apron'){ S.apronClimb = false; }
+    // Holding a lean/slump: release the moment the engine takes the body back.
+    if (S.state){
+      var rel = null;
+      if (f.ragdoll || f.grappling) rel = 'engine-took-over';
+      else if (!f._inCorner) rel = 'left-corner';
+      else if (f._cornerPose && f._cornerPose !== 'standing') rel = 'pose:' + f._cornerPose;
+      else if (RELEASE_STATES[st]) rel = 'state:' + st;
+      else if (!HOLD_STATES[st]) rel = 'state:' + st;
+      else if (S.state === 'cornerSlump' && S.t > SLUMP_MAX){ slumpToDown(f, S); return; }
+      else if (S.state === 'cornerLean' && S.t > LEAN_MAX) rel = 'max-lean';
+      else if (S.state === 'cornerLean'){
+        // The opponent walked away: give the lean up — but only for a lean, never for
+        // a slump (a slumped fighter slides down on the timer, whatever the opponent does).
+        var o = opponent(f);
+        if (o && Math.hypot((o.x || 0) - (f.x || 0), (o.z || 0) - (f.z || 0)) > FAR_DIST){
+          S.farT += (dt || 0.016); if (S.farT > FAR_RELEASE) rel = 'opponent-left';
+        } else S.farT = 0;
+      }
+      if (rel){ release(f, S, rel); return; }
+      S.t += (dt || 0.016);
+      pin(f, S);
+      return;
+    }
+    // Not leaning: entry checks. The engine's CORNER_PHYS trap owns the corner
+    // (_inCorner set, _cornerPose 'standing'); this brick only adds the clip + the pin.
+    if (f.ragdoll || f.grappling || !f._inCorner) return;
+    if (f._cornerPose && f._cornerPose !== 'standing') return;
+    if (clipDrivenRecent(f)) return;
+    if (st === 'stun'){
+      if (nowMs() < (S.slumpCoolUntil || 0)) return;
+      enter(f, S, 'cornerSlump');
+      pin(f, S);
+      return;
+    }
+    if ((st === 'idle' || st === 'walk') && ((f._corneredT || 0) > LEAN_ENTER_T)){
+      if (nowMs() < (S.leanCoolUntil || 0)) return;
+      enter(f, S, 'cornerLean');
+      pin(f, S);
+      return;
+    }
+  }
+
+  // ── watchdog fallback: any unbound state -> lying_idle (never bind pose, never T-pose) ─
+  // ctx is supplied by ANIMFIX (it owns the closure): { roleList, clipFace, lyingFaceUp,
+  // cache, load, firstLoaded, clipDriven }. Called from want() only after the reaction
+  // branch (bound states) and the OWN branch (idle/walk/getup/...) have both passed.
+  function watchdogWant(f, st, ctx){
+    if (!f || !ctx) return null;
+    if (f.ragdoll) return null;
+    if (PROTECTED[st]) return null;
+    try { if (ctx.clipDriven && ctx.clipDriven(f)) return null; } catch (e) {}
+    var list = [];
+    try { list = (ctx.roleList ? ctx.roleList('lying_idle') : []) || []; } catch (e) { list = []; }
+    if (!list.length) list = BAKED.lying_idle.slice();
+    var up = null;
+    try { up = ctx.lyingFaceUp ? ctx.lyingFaceUp(f) : null; } catch (e) { up = null; }
+    var h = null;
+    if (up != null){
+      for (var i = 0; i < list.length; i++){
+        if (ctx.cache[list[i]]){
+          var fc = null;
+          try { fc = ctx.clipFace ? ctx.clipFace(f, list[i]) : null; } catch (e) { fc = null; }
+          if (fc === up){ h = list[i]; break; }
+        }
+      }
+    }
+    if (!h) h = ctx.firstLoaded ? ctx.firstLoaded(list) : (list[0] || null);
+    if (!h || !ctx.cache[h]){ if (h && ctx.load) ctx.load(h).catch(function(){}); return null; }
+    ST.watchdog++;
+    ST.watchdogStates[st] = (ST.watchdogStates[st] || 0) + 1;
+    return { hash: h, kind: 'react:lying_idle', loop: true, rate: 1, fade: 0.12 };
+  }
+
+  window.BANNON_CORNER = {
+    version: VERSION,
+    lists: BAKED,
+    list: list,
+    roleOf: roleOf,
+    states: CORNER_STATES,
+    protectedStates: PROTECTED,
+    excludedClimb: EXCLUDED_CLIMB,
+    cornerStep: cornerStep,
+    cornerState: cornerState,
+    watchdogWant: watchdogWant,
+    geometry: geom,
+    padPoint: padPoint,
+    status: function(){
+      var o = JSON.parse(JSON.stringify(ST));
+      o.version = VERSION; o.geometry = geom();
+      o.knocked_down = list('knocked_down').length;
+      o.lying_idle = list('lying_idle').length;
+      return o;
+    }
+  };
+  try { console.log('%c[BANNON_CORNER] v' + VERSION + ' live — corner lean/slump + apron climb + knocked-down chain + lying_idle watchdog', 'color:#7CFC00'); } catch (e) {}
+})();
+</script>
+<!-- BANNON_CORNER:END -->
+
 <!-- BANNON_ANIMFIX:BEGIN (canonical: tools/retarget/bricks/BANNON_ANIMFIX.js; inject: tools/retarget/inject_animfix.py) -->
 <script>
 /* BANNON_ANIMFIX v1.0.0 — 2K26 BASE MOTION: RIGHT CLIP, RIGHT TIME, NO POPS (2026-11-27, BannonBot lane)
@@ -139805,7 +140214,7 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
 (function(){
   'use strict';
   if (window.BANNON_ANIMFIX) return;
-  var VERSION = '1.3.0';
+  var VERSION = '1.6.0';
   var CFG = {
     idle:  ['A55F81B6E80E4928'],
     stance:'17926A6CD2694320',
@@ -139910,10 +140319,54 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
     // v1.3: climb + rope rebound, played with their ROOT MOTION STRIPPED (the engine owns the zone height / travel).
     // A55F84B6E80E4E41 (mapped as climb, but it ends on the mat: a fall off the buckle) is left out.
     "turnbuckle_climb": ["05F322BC0C44AB8F", "05F328BC0C44B5C1"], "rope_rebound": ["05F31FBC0C44A676", "9DE443A9606C8F41", "E3BE16166BBB500C"]};
+  // ── v1.4 ROLE-MAP LOAD (wiring lane A): the FULL role map, not just the top-3 ─────────────────────────
+  // Canonical data lives in tools/retarget/bricks/BANNON_ROLEMAP.js (window.BANNON_ROLEMAP), baked in from
+  // assets/moves/2k26/role-map.json (bannon-role-map/1, 451 clips, 18 roles) with a best-effort fetch refresh.
+  // roleList(role) is the ONLY way REACT lists are read below: with the ROLEMAP brick present it returns the
+  // full ordered list for the role (map order = priority order; the REACT top-3 are positions 0-2, so today's
+  // picks cannot change); without it, it returns the hardcoded REACT list, i.e. today's behaviour exactly.
+  // One deliberate exclusion is preserved: turnbuckle_climb[2] A55F84B6E80E4E41 ends on the mat (a fall off
+  // the buckle, hips 1.227 -> 0.166), so it is never bound even when the full map is present.
+  var ROLEMAP_EXCLUDED = { 'A55F84B6E80E4E41': 'turnbuckle_climb: ends on the mat (fall off the buckle)' };
+  function roleList(role){
+    var R = (typeof window !== 'undefined' && window.BANNON_ROLEMAP && window.BANNON_ROLEMAP.roles) || null;
+    var list = (R && R[role]) || REACT[role] || [];
+    if (R && R[role]) list = list.filter(function(h){ return !ROLEMAP_EXCLUDED[h]; });
+    return list;
+  }
+  function roleMapStatus(){
+    var R = (typeof window !== 'undefined' && window.BANNON_ROLEMAP) || null;
+    if (!R) return { loaded: false, source: 'REACT top-3 fallback (no BANNON_ROLEMAP brick)', roles: 13, clips: 38 };
+    var st = (R.status && R.status()) || {};
+    return { loaded: true, source: st.source || 'BANNON_ROLEMAP brick', format: st.format, roles: st.roles, clips: st.clips, live: !!st.live };
+  }
   var REACT_STATES = { hurt: 'hurt', flinch: 'hurt', stumble: 'stumble', stagger: 'stumble', stun: 'groggy_idle', grab: 'tie_up', grabbed: 'tie_up',
                        ropegrab: 'rope_lean', ropelean: 'rope_lean', pinCover: 'pin_cover', pinnedDown: 'lying_idle', down: 'lying_idle',
                        climb: 'turnbuckle_climb', ropeclimb: 'turnbuckle_climb', turnbuckleClimb: 'turnbuckle_climb' };
   var STRIP_ROLES = { turnbuckle_climb: 1, rope_rebound: 1 };
+  // ── v1.5 BANNON_CORNER (wiring lane B): knocked-down, corner lean/slump, apron climb ──
+  // The new states live in REACT_STATES (same map, no second map) so reactWant/mixRole
+  // pick them up with no other change. Corner detection + the pad pin + the apron-climb
+  // marker all live in BANNON_CORNER.js (brick: tools/retarget/bricks/BANNON_CORNER.js);
+  // ANIMFIX only calls into it, guarded, so a missing brick degrades to v1.4 behaviour.
+  // REACT.knocked_down is filled from BANNON_CORNER (which prefers BANNON_ROLEMAP's full
+  // 21-clip list, else its baked copy of role-map.json); the literal is the last resort
+  // for a build with neither brick — the 21 hashes in role-map.json order.
+  if (!REACT.knocked_down){
+    var _kd = [];
+    try { if (window.BANNON_CORNER && BANNON_CORNER.list) _kd = BANNON_CORNER.list('knocked_down') || []; } catch (e) {}
+    REACT.knocked_down = _kd.length ? _kd.slice() : ["96ACFA759C1D5ABE", "C7B67386E67483DD", "647756B4882BC119", "F3A9FCDC4AC3CE1F", "9DCFC4A9605B0E6A", "D4481B64750C4213", "9DCFC2A9605B0B04", "D4481A64750C4060", "9C3C503F76619900", "758F6D1793276FAC", "D4481D64750C4579", "9C3C533F76619E19", "F3A9FBDC4AC3CC6C", "A55F83B6E80E4C8E", "D4482064750C4A92", "B947945C368EBBE9", "A55F82B6E80E4ADB", "A22C069C7614E996", "A22C059C7614E7E3", "9DCFC3A9605B0CB7", "B947935C368EBA36"];
+  }
+  // 'down' now plays the FALL first (knocked_down, once, face-matched), then the phase
+  // flip in reactWant/mixRole moves it to lying_idle (loop) until getup. 'pinnedDown'
+  // still maps to lying_idle, so the pin_kickout override path is untouched.
+  REACT_STATES.down = 'knocked_down';
+  if (!REACT_STATES.cornerLean) REACT_STATES.cornerLean = 'rope_lean';
+  if (!REACT_STATES.cornerSlump) REACT_STATES.cornerSlump = 'groggy_idle';
+  if (!REACT_STATES.apron) REACT_STATES.apron = 'turnbuckle_climb';
+  if (!REACT_STATES.ringOut) REACT_STATES.ringOut = 'turnbuckle_climb';
+  if (!REACT_STATES.ringIn) REACT_STATES.ringIn = 'turnbuckle_climb';
+  if (!REACT_STATES.apronClimb) REACT_STATES.apronClimb = 'turnbuckle_climb';
   var RST = { binds: {}, skippedClip: 0 };
   function clipDriven(f){ return !!(f._clipDriveAt && (performance.now() - f._clipDriveAt) < 150) || !!(f._k26 && !f._k26.auto && !f._k26.out); }
   function bodyFwd(m){ var a = boneW(m, ['J_Foot_L']), b = boneW(m, ['J_Foot_R']), c = boneW(m, ['J_Toe_L']), d = boneW(m, ['J_Toe_R']);
@@ -139922,17 +140375,29 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
       var dx = o.x - f.x, dz = o.z - f.z, L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L; var fwd = dx * fw[0] + dz * fw[1], left = dx * fw[1] - dz * fw[0];
       // body +x (left) = (fw.z, -fw.x) in world xz
       return Math.abs(fwd) >= Math.abs(left) ? (fwd >= 0 ? 'front' : 'back') : (left > 0 ? 'left' : 'right'); } catch (e) { return 'front'; } }
-  function firstLoaded(list){ for (var i = 0; i < list.length; i++){ if (cache[list[i]]) return list[i]; } if (list[0]) load(list[0]).catch(function(){}); for (var j = 1; j < list.length; j++) load(list[j]).catch(function(){}); return list[0] || null; }
+  // v1.4: with full role lists (up to 51) only the priority head (today's top-3 window) is prefetched
+  // eagerly; the rest load on demand. For today's <=3-entry REACT lists this is byte-identical behaviour.
+  function firstLoaded(list){ for (var i = 0; i < list.length; i++){ if (cache[list[i]]) return list[i]; } if (list[0]) load(list[0]).catch(function(){}); for (var j = 1; j < Math.min(3, list.length); j++) load(list[j]).catch(function(){}); return list[0] || null; }
   function reactWant(f, st){
     var A = f._afx, role = REACT_STATES[st]; if (!role) return null;
     if (STRIP_ROLES[role] && window.ANIMFIX_R4 === false) return null;
-    if (A.reactSt !== st){ A.reactSt = st; A.reactHash = null; A.reactFrom = null; }
+    if (A.reactSt !== st){ A.reactSt = st; A.reactHash = null; A.reactFrom = null; A.knockPhase = null; }
     if (role === 'tie_up' && !tieUpOk(f)) return null;
     if (role === 'hurt'){ if (!A.reactFrom) A.reactFrom = hitFrom(f); role = 'hurt_' + A.reactFrom; }
-    if (role === 'lying_idle' && A.prevSt === 'pinnedDown' && st === 'down' && (f.stateTime || 0) < 1.4) role = 'pin_kickout';
+    if ((role === 'lying_idle' || role === 'knocked_down') && A.prevSt === 'pinnedDown' && st === 'down' && (f.stateTime || 0) < 1.4) role = 'pin_kickout';
+    // v1.5 KNOCK-DOWN PHASE (lane B): role 'knocked_down' plays the fall ONCE; when the
+    // fall clip has ~finished (t >= dur - 0.06) the phase flips to lying_idle (loop) and
+    // the cached hash is cleared so a fresh lying_idle clip is picked. If the body leaves
+    // 'down' and comes back, the phase resets — a fresh knockdown falls again, it does not
+    // skip straight to lying on a stale lying_idle clip.
+    if (role === 'knocked_down'){
+      if (A.knockPhase === 'lie' && !(A.cur && A.cur.kind === 'react:lying_idle')){ A.knockPhase = null; A.reactHash = null; }
+      if (A.knockPhase === 'lie') role = 'lying_idle';
+      else if (A.cur && A.cur.kind === 'react:knocked_down' && A.cur.t >= (A.cur.dur || 0) - 0.06){ A.knockPhase = 'lie'; role = 'lying_idle'; A.reactHash = null; }
+    }
     var h = A.reactHash; if (!h || !cache[h]){
-      var list = REACT[role] || []; h = null;
-      if (role === 'lying_idle'){ var up = lyingFaceUp(f); for (var i = 0; i < list.length && up != null; i++){ if (cache[list[i]] && clipFace(f, list[i]) === up){ h = list[i]; break; } } }
+      var list = roleList(role); h = null;
+      if (role === 'lying_idle' || role === 'knocked_down'){ var up = lyingFaceUp(f); for (var i = 0; i < list.length && up != null; i++){ if (cache[list[i]] && clipFace(f, list[i]) === up){ h = list[i]; break; } } }
       if (!h) h = firstLoaded(list); if (!h || !cache[h]) return null; A.reactHash = h; RST.binds[role] = (RST.binds[role] || 0) + 1; }
     var loop = (role === 'groggy_idle' || role === 'lying_idle' || role === 'tie_up' || role === 'pin_cover' || role === 'rope_lean');
     return { hash: h, kind: 'react:' + role, loop: loop, rate: st === 'flinch' ? 1.3 : (role === 'rope_rebound' ? 1.4 : 1), fade: 0.12, strip: !!STRIP_ROLES[role] };
@@ -139940,11 +140405,38 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
   function want(f, dt){
     var st = f.state, A = f._afx, spd = groundSpeed(f, dt);
     if (A.lastSt !== st){ A.prevSt = A.lastSt; A.lastSt = st; }
+    // ── PAIR (lane C): a pair-locked fighter belongs to the pair system, not to a react clip.
+    // The pair drive (poseGrab + BANNON_PAIR snap/carry + move lock) owns both bodies from the
+    // grab until the release; a tie_up / hurt react clip binding here would fight it. Yield.
+    if (window.BANNON_PAIR && BANNON_PAIR.isLocked && BANNON_PAIR.isLocked(f)) return null;
     if (!f.ragdoll && window.ANIMFIX_REACT !== false && window.ANIMFIX_R4 !== false && (f.reboundT > 0 || (A.cur && A.cur.kind === 'react:rope_rebound' && !A.cur.out && A.cur.t < A.cur.dur - 0.05)) && (st === 'run' || st === 'walk' || st === 'idle')){
-      if (clipDriven(f)){ RST.skippedClip++; return null; } var Lr = REACT.rope_rebound, hr = (A.cur && A.cur.kind === 'react:rope_rebound') ? A.cur.hash : firstLoaded(Lr);
+      if (clipDriven(f)){ RST.skippedClip++; return null; } var Lr = roleList('rope_rebound'), hr = (A.cur && A.cur.kind === 'react:rope_rebound') ? A.cur.hash : firstLoaded(Lr);
       if (hr && cache[hr]){ if (!(A.cur && A.cur.kind === 'react:rope_rebound')) RST.binds.rope_rebound = (RST.binds.rope_rebound || 0) + 1; return { hash: hr, kind: 'react:rope_rebound', loop: false, rate: 1.4, fade: 0.1, strip: true }; } }
-    if (!f.ragdoll && window.ANIMFIX_REACT !== false && REACT_STATES[st]){ if (clipDriven(f)){ RST.skippedClip++; return null; } return reactWant(f, st); }
-    if (f.ragdoll || !OWN[st]) return null;
+    // v1.6.0 RAGDOLL-DOWN REACT (D5 fix, §10b): the knockdown states live INSIDE the
+    // ragdoll (falling/down are ragdoll from crumple to get-up), so the old `!f.ragdoll`
+    // gate made the knocked_down/lying_idle bind unreachable — drive() captures A.rag
+    // (body normal/head/hips) during the ragdoll precisely so reactWant's face-match
+    // can run, but want() never called it. The react branch now runs for 'down' even
+    // while ragdoll; the clip binds (RST.binds, afx.cur) and the phase flip
+    // (knocked_down -> lying_idle) works off the clip clock. The ragdoll still owns
+    // the visible fall (no REACT_STATES entry for 'falling'); the get-up branch below
+    // is unchanged (ragdoll is false in 'getup', pickGetup runs there).
+    if (window.ANIMFIX_REACT !== false && REACT_STATES[st] && (!f.ragdoll || st === 'down')){ if (clipDriven(f)){ RST.skippedClip++; return null; } return reactWant(f, st); }
+    if (f.ragdoll) return null;
+    if (!OWN[st]){
+      // An in-flight getup rise finishes first (same rule as the idle branch below: the
+      // engine may stand him up before the 2K26 rise is finished) — then the watchdog.
+      var C0 = A.cur; if (C0 && C0.kind === 'getup' && !C0.out && st !== 'getup' && C0.win && C0.t < C0.win[1] - 0.02 && spd < CFG.walkMin){
+        if (C0.lock){ C0.lock = null; C0.loop = false; C0.rate = Math.max(1, (C0.win[1] - C0.t) / 0.45); C0.endAt = C0.win[1]; }
+        return { hash: C0.hash, kind: 'getup', loop: false, rate: C0.rate }; }
+      // v1.5 WATCHDOG (lane B): any state with no clip bound falls back to a face-matched
+      // lying_idle loop — never bind pose, never T-pose. The watchdog itself refuses
+      // ragdolls, clip-driven bodies, and engine-owned procedural states (BANNON_CORNER.js).
+      var CW = null;
+      try { if (window.BANNON_CORNER && BANNON_CORNER.watchdogWant) CW = BANNON_CORNER.watchdogWant(f, st, { roleList: roleList, clipFace: clipFace, lyingFaceUp: lyingFaceUp, cache: cache, load: load, firstLoaded: firstLoaded, clipDriven: clipDriven }); } catch (e) {}
+      if (CW) return CW;
+      return null;
+    }
     // the engine may stand him up before the 2K26 rise is finished (player watchdog ~1.1-1.3 s): finish the rise
     // quickly instead of cutting it mid-way, as long as he is still calm (any action hands off at once)
     var C = A.cur; if (C && C.kind === 'getup' && !C.out && st !== 'getup' && C.win && C.t < C.win[1] - 0.02 && spd < CFG.walkMin){
@@ -139980,6 +140472,11 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
     var P = mk(f, h, { instant: true, loop: false }); sample(P, 1); var n = bodyNormal(m); if (!n) return null; U[h] = (n[1] * U.__sign) > 0; return U[h]; }
   function pickGetup(f, up){ var best = null, any = null, bestL = 1e9;
     for (var i = 0; i < CFG.getup.length; i++){ var h = CFG.getup[i]; if (!cache[h]) { load(h).catch(function(){}); continue; } if (!any) any = h; var fc = clipFace(f, h); if (fc === up){ var Pw = mk(f, h, { instant: true, loop: false }), wl = riseWindow(Pw); wl = wl[1] - wl[0]; if (!best || wl < bestL){ best = h; bestL = wl; } } }
+    // v1.4 second pass: only when NO CFG get-up face-matches — the full getup role (38 clips) as
+    // face-match fallbacks, shortest rise window wins. Today this case fell back to `any` (a face-WRONG
+    // CFG clip); a face-correct role clip now wins instead. When a CFG clip face-matches, this pass
+    // never runs, so today's get-up pick cannot change.
+    if (!best){ var full = roleList('getup'); for (var j = 0; j < full.length; j++){ var h2 = full[j]; if (CFG.getup.indexOf(h2) >= 0 || !cache[h2]) { if (!cache[h2]) load(h2).catch(function(){}); continue; } var fc2 = clipFace(f, h2); if (fc2 === up){ var Pw2 = mk(f, h2, { instant: true, loop: false }), wl2 = riseWindow(Pw2); wl2 = wl2[1] - wl2[0]; if (!best || wl2 < bestL){ best = h2; bestL = wl2; } } } }
     ST.lastGetup = { up: up, pick: best || any }; return best || any; }
   function drive(f, dt){
     var A = f._afx || (f._afx = { cur: null, prev: null });
@@ -140039,7 +140536,11 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
     if (!on() || !f || !f.model || !f.model.userData.rig2k) { if (f && f._afx && (f._afx.cur || f._afx.prev)){ f._afx.cur = null; f._afx.prev = null; } return; }
     var now = performance.now(), lt = _last.get(f); _last.set(f, now); var dt = lt ? Math.min(0.1, Math.max(0, (now - lt) / 1000)) : 0;
     if (f._k26 && !f._k26.__afx){ f._k26.out = true; }       // the old auto layer's looping chop is retired
-    if (f._afx) f._afx.dtLast = dt || f._afx.dtLast; if (drive(f, dt)) apply(f); else if (f._afx) f._afx.yawOff = 0;
+    if (f._afx) f._afx.dtLast = dt || f._afx.dtLast;
+    // v1.5 CORNER (lane B, 2K bodies): detect corner lean/slump, pin the root to the corner
+    // pad, and mark live FLOOR→APRON climbs — before drive()/apply() read f.x/f.z.
+    try { if (window.BANNON_CORNER && BANNON_CORNER.cornerStep) BANNON_CORNER.cornerStep(f, dt); } catch (e) { ST.lastErr = 'corner:' + String((e && e.message) || e).slice(0, 120); }
+    if (drive(f, dt)) apply(f); else if (f._afx) f._afx.yawOff = 0;
     ST.frames++;
     try { var i = (g('fighters') || []).indexOf(f); if (i >= 0 && i < 2) ST.mode[i] = f._afx.cur ? (f._afx.cur.kind + ':' + f._afx.cur.hash + (f._afx.cur.out ? ':out' : '')) : null; } catch (e) {}
   }
@@ -140245,13 +140746,20 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
   function mixRole(f, st, A){
     var role = REACT_STATES[st]; if (!role) return null;
     if (role === 'tie_up' && !tieUpOk(f)) return null;
+    // ── PAIR (lane C): same yield as want() — the Mixamo proxy mirrors the reaction, and a
+    // pair-locked fighter must not get a proxy tie_up either. Guarded; BANNON_PAIR may not
+    // be armed yet on the first ticks.
+    if (window.BANNON_PAIR && BANNON_PAIR.isLocked && BANNON_PAIR.isLocked(f)) return null;
     if (A.reactSt !== st){ A.reactSt = st; A.reactHash = null; A.reactFrom = null; }
     if (role === 'hurt'){ if (!A.reactFrom){ var o = f.opponent && f.opponent(), fy = f.facing || 0;
         if (!o) A.reactFrom = 'front'; else { var dx = o.x - f.x, dz = o.z - f.z, L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
           var fw = dx * Math.cos(fy) - dz * Math.sin(fy), lf = dx * Math.sin(fy) + dz * Math.cos(fy);
           A.reactFrom = Math.abs(fw) >= Math.abs(lf) ? (fw >= 0 ? 'front' : 'back') : (lf > 0 ? 'left' : 'right'); } }
       role = 'hurt_' + A.reactFrom; }
-    if (role === 'lying_idle' && A.prevSt === 'pinnedDown' && st === 'down' && (f.stateTime || 0) < 1.4) role = 'pin_kickout';
+    if ((role === 'lying_idle' || role === 'knocked_down') && A.prevSt === 'pinnedDown' && st === 'down' && (f.stateTime || 0) < 1.4) role = 'pin_kickout';
+    // v1.5 KNOCK-DOWN PHASE, Mixamo half (lane B): same flip as reactWant, read off the
+    // proxy clip A.P (no face-match on the proxy — same as today's Mixamo lying_idle).
+    if (role === 'knocked_down' && A.P && A.P.role === 'knocked_down' && A.P.t >= (A.P.dur || 0) - 0.06) role = 'lying_idle';
     return role;
   }
   function mixPose(P, X){
@@ -140276,13 +140784,26 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
     if (window.ANIMFIX_REACT === false || window.ANIMFIX_MIXREACT === false || window.ANIMFIX_R4 === false || !on() || !f || !f.model || !f.J) return;
     var m = f.model; if (m.userData.rig2k || !m.userData.mapped) return;
     var A = f._mx || (f._mx = { P: null, w: 0, t: performance.now() }), now = performance.now(), dt = Math.min(0.1, Math.max(0, (now - A.t) / 1000)); A.t = now;
+    // v1.6.0 PROXY WARM (D5 fix, §10b): the proxy used to load only when a role
+    // occurred, so mixReact.ready stayed false for a whole beat when no Mixamo
+    // fighter entered a react state. Warm it on the first mixReact call instead;
+    // mixProxy() no-ops once loading/ready, and the referee-base fallback is the
+    // same 2K template as any 2K body, so an early warm costs nothing.
+    if (!MIXR.proxy && !MIXR.loading && !MIXR.err) mixProxy();
+    // v1.5 CORNER (lane B, Mixamo bodies): same cornerStep as step() runs for 2K bodies
+    // (step() early-returns for non-rig2k, so this is the Mixamo half of the same call).
+    try { if (window.BANNON_CORNER && BANNON_CORNER.cornerStep) BANNON_CORNER.cornerStep(f, dt); } catch (e) { MIXR.err = 'corner:' + String(e && e.message || e).slice(0, 120); }
     if (A.lastSt !== f.state){ A.prevSt = A.lastSt; A.lastSt = f.state; }
     var other = f._clipDriveAt && f._clipDriveAt !== A.stamp && (now - f._clipDriveAt) < 150;
-    var role = (!f.ragdoll && !other) ? mixRole(f, f.state, A) : null;
+    // v1.6.0 RAGDOLL-DOWN REACT (D5 fix, §10b): same gate lift as want() — a Mixamo
+    // fighter's knockdown is ragdoll too, so the knocked_down/lying_idle proxy bind
+    // needs the 'down' exception or it can never fire. mixRole's own phase flip
+    // (knocked_down -> lying_idle off the proxy clip clock) is unchanged.
+    var role = ((!f.ragdoll || f.state === 'down') && !other) ? mixRole(f, f.state, A) : null;
     if (other && REACT_STATES[f.state]) MIXR.skippedClip++;
     var X = role ? mixProxy() : MIXR.proxy;
     if (role && X){
-      var list = REACT[role] || [], h = (A.P && A.P.role === role) ? A.P.hash : firstLoaded(list);
+      var list = roleList(role), h = (A.P && A.P.role === role) ? A.P.hash : firstLoaded(list);
       if (h && cache[h] && (!A.P || A.P.hash !== h)){
         A.P = { hash: h, role: role, clip: cache[h], tracks: bind(X.model, cache[h]), t: 0, loop: !!LOOP_ROLES[role], strip: !!STRIP_ROLES[role], rate: f.state === 'flinch' ? 1.3 : 1 };
         A.P.dur = cache[h].frames / (cache[h].fps || 60); MIXR.binds[role] = (MIXR.binds[role] || 0) + 1; }
@@ -140298,8 +140819,10 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
     if (!P.out){ A.stamp = now; f._clipDriveAt = now; }
     MIXR.frames++; MIXR.cur = P.role;
   }
-  // a tie-up pose only belongs to the LOCKUP: once the hold lifts / carries / delivers, the engine's grip glue owns both bodies
-  function tieUpOk(f){ if (window.ANIMFIX_R4 === false) return true; if (f.state === 'grab') return (f.grappleStage || 0) <= 1; var a = f.grabbedBy; return !a || (a.grappleStage || 0) <= 1; }
+  // a tie-up pose only belongs to the LOCKUP: once the hold lifts / carries / delivers, the engine's grip glue owns both bodies.
+  // PAIR (lane C): once a pair lock is held (from startGrab, stage 1), the PAIR owns both bodies — the lock-up snap
+  // and the move lock, not a tie_up react clip. The pre-pair stage<=1 yield stays for unbound positions.
+  function tieUpOk(f){ if (window.ANIMFIX_R4 === false) return true; if (window.BANNON_PAIR && BANNON_PAIR.isLocked && BANNON_PAIR.isLocked(f)) return false; if (f.state === 'grab') return (f.grappleStage || 0) <= 1; var a = f.grabbedBy; return !a || (a.grappleStage || 0) <= 1; }
   var LOOP_ROLES = { groggy_idle: 1, lying_idle: 1, tie_up: 1, pin_cover: 1, rope_lean: 1 };
   (function wrapShape(n){ var Fc = g('Fighter'); var o = Fc && Fc.prototype && Fc.prototype.applyShape;
     if (typeof o === 'function' && !o.__afxMix){ var w = function(){ try { mixReact(this); } catch (e) { MIXR.err = 'run:' + String(e && e.message || e).slice(0, 120); } return o.apply(this, arguments); };
@@ -140321,7 +140844,7 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
     if (typeof window.updateFighterModel === 'function' && window.updateFighterModel.__k26 && !window.updateFighterModel.__animfix){
       window.K26_AUTO = (window.ANIMFIX === false) ? window.K26_AUTO : false;
       var o = window.updateFighterModel;
-      var w = function(f){ try { downLabel(f); } catch (e) {} var r = o.apply(this, arguments); try { step(f); groundLock(f); footIK(f); fixProps(f); } catch (e){ ST.lastErr = String((e && e.message) || e).slice(0, 160); } try { antiSink(f); } catch (e){} try { depop(f); } catch (e){ ST.lastErr = String((e && e.message) || e).slice(0, 160); } return r; };
+      var w = function(f){ try { downLabel(f); } catch (e) {} var r = o.apply(this, arguments); try { step(f); groundLock(f); footIK(f); fixProps(f); } catch (e){ ST.lastErr = String((e && e.message) || e).slice(0, 160); } try { antiSink(f); } catch (e){} try { depop(f); } catch (e){ ST.lastErr = String((e && e.message) || e).slice(0, 160); } try { if (window.BANNON_PAIR && BANNON_PAIR.tick) BANNON_PAIR.tick(f); } catch (e){} return r; };
       w.__animfix = 1; w.__k26 = 1; window.updateFighterModel = w; return;
     }
     if ((n || 0) > 2400) return; setTimeout(function(){ arm((n || 0) + 1); }, 250);
@@ -140416,9 +140939,730 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
     var bb = vbox(gp); var fy = (g('RING') && g('RING').floorY != null ? g('RING').floorY : 0);
     var mat = (Math.abs(gp.position.x) < 3.5 && Math.abs(gp.position.z) < 3.5) ? fy : fy - 0.83; gp.position.y += (mat + 0.02) - bb.min.y;
     gp.updateMatrixWorld(true); pr.__flatH = +(vbox(gp).getSize(new THREE.Vector3()).y).toFixed(3); ST.propFlatH = pr.__flatH; }
-  window.BANNON_ANIMFIX = { version: VERSION, config: CFG, depop: DEPOP, ground: GROUND, stats: function(){ var o = JSON.parse(JSON.stringify(ST)); o.depopClamped = DEPOP.clamped; o.fikLocks = FIK.locks; o.react = RST; o.sinkLifted = SINK.lifted; o.sinkMaxLift = SINK.maxLift; o.rebase = { clips: REBASE.rebased, applied: REBASE.applied }; o.mixReact = { url: MIXR.url, ready: !!MIXR.proxy, err: MIXR.err, frames: MIXR.frames, binds: MIXR.binds, skippedClip: MIXR.skippedClip, cur: MIXR.cur || null }; o.depopChainHits = DEPOP.chainHits; o.downRelabeled = DOWNL.relabeled; o.depopDtClamped = DEPOP.dtClamped; o.fikSolves = FIK.solves; o.groundApplied = GROUND.applied; return o; },
+  window.BANNON_ANIMFIX = { version: VERSION, config: CFG, depop: DEPOP, ground: GROUND, stats: function(){ var o = JSON.parse(JSON.stringify(ST)); o.depopClamped = DEPOP.clamped; o.fikLocks = FIK.locks; o.react = RST; o.roleMap = roleMapStatus(); o.sinkLifted = SINK.lifted; o.sinkMaxLift = SINK.maxLift; o.rebase = { clips: REBASE.rebased, applied: REBASE.applied }; o.mixReact = { url: MIXR.url, ready: !!MIXR.proxy, err: MIXR.err, frames: MIXR.frames, binds: MIXR.binds, skippedClip: MIXR.skippedClip, cur: MIXR.cur || null }; o.depopChainHits = DEPOP.chainHits; o.downRelabeled = DOWNL.relabeled; o.depopDtClamped = DEPOP.dtClamped; o.fikSolves = FIK.solves; o.groundApplied = GROUND.applied; return o; },
     mode: function(f){ return f && f._afx && f._afx.cur ? { kind: f._afx.cur.kind, hash: f._afx.cur.hash, t: f._afx.cur.t, w: f._afx.cur.w, rate: f._afx.cur.rate, prev: f._afx.prev ? f._afx.prev.hash : null } : null; } };
   try { console.log('%c[BANNON_ANIMFIX] v' + VERSION + ' live — 2K26 idle/loco/get-up on 2K bodies, clip crossfade, G=grab only (Shift+G gear)', 'color:#7CFC00'); } catch (e) {}
 })();
 </script>
 <!-- BANNON_ANIMFIX:END -->
+
+<!-- BANNON_PAIR:BEGIN (canonical: tools/retarget/bricks/BANNON_PAIR.js; inject: tools/retarget/inject_animfix.py) -->
+<script>
+/* BANNON_PAIR v1.0.0 — THE PAIR SYSTEM: shared anchor + root motion as one
+ * unit + move lock (2026-11-27, Bannon wiring lane, child C).
+ *
+ * AUDIT.md §1.1 / §2.1 (P0-3/P0-4). Owner's pair-system law: for ALL animations
+ * from ALL three games (VPW2, KoC2, 2K26), pull in ALL pair-system pieces so
+ * they play correctly in previews AND work in the game, on the 2K26 Universal
+ * Skeleton, wired into physics/mechanics/systems:
+ *   (1) paired choreography preserved — attacker + receiver stay a pair, never split;
+ *   (2) shared anchor — both bodies from one origin, receiver relative to attacker,
+ *       lock-up snap first;
+ *   (3) root motion as one unit — both bodies carried by the attacker's root motion;
+ *   (4) move lock — both bodies locked in until the move ends.
+ *
+ * WHAT THIS BRICK DOES (additive; every original stays in place):
+ *   - Loads the opponent-track + contact-timing tables (the EXTENDED tables
+ *     first, the shipped k26-opponent-tracks.json / k26-contact-timing.json as
+ *     the base they extend — extended keys win on collision; there are none by
+ *     construction) and merges them. Kill switch: window.BANNON_PAIR_OFF = true
+ *     (before load) installs nothing. window.BANNON_PAIR.disable() restores
+ *     the originals. window.BANNON_PAIR_OFF also disables the ANIMFIX yield.
+ *   - (2) SHARED ANCHOR: when a grapple advances lockup -> lift (grappleStage
+ *     1 -> 2), the receiver is SNAPPED to the dock FIRST — the LIFT track's
+ *     first key (or the pair file's _staging receiver offset, or the shipped
+ *     dockMedianJ [0.759, 0, -0.032]) in the attacker-anchor frame — before the
+ *     lift track starts. No code did this before: the tables' conventions say
+ *     "the engine starts docked" but no dock/snap existed anywhere in the
+ *     engine (grep: zero 'dock' hits outside UI docking). The snap rotates the
+ *     receiver's root translation as well as its facing (staging yaw_rule).
+ *   - (3) ROOT MOTION AS ONE UNIT: while a pair lock is held, the receiver's
+ *     ground position + facing are driven as attacker root + track offset,
+ *     sampled on the ATTACKER's clip phase (the same __clipPhase the attacker
+ *     uses, so the two bodies stay in lockstep — the EUPHORIA convention).
+ *     The attacker's own root motion stays engine-driven (procedural _slam arc
+ *     / bound clip phase); the pair system couples the receiver to it, so when
+ *     a later lane binds the ATK clip _root to the attacker, the receiver
+ *     follows with no change here. The track's per-frame p/yaw IS the relative
+ *     choreography; the attacker's root delta IS the shared travel.
+ *   - (4) MOVE LOCK: from the lock-up snap until the release, BOTH bodies are
+ *     locked: the AI is parked for the attacker in 'deliver' as well as the
+ *     receiver in 'grabbed' (updateAI already parks 'grabbed'/'grab' — the
+ *     'deliver' attacker was the hole); poseGrabbed may not drop the receiver
+ *     to idle while the lock is held (the old lock-break path); damage from
+ *     anyone EXCEPT the pair attacker is queued and flushed in order at
+ *     unlock, never dropped; and a watchdog unlocks a stale lock (older than
+ *     the bound clips' duration + 2 s) so a lock can never deadlock a match.
+ *     At the release phase the lock ends and the engine's _releaseSlam hands
+ *     the receiver to the ragdoll — physics takes over at release/knockdown,
+ *     never mid-move.
+ *   - (1) PAIRED CHOREOGRAPHY: grapple binds go through this brick. startGrab
+ *     resolves the position's bound LIFT/DLV clips to opponent-track keys; if
+ *     NO track exists for the bound position, the grab runs the legacy
+ *     procedural path untouched (stats.miss++ — never blocks a grab). The
+ *     release phase comes from the extended timing table (hips-impact), with
+ *     the engine default 0.5 when no entry exists. Pin is untouched: after
+ *     release the receiver ragdolls, the down-label reads 'down', the ZONE pin
+ *     handler connects — the #619 still-failing list (grab/deliver/pin) is the
+ *     acceptance test for this brick.
+ *
+ * WHAT THIS BRICK DOES NOT DO (out of scope, logged in GAPS.md):
+ *   - Contact IK (P1, later lane). If the grip still floats, the track data
+ *     is the truth and the gap is measured, not faked.
+ *   - It does not replace BPHYS.linkGrab (the physics joint link): the lock
+ *     is the data/kinematic side, linkGrab is the physics side. They coexist;
+ *     this brick never calls BPHYS.
+ *   - It does not re-bind GRAPPLE_MATRIX positions to clips (K26_COMBAT owns
+ *     that). It consumes whatever K26_COMBAT bound, plus the extended tables.
+ *   - VPW2/KoC2 pairs run through the same lock/carry code ONLY when a pair
+ *     file with a _staging block (or a VPW2 re-united pair: receiver offset +
+ *     relative yaw) is bound to the position. The staging values always come
+ *     from the file — never invented here. See pairFromStaging().
+ *
+ * DATA CONTRACT (measured, see PAIR-MODEL.md in the wiring lane workdir):
+ *   - Track keys are baked clip names: K26_<motion>_ATK_LIFT_<HASH8> /
+ *     K26_<motion>_ATK_DLV_<HASH8> (28 shipped + 64 extended = 92 keys).
+ *   - A key is {t, p:[fwd, lift|null, left], yaw} in the ATTACKER-ANCHOR
+ *     frame, J-space metres [forward, up, left], shoulder-scaled; t is
+ *     seconds from the segment start; yaw is the engine facing delta (rad).
+ *     lift is null when the height is procedural (engine keeps its own).
+ *   - dockMedianJ (shipped) = [0.759, 0, -0.032] — the engine starts DOCKED
+ *     here, not at the 1.28 m capture distance. The LIFT track blends in over
+ *     the first 25% of the LIFT (table conventions) / first 0.55 s (EUPHORIA).
+ *   - Release phase: phase WITHIN the DELIVER segment at which the victim is
+ *     released into the ragdoll (hips-impact moment); engine default 0.5.
+ *     Measured range across the extended set: 0.0107–0.5141 (mean 0.1948;
+ *     shipped 11 were 0.0987–0.4232). Two new entries release past halfway
+ *     (15418 Cradle Lift Samoan Drop 2 at 0.5141, 50003 Butterfly Backbreaker
+ *     1 at 0.4785) — the 0.5 default would have released them EARLY. The
+ *     release is almost always early in DELIVER, but never assume it: read
+ *     the table.
+ *
+ * LOAD ORDER: this brick loads AFTER BANNON_EUPHORIA and AFTER BANNON_ANIMFIX
+ * (its block sits after the ANIMFIX:END marker). Its poseGrabbed wrapper runs
+ * outermost/last, so the pair drive wins over the EUPHORIA track override —
+ * by design: the pair system OWNS the receiver root while locked, EUPHORIA
+ * owns it when no lock is held.
+ *
+ * Node-safe self-test: BANNON_PAIR.selfTest() (or require() it). Pure helpers
+ * (sampleTrack, jOffsetToWorld, releasePhaseFor, resolvePair, dockOffset)
+ * run without DOM/THREE.
+ */
+(function(){
+'use strict';
+var VERSION = '1.0.0';
+var W = (typeof window !== 'undefined') ? window : (typeof globalThis !== 'undefined' ? globalThis : {});
+if (W.BANNON_PAIR_OFF === true) return;
+if (W.BANNON_PAIR) return;
+
+/* ---------------- config ---------------- */
+var CFG = {
+  tracksUrl: 'assets/moves/2k26/opponent-tracks-extended.json',
+  tracksBaseUrl: 'assets/moves/2k26/k26-opponent-tracks.json',
+  timingUrl: 'assets/moves/2k26/contact-timing-extended.json',
+  timingBaseUrl: 'assets/moves/2k26/k26-contact-timing.json',
+  dockMedianJ: [0.759, 0, -0.032], // shipped k26-opponent-tracks.json dockMedianJ
+  captureDistanceM: 1.28,          // capture starts 1.28 m apart; engine starts docked
+  lockWatchdogS: 2.0,              // unlock a stale lock this long past the bound clips' duration
+  maxQueuedHits: 8                 // damage queue cap while locked (oldest dropped past this)
+};
+
+/* ---------------- state ---------------- */
+var ST = { installed: false, tracksLoaded: false, timingLoaded: false,
+  locks: 0, snaps: 0, releases: 0, aborts: 0, misses: 0, queuedHits: 0,
+  flushedHits: 0, errors: 0, lastError: null };
+var TRACKS = null, TIMING = null;
+var ORIG = {};
+
+/* ---------------- pure helpers (node-safe) ---------------- */
+function clamp(v, lo, hi){ return v < lo ? lo : (v > hi ? hi : v); }
+function lerp(a, b, t){ return a + (b - a) * t; }
+/* J-space offset [fwd, left] at a facing -> world (x, z). The engine's
+ * forward() is (cos f, -sin f); local +Z (J-left) rotates to (sin f, cos f).
+ * (Same convention as BANNON_EUPHORIA.jOffsetToWorld — the pair system and
+ * the Euphoria brick must agree on this, or the receiver shears off the grip.) */
+function jOffsetToWorld(fwd, left, facing){
+  var c = Math.cos(facing), s = Math.sin(facing);
+  return { x: fwd * c + left * s, z: -fwd * s + left * c };
+}
+/* Sample a track at time t (seconds from the segment start). Keys are
+ * {t, p:[fwd, lift|null, left], yaw}. y is null when EITHER bracketing key
+ * has a null lift (procedural height — the engine keeps its own). */
+function sampleTrack(track, t){
+  var keys = track.keys;
+  if (!keys || !keys.length) return null;
+  if (t <= keys[0].t) return { p: keys[0].p.slice(), yaw: keys[0].yaw };
+  var last = keys[keys.length - 1];
+  if (t >= last.t) return { p: last.p.slice(), yaw: last.yaw };
+  var lo = 0, hi = keys.length - 1;
+  while (hi - lo > 1){ var mid = (lo + hi) >> 1; if (keys[mid].t <= t) lo = mid; else hi = mid; }
+  var a = keys[lo], b = keys[hi];
+  var u = (t - a.t) / Math.max(1e-6, b.t - a.t);
+  var y = (a.p[1] == null || b.p[1] == null) ? null : lerp(a.p[1], b.p[1], u);
+  return { p: [lerp(a.p[0], b.p[0], u), y, lerp(a.p[2], b.p[2], u)],
+           yaw: lerpAngle(a.yaw, b.yaw, u) };
+}
+function lerpAngle(a, b, t){
+  var d = b - a;
+  while (d > Math.PI) d -= 2 * Math.PI;
+  while (d < -Math.PI) d += 2 * Math.PI;
+  return a + d * t;
+}
+function trackDur(track){ return (track.frameRange[1] - track.frameRange[0]) / 60; }
+/* Release phase for a DELIVER clip name: the extended timing table first,
+ * the EUPHORIA brick's table second, the engine default 0.5 last. */
+function releasePhaseFor(clipName){
+  if (TIMING && TIMING.grapples && TIMING.grapples[clipName]) return TIMING.grapples[clipName].releasePhase;
+  try{ if (W.BANNON_EUPHORIA && W.BANNON_EUPHORIA.releasePhaseFor) return W.BANNON_EUPHORIA.releasePhaseFor(clipName); }catch(e){}
+  return 0.5;
+}
+/* The dock: where the receiver stands in the attacker-anchor frame at the
+ * lock-up. Prefer the LIFT track's first key (the capture's own dock);
+ * fall back to the pair file's _staging receiver offset; last the shipped
+ * dockMedianJ. Returns {p:[fwd, up, left], yaw} in J-space. */
+function dockOffset(liftTrack, staging){
+  if (liftTrack && liftTrack.keys && liftTrack.keys.length){
+    var k0 = liftTrack.keys[0];
+    return { p: k0.p.slice(), yaw: k0.yaw, source: 'lift-track-first-key' };
+  }
+  if (staging && staging.receiver && staging.receiver.position){
+    var rp = staging.receiver.position;
+    return { p: [rp[0], rp[1] || 0, rp[2]], yaw: ((staging.receiver.yaw_deg || 0) * Math.PI / 180),
+             source: 'staging-receiver' };
+  }
+  return { p: CFG.dockMedianJ.slice(), yaw: 0, source: 'dockMedianJ' };
+}
+/* Resolve a bound position's mocap clips to opponent-track keys.
+ * attClipName is a baked ATK clip name (K26_<motion>_ATK[_LIFT|_DLV]_<hash8>).
+ * Returns {lift, deliver} track objects, or null when the position has no
+ * pair data (the grab then runs the legacy procedural path). */
+function resolvePair(liftClipName, deliverClipName){
+  if (!TRACKS) return null;
+  var lift = liftClipName ? TRACKS[liftClipName] : null;
+  var deliver = deliverClipName ? TRACKS[deliverClipName] : null;
+  if (!lift && !deliver) return null;
+  return { lift: lift || null, deliver: deliver || null,
+           liftName: liftClipName || null, deliverName: deliverClipName || null };
+}
+function mocapOf(fighter){
+  try{
+    var G = (typeof GRAPPLE_POSITIONS !== 'undefined') ? GRAPPLE_POSITIONS : null;
+    if (!G || !fighter || !fighter.grapplePos) return null;
+    var pos = G[fighter.grapplePos];
+    return (pos && pos.mocap) || null;
+  }catch(e){ return null; }
+}
+
+/* ---------------- data loading ---------------- */
+function mergeTracks(base, ext){
+  var out = {};
+  var i;
+  if (base) for (i in base) out[i] = base[i];
+  if (ext) for (i in ext) out[i] = ext[i]; // extended wins on collision (none by construction)
+  return out;
+}
+function loadData(){
+  try{
+    if (typeof fetch !== 'function') return;
+    var baseT = null, baseG = null;
+    fetch(CFG.tracksBaseUrl).then(function(r){ if(!r.ok) throw new Error('tracks base ' + r.status); return r.json(); })
+      .then(function(j){ baseT = (j && j.tracks) || null; TRACKS = mergeTracks(baseT, TRACKS && TRACKS.__ext || null); ST.tracksLoaded = !!TRACKS; })
+      .catch(function(e){ ST.errors++; ST.lastError = 'tracks base load: ' + (e && e.message); });
+    fetch(CFG.tracksUrl).then(function(r){ if(!r.ok) throw new Error('tracks ext ' + r.status); return r.json(); })
+      .then(function(j){
+        var ext = (j && j.tracks) || null;
+        TRACKS = mergeTracks(baseT, ext);
+        if (TRACKS) TRACKS.__ext = ext;
+        ST.tracksLoaded = !!TRACKS;
+      })
+      .catch(function(e){ ST.errors++; ST.lastError = 'tracks ext load: ' + (e && e.message); });
+    fetch(CFG.timingBaseUrl).then(function(r){ if(!r.ok) throw new Error('timing base ' + r.status); return r.json(); })
+      .then(function(j){ baseG = j; TIMING = j; ST.timingLoaded = !!TIMING; })
+      .catch(function(e){ ST.errors++; ST.lastError = 'timing base load: ' + (e && e.message); });
+    fetch(CFG.timingUrl).then(function(r){ if(!r.ok) throw new Error('timing ext ' + r.status); return r.json(); })
+      .then(function(j){ TIMING = j; ST.timingLoaded = !!TIMING; })
+      .catch(function(e){ ST.errors++; ST.lastError = 'timing ext load: ' + (e && e.message); });
+  }catch(e){ ST.errors++; ST.lastError = 'loadData: ' + (e && e.message); }
+}
+
+/* ---------------- the lock ---------------- */
+/* A pair lock lives on BOTH fighters: att._pairLock and vic._pairLock point
+ * at the same record. Nothing else may move, steer, hit or drop either body
+ * while it is held. The lock ends exactly once: release (ragdoll takes over),
+ * terminal (KO / pin / round end), abort (watchdog), or manual unlock. */
+function lockRecord(att, vic, pair, staging){
+  var now = (typeof performance !== 'undefined') ? performance.now() : Date.now();
+  var dur = 0;
+  if (pair.lift) dur += trackDur(pair.lift);
+  if (pair.deliver) dur += trackDur(pair.deliver);
+  return { att: att, vic: vic, pair: pair, staging: staging || null,
+           t0: now, durS: dur || 6,
+           dock: dockOffset(pair.lift, staging),
+           queue: [] };
+}
+function isLocked(f){
+  return !!(f && f._pairLock);
+}
+function pairOf(f){
+  if (!f) return null;
+  if (f._pairLock) return f._pairLock;
+  var by = f.grabbedBy;
+  if (by && by._pairLock) return by._pairLock;
+  var tgt = f.grabTarget;
+  if (tgt && tgt._pairLock) return tgt._pairLock;
+  return null;
+}
+/* (2) SHARED ANCHOR — lock-up snap first. Places the receiver at the dock in
+ * the attacker-anchor frame BEFORE the lift track starts. The snap rotates
+ * the receiver's root translation as well as its facing (staging yaw_rule:
+ * an unrotated _root drifts long-travel pairs metres off staging). */
+function snapToDock(att, vic, lock){
+  try{
+    if (!att || !vic || !lock) return false;
+    var dock = lock.dock;
+    var off = jOffsetToWorld(dock.p[0], dock.p[2], att.facing || 0);
+    vic.x = (att.x || 0) + off.x;
+    vic.z = (att.z || 0) + off.z;
+    vic.facing = (att.facing || 0) + dock.yaw;
+    if (vic.root){
+      try{
+        vic.root.position.set(vic.x, vic.root.position.y, vic.z);
+        vic.root.rotation.y = vic.facing;
+      }catch(e){}
+    }
+    lock.snapped = true;
+    ST.snaps++;
+    return true;
+  }catch(e){ ST.errors++; ST.lastError = 'snap: ' + (e && e.message); return false; }
+}
+/* (3) ROOT MOTION AS ONE UNIT — the receiver's ground position + facing are
+ * the attacker's root + the track offset, sampled on the attacker's clip
+ * phase. Call once per frame from the poseGrabbed wrapper while locked.
+ * segT is seconds into the CURRENT segment (LIFT while grappleStage 2,
+ * DELIVER while stage 4 / state 'deliver'). */
+function carryWithAttacker(att, vic, lock, segT, segment){
+  try{
+    if (!att || !vic || !lock) return false;
+    var track = (segment === 'deliver') ? lock.pair.deliver : lock.pair.lift;
+    if (!track) return false;
+    var s = sampleTrack(track, segT);
+    if (!s) return false;
+    var off = jOffsetToWorld(s.p[0], s.p[2], att.facing || 0);
+    vic.x = (att.x || 0) + off.x;
+    vic.z = (att.z || 0) + off.z;
+    vic.facing = (att.facing || 0) + s.yaw;
+    if (s.p[1] != null && vic.root){
+      /* The track's lift is the engine root lift above the floor (hips height
+       * x scale - 0.9). The procedural path owns the floor; the track owns the
+       * height above it. Never write it when null (procedural height). */
+      try{
+        var RY = (typeof RING !== 'undefined' && RING.floorY != null) ? RING.floorY : 0;
+        vic.root.position.set(vic.x, RY + (vic.zoneY || 0) + s.p[1], vic.z);
+      }catch(e){}
+    } else if (vic.root){
+      try{ vic.root.position.set(vic.x, vic.root.position.y, vic.z); }catch(e){}
+    }
+    if (vic.root){ try{ vic.root.rotation.y = vic.facing; }catch(e){} }
+    return true;
+  }catch(e){ ST.errors++; ST.lastError = 'carry: ' + (e && e.message); return false; }
+}
+/* Seconds into the bound clip for the attacker's current segment, from the
+ * attacker's clip phase (same __clipPhase the attacker uses when bound; the
+ * procedural fallback is stateTime). Never exceeds the segment duration. */
+function clipPhaseTime(att, clipName, fallbackS){
+  try{
+    var c = null;
+    if (typeof STUDIO !== 'undefined' && STUDIO.clips) c = STUDIO.clips[clipName];
+    if (c && c.dur > 0.05){
+      var ph = 0;
+      if (typeof window !== 'undefined' && window.__clipPhase){
+        ph = window.__clipPhase(c, att.stateTime || 0, 0.55, false, 0.45, 2.2);
+      } else {
+        ph = clamp((att.stateTime || 0) / c.dur, 0, 1);
+      }
+      return clamp(ph, 0, 1) * c.dur;
+    }
+  }catch(e){}
+  return fallbackS || 0;
+}
+function lockPair(att, vic, pair, staging){
+  try{
+    if (!att || !vic || !pair) return null;
+    if (att._pairLock || vic._pairLock) return att._pairLock || vic._pairLock;
+    var lock = lockRecord(att, vic, pair, staging);
+    att._pairLock = lock; vic._pairLock = lock;
+    ST.locks++;
+    return lock;
+  }catch(e){ ST.errors++; ST.lastError = 'lockPair: ' + (e && e.message); return null; }
+}
+/* (4) MOVE LOCK — end. The receiver is handed to the engine's release path
+ * (ragdoll) at 'release'; at 'terminal'/'abort' the engine's normal paths
+ * resume. Queued external damage flushes in order, never dropped. */
+function unlockPair(att, vic, reason){
+  try{
+    var lock = (att && att._pairLock) || (vic && vic._pairLock) || null;
+    if (!lock) return false;
+    var a = lock.att, v = lock.vic;
+    if (a) a._pairLock = null;
+    if (v) v._pairLock = null;
+    if (reason === 'release') ST.releases++;
+    else if (reason === 'abort') ST.aborts++;
+    var q = lock.queue || [];
+    lock.queue = [];
+    for (var i = 0; i < q.length; i++){
+      try{
+        ST.flushedHits++;
+        if (typeof window !== 'undefined' && typeof window.applyDamage === 'function')
+          window.applyDamage(q[i].opp, q[i].dmg, q[i].attacker, q[i].move, q[i].forceDown);
+      }catch(e){}
+    }
+    return true;
+  }catch(e){ ST.errors++; ST.lastError = 'unlockPair: ' + (e && e.message); return false; }
+}
+/* Per-frame lock hygiene, called once per fighter per frame from the ANIMFIX
+ * arm(0) wrapper (AFTER the engine's updateFighterModel — the receiver root
+ * is driven inside the pose pass by the poseGrabbed wrapper, so the tick
+ * only watches the lock's lifetime). A lock ends exactly once: release
+ * (handled by the _releaseSlam wrapper), terminal (either body KO'd), or
+ * abort (older than the bound clips' duration + watchdog margin). The
+ * watchdog is the deadlock guard: if the receiver's poseGrabbed ever stops
+ * running mid-lock, the tick still frees both bodies. */
+function tick(f){
+  try{
+    var lock = f && f._pairLock;
+    if (!lock) return false;
+    var now = (typeof performance !== 'undefined') ? performance.now() : Date.now();
+    var a = lock.att, v = lock.vic;
+    if ((a && a.hp != null && a.hp <= 0) || (v && v.hp != null && v.hp <= 0)){
+      return unlockPair(a, v, 'terminal');
+    }
+    if ((now - lock.t0) / 1000 > lock.durS + CFG.lockWatchdogS){
+      return unlockPair(a, v, 'abort');
+    }
+    return false;
+  }catch(e){ ST.errors++; ST.lastError = 'tick: ' + (e && e.message); return false; }
+}
+function queueHit(opp, dmg, attacker, move, forceDown){
+  try{
+    var lock = opp && opp._pairLock;
+    if (!lock) return false;
+    if (lock.queue.length >= CFG.maxQueuedHits) lock.queue.shift();
+    lock.queue.push({ opp: opp, dmg: dmg, attacker: attacker, move: move, forceDown: forceDown });
+    ST.queuedHits++;
+    return true;
+  }catch(e){ return false; }
+}
+
+/* ---------------- VPW2 / KoC2 entry ---------------- */
+/* A re-united VPW2 pair (or a KoC2 chained pair) enters the SAME lock/carry
+ * code through its _staging block: {receiver:{position:[x,y,z], yaw_deg}}.
+ * The staging values always come from the pair file — never invented here.
+ * stagingFor() resolves a pair file's staging the way the 2K26 path resolves
+ * a LIFT track: file staging wins, then the track's first key, then the dock. */
+function pairFromStaging(att, vic, staging){
+  try{
+    if (!att || !vic || !staging) return null;
+    var pair = { lift: null, deliver: null,
+                 liftName: null, deliverName: null,
+                 stagingLift: staging };
+    var lock = lockPair(att, vic, pair, staging);
+    if (lock) snapToDock(att, vic, lock);
+    return lock;
+  }catch(e){ ST.errors++; ST.lastError = 'pairFromStaging: ' + (e && e.message); return null; }
+}
+
+/* ---------------- engine hooks ---------------- */
+function hookStartGrab(){
+  try{
+    if (typeof Fighter !== 'function' || !Fighter.prototype || typeof Fighter.prototype.startGrab !== 'function') return false;
+    if (Fighter.prototype.startGrab.__pair) return true;
+    var orig = Fighter.prototype.startGrab;
+    var w = function(){
+      var r = orig.apply(this, arguments);
+      try{
+        if (r && this.grabTarget && this.grabTarget.grabbedBy === this){
+          var mc = mocapOf(this);
+          var pair = (mc && TRACKS) ? resolvePair(mc.LIFT, mc.DELIVER) : null;
+          if (pair){
+            var lock = lockPair(this, this.grabTarget, pair, null);
+            if (lock) this._pairStaging = null;
+          } else {
+            ST.misses++; /* no pair data for this bound position: legacy path, grab untouched */
+          }
+        }
+      }catch(e){ ST.errors++; ST.lastError = 'startGrab hook: ' + (e && e.message); }
+      return r;
+    };
+    w.__pair = true;
+    Fighter.prototype.startGrab = w;
+    ORIG.startGrab = orig;
+    return true;
+  }catch(e){ return false; }
+}
+function hookGrappleAdvance(){
+  try{
+    if (typeof Fighter !== 'function' || !Fighter.prototype || typeof Fighter.prototype.grappleAdvance !== 'function') return false;
+    if (Fighter.prototype.grappleAdvance.__pair) return true;
+    var orig = Fighter.prototype.grappleAdvance;
+    var w = function(){
+      var before = this.grappleStage;
+      var r = orig.apply(this, arguments);
+      try{
+        /* lock-up snap first: stage 1 -> 2 is the moment the hold becomes a
+         * lift. The receiver snaps to the dock BEFORE the lift track starts. */
+        if (before === 1 && this.grappleStage === 2 && this.grabTarget){
+          var lock = this._pairLock;
+          if (!lock){
+            var mc = mocapOf(this);
+            var pair = (mc && TRACKS) ? resolvePair(mc.LIFT, mc.DELIVER) : null;
+            if (pair) lock = lockPair(this, this.grabTarget, pair, null);
+          }
+          if (lock && !lock.snapped) snapToDock(this, this.grabTarget, lock);
+        }
+      }catch(e){ ST.errors++; ST.lastError = 'grappleAdvance hook: ' + (e && e.message); }
+      return r;
+    };
+    w.__pair = true;
+    Fighter.prototype.grappleAdvance = w;
+    ORIG.grappleAdvance = orig;
+    return true;
+  }catch(e){ return false; }
+}
+function hookGrappleDeliver(){
+  try{
+    if (typeof Fighter !== 'function' || !Fighter.prototype || typeof Fighter.prototype.grappleDeliver !== 'function') return false;
+    if (Fighter.prototype.grappleDeliver.__pair) return true;
+    var orig = Fighter.prototype.grappleDeliver;
+    var w = function(type, aim){
+      try{
+        if (!this._pairLock && this.grabTarget){
+          var mc = mocapOf(this);
+          var pair = (mc && TRACKS) ? resolvePair(mc.LIFT, mc.DELIVER) : null;
+          if (pair) lockPair(this, this.grabTarget, pair, null);
+          else ST.misses++;
+        }
+        var lock = this._pairLock;
+        if (lock && lock.pair && lock.pair.deliverName){
+          lock.releasePhase = releasePhaseFor(lock.pair.deliverName);
+          lock.deliverClip = lock.pair.deliverName;
+        }
+      }catch(e){ ST.errors++; ST.lastError = 'grappleDeliver hook: ' + (e && e.message); }
+      return orig.apply(this, arguments);
+    };
+    w.__pair = true;
+    Fighter.prototype.grappleDeliver = w;
+    ORIG.grappleDeliver = orig;
+    return true;
+  }catch(e){ return false; }
+}
+function hookReleaseSlam(){
+  try{
+    if (typeof Fighter !== 'function' || !Fighter.prototype || typeof Fighter.prototype._releaseSlam !== 'function') return false;
+    if (Fighter.prototype._releaseSlam.__pair) return true;
+    var orig = Fighter.prototype._releaseSlam;
+    var w = function(){
+      var lock = this._pairLock;
+      var opp = (this._slam && this._slam.opp) || null;
+      var r = orig.apply(this, arguments);
+      try{
+        /* Physics takes over at release/knockdown: the lock ends in the same
+         * frame the engine launches the ragdoll — never before, never after. */
+        if (lock) unlockPair(this, opp || lock.vic, 'release');
+      }catch(e){ ST.errors++; ST.lastError = '_releaseSlam hook: ' + (e && e.message); }
+      return r;
+    };
+    w.__pair = true;
+    Fighter.prototype._releaseSlam = w;
+    ORIG._releaseSlam = orig;
+    return true;
+  }catch(e){ return false; }
+}
+function hookPoseGrabbed(){
+  try{
+    if (typeof Fighter !== 'function' || !Fighter.prototype || typeof Fighter.prototype.poseGrabbed !== 'function') return false;
+    if (Fighter.prototype.poseGrabbed.__pair) return true;
+    var orig = Fighter.prototype.poseGrabbed;
+    var w = function(dt){
+      var lock = this._pairLock;
+      var by = this.grabbedBy;
+      /* The old lock-break path drops the receiver to idle the moment the
+       * attacker leaves grapple/deliver — even for a stagger. While the pair
+       * lock is held, hold the receiver in the pair instead: the lock, not a
+       * stray state flicker, decides when the move ends. Terminal states
+       * (KO: hp <= 0, or the attacker gone) still break the lock. */
+      if (lock && by){
+        var terminal = (this.hp != null && this.hp <= 0) || (by.hp != null && by.hp <= 0);
+        if (terminal){ unlockPair(by, this, 'terminal'); return orig.apply(this, arguments); }
+        /* Watchdog: a lock older than the bound clips + margin can never
+         * deadlock the match — abort it and let the engine resume. */
+        var now = (typeof performance !== 'undefined') ? performance.now() : Date.now();
+        if ((now - lock.t0) / 1000 > lock.durS + CFG.lockWatchdogS){
+          unlockPair(by, this, 'abort');
+          return orig.apply(this, arguments);
+        }
+        /* Drive the receiver from the track on the attacker's clip phase.
+         * The original still runs first (VIC clip pose + EUPHORIA override);
+         * the pair drive runs last and owns the receiver root while locked. */
+        var r = orig.apply(this, arguments);
+        try{
+          var seg = (by.state === 'deliver') ? 'deliver' : 'lift';
+          var clipName = (seg === 'deliver')
+            ? (lock.pair.deliverName || (lock.pair.deliver && null))
+            : (lock.pair.liftName || (lock.pair.lift && null));
+          var segT = clipName
+            ? clipPhaseTime(by, clipName, by.stateTime || 0)
+            : (by.stateTime || 0);
+          carryWithAttacker(by, this, lock, segT, seg);
+        }catch(e){ ST.errors++; ST.lastError = 'poseGrabbed drive: ' + (e && e.message); }
+        return r;
+      }
+      return orig.apply(this, arguments);
+    };
+    w.__pair = true;
+    Fighter.prototype.poseGrabbed = w;
+    ORIG.poseGrabbed = orig;
+    return true;
+  }catch(e){ return false; }
+}
+function hookUpdateAI(){
+  try{
+    if (typeof Fighter !== 'function' || !Fighter.prototype || typeof Fighter.prototype.updateAI !== 'function') return false;
+    if (Fighter.prototype.updateAI.__pair) return true;
+    var orig = Fighter.prototype.updateAI;
+    var w = function(dt){
+      /* Move lock, AI side: updateAI already parks 'grabbed'/'grab', but the
+       * attacker in 'deliver' was NOT parked — the behaviour tree could steer
+       * the deliverer mid-move. A locked fighter never drives. */
+      if (this._pairLock || (this.grabbedBy && this.grabbedBy._pairLock)){
+        this.wantMove = 0;
+        return;
+      }
+      return orig.apply(this, arguments);
+    };
+    w.__pair = true;
+    Fighter.prototype.updateAI = w;
+    ORIG.updateAI = orig;
+    return true;
+  }catch(e){ return false; }
+}
+function hookApplyDamage(){
+  try{
+    if (typeof W.applyDamage !== 'function' || W.applyDamage.__pair) return (typeof W.applyDamage === 'function');
+    var orig = W.applyDamage;
+    var w = function(opp, dmg, attacker, move, forceDown){
+      try{
+        /* Damage from anyone EXCEPT the pair attacker is queued while the
+         * pair is locked and flushed in order at unlock — never dropped, never
+         * allowed to interrupt the move. The pair attacker's own release
+         * damage passes through untouched. */
+        if (opp && opp._pairLock && attacker !== opp._pairLock.att){
+          if (queueHit(opp, dmg, attacker, move, forceDown)) return;
+        }
+      }catch(e){}
+      return orig.apply(this, arguments);
+    };
+    w.__pair = true;
+    W.applyDamage = w;
+    ORIG.applyDamage = orig;
+    return true;
+  }catch(e){ return false; }
+}
+
+/* ---------------- install ---------------- */
+function install(){
+  if (ST.installed) return true;
+  loadData();
+  var ok = 0;
+  ok += hookStartGrab() ? 1 : 0;
+  ok += hookGrappleAdvance() ? 1 : 0;
+  ok += hookGrappleDeliver() ? 1 : 0;
+  ok += hookReleaseSlam() ? 1 : 0;
+  ok += hookPoseGrabbed() ? 1 : 0;
+  ok += hookUpdateAI() ? 1 : 0;
+  ok += hookApplyDamage() ? 1 : 0;
+  ST.installed = (ok > 0);
+  ST.hooks = ok;
+  try{ console.log('%c[BANNON_PAIR] v' + VERSION + ' live — pair lock: ' + ok + '/7 hooks (shared anchor + root-as-one + move lock)', 'color:#7CFC00'); }catch(e){}
+  return ST.installed;
+}
+function disable(){
+  try{
+    if (ORIG.startGrab && Fighter.prototype.startGrab.__pair) Fighter.prototype.startGrab = ORIG.startGrab;
+    if (ORIG.grappleAdvance && Fighter.prototype.grappleAdvance.__pair) Fighter.prototype.grappleAdvance = ORIG.grappleAdvance;
+    if (ORIG.grappleDeliver && Fighter.prototype.grappleDeliver.__pair) Fighter.prototype.grappleDeliver = ORIG.grappleDeliver;
+    if (ORIG._releaseSlam && Fighter.prototype._releaseSlam.__pair) Fighter.prototype._releaseSlam = ORIG._releaseSlam;
+    if (ORIG.poseGrabbed && Fighter.prototype.poseGrabbed.__pair) Fighter.prototype.poseGrabbed = ORIG.poseGrabbed;
+    if (ORIG.updateAI && Fighter.prototype.updateAI.__pair) Fighter.prototype.updateAI = ORIG.updateAI;
+    if (ORIG.applyDamage && W.applyDamage.__pair) W.applyDamage = ORIG.applyDamage;
+  }catch(e){}
+  ST.installed = false;
+  return true;
+}
+/* Node-safe self-test of the pure helpers (no DOM/THREE/Fighter needed). */
+function selfTest(){
+  var out = { ok: true, checks: {} };
+  function chk(name, cond){ out.checks[name] = !!cond; if (!cond) out.ok = false; }
+  var tr = { frameRange: [0, 120], keys: [
+    { t: 0, p: [0.759, 0, -0.032], yaw: 0 },
+    { t: 1, p: [0.5, 0.5, 0.2], yaw: 0.5 },
+    { t: 2, p: [0.0, 1.0, 0.0], yaw: 1.0 } ] };
+  var s0 = sampleTrack(tr, 0), s1 = sampleTrack(tr, 1), s05 = sampleTrack(tr, 0.5), s9 = sampleTrack(tr, 9);
+  chk('sample t0', s0 && s0.p[0] === 0.759 && s0.yaw === 0);
+  chk('sample t1', s1 && s1.p[1] === 0.5 && s1.yaw === 0.5);
+  chk('sample mid lerp', s05 && Math.abs(s05.p[0] - 0.6295) < 1e-9 && Math.abs(s05.yaw - 0.25) < 1e-9);
+  chk('sample clamp end', s9 && s9.p[0] === 0.0 && s9.yaw === 1.0);
+  var o = jOffsetToWorld(1, 0, 0);
+  chk('jOffset facing 0', Math.abs(o.x - 1) < 1e-9 && Math.abs(o.z) < 1e-9);
+  var o90 = jOffsetToWorld(1, 0, Math.PI / 2);
+  chk('jOffset facing 90deg', Math.abs(o90.x) < 1e-9 && Math.abs(o90.z + 1) < 1e-9);
+  var d = dockOffset(tr, null);
+  chk('dock from track', d.source === 'lift-track-first-key' && d.p[0] === 0.759);
+  var d2 = dockOffset(null, null);
+  chk('dock fallback median', d2.source === 'dockMedianJ' && d2.p[0] === 0.759 && d2.p[2] === -0.032);
+  var d3 = dockOffset(null, { receiver: { position: [0.3639, 0, -1.2176], yaw_deg: 0 } });
+  chk('dock from staging', d3.source === 'staging-receiver' && Math.abs(d3.p[2] + 1.2176) < 1e-9);
+  chk('release default 0.5', releasePhaseFor('NOPE') === 0.5);
+  chk('trackDur', Math.abs(trackDur(tr) - 2) < 1e-9);
+  return out;
+}
+
+if (typeof window !== 'undefined'){
+  /* The engine defines Fighter asynchronously in places; retry the hooks
+   * until they land (same arming pattern as ANIMFIX/K26_COMBAT). */
+  (function arm(n){
+    if (typeof Fighter === 'function' && Fighter.prototype){
+      install();
+      if (ST.installed) return;
+    }
+    if ((n || 0) < 2400) setTimeout(function(){ arm((n || 0) + 1); }, 250);
+  })(0);
+  W.BANNON_PAIR = {
+    version: VERSION,
+    stats: function(){ return JSON.parse(JSON.stringify(ST)); },
+    tracksLoaded: function(){ return !!TRACKS; },
+    timingLoaded: function(){ return !!TIMING; },
+    trackCount: function(){ return TRACKS ? Object.keys(TRACKS).length : 0; },
+    isLocked: isLocked,
+    pairOf: pairOf,
+    releasePhaseFor: releasePhaseFor,
+    sampleTrack: sampleTrack,
+    jOffsetToWorld: jOffsetToWorld,
+    dockOffset: dockOffset,
+    resolvePair: resolvePair,
+    pairFromStaging: pairFromStaging,
+    snapToDock: snapToDock,
+    unlockPair: unlockPair,
+    tick: tick,
+    selfTest: selfTest,
+    disable: disable
+  };
+}
+if (typeof module !== 'undefined' && module.exports){
+  module.exports = { version: VERSION, sampleTrack: sampleTrack,
+    jOffsetToWorld: jOffsetToWorld, dockOffset: dockOffset,
+    releasePhaseFor: releasePhaseFor, trackDur: trackDur,
+    resolvePair: resolvePair, tick: tick, selfTest: selfTest };
+}
+})();
+</script>
+<!-- BANNON_PAIR:END -->

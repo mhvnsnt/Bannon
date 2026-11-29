@@ -33,7 +33,7 @@
 (function(){
   'use strict';
   if (window.BANNON_ANIMFIX) return;
-  var VERSION = '1.3.0';
+  var VERSION = '1.6.0';
   var CFG = {
     idle:  ['A55F81B6E80E4928'],
     stance:'17926A6CD2694320',
@@ -138,10 +138,54 @@
     // v1.3: climb + rope rebound, played with their ROOT MOTION STRIPPED (the engine owns the zone height / travel).
     // A55F84B6E80E4E41 (mapped as climb, but it ends on the mat: a fall off the buckle) is left out.
     "turnbuckle_climb": ["05F322BC0C44AB8F", "05F328BC0C44B5C1"], "rope_rebound": ["05F31FBC0C44A676", "9DE443A9606C8F41", "E3BE16166BBB500C"]};
+  // ── v1.4 ROLE-MAP LOAD (wiring lane A): the FULL role map, not just the top-3 ─────────────────────────
+  // Canonical data lives in tools/retarget/bricks/BANNON_ROLEMAP.js (window.BANNON_ROLEMAP), baked in from
+  // assets/moves/2k26/role-map.json (bannon-role-map/1, 451 clips, 18 roles) with a best-effort fetch refresh.
+  // roleList(role) is the ONLY way REACT lists are read below: with the ROLEMAP brick present it returns the
+  // full ordered list for the role (map order = priority order; the REACT top-3 are positions 0-2, so today's
+  // picks cannot change); without it, it returns the hardcoded REACT list, i.e. today's behaviour exactly.
+  // One deliberate exclusion is preserved: turnbuckle_climb[2] A55F84B6E80E4E41 ends on the mat (a fall off
+  // the buckle, hips 1.227 -> 0.166), so it is never bound even when the full map is present.
+  var ROLEMAP_EXCLUDED = { 'A55F84B6E80E4E41': 'turnbuckle_climb: ends on the mat (fall off the buckle)' };
+  function roleList(role){
+    var R = (typeof window !== 'undefined' && window.BANNON_ROLEMAP && window.BANNON_ROLEMAP.roles) || null;
+    var list = (R && R[role]) || REACT[role] || [];
+    if (R && R[role]) list = list.filter(function(h){ return !ROLEMAP_EXCLUDED[h]; });
+    return list;
+  }
+  function roleMapStatus(){
+    var R = (typeof window !== 'undefined' && window.BANNON_ROLEMAP) || null;
+    if (!R) return { loaded: false, source: 'REACT top-3 fallback (no BANNON_ROLEMAP brick)', roles: 13, clips: 38 };
+    var st = (R.status && R.status()) || {};
+    return { loaded: true, source: st.source || 'BANNON_ROLEMAP brick', format: st.format, roles: st.roles, clips: st.clips, live: !!st.live };
+  }
   var REACT_STATES = { hurt: 'hurt', flinch: 'hurt', stumble: 'stumble', stagger: 'stumble', stun: 'groggy_idle', grab: 'tie_up', grabbed: 'tie_up',
                        ropegrab: 'rope_lean', ropelean: 'rope_lean', pinCover: 'pin_cover', pinnedDown: 'lying_idle', down: 'lying_idle',
                        climb: 'turnbuckle_climb', ropeclimb: 'turnbuckle_climb', turnbuckleClimb: 'turnbuckle_climb' };
   var STRIP_ROLES = { turnbuckle_climb: 1, rope_rebound: 1 };
+  // ── v1.5 BANNON_CORNER (wiring lane B): knocked-down, corner lean/slump, apron climb ──
+  // The new states live in REACT_STATES (same map, no second map) so reactWant/mixRole
+  // pick them up with no other change. Corner detection + the pad pin + the apron-climb
+  // marker all live in BANNON_CORNER.js (brick: tools/retarget/bricks/BANNON_CORNER.js);
+  // ANIMFIX only calls into it, guarded, so a missing brick degrades to v1.4 behaviour.
+  // REACT.knocked_down is filled from BANNON_CORNER (which prefers BANNON_ROLEMAP's full
+  // 21-clip list, else its baked copy of role-map.json); the literal is the last resort
+  // for a build with neither brick — the 21 hashes in role-map.json order.
+  if (!REACT.knocked_down){
+    var _kd = [];
+    try { if (window.BANNON_CORNER && BANNON_CORNER.list) _kd = BANNON_CORNER.list('knocked_down') || []; } catch (e) {}
+    REACT.knocked_down = _kd.length ? _kd.slice() : ["96ACFA759C1D5ABE", "C7B67386E67483DD", "647756B4882BC119", "F3A9FCDC4AC3CE1F", "9DCFC4A9605B0E6A", "D4481B64750C4213", "9DCFC2A9605B0B04", "D4481A64750C4060", "9C3C503F76619900", "758F6D1793276FAC", "D4481D64750C4579", "9C3C533F76619E19", "F3A9FBDC4AC3CC6C", "A55F83B6E80E4C8E", "D4482064750C4A92", "B947945C368EBBE9", "A55F82B6E80E4ADB", "A22C069C7614E996", "A22C059C7614E7E3", "9DCFC3A9605B0CB7", "B947935C368EBA36"];
+  }
+  // 'down' now plays the FALL first (knocked_down, once, face-matched), then the phase
+  // flip in reactWant/mixRole moves it to lying_idle (loop) until getup. 'pinnedDown'
+  // still maps to lying_idle, so the pin_kickout override path is untouched.
+  REACT_STATES.down = 'knocked_down';
+  if (!REACT_STATES.cornerLean) REACT_STATES.cornerLean = 'rope_lean';
+  if (!REACT_STATES.cornerSlump) REACT_STATES.cornerSlump = 'groggy_idle';
+  if (!REACT_STATES.apron) REACT_STATES.apron = 'turnbuckle_climb';
+  if (!REACT_STATES.ringOut) REACT_STATES.ringOut = 'turnbuckle_climb';
+  if (!REACT_STATES.ringIn) REACT_STATES.ringIn = 'turnbuckle_climb';
+  if (!REACT_STATES.apronClimb) REACT_STATES.apronClimb = 'turnbuckle_climb';
   var RST = { binds: {}, skippedClip: 0 };
   function clipDriven(f){ return !!(f._clipDriveAt && (performance.now() - f._clipDriveAt) < 150) || !!(f._k26 && !f._k26.auto && !f._k26.out); }
   function bodyFwd(m){ var a = boneW(m, ['J_Foot_L']), b = boneW(m, ['J_Foot_R']), c = boneW(m, ['J_Toe_L']), d = boneW(m, ['J_Toe_R']);
@@ -150,17 +194,29 @@
       var dx = o.x - f.x, dz = o.z - f.z, L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L; var fwd = dx * fw[0] + dz * fw[1], left = dx * fw[1] - dz * fw[0];
       // body +x (left) = (fw.z, -fw.x) in world xz
       return Math.abs(fwd) >= Math.abs(left) ? (fwd >= 0 ? 'front' : 'back') : (left > 0 ? 'left' : 'right'); } catch (e) { return 'front'; } }
-  function firstLoaded(list){ for (var i = 0; i < list.length; i++){ if (cache[list[i]]) return list[i]; } if (list[0]) load(list[0]).catch(function(){}); for (var j = 1; j < list.length; j++) load(list[j]).catch(function(){}); return list[0] || null; }
+  // v1.4: with full role lists (up to 51) only the priority head (today's top-3 window) is prefetched
+  // eagerly; the rest load on demand. For today's <=3-entry REACT lists this is byte-identical behaviour.
+  function firstLoaded(list){ for (var i = 0; i < list.length; i++){ if (cache[list[i]]) return list[i]; } if (list[0]) load(list[0]).catch(function(){}); for (var j = 1; j < Math.min(3, list.length); j++) load(list[j]).catch(function(){}); return list[0] || null; }
   function reactWant(f, st){
     var A = f._afx, role = REACT_STATES[st]; if (!role) return null;
     if (STRIP_ROLES[role] && window.ANIMFIX_R4 === false) return null;
-    if (A.reactSt !== st){ A.reactSt = st; A.reactHash = null; A.reactFrom = null; }
+    if (A.reactSt !== st){ A.reactSt = st; A.reactHash = null; A.reactFrom = null; A.knockPhase = null; }
     if (role === 'tie_up' && !tieUpOk(f)) return null;
     if (role === 'hurt'){ if (!A.reactFrom) A.reactFrom = hitFrom(f); role = 'hurt_' + A.reactFrom; }
-    if (role === 'lying_idle' && A.prevSt === 'pinnedDown' && st === 'down' && (f.stateTime || 0) < 1.4) role = 'pin_kickout';
+    if ((role === 'lying_idle' || role === 'knocked_down') && A.prevSt === 'pinnedDown' && st === 'down' && (f.stateTime || 0) < 1.4) role = 'pin_kickout';
+    // v1.5 KNOCK-DOWN PHASE (lane B): role 'knocked_down' plays the fall ONCE; when the
+    // fall clip has ~finished (t >= dur - 0.06) the phase flips to lying_idle (loop) and
+    // the cached hash is cleared so a fresh lying_idle clip is picked. If the body leaves
+    // 'down' and comes back, the phase resets — a fresh knockdown falls again, it does not
+    // skip straight to lying on a stale lying_idle clip.
+    if (role === 'knocked_down'){
+      if (A.knockPhase === 'lie' && !(A.cur && A.cur.kind === 'react:lying_idle')){ A.knockPhase = null; A.reactHash = null; }
+      if (A.knockPhase === 'lie') role = 'lying_idle';
+      else if (A.cur && A.cur.kind === 'react:knocked_down' && A.cur.t >= (A.cur.dur || 0) - 0.06){ A.knockPhase = 'lie'; role = 'lying_idle'; A.reactHash = null; }
+    }
     var h = A.reactHash; if (!h || !cache[h]){
-      var list = REACT[role] || []; h = null;
-      if (role === 'lying_idle'){ var up = lyingFaceUp(f); for (var i = 0; i < list.length && up != null; i++){ if (cache[list[i]] && clipFace(f, list[i]) === up){ h = list[i]; break; } } }
+      var list = roleList(role); h = null;
+      if (role === 'lying_idle' || role === 'knocked_down'){ var up = lyingFaceUp(f); for (var i = 0; i < list.length && up != null; i++){ if (cache[list[i]] && clipFace(f, list[i]) === up){ h = list[i]; break; } } }
       if (!h) h = firstLoaded(list); if (!h || !cache[h]) return null; A.reactHash = h; RST.binds[role] = (RST.binds[role] || 0) + 1; }
     var loop = (role === 'groggy_idle' || role === 'lying_idle' || role === 'tie_up' || role === 'pin_cover' || role === 'rope_lean');
     return { hash: h, kind: 'react:' + role, loop: loop, rate: st === 'flinch' ? 1.3 : (role === 'rope_rebound' ? 1.4 : 1), fade: 0.12, strip: !!STRIP_ROLES[role] };
@@ -168,11 +224,38 @@
   function want(f, dt){
     var st = f.state, A = f._afx, spd = groundSpeed(f, dt);
     if (A.lastSt !== st){ A.prevSt = A.lastSt; A.lastSt = st; }
+    // ── PAIR (lane C): a pair-locked fighter belongs to the pair system, not to a react clip.
+    // The pair drive (poseGrab + BANNON_PAIR snap/carry + move lock) owns both bodies from the
+    // grab until the release; a tie_up / hurt react clip binding here would fight it. Yield.
+    if (window.BANNON_PAIR && BANNON_PAIR.isLocked && BANNON_PAIR.isLocked(f)) return null;
     if (!f.ragdoll && window.ANIMFIX_REACT !== false && window.ANIMFIX_R4 !== false && (f.reboundT > 0 || (A.cur && A.cur.kind === 'react:rope_rebound' && !A.cur.out && A.cur.t < A.cur.dur - 0.05)) && (st === 'run' || st === 'walk' || st === 'idle')){
-      if (clipDriven(f)){ RST.skippedClip++; return null; } var Lr = REACT.rope_rebound, hr = (A.cur && A.cur.kind === 'react:rope_rebound') ? A.cur.hash : firstLoaded(Lr);
+      if (clipDriven(f)){ RST.skippedClip++; return null; } var Lr = roleList('rope_rebound'), hr = (A.cur && A.cur.kind === 'react:rope_rebound') ? A.cur.hash : firstLoaded(Lr);
       if (hr && cache[hr]){ if (!(A.cur && A.cur.kind === 'react:rope_rebound')) RST.binds.rope_rebound = (RST.binds.rope_rebound || 0) + 1; return { hash: hr, kind: 'react:rope_rebound', loop: false, rate: 1.4, fade: 0.1, strip: true }; } }
-    if (!f.ragdoll && window.ANIMFIX_REACT !== false && REACT_STATES[st]){ if (clipDriven(f)){ RST.skippedClip++; return null; } return reactWant(f, st); }
-    if (f.ragdoll || !OWN[st]) return null;
+    // v1.6.0 RAGDOLL-DOWN REACT (D5 fix, §10b): the knockdown states live INSIDE the
+    // ragdoll (falling/down are ragdoll from crumple to get-up), so the old `!f.ragdoll`
+    // gate made the knocked_down/lying_idle bind unreachable — drive() captures A.rag
+    // (body normal/head/hips) during the ragdoll precisely so reactWant's face-match
+    // can run, but want() never called it. The react branch now runs for 'down' even
+    // while ragdoll; the clip binds (RST.binds, afx.cur) and the phase flip
+    // (knocked_down -> lying_idle) works off the clip clock. The ragdoll still owns
+    // the visible fall (no REACT_STATES entry for 'falling'); the get-up branch below
+    // is unchanged (ragdoll is false in 'getup', pickGetup runs there).
+    if (window.ANIMFIX_REACT !== false && REACT_STATES[st] && (!f.ragdoll || st === 'down')){ if (clipDriven(f)){ RST.skippedClip++; return null; } return reactWant(f, st); }
+    if (f.ragdoll) return null;
+    if (!OWN[st]){
+      // An in-flight getup rise finishes first (same rule as the idle branch below: the
+      // engine may stand him up before the 2K26 rise is finished) — then the watchdog.
+      var C0 = A.cur; if (C0 && C0.kind === 'getup' && !C0.out && st !== 'getup' && C0.win && C0.t < C0.win[1] - 0.02 && spd < CFG.walkMin){
+        if (C0.lock){ C0.lock = null; C0.loop = false; C0.rate = Math.max(1, (C0.win[1] - C0.t) / 0.45); C0.endAt = C0.win[1]; }
+        return { hash: C0.hash, kind: 'getup', loop: false, rate: C0.rate }; }
+      // v1.5 WATCHDOG (lane B): any state with no clip bound falls back to a face-matched
+      // lying_idle loop — never bind pose, never T-pose. The watchdog itself refuses
+      // ragdolls, clip-driven bodies, and engine-owned procedural states (BANNON_CORNER.js).
+      var CW = null;
+      try { if (window.BANNON_CORNER && BANNON_CORNER.watchdogWant) CW = BANNON_CORNER.watchdogWant(f, st, { roleList: roleList, clipFace: clipFace, lyingFaceUp: lyingFaceUp, cache: cache, load: load, firstLoaded: firstLoaded, clipDriven: clipDriven }); } catch (e) {}
+      if (CW) return CW;
+      return null;
+    }
     // the engine may stand him up before the 2K26 rise is finished (player watchdog ~1.1-1.3 s): finish the rise
     // quickly instead of cutting it mid-way, as long as he is still calm (any action hands off at once)
     var C = A.cur; if (C && C.kind === 'getup' && !C.out && st !== 'getup' && C.win && C.t < C.win[1] - 0.02 && spd < CFG.walkMin){
@@ -208,6 +291,11 @@
     var P = mk(f, h, { instant: true, loop: false }); sample(P, 1); var n = bodyNormal(m); if (!n) return null; U[h] = (n[1] * U.__sign) > 0; return U[h]; }
   function pickGetup(f, up){ var best = null, any = null, bestL = 1e9;
     for (var i = 0; i < CFG.getup.length; i++){ var h = CFG.getup[i]; if (!cache[h]) { load(h).catch(function(){}); continue; } if (!any) any = h; var fc = clipFace(f, h); if (fc === up){ var Pw = mk(f, h, { instant: true, loop: false }), wl = riseWindow(Pw); wl = wl[1] - wl[0]; if (!best || wl < bestL){ best = h; bestL = wl; } } }
+    // v1.4 second pass: only when NO CFG get-up face-matches — the full getup role (38 clips) as
+    // face-match fallbacks, shortest rise window wins. Today this case fell back to `any` (a face-WRONG
+    // CFG clip); a face-correct role clip now wins instead. When a CFG clip face-matches, this pass
+    // never runs, so today's get-up pick cannot change.
+    if (!best){ var full = roleList('getup'); for (var j = 0; j < full.length; j++){ var h2 = full[j]; if (CFG.getup.indexOf(h2) >= 0 || !cache[h2]) { if (!cache[h2]) load(h2).catch(function(){}); continue; } var fc2 = clipFace(f, h2); if (fc2 === up){ var Pw2 = mk(f, h2, { instant: true, loop: false }), wl2 = riseWindow(Pw2); wl2 = wl2[1] - wl2[0]; if (!best || wl2 < bestL){ best = h2; bestL = wl2; } } } }
     ST.lastGetup = { up: up, pick: best || any }; return best || any; }
   function drive(f, dt){
     var A = f._afx || (f._afx = { cur: null, prev: null });
@@ -267,7 +355,11 @@
     if (!on() || !f || !f.model || !f.model.userData.rig2k) { if (f && f._afx && (f._afx.cur || f._afx.prev)){ f._afx.cur = null; f._afx.prev = null; } return; }
     var now = performance.now(), lt = _last.get(f); _last.set(f, now); var dt = lt ? Math.min(0.1, Math.max(0, (now - lt) / 1000)) : 0;
     if (f._k26 && !f._k26.__afx){ f._k26.out = true; }       // the old auto layer's looping chop is retired
-    if (f._afx) f._afx.dtLast = dt || f._afx.dtLast; if (drive(f, dt)) apply(f); else if (f._afx) f._afx.yawOff = 0;
+    if (f._afx) f._afx.dtLast = dt || f._afx.dtLast;
+    // v1.5 CORNER (lane B, 2K bodies): detect corner lean/slump, pin the root to the corner
+    // pad, and mark live FLOOR→APRON climbs — before drive()/apply() read f.x/f.z.
+    try { if (window.BANNON_CORNER && BANNON_CORNER.cornerStep) BANNON_CORNER.cornerStep(f, dt); } catch (e) { ST.lastErr = 'corner:' + String((e && e.message) || e).slice(0, 120); }
+    if (drive(f, dt)) apply(f); else if (f._afx) f._afx.yawOff = 0;
     ST.frames++;
     try { var i = (g('fighters') || []).indexOf(f); if (i >= 0 && i < 2) ST.mode[i] = f._afx.cur ? (f._afx.cur.kind + ':' + f._afx.cur.hash + (f._afx.cur.out ? ':out' : '')) : null; } catch (e) {}
   }
@@ -473,13 +565,20 @@
   function mixRole(f, st, A){
     var role = REACT_STATES[st]; if (!role) return null;
     if (role === 'tie_up' && !tieUpOk(f)) return null;
+    // ── PAIR (lane C): same yield as want() — the Mixamo proxy mirrors the reaction, and a
+    // pair-locked fighter must not get a proxy tie_up either. Guarded; BANNON_PAIR may not
+    // be armed yet on the first ticks.
+    if (window.BANNON_PAIR && BANNON_PAIR.isLocked && BANNON_PAIR.isLocked(f)) return null;
     if (A.reactSt !== st){ A.reactSt = st; A.reactHash = null; A.reactFrom = null; }
     if (role === 'hurt'){ if (!A.reactFrom){ var o = f.opponent && f.opponent(), fy = f.facing || 0;
         if (!o) A.reactFrom = 'front'; else { var dx = o.x - f.x, dz = o.z - f.z, L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
           var fw = dx * Math.cos(fy) - dz * Math.sin(fy), lf = dx * Math.sin(fy) + dz * Math.cos(fy);
           A.reactFrom = Math.abs(fw) >= Math.abs(lf) ? (fw >= 0 ? 'front' : 'back') : (lf > 0 ? 'left' : 'right'); } }
       role = 'hurt_' + A.reactFrom; }
-    if (role === 'lying_idle' && A.prevSt === 'pinnedDown' && st === 'down' && (f.stateTime || 0) < 1.4) role = 'pin_kickout';
+    if ((role === 'lying_idle' || role === 'knocked_down') && A.prevSt === 'pinnedDown' && st === 'down' && (f.stateTime || 0) < 1.4) role = 'pin_kickout';
+    // v1.5 KNOCK-DOWN PHASE, Mixamo half (lane B): same flip as reactWant, read off the
+    // proxy clip A.P (no face-match on the proxy — same as today's Mixamo lying_idle).
+    if (role === 'knocked_down' && A.P && A.P.role === 'knocked_down' && A.P.t >= (A.P.dur || 0) - 0.06) role = 'lying_idle';
     return role;
   }
   function mixPose(P, X){
@@ -504,13 +603,26 @@
     if (window.ANIMFIX_REACT === false || window.ANIMFIX_MIXREACT === false || window.ANIMFIX_R4 === false || !on() || !f || !f.model || !f.J) return;
     var m = f.model; if (m.userData.rig2k || !m.userData.mapped) return;
     var A = f._mx || (f._mx = { P: null, w: 0, t: performance.now() }), now = performance.now(), dt = Math.min(0.1, Math.max(0, (now - A.t) / 1000)); A.t = now;
+    // v1.6.0 PROXY WARM (D5 fix, §10b): the proxy used to load only when a role
+    // occurred, so mixReact.ready stayed false for a whole beat when no Mixamo
+    // fighter entered a react state. Warm it on the first mixReact call instead;
+    // mixProxy() no-ops once loading/ready, and the referee-base fallback is the
+    // same 2K template as any 2K body, so an early warm costs nothing.
+    if (!MIXR.proxy && !MIXR.loading && !MIXR.err) mixProxy();
+    // v1.5 CORNER (lane B, Mixamo bodies): same cornerStep as step() runs for 2K bodies
+    // (step() early-returns for non-rig2k, so this is the Mixamo half of the same call).
+    try { if (window.BANNON_CORNER && BANNON_CORNER.cornerStep) BANNON_CORNER.cornerStep(f, dt); } catch (e) { MIXR.err = 'corner:' + String(e && e.message || e).slice(0, 120); }
     if (A.lastSt !== f.state){ A.prevSt = A.lastSt; A.lastSt = f.state; }
     var other = f._clipDriveAt && f._clipDriveAt !== A.stamp && (now - f._clipDriveAt) < 150;
-    var role = (!f.ragdoll && !other) ? mixRole(f, f.state, A) : null;
+    // v1.6.0 RAGDOLL-DOWN REACT (D5 fix, §10b): same gate lift as want() — a Mixamo
+    // fighter's knockdown is ragdoll too, so the knocked_down/lying_idle proxy bind
+    // needs the 'down' exception or it can never fire. mixRole's own phase flip
+    // (knocked_down -> lying_idle off the proxy clip clock) is unchanged.
+    var role = ((!f.ragdoll || f.state === 'down') && !other) ? mixRole(f, f.state, A) : null;
     if (other && REACT_STATES[f.state]) MIXR.skippedClip++;
     var X = role ? mixProxy() : MIXR.proxy;
     if (role && X){
-      var list = REACT[role] || [], h = (A.P && A.P.role === role) ? A.P.hash : firstLoaded(list);
+      var list = roleList(role), h = (A.P && A.P.role === role) ? A.P.hash : firstLoaded(list);
       if (h && cache[h] && (!A.P || A.P.hash !== h)){
         A.P = { hash: h, role: role, clip: cache[h], tracks: bind(X.model, cache[h]), t: 0, loop: !!LOOP_ROLES[role], strip: !!STRIP_ROLES[role], rate: f.state === 'flinch' ? 1.3 : 1 };
         A.P.dur = cache[h].frames / (cache[h].fps || 60); MIXR.binds[role] = (MIXR.binds[role] || 0) + 1; }
@@ -526,8 +638,10 @@
     if (!P.out){ A.stamp = now; f._clipDriveAt = now; }
     MIXR.frames++; MIXR.cur = P.role;
   }
-  // a tie-up pose only belongs to the LOCKUP: once the hold lifts / carries / delivers, the engine's grip glue owns both bodies
-  function tieUpOk(f){ if (window.ANIMFIX_R4 === false) return true; if (f.state === 'grab') return (f.grappleStage || 0) <= 1; var a = f.grabbedBy; return !a || (a.grappleStage || 0) <= 1; }
+  // a tie-up pose only belongs to the LOCKUP: once the hold lifts / carries / delivers, the engine's grip glue owns both bodies.
+  // PAIR (lane C): once a pair lock is held (from startGrab, stage 1), the PAIR owns both bodies — the lock-up snap
+  // and the move lock, not a tie_up react clip. The pre-pair stage<=1 yield stays for unbound positions.
+  function tieUpOk(f){ if (window.ANIMFIX_R4 === false) return true; if (window.BANNON_PAIR && BANNON_PAIR.isLocked && BANNON_PAIR.isLocked(f)) return false; if (f.state === 'grab') return (f.grappleStage || 0) <= 1; var a = f.grabbedBy; return !a || (a.grappleStage || 0) <= 1; }
   var LOOP_ROLES = { groggy_idle: 1, lying_idle: 1, tie_up: 1, pin_cover: 1, rope_lean: 1 };
   (function wrapShape(n){ var Fc = g('Fighter'); var o = Fc && Fc.prototype && Fc.prototype.applyShape;
     if (typeof o === 'function' && !o.__afxMix){ var w = function(){ try { mixReact(this); } catch (e) { MIXR.err = 'run:' + String(e && e.message || e).slice(0, 120); } return o.apply(this, arguments); };
@@ -549,7 +663,7 @@
     if (typeof window.updateFighterModel === 'function' && window.updateFighterModel.__k26 && !window.updateFighterModel.__animfix){
       window.K26_AUTO = (window.ANIMFIX === false) ? window.K26_AUTO : false;
       var o = window.updateFighterModel;
-      var w = function(f){ try { downLabel(f); } catch (e) {} var r = o.apply(this, arguments); try { step(f); groundLock(f); footIK(f); fixProps(f); } catch (e){ ST.lastErr = String((e && e.message) || e).slice(0, 160); } try { antiSink(f); } catch (e){} try { depop(f); } catch (e){ ST.lastErr = String((e && e.message) || e).slice(0, 160); } return r; };
+      var w = function(f){ try { downLabel(f); } catch (e) {} var r = o.apply(this, arguments); try { step(f); groundLock(f); footIK(f); fixProps(f); } catch (e){ ST.lastErr = String((e && e.message) || e).slice(0, 160); } try { antiSink(f); } catch (e){} try { depop(f); } catch (e){ ST.lastErr = String((e && e.message) || e).slice(0, 160); } try { if (window.BANNON_PAIR && BANNON_PAIR.tick) BANNON_PAIR.tick(f); } catch (e){} return r; };
       w.__animfix = 1; w.__k26 = 1; window.updateFighterModel = w; return;
     }
     if ((n || 0) > 2400) return; setTimeout(function(){ arm((n || 0) + 1); }, 250);
@@ -644,7 +758,7 @@
     var bb = vbox(gp); var fy = (g('RING') && g('RING').floorY != null ? g('RING').floorY : 0);
     var mat = (Math.abs(gp.position.x) < 3.5 && Math.abs(gp.position.z) < 3.5) ? fy : fy - 0.83; gp.position.y += (mat + 0.02) - bb.min.y;
     gp.updateMatrixWorld(true); pr.__flatH = +(vbox(gp).getSize(new THREE.Vector3()).y).toFixed(3); ST.propFlatH = pr.__flatH; }
-  window.BANNON_ANIMFIX = { version: VERSION, config: CFG, depop: DEPOP, ground: GROUND, stats: function(){ var o = JSON.parse(JSON.stringify(ST)); o.depopClamped = DEPOP.clamped; o.fikLocks = FIK.locks; o.react = RST; o.sinkLifted = SINK.lifted; o.sinkMaxLift = SINK.maxLift; o.rebase = { clips: REBASE.rebased, applied: REBASE.applied }; o.mixReact = { url: MIXR.url, ready: !!MIXR.proxy, err: MIXR.err, frames: MIXR.frames, binds: MIXR.binds, skippedClip: MIXR.skippedClip, cur: MIXR.cur || null }; o.depopChainHits = DEPOP.chainHits; o.downRelabeled = DOWNL.relabeled; o.depopDtClamped = DEPOP.dtClamped; o.fikSolves = FIK.solves; o.groundApplied = GROUND.applied; return o; },
+  window.BANNON_ANIMFIX = { version: VERSION, config: CFG, depop: DEPOP, ground: GROUND, stats: function(){ var o = JSON.parse(JSON.stringify(ST)); o.depopClamped = DEPOP.clamped; o.fikLocks = FIK.locks; o.react = RST; o.roleMap = roleMapStatus(); o.sinkLifted = SINK.lifted; o.sinkMaxLift = SINK.maxLift; o.rebase = { clips: REBASE.rebased, applied: REBASE.applied }; o.mixReact = { url: MIXR.url, ready: !!MIXR.proxy, err: MIXR.err, frames: MIXR.frames, binds: MIXR.binds, skippedClip: MIXR.skippedClip, cur: MIXR.cur || null }; o.depopChainHits = DEPOP.chainHits; o.downRelabeled = DOWNL.relabeled; o.depopDtClamped = DEPOP.dtClamped; o.fikSolves = FIK.solves; o.groundApplied = GROUND.applied; return o; },
     mode: function(f){ return f && f._afx && f._afx.cur ? { kind: f._afx.cur.kind, hash: f._afx.cur.hash, t: f._afx.cur.t, w: f._afx.cur.w, rate: f._afx.cur.rate, prev: f._afx.prev ? f._afx.prev.hash : null } : null; } };
   try { console.log('%c[BANNON_ANIMFIX] v' + VERSION + ' live — 2K26 idle/loco/get-up on 2K bodies, clip crossfade, G=grab only (Shift+G gear)', 'color:#7CFC00'); } catch (e) {}
 })();
