@@ -26854,6 +26854,432 @@ console.log('%c[ROPE PHYSICS] measured 2K26 ring (square, ropes ±2.6801, floor 
 })();
 </script>
 
+<!-- ===== BANNON · DIRECTIONAL GRAPPLE (additive, guarded — see bannon-directional-grapple/design/DESIGN.md) ===== -->
+<script>
+// ── DIRECTIONAL GRAPPLE (Bannon-side, 2026-11-29) ─────────────────────────
+// Mars's order: EVERY grapple move must be directable — after initiating, the
+// direction pressed steers where it lands: in-ring any direction, toward any
+// object/surface, through any object, over the ropes, out of the ring.
+//
+// PLAIN STATEMENT: there is no 2K26 directional table to pull. 2K26's
+// directional system is observed behaviour (Drive NEW in 2K26 — grapple,
+// hold L2/LT, steer the stick to force the opponent backwards into the
+// ropes/corner/object; Irish Whip aim + hold = strong/farther; Drag/Carry
+// steer the held body, Environmental Attack = deliver onto the faced
+// surface, Throw Over Ropes = throw out; direction picks the grapple move;
+// position gates the move list). This block AUTHORS the direction→target
+// table Bannon-side from those observed rules (design:
+// bannon-directional-grapple/design/DESIGN.md). Mars's order goes BEYOND
+// 2K26 — Drive is backwards-only and "(ring only)"; the over-the-top and
+// onto-object paths come from Carry + Throw/Environmental, not Drive.
+//
+// LAYERED, not replacing: the forklift arc, APEX STEER, release steer,
+// lateral aim, zone system, and the rope-physics ring-out are all untouched.
+// This block only (a) reads a direction vector, (b) resolves it to a target
+// on the staging-registry surfaces, (c) stamps that target on _slam, and
+// (d) routes ring-outs through the rope lane's ballistic/driven flight,
+// generalised to any axis. With NO direction pressed, no dirTarget is ever
+// stamped and every move is byte-for-byte the old behaviour.
+// Wrappers chain after the rope block (§5–§7): this block must load AFTER
+// __BANNON_ROPE_PHYSICS. Guarded by __BANNON_DIR_GRAPPLE.
+(function(){
+if (window.__BANNON_DIR_GRAPPLE) return;
+window.__BANNON_DIR_GRAPPLE = true;
+
+// Config. `landing` is the explicit ring-out kind override
+// ('floor'|'barricade'|'table'|'steps'|null); null = default floor.
+window.BANNON_DIR_GRAPPLE = window.BANNON_DIR_GRAPPLE || { enabled:true, landing:null, strong:false, strongMul:1.5, latchDecay:1.5 };
+
+// ── 0. Per-move reach (DESIGN §4.3). The only move-specific numbers:
+// down moves don't travel (direction rotates the landing around the
+// attacker); full-arc suplexes travel farthest. Strong (hold) ×1.5.
+window.bannonDirThrowDist = function(type, strong){
+  var d = 0.5;
+  if (type==='german') d = 2.0;
+  else if (type==='toss') d = 2.2;
+  else if (type==='thrust') d = 1.6;
+  else if (type==='vsuplex') d = 1.2;
+  else if (type==='slam'||type==='spike'||type==='choke'||type==='choke2'||type==='drop') d = 0.5;
+  if (strong) d *= ((window.BANNON_DIR_GRAPPLE && window.BANNON_DIR_GRAPPLE.strongMul) || 1.5);
+  return d;
+};
+
+// ── 1. The direction input (DESIGN §4.1). One world 2-D vector u=(x,z),
+// read at the delivery moment, from: (1) att._dirAimVec — explicit aim,
+// set by the input layer (or a probe) in world space; (2) the live stick
+// at delivery (keys/joy, camera-relative, same transform readPlayerInput
+// uses), with _deliveryJoyZ as the lateral fallback; (3) the last-aim
+// latch — the direction the pair was walked during the carry. Null when
+// |u| < 0.2 from all sources: no direction, legacy behaviour.
+window.bannonDirAimVec = function(att){
+  try{
+    var u = null;
+    if (att._dirAimVec && typeof att._dirAimVec.x === 'number' && typeof att._dirAimVec.z === 'number'){
+      var m0 = Math.hypot(att._dirAimVec.x, att._dirAimVec.z);
+      if (m0 >= 0.2) u = { x: att._dirAimVec.x/m0, z: att._dirAimVec.z/m0, mag: Math.min(1, m0) };
+    }
+    if (!u){
+      var fwd = 0, strafe = 0;
+      try{
+        if (typeof keys !== 'undefined' && keys){
+          if (keys['a']) strafe -= 1; if (keys['d']) strafe += 1;
+          if (keys['w']) fwd += 1; if (keys['s']) fwd -= 1;
+        }
+        if (typeof joy !== 'undefined' && joy && joy.active){ strafe += clamp(joy.x*1.6,-1,1); fwd += clamp(-joy.y*1.6,-1,1); }
+      }catch(e){}
+      var mg = Math.hypot(fwd, strafe);
+      if (mg >= 0.2){
+        var ca = (typeof camAngle !== 'undefined') ? camAngle : Math.PI/2;
+        var rx = Math.sin(ca), rz = -Math.cos(ca), fx = -Math.cos(ca), fz = -Math.sin(ca);
+        var mx = strafe*rx + fwd*fx, mz = strafe*rz + fwd*fz;
+        var mm = Math.hypot(mx, mz);
+        if (mm > 0.01) u = { x: mx/mm, z: mz/mm, mag: Math.min(1, mg) };
+      } else if (att._deliveryJoyZ != null && Math.abs(att._deliveryJoyZ) > 0.25){
+        // Lateral-only press at the delivery moment: sideways in world.
+        var ca2 = (typeof camAngle !== 'undefined') ? camAngle : Math.PI/2;
+        var lx = Math.sin(ca2) * Math.sign(att._deliveryJoyZ), lz = -Math.cos(ca2) * Math.sign(att._deliveryJoyZ);
+        u = { x: lx, z: lz, mag: Math.min(1, Math.abs(att._deliveryJoyZ)) };
+      }
+    }
+    if (!u && att._dirLatch){
+      var age = (performance.now()/1000) - (att._dirLatchT || 0);
+      var decay = (window.BANNON_DIR_GRAPPLE && window.BANNON_DIR_GRAPPLE.latchDecay) || 1.5;
+      if (age <= decay) u = { x: att._dirLatch.x, z: att._dirLatch.z, mag: att._dirLatch.mag || 0.8 };
+    }
+    return u;
+  }catch(e){ return null; }
+};
+
+// ── 2. Ring-out spots, any axis (DESIGN §4.4). Generalises
+// bannonChooseLandingSpot (X-only, 3 kinds): the axis is the dominant
+// component of u; distances are from ring centre along that axis.
+// Barricade faces are measured (registry): X± 6.03, Z+ 8.63, Z− 6.12;
+// the −0.48 offset is the rope lane's convention, extended per face.
+// Table (4.80, top −0.289) is the rope lane's BANNON-SIDE DEFAULT
+// (placement unmeasured); steps (4.30, top −0.203) is a new BANNON-SIDE
+// DEFAULT (placement unmeasured). Floor 3.92 is the measured GS6 number.
+window.bannonDirLandingSpot = function(att, u, want){
+  var R = window.BANNON_ROPE_RING || {};
+  var matHalf = R.MAT_HALF || 2.98, floorY = (window.ZONE_Y ? window.ZONE_Y.FLOOR : -1.0668);
+  var axis = (Math.abs(u.x) >= Math.abs(u.z)) ? 'x' : 'z';
+  var dirSign = (axis === 'x') ? (u.x >= 0 ? 1 : -1) : (u.z >= 0 ? 1 : -1);
+  var cross = (axis === 'x') ? (att.z || 0) : (att.x || 0);
+  cross = Math.max(-1.5, Math.min(1.5, cross));
+  var kind = want || ((window.BANNON_DIR_GRAPPLE && window.BANNON_DIR_GRAPPLE.landing) || 'floor');
+  var spot = { kind:kind, landY:floorY, x:0, z:0, axis:axis, dirSign:dirSign };
+  var d = 0;
+  if (kind === 'barricade'){
+    // In front of the barricade face on this side (face − 0.48).
+    var face = (axis === 'x') ? 6.03 : (dirSign > 0 ? 8.63 : 6.12);
+    d = face - 0.48;
+    spot.floorHX = 6.1; spot.floorHZ = 6.1;
+  } else if (kind === 'table'){
+    d = matHalf + 1.82;   // 4.80 — BANNON-SIDE DEFAULT (unmeasured)
+    spot.landY = (R.TABLE_TOP != null ? R.TABLE_TOP : -0.289);
+    spot.floorHX = 5.4; spot.floorHZ = 5.4;
+  } else if (kind === 'steps'){
+    d = matHalf + 1.32;   // 4.30 — BANNON-SIDE DEFAULT (unmeasured)
+    spot.landY = -0.203;  // top step (registry)
+    spot.floorHX = 5.4; spot.floorHZ = 5.4;
+  } else {
+    d = matHalf + (R.GS6_PAST_MAT || 0.94);   // 3.92 — measured GS6 number
+    spot.kind = 'floor';
+  }
+  if (axis === 'x'){ spot.x = dirSign*d; spot.z = cross; } else { spot.z = dirSign*d; spot.x = cross; }
+  return spot;
+};
+
+// Ray distance from point (px,pz) along unit (ux,uz) to the nearest of
+// the two |coord| = L lines (either side); Infinity when the ray never
+// reaches either line.
+function _dirRayDist(px, pz, ux, uz, L){
+  var best = Infinity;
+  if (Math.abs(ux) > 1e-6){
+    var t1 = (L - px) / ux, t2 = (-L - px) / ux;
+    if (t1 > 0) best = Math.min(best, t1);
+    if (t2 > 0) best = Math.min(best, t2);
+  }
+  if (Math.abs(uz) > 1e-6){
+    var t3 = (L - pz) / uz, t4 = (-L - pz) / uz;
+    if (t3 > 0) best = Math.min(best, t3);
+    if (t4 > 0) best = Math.min(best, t4);
+  }
+  return best;
+}
+
+// ── 3. Direction → target (DESIGN §4.2, table T1–T7).
+// Returns {kind, x, z, landY, ringOut, axis, dirSign, spot} or null.
+// Clearance (T4 vs T5) is the at-the-ropes window: a throw fired from
+// within 1.2 m of the rope plane gets the guided ring-out flight; from
+// farther away the unguided arc reaches the ropes and the ropes catch
+// it. 1.2 m is Bannon-side tuning (in 2K26, Throw Over Ropes /
+// Environmental Attack are at-the-ropes prompts — you carry/Drive the
+// opponent to the ropes first). The height-banded rope rule still
+// governs the T5 body physically; the guide is what carries a T4 body
+// over/through them, as the rope lane proved.
+window.bannonDirTargetFor = function(att, u, type){
+  try{
+    if (!u || !att) return null;
+    var cfg = window.BANNON_DIR_GRAPPLE || {};
+    if (cfg.enabled === false) return null;
+    var strong = !!cfg.strong;
+    try{ if ((typeof window !== 'undefined') && (window._runKeyHeld || (window.heldBtns && window.heldBtns['run']) || (att.runCharge||0) > 0.5)) strong = true; }catch(e){}
+    var throwDist = window.bannonDirThrowDist(type, strong);
+    var ax = att.x || 0, az = att.z || 0;
+    var matHalf = (window.BANNON_ROPE_RING && window.BANNON_ROPE_RING.MAT_HALF) || 2.98;
+    var ropeLine = 2.6801;
+    var downFamily = (type==='slam'||type==='spike'||type==='choke'||type==='choke2'||type==='drop');
+    // T1 — down moves: direction rotates the landing around the attacker.
+    if (downFamily){
+      var tx1 = ax + u.x*0.5, tz1 = az + u.z*0.5;
+      tx1 = Math.max(-matHalf, Math.min(matHalf, tx1));
+      tz1 = Math.max(-matHalf, Math.min(matHalf, tz1));
+      return { kind:'mat', x:tx1, z:tz1, landY:0, ringOut:false, axis:null, dirSign:0, spot:null };
+    }
+    // T6 — from the apron, a direction pointing AWAY from the ring goes
+    // straight to the spot: there is no rope to clear (needClear=false,
+    // as the existing apron path). A direction pointing back INTO the
+    // ring falls through to the in-ring table below (T2/T3).
+    if (att.zone === 'APRON'){
+      var am = Math.hypot(ax, az) || 1;
+      var outward = (u.x*ax + u.z*az) / am;
+      if (outward > 0){
+        var sp6 = window.bannonDirLandingSpot(att, u, null);
+        return { kind:sp6.kind, x:sp6.x, z:sp6.z, landY:sp6.landY, ringOut:true, axis:sp6.axis, dirSign:sp6.dirSign, spot:sp6 };
+      }
+      // Aimed back into the ring: land in-ring at the throw distance.
+      var txi = ax + u.x*throwDist, tzi = az + u.z*throwDist;
+      txi = Math.max(-matHalf, Math.min(matHalf, txi));
+      tzi = Math.max(-matHalf, Math.min(matHalf, tzi));
+      return { kind:'mat', x:txi, z:tzi, landY:0, ringOut:false, axis:null, dirSign:0, spot:null };
+    }
+    // T2 — corner first: the ray passes within 0.6 m of a corner before
+    // the ropes, and the corner is within reach.
+    var corners = [[1.95,1.95],[1.95,-1.95],[-1.95,1.95],[-1.95,-1.95]];
+    for (var ci=0; ci<corners.length; ci++){
+      var cx = corners[ci][0], cz = corners[ci][1];
+      var vx = cx - ax, vz = cz - az;
+      var along = vx*u.x + vz*u.z;
+      if (along > 0 && along <= throwDist){
+        var perp = Math.abs(vx*u.z - vz*u.x);
+        if (perp <= 0.6){
+          var dRopeC = _dirRayDist(ax, az, u.x, u.z, ropeLine);
+          if (along <= dRopeC) return { kind:'corner', x:cx, z:cz, landY:0, ringOut:false, axis:null, dirSign:0, spot:null };
+        }
+      }
+    }
+    var dRope = _dirRayDist(ax, az, u.x, u.z, ropeLine);
+    // T3 — the throw ends before the ropes: in-ring landing.
+    if (throwDist < dRope){
+      var tx3 = ax + u.x*throwDist, tz3 = az + u.z*throwDist;
+      return { kind:'mat', x:tx3, z:tz3, landY:0, ringOut:false, axis:null, dirSign:0, spot:null };
+    }
+    // T4/T5 — the ray reaches the ropes within the throw. A throw fired
+    // from AT the ropes (within 1.2 m of the rope plane) gets the guided
+    // ring-out flight (T4); from farther away the unguided arc reaches
+    // the ropes and the ropes catch it (T5). 1.2 m is Bannon-side tuning:
+    // in 2K26, Throw Over Ropes / Environmental Attack are at-the-ropes
+    // prompts — you carry/Drive the opponent to the ropes first, then
+    // throw out. The height-banded rope rule still governs the T5 body
+    // physically (it hits the ropes and the Verlet chains bind/rebound
+    // it); the guide is what carries a T4 body over/through them, as
+    // the rope lane proved. (An earlier draft gated T4 on the flight
+    // solver's vx cap; that wrongly made the side barricade unreachable
+    // from anywhere in the ring, so it was replaced by this rule.)
+    var sp = window.bannonDirLandingSpot(att, u, null);
+    var canClear = (type === 'ringtoss') || (dRope <= 1.2);
+    if (canClear){
+      return { kind:sp.kind, x:sp.x, z:sp.z, landY:sp.landY, ringOut:true, axis:sp.axis, dirSign:sp.dirSign, spot:sp };
+    }
+    // T5 — rope catch: just inside the rope plane along the ray.
+    var cx5 = ax + u.x*Math.max(0, dRope - 0.30), cz5 = az + u.z*Math.max(0, dRope - 0.30);
+    cx5 = Math.max(-matHalf, Math.min(matHalf, cx5));
+    cz5 = Math.max(-matHalf, Math.min(matHalf, cz5));
+    return { kind:'rope-catch', x:cx5, z:cz5, landY:0, ringOut:false, axis:null, dirSign:0, spot:null };
+  }catch(e){ return null; }
+};
+
+// ── 4. Directed ring-out flight, any axis. Mirrors
+// bannonBallisticRingtoss (bookkeeping copied from the old teleport
+// branch) but decomposes the launch along the throw vector u and fills
+// _ballistic with fromX/toX/fromZ/toZ from the resolved spot. The arc
+// guide in the rope block's updateRagdoll wrapper is already
+// axis-agnostic (_tx from vx, _tz lerped fromZ→toZ); the guide slope
+// vx is set from geometry ((toX−fromX)/dur) so a long flight still lands
+// on its spot — the rope lane's 4.0 m/s cap applies to the launch
+// impulse, not to the guide slope.
+window.bannonDirectedRingtoss = function(s){
+  var att = this, opp = s.opp;
+  if (!opp) return;
+  var tgt = s.dirTarget, sp = tgt.spot;
+  var ux = 0, uz = 0;
+  try{
+    if (tgt.ux != null){ ux = tgt.ux; uz = tgt.uz; }
+    else if (sp.axis === 'x'){ ux = sp.dirSign; uz = 0; }
+    else { ux = 0; uz = sp.dirSign; }
+  }catch(e){ ux = (sp && sp.axis === 'z') ? 0 : 1; uz = 0; }
+  var um = Math.hypot(ux, uz) || 1; ux /= um; uz /= um;
+  this._slamPending = false; this._slam = null;
+  opp.grabbedBy = null; opp.grappling = false; opp.state = 'grabbed';
+  opp.hp = Math.max(0, (opp.hp||100) - s.dmg);
+  if (!opp.parts) opp.parts = { head:0, ribL:0, ribR:0, armL:0, armR:0, legL:0, legR:0, spine:0 };
+  opp.parts.spine = Math.max(0, Math.min(100, opp.parts.spine + s.dmg*0.9));
+  opp.flash = 1; opp.poise = 0; opp.crumple = 0; opp.vx = 0;
+  try{ comboCount++; if (comboTimeout) clearTimeout(comboTimeout); comboTimeout = setTimeout(function(){ comboCount=0; updateCombo(); }, 1400); updateCombo(); }catch(e){}
+  // Seed the ragdoll HERE — it travels from here, over the ropes.
+  opp.seedRagdoll();
+  var y0 = opp.V.pelvis.pos.y, x0 = opp.V.pelvis.pos.x, z0 = opp.V.pelvis.pos.z;
+  var dist = Math.hypot(sp.x - x0, sp.z - z0);
+  var dCross = Math.max(0.15, _dirRayDist(x0, z0, ux, uz, 2.6801));
+  var alreadyOut = (Math.max(Math.abs(x0), Math.abs(z0)) >= 2.6801);
+  var fl = window.bannonBallisticFlight(y0, sp.landY, dist, dCross, !alreadyOut);
+  var boost = (window.BANNON_ROPE_THROW && window.BANNON_ROPE_THROW.boost) || 1.0;
+  var vH = fl.vx * boost, vV = fl.vy * boost;
+  // LAUNCH along the throw vector on EVERY joint (uniform translation,
+  // same construction as the rope lane's X-only launch); the small
+  // head/pelvis differential is the tumble, not the flight.
+  var svx = ux*vH, svy = vV, svz = uz*vH;
+  for (var _ji in opp.V){ var _jv = opp.V[_ji]; if (_jv) _jv.impulse(svx, svy, svz); }
+  opp.V.head.impulse(svx*0.05, svy*0.10, svz*0.05);
+  opp.V.pelvis.impulse(-svx*0.05, -svy*0.10, -svz*0.05);
+  opp._ballistic = { t:0, dur:fl.T, fromX:x0, fromY:y0, fromZ:z0, toX:sp.x, toZ:sp.z, landY:sp.landY, kind:sp.kind, vx:(sp.x - x0)/Math.max(0.01, fl.T), vy:svy, driven:!!fl.driven, g:(fl.g||10), fromZone:(s.fromZone || att.zone || 'RING') };
+  if (sp.floorHX){ opp._floorHX = sp.floorHX; opp._floorHZ = sp.floorHZ; }
+  this.state = 'idle'; this.stateTime = 0;
+  try{ camShake = Math.max(camShake||0, 0.6); triggerHitStop(0.10); if (typeof flashScreen === 'function') flashScreen(0.25); }catch(e){}
+};
+
+// ── 5. Wrappers ────────────────────────────────────────────────────────────
+// (1) grappleDeliver — stamp the directed target on _slam after the
+// original runs. Guarded on _slamPending (set only on the success path),
+// so the early-return path (no victim) can never stamp a stale _slam.
+if (typeof Fighter !== 'undefined' && !Fighter.prototype.grappleDeliver.__dirGrappleWrapped){
+  var _origGrappleDeliverDG = Fighter.prototype.grappleDeliver;
+  Fighter.prototype.grappleDeliver = function(type, aim){
+    var r = _origGrappleDeliverDG.call(this, type, aim);
+    try{
+      if (this._slamPending && this._slam){
+        var u = window.bannonDirAimVec(this);
+        if (u){
+          var tgt = window.bannonDirTargetFor(this, u, this._slam.type);
+          if (tgt){
+            tgt.ux = u.x; tgt.uz = u.z;
+            this._slam.dirTarget = tgt;
+            if (tgt.ringOut){ this._slam.ringToss = true; this._slam.placeDir = tgt.dirSign; this._slam.d = tgt.dirSign; }
+          }
+        }
+      }
+    }catch(e){ window.__logErr && window.__logErr('dirGrappleDeliver', e); }
+    return r;
+  };
+  Fighter.prototype.grappleDeliver.__dirGrappleWrapped = true;
+}
+// (2) _releaseSlam — wraps the rope wrapper. A directed ring-out flies
+// the directed flight; a directed in-ring landing delegates to the
+// wrapped original, then the victim is translated (pos AND old together,
+// so no velocity is injected — the ballistic guide's own construction)
+// from the release placement to the called spot, plus the cross-axis
+// impulse the x-only release cannot express. The correction is bounded
+// at 1.2 m: a throw cannot be aimed somewhere its arc cannot reach.
+if (typeof Fighter !== 'undefined' && !Fighter.prototype._releaseSlam.__dirGrappleWrapped){
+  var _origReleaseSlamDG = Fighter.prototype._releaseSlam;
+  Fighter.prototype._releaseSlam = function(){
+    var s = this._slam;
+    if (s && s.dirTarget && s.dirTarget.ringOut && !s._dirDone){
+      s._dirDone = true;
+      try{ window.bannonDirectedRingtoss.call(this, s); return; }
+      catch(e){ window.__logErr && window.__logErr('directedRingtoss', e); }
+    }
+    var rs = _origReleaseSlamDG.call(this);
+    try{
+      if (s && s.dirTarget && !s.dirTarget.ringOut && s.opp && s.opp.V && s.opp.V.pelvis){
+        var opp = s.opp;
+        // Baseline is the victim's ACTUAL ragdoll pelvis, not the logical
+        // opp.x: the coupled swing has already carried the body through
+        // the arc, and _releaseSlam's opp.x = attacker + placeDir*0.45 is
+        // the logical placement, metres from where the body really is.
+        var pv0 = opp.V.pelvis.pos;
+        var tx = s.dirTarget.x, tz = s.dirTarget.z;
+        var dx = tx - pv0.x, dz = tz - pv0.z;
+        var dm = Math.hypot(dx, dz);
+        if (dm > 1.2){ dx *= 1.2/dm; dz *= 1.2/dm; tx = pv0.x + dx; tz = pv0.z + dz; }
+        if (dx || dz){
+          for (var _gj in opp.V){ var _gv = opp.V[_gj]; if (!_gv || _gv.pinned) continue;
+            _gv.pos.x += dx; _gv.pos.z += dz; _gv.old.x += dx; _gv.old.z += dz; }
+          opp.x = tx; opp.z = tz;
+          if (opp._zoneClamp) opp._zoneClamp();
+        }
+        // Cross-axis impulse: the component of u perpendicular to the
+        // facing axis (the original release only drives the facing axis
+        // plus twist). Modest — the swing already carried the body.
+        try{
+          var fw = (typeof this.forward === 'function') ? this.forward() : { x: this.dir || 1, z: 0 };
+          var along = s.dirTarget.ux*fw.x + s.dirTarget.uz*fw.z;
+          var px = s.dirTarget.ux - along*fw.x, pz = s.dirTarget.uz - along*fw.z;
+          var pm = Math.hypot(px, pz);
+          if (pm > 0.15 && typeof V2IMP !== 'undefined'){
+            var ci = (s.vH || 1.5) * 0.8 * V2IMP;
+            opp.V.head.impulse(px/pm*ci*1.1, 0, pz/pm*ci*1.1);
+            opp.V.chest.impulse(px/pm*ci, 0, pz/pm*ci);
+            opp.V.pelvis.impulse(px/pm*ci*0.5, 0, pz/pm*ci*0.5);
+          }
+        }catch(e){}
+        opp._dirLanded = { kind: s.dirTarget.kind, x: +opp.x.toFixed(2), z: +opp.z.toFixed(2) };
+      }
+    }catch(e){ window.__logErr && window.__logErr('dirGrappleInRing', e); }
+    return rs;
+  };
+  Fighter.prototype._releaseSlam.__dirGrappleWrapped = true;
+}
+// (3) zoneAction — after the original fires a ringtoss (CASE 1), replace
+// the fixed throwDir = sign(x) with the pressed direction. The
+// hammer-throw button builds the same _slam shape directly and is
+// covered by wrapper (2) at release time.
+if (typeof Fighter !== 'undefined' && !Fighter.prototype.zoneAction.__dirGrappleWrapped){
+  var _origZoneActionDG = Fighter.prototype.zoneAction;
+  Fighter.prototype.zoneAction = function(){
+    var r = _origZoneActionDG.call(this);
+    try{
+      if (r && this._slam && this._slam.ringToss){
+        var u = window.bannonDirAimVec(this);
+        if (u){
+          var tgt = window.bannonDirTargetFor(this, u, 'ringtoss');
+          if (tgt){
+            tgt.ux = u.x; tgt.uz = u.z;
+            this._slam.dirTarget = tgt;
+            this._slam.placeDir = tgt.dirSign; this._slam.d = tgt.dirSign;
+            this.deliverDir = tgt.dirSign;
+          }
+        }
+      }
+    }catch(e){ window.__logErr && window.__logErr('dirGrappleZone', e); }
+    return r;
+  };
+  Fighter.prototype.zoneAction.__dirGrappleWrapped = true;
+}
+// (4) move2D — latch the carry-walk direction as the aim while grappling
+// in stage 3. Records only; movement behaviour is unchanged.
+if (typeof Fighter !== 'undefined' && !Fighter.prototype.move2D.__dirGrappleWrapped){
+  var _origMove2DDG = Fighter.prototype.move2D;
+  Fighter.prototype.move2D = function(ix, iz, dt){
+    var r = _origMove2DDG.call(this, ix, iz, dt);
+    try{
+      if (this.grappling && this.grappleStage === 3){
+        var m = Math.hypot(ix || 0, iz || 0);
+        if (m > 0.08){
+          this._dirLatch = { x: ix/m, z: iz/m, mag: Math.min(1, m) };
+          this._dirLatchT = performance.now()/1000;
+        }
+      }
+    }catch(e){}
+    return r;
+  };
+  Fighter.prototype.move2D.__dirGrappleWrapped = true;
+}
+
+console.log('%c[DIR GRAPPLE] direction → target (mat/corner/rope-catch/floor/barricade/table/steps, any axis) · no direction = legacy behaviour','color:#00d0ff');
+})();
+</script>
+
 
 <!-- ===== BANNON · ROPE INTERACTION SUITE (additive, guarded — back-lean, grab-lean, springboard, opponent-on-ropes, apron transitions) ===== -->
 <script>
