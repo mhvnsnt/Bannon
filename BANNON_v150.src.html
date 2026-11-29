@@ -7300,7 +7300,9 @@ Fighter.prototype.balanceRatio = function(){
   var cx = (fl.x + fr.x) / 2, cz = (fl.z + fr.z) / 2;
   var spread = Math.hypot(fl.x - fr.x, fl.z - fr.z) / 2;
   var radius = Math.max(B.supportMin, spread);
-  var px = this.J.pelvis.x, pz = this.J.pelvis.z;
+  // D7 2K - pelvis is a Spring3 (pos/tgt only, no .x/.z): the old .x read was
+  // undefined, so ratio was NaN and the 2F settle gate could never clear.
+  var px = this.J.pelvis.pos.x, pz = this.J.pelvis.pos.z;
   var off = Math.hypot(px - cx, pz - cz);
   return { ratio: off / radius, offset: off, radius: radius, dirX: off > 0.001 ? (px - cx) / off : 0, dirZ: off > 0.001 ? (pz - cz) / off : 0, hasSupport: true };
 };
