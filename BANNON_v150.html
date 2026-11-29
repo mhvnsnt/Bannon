@@ -2042,6 +2042,25 @@ window.__clipJsonFetch = async function(key, cdn){
     console.log('[BANNON] real physics ready', (R.version&&R.version&&R.version&&typeof R.version==='function'?R.version():''));
   }catch(e){ window.RAPIER_READY = false; console.warn('[BANNON] Rapier off (run from a local server to enable real physics):', (e&&e.message)||e); }
 </script>
+<!-- JOLT (D7 2I): the ragdoll puppet layer, alongside Rapier — NOT a replacement. BPHYS stays on
+     pinned Rapier 0.14.0 (DI-04); Jolt is an ADDITION for the ragdoll motors + brace. The DI-04
+     brick comment says "Jolt lives in the native lane" — the owner's 2026-11-29 order + the D7
+     brief explicitly wire Jolt into the game as the ragdoll puppet layer, and that is the override.
+     Vendored jolt-physics 1.1.1 (MIT, Jolt C++ 5.6.0), single self-contained file (WASM
+     base64-embedded), loads with a plain dynamic import() — same rationale as vendored rapier.mjs.
+     On failure the game runs exactly as before (JOLT_READY=false). -->
+<script type="module">
+  try{
+    const _cdn = (typeof window !== 'undefined' && window.MODEL_CDN_BASE) ? window.MODEL_CDN_BASE : 'https://raw.githubusercontent.com/mhvnsnt/Bannon/main/';
+    let M = null;
+    try{ M = await import(_cdn + 'assets/vendor/jolt/jolt-physics.wasm-compat.js'); }
+    catch(e1){ M = await import('assets/vendor/jolt/jolt-physics.wasm-compat.js'); }
+    const init = M.default || M;
+    const J = await init();
+    window.JOLT = J; window.JOLT_READY = true; window.JOLT_VERSION = '1.1.1 (vendored)';
+    console.log('[BANNON] Jolt ready (vendored 1.1.1, MIT)');
+  }catch(e){ window.JOLT_READY = false; console.warn('[BANNON] Jolt off (ragdoll brace runs on the verlet motors):', (e&&e.message)||e); }
+</script>
 
 <style>
 /* ════════════════════════════════════════════════════════════════════════════════════════════
@@ -5074,6 +5093,24 @@ Fighter.prototype.pollApronTransition = function(){};
   console.log('%c[v101] Visceral Systems ONLINE (Mass Displacement, Limps, Rebound)', 'color:#ff5722;font-weight:bold;');
 })();
 
+// D7 2H — hold the last finger/toe/face pose through the ragdoll (see the seedRagdoll
+// snapshot). Re-applies the snapshot every ragdoll tick so no writer (clip handoff,
+// DEPOP, a late bind) can reset the small bones to bind mid-fall. Yields to the 2I
+// Jolt brace when it drives them (_braceDriving).
+(function(){
+  if (typeof Fighter === 'undefined' || !Fighter.prototype.updateRagdoll) return;
+  if (Fighter.prototype.updateRagdoll.__d7fingerHold) return;
+  var _orig = Fighter.prototype.updateRagdoll;
+  var _w = function(dt){
+    _orig.call(this, dt);
+    if (this.ragdoll && this._lastFingerPose && !this._braceDriving){
+      try{ for (var i = 0; i < this._lastFingerPose.length; i++){ var e = this._lastFingerPose[i]; if (e.b) e.b.quaternion.copy(e.q); } }catch(err){}
+    }
+  };
+  _w.__d7fingerHold = 1;
+  Fighter.prototype.updateRagdoll = _w;
+})();
+
 // ============================================================================
 // v99 — GLB ARENA TRIMESH COLLISION & DAEMON SENSORY EXPANSION
 // ============================================================================
@@ -5416,6 +5453,19 @@ Fighter.prototype.update = function(dt){
   this.stateTime += dt * speedF;
   if (this._liftMinT > 0) this._liftMinT = Math.max(0, this._liftMinT - dt * speedF);
   this.invuln = Math.max(0, this.invuln - dt);
+  // D7 2F — get-up settle gate (Euphoria GetUp state): the move-lock clears only
+  // after the fighter has been up 0.3 s AND his CoM is back over his feet (balance
+  // ratio under the recovered line, 2E). Still off-balance when the timer lapses? The
+  // lock holds and re-checks in 0.1 s. An interrupted rise lands the banked hit as a
+  // stumble — up but hurt, never re-floored.
+  if (this._settleT > 0){
+    this._settleT = Math.max(0, this._settleT - dt);
+    if (this._settleT <= 0){
+      var _sbr = this.balanceRatio ? this.balanceRatio().ratio : 0;
+      if (_sbr < 0.35){ this._getupLock = false; if (this._getupInterrupted){ this._getupInterrupted = false; if (this.enterStumble && (this.state==='idle'||this.state==='walk')) this.enterStumble(this.dir||1, 30); } }
+      else this._settleT = 0.1;
+    }
+  }
   this.flash = Math.max(0, this.flash - dt*3);
   this.comboWindow = Math.max(0, this.comboWindow - dt);
   this.stamina = clamp(this.stamina + dt*(this.state==='idle'?30:18), 0, (this.maxStamina||100));
@@ -6942,10 +6992,26 @@ Fighter.prototype.poseAttack = function(dt){
       this.J.chest.tgt.x += fw.x*0.08;
     }
     if (this.kickWobble) this.kickWobble('body', fw.x, -0.12*_whiffPow, fw.z, 1.4 + _whiffPow*0.4);
-    // on heavy whiffs (haymakers/power shots) enter a brief stumble-recovery state
-    if (_whiffPow > 0.75 && this.crumple < 0.4){
-      this.crumple = clamp(this.crumple + 0.18, 0, 0.6);
-      if (this.enterStumble && Math.random() < 0.45) this.enterStumble(fw.x, m.power*0.25);
+    // D7 2E — whiff off-balance RETUNED (owner: the whiff going off balance is DELIBERATE
+    // Euphoria-style physics — KEEP it, build it to industry standard). The flat +0.18 is
+    // replaced by kickback's CoM-vs-support test: the whiff already displaced the body
+    // forward (above), so the balance ratio AFTER that displacement decides the outcome.
+    // ratio < stagger: clean recovery, lean/lurch only, no crumple. stagger..fall: crumple
+    // scaled by how far past stagger + a visible stumble-step recovery. ratio > fall AND
+    // (already crumple-high OR a full-commitment haymaker): the whiff fall — a whiff drops
+    // the attacker ONLY when he was already compromised or fully committed, never by itself.
+    if (_whiffPow > 0.75){
+      var _br = this.balanceRatio ? this.balanceRatio() : { ratio: 0 };
+      var _B = window.BANNON_BALANCE;
+      if (_br.ratio >= _B.stagger && this.crumple < 0.4){
+        var _sc = (_br.ratio - _B.stagger) / (_B.fall - _B.stagger);
+        this.crumple = clamp(this.crumple + 0.18 * Math.min(1, _sc), 0, 0.6);
+        if (this.enterStumble && Math.random() < 0.45) this.enterStumble(fw.x, m.power*0.25);
+      }
+      if (_br.ratio > _B.fall && (this.crumple >= 0.4 || _whiffPow > 0.95)){
+        try{ window.BANNON_FALL_LOG.push({ t: performance.now(), fighter: (this.opts && this.opts.name) || 'FIGHTER', cause: 'WHIFF-HIGH-CRUMPLE' }); }catch(e){}
+        if (this.crumpleToRagdoll) this.crumpleToRagdoll(fw.x);
+      }
     }
   }
   // ===== GROUNDED ZONE DELIVERY (2K26 ground game) — the whole BODY changes per zone, not just the
@@ -7215,6 +7281,29 @@ Fighter.prototype.enterStumble = function(dir, power){
   }
 };
 
+// D7 2E — kickback balance rule, ported (active_ragdoll_controller.gd
+// _compute_balance_state): mass-weighted CoM vs the support polygon (foot midpoint
+// +/- half-spread); balance_ratio = CoM offset / support radius. Kickback's numeric
+// thresholds live in a Godot RagdollTuning resource that was never pulled, so the port
+// defines them from the physics meaning + this game's own numbers, as tunables:
+//   stagger 0.55 — CoM more than halfway to the edge: the fighter must step.
+//   fall 1.0 — CoM past the edge of the support polygon: physically cannot stay up.
+//   recovered 0.35 — CoM back over the feet: the stumble can end.
+// CoM approximation (documented): the JS layer has no per-body masses, so CoM is the
+// pelvis (the dominant mass) and the support is the two foot targets (ftTgtL/ftTgtR).
+window.BANNON_BALANCE = window.BANNON_BALANCE || { stagger: 0.55, fall: 1.0, recovered: 0.35, supportMin: 0.25 };
+window.BANNON_FALL_LOG = window.BANNON_FALL_LOG || [];  // {t, fighter, cause} — the analyzer reads this
+Fighter.prototype.balanceRatio = function(){
+  var B = window.BANNON_BALANCE;
+  var fl = this.ftTgtL, fr = this.ftTgtR;
+  if (!fl || !fr || !this.J || !this.J.pelvis) return 0;
+  var cx = (fl.x + fr.x) / 2, cz = (fl.z + fr.z) / 2;
+  var spread = Math.hypot(fl.x - fr.x, fl.z - fr.z) / 2;
+  var radius = Math.max(B.supportMin, spread);
+  var px = this.J.pelvis.x, pz = this.J.pelvis.z;
+  var off = Math.hypot(px - cx, pz - cz);
+  return { ratio: off / radius, offset: off, radius: radius, dirX: off > 0.001 ? (px - cx) / off : 0, dirZ: off > 0.001 ? (pz - cz) / off : 0, hasSupport: true };
+};
 Fighter.prototype.poseStumble = function(dt){
   this.flailPhase += dt * 13;
   const sag = this.crumple;
@@ -7296,10 +7385,16 @@ Fighter.prototype.poseStumble = function(dt){
   if (this.crumple >= 1 || this.hp <= 0){ this.crumpleToRagdoll(this.stumbleDir); return; }
   this.poise = clamp(this.poise + dt*8, 0, 100);
   this.crumple = Math.max(0, this.crumple - dt*0.35);
-  if (this.stateTime > 0.55 && this.crumple < 0.35 && this.poise > 32){
+  // D7 2E — exit on BALANCE, not just on crumple: a fighter whose feet re-planted
+  // (balance ratio back under the recovered line) exits even while crumple is still
+  // high. Before this, crumple decayed at 0.35/s inside stumble, so a stumble entered
+  // at crumple 0.98 needed exactly 1.8 s to reach the 0.35 exit line — the same instant
+  // the hard timeout fired and dropped him. The timeout is now a 3.0 s safety net.
+  var _bal = this.balanceRatio ? this.balanceRatio().ratio : 99;
+  if (this.stateTime > 0.55 && (this.crumple < 0.35 || _bal < (window.BANNON_BALANCE || {}).recovered || _bal < 0.35) && this.poise > 32){
     this.state='idle'; this.stateTime=0; this.hitReaction=null;
     this.stepPhaseL=1; this.stepPhaseR=1;
-  } else if (this.stateTime > 1.8){
+  } else if (this.stateTime > 3.0){
     this.crumpleToRagdoll(this.stumbleDir);
   }
 };
@@ -10432,6 +10527,27 @@ Fighter.prototype.updateActiveRagdoll = function(dt){
   if (_st==='attack'||_st==='grab'||_st==='grabbed'||_st==='throw'||_st==='deliver'||_st==='block'||_st==='getup') kbase = Math.max(kbase, 0.9);
   else if (_st==='hurt'||_st==='flinch'||_st==='stun'||_st==='stumble') kbase = Math.min(kbase, 0.22);
   const _stam=(this.stamina!=null?this.stamina:100)/100; kbase *= (1 - clamp(RAG_STAM,0,0.9)*(1-_stam));
+  // D7 2I — (c) while falling the motors must NOT hold the body rigid: cap the motor
+  // strength while airborne (downStage < 2) so the body actually falls instead of hanging
+  // in the last pose at 0.86; on the mat (downStage >= 2) half strength to settle.
+  if (this.ragdoll){ if ((this.downStage || 0) < 2) kbase = Math.min(kbase, 0.35); else kbase = Math.min(kbase, 0.5); }
+  // D7 2I — (b) brace target: the motors chase animJoint() = J.pos, and updateProcedural
+  // is skipped while ragdoll, so J.pos is FROZEN at the last pose before the fall (the
+  // guard) — the "stiff board" defect. While ragdoll, write a CHANGING brace pose into
+  // J.tgt (the joint springs ease toward it, the motors chase it): arms OUT to break the
+  // fall while airborne, TUCK to protect the face/chest on impact, REST at the sides
+  // once settled. Procedural POSE-table constants (same format as POSE.prone/stance) —
+  // the full Jolt brace measures its targets from real 2K26 clip data in the follow-up lane.
+  if (this.ragdoll && this.J){
+    var _ds = this.downStage || 0;
+    var _brace = _ds < 1 ? { shL:[0.02,1.30,0.30], shR:[0.02,1.30,-0.30], elL:[0.10,1.05,0.48], elR:[0.10,1.05,-0.48], haL:[0.15,0.85,0.62], haR:[0.15,0.85,-0.62], knL:[0.10,0.40,0.14], knR:[0.10,0.40,-0.14] }
+      : _ds < 3 ? { shL:[0.02,1.34,0.21], shR:[0.02,1.34,-0.21], elL:[0.16,1.10,0.24], elR:[0.16,1.10,-0.24], haL:[0.28,1.35,0.16], haR:[0.28,1.35,-0.16], knL:[0.10,0.45,0.14], knR:[0.10,0.45,-0.14] }
+      : { shL:[0.02,1.34,0.21], shR:[0.02,1.34,-0.21], elL:[0.12,1.00,0.26], elR:[0.12,1.00,-0.26], haL:[0.10,0.95,0.30], haR:[0.10,0.95,-0.30], knL:[0.10,0.45,0.14], knR:[0.10,0.45,-0.14] };
+    for (var _bj in _brace){ var _jb = this.J[_bj]; if (_jb && _jb.tgt){ _jb.tgt.x = _brace[_bj][0]; _jb.tgt.y = _brace[_bj][1]; _jb.tgt.z = _brace[_bj][2]; } }
+    // NOTE: the verlet brace does NOT set _braceDriving — that flag means "the Jolt brace
+    // owns the fingers" (follow-up lane), and the 2H finger-hold must stay active through
+    // this brace. This block only writes arm/knee targets, never finger quaternions.
+  }
   const _hinge={knL:1,knR:1,elL:1,elR:1};
   for (let s=0; s<steps; s++){
     for (const j of JOINTS) this._arV[j].integrate(h);
@@ -10492,6 +10608,25 @@ Fighter.prototype.updateActiveRagdoll = function(dt){
   }
 };
 Fighter.prototype.seedRagdoll = function(){
+  // D7 2F — get-up move-lock: a fighter mid-rise (or in the settle window after it)
+  // cannot be re-floored. The damage that caused the re-seed still applies (callers
+  // subtract HP before seeding), but the ragdoll re-seed is refused and the interruption
+  // is banked — the rise ends in a stumble instead of idle. The ONE exception is the E7
+  // collapse-on-getup (f._e7collapsing, announced 'HE CAN'T GET UP!', once per
+  // down-spell): a gassed rise giving out is deliberate, and it sets its own flag.
+  if (this._getupLock && !this._e7collapsing){ this._getupInterrupted = true; return; }
+  // D7 2H — hold the last finger/toe/face pose: snapshot the small bones' local
+  // quaternions now (they are NOT in the 28-joint JOINTS list, so the ragdoll never
+  // seeds them — they keep whatever pose they had, usually bind-flat because the
+  // procedural poses never touch them). The updateRagdoll wrapper below re-applies
+  // this snapshot every tick, so no writer can reset them mid-fall.
+  try{
+    if (this.model){
+      var _fp = [];
+      this.model.traverse(function(o){ if (o.isBone && /(finger|thumb|index|middle|ring|pinky|toe|jaw|lip|brow|tongue|cheek|nose)/i.test(o.name)) _fp.push({ b: o, q: o.quaternion.clone() }); });
+      this._lastFingerPose = _fp;
+    }
+  }catch(e){}
   // seed verts from current WORLD joint positions, then mesh renders in world space
   this.V = {};
   for (const j of JOINTS){ const wp=this.worldJoint(j); this.V[j]=new Vert(wp.x,wp.y,wp.z); }
@@ -10510,6 +10645,8 @@ Fighter.prototype.seedRagdoll = function(){
 // COLLAPSE from a stumble — they go limp and FOLD under gravity, carrying only
 // their existing momentum. No launch. This is the UFC/Fight Night "slump & fall".
 Fighter.prototype.crumpleToRagdoll = function(dir){
+  // D7 2F — get-up move-lock (see seedRagdoll).
+  if (this._getupLock && !this._e7collapsing){ this._getupInterrupted = true; return; }
   this.seedRagdoll();
   const v = clamp(this.vx, -2.4, 2.4) * V2IMP;   // carry current reel momentum, gently
   this.V.head.impulse(v*1.1, -0.25*V2IMP, rand(-0.3,0.3)*V2IMP);
@@ -10523,6 +10660,8 @@ Fighter.prototype.crumpleToRagdoll = function(dir){
 // Direct knockdown (throws, single overwhelming blow). vmps = upper-body speed in m/s — small.
 Fighter.prototype.triggerKnockdown = function(dirX, vmps){
   vmps = clamp(vmps, 0.5, 3.4);
+  // D7 2F — get-up move-lock (see seedRagdoll): refuse before any impulse is applied.
+  if (this._getupLock && !this._e7collapsing){ this._getupInterrupted = true; return; }
   if (this.ragdoll){
     // already down/falling — gentle nudge only (ground & pound shouldn't relaunch)
     const v = dirX*vmps*V2IMP;
@@ -10861,6 +11000,8 @@ Fighter.prototype.exitRagdollToGetup = function(){
   this.stateTime = 0;
   this.getupStage = 0;
   this._groundT = 0;
+  // D7 2F — move-lock on: the rise is protected until the settle gate clears it.
+  this._getupLock = true; this._getupInterrupted = false; this._settleT = 0;
   this.invuln = Math.max(this.invuln||0, 0.55);   // brief wake-up i-frames so the rise isn't instantly re-juggled
   this.x = px;
   if (this._zoneClamp) this._zoneClamp(); else this.x = clamp(px, -ARENA_HALF+0.4, ARENA_HALF-0.4);
@@ -10978,6 +11119,9 @@ Fighter.prototype.poseGetup = function(dt){
       this.state = 'idle';
       this.stateTime = 0;
       this.invuln = 0.3;
+      // D7 2F — settle window: the lock holds 0.3 s past the rise (matching the
+      // post-rise invuln) until the settle gate in the per-tick update clears it.
+      this._settleT = 0.3;
       // resync foot IK
       this.ftTgtL.set(...POSE.stance.ftL);
       this.ftTgtR.set(...POSE.stance.ftR);
@@ -10997,6 +11141,7 @@ Fighter.prototype.resetForRound = function(x){
   if (window.BPHYS) window.BPHYS.dropAR(this);
   this.state = 'idle'; this.stateTime = 0; this.downStage = 0; this.getupStage = 0;
   this.downRest = 0; this._koTriggered = false; this.hitReaction = null;
+  this._getupLock = false; this._getupInterrupted = false; this._settleT = 0;  // D7 2F
   this.running=false; this.runCharge=0; this.momentum=0; this.vz=0; this.reboundT=0; this.airLift=0;
   this.grapplePos='STANDARD'; this.craneLift=0; this.craneTwist=0; this.grappleMode='front';
   this.climbT=0; this.perchCorner=null; this.diveType=null; this.airT=0; this.spin=0; this.spinVel=0;
@@ -11491,7 +11636,7 @@ Fighter.prototype._releaseSlam = function(){
   if (s.isBridge) spawnMatDust(opp.x, opp.z, 1.2);
   if (opp.hp<=0 && !opp._koTriggered){ opp._koTriggered=true; setTimeout(()=>declareWinner(this), 1600); }
   this.hitKick = { T:0.34, t:0.34, dx:-d, mag:clamp(s.basePow/700, 0.03, 0.10)*(type==='spike'?1.8:1), reg:(type==='spike'?'l':'b') };   // spikes SIT OUT (level drops); others recoil + settle
-  if (_pitch>0.45 && (type==='toss'||type==='vsuplex'||type==='german') && !this.ragdoll){ try{ this.triggerKnockdown(-d, 1.05); }catch(e){} }   // a SUPLEX takes YOU down with it — fall back together, get up first
+  if (_pitch>0.45 && (type==='toss'||type==='vsuplex'||type==='german') && !this.ragdoll){ try{ window.BANNON_FALL_LOG.push({ t: performance.now(), fighter: (this.opts && this.opts.name) || 'FIGHTER', cause: 'SUPLEX-SELF' }); }catch(e){} try{ this.triggerKnockdown(-d, 1.05); }catch(e){} }   // a SUPLEX takes YOU down with it — fall back together, get up first
   else if (Math.abs(_pitch) > 0.65 || (_pitch > 0.20 && (type==='toss'||type==='vsuplex'||type==='german'))){
     this.hitKick = { T:0.45, t:0.45, dx:-d, mag:0.08, reg:'b' };               // partial bridge — attacker WINCES from the back strain without going down
     try{ if (this.kickWobble) this.kickWobble('body', 0, -0.12, 0, 0.9); }catch(e){}
@@ -12694,6 +12839,7 @@ Fighter.prototype.diveImpact = function(opp){ try{
 Fighter.prototype.diveCrash = function(){
   // missed the dive — crash to the mat
   this.airLift=0; this.spin=0; this._airPitch=0; this.diveType=null;
+  try{ window.BANNON_FALL_LOG.push({ t: performance.now(), fighter: (this.opts && this.opts.name) || 'FIGHTER', cause: 'BOTCH-DIVE' }); }catch(e){}
   this.vx = this.dir*1.0; this.crumple=1; this.triggerKnockdown(this.dir, 1.0);
   camShake=Math.max(camShake,0.4); spawnDust(this.x,this.z,1.2);
   // auto-zone: a missed dive may land anywhere
@@ -12844,15 +12990,11 @@ function juggleHit(attacker, opp, move){
   chromAb = Math.min(0.7, 0.25 + move.power/240);
   if (opp.hp<=0 && !opp._koTriggered){ opp._koTriggered=true; setTimeout(()=>declareWinner(attacker), 1600); }
 }
-function registerHit(attacker, move){
-  const opp = attacker.opponent();
-  if (!opp) return;
-  const dx = opp.x - attacker.x, dz = opp.z - attacker.z;
-  const dist = Math.hypot(dx, dz);
-  const f = attacker.forward();
-  const dot = dist>0.001 ? (dx/dist)*f.x + (dz/dist)*f.z : 1;
-  const inFront = dot > 0.35;   // opponent roughly in front
-
+// D7 2D — limb reach for a move (hoisted out of registerHit; the BT medium-range node
+// filters its strike pool with the SAME table, so the AI never picks a strike it cannot
+// land from where it stands). Base values are the tuned reference-height numbers; the
+// caller multiplies by BANNON_REACH.scaleFor(attacker, move) for the bound GLB.
+function moveReach(move){
   let reach = 1.45;
   if (move.limb.includes('KICK')) reach = 1.85;
   else if (move.limb==='KNEE'||move.limb==='ELBOW') reach = 1.2;
@@ -12864,6 +13006,18 @@ function registerHit(attacker, move){
     else if (move.traj==='UPPERCUT') reach = 1.02;
     else if (move.traj==='OVERHAND') reach = 1.32;
   }
+  return reach;
+}
+function registerHit(attacker, move){
+  const opp = attacker.opponent();
+  if (!opp) return;
+  const dx = opp.x - attacker.x, dz = opp.z - attacker.z;
+  const dist = Math.hypot(dx, dz);
+  const f = attacker.forward();
+  const dot = dist>0.001 ? (dx/dist)*f.x + (dz/dist)*f.z : 1;
+  const inFront = dot > 0.35;   // opponent roughly in front
+
+  let reach = moveReach(move); // D7 2D: the limb-reach table lives in moveReach() now (single source of truth — the BT medium node uses the same table)
 
   // REACH IS THE BODY, NOT A CONSTANT (owner law: "Range is strictly driven by the physical reach of
   // the character model and their core attributes/stats"). The numbers above are the tuned BASE for a
@@ -13831,6 +13985,30 @@ function buildBehaviorTree() {
       return 'FAILURE';
     }),
 
+    // D7 2D — Pin / Submission (first AI path to either: before this, only the player
+    // ZONE-button handler could reach startPin, so AI-vs-AI matches could only end by
+    // KO or time-up). Opp down, close, attacker gassed-up, victim hurt enough that a
+    // cover is honest (HP < 65%). Pin only when the ref can count (LoS + up) — a pin
+    // with a downed ref never advances; then it is a submission instead.
+    new BTAction((f, dt) => {
+      const opp = f.opponent();
+      if (!opp) return 'FAILURE';
+      if (!opp.isDown()) return 'FAILURE';
+      if (f.isPlayer) return 'FAILURE';
+      const dx = opp.x - f.x, dz = opp.z - f.z;
+      const dist = Math.hypot(dx, dz) || 0.001;
+      if (dist > 1.1 || (f.stamina || 0) <= 40 || f.aiTimer > 0) return 'FAILURE';
+      const vicHp = (opp.hp || 0) / (opp.maxHp || 10000);
+      if (vicHp >= 0.65) return 'FAILURE';
+      const refCan = !window.BANNON_REF || BANNON_REF.canCount(opp);
+      if (refCan && Math.random() < 0.7) {
+        if (typeof window.startPin === 'function') { window.startPin(f, opp); f.aiTimer = rand(1.5, 2.5); return 'SUCCESS'; }
+      } else if (typeof window._v77StartSubmission === 'function') {
+        window._v77StartSubmission(f, opp, 'SUBMISSION'); f.aiTimer = rand(1.5, 2.5); return 'SUCCESS';
+      }
+      return 'FAILURE';
+    }),
+
     // Close-Range Dirty Boxing & Grapple Clinches
     new BTAction((f, dt) => {
       const opp = f.opponent();
@@ -13892,11 +14070,21 @@ function buildBehaviorTree() {
         const aggro = [0.4, 0.6, 0.85][difficulty] * (D ? D.aggression : 1);
         
         if (Math.random() < aggro) {
+          // D7 2D: reach-gated pool — a strike is only picked if its limb can land from
+          // HERE (moveReach x BANNON_REACH scale >= dist). Before this the node fired
+          // punches from ~1.9 m against a 1.45 m reach, so most of them could only whiff.
           let pool = myMoves.filter(m => {
             if (m.cat === 'THROW' || m.cat === 'GRAPPLE' || m.cat === 'GROUND') return false;
-            if (dist > 1.6 && (m.limb === 'KNEE' || m.limb === 'ELBOW')) return false;
-            return true;
+            var sc = (window.BANNON_REACH ? BANNON_REACH.scaleFor(f, m) : 1);
+            return moveReach(m) * sc >= dist;
           });
+          if (!pool.length) {
+            // nothing reaches from here — close the distance instead of whiffing
+            if (f.state !== 'attack' && f.state !== 'block') {
+              f.state = 'walk'; f.move2D(dx / dist, dz / dist, dt);
+            }
+            return 'SUCCESS';
+          }
           if (D) {
             if (D.risk < 0.3) {
               const safe = pool.filter(m => m.height !== 'HIGH');
@@ -16984,7 +17172,7 @@ function _loopStep(now, dt, _render){
     // v2 playtest: the CPU does not attack a fighter still walking in — the entrance is a
     // ceremony, not an ambush. (The player can still start a brawl: any input skips it.)
     var _anyEntering = fighters.some(function(_ef){ return _ef && _ef._entering; });
-    for (const f of fighters){ if (_combat && !_anyEntering && f && !f.isPlayer && f.updateAI){
+    for (const f of fighters){ if (_combat && !_anyEntering && !window.__modelsPending && f && !f.isPlayer && f.updateAI){  // D7 2H: AI waits while models load
       // ROAM MODE (God Within / Universe free-roam): NPCs stay PASSIVE — they do NOT attack, so you
       // actually WALK THE WORLD instead of being forced into a 1v1. They wake into combat only when
       // CHALLENGED (BANNON_GODWITHIN.challenge sets f._challenged). This is the roam fix.
@@ -17200,6 +17388,27 @@ function startRound(){
   // presentation is pending and rings it when the entrances actually finish; it returns false for
   // round 2+, for a build with no entrances, and if the module is absent — and then this announces
   // immediately, exactly as it always did.
+  // D7 2H — model-load gate (the rebuild race): the entry gate checked the OLD fighters,
+  // but startFight rebuilt them and re-requested their GLBs. The bell and the AI wait until
+  // the CURRENT fighters settle (bound / procedural / failed) — a fighter with no visible
+  // body must never fight. Poll 250 ms, cap 15 s (a genuine failure falls back to the
+  // procedural body via the existing failure path). The common case (menu preload already
+  // bound them) passes instantly.
+  if (typeof allSettled === 'function' && fighters && fighters.length >= 2 && !allSettled(fighters.slice(0, 2))){
+    window.__modelsPending = true;
+    var _mrT0 = performance.now();
+    var _mrPoll = setInterval(function(){
+      try{
+        if (allSettled(fighters.slice(0, 2)) || performance.now() - _mrT0 > 15000){
+          clearInterval(_mrPoll); window.__modelsPending = false;
+          var _held2 = false;
+          try{ if (window.BANNON_PHASE && window.BANNON_PHASE.roundStart) _held2 = !!window.BANNON_PHASE.roundStart(currentRound); }catch(e){ _held2 = false; }
+          if (!_held2) announce('FIGHT', 'ROUND '+currentRound);
+        }
+      }catch(e){ clearInterval(_mrPoll); window.__modelsPending = false; }
+    }, 250);
+    return;
+  }
   var _held = false;
   try{ if (window.BANNON_PHASE && window.BANNON_PHASE.roundStart) _held = !!window.BANNON_PHASE.roundStart(currentRound); }catch(e){ _held = false; }
   if (!_held) announce('FIGHT', 'ROUND '+currentRound);
@@ -26242,15 +26451,33 @@ init();
           if (this._towT>2.8){ this._towT=0; this._cornerPose='standing';
             this.state='down'; this.stateTime=0; this.downTimer=Math.max(this.downTimer||0,1.0); }
         } else this._towT=0;
-        /* D5 v1.6.0 §10a: corner trap at the posts (3.05/2.05 = HX-0.15/HZ-0.15); the root caps at 3.103 so the old 3.16/2.16 entry never fired (ab23). */ const atX=Math.abs(this.x)>=HX-0.15, atZ=Math.abs(this.z)>=HZ-0.15;
+        /* D7 2J trap dwell (ab27): the v1.6.0 threshold fix made the zone reachable but the trap
+           had no pin and no hysteresis — physics slid the fighter out in ~1 frame (z 2.067→2.025)
+           and the else-branch erased _inCorner on the first dip, so _corneredT never reached 0.4 s.
+           Pin to a reachable in-zone point (HX-0.12/HZ-0.14 — inside the zone, below the observed
+           root caps 3.103/~2.067); exit zone wider than entry (HX-0.25/HZ-0.25); inside the band the
+           dipped coordinate is pulled back and _corneredT freezes. While a lean/slump holds
+           (this._corner.state) the brick owns the position at the pad (2.82,1.89, outside the zone
+           by design) — the trap must not clear _inCorner or pull the fighter off the pad. */
+        const atX=Math.abs(this.x)>=HX-0.15, atZ=Math.abs(this.z)>=HZ-0.15;
         if (atX && atZ){
-          // CORNER — HARD STOP. No bounce. Trapped. This sets up the corner move tree.
+          // CORNER — HARD STOP + PIN. No bounce. Trapped. This sets up the corner move tree.
+          this.x=Math.sign(this.x||1)*(HX-0.12); this.z=Math.sign(this.z||1)*(HZ-0.14);
           this.vx=0; this.vz=0;
           if (!this._inCorner){ this._inCorner=(this.x>0?'R':'L')+(this.z>0?'F':'B'); this._corneredT=0; if(!this._cornerPose) this._cornerPose='standing'; }
           this._corneredT=(this._corneredT||0)+dt;
+        } else if (this._corner && this._corner.state){
+          // Lean/slump holding: the brick owns the position (pad, outside the zone by design).
+          // The trap does nothing this tick — it must not clear _inCorner or pull the fighter off the pad.
         } else {
           // rope-draped victims live on a rope RUN (not a corner) — the drape pin above owns them
-          if (this._inCorner && this._cornerPose!=='ropeDrape'){ this._inCorner=null; this._corneredT=0; this._cornerPose=null; }
+          // Hysteresis: only a real walk-out (past HX-0.25/HZ-0.25) clears the trap. Inside the band,
+          // pull the dipped coordinate(s) back to the pin point and freeze _corneredT (no accumulate, no reset).
+          if (this._inCorner && (Math.abs(this.x)<HX-0.25 || Math.abs(this.z)<HZ-0.25)){ this._inCorner=null; this._corneredT=0; this._cornerPose=null; }
+          else if (this._inCorner){
+            if (Math.abs(this.x)<HX-0.15){ this.x=Math.sign(this.x||1)*(HX-0.12); this.vx=0; }
+            if (Math.abs(this.z)<HZ-0.15){ this.z=Math.sign(this.z||1)*(HZ-0.14); this.vz=0; }
+          }
           // ROPES — bouncy rebound on the boundary hit (enables rope-running)
           if (atX && Math.sign(this.vx)===Math.sign(this.x) && Math.abs(this.vx)>0.6){ this.vx=-this.vx*0.62; this._rebounded=0.3; if(window.ropeHit&&(this._ropeCD||0)<=0){window.ropeHit(this.x,this.z,1+Math.abs(this.vx));this._ropeCD=0.25;} }
           if (atZ && Math.sign(this.vz)===Math.sign(this.z) && Math.abs(this.vz)>0.6){ this.vz=-this.vz*0.62; this._rebounded=0.3; if(window.ropeHit&&(this._ropeCD||0)<=0){window.ropeHit(this.x,this.z,1+Math.abs(this.vz));this._ropeCD=0.25;} }
@@ -40486,7 +40713,11 @@ try{ window.MANIFESTO && window.MANIFESTO.register({ key:'v114.biomech',kind:'lo
                     const dist = Math.hypot(this.x - opp.x, this.z - opp.z);
                     
                     // Priority 1: Avoid corners and switch stances if damaged
-                    if (isCornered && this.hp < 50) {
+                    // D7 2D: only when the OPPONENT is also in the corner half — a hurt CPU
+                    // no longer walks out of a corner it is winning from (the old rule fired
+                    // whenever the CPU itself was cornered, whatever the opponent was doing).
+                    var oppCornered = Math.abs(opp.x) > 2.5 || Math.abs(opp.z) > 2.5;
+                    if (isCornered && this.hp < 50 && oppCornered) {
                         this.wantMove = 1;
                         this._lastMoveIx = this.x > 0 ? -1 : 1; 
                         this._lastMoveIz = this.z > 0 ? -1 : 1;
@@ -40497,7 +40728,13 @@ try{ window.MANIFESTO && window.MANIFESTO.register({ key:'v114.biomech',kind:'lo
                     }
                     
                     // Priority 2: Manage Stamina
-                    if (staminaRatio < 0.25 && dist > 1.4) {
+                    // D7 2D: capped at 45 consecutive idle frames (~1.5 s) via _catchBreathT — the
+                    // old rule returned EVERY tick while stamina stayed low, so a hurt CPU stood
+                    // idle indefinitely and the behaviour tree never ran. After the cap the CPU
+                    // fights again (the BT's own Self-Preservation node still owns long retreats).
+                    if (!(staminaRatio < 0.25 && dist > 1.4)) this._catchBreathT = 0;
+                    if (staminaRatio < 0.25 && dist > 1.4 && (this._catchBreathT || 0) < 45) {
+                        this._catchBreathT = (this._catchBreathT || 0) + 1;
                         this.wantMove = 0;
                         this.state = 'idle';
                         if (Math.random() < 0.05) this.stance = this.stance === 'orthodox' ? 'southpaw' : 'orthodox';
@@ -72606,6 +72843,7 @@ var LIFTPHYS_MODEL = (function(){
       }catch(e){ window.__logErr && window.__logErr('liftphys:victim', e); }
     }
     if (R.lifterKnock > 0){
+      try{ window.BANNON_FALL_LOG.push({ t: performance.now(), fighter: (a.opts && a.opts.name) || 'FIGHTER', cause: 'BOTCH-LIFT' }); }catch(e){}
       try{ a.hp = Math.max(0, (a.hp||0) - R.lifterDmg); a.triggerKnockdown(R.lifterDir, R.lifterKnock); }catch(e){ window.__logErr && window.__logErr('liftphys:lifter', e); }
     } else {
       try{ a.hitKick = { T:0.4, t:0.4, dx:-(a.dir||1), mag:0.09, reg:'b' }; }catch(e){}
@@ -89142,6 +89380,11 @@ window.BANNON_PAIR_STAGING = {
   function stamp(f, dt, walking){
     if (window.STATE_CLIP === false) return;
     if (!f) return;
+    // D7 2G — defensive: same state inference as the wrapper above, for any caller
+    // that passes an undefined walking argument straight into stamp().
+    if (walking === undefined || walking === null){
+      walking = (f.state === 'walk') || (Math.abs(f.wantMove || 0) > 0.05) || !!f.running;
+    }
     if (f.ragdoll){ ST.gate.ragdoll++; return; }
     if (f.airLift){ ST.gate.airLift++; return; }
     var cat = walking ? (f.running ? 'RUN' : 'WALK') : 'IDLE';
@@ -89200,6 +89443,14 @@ window.BANNON_PAIR_STAGING = {
       var o = FP.prototype.poseGuard;
       var w = function(dt, walking){
         var r = o.apply(this, arguments);
+        // D7 2G — same inference as poseGuard (line 6061): the `walking` argument is
+        // dropped by the 13-wrapper poseGuard chain (measured 51/51 undefined), so the
+        // fighter's own state is the authority. Without this the walk stamp almost never
+        // fires (GEN_WALK_FWD applied 26 of 249 walk frames) and the body is driven by
+        // the procedural guard alone while STATECLIP plays the idle clip under it.
+        if (walking === undefined || walking === null){
+          walking = (this.state === 'walk') || (Math.abs(this.wantMove || 0) > 0.05) || !!this.running;
+        }
         // WALK AND RUN GO THROUGH IT TOO NOW. Measured on the shipped build, walk was 2-7%
         // clip-driven with 223-718 contested bone-frames, and gait_and_bind reported the two FEET
         // at DIFFERENT cadences (0.5 Hz vs 1.78 Hz), the arms flapping at ~4 Hz — outside the
@@ -95257,6 +95508,44 @@ function buildReal(){
     (lists[id] = lists[id] || []).push({ fan: fan, hip: hip, qYaw: qYaw, s: s, sec: sectorOf(seat.x, seat.z), tier: tier });
     fans.push(fan);
   });
+  // D7 2C — instanced crowd CHAIRS at the same seats the fans use (already refit outside
+  // the barricade by 2B). arena_chair for floor seats, stadium_chair for bowl seats; one
+  // matrix per seat, facing the ring (the fan's own yaw). Chair GLBs load through the
+  // arena-parts brick's own loadGLB(stem, cb) (cache-aware). A mesh that lands before the
+  // crowd group exists waits in window.__crowdChairQueue and is drained by hook 2 below.
+  // A failed chair load skips that type (logged, no crash, no fake).
+  try{
+    if (typeof THREE !== 'undefined' && window.BANNON_CROWD_CHAIRS !== false && fans.length && typeof loadGLB === 'function'){
+      var _floorSeats = [], _bowlSeats = [];
+      fans.forEach(function(fn){ var st = fn.seat; if (!st) return;
+        if (st.tier === 'floor') _floorSeats.push(fn); else _bowlSeats.push(fn); });
+      [{ list: _floorSeats, part: 'arena_chair' }, { list: _bowlSeats, part: 'stadium_chair' }].forEach(function(cd){
+        if (!cd.list.length) return;
+        loadGLB(cd.part, function(err, chairScene){
+          if (err || !chairScene){ try{ console.warn('[BANNON] crowd chairs: ' + cd.part + ' failed to load, skipped'); }catch(e){} return; }
+          try{
+            var _geo = null, _mat = null;
+            chairScene.traverse(function(o){ if (!_geo && o.isMesh && o.geometry){ _geo = o.geometry; _mat = o.material; } });
+            if (!_geo){ try{ console.warn('[BANNON] crowd chairs: no mesh in ' + cd.part); }catch(e){} return; }
+            var _im = new THREE.InstancedMesh(_geo, _mat, cd.list.length);
+            var _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(),
+                _p = new THREE.Vector3(), _sc = new THREE.Vector3(1, 1, 1);
+            cd.list.forEach(function(fn, idx){
+              var _st = fn.seat;
+              _e.set(0, fn.yaw || 0, 0); _q.setFromEuler(_e);
+              _p.set(_st.x, _st.y || 0, _st.z);
+              _m4.compose(_p, _q, _sc); _im.setMatrixAt(idx, _m4);
+            });
+            _im.instanceMatrix.needsUpdate = true;
+            _im.name = 'BANNON_CROWD_CHAIRS_' + cd.part;
+            if (window.__crowdChairGroup) window.__crowdChairGroup.add(_im);
+            else { (window.__crowdChairQueue = window.__crowdChairQueue || []).push(_im); }
+            try{ console.log('[BANNON] crowd chairs: ' + cd.list.length + ' x ' + cd.part); }catch(e){}
+          }catch(e2){ try{ console.warn('[BANNON] crowd chairs failed (' + cd.part + '):', e2 && e2.message); }catch(e){} }
+        });
+      });
+    }
+  }catch(e){ try{ console.warn('[BANNON] crowd chairs hook failed:', e && e.message); }catch(_){} }
   // Min-bucket folding: a (body, sector, tier) bucket with <3 fans would be
   // its own InstancedMesh for 1-2 fans — 5 tiers x 32 bodies x 4 sectors x
   // 2 parts could reach ~1,000 draw calls. Fold small buckets into the
@@ -95278,6 +95567,10 @@ function buildReal(){
   }
   group = new THREE.Group();
   group.name = 'BANNON_CROWD_2K_REAL';
+  // D7 2C — drain the chair queue into the crowd group (meshes that landed early wait here).
+  window.__crowdChairGroup = group;
+  (window.__crowdChairQueue || []).forEach(function(m){ try{ group.add(m); }catch(e){} });
+  window.__crowdChairQueue = [];
   // body + head share instance matrices (same fan, two parts — like #177);
   // each (body, sector, tier) bucket is its own InstancedMesh so frustum
   // culling still works per sector and per tier band.
@@ -140523,7 +140816,7 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
   var REACT_STATES = { hurt: 'hurt', flinch: 'hurt', stumble: 'stumble', stagger: 'stumble', stun: 'groggy_idle', grab: 'tie_up', grabbed: 'tie_up',
                        ropegrab: 'rope_lean', ropelean: 'rope_lean', pinCover: 'pin_cover', pinnedDown: 'lying_idle', down: 'lying_idle',
                        climb: 'turnbuckle_climb', ropeclimb: 'turnbuckle_climb', turnbuckleClimb: 'turnbuckle_climb' };
-  var STRIP_ROLES = { turnbuckle_climb: 1, rope_rebound: 1 };
+  var STRIP_ROLES = { turnbuckle_climb: 1, rope_rebound: 1, taunt: 1 };  // D7 2H: the winner taunts in place — the engine owns his position, same as turnbuckle climb
   // ── v1.5 BANNON_CORNER (wiring lane B): knocked-down, corner lean/slump, apron climb ──
   // The new states live in REACT_STATES (same map, no second map) so reactWant/mixRole
   // pick them up with no other change. Corner detection + the pad pin + the apron-climb
@@ -140541,6 +140834,10 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
   // flip in reactWant/mixRole moves it to lying_idle (loop) until getup. 'pinnedDown'
   // still maps to lying_idle, so the pin_kickout override path is untouched.
   REACT_STATES.down = 'knocked_down';
+  // D7 2H — taunt: endMatch sets winner.state='taunt', but with no entry here want()
+  // sent the winner to the lying_idle watchdog (he could LIE DOWN after winning). The
+  // taunt role now exists in role-map v1.2.0 (8 clips, motions 50185/50451).
+  if (!REACT_STATES.taunt) REACT_STATES.taunt = 'taunt';
   if (!REACT_STATES.cornerLean) REACT_STATES.cornerLean = 'rope_lean';
   if (!REACT_STATES.cornerSlump) REACT_STATES.cornerSlump = 'groggy_idle';
   if (!REACT_STATES.apron) REACT_STATES.apron = 'turnbuckle_climb';
@@ -140687,6 +140984,12 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
     if (A.cur && Wc > 0) sample(A.cur, Wc);
     var W = Math.max(Wc, Wp);
     if (W <= 0) return;
+    // D7 2G — single-writer stamp: a 2K26 clip is driving this body NOW. poseGuard's
+    // top-return (6042), the mocap spring-tighten (5864), and STATECLIP's higherLayer
+    // stand-down (68347) all read this stamp — before this, only studioApplyClipPose
+    // stamped it, so a 2K26 loco clip never stood the procedural/GEN writers down and
+    // f.J got procedural+GEN walk while the mesh got the 2K26 clip (two gaits, one body).
+    try{ f._clipDriveAt = performance.now(); }catch(e){}
     // the model stands on the fighter's ground position while a 2K clip owns the body (2K: J_Root = placement)
     var floorY = (g('RING') && g('RING').floorY != null) ? g('RING').floorY : 0, zy = (f._smoothZoneY != null ? f._smoothZoneY : (f.zoneY || 0));
     m.position.x += ((f.x || 0) - m.position.x) * W; m.position.z += ((f.z || 0) - m.position.z) * W; m.position.y += (floorY + zy - m.position.y) * W;
