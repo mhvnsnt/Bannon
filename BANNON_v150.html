@@ -3477,6 +3477,8 @@ Fighter.prototype.pollApronTransition = function(){};
      if (_origGrabbed) _origGrabbed.call(this, dt);
      const by = this.grabbedBy;
      if (!by || by.grappleStage < 2 || this.ragdoll || !this.J) return;
+     // __P1_SWING_SHAPE__ A3: no sine flail during the deliver swing — the hands must be HELD on the waist, not jittered +-5 cm by the Hoist Struggle sines. The struggle still runs through lift/carry (stages 2-3); it stops the moment the deliver starts.
+     if (by.state==='deliver' || by.grappleStage>=4) return;
 
      const stam = Math.min(this.stamina || 0, this.maxStamina || 100);
      const maxS = this.maxStamina || 100;
@@ -3940,6 +3942,183 @@ Fighter.prototype.enforceBiomechanicalLimits = function() {
   checkLimb('shR', 'elR', 'haR', -0.4, 0.98, 'ELBOW');
 
 
+};
+
+// P4-GLITCH-B4B8B9 (B4): ragdoll joint limits on the Verlet body V.
+// updateRagdoll's 15-iteration link loop constrains bone LENGTHS only;
+// enforceBiomechanicalLimits (above) runs the same class of check on _arV
+// but is called only on the non-ragdoll branch, so the ragdoll flailed to
+// 178 deg torso twist / 9 deg knees / 2.1 deg necks (audit B4). This is the
+// V-parameterised copy of its checkLimb math, with the render-side clamp
+// limits (actuator_dir.py solve_fighter_C): twist <=45 deg, knee >=40 deg,
+// elbow >=30 deg, neck >=120 deg, spine-segment bends >=130 deg (interior
+// angles; minCos below is cos(180 - interiorMin), the dot of
+// parent->joint with joint->child). Three deliberate deviations from the
+// _arV original: (1) no straight-cap (maxCos 1.0, not 0.98) — the render
+// clamp has none and the source clip has straight (180 deg) knees
+// pre-release; (2) the dot correction is the exact closed-form rotation
+// onto the target dot, not the original's blend step (nv + nu *
+// (targetDot-dot)*0.5), which is a small-angle approximation that moves
+// the dot by ~0.003 per call on a 9 deg fold and so never clamps inside
+// one ragdoll step (verified in the P4 node harness); (3) every
+// correction moves pos AND old together, so no phantom velocity is
+// injected (the original moves pos only, which on a Verlet body is a
+// fling; updateRagdoll's own RELAXED pull uses the same pos+old pattern).
+// JOINT_LIMITS (L2293) is NOT reused verbatim: its spineM/neckB entries
+// name joints that do not exist in JOINTS (spineMid / neck), and its
+// knee/elbow cos bounds (-0.3/-0.4) are stricter than the agreed
+// render-side limits.
+Fighter.prototype.enforceRagdollLimitsOnV = function(V) {
+  if (!V || !V.pelvis || !V.chest) return;
+  const _mv = (node, dx, dy, dz) => {
+    if (!node || node.pinned) return;
+    node.pos.x += dx; node.pos.y += dy; node.pos.z += dz;
+    node.old.x += dx; node.old.y += dy; node.old.z += dz;
+  };
+  // Shifting a joint moves everything downstream of it by the same delta,
+  // so no downstream segment length changes (the link loop re-asserts
+  // lengths on the next substep anyway).
+  const DOWNSTREAM = {
+    spineLow: ['spineMid','chest','neck','head','clavL','clavR','shL','shR','scapL','scapR','elL','elR','faTwL','faTwR','wrL','wrR','haL','haR'],
+    spineMid: ['chest','neck','head','clavL','clavR','shL','shR','scapL','scapR','elL','elR','faTwL','faTwR','wrL','wrR','haL','haR'],
+    chest: ['neck','head','clavL','clavR','shL','shR','scapL','scapR','elL','elR','faTwL','faTwR','wrL','wrR','haL','haR'],
+    neck: ['head']
+  };
+  const LIMB_CHILDREN = {
+    knL: ['ankL','ftL'], knR: ['ankR','ftR'],
+    elL: ['faTwL','wrL','haL'], elR: ['faTwR','wrR','haR']
+  };
+  const checkLimbV = (parentName, jointName, childName, minCos, kneeElbowSign) => {
+    const p = V[parentName], j = V[jointName], c = V[childName];
+    if (!p || !j || !c) return;
+    const ux = j.pos.x - p.pos.x, uy = j.pos.y - p.pos.y, uz = j.pos.z - p.pos.z;
+    const lu = Math.hypot(ux, uy, uz) || 0.001;
+    const vx = c.pos.x - j.pos.x, vy = c.pos.y - j.pos.y, vz = c.pos.z - j.pos.z;
+    const lv = Math.hypot(vx, vy, vz) || 0.001;
+    const nux = ux/lu, nuy = uy/lu, nuz = uz/lu;
+    const nvx = vx/lv, nvy = vy/lv, nvz = vz/lv;
+    const dot = nux*nvx + nuy*nvy + nuz*nvz;
+    const children = DOWNSTREAM[jointName] || LIMB_CHILDREN[jointName] || [childName];
+    if (dot < minCos) {
+      // Exact closed-form rotation of v onto the target dot. The _arV
+      // original's blend step (nv + nu * (targetDot-dot)*0.5) is a
+      // small-angle approximation: on a 9 deg fold it moves the dot by
+      // ~0.003 per call, so it never clamps inside one ragdoll step
+      // (verified in the P4 node harness). Decompose nv into its parallel
+      // (dot * nu) and perpendicular parts and rebuild with dot = minCos,
+      // keeping the current bend plane.
+      const perpX = nvx - dot*nux, perpY = nvy - dot*nuy, perpZ = nvz - dot*nuz;
+      const perpLen = Math.hypot(perpX, perpY, perpZ);
+      const s = Math.sqrt(Math.max(0, 1 - minCos*minCos));
+      let dirX, dirY, dirZ;
+      if (perpLen > 1e-6) {
+        const k = s / perpLen;
+        dirX = minCos*nux + perpX*k; dirY = minCos*nuy + perpY*k; dirZ = minCos*nuz + perpZ*k;
+      } else {
+        // v is (anti-)parallel to u: no bend plane to preserve — pick any
+        // vector orthogonal to u.
+        let px = -nuy, py = nux, pz = 0;
+        if (Math.hypot(px, py, pz) < 1e-6) { px = 0; py = 0; pz = 1; }
+        const pl = Math.hypot(px, py, pz); px /= pl; py /= pl; pz /= pl;
+        dirX = minCos*nux + px*s; dirY = minCos*nuy + py*s; dirZ = minCos*nuz + pz*s;
+      }
+      const targetCX = j.pos.x + dirX*lv;
+      const targetCY = j.pos.y + dirY*lv;
+      const targetCZ = j.pos.z + dirZ*lv;
+      const dx = targetCX - c.pos.x, dy = targetCY - c.pos.y, dz = targetCZ - c.pos.z;
+      for (const ch of children) { if (V[ch] && ch !== childName) _mv(V[ch], dx, dy, dz); }
+      _mv(c, dx, dy, dz);
+    }
+    // Pole-vector guard (same math as enforceBiomechanicalLimits): keep the
+    // mid joint on the anatomical side of the limb axis so it cannot invert.
+    if (kneeElbowSign) {
+      const fwd = (typeof this.forward === 'function') ? this.forward() : { x: (this.dir || 1), z: 0 };
+      const sign = kneeElbowSign === 'KNEE' ? 1 : -1;
+      const isElbow = kneeElbowSign === 'ELBOW';
+      const midX = (p.pos.x + c.pos.x) * 0.5;
+      const midY = (p.pos.y + c.pos.y) * 0.5;
+      const midZ = (p.pos.z + c.pos.z) * 0.5;
+      const poleX = midX + fwd.x * 2.0 * sign;
+      const poleY = midY - (isElbow ? 1.8 : 0);
+      const poleZ = midZ + fwd.z * 2.0 * sign;
+      const axisX = c.pos.x - p.pos.x;
+      const axisY = c.pos.y - p.pos.y;
+      const axisZ = c.pos.z - p.pos.z;
+      const axisLenSq = axisX*axisX + axisY*axisY + axisZ*axisZ + 1e-8;
+      const pvX = poleX - p.pos.x, pvY = poleY - p.pos.y, pvZ = poleZ - p.pos.z;
+      const tP = (pvX*axisX + pvY*axisY + pvZ*axisZ) / axisLenSq;
+      const projX = pvX - tP * axisX, projY = pvY - tP * axisY, projZ = pvZ - tP * axisZ;
+      const projLen = Math.hypot(projX, projY, projZ) + 1e-8;
+      const bendDirX = projX / projLen, bendDirY = projY / projLen, bendDirZ = projZ / projLen;
+      const jvX = j.pos.x - p.pos.x, jvY = j.pos.y - p.pos.y, jvZ = j.pos.z - p.pos.z;
+      const tJ = (jvX*axisX + jvY*axisY + jvZ*axisZ) / axisLenSq;
+      const jProjX = jvX - tJ * axisX, jProjY = jvY - tJ * axisY, jProjZ = jvZ - tJ * axisZ;
+      const jProjLen = Math.hypot(jProjX, jProjY, jProjZ);
+      const align = (jProjX*bendDirX + jProjY*bendDirY + jProjZ*bendDirZ) / (jProjLen + 1e-8);
+      if (align < 0.25 || jProjLen < 0.05) {
+        const safeLen = Math.max(jProjLen, 0.05);
+        const nx = p.pos.x + tJ * axisX + bendDirX * safeLen;
+        const ny = p.pos.y + tJ * axisY + bendDirY * safeLen;
+        const nz = p.pos.z + tJ * axisZ + bendDirZ * safeLen;
+        _mv(j, nx - j.pos.x, ny - j.pos.y, nz - j.pos.z);
+      }
+    }
+  };
+
+  // interior-angle minCos = cos(180 - interiorMin): knee 40 -> -0.7660,
+  // elbow 30 -> -0.8660, neck 120 -> 0.5000, spine segments 130 -> 0.6428.
+  checkLimbV('hipL', 'knL', 'ftL', -0.7660, 'KNEE');
+  checkLimbV('hipR', 'knR', 'ftR', -0.7660, 'KNEE');
+  checkLimbV('shL', 'elL', 'haL', -0.8660, 'ELBOW');
+  checkLimbV('shR', 'elR', 'haR', -0.8660, 'ELBOW');
+  checkLimbV('pelvis', 'spineLow', 'spineMid', 0.6428, null);
+  checkLimbV('spineLow', 'spineMid', 'chest', 0.6428, null);
+  checkLimbV('spineMid', 'chest', 'neck', 0.6428, null);
+  checkLimbV('chest', 'neck', 'head', 0.5000, null);
+
+  // Torso twist: shoulder line vs hip line about the spine axis, <=45 deg.
+  // Rigid rotation of the shoulder girdle + arms about the spine axis
+  // through the chest (same move the render-side clamp makes), so no
+  // segment length and no limb/spine angle changes; runs last for that
+  // reason. Pinned nodes are left alone.
+  if (V.hipL && V.hipR && V.shL && V.shR) {
+    const pel = V.pelvis.pos, ch = V.chest.pos;
+    const ax = ch.x - pel.x, ay = ch.y - pel.y, az = ch.z - pel.z;
+    const al = Math.hypot(ax, ay, az) || 1e-6;
+    const ux = ax/al, uy = ay/al, uz = az/al;
+    const _proj = (a, b) => {
+      let x = a.pos.x - b.pos.x, y = a.pos.y - b.pos.y, z = a.pos.z - b.pos.z;
+      const d = x*ux + y*uy + z*uz; x -= d*ux; y -= d*uy; z -= d*uz;
+      return [x, y, z];
+    };
+    const hip = _proj(V.hipL, V.hipR), sh = _proj(V.shL, V.shR);
+    const hl = Math.hypot(hip[0], hip[1], hip[2]) || 1e-6;
+    const sl = Math.hypot(sh[0], sh[1], sh[2]) || 1e-6;
+    let cosA = (hip[0]*sh[0] + hip[1]*sh[1] + hip[2]*sh[2]) / (hl*sl);
+    cosA = Math.max(-1, Math.min(1, cosA));
+    const ang = Math.acos(cosA);
+    const MAX_TW = 45 * Math.PI/180;
+    if (ang > MAX_TW) {
+      const cx = sh[1]*hip[2] - sh[2]*hip[1];
+      const cy = sh[2]*hip[0] - sh[0]*hip[2];
+      const cz = sh[0]*hip[1] - sh[1]*hip[0];
+      const sgn = (cx*ux + cy*uy + cz*uz) >= 0 ? 1 : -1;
+      const th = sgn * (ang - MAX_TW);
+      const cs = Math.cos(th), sn = Math.sin(th);
+      const UPPER = ['clavL','clavR','scapL','scapR','shL','shR','elL','elR','faTwL','faTwR','wrL','wrR','haL','haR'];
+      for (const n of UPPER) {
+        const v = V[n]; if (!v || v.pinned) continue;
+        const rx = v.pos.x - ch.x, ry = v.pos.y - ch.y, rz = v.pos.z - ch.z;
+        const dot = rx*ux + ry*uy + rz*uz;
+        const qx = rx - dot*ux, qy = ry - dot*uy, qz = rz - dot*uz;
+        const wx = uy*qz - uz*qy, wy = uz*qx - ux*qz, wz = ux*qy - uy*qx;
+        const nx = ch.x + dot*ux + qx*cs + wx*sn;
+        const ny = ch.y + dot*uy + qy*cs + wy*sn;
+        const nz = ch.z + dot*uz + qz*cs + wz*sn;
+        _mv(v, nx - v.pos.x, ny - v.pos.y, nz - v.pos.z);
+      }
+    }
+  }
 };
 
 Fighter.prototype.update = function(dt){
@@ -8116,6 +8295,8 @@ const GRAPPLE_POSITIONS = {
   // Phase 2 GABLE LOCK: palm-to-palm Gable grip cinched at the iliac crest; bodies flush, knees loading.
   // Phase 3 ARCH: the backward pull-and-bridge — opponent lifts, arcs over, lands on the neck.
   BACK_SUPLEX: { label:"GERMAN SUPLEX", off:-0.02, oppYaw:0, delivery:'toss', basePow:104, lift0:0.5, back:true, rear:true, land:'neck', liftDur:0.85,
+    // __P1_SWING_SHAPE__ A1: GS6 (motion 50984) bound BY NAME through the existing .mocap path. No STUDIO clip by that name is resident yet (no GermanSuplex FBX in assets/mocap, no BANNON_mocap_full_data file in the build), so every gate fails closed to the procedural path + the GS6 phase keys until a conversion lane lands STUDIO clips under these names. When it does, poseDeliver/_slamVictimKin pick them up with no further edit.
+    mocap:{ DELIVER:'K26_GS6_DELIVER', v:{ DELIVER:'K26_GS6_DELIVER__RECV' } },
     liftPoses: [
       { t:0.00, pose: slavePose({ // WAIST REACH — standing upright, arms just starting to wrap from behind
           pelvis:[-0.04,0.92,0], chest:[-0.08,1.20,0], head:[-0.10,1.48,0],
@@ -8900,7 +9081,18 @@ Fighter.prototype.updateRagdoll = function(dt){
   // spine angle in the X-Y plane (90deg=upright, ~0/180=lying down) -> orients the relaxed pose
   const sp = this.V.pelvis.pos, cp = this.V.chest.pos;
   const spineAng = Math.atan2(cp.y - sp.y, cp.x - sp.x);
-  const da = spineAng - Math.PI/2;       // delta from upright
+  let da = spineAng - Math.PI/2;       // delta from upright
+  // P2 A4: settle FLAT on the back, per the source rest pose (GS6 f342: torso ~86 deg,
+  // pelvis 0.141 above the surface, knee ~160 deg) — never the sitting-up rest.
+  // The RELAXED pull orients itself by the CURRENT spine angle, so a body that arrives
+  // half-sitting re-pulls itself into sitting. Once settling (downStage>=2) blend da
+  // toward the nearest flat angle (-PI/2 or +PI/2) so the pull targets a flat-on-back
+  // body. Assumes A1 delivers the body horizontally; this only orients the settle shape.
+  if (this.downStage >= 2){
+    const _p2flat = (da >= 0 ? Math.PI/2 : -Math.PI/2);
+    const _p2fb = (this.downStage >= 3 ? 1.0 : 0.5);
+    da = da + (_p2flat - da) * _p2fb;
+  }
   const ca = Math.cos(da), sa = Math.sin(da);
   // string strength fades in as the body slows (strong guidance once settling, loose on big hits)
   const pull = RAGDOLL_PULL;
@@ -8953,6 +9145,16 @@ Fighter.prototype.updateRagdoll = function(dt){
         }
       }
     }
+    // P4-GLITCH-B4B8B9 (B4): joint limits on the ragdoll V path. The link loop
+    // above constrains bone LENGTHS only; enforceBiomechanicalLimits runs the
+    // same class of check on _arV but is called only on the non-ragdoll
+    // branch, so the ragdoll flailed to 178 deg twist / 9 deg knees /
+    // 2.1 deg necks (audit B4). Same limits as the render-side actuator
+    // clamp: twist <=45 deg, knee >=40 deg, elbow >=30 deg, neck >=120 deg,
+    // spine segments >=130 deg. Runs once per substep (3x per frame); the
+    // RELAXED pull below can re-violate limits slightly and is re-clamped
+    // on the next substep. Moves pos+old together (no velocity change).
+    try { this.enforceRagdollLimitsOnV(this.V); } catch (e) {}
     // v154 POST-CONSTRAINT VELOCITY CLAMP (owner diagnosis: "the constraint solver injects massive
     // corrective velocity -> joints over-travel -> the body jiggles"). integrate()'s cap runs BEFORE
     // the 15-iter bone solver above, so constraint corrections re-inflate implied velocity (pos-old)
@@ -9015,6 +9217,23 @@ Fighter.prototype.updateRagdoll = function(dt){
       }
     }
     for (const j of JOINTS){ const imp=floorHit(this.V[j]); if (imp>frameImpact){ frameImpact=imp; impX=this.V[j].pos.x; impZ=this.V[j].pos.z; } }
+    // P2 A4 (ZONING): no joint may rest under the surface of the zone it is in.
+    // floorHit uses one flat floor (RING.floorY+0.04) and can leave a foot 0.10 m under
+    // it on hard impacts; ring-outs must land ON the zone surface (floor -1.0668, table
+    // -0.289) and never through it. Floor per joint position: the announce-table top
+    // when zoneY says table, else bannonGroundYAt (position truth: 0 in-ring/apron,
+    // -1.0668 outside) — zoneY is stale on the frame the body crosses zones, so it is
+    // trusted ONLY for the table. Gate: only once the pelvis is near the surface, so
+    // mid-flight dangling legs are not clamped. Move pos AND old together (no velocity
+    // injection, same convention as the RELAXED pull above).
+    { const _p2gy = (typeof window.bannonGroundYAt === 'function') ? window.bannonGroundYAt : null;
+      const _p2tt = (window.BANNON_ROPE_RING && window.BANNON_ROPE_RING.TABLE_TOP != null) ? window.BANNON_ROPE_RING.TABLE_TOP : -0.289;
+      const _p2floor = (x, z) => { if (_p2gy){ const _g = _p2gy(x, z); if (Math.abs((this.zoneY||0) - _p2tt) < 0.05) return _p2tt; return _g; } return RING.floorY + (this.zoneY||0); };
+      const _p2pz = this.V.pelvis.pos;
+      if (_p2pz && _p2pz.y <= _p2floor(_p2pz.x, _p2pz.z) + 0.50){
+        for (const _p2j of JOINTS){ const _v = this.V[_p2j]; if (!_v) continue;
+          const _fy = _p2floor(_v.pos.x, _v.pos.z);
+          if (_v.pos.y < _fy){ const _d = _fy - _v.pos.y; _v.pos.y += _d; _v.old.y += _d; } } } }
     // ANTI-SLIDE: the lower/flatter the body sits, the more horizontal momentum bleeds.
     // Kills the "air-hockey" glide once a fighter is off their feet, without snubbing the initial knockback.
     const bodyLow = Math.min(this.V.pelvis.pos.y, this.V.chest.pos.y);
@@ -9216,6 +9435,14 @@ Fighter.prototype.exitRagdollToGetup = function(){
   // pelvis/chest and the frozen everything-else is the exact mechanism of the neck/limb mesh "stretching like
   // a glitch" on every single getup. Real fix: derive neck (and any other future-missing joint) the same way
   // _deriveAux already does for ragdoll, instead of letting a missing key crash the whole snap pass.
+  // P2 A4: save the ragdoll world pose BEFORE the prone snap below overwrites it, so
+  // poseGetup can blend out of the actual landing pose instead of hard-cutting. J.pos
+  // here are world coords (synced from V during ragdoll); POSE keyframes are
+  // root-local, so store them relative to the root just set above. The 0.92 m
+  // one-record pop the audit saw is a stale-_arV recorder read (B9, another lane) —
+  // but the live-J side still hard-cut from the snap; this blend covers the live side.
+  this._p2GetupFrom = {};
+  for (const _p2j of JOINTS){ const _jp = this.J[_p2j]; if (_jp) this._p2GetupFrom[_p2j] = [_jp.pos.x - this.root.position.x, _jp.pos.y - this.root.position.y, _jp.pos.z - this.root.position.z]; }
   const f = POSE.prone;
   for (const j of JOINTS){
     let v = f[j];
@@ -9227,12 +9454,40 @@ Fighter.prototype.exitRagdollToGetup = function(){
   }
   this.ftTgtL.set(...POSE.stance.ftL);
   this.ftTgtR.set(...POSE.stance.ftR);
+  // P4-GLITCH-B4B8B9 (B9): re-seed the rigid-skeleton read path from the snapped
+  // prone pose. worldJoint() returns _arV[name].pos while not ragdoll and
+  // RK_BODY is present — _arV was last driven on the final animated frame
+  // before seedRagdoll and frozen through the whole ragdoll phase, so without
+  // this the first animated frame after getup reads the PRE-RELEASE pose
+  // (audit B9: first getup pelvis bit-identical to the last grabbed frame
+  // before release; falling->getup pelvis jumps 1.29-2.89 m). The live J pose
+  // above is already correct; only the read path is stale. _cj is re-seeded
+  // first (animJoint reads _cj when present), then _arV from animJoint — the
+  // same source _arInit seeds from. pos AND old move together: zero implied
+  // velocity, no fling. _arSmooth is cleared so the Rapier branch of
+  // worldJoint (smoothed _ar) re-seeds instead of smoothing from a stale
+  // cached value; the Rapier bodies themselves are NOT re-seeded here — in
+  // the recorder REAL_PHYS=false so that branch is off and the _arV branch
+  // is the live one. Live-play Rapier staleness is a follow-on, unverified.
+  try {
+    if (this._cj) { for (const j of JOINTS) { if (this._cj[j] && this.J[j]) this._cj[j].copy(this.J[j].pos); } }
+    if (this._arV) {
+      for (const j of JOINTS) {
+        const v = this._arV[j]; if (!v) continue;
+        const wp = this.animJoint(j);
+        v.pos.copy(wp); v.old.copy(wp);
+      }
+    }
+    this._arSmooth = null;
+  } catch (e) {}
 };
 
 Fighter.prototype.poseGetup = function(dt){
   if (typeof this.getupStage!=='number' || isNaN(this.getupStage) || this.getupStage<0) this.getupStage=0;
   if (this.getupStage > GETUP_FRAMES.length-1) this.getupStage = GETUP_FRAMES.length-1;
   const stage = this.getupStage;
+  // P2 A4: the saved landing pose is only for stage 0; drop it once past it.
+  if (stage !== 0) this._p2GetupFrom = null;
   const dur = GETUP_DUR[stage] || 0.4;
   const prog = clamp(this.stateTime / dur, 0, 1);
   const e = smoothstep(prog);
@@ -9252,11 +9507,15 @@ Fighter.prototype.poseGetup = function(dt){
         b = [ lerp(B.chest[0],B.head[0],0.52), lerp(B.chest[1],B.head[1],0.52), lerp(B.chest[2],B.head[2],0.52) ];
       } else continue;
     }
-    this.J[j].set(
-      lerp(a[0], b[0], e),
-      lerp(a[1], b[1], e),
-      lerp(a[2], b[2], e)
-    );
+    // P2 A4: blend out of the saved landing pose over the first 0.5 s of stage 0
+    // (pelvis 0.04 -> standing), instead of hard-cutting from the prone snap.
+    let _p2x = lerp(a[0], b[0], e), _p2y = lerp(a[1], b[1], e), _p2z = lerp(a[2], b[2], e);
+    if (stage === 0 && this._p2GetupFrom && this._p2GetupFrom[j]){
+      const _p2w = smoothstep(clamp(this.stateTime / 0.5, 0, 1));
+      const _p2f = this._p2GetupFrom[j];
+      _p2x = lerp(_p2f[0], _p2x, _p2w); _p2y = lerp(_p2f[1], _p2y, _p2w); _p2z = lerp(_p2f[2], _p2z, _p2w);
+    }
+    this.J[j].set(_p2x, _p2y, _p2z);
   }
   // GETUP PHYSICS LAYER (v74): a real body rising off the floor isn't a clean lerp — it wobbles, catches
   // itself, and has weight. Adds a damped jitter to the SPRING TARGETS (this.J[j].tgt, the same convention
@@ -9675,13 +9934,18 @@ Fighter.prototype.grappleDeliver = function(type, aim){
   // DIRECTION FOLLOWS INPUT: hold BACK during delivery -> throw them BEHIND you (German/back-suplex side),
   // hold FORWARD -> throw them in FRONT; no input -> the bend's natural side.
   let behind = variant.behind;
-  if (aim!==0) behind = (aim < 0);
+  // P3 B6: a rear hold stays rear. grappleVariant('BACK_SUPLEX') returns
+  // behind=true on every branch, so any forward stick press at the deliver
+  // moment used to silently turn a rear waistlock into a forward throw.
+  // aim may only choose the LATERAL component for rear holds (handled
+  // below via _lateralAim / craneTwist); it never inverts behind.
+  if (!variant.behind && aim!==0) behind = (aim < 0);
   // LATERAL AIM: stick sideways at the delivery moment = twist-arc (tornado DDT, angled suplexes)
   const _lateralAim = (this._deliveryJoyZ!=null) ? clamp(this._deliveryJoyZ, -1, 1) : 0;
   if (Math.abs(_lateralAim) > 0.25 && !this.craneTwist) this.craneTwist = _lateralAim * 0.8;
   const front = !behind;
   const placeDir = behind ? -this.dir : this.dir;
-  const d = (aim!==0) ? (aim>0?this.dir:-this.dir) : placeDir;
+  const d = (aim!==0 && !behind) ? (aim>0?this.dir:-this.dir) : placeDir;  // P3 B6: the impulse direction follows the throw side — a rear hold throws behind (placeDir) even when aim points forward.
   if (type==='signature') type = pos.delivery;
   // v120 FIX: VERTICAL_SUPLEX/TIGER_SUPLEX/DRAGON_SUPLEX set delivery:'slam' for damage-tier
   // purposes, but that made the _slamTarget logic below treat them as a downward slam arc (-1)
@@ -9724,6 +9988,21 @@ Fighter.prototype.grappleDeliver = function(type, aim){
   this.state='deliver'; this.stateTime=0;
   this.deliverType = type; this.deliverBehind = behind; this.deliverDir = d;
   this.craneTwist = 0;
+  // P3 B5 (ii): snap the hands onto the grip targets at swing start
+  // (pos+tgt together, J.snap L2635) so there is no spring lag to recover
+  // from. Targets follow GRIP_SPEC like _gripOpp (BACK_SUPLEX: both hands
+  // on the hips); _gripOpp re-aims them every deliver frame after this.
+  try{
+    if (opp && opp.worldJoint && this.root){
+      var _p3GS = (typeof GRIP_SPEC!=='undefined') ? (GRIP_SPEC[this.grapplePos] || GRIP_SPEC.slam) : null;
+      var _p3Ka = (_p3GS && _p3GS.a) || 'hipL', _p3Kb = (_p3GS && (_p3GS.b || _p3GS.a)) || 'hipR';
+      this.root.updateMatrixWorld(true);
+      _grabGrip.copy(opp.worldJoint(_p3Ka)); this.root.worldToLocal(_grabGrip);
+      this.J.haL.snap(_grabGrip.x, _grabGrip.y, _grabGrip.z + 0.04);
+      _grabGrip.copy(opp.worldJoint(_p3Kb)); this.root.worldToLocal(_grabGrip);
+      this.J.haR.snap(_grabGrip.x, _grabGrip.y, _grabGrip.z - 0.04);
+    }
+  }catch(e){}
 };
 // back-compat
 Fighter.prototype.executeThrow = function(slam){ this.grappleDeliver(slam?'slam':'thrust', this.grappleAim); };
@@ -9837,10 +10116,14 @@ Fighter.prototype.poseDeliver = function(dt){
     let _aw=0.66;
     try{ const _m0=(GRAPPLE_POSITIONS[this.grapplePos]||{}).mocap, _c0=_m0&&typeof STUDIO!=='undefined'&&STUDIO.clips&&STUDIO.clips[_m0.DELIVER];
          if(_c0 && _c0.dur>0.05 && window.CLIP_RATE!==false) _aw=Math.max(0.45, Math.min(2.2, _c0.dur)); }catch(e){}
+    // __P1_SWING_SHAPE__ A2: german runs the GS6 DELIVER shape (243 fr @60fps = 4.05 s) compressed to 1.35 s — 4.05 s is too long for a game move, 0.66 s was 6x too short. Release phase is scale-invariant, so 0.2222 stands on the new clock: release at 0.30 s with the pitch sweep done.
+    if (this.deliverType==='german' && window.CLIP_RATE!==false) _aw=1.35;
     this._deliverWin=_aw;
   }
   this._dwT=this.stateTime;
   const t=this.stateTime, actDur=this._deliverWin||0.66, holdDur=0.42, dur=actDur+holdDur, ph=clamp(t/actDur,0,1);
+  // __P1_SWING_SHAPE__ A2: the victim kin's phase, stored by _slamVictimKin on the attacker (this._slamKinPh). Release gates on IT, not on this pose's ph — the two are the same number now that the clocks are shared, but the gate reads the kin's value so the pitch sweep provably completes before release. Falls back to ph on the first deliver frame, before the victim has run once.
+  const _kinPh = (this._slamKinPh!=null ? this._slamKinPh : ph);
   // v70 grapple-deepening (brick 2): the throw plays over actDur, then the deliverer HOLDS a
   // follow-through beat over holdDur before idle — posing on the finish instead of snapping upright.
   let arc;
@@ -9852,21 +10135,29 @@ Fighter.prototype.poseDeliver = function(dt){
   const _mcd = (GRAPPLE_POSITIONS[this.grapplePos]||{}).mocap;
   if (_mcd && typeof STUDIO!=='undefined' && STUDIO.clips && STUDIO.clips[_mcd.DELIVER] && window.studioApplyClipPose){
     try{
-      if(this._slamPending){ this.craneLift = lerp(this.craneLift||0, this._slamTarget||0, clamp(dt*7,0,1)); if(ph>=this._releasePhase()) this._releaseSlam(); }
+      if(this._slamPending){ this.craneLift = lerp(this.craneLift||0, this._slamTarget||0, clamp(dt*7,0,1)); if(ph>=this._releasePhase() && _kinPh>=this._releasePhase()) this._releaseSlam(); }  // __P1_SWING_SHAPE__ A2: gated on the victim kin's phase
       this.root.position.set(this.x, RING.floorY + (this.zoneY||0), this.z); this.root.rotation.y=this.facing;  // v120 FIX: zone-aware
       window.studioApplyClipPose(this, STUDIO.clips[_mcd.DELIVER], ph);
+      // P3 B5 (i): drive the victim FIRST — _slamVictimKin is idempotent
+      // within a frame (same by.stateTime on both calls), so the grip below
+      // reads the victim's CURRENT anchor pose instead of the previous
+      // frame's. The main loop (L15087) updates the attacker before the
+      // victim; this is the victim-first update, done locally in deliver.
+      try{ var _p3o = this._slam.opp; if (_p3o && !_p3o.ragdoll && typeof _p3o._slamVictimKin==='function') _p3o._slamVictimKin(this, GRAPPLE_POSITIONS[this.grapplePos]||GRAPPLE_POSITIONS.STANDARD, this.forward()); }catch(e){}
       if(this._slamPending && this._slam && this._slam.opp){ this._gripOpp(this._slam.opp, type); }
       if (t>=dur){ if(this._slamPending) this._releaseSlam(); this.state='idle'; this.stateTime=0; this.deliverType=null; }
       return;
     }catch(e){ window.__logErr&&window.__logErr('mocapDeliver',e); }
   }
-  if(this._slamPending){ this.craneLift = lerp(this.craneLift||0, this._slamTarget||0, clamp(dt*7,0,1)); if(ph>=this._releasePhase()) this._releaseSlam(); }
+  if(this._slamPending){ this.craneLift = lerp(this.craneLift||0, this._slamTarget||0, clamp(dt*7,0,1)); if(ph>=this._releasePhase() && _kinPh>=this._releasePhase()) this._releaseSlam(); }  // __P1_SWING_SHAPE__ A2: gated on the victim kin's phase
   this.root.position.set(this.x, RING.floorY + (this.zoneY||0), this.z); this.root.rotation.y=this.facing;  // v120 FIX: zone-aware
   if (type==='toss'||type==='german'||type==='vsuplex'){
     // GERMAN/SUPLEX BRIDGE — arch hard backward, weight on the back, then settle (all suplex finishers bridge, not crouch)
     this.J.pelvis.set(-0.10*arc, 0.92+0.10*arc, 0);
     this.J.chest.set(-0.18*arc, 1.30+0.04*arc, 0);
     this.J.head.set(-0.22*arc, 1.60, 0);
+    // __P1_SWING_SHAPE__ A1: GERMAN bridge from the real clip — attacker torso 3->5->88->91 deg (GS6 f99/f120/f140/f153). The lines above cap the lean at ~11 deg; this re-aims chest/head about the pelvis by the keyed bridge angle. Pelvis height stays on the existing arc code.
+    if (type==='german'){ var _p1bt=_p1Gs6Key(ph).atk; var _p1bp=this.J.pelvis.tgt; var _p1bc=_p1RotXY(-0.08, 0.38, _p1bt); var _p1bh=_p1RotXY(-0.12, 0.68, _p1bt); this.J.chest.set(_p1bp.x+_p1bc[0], _p1bp.y+_p1bc[1], 0); this.J.head.set(_p1bp.x+_p1bh[0], _p1bp.y+_p1bh[1], 0); }
     this.J.haL.set(0.30*arc,1.20-0.2*arc, 0.34); this.J.haR.set(0.30*arc,1.20-0.2*arc,-0.34);  // hooking the waist
     this.J.ftL.set(0.05,0.05,0.18); this.J.ftR.set(0.05,0.05,-0.18);
     this.J.knL.set(0.10,0.40-0.12*arc,0.16); this.J.knR.set(0.10,0.40-0.12*arc,-0.16);
@@ -9937,6 +10228,8 @@ Fighter.prototype.poseDeliver = function(dt){
     this.J.head.x   += 0.035*_f;
     this.lean = (this.lean||0) * (1 - 0.4*_f);
   }
+  // P3 B5 (i): drive the victim FIRST (same note as the mocap branch above).
+  try{ var _p3o = this._slam.opp; if (_p3o && !_p3o.ragdoll && typeof _p3o._slamVictimKin==='function') _p3o._slamVictimKin(this, GRAPPLE_POSITIONS[this.grapplePos]||GRAPPLE_POSITIONS.STANDARD, this.forward()); }catch(e){}
   if(this._slamPending && this._slam && this._slam.opp){ this._gripOpp(this._slam.opp, type); }  // HOLD them through the throw
   if (t>=dur){ if(this._slamPending) this._releaseSlam(); this.state='idle'; this.stateTime=0; this.deliverType=null; }
 };
@@ -10151,6 +10444,27 @@ Fighter.prototype.poseGrab = function(dt){
       this.J.elR.set(0.24, 0.92 + p*0.24, -0.22);
       this.J.knL.set(0.12, 0.40 - sq*0.10, 0.15);
       this.J.knR.set(0.12, 0.40 - sq*0.12, -0.15);
+      // P2 A6: set the neck AND the head explicitly — the head was never set in this
+      // branch, and the neck is never set by ANY pose (no J.neck.set anywhere in the
+      // file): its target sat at a stale ~0.99, carried from before the grab, while the
+      // chest sat at 1.26 — so BONELOCK's neck->head clamp dragged the head target onto
+      // a 0.18 m sphere around the folded neck and the head rendered at pelvis height
+      // through the whole lift (live probe p2_a6_probe_2026-12-04T09-08-03-962Z.json:
+      // head 0.14 m above pelvis at render, neck target 0.991, head target clamped
+      // 1.60 -> ~1.10 by enforce). Head exactly 0.60 m above the pelvis at every sq
+      // (source GS6 lift: head 0.60-0.69 m above pelvis, max lean 28.5 deg); neck midway
+      // on the chest->head line so the bone clamps (neck->head 0.18, chest->neck 0.19)
+      // have nothing to correct. Snap both on the first stage-2 frame (stateTime resets
+      // to 0 on the stage change, player drive and AI auto-advance alike) so the lift
+      // starts from the pose instead of unfolding out of the fold over ~0.3 s; set every
+      // frame after, so the stage-2 strain wrapper's per-frame drag cannot ratchet the
+      // target down again.
+      this.J.neck.set(-sq*0.11 + p*0.02, 1.37 - sq*0.09, 0);
+      this.J.head.set(-sq*0.12 + p*0.02, 1.48 - sq*0.10, 0);
+      if (this.stateTime < 0.09){
+        this.J.neck.snap(-sq*0.11 + p*0.02, 1.37 - sq*0.09, 0);
+        this.J.head.snap(-sq*0.12 + p*0.02, 1.48 - sq*0.10, 0);
+      }
     } else {
       // DEFAULT: generic squat-and-hoist
       this.J.pelvis.set(0.02, 0.86 - sq*0.12 + p*0.04, 0);
@@ -10291,6 +10605,12 @@ Fighter.prototype.poseGrab = function(dt){
     const _csR = Math.max(0, -Math.sin(_cs * 0.85)) * 0.055;   // right heel lifts on opposite
     this.J.ftL.set(0.05 - br*0.20, 0.05 + _csL, 0.16 + br*0.04);
     this.J.ftR.set(0.05 - br*0.20, 0.05 + _csR, -0.16 - br*0.04);
+    // P2 A5: let the gait own the feet in stage 3 — planted-foot world-lock, 0.46 m
+    // stride, 0.17 m swing lift — instead of the fixed local offsets + heel bob above
+    // (kept, but overwritten by the gait by design). Called with walking=true so
+    // solveFootIK skips its own _ikLastX auto-advance: no double-count with the
+    // walkPhase advance in move2D's carry branch.
+    this.solveFootIK(dt, true);
   } else {
     // release recover
     this.poseGuard(dt,false);
@@ -10500,10 +10820,19 @@ const GRIP_SPEC = {
 Fighter.prototype._gripOpp = function(opp, type){
   if(!opp || !opp.worldJoint) return false;
   const G = GRIP_SPEC[this.grapplePos] || GRIP_SPEC[type] || GRIP_SPEC.slam;
+  // P3 B5 (iii): during deliver the grip target is read off the CLEAN
+  // animated skeleton (animJoint: the _cj/J pose poseDeliver just drove
+  // from the chest anchor), never off worldJoint — worldJoint can return
+  // the raw Verlet _arV particle (L3391), a body the live game never
+  // renders, one frame stale. poseDeliver pre-drives the victim through
+  // _slamVictimKin before calling here, so the animJoint read IS the
+  // chest-anchor pose: hands and victim share one moving frame.
+  var _p3Deliv = (this.state==='deliver' && this._slam && this._slam.opp===opp);
+  var _p3WJ = function(n){ return (_p3Deliv && opp.animJoint) ? opp.animJoint(n) : opp.worldJoint(n); };
   this.root.updateMatrixWorld(true);
-  _grabGrip.copy(opp.worldJoint(G.a)); this.root.worldToLocal(_grabGrip);
+  _grabGrip.copy(_p3WJ(G.a)); this.root.worldToLocal(_grabGrip);
   const ax=_grabGrip.x, ay=_grabGrip.y, az=_grabGrip.z;
-  _grabGrip.copy(opp.worldJoint(G.b||G.a)); this.root.worldToLocal(_grabGrip);
+  _grabGrip.copy(_p3WJ(G.b||G.a)); this.root.worldToLocal(_grabGrip);
   const bx=_grabGrip.x, by2=_grabGrip.y, bz=_grabGrip.z;
 
   if(G.one){
@@ -10565,6 +10894,11 @@ Fighter.prototype._gripOpp = function(opp, type){
     this.J.elL.set(ax*0.58+0.04, (ay+1.10)*0.5, Math.max(0.08, az*0.6+0.04));
     this.J.elR.set(bx*0.58+0.04, (by2+1.10)*0.5, Math.min(-0.08, bz*0.6-0.04));
   }
+  // P3 B5 (iii): during deliver the grip is a CONSTRAINT, not a chase —
+  // pin the hands (pos+tgt together, J.snap) onto the anchor-derived
+  // target the branches above just computed, so there is no spring lag to
+  // recover from. Outside deliver the spring behaviour is unchanged.
+  if (_p3Deliv){ try{ this.J.haL.snap(this.J.haL.tgt.x, this.J.haL.tgt.y, this.J.haL.tgt.z); this.J.haR.snap(this.J.haR.tgt.x, this.J.haR.tgt.y, this.J.haR.tgt.z); }catch(e){} }
   return true;
 };
 // ===== PER-MOVE DELIVERY KINEMATICS — each throw drives the held body along its OWN path =====
@@ -10588,9 +10922,55 @@ const DELIVERY_KIN = {
   // RINGTOSS: whipped OUTWARD over the top rope (or off the apron) to the floor — wide flat arc, no inversion
   ringtoss: { yTop:1.18, yMat:-0.78, pTop:0.05, pMat:0.85, fwd:1.35, over:true },
 };
+// __P1_SWING_SHAPE__ A1 fallback — GS6 swing shape, phase-keyed from the REAL clip (German Suplex 6, motion 50984, DELIVER [99,342], 60 fps).
+// Measured 2026-12-04 by FK on stages/pairs/2k26_2k26_german_suplex_6.json (build_full.fk_pair_full, same path as the full-move lane's join):
+//   frame:                          f99    f120   f140   f153 (impact)
+//   victim torso from vertical:     9.5    13.1   60.2   109.9 deg -> pitch rad below
+//   victim arm spread (m):          0.27   0.30   0.54   0.17   (hands stay clasped at the waist through the swing; the >=0.80 m fling is POST-impact, f210: 0.90 m)
+//   victim knee interior (deg):     147    88     141    156
+//   victim spine bend (deg):        23.5   38.6   38.9   27.0
+//   attacker torso from vertical:   3.4    5.0    87.7   91.1 deg -> atk rad below (the bridge)
+// ph is the SHARED deliver phase 0..1 (stateTime/_deliverWin); clip phase == engine phase because release sits at 0.2222 in both.
+// These keys apply ONLY when no real clip is resident (see _p1Gs6HasMocap); a bound STUDIO / BANNON_MOCAP clip always wins.
+const GS6_SWING_KEYS = [
+  { ph: 0,      pitch: 0.166, arm: 0.27, knee: 147, spine: 23.5, atk: 0.059 },
+  { ph: 0.0864, pitch: 0.229, arm: 0.30, knee: 88,  spine: 38.6, atk: 0.087 },
+  { ph: 0.1687, pitch: 1.051, arm: 0.54, knee: 141, spine: 38.9, atk: 1.531 },
+  { ph: 0.2222, pitch: 1.918, arm: 0.17, knee: 156, spine: 27.0, atk: 1.590 }
+];
+function _p1Gs6Key(ph){
+  var p = (ph==null||!isFinite(ph)) ? 0 : (ph<0?0:(ph>1?1:ph));
+  var K = GS6_SWING_KEYS, i = 0;
+  while (i < K.length-2 && p > K[i+1].ph) i++;
+  var a = K[i], b = K[i+1], f = (p-a.ph)/Math.max(0.0001, b.ph-a.ph); f = f<0?0:(f>1?1:f);
+  var o = { ph: p };
+  for (var k in a){ if (k==='ph') continue; o[k] = a[k]+(b[k]-a[k])*f; }
+  return o;
+}
+function _p1Gs6HasMocap(by){
+  try{ return !!(window.BANNON_MOCAP && window.BANNON_MOCAP.ready && window.BANNON_MOCAP.match(by && by.grapplePos)); }catch(e){ return false; }
+}
+function _p1RotXY(x, y, a){ var c=Math.cos(a), s=Math.sin(a); return [x*c - y*s, x*s + y*c]; }  // CCW in the x/y plane: +y tips toward -x (backward arch)
+function _p1BendKnee(f, hipN, knN, ankN, ftN, targetDeg){
+  // Rotate the shin (ankle + foot) about the knee until the hip-knee-ankle interior angle hits targetDeg.
+  // Lengths are preserved (pure rotation), so no bone stretches; |rotation| capped at 1.2 rad/frame.
+  try{
+    var Hj=f.J[hipN], Kj=f.J[knN], Aj=f.J[ankN], Fj=f.J[ftN]; if(!Hj||!Kj||!Aj) return;
+    var H=Hj.tgt||Hj.pos, K=Kj.tgt||Kj.pos, A=Aj.tgt||Aj.pos; if(!H||!K||!A) return;
+    var ux=H.x-K.x, uy=H.y-K.y, vx=A.x-K.x, vy=A.y-K.y;
+    var lu=Math.hypot(ux,uy), lv=Math.hypot(vx,vy); if(lu<1e-6||lv<1e-6) return;
+    var cur=Math.acos(Math.max(-1,Math.min(1,(ux*vx+uy*vy)/(lu*lv))))*180/Math.PI;
+    var d=(cur-targetDeg)*Math.PI/180; if(Math.abs(d)<0.01) return; if(Math.abs(d)>1.2) d=Math.sign(d)*1.2;
+    var cr=vx*uy-vy*ux, s=(cr>=0?1:-1), a=s*d, rA=_p1RotXY(vx,vy,a);
+    Aj.set(K.x+rA[0], K.y+rA[1], A.z);
+    if(Fj){ var F=Fj.tgt||Fj.pos; var rF=_p1RotXY(F.x-K.x, F.y-K.y, a); Fj.set(K.x+rF[0], K.y+rF[1], F.z); }
+  }catch(e){}
+}
+
 Fighter.prototype._slamVictimKin = function(by, pos, f){
   const K = DELIVERY_KIN[by.deliverType] || DELIVERY_KIN.slam;
-  const ph = clamp(by.stateTime/(0.72*((by._deliverWin||0.66)/0.66)), 0, 1);   // same clip-rate window as the deliverer (0.72 s when none bound)
+  const ph = clamp(by.stateTime/(by._deliverWin||0.66), 0, 1);   // __P1_SWING_SHAPE__ A2: ONE shared swing clock — ph runs 0..1 over the deliverer's own _deliverWin (was 0.72 s scaled, so the victim kin finished ~9% late)
+  by._slamKinPh = ph;   // __P1_SWING_SHAPE__ A2: poseDeliver's release gate reads this (one frame stale at most — the safe direction)
   const e  = K.over ? Math.sin(ph*Math.PI) : ph*ph*(3-2*ph);   // up-and-over hump, or smoothstep down
   const _cl = clamp(by.craneLift||0, -1, 1), _ct = clamp(by.craneTwist||0, -1.5, 1.5);   // YOUR forklift shapes the visual path
   // FORKLIFT DEEP VARIANCE — each delivery type reads the bend DIFFERENTLY (Prompt 7)
@@ -10612,6 +10992,9 @@ Fighter.prototype._slamVictimKin = function(by, pos, f){
   // stability guard below now steps aside during grapples, so this fast lift is no longer throttled.
   const upOff  = lerp(K.yTop*_yTopMod*(1 + _cl*0.22), K.yMat*_yMatMod, e);
   const fwdOff = K.fwd * _fwdMod * (by.deliverBehind ? -1 : 1) * (1 - _cl*0.35);
+  // P3 B3: working copies the swing correction eases (below); fwdOff itself
+  // stays the procedural value, so an undirected swing is byte-identical.
+  let _p3FwdOff = fwdOff, _p3LatOff = 0;
 
   let pitch  = (lerp(K.pTop, K.pMat, ph) + _cl*0.5*(1-ph)) * (VFLIP[by.deliverType]||1) * _pitchMod;
   // v140: when a captured mocap clip matches this move, drive the victim's inversion from the REAL up_y curve
@@ -10624,10 +11007,44 @@ Fighter.prototype._slamVictimKin = function(by, pos, f){
       pitch = Math.acos(Math.max(-1, Math.min(1, -_uy))) * (VFLIP[by.deliverType]||1) * _pitchMod;
     }
   }
+  // __P1_SWING_SHAPE__ A1 fallback: no resident clip -> the swing pitch comes from the real GS6 phase keys (FK-measured, motion 50984), not the procedural lerp that started the victim tipped -76 deg forward. Keys win over the procedural pitch but NOT over a real clip: _p1Gs6HasMocap is true only when BANNON_MOCAP actually has the clip loaded.
+  if (by.deliverType==='german' && !_p1Gs6HasMocap(by)) pitch = _p1Gs6Key(ph).pitch * (VFLIP[by.deliverType]||1);
   by.root.updateMatrixWorld(true); _grpAnchor.copy(by.J.chest.pos); by.root.localToWorld(_grpAnchor);
   const _lw = _ct*0.35*_twistBoost*Math.sin(ph*Math.PI);                                  // TWIST curves the body through the swing
-  this.x = _grpAnchor.x + f.x*((pos.off||0)+fwdOff) + (-f.z)*_lw;
-  this.z = _grpAnchor.z + f.z*((pos.off||0)+fwdOff) + ( f.x)*_lw;
+  // P3 B3: pre-release swing correction — the directed in-ring target is
+  // stamped onto the swing itself instead of translated post-release. The
+  // correction eases toward the residual (called spot minus the uncorrected
+  // swing endpoint, split into forward/lateral components) at most 0.10 m
+  // per attacker frame, stepped at most once per distinct by.stateTime, so
+  // the pre-drive call in poseDeliver and the victim's own poseGrabbed call
+  // cannot double-step it. Ring-outs skip this (that path already guides).
+  if (by._slam && by._slam.dirTarget && !by._slam.dirTarget.ringOut){
+    var _p3Tgt = by._slam.dirTarget;
+    var _p3Bx = _grpAnchor.x + f.x*((pos.off||0)+fwdOff);
+    var _p3Bz = _grpAnchor.z + f.z*((pos.off||0)+fwdOff);
+    var _p3Rx = _p3Tgt.x - _p3Bx, _p3Rz = _p3Tgt.z - _p3Bz;
+    var _p3NeedF = _p3Rx*f.x + _p3Rz*f.z;
+    var _p3NeedL = _p3Rx*(-f.z) + _p3Rz*(f.x);
+    var _p3S = by._slam;
+    if (_p3S._p3FwdCorr == null){ _p3S._p3FwdCorr = 0; _p3S._p3LatCorr = 0; }
+    if (_p3S._p3CorrT !== by.stateTime){
+      _p3S._p3CorrT = by.stateTime;
+      _p3S._p3FwdCorr += clamp(_p3NeedF - _p3S._p3FwdCorr, -0.10, 0.10);
+      _p3S._p3LatCorr += clamp(_p3NeedL - _p3S._p3LatCorr, -0.10, 0.10);
+    }
+    _p3FwdOff = fwdOff + _p3S._p3FwdCorr; _p3LatOff = _p3S._p3LatCorr;
+  }
+  // P3 B2 (gs3 -> 4): the swing re-anchors the victim off the carry —
+  // blend the root in from the carry pose over the first 0.2 s of the
+  // deliver instead of teleporting it (measured 0.7-1.17 m at gs3 -> 4).
+  // Captured once per _slam, on the first _slamVictimKin call of the
+  // deliver (the poseDeliver pre-drive call captures the carry pose).
+  var _p3SwX = _grpAnchor.x + f.x*((pos.off||0)+_p3FwdOff) + (-f.z)*(_lw+_p3LatOff);
+  var _p3SwZ = _grpAnchor.z + f.z*((pos.off||0)+_p3FwdOff) + ( f.x)*(_lw+_p3LatOff);
+  if (this._p3SwingMark !== by._slam){ this._p3SwingFrom = { x:this.x, z:this.z, y:(this.root ? this.root.position.y : 0) }; this._p3SwingMark = by._slam; }
+  var _p3Sw = smoothstep(clamp(by.stateTime/0.2, 0, 1));
+  this.x = lerp(this._p3SwingFrom.x, _p3SwX, _p3Sw);
+  this.z = lerp(this._p3SwingFrom.z, _p3SwZ, _p3Sw);
   // ROPE PHYSICS: the rope rule binds the deliver path too — a mid-band body
   // driven by a direct position set must not ghost through the rope plane.
   // Pelvis height is read off the LIVE joints (previous frame's root-relative
@@ -10642,7 +11059,12 @@ Fighter.prototype._slamVictimKin = function(by, pos, f){
       if (this.x >  _rx) this.x =  _rx; else if (this.x < -_rx) this.x = -_rx;
       if (this.z >  _rz) this.z =  _rz; else if (this.z < -_rz) this.z = -_rz; } }
   this.facing = by.facing + pos.oppYaw;
-  this.root.position.set(this.x, RING.floorY + Math.max(0.10, upOff), this.z);
+  // __P1_SWING_SHAPE__ A3: upOff is a PELVIS height above the mat (DELIVERY_KIN header: "y = height above the mat"), not a root height. The old code set root.y = upOff, so the pelvis sat upOff + ~0.90 m local — nearly a metre too high, the main source of the 2.92 m toss peak. Root now sits at pelvis-minus-local-pelvis.
+  var _p1PelvisLocal = (this.J && this.J.pelvis && this.J.pelvis.pos) ? this.J.pelvis.pos.y : 0.90;
+  var _p1RootY = RING.floorY + Math.max(0.10, upOff - _p1PelvisLocal);
+  // ... and the pelvis stays tethered to the attacker's chest anchor through the whole swing (same vertical window the carry tether uses: anchor.y -1.15..+0.95), so the swing cannot detach from the grip that carried it in.
+  try{ if (_grpAnchor && isFinite(_grpAnchor.y)){ var _p1Lo=_grpAnchor.y-1.15, _p1Hi=_grpAnchor.y+0.95, _p1py=_p1RootY+_p1PelvisLocal; if (_p1py<_p1Lo) _p1RootY=_p1Lo-_p1PelvisLocal; else if (_p1py>_p1Hi) _p1RootY=_p1Hi-_p1PelvisLocal; } }catch(e){}
+  this.root.position.set(this.x, lerp(this._p3SwingFrom.y, _p1RootY, _p3Sw), this.z);  // P3 B2: Y rides the same 0.2 s gs3->4 blend as X/Z (from the carry height) — re-anchored by coordinator 2026-12-04 onto P1 E5c's replacement (P1 fixes the upOff double-count on this line first); the blend target is P1's corrected root Y, not the old upOff expression.
   this.root.rotation.y = this.facing;
   let _vD=false;
   try{ const _vS=(GRAPPLE_POSITIONS[by.grapplePos]||{}).mocap;
@@ -10650,6 +11072,14 @@ Fighter.prototype._slamVictimKin = function(by, pos, f){
       window.studioApplyClipPose(this, STUDIO.clips[_vS.v.DELIVER], ph); _vD=true; } }catch(e){}
   if(!_vD){ const sp = pos.slave, pcx=sp.pelvis[0], pcy=sp.pelvis[1], cs=Math.cos(pitch), sn=Math.sin(pitch);
   for (const j of JOINTS){ const v=sp[j]; if(!v) continue; const dx=v[0]-pcx, dy=v[1]-pcy; this.J[j].set(pcx+dx*cs-dy*sn, pcy+dx*sn+dy*cs, v[2]); } }
+  // __P1_SWING_SHAPE__ A1 fallback shape keys (arms/knees/spine) — same guard as the pitch keys: german, no resident clip, procedural pose only (_vD false).
+  if (!_vD && by.deliverType==='german' && !_p1Gs6HasMocap(by)){
+    try{ var _p1k = _p1Gs6Key(ph);
+      if (this.J.haL && this.J.haR){ var _p1hz=_p1k.arm/2, _p1hl=this.J.haL.tgt||this.J.haL.pos, _p1hr=this.J.haR.tgt||this.J.haR.pos; this.J.haL.set(_p1hl.x, _p1hl.y, _p1hz); this.J.haR.set(_p1hr.x, _p1hr.y, -_p1hz); }
+      if (this.J.head && this.J.chest){ var _p1sd=(_p1k.spine-4)*Math.PI/180, _p1hx=this.J.head.tgt.x-this.J.chest.tgt.x, _p1hy=this.J.head.tgt.y-this.J.chest.tgt.y, _p1r=_p1RotXY(_p1hx,_p1hy,_p1sd); this.J.head.set(this.J.chest.tgt.x+_p1r[0], this.J.chest.tgt.y+_p1r[1], this.J.head.tgt.z); }
+      _p1BendKnee(this, 'hipL','knL','ankL','ftL', _p1k.knee); _p1BendKnee(this, 'hipR','knR','ankR','ftR', _p1k.knee);
+    }catch(e){}
+  }
 };
 Fighter.prototype.poseGrabbed = function(dt){
   this.grabTimer += dt;
@@ -10658,7 +11088,21 @@ Fighter.prototype.poseGrabbed = function(dt){
   if (!by || (!by.grappling && by.state!=='deliver')){ if(!this.ragdoll){ this.state='idle'; this.stateTime=0; this.grabbedBy=null; } return; }
   const st = by.grappleStage;
   // position the held fighter relative to the grabber
-  this.facing = by.facing; this.dir = by.dir;
+  // P3 B2: facing is LERPED toward the hold facing over the lift (shortest
+  // arc), never assigned in one frame — the old assignment spun the victim
+  // +pi in a single step at the lock-up -> lift flip (d6). Stage 1 and
+  // stage 3 track fast (dt*8); stage 2 eases across liftDur (0.85 s for
+  // BACK_SUPLEX). The stage >=2 branch's own one-frame facing assignment
+  // is deleted below; this is now the only facing write in poseGrabbed.
+  this.dir = by.dir;
+  { var _p3FaceTgt = by.facing + ((st>=2) ? (((GRAPPLE_POSITIONS[by.grapplePos]||{}).oppYaw)||0) : 0);
+    var _p3Fd = _p3FaceTgt - this.facing;
+    if (isFinite(_p3Fd)){
+      while (_p3Fd > Math.PI) _p3Fd -= 2*Math.PI;
+      while (_p3Fd < -Math.PI) _p3Fd += 2*Math.PI;
+      var _p3LiftDur = (st===2) ? (((GRAPPLE_POSITIONS[by.grapplePos]||{}).liftDur)||0.55) : 0;
+      var _p3Fk = (st===2) ? Math.min(1, dt*3.0/Math.max(0.2,_p3LiftDur)) : Math.min(1, dt*8);
+      this.facing += _p3Fd * _p3Fk; } }
   if (st===1){
     // bent into the lockup, feet planted
     // LOCK-UP SPACING IS DERIVED FROM THE BODIES, NOT A CONSTANT. It was a flat 0.85 m, and
@@ -10671,7 +11115,30 @@ Fighter.prototype.poseGrabbed = function(dt){
     // is exactly the old behaviour, and with no model bound it returns 0.85 unchanged.
     var _lg = 0.85;
     try{ if (window.BANNON_GRIPIK && window.BANNON_GRIPIK.lockupGap) _lg = window.BANNON_GRIPIK.lockupGap(by, this); }catch(e){}
-    this.x = lerp(this.x, by.x + by.dir*_lg, Math.min(1,dt*10)); this.z = by.z;
+    // P3 B5: lockupGap returns the 0.85 fallback whenever no GLB is bound
+    // (the probe's procedural bodies), which parks the men further apart than
+    // an arm is long — the grip target is out of reach on 100% of lock-up
+    // frames, short by 0.31 m. When lockupGap did not fire (no lastGap
+    // recorded — ST.lastGap is set only inside lockupGap), derive _lg from
+    // the measured arm instead, with lockupGap's own formula (reach*0.95 +
+    // 0.10 clearance, floored at 0.35 m): the bound-GLB arm is 0.43 m
+    // (grapple_contact.cjs), so 0.43*0.95+0.10 = 0.51 m. With no measurement
+    // at all, 0.51 m is the constant. A lockupGap that DID fire is trusted.
+    try{
+      var _p3Fired = false, _p3Arm = 0;
+      if (window.BANNON_GRIPIK && window.BANNON_GRIPIK.stats){
+        var _p3St = window.BANNON_GRIPIK.stats();
+        if (_p3St){ _p3Fired = (typeof _p3St.lastGap === 'number'); if (_p3St.reach && _p3St.reach.armLen) _p3Arm = +_p3St.reach.armLen || 0; }
+      }
+      if (!_p3Fired){ _lg = (_p3Arm > 0) ? clamp(_p3Arm*0.95 + 0.10, 0.35, 0.85) : 0.51; }
+    }catch(e){}
+    // P3 B2: park the lock-up on the SAME chest anchor the carry uses
+    // (below), not on the attacker's root — the root-vs-chest convention
+    // switch at the flip was half the ~1.1 m snap. The offset (_lg) is the
+    // lock-up distance; the lift eases it to the carry gap over liftDur.
+    by.root.updateMatrixWorld(true); _grpAnchor.copy(by.J.chest.pos); by.root.localToWorld(_grpAnchor);
+    { var _p3f1 = by.forward(); this.x = lerp(this.x, _grpAnchor.x + _p3f1.x*_lg, Math.min(1,dt*10)); this.z = lerp(this.z, _grpAnchor.z + _p3f1.z*_lg, Math.min(1,dt*10)); }
+    this._p3LockGap = _lg;
     this.root.position.set(this.x, RING.floorY + (this.zoneY||0), this.z); this.root.rotation.y=this.facing;  // v120 FIX: zone-aware
     this.J.pelvis.set(-0.05,0.86,0); this.J.chest.set(-0.16,1.18,0); this.J.head.set(-0.26,1.48,0);
     // MUTUAL GRIP: the held body holds BACK — hands brace on the attacker (shoulder/chest), not floating air
@@ -10721,15 +11188,34 @@ Fighter.prototype.poseGrabbed = function(dt){
     // so the two move as ONE body instead of two separate ones drifting apart.
     by.root.updateMatrixWorld(true); _grpAnchor.copy(by.J.chest.pos); by.root.localToWorld(_grpAnchor);
     var _gap = baseOff + fwdOff; const _GM=(window.GRAP_MAX_GAP!=null?window.GRAP_MAX_GAP:0.30); if(_gap>_GM)_gap=_GM; else if(_gap<-_GM)_gap=-_GM;   // FLUSH HOLD: tight cap — bodies pressed together, no floating gap across any grapple
-    const tx = _grpAnchor.x + f.x*_gap, tz = _grpAnchor.z + f.z*_gap;
-    this.x = tx; this.z = tz;   // tight — no lerp lag, no drift during 360s / lifts / bends
-    this.facing = by.facing + pos.oppYaw;
+    // P3 B2: ONE anchor from stage 1 — the offset eases from the lock-up
+    // distance (this._p3LockGap, parked by stage 1 on this same chest
+    // anchor) to the carry gap over liftDur, so the stage 1 -> 2 flip moves
+    // the victim 0 m by construction instead of ~1.1 m (d1 1.167 m,
+    // d2 1.294 m, d3 1.200 m). The same ease covers the 2 -> 3 flip
+    // (progress reaches 1 by the end of the lift; stage 3 holds it at 1).
+    // After the lift settles, the root is set tight every frame exactly as
+    // before — no lerp lag, no drift in 360s.
+    if (this._p3LockGap == null) this._p3LockGap = 0.85;
+    var _p3LiftDur2 = (pos.liftDur || 0.55);
+    var _p3Prog = (st===2) ? smoothstep(clamp(by.stateTime/_p3LiftDur2, 0, 1)) : 1;
+    var _p3Off = lerp(this._p3LockGap, _gap, _p3Prog);
+    const tx = _grpAnchor.x + f.x*_p3Off, tz = _grpAnchor.z + f.z*_p3Off;
+    // P3 B2: settle window — for the first 0.2 s of the lift the root lerps
+    // toward the eased target (kills any residual step if the lock-up park
+    // and the lift anchor ever disagree); after that it is set tight.
+    if (st===2 && by.stateTime < 0.2){ var _p3K = Math.min(1, dt*12); this.x = lerp(this.x, tx, _p3K); this.z = lerp(this.z, tz, _p3K); }
+    else { this.x = tx; this.z = tz; }
+    // (facing is lerped at the top of poseGrabbed; the old one-frame
+    // assignment `this.facing = by.facing + pos.oppYaw` lived here.)
     const ease = st===2 ? clamp(by.stateTime/0.5,0,1) : 1;
     const _ry = RING.floorY + upOff, _restY = RING.floorY + 0.04;   // floor-based carry height (XZ still glued to the attacker's chest for connection)
     // GRAPPLE LOCK (F = k*x - c*v): the body settles into the hold like a heavy industrial spring, critically damped.
     var _tgtY = Math.max(_restY, lerp(_restY, _ry, ease));            // desired carry height = the spring's rest target
+    // __P1_SWING_SHAPE__ B12: cap the GERMAN carry at the source apex — victim pelvis 1.346 m at GS6 DELIVER f99. Root target = apex minus the ~0.90 m local pelvis (REST pelvis y). The spring-overshoot clamp below enforces the same cap on _lockY itself.
+    if (by.grapplePos==='BACK_SUPLEX'){ var _p1CapY = RING.floorY + 1.346 - 0.90; if (_tgtY > _p1CapY) _tgtY = _p1CapY; }
     var _h = (dt < 0.05) ? dt : 0.05;                                 // clamp the step so the integrator can't blow up on a lag spike
-    if (this._lockY == null || Math.abs(this._lockY - _tgtY) > 1.2) { this._lockY = _tgtY; this._lockVy = 0; }  // init / self-heal on a fresh grab
+    if (this._lockY == null) { this._lockY = _tgtY; this._lockVy = 0; }  // P3 B2: init-only — the old |_lockY-_tgtY|>1.2 self-heal snapped the victim's height in one frame mid-grapple. The GLOCK spring (k 28, c 8) now settles height changes instead; the tether clamp below still bounds _lockY to the chest anchor.
     // GRAVITY DRAG: heavier opponents resist being lifted more — their lockY lags further behind the target.
     // weight 1.0 = baseline (about 200lbs), 1.4 = heavyweight (280lbs), 0.7 = cruiserweight.
     // Also inject a gravity bias so the system always has to actively pull against 9.8m/s² — without this,
@@ -10739,6 +11225,7 @@ Fighter.prototype.poseGrabbed = function(dt){
     var _ax = -GLOCK.k * (this._lockY - _tgtY) - GLOCK.c * this._lockVy - _gravBias;   // spring pull minus damping minus gravity
     this._lockVy += _ax * _h; if (this._lockVy > 40) this._lockVy = 40; else if (this._lockVy < -40) this._lockVy = -40;
     this._lockY += this._lockVy * _h;
+    if (by.grapplePos==='BACK_SUPLEX'){ var _p1CapY2 = RING.floorY + 1.346 - 0.90; if (this._lockY > _p1CapY2){ this._lockY = _p1CapY2; if (this._lockVy > 0) this._lockVy = 0; } }  // __P1_SWING_SHAPE__ B12: same apex cap on the integrated spring value (k=28/c=8 is underdamped, so the target cap alone cannot stop overshoot)
     // TETHER: the held body can NEVER drift beyond arm's reach of the grip (kills the float-detach at full bend)
     try{ by.root.updateMatrixWorld(true); _grpAnchor.copy(by.J.chest.pos); by.root.localToWorld(_grpAnchor);
       const _tdx=this.x-_grpAnchor.x, _tdz=this.z-_grpAnchor.z, _td=Math.hypot(_tdx,_tdz), _tmax=0.65;
@@ -10817,7 +11304,7 @@ Fighter.prototype.poseGrabbed = function(dt){
     // Give suplex-family its own dedicated multiplier so the body genuinely fights gravity into a
     // vertical inverted position, while every other move keeps using the shared, gentler GRAP.tilt.
     const _gpvForPitch = by.grapplePos || 'STANDARD';
-    const _isSuplexFam = (_gpvForPitch==='VERTICAL_SUPLEX'||_gpvForPitch==='TIGER_SUPLEX'||_gpvForPitch==='DRAGON_SUPLEX');
+    const _isSuplexFam = (_gpvForPitch==='VERTICAL_SUPLEX'||_gpvForPitch==='TIGER_SUPLEX'||_gpvForPitch==='DRAGON_SUPLEX'||_gpvForPitch==='BACK_SUPLEX');  // __P1_SWING_SHAPE__ A1: BACK_SUPLEX (German) needs the full-pi carry pitch (1.90x, ~3.13 rad), not GRAP.tilt=0.60 (~57 deg max)
     const _pitchMult = _isSuplexFam ? 1.90 : GRAP.tilt;   // 1.90 * phi(1.65) ≈ 3.13 rad ≈ full pi inversion at max hoist
     const _pitchCap  = _isSuplexFam ? 3.2 : 1.6;          // suplex needs to clear pi (3.14), other moves keep the old ceiling
     const pitch = clamp(phi * _pitchMult * HOISTFLIP, -_pitchCap, _pitchCap);   // hoist rotation direction (HOISTFLIP, live-tunable)
@@ -10862,8 +11349,15 @@ Fighter.prototype.poseGrabbed = function(dt){
         this.J.haL.set(a.x+0.08,a.y,a.z+0.10); this.J.haR.set(-0.10,0.80,-0.18);
         this.J.elL.set(a.x*0.5+0.10,(a.y+0.9)*0.5,0.22); _vg=true;
       } else if (gpv==='BACK_SUPLEX'||gpv==='REAR_SUPLEX'){
-        const a=W('haL'), b=W('haR');                       // rear waistlock — gripping the clasped wrists at the waist
-        this.J.haL.set(a.x+0.04,a.y-0.04,a.z+0.08); this.J.haR.set(b.x+0.04,b.y-0.04,b.z-0.08); _vg=true;
+        // P3 B5: the victim's hands clasp at the victim's OWN waist (the
+        // Gable grip — palm-to-palm at the iliac crest, where the slave pose
+        // itself puts them: haL/haR [0.04,0.78,+/-0.20]). The old target read
+        // the attacker's wrists, so the victim's hands chased a moving target
+        // backwards. The clasp is the midpoint of the victim's own posed hips
+        // (J.hipL/R.tgt, set by the pitch block above), slightly forward/down.
+        var _p3Wl = this.J.hipL.tgt, _p3Wr = this.J.hipR.tgt;
+        var _p3Wx = (_p3Wl.x+_p3Wr.x)*0.5 + 0.04, _p3Wy = (_p3Wl.y+_p3Wr.y)*0.5 - 0.06;
+        this.J.haL.set(_p3Wx, _p3Wy, 0.05); this.J.haR.set(_p3Wx, _p3Wy, -0.05); _vg=true;
       }
     } }catch(e){}
     if (!_vg){ this.J.haL.set(-0.06,1.10,0.24); this.J.haR.set(-0.06,1.10,-0.24); this.J.elL.set(0,0.98,0.22); this.J.elR.set(0,0.98,-0.22); }
@@ -10891,6 +11385,17 @@ Fighter.prototype.poseGrabbed = function(dt){
     } else {
       this.J.knL.set(0.06,0.42,0.14); this.J.knR.set(0.06,0.42,-0.14);
       this.J.ftL.set(0.04,0.10,0.14); this.J.ftR.set(0.04,0.10,-0.14);      // natural hang, weighted knee bend
+      // P2 A5: carried feet swing with the walk instead of hanging frozen — a pendulum
+      // on .tgt (established pattern, cf. the GRAPPLE_FEEL receiver-leg cycle), fore/aft
+      // in opposite phase, driven by the attacker's walkPhase; only while the attacker
+      // is in stage 3. A carried victim's feet dangle and swing; they must NOT do
+      // planted steps (that is the attacker's solveFootIK call in stage 3, not this).
+      if (this.grabbedBy && this.grabbedBy.grappleStage === 3){
+        const _p2wp = this.grabbedBy.walkPhase || 0;
+        const _p2sw = Math.sin(_p2wp) * 0.06;
+        this.J.ftL.tgt.x += _p2sw; this.J.ftR.tgt.x -= _p2sw;
+        this.J.knL.tgt.x += _p2sw * 0.5; this.J.knR.tgt.x -= _p2sw * 0.5;
+      }
     }
   }
   this.solveArmIK();
@@ -12390,6 +12895,14 @@ Fighter.prototype.move2D = function(ix, iz, dt){
     this.z = clamp(this.z + iz*speed*dt, boundZmin, boundZmax);
     this.carryStep = (this.carryStep||0) + mag*dt*5;   // for a subtle shuffle in the pose
     this.walkMag = mag;
+    // P2 A5: route the carry through the existing gait. This branch used to translate
+    // the root and return without ever advancing walkPhase or calling solveFootIK, so
+    // the pair glided with frozen feet. Advance walkPhase by distance (one step per
+    // 0.32 m, same rule as solveFootIK's auto-advance) and set wantMove from the
+    // forward vector — this branch returns before the wantMove assignment below, so
+    // solveFootIK's moveSign follows the actual walk direction instead of a stale value.
+    this.walkPhase = (this.walkPhase||0) + (mag*1.5*dt/0.32) * Math.PI;
+    { const _p2f = this.forward(); this.wantMove = clamp(ix*_p2f.x + iz*_p2f.z, -1, 1); }
     return;
   }
   // RUN/MOMENTUM: holding a full-tilt move builds into a sprint; RUN button forces instant sprint
@@ -26725,6 +27238,32 @@ if (typeof Fighter !== 'undefined' && !Fighter.prototype.updateRagdoll.__ropePhy
         }
       }
     }catch(e){}
+    // P3 B3: in-ring directed residual guide (_dirGuide, attached by the
+    // dir-grapple _releaseSlam wrapper after the one-frame translation was
+    // deleted). Same arc-guide construction as _ballistic above — the COM is
+    // interpolated fromX/fromZ -> toX/toZ over dur, pos AND old together so
+    // no velocity is injected — but X/Z ONLY: Y stays with the ragdoll /
+    // the german _drivenDrop below, and completion only clears the guide
+    // (never re-zones the body, never stamps _ropeLanded). The step is
+    // hard-capped at 0.10 m/frame (below): a residual correction is a
+    // velocity over the flight, never a one-frame position jump.
+    try{
+      if (this._dirGuide && this.V && this.V.pelvis){
+        var _dg = this._dirGuide, _dp = this.V.pelvis.pos;
+        _dg.t += dt;
+        var _dt3 = Math.min(_dg.t, _dg.dur);
+        var _tx3 = _dg.fromX + (_dg.toX - _dg.fromX) * (_dt3 / Math.max(0.01, _dg.dur));
+        var _tz3 = _dg.fromZ + (_dg.toZ - _dg.fromZ) * (_dt3 / Math.max(0.01, _dg.dur));
+        var _dx3 = _tx3 - _dp.x, _dz3 = _tz3 - _dp.z;
+        var _dm3 = Math.hypot(_dx3, _dz3);
+        if (_dm3 > 0.10){ _dx3 *= 0.10/_dm3; _dz3 *= 0.10/_dm3; }  // P3 B3: hard cap
+        if (_dx3 || _dz3){
+          for (var _gj3 in this.V){ var _gv3 = this.V[_gj3]; if (!_gv3 || _gv3.pinned) continue;
+            _gv3.pos.x += _dx3; _gv3.pos.z += _dz3; _gv3.old.x += _dx3; _gv3.old.z += _dz3; }
+        }
+        if (_dp.y <= _dg.landY + 0.12 || _dg.t >= _dg.dur){ this._dirGuide = null; }
+      }
+    }catch(e){}
     // DRIVEN DROP (German Suplex 6): vertical-only COM guide on the
     // measured terminal profile — y(t) = fromY + v0*t - 0.5*g*t^2, g 15.82,
     // v0 +0.09, from the actual release height. Pos AND old move together,
@@ -26758,7 +27297,7 @@ if (typeof Fighter !== 'undefined' && !Fighter.prototype.updateRagdoll.__ropePhy
 if (typeof Fighter !== 'undefined' && Fighter.prototype.exitRagdollToGetup && !Fighter.prototype.exitRagdollToGetup.__ropePhysWrapped){
   var _origExitRP = Fighter.prototype.exitRagdollToGetup;
   Fighter.prototype.exitRagdollToGetup = function(){
-    this._floorHX = null; this._floorHZ = null; this._drivenDrop = null;
+    this._floorHX = null; this._floorHZ = null; this._drivenDrop = null; this._dirGuide = null;  // P3 B3: a stale in-ring guide must not survive into the next ragdoll.
     return _origExitRP.call(this);
   };
   Fighter.prototype.exitRagdollToGetup.__ropePhysWrapped = true;
@@ -26816,13 +27355,18 @@ if (typeof Fighter !== 'undefined' && !Fighter.prototype._slamVictimKin.__k26Fal
   Fighter.prototype._slamVictimKin = function(by, pos, f){
     _origSlamKinK26.call(this, by, pos, f);
     try{
-      if (by && by.deliverType === 'german' && !this.ragdoll && this.root){
-        var _gd7 = window.K26_TERMINAL_DROPS && window.K26_TERMINAL_DROPS.german;
-        if (_gd7){
-          var _ph7 = clamp(by.stateTime/(0.72*((by._deliverWin||0.66)/0.66)), 0, 1);
-          var _s7 = _ph7 / 0.2222; _s7 = _s7 < 0 ? 0 : (_s7 > 1 ? 1 : _s7);
+      // __P1_SWING_SHAPE__ A3: apex clamp for EVERY deliver type with a clip-measured apex (was german-only). Per-type table: german from K26_TERMINAL_DROPS (GS6, MEASURED_FALL SS6); toss/ringtoss from OBB7 (motion 50296 apex 1.416 m, audit A3) — release unmeasured, so a flat ceiling, not a fabricated dip. Only lowers, never lifts; pose/pitch/horizontal path untouched (same contract as the german clamp).
+      var _apex7 = (window.K26_APEX_BY_DELIVER || (window.K26_APEX_BY_DELIVER = {
+        german:   { apex: 1.346, release: 1.00, rel: 0.2222 },
+        toss:     { apex: 1.42,  release: 1.42, rel: 0.5 },
+        ringtoss: { apex: 1.42,  release: 1.42, rel: 0.5 }
+      }))[by && by.deliverType];
+      if (by && _apex7 && !this.ragdoll && this.root){
+        if (_apex7){
+          var _ph7 = clamp(by.stateTime/(by._deliverWin||0.66), 0, 1);   // __P1_SWING_SHAPE__ A2: shared clock (was 0.72-scaled)
+          var _s7 = _ph7 / _apex7.rel; _s7 = _s7 < 0 ? 0 : (_s7 > 1 ? 1 : _s7);
           _s7 = _s7*_s7*(3-2*_s7);
-          var _tgt7 = _gd7.apexPelvis + (_gd7.releasePelvis - _gd7.apexPelvis) * _s7;
+          var _tgt7 = _apex7.apex + (_apex7.release - _apex7.apex) * _s7;
           var _py7 = null;
           try{
             var _jy7 = (this.J && this.J.pelvis && this.J.pelvis.pos) ? this.J.pelvis.pos.y : 0.90;
@@ -27193,20 +27737,36 @@ if (typeof Fighter !== 'undefined' && !Fighter.prototype._releaseSlam.__dirGrapp
     try{
       if (s && s.dirTarget && !s.dirTarget.ringOut && s.opp && s.opp.V && s.opp.V.pelvis){
         var opp = s.opp;
-        // Baseline is the victim's ACTUAL ragdoll pelvis, not the logical
-        // opp.x: the coupled swing has already carried the body through
-        // the arc, and _releaseSlam's opp.x = attacker + placeDir*0.45 is
-        // the logical placement, metres from where the body really is.
+        // P3 B3: the one-frame post-release translation is DELETED. It moved
+        // every Verlet particle up to 1.2 m in a single frame (measured
+        // release-frame jumps d1 1.248 m, d2 1.060 m, d6 1.229 m vs an
+        // undirected control of 0.041/0.084 m). A 1.2 m clamp on a translation
+        // is not a fix — it is the teleport with a cap. The bulk of the
+        // correction now rides the swing itself (_slamVictimKin eases fwdOff
+        // / lateral toward the called spot, <=0.10 m/frame). Whatever residual
+        // is left at release is carried by a _dirGuide below — the same
+        // pos+old arc-guide construction as the rope lane's _ballistic, but
+        // X/Z-only and zone-safe: it never touches Y (the german _drivenDrop
+        // / ragdoll owns the fall) and never re-zones the body (a literal
+        // _ballistic would force zone FLOOR on completion, L26720-26723).
+        // The per-frame guide step is residual/dur*dt, <=0.10 m/frame.
         var pv0 = opp.V.pelvis.pos;
         var tx = s.dirTarget.x, tz = s.dirTarget.z;
         var dx = tx - pv0.x, dz = tz - pv0.z;
         var dm = Math.hypot(dx, dz);
-        if (dm > 1.2){ dx *= 1.2/dm; dz *= 1.2/dm; tx = pv0.x + dx; tz = pv0.z + dz; }
-        if (dx || dz){
-          for (var _gj in opp.V){ var _gv = opp.V[_gj]; if (!_gv || _gv.pinned) continue;
-            _gv.pos.x += dx; _gv.pos.z += dz; _gv.old.x += dx; _gv.old.z += dz; }
-          opp.x = tx; opp.z = tz;
-          if (opp._zoneClamp) opp._zoneClamp();
+        if (dm > 0.02){
+          var _p3Dur = 0.4;
+          try{
+            var _p3Gd = window.K26_TERMINAL_DROPS && window.K26_TERMINAL_DROPS.german;
+            if (_p3Gd && s.type === 'german'){
+              var _p3Gy = (typeof window.bannonGroundYAt === 'function') ? window.bannonGroundYAt(opp.x, opp.z) : 0;
+              var _p3Drop = Math.max(0.05, pv0.y - (_p3Gy + _p3Gd.landPelvis));
+              _p3Dur = (_p3Gd.v0 + Math.sqrt(_p3Gd.v0*_p3Gd.v0 + 2*_p3Gd.g*_p3Drop)) / _p3Gd.g;
+            } else { _p3Dur = Math.min(0.6, Math.max(0.2, dm / 1.2)); }
+          }catch(e){ _p3Dur = 0.4; }
+          _p3Dur = Math.min(0.8, Math.max(0.15, _p3Dur));
+          opp._dirGuide = { t:0, dur:_p3Dur, fromX:pv0.x, fromZ:pv0.z, toX:tx, toZ:tz,
+            landY:(s.dirTarget.landY!=null ? s.dirTarget.landY : 0), kind:(s.dirTarget.kind||'mat') };
         }
         // Cross-axis impulse: the component of u perpendicular to the
         // facing axis (the original release only drives the facing axis
@@ -27223,7 +27783,7 @@ if (typeof Fighter !== 'undefined' && !Fighter.prototype._releaseSlam.__dirGrapp
             opp.V.pelvis.impulse(px/pm*ci*0.5, 0, pz/pm*ci*0.5);
           }
         }catch(e){}
-        opp._dirLanded = { kind: s.dirTarget.kind, x: +opp.x.toFixed(2), z: +opp.z.toFixed(2) };
+        opp._dirLanded = { kind: s.dirTarget.kind, x: +tx.toFixed(2), z: +tz.toFixed(2) };  // P3 B3: the called spot — the guide carries the body there over the flight; opp.x is only the logical release placement now that the translation is gone.
       }
     }catch(e){ window.__logErr && window.__logErr('dirGrappleInRing', e); }
     return rs;
@@ -37018,8 +37578,8 @@ try{ window.MANIFESTO && window.MANIFESTO.register({ key:'v114.biomech',kind:'lo
 
   const _origSlamKin = Fighter.prototype._slamVictimKin;
   if (_origSlamKin) {
-    Fighter.prototype._slamVictimKin = function(by) {
-      _origSlamKin.call(this, by);
+    Fighter.prototype._slamVictimKin = function(by, pos, f) {  // __P1_SWING_SHAPE__ brick71 dropped pos/f: the base reads f.x/pos.off, so EVERY deliver frame threw TypeError, the main loop swallowed it per fighter, and the whole swing body below never ran
+      _origSlamKin.call(this, by, pos, f);
       if (this.V && this.ragdoll) {
           const dt = 1/60;
           const e = by.grappleStage;
@@ -37767,6 +38327,36 @@ try{ window.MANIFESTO && window.MANIFESTO.register({ key:'v114.biomech',kind:'lo
     });
   } catch(e) {}
   console.log('%c[BANNON · BRICK 88] ENDORPHIN NERVOUS SYSTEM REBOOT ONLINE', 'color:#00ffcc;font-weight:bold;background:#000;padding:3px 8px');
+})();
+
+// P2 A4 (ZONING): OUTERMOST floor clamp. updateRagdoll is wrapped ~20 times after the
+// v98 floor patch (rope arc guides, ground writhe, tumble tuck, ...), and several of
+// those wrappers move V joints AFTER the base call — so the in-base clamp above is not
+// the last word. This wrapper is installed AFTER the last one (Brick 88, endorphin
+// twitch) so it runs after every existing wrapper, including the rope ballistic/drop
+// arc guides that translate the whole body with no floorHit after them. Same
+// zone-surface rule as the in-base clamp (table top when zoneY says table, else
+// bannonGroundYAt position truth); same pelvis-near-surface gate; pos AND old together.
+(function(){
+  if (typeof Fighter === 'undefined') return;
+  const _p2UR = Fighter.prototype.updateRagdoll;
+  if (!_p2UR || _p2UR.__p2floor) return;
+  Fighter.prototype.updateRagdoll = function(dt){
+    const _r = _p2UR.call(this, dt);
+    try {
+      const _p2gy = (typeof window.bannonGroundYAt === 'function') ? window.bannonGroundYAt : null;
+      const _p2tt = (window.BANNON_ROPE_RING && window.BANNON_ROPE_RING.TABLE_TOP != null) ? window.BANNON_ROPE_RING.TABLE_TOP : -0.289;
+      const _p2floor = (x, z) => { if (_p2gy){ const _g = _p2gy(x, z); if (Math.abs((this.zoneY||0) - _p2tt) < 0.05) return _p2tt; return _g; } return RING.floorY + (this.zoneY||0); };
+      const _p2pz = (this.V && this.V.pelvis) ? this.V.pelvis.pos : null;
+      if (_p2pz && _p2pz.y <= _p2floor(_p2pz.x, _p2pz.z) + 0.50){
+        for (const _p2j of JOINTS){ const _v = this.V[_p2j]; if (!_v) continue;
+          const _fy = _p2floor(_v.pos.x, _v.pos.z);
+          if (_v.pos.y < _fy){ const _d = _fy - _v.pos.y; _v.pos.y += _d; _v.old.y += _d; } }
+      }
+    } catch(e){}
+    return _r;
+  };
+  Fighter.prototype.updateRagdoll.__p2floor = true;
 })();
 
 /* BANNON SYSTEM BRICK 89 — FIGHT NIGHT ROUND 4 GLANCING BLOWS */
@@ -39148,26 +39738,75 @@ try{ window.MANIFESTO && window.MANIFESTO.register({ key:'v114.biomech',kind:'lo
     return r;
   };
 
-  // ── FIX 5: RIG_BONE_LEN — fixed REST-based bone reference lengths ─────────
+  // ── FIX 5: RIG_BONE_LEN — fixed GLB-based bone reference lengths (P4-GLITCH-B4B8B9, B8) ──
   // seedRagdoll and _arInit currently re-derive boneLen from LIVE (possibly
   // corrupted) joint positions. If a fighter is mid-glitch when knocked down,
   // those glitched lengths get locked in as permanent truth, cascading every
-  // subsequent constraint calculation. Fix: compute ONCE from REST, use always.
+  // subsequent constraint calculation. Fix: compute ONCE from GLB rest
+  // lengths (bones.json Bannon heads), use always — one canonical proportion
+  // table shared by the engine and the actuator (actuator_dir.py ENG_SCALE).
+  // The old table was built from engine REST, which IS the 2.29x mismatch
+  // (pelvis-spineLow 0.150 vs 0.065 m), so it could not reconcile the render.
+  // P4-GLITCH-B4B8B9 (B8): run flag — before this there was no flag and the
+  // recorder captures no console output, so a silent skip of this IIFE was
+  // invisible. record_dir.cjs boot asserts window.__RIG_BONE_LEN_OK.
+  window.__RIG_BONE_LEN_OK = false; window.__RIG_BONE_LEN_SRC = 'none';
   try {
-    if (typeof REST !== 'undefined' && typeof BONES !== 'undefined') {
-      // Build fixed length table from REST positions
+    if (typeof BONES !== 'undefined') {
+      // Build fixed length table from GLB rest lengths (P4-GLITCH-B4B8B9, B8).
+      // bones.json (Bannon GLB heads, bannon-rope-physics/textured/bones.json),
+      // mapped to engine joint names; cross-checked against actuator_test.py
+      // REST (all 20 shared segments agree to 0.0000 m). The 6 cross-braces
+      // keep ENGINE REST values: they are stability links, not GLB bones,
+      // and GLB clavicle heads sit at the sternum (clavL-clavR 0.046 m vs
+      // engine 0.260 m) — a 0.046 m target would collapse the girdle.
+      // Derived segments: scap = chest->sh at 0.60 (same rule as applyShape
+      // D2); faTw splits el->wr at the engine REST fraction (57.35%); ha/ft
+      // tips follow actuator_test.py REST (wrist tail + 0.07 m; J_Toe head).
+      // No bones.json fetch is possible here: the recorder serves only
+      // BANNON_DIR, so the table is embedded with provenance.
+      // ENG_SCALE cross-check (actuator_dir.py, engine/GLB): sh-el 1.24 OK,
+      // kn-ank 0.70 OK; el-wr 1.10 (actuator estimate 1.06) and hip-kn 0.98
+      // (actuator estimate 1.06) DISAGREE with bones.json — the actuator's
+      // two estimated entries need revisiting, not silent reuse.
+      const GLB_BONE_LEN = {
+        'pelvis|spineLow': 0.0654, 'spineLow|spineMid': 0.1349, 'spineMid|chest': 0.1349,
+        'chest|neck': 0.2260, 'neck|head': 0.1353,
+        'chest|clavL': 0.1826, 'chest|clavR': 0.1826,
+        'clavL|shL': 0.1451, 'clavR|shR': 0.1451,
+        'clavL|scapL': 0.1209, 'clavR|scapR': 0.1209,
+        'shL|elL': 0.2820, 'shR|elR': 0.2820,
+        'elL|faTwL': 0.1612, 'elR|faTwR': 0.1612,
+        'faTwL|wrL': 0.1198, 'faTwR|wrR': 0.1198,
+        'wrL|haL': 0.1004, 'wrR|haR': 0.1005,
+        'pelvis|hipL': 0.1283, 'pelvis|hipR': 0.1283,
+        'hipL|knL': 0.4364, 'hipR|knR': 0.4364,
+        'knL|ankL': 0.4848, 'knR|ankR': 0.4848,
+        'ankL|ftL': 0.1223, 'ankR|ftR': 0.1223,
+        // cross-braces: ENGINE REST (no GLB bone; see note above)
+        'shL|shR': 0.4400, 'hipL|hipR': 0.3500,
+        'pelvis|shL': 0.5115, 'pelvis|shR': 0.5115,
+        'clavL|clavR': 0.2600, 'scapL|scapR': 0.4400
+      };
       window.RIG_BONE_LEN = BONES.map(([a, b]) => {
-        const pa = REST[a], pb = REST[b];
-        if (!pa || !pb) return 0.18; // fallback
-        const dx = pa[0]-pb[0], dy = pa[1]-pb[1], dz = (pa[2]||0)-(pb[2]||0);
-        return Math.sqrt(dx*dx + dy*dy + dz*dz);
+        const g = GLB_BONE_LEN[a + '|' + b];
+        if (g != null) return g;
+        // fallback: engine REST (should not trigger — table covers all 33 BONES)
+        if (typeof REST !== 'undefined') {
+          const pa = REST[a], pb = REST[b];
+          if (pa && pb) {
+            const dx = pa[0]-pb[0], dy = pa[1]-pb[1], dz = (pa[2]||0)-(pb[2]||0);
+            return Math.sqrt(dx*dx + dy*dy + dz*dz);
+          }
+        }
+        return 0.18;
       });
 
       // Patch seedRagdoll to use fixed lengths
       const _origSeed = Fighter.prototype.seedRagdoll;
       Fighter.prototype.seedRagdoll = function(){
         _origSeed.call(this);
-        // Override boneLen with the fixed REST-derived table
+        // Override boneLen with the fixed GLB-derived table
         if (window.RIG_BONE_LEN && window.RIG_BONE_LEN.length === BONES.length) {
           this.boneLen = window.RIG_BONE_LEN.slice();
         }
@@ -39184,8 +39823,9 @@ try{ window.MANIFESTO && window.MANIFESTO.register({ key:'v114.biomech',kind:'lo
         };
       }
       console.log('[v119] RIG_BONE_LEN fixed table built:', window.RIG_BONE_LEN.length, 'bones');
+      window.__RIG_BONE_LEN_OK = true; window.__RIG_BONE_LEN_SRC = 'glb'; window.__RIG_BONE_LEN_N = window.RIG_BONE_LEN.length;
     }
-  } catch(e) { console.warn('[v119] RIG_BONE_LEN patch skipped:', e.message); }
+  } catch(e) { window.__RIG_BONE_LEN_OK = false; window.__RIG_BONE_LEN_ERR = e.message; console.warn('[v119] RIG_BONE_LEN patch skipped:', e.message); }
 
   // ── FIX 6: Zone RING clamp hysteresis — 0.18m soft margin ───────────────
   // The RING zone clamp uses a hard edge (clamp to exactly AH/AHZ).
@@ -59345,7 +59985,15 @@ window.__deriveVariant = async function(key){
         // the runaway actually lives.
         if (jb.vel){ jb.vel.x = 0; jb.vel.y = 0; jb.vel.z = 0; }
         if (jb.prev){ jb.prev.x = jb.pos.x; jb.prev.y = jb.pos.y; jb.prev.z = jb.pos.z; }
-        if (jb.tgt){
+        // P2 A6: never rein in the HEAD's target. The head target is re-set by the pose
+        // every frame; clamping it onto a sphere around the parent's CURRENT pos drags
+        // the pose down whenever the neck pos lags (the neck was never posed, so it lagged
+        // by ~0.5 m and the head target was clamped 1.60 -> ~1.10 every frame — the A6
+        // fold, proven live by p2_a6_head_probe.cjs). The POS clamp above stays for every
+        // bone including the head: the rendered head still cannot stretch away from the
+        // neck, and a runaway target self-corrects on the next frame because the pose
+        // re-sets it. Only the target re-in is skipped, and only for the head.
+        if (jb.tgt && b !== 'head'){
           var tx = jb.tgt.x - ja.pos.x, ty = jb.tgt.y - ja.pos.y, tz = jb.tgt.z - ja.pos.z;
           var td = Math.sqrt(tx*tx + ty*ty + tz*tz);
           if (td > L * TOL && td > 1e-6){
