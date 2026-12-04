@@ -25,7 +25,7 @@ This repo has already lived the failure a board prevents: two lines of the same 
 | PR #628 + #631 (role-map lanes) | Unclaimed triage | #628 converts all 451 role-map clips + 8 taunts; #631 wires runtime role-map load + bind. Both open since 2026-11-28. They are one job in two halves — triage together |
 | PR #634 (evidence: 2K26 suplex renders) | Unclaimed | Open since 2026-11-28; evidence PR — grip never closes, see its report |
 | PR #625 (gap audit docs) | Unclaimed | Full gap audit — everything WWE 2K26 has that Bannon is missing (2026-11-27) |
-| PR #596 (hybrid wiring) | Unclaimed | Forklift + 2K26 carry clips + carry-steering + blend + sine struggle (2026-11-26) |
+| PR #596 (hybrid wiring) | **Merged 2026-12-04** | Forklift + 2K26 carry clips merged into `main` (`aadd8c01`) while this set was being written — no longer an open decision |
 | PR #382 (VM sweep: TNA Impact PS2) | Draft, pieces pending | Marked DRAFT in its own title; pieces pending a VM git push (2026-11-22) |
 | This workshop set | Muse (boss's session), 2026-12-04 | Docs only: the 7 workshop files at repo root. Game files untouched; no deletions |
 
