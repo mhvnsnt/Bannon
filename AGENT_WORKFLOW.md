@@ -9,7 +9,7 @@
 1. Read `AGENTS.md` first — the law. Then `000_BANNON_PRIME_DIRECTIVE.md` and `BANNON_CONTEXT.md`.
 2. Read `WORKSHOP.md`, then **claim your work in `WORK_BOARD.md`** — the live claim board (landed 2026-12-04). `BOARD.md` in this workshop set only points there; do not claim in `BOARD.md`.
 3. Take the job from `WORK_QUEUE.md` (top unblocked item) or the job the boss named. Resume from the stated next step — never restart finished work.
-4. Check the tree you are standing on: recent commits on your area, open PRs that touch it (6 open at this writing: #634, #631, #628, #625, #596, #382).
+4. Check the tree you are standing on: recent commits on your area, open PRs that touch it (open at this writing: #634, #631, #628, #625, #382 — #596 merged 2026-12-04).
 
 ## 2. The shape of every job
 
