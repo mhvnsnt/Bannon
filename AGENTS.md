@@ -140,3 +140,12 @@ Read and follow [`docs/presentation/BANNON_PRESENTATION_STANDARD.md`](docs/prese
 - A move name shows **at most once**, in **one small broadcast lower-third** (bottom centre, short fade), and only for **finishers, signatures and the match result**. Regular moves, botches, reversals, ref events and counts are told by the bodies, the camera and the commentary.
 - Nothing announces during entrances.
 - Every on-screen call goes through `announce()` → `BANNON_PRESENT` (both `BANNON_v150.html` and `.src.html`). Never add a new fixed-position text element over the play area. A PR that does breaks this standard.
+
+## REAL MODELS FIRST (owner rule, repeated for months; written down 2026-11-19 — binding for all agents)
+"All the little procedural three JS models ... should never show first, they all should all be legacy stuff for every character, and ... what should be showing first is their actual GLB models, or a model from one of the commercial games, or a actual model like that's not procedural three JS pieces."
+- Every character shows a **real GLB first**: in menus, character select (3D preview **and** card portraits), entrances, matches, run-ins, Universe and God Within. The resolution chain is `glbBodyFor(key)` in `BANNON_v150.html` / `.src.html` (block `BANNON_GLB_FIRST`): owner/canon GLB (`CHAR_MODEL_DEFAULTS`, saved choice) → archetype GLB body we ship (`ARCHETYPE_BODY`) → only then, on a **genuine load failure**, the legacy procedural body.
+- While a GLB loads the fighter is **hidden** (a ground loading ring marks him). Never show procedural pieces "until the model arrives", and never on a timer: a slow download/parse is not a failure.
+- The procedural body/bust is **legacy fallback only**. Keep the code; do not delete it. It may show only when (a) the player explicitly picks a built-in/retro body (`_forceProc`) or (b) every GLB for that character failed — and then it must `console.warn` and land in `BANNON_GLB_FIRST.fallbacks` / `.busts`.
+- New characters get a GLB row (or an archetype that resolves to one) in the same PR that adds them. Heights come from `CHAR_HEIGHT_M` (one table; never hard-code 1.78 m).
+- Proof before claiming: `node tools/harness/glb_first.cjs` (real clicks, samples every main-scene render) must PASS; `--legacy` must FAIL. Full rule: `docs/presentation/BANNON_PRESENTATION_STANDARD.md` §7.
+

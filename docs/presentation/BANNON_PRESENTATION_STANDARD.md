@@ -102,3 +102,21 @@ The evidence is in `docs/evidence/presentation_cleanup_2026-11-19/`: before/afte
 - `flashScreen` full-screen hit flash: tune its strength against the references.
 - The pin kick-out meter is still a "tap in the green zone" timing meter. It has moved off the bodies, but it remains a gameplay question for the owner, since the no-timing-minigame veto covers grapples and submissions.
 - The Unreal build must follow this same standard (UMG lower-third, no centre text).
+
+## 7. Real models first (binding, owner rule — written down 2026-11-19)
+
+> "All the little procedural three JS models, I've been saying for months for everyone working on Bannon, that those should never show first, they all should all be legacy stuff for every character, and that what should be showing first is their actual GLB models, or a model from one of the commercial games, or a actual model like that's not procedural three JS pieces."
+
+Why real games never do it: 2K, Fire Pro and Wrestling Empire never put a placeholder body on screen. A character either appears as himself or the game waits (a loading state) — a stand-in body that swaps to the real one teaches the player the roster is fake and is read as a bug. Bannon's procedural tube body was a pre-model prototype; it is now legacy.
+
+**Rules**
+1. **A real GLB shows first for every character, on every screen** — select preview and card portraits included. Resolution: `glbBodyFor(key)` → named/canon GLB → archetype GLB → (genuine failure only) legacy procedural.
+2. **Loading is hidden, not procedural.** Until the GLB binds the body is invisible and a ground loading ring marks the spot. No timer may reveal the procedural body; only the hard ceiling (`PROC_CEILING_MS`, 60 s) or a real error counts as failure.
+3. **A failed GLB tries another real GLB** (the archetype body) before the procedural body is allowed (`glbFirstFail`).
+4. **The legacy body is loud.** When it shows, `console.warn('[GLB-FIRST] …')` fires and the event is recorded in `window.BANNON_GLB_FIRST.fallbacks` (portrait busts in `.busts`).
+5. **Render-time guarantee.** The main scene's `onBeforeRender` hides any procedural mesh on a fighter that is not a chosen built-in body or a genuine failure, so late-added pieces (knee pads, gear) cannot leak.
+6. **Real height.** Every GLB is fitted to `CHAR_HEIGHT_M` (named canon heights, then a build band), not one 1.78 m for everybody.
+7. **Keep the code.** The procedural builder stays for the explicit retro/built-in choice and as the last-resort fallback. `window.GLB_FIRST=false` restores the old behaviour for bisecting.
+
+**Verification:** `node tools/harness/glb_first.cjs` clicks every roster card, waits for the body, and samples every main-scene render for procedural meshes. Evidence: `docs/evidence/glb_first_2026-11-19/`.
+

@@ -3343,6 +3343,11 @@ class Fighter {
     this.shadow.position.y = 0.02;
     scene.add(this.shadow);
     try{ if(window.applyFighterSpec) window.applyFighterSpec(this, this.opts); }catch(e){}   // FIGHTER DNA: build + palette from spec
+    // GLB-FIRST (owner rule, 2026-11-19): the procedural body is BORN HIDDEN. Measured: at boot the menu
+    // fighters drew their procedural bodies for ~10 frames behind the menu before anything asked for a
+    // model. BANNON_GLB_FIRST requests the GLB and a genuine failure (or an explicit built-in-body choice)
+    // is the only thing that reveals these meshes. window.GLB_FIRST=false restores the old behaviour.
+    try{ if(window.GLB_FIRST!==false && !this._forceProc){ for(const _k in this.seg){ if(_k!=='aura' && this.seg[_k]) this.seg[_k].visible=false; } } }catch(e){}
   }
 
   worldJoint(name){
@@ -6604,6 +6609,10 @@ window.BBODY = (function(){
   return {
     sync:function(f){
       if(f.model){ hideAllProc(f); return; }   // imported GLB fully REPLACES the procedural body
+      // GLB-FIRST (2026-11-19): THIS was the per-frame resurrection. With no model bound yet, setHidden(f,false)
+      // below re-showed every procedural segment each frame, behind the menu and before the GLB bound. Until
+      // the GLB binds the body stays hidden unless it is a chosen built-in body or a genuine failure.
+      if(window.GLB_FIRST!==false && !f._forceProc && !f._modelFailed){ hideAllProc(f); return; }
       const on=!!window.SMOOTH_BODY;
       if(on && !f._bmesh) build(f);
       if(f._bmesh) f._bmesh.visible=on;
@@ -16543,7 +16552,9 @@ function setModelStatus(side,t){ modelStatusText[side]=t; if(side===modelSel){ c
 function setProcVisible(f,vis){
   if (vis && window.PROC_FLASH !== true){
     try{
-      if (f && f._charModelRequested && !f._forceProc && !f._modelFailed){
+      // GLB-FIRST (2026-11-19): blocked even before the model request is made — a fighter is only ever his
+      // GLB, an explicit built-in-body choice (_forceProc), or a genuine failure (_modelFailed).
+      if (f && (f._charModelRequested || window.GLB_FIRST!==false) && !f._forceProc && !f._modelFailed){
         f.__procBlocked = (f.__procBlocked || 0) + 1;
         return;                       // his model is coming. He waits as himself, not as a tube.
       }
@@ -16811,8 +16822,15 @@ function applyCharModels(only){ (only ? [only] : ['p1','p2','p3','p4']).forEach(
         var lastByte = (P && P.at) || f._procHiddenAt || now;
         var quiet = now - lastByte, total = now - (f._procHiddenAt||now);
         if(quiet < _stall && total < _ceiling) return;          // still downloading — slow is fine
+        // GLB-FIRST (owner rule, 2026-11-19): a quiet download is NOT a failure. With no Content-Length
+        // (file://, the local server, many CDNs) P.total is 0, so a model that finished downloading and is
+        // PARSING looked 'stalled' at 9s and the procedural body flashed up in front of it. Measured in
+        // headless Chrome 2026-11-19: BANNON and VIPER both 'STALLED' at ~13.8s and then bound fine. Keep the
+        // body hidden (loading ring shows) until the hard ceiling; only then is it a real failure.
+        if(window.GLB_FIRST!==false && total < _ceiling) return;
         clearInterval(f._procWatchdog); f._procWatchdog = null;
         f._modelFailed = true;                                   // unblocks setProcVisible
+        try{ if(window.glbFirstRecordFallback) window.glbFirstRecordFallback(f, 'model load hung ' + Math.round(total) + 'ms (hard ceiling)'); }catch(e){}
         try{ if(f.seg && typeof setProcVisible==='function') setProcVisible(f,true); }catch(e){}
         console.warn('[BANNON] model for ' + ((f.opts&&f.opts.name)||'fighter') + ' STALLED — ' +
                      Math.round(quiet) + 'ms with no bytes (' + Math.round(total) + 'ms total). ' +
@@ -16858,6 +16876,7 @@ function archetypeBodyFor(f, ck){
     var A = window.ARCHETYPE_BODY || {};
     // gender first — putting every unmapped woman in a male body is worse than the procedural rig
     var g = (f && (f.gender || (f.opts && f.opts.gender) || '')).toString().toLowerCase();
+    if (!g && ck && window.glbFirstArchetypeHint) g = window.glbFirstArchetypeHint(ck).gender;   // GLB-FIRST: roster data (CHAR_BODY.fem), not only fighter fields
     if (g === 'f' || g === 'female' || g === 'w') return { url: A.female, name: 'Base · Female' };
     // the MDickie override table already names a base for the characters it knows
     var named = (window.MDICKIE_MAP && ck && window.MDICKIE_MAP[ck]) || '';
@@ -16866,6 +16885,7 @@ function archetypeBodyFor(f, ck){
     if (A[k]) return { url: A[k], name: 'Base · ' + named };
     var a = ((f && (f.archetype || (f.opts && f.opts.archetype) || f.style || '')) || '').toString().toLowerCase();
     for (var key in A) if (a.indexOf(key) >= 0) return { url: A[key], name: 'Base · ' + key };
+    try{ var _h = (ck && window.glbFirstArchetypeHint) ? window.glbFirstArchetypeHint(ck).archetype : ''; if (_h && A[_h]) return { url: A[_h], name: 'Base · ' + _h }; }catch(_e){}   // GLB-FIRST: CHAR_META archetype (high-flyer -> cruiser body, etc.)
     return { url: A.brawler, name: 'Base · default' };
   }catch(e){ return null; }
 }
@@ -16964,7 +16984,7 @@ function _bindFighterGltf(side, url, name, gltf, reqFighter, reqId){
       box.copy(mb); hgt=box.max.y-box.min.y;
     }
     if(!isFinite(hgt) || hgt<=0.02) hgt=1.8;
-    let s=1.78/hgt; s=Math.max(0.005, Math.min(200, s));   // wide clamp; manual control refines
+    let s=((typeof window.glbTargetHeightFor==='function' && window.glbTargetHeightFor(f||reqFighter))||1.78)/hgt;   // GLB-FIRST: each character at his own height (CHAR_HEIGHT_M), not one 1.78m for all; GLB_TARGET_HEIGHT=false reverts s=Math.max(0.005, Math.min(200, s));   // wide clamp; manual control refines
     // wrap in a container so we can fit-scale WITHOUT clobbering the model's own root transform
     const container=new THREE.Group(); container.add(obj);
     container.userData.fitScale=s;
@@ -17046,7 +17066,7 @@ function _bindFighterGltf(side, url, name, gltf, reqFighter, reqId){
     try{ f._modelInFlight = null; f._modelInFlightAt = 0; }catch(e){}   // in-flight dedupe: this one landed
     try{ if(window.applyShapeMorphs) window.applyShapeMorphs(f); }catch(_){}   // sculpt the fresh mesh to the fighter's current CAW/DNA shape
     _rigSense(side, name, bones, mapped, container, s);
-  }catch(e){ setModelStatus(side,'⚠ Bind error. Built-in body kept.'); removeFighterModel(side); }
+  }catch(e){ setModelStatus(side,'⚠ Bind error. Trying another real model.'); if(typeof window.glbFirstFail==='function') window.glbFirstFail(side, url, 'bind error: '+(e&&e.message)); else removeFighterModel(side); }
 }
 function _rigSense(side, name, bones, mapped, container, s){
   try{
@@ -17117,10 +17137,10 @@ function loadFighterModel(side, url, name){
       if(!/^(https?:|idb:|embedded:|blob:|data:)/.test(url) && !url.startsWith(_cdn)){
         setModelStatus(side,'… local copy missing — streaming "'+(name||'model')+'" from the repo');
         loader.load(_cdn+url, (gltf)=>_bindFighterGltf(side,url,name,gltf,f,reqId), undefined,
-          (e2)=>{ setModelStatus(side,'⚠ "'+(name||'model')+'" unavailable (no local file, CDN unreachable). Built-in body kept.'); removeFighterModel(side); });
+          (e2)=>{ setModelStatus(side,'⚠ "'+(name||'model')+'" unavailable (no local file, CDN unreachable). Trying another real model.'); if(typeof window.glbFirstFail==='function') window.glbFirstFail(side, url, 'load failed'); else removeFighterModel(side); });
         return;
       }
-      setModelStatus(side,'⚠ "'+(name||'model')+'" failed to load. Built-in body kept.'); removeFighterModel(side); });
+      setModelStatus(side,'⚠ "'+(name||'model')+'" failed to load. Trying another real model.'); if(typeof window.glbFirstFail==='function') window.glbFirstFail(side, url, 'load failed'); else removeFighterModel(side); });
 }
 const _mUp=new THREE.Vector3(0,1,0), _mDir=new THREE.Vector3(), _mQ=new THREE.Quaternion(), _mPQ=new THREE.Quaternion();
 const _invP=new THREE.Quaternion(), _dl=new THREE.Vector3(), _rfl=new THREE.Vector3(), _qd=new THREE.Quaternion(), _qw=new THREE.Quaternion(), _idQ=new THREE.Quaternion();
@@ -43738,7 +43758,7 @@ window.BANNON_PORTRAITS = (function(){
       // CARD without being his in-match fighter), else the character's real fighter GLB.
       var pm=(window.CHAR_PORTRAIT_MODEL&&window.CHAR_PORTRAIT_MODEL[key])||null;
       if (pm) return pm;
-      var cm=(window.charModelFor?window.charModelFor(key):null);
+      var cm=(window.glbBodyFor?window.glbBodyFor(key):null) || (window.charModelFor?window.charModelFor(key):null);   // GLB-FIRST: archetype GLB too, so no card falls to the procedural bust
       return (cm&&cm.url)||null;
     }catch(e){ return null; }
   }
@@ -43756,7 +43776,8 @@ window.BANNON_PORTRAITS = (function(){
     const w = want[bestK]; delete want[bestK];
     const url = modelUrlFor(bestK);
     if (url && glbCache[bestK] === undefined){ glbCache[bestK] = null; enqueueGLB(bestK, url); }
-    else if (cache[bestK] === undefined) renderBust(bestK, w.name);
+    else if (url && !glbFailed[bestK]) { /* GLB-FIRST: his real model is loading or done — never draw the legacy bust in front of it */ }
+    else if (cache[bestK] === undefined){ if (url && window.glbFirstRecordBust) window.glbFirstRecordBust(bestK, 'GLB portrait failed'); else if (!url && window.glbFirstRecordBust) window.glbFirstRecordBust(bestK, 'no GLB resolves'); renderBust(bestK, w.name); }
     schedule();
   }
   function schedule(){ if (pumping) return; pumping = true;
@@ -43783,7 +43804,7 @@ window.BANNON_PORTRAITS = (function(){
     schedule();
   }
   // ---- GLB portrait pipeline (async, serialized so we never thrash the GPU) ----
-  const glbCache={}; const glbQ=[]; let glbBusy=false;
+  const glbCache={}; const glbQ=[]; let glbBusy=false; const glbFailed={};   // GLB-FIRST: only a REAL failure earns the legacy bust
   function enqueueGLB(key,url){ glbQ.push([key,url]); pumpGLB(); }
   function pumpGLB(){ if(glbBusy || !glbQ.length) return; if(typeof THREE==='undefined'||!THREE.GLTFLoader||!init()) return;
     // A WRESTLER'S OWN BODY OUTRANKS A CARD THUMBNAIL. BANNON_LOADORDER already makes clip fetches
@@ -43809,8 +43830,8 @@ window.BANNON_PORTRAITS = (function(){
       // restore the default bust camera for sync get()
       cam.position.set(0,1.58,2.9); cam.lookAt(0,1.5,0);
       if(uri&&uri.length>400){ glbCache[key]=uri; try{ window.dispatchEvent(new CustomEvent('bannonPortrait',{detail:{key,uri}})); }catch(e){} }
-    }catch(e){} done(); };
-    L.load(url, render, undefined, ()=>{ L.load(cdn+url, render, undefined, done); });
+    }catch(e){ glbFailed[key]=true; glbCache[key]=undefined; } done(); };
+    L.load(url, render, undefined, ()=>{ L.load(cdn+url, render, undefined, ()=>{ glbFailed[key]=true; glbCache[key]=undefined; done(); }); });
   }
   return { get, prioritise, cache, glbCache,
            pending: function(){ return Object.keys(want).length; },
@@ -46364,7 +46385,8 @@ console.log('%c[BANNON_CARDS] news/graphic cards + interactive office dialogue m
       if(f.model&&f.model.userData&&f.model.userData.boneOverrides){
         for(var k in MAP){ var b=MAP[k].bone; if(f.model.userData.boneOverrides[b]) delete f.model.userData.boneOverrides[b].sc; }
       }
-      try{ for(var k2 in MAP){ var s=MAP[k2].seg; if(f.seg&&f.seg[s]) f.seg[s].visible=true; } }catch(e){}
+      // GLB-FIRST: un-hiding a gore segment must not resurrect the procedural body over a GLB fighter
+      try{ var _procOK=(window.GLB_FIRST===false || f._forceProc || f._modelFailed); for(var k2 in MAP){ var s=MAP[k2].seg; if(f.seg&&f.seg[s]) f.seg[s].visible=!!_procOK; } }catch(e){}
       return true;
     }catch(e){ return false; }
   }
@@ -58867,6 +58889,286 @@ window.__deriveVariant = async function(key){
                                 byVariant:ST.byStyle, clipFramesUsed:ST.clipUsed,
                                 lastPhase:ST.lastPhase, enabled: window.ZONEMOVE !== false }; }
   };
+})();
+</script>
+
+<!-- ============================================================================================
+     BANNON_GLB_FIRST — REAL MODELS FIRST, EVERY CHARACTER, EVERY SCREEN. (2026-11-19)
+     OWNER RULE, repeated for months: "all the little procedural three JS models ... should never
+     show first, they all should all be legacy stuff for every character ... what should be showing
+     first is their actual GLB models". Binding rule: docs/presentation/BANNON_PRESENTATION_STANDARD.md
+     ("Real models first") and AGENTS.md.
+     What this block owns:
+       1. glbBodyFor(key) — the ONE resolution chain: owner/canon GLB -> archetype GLB body that we
+          actually ship -> (only on a real load failure) the legacy procedural body.
+       2. The PR #100 imports that match roster names (VAIN_ABEL, KIKO_TANAKA, BUFFALO_BILL) are listed
+          but NOT bound by default yet (measured broken in-engine; see below) — they stay on archetype GLBs.
+       3. Target heights — every GLB is fitted to the character's real height instead of one 1.78 m
+          for the whole roster. window.GLB_TARGET_HEIGHT=false restores the flat 1.78 m.
+       4. glbFirstFail — a failed GLB tries the archetype GLB before the procedural body is allowed.
+       5. A loading marker (ground ring) while a body loads — the fighter is never shown as
+          procedural pieces while his model is on the way.
+       6. A harness-visible ledger: window.BANNON_GLB_FIRST.fallbacks / .busts list every time the
+          legacy procedural body or bust was used, with the reason, and console.warn says so.
+     The procedural code is KEPT (legacy fallback / explicit "built-in body" choice) — nothing deleted.
+     ============================================================================================ -->
+<script>
+(function(){
+  if (window.BANNON_GLB_FIRST) return;
+  var G = window.BANNON_GLB_FIRST = { version:'2026-11-19', fallbacks:[], busts:[], bindings:{}, heights:{} };
+  window.GLB_FIRST = (window.GLB_FIRST !== undefined) ? window.GLB_FIRST : true;
+  function K(n){ return String(n||'').toUpperCase().replace(/[^A-Z0-9]/g,'_'); }
+  function now(){ return (typeof performance!=='undefined'?performance.now():Date.now()); }
+
+  // ── 2. CANON CANDIDATES FROM THE PR #100 IMPORTS (assets/characters/<name>/<name>_attireNN.glb) ──
+  // Only rigged files are bound (a static Tripo mesh would stand like a statue). Never overrides an
+  // existing binding — CHAR_MODEL_DEFAULTS rows and the player's saved choices still win.
+  var IMPORTS = {
+    VAIN_ABEL:    { url:'assets/characters/vain_abel/vain_abel_attire01.glb',       name:'VAIN ABEL · Attire 1' },
+    KIKO_TANAKA:  { url:'assets/characters/kiko_tanaka/kiko_tanaka_attire01.glb',   name:'KIKO "THE GHOST" TANAKA · Robed' },
+    BUFFALO_BILL: { url:'assets/characters/buffalo_bill/buffalo_bill_attire03.glb', name:'BUFFALO BILL · Ashes (rigged)' }
+  };
+  // NOT BOUND BY DEFAULT — MEASURED 2026-11-19 in headless Chrome with real clicks: BUFFALO_BILL's
+  // 73-joint Tripo skin renders as a spiked, mangled mesh under the engine retarget, KIKO_TANAKA's
+  // quantised skin did not draw a readable body, and VAIN_ABEL's 30 MB file crashed the tab after two
+  // other imports. They need the ingest pipeline (tools/models/ingest_character.sh: decimate +
+  // re-skin onto the proven 58-joint rig) first. Until then these characters stay on their archetype
+  // GLB (never procedural). window.GLB_BIND_PENDING_IMPORTS=true binds them anyway for testing.
+  G.pendingImports = IMPORTS;
+  try{
+    if (window.GLB_BIND_PENDING_IMPORTS === true && typeof CHAR_MODEL_DEFAULTS !== 'undefined'){
+      for (var ik in IMPORTS) if (!CHAR_MODEL_DEFAULTS[ik]) CHAR_MODEL_DEFAULTS[ik] = IMPORTS[ik];
+    }
+  }catch(e){}
+
+  // ── 3. TARGET HEIGHTS (metres) ─────────────────────────────────────────────────────────────
+  // Named rows come from assets/characters/CHARACTER_IMPORT_LOG.md (measured shipped GLB or the WH
+  // canon real-wrestler reference). Everyone else gets a band by build. These are PROPOSALS the
+  // owner can edit; one table, so nobody hard-codes 1.78 again.
+  window.CHAR_HEIGHT_M = Object.assign({
+    BANNON:1.88, MAIME:1.88, CAIN_ELIAS:2.03, VAIN_ABEL:2.03, EDWIN_KENNEDY:1.88, JAGER:1.90,
+    MASTER_SENSEI:1.74, PABLO:1.95, TARZANIAN_DEVIL:1.90, TITAN:2.00, WRECK_PATTERSON:2.08,
+    KIKO_TANAKA:1.88, STICK_UP:1.84, BUFFALO_BILL:1.90, MDICKIE:1.80
+  }, window.CHAR_HEIGHT_M || {});
+  var BAND = { MONSTER:2.03, POWERHOUSE:1.93, BRAWLER:1.85, TECHNICIAN:1.83, CRUISER:1.78, LUCHADOR:1.78,
+               SUIT:1.80, FEMALE:1.70, FEMALE_ATHLETIC:1.68, REFEREE:1.80 };
+  var ARCH_BAND = { powerhouse:1.93, brawler:1.85, technician:1.83, striker:1.83, highFlyer:1.78, enigma:1.85, freeAgent:1.83 };
+  function isFemale(k){ try{ return (((window.CHAR_BODY||{})[k]||{}).fem||0) >= 0.5; }catch(e){ return false; } }
+  function archOf(k){ try{ return ((window.CHAR_META||{})[k]||{}).archetype || ''; }catch(e){ return ''; } }
+  window.glbTargetHeightFor = function(f){
+    try{
+      if (window.GLB_TARGET_HEIGHT === false) return 1.78;
+      var k = (typeof charModelKey==='function') ? charModelKey(f) : K(f && f.opts && f.opts.name);
+      var h = window.CHAR_HEIGHT_M[k];
+      if (!h){ var md = (window.MDICKIE_MAP||{})[k]; if (md && BAND[md]) h = BAND[md]; }
+      if (!h && isFemale(k)) h = 1.70;
+      if (!h) h = ARCH_BAND[archOf(k)] || 1.83;
+      G.heights[k] = h;
+      return h;
+    }catch(e){ return 1.78; }
+  };
+
+  // ── 1. ONE RESOLUTION CHAIN ────────────────────────────────────────────────────────────────
+  // archetypeBodyFor() only knew f.gender / f.archetype, which most fighters do not carry, so every
+  // unmapped woman (KARMA…) and every high-flyer fell to the default BRAWLER body. Give it the
+  // roster's own data: CHAR_BODY.fem and CHAR_META.archetype.
+  var META_TO_BODY = { powerhouse:'powerhouse', brawler:'brawler', technician:'technician', striker:'striker',
+                       highFlyer:'cruiser', enigma:'enigma', freeAgent:'brawler' };
+  window.glbFirstArchetypeHint = function(k){
+    return { gender: isFemale(k) ? 'f' : '', archetype: META_TO_BODY[archOf(k)] || '' };
+  };
+  window.glbBodyFor = function(key){
+    var k = K(key);
+    try{ var cm = (typeof charModelFor==='function') ? charModelFor(k) : null; if (cm && cm.url) return { url:cm.url, name:cm.name||k, tier:'named' }; }catch(e){}
+    try{
+      if (typeof archetypeBodyFor === 'function'){
+        var h = window.glbFirstArchetypeHint(k);
+        var a = archetypeBodyFor({ opts:{ name:k }, gender:h.gender, archetype:h.archetype }, k);
+        if (a && a.url) return { url:a.url, name:a.name, tier:'archetype' };
+      }
+    }catch(e){}
+    return null;
+  };
+
+  // ── 6. THE LEDGER ──────────────────────────────────────────────────────────────────────────
+  window.glbFirstRecordFallback = function(f, why){
+    try{
+      var n = (f && f.opts && f.opts.name) || '?';
+      var rec = { name:n, why:String(why||'unknown'), url:(f && (f._glbFirstLastUrl || f._modelInFlight)) || null, at:Math.round(now()) };
+      if (f) f._glbFallback = rec;
+      G.fallbacks.push(rec);
+      console.warn('[GLB-FIRST] LEGACY PROCEDURAL BODY for ' + n + ' — ' + rec.why + (rec.url ? (' (' + rec.url + ')') : '') +
+                   '. This is a fallback, not the intended look; fix the model.');
+    }catch(e){}
+  };
+  window.glbFirstRecordBust = function(key, why){
+    try{ G.busts.push({ key:key, why:String(why||''), at:Math.round(now()) });
+      console.warn('[GLB-FIRST] legacy procedural portrait bust for ' + key + ' — ' + why); }catch(e){}
+  };
+
+  // ── 4. A FAILED GLB TRIES ANOTHER REAL GLB BEFORE THE PROCEDURAL BODY ──────────────────────
+  window.glbFirstFail = function(side, url, why){
+    try{
+      var f = (typeof fighterFor==='function') ? fighterFor(side) : null;
+      if (f && window.GLB_FIRST !== false && !f._glbFirstArchTried){
+        var k = (typeof charModelKey==='function') ? charModelKey(f) : K(f.opts && f.opts.name);
+        var h = window.glbFirstArchetypeHint(k);
+        var a = (typeof archetypeBodyFor==='function') ? archetypeBodyFor({ opts:{ name:k }, gender:h.gender, archetype:h.archetype }, k) : null;
+        if (a && a.url && a.url !== url){
+          f._glbFirstArchTried = true;
+          console.warn('[GLB-FIRST] ' + k + ': "' + url + '" failed (' + why + ') — loading archetype GLB "' + a.url + '" instead of the procedural body');
+          try{ f._modelInFlight = null; f._modelInFlightAt = 0; }catch(e){}
+          loadFighterModel(side, a.url, a.name);
+          return;
+        }
+      }
+      if (f){ f._glbFirstLastUrl = url; }
+      removeFighterModel(side);                      // sets _modelFailed -> legacy body allowed
+      if (f) window.glbFirstRecordFallback(f, why + ' (and no other GLB loaded)');
+    }catch(e){ try{ removeFighterModel(side); }catch(_){} }
+  };
+
+  // ── 5. LOADING MARKER + LIVE STATUS ────────────────────────────────────────────────────────
+  // While a fighter's GLB is on its way his body stays hidden; a soft ring on the mat marks where he
+  // stands so he is not "missing" — never procedural pieces.
+  var ringGeo = null, ringMat = null;
+  function lex(n){ try{ return new Function('return typeof '+n+'!=="undefined"?'+n+':null')(); }catch(e){ return null; } }
+  function marker(f, sc){
+    if (!ringGeo){ ringGeo = new THREE.RingGeometry(0.30, 0.38, 40); ringGeo.rotateX(-Math.PI/2);
+      ringMat = new THREE.MeshBasicMaterial({ color:0xffb000, transparent:true, opacity:0.55, depthWrite:false }); }
+    if (!f.__glbLoadRing){ f.__glbLoadRing = new THREE.Mesh(ringGeo, ringMat); f.__glbLoadRing.name = 'glbFirstLoadingRing';
+      f.__glbLoadRing.renderOrder = 2; try{ sc.add(f.__glbLoadRing); }catch(e){} }
+    return f.__glbLoadRing;
+  }
+  function tick(){
+    try{
+      var F = lex('fighters'), sc = lex('scene');
+      if (F && sc && typeof THREE !== 'undefined'){
+        var t = now() / 1000;
+        F.forEach(function(f){
+          if (!f) return;
+          // nobody asked for this fighter's model yet (menu/background fighters): ask now, throttled
+          if (!f.model && !f._charModelRequested && !f._forceProc && !f._modelFailed && window.GLB_FIRST !== false &&
+              typeof applyCharModels === 'function' && (!f.__glbFirstAsked || t - f.__glbFirstAsked > 3)){
+            f.__glbFirstAsked = t;
+            try{ var sd = ['p1','p2','p3','p4'].filter(function(s){ return typeof fighterFor==='function' && fighterFor(s) === f; })[0];
+                 if (sd) applyCharModels(sd); }catch(e){}
+          }
+          var waiting = !f.model && !!f._charModelRequested && !f._modelFailed && !f._forceProc;
+          if (waiting){
+            var r = marker(f, sc);
+            if (r.parent !== sc) try{ sc.add(r); }catch(e){}
+            var p = null; try{ p = f.worldJoint ? f.worldJoint('pelvis') : null; }catch(e){}
+            var fy = (lex('RING') && isFinite(lex('RING').floorY)) ? lex('RING').floorY : (p ? p.y - 0.9 : 0);
+            r.position.set(f.x || (p&&p.x) || 0, fy + 0.012, f.z || (p&&p.z) || 0);
+            var s = 1 + 0.08 * Math.sin(t * 4); r.scale.set(s, 1, s); r.visible = true;
+          } else if (f.__glbLoadRing){ f.__glbLoadRing.visible = false; }
+        });
+      }
+    }catch(e){}
+    try{ requestAnimationFrame(tick); }catch(e){ setTimeout(tick, 33); }
+  }
+  tick();
+
+  // ── RENDER-TIME GUARANTEE ──────────────────────────────────────────────────────────────
+  // Procedural pieces are added from several places AFTER the constructor (v78 knee pads, toe caps,
+  // gear modules…) and some re-show segments per frame. Chasing each one is how this rule kept
+  // breaking for months, so enforce it where it matters: immediately before the main scene renders,
+  // a fighter whose procedural body is not allowed (not a chosen built-in body, not a genuine failure)
+  // has every procedural mesh hidden. G.enforced counts the attempts so they can be traced.
+  G.enforced = {};
+  function procAllowed(f){ return window.GLB_FIRST === false || !!f._forceProc || !!f._modelFailed; }
+  function hideProc(f){
+    var hit = false;
+    if (f._bmesh && f._bmesh.visible){ f._bmesh.visible = false; hit = true; }
+    var walk = function(x){ if (!x) return; if (Array.isArray(x)) { x.forEach(walk); return; } if (x.visible){ x.visible = false; hit = true; } };
+    for (var k in f.seg){ if (k === 'aura') continue; walk(f.seg[k]); }
+    return hit;
+  }
+  G.enforce = function(){
+    var F = lex('fighters'); if (!F) return;
+    for (var i = 0; i < F.length; i++){ var f = F[i]; if (!f || !f.seg || procAllowed(f)) continue;
+      if (hideProc(f)){ var n = (f.opts && f.opts.name) || '?'; G.enforced[n] = (G.enforced[n]||0) + 1; } }
+  };
+  // scene.onBeforeRender runs inside WebGLRenderer.render BEFORE the render list is built, so it holds
+  // no matter how many wrappers sit on renderer.render (two engine modules bind their own copies).
+  function armScene(){
+    try{ var sc = lex('scene'); if (sc && !(sc.onBeforeRender && sc.onBeforeRender.__glbFirst)){
+      var prev = sc.onBeforeRender;
+      var w = function(){ try{ G.enforce(); }catch(e){} if (typeof prev === 'function') return prev.apply(this, arguments); };
+      w.__glbFirst = 1; sc.onBeforeRender = w; } }catch(e){}
+  }
+  armScene(); setInterval(armScene, 500);
+
+  // ── VISIBLE-HEIGHT CHECK (the "giant" class) ──────────────────────────────────────────────
+  // The bind path sizes a model from its BONES (or bind-pose mesh box). Some Tripo 73-joint rigs ship a
+  // skin whose rendered (skinned) size is far from both — MEASURED 2026-11-19: VAIN_ABEL bones 1.94 m,
+  // rendered body several times taller than the ring post. After a model binds, sample the SKINNED
+  // vertices (SkinnedMesh.boneTransform), measure the height that is actually drawn, and refit so the
+  // visible body matches the character's target height with its feet on the mat.
+  G.refit = {};
+  function measureVisible(m){
+    m.updateMatrixWorld(true);
+    var inv = new THREE.Matrix4().copy(m.matrixWorld).invert ? new THREE.Matrix4().copy(m.matrixWorld).invert() : new THREE.Matrix4().getInverse(m.matrixWorld);
+    var box = new THREE.Box3(), v = new THREE.Vector3(), n = 0;
+    m.traverse(function(o){
+      if (!o.isMesh || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
+      var pos = o.geometry.attributes.position, step = Math.max(1, Math.floor(pos.count / 1500));
+      var arr = pos.array || (pos.data && pos.data.array), dn = 1;
+      if (pos.normalized && arr){ dn = (arr instanceof Int16Array) ? 1/32767 : (arr instanceof Uint16Array) ? 1/65535 : (arr instanceof Int8Array) ? 1/127 : (arr instanceof Uint8Array) ? 1/255 : 1; }
+      if (o.isSkinnedMesh && o.skeleton) o.skeleton.update();
+      for (var i = 0; i < pos.count; i += step){
+        v.fromBufferAttribute(pos, i);
+        if (dn !== 1) v.multiplyScalar(dn);   // r128 does not de-normalise quantised (KHR_mesh_quantization) attributes on read
+        if (o.isSkinnedMesh && typeof o.boneTransform === 'function'){ o.boneTransform(i, v); v.applyMatrix4(o.matrixWorld); }
+        else v.applyMatrix4(o.matrixWorld);
+        v.applyMatrix4(inv); box.expandByPoint(v); n++;
+      }
+    });
+    return n ? box : null;
+  }
+  function refitIfWrong(f){
+    var m = f.model; if (!m || m.__glbFirstRefit === true || !m.userData || !m.userData.fitScale) return;
+    m.__glbFirstRefit = true;
+    if (window.GLB_FIRST === false) return;
+    try{
+      var b = measureVisible(m); if (!b) return;
+      var sc = m.scale.y || 1, localH = b.max.y - b.min.y, drawnH = localH * sc;
+      var target = window.glbTargetHeightFor(f) || 1.78;
+      var k = (typeof charModelKey==='function') ? charModelKey(f) : '?';
+      if (!(localH > 1e-4) || !isFinite(localH)) return;
+      var ratio = drawnH / target;
+      if (ratio > 4 || ratio < 0.25){ G.refit[k] = { unmeasurable:true, drawnRaw:+drawnH.toFixed(2), target:target, url:f.modelUrl||null }; return; }   // sample is not trustworthy (quantised skin); leave the bind-path size alone
+      // REPORT-ONLY by default: the sample is unreliable on quantised skins (measured: it shrank
+      // KIKO_TANAKA to 0.85 m). window.GLB_VISIBLE_REFIT=true applies the correction.
+      if (window.GLB_VISIBLE_REFIT !== true){ if (ratio > 1.15 || ratio < 0.87) G.refit[k] = { reportOnly:true, drawn:+drawnH.toFixed(2), target:target, url:f.modelUrl||null }; return; }
+      if (ratio > 1.15 || ratio < 0.87){
+        var cfg = (typeof MODEL_CFG !== 'undefined' && MODEL_CFG.userScale) || 1;
+        m.userData.fitScale = target / (localH * cfg);
+        m.userData.minY = b.min.y;
+        G.refit[k] = { drawnBefore:+drawnH.toFixed(2), target:target, url:f.modelUrl||null };
+        console.warn('[GLB-FIRST] ' + k + ' rendered ' + drawnH.toFixed(2) + 'm tall (target ' + target + 'm) — refitted from the skinned mesh');
+      }
+    }catch(e){}
+  }
+  setInterval(function(){ try{ var F = lex('fighters'); (F||[]).forEach(function(f){ if (f && f.model) refitIfWrong(f); }); }catch(e){} }, 250);
+
+  G.status = function(){
+    var F = lex('fighters') || [];
+    return F.filter(Boolean).map(function(f){
+      var k = (typeof charModelKey==='function') ? charModelKey(f) : '?';
+      return { name:(f.opts&&f.opts.name)||'?', key:k, hasModel:!!f.model, url:f.modelUrl||null,
+               requested:!!f._charModelRequested, failed:!!f._modelFailed, forceProc:!!f._forceProc,
+               procVisible:!!(f.seg && f.seg.head && f.seg.head.visible), fallback:f._glbFallback||null,
+               targetH:G.heights[k]||null };
+    });
+  };
+  G.table = function(){
+    var list = (window.ROSTER_ALL ? window.ROSTER_ALL() : []);
+    return list.map(function(c){ var k = K(c.name), b = window.glbBodyFor(k);
+      return { key:k, url:b&&b.url, tier:b?b.tier:'NONE', heightM:window.glbTargetHeightFor({opts:{name:c.name}}) }; });
+  };
+  console.log('%c[BANNON_GLB_FIRST] real models first for every character — procedural is legacy fallback only (BANNON_GLB_FIRST.status())','color:#7CFC00');
 })();
 </script>
 
