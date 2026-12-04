@@ -12,7 +12,7 @@ State verified 2026-12-04 by live inventory through the GitHub connector:
 
 - Default branch `main`, head commit `e1de52eba0de7f977ed5723acaa802a4ab9180bc` (2026-12-04, "Land the merged source modules matching the shipped build").
 - The commit before that landed the merged, un-weaved game build (`6dc12de`) — the 378-block merge and un-weaving pass are done, fold-back verified byte-for-byte, source and shipped file reconciled IN SYNC at landing time.
-- 6 open pull requests: #634, #631, #628, #625, #596, #382 (see `BOARD.md`).
+- 6 open pull requests at inventory time: #634, #631, #628, #625, #596, #382 (see `BOARD.md`). Update later the same day: #596 was merged into `main` (`aadd8c01`), and #642 (rope physics) also merged — `main` moved past the head below while this set was being written. The docs were corrected for #596 before this set landed.
 - Open issues include #248 (Oracle VM disk full — deploy incident, 2026-11-21), #47 and #46 (agent handoff / game-footage package). A full issue count was not completed in this inventory (connector rate limit hit mid-pass) — treat the issue list as **partially inventoried**, not empty.
 - 24 workflow files in `.github/workflows/` (see `PIPELINES.md`).
 - Code search found **no `package.json`** in this repo (`incomplete_results: false`). This is not an npm project — do not invent npm commands for it.
