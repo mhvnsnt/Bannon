@@ -47117,7 +47117,6 @@ window.BANNON_RULES = (function(){
     triggerRunIn
   };
 })();
-
 /* ===== AI-Studio module: BANNON_PROMOS (salvaged from rescue branch) ===== */
 window.BANNON_PROMOS = (function(){
   // MDickie Promos.bb generator
@@ -47153,7 +47152,6 @@ ${target} stares a hole through ${speaker}...`;
     generateInRingPromo
   };
 })();
-
 /* ===== AI-Studio module: BANNON_ITEMS (salvaged from rescue branch) ===== */
 window.BANNON_ITEMS = (function(){
   const WEAPONS = [
@@ -47215,7 +47213,6 @@ window.BANNON_ITEMS = (function(){
     dropWeapon
   };
 })();
-
 /* ===== AI-Studio module: BANNON_NEWS (salvaged from rescue branch) ===== */
 window.BANNON_NEWS = (function(){
   const NEWS_TEMPLATES = [
@@ -47225,7 +47222,6 @@ window.BANNON_NEWS = (function(){
     { type: 'push', text: "Management is extremely high on [FIGHTER], expect a major push soon." },
     { type: 'debut', text: "A mysterious new talent has been spotted at the training facility." }
   ];
-
   function generateHeadline(fighterName) {
     let tpl = NEWS_TEMPLATES[Math.floor(Math.random() * NEWS_TEMPLATES.length)];
     let headline = tpl.text.replace("[FIGHTER]", fighterName || "A top star");
@@ -47245,13 +47241,11 @@ window.BANNON_NEWS = (function(){
     }
     return headlines;
   }
-
   return {
     generateHeadline,
     generateWeeklyNews
   };
 })();
-
 /* ===== AI-Studio module: BANNON_ENTRANCES (salvaged from rescue branch) ===== */
 window.BANNON_ENTRANCES = (function(){
   function startEntrance(fighter) {
@@ -47288,7 +47282,6 @@ window.BANNON_ENTRANCES = (function(){
     if(fighter.state !== 'entrance_stage') return;
     if(window.addEvent) window.addEvent(`BOOM! Pyro goes off for ${fighter.name}!`, 'pyro');
   }
-
   return {
     startEntrance,
     updateEntrance,
@@ -47298,7 +47291,6 @@ window.BANNON_ENTRANCES = (function(){
 
 try{ console.log('[AI-STUDIO MODULES] News/Entrances/Promos/Rules/Items/Buckles/Editor online'); }catch(e){}
 </script>
-
 <!-- ============================================================================================
      GOD WITHIN — ROAM MODE (MDickie Super City / Hard Time 3D lineage): walk the world freely, approach
      characters, and TALK (relationships/promos) or CHALLENGE (a real physics match) them. A wrestling-RPG
@@ -47397,7 +47389,6 @@ window.BANNON_GODWITHIN = (function(){
   return { start, stop, talk, challenge, isActive:()=>active, nearestNPC };
 })();
 </script>
-
 <!-- ============================================================================================
      BANNON PROMOTIONS — proprietary versions of the full MDickie promotion spread (All American →
      AWE, Super Lucha Libre → Lucha Eternal, Rising Sun Puroresu → Rising Sun Circuit, Weekend Warriors
@@ -47449,7 +47440,6 @@ window.BANNON_PROMOTIONS = (function(){
   return { P, get, list, keys, assign };
 })();
 </script>
-
 <!-- ============================================================================================
      BANNON PORTRAITS — real rendered fighter mugshots (replaces the initial-bubbles). A dedicated
      offscreen Three.js renderer composes a 3D-lit head+shoulders bust from each character's ACTUAL
@@ -47570,7 +47560,6 @@ window.BANNON_PORTRAITS = (function(){
   }
   function schedule(){ if (pumping) return; pumping = true;
     try{ requestAnimationFrame(pump); }catch(e){ setTimeout(pump, 32); } }
-
   function get(name, pri){ const key=String(name||'').toUpperCase().replace(/[^A-Z0-9_]/g,'_');
     // Baked portrait beats everything: instant, better-lit, no GLB download.
     const baked=(window.CHAR_PORTRAIT_IMAGE&&window.CHAR_PORTRAIT_IMAGE[key])||null;
@@ -47641,7 +47630,6 @@ try{ window.addEventListener('bannonPortrait', function(e){ try{ var k=e.detail.
     el.style.backgroundImage='url('+u+')'+(el.dataset.porgrad?(','+el.dataset.porgrad):''); });
 }catch(_){} }); }catch(e){}
 </script>
-
 <!-- ============================================================================================
      BANNON_ITEMS, BANNON_NEWS & BANNON_ENTRANCES — MDickie legacy ports for physical objects,
      dirt-sheet generation, and live beat entrances.
@@ -47655,7 +47643,6 @@ window.BANNON_ITEMS = (function(){
     { type: 'ladder', damage: 20, mass: 25, reach: 2.5, durability: 4 },
     { type: 'monitor', damage: 18, mass: 15, reach: 1.0, durability: 1 }
   ];
-
   function spawnWeapon(type, x, z) {
     const template = WEAPONS.find(w => w.type === type);
     if(!template) return null;
@@ -47698,7 +47685,6 @@ window.BANNON_ITEMS = (function(){
     w.z = fighter.z;
     fighter.heldWeapon = null;
   }
-
   return {
     WEAPONS,
     spawnWeapon,
@@ -47717,7 +47703,6 @@ window.BANNON_ITEMS = (function(){
 // `=` -- the same bug that wiped BANNON_MDICKIE's career-sim half and cost five dead screens, and
 // the comment a few lines up records fixing exactly this for a duplicated BANNON_NEWS and missing
 // this one. One definition, one source of truth.
-//
 // NOTE ON THE SURVIVING COPY: it has never had a caller, and its numbers are not this engine's --
 // z = -500, y = 30 for the apron, +2 per tick, in an engine where ARENA_HALF_Z is 2.2 metres. It is
 // left in place as the salvaged AI-Studio reference it is. The entrance that actually runs is
@@ -47741,7 +47726,6 @@ window.BANNON_ENVIRONMENTS = (function(){
     { id:'GYM', name:'Training Gym', color: 0x332b22, wall: 0x554433 }
   ];
   window.CURRENT_ENV = 'ARENA';
-
   // Load a banked MDickie environment GLB (decoded via tools/mdickie_scraper/*), tile it a few
   // times to make a roamable space, drop it on the roam floor. CDN fallback for APK/Pages.
   function loadEnvGLB(env){
@@ -47772,7 +47756,6 @@ window.BANNON_ENVIRONMENTS = (function(){
       L2.load(url, g=>put(g.scene), undefined, ()=>{ const cdn=window.MODEL_CDN_BASE||'https://raw.githubusercontent.com/mhvnsnt/Bannon/main/'; L2.load(cdn+url, g=>put(g.scene), undefined, ()=>{}); });
     }catch(e){} });
   }
-
   function buildCurrent() {
     // `arenaGroup` is a top-level `let` (line ~11562), NOT a window property — the same trap as
     // `let fighters`. Assigning window.arenaGroup created a SEPARATE, empty object while every
@@ -47827,10 +47810,8 @@ window.BANNON_ENVIRONMENTS = (function(){
     mesh.receiveShadow = true;
     arenaGroup.add(mesh);
   }
-
   return { ENVS, buildCurrent };
 })();
-
 // BANNON_WORLD — the full MDickie world: loads assets/models/env/mdickie/world/venues.json (49+
 // locations, 13 vehicles, 74 props from Hard Time III / Infinite Lives, unity_extract --roots) and
 // injects every LOCATION as a roamable God-Within environment (auto-scaled). Also exposes the venue
@@ -47857,7 +47838,6 @@ window.BANNON_WORLD = (function(){
       .then(inject).catch(()=>{}); }catch(e){} })();
   return { list:(cat)=>cat?(st[cat+'s']||st[cat]||[]):st, url:(file)=>BASE+file };
 })();
-
 // Monkeypatch buildArena for environments
 if (typeof buildArena === 'function') {
   const _origBuildArena = buildArena;
@@ -47869,7 +47849,6 @@ if (typeof buildArena === 'function') {
     }
   };
 }
-
 // Monkeypatch _zoneClamp for free roam
 if (typeof Fighter !== 'undefined' && Fighter.prototype._zoneClamp) {
   const _origZoneClamp = Fighter.prototype._zoneClamp;
@@ -47906,7 +47885,6 @@ window.BANNON_RPG = (function(){
     if (!u.rpg[name]) u.rpg[name] = { xp: 0, level: 1, skills: [], questProgress: 1 };
     return u.rpg[name];
   }
-
   function grantXP(name, amount) {
     let p = getPlayerRPG(name);
     if (!p) return;
@@ -47966,7 +47944,6 @@ if (window.BANNON_GODWITHIN) {
   };
 }
 </script>
-
 <!-- ============================================================================================
      BANNON_FULL_PROPS — MDickie's full item/prop set as physical objects, procedurally modeled.
      ============================================================================================ -->
@@ -47985,7 +47962,6 @@ window.BANNON_FULL_PROPS = (function(){
     { type: 'dumbbell', color: 0x111111, shape: 'cylinder', size: [0.1, 0.3, 0.1], mass: 15.0 },
     { type: 'kendo_stick', color: 0xddcc99, shape: 'cylinder', size: [0.03, 1.0, 0.03], mass: 0.8 }
   ];
-
   function spawnProp(type, x, z) {
     if (typeof THREE === 'undefined') return null;
     const t = catalog.find(c => c.type === type) || catalog[0];
@@ -48007,7 +47983,6 @@ window.BANNON_FULL_PROPS = (function(){
       spawnProp(t, (Math.random()-0.5)*15, (Math.random()-0.5)*15);
     }
   }
-
   return { catalog, spawnProp, spawnRandomProps };
 })();
 </script>
@@ -48110,7 +48085,6 @@ window.BANNON_APEX = (function(){
   return { cmd, player, rollDowned, atRope };
 })();
 console.log('%c[BANNON_APEX] WWE position layer — apex-stick flick / IJKL: roll-grounded, turn, lift, seat/avalanche, tree-of-woe, rope-drape','color:#7CFC00');
-
 window.BANNON_CAGE = (function(){
   var WALL='assets/models/props/mdickie/cages/cage_wall.glb';
   var DOOR='assets/models/props/mdickie/cages/cage_door.glb';
@@ -48178,7 +48152,6 @@ window.BANNON_CAGE = (function(){
 })();
 console.log('%c[BANNON_CAGE] steel cage armed — 4 MDickie legacy panels, meshPhys cage-wall friction','color:#7CFC00');
 </script>
-
 <!-- ============================================================================================
      BANNON_TRAINING_MINIGAMES & BANNON_SETTINGS_MENU
      Training mode depth (MDickie's minigames) and Settings submenu.
@@ -48247,11 +48220,9 @@ window.BANNON_SETTINGS_MENU = (function(){
       if (saved) currentSettings = { ...defaultSettings, ...JSON.parse(saved) };
     } catch(e){}
   }
-
   function save() {
     try { localStorage.setItem('BANNON_SETTINGS', JSON.stringify(currentSettings)); } catch(e){}
   }
-
   function toggleSetting(key) {
     if (typeof currentSettings[key] === 'boolean') {
       currentSettings[key] = !currentSettings[key];
@@ -48264,11 +48235,9 @@ window.BANNON_SETTINGS_MENU = (function(){
     if (key==='matchMusic') { try{ if(window.BANNON_JUKEBOX && window.BANNON_JUKEBOX.setMatchMusic) window.BANNON_JUKEBOX.setMatchMusic(currentSettings.matchMusic); }catch(e){} }
     if (window.addEvent) window.addEvent(`Setting ${key} changed to ${currentSettings[key]}`, 'settings');
   }
-
   load();
   // on boot, sync the persisted match-music setting into the jukebox source-of-truth
   try{ if(window.BANNON_JUKEBOX && window.BANNON_JUKEBOX.setMatchMusic) window.BANNON_JUKEBOX.setMatchMusic(!!currentSettings.matchMusic); }catch(e){}
-
   return { get: () => currentSettings, toggle: toggleSetting, save, load };
 })();
 </script>
@@ -48308,7 +48277,6 @@ window.BANNON_ANIMATION_DECOMPRESSOR = (function(){
   
   return { inject, BRAWLER_TEMPLATES, SUBMISSION_TEMPLATES };
 })();
-
 // Expanded MDickie World Areas & Proprietary Conversion
 window.BANNON_EXPANDED_WORLD = (function(){
   // Proprietary upgrades of MDickie locations to the Bannon Universe
@@ -48380,7 +48348,6 @@ window.BANNON_WORLD_UPGRADES = (function(){
       }
     }
   }
-
   // Hook into the main engine loop if window.runTimeline exists (or requestAnimationFrame)
   // We'll monkeypatch window.updateGame or equivalent loop if available, else we rely on interval
   const envInterval = setInterval(() => {
@@ -48463,7 +48430,6 @@ window.BANNON_GODWITHIN_OPEN_WORLD = (function(){
   return { initiateBrawl, startQuestTalk };
 })();
 </script>
-
 <!-- BANNON_ROAM_COMBAT v1.0.0 — God Within: free-roam combat (MDickie style). See docs/ROAM_COMBAT_MIX.md. Kill switch: window.BANNON_ROAM_COMBAT_ENABLED=false -->
 <script>
 // ============================================================================================
@@ -49274,7 +49240,6 @@ window.BANNON_ROAM_COMBAT = (function(){
       setTimeout(renderPanel, 60);
     }); });
   }catch(e){} }
-
   // ── INIT — layer onto the shipped spine without touching its code ────────────────────────
   var _inited=false;
   function init(){ if(_inited) return; _inited=true;
@@ -49323,7 +49288,6 @@ window.BANNON_ROAM_COMBAT = (function(){
       countTicks:COUNT_TICKS, brawlMaxTicks:BRAWL_MAX_TICKS, callHelpTicks:CALL_HELP_TICKS } };
 })();
 </script>
-
 <!-- ============================================================================================
      BANNON_MDICKIE_LEGACY_MODULE — Proprietary conversion of Court, Meetings, Aftermath, News, Promotions
      ============================================================================================ -->
@@ -49344,7 +49308,6 @@ window.BANNON_MDICKIE_LEGACY_MODULE = (function(){
       }
     }
   }
-
   // Backstage Meetings & Promotions
   const PROMOTIONS = ['AWE', 'JPCW', 'NWC', 'Lucha Eternal', 'Rising Sun Circuit', 'Maple Chain', 'Iron Dojo', 'Sandlot Syndicate', 'Octagon League', 'Legacy Territories', 'NetFed', 'Proving Ground', 'Stick-Up Cult', 'Hollywood Booking', 'Shinobi 99'];
   
@@ -49356,7 +49319,6 @@ window.BANNON_MDICKIE_LEGACY_MODULE = (function(){
       if (window.BANNON_RPG) window.BANNON_RPG.grantXP(fighterName, 50);
     }
   }
-
   // News & Aftermath (Post-match newspaper/dirt sheet headlines)
   function generateNewsHeadline(winner, loser, env) {
     const headlines = [
@@ -55298,6 +55260,46 @@ function _varMirror(c){
       b[_mirBone(bn)]=m; } nk.bones=b; }
     out.keys.push(nk); }
   return out;
+  container.userData.baseY=container.position.y;
+  ring3D=container; arenaGroup.add(container);
+  if(typeof ringProcGroup!=='undefined' && ringProcGroup) ringProcGroup.visible=false;
+  // the GLB's own ropes are fallback visuals: hidden while the engine rope system draws the ropes
+  RG._glbRopes=[];
+  obj.traverse(function(o){ if(o.isMesh && typeof o.name==='string' && /^rope/i.test(o.name)) RG._glbRopes.push(o); });
+  RG._glbRopesVisible = (window.ROPE_PHYS===false);
+  for(var i=0;i<RG._glbRopes.length;i++) RG._glbRopes[i].visible = RG._glbRopesVisible;
+  try{ applyRopeColor(); }catch(e){}
+  try{ if(window.BPHYS&&window.BPHYS.rebuildRing) window.BPHYS.rebuildRing(); }catch(e){}   // collide off the real ring
+}
+
+// GLB ropes show only when the engine rope system is off (ROPE_PHYS=false) — otherwise the
+// physics ropes (verlet or Rapier) draw the ropes and the GLB ones would double-render.
+function syncGlbRopes(){
+  if(!RG._glbRopes || !RG._glbRopes.length) return;
+  var want = (window.ROPE_PHYS===false);
+  if(want===RG._glbRopesVisible) return;
+  for(var i=0;i<RG._glbRopes.length;i++) RG._glbRopes[i].visible=want;
+  RG._glbRopesVisible=want;
+}
+
+function applyRopeColor(){
+  if(!RG.ropeColor || typeof THREE==='undefined') return;
+  var col = new THREE.Color(RG.ropeColor);
+  if(window.__ropeIM && window.__ropeIM.material){
+    try{ window.__ropeIM.material.color.copy(col); if(window.__ropeIM.material.emissive) window.__ropeIM.material.emissive.copy(col); }catch(e){}
+  }
+  if(typeof ring3D!=='undefined' && ring3D){
+    ring3D.traverse(function(o){ if(o.isMesh && o.material && o.material.name==='accent_rope'){
+      try{ o.material.color.copy(col); if(o.material.emissive) o.material.emissive.copy(col); }catch(e){} } });
+  }
+}
+
+function setSource(src){
+  src=(src==='procedural')?'procedural':'glb';
+  RG.source=src;
+  try{ localStorage.setItem('bannon_ring_source', src); }catch(e){}
+  try{ if(typeof buildArena==='function') buildArena(); }catch(e){}   // rebuilds the arena; the loadRing3D wrapper applies the source
+  updateRopeStatus();
 }
 function _varRetime(c, pow, durScale){
   var n=c.keys.length, dur=c.dur*durScale, out={dur:dur, keys:[]};
@@ -68865,6 +68867,12 @@ function recoverRopes(){
     }
   }
 }
+function setRopePhysics(on){
+  RP.enabled=!!on;
+  try{ localStorage.setItem('bannon_rope_physics', RP.enabled?'1':'0'); }catch(e){}
+  try{ ensureRopes(); }catch(e){}
+  updateRopeStatus();
+}
 
 // the springs are evaluated ONCE PER PHYSICS SUBSTEP, at the substep dt —
 // never once per frame at the frame dt. The frame-dt version shipped first
@@ -68899,6 +68907,19 @@ function wrapWorldStep(w){
   w.__ropesStepWrapped = true;
 }
 
+function updateRopeStatus(){
+  try{ if(RG._rlbl) RG._rlbl(); if(RP._plbl) RP._plbl(); }catch(e){}
+  var el = document.getElementById('bannonRopeStatus'); if(!el) return;
+  var ring = (RG.source==='procedural') ? 'Classic procedural ring'
+    : (RG.status==='glb' ? 'Real ring GLB'
+    : (RG.status==='fallback-procedural' ? 'Real ring GLB (unavailable — procedural fallback)'
+    : (RG.status==='error' ? 'Real ring GLB (load error — procedural fallback)' : 'Real ring GLB (loading…)')));
+  var ropes = !RP.enabled ? 'rope physics off (verlet ropes)'
+    : RP.built ? ('Rapier ropes live — ' + RP.ropes.length + ' chains, ' + RP.stats.bodies + ' bodies')
+    : (_rapierLive() ? 'Rapier ropes building…' : 'ropes: verlet (Rapier offline — serve over http(s))');
+  el.textContent = ring + ' · ' + ropes;
+}
+
 // called every live frame (BANNON_ROPES.update wrapper) + on world/ring/arena rebuilds
 // + by the menu retry tick: build the chains when the world and a ring are there,
 // drop them when they aren't. Also CREATES the world when Rapier is live and no
@@ -68922,6 +68943,30 @@ function ensureRopes(){
     if(!RP.built) buildRopes();
   } finally { RP._ensuring = false; }
 }
+// the physics panel (#bphysPanel) is the existing debug surface for ring + physics toggles —
+// the ring-source and rope-physics switches live there, not as new text over the play area.
+function addPanelControls(){
+  var panel=document.getElementById('bphysPanel'); if(!panel) return false;
+  if(document.getElementById('bannonRingSrcBtn')) return true;
+  var body=panel.lastElementChild; if(!body) return false;
+  var h=document.createElement('div'); h.textContent='REAL RING + RAPIER ROPES';
+  h.style.cssText='color:#ff7a1a;font-weight:bold;letter-spacing:1px;margin:11px 0 6px;';
+  body.appendChild(h);
+  var mk=function(){ var b=document.createElement('button');
+    b.style.cssText='background:#1a0e08;color:#ffd9a8;border:1px solid #ff7a1a;padding:6px 9px;border-radius:5px;cursor:pointer;width:100%;margin-bottom:5px;';
+    body.appendChild(b); return b; };
+  var rb=mk(); rb.id='bannonRingSrcBtn';
+  var rlbl=function(){ rb.textContent='RING MODEL: '+(RG.source==='procedural'?'CLASSIC PROCEDURAL RING':'REAL RING (GLB)'); rb.style.color=(RG.source==='procedural')?'#ffd9a8':'#7CFC00'; };
+  rb.onclick=function(){ setSource(RG.source==='procedural'?'glb':'procedural'); }; rlbl(); RG._rlbl=rlbl;
+  var pb=mk(); pb.id='bannonRopePhysBtn';
+  var plbl=function(){ pb.textContent='RAPIER ROPES: '+(RP.enabled?'ON':'OFF'); pb.style.color=RP.enabled?'#7CFC00':'#ffd9a8'; };
+  pb.onclick=function(){ setRopePhysics(!RP.enabled); }; plbl(); RP._plbl=plbl;
+  var st=document.createElement('div'); st.id='bannonRopeStatus';
+  st.style.cssText='color:#ffd9a8;margin:0 0 6px;font-size:10px;letter-spacing:0.5px;line-height:1.5;';
+  body.appendChild(st);
+  updateRopeStatus();
+  return true;
+}
 
 // procedural colliders only: drop the 4 invisible cuboid rope walls while the chains are
 // live, or bodies bounce off the walls and never touch the ropes. buildRingProc pushes
@@ -68934,6 +68979,20 @@ function removeProcRopeWalls(){
   if(!w || !ring || ring.length!==10) return;
   for(var i=6;i<10;i++){ try{ w.removeRigidBody(ring[i]); }catch(e){} }
   ring.length = 6;   // keep the list honest — the next rebuildRing removes exactly what's listed
+}
+// runs after every arena build (and once at brick init, in case the arena already exists):
+// name the proc rope meshes for the trimesh skip, keep the rope visuals rendering over the
+// GLB ring, apply the creator's rope colour, rebuild the chains.
+function postArenaBuild(){
+  var RR = window.__ringRopes;
+  if(RR){ for(var i=0;i<RR.length;i++){ var m=RR[i].m; if(m && !m.name) m.name='rope_proc_'+i; } }
+  if(window.__ropeIM && !window.__ropeIM.name) window.__ropeIM.name='rope_instanced';
+  try{
+    if(window.__ropeIM && typeof ringProcGroup!=='undefined' && typeof arenaGroup!=='undefined'
+       && arenaGroup && window.__ropeIM.parent===ringProcGroup){ arenaGroup.add(window.__ropeIM); }
+  }catch(e){}
+  try{ applyRopeColor(); }catch(e){}
+  try{ ensureRopes(); }catch(e){}
 }
 
 // the animated fighter is kinematic, so it can't collide — shove the nearest rope nodes
@@ -68956,6 +69015,22 @@ function pokeRopes(x, z, power){
       if(best+1<r.bodies.length-1) _shove(r, best+1, dx, dz, dv*0.4);
       RP.stats.pokes++;
     }
+  }
+}
+function wrapAll(){
+  // NOTE: BPHYS.step is deliberately NOT wrapped. The first version applied
+  // the springs once per BPHYS.step call at the frame dt — unconditionally
+  // unstable past dt ~= 0.033 s (see wrapWorldStep). The springs now ride
+  // on world.step, once per 1/120 substep.
+  if(window.BPHYS && window.BPHYS.world && !window.BPHYS.world.__ropesWrapped){
+    var _world = window.BPHYS.world;
+    window.BPHYS.world = function(){ var w=_world.call(window.BPHYS); try{ wrapWorldStep(w); ensureRopes(); }catch(e){} return w; };
+    window.BPHYS.world.__ropesWrapped = true;
+  }
+  if(window.BPHYS && window.BPHYS.rebuildRing && !window.BPHYS.rebuildRing.__ropesWrapped){
+    var _rr = window.BPHYS.rebuildRing;
+    window.BPHYS.rebuildRing = function(){ var r=_rr.call(window.BPHYS); try{ ensureRopes(); removeProcRopeWalls(); }catch(e){} return r; };
+    window.BPHYS.rebuildRing.__ropesWrapped = true;
   }
 }
 function _shove(r, j, dx, dz, dv){
@@ -69020,6 +69095,17 @@ function placeRingGLB(gltf){
   if(typeof ring3D!=='undefined' && ring3D && typeof arenaGroup!=='undefined' && arenaGroup){
     try{ arenaGroup.remove(ring3D); }catch(e){} ring3D=null;
   }
+  if(window.BANNON_ROPES && window.BANNON_ROPES.update && !window.BANNON_ROPES.__rapierWrapped){
+    var _ru = window.BANNON_ROPES.update;
+    window.BANNON_ROPES.update = function(dt){
+      try{ ensureRopes(); syncGlbRopes(); }catch(e){}
+      if(RP.built && window.ROPE_PHYS!==false){
+        try{ syncVisual(); return; }catch(e){ /* fall through to verlet */ }
+      }
+      return _ru.call(window.BANNON_ROPES, dt);
+    };
+    window.BANNON_ROPES.__rapierWrapped = true;
+  }
   var obj = gltf.scene;
   obj.traverse(function(o){ if(o.isMesh){ o.castShadow=false; o.receiveShadow=true; if(o.material) o.material.side=THREE.DoubleSide; } });
   var container = new THREE.Group(); container.add(obj);
@@ -69056,6 +69142,30 @@ function placeRingGLB(gltf){
   try{ applyRopeColor(); }catch(e){}
   try{ if(window.BPHYS&&window.BPHYS.rebuildRing) window.BPHYS.rebuildRing(); }catch(e){}   // collide off the real ring
 }
+  if(window.ropeHit && !window.ropeHit.__ropesWrapped){
+    var _rh = window.ropeHit;
+    window.ropeHit = function(x, z, power){ var r=_rh(x, z, power); try{ pokeRopes(x, z, power||1); }catch(e){} return r; };
+    window.ropeHit.__ropesWrapped = true;
+  }
+  if(typeof buildArena==='function' && !window.buildArena.__ropesWrapped){
+    var _ba = window.buildArena;
+    window.buildArena = function(){
+      try{ if(typeof ring3D!=='undefined') ring3D=null; RG._glbRopes=[]; RG._glbRopesVisible=false; }catch(e){}   // the old ring dies with the old arenaGroup — the loadRing3D call inside must see "no ring"
+      var r=_ba.apply(this, arguments);
+      try{ postArenaBuild(); }catch(e){}
+      return r;
+    };
+    window.buildArena.__ropesWrapped = true;
+  }
+  if(typeof loadRing3D==='function' && !window.loadRing3D.__ringWrapped){
+    var _lr = window.loadRing3D;
+    window.loadRing3D = function(){
+      if(RG.source==='procedural'){ RG.status='procedural'; updateRopeStatus(); return; }   // the procedural ring stays visible
+      loadFromAssets(function(ok){ if(!ok){ try{ _lr(); }catch(e){} } });   // assets GLB first, embedded base64 second, procedural ring last
+    };
+    window.loadRing3D.__ringWrapped = true;
+  }
+
 
 // GLB ropes show only when the engine rope system is off (ROPE_PHYS=false) — otherwise the
 // physics ropes (verlet or Rapier) draw the ropes and the GLB ones would double-render.
@@ -69197,6 +69307,67 @@ function wrapAll(){
   }
 }
 
+function readCreatorSettings(){
+  try{
+    var raw=localStorage.getItem('customArena'); if(!raw) return;
+    var s=JSON.parse(raw); if(!s||typeof s!=='object') return;
+    if(s.ringModel==='procedural'||s.ringModel==='glb') RG.source=s.ringModel;
+    if(typeof s.ropePhysics==='boolean') RP.enabled=s.ropePhysics;
+    if(typeof s.ropeColor==='string' && /^#[0-9a-fA-F]{6}$/.test(s.ropeColor)) RG.ropeColor=s.ropeColor;
+  }catch(e){}
+}
+
+/* ================= public API ================= */
+RP.rebuild=function(){ try{ return buildRopes(); }catch(e){ return false; } };
+RP.drop=function(){ try{ dropRopes(); }catch(e){} };
+RP.poke=function(x,z,p){ try{ pokeRopes(x,z,p||1); }catch(e){} };
+RP.setEnabled=function(v){ setRopePhysics(!!v); };
+RP.status=function(){ return { enabled:RP.enabled, built:RP.built, ropes:RP.ropes.length, bodies:RP.stats.bodies, stats:RP.stats, inArena:_inArena(), rapierLive:_rapierLive(), source:RG.source, ringStatus:RG.status }; };
+RG.setSource=function(s){ setSource(s); };
+RG.load=function(){ loadFromAssets(function(){}); };
+RG.info=function(){ return { source:RG.source, status:RG.status, url:RG.url, glbRopes:RG._glbRopes.length }; };
+
+function init(){
+  readCreatorSettings();
+  try{ var s=localStorage.getItem('bannon_ring_source'); if(s==='procedural'||s==='glb') RG.source=s; }catch(e){}   // an explicit in-game choice wins over the creator's saved arena
+  try{ var rp=localStorage.getItem('bannon_rope_physics'); if(rp==='0') RP.enabled=false; else if(rp==='1') RP.enabled=true; }catch(e){}
+  wrapAll();
+  try{ postArenaBuild(); }catch(e){}   // buildArena may already have run before this brick loaded
+  setTimeout(function(){ try{
+    if(RG.source==='glb' && typeof arenaGroup!=='undefined' && arenaGroup){
+      var noRing = (typeof ring3D==='undefined' || !ring3D);
+      if(noRing) loadFromAssets(function(){});
+    }
+  }catch(e){} }, 300);
+  // menu retry: the rope chains must exist from the first frame, but Rapier
+  // loads async from esm.sh — and the world can be created by a path that
+  // never builds the ropes (the menu preview fighters' buildAR calls the
+  // internal world(), bypassing the BPHYS.world wrapper, so ensureRopes
+  // never runs). The first version of this tick stopped as soon as __bpw
+  // existed OR after 40 tries (~20 s) — if buildAR won that race, or Rapier
+  // landed after the window, the ropes never built at menu and nothing
+  // retried (BANNON_ROPES.update is _live-gated: it never runs at menu).
+  // This tick stops ONLY on a real terminal state: built, or building is
+  // definitively not wanted/possible (disabled, not in an arena, rigid
+  // ropes asked for, Rapier failed to load), or a 10-minute backstop.
+  // Each tick runs ensureRopes(), which creates the world when Rapier is
+  // live and no world exists yet. (Verlet covers Rapier-off.)
+  var tries=0;
+  var tick=setInterval(function(){ tries++;
+    try{
+      if(RP.built || !RP.enabled || !_inArena() || window.ROPE_PHYS===false || window.RAPIER_READY===false){ clearInterval(tick); return; }
+      ensureRopes();
+      if(RP.built || tries>1200) clearInterval(tick);   // 1200 x 500 ms = 10 min backstop
+    }catch(e){ if(tries>1200) clearInterval(tick); }
+  }, 500);
+  // the physics panel builds on DOMContentLoaded — retry until it exists, then add the controls
+  var pt=0;
+  var ptick=setInterval(function(){ pt++; try{ if(addPanelControls() || pt>40) clearInterval(ptick); }catch(e){ clearInterval(ptick); } }, 500);
+  try{ if(window.MANIFESTO) window.MANIFESTO.register({ key:'ropes.rapier', kind:'gameplay', summary:'ropes are Rapier bodies: chained ball nodes + turnbuckle tension springs, colliding with fighter bodies; visuals follow the physics', call:'window.BANNON_ROPES_RAPIER' }); }catch(e){}
+  try{ if(window.MANIFESTO) window.MANIFESTO.register({ key:'ring.glb', kind:'gameplay', summary:'default ring is a real GLB (assets/ring/bannon_ring.glb); procedural ring stays as the Classic procedural ring option', call:'window.BANNON_RING_GLB' }); }catch(e){}
+  try{ console.log('%c[BANNON_ROPES_RAPIER] live — Rapier rope chains + real ring GLB (BANNON_RING_GLB.setSource / BANNON_ROPES_RAPIER.setEnabled)','color:#7CFC00'); }catch(e){}
+}
+init();
 function readCreatorSettings(){
   try{
     var raw=localStorage.getItem('customArena'); if(!raw) return;
