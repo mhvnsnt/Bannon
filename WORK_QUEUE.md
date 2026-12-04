@@ -30,9 +30,9 @@ Every item says **why**, the **proof** that counts as done, and its **status**. 
 - **Proof:** Each PR checked against current `main` (conflicts, deletions, what it actually changes) with a recorded verdict — merge, rework with the named fix, or close with a reason. Merge-vs-close where the audit makes it the boss's call stays the boss's call; the triage itself is agent work and comes first.
 - **Status:** Not started. A full branch sweep was ordered by the boss on 2026-12-04; at last record it was waiting on his GitHub Mobile push approval — confirm its state before starting duplicate branch work.
 
-## 5. Decide the remaining open PRs: #634, #625, #596, #382
+## 5. Decide the remaining open PRs: #634, #625, #382
 
-- **Why:** #634 is an evidence PR (real 2K26 suplex renders; grip never closes — evidence, possibly to close once its report is absorbed). #625 is the full 2K26 gap-audit docs PR. #596 is hybrid wiring (forklift + carry clips + steering + blend). #382 is a DRAFT VM-sweep PR whose pieces are pending a VM git push. Open PRs that nobody decides become invisible work.
+- **Why:** #634 is an evidence PR (real 2K26 suplex renders; grip never closes — evidence, possibly to close once its report is absorbed). #625 is the full 2K26 gap-audit docs PR. #596 (hybrid wiring) was merged into `main` on 2026-12-04 (`aadd8c01`) while this set was being written, so it is no longer in this item. #382 is a DRAFT VM-sweep PR whose pieces are pending a VM git push. Open PRs that nobody decides become invisible work.
 - **Proof:** A recorded verdict per PR, same standard as item #4, deletion list clean on any merge.
 - **Status:** Not started.
 
