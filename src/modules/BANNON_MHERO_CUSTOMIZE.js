@@ -807,7 +807,7 @@ function findBoneForAttach(root, boneName, slot){
       if (!found && o.isBone && o.name === boneName) found = o;
     });
     if (found) return found;
-    var re = new RegExp(boneName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    var re = new RegExp(boneName.replace(/[.*+?^${}()|[\]\\]/g, '\\$$&'), 'i');
     root.traverse(function(o){
       if (!found && o.isBone && re.test(o.name)) found = o;
     });
