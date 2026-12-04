@@ -59,6 +59,137 @@ Signature: `runner_id: 0`, no steps, a 22-byte empty log archive, "failure" 2–
 
 **Fixes:** (1) GitHub → Settings → Billing and plans — fix the payment method / raise the Actions spending limit above $0. (2) Public repo — standard GitHub-hosted runners are free for public repos; the owner chose this on 2026-11-21 (agents can't do it: the session proxy blocks repo-settings writes — owner clicks Settings → General → Danger Zone → Change visibility). (3) For private mode afterwards: the self-hosted runner kit, `tools/ci/self-hosted-runner/` (install script + research + the one-variable `runs-on` switch now in every workflow).
 
+### 1.2 THE PHONE PLAYTEST — what was actually broken in the build Mars plays (Claude, 2026-11-21)
+Mars, verbatim: *"it's broken play the game test the game ... you got to play it like phone taps ...
+not console commands ... the animations aren't happening none of the attacks are happening ... we
+can't move your model nothing's working bro and it freezes up before you can do anything in the match."*
+
+**The instrument:** `tools/harness/phone_play.cjs`. Pixel-class touch emulation; every input is a CDP
+touch at the on-screen coordinates of the real element (QUICK FIGHT → START → the joystick → the face
+buttons), and before each tap it records `elementFromPoint` so a covered button reports as COVERED.
+Reading state = measuring; driving the game through functions is never done. Modes:
+`--url http://132.145.194.139/bannon/BANNON_v150.html` plays **the hosted build Mars plays**, through
+the agent proxy (`tools/harness/http_relay.cjs`, CONNECT-only proxy, TLS capped at 1.2);
+`--site <dir>` plays a built deploy payload exactly as uploaded; default plays the working tree.
+It reports START→first frame the stick genuinely moves the player (a DIFFERENTIAL probe — the
+entrance walkout moves the body on its own, so raw displacement lies), per-button state / HP /
+bone travel, GL draw calls per frame counted at the GL boundary, and a scene census.
+**Run it before you claim a gameplay fix. Muse's 56/56 play test passed on a build Mars calls unplayable.**
+
+**What it measured, hosted build (`muse/deploy-2026-11-20`, the one at the playable link):**
+
+| per frame, live match | hosted build (Mars's phone) | fixed build (bundled payload) |
+|---|---|---|
+| triangles | **960,817** | **88,510** |
+| skinned meshes | **246** | **2** (the two wrestlers) |
+| visible meshes | 889 | 507 |
+| textures | 175 | 68 |
+| shader programs | 75 | 61 |
+
+**Where the triangles were — all spectators:** `BANNON_CROWD_2K` (PR #177, `muse/web-upgrade-2kcrowd`,
+"2K crowd is the default") = **679,662 triangles** in 32 instanced batches (30–60k triangles EACH, full
+character meshes instanced hundreds of times). The KayKit fans = **223 skinned meshes / 208k triangles**
+(32 fans × 12–15 skinned parts on 41-bone rigs, 32 AnimationMixers ticking every frame). Together ~92% of
+everything drawn. **Phone budget, write it down and gate it:** whole scene < ~150k triangles, skinned
+characters ≤ the people actually wrestling (+ referee), < ~150 draw calls, < ~60 shader programs (each
+NEW program is a 50–300 ms compile hitch the first time it draws on a phone GPU — the "freeze"). A crowd
+is impostors/cards or ≤ ~300-triangle instanced bodies with LOD — that is how 2K and every console
+wrestling game ships thousands of fans. **#177 must not merge as-is.**
+
+**The KayKit fans were also visually broken:** the rigs are ~2.5 m tall at bind and were scaled UP by
+1.12 ("KayKit ~1.5m" was a guess), so 2.8 m big-headed cartoon skeletons stood at x = ±6.9 m between the
+broadcast camera and the ring and covered the ropes in every shot. Now opt-in
+(`window.KAYKIT_CROWD = true` / `localStorage bannon_kaykit_crowd=1`) and, when on, scaled to a
+MEASURED 1.70 m from each model's own bounds. Nothing deleted.
+
+**THE SLOW-MOTION MATCH — the "can't move, attacks don't happen" bug.** After the bell, holding the real
+stick moved the player **0.03 m/s** while his state read `walk`. The main loop clamped every frame to
+50 ms of game time, so under 20 fps the whole match ran slower in proportion (10 fps = half speed, 5 fps =
+a quarter). Fixed the industry way (Fiedler, "Fix Your Timestep!"; Unity max timestep; UE substeps): a
+long frame runs up to 2 steps of ≤ 50 ms each, so every spring/rope/ragdoll still sees the step size it
+was tuned at; render/HUD/arena anim once per frame; real time kept down to 10 fps, slower below that so
+it cannot spiral. ≥ 20 fps is byte-identical to before. Verified per frame by touch: **0.121 m/frame →
+0.243 m/frame** at ~6 fps. `window.LOOP_SUBSTEP = false` reverts.
+
+**THE WEB DEPLOY SHIPPED NO GAME.** `pages.yml` uploaded index.html + manifest + icons. Everything else
+falls back to raw.githubusercontent.com, which a private repo refuses → procedural bodies, no mocap.
+Measured with `--pages`: 400 page errors, `THREE is not defined` when the CDN is unreachable. Now runs the
+APK bundler (1,580 files, ~203 MB) and fails the deploy if three.js / GLTFLoader / the models are missing.
+The bundler also missed `assets/models/arena_props` (loaded BY NAME at runtime — 22 × 404 per match). Fixed.
+
+**THE HOSTED BUILD DRIFTS.** It changed only when an agent with the VM's SSH key ran
+`tools/hosting/deploy.sh`. The self-hosted runner `oracle-bannon` runs ON that VM (job log: *Machine name:
+'bannon-oracle-vm'*) and kept running through the billing block. New `.github/workflows/deploy-vm.yml`:
+every push to `main` builds the same tree as `build_deploy_tree.py`, rsyncs it into `/var/www/bannon/`
+locally, stamps `runtime-version.json` with the commit, and smoke-checks the served sha256. **Main is now
+literally the playable link.** Anything you want Mars to see goes through main.
+
+**Dormant hazard, not active:** "BRICK 123" (`window.renderer.render` chunk-culling) walks the whole scene
+every render and sets `node.visible = frustum.intersectsSphere(...)` on every mesh — it would UN-HIDE
+everything deliberately hidden (procedural bodies, pooled FX, other stipulations' props). It is inert only
+because it checks `window.renderer`, which the engine never assigns. Never assign `window.renderer`.
+
+**THE 2K CROWD STAYS THE DEFAULT (Mars, 2026-11-20) — IT IS NOW PHONE-SIZED, NOT REMOVED.** Folding
+`muse/claude-pickup-integration` into Claude's branch brought `BANNON_CROWD_2K` in. Its fans are
+procedural primitives, unlit, 6–40 m from camera, so the tessellation was cut to what that distance can
+show (torso 10→6 facets, head 7×5→6×4, hair 7×5→6×3, limbs 6→4: ~230 → ~110 triangles a fan) and the
+default quality follows the device: `(pointer: coarse)` / a mobile UA gets `'low'` (1,500 fans),
+desktop keeps `'medium'` (3,000). `BANNON_CROWD_2K.setQuality()` still overrides. If the 2K crowd
+grows (real 2K26 crowd geometry when the VM disk allows), it needs LOD/impostor cards for the far tiers
+— that is how 2K itself fields thousands of fans.
+
+**How the fold was resolved (for the record — Muse's note asked for "the one with the better evidence
+wins, and the merge commit says which and why"):** 4 conflicts. `BANNON_v150.src.html` — NOT hand-merged:
+the compiled `BANNON_v150.html` auto-merged cleanly, so the source was REGENERATED from it (dist minus the
+inlined module block, the build contract) and proven by `build_web.cjs --check` = byte-identical round
+trip. `assets/js/bannon_kaykit.js` — Muse's rework (deferred/progressive/amortized + crowd modes) kept
+whole; Claude's measured 1.70 m scaling applied on top (both of us had made KayKit opt-in).
+`roster_movesets.json`, `verify_shipping.cjs` — Muse's (same repair, plus the later roster additions).
+Then shipping gate #7 caught 11 new asset folders from the Nov 20–21 wave (shows, tattoos, clothing,
+portraits, God Within data, themes, creation, match types, modes — ~11 MB) that the phone bundle never
+copied; added to `bundle_apk_assets.cjs`.
+
+**MODELS, RIGS, ANIMATION, COMBAT — measured with `tools/harness/visual_defects.cjs` (Mars: "the worst
+visual defects have to do with the models themselves the body parts the skeletons the rigs to movement
+the animations the combat")** — every check computed from the live skeleton/skinned surface, writers per
+frame. Before → after this pass (130 vs 100 fighter-frames):
+- **TWIST (torso inverted against the hips): 23 → 1.** Cause: the clip resolver's variety step let any
+  capture whose ENGINE label "fit" override the limb-matched pick. `ShoulderBag` (engine STRIKE_RUN, a
+  6-second running shoulder-tackle) was in **691 auto-built roster slots** incl. ground-mount strikes, and
+  played for a standing BODY RIP (body left the mat by 1.04 m). Fixed with two DATA rules in `fits()`:
+  running-strike captures fit only moves thrown on the run, and no capture longer than
+  `STRIKE_CAPTURE_MAX_S` (3 s, read off the resident clip) stands in for a strike.
+  `BANNON_CLIP_ROTATE.stats()` now counts both refusals. **The 691 slots in roster_movesets.json are still
+  wrong data — regenerate them from measured clip features (duration, airborne fraction, contact limb),
+  not the `pos/engine` labels.**
+- **THE LIBRARY HAS NO GOOD STANDING STRIKES.** combat_clip_map's own best matches for the basics are weak:
+  BODY KICK → DROP_KICK (score 16/100), PUSH KICK → DROP_KICK (14), LEO CROSS → COMBO_PUNCH (6), FIRE JAB
+  and BODY RIP → ALTERNATINGFOREARMS (10/13). A dropkick for a body kick puts the attacker in the air.
+  This is the single biggest "combat looks wrong" lever: land PR #231 (169 decoded 2K26 clips — its
+  conflicts are in `assets/moves/2k26/*.json`, the data files #169 also touched) and map real 2K strikes to
+  these moves, or generate them with `tools/mocap/text_to_clip.py` (MoMask, CPU). Score < 20 = no match.
+- **MESH_TEAR: 26 → 20 hits**, now on `BANNON_SEWN` (the default player model) during walk/uppercut clips,
+  previously on VIPER's weight-transferred `BANNON_XFER_MESH`. Skinned edges stretching past 1.6× bind.
+- **GROUND ("floating"): ~63% of frames, a near-constant ~1.05 m, mostly in the walk/run clips.** A constant
+  offset on most frames while the touch-test frames show the wrestlers standing on the mat smells like
+  the INSTRUMENT's floor height going stale after PR #178 (2K26 scale: ring/fighters) — verify the check's
+  floor against `RING.floorY`/zoneY before treating it as a model defect. Do not "fix" feet off this number.
+- **Rapier physics error storm:** "recursive use of an object detected which would lead to unsafe aliasing
+  in rust" fires continuously in every match (wasm-bindgen re-entrancy: a Rapier object used while
+  another call on it is on the stack — e.g. a JS physics hook / event handler touching the world inside
+  `world.step`). Physics that throws every frame cannot ragdoll or rope correctly. Find the re-entrant
+  caller; one step per world, never from inside its own callbacks.
+- **The 2K19 Raw arena (`BANNON_2K_RAW_2K`) = 264 meshes / 233,531 triangles / 23 SKINNED pieces** (e.g.
+  `0009_sub00_yPBR`, 19,898 tris, skinned). Static arena geometry should not be skinned; merge by material
+  and decimate (`tools/assets/optimize_gltf.cjs`) to the phone budget.
+- **Crowd in front of the camera:** the 2K crowd's floor rows ran 5–15 m out all the way round; the hard
+  camera stands at z ≈ 10.3, inside them. Floor seats in a ±50° wedge on the camera side (+Z, NOT
+  "opposite the stage" — with the 2K bowl attached the stage axis is −X) are now dropped.
+
+**Still open (named, not fixed):** the broadcast camera sits ~11 m back, so on a portrait phone the
+wrestlers fill ~20% of the screen height; the ropes render as thick glowing bands across the fighters;
+a table + banners fill the foreground. Boot to a tappable menu is 12–20 s in the harness.
+
 **Rule for every agent: a 2-second CI failure is not your code.** Read the annotation before diagnosing. (This handoff's first draft read the 3-second failures as the `--check` step — an inference, corrected here by the annotation.)
 
 ---
@@ -264,3 +395,15 @@ UE_ROOT=~/unrealengine bash scripts/verify_ue_api.sh && UE_ROOT=~/unrealengine n
 Need a header that isn't checked out? `git -C ~/unrealengine show HEAD:<path>` fetches one file on demand; `git -C ~/unrealengine ls-tree -r --name-only HEAD | grep <Name>` finds it first. **Never commit from this sparse clone** (NO-SPARSE-COMMIT LAW) — it is read-only reference.
 
 **Commits from this pass:** `67db387` (shipping gate + reconcile + build guard) · `b4148b1` (integration gate + referee/dumpster/camera authority) · `d45aac2` (UE includes + ContextualAnimation fix).
+
+## 10. The 2K26 skeleton is the universal rig — state as of 2026-11-22 (Claude)
+- ONE TEMPLATE across all 2K bodies (measured on 171 GLBs). That is how 2K plays every clip on every wrestler:
+  the clips write local joint rotations onto the same joints, proportions live in the mesh.
+- All 158 converter-inverted skeletons are repaired on main (`tools/model_diag/fix_2k_euler.cjs`). Build on them.
+- 2K26 clips: AnimIT decode, convert with q -> (w, x, -y, -z), t -> rest + (x, -y, -z)/100 (FK-measured, 13 clips).
+- NEXT, in order: (1) native 2K clip player on J_ bones, final pose pass with blend in/out, root motion from J_Root,
+  paired alignment from J_Opponent; (2) decode locomotion/idle 2K26 clips (no idle/walk/run in the 97 landed);
+  (3) fit the 2K template to non-2K meshes (bone offsets to the mesh landmarks, same joint frames) so every body
+  plays every 2K clip; (4) retarget our Mixamo captures onto the 2K template once, offline.
+- Owner naming law: files named after commercial games (WWE 2K26 / 2K19 / UVPW / Neckbreaker / MDickie ...) are the
+  closest-to-the-real-game data we have — wire them the way that game wires them, then stack BANNON on top.

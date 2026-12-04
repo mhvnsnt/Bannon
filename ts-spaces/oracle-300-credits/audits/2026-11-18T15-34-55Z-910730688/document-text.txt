@@ -1,0 +1,218 @@
+Oracle account: fmmgmars • US East (Ashburn) • Trial active Nov 2026
+For Mars — MPersona + your other builds
+# Don't let the $300 disappear. Turn it into stuff you keep.
+You were right to push back. The credits aren't just for "free stuff." They're a gift card that can pay for powerful computers for 30 days. The trick is simple: only spend them on work that leaves you with something sellable after the card runs out.
+$300
+in trial credits — spend on almost any Oracle service, at discounted trial rates*
+30 days
+then leftover credits expire worthless. No rollover, no refund.
+$0 charged
+your card is NOT charged unless you click Upgrade. We're not upgrading.
+⚠️ Read this first:
+Anything paid that's still running on Day 31 gets reclaimed and deleted (after a 30-day grace window to upgrade — which you won't use). Your Always Free server keeps running forever, untouched. So we use the $300 for bursts and building — not for rent.
+*Oracle says PaaS bills at IaaS rates during trial, but publishes no trial rate card. All math on this page uses list prices, so it's conservative. Sources: Oracle Free Tier docs & FAQ, Nov 2026.
+In plain English
+## How the credits actually work
+Think of it like two separate buckets in the same account.
+1
+### The free bucket — forever
+Always Free resources never touch the credits and never expire. That's your permanent home: a 2-core / 12 GB Arm server, 2 tiny VMs, 2 free databases, 1 free MySQL, 200 GB disk, 20 GB file storage, and 10 TB of downloads a month. MPersona lives here.
+2
+### The $300 bucket — 30 days
+Anything bigger than free — a graphics-card computer, a bigger server, extra storage — pulls money from the $300 as you use it. Billed by the hour, by the GB, even by the second (1-minute minimum for VMs). You watch the balance in the Console home page → Cost Analysis widget.
+3
+### Day 31 — the split
+Paid stuff is reclaimed and deleted. Free stuff keeps running with no interruption. Leftover credits just vanish. That's why the plan below is all about exporting your work off the paid machines before the clock runs out.
+🎟️
+The gift-card rule: If you had a $300 gift card for a tool store that closes in 30 days, you wouldn't rent a ladder for a month. You'd buy tools you walk out with. Same here — buy finished work: a trained model, a rendered trailer, a tested app, a library of chatbot answers. Not rent.
+Cost Analysis can lag 24–48 hours behind real usage, so don't cut it to the last dollar. Set a Budget alert in Billing & Cost Management — it's email-only, Oracle has no hard auto-stop.
+The one rule for every dollar
+## Spend only on what survives Day 31
+### Ask this before spending a cent: “When this computer disappears, what do I still have?”
+✓ Survives — spend here
+- Files you export: game builds, trailers, art, audio
+- A fine-tuned model — weights saved to your free server
+- Content libraries: FAQ answers, companion dialogue, marketing copy
+- Knowledge: load-test results, a tuned app, migration scripts that work
+✕ Vanishes — don't rent this
+- 24/7 hosting on a paid server — your free server already does this forever
+- A paid database running all month ($242/mo for 1 ECPU) — deleted Day 31
+- Anything with a minimum term — see the $17,856 trap below
+- Storage over 20 GB left sitting there at trial end
+Ranked by money-making potential × lasting value
+## The 7 uses — best first
+Researched Nov 2026 from Oracle's own docs and price list. Prices are list prices; trial discount likely makes them cheaper. Two uses need a quick check in the Console first — they're flagged.
+[button: All 7 uses] [button: Survives Day 31] [button: Dies / learning only]
+1
+### Build sellable AI assets with on-demand AI
+Use Oracle's AI chat / language / speech / vision tools to mass-produce the stuff you actually sell: FAQ chatbot knowledge bases, MPersona dialogue & persona content, code-review helpers, game story, marketing copy.
+Survives Day 31
+Check in Console first
+Realistic: $10–$60 heavy use
+What $300 buys at list
+Large Cohere: $0.0156 per 10k characters → ~192 million characters. Llama 4: $0.0018 per 10k → ~1.67 billion characters. GenAI Agents $0.003 / 10k. Language $0.25 / 1k after 5k free.
+Why it makes money
+It's inventory. A finished FAQ bot demo, a companion content pack, a code-review demo — those are the $200–$600 bots and $75–$1,200 Code Doctor jobs in your money-machine plan, ready to show a buyer.
+Hedge: OCI Generative AI does not appear on Oracle's trial services list (checked live 18 Nov 2026) — availability on a trial account is unverified. Language, Speech, Vision & Document Understanding are trial-listed. Check GenAI in the Console before counting on it. Everything you generate is portable — prompts, data, and code export with you.
+2
+### GPU burst — train & generate, then export
+Rent a graphics-card machine (A10) for short bursts: fine-tune a small model for MPersona or a client bot, build embedding indexes for FAQ chatbots, generate game art and audio.
+Survives if exported
+Check in Console first
+$2.00 / GPU-hour
+What $300 buys
+150 hours on an A10 ($2/hr) — e.g. 5 hrs/day for 30 days, or ~6 days straight. Or ~98 hours on an A100 40GB at $3.05/hr.
+Day 31
+The GPU vanishes. The model weights, indexes, and art files survive — if you copy them to your free server or off Oracle before Day 30.
+Hedge: GPU shapes aren't named in Oracle's trial list — the Compute card just says “high-performance VMs and bare metal.” Plausible, not guaranteed. Verify by trying to launch one in the Console. Trap: for most GPU shapes, just “stopping” keeps billing — you must terminate. The A10 series is the exception: billing pauses on stop (Oracle Compute FAQ).
+3
+### Big burst computer for game builds & rendering
+The safest spend on this page. Rent a fat regular server for a few hours to compile game builds, bake lighting, render trailers and video — then download the finished files and shut it down.
+Survives fully
+100 hrs ≈ $18–$37
+Price (E5 Flex, list)
+8 cores / 64 GB = $0.368/hr → 100 hrs ≈ $37. 4 cores / 32 GB = $0.184/hr → 100 hrs ≈ $18.
+What you walk away with
+Shipped builds, rendered trailers, baked assets — directly sellable and shippable. Cheapest durable value per dollar in the whole trial.
+4
+### Staging + load-test MPersona, then shrink to free
+Run MPersona on a bigger server for a test weekend, hammer it with fake users (k6 / JMeter — Oracle has no built-in load tester), tune it, rehearse the move — then run the tuned app on your free server.
+Survives as knowledge
+Weekend ≈ $9
+Price
+E5 4 cores / 32 GB for ~48 hrs ≈ $9. A full month 24/7 would be ~$132 — don't do that.
+What you walk away with
+Proof the app handles real load, a tuned config, and confidence it won't fall over when your first real users show up.
+5
+### Try a managed database — briefly, not all month
+Spin up Autonomous Database or MySQL for a few days to validate your schema and practice migrating, so you're ready when MPersona outgrows the free databases.
+Database dies Day 31
+Dev DB $28/mo • 1 ECPU $242/mo
+Price (list)
+ADB Developer $0.0391/hr → ~$28/mo. Full 1-ECPU ADB $0.336/hr → ~$242/mo 24/7, or ~$8/day — run it only on test days. MySQL 2 ECPU ≈ $53/mo.
+Honest take
+You mostly don't need this. Always Free already gives you 2 Autonomous DBs (1 core / 20 GB each) + 1 MySQL (1 ECPU / 50 GB) forever, plus you can run Postgres yourself on the free server. Paid DB is rehearsal only.
+6
+### Object Storage as a 30-day launch window
+Serve game downloads / assets from Oracle storage during the trial. Downloads are cheap because the first 10 TB/month of egress is free. There is no Oracle CDN product — this is storage + free egress, or a third-party CDN.
+Dies if over 20 GB
+1 TB ≈ $25.50/mo
+Standard storage is $0.0255 / GB-month. Useful as a short launch or demo window only. At trial end, if you hold more than 20 GB total, Oracle deletes all objects — not just the excess (multiply corroborated by secondary sources citing Oracle's Always Free docs; that section of Oracle's doc couldn't be loaded directly in research, but it matches the documented server rule below). Get to 20 GB or under, or export everything, before Day 30.
+7
+### Kubernetes / Functions / Data Science sandbox
+Learning value only. OKE enhanced cluster is ~$0.10/hr (~$72/mo); Functions allows up to 112M invocations in trial; Data Science up to 4,700 hrs. None of it is Always Free, so it all dies Day 31.
+Dies Day 31
+Lowest money potential
+Only touch this if you specifically want the skill. It produces no sellable asset and no lasting home for anything.
+### Try it: what does GPU time actually cost?
+Drag the hours. This is the A10 at Oracle's list price of $2.00 / GPU-hour (Nov 2026 price list & trackers).
+A10 GPU hours
+[input range: = 50]
+0 hrs
+50 hrs
+150 hrs = $300
+Cost from your $300
+$100
+$200 left for everything else
+A sensible split — not a target to hit
+## How I'd split the $300 (≈ $250, keep $50 spare)
+From the research report's suggested allocation. Leftover credit expiring is fine — running out early ends the trial, so the spare matters. Trial discounts likely make this cheaper than list.
+[hidden] GPU $100
+[hidden] AI $40
+[hidden] Build $40
+[hidden] Test $30
+[hidden] DB $30
+[hidden] $10
+[hidden] Spare $50
+🎮 GPU burst — 50 A10 hours across the month
+$100
+🤖 AI generation — chatbot / companion / game content
+$40
+🏗️ Burst build & render computer — 100–200 hrs
+$40
+🧪 Staging + load-test server
+$30
+🗄️ Database try-out — a few days, not 24/7
+$30
+📦 Storage staging + $50 headroom left unspent
+$60
+Step zero costs $0 and comes first: build the permanent home on Always Free (next section) before spending a cent of credit. The credits are for bursts on top of a home that already works — never a substitute for it.
+What you keep forever — $0
+## Your permanent home (Always Free)
+This is the part the earlier “we're only creating free stuff” line undersold. This stack is genuinely enough to run MPersona for real users, and it survives the trial with no interruption (Oracle Free Tier docs).
+2 OCPU / 12 GB
+Arm server (Ampere A1) — 1,500 OCPU-hrs + 9,000 GB-hrs / month. Note: halved from 4 / 24 GB in June 2026 — older guides are wrong.
+2× micro VMs
+Small AMD servers, Always Free
+2× databases
+Autonomous DBs, 1 core / 20 GB each, forever
+1× MySQL
+HeatWave, 1 ECPU / 50 GB
+200 GB + 20 GB
+200 GB block disk + 20 GB object storage, 50k requests/mo
+10 TB / month
+Free downloads out, every month. Then $0.0085/GB (NA/EU/UK)
+Plus: 1 flexible load balancer (10 Mbps), NoSQL, 100 emails/day, and more. Always Free only exists in your home region (Ashburn) and “out of host capacity” errors are common — retry another availability domain or later. Keep the server actually busy: Oracle can reclaim a free VM if, over any 7 days, CPU, network and memory all stay under 20% at the 95th percentile — and accounts idle 30+ days can be suspended. MPersona's nightly work helps here.
+The clock
+## What happens, day by day
+Days 1–25 — Build & burst
+Spend on the ranked list above. Export everything off paid machines as you go. Watch the balance in Console → Cost Analysis (remember the 24–48 hr lag).
+Week 4 — The wind-down (do not skip)
+Shrink servers, cut storage, export final copies, terminate paid machines. Full checklist below.
+Day 30 — Trial ends (or when credits hit $0, whichever is first)
+Leftover credits expire. You can't create new paid resources. A runaway GPU or database can burn the $300 and end the trial early — check the widget often.
+Days 30–60 — Grace period
+Paid resources “continue to exist for a few days,” then are reclaimed. Oracle's policies give a 30-day window to retrieve data / upgrade. You won't upgrade, so treat Day 30 as the real deadline — anything not exported is permanently deleted and can't be recovered.
+The whole time — Free keeps running, untouched
+Through the trial, through the grace period, and forever after: “There is no interruption to the availability of the Always Free Resources you have provisioned.” — Oracle docs. MPersona stays up. No charge, ever, unless you upgrade. Treat Day 30 as your export deadline anyway — the grace window is for upgrading, not a safe storage extension.
+Don't lose it all on a technicality
+## 5 traps that wipe people out
+1
+### The server trap — ALL of them deleted
+If your total Arm (A1) servers add up to more than the free limit (2 cores / 12 GB) at trial end, Oracle disables all A1 servers — including your free home — then deletes them after 30 days. Shrink to 2 / 12 or under before Day 30. (Oracle Free Tier docs + FAQ)
+2
+### The storage trap — ALL files deleted
+More than 20 GB in Object Storage at trial end = all objects deleted, not just the extra. Get under 20 GB or export first. (Secondary sources citing Oracle Always Free docs — see Rank 6 note)
+3
+### The $17,856 button
+GenAI dedicated clusters have a 744-hour minimum. One Large Cohere unit at $24/hr = $17,856 minimum — it would vaporize the $300 instantly and end the trial. On-demand AI only. Never create a dedicated cluster. (Oracle price list)
+4
+### “Stopped” still bills
+For most GPU / DenseIO / HPC machines, stopping does not stop billing — you must terminate. Even stopped regular VMs keep billing for their disks. Archive storage has a 90-day minimum; Infrequent Access 31 days; dedicated Exadata 48 hours.
+5
+### “Looks free” but bills the credits
+Anything without the “Always Free Eligible” label bills you: disk beyond 200 GB, a second load balancer, NAT gateway, extra reserved IPs, paid OS images (Windows Server adds license fees per core-hour), and anything created outside your home region.
+About your card: “Your credit card will not be charged unless you upgrade your account.” Upgrading is one click in the Console, it's irreversible (no downgrade), and Pay-As-You-Go has no hard spending cap — budgets are email alerts only. Small temporary holds ($1–3 style checks, released in ~3–5 days) are normal. One secondary source reports a $100 hold at upgrade — not verified in Oracle's docs. Simple rule: never click Upgrade.
+Week 4 — before Day 30
+## The wind-down checklist
+Do these in order. This is what protects your free home and everything you built with the credits.
+1
+Shrink Arm servers to 2 cores / 12 GB total — protects your permanent MPersona home from the all-deleted trap.
+2
+Get Object Storage to 20 GB or under — or export everything elsewhere first.
+3
+Export everything off paid machines — model weights, game builds, renders, content libraries, database dumps, code. If it's only on a paid machine on Day 30, it's gone.
+4
+Terminate (don't just stop) every paid instance — GPUs first. Confirm they're gone, not paused.
+5
+Confirm $0 non-free usage in Console → Billing & Cost Management → Cost Analysis, and leave the Budget alert on.
+## Still to check in the Console (honest gaps)
+The research couldn't confirm these from Oracle's docs alone — they need a 2-minute look inside your actual account before we plan around them:
+- Are GPUs available on your trial account? Not named in Oracle's trial list; capacity limits apply. Try launching an A10 in the Console.
+- Is OCI Generative AI available on trial? Not in the trial services list; Oracle's FAQ hints AI is a reason to upgrade. Language / Speech / Vision are confirmed trial-listed either way.
+- Exact discounted trial rates: Oracle confirms a discount exists but publishes no rate card — so every price here is list price and likely an overestimate.
+- PostgreSQL price: trial-listed, rate not verified in this research — not needed; free MySQL / Autonomous DB / self-hosted Postgres cover you.
+### Bottom line for you, Mars
+You were right — letting $300 expire unused would be waste. But the win isn't “rent a bigger server for a month.” The win is using 30 days of someone else's powerful computers to manufacture things you own: demos you can sell, a tuned MPersona, shipped game builds. Build the free home first, burst with the credits second, export everything, and walk away on Day 30 owning more than you started with — at $0 charged.
+### Sources — November 2026
+- Oracle docs — Free Tier (→ https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier.htm)
+- Oracle docs — Always Free Resources (→ https://docs.oracle.com/iaas/Content/FreeTier/resourceref.htm)
+- Oracle — Free Tier FAQ (→ https://www.oracle.com/cloud/free/faq.html)
+- Oracle — Cloud Free Tier (verified live 18 Nov 2026) (→ https://www.oracle.com/cloud/free/)
+- Oracle docs — Monitor Credit Balance (→ https://docs.oracle.com/en-us/iaas/Content/GSG/Tasks/signingup_topic-Monitor_Credit_Balance.htm)
+- Oracle — Global Price List (Jul–Sep 2026 eds.) (→ https://www.oracle.com/a/ocom/docs/corporate/pricing/oracle-paas-and-iaas-global-price-list.pdf)
+- Oracle — Cloud Price List (→ https://www.oracle.com/cis/artificial-intelligence/data-science/pricing/)
+- Oracle — Compute FAQ (stopped-instance billing) (→ https://www.oracle.com/europe/cloud/compute/faq/)
+- gpurentalprices.com — Oracle pricing, Nov 2026 (→ https://gpurentalprices.com/providers/oracle)
+- rythium.com — Always Free limits (→ https://rythium.com/oracle-cloud-free-tier/) · klymentiev.com (→ https://klymentiev.com/blog/oracle-cloud-free-tier) · reconscribe.com (→ https://reconscribe.com/free-credits/cloud/) (storage rule)
+Prices are Oracle list prices, Nov 2026, same in all commercial regions. Conflicts flagged in research: older guides still quote the pre-June-2026 free Arm size (4 cores / 24 GB) and old database meters — this page follows Oracle's current docs. Full research: “Oracle Cloud $300 Free Trial — Best Uses for an Independent Builder,” 18 Nov 2026.

@@ -21,14 +21,25 @@ target_link_libraries(test_rig bannon_core)
 add_test(NAME rig COMMAND test_rig)
 
 # --- Jolt physics (real rigid-body / active-ragdoll solver) ---
-# Drop Jolt in third_party/JoltPhysics, then flip this ON:
-#   git submodule add https://github.com/jrouwe/JoltPhysics native/third_party/JoltPhysics
+# Jolt 5.7.0 is a submodule at native/third_party/JoltPhysics (MIT, see
+# native/third_party/README.md). Enable with -DBANNON_USE_JOLT=ON after
+# `git submodule update --init native/third_party/JoltPhysics`.
 option(BANNON_USE_JOLT "Link Jolt Physics for the ragdoll solver" OFF)
 if(BANNON_USE_JOLT)
     add_subdirectory(third_party/JoltPhysics/Build)
     target_link_libraries(bannon_core Jolt)
     target_compile_definitions(bannon_core PUBLIC BANNON_USE_JOLT=1)
+    # industry-pull lane: ragdoll drop/settle, hit+blend, hinge limits, weld
+    add_executable(test_jolt tests/test_jolt.cpp)
+    target_link_libraries(test_jolt bannon_core Jolt)
+    add_test(NAME jolt COMMAND test_jolt)
 endif()
+
+# industry-pull lane: IK solvers, pose algebra, procedural animation, game-feel,
+# rivalry memory, dynamic difficulty — header-only, no Jolt needed
+add_executable(test_industry_pull tests/test_industry_pull.cpp)
+target_link_libraries(test_industry_pull bannon_core)
+add_test(NAME industry_pull COMMAND test_industry_pull)
 
 add_executable(test_combat tests/test_combat.cpp)
 target_link_libraries(test_combat bannon_core)
@@ -91,6 +102,26 @@ add_executable(test_cpu_logic tests/test_cpu_logic.cpp)
 target_link_libraries(test_cpu_logic bannon_core)
 add_test(NAME cpu_logic COMMAND test_cpu_logic)
 
+# Wrestling Empire Atlas (Lane W3): 46 territories, owners, fans, like/dislike,
+# adjacency, seize logic (see bannon_atlas.h).
+add_executable(test_atlas tests/test_atlas.cpp)
+target_link_libraries(test_atlas bannon_core)
+add_test(NAME atlas COMMAND test_atlas)
+
+# CPU Logic default tables (Lane W3): one authored profile per archetype —
+# 34 rows each, every row summing to 100 (see bannon_cpu_logic_tables.h).
+add_executable(test_cpu_logic_tables tests/test_cpu_logic_tables.cpp)
+target_link_libraries(test_cpu_logic_tables bannon_core)
+add_test(NAME cpu_logic_tables COMMAND test_cpu_logic_tables)
+
+# Wrestling Empire match engine + promo engine (Lane W3b): match rules,
+# finishes, sim resolver, pin/count machines, damage, reversal, strike AI,
+# post-match economy, score/attendance, title changes, invasion/court/promo
+# laws (see bannon_we_match.h + bannon_we_promo.h).
+add_executable(test_we_match tests/test_we_match.cpp)
+target_link_libraries(test_we_match bannon_core)
+add_test(NAME we_match COMMAND test_we_match)
+
 # North-star lane (Neckbreaker + Ultra Violence design DNA, gap-plan P1/P2/P3/P4/P8):
 # Shot Caller live spot-calling, Flow combo/rhythm scoring, turnbuckle law, crowd-momentum
 # coupling, and impact-driven ragdoll blend.
@@ -113,3 +144,47 @@ add_test(NAME crowd_coupling COMMAND test_crowd_coupling)
 add_executable(test_ragdoll_blend tests/test_ragdoll_blend.cpp)
 target_link_libraries(test_ragdoll_blend bannon_core)
 add_test(NAME ragdoll_blend COMMAND test_ragdoll_blend)
+
+# W5 north-star wiring pins (verify-and-complete lane W5): the exact native
+# numbers the UE wiring relies on — the dodge/grab ragdoll-curve points, the
+# 1.10 crowd-damage ceiling the resolver + GAS spot bonus share, and ShotCaller
+# move-id matching (AKI AnimId vs -1 = any move of the kind).
+add_executable(test_w5_wiring tests/test_w5_wiring.cpp)
+target_link_libraries(test_w5_wiring bannon_core)
+add_test(NAME w5_wiring COMMAND test_w5_wiring)
+add_executable(test_w5_p5p9 tests/test_w5_p5p9.cpp)
+target_link_libraries(test_w5_p5p9 bannon_core)
+add_test(NAME w5_p5p9 COMMAND test_w5_p5p9)
+
+# UVPW reverse-engineering wire-up (2026-11-19): reversal meter, down states,
+# helping-hand aim assist, stalling grapples + catch counters, Gorlando
+# contraptions, impalement, surface-aware damage + persistent debris, ghoul
+# meter/feed, stat effects / context tags (see docs/northstars/UVPW_DESIGN.md).
+add_executable(test_uvpw_core tests/test_uvpw_core.cpp)
+target_link_libraries(test_uvpw_core bannon_core)
+add_test(NAME uvpw_core COMMAND test_uvpw_core)
+
+add_executable(test_uvpw_hazards tests/test_uvpw_hazards.cpp)
+target_link_libraries(test_uvpw_hazards bannon_core)
+add_test(NAME uvpw_hazards COMMAND test_uvpw_hazards)
+
+add_executable(test_uvpw_ghoul tests/test_uvpw_ghoul.cpp)
+target_link_libraries(test_uvpw_ghoul bannon_core)
+add_test(NAME uvpw_ghoul COMMAND test_uvpw_ghoul)
+
+# M5 move-execution seam pins (verify-and-complete lane M5): the planned Shot
+# Caller spots (pre-match form), the botch unit conversion (HP scale -> impact
+# scale), the submission lock-on arithmetic, the strength-ratio helper, and the
+# canLift diagnostic boundary the UE seam relies on.
+add_executable(test_m5_physics_seam tests/test_m5_physics_seam.cpp)
+target_link_libraries(test_m5_physics_seam bannon_core)
+add_test(NAME m5_physics_seam COMMAND test_m5_physics_seam)
+
+# S5 physics wire-up pins (verify-and-complete lane S5): the reconciled physics
+# package — Body Description mass/reach, the Condition coefficient, the counter
+# formula, the kickout mash, botch gates, the weld grab + lift-by-force, impulse-KO
+# + velocity damage, the rope verlet sim + over-the-top detection, the safety
+# governors, and the animation<->ragdoll state switch with the torque-authority dial.
+add_executable(test_s5_physics tests/test_s5_physics.cpp)
+target_link_libraries(test_s5_physics bannon_core)
+add_test(NAME s5_physics COMMAND test_s5_physics)

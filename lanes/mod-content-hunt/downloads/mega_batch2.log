@@ -1,0 +1,74 @@
+=== pwm_tools 00:46:41
+downloading https://mega.nz/file/EiJmADqD#qXk64n6faOXI60Q00YVjcNNZ0UTSfJXTznDcJmCrNo8
+Traceback (most recent call last):
+  File "/tmp/megadl.py", line 11, in <module>
+    f = m.download_url(url, dest)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/megavenv/lib/python3.12/site-packages/mega/mega.py", line 640, in download_url
+    return self._download_file(
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/megavenv/lib/python3.12/site-packages/mega/mega.py", line 658, in _download_file
+    file_data = self._api_request({
+                ^^^^^^^^^^^^^^^^^^^
+  File "/tmp/megavenv/lib/python3.12/site-packages/tenacity/__init__.py", line 404, in wrapped_f
+    return copy(f, *args, **kw)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/megavenv/lib/python3.12/site-packages/tenacity/__init__.py", line 550, in __call__
+    do = self.iter(retry_state=retry_state)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/megavenv/lib/python3.12/site-packages/tenacity/__init__.py", line 440, in iter
+    result = action(retry_state)
+             ^^^^^^^^^^^^^^^^^^^
+  File "/tmp/megavenv/lib/python3.12/site-packages/tenacity/__init__.py", line 462, in <lambda>
+    self._add_action_func(lambda rs: rs.outcome.result())
+                                     ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+  File "/tmp/megavenv/lib/python3.12/site-packages/tenacity/__init__.py", line 553, in __call__
+    result = fn(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^
+  File "/tmp/megavenv/lib/python3.12/site-packages/mega/mega.py", line 188, in _api_request
+    raise RequestError(int_resp)
+mega.errors.RequestError: EBLOCKED, User blocked
+FAILED pwm_tools
+=== pwm_tools 00:47:17
+downloading https://mega.nz/file/hLwn3RqB#HVJ4sWeWsslb9GT7pHRy5gK_M_uuIDA1qgXYiYWDx3I
+OK /home/hatch/workspace/bannon-verify-and-complete/lanes/mod-content-hunt/downloads/pwm_tools/WWE2K_Backporter.exe 16212808 bytes
+=== pwm_arenas 00:48:08
+Terminated
+FAILED pwm_arenas
+=== pwm_arenas 01:08:59
+downloading https://mega.nz/file/kgthxKSD#s2qQADJZMS2Y-ybTklFDcHUQ4TwI_o26O0Af08WdMZc
+Traceback (most recent call last):
+  File "/tmp/megavenv/lib/python3.12/site-packages/urllib3/response.py", line 929, in _error_catcher
+    yield
+  File "/tmp/megavenv/lib/python3.12/site-packages/urllib3/response.py", line 1067, in _raw_read
+    raise IncompleteRead(self._fp_bytes_read, self.length_remaining)
+urllib3.exceptions.IncompleteRead: IncompleteRead(664280645 bytes read, 1490283525 more expected)
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/megadl.py", line 11, in <module>
+    f = m.download_url(url, dest)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/megavenv/lib/python3.12/site-packages/mega/mega.py", line 640, in download_url
+    return self._download_file(
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/megavenv/lib/python3.12/site-packages/mega/mega.py", line 716, in _download_file
+    chunk = input_file.read(chunk_size)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/megavenv/lib/python3.12/site-packages/urllib3/response.py", line 1134, in read
+    data = self._raw_read(amt)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/tmp/megavenv/lib/python3.12/site-packages/urllib3/response.py", line 1045, in _raw_read
+    with self._error_catcher():
+  File "/usr/lib/python3.12/contextlib.py", line 158, in __exit__
+    self.gen.throw(value)
+  File "/tmp/megavenv/lib/python3.12/site-packages/urllib3/response.py", line 949, in _error_catcher
+    raise ProtocolError(arg, e) from e
+urllib3.exceptions.ProtocolError: ('Connection broken: IncompleteRead(664280645 bytes read, 1490283525 more expected)', IncompleteRead(664280645 bytes read, 1490283525 more expected))
+FAILED pwm_arenas

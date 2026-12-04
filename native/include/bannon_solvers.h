@@ -83,6 +83,10 @@ constexpr float LIFT_LOAD_SCALE = 0.62f;   // equal mass, average strength, fres
 constexpr float LIFT_HILL_K = 0.25f;       // Hill (1938) curvature a/F0
 constexpr float LIFT_L_REF  = 0.60f;       // load fraction at which the hoist plays at its authored speed
 constexpr float LIFT_SINK   = 1.6f;        // eccentric slip rate once the load beats the lifter
+// Stamina drained per second per unit of active motor units during a hoist (MAX_STAMINA 440
+// scale). From docs/STRUGGLE_LIFT_RESEARCH.md section 6 — homed here (M5) so UE + web share
+// it; it was web-only before, and the UE move-execution seam integrates it over the hoist.
+constexpr float LIFT_STAMINA_DRAIN_PER_SEC = 16.0f;
 
 struct LiftFatigue { float MA = 0.0f, MR = 1.0f, MF = 0.0f; };
 
@@ -103,6 +107,16 @@ inline void fatigueStep(LiftFatigue& m, float TL, float dt) {
     if (s > 1e-6f) { m.MA /= s; m.MR /= s; m.MF /= s; }
 }
 inline float liftAvailable(const LiftFatigue& m) { return m.MA + m.MR; }   // = 1 - MF
+
+// Strength-weighted mass parity: the lifter's mass times his strength factor over the
+// target's mass. The same formula BANNON_REACH.liftCheck uses (and the test's srOf) —
+// one home, so the UE seam, the tests, and the web can never drift apart. str01 is the
+// lifter's strength 0..1; 0.6 is league-average (the LIFT_LOAD_SCALE comment's arithmetic:
+// equal mass, str 0.6, fresh, no resistance = 57% MVC).
+inline float liftStrengthRatio(float massA, float massV, float str01) {
+    float mv = massV < 1.0f ? 1.0f : massV;
+    return massA * (0.55f + 0.9f * liftClamp(str01, 0.f, 1.f)) / mv;
+}
 
 // target load as a fraction of the lifter's max force. strengthRatio = lifterMass*(0.55+0.9*str)/targetMass
 // (the same strength-weighted mass parity BANNON_REACH.liftCheck uses); stamina and the target's

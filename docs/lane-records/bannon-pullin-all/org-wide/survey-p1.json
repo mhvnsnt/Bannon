@@ -1,0 +1,2549 @@
+{
+ "Forge3D": {
+  "readme": "# Forge3D\n\nFree, open-source 3D character model generation \u2014 Tripo3D-quality output at zero cost.\n\n**Status: PHASE 1 \u2014 pipeline built, no models generated yet.** The pipeline is wired and self-tested; the first generation run happens only after owner review of the architecture.\n\n## What it is\n\nOne interface (`forge3d generate`) over multiple backends:\n\n- **Local providers** \u2014 open-source models run on your own hardware (TripoSR, TRELLIS, Shap-E, Hunyuan3D, InstantMesh, \u2026). Free forever, limited by your GPU.\n- **Free-API providers** \u2014 Meshy, Tripo3D, Rodin/Hyper3D, Pollinations, Hugging Face Inference \u2014 free tiers behind one interface with quota tracking.\n\n## Pipeline stages\n\n```\ntext prompt \u2500\u2500\u25ba concept image \u2500\u2500\u25ba multi-view \u2500\u2500\u25ba mesh \u2500\u2500\u25ba texture \u2500\u2500\u25ba GLB export\n   (free image APIs / local SD)   (Zero123++ /     (local or API)   (Hunyuan3D-Paint /\n                                    provider-native)                  provider-native)\n                                              \u2502\n                                              \u25bc\n                                    cleanup / normalize\n                                    (existing mesh postprocessor,\n                                     ported from AshLanev2 tools)\n                                              \u2502\n                                              \u25bc\n                                    handoff \u2192 retarget / rig tooling\n                                    (existing Bannon/AshLanev2 generative tooling)\n```\n\n## Honest Tripo comparison\n\n| | Tripo3D | Forge3D (target) |\n|---|---|---|\n| Cost | paid / limited free | $0 |\n| Topology | clean, animation-ready-ish | best local models still need cleanup \u2014 postprocessor + retarget stage closes the gap |\n| Textures | PBR, crisp | Hunyuan3D-Paint / provider textures; weakest link on local-only runs |\n| Anatomy | strong | multi-view stage is the bottleneck \u2014 garbage views in, garbage mesh out |\n| Speed | seconds\u2013minutes (cloud) | local: minutes\u2013tens of minutes; free APIs: queue-bound |\n\nSee `docs/INVENTORY.md` for the full model/API/compute audit and `docs/GAPS_VS_TRIPO.md` for the honest gap list.\n\n## Quick start (free runner)\n\n```bash\npip install -r requirements.txt\npython -m forge3d selftest        # verifies pipeline wiring without generating\npython -m forge3d generate --prompt \"...\" --provider auto --out out/\n```\n\n`--provider auto` picks the best available backend: free API with quota remaining \u2192 local model if GPU present \u2192 CPU fallback (slow, honest about it).\n\nSee `docs/FREE_RUNNER_GUIDE.md` for Kaggle/Colab/HF Spaces setups.\n\n## Web app (Tripo Studio-style, purple/white)\n\n```\npip install -r requirements-web.txt\nuvicorn web.backend.app:app --host 0.0.0.0 --port 8765\n# open http://localhost:8765\n```\n\nLayout mirrors Tripo Studio: left panel (Text to 3D / Image to 3D / Multiview\ntabs, prompt box, image upload dropzone, provider picker, Generate), center\nThree.js viewport with orbit controls, right panel (job history, model info\nwith faces/verts front and center, GLB/USD/FBX downloads), top bar with the\nForge3D logo (white diamond in a purple circle) and backend status. Image\nupload works from a phone browser (plain file input + dropzone).\n\nAPI: `POST /api/upload`, `POST /api/generate`, `GET /api/job/{id}`,\n`GET /api/download/{id}?format=glb|usdz|fbx`, `GET /api/providers`.\nGeneration runs the real `forge3d` pipeline in a background thread \u2014 the web\nlayer adds no new meshing code.\n\nFree hosting notes: the app is CPU-safe (TripoSR path). On Hugging Face\nSpaces, use the CPU Basic tier with `requirements-web.txt`; expect ~1-3 min\nper generation. GPU runners (Kaggle 30h/week free) unlock SF3D/TripoSG/\nHunyuan3D-Paint via the provider registry with no web-code changes.\n\n## Layout\n\n- `providers/` \u2014 backend implementations behind `providers/base.py`\n- `pipelines/` \u2014 stage orchestration (concept \u2192 views \u2192 mesh \u2192 texture \u2192 export)\n- `configs/` \u2014 per-provider and per-stage configs\n- `docs/` \u2014 inventory, architecture, gaps, runner guide\n- `tests/` \u2014",
+  "root": [
+   {
+    "name": ".github",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": ".gitignore",
+    "type": "file",
+    "size": 211
+   },
+   {
+    "name": "AGENTS.md",
+    "type": "file",
+    "size": 4352
+   },
+   {
+    "name": "LICENSES.md",
+    "type": "file",
+    "size": 13139
+   },
+   {
+    "name": "README.md",
+    "type": "file",
+    "size": 4258
+   },
+   {
+    "name": "WORKING-METHOD.md",
+    "type": "file",
+    "size": 316
+   },
+   {
+    "name": "assets",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "configs",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "convert_bf16.py",
+    "type": "file",
+    "size": 1124
+   },
+   {
+    "name": "docs",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "forge3d",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "infra",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "notebooks",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "quarantine",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "requirements-local.txt",
+    "type": "file",
+    "size": 975
+   },
+   {
+    "name": "requirements-web.txt",
+    "type": "file",
+    "size": 178
+   },
+   {
+    "name": "requirements.txt",
+    "type": "file",
+    "size": 183
+   },
+   {
+    "name": "runs",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "tools",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "web",
+    "type": "dir",
+    "size": 0
+   }
+  ],
+  "subdirs": {
+   ".github": [
+    {
+     "name": "workflows",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "assets": [
+    {
+     "name": "cc0",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "configs": [
+    {
+     "name": "default.yaml",
+     "type": "file",
+     "size": 455
+    }
+   ],
+   "docs": [
+    {
+     "name": "ACCOUNTS.md",
+     "type": "file",
+     "size": 789
+    },
+    {
+     "name": "ANATOMY_GATES.md",
+     "type": "file",
+     "size": 4666
+    },
+    {
+     "name": "CAST_INTAKE.md",
+     "type": "file",
+     "size": 2568
+    },
+    {
+     "name": "CC0_SOURCES.md",
+     "type": "file",
+     "size": 5257
+    },
+    {
+     "name": "FREE_PIPELINE_PROOF.md",
+     "type": "file",
+     "size": 4113
+    },
+    {
+     "name": "FREE_RUNNER_GUIDE.md",
+     "type": "file",
+     "size": 5302
+    },
+    {
+     "name": "GAPS_VS_TRIPO.md",
+     "type": "file",
+     "size": 4193
+    },
+    {
+     "name": "HARDWARE_MATRIX.md",
+     "type": "file",
+     "size": 2500
+    },
+    {
+     "name": "INVENTORY.md",
+     "type": "file",
+     "size": 8320
+    },
+    {
+     "name": "NO-DATA-LOSS-RULES.md",
+     "type": "file",
+     "size": 3635
+    },
+    {
+     "name": "PRISMA_WORKFLOW.md",
+     "type": "file",
+     "size": 3438
+    },
+    {
+     "name": "PROVENANCE.md",
+     "type": "file",
+     "size": 12984
+    },
+    {
+     "name": "QUALITY100.md",
+     "type": "file",
+     "size": 54365
+    },
+    {
+     "name": "REMESH_SHOOTOUT.md",
+     "type": "file",
+     "size": 2748
+    },
+    {
+     "name": "RESOURCE_CATALOG.md",
+     "type": "file",
+     "size": 109700
+    },
+    {
+     "name": "SCAN_PATH.md",
+     "type": "file",
+     "size": 1995
+    },
+    {
+     "name": "TRIPO_BASELINE.md",
+     "type": "file",
+     "size": 7270
+    },
+    {
+     "name": "TRIPO_SCORECARD.md",
+     "type": "file",
+     "size": 8367
+    },
+    {
+     "name": "WEIGHTS.md",
+     "type": "file",
+     "size": 2611
+    },
+    {
+     "name": "catalog-parts",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "quality100.json",
+     "type": "file",
+     "size": 61360
+    },
+    {
+     "name": "research",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "stage-evidence",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "tripo-baseline",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "forge3d": [
+    {
+     "name": "__init__.py",
+     "type": "file",
+     "size": 0
+    },
+    {
+     "name": "__main__.py",
+     "type": "file",
+     "size": 7798
+    },
+    {
+     "name": "animation",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "assets",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "blender",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "body",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "pipelines",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "providers",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "scan",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "tests",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "tools",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "infra": [
+    {
+     "name": "README.md",
+     "type": "file",
+     "size": 673
+    },
+    {
+     "name": "egl-restore.sh",
+     "type": "file",
+     "size": 2176
+    },
+    {
+     "name": "monitoring",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "notebooks": [
+    {
+     "name": "Forge3D_Free_Pipeline.ipynb",
+     "type": "file",
+     "size": 5778
+    }
+   ],
+   "quarantine": [
+    {
+     "name": "pymeshlab_worker.py",
+     "type": "file",
+     "size": 3345
+    }
+   ],
+   "runs": [
+    {
+     "name": "assets",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "closeout",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "gen1",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "providers",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "quality",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "ram-proof",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "tools": [
+    {
+     "name": "partposer",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "tripo-pull",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "weight-paint-pwa",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "web": [
+    {
+     "name": "assets",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "backend",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "frontend",
+     "type": "dir",
+     "size": 0
+    }
+   ]
+  }
+ },
+ "ragdoll-wrestler": {
+  "readme": "(no README or error: {'_error': 'gh: Not Found (HTTP 404)\\n'})",
+  "root": [
+   {
+    "name": ".github",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "AGENTS.md",
+    "type": "file",
+    "size": 3510
+   },
+   {
+    "name": "WORKING-METHOD.md",
+    "type": "file",
+    "size": 316
+   },
+   {
+    "name": "app.js",
+    "type": "file",
+    "size": 21698
+   },
+   {
+    "name": "content",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "docs",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "examples",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "icons",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "index.html",
+    "type": "file",
+    "size": 10322
+   },
+   {
+    "name": "manifest.json",
+    "type": "file",
+    "size": 522
+   },
+   {
+    "name": "model-viewer.js",
+    "type": "file",
+    "size": 9418
+   },
+   {
+    "name": "styles.css",
+    "type": "file",
+    "size": 12072
+   },
+   {
+    "name": "sw.js",
+    "type": "file",
+    "size": 1466
+   },
+   {
+    "name": "tools",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "vendor",
+    "type": "dir",
+    "size": 0
+   }
+  ],
+  "subdirs": {
+   ".github": [
+    {
+     "name": "workflows",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "content": [
+    {
+     "name": "drills",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "models-data.js",
+     "type": "file",
+     "size": 7391
+    },
+    {
+     "name": "models.json",
+     "type": "file",
+     "size": 7305
+    }
+   ],
+   "docs": [
+    {
+     "name": "NO-DATA-LOSS-RULES.md",
+     "type": "file",
+     "size": 3635
+    },
+    {
+     "name": "RENDER-ORIENTATION.md",
+     "type": "file",
+     "size": 3509
+    },
+    {
+     "name": "RULES.md",
+     "type": "file",
+     "size": 505
+    },
+    {
+     "name": "tpose-refs",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "examples": [
+    {
+     "name": "quaternius",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "icons": [
+    {
+     "name": "apple-touch-icon.svg",
+     "type": "file",
+     "size": 400
+    },
+    {
+     "name": "icon-192.svg",
+     "type": "file",
+     "size": 400
+    },
+    {
+     "name": "icon-512.svg",
+     "type": "file",
+     "size": 412
+    }
+   ],
+   "tools": [
+    {
+     "name": "partposer",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "tripo-pull",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "vendor": [
+    {
+     "name": "SOURCES.md",
+     "type": "file",
+     "size": 2338
+    },
+    {
+     "name": "hammerjs",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "marked",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "matter-js",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "three",
+     "type": "dir",
+     "size": 0
+    }
+   ]
+  }
+ },
+ "Physics-sandbox-playground-": {
+  "readme": "(no README or error: {'_error': 'gh: Not Found (HTTP 404)\\n'})",
+  "root": [
+   {
+    "name": ".env.example",
+    "type": "file",
+    "size": 445
+   },
+   {
+    "name": ".github",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": ".gitignore",
+    "type": "file",
+    "size": 73
+   },
+   {
+    "name": "AGENTS.md",
+    "type": "file",
+    "size": 7899
+   },
+   {
+    "name": "ROADMAP.md",
+    "type": "file",
+    "size": 4300
+   },
+   {
+    "name": "WORKING-METHOD.md",
+    "type": "file",
+    "size": 316
+   },
+   {
+    "name": "WORKLOG.md",
+    "type": "file",
+    "size": 10132
+   },
+   {
+    "name": "assets",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "bun.lock",
+    "type": "file",
+    "size": 98367
+   },
+   {
+    "name": "check.cjs",
+    "type": "file",
+    "size": 85
+   },
+   {
+    "name": "docs",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "fix_analyzer.cjs",
+    "type": "file",
+    "size": 825
+   },
+   {
+    "name": "fix_sandbox.cjs",
+    "type": "file",
+    "size": 1717
+   },
+   {
+    "name": "index.html",
+    "type": "file",
+    "size": 785
+   },
+   {
+    "name": "metadata.json",
+    "type": "file",
+    "size": 319
+   },
+   {
+    "name": "package-lock.json",
+    "type": "file",
+    "size": 206182
+   },
+   {
+    "name": "package.json",
+    "type": "file",
+    "size": 1738
+   },
+   {
+    "name": "public",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "sandbox_useframe.txt",
+    "type": "file",
+    "size": 12549
+   },
+   {
+    "name": "scripts",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "src",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "target_to_delete.txt",
+    "type": "file",
+    "size": 7068
+   },
+   {
+    "name": "test-csg.js",
+    "type": "file",
+    "size": 824
+   },
+   {
+    "name": "test-gltf.js",
+    "type": "file",
+    "size": 556
+   },
+   {
+    "name": "test-jolt-init.js",
+    "type": "file",
+    "size": 2575
+   },
+   {
+    "name": "test-jolt-joint.js",
+    "type": "file",
+    "size": 244
+   },
+   {
+    "name": "test-jolt.js",
+    "type": "file",
+    "size": 146
+   },
+   {
+    "name": "test-recast.js",
+    "type": "file",
+    "size": 986
+   },
+   {
+    "name": "test-yuka.js",
+    "type": "file",
+    "size": 858
+   },
+   {
+    "name": "third-party",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "tsconfig.json",
+    "type": "file",
+    "size": 593
+   },
+   {
+    "name": "unreal-plugin",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "update_renderer.ts",
+    "type": "file",
+    "size": 678
+   },
+   {
+    "name": "update_sandbox.cjs",
+    "type": "file",
+    "size": 2947
+   },
+   {
+    "name": "update_sandbox.ts",
+    "type": "file",
+    "size": 454
+   },
+   {
+    "name": "update_scene_objects.ts",
+    "type": "file",
+    "size": 3409
+   },
+   {
+    "name": "update_scene_objects_bvh.ts",
+    "type": "file",
+    "size": 784
+   },
+   {
+    "name": "vite.config.ts",
+    "type": "file",
+    "size": 1772
+   }
+  ],
+  "subdirs": {
+   ".github": [
+    {
+     "name": "workflows",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "assets": [
+    {
+     "name": ".aistudio",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "benchmark_cross_runtime.simproj",
+     "type": "file",
+     "size": 12840
+    }
+   ],
+   "docs": [
+    {
+     "name": "DEV-CONVERSATION-2026-10-15.md",
+     "type": "file",
+     "size": 6157
+    },
+    {
+     "name": "GLUTE-MOTION-STUDY-2026-11-08.md",
+     "type": "file",
+     "size": 17670
+    },
+    {
+     "name": "JIGGLE-RESEARCH.md",
+     "type": "file",
+     "size": 10742
+    },
+    {
+     "name": "JIGGLE-SYSTEM-SPEC.md",
+     "type": "file",
+     "size": 6534
+    },
+    {
+     "name": "NO-DATA-LOSS-RULES.md",
+     "type": "file",
+     "size": 3635
+    },
+    {
+     "name": "OPENUSD_EVALUATION.md",
+     "type": "file",
+     "size": 7145
+    },
+    {
+     "name": "RULES.md",
+     "type": "file",
+     "size": 505
+    },
+    {
+     "name": "SYSTEM_MAPPING_MATRIX.md",
+     "type": "file",
+     "size": 5218
+    },
+    {
+     "name": "UNREAL_REPOSITORY_AUDIT.md",
+     "type": "file",
+     "size": 4681
+    },
+    {
+     "name": "demos",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "glute-motion-study-2026-11-08.png",
+     "type": "file",
+     "size": 381019
+    }
+   ],
+   "public": [
+    {
+     "name": "benchmark_cross_runtime.simproj",
+     "type": "file",
+     "size": 12840
+    },
+    {
+     "name": "benchmark_cross_runtime.usda",
+     "type": "file",
+     "size": 4044
+    },
+    {
+     "name": "benchmark_cross_runtime_ue5.simproj",
+     "type": "file",
+     "size": 12864
+    }
+   ],
+   "scripts": [
+    {
+     "name": "verify-cross-runtime.ts",
+     "type": "file",
+     "size": 6157
+    },
+    {
+     "name": "verify-pipeline.ts",
+     "type": "file",
+     "size": 10184
+    }
+   ],
+   "src": [
+    {
+     "name": "App.tsx",
+     "type": "file",
+     "size": 1063
+    },
+    {
+     "name": "assets",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "character",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "components",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "diagnostics",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "index.css",
+     "type": "file",
+     "size": 188
+    },
+    {
+     "name": "integrations",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "interaction",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "interop",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "labs",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "main.tsx",
+     "type": "file",
+     "size": 1456
+    },
+    {
+     "name": "materials",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "motion",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "physics",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "store.ts",
+     "type": "file",
+     "size": 29755
+    },
+    {
+     "name": "tests",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "third-party": [
+    {
+     "name": "kawaiiphysics",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "unreal-plugin": [
+    {
+     "name": "PhysicsSandboxBridge",
+     "type": "dir",
+     "size": 0
+    }
+   ]
+  }
+ },
+ "Funnel-and-rod-fully-interactive-physics-biomechanics-simulator-": {
+  "readme": "(no README or error: {'_error': 'gh: Not Found (HTTP 404)\\n'})",
+  "root": [
+   {
+    "name": ".env.example",
+    "type": "file",
+    "size": 16
+   },
+   {
+    "name": ".github",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": ".gitignore",
+    "type": "file",
+    "size": 60
+   },
+   {
+    "name": "AGENTS.md",
+    "type": "file",
+    "size": 2567
+   },
+   {
+    "name": "WORKING-METHOD.md",
+    "type": "file",
+    "size": 316
+   },
+   {
+    "name": "assets",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "docs",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "fix_consts.ts",
+    "type": "file",
+    "size": 281
+   },
+   {
+    "name": "fix_declarations.ts",
+    "type": "file",
+    "size": 1227
+   },
+   {
+    "name": "fix_disabled.ts",
+    "type": "file",
+    "size": 260
+   },
+   {
+    "name": "fix_hooks.ts",
+    "type": "file",
+    "size": 1841
+   },
+   {
+    "name": "index.html",
+    "type": "file",
+    "size": 311
+   },
+   {
+    "name": "metadata.json",
+    "type": "file",
+    "size": 322
+   },
+   {
+    "name": "package-lock.json",
+    "type": "file",
+    "size": 183094
+   },
+   {
+    "name": "package.json",
+    "type": "file",
+    "size": 1407
+   },
+   {
+    "name": "patch_controls.cjs",
+    "type": "file",
+    "size": 10012
+   },
+   {
+    "name": "patch_controls.js",
+    "type": "file",
+    "size": 10012
+   },
+   {
+    "name": "server.ts",
+    "type": "file",
+    "size": 1516
+   },
+   {
+    "name": "src",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "tsconfig.json",
+    "type": "file",
+    "size": 508
+   },
+   {
+    "name": "vite.config.ts",
+    "type": "file",
+    "size": 708
+   }
+  ],
+  "subdirs": {
+   ".github": [
+    {
+     "name": "workflows",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "assets": [
+    {
+     "name": ".aistudio",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "docs": [
+    {
+     "name": "NO-DATA-LOSS-RULES.md",
+     "type": "file",
+     "size": 3635
+    },
+    {
+     "name": "RULES.md",
+     "type": "file",
+     "size": 505
+    }
+   ],
+   "src": [
+    {
+     "name": "App.tsx",
+     "type": "file",
+     "size": 5397
+    },
+    {
+     "name": "components",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "hooks",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "index.css",
+     "type": "file",
+     "size": 23
+    },
+    {
+     "name": "main.tsx",
+     "type": "file",
+     "size": 617
+    },
+    {
+     "name": "services",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "shaders",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "store",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "utils",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "workers",
+     "type": "dir",
+     "size": 0
+    }
+   ]
+  }
+ },
+ "blend-physics-playground": {
+  "readme": "# Blend Physics Playground\n\nPose, play, and practice Blender physics on your own `.blend` models.\nBuilt for the Scarlett model in TeraBox, works with any rigged character.\n\n## What's inside\n\n- `addons/wiggle_2_ultimate.py` \u2014 Wiggle 2 jiggle-bone addon (spring physics per bone).\n  Install once: Edit > Preferences > Add-ons > Install from Disk.\n- `addons/SOURCE.md` \u2014 where every tool came from + newer alternatives.\n- `scripts/setup_jiggle_bones.py` \u2014 run inside Blender: auto-configures jiggle\n  physics on the selected bone chains (stiff base, loose tip).\n- `scripts/build_demo_scene.py` \u2014 run headless to generate `scenes/demo_playground.blend`:\n  a 5-bone chain with jiggle physics, ground plane, ready to press Play.\n- `scenes/demo_playground.blend` \u2014 the generated demo (open it, hit Spacebar).\n- `practice/` \u2014 guided drills: posing, jiggle-bone lab, cloth/soft-body/rigid-body.\n- `terabox/` \u2014 notes on your TeraBox `.blend` files and how to link them in.\n- `tools/bone-physics/` \u2014 Gravity Collider addon (vendored, GPL-3.0):\n  cloth-based bone colliders so jiggling parts don't clip the body.\n- `tools/FREE-SOURCES.md` \u2014 free rigs/models worth pulling (Blender Studio,\n  Mixamo, Sketchfab) + pointers into your own teardown library.\n- `docs/grey-area-sources.md` \u2014 leads on leaks/rips/game assets. Local disk\n  only, never committed \u2014 keeps your GitHub account DMCA-safe.\n- `examples/pantera-tail/` \u2014 your Pantera tail rig from western-heart: the\n  reference implementation of the stiff-base \u2192 loose-tip recipe, with proof\n  renders and video.\n\n## Full Stack (four layers)\n\n1. **Native addons** (`addons/`) \u2014 physics that lives inside Blender:\n   Wiggle 2 (jiggle bones), Bone Physics (gravity colliders),\n   **Ragdoll Kitten** (rigid-body ragdolls on armatures),\n   **Molecular+** (particle solver). Sources + licenses in `addons/SOURCE.md`.\n2. **External engines** (`tools/physics-engines/`) \u2014 PyBullet, MuJoCo,\n   Pymunk: real solvers outside Blender for prototyping ragdolls and\n   pre-baking sims. Headless demo scripts included, all verified.\n3. **Practice bodies** (`examples/`) \u2014 Quaternius CC0 rigged characters\n   (Warrior, Ranger, Rogue, Wizard, Cleric, Monk) for ragdoll/jiggle\n   drills; Pantera tail rig as the stiff-base\u2192loose-tip reference.\n4. **Drills** (`practice/`) \u2014 guided labs: posing, jiggle bones,\n   cloth/soft-body/rigid-body, and the new **04-ragdoll-lab**\n   (Ragdoll Kitten + Quaternius body, drop \u2192 tune \u2192 bake \u2192 blend back).\n\n## Character Pipeline (generate \u2192 rig \u2192 bind \u2192 deform \u2192 jiggle)\n\nThe full stack above handles physics. This layer handles the CHARACTER\nthe physics acts on:\n\n1. **Generate** \u2014 `tools/character-gen/mb-lab/` (install script; parametric\n   MB-Lab bodies) or `examples/quaternius/` (CC0 rigged characters).\n2. **Rig** \u2014 Rigify (built-in), **BlenRig 6** (`addons/blenrig/`, GPL-3.0,\n   verified in Blender 4.0.2), or Mixamo auto-rigger (free web).\n   Drill: `practice/06-rigging-lab.md`.\n3. **Bind** \u2014 Envelope vs Automatic Weights vs Voxel Heat Diffuse.\n   Drill: `practice/05-binding-lab.md`.\n4. **Deform** \u2014 Corrective Smooth, Mesh Deform cages, shape keys + drivers,\n   real Soft Body sim. Drill: `practice/07-softbody-deformation-lab.md`.\n5. **Jiggle** \u2014 Wiggle 2 (`practice/02-jiggle-bone-lab.md`) or VRM\n   **spring bones** (`addons/vrm-addon/`, MIT, verified in Blender 4.0.2)\n   for portable hair/cloth/tail jiggle that round-trips to game engines.\n\n## 60-second start\n\n1. Install the Wiggle 2 addon from `addons/`, enable it.\n2. Open `scenes/demo_playground.blend`, press Play. The chain should swing\n   with spring physics \u2014 stiff at the base, loose at the tip.\n3. Open your model (see `terabox/Scarlett.md`), select its armature, run\n   `scripts/setup_jiggle_bones.py` from Blender's Text Editor.\n\n## The jiggle recipe (works on tails, hair, chains, cloth bones)\n\n1. Select armature > Pose Mode > select the bone chain root-to-tip.\n2. Run `setup_jiggle_bones.py` (or set Wiggle Bone properties by hand):\n   - Base bone: stiffnes",
+  "root": [
+   {
+    "name": ".github",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": ".gitignore",
+    "type": "file",
+    "size": 227
+   },
+   {
+    "name": "AGENTS.md",
+    "type": "file",
+    "size": 518
+   },
+   {
+    "name": "LICENSE",
+    "type": "file",
+    "size": 1064
+   },
+   {
+    "name": "README.md",
+    "type": "file",
+    "size": 4964
+   },
+   {
+    "name": "WORKING-METHOD.md",
+    "type": "file",
+    "size": 316
+   },
+   {
+    "name": "addons",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "docs",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "examples",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "practice",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "scenes",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "scripts",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "terabox",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "tools",
+    "type": "dir",
+    "size": 0
+   }
+  ],
+  "subdirs": {
+   ".github": [
+    {
+     "name": "workflows",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "addons": [
+    {
+     "name": "SOURCE.md",
+     "type": "file",
+     "size": 1690
+    },
+    {
+     "name": "blenrig",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "daz-importer",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "molecular-plus",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "ragdoll-kitten",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "vrm-addon",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "wiggle2-rewrite",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "wiggle_2_ultimate.py",
+     "type": "file",
+     "size": 66180
+    }
+   ],
+   "docs": [
+    {
+     "name": "NO-DATA-LOSS-RULES.md",
+     "type": "file",
+     "size": 3635
+    },
+    {
+     "name": "RULES.md",
+     "type": "file",
+     "size": 505
+    },
+    {
+     "name": "daz-pipeline.md",
+     "type": "file",
+     "size": 2037
+    },
+    {
+     "name": "grey-area-sources.md",
+     "type": "file",
+     "size": 1944
+    },
+    {
+     "name": "pro-rigs.md",
+     "type": "file",
+     "size": 2741
+    }
+   ],
+   "examples": [
+    {
+     "name": "pantera-tail",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "quaternius",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "practice": [
+    {
+     "name": "01-pose-playground.md",
+     "type": "file",
+     "size": 1094
+    },
+    {
+     "name": "02-jiggle-bone-lab.md",
+     "type": "file",
+     "size": 1445
+    },
+    {
+     "name": "03-cloth-softbody-rigidbody.md",
+     "type": "file",
+     "size": 1236
+    },
+    {
+     "name": "04-ragdoll-lab.md",
+     "type": "file",
+     "size": 3319
+    },
+    {
+     "name": "05-binding-lab.md",
+     "type": "file",
+     "size": 3315
+    },
+    {
+     "name": "06-rigging-lab.md",
+     "type": "file",
+     "size": 2955
+    },
+    {
+     "name": "07-softbody-deformation-lab.md",
+     "type": "file",
+     "size": 3089
+    }
+   ],
+   "scenes": [
+    {
+     "name": "demo_playground.blend",
+     "type": "file",
+     "size": 832892
+    },
+    {
+     "name": "scarlett_playground.blend",
+     "type": "file",
+     "size": 841408
+    }
+   ],
+   "scripts": [
+    {
+     "name": "build_demo_scene.py",
+     "type": "file",
+     "size": 3893
+    },
+    {
+     "name": "build_scarlett_stage.py",
+     "type": "file",
+     "size": 3490
+    },
+    {
+     "name": "setup_jiggle_bones.py",
+     "type": "file",
+     "size": 3191
+    }
+   ],
+   "terabox": [
+    {
+     "name": "Scarlett.md",
+     "type": "file",
+     "size": 1469
+    }
+   ],
+   "tools": [
+    {
+     "name": "FREE-SOURCES.md",
+     "type": "file",
+     "size": 1297
+    },
+    {
+     "name": "bone-physics",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "character-gen",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "physics-engines",
+     "type": "dir",
+     "size": 0
+    }
+   ]
+  }
+ },
+ "Brutal-Fist": {
+  "readme": "(no README or error: {'_error': 'gh: Not Found (HTTP 404)\\n'})",
+  "root": [
+   {
+    "name": ".env.example",
+    "type": "file",
+    "size": 349
+   },
+   {
+    "name": ".github",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": ".gitignore",
+    "type": "file",
+    "size": 111
+   },
+   {
+    "name": ".gitmodules",
+    "type": "file",
+    "size": 220
+   },
+   {
+    "name": ".grok",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": ".node_modules.lock",
+    "type": "file",
+    "size": 0
+   },
+   {
+    "name": ".prettierrc",
+    "type": "file",
+    "size": 90
+   },
+   {
+    "name": "AGENTS.md",
+    "type": "file",
+    "size": 64597
+   },
+   {
+    "name": "AGENTS.project.md",
+    "type": "file",
+    "size": 4289
+   },
+   {
+    "name": "BannonSource",
+    "type": "file",
+    "size": 0
+   },
+   {
+    "name": "DEV_CONVERSATION.md",
+    "type": "file",
+    "size": 6680
+   },
+   {
+    "name": "OPEN_SOURCE.md",
+    "type": "file",
+    "size": 2346
+   },
+   {
+    "name": "ROCKET_PROMPT.md",
+    "type": "file",
+    "size": 2178
+   },
+   {
+    "name": "Research",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "SEELE_PROMPT.md",
+    "type": "file",
+    "size": 6754
+   },
+   {
+    "name": "SchwarzerblitzEngine",
+    "type": "file",
+    "size": 0
+   },
+   {
+    "name": "WORKING-METHOD.md",
+    "type": "file",
+    "size": 316
+   },
+   {
+    "name": "animation_bridge",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "app",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "artifacts",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "attachments",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "bun.lock",
+    "type": "file",
+    "size": 128196
+   },
+   {
+    "name": "docs",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "eslint.config.mjs",
+    "type": "file",
+    "size": 1277
+   },
+   {
+    "name": "fight-fixed.png",
+    "type": "file",
+    "size": 10495
+   },
+   {
+    "name": "index.html",
+    "type": "file",
+    "size": 787
+   },
+   {
+    "name": "metadata.json",
+    "type": "file",
+    "size": 331
+   },
+   {
+    "name": "migrations",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "next-env.d.ts",
+    "type": "file",
+    "size": 288
+   },
+   {
+    "name": "next.config.ts",
+    "type": "file",
+    "size": 581
+   },
+   {
+    "name": "package-lock.json",
+    "type": "file",
+    "size": 457096
+   },
+   {
+    "name": "package.json",
+    "type": "file",
+    "size": 6667
+   },
+   {
+    "name": "postcss.config.mjs",
+    "type": "file",
+    "size": 94
+   },
+   {
+    "name": "probe-sv.png",
+    "type": "file",
+    "size": 63312
+   },
+   {
+    "name": "public",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "repro-shots-bannon",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "repro-shots-training",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "repro-shots",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "repro_bannon.cjs",
+    "type": "file",
+    "size": 3496
+   },
+   {
+    "name": "repro_crash.cjs",
+    "type": "file",
+    "size": 3460
+   },
+   {
+    "name": "repro_training.cjs",
+    "type": "file",
+    "size": 4288
+   },
+   {
+    "name": "screenshots",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "scripts",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "server.ts",
+    "type": "file",
+    "size": 2885
+   },
+   {
+    "name": "server",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "shader-probe.png",
+    "type": "file",
+    "size": 50218
+   },
+   {
+    "name": "shader-probe2-fixed.png",
+    "type": "file",
+    "size": 47974
+   },
+   {
+    "name": "shader-probe2.png",
+    "type": "file",
+    "size": 47974
+   },
+   {
+    "name": "shader_probe.cjs",
+    "type": "file",
+    "size": 1377
+   },
+   {
+    "name": "shader_probe2.cjs",
+    "type": "file",
+    "size": 1379
+   },
+   {
+    "name": "src",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "startup.sh",
+    "type": "file",
+    "size": 191
+   },
+   {
+    "name": "supabase",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "tools",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "tsconfig.json",
+    "type": "file",
+    "size": 753
+   },
+   {
+    "name": "tsconfig.next.json",
+    "type": "file",
+    "size": 1102
+   },
+   {
+    "name": "vendor",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "vite.config.ts",
+    "type": "file",
+    "size": 7150
+   }
+  ],
+  "subdirs": {
+   ".github": [
+    {
+     "name": "CI-SETUP.md",
+     "type": "file",
+     "size": 808
+    },
+    {
+     "name": "workflows",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   ".grok": [
+    {
+     "name": "app-env.json",
+     "type": "file",
+     "size": 76
+    },
+    {
+     "name": "references",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "skills",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "status",
+     "type": "file",
+     "size": 90
+    }
+   ],
+   "Research": [
+    {
+     "name": "Tek3Ex",
+     "type": "file",
+     "size": 0
+    },
+    {
+     "name": "Tekken3Recompiled",
+     "type": "file",
+     "size": 0
+    },
+    {
+     "name": "TekkenHY352",
+     "type": "file",
+     "size": 0
+    },
+    {
+     "name": "TekkenUE4",
+     "type": "file",
+     "size": 0
+    }
+   ],
+   "animation_bridge": [
+    {
+     "name": "SOURCE_REGISTRY.json",
+     "type": "file",
+     "size": 7996
+    },
+    {
+     "name": "retarget.ts",
+     "type": "file",
+     "size": 13788
+    }
+   ],
+   "app": [
+    {
+     "name": "api",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "globals.css",
+     "type": "file",
+     "size": 281
+    },
+    {
+     "name": "layout.tsx",
+     "type": "file",
+     "size": 767
+    },
+    {
+     "name": "page.tsx",
+     "type": "file",
+     "size": 203
+    }
+   ],
+   "artifacts": [
+    {
+     "name": ".tmp",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "imagine_images",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "maime-yaw",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "attachments": [
+    {
+     "name": "1000168903.png",
+     "type": "file",
+     "size": 62930
+    },
+    {
+     "name": "1000168904.png",
+     "type": "file",
+     "size": 63850
+    },
+    {
+     "name": "1000168906.png",
+     "type": "file",
+     "size": 71486
+    },
+    {
+     "name": "1000168907.png",
+     "type": "file",
+     "size": 74425
+    },
+    {
+     "name": "1000168908.png",
+     "type": "file",
+     "size": 68368
+    },
+    {
+     "name": "1000168911.png",
+     "type": "file",
+     "size": 118711
+    },
+    {
+     "name": "1000168923.png",
+     "type": "file",
+     "size": 127063
+    },
+    {
+     "name": "1000168924.png",
+     "type": "file",
+     "size": 123172
+    },
+    {
+     "name": "1000168925.png",
+     "type": "file",
+     "size": 133374
+    },
+    {
+     "name": "1000168926.png",
+     "type": "file",
+     "size": 126904
+    },
+    {
+     "name": "1000168927.png",
+     "type": "file",
+     "size": 128065
+    },
+    {
+     "name": "1000168928.png",
+     "type": "file",
+     "size": 136524
+    },
+    {
+     "name": "1000168957.png",
+     "type": "file",
+     "size": 119756
+    },
+    {
+     "name": "1000168958.png",
+     "type": "file",
+     "size": 126872
+    },
+    {
+     "name": "1000168959.png",
+     "type": "file",
+     "size": 134238
+    },
+    {
+     "name": "1000168963.png",
+     "type": "file",
+     "size": 130018
+    },
+    {
+     "name": "1000168964.png",
+     "type": "file",
+     "size": 55910
+    },
+    {
+     "name": "1000168965.png",
+     "type": "file",
+     "size": 53655
+    },
+    {
+     "name": "Pasted Text-d0c114b5-7642-454d-b74a-2e6384774744.txt",
+     "type": "file",
+     "size": 14008
+    }
+   ],
+   "docs": [
+    {
+     "name": "AI_3D_COMBAT_RUNTIME_LAWS.md",
+     "type": "file",
+     "size": 4580
+    },
+    {
+     "name": "AI_AGENT_HANDOFF.md",
+     "type": "file",
+     "size": 2148
+    },
+    {
+     "name": "AI_GITHUB_BRIDGE.md",
+     "type": "file",
+     "size": 1723
+    },
+    {
+     "name": "AI_MASTER_HANDOFF.md",
+     "type": "file",
+     "size": 6612
+    },
+    {
+     "name": "ANIMATION_PIPELINE_TRUTH_CHECK.md",
+     "type": "file",
+     "size": 5311
+    },
+    {
+     "name": "ANIMATION_RIG_PIPELINE.md",
+     "type": "file",
+     "size": 2532
+    },
+    {
+     "name": "ARCHITECTURE_SOURCE_MATRIX.md",
+     "type": "file",
+     "size": 2137
+    },
+    {
+     "name": "BANNON_ANIMATION_BINDING.md",
+     "type": "file",
+     "size": 1579
+    },
+    {
+     "name": "BANNON_GLB_CHARACTER_LAW.md",
+     "type": "file",
+     "size": 4352
+    },
+    {
+     "name": "BANNON_GLB_INVENTORY.md",
+     "type": "file",
+     "size": 5085
+    },
+    {
+     "name": "BANNON_GLB_ONLY_ROSTER_LAW.md",
+     "type": "file",
+     "size": 2832
+    },
+    {
+     "name": "BANNON_TO_SCHWARZERBLITZ_ASSET_PIPELINE.md",
+     "type": "file",
+     "size": 2099
+    },
+    {
+     "name": "BASELINE_PLAYABLE_CHECKLIST.md",
+     "type": "file",
+     "size": 1052
+    },
+    {
+     "name": "BRUTAL_FIST_MASTER_GAME_SPEC.md",
+     "type": "file",
+     "size": 18816
+    },
+    {
+     "name": "DEV_CONVERSATION_LOG.md",
+     "type": "file",
+     "size": 4936
+    },
+    {
+     "name": "ENGINE_BASELINE_PIN.md",
+     "type": "file",
+     "size": 1040
+    },
+    {
+     "name": "ENGINE_OWNERSHIP_MIGRATION.md",
+     "type": "file",
+     "size": 1807
+    },
+    {
+     "name": "GRAPPLE_MAPPING_REMEDIATION.md",
+     "type": "file",
+     "size": 5526
+    },
+    {
+     "name": "GROK_BUILD_FLOW.md",
+     "type": "file",
+     "size": 6397
+    },
+    {
+     "name": "GROK_V7_INTEGRATION.md",
+     "type": "file",
+     "size": 2932
+    },
+    {
+     "name": "MOVESET_ANIMATION_ARCHITECTURE.md",
+     "type": "file",
+     "size": 3168
+    },
+    {
+     "name": "NATIVE_BRIDGE.md",
+     "type": "file",
+     "size": 1102
+    },
+    {
+     "name": "NATIVE_FIRST_PLAYABLE.md",
+     "type": "file",
+     "size": 1030
+    },
+    {
+     "name": "NO-DATA-LOSS-RULES.md",
+     "type": "file",
+     "size": 3635
+    },
+    {
+     "name": "NO_8BIT_DEFAULT_LAW.md",
+     "type": "file",
+     "size": 2445
+    },
+    {
+     "name": "OPEN_SOURCE_INTEGRATION_POLICY.md",
+     "type": "file",
+     "size": 979
+    },
+    {
+     "name": "PS1_3D_RENDER_CONTRACT.md",
+     "type": "file",
+     "size": 2375
+    },
+    {
+     "name": "PS1_VISUAL_TARGET.md",
+     "type": "file",
+     "size": 1069
+    },
+    {
+     "name": "RENDER-ORIENTATION.md",
+     "type": "file",
+     "size": 3509
+    },
+    {
+     "name": "RETARGET_FAILURE_GATES.md",
+     "type": "file",
+     "size": 706
+    },
+    {
+     "name": "RETARGET_PIPELINE.md",
+     "type": "file",
+     "size": 806
+    },
+    {
+     "name": "ROCKET_HANDOFF.md",
+     "type": "file",
+     "size": 1422
+    },
+    {
+     "name": "ROCKET_HANDOFF_COMBAT_ANIMATION.md",
+     "type": "file",
+     "size": 2325
+    },
+    {
+     "name": "ROCKET_MOBILE_GAME_CONTRACT.md",
+     "type": "file",
+     "size": 3927
+    },
+    {
+     "name": "ROCKET_NEW_WORKFLOW.md",
+     "type": "file",
+     "size": 2352
+    },
+    {
+     "name": "ROCKET_READY.md",
+     "type": "file",
+     "size": 1409
+    },
+    {
+     "name": "ROCKET_TASK_QUEUE.md",
+     "type": "file",
+     "size": 2042
+    },
+    {
+     "name": "SCHWARZERBLITZ_BRUTAL_FIST.md",
+     "type": "file",
+     "size": 1982
+    },
+    {
+     "name": "SCHWARZERBLITZ_INTEGRATION.md",
+     "type": "file",
+     "size": 2093
+    },
+    {
+     "name": "SEELE_BUILD_BRIEF.md",
+     "type": "file",
+     "size": 4035
+    }
+   ],
+   "migrations": [
+    {
+     "name": "auth",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "public": [
+    {
+     "name": "__grok",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "assets",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "capture-bust.html",
+     "type": "file",
+     "size": 5722
+    },
+    {
+     "name": "favicon.svg",
+     "type": "file",
+     "size": 794
+    },
+    {
+     "name": "icons",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "manifest.webmanifest",
+     "type": "file",
+     "size": 430
+    },
+    {
+     "name": "models",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "motion",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "og.jpg",
+     "type": "file",
+     "size": 125436
+    },
+    {
+     "name": "portraits",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "sw.js",
+     "type": "file",
+     "size": 861
+    },
+    {
+     "name": "textures",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "x-banner.jpg",
+     "type": "file",
+     "size": 48655
+    }
+   ],
+   "repro-shots-bannon": [
+    {
+     "name": "r1-boot.png",
+     "type": "file",
+     "size": 11007
+    },
+    {
+     "name": "r2-select.png",
+     "type": "file",
+     "size": 631593
+    },
+    {
+     "name": "r3-picked.png",
+     "type": "file",
+     "size": 890428
+    },
+    {
+     "name": "r4-stage.png",
+     "type": "file",
+     "size": 80296
+    },
+    {
+     "name": "r5-fight.png",
+     "type": "file",
+     "size": 4714
+    },
+    {
+     "name": "repro-logs.json",
+     "type": "file",
+     "size": 159
+    }
+   ],
+   "repro-shots-training": [
+    {
+     "name": "repro-logs.json",
+     "type": "file",
+     "size": 23576
+    },
+    {
+     "name": "t1-boot.png",
+     "type": "file",
+     "size": 11456
+    },
+    {
+     "name": "t2-training-select.png",
+     "type": "file",
+     "size": 57357
+    },
+    {
+     "name": "t3-picked.png",
+     "type": "file",
+     "size": 57357
+    },
+    {
+     "name": "t3b-scrolled.png",
+     "type": "file",
+     "size": 50353
+    },
+    {
+     "name": "t4-fight.png",
+     "type": "file",
+     "size": 113466
+    },
+    {
+     "name": "t5-inputs.png",
+     "type": "file",
+     "size": 114521
+    }
+   ]
+  }
+ },
+ "Infinity-Fighter": {
+  "readme": "(no README or error: {'_error': 'gh: Not Found (HTTP 404)\\n'})",
+  "root": [
+   {
+    "name": ".env.example",
+    "type": "file",
+    "size": 445
+   },
+   {
+    "name": ".github",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": ".gitignore",
+    "type": "file",
+    "size": 73
+   },
+   {
+    "name": "AGENTS.md",
+    "type": "file",
+    "size": 2567
+   },
+   {
+    "name": "WORKING-METHOD.md",
+    "type": "file",
+    "size": 316
+   },
+   {
+    "name": "app",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "docs",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "grep_comments.txt",
+    "type": "file",
+    "size": 21349
+   },
+   {
+    "name": "index.html",
+    "type": "file",
+    "size": 311
+   },
+   {
+    "name": "metadata.json",
+    "type": "file",
+    "size": 171
+   },
+   {
+    "name": "package-lock.json",
+    "type": "file",
+    "size": 185294
+   },
+   {
+    "name": "package.json",
+    "type": "file",
+    "size": 1062
+   },
+   {
+    "name": "r.js",
+    "type": "file",
+    "size": 322
+   },
+   {
+    "name": "refactor.ts",
+    "type": "file",
+    "size": 1036
+   },
+   {
+    "name": "restore.js",
+    "type": "file",
+    "size": 311
+   },
+   {
+    "name": "src",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "tmp.txt",
+    "type": "file",
+    "size": 6962
+   },
+   {
+    "name": "tsconfig.json",
+    "type": "file",
+    "size": 508
+   },
+   {
+    "name": "vite.config.ts",
+    "type": "file",
+    "size": 705
+   },
+   {
+    "name": "workspace",
+    "type": "dir",
+    "size": 0
+   }
+  ],
+  "subdirs": {
+   ".github": [
+    {
+     "name": "workflows",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "app": [
+    {
+     "name": "applet",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "docs": [
+    {
+     "name": "NO-DATA-LOSS-RULES.md",
+     "type": "file",
+     "size": 3635
+    },
+    {
+     "name": "RULES.md",
+     "type": "file",
+     "size": 505
+    }
+   ],
+   "src": [
+    {
+     "name": "App.tsx",
+     "type": "file",
+     "size": 6449
+    },
+    {
+     "name": "ErrorBoundary.tsx",
+     "type": "file",
+     "size": 579
+    },
+    {
+     "name": "components",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "constants",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "index.css",
+     "type": "file",
+     "size": 750
+    },
+    {
+     "name": "main.tsx",
+     "type": "file",
+     "size": 629
+    },
+    {
+     "name": "physics",
+     "type": "dir",
+     "size": 0
+    },
+    {
+     "name": "store.ts",
+     "type": "file",
+     "size": 3484
+    }
+   ],
+   "workspace": [
+    {
+     "name": "restore.js",
+     "type": "file",
+     "size": 311
+    }
+   ]
+  }
+ },
+ "texture-customizer": {
+  "readme": "(no README or error: {'_error': 'gh: Not Found (HTTP 404)\\n'})",
+  "root": [
+   {
+    "name": ".github",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "AGENTS.md",
+    "type": "file",
+    "size": 3852
+   },
+   {
+    "name": "WORKING-METHOD.md",
+    "type": "file",
+    "size": 316
+   },
+   {
+    "name": "app.js",
+    "type": "file",
+    "size": 19654
+   },
+   {
+    "name": "docs",
+    "type": "dir",
+    "size": 0
+   },
+   {
+    "name": "icon-192.png",
+    "type": "file",
+    "size": 612
+   },
+   {
+    "name": "icon-512.png",
+    "type": "file",
+    "size": 1936
+   },
+   {
+    "name": "index.html",
+    "type": "file",
+    "size": 2689
+   },
+   {
+    "name": "manifest.json",
+    "type": "file",
+    "size": 276
+   },
+   {
+    "name": "styles.css",
+    "type": "file",
+    "size": 2857
+   },
+   {
+    "name": "sw.js",
+    "type": "file",
+    "size": 310
+   }
+  ],
+  "subdirs": {
+   ".github": [
+    {
+     "name": "workflows",
+     "type": "dir",
+     "size": 0
+    }
+   ],
+   "docs": [
+    {
+     "name": "NO-DATA-LOSS-RULES.md",
+     "type": "file",
+     "size": 3635
+    }
+   ]
+  }
+ }
+}

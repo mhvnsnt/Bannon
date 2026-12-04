@@ -1,0 +1,350 @@
+<!-- BANNON · CLIPS NM+2K19+WMXIX (move-library lookup, v1.0.0) -->
+<!--
+  BANNON_CLIPS_NM_2K19 — runtime lookup over the No Mercy + WWE 2K19 +
+  WrestleMania XIX motion banks (pull-nm-2k19 lane). Mirrors the
+  BANNON_CLIPS2K26 contract (manifest-driven, lazy linkage, never-throws,
+  toBannonClip seam) for the three non-2K26 banks:
+
+  - NO MERCY: 5,787 AKI clips (4,434 move + 1,353 system), full-bank
+    manifest at assets/moves/nm/clips-manifest.json. 545 are converted
+    to Bannon clip JSONs (M3 lane: assets/moves/no-mercy/clips/NM_*;
+    sibling lane: assets/moves/clips/AKI_*) and PLAY today. The other
+    5,242 convert in follow-up batches from the same assignments file +
+    tools/aki/aki_to_bannon.py (M3's documented process). The raw .npy
+    pack (assets/moves/nm/clips.pack) is a follow-up: held by an
+    execution-risk flag on the bulk binary fetch — the manifest carries
+    per-clip WH source file + blob SHA so nothing is lost, and the pack
+    builder is tools/nm-2k19/build_nm_clip_pack.py.
+  - WMXIX: 170 ringmotion clips (indexed at assets/moves/wmxix-clip-
+    index.json — referenced, not copied, per the M4 convention) + 1,905
+    gameplay clips (assets/moves/wmxix/clips.json registry). 11 clips
+    are loadable in-repo (7 samples + 5 testbed, 1 overlap). Move names
+    for ringmotion clips are PROVISIONAL registry labels (WH's
+    WMXIX-MOVES.json) — never presented as canon names.
+  - 2K19: 1,000 motion .bins indexed at assets/moves/2k19/
+    motion-manifest.json (127 empty). YANM keyframe VALUES are not
+    decoded yet (yanm.py reads structure only) — every motion reports
+    yanm-keyframes-pending honestly; the .bin bytes stay in WH.
+
+  What this brick does NOT do: retarget clips onto Bannon's rig, or play
+  an unconverted clip. toBannonClip() returns {ok:true} ONLY for the
+  already-converted NM Bannon JSONs (same schema as assets/moves/clips/);
+  everything else returns {ok:false} with the specific reason. This
+  brick never touches loadClipFor or STUDIO.clips, so an unconverted or
+  unretargeted clip can never reach a match by accident.
+
+  Kill switch: window.BANNON_CLIPS_NM_2K19_ENABLED = false (brick loads
+  but stays inert). -->
+<script>
+window.BANNON_CLIPS_NM_2K19 = (function(){
+  'use strict';
+  var VERSION = '1.0.0';
+  function enabled(){ return window.BANNON_CLIPS_NM_2K19_ENABLED !== false; }
+
+  var PATHS = {
+    NM_MANIFEST: 'assets/moves/nm/clips-manifest.json',
+    WMXIX_RING_INDEX: 'assets/moves/wmxix-clip-index.json',
+    WMXIX_GAMEPLAY: 'assets/moves/wmxix/clips.json',
+    WMXIX_MOVES: 'assets/moves/wmxix/ringmotion-moves-provisional.json',
+    K19_MANIFEST: 'assets/moves/2k19/motion-manifest.json',
+    WMXIX_SAMPLES: 'assets/moves/wmxix-samples',
+    WMXIX_TESTBED: 'assets/moves/wmxix-samples/testbed'
+  };
+
+  // Ringmotion clips loadable in-repo (samples + testbed). Keyed by the
+  // ringmotion stem (a000_0a, b002_0a, ...); value is the repo file.
+  var WMXIX_LOADABLE = {
+    a000_0a: 'testbed/anim_idle.json',
+    a001_0a: 'a001_0a.json',
+    a002_0a: 'a002_0a.json',
+    b: 'testbed/anim_punch.json',
+    b001_0a: 'testbed/anim_kick.json',
+    b002_0a: 'testbed/anim_grapple.json',
+    c000_0a: 'c000_0a.json',
+    c138_0a: 'c138_0a.json',
+    c400_0a: 'c400_0a.json',
+    d000_0a: 'd000_0a.json',
+    d100_0a: 'd100_0a.json'
+  };
+
+  var nmManifest = null;      // nm clips-manifest.json
+  var nmById = null;          // NM_<FID> -> entry
+  var nmByAnimId = null;      // anim_id -> entries[]
+  var wmxixRing = null;       // wmxix-clip-index.json
+  var wmxixRingById = null;   // canon_id -> entry
+  var wmxixGameplay = null;   // wmxix/clips.json (lazy, 1.77 MB)
+  var wmxixGameplayById = null;
+  var wmxixMoves = null;      // provisional moves (lazy)
+  var k19Manifest = null;     // 2k19 motion-manifest.json
+  var k19ById = null;         // motion_id -> entry
+  var clipCache = {};         // load key -> validated record
+  var loadPromise = null, gameplayPromise = null, movesPromise = null;
+
+  function fetchJson(url){
+    if (typeof fetch !== 'function') return Promise.resolve(null);
+    return fetch(url).then(function(r){ if (!r || !r.ok) return null; return r.json(); })
+      .catch(function(){ return null; });
+  }
+  function normId(s){ return String(s || '').toUpperCase().replace(/^0X/, ''); }
+
+  /* Load the small manifests (NM 3.2 MB + WMXIX ring 78 KB + 2K19 520 KB). */
+  function ensure(){
+    if (!enabled()) return Promise.resolve(false);
+    if (nmManifest && wmxixRing && k19Manifest) return Promise.resolve(true);
+    if (loadPromise) return loadPromise;
+    loadPromise = Promise.all([
+      fetchJson(PATHS.NM_MANIFEST),
+      fetchJson(PATHS.WMXIX_RING_INDEX),
+      fetchJson(PATHS.K19_MANIFEST)
+    ]).then(function(rs){
+      var i, e;
+      if (rs[0] && rs[0].entries){
+        nmManifest = rs[0]; nmById = {}; nmByAnimId = {};
+        for (i = 0; i < nmManifest.entries.length; i++){
+          e = nmManifest.entries[i];
+          nmById[normId(e.clip_id)] = e;
+          if (e.anim_id != null){
+            var k = String(e.anim_id);
+            if (!nmByAnimId[k]) nmByAnimId[k] = [];
+            nmByAnimId[k].push(e);
+          }
+        }
+      }
+      if (rs[1] && rs[1].clips){
+        wmxixRing = rs[1]; wmxixRingById = {};
+        for (i = 0; i < wmxixRing.clips.length; i++){
+          e = wmxixRing.clips[i];
+          wmxixRingById[normId(e.canon_id)] = e;
+        }
+      }
+      if (rs[2] && rs[2].entries){
+        k19Manifest = rs[2]; k19ById = {};
+        for (i = 0; i < k19Manifest.entries.length; i++){
+          e = k19Manifest.entries[i];
+          k19ById[normId(e.motion_id)] = e;
+        }
+      }
+      loadPromise = null;
+      return !!(nmManifest && wmxixRing && k19Manifest);
+    });
+    return loadPromise;
+  }
+  /* Load the WMXIX gameplay registry (1.77 MB) + provisional moves (lazy). */
+  function ensureGameplay(){
+    if (!enabled()) return Promise.resolve(false);
+    if (wmxixGameplay) return Promise.resolve(true);
+    if (gameplayPromise) return gameplayPromise;
+    gameplayPromise = fetchJson(PATHS.WMXIX_GAMEPLAY).then(function(g){
+      if (g){
+        wmxixGameplay = g; wmxixGameplayById = {};
+        var list = g.clips || g.entries || g;
+        if (Array.isArray(list)){
+          for (var i = 0; i < list.length; i++){
+            var e = list[i];
+            if (e && e.clip_id) wmxixGameplayById[normId(e.clip_id)] = e;
+          }
+        }
+      }
+      gameplayPromise = null;
+      return !!wmxixGameplay;
+    });
+    return gameplayPromise;
+  }
+  function ensureMoves(){
+    if (!enabled()) return Promise.resolve(false);
+    if (wmxixMoves) return Promise.resolve(true);
+    if (movesPromise) return movesPromise;
+    movesPromise = fetchJson(PATHS.WMXIX_MOVES).then(function(m){
+      if (m) wmxixMoves = m;
+      movesPromise = null;
+      return !!wmxixMoves;
+    });
+    return movesPromise;
+  }
+
+  /* ---- No Mercy ---- */
+  function nmClips(){ return (nmManifest && nmManifest.entries) ? nmManifest.entries.slice() : []; }
+  function nmClipById(clipId){
+    if (!nmById) return null;
+    return nmById[normId(clipId)] || null;
+  }
+  function nmClipsForAnimId(animId){
+    if (!nmByAnimId) return [];
+    return (nmByAnimId[String(animId)] || []).slice();
+  }
+  // Moves (by name, case-insensitive substring) -> their clips.
+  function nmClipsForMove(name){
+    var out = [];
+    if (!nmManifest || !nmManifest.entries || !name) return out;
+    var q = String(name).toLowerCase();
+    for (var i = 0; i < nmManifest.entries.length; i++){
+      var e = nmManifest.entries[i];
+      var moves = e.moves || [];
+      for (var j = 0; j < moves.length; j++){
+        if (String(moves[j].name || '').toLowerCase().indexOf(q) >= 0){
+          out.push(e); break;
+        }
+      }
+    }
+    return out;
+  }
+  function nmConverted(){
+    if (!nmManifest || !nmManifest.entries) return [];
+    return nmManifest.entries.filter(function(e){ return !!e.converted; });
+  }
+  function nmUnconvertedCount(){
+    if (!nmManifest || !nmManifest._meta || !nmManifest._meta.counts) return 0;
+    return nmManifest._meta.counts.unconverted || 0;
+  }
+
+  /* ---- WMXIX ---- */
+  function wmxixRingClips(){ return (wmxixRing && wmxixRing.clips) ? wmxixRing.clips.slice() : []; }
+  function wmxixRingClipById(canonId){
+    if (!wmxixRingById) return null;
+    return wmxixRingById[normId(canonId)] || null;
+  }
+  function wmxixGameplayClipById(clipId){
+    return ensureGameplay().then(function(){
+      if (!wmxixGameplayById) return null;
+      return wmxixGameplayById[normId(clipId)] || null;
+    });
+  }
+  // Provisional ringmotion moves (names are registry labels, NOT canon).
+  function wmxixProvisionalMoves(){
+    return ensureMoves().then(function(){
+      if (!wmxixMoves) return null;
+      return { moves: wmxixMoves.moves || [],
+               provisional: true,
+               note: 'Move names are provisional registry labels (WH WMXIX-MOVES.json) — per-clip move identity is not yet decoded. Never present as canon names.' };
+    });
+  }
+  // Is this ringmotion stem loadable in-repo (sample/testbed)?
+  function wmxixLoadableFile(stem){
+    var f = WMXIX_LOADABLE[String(stem || '').toLowerCase()];
+    if (!f) return null;
+    return f.indexOf('testbed/') === 0
+      ? PATHS.WMXIX_TESTBED + '/' + f.slice(8)
+      : PATHS.WMXIX_SAMPLES + '/' + f;
+  }
+
+  /* ---- 2K19 ---- */
+  function k19Motions(){ return (k19Manifest && k19Manifest.entries) ? k19Manifest.entries.slice() : []; }
+  function k19MotionById(motionId){
+    if (!k19ById) return null;
+    return k19ById[normId(motionId)] || null;
+  }
+
+  /* Fetch + validate one loadable clip. Async. */
+  function loadClipAnim(id){
+    var key = normId(id);
+    if (clipCache[key]) return Promise.resolve(clipCache[key]);
+    return ensure().then(function(){
+      var rec = { ok: false, clip_id: key, source: null, clip: null,
+                  reason: null, manifest: null };
+      // 1. Converted NM clip (Bannon JSON, plays today).
+      var nm = nmClipById(key);
+      if (nm){
+        rec.manifest = nm; rec.source = 'no-mercy';
+        if (!nm.converted || !nm.converted_file){
+          rec.reason = nm.converted ? 'bad-converted-ref' : 'not-converted';
+          rec.detail = 'Follow-up batch conversion (tools/aki/aki_to_bannon.py + assets/moves/no-mercy/no-mercy-move-assignments.json). Raw .npy pack: ' +
+            ((nmManifest && nmManifest._meta && nmManifest._meta.pack_status) || 'pending') + '.';
+          clipCache[key] = rec; return rec;
+        }
+        return fetchJson(nm.converted_file).then(function(clip){
+          if (!clip){ rec.reason = 'fetch-failed'; clipCache[key] = rec; return rec; }
+          rec.ok = true; rec.clip = clip; rec.converted_clip = nm.converted_clip;
+          clipCache[key] = rec; return rec;
+        });
+      }
+      // 2. WMXIX ringmotion clip (by canon_id): loadable only as a sample/testbed file.
+      var ring = wmxixRingClipById(key);
+      if (ring){
+        rec.manifest = ring; rec.source = 'wmxix-ringmotion';
+        var stem = String(ring.source_file || '').split('/').pop().replace(/\.json$/i, '');
+        var file = wmxixLoadableFile(stem);
+        if (!file){
+          rec.reason = 'referenced-not-copied';
+          rec.detail = 'Ringmotion clip JSONs live in western-heart (teardown/wmxix/animations/) — referenced, not copied, per the M4 convention. 11 clips are loadable in-repo (samples + testbed).';
+          clipCache[key] = rec; return rec;
+        }
+        return fetchJson(file).then(function(clip){
+          if (!clip){ rec.reason = 'fetch-failed'; clipCache[key] = rec; return rec; }
+          rec.ok = true; rec.clip = clip; rec.sample_file = file;
+          clipCache[key] = rec; return rec;
+        });
+      }
+      // 3. WMXIX gameplay clip (by WMXIX_<motion>_<sub>): referenced only.
+      if (/^WMXIX_/i.test(key)){
+        rec.source = 'wmxix-gameplay';
+        return wmxixGameplayClipById(key).then(function(g){
+          rec.manifest = g;
+          rec.reason = 'referenced-not-copied';
+          rec.detail = 'Gameplay clip JSONs live in western-heart branch w6/wmxix-clips-arenas-hhh (PR #1774) — referenced, not copied.';
+          clipCache[key] = rec; return rec;
+        });
+      }
+      // 4. 2K19 motion (by C### id): YANM keyframes not decoded.
+      var k19 = k19MotionById(key);
+      if (k19){
+        rec.manifest = k19; rec.source = '2k19-motion';
+        rec.reason = k19.status === 'empty' ? 'empty-file' : 'yanm-keyframes-pending';
+        rec.detail = (k19.yanm && k19.yanm.reason) || null;
+        clipCache[key] = rec; return rec;
+      }
+      rec.reason = 'no-such-clip';
+      clipCache[key] = rec;
+      return rec;
+    });
+  }
+
+  /* SEAM — retarget a loaded clip into a Bannon clip. Converted NM clips
+     are ALREADY Bannon-schema JSONs (same schema as assets/moves/clips/),
+     so they pass through. Everything else needs work first. */
+  function toBannonClip(rec){
+    try{
+      if (!rec || !rec.ok || !rec.clip) return { ok: false, reason: 'no-clip' };
+      if (rec.source === 'no-mercy') return { ok: true, clip: rec.clip, clip_id: rec.clip_id };
+      if (rec.source === 'wmxix-ringmotion')
+        return { ok: false, reason: 'retarget-pending',
+          detail: 'YANM decoded tracks (29 hash-named tracks) need track->joint resolution + FK retarget onto Bannon\'s rig. Track map: assets/moves/wmxix-yanm-track-joint-map.json; skeleton: assets/moves/wmxix-samples/testbed/skeleton.json.' };
+      return { ok: false, reason: 'retarget-pending' };
+    }catch(e){ return { ok: false, reason: 'retarget-failed' }; }
+  }
+
+  function status(){
+    return {
+      version: VERSION, enabled: enabled(),
+      loaded: {
+        nmManifest: !!nmManifest, wmxixRing: !!wmxixRing,
+        wmxixGameplay: !!wmxixGameplay, wmxixMoves: !!wmxixMoves,
+        k19Manifest: !!k19Manifest
+      },
+      nm: nmManifest && nmManifest._meta ? nmManifest._meta.counts : null,
+      nmPackStatus: nmManifest && nmManifest._meta ? (nmManifest._meta.pack_status || null) : null,
+      wmxixRingClips: wmxixRing ? (wmxixRing.clips || []).length : 0,
+      wmxixGameplayClips: wmxixGameplay ? Object.keys(wmxixGameplayById || {}).length : 0,
+      wmxixLoadableSamples: Object.keys(WMXIX_LOADABLE).length,
+      k19Motions: k19Manifest ? (k19Manifest.entries || []).length : 0,
+      cachedClips: Object.keys(clipCache).length
+    };
+  }
+
+  try{ if (window.console && window.console.log) console.log('%c[BANNON_CLIPS_NM_2K19] v' + VERSION + ' — NM + 2K19 + WMXIX motion lookup (lazy; .ensure())', 'color:#ffd23f'); }catch(e){}
+  return {
+    VERSION: VERSION, enabled: enabled, PATHS: PATHS,
+    ensure: ensure, ensureGameplay: ensureGameplay, ensureMoves: ensureMoves,
+    nmClips: nmClips, nmClipById: nmClipById, nmClipsForAnimId: nmClipsForAnimId,
+    nmClipsForMove: nmClipsForMove, nmConverted: nmConverted,
+    nmUnconvertedCount: nmUnconvertedCount,
+    wmxixRingClips: wmxixRingClips, wmxixRingClipById: wmxixRingClipById,
+    wmxixGameplayClipById: wmxixGameplayClipById,
+    wmxixProvisionalMoves: wmxixProvisionalMoves,
+    wmxixLoadableFile: wmxixLoadableFile,
+    k19Motions: k19Motions, k19MotionById: k19MotionById,
+    loadClipAnim: loadClipAnim, toBannonClip: toBannonClip,
+    status: status
+  };
+})();
+// === BANNON_CLIPS_NM_2K19 — END ===
+</script>

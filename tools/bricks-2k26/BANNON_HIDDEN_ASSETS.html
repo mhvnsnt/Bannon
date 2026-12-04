@@ -1,0 +1,37 @@
+<!-- BANNON · HIDDEN ASSETS — unhide the 2K26 hidden assets: load converted GLBs from the
+     hidden-assets registry, skip missing ones with a warning (never a 404),
+     expose them as arena/show props (2026-11-23, show-mode wiring lane, FRAGMENT).
+     FRAGMENT version of ~/workspace/bannon-wiring-hidden-assets/BANNON_HIDDEN_ASSETS.html
+     (standalone doc -> append fragment: DOCTYPE/<html>/<body> wrapper removed, script kept
+     verbatim). Registry: BANNON_HIDDEN_ASSETS.json + BANNON_HIDDEN_PROPS_REGISTRY.json
+     (819 props) must land in the SAME directory as this brick (tools/wwe2k26/bricks/).
+     Wire-up: extract (.cak -> Aurora, VM) -> .mcd -> GLB (tools/mcd2glb/mcd.py)
+     -> .dds -> WebP, .hkt -> Rapier collider -> register here -> picker entry
+     in arena_parts_2k.ts / ArenaCustomizer.tsx -> BOTH deploy lists ->
+     branch -> PR, CHECKPOINT first.
+     OPEN CONFLICT (do not guess — VM lane reconciles): this brick's glbDir is
+     assets/reference/wwe2k26/glb/props/ but the 819-prop registry's per-prop
+     target is assets/props/2k26/<dir>.glb. BOTH dirs are in the deploy-list
+     patch until the lane picks one. Picker categories note: the web creator
+     today offers 6 stage kinds, cap 20 — this brick needs the picker raised
+     to 128 prop points (2K26 parity). -->
+<script>
+const BANNON_HIDDEN_ASSETS = {
+  version: "0.1.0-fragment",
+  registry: "BANNON_HIDDEN_ASSETS.json",
+  // GLB dir: assets/reference/wwe2k26/glb/props/  (add to BOTH deploy lists)
+  glbDir: "assets/reference/wwe2k26/glb/props/",
+  // Loader contract (same as BANNON_WEAPONS_2K26.html): skip missing GLBs
+  // with a console warning, never throw, never 404 the page.
+  load(id) {
+    const url = this.glbDir + id + ".glb";
+    // TODO (VM): fetch HEAD, load via GLTFLoader only if present.
+    console.warn("[hidden-assets] draft loader, not wired:", url);
+    return null;
+  },
+  // Picker categories — the web creator today offers 6 stage kinds, cap 20.
+  // This brick needs the picker raised to 128 prop points (2K26 parity).
+  categories: ["cage","arena_furniture","vehicle","backstage","weapon","crowd","ring_piece"]
+};
+window.BANNON_HIDDEN_ASSETS = BANNON_HIDDEN_ASSETS;
+</script>

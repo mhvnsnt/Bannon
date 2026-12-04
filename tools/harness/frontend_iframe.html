@@ -1,0 +1,39 @@
+<!doctype html>
+<!-- tools/harness/frontend_iframe.html — parent-frame test page for the
+     BANNON_FRONTEND bridge (used by frontend_verify.cjs, Phase B).
+     Embeds the live engine, posts picks + BANNON_START_MATCH exactly as
+     GameClient does, and records every BANNON_HUD message it receives.
+     Same-origin as the engine (served from the repo root), so the harness
+     can also read the iframe's MATCH_SETUP / gameState directly. -->
+<html>
+<head><meta charset="utf-8"><title>Frontend bridge test</title></head>
+<body style="margin:0;background:#000">
+<iframe id="g" src="/BANNON_v150.html" width="1280" height="800" style="border:0"></iframe>
+<script>
+window.__FRONTEND_TEST = { hud: [], started: false, errors: [], picksPosted: false };
+window.addEventListener('message', function (e) {
+  if (e.data && e.data.type === 'BANNON_HUD') window.__FRONTEND_TEST.hud.push(e.data.state);
+});
+async function run() {
+  var f = document.getElementById('g');
+  var t0 = Date.now();
+  while (Date.now() - t0 < 150000) {
+    try { if (f.contentWindow.BANNON_FRONTEND) break; } catch (e) {}
+    await new Promise(function (r) { setTimeout(r, 1000); });
+  }
+  var W = f.contentWindow;
+  if (!W.BANNON_FRONTEND) {
+    window.__FRONTEND_TEST.errors.push('no BANNON_FRONTEND in iframe after 150s');
+    return;
+  }
+  // Picks first, then start — the same order GameClient posts them.
+  W.postMessage({ type: 'BANNON_SET_MODEL', key: 'PANTERA', pick: 'DEFAULT' }, '*');
+  W.postMessage({ type: 'BANNON_SET_MOVESET', key: 'PANTERA', src: 'tekken7' }, '*');
+  window.__FRONTEND_TEST.picksPosted = true;
+  W.postMessage({ type: 'BANNON_START_MATCH', p1: 'PANTERA', p2: 'BANNON', p1Control: 'YOU', p2Control: 'CPU' }, '*');
+  window.__FRONTEND_TEST.started = true;
+}
+window.addEventListener('load', run);
+</script>
+</body>
+</html>

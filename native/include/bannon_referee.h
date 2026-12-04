@@ -141,4 +141,32 @@ inline bool submissionStep(SubJoint& j, float attackerCrank, float defenderResis
     return (j.limbHp <= 0.f) || (strain > 0.92f && defenderStamina < MAX_STAMINA * 0.06f);
 }
 
+// ── PIN FATIGUE (P9) ─────────────────────────────────────────────────────────────────────────────
+// Every escaped pin leaves a mark: the next pin in the same match is harder to escape, because
+// the reserve is spent. Fatigue is per-fighter, 0..1, +0.25 per escaped pin (the resolver threads
+// it). It eats the whole reserve (both the HP half and the stamina half), up to 35% at full fatigue.
+inline KickoutResult pinKickoutFatigued(float hpFrac, float stamFrac, float kickTime, float massDelta, float fatigue01) {
+    float f = fatigue01 < 0.f ? 0.f : (fatigue01 > 1.f ? 1.f : fatigue01);
+    float scale = 1.0f - 0.35f * f;
+    return pinKickout(hpFrac * scale, stamFrac * scale, kickTime, massDelta);
+}
+
+// ── SUBMISSION STRUGGLE STATES (P9) ──────────────────────────────────────────────────────────────
+// The hold is a balance the attacker maintains and the defender breaks — the same outcome shape as
+// the lift model (bannon_grapple.h LiftOutcome): a build phase, a clean hold, a struggle, an escape,
+// a collapse (tap), and a stall (both gassed, nothing happening). The fighter's UpdateSubmission
+// exposes this for the procedural struggle animation. The tap condition mirrors submissionStep's
+// organic threshold exactly (limb wrecked, or deep strain with no stamina left).
+enum SubStruggle { SUB_HOLDING = 0, SUB_CONTROLLED, SUB_STRUGGLE, SUB_ESCAPED, SUB_TAPPED, SUB_STALL };
+inline SubStruggle submissionStruggleState(const SubJoint& j, float attackerCrank, float defenderResist, float defenderStamina) {
+    float strain = j.rotationLimit > 1e-4f ? j.rotation / j.rotationLimit : 1.f;
+    if (j.limbHp <= 0.f || (strain > 0.92f && defenderStamina < MAX_STAMINA * 0.06f)) return SUB_TAPPED;
+    if (j.rotation <= 0.02f) return SUB_ESCAPED;
+    if (attackerCrank < 0.1f && defenderResist < 0.1f) return SUB_STALL;
+    float net = attackerCrank - defenderResist * 0.8f;
+    if (net > -0.15f && net < 0.15f) return SUB_STRUGGLE;
+    if (strain > 0.5f) return SUB_CONTROLLED;
+    return SUB_HOLDING;
+}
+
 } // namespace bannon

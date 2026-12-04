@@ -16,6 +16,16 @@ jobs:
         with:
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /BANNON_v150.html
+            /index.html
+            /public/index.html
+            /scripts/
+            /src/
+            /tools/
+            /app/
       - uses: actions/setup-node@v4
         with: { node-version: '20' }
       - name: Self-heal a clobbered / stubbed game file

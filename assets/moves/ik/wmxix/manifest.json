@@ -1,0 +1,155 @@
+{
+ "source": "wmxix",
+ "generated": "2026-11-19",
+ "lane": "K3 (Bannon verify-and-complete)",
+ "coverage": {
+  "full": 0,
+  "partial": 0,
+  "gap": "all",
+  "note": "No WMXIX gameplay clip is identified to a move, so no per-move IK file can exist. This directory holds the gap record + the seam for the future pass; it does not duplicate the M4 clip registry."
+ },
+ "clips": {
+  "total": 1905,
+  "decoded_ok": 1900,
+  "stubs": 5,
+  "failed": 0,
+  "motions": 870,
+  "assigned_a_move_name": 0,
+  "unassigned": 1905,
+  "stub_ids": [
+   "1500_00C",
+   "1501_00C",
+   "1502_00C",
+   "1504_00C",
+   "1506_00C"
+  ],
+  "registry": "Bannon branch muse/m4-wmxix-moves (PR #126), assets/moves/wmxix/clips.json \u2014 M4 lane, the clip registry. K3 does not duplicate it.",
+  "clip_data_home": "western-heart branch w6/wmxix-clips-arenas-hhh, teardown/wmxix/animations/mpc/<id>.json (PR #1774)"
+ },
+ "gap_reasons": [
+  {
+   "id": "no_clip_move_identification",
+   "blocker": "No gameplay clip is identified to a move name. move.mpc has no name strings; the wprm tables are keyed by 4-character motion IDs (0101, B210, ...), not move names; the 99 specials names live in menu.mpq per-wrestler profile blocks with no motion-ID link. The wrestler\u2192motion assignment table + 99 specials identification is the W7 lane's Dolphin/GDB job (in progress, 2026-11-19). Unidentifiable clips stay unassigned \u2014 no guessed move names.",
+   "owner": "W7 lane (Dolphin/GDB observation)"
+  },
+  {
+   "id": "yanm_track_joint_anatomy_unresolved",
+   "blocker": "Even clip-level IK is blocked: the YANM 29-track anatomy is mostly UNRESOLVED. The sibling track-joint map (assets/moves/wmxix-yanm-track-joint-map.json on muse/web-upgrade) covers 3 ringmotion clips / 87 tracks: 45 LOW, 24 no-confidence, 6 LOW-MED, 6 HIGH (LEG chain), 6 MED-HIGH (ARM chain). Only the arm/leg chains have confident anatomy; torso/spine/head tracks are unresolved. Track hashes are shared across clips (same skeleton), so the ARM/LEG resolution transfers \u2014 but a full-skeleton IK pass needs the remaining tracks resolved.",
+   "owner": "future WMXIX anatomy work (not K3, not W7)"
+  }
+ ],
+ "duration_calibration": {
+  "status": "SOLVED by W7 (supersedes the K3 brief caveat)",
+  "brief_caveat": "The K3 brief said durations were NOT calibrated (median ~94 s is wrong) and to use raw tick counts as relative timing only.",
+  "resolution": "W7 verified ticks advance at the game frame rate (60 Hz): duration_seconds = duration_ticks / 60. Ground truth: 10 win-motion clips (9101-9110) give 6.2-15.4 s at ticks/60 (plausible, clustering ~8.9 s and ~15 s) vs 45-372 s from the 0x3C sec_per_tick field (impossible). M4 cross-checked: round(est_seconds / sec_per_tick) equals max track ticks, 1,898/1,898, and matches W7 tick_total exactly. Over the 1,900 dated clips: min 3.68 s, p10 4.83 s, median 7.32 s, p90 9.88 s, max 20.75 s.",
+  "rule": "Use duration_ticks (authoritative) and duration_seconds = ticks/60 from the M4 registry. NEVER use W6 est_seconds (uncalibrated, median ~94 s). Ringmotion .yag files use a different scale \u2014 ticks/60 is verified for .mpc-embedded YANM only.",
+  "sources": [
+   "lanes/w7-wmxix-followup/W7_WMXIX_FOLLOWUP.md \u00a7(c)",
+   "lanes/moves-m4/M4_WMXIX.md"
+  ]
+ },
+ "ringmotion_note": "The 170 loose ringmotion/*.yag entrance/taunt/win motions ARE name-mapped (e.g. a002 = The Rock entrance) and indexed by the sibling in assets/moves/wmxix-clip-index.json on muse/web-upgrade \u2014 but they are entrances/taunts/wins, not gameplay moves, and are out of scope for per-move IK. No gameplay clip has a name.",
+ "specials_99": {
+  "count": 99,
+  "status": "names + slots documented (assets/moves/wmxix-specials-99.json on muse/web-upgrade), no motion-clip link \u2014 identification needs W7 in-match observation with finisher conditions."
+ },
+ "naming": {
+  "rule": "Mars 2026-11-19: pulled moves KEEP their original names; the same base name in multiple games gets the source game in parentheses. No two moves may share a display name.",
+  "status": "PRE-COMPUTED for the future pass \u2014 no per-move files exist yet, so no display names are assigned here. When W7 identifies a special to a clip, the per-move file MUST carry base_name (the menu.mpq name, verbatim) and display_name per this table.",
+  "supersedes": "The older note in wmxix-specials-99.json (\"persona/finisher names need Bannon-canon renames \u2014 Mars's call\") predates the 2026-11-19 keep-original-names rule and is superseded by it: names stay as-is, disambiguated only by parenthetical where they collide.",
+  "checked_against": [
+   "M1 VPW2 movesets (Bannon PR #128, 934 unique move names)",
+   "M2 2K DataTable (Bannon PR #127, 181 DisplayNames)",
+   "Tekken registry names (682 unique)"
+  ],
+  "method": "Exact base-name match against all three sets (case-insensitive check run too \u2014 no additional collisions).",
+  "specials_unique_names": 83,
+  "collisions_needing_wmxix_parenthetical": [
+   "Ankle Lock",
+   "Brainbuster",
+   "Cobra Clutch",
+   "Death Valley Driver",
+   "Diamond Cutter",
+   "Diving Elbow Drop",
+   "Diving Headbutt",
+   "Dragon Sleeper",
+   "Frog Splash",
+   "Full Nelson Face Drop",
+   "Full Nelson Slam",
+   "German Suplex Pin",
+   "Grapevine Choke",
+   "High Angle Rolling Clutch Pin",
+   "Japanese Rolling Clutch Pin",
+   "Multiple German Suplex",
+   "Pedigree",
+   "Power of the Punch",
+   "Reverse DDT",
+   "Reverse Momo Clutch Pin",
+   "Reverse Suplex",
+   "Running Leg Drop",
+   "Sharpshooter",
+   "Shooting Star Splash",
+   "Sideswipe Falling Power Bomb",
+   "Sit Down Power Bomb",
+   "Spear",
+   "Spinout Power Bomb Pin",
+   "Tilt Slam"
+  ],
+  "collision_count": 29,
+  "collision_breakdown": {
+   "vs_m1_vpw2": [
+    "Ankle Lock",
+    "Brainbuster",
+    "Death Valley Driver",
+    "Diamond Cutter",
+    "Diving Headbutt",
+    "Dragon Sleeper",
+    "Frog Splash",
+    "Pedigree",
+    "Reverse DDT",
+    "Spear"
+   ],
+   "vs_m2_2k": [
+    "Ankle Lock",
+    "Brainbuster",
+    "Cobra Clutch",
+    "Death Valley Driver",
+    "Diving Elbow Drop",
+    "Diving Headbutt",
+    "Frog Splash",
+    "Full Nelson Face Drop",
+    "Full Nelson Slam",
+    "German Suplex Pin",
+    "Grapevine Choke",
+    "High Angle Rolling Clutch Pin",
+    "Japanese Rolling Clutch Pin",
+    "Multiple German Suplex",
+    "Power of the Punch",
+    "Reverse DDT",
+    "Reverse Momo Clutch Pin",
+    "Reverse Suplex",
+    "Running Leg Drop",
+    "Sharpshooter",
+    "Shooting Star Splash",
+    "Sideswipe Falling Power Bomb",
+    "Sit Down Power Bomb",
+    "Spear",
+    "Spinout Power Bomb Pin",
+    "Tilt Slam"
+   ],
+   "vs_tekken": []
+  },
+  "bare_names": 54,
+  "example": "\"Ankle Lock\" (WMXIX) vs \"Ankle Lock\" (VPW2) vs \"Ankle Lock\" (2K) \u2014 each keeps the base name with its own game parenthetical. (The VPW2/2K sides of those renames are the N1 audit lane's scope, not K3's.)"
+ },
+ "wprm": {
+  "motions_in_tables": "854 / 870",
+  "note": "16 motions are not in the wprm tables (listed in the M4 manifest). wprm motion IDs identify WHICH motion a descriptor points at, not WHAT the move is called."
+ },
+ "future_pass": [
+  "1. W7 lands wrestler\u2192motion identifications (Dolphin/GDB observation).",
+  "2. M4 registry updated (move_name, assignment, assigned_to, assignment_evidence) + moveset_sources.json entries under wrestlers[<slug>].movesets.wmxix.",
+  "3. WMXIX YANM anatomy resolved (torso/spine/head tracks) so tracks map to joints.",
+  "4. K3-style analysis re-run for identified moves: per-move files under assets/moves/ik/wmxix/ with attacker+receiver clips (WMXIX two-man moves have P1/P2 clip pairs in the mpc data \u2014 the receiver side exists here, unlike Tekken)."
+ ]
+}

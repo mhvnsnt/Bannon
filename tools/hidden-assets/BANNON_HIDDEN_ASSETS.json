@@ -1,0 +1,188 @@
+{
+  "name": "BANNON_HIDDEN_ASSETS",
+  "version": "0.1.0-draft",
+  "source": "WWE 2K26 bakedfile01 Props/ (821 dirs, 4,992 files) + 37 arena profiles + 88 PropsSets + .cak packs in ~/workspace/bannon-mods/",
+  "rule": "extract first from 2K26 files, build only what is genuinely not in the files; no paywall bypass, nothing bought unasked; loader skips missing GLBs with a warning, never a 404",
+  "how_to_wire": "1) extract .cak with Aurora CAK Foundry (VM, unrar first for RARv5 packs) 2) .mcd -> GLB via tools/mcd2glb/mcd.py 3) .dds -> WebP, .hkt -> Rapier collider rebuild 4) register in this JSON 5) add picker entry in arena_parts_2k.ts / ArenaCustomizer.tsx (cap 20 -> 128) 6) add dir to BOTH deploy lists (build_deploy_tree.py WHOLE_DIRS + bundle_apk_assets.cjs) 7) branch -> PR, CHECKPOINT first",
+  "picks": [
+    {
+      "id": "6058_Arena_Seats",
+      "kind": "arena_furniture",
+      "mcd_mb": 45.59,
+      "use": "whole seating bowl + VIP/ad/EXIT dressing; decimate heavily before ship",
+      "wire": "GLB -> arena piece, crowd layout"
+    },
+    {
+      "id": "6312_Elimination_Chamber2017",
+      "kind": "cage",
+      "mcd_mb": 12.38,
+      "use": "biggest cage mesh; Chamber structure",
+      "wire": "GLB -> BANNON_CAGES.html"
+    },
+    {
+      "id": "2067_Hell_in_the_Cell_Rust",
+      "kind": "cage",
+      "mcd_mb": 9.23,
+      "use": "HIAC (pick one of 2065/2066/2067)",
+      "wire": "GLB -> BANNON_CAGES.html"
+    },
+    {
+      "id": "2754_Goldberg_Backstage",
+      "kind": "backstage",
+      "mcd_mb": 7.7,
+      "use": "entire backstage room in one prop",
+      "wire": "GLB -> backstage / Island dressing"
+    },
+    {
+      "id": "2080_Wargames_Cage",
+      "kind": "cage",
+      "mcd_mb": 3.08,
+      "use": "Tower-roof WarGames finale structure; do not build from scratch",
+      "wire": "GLB -> BANNON_CAGES.html"
+    },
+    {
+      "id": "2511_Elimination_Chamber",
+      "kind": "cage",
+      "mcd_mb": 1.8,
+      "use": "light Chamber option",
+      "wire": "GLB -> BANNON_CAGES.html"
+    },
+    {
+      "id": "2064_Real_size_Steel_Cage",
+      "kind": "cage",
+      "mcd_mb": 2.19,
+      "use": "cage-match source",
+      "wire": "GLB -> BANNON_CAGES.html"
+    },
+    {
+      "id": "9361_Truck_316",
+      "kind": "vehicle",
+      "mcd_mb": 24.21,
+      "use": "Stone Cold truck, entrance/backstage prop",
+      "wire": "GLB -> arena prop (static, collider)"
+    },
+    {
+      "id": "9301_M4_Tank",
+      "kind": "vehicle",
+      "mcd_mb": 4.33,
+      "use": "tank prop / entrance",
+      "wire": "GLB -> arena prop"
+    },
+    {
+      "id": "6454_Ambulance",
+      "kind": "vehicle",
+      "mcd_mb": 3.34,
+      "use": "ambulance-match prop, backstage",
+      "wire": "GLB -> arena prop + Ambulance match"
+    },
+    {
+      "id": "2501_Eddie_Guerrero_Convertible",
+      "kind": "vehicle",
+      "mcd_mb": 3.35,
+      "use": "entrance vehicle (ship one variant only)",
+      "wire": "GLB -> entrance prop"
+    },
+    {
+      "id": "9437_Time_Bomb",
+      "kind": "prop",
+      "mcd_mb": 3.22,
+      "use": "Time Bomb match prop, emissive screen",
+      "wire": "GLB -> match-type prop"
+    },
+    {
+      "id": "9435_Shark_Cage",
+      "kind": "cage",
+      "mcd_mb": 0.28,
+      "use": "shark-cage / suspended prop",
+      "wire": "GLB -> arena prop"
+    },
+    {
+      "id": "9350_Arcade_Machine",
+      "kind": "backstage",
+      "mcd_mb": null,
+      "use": "Bannon Arcade dressing",
+      "wire": "GLB -> Island/Arcade dressing"
+    },
+    {
+      "id": "9438_Title_Belt_Pedestal",
+      "kind": "backstage",
+      "mcd_mb": null,
+      "use": "belt display / Showcase dressing",
+      "wire": "GLB -> Story Mode dressing"
+    },
+    {
+      "id": "2155_urn",
+      "kind": "backstage",
+      "mcd_mb": null,
+      "use": "urn + broken pieces 9391-9394, openable 9398",
+      "wire": "GLB -> Story Mode / backstage prop"
+    },
+    {
+      "id": "9271_Light_Rig",
+      "kind": "arena",
+      "mcd_mb": null,
+      "use": "light rig + 9289/9250/9251/9282 light kit",
+      "wire": "GLB -> arena lighting prop"
+    },
+    {
+      "id": "9108_Pyro_Cannon",
+      "kind": "arena",
+      "mcd_mb": null,
+      "use": "pyro (with 6009/6070/6041/6050)",
+      "wire": "GLB -> entrance pyro prop"
+    },
+    {
+      "id": "9343_Throne",
+      "kind": "backstage",
+      "mcd_mb": null,
+      "use": "throne (with 9365)",
+      "wire": "GLB -> Story Mode / entrance prop"
+    },
+    {
+      "id": "6056_Wacky_Tube_Men_Tall",
+      "kind": "crowd",
+      "mcd_mb": null,
+      "use": "wacky tube men, crowd/entrance dressing",
+      "wire": "GLB -> arena prop"
+    }
+  ],
+  "already_converted_glb": [
+    "0005_table",
+    "0046_safety_cone",
+    "4112_kendo_stick",
+    "4124_icepick",
+    "4125_clown_shoe",
+    "4128_crowbar",
+    "4328_rr_chair",
+    "4412_large_door",
+    "6333_guitar",
+    "7962_microphone",
+    "9299_casket",
+    "9426_thumbtack",
+    "9431_thumbtacks_pouch"
+  ],
+  "hidden_profiles_not_in_37": [
+    "HIAC 2009 slot 905",
+    "TLC 2009 slot 888",
+    "WM20 slot unknown",
+    "Colosseum (64-field, most buildable)",
+    "WM30 (no .arenaprofile at all)"
+  ],
+  "hidden_systems_top": [
+    "Tier 0 bf02 8 files ~1.1MB (MatchCreatorTables.jsfb = rule values for all 33 match types)",
+    "Sdb 12+6 encrypted 0 decoded (blocks all names + Island dialogue)",
+    "4,779/4,829 clips undecoded; 99 landed, 1 live (chop 4662)",
+    "GhostWriter 22 files",
+    "Wizard/Draft/Watch Show",
+    "219 .bk2 videos 5.45GB",
+    "99 belts, 2.3GB belt geometry unextracted",
+    "MusicList.jsfb 64KB missing"
+  ],
+  "vm_only": [
+    ".cak extraction (Aurora; unrar first for RARv5: ERAS/WM42/WM20/TLC)",
+    "Tier 0 decode (jsfb-walk.js)",
+    ".mcd -> GLB batch (mcd2glb) + measure_glb.py",
+    "phone_play census",
+    "GLB/binary git pushes"
+  ]
+}

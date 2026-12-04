@@ -6,10 +6,10 @@ dotenv.config();
 
 const twilioSid = process.env.TWILIO_SID || "dummy_sid";
 const twilioAuth = process.env.TWILIO_AUTH_TOKEN || "dummy_auth";
-const telegramToken = process.env.TELEGRAM_BOT_TOKEN || "8620527829:AAF2wpxQAGCaaHdtFYqoyYVkTF5c0JfEHA0";
+const telegramToken = process.env.TELEGRAM_BOT_TOKEN || '';
 
 const twilioClient = twilio(twilioSid, twilioAuth);
-const telegramBot = new Telegraf(telegramToken);
+const telegramBot = telegramToken ? new Telegraf(telegramToken) : null;
 
 const messagePayload = process.argv[2] || "Swarm node alert triggered";
 
@@ -26,14 +26,16 @@ async function runRealWorldExecution() {
       console.log("Twilio credentials missing. Skipping SMS alert.");
     }
 
-    if (process.env.YOUR_TELEGRAM_CHAT_ID || true) { // Attempt broadcast
-      const chatId = process.env.YOUR_TELEGRAM_CHAT_ID || "123456789"; // Default test ID
+    if (telegramBot && process.env.YOUR_TELEGRAM_CHAT_ID) {
+      const chatId = process.env.YOUR_TELEGRAM_CHAT_ID;
       try {
         await telegramBot.telegram.sendMessage(chatId, `[SWARM CONVERGENCE] ${messagePayload}`);
         console.log("Telegram ecosystem broadcast complete");
       } catch (err) {
         console.error("Telegram error. (Chat ID may be wrong or bot not initialized for that user).", err);
       }
+    } else {
+      console.log("Telegram token or YOUR_TELEGRAM_CHAT_ID missing. Skipping Telegram alert.");
     }
   } catch (error) {
     console.error("External API execution failed", error);

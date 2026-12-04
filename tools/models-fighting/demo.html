@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>BANNON Fighting Demo — Finn Balor vs Big Cass</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#141414;color:#eee;margin:0;padding:16px}
+h1{font-size:20px;margin:0 0 8px}
+#banner{padding:12px;margin:12px 0;font-weight:bold}
+#banner.no-clip{background:#4d1a1a}
+#banner.has-clip{background:#173d22}
+#view{width:1280px;height:720px;background:#000;display:block;max-width:100%}
+button{padding:6px 12px;margin:4px 4px 4px 0;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+small{color:#aaa}
+#log{white-space:pre-wrap;background:#222;padding:10px;min-height:60px}
+.move-row{padding:6px 10px;margin:4px 0;background:#222}
+.move-row .alt{font-size:12px;color:#9ab}
+#framebar{display:flex;align-items:center;gap:10px;margin:8px 0}
+#scrub{flex:1}
+body.shot{padding:0}
+body.shot h1,body.shot #banner,body.shot p,body.shot #framebar,body.shot #presets,
+body.shot h2,body.shot #moves,body.shot #allclips,body.shot #log{display:none}
+body.shot #view{width:1280px;height:720px;max-width:none}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js"}}</script>
+</head>
+<body>
+<!--
+  BANNON FIGHTING DEMO, 2026-11-22. Attacker Finn Balor 2019 (177 joints),
+  receiver Big Cass (175 joints), ring bannon_ring.glb.
+  Playback is REAL decoded 2K26 clip data, never procedural:
+  clip JSONs are the raw decoder output in
+  ../bannon-modded-move-packs/decoded/raw/<clip_hash>.json :
+  {ok, clip_hash, motion_id, frames, fps:60, tracks, bones:[{hash,
+  t:[[x,y,z]...], q:[[w,x,y,z]...]}]} — 60 fps, cm, +X left, -Y up,
+  -Z forward, q absolute local quaternions, t offsets from rest local
+  translation (DECODE_REPORT.md §3).
+  Bone hashes are FNV-1a-64 of the joint name (proven: FNV("J_Root") =
+  1F4DA262FC146772, FNV("J_Hips") = F4043B2D54A71FC8, ...); the name table
+  is skeleton_ref_26.json (AnimIT, 166 joints), copied here.
+  Coordinate conversion to three.js (Y-up, metres, models face +Z),
+  VERIFIED against the GLB rest poses (this run): for all 166 joints,
+  GLB rest rotation == D * R_skel * D^T and GLB rest translation ==
+  D * t_skel / 100, with D = diag(1,-1,-1) (180 deg about X), worst
+  rotation-matrix diff 0.0001. So a clip bone maps as:
+    three_t = (x, -y, -z)/100            (cm -> m)
+    three_q = QD * q_clip * QD^-1        (QD = 180 deg about X)
+    bone.position = rest_pos + three_t   (t is an OFFSET from rest)
+    bone.quaternion = three_q            (q is ABSOLUTE local)
+  No relative/delta retarget is needed because the GLB rest pose already
+  equals the skeleton_ref rest pose under D. Bones with no clip track keep
+  rest pose. A clip track whose hash names no joint is skipped and counted.
+  Vertical anchor (matY): the clip's own vertical origin is NOT always the
+  mat. In Coup De Grace 2 clip 3F4D42E950B75DE4 the mat is at clip y =
+  +133.32 cm: the landing segment's root Y sits at exactly +133.32031 while
+  Finn stands/walks on the mat, and J_Opponent's Y is +133 at frame 0
+  (opponent lying on the mat). The clip's y=0 is the TOP-ROPE level
+  (Finn perches there, feet ~142 cm above the mat). matY is therefore
+  stored PER CLIP in clips.json (derived from the decoded data: mode of
+  root Y over the last 25% of frames, cross-checked against J_Opponent Y
+  at frame 0) and the attacker's group is raised by matY so the mat lands
+  under the feet. The two 1-frame root jumps in the CDG clip (f174->175
+  68.7 cm, f224->225 94.7 cm) are segment cuts in the authored clip data;
+  the XZ path is continuous across them (<=16 cm). ROOT MOTION (wired
+  2026-11-22): the fighter GROUP carries the clip's J_Root travel
+  (base + yaw-rotated root offset), the bone keeps rotation only, and cut
+  frames are SNAPPED — the group is set absolutely every frame, never
+  lerped across a cut. TWIST (wired 2026-11-22): the H_Elbow_*_tw01/tw02
+  + H_Neck_tw helpers are driven per frame (34.63% / 68.22% / 49.53% of
+  the wrist/head dynamic twist) instead of collapsing at the wrist.
+  HAIR (wired 2026-11-22): Hair_* chains on Elias/Enzo follow the head
+  with a damped procedural lag (no clip carries hair tracks); face stays
+  at rest — no face tracks exist in any clip. RECEIVER FIX (2026-11-22):
+  the 'vector' helper track is never posed (it skins Big Cass's shorts
+  and jumps >1 m/frame), and the receiver's J_Root translation is stripped
+  — his group is placed exactly once, at the J_Opponent anchor.
+  Receiver: a move's 'b' clip (same motion_id) plays on Big Cass, frame
+  synced from 0, clamped at its last frame. Where the clip provides
+  J_Opponent, the receiver's group is placed at the attacker's J_Opponent
+  bone world transform every frame (read from three.js after the attacker
+  pose is applied). Where no receiver clip exists for a move, the receiver
+  stands in BIND POSE at the J_Opponent anchor and the banner says so.
+  HONESTY RULE: with no clip loaded, both rigs stand in bind pose and the
+  banner reads BIND POSE — NO CLIP LOADED, NOT A MOVE. Nothing procedural
+  is ever presented as a fight.
+-->
+<h1>BANNON Fighting Demo — Finn Balor vs Big Cass</h1>
+<div id="banner" class="no-clip">Loading…</div>
+<p><small>Attacker: <b>Finn Balor 2019</b> (177 skin joints). Receiver: <b>Big Cass</b> (175 skin joints).
+Ring: <b>bannon_ring.glb</b> (complete ring: mat, posts, ropes, apron, steel steps — from
+<code>bannon-actual-arenas/glb/</code>). Drag to orbit, wheel to zoom. All motion is decoded 2K26 clip data.</small></p>
+<canvas id="view" width="1280" height="720"></canvas>
+<div id="framebar">
+  <button id="playPause">⏸ Pause</button>
+  <button id="stepBack">−1f</button>
+  <button id="stepFwd">+1f</button>
+  <input id="scrub" type="range" min="0" max="0" value="0" step="1">
+  <span id="frameLabel">frame —/—</span>
+</div>
+<div id="presets"></div>
+<h2>Moves — decoded clips (135 unique clip JSONs in hand)</h2>
+<div id="moves"></div>
+<h2>All clips</h2>
+<div id="allclips"></div>
+<p><small>Or load a decoded clip JSON directly: <input type="file" id="clipFile" accept=".json"></small></p>
+<h2>Log</h2>
+<div id="log"></div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
+import { createTwistDriver } from '../bannon-models-perfected/twist-driver.mjs';
+import { createHairDriver } from '../bannon-models-perfected/hair-driver.mjs';
+
+const $ = id => document.getElementById(id);
+const logEl = $('log'), bannerEl = $('banner');
+function log(m){ logEl.textContent += m + '\n'; }
+function setBanner(text, hasClip){
+  bannerEl.textContent = text;
+  bannerEl.className = hasClip ? 'has-clip' : 'no-clip';
+}
+function fnv1a64(s){
+  let h = 0xcbf29ce484222325n;
+  for (const b of new TextEncoder().encode(s)){ h ^= BigInt(b); h = (h * 0x100000001b3n) & 0xffffffffffffffffn; }
+  return h.toString(16).toUpperCase().padStart(16, '0');
+}
+/* D = diag(1,-1,-1): 180 deg about X. Quaternion for it (x,y,z,w). */
+const QD = new THREE.Quaternion(1, 0, 0, 0);
+const QD_INV = QD.clone().invert();
+function convertQ(qw, qx, qy, qz){ /* clip [w,x,y,z] -> three Quaternion */
+  const q = new THREE.Quaternion(qx, qy, qz, qw);
+  return QD.clone().multiply(q).multiply(QD_INV);
+}
+function convertT(t){ return new THREE.Vector3(t[0], -t[1], -t[2]).multiplyScalar(0.01); } /* cm -> m */
+
+const RING_FILE = '../bannon-actual-arenas/glb/bannon_ring.glb';
+const MAT_LEVEL = 0.01; /* bannon_ring mat top y (m) */
+const RIGS = {
+  attacker: { file:'../bannon-list3-work/glb/finn_balor_2019.glb', label:'Finn Balor 2019', group:null, bones:{}, rest:{}, basePos:new THREE.Vector3(-2.9, MAT_LEVEL, -2.0), baseYaw:0 },
+  receiver: { file:'../bannon-list3-work/glb/big_cass.glb', label:'Big Cass', group:null, bones:{}, rest:{}, basePos:new THREE.Vector3(-0.36, MAT_LEVEL, -0.35), baseYaw:0 }
+};
+/* Attacker perches at the south-west turnbuckle; baseYaw faces the ring
+   centre. The dive travels along the group's local +Z (clip -Z forward). */
+RIGS.attacker.baseYaw = Math.atan2(0 - RIGS.attacker.basePos.x, 0 - RIGS.attacker.basePos.z);
+
+let renderer, scene, camera;
+let hashToName = {};
+let clipsIndex = null;   /* clips.json */
+let clipA = null;        /* {meta, data, named:{joint:{t:[],q:[]}}, matY} on attacker */
+let clipB = null;        /* same, on receiver (paired 'b' clip) */
+let frame = 0, playing = false, loaded = false;
+let missingTracks = 0, appliedTracks = 0;
+
+function initScene(){
+  const canvas = $('view');
+  renderer = new THREE.WebGLRenderer({ canvas, antialias:true, preserveDrawingBuffer:true });
+  renderer.setSize(1280, 720, false);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x20242b);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x445066, 1.6));
+  const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(60, 90, 40); scene.add(sun);
+  const sun2 = new THREE.DirectionalLight(0xbfd4ff, 0.8); sun2.position.set(-50, 30, -60); scene.add(sun2);
+  camera = new THREE.PerspectiveCamera(50, 1280/720, 0.1, 100);
+  /* default view: side-on to the dive (Finn's corner (-2.9,-2.0) -> Cass at
+     centre runs at azimuth ~0.99 rad; camera at azimuth 0.99+PI/2, close
+     enough that the wrestlers fill the frame, high enough for the 2.7 m
+     dive apex). Overridable with ?cam=theta,phi,radius. */
+  const camQ = new URLSearchParams(location.search).get('cam');
+  let theta = 2.56, phi = 1.30, radius = 6.2;
+  if (camQ){ const p = camQ.split(',').map(Number); if (p.length===3 && p.every(isFinite)) [theta,phi,radius]=p; }
+  const target0 = new THREE.Vector3(0, 1.0, 0);
+  camera.position.set(target0.x + radius*Math.sin(phi)*Math.sin(theta),
+    target0.y + radius*Math.cos(phi), target0.z + radius*Math.sin(phi)*Math.cos(theta));
+  camera.lookAt(target0);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60),
+    new THREE.MeshStandardMaterial({ color:0x181a1f, roughness:1 }));
+  floor.rotation.x = -Math.PI/2; floor.position.y = -0.97; scene.add(floor);
+  /* drag orbit, wheel zoom */
+  let dragging=false, px=0, py=0;
+  /* theta/phi/radius already set above from the initial camera position */
+  const target = new THREE.Vector3(0, 1.0, 0);
+  function applyCam(){
+    camera.position.set(target.x + radius*Math.sin(phi)*Math.sin(theta),
+      target.y + radius*Math.cos(phi), target.z + radius*Math.sin(phi)*Math.cos(theta));
+    camera.lookAt(target);
+  }
+  canvas.addEventListener('pointerdown', e=>{ dragging=true; px=e.clientX; py=e.clientY; });
+  window.addEventListener('pointerup', ()=>{ dragging=false; });
+  window.addEventListener('pointermove', e=>{
+    if(!dragging) return;
+    theta -= (e.clientX-px)*0.005; phi -= (e.clientY-py)*0.005;
+    phi = Math.max(0.05, Math.min(1.5, phi)); px=e.clientX; py=e.clientY; applyCam();
+  });
+  canvas.addEventListener('wheel', e=>{ e.preventDefault(); radius=Math.max(2,Math.min(20,radius+e.deltaY*0.005)); applyCam(); }, {passive:false});
+  window.__demoCam = { applyCam, set:(t,p,r)=>{ theta=t; phi=p; radius=r; applyCam(); } };
+}
+function loadRig(key){
+  const rig = RIGS[key];
+  return new Promise((resolve, reject)=>{
+    new GLTFLoader().load(rig.file, gltf=>{
+      const group = new THREE.Group();
+      group.add(gltf.scene);
+      group.position.copy(rig.basePos);
+      group.rotation.y = rig.baseYaw;
+      scene.add(group);
+      rig.group = group;
+      gltf.scene.traverse(o=>{ if(o.isBone || o.type==='Bone') rig.bones[o.name]=o; });
+      gltf.scene.traverse(o=>{ if(o.isSkinnedMesh && o.skeleton) o.skeleton.bones.forEach(b=>{ rig.bones[b.name]=b; }); });
+      Object.entries(rig.bones).forEach(([name,b])=>{
+        rig.rest[name] = { pos:b.position.clone(), quat:b.quaternion.clone() };
+      });
+      /* Hair chains (Elias/Enzo only — Finn/Cass have no Hair_* bones):
+         parent-first order from J_Hair, depth = distance from J_Head,
+         rest world quats by FK over the rest locals. Built from the loaded
+         GLB itself, so it matches whatever rig is loaded. */
+      const hairNames = Object.keys(rig.bones).filter(n=>n.startsWith('Hair') || n==='J_Hair' || n==='J_Hair_b');
+      if (hairNames.length){
+        const parentOf = {};
+        for (const n of hairNames){
+          const p = rig.bones[n].parent;
+          parentOf[n] = (p && p.isBone) ? p.name : null;
+        }
+        const restWorld = {};
+        /* rest world quat by FK over the rest locals, walking the real
+           bone-parent chain (so J_Head's rest world includes the whole
+           spine, not just its local). */
+        const world = (n)=>{
+          if (restWorld[n]) return restWorld[n];
+          const b = rig.bones[n]; if(!b) return [0,0,0,1];
+          const r = rig.rest[n]; if(!r) return [0,0,0,1];
+          const lq = [r.quat.x, r.quat.y, r.quat.z, r.quat.w];
+          const p = b.parent;
+          if (!p || !p.isBone || !rig.rest[p.name]) { restWorld[n] = lq; return lq; }
+          const pw = world(p.name);
+          const [px,py,pz,pw_] = pw, [x,y,z,w] = lq;
+          restWorld[n] = [pw_*x+px*w+py*z-pz*y, pw_*y-px*z+py*w+pz*x,
+            pw_*z+px*y-py*x+pz*w, pw_*w-px*x-py*y-pz*z];
+          return restWorld[n];
+        };
+        const chains = [];
+        const seen = new Set();
+        const emit = (n, depth)=>{
+          if (seen.has(n) || !rig.bones[n]) return;
+          seen.add(n);
+          chains.push({ name:n, parent:parentOf[n], depth,
+            restLocal:[rig.rest[n].quat.x, rig.rest[n].quat.y, rig.rest[n].quat.z, rig.rest[n].quat.w],
+            restWorld: world(n) });
+          for (const m of hairNames) if (parentOf[m] === n) emit(m, depth+1);
+        };
+        emit('J_Hair', 1);
+        emit('J_Hair_b', 2);
+        for (const m of hairNames) if (!seen.has(m)) emit(m, 3);
+        rig.hairChains = chains;
+        const headW = world('J_Head');
+        rig.hairHeadRestWorld = headW;
+        log(`${rig.label}: hair chains built (${chains.length} joints, max depth ${Math.max(...chains.map(c=>c.depth))}).`);
+      }
+      log(`${rig.label} loaded: ${Object.keys(rig.bones).length} bones by name.`);
+      resolve(true);
+    }, undefined, err=>{ log('FAILED to load '+rig.label+': '+err); reject(err); });
+  });
+}
+function loadRing(){
+  return new Promise(resolve=>{
+    new GLTFLoader().load(RING_FILE, gltf=>{
+      gltf.scene.traverse(o=>{ if(o.isMesh){ o.castShadow=false; o.receiveShadow=false; } });
+      scene.add(gltf.scene);
+      log('Ring loaded: bannon_ring.glb (mat top y≈0.01, posts ±3.35/±2.35, ropes 0.65/1.11/1.57 m).');
+      resolve(true);
+    }, undefined, err=>{ log('Ring FAILED to load ('+RING_FILE+'): '+err+' — grid floor only.'); resolve(false); });
+  });
+}
+/* ---- clip handling ---- */
+function nameClip(data){
+  const named = {};
+  let missing = 0;
+  for (const b of (data.bones||[])){
+    const name = hashToName[b.hash];
+    if (!name){ missing++; continue; }
+    named[name] = b;
+  }
+  return { named, missing };
+}
+function matYFor(meta){
+  if (meta && typeof meta.matY_cm === 'number') return meta.matY_cm/100;
+  return 0;
+}
+function applyPose(rigKey, clip, f){
+  const rig = RIGS[rigKey];
+  if (!clip) return;
+  const named = clip.named;
+  /* reset to rest first, then apply tracked bones */
+  for (const [name, r] of Object.entries(rig.rest)){
+    const b = rig.bones[name]; if(!b) continue;
+    b.position.copy(r.pos); b.quaternion.copy(r.quat);
+  }
+  const carry = clip.carry || (clip.carry = {});
+  const twistSrc = {}; /* effective clip quats for the twist driver */
+  for (const [name, bone] of Object.entries(named)){
+    /* FIX (receiver tear, audit §3): the 'vector' helper bone is skinned to
+       Big Cass's whole shorts/legs mesh (3,846 verts) and jumps >1 m in a
+       frame in the failing receiver clips — it must NEVER be posed. In
+       Finn's file it skins nothing, which is why Finn never tore. */
+    if (name === 'vector') continue;
+    const b = rig.bones[name]; if(!b) continue;
+    const t = bone.t, q = bone.q;
+    let tv = (t && t[f] != null) ? t[f] : carry[name+'_t'];
+    if (t && t[f] != null) carry[name+'_t'] = t[f];
+    let qv = (q && q[f] != null) ? q[f] : carry[name+'_q'];
+    if (q && q[f] != null) carry[name+'_q'] = q[f];
+    /* ROOT MOTION (wired 2026-11-22): J_Root translation lives on the
+       fighter GROUP, not on the bone — renderFrame() sets the group from
+       the stashed root offset below. The bone keeps its rotation only.
+       For the RECEIVER this also ends the double-positioning: his clip's
+       root travel (bookkeeping that cancels itself out, up to 5 m alone)
+       no longer throws him metres from the J_Opponent anchor. */
+    if (name === 'J_Root' && tv){
+      clip.lastRootT = tv; clip.lastRootF = f;
+    }
+    if (tv && name !== 'J_Root'){ const off = convertT(tv); b.position.copy(rig.rest[name].pos).add(off); }
+    if (qv){ b.quaternion.copy(convertQ(qv[0], qv[1], qv[2], qv[3])); }
+    if (qv && (name === 'J_Wrist_L' || name === 'J_Wrist_R' || name === 'J_Head')) twistSrc[name] = qv;
+  }
+  /* TWIST DRIVER (wired 2026-11-22): spread the wrist/head dynamic twist
+     across the H_Elbow_*_tw01/tw02 + H_Neck_tw helpers (34.63% / 68.22% /
+     49.53% along the bone) instead of collapsing it all into one step at
+     the wrist — the candy-wrapper fix. Helpers keep rest when the clip has
+     no wrist/head track (26-track clips). */
+  if (rig.twistDriver && twistSrc.J_Wrist_L && twistSrc.J_Wrist_R && twistSrc.J_Head){
+    try{
+      const helpers = rig.twistDriver.solveFrame(twistSrc);
+      for (const [h, hq] of Object.entries(helpers)){
+        const hb = rig.bones[h]; if(!hb) continue;
+        hb.quaternion.set(hq[0], hq[1], hq[2], hq[3]);
+      }
+    }catch(e){ /* driver must never break playback; helpers stay at rest */ }
+  }
+  /* HAIR DRIVER (wired 2026-11-22, see hair-driver.mjs): procedural
+     secondary motion for Hair_* chains on Elias/Enzo. No clip carries hair
+     tracks, so the head motion drives a damped lag per chain (stiff root,
+     loose tip). Head world quat is computed in group space from the posed
+     locals — no updateMatrixWorld needed. Face is NOT driven: no face
+     tracks exist in any clip, and faked jaw/eye motion would be invented
+     acting, so jaw/eyes/tongue stay at rest. */
+  if (rig.hairDriver){
+    try{
+      let hq = new THREE.Quaternion();
+      let node = rig.bones['J_Head'];
+      const chain = [];
+      while (node && node.isBone){ chain.unshift(node); node = node.parent; }
+      for (const n of chain) hq = hq.clone().multiply(n.quaternion);
+      const locals = rig.hairDriver.solveFrame([hq.x, hq.y, hq.z, hq.w], 1/(clip.data.fps || 60));
+      for (const [hn, hqv] of Object.entries(locals)){
+        const hb = rig.bones[hn]; if(!hb) continue;
+        hb.quaternion.set(hqv[0], hqv[1], hqv[2], hqv[3]);
+      }
+    }catch(e){ /* driver must never break playback; hair stays at rest */ }
+  }
+}
+function placeReceiverFromOpponent(){
+  /* Receiver group <- attacker J_Opponent bone world transform, each frame. */
+  const att = RIGS.attacker, rec = RIGS.receiver;
+  if (!clipA || !rec.group) return false;
+  const opp = att.bones['J_Opponent'];
+  if (!opp) return false;
+  scene.updateMatrixWorld(true);
+  const p = new THREE.Vector3(), q = new THREE.Quaternion();
+  opp.getWorldPosition(p); opp.getWorldQuaternion(q);
+  /* getWorldQuaternion includes the group rotation; the receiver group must
+     NOT double-apply it — set group quaternion to the bone world quat and
+     group position to the bone world pos (group has no parent rotation). */
+  rec.group.position.copy(p);
+  rec.group.quaternion.copy(q);
+  return true;
+}
+function computeStaging(){
+  /* Where in the ring does this clip play? Derived from the clip data.
+     DIVING clips (matY > 0.5 m: the clip's y=0 is rope level, e.g. Coup De
+     Grace matY 133 cm): attacker perches at the SW turnbuckle and faces
+     the ring centre; the ~3 m J_Opponent offset puts the receiver near
+     the centre. GROUND clips (matY ~ 0): put the RECEIVER near the centre
+     at frame 0 (attacker = -(opponent anchor at f0) - (attacker root
+     travel centre)), clamped so the attacker's root travel stays in the
+     ring. A fixed corner start is WRONG for ground moves: the Powerbomb
+     anchor is only 1.8 m, so a corner start parked the receiver half off
+     the north apron (seen in renders before this fix). */
+  const A = RIGS.attacker;
+  if (clipA && clipA.matY > 0.5){
+    A.basePos.set(-2.9, MAT_LEVEL, -2.0);
+    A.baseYaw = Math.atan2(0 - A.basePos.x, 0 - A.basePos.z);
+    return;
+  }
+  let ax = 0, az = 0;
+  const rootA = clipA && clipA.named['J_Root'];
+  const oppA = clipA && clipA.named['J_Opponent'];
+  if (oppA && oppA.t && oppA.t[0]){
+    const a0 = convertT(oppA.t[0]); ax = a0.x; az = a0.z;
+  }
+  if (rootA && rootA.t){
+    let mnx=1e9, mxx=-1e9, mnz=1e9, mxz=-1e9, n=0;
+    for (let f=0; f<rootA.t.length; f++){
+      const tv = rootA.t[f]; if(!tv) continue;
+      const p = convertT(tv); n++;
+      mnx=Math.min(mnx,p.x); mxx=Math.max(mxx,p.x); mnz=Math.min(mnz,p.z); mxz=Math.max(mxz,p.z);
+    }
+    if (n){ ax += (mnx+mxx)/2; az += (mnz+mxz)/2; }
+  }
+  A.baseYaw = 0;
+  A.basePos.set(
+    Math.max(-1.2, Math.min(1.2, -ax)),
+    MAT_LEVEL,
+    Math.max(-1.2, Math.min(1.2, -az)));
+  log(`Staging: ${clipA && clipA.matY > 0.5 ? 'diving (corner perch)' : 'ground (receiver near centre)'} — attacker base (${A.basePos.x.toFixed(2)}, ${A.basePos.z.toFixed(2)}), yaw ${A.baseYaw.toFixed(2)}.`);
+}
+function renderFrame(f){
+  frame = f;
+  const nA = clipA ? clipA.data.frames : 0;
+  const nB = clipB ? clipB.data.frames : 0;
+  if (clipA){
+    applyPose('attacker', clipA, Math.min(f, nA-1));
+    /* ROOT MOTION: the attacker group carries the clip's J_Root travel
+       (attacker group = spawn base + yaw-rotated root offset). The bone
+       itself keeps rotation only (see applyPose). Teleport frames
+       (clips.json `teleports`, or a >25 cm one-frame root jump) are SNAPPED:
+       the group is set absolutely every frame, never lerped across a cut,
+       so a cut can never smear into a slide. */
+    const rootT = clipA.lastRootT;
+    let ox = 0, oy = 0, oz = 0;
+    if (rootT){
+      const off = convertT(rootT);
+      const c = Math.cos(RIGS.attacker.baseYaw), s = Math.sin(RIGS.attacker.baseYaw);
+      ox = off.x * c + off.z * s; oz = -off.x * s + off.z * c; oy = off.y;
+    }
+    RIGS.attacker.group.position.set(RIGS.attacker.basePos.x + ox, MAT_LEVEL + clipA.matY + oy, RIGS.attacker.basePos.z + oz);
+    RIGS.attacker.group.rotation.y = RIGS.attacker.baseYaw;
+    const tele = (clipA.meta && clipA.meta.teleports) || clipA.teleports || [];
+    if (tele.includes(f) && clipA.lastSnapLogged !== f){
+      clipA.lastSnapLogged = f;
+      log(`ROOT-MOTION SNAP f${f} — segment cut, group snapped to root (never interpolated).`);
+    }
+  }
+  if (clipB){
+    applyPose('receiver', clipB, Math.min(f, nB-1));
+    placeReceiverFromOpponent();
+  } else if (clipA){
+    /* no paired receiver clip: receiver holds bind pose at the anchor */
+    for (const [name, r] of Object.entries(RIGS.receiver.rest)){
+      const b = RIGS.receiver.bones[name]; if(!b) continue;
+      b.position.copy(r.pos); b.quaternion.copy(r.quat);
+    }
+    if (!placeReceiverFromOpponent()){
+      RIGS.receiver.group.position.copy(RIGS.receiver.basePos);
+      RIGS.receiver.group.rotation.y = RIGS.receiver.baseYaw;
+    }
+  }
+  scene.updateMatrixWorld(true);
+  renderer.render(scene, camera);
+  const total = Math.max(nA, 1);
+  $('scrub').max = Math.max(total-1, 0);
+  $('scrub').value = f;
+  $('frameLabel').textContent = `frame ${f}/${total-1}` + (clipB ? `  (receiver ${Math.min(f,nB-1)}/${nB-1})` : '');
+}
+async function fetchClip(hash){
+  const url = '../bannon-modded-move-packs/decoded/raw/' + hash + '.json';
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('HTTP '+r.status+' '+url);
+  return r.json();
+}
+function metaFor(hash){
+  if (!clipsIndex) return null;
+  return clipsIndex.clips.find(c=>c.hash===hash) || null;
+}
+async function loadMove(hash, opts={}){
+  const meta = metaFor(hash);
+  try{
+    const data = await fetchClip(hash);
+    const { named, missing } = nameClip(data);
+    clipA = { meta, data, named, matY: matYFor(meta), carry:{} };
+    /* teleports for clips without a clips.json entry: >25 cm one-frame
+       3D root jumps (the root-motion snap rule) computed from the data. */
+    if (!meta || !meta.teleports){
+      const rt = named['J_Root'] && named['J_Root'].t;
+      const cuts = [];
+      if (rt) for (let i = 1; i < rt.length; i++){
+        if (!rt[i] || !rt[i-1]) continue;
+        const d = Math.hypot(rt[i][0]-rt[i-1][0], rt[i][1]-rt[i-1][1], rt[i][2]-rt[i-1][2]);
+        if (d > 25) cuts.push(i);
+      }
+      clipA.teleports = cuts;
+    }
+    appliedTracks = Object.keys(named).length; missingTracks = missing;
+    /* paired receiver clip: same motion, opposite role ('b') */
+    clipB = null;
+    const pairHash = meta && meta.pair_hash;
+    if (pairHash && pairHash !== hash){
+      try{
+        const bdata = await fetchClip(pairHash);
+        const bn = nameClip(bdata);
+        const bmeta = metaFor(pairHash);
+        clipB = { meta:bmeta, data:bdata, named:bn.named, matY: matYFor(bmeta), carry:{} };
+        log(`Paired receiver clip ${pairHash} (${(bmeta&&bmeta.move)||''}, ${bdata.frames}f) loaded for Big Cass.`);
+      }catch(e){ log('Paired receiver clip '+pairHash+' FAILED to load: '+e.message+' — receiver holds bind pose.'); }
+    }
+    loaded = true; playing = opts.autoplay !== false;
+    frame = 0;
+    computeStaging();
+    const moveName = (meta && meta.move) || data.move_name || 'unnamed move';
+    setBanner(`PLAYING DECODED CLIP ${hash} — ${moveName} (motion ${data.motion_id}, ${data.frames} frames @ ${data.fps}fps, ${data.tracks} tracks, ${appliedTracks} mapped / ${missingTracks} unmapped bone tracks)` +
+      (clipB ? ` — paired receiver ${clipB.meta?clipB.meta.hash:''} (${clipB.data.frames}f) on Big Cass, J_Opponent-anchored.` :
+               ` — NO paired receiver clip: Big Cass holds BIND POSE at the J_Opponent anchor.`),
+      true);
+    log(`Loaded ${hash} (${moveName}): ${data.frames}f, ${appliedTracks} tracks mapped, ${missingTracks} unmapped. matY=${(clipA.matY*100).toFixed(1)}cm.`);
+    renderPresets();
+    renderFrame(0);
+  }catch(e){
+    log('FAILED to load clip '+hash+': '+e.message);
+    setBanner('CLIP '+hash+' NOT YET DECODED / FAILED TO LOAD — bind pose only, NOT a move.', false);
+    const btn = document.getElementById('play-'+hash);
+    if (btn) btn.disabled = true;
+  }
+}
+function renderPresets(){
+  const box = $('presets'); box.innerHTML = '';
+  if (!clipA) return;
+  const presets = [];
+  if (clipA.meta && clipA.meta.hash === '3F4D42E950B75DE4'){
+    presets.push(['Perched on ropes (f60)',60],['Launch / cut (f175)',175],['Dive apex (f190)',190],
+      ['Diving at Cass (f207)',207],['Impact (f224)',224],['Landing (f250)',250],['Walk-away (f345)',345]);
+  } else {
+    const n = clipA.data.frames;
+    presets.push(['Start (f0)',0],['25%',Math.floor(n*0.25)],['50%',Math.floor(n*0.5)],['75%',Math.floor(n*0.75)],['End',n-1]);
+  }
+  presets.forEach(([label, f])=>{
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.onclick = ()=>{ playing=false; $('playPause').textContent='▶ Play'; renderFrame(f); };
+    box.appendChild(b);
+  });
+}
+function renderMoves(){
+  const box = $('moves'); box.innerHTML='';
+  const all = $('allclips'); all.innerHTML='';
+  if (!clipsIndex){ box.textContent = 'clips.json failed to load.'; return; }
+  const moves = clipsIndex.moves || [];
+  moves.forEach(m=>{
+    const div = document.createElement('div'); div.className='move-row';
+    const b = document.createElement('b'); b.textContent = m.move + ' ';
+    const s = document.createElement('small');
+    s.textContent = `(motion ${m.motion_id}, ${m.pack} — attacker ${m.attacker_hash} ${m.attacker_frames}f` +
+      (m.receiver_hash ? `, receiver ${m.receiver_hash} ${m.receiver_frames}f` : ', NO receiver clip') + ') ';
+    const btn = document.createElement('button');
+    btn.id = 'play-'+m.attacker_hash; btn.textContent='Play';
+    btn.onclick = ()=>loadMove(m.attacker_hash);
+    div.appendChild(b); div.appendChild(s); div.appendChild(btn);
+    if (!m.receiver_hash){ const t=document.createElement('span'); t.textContent=' receiver: bind pose only'; t.style.color='#e88'; div.appendChild(t); }
+    box.appendChild(div);
+  });
+  /* all clips, grouped by move */
+  clipsIndex.clips.forEach(c=>{
+    const div = document.createElement('div'); div.className='move-row';
+    const s = document.createElement('span');
+    s.innerHTML = `<b>${c.move}</b> <span class="alt">${c.role} · ${c.hash} · motion ${c.motion_id} · ${c.frames}f · ${c.tracks} tracks · matY ${c.matY_cm}cm</span> `;
+    const btn = document.createElement('button');
+    btn.id = 'play-'+c.hash; btn.textContent='Play on Finn';
+    btn.onclick = ()=>loadMove(c.hash);
+    div.appendChild(s); div.appendChild(btn);
+    all.appendChild(div);
+  });
+  log(`Move list: ${moves.length} moves, ${clipsIndex.clips.length} clips wired from clips.json.`);
+}
+/* ---- main loop ---- */
+let last = performance.now(), acc = 0;
+function tick(now){
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.1, (now-last)/1000); last = now;
+  if (playing && clipA){
+    acc += dt;
+    const step = 1/(clipA.data.fps||60);
+    while (acc >= step){
+      acc -= step; frame++;
+      if (frame >= clipA.data.frames) frame = 0; /* loop */
+    }
+    renderFrame(frame);
+  }
+  /* paused: no continuous rendering (renderFrame renders on demand) */
+}
+$('playPause').onclick = ()=>{
+  if (!clipA) return;
+  playing = !playing;
+  $('playPause').textContent = playing ? '⏸ Pause' : '▶ Play';
+};
+$('stepBack').onclick = ()=>{ playing=false; $('playPause').textContent='▶ Play'; renderFrame(Math.max(0, frame-1)); };
+$('stepFwd').onclick = ()=>{ playing=false; $('playPause').textContent='▶ Play'; renderFrame(Math.min((clipA?clipA.data.frames:1)-1, frame+1)); };
+$('scrub').addEventListener('input', e=>{ playing=false; $('playPause').textContent='▶ Play'; renderFrame(+e.target.value); });
+$('clipFile').addEventListener('change', e=>{
+  const f = e.target.files && e.target.files[0]; if(!f) return;
+  const rd = new FileReader();
+  rd.onload = ()=>{
+    try{
+      const data = JSON.parse(rd.result);
+      const { named, missing } = nameClip(data);
+      clipA = { meta:null, data, named, matY:0, carry:{} }; clipB = null;
+      loaded = true; playing = true; frame = 0;
+      computeStaging();
+      setBanner(`PLAYING PICKED FILE ${f.name} — ${data.frames} frames @ ${data.fps}fps, ${Object.keys(named).length} mapped / ${missing} unmapped tracks. NO paired receiver clip: Big Cass holds BIND POSE.`, true);
+      renderPresets(); renderFrame(0);
+    }catch(err){ log('Picked file is not valid clip JSON: '+err.message); }
+  };
+  rd.readAsText(f);
+});
+async function main(){
+  initScene();
+  /* Rig swap for checks: ?attacker=elias&receiver=enzo etc. (default
+     Finn vs Big Cass). Any of the four in-hand rigs can play either side;
+     the clip retarget is template-identical across rigs. */
+  const RIG_FILES = { finn:'../bannon-list3-work/glb/finn_balor_2019.glb',
+    cass:'../bannon-list3-work/glb/big_cass.glb', elias:'../bannon-list3-work/glb/elias.glb',
+    enzo:'../bannon-list3-work/glb/enzo_amore.glb' };
+  const RIG_LABELS = { finn:'Finn Balor 2019', cass:'Big Cass', elias:'Elias', enzo:'Enzo Amore' };
+  const rq = new URLSearchParams(location.search);
+  for (const [key, param] of [['attacker','attacker'],['receiver','receiver']]){
+    const want = (rq.get(param) || '').toLowerCase();
+    if (want && RIG_FILES[want]){ RIGS[key].file = RIG_FILES[want]; RIGS[key].label = RIG_LABELS[want]; }
+  }
+  setBanner('Loading rigs, ring, skeleton map…', false);
+  try{
+    const sk = await (await fetch('./skeleton_ref_26.json')).json();
+    Object.keys(sk).forEach(n=>{ hashToName[fnv1a64(n)] = n; });
+    log('Skeleton map: '+Object.keys(sk).length+' joints (FNV-1a-64 hash -> name).');
+  }catch(e){ log('skeleton_ref_26.json FAILED: '+e.message); }
+  try{
+    clipsIndex = await (await fetch('./clips.json')).json();
+    log('clips.json: '+(clipsIndex.clips.length)+' clips, '+(clipsIndex.moves.length)+' moves.');
+  }catch(e){ log('clips.json FAILED: '+e.message); }
+  await Promise.all([loadRig('attacker'), loadRig('receiver'), loadRing()]);
+  /* Twist drivers (one per rig, built from that rig's own rest pose):
+     the driver needs {joint: {translation:[x,y,z] m, rotation:[x,y,z,w]}}
+     for the twist chains; rig.rest already holds exactly that. */
+  for (const key of ['attacker', 'receiver']){
+    const rig = RIGS[key];
+    try{
+      const rest = {};
+      for (const n of ['J_Elbow_L','J_Wrist_L','J_Elbow_R','J_Wrist_R','J_Neck','J_Head']){
+        const r = rig.rest[n]; if(!r) continue;
+        rest[n] = { translation: [r.pos.x, r.pos.y, r.pos.z],
+                    rotation: [r.quat.x, r.quat.y, r.quat.z, r.quat.w] };
+      }
+      rig.twistDriver = createTwistDriver(rest);
+      log(`${rig.label}: twist driver ready (tw01 34.63%, tw02 68.22%, neck 49.53%).`);
+    }catch(e){ log(`${rig.label}: twist driver FAILED (${e.message}) — helpers stay at rest.`); }
+  }
+  /* Hair drivers (Elias/Enzo rigs only — Finn/Cass have no Hair_* bones):
+     chains were built from the loaded GLB in loadRig. */
+  for (const key of ['attacker', 'receiver']){
+    const rig = RIGS[key];
+    if (rig.hairChains) {
+      try{
+        rig.hairDriver = createHairDriver(rig.hairChains, rig.hairHeadRestWorld);
+        log(`${rig.label}: hair driver ready (${rig.hairChains.length} joints, procedural lag-follow — no clip carries hair tracks).`);
+      }catch(e){ log(`${rig.label}: hair driver FAILED (${e.message}) — hair stays at rest.`); }
+    }
+  }
+  renderMoves();
+  const q = new URLSearchParams(location.search);
+  const wantClip = q.get('clip');
+  const wantFrame = q.has('frame') ? +q.get('frame') : null;
+  const shot = q.get('shot') === '1';
+  const wantBind = q.get('bind') === '1';
+  if (wantBind){
+    /* honest bind pose: no clip is loaded at all */
+    setBanner('BIND POSE — NO CLIP LOADED, NOT A MOVE. Both rigs stand in bind pose only. Load a decoded clip above to see a real move.', false);
+    renderFrame(0);
+  } else if (wantClip){
+    await loadMove(wantClip, { autoplay:false });
+  } else {
+    /* default: the priority move */
+    await loadMove('3F4D42E950B75DE4', { autoplay:false });
+  }
+  if (!loaded){
+    setBanner('BIND POSE — NO CLIP LOADED, NOT A MOVE. Both rigs stand in bind pose only. Load a decoded clip above to see a real move.', false);
+    renderFrame(0);
+  } else if (wantFrame != null){
+    playing = false; renderFrame(Math.min(wantFrame, clipA.data.frames-1));
+  }
+  if (shot){
+    document.body.classList.add('shot');
+    /* headless stills: render exactly once, no rAF loop (a continuous
+       loop saturates swiftshader and the screenshot never completes) */
+    document.title = 'READY';
+    renderer.render(scene, camera);
+  } else {
+    document.title = 'BANNON Fighting Demo';
+    requestAnimationFrame(tick);
+  }
+}
+window.__demo = {
+  loadMove, renderFrame,
+  state: ()=>({ loaded, playing, frame, clipA: clipA && clipA.data.clip_hash, clipB: clipB && clipB.data.clip_hash,
+    appliedTracks, missingTracks,
+    attackerBones: Object.keys(RIGS.attacker.bones).length,
+    receiverBones: Object.keys(RIGS.receiver.bones).length,
+    attackerGroup: RIGS.attacker.group ? RIGS.attacker.group.position.toArray().map(v=>+v.toFixed(3)) : null,
+    receiverGroup: RIGS.receiver.group ? RIGS.receiver.group.position.toArray().map(v=>+v.toFixed(3)) : null,
+    twistDriver: !!RIGS.attacker.twistDriver, hairDriver: !!RIGS.attacker.hairDriver || !!RIGS.receiver.hairDriver }),
+  setCam: (t,p,r)=>window.__demoCam.set(t,p,r),
+  /* Debug: helper-bone local quats + a hair sample at the current frame,
+     for the wiring checks (twist spread, hair lag). */
+  helpers: ()=>{
+    const out = {};
+    for (const [key, rig] of Object.entries(RIGS)){
+      out[key] = {};
+      for (const n of ['H_Elbow_L_tw01','H_Elbow_L_tw02','H_Elbow_R_tw01','H_Elbow_R_tw02','H_Neck_tw']){
+        const b = rig.bones[n]; if(b) out[key][n] = [b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w].map(v=>+v.toFixed(4));
+      }
+      if (rig.hairChains){
+        out[key].hairSample = {};
+        for (const c of rig.hairChains.slice(0, 3)){
+          const b = rig.bones[c.name]; if(b) out[key].hairSample[c.name] = [b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w].map(v=>+v.toFixed(4));
+        }
+        const tip = rig.hairChains[rig.hairChains.length - 1];
+        const tb = rig.bones[tip.name]; if(tb) out[key].hairSample[tip.name] = [tb.quaternion.x, tb.quaternion.y, tb.quaternion.z, tb.quaternion.w].map(v=>+v.toFixed(4));
+      }
+    }
+    return out;
+  },
+  boneWorld: (rigKey, names)=>{
+    const rig = RIGS[rigKey]; if(!rig || !rig.group) return null;
+    scene.updateMatrixWorld(true);
+    const out = { groupPos: rig.group.position.toArray(), groupQuat: rig.group.quaternion.toArray() };
+    for (const n of names){
+      const b = rig.bones[n]; if(!b){ out[n]=null; continue; }
+      const p = new THREE.Vector3(); b.getWorldPosition(p);
+      out[n] = [p.x, p.y, p.z].map(v=>+v.toFixed(3));
+    }
+    return out;
+  }
+};
+main().catch(e=>{ log('main() failed: '+e.message); setBanner('DEMO FAILED TO START: '+e.message, false); });
+</script>
+</body></html>

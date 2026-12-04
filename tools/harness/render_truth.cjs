@@ -748,7 +748,7 @@ function PROBE(){
   const port = 9600 + Math.floor(Math.random()*300);
   fs.mkdirSync(OUT, { recursive:true });
   const srv = await serve(port);
-  const browser = await chromium.launch({ executablePath:'/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
+  const browser = await chromium.launch({ executablePath: (process.env.BANNON_CHROMIUM || (require('fs').existsSync('/opt/pw-browsers/chromium-1194/chrome-linux/chrome') ? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' : undefined)),
     args:['--use-gl=swiftshader','--no-sandbox','--no-proxy-server','--proxy-bypass-list=<-loopback>'] });
   const page = await browser.newPage({ viewport:{ width:412, height:915 } });
   const errs = []; page.on('pageerror', e => errs.push(String(e.message).split('\n')[0].slice(0,140)));
@@ -807,9 +807,18 @@ function PROBE(){
     process.exitCode = (badN.length || badU.length || errN.length) ? 1 : 0;
     return;
   }
+  // --p1 NAME / --p2 NAME: put specific wrestlers in the match (e.g. --p1 STING for Toxin's 2K26 rig).
+  // Uses the engine's own documented path (MATCH_SETUP + startFight), the same one the select screen
+  // ends in; without the flags the harness presses the real FIGHT -> START buttons as before.
+  const P1 = str('p1', ''), P2 = str('p2', '');
+  if (P1 || P2){
+    await page.evaluate(a => { window.MATCH_SETUP = { p1Name: a[0] || 'BANNON', p2Name: a[1] || 'VIPER', p1Control:'YOU', p2Control:'CPU' };
+      startFight(); }, [P1, P2]);
+  } else {
   await page.evaluate(() => { const b = document.getElementById('btnFight'); if (b) b.click(); });
   for (let i = 0; i < 60; i++){ const ok = await page.evaluate(() => { const s=document.getElementById('csStart'); return !!(s && s.offsetParent !== null); }); if (ok) break; await sleep(400); }
   await page.evaluate(() => { const s = document.getElementById('csStart'); if (s) s.click(); });
+  }
   for (let i = 0; i < 90 && (await gs()) !== 'fight'; i++) await sleep(400);
   await page.evaluate(() => { try{ window.__SEQ_SKIP_ALL = true;
     if (window.BANNON_WALKOUT && window.BANNON_WALKOUT.skip) window.BANNON_WALKOUT.skip(); }catch(e){} });

@@ -1,0 +1,1044 @@
+<!-- BANNON · 2K CROWD (web-upgrade workstream — 2K arena upgrade, CROWD lane, 2026-11-20) -->
+<!-- The WWE 2K crowd — the DEFAULT crowd in every arena (Mars 2026-11-20). The KayKit -->
+<!-- fantasy front row is an opt-in (crowd picker / BANNON_CROWD_MODE='kaykit'), never the -->
+<!-- default. Append-only brick: wraps buildArena / updateArenaAnim / crowdReaction / -->
+<!-- Crowd.updateMomentum / BANNON_KAYKIT — it does NOT edit engine code. (One 1-line engine -->
+<!-- bug fix ships alongside it in the PR: the old crowd's ramp-corridor rule guarded the -->
+<!-- wrong side — see the corridor note below.) -->
+<!-- -->
+<!-- ENTRANCE GEOMETRY — READ THIS (v1.1.0 correction, verified from buildArenaStage): -->
+<!-- Bannon's stage + entrance ramp are at -Z (stageZ = -(HZ + 8.5), camera at +Z). The -->
+<!-- v1.0 brick and the old crowd both guarded +Z, so fans stood ON the ramp: two KayKit -->
+<!-- front-row figures (x≈±0.75, z=-6) plus old-crowd band members in the ramp corridor. -->
+<!-- v1.1.0 fixes all three: the bowl's stage gap faces -Z (default rotY -90°), the floor -->
+<!-- seats keep the -Z corridor clear, the old crowd's corridor rule is flipped to -Z, and -->
+<!-- the KayKit slots on the ramp are moved out to the sides (brick-side, version-agnostic). -->
+<!-- When the ARENA lane's 2K bowl is attached (rotation 0, opening at -X), the crowd -->
+<!-- adopts the arena group's real transform and the corridor follows the bowl's own -->
+<!-- entrance side (-X). -->
+<!-- -->
+<!-- HONEST CONSTRAINTS (do not hide these): -->
+<!--  (1) Real 2K26 crowd GEOMETRY is disk-blocked: the Oracle VM has ~15 GB free and the -->
+<!--      remaining 2K26 CAKs need 8-25 GB each to extract. No real 2K26 crowd models are -->
+<!--      in this brick. They become obtainable only after the volume grows (needs Mars's -->
+<!--      Oracle sign-in + Authenticator code). -->
+<!--  (2) The 2K19 arena PACs contain NO crowd people — only crowdseats textures (3 DDS). -->
+<!--      arenaInfo Crowd is just an integer ID (0-14). Crowd people are a separate 2K -->
+<!--      system, not in the arena pack. -->
+<!--  (3) What IS real here: the SEAT LAYOUT is measured from the real 2K19 stadium bowl -->
+<!--      GLBs (arstadium00029 Raw / 00022 SmackDown / 00011 WrestleMania — A1 lane, -->
+<!--      PR #141): tier radii, slopes and the stage-side gap are read off the bowl -->
+<!--      geometry, not invented. The crowd SYSTEM is modeled on AudienceLab 2K26's -->
+<!--      architecture (crowd defs + shirt variety + bake). The FANS are procedural -->
+<!--      seated humanoids (instanced primitives) — built to 2K proportions, not boxes. -->
+<!--      This is the lightest crowd that looks like a 2K crowd: 40 KB brick, zero asset -->
+<!--      downloads (canvas textures), tens of instanced draw calls — measured in -->
+<!--      docs/crowd/CROWD_SOURCE.md (real 2K26 crowd geometry would be heavier and is -->
+<!--      disk-blocked anyway). -->
+<!-- -->
+<!-- BOWL-TRANSFORM CONTRACT (for the ARENA lane / coordinator): the crowd seats itself -->
+<!-- in BOWL-LOCAL coords and applies the bowl's world transform. If window.BANNON_ARENA_2K -->
+<!-- exposes getBowlTransform() or .bowlObject (THREE.Object3D), the crowd follows it -->
+<!-- (it polls + listens for 'bannon:arena2k-ready'). The ARENA lane never implemented -->
+<!-- that contract — so the crowd ALSO finds the arena's attached group by name -->
+<!-- (BANNON_2K_<PRESET> under arenaGroup) and adopts its world matrix. Otherwise the -->
+<!-- default transform below is used (scale 0.65, rotY -90deg so the bowl's stage side -->
+<!-- faces Bannon's -Z entrance ramp). Harness / integration code can also call -->
+<!-- BANNON_CROWD_2K.setBowlTransform({scale, rotationY, position}) or pass a Matrix4. -->
+<!-- -->
+<!-- CROWD MODE (PR #171 hook): window.BANNON_CROWD_MODE — '2k' (default) or 'kaykit' -->
+<!-- (opt-in). The brick mirrors the mode there so the playability brick's KayKit hook -->
+<!-- delegates to window.BANNON_2K_CROWD.init(arenaGroup) when the 2K crowd is on. -->
+<!-- 'auto' is accepted for compatibility and means the default ('2k'). -->
+<script>
+(function(){
+'use strict';
+/* ==========================================================================
+   BANNON_CROWD_2K — 2K-style audience (CROWD lane, 2026-11-20).
+   Data-driven like AudienceLab 2K26: CROWD_DEFS (crowd list) + shirt palette /
+   pattern atlas (shirts) + build() (bake). Seats are generated from the MEASURED
+   2K19 bowl profiles (see BOWL_PROFILES) and transformed by the bowl's world
+   matrix, so fans sit ON the real bowl tiers. Instanced parts, sector-split for
+   frustum culling like the v152 crowd. Near fans (world r <= NEAR_R) are fully
+   articulated (animated arms, shins, signs, phones); far fans are torso+head+
+   hair+thighs (legs/arms are hidden by the row in front at that distance).
+   v1.1.0: the 2K crowd is the DEFAULT in every arena (Mars 2026-11-20); KayKit
+   is opt-in via crowd mode. The entrance ramp (-Z) stays clear: the bowl's
+   stage gap faces -Z, the floor corridor follows the stage direction, and the
+   KayKit slots on the ramp are moved aside.
+   Kill switch: BANNON_CROWD_2K.setEnabled(false) — restores the old crowd.
+   ========================================================================== */
+var VERSION = '1.1.0-2kcrowd';
+
+// --- measured 2K19 bowl profiles (bowl-local units; from A1 lane GLB analysis) ---
+// Raw shell (arstadium00029): lower bowl r 12->y0.5 rising to r 56->y8.3 (slope
+// ~0.19); upper bowl r 34->y8.55 rising to r 64->y14.7. SmackDown (00022) is the
+// same geometry. WM outdoor bowl (00011): lower r 32->y0.7 to r 70->y13.4
+// (slope ~0.33); upper r 50->y14 to r 90->y28. Stage side is bowl -X (angle PI).
+// Aisle strips at x~0 on the +/-Z sides (|x|<1.3, |z|>30, lower bowl).
+var BOWL_PROFILES = {
+  arstadium00029: { label: 'RAW / SMACKDOWN indoor bowl',
+    lower: { rMin: 12, rMax: 56, yAt: function(r){ return 0.5 + 0.19*(r-12); }, stageGap: 0.70, aisles: true },
+    upper: { rMin: 34, rMax: 64, yAt: function(r){ return 8.55 + 0.19*(r-34); }, stageGap: 0.70, aisles: false } },
+  arstadium00022: null, // alias of 00029 (identical geometry) — resolved at build
+  arstadium00011: { label: 'WRESTLEMANIA outdoor bowl',
+    lower: { rMin: 32, rMax: 70, yAt: function(r){ return 0.7 + 0.33*(r-32); }, stageGap: 0.70, aisles: true },
+    upper: { rMin: 50, rMax: 90, yAt: function(r){ return 14 + 0.35*(r-50); }, stageGap: 0.0, aisles: false } }
+};
+BOWL_PROFILES.arstadium00022 = BOWL_PROFILES.arstadium00029;
+
+// --- crowd defs (AudienceLab-style: one def per crowd on the list) ---
+var CROWD_DEFS = {
+  RAW:          { bowl: 'arstadium00029', bowlScale: 0.65, palette: 'vivid',  signSet: 'raw' },
+  SMACKDOWN:    { bowl: 'arstadium00022', bowlScale: 0.65, palette: 'vivid',  signSet: 'sd' },
+  WRESTLEMANIA: { bowl: 'arstadium00011', bowlScale: 0.50, palette: 'vivid',  signSet: 'mania' },
+  GENERIC_2K:   { bowl: 'arstadium00029', bowlScale: 0.65, palette: 'vivid',  signSet: 'raw' }
+};
+var QUALITY = {
+  low:    { cell: 1.20, cap: 1500 },
+  medium: { cell: 0.70, cap: 3000 },
+  high:   { cell: 0.45, cap: 9000 }
+};
+var NEAR_R = 16;            // world metres — inside this radius fans get arms+shins+signs
+// Default bowl transform: rotY -90deg so the bowl's stage side (bowl -X) faces
+// Bannon's -Z entrance ramp (buildArenaStage: stageZ = -(HZ + 8.5)). v1.0 used
+// +90deg, which faced the stage gap at +Z — the wrong side, seats on the ramp.
+var DEFAULT_TRANSFORM = { scale: 0.65, rotationY: -Math.PI/2, position: [0,0,0] };
+
+// --- shirt palette: 2K crowds are COLOURFUL — bright jerseys + neutrals ---
+var SHIRT_COLORS = [
+  0xd21f2b, 0x1f4fd2, 0xf5c518, 0x1fae4e, 0xf2f2f2, 0x141414, 0xe85d9e, 0xff6a00,
+  0x7a2fd2, 0x00b8c4, 0x8a1a1a, 0x223a6e, 0xc9a227, 0x2e6b34, 0x9aa0a6, 0x5b3a29,
+  0xff3b30, 0x0a84ff, 0xffd60a, 0x30d158, 0xbf5af2, 0xff9f0a, 0x64d2ff, 0x6e6e73
+];
+var SKIN_TONES = [0x2a1a10, 0x3d2510, 0x8b5e3c, 0xc8956c, 0xe8c49a, 0x4a2010, 0xf0d0b0, 0x1a0f08];
+var HAIR_COLORS = [0x0a0a0a, 0x2a1a0a, 0x5a3a1a, 0x8a6a2a, 0xa03018, 0x888888, 0xd8d8d8];
+var PANTS_COLORS = [0x1a2a4a, 0x222222, 0x3a3a3a, 0x4a2a1a, 0x2a3a2a, 0x101418, 0x5a5a6a];
+var SIGN_TEXTS = [
+  ['BANNON!', '#ff7a1a', '#111111'], ['THIS IS\nAWESOME', '#ffffff', '#c8102e'],
+  ['YES! YES!\nYES!', '#ffd60a', '#111111'], ['HOLY $#!%', '#ffffff', '#111111'],
+  ['MVP', '#ffffff', '#0a84ff'], ['GOAT', '#111111', '#ffd60a'],
+  ["LET'S GO", '#ffffff', '#1fae4e'], ['BOO!', '#ffffff', '#5b3a29']
+];
+
+function mulberry32(seed){ var s = seed >>> 0; return function(){ s = (s + 0x6D2B79F5) >>> 0; var t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function clamp(v, a, b){ return v < a ? a : (v > b ? b : v); }
+function angDiff(a, b){ var d = a - b; while (d > Math.PI) d -= 2*Math.PI; while (d < -Math.PI) d += 2*Math.PI; return d; }
+
+// --- state ---
+var enabled = true;
+try{ if (typeof window !== 'undefined' && window.localStorage && window.localStorage.getItem('bannon_crowd_2k') === '0') enabled = false; }catch(e){}
+var quality = 'medium';
+var defId = 'RAW';
+var bowlMatrix = null;      // THREE.Matrix4 bowl-local -> world
+var bowlSource = 'default'; // 'default' | 'arena2k' | 'manual'
+var group = null;           // THREE.Group holding all crowd IMs
+var fans = [];              // per-fan records
+var ims = [];               // all InstancedMeshes (for stats + culling)
+var builtKey = '';
+var active2K = false;
+var manualHeat = 0;
+var wave = null;            // {t0, speed, dir}
+var arena2kCheckedAt = 0;
+var lastFrameT = -1;
+
+// --- crowd mode: '2k' is the DEFAULT (Mars 2026-11-20); 'kaykit' is opt-in ---
+// Persisted in localStorage 'bannon_crowd_mode' and mirrored to
+// window.BANNON_CROWD_MODE so the playability brick (PR #171) and its KayKit
+// hook see the same mode ('2k' delegates to BANNON_2K_CROWD.init).
+// 'auto' is accepted for compatibility and means the default ('2k').
+var MODE_KEY = 'bannon_crowd_mode';
+function normalizeMode(m){ return (m === 'kaykit') ? 'kaykit' : '2k'; }
+function readMode(){
+  try{
+    var m = window.localStorage && window.localStorage.getItem(MODE_KEY);
+    if (m === '2k' || m === 'kaykit' || m === 'auto') return normalizeMode(m);
+  }catch(e){}
+  try{ var w = window.BANNON_CROWD_MODE; if (w === '2k' || w === 'kaykit' || w === 'auto') return normalizeMode(w); }catch(e){}
+  return '2k';
+}
+var crowdMode = readMode();
+try{ window.BANNON_CROWD_MODE = crowdMode; }catch(e){}
+function modeIs2K(){ return crowdMode !== 'kaykit'; }
+function setCrowdMode(m){
+  if (m !== '2k' && m !== 'kaykit' && m !== 'auto') return crowdMode;
+  crowdMode = normalizeMode(m);
+  try{
+    window.BANNON_CROWD_MODE = crowdMode;
+    if (window.localStorage) window.localStorage.setItem(MODE_KEY, crowdMode);
+  }catch(e){}
+  onArenaBuilt();
+  log('crowd mode -> ' + crowdMode + (crowdMode === 'kaykit' ? ' (KayKit fantasy crowd, opt-in)' : ' (2K crowd, default)'));
+  return crowdMode;
+}
+
+function log(msg){ try{ console.log('%c[BANNON_CROWD_2K] ' + msg, 'color:#ff7a1a'); }catch(e){} }
+
+// --- canvas texture atlases -------------------------------------------------
+// Shirt atlas: 4x4 grayscale PATTERNS (white base, dark pattern) — the instance
+// colour tints them, so one atlas serves every shirt colour. No text on shirts
+// (a cylinder UV wraps text around the torso); text lives on SIGNS.
+function makeShirtAtlas(){
+  var c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  var g = c.getContext('2d');
+  var cell = 128;
+  function base(i){ var x = (i%4)*cell, y = Math.floor(i/4)*cell; g.fillStyle = '#ffffff'; g.fillRect(x, y, cell, cell); return [x, y]; }
+  function dark(){ g.fillStyle = 'rgba(20,20,20,0.55)'; }
+  base(0); // solid
+  var p = base(1); dark(); for (var i=0;i<4;i++) g.fillRect(p[0], p[1]+i*32+8, cell, 12); // h-stripes
+  p = base(2); dark(); for (i=0;i<4;i++) g.fillRect(p[0]+i*32+8, p[1], 12, cell); // v-stripes
+  p = base(3); dark(); g.fillRect(p[0], p[1]+44, cell, 40); // chest band
+  p = base(4); dark(); g.beginPath(); g.moveTo(p[0], p[1]+cell); g.lineTo(p[0]+44, p[1]); g.lineTo(p[0]+84, p[1]); g.lineTo(p[0]+40, p[1]+cell); g.closePath(); g.fill(); // sash
+  p = base(5); dark(); for (var ry=0;ry<4;ry++) for (var rx=0;rx<4;rx++) if ((rx+ry)%2===0) g.fillRect(p[0]+rx*32, p[1]+ry*32, 32, 32); // checker
+  p = base(6); dark(); for (ry=0;ry<4;ry++) for (rx=0;rx<4;rx++){ g.beginPath(); g.arc(p[0]+rx*32+16, p[1]+ry*32+16, 9, 0, 7); g.fill(); } // dots
+  p = base(7); dark(); for (i=0;i<9;i++){ g.beginPath(); g.arc(p[0]+((i*53)%110)+8, p[1]+((i*37)%110)+8, 12+((i*13)%14), 0, 7); g.fill(); } // camo blobs
+  p = base(8); dark(); g.beginPath(); g.moveTo(p[0]+14, p[1]); g.lineTo(p[0]+64, p[1]+56); g.lineTo(p[0]+114, p[1]); g.lineTo(p[0]+114, p[1]+18); g.lineTo(p[0]+64, p[1]+74); g.lineTo(p[0]+14, p[1]+18); g.closePath(); g.fill(); // jersey V
+  p = base(9); dark(); g.fillRect(p[0], p[1]+88, cell, 40); // bottom band
+  p = base(10); g.fillStyle = 'rgba(20,20,20,0.35)'; g.fillRect(p[0]+64, p[1], 64, cell); // two-tone
+  p = base(11); dark(); for (i=0;i<5;i++){ g.beginPath(); g.arc(p[0]+64, p[1]+64, 14+i*11, i*0.9, i*0.9+3.6); g.lineWidth = 7; g.strokeStyle = 'rgba(20,20,20,0.4)'; g.stroke(); } // tie-dye arcs
+  p = base(12); dark(); g.beginPath(); for (i=0;i<=8;i++){ var zx = p[0]+i*16, zy = p[1]+((i%2===0)?30:70); if (i===0) g.moveTo(zx, zy); else g.lineTo(zx, zy); } g.lineWidth = 8; g.strokeStyle = 'rgba(20,20,20,0.5)'; g.stroke(); // zigzag
+  base(13); base(14); base(15); // more solids (most fans wear plain shirts)
+  var tex = new THREE.CanvasTexture(c);
+  return tex;
+}
+function makeSignAtlas(){
+  var c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+  var g = c.getContext('2d');
+  var cw = 256, ch = 256;
+  SIGN_TEXTS.forEach(function(s, i){
+    var x = (i%4)*cw, y = Math.floor(i/4)*ch;
+    g.fillStyle = s[1]; g.fillRect(x, y, cw, ch);
+    g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 6; g.strokeRect(x+3, y+3, cw-6, ch-6);
+    g.fillStyle = s[2]; g.textAlign = 'center'; g.textBaseline = 'middle';
+    var lines = s[0].split('\n');
+    g.font = 'bold ' + (lines.length > 1 ? 44 : 52) + 'px Arial, sans-serif';
+    lines.forEach(function(ln, li){ g.fillText(ln, x+cw/2, y+ch/2 + (li-(lines.length-1)/2)*54); });
+  });
+  return new THREE.CanvasTexture(c);
+}
+// Per-instance atlas cell: inject an instanced attribute + UV offset into the
+// material's vertex shader. If the chunk anchor is missing the patch no-ops
+// (flagged on the material) and the mesh still renders (full atlas = cell 0 look).
+function patchAtlasMaterial(mat, cols, rows){
+  try{
+    mat.onBeforeCompile = function(sh){
+      if (sh.vertexShader.indexOf('#include <uv_vertex>') === -1){ mat.userData.atlasPatched = false; return; }
+      sh.vertexShader = 'attribute float aPattern;\n' + sh.vertexShader.replace(
+        '#include <uv_vertex>',
+        '#include <uv_vertex>\n#ifdef USE_UV\n vUv = vec2(vUv.x/' + cols + '.0 + mod(aPattern,' + cols + '.0)/' + cols + '.0, vUv.y/' + rows + '.0 + floor(aPattern/' + cols + '.0)/' + rows + '.0);\n#endif');
+      mat.userData.atlasPatched = true;
+    };
+  }catch(e){ try{ mat.userData.atlasPatched = false; }catch(_){} }
+  return mat;
+}
+
+// --- bowl transform ---------------------------------------------------------
+function computeBowlMatrix(){
+  var def = CROWD_DEFS[defId] || CROWD_DEFS.GENERIC_2K;
+  var m = new THREE.Matrix4();
+  var q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, DEFAULT_TRANSFORM.rotationY, 0));
+  m.compose(new THREE.Vector3(0, 0, 0), q, new THREE.Vector3(def.bowlScale, def.bowlScale, def.bowlScale));
+  return m;
+}
+// Adopt the ARENA lane's bowl transform when it appears (polled + event-driven).
+// The ARENA lane never implemented getBowlTransform/bowlObject — so the fallback
+// finds its attached group by name (BANNON_2K_<PRESET> under arenaGroup) and
+// adopts its world matrix. That group sits at the bowl's native transform
+// (scale 1, rotation 0, y=-0.85), so the crowd seats itself ON the real 2K bowl
+// tiers instead of floating at the 0.65 default scale.
+function pollArena2K(now){
+  if (now - arena2kCheckedAt < 1000) return false;
+  arena2kCheckedAt = now;
+  try{
+    var A = window.BANNON_ARENA_2K;
+    var m = null;
+    if (A){
+      if (A.bowlObject && A.bowlObject.matrixWorld) { A.bowlObject.updateMatrixWorld(true); m = A.bowlObject.matrixWorld.clone(); }
+      else if (typeof A.getBowlTransform === 'function') {
+        var t = A.getBowlTransform();
+        if (t && t.isMatrix4) m = t.clone();
+        else if (t) {
+          var pos = t.position || [0,0,0];
+          var qq = t.quaternion ? new THREE.Quaternion(t.quaternion[0], t.quaternion[1], t.quaternion[2], t.quaternion[3])
+                                : new THREE.Quaternion().setFromEuler(new THREE.Euler(0, t.rotationY || 0, 0));
+          var sc = (typeof t.scale === 'number') ? t.scale : 1;
+          m = new THREE.Matrix4().compose(new THREE.Vector3(pos[0], pos[1], pos[2]), qq, new THREE.Vector3(sc, sc, sc));
+        }
+      }
+    }
+    if (!m){
+      var ag = null;
+      try{ ag = (typeof arenaGroup !== 'undefined' && arenaGroup) ? arenaGroup : window.arenaGroup; }catch(e){}
+      if (ag){
+        var found = null;
+        ag.traverse(function(o){ if (!found && o.name && o.name.indexOf('BANNON_2K_') === 0) found = o; });
+        if (found){ found.updateMatrixWorld(true); m = found.matrixWorld.clone(); }
+      }
+    }
+    if (m && (!bowlMatrix || !m.equals(bowlMatrix))){
+      bowlMatrix = m; bowlSource = 'arena2k';
+      updateStageDir();
+      log('adopted ARENA-lane bowl transform (scale ' + matrixScale(m).toFixed(3) + ') — re-seating');
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
+function matrixScale(m){
+  var e = m.elements;
+  return Math.sqrt(e[0]*e[0] + e[1]*e[1] + e[2]*e[2]);
+}
+
+// --- stage direction (world): bowl-local -X through the bowl matrix ---------
+// Default (-Z): Bannon's procedural stage + ramp. Arena lane (rotation 0):
+// -X, the 2K bowl's own entrance side. The floor-seat corridor follows it, so
+// the entrance path stays clear in both cases.
+var stageDir = { x: 0, z: -1 };
+function updateStageDir(){
+  try{
+    if (!bowlMatrix){ stageDir = { x: 0, z: -1 }; return; }
+    // STRIP THE SCALE FIRST: Quaternion.setFromRotationMatrix assumes an
+    // orthonormal matrix, but the bowl matrix carries a uniform scale
+    // (0.65/0.50) — extracting from the scaled matrix corrupts the rotation
+    // (it read -67deg instead of -90deg for the 0.50 WM scale, which tilted
+    // the floor corridor 22deg off the real ramp and let 70 WM fans through
+    // — caught by the harness 2026-11-20). decompose() separates the true
+    // rotation from the scale.
+    var pos = new THREE.Vector3(), q = new THREE.Quaternion(), scl = new THREE.Vector3();
+    bowlMatrix.decompose(pos, q, scl);
+    var v = new THREE.Vector3(-1, 0, 0).applyQuaternion(q);
+    var len = Math.hypot(v.x, v.z) || 1;
+    stageDir = { x: v.x/len, z: v.z/len };
+  }catch(e){ stageDir = { x: 0, z: -1 }; }
+}
+
+// --- seat generation (bowl-local -> world) ----------------------------------
+function tierSeats(profile, tierName, seatStepLocal, rowStepLocal, R){
+  var tier = profile[tierName];
+  var seats = [];
+  for (var r = tier.rMin; r <= tier.rMax; r += rowStepLocal){
+    var y = tier.yAt(r);
+    var arcLen = 2*Math.PI*r;
+    var n = Math.max(8, Math.floor(arcLen / seatStepLocal));
+    for (var i=0;i<n;i++){
+      var a = (i + 0.5 + (R()-0.5)*0.5) / n * 2*Math.PI;
+      // stage gap: no seats on the stage side (bowl -X, angle PI)
+      if (tier.stageGap > 0 && Math.abs(angDiff(a, Math.PI)) < tier.stageGap) continue;
+      var rr = r + (R()-0.5)*rowStepLocal*0.3;
+      var x = rr*Math.cos(a), z = rr*Math.sin(a);
+      // centre aisles on the +/-Z sides
+      if (tier.aisles && Math.abs(x) < 1.3 && Math.abs(z) > 30) continue;
+      if (R() < 0.03) continue; // no-shows
+      seats.push({ lx: x, ly: y, lz: z, tier: tierName, r: rr });
+    }
+  }
+  return seats;
+}
+function floorSeats(worldRMin, worldRMax, R){
+  var seats = [];
+  for (var r = worldRMin; r <= worldRMax; r += 0.85){
+    var n = Math.max(12, Math.floor(2*Math.PI*r / 0.62));
+    for (var i=0;i<n;i++){
+      var a = (i + 0.5 + (R()-0.5)*0.4) / n * 2*Math.PI;
+      var x = r*Math.cos(a), z = r*Math.sin(a);
+      // keep the ENTRANCE corridor clear along the stage direction: default -Z
+      // (Bannon's ramp runs up -Z at x in [-1.3,1.3] — buildArenaStage); arena
+      // lane: -X, the 2K bowl's own entrance side. v1.0 guarded +Z, so fans
+      // stood on the ramp. along = distance toward the stage, cross = offset
+      // from the entrance centreline.
+      var along = x*stageDir.x + z*stageDir.z;
+      var cross = -x*stageDir.z + z*stageDir.x;
+      if (along > 3.0 && Math.abs(cross) < 2.2) continue;
+      if (R() < 0.03) continue;
+      seats.push({ wx: x, wy: 0, wz: z, tier: 'floor', r: r });
+    }
+  }
+  return seats;
+}
+// Stride-sample a tier's seats down to a quota, spreading the fill evenly so the
+// whole tier reads as occupied instead of front-full / back-empty.
+function quotaSeats(seats, quota, R){
+  if (seats.length <= quota){ seats.forEach(function(s){ s._picked = true; }); return seats; }
+  var out = [];
+  var stride = seats.length / quota;
+  for (var k=0;k<quota;k++){
+    var idx = Math.floor(k*stride + R()*Math.min(stride, 1));
+    if (idx < seats.length && !seats[idx]._picked){ seats[idx]._picked = true; out.push(seats[idx]); }
+  }
+  return out;
+}
+function generateSeats(){
+  var def = CROWD_DEFS[defId] || CROWD_DEFS.GENERIC_2K;
+  var profile = BOWL_PROFILES[def.bowl] || BOWL_PROFILES.arstadium00029;
+  var q = QUALITY[quality] || QUALITY.medium;
+  var scale = matrixScale(bowlMatrix);
+  var R = mulberry32(20261120);
+  // seat cell in bowl-local units (world cell / bowl scale)
+  var cellLocal = Math.sqrt(q.cell) / scale;
+  var lower = tierSeats(profile, 'lower', cellLocal, cellLocal, R);
+  var upper = tierSeats(profile, 'upper', cellLocal, cellLocal, R);
+  var floorOuter = profile.lower.rMin * scale - 0.8;
+  var floor = (floorOuter > 5.4) ? floorSeats(5.0, Math.min(floorOuter, 15.2), R) : floorSeats(5.0, 5.9, R);
+  // budget split across tiers, then redistribute unused budget nearest-first
+  var cap = q.cap;
+  var quotas = { floor: Math.floor(cap*0.12), lower: Math.floor(cap*0.48), upper: Math.floor(cap*0.40) };
+  var picked = { floor: quotaSeats(floor, quotas.floor, R), lower: quotaSeats(lower, quotas.lower, R), upper: quotaSeats(upper, quotas.upper, R) };
+  var used = picked.floor.length + picked.lower.length + picked.upper.length;
+  if (used < cap){
+    var rest = [];
+    // leftover seats from any tier, nearest rows first
+    [['floor', floor], ['lower', lower], ['upper', upper]].forEach(function(pair){
+      pair[1].forEach(function(s){ if (!s._picked) rest.push(s); });
+    });
+    rest.sort(function(a, b){ return a.r - b.r; });
+    var need = cap - used;
+    for (var i=0;i<rest.length && need>0;i++){ picked[rest[i].tier].push(rest[i]); need--; }
+  }
+  var all = picked.floor.concat(picked.lower, picked.upper);
+  // transform bowl-local seats to world; floor seats are already world
+  var v = new THREE.Vector3();
+  var seats = [];
+  all.forEach(function(s){
+    var wx, wy, wz;
+    if (s.tier === 'floor'){ wx = s.wx; wy = s.wy; wz = s.wz; }
+    else { v.set(s.lx, s.ly, s.lz).applyMatrix4(bowlMatrix); wx = v.x; wy = v.y; wz = v.z; }
+    seats.push({ x: wx, y: wy, z: wz, tier: s.tier, rWorld: Math.hypot(wx, wz), angle: Math.atan2(wz, wx) });
+  });
+  return seats;
+}
+
+// --- build (the AudienceLab "bake": defs + shirts -> instanced crowd) --------
+var PARTS = ['torso', 'head', 'hair', 'thigh', 'shin', 'arm', 'sign', 'phone'];
+function sectorOf(x, z){ return Math.min(3, Math.floor((Math.atan2(z, x) + Math.PI) / (Math.PI/2))); }
+
+function disposeCrowd(){
+  if (group && group.parent) group.parent.remove(group);
+  ims.forEach(function(im){ try{ if (im.geometry) im.geometry.dispose(); if (im.material && im.material.map && im.material.map.dispose) im.material.map.dispose(); if (im.material) im.material.dispose(); }catch(e){} });
+  group = null; ims = []; fans = []; builtKey = '';
+}
+function currentKey(){
+  var s = bowlMatrix ? matrixScale(bowlMatrix).toFixed(3) : 'none';
+  return [defId, quality, s, bowlSource, (typeof arenaIdx !== 'undefined' ? arenaIdx : '?')].join('|');
+}
+function build(){
+  if (typeof THREE === 'undefined') return false;
+  var key = currentKey();
+  if (group && key === builtKey) return true; // already built for this arena/def
+  disposeCrowd();
+  var seats = generateSeats();
+  var R = mulberry32(777001);
+  var shirtTex = makeShirtAtlas();
+  var signTex = makeSignAtlas();
+  // geometries — one per part kind (cloned per sector for the bounding sphere)
+  var geos = {
+    torso: new THREE.CylinderGeometry(0.16, 0.19, 0.55, 10),
+    head:  new THREE.SphereGeometry(0.11, 7, 5),
+    hair:  new THREE.SphereGeometry(0.118, 7, 5, 0, Math.PI*2, 0, 1.9),
+    thigh: new THREE.CylinderGeometry(0.065, 0.06, 0.42, 6),
+    shin:  new THREE.CylinderGeometry(0.055, 0.05, 0.42, 6),
+    arm:   new THREE.CylinderGeometry(0.045, 0.04, 1, 6),
+    sign:  new THREE.PlaneGeometry(1, 0.62),
+    phone: new THREE.BoxGeometry(1, 1, 1)
+  };
+  geos.arm.translate(0, -0.5, 0); // pivot at the shoulder (top of the cylinder)
+  var mats = {
+    torso: patchAtlasMaterial(new THREE.MeshBasicMaterial({ map: shirtTex }), 4, 4),
+    head:  new THREE.MeshBasicMaterial({ color: 0xffffff }),
+    hair:  new THREE.MeshBasicMaterial({ color: 0xffffff }),
+    thigh: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+    shin:  new THREE.MeshBasicMaterial({ color: 0xffffff }),
+    arm:   new THREE.MeshBasicMaterial({ color: 0xffffff }),
+    sign:  patchAtlasMaterial(new THREE.MeshBasicMaterial({ map: signTex, side: THREE.DoubleSide }), 4, 2),
+    phone: new THREE.MeshBasicMaterial({ color: 0xffffff })
+  };
+  // per-fan spec: which parts, where (world), what colour — then baked into IMs
+  var spec = { torso: [], head: [], hair: [], thigh: [], shin: [], arm: [], sign: [], phone: [] };
+  var M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(),
+      P = new THREE.Vector3(), S = new THREE.Vector3(), UP = new THREE.Vector3(0,1,0);
+  var tmpV = new THREE.Vector3();
+  seats.forEach(function(seat, si){
+    var s = 0.92 + R()*0.16;                    // fan scale (height/width jitter)
+    var yaw = Math.atan2(-seat.x, -seat.z);     // face the ring centre
+    var qYaw = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0));
+    var hip = new THREE.Vector3(seat.x, seat.y + 0.42*s, seat.z);
+    var near = seat.rWorld <= NEAR_R;
+    var shirt = SHIRT_COLORS[Math.floor(R()*SHIRT_COLORS.length)];
+    var skin = SKIN_TONES[Math.floor(R()*SKIN_TONES.length)];
+    var pants = PANTS_COLORS[Math.floor(R()*PANTS_COLORS.length)];
+    var hairC = HAIR_COLORS[Math.floor(R()*HAIR_COLORS.length)];
+    var bald = R() < 0.15;
+    var pattern = Math.floor(R()*16);
+    var fan = { seat: seat, scale: s, yaw: yaw, qYaw: qYaw, hip: hip, near: near,
+                ph: R()*Math.PI*2, sp: 0.8 + R()*2.0, cheerAt: 0.25 + R()*0.6,
+                angle: seat.angle, parts: {}, armL: null, armR: null };
+    // local offset (fan faces +Z) -> world, scaled
+    function off(lx, ly, lz){
+      tmpV.set(lx*s, ly*s, lz*s).applyQuaternion(qYaw);
+      return new THREE.Vector3(hip.x + tmpV.x, hip.y + tmpV.y, hip.z + tmpV.z);
+    }
+    function qFor(rx, rz){
+      var qx = new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, 0, 0));
+      var qz = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, rz));
+      return qYaw.clone().multiply(qx).multiply(qz);
+    }
+    var sec = sectorOf(seat.x, seat.z);
+    function add(kind, pos, quat, sx, sy, sz, col, lum, patternIdx){
+      spec[kind].push({ sec: sec, pos: pos, quat: quat, sx: sx, sy: sy, sz: sz,
+                        col: col, lum: lum, pattern: (patternIdx === undefined ? 0 : patternIdx), fan: fan });
+    }
+    var lumT = 0.85 + R()*0.3;
+    add('torso', off(0, 0.28, 0), qFor(0.06, 0), s, s, s, shirt, lumT, pattern);
+    add('head',  off(0, 0.72, 0.02), qYaw, s, s, s, skin, 0.9 + R()*0.2, 0);
+    add('hair',  off(0, 0.75, -0.01), qFor(-0.15, 0), s, s*0.75, s, hairC, 1.0, 0);
+    if (bald){ var _h = spec.hair[spec.hair.length-1]; _h.sx = 0.001; _h.sy = 0.001; _h.sz = 0.001; } // bald: shrink the hair instance to nothing
+    add('thigh', off(-0.10, -0.02, 0.21), qFor(Math.PI/2, 0), s, s, s, pants, 0.9, 0);
+    add('thigh', off( 0.10, -0.02, 0.21), qFor(Math.PI/2, 0), s, s, s, pants, 0.9, 0);
+    if (near){
+      add('shin', off(-0.10, -0.23, 0.42), qYaw, s, s, s, pants, 0.85, 0);
+      add('shin', off( 0.10, -0.23, 0.42), qYaw, s, s, s, pants, 0.85, 0);
+      // arms: rest pose (down, slightly forward, slight splay); animated per frame
+      var shL = off(0.22, 0.50, 0), shR = off(-0.22, 0.50, 0);
+      var aL = { sec: sec, pos: shL, quat: qFor(-0.35, 0.20), sx: s, sy: 0.55*s, sz: s, col: shirt, lum: lumT, pattern: pattern, fan: fan, side: 1, lastAng: -0.35, lastSpl: 0.20 };
+      var aR = { sec: sec, pos: shR, quat: qFor(-0.35, -0.20), sx: s, sy: 0.55*s, sz: s, col: shirt, lum: lumT, pattern: pattern, fan: fan, side: -1, lastAng: -0.35, lastSpl: -0.20 };
+      spec.arm.push(aL); spec.arm.push(aR);
+      fan.armL = aL; fan.armR = aR;
+      fan.shoulderL = shL; fan.shoulderR = shR;
+      if (R() < 0.06) add('sign', off(0, 1.08, 0.15), qFor(-0.15, 0), 0.55, 0.55, 1, 0xffffff, 1.0, Math.floor(R()*8));
+    }
+    if (R() < 0.08) add('phone', off((R()<0.5?-0.15:0.15), 0.62, 0.28), qYaw, 0.07, 0.12, 0.015, 0xffffff, 2.5, 0);
+    fans.push(fan);
+  });
+  // bake the spec into sector-split InstancedMeshes (same culling trick as v152)
+  group = new THREE.Group();
+  group.name = 'BANNON_CROWD_2K';
+  var C = new THREE.Color();
+  PARTS.forEach(function(kind){
+    var bySec = {};
+    spec[kind].forEach(function(it){ (bySec[it.sec] = bySec[it.sec] || []).push(it); });
+    for (var sec in bySec){
+      var list = bySec[sec];
+      var geo = geos[kind].clone();
+      var im = new THREE.InstancedMesh(geo, mats[kind], list.length);
+      var patterns = new Float32Array(list.length);
+      var cx=0, cy=0, cz=0, maxS=0;
+      list.forEach(function(it, i){
+        M.compose(it.pos, it.quat, S.set(it.sx, it.sy, it.sz));
+        im.setMatrixAt(i, M);
+        C.set(it.col).multiplyScalar(it.lum);
+        im.setColorAt(i, C);
+        patterns[i] = it.pattern;
+        // per-part record for the per-frame bob (matrix element 13 = translation Y)
+        if (kind === 'arm'){ it.im = im; it.i = i; it.baseY = it.pos.y; }
+        else {
+          var rec = { im: im, i: i, baseY: it.pos.y };
+          if (!it.fan.parts[kind]) it.fan.parts[kind] = [];
+          it.fan.parts[kind].push(rec);
+        }
+        cx += it.pos.x; cy += it.pos.y; cz += it.pos.z;
+        maxS = Math.max(maxS, it.sx, it.sy, it.sz);
+      });
+      if (kind === 'torso' || kind === 'sign'){
+        geo.setAttribute('aPattern', new THREE.InstancedBufferAttribute(patterns, 1));
+      }
+      cx /= list.length; cy /= list.length; cz /= list.length;
+      var r2 = 0;
+      list.forEach(function(it){ var d2 = (it.pos.x-cx)*(it.pos.x-cx) + (it.pos.y-cy)*(it.pos.y-cy) + (it.pos.z-cz)*(it.pos.z-cz); if (d2 > r2) r2 = d2; });
+      geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, cy, cz), Math.sqrt(r2) + maxS*1.8 + 0.5);
+      im.instanceMatrix.needsUpdate = true;
+      if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      im.frustumCulled = true;
+      group.add(im);
+      ims.push(im);
+    }
+  });
+  var parent = null;
+  try{ parent = (typeof arenaGroup !== 'undefined' && arenaGroup) ? arenaGroup : ((typeof scene !== 'undefined' && scene) ? scene : null); }catch(e){ parent = null; }
+  if (!parent && typeof window !== 'undefined' && window.arenaGroup) parent = window.arenaGroup;
+  if (!parent) { disposeCrowd(); return false; }
+  parent.add(group);
+  builtKey = key;
+  var nearCount = fans.filter(function(f){ return f.near; }).length;
+  log('baked ' + fans.length + ' fans (' + nearCount + ' near/articulated, ' + (fans.length-nearCount) + ' far) in ' + ims.length + ' instanced meshes — def ' + defId + ' / ' + quality + ' / bowl ' + (CROWD_DEFS[defId]||{}).bowl + ' @' + matrixScale(bowlMatrix).toFixed(2) + ' (' + bowlSource + ')');
+  return true;
+}
+
+// --- per-frame animation ----------------------------------------------------
+// Bob: write translation-Y straight into instance matrices (v152 trick — no
+// recompose). Arms: full recompose, but only for fans whose arm angle actually
+// moved this frame, and only on alternating frames (30 Hz is plenty for a crowd).
+var _cullFrus = null, _cullM4 = null, _cullSph = null;
+var _frame = 0;
+function ensureCull(){
+  if (!_cullFrus){ _cullFrus = new THREE.Frustum(); _cullM4 = new THREE.Matrix4(); _cullSph = new THREE.Sphere(); }
+}
+function heatNow(){
+  var h = 0;
+  try{ h = Math.max(h, window.__crowdHype || 0); }catch(e){}
+  try{ if (window.Crowd && typeof window.Crowd.momentum === 'number') h = Math.max(h, (window.Crowd.momentum - 50) / 100); }catch(e){}
+  h = Math.max(h, manualHeat);
+  return clamp(h, 0, 1);
+}
+function update(t){
+  if (!group || !group.visible) return;
+  if (t === lastFrameT) return; // never double-step a frame (wrap + rAF guard)
+  lastFrameT = t;
+  _frame++;
+  if (manualHeat > 0) manualHeat = Math.max(0, manualHeat - 0.008);
+  var heat = heatNow();
+  // the WAVE: a travelling front around the bowl — fans near the front jump
+  var waveAngle = null;
+  if (wave){
+    waveAngle = (wave.dir * (t - wave.t0) * wave.speed) % (Math.PI*2);
+    if (waveAngle < 0) waveAngle += Math.PI*2;
+  }
+  // frustum-test each sector bank once; hidden banks skip all writes + uploads
+  try{
+    ensureCull();
+    if (typeof camera !== 'undefined' && camera){
+      _cullM4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      if (_cullFrus.setFromProjectionMatrix) _cullFrus.setFromProjectionMatrix(_cullM4); else _cullFrus.setFromMatrix(_cullM4);
+      for (var ci=0; ci<ims.length; ci++){
+        var im = ims[ci];
+        if (im.geometry.boundingSphere){ _cullSph.copy(im.geometry.boundingSphere).applyMatrix4(im.matrixWorld); im.__vis = _cullFrus.intersectsSphere(_cullSph); }
+        else im.__vis = true;
+      }
+    } else { for (var cj=0; cj<ims.length; cj++) ims[cj].__vis = true; }
+  }catch(e){ for (var ck=0; ck<ims.length; ck++) ims[ck].__vis = true; }
+  var amp = 0.02 + heat*0.22;           // out of their seats on a big moment
+  var spd = 1 + heat*1.2;
+  var armsThisFrame = (_frame % 2 === 0);
+  var M = new THREE.Matrix4(), Q = new THREE.Quaternion(), QX = new THREE.Quaternion(),
+      QZ = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3();
+  for (var fi=0; fi<fans.length; fi++){
+    var f = fans[fi];
+    var localHeat = heat;
+    if (waveAngle !== null){
+      var dAng = Math.abs(angDiff(f.angle, waveAngle));
+      if (dAng < 0.45) localHeat = Math.max(localHeat, 1 - dAng/0.45);
+    }
+    var cheer = clamp((localHeat - f.cheerAt) * 3.0, 0, 1);
+    var dy = Math.sin(t*f.sp*spd + f.ph) * amp * (0.35 + 0.65*cheer);
+    // bob the whole fan (they jump out of their seats at high heat; at low
+    // heat the 2 cm bounce reads as idle swaying) — matrix element 13, no recompose
+    var parts = f.parts;
+    for (var kind in parts){
+      var list = parts[kind];
+      for (var pi=0; pi<list.length; pi++){
+        var rec = list[pi];
+        if (rec.im.__vis === false) continue;
+        rec.im.instanceMatrix.array[rec.i*16+13] = rec.baseY + dy;
+      }
+    }
+    // arms: rest -> up as the fan cheers, waving at full cheer
+    if (f.near && armsThisFrame && (f.armL || f.armR)){
+      var target = -0.35 + cheer*(Math.PI + 0.35);   // -0.35 rest .. ~PI up
+      if (cheer > 0.6) target += Math.sin(t*6 + f.ph)*0.35*cheer; // wave
+      var splay = 0.20 + cheer*0.30;
+      [f.armL, f.armR].forEach(function(a){
+        if (!a || a.im.__vis === false) return;
+        if (Math.abs(target - a.lastAng) < 0.01 && Math.abs(splay - Math.abs(a.lastSpl)) < 0.01 && Math.abs(dy - (a._bobbed || 0)) < 0.002) return;
+        a.lastAng = target; a.lastSpl = splay * a.side; a._bobbed = dy;
+        QX.setFromEuler(E.set(target, 0, 0));
+        QZ.setFromEuler(E.set(0, 0, splay * a.side));
+        Q.copy(f.qYaw).multiply(QX).multiply(QZ);
+        P.set(a.pos.x, a.pos.y + dy, a.pos.z);
+        S.set(a.sx, a.sy, a.sz);
+        M.compose(P, Q, S);
+        a.im.setMatrixAt(a.i, M);
+      });
+    }
+  }
+  for (var ui=0; ui<ims.length; ui++){ if (ims[ui].__vis !== false) ims[ui].instanceMatrix.needsUpdate = true; }
+  // pick up the ARENA lane's bowl if it appears late (cheap 1s poll)
+  try{ if (pollArena2K(Date.now())){ if (active2K) { build(); } } }catch(e){}
+}
+
+// --- old crowd / KayKit swap -------------------------------------------------
+function setOldCrowdVisible(v){
+  try{
+    var list = window.__crowdIMs || [];
+    for (var i=0;i<list.length;i++) list[i].visible = v;
+  }catch(e){}
+  try{
+    var K = window.BANNON_KAYKIT;
+    if (K && K.members) for (var j=0;j<K.members.length;j++){ if (K.members[j].group) K.members[j].group.visible = v; }
+  }catch(e){}
+}
+function arenaNameNow(){
+  try{
+    if (typeof ARENAS !== 'undefined' && typeof arenaIdx !== 'undefined' && ARENAS[arenaIdx]) return ARENAS[arenaIdx];
+  }catch(e){}
+  try{ var el = document.getElementById('arenaName'); if (el && el.textContent) return el.textContent; }catch(e){}
+  return '';
+}
+var ARENA_2K_RE = /2K|RAW|SMACKDOWN|WRESTLEMANIA|NXT|TAKEOVER|ROYAL RUMBLE|SUMMERSLAM|SURVIVOR|MONEY IN THE BANK|ELIMINATION CHAMBER|BACKLASH|EXTREME RULES|PAYBACK|FASTLANE|CLASH|CROWN JEWEL/i;
+function detect2K(){
+  try{ if (window.BANNON_CROWD_2K_FORCE === true) return true; if (window.BANNON_CROWD_2K_FORCE === false) return false; }catch(e){}
+  // v1.1.0: the 2K crowd is the DEFAULT in EVERY arena (Mars 2026-11-20) — the
+  // arena-name gate is gone. Only the crowd mode opts out (KayKit).
+  return modeIs2K();
+}
+function detectDef(){
+  var n = arenaNameNow();
+  if (/WRESTLEMANIA|WM\d|ROYAL RUMBLE|SUMMERSLAM/i.test(n)) return 'WRESTLEMANIA';
+  if (/SMACKDOWN/i.test(n)) return 'SMACKDOWN';
+  if (/RAW/i.test(n)) return 'RAW';
+  try{ var A = window.BANNON_ARENA_2K; if (A && A.def && CROWD_DEFS[A.def]) return A.def; }catch(e){}
+  return 'RAW';
+}
+function onArenaBuilt(){
+  patchKaykitSlots(); // backstop (also runs at install time)
+  var is2K = enabled && detect2K();
+  active2K = is2K;
+  if (is2K){
+    defId = detectDef();
+    // pick up the ARENA lane's bowl transform before seating (not just on the 1s poll)
+    try{ arena2kCheckedAt = 0; pollArena2K(Date.now()); }catch(e){}
+    if (!bowlMatrix) bowlMatrix = computeBowlMatrix();
+    else if (bowlSource === 'default') bowlMatrix = computeBowlMatrix(); // def may have changed the scale
+    updateStageDir();
+    setOldCrowdVisible(false);
+    if (build()){
+      if (group) group.visible = true;
+    }
+  } else {
+    if (group) group.visible = false;
+    setOldCrowdVisible(true);
+  }
+}
+
+// --- KayKit ramp fix (brick-side, version-agnostic) --------------------------
+// The KayKit front row puts two figures ON Bannon's -Z entrance ramp (slots
+// x≈±0.75, z=-6 — the ramp runs z -3..-12 at |x|<1.3). Move any slot in the
+// ramp corridor out to the sides — in place, before first placement. Works with
+// both the original KayKit and the playability rework (same K.slots shape), so
+// it survives PR #171 either way. Runs once (flag on the slots array).
+function patchKaykitSlots(){
+  try{
+    var K = window.BANNON_KAYKIT;
+    if (!K || !K.slots || K.slots.__crowd2kPatched) return;
+    var moved = 0;
+    K.slots.forEach(function(s){
+      if (s.z < -3.0 && Math.abs(s.x) < 2.2){ s.x = (s.x < 0 ? -1 : 1) * 2.6; moved++; }
+    });
+    K.slots.__crowd2kPatched = true;
+    if (moved) log('moved ' + moved + ' KayKit slot(s) off the entrance ramp');
+  }catch(e){}
+}
+
+// --- hooks (wrapping only — no engine edits) ---------------------------------
+function installHooks(){
+  // buildArena: after every arena build, decide 2K crowd vs old crowd
+  try{
+    if (typeof window.buildArena === 'function' && !window.buildArena.__crowd2k){
+      var _origBuild = window.buildArena;
+      var wrappedBuild = function(){ var r = _origBuild.apply(this, arguments); try{ onArenaBuilt(); }catch(e){ try{ console.warn('[crowd2k] onArenaBuilt failed', e); }catch(_){} } return r; };
+      wrappedBuild.__crowd2k = true;
+      window.buildArena = wrappedBuild;
+    }
+  }catch(e){}
+  // updateArenaAnim: per-frame crowd animation (rAF fallback if the wrap fails)
+  var wrappedAnim = false;
+  try{
+    if (typeof window.updateArenaAnim === 'function' && !window.updateArenaAnim.__crowd2k){
+      var _origAnim = window.updateArenaAnim;
+      var wAnim = function(t){ var r = _origAnim.apply(this, arguments); try{ update(t); }catch(e){} return r; };
+      wAnim.__crowd2k = true;
+      window.updateArenaAnim = wAnim;
+      wrappedAnim = true;
+    }
+  }catch(e){}
+  if (!wrappedAnim){
+    try{
+      var rafT0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      (function rafLoop(){
+        try{
+          var now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+          update((now - rafT0)/1000);
+        }catch(e){}
+        try{ requestAnimationFrame(rafLoop); }catch(_){}
+      })();
+    }catch(e){}
+  }
+  // crowdReaction: a huge pop sometimes starts a stadium wave
+  try{
+    if (typeof window.crowdReaction === 'function' && !window.crowdReaction.__crowd2k){
+      var _origReact = window.crowdReaction;
+      var wReact = function(intensity){
+        var r = _origReact.apply(this, arguments);
+        try{
+          if (active2K && intensity > 0.9 && !wave && Math.random() < 0.3) startWave();
+        }catch(e){}
+        return r;
+      };
+      wReact.__crowd2k = true;
+      window.crowdReaction = wReact;
+    }
+  }catch(e){}
+  // Crowd.updateMomentum: momentum feeds crowd heat (read live in heatNow; the
+  // wrap exists so a future lane can add momentum-driven chants without edits)
+  try{
+    if (window.Crowd && typeof window.Crowd.updateMomentum === 'function' && !window.Crowd.updateMomentum.__crowd2k){
+      var _origMom = window.Crowd.updateMomentum;
+      var wMom = function(delta){ var r = _origMom.apply(this, arguments); return r; };
+      wMom.__crowd2k = true;
+      window.Crowd.updateMomentum = wMom;
+    }
+  }catch(e){}
+  // KayKit: no fantasy figures on the front row in 2K arenas — hide members as
+  // soon as they populate (no flash), and skip mixer work while hidden.
+  try{
+    var K = window.BANNON_KAYKIT;
+    if (K){
+      if (typeof K._populate === 'function' && !K._populate.__crowd2k){
+        var _origPop = K._populate;
+        var wPop = function(arenaGroupArg, loaded){
+          var r = _origPop.apply(this, arguments);
+          try{ if (active2K) for (var i=0;i<K.members.length;i++){ if (K.members[i].group) K.members[i].group.visible = false; } }catch(e){}
+          return r;
+        };
+        wPop.__crowd2k = true;
+        K._populate = wPop;
+      }
+      if (typeof K.update === 'function' && !K.update.__crowd2k){
+        var _origKUp = K.update;
+        var wKUp = function(t, dt){ if (active2K) return; return _origKUp.apply(this, arguments); };
+        wKUp.__crowd2k = true;
+        K.update = wKUp;
+      }
+    }
+  }catch(e){}
+  // ARENA lane late-arrival event
+  try{
+    window.addEventListener('bannon:arena2k-ready', function(){
+      try{ arena2kCheckedAt = 0; if (pollArena2K(Date.now()) && active2K) build(); }catch(e){}
+    });
+  }catch(e){}
+}
+
+// --- wave --------------------------------------------------------------------
+function startWave(dir, speed){
+  var now = (typeof performance !== 'undefined' && performance.now) ? performance.now()/1000 : Date.now()/1000;
+  // wave phase uses the same clock as update(t); anchor to the last frame time
+  wave = { t0: (lastFrameT >= 0 ? lastFrameT : now), speed: speed || 0.9, dir: dir || 1 };
+  log('stadium wave started');
+}
+function stopWave(){ wave = null; }
+
+// --- crowd picker (menu overlay, never during a live match) ------------------
+// Same pattern as the UI themes picker: play-menu tile + pause-menu button,
+// full-screen overlay, Escape closes. Two choices: the 2K crowd (default) or
+// the KayKit fantasy crowd (opt-in). Switching rebuilds the crowd immediately.
+var PICKER_ID = 'bannonCrowdPicker';
+var _pickerFrom = null;
+function pickerEl(){
+  var el = document.getElementById(PICKER_ID);
+  if (el) return el;
+  el = document.createElement('div');
+  el.id = PICKER_ID;
+  el.style.cssText = 'display:none;position:fixed;inset:0;z-index:99991;background:linear-gradient(180deg,#14141f 0%,#0a0a0f 55%,#050508 100%);color:#f5f5f7;font-family:system-ui,sans-serif;overflow-y:auto;padding:28px 20px 40px;box-sizing:border-box;';
+  el.innerHTML =
+    '<div style="max-width:680px;margin:0 auto;">' +
+    '<div style="font-size:11px;font-weight:900;letter-spacing:.22em;text-transform:uppercase;color:#9a9aa8;"><span style="color:#e31837;">Bannon</span> &nbsp;Crowd</div>' +
+    '<h1 style="font-size:26px;font-weight:900;text-transform:uppercase;letter-spacing:.04em;margin:6px 0 4px;">Crowd</h1>' +
+    '<div style="font-size:12px;color:#9a9aa8;margin-bottom:18px;">Who fills the arena. The 2K crowd is the default; the KayKit fantasy crowd is an option.</div>' +
+    '<div id="bCrowdSec"></div>' +
+    '<button id="bCrowdBack" type="button" style="margin-top:20px;background:linear-gradient(90deg,#c8102e,#e31837 45%,#b3122c);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:11px 22px;font-size:13px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;">Back</button>' +
+    '</div>';
+  document.body.appendChild(el);
+  el.querySelector('#bCrowdBack').addEventListener('click', closePicker);
+  return el;
+}
+function crowdCardHtml(mode, name, desc, live){
+  var active = crowdMode === mode;
+  return '<button type="button" data-crowd="' + mode + '" style="display:block;width:100%;text-align:left;background:' + (active ? '#23232f' : '#16161f') + ';border:2px solid ' + (active ? '#e31837' : 'rgba(255,255,255,.08)') + ';border-radius:6px;padding:12px 14px;margin-bottom:8px;cursor:pointer;color:#f5f5f7;">' +
+    '<div style="font-size:15px;font-weight:900;text-transform:uppercase;letter-spacing:.05em;">' + name + (active ? ' <span style="color:#e31837;">● LIVE</span>' : '') + '</div>' +
+    '<div style="font-size:11px;color:#9a9aa8;margin-top:6px;">' + desc + '</div></button>';
+}
+function renderPicker(){
+  var el = pickerEl();
+  el.querySelector('#bCrowdSec').innerHTML =
+    crowdCardHtml('2k', 'WWE 2K Crowd', 'Seated humanoid fans in the real 2K19 bowl layout — colourful shirts, signs, phone lights, heat-driven cheers and the stadium wave. The default.') +
+    crowdCardHtml('kaykit', 'KayKit Fantasy Crowd', 'The original front row — knights, rogues, barbarians, mages and skeletons. An option, not the default.');
+  el.querySelectorAll('[data-crowd]').forEach(function(b){
+    b.addEventListener('click', function(){
+      setCrowdMode(b.getAttribute('data-crowd'));
+      renderPicker();
+    });
+  });
+}
+function gsNow(){
+  try{ return (typeof gameState !== 'undefined') ? gameState : null; }catch(e){ return null; }
+}
+function visibleOverlay(){
+  var ids = ['pauseMenu','playMenu','mainMenu'];
+  for (var i = 0; i < ids.length; i++){
+    var e = document.getElementById(ids[i]);
+    if (e && !e.classList.contains('hidden') && e.style.display !== 'none') return ids[i];
+  }
+  return null;
+}
+function openPicker(){
+  if (gsNow() === 'fight' || gsNow() === 'intro' || gsNow() === 'entrance') return false;
+  _pickerFrom = { gs: gsNow(), overlay: visibleOverlay() };
+  renderPicker();
+  var el = pickerEl();
+  el.style.display = 'block';
+  try{
+    var cur = gsNow();
+    if (cur === 'pause') gameState = 'pause_crowd';
+    else if (cur === 'menu') gameState = 'menu_crowd';
+  }catch(e){}
+  try{ if (typeof hideAll === 'function') hideAll(); }catch(e){}
+  el.style.display = 'block';
+  return true;
+}
+function closePicker(){
+  var el = document.getElementById(PICKER_ID);
+  if (el) el.style.display = 'none';
+  var f = _pickerFrom || { gs: 'menu', overlay: null };
+  _pickerFrom = null;
+  try{
+    if (f.gs === 'pause'){ gameState = 'pause'; if (typeof show === 'function') show('pauseMenu'); }
+    else if (f.overlay && typeof show === 'function'){ gameState = f.gs || 'menu'; show(f.overlay); }
+    else { gameState = 'menu'; if (typeof show === 'function') show('mainMenu'); }
+  }catch(e){}
+}
+try{
+  window.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' || e.key === 'Esc'){
+      var el = document.getElementById(PICKER_ID);
+      if (el && el.style.display === 'block'){ closePicker(); }
+    }
+  });
+}catch(e){}
+// Play-menu CROWD tile + pause-menu CROWD button (same retry pattern as the
+// UI themes picker's install — the menus may not exist at brick-eval time).
+(function installPickerButtons(n){
+  var wired = 0;
+  try{
+    var pm = document.querySelector('#pauseMenu .menu-btn-grid');
+    if (pm && !document.getElementById('btnPauseCrowd')){
+      var b = document.createElement('button');
+      b.className = 'menu-btn'; b.id = 'btnPauseCrowd';
+      b.innerHTML = 'CROWD <span class="arrow">▶</span>';
+      pm.appendChild(b);
+      b.addEventListener('click', openPicker);
+      wired++;
+    } else if (document.getElementById('btnPauseCrowd')) wired++;
+  }catch(e){}
+  try{
+    var grid = document.querySelector('#playMenu .play-grid');
+    if (grid && !document.getElementById('pmCrowd')){
+      var t = document.createElement('button');
+      t.className = 'play-mode'; t.id = 'pmCrowd';
+      t.innerHTML = '<span class="pm-ico">👥</span><span class="pm-t">CROWD</span>' +
+        '<span class="pm-d">2K crowd or KayKit fantasy crowd</span>';
+      grid.appendChild(t);
+      t.addEventListener('click', openPicker);
+      wired++;
+    } else if (document.getElementById('pmCrowd')) wired++;
+  }catch(e){}
+  if (wired < 2 && (n || 0) < 80) setTimeout(function(){ installPickerButtons((n || 0) + 1); }, 300);
+})(0);
+
+// --- public API ---------------------------------------------------------------
+function status(){
+  var tris = 0;
+  try{
+    ims.forEach(function(im){
+      var g = im.geometry;
+      var per = 0;
+      if (g.index) per = g.index.count/3;
+      else if (g.attributes.position) per = g.attributes.position.count/3;
+      tris += Math.round(per) * im.count;
+    });
+  }catch(e){}
+  return { version: VERSION, enabled: enabled, active2K: active2K, def: defId,
+           crowdMode: crowdMode,
+           stageDir: { x: +stageDir.x.toFixed(2), z: +stageDir.z.toFixed(2) },
+           quality: quality, fans: fans.length,
+           nearFans: fans.filter(function(f){ return f.near; }).length,
+           drawCalls: group && group.visible ? ims.length : 0, tris: tris,
+           bowl: (CROWD_DEFS[defId]||{}).bowl, bowlScale: bowlMatrix ? +matrixScale(bowlMatrix).toFixed(3) : null,
+           bowlSource: bowlSource, heat: +heatNow().toFixed(2), wave: !!wave,
+           atlasPatched: (function(){ try{ var m = ims.length ? ims[0].material : null; return m ? !!m.userData.atlasPatched : null; }catch(e){ return null; } })() };
+}
+function setEnabled(v){
+  enabled = !!v;
+  try{
+    if (!enabled && window.localStorage) window.localStorage.setItem('bannon_crowd_2k', '0');
+    if (enabled && window.localStorage) window.localStorage.removeItem('bannon_crowd_2k');
+  }catch(e){}
+  try{ window.BANNON_CROWD_2K_ENABLED = enabled; }catch(e){}
+  onArenaBuilt();
+  log(enabled ? 'enabled' : 'DISABLED (kill switch) — old crowd restored');
+  return enabled;
+}
+function setQuality(q){
+  if (!QUALITY[q]) return quality;
+  quality = q;
+  if (active2K) build();
+  return quality;
+}
+function setDef(id){
+  if (!CROWD_DEFS[id]) return defId;
+  defId = id;
+  if (bowlSource === 'default') bowlMatrix = computeBowlMatrix();
+  if (active2K) build();
+  return defId;
+}
+function setBowlTransform(t){
+  try{
+    if (t && t.isMatrix4){ bowlMatrix = t.clone(); }
+    else if (t){
+      var pos = t.position || [0,0,0];
+      var qq = t.quaternion ? new THREE.Quaternion(t.quaternion[0], t.quaternion[1], t.quaternion[2], t.quaternion[3])
+                            : new THREE.Quaternion().setFromEuler(new THREE.Euler(0, (t.rotationY !== undefined ? t.rotationY : -Math.PI/2), 0));
+      var sc = (typeof t.scale === 'number') ? t.scale : 0.65;
+      bowlMatrix = new THREE.Matrix4().compose(new THREE.Vector3(pos[0], pos[1], pos[2]), qq, new THREE.Vector3(sc, sc, sc));
+    } else return false;
+    bowlSource = 'manual';
+    updateStageDir();
+    if (active2K) build();
+    return true;
+  }catch(e){ return false; }
+}
+function setHeat(h){ manualHeat = clamp(+h || 0, 0, 1); return manualHeat; }
+function cheer(h){ manualHeat = clamp((typeof h === 'number' ? h : 1), 0, 1); return manualHeat; }
+
+window.BANNON_CROWD_2K = {
+  version: VERSION,
+  setEnabled: setEnabled, setQuality: setQuality, setDef: setDef,
+  setBowlTransform: setBowlTransform, setHeat: setHeat, cheer: cheer,
+  startWave: startWave, stopWave: stopWave, status: status,
+  setCrowdMode: setCrowdMode, crowdMode: function(){ return crowdMode; },
+  openPicker: openPicker, closePicker: closePicker,
+  rebuild: function(){ builtKey = ''; return build(); },
+  onArenaBuilt: onArenaBuilt,
+  // exposed for the harness / tests (read-only intent)
+  _debug: { defs: CROWD_DEFS, profiles: BOWL_PROFILES, quality: QUALITY, getFans: function(){ return fans; }, getGroup: function(){ return group; }, getStageDir: function(){ return stageDir; } }
+};
+// PR #171 hook: KayKit delegates to window.BANNON_2K_CROWD.init(arenaGroup)
+// when BANNON_CROWD_MODE is '2k'. This alias IS the delegation target — init()
+// makes sure the 2K crowd owns the arena (the buildArena wrap re-runs
+// onArenaBuilt right after; init is idempotent via build()'s key check).
+// Without PR #171 the brick's own buildArena/_populate wraps do the same job.
+window.BANNON_2K_CROWD = {
+  version: VERSION,
+  init: function(arenaGroupArg){
+    try{ onArenaBuilt(); }catch(e){}
+    return true;
+  },
+  setCrowdMode: setCrowdMode,
+  crowdMode: function(){ return crowdMode; },
+  status: status
+};
+try{ window.BANNON_CROWD_2K_ENABLED = enabled; }catch(e){}
+try{ installHooks(); }catch(e){ try{ console.warn('[crowd2k] hook install failed', e); }catch(_){} }
+try{ patchKaykitSlots(); }catch(e){}
+// If an arena is already built (brick loaded late), apply immediately.
+try{ if (typeof arenaGroup !== 'undefined' && arenaGroup) onArenaBuilt(); }catch(e){}
+try{ console.log('%c[BANNON_CROWD_2K] live v' + VERSION + ' — 2K crowd is the DEFAULT (KayKit opt-in via crowd picker). setCrowdMode("kaykit") for the fantasy crowd; setEnabled(false) restores the old crowd.', 'color:#ff7a1a'); }catch(e){}
+})();
+</script>

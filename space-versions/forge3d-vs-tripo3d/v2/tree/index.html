@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Forge3D vs Tripo3D</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      * { box-sizing: border-box; }
+      :root {
+        --bg: #faf5ee;
+        --panel: #ffffff;
+        --panel2: #f3ead9;
+        --ink: #211812;
+        --ink2: #5d4f42;
+        --line: #e0d3bf;
+        --ember: #bc4305;
+        --ember-soft: #fbe9d9;
+        --win: #1d7a3f;
+        --win-bg: #e2f2e5;
+        --near: #8a5d00;
+        --near-bg: #f7ecd2;
+        --loss: #b02a1e;
+        --loss-bg: #fbe7e3;
+        --warn-bg: #fdf0d5;
+        --warn-line: #d9a441;
+        --warn-ink: #6b4a00;
+        --chip-bg: #efe6d6;
+        --bar-track: #eadfc9;
+        color-scheme: light dark;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #171210;
+          --panel: #221a15;
+          --panel2: #2a2019;
+          --ink: #f2e8dc;
+          --ink2: #b8a894;
+          --line: #3d2f24;
+          --ember: #ff8a3d;
+          --ember-soft: #3a2413;
+          --win: #5fce8a;
+          --win-bg: #173324;
+          --near: #e8b84b;
+          --near-bg: #38300f;
+          --loss: #ff7a6b;
+          --loss-bg: #3d1b16;
+          --warn-bg: #33270d;
+          --warn-line: #a97e22;
+          --warn-ink: #f0cf8a;
+          --chip-bg: #332920;
+          --bar-track: #3a2d21;
+        }
+      }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        font-size: 1.0625rem;
+        line-height: 1.55;
+      }
+      .wrap { max-width: 70rem; margin: 0 auto; padding: 0 1.1rem 4rem; }
+      h1, h2, h3 { font-family: "Archivo", system-ui, sans-serif; line-height: 1.12; letter-spacing: -0.01em; }
+      h1 { font-size: clamp(2.1rem, 6vw, 3.4rem); font-weight: 800; margin: 0.4rem 0 0.8rem; }
+      h2 { font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 800; margin: 0 0 0.6rem; }
+      h3 { font-size: 1.12rem; font-weight: 700; margin: 0 0 0.35rem; }
+      p { margin: 0 0 0.9rem; }
+      .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+      .kicker {
+        font-family: "IBM Plex Mono", ui-monospace, monospace;
+        font-size: 0.78rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+        color: var(--ember); margin: 0;
+      }
+      .lede { font-size: 1.16rem; color: var(--ink); max-width: 46rem; }
+      .lede strong { color: var(--ember); }
+      .src { color: var(--ink2); font-size: 0.85rem; }
+      section { margin-top: 3rem; }
+      .sec-head { border-top: 3px solid var(--ink); padding-top: 1rem; margin-bottom: 1.1rem; }
+      .sec-head p { color: var(--ink2); max-width: 46rem; margin: 0; }
+
+      header.top { padding-top: 1.6rem; }
+      .hero { margin: 1.4rem 0 0.4rem; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+      .hero img { display: block; width: 100%; height: auto; }
+      .hero-cap { font-size: 0.85rem; color: var(--ink2); margin: 0.4rem 0 0; }
+
+      .verdict-strip { display: grid; gap: 0.8rem; margin-top: 1.6rem; }
+      @media (min-width: 760px) { .verdict-strip { grid-template-columns: repeat(3, 1fr); } }
+      .vstat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; }
+      .vstat .big { font-family: "Archivo", sans-serif; font-weight: 800; font-size: 1.35rem; line-height: 1.2; display: block; margin-bottom: 0.35rem; }
+      .vstat p { margin: 0; color: var(--ink2); font-size: 0.95rem; }
+
+      /* Scorecard */
+      .filters { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1rem; }
+      .filters button {
+        font: inherit; font-size: 0.9rem; font-weight: 600;
+        background: var(--panel); color: var(--ink);
+        border: 1px solid var(--line); border-radius: 999px; padding: 0.35rem 0.95rem; cursor: pointer;
+        min-height: 2.25rem;
+      }
+      .filters button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+      .score { display: grid; gap: 0.7rem; }
+      .srow {
+        background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem;
+        display: grid; gap: 0.55rem;
+      }
+      @media (min-width: 860px) {
+        .srow { grid-template-columns: 10.5rem 1fr 1fr 7.2rem; gap: 1.1rem; align-items: start; }
+      }
+      .srow h3 { font-size: 1.05rem; }
+      .srow .cell-label { font-family: "IBM Plex Mono", monospace; font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink2); display: block; margin-bottom: 0.15rem; }
+      .srow p { margin: 0; font-size: 0.97rem; }
+      .chip {
+        display: inline-block; font-family: "IBM Plex Mono", monospace; font-size: 0.78rem; font-weight: 600;
+        padding: 0.28rem 0.6rem; border-radius: 6px; white-space: nowrap;
+      }
+      .chip.win { background: var(--win-bg); color: var(--win); }
+      .chip.near { background: var(--near-bg); color: var(--near); }
+      .chip.loss { background: var(--loss-bg); color: var(--loss); }
+      .srow.hidden { display: none; }
+
+      /* Generic cards & lists */
+      .grid2 { display: grid; gap: 0.8rem; }
+      @media (min-width: 760px) { .grid2 { grid-template-columns: 1fr 1fr; } }
+      .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 1.1rem 1.2rem; }
+      .card ul { margin: 0.3rem 0 0; padding-left: 1.15rem; }
+      .card li { margin-bottom: 0.45rem; }
+      .card li:last-child { margin-bottom: 0; }
+      .num { font-family: "IBM Plex Mono", monospace; font-weight: 600; color: var(--ember); }
+
+      .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; counter-reset: step; }
+      .steps li {
+        background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0.95rem 1.1rem 0.95rem 3.4rem; position: relative;
+      }
+      .steps li::before {
+        counter-increment: step; content: counter(step);
+        position: absolute; left: 1rem; top: 0.85rem;
+        font-family: "Archivo", sans-serif; font-weight: 800; font-size: 1.3rem; color: var(--ember);
+      }
+      .steps p { margin: 0.2rem 0 0; color: var(--ink2); font-size: 0.97rem; }
+      .steps p strong { color: var(--ink); }
+      .tag {
+        display: inline-block; font-family: "IBM Plex Mono", monospace; font-size: 0.72rem; font-weight: 600;
+        background: var(--chip-bg); color: var(--ink2); border-radius: 5px; padding: 0.16rem 0.45rem; margin-left: 0.4rem; vertical-align: 0.12em;
+      }
+      .tag.open { background: var(--win-bg); color: var(--win); }
+      .tag.closed { background: var(--loss-bg); color: var(--loss); }
+
+      /* Tables that stack on phones */
+      .tbl { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+      .tbl th, .tbl td { text-align: left; padding: 0.7rem 0.9rem; vertical-align: top; font-size: 0.96rem; }
+      .tbl thead th { font-family: "IBM Plex Mono", monospace; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink2); background: var(--panel2); }
+      .tbl tbody tr { border-top: 1px solid var(--line); }
+      @media (max-width: 700px) {
+        .tbl thead { display: none; }
+        .tbl, .tbl tbody, .tbl tr, .tbl td { display: block; width: 100%; }
+        .tbl tr { padding: 0.5rem 0; }
+        .tbl td { border: 0; padding: 0.25rem 0.9rem; }
+        .tbl td::before { content: attr(data-label); display: block; font-family: "IBM Plex Mono", monospace; font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink2); }
+        .tbl td:first-child::before { content: none; }
+      }
+
+      /* Bar charts */
+      .bars { display: grid; gap: 0.85rem; }
+      .bar-row { display: grid; gap: 0.25rem; }
+      .bar-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+      .bar-head .name { font-weight: 700; }
+      .bar-head .val { font-family: "IBM Plex Mono", monospace; font-size: 0.9rem; color: var(--ink2); }
+      .bar-track { background: var(--bar-track); border-radius: 6px; height: 1.35rem; overflow: hidden; }
+      .bar-fill { background: var(--ember); height: 100%; border-radius: 6px 0 0 6px; }
+      .bar-fill.alt { background: var(--ink2); }
+      .bar-note { font-size: 0.9rem; color: var(--ink2); margin: 0; }
+
+      .warn {
+        background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 10px; padding: 1.05rem 1.2rem; color: var(--warn-ink);
+      }
+      .warn h3 { color: var(--warn-ink); }
+      .warn p { margin-bottom: 0.5rem; }
+      .warn p:last-child { margin-bottom: 0; }
+
+      .callout { background: var(--ember-soft); border-radius: 10px; padding: 1.05rem 1.2rem; }
+      .callout p:last-child { margin-bottom: 0; }
+
+      .rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; counter-reset: rk; }
+      .rank li { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0.95rem 1.1rem 0.95rem 3.4rem; position: relative; }
+      .rank li::before { counter-increment: rk; content: counter(rk); position: absolute; left: 1rem; top: 0.85rem; font-family: "Archivo", sans-serif; font-weight: 800; font-size: 1.3rem; color: var(--ember); }
+      .rank p { margin: 0.2rem 0 0; color: var(--ink2); font-size: 0.97rem; }
+      .rank p strong { color: var(--ink); }
+      .rank li.excluded { opacity: 0.75; }
+
+      footer { margin-top: 3.5rem; border-top: 1px solid var(--line); padding-top: 1.2rem; }
+      footer p, footer li { font-size: 0.88rem; color: var(--ink2); }
+      footer ul { padding-left: 1.1rem; margin: 0.4rem 0 0; }
+      footer li { margin-bottom: 0.3rem; }
+      a { color: var(--ember); }
+      @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <p class="kicker">Deep evaluation · November 18, 2026</p>
+        <h1>Forge3D vs Tripo3D</h1>
+        <p class="lede">Your instinct was right about the output — and wrong about the cause. Forge3D's best <em>proven</em> model is a flattened mesh made on a free CPU. But the pipeline itself is broad and well-built: <strong>the quality path was wired up and never switched on.</strong> The gap to Tripo is five fixable things, not a rebuild — and the bar has moved, because Meshy 7.1 now beats Tripo itself.</p>
+        <figure class="hero">
+          <img src="assets/hero.webp" alt="Illustration of a 3D character on a forge workbench — one half wireframe mesh and skeleton, the other half a finished solid model" width="1920" height="1280" />
+        </figure>
+        <p class="hero-cap">The whole job in one picture: mesh, skeleton, and finished character — generation, rigging, and animation in a single pipeline.</p>
+      </header>
+
+      <div class="verdict-strip">
+        <div class="vstat">
+          <span class="big">Never run on a GPU</span>
+          <p>TRELLIS.2 — the high-quality engine — has been wired into Forge3D since October 16 and has never once run on a graphics card. Pixal3D, the best open model out now, isn't wired in at all.</p>
+        </div>
+        <div class="vstat">
+          <span class="big">Meshy is the real bar</span>
+          <p>In a 1,331-vote evaluation by professional 3D artists, Meshy was preferred 63.8% to Tripo 3.1's 36.2%. Beating Tripo alone is no longer enough. <span class="src">(toolhunter.io)</span></p>
+        </div>
+        <div class="vstat">
+          <span class="big">5 gaps, all fixable</span>
+          <p>No GPU validation, Pixal3D not wired, no generated animation, quad-remesh broken on real meshes, and an underpowered texture stage. Every one has a named, existing tool that fixes it.</p>
+        </div>
+      </div>
+
+      <section id="scorecard">
+        <div class="sec-head">
+          <p class="kicker">The honest gap</p>
+          <h2>Forge3D today vs the bar</h2>
+          <p>Measured against Tripo v3.1 and Meshy 7.1 as they stand in November 2026. Forge3D's own scorecard from October 7 claimed 7 wins against the Tripo of October — Tripo has shipped two major versions and a rebuilt rigging workflow since, so the bar moved.</p>
+        </div>
+        <div class="filters" role="group" aria-label="Filter scorecard rows">
+          <button type="button" data-filter="all" aria-pressed="true">All 9</button>
+          <button type="button" data-filter="win" aria-pressed="false">Wins</button>
+          <button type="button" data-filter="near" aria-pressed="false">Near-win</button>
+          <button type="button" data-filter="loss" aria-pressed="false">Losses</button>
+        </div>
+        <div class="score" id="scoreRows">
+          <div class="srow" data-verdict="loss">
+            <h3>Generation quality</h3>
+            <p><span class="cell-label">The bar</span>2M-polygon sculpt detail, sharp edges (Tripo v3.0 Ultra)</p>
+            <p><span class="cell-label">Forge3D today</span>Best proven output is a flattened TripoSR mesh from a CPU — the test flamingo came out pancake-flat. The unproven TRELLIS.2 / Pixal3D path could close most of this on a GPU.</p>
+            <span><span class="chip loss">Big loss</span></span>
+          </div>
+          <div class="srow" data-verdict="loss">
+            <h3>Texture</h3>
+            <p><span class="cell-label">The bar</span>4K–8K PBR textures, de-lit</p>
+            <p><span class="cell-label">Forge3D today</span>768² upscaled to 1536², blurry backs, lighting baked in. The weakest link, by Forge3D's own docs.</p>
+            <span><span class="chip loss">Loss</span></span>
+          </div>
+          <div class="srow" data-verdict="loss">
+            <h3>Topology</h3>
+            <p><span class="cell-label">The bar</span>Tripo P2.0 native quads, 500–25k; Meshy quad retopology</p>
+            <p><span class="cell-label">Forge3D today</span>Triangle soup. Blender Quadriflow is proven on a test fixture but silently does nothing on real AI meshes. Nobody in open source has working learned quad retopology — the fix is making Quadriflow work, not a new model.</p>
+            <span><span class="chip loss">Loss</span></span>
+          </div>
+          <div class="srow" data-verdict="loss">
+            <h3>Anatomy</h3>
+            <p><span class="cell-label">The bar</span>Multi-view input — Tripo takes front/back/side; Hunyuan 3.1 up to 8 views</p>
+            <p><span class="cell-label">Forge3D today</span>Single-view, so the back gets hallucinated. The multi-view stage is built on Zero123++, which is non-commercial licensed and whose public Spaces all paused in October 2026.</p>
+            <span><span class="chip loss">Loss</span></span>
+          </div>
+          <div class="srow" data-verdict="near">
+            <h3>Rigging</h3>
+            <p><span class="cell-label">The bar</span>One-click auto-rig, 5 skeleton presets, hand bones</p>
+            <p><span class="cell-label">Forge3D today</span>A verified 58-joint Mixamo skeleton — deeper than Tripo's ~26-joint add-on, per Forge3D's own scorecard. Tripo wins on one-click ease and skeleton presets that need no remapping.</p>
+            <span><span class="chip near">Near-win</span></span>
+          </div>
+          <div class="srow" data-verdict="loss">
+            <h3>Animation</h3>
+            <p><span class="cell-label">The bar</span>Text-to-motion plus 90–600 preset clips, multi-stage sequences</p>
+            <p><span class="cell-label">Forge3D today</span>Nothing generative. Bannon has 34 procedural wrestling moves baked as glTF, but the pipeline can't create motion from a text prompt. The single biggest missing piece.</p>
+            <span><span class="chip loss">Big loss</span></span>
+          </div>
+          <div class="srow" data-verdict="win">
+            <h3>Faces &amp; expressions</h3>
+            <p><span class="cell-label">The bar</span>Nothing — neither Tripo nor Meshy has an equivalent</p>
+            <p><span class="cell-label">Forge3D today</span>A parametric head with 253 identity and 383 expression blendshapes, plus body morphs for bulk, height, shoulders, belly, and limbs.</p>
+            <span><span class="chip win">Win</span></span>
+          </div>
+          <div class="srow" data-verdict="loss">
+            <h3>Speed</h3>
+            <p><span class="cell-label">The bar</span>~25–100 seconds per generation, in the cloud</p>
+            <p><span class="cell-label">Forge3D today</span>2–15 minutes on free queues; 2–10 minutes on a local CPU. A GPU burst closes this for batch work — not for interactive use.</p>
+            <span><span class="chip loss">Loss</span></span>
+          </div>
+          <div class="srow" data-verdict="win">
+            <h3>Cost &amp; ownership</h3>
+            <p><span class="cell-label">The bar</span>Credit-metered, cloud black box; free outputs are non-commercial</p>
+            <p><span class="cell-label">Forge3D today</span>$0. The full stack lives in your repo on a clean-license default path, and everything it makes is yours.</p>
+            <span><span class="chip win">Win</span></span>
+          </div>
+        </div>
+      </section>
+
+      <section id="built">
+        <div class="sec-head">
+          <p class="kicker">What's actually in the repo</p>
+          <h2>Built and proven vs built and never run</h2>
+          <p>Forge3D has 18 generation providers and 30+ pipeline stages — concept image, multi-view, hole-fill, quad-remesh, texture, UV mapping, level-of-detail, rigging, quality gates, and 24 KB of anatomy gates built so one specific bad output "can never ship again." The engineering is real. The problem is which parts have ever been switched on.</p>
+        </div>
+        <div class="grid2">
+          <div class="card">
+            <h3>Proven, with measurements</h3>
+            <ul>
+              <li>TripoSR ran end-to-end on CPU three times (a flamingo test image, a phone screenshot)</li>
+              <li>Auto-rig verified: 58-joint Mixamo skeleton with skin weights present</li>
+              <li>Watertight hardening measured: 1,428 disconnected shells down to 1, boundary edges −92%</li>
+              <li>Speckle fix measured: −84% near-black seam pixels</li>
+              <li>Quad-remesh proven on a synthetic test fixture: 100% quads</li>
+              <li>Real-ESRGAN 2× texture upscale works — but took 325s + 727s on CPU</li>
+            </ul>
+            <p class="src">Source: Forge3D repo, docs/FREE_PIPELINE_PROOF.md, October 16, 2026.</p>
+          </div>
+          <div class="card">
+            <h3>Never run — the quality path</h3>
+            <ul>
+              <li><strong>TRELLIS.2 on a GPU</strong> — wired October 16, "GPU execution pending" ever since</li>
+              <li><strong>Pixal3D</strong> — not wired at all; the repo itself names it the top next candidate</li>
+              <li>SF3D, TripoSG, and Hi3DGen on a GPU — never</li>
+              <li>Hunyuan-Paint on a GPU (needs 21 GB) — never</li>
+              <li>Quad-remesh on a real AI mesh — it silently no-ops on TripoSR meshes; root cause unknown</li>
+              <li>Any hero-quality character, end to end — never</li>
+            </ul>
+            <p class="src">The CPU models that did come out are flattened ("pancake" proportions). Root cause unidentified — needs GPU validation.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="bar">
+        <div class="sec-head">
+          <p class="kicker">State of the art · November 2026</p>
+          <h2>The bar: Tripo v3.1 — and Meshy 7.1 above it</h2>
+          <p>Tripo is the workflow to copy. Meshy is the quality to beat. Both are closed products — teardown targets from public sources only (docs, pricing, demos, reviews, public API docs), never decoded or decrypted.</p>
+        </div>
+
+        <div class="card" style="margin-bottom:0.8rem">
+          <h3>Which one do professional artists prefer?</h3>
+          <p class="src" style="margin-bottom:1rem">1,331-vote evaluation by NetEase and Tencent 3D artists, comparing Meshy-6 against Tripo 3.1. Meshy 7.1 is the current release. <span class="mono">(toolhunter.io)</span></p>
+          <svg viewBox="0 0 640 132" width="100%" role="img" aria-label="Bar chart: Meshy preferred by 63.8 percent of artists, Tripo 3.1 by 36.2 percent" style="display:block">
+            <text x="0" y="18" font-family="Archivo, sans-serif" font-weight="700" font-size="16" fill="var(--ink)">Meshy</text>
+            <text x="640" y="18" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="15" fill="var(--ink)">63.8%</text>
+            <rect x="0" y="28" width="640" height="22" rx="5" fill="var(--bar-track)"/>
+            <rect x="0" y="28" width="408" height="22" rx="5" fill="var(--ember)"/>
+            <text x="0" y="86" font-family="Archivo, sans-serif" font-weight="700" font-size="16" fill="var(--ink)">Tripo 3.1</text>
+            <text x="640" y="86" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="15" fill="var(--ink)">36.2%</text>
+            <rect x="0" y="96" width="640" height="22" rx="5" fill="var(--bar-track)"/>
+            <rect x="0" y="96" width="232" height="22" rx="5" fill="var(--ink2)"/>
+          </svg>
+        </div>
+
+        <div class="grid2">
+          <div class="card">
+            <h3>Tripo v3.0 / v3.1 <span class="tag closed">Closed · the benchmark</span></h3>
+            <ul>
+              <li>v3.0 Ultra: up to 2M polygons, sharper edges, improved PBR, ~100s per generation (v2.5 was 25–30s)</li>
+              <li>Rebuilt rigging &amp; animation workflow (Sept 30, 2026): full-body + hand bones, <strong>5 skeleton presets</strong> — UE5 Mannequin, Mixamo, VRM 1.0, Unity Humanoid, ActorCore</li>
+              <li>Text-to-motion (1–10s clips), multi-stage motion up to 5 segments, 90+ biped presets, 7 rig types from biped to serpentine</li>
+              <li>Pricing shape: rig 20 credits, animation 20 credits, presets free</li>
+              <li><strong>Weaknesses to beat:</strong> shoulders deform badly (their own docs admit it), no skeleton or weight editing in Studio, free outputs are non-commercial, and everything runs on a credit meter</li>
+            </ul>
+            <p class="src">Sources: tripo3d.ai release notes (updated Oct 23, 2026) and Rigging &amp; Animation announcement (Sept 30, 2026; updated Oct 27, 2026).</p>
+          </div>
+          <div class="card">
+            <h3>Meshy 7.1 <span class="tag closed">Closed · the quality target</span></h3>
+            <ul>
+              <li>Ultra 4K generation at 4096³, PBR textures up to 8K</li>
+              <li>Quad retopology built in</li>
+              <li>Auto-rig for humanoids and quadrupeds in under 30 seconds</li>
+              <li>600+ animation presets and text-to-motion</li>
+              <li>Direct bridges into Unity, Unreal, Godot, and Blender</li>
+            </ul>
+            <p class="src">Sources: meshy.ai; ludo.ai comparison (Nov 2026); respawnstack.com (Nov 15, 2026).</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="plan">
+        <div class="sec-head">
+          <p class="kicker">The wiring plan</p>
+          <h2>Build order to close — then beat — the gap</h2>
+          <p>The pattern is the one you set: pull in the best open pieces directly, tear down the closed ones from public sources, and repackage it into something that's yours. Six of the ten steps are open models that wire straight in.</p>
+        </div>
+        <ol class="steps">
+          <li>
+            <h3>Pixal3D provider <span class="tag open">Open · MIT</span></h3>
+            <p><strong>The quality anchor, and the single highest-leverage wire-in.</strong> TencentARC's model builds on the TRELLIS.2 backbone but generates in the input image's own coordinate space, so the front of the model matches your picture 1:1 — that directly attacks the weakest link, front fidelity and texture alignment. It's the most-downloaded open 3D model in ComfyUI (806,174 downloads in 30 days). Standard mode at 1536 needs 24 GB of VRAM; a low-VRAM mode runs at 1024. Community timing: ~5–6 min per asset at 1024 on a 4070 Ti 12GB. <span class="src">(arXiv 2605.10922, SIGGRAPH 2026; creativeainews.com; comfy.icu, Nov 2026)</span></p>
+          </li>
+          <li>
+            <h3>TRELLIS.2 on a real GPU <span class="tag open">Open · MIT</span></h3>
+            <p><strong>Already wired — just prove it.</strong> Microsoft's 4B model is the production backbone with native PBR output (base color, roughness, metal, opacity), and the only open model that clears every bar in a 17-model survey. Maker figures on an H100: ~3s at 512³, ~17s at 1024³, ~60s at 1536³; needs 24 GB VRAM (16 GB in fp16). It's also the fallback if Pixal3D doesn't fit in 24 GB. <span class="src">(creativeainews.com, Oct 2026)</span></p>
+          </li>
+          <li>
+            <h3>SkinTokens / TokenRig auto-rig <span class="tag open">Open · MIT</span></h3>
+            <p><strong>Turns "a model" into "a character" without Tripo's credits.</strong> VAST's SkinTokens / TokenRig (TOG 2026, MIT code and weights) generates skeleton plus skinning in one autoregressive pass, about 14 GB VRAM — it covers non-humanoids that Forge3D's Blender auto-skin handles slowly. It supersedes UniRig: UniRig's released checkpoint was not trained on the Rig-XL data its paper describes, so it is no longer the recommended wire-in. <span class="src">(afk.ai, checked Oct 2026; pjc0210/StudyGotchi, Sept 2026)</span></p>
+          </li>
+          <li>
+            <h3>Kimodo text-to-motion <span class="tag open">Open weights · NVIDIA license, commercial use allowed</span></h3>
+            <p><strong>Closes the biggest missing piece: animation.</strong> Type the motion, get up to 10 seconds at 30fps, export as BVH. Needs ~17 GB VRAM — or under 3 GB with the text encoder running on CPU. <span class="src">(gamesbyai.win, Oct 1, 2026)</span></p>
+          </li>
+          <li>
+            <h3>Provider-native multi-view input</h3>
+            <p>Feed front + back images straight into TRELLIS.2 and Pixal3D — both support multiple views natively — so the back of a character stops being a hallucination. This also drops the Zero123++ dependency, which is non-commercial licensed and whose public Spaces all paused in October 2026.</p>
+          </li>
+          <li>
+            <h3>Fix quad-remesh on real AI meshes</h3>
+            <p>Root-cause why Blender Quadriflow silently no-ops on real generated meshes. The pipeline order is already cleanup → watertight → Quadriflow, and it still failed on a 29,690-triangle TripoSR mesh. Learned quad retopology isn't a shortcut: the good models (Hunyuan3D-PolyGen, QuadGPT, PolyFlow) have <strong>no released weights</strong>, and MeshAnythingV2 is capped at 1,600 faces and non-commercial. Making Quadriflow work is the fix. <span class="src">(jangtrinh/design-os-3d-blender survey, July 28, 2026)</span></p>
+          </li>
+          <li>
+            <h3>Texture stage upgrade</h3>
+            <p>TRELLIS.2's native PBR at full resolution, Real-ESRGAN moved to the GPU (it currently takes 325s + 727s on CPU), plus the seam-inpaint and speckle stages that are already wired. Hunyuan3D-Paint stays as a labeled optional stage only — its license is territory-restricted.</p>
+          </li>
+          <li>
+            <h3>MPersona full-body endpoint</h3>
+            <p>Extend the web backend and the MPersona client past faces — full bodies, rigs, and animation. Detailed in the MPersona section below.</p>
+          </li>
+          <li>
+            <h3>ARDY real-time motion <span class="tag open">Open · Apache-2.0 code</span></h3>
+            <p>NVIDIA Research's streaming text-to-motion: frame-by-frame generation with kinematic constraints, trained on 700 hours of motion capture. This is what lets a companion move <em>as it talks</em>. Wire it after Kimodo proves the motion stage — it's the interactive future, not the first step. <span class="src">(studio.aifilms.ai, July 10, 2026; SIGGRAPH 2026)</span></p>
+          </li>
+          <li>
+            <h3>Part-level generation — PartCrafter <span class="tag open">Open · MIT</span></h3>
+            <p><strong>The sleeper.</strong> Characters generated as separately editable, separately riggable parts instead of one lump. That's a create-a-fighter system for ConcreteDragon2, swappable face/body parts for MPersona, and damage states for games — things neither Tripo nor Meshy sells as a system.</p>
+          </li>
+        </ol>
+
+        <h3 style="margin:1.6rem 0 0.7rem">The top-10 teardown targets, in full</h3>
+        <table class="tbl">
+          <thead>
+            <tr><th>#</th><th>Target</th><th>Open / Closed</th><th>What it contributes</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="num">1</td><td data-label="Target"><strong>Pixal3D</strong> (TencentARC)</td><td data-label="Open / Closed">Open, MIT — pull in directly</td><td data-label="Contributes">Best open single-image fidelity + PBR; the quality anchor</td></tr>
+            <tr><td class="num">2</td><td data-label="Target"><strong>TRELLIS.2</strong> (Microsoft)</td><td data-label="Open / Closed">Open, MIT — already wired, never GPU-run</td><td data-label="Contributes">Production backbone + native PBR; the fallback if Pixal3D fails on 24 GB</td></tr>
+            <tr><td class="num">3</td><td data-label="Target"><strong>SkinTokens / TokenRig</strong> (VAST)</td><td data-label="Open / Closed">Open, MIT code and weights — pull in directly</td><td data-label="Contributes">Skeleton plus skinning in one autoregressive pass, about 14 GB VRAM (TOG 2026); supersedes UniRig — its released checkpoint was not trained on the Rig-XL data its paper describes</td></tr>
+            <tr><td class="num">4</td><td data-label="Target"><strong>Tripo3D v3.0/v3.1 + Rigging &amp; Animation</strong></td><td data-label="Open / Closed">Closed — teardown from public sources only</td><td data-label="Contributes">The benchmark and the workflow shape: generate → retopo → rig (5 presets) → text-to-motion → export</td></tr>
+            <tr><td class="num">5</td><td data-label="Target"><strong>Meshy 7.1</strong></td><td data-label="Open / Closed">Closed — teardown from public sources only</td><td data-label="Contributes">The quality target above Tripo: 4K, 8K PBR, quad retopo, sub-30s rig, 600+ presets</td></tr>
+            <tr><td class="num">6</td><td data-label="Target"><strong>Kimodo</strong> (NVIDIA)</td><td data-label="Open / Closed">Open weights, NVIDIA Open Model License — pull in</td><td data-label="Contributes">Text-to-motion; closes the animation gap</td></tr>
+            <tr><td class="num">7</td><td data-label="Target"><strong>ARDY</strong> (NVIDIA Research)</td><td data-label="Open / Closed">Open — pull in after Kimodo</td><td data-label="Contributes">Real-time streaming motion for a live companion</td></tr>
+            <tr><td class="num">8</td><td data-label="Target"><strong>Hunyuan3D 3.1 + PolyGen</strong> (Tencent)</td><td data-label="Open / Closed">Closed, hosted only — teardown for ideas</td><td data-label="Contributes">Multi-view input up to 8 views; production quad retopology. Do <strong>not</strong> build on the open 2.1 weights — the license excludes the EU/UK/South Korea and extends to outputs</td></tr>
+            <tr><td class="num">9</td><td data-label="Target"><strong>Mixamo</strong> (Adobe)</td><td data-label="Open / Closed">Closed free service — use the library</td><td data-label="Contributes">The motion-clip library that feeds rigged characters today, and the skeleton standard Forge3D already targets. Free and royalty-free including games; GUI-only, no API, humanoids only</td></tr>
+            <tr><td class="num">10</td><td data-label="Target"><strong>PartCrafter / CubePart</strong></td><td data-label="Open / Closed">PartCrafter open (MIT); CubePart OpenRAIL</td><td data-label="Contributes">Part-level generation — a character system, not just a model</td></tr>
+          </tbody>
+        </table>
+        <p class="src" style="margin-top:0.6rem">Honorable mentions: Rodin Gen-2.5 (closed; quad mode, auto-rig Oct 23, 2026, prompt-editable skeletons Nov 3 — teardown later); Step1X-3D and UltraShape (Apache-2.0 fallback backbones); SAM 3D Objects (Meta); DeepMesh (Apache-2.0, the only permissive mesh-native model with released weights); Ludo (closed; full pipeline with rig + animation, July 2026); Anything World (closed; creatures + animation). Explicitly excluded: Make-It-Animatable — its license is ambiguous (Apache-2.0 on GitHub vs CC-BY-NC-4.0 on HuggingFace), so no commercial use until that's resolved.</p>
+      </section>
+
+      <section id="gpu">
+        <div class="sec-head">
+          <p class="kicker">The GPU burst · Oracle trial credits</p>
+          <h2>One A10 graphics card runs the whole wiring list</h2>
+          <p>The machine is Oracle's VM.GPU.A10.1: one NVIDIA A10 (24 GB), 15 OCPUs, 240 GB RAM, <strong>$2.00/hr</strong> — billed per second after the first minute, with a 128 GB minimum boot volume. 50 hours ≈ $100 of the trial credits. Everything on the wiring list fits in its 24 GB: TRELLIS.2 and Pixal3D (24 GB, tight), TripoSG (8–12 GB), SF3D (7–9 GB), UniRig (8 GB), Kimodo (17 GB), Hunyuan-Paint (21 GB, alone), plus Chatterbox voice and SDXL images. <span class="src">(Oracle blog; price trackers checked Nov 17, 2026)</span></p>
+        </div>
+
+        <div class="warn" role="note">
+          <h3>⚠ The gate: check the console before spending anything</h3>
+          <p>GPU availability on trial accounts is <strong>unverified</strong>. One secondary source (diary.wu-99.com, Sept 13, 2026) says new Oracle accounts start with GPU quota set to zero and that free-tier accounts can't launch GPU shapes without upgrading to Pay As You Go — and you will not upgrade.</p>
+          <p><strong>First step, before any spend:</strong> check in the Oracle Console whether VM.GPU.A10.1 is launchable on this trial account. If it's blocked, the fallbacks are Kaggle's free GPU (~30 hrs/week, dual T4 16 GB — fits TripoSG, SF3D, and UniRig, but not TRELLIS.2 full or Pixal3D standard), Colab's free T4, the already-wired keyless HuggingFace Spaces providers (2–15 min queues), and the CPU burst VM for Blender/UE5, which is unaffected. Don't spend trial credits elsewhere until the GPU question is answered — the GPU burst is the #1 use of the credits.</p>
+        </div>
+
+        <div class="grid2" style="margin-top:0.8rem">
+          <div class="card">
+            <h3>Hours 1–3 (~$6): the test that decides everything</h3>
+            <ul>
+              <li><strong>Smoke test:</strong> TRELLIS.2 + Pixal3D + TripoSG on 3 test images — a wrestler front view, a game character concept, the MPersona face-prompt image — at 1024. Record minutes per asset, peak VRAM, and mesh stats.</li>
+              <li><strong>Full chain:</strong> run the best model through generate → cleanup → quad-remesh → rig → export. This proves the pipeline, not just the model.</li>
+              <li><strong>Judge three ways:</strong> your eyes-on verdict (the gate — your call is the training signal the repo is built around); the scorecard dimensions (watertight, texture resolution, anatomy gates); side-by-side renders against the Tripo baseline saved in the repo.</li>
+              <li><strong>GO / NO-GO:</strong> if TRELLIS.2/Pixal3D clearly beats the TripoSR CPU output and quad-remesh works on a real mesh, proceed to batch. If quad-remesh still no-ops, fall back to cleanup + watertight only — don't burn burst hours fighting it.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Expected speeds — estimates, not promises</h3>
+            <ul>
+              <li>The A10 is roughly 3–5× slower than an H100 for this class of work. From TRELLIS.2's H100 figures, plan <strong>~1–3 min per generation at 1024</strong>, ~3–5 min at 1536</li>
+              <li>Pixal3D: plan <strong>~5 min per asset</strong> (community report from a comparable card)</li>
+              <li>TripoSR on GPU: seconds, vs 2–10 minutes on CPU</li>
+              <li>Voice lines: minutes each on GPU vs 15–30 min on CPU (estimate, unmeasured)</li>
+              <li><strong>A finished, rigged character</strong> — concept → generate → cleanup → quad-remesh → rig → export — is realistically <strong>~20–30 min wall-clock</strong>. Plan the batch on that, not on generation time alone</li>
+            </ul>
+            <p class="src">All runtimes are estimates from H100 maker figures and community reports. The hours 1–3 smoke test exists to replace them with measurements — don't plan the whole burst on these numbers.</p>
+          </div>
+        </div>
+
+        <h3 style="margin:1.8rem 0 0.7rem">How the 50 hours get spent (~$100)</h3>
+        <div class="bars">
+          <div class="bar-row">
+            <div class="bar-head"><span class="name">Smoke test + measure</span><span class="val">hours 1–3 · ~$6</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:6%"></div></div>
+            <p class="bar-note">3 test characters, real minutes-per-asset and VRAM numbers, one full pipeline chain, GO/NO-GO.</p>
+          </div>
+          <div class="bar-row">
+            <div class="bar-head"><span class="name">Fighter batch 1</span><span class="val">hours 4–20 · ~16 hrs · ~$32</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:32%"></div></div>
+            <p class="bar-note">ConcreteDragon2's vertical-slice roster + Bannon's main wrestlers. At ~20–30 min per finished rigged character (estimate), roughly 30–45 fighters.</p>
+          </div>
+          <div class="bar-row">
+            <div class="bar-head"><span class="name">Voice batch</span><span class="val">hours 21–28 · ~8 hrs · ~$16</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:16%"></div></div>
+            <p class="bar-note">Chatterbox on GPU: Wizard Gang lines, Mochiichao / TRIPPEDD dialogue, game barks.</p>
+          </div>
+          <div class="bar-row">
+            <div class="bar-head"><span class="name">Image batch</span><span class="val">hours 29–36 · ~8 hrs · ~$16</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:16%"></div></div>
+            <p class="bar-note">SDXL character art: the dream-girl cast, BlairWitch model sheets, Mochiichao art, CD2/Bannon key art and concept images for batch 2.</p>
+          </div>
+          <div class="bar-row">
+            <div class="bar-head"><span class="name">Fighter batch 2</span><span class="val">hours 37–44 · ~8 hrs · ~$16</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:16%"></div></div>
+            <p class="bar-note">pokemon-arena-3d creatures, CD1 DLC fighters, the MPersona full-body companion model, and rework of batch-1 rejects.</p>
+          </div>
+          <div class="bar-row">
+            <div class="bar-head"><span class="name">Buffer + export</span><span class="val">hours 45–50 · ~6 hrs · ~$12</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:12%"></div></div>
+            <p class="bar-note">Regenerate rejects, finish stragglers, verify every asset is committed to a repo — nothing left on the VM — then terminate the instance.</p>
+          </div>
+        </div>
+        <p style="margin-top:1rem">The rest of the $300, per the earlier repo-by-repo mapping: a CPU burst VM ~$37 (Blender renders for TRIPPEDD / Grok-Animation, plus Bannon's UE5 compile), AI-services content ~$40, object-storage staging ~$26, and a staging/load-test weekend ~$9. <strong>Total ≈ $212, leaving ~$88 of headroom.</strong> Don't aim to spend exactly $300 — running out early ends the trial.</p>
+      </section>
+
+      <section id="games">
+        <div class="sec-head">
+          <p class="kicker">Wise spend</p>
+          <h2>Which games get fed first</h2>
+          <p>Ranked by money potential × how close to shipping × how well GPU-made content fits × recent activity. Repo states read November 18, 2026. Is the burst a permanent fix? No — the 50 hours are rented speed. What's permanent is every file made during them, the pipeline improvements, and the knowledge. So the hours go to the games where finished content unblocks shipping.</p>
+        </div>
+        <ol class="rank">
+          <li>
+            <h3>ConcreteDragon2</h3>
+            <p><strong>Needs:</strong> realistic humanoid fighters — the vertical slice's whole roster. Green-lit Nov 7, active Nov 16; Godot 4 first, Lyra/UE5 later. <strong>Why first:</strong> the burst directly unblocks its core milestone. It's the flagship sequel.</p>
+          </li>
+          <li>
+            <h3>Bannon</h3>
+            <p><strong>Needs:</strong> the wrestler roster from the GPU, plus the UE5 compile from the CPU burst. UE5 C++ build is primary (Three.js is legacy), active Nov 16, and it has its own side chat now. <strong>Why second:</strong> your flagship personal game — your life, your books. Near-tied with CD2, and they share the same fighter pipeline, so work on one feeds the other.</p>
+          </li>
+          <li>
+            <h3>ConcreteDragon (CD1)</h3>
+            <p><strong>Needs:</strong> DLC fighters — new characters are new money. It's <strong>LIVE now</strong> and playable, auto-deploys on every push, and has a battle pass and a publishing plan. <strong>Why third:</strong> it's the only game earning. One caveat: CD1 is a color-blocked, all-ages style, so generated fighters must match that look (stylized prompts) or be rendered down to sprites.</p>
+          </li>
+          <li>
+            <h3>pokemon-arena-3d</h3>
+            <p><strong>Needs:</strong> 3D creature models for arena battles. Very active — worked on today, Nov 18; Slice 2 landed Nov 15. <strong>Why fourth:</strong> it needs models badly, but it's a fan game on Nintendo IP — it cannot be sold. Priority here is completeness, not money.</p>
+          </li>
+          <li>
+            <h3>Mochiichao shows + Diamond game</h3>
+            <p><strong>Needs:</strong> voice lines, character images, and concept art (the renders themselves are CPU-burst work). Diamond's fresh start is very active (Nov 13), Crystal updated Nov 2, and the Grok-Animation-Project is the production hub. <strong>Why fifth:</strong> long-tail show production — not shippable products yet.</p>
+          </li>
+          <li class="excluded">
+            <h3>western-heart — excluded on purpose</h3>
+            <p>It's your most active repo (Nov 17), but <strong>its own design rule forbids AI-generated assets</strong>: "Every asset is a recombined reverse-engineered file. Nothing hand-tooled. Nothing AI-generated." (DESIGN.md). So it gets <strong>nothing from the GPU burst</strong>. Its contribution runs the other way — its rig tooling already feeds CD2. This corrects the earlier credits mapping, which had it listed as a Forge3D consumer.</p>
+          </li>
+          <li>
+            <h3>Brutal-Fist family</h3>
+            <p>14 version repos, last activity Oct 27, no README at the root — sprawl. <strong>Nothing until it's consolidated.</strong> (One of its versions is a Bannon model source, not a standalone priority.)</p>
+          </li>
+        </ol>
+        <div class="callout" style="margin-top:1rem">
+          <h3>Your standing rule applies to every hour of this</h3>
+          <p>Nothing lives only on the rented machine. Every finished asset gets committed into your repos <em>as it is made</em> — game assets into the game repos, pipeline outputs into Forge3D — so nothing is lost if the machine is shut down or wiped. Secrets and API keys are the one exception: they never go in a repo.</p>
+          <p><strong>After the burst runs out</strong>, new content comes from Kaggle's free GPU (~30 hrs/week), Colab's free T4, Lightning AI starter credits (~75 T4-hours), the keyless HuggingFace Spaces providers already wired into Forge3D, free APIs (Pollinations 3D; Tripo and Meshy free tiers), slow CPU TripoSR on the Always Free machine, or paid rental later — Forge3D's own inventory cites RunPod/Vast.ai at ~$0.34/hr for an RTX 3090 (Oct 2026; verify before relying on it).</p>
+        </div>
+      </section>
+
+      <section id="mpersona">
+        <div class="sec-head">
+          <p class="kicker">MPersona</p>
+          <h2>MPersona gets the whole pipeline — not just faces</h2>
+          <p>You're right that this connects. The companion's 3D presence is the same craft as Forge3D, and MPersona needs the full chain: body, rig, and animation — the same things Tripo does with its auto-rig and motion presets.</p>
+        </div>
+        <div class="grid2">
+          <div class="card">
+            <h3>Where it stands today</h3>
+            <ul>
+              <li>A Forge3D client already exists in MPersona (<span class="mono">src/mpersona/visuals/forge3d.py</span>) and its tests pass, including the backend-down case</li>
+              <li>It builds a <strong>face prompt only</strong> — from the persona's warmth, directness, humor, style, and topics. Nothing from any chart or number system</li>
+              <li>But <strong>nothing calls it</strong>: no chat endpoint, no agent tool, no UI. Today it's dead code</li>
+              <li>It never asks for a rig, even though the Forge3D backend accepts one — and there is no animation concept anywhere in it</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>What gets wired</h3>
+            <ul>
+              <li>An agent tool + chat endpoint — "generate my companion's avatar" — that calls Forge3D with rigging on</li>
+              <li>Full-body generation: a body prompt from the persona, not just a face</li>
+              <li>Animation requests — a preset clip, or text-to-motion once Kimodo is wired into Forge3D — with an animate step and animated-model download in the backend</li>
+              <li>A 3D viewer in the web UI so the user can see and rotate their companion</li>
+              <li>Per-user avatar storage, scoped like everything else in MPersona v0.4</li>
+              <li><strong>Regeneration as the persona grows:</strong> the growth log produces a new prompt, the new prompt produces a new model. That's the "grows with you" story for the avatar — and it's the one thing Tripo cannot do at all</li>
+            </ul>
+          </div>
+        </div>
+        <p style="margin-top:0.9rem"><strong>Deployment reality:</strong> quality generation needs a GPU. On the Always Free Oracle machine, the Forge3D backend can only run TripoSR on CPU — slow, pancake quality. The realistic shape is the backend on that machine handling the API and CPU stages, with generation jobs going to a GPU box when one exists (the burst), or to the already-wired HuggingFace Spaces providers (free, queued).</p>
+      </section>
+
+      <section id="unknown">
+        <div class="sec-head">
+          <p class="kicker">Straight answers</p>
+          <h2>What this evaluation could not verify</h2>
+        </div>
+        <div class="grid2">
+          <div class="card">
+            <h3>1. Can the trial account launch a GPU at all?</h3>
+            <p style="margin:0">The gate for the entire GPU plan. One secondary source says new accounts start with GPU quota at zero. Only an Oracle Console check settles it — that's step zero, before any credits move.</p>
+          </div>
+          <div class="card">
+            <h3>2. Are UniRig's full weights actually out?</h3>
+            <p style="margin:0">A September 2026 survey says the released checkpoint is Articulation-XL2.0 only, with full Rig-XL weights still pending. Verify before building the rigging stage on it.</p>
+          </div>
+          <div class="card">
+            <h3>3. Real A10 runtimes</h3>
+            <p style="margin:0">Every speed figure for TRELLIS.2, Pixal3D, and Chatterbox on the A10 is an estimate built from H100 maker figures and community reports. The hours 1–3 smoke test replaces them with measurements.</p>
+          </div>
+          <div class="card">
+            <h3>4. Why do CPU models come out flat?</h3>
+            <p style="margin:0">The "pancake" defect in TripoSR's CPU output — and quad-remesh silently no-oping on real meshes — both have unidentified root causes. Both need GPU-side investigation, which the burst's first hours provide.</p>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        <p><strong>Sources.</strong> Forge3D repo read November 18, 2026 (README; docs/INVENTORY.md; docs/GAPS_VS_TRIPO.md; docs/FREE_PIPELINE_PROOF.md, Oct 16, 2026; docs/TRIPO_SCORECARD.md, Oct 7, 2026; provider and pipeline listings). Game repos read the same day (Bannon, ConcreteDragon, ConcreteDragon2, western-heart DESIGN.md, pokemon-arena-3d, Brutal-Fist, Mochiichao Diamond/Crystal, Grok-Animation-Project). MPersona scaffold read the same day (visuals client, config, tests, capabilities doc). Oracle prices from the Oracle $300-credits research (Oracle blog; price trackers checked Nov 17, 2026).</p>
+        <ul>
+          <li>Pixal3D — arXiv 2605.10922 (SIGGRAPH 2026); TencentARC/Pixal3D README; docs.comfy.org (updated Nov 13, 2026); comfy.icu (Nov 2026)</li>
+          <li>TRELLIS.2 and the 17-model open survey — creativeainews.com (Oct 2026); jangtrinh/design-os-3d-blender model survey (July 28, 2026)</li>
+          <li>Tripo — tripo3d.ai (v3.0 Ultra, updated Oct 23, 2026; Rigging &amp; Animation, Oct 13 / updated Oct 27, 2026); respawnstack.com (Nov 14, 2026)</li>
+          <li>Meshy — meshy.ai; ludo.ai comparison (Nov 2026); respawnstack.com (Nov 15, 2026); artist preference figures via toolhunter.io</li>
+          <li>Rigging and animation — afk.ai (checked Oct 2026); pjc0210/StudyGotchi (Sept 19, 2026); gamesbyai.win (Oct 1, 2026); studio.aifilms.ai on ARDY (July 10, 2026)</li>
+          <li>Hunyuan3D — supavoxel.com (Nov 2026). GPU quota claim — diary.wu-99.com (Sept 13, 2026), a secondary source, flagged as unverified wherever it appears above</li>
+        </ul>
+      </footer>
+    </div>
+
+    <script>
+      (function () {
+        var buttons = document.querySelectorAll('.filters button');
+        var rows = document.querySelectorAll('#scoreRows .srow');
+        buttons.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            buttons.forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+            btn.setAttribute('aria-pressed', 'true');
+            var f = btn.getAttribute('data-filter');
+            rows.forEach(function (row) {
+              var show = f === 'all' || row.getAttribute('data-verdict') === f;
+              row.classList.toggle('hidden', !show);
+            });
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,556 @@
+<!-- BANNON · MORPHS — pulled-in face/body sculpt providers · muse/pull-morphs -->
+<!--
+  BANNON_MORPHS — real face/body sculpt sliders, pulled from four systems
+  (Phase 2 pull lane, 2026-11-21; sources in docs/MORPHS.md and in
+  assets/creation/morph-taxonomy.json):
+    1. MakeHuman CC0 morph DATA — 1,280 named morph targets (the DATA is
+       CC0; the MakeHuman CODE is AGPL — studied, not pulled). Full name
+       taxonomy in morph-taxonomy.json; 26 real .target files under
+       assets/creation/morphs/makehuman/.
+    2. CharMorph + Vitruvian (CC0) / Reom (CC-BY) — L1/L2/L3 morph
+       taxonomy (Vitruvian 306, Reom 163 morph files, names only), FACS
+       expression blendshapes, realtime clothing-fitting design.
+    3. Forge3D forge3d/body/morphs.py (mhvnsnt/Forge3D) — 6 semantic body
+       morphs as authored deformation fields (region masks over normalized
+       body space). This brick carries a JS port of that math; the Python
+       file is the reference. Forge3D generation itself is frozen pending
+       Mars's review — morphs.py only was pulled.
+    4. Dragon's Dogma 2 slider taxonomy + preset .inis (~100 sculpt
+       sliders, plain-text presets) — the slider design + DD2->Bannon
+       mapping in morph-taxonomy.json.
+
+  What it does: registers 'face' and 'body' providers with
+  window.BANNON_CUSTOMIZE (registerProvider) when the engine exists, and
+  no-ops honestly when it doesn't. Two drive paths:
+    - 'deform' sliders (Forge3D 6 body morphs + 3 head deforms derived
+      from the same region-mask method) displace the loaded GLB's
+      bind-pose vertices directly — they work on ANY humanoid mesh,
+      including 2K26 .mcd GLBs that carry no morph targets. Positions
+      are always recomputed from a pristine copy, so sliders never drift.
+    - 'target' sliders (FACS blendshapes, Body_* blends, MakeHuman /
+      CharMorph names) drive a morph target of that name on the GLB via
+      morphTargetInfluences + morphStore. On a GLB without that target
+      they return { ok:false, reason:'no-morph-targets' } — honest, never
+      faked.
+
+  Honest limits (same as the engine's): 2K26 .mcd GLBs carry no morph
+  targets, so 'target' FACE sliders do nothing visible on them until the
+  M_Head trailing-data / CASBodyAdjustments.jsfb decode lands (a separate
+  decode job) or the character is rebound to a morph-capable GLB. The
+  'deform' sliders are the path that moves those bodies today. MakeHuman
+  .target deltas and CharMorph .npy deltas index their own base meshes —
+  they need a bake step onto a Bannon base body before they can drive a
+  GLB (follow-up work; the taxonomy + subset files are its input).
+
+  Brick pattern: append-only, idempotent, kill switch
+  (window.BANNON_MORPHS.enabled = false blocks all ops), never-throws
+  { ok, reason } contract on every public op. Load AFTER
+  BANNON_CUSTOMIZE so the providers register at load; if the engine
+  lands later, call BANNON_MORPHS.register() (also retried on
+  DOMContentLoaded).
+-->
+<script>
+(function(){
+'use strict';
+if (window.BANNON_MORPHS) return; // idempotent — never double-install
+var M = window.BANNON_MORPHS = {
+  enabled: true, // KILL SWITCH
+  version: '1.0.0',
+  taxonomy: null,      // loaded morph-taxonomy.json (or null)
+  _taxPromise: null,
+  _registered: false,
+  _modelCache: new WeakMap(), // model -> { meshes:[...], bounds:{...} }
+
+  // ---- slider tables (curated; full taxonomy in morph-taxonomy.json) ----
+  // drive: 'deform' works on any mesh; 'target' needs a GLB morph target.
+  FACE_SLIDERS: [
+    { id: 'headWidth', label: 'Head width', group: 'head', source: 'forge3d-derived', drive: 'deform', min: 0, max: 1, neutral: 0 },
+    { id: 'headLength', label: 'Head length', group: 'head', source: 'forge3d-derived', drive: 'deform', min: 0, max: 1, neutral: 0 },
+    { id: 'jawWidth', label: 'Jaw width', group: 'jaw', source: 'forge3d-derived', drive: 'deform', min: 0, max: 1, neutral: 0 },
+    { id: 'jawOpen', label: 'Jaw open', group: 'facs', source: 'charmorph-reom-L3', drive: 'target', min: 0, max: 1, neutral: 0 },
+    { id: 'mouthFunnel', label: 'Mouth funnel', group: 'facs', source: 'charmorph-reom-L3', drive: 'target', min: 0, max: 1, neutral: 0 },
+    { id: 'mouthPucker', label: 'Mouth pucker', group: 'facs', source: 'charmorph-reom-L3', drive: 'target', min: 0, max: 1, neutral: 0 },
+    { id: 'browInnerUp', label: 'Inner brow up', group: 'facs', source: 'charmorph-reom-L3', drive: 'target', min: 0, max: 1, neutral: 0 },
+    { id: 'cheekPuff', label: 'Cheek puff', group: 'facs', source: 'charmorph-reom-L3', drive: 'target', min: 0, max: 1, neutral: 0 },
+    { id: 'eyeBlinkLeft', label: 'Blink (left)', group: 'facs', source: 'charmorph-reom-L3', drive: 'target', min: 0, max: 1, neutral: 0 },
+    { id: 'eyeBlinkRight', label: 'Blink (right)', group: 'facs', source: 'charmorph-reom-L3', drive: 'target', min: 0, max: 1, neutral: 0 }
+  ],
+  BODY_SLIDERS: [
+    { id: 'bulk', label: 'Bulk', group: 'physique', source: 'forge3d', drive: 'deform', min: -1, max: 1, neutral: 0 },
+    { id: 'height', label: 'Height (leg stretch)', group: 'physique', source: 'forge3d', drive: 'deform', min: -1, max: 1, neutral: 0 },
+    { id: 'shoulder_width', label: 'Shoulder width', group: 'upper', source: 'forge3d', drive: 'deform', min: -1, max: 1, neutral: 0 },
+    { id: 'belly', label: 'Belly', group: 'midsection', source: 'forge3d', drive: 'deform', min: -1, max: 1, neutral: 0 },
+    { id: 'arm_bulk', label: 'Arm bulk', group: 'upper', source: 'forge3d', drive: 'deform', min: -1, max: 1, neutral: 0 },
+    { id: 'leg_bulk', label: 'Leg bulk', group: 'lower', source: 'forge3d', drive: 'deform', min: -1, max: 1, neutral: 0 },
+    { id: 'Body_Chyna', label: 'Body blend: Chyna', group: 'blend', source: 'bannon-glb', drive: 'target', min: 0, max: 1, neutral: 0 }
+  ],
+  // Application order for deforms (same order as Forge3D's MORPHS dict).
+  _DEFORM_ORDER: ['bulk', 'height', 'shoulder_width', 'belly', 'arm_bulk', 'leg_bulk',
+                  'headWidth', 'headLength', 'jawWidth'],
+
+  // ================= FORGE3D MATH (JS port of forge3d/body/morphs.py) ====
+  // Ported function-for-function from morphs.py (region_masks + the six
+  // _bulk/_height/_shoulder_width/_belly/_arm_bulk/_leg_bulk fields),
+  // including _height's double-Y-scale quirk — the node test in the pull
+  // lane verifies this port against the Python code numerically.
+  // One deliberate improvement over the Python: masks are computed from
+  // the WHOLE MODEL's bounds (union over meshes) instead of per-mesh
+  // bounds, so multi-mesh GLBs (body + outfit + shoes) deform as one
+  // body instead of each part normalizing to its own height.
+  _smoothstep: function(a, b, x){
+    var t = Math.min(1, Math.max(0, (x - a) / Math.max(b - a, 1e-9)));
+    return t * t * (3 - 2 * t);
+  },
+
+  // Masks over a vertex array. pos: flat [x,y,z,...] (Float32Array or
+  // Array). bounds: { mn:[x,y,z], mx:[x,y,z] } — the model union bounds;
+  // omitted, they are computed from pos (Python-identical behavior).
+  // Returns { legs, torso, head, arms, chest, belly, front, jaw, yn,
+  //           cx, mn, mx, depth, height } with Float32Array masks.
+  _regionMasks: function(pos, bounds){
+    var n = pos.length / 3, i;
+    var mn = bounds ? bounds.mn : [Infinity, Infinity, Infinity];
+    var mx = bounds ? bounds.mx : [-Infinity, -Infinity, -Infinity];
+    if (!bounds){
+      for (i = 0; i < n; i++){
+        var x = pos[i*3], y = pos[i*3+1], z = pos[i*3+2];
+        if (x < mn[0]) mn[0] = x; if (x > mx[0]) mx[0] = x;
+        if (y < mn[1]) mn[1] = y; if (y > mx[1]) mx[1] = y;
+        if (z < mn[2]) mn[2] = z; if (z > mx[2]) mx[2] = z;
+      }
+    }
+    var ss = M._smoothstep;
+    var hgt = Math.max(mx[1] - mn[1], 1e-9);
+    var dep = Math.max(mx[2] - mn[2], 1e-9);
+    var hw = Math.max(mx[0] - mn[0], 1e-9) / 2;
+    var cx = (mn[0] + mx[0]) / 2;
+    var out = { legs: new Float32Array(n), torso: new Float32Array(n),
+      head: new Float32Array(n), arms: new Float32Array(n),
+      chest: new Float32Array(n), belly: new Float32Array(n),
+      front: new Float32Array(n), jaw: new Float32Array(n),
+      headC: new Float32Array(n), jawC: new Float32Array(n),
+      yn: new Float32Array(n), cx: cx, mn: mn, mx: mx,
+      depth: dep, height: hgt };
+    for (i = 0; i < n; i++){
+      var px = pos[i*3], py = pos[i*3+1], pz = pos[i*3+2];
+      var yn = (py - mn[1]) / hgt;
+      var radial = Math.abs(px - cx) / hw;
+      out.yn[i] = yn;
+      var legs = 1 - ss(0.50, 0.56, yn);
+      var torso = ss(0.50, 0.56, yn) * (1 - ss(0.82, 0.88, yn));
+      out.legs[i] = legs;
+      out.torso[i] = torso;
+      out.head[i] = ss(0.86, 0.92, yn);
+      out.arms[i] = ss(0.10, 0.22, radial) * ss(0.52, 0.58, yn) * (1 - ss(0.80, 0.86, yn));
+      out.chest[i] = torso * ss(0.68, 0.74, yn) * (1 - ss(0.80, 0.84, yn));
+      out.belly[i] = torso * ss(0.56, 0.62, yn) * (1 - ss(0.70, 0.74, yn));
+      out.front[i] = ss(0.0, 0.15, pz / dep);
+      // jaw: lower-head band, for the derived jawWidth deform.
+      out.jaw[i] = ss(0.855, 0.885, yn) * (1 - ss(0.905, 0.935, yn));
+      // Centerline gate: the head/jaw bands are height-only, so a raised
+      // hand in an A-pose sits at head height and would catch the raw
+      // mask (caught in the render proof: headWidth moved the hands).
+      // Heads sit near the centerline; hands don't. The derived head
+      // deforms use the gated masks; the Forge3D fields are untouched.
+      var center = 1 - ss(0.15, 0.30, radial);
+      out.headC[i] = out.head[i] * center;
+      out.jawC[i] = out.jaw[i] * center;
+    }
+    return out;
+  },
+
+  // The six Forge3D fields + three head deforms derived from the same
+  // mask method. Each mutates pos in place. (v: -1..1 for Forge3D morphs,
+  // 0..1 strength for the head deforms; the math is linear in v either way.)
+  _DEFORMS: {
+    bulk: function(pos, m, v){
+      for (var i = 0, n = pos.length / 3; i < n; i++){
+        var s = 1 + 0.38 * v * (m.torso[i] * 0.7 + m.arms[i] * 0.5 + m.chest[i] * 0.4);
+        pos[i*3] = m.cx + (pos[i*3] - m.cx) * s;
+        pos[i*3+2] = pos[i*3+2] * (1 + 0.30 * v * m.torso[i]);
+      }
+    },
+    height: function(pos, m, v){
+      var mnY = m.mn[1];
+      for (var i = 0, n = pos.length / 3; i < n; i++){
+        var legGain = 1 + 0.22 * v * m.legs[i];
+        pos[i*3+1] = mnY + (pos[i*3+1] - mnY) *
+          (m.legs[i] * legGain + (1 - m.legs[i]) * (1 + 0.22 * v * (1 - m.legs[i])));
+      }
+      for (var j = 0, n2 = pos.length / 3; j < n2; j++){
+        pos[j*3+1] = mnY + (pos[j*3+1] - mnY) * (1 + 0.10 * v);
+        if (m.legs[j] > 0.5) pos[j*3+1] += 0.12 * v * m.legs[j] * m.height;
+      }
+    },
+    shoulder_width: function(pos, m, v){
+      for (var i = 0, n = pos.length / 3; i < n; i++){
+        var mm = Math.min(1, Math.max(0, m.chest[i] + 0.5 * m.arms[i]));
+        var s = 1 + 0.30 * v * mm;
+        pos[i*3] = m.cx + (pos[i*3] - m.cx) * s;
+      }
+    },
+    belly: function(pos, m, v){
+      for (var i = 0, n = pos.length / 3; i < n; i++){
+        pos[i*3+2] = pos[i*3+2] + 0.25 * v * m.belly[i] * m.front[i] * m.depth;
+      }
+    },
+    arm_bulk: function(pos, m, v){
+      for (var i = 0, n = pos.length / 3; i < n; i++){
+        var s = 1 + 0.45 * v * m.arms[i];
+        pos[i*3] = m.cx + (pos[i*3] - m.cx) * s;
+        pos[i*3+2] = pos[i*3+2] * (1 + 0.35 * v * m.arms[i]);
+      }
+    },
+    leg_bulk: function(pos, m, v){
+      for (var i = 0, n = pos.length / 3; i < n; i++){
+        var s = 1 + 0.40 * v * m.legs[i];
+        pos[i*3] = m.cx + (pos[i*3] - m.cx) * s;
+        pos[i*3+2] = pos[i*3+2] * (1 + 0.30 * v * m.legs[i]);
+      }
+    },
+    // ---- derived head deforms (same mask method, new fields) ----
+  // Use the centerline-gated masks (headC/jawC), never the raw
+  // height-only masks: a raised hand in an A-pose sits at head height.
+    headWidth: function(pos, m, v){
+      for (var i = 0, n = pos.length / 3; i < n; i++){
+        var s = 1 + 0.35 * v * m.headC[i];
+        pos[i*3] = m.cx + (pos[i*3] - m.cx) * s;
+      }
+    },
+    headLength: function(pos, m, v){
+      var baseY = m.mn[1] + 0.86 * m.height;
+      for (var i = 0, n = pos.length / 3; i < n; i++){
+        pos[i*3+1] = pos[i*3+1] + (pos[i*3+1] - baseY) * 0.18 * v * m.headC[i];
+      }
+    },
+    jawWidth: function(pos, m, v){
+      for (var i = 0, n = pos.length / 3; i < n; i++){
+        var s = 1 + 0.30 * v * m.jawC[i];
+        pos[i*3] = m.cx + (pos[i*3] - m.cx) * s;
+      }
+    }
+  },
+
+  // ================= DEFORM ENGINE =================
+  _state: function(f){
+    if (!f._morphs) f._morphs = { face: {}, body: {}, targets: {} };
+    if (!f._morphs.face) f._morphs.face = {};
+    if (!f._morphs.body) f._morphs.body = {};
+    if (!f._morphs.targets) f._morphs.targets = {};
+    return f._morphs;
+  },
+
+  _collectMeshes: function(f){
+    var meshes = [];
+    try{
+      if (f && f.model && typeof f.model.traverse === 'function'){
+        f.model.traverse(function(o){
+          if (o && o.isMesh && o.geometry && o.geometry.attributes &&
+              o.geometry.attributes.position) meshes.push(o);
+        });
+      }
+    }catch(e){}
+    return meshes;
+  },
+
+  // Per-model cache: pristine positions + masks (from the union bounds).
+  // Rebuilt when the mesh set changes (rebind / part swap).
+  _modelData: function(f){
+    var model = f && f.model;
+    if (!model) return null;
+    var meshes = M._collectMeshes(f);
+    var cached = M._modelCache.get(model);
+    if (cached && cached.meshes.length === meshes.length){
+      var same = true;
+      for (var i = 0; i < meshes.length; i++){
+        if (cached.meshes[i].mesh !== meshes[i]){ same = false; break; }
+      }
+      if (same) return cached;
+    }
+    // Union bounds over all meshes (pristine positions).
+    var mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+    var entries = [];
+    meshes.forEach(function(mesh){
+      var attr = mesh.geometry.attributes.position;
+      var arr = attr.array;
+      var pristine = new Float32Array(arr.length);
+      pristine.set(arr);
+      for (var i = 0, n = arr.length / 3; i < n; i++){
+        var x = arr[i*3], y = arr[i*3+1], z = arr[i*3+2];
+        if (x < mn[0]) mn[0] = x; if (x > mx[0]) mx[0] = x;
+        if (y < mn[1]) mn[1] = y; if (y > mx[1]) mx[1] = y;
+        if (z < mn[2]) mn[2] = z; if (z > mx[2]) mx[2] = z;
+      }
+      entries.push({ mesh: mesh, attr: attr, pristine: pristine, masks: null });
+    });
+    var bounds = { mn: mn, mx: mx };
+    entries.forEach(function(e){ e.masks = M._regionMasks(e.pristine, bounds); });
+    var data = { meshes: entries, bounds: bounds };
+    M._modelCache.set(model, data);
+    return data;
+  },
+
+  // Recompute every mesh from pristine + the stored deform state.
+  // Idempotent: calling it twice with the same state is a no-op visually.
+  _applyDeforms: function(f){
+    var data = M._modelData(f);
+    if (!data) return { ok: false, reason: 'no-model' };
+    var st = M._state(f);
+    var active = [];
+    M._DEFORM_ORDER.forEach(function(id){
+      var v = (st.body[id] != null) ? st.body[id] : st.face[id];
+      if (v != null && Math.abs(v) > 1e-9 && M._DEFORMS[id]) active.push([id, v]);
+    });
+    data.meshes.forEach(function(e){
+      e.attr.array.set(e.pristine);
+      active.forEach(function(av){ M._DEFORMS[av[0]](e.attr.array, e.masks, av[1]); });
+      e.attr.needsUpdate = true;
+      try{
+        if (e.mesh.geometry.computeVertexNormals) e.mesh.geometry.computeVertexNormals();
+        if (e.mesh.geometry.computeBoundingSphere) e.mesh.geometry.computeBoundingSphere();
+      }catch(err){}
+    });
+    return { ok: true, meshes: data.meshes.length, active: active.map(function(a){ return a[0]; }) };
+  },
+
+  // Drive a morph target by name on every mesh carrying it (influence +
+  // morphStore, so the engine's per-frame apply agrees). Returns the
+  // number of meshes touched, 0 when no mesh carries the target.
+  _setTarget: function(f, name, v){
+    var touched = 0;
+    try{
+      if (f && f.model && typeof f.model.traverse === 'function'){
+        f.model.traverse(function(o){
+          if (!o || !o.isMesh || !o.morphTargetDictionary) return;
+          var idx = o.morphTargetDictionary[name];
+          if (idx == null) return;
+          if (o.morphTargetInfluences) o.morphTargetInfluences[idx] = v;
+          touched++;
+        });
+      }
+    }catch(e){}
+    if (touched > 0){
+      try{
+        var ud = f.model.userData || (f.model.userData = {});
+        if (!ud.morphStore) ud.morphStore = {};
+        ud.morphStore[name] = v;
+      }catch(e){}
+    }
+    return touched;
+  },
+
+  _hasTarget: function(f, name){
+    var found = false;
+    try{
+      if (f && f.model && typeof f.model.traverse === 'function'){
+        f.model.traverse(function(o){
+          if (o && o.isMesh && o.morphTargetDictionary &&
+              o.morphTargetDictionary[name] != null) found = true;
+        });
+      }
+    }catch(e){}
+    return found;
+  },
+
+  _findSlider: function(table, id){
+    for (var i = 0; i < table.length; i++){
+      if (table[i].id === id) return table[i];
+    }
+    return null;
+  },
+
+  // Shared morph setter: deform ids displace vertices; target ids drive
+  // a GLB morph target; anything else is an honest no-such-morph.
+  _setMorph: function(f, group, id, value){
+    try{
+      if (!M.enabled) return { ok: false, reason: 'disabled' };
+      if (!f || !f.model || id == null) return { ok: false, reason: 'bad-args' };
+      var table = (group === 'face') ? M.FACE_SLIDERS : M.BODY_SLIDERS;
+      var spec = M._findSlider(table, id);
+      // An id the other table owns is still drivable (sliders are one
+      // namespace; the group only picks the state bucket).
+      if (!spec) spec = M._findSlider((group === 'face') ? M.BODY_SLIDERS : M.FACE_SLIDERS, id);
+      if (!spec) return { ok: false, reason: 'no-such-morph', id: id };
+      var v = Math.max(spec.min, Math.min(spec.max, +value));
+      if (!isFinite(v)) return { ok: false, reason: 'bad-value', value: value };
+      var st = M._state(f);
+      if (spec.drive === 'deform'){
+        st[group][id] = v;
+        var r = M._applyDeforms(f);
+        if (!r.ok) return { ok: false, reason: r.reason, id: id };
+        return { ok: true, id: id, value: v, group: group, via: 'deform',
+                 meshes: r.meshes, active: r.active };
+      }
+      // Target drive: the GLB must carry the target, or nothing moves.
+      if (!M._hasTarget(f, id)){
+        return { ok: false, reason: 'no-morph-targets', id: id,
+                 note: 'GLB carries no morph target of this name' };
+      }
+      var touched = M._setTarget(f, id, v);
+      st.targets[id] = v;
+      return { ok: true, id: id, value: v, group: group,
+               via: 'morph-target', meshes: touched };
+    }catch(e){ return { ok: false, reason: 'morph-failed', error: String(e && e.message || e) }; }
+  },
+
+  // ================= PUBLIC API =================
+  listFaceSliders: function(){
+    return M.FACE_SLIDERS.map(function(s){
+      return { id: s.id, label: s.label, group: s.group, source: s.source,
+               drive: s.drive, min: s.min, max: s.max, neutral: s.neutral };
+    });
+  },
+  listBodySliders: function(){
+    return M.BODY_SLIDERS.map(function(s){
+      return { id: s.id, label: s.label, group: s.group, source: s.source,
+               drive: s.drive, min: s.min, max: s.max, neutral: s.neutral };
+    });
+  },
+  setFaceMorph: function(f, id, value){ return M._setMorph(f, 'face', id, value); },
+  setBodyMorph: function(f, id, value){ return M._setMorph(f, 'body', id, value); },
+
+  getMorph: function(f, id){
+    if (!f || !f._morphs) return null;
+    if (f._morphs.face && f._morphs.face[id] != null) return f._morphs.face[id];
+    if (f._morphs.body && f._morphs.body[id] != null) return f._morphs.body[id];
+    if (f._morphs.targets && f._morphs.targets[id] != null) return f._morphs.targets[id];
+    return null;
+  },
+
+  // Morph targets on the loaded model (names only), for the EDIT screens.
+  listTargets: function(f){
+    var out = [];
+    try{
+      if (f && f.model && typeof f.model.traverse === 'function'){
+        f.model.traverse(function(o){
+          if (!o || !o.isMesh || !o.morphTargetDictionary) return;
+          for (var nm in o.morphTargetDictionary){
+            if (out.indexOf(nm) < 0) out.push(nm);
+          }
+        });
+      }
+    }catch(e){}
+    out.sort();
+    return out;
+  },
+
+  reset: function(f){
+    try{
+      if (!f) return { ok: false, reason: 'bad-args' };
+      var st = M._state(f);
+      // Zero the target influences this brick set.
+      for (var t in st.targets){ M._setTarget(f, t, 0); }
+      st.face = {}; st.body = {}; st.targets = {};
+      M._applyDeforms(f); // restores pristine positions
+      return { ok: true };
+    }catch(e){ return { ok: false, reason: 'reset-failed' }; }
+  },
+
+  // Load the full taxonomy JSON (optional; the brick works without it).
+  loadTaxonomy: function(){
+    if (M._taxPromise) return M._taxPromise;
+    if (typeof fetch === 'undefined') return Promise.resolve({ ok: false, reason: 'no-fetch' });
+    M._taxPromise = fetch('assets/creation/morph-taxonomy.json').then(function(r){
+      if (!r || !r.ok) return { ok: false, reason: 'taxonomy-missing' };
+      return r.json().then(function(j){
+        M.taxonomy = j;
+        return { ok: true, version: j && j._meta && j._meta.version };
+      }).catch(function(){ return { ok: false, reason: 'taxonomy-bad-json' }; });
+    }).catch(function(){ return { ok: false, reason: 'taxonomy-fetch-failed' }; });
+    return M._taxPromise;
+  },
+
+  // ================= PROVIDERS =================
+  _faceProvider: {
+    name: 'bannon-morphs-face',
+    list: function(f){
+      return M.listFaceSliders().map(function(s){
+        return { id: s.id, label: s.label, group: s.group,
+                 source: 'provider:bannon-morphs-face', drive: s.drive,
+                 min: s.min, max: s.max, neutral: s.neutral };
+      });
+    },
+    apply: function(f, id, value){ return M.setFaceMorph(f, id, value); }
+  },
+  _bodyProvider: {
+    name: 'bannon-morphs-body',
+    list: function(f){
+      return M.listBodySliders().map(function(s){
+        return { id: s.id, label: s.label, group: s.group,
+                 source: 'provider:bannon-morphs-body', drive: s.drive,
+                 min: s.min, max: s.max, neutral: s.neutral };
+      });
+    },
+    apply: function(f, id, value){ return M.setBodyMorph(f, id, value); }
+  },
+
+  // Register both providers with the engine. No-ops honestly when the
+  // engine isn't loaded yet — call again after it lands.
+  register: function(){
+    try{
+      if (M._registered) return { ok: true, already: true };
+      var E = window.BANNON_CUSTOMIZE;
+      if (!E || typeof E.registerProvider !== 'function'){
+        return { ok: false, reason: 'engine-not-loaded' };
+      }
+      E.registerProvider('face', M._faceProvider);
+      E.registerProvider('body', M._bodyProvider);
+      M._registered = true;
+      return { ok: true };
+    }catch(e){ return { ok: false, reason: 'register-failed', error: String(e && e.message || e) }; }
+  },
+
+  status: function(){
+    var E = window.BANNON_CUSTOMIZE;
+    return {
+      enabled: M.enabled, version: M.version,
+      engine: !!(E && typeof E.registerProvider === 'function'),
+      providersRegistered: M._registered,
+      taxonomyLoaded: !!M.taxonomy,
+      faceSliders: M.FACE_SLIDERS.length,
+      bodySliders: M.BODY_SLIDERS.length,
+      applyShapeMorphs: typeof window.applyShapeMorphs === 'function',
+      deformHookInstalled: !!(typeof window.applyShapeMorphs === 'function' &&
+                             window.applyShapeMorphs.__morphs)
+    };
+  }
+};
+
+// Re-apply the stored deform state after the engine (re)binds a model —
+// the same hook the customize + body-morphs bricks use. The wrap goes on
+// last and preserves their markers.
+M._reapply = function(f){
+  try{
+    if (!M.enabled || !f || !f._morphs) return;
+    var st = f._morphs;
+    var hasWork = Object.keys(st.face || {}).length ||
+                  Object.keys(st.body || {}).length ||
+                  Object.keys(st.targets || {}).length;
+    if (!hasWork) return;
+    M._applyDeforms(f);
+    for (var t in (st.targets || {})){ M._setTarget(f, t, st.targets[t]); }
+  }catch(e){}
+};
+try{
+  if (typeof window.applyShapeMorphs === 'function' && !window.applyShapeMorphs.__morphs){
+    var _origApplyShapeMorphs = window.applyShapeMorphs;
+    var _wrapped = function(f){ _origApplyShapeMorphs(f); M._reapply(f); };
+    _wrapped.__morphs = true;
+    _wrapped.__sculpt = _origApplyShapeMorphs.__sculpt;
+    _wrapped.__bodyMorphs = _origApplyShapeMorphs.__bodyMorphs;
+    _wrapped.__customize = _origApplyShapeMorphs.__customize;
+    window.applyShapeMorphs = _wrapped;
+  }
+}catch(e){}
+
+// Register now; retry once the document is ready in case the engine
+// brick lands after this one. No polling.
+try{ M.register(); }catch(e){}
+try{
+  if (typeof document !== 'undefined' && document.addEventListener){
+    document.addEventListener('DOMContentLoaded', function(){ try{ M.register(); }catch(e){} });
+  }
+}catch(e){}
+try{ console.log('[BANNON_MORPHS] providers loaded v' + M.version + ' (kill switch: BANNON_MORPHS.enabled)'); }catch(e){}
+})();
+</script>

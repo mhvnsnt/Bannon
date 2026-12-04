@@ -1,0 +1,26 @@
+[2s] throttling: CPU 4x, net 8/4 Mbps 100ms RTT
+[2.1s] goto overlay
+[82.5s] MENU at 82.5s  boot={"gs":"menu","bootGone":true,"mv":true,"mvV":"1.2.0","ar":true,"arV":"1.0.11"}
+[83.1s] recorder on
+[89.4s] SELECT at 89.4s
+[112.4s] FIGHT at 112.4s
+[117.9s] P2 freeze: p2-frozen
+[122.7s] BELL at 122.7s (fight+10.3s)
+[123.3s] bell capture: hp=[10000,9000] uc=158 rag=[false,false]
+[128.7s] together-stage: staged-0.9m
+[129.1s] P2 unfreeze: p2-live — AI combat starts
+[134.5s] bell+11.8 uc=242 (bell+84) | ? idle hp10000 ; ? attack hp9000
+[139.6s] bell+16.9 uc=278 (bell+120) | ? idle hp10000 ; ? attack hp9000
+[166.4s] bell+43.6 uc=330 (bell+172) | ? idle hp10000 ; ? attack hp9000
+[2835.5s] EV FAILED: EV_TIMEOUT
+[2835.7s] observation stopped: wall-cap uc=330 (bell+172)
+[2847.1s] screenshot final
+[2848.9s] recorder rows: 59
+VERIFY VERDICT: NOT-CLEAN {"V1_getup":false,"V2_oneDriver":true,"V3_noJitter":false,"V4_noNaN_noFreeze":true,"V5_combatSane":false,"V6_selfTests_gravity":true}
+getup vs bell: f0=17.2s f1=nulls | uc: f0=124 f1=null | stuckDownRows f0=2 f1=11
+maxSpeeds: {"f0":{"maxLin":12,"maxLinBody":"lLegR","maxAng":10,"maxAngBody":"uArmL"},"f1":{"maxLin":12,"maxLinBody":"lLegR","maxAng":10,"maxAngBody":"uArmL"}}
+stop: wall-cap stage: staged-0.9m
+jitter: {"f0":{"n":0,"jitterIdx":null,"ghostJitterIdx":null,"ratio":null,"maxD1":0,"maxSnap":0},"f1":{"n":0,"jitterIdx":null,"ghostJitterIdx":null,"ratio":null,"maxD1":0,"maxSnap":0}}
+selfTests mvFails=[] arFails=[]
+video: /home/ubuntu/bannon-physics-reconcile/repro/run10/video/d32c2620acb2f812cd54cb5acde58182.webm
+VERIFY DONE at 3016.7s -> /home/ubuntu/bannon-physics-reconcile/repro/run10

@@ -1,0 +1,22 @@
+# Neckbreaker — SteamDB + Steam Community
+- SteamDB app page: https://steamdb.info/app/3083730/ ; history: https://steamdb.info/app/3083730/history/
+- Read: 2026-11-19 (index).
+- First seen on SteamDB: 29 June 2024 22:13:48 UTC. Store Asset Modification Time: 2 July 2024 20:32:28 UTC. Trailer ("Gameplay Teaser Trailer", trailer_id 721535) timestamp 16 July 2024 08:26:02 UTC; page last_modified 16 July 2024 08:26:11 UTC.
+- ReleaseState: prerelease; Store Release Date: To be announced; excluded from Family Sharing because not yet released.
+- NOTE: The SteamDB fetch did not show any depots/builds section — still need to check https://steamdb.info/app/3083730/depots/ (live browser) for whether any depot/build was ever uploaded.
+- Steam Community discussions: https://steamcommunity.com/app/3083730/discussions/ — 18 active topics, read 2026-11-19 (index).
+  - "Any updates?" — Oct 12, 2026 (most recent, 11 replies)
+  - "Please give us any updates, even a small one!" — Jul 31, 2026
+  - "is this game still happening?" — Jul 18, 2026
+  - "When are we going to get a updated date on the game" — Mar 11, 2026
+  - "this game is never gonna release." — Mar 3, 2026
+  - "Future demo" — Nov 13, 2025
+  - "This looks awesome" — Oct 27, 2025
+  - "Vaperware?" — Feb 26, 2025
+  - "When is the early access?" — Feb 26, 2025
+  - "I have ideas to make this a lot more fun than WWE games" — Jan 16, 2025
+  - "Co-Op Mode?" — Jan 16, 2025
+  - "cant wait" — Nov 13, 2024; "cant tell how excited i am for this game" — Nov 6, 2024; "Prayers May Be Answered" — Sep 30, 2024; "praying this a banger" — Aug 25, 2024
+  - No developer replies visible in the topic listing. Individual threads not yet opened (need links from live browser).
+- GameFAQs: https://gamefaqs.gamespot.com/pc/475646-neckbreaker-visceral-pro-wrestling/data — US, Steve Masson, product ID 3083730, Steam, TBA.
+- Lucha Joe Facebook posts (Sep 11 & Oct 14, 2026) shared Neckbreaker gameplay footage/screenshots as reaction content — suggests footage still circulating in 2026, but no new info.

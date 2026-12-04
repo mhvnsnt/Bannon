@@ -1,0 +1,120 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#20242b;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}</script>
+</head><body><script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+const q = new URLSearchParams(location.search);
+const sceneName = q.get('scene') || 'raw2k';
+const view = q.get('view') || 'wide';
+const renderer = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
+renderer.setSize(1280, 720); renderer.setPixelRatio(1);
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x20242b);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x445066, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(60, 90, 40); scene.add(sun);
+const sun2 = new THREE.DirectionalLight(0xbfd4ff, 0.8); sun2.position.set(-50, 30, -60); scene.add(sun2);
+const camera = new THREE.PerspectiveCamera(50, 1280/720, 0.1, 5000);
+const loader = new GLTFLoader();
+function load(f){ return new Promise((res, rej)=> loader.load('glb/'+f, g=>res(g.scene), undefined, e=>rej(e))); }
+function dress(root){ root.traverse(o=>{ if(o.isMesh){ o.castShadow=false; o.receiveShadow=false; if(o.material){ const ms=Array.isArray(o.material)?o.material:[o.material]; ms.forEach(m=>{ m.side=THREE.DoubleSide; }); } } }); }
+function stripGI(root){ const rm=[]; root.traverse(o=>{ if(o.isMesh && (/_GI_|^GI_/i.test(o.name||'') || o.name==='_caa_scroll' || /_low$/.test(o.name||''))) rm.push(o); }); rm.forEach(o=>o.parent&&o.parent.remove(o)); }
+const MAT_TOP=1.067, ROPE_Y=[0.46,0.91,1.37], SPAN=2.496;
+async function build(){
+  const g = new THREE.Group(); scene.add(g);
+  if(sceneName==='raw2k'){ const a=await load('arstadium00029.glb'); const b=await load('arfloor00062.glb'); g.add(a,b); }
+  else if(sceneName==='sd2k'){ const a=await load('arstadium00022.glb'); const b=await load('arfloor00062.glb'); g.add(a,b); }
+  else if(sceneName==='wm'){ const a=await load('arstadium00011.glb'); const b=await load('arentrance00105.glb'); const c=await load('arceilinglight00007.glb'); g.add(a,b,c); }
+  else if(sceneName==='nxt'){ const a=await load('arentrance00018.glb'); const b=await load('arfloor00062.glb'); g.add(a,b); }
+  else if(sceneName==='bannonring'){ const a=await load('bannon_ring.glb'); g.add(a); }
+  else if(sceneName==='ringmat'){ const a=await load('2k26_ring_mat.glb'); g.add(a); }
+  else if(sceneName==='barricade'){ const a=await load('2k26_barricade_modern_led.glb'); g.add(a); }
+  else if(sceneName==='titantron'){ const a=await load('2k26_titantron.glb'); g.add(a); }
+  else if(sceneName==='ringkit'){
+    /* The kit group holds the STATIC 2K kit (mat, floor, tron, posts,
+       barricade, aprons) at kit-local y=-MAT_TOP, so the authored mat
+       top (y=1.067) lands at world y=0. The ROPES group holds ropes +
+       turnbuckles + covers at y=0 (mat-top level) — exactly like
+       BANNON_RING_2K.html: kitGroup y=-MAT_TOP, ropeGroup y=0.
+       NEVER put turnbuckles/ropes in the kit group: they would land
+       1.067 m too low (ROPE_Y 0.46 -> world -0.607, sunk in the apron). */
+    const kit=new THREE.Group(); kit.position.y=-MAT_TOP; g.add(kit);
+    const ropeGroup=new THREE.Group(); g.add(ropeGroup);
+    const mat=await load('2k26_ring_mat.glb'); const fl=await load('2k26_floor.glb'); const fm=await load('2k26_floor_mattress.glb');
+    const tt=await load('2k26_titantron.glb'); const posts=await load('2k26_led_corner_post.glb'); const bar=await load('2k26_barricade_modern_led.glb');
+    [mat,fl,fm,tt,posts,bar].forEach(x=>{stripGI(x);dress(x);});
+    kit.add(mat,fl,fm,tt,posts,bar);
+    const led=await load('2k26_led_apron.glb'); stripGI(led); dress(led);
+    [0,Math.PI,Math.PI/2,-Math.PI/2].forEach(r=>{ const c=SkeletonUtils.clone(led); c.rotation.y=r; kit.add(c); });
+    const tb=await load('2k26_turnbuckle.glb'); const tc=await load('2k26_turnbuckle_cover.glb'); const rope=await load('2k26_rope.glb');
+    [tb,tc,rope].forEach(x=>{stripGI(x);dress(x);});
+    /* Turnbuckles + covers: the GLBs are authored AT one corner —
+       turnbuckle bone01 (-2.903, 0, 2.902), cover bone49 (-2.49, 0, 2.49).
+       Set ONLY position.y (the rope height) and rotation.y, exactly like
+       BANNON_RING_2K.buildTurnbuckles(). The authored corner offset does
+       the corner placement; rotating about the ring centre distributes
+       the 4 clones to the 4 corners. NEVER set position.x/z here: that
+       DOUBLE-COUNTS the authored offset and stacks all 12 pads at one
+       corner ~5.8 m out, floating in mid-air (that was the bug — see
+       bannon-ringkit-turnbuckle-fix.md). */
+    for(let h=0;h<3;h++) for(let k=0;k<4;k++){ const th=k*Math.PI/2;
+      const a=SkeletonUtils.clone(tb); a.position.y=ROPE_Y[h]; a.rotation.y=th; ropeGroup.add(a);
+      const b=SkeletonUtils.clone(tc); b.position.y=ROPE_Y[h]; b.rotation.y=th; ropeGroup.add(b); }
+    const sides=[{p:[0,0,SPAN],r:0},{p:[0,0,-SPAN],r:0},{p:[SPAN,0,0],r:Math.PI/2},{p:[-SPAN,0,0],r:Math.PI/2}];
+    for(let h=0;h<3;h++) for(let s=0;s<4;s++){ const c=SkeletonUtils.clone(rope); c.position.set(sides[s].p[0],ROPE_Y[h],sides[s].p[2]); c.rotation.y=sides[s].r; ropeGroup.add(c); }
+  }
+  else if(sceneName==='sixsided'){
+    // Procedural build from the real Face Club file: assets/reference/defjam-vendetta-recomp/six-sided-ring/arena.json
+    // ring sides 6, rope distance 35dm, mat height 10.5dm, rope heights 24.1/19.3/14.5dm, apron inner 34 / line 38.5 / outer 43dm, ring side 41dm, outside wall 77dm. 1dm = 0.1m.
+    const S=0.1, R=3.5, matH=1.05;
+    const matGeo=new THREE.CylinderGeometry(R*1.23, R*1.23, 0.15, 6); const mat=new THREE.Mesh(matGeo, new THREE.MeshStandardMaterial({color:0xd8cdb4, roughness:0.9}));
+    mat.position.y=matH; mat.rotation.y=Math.PI/6; g.add(mat);
+    const apronGeo=new THREE.CylinderGeometry(R*1.23, R*1.23, 0.9, 6, 1, true); const apron=new THREE.Mesh(apronGeo, new THREE.MeshStandardMaterial({color:0x223344, roughness:0.8, side:THREE.DoubleSide}));
+    apron.position.y=matH-0.45; apron.rotation.y=Math.PI/6; g.add(apron);
+    const postMat=new THREE.MeshStandardMaterial({color:0x888888, metalness:0.6, roughness:0.4});
+    for(let k=0;k<6;k++){ const a=k*Math.PI/3+Math.PI/6; const x=Math.cos(a)*R, z=Math.sin(a)*R;
+      const post=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,2.6,12), postMat); post.position.set(x, matH+1.3, z); g.add(post); }
+    const ropeMat=new THREE.MeshStandardMaterial({color:0xc0392b, roughness:0.6});
+    [2.41,1.93,1.45].forEach(h=>{ for(let k=0;k<6;k++){ const a0=k*Math.PI/3+Math.PI/6, a1=(k+1)*Math.PI/3+Math.PI/6;
+      const p0=new THREE.Vector3(Math.cos(a0)*R, matH+h, Math.sin(a0)*R), p1=new THREE.Vector3(Math.cos(a1)*R, matH+h, Math.sin(a1)*R);
+      const len=p0.distanceTo(p1); const rope=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,len,8), ropeMat);
+      rope.position.copy(p0).lerp(p1,0.5); rope.lookAt(p1); rope.rotateX(Math.PI/2); g.add(rope); } });
+    const floor=new THREE.Mesh(new THREE.CircleGeometry(7.7, 6), new THREE.MeshStandardMaterial({color:0x2a2f38, roughness:1}));
+    floor.rotation.x=-Math.PI/2; floor.rotation.z=Math.PI/6; g.add(floor);
+  }
+  /* Grey fallback ONLY for meshes with no texture AND a default white
+     material (the 2K19 shells, which ship no material colour at all).
+     NEVER overwrite an authored non-white colour: the 2K26 floor
+     mattress is near-black [0.09,0.09,0.1] in 2K, and the old fallback
+     painted it light grey/white. */
+  if(sceneName!=='sixsided'){ g.traverse(o=>{ if(o.isMesh && o.material){ const ms=Array.isArray(o.material)?o.material:[o.material]; ms.forEach(m=>{ if(m.isMeshStandardMaterial && !m.map && m.color && m.color.r===1 && m.color.g===1 && m.color.b===1) m.color.set(0xbfc4cc); }); } }); }
+  const box=new THREE.Box3().setFromObject(g); const c=box.getCenter(new THREE.Vector3()); const s=box.getSize(new THREE.Vector3());
+  const maxDim=Math.max(s.x,s.y,s.z);
+  let dist, el, target=new THREE.Vector3(c.x, c.y, c.z);
+  const az=0.65;
+  if(sceneName==='ringkit'){ // frame on the ring itself, not the giant floor slab
+    target.set(0, 0.6, 0);
+    if(view==='wide'){ dist=26; el=0.38; } else { dist=12; el=0.28; }
+  } else if(view==='inside'){ // ringside view inside the bowl: low, near the floor, looking at the ring
+    camera.position.set(20, 7, 30); camera.lookAt(0, 0, 0);
+    camera.near=0.1; camera.far=5000; camera.updateProjectionMatrix();
+    renderer.render(scene, camera);
+    window.__tris=0; g.traverse(o=>{ if(o.isMesh && o.geometry && o.geometry.index) window.__tris+=o.geometry.index.count/3; });
+    document.title='READY'; return;
+  } else if(view==='inside2'){ // high inside the bowl, above the seating, looking down at the ring
+    camera.position.set(0, 55, 55); camera.lookAt(0, -2, 0);
+    camera.near=0.1; camera.far=5000; camera.updateProjectionMatrix();
+    renderer.render(scene, camera);
+    window.__tris=0; g.traverse(o=>{ if(o.isMesh && o.geometry && o.geometry.index) window.__tris+=o.geometry.index.count/3; });
+    document.title='READY'; return;
+  } else if(view==='wide'){ dist=maxDim*1.15; el=0.42; } else { dist=maxDim*0.55; el=0.22; }
+  camera.position.set(target.x+dist*Math.cos(el)*Math.sin(az), target.y+dist*Math.sin(el), target.z+dist*Math.cos(el)*Math.cos(az));
+  camera.lookAt(target.x, target.y + (view==='wide'?0:s.y*0.1), target.z);
+  camera.near=Math.max(0.01, dist/1000); camera.far=dist*20+5000; camera.updateProjectionMatrix();
+  renderer.render(scene, camera);
+  window.__tris=0; g.traverse(o=>{ if(o.isMesh && o.geometry && o.geometry.index) window.__tris+=o.geometry.index.count/3; });
+  document.title='READY';
+}
+build().catch(e=>{ document.title='ERROR: '+e.message; console.error(e); });
+</script></body></html>

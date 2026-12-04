@@ -22,6 +22,61 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /BANNON_v150.html
+            /manifest.json
+            /assets/icons/
+            /scripts/bundle_apk_assets.cjs
+            /assets/*.json
+            /assets/audio/2k26/*.json
+            /assets/creation/
+            /assets/data/*.json
+            /assets/data/godwithin/
+            /assets/data/wwe2k26-sdb/*.json
+            /assets/dialogue/*.json
+            /assets/images/
+            /assets/js/
+            /assets/matchtypes/
+            /assets/mocap/*.json
+            /assets/mocap/open/
+            /assets/models/*.glb
+            /assets/models/2k26/arena/
+            /assets/models/arena_props/
+            /assets/models/env/mdickie/world/venues.json
+            /assets/models/mdickie_char/
+            /assets/models/props/
+            /assets/modes/
+            /assets/moves/*.json
+            /assets/moves/2k19/*.json
+            /assets/moves/2k26/*.json
+            /assets/moves/2k26/clips-animit/
+            /assets/moves/clips/
+            /assets/moves/nm/*.json
+            /assets/moves/no-mercy/*.json
+            /assets/moves/wmxix/*.json
+            /assets/moves/wmxix-samples/testbed/skeleton.json
+            /assets/physics/mhero/facepaint/regions.json
+            /assets/physics/ppp/movesets/sample-brawler.json
+            /assets/portraits/
+            /assets/props/2k26/
+            /assets/reference/defjam-vendetta-recomp/six-sided-ring/
+            /assets/reference/modhunt/glb/rings/
+            /assets/reference/wwe2k19/glb/arenas/
+            /assets/reference/wwe2k19/textures/
+            /assets/reference/wwe2k26/arenas/
+            /assets/reference/wwe2k26/glb/arena/
+            /assets/reference/wwe2k26/glb/audience/
+            /assets/ring/
+            /assets/shows/
+            /assets/tron/
+            /assets/ui/themes/
+            /assets/vendor/
+
+      # Node runs the asset bundler below. Required on a bare self-hosted runner; harmless on GitHub-hosted.
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
 
       - name: Assemble PWA site
         shell: bash
@@ -31,6 +86,11 @@ jobs:
           cp BANNON_v150.html _site/index.html
           cp manifest.json _site/manifest.json
           cp assets/icons/icon-192.png assets/icons/icon-512.png assets/icons/apple-touch-icon.png _site/assets/icons/ || true
+          # SHIP THE ASSETS WITH THE BUILD. The game requests assets/... same-origin FIRST and only falls back
+          # to raw.githubusercontent.com — which a PRIVATE repo refuses — so a site without them plays with
+          # procedural bodies and no mocap. Same bundler as the APK: engine vendor libs, ring art, every WIRED
+          # model, all captures gzipped (.jgz). Measured 2026-11-21: 1,107 files, ~194 MB (Pages limit 1 GB).
+          node scripts/bundle_apk_assets.cjs BANNON_v150.html _site
           printf 'User-agent: *\nAllow: /\n' > _site/robots.txt
           # Machine-readable provenance: the phone test surface identifies the exact main commit.
           cat > _site/runtime-version.json <<JSON
@@ -60,6 +120,10 @@ jobs:
           cmp -s BANNON_v150.html _site/index.html
           cmp -s manifest.json _site/manifest.json
           grep -q "${GITHUB_SHA}" _site/runtime-version.json
+          # A site without its engine or its models is a procedural game — fail the deploy instead.
+          test -s _site/assets/vendor/three.min.js
+          test -s _site/assets/vendor/GLTFLoader.js
+          N=$(ls _site/assets/models/*.glb 2>/dev/null | wc -l); echo "bundled models: $N"; [ "$N" -ge 20 ]
           echo "PWA_SYNC_OK ${GITHUB_SHA}"
 
       - uses: actions/upload-pages-artifact@v4

@@ -1,0 +1,461 @@
+{
+  "_comment": "DRAFT \u2014 not yet in the repo. LUCHA ETERNAL on the six-sided ring (owner-confirmed 2026-11-22: LUCHA can use a six-sided ring). Derived from unreal/Content/Data/Arenas/lucha.json (FourSided 20ft) with ring.shape SixSided, TNA 18ft dims, and props[] pointing at the Bannon six-sided GLB. The AAA/IMPACT replica GLBs are NOT used here (rebrand rule: no AAA/IMPACT branding stays on a ring in Bannon) \u2014 sixsided_bannon.glb is the stand-in until the LUCHA rebrand (orange #e67e22 / gold #ffd24a) is baked; the GLBs carry no UVs, so the rebrand is colour-only until the builder writes planar UVs.",
+  "schemaVersion": 1,
+  "arenaId": "lucha_six_sided",
+  "displayName": "Lucha Eternal \u2014 Six-Sided Ring",
+  "branding": {
+    "promotionKey": "LUCHA",
+    "label": "LUCHA ETERNAL",
+    "tagline": "LUCHA ETERNAL \u2014 SIX SIDES",
+    "accent": "#e67e22",
+    "tron": "#ffd24a",
+    "barricade": "#2a1206",
+    "ramp": "#1a0e04",
+    "background": "#140a04",
+    "realWorldParallel": "AAA/CMLL six-sided ring \u2014 bright, masks, chaos"
+  },
+  "canon": {
+    "source": "Owner decision 2026-11-22: LUCHA ETERNAL can use a six-sided ring even though the books never said so.",
+    "notes": "Six-sided ring, 18 ft corner-to-corner inside the ropes (548.64 cm), 9 ft (274.3 cm) per side \u2014 TNA dimensions; geometry is Bannon-original, not a rip of any mod. GLB: sixsided_bannon.glb (6 meshes, 864 tris). Ring at origin, glTF Y-up metres; importer must apply the glTF Y-up -> UE Z-up conversion (same as the 2K19 GLBs).",
+    "bCanonOnly": false
+  },
+  "venue": {
+    "size": "Arena",
+    "shellId": "arena",
+    "capacity": 15000,
+    "floorSizeCm": {
+      "x": 6000,
+      "y": 4500
+    },
+    "ceilingHeightCm": 3000,
+    "floorColor": "#2a1a14",
+    "backgroundColor": "#140a04",
+    "bIndoor": true
+  },
+  "stage": {
+    "bEnabled": true,
+    "templateId": "arena_lucha",
+    "deckSizeCm": {
+      "x": 1219,
+      "y": 122,
+      "z": 610
+    },
+    "distanceFromRingCm": 2400,
+    "header": {
+      "partId": "header",
+      "bEnabled": true,
+      "primaryColor": "#e67e22",
+      "image": {
+        "source": "gen:apron(LUCHA ETERNAL)",
+        "nativeResolution": {
+          "x": 1024,
+          "y": 256
+        }
+      },
+      "emissive": 0.3
+    },
+    "walls": [
+      {
+        "partId": "wall_l",
+        "bEnabled": true,
+        "primaryColor": "#0a0a0e",
+        "image": {
+          "source": "gen:tron(LUCHA ETERNAL,LUCHA ETERNAL)",
+          "nativeResolution": {
+            "x": 1024,
+            "y": 512
+          }
+        },
+        "led": "AlwaysCustom"
+      },
+      {
+        "partId": "wall_r",
+        "bEnabled": true,
+        "primaryColor": "#0a0a0e",
+        "image": {
+          "source": "gen:tron(LUCHA ETERNAL,LUCHA ETERNAL)",
+          "nativeResolution": {
+            "x": 1024,
+            "y": 512
+          }
+        },
+        "led": "AlwaysCustom"
+      }
+    ],
+    "panels": [],
+    "entrancePortal": {
+      "partId": "portal_pillars",
+      "bEnabled": true,
+      "primaryColor": "#e67e22",
+      "emissive": 1.2
+    },
+    "deck": {
+      "partId": "deck",
+      "bEnabled": true,
+      "primaryColor": "#1a0e04"
+    }
+  },
+  "titantron": {
+    "bEnabled": true,
+    "screenSizeCm": {
+      "x": 1067,
+      "y": 600
+    },
+    "bottomHeightCm": 400,
+    "screen": {
+      "partId": "titantron",
+      "bEnabled": true,
+      "primaryColor": "#ffd24a",
+      "image": {
+        "source": "gen:tron(LUCHA ETERNAL,LUCHA ETERNAL)",
+        "nativeResolution": {
+          "x": 1024,
+          "y": 512
+        }
+      },
+      "led": "ShowMovie"
+    },
+    "frame": {
+      "partId": "frame",
+      "bEnabled": true,
+      "primaryColor": "#0a0a0e",
+      "emissive": 0.15
+    },
+    "label": "LUCHA ETERNAL",
+    "tagline": "LUCHA ETERNAL"
+  },
+  "miniTrons": {
+    "count": 2,
+    "screenSizeCm": {
+      "x": 600,
+      "y": 340
+    },
+    "lateralOffsetCm": 900,
+    "bottomHeightCm": 240,
+    "screen": {
+      "partId": "minitron",
+      "bEnabled": true,
+      "primaryColor": "#ffd24a",
+      "image": {
+        "source": "gen:tron(LUCHA ETERNAL,LUCHA ETERNAL)",
+        "nativeResolution": {
+          "x": 1024,
+          "y": 512
+        }
+      },
+      "led": "ShowMovie"
+    },
+    "bCenterHung": true,
+    "centerHungFaceCm": {
+      "x": 640,
+      "y": 360
+    },
+    "centerHungHeightCm": 1500
+  },
+  "ramp": {
+    "bEnabled": true,
+    "widthCm": 366,
+    "heightAtStageCm": 122,
+    "heightAtRingCm": 30,
+    "gapToApronCm": 180,
+    "surface": {
+      "partId": "ramp",
+      "bEnabled": true,
+      "primaryColor": "#1a0e04"
+    },
+    "ledEdges": {
+      "partId": "ramp_led",
+      "bEnabled": true,
+      "primaryColor": "#e67e22",
+      "emissive": 1.2
+    },
+    "sideParts": []
+  },
+  "ring": {
+    "shape": "SixSided",
+    "insideRopesCm": 548.64,
+    "apronWidthCm": 30.5,
+    "matHeightCm": 101.6,
+    "ropeHeightsCm": [
+      50.8,
+      96.5,
+      142.2
+    ],
+    "ropeDiameterCm": 3.2,
+    "ropeType": "TapedRope",
+    "ropeColorBySide": {
+      "Stage": "#e67e22",
+      "Hardcam": "#e67e22",
+      "Announce": "#e67e22",
+      "Crowd": "#e67e22"
+    },
+    "ropeColorByTier": [],
+    "postDiameterCm": 15.2,
+    "postHeightAboveMatCm": 152,
+    "posts": {
+      "partId": "posts",
+      "bEnabled": true,
+      "primaryColor": "#888894"
+    },
+    "postLed": {
+      "partId": "post_led",
+      "bEnabled": true,
+      "primaryColor": "#e67e22",
+      "emissive": 0.6,
+      "led": "AlwaysCustom"
+    },
+    "turnbucklePads": {
+      "partId": "pads",
+      "bEnabled": true,
+      "primaryColor": "#e67e22"
+    },
+    "bSingleCornerPad": false,
+    "mat": {
+      "partId": "mat",
+      "bEnabled": true,
+      "primaryColor": "#2c2420",
+      "secondaryColor": "#e67e22",
+      "image": {
+        "source": "assets/ring/bannon_mat_logo.png",
+        "nativeResolution": {
+          "x": 1024,
+          "y": 1024
+        }
+      }
+    },
+    "aprons": {
+      "Stage": {
+        "partId": "apron_stage",
+        "bEnabled": true,
+        "primaryColor": "#07070b",
+        "secondaryColor": "#e67e22",
+        "image": {
+          "source": "gen:apron(LUCHA ETERNAL)",
+          "nativeResolution": {
+            "x": 1024,
+            "y": 256
+          }
+        }
+      },
+      "Hardcam": {
+        "partId": "apron_hardcam",
+        "bEnabled": true,
+        "primaryColor": "#07070b",
+        "secondaryColor": "#e67e22",
+        "image": {
+          "source": "gen:apron(LUCHA ETERNAL)",
+          "nativeResolution": {
+            "x": 1024,
+            "y": 256
+          }
+        }
+      },
+      "Announce": {
+        "partId": "apron_announce",
+        "bEnabled": true,
+        "primaryColor": "#07070b",
+        "secondaryColor": "#e67e22",
+        "image": {
+          "source": "gen:apron(LUCHA ETERNAL)",
+          "nativeResolution": {
+            "x": 1024,
+            "y": 256
+          }
+        }
+      },
+      "Crowd": {
+        "partId": "apron_crowd",
+        "bEnabled": true,
+        "primaryColor": "#07070b",
+        "secondaryColor": "#e67e22",
+        "image": {
+          "source": "gen:apron(LUCHA ETERNAL)",
+          "nativeResolution": {
+            "x": 1024,
+            "y": 256
+          }
+        }
+      }
+    },
+    "ledApron": {
+      "partId": "led_apron",
+      "bEnabled": true,
+      "primaryColor": "#e67e22",
+      "emissive": 0.05
+    },
+    "steelSteps": {
+      "partId": "steps",
+      "bEnabled": true,
+      "primaryColor": "#5a5f66"
+    },
+    "fenceHeightCm": 0
+  },
+  "ringside": {
+    "barricadeStyle": "Guardrail",
+    "barricadeDistanceFromRingCm": 244,
+    "barricadeHeightCm": 107,
+    "barricadeCornerRadiusCm": 200,
+    "barricadeSegmentCm": 150,
+    "bBreakableCorners": true,
+    "barricade": {
+      "partId": "barricade",
+      "bEnabled": true,
+      "primaryColor": "#2a1206",
+      "secondaryColor": "#e67e22"
+    },
+    "barricadeLed": {
+      "partId": "barricade_led",
+      "bEnabled": false,
+      "primaryColor": "#e67e22",
+      "emissive": 1
+    },
+    "floorMat": {
+      "partId": "floor_mat",
+      "bEnabled": true,
+      "primaryColor": "#141418"
+    },
+    "layout": "AnnounceAndTimekeeper",
+    "announceTableCount": 1,
+    "announceTable": {
+      "partId": "announce_table",
+      "bEnabled": true,
+      "primaryColor": "#16161a"
+    },
+    "announceTableCover": {
+      "partId": "announce_cover",
+      "bEnabled": true,
+      "primaryColor": "#e67e22",
+      "image": {
+        "source": "gen:apron(LUCHA ETERNAL)",
+        "nativeResolution": {
+          "x": 1024,
+          "y": 256
+        }
+      }
+    },
+    "fence": {
+      "partId": "fence",
+      "bEnabled": false,
+      "primaryColor": "#20242a"
+    }
+  },
+  "lighting": {
+    "mood": "Festival",
+    "ceiling": {
+      "color": "#fff5e0",
+      "intensityLumens": 40000,
+      "count": 8,
+      "heightCm": 2900,
+      "coneDeg": 40,
+      "bMoving": false,
+      "bCastShadows": false
+    },
+    "ring": {
+      "color": "#fff5e0",
+      "intensityLumens": 60000,
+      "count": 5,
+      "heightCm": 1400,
+      "coneDeg": 28,
+      "bMoving": false,
+      "bCastShadows": true
+    },
+    "stage": {
+      "color": "#e67e22",
+      "intensityLumens": 30000,
+      "count": 1,
+      "heightCm": 800,
+      "coneDeg": 30,
+      "bMoving": false,
+      "bCastShadows": false
+    },
+    "rim": {
+      "color": "#e67e22",
+      "intensityLumens": 25000,
+      "count": 4,
+      "heightCm": 900,
+      "coneDeg": 20,
+      "bMoving": true,
+      "bCastShadows": false
+    },
+    "bLightingTruss": true,
+    "hueShift": 0,
+    "fog": 0.2,
+    "contrast": 1,
+    "saturation": 1.2,
+    "ambientIntensity": 0.85,
+    "ambientColor": "#ffffff",
+    "fogColor": "#140a04",
+    "mobileDynamicLightBudget": 4
+  },
+  "crowd": {
+    "bEnabled": true,
+    "density": 0.85,
+    "seatingTiers": 3,
+    "firstRowDistanceFromBarricadeCm": 122,
+    "palette": [
+      "#9a1a1a",
+      "#1a3a8a",
+      "#7a5a10",
+      "#1a1a2a",
+      "#5a1a5a",
+      "#1a5a3a",
+      "#6a3a10",
+      "#2a2a6a",
+      "#aa2222",
+      "#224488",
+      "#886600",
+      "#228844"
+    ],
+    "signFrequency": 0.1,
+    "phoneLightFrequency": 0.05,
+    "crowdWeapons": [
+      "chair",
+      "sign"
+    ],
+    "bStanding": false
+  },
+  "signage": {
+    "bRibbonBoards": true,
+    "ribbonHeightCm": 90,
+    "ribbon": {
+      "partId": "ribbon",
+      "bEnabled": true,
+      "primaryColor": "#e67e22",
+      "image": {
+        "source": "gen:ribbon(LUCHA ETERNAL)",
+        "nativeResolution": {
+          "x": 1024,
+          "y": 128
+        }
+      },
+      "led": "AlwaysCustom"
+    },
+    "banners": [],
+    "apronSkirtText": "LUCHA ETERNAL"
+  },
+  "props": [
+    {
+      "propId": "lucha_six_sided_ring",
+      "source": "assets/reference/modhunt/glb/rings/sixsided_bannon.glb",
+      "locationCm": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "yawDeg": -120,
+      "scale": 1,
+      "bPhysics": true
+    }
+  ],
+  "legacyWeb": {
+    "file": "",
+    "builder": "BANNON_RING_NSIDED (sixsided_bannon.glb, yaw -120 puts the baked steps stage-side)",
+    "presetKey": "LUCHA",
+    "themeIndex": 0,
+    "screenshot": "",
+    "values": {
+      "glb": "sixsided_bannon.glb (6 meshes, 864 tris)",
+      "ring": "hexagon, 18 ft corner-to-corner, 6 posts, 3 ropes, Bannon orange"
+    }
+  }
+}

@@ -14,6 +14,15 @@ jobs:
     runs-on: ${{ vars.BANNON_RUNNER || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/drive_sync/
+            /tools/rigready/
+            /assets/models/incoming/
+            /assets/mocap/drive/
+            /imports/incoming/
       - uses: actions/setup-node@v4
         with:
           node-version: 22

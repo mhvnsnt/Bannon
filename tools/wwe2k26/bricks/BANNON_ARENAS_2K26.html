@@ -1,0 +1,596 @@
+<!-- BANNON · ARENAS 2K26 — Bannon's OWN 26 arenas on 2K26 arena pieces (2026-11-20, arenas workstream; v3 2026-11-21, v3.1 env-visibility fix 2026-11-21) -->
+<!-- APPEND-ONLY brick, loads 4th (after BANNON_ARENA_2K, BANNON_CREATE_ARENA_2K26,
+     BANNON_CREATE_SHOW_2K26). Registers Bannon's 17 promotion arenas + The Pit as *_2K
+     presets on the real 2K26 .arenaprofile each was based on, rendered through the real
+     2K19 GLB set that profile maps to (same rule as BANNON_CREATE_SHOW_2K26.mapping),
+     then RESKINS them so they are no longer WWE arenas. v3 reskin (v2 + the probe 8
+     letters fix — the WM header letters are THREE coplanar geometry layers, all
+     at x ±24, y ~8-11, z -37..-34, proven by vert_plot.cjs + probe 8):
+       - wm31_logo.png (entrance logo) -> the show's real logo.png drawn on the 2:1 canvas
+       - wmlogo_02_i.png (4 upper fascia strips) -> the show's real apron.png (1024x128)
+       - yModelMovie screens -> the show's real titantron image (PR #208, per-show),
+         EXCEPT 0322_sub01 (below — it is letters, not a screen)
+       - WM header letters, all three layers HIDDEN on Bannon WM presets:
+         0000_sub00_yPBR (3D extruded, ent_letters.png), 0322_sub01_yModelMovie
+         (flat letters + octagon + strut; retargeting it to the titantron paints dark
+         mosaic letters), 0022_sub00_yIllumination (flat letters, emissive white via
+         movie_mask01.png — the bright-white letters behind the mosaic). The two
+         ent_letters side panels are dark-swapped (map -> plain dark, normalMap nulled
+         so no letter relief shows). Gated on set WM: NXT's arentrance00018 has a
+         same-named 0322_sub01 that is a small plain screen (40 verts), never hidden.
+         WM counts after v3: logo 1, strip 4, screen 17, lettersHidden 3, lettersDark 2.
+     Canvas fallbacks everywhere (label + tagline) if an image fails to load; THE_PIT_2K
+     has no show images yet so it is canvas-only. The procedural keys stay untouched as
+     the legacy options; the picker cycle runs Bannon 2K first, legacy last; boot default
+     is BUC_2K. Degrades gracefully if the 2K bricks are absent (presets render
+     procedurally with Bannon branding). Kill switch:
+     BANNON_ARENAS_2K26.setEnabled(false) (persisted in localStorage
+     'bannon_arenas_2k26') — 2K Bannon presets fall back to their procedural originals.
+     Status for the harness: BANNON_ARENAS_2K26.status().
+     v3.1: the 2K stage no longer bleeds into the environments — the base brick
+     attaches the 2K set for the current preset and never hears about env
+     switches, so BACKSTAGE/PARKING/CITY/JAIL/GYM showed the arena stage looming
+     behind them (caught by the env look-check vs the contact sheet, whose envs
+     are fog-obscured and stageless). applyEnvVisibility() hides the attached
+     2K group (visible=false, NOT detach — reskin tags stay intact) whenever
+     CURRENT_ENV is not 'ARENA', and re-shows it on return. -->
+<script>
+(function(){
+'use strict';
+
+/* ---------- the 26 Bannon arenas: 2K26 profile + 2K19 set per slot ----------
+   set: RAW/SD/WM/NXT = the 2K19 GLB set (same rule as the K26 mapping);
+   null = procedural in v1 (the K26 rule maps MAIN EVENT / no-show profiles to
+   procedural — it fits a backyard / warehouse indie; real .cak geometry is queued).
+   accent/tron/barricade/ramp/mood/bg are the catalog values (docs/arenas/ARENA_CATALOG.md). */
+var SETS_2K19 = {
+  RAW: { glbs:['arstadium00029','arfloor00062'], fog:0.008 },
+  SD:  { glbs:['arstadium00022','arfloor00062'], fog:0.008 },
+  WM:  { glbs:['arstadium00011','arentrance00105','arceilinglight00007'], fog:0.006 },
+  NXT: { glbs:['arentrance00018','arfloor00062'], fog:0.010 }
+};
+var ARENAS = {
+  BUC_2K:      { bannonKey:'BUC',      name:'BANNON Underground Championship', label:'BUC',           tagline:'UNDERGROUND',      accent:0xffcf33, tron:0xffcf33, barricade:0x141210, ramp:0x0e0c08, barricadeStyle:'guardrail', venue:'underground', mood:'underground',   bg:0x0b0a06, set:'RAW', k26:{ name:'RAW 2026 MSG',              slot:188, key:'K26_RAW_2026_MSG',              template:'DEFAULT',     show:'RAW',         venue:'LARGE VENUE' } },
+  BANNON_2K:   { bannonKey:'BANNON',   name:'BANNON',                          label:'BANNON',        tagline:'THE ARCHITECT',    accent:0xff7a1a, tron:0xff7a1a, barricade:0x1a1a22, ramp:0x14100c, barricadeStyle:'broadcast', venue:'arena',       mood:'arena',        bg:0x0c0a10, set:'RAW', k26:{ name:'RAW 2026 NG',               slot:186, key:'K26_RAW_2026_NG',               template:'SMALL VENUE', show:'RAW',         venue:'NORMAL' } },
+  AWE_2K:      { bannonKey:'AWE',      name:'AWE',                             label:'AWE',           tagline:'GLOBAL SPECTACLE', accent:0xffcc33, tron:0xffcc33, barricade:0x101820, ramp:0x0c0c10, barricadeStyle:'broadcast', venue:'stadium',     mood:'broadcast',    bg:0x0a0e16, set:'WM',  k26:{ name:'WRESTLEMANIA 42 SATURDAY NIGHT', slot:991, key:'K26_WRESTLEMANIA_42_SATURDAY_NIG', template:'GM METLIFE', show:'WRESTLEMANIA', venue:'LARGE VENUE' } },
+  JPCW_2K:     { bannonKey:'JPCW',     name:'JPCW',                            label:'JPCW',          tagline:'STRONG STYLE',     accent:0x33ccff, tron:0x33ccff, barricade:0x0a1420, ramp:0x0a0e14, barricadeStyle:'guardrail', venue:'arena',       mood:'strongstyle',  bg:0x0c1016, set:'SD',  k26:{ name:'SMACKDOWN 2026 MSG',        slot:189, key:'K26_SMACKDOWN_2026_MSG',        template:'DEFAULT',     show:'SMACKDOWN',   venue:'LARGE VENUE' } },
+  NWC_2K:      { bannonKey:'NWC',      name:'NWC',                             label:'NWC',           tagline:'HOSTILE TAKEOVER', accent:0x22ff88, tron:0x22ff88, barricade:0x0a1a10, ramp:0x0a140c, barricadeStyle:'guardrail', venue:'arena',       mood:'hijacked',     bg:0x050705, set:'WM',  k26:{ name:'WCW HALLOWEEN HAVOC 98',   slot:819, key:'K26_WCW_HALLOWEEN_HAVOC_98',   template:'DEFAULT',     show:'WRESTLEMANIA', venue:'NORMAL', era:'GOLDEN ERA' } },
+  LUCHA_2K:    { bannonKey:'LUCHA',    name:'Lucha Eternal',                   label:'LUCHA ETERNAL', tagline:'LUCHA ETERNAL',    accent:0xe67e22, tron:0xffd24a, barricade:0x2a1206, ramp:0x1a0e04, barricadeStyle:'guardrail', venue:'arena',       mood:'festival',     bg:0x140a04, set:'WM',  k26:{ name:'WRESTLEMANIA 3',            slot:803, key:'K26_WRESTLEMANIA_3',            template:'DEFAULT',     show:'WRESTLEMANIA', venue:'NORMAL', era:'GOLDEN ERA' } },
+  RISING_2K:   { bannonKey:'RISING',   name:'Rising Sun Circuit',              label:'RISING SUN',    tagline:"KING'S ROAD",      accent:0xff3b3b, tron:0xffffff, barricade:0x14060a, ramp:0x120608, barricadeStyle:'guardrail', venue:'hall',        mood:'strongstyle',  bg:0x100608, set:'NXT', k26:{ name:'RAW 93',                    slot:822, key:'K26_RAW_93',                    template:'NXT',         show:'WRESTLEMANIA', venue:'NORMAL', era:'GOLDEN ERA' } },
+  MAPLE_2K:    { bannonKey:'MAPLE',    name:'Maple Chain',                     label:'MAPLE CHAIN',   tagline:'THE DUNGEON',      accent:0x16a085, tron:0x16a085, barricade:0x08160f, ramp:0x08120c, barricadeStyle:'guardrail', venue:'hall',        mood:'cold',         bg:0x06100c, set:'NXT', k26:{ name:'WCW MGM',                   slot:816, key:'K26_WCW_MGM',                   template:'NXT',         show:'WRESTLEMANIA', venue:'NORMAL', era:'GOLDEN ERA' } },
+  IRONDOJO_2K: { bannonKey:'IRONDOJO', name:'Iron Dojo',                       label:'IRON DOJO',     tagline:'SHOOT-STYLE',      accent:0x8895a5, tron:0x8895a5, barricade:0x101216, ramp:0x0a0c10, barricadeStyle:'guardrail', venue:'dojo',        mood:'shoot',        bg:0x0a0c10, set:'NXT', k26:{ name:'NWA ON TBS',                slot:813, key:'K26_NWA_ON_TBS',                template:'NXT',         show:'WRESTLEMANIA', venue:'NORMAL', era:'GOLDEN ERA' } },
+  SANDLOT_2K:  { bannonKey:'SANDLOT',  name:'Sandlot',                         label:'SANDLOT',       tagline:'BACKYARD WARFARE', accent:0xb8862f, tron:0x8a6a2a, barricade:0x241a0e, ramp:0x1c1408, barricadeStyle:'guardrail', venue:'backyard',    mood:'backyard',     bg:0x87a04a, set:null,  k26:{ name:'GM CONSTRUCT',              slot:null, key:'K26_GM_CONSTRUCT',             template:'SMALL VENUE', show:null,          venue:'NORMAL' } },
+  OCTAGON_2K:  { bannonKey:'OCTAGON',  name:'Octagon League',                  label:'OCTAGON',       tagline:'NO ESCAPE',        accent:0x11cfff, tron:0x11cfff, barricade:0x0a0c12, ramp:0x08090e, barricadeStyle:'cage',      venue:'cage',        mood:'mma',          bg:0x06080c, set:'WM',  k26:{ name:'ELIMINATION CHAMBER 2026',  slot:183, key:'K26_ELIMINATION_CHAMBER_2026',  template:'DEFAULT',     show:'PPV',         venue:'NORMAL' } },
+  LEGACY_2K:   { bannonKey:'LEGACY',   name:'Legacy Territories',              label:'LEGACY',        tagline:'TERRITORY DAYS',   accent:0xb8912f, tron:0xd9b84a, barricade:0x161008, ramp:0x120c06, barricadeStyle:'guardrail', venue:'hall',        mood:'smoky',        bg:0x120e08, set:'NXT', k26:{ name:'WCW SATURDAY NIGHT 94',     slot:814, key:'K26_WCW_SATURDAY_NIGHT_94',     template:'NXT',         show:'WRESTLEMANIA', venue:'NORMAL', era:'GOLDEN ERA' } },
+  NETFED_2K:   { bannonKey:'NETFED',   name:'NetFed',                          label:'NETFED',        tagline:'GONE VIRAL',       accent:0x2980f0, tron:0x2980f0, barricade:0x0a1020, ramp:0x080c18, barricadeStyle:'guardrail', venue:'warehouse',   mood:'indie',        bg:0x080c14, set:null,  k26:{ name:'JCW LUNACY',                slot:null, key:'K26_JCW_LUNACY',                template:'SMALL VENUE', show:'MAIN EVENT',  venue:'NORMAL' } },
+  PROVING_2K:  { bannonKey:'PROVING',  name:'The Proving Ground',              label:'PROVING GROUND',tagline:'PROVE IT',         accent:0x7f8c8d, tron:0x9aa7a8, barricade:0x14161a, ramp:0x101216, barricadeStyle:'guardrail', venue:'gym',         mood:'developmental',bg:0x0c0e10, set:'NXT', k26:{ name:'SMACKDOWN 2026 RTW',        slot:182, key:'K26_SMACKDOWN_2026_RTW',        template:'NXT',         show:'SMACKDOWN',   venue:'NORMAL' } },
+  STICKUP_2K:  { bannonKey:'STICKUP',  name:'Stick-Up Cult',                   label:'THE CULT',      tagline:'THE CONGREGATION', accent:0x2a2a2a, tron:0xff2222, barricade:0x0c0c0c, ramp:0x080808, barricadeStyle:'guardrail', venue:'underground', mood:'cathedral',    bg:0x0a0403, set:'WM',  k26:{ name:'WCW HALLOWEEN HAVOC 99',   slot:820, key:'K26_WCW_HALLOWEEN_HAVOC_99',   template:'DEFAULT',     show:'WRESTLEMANIA', venue:'NORMAL', era:'GOLDEN ERA' } },
+  HOLLYWOOD_2K:{ bannonKey:'HOLLYWOOD',name:'Hollywood',                       label:'HOLLYWOOD',     tagline:'BOX OFFICE',       accent:0xd4af37, tron:0xffe08a, barricade:0x1a1608, ramp:0x14100a, barricadeStyle:'broadcast', venue:'stadium',     mood:'glam',         bg:0x140f04, set:'WM',  k26:{ name:'WRESTLEMANIA 42 SUNDAY NIGHT', slot:992, key:'K26_WRESTLEMANIA_42_SUNDAY_NIGHT', template:'GM METLIFE', show:'WRESTLEMANIA', venue:'LARGE VENUE' } },
+  SHINOBI_2K:  { bannonKey:'SHINOBI',  name:'Shinobi 99',                      label:'SHINOBI 99',    tagline:'LEVEL 99',         accent:0x39ff14, tron:0x39ff14, barricade:0x06120a, ramp:0x040e08, barricadeStyle:'guardrail', venue:'neon',        mood:'neon',         bg:0x030a06, set:'WM',  k26:{ name:'COLLISION IN KOREA 95',     slot:824, key:'K26_COLLISION_IN_KOREA_95',     template:'GM METLIFE',  show:'WRESTLEMANIA', venue:'NORMAL', era:'GOLDEN ERA' } },
+  THE_PIT_2K:  { bannonKey:null,       name:'The Pit',                         label:'THE PIT',       tagline:'KING OF THE PIT',  accent:0x9aa7b5, tron:0xff5a1a, barricade:0x14161a, ramp:0x0c0e10, barricadeStyle:'guardrail', venue:'underground', mood:'underground',  bg:0x0a0a0c, set:'WM',  k26:{ name:'WCW WORLD WAR 3',           slot:818, key:'K26_WCW_WORLD_WAR_3',           template:'DEFAULT',     show:'WRESTLEMANIA', venue:'NORMAL', era:'GOLDEN ERA' }, canonOnly:true }
+};
+/* The 3 base ring themes + 5 environments are NOT presets: themes are a ring/fog
+   colour axis (paired with a 2K preset for the 2K version), environments are free-roam
+   spaces with no 2K base in hand (procedural retained, .cak queued). Recorded here so
+   the harness + docs share one source of truth. */
+var THEMES = {
+  FIRE_PIT:  { arenaIdx:0, accent:0xff4500, pairing:'BUC_2K',    note:'2K pairing: RAW-family arena; fire-pit ring colours inside the 2K bowl.' },
+  ICE_CAGE:  { arenaIdx:1, accent:0x00bbff, pairing:'JPCW_2K',   note:'2K pairing: SmackDown-family arena (blue).' },
+  VOID_DOJO: { arenaIdx:2, accent:0x9966ff, pairing:'BUC_2K',    note:'Pure void stays procedural by design (no WWE base for a stageless/crowdless void); the VOID + BUC_2K pairing is captured to prove theme+2K combos work.' }
+};
+var ENVS = ['BACKSTAGE','PARKING','CITY','JAIL','GYM'];
+var MY_KEYS = Object.keys(ARENAS);
+
+/* ---------- show images (PR #208) ----------
+   Per-show raster images under assets/images/shows/<lowercase-show>/. Titantron is .jpg
+   for the 6 flagships (AI hero backgrounds) and .png for the other 11. THE_PIT_2K has
+   no show images yet (canvas fallback). The brick hardcodes the path pattern + the
+   extension split — the registry file (bannon_show_images.json) stays with PR #208. */
+var TRON_JPG = { awe:1, bannon:1, buc:1, lucha:1, shinobi:1, stickup:1 };
+function showDir(key){
+  var A = ARENAS[key];
+  return (A && A.bannonKey) ? A.bannonKey.toLowerCase() : null;
+}
+
+/* ---------- state ---------- */
+var enabled = true;
+try{ enabled = (window.localStorage.getItem('bannon_arenas_2k26') !== '0'); }catch(e){}
+var texCache = {};        // key -> { tron, logo, strip } CanvasTextures (always built; fallback)
+var imgCache = {};        // key -> { state:'loading'|'ready'|'failed', tron, strip } loaded show images
+var loadingKey = null;    // key whose images are currently loading (guards re-entry)
+var darkTexCache = null;  // shared plain-dark texture for the ent_letters side panels
+var reskinState = 'idle'; // idle | polling | loading-images | done | restored | unavailable
+var reskinCount = { logo:0, strip:0, screen:0, lettersHidden:0, lettersDark:0 };
+var pollTimer = null, pollToken = 0;
+
+/* ---------- register the presets with the engine's own tables ---------- */
+try{
+  window.ARENA_PRESETS = window.ARENA_PRESETS || {};
+  window.PROMO_VIBES = window.PROMO_VIBES || {};
+  MY_KEYS.forEach(function(k){
+    var A = ARENAS[k];
+    if (!window.ARENA_PRESETS[k]) window.ARENA_PRESETS[k] = {
+      name: A.name + ' (Bannon 2K26)', accent:A.accent, tron:A.tron, barricade:A.barricade,
+      ramp:A.ramp, screen:null, label:A.label, barricadeStyle:A.barricadeStyle, venue:A.venue,
+      _bannon:{ key:A.bannonKey, set2k19:A.set, canonOnly:!!A.canonOnly },
+      _k26:{ name:A.k26.name, slot:A.k26.slot, key:A.k26.key, template:A.k26.template,
+        show:A.k26.show, venueSize:A.k26.venue, era:A.k26.era || null }
+    };
+    if (!window.PROMO_VIBES[k]) window.PROMO_VIBES[k] = { tagline:A.tagline, mood:A.mood, bg:A.bg };
+  });
+}catch(e){}
+
+/* ---------- register the mapped keys in the 2K19 brick's PRESETS table (by reference) ----------
+   Same composition hook as BANNON_CREATE_SHOW_2K26.mapping. The PRESETS accent is the TRON
+   colour (screens glow the tron colour — STICKUP's accent is near-black, its tron is red). */
+function mapTo2K19(){
+  try{
+    var A2K = window.BANNON_ARENA_2K;
+    if (!A2K || !A2K.PRESETS) return 0;
+    var n = 0;
+    MY_KEYS.forEach(function(k){
+      var A = ARENAS[k];
+      if (!A.set || A2K.PRESETS[k]) return;   // procedural-v1 or already mapped — never clobber
+      var S = SETS_2K19[A.set];
+      A2K.PRESETS[k] = { label: A.name + ' — 2K19 ' + A.set + ' set (2K26: ' + A.k26.name + ')',
+        glbs: S.glbs.slice(), accent: A.tron, fog: S.fog };
+      n++;
+    });
+    return n;
+  }catch(e){ return 0; }
+}
+var mappedCount = mapTo2K19();
+if (!mappedCount){
+  setTimeout(function(){ mappedCount = mapTo2K19();
+    try{ if (mappedCount) console.log('%c[BANNON_ARENAS_2K26] mapped ' + mappedCount + ' Bannon arenas onto 2K19 geometry (late)', 'color:#ff7a1a'); }catch(e){} }, 1500);
+}
+
+/* ---------- picker cycle order (procedural-last): same object, delete + re-add ----------
+   Bannon 2K arenas first, then the 2K19 WWE sets, then K26 profiles, then hex rings,
+   then legacy procedural last. Unknown keys (customs, editor on-demand) keep their
+   relative order at the end of their group. */
+function reorderCycle(){
+  try{
+    var AP = window.ARENA_PRESETS;
+    if (!AP) return;
+    var keys = Object.keys(AP);
+    var mine = [], wwe2k = [], k26 = [], hex = [], rest = [];
+    keys.forEach(function(k){
+      if (ARENAS[k]) mine.push(k);
+      else if (/^(RAW_2K|SMACKDOWN_2K|WRESTLEMANIA_2K|NXT_2K)$/.test(k)) wwe2k.push(k);
+      else if (k.indexOf('K26_') === 0) k26.push(k);
+      else if (/^(FACE_CLUB_6|SIXSIDED_BANNON)$/.test(k)) hex.push(k);
+      else rest.push(k);
+    });
+    var order = mine.concat(wwe2k, k26, hex, rest);
+    var saved = {};
+    order.forEach(function(k){ saved[k] = AP[k]; });
+    keys.forEach(function(k){ delete AP[k]; });
+    order.forEach(function(k){ AP[k] = saved[k]; });
+  }catch(e){}
+}
+reorderCycle();
+
+/* ---------- per-arena canvas textures (engine _makeTronCanvas style) ---------- */
+function hexCss(n){ return '#' + ('000000' + (n >>> 0).toString(16)).slice(-6); }
+function fitFont(g, text, maxW, startPx, family){
+  var px = startPx;
+  g.font = 'bold ' + px + 'px ' + family;
+  while (px > 18 && g.measureText(text).width > maxW){ px -= 4; g.font = 'bold ' + px + 'px ' + family; }
+  return px;
+}
+function drawBrand(g, w, h, A, kind){
+  var acc = hexCss(A.tron);
+  g.fillStyle = '#04050a'; g.fillRect(0, 0, w, h);
+  var grd = g.createRadialGradient(w/2, h/2, 10, w/2, h/2, Math.max(w, h) * 0.7);
+  grd.addColorStop(0, acc); grd.addColorStop(1, '#04050a');
+  g.globalAlpha = 0.45; g.fillStyle = grd; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
+  g.strokeStyle = acc; g.lineWidth = Math.max(3, h / 40); g.globalAlpha = 0.85;
+  g.strokeRect(4, 4, w - 8, h - 8); g.globalAlpha = 1;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = acc; g.shadowColor = acc; g.shadowBlur = Math.max(12, h / 8);
+  if (kind === 'strip'){
+    fitFont(g, A.label, w * 0.92, h * 0.72, 'Arial Black, sans-serif');
+    g.fillText(A.label, w / 2, h / 2 + h * 0.03);
+  } else {
+    fitFont(g, A.label, w * 0.92, h * 0.42, 'Arial Black, sans-serif');
+    g.fillText(A.label, w / 2, h * 0.44);
+    g.shadowBlur = 0;
+    g.font = 'bold ' + Math.round(h * 0.11) + 'px Arial, sans-serif';
+    g.fillStyle = '#e8e8ee'; g.globalAlpha = 0.9;
+    g.fillText(A.tagline, w / 2, h * 0.80); g.globalAlpha = 1;
+  }
+  g.shadowBlur = 0;
+}
+function brandTextures(key){
+  if (texCache[key]) return texCache[key];
+  var A = ARENAS[key];
+  var out = {};
+  function mk(w, h, kind){
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    drawBrand(c.getContext('2d'), w, h, A, kind);
+    var t = new THREE.CanvasTexture(c);
+    if (THREE.sRGBEncoding !== undefined) t.encoding = THREE.sRGBEncoding;
+    t.anisotropy = 4;
+    t._canvas = c;   // kept so the show logo.png can be drawn onto the logo canvas later
+    return t;
+  }
+  out.tron = mk(512, 256, 'tron');     // yModelMovie screens (canvas fallback)
+  out.logo = mk(1024, 512, 'logo');    // wm31_logo.png replacement (2:1 entrance logo)
+  out.strip = mk(1024, 128, 'strip');  // wmlogo_02_i.png replacement (8:1 stadium sign)
+  texCache[key] = out;
+  return out;
+}
+function darkTexture(){
+  if (darkTexCache) return darkTexCache;
+  var c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  var g = c.getContext('2d');
+  g.fillStyle = '#0a0a0c'; g.fillRect(0, 0, 64, 64);
+  var t = new THREE.CanvasTexture(c);
+  if (THREE.sRGBEncoding !== undefined) t.encoding = THREE.sRGBEncoding;
+  darkTexCache = t;
+  return t;
+}
+
+/* ---------- show-image loading (PR #208 images; canvas fallback per texture) ----------
+   Loads, per key: titantron (screens), apron (strips), logo.png (drawn onto the 2:1
+   logo canvas over the branded background). `cb` fires once all three settle — success
+   or failure — so a missing file never blocks the reskin. 30 s safety timeout forces
+   a settle. Results are cached per key, so re-switching to an arena is instant. */
+function loadShowImages(key, cb){
+  var dir = showDir(key);
+  var entry = imgCache[key];
+  if (entry && (entry.state === 'ready' || entry.state === 'failed')){ try{ cb(); }catch(e){} return; }
+  if (!dir){ imgCache[key] = { state:'failed', tron:null, strip:null }; try{ cb(); }catch(e){} return; }
+  if (entry && entry.state === 'loading'){
+    entry.waiters.push(cb);   // a load is already running — queue behind it
+    return;
+  }
+  entry = imgCache[key] = { state:'loading', tron:null, strip:null, waiters:[cb] };
+  loadingKey = key;
+  var T = brandTextures(key);
+  var pending = 3, settled = false;
+  var timer = setTimeout(finish, 30000);
+  function finish(){
+    if (settled) return;
+    settled = true;
+    clearTimeout(timer);
+    entry.state = 'ready';
+    if (loadingKey === key) loadingKey = null;
+    var ws = entry.waiters.splice(0);
+    ws.forEach(function(w){ try{ w(); }catch(e){} });
+  }
+  function oneDone(){ if (--pending <= 0) finish(); }
+  function prepTex(t){
+    if (THREE.sRGBEncoding !== undefined) t.encoding = THREE.sRGBEncoding;
+    t.anisotropy = 4;
+    return t;
+  }
+  try{
+    var loader = new THREE.TextureLoader();
+    var tronExt = TRON_JPG[dir] ? 'jpg' : 'png';
+    loader.load('assets/images/shows/' + dir + '/titantron.' + tronExt,
+      function(t){ entry.tron = prepTex(t); oneDone(); }, undefined,
+      function(){ oneDone(); });
+    loader.load('assets/images/shows/' + dir + '/apron.png',
+      function(t){ entry.strip = prepTex(t); oneDone(); }, undefined,
+      function(){ oneDone(); });
+    var img = new Image();
+    img.onload = function(){
+      try{
+        var c = T.logo._canvas, g = c.getContext('2d');
+        // redraw the branded background, then fit the real logo over it
+        drawBrand(g, c.width, c.height, ARENAS[key], 'logo');
+        var scale = Math.min(c.width * 0.94 / img.width, c.height * 0.94 / img.height);
+        var dw = img.width * scale, dh = img.height * scale;
+        g.drawImage(img, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
+        T.logo.needsUpdate = true;
+      }catch(e){}
+      oneDone();
+    };
+    img.onerror = function(){ oneDone(); };
+    img.src = 'assets/images/shows/' + dir + '/logo.png';
+  }catch(e){ finish(); }
+}
+/* The texture set a reskin pass should use for this key: loaded show images where
+   available, canvas textures otherwise. */
+function currentTextures(key){
+  var T = brandTextures(key);
+  var entry = imgCache[key];
+  return {
+    tron: (entry && entry.tron) ? entry.tron : T.tron,
+    strip: (entry && entry.strip) ? entry.strip : T.strip,
+    logo: T.logo   // logo.png is drawn onto the canvas when it loads — always the canvas texture
+  };
+}
+
+/* ---------- reskin pass ----------
+   The base brick dresses each GLB scene ONCE and re-parents the shared scene objects on
+   every attach, so detection must survive re-dressing: meshes are tagged in userData on
+   first detection (with their ORIGINAL textures saved for restore), then re-applied on
+   every pass. Detection:
+   - logo/strip: material map/emissiveMap whose image src ends in wm31_logo.png /
+     wmlogo_02_i.png (baked WWE logo textures — verified by eye).
+   - screen: material map/emissiveMap is a canvas texture (the base brick's screenTexture
+     is the only canvas texture it creates — canvas ⟺ screen mesh).
+   - letters: the WM stage-header WRESTLEMANIA letters are THREE coplanar geometry
+     layers (probe 8 + vert_plot.cjs — all three plotted as letterforms, all three
+     confirmed live): 0000_sub00_yPBR (3D extruded, ent_letters.png map),
+     0322_sub01_yModelMovie (flat letters + octagon + strut — a screen mesh, so v2
+     retargeted it to the titantron and its letters rendered as a dark mosaic),
+     0022_sub00_yIllumination (flat letters, emissive white via movie_mask01.png —
+     the bright-white letters behind the mosaic). ALL THREE are HIDDEN on Bannon WM
+     presets (a texture swap would leave letter silhouettes); the two ent_letters
+     side panels are dark-swapped with their normalMap nulled so no letter relief
+     shows. Hide is by mesh name, with a geometry bounding-box width check (>20 m)
+     as a fallback for the ent_letters header. The 0322/0022 hide is gated on the
+     preset's set being WM: NXT's arentrance00018 has a same-named 0322_sub01 that
+     is a small plain screen (40 verts), NOT letters — it must keep its titantron.
+   When the current preset is a 2K key that is NOT one of ours (RAW_2K, K26_*, ...),
+   tagged meshes are RESTORED to their originals (and hidden meshes un-hidden) so the
+   shared scenes don't keep a Bannon logo on a WWE set. */
+var LOGO_TEX = { 'wm31_logo.png':'logo', 'wmlogo_02_i.png':'strip' };
+function texFile(t){
+  try{
+    if (t && t.image && typeof t.image.src === 'string'){
+      var s = t.image.src;
+      return s.split('?')[0].split('/').pop();
+    }
+  }catch(e){}
+  return null;
+}
+function isCanvasTex(t){
+  try{ return !!(t && t.image && typeof HTMLCanvasElement !== 'undefined' && t.image instanceof HTMLCanvasElement); }catch(e){ return false; }
+}
+function meshWidth(o){
+  try{
+    if (!o.geometry) return 0;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    var b = o.geometry.boundingBox;
+    return b.max.x - b.min.x;
+  }catch(e){ return 0; }
+}
+function reskinGroup(group, key, T){
+  if (!group) return { logo:0, strip:0, screen:0, lettersHidden:0, lettersDark:0 };
+  T = T || brandTextures(key);
+  var counts = { logo:0, strip:0, screen:0, lettersHidden:0, lettersDark:0 };
+  group.traverse(function(o){
+    if (!o.isMesh || !o.material) return;
+    var mats = Array.isArray(o.material) ? o.material : [o.material];
+    // --- ent_letters meshes (WM entrance set): hide the header letters, dark-swap the panels ---
+    var isEnt = false, entKind = null;
+    if (o.userData && (o.userData._bannonReskin === 'letters' || o.userData._bannonReskin === 'lettersDark')){
+      isEnt = true; entKind = o.userData._bannonReskin;
+    } else {
+      for (var i = 0; i < mats.length; i++){
+        var f = texFile(mats[i].map) || texFile(mats[i].emissiveMap);
+        if (f === 'ent_letters.png'){ isEnt = true; break; }
+      }
+      if (isEnt){
+        var isHeader = (o.name === '0000_sub00_yPBR') || meshWidth(o) > 20;
+        entKind = isHeader ? 'letters' : 'lettersDark';
+      }
+      // v3: the other two WM header-letter layers (probe 8 + vert_plot.cjs).
+      // 0322_sub01 is a yModelMovie screen by material, so without this check the
+      // screen logic below retargets it to the titantron and its letter geometry
+      // renders dark mosaic WRESTLEMANIA; 0022 is emissive white letters behind it.
+      // Gated on set WM — NXT's same-named 0322_sub01 is a small plain screen.
+      if (!isEnt && ARENAS[key] && ARENAS[key].set === 'WM' &&
+          (o.name === '0322_sub01_yModelMovie' || o.name === '0022_sub00_yIllumination')){
+        isEnt = true; entKind = 'letters';
+      }
+    }
+    if (isEnt){
+      if (!o.userData._bannonReskin){
+        o.userData._bannonReskin = entKind;
+        o.userData._bannonOrig = { map:mats[0].map || null, emissiveMap:mats[0].emissiveMap || null,
+          normalMap:mats[0].normalMap || null,
+          emissive:(mats[0].emissive ? mats[0].emissive.clone() : null),
+          emissiveIntensity:(mats[0].emissiveIntensity != null ? mats[0].emissiveIntensity : 1) };
+      }
+      if (entKind === 'letters'){
+        o.visible = false;
+        o.userData._bannonHidden = true;
+        counts.lettersHidden++;
+      } else {
+        mats.forEach(function(m){
+          m.map = darkTexture();
+          m.normalMap = null;   // the normal map carries the letter relief — null it
+          m.needsUpdate = true;
+        });
+        counts.lettersDark++;
+      }
+      return;   // never run the logo/strip/screen logic on these meshes
+    }
+    // --- logo / strip / screen meshes ---
+    // NOTE (v2 fix): the remembered kind MUST be consulted before the canvas check.
+    // The v2 reskin runs twice (canvas pass, then image pass) — after the first pass
+    // the logo/strip meshes carry canvas textures, so a canvas-first check mislabels
+    // them as screens (v2 smoke showed logo:0 strip:0 screen:23). Remembered kind wins.
+    mats.forEach(function(m){
+      var kind = null;
+      var f = texFile(m.map) || texFile(m.emissiveMap);
+      if (f && LOGO_TEX[f]) kind = LOGO_TEX[f];
+      else if (o.userData && o.userData._bannonReskin) kind = o.userData._bannonReskin;
+      else if (isCanvasTex(m.map) || isCanvasTex(m.emissiveMap)) kind = 'screen';
+      if (!kind || kind === 'letters' || kind === 'lettersDark') return;
+      if (!o.userData._bannonReskin){
+        o.userData._bannonReskin = kind;
+        o.userData._bannonOrig = { map:m.map || null, emissiveMap:m.emissiveMap || null,
+          normalMap:m.normalMap || null,
+          emissive:(m.emissive ? m.emissive.clone() : null),
+          emissiveIntensity:(m.emissiveIntensity != null ? m.emissiveIntensity : 1) };
+      }
+      var nt = (kind === 'logo') ? T.logo : (kind === 'strip') ? T.strip : T.tron;
+      m.map = nt; m.emissiveMap = nt;
+      if (m.emissive) m.emissive.setHex(0xffffff);
+      m.emissiveIntensity = 1.0;
+      m.needsUpdate = true;
+      counts[kind]++;
+    });
+  });
+  return counts;
+}
+function restoreGroup(group){
+  if (!group) return 0;
+  var n = 0;
+  group.traverse(function(o){
+    if (!o.isMesh || !o.material || !o.userData || !o.userData._bannonReskin) return;
+    var orig = o.userData._bannonOrig;
+    if (o.userData._bannonHidden){ o.visible = true; o.userData._bannonHidden = false; n++; }
+    if (!orig) return;
+    var mats = Array.isArray(o.material) ? o.material : [o.material];
+    mats.forEach(function(m){
+      m.map = orig.map; m.emissiveMap = orig.emissiveMap;
+      if ('normalMap' in orig) m.normalMap = orig.normalMap;
+      if (m.emissive && orig.emissive) m.emissive.copy(orig.emissive);
+      if (orig.emissiveIntensity != null) m.emissiveIntensity = orig.emissiveIntensity;
+      m.needsUpdate = true; n++;
+    });
+  });
+  return n;
+}
+function attachedGroup(){
+  try{
+    if (window.BANNON_ARENA_2K && window.BANNON_ARENA_2K.bowlObject) return window.BANNON_ARENA_2K.bowlObject;
+    if (typeof arenaGroup !== 'undefined' && arenaGroup){
+      var key = window.ARENA_PRESET;
+      var g = arenaGroup.getObjectByName('BANNON_2K_' + key);
+      if (g) return g;
+      for (var i = 0; i < arenaGroup.children.length; i++){
+        if (arenaGroup.children[i].name && arenaGroup.children[i].name.indexOf('BANNON_2K_') === 0) return arenaGroup.children[i];
+      }
+    }
+  }catch(e){}
+  return null;
+}
+/* Env visibility (v3.1): hide the attached 2K group whenever the player is in
+ * an environment (CURRENT_ENV !== 'ARENA'), re-show on return to the arena.
+ * visible=false, NOT detach — the reskin tags on the meshes stay intact and
+ * re-showing needs no re-run. Called from the buildArena wrapper (env switch)
+ * and from runReskinPass (the attach-late case: the group may only exist
+ * after the base brick finishes loading it). */
+function applyEnvVisibility(){
+  try{
+    var env = (typeof window.CURRENT_ENV === 'string') ? window.CURRENT_ENV : 'ARENA';
+    var g = attachedGroup();
+    if (g) g.visible = (env === 'ARENA');
+  }catch(e){}
+}
+function logReskin(key){
+  try{ console.log('%c[BANNON_ARENAS_2K26] reskinned ' + key + ' — logo ' + reskinCount.logo + ', strip ' + reskinCount.strip + ', screens ' + reskinCount.screen + ', letters hidden ' + reskinCount.lettersHidden + ', dark ' + reskinCount.lettersDark, 'color:#ff7a1a'); }catch(e){}
+}
+function runReskinPass(){
+  var key = window.ARENA_PRESET;
+  var A2K = window.BANNON_ARENA_2K;
+  if (!A2K) { reskinState = 'unavailable'; return; }
+  var st = null;
+  try{ st = A2K.status(); }catch(e){}
+  if (!st || !st.is2K || !st.ready) return;   // not a 2K attach (yet) — keep polling
+  var g = attachedGroup();
+  if (!g) return;
+  applyEnvVisibility();   // attach-late case: the group just appeared — set its visibility for the current env
+  if (ARENAS[key]){
+    if (reskinState === 'loading-images' && loadingKey === key) return;   // load in flight — its callback finishes the pass
+    // 1. canvas reskin immediately (correct branding even if the images are slow)
+    reskinCount = reskinGroup(g, key, brandTextures(key));
+    // 2. images: if settled, re-apply with them now; else load and re-apply on settle.
+    //    reskinState is 'done' ONLY after the image loads settle.
+    var entry = imgCache[key];
+    if (entry && (entry.state === 'ready' || entry.state === 'failed')){
+      reskinCount = reskinGroup(g, key, currentTextures(key));
+      reskinState = 'done';
+      logReskin(key);
+    } else {
+      reskinState = 'loading-images';
+      loadShowImages(key, function(){
+        if (window.ARENA_PRESET !== key) return;   // switched away — the next buildArena pass handles it
+        var g2 = attachedGroup();
+        if (g2) reskinCount = reskinGroup(g2, key, currentTextures(key));
+        reskinState = 'done';
+        logReskin(key);
+      });
+    }
+  } else {
+    var n = restoreGroup(g);
+    if (n) reskinState = 'restored';
+    else reskinState = 'idle';
+  }
+}
+function startReskinPoll(){
+  var token = ++pollToken;
+  reskinState = 'polling';
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  var t0 = Date.now();
+  pollTimer = setInterval(function(){
+    if (token !== pollToken){ clearInterval(pollTimer); return; }
+    try{ runReskinPass(); }catch(e){}
+    if (reskinState === 'done' || reskinState === 'restored' || Date.now() - t0 > 180000){
+      clearInterval(pollTimer); pollTimer = null;
+      if (reskinState === 'polling') reskinState = 'idle';
+    }
+  }, 500);
+}
+
+/* ---------- engine wraps (append-only: no engine code is edited) ---------- */
+if (typeof window.buildArena === 'function'){
+  var _origBuildArena = window.buildArena;
+  window.buildArena = function(){
+    var r = _origBuildArena.apply(this, arguments);
+    try{
+      mapTo2K19();   // lazy: make sure the mapping landed (idempotent; base brick may load late)
+      applyEnvVisibility();   // env switch: hide the 2K stage in BACKSTAGE/PARKING/CITY/JAIL/GYM, re-show in ARENA
+      var key = window.ARENA_PRESET;
+      if (enabled && ARENAS[key] && ARENAS[key].set) startReskinPoll();
+      else if (enabled && window.BANNON_ARENA_2K && window.BANNON_ARENA_2K.is2K && window.BANNON_ARENA_2K.is2K(key)) startReskinPoll();  // restore pass for non-Bannon 2K keys
+      else { reskinState = 'idle'; reskinCount = { logo:0, strip:0, screen:0, lettersHidden:0, lettersDark:0 }; }
+    }catch(e){ try{ console.warn('[BANNON_ARENAS_2K26] buildArena wrap', e); }catch(_){} }
+    return r;
+  };
+}
+if (typeof window.setArenaPreset === 'function'){
+  var _origSetPreset = window.setArenaPreset;
+  window.setArenaPreset = function(name){
+    if (!enabled && ARENAS[name]){   // kill switch: 2K Bannon presets fall back to their procedural originals
+      var fb = ARENAS[name].bannonKey;
+      name = (fb && window.ARENA_PRESETS[fb]) ? fb : 'BUC';
+    }
+    return _origSetPreset.call(this, name);
+  };
+}
+
+/* ---------- procedural-last boot default: Bannon's flagship, not RAW ----------
+   The base brick boots to RAW_2K when 2K is enabled; Bannon boots to its own flagship. */
+if (enabled && window.ARENA_PRESET === 'RAW_2K' && window.BANNON_ARENA_2K){
+  try{ window.setArenaPreset('BUC_2K'); }catch(e){}
+}
+
+/* ---------- public API ---------- */
+window.BANNON_ARENAS_2K26 = {
+  ARENAS: ARENAS, THEMES: THEMES, ENVS: ENVS, SETS_2K19: SETS_2K19,
+  mappedCount: function(){ return mappedCount; },
+  isBannon2K: function(k){ return !!ARENAS[k || window.ARENA_PRESET]; },
+  isEnabled: function(){ return enabled; },
+  setEnabled: function(v){
+    enabled = !!v;
+    try{ window.localStorage.setItem('bannon_arenas_2k26', enabled ? '1' : '0'); }catch(e){}
+    if (!enabled && ARENAS[window.ARENA_PRESET]){
+      var fb = ARENAS[window.ARENA_PRESET].bannonKey;
+      try{ window.setArenaPreset((fb && window.ARENA_PRESETS[fb]) ? fb : 'BUC'); }catch(e){}
+    } else if (enabled && ARENAS[window.ARENA_PRESET]){
+      try{ window.setArenaPreset(window.ARENA_PRESET); }catch(e){}
+    }
+  },
+  reskinNow: function(){ try{ runReskinPass(); }catch(e){} return reskinState; },
+  status: function(){
+    var key = window.ARENA_PRESET;
+    var base = null;
+    try{ base = window.BANNON_ARENA_2K ? window.BANNON_ARENA_2K.status() : null; }catch(e){}
+    return { preset:key, isBannon2K:!!ARENAS[key], enabled:enabled, mapped:mappedCount,
+      reskinState:reskinState, reskinCount:reskinCount, base2k:base,
+      cycleOrder:Object.keys(window.ARENA_PRESETS || {}) };
+  }
+};
+try{ console.log('%c[BANNON_ARENAS_2K26] live v3.1 — 18 Bannon arenas on 2K26 profiles + 2K19 geometry, reskinned with real show images (WM header letters: all 3 layers hidden; 2K stage hidden in environments), boot BUC_2K', 'color:#ff7a1a'); }catch(e){}
+})();
+</script>

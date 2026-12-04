@@ -1,0 +1,24 @@
+# Real-time avatars (NeRF/3DGS) and VTuber technology — notes
+
+Read 2026-11-18. All index unless noted.
+
+## Real-time avatars (NeRF / 3DGS)
+
+- **LHM** — Large Animatable Human Reconstruction Model (aigc3d/LHM, ICCV 2025, arXiv 2503.10625): single image → animatable 3D human as 3D Gaussian splatting in seconds, feed-forward multimodal transformer; five weights (LHM-MINI, LHM-500M, LHM-500M-HF, LHM-1.0B, LHM-1B-HF); inference 1.41s (MINI) to 6.57s (1B); 500M/1.0B full-body only, HF variants accept half+full body; ~24 GB VRAM (500M with motion) / ~32 GB (1B), 14 GB with the memory-saving app_motion_ms.py (fp16); mesh export only with HF-suffixed models; training code and training/testing data unreleased (inference-only repo); repo activity slowing (last commits ~8 months before Nov 2026); LHM++ successor announced March 2026. LICENSE CONFLICT TO RESOLVE: code is Apache-2.0, but weights are reported as Apache-2.0 by one verified audit (HF card 3DAIGC/LHM-1B, checked 2026-07-27) and as CC BY-NC by Splattie's June 2026 method landscape; hysenlabs says the README states no weight terms. Also LHM output is SMPL-X-rigged 3DGS, so the SMPL-X dependency is itself non-commercial.
+- **LHM++** (aigc3d/LHM-plusplus): tripartite license — core code Apache-2.0; EG3D-derived code under NVIDIA Source Code License (non-commercial only); weights CC BY-NC 4.0. Do not pull in weights.
+- **LAM** — Large Avatar Model (aigc3d/LAM, SIGGRAPH 2025): Apache 2.0; single image → feed-forward → FLAME-rigged 3DGS head.
+- **PF-LHM** (arXiv 2506.13766, June 2025): pose-free multi-image animatable avatar reconstruction; code status unverified.
+- **GaussianAvatars** (CVPR 2024, Toyota Motor Europe): CC-BY-NC-SA-4.0; Toyota retains all IP; commercial use strictly prohibited without express license — teardown only.
+- **GaussianAvatar** (CVPR 2024, aipixel/GaussianAvatar), **Animatable Gaussians** (2023), **GART, SplattingAvatar, HUGS, HumanGaussian, GauHuman, 3DGS-Avatar, GaussianHead, RGBAvatar** (CVPR 2025, code open source, gapszju/RGBAvatar, 20 learnable bases), **ExAvatar, FlashAvatar, INSTA, NeRFace, ER-NeRF, RAD-NeRF, TalkingGaussian, GaussianTalker, HeadStudio** — code released for many, licenses mostly unverified; Splattie's landscape (verified June 2026, ~115 methods) says the 2025–26 wave (FlexAvatar, Avat3r, UIKA, IDOL) is uniformly no-code-yet or non-commercial, and LAM/LHM are the only commercially-clean single-image feed-forward splat generators.
+- Note: the base 3D Gaussian Splatting code (graphdeco-inria/gaussian-splatting) carries its original Inria/MPII research license — commercial use needs consent; this contaminates many downstream 3DGS projects.
+- **SEGA, HumanDreamer-X, AniGS, R3-Avatar, SVAD, "Dream, Lift, Animate," Parametric Gaussian Human Model** — listed in a 2026-11-16 index, unverified.
+
+## VTuber technology
+
+- **Live2D Cubism** (industry standard 2D rigging): Editor FREE tier (1 texture up to 2048px, 100 ArtMeshes, 30 parameters, 50 deformers; commercial use only for individuals/businesses under ¥10M/yr sales); PRO indie ¥14,280–15,708/yr (~$105), business ¥72,600/yr (~$484); Cubism 5 series; SDK free for indie under revenue threshold; Live2D Inc. sample models non-commercial (Free Material License).
+- **VTube Studio** (DenchiSoft): free, Remove Watermark DLC $14.99 one-time, VNet multiplayer DLC $19.99; v1.35.10 (July 2026); Live2D only (one source claims a VRM pipeline via a Live2D-style wrapper — minor conflict).
+- **VSeeFace**: free including commercial use; Windows-only; VRM 0.0 only (not VRM 1.0); feature releases stopped 2023, recent builds are security patches; v1.13.38c5; OpenSeeFace tracking.
+- **Warudo**: free on Steam (personal use), Pro for companies; v0.15.0 (June 2026); Windows-only; built-in MediaPipe face/hand tracking, iPhone tracking, node-based blueprints, Twitch/YouTube integrations.
+- **Inochi2D**: open-source 2D puppet animation framework (Inochi Creator for rigging, Inochi Session for VTubing); BSD-2-Clause; Windows/Linux; own INP format; last updated Jul 2026; Creator free on itch.io or $30–40 one-time to remove startup screen.
+- **Kalidoface 3D**: free, open-source, browser-based; MediaPipe face tracking + TensorFlow.js pose; VRM; no install.
+- **VPupPr**: free, open-source 3D VTuber app with VRM support, Windows/Linux. **Iki** (zeikar/iki): MIT-licensed 2D rig puppet animation engine for the web, early stage, plain-JSON `.iki` format, agent-buildable via MCP. **AITuber OnAir** (shinshin86/aituber-onair): MIT TypeScript toolkit for AI VTubers (VRM/Live2D/PNG/Inochi2D). **AITuberKit**: free for personal non-commercial use; commercial use needs a separate license. **Animaze** (Holotech, FaceRig successor): free on Steam, paid tier unlocks avatar import + 1080p export. **VMagicMirror, Luppet, 3tene, PrprLive, SnekStudio** — named, unverified.

@@ -1,0 +1,49 @@
+=== try 1 23:18:17 ===
+Connection timed out during banner exchange
+Connection to UNKNOWN port 65535 timed out
+try 1 failed 23:18:53
+=== try 2 23:23:53 ===
+Connection timed out during banner exchange
+Connection to UNKNOWN port 65535 timed out
+try 2 failed 23:24:24
+=== try 1 23:28:00 ===
+scp: Invalid -X option
+try 1 failed 23:28:00
+=== try 1 23:30:54 ===
+Sun Nov 22 23:31:11 UTC 2026
+--- disk
+/dev/sda1       193G  184G  9.4G  96% /
+/dev/sda1       193G  184G  9.4G  96% /
+--- load
+ 23:31:11 up 3 days,  8:56, 12 users,  load average: 32.21, 69.31, 90.39
+--- unarc
+1336339 bash -c      date -u     echo "--- disk"; df -h /data / | tail -2     echo "--- load"; uptime     echo "--- unarc"; pgrep -af unarc || echo NO-UNARC     echo "--- tmux"; tmux ls 2>/dev/null || echo NO-TMUX     echo "--- work3 before"; du -sh ~/audio2/work3/ 2>/dev/null     echo "--- staged sound count"; ls /data/2k/extracted/2k26/sound/ | wc -l     echo "--- CLEAN batchE/F .wem (v5 merged+verified, outputs safe in repo)"     find ~/audio2/work3/ -name "*.wem" -delete     echo "--- work3 after"; du -sh ~/audio2/work3/ 2>/dev/null; ls ~/audio2/work3/     echo "--- launch run_v6 detached"     chmod +x ~/audio2/run_v6.sh     cd ~/audio2 && setsid nohup ./run_v6.sh >/dev/null 2>&1 < /dev/null &     sleep 2; pgrep -af run_v6 || echo "LAUNCH-CHECK: no run_v6 process yet (check run-v6.log)"     tail -5 ~/audio2/run-v6.log 2>/dev/null || echo "no run-v6.log yet"   
+--- tmux
+cawtpl: 2 windows (created Sun Nov 22 21:24:57 2026)
+g2-verify3: 1 windows (created Sun Nov 22 23:07:04 2026)
+ps2-tunnel: 1 windows (created Sat Nov 21 13:22:13 2026)
+qb2k: 1 windows (created Thu Nov 19 23:37:24 2026)
+steam-login: 1 windows (created Thu Nov 19 19:58:24 2026)
+verify3b: 1 windows (created Sun Nov 22 22:23:02 2026)
+--- work3 before
+816K	/home/ubuntu/audio2/work3/
+--- staged sound count
+33
+--- CLEAN batchE/F .wem (v5 merged+verified, outputs safe in repo)
+--- work3 after
+816K	/home/ubuntu/audio2/work3/
+features-lines_3.json
+features-music_4.json
+features-music_6.json
+inventory-lines_3.json
+inventory-music_4.json
+inventory-music_6.json
+--- launch run_v6 detached
+1336339 bash -c      date -u     echo "--- disk"; df -h /data / | tail -2     echo "--- load"; uptime     echo "--- unarc"; pgrep -af unarc || echo NO-UNARC     echo "--- tmux"; tmux ls 2>/dev/null || echo NO-TMUX     echo "--- work3 before"; du -sh ~/audio2/work3/ 2>/dev/null     echo "--- staged sound count"; ls /data/2k/extracted/2k26/sound/ | wc -l     echo "--- CLEAN batchE/F .wem (v5 merged+verified, outputs safe in repo)"     find ~/audio2/work3/ -name "*.wem" -delete     echo "--- work3 after"; du -sh ~/audio2/work3/ 2>/dev/null; ls ~/audio2/work3/     echo "--- launch run_v6 detached"     chmod +x ~/audio2/run_v6.sh     cd ~/audio2 && setsid nohup ./run_v6.sh >/dev/null 2>&1 < /dev/null &     sleep 2; pgrep -af run_v6 || echo "LAUNCH-CHECK: no run_v6 process yet (check run-v6.log)"     tail -5 ~/audio2/run-v6.log 2>/dev/null || echo "no run-v6.log yet"   
+1336353 bash -c      date -u     echo "--- disk"; df -h /data / | tail -2     echo "--- load"; uptime     echo "--- unarc"; pgrep -af unarc || echo NO-UNARC     echo "--- tmux"; tmux ls 2>/dev/null || echo NO-TMUX     echo "--- work3 before"; du -sh ~/audio2/work3/ 2>/dev/null     echo "--- staged sound count"; ls /data/2k/extracted/2k26/sound/ | wc -l     echo "--- CLEAN batchE/F .wem (v5 merged+verified, outputs safe in repo)"     find ~/audio2/work3/ -name "*.wem" -delete     echo "--- work3 after"; du -sh ~/audio2/work3/ 2>/dev/null; ls ~/audio2/work3/     echo "--- launch run_v6 detached"     chmod +x ~/audio2/run_v6.sh     cd ~/audio2 && setsid nohup ./run_v6.sh >/dev/null 2>&1 < /dev/null &     sleep 2; pgrep -af run_v6 || echo "LAUNCH-CHECK: no run_v6 process yet (check run-v6.log)"     tail -5 ~/audio2/run-v6.log 2>/dev/null || echo "no run-v6.log yet"   
+1336355 /bin/bash ./run_v6.sh
+[23:31:11] free disk: 10027347968 B (need >= 5000000000 B)
+[23:31:11] gates OK
+[23:31:11] === PHASE 1: redirect Wine Temp to /dev/shm ===
+[23:31:11] Temp already a link or missing; leaving as-is
+[23:31:11] === PHASE 2: extract 2 masks from fg-03 ===

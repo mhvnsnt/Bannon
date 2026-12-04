@@ -1,0 +1,228 @@
+Forge3D / MPersona · Character Pipeline
+Research · Nov 18, 2026
+The statue problem — solvable · parts identified, wiring still pending
+# Not a statue. A living character.
+Tripo and Meshy hand you a frozen surface — no mouth that opens, no eyes that blink, no way to talk. The professional fix exists now, and it's fully open: two brand-new Apache-2.0 body models, an MIT auto-rigger that beats the old one, an MIT talking driver from NVIDIA, and one open delivery format. Assembled right, a character would arrive complete — rigged, faced, and talking — with nothing left to cut open by hand. For Forge3D this is a plan, not a finished build: the parts below are identified and license-checked, but the wiring and GPU verification are still pending.
+10
+Point completeness test
+12
+Ranked pull-ins
+52
+ARKit face shapes
+24 GB
+Peak VRAM, full run
+### The verdict
+The statue problem is solvable today with fully permissive parts — but only on the post-SMPL generation. Anny (NAVER) and MHR (Meta), both Nov 2025 and Apache-2.0, replace the non-commercial SMPL-X and ship with skeletons + face actions built in.
+Forge3D already owns the two hardest custom pieces: a parametric head (253 identity + 383 expression blendshapes) and a verified 58-joint auto-rig. What's missing is the body prior, mesh generator, talking driver, and export standard around them.
+01
+## The professional pipeline, in one pass
+Generators produce surfaces. Parametric models produce characters. That's the whole design principle — the parametric body is the skeleton of the pipeline, not an afterthought bolted onto a mesh.
+Start
+#### Reference — text, prompt image, or photo
+Three entry paths converge on the same character. Photo path: SAM 3D Body (~12 GB) → MHR pose/shape. Parametric path: Anny sliders for age / height / weight / muscle. Generative path (stylized or non-human): TRELLIS.2 (24 GB) or TripoSG (8 GB) → static textured mesh.
+Body
+#### Parametric body — Anny or MHR
+Guarantees an anatomically valid human every time: no fused legs, no missing fingers. Anny: 13,718 verts, 104-bone rig (163-bone MakeHuman rig available). MHR: 18,439 verts, 127 joints, 7 LODs.
+Parts
+#### Separable parts — PartCrafter
+PartCrafter (MIT, 8 GB) generates head / torso / limbs as separate meshes from one image, so the face can be rigged independently and outfits can swap without re-rigging.
+Rig
+#### Auto-rig — SkinTokens / TokenRig
+Skeleton + skinning weights in one autoregressive pass for any generated mesh. Current open state of the art: +98–133% skinning and +17–22% bone accuracy vs. prior SOTA. Outputs generic bone_0…N names — relabel to Mixamo convention for motion libraries.
+Face ★
+#### Face assembly — the part Tripo & Meshy skip
+Head from FLAME 2023 Open (CC-BY) or Anny facial actions / MHR's 72 FACS blendshapes. Standardize every name on ARKit-52 (jawOpen, eyeBlinkLeft/Right, visemes). Add separate eyeballs, teeth, tongue and a mouth cavity from MakeHuman CC0 helpers. This step is the entire difference between a statue and a character.
+Life
+#### Animation drivers — talking, blinking, breathing
+Talking: Audio2Face-3D SDK (MIT) turns audio into blendshape weights in real time; uLipSync (MIT) is the lightweight fallback. Blinking: procedural — blink shape on a randomized timer plus gaze saccades. Body motion: Mixamo clips (royalty-free in finished works) or text-to-motion.
+Ship
+#### Export — glTF 2.0 + VRM 1.0
+One file carries skinning + morph targets (glTF) and the humanoid rig + 18 expressions + spring-bone physics + license metadata (VRM 1.0). Drops into Unity, Unreal, Godot, three.js, and VRChat without conversion.
+Peak compute is 24 GB — not the sum of every stage.
+Stages run separately, so the largest single stage sets the ceiling. TRELLIS.2 at 24 GB is the peak; SkinTokens needs ~14 GB, SAM 3D Body 12 GB, TripoSG 8 GB, MagicArticulate only 4.6 GB, and Anny/MHR are CPU-light PyTorch inference.
+### VRAM by stage
+TRELLIS.2 (mesh)
+24 GB
+TRELLIS v1
+16 GB
+SkinTokens (rig)
+~14 GB
+SAM 3D Body (photo)
+~12 GB
+TripoSG / PartCrafter
+8 GB
+TripoSR
+~6 GB
+MagicArticulate
+4.6 GB
+02
+## What “complete” actually means — the 10-point test
+Beating Tripo/Meshy on “living character” isn't a vibe. It's this checklist. If a generated character passes all ten, it arrived complete. Anything less is still a statue with extra steps.
+Full-body skeleton + skinning
+- 50+ joints. Pose it in a T-pose and a walk — no candy-wrapper elbows.
+Jaw + eye bones + eyelids
+- Jaw opens; eyes look around independently of the head.
+ARKit-52 or VRM-18 blendshapes
+- Including jawOpen, eyeBlinkLeft/Right, and visemes. Drivable from iPhone face tracking or audio.
+Real insides
+- Separate eyeball, teeth, and tongue meshes + a mouth cavity. Open the mouth: teeth and tongue, not a hollow shell or painted texture.
+Separable parts
+- Head / body / hair / clothing swap without re-rigging.
+Audio-driven talking
+- Feed an audio clip; the mouth moves in sync, with expression.
+Idle life
+- Procedural blinking, breathing, gaze saccades. Leave it 30 seconds — it stays alive.
+PBR textures + LODs
+- Runs in a game engine at 60 fps.
+Standard export
+- glTF 2.0 (skinning + morph targets) and/or VRM 1.0 — no conversion step.
+Permissive licensing throughout
+- Every component shippable in a commercial product.
+The competitive bar, named
+Deemos ChatAvatar is the only hosted product that ships items 2–4 and 6 out of the box (face + ARKit blendshapes + visemes + lip-sync) — and it still leaves full-body rigging to a downstream tool and requires the $120/mo Business plan for commercial use. The target is: ChatAvatar's face + Tripo/Meshy's body rig + open licensing + local execution.
+03
+## Ranked: what to pull in first
+In priority order for a builder who wants mouth-opens, eyes-blink, talking, expressions, full body, rigged and animated. Filter by pipeline stage.
+[button: All 12] [button: Body] [button: Mesh] [button: Rig] [button: Face & Talk] [button: Ship]
+# | Pull in | Why first | License | Compute
+1 | Anny — NAVER Labs | The clean commercial body + face foundation: parametric body, 104/163-bone rig, facial actions with ARKit-style names, all ages, interpretable sliders (11 phenotype params + 256 local changes). Replaces SMPL-X entirely. v0.6.2 (Oct 26, 2026) is current. | Apache-2.0 / CC0 | CPU-light
+2 | MHR — Meta | Higher-fidelity alternative: 72 artist-sculpted FACS blendshapes, 7 LODs, nonlinear pose correctives, 45 identity + 204 pose params. Pairs with the SAM 3D Body photo path. Note: ships no eyeballs, teeth, or tongue — add them (rank 9). | Apache-2.0 | CPU-light
+3 | SkinTokens / TokenRig — VAST | Auto-rigs any generated mesh — skeleton + skinning in one pass. Current open SOTA (TOG 2026), built on Qwen3-0.6B; weights ~1.6–2.3 GB. | MIT | ~14 GB VRAM
+4 | TRELLIS.2 — Microsoft | Best open image→3D with full PBR (BaseColor / Roughness / Metallic / Opacity); its O-Voxel representation handles open surfaces and internal enclosed structures. Fallback: TripoSG (MIT, 8 GB) for geometry-only. Swap out RMBG-2.0 preprocessing — see traps. | MIT | 24 GB VRAM
+5 | FLAME 2023 Open | The commercial-safe parametric head/expression model, from 30,000+ scans; basis of nearly all 3D talking-head research. Only the 2023 Open release is commercial — older FLAME is not. | CC-BY | CPU-light
+6 | Audio2Face-3D SDK — NVIDIA | Audio → blendshape weights, real-time. This is the “talking” in “living character.” The SDK source is MIT even though the Omniverse app carries its own limits. | MIT (SDK) | RTX GPU
+7 | VRM 1.0 — VRM Consortium | The open delivery standard: humanoid rig (15 required of 55 bones) + 18 preset expressions (happy / angry / sad, lip-sync vowels aa·ih·ou·ee·oh, blink, look directions) + spring bones + license metadata in one file. | MIT (spec) | —
+8 | PartCrafter | Separable parts from a single image — head / body / limbs as independent meshes (NeurIPS 2025). | MIT | 8 GB VRAM
+9 | MakeHuman CC0 assets | The internal structure and mouth shapes, free and clear: helper eyes / teeth / tongue, visemes02 mouth shapes, faceunits01 blinks and expressions. Assets are CC0 — the MakeHuman code is AGPLv3, so use the assets, not the code, in a proprietary product. | CC0 (assets) | —
+10 | SAM 3D Body — Meta | Photo → MHR params; the only commercially usable single-image body path. Accept the SAM License terms consciously — commercially permissive, but not OSI open source (see traps). | MIT code / SAM License weights | ~12 GB VRAM
+11 | Mixamo — Adobe | Motion-clip library for body animation — royalty-free inside finished works. Never redistribute the raw clips or train on them. | Free, restrictive ToS | Hosted
+12 | MagicArticulate — NTU / ByteDance | Second-opinion rigger: skeleton in 1–2 seconds at just 4.6 GB, trained on Articulation-XL2.0 (48K+ models). Skinning is in the paper via functional diffusion (caps at 55 joints); released-weight skinning availability is unclear from the README. | Apache-2.0 | 4.6 GB VRAM
+Study first as an architecture reference: CharForge (→ https://github.com/majieddd/charforge) (Sep 2026, MIT code) — text/image → rigged, animated, game-ready character (glTF + FBX, Mixamo skeleton with fingers and jaw, blinking, talking, PBR, LODs), all local. One caveat from its own README: its pipeline includes Qwen-Image 2.1 under the non-commercial Qwen Research License — audit every dependency, not just the headline model.
+04
+## The body models: two clean picks, one trap
+[button: Anny — clean pick] [button: MHR — high fidelity] [button: SMPL-X — the trap]
+### Anny · NAVER Labs · Nov 2025 · Apache-2.0 code, CC0 assets
+- 13,718 verts; differentiable PyTorch model built on the MakeHuman base (~13k verts, 1,280 morph targets).
+- 104-bone default rig; 163-bone MakeHuman rig available.
+- 11 semantic phenotype parameters + 256 local shape changes — plain-language sliders instead of raw PCA coefficients.
+- facial_actions use ARKit-style names (jawOpen, mouthSmileLeft) — added in v0.6; v0.5 added SOMA rig/topology.
+- Matches SMPL-X accuracy: ~2.4 mm fitting error on 3DBodyTex. Covers all ages.
+- Watch it: the smplx topology is non-commercial only, and the README warns a free install “may download non-commercial only assets when needed.” Pin the native anny topology for commercial builds. No clothing or textures — it's a body prior, not a finished character.
+Source: github.com/naver/anny (→ https://github.com/naver/anny) (verified live, Nov 2026)
+[hidden] ### MHR (Momentum Human Rig) · Meta · Nov 2025 · Apache-2.0
+[hidden] - 18,439 verts, 127 joints, 7 levels of detail; PyTorch CPU/GPU + PyMomentum; TorchScript model at LOD 1.
+[hidden] - 45 identity coefficients (20 body, 20 head, 5 hands) + 204 pose parameters with nonlinear pose correctives.
+[hidden] - 72 artist-sculpted FACS blendshapes — sculpted, not PCA-derived.
+[hidden] - Beats SMPL-X on reconstruction accuracy (3DBodyTex). Ships SMPL/SMPL-X conversion tools.
+[hidden] - The gap Forge3D cares about: MHR omits eyeball geometry, teeth, and tongue (per the paper's limitations). Those parts come from MakeHuman CC0 helpers — rank 9.
+[hidden] Source: github.com/facebookresearch/MHR (→ https://github.com/facebookresearch/MHR) (verified live) · Limitations via emergentmind.com summary of arXiv:2511.15586
+[hidden] ### SMPL / SMPL-X · Max Planck · Non-commercial — do not build on it
+[hidden] - SMPL (2015): 6,890 verts. SMPL-X (2019): 10,475 verts, 54 joints, MANO hands + FLAME face. Still the research standard — and blocked for commercial use.
+[hidden] - The license bans more than shipping: it also prohibits training neural networks for commercial use, so even a model trained on SMPL outputs is tainted. The method is patented (US10395411B2).
+[hidden] - Commercial licensing ran through Meshcapade — acquired by Epic Games in Feb 2026 (closing April), so the future of SMPL commercial licensing is unclear.
+[hidden] - Anything that outputs SMPL parameters inherits the trap: HMR2.0, TokenHMR, SMPLer-X, ROMP, HybrIK, WHAM, MultiHMR — permissive code, but you need the non-commercial model files to turn parameters into a mesh.
+[hidden] - STAR (2020) and SUPR (2022) are the same MPI non-commercial family. ATLAS (ICCV 2025) claims ~21.6% better accuracy than SMPL-X at 32 components and 34% faster — but its license and weights are unverified. GHUM (Google, 2020) was never publicly released.
+[hidden] Source: smpl-x.is.tue.mpg.de/modellicense.html (→ https://smpl-x.is.tue.mpg.de/modellicense.html)
+05
+## Why Tripo & Meshy still ship statues
+One correction first: the complaint is now partly outdated on the body. Both vendors added body auto-rigging and animation in 2025–26. The statue gap moved — it's now entirely the face and the insides.
+### What they added
+- Tripo Studio Rig module — AI skeleton + skin weights; biped, quadruped, hexapod, octopod, avian, serpentine, fish; preset animation library + Text to Motion; Mixamo-compatible FBX; 20 credits per rig. Built on Tripo's own open-sourced UniRig.
+- Meshy AI Animation Generator — auto-rig (humanoid / quadruped / Smart Rig) in ~30 s; Mixamo-convention bone names; 600+ humanoid preset motions on paid plans; Text to Motion for bipeds; rigged FBX/GLB export.
+Sources: tripo3d.ai rigging docs (→ https://www.tripo3d.ai/product-doc/module-post-processing/rigging-animation) · meshy.ai (→ https://www.meshy.ai/blog/mixamo-alternative)
+### What they still lack — all five
+- No facial rig at all. No blendshapes, no jaw bone, no eye bones, no eyelids. A Mixamo-convention skeleton has no face bones.
+- No internal structure. One fused mesh: no mouth cavity, teeth, or tongue; eyes are painted into the texture. You can't open a mouth that doesn't exist as geometry.
+- No talking / blinking path. No visemes, no lip-sync, no audio-to-face driver. Animation libraries are body clips — the face stays frozen through all of them.
+- No standard face format. No ARKit-52 morph targets, no VRM expressions — nothing downstream (face tracking, Audio2Face, VTuber runtimes) can drive the face.
+- Lock-in on top. Per-generation credits, closed current-gen weights, restrictive free tiers (below).
+Root cause
+Their generators are trained to produce surfaces (image → textured mesh), not characters. A rig and a face come from separate models trained on separate data — rigged datasets like Articulation-XL2.0, face scans like FLAME's — that the generation model never sees. Bolting UniRig on afterward fixes the body skeleton. It cannot conjure a mouth interior or blendshapes out of a surface-only mesh.
+### Head-to-head: who ships what
+Capability | Tripo Studio | Meshy | ChatAvatar | Proposed pipeline (target)
+Body auto-rig + presets | Yes — UniRig-based | Yes — 600+ presets | Finished downstream | Target — SkinTokens
+Face rig / blendshapes | No | No | Yes — ARKit | Target — ARKit-52
+Teeth / tongue / mouth cavity | No | No | Face ships rigged* | Target — MakeHuman CC0
+Talking / lip-sync | No | No | Yes — visemes | Target — Audio2Face-3D
+Runs locally / open | Hosted; older models open | Hosted, closed | Hosted, closed | Target — MIT / Apache
+Commercial terms | Free tier non-commercial† | Free output CC BY 4.0 | $120/mo Business plan | Target — permissive throughout
+* Report confirms ChatAvatar ships ARKit blendshapes, visemes, and lip-sync; full internal-structure detail wasn't separately itemized. † Tripo's own blog describes free output as CC BY 4.0 while a quote-checked comparison (Nov 18, 2026) says free models are public and non-commercial with Tripo keeping rights — conflicting; the restrictive reading is safer.
+06
+## The face system & the talking drivers
+### ARKit-52 — the interchange standard
+52 named blendshapes — jawOpen, eyeBlinkLeft, mouthSmileLeft — used by iPhone TrueDepth tracking, VRM “Perfect Sync,” Audio2Face, Faceit, and ChatAvatar. The names are a convention and carry no license burden. Blender calls them shape keys; glTF calls them morph targets. Standardize on these names and every driver in the ecosystem can run your face.
+### FLAME 2023 Open — the safe head
+Statistical head model (shape + expression + jaw pose). Only the 2023 Open model is CC-BY including commercial use. The texture is CC BY-NC-SA 4.0 and the D3DFACS data is non-commercial — download the wrong file and you're unlicensed. Faceit (Blender, ~$78) is the practical tool that generates the 52 ARKit shape keys on any mesh semi-automatically.
+### The quality bar: MetaHuman
+Epic's MetaHuman is still the film-grade reference — bone/control-rig face, teeth, tongue, eyes. But it's closed and Unreal-bound: free under $1M revenue under the UE EULA, and the EULA bars training or testing AI on MetaHuman characters or curves. Benchmark it. Don't build on it.
+Talking driver | License | What it does | Verdict
+Audio2Face-3D SDK (NVIDIA) | MIT source | Audio → blendshape weights, real-time; retargets to any face | Use it — the clean commercial driver
+Audio2Face app (Omniverse) | Omniverse individual | Same engine as a free app with blendweight / Blender / Unreal export | Commercial use capped at ≤2 people / ≤2 GPUs; live streaming needs ACE licensing
+uLipSync (Unity) | MIT | Audio → viseme weights, lightweight | Good lightweight fallback
+Rhubarb Lip Sync | Open source — not re-verified | Phoneme-based lip-sync, battle-tested | Verify license before bundling
+CodeTalker / FaceFormer / EmoTalk / VOCA… | Verify per repo | Audio → FLAME animation (research code) | Typically research / non-commercial; a 2025 Eurographics benchmark found rankings don't generalize across datasets
+FreeTalk (2026) | Pending release | Emotion-conditioned talking on arbitrary-topology meshes — no FLAME registration needed | Most directly relevant new research; “code and models will be made publicly available” — not out yet
+VASA-1 (Microsoft) | No release | Research demo only | No code, no weights — unusable
+Blinking needs no model at all — once the blink blendshape exists, a randomized timer plus gaze saccades does it. The hard part was never the blink logic. It's having the blendshapes, which is exactly what the statue generators never ship. MakeHuman's free CC0 faceunits01 pack already contains blink and expression shapes on the Anny/MakeHuman topology.
+07
+## Generators & riggers, honestly graded
+### Mesh generators — surfaces only
+None of these produce a rig, blendshapes, or a mouth. That's not a flaw in them — it's why the pipeline needs the other stages.
+- TRELLIS.2 (MIT, 24 GB) — open quality leader: 4B params, PBR, 1536³. Closed hosted models (Rodin Gen-2.5, Tripo 3.1, Hunyuan3D 3.1, Meshy 7.1) still lead on raw fidelity per a 2026 production survey.
+- TripoSG (MIT, 8 GB) — geometry-only, watertight. TripoSR (MIT, ~6 GB) — mesh + vertex colors. TRELLIS v1 (MIT, ~16 GB).
+- PartCrafter (MIT, 8 GB) — the separable-parts answer. HoloPart decomposes existing meshes into complete parts, but its license is unverified (repo has a NOTICE file).
+- Hunyuan3D-2.1 — best open texturing, but do not use territory exclusion covers outputs (see traps). Stable Fast 3D — free commercial use only ≤$1M revenue.
+### Auto-riggers — SkinTokens wins
+- SkinTokens / TokenRig (MIT, ~14 GB) — skeleton + skinning in one pass; current open SOTA.
+- UniRig (MIT) — superseded. Its released checkpoint was trained on Articulation-XL2.0, not the Rig-XL/VRoid data behind the paper's headline 215%/194% gains. Don't expect paper numbers. (Inference VRAM not found in sources — an open question.)
+- MagicArticulate (Apache-2.0, 4.6 GB) — fast skeleton second opinion. Puppeteer (NeurIPS 2025 Spotlight) adds animation, license unverified. RigAnything (Adobe) and RigNet — licenses unverified.
+- CharacterGen (Tsinghua + VAST, SIGGRAPH 2024 — not Adobe's) — single image → A-pose textured character, VRM/OBJ out, pairs with a rigger. Anime-focused; its Apache-2.0 claim rests on one secondary source — verify the LICENSE file.
+- Mixamo — humanoid-only, maintenance mode (multi-day outage Jun 2025), blocked for China country codes.
+08
+## Also evaluated: Google GNM & MPFB
+Two named candidates the Nov 18 research report did not cover, checked separately on Nov 18, 2026 against live sources. They are evaluated here — not silently dropped — with their fit and their limits stated.
+### Google GNM Head — strong head candidate, head-only for now
+- What it is: GNM (Generative aNthropometric Model, pronounced “genome”) is Google's family of parametric human models. The first public release, GNM Head (open-sourced Jul 2026), is a statistical head model built from real 3D scans of around 5,000 people — not a generative-AI tool.
+- Why it matters here: it unifies face, neck, eyeballs, teeth, and tongue in one statistical space — the exact internal structure statues lack — with a skeletal rig for neck and eyeball articulation, pupil dilation, and sclera/cornea shape. Controls: 170 head + 80 teeth components and 383 expression controls.
+- Quality claim: Google's paper reports GNM consistently outperforms FLAME on fitting fidelity and generative expressiveness across 15,000 held-out scans. Supports NumPy, JAX, PyTorch, and TensorFlow; a free community Blender add-on already exists.
+- License: Apache 2.0 — usable in commercial and open-source software (per CG Channel's report of the release).
+- Fit & limits: a head/face-stage candidate alongside FLAME 2023 Open (rank 5) — evaluate both before standardizing. It is not a body model: no GNM Body has been released; the repo layout and Google's “most complete parametric human model” ambition suggest more modules, but that is roadmap, not product. Training data uses binary gender categories and four broad demographic groups, which Google notes do not fully represent global diversity.
+Sources (checked Nov 18, 2026, outside the research report): cgchannel.com — Google open-sources GNM Head (→ https://www.cgchannel.com/2026/07/google-open-sources-gnm-head-its-parametric-human-head-model/) · 80.lv — Google's GNM (→ https://80.lv/articles/google-open-sources-gnm-head-3d-parametric-human-head-model) · GNM Head paper (arXiv:2607.23687)
+### MPFB — the Blender body replacer, same roots as Anny
+- What it is: MPFB (MakeHuman Plugin for Blender) is the MakeHuman character system rebuilt as a Blender extension — one click from nothing to a rigged, textured, animation-ready human, directly in the viewport. Current version 2.0.18 (Oct 10, 2026); 152,000+ downloads.
+- What it does: parametric modelling (age, weight, muscle, height, proportions + detailed face/body sliders) on the fixed hm08 base mesh (13,380 body verts — topology never changes, so UVs and weights survive slider moves); automatic rigging with a choice of rigs — default, GameEngine, CMU mocap, Mixamo, or a generated Rigify meta-rig, with IK/FK; asset packs for skin, eyes, teeth, hair, clothes, poses, and expressions; exports to Unity, Unreal, Godot, and Mixamo.
+- The Anny connection: Anny itself bundles MPFB2 data assets — its base mesh, rigs, and phenotype targets come from this ecosystem, released CC0 inside Anny. MPFB is the Blender-side, artist-facing twin of the pipeline's rank-1 body pick.
+- License: code is GPL-3.0-or-later; core assets and base mesh are CC0, and asset packs mix CC0 and CC-BY — a commercial ship needs a per-asset license check. Consistent with the report's trap list: the assets are safe to ship; the GPL code stays an external tool, not embedded in a proprietary product.
+- Fit & limits: use it as the Blender body stage / body replacer — crowds, background characters, and a rigged body to build on. Two honest limits: no facial rig ships with it (the face still needs the ARKit-52 / FLAME / GNM stage), and baking shape keys is one-way — it strips the helpers and sliders stop working afterward.
+Sources (checked Nov 18, 2026, outside the research report): extensions.blender.org — MPFB (→ https://extensions.blender.org/add-ons/mpfb/) · 3dxdev.com — MPFB review (→ https://3dxdev.com/tools/mpfb/) · MakeHuman Community — About MPFB (→ https://static.makehumancommunity.org/mpfb/about.html)
+09
+## License traps & the do-not-build list
+### ⛔ Do not build on
+- SMPL / SMPL-X / STAR / SUPR — non-commercial + patent + no commercial training.
+- Hunyuan3D-2.1 — its license doesn't apply in the EU, UK, or South Korea, and neither do the generated models (§5.c). Plus a 1M monthly-user gate and a ban on training competitors on outputs.
+- UniRig as primary rigger — superseded by SkinTokens; checkpoint caveat above.
+- MetaHuman as a base — UE-bound, no AI training, ever.
+- VASA-1, GHUM — never released. ATLAS — license/weights unverified.
+### ⚠️ Looks open — read the fine print
+- TRELLIS.2's trap moved to its dependencies: model and code are MIT (verified), but default preprocessing ships RMBG-2.0 under CC BY-NC 4.0. Swap it for BiRefNet (MIT). The project page's “academic and research purposes” wording covers demo materials, not the model license — expect legal reviewers to get confused; point them at the repo LICENSE file.
+- SAM License (SAM 3D Body weights) is not open source: Meta may amend terms unilaterally; no military/nuclear/espionage use; no reverse engineering; your license terminates if you sue Meta over the SAM Materials; gated download. InstantHMR's nano–medium weights are non-commercial — only medium-commercial is commercial.
+- Meshy free tier: Meshy owns the output (CC BY 4.0 to you, attribution required) and may train on non-Enterprise inputs/outputs; community posts are CC0 (irrevocable); API outputs deleted after 3 days.
+- Mixamo: royalty-free in finished works, but no redistribution of raw files and no ML training.
+- AccuRig free app: commercial terms unverified — only a forum staff statement supports free-app commercial use of 100%-own characters.
+10
+## Open questions — stated plainly
+- UniRig inference VRAM — not found in sources read; SkinTokens (~14 GB) is the better-documented successor anyway.
+- CharacterGen's license — Apache-2.0 per a single secondary source; the LICENSE file was not read. Verify before bundling.
+- ATLAS license / weights — paper and project page exist; no license or weight release confirmed.
+- HoloPart, OmniPart, RigNet, Puppeteer, RigAnything licenses — not confirmed from primary sources.
+- Talking-head research code licenses (CodeTalker / FaceDiffuser / VOCA / EmoTalk) — each repo needs its own check before commercial use.
+- Rodin ACT (announced Oct 7, 2026) — no public page describing features or pricing was found; Rodin's Rigging API (Oct 2026) with Unreal/Unity/ActorCore templates is documented secondhand.
+- Tripo free-tier terms conflict — CC BY 4.0 per Tripo's blog vs. non-commercial per a quote-checked comparison. Restrictive reading is safer.
+- Ready Player Me terms and Reallusion CC4 pricing/features — background only, not deep-verified this session.
+- Rhubarb Lip Sync license — not re-verified this session (uLipSync is confirmed MIT).
+Where this leaves Forge3D & MPersona
+Wire in ranks 1–9 and Forge3D stops producing statues: Anny/MHR give every character a real body and face from birth, SkinTokens rigs anything the generator invents, Audio2Face-3D makes it talk, and VRM 1.0 is the file MPersona's full-body avatars ship in. The existing Forge3D head (253 + 383 blendshapes) and 58-joint rig slot into the face and rig stages instead of being replaced by them.
+11
+## Sources
+Research dated November 18, 2026. Primary (read directly): github.com/naver/anny (→ https://github.com/naver/anny) · github.com/facebookresearch/MHR (→ https://github.com/facebookresearch/MHR) · github.com/microsoft/TRELLIS.2 (→ https://github.com/microsoft/TRELLIS.2) · github.com/Seed3D/MagicArticulate (→ https://github.com/Seed3D/MagicArticulate) · smpl-x.is.tue.mpg.de/modellicense.html (→ https://smpl-x.is.tue.mpg.de/modellicense.html) · flame.is.tue.mpg.de/modellicense.html (→ https://flame.is.tue.mpg.de/modellicense.html) · flame.is.tue.mpg.de/texturelicense.html (→ https://flame.is.tue.mpg.de/texturelicense.html) Key vendor / secondary: tripo3d.ai — rigging & animation (→ https://www.tripo3d.ai/product-doc/module-post-processing/rigging-animation) · meshy.ai — Mixamo alternative (→ https://www.meshy.ai/blog/mixamo-alternative) · meshy.ai/pricing (→ https://www.meshy.ai/pricing) · hyper3d.ai — ChatAvatar (→ https://hyper3d.ai/features/chatavatar) · github.com/VAST-AI-Research/UniRig (→ https://github.com/VAST-AI-Research/UniRig) · github.com/majieddd/charforge (→ https://github.com/majieddd/charforge) · github.com/zjp-shadow/charactergen (→ https://github.com/zjp-shadow/charactergen) · wgsxm.github.io/projects/partcrafter (→ https://wgsxm.github.io/projects/partcrafter/) · unrealengine.com/eula/mhc (→ https://www.unrealengine.com/eula/mhc) · NVIDIA developer forum — Audio2Face commercial use (→ https://forums.developer.nvidia.com/t/commerical-use-of-audio2face/234934/2) · dev.to — 3D body scan without SMPL (→ https://dev.to/arkadiuss/a-3d-body-scan-for-nine-cents-without-smpl-4me1) · libreyolo.com — SAM 3D Body (→ https://www.libreyolo.com/docs/models/sam-3d-body) · NAVER Labs — Anny announcement (→ https://europe.naverlabs.com/blog/anny-a-free-to-use-3d-human-parametric-model-for-all-ages/)
+Built from the Nov 18, 2026 deep-research report on complete, fully-articulated 3D characters. Every license, VRAM figure, and capability claim above carries the hedge its source attached to it; unverified items are labeled unverified rather than smoothed over.

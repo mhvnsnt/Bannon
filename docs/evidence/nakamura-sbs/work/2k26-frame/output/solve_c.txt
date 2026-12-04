@@ -1,0 +1,58 @@
+cube rotations: 12: ['I', 'X+180', 'Y+180', 'Z+180', 'X-90', 'X+90', 'Z-90', 'Z+90', 'X-120', 'X+120', 'Y+90', 'Y-90']
+
+=== .mcd rest rotations (Rz*Ry*Rx), axis-angle ===
+  J_Root         euler=(+0.000,-0.000,+0.000) axis=[1.0, 0.0, 0.0] angle=   0.0deg  pos=[0.0, -0.0, 0.0]
+  J_Hips         euler=(+3.142,-0.000,-1.571) axis=[0.71, -0.71, -0.0] angle= 180.0deg  pos=[0.0, -108.7, 0.0]
+  J_Spine1       euler=(+0.000,-0.000,+0.000) axis=[1.0, 0.0, 0.0] angle=   0.0deg  pos=[6.5, -0.0, 0.0]
+  J_Spine2       euler=(-0.000,+0.140,-0.000) axis=[0.0, 1.0, -0.0] angle=   8.0deg  pos=[13.5, 0.0, 0.0]
+  J_Chest        euler=(-0.000,-0.140,+0.000) axis=[-0.0, -1.0, 0.0] angle=   8.0deg  pos=[13.5, 0.0, 0.0]
+  J_Neck         euler=(-0.000,-0.297,+0.000) axis=[0.0, -1.0, 0.0] angle=  17.0deg  pos=[22.6, -0.0, 0.0]
+  J_Head         euler=(-0.000,+0.297,-0.000) axis=[0.0, 1.0, -0.0] angle=  17.0deg  pos=[13.5, -0.0, -0.0]
+  J_Clavicle_L   euler=(+3.084,+0.333,-1.745) axis=[-0.64, 0.76, 0.13] angle= 167.5deg  pos=[16.2, -2.3, 8.1]
+  J_Shoulder_L   euler=(+0.088,+0.330,+0.111) axis=[0.2, 0.94, 0.27] angle=  20.3deg  pos=[19.0, 0.0, 0.0]
+  J_Elbow_L      euler=(-0.000,+0.349,-0.000) axis=[0.0, 1.0, -0.0] angle=  20.0deg  pos=[28.2, -0.0, -0.0]
+  J_Wrist_L      euler=(-1.571,+0.000,+0.000) axis=[-1.0, -0.0, 0.0] angle=  90.0deg  pos=[28.1, -0.0, 0.0]
+  J_Clavicle_R   euler=(-3.084,+0.333,+1.745) axis=[0.64, 0.76, -0.13] angle= 167.5deg  pos=[16.2, 2.3, 8.1]
+  J_Shoulder_R   euler=(-0.088,+0.330,-0.111) axis=[-0.2, 0.94, -0.27] angle=  20.3deg  pos=[19.0, 0.0, 0.0]
+  J_Elbow_R      euler=(-0.000,+0.349,-0.000) axis=[-0.0, 1.0, -0.0] angle=  20.0deg  pos=[28.2, 0.0, -0.0]
+  J_Wrist_R      euler=(+1.571,-0.000,+0.000) axis=[1.0, 0.0, 0.0] angle=  90.0deg  pos=[28.1, 0.0, 0.0]
+  J_Leg_L        euler=(-0.003,-0.035,-3.054) axis=[-0.02, 0.0, -1.0] angle= 175.0deg  pos=[-7.1, -10.7, -0.1]
+  J_Knee_L       euler=(-0.000,+0.070,-0.000) axis=[0.0, 1.0, -0.0] angle=   4.0deg  pos=[43.6, 0.0, -0.0]
+  J_Foot_L       euler=(+0.000,-1.082,-0.000) axis=[0.0, -1.0, -0.0] angle=  62.0deg  pos=[48.5, 0.0, 0.0]
+  J_Toe_L        euler=(-0.000,-0.524,+0.000) axis=[-0.0, -1.0, 0.0] angle=  30.0deg  pos=[12.2, -0.0, -0.0]
+  J_Leg_R        euler=(+0.003,-0.035,+3.054) axis=[0.02, 0.0, 1.0] angle= 175.0deg  pos=[-7.1, 10.7, -0.1]
+  J_Knee_R       euler=(+0.000,+0.070,-0.000) axis=[0.0, 1.0, -0.0] angle=   4.0deg  pos=[43.6, 0.0, -0.0]
+  J_Foot_R       euler=(-0.000,-1.082,+0.000) axis=[-0.0, -1.0, 0.0] angle=  62.0deg  pos=[48.5, -0.0, -0.0]
+  J_Toe_R        euler=(+0.000,-0.524,-0.000) axis=[0.0, -1.0, -0.0] angle=  30.0deg  pos=[12.2, -0.0, -0.0]
+
+m33025_kinshasa-1_rec559.json: 31 frames, max per-track rot-vec range = 0.0547 rad (MOVING)
+
+m33025_kinshasa-1_rec445.json: 31 frames, max per-track rot-vec range = 0.0449 rad (STATIC)
+
+=== per-joint best (model, C): mean angle(clip, model(rest)) over hold frames ===
+    (identity baseline = angle(clip, rest); winner should be << baseline if a frame offset exists)
+  J_Root         baseline(I)=  45.0  best=conj       I   45.0  2nd=conj   X+120   45.0
+  J_Hips         baseline(I)=  99.0  best=left    X-90   26.9  2nd=right   Y+90   26.9  << OFFSET
+  J_Spine1       baseline(I)=  20.0  best=conj       I   20.0  2nd=conj   X+120   20.0
+  J_Spine2       baseline(I)=   7.7  best=conj       I    7.7  2nd=conj   Y+180    7.7
+  J_Chest        baseline(I)=   7.1  best=conj       I    7.1  2nd=conj   Y+180    7.1
+  J_Neck         baseline(I)=  11.1  best=conj       I   11.1  2nd=conj   Y+180   11.1
+  J_Head         baseline(I)=  18.5  best=conj       I   18.5  2nd=conj   Y+180   18.5
+  J_Clavicle_L   baseline(I)=  18.3  best=conj       I   18.3  2nd=left       I   18.3
+  J_Shoulder_L   baseline(I)=  35.4  best=conj       I   35.4  2nd=left       I   35.4
+  J_Elbow_L      baseline(I)=  44.4  best=conj    Y+90   44.4  2nd=conj       I   44.4
+  J_Wrist_L      baseline(I)=  31.7  best=conj   X+180   31.7  2nd=conj    X+90   31.7
+  J_Clavicle_R   baseline(I)=   9.0  best=conj       I    9.0  2nd=left       I    9.0
+  J_Shoulder_R   baseline(I)=  77.6  best=right   Z-90   57.5  2nd=left    Z-90   63.0  << OFFSET
+  J_Elbow_R      baseline(I)=  21.1  best=conj    Y-90   21.1  2nd=conj       I   21.1
+  J_Wrist_R      baseline(I)=  49.7  best=conj       I   49.7  2nd=conj   X+180   49.7
+  J_Leg_L        baseline(I)=  75.6  best=left    Y+90   60.2  2nd=right   Y-90   64.4  << OFFSET
+  J_Knee_L       baseline(I)=  25.5  best=conj       I   25.5  2nd=conj   Y+180   25.5
+  J_Foot_L       baseline(I)=  22.2  best=conj   Y+180   22.2  2nd=conj    Y+90   22.2
+  J_Toe_L        baseline(I)=   1.4  best=conj    Y-90    1.4  2nd=conj       I    1.4
+  J_Leg_R        baseline(I)=  28.2  best=conj       I   28.2  2nd=left       I   28.2
+  J_Knee_R       baseline(I)=  68.1  best=left    Y+90   34.5  2nd=right   Y+90   34.5  << OFFSET
+  J_Foot_R       baseline(I)=  21.3  best=conj   Y+180   21.3  2nd=conj    Y+90   21.3
+  J_Toe_R        baseline(I)=   1.2  best=conj       I    1.2  2nd=conj   Y+180    1.2
+
+wrote output/c_solve.json

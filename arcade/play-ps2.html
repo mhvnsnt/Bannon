@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<link rel="icon" href="data:,">
+<title>PlayStation 2 — Universal Console</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: #0b0b10; color: #f2f2f5;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    display: flex; flex-direction: column;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
+  .topbar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px; background: #17171f; border-bottom: 1px solid #26262e;
+    flex: 0 0 auto;
+  }
+  .topbar a { color: #a1a1aa; text-decoration: none; font-size: 15px; white-space: nowrap; }
+  .topbar h1 { margin: 0; font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 auto; }
+  #fps-badge {
+    flex: 0 0 auto; font-size: 13px; font-weight: 700; color: #e4e4e7;
+    background: #27272a; border: 1px solid #3f3f46; border-radius: 999px; padding: 5px 11px;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  #fps-badge.good { color: #4ade80; border-color: #166534; }
+  #fps-badge.mid { color: #fbbf24; border-color: #854d0e; }
+  #fps-badge.bad { color: #f87171; border-color: #7f1d1d; }
+  #stage { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; align-items: center; }
+  .col { width: 100%; max-width: 760px; padding: 12px 12px 20px; display: flex; flex-direction: column; gap: 12px; }
+  #screen-wrap {
+    position: relative; width: 100%; aspect-ratio: 4 / 3; background: #000;
+    border-radius: 12px; overflow: hidden; border: 1px solid #26262e;
+  }
+  #outputCanvas { width: 100%; height: 100%; display: block; touch-action: none; }
+  #status { text-align: center; color: #a1a1aa; font-size: 14px; min-height: 20px; }
+  #status .err { color: #f87171; }
+  /* ---- On-screen diagnostics: always visible. A screenshot of this box
+         is the debugger — it must say exactly where a stuck boot stopped. ---- */
+  #diag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px; line-height: 1.5; color: #a1a1aa;
+    background: #111116; border: 1px solid #26262e; border-radius: 8px;
+    padding: 8px 10px; white-space: pre-wrap; word-break: break-word;
+  }
+  #diag .bad { color: #f87171; }
+  #warn {
+    display: none; background: #3f1d1d; border: 1px solid #7f1d1d; color: #fecaca;
+    border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.5;
+  }
+  #warn button {
+    margin-top: 8px; border: 0; cursor: pointer; border-radius: 999px;
+    background: #ef4444; color: #fff; font-size: 14px; font-weight: 700; padding: 9px 22px;
+  }
+  .spinner {
+    display: inline-block; width: 12px; height: 12px; margin-right: 6px;
+    border: 2px solid #3f3f46; border-top-color: #f2f2f5; border-radius: 50%;
+    animation: spin 0.8s linear infinite; vertical-align: -1px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .panel { padding: 22px 18px; text-align: center; max-width: 560px; margin: 0 auto; }
+  .panel h2 { margin: 0 0 6px; font-size: 22px; }
+  .panel .sub { color: #a1a1aa; font-size: 14px; margin: 0 0 16px; }
+  .panel p { color: #d4d4d8; font-size: 15px; line-height: 1.6; }
+  .panel a { color: #93c5fd; }
+  .start-btn {
+    display: inline-block; border: 0; cursor: pointer; margin: 10px 0;
+    background: linear-gradient(90deg, #ff3b30, #ff9500); color: #fff;
+    font-size: 19px; font-weight: 800; letter-spacing: .03em;
+    padding: 16px 44px; border-radius: 999px;
+  }
+  .start-btn:active { opacity: .85; }
+  .start-btn:disabled { opacity: .5; cursor: default; }
+  .note { color: #71717a; font-size: 13px; line-height: 1.55; margin-top: 16px; }
+  /* ---- Touch DualShock pad ---- */
+  #pad { display: none; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #pad.on { display: block; }
+  .pad-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .dpad { position: relative; width: 148px; height: 148px; flex: 0 0 auto; }
+  .dpad button, .faces button, .shoulder button, .sys button {
+    position: absolute; border: 1px solid #3f3f46; background: #27272a; color: #e4e4e7;
+    font-weight: 800; cursor: pointer; touch-action: none; padding: 0;
+  }
+  .dpad button:active, .dpad button.held { background: #ff3b30; border-color: #ff3b30; color: #fff; }
+  .dpad .up    { left: 50px; top: 2px;   width: 48px; height: 48px; border-radius: 10px 10px 4px 4px; font-size: 20px; }
+  .dpad .down  { left: 50px; top: 98px; width: 48px; height: 48px; border-radius: 4px 4px 10px 10px; font-size: 20px; }
+  .dpad .left  { left: 2px;  top: 50px; width: 48px; height: 48px; border-radius: 10px 4px 4px 10px; font-size: 20px; }
+  .dpad .right { left: 98px; top: 50px; width: 48px; height: 48px; border-radius: 4px 10px 10px 4px; font-size: 20px; }
+  .dpad .mid   { left: 50px; top: 50px; width: 48px; height: 48px; border-radius: 4px; background: #1f1f26; }
+  .faces { position: relative; width: 148px; height: 148px; flex: 0 0 auto; }
+  .faces button { width: 52px; height: 52px; border-radius: 50%; font-size: 22px; }
+  .faces button:active, .faces button.held { background: #52525b; }
+  .faces .tri { left: 48px; top: 0;    color: #4ade80; }
+  .faces .cir { left: 96px; top: 48px; color: #f87171; }
+  .faces .cro { left: 48px; top: 96px; color: #93c5fd; }
+  .faces .squ { left: 0;    top: 48px; color: #f472b6; }
+  .shoulder { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
+  .shoulder button { position: static; border-radius: 999px; padding: 9px 0; width: 64px; font-size: 14px; }
+  .shoulder button:active, .shoulder button.held { background: #ff3b30; border-color: #ff3b30; color: #fff; }
+  .sys { display: flex; gap: 8px; justify-content: center; margin-top: 8px; }
+  .sys button { position: static; border-radius: 999px; padding: 8px 20px; font-size: 13px; }
+  .sys button:active, .sys button.held { background: #ff3b30; border-color: #ff3b30; color: #fff; }
+  .sticks { display: flex; justify-content: space-between; gap: 10px; margin-top: 12px; }
+  .stick { position: relative; width: 128px; height: 128px; border-radius: 50%; background: #17171f; border: 1px solid #3f3f46; flex: 0 0 auto; touch-action: none; }
+  .stick .nub {
+    position: absolute; width: 52px; height: 52px; border-radius: 50%;
+    background: #3f3f46; border: 1px solid #52525b; left: 38px; top: 38px;
+    display: flex; align-items: center; justify-content: center; font-size: 11px; color: #a1a1aa; font-weight: 700;
+    pointer-events: none;
+  }
+  .stick-label { text-align: center; color: #71717a; font-size: 12px; margin-top: 4px; }
+  #testlog { display: none; font-family: monospace; font-size: 12px; color: #a1a1aa; white-space: pre-wrap; word-break: break-word; background: #111116; border: 1px solid #26262e; border-radius: 8px; padding: 10px; }
+  .credit { text-align: center; color: #52525b; font-size: 12px; line-height: 1.6; }
+  .credit a { color: #71717a; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="index.html">&larr; Console</a>
+  <h1 id="game-title">PlayStation 2</h1>
+  <span id="fps-badge">-- fps</span>
+</div>
+<div id="stage">
+  <div class="col">
+    <div id="screen-wrap"><canvas id="outputCanvas" width="640" height="480" tabindex="-1"></canvas></div>
+    <div id="status">Ready.</div>
+    <div id="warn"></div>
+    <div id="diag">Starting up…</div>
+
+    <div id="gate-panel" class="panel" style="display:none">
+      <h2>PS2 needs the secure link</h2>
+      <p class="sub">PlayStation 2 games run in the browser through Play!, and Play! needs the browser's shared-memory feature — which only works on a secure (https) connection.</p>
+      <p>The arcade's secure link isn't switched on yet. Until it is, PS2 games still play on a PC with PCSX2 — the guide on the game's card walks through it.</p>
+      <p class="note">Nothing is broken: this page is ready and will boot the game the moment the secure link goes live.</p>
+    </div>
+
+    <div id="boot-panel" class="panel" style="display:none">
+      <h2 id="boot-title">King of Colosseum II</h2>
+      <p class="sub" id="boot-sub">PlayStation 2 &middot; English</p>
+      <button class="start-btn" id="start-btn">▶ Play</button>
+      <p class="note">The disc streams from the server as the game reads it — nothing big downloads to your phone. First boot can take up to a minute on a phone while the emulator warms up and the disc starts streaming. If the picture stays black, the grey box above says exactly where it stopped.</p>
+    </div>
+
+    <div id="pad">
+      <div class="pad-row">
+        <div class="dpad">
+          <button class="up" data-code="ArrowUp" aria-label="D-pad up">▲</button>
+          <button class="down" data-code="ArrowDown" aria-label="D-pad down">▼</button>
+          <button class="left" data-code="ArrowLeft" aria-label="D-pad left">◀</button>
+          <button class="right" data-code="ArrowRight" aria-label="D-pad right">▶</button>
+          <button class="mid" disabled aria-hidden="true"></button>
+        </div>
+        <div class="faces">
+          <button class="tri" data-code="KeyS" aria-label="Triangle">△</button>
+          <button class="cir" data-code="KeyX" aria-label="Circle">○</button>
+          <button class="cro" data-code="KeyZ" aria-label="Cross">✕</button>
+          <button class="squ" data-code="KeyA" aria-label="Square">□</button>
+        </div>
+      </div>
+      <div class="shoulder">
+        <button data-code="Digit1">L1</button>
+        <button data-code="Digit2">L2</button>
+        <button data-code="Digit8">R1</button>
+        <button data-code="Digit9">R2</button>
+      </div>
+      <div class="sys">
+        <button data-code="Backspace">Select</button>
+        <button data-code="Enter">Start</button>
+      </div>
+      <div class="sticks">
+        <div>
+          <div class="stick" id="stick-l"><div class="nub">L</div></div>
+          <div class="stick-label">Left stick</div>
+        </div>
+        <div>
+          <div class="stick" id="stick-r"><div class="nub">R</div></div>
+          <div class="stick-label">Right stick</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="testlog"></div>
+    <div class="credit">PS2 emulation by <a href="https://github.com/jpd002/Play-" target="_blank" rel="noopener">Play!</a> (Jean-Philip Desjardins, BSD-style licence, see <a href="play/LICENSE.txt">play/LICENSE.txt</a>).<br>No BIOS file needed — Play! uses its own built-in BIOS.</div>
+  </div>
+</div>
+
+<!-- Play.js is an ES-module build (export default Play) — it must load as a module. -->
+<script type="module">
+import Play from './play/Play.js';
+(function () {
+  'use strict';
+  var canvas = document.getElementById('outputCanvas');
+  var statusEl = document.getElementById('status');
+  var fpsBadge = document.getElementById('fps-badge');
+  var gatePanel = document.getElementById('gate-panel');
+  var bootPanel = document.getElementById('boot-panel');
+  var pad = document.getElementById('pad');
+  var testlog = document.getElementById('testlog');
+  var diagEl = document.getElementById('diag');
+  var warnEl = document.getElementById('warn');
+  var params = new URLSearchParams(location.search);
+  var AUTOTEST = params.get('autotest') === '1';
+  var DEBUG = AUTOTEST || params.get('debug') === '1';
+
+  // Test harness surface: headless runs read window.__ps2test.
+  // (state/fps/errors/discReads/discBytes are the Phase 5 contract — keep them.)
+  window.__ps2test = { state: 'init', fps: [], errors: [], discReads: 0, discBytes: 0, startedAt: Date.now(),
+    stage: 'page-loaded', stageAt: Date.now(), framesTotal: 0, wasmState: 'not-started',
+    glState: 'not-requested', pendingReadSince: 0, pendingReadDesc: '', lastError: '',
+    rafTicks: 0, glLost: false, retries: 0 };
+  var T = window.__ps2test;
+  function log(msg) {
+    if (DEBUG) { testlog.style.display = 'block'; testlog.textContent += '[' + ((Date.now() - T.startedAt) / 1000).toFixed(1) + 's] ' + msg + '\n'; }
+    console.log('[ps2] ' + msg);
+  }
+  function setStatus(html) { statusEl.innerHTML = html; }
+  function fail(msg) {
+    T.state = 'error';
+    T.errors.push(msg);
+    T.lastError = msg;
+    setStatus('<span class="err">' + msg + '</span>');
+    log('ERROR: ' + msg);
+    updateDiag();
+  }
+  function setStage(s) {
+    T.stage = s; T.stageAt = Date.now();
+    log('stage: ' + s);
+    updateDiag();
+  }
+  function showWarn(html) {
+    warnEl.innerHTML = html + '<br><button id="warn-retry" type="button">↻ Retry (reload)</button>';
+    warnEl.style.display = 'block';
+    var b = document.getElementById('warn-retry');
+    if (b) b.addEventListener('click', function () { location.reload(); });
+  }
+
+  // ---- On-screen diagnostics: refreshed twice a second, always visible ----
+  function fmtMB(b) { return (b / 1048576).toFixed(1) + ' MB'; }
+  function updateDiag() {
+    var now = Date.now();
+    var stageSecs = Math.round((now - T.stageAt) / 1000);
+    var pend = 'none';
+    if (T.pendingReadSince) {
+      pend = T.pendingReadDesc + ' (' + Math.round((now - T.pendingReadSince) / 1000) + 's)';
+    }
+    var lines = [
+      'Stage: ' + T.stage + ' (' + stageSecs + 's) · Frames: ' + T.framesTotal + ' · WASM: ' + T.wasmState,
+      'SAB: ' + (typeof SharedArrayBuffer !== 'undefined' ? 'yes' : 'NO') +
+        ' · Isolated: ' + (window.crossOriginIsolated ? 'yes' : 'NO') +
+        ' · GL: ' + T.glState + (T.glLost ? ' · GL CONTEXT LOST' : '') +
+        ' · rAF: ' + T.rafTicks,
+      'Disc: ' + T.discReads + ' reads · ' + fmtMB(T.discBytes) +
+        ' · Retries: ' + T.retries + ' · Pending read: ' + pend,
+      'Last error: ' + (T.lastError || 'none')
+    ];
+    diagEl.textContent = lines.join('\n');
+  }
+  setInterval(updateDiag, 500);
+  updateDiag();
+
+  // rAF liveness: if the page's own animation frames stop, the emulator's
+  // frame loop (also rAF-driven) can't run either — this tells them apart.
+  (function rafTick() { T.rafTicks++; requestAnimationFrame(rafTick); })();
+
+  // ---- WebGL watch: record exactly what the emulator's GL init does ----
+  // Wrap getContext BEFORE boot so we see the emulator's own context request
+  // (and whether it gets one) without creating a context ourselves.
+  var _origGetContext = canvas.getContext.bind(canvas);
+  canvas.getContext = function (type, attrs) {
+    var ctx = _origGetContext(type, attrs);
+    if (type === 'webgl2' || type === 'webgl') {
+      T.glState = type + (ctx ? ' ✓' : ' ✗ FAILED');
+      log('GL context: ' + T.glState);
+      updateDiag();
+    }
+    return ctx;
+  };
+  // Context loss on mobile = permanent black screen with no error anywhere.
+  // At minimum, say so on screen and offer a reload.
+  canvas.addEventListener('webglcontextlost', function (e) {
+    e.preventDefault();
+    T.glLost = true;
+    T.lastError = 'WebGL context lost (phone GPU dropped the picture)';
+    T.errors.push(T.lastError);
+    log('ERROR: webglcontextlost');
+    showWarn('The phone\u2019s graphics dropped the picture (WebGL context lost). Tap Retry to reload — if it keeps happening, screenshot this page and send it back.');
+    updateDiag();
+  }, false);
+  canvas.addEventListener('webglcontextrestored', function () {
+    T.glLost = false;
+    log('webglcontextrestored');
+    updateDiag();
+  }, false);
+  // Surface page-level errors in the diagnostics too (not just the console).
+  window.addEventListener('error', function (e) {
+    var m = 'page error: ' + (e && e.message ? e.message : 'unknown');
+    if (!T.lastError) T.lastError = m;
+    T.errors.push(m);
+    log('ERROR: ' + m);
+    updateDiag();
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    var m = 'unhandled rejection: ' + (e && e.reason ? (e.reason.message || e.reason) : 'unknown');
+    if (!T.lastError) T.lastError = String(m).slice(0, 200);
+    T.errors.push(String(m).slice(0, 200));
+    log('ERROR: ' + m);
+    updateDiag();
+  });
+
+  // ---- Fetch with timeout + retry ----
+  // A plain fetch() never times out: on a flaky phone connection one stalled
+  // disc read used to hang the emulator forever — black screen, 0 fps, no
+  // error. Every disc fetch now gets a 30s timeout and 3 attempts.
+  function fetchTimeout(url, opts, ms) {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, ms);
+    var o = Object.assign({}, opts || {}, { signal: ctrl.signal });
+    return fetch(url, o).then(function (r) { clearTimeout(timer); return r; },
+      function (e) { clearTimeout(timer); throw e; });
+  }
+  function fetchRetry(url, opts, ms, attempts, label) {
+    function tryOnce(left) {
+      return fetchTimeout(url, opts, ms).catch(function (e) {
+        if (left > 1) {
+          T.retries++;
+          var why = (e && e.name === 'AbortError') ? ('timeout after ' + (ms / 1000) + 's') : (e && e.message ? e.message : String(e));
+          log(label + ' failed (' + why + ') — retrying (' + (left - 1) + ' left)');
+          updateDiag();
+          return new Promise(function (res) { setTimeout(res, 1000); }).then(function () { return tryOnce(left - 1); });
+        }
+        throw e;
+      });
+    }
+    return tryOnce(attempts);
+  }
+
+  // ---- Game catalogue: ISOs are served split (<=100MB pieces) from the
+  //      western-heart repo, branch muse/koc2-raw. The piece device reads
+  //      the manifest first, then fetches byte ranges across the pieces.
+  var REPO_RAW = 'https://raw.githubusercontent.com/mhvnsnt/western-heart/muse/koc2-raw/raw/king-of-colosseum-2/';
+  var GAMES = {
+    koc2: {
+      title: 'King of Colosseum II',
+      sub: 'PlayStation 2 · English',
+      manifestUrl: REPO_RAW + 'english/King-of-Colosseum-II-English.iso.manifest.json',
+      baseUrl: REPO_RAW + 'english/',
+      fileName: 'King of Colosseum II (English).iso'
+    },
+    koc2hybrid: {
+      title: 'King of Colosseum II',
+      sub: 'PlayStation 2 · Hybrid JP/EN',
+      manifestUrl: REPO_RAW + 'hybrid/King-of-Colosseum-II-Hybrid-JP-EN.iso.manifest.json',
+      baseUrl: REPO_RAW + 'hybrid/',
+      fileName: 'King of Colosseum II (Hybrid JP-EN).iso'
+    }
+  };
+  var gameId = params.get('game') || 'koc2';
+  var game = GAMES[gameId];
+  if (!game && params.get('iso')) {
+    var iso = params.get('iso');
+    game = { title: params.get('title') || 'PlayStation 2', sub: 'PlayStation 2', isoUrl: iso, fileName: iso.split('/').pop() };
+  }
+  if (!game) { fail('Unknown game: ' + gameId); return; }
+  document.getElementById('game-title').textContent = game.title;
+  document.getElementById('boot-title').textContent = game.title;
+  document.getElementById('boot-sub').textContent = game.sub;
+
+  // ---- Secure-context gate: Play! needs SharedArrayBuffer (threads) ----
+  var hasSAB = (typeof SharedArrayBuffer !== 'undefined');
+  var isolated = !!window.crossOriginIsolated;
+  log('SAB=' + hasSAB + ' crossOriginIsolated=' + isolated);
+  if (!hasSAB || !isolated) {
+    T.state = 'no-sab';
+    setStage('no-sab');
+    gatePanel.style.display = 'block';
+    setStatus('Secure connection required — see below.');
+    return;
+  }
+  setStage('ready');
+  bootPanel.style.display = 'block';
+
+  // ---- Range disc device: same interface as Play!'s DiscImageDevice,
+  //      but reads the server ISO over HTTP Range requests with a
+  //      2MB windowed prefetch cache (sequential reads = 1 request / 2MB).
+  var WINDOW = 2 * 1024 * 1024;
+  function RangeDiscDevice(module, url) {
+    this.module = module;
+    this.url = url;
+    this.size = 0;
+    this.doneFlag = false;
+    this.windows = []; // [{start, data:Uint8Array}]
+    this.error = null;
+  }
+  RangeDiscDevice.prototype.init = function () {
+    var self = this;
+    return fetchRetry(this.url, { method: 'HEAD' }, 15000, 3, 'ISO HEAD').then(function (r) {
+      if (!r.ok) throw new Error('ISO HEAD failed: HTTP ' + r.status);
+      var len = r.headers.get('Content-Length');
+      if (!len) throw new Error('Server did not report the ISO size.');
+      self.size = parseInt(len, 10);
+      log('ISO size: ' + self.size + ' bytes');
+    });
+  };
+  RangeDiscDevice.prototype._fetchWindow = function (start) {
+    var self = this;
+    var end = Math.min(start + WINDOW - 1, this.size - 1);
+    T.discReads++;
+    T.pendingReadSince = Date.now();
+    T.pendingReadDesc = 'window @' + start;
+    updateDiag();
+    return fetchRetry(this.url, { headers: { 'Range': 'bytes=' + start + '-' + end } }, 30000, 3, 'disc window @' + start).then(function (r) {
+      if (r.status === 200) throw new Error('Server ignored the Range request (HTTP 200) — refusing a full-ISO download.');
+      if (r.status !== 206) throw new Error('ISO Range fetch failed: HTTP ' + r.status);
+      return r.arrayBuffer();
+    }).then(function (buf) {
+      var data = new Uint8Array(buf);
+      T.discBytes += data.length;
+      self.windows.push({ start: start, data: data });
+      if (self.windows.length > 2) self.windows.shift();
+      T.pendingReadSince = 0; T.pendingReadDesc = '';
+      updateDiag();
+      return data;
+    }).catch(function (e) {
+      T.pendingReadSince = 0; T.pendingReadDesc = '';
+      updateDiag();
+      throw e;
+    });
+  };
+  RangeDiscDevice.prototype.read = function (dstPtr, offset, size) {
+    var self = this;
+    this.doneFlag = false;
+    // Serve from a cached window when the whole read is inside one.
+    for (var i = 0; i < this.windows.length; i++) {
+      var w = this.windows[i];
+      if (offset >= w.start && offset + size <= w.start + w.data.length) {
+        this.module.HEAPU8.set(w.data.subarray(offset - w.start, offset - w.start + size), dstPtr);
+        this.doneFlag = true;
+        return;
+      }
+    }
+    var winStart = Math.floor(offset / WINDOW) * WINDOW;
+    this._fetchWindow(winStart).then(function (data) {
+      var rel = offset - winStart;
+      self.module.HEAPU8.set(data.subarray(rel, rel + size), dstPtr);
+      self.doneFlag = true;
+    }).catch(function (e) {
+      self.error = e.message;
+      T.errors.push('disc read: ' + e.message);
+      T.lastError = 'disc read failed after retries: ' + e.message;
+      log('DISC READ ERROR: ' + e.message);
+      updateDiag();
+      // Unblock the emulator with zeroed data rather than hanging forever.
+      self.module.HEAPU8.fill(0, dstPtr, dstPtr + size);
+      self.doneFlag = true;
+    });
+  };
+  RangeDiscDevice.prototype.getFileSize = function () { return this.size; };
+  RangeDiscDevice.prototype.isDone = function () { return this.doneFlag; };
+  RangeDiscDevice.prototype.setFile = function () { throw new Error('setFile is not used by the range device.'); };
+
+  // ---- Piece disc device: same interface as RangeDiscDevice, but the ISO
+  //      lives split into <=100MB pieces in the repo. The manifest gives the
+  //      total size, piece size and piece names; each 2MB window is fetched
+  //      across at most two pieces with Range requests and concatenated.
+  function PieceDiscDevice(module, manifestUrl, baseUrl) {
+    this.module = module;
+    this.manifestUrl = manifestUrl;
+    this.baseUrl = baseUrl;
+    this.size = 0;
+    this.pieceSize = 0;
+    this.pieces = [];
+    this.doneFlag = false;
+    this.windows = []; // [{start, data:Uint8Array}]
+    this.error = null;
+  }
+  PieceDiscDevice.prototype.init = function () {
+    var self = this;
+    return fetchRetry(this.manifestUrl, {}, 15000, 3, 'manifest').then(function (r) {
+      if (!r.ok) throw new Error('Manifest fetch failed: HTTP ' + r.status);
+      return r.json();
+    }).then(function (m) {
+      self.size = m.size;
+      self.pieceSize = m.piece_size;
+      self.pieces = m.pieces;
+      if (!self.size || !self.pieceSize || !self.pieces.length) {
+        throw new Error('Manifest is missing size/piece_size/pieces.');
+      }
+      log('ISO size: ' + self.size + ' bytes in ' + self.pieces.length + ' pieces (repo-served)');
+    });
+  };
+  PieceDiscDevice.prototype._fetchPieceRange = function (piece, start, end) {
+    var url = this.baseUrl + piece;
+    return fetchRetry(url, { headers: { 'Range': 'bytes=' + start + '-' + end } }, 30000, 3, 'piece ' + piece).then(function (r) {
+      if (r.status === 200) throw new Error('Server ignored the Range request (HTTP 200) — refusing a full-piece download.');
+      if (r.status !== 206) throw new Error('Piece Range fetch failed: HTTP ' + r.status + ' (' + piece + ')');
+      return r.arrayBuffer();
+    });
+  };
+  PieceDiscDevice.prototype._fetchWindow = function (start) {
+    var self = this;
+    var end = Math.min(start + WINDOW - 1, this.size - 1);
+    T.discReads++;
+    T.pendingReadSince = Date.now();
+    T.pendingReadDesc = 'window @' + start;
+    updateDiag();
+    var first = Math.floor(start / this.pieceSize);
+    var last = Math.floor(end / this.pieceSize);
+    var jobs = [];
+    for (var p = first; p <= last; p++) {
+      var ps = p * this.pieceSize;
+      var pe = Math.min(ps + this.pieceSize - 1, this.size - 1);
+      var rs = Math.max(start, ps) - ps;
+      var re = Math.min(end, pe) - ps;
+      jobs.push(this._fetchPieceRange(this.pieces[p], rs, re));
+    }
+    return Promise.all(jobs).then(function (bufs) {
+      var total = 0;
+      bufs.forEach(function (b) { total += b.byteLength; });
+      var data = new Uint8Array(total);
+      var off = 0;
+      bufs.forEach(function (b) { data.set(new Uint8Array(b), off); off += b.byteLength; });
+      T.discBytes += data.length;
+      self.windows.push({ start: start, data: data });
+      if (self.windows.length > 2) self.windows.shift();
+      T.pendingReadSince = 0; T.pendingReadDesc = '';
+      updateDiag();
+      return data;
+    }).catch(function (e) {
+      T.pendingReadSince = 0; T.pendingReadDesc = '';
+      updateDiag();
+      throw e;
+    });
+  };
+  // Same read/cache logic as the range device; only _fetchWindow differs.
+  PieceDiscDevice.prototype.read = RangeDiscDevice.prototype.read;
+  PieceDiscDevice.prototype.getFileSize = function () { return this.size; };
+  PieceDiscDevice.prototype.isDone = function () { return this.doneFlag; };
+  PieceDiscDevice.prototype.setFile = function () { throw new Error('setFile is not used by the piece device.'); };
+
+  // ---- Input: synthetic keyboard events to the canvas (Play! listens there) ----
+  function keyDown(code) {
+    canvas.dispatchEvent(new KeyboardEvent('keydown', { code: code, key: code, bubbles: true, cancelable: true }));
+  }
+  function keyUp(code) {
+    canvas.dispatchEvent(new KeyboardEvent('keyup', { code: code, key: code, bubbles: true, cancelable: true }));
+  }
+  // Test hook: press a key for N ms from CDP / console.
+  window.__ps2press = function (code, ms) {
+    keyDown(code);
+    setTimeout(function () { keyUp(code); }, ms || 120);
+  };
+  window.__ps2keyDown = keyDown;
+  window.__ps2keyUp = keyUp;
+
+  // Real keyboard: forward window-level keys to the canvas when the canvas
+  // itself isn't already the target (so no click-to-focus is needed).
+  window.addEventListener('keydown', function (e) {
+    if (e.target === canvas || e.repeat) return;
+    keyDown(e.code);
+  });
+  window.addEventListener('keyup', function (e) {
+    if (e.target === canvas) return;
+    keyUp(e.code);
+  });
+
+  // Touch buttons: press-and-hold semantics, multi-touch safe.
+  pad.querySelectorAll('button[data-code]').forEach(function (btn) {
+    var code = btn.getAttribute('data-code');
+    var on = function (e) { e.preventDefault(); btn.classList.add('held'); keyDown(code); };
+    var off = function (e) { e.preventDefault(); btn.classList.remove('held'); keyUp(code); };
+    btn.addEventListener('touchstart', on, { passive: false });
+    btn.addEventListener('touchend', off, { passive: false });
+    btn.addEventListener('touchcancel', off, { passive: false });
+    btn.addEventListener('mousedown', on);
+    btn.addEventListener('mouseup', off);
+    btn.addEventListener('mouseleave', function () { if (btn.classList.contains('held')) off(new Event('x')); });
+  });
+
+  // Virtual sticks: drag dispatches the fixed key pairs Play! binds to the
+  // analog axes (left: F/H = X, T/G = Y; right: J/L = X, I/K = Y).
+  function wireStick(el, negX, posX, negY, posY) {
+    var nub = el.querySelector('.nub');
+    var active = null; // touch identifier
+    var held = { x: null, y: null };
+    function setAxis(which, code) {
+      if (held[which] === code) return;
+      if (held[which]) keyUp(held[which]);
+      held[which] = code;
+      if (code) keyDown(code);
+    }
+    function update(clientX, clientY) {
+      var r = el.getBoundingClientRect();
+      var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      var dx = (clientX - cx) / (r.width / 2);
+      var dy = (clientY - cy) / (r.height / 2);
+      var len = Math.sqrt(dx * dx + dy * dy);
+      if (len > 1) { dx /= len; dy /= len; }
+      nub.style.left = (38 + dx * 34) + 'px';
+      nub.style.top = (38 + dy * 34) + 'px';
+      var T = 0.35;
+      setAxis('x', dx < -T ? negX : (dx > T ? posX : null));
+      setAxis('y', dy < -T ? negY : (dy > T ? posY : null));
+    }
+    function reset() {
+      nub.style.left = '38px'; nub.style.top = '38px';
+      setAxis('x', null); setAxis('y', null);
+      active = null;
+    }
+    el.addEventListener('touchstart', function (e) {
+      e.preventDefault();
+      var t = e.changedTouches[0];
+      active = t.identifier;
+      update(t.clientX, t.clientY);
+    }, { passive: false });
+    el.addEventListener('touchmove', function (e) {
+      e.preventDefault();
+      for (var i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === active) update(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
+      }
+    }, { passive: false });
+    var end = function (e) {
+      for (var i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === active) reset();
+      }
+    };
+    el.addEventListener('touchend', end);
+    el.addEventListener('touchcancel', end);
+    // Mouse fallback for desktop testing.
+    var mouseDown = false;
+    el.addEventListener('mousedown', function (e) { mouseDown = true; update(e.clientX, e.clientY); });
+    window.addEventListener('mousemove', function (e) { if (mouseDown) update(e.clientX, e.clientY); });
+    window.addEventListener('mouseup', function () { if (mouseDown) { mouseDown = false; reset(); } });
+  }
+  wireStick(document.getElementById('stick-l'), 'KeyF', 'KeyH', 'KeyT', 'KeyG');
+  wireStick(document.getElementById('stick-r'), 'KeyJ', 'KeyL', 'KeyI', 'KeyK');
+
+  // ---- Boot ----
+  var PlayModule = null;
+  var booted = false;
+  var fpsTimer = null;
+  var runningAt = 0;
+  var warnedNoFrames = false;
+  var warnedSlowBoot = false;
+  function startFpsMeter() {
+    if (fpsTimer) return;
+    fpsTimer = setInterval(function () {
+      try {
+        var f = PlayModule.getFrames();
+        PlayModule.clearStats();
+        T.framesTotal += f;
+        T.fps.push(f);
+        var pct = Math.round(f / 60 * 100);
+        fpsBadge.textContent = f + ' fps · ' + pct + '%';
+        fpsBadge.className = pct >= 95 ? 'good' : (pct >= 60 ? 'mid' : 'bad');
+        fpsBadge.id = 'fps-badge';
+      } catch (e) { /* module not ready yet */ }
+      // No-frames watchdog: the game claims "running" but the picture never
+      // comes. Say so on screen instead of leaving a black box.
+      if (!warnedNoFrames && runningAt && T.framesTotal === 0 && Date.now() - runningAt > 20000) {
+        warnedNoFrames = true;
+        var pend = T.pendingReadSince
+          ? 'It is still waiting on the disc (a read has been pending ' + Math.round((Date.now() - T.pendingReadSince) / 1000) + 's) — the connection may be too slow or stalled.'
+          : 'The emulator started but has drawn nothing at all. The grey box below says where it stopped — screenshot it and send it back.';
+        showWarn('No picture after 20 seconds. ' + pend);
+        updateDiag();
+      }
+    }, 1000);
+  }
+  // Slow-boot watchdog: if boot hasn't finished 90s after the tap, say so.
+  function startBootWatchdog() {
+    setTimeout(function () {
+      if (!warnedSlowBoot && T.state !== 'running' && T.state !== 'error') {
+        warnedSlowBoot = true;
+        showWarn('Still loading after 90 seconds (stage: ' + T.stage + '). The first boot on a phone can be slow — give it another minute, or tap Retry to start over.');
+        updateDiag();
+      }
+    }, 90000);
+  }
+
+  function boot() {
+    if (booted) return;
+    booted = true;
+    T.state = 'booting';
+    setStage('loading-emulator');
+    T.wasmState = 'loading';
+    var btn = document.getElementById('start-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>Loading emulator…';
+    setStatus('<span class="spinner"></span>Starting the PlayStation 2 emulator…');
+    log('boot: loading Play.js module');
+    startBootWatchdog();
+    var base = location.origin + location.pathname.substring(0, location.pathname.lastIndexOf('/'));
+    var overrides = {
+      locateFile: function (path) { return base + '/play/' + path; },
+      mainScriptUrlOrBlob: base + '/play/Play.js',
+      print: function (t) { log('[emu] ' + t); },
+      // Emulator errors used to go only to the console — now they land in
+      // the on-screen diagnostics too.
+      printErr: function (t) {
+        var m = String(t).replace(/\r?\n$/, '');
+        if (m) {
+          T.lastError = 'emu: ' + m.slice(0, 200);
+          T.errors.push('emu: ' + m.slice(0, 200));
+          updateDiag();
+        }
+        log('[emu-err] ' + t);
+      }
+    };
+    try {
+      Play(overrides).then(function (mod) {
+        PlayModule = mod;
+        window.__ps2PlayModule = mod;
+        T.wasmState = 'loaded ✓';
+        setStage('reading-disc-list');
+        btn.innerHTML = '<span class="spinner"></span>Reading disc…';
+        setStatus('<span class="spinner"></span>Reading the disc list…');
+        log('module loaded, creating disc device');
+        var device = game.manifestUrl
+          ? new PieceDiscDevice(mod, game.manifestUrl, game.baseUrl)
+          : new RangeDiscDevice(mod, game.isoUrl);
+        return device.init().then(function () {
+          mod.FS.mkdir('/work');
+          mod.discImageDevice = device;
+          setStage('starting-vm');
+          btn.innerHTML = '<span class="spinner"></span>Starting PS2…';
+          setStatus('<span class="spinner"></span>Starting the PlayStation 2…');
+          log('initVm…');
+          mod.ccall('initVm', '', [], []);
+          setStage('booting-disc');
+          btn.innerHTML = '<span class="spinner"></span>Booting disc…';
+          setStatus('<span class="spinner"></span>Booting the disc — the first picture can take up to a minute on a phone…');
+          log('bootDiscImage(' + game.fileName + ')');
+          mod.bootDiscImage(game.fileName);
+          T.state = 'running';
+          runningAt = Date.now();
+          setStage('running');
+          bootPanel.style.display = 'none';
+          pad.classList.add('on');
+          setStatus('Running — tap the pad to play. D-pad + ✕ to navigate menus.');
+          startFpsMeter();
+        });
+      }).catch(function (e) {
+        fail('Could not start the emulator: ' + (e && e.message ? e.message : e));
+      });
+    } catch (e) {
+      fail('Could not start the emulator: ' + (e && e.message ? e.message : e));
+    }
+  }
+
+  document.getElementById('start-btn').addEventListener('click', boot);
+  if (AUTOTEST) { log('autotest: booting automatically'); boot(); }
+})();
+</script>
+</body>
+</html>

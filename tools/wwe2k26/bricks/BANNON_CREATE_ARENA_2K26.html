@@ -1,0 +1,739 @@
+<!-- BANNON · CREATE-A-ARENA 2K26 — WWE 2K26 arena profiles + Create-A-Arena system + six-sided ring (2026-11-20, 2K26 arenas lane; K2 reskin 2026-11-20, arena-show lane: 2K26 look, right-sheet editor so the arena previews live on the left — logic untouched) -->
+<!-- APPEND-ONLY brick: registers 2K26 arena presets from real .arenaprofile files, adds an in-engine
+     Create-A-Arena editor (2K's own fields: template / venue / show / announcer / logo / ring shape,
+     with .arenaprofile import + export), and wires in the six-sided ring from the Def Jam Vendetta
+     recomp (jcsix694/def-jam-vendetta-recomp, GPL-3.0 — arena.json parameters + vendetta_ring.cpp
+     geometry, fetched via raw.githubusercontent; model.arena + textures ship as reference under
+     assets/reference/defjam-vendetta-recomp/six-sided-ring/). Bannon's own TNA-dimension six-sided
+     ring (PR #146, mod-content-hunt lane) stays as the fallback/custom variant (SIXSIDED_BANNON);
+     the recomp's ring is the base because its 7.0 m across-flats already matches Bannon's deck
+     width, while the TNA ring needs heavier scaling to contain the 7x5 gameplay rect.
+     Wraps buildArena / setArenaPreset / coupleRopes / Fighter._ropeEdge / ropeHit / updateRopes;
+     touches NO engine code. Kill switch: BANNON_CREATE_ARENA_2K26.setEnabled(false) (persisted
+     localStorage 'bannon_2k26_arenas') — 2K26 presets fall back to BUC. Status for the harness:
+     BANNON_CREATE_ARENA_2K26.status(). Full profile catalog (37 arenas, decoded fields + raw):
+     assets/reference/wwe2k26/arenas/arenaprofiles-2k26.json. Parser: tools/wwe2k26/arenaprofile_parser.py. -->
+<script>
+(function(){
+'use strict';
+if (typeof THREE === 'undefined'){ try{ console.warn('[BANNON_CREATE_ARENA_2K26] THREE missing — brick inert'); }catch(e){} return; }
+
+/* ---------- 2K26 profiles: decoded from 37 real .arenaprofile files (5 mod packs) ---------- */
+var PROFILES_2K26 = [
+  [183,"ELIMINATION CHAMBER 2026","2K26 FREE PACK byRev","DEFAULT","PPV","NORMAL","ALICIA TAYLOR","NONE","NONE",12,0],
+  [188,"RAW 2026 MSG","2K26 FREE PACK byRev","DEFAULT","RAW","LARGE VENUE","ALICIA TAYLOR","NONE","NONE",12,0],
+  [186,"RAW 2026 NG","2K26 FREE PACK byRev","SMALL VENUE","RAW","NORMAL","ALICIA TAYLOR","NONE","NONE",12,0],
+  [181,"RAW 2026 RTW","2K26 FREE PACK byRev","SMALL VENUE","RAW","NORMAL","ALICIA TAYLOR","NONE","NONE",12,0],
+  [189,"SMACKDOWN 2026 MSG","2K26 FREE PACK byRev","DEFAULT","SMACKDOWN","LARGE VENUE","ALICIA TAYLOR","NONE","NONE",12,0],
+  [187,"SMACKDOWN 2026 NG","2K26 FREE PACK byRev","DEFAULT","SMACKDOWN","NORMAL","ALICIA TAYLOR","NONE","NONE",6,0],
+  [182,"SMACKDOWN 2026 RTW","2K26 FREE PACK byRev","NXT","SMACKDOWN","NORMAL","ALICIA TAYLOR","NONE","NONE",6,0],
+  [823,"BOSTON GARDEN 88","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [824,"COLLISION IN KOREA 95","ERAS 26 V4","GM METLIFE","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [813,"NWA ON TBS","ERAS 26 V4","NXT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [822,"RAW 93","ERAS 26 V4","NXT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [817,"WCW BASH AT THE BEACH 95","ERAS 26 V4","NXT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [819,"WCW HALLOWEEN HAVOC 98","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [820,"WCW HALLOWEEN HAVOC 99","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [816,"WCW MGM","ERAS 26 V4","NXT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [814,"WCW SATURDAY NIGHT 94","ERAS 26 V4","NXT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [815,"WCW SATURDAY NIGHT 95","ERAS 26 V4","NXT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [821,"WCW STARRCADE 93","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",1,0],
+  [818,"WCW WORLD WAR 3","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [810,"WRESTLEMANIA 10","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [811,"WRESTLEMANIA 11","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [812,"WRESTLEMANIA 12","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [801,"WRESTLEMANIA 1","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [802,"WRESTLEMANIA 2","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [803,"WRESTLEMANIA 3","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [804,"WRESTLEMANIA 4","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [805,"WRESTLEMANIA 5","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [806,"WRESTLEMANIA 6","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [807,"WRESTLEMANIA 7","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [808,"WRESTLEMANIA 8","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [809,"WRESTLEMANIA 9","ERAS 26 V4","DEFAULT","WRESTLEMANIA","NORMAL","MIKE ROME","CLASSIC WWE LOGO","GOLDEN ERA",12,0],
+  [null,"JCW LUNACY","T-MAX_X-H - JCW_Lunacy_2K26_arena_ShowAssets_and_weapons","SMALL VENUE","MAIN EVENT","NORMAL","DISABLED","NONE","NONE",12,0],
+  [990,"WRESTLEMANIA 42 SATURDAY AFTERNOON","WRESTLEMANIA_42_MF","GM METLIFE","WRESTLEMANIA","LARGE VENUE","ALICIA TAYLOR","CURRENT WWE LOGO","NONE",1,0],
+  [991,"WRESTLEMANIA 42 SATURDAY NIGHT","WRESTLEMANIA_42_MF","GM METLIFE","WRESTLEMANIA","LARGE VENUE","ALICIA TAYLOR","CURRENT WWE LOGO","NONE",1,990],
+  [993,"WRESTLEMANIA 42 SUNDAY AFTERNOON","WRESTLEMANIA_42_MF","GM METLIFE","WRESTLEMANIA","LARGE VENUE","ALICIA TAYLOR","CURRENT WWE LOGO","NONE",1,0],
+  [992,"WRESTLEMANIA 42 SUNDAY NIGHT","WRESTLEMANIA_42_MF","GM METLIFE","WRESTLEMANIA","LARGE VENUE","ALICIA TAYLOR","CURRENT WWE LOGO","NONE",1,993],
+  [null,"GM CONSTRUCT","gm_construct_2k26","SMALL VENUE",null,"NORMAL","MIKE ROME","CURRENT WWE LOGO",null,12,670]
+];
+// row: [slotId, displayName, pack, template, show, venueSize, announcer, logo, era, menuImage, variantOfSlot]
+
+/* ---------- preset derivation (2K profile fields -> Bannon preset + vibe) ---------- */
+var SHOW_ACCENT = { RAW:0xd21f2c, SMACKDOWN:0x2b6cff, WRESTLEMANIA:0xffd24a, PPV:0x9966ff, 'MAIN EVENT':0x22aa66 };
+var SHOW_TAGLINE = { RAW:'RED BRAND', SMACKDOWN:'BLUE BRAND', WRESTLEMANIA:'THE SHOWCASE', PPV:'PREMIUM LIVE EVENT', 'MAIN EVENT':'MAIN EVENT' };
+function rowObj(r){ return { slot:r[0], name:r[1], pack:r[2], template:r[3], show:r[4], venue:r[5],
+  announcer:r[6], logo:r[7], era:r[8], menuImage:r[9], variantOf:r[10] }; }
+function slugOf(name){ return String(name||'ARENA').toUpperCase().replace(/[^A-Z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,28); }
+function accentFor(p){
+  if (p.era === 'GOLDEN ERA') return 0xd9b84a;                       // ERAS classics: warm territory gold
+  if (/JCW/.test(p.name)) return 0xaa1111;                           // JCW Lunacy: juggalo red
+  if (/GM CONSTRUCT|CONSTRUCT/.test(p.name)) return 0x88aa88;        // gm_construct: flat gray-green
+  return SHOW_ACCENT[p.show] || 0xff7a1a;
+}
+function presetFor(p){
+  var acc = accentFor(p);
+  return { name: p.name + ' (WWE 2K26)', accent:acc, tron:acc, barricade:0x1a1a22, ramp:0x14100c,
+    screen:null, label: p.name.slice(0,18), barricadeStyle:'broadcast',
+    venue: (p.venue === 'LARGE VENUE') ? 'stadium' : 'arena',
+    _k26: { slot:p.slot, template:p.template, show:p.show, venueSize:p.venue,
+      announcer:p.announcer, logo:p.logo, era:p.era, menuImage:p.menuImage, variantOf:p.variantOf } };
+}
+function vibeFor(p){
+  return { tagline: SHOW_TAGLINE[p.show] || (p.era === 'GOLDEN ERA' ? 'GOLDEN ERA' : '2K26'),
+    mood: (p.era === 'GOLDEN ERA') ? 'smoky' : (p.venue === 'LARGE VENUE' ? 'festival' : 'arena'),
+    bg: (p.venue === 'LARGE VENUE') ? 0x0a0810 : 0x0c0a10 };
+}
+/* Featured set: the hub button cycles ARENA_PRESETS, so only 19 keys are pre-registered — the
+   full 37 are one tap away in the editor picker, which registers any profile on demand. */
+var FEATURED = ['ELIMINATION CHAMBER 2026','RAW 2026 MSG','RAW 2026 NG','RAW 2026 RTW',
+  'SMACKDOWN 2026 MSG','SMACKDOWN 2026 NG','SMACKDOWN 2026 RTW',
+  'WRESTLEMANIA 42 SATURDAY AFTERNOON','WRESTLEMANIA 42 SATURDAY NIGHT',
+  'WRESTLEMANIA 42 SUNDAY AFTERNOON','WRESTLEMANIA 42 SUNDAY NIGHT',
+  'WRESTLEMANIA 1','WRESTLEMANIA 3','WRESTLEMANIA 10','WCW HALLOWEEN HAVOC 98',
+  'WCW BASH AT THE BEACH 95','RAW 93','JCW LUNACY','GM CONSTRUCT'];
+var K26_KEYS = {};   // display name -> preset key
+try{
+  window.ARENA_PRESETS = window.ARENA_PRESETS || {};
+  window.PROMO_VIBES = window.PROMO_VIBES || {};
+  PROFILES_2K26.forEach(function(r){
+    var p = rowObj(r);
+    var key = 'K26_' + slugOf(p.name);
+    K26_KEYS[p.name] = key;
+    if (FEATURED.indexOf(p.name) >= 0){
+      if (!window.ARENA_PRESETS[key]) window.ARENA_PRESETS[key] = presetFor(p);
+      if (!window.PROMO_VIBES[key]) window.PROMO_VIBES[key] = vibeFor(p);
+    }
+  });
+  /* Six-sided ring presets. FACE_CLUB_6 is the Def Jam Vendetta recomp's ring (the pre-made
+     part — real arena.json parameters, see RING_SPECS). SIXSIDED_BANNON is Bannon's own
+     TNA-dimension ring (PR #146) as the fallback/custom variant. */
+  if (!window.ARENA_PRESETS.FACE_CLUB_6)
+    window.ARENA_PRESETS.FACE_CLUB_6 = { name:'The Face Club — Six Sides (Def Jam Vendetta)', accent:0xaa44ff,
+      tron:0xaa44ff, barricade:0x140a1e, ramp:0x100818, screen:null, label:'FACE CLUB 6',
+      barricadeStyle:'broadcast', venue:'arena', ringSides:6, ringSpec:'djv', matLight:true };
+  if (!window.PROMO_VIBES.FACE_CLUB_6)
+    window.PROMO_VIBES.FACE_CLUB_6 = { tagline:'SIX SIDES', mood:'club', bg:0x0a0612 };
+  if (!window.ARENA_PRESETS.SIXSIDED_BANNON)
+    window.ARENA_PRESETS.SIXSIDED_BANNON = { name:'Six-Sided Ring (Bannon Original — TNA dims)', accent:0xff7a1a,
+      tron:0xff7a1a, barricade:0x141210, ramp:0x0e0c08, screen:null, label:'SIX-SIDED',
+      barricadeStyle:'broadcast', venue:'arena', ringSides:6, ringSpec:'tna' };
+  if (!window.PROMO_VIBES.SIXSIDED_BANNON)
+    window.PROMO_VIBES.SIXSIDED_BANNON = { tagline:'SIX-SIDED RING — TNA-STYLE HEXAGON', mood:'arena', bg:0x0b0a06 };
+}catch(e){}
+
+/* ---------- six-sided ring geometry — ported from vendetta_ring.cpp (jcsix694, GPL-3.0) ----------
+   DJV convention: corner k sits at angle (90 - 60k) degrees, position (sin, cos) * toCorner;
+   toCorner = apothem / cos(PI/sides); side k runs corner k -> k+1 with outward normal at
+   angle (90 - 60*(k+0.5)). Units in arena.json are decimetres (verified: mat 10.5 -> 1.05 m,
+   top rope 24.1 -> 2.41 m above the floor = 1.36 m above the mat — real ring dimensions). */
+var DJV_SCALE = 1.20;   // hexagon must CONTAIN Bannon's 7x5 gameplay rect: rect corner (3.35, 2.35)
+var TNA_SCALE = 1.75;   // sits 4.076 m out on the nearest hex edge; DJV apothem 3.5 -> x1.20 (0.12 m clear),
+                        // TNA apothem 2.376 -> x1.75 (0.08 m clear) — margin so rect corners never touch the ropes
+var RING_SPECS = {
+  djv: { source:'Def Jam Vendetta recomp arena.json (THE FACE CLUB SIX SIDES)',
+    apothem:3.5*DJV_SCALE, matH:1.05, ropeH:[0.40,0.88,1.36],   // rope heights above the mat, bottom->top
+    apronOuter:4.3*DJV_SCALE, slump:3.1*DJV_SCALE, outsideWall:7.7*DJV_SCALE },
+  tna: { source:"Bannon-original TNA dims (PR #146, mod-content-hunt lane)",
+    apothem:2.376*TNA_SCALE, matH:1.016, ropeH:[0.508,0.965,1.422],
+    apronOuter:3.095*TNA_SCALE, slump:3.1*TNA_SCALE, outsideWall:7.7*TNA_SCALE }
+};
+function hexGeometry(spec){
+  var ap = spec.apothem, toCorner = ap / Math.cos(Math.PI/6);
+  var corners = [], normals = [];
+  for (var k = 0; k < 6; k++){
+    var a = (90 - 60*k) * Math.PI/180;
+    corners.push({ x: Math.sin(a)*toCorner, z: Math.cos(a)*toCorner });
+    var na = (90 - 60*(k+0.5)) * Math.PI/180;
+    normals.push({ x: Math.sin(na), z: Math.cos(na) });
+  }
+  return { spec:spec, apothem:ap, toCorner:toCorner, corners:corners, normals:normals,
+    deckR: spec.apronOuter / Math.cos(Math.PI/6),   // apron outer is apothem-style, like DJV's
+    bboxX: toCorner, bboxZ: ap };
+}
+/* Signed distance to the nearest hex edge (vendetta_ring.cpp sideOf/ropeHit, JS port):
+   d_k = dot(p, n_k) - apothem; nearest = max d_k (0 = on the ropes, negative = inside). */
+function hexNearest(hex, x, z){
+  var best = -1e30, bi = 0;
+  for (var k = 0; k < 6; k++){
+    var d = hex.normals[k].x*x + hex.normals[k].z*z - hex.apothem;
+    if (d > best){ best = d; bi = k; }
+  }
+  return { dist:best, side:bi, nx:hex.normals[bi].x, nz:hex.normals[bi].z };
+}
+function hexSideOf(hex, x, z){ return hexNearest(hex, x, z).side; }
+function hexRopeHit(hex, px, pz, wx, wz){   // how far a ray runs before it meets the ropes (0 = never)
+  var nearest = 0, hit = false;
+  for (var k = 0; k < 6; k++){
+    var nx = hex.normals[k].x, nz = hex.normals[k].z, toward = nx*wx + nz*wz;
+    if (toward <= 1e-4) continue;
+    var t = (hex.apothem - (nx*px + nz*pz)) / toward;
+    if (t >= 0 && (!hit || t < nearest)){ nearest = t; hit = true; }
+  }
+  return nearest;
+}
+
+/* ---------- state ---------- */
+var enabled = true;
+try{ enabled = (window.localStorage.getItem('bannon_2k26_arenas') !== '0'); }catch(e){}
+var hexActive = null;   // { key, spec, hex } while a six-sided preset is up, else null
+var customKey = 'K26_CUSTOM';
+var LS_CUSTOM = 'bannon_create_arena_2k26_custom';
+var LS_SAVED = 'bannon_create_arena_2k26_saved';
+function activePreset(){ try{ return window.ARENA_PRESETS[window.ARENA_PRESET] || null; }catch(e){ return null; } }
+function isK26Key(k){ return !!k && (k.indexOf('K26_') === 0 || k === 'FACE_CLUB_6' || k === 'SIXSIDED_BANNON'); }
+function isHexPreset(P){ return !!(P && P.ringSides === 6 && RING_SPECS[P.ringSpec || 'djv']); }
+
+/* ---------- hexagonal ring construction (runs after buildArena, only for six-sided presets) ---------- */
+function hexCanvasTexture(label, accentHex, kind, light){
+  var c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
+  var g = c.getContext('2d');
+  var ac = '#' + ('000000' + (accentHex>>>0).toString(16)).slice(-6);
+  var acR = (accentHex>>16)&0xff, acG = (accentHex>>8)&0xff, acB = accentHex&0xff;
+  if (kind === 'apron'){
+    g.fillStyle = '#0a0a0e'; g.fillRect(0,0,1024,1024);
+    for (var i = 0; i < 16; i++){   // vertical pleats like a real skirted apron
+      var x = i*64, grd = g.createLinearGradient(x,0,x+64,0);
+      grd.addColorStop(0,'rgba(0,0,0,0.35)'); grd.addColorStop(0.5,'rgba(255,255,255,0.04)'); grd.addColorStop(1,'rgba(0,0,0,0.35)');
+      g.fillStyle = grd; g.fillRect(x,0,64,1024);
+    }
+    g.strokeStyle = ac; g.lineWidth = 6; g.globalAlpha = 0.7; g.strokeRect(10,10,1004,1004); g.globalAlpha = 1;
+  } else {
+    /* light canvas for the Face Club (matches the DJV reference mat — light beige with the
+       club logo), dark muted canvas otherwise, like the rect mat */
+    g.fillStyle = light ? '#d8cfc0' : '#2c2420'; g.fillRect(0,0,1024,1024);
+    g.globalAlpha = 0.055;
+    for (var y2 = 0; y2 < 1024; y2 += 3){ g.fillStyle = 'rgba(0,0,0,0.05)'; g.fillRect(0,y2,1024,1.5); }
+    for (var x2 = 0; x2 < 1024; x2 += 3){ g.fillStyle = 'rgba(0,0,0,0.04)'; g.fillRect(x2,0,1.5,1024); }
+    g.globalAlpha = 1;
+    for (var n = 0; n < 3200; n++){   // coarse grain
+      g.fillStyle = Math.random() > 0.5 ? 'rgba(0,0,0,0.04)' : (light ? 'rgba(0,0,0,0.02)' : 'rgba(255,255,255,0.02)');
+      g.fillRect(Math.random()*1024, Math.random()*1024, 1.8, 1.8);
+    }
+    var hexPath = function(r){ g.beginPath();
+      for (var k = 0; k < 6; k++){ var a = (90 - 60*k) * Math.PI/180;
+        var px = 512 + Math.sin(a)*r, py = 512 - Math.cos(a)*r;   // canvas y is flipped vs world z
+        if (k === 0) g.moveTo(px,py); else g.lineTo(px,py); }
+      g.closePath(); };
+    g.strokeStyle = ac; g.lineWidth = 22; g.globalAlpha = 0.95; hexPath(470); g.stroke();   // heavy accent border
+    g.lineWidth = 5; g.globalAlpha = 0.7; hexPath(440); g.stroke(); g.globalAlpha = 1;
+    for (var k2 = 0; k2 < 6; k2++){   // corner pads at all 6 corners
+      var a2 = (90 - 60*k2) * Math.PI/180;
+      g.fillStyle = ac; g.globalAlpha = 0.5;
+      g.fillRect(512 + Math.sin(a2)*452 - 29, 512 - Math.cos(a2)*452 - 29, 58, 58); g.globalAlpha = 1;
+    }
+    g.save(); g.translate(512,512);   // center logo
+    g.beginPath(); g.arc(0,0,160,0,Math.PI*2);
+    g.fillStyle = 'rgba(' + acR + ',' + acG + ',' + acB + ',0.12)'; g.fill();
+    g.strokeStyle = ac; g.lineWidth = 8; g.beginPath(); g.arc(0,0,158,0,Math.PI*2); g.stroke();
+    g.lineWidth = 3; g.beginPath(); g.arc(0,0,130,0,Math.PI*2); g.stroke();
+    g.fillStyle = ac; g.font = 'bold 64px Arial Black, Arial, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.globalAlpha = 0.95;
+    g.fillText(label || 'BANNON', 0, 0); g.globalAlpha = 1; g.restore();
+    var rg = g.createRadialGradient(512,400,30,512,400,720);   // overhead spotlight falloff
+    rg.addColorStop(0,'rgba(255,255,255,0.14)'); rg.addColorStop(0.6,'rgba(255,255,255,0.02)'); rg.addColorStop(1,'rgba(0,0,0,0.22)');
+    g.fillStyle = rg; g.fillRect(0,0,1024,1024);
+  }
+  var t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t;
+}
+function hexPrism(radius, y0, y1, material){   // 6-sided prism, corners on +-X (DJV orientation)
+  var h = y1 - y0;
+  var m = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, h, 6, 1, false, Math.PI/6), material);
+  m.position.y = (y0 + y1)/2; m.receiveShadow = true; m.castShadow = true;
+  return m;
+}
+function hexMatMesh(hex, label, accentHex, light){
+  var shape = new THREE.Shape();
+  hex.corners.forEach(function(c, i){
+    if (i === 0) shape.moveTo(c.x, -c.z); else shape.lineTo(c.x, -c.z);   // shape y -> world -z after rotateX
+  });
+  shape.closePath();
+  var geo = new THREE.ShapeGeometry(shape);
+  var pos = geo.attributes.position, uv = geo.attributes.uv;   // planar UVs across the hexagon bbox
+  var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+  for (var i = 0; i < pos.count; i++){ minX = Math.min(minX, pos.getX(i)); maxX = Math.max(maxX, pos.getX(i));
+    minY = Math.min(minY, pos.getY(i)); maxY = Math.max(maxY, pos.getY(i)); }
+  for (var j = 0; j < pos.count; j++){ uv.setXY(j, (pos.getX(j)-minX)/(maxX-minX), (pos.getY(j)-minY)/(maxY-minY)); }
+  var mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: hexCanvasTexture(label, accentHex, 'mat', light),
+    roughness:0.88, metalness:0.0, envMapIntensity:0.25 }));
+  mesh.rotation.x = -Math.PI/2; mesh.position.y = 0.01; mesh.receiveShadow = true;
+  return mesh;
+}
+function cylinderBetween(a, b, r, mat){   // static cylinder from point a to point b (Y-up world)
+  var dir = new THREE.Vector3(b.x-a.x, b.y-a.y, b.z-a.z);
+  var len = dir.length() || 1e-6;
+  var mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8), mat);
+  mesh.position.set((a.x+b.x)/2, (a.y+b.y)/2, (a.z+b.z)/2);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), dir.normalize());
+  mesh.castShadow = true;
+  return mesh;
+}
+function buildHexRing(P){
+  var spec = RING_SPECS[P.ringSpec || 'djv'];
+  var hex = hexGeometry(spec);
+  var acc = (P.accent != null) ? P.accent : 0xff7a1a;
+  var group = new THREE.Group(); group.name = 'BANNON_HEXRING_' + (P.ringSpec || 'djv');
+  /* deck + apron skirt (top of the deck is y=0, like the rect ring; floor is y=-0.85) */
+  group.add(hexPrism(hex.deckR, -0.24, 0, new THREE.MeshStandardMaterial({ color:0x26262e, roughness:0.82, metalness:0.08, envMapIntensity:0.6 })));
+  group.add(hexPrism(hex.deckR, -0.85, -0.24, new THREE.MeshStandardMaterial({ map: hexCanvasTexture(P.label, acc, 'apron'),
+    emissive:acc, emissiveIntensity:0.05, roughness:0.85, metalness:0.05 })));
+  group.add(hexMatMesh(hex, P.label, acc, !!P.matLight));
+  /* hex outline on the mat */
+  var outlinePts = hex.corners.map(function(c){ return new THREE.Vector3(c.x, 0.03, c.z); });
+  outlinePts.push(outlinePts[0].clone());
+  group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(outlinePts),
+    new THREE.LineBasicMaterial({ color:acc })));
+  /* posts + bases + caps at the 6 corners, pads + connector rings at the 3 rope heights */
+  var postMat = new THREE.MeshStandardMaterial({ color:0x888894, roughness:0.12, metalness:0.95, envMapIntensity:1.8 });
+  var padMat = new THREE.MeshStandardMaterial({ color:acc, emissive:acc, emissiveIntensity:0.55, roughness:0.78, metalness:0.0 });
+  var padIM = new THREE.InstancedMesh(new THREE.BoxGeometry(0.30,0.36,0.30), padMat, 18);
+  var ringIM = new THREE.InstancedMesh(new THREE.TorusGeometry(0.04,0.015,8,12), postMat, 18);
+  padIM.castShadow = true; padIM.frustumCulled = false; ringIM.frustumCulled = false;
+  group.add(padIM); group.add(ringIM);
+  var M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(),
+      V = new THREE.Vector3(), S = new THREE.Vector3(1,1,1);
+  var pi = 0;
+  hex.corners.forEach(function(c){
+    var post = new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.090,2.20,14), postMat);
+    post.position.set(c.x, 1.10, c.z); post.castShadow = true; group.add(post);
+    var base = new THREE.Mesh(new THREE.CylinderGeometry(0.20,0.22,0.08,14), postMat);
+    base.position.set(c.x, -0.01, c.z); group.add(base);
+    var cap = new THREE.Mesh(new THREE.SphereGeometry(0.10,12,10), postMat);
+    cap.position.set(c.x, 2.21, c.z); group.add(cap);
+    var il = Math.hypot(c.x, c.z) || 1, ix = -c.x/il*0.10, iz = -c.z/il*0.10;   // pads hug toward center
+    spec.ropeH.forEach(function(ry){
+      E.set(0,0,0); Q.setFromEuler(E); V.set(c.x+ix, ry, c.z+iz); M.compose(V,Q,S); padIM.setMatrixAt(pi,M);
+      E.set(0, Math.atan2(iz,ix)+Math.PI/2, 0); Q.setFromEuler(E); V.set(c.x+ix*2.2, ry, c.z+iz*2.2); M.compose(V,Q,S); ringIM.setMatrixAt(pi,M);
+      pi++;
+    });
+  });
+  padIM.instanceMatrix.needsUpdate = true; ringIM.instanceMatrix.needsUpdate = true;
+  /* ropes: 18 Verlet chains (3 tiers x 6 sides) + a 144-instance rope mesh.
+     The engine's Verlet solver + Rapier builder read window.__ringRopes generically, so
+     hexagonal chains just work — same nodes, same rest positions, new endpoints. */
+  var ropeMat = new THREE.MeshStandardMaterial({ color:acc, emissive:acc, emissiveIntensity:1.4, roughness:0.38, metalness:0.15, envMapIntensity:0.9 });
+  var ropeIM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.055,0.055,1,8), ropeMat, 18*8);
+  ropeIM.castShadow = true; ropeIM.frustumCulled = false;
+  group.add(ropeIM);
+  var ROPE_N = 9, chains = [], segNext = 0;
+  spec.ropeH.forEach(function(ry){
+    for (var k = 0; k < 6; k++){
+      var a = hex.corners[k], b = hex.corners[(k+1)%6];
+      var nodes = [];
+      for (var i = 0; i < ROPE_N; i++){ var t = i/(ROPE_N-1);
+        var x = a.x + (b.x-a.x)*t, z = a.z + (b.z-a.z)*t;
+        nodes.push({ x:x, y:ry, z:z, ox:x, oy:ry, oz:z, pin:(i===0||i===ROPE_N-1), bx:x, by:ry, bz:z }); }
+      var segLen = Math.hypot(b.x-a.x, b.z-a.z)/(ROPE_N-1);
+      var mid = { x:(a.x+b.x)/2, y:ry, z:(a.z+b.z)/2 };
+      var rigid = cylinderBetween({ x:a.x, y:ry, z:a.z }, { x:b.x, y:ry, z:b.z }, 0.055, ropeMat);
+      rigid.visible = (window.ROPE_PHYS === false);   // rigid fallback hidden when rope physics on
+      group.add(rigid);
+      chains.push({ m:rigid, ax:'h', run:'h', ext:Math.hypot(b.x-a.x, b.z-a.z)/2,
+        rx:mid.x, ry:ry, rz:mid.z, d:0, v:0,
+        nx:hex.normals[k].x, nz:hex.normals[k].z,
+        ax0:a.x, az0:a.z, bx0:b.x, bz0:b.z,
+        chain:{ nodes:nodes, segBase:segNext, segCount:ROPE_N-1, segRest:segLen, run:'h', ext:0, ry:ry, fixedV:0 } });
+      segNext += (ROPE_N-1);
+    }
+  });
+  window.__ringRopes = chains;
+  window.__ropeIM = ropeIM; window.__ropeIMNext = segNext;
+  /* Move the rectangle-assuming systems out of the way: POSTS() reads these globals, so the
+     virtual posts sit at the hexagon's bounding box (outside the ring — no phantom post smashes).
+     coupleRopes + _ropeEdge are wrapped below and ignore the globals in hex mode. */
+  window.__ringRX = hex.bboxX; window.__ringRZ = hex.bboxZ;
+  return { group:group, hex:hex, spec:spec };
+}
+function swapToHexRing(P){
+  try{
+    if (typeof arenaGroup === 'undefined' || !arenaGroup) return false;
+    if (typeof ringProcGroup !== 'undefined' && ringProcGroup){
+      ringProcGroup.children.forEach(function(o){ try{ o.visible = false; }catch(e){} });  // hide the rect ring wholesale
+    }
+    var built = buildHexRing(P);
+    arenaGroup.add(built.group);
+    hexActive = { key:window.ARENA_PRESET, spec:built.spec, hex:built.hex };
+    try{ if (window.BANNON_ROPES_RAPIER && window.BANNON_ROPES_RAPIER.rebuild) window.BANNON_ROPES_RAPIER.rebuild(); }catch(e){}
+    try{ console.log('%c[BANNON_CREATE_ARENA_2K26] six-sided ring up — ' + built.spec.source, 'color:#aa44ff'); }catch(e){}
+    return true;
+  }catch(e){ try{ console.warn('[BANNON_CREATE_ARENA_2K26] hex swap failed', e); }catch(_){} return false; }
+}
+
+/* ---------- engine wraps (append-only) ---------- */
+if (typeof window.buildArena === 'function'){
+  var _origBuildArena = window.buildArena;
+  window.buildArena = function(){
+    hexActive = null;
+    var r = _origBuildArena.apply(this, arguments);
+    try{
+      var P = activePreset();
+      if (enabled && P && isHexPreset(P)) swapToHexRing(P);
+    }catch(e){ try{ console.warn('[BANNON_CREATE_ARENA_2K26] buildArena wrap', e); }catch(_){} }
+    return r;
+  };
+}
+if (typeof window.setArenaPreset === 'function'){
+  var _origSetPreset = window.setArenaPreset;
+  window.setArenaPreset = function(name){
+    if (!enabled && isK26Key(name)) name = 'BUC';   // kill switch: 2K26 presets fall back to BUC
+    return _origSetPreset.call(this, name);
+  };
+}
+/* Hexagon rope catch: same graduated push + Irish-whip rebound as the rect coupler, but measured
+   against the nearest hexagon edge (DJV sideOf math) instead of the rectangle. */
+if (typeof window.coupleRopes === 'function'){
+  var _origCouple = window.coupleRopes;
+  window.coupleRopes = function(f, dt){
+    if (!hexActive){ return _origCouple(f, dt); }
+    try{
+      if (!f || f.perchCorner || (f.airT||0) > 0) return;
+      if (f.zone && f.zone !== 'RING') return;
+      var hex = hexActive.hex, inset = 0.42, k = window.ROPE_CATCH;
+      if (f.ragdoll && f.V){ var PR = 0.085;   // post smash vs the 6 hex posts
+        hex.corners.forEach(function(c){
+          for (var kk in f.V){ var v = f.V[kk].pos, dx = v.x-c.x, dz = v.z-c.z, d2 = dx*dx+dz*dz;
+            if (d2 < PR*PR && d2 > 1e-6){ var d = Math.sqrt(d2), nx = dx/d, nz = dz/d, pen = PR-d;
+              v.x += nx*pen; v.z += nz*pen;
+              var vp = f.V[kk].prev;
+              if (vp){ var vx = v.x-vp.x, vz = v.z-vp.z, vn = vx*nx+vz*nz;
+                if (vn < 0){ vp.x += nx*vn*1.5; vp.z += nz*vn*1.5;
+                  if (vn < -0.045){ if (typeof camShake !== 'undefined') camShake = Math.max(camShake, 0.25);
+                    if (kk === 'head' && f.hp != null) f.hp = Math.max(1, f.hp-2); } } } } }
+        });
+      }
+      var near = hexNearest(hex, f.x, f.z);
+      var over = near.dist + inset;   // >0 once inside the buffer zone
+      if (over <= 0){ f._ropeLean = 0; return; }
+      var hmMul = (window.HAMMER_THROW !== false) ? (1 + ((window.HAMMER_THROW_MULT||1.7)-1) * Math.max((f.runCharge||0), (f._hammerWhip?1:0))) : 1;
+      var reb = (window.ROPE_REB || 0.55) * hmMul;
+      f._ropeLean = over;
+      var depthFrac = Math.min(1, over/inset), rampedK = k * (0.25 + 0.75*depthFrac*depthFrac);
+      var push = Math.min(over, 0.5) * rampedK * dt;
+      f.x -= near.nx*push; f.z -= near.nz*push;
+      var vOut = (f.vx||0)*near.nx + (f.vz||0)*near.nz;   // launched into the ropes -> shot back out
+      if (vOut > 0.8){ f.vx -= (1+reb)*vOut*near.nx; f.vz -= (1+reb)*vOut*near.nz; f.reboundT = 0.28; }
+      if (f.ragdoll && f.V){
+        ['pelvis','chest','head'].forEach(function(j){ var n = f.V[j]; if (!n) return;
+          var nn = hexNearest(hex, n.pos.x, n.pos.z);
+          if (nn.dist > -inset){ n.pos.x -= nn.nx*(nn.dist+inset); n.pos.z -= nn.nz*(nn.dist+inset);
+            n.old.x = n.pos.x + (n.pos.x-n.old.x)*0.4; n.old.z = n.pos.z + (n.pos.z-n.old.z)*0.4; } });
+      }
+      if (window.ropeHit) window.ropeHit(f.x, f.z, Math.min(2.4, 0.5 + over*3 + Math.abs(f.vx||0)*0.4 + Math.abs(f.vz||0)*0.4));
+    }catch(e){}
+  };
+}
+if (typeof Fighter !== 'undefined' && Fighter.prototype && typeof Fighter.prototype._ropeEdge === 'function'){
+  var _origRopeEdge = Fighter.prototype._ropeEdge;
+  Fighter.prototype._ropeEdge = function(){
+    if (!hexActive) return _origRopeEdge.call(this);
+    var near = hexNearest(hexActive.hex, this.x, this.z);
+    var dist = -near.dist;   // distance to the nearest rope line
+    if (dist > 0.55) return null;
+    return { axis:'h', sign:1, nx:near.nx, nz:near.nz };
+  };
+}
+/* ropeHit / updateRopes: the engine's versions only know axis runs ('x'/'z'); hex chains run 'h'. */
+if (typeof window.ropeHit === 'function'){
+  var _origRopeHit = window.ropeHit;
+  window.ropeHit = function(x, z, power){
+    _origRopeHit(x, z, power);
+    try{
+      if (!hexActive) return;
+      var RR = window.__ringRopes; if (!RR) return; power = power || 1;
+      for (var i = 0; i < RR.length; i++){ var r = RR[i]; if (r.run !== 'h') continue;
+        var dx = r.bx0-r.ax0, dz = r.bz0-r.az0, len2 = dx*dx+dz*dz || 1e-6;
+        var t = ((x-r.ax0)*dx + (z-r.az0)*dz)/len2; t = Math.max(0, Math.min(1, t));
+        var cx = r.ax0+dx*t, cz = r.az0+dz*t, d = Math.hypot(x-cx, z-cz);
+        if (d < 0.7){ var s = Math.sign((x-cx)*r.nx + (z-cz)*r.nz) || 1; r.v += s*power*0.7; } }
+    }catch(e){}
+  };
+}
+if (typeof window.updateRopes === 'function'){
+  var _origUpdateRopes = window.updateRopes;
+  window.updateRopes = function(dt){
+    _origUpdateRopes(dt);
+    try{
+      if (!hexActive) return;
+      var RR = window.__ringRopes; if (!RR) return;
+      dt = Math.min(dt || 0.016, 0.033);
+      for (var i = 0; i < RR.length; i++){ var r = RR[i]; if (r.run !== 'h') continue;
+        r.m.position.set(r.rx + r.nx*r.d, r.ry - Math.abs(r.d)*0.22, r.rz + r.nz*r.d); }
+    }catch(e){}
+  };
+}
+
+/* ---------- .arenaprofile CSV: import (parse) + export (write) ----------
+   Same field map as tools/wwe2k26/arenaprofile_parser.py (58 fields; the WM42
+   56-field variant omits the last two). Unknown/unset fields export as the
+   observed defaults; part hashes export empty unless the custom arena was
+   started from a real profile (hashes are opaque asset ids — the game side
+   owns them, Bannon does not invent them). */
+function parseArenaProfile(text){
+  var fields = String(text || '').trim().replace(/;$/, '').split(',');
+  if (fields.length !== 58 && fields.length !== 56) throw new Error('bad field count ' + fields.length);
+  if (fields[0] !== 'ProfileStart') throw new Error('bad magic ' + fields[0]);
+  var b = function(v){ return v === 'true'; };
+  return { slot: fields[1] ? +fields[1] : null, template: fields[2] || 'DEFAULT',
+    name: fields[3] || 'CUSTOM ARENA', nameIsId: /^\d+$/.test(fields[3] || ''),
+    menuImage: fields[26] ? +fields[26] : 12, announcer: fields[27] || 'MIKE ROME',
+    logo: fields[33] || 'NONE', show: fields[34] || '', venueSize: fields[35] || 'NORMAL',
+    era: fields[36] || 'NONE', logoPosition: fields[38] || 'NONE',
+    variantOf: fields[42] ? +fields[42] : 0,
+    flagsA: fields.slice(28,33).map(b), flagB: b(fields[37]), flagsC: fields.slice(39,42).map(b),
+    flagE: b(fields[47]), flagsF: fields.slice(49,56).map(b),
+    field56: fields.length > 56 ? (+fields[56] || 0) : null,
+    flagFinal: fields.length > 57 ? b(fields[57]) : null,
+    raw: fields };
+}
+function writeArenaProfile(p){
+  var f = new Array(58).fill('');
+  f[0] = 'ProfileStart'; f[1] = (p.slot != null) ? String(p.slot) : '';
+  f[2] = p.template || 'DEFAULT'; f[3] = p.name || 'CUSTOM ARENA';
+  f[26] = String(p.menuImage || 12); f[27] = p.announcer || 'MIKE ROME';
+  (p.flagsA || [true,false,false,false,false]).forEach(function(v,i){ f[28+i] = v ? 'true' : 'false'; });
+  f[33] = p.logo || 'NONE'; f[34] = p.show || ''; f[35] = p.venueSize || 'NORMAL';
+  f[36] = p.era || 'NONE'; f[37] = p.flagB ? 'true' : 'false'; f[38] = p.logoPosition || 'NONE';
+  (p.flagsC || [false,false,false]).forEach(function(v,i){ f[39+i] = v ? 'true' : 'false'; });
+  f[42] = String(p.variantOf || 0); f[44] = 'false'; f[45] = 'false';
+  f[47] = p.flagE ? 'true' : 'false';
+  (p.flagsF || [false,false,false,false,false,false,false]).forEach(function(v,i){ f[49+i] = v ? 'true' : 'false'; });
+  f[56] = String(p.field56 || 0); f[57] = p.flagFinal ? 'true' : 'false';
+  return f.join(',') + ';';
+}
+
+/* ---------- applying a profile / custom arena as a live preset ---------- */
+function applyProfileRow(r, key){
+  var p = rowObj(r);
+  var k = key || K26_KEYS[p.name] || ('K26_' + slugOf(p.name));
+  window.ARENA_PRESETS[k] = presetFor(p);
+  window.PROMO_VIBES[k] = vibeFor(p);
+  if (window.setArenaPreset) window.setArenaPreset(k);
+  return k;
+}
+function applyCustom(c){
+  var acc = c.accent;
+  var P = { name:(c.name || 'CUSTOM ARENA') + ' (Create-A-Arena)', accent:acc, tron:acc,
+    barricade:0x1a1a22, ramp:0x14100c, screen:null, label:(c.name || 'CUSTOM').slice(0,18),
+    barricadeStyle:'broadcast', venue:(c.venueSize === 'LARGE VENUE') ? 'stadium' : 'arena',
+    _k26:{ slot:c.slot, template:c.template, show:c.show, venueSize:c.venueSize,
+      announcer:c.announcer, logo:c.logo, era:c.era, menuImage:c.menuImage, variantOf:c.variantOf } };
+  if (c.ringShape === 'hex-djv'){ P.ringSides = 6; P.ringSpec = 'djv'; }
+  else if (c.ringShape === 'hex-tna'){ P.ringSides = 6; P.ringSpec = 'tna'; }
+  window.ARENA_PRESETS[customKey] = P;
+  window.PROMO_VIBES[customKey] = { tagline: SHOW_TAGLINE[c.show] || 'CUSTOM',
+    mood:(c.era === 'GOLDEN ERA') ? 'smoky' : 'arena', bg:0x0c0a10 };
+  if (window.setArenaPreset) window.setArenaPreset(customKey);
+  try{ window.localStorage.setItem(LS_CUSTOM, JSON.stringify(c)); }catch(e){}
+  return customKey;
+}
+function loadSaved(){ try{ return JSON.parse(window.localStorage.getItem(LS_SAVED) || '{}'); }catch(e){ return {}; } }
+function saveSaved(o){ try{ window.localStorage.setItem(LS_SAVED, JSON.stringify(o)); }catch(e){} }
+
+/* ---------- Create-A-Arena editor panel (follows the BANNON_ENTRANCE_EDITOR pattern) ---------- */
+var panel = null, edState = null;
+function defaultCustom(){
+  return { name:'MY ARENA', template:'DEFAULT', venueSize:'NORMAL', show:'RAW',
+    announcer:'MIKE ROME', logo:'CURRENT WWE LOGO', era:'NONE', logoPosition:'TOP RIGHT',
+    menuImage:12, ringShape:'rect', accent:0xff7a1a, slot:null, variantOf:0 };
+}
+function buildPanel(){
+  if (panel) return;
+  panel = document.createElement('div');
+  panel.style.cssText = 'position:fixed;top:0;right:0;bottom:0;width:700px;max-width:94vw;z-index:100000;' +
+    'background:linear-gradient(180deg,#14141f 0%,#0a0a0f 55%,#050508 100%);border-left:1px solid rgba(255,255,255,0.12);' +
+    'padding:16px 18px;color:#f5f5f7;font:13px sans-serif;overflow:auto;display:none;box-shadow:-10px 0 40px #000c;';
+  document.body.appendChild(panel);
+}
+function selRow(label, options, value, onChange){
+  var wrap = document.createElement('div');
+  wrap.style.cssText = 'display:flex;align-items:center;gap:8px;margin:5px 0;';
+  var lb = document.createElement('span'); lb.textContent = label; lb.style.cssText = 'width:110px;color:#9a9aa8;letter-spacing:1px;';
+  var s = document.createElement('select');
+  s.style.cssText = 'flex:1;background:#16161f;border:1px solid rgba(255,255,255,0.12);color:#f5f5f7;padding:6px;border-radius:6px;';
+  options.forEach(function(o){ var op = document.createElement('option'); op.value = o.v; op.textContent = o.t; s.appendChild(op); });
+  s.value = value; s.onchange = function(){ onChange(s.value); };
+  wrap.appendChild(lb); wrap.appendChild(s); return wrap;
+}
+function renderPanel(){
+  buildPanel(); panel.innerHTML = '';
+  if (!edState){ try{ edState = JSON.parse(window.localStorage.getItem(LS_CUSTOM) || 'null') || defaultCustom(); }catch(e){ edState = defaultCustom(); } }
+  var h = document.createElement('div');
+  h.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;';
+  h.innerHTML = '<div><div style="font-size:11px;font-weight:900;letter-spacing:2.5px;"><span style="color:#e31837;">BANNON</span> <span style="color:#f5f5f7;">CREATIONS</span> <span style="color:#6b6b78;">/ ARENA</span></div><div style="color:#f5f5f7;font-size:24px;font-weight:900;letter-spacing:1px;margin-top:4px;">CREATE-A-ARENA</div><div style="color:#9a9aa8;font-size:11px;letter-spacing:1px;margin-top:2px;">WWE 2K26 &middot; 37 REAL ARENAS</div></div>';
+  var x = document.createElement('button'); x.textContent = '✕';
+  x.style.cssText = 'background:none;border:none;color:#f5f5f7;font-size:20px;cursor:pointer';
+  x.onclick = closeEditor; h.appendChild(x); panel.appendChild(h);
+  var sub = document.createElement('div');
+  sub.style.cssText = 'opacity:.75;margin-bottom:10px;';
+  sub.textContent = '37 real 2K26 arenas from .arenaprofile files (ERAS, Free Pack, WM42, JCW, gm_construct) + the 2K Create-A-Arena fields. Pick one, or build your own and export it back to a real .arenaprofile.';
+  panel.appendChild(sub);
+  /* --- 2K26 arena picker --- */
+  var pk = document.createElement('div');
+  pk.style.cssText = 'background:#14141d;border:1px solid rgba(255,255,255,0.08);padding:10px;border-radius:8px;margin-bottom:10px;';
+  pk.innerHTML = '<b style="color:#f5f5f7;letter-spacing:1px;">2K26 ARENAS</b>';
+  var groups = {};
+  PROFILES_2K26.forEach(function(r){ var p = rowObj(r); (groups[p.pack] = groups[p.pack] || []).push(p); });
+  var sel = document.createElement('select');
+  sel.style.cssText = 'width:100%;background:#16161f;border:1px solid rgba(255,255,255,0.12);color:#f5f5f7;padding:8px;border-radius:6px;margin:8px 0;';
+  Object.keys(groups).sort().forEach(function(g){
+    var og = document.createElement('optgroup'); og.label = g;
+    groups[g].forEach(function(p){ var op = document.createElement('option'); op.value = p.name; op.textContent = p.name + '  ·  ' + (p.show || '—') + '  ·  ' + (p.venue || '—') + '  ·  ' + p.announcer; og.appendChild(op); });
+    sel.appendChild(og);
+  });
+  pk.appendChild(sel);
+  var applyBtn = document.createElement('button'); applyBtn.textContent = 'APPLY ARENA';
+  applyBtn.style.cssText = 'width:100%;background:linear-gradient(90deg,#c8102e 0%,#e31837 45%,#b3122c 100%);border:1px solid rgba(255,255,255,0.35);color:#fff;font:bold 13px sans-serif;padding:10px;border-radius:7px;cursor:pointer;box-shadow:0 0 18px rgba(227,24,55,0.45);';
+  applyBtn.onclick = function(){
+    var r = null; PROFILES_2K26.forEach(function(rr){ if (rowObj(rr).name === sel.value) r = rr; });
+    if (r){ applyProfileRow(r); if (window.toast) window.toast('Arena: ' + sel.value); } };
+  pk.appendChild(applyBtn);
+  var hexRow = document.createElement('div'); hexRow.style.cssText = 'display:flex;gap:8px;margin-top:8px;';
+  [['SIX SIDES · FACE CLUB (DEF JAM)', 'FACE_CLUB_6'], ['SIX-SIDED · BANNON (TNA DIMS)', 'SIXSIDED_BANNON']].forEach(function(pair){
+    var b = document.createElement('button'); b.textContent = pair[0];
+    b.style.cssText = 'flex:1;background:#2a1440;border:1px solid #aa44ff;color:#d9a8ff;padding:9px;border-radius:7px;cursor:pointer;font:bold 12px sans-serif;';
+    b.onclick = function(){ if (window.setArenaPreset) window.setArenaPreset(pair[1]); };
+    hexRow.appendChild(b);
+  });
+  pk.appendChild(hexRow);
+  panel.appendChild(pk);
+  /* --- create form (2K's own Create-A-Arena fields) --- */
+  var cf = document.createElement('div');
+  cf.style.cssText = 'background:#14141d;border:1px solid rgba(255,255,255,0.08);padding:10px;border-radius:8px;margin-bottom:10px;';
+  cf.innerHTML = '<b style="color:#f5f5f7;letter-spacing:1px;">CREATE YOUR OWN</b>';
+  var nm = document.createElement('input'); nm.value = edState.name; nm.placeholder = 'ARENA NAME';
+  nm.style.cssText = 'width:100%;background:#16161f;border:1px solid rgba(255,255,255,0.12);color:#f5f5f7;padding:8px;border-radius:6px;margin:8px 0;text-transform:uppercase;box-sizing:border-box;';
+  nm.oninput = function(){ edState.name = nm.value.toUpperCase(); };
+  cf.appendChild(nm);
+  cf.appendChild(selRow('TEMPLATE', [{v:'DEFAULT',t:'Default'},{v:'NXT',t:'NXT'},{v:'SMALL VENUE',t:'Small Venue'},{v:'GM METLIFE',t:'GM MetLife (stadium)'}], edState.template, function(v){ edState.template = v; }));
+  cf.appendChild(selRow('VENUE SIZE', [{v:'NORMAL',t:'Normal'},{v:'LARGE VENUE',t:'Large Venue'}], edState.venueSize, function(v){ edState.venueSize = v; }));
+  cf.appendChild(selRow('SHOW', [{v:'RAW',t:'Raw'},{v:'SMACKDOWN',t:'SmackDown'},{v:'WRESTLEMANIA',t:'WrestleMania'},{v:'PPV',t:'PPV / PLE'},{v:'MAIN EVENT',t:'Main Event'},{v:'',t:'(none)'}], edState.show, function(v){ edState.show = v; }));
+  cf.appendChild(selRow('ANNOUNCER', [{v:'MIKE ROME',t:'Mike Rome'},{v:'ALICIA TAYLOR',t:'Alicia Taylor'},{v:'DISABLED',t:'Disabled'}], edState.announcer, function(v){ edState.announcer = v; }));
+  cf.appendChild(selRow('LOGO', [{v:'NONE',t:'None'},{v:'CLASSIC WWE LOGO',t:'Classic WWE logo'},{v:'CURRENT WWE LOGO',t:'Current WWE logo'}], edState.logo, function(v){ edState.logo = v; }));
+  cf.appendChild(selRow('ERA', [{v:'NONE',t:'None'},{v:'GOLDEN ERA',t:'Golden Era'}], edState.era, function(v){ edState.era = v; }));
+  cf.appendChild(selRow('RING SHAPE', [{v:'rect',t:'4-sided (standard)'},{v:'hex-djv',t:'6-sided · Face Club (Def Jam Vendetta)'},{v:'hex-tna',t:'6-sided · Bannon (TNA dims)'}], edState.ringShape, function(v){ edState.ringShape = v; }));
+  var colRow = document.createElement('div'); colRow.style.cssText = 'display:flex;align-items:center;gap:8px;margin:5px 0;';
+  colRow.innerHTML = '<span style="width:110px;color:#9a9aa8;letter-spacing:1px;">ACCENT</span>';
+  var col = document.createElement('input'); col.type = 'color';
+  col.value = '#' + ('000000' + (edState.accent>>>0).toString(16)).slice(-6);
+  col.style.cssText = 'flex:1;height:30px;background:#16161f;border:1px solid rgba(255,255,255,0.12);border-radius:6px;cursor:pointer;';
+  col.oninput = function(){ edState.accent = parseInt(col.value.slice(1), 16); };
+  colRow.appendChild(col); cf.appendChild(colRow);
+  var foot = document.createElement('div'); foot.style.cssText = 'display:flex;gap:8px;margin-top:10px;';
+  var mk = function(t, c, fn){ var b = document.createElement('button'); b.textContent = t;
+    b.style.cssText = 'flex:1;background:' + c + ';border:none;color:#fff;font:bold 13px sans-serif;padding:10px;border-radius:7px;cursor:pointer;';
+    b.onclick = fn; return b; };
+  foot.appendChild(mk('APPLY TO RING', '#e31837', function(){ applyCustom(edState); if (window.toast) window.toast('Arena: ' + (edState.name || 'CUSTOM')); }));
+  foot.appendChild(mk('SAVE', '#3fae5a', function(){ var s = loadSaved(); s[edState.name || 'CUSTOM'] = edState; saveSaved(s); renderPanel(); }));
+  cf.appendChild(foot);
+  /* file row: export / import .arenaprofile */
+  var fr = document.createElement('div'); fr.style.cssText = 'display:flex;gap:8px;margin-top:8px;';
+  var exBtn = document.createElement('button'); exBtn.textContent = 'EXPORT .arenaprofile';
+  exBtn.style.cssText = 'flex:1;background:#0d0d14;border:1px solid #2e9bd6;color:#a8d8f0;padding:9px;border-radius:7px;cursor:pointer;font:bold 12px sans-serif;';
+  exBtn.onclick = function(){
+    var csv = writeArenaProfile(edState);
+    var blob = new Blob([csv + '\r\n'], { type:'text/plain' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = (edState.name || 'CUSTOM ARENA').replace(/[^A-Z0-9]+/gi, '_') + '.arenaprofile';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 5000); };
+  fr.appendChild(exBtn);
+  var imBtn = document.createElement('button'); imBtn.textContent = 'IMPORT .arenaprofile';
+  imBtn.style.cssText = 'flex:1;background:#0d0d14;border:1px solid #2e9bd6;color:#a8d8f0;padding:9px;border-radius:7px;cursor:pointer;font:bold 12px sans-serif;';
+  var fileInput = document.createElement('input'); fileInput.type = 'file'; fileInput.accept = '.arenaprofile,.txt'; fileInput.style.display = 'none';
+  fileInput.onchange = function(){
+    var f = fileInput.files && fileInput.files[0]; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function(){ try{
+      var p = parseArenaProfile(rd.result);
+      edState = { name: p.nameIsId ? f.name.replace(/\.arenaprofile$/i, '').replace(/_/g, ' ') : p.name,
+        template: p.template, venueSize: p.venueSize, show: p.show, announcer: p.announcer,
+        logo: p.logo, era: p.era, logoPosition: p.logoPosition, menuImage: p.menuImage,
+        ringShape: 'rect', accent: accentFor(p), slot: p.slot, variantOf: p.variantOf,
+        flagsA: p.flagsA, flagB: p.flagB, flagsC: p.flagsC, flagE: p.flagE, flagsF: p.flagsF,
+        field56: p.field56, flagFinal: p.flagFinal };
+      applyCustom(edState); renderPanel();
+      if (window.toast) window.toast('Imported: ' + edState.name);
+    }catch(err){ if (window.toast) window.toast('Import failed: ' + err.message); } };
+    rd.readAsText(f); fileInput.value = ''; };
+  imBtn.onclick = function(){ fileInput.click(); };
+  fr.appendChild(imBtn); fr.appendChild(fileInput); cf.appendChild(fr);
+  /* saved customs */
+  var saved = loadSaved(), names = Object.keys(saved);
+  if (names.length){
+    var sv = document.createElement('div'); sv.style.cssText = 'margin-top:10px;';
+    sv.innerHTML = '<b style="color:#f5f5f7;letter-spacing:1px;">SAVED ARENAS</b>';
+    names.forEach(function(n){
+      var row = document.createElement('div');
+      row.style.cssText = 'display:flex;gap:8px;align-items:center;margin:4px 0;background:#0d0d14;padding:6px;border-radius:6px;';
+      var lb = document.createElement('span'); lb.textContent = n; lb.style.cssText = 'flex:1;color:#f5f5f7;';
+      var ld = document.createElement('button'); ld.textContent = 'LOAD';
+      ld.style.cssText = 'background:#0d0d14;border:1px solid #3fae5a;color:#3fae5a;padding:4px 9px;border-radius:5px;cursor:pointer;font:bold 11px sans-serif;';
+      ld.onclick = function(){ edState = saved[n]; applyCustom(edState); renderPanel(); };
+      var del = document.createElement('button'); del.textContent = '✕';
+      del.style.cssText = 'background:none;border:none;color:#ff6a6a;cursor:pointer;font-size:16px;';
+      del.onclick = function(){ var s = loadSaved(); delete s[n]; saveSaved(s); renderPanel(); };
+      row.appendChild(lb); row.appendChild(ld); row.appendChild(del); sv.appendChild(row);
+    });
+    cf.appendChild(sv);
+  }
+  panel.appendChild(cf);
+  var note = document.createElement('div');
+  note.style.cssText = 'opacity:.6;font-size:11px;line-height:1.5;';
+  note.textContent = 'Six-sided ring: Face Club uses the Def Jam Vendetta recomp\'s real ring parameters (arena.json, GPL-3.0); Bannon uses the TNA-dimension ring from PR #146. Both are scaled to contain Bannon\'s 7×5 gameplay rect (×1.17 / ×1.72) — the ropes, posts and rope-catch physics follow the hexagon; corner climbs still use the rectangle (follow-up for the physics lane). .cak arena geometry is disk-blocked, so 2K26 arenas render through Bannon\'s procedural arena driven by the real profile fields.';
+  panel.appendChild(note);
+  var prompts = document.createElement('div');
+  prompts.style.cssText = 'display:flex;gap:16px;margin-top:14px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);font-size:11px;font-weight:700;letter-spacing:1px;color:#9a9aa8;';
+  [['A','#3fae5a','APPLY'],['Y','#f5c518','SAVE'],['B','#e31837','BACK']].forEach(function(pr){
+    var sp = document.createElement('span');
+    sp.innerHTML = '<span style="display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;background:' + pr[1] + ';color:#fff;margin-right:5px;">' + pr[0] + '</span>' + pr[2];
+    prompts.appendChild(sp);
+  });
+  panel.appendChild(prompts);
+  panel.style.display = 'block';
+}
+function openEditor(){ renderPanel(); }
+function closeEditor(){ if (panel) panel.style.display = 'none'; }
+
+/* ---------- floating entry button (append-only DOM; no engine HTML is edited) ---------- */
+try{
+  var fab = document.createElement('button');
+  fab.textContent = 'CREATE-A-ARENA';
+  fab.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:99999;background:#0a0a0ff0;border:1px solid #e31837;' +
+    'color:#f5f5f7;font:bold 12px sans-serif;letter-spacing:1px;padding:10px 14px;border-radius:8px;cursor:pointer;box-shadow:0 4px 16px #000a, 0 0 12px rgba(227,24,55,0.35);';
+  fab.onclick = function(){ if (panel && panel.style.display === 'block') closeEditor(); else openEditor(); };
+  document.body.appendChild(fab);
+}catch(e){}
+
+/* ---------- public API ---------- */
+window.BANNON_CREATE_ARENA_2K26 = {
+  PROFILES: PROFILES_2K26, rowObj: rowObj, RING_SPECS: RING_SPECS,
+  hexGeometry: hexGeometry, hexNearest: hexNearest, hexSideOf: hexSideOf, hexRopeHit: hexRopeHit,
+  parseArenaProfile: parseArenaProfile, writeArenaProfile: writeArenaProfile,
+  open: openEditor, close: closeEditor,
+  applyProfile: function(name){ var r = null;
+    PROFILES_2K26.forEach(function(rr){ if (rowObj(rr).name === name) r = rr; });
+    return r ? applyProfileRow(r) : null; },
+  applyCustom: applyCustom,
+  isK26: function(k){ return isK26Key(k || window.ARENA_PRESET); },
+  isHexActive: function(){ return !!hexActive; },
+  hexActive: function(){ return hexActive; },
+  isEnabled: function(){ return enabled; },
+  setEnabled: function(v){
+    enabled = !!v;
+    try{ window.localStorage.setItem('bannon_2k26_arenas', enabled ? '1' : '0'); }catch(e){}
+    if (!enabled && isK26Key(window.ARENA_PRESET)){ try{ window.setArenaPreset('BUC'); }catch(e){} }
+    else if (enabled && isK26Key(window.ARENA_PRESET)){ try{ window.setArenaPreset(window.ARENA_PRESET); }catch(e){} }
+  },
+  status: function(){
+    var key = window.ARENA_PRESET, P = activePreset();
+    return { preset:key, is2K26:isK26Key(key), ringSides:(P && P.ringSides) || 4,
+      ringSpec:(P && P.ringSpec) || null, hexActive:!!hexActive,
+      hexCorners:(hexActive ? hexActive.hex.corners : null),
+      enabled:enabled, profiles:PROFILES_2K26.length,
+      savedCustoms:Object.keys(loadSaved()).length };
+  }
+};
+try{ console.log('%c[BANNON_CREATE_ARENA_2K26] live — 37 WWE 2K26 arenas + Create-A-Arena + six-sided ring (Def Jam Vendetta recomp / Bannon TNA)', 'color:#aa44ff'); }catch(e){}
+})();
+</script>

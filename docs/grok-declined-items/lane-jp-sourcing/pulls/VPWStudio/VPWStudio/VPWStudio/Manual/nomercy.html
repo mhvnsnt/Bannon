@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>WWF No Mercy Notes - VPW Studio Manual</title>
+<link rel="stylesheet" href="./manual.css">
+</head>
+
+<body>
+<div id="header">
+<h1>VPW Studio &ndash; WWF No Mercy Notes</h1>
+<p><a href="./index.html">Return to Manual</a></p>
+</div>
+
+<hr />
+<h2>Table of Contents</h2>
+<ol type="1">
+<li><a href="#RomInfo">Supported Versions/ROMs</a></li>
+<li><a href="#GeneralNotes">General Notes</a></li>
+<li><a href="#FileTypes">Notable File Types</a></li>
+<li><a href="#GlobalText">Global Text</a></li>
+<li><a href="#WrestlerID">Default Wrestler IDs</a></li>
+<li><a href="#WrestlerData">Wrestler Data</a>
+<ol>
+<li><a href="#WrestlerProfile">Profile</a></li>
+<li><a href="#WrestlerMoves">Moves and Parameters</a></li>
+<li><a href="#WrestlerCostumes">Default Costumes</a></li>
+</ol></li>
+<li><a href="#StableData">Stable Data</a></li>
+<li><a href="#CostumeData">Costume Data</a></li>
+<li><a href="#ArenaData">Arena Data</a></li>
+</ol>
+
+<hr />
+
+<p>No Mercy docs archive: <a href="https://vpw.ajworld.net/nomercy/">https://vpw.ajworld.net/nomercy/</a></p>
+
+<h2><a name="RomInfo">Supported Versions/ROMs</a></h2>
+<p>All data is for Z64 format ROMs only.</p>
+
+<table>
+<thead>
+<tr>
+<th>Friendly Name</th>
+<th>Product Code</th>
+<th>Region</th>
+<th>Revision</th>
+<th>MD5</th>
+<th>SHA-1</th>
+<th>Internal Checksums</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WWF No Mercy (U) v1.0</td>
+<td>NW4E</td>
+<td>NTSC-U (North America)</td>
+<td>0</td>
+<td><code>04c492be7f89fc6f425238bd67629544</code></td>
+<td><code>3566d9b5723291937582453ad0453ce517cfc358</code></td>
+<td><code>4E4B0640</code><br/><code>1B49BCFB</code></td>
+</tr>
+<tr>
+<td>WWF No Mercy (U) v1.1/Rev A</td>
+<td>NW4E</td>
+<td>NTSC-U (North America)</td>
+<td>1</td>
+<td><code>66b8ec24557a50514a814f15429bd559</code></td>
+<td><code>91cee3d096f4a76644d8b35b9aead6448909abd1</code></td>
+<td><code>6C80F13B</code><br/><code>427EDEAA</code></td>
+</tr>
+<tr>
+<td>WWF No Mercy (E) v1.0</td>
+<td>NW4P</td>
+<td>PAL (Europe, Australia)</td>
+<td>0</td>
+<td><code>f58f64a8ad952459b2ee37f07004272b</code></td>
+<td><code>cadbcd5361dffaf2aa17f0cb4c4cc799bdc8350a</code></td>
+<td><code>6D8DF08E</code><br/><code>D008C3CF</code></td>
+</tr>
+<tr>
+<td>WWF No Mercy (E) v1.1/Rev A</td>
+<td>NW4P</td>
+<td>PAL (Europe, Australia)</td>
+<td>1</td>
+<td><code>685ba168af8b7d4a9d31b17a1b432405</code></td>
+<td><code>f49217cb9039212d2d779acb00222fb73c454f56</code></td>
+<td><code>8CDB94C2</code><br/><code>CB46C6F0</code></td>
+</tr>
+</tbody>
+</table>
+
+<p>Most of the modern No Mercy hacking community's efforts have been put towards
+NTSC-U v1.0, despite it having a major save-erasing glitch. There are a few
+reasons why this particular revision is the focus of hacking efforts:</p>
+
+<ol>
+<li>To obtain a bugfixed (v1.1/Rev A) version, you had to send in your WWF No
+Mercy cartridge to THQ. It's currently unknown how many people took THQ up on
+their offer.</li>
+<li>The No Mercy GameShark hacking community of the early 2000s focused their
+efforts on NTSC-U v1.0, which meant anyone who wanted to use the "cool" codes
+(e.g. Hell in a Cell match, among various others) needed to use the original/bugged
+revision. Codes for NTSC-U v1.0 do not work on NTSC-U v1.1, and vice versa.</li>
+</ol>
+
+<p>VPW Studio attempts to support all known revisions of WWF No Mercy equally,
+though until all known information is ported over to v1.1, you are recommended
+to use v1.0 in order to take advantage of the community's existing knowledge base.</p>
+
+<h3>Prototype/Pre-Release Versions</h3>
+<p>Five prototype/pre-release versions of WWF No Mercy are known to exist.
+As of July 2024, four of them have been made publicly available.</p>
+
+<p>Unlike the final versions, VPW Studio's support for the pre-release builds
+is read-only. I do not foresee anyone wanting to build a project off of an
+incomplete game, but having the ability to view and extract its contents is helpful.</p>
+
+<p>As with the above table, all data is for Z64 ROMs (when available).</p>
+
+<table>
+<thead>
+<tr>
+<th>Friendly Name</th>
+<th>Notes</th>
+<th>MD5</th>
+<th>SHA-1</th>
+<th>Internal Checksums</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>June 2000 E3 development build</td>
+<td>Earliest known development build; largely built off of Virtual Pro-Wrestling 2.</td>
+<td><code>44572b3ad9a45569331c3b29ba8433fc</code></td>
+<td><code>665d1306c9c6f5f70d3daf97e77ec5891956b7ad</code></td>
+<td><code>7BFEE838</code><br/><code>AAC6603C</code></td>
+</tr>
+<tr>
+<td>July 19, 2000 development build</td>
+<td></td>
+<td><code>42c33d518a4e8266720f1269b46d0a29</code></td>
+<td><code>80645e8769d414cc2cdbffd415127da0dfaf2bf6</code></td>
+<td><code>24784E97</code><br/><code>E0D245DB</code></td>
+</tr>
+<tr>
+<td>August 2000 development build</td>
+<td></td>
+<td><code>de6304ba0a5b0fb0df7a54640d3aa14e</code></td>
+<td><code>914f9409b0ee5e3709f9cd82567352981b19e5f7</code></td>
+<td><code>24784E97</code><br/><code>E0D245DB</code></td>
+</tr>
+<tr>
+<td>September 11, 2000 development build</td>
+<td><a href="https://web.archive.org/web/20230320092431/https://forestillusion.com/2022/wwf-no-mercy-usa-prototype">Released by Forest of Illusion in late 2022</a><br/>Close to final version; still missing some files in filetable</td>
+<td><code>5ce490cf86cfeabf28c19b4c8afc3f24</code></td>
+<td><code>1c2c5969f176a3a781cfc4d8a8e44daf3632ad64</code></td>
+<td><code>8A0AE9D6</code><br/><code>CE038A9D</code></td>
+</tr>
+<tr>
+<td>PAL development build</td>
+<td>Possibly based off of NTSC-U final version?</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+
+<hr />
+
+<h2><a name="GeneralNotes">General Notes</a></h2>
+<p>WWF No Mercy features multiple internal changes that make porting data
+between games a little tricky. This primarily concerns textures, as the
+character models were changed to allow more texture variety.</p>
+
+<p>There is a hidden Game Boy Color championship path that can be unlocked with
+the use of a GameShark. Other Game Boy-related screens and data may still exist,
+but have yet to be fully found and/or restored.</p>
+
+<hr />
+
+<h2><a name="FileTypes">Notable File Types</a></h2>
+<p>WWF No Mercy introduces a few new file types to deal with, and changes a
+few formats from previous games.</p>
+
+<h3><code>MenuBackground</code></h3>
+<p>In WWF No Mercy, <code>MenuBackground</code> objects consist of multiple
+64x30 chunks of an image, with a total of 5 columns and 8 rows.</p>
+
+<h3><code>Ci4Background</code></h3>
+<p>A variant of <code>Ci4Texture</code> used for Smackdown Mall backgrounds.
+Image resolution is always 320x240, and the palette is stored in a separate file.</p>
+
+<h3><code>MenuItems_NoGroup</code></h3>
+<p>Defines a list of menu items that doesn't contain multiple groups.
+Primarily used for the Titantron and Theme Music lists in the wrestler
+profile editor.</p>
+
+<h3><code>MenuItems_Shop</code></h3>
+<p>Defines menu items for the Shop in the Smackdown Mall.</p>
+
+<hr />
+
+<h2><a name="GlobalText">Global Text</a></h2>
+<table>
+<thead>
+<tr>
+<th>Game Variant &rarr;</th>
+<th>NTSC-U v1.0</th>
+<th>NTSC-U v1.1</th>
+<th>PAL v1.0</th>
+<th>PAL v1.1</th>
+<th>June 2000 prototype</th>
+<th>July 19, 2000 prototype</th>
+<th>August 2000 prototype</th>
+<th>September 11, 2000 prototype</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>Z64 ROM address</th>
+<td><code>0x703B0</code> (strings)<br /><code>0x70CB0</code> (pointer table)</td>
+<td><code>0x70340</code> (strings)<br /><code>0x70C40</code> (pointer table)</td>
+<td><code>0x703B0</code> (strings)<br /><code>0x70CB0</code> (pointer table)</td>
+<td><code>0x70240</code> (strings)<br /><code>0x70B40</code> (pointer table)</td>
+<td><code>0x5BF40</code> (strings)<br /><code>0x5CDA8</code> (pointer table)</td>
+<td><code>0x69CC0</code> (strings)<br /><code>0x6AB78</code> (pointer table)</td>
+<td><code>0x69CC0</code> (strings)<br /><code>0x6AB78</code> (pointer table)</td>
+<td><code>0x702A0</code> (strings)<br /><code>0x70BA0</code> (pointer table)</td>
+</tr>
+</tbody>
+</table>
+
+
+<p>While most of the strings are available in various AkiText archives, there
+are a few that are hardcoded in the ROM. freem calls this section "Global Text".
+Strings end with an <code>0x00</code> byte, though there may be extra
+padding for alignment purposes.</p>
+
+<p>Global text strings are accessed via a pointer table found directly after
+the strings. (The truth is a bit more complicated than this; ignore it for now.)
+Making strings longer requires re-pointing the table, which is a very arduous task
+to take on manually. The recommended method is to use an assembler; information
+on this is beyond the scope of this manual.</p>
+
+<p>In released versions of No Mercy, all of the global strings are ASCII encoded.
+Some are unused, and can be repurposed. <a href="./index.html#TextControlCodes">Text
+control codes</a> are supported, though some are of limited use.</p>
+
+<p>Some prototype/pre-release versions of No Mercy also contain Shift-JIS encoded
+text.</p>
+
+<hr />
+
+<h2><a name="WrestlerID">Default Wrestler IDs</a></h2>
+<p>Note: These values are only valid for the released versions of the game.
+Prototype versions have different values.</p>
+
+<table>
+<thead>
+<tr>
+<th>Wrestler</th>
+<th>ID2</th>
+<th>ID4</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="postmatchwrestler">The Rock</td>
+<td class="postmatchwrestler">01</td>
+<td class="postmatchwrestler">0001</td>
+</tr>
+<tr>
+<td class="postmatchwrestler">Steve Austin</td>
+<td class="postmatchwrestler">02</td>
+<td class="postmatchwrestler">0002</td>
+</tr>
+<tr>
+<td>Undertaker</td>
+<td>03</td>
+<td>0003</td>
+</tr>
+<tr>
+<td class="postmatchwrestler">Kane</td>
+<td class="postmatchwrestler">04</td>
+<td class="postmatchwrestler">0004</td>
+</tr>
+<tr>
+<td>Steven Richards</td>
+<td>05</td>
+<td>0005</td>
+</tr>
+<tr>
+<td>Mankind</td>
+<td>06</td>
+<td>0006</td>
+</tr>
+<tr>
+<td>Cactus Jack</td>
+<td>07</td>
+<td>0007</td>
+</tr>
+<tr>
+<td>Mick Foley</td>
+<td>08</td>
+<td>0008</td>
+</tr>
+<tr>
+<td>Shawn Michaels</td>
+<td>09</td>
+<td>0009</td>
+</tr>
+<tr>
+<td>Triple H</td>
+<td>0A</td>
+<td>0101</td>
+</tr>
+<tr>
+<td>X-Pac</td>
+<td>0B</td>
+<td>0102</td>
+</tr>
+<tr>
+<td>Mr. Ass</td>
+<td>0C</td>
+<td>0103</td>
+</tr>
+<tr>
+<td>Road Dogg</td>
+<td>0D</td>
+<td>0104</td>
+</tr>
+<tr>
+<td>Chris Benoit</td>
+<td>0E</td>
+<td>0201</td>
+</tr>
+<tr>
+<td>Dean Malenko</td>
+<td>0F</td>
+<td>0202</td>
+</tr>
+<tr>
+<td>Perry Saturn</td>
+<td>10</td>
+<td>0203</td>
+</tr>
+<tr>
+<td>Eddie Guerrero</td>
+<td>11</td>
+<td>0204</td>
+</tr>
+<tr>
+<td>Chris Jericho</td>
+<td>12</td>
+<td>0301</td>
+</tr>
+<tr>
+<td>Kurt Angle</td>
+<td>13</td>
+<td>0302</td>
+</tr>
+<tr>
+<td>Tazz</td>
+<td>14</td>
+<td>0303</td>
+</tr>
+<tr>
+<td>Test</td>
+<td>15</td>
+<td>0304</td>
+</tr>
+<tr>
+<td>Godfather</td>
+<td>16</td>
+<td>0305</td>
+</tr>
+<tr>
+<td>D'Lo Brown</td>
+<td>17</td>
+<td>0306</td>
+</tr>
+<tr>
+<td>Val Venis</td>
+<td>18</td>
+<td>0307</td>
+</tr>
+<tr>
+<td>Ken Shamrock</td>
+<td>19</td>
+<td>0308</td>
+</tr>
+<tr>
+<td class="postmatchwrestler">Rikishi</td>
+<td class="postmatchwrestler">1A</td>
+<td class="postmatchwrestler">0401</td>
+</tr>
+<tr>
+<td class="postmatchwrestler">Grandmaster Sexay</td>
+<td class="postmatchwrestler">1B</td>
+<td class="postmatchwrestler">0402</td>
+</tr>
+<tr>
+<td class="postmatchwrestler">Scotty 2 Hotty</td>
+<td class="postmatchwrestler">1C</td>
+<td class="postmatchwrestler">0403</td>
+</tr>
+<tr>
+<td>Edge</td>
+<td>1D</td>
+<td>0404</td>
+</tr>
+<tr>
+<td>Christian</td>
+<td>1E</td>
+<td>0405</td>
+</tr>
+<tr>
+<td>Matt Hardy</td>
+<td>1F</td>
+<td>0406</td>
+</tr>
+<tr>
+<td>Jeff Hardy</td>
+<td>20</td>
+<td>0407</td>
+</tr>
+<tr>
+<td>Faarooq</td>
+<td>21</td>
+<td>0501</td>
+</tr>
+<tr>
+<td>Bradshaw</td>
+<td>22</td>
+<td>0502</td>
+</tr>
+<tr>
+<td>D-Von Dudley</td>
+<td>23</td>
+<td>0503</td>
+</tr>
+<tr>
+<td>Buh Buh Ray Dudley</td>
+<td>24</td>
+<td>0504</td>
+</tr>
+<tr>
+<td>Hardcore Holly</td>
+<td>25</td>
+<td>0505</td>
+</tr>
+<tr>
+<td>Crash Holly</td>
+<td>26</td>
+<td>0506</td>
+</tr>
+<tr>
+<td>Big Boss Man</td>
+<td>27</td>
+<td>0507</td>
+</tr>
+<tr>
+<td>Albert</td>
+<td>28</td>
+<td>0508</td>
+</tr>
+<tr>
+<td>Al Snow</td>
+<td>29</td>
+<td>0601</td>
+</tr>
+<tr>
+<td>Steve Blackman</td>
+<td>2A</td>
+<td>0602</td>
+</tr>
+<tr>
+<td>British Bulldog</td>
+<td>2B</td>
+<td>0603</td>
+</tr>
+<tr>
+<td>Mark Henry</td>
+<td>2C</td>
+<td>0604</td>
+</tr>
+<tr>
+<td>Viscera</td>
+<td>2D</td>
+<td>0605</td>
+</tr>
+<tr>
+<td>Andre the Giant</td>
+<td>2E</td>
+<td>0606</td>
+</tr>
+<tr>
+<td>Bull Buchanan</td>
+<td>2F</td>
+<td>0607</td>
+</tr>
+<tr>
+<td>Essa Rios</td>
+<td>30</td>
+<td>0608</td>
+</tr>
+<tr>
+<td>TAKA Michinoku/Funaki</td>
+<td>31</td>
+<td>0609</td>
+</tr>
+<tr>
+<td>Chyna</td>
+<td>32</td>
+<td>0701</td>
+</tr>
+<tr>
+<td>Stephanie McMahon</td>
+<td>33</td>
+<td>0702</td>
+</tr>
+<tr>
+<td>Tori</td>
+<td>34</td>
+<td>0703</td>
+</tr>
+<tr>
+<td>Terri/Debra</td>
+<td>35</td>
+<td>0704</td>
+</tr>
+<tr>
+<td>Trish Stratus</td>
+<td>36</td>
+<td>0705</td>
+</tr>
+<tr>
+<td>Lita</td>
+<td>37</td>
+<td>0706</td>
+</tr>
+<tr>
+<td>Ivory/Jacqueline</td>
+<td>38</td>
+<td>0801</td>
+</tr>
+<tr>
+<td>Linda McMahon</td>
+<td>39</td>
+<td>0802</td>
+</tr>
+<tr>
+<td>The Kat</td>
+<td>3A</td>
+<td>0803</td>
+</tr>
+<tr>
+<td>Mae Young/Fabulous Moolah</td>
+<td>3B</td>
+<td>0804</td>
+</tr>
+<tr>
+<td>Ho</td>
+<td>3C</td>
+<td>0805</td>
+</tr>
+<tr>
+<td>Vince McMahon</td>
+<td>3D</td>
+<td>0901</td>
+</tr>
+<tr>
+<td>Shane McMahon</td>
+<td>3E</td>
+<td>0902</td>
+</tr>
+<tr>
+<td>Earl Hebner/Howard Finkel/Paul Bearer/Michael Cole</td>
+<td>3F</td>
+<td>0903</td>
+</tr>
+<tr>
+<td>Jim Ross/Jerry Lawler/Pat Patterson/Gerald Brisco</td>
+<td>40</td>
+<td>0904</td>
+</tr>
+<tr>
+<td class="editwrestler">Edit Slot 01</td>
+<td class="editwrestler">41</td>
+<td class="editwrestler">0A01</td>
+</tr>
+<tr><td colspan=3 class="center">...</td></tr>
+<tr>
+<td class="editwrestler">Edit Slot 18</td>
+<td class="editwrestler">52</td>
+<td class="editwrestler">0A12</td>
+</tr>
+<tr>
+<td class="specialwrestler">Game Boy Color Championship Mode Wrestler</td>
+<td class="specialwrestler">53</td>
+<td class="specialwrestler">0C00</td>
+</tr>
+<tr>
+<td class="editwrestler">Controller Pak Edit Slot 01</td>
+<td class="editwrestler">54</td>
+<td class="editwrestler">0B01</td>
+</tr>
+<tr><td colspan=3 class="center">...</td></tr>
+<tr>
+<td class="editwrestler">Controller Pak Edit Slot 18</td>
+<td class="editwrestler">65</td>
+<td class="editwrestler">0B12</td>
+</tr>
+</tbody>
+</table>
+<p>A few of these entries require further explanation.</p>
+
+<h3>Post-Match Celebrations</h3>
+<p>Some slots (signified in the above table with a <span class="postmatchwrestler">light
+orange background color</span>) have post-match celebrations tied to them. It is
+important to keep them in mind when creating a hack, if you don't plan on removing
+post-match celebrations entirely. (todo: how?)</p>
+
+<h3>Controller Pak Edit Slot</h3>
+<p>These wrestlers are not normally available for use in matches. By default,
+they are only loaded when visiting the "Data" section of the Smackdown Mall,
+and are unloaded upon exiting.</p>
+
+<h3>Game Boy Color Championship Mode Wrestler</h3>
+<p>This slot is the most complex and interesting of all, as it is tied to the
+removed GBC Championship Mode. If the Game Boy Color version of WWF No Mercy had
+been completed and released, you would have been able to bring your GBC character
+over to the N64 game via the Transfer Pak. There is an unused Championship path
+that can be accessed via GameShark codes, and upon completing it, the character
+you used becomes a permanent member of the roster under this slot.
+(And yes, even though it appears before the Controller Pak Edit slots in the
+normal/ID2 ordering, it has a higher ID4 value.)</p>
+
+<hr />
+
+<h2><a name="WrestlerData">Wrestler Data</a></h2>
+<table>
+<thead>
+<tr>
+<th>Game Variant &rarr;</th>
+<th>NTSC-U v1.0</th>
+<th>NTSC-U v1.1</th>
+<th>PAL v1.0</th>
+<th>PAL v1.1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>Z64 ROM address</th>
+<td><code>0x46658</code></td>
+<td><code>0x465B8</code></td>
+<td><code>0x46658</code></td>
+<td><code>0x464B8</code></td>
+</tr>
+</tbody>
+</table>
+
+<h3><a name="WrestlerProfile">Profile</a></h3>
+<p>(todo: explain ROM profile data)</p>
+
+<p>Most Profile data is stored in the ROM, but wrestler names are stored in the
+FileTable as an <code>AkiText</code> archive (file ID <code>0002</code>).</p>
+
+<p>Wrestler names are stored in the following order:</p>
+<ol>
+<li>Long Name (max length 20 characters)</li>
+<li>Short Name (max length 10 characters)</li>
+<li>Nickname/Alias (max length 16 characters)</li>
+</ol>
+
+<p>VPW Studio does not currently enforce name length limits, so you will have
+to manually ensure all strings fit.</p>
+
+<p>Make sure the first three entries in the Wrestler Name <code>AkiText</code>
+archive remain blank. If you need to change a wrestler's Profile Index value,
+remember that the index should be a multiple of 3.</p>
+
+<h4>Portraits</h4>
+<p>When creating a No Mercy hack, it is very important to deal with <em>both</em> sets
+of portrait graphics. There are <code>Ci4Texture</code>/<code>Ci4Palette</code>
+and <code>AkiTexture</code> versions of the portraits. The <code>Ci4Texture</code>
+version is used in the Smackdown Mall/Edit Mode, and the <code>AkiTexture</code>
+version is used during the main wrestler selection.</p>
+
+<h3><a name="WrestlerMoves">Moves and Parameters</a></h3>
+<p>Moves and Parameters are found in the FileTable, and are mapped to wrestlers
+via data in the ROM ("Moveset Index" and "Params Index" in the Wrestlers dialog).
+The data formats are not fully understood, but you can make a wrestler in Edit
+Mode (Smackdown Mall) and export the Moves and Parameters in the formats required.</p>
+
+<h3><a name="WrestlerCostumes">Default Costumes</a></h3>
+<p>Default costume data is also stored in the FileTable (file ID <code>0001</code>),
+and can be edited via the Wrestlers dialog. The "Appearance Index" in the Wrestler
+dialog maps to the entries in the default costume data.</p>
+
+<h4>Data Format</h4>
+<ul>
+<li>Offset 0x00: Body Type</li>
+<li>Offset 0x01: Skin Color</li>
+<li>Offset 0x02: Ring Attire</li>
+<li>Offset 0x03: Ring Attire Color 1</li>
+<li>Offset 0x04: Ring Attire Color 2</li>
+<li>Offset 0x05: Upper Attire</li>
+<li>Offset 0x06: Upper Attire Color 1</li>
+<li>Offset 0x07: Upper Attire Color 2</li>
+<li>Offset 0x08: Entrance Attire</li>
+<li>Offset 0x09: Entrance Attire Color 1</li>
+<li>Offset 0x0A: Entrance Attire Color 2</li>
+<li>Offset 0x0B: Entrance Weapon</li>
+<li>Offset 0x0C: Gloves</li>
+<li>Offset 0x0D: Gloves Color</li>
+<li>Offset 0x0E: Tattoo</li>
+<li>Offset 0x0F: Wristband</li>
+<li>Offset 0x10: Wristband Color</li>
+<li>Offset 0x11: Left Elbow Pad</li>
+<li>Offset 0x12: Left Elbow Pad Color</li>
+<li>Offset 0x13: Right Elbow Pad</li>
+<li>Offset 0x14: Right Elbow Pad Color</li>
+<li>Offset 0x15: Left Knee Pad</li>
+<li>Offset 0x16: Left Knee Pad Color</li>
+<li>Offset 0x17: Right Knee Pad</li>
+<li>Offset 0x18: Right Knee Pad Color</li>
+<li>Offset 0x19: Boots</li>
+<li>Offset 0x1A: Boots Color 1</li>
+<li>Offset 0x1B: Boots Color 2</li>
+<li>Offset 0x1C: Head Shape</li>
+<li>Offset 0x1D: Face Number</li>
+<li>Offset 0x1E: Hair Type</li>
+<li>Offset 0x1F: Hair Color</li>
+<li>Offset 0x20: Front Hair</li>
+<li>Offset 0x21: Facial Hair</li>
+<li>Offset 0x22: Masks/Etc.</li>
+<li>Offset 0x23: Hats/Caps</li>
+<li>Offset 0x24: Hats/Caps Color</li>
+<li>Offset 0x25: Portrait</li>
+</ul>
+
+<p>(todo: Copy/Paste uses format from offsets <code>80297250</code> and <code>8029728F</code>
+(SmackDown Mall, NTSC-U v1.0); clipboard data can be pasted at the latter address)</p>
+
+<hr />
+
+<h2><a name="StableData">Stable Data</a></h2>
+<table>
+<thead>
+<tr>
+<th>Game Variant &rarr;</th>
+<th>NTSC-U v1.0</th>
+<th>NTSC-U v1.1</th>
+<th>PAL v1.0</th>
+<th>PAL v1.1</th>
+<th>June 2000 Prototype</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>Z64 ROM address</th>
+<td><code>0x48424</code></td>
+<td><code>0x48384</code></td>
+<td><code>0x48424</code></td>
+<td><code>0x48284</code></td>
+<td><code>0x3CA1C</code></td>
+</tr>
+</tbody>
+</table>
+
+<p>Each stable entry consists of two values:</p>
+<ul>
+<li>Offset <code>0x00</code>: Pointer to wrestler definitions for this stable (4 bytes)</li>
+<li>Offset <code>0x04</code>: Stable name index (4 bytes)</li>
+</ul>
+
+<p>(Note: The following paragraphs describe the released versions. The June 2000 prototype
+differs slightly from the below description, only offering 8 wrestlers maximum in
+a stable (like VPW2). Stable names come from a different <code>AkiText</code> file
+(file ID <code>006C</code>).)</p>
+
+<p>Wrestler definitions are given as a list of ID2 values. Stables in WWF No Mercy
+hold up to 9 wrestlers maximum. As this is an odd number of values, three padding
+bytes (<code>0x00</code>) are always written after the last entry to ensure the
+next set of data falls on a four byte boundary.</p>
+
+<p>Default stable names are found in the same <code>AkiText</code> archive
+that holds the default character names (file ID <code>0002</code>). The stable
+names start at entry number 295 by default. The two blank entries after each stable
+name should not be touched. (That's what happens when the original developers use
+the same file for multiple purposes.)</p>
+
+<hr />
+
+<h2><a name="CostumeData">Costume Data</a></h2>
+<p>This section describes the data for the available costume <em>parts</em>. If
+you are looking to edit the <em>default</em> wrestler costumes, please see the
+"<a href="#WrestlerCostumes">Default Costumes</a>" section.</p>
+
+<h3>Costume Colors</h3>
+<p>Costume colors in Edit Mode are defined in file ID <code>10F5</code>.</p>
+
+<hr />
+
+<h2><a name="ArenaData">Arena Data</a></h2>
+
+<hr class="chapterSplit" />
+<div id="footer">This tool is not endorsed by AKI Corporation/syn sophia, Nintendo,
+Asmik Ace, whatever remains of THQ, or any other related or unrelated companies.
+All trademarks are property of their respective owners, and are used for
+identification and informational purposes only.</div>
+
+</body>
+</html>

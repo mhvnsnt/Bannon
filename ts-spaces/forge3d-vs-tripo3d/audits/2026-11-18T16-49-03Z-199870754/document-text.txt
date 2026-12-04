@@ -1,0 +1,289 @@
+Deep evaluation · November 18, 2026
+# Forge3D vs Tripo3D
+Your instinct was right about the output — and wrong about the cause. Forge3D's best proven model is a flattened mesh made on a free CPU. But the pipeline itself is broad and well-built: the quality path was wired up and never switched on. The gap to Tripo is five fixable things, not a rebuild — and the bar has moved, because Meshy 7.1 now beats Tripo itself.
+[image: Illustration of a 3D character on a forge workbench — one half wireframe mesh and skeleton, the other half a finished solid model]
+The whole job in one picture: mesh, skeleton, and finished character — generation, rigging, and animation in a single pipeline.
+Never run on a GPU
+TRELLIS.2 — the high-quality engine — has been wired into Forge3D since October 16 and has never once run on a graphics card. Pixal3D, the best open model out now, isn't wired in at all.
+Meshy is the real bar
+In a 1,331-vote evaluation by professional 3D artists, Meshy was preferred 63.8% to Tripo 3.1's 36.2%. Beating Tripo alone is no longer enough. (toolhunter.io)
+5 gaps, all fixable
+No GPU validation, Pixal3D not wired, no generated animation, quad-remesh broken on real meshes, and an underpowered texture stage. Every one has a named, existing tool that fixes it.
+The honest gap
+## Forge3D today vs the bar
+Measured against Tripo v3.1 and Meshy 7.1 as they stand in November 2026. Forge3D's own scorecard from October 7 claimed 7 wins against the Tripo of October — Tripo has shipped two major versions and a rebuilt rigging workflow since, so the bar moved.
+[button: All 9] [button: Wins] [button: Near-win] [button: Losses]
+### Generation quality
+The bar
+2M-polygon sculpt detail, sharp edges (Tripo v3.0 Ultra)
+Forge3D today
+Best proven output is a flattened TripoSR mesh from a CPU — the test flamingo came out pancake-flat. The unproven TRELLIS.2 / Pixal3D path could close most of this on a GPU.
+Big loss
+### Texture
+The bar
+4K–8K PBR textures, de-lit
+Forge3D today
+768² upscaled to 1536², blurry backs, lighting baked in. The weakest link, by Forge3D's own docs.
+Loss
+### Topology
+The bar
+Tripo P2.0 native quads, 500–25k; Meshy quad retopology
+Forge3D today
+Triangle soup. Blender Quadriflow is proven on a test fixture but silently does nothing on real AI meshes. Nobody in open source has working learned quad retopology — the fix is making Quadriflow work, not a new model.
+Loss
+### Anatomy
+The bar
+Multi-view input — Tripo takes front/back/side; Hunyuan 3.1 up to 8 views
+Forge3D today
+Single-view, so the back gets hallucinated. The multi-view stage is built on Zero123++, which is non-commercial licensed and whose public Spaces all paused in October 2026.
+Loss
+### Rigging
+The bar
+One-click auto-rig, 5 skeleton presets, hand bones
+Forge3D today
+A verified 58-joint Mixamo skeleton — deeper than Tripo's ~26-joint add-on, per Forge3D's own scorecard. Tripo wins on one-click ease and skeleton presets that need no remapping.
+Near-win
+### Animation
+The bar
+Text-to-motion plus 90–600 preset clips, multi-stage sequences
+Forge3D today
+Nothing generative. Bannon has 34 procedural wrestling moves baked as glTF, but the pipeline can't create motion from a text prompt. The single biggest missing piece.
+Big loss
+### Faces & expressions
+The bar
+Nothing — neither Tripo nor Meshy has an equivalent
+Forge3D today
+A parametric head with 253 identity and 383 expression blendshapes, plus body morphs for bulk, height, shoulders, belly, and limbs.
+Win
+### Speed
+The bar
+~25–100 seconds per generation, in the cloud
+Forge3D today
+2–15 minutes on free queues; 2–10 minutes on a local CPU. A GPU burst closes this for batch work — not for interactive use.
+Loss
+### Cost & ownership
+The bar
+Credit-metered, cloud black box; free outputs are non-commercial
+Forge3D today
+$0. The full stack lives in your repo on a clean-license default path, and everything it makes is yours.
+Win
+What's actually in the repo
+## Built and proven vs built and never run
+Forge3D has 18 generation providers and 30+ pipeline stages — concept image, multi-view, hole-fill, quad-remesh, texture, UV mapping, level-of-detail, rigging, quality gates, and 24 KB of anatomy gates built so one specific bad output "can never ship again." The engineering is real. The problem is which parts have ever been switched on.
+### Proven, with measurements
+- TripoSR ran end-to-end on CPU three times (a flamingo test image, a phone screenshot)
+- Auto-rig verified: 58-joint Mixamo skeleton with skin weights present
+- Watertight hardening measured: 1,428 disconnected shells down to 1, boundary edges −92%
+- Speckle fix measured: −84% near-black seam pixels
+- Quad-remesh proven on a synthetic test fixture: 100% quads
+- Real-ESRGAN 2× texture upscale works — but took 325s + 727s on CPU
+Source: Forge3D repo, docs/FREE_PIPELINE_PROOF.md, October 16, 2026.
+### Never run — the quality path
+- TRELLIS.2 on a GPU — wired October 16, "GPU execution pending" ever since
+- Pixal3D — not wired at all; the repo itself names it the top next candidate
+- SF3D, TripoSG, and Hi3DGen on a GPU — never
+- Hunyuan-Paint on a GPU (needs 21 GB) — never
+- Quad-remesh on a real AI mesh — it silently no-ops on TripoSR meshes; root cause unknown
+- Any hero-quality character, end to end — never
+The CPU models that did come out are flattened ("pancake" proportions). Root cause unidentified — needs GPU validation.
+State of the art · November 2026
+## The bar: Tripo v3.1 — and Meshy 7.1 above it
+Tripo is the workflow to copy. Meshy is the quality to beat. Both are closed products — teardown targets from public sources only (docs, pricing, demos, reviews, public API docs), never decoded or decrypted.
+### Which one do professional artists prefer?
+1,331-vote evaluation by NetEase and Tencent 3D artists, comparing Meshy-6 against Tripo 3.1. Meshy 7.1 is the current release. (toolhunter.io)
+Meshy
+63.8%
+Tripo 3.1
+36.2%
+### Tripo v3.0 / v3.1 Closed · the benchmark
+- v3.0 Ultra: up to 2M polygons, sharper edges, improved PBR, ~100s per generation (v2.5 was 25–30s)
+- Rebuilt rigging & animation workflow (Sept 30, 2026): full-body + hand bones, 5 skeleton presets — UE5 Mannequin, Mixamo, VRM 1.0, Unity Humanoid, ActorCore
+- Text-to-motion (1–10s clips), multi-stage motion up to 5 segments, 90+ biped presets, 7 rig types from biped to serpentine
+- Pricing shape: rig 20 credits, animation 20 credits, presets free
+- Weaknesses to beat: shoulders deform badly (their own docs admit it), no skeleton or weight editing in Studio, free outputs are non-commercial, and everything runs on a credit meter
+Sources: tripo3d.ai release notes (updated Oct 23, 2026) and Rigging & Animation announcement (Sept 30, 2026; updated Oct 27, 2026).
+### Meshy 7.1 Closed · the quality target
+- Ultra 4K generation at 4096³, PBR textures up to 8K
+- Quad retopology built in
+- Auto-rig for humanoids and quadrupeds in under 30 seconds
+- 600+ animation presets and text-to-motion
+- Direct bridges into Unity, Unreal, Godot, and Blender
+Sources: meshy.ai; ludo.ai comparison (Nov 2026); respawnstack.com (Nov 15, 2026).
+The wiring plan
+## Build order to close — then beat — the gap
+The pattern is the one you set: pull in the best open pieces directly, tear down the closed ones from public sources, and repackage it into something that's yours. Six of the ten steps are open models that wire straight in.
+-
+### Pixal3D provider Open · MIT
+-
+The quality anchor, and the single highest-leverage wire-in. TencentARC's model builds on the TRELLIS.2 backbone but generates in the input image's own coordinate space, so the front of the model matches your picture 1:1 — that directly attacks the weakest link, front fidelity and texture alignment. It's the most-downloaded open 3D model in ComfyUI (806,174 downloads in 30 days). Standard mode at 1536 needs 24 GB of VRAM; a low-VRAM mode runs at 1024. Community timing: ~5–6 min per asset at 1024 on a 4070 Ti 12GB. (arXiv 2605.10922, SIGGRAPH 2026; creativeainews.com; comfy.icu, Nov 2026)
+-
+-
+### TRELLIS.2 on a real GPU Open · MIT
+-
+Already wired — just prove it. Microsoft's 4B model is the production backbone with native PBR output (base color, roughness, metal, opacity), and the only open model that clears every bar in a 17-model survey. Maker figures on an H100: ~3s at 512³, ~17s at 1024³, ~60s at 1536³; needs 24 GB VRAM (16 GB in fp16). It's also the fallback if Pixal3D doesn't fit in 24 GB. (creativeainews.com, Oct 2026)
+-
+-
+### SkinTokens / TokenRig auto-rig Open · MIT
+-
+Turns "a model" into "a character" without Tripo's credits. VAST's SkinTokens / TokenRig (TOG 2026, MIT code and weights) generates skeleton plus skinning in one autoregressive pass, about 14 GB VRAM — it covers non-humanoids that Forge3D's Blender auto-skin handles slowly. It supersedes UniRig: UniRig's released checkpoint was not trained on the Rig-XL data its paper describes, so it is no longer the recommended wire-in. (afk.ai, checked Oct 2026; pjc0210/StudyGotchi, Sept 2026)
+-
+-
+### Kimodo text-to-motion Open weights · NVIDIA license, commercial use allowed
+-
+Closes the biggest missing piece: animation. Type the motion, get up to 10 seconds at 30fps, export as BVH. Needs ~17 GB VRAM — or under 3 GB with the text encoder running on CPU. (gamesbyai.win, Oct 1, 2026)
+-
+-
+### Provider-native multi-view input
+-
+Feed front + back images straight into TRELLIS.2 and Pixal3D — both support multiple views natively — so the back of a character stops being a hallucination. This also drops the Zero123++ dependency, which is non-commercial licensed and whose public Spaces all paused in October 2026.
+-
+-
+### Fix quad-remesh on real AI meshes
+-
+Root-cause why Blender Quadriflow silently no-ops on real generated meshes. The pipeline order is already cleanup → watertight → Quadriflow, and it still failed on a 29,690-triangle TripoSR mesh. Learned quad retopology isn't a shortcut: the good models (Hunyuan3D-PolyGen, QuadGPT, PolyFlow) have no released weights, and MeshAnythingV2 is capped at 1,600 faces and non-commercial. Making Quadriflow work is the fix. (jangtrinh/design-os-3d-blender survey, July 28, 2026)
+-
+-
+### Texture stage upgrade
+-
+TRELLIS.2's native PBR at full resolution, Real-ESRGAN moved to the GPU (it currently takes 325s + 727s on CPU), plus the seam-inpaint and speckle stages that are already wired. Hunyuan3D-Paint stays as a labeled optional stage only — its license is territory-restricted.
+-
+-
+### MPersona full-body endpoint
+-
+Extend the web backend and the MPersona client past faces — full bodies, rigs, and animation. Detailed in the MPersona section below.
+-
+-
+### ARDY real-time motion Open · Apache-2.0 code
+-
+NVIDIA Research's streaming text-to-motion: frame-by-frame generation with kinematic constraints, trained on 700 hours of motion capture. This is what lets a companion move as it talks. Wire it after Kimodo proves the motion stage — it's the interactive future, not the first step. (studio.aifilms.ai, July 10, 2026; SIGGRAPH 2026)
+-
+-
+### Part-level generation — PartCrafter Open · MIT
+-
+The sleeper. Characters generated as separately editable, separately riggable parts instead of one lump. That's a create-a-fighter system for ConcreteDragon2, swappable face/body parts for MPersona, and damage states for games — things neither Tripo nor Meshy sells as a system.
+-
+### The top-10 teardown targets, in full
+# | Target | Open / Closed | What it contributes
+1 | Pixal3D (TencentARC) | Open, MIT — pull in directly | Best open single-image fidelity + PBR; the quality anchor
+2 | TRELLIS.2 (Microsoft) | Open, MIT — already wired, never GPU-run | Production backbone + native PBR; the fallback if Pixal3D fails on 24 GB
+3 | SkinTokens / TokenRig (VAST) | Open, MIT code and weights — pull in directly | Skeleton plus skinning in one autoregressive pass, about 14 GB VRAM (TOG 2026); supersedes UniRig — its released checkpoint was not trained on the Rig-XL data its paper describes
+4 | Tripo3D v3.0/v3.1 + Rigging & Animation | Closed — teardown from public sources only | The benchmark and the workflow shape: generate → retopo → rig (5 presets) → text-to-motion → export
+5 | Meshy 7.1 | Closed — teardown from public sources only | The quality target above Tripo: 4K, 8K PBR, quad retopo, sub-30s rig, 600+ presets
+6 | Kimodo (NVIDIA) | Open weights, NVIDIA Open Model License — pull in | Text-to-motion; closes the animation gap
+7 | ARDY (NVIDIA Research) | Open — pull in after Kimodo | Real-time streaming motion for a live companion
+8 | Hunyuan3D 3.1 + PolyGen (Tencent) | Closed, hosted only — teardown for ideas | Multi-view input up to 8 views; production quad retopology. Do not build on the open 2.1 weights — the license excludes the EU/UK/South Korea and extends to outputs
+9 | Mixamo (Adobe) | Closed free service — use the library | The motion-clip library that feeds rigged characters today, and the skeleton standard Forge3D already targets. Free and royalty-free including games; GUI-only, no API, humanoids only
+10 | PartCrafter / CubePart | PartCrafter open (MIT); CubePart OpenRAIL | Part-level generation — a character system, not just a model
+Honorable mentions: Rodin Gen-2.5 (closed; quad mode, auto-rig Oct 23, 2026, prompt-editable skeletons Nov 3 — teardown later); Step1X-3D and UltraShape (Apache-2.0 fallback backbones); SAM 3D Objects (Meta); DeepMesh (Apache-2.0, the only permissive mesh-native model with released weights); Ludo (closed; full pipeline with rig + animation, July 2026); Anything World (closed; creatures + animation). Explicitly excluded: Make-It-Animatable — its license is ambiguous (Apache-2.0 on GitHub vs CC-BY-NC-4.0 on HuggingFace), so no commercial use until that's resolved.
+The GPU burst · Oracle trial credits
+## One A10 graphics card runs the whole wiring list
+The machine is Oracle's VM.GPU.A10.1: one NVIDIA A10 (24 GB), 15 OCPUs, 240 GB RAM, $2.00/hr — billed per second after the first minute, with a 128 GB minimum boot volume. 50 hours ≈ $100 of the trial credits. Everything on the wiring list fits in its 24 GB: TRELLIS.2 and Pixal3D (24 GB, tight), TripoSG (8–12 GB), SF3D (7–9 GB), UniRig (8 GB), Kimodo (17 GB), Hunyuan-Paint (21 GB, alone), plus Chatterbox voice and SDXL images. (Oracle blog; price trackers checked Nov 17, 2026)
+### ⚠ The gate: check the console before spending anything
+GPU availability on trial accounts is unverified. One secondary source (diary.wu-99.com, Sept 13, 2026) says new Oracle accounts start with GPU quota set to zero and that free-tier accounts can't launch GPU shapes without upgrading to Pay As You Go — and you will not upgrade.
+First step, before any spend: check in the Oracle Console whether VM.GPU.A10.1 is launchable on this trial account. If it's blocked, the fallbacks are Kaggle's free GPU (~30 hrs/week, dual T4 16 GB — fits TripoSG, SF3D, and UniRig, but not TRELLIS.2 full or Pixal3D standard), Colab's free T4, the already-wired keyless HuggingFace Spaces providers (2–15 min queues), and the CPU burst VM for Blender/UE5, which is unaffected. Don't spend trial credits elsewhere until the GPU question is answered — the GPU burst is the #1 use of the credits.
+### Hours 1–3 (~$6): the test that decides everything
+- Smoke test: TRELLIS.2 + Pixal3D + TripoSG on 3 test images — a wrestler front view, a game character concept, the MPersona face-prompt image — at 1024. Record minutes per asset, peak VRAM, and mesh stats.
+- Full chain: run the best model through generate → cleanup → quad-remesh → rig → export. This proves the pipeline, not just the model.
+- Judge three ways: your eyes-on verdict (the gate — your call is the training signal the repo is built around); the scorecard dimensions (watertight, texture resolution, anatomy gates); side-by-side renders against the Tripo baseline saved in the repo.
+- GO / NO-GO: if TRELLIS.2/Pixal3D clearly beats the TripoSR CPU output and quad-remesh works on a real mesh, proceed to batch. If quad-remesh still no-ops, fall back to cleanup + watertight only — don't burn burst hours fighting it.
+### Expected speeds — estimates, not promises
+- The A10 is roughly 3–5× slower than an H100 for this class of work. From TRELLIS.2's H100 figures, plan ~1–3 min per generation at 1024, ~3–5 min at 1536
+- Pixal3D: plan ~5 min per asset (community report from a comparable card)
+- TripoSR on GPU: seconds, vs 2–10 minutes on CPU
+- Voice lines: minutes each on GPU vs 15–30 min on CPU (estimate, unmeasured)
+- A finished, rigged character — concept → generate → cleanup → quad-remesh → rig → export — is realistically ~20–30 min wall-clock. Plan the batch on that, not on generation time alone
+All runtimes are estimates from H100 maker figures and community reports. The hours 1–3 smoke test exists to replace them with measurements — don't plan the whole burst on these numbers.
+### How the 50 hours get spent (~$100)
+Smoke test + measure
+hours 1–3 · ~$6
+3 test characters, real minutes-per-asset and VRAM numbers, one full pipeline chain, GO/NO-GO.
+Fighter batch 1
+hours 4–20 · ~16 hrs · ~$32
+ConcreteDragon2's vertical-slice roster + Bannon's main wrestlers. At ~20–30 min per finished rigged character (estimate), roughly 30–45 fighters.
+Voice batch
+hours 21–28 · ~8 hrs · ~$16
+Chatterbox on GPU: Wizard Gang lines, Mochiichao / TRIPPEDD dialogue, game barks.
+Image batch
+hours 29–36 · ~8 hrs · ~$16
+SDXL character art: the dream-girl cast, BlairWitch model sheets, Mochiichao art, CD2/Bannon key art and concept images for batch 2.
+Fighter batch 2
+hours 37–44 · ~8 hrs · ~$16
+pokemon-arena-3d creatures, CD1 DLC fighters, the MPersona full-body companion model, and rework of batch-1 rejects.
+Buffer + export
+hours 45–50 · ~6 hrs · ~$12
+Regenerate rejects, finish stragglers, verify every asset is committed to a repo — nothing left on the VM — then terminate the instance.
+The rest of the $300, per the earlier repo-by-repo mapping: a CPU burst VM ~$37 (Blender renders for TRIPPEDD / Grok-Animation, plus Bannon's UE5 compile), AI-services content ~$40, object-storage staging ~$26, and a staging/load-test weekend ~$9. Total ≈ $212, leaving ~$88 of headroom. Don't aim to spend exactly $300 — running out early ends the trial.
+Wise spend
+## Which games get fed first
+Ranked by money potential × how close to shipping × how well GPU-made content fits × recent activity. Repo states read November 18, 2026. Is the burst a permanent fix? No — the 50 hours are rented speed. What's permanent is every file made during them, the pipeline improvements, and the knowledge. So the hours go to the games where finished content unblocks shipping.
+-
+### ConcreteDragon2
+-
+Needs: realistic humanoid fighters — the vertical slice's whole roster. Green-lit Nov 7, active Nov 16; Godot 4 first, Lyra/UE5 later. Why first: the burst directly unblocks its core milestone. It's the flagship sequel.
+-
+-
+### Bannon
+-
+Needs: the wrestler roster from the GPU, plus the UE5 compile from the CPU burst. UE5 C++ build is primary (Three.js is legacy), active Nov 16, and it has its own side chat now. Why second: your flagship personal game — your life, your books. Near-tied with CD2, and they share the same fighter pipeline, so work on one feeds the other.
+-
+-
+### ConcreteDragon (CD1)
+-
+Needs: DLC fighters — new characters are new money. It's LIVE now and playable, auto-deploys on every push, and has a battle pass and a publishing plan. Why third: it's the only game earning. One caveat: CD1 is a color-blocked, all-ages style, so generated fighters must match that look (stylized prompts) or be rendered down to sprites.
+-
+-
+### pokemon-arena-3d
+-
+Needs: 3D creature models for arena battles. Very active — worked on today, Nov 18; Slice 2 landed Nov 15. Why fourth: it needs models badly, but it's a fan game on Nintendo IP — it cannot be sold. Priority here is completeness, not money.
+-
+-
+### Mochiichao shows + Diamond game
+-
+Needs: voice lines, character images, and concept art (the renders themselves are CPU-burst work). Diamond's fresh start is very active (Nov 13), Crystal updated Nov 2, and the Grok-Animation-Project is the production hub. Why fifth: long-tail show production — not shippable products yet.
+-
+-
+### western-heart — excluded on purpose
+-
+It's your most active repo (Nov 17), but its own design rule forbids AI-generated assets: "Every asset is a recombined reverse-engineered file. Nothing hand-tooled. Nothing AI-generated." (DESIGN.md). So it gets nothing from the GPU burst. Its contribution runs the other way — its rig tooling already feeds CD2. This corrects the earlier credits mapping, which had it listed as a Forge3D consumer.
+-
+-
+### Brutal-Fist family
+-
+14 version repos, last activity Oct 27, no README at the root — sprawl. Nothing until it's consolidated. (One of its versions is a Bannon model source, not a standalone priority.)
+-
+### Your standing rule applies to every hour of this
+Nothing lives only on the rented machine. Every finished asset gets committed into your repos as it is made — game assets into the game repos, pipeline outputs into Forge3D — so nothing is lost if the machine is shut down or wiped. Secrets and API keys are the one exception: they never go in a repo.
+After the burst runs out, new content comes from Kaggle's free GPU (~30 hrs/week), Colab's free T4, Lightning AI starter credits (~75 T4-hours), the keyless HuggingFace Spaces providers already wired into Forge3D, free APIs (Pollinations 3D; Tripo and Meshy free tiers), slow CPU TripoSR on the Always Free machine, or paid rental later — Forge3D's own inventory cites RunPod/Vast.ai at ~$0.34/hr for an RTX 3090 (Oct 2026; verify before relying on it).
+MPersona
+## MPersona gets the whole pipeline — not just faces
+You're right that this connects. The companion's 3D presence is the same craft as Forge3D, and MPersona needs the full chain: body, rig, and animation — the same things Tripo does with its auto-rig and motion presets.
+### Where it stands today
+- A Forge3D client already exists in MPersona (src/mpersona/visuals/forge3d.py) and its tests pass, including the backend-down case
+- It builds a face prompt only — from the persona's warmth, directness, humor, style, and topics. Nothing from any chart or number system
+- But nothing calls it: no chat endpoint, no agent tool, no UI. Today it's dead code
+- It never asks for a rig, even though the Forge3D backend accepts one — and there is no animation concept anywhere in it
+### What gets wired
+- An agent tool + chat endpoint — "generate my companion's avatar" — that calls Forge3D with rigging on
+- Full-body generation: a body prompt from the persona, not just a face
+- Animation requests — a preset clip, or text-to-motion once Kimodo is wired into Forge3D — with an animate step and animated-model download in the backend
+- A 3D viewer in the web UI so the user can see and rotate their companion
+- Per-user avatar storage, scoped like everything else in MPersona v0.4
+- Regeneration as the persona grows: the growth log produces a new prompt, the new prompt produces a new model. That's the "grows with you" story for the avatar — and it's the one thing Tripo cannot do at all
+Deployment reality: quality generation needs a GPU. On the Always Free Oracle machine, the Forge3D backend can only run TripoSR on CPU — slow, pancake quality. The realistic shape is the backend on that machine handling the API and CPU stages, with generation jobs going to a GPU box when one exists (the burst), or to the already-wired HuggingFace Spaces providers (free, queued).
+Straight answers
+## What this evaluation could not verify
+### 1. Can the trial account launch a GPU at all?
+The gate for the entire GPU plan. One secondary source says new accounts start with GPU quota at zero. Only an Oracle Console check settles it — that's step zero, before any credits move.
+### 2. Are UniRig's full weights actually out?
+A September 2026 survey says the released checkpoint is Articulation-XL2.0 only, with full Rig-XL weights still pending. Verify before building the rigging stage on it.
+### 3. Real A10 runtimes
+Every speed figure for TRELLIS.2, Pixal3D, and Chatterbox on the A10 is an estimate built from H100 maker figures and community reports. The hours 1–3 smoke test replaces them with measurements.
+### 4. Why do CPU models come out flat?
+The "pancake" defect in TripoSR's CPU output — and quad-remesh silently no-oping on real meshes — both have unidentified root causes. Both need GPU-side investigation, which the burst's first hours provide.
+Sources. Forge3D repo read November 18, 2026 (README; docs/INVENTORY.md; docs/GAPS_VS_TRIPO.md; docs/FREE_PIPELINE_PROOF.md, Oct 16, 2026; docs/TRIPO_SCORECARD.md, Oct 7, 2026; provider and pipeline listings). Game repos read the same day (Bannon, ConcreteDragon, ConcreteDragon2, western-heart DESIGN.md, pokemon-arena-3d, Brutal-Fist, Mochiichao Diamond/Crystal, Grok-Animation-Project). MPersona scaffold read the same day (visuals client, config, tests, capabilities doc). Oracle prices from the Oracle $300-credits research (Oracle blog; price trackers checked Nov 17, 2026).
+- Pixal3D — arXiv 2605.10922 (SIGGRAPH 2026); TencentARC/Pixal3D README; docs.comfy.org (updated Nov 13, 2026); comfy.icu (Nov 2026)
+- TRELLIS.2 and the 17-model open survey — creativeainews.com (Oct 2026); jangtrinh/design-os-3d-blender model survey (July 28, 2026)
+- Tripo — tripo3d.ai (v3.0 Ultra, updated Oct 23, 2026; Rigging & Animation, Oct 13 / updated Oct 27, 2026); respawnstack.com (Nov 14, 2026)
+- Meshy — meshy.ai; ludo.ai comparison (Nov 2026); respawnstack.com (Nov 15, 2026); artist preference figures via toolhunter.io
+- Rigging and animation — afk.ai (checked Oct 2026); pjc0210/StudyGotchi (Sept 19, 2026); gamesbyai.win (Oct 1, 2026); studio.aifilms.ai on ARDY (July 10, 2026)
+- Hunyuan3D — supavoxel.com (Nov 2026). GPU quota claim — diary.wu-99.com (Sept 13, 2026), a secondary source, flagged as unverified wherever it appears above

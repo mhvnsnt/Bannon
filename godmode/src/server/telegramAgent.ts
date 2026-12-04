@@ -6,9 +6,7 @@ export class TelegramAgent {
   private token: string;
 
   constructor() {
-    this.token =
-      process.env.TELEGRAM_BOT_TOKEN ||
-      "8620527829:AAF2wpxQAGCaaHdtFYqoyYVkTF5c0JfEHA0";
+    this.token = process.env.TELEGRAM_BOT_TOKEN || '';
   }
 
   public init() {
@@ -127,7 +125,7 @@ export class TelegramAgent {
 
       this.bot.launch().catch((err) => { console.error("[TelegramAgent] Bot failed to launch safely:", err.message); });
       console.log(
-        `[TelegramAgent] Bot online and polling for token ${this.token.substring(0, 10)}...`,
+        `[TelegramAgent] Bot online and polling (token configured: yes).`,
       );
 
       // Enable graceful stop

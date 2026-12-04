@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bannon Move Review — Side by Side</title>
+<style>
+  :root{
+    --bg:#0b0f16; --panel:#121826; --panel2:#0f1522; --line:#26324a;
+    --text:#e6ecf5; --muted:#8b98ad; --amber:#f59e0b; --sky:#38bdf8;
+    --green:#34d399; --red:#f87171; --violet:#a78bfa; --chip:#1b2540;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  a{color:var(--sky)}
+  header{padding:14px 18px 10px;border-bottom:1px solid var(--line)}
+  header h1{margin:0;font-size:21px}
+  header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+  .counts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .count{background:var(--chip);border:1px solid var(--line);border-radius:20px;padding:3px 11px;font-size:12.5px}
+  .count b{color:#fff}
+  .notice{margin:10px 0 0;background:#2a1f08;border:1px solid #6b4e12;border-radius:8px;padding:8px 12px;font-size:13px;color:#fcd34d}
+  .notice b{color:#fde68a}
+  #app{display:grid;grid-template-columns:300px 1fr;min-height:calc(100vh - 150px)}
+  aside{border-right:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:10px}
+  aside input[type=search], aside select{width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px}
+  #list{overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:4px;max-height:calc(100vh - 330px)}
+  .row{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;cursor:pointer;border:1px solid transparent;text-align:left;background:none;color:var(--text);font:inherit;width:100%}
+  .row:hover{background:var(--panel)}
+  .row.active{background:var(--chip);border-color:var(--line)}
+  .row .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .badge{font-size:10.5px;font-weight:700;border-radius:4px;padding:1px 6px;letter-spacing:.03em;flex:none}
+  .cov-full{background:#064e3b;color:#6ee7b7}.cov-partial{background:#1e3a5f;color:#7dd3fc}.cov-gap{background:#4c1d1d;color:#fca5a5}
+  .dot{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}
+  .dot.amb{background:var(--red)} .dot.rfa{background:var(--amber)} .dot.low{background:var(--violet)}
+  .dot.ok{color:var(--green);width:auto;height:auto;font-size:13px}
+  .ban{font-size:10.5px;color:var(--muted);flex:none}
+  .ban.wired{color:var(--green)} .ban.none{color:var(--red)}
+  main{padding:14px 18px 30px;min-width:0}
+  #movetitle{font-size:22px;margin:0 0 2px}
+  #movemeta{color:var(--muted);font-size:13px;margin:0 0 10px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+  button{cursor:pointer;background:var(--chip);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-size:14px}
+  button:hover{border-color:var(--sky)}
+  button.primary{background:#155e75;border-color:#0e7490}
+  button.good{background:#064e3b;border-color:#059669}
+  button.bad{background:#4c1d1d;border-color:#b91c1c}
+  button.on{outline:2px solid var(--sky)}
+  #confirmstate{font-size:13px;color:var(--muted)}
+  .flags{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:10px 14px;margin:10px 0}
+  .flags h3{margin:0 0 6px;font-size:14px;color:var(--amber)}
+  .flags ul{margin:0;padding-left:18px}
+  .flags li{margin:3px 0;font-size:14px}
+  .flags .ok{color:var(--green)}
+  .panels{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+  .panel h2{margin:0 0 2px;font-size:15px}
+  .panel h2 .src{color:var(--sky)} .panel h2 .ban2{color:var(--amber)}
+  .panel .sub{color:var(--muted);font-size:12.5px;margin:0 0 8px;min-height:34px}
+  canvas{width:100%;height:auto;display:block;background:var(--panel2);border-radius:8px}
+  .placeholder{border:1px dashed var(--line);border-radius:8px;padding:22px 16px;text-align:center;color:var(--muted);font-size:14px;min-height:200px;display:flex;flex-direction:column;justify-content:center;gap:8px}
+  .placeholder b{color:var(--text);font-size:16px}
+  .placeholder .warn{color:var(--amber)}
+  .refcard{margin-top:10px;font-size:13px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+  .refcard table{border-collapse:collapse;width:100%}
+  .refcard td{padding:2px 8px 2px 0;vertical-align:top}
+  .refcard td.k{color:var(--muted);white-space:nowrap}
+  .transport{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+  .transport input[type=range]{flex:1;min-width:160px}
+  .stops{display:flex;flex-wrap:wrap;gap:6px}
+  .stop{font-size:12px;padding:2px 9px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);cursor:pointer}
+  .stop.on{background:var(--sky);color:#082f49;border-color:var(--sky);font-weight:700}
+  .readout{font-size:13px;color:var(--muted);width:100%}
+  details{margin-top:14px}
+  details summary{cursor:pointer;color:var(--sky);font-size:14px}
+  details p, details li{font-size:13.5px;color:var(--muted)}
+  #note{width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;font-size:13.5px;margin-top:8px}
+  @media (max-width:900px){
+    #app{grid-template-columns:1fr}
+    aside{border-right:none;border-bottom:1px solid var(--line)}
+    #list{max-height:220px}
+    .panels{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Bannon Move Review — Side by Side</h1>
+  <p>Every move, one by one: the real <b>WWE 2K19</b> clip on the left, Bannon&rsquo;s current clip on the right. Watch each move, then confirm it or flag what needs work. Data: K2 2K move study (Bannon PR #142) + wired AKI clips from the sibling web-upgrade branch.</p>
+  <div class="counts" id="counts"></div>
+  <div class="notice"><b>Read this first:</b> both sides animate <b>in place</b> — root motion (how the wrestlers travel across the ring) is not decoded yet, so attacker and receiver are drawn side by side instead of on top of each other. Knees read almost straight (knee data undecoded). Bannon-side clips are short <b>P1 phase fragments</b> from No Mercy, not full moves — durations are shown honestly.</div>
+</header>
+<div id="app">
+  <aside>
+    <input type="search" id="search" placeholder="Search moves, engine keys, 2K19 motions…">
+    <select id="filter">
+      <option value="all">All moves (175)</option>
+      <option value="needs">Needs confirmation (flags)</option>
+      <option value="amb">Ambiguous primary (36)</option>
+      <option value="rfa">Root-frame ambiguous (68 moves)</option>
+      <option value="low">Low confidence (10)</option>
+      <option value="wired">Bannon wired (6)</option>
+      <option value="mapped">Bannon mapped — hint only (143)</option>
+      <option value="none">No Bannon clip (26)</option>
+      <option value="full">Coverage FULL (3)</option>
+      <option value="partial">Coverage PARTIAL (138)</option>
+      <option value="gap">Coverage GAP — no 2K19 clip (34)</option>
+      <option value="confirmed">Confirmed by you</option>
+      <option value="unconfirmed">Not yet reviewed</option>
+    </select>
+    <div id="list"></div>
+    <div style="font-size:12.5px;color:var(--muted)">
+      Dots: <span class="dot amb"></span> ambiguous primary &nbsp;<span class="dot rfa"></span> root-frame ambiguous &nbsp;<span class="dot low"></span> low confidence<br>
+      <span id="progress"></span> · <a href="#" id="export">Export review JSON</a>
+    </div>
+  </aside>
+  <main>
+    <h2 id="movetitle"></h2>
+    <p id="movemeta"></p>
+    <div class="toolbar">
+      <button id="prev">&larr; Prev move</button>
+      <button id="next">Next move &rarr;</button>
+      <button id="confirmOk" class="good">&#10003; Looks right</button>
+      <button id="confirmFix" class="bad">&#10007; Needs work</button>
+      <span id="confirmstate"></span>
+    </div>
+    <textarea id="note" rows="2" placeholder="Note on this move (saved with your review)…"></textarea>
+    <div class="flags" id="flags"></div>
+    <div class="panels">
+      <div class="panel">
+        <h2><span class="src">WWE 2K19</span> — source clip</h2>
+        <p class="sub" id="srcsub"></p>
+        <canvas id="cv2k" width="560" height="430"></canvas>
+        <div class="placeholder" id="srcnone" style="display:none"></div>
+        <div class="refcard" id="srcref"></div>
+      </div>
+      <div class="panel">
+        <h2><span class="ban2">Bannon</span> — current clip</h2>
+        <p class="sub" id="bansub"></p>
+        <canvas id="cvban" width="560" height="430"></canvas>
+        <div class="placeholder" id="bannone" style="display:none"></div>
+        <div class="refcard" id="banref"></div>
+      </div>
+    </div>
+    <div class="transport">
+      <button id="play">&#9654; Play</button>
+      <input type="range" id="slider" min="0" max="0" value="0" step="1">
+      <div class="stops" id="stops"></div>
+      <div>
+        <button id="viewFront" class="on">Front view</button>
+        <button id="viewSide">Side view</button>
+      </div>
+      <div class="readout" id="readout"></div>
+    </div>
+    <details>
+      <summary>How to read this viewer (data notes &amp; limits)</summary>
+      <ul>
+        <li><b>Orange = attacker</b> (the one doing the move), <b>blue = receiver</b> (the one taking it). Each side shows both, attacker on the left half, receiver on the right half.</li>
+        <li><b>In place, not in the ring:</b> root motion is undecoded on the 2K19 side (J_Hips Part B) and X/Z travel is dropped on the AKI side, so nobody travels — the figures stay centered and you judge the <i>shapes</i>, not the spacing. Attacker&harr;receiver spacing is the one thing this viewer cannot show yet.</li>
+        <li><b>Timeline:</b> stops are % of each clip (0/25/50/75/100%) plus FALL (receiver starts falling) and MAX (deepest bend) where the data has them. Both sides scrub together by % — the clips have different lengths, so % is the honest sync.</li>
+        <li><b>Root-frame ambiguous</b> means the clip may be stored upside-down and the numbers can&rsquo;t tell — if a figure looks inverted when it shouldn&rsquo;t be, that&rsquo;s the flag to confirm, not a rendering bug.</li>
+        <li><b>Knees</b> read nearly straight in every 2K19 clip (knee data undecoded) — ignore the stiff legs.</li>
+        <li><b>Bannon wired clips</b> are No Mercy P1 phase fragments (0.1–1.3 s) — the impact phase, not the whole move. That&rsquo;s all that&rsquo;s wired today.</li>
+        <li><b>Bannon mapped clips</b> are guesses from <code>move_clip_map.json</code> (judged weak — 43 on WRESTLING_* FBX with known false friends, 33 on a &lsquo;Climbing A Rope&rsquo; placeholder). Shown as a hint with its score, never rendered as if it were the move.</li>
+        <li>Your confirmations save in this browser (localStorage). Use <b>Export review JSON</b> to take them with you.</li>
+      </ul>
+      <p>Sources: K2 per-move JSONs (<code>assets/moves/ik/2k/</code>, PR #142) for the 2K19 side; <code>assets/moves/clips/AKI_*.json</code> on branch <code>muse/web-upgrade</code> for the 5 renderable Bannon clips. AKI axes remapped (X&harr;Z swap, meters&rarr;cm, Y flipped) so front/side views match the 2K19 side. Full write-up: <code>tools/move-viewer/README.md</code>.</p>
+    </details>
+  </main>
+</div>
+
+<script>
+"use strict";
+const DATA = __VIEWER_DATA_JSON__;
+
+// ---------- state ----------
+const $ = id => document.getElementById(id);
+const review = JSON.parse(localStorage.getItem("bannon-move-review-v1") || "{}");
+function saveReview(){ localStorage.setItem("bannon-move-review-v1", JSON.stringify(review)); }
+
+let view = "front";           // front | side
+let cur = null;               // current move record
+let stops = [];               // [{pct, label}]
+let stopIdx = 0;
+let playing = false, timer = null;
+let filtered = DATA.moves.slice();
+
+const FLAG_TEXT = {
+  ambiguous_primary: "Ambiguous primary — the source clip is a tie between several 2K19 motions. Watch and pick the right one.",
+  root_frame_ambiguous_attacker: "Attacker root-frame ambiguous — this clip may be stored upside-down; the numbers can't tell. Confirm the render looks right-side up.",
+  root_frame_ambiguous_receiver: "Receiver root-frame ambiguous — this clip may be stored upside-down; the numbers can't tell. Confirm the render looks right-side up.",
+  low_confidence: "Low-confidence match — the 2K19 motion may not be the right one for this move. Check it carefully.",
+  name_key_conflict: "Name/key conflict — the move's display name and its engine key point at different real moves.",
+  pin_unconfirmed: "Pin unconfirmed — the clip is the move but the pin was not confirmed in it.",
+  variant_override: "Variant override — the lowest clip variant was a phase fragment, so a later variant was picked instead.",
+  release_variant_override: "Release-variant override — a releasing (non-bridging) variant was picked deliberately.",
+  take_name_match: "Take-name match — the clip's take name matched the move.",
+  shared_source_motion: "Shared source motion — other Bannon moves use this same 2K19 clip.",
+  shared_engine_key: "Shared engine key — another move shares this engine key.",
+  flavor_name: "Flavor name — the Bannon name is original; the engine key names the real move.",
+  lift_phase_differs: "Lift phase differs — the clip's lift doesn't match the move's lift.",
+  apron_delivery_differs: "Apron delivery differs — the clip delivers from a different spot than the move.",
+  barricade_delivery_differs: "Barricade delivery differs — the clip delivers from a different spot than the move.",
+  rebound_setup_differs: "Rebound setup differs — the clip's rebound setup doesn't match the move.",
+  carry_drop_end: "Carry/drop end — the clip ends with a carry drop.",
+  clamp_is_hold: "Clamp is a hold — the 2K19 clip is the base hold form.",
+  chained_move: "Chained move — matched through the AKI/No Mercy chain.",
+  placeholder_finisher: "Placeholder finisher — the DataTable description is literally a placeholder; the engine key is the only evidence."
+};
+
+// ---------- move list ----------
+function moveMatches(m, q, f){
+  if (q){
+    const hay = (m.name + " " + m.id + " " + (m.ek||"") + " " + ((m.src&&m.src.name)||"") + " " + (m.base||"")).toLowerCase();
+    if (!hay.includes(q)) return false;
+  }
+  const r = review[m.id];
+  switch(f){
+    case "all": return true;
+    case "needs": return m.amb || m.flags.includes("low_confidence") || (m.att&&m.att.rfa) || (m.recv&&m.recv.rfa);
+    case "amb": return m.amb;
+    case "rfa": return (m.att&&m.att.rfa) || (m.recv&&m.recv.rfa);
+    case "low": return m.flags.includes("low_confidence");
+    case "wired": return m.ban.status === "wired";
+    case "mapped": return m.ban.status === "mapped";
+    case "none": return m.ban.status === "none";
+    case "full": return m.cov === "full";
+    case "partial": return m.cov === "partial";
+    case "gap": return m.cov === "gap";
+    case "confirmed": return r && r.v === "ok";
+    case "unconfirmed": return !r;
+  }
+  return true;
+}
+function renderList(){
+  const q = $("search").value.trim().toLowerCase();
+  const f = $("filter").value;
+  filtered = DATA.moves.filter(m => moveMatches(m, q, f));
+  const el = $("list");
+  el.innerHTML = "";
+  filtered.forEach(m => {
+    const b = document.createElement("button");
+    b.className = "row" + (cur && cur.id === m.id ? " active" : "");
+    const r = review[m.id];
+    const dots = (m.amb ? '<span class="dot amb" title="ambiguous primary"></span>' : "")
+      + (((m.att&&m.att.rfa)||(m.recv&&m.recv.rfa)) ? '<span class="dot rfa" title="root-frame ambiguous"></span>' : "")
+      + (m.flags.includes("low_confidence") ? '<span class="dot low" title="low confidence"></span>' : "")
+      + (r ? (r.v === "ok" ? '<span class="dot ok">&#10003;</span>' : '<span class="dot ok" style="color:var(--red)">&#10007;</span>') : "");
+    b.innerHTML = '<span class="nm">' + esc(m.name) + '</span>' + dots
+      + '<span class="badge cov-' + m.cov + '">' + m.cov.toUpperCase() + '</span>'
+      + '<span class="ban ' + m.ban.status + '">' + m.ban.status + '</span>';
+    b.onclick = () => selectMove(m.id);
+    el.appendChild(b);
+  });
+  const done = Object.keys(review).length;
+  $("progress").textContent = done + " / " + DATA.moves.length + " reviewed (" + filtered.length + " shown)";
+}
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+// ---------- keyframe helpers ----------
+function kfLabel(perf, kf){
+  const total = perf.frames - 1;
+  const pct = total > 0 ? kf[0] / total * 100 : 0;
+  const tags = [];
+  [0, 25, 50, 75, 100].forEach(p => { if (Math.abs(pct - p) < 3) tags.push(p + "%"); });
+  if (perf.fall != null && kf[0] === perf.fall) tags.push("FALL");
+  if (perf.maxf != null && kf[0] === perf.maxf) tags.push("MAX");
+  return { pct: Math.round(pct), tags: tags.length ? tags.join("+") : Math.round(pct) + "%" };
+}
+function nearestKf(kfs, pctOf){ // kfs: [[frame,t,incl,yaw,flat]] or AKI [[t,flat]]
+  let best = kfs[0], bd = 1e9;
+  kfs.forEach(kf => { const d = Math.abs(pctOf(kf) - curPct); if (d < bd){ bd = d; best = kf; } });
+  return best;
+}
+let curPct = 0;
+
+function buildStops(m){
+  const map = {}; // pct -> label
+  function add(pct, tag){
+    pct = Math.round(pct);
+    if (map[pct] == null) map[pct] = tag;
+    else if (!map[pct].includes(tag)) map[pct] += "+" + tag;
+  }
+  [m.att, m.recv].forEach(p => {
+    if (!p) return;
+    p.kf.forEach(kf => { const L = kfLabel(p, kf); add(L.pct, L.tags); });
+  });
+  if (m.ban_fk){
+    [m.ban_fk.att, m.ban_fk.recv].forEach(p => {
+      if (!p) return;
+      p.kf.forEach(kf => add(kf[0] / p.dur * 100, Math.round(kf[0] / p.dur * 100) + "%"));
+    });
+  }
+  stops = Object.keys(map).map(Number).sort((a,b) => a-b).map(pct => ({pct, label: map[pct]}));
+  if (!stops.length) stops = [{pct: 0, label: "—"}];
+  stopIdx = 0;
+  curPct = stops[0].pct;
+}
+
+// ---------- drawing ----------
+function fitScale(figs, W, H, halfW){
+  // figs: array of flat coord arrays; returns px-per-cm fitting all figures in a half panel
+  let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+  const ax = view === "front" ? 0 : 2;
+  figs.forEach(flat => {
+    for (let i = 0; i < flat.length; i += 3){
+      const x = flat[i + ax], y = flat[i + 1];
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (y < minY) minY = y; if (y > maxY) maxY = y;
+    }
+  });
+  if (minX > maxX) return {s: 1, cx: 0, ground: H - 30};
+  const w = Math.max(maxX - minX, 60), h = Math.max(maxY - minY, 60);
+  const s = Math.min((halfW - 24) / w, (H - 70) / h, 2.2);
+  return {s, cx: (minX + maxX) / 2, ground: H - 30 - Math.max(0, maxY) * s};
+}
+function drawFigure(ctx, flat, parents, fit, cx, color){
+  const ax = view === "front" ? 0 : 2;
+  const X = i => cx + (flat[i*3 + ax] - fit.cx) * fit.s;
+  const Y = i => fit.ground + flat[i*3 + 1] * fit.s;
+  ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  for (let i = 0; i < parents.length; i++){
+    const p = parents[i];
+    if (p < 0) continue;
+    ctx.beginPath(); ctx.moveTo(X(p), Y(p)); ctx.lineTo(X(i), Y(i)); ctx.stroke();
+  }
+  ctx.fillStyle = color;
+  for (let i = 0; i < parents.length; i++){
+    ctx.beginPath(); ctx.arc(X(i), Y(i), i === 5 || i === 4 ? 5 : 3, 0, 7); ctx.fill();
+  }
+  // head ring
+  const hi = parents.length === 22 ? 5 : 5;
+  ctx.beginPath(); ctx.arc(X(hi), Y(hi), 9, 0, 7); ctx.stroke();
+}
+function drawSide(canvasId, side){
+  // side: {att: {kf flat, parents, label}, recv: {...}} or null
+  const cv = $(canvasId), ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#0f1522"; ctx.fillRect(0, 0, W, H);
+  if (!side || (!side.att && !side.recv)) return;
+  const halfW = W / 2;
+  const allFlats = [];
+  [side.att, side.recv].forEach(p => { if (p) p.allKf.forEach(k => allFlats.push(k)); });
+  const fit = fitScale(allFlats, W, H, halfW);
+  // divider + ground
+  ctx.strokeStyle = "#26324a"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(W/2, 24); ctx.lineTo(W/2, H - 8); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(8, fit.ground); ctx.lineTo(W - 8, fit.ground); ctx.stroke();
+  ctx.font = "bold 12px system-ui"; ctx.textAlign = "center";
+  function half(p, cx, color, name){
+    ctx.fillStyle = color;
+    ctx.fillText(name, cx, 16);
+    if (!p){ ctx.fillStyle = "#8b98ad"; ctx.font = "13px system-ui"; ctx.fillText("—", cx, H/2); ctx.font = "bold 12px system-ui"; return; }
+    drawFigure(ctx, p.kf, p.parents, fit, cx, color);
+    ctx.fillStyle = "#8b98ad"; ctx.font = "12px system-ui";
+    ctx.fillText(p.readout, cx, H - 10);
+    ctx.font = "bold 12px system-ui";
+  }
+  half(side.att, W/4, "#f59e0b", "ATTACKER");
+  half(side.recv, 3*W/4, "#38bdf8", side.solo ? "— SOLO, NO RECEIVER —" : "RECEIVER");
+}
+function render(){
+  if (!cur) return;
+  curPct = stops[stopIdx].pct;
+  // 2K19 side
+  let s2k = null;
+  if (cur.att || cur.recv){
+    const mk = (p) => {
+      if (!p) return null;
+      const kf = nearestKf(p.kf, k => (p.frames > 1 ? k[0]/(p.frames-1)*100 : 0));
+      return { kf: kf[4], parents: DATA.parents,
+               allKf: p.kf.map(k => k[4]),
+               readout: "frame " + kf[0] + "/" + (p.frames-1) + " · " + kf[1].toFixed(2) + "s · lean " + kf[2] + "°" };
+    };
+    s2k = { att: mk(cur.att), recv: mk(cur.recv), solo: !!(cur.src && cur.src.solo) };
+  }
+  drawSide("cv2k", s2k);
+  // Bannon side
+  let sban = null;
+  if (cur.ban_fk){
+    const mk = (p) => {
+      if (!p) return null;
+      const kf = nearestKf(p.kf, k => k[0]/p.dur*100);
+      return { kf: kf[1], parents: DATA.aki_parents,
+               allKf: p.kf.map(k => k[1]),
+               readout: kf[0].toFixed(2) + "s / " + p.dur.toFixed(2) + "s · " + p.clip };
+    };
+    sban = { att: mk(cur.ban_fk.att), recv: mk(cur.ban_fk.recv), solo: false };
+  }
+  drawSide("cvban", sban);
+  // slider + stops
+  $("slider").max = stops.length - 1;
+  $("slider").value = stopIdx;
+  $("stops").innerHTML = "";
+  stops.forEach((s, i) => {
+    const b = document.createElement("button");
+    b.className = "stop" + (i === stopIdx ? " on" : "");
+    b.textContent = s.label;
+    b.onclick = () => { stopIdx = i; render(); };
+    $("stops").appendChild(b);
+  });
+  const r2 = cur.src ? ("2K19: " + (cur.src.frames || "?") + " frames, " + (cur.src.dur || "?") + "s") : "2K19: no clip";
+  const rb = cur.ban_fk ? ("Bannon AKI: " + cur.ban_fk.att.dur.toFixed(2) + "s attacker / " + (cur.ban_fk.recv ? cur.ban_fk.recv.dur.toFixed(2) : "?") + "s receiver") : "Bannon: no skeleton";
+  $("readout").textContent = "Stop " + stops[stopIdx].label + " (" + stops[stopIdx].pct + "% of each clip) — " + r2 + " — " + rb + " — " + view + " view";
+}
+
+// ---------- move panel ----------
+function selectMove(id){
+  stopPlay();
+  cur = DATA.moves.find(m => m.id === id);
+  buildStops(cur);
+  // title/meta
+  $("movetitle").textContent = cur.name + (cur.id !== cur.name ? "  (" + cur.id + ")" : "");
+  $("movemeta").textContent = [cur.cls, cur.pos, cur.ek ? "engine key " + cur.ek : null, cur.desc].filter(Boolean).join(" · ");
+  // flags
+  const fl = $("flags");
+  const items = [];
+  cur.flags.forEach(f => items.push("<li>" + esc(FLAG_TEXT[f] || f) + "</li>"));
+  if (cur.amb && cur.tied.length)
+    items.push("<li><b>Tied candidates (" + cur.tied.length + "):</b> " + cur.tied.map(esc).join(", ") + " — no measured difference between them; Mars picks.</li>");
+  if (cur.note) items.push("<li><b>Mapping note:</b> " + esc(cur.note) + "</li>");
+  if (cur.shared.length) items.push("<li><b>Shares its 2K19 clip with:</b> " + cur.shared.map(esc).join(", ") + "</li>");
+  if (cur.collide.length) items.push("<li><b>Name collisions:</b> " + esc(JSON.stringify(cur.collide)) + "</li>");
+  if (cur.att && cur.att.flip) items.push("<li>Attacker clip was stored upside-down and flipped by the K2 rule — confirm it reads right-side up.</li>");
+  if (cur.recv && cur.recv.flip) items.push("<li>Receiver clip was stored upside-down and flipped by the K2 rule — confirm it reads right-side up.</li>");
+  fl.innerHTML = items.length
+    ? "<h3>&#9888; Needs your eyes — " + items.length + " flag(s)</h3><ul>" + items.join("") + "</ul>"
+    : '<h3 class="ok">&#10003; No flags on this move</h3><p style="margin:0;color:var(--muted);font-size:13.5px">Clean match, no ambiguity recorded. Still worth a watch before confirming.</p>';
+  // 2K19 panel
+  if (cur.src){
+    $("srcsub").textContent = cur.src.name + " · " + cur.src.motion + " · variant " + cur.src.var + (cur.src.solo ? " · SOLO taunt" : "");
+    $("cv2k").style.display = "block"; $("srcnone").style.display = "none";
+    $("srcref").innerHTML = "<table><tr><td class='k'>Motion</td><td>" + esc(cur.src.name) + " (" + esc(cur.src.motion) + ", variant " + esc(cur.src.var) + ")</td></tr>"
+      + "<tr><td class='k'>Length</td><td>" + esc(cur.src.frames) + " frames · " + esc(cur.src.dur) + "s @ 60fps</td></tr>"
+      + (cur.src.take ? "<tr><td class='k'>Take</td><td>" + esc(cur.src.take) + "</td></tr>" : "")
+      + "<tr><td class='k'>Coverage</td><td>" + esc(cur.cov.toUpperCase()) + (cur.cov === "partial" ? " — IK + reaction present; positioning unavailable (no root motion)" : cur.cov === "full" ? " — complete for a solo taunt" : "") + "</td></tr></table>";
+  } else {
+    $("srcsub").textContent = "No 2K19 clip — GAP";
+    $("cv2k").style.display = "none";
+    const sn = $("srcnone"); sn.style.display = "flex";
+    sn.innerHTML = "<b>No 2K19 clip for this move</b><span>" + esc(cur.gap || "No defensible 2K19 mapping found.") + "</span>";
+    $("srcref").innerHTML = "<table><tr><td class='k'>Coverage</td><td>GAP — nothing invented; a later source (2K22, 2K20, AKI) may fill it.</td></tr></table>";
+  }
+  // Bannon panel
+  const b = cur.ban;
+  if (cur.ban_fk){
+    $("bansub").textContent = "Wired — AKI clips render below (No Mercy P1 phase)";
+    $("cvban").style.display = "block"; $("bannone").style.display = "none";
+  } else {
+    $("cvban").style.display = "none";
+    const bn = $("bannone"); bn.style.display = "flex";
+    if (b.status === "wired")
+      bn.innerHTML = "<b>Wired — but no clip file to render</b><span>The library entry names no clip file (clip: null), so there is no skeleton to draw. The sibling needs to wire a clip for this one.</span>";
+    else if (b.status === "mapped")
+      bn.innerHTML = "<b>No Bannon skeleton — mapped hint only</b><span class='warn'>The move_clip_map guess below is weak (known false friends + placeholder clips). It is shown as a hint, not rendered as the move.</span>";
+    else
+      bn.innerHTML = "<b>No Bannon clip yet</b><span>Nothing wired and nothing mapped. This move needs a clip before it can be reviewed side by side.</span>";
+    $("bansub").textContent = b.status === "wired" ? "Wired — clip file missing" : b.status === "mapped" ? "Mapped — hint only, not wired" : "No Bannon clip";
+  }
+  let br = "<table>";
+  br += "<tr><td class='k'>Status</td><td><b>" + esc(b.status.toUpperCase()) + "</b>" + (b.status === "mapped" ? " — hint only, do not trust as the move" : b.status === "none" ? " — needs a clip" : "") + "</td></tr>";
+  b.lib.forEach(r => {
+    br += "<tr><td class='k'>Library</td><td>" + esc(r.move) + " — " + esc(r.wrestler) + " / " + esc(r.moveset) + " / " + esc(r.slot) + " (" + esc(r.kind) + ")</td></tr>";
+    br += "<tr><td class='k'>Clips</td><td>" + esc(r.clip || "— none named —") + (r.recv ? " · recv " + esc(r.recv) : "") + "</td></tr>";
+  });
+  if (cur.ban_fk){
+    br += "<tr><td class='k'>AKI clips</td><td>" + esc(cur.ban_fk.att_clip) + " (0x" + esc(cur.ban_fk.att.file_id) + ", " + cur.ban_fk.att.dur.toFixed(2) + "s) · " + esc(cur.ban_fk.recv_clip || "") + " (" + (cur.ban_fk.recv ? cur.ban_fk.recv.dur.toFixed(2) : "?") + "s)</td></tr>";
+    br += "<tr><td class='k'>Note</td><td>P1 phase fragment only — the impact phase, not the full move. Pelvis height is real (OM-y); X/Z travel is dropped.</td></tr>";
+  }
+  if (b.map) br += "<tr><td class='k'>Map hint</td><td>clip “" + esc(b.map.clip) + "” · engine " + esc(b.map.engine) + " · score " + esc(b.map.score) + "</td></tr>";
+  br += "</table>";
+  $("banref").innerHTML = br;
+  // confirm state
+  refreshConfirm();
+  renderList();
+  render();
+}
+function refreshConfirm(){
+  const r = review[cur.id];
+  $("confirmstate").textContent = r ? (r.v === "ok" ? "✓ You confirmed this looks right" : "✗ You flagged this as needing work") + (r.ts ? " · " + new Date(r.ts).toLocaleDateString() : "") : "Not reviewed yet";
+  $("note").value = (r && r.note) || "";
+  $("confirmOk").classList.toggle("on", !!(r && r.v === "ok"));
+  $("confirmFix").classList.toggle("on", !!(r && r.v === "fix"));
+}
+
+// ---------- transport ----------
+function stopPlay(){ playing = false; $("play").innerHTML = "&#9654; Play"; if (timer){ clearInterval(timer); timer = null; } }
+$("play").onclick = () => {
+  if (playing){ stopPlay(); return; }
+  playing = true; $("play").innerHTML = "&#10074;&#10074; Pause";
+  timer = setInterval(() => { stopIdx = (stopIdx + 1) % stops.length; render(); }, 750);
+};
+$("slider").oninput = e => { stopIdx = +e.target.value; render(); };
+$("viewFront").onclick = () => { view = "front"; $("viewFront").classList.add("on"); $("viewSide").classList.remove("on"); render(); };
+$("viewSide").onclick = () => { view = "side"; $("viewSide").classList.add("on"); $("viewFront").classList.remove("on"); render(); };
+$("prev").onclick = () => stepMove(-1);
+$("next").onclick = () => stepMove(1);
+function stepMove(d){
+  const i = filtered.findIndex(m => m.id === cur.id);
+  const n = filtered[(i + d + filtered.length) % filtered.length];
+  if (n) selectMove(n.id);
+}
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT") return;
+  if (e.key === "ArrowRight"){ stopIdx = Math.min(stopIdx + 1, stops.length - 1); render(); }
+  if (e.key === "ArrowLeft"){ stopIdx = Math.max(stopIdx - 1, 0); render(); }
+  if (e.key === "ArrowDown"){ e.preventDefault(); stepMove(1); }
+  if (e.key === "ArrowUp"){ e.preventDefault(); stepMove(-1); }
+  if (e.key === " "){ e.preventDefault(); $("play").click(); }
+});
+$("confirmOk").onclick = () => { review[cur.id] = {v: "ok", note: $("note").value, ts: Date.now()}; saveReview(); refreshConfirm(); renderList(); };
+$("confirmFix").onclick = () => { review[cur.id] = {v: "fix", note: $("note").value, ts: Date.now()}; saveReview(); refreshConfirm(); renderList(); };
+$("note").onchange = () => { if (review[cur.id]){ review[cur.id].note = $("note").value; saveReview(); } };
+$("export").onclick = e => {
+  e.preventDefault();
+  const blob = new Blob([JSON.stringify({exported: new Date().toISOString(), review}, null, 2)], {type: "application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "bannon-move-review.json"; a.click();
+};
+$("search").oninput = renderList;
+$("filter").onchange = renderList;
+
+// ---------- header counts ----------
+(function(){
+  const m = DATA.meta;
+  $("counts").innerHTML =
+    "<span class='count'><b>" + m.moves + "</b> moves</span>"
+    + "<span class='count'><b>" + m.coverage.full + "</b> FULL · <b>" + m.coverage.partial + "</b> PARTIAL · <b>" + m.coverage.gap + "</b> GAP</span>"
+    + "<span class='count'>Bannon: <b>" + m.bannon.wired + "</b> wired · <b>" + m.bannon.mapped + "</b> mapped (hint) · <b>" + m.bannon.none + "</b> none</span>"
+    + "<span class='count'><b>5</b> Bannon skeletons renderable</span>"
+    + "<span class='count'><b>36</b> ambiguous primaries · <b>77</b> root-frame flags · <b>10</b> low-confidence</span>";
+})();
+
+// ---------- go ----------
+renderList();
+selectMove("gore");
+</script>
+</body>
+</html>

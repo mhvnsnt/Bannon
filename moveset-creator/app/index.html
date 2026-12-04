@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Bannon — Custom Move-Set</title>
+<link rel="stylesheet" href="styles.css?v=9">
+</head>
+<body>
+<!-- v8 layout: the 3D preview is FULL-SCREEN (like the real 2K26
+     Create-A-Moveset screen — full-screen ring + wrestler, small menu
+     windows floating at measured positions). v8 tightens v7: panels
+     narrow (34–40%), text small and dense, header slim.
+     v9 adds the missing features: functional practice play, combos,
+     per-move AI settings, copy-from-superstar, move previews, and
+     button inputs under every move name. -->
+<header id="hdr">
+  <div class="hdr-left">
+    <span class="logo-mark" aria-hidden="true">B</span>
+    <span class="hdr-text">
+      <span class="crumb">CUSTOM MOVE-SET <i>/</i> <span id="crumb-mode">NORMAL EDIT</span></span>
+      <span class="crumb-sub" id="crumb-sub"></span>
+    </span>
+  </div>
+  <button id="nameplate" class="hidden" aria-label="Change wrestler">
+    <span class="np-name" id="np-name"></span>
+    <span class="np-init" id="np-init"></span>
+  </button>
+</header>
+
+<!-- Full-screen 3D preview: real 2K26 arena geometry (FleetCenter
+     stadium shell + floor + titantron + stage) + the real 2K26 ring,
+     with the Bannon model standing in it by default. The 2K19 arena
+     is the fallback if the 2K26 GLB fails; the procedural arena is
+     only the last fallback. -->
+<div id="arena" class="hidden">
+  <div id="ring"></div>
+  <div id="arena-loading">LOADING ARENA&hellip;</div>
+  <div id="model-loading" class="hidden">LOADING BANNON&hellip;</div>
+  <button id="ring-style" data-action="ring-style">RING: REAL</button>
+  <button id="cam-reset" data-action="cam-reset">RESET CAMERA</button>
+</div>
+<!-- Preview chip: a direct child of <body> (not inside #arena) so it can
+     sit ABOVE the browser overlay (z 10) — inside #arena (z 0 stacking
+     context) it was hidden behind the overlay whenever the browser was
+     open, which is exactly when PREVIEW gets pressed. -->
+<div id="pv-chip" class="hidden"></div>
+
+<!-- Roster backdrop: the selected wrestler's full-body render, full-bleed
+     (2K's roster screen is mostly image/preview — the list is the small
+     thing). Wrestlers without a render get a typographic panel. -->
+<div id="roster-bg" class="hidden"></div>
+
+<main id="content">
+  <div class="loading">LOADING ROSTER&hellip;</div>
+</main>
+
+<footer id="ftr"></footer>
+
+<!-- Move browser: 2K's swap screen as floating panels over the 3D
+     preview (list left, ADD/REPLACE cards bottom) — the ring stays
+     visible behind it, like 2K's browser. -->
+<div id="browser" class="hidden">
+  <div class="br-head">
+    <div class="br-title">
+      <span id="br-all">ALL</span>
+      <span id="br-count"></span>
+    </div>
+    <div class="br-head-btns">
+      <button id="br-fav-filter" aria-label="Show favorites only">&#9733;</button>
+      <button id="br-close" aria-label="Close browser">&times;</button>
+    </div>
+  </div>
+  <div class="br-alpha" id="br-alpha"></div>
+  <input id="br-search" type="search" placeholder="Search moves&hellip;" autocomplete="off">
+  <div id="br-list"></div>
+  <div id="br-compare">
+    <div class="br-card br-add">
+      <div class="br-card-head"><span class="br-check">&#10003;</span> ADD MOVE</div>
+      <div class="br-card-name" id="br-add-name"></div>
+      <div class="br-card-attr" id="br-add-attr"></div>
+      <svg class="br-body" id="br-add-body" viewBox="0 0 60 120" aria-hidden="true"></svg>
+    </div>
+    <div class="br-arrow">&#8594;</div>
+    <div class="br-card br-replace">
+      <div class="br-card-head"><span class="br-x">&#10005;</span> REPLACE MOVE</div>
+      <div class="br-card-name" id="br-rep-name"></div>
+      <div class="br-card-attr" id="br-rep-attr"></div>
+      <svg class="br-body" id="br-rep-body" viewBox="0 0 60 120" aria-hidden="true"></svg>
+    </div>
+  </div>
+  <div class="br-foot">
+    <button class="br-preview" id="br-preview">PREVIEW</button>
+    <button class="br-confirm" id="br-confirm">CONFIRM</button>
+    <button class="br-clear hidden" id="br-clear">CLEAR SLOT</button>
+  </div>
+</div>
+
+<div id="toast" class="hidden"></div>
+
+<script src="app.js?v=14"></script>
+</body>
+</html>

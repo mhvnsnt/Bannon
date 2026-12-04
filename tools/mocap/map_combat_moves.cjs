@@ -235,6 +235,66 @@ for (const mv of byName) {
   }
 }
 
+// AKI OVERRIDES (2026-11-19, workstream 3 — the AKI retarget). Exact,
+// hand-verified mappings from the No Mercy decode, applied AFTER scoring so a
+// regen can never drop them. These moves are NOT in the in-HTML combat tables
+// (they are library moves that fire through poseAttack), so the scorer never
+// sees them — the overrides ADD them. They bypass the baked-index check by
+// construction: the AKI clips ARE baked JSON (assets/moves/clips/*.json), just
+// not in clips/index.json, which is the FBX-bake index only. The two
+// `substitute` entries are the documented nearest matches — No Mercy has no
+// Rolling Thunder or Van Daminator (MOVE-ANIM-MAP.md). Keep in sync with
+// tools/aki/build_aki_wiring.py.
+const AKI_OVERRIDES = {
+  'GORE':            { clip: 'AKI_SPEAR_P1', limb: 'SHOULDER', traj: 'RUNNING', score: 99, exact: true },
+  'SPEAR':           { clip: 'AKI_SPEAR_P1', limb: 'SHOULDER', traj: 'RUNNING', score: 99, exact: true },
+  'LOU THESZ PRESS': { clip: 'AKI_LOU_THESZ_PRESS_P1', limb: 'BODY', traj: 'RUNNING', score: 99, exact: true },
+  'SENTON SPLASH':   { clip: 'AKI_SENTON_SPLASH_P1', limb: 'BODY', traj: 'FLYING', score: 99, exact: true },
+  'ROLLING THUNDER': { clip: 'AKI_SENTON_SPLASH_P1', limb: 'BODY', traj: 'FLYING', score: 99, exact: true, substitute: true,
+                       note: 'No Mercy has no Rolling Thunder — Senton Splash 01 (0xD8C) is the documented substitute (MOVE-ANIM-MAP.md).' },
+  'VAN DAMINATOR':   { clip: 'AKI_SPINNING_HEEL_KICK', limb: 'RIGHT KICK', traj: 'SPINNING', score: 99, exact: true, substitute: true,
+                       note: 'No Mercy has no Van Daminator — Back Spinning Heel Kick (0x835) is the documented substitute (MOVE-ANIM-MAP.md).' },
+};
+for (const k in AKI_OVERRIDES) { if (!out[k]) hit++; out[k] = AKI_OVERRIDES[k]; }
+// VARIANT OVERRIDES (variants lane 2026-11-19): variant moves are wired to
+// their own derived clips by tools/moves/build_move_variants.py, which
+// writes tools/mocap/variant_overrides.json from variant_families.json.
+// Loaded here so a regen keeps the variant bindings. Same role as
+// AKI_OVERRIDES, driven from the spec instead of hand-edited. Absent file
+// = no variants yet.
+try { const vo = JSON.parse(fs.readFileSync(path.join(__dirname, 'variant_overrides.json'), 'utf8'));
+  for (const k in (vo.combat_clip_map || {})) { if (!out[k]) hit++; out[k] = vo.combat_clip_map[k]; } } catch (e) {}
+// EASY-MOVE LANE (2026-11-20): the shipping punch families only (frame
+// verdicts 655606d2: hook PASS, jab + uppercut BORDERLINE-ship). Cross
+// entries are NOT wired — the Straight Punch clip failed the frame check
+// (folds double at recovery). Keep in sync with
+// tools/aki/build_easymoves_wiring.py.
+const EASY_OVERRIDES = {
+  'FIRE JAB':         { clip: 'AKI_JAB', limb: 'LEFT JAB', traj: 'STRAIGHT', score: 99, exact: true },
+  'BODY JAB':         { clip: 'AKI_JAB', limb: 'LEFT JAB', traj: 'STRAIGHT', score: 99, exact: true },
+  'FLICKER JAB':      { clip: 'AKI_JAB', limb: 'LEFT JAB', traj: 'STRAIGHT', score: 99, exact: true },
+  'GINGA JAB':        { clip: 'AKI_JAB', limb: 'LEFT JAB', traj: 'STRAIGHT', score: 99, exact: true },
+  'DOUBLE JAB':       { clip: 'AKI_JAB', limb: 'LEFT JAB', traj: 'STRAIGHT', score: 99, exact: true },
+  'PISTON JAB':       { clip: 'AKI_JAB', limb: 'LEFT JAB', traj: 'STRAIGHT', score: 99, exact: true },
+  'SCORPIO HOOK':     { clip: 'AKI_HOOK_PUNCH', limb: 'LEFT HOOK', traj: 'HOOK', score: 99, exact: true },
+  'LEFT HOOK':        { clip: 'AKI_HOOK_PUNCH', limb: 'LEFT HOOK', traj: 'HOOK', score: 99, exact: true },
+  'GAZELLE HOOK':     { clip: 'AKI_HOOK_PUNCH', limb: 'LEFT HOOK', traj: 'HOOK', score: 99, exact: true },
+  'BODY HOOK':        { clip: 'AKI_HOOK_PUNCH', limb: 'LEFT HOOK', traj: 'HOOK', score: 99, exact: true },
+  'CHECK HOOK':       { clip: 'AKI_HOOK_PUNCH', limb: 'LEFT HOOK', traj: 'HOOK', score: 99, exact: true },
+  'SHOVEL HOOK':      { clip: 'AKI_HOOK_PUNCH', limb: 'LEFT HOOK', traj: 'UPPERCUT', score: 99, exact: true },
+  'LIVER SHOT':       { clip: 'AKI_HOOK_PUNCH', limb: 'LEFT HOOK', traj: 'HOOK', score: 99, exact: true },
+  'RIGHT HOOK':       { clip: 'AKI_HOOK_PUNCH', limb: 'RIGHT CROSS', traj: 'HOOK', score: 99, exact: true },
+  'RIGHT BODY HOOK':  { clip: 'AKI_HOOK_PUNCH', limb: 'RIGHT CROSS', traj: 'HOOK', score: 99, exact: true },
+  'LEAD HOOK':        { clip: 'AKI_HOOK_PUNCH', limb: 'RIGHT CROSS', traj: 'HOOK', score: 99, exact: true },
+  'HAYMAKER':         { clip: 'AKI_HOOK_PUNCH', limb: 'RIGHT CROSS', traj: 'HOOK', score: 99, exact: true },
+  'RIGHT RIP':        { clip: 'AKI_UPPERCUT', limb: 'RIGHT UPPERCUT', traj: 'UPPERCUT', score: 99, exact: true },
+  'LEAD UPPERCUT':    { clip: 'AKI_UPPERCUT', limb: 'LEFT UPPERCUT', traj: 'UPPERCUT', score: 99, exact: true },
+  'BODY UPPERCUT':    { clip: 'AKI_UPPERCUT', limb: 'RIGHT UPPERCUT', traj: 'UPPERCUT', score: 99, exact: true },
+  'GAZELLE UPPERCUT': { clip: 'AKI_UPPERCUT', limb: 'LEFT UPPERCUT', traj: 'UPPERCUT', score: 99, exact: true },
+  'HELLHOOK UPPERCUT': { clip: 'AKI_UPPERCUT', limb: 'RIGHT UPPERCUT', traj: 'HOOK', score: 99, exact: true },
+};
+for (const k in EASY_OVERRIDES) { if (!out[k]) hit++; out[k] = EASY_OVERRIDES[k]; }
+
 fs.writeFileSync(path.join(MOVES, 'combat_clip_map.json'), JSON.stringify({
   _note: 'AUTO-GENERATED by tools/mocap/map_combat_moves.cjs — the in-HTML COMBAT TABLE moves (the ones that fire when you press a button) mapped to real mocap clips by limb/trajectory/height/style. Consumed at runtime by BANNON_COMBAT_MOCAP, which stamps .clip onto the live move objects and prefetches the files.',
   generated: new Date().toISOString().slice(0, 10),

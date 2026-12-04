@@ -1,0 +1,18 @@
+W5 P9: submission rewire (law, not random walk) + pin fatigue threading
+
+- ABannonFighter::UpdateSubmission no longer random-walks SubmissionProgress
+  (FMath::RandRange(-2, 2) per tick): the hold is a real joint driven by the
+  tested native submissionStep law (torque -> local limb HP -> organic tap)
+  via UBannonLaws. Progress is derived from the joint — working it back to
+  neutral escapes; the tap crumples. New state: SubmissionJointRotation /
+  RotationLimit / LimbHp / Crank / ResistInput + GetSubmissionStruggle (the
+  lift model's outcome shape, mirrored for holds).
+- Pin fatigue: every escaped pin adds 0.25 PinFatigue to the victim; the
+  resolver threads it through the new fatigued kickout laws (up to -35% of
+  the next pin's reserve). Native pinKickoutCrowdFatigued (bannon_crowd.h)
+  boosts first, then the fatigue eats the boosted reserve.
+- BannonLaws: PinKickoutFatigued / PinKickoutWithCrowdFatigued /
+  SubmissionStruggleState forwards.
+
+Verification: structural only (no UE toolchain in sandbox). Native ctest
+20/20 (w5_p5p9 extended with the crowd-fatigue pins). Zero deletions.

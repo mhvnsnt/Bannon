@@ -1,0 +1,365 @@
+{
+ "_doc": "Wave-3b mods \u2014 GLB conversion manifest. Same schema as the JOEMASHUPS index. Source: Pro Wrestling Mods (free public files), extracted .mcd/.mdl pairs converted with tools/mcd2glb (FIXED converter, raw UVs, section-aware LODs). Animal's files point at the bone-normalized copies (see bone_normalized on the animal attire) \u2014 the original 2K22 .mdl BONE layout OOMs the parser's _parse_bones. Abyss + Animal re-converted 2026-11-21 with the PR #221 converter (see their converter notes); Khali stays on the #215 converter \u2014 #221 reads its 2K24 .mdl BONE count from b+12 (=0) and would drop the skeleton. #221 needs variant detection (b+8/b+12/b+16 + size arithmetic) before it is safe for all .mdl files. Ospreay (2K19 .pac) went through the YOBJ pipeline (tools/yobj2glb) and lands under assets/models/2k19/osprey/ \u2014 the only 2k19 entry in this index.",
+ "characters": {
+  "chyna": {
+   "bakedfiles": [],
+   "attires": {
+    "default": {
+     "glb": "assets/models/2k26/chyna/chyna_default.glb",
+     "meshes": 18,
+     "verts": 87892,
+     "tris": 126974,
+     "bytes": 6150464,
+     "sources": [
+      "divadash-pwm-free"
+     ],
+     "files": [
+      "CHYNA_SUMMERSLAM_2000_by_DivaDash/Chyna Summerslam 2000/Mod/839_Chyna_2000/BaseModel/BaseModel.mcd",
+      "CHYNA_SUMMERSLAM_2000_by_DivaDash/Chyna Summerslam 2000/Mod/839_Chyna_2000/839_Default_Attire/839_Attire.mcd"
+     ],
+     "mesh_rename": {
+      "mesh": "M_Tights2"
+     }
+    }
+   },
+   "source": "divadash-pwm-free"
+  },
+  "penta": {
+   "bakedfiles": [],
+   "attires": {
+    "default": {
+     "glb": "assets/models/2k26/penta/penta_default.glb",
+     "meshes": 17,
+     "verts": 35852,
+     "tris": 61642,
+     "bytes": 2551760,
+     "sources": [
+      "thirteen-pwm-free"
+     ],
+     "files": [
+      "PENTAGON_JR_by_thirteen/PENTAGON JR by thirteen/2K26/BaseModel/baseModel.mcd",
+      "PENTAGON_JR_by_thirteen/PENTAGON JR by thirteen/2K26/345_Alt_Attire/345_Attire.mcd"
+     ]
+    },
+    "2k25": {
+     "glb": "assets/models/2k26/penta/penta_2k25.glb",
+     "meshes": 17,
+     "verts": 35852,
+     "tris": 61642,
+     "bytes": 2561468,
+     "sources": [
+      "thirteen-pwm-free"
+     ],
+     "files": [
+      "PENTAGON_JR_by_thirteen/PENTAGON JR by thirteen/2K25/1351_PentagonJr/BaseModel/baseModel.mcd",
+      "PENTAGON_JR_by_thirteen/PENTAGON JR by thirteen/2K25/1351_PentagonJr/1351_Default_Attire/1351_Attire.mcd"
+     ],
+     "label": "2K25"
+    }
+   },
+   "source": "thirteen-pwm-free"
+  },
+  "muta": {
+   "bakedfiles": [],
+   "attires": {
+    "default": {
+     "glb": "assets/models/2k26/muta/muta_default.glb",
+     "meshes": 18,
+     "verts": 59623,
+     "tris": 96879,
+     "bytes": 3905624,
+     "sources": [
+      "thagreatmuta-pwm-free"
+     ],
+     "files": [
+      "GREAT_MUTA_05_by_ThaGreatMuta/The Great Muta 2005/BaseModel/baseModel.mcd",
+      "GREAT_MUTA_05_by_ThaGreatMuta/The Great Muta 2005/1109_Default_Attire/1109_Attire.mcd"
+     ]
+    }
+   },
+   "source": "thagreatmuta-pwm-free"
+  },
+  "abyss": {
+   "bakedfiles": [],
+   "attires": {
+    "default": {
+     "glb": "assets/models/2k26/abyss/abyss_default.glb",
+     "meshes": 12,
+     "verts": 43601,
+     "tris": 70698,
+     "bytes": 3126780,
+     "sources": [
+      "jj2001-pwm-free"
+     ],
+     "files": [
+      "ABYSS_by_JJ2001/882_Abyss/BaseModel/baseModel.mdl",
+      "ABYSS_by_JJ2001/882_Abyss/882_Default_Attire/882_Attire_renamed.mdl"
+     ],
+     "joints": 368,
+     "converter": "mcd2glb-221 (PR #221: 2K23 BONE + 0xFFFF skin palette)",
+     "skin_fix": "re-converted 2026-11-21: old converter left 0/12 meshes skinned (skin=None); #221 skins 12/12",
+     "label": "Abyss"
+    }
+   },
+   "source": "jj2001-pwm-free"
+  },
+  "khali": {
+   "bakedfiles": [],
+   "attires": {
+    "default": {
+     "glb": "assets/models/2k26/khali/khali_default.glb",
+     "meshes": 12,
+     "verts": 26550,
+     "tris": 45037,
+     "bytes": 1980700,
+     "sources": [
+      "felipevaldebbnn-pwm-free"
+     ],
+     "files": [
+      "GREAT_KHALI_by_felipevaldebbnn/GREAT KHALI/BaseModel/baseModel.mdl",
+      "GREAT_KHALI_by_felipevaldebbnn/GREAT KHALI/168_alt_attire/168_Attire.mdl"
+     ],
+     "joints": 130,
+     "mesh_rename": {
+      "Object9": "M_Body",
+      "Object10": "M_Eye",
+      "Object16": "M_Head_Caruncle",
+      "Object12": "M_TransB_Eyeshadow",
+      "Object0": [
+       "M_TransB_Eyelash",
+       "M_Head"
+      ],
+      "Object13": "M_MouthBag",
+      "Object14": "M_Combinations",
+      "Object15": "M_Tongue",
+      "Object17": "M_Bottoms",
+      "Object18": "M_Shoes"
+     },
+     "label": "Great Khali"
+    }
+   },
+   "source": "felipevaldebbnn-pwm-free"
+  },
+  "matt_hardy": {
+   "bakedfiles": [],
+   "attires": {
+    "default": {
+     "glb": "assets/models/2k26/matt_hardy/matt_hardy_default.glb",
+     "meshes": 15,
+     "verts": 49653,
+     "tris": 75618,
+     "bytes": 3825540,
+     "sources": [
+      "breezus-pwm-free"
+     ],
+     "files": [
+      "MATT_HARDY_TNA_26_by_Breezus/113_Matt_Hardy_TNA_26/BaseModel/baseModel.mcd",
+      "MATT_HARDY_TNA_26_by_Breezus/113_Matt_Hardy_TNA_26/Default_Attire/Attire.mcd"
+     ]
+    }
+   },
+   "source": "breezus-pwm-free"
+  },
+  "shane": {
+   "bakedfiles": [],
+   "attires": {
+    "wm_xv": {
+     "glb": "assets/models/2k26/shane/shane_wm_xv.glb",
+     "meshes": 13,
+     "verts": 50533,
+     "tris": 77208,
+     "bytes": 3571784,
+     "sources": [
+      "jeb-pwm-free"
+     ],
+     "files": [
+      "SHANE_MCMAHON_ATTITUDE_ERA_by_Jeb/Shane McMahon by Jeb/Wrestlemania XV/BaseModel/baseModel.mcd",
+      "SHANE_MCMAHON_ATTITUDE_ERA_by_Jeb/Shane McMahon by Jeb/Wrestlemania XV/184_Alt_Attire/184_Attire.mcd"
+     ]
+    },
+    "summerslam_2000": {
+     "glb": "assets/models/2k26/shane/shane_summerslam_2000.glb",
+     "meshes": 13,
+     "verts": 50533,
+     "tris": 77208,
+     "bytes": 3571784,
+     "sources": [
+      "jeb-pwm-free"
+     ],
+     "files": [
+      "SHANE_MCMAHON_ATTITUDE_ERA_by_Jeb/Shane McMahon by Jeb/Summerslam 2000/BaseModel/baseModel.mcd",
+      "SHANE_MCMAHON_ATTITUDE_ERA_by_Jeb/Shane McMahon by Jeb/Summerslam 2000/184_Alt_Attire/184_Attire.mcd"
+     ]
+    },
+    "kotr_2001": {
+     "glb": "assets/models/2k26/shane/shane_kotr_2001.glb",
+     "meshes": 13,
+     "verts": 50533,
+     "tris": 77208,
+     "bytes": 3571796,
+     "sources": [
+      "jeb-pwm-free"
+     ],
+     "files": [
+      "SHANE_MCMAHON_ATTITUDE_ERA_by_Jeb/Shane McMahon by Jeb/King of the Ring 2001/BaseModel/baseModel.mcd",
+      "SHANE_MCMAHON_ATTITUDE_ERA_by_Jeb/Shane McMahon by Jeb/King of the Ring 2001/184_Alt_Attire/184_Attire.mcd"
+     ]
+    },
+    "wm_x7": {
+     "glb": "assets/models/2k26/shane/shane_wm_x7.glb",
+     "meshes": 13,
+     "verts": 50533,
+     "tris": 77208,
+     "bytes": 3571788,
+     "sources": [
+      "jeb-pwm-free"
+     ],
+     "files": [
+      "SHANE_MCMAHON_ATTITUDE_ERA_by_Jeb/Shane McMahon by Jeb/Wrestlemania X-7/BaseModel/baseModel.mcd",
+      "SHANE_MCMAHON_ATTITUDE_ERA_by_Jeb/Shane McMahon by Jeb/Wrestlemania X-7/184_Alt_Attire/184_Attire.mcd"
+     ]
+    },
+    "invasion": {
+     "glb": "assets/models/2k26/shane/shane_invasion.glb",
+     "meshes": 13,
+     "verts": 50533,
+     "tris": 77208,
+     "bytes": 3571772,
+     "sources": [
+      "jeb-pwm-free"
+     ],
+     "files": [
+      "SHANE_MCMAHON_ATTITUDE_ERA_by_Jeb/Shane McMahon by Jeb/Invasion/BaseModel/baseModel.mcd",
+      "SHANE_MCMAHON_ATTITUDE_ERA_by_Jeb/Shane McMahon by Jeb/Invasion/184_Alt_Attire/184_Attire.mcd"
+     ]
+    }
+   },
+   "source": "jeb-pwm-free"
+  },
+  "priest": {
+   "bakedfiles": [],
+   "attires": {
+    "default": {
+     "glb": "assets/models/2k26/priest/priest_default.glb",
+     "meshes": 19,
+     "verts": 57337,
+     "tris": 83031,
+     "bytes": 4242924,
+     "sources": [
+      "jebuscrisps-pwm-free"
+     ],
+     "files": [
+      "DAMIAN_PRIEST_25_by_Jebuscrisps/Damian Priest 25/922_Damian_Priest/BaseModel/baseModel.mcd",
+      "DAMIAN_PRIEST_25_by_Jebuscrisps/Damian Priest 25/922_Damian_Priest/922_Default_Attire/922_Attire.mcd"
+     ]
+    }
+   },
+   "source": "jebuscrisps-pwm-free"
+  },
+  "animal": {
+   "bakedfiles": [],
+   "attires": {
+    "default": {
+     "glb": "assets/models/2k26/animal/animal_default.glb",
+     "meshes": 15,
+     "verts": 35530,
+     "tris": 54991,
+     "bytes": 2411340,
+     "sources": [
+      "tkn57-pwm-free"
+     ],
+     "files": [
+      "ROAD_WARRIOR_ANIMAL_by_tkn57/106_Superstar/BaseModel/baseModel_v23.mdl",
+      "ROAD_WARRIOR_ANIMAL_by_tkn57/106_Superstar/106_Attire/106Attire_v23.mdl"
+     ],
+     "joints": 207,
+     "converter": "mcd2glb-221 + wave-3b 2K22 skin fix (BLENDINDICES/BLENDWEIGHTS attrs)",
+     "bone_normalized": "2K22 .mdl BONE chunk (count at +8, 28B records) rewritten to the 2K23 layout (count at +12, 32B records) by normalize_mdl_bones.py --target v23; #221's converter reads 2K23 natively but OOMs on 2K22 (count 0xFFFF0000). Skin comes from the BLENDINDICES/BLENDWEIGHTS vertex attributes \u2014 2K22 has no trailing skin block."
+    }
+   },
+   "source": "tkn57-pwm-free"
+  },
+  "osprey": {
+   "bakedfiles": [],
+   "source": "fkr-pwm-free",
+   "game": "2K19",
+   "attires": {
+    "default": {
+     "glb": "assets/models/2k19/osprey/osprey_default.glb",
+     "meshes": 23,
+     "verts": 31574,
+     "tris": 54444,
+     "bytes": 10362676,
+     "sources": [
+      "fkr-pwm-free"
+     ],
+     "files": [
+      "WILL_OSPREAY_FKR/ch72502_red&black.pac"
+     ],
+     "joints": 773,
+     "converter": "yobj2glb (PR #216, + texlib case fix + ooz install.sh)",
+     "notes": "Red & black match attire. Merged from 0000 main + 2715 hair + 2716 gear1 + 2717 gear2 (name-based joint remap; gear1 added 64 joints). Face paint? head texture differs from the white&purple colorway \u2014 see look-check. Re-merged 2026-11-21: the first merge re-parented 3 shared m* nodes under gear1's Hair_b96_01 (double parent \u2014 invalid glTF, Blender refused it); the fix keeps shared children under main's hierarchy."
+    },
+    "white_purple": {
+     "glb": "assets/models/2k19/osprey/osprey_white_purple.glb",
+     "meshes": 23,
+     "verts": 31574,
+     "tris": 54444,
+     "bytes": 10568400,
+     "sources": [
+      "fkr-pwm-free"
+     ],
+     "files": [
+      "WILL_OSPREAY_FKR/ch72512_white&purple.pac"
+     ],
+     "joints": 773,
+     "converter": "yobj2glb (PR #216, + texlib case fix + ooz install.sh)",
+     "notes": "White & purple match attire. Same meshes as default; head/Hair/tights/shoes/kneepads/elbowpad textures differ (different colorway).",
+     "label": "White & Purple"
+    },
+    "entrance_rb": {
+     "glb": "assets/models/2k19/osprey/osprey_entrance_rb.glb",
+     "meshes": 25,
+     "verts": 38728,
+     "tris": 66893,
+     "bytes": 12011868,
+     "sources": [
+      "fkr-pwm-free"
+     ],
+     "files": [
+      "WILL_OSPREAY_FKR/ch72502_red&black.pac",
+      "WILL_OSPREAY_FKR/ch72504red&black entrance.pac"
+     ],
+     "joints": 773,
+     "converter": "yobj2glb (PR #216, + texlib case fix + ooz install.sh)",
+     "notes": "Red & black + entrance jacket (2718.yobj from the entrance .pac).",
+     "label": "Entrance \u2014 Red & Black"
+    },
+    "entrance_wp": {
+     "glb": "assets/models/2k19/osprey/osprey_entrance_wp.glb",
+     "meshes": 25,
+     "verts": 38728,
+     "tris": 66893,
+     "bytes": 12229404,
+     "sources": [
+      "fkr-pwm-free"
+     ],
+     "files": [
+      "WILL_OSPREAY_FKR/ch72512_white&purple.pac",
+      "WILL_OSPREAY_FKR/ch72514 white purple entrance.pac"
+     ],
+     "joints": 773,
+     "converter": "yobj2glb (PR #216, + texlib case fix + ooz install.sh)",
+     "notes": "White & purple + entrance jacket (2718.yobj from the entrance .pac).",
+     "label": "Entrance \u2014 White & Purple"
+    }
+   }
+  }
+ },
+ "failures": [],
+ "_totals": {
+  "characters": 10,
+  "glbs": 18,
+  "bytes": 93787872
+ }
+}

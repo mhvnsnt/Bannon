@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>BANNON_GAMEPLAY_SYSTEMS — draft brick (not appended)</title></head>
+<body>
+<!--
+  BANNON_GAMEPLAY_SYSTEMS — draft brick, 2026-11-22.
+  The REMOVED GAMEPLAY SYSTEMS for Bannon (mhvnsnt/Bannon), wired as
+  OPTIONS alongside the 2K26 defaults — never as replacements. The 2K26
+  form is always the default; the old form is a selectable option.
+
+  STATUS: DRAFT. Not appended to BANNON_v150.html. Pure logic, no DOM /
+  no THREE / no Rapier dependency: it takes fighter objects and event
+  callbacks from the caller, so it can be unit-tested with node --check +
+  a headless harness before any live wiring. The live engine (Bannon's
+  1v1 playMatch) must supply: fighters with {id, weightLb, weightClass,
+  strength, stamina, health}, a per-tick hook, and a clip resolver.
+  Until that hook exists these systems run in SIM mode only (the same
+  simMatch path BANNON_MATCH_ENGINES already uses).
+
+  RULES (same as BANNON_MATCH_ENGINES): no 2K26 rule value is invented
+  here. Values that live in the undecoded MatchCreatorTables.jsfb
+  (73,280 B, Tier 0, Batch A1) are REQUIRED PARAMETERS and a function
+  REFUSES (returns {ok:false, reason}) when they are null. Values that
+  are BANNON's own choice (thresholds, timers) are labelled BANNON
+  DEFAULT in the code and are tunable in createGameplayOptions() — they
+  are NOT presented as 2K values. Other-game numbers in comments are
+  labelled as that game's value.
+
+  Systems (one section each, matching gameplay-systems-lane.md):
+   1. GameplayOptions — the options layer: every system has a 2K26
+      default and a legacy option. Nothing here removes a 2K26 form.
+   2. ReversalStocks — 2K16–2K20 stocks, Minor 1 / Major 2, regen.
+   3. Stamina — strict 2K20 meter + working-hold regen, AND the 2K26
+      winded form, selectable.
+   4. ChainGrapple — 2K25 return: lock-up, pie-slice choice, hotspot.
+   5. LimbTarget + BodyDamage — 2K20 limb input, SvR 2009 four-part
+      HUD (white/yellow/orange/red), accumulators + HUD data export.
+   6. BuffAbilities — 2K20 Paybacks: Speed / Adrenaline / Tank.
+   7. Minigames — chase submission (2K16–2K20 default), button-mash
+      (Breaking Point / 2K22+ default), timed pin (2K16–2K20 default),
+      2K23 timed-pin variant. Selectable per match.
+   8. CrawlToRopes — 2K14 functional crawl + rope-break prompt.
+   9. RefVision — 2K16 dirty pins / rope breaks the ref may not see.
+  10. WeightDetection — Simulation vs Arcade enforcement, incl. the
+      sig/finisher bypass fix (2K22+ bypass is the bug, not the rule).
+  11. CarryDrag — 2K18 four carry positions + drag, break-free timer.
+  12. CrowdBackstage — depth hooks (FFNY design ref), not a rebuild.
+  13. Interference — Run-In Payback + Bloodline Rules run-in budget.
+  14. Blood — busted-open state, bruising, First Blood hook.
+  15. InjuryModel — NEVER existed in 2K; built from the Wrestling
+      Empire model (pain, per-part injury, post-match DoT, paralysis).
+  16. MomentumTaunts — taunt builds momentum (100 = Signature,
+      150 = Finisher); Wake Up Taunt; Comeback Payback (1v1 + multi).
+-->
+<script>
+(function(){
+'use strict';
+
+/* ------------------------------------------------------------------ */
+/* 0. Guards + shared helpers. A refused call is a result, not a crash.*/
+/* ------------------------------------------------------------------ */
+function refuse(reason){ return { ok:false, live:false, reason:reason }; }
+function need(value, name){
+  if (value === null || value === undefined)
+    return 'blocked: ' + name + ' pending MatchCreatorTables.jsfb decode (Batch A1) — no value invented';
+  return null;
+}
+function clamp(v, lo, hi){ return v < lo ? lo : (v > hi ? hi : v); }
+
+/* ------------------------------------------------------------------ */
+/* 1. GameplayOptions — the options layer.                             */
+/*    Every row: { mode, ... } where mode names the form in use.      */
+/*    DEFAULTS ARE ALWAYS THE 2K26 FORM. Legacy forms are opt-in.      */
+/* ------------------------------------------------------------------ */
+var GAMEPLAY_OPTION_DEFAULTS = {
+  /* Reversals: '2k26-stamina' (default) | '2k20-stocks' | '2k22-infinite' */
+  reversalSystem: '2k26-stamina',
+  /* Stamina: '2k26-winded' (default) | '2k20-strict' | 'off' */
+  staminaMode: '2k26-winded',
+  /* Chain wrestling: '2k25' (default, returned) | 'off' | '2k16' (ties) */
+  chainWrestling: '2k25',
+  /* Limb targeting input: '2k26' (default, damage only, no dedicated
+     input) | '2k20' (dedicated R2+Square / facelock stick input) */
+  limbTargeting: '2k26',
+  /* Body-damage HUD: 'off' (default — 2K26 has none) | 'svr2009' */
+  bodyDamageHud: 'off',
+  /* Buff Abilities: 'off' (default — 2K26 has Paybacks, not buffs) |
+     '2k20' (Speed/Adrenaline/Tank as Payback-slot abilities) */
+  buffAbilities: 'off',
+  /* Submission minigame: 'mash' (2K22+ default) | 'chase' (2K16-2K20) */
+  submissionMinigame: 'mash',
+  /* Pin minigame: 'mash' (2K22 default) | 'timed-2k16' | 'timed-2k23' */
+  pinMinigame: 'mash',
+  /* Crawl-to-ropes in submissions: 'off' (default) | '2k14' */
+  crawlToRopes: 'off',
+  /* Ref vision: 'always-sees' (2K22+ default) | '2k16' (may not see) */
+  refVision: 'always-sees',
+  /* Weight detection: 'simulation' | 'arcade' (2K22 setting names).
+     Enforcement of sigs/finishers is a separate flag — the fix. */
+  weightDetection: 'simulation',
+  enforceWeightOnSignatures: true,   /* BANNON fix: 2K22+ lets sigs/finishers bypass */
+  enforceWeightOnFinishers: true,    /* BANNON fix: same bypass, closed */
+  /* Carry/drag: '2k26' (default) — depth tuning only, never removed. */
+  carryDrag: '2k26',
+  /* Interference: '2k26-gated' (default: Payback / Bloodline Rules) |
+     'free' (any match, manager walk-down — Bannon depth option) */
+  interference: '2k26-gated',
+  /* Blood: '2k26' (default: toggle, women bleed since 2K25) */
+  blood: '2k26',
+  /* Injury: 'off' (default) | 'we-light' | 'we-realistic'. NEVER a 2K
+     form — Wrestling Empire model, Bannon build. */
+  injuryModel: 'off',
+  /* Comeback Payback: '2k26' (default, 1v1) | '2k20-ability' (full
+     Ability version, multi-man allowed — fixes the 2K22 multi-man gap) */
+  comeback: '2k26'
+};
+function createGameplayOptions(overrides){
+  var opts = {};
+  Object.keys(GAMEPLAY_OPTION_DEFAULTS).forEach(function(k){ opts[k] = GAMEPLAY_OPTION_DEFAULTS[k]; });
+  if (overrides) Object.keys(overrides).forEach(function(k){
+    if (!(k in GAMEPLAY_OPTION_DEFAULTS)) return; /* unknown keys dropped, not honoured */
+    opts[k] = overrides[k];
+  });
+  return { ok:true, options:opts, defaults:GAMEPLAY_OPTION_DEFAULTS,
+    note:'defaults are always the 2K26 form; legacy forms are opt-in' };
+}
+
+/* ------------------------------------------------------------------ */
+/* 2. ReversalStocks — 2K16–2K20.                                      */
+/*    Minor Reversal: 1 stock, at the start of the opponent's attack.  */
+/*    Major Reversal: 2 stocks, mid-move (second window), weakens the  */
+/*    opponent on success. Stocks recharge over time (2K20 manual +    */
+/*    SmackDown Hotel 2K20 controls guide). The exact 2K20 stock COUNT */
+/*    and regen rate are NOT verified in any source found — they are    */
+/*    REQUIRED caller params here, with BANNON defaults labelled.      */
+/* ------------------------------------------------------------------ */
+function createReversalBank(opts){
+  opts = opts || {};
+  /* BANNON DEFAULTS — not verified 2K20 values. 2K20 shows stocks as
+     yellow bars under the name; no source pins the count. Needs a
+     2K19/2K20 live check (see lane report §G9 gaps). */
+  var maxStocks = (opts.maxStocks != null) ? opts.maxStocks : 3;
+  var regenPerSec = (opts.regenPerSec != null) ? opts.regenPerSec : 0.15;
+  return { ok:true, live:false, sim:true, bank:{
+    maxStocks: maxStocks, stocks: maxStocks, regenPerSec: regenPerSec,
+    majorWeakensOpponent: true, /* verified: Major Reversal weakens opp */
+    autoReverseFree: true       /* verified: Auto-Reverse Payback costs no stock, cannot do Major/sig/finisher */
+  }};
+}
+function reversalTick(bank, dtSec){
+  bank.stocks = clamp(bank.stocks + bank.regenPerSec * dtSec, 0, bank.maxStocks);
+  return { ok:true, stocks: bank.stocks };
+}
+function tryReversal(bank, kind, opts){
+  /* kind: 'minor' | 'major'. opts.autoReverse: Auto-Reverse Payback.
+     opts.isSignatureOrFinisher: Major/Auto cannot reverse sigs/fins. */
+  opts = opts || {};
+  if (opts.autoReverse) {
+    if (kind === 'major' || opts.isSignatureOrFinisher)
+      return refuse('Auto-Reverse cannot perform Major Reversals or reverse Signature/Finisher attacks (2K20 manual)');
+    return { ok:true, reversed:true, cost:0, kind:'minor', via:'auto-reverse' };
+  }
+  var cost = (kind === 'major') ? 2 : 1;
+  if (kind === 'major' && opts.isSignatureOrFinisher)
+    return refuse('Major Reversal window does not apply to Signature/Finisher attacks');
+  if (bank.stocks < cost)
+    return { ok:false, reversed:false, reason:'no reversal stocks left (' + bank.stocks + '/' + bank.maxStocks + ') — defenceless until regen', stocks: bank.stocks };
+  bank.stocks -= cost;
+  var out = { ok:true, reversed:true, cost:cost, kind:kind, stocks: bank.stocks };
+  if (kind === 'major') out.opponentWeakened = true; /* verified 2K20 effect */
+  return out;
+}
+function earnReversalStock(bank){
+  /* 'Reversal' Payback (2K20): earn a stock on demand. */
+  bank.stocks = clamp(bank.stocks + 1, 0, bank.maxStocks);
+  return { ok:true, stocks: bank.stocks };
+}
+
+/* ------------------------------------------------------------------ */
+/* 3. Stamina — two selectable forms.                                   */
+/*    2k20-strict: meter drains on running / moves / reversals; empty  */
+/*    = collapse until it recovers; working holds regen the holder     */
+/*    while draining the victim (2K16 feature summary).                */
+/*    2k26-winded (DEFAULT): yellow all-encompassing stamina/reversal  */
+/*    bar; reversals/dodges take a big chunk; empty = purple 'blown    */
+/*    up' / Winded gauge — can still move/attack, cannot reverse or    */
+/*    run until it ticks away (VGC 2K26 review; WCCFTech Jinks/       */
+/*    Williams interview). Drain RATES are BANNON defaults — no 2K    */
+/*    source publishes the numbers.                                    */
+/* ------------------------------------------------------------------ */
+function createStamina(opts){
+  opts = opts || {};
+  var mode = opts.mode || '2k26-winded';
+  if (mode !== '2k20-strict' && mode !== '2k26-winded' && mode !== 'off')
+    return refuse('unknown stamina mode ' + mode);
+  return { ok:true, live:false, sim:true, stamina:{
+    mode: mode, value: 100, max: 100, winded: false,
+    /* BANNON DEFAULT drain rates (per second / per action) — not 2K numbers. */
+    drainRunPerSec: 4, drainMove: 3, drainReversalChunk: 18, drainDodgeChunk: 12,
+    regenIdlePerSec: 6, regenWorkingHoldPerSec: 10, victimDrainWorkingHoldPerSec: 6
+  }};
+}
+function staminaTick(st, dtSec, activity){
+  /* activity: 'idle' | 'run' | 'move' | 'working-hold' (holder) |
+     'working-hold-victim' | 'reversal' | 'dodge'. */
+  if (st.mode === 'off') return { ok:true, value: st.value, winded: false };
+  if (st.winded) {
+    /* Winded (2K26): purple gauge ticks away; no reverse/run meanwhile. */
+    st.value = clamp(st.value + st.regenIdlePerSec * dtSec, 0, st.max);
+    if (st.value >= st.max) { st.winded = false; }
+    return { ok:true, value: st.value, winded: st.winded, canReverse:false, canRun:false };
+  }
+  if (activity === 'run') st.value -= st.drainRunPerSec * dtSec;
+  else if (activity === 'move') st.value -= st.drainMove;
+  else if (activity === 'reversal') st.value -= st.drainReversalChunk;
+  else if (activity === 'dodge') st.value -= st.drainDodgeChunk;
+  else if (activity === 'working-hold') st.value += st.regenWorkingHoldPerSec * dtSec;
+  else if (activity === 'working-hold-victim') st.value -= st.victimDrainWorkingHoldPerSec * dtSec;
+  else st.value += st.regenIdlePerSec * dtSec; /* idle regen */
+  st.value = clamp(st.value, 0, st.max);
+  if (st.value <= 0) {
+    if (st.mode === '2k26-winded') { st.winded = true; st.value = 0; }
+    else { st.value = 0; /* 2k20-strict: collapsed until regen; caller checks value<=0 */ }
+  }
+  return { ok:true, value: st.value, winded: st.winded,
+    canReverse: !st.winded && st.value > 0, canRun: !st.winded && st.value > 0,
+    collapsed: st.mode === '2k20-strict' && st.value <= 0 };
+}
+function workingHoldTick(holderSt, victimSt, dtSec){
+  /* 2K16 working hold: holder regains stamina, victim loses it. */
+  var h = staminaTick(holderSt, dtSec, 'working-hold');
+  var v = staminaTick(victimSt, dtSec, 'working-hold-victim');
+  return { ok:true, holder: h, victim: v };
+}
+
+/* ------------------------------------------------------------------ */
+/* 4. ChainGrapple — 2K25 return (Jinks, Operation Sports).            */
+/*    Trigger: hold grapple (Circle/B); 1v1 only; NOT tag matches;     */
+/*    NOT vs Giant archetype (2K25); auto at match start while the     */
+/*    blue chain buff is up, then manual while both are fresh; max     */
+/*    TWICE per match (once via buff, once manual — RealSport101 /     */
+/*    Filibuster guides). Choice: pie-slice Wrench (damage) / Switch   */
+/*    (new hold) / Attack-or-Drive (ends chain). Hotspot: rotate left  */
+/*    stick until rumble/red expanding circle; first to fill wins;     */
+/*    loser may break the chain. 2K16 variant adds ties: clean break   */
+/*    or cheap shot. Fill RATES are BANNON defaults — no source        */
+/*    publishes them. Hotspot angle is injected (random live, fixed    */
+/*    in tests) so the brick is deterministic under harness.            */
+/* ------------------------------------------------------------------ */
+function createChainGrapple(opts){
+  opts = opts || {};
+  if (opts.isTagMatch) return refuse('chain wrestling is 1v1 only (2K25: will not happen in tag matches)');
+  if (opts.opponentIsGiant) return refuse('chain wrestling does not trigger against the Giant archetype (2K25)');
+  return { ok:true, live:false, sim:true, chain:{
+    phase: 'lockup', uses: 0, maxUses: 2, /* verified: twice per match */
+    buffActive: true, /* blue chain icon at match start; fades as match progresses */
+    choice: null, hotspotAngleDeg: null, fillA: 0, fillB: 0,
+    /* BANNON DEFAULT fill rates per option difficulty (bars on HUD:
+       fewer bars = harder). 2K25 shows difficulty bars; numbers ours. */
+    difficulty: { wrench: 1.0, switch: 1.0, attack: 1.2, drive: 1.2 },
+    variant: opts.variant || '2k25'
+  }};
+}
+function chainChoose(chain, choice){
+  if (chain.phase !== 'lockup') return refuse('chain is in phase ' + chain.phase + ', not lockup');
+  if (['wrench','switch','attack','drive'].indexOf(choice) < 0) return refuse('unknown chain choice ' + choice);
+  if (chain.uses >= chain.maxUses) return refuse('chain wrestling already used twice this match (2K25 cap)');
+  chain.choice = choice; chain.phase = 'hotspot';
+  /* Hotspot angle: caller injects (live: random 0-360; tests: fixed). */
+  chain.hotspotAngleDeg = (chain._testHotspot != null) ? chain._testHotspot : Math.floor(Math.random() * 360);
+  chain.fillA = 0; chain.fillB = 0;
+  return { ok:true, phase:'hotspot', choice:choice,
+    effect: choice === 'wrench' ? 'inflict damage' : choice === 'switch' ? 'gain control, new hold' : 'ends chain wrestling' };
+}
+function chainStickTick(chain, stickAngleDeg, dtSec, opponentFillRate){
+  /* Each side rotates the stick; holding it on the hotspot fills the
+     circle. First to 1.0 wins the exchange. opponentFillRate is the
+     AI/other-player fill per second (harness-controlled). */
+  if (chain.phase !== 'hotspot') return refuse('chain is in phase ' + chain.phase + ', not hotspot');
+  var diff = Math.abs(stickAngleDeg - chain.hotspotAngleDeg);
+  if (diff > 180) diff = 360 - diff;
+  var onSpot = diff <= 25; /* BANNON DEFAULT hotspot width — not a 2K number */
+  if (onSpot) chain.fillA = clamp(chain.fillA + chain.difficulty[chain.choice] * dtSec, 0, 1);
+  chain.fillB = clamp(chain.fillB + (opponentFillRate || 0) * dtSec, 0, 1);
+  if (chain.fillA >= 1 || chain.fillB >= 1) {
+    var winner = chain.fillA >= 1 ? 'A' : 'B';
+    chain.uses++;
+    var result = { ok:true, winner: winner, choice: chain.choice, phase:'resolved' };
+    if (chain.choice === 'attack' || chain.choice === 'drive') result.chainEnds = true;
+    if (chain.variant === '2k16' && chain.fillA === chain.fillB)
+      result.tie = true; /* 2K16 tie: clean break or cheap shot — caller picks */
+    chain.phase = 'resolved';
+    return result;
+  }
+  return { ok:true, phase:'hotspot', fillA: chain.fillA, fillB: chain.fillB, onSpot: onSpot };
+}
+function chainBreak(chain, byCheapShot){
+  /* Either side may break the chain if the other is closing on the
+     sweet spot (Jinks). 2K16 tie adds the cheap-shot option. */
+  if (chain.phase !== 'hotspot' && chain.phase !== 'lockup') return refuse('nothing to break in phase ' + chain.phase);
+  chain.phase = 'broken'; chain.uses++;
+  return { ok:true, phase:'broken', cheapShot: !!byCheapShot,
+    note: byCheapShot ? 'heel cheap shot on the break (2K16 tie rule)' : 'clean break' };
+}
+
+/* ------------------------------------------------------------------ */
+/* 5. LimbTarget + BodyDamage — 2K20 input, SvR 2009 HUD.              */
+/*    2K20 manual (verified): Ground — hold R2/RT + Square/X while     */
+/*    standing at the opponent's head, arm or legs. Front Facelock —   */
+/*    grab with RS up, hold R2/RT + LS direction to select a limb,     */
+/*    press Square/X. More damage to a part = likelier tap-out on a    */
+/*    submission targeting it (SvR 2009 manual + GameFAQs).            */
+/*    HUD: four parts (head / torso / arms / legs); white = undamaged, */
+/*    yellow = light, orange = moderate, red = severe (SvR 2009).     */
+/*    Threshold NUMBERS are BANNON rebuild values — SvR never          */
+/*    published them.                                                  */
+/* ------------------------------------------------------------------ */
+var LIMBS = ['head', 'torso', 'arms', 'legs'];
+function limbFromFacelockDirection(direction){
+  /* Front Facelock: LS direction selects the limb. 2K20 manual pins
+     the input (hold R2 + LS direction) but not which direction maps
+     to which limb — the mapping below is a BANNON choice, labelled. */
+  var map = { up:'head', down:'legs', left:'arms', right:'arms' }; /* BANNON mapping */
+  if (!map[direction]) return refuse('unknown facelock stick direction ' + direction);
+  return { ok:true, limb: map[direction], mapping:'bannon-choice' };
+}
+function limbFromGroundPosition(position){
+  /* Ground: the limb is the body part you are standing at. Verified. */
+  if (LIMBS.indexOf(position) < 0 && position !== 'arm')
+    return refuse('unknown ground position ' + position + ' — stand at head, arm(s) or legs');
+  return { ok:true, limb: position === 'arm' ? 'arms' : position };
+}
+function createBodyDamage(){
+  return { ok:true, live:false, sim:true, body:{
+    /* BANNON thresholds on a 0-100 scale (SvR 2009 colours, our numbers). */
+    thresholds: { yellow: 25, orange: 50, red: 75 },
+    parts: { head: 0, torso: 0, arms: 0, legs: 0 },
+    flashes: [] /* parts that flashed on the last hit, for HUD */
+  }};
+}
+function bodyDamageColor(value, thresholds){
+  if (value >= thresholds.red) return 'red';
+  if (value >= thresholds.orange) return 'orange';
+  if (value >= thresholds.yellow) return 'yellow';
+  return 'white';
+}
+function applyBodyDamage(body, limb, amount, moveName){
+  if (LIMBS.indexOf(limb) < 0) return refuse('unknown limb ' + limb);
+  body.parts[limb] = clamp(body.parts[limb] + amount, 0, 100);
+  body.flashes = [limb]; /* HUD: the damaged part flashes */
+  return { ok:true, limb: limb, value: body.parts[limb],
+    color: bodyDamageColor(body.parts[limb], body.thresholds), move: moveName || null };
+}
+function bodyDamageHudData(body){
+  /* HUD export: per-part value + colour + submission bonus. A part in
+     the red makes a submission targeting it easier — the SvR 2009
+     rule; the BONUS SIZE is a BANNON default. */
+  var out = {};
+  LIMBS.forEach(function(limb){
+    var v = body.parts[limb];
+    out[limb] = { value: v, color: bodyDamageColor(v, body.thresholds),
+      submissionBonus: v >= body.thresholds.red ? 0.5 : v >= body.thresholds.orange ? 0.25 : 0 };
+  });
+  return { ok:true, hud: out, flashing: body.flashes.slice() };
+}
+function healBodyPart(body, limb){
+  /* SvR 2009 Durability ability: heal a red part back to orange.
+     Bannon keeps it as an optional ability-gated heal, not a default. */
+  if (LIMBS.indexOf(limb) < 0) return refuse('unknown limb ' + limb);
+  if (body.parts[limb] < body.thresholds.red)
+    return { ok:false, reason:'Durability heal only applies to a red (severe) part' };
+  body.parts[limb] = body.thresholds.orange;
+  return { ok:true, limb: limb, value: body.parts[limb], color:'orange' };
+}
+
+/* ------------------------------------------------------------------ */
+/* 6. BuffAbilities — 2K20 Paybacks (SmackDown Hotel + 2K20 manual).   */
+/*    One Level 1 (Minor) + one Level 2 (Major) Payback per superstar; */
+/*    activate with hold R2/RT + Triangle/Y.                           */
+/*    Speed Buff (L1): speed/agility up + faster stamina & reversal    */
+/*      regen. Adrenaline Buff (L2): lift more weight + more Momentum  */
+/*      from lifting grapples — gates the deadlift alley-oop work.     */
+/*    Tank Buff (L2): defence way up, mobility down. DURATIONS and    */
+/*    MAGNITUDES are BANNON defaults — 2K20 never published them.     */
+/* ------------------------------------------------------------------ */
+var BUFFS = {
+  speed:      { level: 1, speedMul: 1.25, staminaRegenMul: 1.5, reversalRegenMul: 1.5, durationSec: 20 },
+  adrenaline: { level: 2, liftClassBonus: 1, momentumFromLiftMul: 2.0, durationSec: 20 },
+  tank:       { level: 2, defenseMul: 1.6, mobilityMul: 0.7, durationSec: 20 }
+};
+function activateBuff(fighter, buffName, paybackReady){
+  /* paybackReady: { level1: bool, level2: bool } — the fighter's
+     Payback meter state. A buff costs its Payback level. */
+  if (!BUFFS[buffName]) return refuse('unknown buff ' + buffName + ' — speed | adrenaline | tank');
+  var buff = BUFFS[buffName];
+  if (fighter.activeBuff) return refuse(fighter.id + ' already has an active buff (' + fighter.activeBuff + ')');
+  if (buff.level === 1 && !paybackReady.level1) return refuse('Speed Buff needs a ready Level 1 Payback');
+  if (buff.level === 2 && !paybackReady.level2) return refuse(buffName + ' needs a ready Level 2 Payback');
+  fighter.activeBuff = buffName;
+  fighter.buffExpiresAt = (fighter.matchClockSec || 0) + buff.durationSec;
+  if (paybackReady.level1 && buff.level === 1) paybackReady.level1 = false;
+  if (paybackReady.level2 && buff.level === 2) paybackReady.level2 = false;
+  return { ok:true, buff: buffName, level: buff.level, durationSec: buff.durationSec,
+    effects: buff, note: buffName === 'adrenaline' ? 'lift cap +1 weight class; gates deadlift alley-oop' : undefined };
+}
+function buffTick(fighter){
+  if (!fighter.activeBuff) return { ok:true, active: null };
+  if ((fighter.matchClockSec || 0) >= (fighter.buffExpiresAt || 0)) {
+    var ended = fighter.activeBuff;
+    fighter.activeBuff = null; fighter.buffExpiresAt = null;
+    return { ok:true, active: null, ended: ended };
+  }
+  return { ok:true, active: fighter.activeBuff,
+    remainingSec: fighter.buffExpiresAt - (fighter.matchClockSec || 0) };
+}
+function buffLiftBonus(fighter){
+  return fighter.activeBuff === 'adrenaline' ? BUFFS.adrenaline.liftClassBonus : 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* 7. Minigames — submission + pin, selectable per match.              */
+/*    chase (2K16–2K20 default): circular interface, red attacker bar  */
+/*      vs blue defender bar on the circumference; attacker rotates    */
+/*      the right stick to overlap the defender's bar; overlap fills   */
+/*      the tap meter; defender escapes by breaking overlap. Modelled  */
+/*      on THQ's UFC games (Game Informer 2K16 preview).               */
+/*    mash (Breaking Point / 2K22+ default): rapidly press the         */
+/*      prompted button to fill your half of a circle; wrong button    */
+/*      helps the opponent (SvR era–2K15, 2K22+ default).             */
+/*    timed-2k16 (2K16–2K20 default pin): circular golf-style meter,   */
+/*      stop the needle in the target wedge; 3 attempts; wedge shrinks */
+/*      and may jump as you get weaker (Game Informer / Windows       */
+/*      Central 2K16 reviews).                                         */
+/*    timed-2k23: line up a cursor with a shifting red bar, then flick */
+/*      up on the right stick (WhatCulture).                            */
+/*    Fill RATES / needle speed are BANNON defaults — no 2K source     */
+/*    publishes them.                                                  */
+/* ------------------------------------------------------------------ */
+function createSubmissionGame(kind, opts){
+  opts = opts || {};
+  if (['chase','mash'].indexOf(kind) < 0) return refuse('unknown submission minigame ' + kind);
+  return { ok:true, live:false, sim:true, game:{
+    kind: kind, tapMeter: 0, /* 0..1; attacker fills to 1 = tap-out */
+    attackerAngleDeg: 0, defenderAngleDeg: 180,
+    attackerBarDeg: 30, defenderBarDeg: 45, /* BANNON widths */
+    overlapFillPerSec: 0.35, escapeDrainPerSec: 0.2, /* BANNON rates */
+    limbBonus: opts.limbBonus || 0, /* from bodyDamageHudData — red part */
+    maxSeconds: opts.maxSeconds || 30 /* BANNON cap: hold cannot last forever */
+  }};
+}
+function submissionTick(game, attackerAngleDeg, defenderAngleDeg, dtSec){
+  game.attackerAngleDeg = attackerAngleDeg; game.defenderAngleDeg = defenderAngleDeg;
+  if (game.kind === 'chase') {
+    var diff = Math.abs(attackerAngleDeg - defenderAngleDeg);
+    if (diff > 180) diff = 360 - diff;
+    var overlap = diff <= (game.attackerBarDeg + game.defenderBarDeg) / 2;
+    if (overlap) game.tapMeter = clamp(game.tapMeter + (game.overlapFillPerSec + game.limbBonus) * dtSec, 0, 1);
+    else game.tapMeter = clamp(game.tapMeter - game.escapeDrainPerSec * dtSec, 0, 1);
+    if (game.tapMeter >= 1) return { ok:true, result:'tap-out', winner:'attacker', tapMeter:1 };
+    return { ok:true, result:'ongoing', tapMeter: game.tapMeter, overlap: overlap };
+  }
+  return refuse('use submissionMashPress() for the mash minigame, not submissionTick()');
+}
+function submissionMashPress(game, who, correctButton){
+  /* who: 'attacker' | 'defender'. Wrong button helps the opponent —
+     the classic Breaking Point rule. */
+  if (game.kind !== 'mash') return refuse('mash presses only apply to the mash minigame');
+  var step = 0.06; /* BANNON rate */
+  if (!correctButton) { /* wrong button: opponent gains */
+    game.tapMeter = clamp(game.tapMeter + (who === 'attacker' ? -step : step), 0, 1);
+    return { ok:true, result:'ongoing', tapMeter: game.tapMeter, wrongButton:true };
+  }
+  game.tapMeter = clamp(game.tapMeter + (who === 'attacker' ? step : -step), 0, 1);
+  if (game.tapMeter >= 1) return { ok:true, result:'tap-out', winner:'attacker', tapMeter:1 };
+  if (game.tapMeter <= 0) return { ok:true, result:'escaped', winner:'defender', tapMeter:0 };
+  return { ok:true, result:'ongoing', tapMeter: game.tapMeter };
+}
+function createPinGame(kind, opts){
+  opts = opts || {};
+  if (['mash','timed-2k16','timed-2k23'].indexOf(kind) < 0) return refuse('unknown pin minigame ' + kind);
+  var damage = opts.defenderDamage01 || 0; /* 0 fresh .. 1 nearly dead */
+  /* 2K16: wedge shrinks as you get weaker. BANNON sizing. */
+  var wedgeDeg = kind === 'timed-2k16' ? Math.round(90 - damage * 60) : 0;
+  return { ok:true, live:false, sim:true, game:{
+    kind: kind, attemptsLeft: 3, /* verified 2K16: three chances */
+    needleDeg: 0, needleSpeedDegPerSec: 240, /* BANNON rate */
+    wedgeStartDeg: 0, wedgeDeg: wedgeDeg,
+    barPos01: 0.5, barSpeed01PerSec: 0.4, /* 2K23 shifting red bar — BANNON rate */
+    defenderDamage01: damage
+  }};
+}
+function pinTick(game, dtSec){
+  if (game.kind === 'timed-2k16') {
+    game.needleDeg = (game.needleDeg + game.needleSpeedDegPerSec * dtSec) % 360;
+    return { ok:true, needleDeg: game.needleDeg, wedgeStartDeg: game.wedgeStartDeg, wedgeDeg: game.wedgeDeg };
+  }
+  if (game.kind === 'timed-2k23') {
+    game.barPos01 += game.barSpeed01PerSec * dtSec;
+    if (game.barPos01 > 1 || game.barPos01 < 0) game.barSpeed01PerSec *= -1;
+    game.barPos01 = clamp(game.barPos01, 0, 1);
+    return { ok:true, barPos01: game.barPos01 };
+  }
+  return refuse('use pinMashPress() for the mash pin minigame, not pinTick()');
+}
+function pinAttempt(game, input){
+  /* timed-2k16: input = needle position at press time (caller passes
+     game.needleDeg). timed-2k23: input = { cursor01, flickUp: bool } —
+     cursor must be on the bar, then flick up on the right stick. */
+  if (game.kind === 'mash') return refuse('use pinMashPress() for the mash pin minigame');
+  if (game.attemptsLeft <= 0) return { ok:true, result:'pinned', attemptsLeft: 0 };
+  game.attemptsLeft--;
+  var success = false;
+  if (game.kind === 'timed-2k16') {
+    var d = Math.abs(input - game.wedgeStartDeg);
+    if (d > 180) d = 360 - d;
+    success = d <= game.wedgeDeg / 2;
+    /* Weaker defender: wedge may jump between attempts (Game Informer). */
+    if (!success && game.defenderDamage01 > 0.5)
+      game.wedgeStartDeg = Math.floor(Math.random() * 360);
+  } else if (game.kind === 'timed-2k23') {
+    success = !!input.flickUp && Math.abs(input.cursor01 - game.barPos01) <= 0.1;
+  }
+  if (success) return { ok:true, result:'kick-out', attemptsLeft: game.attemptsLeft };
+  if (game.attemptsLeft <= 0) return { ok:true, result:'pinned', attemptsLeft: 0 };
+  return { ok:true, result:'missed', attemptsLeft: game.attemptsLeft };
+}
+function pinMashPress(game, fillAmount){
+  /* Mash pin (classic + 2K22 default): fill the meter to kick out;
+     less remaining health = harder to fill. Caller scales fillAmount
+     by defender health. */
+  if (game.kind !== 'mash') return refuse('mash presses only apply to the mash pin minigame');
+  game.mashFill = clamp((game.mashFill || 0) + fillAmount, 0, 1);
+  if (game.mashFill >= 1) return { ok:true, result:'kick-out', mashFill: 1 };
+  return { ok:true, result:'ongoing', mashFill: game.mashFill };
+}
+
+/* ------------------------------------------------------------------ */
+/* 8. CrawlToRopes — 2K14 functional (2K14 manual + 'Reached the      */
+/*    ropes!' achievement). Defender in a submission pushes toward     */
+/*    the ropes to crawl; on reaching them a prompt initiates a rope   */
+/*    break. 2K23 note: wrestlers crawl but don't go for the cover —   */
+/*    the crawl animation survived, the FUNCTION is vestigial; this    */
+/*    restores the function. Crawl SPEED is a BANNON default.          */
+/* ------------------------------------------------------------------ */
+function createCrawlState(opts){
+  opts = opts || {};
+  var blocked = need(opts.distanceToRopesM, 'distanceToRopesM (live ring geometry — caller supplies from the ring rect)');
+  if (blocked) return refuse(blocked);
+  return { ok:true, live:false, sim:true, crawl:{
+    distanceM: opts.distanceToRopesM, crawledM: 0,
+    crawlSpeedMPerSec: 0.25, /* BANNON default — slow, desperate */
+    promptShown: false, ropeBreakReady: false
+  }};
+}
+function crawlTick(crawl, pushingTowardRopes, dtSec, stamina01){
+  /* Pushing toward the ropes crawls; low stamina slows the crawl.
+     The attacker can drag the victim back to centre (drag is §11). */
+  if (!pushingTowardRopes) return { ok:true, crawledM: crawl.crawledM, ropeBreakReady: false };
+  var speed = crawl.crawlSpeedMPerSec * clamp(stamina01, 0.2, 1);
+  crawl.crawledM += speed * dtSec;
+  if (crawl.crawledM >= crawl.distanceM) {
+    crawl.ropeBreakReady = true; crawl.promptShown = true;
+    return { ok:true, crawledM: crawl.crawledM, ropeBreakReady: true,
+      prompt:'rope break — grab the ropes' };
+  }
+  return { ok:true, crawledM: crawl.crawledM, remainingM: crawl.distanceM - crawl.crawledM };
+}
+function crawlRopeBreak(crawl, refSees){
+  /* Reaching the ropes only breaks the hold if the referee sees it —
+     hands off to §9 RefVision when refVision mode is '2k16'. */
+  if (!crawl.ropeBreakReady) return refuse('not at the ropes yet — keep crawling');
+  if (refSees === false) return { ok:true, broken:false, reason:'referee did not see the rope grab (2K16 ref-vision rule)' };
+  return { ok:true, broken:true, win:null, note:'submission broken by rope break' };
+}
+
+/* ------------------------------------------------------------------ */
+/* 9. RefVision — 2K16 dirty pins / rope breaks (2K16 feature         */
+/*    summary, verbatim rule). Dirty pin: use the ropes for leverage;  */
+/*    the ref MAY see it and call the pin off. Rope break: grabbing    */
+/*    the ropes only counts if the ref sees you. "There is no          */
+/*    guarantee what the referee is going to see." The referee is a    */
+/*    physical entity with a position and facing — sight is computed    */
+/*    from those, not from a flat random roll. The SIGHT CONE and      */
+/*    OBSTRUCTION inputs come from the caller (live ref position);     */
+/*    the BANNON default cone below is labelled, not a 2K number.      */
+/* ------------------------------------------------------------------ */
+function refSees(ref, targetPos){
+  /* ref: { x, y, facingDeg }. targetPos: { x, y }. Returns whether
+     the target is inside the ref's sight cone. */
+  if (!ref || targetPos == null) return refuse('ref position and target position are required — the ref is a physical entity, not omniscient (2K16)');
+  var dx = targetPos.x - ref.x, dy = targetPos.y - ref.y;
+  var dist = Math.sqrt(dx * dx + dy * dy);
+  var angleTo = Math.atan2(dy, dx) * 180 / Math.PI;
+  var diff = Math.abs(angleTo - ref.facingDeg);
+  if (diff > 180) diff = 360 - diff;
+  var coneHalfDeg = 70; /* BANNON default sight cone — not a 2K number */
+  var maxDist = 8;      /* BANNON default sight distance (m) — not a 2K number */
+  return { ok:true, sees: diff <= coneHalfDeg && dist <= maxDist,
+    angleDiffDeg: Math.round(diff), distanceM: Math.round(dist * 100) / 100 };
+}
+function dirtyPinAttempt(ref, pinPos, opts){
+  /* Attacker pins with feet/rope leverage. If the ref sees it, the
+     pin is called off (and in 2K16 the ref may DQ/ warn — Bannon
+     records a warning count; DQ itself is a match-rule decision for
+     the caller). If the ref does not see it, the pin counts. */
+  opts = opts || {};
+  var sight = refSees(ref, pinPos);
+  if (!sight.ok) return sight;
+  if (sight.sees) {
+    return { ok:true, counts:false, calledOff:true,
+      reason:'referee saw the rope leverage and called off the dirty pin (2K16)',
+      warnings: (opts.warnings || 0) + 1 };
+  }
+  return { ok:true, counts:true, calledOff:false,
+    note:'referee did not see the leverage — dirty pin stands (2K16)' };
+}
+function ropeBreakSeen(ref, grabPos){
+  var sight = refSees(ref, grabPos);
+  if (!sight.ok) return sight;
+  return { ok:true, ropeBreakCounts: sight.sees,
+    note: sight.sees ? 'ref saw the rope grab — hold broken' : 'ref did not see the rope grab — hold continues (2K16)' };
+}
+
+/* ------------------------------------------------------------------ */
+/* 10. WeightDetection — Simulation vs Arcade (2K22 setting names).    */
+/*     Simulation: weight class gates lifting — a cruiserweight cannot */
+/*     lift a super heavyweight, ever; the engine substitutes strikes  */
+/*     or alternative grapples (ExpertBeacon 2K22; GameRant 2K23).     */
+/*     Arcade: free-for-all. The 2K22+ BUG is that signatures and      */
+/*     finishers bypass the gate (Ricochet hurricanrana-ing Omos,      */
+/*     Operation Sports 2K23 thread); Bannon closes it by default      */
+/*     (enforceWeightOnSignatures / enforceWeightOnFinishers in §1).   */
+/*     Weight-class THRESHOLDS are BANNON defaults — 2K classifies by  */
+/*     billed height/weight but never published the cutoffs. Adrenaline*/
+/*     Buff (§6) raises the lifter's effective class by 1.             */
+/* ------------------------------------------------------------------ */
+var WEIGHT_CLASSES = ['cruiserweight', 'light-heavyweight', 'heavyweight', 'super-heavyweight'];
+var WEIGHT_THRESHOLDS_LB = { /* BANNON defaults, lb — not 2K cutoffs */
+  cruiserweight: 205, 'light-heavyweight': 250, heavyweight: 320, 'super-heavyweight': Infinity
+};
+function weightClassOf(weightLb){
+  if (weightLb == null) return refuse('billed weight is required for weight detection');
+  if (weightLb <= WEIGHT_THRESHOLDS_LB.cruiserweight) return { ok:true, class:'cruiserweight', index:0 };
+  if (weightLb <= WEIGHT_THRESHOLDS_LB['light-heavyweight']) return { ok:true, class:'light-heavyweight', index:1 };
+  if (weightLb <= WEIGHT_THRESHOLDS_LB.heavyweight) return { ok:true, class:'heavyweight', index:2 };
+  return { ok:true, class:'super-heavyweight', index:3 };
+}
+function canLift(lifter, target, opts){
+  /* lifter/target: { id, weightLb }. opts: { mode, isSignature,
+     isFinisher, enforceOnSignatures, enforceOnFinishers, adrenalineBonus }. */
+  opts = opts || {};
+  var mode = opts.mode || 'simulation';
+  if (mode === 'arcade') return { ok:true, canLift:true, mode:'arcade', note:'free-for-all — weight detection off' };
+  var lc = weightClassOf(lifter.weightLb); if (!lc.ok) return lc;
+  var tc = weightClassOf(target.weightLb); if (!tc.ok) return tc;
+  var lifterIndex = lc.index + (opts.adrenalineBonus || 0);
+  var gap = tc.index - lifterIndex;
+  /* Simulation rule (2K22): a cruiserweight cannot lift a super
+     heavyweight, ever. BANNON enforcement: you may lift your own
+     class and one class up; two or more classes up is refused. The
+     ONE-CLASS gap allowance is a BANNON choice, labelled. */
+  var can = gap <= 1;
+  if (!can && opts.isSignature && opts.enforceOnSignatures === false)
+    return { ok:true, canLift:true, bypass:'signature bypass allowed by option (2K22+ behaviour — the bug, kept only as an option)' };
+  if (!can && opts.isFinisher && opts.enforceOnFinishers === false)
+    return { ok:true, canLift:true, bypass:'finisher bypass allowed by option (2K22+ behaviour — the bug, kept only as an option)' };
+  return { ok:true, canLift: can, lifterClass: lc.class, targetClass: tc.class, gap: gap,
+    substitute: can ? null : 'strikes or alternative grapple (2K22: engine swaps in a contextual move)' };
+}
+
+/* ------------------------------------------------------------------ */
+/* 11. CarryDrag — 2K18 four-position rework, STILL IN in 2K26.        */
+/*     Positions from the grab (2K25 controls guide, verified):        */
+/*     R1+up Powerbomb, R1+down Cradle, R1+left Fireman's Carry,       */
+/*     R1+right On-The-Shoulder; walk with LS, change position with    */
+/*     RS, slam X, environmental attack Square, throw over ropes       */
+/*     Circle, release R1. Drag: L1+LS from grab, standing or downed;  */
+/*     drains stamina; opponent breaks free after a time (2K26         */
+/*     GamerBlurb guide). Break-free TIME is a BANNON default.         */
+/* ------------------------------------------------------------------ */
+var CARRY_POSITIONS = { up:'powerbomb', down:'cradle', left:'firemans-carry', right:'on-the-shoulder' };
+function initiateCarry(fighter, direction){
+  if (!CARRY_POSITIONS[direction]) return refuse('unknown carry direction ' + direction + ' — up/down/left/right');
+  return { ok:true, carry:{ fighterId: fighter.id, position: CARRY_POSITIONS[direction],
+    sinceSec: fighter.matchClockSec || 0 } };
+}
+function changeCarryPosition(carry, direction){
+  if (!CARRY_POSITIONS[direction]) return refuse('unknown carry direction ' + direction);
+  carry.position = CARRY_POSITIONS[direction];
+  return { ok:true, position: carry.position };
+}
+function carrySlam(carry, landing){
+  /* landing: 'mat' | 'steps' | 'post' | 'table' | 'barricade' |
+     'out-of-ring' — the landing spot the carrier walked to. The
+     CLIP for the slam comes from the 2K26 banks; this only decides. */
+  if (!landing) return refuse('carry slam needs a landing spot');
+  return { ok:true, slammed:true, position: carry.position, landing: landing,
+    note: landing === 'mat' ? 'plain slam' : 'environmental slam — clip needed from 2K26 banks (see lane report gaps)' };
+}
+function createDrag(opts){
+  opts = opts || {};
+  return { ok:true, live:false, sim:true, drag:{
+    dragging: true, elapsedSec: 0,
+    breakFreeAfterSec: opts.breakFreeAfterSec || 6, /* BANNON default */
+    staminaDrainPerSec: 3 /* BANNON default */
+  }};
+}
+function dragTick(drag, dtSec, victimBreaksFree){
+  drag.elapsedSec += dtSec;
+  if (victimBreaksFree || drag.elapsedSec >= drag.breakFreeAfterSec) {
+    drag.dragging = false;
+    return { ok:true, dragging:false, reason: victimBreaksFree ? 'victim broke free' : 'break-free timer expired (2K26: opponent breaks free after a time)' };
+  }
+  return { ok:true, dragging:true, elapsedSec: drag.elapsedSec };
+}
+
+/* ------------------------------------------------------------------ */
+/* 12. CrowdBackstage — STILL IN in 2K26; this is DEPTH, not recovery.*/
+/*     2K26 has the backstage area + mantling + crowd brawl; what it   */
+/*     lacks is the crowd as a WEAPON (Def Jam FFNY design ref: crowd  */
+/*     shove/hold, environment as weapon) and the backstage OMG spots  */
+/*     (removed 2K22 with the old backstage — separate lane). These    */
+/*     are state flags + hooks for the Rapier crowd ring; the crowd    */
+/*     geometry itself is Bannon's, not a 2K pull.                     */
+/* ------------------------------------------------------------------ */
+function crowdShove(fighter, crowdDensity01){
+  /* FFNY: the crowd can shove a fighter back into the fight or hold
+     them. Density comes from the arena's crowd ring (Bannon). */
+  if (crowdDensity01 == null) return refuse('crowd density is required — comes from the arena crowd ring');
+  return { ok:true, shove: crowdDensity01 > 0.5 ? 'crowd shoves fighter back toward the ring' : 'thin crowd — no shove',
+    density: crowdDensity01 };
+}
+function backstageSpotCheck(spotId, availableSpots){
+  /* Backstage OMG spots are a separate lane (ladder/cage); this only
+     checks whether a spot exists in the CURRENT backstage geometry. */
+  if (!availableSpots || availableSpots.indexOf(spotId) < 0)
+    return { ok:false, available:false, reason:'spot ' + spotId + ' is not in the current backstage geometry — rebuild against 2K22+ backstage, do not assume the old one' };
+  return { ok:true, available:true, spot: spotId };
+}
+
+/* ------------------------------------------------------------------ */
+/* 13. Interference — STILL IN in 2K26, GATED. 2K26 forms: Run-In     */
+/*     Payback (summon an ally to ringside, 1v1 only) and Bloodline    */
+/*     Rules (up to 6 run-ins, 3 per side, 2K25). The depth ask is     */
+/*     ungating: free-form interference in any match (manager walk-    */
+/*     down, distraction). No source confirms a free-form system was   */
+/*     ever removed — 'free' is a BANNON option, not a restoration.    */
+/* ------------------------------------------------------------------ */
+function createInterferenceBudget(opts){
+  opts = opts || {};
+  var mode = opts.mode || '2k26-gated';
+  if (mode === '2k26-gated') {
+    /* Bloodline Rules cap: 6 total, 3 per side (2K25, verified). */
+    return { ok:true, budget:{ mode: mode, maxTotal: 6, maxPerSide: 3, usedTotal: 0, usedPerSide: { a: 0, b: 0 } } };
+  }
+  if (mode === 'free') return { ok:true, budget:{ mode: mode, maxTotal: Infinity, maxPerSide: Infinity, usedTotal: 0, usedPerSide: { a: 0, b: 0 } } };
+  return refuse('unknown interference mode ' + mode);
+}
+function runIn(budget, side, kind){
+  /* kind: 'run-in' | 'manager-distraction' | 'ally-summon'. Run-In
+     Payback is 1v1-only in 2K26 — the caller enforces the match-type
+     gate; this enforces the budget. */
+  if (budget.usedTotal >= budget.maxTotal) return refuse('run-in budget exhausted (' + budget.usedTotal + '/' + budget.maxTotal + ')');
+  if (budget.usedPerSide[side] >= budget.maxPerSide) return refuse('side ' + side + ' run-in budget exhausted');
+  budget.usedTotal++; budget.usedPerSide[side]++;
+  return { ok:true, kind: kind, side: side, usedTotal: budget.usedTotal,
+    note: kind === 'manager-distraction' ? 'distraction: ref attention diverted — feeds §9 ref-vision' : 'run-in from the back' };
+}
+
+/* ------------------------------------------------------------------ */
+/* 14. Blood — STILL IN in 2K26 (toggle, off by default in 2K22;      */
+/*     women bleed first in 2K25, women-vs-women only, not intergender */
+/*     — Fightful/Jinks; bruising added 2K25). This brick does NOT     */
+/*     build a blood renderer; it tracks busted-open state + bruising  */
+/*     so First Blood (BANNON_MATCH_ENGINES.firstBloodCheck) and the   */
+/*     2K26 Options `blood` row have a consumer. The engine's          */
+/*     __spawnBlood attribution stays the blood event source.          */
+/* ------------------------------------------------------------------ */
+function createBloodState(opts){
+  opts = opts || {};
+  return { ok:true, live:false, sim:true, blood:{
+    enabled: opts.enabled !== false, bustedOpen: false, bruising: 0,
+    intergender: false, /* 2K25: women bleed in women-vs-women only */
+    bloodEvents: []
+  }};
+}
+function bloodEvent(blood, fighterId, attributed, opts){
+  opts = opts || {};
+  if (!blood.enabled) return { ok:true, win:null, ignored:'blood option off' };
+  if (opts.intergender) return { ok:true, win:null, ignored:'2K25 rule: no blood in intergender matches' };
+  blood.bustedOpen = true;
+  blood.bruising = clamp(blood.bruising + (opts.bruiseAmount || 0.2), 0, 1);
+  blood.bloodEvents.push({ fighterId: fighterId, attributed: !!attributed });
+  if (attributed) return { ok:true, win: fighterId, winCondition:'FirstBlood', bustedOpen:true };
+  return { ok:true, win:null, bustedOpen:true, bruising: blood.bruising };
+}
+
+/* ------------------------------------------------------------------ */
+/* 15. InjuryModel — NEVER existed in 2K. Built from the Wrestling     */
+/*     Empire model (MDickie, decompiled C# in hand, PR #140):         */
+/*     injuries are a random effect of combat; the chance rises with    */
+/*     how much health a SINGLE strike takes; a health-bar portion     */
+/*     flashes red on injury; injuries are per body part with three    */
+/*     severity degrees; Damage Over Time applies AFTER the match so   */
+/*     victory does not become nearly impossible; Injury = short-term  */
+/*     (weeks to recover), Paralysis = cannot stand properly / crawls  */
+/*     to the ring, short- or long-term, chance to recover. Bannon     */
+/*     scope: NO death, NO dismemberment — injuries end matches and    */
+/*     cost weeks, they do not kill. Severity RATES are BANNON         */
+/*     defaults — WE never published the random variables.             */
+/* ------------------------------------------------------------------ */
+var INJURY_PARTS = ['head', 'torso', 'hand-left', 'hand-right', 'leg-left', 'leg-right'];
+var INJURY_SEVERITY = { light: 1, medium: 2, heavy: 3 };
+function createInjuryTracker(opts){
+  opts = opts || {};
+  var severity = opts.severity || 'off';
+  if (['off','we-light','we-realistic'].indexOf(severity) < 0) return refuse('unknown injury severity ' + severity);
+  return { ok:true, live:false, sim:true, injuries:{
+    severity: severity, pain01: 0, /* WE pain 0-10, normalised 0-1 */
+    parts: {}, /* part -> { severity, weeksLeft, paralysed } */
+    postMatchDot: [], /* DoT applied AFTER the match (WE anti-frustration rule) */
+    matchEndingInjury: null
+  }};
+}
+function injuryRoll(inj, fighterId, singleStrikeHpLost01, opts){
+  /* WE rule: chance of injury rises with HP lost by a single strike.
+     Base chance and slope are BANNON defaults. */
+  opts = opts || {};
+  if (inj.severity === 'off') return { ok:true, injured:false, reason:'injury model off' };
+  var base = inj.severity === 'we-realistic' ? 0.08 : 0.02; /* BANNON defaults */
+  var chance = clamp(base + singleStrikeHpLost01 * 0.6, 0, 0.9);
+  var roll = (opts.testRoll != null) ? opts.testRoll : Math.random();
+  if (roll >= chance) {
+    inj.pain01 = clamp(inj.pain01 + singleStrikeHpLost01 * 0.3, 0, 1);
+    return { ok:true, injured:false, pain01: inj.pain01 };
+  }
+  var part = opts.testPart || INJURY_PARTS[Math.floor(Math.random() * INJURY_PARTS.length)];
+  var sev = singleStrikeHpLost01 > 0.6 ? 'heavy' : singleStrikeHpLost01 > 0.3 ? 'medium' : 'light';
+  var weeks = sev === 'heavy' ? 8 : sev === 'medium' ? 4 : 2; /* BANNON recovery weeks */
+  var paralysed = sev === 'heavy' && (part === 'leg-left' || part === 'leg-right' || part === 'head');
+  inj.parts[part] = { severity: sev, weeksLeft: weeks, paralysed: paralysed, fighterId: fighterId };
+  inj.pain01 = clamp(inj.pain01 + 0.4, 0, 1);
+  inj.postMatchDot.push({ part: part, severity: sev, note:'DoT applies after the match (WE rule)' });
+  if (paralysed) inj.matchEndingInjury = { part: part, severity: sev, effect:'cannot stand properly — crawls; match-ending' };
+  return { ok:true, injured:true, part: part, severity: sev, weeksLeft: weeks,
+    paralysed: paralysed, pain01: inj.pain01, flashingRed: true };
+}
+function injuryRecoveryTick(inj, weeksPassed){
+  Object.keys(inj.parts).forEach(function(part){
+    inj.parts[part].weeksLeft -= weeksPassed;
+    if (inj.parts[part].weeksLeft <= 0) delete inj.parts[part];
+  });
+  inj.pain01 = clamp(inj.pain01 - weeksPassed * 0.1, 0, 1);
+  return { ok:true, remaining: inj.parts, pain01: inj.pain01 };
+}
+
+/* ------------------------------------------------------------------ */
+/* 16. MomentumTaunts + Comeback — taunts STILL IN (2K26); buffs are  */
+/*     §6. Momentum: taunts build it; 100% = Signature, 150% =        */
+/*     Finisher (2K20 manual, verified). Wake Up Taunt forces a downed */
+/*     opponent up so a finisher/signature can land. Comeback: full    */
+/*     Ability version last 2K20; 2K22+ it costs the single Payback    */
+/*     slot and was 1v1-gated/broken in multi-man in 2K22 (Dexerto    */
+/*     patch 1.15) — Bannon's '2k20-ability' option restores the full  */
+/*     version AND allows multi-man. Comeback SEQUENCE (the scripted   */
+/*     strike burst) needs clips from the 2K26 banks — this brick only */
+/*     gates the trigger.                                               */
+/* ------------------------------------------------------------------ */
+function createMomentum(){
+  return { ok:true, momentum: 0, /* 0..150 */
+    signatureAt: 100, finisherAt: 150 };
+}
+function tauntMomentum(mom, tauntKind){
+  /* tauntKind: 'crowd' | 'opponent' | 'wake-up'. Gains are BANNON
+     defaults — 2K never published taunt momentum values. */
+  var gain = tauntKind === 'wake-up' ? 5 : tauntKind === 'opponent' ? 8 : 10;
+  mom.momentum = clamp(mom.momentum + gain, 0, 150);
+  return { ok:true, momentum: mom.momentum,
+    signatureReady: mom.momentum >= 100, finisherReady: mom.momentum >= 150 };
+}
+function wakeUpTaunt(downedFighter){
+  if (!downedFighter.down) return refuse('Wake Up Taunt needs a downed opponent');
+  downedFighter.down = false; downedFighter.forcedUp = true;
+  return { ok:true, forcedUp: true, note:'downed opponent forced to their feet — finisher/signature window open' };
+}
+function comebackTrigger(fighter, opts){
+  /* opts: { mode, health01, paybackSlotFree, isMultiMan }.
+     2K22+ rule: costs the single Payback slot, 1v1 only (broken in
+     multi-man). 2K20-ability option: full Ability version, multi-man OK. */
+  opts = opts || {};
+  var mode = opts.mode || '2k26';
+  if (fighter.health01 == null && opts.health01 == null) return refuse('health is required to gate Comeback (trigger: significantly damaged)');
+  var health01 = (opts.health01 != null) ? opts.health01 : fighter.health01;
+  if (health01 > 0.35) return { ok:true, triggered:false, reason:'not damaged enough — Comeback triggers when significantly damaged' };
+  if (mode === '2k26') {
+    if (opts.isMultiMan) return { ok:false, triggered:false, reason:'Comeback is 1v1-gated in the 2K26 form (2K22 multi-man gap, unverified fixed — use 2k20-ability to allow it)' };
+    if (!opts.paybackSlotFree) return { ok:false, triggered:false, reason:'Comeback costs the single Payback slot in the 2K26 form' };
+  }
+  return { ok:true, triggered:true, mode: mode,
+    note:'scripted comeback strike sequence — clips needed from 2K26 banks (see lane report gaps)' };
+}
+
+window.BANNON_GAMEPLAY_SYSTEMS = {
+  createGameplayOptions: createGameplayOptions, GAMEPLAY_OPTION_DEFAULTS: GAMEPLAY_OPTION_DEFAULTS,
+  createReversalBank: createReversalBank, reversalTick: reversalTick,
+  tryReversal: tryReversal, earnReversalStock: earnReversalStock,
+  createStamina: createStamina, staminaTick: staminaTick, workingHoldTick: workingHoldTick,
+  createChainGrapple: createChainGrapple, chainChoose: chainChoose,
+  chainStickTick: chainStickTick, chainBreak: chainBreak,
+  limbFromFacelockDirection: limbFromFacelockDirection,
+  limbFromGroundPosition: limbFromGroundPosition,
+  createBodyDamage: createBodyDamage, applyBodyDamage: applyBodyDamage,
+  bodyDamageHudData: bodyDamageHudData, healBodyPart: healBodyPart,
+  activateBuff: activateBuff, buffTick: buffTick, buffLiftBonus: buffLiftBonus,
+  createSubmissionGame: createSubmissionGame, submissionTick: submissionTick,
+  submissionMashPress: submissionMashPress,
+  createPinGame: createPinGame, pinTick: pinTick, pinAttempt: pinAttempt, pinMashPress: pinMashPress,
+  createCrawlState: createCrawlState, crawlTick: crawlTick, crawlRopeBreak: crawlRopeBreak,
+  refSees: refSees, dirtyPinAttempt: dirtyPinAttempt, ropeBreakSeen: ropeBreakSeen,
+  weightClassOf: weightClassOf, canLift: canLift,
+  initiateCarry: initiateCarry, changeCarryPosition: changeCarryPosition,
+  carrySlam: carrySlam, createDrag: createDrag, dragTick: dragTick,
+  crowdShove: crowdShove, backstageSpotCheck: backstageSpotCheck,
+  createInterferenceBudget: createInterferenceBudget, runIn: runIn,
+  createBloodState: createBloodState, bloodEvent: bloodEvent,
+  createInjuryTracker: createInjuryTracker, injuryRoll: injuryRoll,
+  injuryRecoveryTick: injuryRecoveryTick,
+  createMomentum: createMomentum, tauntMomentum: tauntMomentum,
+  wakeUpTaunt: wakeUpTaunt, comebackTrigger: comebackTrigger
+};
+})();
+</script>
+</body></html>

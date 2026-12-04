@@ -1,0 +1,524 @@
+# Pulled-In Roster — all 481 wrestlers
+
+**The pulled-in cohort, in canon-list order (1–481).** These are the wrestlers pulled into Bannon from the other games (No Mercy / VPW2 / KoC2). Each one either becomes an Off the Top Rope book character or keeps a suggested canon name as a fallback.
+
+## The split — 53 book-matched, 428 fallback
+
+- **53 BOOK-MATCHED.** Approved by Mars 2026-11-19 and wired in PR #122 (`canon/book_identity_assignments.md` — that file is the authority on the matches; this doc lists them for the full-roster picture). Each matched entry below also records its v2 suggested name as the fallback it would have carried if not matched.
+- **428 FALLBACK.** These wrestlers keep their v2 suggested canon names as fallbacks, per Mars's ruling 2026-11-19 (~16:51) — he decides later whether each one keeps its name. That 428 is the 426 never matched plus #9 Akira Taue and #15 Kendo Ka Shin, whose matches were rejected (see below).
+- **★ = developed book character.** A ★ match assigns a wrestler to a book character who already has a real story role (title programs, recurring appearances, a real name). Unflagged matches are to thin filler characters (one-line gimmick, walk-on at most, or name-only Archive Class).
+
+## The two rejected matches
+
+- **#9 Akira Taue → Emmett Redwood.** The proposed match to "Big Dawg" Titus was rejected by Mars 2026-11-19: Titus is Titus O'Neil, based on a real person, not a filler character. A re-match audit checked Taue against the three verified fillers still unmatched (Agent Canuck, Astrid "The Ice Maiden", Lady Rhiannon) and found no genuine fit for a 192 cm / 122 kg power enforcer. Taue keeps Emmett Redwood unless Mars assigns him a book character another way.
+- **#15 Kendo Ka Shin → Ronin Sato.** The proposed match to Sombra Negra was rejected by Mars 2026-11-19: Sombra Negra is Damian Priest, based on a real person, not a filler character. The re-match audit found no genuine fit in the verified-filler pool — closest was Agent Canuck on submission style only, but Canuck is a witty stand-up-comedian rebel with no mask, the opposite of Ka Shin's dark, heelish, deceptive masked style, so it was not proposed. Ka Shin keeps Ronin Sato unless Mars assigns him a book character another way.
+
+Both Titus and Sombra Negra are confirmed real-person-based and never matchable.
+
+## The #170 / #15 duplicate
+
+**#170 ケンドー・カシン is the same person as #15 Kendo Ka Shin** (katakana vs English name — the canon list's dedup missed it). No book match was proposed for #170. Whether the two entries get merged or one gets renamed is pending Mars.
+
+## Fillers still unmatched
+
+Three verified filler book characters have no match and are available for future pulls (2K, Fire Pro, etc.): **Agent Canuck**, **Astrid "The Ice Maiden"** (female), **Lady Rhiannon** (female).
+
+Three more are **uncertain, pending Mars's ruling** on whether they are based on real people — do not match anyone to them until he rules: **Finn "The Priest" Mac** ("Finn" + Irish echoes Finn Bálor; "The Priest" echoes Damian Priest), **The Celtic Fury** ("Celtic Fury" echoes Sheamus's "Celtic Warrior"; "Braveheart Bomb" finisher references William Wallace), **Zenith** (finisher is a Modified Emerald Flowsion — Misawa's signature move). If Mars clears any of them as original, they rejoin the filler pool for future pulls.
+
+## Standing canon commitment — bios, numerology, astrology
+
+Each of the 428 game-only characters (the Numbered / On-Engine group) gets a **bio + numerology + astrology built from its real counterpart's birth data**. Those fields are NOT filled in here — no bios, birth data, numerology, or astrology were invented for this doc. A follow-up program fills them in from the real counterparts' birth data. This doc records the commitment only.
+
+## Roster
+
+Format: entry # · original pulled-in identity · status. BOOK-MATCHED entries give the book character (★ where developed) and the v2 suggested name as fallback. FALLBACK entries give the v2 suggested canon name.
+
+### Section 1 — The Hidden 25 (entries 1–25)
+
+- **1. Jun Izumida** — FALLBACK → Gus Oxley
+- **2. Raven** — FALLBACK → Nevermore
+- **3. Atsushi Onita** — BOOK-MATCHED → Chainmail ★ (fallback: Silas Vane)
+- **4. Jinsei Shinzaki** — BOOK-MATCHED → Grixf ★ (fallback: Ezra Pilgrim)
+- **5. Hiroyoshi Tenzan** — FALLBACK → Rocco Granite
+- **6. Genichiro Tenryu** — BOOK-MATCHED → Ryuji "The Dragon" Tatsu (fallback: Daito Kurogane)
+- **7. Big Show** — FALLBACK → Colossus — *v2 name APPROVED by Mars 2026-11-19*
+- **8. Jun Akiyama** — BOOK-MATCHED → The Silver Blade (fallback: Cade Rampart)
+- **9. Akira Taue** — FALLBACK → Emmett Redwood — *book match REJECTED by Mars 2026-11-19 — "Big Dawg" Titus is Titus O'Neil (real-person-based, never matchable); re-match audit found no genuine fit, so he keeps Emmett Redwood*
+- **10. Bruiser Brody** — BOOK-MATCHED → The Yorkshire Grit (fallback: Bruno Feral)
+- **11. Vader** — FALLBACK → Mammoth — *v2 name APPROVED by Mars 2026-11-19*
+- **12. Kenta Kobashi** — FALLBACK → The Hammer — *Mars's morning pick, pending his ruling*
+- **13. Mitsuharu Misawa** — FALLBACK → Emerald Ace — *Mars's morning pick, pending his ruling*
+- **14. Satoshi Kojima** — FALLBACK → Deke Cannon
+- **15. Kendo Ka Shin** — FALLBACK → Ronin Sato — *book match REJECTED by Mars 2026-11-19 — Sombra Negra is Damian Priest (real-person-based, never matchable); re-match audit found no genuine fit, so he keeps Ronin Sato. Duplicate of #170 (same person)*
+- **16. Kazuo Yamazaki** — BOOK-MATCHED → Kenji "The Masterpiece" Saito ★ (fallback: Vic Scalpel)
+- **17. Masahiro Chono** — FALLBACK → Reno Castellano
+- **18. Shinya Hashimoto** — FALLBACK → Tank Malone
+- **19. Akira Maeda** — BOOK-MATCHED → Masato "The Silent Samurai" Iida ★ (fallback: Soren Voss)
+- **20. Toshiaki Kawada** — BOOK-MATCHED → Machine Tiger ★ (fallback: Slade Mercer)
+- **21. Hayabusa** — BOOK-MATCHED → Rey "La Pluma" Fuego ★ (fallback: Hayden Gale)
+- **22. Mil Mascaras** — BOOK-MATCHED → El Toro de Oro ★ (fallback: Rio Mascaro)
+- **23. Great Sasuke** — FALLBACK → Shadowblade
+- **24. Shinjiro Ohtani** — BOOK-MATCHED → Hikaru "The Storm" Arashi ★ (fallback: Dex Flynn)
+- **25. CIMA** — BOOK-MATCHED → The Aviator (fallback: Rex Coyle)
+
+### Section 2 — VPW2 remainder (entries 26–132)
+
+- **26. 小川良成 (VPW2 slot 1)** — BOOK-MATCHED → Silas "The System" ★ (fallback: Deacon Holt)
+- **27. 馳　浩 (VPW2 slot 6)** — BOOK-MATCHED → Cold Frost ★ (fallback: Alden North)
+- **28. マウナケア・モスマン (VPW2 slot 7)** — FALLBACK → Kimo Ashford
+- **29. 高山善廣 (VPW2 slot 8)** — FALLBACK → Gage Tallis
+- **30. 垣原賢人 (VPW2 slot 9)** — BOOK-MATCHED → Gridlock (fallback: Sal Grinder)
+- **31. ジャイアント馬場 (VPW2 slot 10)** — FALLBACK → Gideon Tallman
+- **32. ボンバー塚本 (VPW2 slot 11)** — FALLBACK → Boomer Walsh
+- **33. ダディ・ファング・Ｊｒ (VPW2 slot 12)** — FALLBACK → Jett Sabre
+- **34. スタン・ハンセン (VPW2 slot 13)** — FALLBACK → "Lariat" Lou Callahan
+- **35. ジョニー・エース (VPW2 slot 15)** — FALLBACK → Ace Delacroix
+- **36. マイク・バートン (VPW2 slot 16)** — FALLBACK → Rye Donovan
+- **37. ジャイアント・キマラ (VPW2 slot 17)** — BOOK-MATCHED → Avalanche (fallback: Bram Massaro)
+- **38. ゲーリー・オブライト (VPW2 slot 19)** — FALLBACK → Duke Rail
+- **39. ジョニー・スミス (VPW2 slot 20)** — BOOK-MATCHED → "The London Broker" Heath (fallback: Cole Forge)
+- **40. テディ・バリー (VPW2 slot 22)** — FALLBACK → Bruin
+- **41. プロフェッサー・キル (VPW2 slot 23)** — FALLBACK → Professor Edwin Killbrew
+- **42. 大森隆男 (VPW2 slot 24)** — FALLBACK → Axel Hatchett
+- **43. 志賀賢太郎 (VPW2 slot 25)** — FALLBACK → Jesse Upchurch
+- **44. 舟越拓郎 (VPW2 slot 27)** — FALLBACK → Dane Ferry
+- **45. 佐久間慶太 (VPW2 slot 28)** — FALLBACK → Drew Anker
+- **46. 小堀茂三 (VPW2 slot 31)** — FALLBACK → Milo Porter
+- **47. 仲本勇太 (VPW2 slot 32)** — FALLBACK → Yuma Brave
+- **48. 長瀬正雄 (VPW2 slot 33)** — FALLBACK → Slim Langford
+- **49. 山田貴史 (VPW2 slot 34)** — FALLBACK → Everest Dunn
+- **50. 大山仲道 (VPW2 slot 35)** — FALLBACK → Pike Masterson
+- **51. アミーゴ稲村 (VPW2 slot 36)** — FALLBACK → Chico Delgado
+- **52. 千葉倫太郎 (VPW2 slot 37)** — FALLBACK → Marty Fix
+- **53. ゴードン・クライ (VPW2 slot 38)** — FALLBACK → Howie Whelan
+- **54. 村田健一 (VPW2 slot 41)** — FALLBACK → Garth Fields
+- **55. ゴロー斉木 (VPW2 slot 43)** — FALLBACK → Brick Saxton
+- **56. スコッチ・バーボン (VPW2 slot 44)** — FALLBACK → Sonny Mashburn
+- **57. クレイジー・ジョーカー (VPW2 slot 45)** — FALLBACK → Danny Jester
+- **58. マスク・ド・デンジャー (VPW2 slot 46)** — FALLBACK → Marco Danger
+- **59. ザ・デスグリーン (VPW2 slot 47)** — FALLBACK → Arlo Arsenic
+- **60. 谷口龍彦 (VPW2 slot 50)** — FALLBACK → Tanner Drake
+- **61. 梶田小次郎 (VPW2 slot 51)** — FALLBACK → Ryo Duello
+- **62. ドクターＪｒ． (VPW2 slot 52)** — FALLBACK → Dr. Felix Marsh
+- **63. ザ・ジャッカル (VPW2 slot 53)** — FALLBACK → Jack Hyde
+- **64. シーザー・マサカド (VPW2 slot 55)** — FALLBACK → Tiberius Quinn
+- **65. 風吹春道 (VPW2 slot 57)** — FALLBACK → Zephyr Okafor
+- **66. 我狼 (VPW2 slot 58)** — FALLBACK → Damon Wolfe
+- **67. 下狼 (VPW2 slot 59)** — FALLBACK → Rudy Wolfe
+- **68. ミキサー鍛冶郎 (VPW2 slot 60)** — FALLBACK → Nate Anvil
+- **69. 竹中雅史 (VPW2 slot 61)** — FALLBACK → Duncan Cane
+- **70. ザ・ラジエター (VPW2 slot 62)** — FALLBACK → Hank Heater
+- **71. ミニ・ドラグーン (VPW2 slot 63)** — FALLBACK → Pip Dragoon
+- **72. テディ・ファング (VPW2 slot 65)** — FALLBACK → Victor Fang
+- **73. スペース・エルウィン (VPW2 slot 68)** — FALLBACK → Orion Bell
+- **74. 無乱難波 (VPW2 slot 69)** — FALLBACK → Pax Delaney
+- **75. ＭＩＣＨＩたかもく (VPW2 slot 70)** — FALLBACK → Wade Roamer
+- **76. エイソン猪下 (VPW2 slot 72)** — FALLBACK → Grady Tusk
+- **77. 納村仁志 (VPW2 slot 73)** — FALLBACK → Joey Scrapiron
+- **78. 高中恒彦 (VPW2 slot 74)** — FALLBACK → Rory Tide
+- **79. グルジャン・タムウェル (VPW2 slot 75)** — FALLBACK → Sampson Rourke
+- **80. ウォルフ・マン (VPW2 slot 76)** — FALLBACK → Remy Lycan
+- **81. カサンドラ・ガリレイ (VPW2 slot 78)** — FALLBACK → Boris Volkov
+- **82. 石塚有司 (VPW2 slot 79)** — FALLBACK → Slate Kavanagh
+- **83. カサンドラ鬼塚 (VPW2 slot 80)** — FALLBACK → Kenji Oni
+- **84. 池波大吾 (VPW2 slot 81)** — FALLBACK → Kai Surge
+- **85. 竹中　充 (VPW2 slot 82)** — FALLBACK → Mikey Cane
+- **86. 辻原嘉幸 (VPW2 slot 83)** — FALLBACK → Dario Cruz
+- **87. 斎藤ナルミ (VPW2 slot 84)** — FALLBACK → Puck Mallory
+- **88. 浦木利克 (VPW2 slot 85)** — FALLBACK → Sterling Vance
+- **89. 滝橋芳信 (VPW2 slot 86)** — FALLBACK → Rainier Cascade
+- **90. 須崎ひかる (VPW2 slot 87)** — FALLBACK → Lucian Day
+- **91. ラガー綿内 (VPW2 slot 88)** — FALLBACK → Colton Ruckman
+- **92. ボウ・ラッセン (VPW2 slot 89)** — FALLBACK → "Handsome" Hugo Vale
+- **93. セイラ・シュミット (VPW2 slot 90)** — FALLBACK → Moses Stiles
+- **94. 高間宣弘 (VPW2 slot 91)** — FALLBACK → Chase Poster
+- **95. 笹木場一成 (VPW2 slot 92)** — FALLBACK → Reed Cassidy
+- **96. マイク・ケアンズ (VPW2 slot 93)** — FALLBACK → Blaze Madsen
+- **97. ニクソン・ブレイシー (VPW2 slot 94)** — FALLBACK → Thaddeus Ballot
+- **98. アンディ・ザ・ギガント (VPW2 slot 95)** — BOOK-MATCHED → The Titan (fallback: Behemoth)
+- **99. アステカ・ドラグーン (VPW2 slot 96)** — FALLBACK → Kukulkan
+- **100. アブダラ・ザ・ボッチャー (VPW2 slot 97)** — FALLBACK → Mort Sweeney
+- **101. オリジナルＡ (VPW2 slot 98)** — FALLBACK → Marcus Reyes
+- **102. オリジナルＢ (VPW2 slot 99)** — FALLBACK → Jagger Sloane
+- **103. オリジナルＣ (VPW2 slot 100)** — FALLBACK → Wreckage
+- **104. オリジナルＤ (VPW2 slot 101)** — FALLBACK → Luis Vega
+- **105. オリジナルＥ (VPW2 slot 102)** — FALLBACK → "Bulldozer" Benny Dugan
+- **106. オリジナルＦ (VPW2 slot 103)** — FALLBACK → Vinnie Caruso
+- **107. オリジナルＧ (VPW2 slot 104)** — FALLBACK → Bedlam
+- **108. オリジナルＨ (VPW2 slot 105)** — FALLBACK → Otto Kessler
+- **109. オリジナルＩ (VPW2 slot 106)** — FALLBACK → Boyd Hollis
+- **110. オリジナルＪ (VPW2 slot 107)** — FALLBACK → "Lightning" Leo Frost
+- **111. オリジナルＫ (VPW2 slot 108)** — FALLBACK → Amos Beckett
+- **112. オリジナルＬ (VPW2 slot 109)** — FALLBACK → Torpedo
+- **113. オリジナルＭ (VPW2 slot 110)** — FALLBACK → Dmitri Sokolov
+- **114. オリジナルＮ (VPW2 slot 111)** — FALLBACK → Harlan Boone
+- **115. オリジナルＯ (VPW2 slot 112)** — FALLBACK → "Midnight" Miles Serrano
+- **116. オリジナルＰ (VPW2 slot 113)** — FALLBACK → Fabian Locke
+- **117. オリジナルＡ (VPW2 slot 114)** — FALLBACK → Gale
+- **118. オリジナルＢ (VPW2 slot 115)** — FALLBACK → Yusuf Demir
+- **119. オリジナルＣ (VPW2 slot 116)** — FALLBACK → Barnaby Wexler
+- **120. オリジナルＤ (VPW2 slot 117)** — FALLBACK → "Concrete" Carl Braddock
+- **121. オリジナルＥ (VPW2 slot 118)** — FALLBACK → Orlando Fuentes
+- **122. オリジナルＦ (VPW2 slot 119)** — FALLBACK → Uproar
+- **123. オリジナルＧ (VPW2 slot 120)** — FALLBACK → Stellan Marlowe
+- **124. オリジナルＨ (VPW2 slot 121)** — FALLBACK → Marv Deluca
+- **125. オリジナルＩ (VPW2 slot 122)** — FALLBACK → "Showtime" Simon Pryce
+- **126. オリジナルＪ (VPW2 slot 123)** — FALLBACK → Terrence Ashby
+- **127. オリジナルＫ (VPW2 slot 124)** — FALLBACK → Maelstrom
+- **128. オリジナルＬ (VPW2 slot 125)** — FALLBACK → Kenzo Mori
+- **129. オリジナルＭ (VPW2 slot 126)** — FALLBACK → Declan O'Brien
+- **130. オリジナルＮ (VPW2 slot 127)** — FALLBACK → "Rocket" Robbie Lane
+- **131. オリジナルＯ (VPW2 slot 128)** — FALLBACK → Emilio Navarro
+- **132. オリジナルＰ (VPW2 slot 129)** — FALLBACK → Monolith
+
+### Section 3 — KoC2 new faces (entries 133–481)
+
+- **133. マスク・ド・パンサー�V (KoC2)** — FALLBACK → Vance Pard
+- **134. マスク・ド・パンサー�W (KoC2)** — FALLBACK → Wade Pard
+- **135. えぼすさん (KoC2)** — FALLBACK → Lucky Finn
+- **136. おいしんぼ仮面 (KoC2)** — FALLBACK → Umami Kid
+- **137. かっぱ (KoC2)** — BOOK-MATCHED → The Kraken (fallback: Kappa Kid)
+- **138. くま (KoC2)** — FALLBACK → Kodiak
+- **139. ひょう (KoC2)** — FALLBACK → Amur
+- **140. アイアン・ブラスター (KoC2)** — BOOK-MATCHED → Iron Tusk (fallback: Ike Cannon)
+- **141. アステカ・ジュニア (KoC2)** — BOOK-MATCHED → The Luchador (fallback: Sol Marquez)
+- **142. アックス・ドゥガン (KoC2)** — FALLBACK → Hatchet Doyle
+- **143. アブドル・ザ・デンジャー (KoC2)** — FALLBACK → Rex Hazard
+- **144. アンドレィ・ジルバ (KoC2)** — FALLBACK → Vanya Kovac
+- **145. ウイニング亀村 (KoC2)** — FALLBACK → Toby Terrapin
+- **146. ウォルフ・バーン (KoC2)** — BOOK-MATCHED → Pyro (fallback: Blaze Wolford)
+- **147. エイジ・ナコタ (KoC2)** — BOOK-MATCHED → Chief Red Cloud (fallback: Coyote Cole)
+- **148. エドワード・アイフル (KoC2)** — FALLBACK → Gus Ironwood
+- **149. エル・サムライ (KoC2)** — FALLBACK → Ronin
+- **150. オオカミ (KoC2)** — FALLBACK → Fenrir
+- **151. オッキー沖田 (KoC2)** — FALLBACK → Ollie Underwood
+- **152. カサ黒師無双 (KoC2)** — FALLBACK → Kuro Kage
+- **153. カズ・ハヤシ (KoC2)** — FALLBACK → Trey Grove
+- **154. カリー・マスク (KoC2)** — FALLBACK → Tikka Masala
+- **155. カルロス・クラウザー (KoC2)** — FALLBACK → Klaus Voss
+- **156. カルロス・ヒューストン (KoC2)** — FALLBACK → Cosmo Reyes
+- **157. キング・アダモ (KoC2)** — FALLBACK → Adam Crown
+- **158. キング・ジョー (KoC2)** — FALLBACK → Joey Royale
+- **159. キース・ラーニング (KoC2)** — FALLBACK → Les Tome
+- **160. ギガンテス (KoC2)** — FALLBACK → Jotun
+- **161. ギャランドゥー・リベラ (KoC2)** — FALLBACK → Garland Rivers
+- **162. クリントン・Ｌ・ジョンソン (KoC2)** — BOOK-MATCHED → The Patriot (fallback: Prez Landry)
+- **163. グラン・マリポーサ (KoC2)** — FALLBACK → Flutter Byrd
+- **164. グレート・ムタ (KoC2)** — FALLBACK → Malachi Hood
+- **165. グレート司馬 (KoC2)** — FALLBACK → Akita Ridge
+- **166. ケイン・ハーロック (KoC2)** — FALLBACK → Rover Harlow
+- **167. ケリー・テキサン (KoC2)** — FALLBACK → Tex Callahan
+- **168. ケリー・ボギー (KoC2)** — FALLBACK → Bayou Beaumont
+- **169. ケンタウロ・ボヘミア (KoC2)** — FALLBACK → Chet Centaur
+- **170. ケンドー・カシン (KoC2)** — FALLBACK → Shinai Kato — *duplicate of #15 Kendo Ka Shin (same person — katakana vs English name); merge/rename pending Mars*
+- **171. ゴールデンハンマー (KoC2)** — BOOK-MATCHED → Hammer (of the Bash Brothers) (fallback: Auric Mallet)
+- **172. サクソン春樹 (KoC2)** — FALLBACK → Saxon Harwood
+- **173. サム・ポップ (KoC2)** — FALLBACK → Fizz Pop
+- **174. サル (KoC2)** — FALLBACK → Jocko Vine
+- **175. ザ・グラジエーター (KoC2)** — FALLBACK → Spartan Cross
+- **176. ザ・プレデター (KoC2)** — BOOK-MATCHED → The Widowmaker (fallback: Apex Hunt)
+- **177. ザ・ミステリアス・カグラ (KoC2)** — FALLBACK → Ritual Sato
+- **178. ジェット (KoC2)** — FALLBACK → Jett Lawson
+- **179. ジェネラル・ボルドー (KoC2)** — FALLBACK → Claret Duval
+- **180. ジミー・ミラン (KoC2)** — FALLBACK → Gino Vogue
+- **181. ジム・スティール (KoC2)** — FALLBACK → Jack Steel
+- **182. ジャイアント・ロシュモフ (KoC2)** — FALLBACK → Ruslan Kirov
+- **183. ジャクソン・フレージア (KoC2)** — FALLBACK → Jesse Bloom
+- **184. ジャマール (KoC2)** — BOOK-MATCHED → Akon "The Warrior" (fallback: Jamboree Jones)
+- **185. ジョシュ・バーネット (KoC2)** — FALLBACK → Barnaby Barnes
+- **186. ジョン・ピース (KoC2)** — FALLBACK → Pax Mercer
+- **187. ジョージ・ハインズ (KoC2)** — FALLBACK → G-Man
+- **188. スコット・ノートン (KoC2)** — FALLBACK → North Sterling
+- **189. スコーピオ (KoC2)** — FALLBACK → Stinger Reed
+- **190. スター・バイソン (KoC2)** — FALLBACK → Stampede Starr
+- **191. スティル・ジェイムス (KoC2)** — FALLBACK → Still Waters
+- **192. スティーブ・コリノ (KoC2)** — FALLBACK → Coroner Cruz
+- **193. スモール・スタミナ (KoC2)** — FALLBACK → Piston Pete
+- **194. セイバー (KoC2)** — FALLBACK → Cutlass Vega
+- **195. タイガー服部 (KoC2)** — FALLBACK → Bengal Briggs
+- **196. ダイナミック・キッド (KoC2)** — BOOK-MATCHED → Cruz (fallback: Dynamo Diaz)
+- **197. ダン・ダダーン (KoC2)** — FALLBACK → Dada Dane
+- **198. チャップス丸藤　正道１ (KoC2)** — FALLBACK → Buckskin Marlow
+- **199. チャップス丸藤　正道２ (KoC2)** — FALLBACK → Rawhide Marlow
+- **200. チョータ・ポポビッチ (KoC2)** — FALLBACK → Parish Dunn
+- **201. チーター・カール (KoC2)** — BOOK-MATCHED → Vortex (fallback: Fleet Foster)
+- **202. ツノ天山　広吉 (KoC2)** — FALLBACK → Oni
+- **203. テングカイザー (KoC2)** — FALLBACK → Karasu
+- **204. ディック・スレンダー (KoC2)** — FALLBACK → Slim Rourke
+- **205. ディー・ロウ・ブラウン (KoC2)** — BOOK-MATCHED → Captain Unity (fallback: Low Rider)
+- **206. デルタ (KoC2)** — FALLBACK → Triton
+- **207. トミー・ボンバー (KoC2)** — FALLBACK → Fuse Fallon
+- **208. トム・ハワード (KoC2)** — FALLBACK → Howitzer Hale
+- **209. ドン・アンダーソン (KoC2)** — FALLBACK → Capo Marchetti
+- **210. ドン・ローガン (KoC2)** — FALLBACK → Lumber Jack
+- **211. ナイト・ブラスター (KoC2)** — BOOK-MATCHED → Voltage (fallback: Nate Cannon)
+- **212. ニクソン・ステイシー (KoC2)** — FALLBACK → Nix Stacy
+- **213. ネイマン・ショーンズ (KoC2)** — FALLBACK → Shine Bright
+- **214. ネモ (KoC2)** — FALLBACK → Nobody "The Man From Nowhere" — *v2 name LIKED by Mars 2026-11-19 — "about the best one"*
+- **215. ハイチ (KoC2)** — FALLBACK → Creole Storm
+- **216. ハシフ・カーン (KoC2)** — BOOK-MATCHED → The Ghost of Lahore (fallback: Steppe Khan)
+- **217. ハシフ・カーン帽子 (KoC2)** — FALLBACK → Topper Khan
+- **218. ハリー・テキサンＪｒ． (KoC2)** — FALLBACK → Lil Tex Callahan
+- **219. ハンク・フォレスト (KoC2)** — FALLBACK → Timber Wolfe
+- **220. ハンター五条 (KoC2)** — FALLBACK → Tracker Vance
+- **221. バット・サファリ (KoC2)** — FALLBACK → Echo Vane
+- **222. バッファロー・ルイス (KoC2)** — FALLBACK → Biff Holloway
+- **223. バンダナ佐々木　健介 (KoC2)** — FALLBACK → Bandit Bamboo
+- **224. バードマスク (KoC2)** — FALLBACK → Kestrel
+- **225. パワー・ウォリアー (KoC2)** — FALLBACK → Brute Force
+- **226. ヒロ斎藤 (KoC2)** — FALLBACK → Hero Tanaka
+- **227. ビクトリー武蔵 (KoC2)** — FALLBACK → Victor Daisho
+- **228. ビッグベア・ワイリー (KoC2)** — BOOK-MATCHED → Unit URSUS (fallback: Grizzly Paw)
+- **229. ビッグ・ザ・グレート・ブル (KoC2)** — FALLBACK → Longhorn Luke
+- **230. ビッグ・ジョン・テンタ (KoC2)** — BOOK-MATCHED → The Sumo (fallback: Big Top Tanner)
+- **231. ビッグ・スタミナ (KoC2)** — FALLBACK → Marathon Mack
+- **232. ブキャナン (KoC2)** — FALLBACK → Buckshot Baker
+- **233. ブラック・キャット (KoC2)** — FALLBACK → Hex Jinx
+- **234. ブラック・タイガー (KoC2)** — FALLBACK → Onyx Stripe
+- **235. ブランチ・ノルディック (KoC2)** — FALLBACK → Birch Larsen
+- **236. ブリッツ・フォン・エルリック (KoC2)** — BOOK-MATCHED → Blitz (fallback: Donner Blitz)
+- **237. ブルー・ウルフ (KoC2)** — FALLBACK → Cobalt Frost
+- **238. ブレンダン・クランク (KoC2)** — FALLBACK → Crank Casey
+- **239. ブレンダン・ダイモス (KoC2)** — FALLBACK → Dread Moon
+- **240. ブレード・ハヤテ (KoC2)** — FALLBACK → Gale Kaze
+- **241. ヘッド・ステイシー (KoC2)** — FALLBACK → Chief Stacy
+- **242. ヘラクレス・アレビン (KoC2)** — FALLBACK → Herc Labors
+- **243. ヘラクレス大月 (KoC2)** — FALLBACK → Atlas Skye
+- **244. ベイク・ゲルハルト (KoC2)** — FALLBACK → Oven Mitt
+- **245. ベイビー・バッドエッジ (KoC2)** — FALLBACK → Rascal Riot
+- **246. ベーム・シュトゥルム (KoC2)** — FALLBACK → Tempest Bauer
+- **247. ホーネット・ゴースト (KoC2)** — FALLBACK → Vic Hornet
+- **248. ボス・ドッケン (KoC2)** — FALLBACK → Boss Dock
+- **249. ボーン・クライ (KoC2)** — FALLBACK → Rattle Bones
+- **250. ポール・サバンナ (KoC2)** — FALLBACK → Pampas King
+- **251. マイク・アント (KoC2)** — FALLBACK → Mighty Mite
+- **252. マイク・オールマン (KoC2)** — FALLBACK → Johnny Alltrades
+- **253. マイク・ベアー (KoC2)** — FALLBACK → Ursus Cave
+- **254. マイティ井上 (KoC2)** — FALLBACK → Milo Wellspring
+- **255. マサ・サイトー (KoC2)** — BOOK-MATCHED → Chainlink (fallback: Righteous Yamada)
+- **256. マスカラ・イーグル (KoC2)** — BOOK-MATCHED → The Luchador Twins (fallback: Talon Eagle)
+- **257. マスカラ・イーグルＪｒ． (KoC2)** — BOOK-MATCHED → The Luchador Twins (fallback: Fletch Eagle)
+- **258. マスカラ・コンドル (KoC2)** — FALLBACK → Andean Condor
+- **259. マスク・ド・パンサー (KoC2)** — FALLBACK → Obsidian Pard
+- **260. マスター・トーゴー (KoC2)** — FALLBACK → Sensei
+- **261. マッスル・モンスター (KoC2)** — BOOK-MATCHED → Shackle IV "Tank" (fallback: Bulk Brawn)
+- **262. マッド・タイガー (KoC2)** — BOOK-MATCHED → Unit TIGER (fallback: Rabid Fang)
+- **263. ミクロ・プロポリス (KoC2)** — BOOK-MATCHED → Lil Bill (fallback: Drone Hive)
+- **264. ミスターフェイク (KoC2)** — FALLBACK → Faux Pas
+- **265. ミステリーマン (KoC2)** — BOOK-MATCHED → The Silent Guard (fallback: Enigma)
+- **266. ムタグレーズキン (KoC2)** — FALLBACK → Ash Hood
+- **267. ムタスパイダーズキン (KoC2)** — FALLBACK → Weaver Hood
+- **268. ムタズキン (KoC2)** — FALLBACK → Rook Hood
+- **269. ムタドクロズキン (KoC2)** — FALLBACK → Calavera Hood
+- **270. ムタメカズキン (KoC2)** — FALLBACK → Chrome Hood
+- **271. ムハンマド・ダリ (KoC2)** — FALLBACK → Crescent Moon
+- **272. モハメド・ヨネ (KoC2)** — FALLBACK → Golden Grain
+- **273. ライアン・ステイシー (KoC2)** — FALLBACK → Rye Stacy
+- **274. ライオン (KoC2)** — BOOK-MATCHED → The Lion of Punjab (fallback: Leo Roark)
+- **275. ライダーマスク (KoC2)** — FALLBACK → Saddle Tramp
+- **276. ラッシャー木村 (KoC2)** — FALLBACK → Surge Tide
+- **277. ランドル・ロビィコフ (KoC2)** — FALLBACK → Ruble Kostov
+- **278. ランマル (KoC2)** — FALLBACK → Squire Ran
+- **279. リカルド・マローナ (KoC2)** — FALLBACK → Maroon Bello
+- **280. リチャード・スリンガー (KoC2)** — FALLBACK → Sixgun Smith
+- **281. リック　西城 (KoC2)** — FALLBACK → West Castle
+- **282. ルガール・ロブハンキン (KoC2)** — FALLBACK → Regal Robb
+- **283. レオモンド・スパイキー (KoC2)** — BOOK-MATCHED → Spike (of the Bash Brothers) (fallback: Thorn Mane)
+- **284. レッドシューズ海野 (KoC2)** — FALLBACK → Ruby Shoes
+- **285. レッドデビル・パスカ (KoC2)** — FALLBACK → Vermilion Imp
+- **286. レビン・ガッシュ (KoC2)** — FALLBACK → Bolt Cutter
+- **287. ロシアンエンペラー・ピョートル (KoC2)** — FALLBACK → Tsar Scepter
+- **288. ロナウド・トバル (KoC2)** — FALLBACK → Striker Santos
+- **289. ワイルド・ファントム (KoC2)** — FALLBACK → Feral Boone
+- **290. ワルサーＫＹＯＴＯ (KoC2)** — FALLBACK → Kyoto
+- **291. ヴァイティング・パイソン (KoC2)** — BOOK-MATCHED → Viper (The Scavenger) (fallback: Coil Asp)
+- **292. ヴァンサック・アシッド (KoC2)** — FALLBACK → Acid Tongue
+- **293. ヴォイス・ステイシー (KoC2)** — FALLBACK → Vox Stacy
+- **294. 下山　龍飛 (KoC2)** — BOOK-MATCHED → Red Dragon (fallback: Dragon Flynn)
+- **295. 中嶋　勝彦 (KoC2)** — BOOK-MATCHED → The Shaolin Shadow (fallback: Isle Prince)
+- **296. 中西　学 (KoC2)** — BOOK-MATCHED → The Great White North (fallback: Scholar West)
+- **297. 中邑　真輔 (KoC2)** — BOOK-MATCHED → Raja "The Ascendant" (fallback: Hamlet True)
+- **298. 丸藤　正道 (KoC2)** — FALLBACK → Wisteria Vale
+- **299. 井上　亘 (KoC2)** — BOOK-MATCHED → "Slick" Willy (fallback: Ford Wells)
+- **300. 井上　亘マスク (KoC2)** — FALLBACK → Veil Wells
+- **301. 井上　雅央 (KoC2)** — FALLBACK → Mason Wells
+- **302. 仮面小島　聡 (KoC2)** — FALLBACK → Incognito
+- **303. 仲田　龍 (KoC2)** — FALLBACK → Draco Field
+- **304. 会津　義幸 (KoC2)** — FALLBACK → Fortune Road
+- **305. 佐々木　健介 (KoC2)** — FALLBACK → Kenji Bamboo
+- **306. 佐々木　有生 (KoC2)** — FALLBACK → Seiji Bamboo
+- **307. 佐々木　義人 (KoC2)** — BOOK-MATCHED → "Hardcore" Harry (fallback: Yoshio Bamboo)
+- **308. 佐岳　雅之 (KoC2)** — FALLBACK → Knox Summit
+- **309. 佐川　哲 (KoC2)** — FALLBACK → Colt Rivers
+- **310. 佐藤　耕平 (KoC2)** — FALLBACK → Rustin Plow
+- **311. 佐野　巧真 (KoC2)** — FALLBACK → Truett Craft
+- **312. 侍 (KoC2)** — FALLBACK → Ronin Kaze
+- **313. 保坂　秀樹 (KoC2)** — FALLBACK → Timber Locke
+- **314. 保永　昇男 (KoC2)** — FALLBACK → Asher Rise
+- **315. 倉仲　武博 (KoC2)** — FALLBACK → Cole Arsenal
+- **316. 冴刃　明 (KoC2)** — FALLBACK → Keene Blade
+- **317. 力皇　猛 (KoC2)** — FALLBACK → Rex Ironfist
+- **318. 吉江　豊 (KoC2)** — FALLBACK → Hoss Bounty
+- **319. 和田　京平 (KoC2)** — FALLBACK → Metro Maddox
+- **320. 和田　城功 (KoC2)** — FALLBACK → Duncan Castle
+- **321. 國奥　麒樹真 (KoC2)** — FALLBACK → Kirin
+- **322. 土方　隆司 (KoC2)** — FALLBACK → Gage Terra
+- **323. 坂口　征二 (KoC2)** — FALLBACK → Vance Conquest
+- **324. 坂田　亘 (KoC2)** — FALLBACK → Longarm
+- **325. 外道 (KoC2)** — FALLBACK → Apostate
+- **326. 大坪　一樹 (KoC2)** — FALLBACK → Sequoia Holt
+- **327. 大谷　晋二郎 (KoC2)** — FALLBACK → Drake Vanguard
+- **328. 天山　広吉 (KoC2)** — FALLBACK → Zenith
+- **329. 天龍　源一郎 (KoC2)** — FALLBACK → Wyrm
+- **330. 太陽ケア (KoC2)** — FALLBACK → Sol Braddock
+- **331. 奥村　茂雄 (KoC2)** — FALLBACK → Deacon Root
+- **332. 女子レスラー (KoC2)** — BOOK-MATCHED → Tightrope (Jayda Neeley) (fallback: Bryn Shield)
+- **333. 宇和野　貴史 (KoC2)** — FALLBACK → Void
+- **334. 宇宙人 (KoC2)** — FALLBACK → Xeno
+- **335. 安田　忠夫 (KoC2)** — FALLBACK → Loyal Brandt
+- **336. 安藤　障二 (KoC2)** — FALLBACK → Blockade
+- **337. 宝坂　大志 (KoC2)** — FALLBACK → Bullion
+- **338. 室田　鉄彦 (KoC2)** — FALLBACK → Gideon Irons
+- **339. 宮本　和志 (KoC2)** — FALLBACK → Cyrus Temple
+- **340. 富豪２夢路 (KoC2)** — BOOK-MATCHED → The Finance Demon (fallback: Tycoon Tate)
+- **341. 対ヘビー級用ライガー (KoC2)** — FALLBACK → Tempest
+- **342. 小原　道由 (KoC2)** — FALLBACK → Pilgrim
+- **343. 小島　聡 (KoC2)** — FALLBACK → Pocket Boone
+- **344. 小林　邦昭 (KoC2)** — FALLBACK → Country Slade
+- **345. 小笠原　和彦 (KoC2)** — FALLBACK → Kasa
+- **346. 山宮　恵一郎 (KoC2)** — FALLBACK → Sanctum
+- **347. 山崎　一夫 (KoC2)** — FALLBACK → Bluff
+- **348. 山本　小鉄 (KoC2)** — FALLBACK → Tetsu
+- **349. 山本　尚文 (KoC2)** — FALLBACK → August Vale
+- **350. 山笠Ｚ”信介 (KoC2)** — FALLBACK → Matsuri
+- **351. 崔　リョウジ (KoC2)** — FALLBACK → Dae Striker
+- **352. 嵐 (KoC2)** — FALLBACK → Squall
+- **353. 川畑　輝鎮 (KoC2)** — FALLBACK → Levee
+- **354. 帽子カリー・マスク (KoC2)** — FALLBACK → Masala
+- **355. 平井　伸和 (KoC2)** — FALLBACK → Flatline
+- **356. 平田　淳嗣 (KoC2)** — FALLBACK → Prairie
+- **357. 廣戸　聡一 (KoC2)** — FALLBACK → Gates Porter
+- **358. 後月　正成 (KoC2)** — FALLBACK → Moonrise
+- **359. 後藤　洋央紀 (KoC2)** — FALLBACK → Flank
+- **360. 後藤　達俊 (KoC2)** — FALLBACK → Apex
+- **361. 怒乱　音羽 (KoC2)** — FALLBACK → Rage Chord
+- **362. 愚零斗孤士 (KoC2)** — FALLBACK → Lone Rook
+- **363. 愚零斗孤士ズキン (KoC2)** — FALLBACK → Hooded Rook
+- **364. 成瀬　昌由 (KoC2)** — FALLBACK → Risen
+- **365. 斎藤　彰俊 (KoC2)** — FALLBACK → Clean Slate
+- **366. 明田　幸三 (KoC2)** — FALLBACK → Harlan Brightfield
+- **367. 星川　尚浩 (KoC2)** — FALLBACK → River Starr
+- **368. 星野　勘太郎 (KoC2)** — FALLBACK → Starling
+- **369. 暁 (KoC2)** — FALLBACK → Daybreak
+- **370. 木原　文人 (KoC2)** — FALLBACK → Deke Sawyer
+- **371. 木戸　修 (KoC2)** — FALLBACK → Barlow Woodgate
+- **372. 木村　健悟 (KoC2)** — FALLBACK → Burl Oak
+- **373. 本田　多聞 (KoC2)** — FALLBACK → North Warden
+- **374. 本間　朋晃 (KoC2)** — FALLBACK → Keystone
+- **375. 杉浦　貴 (KoC2)** — FALLBACK → Cedar
+- **376. 村上　和成 (KoC2)** — FALLBACK → Hamlet
+- **377. 松木　光次郎 (KoC2)** — FALLBACK → Evergreen
+- **378. 柏田　一樹 (KoC2)** — FALLBACK → Dale Oakwood
+- **379. 柳澤　龍志 (KoC2)** — FALLBACK → Draco Wicker
+- **380. 柴田　勝頼 (KoC2)** — FALLBACK → Kindle
+- **381. 桜木“ジェット”旅人 (KoC2)** — FALLBACK → Jet Sakura
+- **382. 梨田　秀吉 (KoC2)** — FALLBACK → Nashi
+- **383. 梶井　直久 (KoC2)** — FALLBACK → Scull
+- **384. 梶原　丈 (KoC2)** — FALLBACK → Coxswain
+- **385. 梶田　ミツル (KoC2)** — FALLBACK → Paddle Creek
+- **386. 梶田　政之 (KoC2)** — FALLBACK → Ferryman
+- **387. 棚橋　弘至 (KoC2)** — FALLBACK → Sky Bridge
+- **388. 森嶋　猛 (KoC2)** — FALLBACK → Forest Isle
+- **389. 楠田　政美 (KoC2)** — FALLBACK → Camphor
+- **390. 榊　四五朗 (KoC2)** — FALLBACK → Sakaki
+- **391. 横井　宏考 (KoC2)** — FALLBACK → Sidewinder
+- **392. 橋　誠 (KoC2)** — FALLBACK → True Bridge
+- **393. 橋本　真也 (KoC2)** — FALLBACK → Pylon
+- **394. 橋本　真也ハチマキ１ (KoC2)** — FALLBACK → Hachi One
+- **395. 橋本　真也ハチマキ２ (KoC2)** — FALLBACK → Hachi Two
+- **396. 武藤　敬司 (KoC2)** — FALLBACK → Wisteria Creed
+- **397. 永源　遙 (KoC2)** — FALLBACK → Eternal Spring
+- **398. 永田　裕志 (KoC2)** — FALLBACK → Ever Field
+- **399. 池田　大輔 (KoC2)** — FALLBACK → Still Pond
+- **400. 沖田　勝志 (KoC2)** — FALLBACK → Offshore
+- **401. 河山　龍次 (KoC2)** — FALLBACK → River Dragon
+- **402. 河本　信宏 (KoC2)** — FALLBACK → Headwaters
+- **403. 河野　真幸 (KoC2)** — FALLBACK → Floodplain
+- **404. 浅子　覚 (KoC2)** — FALLBACK → Shallow Ford
+- **405. 渋谷　修身 (KoC2)** — FALLBACK → Bitter Valley
+- **406. 渕　正信 (KoC2)** — FALLBACK → Deep Eddy
+- **407. 火野　まさる (KoC2)** — FALLBACK → Scorch
+- **408. 獣神サンダー・ライガー (KoC2)** — FALLBACK → Thunderbeast
+- **409. 獣神サンダー・ライガーＶｅｒ２ (KoC2)** — FALLBACK → Thunderbeast Reborn
+- **410. 田中　将斗 (KoC2)** — FALLBACK → Center Field
+- **411. 田中　秀和 (KoC2)** — FALLBACK → Prime Field
+- **412. 田中　稔 (KoC2)** — FALLBACK → Harvest Moon
+- **413. 田口　隆祐 (KoC2)** — FALLBACK → Portal
+- **414. 田山　正雄 (KoC2)** — FALLBACK → Terrace Hill
+- **415. 田村　潔司 (KoC2)** — FALLBACK → Rustic Fields
+- **416. 白鬼 (KoC2)** — FALLBACK → White Oni
+- **417. 百田　光雄 (KoC2)** — FALLBACK → Hundred Fields
+- **418. 真壁　伸也 (KoC2)** — FALLBACK → True Wall
+- **419. 真田　伸久 (KoC2)** — FALLBACK → Verity Field
+- **420. 矢吹　光世 (KoC2)** — FALLBACK → Wind Arrow
+- **421. 矢野　通 (KoC2)** — FALLBACK → Field Arrow
+- **422. 石井　智宏 (KoC2)** — FALLBACK → Granite Well
+- **423. 石原　冬威 (KoC2)** — FALLBACK → Winter Stone
+- **424. 石狩　太一 (KoC2)** — FALLBACK → Flint Hunter
+- **425. 神崎　仁水 (KoC2)** — FALLBACK → Divine Cape
+- **426. 空手家 (KoC2)** — FALLBACK → Empty Hand
+- **427. 竹村　豪氏 (KoC2)** — FALLBACK → Bamboo
+- **428. 船木　誠勝 (KoC2)** — FALLBACK → Shipwright
+- **429. 荒谷　望誉 (KoC2)** — FALLBACK → Rough Valley
+- **430. 菊地　毅 (KoC2)** — FALLBACK → Kiku
+- **431. 菊田　早苗 (KoC2)** — FALLBACK → Sprout
+- **432. 葛西　純 (KoC2)** — FALLBACK → Kudzu
+- **433. 藤波　辰巳 (KoC2)** — FALLBACK → Dragon Wave
+- **434. 藤波　辰爾 (KoC2)** — FALLBACK → Wisteria Wave
+- **435. 蝶野　正洋 (KoC2)** — FALLBACK → Summer Butterfly
+- **436. 西村　修 (KoC2)** — FALLBACK → West Village
+- **437. 西永　秀一 (KoC2)** — FALLBACK → Eternal West
+- **438. 観月　みつる (KoC2)** — FALLBACK → Moonwatcher
+- **439. 観月　慶三 (KoC2)** — FALLBACK → Moongazer
+- **440. 謙吾 (KoC2)** — FALLBACK → Humble Meek
+- **441. 豊田　みつる (KoC2)** — FALLBACK → Fertile Field
+- **442. 越中　詩郎 (KoC2)** — FALLBACK → Border Cross
+- **443. 近藤　有己 (KoC2)** — FALLBACK → Creeper
+- **444. 邪道 (KoC2)** — FALLBACK → Wicked Path
+- **445. 郷野　聡寛 (KoC2)** — FALLBACK → Home Field
+- **446. 野上　彰 (KoC2)** — FALLBACK → High Field
+- **447. 野川　裕也 (KoC2)** — FALLBACK → Field River
+- **448. 金丸　義信 (KoC2)** — FALLBACK → Gold Circle
+- **449. 金城　久志 (KoC2)** — FALLBACK → Gold Castle
+- **450. 金本　浩二 (KoC2)** — FALLBACK → Gold Root
+- **451. 鈴木　みのる (KoC2)** — FALLBACK → Ring Bell
+- **452. 鈴木　鼓太郎 (KoC2)** — FALLBACK → Bell Drum
+- **453. 長井　満也 (KoC2)** — FALLBACK → Long Well
+- **454. 長尾　浩志 (KoC2)** — FALLBACK → Long Tail
+- **455. 長州　力 (KoC2)** — FALLBACK → Revolt
+- **456. 阿部　真輔 (KoC2)** — FALLBACK → Alpha
+- **457. 青柳　政司 (KoC2)** — FALLBACK → Blue Willow
+- **458. 飯塚　高史 (KoC2)** — FALLBACK → Rice Mound
+- **459. 高岩　竜一 (KoC2)** — FALLBACK → Dragon Rock
+- **460. 高橋　冬樹 (KoC2)** — FALLBACK → Winter Bridge
+- **461. 高橋　義生 (KoC2)** — FALLBACK → Justice Bridge
+- **462. 魔界１号 (KoC2)** — FALLBACK → The First Demon
+- **463. 魔界２号 (KoC2)** — FALLBACK → The Second Demon
+- **464. 魔界４号 (KoC2)** — FALLBACK → The Fourth Demon
+- **465. 魔界５号 (KoC2)** — FALLBACK → The Fifth Demon
+- **466. 黒光 (KoC2)** — FALLBACK → Blacklight
+- **467. 黒師無双 (KoC2)** — FALLBACK → Peerless Master
+- **468. 黒毛和牛太 (KoC2)** — FALLBACK → Wagyu Bull
+- **469. ＡＫＩＲＡ (KoC2)** — FALLBACK → Bright Steel
+- **470. Ｃ・Ｗ・アンダーソン (KoC2)** — FALLBACK → C.W. Ashford
+- **471. Ｇ・Ｏ＝ブライト (KoC2)** — FALLBACK → Bright Star
+- **472. ＩＳＡＭＩ (KoC2)** — FALLBACK → Brave Heart
+- **473. ＩＺＵ (KoC2)** — FALLBACK → Izu Peninsula
+- **474. ＫＥＮＴＡ (KoC2)** — FALLBACK → Orange Bullet
+- **475. Ｌｏｗｋｉ (KoC2)** — FALLBACK → Ebb
+- **476. Ｍｒ．芦屋 (KoC2)** — FALLBACK → Reed House
+- **477. Ｓ・ドルフィン (KoC2)** — FALLBACK → Porpoise
+- **478. Ｓ・Ｓ・マシン (KoC2)** — FALLBACK → Steel Engine
+- **479. ＳＨＯＧＵＮ (KoC2)** — FALLBACK → Daimyo
+- **480. ＷＡＫＡゆきぐに (KoC2)** — FALLBACK → Waka Snow
+- **481. ＺＹＭＡ (KoC2)** — FALLBACK → Zyme Catalyst

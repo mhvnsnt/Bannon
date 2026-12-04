@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html class="client-nojs" lang="en" dir="ltr">
+<head><script type="text/javascript" src="https://web-static.archive.org/_static/js/bundle-playback.js?v=uno-E0Ro" charset="utf-8"></script>
+<script type="text/javascript" src="https://web-static.archive.org/_static/js/wombat.js?v=o9P2E1FK" charset="utf-8"></script>
+<script>window.RufflePlayer=window.RufflePlayer||{};window.RufflePlayer.config={"autoplay": "on", "showSwfDownload": true, "unmuteOverlay": "hidden"};</script>
+<script type="text/javascript" src="https://web-static.archive.org/_static/ruffle/0.7.1/ruffle.js"></script><script type="text/javascript">
+    __wm.init("https://web.archive.org/web");
+  __wm.wombat("https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/QUST","20250712150014","https://web.archive.org/","web","https://web-static.archive.org/_static/",
+	      "1752332414");
+</script>
+<link rel="stylesheet" type="text/css" href="https://web-static.archive.org/_static/css/banner-styles.css?v=1utQkbB3" />
+<link rel="stylesheet" type="text/css" href="https://web-static.archive.org/_static/css/iconochive.css?v=3PDvdIFv" />
+<!-- End Wayback Rewrite JS Include -->
+
+<meta charset="UTF-8"/>
+<title>Skyrim Mod:Mod File Format/QUST - The Unofficial Elder Scrolls Pages (UESP)</title>
+<script>document.documentElement.className = document.documentElement.className.replace( /(^|\s)client-nojs(\s|$)/, "$1client-js$2" );</script>
+<script>(window.RLQ=window.RLQ||[]).push(function(){mw.config.set({"wgCanonicalNamespace":"Skyrim_Mod","wgCanonicalSpecialPageName":false,"wgNamespaceNumber":142,"wgPageName":"Skyrim_Mod:Mod_File_Format/QUST","wgTitle":"Mod File Format/QUST","wgCurRevisionId":3089099,"wgRevisionId":3089099,"wgArticleId":99577,"wgIsArticle":true,"wgIsRedirect":false,"wgAction":"view","wgUserName":null,"wgUserGroups":["*"],"wgCategories":["Skyrim Mod-File Formats-Mod File Format"],"wgBreakFrames":false,"wgPageContentLanguage":"en","wgPageContentModel":"wikitext","wgSeparatorTransformTable":["",""],"wgDigitTransformTable":["",""],"wgDefaultDateFormat":"dmy","wgMonthNames":["","January","February","March","April","May","June","July","August","September","October","November","December"],"wgMonthNamesShort":["","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],"wgRelevantPageName":"Skyrim_Mod:Mod_File_Format/QUST","wgRelevantArticleId":99577,"wgRequestId":"65799c0905bc0a4f427e8cf4","wgIsProbablyEditable":true,"wgRelevantPageIsProbablyEditable":true,"wgRestrictionEdit":[],"wgRestrictionMove":[],"wgPreferredVariant":"en","wgMFExpandAllSectionsUserOption":true,"wgMFEnableFontChanger":true,"wgMFDisplayWikibaseDescriptions":{"search":false,"nearby":false,"watchlist":false,"tagline":false},"wgWikiEditorEnabledModules":[],"wgPopupsShouldSendModuleToUser":true,"wgPopupsConflictsWithNavPopupGadget":false,"wgCodeMirrorEnabled":true});mw.loader.state({"site.styles":"ready","noscript":"ready","user.styles":"ready","user":"ready","user.options":"ready","user.tokens":"loading","ext.EsoItemLink.styles":"ready","ext.EsoSkills.styles":"ready","ext.EsoSkills.styles2":"ready","ext.EsoSkills.baseStyles":"ready","ext.LegendCards.styles":"ready","mediawiki.legacy.shared":"ready","mediawiki.legacy.commonPrint":"ready","mediawiki.sectionAnchor":"ready","mediawiki.skinning.interface":"ready","mediawiki.skinning.content.externallinks":"ready","skins.monobook.styles":"ready","mediawiki.skinning.elements":"ready","mediawiki.skinning.content":"ready","skins.uespmonobook":"ready"});mw.loader.implement("user.tokens@1v7n1xj",function($,jQuery,require,module){/*@nomin*/mw.user.tokens.set({"editToken":"+\\","patrolToken":"+\\","watchToken":"+\\","csrfToken":"+\\"});
+});mw.loader.load(["ext.UespCustomCode.analytics","ext.EsoItemLink.scripts","ext.EsoSkills.scripts","ext.EsoSkills.scripts2","ext.EsoSkills.baseScripts","ext.LegendCards.scripts","ext.UespEsoData.resources","site","mediawiki.page.startup","mediawiki.user","mediawiki.hidpi","mediawiki.page.ready","jquery.tablesorter","mediawiki.toc","mediawiki.searchSuggest","ext.gadget.Discord","ext.popups","ext.UespCustomCode.search.suggest","ext.UespCustomCode.customTabs"]);});</script>
+<link rel="stylesheet" href="/web/20250712150014cs_/https://en.uesp.net/w/load.php?debug=false&amp;lang=en&amp;modules=ext.EsoItemLink.styles%7Cext.EsoSkills.baseStyles%2Cstyles%2Cstyles2%7Cext.LegendCards.styles%7Cmediawiki.legacy.commonPrint%2Cshared%7Cmediawiki.sectionAnchor%7Cmediawiki.skinning.content%2Celements%2Cinterface%7Cmediawiki.skinning.content.externallinks%7Cskins.monobook.styles%7Cskins.uespmonobook&amp;only=styles&amp;skin=uespmonobook"/>
+<script async="" src="/web/20250712150014js_/https://en.uesp.net/w/load.php?debug=false&amp;lang=en&amp;modules=startup&amp;only=scripts&amp;skin=uespmonobook"></script>
+<!--[if IE 6]><link rel="stylesheet" href="/w/skins/UESP MonoBook/resources/IE60Fixes.css?303" media="screen"/><![endif]--><!--[if IE 7]><link rel="stylesheet" href="/w/skins/UESP MonoBook/resources/IE70Fixes.css?303" media="screen"/><![endif]--><!--[if IE 6]><link rel="stylesheet" href="/w/skins/uespmonobook/IE60Fixes.css?303" media="screen"/><![endif]--><!--[if IE 7]><link rel="stylesheet" href="/w/skins/uespmonobook/IE70Fixes.css?303" media="screen"/><![endif]-->
+<meta name="ResourceLoaderDynamicStyles" content=""/>
+<link rel="stylesheet" href="/web/20250712150014cs_/https://en.uesp.net/w/load.php?debug=false&amp;lang=en&amp;modules=site.styles&amp;only=styles&amp;skin=uespmonobook"/>
+<meta name="generator" content="MediaWiki 1.31.16"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20250712150014im_/https://images.uesp.net/favicon-16.png" sizes="16x16"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20250712150014im_/https://images.uesp.net/favicon-32.png" sizes="32x32"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20250712150014im_/https://images.uesp.net/favicon-48.png" sizes="48x48"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20250712150014im_/https://images.uesp.net/favicon-64.png" sizes="64x64"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20250712150014im_/https://images.uesp.net/favicon-96.png" sizes="96x96"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20250712150014im_/https://images.uesp.net/favicon-128.png" sizes="128x128"/>
+<link rel="icon" type="image/png" href="https://web.archive.org/web/20250712150014im_/https://images.uesp.net/favicon-256.png" sizes="256x256"/>
+<link rel="alternate" type="application/x-wiki" title="Edit" href="/web/20250712150014/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format/QUST&amp;action=edit"/>
+<link rel="edit" title="Edit" href="/w/index.php?title=Skyrim_Mod:Mod_File_Format/QUST&amp;action=edit"/>
+<link rel="shortcut icon" href="/web/20250712150014im_/https://en.uesp.net/favicon.ico"/>
+<link rel="search" type="application/opensearchdescription+xml" href="/web/20250712150014/https://en.uesp.net/w/opensearch_desc.php" title="UESPWiki (en)"/>
+<link rel="EditURI" type="application/rsd+xml" href="https://en.uesp.net/w/api.php?action=rsd"/>
+<link rel="license" href="/wiki/UESPWiki:Copyright_and_Ownership"/>
+<link rel="canonical" href="https://web.archive.org/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/QUST"/>
+		<link rel="alternate" media="only screen and (max-width: 640px)" href="https://web.archive.org/web/20250712150014/https://en.m.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/QUST"/>
+
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://web.archive.org/web/20250712150014/https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-T7R6MXMM');</script>
+<!-- End Google Tag Manager -->
+<!--[if lt IE 9]><script src="/w/load.php?debug=false&amp;lang=en&amp;modules=html5shiv&amp;only=scripts&amp;skin=uespmonobook&amp;sync=1"></script><![endif]-->
+</head>
+<body class="mediawiki ltr sitedir-ltr mw-hide-empty-elt ns-142 ns-subject page-Skyrim_Mod_Mod_File_Format_QUST rootpage-Skyrim_Mod_Mod_File_Format skin-uespmonobook action-view"><div id="globalWrapper"><div id="column-content"><div id="content" class="mw-body" role="main"><a id="top"></a><div id="siteNotice" class="mw-body-content"><div id="topad"><div class="center" id="uespTopBannerAd" style="margin:0 auto;"><div id="uesp_D_1"></div></div></div></div><div class="mw-indicators mw-body-content">
+</div>
+<h1 id="firstHeading" class="firstHeading" lang="en">Skyrim Mod:Mod File Format/QUST</h1><div id="bodyContent" class="mw-body-content"><div id="siteSub">The UESPWiki – Your source for The Elder Scrolls since 1995</div><div id="contentSub" lang="en" dir="ltr"><span class="subpages">&lt; <a href="/web/20250712150014/https://en.uesp.net/wiki/Mod:Main_Page" title="Mod:Main Page">Mod</a> / <a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim:Skyrim" title="Skyrim:Skyrim">Skyrim</a>: <a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Main_Page" title="Skyrim Mod:Main Page">Skyrim Mod</a>&#58; <a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:File_Formats" title="Skyrim Mod:File Formats">File Formats</a>&#58; <a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format" title="Skyrim Mod:Mod File Format">Mod File Format</a></span></div><div id="jump-to-nav" class="mw-jump">Jump to:<a href="#column-one">navigation</a>, <a href="#searchInput">search</a></div><!-- start content --><div id="mw-content-text" lang="en" dir="ltr" class="mw-content-ltr"><!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://web.archive.org/web/20250712150014if_/https://www.googletagmanager.com/ns.html?id=GTM-T7R6MXMM" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) --><div class="mw-parser-output"><p><b>QUST</b> records describe <a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim:Quests" title="Skyrim:Quests">quests</a>. The overall QUST record has a complex structure, with most fields repeating multiple times.  The order in which the fields appear provides important information about each invidual field.  Fields of particular importance are:
+</p>
+<ul><li><b><a href="#Quest_Stages">INDX</a></b> fields.  Each one marks the start of information about a given quest stage.  The subsequent fields all provide information about that specific quest stage.</li>
+<li><b><a href="#Quest_Objectives">QOBJ</a></b> fields.  Each one marks the start of information about a given quest objective.</li>
+<li><a href="#Aliases"><b>ALST</b> and <b>ALLS</b></a> fields: Each one marks the start of information about a given quest alias. Aliases have an ID (e.g., 4), a name (e.g., <code>Location</code>), and a calculated value, e.g., "Winterhold". ALLS fields are used for location aliases, whereas ALST fields are used for reference aliases.</li></ul>
+<div id="toc" class="toc"><div class="toctitle" lang="en" dir="ltr"><h2>Contents</h2></div>
+<ul>
+<li class="toclevel-1 tocsection-1"><a href="#Standard_Fields"><span class="tocnumber">1</span> <span class="toctext">Standard Fields</span></a></li>
+<li class="toclevel-1 tocsection-2"><a href="#Quest_Stages"><span class="tocnumber">2</span> <span class="toctext">Quest Stages</span></a>
+<ul>
+<li class="toclevel-2 tocsection-3"><a href="#Quest_Log_Entry"><span class="tocnumber">2.1</span> <span class="toctext">Quest Log Entry</span></a></li>
+</ul>
+</li>
+<li class="toclevel-1 tocsection-4"><a href="#Quest_Objectives"><span class="tocnumber">3</span> <span class="toctext">Quest Objectives</span></a>
+<ul>
+<li class="toclevel-2 tocsection-5"><a href="#Quest_Target"><span class="tocnumber">3.1</span> <span class="toctext">Quest Target</span></a></li>
+</ul>
+</li>
+<li class="toclevel-1 tocsection-6"><a href="#Aliases"><span class="tocnumber">4</span> <span class="toctext">Aliases</span></a></li>
+</ul>
+</div>
+
+<h2><span class="mw-headline" id="Standard_Fields">Standard Fields</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20250712150014/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format/QUST&amp;action=edit&amp;section=1" title="Edit section: Standard Fields">edit</a><span class="mw-editsection-bracket">]</span></span></h2>
+<p>These fields are not part of any of the more complex structures described in the subsequent sections.
+</p>
+<table class="wikitable vtop" width="100%">
+<tbody><tr>
+<th width="3%"><a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">C</a>
+</th>
+<th width="10%">SubRecord
+</th>
+<th width="15%">Name
+</th>
+<th width="12%"><a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">Type/Size</a>
+</th>
+<th>Info
+</th></tr>
+<tr>
+<td>+</td>
+<td>EDID</td>
+<td>editorId</td>
+<td>zstring</td>
+<td>Editor id
+</td></tr>
+<tr>
+<td>-</td>
+<td>VMAD</td>
+<td>script info</td>
+<td><a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/VMAD_Field" title="Skyrim Mod:Mod File Format/VMAD Field">VMAD</a></td>
+<td>There is only VMAD field for the entire QUST record, which contains information about all of the scripts directly and indirectly attached to the quest (including stage-specific script fragments and scripts attached to the quests' aliases)
+</td></tr>
+<tr>
+<td>-</td>
+<td>FULL</td>
+<td>Quest Name</td>
+<td>lstring</td>
+<td>Full name as displayed in journal (at least for non-miscellaneous quests)
+</td></tr>
+<tr style="border-top:solid 2px">
+<td rowspan="7">+</td>
+<td rowspan="7">DNAM</td>
+<td>Quest Data</td>
+<td>struct[12]</td>
+<td>
+</td></tr>
+<tr>
+<td>
+<dl><dd>Flags</dd></dl>
+</td>
+<td>uint8</td>
+<td>
+<dl><dd>0x01 = Start Game Enabled</dd>
+<dd>0x02 <i>Unused</i></dd>
+<dd>0x04 = Wilderness Encounter (?)</dd>
+<dd>0x08 = Allow repeated stages</dd>
+<dd>0x10 <i>Used but not shown in CK</i></dd></dl>
+</td></tr>
+<tr>
+<td>
+<dl><dd>Flags</dd></dl>
+</td>
+<td>uint8</td>
+<td>
+<dl><dd>0x01 = Run Once</dd>
+<dd>0x02 = Exclude from dialogue export</dd>
+<dd>0x04 = Warn on alias fill failure</dd>
+<dd>0x08 <i>Unused</i></dd>
+<dd>0x10 <i>Used but not shown in CK</i></dd></dl>
+</td></tr>
+<tr>
+<td>
+<dl><dd>Priority</dd></dl>
+</td>
+<td>uint8</td>
+<td>Value from 0 to 100
+</td></tr>
+<tr>
+<td>
+<dl><dd><i>Unknown</i></dd></dl>
+</td>
+<td>uint8</td>
+<td>Possibly just filler (Observed values are 0, 25, 101, 108, 111, and 204. Only 0 and 204 seen more than once)
+</td></tr>
+<tr>
+<td>
+<dl><dd><i>Unknown</i></dd></dl>
+</td>
+<td>int32</td>
+<td>Always zero
+</td></tr>
+<tr>
+<td>
+<dl><dd>Quest Type</dd></dl>
+</td>
+<td>uint32</td>
+<td>Possible Values:
+<dl><dd>0 = None <i>(Quest does not appear in quest log)</i></dd>
+<dd>1 = Main Quest</dd>
+<dd>2 = Mages' Guild</dd>
+<dd>3 = Thieves' Guild</dd>
+<dd>4 = Dark Brotherhood</dd>
+<dd>5 = Companion Quests</dd>
+<dd>6 = Miscellaneous <i>(Quest appears in Miscellaneous section of quest log; quest name is hidden and only quest objectives are shown to player)</i></dd>
+<dd>7 = Daedric Quests</dd>
+<dd>8 = Side Quests</dd>
+<dd>9 = Civil War</dd>
+<dd>10 = DLC01 - Vampire</dd>
+<dd>11 = DLC02 - Dragonborn</dd></dl>
+</td></tr>
+<tr style="border-top:solid 2px">
+<td>-</td>
+<td>ENAM</td>
+<td>Event</td>
+<td>char[4]</td>
+<td>Corresponds with <a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/SMEN" title="Skyrim Mod:Mod File Format/SMEN">SMEN</a> short name
+</td></tr>
+<tr>
+<td>*</td>
+<td>QTGL</td>
+<td>Unknown</td>
+<td>formid</td>
+<td>Text display globals.
+</td></tr>
+<tr>
+<td>+</td>
+<td>FLTR</td>
+<td>Object Window Filter</td>
+<td>zstring</td>
+<td>Values like 'Main Quest\', 'Civil War\', 'Civil War\Siege\', 'Faction\ThievesGuild\' and 'Faction\Companions\Radiant\'
+</td></tr>
+<tr>
+<td>*</td>
+<td><a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/CTDA_Field" title="Skyrim Mod:Mod File Format/CTDA Field">CTDA</a></td>
+<td>Quest Dialogue Conditions</td>
+<td>struct[32]</td>
+<td>Conditions that apply to the quest as a whole.
+</td></tr>
+<tr>
+<td>+</td>
+<td>NEXT</td>
+<td>Marker</td>
+<td>empty</td>
+<td>Always zero bytes in length.  Delineates between quest dialogue and quest event conditions when only one set of conditions exists.
+</td></tr>
+<tr>
+<td>*</td>
+<td><a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/CTDA_Field" title="Skyrim Mod:Mod File Format/CTDA Field">CTDA</a></td>
+<td>Quest Event Conditions</td>
+<td>struct[32]</td>
+<td>SM event node conditions.
+</td></tr>
+<tr>
+<td>*</td>
+<td></td>
+<td>Quest Stages</td>
+<td>Quest Stages[]</td>
+<td>See below.
+</td></tr>
+<tr>
+<td>*</td>
+<td></td>
+<td>Quest Objectives</td>
+<td>Quest Objectives[]</td>
+<td>See below.
+</td></tr>
+<tr>
+<td>+</td>
+<td>ANAM</td>
+<td>NextAliasId?</td>
+<td>int32</td>
+<td>Next available alias ID. Acts as an incremental counter. This is used by CK when creating a new alias in ALST/ALLS field.
+</td></tr>
+<tr>
+<td>*</td>
+<td></td>
+<td>Aliases</td>
+<td>Aliases[]</td>
+<td>See below.
+</td></tr></tbody></table>
+<h2><span class="mw-headline" id="Quest_Stages">Quest Stages</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20250712150014/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format/QUST&amp;action=edit&amp;section=2" title="Edit section: Quest Stages">edit</a><span class="mw-editsection-bracket">]</span></span></h2>
+<p>Each of these sections provides information on a specific quest stage. Multiple sections can appear in a single record, and 1 or more log entries can appear within each INDX field. Stage numbers are not guaranteed to be unique within any given quest.
+</p><p>Any script attached to a given quest stage is automatically turned into a script "fragment"; the quest stage fragments are all combined into an automatically-generated quest fragments script file (named "QF_&lt;editorID&gt;_&lt;formID&gt;"). The script fragments are numbered chronologically, meaning that there is no relationship between the fragment numbers and the quest stage numbers. The only place to extract the fragment numbers is from the <a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/VMAD_Field" title="Skyrim Mod:Mod File Format/VMAD Field">VMAD</a> field for the overall QUST record, which contains a <a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/VMAD_Field#Fragments_Section" title="Skyrim Mod:Mod File Format/VMAD Field">section</a> storing those numbers.
+</p>
+<table class="wikitable" width="100%">
+<tbody><tr>
+<th width="3%"><a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">C</a>
+</th>
+<th width="10%">SubRecord
+</th>
+<th width="15%">Name
+</th>
+<th width="12%"><a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">Type/Size</a>
+</th>
+<th>Info
+</th></tr>
+<tr>
+<td rowspan="4">*</td>
+<td rowspan="4">INDX</td>
+<td>Journal Index</td>
+<td>struct</td>
+<td>Journal index of the quest stage and other data
+</td></tr>
+<tr>
+<td>Index</td>
+<td>int16</td>
+<td>Actual journal index of the quest stage
+</td></tr>
+<tr>
+<td>Flags</td>
+<td>uint8</td>
+<td>Flag options:
+<dl><dd>0x02 - Start Up Stage</dd>
+<dd>0x04 - Shut Down Stage</dd>
+<dd>0x08 - Keep Instance Data From Here On</dd></dl>
+</td></tr>
+<tr>
+<td><i>Unknown</i></td>
+<td>int8</td>
+<td>Possibly filler. Nothing shown in CK corresponds to values found here. Values range from -110 to 127 and do not appear to be flags.
+</td></tr>
+<tr>
+<td>*</td>
+<td></td>
+<td>Quest log entries</td>
+<td>Quest Log Entry[]</td>
+<td>Multiple structures will appear if there are multiple possible quest log entries for the same stage.
+</td></tr></tbody></table>
+<h3><span class="mw-headline" id="Quest_Log_Entry">Quest Log Entry</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20250712150014/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format/QUST&amp;action=edit&amp;section=3" title="Edit section: Quest Log Entry">edit</a><span class="mw-editsection-bracket">]</span></span></h3>
+<table class="wikitable" width="100%">
+<tbody><tr>
+<th width="3%"><a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">C</a>
+</th>
+<th width="10%">SubRecord
+</th>
+<th width="15%">Name
+</th>
+<th width="12%"><a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">Type/Size</a>
+</th>
+<th>Info
+</th></tr>
+<tr>
+<td>+</td>
+<td>QSDT</td>
+<td>Flags</td>
+<td>ubyte</td>
+<td>Each QSDT field marks the start of a log entry.<br/>QSDT contains quest stage flags:
+<dl><dd>0x01 - Complete Quest</dd>
+<dd>0x02 - Fail Quest</dd></dl>
+</td></tr>
+<tr>
+<td>*</td>
+<td><a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/CTDA_Field" title="Skyrim Mod:Mod File Format/CTDA Field">CTDA</a></td>
+<td>Conditions</td>
+<td>struct[32]</td>
+<td>Conditions that apply to this log entry.
+</td></tr>
+<tr>
+<td>-</td>
+<td>CNAM</td>
+<td>Journal entry</td>
+<td>lstring</td>
+<td>Index in the string file for the text of the journal entry.
+</td></tr>
+<tr>
+<td>-</td>
+<td>NAM0</td>
+<td>Unknown</td>
+<td>formid</td>
+<td>Next quest.
+</td></tr>
+<tr>
+<td>-</td>
+<td>SCHR</td>
+<td>Old Script</td>
+<td><a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/SCHR_Field" title="Skyrim Mod:Mod File Format/SCHR Field">SCHR</a></td>
+<td>Old scripting field.
+</td></tr></tbody></table>
+<h2><span class="mw-headline" id="Quest_Objectives">Quest Objectives</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20250712150014/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format/QUST&amp;action=edit&amp;section=4" title="Edit section: Quest Objectives">edit</a><span class="mw-editsection-bracket">]</span></span></h2>
+<p>Multiple quest objective structures can appear in a single record, and the objective index is not guaranteed to be unique.
+</p>
+<table class="wikitable" width="100%">
+<tbody><tr>
+<th width="3%"><a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">C</a>
+</th>
+<th width="10%">SubRecord
+</th>
+<th width="15%">Name
+</th>
+<th width="12%"><a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">Type/Size</a>
+</th>
+<th>Info
+</th></tr>
+<tr>
+<td>+</td>
+<td>QOBJ</td>
+<td>Index</td>
+<td>int16</td>
+<td>Quest objective index.  The following fields all provide information about this quest objective.
+<p>By convention, the quest objective index normally corresponds to a quest stage index (i.e., a value in an INDX field), however, the relationship between quest stage index and quest objective index is merely a convention and is not enforced. The only thing that actually controls when an objective appears is the script attached to a quest stage. In some more complex quests, multiple objectives may be assigned as part of a single quest stage or the same quest objective can be assigned by multiple stages.
+</p>
+</td></tr>
+<tr>
+<td>+</td>
+<td>FNAM</td>
+<td>Flags</td>
+<td>int32</td>
+<td>Only flag option:
+<dl><dd>0x01 - ORed With Previous</dd></dl>
+<p>(Note that FNAM also appears in ALST/ALLS section, where it has other possible values.)
+</p>
+</td></tr>
+<tr>
+<td>+</td>
+<td>NNAM</td>
+<td>node name?</td>
+<td>lstring</td>
+<td>Text for an individual quest objective.
+</td></tr>
+<tr>
+<td>*</td>
+<td></td>
+<td>Quest Targets</td>
+<td>Quest Target[]</td>
+<td>Quest target information.
+</td></tr></tbody></table>
+<h3><span class="mw-headline" id="Quest_Target">Quest Target</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20250712150014/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format/QUST&amp;action=edit&amp;section=5" title="Edit section: Quest Target">edit</a><span class="mw-editsection-bracket">]</span></span></h3>
+<p>Multiple quest target structures can appear within each quest objective.
+</p>
+<table class="wikitable" width="100%">
+<tbody><tr>
+<th width="3%"><a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">C</a>
+</th>
+<th width="10%">SubRecord
+</th>
+<th width="15%">Name
+</th>
+<th width="12%"><a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">Type/Size</a>
+</th>
+<th>Info
+</th></tr>
+<tr>
+<td rowspan="3">+</td>
+<td rowspan="3">QSTA</td>
+<td>Quest Target</td>
+<td>struct[8]</td>
+<td>
+</td></tr>
+<tr>
+<td>
+<dl><dd>Target Alias</dd></dl>
+</td>
+<td>int32</td>
+<td>Target for this quest objective, provided as an AliasID.
+</td></tr>
+<tr>
+<td>
+<dl><dd>Flags</dd></dl>
+</td>
+<td>int32</td>
+<td>Flag for compass markers ignoring locks. - 0 = will not ignore, 1 = will ignore.
+</td></tr>
+<tr>
+<td>*</td>
+<td><a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/CTDA_Field" title="Skyrim Mod:Mod File Format/CTDA Field">CTDA</a></td>
+<td>Conditions</td>
+<td>struct[32]</td>
+<td>Conditions that apply to this QSTA.
+</td></tr></tbody></table>
+<h2><span class="mw-headline" id="Aliases">Aliases</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/web/20250712150014/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format/QUST&amp;action=edit&amp;section=6" title="Edit section: Aliases">edit</a><span class="mw-editsection-bracket">]</span></span></h2>
+<p>Aliases are introduced with an ANAM field (documented in the main quest record, above), after which, multiple ALST and/or ALLS fields may be present.  Each ALST/ALLS entry provides information about a given Alias (i.e., a dynamically assigned value) that can appear in this quest.  ALLS fields are used for location aliases, whereas ALST fields are used for reference aliases.  Some of the fields within an ALST/ALLS section are used to determine the calculated value for the alias.  Other fields are used to assign properties to the target of the alias.  For example, if the alias is an NPC, the NPC may be assigned factions, spells, or inventory items associated with the alias.
+</p><p>In terms of structure, ALST and ALLS fields are largely interchangeable.  The ALID field provides the alias name.  Under the ALID field are a wide variety of possible fields, ending with an ALED field.  Many fields can appear in either ALST or ALLS sections, whereas others are specific to one section.  The multipliers in the 'C' column in the following table only apply relative to a given alias.  If a field can only appear a specific alias or fill type, the multiplier only applies within the context of that type.
+</p><p>For reference aliases, a flag value of 0x800 (No Fill Type) results in no fill type being selected in the CK and a fill type of "Forced: NONE" being indicated in the Quest Aliases table. A "Forced: NONE" fill type can also occur for a reference alias when an alias has no fill type, but the flag at 0x800 is set to 0. (Note: There are two anomalous aliases in Dawnguard.esm, DLC1VQ01.SeranaCloaking and DLC1VQ08.DLC1VQ08HarkonAlias which have the flag set, but also include Unique Actor fields in the data; it's unclear how the game handles these two aliases.)
+</p><p>For location aliases, a flag value of 0x800 results in either a "Find Matching Location" selected on the location alias form with "Conditions" being indicated on the Quest Aliases form if there are CTDA fields, or no fill type selected on location alias form with "Forced: NONE" in the Quest Aliases table if there aren't. The same rules apply if the flag is cleared and the alias has no fill type, except that in the CK, the location alias form will have the "Specific Location" option selected.
+</p><p>"Forced: NONE" aliases are normally filled either by scripting or forced-into aliases (ALFI field). It's unclear if there's any difference between the different methods of generating them. It's possible that it's a holdover from earlier versions of the CK.
+</p><p>In addition to the various packages, factions, spells, inventory items, etc. listed below, any aliased object can also have scripts attached to it when it is assigned to the alias.  However, those scripts are not listed in any of the fields in the ALST/ALLS section.  Rather, the scripts are stored in the <a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/VMAD_Field" title="Skyrim Mod:Mod File Format/VMAD Field">VMAD</a> field for the overall QUST record, which contains a <a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/VMAD_Field#Alias_Scripts_Section" title="Skyrim Mod:Mod File Format/VMAD Field">section</a> listing all scripts attached to the quest aliases.
+</p>
+<table class="wikitable" width="100%">
+<tbody><tr>
+<th width="3%"><a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">C</a>
+</th>
+<th width="10%">SubRecord
+</th>
+<th width="15%">Name
+</th>
+<th width="12%"><a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:File_Format_Conventions" title="Skyrim Mod:File Format Conventions">Type/Size</a>
+</th>
+<th>Info
+</th></tr>
+<tr>
+<td rowspan="2">+</td>
+<td>ALST</td>
+<td>AliasID</td>
+<td>uint32
+</td>
+<td rowspan="2">The AliasID is the numerical value used for this alias.  This is the parameter for functions such as <code>LocAliasHasKeyword</code> and <code>GetInCurrentLocAlias</code>.
+<p>ALST fields are used for Reference aliases (in the CK, "Ref" is listed in the Type column), whereas ALLS fields are used for Location aliases ("Loc" is listed in the CK's Type column).  In the CK, different editor screens are used for the two alias types, thereby controlling which fields can be associated with each type of alias.
+</p>
+</td></tr>
+<tr>
+<td>ALLS</td>
+<td>AliasID (Location)</td>
+<td>uint32
+</td></tr>
+<tr>
+<td>+</td>
+<td>ALID</td>
+<td>AliasName</td>
+<td>zstring</td>
+<td>The name of this Alias, for example <code>Location</code> or <code>QuestGiver</code>.  This name appears in strings that are dynamically updated based upon the quest details, for example <i>Kill the leader of &lt;Alias=Location&gt;</i>.  The calculated value of this alias is then substituted into the string.
+</td></tr>
+<tr>
+<td>+</td>
+<td>FNAM</td>
+<td>Flags</td>
+<td>uint32</td>
+<td>Appears for all alias types. For reference aliases, in some cases (e.g., essential, protected), the flags are options assigned to the quest target for the duration of the quest. In other cases, the flags control how the alias is used during the quest.  Known flag options:
+<table class="wikitable sortable compress">
+<tbody><tr>
+<th>Bit</th>
+<th>Applies To</th>
+<th>Purpose
+</th></tr>
+<tr>
+<td>0x01</td>
+<td>Loc/Ref</td>
+<td>Reserves Location/Reference
+</td></tr>
+<tr>
+<td>0x02</td>
+<td>Loc/Ref</td>
+<td>Optional
+</td></tr>
+<tr>
+<td>0x04</td>
+<td>Ref</td>
+<td>Quest Object
+</td></tr>
+<tr>
+<td>0x08</td>
+<td>Loc/Ref</td>
+<td>Allow Reuse in Quest
+</td></tr>
+<tr>
+<td>0x10</td>
+<td>Ref</td>
+<td>Allow Dead
+</td></tr>
+<tr>
+<td>0x20</td>
+<td>Ref</td>
+<td>In Loaded Area (flag within the "Find Matching Reference" section, presumably limiting match to items in the loaded area)
+</td></tr>
+<tr>
+<td>0x40</td>
+<td>Ref</td>
+<td>Essential (makes the alias target essential for the duration of the quest)
+</td></tr>
+<tr>
+<td>0x80</td>
+<td>Ref</td>
+<td>Allow Disabled
+</td></tr>
+<tr>
+<td>0x100</td>
+<td>Loc/Ref</td>
+<td>Stores Text
+</td></tr>
+<tr>
+<td>0x200</td>
+<td>Loc/Ref</td>
+<td>Allow Reserved
+</td></tr>
+<tr>
+<td>0x400</td>
+<td>Ref</td>
+<td>Protected
+</td></tr>
+<tr>
+<td>0x800</td>
+<td>Ref</td>
+<td>No Fill Type
+</td></tr>
+<tr>
+<td>0x1000</td>
+<td>Ref</td>
+<td>Allow Destroyed
+</td></tr>
+<tr>
+<td>0x2000</td>
+<td>Ref</td>
+<td>Closest (flag within the "Find Matching Reference" section; only allowed if "In Loaded Area" selected.  Presumably limiting match to closest item in the loaded area)
+</td></tr>
+<tr>
+<td>0x4000</td>
+<td>Ref</td>
+<td>Uses Stored Text
+</td></tr>
+<tr>
+<td>0x8000</td>
+<td>Ref</td>
+<td>Initially Disabled
+</td></tr>
+<tr>
+<td>0x10000</td>
+<td>Loc</td>
+<td>Allow Cleared
+</td></tr>
+<tr>
+<td>0x20000</td>
+<td>Ref</td>
+<td>Clears Name When Removed
+</td></tr></tbody></table>
+</td></tr>
+<tr>
+<td>-</td>
+<td>ALFI</td>
+<td>Forced Into Alias</td>
+<td>uint32</td>
+<td>AliasID of another alias to copy this alias into.
+</td></tr>
+<tr style="border-top:solid 2px">
+<td colspan="5">The following fields determine the alias' "Fill Type" (to use the CK terminology), i.e., they assign the alias' value.  Only one of the following fill-type fields (unindented) can appear in a given alias, along with any associated sub-fields (indented).
+</td></tr>
+<tr>
+<td>-</td>
+<td>ALCO</td>
+<td>Alias Created Object</td>
+<td>formid</td>
+<td>(Ref) Points to a base record for an item (NPC_, BOOK, MISC, LVLI, ARMO, KEYM, etc).  An instance of that object is then created and assigned to this alias.
+<p>Specified using "Create Reference to Object" section of CK editor; displayed as "Created" in Fill Type column.
+</p>
+</td></tr>
+<tr>
+<td>+</td>
+<td>
+<dl><dd>ALCA</dd></dl>
+</td>
+<td>Create At</td>
+<td>uint32</td>
+<td>High bit: 0 = Create At, 1 = Create In<br/>Remainder: AliasID to create object at/in.
+</td></tr>
+<tr>
+<td>+</td>
+<td>
+<dl><dd>ALCL</dd></dl>
+</td>
+<td>Create Level</td>
+<td>uint32</td>
+<td>0 = Easy<br/>1 = Medium<br/>2 = Hard<br/>3 = Very Hard<br/>4 = None
+</td></tr>
+<tr>
+<td>-</td>
+<td>ALEQ</td>
+<td>External Alias Reference</td>
+<td>formid</td>
+<td>(Loc/Ref) <a class="mw-selflink selflink">QUST</a> records.  Provides the quest where the alias should be copied from; ALEA provides the AliasID in that quest that should be used.
+<p>Specified using "External Alias Reference" section of CK editor; display as "Match" in Fill Type Column.
+</p>
+</td></tr>
+<tr>
+<td>+</td>
+<td>
+<dl><dd>ALEA</dd></dl>
+</td>
+<td>External Alias</td>
+<td>uint32</td>
+<td>AliasID to be used in specified external quest.
+</td></tr>
+<tr>
+<td>-</td>
+<td>ALFA</td>
+<td>Reference Alias Location</td>
+<td>uint32</td>
+<td>(Loc) AliasID of a reference alias within this quest.
+</td></tr>
+<tr>
+<td>-</td>
+<td>
+<dl><dd>KNAM</dd></dl>
+</td>
+<td>Keyword</td>
+<td>formid</td>
+<td>A single <a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/KYWD" title="Skyrim Mod:Mod File Format/KYWD">KYWD</a> record.
+</td></tr>
+<tr>
+<td>-</td>
+<td>ALFA</td>
+<td>Location Alias Reference</td>
+<td>uint32</td>
+<td>(Ref) AliasID of a location alias within this quest.
+</td></tr>
+<tr>
+<td>+</td>
+<td>
+<dl><dd>ALRT</dd></dl>
+</td>
+<td>Alias Reference Type</td>
+<td>formid</td>
+<td>Points to a <a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/LCRT" title="Skyrim Mod:Mod File Format/LCRT">LCRT</a> record which is used to find the object that should be assigned to this alias.  This LCRT is looked up in the <a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/LCTN" title="Skyrim Mod:Mod File Format/LCTN">LCTN</a>.LCSR field of the quest's assigned location to find a ACHR or REFR record that is then associated with this alias.
+<p>Specified using "Location Alias Reference" section of CK editor; displayed as "&lt;Location&gt;'s &lt;Ref Type&gt;" in Fill Type column.
+</p>
+</td></tr>
+<tr>
+<td>-</td>
+<td>ALFE</td>
+<td>From Event</td>
+<td>char[4]</td>
+<td>(Loc/Ref) Provides the type of event (e.g. "Script").  Corresponds with <a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/SMEN" title="Skyrim Mod:Mod File Format/SMEN">SMEN</a> short name.  ALFD field provides extra data about the event.
+<p>Specified using "Find Matching Location/Reference" section of CK editor and "From Event" checkbox; displayed as "Event" in Fill Type column.
+</p>
+</td></tr>
+<tr>
+<td>+</td>
+<td>
+<dl><dd>ALFD</dd></dl>
+</td>
+<td>Event Data</td>
+<td>char[4]</td>
+<td>Corresponds to "Event Data" dropdown box in CK. Exact meaning of text varies based on event type. See <a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/CTDA_Field#Event_Member" title="Skyrim Mod:Mod File Format/CTDA Field">CTDA documentation</a> for more info.
+</td></tr>
+<tr>
+<td>-</td>
+<td>ALFL</td>
+<td>Alias Forced Location</td>
+<td>formid</td>
+<td>(Loc) A fixed <a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/LCTN" title="Skyrim Mod:Mod File Format/LCTN">LCTN</a> record that should be assigned to this alias.  Also presumably becomes the default location record for this quest (used by any other alias records that need to look up location-specific items).
+<p>Specified using "Specific Location" section of CK editor; displayed as "Forced" in Fill Type column (even if "Force into Alias when Filled" is not selected).
+</p>
+</td></tr>
+<tr>
+<td>-</td>
+<td>ALFR</td>
+<td>Alias Forced Reference</td>
+<td>formid</td>
+<td>(Ref) Points to an ACHR or REFR record corresponding to the object that should be assigned to this alias.
+<p>Specified using "Specific Reference" section of CK editor; displayed as "Forced" in Fill Type column.
+</p>
+</td></tr>
+<tr>
+<td>-</td>
+<td>ALNA</td>
+<td>Near Alias</td>
+<td>uint32</td>
+<td>(Ref) AliasID this one needs to be near to.
+</td></tr>
+<tr>
+<td>+</td>
+<td>
+<dl><dd>ALNT</dd></dl>
+</td>
+<td>Near Type</td>
+<td>uint32</td>
+<td>Always 0: Linked Ref Child
+</td></tr>
+<tr>
+<td>-</td>
+<td>ALUA</td>
+<td>Alias Unique Actor</td>
+<td>formid</td>
+<td>(Ref) <a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/NPC" title="Skyrim Mod:Mod File Format/NPC">NPC_</a> record for an NPC assigned to this alias; uses an existing instance (ACHR record) of the NPC instead of creating a new one.  Presumably only works for NPCs with a unique ACHR.
+<p>Specified using "Unique Actor" section of CK editor; displayed as "UniqueActor" in Fill Type column.
+</p><p>This field is frequently used to identify the quest-giver, but it can also be used to assign an alias for any other NPC with a unique role in the quest.
+</p>
+</td></tr>
+<tr style="border-top:solid 2px">
+<td>*</td>
+<td><a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/CTDA_Field" title="Skyrim Mod:Mod File Format/CTDA Field">CTDA</a></td>
+<td>Match Conditions</td>
+<td>struct[32]</td>
+<td>(Loc/Ref) Conditions used to Find Matching Reference/Location.
+<p>Specified using "Find Matching Reference/Location" section of CK editor and filling in "Match Conditions"; displayed as "Condition" in Fill Type column.
+</p>
+</td></tr>
+<tr>
+<td>-</td>
+<td>KSIZ</td>
+<td>KWDA count</td>
+<td>uint32</td>
+<td>(Ref) Number of KWDA entries (size of KWDA is 4*KSIZ)
+</td></tr>
+<tr>
+<td>-</td>
+<td>
+<dl><dd>KWDA</dd></dl>
+</td>
+<td>Alias Keywords</td>
+<td>formid[KSIZ]</td>
+<td><a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/KYWD" title="Skyrim Mod:Mod File Format/KYWD">KYWD</a> records.  Keywords added to the alias for the duration of the quest.
+</td></tr>
+<tr>
+<td>-</td>
+<td>COCT</td>
+<td>CNTO count</td>
+<td>uint32</td>
+<td>(Ref) If present, number of CNTO records.  Does not appear if there are no CNTO records and may not appear even when there are.
+</td></tr>
+<tr>
+<td rowspan="3">*</td>
+<td rowspan="3">
+<dl><dd>CNTO</dd></dl>
+</td>
+<td>Items</td>
+<td>struct[8]</td>
+<td>(Ref) Inventory-type item list.  These items are added to the inventory of the aliased object for the duration of the quest.
+</td></tr>
+<tr>
+<td>
+<dl><dd>Item ID</dd></dl>
+</td>
+<td>formid</td>
+<td>
+</td></tr>
+<tr>
+<td>
+<dl><dd>Item count</dd></dl>
+</td>
+<td>uint32</td>
+<td>
+</td></tr>
+<tr>
+<td>-</td>
+<td>SPOR</td>
+<td>Spectator Override</td>
+<td>formid</td>
+<td>(Ref) Spectator Override Package List (<a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/FLST" title="Skyrim Mod:Mod File Format/FLST">FLST</a> records).
+</td></tr>
+<tr>
+<td>-</td>
+<td>OCOR</td>
+<td>Observe Dead Body Override</td>
+<td>formid</td>
+<td>(Ref) Observe Dead Body Override Package List (<a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/FLST" title="Skyrim Mod:Mod File Format/FLST">FLST</a> records). (Never used in main game files.)
+</td></tr>
+<tr>
+<td>-</td>
+<td>GWOR</td>
+<td>Guard Warn Override</td>
+<td>formid</td>
+<td>(Ref) Guard Warn Override Package List (<a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/FLST" title="Skyrim Mod:Mod File Format/FLST">FLST</a> records). (Never used in main game files.)
+</td></tr>
+<tr>
+<td>-</td>
+<td>ECOR</td>
+<td>Combat Override</td>
+<td>formid</td>
+<td>(Ref) Combat Override Package List (<a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/FLST" title="Skyrim Mod:Mod File Format/FLST">FLST</a> records).
+</td></tr>
+<tr>
+<td>-</td>
+<td>ALDN</td>
+<td>Display Name</td>
+<td>formid</td>
+<td>(Ref) Points to <a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/MESG" title="Skyrim Mod:Mod File Format/MESG">MESG</a> record, whose value is then dynamically assigned as the displayed name of the Alias object.  Used to rename NPCs (e.g., <a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim:Rigel_Strong-Arm" title="Skyrim:Rigel Strong-Arm">Skyrim:Rigel Strong-Arm</a>), quest rewards (e.g., Blade of Falkreath), or quest targets (e.g., Fine-Cut Void Salts)
+</td></tr>
+<tr>
+<td>*</td>
+<td>ALSP</td>
+<td>Alias Spells</td>
+<td>formid</td>
+<td>(Ref) <a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/SPEL" title="Skyrim Mod:Mod File Format/SPEL">SPEL</a> records.  Spells added to the alias target for the duration of the quest.
+</td></tr>
+<tr>
+<td>*</td>
+<td>ALFC</td>
+<td>Alias Factions</td>
+<td>formid</td>
+<td>(Ref) <a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/FACT" title="Skyrim Mod:Mod File Format/FACT">FACT</a> records.  Factions added to the alias target for the duration of the quest.
+</td></tr>
+<tr>
+<td>*</td>
+<td>ALPC</td>
+<td>Alias Package Data</td>
+<td>formid</td>
+<td>(Ref) <a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/PACK" title="Skyrim Mod:Mod File Format/PACK">PACK</a> records.  Packages added to the alias target for the duration of the quest.
+</td></tr>
+<tr>
+<td>-</td>
+<td>VTCK</td>
+<td>Voice Type</td>
+<td>formid</td>
+<td>(Ref) "Additional Valid Voice Types for Export".  When non-zero points to <a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/NPC" title="Skyrim Mod:Mod File Format/NPC">NPC_</a> or <a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/FLST" title="Skyrim Mod:Mod File Format/FLST">FLST</a> records
+</td></tr>
+<tr>
+<td>+</td>
+<td>ALED</td>
+<td>EOF Marker</td>
+<td>empty</td>
+<td>Marks the end of any given alias entry.
+</td></tr></tbody></table>
+
+<!-- 
+NewPP limit report
+Parsed by en.uesp.net
+Cached time: 20250608200545
+Cache expiry: 86400
+Dynamic content: false
+CPU time usage: 0.051 seconds
+Real time usage: 0.059 seconds
+Preprocessor visited node count: 308/1000000
+Preprocessor generated node count: 0/1000000
+Post‐expand include size: 710/8388608 bytes
+Template argument size: 366/8388608 bytes
+Highest expansion depth: 9/40
+Expensive parser function count: 0/1000
+Unstrip recursion depth: 1/20
+Unstrip post‐expand size: 76/5000000 bytes
+-->
+<!--
+Transclusion expansion time report (%,ms,calls,template)
+100.00%   14.425      1 -total
+ 87.27%   12.588      1 Template:Trail
+ 33.53%    4.837      2 Template:Trail/Section
+ 10.81%    1.560      4 Template:ThickLine
+-->
+</div>
+<!-- Saved in parser cache with key uesp_net_wiki5:pcache:idhash:99577-0!canonical and timestamp 20250608200545 and revision id 3089099
+ -->
+</div><div class="printfooter">
+Retrieved from "<a dir="ltr" href="https://web.archive.org/web/20250712150014/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format/QUST&amp;oldid=3089099">https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format/QUST&amp;oldid=3089099</a>"</div>
+<div id="catlinks" class="catlinks" data-mw="interface"><div id="mw-normal-catlinks" class="mw-normal-catlinks"><a href="/web/20250712150014/https://en.uesp.net/wiki/Special:Categories" title="Special:Categories">Category</a>: <ul><li><a href="/web/20250712150014/https://en.uesp.net/wiki/Category:Skyrim_Mod-File_Formats-Mod_File_Format" title="Category:Skyrim Mod-File Formats-Mod File Format">Skyrim Mod-File Formats-Mod File Format</a></li></ul></div></div><!-- end content --><div class="visualClear"></div></div></div><div style="width:300px; height:250px; margin:0 auto;"><div id="uesp_D_3"></div></div><div><div><div class="visualClear"></div></div></div></div><div id="column-one" lang="en" dir="ltr"><h2>Navigation menu</h2><div role="navigation" class="portlet" id="p-cactions" aria-labelledby="p-cactions-label"><h3 id="p-cactions-label" lang="en" dir="ltr">Views</h3><div class="pBody"><ul lang="en" dir="ltr"><li id="ca-nstab-skyrim_mod" class="selected"><a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/QUST">Skyrim Mod</a></li><li id="ca-talk"><a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim_Mod_talk:Mod_File_Format/QUST" rel="discussion" title="Discussion about the content page [t]" accesskey="t">Discussion</a></li><li id="ca-edit"><a href="/web/20250712150014/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format/QUST&amp;action=edit" title="Edit this page [e]" accesskey="e">Edit</a></li><li id="ca-history"><a href="/web/20250712150014/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format/QUST&amp;action=history" title="Past revisions of this page [h]" accesskey="h">History</a></li></ul></div></div><div role="navigation" class="portlet" id="p-personal" aria-labelledby="p-personal-label"><h3 id="p-personal-label" lang="en" dir="ltr">Personal tools</h3><div class="pBody"><ul lang="en" dir="ltr"><li id="pt-anonuserpage">Not logged in</li><li id="pt-anontalk"><a href="/web/20250712150014/https://en.uesp.net/wiki/Special:MyTalk" title="Discussion about edits from this IP address [n]" accesskey="n">Talk</a></li><li id="pt-anoncontribs"><a href="/web/20250712150014/https://en.uesp.net/wiki/Special:MyContributions" title="A list of edits made from this IP address [y]" accesskey="y">Contributions</a></li><li id="pt-createaccount"><a href="/web/20250712150014/https://en.uesp.net/w/index.php?title=Special:CreateAccount&amp;returnto=Skyrim+Mod%3AMod+File+Format%2FQUST" title="You are encouraged to create an account and log in; however, it is not mandatory">Create account</a></li><li id="pt-login"><a href="/web/20250712150014/https://en.uesp.net/w/index.php?title=Special:UserLogin&amp;returnto=Skyrim+Mod%3AMod+File+Format%2FQUST" title="You are encouraged to log in; however, it is not mandatory [o]" accesskey="o">Log in</a></li></ul></div></div><div class="portlet" id="p-logo" role="banner"><a href="/web/20250712150014/https://en.uesp.net/wiki/Main_Page" class="mw-wiki-logo" title="Visit the main page"></a></div><div id="p-search" class="portlet" role="search"><h3><label for="searchInput">Search</label></h3><div id="searchBody" class="pBody" style="background-color: white; height: 12px;"><form action="/web/20250712150014/https://en.uesp.net/w/index.php" id="searchform"><input type="hidden" value="Special:Search" name="title"/><input title="Search UESPWiki [f]" accesskey="f" name="search" id="searchInput" style="-webkit-appearance: none; background-color: transparent; width: 90%; margin: 0; font-size: 13px; border: medium none; outline: medium none; direction: ltr; left: 1px; margin: 0; padding: .2em 0 .2em .2em; position: absolute; top: 18px; height: 16px;"/><button id="searchGoButton" title="Search UESP for this text" name="button" type="submit" style="background-color: transparent; background-image: none; border: medium none; cursor: pointer; margin: 0; padding: .2em .4em .2em 0; position: absolute; right: 0; top: 18px; width: 10%;"><img width="12" height="13" alt="Search" src="/web/20250712150014im_/https://en.uesp.net/w/skins/UespMonoBook/search-icon.png"/></button></form></div></div><div role="navigation" class="portlet generated-sidebar" id="p-general" aria-labelledby="p-general-label"><h3 id="p-general-label" lang="en" dir="ltr">general</h3><div class="pBody"><ul lang="en" dir="ltr"><li id="n-help"><a href="/web/20250712150014/https://en.uesp.net/wiki/Help:Contents" title="The place to find out">Help</a></li><li id="n-How-to-Contribute"><a href="/web/20250712150014/https://en.uesp.net/wiki/UESPWiki:Getting_Started">How to Contribute</a></li><li id="n-recentchanges"><a href="/web/20250712150014/https://en.uesp.net/wiki/Special:RecentChanges" title="A list of recent changes in the wiki [r]" accesskey="r">Recent Changes</a></li><li id="n-randompage"><a href="/web/20250712150014/https://en.uesp.net/wiki/Special:Random" title="Load a random page [x]" accesskey="x">Random Page</a></li><li id="n-View-Mobile-Site"><a href="https://web.archive.org/web/20250712150014/https://m.uesp.net/wikiredirect.php" rel="nofollow">View Mobile Site</a></li><li id="n-Android-App"><a href="https://web.archive.org/web/20250712150014/https://uesp.app/" rel="nofollow">Android App</a></li></ul></div></div><div role="navigation" class="portlet generated-sidebar" id="p-sections" aria-labelledby="p-sections-label"><h3 id="p-sections-label" lang="en" dir="ltr">Content</h3><div class="pBody"><ul lang="en" dir="ltr"><li id="n-All-Content"><a href="/web/20250712150014/https://en.uesp.net/wiki/All_Content">All Content</a></li><li id="n-Lore"><a href="/web/20250712150014/https://en.uesp.net/wiki/Lore:Main_Page">Lore</a></li><li id="n-General"><a href="/web/20250712150014/https://en.uesp.net/wiki/General:Main_Page">General</a></li><li id="n-Books"><a href="/web/20250712150014/https://en.uesp.net/wiki/Books:Books">Books</a></li><li id="n-Merchandise"><a href="/web/20250712150014/https://en.uesp.net/wiki/Merchandise:Main_Page">Merchandise</a></li><li id="n-Mods"><a href="/web/20250712150014/https://en.uesp.net/wiki/Mod:Main_Page">Mods</a></li><li id="n-Elder-Scrolls-Online"><a href="/web/20250712150014/https://en.uesp.net/wiki/Online:Online">Elder Scrolls Online</a></li><li id="n-Skyrim"><a href="/web/20250712150014/https://en.uesp.net/wiki/Skyrim:Skyrim">Skyrim</a></li><li id="n-Oblivion"><a href="/web/20250712150014/https://en.uesp.net/wiki/Oblivion:Oblivion">Oblivion</a></li><li id="n-Oblivion-Remastered"><a href="/web/20250712150014/https://en.uesp.net/wiki/Oblivion:Oblivion_Remastered">Oblivion Remastered</a></li><li id="n-Morrowind"><a href="/web/20250712150014/https://en.uesp.net/wiki/Morrowind:Morrowind">Morrowind</a></li><li id="n-Daggerfall"><a href="/web/20250712150014/https://en.uesp.net/wiki/Daggerfall:Daggerfall">Daggerfall</a></li><li id="n-Arena"><a href="/web/20250712150014/https://en.uesp.net/wiki/Arena:Arena">Arena</a></li><li id="n-Castles"><a href="/web/20250712150014/https://en.uesp.net/wiki/Castles:Castles">Castles</a></li><li id="n-Blades"><a href="/web/20250712150014/https://en.uesp.net/wiki/Blades:Blades">Blades</a></li><li id="n-Legends"><a href="/web/20250712150014/https://en.uesp.net/wiki/Legends:Legends">Legends</a></li><li id="n-Travels"><a href="/web/20250712150014/https://en.uesp.net/wiki/TES_Travels">Travels</a></li><li id="n-Redguard"><a href="/web/20250712150014/https://en.uesp.net/wiki/Redguard:Redguard">Redguard</a></li><li id="n-Battlespire"><a href="/web/20250712150014/https://en.uesp.net/wiki/Battlespire:Battlespire">Battlespire</a></li><li id="n-Betrayal-of-the-2nd-Era"><a href="/web/20250712150014/https://en.uesp.net/wiki/Betrayal:Betrayal_of_the_Second_Era">Betrayal of the 2nd Era</a></li><li id="n-Skyrim-Adventure-Game"><a href="/web/20250712150014/https://en.uesp.net/wiki/SkyrimTAG:Skyrim_-_The_Adventure_Game">Skyrim Adventure Game</a></li><li id="n-Call-to-Arms"><a href="/web/20250712150014/https://en.uesp.net/wiki/Call_to_Arms:Call_to_Arms">Call to Arms</a></li><li id="n-Skyrim-Very-Special"><a href="/web/20250712150014/https://en.uesp.net/wiki/SkyrimVSE:Skyrim_Very_Special_Edition">Skyrim Very Special</a></li><li id="n-Skyrim-Pinball"><a href="/web/20250712150014/https://en.uesp.net/wiki/Pinball:Skyrim_Pinball">Skyrim Pinball</a></li><li id="n-Featured-Content"><a href="/web/20250712150014/https://en.uesp.net/wiki/UESPWiki:Featured_Articles">Featured Content</a></li></ul></div></div><div role="navigation" class="portlet generated-sidebar" id="p-community" aria-labelledby="p-community-label"><h3 id="p-community-label" lang="en" dir="ltr">Community</h3><div class="pBody"><ul lang="en" dir="ltr"><li id="n-portal"><a href="/web/20250712150014/https://en.uesp.net/wiki/UESPWiki:Community_Portal" title="About the project, what you can do, where to find things">Community Portal</a></li><li id="n-Admin-Noticeboard"><a href="/web/20250712150014/https://en.uesp.net/wiki/UESPWiki:Administrator_Noticeboard">Admin Noticeboard</a></li><li id="n-Bluesky"><a href="https://web.archive.org/web/20250712150014/https://bsky.app/profile/uesp.net" rel="nofollow">Bluesky</a></li><li id="n-Discord"><a href="/web/20250712150014/https://en.uesp.net/wiki/UESPWiki:Discord">Discord</a></li><ul><li id="n-Join-Server"><a href="https://web.archive.org/web/20250712150014/https://discord.gg/uesp" rel="nofollow">Join Server</a></li></ul><li id="n-Facebook"><a href="https://web.archive.org/web/20250712150014/https://www.facebook.com/UESP.net/" rel="nofollow">Facebook</a></li><li id="n-Instagram"><a href="https://web.archive.org/web/20250712150014/https://www.instagram.com/unofficial_elder_scrolls_pages/" rel="nofollow">Instagram</a></li><li id="n-Mastodon"><a href="https://web.archive.org/web/20250712150014/https://mstdn.ca/@uesp" rel="nofollow">Mastodon</a></li><li id="n-Threads"><a href="https://web.archive.org/web/20250712150014/https://www.threads.net/@unofficial_elder_scrolls_pages" rel="nofollow">Threads</a></li><li id="n-Tumblr"><a href="https://web.archive.org/web/20250712150014/https://uesp.tumblr.com/" rel="nofollow">Tumblr</a></li><li id="n-Twitch"><a href="https://web.archive.org/web/20250712150014/https://www.twitch.tv/uesp" rel="nofollow">Twitch</a></li><li id="n-X-.28Twitter.29"><a href="https://web.archive.org/web/20250712150014/https://twitter.com/UESP_net" rel="nofollow">X (Twitter)</a></li><li id="n-YouTube"><a href="https://web.archive.org/web/20250712150014/https://www.youtube.com/@UnofficialElderScrollsPages" rel="nofollow">YouTube</a></li><li id="n-Blog"><a href="https://web.archive.org/web/20250712150014/https://blog.uesp.net/" rel="nofollow">Blog</a></li><li id="n-Forums"><a href="https://web.archive.org/web/20250712150014/https://forums.uesp.net/" rel="nofollow">Forums</a></li><li id="n-Patreon"><a href="https://web.archive.org/web/20250712150014/https://www.patreon.com/uesp" rel="nofollow">Patreon</a></li><li id="n-Hosted-Wikis"><a href="/web/20250712150014/https://en.uesp.net/wiki/UESPWiki:Hosted_Wikis">Hosted Wikis</a></li><ul><li id="n-Starfield-Wiki"><a href="https://web.archive.org/web/20250712150014/https://starfieldwiki.net/" rel="nofollow">Starfield Wiki</a></li><li id="n-Oblivion-CS-Wiki"><a href="https://web.archive.org/web/20250712150014/https://cs.uesp.net/" rel="nofollow">Oblivion CS Wiki</a></li><li id="n-Skyrim-CK-Wiki"><a href="https://web.archive.org/web/20250712150014/https://ck.uesp.net/wiki/Main_Page" rel="nofollow">Skyrim CK Wiki</a></li><li id="n-Fallout-3-GECK-Wiki"><a href="https://web.archive.org/web/20250712150014/https://geck.uesp.net/" rel="nofollow">Fallout 3 GECK Wiki</a></li><li id="n-Fallout-4-CK-Wiki"><a href="https://web.archive.org/web/20250712150014/https://falloutck.uesp.net/" rel="nofollow">Fallout 4 CK Wiki</a></li></ul><li id="n-Affiliates"><a href="/web/20250712150014/https://en.uesp.net/wiki/UESPWiki:Affiliates">Affiliates</a></li><li id="n-Contact-Us"><a href="/web/20250712150014/https://en.uesp.net/wiki/UESPWiki:Contact">Contact Us</a></li><li id="n-Links"><a href="/web/20250712150014/https://en.uesp.net/wiki/General:Links">Links</a></li></ul></div></div><div role="navigation" class="portlet" id="p-tb" aria-labelledby="p-tb-label"><h3 id="p-tb-label" lang="en" dir="ltr">Tools</h3><div class="pBody"><ul lang="en" dir="ltr"><li id="t-whatlinkshere"><a href="/web/20250712150014/https://en.uesp.net/wiki/Special:WhatLinksHere/Skyrim_Mod:Mod_File_Format/QUST" title="A list of all wiki pages that link here [j]" accesskey="j">What Links Here</a></li><li id="t-recentchangeslinked"><a href="/web/20250712150014/https://en.uesp.net/wiki/Special:RecentChangesLinked/Skyrim_Mod:Mod_File_Format/QUST" rel="nofollow" title="Recent changes in pages linked from this page [k]" accesskey="k">Related changes</a></li><li id="t-specialpages"><a href="/web/20250712150014/https://en.uesp.net/wiki/Special:SpecialPages" title="A list of all special pages [q]" accesskey="q">Special Pages</a></li><li id="t-print"><a href="/web/20250712150014/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format/QUST&amp;printable=yes" rel="alternate" title="Printable version of this page [p]" accesskey="p">Printable Version</a></li><li id="t-permalink"><a href="/web/20250712150014/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format/QUST&amp;oldid=3089099" title="Permanent link to this revision of the page">Permanent Link</a></li><li id="t-info"><a href="/web/20250712150014/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format/QUST&amp;action=info" title="More information about this page">Page information</a></li><li id="t-cite"><a href="/web/20250712150014/https://en.uesp.net/w/index.php?title=Special:CiteThisPage&amp;page=Skyrim_Mod%3AMod_File_Format%2FQUST&amp;id=3089099" title="Information on how to cite this page">Cite this page</a></li></ul></div></div><div class="portlet"><div id="uesp_D_2"></div></div></div><!-- end of the left (by default at least) column --><div class="visualClear"></div><div id="footer" role="contentinfo" lang="en" dir="ltr"><div id="f-copyrightico" class="footer-icons"><a href="//web.archive.org/web/20250712150014/https://en.uesp.net/wiki/UESPWiki:Copyright_and_Ownership"><img src="//web.archive.org/web/20250712150014im_/https://en.uesp.net/w/images/4/4d/Somerights.png" alt="[Content is available under Attribution-ShareAlike]" width="88" height="31"/></a></div><div id="f-poweredbyico" class="footer-icons"><a href="//web.archive.org/web/20250712150014/https://www.mediawiki.org/"><img src="/web/20250712150014im_/https://en.uesp.net/w/resources/assets/poweredby_mediawiki_88x31.png" alt="Powered by MediaWiki" srcset="/web/20250712150014im_/https://en.uesp.net/w/resources/assets/poweredby_mediawiki_132x47.png 1.5x, /web/20250712150014im_/https://en.uesp.net/w/resources/assets/poweredby_mediawiki_176x62.png 2x" width="88" height="31"/></a><a href="//web.archive.org/web/20250712150014/https://twelveworlds.net/"><img src="//web.archive.org/web/20250712150014im_/https://images.uesp.net/e/ed/TwelveWorldsSmallLogo.png" alt="[Proudly Hosted by Twelve Worlds]" width="88" height="31"/></a></div><ul id="f-list"><li id="lastmod"> This page was last edited on 30 July 2024, at 05:47.</li><li id="copyright"><p>All content is available under the terms of the <a href="/web/20250712150014/https://en.uesp.net/wiki/UESPWiki:Copyright_and_Ownership" title="UESPWiki:Copyright and Ownership">Attribution-ShareAlike 2.5 License</a>.</p></li><li id="privacy"><a href="/web/20250712150014/https://en.uesp.net/wiki/UESPWiki:Privacy_Policy" title="UESPWiki:Privacy Policy">Privacy Policy</a></li><li id="about"><a href="/web/20250712150014/https://en.uesp.net/wiki/UESPWiki:About" title="UESPWiki:About">About UESPWiki</a></li><li id="disclaimer"><a href="/web/20250712150014/https://en.uesp.net/wiki/UESPWiki:General_Disclaimer" title="UESPWiki:General Disclaimer">Disclaimers</a></li><li id="mobileview"><a href="https://web.archive.org/web/20250712150014/https://en.uesp.net/w/index.php?title=Skyrim_Mod:Mod_File_Format/QUST&amp;mobileaction=toggle_view_mobile" class="noprint stopMobileRedirectToggle">Mobile view</a></li></ul></div></div><script>var uesptopad = document.getElementById('topad'); if (uesptopad) uesptopad.style = 'height:90px;'; </script><script src="https://web.archive.org/web/20250712150014js_/https://lngtd.com/uesp.js?303"></script><script src="https://web.archive.org/web/20250712150014js_/https://player.twitch.tv/js/embed/v1.js?303"></script>
+<script>(window.RLQ=window.RLQ||[]).push(function(){mw.config.set({"wgPageParseReport":{"limitreport":{"cputime":"0.051","walltime":"0.059","ppvisitednodes":{"value":308,"limit":1000000},"ppgeneratednodes":{"value":0,"limit":1000000},"postexpandincludesize":{"value":710,"limit":8388608},"templateargumentsize":{"value":366,"limit":8388608},"expansiondepth":{"value":9,"limit":40},"expensivefunctioncount":{"value":0,"limit":1000},"unstrip-depth":{"value":1,"limit":20},"unstrip-size":{"value":76,"limit":5000000},"timingprofile":["100.00%   14.425      1 -total"," 87.27%   12.588      1 Template:Trail"," 33.53%    4.837      2 Template:Trail/Section"," 10.81%    1.560      4 Template:ThickLine"]},"cachereport":{"origin":"en.uesp.net","timestamp":"20250608200545","ttl":86400,"transientcontent":false}}});});</script><script>(window.RLQ=window.RLQ||[]).push(function(){mw.config.set({"wgBackendResponseTime":140,"wgHostname":"en.uesp.net"});});</script><script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'95e168b94ecbcec9',t:'MTc1MjMzMjQxNS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script defer src="https://web.archive.org/web/20250712150014js_/https://static.cloudflareinsights.com/beacon.min.js/vcd15cbe7772f49c399c6a5babf22c1241717689176015" integrity="" data-cf-beacon="{&quot;rayId&quot;:&quot;95e168b94ecbcec9&quot;,&quot;version&quot;:&quot;2025.6.2&quot;,&quot;serverTiming&quot;:{&quot;name&quot;:{&quot;cfExtPri&quot;:true,&quot;cfEdge&quot;:true,&quot;cfOrigin&quot;:true,&quot;cfL4&quot;:true,&quot;cfSpeedBrain&quot;:true,&quot;cfCacheStatus&quot;:true}},&quot;token&quot;:&quot;0027aa05e25d40179c84f3c9c371efdc&quot;,&quot;b&quot;:1}" crossorigin="anonymous"></script>
+</body><!-- Cached 20250608200545 -->
+</html><!--
+     FILE ARCHIVED ON 15:00:14 Jul 12, 2025 AND RETRIEVED FROM THE
+     INTERNET ARCHIVE ON 15:33:28 Nov 20, 2026.
+     JAVASCRIPT APPENDED BY WAYBACK MACHINE, COPYRIGHT INTERNET ARCHIVE.
+
+     ALL OTHER CONTENT MAY ALSO BE PROTECTED BY COPYRIGHT (17 U.S.C.
+     SECTION 108(a)(3)).
+-->
+<!--
+playback timings (ms):
+  captures_list: 0.56
+  exclusion.robots: 0.057
+  exclusion.robots.policy: 0.043
+  esindex: 0.009
+  cdx.remote: 15.793
+  LoadShardBlock: 172.434 (3)
+  PetaboxLoader3.datanode: 236.71 (4)
+  PetaboxLoader3.resolve: 1658.215 (2)
+  load_resource: 1744.893
+-->

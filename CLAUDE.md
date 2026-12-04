@@ -2535,3 +2535,48 @@ I first read the ~3 s PR failures as the --check step — that was an INFERENCE,
   IDLE Always-Free instances (7 days, p95 CPU/network/memory all < 20%). Kaggle/Colab = session-limited notebooks,
   not runners. Codespaces bills through the same GitHub account.
 - OWNER ORDER: research, don't guess — cite sources; label inferences; correct them in writing.
+
+## THE PHONE PLAYTEST (2026-11-21) — HOW TO TEST THIS GAME FROM NOW ON
+Owner: "play it like phone taps ... not console commands." `tools/harness/phone_play.cjs` is the gate for
+ANY gameplay claim: real CDP touches on the real controls; `--url <hosted game>` plays the build the owner
+actually plays (through `tools/harness/http_relay.cjs`, the CONNECT-only proxy); `--site <dir>` plays a
+deploy payload exactly as uploaded. Read its CENSUS (tris / skinned / textures / programs) — those carry
+over to a phone; swiftshader fps does not (measured: half pixel ratio and post OFF changed nothing here).
+- THE OWNER PLAYS http://132.145.194.139/bannon/ (Muse's Oracle VM), NOT GitHub Pages. The self-hosted
+  runner `oracle-bannon` runs ON that VM ("Machine name: bannon-oracle-vm"); `.github/workflows/deploy-vm.yml`
+  publishes every push to main there. Self-hosted jobs run through the billing block.
+- MEASURED ON HIS BUILD: 961k triangles / 246 skinned meshes, ~92% of it spectators (2K crowd 680k tris,
+  KayKit fans 223 skinned). Phone budget: < ~150k tris, skinned = wrestlers + ref, < ~60 programs.
+- THE SLOW-MOTION BUG: `dt = Math.min(dt, 0.05)` made every sub-20-fps device play the whole match in slow
+  motion; that is "can't move / attacks don't happen". Substeps fixed it (LOOP_SUBSTEP). Verify movement
+  PER FRAME — my first A/B "showed no effect" because walking right hit the ropes after one frame.
+- A differential stick probe is mandatory: the entrance walkout moves the body on its own; raw
+  displacement credited the stick with it and reported control at 4 s when there was none.
+- Pages shipped index.html only; anything loaded BY NAME at runtime (arena_props, Muse's new front-end
+  folders) is invisible to the wired-asset scan — the shipping gate's dir check is what catches it.
+- When folding a big parallel branch: if the DIST auto-merges and the SRC conflicts, regenerate the src
+  from the merged dist (dist minus the inlined module block) and prove it with `build_web.cjs --check`.
+- INCIDENT 2026-11-21: a self-hosted job that keeps its checkout fills a shared VM. deploy-vm.yml left ~7 GB
+  in the runner workspace and the VM hit "No space left on device" — the runner could not even write its
+  log. Any job on `oracle-bannon` must delete its checkout at the end (`if: always()`) and wipe leftovers first.
+
+## OWNER NAMING LAW + THE 2K26 SKELETON (2026-11-22) — remember both
+- Files named after commercial games (WWE 2K26/2k26, 2K19, UVPW, Neckbreaker, MDickie, Skyrim/Fallout-style dialogue,
+  Tekken Devil Within...) are the owner's closest-to-the-real-game builds. Wire them the way that game does, then
+  stack BANNON physics/mechanics on top. TOXIN = the Sting model (canon alias; key STING in model_sources).
+- THE 2K SKELETON IS ONE TEMPLATE: 169/171 2K GLBs on the identical stance (hips 1.087, head 1.776, feet 0.099 m).
+- tools/mcd2glb read rest Eulers XYZ instead of ZYX -> every converted skeleton folded through the hips while the bind
+  pose rendered perfectly. `tools/model_diag/fix_2k_euler.cjs` repairs it from the GLB alone (validated 175/175 joints
+  0.000 deg vs the fixed converter). 158 repaired on main. Check new 2K GLBs with `--sweep`.
+- 2K26 clip -> GLB frame (FK-measured): quat (w,x,y,z) -> three (x,-y,-z,w); t -> rest + (x,-y,-z)/100.
+- Engine 2K RIG ADAPTER (window.RIG_2K): +X bone axis, no T-pose hold, ground contact on J_ feet. rig2k_probe.cjs.
+- DISK: muse/web-upgrade 12d19e1f has a ~20 GB pack; fetching it filled the container. Fetch main only.
+
+## RUNTIME-LOADED ASSETS MUST BE IN THE DEPLOY + APK LISTS (2026-11-22) — the live site showed the procedural ring
+tools/hosting/build_deploy_tree.py ships only paths the HTML names literally. Anything built at runtime (GLB_DIR+name,
+DIR+hash+'.json') is silently absent on the VM/APK while every local harness (which serves the repo) passes. Add the
+folder to WHOLE_DIRS there AND to scripts/bundle_apk_assets.cjs. Verify on the LIVE url with phone_play --url
+http://132.145.194.139/bannon/BANNON_v150.html (the bare /bannon/ is the arcade landing page) and read its census.
+Full open-work list + the 2K26 decode selection: docs/HANDOFF_CURRENT_WORK.md wave 5.
+
+Pull-in-first law (owner, Nov 27 2026): see AGENTS.md — never hand-tool or build from scratch what already exists; pull in complete existing work first.
