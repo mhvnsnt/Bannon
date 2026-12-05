@@ -1,0 +1,80 @@
+0x01792ce0 (va 0x1796ce0):  ldr      s0, [x19, #0x78]
+0x01792ce4 (va 0x1796ce4):  fmov     s1, w8
+0x01792ce8 (va 0x1796ce8):  mov      w8, #0x43b40000
+0x01792cec (va 0x1796cec):  fmov     s2, w8
+0x01792cf0 (va 0x1796cf0):  mov      w8, #-0x3c4c0000
+0x01792cf4 (va 0x1796cf4):  fmov     s4, w8
+0x01792cf8 (va 0x1796cf8):  mov      w8, #0x43340000
+0x01792cfc (va 0x1796cfc):  fadd     s0, s0, s1
+0x01792d00 (va 0x1796d00):  ldr      s1, [x22, #0x78]
+0x01792d04 (va 0x1796d04):  fsub     s1, s1, s0
+0x01792d08 (va 0x1796d08):  fdiv     s3, s1, s2
+0x01792d0c (va 0x1796d0c):  frintm   s3, s3
+0x01792d10 (va 0x1796d10):  fmul     s3, s3, s4
+0x01792d14 (va 0x1796d14):  fadd     s1, s1, s3
+0x01792d18 (va 0x1796d18):  fcmp     s1, s2
+0x01792d1c (va 0x1796d1c):  fcsel    s2, s2, s1, gt
+0x01792d20 (va 0x1796d20):  fcmp     s1, #0.0
+0x01792d24 (va 0x1796d24):  fcsel    s1, s8, s2, mi
+0x01792d28 (va 0x1796d28):  fmov     s2, w8
+0x01792d2c (va 0x1796d2c):  fadd     s3, s1, s4
+0x01792d30 (va 0x1796d30):  fcmp     s1, s2
+0x01792d34 (va 0x1796d34):  fmov     s2, #0.50000000
+0x01792d38 (va 0x1796d38):  fcsel    s1, s3, s1, gt
+0x01792d3c (va 0x1796d3c):  ldr      s3, [x19, #0x8c]
+0x01792d40 (va 0x1796d40):  fmul     s1, s1, s2
+0x01792d44 (va 0x1796d44):  fadd     s0, s0, s1
+0x01792d48 (va 0x1796d48):  fmul     s1, s3, s2
+0x01792d4c (va 0x1796d4c):  str      s0, [x19, #0x488]
+0x01792d50 (va 0x1796d50):  str      s1, [x19, #0x8c]
+0x01792d54 (va 0x1796d54):  ldr      w8, [sp, #0x44]
+0x01792d58 (va 0x1796d58):  cmp      w8, #5
+0x01792d5c (va 0x1796d5c):  b.ne     #0x17971b0
+0x01792d60 (va 0x1796d60):  ldr      s0, [x19, #0x33c]
+0x01792d64 (va 0x1796d64):  ldr      s1, [x22, #0x33c]
+0x01792d68 (va 0x1796d68):  fmov     s2, #0.50000000
+0x01792d6c (va 0x1796d6c):  fsub     s1, s1, s0
+0x01792d70 (va 0x1796d70):  fmul     s1, s1, s2
+0x01792d74 (va 0x1796d74):  fadd     s0, s0, s1
+0x01792d78 (va 0x1796d78):  fmov     s1, #15.00000000
+0x01792d7c (va 0x1796d7c):  fmul     s0, s0, s1
+0x01792d80 (va 0x1796d80):  ldr      s1, [x19, #0x49c]
+0x01792d84 (va 0x1796d84):  fcmp     s1, s0
+0x01792d88 (va 0x1796d88):  b.pl     #0x17971b0
+0x01792d8c (va 0x1796d8c):  fmov     s11, s12
+0x01792d90 (va 0x1796d90):  fmov     s13, s15
+0x01792d94 (va 0x1796d94):  ldr      w8, [x22, #0x170]
+0x01792d98 (va 0x1796d98):  mov      x24, x28
+0x01792d9c (va 0x1796d9c):  mov      x20, x26
+0x01792da0 (va 0x1796da0):  sub      w8, w8, #0x3b5
+0x01792da4 (va 0x1796da4):  cmp      w8, #0xb
+0x01792da8 (va 0x1796da8):  b.lo     #0x1796e8c
+0x01792dac (va 0x1796dac):  ldr      s0, [x19, #0x48]
+0x01792db0 (va 0x1796db0):  ldr      s1, [x19, #0x50]
+0x01792db4 (va 0x1796db4):  mov      x0, x22
+0x01792db8 (va 0x1796db8):  bl       #0x1777b6c; call #0x1777b6c
+0x01792dbc (va 0x1796dbc):  mov      w8, #0x43070000
+0x01792dc0 (va 0x1796dc0):  fmov     s1, w8
+0x01792dc4 (va 0x1796dc4):  fcmp     s0, s1
+0x01792dc8 (va 0x1796dc8):  b.le     #0x1796e8c
+0x01792dcc (va 0x1796dcc):  ldr      x8, [x19, #0xd0]
+0x01792dd0 (va 0x1796dd0):  cbz      x8, #0x1797aac
+0x01792dd4 (va 0x1796dd4):  ldr      w9, [x8, #0x18]
+0x01792dd8 (va 0x1796dd8):  tst      w9, #0xfffffffc
+0x01792ddc (va 0x1796ddc):  b.eq     #0x1797ab0
+0x01792de0 (va 0x1796de0):  ldr      s0, [x8, #0x2c]
+0x01792de4 (va 0x1796de4):  mov      x0, xzr
+0x01792de8 (va 0x1796de8):  fmul     s1, s9, s0
+0x01792dec (va 0x1796dec):  fmov     s0, #25.00000000
+0x01792df0 (va 0x1796df0):  bl       #0x2e0488c; call #0x2e0488c
+0x01792df4 (va 0x1796df4):  mov      w8, #0x42480000
+0x01792df8 (va 0x1796df8):  fmov     s1, w8
+0x01792dfc (va 0x1796dfc):  fcmp     s0, s1
+0x01792e00 (va 0x1796e00):  b.le     #0x1796e8c
+0x01792e04 (va 0x1796e04):  mov      w8, #0x43160000
+0x01792e08 (va 0x1796e08):  mov      x0, x19
+0x01792e0c (va 0x1796e0c):  mov      x1, x22
+0x01792e10 (va 0x1796e10):  fmov     s0, w8
+0x01792e14 (va 0x1796e14):  mov      w2, #0x1ab
+0x01792e18 (va 0x1796e18):  bl       #0x176982c; call #0x176982c
+0x01792e1c (va 0x1796e1c):  ldr      s0, [x19, #0x78]
