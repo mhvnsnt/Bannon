@@ -1,0 +1,73 @@
+{
+ "message": "sweep(C-UV): fix one-sided UV mis-map on 17 referee bases\n\nLeg UVs were mirrored about u=0.6566 against an asymmetric body\ntexture, so the left leg sampled skin (solid brown, or pale leg +\nbrown knee patch on the two light textures) while the right leg\nsampled stripes. Fix: per-vertex UV copy from the anatomically\ncorresponding good-leg vertex (mirrored-position nearest neighbour,\nv-matched among seam twins, mirror-sum cluster-consistent re-pick,\nneighbourhood repair). The mirrored island extends past the legs to\nJ_Hips hip/pelvis verts + bicep-top (stage-B sweep, joint-family\nguarded). S2's single-axis formula (u' = 1.313 - u) is wrong as a\nblanket fix: foot-top mirrors about 1.4333, toe is bimodal, ~11\nseam verts are identity pairs. v untouched everywhere; parsed-level\naudit: all accessors except M_Body TEXCOORD_0 byte-identical.\n\nGates C1/C2/C3 identical before/after on all 17. All 17 eye-checked\n(front + threeq, real 2K26 idle pose): both legs striped, knee +\nhip patches gone. Cross-checked against C-RIG-A's three catches\n(seam twins, H_Hip-dominated thigh, waistband triangle metric):\n17/17 PASS.",
+ "files": [
+  {
+   "shipped": "assets/models/2k26/referee_f_10/base.glb",
+   "local": "../staging/2k26__referee_f_10__base.glb"
+  },
+  {
+   "shipped": "assets/models/2k26/referee_f_2_10/base.glb",
+   "local": "../staging/2k26__referee_f_2_10__base.glb"
+  },
+  {
+   "shipped": "assets/models/2k26/referee_f_2_30/base.glb",
+   "local": "../staging/2k26__referee_f_2_30__base.glb"
+  },
+  {
+   "shipped": "assets/models/2k26/referee_f_2_40/base.glb",
+   "local": "../staging/2k26__referee_f_2_40__base.glb"
+  },
+  {
+   "shipped": "assets/models/2k26/referee_f_50/base.glb",
+   "local": "../staging/2k26__referee_f_50__base.glb"
+  },
+  {
+   "shipped": "assets/models/2k26/referee_f_80/base.glb",
+   "local": "../staging/2k26__referee_f_80__base.glb"
+  },
+  {
+   "shipped": "assets/models/2k26/referee_f_30/base.glb",
+   "local": "../staging/2k26__referee_f_30__base.glb"
+  },
+  {
+   "shipped": "assets/models/2k26/referee_2_00/base.glb",
+   "local": "../staging/2k26__referee_2_00__base.glb"
+  },
+  {
+   "shipped": "assets/models/2k26/referee_f_90/base.glb",
+   "local": "../staging/2k26__referee_f_90__base.glb"
+  },
+  {
+   "shipped": "assets/models/2k26/referee_00_2019/base.glb",
+   "local": "../staging/2k26__referee_00_2019__base.glb"
+  },
+  {
+   "shipped": "assets/models/2k26/referee_f_00/base.glb",
+   "local": "../staging/2k26__referee_f_00__base.glb"
+  },
+  {
+   "shipped": "assets/models/2k26/referee_f_20/base.glb",
+   "local": "../staging/2k26__referee_f_20__base.glb"
+  },
+  {
+   "shipped": "assets/models/2k26/referee_f_2_00/base.glb",
+   "local": "../staging/2k26__referee_f_2_00__base.glb"
+  },
+  {
+   "shipped": "assets/models/2k26/referee_f_2_20/base.glb",
+   "local": "../staging/2k26__referee_f_2_20__base.glb"
+  },
+  {
+   "shipped": "assets/models/2k26/referee_f_40/base.glb",
+   "local": "../staging/2k26__referee_f_40__base.glb"
+  },
+  {
+   "shipped": "assets/models/2k26/referee_f_70/base.glb",
+   "local": "../staging/2k26__referee_f_70__base.glb"
+  },
+  {
+   "shipped": "assets/models/2k26/referee_f_60/base.glb",
+   "local": "../staging/2k26__referee_f_60__base.glb"
+  }
+ ]
+}

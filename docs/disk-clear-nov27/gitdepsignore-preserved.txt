@@ -1,0 +1,16 @@
+# UE5 build lane: skip content + non-essential extras for the first sync.
+# Content (uassets/textures/audio) is NOT needed to compile the editor;
+# fetch it later with a re-run after removing/adjusting this file.
+# Order matters: excludes first, includes (negations) after.
+**/Content/**
+Engine/Extras/Maya_AnimationRiggingTools/**
+Engine/Extras/Flutter/**
+# UnrealHordeServer.msi (462 MB Windows installer for Epic's Horde build-farm
+# server) — Windows-only, irrelevant to building/running the editor on Linux.
+# It was the last remaining file and its download kept stalling.
+Engine/Extras/Horde/**
+# Keep: Slate (editor fonts/icons), EngineMaterials (default materials),
+# EditorResources (editor icons) — needed for the editor to look right.
+!Engine/Content/Slate/**
+!Engine/Content/EngineMaterials/**
+!Engine/Content/EditorResources/**
