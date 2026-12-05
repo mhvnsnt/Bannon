@@ -1,0 +1,19 @@
+PS-6: graft_hair.py double-graft guard (generalized + in repo)
+
+The offline hair graft (previously a Pablo-only script with hardcoded
+paths, NOT in the repo) is generalized and now refuses to append a
+second hair mesh: it exits 2 and writes nothing when the target
+already carries a scene-reachable hair mesh, naming the existing
+meshes and telling the operator to use --replace (which strips the
+old hair nodes first — detach from parents' children lists, no index
+shifts; the orphaned node + mesh remain as valid glTF dead bytes).
+
+CLI: required target + hair, --out, --replace, --head-joint (name or
+joints-list index, default J_Head), --hair-mesh, --backup/--no-backup.
+Backup captures the pre-strip state (default <target>_nohair.glb,
+only if not exists).
+
+Regression test tools/customize/test_graft_hair_guard.py: 27/27 pass,
+including the real Pablo v2 file (second graft refuses, exit 2,
+target byte-identical; --replace strips and re-grafts, exactly one
+reachable M_Hair).
