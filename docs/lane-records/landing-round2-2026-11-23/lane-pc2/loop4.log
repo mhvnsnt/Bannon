@@ -1,0 +1,14 @@
+rate POST-probe: remaining=4998 reset=14:52:38 UTC budget(after 700 floor)=4298 (degraded=False)
+rate /rate_limit body (stale, for comparison): remaining=4249 reset=14:27:50 UTC
+next slice: s13 clips (955 files, ~970 calls)
+branch tip: 09d7e9a6be0b :: Round 3 PC-2 [s12]: land aki-n64/clips files 3821-4775 of 12411 (955 files)
+pushing s13 (955 files) — log: /home/hatch/workspace/landing-round2-2026-11-23/lane-pc2/push-s13.log
+api_push.py exit=1 in 531s
+--- log tail ---
+    s = self._safe_read(self.length)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/http/client.py", line 650, in _safe_read
+    raise IncompleteRead(data, amt - len(data))
+http.client.IncompleteRead: IncompleteRead(0 bytes read, 333 more expected)
+SLICE s13 FAILED (exit 1) — NOT marked done. Re-run push_batch.py: it re-checks the branch tip before retrying.
+LOOP: slice FAILED (exit 1) — stopping

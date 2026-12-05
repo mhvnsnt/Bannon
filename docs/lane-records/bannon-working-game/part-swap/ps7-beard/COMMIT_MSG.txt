@@ -1,0 +1,34 @@
+PS-7: texture beard via head/face — addBeard (CUSTOMIZE v1.5.0)
+
+Beards are NOT parts: the 122 facial-hair jtable entries (GOATEE 53 +
+MUSTACHE 43 + SIDEBURNS 26) are all texture-mechanism, FACIAL_HAIR_FULL_BEARD
+has no jtable, and a mesh-name sweep across six GLBs found zero beard
+meshes. 2K26 bakes the beard into the head mesh + face texture — so the
+beard in Bannon is a composite layer on M_Head, cut from CM Punk's real
+2K26 face texture and tinted at runtime. No new mesh slot invented.
+
+- addBeard / removeBeard / getBeard / listBeardStyles: four styles
+  (full, goatee, mustache, sideburns), each a grayscale strand-pattern
+  PNG + a fixed UV rect. The rect is shared across 2K26 M_Head meshes
+  (one UV template — chin tip (0.5,0.997), nose tip (0.5,0.456) on
+  every head checked), so no per-head region lookup. Color is a runtime
+  tint by relative luminance; default Punk's natural brown (#ad715f),
+  Big Cash's gray #8a8378. Layers UNDER face paint.
+- tools/customize/extract_beard.py builds the PNGs: eye-read region
+  polygons (programmatic RGB profiling fails on hairy textures),
+  luminance strands, strength vs an inpainted skin field, lips excluded.
+- addBeard hides the target's M_Combinations card while a beard is on
+  (2K26's hair-shader facial-hair card — flat white without the hair
+  shader, and it covers the chin, hiding the texture beard);
+  removeBeard / reset restore it. The card is the only
+  facial-hair-adjacent mesh in 2K26 and is NOT a beard donor (grafting
+  it reproduces the Hawk mustache-blob defect) — the mesh path is ruled
+  out with evidence.
+- Beard is part of the saved state; applyCustomization re-applies it.
+
+Proof: docs/2k26-customize/PS7-BEARD-PROOF.md + 11 renders, all
+eye-checked. Nash gray full beard (acceptance case): chin delta 0.143,
+cheek 0.09, lip 0, forehead 0; goatee/layering/roundtrip/Albert cases
+all pass. Harness 230 passed / 9 failed (the 9 are the PS-2 baseline
+catalog failures); 20 new beard checks pass. Also fixes the harness's
+stale paint-registry count (31 -> 32; main gained john_ford_stubble).
