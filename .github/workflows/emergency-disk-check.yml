@@ -1,4 +1,4 @@
-name: Emergency disk cleanup (manual)
+name: Emergency dist diff (manual)
 
 on:
   workflow_dispatch:
@@ -7,32 +7,34 @@ permissions:
   contents: read
 
 jobs:
-  disk-cleanup:
+  dist-diff:
     runs-on: [self-hosted]
     timeout-minutes: 25
     steps:
-      - name: Report suspects and clean safe piles
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            BANNON_v150.html
+            BANNON_v150.src.html
+            src/**
+            scripts/**
+            assets/**
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Show the difference between committed dist and fresh build
         shell: bash
         run: |
           set +e
-          echo "=== DF BEFORE ==="
-          df -h /
-          echo "=== DELETED OPEN FILES ==="
-          lsof +L1 2>/dev/null | head -20
-          echo "=== ROOT SUSPECTS ==="
-          du -sh /var/lib/docker /root /var/lib/snapd 2>&1 | head -10
-          echo "=== TOP PROCESSES ==="
-          ps aux --sort=-rss 2>/dev/null | head -8
-          echo "=== SAFE CLEAN ==="
-          rm -rf /home/ubuntu/.cache /home/ubuntu/.npm/_cacache
-          rm -rf /home/ubuntu/bannon-movement-probe /home/ubuntu/bannon-k26-test /home/ubuntu/wk /home/ubuntu/sweep-land /home/ubuntu/bannon-physics-reconcile /home/ubuntu/bannon-attire-test
-          echo "=== DF AFTER SAFE CLEAN ==="
-          df -h /
-          echo "=== WIPE RUNNER LEFTOVERS LAST ==="
-          cd /tmp
-          rm -rf /home/ubuntu/actions-runner-bannon/_work/_temp
-          rm -rf /home/ubuntu/actions-runner-bannon/_work/Bannon
-          echo "=== DF FINAL ==="
-          df -h /
+          cp BANNON_v150.html /tmp/committed_dist.html
+          echo "=== RECONCILE DRY RUN ==="
+          node scripts/reconcile_src_dist.cjs 2>&1 | head -40
+          echo "=== BUILD ==="
+          node scripts/build_web.cjs 2>&1 | head -10
+          echo "=== DIFF LINE COUNT ==="
+          diff /tmp/committed_dist.html BANNON_v150.html | grep -c '^[<>]'
+          echo "=== DIFF HUNKS ==="
+          diff /tmp/committed_dist.html BANNON_v150.html | head -150
           echo "=== DONE ==="
           exit 0
