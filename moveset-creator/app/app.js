@@ -3066,7 +3066,11 @@ function startPreview(moveId, opts) {
   if (!moveId) return;
   var m = moveOf(moveId);
   var name = m ? m.n : moveId;
-  if (preview && preview.moveId === moveId) {
+  /* A manual (non-combo) preview supersedes any combo chain in flight —
+     cleared before the already-playing check so tapping the playing
+     combo step itself also kills the chain. */
+  if (!opts.comboStep) comboQueue = null;
+  if (preview && preview.moveId === moveId && !opts.comboStep) {
     if (opts.toggle === false) return;  // auto-play: already playing, let it play
     stopPreview(); return;  // explicit press toggles off
   }
@@ -3074,21 +3078,30 @@ function startPreview(moveId, opts) {
   if (!bannonModel) { if (!opts.quiet) toast("The 3D body is still loading — try again in a moment."); return; }
   function play(clip) {
     if (!clip) {
-      previewChip("NO PREVIEW CLIP YET — ANIMATION FIX IN PROGRESS", false);
-      if (!opts.quiet) toast("No preview clip yet for " + name + " — the animation fix lands it.");
-      if (_pendingChipTimer) clearTimeout(_pendingChipTimer);
-      _pendingChipTimer = setTimeout(function () { if (!preview) previewChip(null); }, 5000);
+      /* The honest pending state stays: no clip file, no faked move.
+         A combo step with no clip yet skips to the next step instead
+         of stalling the chain (and stays quiet while doing it). */
+      if (!opts.comboStep) {
+        previewChip("NO PREVIEW CLIP YET — ANIMATION FIX IN PROGRESS", false);
+        if (!opts.quiet) toast("No preview clip yet for " + name + " — the animation fix lands it.");
+        if (_pendingChipTimer) clearTimeout(_pendingChipTimer);
+        _pendingChipTimer = setTimeout(function () { if (!preview) previewChip(null); }, 5000);
+      }
+      if (opts.onEnd) opts.onEnd();
       return;
     }
     /* Stage 3: staging resolves per preview — pair file first, then
-       the slot's surface, then the old hardcode. */
+       the slot's surface, then the old hardcode. A combo step plays
+       its clip once, so the clip is cloned with loop:false here and
+       the cached clip keeps its own loop flag. */
+    if (opts.once) clip = Object.assign({}, clip, { loop: false });
     var staging = resolvePreviewStaging(moveId, clip);
     previewStaging = staging;
     var bones = { attacker: previewBonesFor(bannonModel) };
     var base = { attacker: storeBase(bones.attacker) };
     var needsReceiver = clip.performers && clip.performers.some(function (p) { return p.role === "receiver"; });
     function begin() {
-      preview = { moveId: moveId, clip: clip, start: performance.now(), bones: bones, base: base, hipsConvert: hipsConvertFor(clip), root0Q: root0QsFor(clip) };
+      preview = { moveId: moveId, clip: clip, start: performance.now(), bones: bones, base: base, hipsConvert: hipsConvertFor(clip), root0Q: root0QsFor(clip), onEnd: opts.onEnd || null };
       previewChip("PREVIEWING: " + name.toUpperCase(), true);
       /* Stage 3: seat the attacker on the resolved staging (position +
          ground height) before the clip samples — the clip's own tracks
@@ -3160,6 +3173,25 @@ function stopPreview() {
   previewStaging = null;
   /* Playback done — restore the KoC2 display model, if there is one. */
   if (previewSwap) { previewSwap = false; setRingModel(ringMode); }
+}
+/* ------------------------------------------------ Stage 3: combo previews --
+   2K plays a combo's moves one after another. playCombo(ids) plays each
+   clip once (loop:false) in order, chaining on clip end via the onEnd
+   hook samplePreview fires when a once-only clip runs out. A step with
+   no clip yet is skipped, never stalls the chain (see startPreview).
+   Any manual preview (tap, hover, PREVIEW button) supersedes the chain
+   — startPreview clears comboQueue when the step isn't a combo step. */
+var comboQueue = null; // {ids:[], i:0} while a combo is playing
+function playCombo(ids) {
+  if (!ids || !ids.length) { toast("No moves in this combo yet."); return; }
+  comboQueue = { ids: ids.slice(), i: 0 };
+  playComboNext();
+}
+function playComboNext() {
+  if (!comboQueue) return;
+  if (comboQueue.i >= comboQueue.ids.length) { comboQueue = null; return; }
+  var id = comboQueue.ids[comboQueue.i++];
+  startPreview(id, { quiet: true, toggle: false, once: true, comboStep: true, onEnd: playComboNext });
 }
 /* Sample the playing clip into the skeletons. Called from the animate
    loop every frame. Quaternions are RELATIVE to bind pose (base * clip);
@@ -3234,7 +3266,9 @@ function samplePreview() {
   var t = (performance.now() - preview.start) / 1000;
   if (t >= dur) {
     if (clip.loop !== false) { preview.start = performance.now(); t = 0; }
-    else { stopPreview(); return; }
+    /* Stage 3: a once-only clip (combo step) ends its chain link — the
+       onEnd hook fires AFTER stopPreview so the next step starts clean. */
+    else { var _cb = preview.onEnd; stopPreview(); if (_cb) _cb(); return; }
   }
   (clip.performers || []).forEach(function (perf) {
     var bones = preview.bones[perf.role];
@@ -3630,15 +3664,49 @@ document.addEventListener("click", function (e) {
     }
   }
 });
+/* ------------------------------------------------ Stage 3: hover preview --
+   2K26's creator previews on hover/select; the select half was built,
+   the hover half was missing. This delegated mouseover mirrors the
+   click handler's move resolution (slot card, browser row,
+   finisher/signature card, practice trial row) → autoPlay(moveId).
+   Hover plays, never selects: it never opens a browser, confirms, or
+   assigns. Guards: autoPlay already no-ops when the same move is
+   playing (startPreview with toggle:false), and the previewCache makes
+   repeat hovers free (fetch once). Touch devices fire no mouseover,
+   so hover is a no-op there by nature. */
+document.addEventListener("mouseover", function (e) {
+  var t = e.target.closest("[data-action]");
+  if (!t) return;
+  var a = t.dataset.action, id = null;
+  if (a === "slot") {
+    var w = getWrestler(state.wrestler);
+    if (w) id = w.slots[String(parseInt(t.dataset.slot, 10))];
+  } else if (a === "fin-slot") {
+    id = finMoveId(state.wrestler, t.dataset.fin);
+  } else if (a === "sig-slot") {
+    id = sigMoveId(state.wrestler, parseInt(t.dataset.idx, 10));
+  } else if (a === "br-pick") {
+    /* Move rows only — combo presets preview as a whole combo via the
+       browser PREVIEW button, and __none__ is not a move. */
+    if (browser && browser.kind !== "combo" && t.dataset.id !== "__none__") id = t.dataset.id;
+  } else if (a === "practice-try") {
+    id = t.dataset.id;
+  } else return;
+  if (id) autoPlay(id);
+});
 $("nameplate").addEventListener("click", function () { go("roster"); });
 $("br-close").addEventListener("click", closeBrowser);
 /* v9: the browser's PREVIEW button plays the highlighted move's clip on
    the 3D body (toggle: press again to stop). No clip yet = pending state. */
 $("br-preview").addEventListener("click", function () {
   if (browser && browser.kind === "combo") {
-    /* 2K previews the whole combo sequentially on the dummies — that
-       needs the animation clips, which haven't landed yet. */
-    toast("Combo previews play when the animation clips land.");
+    /* Stage 3: a combo preset previews as its ender moves, played once
+       each in order (playCombo). combos.json records enders only for
+       the presets that have them — the rest stay honest. */
+    var _enders = comboEnders(browser.sel);
+    var _ids = (_enders || []).map(function (nm) { return NAME_TO_MOVE[(nm || "").toLowerCase()]; }).filter(Boolean);
+    if (!_ids.length) { toast("No ender moves recorded for " + (browser.sel || "this combo") + " yet."); return; }
+    playCombo(_ids);
     return;
   }
   if (preview) { stopPreview(); return; }
