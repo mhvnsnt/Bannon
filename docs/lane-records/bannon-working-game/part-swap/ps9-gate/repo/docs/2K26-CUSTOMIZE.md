@@ -1,0 +1,784 @@
+# 2K26 Customization Engine — Design + Findings
+
+Mars's order 2026-11-21 ~17:05: he must be able to change all of a
+character's clothes, outfits, attires, and colors, add logos, and change
+face paint — on every character, fully editable like a created superstar.
+Extended ~19:19 the same day: FULL character editing like WWE 2K26 +
+MDickie Wrestling Empire — name, height, weight, face, body, hair,
+outfit; change a character into a completely different person if wanted.
+This lane built the ENGINE + data wiring. The arcade side owns the 2K26
+EDIT screen UI that drives it; the interface those screens call is
+documented in `CUSTOMIZE-API.md`.
+
+## What shipped
+
+**The brick** — `tools/bricks-2k26/BANNON_CUSTOMIZE.html`
+(`window.BANNON_CUSTOMIZE`, v1.5.0, kill switch
+`BANNON_CUSTOMIZE.enabled`). No UI. Nine operations:
+
+1. **Part swap** (`setPart`) — swap a real attire part mesh from a donor
+   GLB onto the fighter, generalizing PR #268's hair swap: joint remap by
+   name + a fit pass (head fit for head parts, body fit for body parts).
+   The part keeps its own vertices, UVs, weights, and material. The
+   fighter's own slot meshes are hidden by object identity (the donor
+   shares their names) and restored by `removePart`.
+2. **Colors** (`setColor`) — tint a slot's meshes via
+   `material.color.setHex` (the mechanism `applyFighterSpec` already
+   uses). Materials are cloned per mesh first (GLB materials are often
+   shared); the original color is recorded per mesh for exact reset.
+3. **Logos** (`addLogo`) — composite images from the `BANNON_IMAGES`
+   registry (2,000 slots) onto a part's texture as an uncapped layer
+   stack, re-composited from the pristine texture on every change. This
+   completes the engine's own TODO ("applying the decal texture onto GLB
+   bodies is follow-up work"). `MATCH_SETUP` tattoo/shirt decals are now
+   applied onto the GLB body on rebind.
+4. **Face paint** (`setFacePaint`) — composite a paint design onto the
+   head texture over the face UV region (computed from the head geometry
+   + eye positions). `setPaintOpacity` is the wear-off hook the showcase
+   match lane calls as the match wears paint off (wear-off itself is
+   that lane's job).
+5. **Name** (`setName`) — renames the fighter (`f.name`, the display
+   name the HUD/state/callouts read); the pre-edit name is remembered
+   for `reset()`.
+6. **Height** (`setHeight`) — overall size in metres through the
+   engine's own height path (a wrap on `__targetHeightFor`, so rebinds
+   scale to the edited height) plus an immediate container rescale.
+7. **Weight** (`setWeight`) — body width in kg through the engine's own
+   `boneOverrides` (the hips bone ONLY — the scale flows down the chain,
+   `sqrt(kg/baseKg)`), applied directly too so it works standalone. The
+   kg value is recorded for the physics lane; the brick does not retune
+   physics.
+8. **Face + body sculpt** (`setFaceSculpt` / `setBodySculpt` /
+   `setFaceMorph`) — drives the engine's own DNA → morph bridge
+   (`applyShapeMorphs` + `DNA_TO_MORPH`): 18 face keys, 18 physique
+   keys, 4 bone-scale proportions, plus direct morph-target writes. Body
+   blends (`setBodyBlend`) delegate to PR #268's `BANNON_BODY_MORPHS`.
+   Sculpt reports honestly when the GLB carries no morph targets (every
+   2K26 `.mcd` model — see Findings).
+9. **Beards** (`addBeard`, PS-7) — composite a beard layer onto the
+   head texture at a fixed UV rect per style (full / goatee / mustache /
+   sideburns), cut from CM Punk's real 2K26 face texture and tinted at
+   runtime (default Punk's natural brown; Big Cash's gray is a tint, not
+   a second asset). Beards are NOT parts: 2K26 has no beard mesh — the
+   beard is baked into the head texture, so this IS the 2K26 mechanism.
+   The beard layers UNDER face paint. While a beard is on, the target's
+   `M_Combinations` card is hidden (it renders as a flat white blob
+   without 2K26's hair shader); `removeBeard` / `reset` restore it.
+
+**Providers** — `registerProvider(kind, provider)` with kind `face` |
+`body` | `parts` | `hair` is the plug-in point for the pull-in lane's
+cross-repo + industry creation/editing systems: the engine consults
+providers when its built-in path yields nothing, so pulled-in systems
+wire INTO this engine instead of replacing it.
+
+**State** lives on the fighter (`f._customize`) and survives model
+rebinds — the `applyShapeMorphs` wrap re-applies it whenever the engine
+(re)binds a model (the same hook PR #268's brick uses). Save/load is
+localStorage per character key + JSON export/import
+(`getCustomization` / `applyCustomization`).
+
+**Data** (all feature-detected, all degrade gracefully):
+
+| File | Contents | Source |
+|---|---|---|
+| `assets/creation/wwe2k26-customize-slots.json` | 54 CAS categories → geometry: 25 mesh / 23 texture / 6 unmapped | This PR; 532-GLB survey |
+| `assets/creation/wwe2k26-part-donors.json` | 50 mesh names → 1,996 donor entries (1,405 verified on web-upgrade, 1,973 skinned) from 178 unique GLBs | This PR; regenerated by `tools/customize/build_part_index.py` |
+| `assets/creation/face-paint/registry.json` + `face-paint/vpw2/*.png` | 31 real VPW2 face-paint designs | This PR; VPW2 render lane's textures |
+| `assets/creation/cas-screens-strings.json` | 221 unique strings / 70 layout names from CAS_Screens.jsfb | This PR |
+| `assets/creation/wwe2k26-caw-parts.named.json` | 14,440 named parts (the catalog the EDIT screens browse) | PR #255 — read in place, NOT copied |
+| `assets/creation/wwe2k26-caw-parts.json` | ID-only parts (fallback catalog) | PR #257 — read in place, NOT copied |
+
+**Typed wrapper** — `src/data/customize-wiring.ts` for the React layer.
+
+**Offline tool** — `tools/customize/swap_part.py`, the offline equivalent
+of `setPart` (same joint-remap + fit math, produces a swapped GLB):
+`--slot` resolves a CAS category's meshes from the slot map, `--fit-body`
+fits by body bounds, `--fallback-joint` overrides the fallback joint
+(head parts → `J_Head`, body parts → first of `J_Hips`/`J_Pelvis`/`J_Root`
+— a body part falling back to the head would be wrong).
+
+**Tests** — `tools/customize/harness.cjs`, 129 checks, all passing
+(catalog queries against the real data files, color/state/save-load,
+failure paths, the `applyShapeMorphs` wrap, plus a stubbed-engine
+context covering name/height/weight/sculpt/morphs/blends/providers and
+a full apply-then-reset round-trip).
+
+## Findings
+
+### CAS_Screens.jsfb does NOT unblock the 2,071 unverified part keys
+
+Negative finding, verified: the file (159,872 bytes, file_id "CasS",
+root vector 199 entries) holds UI structure, not part keys. 0/14,440 f13
+values appear as raw u64 (either byte order), 0/47 SDB format-string ids
+as u32, 0 asset strings (`.mcd`/`.pac`/`.tex`/`.dds`/`.mtls`), no
+`cas_<category>_<id>` key strings. It does hold 70 layout/screen names
+(`FullBodyPaintingMenu`, `color_picker_left_layout`,
+`create_image_grid_size_header`, …) — useful for the EDIT screens, which
+is why the strings file ships. Do not re-attempt key resolution from this
+file.
+
+### The slot map had gaps — fixed by re-surveying
+
+The first map (19 mesh / 23 texture / 12 unmapped) was wrong in two ways:
+it missed mesh names the survey had already found, and it marked TIGHTS +
+FACE_PAINT "proven" before any proof ran. A second survey pass over the
+532 GLBs found: `M_Underwear` (35 GLBs), `M_Brassiere` (8), `M_Pierce`
+(18), `M_Cap` (2), `M_Belt` (2), `M_Mask` (1, El Grande Americano),
+`M_Outfit` (24 — the common outfit mesh; the map only had the 2K19
+`outfit:skinned` form), plus spelling variants (`M_TransB_eyelash`,
+`M_Eyelash`, `M_Hair2`, `M_L_wrist`/`M_R_wrist`, `M_R_ElbowPad`,
+`M_L_Kneepad_Chain`, `M_U_acce`, `M_Ula_Fala`, `M_Outfit_strapsDown`,
+`M_transB_eyesha`). Corrected map: **25 mesh / 23 texture / 6 unmapped**.
+The remaining unmapped six are KICKPADS, HORN (no mesh in any GLB),
+HEAD_TYPE, BODY_TYPE (whole-model templates, not parts), SkinColors,
+CASTextures (tables, not parts). Statuses are earned, not assumed:
+"proven" only after a render proof demonstrates the operation.
+
+### The donor index builder drifted from the slot map — fixed
+
+`build_part_index.py` carried a hardcoded mesh list while its docstring
+claimed it read the slot map — so the new meshes were in the map but
+never indexed. The builder now reads the slot map as the single source of
+truth (hardcoded list kept only as a fallback if the map is unreadable).
+
+### SDB display names are not cas_ids — and not unique
+
+"Hair 015" is `cas_hair_01047` — the display number (015) is not the
+cas_id number (01047). Two different parts can share a display name
+(two "Hair 015" records exist, one verified, one not). The EDIT screens
+must key lists by `cas_id`, never by name.
+
+### Static GLBs crash three r128's GLTFLoader — the donor index flags them
+
+A GLB whose mesh nodes carry a `skin` but whose primitives have no
+JOINTS_0/WEIGHTS_0 crashes the loader (`skinWeight.normalized` of
+undefined) — the whole file fails to load. Bret Hart WrestleMania 12 '96
+is such a file (all 20 meshes unskinned), which killed the first proof
+run's outfit swap. The `*_outfit.glb` static exports are the known case:
+4 GLBs / 23 donor entries are static (Big E outfit, Bret '96, Bron
+Breakker outfit, Torrie Wilson default). Every donor entry now carries a
+`skinned` flag; the EDIT screens should grey static donors out for part
+swaps. The Bret '96 file itself needs re-rigging (or its skin refs
+dropping) — that fix belongs to the converter / wave-3f lane, not this
+one. The proof donor is Bret '97 (properly skinned, same pink/black
+look).
+
+### No 2K26 face-paint artwork in hand
+
+2K26's 270 FACE_PAINT parts have no texture assets locally — the DDS
+files are in the unextracted Tier 4 CAKs. The paint library starts with
+31 real VPW2 face-paint designs (32×64 RGBA PNGs from Virtual Pro
+Wrestling 2). Nothing is faked: 2K26's designs join the registry when
+extracted. The face-paint jtables in bf02 are metadata already decoded by
+PR #224, not artwork.
+
+### Beards have no mesh (from PR #268, confirmed)
+
+0 beard meshes, 0 facial-hair CAS parts in 2K26 — beards are baked into
+the head + face texture. Goatee/mustache/sideburns change through the
+face-texture pipeline (texture kind in the slot map).
+
+### Paint on baked-paint heads layers over
+
+On heads whose paint is baked into the texture (e.g. Sting's), new paint
+composites OVER the baked paint — a clean head texture underneath is
+needed to truly replace it (follow-up: clean head textures).
+
+### The converted 2K26 skeletons are Y-mirrored relative to their meshes — converter defect
+
+The proof pose investigation (three scripts, all in `proof/`:
+`posetest.cjs`, `poseshot.cjs`, `jointmat.cjs`, `skintest.cjs`) proved
+the converted 2K26 GLBs cannot be posed by bone rotation: the skeleton
+is mirrored in Y relative to the mesh. Bone bind positions vs mesh
+bounds on Albert: head bone y=0.398 vs head mesh y 1.566–1.962; knee bone
+y=1.592 vs knee mesh y~0.55; shoulder bone y=0.634 vs shoulder mesh
+y~1.51 (bone_y ≈ 2.14 − mesh_y). Bret '97 shows identical bone positions
+— the shared skeleton template, so this is systematic, not one bad file.
+
+At bind it is invisible (every jointMatrix is identity — the IBMs are
+exact inverses of the bind world matrices, verified: orthogonality error
+~1e-8 across all 203 bones, posed and unposed). The moment any bone
+rotates, the verts swing around a mirrored pivot: a fingertip at bind
+(0.851, 1.377, 0.079) lands at (1.144, 0.354, 0.079) after a 65° shoulder
+rotation — exactly the mirrored-pivot rotation, reproduced by CPU
+skinning with the full shader formula (full == no-bindMatrix, so the
+bindMatrix is not involved; the renderer's `boneMatrices` match the
+computed jointMatrices to 3e-8). The proof therefore renders in bind
+pose, and the defect is reported to the converter lane: the skeleton
+transform and the mesh transform disagree by a Y-flip. Bone SCALE is
+unaffected (weight editing works — x/z pivots are correct, only Y is
+mirrored). This likely also bears on the animation proofs reading
+10–20% correct: every bone rotation on these models deforms around
+wrong pivots.
+
+Ruled out along the way: double pose application, wrong rotation axis,
+joint-index scrambling, H-bone parenting, IBM errors, bindMatrix,
+per-bone jointMatrix shearing (all 203 bones clean).
+
+### Part fit must be per-axis, not uniform — and per-height-band, not per-mesh
+
+The first fit scaled uniformly from the two reference-mesh heights.
+Bret's tights on Albert tore at the thighs: Albert is much wider than
+Bret, so the height-scaled tights were too narrow and his thighs poked
+through. The fit is now per-axis (width / height / depth from the two
+reference bounds), in the brick's `_fitTo` and in `swap_part.py` alike.
+The texture stretches slightly on wide fits — the right trade (2K's CAS
+fits parts to the body the same way).
+
+But one per-axis scale still cannot fit a body whose proportions differ
+by height: Albert's waist is proportionally far wider than his thighs,
+so the per-axis fit left the tights' waistband INSIDE his gut — the
+waistband (and any logo on it) was hidden under the body's painted
+briefs. `_fitTo` now has a second step, `_pushOutOfBody`: a per-height-
+band elliptical profile of the target body (48 bands), pushing any donor
+vertex inside the body's ellipse at its height out to just past the
+surface (3% + 5mm clearance, never more than 15cm in one pass). Three
+guards keep it honest:
+
+- **Two-column bands are skipped** (thighs, calves): a single ellipse
+  cannot describe two legs; the per-axis fit already fits them.
+- **The x radius describes the torso, not the arms:** at chest height
+  the body's vertices span the outstretched arms (|x| to 0.89), and a
+  max-based radius blew the singlet top into a banner. The radius is
+  the torso cluster's edge — the |x| below the first real gap (>3cm)
+  splitting off a minority (<25%) of the band's vertices.
+- **Shoulders and neck are skipped** (bands above 70% of the body's
+  height): the shoulder blends into the arms with no gap to separate
+  them, so no ellipse describes it; pushing there flared the singlet
+  top into a trapezoid. Heads have no cutoff (one clean ellipsoid).
+
+Known limit: on a much larger target, a donor singlet's chest panel
+can still sit inside the target's chest (the push-out covers the
+waist/hips/lower torso only). The tights, waistband, and logos all fit
+and show; a torso-region fit is a follow-up, not this PR.
+
+### Weight scaling must be orientation-aware — and one bone only
+
+Two measurement scripts (`proof/weighttest.cjs`, `proof/axistest.cjs`)
+settled the weight design by CPU-skinning Albert's torso under candidate
+bone-scale sets:
+
+- The 2K26 spine bones' local X points straight DOWN (world −Y); local Y
+  maps to world width, local Z to world depth. Scaling local x/z
+  stretched the torso 1.34× taller + deeper and 1.0× wider. The engine
+  now reads each bone's world matrix and scales the local axes that map
+  to horizontal world directions (`_axisScaleFor`): (1, F, F) on 2K26
+  rigs, (F, 1, F) on Mixamo-style rigs.
+- One bone only: the hips bone's scale flows down the chain and widens
+  the whole body uniformly (measured 1.342× on chest/belly/hips/thigh/
+  head at sqrt(180/100)). A second bone in the chain compounds:
+  chest+hips measured 1.80× on the chest, all four spine bones 3.24×.
+- The head/neck widen with the body (uniform bigger person) — exempting
+  the skull is a future refinement. A neck counter-scale was measured
+  too (head 1.25× vs 1.34×) but leaves the neck thin on a heavy body,
+  so it was not kept.
+
+### Logo placement by raycast, not region centre or nearest vertex
+
+The tights' front UV region spans the whole texture (`u0:0, v0:0, u1:1,
+v1:1`), so the region centre maps to an arbitrary texel. The placement
+primitive went through three failures on the proof runs (2026-11-22)
+before it worked:
+
+1. **Region centre (failed):** the logo landed on an arbitrary texel,
+   invisible from the front.
+2. **Nearest vertex (failed twice):** a point pushed out the front of
+   the tights resolved first to an inner-thigh vertex (UV u=0.014, on
+   the texture seam), then to a chest-strap vertex (UV u=0.327) —
+   nearest-in-3D does not respect which surface the aim faces.
+3. **Raycast (works):** `uvAtPoint(fighter, slot, point, dir)` casts a
+   ray from the aim point (along `dir`, or toward the mesh's bbox
+   centre) and returns the first hit's UV — the surface the aim
+   actually faces. Falls back to nearest-vertex when the ray misses.
+   Bind-pose semantics: three.js raycasts skinned meshes against their
+   bind-pose triangles, so call it with the fighter in a neutral pose.
+
+Two more failures were caught on the way to the working logo:
+
+- **Hidden-mesh lookup (engine bug, fixed):** after the outfit swap, the
+  fighter's own singlet (hidden) and the donor tights (visible) share
+  the name `M_Outfit` — and `_findMeshes` returned the hidden one first,
+  so `uvAtPoint` read the singlet's UVs and `addLogo` composited the
+  lucha mask onto the hidden singlet's texture (ok:true, nothing
+  visible). `_findMeshes` now skips `visible === false` unless the caller
+  passes `includeHidden`; `resetColor` still restores pre-swap tints on
+  hidden originals. Harness covers it (4 checks).
+- **Waistband inside the body (engine bug, fixed — see "Part fit"
+  below):** even with the correct raycast UV, the logo was invisible
+  because the donor tights' waistband sat INSIDE Albert's gut, hidden
+  under the body's painted briefs. The band push-out fixed it.
+- **UV seam (engine fix):** the waistband front sits ON the u seam
+  (vertices at u≈0.02 and u≈0.97 on the same surface), so a logo there
+  crosses the texture edge. `_composite` now draws layers on both sides
+  of any edge they cross, so the mask reads whole across the seam.
+
+The face-paint region computation is unaffected (the face region
+is tight: u 0.394–0.629, v 0.137–0.741).
+
+### Sculpt has nothing to drive on 2K26 models — the morphs live elsewhere
+
+Albert and Bret '97 carry **zero** glTF morph targets (verified by
+reading the GLB JSON chunks). The face morphs live in the undecoded
+M_Head trailing data (~2.9 MB, first u32 = 375, per PR #268) and the
+body morphs in `CASBodyAdjustments.jsfb` (223,224 bytes, 8,850 records,
+not yet decoded into per-region deltas). The 2K19 `.pac` GLBs DO carry
+morph targets (112 on the Ospreay skin meshes, all with empty names).
+The engine's DNA → morph bridge (`applyShapeMorphs` + `DNA_TO_MORPH`)
+is ready and waiting — the missing piece is GLBs WITH morph targets,
+which is the converter / decode lanes' work (or the pull-in lane's face
+systems, via providers). Until then, sculpt records state and reports
+`applied: false` honestly; the harness proves the full sculpt path
+against a stubbed morph-capable model.
+
+## Proof
+
+Headless Chromium, real brick + real GLBs, Locomotive Albert 1999
+(`proof/proof.html` + `proof/shoot.cjs`; re-run 2026-11-22 ~04:20 UTC
+after the hips-only weight fix, the hidden-mesh lookup fix, the raycast
+`uvAtPoint` rewrite, the seam-wrap composite, and the band push-out
+fit). All 11 stages passed; renders in `docs/2k26-customize/renders/`
+(16 shots).
+
+| Stage | Result |
+|---|---|
+| 0 before | Albert 1999, shipped singlet |
+| 1 outfit | Bret '97 pink/black tights swapped on (`M_Outfit`) |
+| 2 color | wrist tape tinted red (`M_L_Wrist`/`M_R_Wrist`, 0xff0000) |
+| 3 logo | lucha mask composited on the tights' waistband front (layer L1, raycast `uvAtPoint` at u 0.969 / v 0.400 — on the UV seam, drawn on both sides) |
+| 4 paint | green VPW2 skull paint (`vpw2_02`) on the face |
+| 5 faded | paint at 50% opacity (the wear-off hook) |
+| 6 name | renamed "Locomotive Prime" |
+| 7 height | 1.961 m → 2.30 m (ratio 1.173) |
+| 8 weight | 100 → 180 kg, factor 1.342, hips bone only (`J_Hips`) |
+| 9 sculpt | honestly reported `no-morph-targets` (2K26 GLBs carry none) |
+| 10 reset | exact restore — singlet, name, height 1.961, weight null |
+
+Honest limits visible in the renders: the Bret tights still show gaps
+at the thigh tops on Albert's broader thighs (the per-axis + band fit is
+a first version, not a perfect tailor); on a much larger target, a donor
+singlet's chest panel can sit inside the target's chest (the push-out
+stops below the shoulders); the body's briefs peek ~1cm above the
+tights' waistband; the face paint sits under the `M_Combinations` card
+(2K26's hair-shader facial-hair card — the original note called it "the
+beard mesh", but it is a flat shader card, not a beard mesh — and it
+renders white without the hair shader, so PS-7's `addBeard` hides it
+while a texture beard is on); sculpt changes nothing visible on 2K26
+models (no morph targets — see Findings).
+
+## PS-2 slot proof (2026-11-23, v1.2.0)
+
+The part-swap program's PS-2 lane proved the remaining 24 mesh slots the
+way HAIR was proven — swap → render (bind + posed) → eye-check — on
+canonical-skeleton targets (Locomotive Albert 1999, 175 joints; Astrid
+for BRASSIERE; Kelly Kelly for the Uint16 case). Per-slot report +
+renders: `docs/2k26-customize/PS2-SLOT-PROOF.md` and
+`docs/2k26-customize/renders/ps2-*.png`.
+
+Engine changes in v1.2.0 (all in this PR):
+
+- **Slot-map `fit` field.** `setPart`'s head/body fit target now comes
+  from the slot map (`fit:'head'` for hair, eyes, lashes, teeth,
+  makeup, glasses, mask, cap, pierce; `fit:'body'` for the rest). The
+  old category-name regex mis-fitted MASK / MAKE_UP / CAP_HATS /
+  PIERCE as body parts — and `_fitTo` recentres on the reference mesh,
+  so a mask fitted to the body lands on the torso. Mesh-name calls keep
+  the regex, extended to the head-part names.
+- **Small head parts skip the band push-out.** The push-out is a
+  garment-clearance mechanism whose elliptical profile is built from
+  the head's cross-section INCLUDING the nose, so a surface detail
+  (lash, eyeshadow, teeth, eyeball) sitting on the face plane reads as
+  deep inside the ellipse and gets shoved centimetres outward — a 2-4x
+  distortion on a 1cm part (PS-2 diag: lash x ±0.053 → ±0.098, eyes
+  ±0.047 → ±0.112, with the step-1 scale ~1.0 and the skinning
+  identity — the push-out is the only remaining transform). Parts
+  smaller than 40% of the head's largest dimension skip it; hair/mask/
+  cap are large and keep it. Without this fix EYE / EYELASHE / MAKE_UP
+  / TEETH are unprovable.
+- **Uint16 upgrade ordering (bug, also in v1.1.0).** The upgrade ran
+  AFTER the remap wrote into the Uint8 array, so values ≥ 256 were
+  already wrapped (276 → 20) before the upgrade copied them. Both
+  bricks now remap in two passes (find maxTi without writing; upgrade;
+  write). Real case: Animal's hair (Uint8) onto Kelly Kelly (509
+  joints) remaps 706 entries to indices ≥ 256 — proven live in the
+  browser on both the `setPart` and `swapHair` paths. The same fix was
+  folded into `BANNON_BODY_MORPHS.swapPart` (v1.2.0), which also
+  dropped the r128-missing `getComponent`/`setComponent` calls for
+  direct array access.
+
+Findings from the proof (see PS2-SLOT-PROOF.md for the per-slot table):
+
+- The push-out targets the BODY surface, not overlying garments: a
+  belt/top/jacket chest swapped onto a singlet-wearing target is
+  buried under the singlet (BELT re-proved on bare-midriff Astrid;
+  TOPS/JACKETS/UNDERWEAR/SOCKS re-proved with the covering garment
+  hidden — the creator lets the user remove garments).
+- The per-axis fit centres on the BODY's centre, which misplaces
+  off-centre parts in Z: the elbow pad sits ~2cm too far back and
+  hides inside the arm (bind bounds correct, only its edge peeks
+  out). Limb-aware centring is a PS-3 fit improvement, not a PS-2 fix.
+- `swapHair` hides only the same-named mesh: on a target with
+  multi-mesh hair (Kelly Kelly's M_Hair + M_Hair2), the second mesh
+  stays visible. `setPart('HAIR')` hides all of the slot's meshes.
+
+## PS-3 limb fit + morph-aware fit (2026-11-23, v1.3.0)
+
+The part-swap program's PS-3 lane fixed the two fits PS-2 left open:
+the limb slots (ELBOW_PADS / KNEE_PADS, unprovable on the body-centre
+fit) and fitting onto morphed targets. Per-slot report + renders:
+`docs/2k26-customize/PS3-SLOT-PROOF.md` and
+`docs/2k26-customize/renders/ps3-*.png`.
+
+Engine changes in v1.3.0 (all in this PR):
+
+- **Limb fit (`fit:'limb'`).** ELBOW_PADS / KNEE_PADS now fit in three
+  steps. (1) The body-centre per-axis fit, as before — it gets the
+  pad's x right. (2) A joint anchor: the pad's y/z centre moves onto
+  the joint it hangs from (the dominant skin-weight joint closest to
+  the fitted mesh centre, resolved to the target skeleton by name —
+  weight alone would pick hip helpers for knee pads). The donor's own
+  joint positions are unusable (raw 2K26 conversions carry a mirrored
+  skeleton frame: J_Head at y=0.40, J_Knee_R at y=1.59), so the anchor
+  is identified by name and positioned from the target skeleton. x
+  stays body-fit: the elbow pad's centre sits ~3cm outboard of
+  J_Elbow (it wraps the outer elbow), so a full joint anchor would
+  bury it inboard. (3) A per-station push-out of the limb volume: the
+  limb slopes (~13° in T-pose), tapers, and sits up to 14mm off the
+  pad's centreline at the inboard end, so a single anchor cannot
+  follow it (smoke: the arm's top broke through the pad's inboard
+  edge by 23mm even with the anchor right). Each station along the
+  pad's long axis gets its own elliptical profile from the target
+  body's verts there, and pad verts inside the ellipse are pushed out
+  to just past the surface (3% + 12mm clearance — NOT the body
+  push-out's 5mm: the ellipse undershoots a boxy limb cross-section
+  by up to 8mm at the diagonal bins, plus ~3mm facet sag; push
+  capped at 8cm — the legitimate dressed-limb pushes reach ~7.6cm
+  at the knee front). Target verts further than 0.15m from the
+  joint are excluded (0.20m for leg-axis limbs — the same leg's
+  thigh at the top stations sits 0.15–0.16m from the knee joint,
+  and cutting it off truncates the profile where the pad's top rim
+  must clear the thigh; the same-side filter already excludes the
+  other leg), and leg-axis limbs only take verts on the joint's
+  side of the midline — the first cut's 0.25m cutoff let the other
+  leg's inner thigh contaminate the profile and exploded both
+  kneepads across the midline. Dangling chains (mesh name
+  contains 'chain') skip the limb treatment entirely and keep the
+  body fit — the anchor would lift a hanging chain onto the joint.
+  No resolvable joint: the part keeps the body-centre fit (PS-2
+  behaviour), no crash.
+- **Garment-aware limb profile.** The station profiles are built from
+  the DRESSED limb, not the nude body: each station's ellipse
+  expands to the target's skin-tight UNDER garments (tights, bottoms,
+  underwear, tops, outfits, socks, shoes — resolved through the slot
+  map by mesh name). A garment vertex counts when it sits outside
+  the body ellipse but within 3.5cm of it, tested against the BODY
+  ellipse so a loose garment cannot chain in via a tight one; only
+  the radii grow, the centre stays the body's. Outer layers are
+  excluded: a jacket sleeve hugs the arm just as tightly (<=2.5cm
+  at the elbow) but the pad belongs UNDER it. Without this the pad
+  clears the nude body but renders as fragments inside the tights
+  (Sting's tights sit 11–30mm outside the body at the knee).
+- **Morph-aware fit.** When the target reference mesh carries active
+  morph targets (Body_* blends, shape keys), `_fitTo` and the
+  push-out fit against the CPU-evaluated morphed surface (base +
+  Σ influence × delta), not the unmorphed base — the GPU morphs move
+  the rendered body but leave the positions attribute unchanged, so
+  an unmorphed fit sinks the part under the morphed body. Reference
+  bounds come from `_refBox`: three's Box3.setFromObject is WRONG on
+  meshes with morph targets (computeBoundingBox expands the box by
+  the morph extremes at FULL weight regardless of the live influence
+  — Tensai M_Body: Box3 x ±0.929, y −0.055..1.755 vs the true base
+  ±0.86, 0.009..1.691, identical at influence 0.5 and 1.0), so
+  morphed meshes get manual bounds from the current positions
+  (morphed when active, base when not; donor always base). The limb
+  push-out takes the morphed positions too — the first cut forgot
+  it, and the kneepads on the morphed Tensai target rendered as
+  white fragments inside the leg (the profiles were built from the
+  smaller base legs). Fixing that exposed the second cause of the
+  fragments: the pad cleared the morphed BODY but not the morphed
+  TIGHTS over it — see the garment-aware profile above. Parts are
+  re-fitted automatically whenever morphs change: the engine's
+  applyShapeMorphs wrap re-runs the stored swaps after every morph
+  application (no new hook — the existing `_reapply` path). Bone-scale
+  morphs need no fit work (the part re-skins onto the same skeleton
+  and follows); SCULPT needs none either (it edits positions on the
+  CPU, so the fit already reads sculpted bounds, and the re-fit
+  re-fits from the donor's fresh geometry).
+
+Findings from the proof (see PS3-SLOT-PROOF.md for the per-slot table):
+
+- The limb fit's three steps were each proven necessary by a render:
+  the z-only anchor left the pad 11mm too high (arm through the lower
+  edge); the y/z anchor left the arm's top through the inboard edge
+  (slope + taper + offset); the station push-out closed it. The
+  anchor centres the pad on the joint before the push-out (the
+  push-out then expands it asymmetrically to follow the limb).
+- The morph re-fit loop works end to end: TIGHTS swapped at
+  Body_Tensai 0, morph set to 1.0, re-apply — the re-swap re-fits
+  against the morphed bounds (see the loop bounds in
+  PS3-SLOT-PROOF.md).
+- SCULPT needs no fit code: slots swapped onto a sculpted Albert
+  (shoulders/chest/arms up, muscularity 0.7) land on the sculpted
+  body, because the fit reads positions and SCULPT writes positions.
+
+## PS-6 hair-chain copy + graft guard (2026-11-23, v1.4.0)
+
+The part-swap program's PS-6 lane closed the PR #268 follow-up:
+swapped hair no longer falls back to the head bone. When a swapped
+hair mesh weights a simulation chain (J_Hair / J_Hair_b / Hair_b* —
+the per-attire extras the universal rig appends after the 175-joint
+core, `universal-rig/PLAN.md` §1.1), the donor's chain is copied
+into the target skeleton BEFORE the remap, in both bricks
+(`BANNON_CUSTOMIZE.setPart` and `BANNON_BODY_MORPHS.swapPart`), so
+the hair binds to the copied chain and bends instead of riding the
+head rigidly. Chain-less hair (bob, buzz — 100% J_Head) keeps the
+J_Head fallback. Proof + renders:
+`docs/2k26-customize/PS6-HAIR-CHAIN-PROOF.md` and
+`docs/2k26-customize/renders/ps6-*.png`.
+
+Engine changes in v1.4.0 (all in this PR):
+
+- **Chain copy (`_copyHairChain`).** (1) Collect the donor bones the
+  hair mesh weights (> 0 in JOINTS_0). (2) Chain bones = weighted
+  bones NOT in the target (by name) whose name matches /hair/i, PLUS
+  ancestors walked up through donor parents while unmapped AND
+  hair-named — J_Hair/J_Hair_b carry ~zero direct weight but are the
+  chain anchors; an unmapped NON-hair ancestor means the chain is
+  unanchored and the copy falls back. (3) Frame check (see below).
+  (4) Copy in hierarchy order (parents first): new THREE.Bone, donor
+  local transform verbatim, parented to the copied parent or the
+  resolved target bone (last resort: target J_Head), appended to the
+  target skeleton's bones + boneInverses. (5) The bone texture is
+  disposed + nulled and `skeleton.init()` re-run (three r128 sizes
+  the bone texture at first render from the bone count). (6) Each
+  copied bone's inverse bind matrix is RECOMPUTED from its actual
+  world bind in the target skeleton (after updateMatrixWorld), so
+  IBM x worldBind is the identity at bind by construction — exact
+  for a full copy AND for a partial copy (see below). The existing
+  two-pass remap then runs unchanged (the Uint16 upgrade fires:
+  Albert 175 + ~190 chain ≈ 365 bones).
+- **Partial copy.** The copy is per-bone: a target that owns part of
+  the chain gets ONLY the bones it lacks. Melissa → Astrid copies 45
+  (Hair_b20..b24 + the deep _04.._10 segments Astrid's shorter
+  chains lack); the shared 142 bind to Astrid's OWN chain bones.
+  This is why the IBM is recomputed, not copied: an earlier revision
+  conjugated the donor IBM by the flip (IBM_t = IBM_d x F), which
+  assumed the whole ancestor chain was the donor's — on Astrid the
+  deep-segment locks rendered metres off the head (two long strips
+  flying straight up). The recompute fixed it exactly.
+- **Flipped-frame donors.** All three long-hair donors measured are
+  in the raw converter's FLIPPED frame (J_Head bind y~0.40: Melissa,
+  Bret, Animal) vs the canonical y~1.78 (Albert, Astrid, Tensai).
+  The flip is a 180° rotation about Z through the hips:
+  F(x,y,z) = (−x, C−y, z), C≈2.174, verified numerically to 0.1mm /
+  0.00° on J_Head+J_Neck+J_Hips (Animal's head sits 34mm high — a
+  real body difference, inside the 50mm tolerance). The frame check
+  derives C from the J_Head pair (the chain hangs from the head, so
+  the flip is anchored there) and VERIFIES it against J_Neck; a
+  donor in neither frame falls back (`non-canonical-donor`) and the
+  swap still succeeds with rigid hair. Local translations cannot
+  detect the flip (J_Head local ≈ 0.135 in both frames) — only world
+  bind positions can. The MESH is canonical even on flipped donors
+  (Bret's M_Hair verts y 1.38–1.97), which is why the PS-2 fit
+  worked; only the skeleton bind is flipped.
+- **Removal / idempotency.** One hair chain active at a time, tracked
+  on `f.model.userData._psHairChain` (meshName, bones, baseCount,
+  skeleton). Re-swap and `removePart` remove the previously copied
+  chain first — but ONLY when the tracked bones are exactly the
+  skeleton tail (by identity); on a tail mismatch the chain stays
+  (orphaned bones are harmless; truncating would corrupt live skin
+  indices) and the record is kept so a later removal can succeed.
+- **Result fields.** `setPart` resolves with `chainCopied` (names),
+  `chainFallback` (reason or null), `chainFrame`
+  (`'canonical'|'flipped'|null`). `swapHair` attaches the same info
+  to the attached mesh's `userData._psChain` (its resolve shape —
+  mesh or null — is unchanged). Fallback reasons: `no-chain`
+  (chain-less donor), `unanchored-chain`, `non-canonical-donor`,
+  `no-donor-skeleton`, `no-skin-index`, `no-head-bone`,
+  `no-bind-data`, `chain-copy-failed`. A fallback is never a
+  failure: the swap still succeeds, the hair just rides the head.
+- **Known limits.** (1) `_fitTo` scales the hair geometry to the
+  target head but the chain bones are NOT scaled (~5% scale
+  differences → ~1cm pivot slide under bend, negligible at proof
+  scale). (2) A taller CANONICAL donor (head > 5cm off, no flip)
+  falls back — safe, but the hair stays rigid. (3) Nothing in the
+  engine DRIVES the chain bones in-game yet (no hair sim found) —
+  the proof bends the chain by hand; a live chain driver
+  (spring/inertia sim or animation curves) is future work. (4) The
+  planned JOINTS_1 runtime guard is moot: all four donor hairs
+  measured are JOINTS_0-only, and three r128's GLTFLoader drops
+  JOINTS_1 anyway (the remap only ever sees JOINTS_0).
+- **Graft guard (`tools/customize/graft_hair.py`).** The offline hair
+  graft (previously a Pablo-only script with hardcoded paths, NOT in
+  the repo) is generalized and now refuses to append a second hair
+  mesh: it exits 2 and writes nothing when the target already
+  carries a scene-reachable hair mesh, naming the existing meshes
+  and telling the operator to use `--replace` (which strips the old
+  hair nodes first — detach from parents' children lists, no index
+  shifts; the orphaned node + mesh remain as valid glTF dead bytes).
+  Regression test `tools/customize/test_graft_hair_guard.py`: 27/27
+  pass, including the real Pablo v2 file. CLI: required `target` +
+  `hair`, `--out`, `--replace`, `--head-joint` (name or joints-list
+  index, default J_Head), `--hair-mesh`, `--backup`/`--no-backup`.
+
+## PS-7 beard via head/face (2026-11-23, v1.5.0)
+
+The part-swap program's PS-7 lane closed the beard question: beards are
+NOT parts. The 122 facial-hair jtable entries (GOATEE 53 + MUSTACHE 43
++ SIDEBURNS 26) are all texture-mechanism — `FACIAL_HAIR_FULL_BEARD`
+has no jtable at all — and a mesh-name sweep across six GLBs (Nash,
+Punk, Mil, Hawk, Animal) found zero beard meshes. 2K26 bakes the beard
+into the head mesh + face texture, so the beard in Bannon is a
+composite layer on `M_Head`, built from a real bearded character's
+face texture: CM Punk's `head_caruncle_color` (the repo's
+`cm_punk/default_attire.glb` texture is pixel-identical to the Pablo
+v3 donor). Proof + renders:
+`docs/2k26-customize/PS7-BEARD-PROOF.md` and
+`docs/2k26-customize/renders/ps7-*.png`.
+
+Engine changes in v1.5.0 (all in this PR):
+
+- **Beard layers (`addBeard` / `removeBeard` / `getBeard` /
+  `listBeardStyles`).** Four styles (`full`, `goatee`, `mustache`,
+  `sideburns`) from `B.beardStyles`, each a grayscale strand-pattern
+  PNG under `assets/creation/beards/` + a fixed UV rect. The rect is
+  shared across 2K26 `M_Head` meshes: all of them share one UV
+  template (chin tip `(0.5, 0.997)`, nose tip `(0.5, 0.456)` —
+  identical on Punk, Goldust, Nash, Albert), so the same rect lands
+  on the same anatomy on every head — no per-head region lookup.
+  Color is a runtime tint (`_tintImage` / `_tintImageData`): the
+  tint scales by relative luminance (a strand at lum 0.5 comes out
+  exactly the tint color). Default tint is Punk's natural brown
+  (`#ad715f`, the dense-beard median); Big Cash's gray is `#8a8378`
+  (warm gray — neutral `#808080` read blue on skin). The beard
+  layers UNDER face paint (base → beard → paint → logos), so paint
+  wins overlaps and the wear-off hook fading paint reveals the beard.
+- **Extractor (`tools/customize/extract_beard.py`).** Builds the four
+  PNGs from Punk's face texture. Shape: region polygons read off a
+  gridded crop BY EYE (Hawk v4 lesson — programmatic RGB profiling
+  is unreliable on hairy textures: luminance, local variance, and
+  speckle density all failed to separate stubble from skin).
+  Strands: Punk's luminance (hue removed, so no skin tone leaks onto
+  another face). Strength: how much darker than the local skin field
+  each pixel is, where the skin field is the texture with the beard
+  region inpainted from surrounding skin and heavily blurred
+  (lighting-preserving, beard-free). Lips excluded (the
+  `transfer_beard.py` rect, feathered). The dense core reaches
+  alpha 1.0, so it covers a target's own baked beard (Nash's dark
+  circle goatee disappears under the gray full beard).
+- **`M_Combinations` handling.** Bearded characters carry an
+  `M_Combinations` mesh (Nash 5,456 verts, Punk 5,804, Albert 1,531)
+  — 2K26's hair-shader facial-hair card, rendered by the hair shader
+  in-game and flat white in our pipeline (no hair shader — the Hawk
+  face v4 defect, where the card was detached from the GLB). It
+  covers the chin/mouth region, so it hides the texture beard:
+  `addBeard` hides it while a beard is on (`_hidCombinations` flag,
+  `includeHidden` find so re-applies are idempotent) and
+  `removeBeard` / `reset` restore it (`_restoreCombinations`).
+  This is the ONLY facial-hair-adjacent mesh in 2K26, and it is not
+  a beard donor: grafting it would reproduce the Hawk mustache-blob
+  defect. The mesh path (brief path b) is therefore ruled out with
+  evidence — the texture path is the complete 2K26 mechanism.
+- **State.** The beard is part of the saved state (`st.beard =
+  { style, color, url, opacity }`, `_image`/`_rect`/
+  `_hidCombinations` runtime-only and stripped on save);
+  `applyCustomization` re-applies it via `addBeard` (which re-hides
+  the card), and `reset` clears it + restores the card.
+- **Known limits.** (1) On heads whose beard is BAKED into the
+  texture, the new beard layers OVER the baked beard (same caveat as
+  face paint on baked-paint heads). (2) The four styles are all cut
+  from Punk's beard — other donors (a longer beard, a different
+  curl) are future extractor runs, not new code. (3) The tint is
+  hex-only in v1; named colors / HSL are a UI concern.
+
+## PS-9 swap gate (2026-11-23, v1.5.0)
+
+The part-swap program's LAST lane: the gate that would have caught the
+hair-rigidity class, the `vector`-weight class, and the static-GLB class
+— at swap time, per slot, on the reference pool.
+`tools/mcd2glb/verify_swap_gate.py` (sibling of the converter gate suite;
+`verify_gate.py` untouched) + `tools/mcd2glb/swap_gate_pool.json` +
+`tools/customize/proof-ps9/` (the Stage C browser harness). Spec +
+per-slot results: `docs/2k26-customize/PS9-SWAP-GATE.md`; renders:
+`docs/2k26-customize/renders/ps9-*.png`.
+
+**Result: 21 PASS, 4 FAIL, 0 SKIP of 25 mesh slots.** Checks S0–S5: S0
+pool admissibility (crush-gated + canonical-skeleton targets; unskinned
+slot mesh = STATIC → SKIP-static); S1 no `vector` weight (strict, all
+JOINTS_* sets); S2 influence-complete; S3 hair chain must move on
+single-lock + roots bends (PS-6 bars); S4a dark pixels in the part bbox
+(bar 0.12 — calibrated: max 0.0437 on 28 renders); S4b posed collapse
+(C1 bands, posed-vs-bind on the same part); S4c browser raycast
+skin-vs-garment on the real setPart fit (any exposed vert FAILS); S5
+texture slots N/A by design (beards → PS-7, never mesh failures).
+
+The four fails: KNEE_PADS S1 (12.0% `vector` mass — renders looked clean;
+the gate caught what the eye couldn't); BRASSIERE S4c (1/254 verts, CHORD
+5 mm); OUTFITS S4c (3/443, STANDOFF 18.1 mm, hem/leg-hole edges); TOPS
+S4c (3/183, STANDOFF 13.6 mm, hem side seams). HAIR S3 passes (Melissa
+chain 187 bones; single-lock 0.101 m / 20 verts; roots 0.096 m / 267
+verts); the Pablo bob is PASS-with-fallback. The Big E SHOES variant
+fails S1 (83.9% vector — effectively unrigged).
+
+S4c is the calibrated piece: skin is only tested in bins the garment
+actually covers (per-half radial test + X-span check), and a vert counts
+as exposed only if its forward ray misses AND its reverse ray hits AND
+≥70% of its neighbours within 30 mm are covered — a local breach in
+covered territory, not a buried garment or a bare leg hole. Calibration
+case (Cody's tights → Albert): 0/402 exposed, 106 bare-region verts
+correctly excluded; a positive control (a 4 cm patch of the trunks sunk
+20 mm) flags exactly the 2 skin verts over the patch. Browser-only by
+design: the offline graft buries close garments 13–35 mm inside a fatter
+target, so a raycast on it measures the graft's fit, not the part.
+
+The eye-check caught what the gate can't: **skin visibly through both
+boots' shins on SHOES** (the calf is too wide for the boot — S4c excludes
+SHOES as partial coverage, and S4a can't see skin); the JACKETS torso
+renders UNDER Albert's singlet (and is buried inside the morphed Tensai
+chest); Albert's eyes render grey/blank at BASELINE (not a swap defect —
+joints, morphs, geometry, and texture content all ruled out by
+measurement; GPU render state). All three are routed with evidence in
+PS9-SWAP-GATE.md.
+
+Also established: the static class is FIXED in the repo (all four GLBs
+the donor index lists as `skinned:false` are now fully skinned — the
+index is stale; re-run `build_part_index.py`). JOINTS_1 vector-weight
+coverage is untestable on this pool (0 JOINTS_1 sets in all 37 pool
+GLBs) — re-run the gate against YOBJ merged GLBs when the pool extends.
+
+## Gaps / follow-ups (not done, not claimed)
+
+- **In-game verification** — owed after the v3 deploy: the engine has been
+  proven in a headless browser against the real brick + real GLBs, NOT
+  yet inside BANNON_v150.html in a match. Say so plainly until done.
+- **2K26's own 270 face-paint designs** need texture extraction (Tier 4 CAKs).
+- **Per-region UV rects for body paint** are computed at runtime
+  (approximate, principled) — the face region is proven by the proof;
+  body regions are mechanism-only.
+- **2K19 `.pac` sub-mesh identification** — those GLBs carry
+  `subXX_yCS_*` meshes not named by part, so mesh-name part swapping
+  doesn't map cleanly for them.
+- **DNA save integration** — `BANNON_DNA.save` may not persist
+  `userData`; the EDIT screens use `saveCustomization` for now.
+- **Live hair-chain driver** — PS-6 copies the chain and rebinds the
+  hair to it, but nothing in the engine drives the chain bones
+  in-game yet (no hair sim found). A spring/inertia sim or animation
+  curves driving Hair_b* is future work; until then the hair bends
+  only when something rotates the chain bones (the proof bends them
+  by hand).
+- **Bret '96 (+ 3 other static GLBs)** need re-rigging or skin-ref
+  removal (converter / wave-3f lane).
+- **Y-mirrored skeletons** (converter lane) — bone rotation deforms
+  every converted 2K26 model around wrong pivots; blocks posing and
+  likely degrades all animation on these models until fixed.
+- **M_Head trailing-data decode** (~2.9 MB, likely face morphs) and
+  **CASBodyAdjustments.jsfb decode** (per-region deltas) — these turn
+  sculpt from recorded-state into visible face/body editing on 2K26
+  models. The pull-in lane's face/body systems may supply them via
+  providers instead.
+- **Negative-influence sculpt** — the engine bridge floors morph
+  influence at 0, so narrower-than-shipped shaping is not possible yet.
+- **Physics retune for weight** — the kg value is recorded in state;
+  the physics lane owns what weight does to speed/damage/grapples.
+- **Merge order** — this PR depends on #268 (body morphs), #255 (named
+  catalog), #257 (decrypted wiring) for its full data; the engine
+  degrades gracefully without them but the EDIT screens want the catalog.

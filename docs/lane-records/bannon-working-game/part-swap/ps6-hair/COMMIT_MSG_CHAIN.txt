@@ -1,0 +1,29 @@
+PS-6: hair-chain copy in setPart + swapHair (CUSTOMIZE v1.4.0)
+
+When a swapped hair mesh weights a simulation chain (J_Hair /
+J_Hair_b / Hair_b*), the donor's chain is copied into the target
+skeleton BEFORE the remap, in both bricks (BANNON_CUSTOMIZE.setPart
+and BANNON_BODY_MORPHS.swapPart), so the hair binds to the copied
+chain and bends instead of riding the head rigidly. Chain-less hair
+keeps the J_Head fallback.
+
+- Copy is per-bone: a target that owns part of the chain gets only
+  the bones it lacks (Melissa -> Astrid: 45 of 187).
+- Flipped-frame donors (all long-hair donors measured: Melissa,
+  Bret, Animal — J_Head bind y~0.40 vs canonical y~1.78) copy too:
+  the frame check derives the flip from the J_Head pair and verifies
+  it against J_Neck; a donor in neither frame falls back and the
+  swap still succeeds with rigid hair.
+- Each copied bone's IBM is recomputed from its actual world bind
+  in the target skeleton, so IBM x worldBind is the identity at bind
+  by construction — exact for full AND partial copies.
+- One chain active at a time; re-swap / removePart remove the old
+  chain first (tail-mismatch safe). setPart resolves with
+  chainCopied / chainFallback / chainFrame; swapHair attaches the
+  same to the mesh's userData._psChain.
+
+Proof: docs/2k26-customize/PS6-HAIR-CHAIN-PROOF.md + 16 renders.
+Chain case: 187 bones copied, single-lock bend 10.1cm max, whole-mane
+swing 267/407 sampled verts >5mm. Harness 210 passed / 9 failed (the
+9 are the PS-2 baseline catalog failures). Full PS-3 suite re-run
+against these bricks: 23/23 OK.
