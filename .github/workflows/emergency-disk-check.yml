@@ -1,4 +1,4 @@
-name: Emergency dist diff (manual)
+name: Emergency fold back (manual)
 
 on:
   workflow_dispatch:
@@ -7,34 +7,28 @@ permissions:
   contents: read
 
 jobs:
-  dist-diff:
+  fold-back:
     runs-on: [self-hosted]
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: |
-            BANNON_v150.html
-            BANNON_v150.src.html
-            src/**
-            scripts/**
-          sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Rest of diff and source locations
+      - name: Reconcile dry run with real history
         shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set +e
-          cp BANNON_v150.html /tmp/committed_dist.html
-          node scripts/build_web.cjs --force > /dev/null 2>&1
-          diff /tmp/committed_dist.html BANNON_v150.html > /tmp/d.txt
-          echo "=== DIFF LINES 201 TO END ==="
-          tail -n +201 /tmp/d.txt | head -650
-          echo "=== WHERE THE BUILD SIDE LIVES ==="
-          grep -c 'FY()-0.85' BANNON_v150.src.html src/modules/*.js 2>/dev/null | grep -v ':0$'
-          grep -c -- '-0.85' BANNON_v150.src.html src/modules/*.js 2>/dev/null | grep -v ':0$'
-          grep -c 'ZONE_Y.FLOOR:-0.85' BANNON_v150.src.html src/modules/*.js 2>/dev/null | grep -v ':0$'
-          grep -l 'if (jb.tgt){' src/modules/*.js BANNON_v150.src.html 2>/dev/null
+          echo "=== DF ==="
+          df -h /
+          export GIT_TERMINAL_PROMPT=0
+          git clone --filter=blob:none --no-checkout https://x-access-token:${GH_TOKEN}@github.com/mhvnsnt/Bannon.git /tmp/repo2 2>&1 | tail -2
+          cd /tmp/repo2 || exit 1
+          git sparse-checkout set BANNON_v150.html BANNON_v150.src.html src scripts 2>&1 | tail -1
+          git checkout main 2>&1 | tail -1
+          echo "=== RECONCILE DRY RUN ==="
+          node scripts/reconcile_src_dist.cjs
+          echo "DRY EXIT: $?"
           echo "=== DONE ==="
           exit 0
