@@ -1,4 +1,4 @@
-name: Emergency clean and measure (manual)
+name: Emergency measure (manual)
 
 on:
   workflow_dispatch:
@@ -7,33 +7,24 @@ permissions:
   contents: read
 
 jobs:
-  clean-measure:
+  measure:
     runs-on: [self-hosted]
     timeout-minutes: 30
     steps:
-      - name: Clean deploy leftovers and measure
+      - name: Measure repo tracked sizes
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set +e
+          cd /tmp || exit 1
           export GIT_TERMINAL_PROMPT=0
-          echo "=== BEFORE ==="
           df -h /
-          echo "--- partial deploy checkout size ---"
-          du -sh /home/ubuntu/actions-runner-bannon/_work/Bannon 2>/dev/null
-          du -sh /home/ubuntu/actions-runner-bannon/_work/_temp 2>/dev/null
-          echo "=== DELETE DEPLOY LEFTOVERS (runner work dir only) ==="
-          rm -rf /home/ubuntu/actions-runner-bannon/_work/Bannon /home/ubuntu/actions-runner-bannon/_work/_temp
-          echo "=== AFTER ==="
-          df -h /
-          echo "=== HOME TOP ITEMS ==="
-          du -sh /home/ubuntu/* /home/ubuntu/.[a-z]* 2>/dev/null | sort -rh | head -12
-          echo "=== REPO TRACKED SIZES AT HEAD ==="
-          git clone --filter=blob:none --no-checkout https://x-access-token:${GH_TOKEN}@github.com/mhvnsnt/Bannon.git /tmp/repoM 2>&1 | tail -1
-          cd /tmp/repoM || exit 1
+          git clone --filter=blob:none --no-checkout https://x-access-token:${GH_TOKEN}@github.com/mhvnsnt/Bannon.git /tmp/repoM2 2>&1 | tail -1
+          cd /tmp/repoM2 || exit 1
           git ls-tree -r -l HEAD | awk '{s+=$4} END {printf "ALL tracked files: %.2f GB\n", s/1073741824}'
           git ls-tree -r -l HEAD -- assets | awk '{s+=$4} END {printf "assets/: %.2f GB\n", s/1073741824}'
           git ls-tree -r -l HEAD -- assets/moves | awk '{s+=$4} END {printf "assets/moves/: %.2f GB\n", s/1073741824}'
+          git ls-tree -r -l HEAD -- assets/moves/2k26 | awk '{s+=$4} END {printf "assets/moves/2k26/: %.2f GB\n", s/1073741824}'
           echo "=== DONE ==="
           exit 0
