@@ -5,24 +5,19 @@ jobs:
   grow:
     runs-on: [self-hosted]
     steps:
-      - name: Grow root partition and filesystem
+      - name: Free a little space then grow root
         run: |
           set -x
           df -h /
-          lsblk
-          sudo -n true && echo SUDO_OK || echo SUDO_FAIL
+          sudo journalctl --vacuum-size=50M || true
+          sudo apt-get clean || true
+          sudo rm -rf /var/crash/* || true
+          sudo find /home/ubuntu/actions-runner-bannon/_diag -type f -name '*.log' -mmin +120 -delete || true
+          df -h /
           sudo dd iflag=direct if=/dev/sda of=/dev/null count=1 status=none || true
           echo 1 | sudo tee /sys/class/block/sda/device/rescan || true
           lsblk
-          ROOT_SRC=$(findmnt -n -o SOURCE /)
-          echo "root source: $ROOT_SRC"
-          DISK=$(lsblk -n -o PKNAME "$ROOT_SRC" | head -1)
-          PARTNUM=$(echo "$ROOT_SRC" | grep -o '[0-9]*$')
-          echo "disk: $DISK part: $PARTNUM"
-          if ! command -v growpart >/dev/null 2>&1; then sudo apt-get update -qq && sudo apt-get install -y -qq cloud-guest-utils; fi
-          sudo growpart "/dev/$DISK" "$PARTNUM" || echo GROWPART_NOCHANGE
-          FSTYPE=$(findmnt -n -o FSTYPE /)
-          echo "fs type: $FSTYPE"
-          if [ "$FSTYPE" = "ext4" ]; then sudo resize2fs "$ROOT_SRC"; elif [ "$FSTYPE" = "xfs" ]; then sudo xfs_growfs /; fi
+          sudo TMPDIR=/dev/shm growpart /dev/sda 1 || echo GROWPART_NOCHANGE
+          sudo resize2fs /dev/sda1
           df -h /
           lsblk
