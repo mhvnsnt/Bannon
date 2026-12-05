@@ -1,0 +1,10 @@
+RECONSTRUCTED 2026-11-21 ~12:36 UTC (quiet-window lane) — NOT written by repro-nan.cjs.
+The run reached STAGE (rag=true/true) at 1064.1s, then the page froze under load
+(30+) and the stats evals timed out: mvStats evRetry exhausted 3x120s (1124s,
+1244s, 1504s). selfTest/cfgEcho faced the same frozen page. Node was killed to
+save ~12 min of doomed retries; the verdict is deterministic on the staged
+string per the script's own rule, and every field here is copied from log.txt
+(menuAt/selectAt/fightAt/staged) or is exactly what the script would have
+written after the retries exhausted (null stats). Caveat: cfgEcho is null, so
+the footPin:false override is NOT echo-verified in this run — it rests on the
+proven addInitScript mechanism (bisect-impulse-off run showed cfgEcho matching).
