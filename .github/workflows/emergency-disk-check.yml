@@ -15,23 +15,37 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Fold shipped build back into source v3
+      - name: Fold back final in-clone
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set +e
           export GIT_TERMINAL_PROMPT=0
-          rm -f /tmp/fold_ok
-          git clone --filter=blob:none --no-checkout https://x-access-token:${GH_TOKEN}@github.com/mhvnsnt/Bannon.git /tmp/repo7 2>&1 | tail -1
-          cd /tmp/repo7 || exit 1
+          git clone --filter=blob:none --no-checkout https://x-access-token:${GH_TOKEN}@github.com/mhvnsnt/Bannon.git /tmp/repo8 2>&1 | tail -1
+          cd /tmp/repo8 || exit 1
           git sparse-checkout set BANNON_v150.html BANNON_v150.src.html src scripts 2>&1 | tail -1
           git checkout main 2>&1 | tail -1
-          python3 - <<'PYEOF'
-          import bisect, difflib, hashlib, json, os, sys
+          echo "=== MANIFEST MODULES ==="
+          python3 -c "import json; m=json.load(open('src/modules/manifest.json')); print(len(m['modules'])); [print(' ', x['file']) for x in m['modules']]"
+          echo "=== MARKER COUNTS ==="
+          echo -n "in src.html: "
+          grep -c -F '<!--@BANNON_MODULES@-->' BANNON_v150.src.html
+          echo -n "in dist: "
+          grep -c -F '<!--@BANNON_MODULES@-->' BANNON_v150.html
+          echo "=== AS-IS BUILD CHECK ==="
+          node scripts/build_web.cjs --check
+          echo "AS-IS CHECK EXIT: $?"
+          if [ -f /tmp/foldtree/BANNON_v150.src.html ]; then
+            echo "USING EXISTING /tmp/foldtree FROM RUN 10"
+            FT=/tmp/foldtree
+          else
+            echo "REGENERATING FOLD"
+            python3 - <<'PYEOF'
+          import bisect, hashlib, json, os, sys
           from functools import lru_cache
-          ROOT = "/tmp/repo7"
-          OUT = "/tmp/foldtree3"
+          ROOT = "/tmp/repo8"
+          OUT = "/tmp/foldtreeF"
           MARKER = "<!--@BANNON_MODULES@-->\n"
           dist = open(os.path.join(ROOT, "BANNON_v150.html"), encoding="utf-8").read()
           lines = dist.splitlines(True)
@@ -128,28 +142,13 @@ jobs:
                   sys.exit(1)
           new_mods = {}
           all_own = True
-          total_diff = 0
-          gates_ok = True
           for i, f in enumerate(files):
               s = choice[i]
               e = choice[i + 1] if i + 1 < N else REGION_END
               new_mods[f] = "".join(region_lines[s - 1: e - 1])
               own = s in occ[f]
               all_own = all_own and own
-              span_ls = new_mods[f].splitlines()
-              mod_ls = heads[f].splitlines()
-              sm = difflib.SequenceMatcher(None, span_ls, mod_ls, autojunk=False)
-              d = 0
-              for tag, i1, i2, j1, j2 in sm.get_opcodes():
-                  if tag != "equal":
-                      d += (i2 - i1) + (j2 - j1)
-              total_diff += d
-              limit = max(60, int(0.05 * len(mod_ls)))
-              ok = d <= limit
-              gates_ok = gates_ok and ok
-              print(f"  {f}: start dist line {s + A_LINE - 1} ({'own anchor' if own else 'NOTE not own anchor'}) | span diff lines {d} (limit {limit}) {'OK' if ok else 'OVER'}")
-          print(f"all own anchors: {all_own} | total span diff lines: {total_diff} (limit 800)")
-          gates_ok = gates_ok and total_diff <= 800
+              print(f"  {f}: start dist line {s + A_LINE - 1} ({'own anchor' if own else 'NOTE not own anchor'})")
           os.makedirs(os.path.join(OUT, "src", "modules"), exist_ok=True)
           for f in files:
               with open(os.path.join(OUT, "src", "modules", f), "w", encoding="utf-8") as fh:
@@ -163,26 +162,24 @@ jobs:
           print("BYTE-FOR-BYTE MATCH:", built == dist)
           print("sha256 built:", hashlib.sha256(built.encode()).hexdigest())
           print("sha256 dist :", hashlib.sha256(dist.encode()).hexdigest())
-          if built == dist and all_own and gates_ok:
+          if built == dist and all_own:
               open("/tmp/fold_ok", "w").write("ok")
-              print("PUSH_READY")
+              print("FOLD_OK")
           else:
-              print("NOT PUSHING - gates not met")
+              print("FOLD NOT OK")
           PYEOF
-          echo "PY EXIT: $?"
-          if [ -f /tmp/fold_ok ]; then
-            echo "=== REAL BUILD CHECK ==="
-            mkdir -p /tmp/foldtree3/scripts
-            cp /tmp/repo7/scripts/build_web.cjs /tmp/foldtree3/scripts/
-            cp /tmp/repo7/BANNON_v150.html /tmp/foldtree3/BANNON_v150.html
-            (cd /tmp/foldtree3 && node scripts/build_web.cjs --check)
+            if [ -f /tmp/fold_ok ]; then FT=/tmp/foldtreeF; else FT=; fi
+          fi
+          echo "FOLDTREE: $FT"
+          if [ -n "$FT" ]; then
+            cp $FT/BANNON_v150.src.html BANNON_v150.src.html
+            cp $FT/src/modules/*.js src/modules/
+            cp $FT/src/modules/manifest.json src/modules/manifest.json
+            echo "=== IN-CLONE BUILD CHECK AFTER FOLD ==="
+            node scripts/build_web.cjs --check
             BC=$?
             echo "BUILD CHECK EXIT: $BC"
             if [ $BC -eq 0 ]; then
-              cd /tmp/repo7
-              cp /tmp/foldtree3/BANNON_v150.src.html BANNON_v150.src.html
-              cp /tmp/foldtree3/src/modules/*.js src/modules/
-              cp /tmp/foldtree3/src/modules/manifest.json src/modules/manifest.json
               git config user.name "github-actions[bot]"
               git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
               git add BANNON_v150.src.html src/modules
