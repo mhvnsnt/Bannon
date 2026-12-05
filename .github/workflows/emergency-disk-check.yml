@@ -22,18 +22,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Show the difference between committed dist and fresh build
+      - name: Force build in throwaway workspace and diff
         shell: bash
         run: |
           set +e
+          echo "=== DF ==="
+          df -h /
           cp BANNON_v150.html /tmp/committed_dist.html
-          echo "=== RECONCILE DRY RUN ==="
-          node scripts/reconcile_src_dist.cjs 2>&1 | head -40
-          echo "=== BUILD ==="
-          node scripts/build_web.cjs 2>&1 | head -10
-          echo "=== DIFF LINE COUNT ==="
-          diff /tmp/committed_dist.html BANNON_v150.html | grep -c '^[<>]'
+          echo "=== FORCE BUILD ==="
+          node scripts/build_web.cjs --force 2>&1 | head -10
+          echo "=== DIFF STAT ==="
+          diff /tmp/committed_dist.html BANNON_v150.html > /tmp/d.txt
+          wc -l /tmp/d.txt
+          grep -c '^[<>]' /tmp/d.txt
           echo "=== DIFF HUNKS ==="
-          diff /tmp/committed_dist.html BANNON_v150.html | head -150
+          head -200 /tmp/d.txt
           echo "=== DONE ==="
           exit 0
