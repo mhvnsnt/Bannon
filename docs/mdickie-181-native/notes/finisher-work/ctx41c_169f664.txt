@@ -1,0 +1,80 @@
+0x0169f5c4 (va 0x16a35c4):  ldr      x0, [x21]
+0x0169f5c8 (va 0x16a35c8):  ldr      w8, [x0, #0xe4]
+0x0169f5cc (va 0x16a35cc):  cbnz     w8, #0x16a35d8
+0x0169f5d0 (va 0x16a35d0):  bl       #0x135426c; call #0x135426c
+0x0169f5d4 (va 0x16a35d4):  ldr      x0, [x21]
+0x0169f5d8 (va 0x16a35d8):  fsub     s0, s9, s8
+0x0169f5dc (va 0x16a35dc):  mov      w8, #0x43b40000
+0x0169f5e0 (va 0x16a35e0):  fmov     s1, w8
+0x0169f5e4 (va 0x16a35e4):  mov      w8, #-0x3c4c0000
+0x0169f5e8 (va 0x16a35e8):  fmov     s3, w8
+0x0169f5ec (va 0x16a35ec):  ldr      x8, [x0, #0xb8]
+0x0169f5f0 (va 0x16a35f0):  fdiv     s2, s0, s1
+0x0169f5f4 (va 0x16a35f4):  ldr      s4, [x8, #0x18]
+0x0169f5f8 (va 0x16a35f8):  mov      w8, #0x43340000
+0x0169f5fc (va 0x16a35fc):  fmov     s5, w8
+0x0169f600 (va 0x16a3600):  ldr      x8, [x19, #0xd0]
+0x0169f604 (va 0x16a3604):  frintm   s2, s2
+0x0169f608 (va 0x16a3608):  fmul     s2, s2, s3
+0x0169f60c (va 0x16a360c):  fadd     s0, s0, s2
+0x0169f610 (va 0x16a3610):  movi     d2, #0000000000000000
+0x0169f614 (va 0x16a3614):  fcmp     s0, s1
+0x0169f618 (va 0x16a3618):  fcsel    s1, s1, s0, gt
+0x0169f61c (va 0x16a361c):  fcmp     s0, #0.0
+0x0169f620 (va 0x16a3620):  fcsel    s0, s2, s1, mi
+0x0169f624 (va 0x16a3624):  fmov     s1, #0.25000000
+0x0169f628 (va 0x16a3628):  fmul     s1, s4, s1
+0x0169f62c (va 0x16a362c):  fadd     s3, s0, s3
+0x0169f630 (va 0x16a3630):  fcmp     s0, s5
+0x0169f634 (va 0x16a3634):  fmov     s5, #1.00000000
+0x0169f638 (va 0x16a3638):  fcsel    s0, s3, s0, gt
+0x0169f63c (va 0x16a363c):  fcmp     s1, s5
+0x0169f640 (va 0x16a3640):  fcsel    s3, s5, s1, gt
+0x0169f644 (va 0x16a3644):  fcmp     s1, #0.0
+0x0169f648 (va 0x16a3648):  fcsel    s1, s2, s3, mi
+0x0169f64c (va 0x16a364c):  ldr      s2, [x19, #0x41c]
+0x0169f650 (va 0x16a3650):  fmul     s0, s0, s1
+0x0169f654 (va 0x16a3654):  fadd     s1, s4, s4
+0x0169f658 (va 0x16a3658):  fadd     s0, s8, s0
+0x0169f65c (va 0x16a365c):  fadd     s1, s1, s2
+0x0169f660 (va 0x16a3660):  str      s0, [x19, #0x78]
+0x0169f664 (va 0x16a3664):  str      s1, [x19, #0x41c]
+0x0169f668 (va 0x16a3668):  cbz      x8, #0x16ba0c4
+0x0169f66c (va 0x16a366c):  ldr      w9, [x8, #0x18]
+0x0169f670 (va 0x16a3670):  cmp      w9, #3
+0x0169f674 (va 0x16a3674):  b.ls     #0x16ba0c0
+0x0169f678 (va 0x16a3678):  cmp      w9, #4
+0x0169f67c (va 0x16a367c):  b.eq     #0x16ba0c0
+0x0169f680 (va 0x16a3680):  ldp      s0, s1, [x8, #0x2c]
+0x0169f684 (va 0x16a3684):  mov      w8, #-0x3de00000
+0x0169f688 (va 0x16a3688):  fmov     s2, w8
+0x0169f68c (va 0x16a368c):  adrp     x21, #0x348b000
+0x0169f690 (va 0x16a3690):  ldrb     w8, [x21, #0x5e8]
+0x0169f694 (va 0x16a3694):  fadd     s8, s0, s2
+0x0169f698 (va 0x16a3698):  fadd     s9, s1, s2
+0x0169f69c (va 0x16a369c):  cbnz     w8, #0x16a36b4
+0x0169f6a0 (va 0x16a36a0):  adrp     x0, #0x328c000
+0x0169f6a4 (va 0x16a36a4):  ldr      x0, [x0, #0xcb0]
+0x0169f6a8 (va 0x16a36a8):  bl       #0x1354150; call #0x1354150
+0x0169f6ac (va 0x16a36ac):  mov      w8, #1
+0x0169f6b0 (va 0x16a36b0):  strb     w8, [x21, #0x5e8]
+0x0169f6b4 (va 0x16a36b4):  adrp     x8, #0x328c000
+0x0169f6b8 (va 0x16a36b8):  fmul     s9, s8, s9
+0x0169f6bc (va 0x16a36bc):  ldr      x8, [x8, #0xcb0]
+0x0169f6c0 (va 0x16a36c0):  ldr      x0, [x8]
+0x0169f6c4 (va 0x16a36c4):  ldr      w8, [x0, #0xe4]
+0x0169f6c8 (va 0x16a36c8):  cbnz     w8, #0x16a36d0
+0x0169f6cc (va 0x16a36cc):  bl       #0x135426c; call #0x135426c
+0x0169f6d0 (va 0x16a36d0):  fcvt     d8, s9
+0x0169f6d4 (va 0x16a36d4):  add      x0, sp, #0xa8
+0x0169f6d8 (va 0x16a36d8):  fmov     d0, d8
+0x0169f6dc (va 0x16a36dc):  bl       #0x3107f30; call #0x3107f30
+0x0169f6e0 (va 0x16a36e0):  fcmp     s9, #0.0
+0x0169f6e4 (va 0x16a36e4):  b.ge     #0x16a3700
+0x0169f6e8 (va 0x16a36e8):  fmov     d1, #-0.50000000
+0x0169f6ec (va 0x16a36ec):  fcmp     d0, d1
+0x0169f6f0 (va 0x16a36f0):  b.ne     #0x16a3728
+0x0169f6f4 (va 0x16a36f4):  ldr      d0, [sp, #0xa8]
+0x0169f6f8 (va 0x16a36f8):  fmov     d1, #-1.00000000
+0x0169f6fc (va 0x16a36fc):  b        #0x16a3714
+0x0169f700 (va 0x16a3700):  fmov     d1, #0.50000000
