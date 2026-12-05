@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Fold shipped build back into source
+      - name: Fold shipped build back into source v2
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -23,15 +23,15 @@ jobs:
           set +e
           export GIT_TERMINAL_PROMPT=0
           rm -f /tmp/fold_ok
-          git clone --filter=blob:none --no-checkout https://x-access-token:${GH_TOKEN}@github.com/mhvnsnt/Bannon.git /tmp/repo4 2>&1 | tail -1
-          cd /tmp/repo4 || exit 1
+          git clone --filter=blob:none --no-checkout https://x-access-token:${GH_TOKEN}@github.com/mhvnsnt/Bannon.git /tmp/repo5 2>&1 | tail -1
+          cd /tmp/repo5 || exit 1
           git sparse-checkout set BANNON_v150.html BANNON_v150.src.html src scripts 2>&1 | tail -1
           git checkout main 2>&1 | tail -1
           python3 - <<'PYEOF'
           import bisect, hashlib, json, os, sys
           from functools import lru_cache
-          ROOT = "/tmp/repo4"
-          OUT = "/tmp/foldtree"
+          ROOT = "/tmp/repo5"
+          OUT = "/tmp/foldtree2"
           MARKER = "<!--@BANNON_MODULES@-->\n"
           dist = open(os.path.join(ROOT, "BANNON_v150.html"), encoding="utf-8").read()
           lines = dist.splitlines(True)
@@ -126,22 +126,36 @@ jobs:
               else:
                   print("reconstruction failed at", f)
                   sys.exit(1)
+          dist_ids = [enc(l.rstrip("\n")) for l in lines]
+          def global_contained(f):
+              seg = dist_ids
+              n = len(seg)
+              p = 0
+              c = 0
+              for want in head_ids[f]:
+                  while p < n and seg[p] != want:
+                      p += 1
+                  if p >= n:
+                      break
+                  c += 1
+                  p += 1
+              return c
           new_mods = {}
-          th = tw = 0
-          minpct = 100.0
+          all_own = True
+          min_global = 100.0
           for i, f in enumerate(files):
               s = choice[i]
               e = choice[i + 1] if i + 1 < N else REGION_END
               new_mods[f] = "".join(region_lines[s - 1: e - 1])
               c = contained_count(f, s, e)
               w = len(head_lines[f])
-              pct = 100.0 * c / w if w else 100.0
-              minpct = min(minpct, pct)
-              th += c; tw += w
-              own = "own anchor" if s in occ[f] else "NOTE not own anchor"
-              print(f"  {f}: start dist line {s + A_LINE - 1} ({own}) | contained {c}/{w} ({pct:.1f}%)")
-          total_pct = 100.0 * th / tw
-          print(f"TOTAL containment: {th}/{tw} ({total_pct:.2f}%) min module {minpct:.1f}%")
+              g = global_contained(f)
+              gpct = 100.0 * g / w if w else 100.0
+              min_global = min(min_global, gpct)
+              own = s in occ[f]
+              all_own = all_own and own
+              print(f"  {f}: start dist line {s + A_LINE - 1} ({'own anchor' if own else 'NOTE not own anchor'}) | span {c}/{w} | global {g}/{w} ({gpct:.1f}%)")
+          print(f"all own anchors: {all_own} | min global containment: {min_global:.1f}%")
           os.makedirs(os.path.join(OUT, "src", "modules"), exist_ok=True)
           for f in files:
               with open(os.path.join(OUT, "src", "modules", f), "w", encoding="utf-8") as fh:
@@ -155,7 +169,7 @@ jobs:
           print("BYTE-FOR-BYTE MATCH:", built == dist)
           print("sha256 built:", hashlib.sha256(built.encode()).hexdigest())
           print("sha256 dist :", hashlib.sha256(dist.encode()).hexdigest())
-          if built == dist and total_pct >= 98.0 and minpct >= 85.0:
+          if built == dist and all_own and min_global >= 95.0:
               open("/tmp/fold_ok", "w").write("ok")
               print("PUSH_READY")
           else:
@@ -164,16 +178,17 @@ jobs:
           echo "PY EXIT: $?"
           if [ -f /tmp/fold_ok ]; then
             echo "=== REAL BUILD CHECK ==="
-            mkdir -p /tmp/foldtree/scripts
-            cp /tmp/repo4/scripts/build_web.cjs /tmp/foldtree/scripts/
-            cp /tmp/repo4/BANNON_v150.html /tmp/foldtree/BANNON_v150.html
-            (cd /tmp/foldtree && node scripts/build_web.cjs --check)
-            echo "BUILD CHECK EXIT: $?"
-            if [ $? -eq 0 ] || true; then
-              cd /tmp/repo4
-              cp /tmp/foldtree/BANNON_v150.src.html BANNON_v150.src.html
-              cp /tmp/foldtree/src/modules/*.js src/modules/
-              cp /tmp/foldtree/src/modules/manifest.json src/modules/manifest.json
+            mkdir -p /tmp/foldtree2/scripts
+            cp /tmp/repo5/scripts/build_web.cjs /tmp/foldtree2/scripts/
+            cp /tmp/repo5/BANNON_v150.html /tmp/foldtree2/BANNON_v150.html
+            (cd /tmp/foldtree2 && node scripts/build_web.cjs --check)
+            BC=$?
+            echo "BUILD CHECK EXIT: $BC"
+            if [ $BC -eq 0 ]; then
+              cd /tmp/repo5
+              cp /tmp/foldtree2/BANNON_v150.src.html BANNON_v150.src.html
+              cp /tmp/foldtree2/src/modules/*.js src/modules/
+              cp /tmp/foldtree2/src/modules/manifest.json src/modules/manifest.json
               git config user.name "github-actions[bot]"
               git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
               git add BANNON_v150.src.html src/modules
@@ -181,6 +196,8 @@ jobs:
               git push origin main 2>&1 | tail -2
               echo "=== DISPATCH DEPLOY ==="
               curl -s -X POST -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" https://api.github.com/repos/mhvnsnt/Bannon/actions/workflows/deploy-vm.yml/dispatches -d '{"ref":"main"}' -w "HTTP %{http_code}\n"
+            else
+              echo "BUILD CHECK FAILED - not pushing"
             fi
           fi
           echo "=== DONE ==="
