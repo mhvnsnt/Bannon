@@ -1,0 +1,24 @@
+diff --git a/tools/mcd2glb/render_posed.py b/tools/mcd2glb/render_posed.py
+index f24926ac..50b41a0b 100644
+--- a/tools/mcd2glb/render_posed.py
++++ b/tools/mcd2glb/render_posed.py
+@@ -1,3 +1,8 @@
++# DEPRECATED 2026-11-22 (idle-rig-fix lane): the fake Euler pose in this
++# script tilts every posed render ~17 deg sideways (spine Z +0.3 on a
++# single joint, asymmetric). The pose function below now raises.
++# Use tools/mcd2glb/render_posed.py in the Bannon repo instead — it
++# applies a REAL 2K26 idle frame (Entrance 8407 f1355).
+ """Render GLBs to POSED front + back PNG proofs (Cycles CPU, 32 samples,
+ 768x1024). Based on tools/mcd2glb/render_fixed.py (same lighting/framing),
+ plus a relaxed-stance pose: arms lowered from the T-pose, elbows slightly
+@@ -92,6 +97,10 @@ def apply_mesh_rotation(arm_obj, bone_name, quat, pivot):
+ 
+ 
+ def pose_model(arm_obj, shoulder_deg=45.0):
++    raise RuntimeError(
++        "DEPRECATED 2026-11-22 (idle-rig-fix): this script's fake Euler pose "
++        "tilts every render sideways. Use the fixed tools/mcd2glb/render_posed.py "
++        "in the Bannon repo (real 2K26 idle frame) instead.")
+     """Relaxed stance. Returns the list of bones posed.
+ 
+     Mesh-space rotations, parent-first order: shoulders rotate about
