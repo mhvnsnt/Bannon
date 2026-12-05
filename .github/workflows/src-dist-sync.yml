@@ -63,7 +63,7 @@ jobs:
             echo "::error title=SRC AND SHIPPED FILE HAVE DRIFTED::build(BANNON_v150.src.html + src/modules) does not match the committed BANNON_v150.html."
             echo "The two ends of the web build no longer agree. Do NOT just rebuild — that can delete shipped work."
             echo "1. Read WORK_BOARD.md and check what the other end has been doing (git log on both paths)."
-            echo "2. Run: node scripts/reconcile_src_dist.cjs  (dry run first; it is lossless or it refuses and says why)."
+            echo "2. Run: node scripts/reconcile_src_dist.cjs  (dry run first; it is lossless or it refuses and says why.)"
             echo "3. Fold the result back so BOTH files carry the merged work, then re-run this check until it is green."
             exit 1
           fi

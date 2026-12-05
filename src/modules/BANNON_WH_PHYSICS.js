@@ -419,7 +419,7 @@ function loadCollisionData(charKey){
     if (typeof fetch !== 'function') return Promise.resolve(_fail('no-fetch'));
     var COL = mod('BANNON_WH_COLLISION');
     if (!COL || typeof COL.BodySDF !== 'function') return Promise.resolve(_fail('no-collision-module'));
-    var base = CFG.collisionBase.replace(/\/$/, '') + '/';
+    var base = CFG.collisionBase.replace(/\/$$/, '') + '/';
     var key = String(charKey);
     return fetch(base + key + '-collision.json').then(function(res){
       if (!res.ok) throw { reason: 'no-baked-data', status: res.status };

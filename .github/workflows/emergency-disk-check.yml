@@ -1,0 +1,30 @@
+name: Emergency measure (manual)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: [self-hosted]
+    timeout-minutes: 30
+    steps:
+      - name: Measure repo tracked sizes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          cd /tmp || exit 1
+          export GIT_TERMINAL_PROMPT=0
+          df -h /
+          git clone --filter=blob:none --no-checkout https://x-access-token:${GH_TOKEN}@github.com/mhvnsnt/Bannon.git /tmp/repoM2 2>&1 | tail -1
+          cd /tmp/repoM2 || exit 1
+          git ls-tree -r -l HEAD | awk '{s+=$4} END {printf "ALL tracked files: %.2f GB\n", s/1073741824}'
+          git ls-tree -r -l HEAD -- assets | awk '{s+=$4} END {printf "assets/: %.2f GB\n", s/1073741824}'
+          git ls-tree -r -l HEAD -- assets/moves | awk '{s+=$4} END {printf "assets/moves/: %.2f GB\n", s/1073741824}'
+          git ls-tree -r -l HEAD -- assets/moves/2k26 | awk '{s+=$4} END {printf "assets/moves/2k26/: %.2f GB\n", s/1073741824}'
+          echo "=== DONE ==="
+          exit 0

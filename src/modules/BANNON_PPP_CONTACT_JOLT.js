@@ -201,11 +201,11 @@ var LINKS = [
 ];
 /* Ragdoll SLOTS fallback (lab/lab-ragdoll.js). HumanoidCore.resolve is tried first. */
 var SLOTS = [
-  { id: 'hips',   re: /^(DEF-)?hips$|pelvis/i },
-  { id: 'spine',  re: /^(DEF-)?spine$/i },
+  { id: 'hips',   re: /^(DEF-)?hips$$|pelvis/i },
+  { id: 'spine',  re: /^(DEF-)?spine$$/i },
   { id: 'chest',  re: /spine\.001|chest|upper.?spine/i },
-  { id: 'neck',   re: /^(DEF-)?neck$/i },
-  { id: 'head',   re: /^(DEF-)?head$/i },
+  { id: 'neck',   re: /^(DEF-)?neck$$/i },
+  { id: 'head',   re: /^(DEF-)?head$$/i },
   { id: 'uarmL',  re: /upper.?arm/i, side: 'L' },
   { id: 'farmL',  re: /forearm|lower.?arm/i, side: 'L' },
   { id: 'handL',  re: /^(hand|wrist)/i, side: 'L' },
@@ -213,11 +213,11 @@ var SLOTS = [
   { id: 'farmR',  re: /forearm|lower.?arm/i, side: 'R' },
   { id: 'handR',  re: /^(hand|wrist)/i, side: 'R' },
   { id: 'thighL', re: /thigh|upper.?leg/i, side: 'L' },
-  { id: 'shinL',  re: /^(DEF-)?shin$|lower.?leg/i, side: 'L' },
-  { id: 'footL',  re: /^(DEF-)?foot$/i, side: 'L' },
+  { id: 'shinL',  re: /^(DEF-)?shin$$|lower.?leg/i, side: 'L' },
+  { id: 'footL',  re: /^(DEF-)?foot$$/i, side: 'L' },
   { id: 'thighR', re: /thigh|upper.?leg/i, side: 'R' },
-  { id: 'shinR',  re: /^(DEF-)?shin$|lower.?leg/i, side: 'R' },
-  { id: 'footR',  re: /^(DEF-)?foot$/i, side: 'R' }
+  { id: 'shinR',  re: /^(DEF-)?shin$$|lower.?leg/i, side: 'R' },
+  { id: 'footR',  re: /^(DEF-)?foot$$/i, side: 'R' }
 ];
 /* HumanoidCore canonical name -> ragdoll slot. */
 var CANON2SLOT = {
@@ -239,7 +239,7 @@ var FALLBACK_RADIUS = {
 var RADIUS_MIN = 0.03, RADIUS_MAX = 0.22;
 
 function sideRe(s) {
-  return s === 'L' ? /(\.L$|_L$|\.l$|Left|_left)/ : /(\.R$|_R$|\.r$|Right|_right)/;
+  return s === 'L' ? /(\.L$$|_L$$|\.l$$|Left|_left)/ : /(\.R$$|_R$$|\.r$$|Right|_right)/;
 }
 function findBoneRegex(bones, def) {
   var c = bones.filter(function (b) {
@@ -273,18 +273,18 @@ var SLOT_STEMS = {
 function stemOf(name) {
   var s = String(name || '').toLowerCase();
   s = s.replace(/^def-/, '').replace(/^mixamorig:/, '').replace(/^.*\|/, '');
-  s = s.replace(/[\s_\-.]+(l|r|left|right)$/, '').replace(/^(l|r|left|right)[\s_\-.]*/, '');
+  s = s.replace(/[\s_\-.]+(l|r|left|right)$$/, '').replace(/^(l|r|left|right)[\s_\-.]*/, '');
   s = s.replace(/[^a-z0-9]/g, '');
   return s;
 }
 function sideOf(name) {
-  if (/(\.L$|_L$|\.l$|Left|_left)/.test(name)) return 'L';
-  if (/(\.R$|_R$|\.r$|Right|_right)/.test(name)) return 'R';
+  if (/(\.L$$|_L$$|\.l$$|Left|_left)/.test(name)) return 'L';
+  if (/(\.R$$|_R$$|\.r$$|Right|_right)/.test(name)) return 'R';
   return null;
 }
 function exactStemBone(bones, slotId) {
   var stems = SLOT_STEMS[slotId] || [slotId];
-  var wantSide = /L$/.test(slotId) ? 'L' : (/R$/.test(slotId) ? 'R' : null);
+  var wantSide = /L$$/.test(slotId) ? 'L' : (/R$$/.test(slotId) ? 'R' : null);
   for (var i = 0; i < bones.length; i++) {
     var b = bones[i];
     if (stems.indexOf(stemOf(b.name)) < 0) continue;
@@ -293,7 +293,7 @@ function exactStemBone(bones, slotId) {
       /* side-less limb bone (knight: 'upperarml') — the stem already
        * carries the side letter; accept only if the raw name ends with it */
       var raw = String(b.name).toLowerCase();
-      if (wantSide === 'L' ? !/l$/.test(raw) : !/r$/.test(raw)) continue;
+      if (wantSide === 'L' ? !/l$$/.test(raw) : !/r$$/.test(raw)) continue;
     }
     return b;
   }
