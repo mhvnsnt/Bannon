@@ -1,4 +1,4 @@
-name: Emergency disk check (manual)
+name: Emergency disk cleanup (manual)
 
 on:
   workflow_dispatch:
@@ -7,21 +7,32 @@ permissions:
   contents: read
 
 jobs:
-  disk-check:
+  disk-cleanup:
     runs-on: [self-hosted]
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
-      - name: Report disk usage as the runner user (no deletions)
+      - name: Report suspects and clean safe piles
         shell: bash
         run: |
-          echo "=== WHOAMI ==="
-          whoami
-          echo "=== DF ==="
+          set +e
+          echo "=== DF BEFORE ==="
           df -h /
-          echo "=== UBUNTU HOME TOP 30 ==="
-          du -h --max-depth=2 /home/ubuntu 2>/dev/null | sort -rh | head -30
-          echo "=== VAR TOP ==="
-          du -sh /var/* 2>/dev/null | sort -rh | head -15
-          echo "=== RUNNER WORK ==="
-          ls /home/ubuntu/actions-runner-bannon/_work 2>/dev/null
+          echo "=== DELETED OPEN FILES ==="
+          lsof +L1 2>/dev/null | head -20
+          echo "=== ROOT SUSPECTS ==="
+          du -sh /var/lib/docker /root /var/lib/snapd 2>&1 | head -10
+          echo "=== TOP PROCESSES ==="
+          ps aux --sort=-rss 2>/dev/null | head -8
+          echo "=== SAFE CLEAN ==="
+          rm -rf /home/ubuntu/.cache /home/ubuntu/.npm/_cacache
+          rm -rf /home/ubuntu/bannon-movement-probe /home/ubuntu/bannon-k26-test /home/ubuntu/wk /home/ubuntu/sweep-land /home/ubuntu/bannon-physics-reconcile /home/ubuntu/bannon-attire-test
+          echo "=== DF AFTER SAFE CLEAN ==="
+          df -h /
+          echo "=== WIPE RUNNER LEFTOVERS LAST ==="
+          cd /tmp
+          rm -rf /home/ubuntu/actions-runner-bannon/_work/_temp
+          rm -rf /home/ubuntu/actions-runner-bannon/_work/Bannon
+          echo "=== DF FINAL ==="
+          df -h /
           echo "=== DONE ==="
+          exit 0
